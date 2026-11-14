@@ -24,6 +24,7 @@ pub mod relation_layout;
 mod sparse_r1cs;
 mod table_descriptor;
 pub mod tagged_r1cs_builder;
+pub mod trace_report;
 pub mod witness_builder;
 mod witness_layout;
 

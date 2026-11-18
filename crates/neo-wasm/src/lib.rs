@@ -4,6 +4,7 @@ pub mod adapters;
 pub mod batch;
 pub mod ccs;
 pub mod comm_chain;
+pub mod explicit_add;
 mod gadgets;
 pub mod host_event_bindings;
 mod host_event_layout;

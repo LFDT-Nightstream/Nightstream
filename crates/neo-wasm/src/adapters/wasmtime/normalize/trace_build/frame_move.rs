@@ -57,6 +57,7 @@ pub(super) fn emit_frame_move_rows(
         after.frame_move.active = after.frame_move.remaining != 0;
         after.local_zero.active = !after.frame_move.active && after.local_zero.remaining != 0;
         out.push(WasmVmStep {
+            add_descriptor: None,
             wide_values_enabled: hi != 0,
             stack_reads_override: Some(1),
             stack_writes_override: Some(1),

@@ -1,0 +1,37 @@
+# Frame-relative operands for WASM i32.add
+
+## Status
+
+Proposed. Experimental implementation; the operand encoding is subject to change.
+
+## Problem
+
+Separate local and constant instructions move values through operand-stack RAM
+before an add. A direct operand form can remove these moves, but must not add
+another physical memory slot to every trace row.
+
+## SuperNeo
+
+SuperNeo v1.2 does not fix an application instruction encoding. The application
+must bind its state transition and memory accesses to the selected program.
+
+## Decision
+
+Test explicit operands with one i32.add arithmetic relation. The ordinary form
+uses the stack. The current experiment uses a PC-bound 10/12/10-bit operand
+descriptor and header mode bits; these field widths are not a stable encoding.
+Locals and stack slots share frame-relative addresses. Source B can instead be
+a signed 12-bit immediate. The descriptor also binds a stack delta independent
+of memory-access counts. The implementation is in
+[explicit_add.rs](../crates/neo-wasm/src/explicit_add.rs), with checks in
+[wasm_explicit_add.rs](../crates/neo-wasm/tests/wasm_explicit_add.rs).
+
+Use separate logical RAM routes for ordinary and explicit forms. Their gates
+are constrained to be disjoint, so each form can use a different assignment of
+the same eight physical slots. Preserve both limb accesses and the order of
+reads and dependent writes. Unsupported descriptor ranges retain the ordinary
+instruction form when a rewrite pass is added.
+
+The program ROM is authoritative for the lowered instruction. The parser does
+not produce explicit descriptors yet. This choice does not assert a formal
+refinement from WASM to the explicit-address instruction form.

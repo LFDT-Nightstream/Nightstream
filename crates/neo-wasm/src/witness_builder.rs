@@ -100,6 +100,7 @@ pub fn build_witness_vector(trace: &WasmVmStep) -> Result<Vec<F>, super::ir::Was
     let [memory_pages_after, max_memory_pages_after] =
         crate::preprocess::memory_page_state_words(trace.state_after.memory_pages, trace.state_after.max_memory_pages)
             .ok_or_else(|| WasmBuildError::Trace("invalid default-memory page state after row".into()))?;
+    let add_immediate = trace.add_descriptor.and_then(|d| d.immediate_value());
     let mut wit = vec![F::ZERO; crate::RANGE_CHECKED_WITNESS_WIDTH];
     wit[COL_ONE] = F::ONE;
     wit[COL_STACK_READ_ADDR_HI[0]] = F::ONE;
@@ -396,6 +397,9 @@ pub fn build_witness_vector(trace: &WasmVmStep) -> Result<Vec<F>, super::ir::Was
         }
     }
 
+    if let Some(value) = add_immediate {
+        wit[COL_STACK_READ_VALUE_LO[1]] = F::from_u32(value);
+    }
     DIVISOR_ZERO_TEST.assign(&mut wit);
     let divisor_is_zero = wit[COL_DIV_DIVISOR_IS_ZERO];
     let sel_i32_div_s = wit[selector_col(super::isa::WasmOpcode::I32DivS).expect("i32.div_s selector")];
@@ -862,7 +866,11 @@ pub fn build_witness_vector(trace: &WasmVmStep) -> Result<Vec<F>, super::ir::Was
     match trace.opcode {
         super::isa::WasmOpcode::I32Add => {
             let lhs = u64::from(trace.stack_read0.map(|lane| lane.value_lo).unwrap_or(0));
-            let rhs = u64::from(trace.stack_read1.map(|lane| lane.value_lo).unwrap_or(0));
+            let rhs = u64::from(
+                add_immediate
+                    .or_else(|| trace.stack_read1.map(|lane| lane.value_lo))
+                    .unwrap_or(0),
+            );
             let carry = (lhs + rhs) >> 32;
             wit[COL_WIDE_AUX0] = F::from_u64(carry);
         }
@@ -980,6 +988,7 @@ pub fn build_witness_vector(trace: &WasmVmStep) -> Result<Vec<F>, super::ir::Was
             .filter(|op| op.omits_stack_read0_hi())
             .map(|op| wit[selector_col(op).unwrap()])
             .sum::<F>();
+    crate::explicit_add::assign(&mut wit, trace.add_descriptor).map_err(WasmBuildError::Trace)?;
     crate::range_check::write_range_check_bits(&mut wit);
     Ok(wit)
 }

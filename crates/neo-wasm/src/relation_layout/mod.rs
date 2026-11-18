@@ -935,6 +935,13 @@ fn build_wasm_relation_layout_uncached() -> WasmRelationLayout {
             });
         }
     }
+    memories.push(rom_read_spec(
+        WasmMemoryId::ProgramAddOperands,
+        vec![Column(COL_PC_BEFORE)],
+        Column(crate::layout::COL_ADD_PACKED),
+        active_when(Column(crate::layout::COL_ADD_EXPLICIT)),
+    ));
+    crate::explicit_add::split_memory_ports(&mut memories);
     let columns = crate::witness_layout::range_checked_column_registry();
     let logical_memory = memories;
     let mut memories: Vec<MemorySpec<WasmMemoryId>> = Vec::new();

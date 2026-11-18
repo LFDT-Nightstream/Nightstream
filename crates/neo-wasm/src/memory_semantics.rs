@@ -29,8 +29,23 @@ pub fn preload_from_program_artifacts(artifacts: &WasmProgramArtifacts) -> WasmM
         preload.insert(
             WasmMemoryId::ProgramHeader,
             vec![pc],
-            entry.opcode_code + ((kind as u32) << 16),
+            entry.opcode_code
+                + ((kind as u32) << 16)
+                + entry.add_descriptor.map_or(0, |descriptor| {
+                    assert_eq!(
+                        entry.opcode_code,
+                        u32::from(crate::opcode_code(crate::WasmOpcode::I32Add))
+                    );
+                    descriptor.header_bits().expect("valid add descriptor")
+                }),
         );
+        if let Some(descriptor) = entry.add_descriptor {
+            preload.insert(
+                WasmMemoryId::ProgramAddOperands,
+                vec![pc],
+                descriptor.packed().expect("valid add descriptor"),
+            );
+        }
         let opcode = opcode_info_from_code(entry.opcode_code as u16).opcode;
         use crate::isa::WasmOpcode as Op;
         for (reads, memory, value) in [

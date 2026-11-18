@@ -265,6 +265,7 @@ pub fn padding_step_after(prev: &WasmVmStep) -> Result<WasmVmStep, BatchError> {
     let event_absorb = prev.state_after.event_absorb;
     let host_events = prev.state_after.host_events;
     Ok(WasmVmStep {
+        add_descriptor: None,
         cycle: prev.cycle.checked_add(1).ok_or(BatchError::Dimensions)?,
         row_kind: WasmRowKind::Aux(WasmAuxOpcode::Padding),
         state_before: WasmStepState {

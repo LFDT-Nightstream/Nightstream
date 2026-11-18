@@ -53,6 +53,7 @@ fn step(
 
     let code = opcode_code(opcode);
     WasmVmStep {
+        add_descriptor: None,
         cycle: 0,
         row_kind: WasmRowKind::Program,
         state_before: state(2, sp_before),

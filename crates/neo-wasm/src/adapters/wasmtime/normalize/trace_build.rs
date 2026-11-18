@@ -705,6 +705,7 @@ pub(super) fn build_trace(
         let zero_before = local_zero_state;
         let program_cycle = out.len() as u64;
         out.push(WasmVmStep {
+            add_descriptor: None,
             cycle: program_cycle,
             row_kind: WasmRowKind::Program,
             state_before: WasmStepState {

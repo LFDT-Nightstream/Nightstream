@@ -208,6 +208,7 @@ pub fn build_wasm_relation() -> Result<ApplicationRelation<WasmConstraintScope>,
         );
     });
 
+    b.with_tag(always("explicit add routing"), crate::explicit_add::constrain);
     stack_io::push_stack_io_constraints(&mut b);
     memory_pages::push_memory_pages_constraints(&mut b);
 
@@ -325,6 +326,10 @@ pub fn build_wasm_relation() -> Result<ApplicationRelation<WasmConstraintScope>,
             (crate::layout::COL_PROGRAM_HEADER, F::ONE),
             (COL_OPCODE_CODE, -F::ONE),
             (COL_PC_EDGE_KIND, -F::from_u64(65536)),
+            (crate::layout::COL_ADD_EXPLICIT, -f_u64(1 << 18)),
+            (crate::layout::COL_ADD_IMMEDIATE, -f_u64(1 << 19)),
+            (crate::layout::COL_ADD_DELTA_BITS[0], -f_u64(1 << 20)),
+            (crate::layout::COL_ADD_DELTA_BITS[1], -f_u64(1 << 21)),
         ]);
     });
     b.with_tag(always("host slot descriptor packing"), |b| {
@@ -362,6 +367,7 @@ pub fn build_wasm_relation() -> Result<ApplicationRelation<WasmConstraintScope>,
         (COL_SP_BEFORE, -F::ONE),
         (COL_STACK_READS, F::ONE),
         (COL_STACK_WRITES, -F::ONE),
+        (crate::layout::COL_ADD_STACK_CORRECTION, -F::ONE),
         (super::layout::COL_FRAME_SP_DROP, F::ONE),
         (host_event_chain::gather_arg_read_kind_col(), -F::ONE),
         (host_event_chain::gather_memory_read_kind_col(), -F::ONE),
@@ -654,7 +660,7 @@ pub fn build_wasm_relation() -> Result<ApplicationRelation<WasmConstraintScope>,
                 WasmOpcode::supported()
                     .into_iter()
                     .filter(|op| op.uses_stack_rmw())
-                    .map(|op| (selector_col(op).unwrap(), -F::ONE)),
+                    .map(|op| (ordinary_add_selector(op).unwrap(), -F::ONE)),
             ),
         );
         for (separate, original) in super::layout::COL_STACK_SEPARATE.into_iter().zip([
@@ -782,7 +788,7 @@ fn push_select_constraints(b: &mut WasmTaggedR1csBuilder<'_>) {
 fn push_stack_read0_addr_sp_minus_2(b: &mut WasmTaggedR1csBuilder<'_>, ops: &[WasmOpcode]) {
     b.push_row(
         ops.iter()
-            .map(|&op| (selector_col(op).expect("stack read0 sp-2 selector"), F::ONE)),
+            .map(|&op| (ordinary_add_selector(op).expect("stack read0 sp-2 selector"), F::ONE)),
         [
             (COL_STACK_READ_ADDR_LO[0], F::ONE),
             (COL_SP_BEFORE, -f_u64(2)),
@@ -795,7 +801,7 @@ fn push_stack_read0_addr_sp_minus_2(b: &mut WasmTaggedR1csBuilder<'_>, ops: &[Wa
 fn push_stack_read1_addr_sp_minus_1(b: &mut WasmTaggedR1csBuilder<'_>, ops: &[WasmOpcode]) {
     b.push_row(
         ops.iter()
-            .map(|&op| (selector_col(op).expect("stack read1 sp-1 selector"), F::ONE)),
+            .map(|&op| (ordinary_add_selector(op).expect("stack read1 sp-1 selector"), F::ONE)),
         [
             (COL_STACK_READ_ADDR_LO[1], F::ONE),
             (COL_SP_BEFORE, -f_u64(2)),
@@ -808,7 +814,7 @@ fn push_stack_read1_addr_sp_minus_1(b: &mut WasmTaggedR1csBuilder<'_>, ops: &[Wa
 fn push_stack_write0_addr_sp_minus_2(b: &mut WasmTaggedR1csBuilder<'_>, ops: &[WasmOpcode]) {
     b.push_row(
         ops.iter()
-            .map(|&op| (selector_col(op).expect("stack write0 sp-2 selector"), F::ONE)),
+            .map(|&op| (ordinary_add_selector(op).expect("stack write0 sp-2 selector"), F::ONE)),
         [
             (COL_STACK_WRITE0_ADDR_LO, F::ONE),
             (COL_SP_BEFORE, -f_u64(2)),
@@ -1091,4 +1097,12 @@ fn push_comparator_constraints(b: &mut WasmTaggedR1csBuilder<'_>) {
 
 pub(super) fn idx(column: Column) -> usize {
     column.0
+}
+
+fn ordinary_add_selector(opcode: WasmOpcode) -> Option<usize> {
+    if opcode == WasmOpcode::I32Add {
+        Some(crate::layout::COL_ADD_NORMAL)
+    } else {
+        selector_col(opcode)
+    }
 }

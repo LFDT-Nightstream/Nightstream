@@ -69,6 +69,7 @@ fn conversion_row(opcode: WasmOpcode, value: u32, width_bytes: usize, writes_i64
         host_events: neo_wasm::WasmHostEventState::ZERO,
     };
     WasmVmStep {
+        add_descriptor: None,
         cycle: 0,
         row_kind: WasmRowKind::Program,
         state_before,

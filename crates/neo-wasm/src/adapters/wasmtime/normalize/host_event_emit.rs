@@ -619,6 +619,7 @@ impl HostEventRowContext {
         state_after: WasmStepState,
     ) -> WasmVmStep {
         WasmVmStep {
+            add_descriptor: None,
             cycle,
             row_kind: WasmRowKind::Aux(aux_opcode),
             state_before,
@@ -727,6 +728,7 @@ pub(super) fn emit_block_plan(
         }
         let state_after = ctx.state(*comm_chain, *absorb, *host_event_state);
         out.push(WasmVmStep {
+            add_descriptor: None,
             wide_values_enabled: wide,
             stack_reads_override: Some(u8::from(read0.is_some())),
             stack_writes_override: Some(u8::from(pushes)),

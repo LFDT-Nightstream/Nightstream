@@ -33,10 +33,15 @@ reads and dependent writes. Unsupported descriptor ranges retain the ordinary
 instruction form.
 
 The program ROM is authoritative for the lowered instruction. The opt-in
-`WasmProgramArtifacts::lower_explicit_adds` pass produces descriptors
-for adjacent local.get / local.get-or-i32.const / i32.add sequences, optionally
-ending in local.set. It derives stack destinations from validated static heights,
-keeps control-flow entry points outside merged interiors, and emits paired ROM
-records and a trace conversion plan. Normalization checks each occurrence before
-constructing the final rows. The default parser retains the ordinary form.
-This choice does not assert a formal refinement from WASM to the explicit-address instruction form.
+`WasmProgramArtifacts::lower_explicit_adds` pass tracks symbolic operand sources
+and local versions within straight-line, non-trapping regions. It absorbs local
+reads only when their versions remain unchanged, inlines signed 12-bit constants,
+and can absorb an adjacent local.set. Other inputs remain stack operands.
+Source selection can exchange the operands because i32.add is commutative.
+Control-flow entries, calls, and potentially trapping instructions bound regions.
+
+Select removals before assigning explicit offsets. Final stack layouts omit the
+removed values; ROM PCs and trace snapshots use the same plan. Normalization
+checks each original region before it emits rows with the final stack layout.
+The default parser retains the ordinary form. This choice does not assert a
+formal refinement from WASM to the explicit-address instruction form.

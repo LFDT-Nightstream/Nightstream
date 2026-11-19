@@ -79,9 +79,9 @@ fn signed_immediate_limits_and_fallback() {
                 "(module (func (export \"main\") (result i32) (local i32)
             local.get 0 i32.const {value} i32.add))"
             ),
-            eligible,
-            eligible,
-            2 * eligible,
+            1,
+            1,
+            1 + eligible,
         );
     }
 }
@@ -119,13 +119,13 @@ fn guest_calls_remap_entries_returns_and_frame_offsets() {
 }
 
 #[test]
-fn nonadjacent_and_cross_block_sources_are_unchanged() {
+fn nonadjacent_sources_lower_but_cross_block_sources_stay_on_stack() {
     check(
         "(module (func (export \"main\") (result i32) (local i32)
         local.get 0 nop local.get 0 i32.add))",
-        0,
-        0,
-        0,
+        1,
+        1,
+        2,
     );
     check(
         "(module (func (export \"main\") (result i32) (local i32)
@@ -195,7 +195,7 @@ fn unreachable_and_out_of_range_operands_stay_unfused() {
     check(
         &format!(
             "(module (func (export \"main\") (result i32) (local {locals})
-        local.get 1024 local.get 0 i32.add local.set 0 local.get 0))"
+        local.get 1024 local.get 1024 i32.add local.set 0 local.get 0))"
         ),
         0,
         0,
@@ -216,4 +216,224 @@ fn program_lowering_is_independent_of_capture() {
     assert_eq!(parsed.tables.program_decode, captured.tables.program_decode);
     assert_eq!(parsed.tables.pc_rom, captured.tables.pc_rom);
     assert_eq!(parsed.tables.function_entries, captured.tables.function_entries);
+}
+
+#[test]
+fn mixed_sources_work_in_both_orders() {
+    for operands in [
+        "local.get 1 local.get 1 i32.mul local.get 0",
+        "local.get 0 local.get 1 local.get 1 i32.mul",
+    ] {
+        for store in [false, true] {
+            let tail = if store { "local.set 0 local.get 0" } else { "" };
+            let trace = check(
+                &format!(
+                    "(module (func (export \"main\") (result i32) (local i32 i32)
+                i32.const 7 local.set 0 i32.const 3 local.set 1
+                {operands} i32.add {tail}))"
+                ),
+                1,
+                1,
+                1 + usize::from(store),
+            );
+            let add = trace.iter().find(|r| r.add_descriptor.is_some()).unwrap();
+            assert_eq!(add.add_descriptor.unwrap().stack_delta, if store { -1 } else { 0 });
+            assert_eq!(add.stack_write0.unwrap().value_lo, 16);
+        }
+    }
+}
+
+#[test]
+fn local_writes_invalidate_delayed_reads_but_other_locals_do_not() {
+    for (middle, removed) in [
+        ("i32.const 9 local.set 0 local.get 1 local.get 1 i32.mul", 0),
+        ("i32.const 9 local.tee 0 i32.const 3 i32.mul", 0),
+        ("i32.const 9 local.set 1 local.get 1 local.get 1 i32.mul", 1),
+    ] {
+        check(
+            &format!(
+                "(module (func (export \"main\") (result i32) (local i32 i32)
+            i32.const 7 local.set 0 i32.const 3 local.set 1
+            local.get 0 {middle} i32.add))"
+            ),
+            removed,
+            removed,
+            removed,
+        );
+    }
+}
+
+#[test]
+fn final_offsets_account_for_outer_source_removal() {
+    let trace = check(
+        "(module (func (export \"main\") (result i32) (local i32 i32)
+        i32.const 7 local.set 0 i32.const 3 local.set 1
+        local.get 0 local.get 1 i32.const 2 i32.add i32.add))",
+        2,
+        2,
+        3,
+    );
+    let adds: Vec<_> = trace
+        .iter()
+        .filter(|r| r.add_descriptor.is_some())
+        .collect();
+    for add in &adds {
+        assert_eq!(add.stack_write0.unwrap().addr_lo, 2 * add.state_before.stack_frame_base);
+        assert_eq!(add.add_descriptor.unwrap().destination, 2);
+    }
+    assert_eq!(adds[0].add_descriptor.unwrap().stack_delta, 1);
+    assert_eq!(adds[1].add_descriptor.unwrap().stack_delta, 0);
+    assert_eq!(adds[1].stack_write0.unwrap().value_lo, 12);
+}
+
+#[test]
+fn constants_swap_into_source_b_and_two_constants_keep_one_stack_slot() {
+    for operands in ["i32.const 5 local.get 0", "local.get 0 i32.const 5"] {
+        let trace = check(
+            &format!(
+                "(module (func (export \"main\") (result i32) (local i32)
+            {operands} i32.add))"
+            ),
+            1,
+            1,
+            2,
+        );
+        assert!(
+            trace
+                .iter()
+                .find_map(|r| r.add_descriptor)
+                .unwrap()
+                .immediate
+        );
+    }
+    check(
+        "(module (func (export \"main\") (result i32) i32.const 2 i32.const 3 i32.add))",
+        1,
+        1,
+        1,
+    );
+}
+
+#[test]
+fn destination_only_fusion_pops_both_computed_values() {
+    let trace = check(
+        "(module (func (export \"main\") (result i32) (local i32)
+        i32.const 2 i32.const 3 i32.mul i32.const 4 i32.const 5 i32.mul
+        i32.add local.set 0 local.get 0))",
+        1,
+        1,
+        1,
+    );
+    assert_eq!(
+        trace
+            .iter()
+            .find_map(|r| r.add_descriptor)
+            .unwrap()
+            .stack_delta,
+        -2
+    );
+}
+
+#[test]
+fn removed_slots_preserve_wide_intermediate_values() {
+    check(
+        "(module (func (export \"main\") (result i32) (local i32)
+        local.get 0 i64.const 0x100000001 i64.const 0x100000003 i64.xor i32.wrap_i64 i32.add))",
+        1,
+        1,
+        1,
+    );
+}
+
+#[test]
+fn trap_and_call_boundaries_stop_delayed_source_analysis() {
+    check(
+        "(module (memory 1) (func (export \"main\") (result i32) (local i32)
+        local.get 0 i32.const 0 i32.load i32.add))",
+        0,
+        0,
+        0,
+    );
+    check(
+        "(module (func $value (result i32) i32.const 2)
+        (func (export \"main\") (result i32) (local i32) local.get 0 call $value i32.add))",
+        0,
+        0,
+        0,
+    );
+}
+
+#[test]
+fn fused_store_invalidates_an_earlier_local_read() {
+    let trace = check(
+        "(module (func (export \"main\") (result i32) (local i32)
+        i32.const 7 local.set 0
+        local.get 0 local.get 0 i32.const 1 i32.add local.set 0
+        local.get 0 local.get 0 i32.mul i32.add))",
+        1,
+        1,
+        3,
+    );
+    assert_eq!(trace.last().unwrap().state_after.output.value_lo, 71);
+}
+
+#[test]
+fn source_order_uses_the_wider_second_offset_field() {
+    let locals = "i32 ".repeat(1025);
+    let trace = check(
+        &format!(
+            "(module (func (export \"main\") (result i32) (local {locals})
+        local.get 1024 local.get 0 i32.add local.set 0 local.get 0))"
+        ),
+        1,
+        1,
+        3,
+    );
+    let descriptor = trace.iter().find_map(|r| r.add_descriptor).unwrap();
+    assert_eq!((descriptor.source_a, descriptor.source_b), (0, 1024));
+}
+
+#[test]
+fn final_stack_destination_fits_at_the_encoding_boundary() {
+    let locals = "i32 ".repeat(1023);
+    let trace = check(
+        &format!(
+            "(module (func (export \"main\") (result i32) (local {locals})
+        local.get 0 local.get 0 i32.add))"
+        ),
+        1,
+        1,
+        2,
+    );
+    assert_eq!(
+        trace
+            .iter()
+            .find_map(|r| r.add_descriptor)
+            .unwrap()
+            .destination,
+        1023
+    );
+}
+
+#[test]
+fn trace_plan_checks_instructions_between_removed_sources_and_add() {
+    let run = capture(
+        "(module (func (export \"main\") (result i32) (local i32)
+        local.get 0 nop local.get 0 i32.add))",
+    );
+    let artifacts = lowered(&run);
+    let position = run
+        .steps
+        .iter()
+        .position(|row| row.opcode_decoded == Some(WasmOpcode::Nop))
+        .unwrap();
+    for change_opcode in [false, true] {
+        let mut steps = run.steps.clone();
+        if change_opcode {
+            steps[position].opcode_decoded = Some(WasmOpcode::Drop);
+        } else {
+            steps.remove(position);
+        }
+        assert!(traces_from_wasmtime_steps_with_host_events(&steps, &artifacts, Default::default()).is_err());
+    }
 }

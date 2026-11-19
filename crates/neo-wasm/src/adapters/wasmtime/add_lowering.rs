@@ -1,18 +1,30 @@
+mod analysis;
+
 use super::parse::WasmProgramArtifacts;
-use crate::{explicit_add::AddDescriptor, opcode_code, WasmOpcode, WasmProgramError};
+use crate::{explicit_add::AddDescriptor, WasmOpcode, WasmProgramError};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug)]
-pub(crate) struct AddMerge {
-    pub instructions: Vec<(u32, WasmOpcode, Option<u32>)>,
+pub(crate) struct PlannedAdd {
     pub descriptor: AddDescriptor,
-    pub height: u32,
-    pub after: u64,
+    pub swap: bool,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct PlannedStep {
+    pub pc: u32,
+    pub opcode: WasmOpcode,
+    pub immediate: Option<u32>,
+    pub height: usize,
+    pub keep: Vec<usize>,
+    pub removed: bool,
+    pub add: Option<PlannedAdd>,
 }
 
 #[derive(Clone, Debug)]
 pub(crate) struct AddLoweringPlan {
-    pub merges: BTreeMap<u32, AddMerge>,
+    pub blocks: BTreeMap<u32, Vec<PlannedStep>>,
+    pub members: BTreeSet<u32>,
     removed: Vec<u32>,
 }
 
@@ -27,7 +39,8 @@ impl AddLoweringPlan {
 }
 
 impl WasmProgramArtifacts {
-    /// Lower adjacent local/constant operands and an optional local.set into experimental i32.add rows.
+    /// Lower local/constant operands and adjacent local.set destinations into experimental i32.add rows.
+    /// Symbolic source analysis stays within straight-line, non-trapping regions and checks local versions.
     /// The returned ROM records and trace plan must be used together with
     /// `traces_from_wasmtime_steps_with_host_events` on the original captured steps.
     /// This pass depends only on the parsed program, not on its execution.
@@ -44,121 +57,76 @@ impl WasmProgramArtifacts {
             .map(|&(_, _, target)| target)
             .collect();
         targets.extend(self.tables.function_entries.iter().map(|&(_, pc)| pc));
-        for instruction in self.trace.opcode_map.values() {
-            if instruction
-                .decoded
-                .is_some_and(|(op, _)| matches!(op, WasmOpcode::Call | WasmOpcode::CallIndirect))
-            {
-                targets.insert(instruction.pc_after_instruction);
-            }
-        }
-        let mut merges = BTreeMap::new();
-        let mut removed = Vec::new();
         let instructions: Vec<_> = self.trace.opcode_map.iter().collect();
+        let mut blocks = BTreeMap::new();
         let mut i = 0;
-        while i + 2 < instructions.len() {
+        while i < instructions.len() {
             let ((function, _), first) = instructions[i];
-            let ((second_function, _), second) = instructions[i + 1];
-            let ((third_function, _), add) = instructions[i + 2];
-            let candidate = (|| {
-                if function != second_function
-                    || function != third_function
-                    || first.pc.checked_add(1) != Some(second.pc)
-                    || second.pc.checked_add(1) != Some(add.pc)
-                    || targets.contains(&u64::from(second.pc))
-                    || targets.contains(&u64::from(add.pc))
-                {
-                    return None;
-                }
-                let (WasmOpcode::LocalGet, Some(a)) = first.decoded? else {
-                    return None;
-                };
-                let (b_op, Some(b)) = second.decoded? else { return None };
-                if add.decoded?.0 != WasmOpcode::I32Add {
-                    return None;
-                }
-                let height = first.stack_height?;
-                let (source_b, immediate) = match b_op {
-                    WasmOpcode::LocalGet => (u16::try_from(b).ok()?, false),
-                    WasmOpcode::I32Const if (-2048..=2047).contains(&(b as i32)) => ((b & 4095) as u16, true),
-                    _ => return None,
-                };
-                let fref = u64::from(self.trace.imported_function_count) + u64::from(*function) + 1;
-                let locals = self
-                    .tables
-                    .function_local_counts
-                    .iter()
-                    .find(|&&(f, _)| f == fref)?
-                    .1;
-                let store = instructions.get(i + 3).and_then(|&((f, _), next)| {
-                    if f == function && add.pc.checked_add(1) == Some(next.pc) && !targets.contains(&u64::from(next.pc))
-                    {
-                        if let Some((WasmOpcode::LocalSet, Some(local))) = next.decoded {
-                            if local < 1024 {
-                                return Some((next, local));
-                            }
-                        }
-                    }
-                    None
-                });
-                let destination = store.map_or_else(
-                    || locals.checked_add(u64::from(height)),
-                    |(_, local)| Some(u64::from(local)),
-                )?;
-                let descriptor = AddDescriptor {
-                    source_a: u16::try_from(a).ok()?,
-                    source_b,
-                    destination: u16::try_from(destination).ok()?,
-                    immediate,
-                    stack_delta: if store.is_some() { 0 } else { 1 },
-                };
-                descriptor.packed().ok()?;
-                let count = if store.is_some() { 4 } else { 3 };
-                let last = store.map_or(add, |(row, _)| row);
-                Some((
-                    count,
-                    AddMerge {
-                        instructions: instructions[i..i + count]
-                            .iter()
-                            .map(|(_, row)| {
-                                let (opcode, immediate) = row.decoded.unwrap();
-                                (row.pc, opcode, immediate)
-                            })
-                            .collect(),
-                        descriptor,
-                        height,
-                        after: last.pc_after_instruction,
-                    },
-                ))
-            })();
-            if let Some((count, merge)) = candidate {
-                removed.extend(merge.instructions.iter().skip(1).map(|&(pc, _, _)| pc));
-                merges.insert(first.pc, merge);
-                i += count;
-            } else {
+            if !analysis::safe(first) {
                 i += 1;
+                continue;
             }
+            let mut end = i + 1;
+            while end < instructions.len() {
+                let ((next_function, _), next) = instructions[end];
+                let previous = instructions[end - 1].1;
+                if function != next_function
+                    || !analysis::safe(next)
+                    || previous.pc.checked_add(1) != Some(next.pc)
+                    || targets.contains(&u64::from(next.pc))
+                {
+                    break;
+                }
+                end += 1;
+            }
+            let fref = u64::from(self.trace.imported_function_count) + u64::from(*function) + 1;
+            let locals = self
+                .tables
+                .function_local_counts
+                .iter()
+                .find(|&&(f, _)| f == fref)
+                .ok_or_else(|| WasmProgramError::Invalid("missing function local count".into()))?
+                .1;
+            let block: Vec<_> = instructions[i..end]
+                .iter()
+                .map(|(_, instruction)| *instruction)
+                .collect();
+            if let Some(steps) = analysis::plan(&block, locals) {
+                blocks.insert(first.pc, steps);
+            }
+            i = end;
         }
+        let members = blocks.values().flatten().map(|step| step.pc).collect();
+        let mut removed: Vec<_> = blocks
+            .values()
+            .flatten()
+            .filter(|step| step.removed)
+            .map(|step| step.pc)
+            .collect();
         removed.sort_unstable();
-        let plan = AddLoweringPlan { merges, removed };
+        let plan = AddLoweringPlan {
+            blocks,
+            members,
+            removed,
+        };
+        let descriptors: BTreeMap<_, _> = plan
+            .blocks
+            .values()
+            .flatten()
+            .filter_map(|step| {
+                step.add
+                    .as_ref()
+                    .map(|add| (u64::from(step.pc), add.descriptor))
+            })
+            .collect();
         let mut result = self.clone();
         let tables = &mut result.tables;
-        let original: BTreeMap<_, _> = tables
-            .program_decode
-            .iter()
-            .map(|entry| (entry.pc, *entry))
-            .collect();
         tables
             .program_decode
             .retain(|entry| !plan.removed(entry.pc as u32));
         for entry in &mut tables.program_decode {
-            let pc = entry.pc;
-            if let Some(merge) = plan.merges.get(&(pc as u32)) {
-                *entry = original[&u64::from(merge.instructions[2].0)];
-                entry.add_descriptor = Some(merge.descriptor);
-                debug_assert_eq!(entry.opcode_code, u32::from(opcode_code(WasmOpcode::I32Add)));
-            }
-            entry.pc = plan.pc(pc);
+            entry.add_descriptor = descriptors.get(&entry.pc).copied();
+            entry.pc = plan.pc(entry.pc);
         }
         for (pc, _, target) in &mut tables.pc_rom {
             *pc = plan.pc(*pc);

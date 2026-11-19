@@ -1,54 +1,73 @@
 use super::super::add_lowering::AddLoweringPlan;
 use super::NormalizedStep;
-use crate::{opcode_code, opcode_info_from_code, WasmBuildError, WasmOpcode};
+use crate::WasmBuildError;
 
 pub(super) fn lower(rows: Vec<NormalizedStep>, plan: &AddLoweringPlan) -> Result<Vec<NormalizedStep>, WasmBuildError> {
     let mut output = Vec::with_capacity(rows.len());
     let mut i = 0;
     while let Some(first) = rows.get(i) {
-        if plan.removed(first.pc) {
-            return Err(WasmBuildError::Trace(format!(
-                "trace enters a fused instruction at original pc {}",
-                first.pc
-            )));
-        }
-        let mut row = first.clone();
-        if let Some(merge) = plan.merges.get(&first.pc) {
-            let group = rows
-                .get(i..i + merge.instructions.len())
-                .ok_or_else(|| WasmBuildError::Trace(format!("incomplete explicit add at original pc {}", first.pc)))?;
-            for (actual, &(pc, opcode, immediate)) in group.iter().zip(&merge.instructions) {
-                if (actual.pc, actual.opcode, actual.immediate_i32) != (pc, opcode, immediate)
+        if let Some(block) = plan.blocks.get(&first.pc) {
+            let group = rows.get(i..i + block.len()).ok_or_else(|| {
+                WasmBuildError::Trace(format!("incomplete add-lowering region at original pc {}", first.pc))
+            })?;
+            let mut emitted = false;
+            for (actual, step) in group.iter().zip(block) {
+                if (actual.pc, actual.opcode, actual.immediate_i32) != (step.pc, step.opcode, step.immediate)
                     || actual.current_function_ref != first.current_function_ref
                     || actual.activation_depth != first.activation_depth
+                    || actual.operand_stack.len() != step.height
                 {
                     return Err(WasmBuildError::Trace(format!(
-                        "explicit add trace mismatch at original pc {pc}"
+                        "add-lowering trace mismatch at original pc {}",
+                        step.pc
                     )));
                 }
+                if step.removed {
+                    continue;
+                }
+                let mut row = actual.clone();
+                if let Some(add) = &step.add {
+                    let operands = &actual.operand_stack;
+                    let mut values = [operands[operands.len() - 2], operands[operands.len() - 1]];
+                    if add.swap {
+                        values.swap(0, 1);
+                    }
+                    row.add_descriptor = Some(add.descriptor);
+                    row.add_operands = Some(values);
+                }
+                row.operand_stack = step
+                    .keep
+                    .iter()
+                    .map(|&slot| actual.operand_stack[slot])
+                    .collect();
+                row.operand_stack_hi = step
+                    .keep
+                    .iter()
+                    .map(|&slot| actual.operand_stack_hi.get(slot).copied().unwrap_or(0))
+                    .collect();
+                if !emitted {
+                    row.entry_memory = first.entry_memory.clone();
+                    row.locals_snapshot = first.locals_snapshot.clone();
+                    emitted = true;
+                }
+                output.push(row);
             }
-            let operands = &group[2].operand_stack;
-            if first.operand_stack.len() != merge.height as usize || operands.len() != merge.height as usize + 2 {
-                return Err(WasmBuildError::Trace("explicit add stack height mismatch".into()));
-            }
-            row.opcode = WasmOpcode::I32Add;
-            row.wide_values_enabled = false;
-            row.info = opcode_info_from_code(opcode_code(WasmOpcode::I32Add));
-            row.add_descriptor = Some(merge.descriptor);
-            row.add_operands = Some([operands[operands.len() - 2], operands[operands.len() - 1]]);
-            row.local_index = None;
-            row.local_value_lo = None;
-            row.local_value_hi = None;
-            row.immediate_i32 = None;
-            row.pc_after_instruction = Some(merge.after);
-            i += group.len();
+            i += block.len();
         } else {
+            if plan.members.contains(&first.pc) {
+                return Err(WasmBuildError::Trace(format!(
+                    "trace enters an add-lowering region at original pc {}",
+                    first.pc
+                )));
+            }
+            output.push(first.clone());
             i += 1;
         }
+    }
+    for row in &mut output {
         row.pc = u32::try_from(plan.pc(u64::from(row.pc)))
             .map_err(|_| WasmBuildError::Trace("lowered PC exceeds u32".into()))?;
         row.pc_after_instruction = row.pc_after_instruction.map(|pc| plan.pc(pc));
-        output.push(row);
     }
     Ok(output)
 }

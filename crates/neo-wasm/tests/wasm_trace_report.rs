@@ -234,7 +234,7 @@ fn remaining_add_reasons_count_loop_executions_separately_from_sites() {
 fn remaining_add_report_recognizes_lowered_stack_results() {
     let wasm = wat::parse_str(
         "(module (func (export \"main\") (result i32) (local i32)
-        local.get 0 i32.const 1 i32.add local.get 0 i32.add))",
+        local.get 0 i32.const 1 i32.add local.get 0 local.get 0 i32.mul i32.add))",
     )
     .unwrap();
     let bindings = HostEventBindings::import_free(1);
@@ -244,17 +244,15 @@ fn remaining_add_report_recognizes_lowered_stack_results() {
     let report = neo_wasm::trace_report::AddReport::collect(&trace);
     assert_eq!(report.explicit_adds, 1);
     assert_eq!(report.adds, 1);
-    assert_eq!(
-        report.remaining_reasons["Mixed adjacent direct source + computed stack value"],
-        1
-    );
+    assert_eq!(report.remaining_reasons["Two computed stack values"], 1);
 }
 
 #[test]
 fn remaining_add_report_preserves_sources_across_lowered_adds() {
     let wasm = wat::parse_str(
         "(module (func (export \"main\") (result i32) (local i32)
-        local.get 0 local.get 0 i32.const 1 i32.add i32.add))",
+        local.get 0 local.get 0 i32.const 1 i32.add local.set 0
+        i32.const 2 i32.const 3 i32.mul i32.add))",
     )
     .unwrap();
     let bindings = HostEventBindings::import_free(1);

@@ -4,7 +4,9 @@ use std::fmt::Write;
 use crate::{WasmRowKind, WasmVmStep};
 
 mod adds;
+mod fusion;
 pub use adds::AddReport;
+pub use fusion::{FusionReport, OperandCandidates};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Counts {
@@ -32,6 +34,7 @@ pub struct TraceReport {
     pub bins: Vec<BTreeMap<String, usize>>,
     pub bin_rows: usize,
     pub adds: AddReport,
+    pub fusion: FusionReport,
 }
 
 fn category(row: &WasmVmStep) -> &'static str {
@@ -60,6 +63,7 @@ impl TraceReport {
         let mut report = Self {
             bin_rows,
             adds: AddReport::collect(trace),
+            fusion: FusionReport::collect(trace),
             ..Self::default()
         };
         for (index, row) in trace.iter().enumerate() {
@@ -112,6 +116,7 @@ small{color:#526575}summary{cursor:pointer}h2{margin-top:32px}</style>"#,
         .unwrap();
         html.push_str("<p>Percentages count supplied trace rows, not proving time or constraint cost. Auxiliary rows are counted separately from guest opcodes. Padding is included only if present in the supplied trace.</p><p>Stack accesses count logical values from the trace (an i64 counts once), not memory-bus limb accesses. They exclude local/global/linear-memory accesses and do not measure removable work.</p>");
         self.adds.html(&mut html);
+        self.fusion.html(&mut html);
         html.push_str("<h2>Opcode frequency</h2>");
         let mut operations: Vec<_> = self.operations.iter().collect();
         operations.sort_by(|a, b| b.1.rows.cmp(&a.1.rows).then(a.0.cmp(b.0)));

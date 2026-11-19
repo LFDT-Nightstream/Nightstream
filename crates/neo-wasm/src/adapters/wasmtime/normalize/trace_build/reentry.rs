@@ -43,7 +43,7 @@ pub(super) fn suspend(
     after.host_events.awaiting_host = true;
     after.host_events.suspend_pending = false;
     out.push(WasmVmStep {
-        add_descriptor: None,
+        binary_operands: None,
         host_context: Some(context),
         ..row_context(before, call).row(out.len() as u64, WasmAuxOpcode::HostSuspend, before, after)
     });
@@ -95,7 +95,7 @@ pub(super) fn enter<'a>(
         remaining,
     };
     out.push(WasmVmStep {
-        add_descriptor: None,
+        binary_operands: None,
         call_param_count: Some(setup.param_count),
         call_result_count: Some(setup.result_count),
         target_function_is_guest: true,
@@ -182,7 +182,7 @@ pub(super) fn resume(
     after.host_events.events_remaining = plan.blocks.len() as u32;
     after.host_events.slot_cursor = 0;
     out.push(WasmVmStep {
-        add_descriptor: None,
+        binary_operands: None,
         host_context: Some(saved.context),
         host_event_initial_schedule_count: Some(biased_count(template.events.len())),
         host_event_return_schedule_count: Some(template.return_schedule_count()),

@@ -1,6 +1,6 @@
 use neo_application::{check_memory_rows, MemoryCheckPolicy, MemoryKind, RamInitialization};
 use neo_math::F;
-use neo_wasm::explicit_add::AddDescriptor;
+use neo_wasm::binary_routing::BinaryOperands;
 use neo_wasm::host_event_bindings::HostEventBindings;
 use neo_wasm::layout::*;
 use neo_wasm::{
@@ -24,8 +24,8 @@ fn fixture(left: i32, right: i32) -> (WasmVmStep, WasmProgramArtifacts) {
     (row, run.artifacts().clone())
 }
 
-fn descriptor(immediate: bool, stack_delta: i8) -> AddDescriptor {
-    AddDescriptor {
+fn descriptor(immediate: bool, stack_delta: i8) -> BinaryOperands {
+    BinaryOperands {
         source_a: 0,
         source_b: if immediate { 4095 } else { 1 },
         destination: 2,
@@ -34,9 +34,9 @@ fn descriptor(immediate: bool, stack_delta: i8) -> AddDescriptor {
     }
 }
 
-fn explicit(row: &mut WasmVmStep, d: AddDescriptor) {
+fn explicit(row: &mut WasmVmStep, d: BinaryOperands) {
     let base = row.state_before.locals_fbp;
-    row.add_descriptor = Some(d);
+    row.binary_operands = Some(d);
     row.stack_read0.as_mut().unwrap().addr_lo = 2 * (base + u64::from(d.source_a));
     if d.immediate {
         row.stack_read1 = None;
@@ -76,6 +76,8 @@ fn explicit_add_constraint_and_port_measurement() {
         plan.logical_ports,
         plan.slots.len()
     );
+    assert_eq!(circuit.relation().r1cs().catalog().len(), 5068);
+    assert_eq!(circuit.relation().columns().column_count(), 4400);
     assert_eq!(plan.slots.len(), 8);
     assert_eq!(plan.logical_ports, 96);
     assert_eq!(plan.ports_without_support, 0);
@@ -114,7 +116,7 @@ fn explicit_add_accepts_sources_destinations_and_all_stack_deltas() {
         for immediate in [false, true] {
             for destination in [0, 1, 2, 1023] {
                 let (mut row, _) = fixture(7, if immediate { -1 } else { 9 });
-                let d = AddDescriptor {
+                let d = BinaryOperands {
                     destination,
                     ..descriptor(immediate, delta)
                 };
@@ -145,25 +147,25 @@ fn explicit_add_rejects_forged_addresses_values_and_modes() {
             COL_SP_AFTER,
             COL_PROGRAM_HEADER,
             COL_STACK_RMW,
-            COL_ADD_EXPLICIT,
-            COL_ADD_IMMEDIATE,
-            COL_ADD_READ_B,
-            COL_ADD_PACKED,
-            COL_ADD_DELTA_BITS[0],
-            neo_wasm::range_check::range_checked_bit_columns(COL_ADD_PACKED)
+            COL_BINARY_EXPLICIT,
+            COL_BINARY_IMMEDIATE,
+            COL_BINARY_READ_B,
+            COL_BINARY_PACKED,
+            COL_BINARY_DELTA_BITS[0],
+            neo_wasm::range_check::range_checked_bit_columns(COL_BINARY_PACKED)
                 .unwrap()
                 .start,
-            neo_wasm::range_check::range_checked_bit_columns(COL_ADD_PACKED)
+            neo_wasm::range_check::range_checked_bit_columns(COL_BINARY_PACKED)
                 .unwrap()
                 .start
                 + 21,
         ]
         .into_iter()
-        .chain(COL_ADD_ORDINARY_ROUTES)
+        .chain(COL_BINARY_ORDINARY_ROUTES)
         {
             let mut forged = honest.clone();
             forged[column] += F::ONE;
-            let bits = neo_wasm::range_check::range_checked_bit_columns(COL_ADD_PACKED).unwrap();
+            let bits = neo_wasm::range_check::range_checked_bit_columns(COL_BINARY_PACKED).unwrap();
             if !bits.contains(&column) {
                 refresh(&mut forged);
             }
@@ -202,7 +204,7 @@ fn explicit_add_rom_and_ram_bindings_reject_tampering() {
     for immediate in [false, true] {
         for destination in [0, 1, 2] {
             let (mut row, mut artifacts) = fixture(7, if immediate { -1 } else { 9 });
-            let d = AddDescriptor {
+            let d = BinaryOperands {
                 destination,
                 ..descriptor(immediate, 0)
             };
@@ -214,7 +216,7 @@ fn explicit_add_rom_and_ram_bindings_reject_tampering() {
                 .iter_mut()
                 .find(|entry| entry.pc == u64::from(pc))
                 .unwrap()
-                .add_descriptor = Some(d);
+                .binary_operands = Some(d);
             let mut preload = neo_wasm::preload_from_program_artifacts(&artifacts);
             let fbp = row.state_before.locals_fbp as u32;
             preload.insert(WasmMemoryId::Stack, vec![2 * fbp], 7);
@@ -254,11 +256,11 @@ fn explicit_add_rom_and_ram_bindings_reject_tampering() {
 }
 
 #[test]
-fn explicit_add_immediate_extremes_and_descriptor_limits() {
+fn explicit_binary_immediate_extremes_and_descriptor_limits() {
     let circuit = neo_wasm::operations::r1cs::operation_circuit().unwrap();
     for value in [-2048_i32, -1, 0, 2047] {
         let (mut row, _) = fixture(-1, value);
-        let d = AddDescriptor {
+        let d = BinaryOperands {
             source_a: 1023,
             source_b: (value as u16) & 4095,
             destination: 1023,
@@ -274,15 +276,15 @@ fn explicit_add_immediate_extremes_and_descriptor_limits() {
         );
     }
     for d in [
-        AddDescriptor {
+        BinaryOperands {
             source_a: 1024,
             ..descriptor(false, 0)
         },
-        AddDescriptor {
+        BinaryOperands {
             source_b: 4096,
             ..descriptor(false, 0)
         },
-        AddDescriptor {
+        BinaryOperands {
             destination: 1024,
             ..descriptor(false, 0)
         },
@@ -291,7 +293,7 @@ fn explicit_add_immediate_extremes_and_descriptor_limits() {
     ] {
         assert!(d.packed().is_err());
         let (mut row, _) = fixture(7, 9);
-        row.add_descriptor = Some(d);
+        row.binary_operands = Some(d);
         assert!(build_witness_vector(&row).is_err());
     }
 }
@@ -331,7 +333,7 @@ fn explicit_add_runs_through_normal_batched_application() {
             .iter_mut()
             .find(|entry| entry.pc == row.state_before.pc)
             .unwrap()
-            .add_descriptor = Some(d);
+            .binary_operands = Some(d);
         let mut preload = neo_wasm::preload_from_program_artifacts(&artifacts);
         preload.insert(WasmMemoryId::Stack, vec![0], 7);
         preload.insert(WasmMemoryId::Stack, vec![2], 9);
@@ -346,4 +348,29 @@ fn explicit_add_runs_through_normal_batched_application() {
         }
         assert_eq!(*run.state(), expected);
     }
+}
+
+#[test]
+fn binary_operands_reject_unregistered_opcode() {
+    let (mut row, mut artifacts) = fixture(7, 9);
+    explicit(&mut row, descriptor(false, 0));
+    row.opcode = WasmOpcode::I32Sub;
+    assert!(build_witness_vector(&row).is_err());
+    let entry = artifacts
+        .tables
+        .program_decode
+        .iter_mut()
+        .find(|entry| entry.pc == row.state_before.pc)
+        .unwrap();
+    entry.opcode_code = u32::from(neo_wasm::opcode_code(WasmOpcode::I32Sub));
+    entry.binary_operands = row.binary_operands;
+    assert!(std::panic::catch_unwind(|| neo_wasm::preload_from_program_artifacts(&artifacts)).is_err());
+
+    row.opcode = WasmOpcode::I32Add;
+    let mut forged = witness(&row);
+    forged[COL_SEL_I32_ADD] = F::ZERO;
+    forged[COL_SEL_I32_SUB] = F::ONE;
+    refresh(&mut forged);
+    let circuit = neo_wasm::operations::r1cs::operation_circuit().unwrap();
+    assert!(circuit.relation().r1cs().check_rows(&forged).is_err());
 }

@@ -28,7 +28,7 @@ fn sha256_compact_lowered_add_trace_report() {
     assert!(trace.len() < original.len());
     let fused = trace
         .iter()
-        .filter(|row| row.add_descriptor.is_some())
+        .filter(|row| row.binary_operands.is_some())
         .count();
     println!(
         "SHA add lowering: {} -> {} trace rows, {fused} explicit adds",

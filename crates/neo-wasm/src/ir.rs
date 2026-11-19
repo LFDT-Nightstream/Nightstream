@@ -540,7 +540,7 @@ pub struct WasmHostEventRomEntry {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WasmVmStep {
     /// Experimental explicit operands; None selects the ordinary stack form.
-    pub add_descriptor: Option<crate::explicit_add::AddDescriptor>,
+    pub binary_operands: Option<crate::binary_routing::BinaryOperands>,
     pub cycle: u64,
     pub row_kind: WasmRowKind,
     pub state_before: WasmStepState,

@@ -123,7 +123,7 @@ impl AddReport {
             if index > 0 && !consecutive(&trace[index - 1], row) {
                 writers.clear();
             }
-            if row.row_kind.is_program() && row.add_descriptor.is_some() {
+            if row.row_kind.is_program() && row.binary_operands.is_some() {
                 report.explicit_adds += 1;
                 writers
                     .retain(|addr, _| *addr / 2 >= row.state_after.stack_frame_base && *addr / 2 < row.state_after.sp);

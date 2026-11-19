@@ -32,7 +32,7 @@ pub(super) fn lower(rows: Vec<NormalizedStep>, plan: &AddLoweringPlan) -> Result
                     if add.swap {
                         values.swap(0, 1);
                     }
-                    row.add_descriptor = Some(add.descriptor);
+                    row.binary_operands = Some(add.descriptor);
                     row.add_operands = Some(values);
                 }
                 row.operand_stack = step

@@ -17,13 +17,15 @@ must bind its state transition and memory accesses to the selected program.
 
 ## Decision
 
-Test explicit operands with one i32.add arithmetic relation. The ordinary form
+Separate operand routing from the arithmetic relation. Share the descriptor,
+address constraints, and memory routes across registered binary i32 operations.
+Register only i32.add in this experiment; keep its arithmetic relation unchanged. The ordinary form
 uses the stack. The current experiment uses a PC-bound 10/12/10-bit operand
 descriptor and header mode bits; these field widths are not a stable encoding.
 Locals and stack slots share frame-relative addresses. Source B can instead be
 a signed 12-bit immediate. The descriptor also binds a stack delta independent
 of memory-access counts. The implementation is in
-[explicit_add.rs](../crates/neo-wasm/src/explicit_add.rs), with checks in
+[binary_routing.rs](../crates/neo-wasm/src/binary_routing.rs), with checks in
 [wasm_explicit_add.rs](../crates/neo-wasm/tests/wasm_explicit_add.rs).
 
 Use separate logical RAM routes for ordinary and explicit forms. Their gates

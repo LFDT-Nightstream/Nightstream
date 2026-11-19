@@ -104,7 +104,7 @@ pub struct WasmProgramTables {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct WasmProgramDecodeEntry {
     /// Experimental operands bound by the header and operand ROMs; the parser emits None.
-    pub add_descriptor: Option<crate::explicit_add::AddDescriptor>,
+    pub binary_operands: Option<crate::binary_routing::BinaryOperands>,
     pub pc: u64,
     pub opcode_code: u32,
     pub local_index: u32,
@@ -719,7 +719,7 @@ impl ParsedWasmArtifactsBuilder {
                             None => 0,
                         };
                         self.program_decode.push(WasmProgramDecodeEntry {
-                            add_descriptor: None,
+                            binary_operands: None,
                             pc: pc_before,
                             opcode_code: u32::from(opcode_code(opcode)),
                             local_index: match opcode {
@@ -770,7 +770,7 @@ impl ParsedWasmArtifactsBuilder {
                     if let Some(resolve_pc) = resolve_pc {
                         let table_id = decoded.and_then(|(_, immediate)| immediate).unwrap_or(0);
                         self.program_decode.push(WasmProgramDecodeEntry {
-                            add_descriptor: None,
+                            binary_operands: None,
                             pc: resolve_pc,
                             opcode_code: u32::from(opcode_code(WasmOpcode::CallIndirectResolve)),
                             local_index: 0,

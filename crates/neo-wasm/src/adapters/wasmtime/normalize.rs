@@ -62,7 +62,7 @@ pub fn traces_from_wasmtime_steps_with_host_events(
 
 #[derive(Clone, Debug)]
 struct NormalizedStep {
-    add_descriptor: Option<crate::explicit_add::AddDescriptor>,
+    binary_operands: Option<crate::binary_routing::BinaryOperands>,
     add_operands: Option<[u32; 2]>,
     activation_depth: usize,
     cycle: u64,
@@ -240,7 +240,7 @@ fn normalize_step(row: &WasmtimeTraceStep) -> Result<Option<NormalizedStep>, Was
         _ => None,
     };
     Ok(Some(NormalizedStep {
-        add_descriptor: None,
+        binary_operands: None,
         add_operands: None,
         activation_depth: row.activation_depth,
         cycle: row.step,

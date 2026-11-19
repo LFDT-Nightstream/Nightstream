@@ -113,7 +113,7 @@ fn enforced_supports() -> BTreeMap<usize, BTreeSet<usize>> {
         supports.insert(*gate, atoms);
     }
     atoms.remove(&COL_SEL_I32_ADD);
-    atoms.extend([COL_ADD_NORMAL, COL_ADD_MEMORY_B, COL_ADD_IMMEDIATE]);
+    atoms.extend([COL_BINARY_NORMAL, COL_BINARY_MEMORY_B, COL_BINARY_IMMEDIATE]);
     assert!(supports.values().all(|support| support.is_subset(&atoms)));
     supports.extend(atoms.into_iter().map(|atom| (atom, BTreeSet::from([atom]))));
     supports

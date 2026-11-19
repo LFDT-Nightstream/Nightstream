@@ -168,7 +168,7 @@ pub(super) fn build_trace(
             .stack_writes_override
             .unwrap_or(current.info.stack_writes);
         let sp_before = stack_base + current.operand_stack.len() as u64;
-        let expected_sp_after = if let Some(descriptor) = current.add_descriptor {
+        let expected_sp_after = if let Some(descriptor) = current.binary_operands {
             sp_before
                 .checked_add_signed(i64::from(descriptor.stack_delta))
                 .ok_or_else(|| WasmBuildError::Trace("explicit add stack pointer overflow".into()))?
@@ -211,7 +211,7 @@ pub(super) fn build_trace(
             read_lane(&current.operand_stack, sp_before, stack_reads, lane)
                 .map(|read: StackValueAccess| read.with_optional_hi(stack_read_hi(lane)))
         };
-        let (stack_read0, stack_read1, stack_read2) = if let Some(descriptor) = current.add_descriptor {
+        let (stack_read0, stack_read1, stack_read2) = if let Some(descriptor) = current.binary_operands {
             let [a, b] = current.add_operands.expect("lowered add operands");
             (
                 Some(StackValueAccess::new(2 * (fbp + u64::from(descriptor.source_a)), a)),
@@ -243,7 +243,7 @@ pub(super) fn build_trace(
                 || call_indirect_traps(current.table_value, current.expected_type_id, current.function_type_id));
         let table_oob = matches!(current.opcode, WasmOpcode::TableGet | WasmOpcode::TableSet)
             && table_index_oob(current.table_index, current.table_size);
-        let stack_write0 = if let Some(descriptor) = current.add_descriptor {
+        let stack_write0 = if let Some(descriptor) = current.binary_operands {
             let [a, b] = current.add_operands.expect("lowered add operands");
             Some(StackValueAccess::new(
                 2 * (fbp + u64::from(descriptor.destination)),
@@ -732,7 +732,7 @@ pub(super) fn build_trace(
         let zero_before = local_zero_state;
         let program_cycle = out.len() as u64;
         out.push(WasmVmStep {
-            add_descriptor: current.add_descriptor,
+            binary_operands: current.binary_operands,
             cycle: program_cycle,
             row_kind: WasmRowKind::Program,
             state_before: WasmStepState {

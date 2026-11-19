@@ -1,6 +1,6 @@
 use super::{PlannedAdd, PlannedStep};
 use crate::adapters::wasmtime::decode::DecodedOpcode;
-use crate::{explicit_add::AddDescriptor, opcode_code, opcode_info_from_code, WasmOpcode, WasmOpcodeClass};
+use crate::{binary_routing::BinaryOperands, opcode_code, opcode_info_from_code, WasmOpcode, WasmOpcodeClass};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -74,7 +74,7 @@ fn fits_original_bounds(choice: &Choice, stack: &[Value], locals: u64) -> bool {
     }
 }
 
-fn descriptor(choice: &Choice, stack: &[Value], locals: u64) -> Option<AddDescriptor> {
+fn descriptor(choice: &Choice, stack: &[Value], locals: u64) -> Option<BinaryOperands> {
     let offset = |source: Source, immediate_allowed: bool| -> Option<u16> {
         let value = match source {
             Source::Stack(value) => locals.checked_add(stack.iter().position(|v| *v == value)? as u64)?,
@@ -95,7 +95,7 @@ fn descriptor(choice: &Choice, stack: &[Value], locals: u64) -> Option<AddDescri
         Some((_, local)) => u64::from(local),
         None => locals.checked_add(stack.len().checked_sub(pops)? as u64)?,
     };
-    let d = AddDescriptor {
+    let d = BinaryOperands {
         source_a: offset(choice.sources[0], false)?,
         source_b: offset(choice.sources[1], true)?,
         destination: u16::try_from(destination).ok()?,

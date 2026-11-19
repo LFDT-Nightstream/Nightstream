@@ -30,13 +30,13 @@ fn check(source: &str, static_merges: usize, dynamic_merges: usize, removed: usi
             .tables
             .program_decode
             .iter()
-            .filter(|e| e.add_descriptor.is_some())
+            .filter(|e| e.binary_operands.is_some())
             .count(),
         static_merges
     );
     let trace = traces_from_wasmtime_steps_with_host_events(&run.steps, &artifacts, Default::default()).unwrap();
     assert_eq!(
-        trace.iter().filter(|r| r.add_descriptor.is_some()).count(),
+        trace.iter().filter(|r| r.binary_operands.is_some()).count(),
         dynamic_merges
     );
     assert_eq!(original.len() - trace.len(), removed);
@@ -64,8 +64,8 @@ fn adjacent_locals_write_to_stack_or_local() {
             1,
             if store { 3 } else { 2 },
         );
-        let add = trace.iter().find(|r| r.add_descriptor.is_some()).unwrap();
-        assert_eq!(add.add_descriptor.unwrap().stack_delta, if store { 0 } else { 1 });
+        let add = trace.iter().find(|r| r.binary_operands.is_some()).unwrap();
+        assert_eq!(add.binary_operands.unwrap().stack_delta, if store { 0 } else { 1 });
         assert_eq!(add.stack_write0.unwrap().value_lo, 16);
     }
 }
@@ -115,7 +115,7 @@ fn guest_calls_remap_entries_returns_and_frame_offsets() {
     );
     assert!(trace
         .iter()
-        .any(|r| r.add_descriptor.is_some() && r.state_before.locals_fbp > 0));
+        .any(|r| r.binary_operands.is_some() && r.state_before.locals_fbp > 0));
 }
 
 #[test]
@@ -236,8 +236,8 @@ fn mixed_sources_work_in_both_orders() {
                 1,
                 1 + usize::from(store),
             );
-            let add = trace.iter().find(|r| r.add_descriptor.is_some()).unwrap();
-            assert_eq!(add.add_descriptor.unwrap().stack_delta, if store { -1 } else { 0 });
+            let add = trace.iter().find(|r| r.binary_operands.is_some()).unwrap();
+            assert_eq!(add.binary_operands.unwrap().stack_delta, if store { -1 } else { 0 });
             assert_eq!(add.stack_write0.unwrap().value_lo, 16);
         }
     }
@@ -275,14 +275,14 @@ fn final_offsets_account_for_outer_source_removal() {
     );
     let adds: Vec<_> = trace
         .iter()
-        .filter(|r| r.add_descriptor.is_some())
+        .filter(|r| r.binary_operands.is_some())
         .collect();
     for add in &adds {
         assert_eq!(add.stack_write0.unwrap().addr_lo, 2 * add.state_before.stack_frame_base);
-        assert_eq!(add.add_descriptor.unwrap().destination, 2);
+        assert_eq!(add.binary_operands.unwrap().destination, 2);
     }
-    assert_eq!(adds[0].add_descriptor.unwrap().stack_delta, 1);
-    assert_eq!(adds[1].add_descriptor.unwrap().stack_delta, 0);
+    assert_eq!(adds[0].binary_operands.unwrap().stack_delta, 1);
+    assert_eq!(adds[1].binary_operands.unwrap().stack_delta, 0);
     assert_eq!(adds[1].stack_write0.unwrap().value_lo, 12);
 }
 
@@ -301,7 +301,7 @@ fn constants_swap_into_source_b_and_two_constants_keep_one_stack_slot() {
         assert!(
             trace
                 .iter()
-                .find_map(|r| r.add_descriptor)
+                .find_map(|r| r.binary_operands)
                 .unwrap()
                 .immediate
         );
@@ -327,7 +327,7 @@ fn destination_only_fusion_pops_both_computed_values() {
     assert_eq!(
         trace
             .iter()
-            .find_map(|r| r.add_descriptor)
+            .find_map(|r| r.binary_operands)
             .unwrap()
             .stack_delta,
         -2
@@ -389,7 +389,7 @@ fn source_order_uses_the_wider_second_offset_field() {
         1,
         3,
     );
-    let descriptor = trace.iter().find_map(|r| r.add_descriptor).unwrap();
+    let descriptor = trace.iter().find_map(|r| r.binary_operands).unwrap();
     assert_eq!((descriptor.source_a, descriptor.source_b), (0, 1024));
 }
 
@@ -408,7 +408,7 @@ fn final_stack_destination_fits_at_the_encoding_boundary() {
     assert_eq!(
         trace
             .iter()
-            .find_map(|r| r.add_descriptor)
+            .find_map(|r| r.binary_operands)
             .unwrap()
             .destination,
         1023

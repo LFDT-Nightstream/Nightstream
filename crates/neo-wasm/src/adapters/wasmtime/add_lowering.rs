@@ -1,12 +1,12 @@
 mod analysis;
 
 use super::parse::WasmProgramArtifacts;
-use crate::{explicit_add::AddDescriptor, WasmOpcode, WasmProgramError};
+use crate::{binary_routing::BinaryOperands, WasmOpcode, WasmProgramError};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug)]
 pub(crate) struct PlannedAdd {
-    pub descriptor: AddDescriptor,
+    pub descriptor: BinaryOperands,
     pub swap: bool,
 }
 
@@ -125,7 +125,7 @@ impl WasmProgramArtifacts {
             .program_decode
             .retain(|entry| !plan.removed(entry.pc as u32));
         for entry in &mut tables.program_decode {
-            entry.add_descriptor = descriptors.get(&entry.pc).copied();
+            entry.binary_operands = descriptors.get(&entry.pc).copied();
             entry.pc = plan.pc(entry.pc);
         }
         for (pc, _, target) in &mut tables.pc_rom {

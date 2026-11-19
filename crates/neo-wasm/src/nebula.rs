@@ -377,7 +377,7 @@ fn dimensions(id: WasmMemoryId) -> &'static [Dimension] {
     use WasmMemoryId as M;
     match id {
         M::ProgramHeader
-        | M::ProgramAddOperands
+        | M::ProgramBinaryOperands
         | M::ProgramBrTableLen
         | M::ProgramLocalIndex
         | M::ProgramGlobalIndex

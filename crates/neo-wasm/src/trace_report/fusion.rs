@@ -31,7 +31,7 @@ struct Origin {
 }
 
 fn name(row: &WasmVmStep) -> String {
-    if row.add_descriptor.is_some() {
+    if row.binary_operands.is_some() {
         format!("{} [explicit]", row.info.name)
     } else {
         row.info.name.to_owned()
@@ -157,7 +157,7 @@ impl FusionReport {
                 }
             }
             if let Some(write) = row.stack_write0 {
-                if row.add_descriptor.is_some() && write.addr_lo / 2 < row.state_after.stack_frame_base {
+                if row.binary_operands.is_some() && write.addr_lo / 2 < row.state_after.stack_frame_base {
                     *versions.entry(write.addr_lo).or_default() += 1;
                 }
             }

@@ -66,9 +66,15 @@ fn narrow(value: usize, offset: usize) -> Result<u32, WasmProgramError> {
     u32::try_from(value).map_err(|_| WasmProgramError::Unsupported(format!("frame slide too large at byte {offset}")))
 }
 
-pub(super) fn frame_slides_by_offset(bytes: &[u8]) -> Result<BTreeMap<u32, FrameSlideEdges>, WasmProgramError> {
+pub(super) struct StackAnalysis {
+    pub slides: BTreeMap<u32, FrameSlideEdges>,
+    pub heights: BTreeMap<u32, u32>,
+}
+
+pub(super) fn analyze_stack(bytes: &[u8]) -> Result<StackAnalysis, WasmProgramError> {
     let invalid = |error| WasmProgramError::Invalid(format!("invalid wasm program: {error}"));
     let mut slides = BTreeMap::new();
+    let mut heights = BTreeMap::new();
     let mut validator = Validator::new();
     let mut allocations = Default::default();
     for payload in Parser::new(0).parse_all(bytes) {
@@ -86,6 +92,9 @@ pub(super) fn frame_slides_by_offset(bytes: &[u8]) -> Result<BTreeMap<u32, Frame
                     .get_control_frame(0)
                     .is_some_and(|frame| !frame.unreachable);
                 let height = function.operand_stack_height() as usize;
+                if reachable {
+                    heights.insert(narrow(offset, offset)?, narrow(height, offset)?);
+                }
                 let edges = match &operator {
                     Operator::End if function.control_stack_height() == 1 => {
                         let (results, _) = arity(&function, 0, offset)?;
@@ -137,5 +146,5 @@ pub(super) fn frame_slides_by_offset(bytes: &[u8]) -> Result<BTreeMap<u32, Frame
             allocations = function.into_allocations();
         }
     }
-    Ok(slides)
+    Ok(StackAnalysis { slides, heights })
 }

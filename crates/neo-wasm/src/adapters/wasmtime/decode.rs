@@ -13,6 +13,7 @@ pub(super) fn checked_funcref_id(function_index: u32) -> Option<u32> {
 
 #[derive(Clone, Debug)]
 pub(crate) struct DecodedOpcode {
+    pub(crate) stack_height: Option<u32>,
     pub(crate) pc: u32,
     pub(crate) text: String,
     pub(crate) memory: Option<DecodedMemoryOpcode>,

@@ -30,8 +30,13 @@ Use separate logical RAM routes for ordinary and explicit forms. Their gates
 are constrained to be disjoint, so each form can use a different assignment of
 the same eight physical slots. Preserve both limb accesses and the order of
 reads and dependent writes. Unsupported descriptor ranges retain the ordinary
-instruction form when a rewrite pass is added.
+instruction form.
 
-The program ROM is authoritative for the lowered instruction. The parser does
-not produce explicit descriptors yet. This choice does not assert a formal
-refinement from WASM to the explicit-address instruction form.
+The program ROM is authoritative for the lowered instruction. The opt-in
+`WasmProgramArtifacts::lower_explicit_adds` pass produces descriptors
+for adjacent local.get / local.get-or-i32.const / i32.add sequences, optionally
+ending in local.set. It derives stack destinations from validated static heights,
+keeps control-flow entry points outside merged interiors, and emits paired ROM
+records and a trace conversion plan. Normalization checks each occurrence before
+constructing the final rows. The default parser retains the ordinary form.
+This choice does not assert a formal refinement from WASM to the explicit-address instruction form.

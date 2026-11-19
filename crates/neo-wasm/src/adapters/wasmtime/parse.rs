@@ -123,6 +123,7 @@ pub struct WasmProgramDecodeEntry {
 #[derive(Clone, Debug)]
 pub(crate) struct WasmTraceLoweringTables {
     pub(crate) opcode_map: BTreeMap<(u32, u32), DecodedOpcode>,
+    pub(crate) add_lowering: Option<super::add_lowering::AddLoweringPlan>,
     pub(crate) imported_function_count: u32,
     pub(crate) function_metas: BTreeMap<u32, ParsedFunctionMeta>,
 }
@@ -139,8 +140,10 @@ pub(crate) struct ParsedFunctionMeta {
 }
 
 pub(super) fn parse_wasm_artifacts(wasm_bytes: &[u8]) -> Result<WasmProgramArtifacts, WasmProgramError> {
+    let analysis = super::branch_stack::analyze_stack(wasm_bytes)?;
     let mut builder = ParsedWasmArtifactsBuilder {
-        slides_by_offset: super::branch_stack::frame_slides_by_offset(wasm_bytes)?,
+        slides_by_offset: analysis.slides,
+        heights_by_offset: analysis.heights,
         ..Default::default()
     };
     for payload in Parser::new(0).parse_all(wasm_bytes) {
@@ -199,6 +202,7 @@ struct ParsedWasmArtifactsBuilder {
     opcode_map: BTreeMap<(u32, u32), DecodedOpcode>,
     pc_rom: Vec<(u64, u64, u64)>,
     slides_by_offset: BTreeMap<u32, FrameSlideEdges>,
+    heights_by_offset: BTreeMap<u32, u32>,
     frame_slides: Vec<(u64, u64, u32, u32)>,
     program_decode: Vec<WasmProgramDecodeEntry>,
     pc_edge_kinds: Vec<(u64, u64)>,
@@ -231,6 +235,7 @@ impl Default for ParsedWasmArtifactsBuilder {
             opcode_map: BTreeMap::new(),
             pc_rom: Vec::new(),
             slides_by_offset: BTreeMap::new(),
+            heights_by_offset: BTreeMap::new(),
             frame_slides: Vec::new(),
             program_decode: Vec::new(),
             pc_edge_kinds: Vec::new(),
@@ -382,6 +387,7 @@ impl ParsedWasmArtifactsBuilder {
             },
             trace: WasmTraceLoweringTables {
                 opcode_map: self.opcode_map,
+                add_lowering: None,
                 imported_function_count: self.imported_function_count,
                 function_metas: self.function_metas,
             },
@@ -791,6 +797,7 @@ impl ParsedWasmArtifactsBuilder {
                     self.opcode_map.insert(
                         (self.defined_function_index, offset),
                         DecodedOpcode {
+                            stack_height: self.heights_by_offset.remove(&offset),
                             pc,
                             text: format!("{operator:?}"),
                             memory,

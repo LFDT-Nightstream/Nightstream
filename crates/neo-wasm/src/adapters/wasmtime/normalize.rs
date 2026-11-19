@@ -1,3 +1,4 @@
+mod add_lowering;
 mod host_event_emit;
 mod memory;
 mod trace_build;
@@ -18,7 +19,7 @@ use wasmtime::{FrameHandle, StoreContextMut};
 /// zero commitment chain). Parameterized exports need explicit entry bindings;
 /// executed host imports have no template under it and are rejected.
 pub fn traces_from_wasmtime_steps(rows: &[WasmtimeTraceStep]) -> Result<Vec<crate::ir::WasmVmStep>, WasmBuildError> {
-    trace_build::build_trace(rows, None, Default::default(), None)
+    trace_build::build_trace(rows, None, Default::default(), None, None)
 }
 
 /// Normalize captured steps with verifier-authored host-event bindings.
@@ -50,11 +51,19 @@ pub fn traces_from_wasmtime_steps_with_host_events(
     let bindings = &artifacts.host_event_bindings;
     bindings.validate_against_program(program)?;
     let linear_memory = memory::LinearMemoryImage::for_host_events(bindings, program)?;
-    trace_build::build_trace(rows, Some((bindings, program)), initial_comm_chain, linear_memory)
+    trace_build::build_trace(
+        rows,
+        Some((bindings, program)),
+        initial_comm_chain,
+        linear_memory,
+        artifacts.trace.add_lowering.as_ref(),
+    )
 }
 
 #[derive(Clone, Debug)]
 struct NormalizedStep {
+    add_descriptor: Option<crate::explicit_add::AddDescriptor>,
+    add_operands: Option<[u32; 2]>,
     activation_depth: usize,
     cycle: u64,
     pc: u32,
@@ -231,6 +240,8 @@ fn normalize_step(row: &WasmtimeTraceStep) -> Result<Option<NormalizedStep>, Was
         _ => None,
     };
     Ok(Some(NormalizedStep {
+        add_descriptor: None,
+        add_operands: None,
         activation_depth: row.activation_depth,
         cycle: row.step,
         pc,

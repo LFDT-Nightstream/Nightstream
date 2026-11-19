@@ -46,6 +46,15 @@ pub fn capture(
     input: [u8; 32],
     expected: &str,
 ) -> (neo_wasm::WasmMemoryPreload, Vec<neo_wasm::WasmVmStep>) {
+    capture_with_lowering(name, input, expected, false)
+}
+
+pub fn capture_with_lowering(
+    name: &str,
+    input: [u8; 32],
+    expected: &str,
+    lower_adds: bool,
+) -> (neo_wasm::WasmMemoryPreload, Vec<neo_wasm::WasmVmStep>) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("corpus")
         .join(format!("{name}.wasm"));
@@ -63,9 +72,16 @@ pub fn capture(
     let start = Instant::now();
     let run = collect_wasmtime_steps(&wasm, &bindings, "sha256", &args).expect("SHA-256 execution");
     let capture = start.elapsed();
+    let artifacts = if lower_adds {
+        run.artifacts()
+            .lower_explicit_adds()
+            .expect("static add lowering")
+    } else {
+        run.artifacts().clone()
+    };
     assert_eq!(run.results.len(), 1, "hash returned its output pointer");
     let start = Instant::now();
-    let trace = traces_from_wasmtime_steps_with_host_events(&run.steps, run.artifacts(), Default::default())
+    let trace = traces_from_wasmtime_steps_with_host_events(&run.steps, &artifacts, Default::default())
         .expect("SHA-256 trace normalization");
     let normalize = start.elapsed();
     let blocks: Vec<_> = trace
@@ -87,12 +103,12 @@ pub fn capture(
         .map(|byte| format!("{byte:02x}"))
         .collect();
     assert_eq!(digest, expected);
-    let mut preload = preload_from_program_artifacts(run.artifacts());
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, run.artifacts());
+    let mut preload = preload_from_program_artifacts(&artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
     println!(
         "sha256 wasm_bytes={} program_rows={} trace_rows={} capture={capture:?} normalize={normalize:?}",
         wasm.len(),
-        run.artifacts().tables.program_decode.len(),
+        artifacts.tables.program_decode.len(),
         trace.len()
     );
     (preload, trace)

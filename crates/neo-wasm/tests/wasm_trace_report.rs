@@ -176,3 +176,95 @@ fn add_report_loop_counts_executions_and_not_only_sites() {
     assert_eq!(report.adjacent_source_rows, 6);
     assert_eq!(report.adjacent_set_rows, 3);
 }
+
+#[test]
+fn remaining_add_reasons_separate_mixed_nonadjacent_and_encoding_cases() {
+    let cases = [
+        (
+            "local.get 0 local.get 1 i32.xor local.get 0 i32.add drop",
+            "Mixed adjacent direct source + computed stack value",
+        ),
+        (
+            "local.get 0 nop local.get 1 i32.add drop",
+            "Non-adjacent local/constant source: needs analysis",
+        ),
+        (
+            "local.get 0 i32.const 2048 i32.add drop",
+            "Adjacent pair: constant exceeds signed 12 bits",
+        ),
+        (
+            "i32.const 1 local.get 0 i32.add drop",
+            "Adjacent pair: constant in source A",
+        ),
+        (
+            "local.get 0 local.get 1 i32.add drop",
+            "Adjacent pair: no operand limitation observed",
+        ),
+        (
+            "local.get 0 local.get 1 i32.xor local.get 0 local.get 1 i32.xor i32.add drop",
+            "Two computed stack values",
+        ),
+    ];
+    for (body, reason) in cases {
+        let report = add_report(body);
+        assert_eq!(
+            report.remaining_reasons.get(reason),
+            Some(&1),
+            "{body}: {:?}",
+            report.remaining_reasons
+        );
+        assert_eq!(report.remaining_reasons.values().sum::<usize>(), report.adds);
+        assert_eq!(report.remaining_sites[reason], 1);
+    }
+}
+
+#[test]
+fn remaining_add_reasons_count_loop_executions_separately_from_sites() {
+    let report = add_report(
+        "i32.const 3 local.set 1 loop $again
+        local.get 0 local.get 0 i32.xor local.get 0 i32.add drop
+        local.get 1 i32.const 1 i32.sub local.tee 1 br_if $again end",
+    );
+    let reason = "Mixed adjacent direct source + computed stack value";
+    assert_eq!(report.remaining_reasons[reason], 3);
+    assert_eq!(report.remaining_sites[reason], 1);
+}
+
+#[test]
+fn remaining_add_report_recognizes_lowered_stack_results() {
+    let wasm = wat::parse_str(
+        "(module (func (export \"main\") (result i32) (local i32)
+        local.get 0 i32.const 1 i32.add local.get 0 i32.add))",
+    )
+    .unwrap();
+    let bindings = HostEventBindings::import_free(1);
+    let run = collect_wasmtime_steps(&wasm, &bindings, "main", &[]).unwrap();
+    let artifacts = run.artifacts().lower_explicit_adds().unwrap();
+    let trace = traces_from_wasmtime_steps_with_host_events(&run.steps, &artifacts, Default::default()).unwrap();
+    let report = neo_wasm::trace_report::AddReport::collect(&trace);
+    assert_eq!(report.explicit_adds, 1);
+    assert_eq!(report.adds, 1);
+    assert_eq!(
+        report.remaining_reasons["Mixed adjacent direct source + computed stack value"],
+        1
+    );
+}
+
+#[test]
+fn remaining_add_report_preserves_sources_across_lowered_adds() {
+    let wasm = wat::parse_str(
+        "(module (func (export \"main\") (result i32) (local i32)
+        local.get 0 local.get 0 i32.const 1 i32.add i32.add))",
+    )
+    .unwrap();
+    let bindings = HostEventBindings::import_free(1);
+    let run = collect_wasmtime_steps(&wasm, &bindings, "main", &[]).unwrap();
+    let artifacts = run.artifacts().lower_explicit_adds().unwrap();
+    let trace = traces_from_wasmtime_steps_with_host_events(&run.steps, &artifacts, Default::default()).unwrap();
+    let report = neo_wasm::trace_report::AddReport::collect(&trace);
+    assert_eq!(report.explicit_adds, 1);
+    assert_eq!(
+        report.remaining_reasons["Non-adjacent local/constant source: needs analysis"],
+        1
+    );
+}

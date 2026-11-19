@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 use crate::{WasmOpcode, WasmOpcodeClass, WasmVmStep};
@@ -6,6 +6,9 @@ use crate::{WasmOpcode, WasmOpcodeClass, WasmVmStep};
 #[derive(Clone, Debug, Default)]
 pub struct AddReport {
     pub adds: usize,
+    pub explicit_adds: usize,
+    pub remaining_reasons: BTreeMap<String, usize>,
+    pub remaining_sites: BTreeMap<String, usize>,
     pub sources: BTreeMap<String, usize>,
     pub destinations: BTreeMap<String, usize>,
     pub forms: BTreeMap<String, usize>,
@@ -50,14 +53,86 @@ fn bump(map: &mut BTreeMap<String, usize>, key: &str) {
     *map.entry(key.to_owned()).or_default() += 1;
 }
 
+fn remaining_reason(trace: &[WasmVmStep], index: usize, origins: &[Option<usize>], prefix: &[usize]) -> &'static str {
+    let direct: Vec<_> = origins[..2]
+        .iter()
+        .map(|origin| origin.filter(|&i| direct_source(&trace[i])))
+        .collect();
+    let adjacent = direct
+        .iter()
+        .filter(|origin| origin.is_some_and(|i| prefix.contains(&i)))
+        .count();
+    if adjacent == 2 {
+        let a = &trace[direct[0].unwrap()];
+        let b = &trace[direct[1].unwrap()];
+        if a.opcode == WasmOpcode::I32Const {
+            return "Adjacent pair: constant in source A";
+        }
+        if b.opcode == WasmOpcode::I32Const
+            && b.stack_write0
+                .is_some_and(|w| !(-2048..=2047).contains(&(w.value_lo as i32)))
+        {
+            return "Adjacent pair: constant exceeds signed 12 bits";
+        }
+        if a.local_index.is_some_and(|i| i >= 1024) || b.local_index.is_some_and(|i| i >= 4096) {
+            return "Adjacent pair: source offset exceeds encoding";
+        }
+        let row = &trace[index];
+        let store = trace.get(index + 1).filter(|next| {
+            consecutive(row, next) && next.opcode == WasmOpcode::LocalSet && next.local_index.is_some_and(|i| i < 1024)
+        });
+        if store.is_none()
+            && row
+                .state_before
+                .sp
+                .saturating_sub(row.state_before.locals_fbp)
+                .saturating_sub(2)
+                >= 1024
+        {
+            return "Adjacent pair: destination offset exceeds encoding";
+        }
+        return "Adjacent pair: no operand limitation observed";
+    }
+    if direct
+        .iter()
+        .any(|origin| origin.is_some_and(|i| !prefix.contains(&i)))
+    {
+        return "Non-adjacent local/constant source: needs analysis";
+    }
+    if adjacent == 1 {
+        let other = direct.iter().position(Option::is_none).unwrap();
+        if origins[other].is_some() {
+            return "Mixed adjacent direct source + computed stack value";
+        }
+        return "Mixed adjacent direct source + unresolved stack value";
+    }
+    if origins[..2].iter().all(Option::is_some) {
+        "Two computed stack values"
+    } else {
+        "No direct source observed; boundary/unresolved operand"
+    }
+}
+
 impl AddReport {
     pub fn collect(trace: &[WasmVmStep]) -> Self {
         let mut report = Self::default();
         let mut writers: BTreeMap<u64, usize> = BTreeMap::new();
+        let mut reason_sites: BTreeMap<String, BTreeSet<(u32, u64)>> = BTreeMap::new();
         let mut observations: BTreeMap<usize, Observation> = BTreeMap::new();
         for (index, row) in trace.iter().enumerate() {
             if index > 0 && !consecutive(&trace[index - 1], row) {
                 writers.clear();
+            }
+            if row.row_kind.is_program() && row.add_descriptor.is_some() {
+                report.explicit_adds += 1;
+                writers
+                    .retain(|addr, _| *addr / 2 >= row.state_after.stack_frame_base && *addr / 2 < row.state_after.sp);
+                if let Some(write) = row.stack_write0.filter(|write| {
+                    write.addr_lo / 2 >= row.state_after.stack_frame_base && write.addr_lo / 2 < row.state_after.sp
+                }) {
+                    writers.insert(write.addr_lo, index);
+                }
+                continue;
             }
             let reads = [row.stack_read0, row.stack_read1, row.stack_read2];
             let origins: Vec<_> = reads
@@ -97,6 +172,12 @@ impl AddReport {
                     }
                     prefix.push(previous);
                 }
+                let reason = remaining_reason(trace, index, &origins, &prefix);
+                bump(&mut report.remaining_reasons, reason);
+                reason_sites
+                    .entry(reason.to_owned())
+                    .or_default()
+                    .insert((row.current_function_ref, row.state_before.pc));
                 let mut observation = Observation {
                     destination: "unresolved / boundary / unused".to_owned(),
                     ..Observation::default()
@@ -156,6 +237,10 @@ impl AddReport {
                 }
             }
         }
+        report.remaining_sites = reason_sites
+            .into_iter()
+            .map(|(reason, sites)| (reason, sites.len()))
+            .collect();
         for observation in observations.values() {
             bump(&mut report.destinations, &observation.destination);
             let has_adjacent = observation.adjacent_destination || observation.sources.iter().any(|(_, a)| *a);
@@ -191,6 +276,20 @@ impl AddReport {
     }
 
     pub(super) fn html(&self, html: &mut String) {
+        write!(html, "<p>{} explicit adds are already lowered and excluded from candidate analysis. Their surviving stack slots retain source tracking.</p>", self.explicit_adds).unwrap();
+        html.push_str("<h2>Remaining stack adds: observed blockers</h2><p>Each remaining add is counted once, by execution frequency. These are trace-derived patterns, not compiler rejection diagnostics or proven savings. Non-adjacent sources take priority over mixed-source cases and still need local-write and control-flow analysis. Unresolved sources include control-flow and frame boundaries. An adjacent pair with no observed operand limitation still needs static eligibility checks.</p>");
+        counts_table(
+            html,
+            "Remaining adds by execution count",
+            &self.remaining_reasons,
+            self.adds,
+        );
+        counts_table(
+            html,
+            "Executed sites by category",
+            &self.remaining_sites,
+            self.remaining_sites.values().sum(),
+        );
         html.push_str("<h2>i32.add source and destination candidates</h2><p>Dynamic execution counts. Sources are linked by stack-slot writes, not by equal values. Adjacent candidates require consecutive program counters and a suffix of at most two local.get / i32.const instructions. Control-flow, frame, auxiliary, and nonconsecutive-PC boundaries reset source tracking. No cross-block eligibility is inferred.</p>");
         write!(html, "<p>{} adds: <b>{} with an adjacent source or local destination</b>; {} with only non-adjacent local/constant opportunities; {} remaining stack or unresolved cases. These three groups are disjoint.</p><p>Adjacent producer rows: {}. Adjacent local.set rows: {}. These are candidate row counts, not measured savings. Immediate limits are not applied. local.tee destinations retain a stack result and are reported separately.</p>", self.adds, self.adjacent_adds, self.non_adjacent_adds, self.stack_only_adds, self.adjacent_source_rows, self.adjacent_set_rows).unwrap();
         counts_table(html, "Operand sources", &self.sources, self.adds * 2);

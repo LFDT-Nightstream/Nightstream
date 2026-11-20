@@ -1,4 +1,4 @@
-use super::{PlannedAdd, PlannedStep};
+use super::{PlannedBinary, PlannedStep};
 use crate::adapters::wasmtime::decode::DecodedOpcode;
 use crate::{binary_routing::BinaryOperands, opcode_code, opcode_info_from_code, WasmOpcode, WasmOpcodeClass};
 use std::collections::{BTreeMap, BTreeSet};
@@ -121,7 +121,7 @@ pub(super) fn plan(instructions: &[&DecodedOpcode], locals: u64) -> Option<Vec<P
         before.push(stack.clone());
         let (op, immediate) = instruction.decoded?;
         let info = opcode_info_from_code(opcode_code(op));
-        if op == WasmOpcode::I32Add {
+        if crate::binary_routing::supports(op) {
             let operands: [Value; 2] = stack.get(stack.len().checked_sub(2)?..)?.try_into().ok()?;
             let direct = operands.map(|value| {
                 let Value::Produced(producer) = value else { return None };
@@ -218,8 +218,8 @@ pub(super) fn plan(instructions: &[&DecodedOpcode], locals: u64) -> Option<Vec<P
             })
             .collect();
         let final_stack: Vec<_> = keep.iter().map(|&slot| before[i][slot]).collect();
-        let add = match choices.get(&i) {
-            Some(choice) => Some(PlannedAdd {
+        let binary = match choices.get(&i) {
+            Some(choice) => Some(PlannedBinary {
                 descriptor: descriptor(choice, &final_stack, locals)?,
                 swap: choice.swap,
             }),
@@ -233,7 +233,7 @@ pub(super) fn plan(instructions: &[&DecodedOpcode], locals: u64) -> Option<Vec<P
             height: before[i].len(),
             keep,
             removed: removed.contains(&i),
-            add,
+            binary,
         });
     }
     Some(steps)

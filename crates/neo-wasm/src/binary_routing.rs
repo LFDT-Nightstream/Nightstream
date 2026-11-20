@@ -38,7 +38,12 @@ impl BinaryOperands {
     }
 }
 
-pub(crate) const OPCODES: &[WasmOpcode] = &[WasmOpcode::I32Add];
+pub(crate) const OPCODES: &[WasmOpcode] = &[
+    WasmOpcode::I32Add,
+    WasmOpcode::I32And,
+    WasmOpcode::I32Or,
+    WasmOpcode::I32Xor,
+];
 
 pub(crate) fn supports(opcode: WasmOpcode) -> bool {
     OPCODES.contains(&opcode)

@@ -75,7 +75,7 @@ pub(super) fn build_trace(
     host_events: Option<(&HostEventBindings, &super::super::WasmProgramTables)>,
     initial_comm_chain: CommChainState,
     linear_memory: Option<LinearMemoryImage>,
-    lowering: Option<&super::super::add_lowering::AddLoweringPlan>,
+    lowering: Option<&super::super::binary_lowering::BinaryLoweringPlan>,
 ) -> Result<Vec<WasmVmStep>, WasmBuildError> {
     let mut supported = Vec::new();
     for row in rows {
@@ -84,7 +84,7 @@ pub(super) fn build_trace(
         }
     }
     let supported = if let Some(plan) = lowering {
-        super::add_lowering::lower(supported, plan)?
+        super::binary_lowering::lower(supported, plan)?
     } else {
         supported
     };
@@ -212,7 +212,7 @@ pub(super) fn build_trace(
                 .map(|read: StackValueAccess| read.with_optional_hi(stack_read_hi(lane)))
         };
         let (stack_read0, stack_read1, stack_read2) = if let Some(descriptor) = current.binary_operands {
-            let [a, b] = current.add_operands.expect("lowered add operands");
+            let [a, b] = current.binary_values.expect("lowered binary operands");
             (
                 Some(StackValueAccess::new(2 * (fbp + u64::from(descriptor.source_a)), a)),
                 (!descriptor.immediate).then(|| StackValueAccess::new(2 * (fbp + u64::from(descriptor.source_b)), b)),
@@ -244,10 +244,16 @@ pub(super) fn build_trace(
         let table_oob = matches!(current.opcode, WasmOpcode::TableGet | WasmOpcode::TableSet)
             && table_index_oob(current.table_index, current.table_size);
         let stack_write0 = if let Some(descriptor) = current.binary_operands {
-            let [a, b] = current.add_operands.expect("lowered add operands");
+            let [a, b] = current.binary_values.expect("lowered binary operands");
             Some(StackValueAccess::new(
                 2 * (fbp + u64::from(descriptor.destination)),
-                a.wrapping_add(b),
+                match current.opcode {
+                    WasmOpcode::I32Add => a.wrapping_add(b),
+                    WasmOpcode::I32And => a & b,
+                    WasmOpcode::I32Or => a | b,
+                    WasmOpcode::I32Xor => a ^ b,
+                    _ => return Err(WasmBuildError::Trace("unsupported explicit binary opcode".into())),
+                },
             ))
         } else if div_trap || mem_oob || ci_trap || (table_oob && current.opcode == WasmOpcode::TableGet) {
             let addr = sp_after.saturating_sub(1).saturating_mul(2);

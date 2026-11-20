@@ -1,14 +1,17 @@
-use super::super::add_lowering::AddLoweringPlan;
+use super::super::binary_lowering::BinaryLoweringPlan;
 use super::NormalizedStep;
 use crate::WasmBuildError;
 
-pub(super) fn lower(rows: Vec<NormalizedStep>, plan: &AddLoweringPlan) -> Result<Vec<NormalizedStep>, WasmBuildError> {
+pub(super) fn lower(
+    rows: Vec<NormalizedStep>,
+    plan: &BinaryLoweringPlan,
+) -> Result<Vec<NormalizedStep>, WasmBuildError> {
     let mut output = Vec::with_capacity(rows.len());
     let mut i = 0;
     while let Some(first) = rows.get(i) {
         if let Some(block) = plan.blocks.get(&first.pc) {
             let group = rows.get(i..i + block.len()).ok_or_else(|| {
-                WasmBuildError::Trace(format!("incomplete add-lowering region at original pc {}", first.pc))
+                WasmBuildError::Trace(format!("incomplete binary-lowering region at original pc {}", first.pc))
             })?;
             let mut emitted = false;
             for (actual, step) in group.iter().zip(block) {
@@ -18,7 +21,7 @@ pub(super) fn lower(rows: Vec<NormalizedStep>, plan: &AddLoweringPlan) -> Result
                     || actual.operand_stack.len() != step.height
                 {
                     return Err(WasmBuildError::Trace(format!(
-                        "add-lowering trace mismatch at original pc {}",
+                        "binary-lowering trace mismatch at original pc {}",
                         step.pc
                     )));
                 }
@@ -26,14 +29,14 @@ pub(super) fn lower(rows: Vec<NormalizedStep>, plan: &AddLoweringPlan) -> Result
                     continue;
                 }
                 let mut row = actual.clone();
-                if let Some(add) = &step.add {
+                if let Some(add) = &step.binary {
                     let operands = &actual.operand_stack;
                     let mut values = [operands[operands.len() - 2], operands[operands.len() - 1]];
                     if add.swap {
                         values.swap(0, 1);
                     }
                     row.binary_operands = Some(add.descriptor);
-                    row.add_operands = Some(values);
+                    row.binary_values = Some(values);
                 }
                 row.operand_stack = step
                     .keep
@@ -56,7 +59,7 @@ pub(super) fn lower(rows: Vec<NormalizedStep>, plan: &AddLoweringPlan) -> Result
         } else {
             if plan.members.contains(&first.pc) {
                 return Err(WasmBuildError::Trace(format!(
-                    "trace enters an add-lowering region at original pc {}",
+                    "trace enters an binary-lowering region at original pc {}",
                     first.pc
                 )));
             }

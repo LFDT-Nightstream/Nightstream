@@ -239,7 +239,7 @@ fn remaining_add_report_recognizes_lowered_stack_results() {
     .unwrap();
     let bindings = HostEventBindings::import_free(1);
     let run = collect_wasmtime_steps(&wasm, &bindings, "main", &[]).unwrap();
-    let artifacts = run.artifacts().lower_explicit_adds().unwrap();
+    let artifacts = run.artifacts().lower_explicit_binaries().unwrap();
     let trace = traces_from_wasmtime_steps_with_host_events(&run.steps, &artifacts, Default::default()).unwrap();
     let report = neo_wasm::trace_report::AddReport::collect(&trace);
     assert_eq!(report.explicit_adds, 1);
@@ -257,7 +257,7 @@ fn remaining_add_report_preserves_sources_across_lowered_adds() {
     .unwrap();
     let bindings = HostEventBindings::import_free(1);
     let run = collect_wasmtime_steps(&wasm, &bindings, "main", &[]).unwrap();
-    let artifacts = run.artifacts().lower_explicit_adds().unwrap();
+    let artifacts = run.artifacts().lower_explicit_binaries().unwrap();
     let trace = traces_from_wasmtime_steps_with_host_events(&run.steps, &artifacts, Default::default()).unwrap();
     let report = neo_wasm::trace_report::AddReport::collect(&trace);
     assert_eq!(report.explicit_adds, 1);

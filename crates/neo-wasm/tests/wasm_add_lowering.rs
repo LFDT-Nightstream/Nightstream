@@ -11,7 +11,7 @@ fn capture(source: &str) -> neo_wasm::WasmtimeTraceRun {
 }
 
 fn lowered(run: &neo_wasm::WasmtimeTraceRun) -> WasmProgramArtifacts {
-    let mut artifacts = run.artifacts().lower_explicit_adds().unwrap();
+    let mut artifacts = run.artifacts().lower_explicit_binaries().unwrap();
     let fref = run
         .steps
         .iter()
@@ -46,7 +46,7 @@ fn check(source: &str, static_merges: usize, dynamic_merges: usize, removed: usi
     );
     common::sanity_check_trace(&trace, &artifacts);
     common::ccs_check_trace(&trace);
-    assert!(artifacts.lower_explicit_adds().is_err());
+    assert!(artifacts.lower_explicit_binaries().is_err());
     trace
 }
 
@@ -210,7 +210,7 @@ fn program_lowering_is_independent_of_capture() {
     let wasm = wat::parse_str(source).unwrap();
     let parsed = neo_wasm::extract_wasm_program_artifacts(&wasm)
         .unwrap()
-        .lower_explicit_adds()
+        .lower_explicit_binaries()
         .unwrap();
     let captured = lowered(&capture(source));
     assert_eq!(parsed.tables.program_decode, captured.tables.program_decode);
@@ -436,4 +436,40 @@ fn trace_plan_checks_instructions_between_removed_sources_and_add() {
         }
         assert!(traces_from_wasmtime_steps_with_host_events(&steps, &artifacts, Default::default()).is_err());
     }
+}
+
+#[test]
+fn bitwise_lowering_tracks_sources_versions_and_destinations() {
+    for op in ["i32.and", "i32.or", "i32.xor"] {
+        for (body, removed) in [
+            (format!("local.get 0 local.get 1 {op} local.set 0 local.get 0"), 3),
+            (format!("i32.const -1 local.get 0 {op}"), 2),
+            (format!("local.get 0 i32.const 2048 {op}"), 1),
+            (format!("local.get 0 nop i32.const -2048 {op}"), 2),
+            (format!("local.get 0 i32.const 9 local.set 0 i32.const 7 {op}"), 1),
+        ] {
+            check(
+                &format!(
+                    "(module (func (export \"main\") (result i32) (local i32 i32)
+                i32.const 12345 local.set 0 i32.const 6789 local.set 1 {body}))"
+                ),
+                1,
+                1,
+                removed,
+            );
+        }
+    }
+}
+
+#[test]
+fn mixed_bitwise_chain_uses_final_stack_offsets() {
+    check(
+        "(module (func (export \"main\") (result i32) (local i32 i32)
+        i32.const 12345 local.set 0 i32.const 6789 local.set 1
+        local.get 0 i32.const 1 i32.xor local.get 1 i32.and i32.const 2 i32.or
+        local.set 0 local.get 0))",
+        3,
+        3,
+        5,
+    );
 }

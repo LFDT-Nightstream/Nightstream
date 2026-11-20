@@ -124,7 +124,7 @@ impl AddReport {
                 writers.clear();
             }
             if row.row_kind.is_program() && row.binary_operands.is_some() {
-                report.explicit_adds += 1;
+                report.explicit_adds += usize::from(row.opcode == WasmOpcode::I32Add);
                 writers
                     .retain(|addr, _| *addr / 2 >= row.state_after.stack_frame_base && *addr / 2 < row.state_after.sp);
                 if let Some(write) = row.stack_write0.filter(|write| {

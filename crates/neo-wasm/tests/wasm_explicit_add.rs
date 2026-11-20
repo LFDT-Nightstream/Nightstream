@@ -10,16 +10,20 @@ use neo_wasm::{
 use p3_field::{PrimeCharacteristicRing, PrimeField64};
 
 fn fixture(left: i32, right: i32) -> (WasmVmStep, WasmProgramArtifacts) {
+    fixture_opcode(left, right, WasmOpcode::I32Add, "i32.add")
+}
+
+fn fixture_opcode(left: i32, right: i32, opcode: WasmOpcode, name: &str) -> (WasmVmStep, WasmProgramArtifacts) {
     let wasm = wat::parse_str(format!(
         "(module (func (export \"main\") (result i32) (local i32 i32 i32)
-        i32.const {left} i32.const {right} i32.add))"
+        i32.const {left} i32.const {right} {name}))"
     ))
     .unwrap();
     let run = collect_wasmtime_steps(&wasm, &HostEventBindings::default(), "main", &[]).unwrap();
     let row = traces_from_wasmtime_steps(&run.steps)
         .unwrap()
         .into_iter()
-        .find(|r| r.opcode == WasmOpcode::I32Add)
+        .find(|r| r.opcode == opcode)
         .unwrap();
     (row, run.artifacts().clone())
 }
@@ -373,4 +377,56 @@ fn binary_operands_reject_unregistered_opcode() {
     refresh(&mut forged);
     let circuit = neo_wasm::operations::r1cs::operation_circuit().unwrap();
     assert!(circuit.relation().r1cs().check_rows(&forged).is_err());
+}
+
+#[test]
+fn bitwise_explicit_routes_and_results() {
+    let circuit = neo_wasm::operations::r1cs::operation_circuit().unwrap();
+    for (opcode, name) in [
+        (WasmOpcode::I32And, "i32.and"),
+        (WasmOpcode::I32Or, "i32.or"),
+        (WasmOpcode::I32Xor, "i32.xor"),
+    ] {
+        for rhs in [-2048, -1, 0, 2047] {
+            let (base, _) = fixture_opcode(0x12345678, rhs, opcode, name);
+            circuit
+                .relation()
+                .r1cs()
+                .check_rows(&witness(&base))
+                .unwrap();
+            for immediate in [false, true] {
+                for destination in [0, 1, 2] {
+                    for stack_delta in -2..=1 {
+                        let mut row = base.clone();
+                        explicit(
+                            &mut row,
+                            BinaryOperands {
+                                source_b: if immediate { (rhs as u16) & 4095 } else { 1 },
+                                destination,
+                                ..descriptor(immediate, stack_delta)
+                            },
+                        );
+                        let honest = witness(&row);
+                        circuit.relation().r1cs().check_rows(&honest).unwrap();
+                        for col in [
+                            COL_STACK_READ_ADDR_LO[0],
+                            COL_STACK_READ_VALUE_LO[1],
+                            COL_STACK_WRITE0_ADDR_LO,
+                            COL_STACK_WRITE0_VALUE_LO,
+                            COL_BINARY_PACKED,
+                            COL_PROGRAM_HEADER,
+                        ] {
+                            let mut forged = honest.clone();
+                            forged[col] += F::ONE;
+                            refresh(&mut forged);
+                            assert!(
+                                circuit.relation().r1cs().check_rows(&forged).is_err(),
+                                "{name}: accepted mutation {col}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

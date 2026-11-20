@@ -123,7 +123,7 @@ pub struct WasmProgramDecodeEntry {
 #[derive(Clone, Debug)]
 pub(crate) struct WasmTraceLoweringTables {
     pub(crate) opcode_map: BTreeMap<(u32, u32), DecodedOpcode>,
-    pub(crate) add_lowering: Option<super::add_lowering::AddLoweringPlan>,
+    pub(crate) binary_lowering: Option<super::binary_lowering::BinaryLoweringPlan>,
     pub(crate) imported_function_count: u32,
     pub(crate) function_metas: BTreeMap<u32, ParsedFunctionMeta>,
 }
@@ -387,7 +387,7 @@ impl ParsedWasmArtifactsBuilder {
             },
             trace: WasmTraceLoweringTables {
                 opcode_map: self.opcode_map,
-                add_lowering: None,
+                binary_lowering: None,
                 imported_function_count: self.imported_function_count,
                 function_metas: self.function_metas,
             },

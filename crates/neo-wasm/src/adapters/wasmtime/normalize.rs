@@ -1,4 +1,4 @@
-mod add_lowering;
+mod binary_lowering;
 mod host_event_emit;
 mod memory;
 mod trace_build;
@@ -56,14 +56,14 @@ pub fn traces_from_wasmtime_steps_with_host_events(
         Some((bindings, program)),
         initial_comm_chain,
         linear_memory,
-        artifacts.trace.add_lowering.as_ref(),
+        artifacts.trace.binary_lowering.as_ref(),
     )
 }
 
 #[derive(Clone, Debug)]
 struct NormalizedStep {
     binary_operands: Option<crate::binary_routing::BinaryOperands>,
-    add_operands: Option<[u32; 2]>,
+    binary_values: Option<[u32; 2]>,
     activation_depth: usize,
     cycle: u64,
     pc: u32,
@@ -241,7 +241,7 @@ fn normalize_step(row: &WasmtimeTraceStep) -> Result<Option<NormalizedStep>, Was
     };
     Ok(Some(NormalizedStep {
         binary_operands: None,
-        add_operands: None,
+        binary_values: None,
         activation_depth: row.activation_depth,
         cycle: row.step,
         pc,

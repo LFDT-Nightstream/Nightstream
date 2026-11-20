@@ -19,7 +19,8 @@ must bind its state transition and memory accesses to the selected program.
 
 Separate operand routing from the arithmetic relation. Share the descriptor,
 address constraints, and memory routes across registered binary i32 operations.
-Register only i32.add in this experiment; keep its arithmetic relation unchanged. The ordinary form
+Register i32.add, i32.and, i32.or, and i32.xor; keep their computation relations
+unchanged. These operations are commutative and cannot trap. The ordinary form
 uses the stack. The current experiment uses a PC-bound 10/12/10-bit operand
 descriptor and header mode bits; these field widths are not a stable encoding.
 Locals and stack slots share frame-relative addresses. Source B can instead be
@@ -35,11 +36,11 @@ reads and dependent writes. Unsupported descriptor ranges retain the ordinary
 instruction form.
 
 The program ROM is authoritative for the lowered instruction. The opt-in
-`WasmProgramArtifacts::lower_explicit_adds` pass tracks symbolic operand sources
+`WasmProgramArtifacts::lower_explicit_binaries` pass tracks symbolic operand sources
 and local versions within straight-line, non-trapping regions. It absorbs local
 reads only when their versions remain unchanged, inlines signed 12-bit constants,
 and can absorb an adjacent local.set. Other inputs remain stack operands.
-Source selection can exchange the operands because i32.add is commutative.
+Source selection can exchange the operands because the registered operations are commutative.
 Control-flow entries, calls, and potentially trapping instructions bound regions.
 
 Select removals before assigning explicit offsets. Final stack layouts omit the

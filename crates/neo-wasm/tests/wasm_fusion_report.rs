@@ -8,7 +8,7 @@ fn report(body: &str, lower: bool) -> FusionReport {
     let bindings = HostEventBindings::import_free(1);
     let run = collect_wasmtime_steps(&wasm, &bindings, "main", &[]).unwrap();
     let artifacts = if lower {
-        run.artifacts().lower_explicit_adds().unwrap()
+        run.artifacts().lower_explicit_binaries().unwrap()
     } else {
         run.artifacts().clone()
     };
@@ -48,7 +48,7 @@ fn delayed_local_reads_distinguish_local_writes() {
         "local.get 0 local.get 0 i32.const 1 i32.add local.set 0 i32.const 3 i32.xor drop",
         true,
     );
-    assert_eq!(r.operands["i32_xor"].changed_locals, 1);
+    assert_eq!(r.operands["i32_xor [explicit]"].changed_locals, 1);
 }
 
 #[test]

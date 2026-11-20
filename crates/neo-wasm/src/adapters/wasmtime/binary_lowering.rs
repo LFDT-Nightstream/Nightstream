@@ -5,7 +5,7 @@ use crate::{binary_routing::BinaryOperands, WasmOpcode, WasmProgramError};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug)]
-pub(crate) struct PlannedAdd {
+pub(crate) struct PlannedBinary {
     pub descriptor: BinaryOperands,
     pub swap: bool,
 }
@@ -18,17 +18,17 @@ pub(crate) struct PlannedStep {
     pub height: usize,
     pub keep: Vec<usize>,
     pub removed: bool,
-    pub add: Option<PlannedAdd>,
+    pub binary: Option<PlannedBinary>,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct AddLoweringPlan {
+pub(crate) struct BinaryLoweringPlan {
     pub blocks: BTreeMap<u32, Vec<PlannedStep>>,
     pub members: BTreeSet<u32>,
     removed: Vec<u32>,
 }
 
-impl AddLoweringPlan {
+impl BinaryLoweringPlan {
     pub fn pc(&self, original: u64) -> u64 {
         original - self.removed.partition_point(|&pc| u64::from(pc) < original) as u64
     }
@@ -39,15 +39,15 @@ impl AddLoweringPlan {
 }
 
 impl WasmProgramArtifacts {
-    /// Lower local/constant operands and adjacent local.set destinations into experimental i32.add rows.
+    /// Lower local/constant operands and adjacent local.set destinations into experimental binary i32 rows.
     /// Symbolic source analysis stays within straight-line, non-trapping regions and checks local versions.
     /// The returned ROM records and trace plan must be used together with
     /// `traces_from_wasmtime_steps_with_host_events` on the original captured steps.
     /// This pass depends only on the parsed program, not on its execution.
-    pub fn lower_explicit_adds(&self) -> Result<Self, WasmProgramError> {
-        if self.trace.add_lowering.is_some() {
+    pub fn lower_explicit_binaries(&self) -> Result<Self, WasmProgramError> {
+        if self.trace.binary_lowering.is_some() {
             return Err(WasmProgramError::Invalid(
-                "explicit adds have already been lowered".into(),
+                "explicit binary operations have already been lowered".into(),
             ));
         }
         let mut targets: BTreeSet<u64> = self
@@ -104,7 +104,7 @@ impl WasmProgramArtifacts {
             .map(|step| step.pc)
             .collect();
         removed.sort_unstable();
-        let plan = AddLoweringPlan {
+        let plan = BinaryLoweringPlan {
             blocks,
             members,
             removed,
@@ -114,7 +114,7 @@ impl WasmProgramArtifacts {
             .values()
             .flatten()
             .filter_map(|step| {
-                step.add
+                step.binary
                     .as_ref()
                     .map(|add| (u64::from(step.pc), add.descriptor))
             })
@@ -147,7 +147,7 @@ impl WasmProgramArtifacts {
         for (pc, _) in &mut tables.call_targets {
             *pc = plan.pc(*pc);
         }
-        result.trace.add_lowering = Some(plan);
+        result.trace.binary_lowering = Some(plan);
         Ok(result)
     }
 }

@@ -14,7 +14,7 @@ use wasmtime::{
     Config, DebugEvent, DebugHandler, Engine, FrameHandle, Func, Linker, Module, Store, StoreContextMut, Trap, Val,
 };
 
-mod add_lowering;
+mod binary_lowering;
 mod branch_stack;
 mod decode;
 mod entry_inputs;

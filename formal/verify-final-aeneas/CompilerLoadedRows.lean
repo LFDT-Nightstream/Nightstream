@@ -17,7 +17,7 @@ private theorem okBind {α β : Type} {x : Result (core.result.Result α package
 attribute [local simp] core.result.Result.Insts.CoreOpsTry.branch
   core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
 
-private theorem decoded {v : serde_json.value.Value} {p : StepPackage}
+private theorem decoded {v : bounded_depth.atoms.AtomValue} {p : StepPackage}
     (h : StepPackage.decode v = .ok (.Ok p)) : p.native = none := by
   unfold StepPackage.decode at h
   repeat first
@@ -69,9 +69,9 @@ theorem pinned {light refresh : Slice U8} {pin : Array U64 4#usize}
 open Lean Elab Command in
 run_cmd do
   let traversal ← liftCoreM <| collectAxioms ``CompilerTraversal.expandedRows
-  let parser := [``bounded_depth.parse_atoms, ``bounded_depth.decode_pieces, ``bounded_depth.decode_region,
+  let parser := [``bounded_depth.atoms.parse, ``bounded_depth.decode_pieces, ``bounded_depth.decode_region,
     ``bounded_depth.decode_slots, ``bounded_depth.decode_witness, ``bounded_depth.INVALID_CIRCUIT_INDICES,
-    ``package.json.exact_array, ``package.json.usize_atom, ``serde_json.value.Value,
+    ``package.json.exact_array, ``package.json.usize_atom, ``bounded_depth.atoms.AtomValue,
     ``nightstream_fprime.alloc.vec.Vec.Insts.CoreDefaultDefault.default,
     ``nightstream_fprime.alloc.collections.btree.map.BTreeMapKVGlobal.Insts.CoreDefaultDefault.default,
     ``nightstream_fprime.alloc.collections.btree.set.BTreeSetTGlobal.Insts.CoreDefaultDefault.default]

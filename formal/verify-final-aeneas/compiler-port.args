@@ -62,7 +62,8 @@
 --include crate::bounded_depth::decode_pair
 --include crate::bounded_depth::_::decode
 --opaque serde_json::value::Value
---opaque crate::bounded_depth::parse_atoms
+--opaque crate::bounded_depth::atoms::AtomValue
+--opaque crate::bounded_depth::atoms::parse
 --opaque crate::bounded_depth::decode_pieces
 --opaque crate::bounded_depth::decode_slots
 --opaque crate::bounded_depth::decode_witness

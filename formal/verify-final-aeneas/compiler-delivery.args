@@ -102,10 +102,12 @@
 --include nightstream_fprime::bounded_depth::decode_pair
 --include nightstream_fprime::bounded_depth::_::decode
 --opaque serde_json::value::Value
---opaque nightstream_fprime::bounded_depth::parse_atoms
+--opaque nightstream_fprime::bounded_depth::atoms::AtomValue
+--opaque nightstream_fprime::bounded_depth::atoms::parse
 --opaque nightstream_fprime::bounded_depth::decode_pieces
 --opaque nightstream_fprime::bounded_depth::decode_slots
 --opaque nightstream_fprime::bounded_depth::decode_witness
 --opaque nightstream_fprime::bounded_depth::decode_region
 --opaque nightstream_fprime::package::json
 --opaque nightstream_fprime::bounded_depth::INVALID_CIRCUIT_INDICES
+--include nightstream_fprime::package::matrix_program::append_scaled

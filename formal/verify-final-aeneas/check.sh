@@ -31,6 +31,7 @@ CHECK
 extract nightstream public-trace verify_final
 extract nightstream compiler-packages compile_packages compiler_packages
 extract nightstream-fprime compiler-port compile_port
+extract nightstream-fprime compiler-template compile_template compiler_template
 extract nightstream compiler-delivery delivery_source compiler_delivery
 
 validate=formal/nightstream-fprime/scripts/validate.sh
@@ -48,9 +49,10 @@ compile() {
 compile VerifyFinal "$work"
 compile CompilePackages "$work"
 compile CompilePort "$work"
+compile CompileTemplate "$work"
 compile DeliverySource "$work"
 for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelection SlotDecoding FieldWordArithmetic PieceDecoding PieceArithmetic PieceLanes LaneInputs PackagePieceInputs AtomRender AtomFrames AtomStack AtomReader EmittedPackageBytes TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
-    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerSubstitution CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery PriorDigest FreshDigest CanonicalLane CompressionDraws \
+    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush TemplateSubstitution CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerSubstitution CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery PriorDigest FreshDigest CanonicalLane CompressionDraws \
     AkitaOpeningAdapter TranscriptEvents ClaimRows TerminalFactors TerminalCountEquality TerminalUseClaims \
     MatrixGroups TerminalPadding MatrixKernelCall MatrixDispatch TerminalInverse TerminalTables TerminalWeight \
     TerminalLaneModel TerminalLaneForm LaneCanonical LaneConjugate TerminalKey TerminalClosed StatementEvents \

@@ -111,6 +111,60 @@ theorem node {cells start quotient cell : Usize} {lanes : Slice Linear} {b out :
   obtain ⟨a,b,c⟩ := emitted w cells.val start.val quotient.val cell.val exprs ⟨index, inside⟩
   exact ⟨h.a_eq.trans a.symm, h.b_eq.trans b.symm, h.c_eq.trans c.symm⟩
 
+private theorem normalizeEq {a b : ReferenceBlock.Form}
+    (same : ∀ w, ReferenceSbox.dot a w = ReferenceSbox.dot b w) :
+    ReferenceBlock.normalize a = ReferenceBlock.normalize b := by
+  have sorted := ReferenceBlock.normalize_sorted
+  have distinct (f : ReferenceBlock.Form) : (ReferenceBlock.normalize f).Nodup :=
+    (sorted f).imp fun {_ _} lt eq => (Nat.ne_of_lt lt) (congrArg Prod.fst eq)
+  apply List.Perm.eq_of_pairwise (fun _ _ _ _ h k => (Nat.lt_asymm h k).elim) (sorted a) (sorted b)
+  apply (List.perm_ext_iff_of_nodup (distinct a) (distinct b)).2
+  rintro ⟨k,v⟩
+  simp only [ReferenceBlock.normalize_mem, same]
+
+def beforeSubstitution (r : Linear) (lc : R1CS.LinearCombination) : Prop :=
+  ReferenceBlock.normalize (ReferenceBlock.terms (laneForm r).toR1CS) =
+    ReferenceBlock.normalize (ReferenceBlock.terms lc)
+
+def emittedNode (cells start quotient : Nat) (lanes : List Expr) (cell index : Nat)
+    (b out : expand.Builder) : Prop :=
+  ∃ (inside : index < 128) (row : Row),
+    let ideal := PieceRows.ringRow cells start quotient lanes cell ⟨index, inside⟩
+    CompilerOrdinaryRows.RowPorts b [row] out ∧ beforeSubstitution row.a ideal.a ∧
+      beforeSubstitution row.b ideal.b ∧ beforeSubstitution row.c ideal.c
+
+private theorem walkMap {step step' : Nat → expand.Builder → expand.Builder → Prop}
+    (f : ∀ i b out, step i b out → step' i b out) {finish i b out}
+    (h : CompilerRingRows.Walk step finish i b out) : CompilerRingRows.Walk step' finish i b out := by
+  induction h with
+  | done => exact .done _
+  | next inside s _ tail => exact .next inside (f _ _ _ s) tail
+
+theorem ringWalk {cells start quotient : Usize} {lanes : Slice Linear} {b out : expand.Builder}
+    (exprs : List Expr) (inputs : LaneInputs.Match (lanes.val.map laneForm) exprs)
+    (walk : CompilerRingRows.Walk (CompilerRingRows.Cell cells start quotient lanes) cells.val 0 b out) :
+    CompilerRingRows.Walk (fun cell => CompilerRingRows.Walk
+      (emittedNode cells.val start.val quotient.val exprs cell) 128 0) cells.val 0 b out := by
+  refine walkMap (fun i before after cell => ?_) walk
+  obtain ⟨cell, rfl, h⟩ := cell
+  refine walkMap (fun j first last step => ?_) h
+  obtain ⟨inside, row, trace, forms⟩ := node step exprs inputs
+  refine ⟨inside, row, trace, ?_, ?_, ?_⟩
+  all_goals
+    apply normalizeEq
+    intro w
+    first
+    | exact (value w _).symm.trans (forms w).1
+    | exact (value w _).symm.trans (forms w).2.1
+    | exact (value w _).symm.trans (forms w).2.2
+
+theorem ring {cells start quotient : Usize} {lanes : Slice Linear} {b out : expand.Builder}
+    (exprs : List Expr) (inputs : LaneInputs.Match (lanes.val.map laneForm) exprs)
+    (run : expand.Builder.push_ring b cells start quotient lanes = .ok (.Ok (),out)) :
+    CompilerRingRows.Walk (fun cell => CompilerRingRows.Walk
+      (emittedNode cells.val start.val quotient.val exprs cell) 128 0) cells.val 0 b out :=
+  ringWalk exprs inputs (CompilerRingRows.traversal run)
+
 open Lean Elab Command in
 run_cmd do
   let deps ← liftCoreM <| collectAxioms ``emitted

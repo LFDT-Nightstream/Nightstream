@@ -9,6 +9,7 @@ use neo_transcript::Poseidon2Transcript;
 use p3_field::{BasedVectorSpace, PrimeCharacteristicRing};
 use rayon::prelude::*;
 
+use crate::akita::requests::Word;
 use crate::layout::LANE_VARS;
 use crate::transcript::{absorb_extension, challenge};
 use crate::Error;
@@ -318,22 +319,49 @@ fn prove_product_direct(
     (messages, point, values.first().copied().unwrap_or(K::ZERO))
 }
 
+fn agrees<const COEFFICIENTS: usize>(coefficients: &[K; COEFFICIENTS], claim: K) -> bool {
+    let mut sum = Word::from_coordinate(coefficients[0]);
+    let mut i = 0;
+    while i < coefficients.len() {
+        sum = sum.add(Word::from_coordinate(coefficients[i]));
+        i += 1;
+    }
+    let target = Word::from_coordinate(claim);
+    sum.c0 == target.c0 && sum.c1 == target.c1
+}
+
+fn evaluate(coefficients: &[K], coordinate: K) -> K {
+    let x = Word::from_coordinate(coordinate);
+    let mut value = Word { c0: 0, c1: 0 };
+    let mut i = coefficients.len();
+    while i > 0 {
+        i -= 1;
+        value = value.mul(x).add(Word::from_coordinate(coefficients[i]));
+    }
+    value.coordinate()
+}
+
 pub(crate) fn verify<const COEFFICIENTS: usize>(
-    transcript: &mut Poseidon2Transcript,
+    sponge: &mut Poseidon2Transcript,
     rounds: &[[K; COEFFICIENTS]],
     mut claim: K,
 ) -> Result<(Vec<K>, K), Error> {
     let mut point = Vec::with_capacity(rounds.len());
-    for coefficients in rounds {
-        if coefficients[0] + coefficients.iter().copied().sum::<K>() != claim {
-            return Err(Error::Rejected("a sum-check round differs from its claim"));
+    while point.len() < rounds.len() {
+        let coefficients = &rounds[point.len()];
+        if !agrees(coefficients, claim) {
+            break;
         }
-        absorb_extension(transcript, coefficients);
-        let challenge = challenge(transcript);
-        claim = poly_eval_k(coefficients, challenge);
-        point.push(challenge);
+        absorb_extension(sponge, coefficients);
+        let coordinate = challenge(sponge);
+        claim = evaluate(coefficients, coordinate);
+        point.push(coordinate);
     }
-    Ok((point, claim))
+    if point.len() == rounds.len() {
+        Ok((point, claim))
+    } else {
+        Err(Error::Rejected("a sum-check round differs from its claim"))
+    }
 }
 
 #[cfg(test)]

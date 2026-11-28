@@ -126,7 +126,7 @@ the Rust code is held to the Lean definition (trust item 5).
 | Package identity | `Export.BoundedDepth.StepPackage.identity` | `Export.BoundedDepth.IdentityBinding.valuePreimage_injective`, `Claims.Encodings.package_identity_binds` (atoms and lengths below `2^64`) | Direct: `identity_code_matches_lean_on_the_probe_packages` |
 | Circuit key digest | `Lifecycle.BoundedDepth.CircuitKeyDigest.input` | `Lifecycle.BoundedDepth.CircuitKeyDigest.input_injective`, `Claims.Encodings.circuit_key_binds` (an identity of any length) | Direct: `circuit_key_is_the_lean_digest` on three identities (`artifacts/nightstream-fprime-encoding-parity-v1.json`, `crates/nightstream/tests/bounded_depth_lifecycle/encodings.rs`) |
 | Fold transcripts | `Lifecycle.RandomOracle.Schedule.challengeCalls`, `Lifecycle.RandomOracle.Schedule.pieces` | `Lifecycle.RandomOracle.Schedule.challengeAddress_injective`, `Lifecycle.RandomOracle.Schedule.statementCalls_identify`, `Lifecycle.RandomOracle.Schedule.proverCalls_identify`; fixed lengths: `Lifecycle.RandomOracle.Schedule.pieces_alike`, `Lifecycle.RandomOracle.Schedule.calls_pieces`; reads: the state of a `ρ` read is the state of no other challenge (`Lifecycle.RandomOracle.Schedule.rhoCalls_ne`) | Direct: `the_light_transcript_absorbs_the_lean_pieces`, `the_refresh_transcript_absorbs_the_lean_pieces` (`artifacts/nightstream-fprime-encoding-parity-v1.json`, `crates/nightstream-fprime/tests/fold_transcript_lean.rs`). The Π_RLC sampler is direct (`crates/neo-reductions/tests/pi_rlc_lean_parity.rs`). Indirect for the fold prover: package rows |
-| Compression transcript | `Export.BoundedDepth.CompressionSponge.pieces`, with `Lifecycle.RandomOracle.Sponge.byteWords` for a byte string and `Export.BoundedDepth.CompressionSponge.Claim.words` for a claim | `Export.BoundedDepth.CompressionSponge.calls_injective` (two runs of one statement shape, each byte string below `q` bytes), from `Export.BoundedDepth.CompressionSponge.pieces_alike`, `Lifecycle.RandomOracle.Sponge.byteWords_injective` and `Export.BoundedDepth.CompressionSponge.Claim.words_injective`. Rows 4 to 17 have the operations and counts of `Spec.Compression.Rust.schedule`: `Export.BoundedDepth.CompressionSponge.argumentPieces_fit` | Direct for the words: `byte_words_are_the_lean_words`, `claim_words_are_the_lean_words`, `the_domain_and_the_session_label_are_the_lean_ones`, `the_compression_domain_is_the_lean_domain`, and for the zero blocks of the reads: `a_replay_of_the_lean_pieces_ends_in_the_lean_session` (`artifacts/nightstream-fprime-encoding-parity-v1.json`, `crates/ns-compress/tests/unit/transcript.rs`). Direct for the order and the counts of rows 4 to 17 on a real proof: `a_replay_in_the_lean_order_draws_the_challenges_of_verify`. Open: no test compares rows 1 to 3 of a real proof with the Lean pieces. Rust makes them with the functions of a fold transcript (section Absorbs without a frame) |
+| Compression transcript | `Export.BoundedDepth.CompressionSponge.pieces`, with `Lifecycle.RandomOracle.Sponge.byteWords` for a byte string and `Export.BoundedDepth.CompressionSponge.Claim.words` for a claim | `Export.BoundedDepth.CompressionSponge.calls_injective` (two runs of one statement shape, each byte string below `q` bytes), from `Export.BoundedDepth.CompressionSponge.pieces_alike`, `Lifecycle.RandomOracle.Sponge.byteWords_injective` and `Export.BoundedDepth.CompressionSponge.Claim.words_injective`. Rows 4 to 17 have the operations and counts of `Spec.Compression.Rust.schedule`: `Export.BoundedDepth.CompressionSponge.argumentPieces_fit` | Direct for the words: `byte_words_are_the_lean_words`, `claim_words_are_the_lean_words`, `the_domain_and_the_session_label_are_the_lean_ones`, `the_compression_domain_is_the_lean_domain`, and for the zero blocks of the reads: `a_replay_of_the_lean_pieces_ends_in_the_lean_session` (`artifacts/nightstream-fprime-encoding-parity-v1.json`, `crates/ns-compress/tests/unit/transcript.rs`). Direct for the order and the counts of rows 4 to 17 on a real proof: `a_replay_in_the_lean_order_draws_the_challenges_of_verify`. The source check in trust item 5 derives the fresh and compression draws on a successful recursive call. Lean computes the prior digest from the first fresh input. For each accepted claim, the extracted layout check and matrix copy prove that row 6 has exactly `m_in` dense public cells. The typed replay uses this equality |
 | Akita session bytes | `Export.BoundedDepth.CompressionSponge.session` | `Lifecycle.RandomOracle.Sponge.sessionBytes_injective`; `Export.BoundedDepth.CompressionSponge.session_binds`: two runs with one session are equal, or their transcripts are two distinct lists of sponge calls with the same lanes 0 to 3 | Direct: `the_session_is_the_lean_session`, `a_replay_of_the_lean_pieces_ends_in_the_lean_session` |
 | Akita transcript | None | Open: the Akita crates fix these bytes. `akita.verify` (`crates/ns-compress/src/akita/verifier.rs`) gives Akita the session bytes, the three commitments, the three points and the three values, and Akita absorbs them into its own Keccak sponge and makes its challenges there. Lean has no model of that sponge or of Akita's encodings. The fixed-setup and composition premises apply to this transcript under `[KECCAK]` (trust item 7) | None |
 | Nebula record chains | `Lifecycle.Nebula.blocks` | `Lifecycle.Nebula.blocks_injective`, `Lifecycle.Nebula.blockChunks_injective` | Direct: fixtures (`crates/nightstream/tests/nebula/memory.rs`) |
@@ -155,7 +155,7 @@ fixed. `κd = 1,152`, `d = 64`, `ℓ = 28` and `t = 4`.
 | `read_coin_v1_2` (`crates/neo-transcript/src/poseidon2.rs`) | 12 zero words after the read at position 5 | `Lifecycle.RandomOracle.Sponge.calls`: the count of the reads fixes each zero block |
 | `sample_rot_rhos_n` (`crates/neo-reductions/src/common.rs`) | 2: the tag 4 and the coordinate, for each Π_RLC challenge | `Spec.Folding.Nifs.NonInteractive.PiRlcSampler.ScheduleLaw.queryAt`; direct parity (`crates/neo-reductions/tests/pi_rlc_lean_parity.rs`) |
 | `bind_and_sample_with_trace`, `prove_phase`, `verify_phase`, `absorb_outputs` (`crates/neo-reductions/src/engines/pi_ccs_joint_protocol.rs`), as the prover of a light or a refresh fold | 12; 1,476 for a light fold or 26,564 for a refresh fold; 18 for each of the `ℓ` rounds; 1,280 for a light fold or 9,600 for a refresh fold | The verifier of a fold is the step circuit, which has the schedule of Lean. `Lifecycle.RandomOracle.Schedule.pieces_alike` gives one length at each position for every statement and every prover message. A prover with another length makes no accepted step |
-| The same functions, as the Π_CCS verifier of `verify_final` (`crates/nightstream/src/lifecycle/bounded_depth/compression.rs`) | 12; 1,476 plus the byte words of the commitment of `W`; 18 for each round; 640 | `Export.BoundedDepth.CompressionSponge.pieces_alike` for the pieces `Export.BoundedDepth.CompressionSponge.ccsPieces`: the byte words start with the byte count (`Lifecycle.RandomOracle.Sponge.byteWords_alike`), and each other length is a size of the statement. Rust sets `m_in = 320` and checks the shape of the commitment, the count and the length of the rounds and the shape of the output. Open: no test compares these Rust lengths with Lean (row Compression transcript) |
+| The same functions, as the Π_CCS verifier of `verify_final` (`crates/nightstream/src/lifecycle/bounded_depth/compression.rs`) | 12; 1,476 plus the byte words of the commitment of `W`; 18 for each round; 640 | `Export.BoundedDepth.CompressionSponge.pieces_alike` for the pieces `Export.BoundedDepth.CompressionSponge.ccsPieces`: the byte words start with the byte count (`Lifecycle.RandomOracle.Sponge.byteWords_alike`), and each other length is a size of the statement. Rust sets `m_in = 320` and checks the shape of the commitment, the count and the length of the rounds and the shape of the output. The source proof derives the operation order and the fresh and round words from Rust. The fixed shape of every accepted application remains a separate obligation |
 | `append` (`crates/neo-reductions/src/engines/paper_exact_engine/transcript.rs`) | The lengths of the row above for a fold | No function of `nightstream` or `neo-wasm` selects this engine |
 | `derive` (`crates/nightstream-fprime/src/package/pi_ccs_v1_2_transcript.rs`) | 12; 1,476 or 26,564; 18 for each round; 1,280 or 9,600 | `validate_shapes` rejects each other length. Direct parity: the two tests of row Fold transcripts compare the state after these absorbs with Lean and check the rejections |
 | `absorb_statements` (`crates/ns-compress/src/lib.rs`) | 12; the byte words of the compression key; `5 + κd + m_in + 2ℓ + 2d + 2td` for each claim | `Export.BoundedDepth.CompressionSponge.argumentPieces_fit`: the pieces have the counts of `Spec.Compression.Rust.calls`, and a test replays a proof with them (`crates/ns-compress/tests/unit/transcript_order.rs`). The key and each Akita commitment are byte words, which start with the byte count |
@@ -163,8 +163,7 @@ fixed. `κd = 1,152`, `d = 64`, `ℓ = 28` and `t = 4`.
 
 ## Premises
 
-The census in `tests/PremiseCensus.lean` checks every declaration in the namespace and modules of `Claims`.
-Each declaration must be a theorem named for its claims module with one further name component.
+The census in `tests/PremiseCensus.lean` requires each declaration in `Claims` to be a theorem named for its module with one further name component.
 Its proof must apply one theorem outside the namespace to its binders, have the claim's type in the kernel,
 and use only the three axioms of section What Lean checks. The build compares the resulting premise list
 with `artifacts/nightstream-fprime-premises-v1.tsv`.
@@ -172,6 +171,7 @@ with `artifacts/nightstream-fprime-premises-v1.tsv`.
 The census lists each proposition among the binders and each proof field of a package structure or of a
 function returning one. Conditional fields keep the arguments and hypotheses of the function. For example,
 the three bounds of `Export.Generic.CircuitRelation.BlockFits` under `fitsPackage.blocks` apply to packable pieces.
+Predicate parameters such as `event : real.Tape → Prop` appear in the theorem signature. The census counts proofs about them.
 
 The static check in `scripts/check_premises.py` requires one row per hypothesis, the declared number
 of lines for each row, evidence for its class, and a pin for each claim in `SPEC.md`.
@@ -199,19 +199,19 @@ covers.
 | Premise | Head | Lines | Class | Evidence |
 | --- | --- | --- | --- | --- |
 | `publicFits` | `LE.le` | 33 | lean | `Export.BoundedDepth.StepRelation.keyPublicFits`, at the key width `2^26` |
-| `cubeFits`, `relation.cubeFits`, `key.relation.cubeFits`, `circuitKeys.relation.cubeFits`, `setup.circuitKeys.relation.cubeFits`, `light.circuitKeys.relation.cubeFits`, `Shipped/relations.cubeFits` | `LE.le` | 84 | lean | `Export.BoundedDepth.StepRelation.keyCubeFits`, at the key width `2^26` |
+| `cubeFits`, `relation.cubeFits`, `key.relation.cubeFits`, `circuitKeys.relation.cubeFits`, `setup.circuitKeys.relation.cubeFits`, `light.circuitKeys.relation.cubeFits`, `Shipped/relations.cubeFits` | `LE.le` | 85 | lean | `Export.BoundedDepth.StepRelation.keyCubeFits`, at the key width `2^26` |
 | `program.*`, `exports.program.*` | `*` | 336 | lean | `Lifecycle.Stage1.Poseidon2HashChainV1.program` and `Export.Stage1.NebulaMemoryV1Package.application` are programs, so they carry these proofs. A Rust application has no such instance (Out of scope) |
 | `stepEq`, `validControl`, `encoded`, `rowsZero`, `others` | `*` | 10 | lean | `Claims.Ivc.terminal_bridge` joins the two step results and takes none of these |
 | `layout.*` | `*` | 4 | lean | `Claims.Ivc.terminal_bridge` and `Claims.Ivc.run_complete` take them as fields of their `exports` (rows below) |
 | `programEq` | `Eq` | 5 | game | adversary 5: the memory application is the exported program |
 | `exports.programStep` | `Eq` | 20 | game | `SPEC.md` Algorithm 3: the step of the relation is the step of the application |
-| `exports.lightKey`, `exports.refreshKey`, `Shipped/lightKey`, `Shipped/refreshKey` | `Eq` | 44 | link | `formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-parity-v1.json`, `relation_rows_match_the_lean_checksum`: the rows that Rust expands from each package have the checksum of Lean's rows |
+| `exports.lightKey`, `exports.refreshKey`, `Shipped/lightKey`, `Shipped/refreshKey` | `Eq` | 46 | link | For the reference application, `reference_light_rows` and `reference_refresh_rows` compare every sparse port and slot span returned to the verifier with an independent Lean emission. The link from Rust compilation to the exported relations is an implementation obligation. The existing `relation_rows_match_the_lean_checksum` test uses `formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-parity-v1.json` to check a field checksum. |
 | `exports.lightLayout.*`, `exports.refreshLayout.*`, `exports.lightInside`, `exports.refreshInside` | `*` | 120 | lean | `Export.BoundedDepth.EmittedPackages.Facts.exports` builds the bundle of the two packages that the emitter writes, with the emitter's first fresh columns, source width and batches, so it carries these proofs |
-| `fitsPackage.*`, `exports.lightFitsPackage.*`, `exports.refreshFitsPackage.*`, `Shipped/facts.*` | `*` | 232 | link | `Export.BoundedDepth.EmittedPackages.Facts.lightFits` and `Export.BoundedDepth.EmittedPackages.Facts.refreshFits` derive them from the capacity of `SPEC.md` section 4.4 (`Export.Generic.RelationFits.fits_of_capacity`): for packable pieces, the input indices and S-box columns fit the width, and the rows fit the cube. The test `step_packages_fit_their_capacity` checks the capacity on each shipped package, the light and refresh packages of the reference application (`formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-light-v1.json` and its refresh package) and of both Nebula programs, with Lean's row counts and logical widths (`factored_rows_match_the_lean_dense_checksum`). Lean does not prove the capacity for an application |
+| `fitsPackage.*`, `exports.lightFitsPackage.*`, `exports.refreshFitsPackage.*`, `Shipped/facts.*` | `*` | 238 | link | `Export.BoundedDepth.EmittedPackages.Facts.lightFits` and `Export.BoundedDepth.EmittedPackages.Facts.refreshFits` derive them from the capacity of `SPEC.md` section 4.4 (`Export.Generic.RelationFits.fits_of_capacity`): for packable pieces, the input indices and S-box columns fit the width, and the rows fit the cube. The test `step_packages_fit_their_capacity` checks the capacity on each shipped package, the light and refresh packages of the reference application (`formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-light-v1.json` and its refresh package) and of both Nebula programs, with Lean's row counts and logical widths (`factored_rows_match_the_lean_dense_checksum`). Lean does not prove the capacity for an application |
 | `accepted` | `Lifecycle.BoundedDepth.Terminal.HoldsFor` | 1 | game | `SPEC.md` Algorithm 6 |
 | `keysShaped` | `Eq` | 16 | lean | `Lifecycle.BoundedDepth.CircuitKeyDigest.keys_shaped`, for the keys `Lifecycle.BoundedDepth.CircuitKeyDigest.keys` of a package identity. Rust `circuit_key` computes these digests (section Hashed encodings, row Circuit key digest) |
-| `assumption` | `Spec.HyperNova.ReverseStages.Assumption1` | 13 | assumption | `[HN-A1]` |
-| `closed.*`, `admitted` | `*` | 42 | assumption | `[HN-A1]`, in the form of trust item 3: the closure premise and the admitted adversary |
+| `assumption` | `Spec.HyperNova.ReverseStages.Assumption1` | 14 | assumption | `[HN-A1]` |
+| `closed.*`, `admitted` | `*` | 45 | assumption | `[HN-A1]`, in the form of trust item 3: the closure premise and the admitted adversary |
 | `Nebula/premise` | `Spec.Sponge.Transfer` | 1 | assumption | `[SPONGE]` under `[P2-PERM]` |
 | `Fold/premise` | `Spec.Sponge.DuplexTransfer` | 2 | assumption | `[DSFS]` under `[P2-PERM]`, for a fold prover with at most `calls` permutation calls and a model adversary with at most `calls` queries. The event includes the extractor's retries (adversary 3). `calls` is a parameter of the adversary class, as in the row `finder`, and it is larger than the number of permutation calls of one verifier run |
 | `Nebula/disjoint`, `Nebula/inRange`, `Nebula/images`, `Nebula/reorders`, `Nebula/bound` | `*` | 5 | open | Open: the conditions of a catalog application (`Spec.Nebula.MemoryTrace.Binding`). No Lean result shows that the binding rows of the Rust catalog backend enforce them (Out of scope) |
@@ -234,13 +234,13 @@ covers.
 | `rows` | `LE.le` | 2 | lean | `Claims.Compression.production_sound` |
 | `statement.*`, `constantLaw.*` | `*` | 8 | game | adversary 6: the statement of the Π_CCS run and the law of its constant |
 | `Compression/params.rlc_bound`, `Compression/freshBound`, `Compression/degreeCovers` | `*` | 3 | lean | `Claims.Final.verifier_sound` uses the Π_CCS run at the production parameters and takes none of these |
-| `Final/rows`, `Shipped/rows` | `Eq` | 9 | link | `Relation::new` gives `FactoredRows` the package's plan rows and the spans of its layout (`crates/nightstream/src/lifecycle/bounded_depth/relation.rs`). Lean emits the row counts, the logical width and a checksum of the dense matrices of its model `Export.BoundedDepth.FinalRows.packageRows` for both packages of the reference application (`formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-parity-v1.json`) and of each Nebula program (`formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-nebula-v1-rows-v1.json`, `formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-nebula-n1-rows-v1.json`), and `Export.BoundedDepth.RowsParity.fastSum_eq` proves that the emitted value is that checksum. The test `factored_rows_match_the_lean_dense_checksum` computes the same words from Rust's plan rows and spans for each of these packages. A checksum is evidence, not a proof. The memory claims are about Lean's Nebula programs; a Rust-built memory application is row `app.*` |
-| `depthBound` | `LE.le` | 10 | game | adversary 4: the result bounds the error over the stages below a bound `depth` on the iteration of the adversary's statements, so `depth` is a parameter of the adversary class, and the error grows with it. The history results of adversary 6 (`Claims.Final.history_sound`, `Claims.Final.history_sound_with_akita`) take the same parameter. The memory results of adversary 6 do not: the checks of `SPEC.md` Algorithm 8 step 4 accept at most `S_max · N` steps (`Lifecycle.Nebula.EndToEnd.VerifierChecks.iteration_le`), so their walk has `S_max · N` stages |
+| `Final/rows`, `Shipped/rows` | `Eq` | 10 | link | `Relation::new` gives `FactoredRows` the package's plan rows and the spans of its layout (`crates/nightstream/src/lifecycle/bounded_depth/relation.rs`). Lean emits the row counts, the logical width and a checksum of the dense matrices of its model `Export.BoundedDepth.FinalRows.packageRows` for both packages of the reference application (`formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-parity-v1.json`) and of each Nebula program (`formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-nebula-v1-rows-v1.json`, `formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-nebula-n1-rows-v1.json`), and `Export.BoundedDepth.RowsParity.fastSum_eq` proves that the emitted value is that checksum. The test `factored_rows_match_the_lean_dense_checksum` computes the same words from Rust's plan rows and spans for each of these packages. For the reference application, `reference_light_rows` and `reference_refresh_rows` also compare every port and slot span with the independent emission (trust item 5). The compiler equality remains an open link. The memory claims are about Lean's Nebula programs; a Rust-built memory application is row `app.*` |
+| `depthBound` | `LE.le` | 11 | game | adversary 4: the result bounds the error over the stages below a bound `depth` on the iteration of the adversary's statements, so `depth` is a parameter of the adversary class, and the error grows with it. The history results of adversary 6 (`Claims.Final.history_sound`, `Claims.Final.history_sound_with_akita`) take the same parameter. The memory results of adversary 6 do not: the checks of `SPEC.md` Algorithm 8 step 4 accept at most `S_max · N` steps (`Lifecycle.Nebula.EndToEnd.VerifierChecks.iteration_le`), so their walk has `S_max · N` stages |
 | `Encodings/same`, `Encodings/equal`, `Encodings/different` | `*` | 6 | game | `SPEC.md` section 4: the event of each encoding claim is two inputs with one digest or one block list |
 | `Encodings/leftWell.*`, `Encodings/rightWell.*` | `*` | 12 | game | `SPEC.md` section 4.2: the two states are well formed |
 | `Encodings/leftCanonical`, `Encodings/rightCanonical` | `*` | 2 | link | `formal/nightstream-fprime/artifacts/nightstream-fprime-encoding-parity-v1.json`, `the_identity_words_are_the_lean_words`: Rust makes the words of Lean, and it refuses a stream with a word at or above `q` (`a_word_at_or_above_q_is_refused`) |
 | `Encodings/fits`, `Encodings/fits'` | `*` | 2 | game | `SPEC.md` section 4.4: each atom and each array length of a package is below `2^64`, the range of Rust `u64` |
-| `Foundations/accepted`, `Foundations/truth`, `Foundations/falseClaim`, `Foundations/represents`, `Foundations/message.coefficients_length`, `Foundations/semantic.coefficients_length` | `*` | 6 | game | `SPEC.md` Algorithm 4: the accepted transcript has a truth path and a false claim. For the probability bound, the message and the polynomial that represents the expected round function each have at most the stated degree |
+| `Foundations/accepted`, `Foundations/falseClaim`, `Foundations/represents`, `Foundations/message.coefficients_length`, `Foundations/semantic.coefficients_length` | `*` | 5 | game | `SPEC.md` Algorithm 4: the fixed-degree verifier accepts a claim different from the Boolean-cube sum of `q`. For the probability bound, the message and the polynomial that represents the expected round function each have at most the stated degree |
 | `Fold/accepted`, `Fold/fork.*`, `Fold/system`, `Fold/combined` | `*` | 16 | game | `SPEC.md` Algorithm 4: the fold verifier accepts a claim of the key's relation, and the fork of its challenges is an input of the two extraction claims |
 | `Fold/freshOpening`, `Fold/runningOpening`, `Fold/truth`, `Fold/accumulatorHolds`, `Fold/freshHolds` | `*` | 10 | game | `SPEC.md` Algorithm 5: the honest prover holds a witness of each input claim |
 | `Fold/running.point.dimension`, `Fold/start.point.dimension`, `Fold/result.*`, `Fold/accumulator.*`, `Fold/parent.*` | `*` | 32 | game | `SPEC.md` section 2.5: a claim has a point of the cube dimension and a constraint system that fits its cube |
@@ -304,15 +304,8 @@ array length of the encoding is below `2^64`, the range of Rust `u64`. The
 node words are injective on such values
 (`Export.BoundedDepth.IdentityBinding.valuePreimage_injective`).
 
-The state hash binds the key digest of each circuit
-(`Lifecycle.BoundedDepth.statePreimage`). Rust computes each key digest as the
-Poseidon2 hash of a domain, the identity and the circuit index, and it
-derives each circuit's relation from its package (`SPEC.md` section 4.4, not
-checked against Lean). So when the verifier of one pair of packages accepts a
-proof, adversary 2's result gives that verifier's keys or a Poseidon2
-collision, if each key carries the relation that Lean exports. The Rust tests
-compare Rust's expansion of each package with Lean's row checksum (trust
-item 5).
+The state hash binds both circuit key digests (`Lifecycle.BoundedDepth.statePreimage`). Rust derives each digest with Poseidon2 from a domain, the package identity and the circuit index. Each package supplies its circuit’s relation (`SPEC.md` section 4.4).
+If both keys carry the relations Lean exports, acceptance gives adversary 2 either that verifier’s keys or a Poseidon2 collision. Rust tests compare every reference-package port and slot span with Lean. Other packages have row checksum tests (trust item 5).
 
 ## Adversaries
 
@@ -849,15 +842,15 @@ not change terminal source checks.
   `walkBound = Σ_j (finderChance(stage j) + error(stage j))` is the bound of
   adversary 4 for the stages of this IVC adversary
   (`Claims.Final.history_sound`,
-  `Export.BoundedDepth.IvcSecurity.walkBound`). With Akita openings, the
-  bound adds the fixed-setup extraction and key-binding errors (`Claims.Final.history_sound_with_akita`).
+  `Export.BoundedDepth.IvcSecurity.walkBound`). For Akita, `Claims.Final.history_sound_with_akita` bounds the supplied event under trust item 7.
   The same bound holds for the witnesses that the reverse extractor returns:
   the final verifier accepts, and those witnesses are not a valid history of
   the accepted statement (`Claims.Final.history_knowledge`,
   `Claims.Final.history_knowledge_with_akita`). At the
   packages that the emitter writes for the reference application, Lean proves
   each premise of class `lean` of the direct and final verifier results
-  (`Claims.Shipped.verify_sound`, `Claims.Shipped.verify_final_sound`).
+  (`Claims.Shipped.verify_sound`, `Claims.Shipped.final_event_bound_with_akita`).
+  `Claims.Shipped.verify_final_ideal_sound` bounds a false history of the reference program with ideal openings.
   The Lean Nebula packages are test packages that no public verifier loads,
   so no such result exists for the memory verifiers (row `app.*`).
   The premises are those of trust item 7, `[HN-A1]` and the closure
@@ -881,8 +874,7 @@ not change terminal source checks.
   on which `Verifies` rejects the proof from `W`, or a win of adversary 5
   for this IVC adversary. So its probability is at most
   `Q · (2^−119 + 38/q²)` plus the terms of adversary 5
-  (`Claims.Final.memory_sound`). With Akita openings, the
-  bound adds the fixed-setup extraction and key-binding errors (`Claims.Final.memory_sound_with_akita`).
+  (`Claims.Final.memory_sound`). For Akita, `Claims.Final.memory_sound_with_akita` bounds the supplied event under trust item 7.
   The premises are those of the two joined results, but without the bound
   `depth`: the checks of `SPEC.md` Algorithm 8 step 4 accept at most
   `S_max · N` steps (`Lifecycle.Nebula.EndToEnd.VerifierChecks.iteration_le`),
@@ -1120,11 +1112,15 @@ not change terminal source checks.
    the cap. The light depth guard rejects a light fold at the cap for every
    pick. The statement `(i, z0, zi)` does not fix the circuit of a step; the
    state hash binds the program counter of the last step only.
-5. **Gap: Rust and Lean agree on recorded inputs only.** The Rust tests compare
-   Rust's expansion of the packages, its identity code, its witness program
-   and its logical assignment with Lean exports, and they check the
-   lifecycle on fixed inputs (`SPEC.md` section 9). No theorem covers
-   arbitrary Rust execution. No Lean theorem states that the package's
+5. **Scope: Rust implementation evidence.** The Rust tests compare the package expansion, identity, witness program and logical assignment with Lean exports. They check the lifecycle on fixed inputs (`SPEC.md` section 9). The source replay in `formal/verify-final-aeneas` originally covered a transcript with four separate inverse evaluations. The current verifier absorbs one shared inverse, uses a degree-six main sum-check, and opens the inverse at the witness prefix with zero padding. The old trace cannot establish these reads or the new terminal equation. The current source replay, fresh verifier binding and public false-acceptance link must be checked against this path.
+
+   For the reference application, `scripts/validate.sh reference-rows` builds the optimized public verifier and compares every column and field coefficient of its four ports on every row of both steps. It also compares all slot spans and the logical and padded widths. The Lean emitter starts from the hash-chain program. Before writing a row, the emitter checks packing, piece scope and row and column capacity. `ReferencePlan.geometry_spec` derives the plan bounds from this check. On every supported column, `ReferencePlan.package_ordinary` and `ReferencePlan.package_sbox` identify the emitted nonzero coefficients with `PackageRows.rows` at the physical row index.
+
+   The extracted loader routes each decompressed byte slice to its decoder. The decoder takes the pieces from field 5 and the slot runs from field 7 (`Nightstream.ReferencePackage.routed`). From a successful `StepPackage::expand`, `Nightstream.CompilerTraversal.expandedRows` traces the returned row storage through every piece in order and then every permutation block in order. For an ordinary row, `Nightstream.CompilerRow.row` accounts for all four port offsets. Given the parsed representation of the independently encoded package and the source width bound, `Nightstream.SlotDecoding.emittedSpans` derives the span of every source column from field 7. Given representable columns, canonical input coefficients and aligned storage, `Nightstream.CompilerRow.portStorage` proves the stored port has the weighted sum of the terms read through the native substitution table.
+
+   The full compiler proof remains open. It must identify the decoded reference pieces and substitution table with the Lean inputs, derive the ring and permutation coefficients and row edits, and show that sharing columns and coefficients preserves each port read by the public verifier. It must also trace the two parallel package results through the public compiler cache.
+
+   A recursive play still requires the fresh round messages and the compression layout and tables. Acceptance of the opening batch must supply the committed tables with bounded extraction and key-binding error. The ideal strategy must fix `W` before fresh Π_CCS and `V` after `τ` and before the next draws. The strategy and query law that transfer the false-history event, refinement of the adapter to upstream Akita, and the opening bound for `key30` remain open. No Lean theorem states that the package's
    witness program (`Export.BoundedDepth.StepPackage.Package`, field
    `witness`) computes an assignment that the rows accept. The completeness
    of each gadget states only that such an assignment exists
@@ -1178,8 +1174,8 @@ not change terminal source checks.
      size (`Export.MatrixPassParity.pass_matrixSpec` gives `MatrixSpec` for
      the function that the emitter runs). The Rust test
      `the_matrix_part_is_the_lean_matrix_pass` requires that `matrix_part`
-     gives these outputs. No data compares the two on the rows of the step
-     circuits. Lean defines the factored rows of a package
+     gives these outputs. The separate source proof checks the physical row
+     workers on the selected step circuit (trust item 7). Lean defines the factored rows of a package
      (`Export.BoundedDepth.FinalRows.packageRows`), but the model of
      `matrix_part` takes about 0.1 s for each row of a sample relation, which
      is hours for the more than 650,000 rows of the two circuits. Rust tests compare `matrix_part` with
@@ -1193,12 +1189,8 @@ not change terminal source checks.
      rows represent the circuit's relation
      (`Export.Generic.PackageRows.rows_represents`). The premise `rows` of
      the final claims is that Rust builds rows with the same dense matrices.
-     Lean emits a checksum of the model's dense matrices
-     (`Export.BoundedDepth.RowsParity.fastSum_eq`), and the test
-     `factored_rows_match_the_lean_dense_checksum` computes it from Rust's
-     plan rows and spans for both packages of the reference application
-     and of each Nebula program.
-     It also
+     Lean proves its dense checksum with `Export.BoundedDepth.RowsParity.fastSum_eq`. The test `factored_rows_match_the_lean_dense_checksum` checks that value against Rust for the reference and Nebula packages. The reference release tests also compare every port and slot span (trust item 5).
+     The argument also
      needs that Rust gives each slot claim to the argument with the values
      of `Lifecycle.BoundedDepth.CompressionSlot.claimValues`, which no check
      compares. The model has three more
@@ -1214,7 +1206,9 @@ not change terminal source checks.
      returns the tables with the key polynomial
      (`Spec.Compression.Akita.Use.wins_le`). The premise `composition`
      bounds the last event by the event of one prover of the game, whose IVC
-     adversary must be admitted (trust item 3).
+     adversary must be admitted (trust item 3). The real prover outputs PCS opening claims and a proof.
+     Applying the bound to Rust requires an event that describes failure of the Nightstream verifier.
+     The caller supplies this predicate. The empty event satisfies both `accepts` and `composition` for any ideal event.
      `Export.BoundedDepth.FinalVerifier.Premises` collects the premises on
      the setup: `Represents` for the dense rows of each circuit, and at
      most the blocks of its package for each claim. The final claims meet
@@ -1243,8 +1237,7 @@ not change terminal source checks.
      (`Export.BoundedDepth.CompressionSponge.calls_injective`), and they
      start with a domain that no other use starts with
      (`Export.DomainSeparation.compression_owns`,
-     `Claims.Encodings.domains_separated`). Rust tests compare the words with
-     Rust (section Hashed encodings). The gap is the join: no theorem states
+     `Claims.Encodings.domains_separated`). The link from the initialized Rust sponge through the shared-inverse transcript is an obligation of trust item 5. A separate game comparison remains open: no theorem states
      that the draws of `Spec.Compression.Verifier.game` are the reads of this
      sponge, so no result applies `Spec.Sponge.Transfer` to the game. Lean
      models the order: each path of the game receives and draws the rows of
@@ -1263,8 +1256,8 @@ not change terminal source checks.
      at most `cap + 1` steps has a proof in the light mode
      (`Claims.Ivc.light_run_complete`,
      `Export.BoundedDepth.FinalVerifier.checks_light`), and the memory
-     verifier accepts no longer run of a WASM size
-     (`Claims.Nebula.memory_light_complete`). When the verifier's key is
+     checks give an iteration at most `S_max · N`
+     (`Lifecycle.Nebula.EndToEnd.VerifierChecks.iteration_le`), at most 65 for the WASM sizes (`Spec.Nebula.WasmSize.steps_le_light`). When the verifier's key is
      the key of Algorithm 11 and has `2^19` blocks, and its security
      minimum is at most 118 bits, that proof also passes the whole gate of
      step 5 (`Claims.Final.light_gate_complete`). Each light layout that the

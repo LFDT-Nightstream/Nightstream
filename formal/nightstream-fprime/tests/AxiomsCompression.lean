@@ -1,5 +1,6 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression
+import NightstreamFPrime.Spec.Compression.Verifier.OpeningRequests
 import NightstreamFPrime.Lifecycle.BoundedDepth.CompressionSlot
 import NightstreamFPrime.Lifecycle.BoundedDepth.CompressionFresh
 import NightstreamFPrime.Export.BoundedDepth.FinalVerifier
@@ -8,6 +9,7 @@ import NightstreamFPrime.Export.BoundedDepth.NebulaFinal
 import NightstreamFPrime.Export.Generic.PackageRows
 import NightstreamFPrime.Export.BoundedDepth.FinalRows
 import NightstreamFPrime.Export.BoundedDepth.RowsParity
+import NightstreamFPrime.Export.BoundedDepth.ReferencePlan
 import NightstreamFPrime.Export.BoundedDepth.Shipped
 
 /-! Axiom audits for the compression argument over Akita (`Spec/Compression`). -/
@@ -345,7 +347,8 @@ import NightstreamFPrime.Export.BoundedDepth.Shipped
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalHistory.knowledge
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalHistory.real_knowledge
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.verify_sound
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.verify_final_sound
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.verify_final_ideal_sound
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.final_event_bound_with_akita
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.NebulaFinal.soundness
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.NebulaFinal.real_soundness
 #audit_axioms NightstreamFPrime.Export.Generic.PlanPush.push_coefficient
@@ -356,9 +359,26 @@ import NightstreamFPrime.Export.BoundedDepth.Shipped
 #audit_axioms NightstreamFPrime.Export.Generic.PackageRows.form_coefficient
 #audit_axioms NightstreamFPrime.Export.Generic.PackageRows.rows_support
 #audit_axioms NightstreamFPrime.Export.Generic.PackageRows.rows_represents
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalRows.premises_of_entries
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalRows.premises_of_rows
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalRows.soundness
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalRows.real_soundness
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.identity_combination_eval
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.blockRows_eq
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferenceSbox.eval_unit
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferenceSbox.template_values
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferenceBlock.normalize_mem
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferenceBlock.normalize_sorted
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferencePlan.geometry_spec
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferencePlan.ordinary_port
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferencePlan.sbox_port
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferencePlan.package_ordinary
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferencePlan.package_sbox
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferenceBlock.block_values
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferenceBlock.ordinary_mem
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferenceBlock.block_coefficients
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferenceSbox.basisRows_coefficients
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.ReferenceSbox.template_eq_fast
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.eval_entries
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.denseSum_rows
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.planSum_append
@@ -368,6 +388,9 @@ import NightstreamFPrime.Export.BoundedDepth.Shipped
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.valueCompile_eval.agrees
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.planSum_family
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.recompose_eq
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.span_runSlots
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.weightAt_eq
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.denseFast_eq
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.fastSum_eq
+
+#audit_axioms NightstreamFPrime.Spec.Compression.Verifier.checkOpeningRequests_iff

@@ -7,7 +7,7 @@ use rayon::prelude::*;
 
 use super::{add, bind_in_place, equality, line, Round, WitnessCells, PAIRS_PER_TASK};
 use crate::lane_prefix::LaneStart;
-use crate::layout::{Layout, Slice, LANE_VARS};
+use crate::layout::{CellSlice, Layout, LANE_VARS};
 use crate::lookup::LookupPolynomial;
 use crate::transcript::{absorb_extension, challenge};
 use crate::weights::Challenges;
@@ -200,7 +200,7 @@ impl CodePairs {
 }
 
 pub(crate) struct Slot {
-    slice: Slice,
+    slice: CellSlice,
     base: LookupCell,
     cells: Vec<LookupCell>,
     first: Option<CodePairs>,
@@ -210,7 +210,7 @@ pub(crate) struct Slot {
 
 impl Slot {
     pub(crate) fn new(
-        slice: Slice,
+        slice: CellSlice,
         bound: u64,
         codes: &[u16],
         inverses: &[F],

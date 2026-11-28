@@ -11,11 +11,15 @@ pub(crate) fn embedded() -> &'static Embedded {
     static EMBEDDED: OnceLock<Embedded> = OnceLock::new();
     EMBEDDED.get_or_init(|| {
         let [light, refresh] = copies();
-        Embedded {
-            packages: load_pinned_bounded_depth_packages(&light, &refresh, BOUNDED_DEPTH_PACKAGES_IDENTITY)
-                .expect("the embedded step packages decode"),
-        }
+        from_bytes(&light, &refresh)
     })
+}
+
+fn from_bytes(light: &[u8], refresh: &[u8]) -> Embedded {
+    Embedded {
+        packages: load_pinned_bounded_depth_packages(light, refresh, BOUNDED_DEPTH_PACKAGES_IDENTITY)
+            .expect("the embedded step packages decode"),
+    }
 }
 
 fn copies() -> [Vec<u8>; 2] {

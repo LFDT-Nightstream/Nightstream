@@ -224,7 +224,7 @@ private theorem identity_form_eval (inside : publicCount ≤ width) {weight : Na
     rw [SparseForm.singleton_eval, one_mul]
   · rw [dite_eq_right bounded, SparseForm.empty_eval, zero column (by omega)]
 
-private theorem identity_combination_eval (inside : publicCount ≤ width) {weight : Nat → F}
+theorem identity_combination_eval (inside : publicCount ≤ width) {weight : Nat → F}
     (zero : ∀ column, width ≤ column → weight column = 0)
     (combination : R1CS.LinearCombination) :
     ((PlanPush.identity width inside).combination combination).eval (fun c => weight c.val) =
@@ -616,6 +616,91 @@ private theorem firstSpan_eq (column : Fin width) :
         simp only [Function.comp_apply, prefixWidth_succ, List.get_eq_getElem, Fin.val_succ,
           List.getElem_cons_succ, Nat.add_assoc]
 
+private def oneRun (width start count kind : Nat) : List (LowNormAssignment.Slot width) :=
+  (List.range count).filterMap fun i =>
+    if bound : start + i < width then some ⟨⟨start + i, bound⟩, SlotLayout.kindOf kind⟩ else none
+
+private theorem oneRun_succ (width start count kind : Nat) :
+    oneRun width start (count + 1) kind =
+      if bound : start < width then
+        ⟨⟨start, bound⟩, SlotLayout.kindOf kind⟩ :: oneRun width (start + 1) count kind
+      else [] := by
+  rw [oneRun, List.range_succ_eq_map, List.filterMap_cons]
+  by_cases inside : start < width
+  · simp [inside, List.filterMap_map, oneRun, Nat.add_right_comm, ← Nat.add_assoc]
+  · simp only [Nat.add_zero, inside, dite_false]
+    rw [List.filterMap_eq_nil_iff]
+    intro x hx
+    have h : start + x ≥ width := by omega
+    simp [Nat.not_lt.mpr h]
+
+/-- See `SlotLayout.runSlots` and `PackageRows.span`. -/
+def runSpan (width : Nat) : List (Nat × Nat × Nat) → Nat → Nat → Option (Nat × Nat)
+  | [], _, _ => none
+  | (start, count, kind) :: rest, offset, column =>
+      let used := min count (width - start)
+      let digits := (SlotLayout.kindOf kind).width
+      if start ≤ column ∧ column < start + used then some (offset + (column - start) * digits, digits)
+      else runSpan width rest (offset + used * digits) column
+
+private theorem oneRun_first (width start count kind : Nat)
+    (rest : List (LowNormAssignment.Slot width)) (offset column : Nat) :
+    firstSpan (oneRun width start count kind ++ rest) offset column =
+      let used := min count (width - start)
+      let digits := (SlotLayout.kindOf kind).width
+      if start ≤ column ∧ column < start + used then some (offset + (column-start)*digits, digits)
+      else firstSpan rest (offset + used*digits) column := by
+  induction count generalizing start offset with
+  | zero => simp [oneRun]
+  | succ n ih =>
+    rw [oneRun_succ]
+    by_cases inside : start < width
+    · rw [dite_eq_left inside, List.cons_append, firstSpan]
+      have minimum : min (n+1) (width-start) = min n (width-(start+1)) + 1 := by omega
+      dsimp only
+      rw [minimum]
+      let d := (SlotLayout.kindOf kind).width
+      change (if start = column then some (offset,d) else _) = _
+      by_cases same : start = column
+      · subst column
+        simp [d]
+      · rw [ite_eq_right same, ih]
+        dsimp only
+        by_cases within : start+1 ≤ column ∧ column < start+1 + min n (width-(start+1))
+        · rw [ite_eq_left within, ite_eq_left (by omega)]
+          have sub : column-start = (column-(start+1))+1 := by omega
+          simp [sub, LowNormAssignment.Slot.width, Nat.add_mul, Nat.add_assoc, Nat.add_comm]
+        · rw [ite_eq_right within, ite_eq_right (by omega)]
+          simp [LowNormAssignment.Slot.width, Nat.add_mul, Nat.add_assoc, Nat.add_comm]
+    · simp [inside, Nat.sub_eq_zero_of_le (by omega : width ≤ start)]
+
+private theorem firstSpan_runs (width : Nat) (runs : List (Nat × Nat × Nat)) (offset column : Nat) :
+    firstSpan (SlotLayout.runSlots width runs) offset column = runSpan width runs offset column := by
+  induction runs generalizing offset with
+  | nil => rfl
+  | cons head rest ih =>
+    obtain ⟨start, count, kind⟩ := head
+    change firstSpan (oneRun width start count kind ++ SlotLayout.runSlots width rest) offset column = _
+    rw [oneRun_first, runSpan]
+    simp only [ih]
+
+/-- See `PackageRows.span` and `StepPackage.slotRuns`. -/
+theorem span_runSlots (runs : List (Nat × Nat × Nat)) (inside : publicCount ≤ width) (column : Nat) :
+    PackageRows.span (SlotLayout.runSlots width runs) column =
+      if column < publicCount then (column, 1)
+      else (runSpan width runs ProductionAssignment.publicWidth column).getD (0, 0) := by
+  rw [← firstSpan_runs]
+  unfold PackageRows.span
+  by_cases bounded : column < width
+  · rw [dite_eq_left bounded]
+    by_cases isPublic : column < publicCount
+    · simp [isPublic]
+    · rw [ite_eq_right isPublic, ite_eq_right isPublic,
+        firstSpan_eq ⟨column, bounded⟩ (SlotLayout.runSlots width runs)]
+      cases SlotLayout.slotIndex (SlotLayout.runSlots width runs) ⟨column, bounded⟩ <;> rfl
+  · rw [dite_eq_right bounded, ite_eq_right (by omega), firstSpan_outside (by omega)]
+    rfl
+
 /-- The table gives each column its weight. -/
 theorem weightAt_eq (slots : List (LowNormAssignment.Slot width)) (inside : publicCount ≤ width)
     (column : Nat) : weightAt (weightTable slots) column = columnWeight slots column := by
@@ -707,7 +792,7 @@ private theorem sboxOutput_eq {logicalWidth : Nat} (layout : LogicalPlan.Layout 
 /-- The S-box rows of a block on values are the values of the S-box rows of the block's
 interface. The blocks and the first S-box column are variables here, so no proof step evaluates
 `CircuitRelation.sboxStart`. -/
-private theorem blockRows_eq (inside : publicCount ≤ width) {weight : Nat → F}
+theorem blockRows_eq (inside : publicCount ≤ width) {weight : Nat → F}
     (zero : ∀ column, width ≤ column → weight column = 0) (blocks : List Frame.Block)
     (start : Nat) (invocation : Fin blocks.length) :
     blockRows weight (Substitute.lookup (CircuitRelation.outputTable width start blocks)) start

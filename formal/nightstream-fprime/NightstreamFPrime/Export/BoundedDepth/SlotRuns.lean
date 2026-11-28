@@ -255,6 +255,75 @@ theorem runsOf_eq (publicColumns sboxStart : Nat) (pieces : List PackagePiece) (
         (runStep (codeOf sboxStart pieces bits)) []).reverse :=
   rfl
 
+def FitsRuns (width : Nat) : Nat → List (Nat × Nat × Nat) → Prop
+  | _, [] => True
+  | floor, (start,count,_)::runs =>
+      floor ≤ start ∧ start+count ≤ width ∧ FitsRuns width (start+count) runs
+
+private def backward (floor : Nat) : Nat → List (Nat × Nat × Nat) → Prop
+  | stop, [] => floor ≤ stop
+  | stop, (start,count,_)::runs => start+count ≤ stop ∧ backward floor start runs
+
+private theorem later {floor lo hi : Nat} {rs : List (Nat × Nat × Nat)}
+    (wf : backward floor lo rs) (advance : lo ≤ hi) : backward floor hi rs := by
+  cases rs with
+  | nil => exact le_trans wf advance
+  | cons r _ => exact ⟨le_trans wf.1 advance,wf.2⟩
+
+private theorem earlier {size lo hi : Nat} {rs : List (Nat × Nat × Nat)}
+    (wf : FitsRuns size hi rs) (low : lo ≤ hi) : FitsRuns size lo rs := by
+  cases rs with
+  | nil => trivial
+  | cons r _ => exact ⟨le_trans low wf.1,wf.2⟩
+
+private theorem step_ordered (code : Nat → Nat) (runs : List (Nat × Nat × Nat)) (floor c : Nat)
+    (wf : backward floor c runs) :
+    backward floor (c+1) (runStep code runs c) := by
+  unfold runStep
+  split
+  · exact later wf (by omega)
+  · cases runs with
+    | nil => exact ⟨Nat.le_refl _,wf⟩
+    | cons r rest =>
+      obtain ⟨s,n,k⟩ := r
+      dsimp only
+      split
+      next h =>
+        refine ⟨?_,wf.2⟩
+        obtain ⟨_,eq⟩ := h
+        omega
+      next => exact ⟨Nat.le_refl _,wf⟩
+
+private theorem scan_ordered (code : Nat → Nat) (floor n : Nat) (column : Nat)
+    (runs : List (Nat × Nat × Nat)) (wf : backward floor column runs) :
+    backward floor (column+n) ((List.range' column n).foldl (runStep code) runs) := by
+  induction n generalizing column runs with
+  | zero => simpa using wf
+  | succ n ih =>
+    rw [List.range'_succ, List.foldl_cons]
+    rw [show column+(n+1) = column+1+n by omega]
+    exact ih (column+1) _ (step_ordered code runs floor column wf)
+
+private theorem forwards {width floor high : Nat} {rs : List (Nat × Nat × Nat)}
+    (ordered : backward floor high rs) (room : high ≤ width) (tail : List (Nat × Nat × Nat))
+    (wf : FitsRuns width high tail) : FitsRuns width floor (rs.reverse ++ tail) := by
+  induction rs generalizing high tail with
+  | nil => exact earlier wf ordered
+  | cons r rs ih =>
+    obtain ⟨s,n,k⟩ := r
+    obtain ⟨last,before⟩ := ordered
+    change s+n ≤ high at last
+    simp only [List.reverse_cons, List.append_assoc, List.cons_append, List.nil_append]
+    exact ih before (by omega) ((s,n,k)::tail) ⟨Nat.le_refl _,le_trans last room,earlier wf last⟩
+
+theorem runsOf_ordered {width publicColumns sboxStart : Nat} (pieces : List PackagePiece) (bits : List Nat)
+    (publicFits : publicColumns ≤ width) (room : runsSize sboxStart pieces ≤ width) :
+    FitsRuns width publicColumns (runsOf publicColumns sboxStart pieces bits) := by
+  rw [runsOf_eq, List.range_eq_range', List.drop_range', Nat.mul_one, Nat.zero_add]
+  have scan := scan_ordered (codeOf sboxStart pieces bits) publicColumns
+    (runsSize sboxStart pieces-publicColumns) publicColumns [] (Nat.le_refl _)
+  simpa only [List.append_nil] using forwards scan (width := width) (by omega) [] trivial
+
 /-- A column below `runsSize` that a piece reads and that is no output local of a block, and each
 S-box column, has a code other than 3. -/
 theorem codeOf_ne {sboxStart : Nat} {pieces : List PackagePiece} {bits : List Nat} {column : Nat}

@@ -18,6 +18,16 @@ def Hit {degree : Nat} (q : List K → K) (fixed : List K) (remaining : Nat)
   (∃ point, message.evaluate ops point ≠ expected q fixed remaining point) ∧
     message.evaluate ops challenge = expected q fixed remaining challenge
 
+theorem checked_false_has_bad_round {degree : Nat} (q : List K → K) (initial : K)
+    (challenges : List K) (certificate : FixedPhase.Certificate K degree)
+    (accepted : FixedPhase.check ops q initial challenges certificate = true)
+    (falseClaim : initial ≠ FixedPhase.semanticInitial ops q challenges.length) :
+    ∃ round, FixedPhase.AlgebraicBadChallenge ops q degree (fieldModulus ^ 2) initial
+      challenges certificate round :=
+  FixedPhase.false_acceptance_implies_algebraic_bad_challenge ops q (fieldModulus ^ 2)
+    initial challenges certificate
+    ((FixedPhase.check_eq_true_iff_accepted ops q initial challenges certificate).mp accepted) falseClaim
+
 private theorem hit_count_le {degree : Nat} (samples : Finset K) (q : List K → K)
     (fixed : List K) (remaining : Nat) (message semantic : FixedPolynomial K degree)
     (represents : FixedPhase.Represents ops semantic (expected q fixed remaining)) :

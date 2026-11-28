@@ -403,58 +403,111 @@ impl StepPackage {
 
     /// Lean `SlotLayout.layout`.
     pub(super) fn layout(&self) -> Result<LogicalLayout, PackageError> {
-        let size = self
-            .slots
-            .iter()
-            .map(|&(start, count, _)| start + count)
-            .max()
-            .unwrap_or(PUBLIC);
+        let mut size = if self.slots.is_empty() { PUBLIC } else { 0 };
+        let mut i = 0;
+        while i < self.slots.len() {
+            let (start, count, _) = self.slots[i];
+            size = size.max(start + count);
+            i += 1;
+        }
         let mut starts = vec![0; size];
         let mut widths = vec![0; size];
-        for (column, (start, width)) in starts.iter_mut().zip(&mut widths).take(PUBLIC).enumerate() {
-            *start = column as u32;
-            *width = 1;
+        let mut column = 0;
+        while column < PUBLIC && column < size {
+            starts[column] = column as u32;
+            widths[column] = 1;
+            column += 1;
         }
-        let mut centered = Vec::new();
-        let mut run_starts = Vec::new();
-        let mut width = PUBLIC;
-        for &(start, count, code) in &self.slots {
-            if start < PUBLIC {
-                return Err(PackageError::Malformed("bounded-depth slot over a public column"));
-            }
-            let kind = Kind::from_code(code);
-            if count == 0 {
-                continue;
-            }
-            let last = start + count - 1;
-            u32::try_from(last).map_err(|_| PackageError::TooLarge("bounded-depth source column"))?;
-            run_starts.push(start as u32);
-            if kind == Kind::Centered && centered.len() <= last / 64 {
-                centered.resize(last / 64 + 1, 0);
-            }
-            for column in start..start + count {
-                if widths[column] != 0 {
-                    return Err(PackageError::Malformed("bounded-depth column with two slots"));
-                }
-                starts[column] =
-                    u32::try_from(width).map_err(|_| PackageError::TooLarge("bounded-depth logical width"))?;
-                if kind == Kind::Centered {
-                    centered[column / 64] |= 1u64 << (column % 64);
-                }
-                widths[column] = kind.width() as u8;
-                width += kind.width();
-            }
+        let mut builder = LayoutBuilder {
+            starts,
+            widths,
+            centered: Vec::new(),
+            run_starts: Vec::new(),
+            width: PUBLIC,
+        };
+        let mut i = 0;
+        let mut result = WriteStatus::Complete;
+        while i < self.slots.len() && matches!(result, WriteStatus::Complete) {
+            let (start, count, code) = self.slots[i];
+            result = builder.push(start, count, code);
+            i += 1;
+        }
+        match result {
+            WriteStatus::Complete => {}
+            WriteStatus::Collision => return Err(PackageError::Malformed("bounded-depth column with two slots")),
+            WriteStatus::Width => return Err(PackageError::TooLarge("bounded-depth logical width")),
+            WriteStatus::Public => return Err(PackageError::Malformed("bounded-depth slot over a public column")),
+            WriteStatus::Source => return Err(PackageError::TooLarge("bounded-depth source column")),
         }
         Ok(LogicalLayout {
             spans: SlotSpans {
-                starts,
-                widths,
-                ratio: Fq::from_u64(FIELD_RATIO),
+                starts: builder.starts,
+                widths: builder.widths,
+                ratio: Fq::new(FIELD_RATIO),
             },
-            centered,
-            run_starts: run_starts.into_boxed_slice(),
-            width,
+            centered: builder.centered,
+            run_starts: builder.run_starts.into_boxed_slice(),
+            width: builder.width,
         })
+    }
+}
+
+struct LayoutBuilder {
+    starts: Vec<u32>,
+    widths: Vec<u8>,
+    centered: Vec<u64>,
+    run_starts: Vec<u32>,
+    width: usize,
+}
+
+enum WriteStatus {
+    Public,
+    Source,
+    Complete,
+    Collision,
+    Width,
+}
+
+impl LayoutBuilder {
+    fn push(&mut self, start: usize, count: usize, code: u8) -> WriteStatus {
+        if start < PUBLIC {
+            return WriteStatus::Public;
+        }
+        let kind = Kind::from_code(code);
+        if count == 0 {
+            return WriteStatus::Complete;
+        }
+        let last = start + count - 1;
+        if last > u32::MAX as usize {
+            return WriteStatus::Source;
+        }
+        self.run_starts.push(start as u32);
+        if matches!(kind, Kind::Centered) && self.centered.len() <= last / 64 {
+            self.centered.resize(last / 64 + 1, 0);
+        }
+        let mut column = start;
+        let mut result = WriteStatus::Complete;
+        while column < start + count && matches!(result, WriteStatus::Complete) {
+            result = self.put(column, kind);
+            column += 1;
+        }
+        result
+    }
+
+    fn put(&mut self, column: usize, kind: Kind) -> WriteStatus {
+        if self.widths[column] != 0 {
+            return WriteStatus::Collision;
+        }
+        if self.width > u32::MAX as usize {
+            return WriteStatus::Width;
+        }
+        self.starts[column] = self.width as u32;
+        if matches!(kind, Kind::Centered) {
+            self.centered[column / 64] |= 1u64 << ((column % 64) as u32);
+        }
+        self.widths[column] = kind.width() as u8;
+        self.width += kind.width();
+        WriteStatus::Complete
     }
 }
 

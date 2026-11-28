@@ -341,7 +341,7 @@ fn unproven(envelope: &Envelope) -> FinalProof {
                 c: claim.c.clone(),
                 r: claim.r.clone(),
                 eval_k: claim.eval_k.clone(),
-                eval_a: claim.eval_a.clone(),
+                eval_a: claim.eval_a.clone().try_into().expect("four matrix rows"),
                 fold_digest: [0; 32],
             },
             pi_ccs: pi_ccs::SumcheckProof::new(vec![
@@ -545,7 +545,7 @@ fn compress_committing(prover: &BoundedDepth, envelope: &Envelope, committed: &M
                 c: output.c,
                 r: output.r,
                 eval_k: output.eval_k,
-                eval_a: output.eval_a,
+                eval_a: output.eval_a.try_into().expect("four matrix rows"),
                 fold_digest: output.fold_digest,
             },
             pi_ccs: ccs.sumcheck,

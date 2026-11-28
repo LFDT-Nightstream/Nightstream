@@ -71,12 +71,12 @@ fn append(transcript: &mut Poseidon2Transcript, trace: &mut ProtocolTrace, field
 
 fn read_coin(transcript: &mut Poseidon2Transcript, trace: &mut ProtocolTrace, label: u64, index: Option<usize>) -> K {
     let coin = transcript.read_coin_v1_2();
-    let value = neo_math::from_complex(coin.value[0], coin.value[1]);
+    let value = K::new(coin.value);
     trace
         .events
         .push(TraceEvent::Challenge { label, index, value });
     if coin.absorbed_zero_chunk {
-        trace.events.push(TraceEvent::Absorb(vec![F::ZERO; RATE]));
+        trace.events.push(TraceEvent::Absorb(vec![F::new(0); RATE]));
     }
     value
 }
@@ -91,11 +91,6 @@ fn check_commitment(commitment: &Cmt, params: &NeoParams) -> Result<(), PiCcsErr
         ));
     }
     Ok(())
-}
-
-fn commitment_fields(commitment: &Cmt, params: &NeoParams) -> Result<Vec<F>, PiCcsError> {
-    check_commitment(commitment, params)?;
-    Ok(commitment.data().to_vec())
 }
 
 fn validate_selected_inputs(
@@ -139,15 +134,12 @@ fn validate_selected_inputs(
     Ok(())
 }
 
-pub(crate) fn bind_and_sample_with_trace(
-    transcript: &mut Poseidon2Transcript,
-    trace: &mut ProtocolTrace,
+fn statement_dims(
     params: &NeoParams,
     structure: &CcsStructure<F>,
     fresh: &[CcsClaim<Cmt, F>],
     running: &[CeClaim<Cmt, F, K>],
-    profile: &FoldProfile<'_>,
-) -> Result<(JointDims, Challenges), PiCcsError> {
+) -> Result<JointDims, PiCcsError> {
     let dims = build_joint_dims(params, structure, fresh.len(), running.len())?;
     validate_selected_inputs(structure, fresh, running, dims)?;
     for claim in running {
@@ -171,21 +163,49 @@ pub(crate) fn bind_and_sample_with_trace(
             "PiCCS v1_2 running claims must share the complete prior point".into(),
         ));
     }
+    Ok(dims)
+}
 
+fn statement_fields(params: &NeoParams, fresh: &[CcsClaim<Cmt, F>], children: &[F]) -> Result<Vec<F>, PiCcsError> {
+    let mut statement = neo_transcript::prior_digest_v1_2(&fresh[0].x).to_vec();
+    let mut index = 0;
+    while index < fresh.len() {
+        let claim = &fresh[index];
+        check_commitment(&claim.c, params)?;
+        statement.extend_from_slice(claim.c.data());
+        statement.extend_from_slice(&claim.x);
+        index += 1;
+    }
+    statement.extend_from_slice(children);
+    Ok(statement)
+}
+
+fn sample_alpha(transcript: &mut Poseidon2Transcript, trace: &mut ProtocolTrace, variables: usize) -> Vec<K> {
+    let mut alpha = Vec::with_capacity(variables);
+    while alpha.len() < variables {
+        let index = alpha.len();
+        alpha.push(read_coin(transcript, trace, ALPHA_TAG, Some(index)));
+    }
+    alpha
+}
+
+pub(crate) fn bind_and_sample_with_trace(
+    transcript: &mut Poseidon2Transcript,
+    trace: &mut ProtocolTrace,
+    params: &NeoParams,
+    structure: &CcsStructure<F>,
+    fresh: &[CcsClaim<Cmt, F>],
+    running: &[CeClaim<Cmt, F, K>],
+    profile: &FoldProfile<'_>,
+) -> Result<(JointDims, Challenges), PiCcsError> {
+    let dims = statement_dims(params, structure, fresh, running)?;
     transcript.reset_v1_2();
     append(transcript, trace, profile.domain.to_vec());
 
-    let mut statement = neo_transcript::prior_digest_v1_2(&fresh[0].x).to_vec();
-    for claim in fresh {
-        statement.extend(commitment_fields(&claim.c, params)?);
-        statement.extend_from_slice(&claim.x);
-    }
-    statement.extend_from_slice(profile.children);
+    let statement = statement_fields(params, fresh, profile.children)?;
     append(transcript, trace, statement);
 
-    let alpha: Vec<K> = (0..dims.variables)
-        .map(|index| read_coin(transcript, trace, ALPHA_TAG, Some(index)))
-        .collect();
+    let alpha = sample_alpha(transcript, trace, dims.variables);
     let gamma = read_coin(transcript, trace, GAMMA_TAG, None);
     trace.alpha = alpha.clone();
     trace.gamma = gamma;
@@ -235,6 +255,36 @@ pub fn prove_phase<O: PaperJointRoundOracle + ?Sized>(
     Ok((rounds, challenges, claim))
 }
 
+fn check_round_shape(dims: JointDims, rounds: &[Vec<K>]) -> Result<(), PiCcsError> {
+    if rounds.len() != dims.variables || rounds.iter().any(|round| round.len() != dims.degree + 1) {
+        return Err(PiCcsError::InvalidInput(
+            "optimized joint SumCheck message shape mismatch".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn round_fields(coefficients: &[K]) -> Vec<F> {
+    let mut fields = Vec::with_capacity(coefficients.len() * 2);
+    let mut index = 0;
+    while index < coefficients.len() {
+        let [a, b] = neo_math::field::coefficients(coefficients[index]);
+        fields.push(a);
+        fields.push(b);
+        index += 1;
+    }
+    fields
+}
+
+fn check_round(round_index: usize, coefficients: &[K], claim: K) -> Result<(), PiCcsError> {
+    if coefficients[0] + crate::sumcheck::poly_eval_k(coefficients, K::ONE) != claim {
+        return Err(PiCcsError::SumcheckError(format!(
+            "optimized verifier rejected SumCheck round {round_index}"
+        )));
+    }
+    Ok(())
+}
+
 fn verify_phase(
     transcript: &mut Poseidon2Transcript,
     trace: &mut ProtocolTrace,
@@ -242,25 +292,15 @@ fn verify_phase(
     initial_claim: K,
     rounds: &[Vec<K>],
 ) -> Result<(Vec<K>, K), PiCcsError> {
-    if rounds.len() != dims.variables || rounds.iter().any(|round| round.len() != dims.degree + 1) {
-        return Err(PiCcsError::InvalidInput(
-            "optimized joint SumCheck message shape mismatch".into(),
-        ));
-    }
+    check_round_shape(dims, rounds)?;
     trace.initial_claim = initial_claim;
     let mut claim = initial_claim;
     let mut challenges = Vec::with_capacity(dims.variables);
-    for (round_index, coefficients) in rounds.iter().enumerate() {
-        if coefficients[0] + crate::sumcheck::poly_eval_k(coefficients, K::ONE) != claim {
-            return Err(PiCcsError::SumcheckError(format!(
-                "optimized verifier rejected SumCheck round {round_index}"
-            )));
-        }
-        let mut fields = Vec::with_capacity(coefficients.len() * 2);
-        for &coefficient in coefficients {
-            k_fields(&mut fields, coefficient);
-        }
-        append(transcript, trace, fields);
+    while challenges.len() < rounds.len() {
+        let round_index = challenges.len();
+        let coefficients = &rounds[round_index];
+        check_round(round_index, coefficients, claim)?;
+        append(transcript, trace, round_fields(coefficients));
         let challenge = read_coin(transcript, trace, ROUND_CHALLENGE_TAG, Some(round_index));
         claim = crate::sumcheck::poly_eval_k(coefficients, challenge);
         challenges.push(challenge);
@@ -273,28 +313,42 @@ fn verify_phase(
     Ok((challenges, claim))
 }
 
+fn append_family(fields: &mut Vec<F>, family: &[K]) {
+    let mut index = 0;
+    while index < D {
+        let [a, b] = neo_math::field::coefficients(family[index]);
+        fields.push(a);
+        fields.push(b);
+        index += 1;
+    }
+}
+
+fn append_output(fields: &mut Vec<F>, output: &CeClaim<Cmt, F, K>, matrix_count: usize) -> Result<(), PiCcsError> {
+    if output.eval_k.len() < D || output.eval_a.len() != matrix_count {
+        return Err(PiCcsError::InvalidInput(
+            "optimized output v1_2 families are incomplete".into(),
+        ));
+    }
+    append_family(fields, &output.eval_k);
+    let mut matrix = 0;
+    while matrix < matrix_count {
+        let family = &output.eval_a[matrix];
+        if family.len() < D {
+            return Err(PiCcsError::InvalidInput("optimized ring output is incomplete".into()));
+        }
+        append_family(fields, family);
+        matrix += 1;
+    }
+    Ok(())
+}
+
 /// The SuperNeo v1.2 Section 7.3 output message.
 pub fn output_message_fields(outputs: &[CeClaim<Cmt, F, K>], dims: JointDims) -> Result<Vec<F>, PiCcsError> {
     let mut fields = Vec::with_capacity(outputs.len() * (dims.matrix_count + 1) * D * 2);
-    for output in outputs {
-        if output.eval_k.len() < D || output.eval_a.len() != dims.matrix_count {
-            return Err(PiCcsError::InvalidInput(
-                "optimized output v1_2 families are incomplete".into(),
-            ));
-        }
-        for coefficient in 0..D {
-            k_fields(&mut fields, output.eval_k[coefficient]);
-        }
-        for matrix in 0..dims.matrix_count {
-            for coefficient in 0..D {
-                k_fields(
-                    &mut fields,
-                    *output.eval_a[matrix]
-                        .get(coefficient)
-                        .ok_or_else(|| PiCcsError::InvalidInput("optimized ring output is incomplete".into()))?,
-                );
-            }
-        }
+    let mut index = 0;
+    while index < outputs.len() {
+        append_output(&mut fields, &outputs[index], dims.matrix_count)?;
+        index += 1;
     }
     Ok(fields)
 }
@@ -384,6 +438,40 @@ fn validate_outputs(
     Ok(())
 }
 
+fn verifier_initial<'a>(
+    structure: &CcsStructure<F>,
+    running: &'a [CeClaim<Cmt, F, K>],
+    dims: JointDims,
+    challenges: &Challenges,
+) -> Result<(Option<&'a [K]>, K), PiCcsError> {
+    let prior_point = crate::engines::utils::shared_me_input_r(running, dims.variables)?;
+    let claim = crate::engines::optimized_engine::paper_joint::initial_claim(structure, challenges, running)?;
+    Ok((prior_point, claim))
+}
+
+fn verifier_terminal(
+    structure: &CcsStructure<F>,
+    params: &NeoParams,
+    challenges: &Challenges,
+    fresh: usize,
+    running: usize,
+    profile: &FoldProfile<'_>,
+    prior_point: Option<&[K]>,
+    point: &[K],
+    outputs: &[CeClaim<Cmt, F, K>],
+) -> Result<crate::engines::pi_ccs_joint::TerminalComponents, PiCcsError> {
+    crate::engines::optimized_engine::paper_joint::terminal_components::<F>(
+        structure,
+        params,
+        challenges,
+        fresh,
+        profile.norm.count(fresh, running),
+        prior_point,
+        point,
+        outputs,
+    )
+}
+
 pub(crate) fn verify_with_trace(
     transcript: &mut Poseidon2Transcript,
     params: &NeoParams,
@@ -397,16 +485,16 @@ pub(crate) fn verify_with_trace(
     let mut trace = ProtocolTrace::default();
     let (dims, challenges) =
         bind_and_sample_with_trace(transcript, &mut trace, params, structure, fresh, running, profile)?;
-    let prior_point = crate::engines::utils::shared_me_input_r(running, dims.variables)?;
-    let initial = crate::engines::optimized_engine::paper_joint::initial_claim(structure, &challenges, running)?;
+    let (prior_point, initial) = verifier_initial(structure, running, dims, &challenges)?;
     let (point, final_claim) = verify_phase(transcript, &mut trace, dims, initial, &proof.sumcheck_rounds)?;
     validate_outputs(structure, fresh, running, outputs, &point, dims)?;
-    let terminal = crate::engines::optimized_engine::paper_joint::terminal_components::<F>(
+    let terminal = verifier_terminal(
         structure,
         params,
         &challenges,
         fresh.len(),
-        profile.norm.count(fresh.len(), running.len()),
+        running.len(),
+        profile,
         prior_point,
         &point,
         outputs,

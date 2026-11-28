@@ -1,5 +1,7 @@
 //! Poseidon2 over `F_q`, `q = 2^64 − 59` (`decisions/poseidon2-p64-instance.md`).
 
+mod width16;
+
 use neo_math::Fq;
 use p3_field::{InjectiveMonomial, PrimeCharacteristicRing};
 use p3_poseidon2::{matmul_internal, mds_light_permutation, MDSMat4};
@@ -60,7 +62,7 @@ impl<const T: usize> Instance<T> {
 
 #[inline]
 pub fn permute_state(state: [Fq; WIDTH]) -> [Fq; WIDTH] {
-    INSTANCE_16.permute(state)
+    width16::permute(state)
 }
 
 /// Lean `Gadgets/Poseidon2/Permutation.lean`.

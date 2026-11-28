@@ -59,6 +59,7 @@ fn signed_unit_column_masks_reconstruct_exact_row_major_values() {
         packed.packed_signed_unit_column_masks(),
         Some((&positive[..], &negative[..]))
     );
+    assert_eq!(packed.to_dense_vec(), dense.as_slice());
     assert_eq!(packed, dense);
 }
 

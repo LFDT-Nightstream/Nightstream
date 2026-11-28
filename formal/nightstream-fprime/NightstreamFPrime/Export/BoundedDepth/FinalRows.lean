@@ -68,6 +68,51 @@ def packageRows (exports : Exports relation ajtai circuitKeys step cubeFits)
       (ringDegree * ConcreteRingColumnLayout.blockCount
         (ProductionAssignment.logicalWidth (refreshSlots exports complete)))
 
+structure SameEntries (actual emitted : Compression.Verifier.Matrices F) : Prop where
+  rows : actual.rows = emitted.rows
+  columns : actual.columns = emitted.columns
+  entry : ∀ (matrix : Fin 4) (row column : Nat), row < actual.rows → column < actual.columns →
+    actual.entry matrix row column = emitted.entry matrix row column
+
+theorem premises_of_entries (setup : FinalVerifier.Setup mode logicalWidth publicFits)
+    (exports : Exports relation setup.ajtai setup.circuitKeys step cubeFits)
+    (complete : Complete exports)
+    (entries : ∀ circuit : Fin 2, SameEntries (setup.rows circuit).matrices
+      (packageRows exports complete circuit).matrices) :
+    FinalVerifier.Premises setup complete.packageWidth := by
+  refine ⟨fun circuit => ?_, fun circuit => ?_⟩
+  · have rep : Compression.Claim.Represents (packageRows exports complete circuit).matrices
+        (setup.circuitKeys circuit).relation.matrices := by
+      fin_cases circuit
+      · have key := congrArg ProductionKey.LogicalRelation.matrices exports.lightKey
+        rw [Plan.logicalRelation_matrices, complete.lightLayout] at key
+        simp only [Fin.zero_eta, Fin.isValue, packageRows, ite_true, key]
+        exact PackageRows.rows_represents _ _ _ _ exports.lightFitsPackage exports.lightInside
+          (lightSlots exports complete) complete.lightFitsKeyWidth
+      · have key := congrArg ProductionKey.LogicalRelation.matrices exports.refreshKey
+        rw [Plan.logicalRelation_matrices, complete.refreshLayout] at key
+        simp only [Fin.mk_one, Fin.isValue, packageRows, one_ne_zero, ite_false, key]
+        exact PackageRows.rows_represents _ _ _ _ exports.refreshFitsPackage exports.refreshInside
+          (refreshSlots exports complete) complete.refreshFitsKeyWidth
+    have same := entries circuit
+    refine ⟨same.columns.symm ▸ rep.cover, same.rows.symm ▸ rep.rows_le, ?_⟩
+    intro matrix row column inside bounded
+    have entry := rep.entry matrix row column inside (same.columns ▸ bounded)
+    rw [← same.rows] at entry
+    by_cases live : row < (setup.rows circuit).matrices.rows
+    · rw [ite_eq_left live, same.entry matrix row column live (lt_of_lt_of_le bounded
+        (Nat.mul_div_le _ _))]
+      simpa only [ite_eq_left live] using entry
+    · simpa only [ite_eq_right live] using entry
+  · rw [(entries circuit).columns]
+    fin_cases circuit
+    · simp only [Fin.zero_eta, Fin.isValue, packageRows, ite_true,
+        complete.packageWidth_zero]
+      exact PackageRows.rows_support _ _
+    · simp only [Fin.mk_one, Fin.isValue, packageRows, one_ne_zero, ite_false,
+        complete.packageWidth_one]
+      exact PackageRows.rows_support _ _
+
 /-- When the setup's rows have the dense matrices of `packageRows`, the premises of the final
 verifier hold at the logical widths of the packages. -/
 theorem premises_of_rows (setup : FinalVerifier.Setup mode logicalWidth publicFits)
@@ -76,28 +121,10 @@ theorem premises_of_rows (setup : FinalVerifier.Setup mode logicalWidth publicFi
     (rows : ∀ circuit : Fin 2,
       (setup.rows circuit).matrices = (packageRows exports complete circuit).matrices) :
     FinalVerifier.Premises setup complete.packageWidth := by
-  refine ⟨fun circuit => ?_, fun circuit => ?_⟩
-  · rw [rows circuit]
-    fin_cases circuit
-    · have key := congrArg ProductionKey.LogicalRelation.matrices exports.lightKey
-      rw [Plan.logicalRelation_matrices, complete.lightLayout] at key
-      simp only [Fin.zero_eta, Fin.isValue, packageRows, ite_true, key]
-      exact PackageRows.rows_represents _ _ _ _ exports.lightFitsPackage exports.lightInside
-        (lightSlots exports complete) complete.lightFitsKeyWidth
-    · have key := congrArg ProductionKey.LogicalRelation.matrices exports.refreshKey
-      rw [Plan.logicalRelation_matrices, complete.refreshLayout] at key
-      simp only [Fin.mk_one, Fin.isValue, packageRows, one_ne_zero, ite_false, key]
-      exact PackageRows.rows_represents _ _ _ _ exports.refreshFitsPackage exports.refreshInside
-        (refreshSlots exports complete) complete.refreshFitsKeyWidth
-  · have columns := congrArg Compression.Verifier.Matrices.columns (rows circuit)
-    rw [columns]
-    fin_cases circuit
-    · simp only [Fin.zero_eta, Fin.isValue, packageRows, ite_true,
-        complete.packageWidth_zero]
-      exact PackageRows.rows_support _ _
-    · simp only [Fin.mk_one, Fin.isValue, packageRows, one_ne_zero, ite_false,
-        complete.packageWidth_one]
-      exact PackageRows.rows_support _ _
+  apply premises_of_entries setup exports complete
+  intro circuit
+  rw [rows circuit]
+  exact ⟨rfl, rfl, fun _ _ _ _ _ => rfl⟩
 
 /-- `FinalVerifier.soundness` when the setup's rows have the dense matrices of `packageRows`. -/
 theorem soundness (setup : FinalVerifier.Setup mode logicalWidth publicFits)

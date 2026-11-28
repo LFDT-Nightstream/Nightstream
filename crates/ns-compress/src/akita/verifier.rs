@@ -8,18 +8,60 @@ use akita_types::{
     CommittedGroup, GroupBatchStatement, OpeningClaims, PolynomialGroupClaims, SetupPrefixVerifierRegistry,
 };
 use akita_verifier::{AkitaVerifier, SetupPolicy};
+use jolt_field::Ring;
 use neo_math::K;
 
-use super::{extension, failed, on_large_stacks, Base, Polynomial, Schedules, Shape, SCHEDULES};
+pub(crate) use super::requests::Opening;
+use super::requests::{requests, Word};
+use super::{failed, on_large_stacks, Base, Extension, Polynomial, Schedules, Shape, SCHEDULES};
 #[path = "schedule.rs"]
 pub(crate) mod schedule;
 use crate::Error;
 use schedule::{catalog, profile, row, Config};
 
-pub(crate) struct Opening<'a> {
-    pub(crate) commitment: &'a [u8],
-    pub(crate) point: &'a [K],
-    pub(crate) value: K,
+impl From<K> for Word {
+    fn from(value: K) -> Self {
+        Self::from_coordinate(value)
+    }
+}
+
+impl Word {
+    pub(crate) fn from_coordinate(value: K) -> Self {
+        let (c0, c1) = neo_math::field::canonical_limbs(value);
+        Self { c0, c1 }
+    }
+
+    fn extension(self) -> Extension {
+        Extension::new(Base::from_u64(self.c0), Base::from_u64(self.c1))
+    }
+}
+
+fn point_words(point: &[K]) -> Vec<Word> {
+    let mut words = Vec::with_capacity(point.len());
+    while words.len() < point.len() {
+        words.push(Word::from_coordinate(point[words.len()]));
+    }
+    words
+}
+
+pub(crate) fn opening_requests<'a>(
+    vk: &'a crate::VerificationKey,
+    proof: &'a crate::Proof,
+    zeta: Vec<K>,
+    row: &[K],
+    rho: Vec<K>,
+    layout: &crate::Layout,
+) -> [Opening<'a>; 3] {
+    requests(
+        (vk.commitment(), Word::from_coordinate(proof.key_polynomial_value)),
+        (&proof.witness_commitment, Word::from_coordinate(proof.witness_value)),
+        (&proof.inverse_commitment, Word::from_coordinate(proof.shared_inverse)),
+        point_words(&zeta),
+        &point_words(row),
+        point_words(&rho),
+        layout.table_witness_vars,
+        layout.inverse_vars,
+    )
 }
 
 pub(crate) struct Verifier {
@@ -73,8 +115,8 @@ impl Verifier {
             .iter()
             .zip(&commitments)
             .map(|(opening, commitment)| {
-                let point: Vec<_> = opening.point.iter().copied().map(extension).collect();
-                PolynomialGroupClaims::new(point, vec![extension(opening.value)], commitment).map_err(failed)
+                let point: Vec<_> = opening.point.iter().copied().map(Word::extension).collect();
+                PolynomialGroupClaims::new(point, vec![opening.value.extension()], commitment).map_err(failed)
             })
             .collect::<Result<Vec<_>, Error>>()?;
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;

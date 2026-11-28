@@ -207,38 +207,10 @@ impl StepPackage {
 
     fn decode(value: &Value) -> Result<Self, PackageError> {
         let fields = exact_array(value, 9, "bounded-depth package")?;
-        let pieces = array(&fields[5], "bounded-depth pieces")?
-            .iter()
-            .map(decode_piece)
-            .collect::<Result<_, _>>()?;
-        let mut region = [0; 5];
-        let mut rest = &fields[8];
-        for (index, word) in region.iter_mut().enumerate() {
-            if index == 4 {
-                *word = usize_atom(rest, "bounded-depth application")?;
-            } else {
-                let pair = exact_array(rest, 2, "bounded-depth application")?;
-                *word = usize_atom(&pair[0], "bounded-depth application")?;
-                rest = &pair[1];
-            }
-        }
-        let [witness_words, local_start, locals, pieces_count, fresh] = region;
-        let application = Region {
-            witness_words,
-            local_start,
-            locals,
-            pieces: pieces_count,
-            fresh,
-        };
+        let pieces = decode_pieces(&fields[5])?;
+        let application = decode_region(&fields[8])?;
         let first_fresh = usize_atom(&fields[3], "bounded-depth first fresh column")?;
-        let witness = array(&fields[6], "bounded-depth witness")?
-            .iter()
-            .map(|raw| {
-                let raw: RawWitnessBatch = serde_json::from_value(raw.clone())?;
-                validate_witness_batch(raw, local_start, first_fresh, 0, first_fresh)
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        validate_witness_batch_order(&witness)?;
+        let witness = decode_witness(&fields[6], application.local_start, first_fresh)?;
         Ok(Self {
             circuit: usize_atom(&fields[0], "bounded-depth circuit")?,
             public_columns: usize_atom(&fields[1], "bounded-depth public columns")?,
@@ -247,22 +219,7 @@ impl StepPackage {
             sbox_start: usize_atom(&fields[4], "bounded-depth S-box start")?,
             pieces,
             witness,
-            slots: array(&fields[7], "bounded-depth slots")?
-                .iter()
-                .map(|run| {
-                    let pair = exact_array(run, 2, "bounded-depth slot run")?;
-                    let tail = exact_array(&pair[1], 2, "bounded-depth slot run")?;
-                    let kind = usize_atom(&tail[1], "bounded-depth slot kind")?;
-                    Ok((
-                        usize_atom(&pair[0], "bounded-depth slot start")?,
-                        usize_atom(&tail[0], "bounded-depth slot count")?,
-                        u8::try_from(kind)
-                            .ok()
-                            .filter(|kind| *kind <= 2)
-                            .ok_or(PackageError::Malformed("bounded-depth slot kind"))?,
-                    ))
-                })
-                .collect::<Result<_, PackageError>>()?,
+            slots: decode_slots(&fields[7])?,
             application,
             native: None,
             packed_booleans: packed_boolean::PackedBooleans::default(),
@@ -342,7 +299,8 @@ impl ExpandedPackage {
 
 impl StepPackage {
     pub fn expand(mut self) -> Result<ExpandedPackage, PackageError> {
-        let (rows, layout) = rayon::join(|| self.plan_rows(), || self.layout());
+        let rows = self.plan_rows();
+        let layout = self.layout();
         let (rows, layout) = (rows?, layout?);
         let fresh_product_rows = self.fresh_product_rows(&rows);
         for piece in &mut self.pieces {
@@ -405,7 +363,7 @@ pub fn load_bounded_depth_packages(
     expected: [u64; 4],
 ) -> Result<BoundedDepthPackages, PackageError> {
     let (pair, light, refresh) = decode_pair(light, refresh)?;
-    let identity = bounded_depth_identity(&pair)?;
+    let identity = bounded_depth_identity(&Value::Array(Vec::from(pair)))?;
     if identity != expected {
         return Err(PackageError::IdentityMismatch {
             kind: IdentityKind::Package,
@@ -433,17 +391,88 @@ pub fn load_pinned_bounded_depth_packages(
     })
 }
 
-fn decode_pair(light: &[u8], refresh: &[u8]) -> Result<(Value, StepPackage, StepPackage), PackageError> {
-    let pair = Value::Array(vec![parse_atoms(light)?, parse_atoms(refresh)?]);
-    let [light_value, refresh_value] = exact_array(&pair, 2, "bounded-depth package pair")? else {
-        return Err(PackageError::Malformed("bounded-depth package pair"));
-    };
-    let light = StepPackage::decode(light_value)?;
-    let refresh = StepPackage::decode(refresh_value)?;
+fn decode_pair(light: &[u8], refresh: &[u8]) -> Result<([Value; 2], StepPackage, StepPackage), PackageError> {
+    let light_value = parse_atoms(light)?;
+    let refresh_value = parse_atoms(refresh)?;
+    let light = StepPackage::decode(&light_value)?;
+    let refresh = StepPackage::decode(&refresh_value)?;
     if light.circuit != 0 || refresh.circuit != 1 {
         return Err(PackageError::Malformed("bounded-depth circuit indices"));
     }
-    Ok((pair, light, refresh))
+    Ok(([light_value, refresh_value], light, refresh))
+}
+
+fn decode_pieces(value: &Value) -> Result<Vec<Piece>, PackageError> {
+    array(value, "bounded-depth pieces")?
+        .iter()
+        .map(decode_piece)
+        .collect()
+}
+
+fn decode_slot(run: &Value) -> Result<(usize, usize, u8), PackageError> {
+    let pair = exact_array(run, 2, "bounded-depth slot run")?;
+    let tail = exact_array(&pair[1], 2, "bounded-depth slot run")?;
+    let kind = usize_atom(&tail[1], "bounded-depth slot kind")?;
+    let start = usize_atom(&pair[0], "bounded-depth slot start")?;
+    let count = usize_atom(&tail[0], "bounded-depth slot count")?;
+    if kind > 2 {
+        return Err(PackageError::Malformed("bounded-depth slot kind"));
+    }
+    Ok((start, count, kind as u8))
+}
+
+fn decode_slots(value: &Value) -> Result<Vec<(usize, usize, u8)>, PackageError> {
+    let slots = array(value, "bounded-depth slots")?;
+    let mut runs = Vec::new();
+    let mut i = 0;
+    let error = loop {
+        if i == slots.len() {
+            break None;
+        }
+        match decode_slot(&slots[i]) {
+            Ok(run) => runs.push(run),
+            Err(error) => break Some(error),
+        }
+        i += 1;
+    };
+    match error {
+        None => Ok(runs),
+        Some(error) => Err(error),
+    }
+}
+
+fn decode_witness(value: &Value, local_start: usize, first_fresh: usize) -> Result<Vec<WitnessBatch>, PackageError> {
+    let witness = array(value, "bounded-depth witness")?
+        .iter()
+        .map(|raw| {
+            let raw: RawWitnessBatch = serde_json::from_value(raw.clone())?;
+            validate_witness_batch(raw, local_start, first_fresh, 0, first_fresh)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    validate_witness_batch_order(&witness)?;
+    Ok(witness)
+}
+
+fn decode_region(value: &Value) -> Result<Region, PackageError> {
+    let mut region = [0; 5];
+    let mut rest = value;
+    for (index, word) in region.iter_mut().enumerate() {
+        if index == 4 {
+            *word = usize_atom(rest, "bounded-depth application")?;
+        } else {
+            let pair = exact_array(rest, 2, "bounded-depth application")?;
+            *word = usize_atom(&pair[0], "bounded-depth application")?;
+            rest = &pair[1];
+        }
+    }
+    let [witness_words, local_start, locals, pieces_count, fresh] = region;
+    Ok(Region {
+        witness_words,
+        local_start,
+        locals,
+        pieces: pieces_count,
+        fresh,
+    })
 }
 
 /// Lean `StepPackage.identity`.

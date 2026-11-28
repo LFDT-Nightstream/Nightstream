@@ -17,7 +17,8 @@ Accepted by the owner on 2026-11-13:
 - The matrices of the circuits are not committed. The verifier keeps its
   pass over the compiled circuit, because a commitment adds prover time to
   each `compress`.
-- No Rust code of the compression is translated to Lean with Aeneas.
+- The original design excludes Aeneas. The 2026-11-22 decision below
+  permits a scoped extraction trial for the verifier.
 - Preprocessing commits the Ajtai key with Akita, and the verifier holds the
   commitment in a verification key.
 - The verification key belongs to the generation of the circuit on the
@@ -32,6 +33,13 @@ Accepted by the owner on 2026-11-19. The node verifies openings with the
 pinned upstream Akita implementation. CPU and Metal provers use the
 optimized fork and emit the same proof bytes. The node selects the
 verification key and the schedule from its own pinned artifacts.
+
+Accepted by the owner on 2026-11-22. The source extraction trial for
+`Verifier::verify_final` may use Aeneas on verifier code. The trial uses
+the shipped verifier and schedule. Run `formal/verify-final-aeneas/check.sh`
+with the path to the Aeneas distribution containing Charon and the built
+Lean backend. The trial used Aeneas revision
+`5a392f4b80a4d0d05abc240eb2a7fa70622a9a35`.
 
 Proposed: each other entry of this record. The owner did not select these
 entries, and they wait for the owner's review. They include the form of the

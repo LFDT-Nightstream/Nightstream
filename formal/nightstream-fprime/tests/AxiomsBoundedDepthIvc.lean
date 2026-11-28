@@ -699,6 +699,7 @@ example : (runDepths 2 (fun _ => 0) 1 (List.replicate 3 [0, 0, 1]).flatten).isNo
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.SlotRuns.mem_runSlots_fold
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.SlotRuns.slotIndex_of_mem
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.SlotRuns.runsOf_eq
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.SlotRuns.runsOf_ordered
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.SlotRuns.codeOf_ne
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.SlotRuns.codeOf_cases
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.SlotRuns.runsOf_covers

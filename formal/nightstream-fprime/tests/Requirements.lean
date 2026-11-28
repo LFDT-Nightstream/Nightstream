@@ -18,6 +18,40 @@ variable {logicalWidth : ℕ}
   {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
     RingCarrierLayout.carrierWidth logicalWidth}
 
+section
+open SumCheck.Finite
+
+-- SPEC.md Algorithm 4.
+private def coordinate (x : List K) : K := x.headD K.zero
+private def zeroCertificate : FixedPhase.Certificate K 1 := ⟨[⟨[K.zero, K.zero], rfl⟩]⟩
+
+example : FixedPhase.semanticInitial FieldRoots.ops coordinate 1 = K.one := by decide
+
+example : ∃ round, FixedPhase.AlgebraicBadChallenge FieldRoots.ops coordinate 1
+    (fieldModulus ^ 2) K.zero [K.zero] zeroCertificate round :=
+  Claims.Foundations.sumcheck_sound coordinate K.zero [K.zero] zeroCertificate (by decide) (by decide)
+
+example : FixedPhase.check FieldRoots.ops coordinate K.zero [K.one] zeroCertificate = false := by decide
+
+-- SECURITY_MODEL.md, trust item 7.
+example (u : Akita.Use) (real : Akita.Prover u.scheme u.claims)
+    (ideal : ℝ) (nonnegative : 0 ≤ ideal) :
+    (∀ t : real.Tape, False → u.Opens real t) ∧ u.Composition real (fun _ => False) ideal := by
+  refine ⟨fun _ h => h.elim, ?_⟩
+  intro extractor _
+  simpa [Akita.Extractor.chance, Akita.Use.Extracted] using nonnegative
+
+example (u : Akita.Use) (real : Akita.Prover u.scheme u.claims)
+    (row : u.schedule.row = Akita.key30W27 ∨
+      u.schedule.row = Akita.key30W26) : ¬ u.Knowledge real :=
+  fun h => u.schedule.not_admissible_key30 row h.admissible
+
+end
+
+-- SPEC.md section 3.
+example : productionGlobalParams.bigB + Folding.Schedule.productionLightFoldCap *
+    (productionGlobalParams.expansionT * (productionGlobalParams.b - 1)) = 24576 := by decide
+
 -- SPEC.md Algorithm 10 and SECURITY_MODEL.md, premise `akita.fixedSetup`.
 example (opening : Akita.Use) (prover : Akita.Prover opening.scheme opening.claims)
     (knowledge : opening.Knowledge prover) :

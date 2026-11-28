@@ -17,13 +17,23 @@ fn k_words(value: K) -> KWords {
     value.as_coeffs()
 }
 
+fn append_coords(out: &mut Vec<KWords>, values: &[K]) {
+    let mut i = 0;
+    while i < values.len() {
+        out.push(neo_math::field::coefficients(values[i]));
+        i += 1;
+    }
+}
+
 fn evaluations(claim: &CeClaim) -> Vec<KWords> {
-    claim.eval_k[..D]
-        .iter()
-        .chain(claim.eval_a.iter().flat_map(|family| family[..D].iter()))
-        .copied()
-        .map(k_words)
-        .collect()
+    let mut out = Vec::with_capacity(EVALUATIONS);
+    append_coords(&mut out, &claim.eval_k[..D]);
+    let mut family = 0;
+    while family < claim.eval_a.len() {
+        append_coords(&mut out, &claim.eval_a[family][..D]);
+        family += 1;
+    }
+    out
 }
 
 fn public_input(claim: &CeClaim) -> Vec<F> {
@@ -32,13 +42,35 @@ fn public_input(claim: &CeClaim) -> Vec<F> {
         .collect()
 }
 
+fn dense_public_input(claim: &CeClaim) -> Vec<F> {
+    let cells = claim.X.to_dense_vec();
+    let columns = claim.X.cols();
+    let mut words = Vec::with_capacity(PUBLIC_WORDS);
+    while words.len() < PUBLIC_WORDS {
+        let y = words.len();
+        let row = (y % D).checked_mul(columns).expect("matrix row offset");
+        words.push(cells[row.checked_add(y / D).expect("matrix cell offset")]);
+    }
+    words
+}
+
 /// `State.SlotData`.
 pub(crate) fn slot(claim: &CeClaim, depth: u64) -> Slot {
+    claim_slot(claim, depth, public_input(claim))
+}
+
+pub(super) fn final_slot(claim: &CeClaim, depth: u64) -> Slot {
+    claim_slot(claim, depth, dense_public_input(claim))
+}
+
+fn claim_slot(claim: &CeClaim, depth: u64, public_input: Vec<F>) -> Slot {
+    let mut point = Vec::with_capacity(claim.r.len());
+    append_coords(&mut point, &claim.r);
     Slot {
         commitment: claim.c.data().to_vec(),
         evaluations: evaluations(claim),
-        point: claim.r.iter().copied().map(k_words).collect(),
-        public_input: public_input(claim),
+        point,
+        public_input,
         depth,
     }
 }

@@ -92,7 +92,7 @@ fn claim_words_are_the_lean_words() {
             fold_digest: [0; 32],
             adv: None,
         },
-        rows: &rows,
+        rows: crate::StatementRows::single(&rows),
         norm: Norm::Table {
             bound: claim[1].as_u64().expect("the norm word") - 1,
         },

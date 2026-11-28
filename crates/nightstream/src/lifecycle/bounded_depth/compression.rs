@@ -47,30 +47,64 @@ pub(super) struct Fresh {
     pub(super) c: Commitment,
     pub(super) r: Vec<K>,
     pub(super) eval_k: Vec<K>,
-    pub(super) eval_a: Vec<Vec<K>>,
+    pub(super) eval_a: [Vec<K>; MATRICES],
     pub(super) fold_digest: [u8; 32],
 }
 
 impl Fresh {
+    fn cells(x: &[F], columns: usize) -> Vec<F> {
+        (0..D)
+            .flat_map(|lane| (0..columns).map(move |block| x[block * D + lane]))
+            .collect()
+    }
+
     fn claim(&self, x: &[F]) -> CeClaim {
         let columns = x.len() / D;
-        let cells = (0..D)
-            .flat_map(|lane| (0..columns).map(move |block| x[block * D + lane]))
-            .collect();
+        let cells = Self::cells(x, columns);
         CeClaim {
             c: self.c.clone(),
             X: Mat::from_row_major(D, columns, cells),
             r: self.r.clone(),
             eval_k: self.eval_k.clone(),
-            eval_a: self.eval_a.clone(),
-            m_in: x.len(),
+            eval_a: self.eval_a.to_vec(),
+            m_in: PUBLIC_WORDS,
             fold_digest: self.fold_digest,
             adv: None,
         }
     }
 }
 
+trait SlotStatement<T, S>: Copy {
+    fn slot_statement(self, index: usize, slot: T) -> S;
+}
+
+impl<'a> SlotStatement<(&'a CeClaim, u64), Statement<'a>> for &'a BoundedDepth {
+    fn slot_statement(self, index: usize, slot: (&'a CeClaim, u64)) -> Statement<'a> {
+        Statement {
+            claim: slot.0,
+            rows: self.statement_rows(index),
+            norm: Norm::Table {
+                bound: self.accumulator_bound(slot.1),
+            },
+        }
+    }
+}
+
+fn collect_statements<C: SlotStatement<T, S>, T: Copy, S>(context: C, slots: &[T], fresh: S) -> Vec<S> {
+    let mut statements = Vec::new();
+    while statements.len() < slots.len() {
+        let i = statements.len();
+        statements.push(context.slot_statement(i, slots[i]));
+    }
+    statements.push(fresh);
+    statements
+}
+
 impl FinalProof {
+    fn matches(&self, iteration: u64, z0: [F; 4], current: [F; 4]) -> bool {
+        self.iteration == iteration && self.z0 == z0 && self.current == current
+    }
+
     pub(crate) fn state(&self) -> crate::State {
         crate::State::new(self.iteration, self.z0, self.current)
     }
@@ -125,6 +159,12 @@ impl std::fmt::Display for VerifyTimes {
     }
 }
 
+impl super::relation::Relation {
+    fn physical_rows(&self) -> ns_compress::PhysicalRows<'_> {
+        ns_compress::PhysicalRows(self)
+    }
+}
+
 impl BoundedDepth {
     /// Lean `Spec.Compression.Rust.productionClaims`, `lightClaims`.
     fn compression_claims(&self, pc: u64, depths: &[u64]) -> Vec<(usize, Norm)> {
@@ -170,13 +210,27 @@ impl BoundedDepth {
 
     /// SPEC.md Algorithm 10, step 6; Lean `FinalVerifier.ModeChecks`.
     fn state_slots(&self, slots: &[(&CeClaim, u64)]) -> Result<[nightstream_fprime::Slot; 2], BoundedDepthError> {
-        Ok(match self.compression {
-            Compression::Both => [words::slot(slots[0].0, slots[0].1), words::slot(slots[1].0, slots[1].1)],
-            Compression::Light => [
-                words::slot(slots[0].0, slots[0].1),
-                words::slot(&self.default_slot(1)?.accumulator.claim, 0),
+        let selected = match self.compression {
+            Compression::Both => [
+                words::final_slot(slots[0].0, slots[0].1),
+                words::final_slot(slots[1].0, slots[1].1),
             ],
-        })
+            Compression::Light => {
+                if let Err(reason) = RunningInstance::zero_public_columns(self.relations[1].structure(), PUBLIC_WORDS) {
+                    return Err(BoundedDepthError::Statement(reason));
+                }
+                [
+                    words::final_slot(slots[0].0, slots[0].1),
+                    nightstream_fprime::Slot::default_slot(),
+                ]
+            }
+        };
+        if selected[0].commitment.len() != nightstream_fprime::COMMITMENT_WORDS
+            || selected[1].commitment.len() != nightstream_fprime::COMMITMENT_WORDS
+        {
+            return Err(BoundedDepthError::Statement("claim shape"));
+        }
+        Ok(selected)
     }
 
     /// SPEC.md Algorithm 9, Rejects.
@@ -229,9 +283,18 @@ impl BoundedDepth {
 
     pub(super) fn compression_profile(commitment: &[F]) -> FoldProfile<'_> {
         FoldProfile {
-            domain: domain_chunk_v1_2(PI_CCS_DOMAIN),
+            domain: const { domain_chunk_v1_2(PI_CCS_DOMAIN) },
             children: commitment,
             norm: NormSources::Fresh,
+        }
+    }
+
+    fn statement_rows(&self, index: usize) -> ns_compress::StatementRows<'_> {
+        let relation = &self.relations[index];
+        ns_compress::StatementRows {
+            physical: relation.physical_rows(),
+            index,
+            factored: Some(relation.factored_rows()),
         }
     }
 
@@ -241,23 +304,12 @@ impl BoundedDepth {
         slots: &[(&'a CeClaim, u64)],
         fresh: &'a CeClaim,
     ) -> Vec<Statement<'a>> {
-        let mut statements: Vec<_> = slots
-            .iter()
-            .enumerate()
-            .map(|(slot, (claim, depth))| Statement {
-                claim,
-                rows: &self.relations[slot],
-                norm: Norm::Table {
-                    bound: self.accumulator_bound(*depth),
-                },
-            })
-            .collect();
-        statements.push(Statement {
+        let fresh = Statement {
             claim: fresh,
-            rows: &self.relations[(pc - 1) as usize],
+            rows: self.statement_rows((pc - 1) as usize),
             norm: Norm::BoundByCaller,
-        });
-        statements
+        };
+        collect_statements(self, slots, fresh)
     }
 
     pub(crate) fn compress(
@@ -348,7 +400,10 @@ impl BoundedDepth {
                     c: fresh.c,
                     r: fresh.r,
                     eval_k: fresh.eval_k,
-                    eval_a: fresh.eval_a,
+                    eval_a: fresh
+                        .eval_a
+                        .try_into()
+                        .map_err(|_| BoundedDepthError::Statement("fresh claim shape"))?,
                     fold_digest: fresh.fold_digest,
                 },
                 pi_ccs: ccs.sumcheck,
@@ -362,6 +417,91 @@ impl BoundedDepth {
         Ok((proof, times))
     }
 
+    fn final_slots<'a>(&self, iteration: u64, steps: &'a Steps) -> Result<Vec<(&'a CeClaim, u64)>, BoundedDepthError> {
+        if iteration == 0 || !matches!(steps.pc, 1 | 2) {
+            return Err(BoundedDepthError::Statement(
+                "a recursive proof needs a step and a circuit",
+            ));
+        }
+        self.check_mode(steps.pc, steps.slots.len())?;
+        let mut slots = Vec::new();
+        while slots.len() < steps.slots.len() {
+            let index = slots.len();
+            let (claim, depth) = &steps.slots[index];
+            let slot = |reason: &str| BoundedDepthError::Slot {
+                slot: index,
+                reason: reason.into(),
+            };
+            self.relations[index].shape(claim).map_err(slot)?;
+            if *depth > LIGHT_FOLD_CAP {
+                return Err(slot("depth is above the light fold cap"));
+            }
+            slots.push((claim, *depth));
+        }
+        Ok(slots)
+    }
+
+    fn slot_depths(slots: &[(&CeClaim, u64)]) -> Vec<u64> {
+        slots.iter().map(|slot| slot.1).collect()
+    }
+
+    fn final_fresh_claims(
+        &self,
+        key: &VerificationKey,
+        iteration: u64,
+        z0: [F; 4],
+        current: [F; 4],
+        steps: &Steps,
+        slots: &[(&CeClaim, u64)],
+    ) -> Result<(CcsClaim, CeClaim), BoundedDepthError> {
+        self.check_key_size(key)?;
+        let depths = Self::slot_depths(slots);
+        self.compression_layout(key.blocks(), steps.pc, &depths)?;
+        let state = BoundedDepthState {
+            keys: self.keys,
+            iteration,
+            z0,
+            current,
+            pc: steps.pc,
+            slots: self.state_slots(slots)?,
+        };
+        let fresh = CcsClaim {
+            c: steps.fresh.c.clone(),
+            x: encode_digest(state.hash()),
+            m_in: PUBLIC_WORDS,
+            adv: None,
+        };
+        let output = steps.fresh.claim(&fresh.x);
+
+        Ok((fresh, output))
+    }
+
+    fn verify_final_fresh(
+        &self,
+        transcript: &mut Poseidon2Transcript,
+        steps: &Steps,
+        fresh: CcsClaim,
+        output: &[CeClaim; 1],
+    ) -> Result<(), BoundedDepthError> {
+        let relation = &self.relations[(steps.pc - 1) as usize];
+        let commitment = ns_compress::byte_words(&steps.argument.witness_commitment);
+        let accepted = optimized_verify_with_profile(
+            transcript,
+            relation.params().inner(),
+            relation.structure(),
+            &[fresh],
+            &[],
+            output,
+            &steps.pi_ccs,
+            &Self::compression_profile(&commitment),
+        )
+        .map_err(|error| BoundedDepthError::Fresh(fresh_failure(error)))?;
+        if !accepted {
+            return Err(BoundedDepthError::Fresh("the PiCCS proof of the fresh instance fails"));
+        }
+        Ok(())
+    }
+
     /// Lean `RunCompleteness.Verifies`.
     pub(crate) fn verify_final(
         &self,
@@ -371,12 +511,12 @@ impl BoundedDepth {
         current: [F; 4],
         proof: &FinalProof,
     ) -> Result<VerifyTimes, BoundedDepthError> {
-        if (proof.iteration, proof.z0, proof.current) != (iteration, z0, current) {
+        if !proof.matches(iteration, z0, current) {
             return Err(BoundedDepthError::Statement(
                 "the proof's statement differs from the expected one",
             ));
         }
-        if iteration >= F::ORDER_U64 {
+        if iteration >= neo_params::nightstream_p64_k14::Q {
             return Err(BoundedDepthError::Statement(
                 "iteration is not a canonical field counter",
             ));
@@ -388,67 +528,15 @@ impl BoundedDepth {
                 Err(BoundedDepthError::Statement("zero steps require equal endpoints"))
             };
         };
-        if iteration == 0 || !matches!(steps.pc, 1 | 2) {
-            return Err(BoundedDepthError::Statement(
-                "a recursive proof needs a step and a circuit",
-            ));
-        }
-        self.check_mode(steps.pc, steps.slots.len())?;
-        for (index, (claim, depth)) in steps.slots.iter().enumerate() {
-            let slot = |reason: &str| BoundedDepthError::Slot {
-                slot: index,
-                reason: reason.into(),
-            };
-            self.relations[index].shape(claim).map_err(slot)?;
-            if *depth > LIGHT_FOLD_CAP {
-                return Err(slot("depth is above the light fold cap"));
-            }
-        }
-        let slots: Vec<_> = steps
-            .slots
-            .iter()
-            .map(|(claim, depth)| (claim, *depth))
-            .collect();
-        self.check_key_size(key)?;
-        let depths: Vec<u64> = slots.iter().map(|slot| slot.1).collect();
-        self.compression_layout(key.blocks(), steps.pc, &depths)?;
-        let state = BoundedDepthState {
-            keys: self.keys,
-            iteration,
-            z0,
-            current,
-            pc: steps.pc,
-            slots: self.state_slots(&slots)?,
-        };
-        let relation = &self.relations[(steps.pc - 1) as usize];
-        let fresh = CcsClaim {
-            c: steps.fresh.c.clone(),
-            x: encode_digest(state.hash()),
-            m_in: PUBLIC_WORDS,
-            adv: None,
-        };
-        let output = steps.fresh.claim(&fresh.x);
-
+        let slots = self.final_slots(iteration, steps)?;
+        let (fresh, output) = self.final_fresh_claims(key, iteration, z0, current, steps, &slots)?;
         let start = Instant::now();
-        let commitment = ns_compress::byte_words(&steps.argument.witness_commitment);
         let mut transcript = Poseidon2Transcript::new_v1_2();
-        let accepted = optimized_verify_with_profile(
-            &mut transcript,
-            relation.params().inner(),
-            relation.structure(),
-            std::slice::from_ref(&fresh),
-            &[],
-            std::slice::from_ref(&output),
-            &steps.pi_ccs,
-            &Self::compression_profile(&commitment),
-        )
-        .map_err(|error| BoundedDepthError::Fresh(fresh_failure(error)))?;
-        if !accepted {
-            return Err(BoundedDepthError::Fresh("the PiCCS proof of the fresh instance fails"));
-        }
+        let outputs = [output];
+        self.verify_final_fresh(&mut transcript, steps, fresh, &outputs)?;
         let pi_ccs = start.elapsed();
 
-        let statements = self.compression_statements(steps.pc, &slots, &output);
+        let statements = self.compression_statements(steps.pc, &slots, &outputs[0]);
         let argument = ns_compress::verify(&mut transcript, key, &statements, &steps.argument)?;
         Ok(VerifyTimes { pi_ccs, argument })
     }
@@ -646,7 +734,7 @@ impl FinalProof {
         };
         output.0[..MAGIC.len()].copy_from_slice(tag);
         let fresh = &steps.fresh;
-        if fresh.r.len() != ROUNDS || fresh.eval_a.len() != MATRICES {
+        if fresh.r.len() != ROUNDS {
             return Err(ProofCodecError("fresh claim shape"));
         }
         output.commitment(&fresh.c)?;
@@ -697,9 +785,10 @@ impl FinalProof {
                 let c = input.commitment()?;
                 let r = read_extension(&mut input, ROUNDS)?;
                 let eval_k = input.evaluations()?;
-                let eval_a = (0..MATRICES)
-                    .map(|_| input.evaluations())
-                    .collect::<Result<Vec<_>, _>>()?;
+                let mut eval_a = std::array::from_fn(|_| Vec::new());
+                for family in &mut eval_a {
+                    *family = input.evaluations()?;
+                }
                 let mut fold_digest = [0u8; 32];
                 for lane in fold_digest.chunks_exact_mut(8) {
                     lane.copy_from_slice(&input.field()?.as_canonical_u64().to_le_bytes());

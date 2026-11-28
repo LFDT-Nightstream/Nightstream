@@ -43,7 +43,7 @@ impl MatrixRowSink for Direct<'_> {
     }
 }
 
-fn direct(statements: &[Statement<'_>], challenges: &Challenges, uses: &Uses<'_>) -> K {
+fn direct(statements: &[Statement<'_>], challenges: &Challenges, uses: &Uses) -> K {
     let form = conjugate(&uses.form);
     statements
         .iter()
@@ -51,6 +51,8 @@ fn direct(statements: &[Statement<'_>], challenges: &Challenges, uses: &Uses<'_>
         .map(|(statement, claim)| {
             let rows = statement
                 .rows
+                .physical
+                .0
                 .factored()
                 .expect("rows")
                 .expect("factored rows");
@@ -61,7 +63,7 @@ fn direct(statements: &[Statement<'_>], challenges: &Challenges, uses: &Uses<'_>
                 .collect();
             let blocks: Vec<K> = (0..claim.blocks)
                 .into_par_iter()
-                .map(|block| equality(claim.point, block))
+                .map(|block| equality(&claim.point, block))
                 .collect();
             let omega: Vec<K> = (0..shape.matrices)
                 .map(|matrix| challenges.omega.exp_u64((KAPPA + 1 + matrix) as u64))
@@ -135,12 +137,12 @@ fn the_matrix_part_is_its_definition_on_random_rows() {
     statements.extend([
         Statement {
             claim: &shared,
-            rows: &instances[0].rows,
+            rows: crate::StatementRows::single(&instances[0].rows),
             norm: Norm::BoundByCaller,
         },
         Statement {
             claim: &wide_claim,
-            rows: &wide,
+            rows: crate::StatementRows::single(&wide),
             norm: Norm::BoundByCaller,
         },
     ]);
@@ -246,6 +248,43 @@ fn random_claim(rng: &mut ChaCha8Rng) -> CeClaim {
 }
 
 #[test]
+fn starting_claim_matches_the_weighted_public_equations() {
+    let mut rng = ChaCha8Rng::seed_from_u64(19);
+    let claims = [random_claim(&mut rng), random_claim(&mut rng)];
+    let rows = Rows::random(&mut rng, 1, 1);
+    let statements = claims.each_ref().map(|claim| Statement {
+        claim,
+        rows: crate::StatementRows::single(&rows),
+        norm: Norm::Table { bound: 1 },
+    });
+    let ch = random_challenges(&mut rng, claims.len(), 0);
+    let mut expected = ch.psi.iter().copied().sum::<K>() * ch.xi.iter().copied().sum::<K>();
+    for (c, claim) in claims.iter().enumerate() {
+        let mut target = K::ZERO;
+        for e in 0..KAPPA + 1 + claim.eval_a.len() {
+            let mut value = K::ZERO;
+            for lane in 0..D {
+                let coefficient = if e < KAPPA {
+                    K::from(claim.c.data()[e * D + lane])
+                } else if e == KAPPA {
+                    claim.eval_k[lane]
+                } else {
+                    claim.eval_a[e - KAPPA - 1][lane]
+                };
+                value += coefficient * ch.delta.exp_u64(lane as u64);
+            }
+            target += ch.omega.exp_u64(e as u64) * value;
+        }
+        let public: K = (0..claim.m_in)
+            .map(|i| ch.gamma.exp_u64(i as u64) * claim.X[(i % D, i / D)])
+            .sum();
+        target += ch.omega.exp_u64((KAPPA + 1 + claim.eval_a.len()) as u64) * public;
+        expected += ch.mu.exp_u64(c as u64) * target;
+    }
+    assert_eq!(crate::claimed_sum(&statements, &ch), expected);
+}
+
+#[test]
 fn the_matrix_part_is_its_definition_on_the_step_circuits() {
     let artifact = |name: &str| {
         std::fs::read(format!(
@@ -266,21 +305,33 @@ fn the_matrix_part_is_its_definition_on_the_step_circuits() {
     let mut rng = ChaCha8Rng::seed_from_u64(0x7374_6570);
     let claims: [CeClaim; 3] = std::array::from_fn(|_| random_claim(&mut rng));
     let table = Norm::Table { bound: 10_368 };
-    for fresh in &circuits {
+    for (index, fresh) in circuits.iter().enumerate() {
         let statements = [
             Statement {
                 claim: &claims[0],
-                rows: &circuits[0],
+                rows: crate::StatementRows {
+                    physical: crate::PhysicalRows(&circuits[0]),
+                    factored: Some(circuits[0].rows()),
+                    index: 0,
+                },
                 norm: table,
             },
             Statement {
                 claim: &claims[1],
-                rows: &circuits[1],
+                rows: crate::StatementRows {
+                    physical: crate::PhysicalRows(&circuits[1]),
+                    factored: Some(circuits[1].rows()),
+                    index: 1,
+                },
                 norm: table,
             },
             Statement {
                 claim: &claims[2],
-                rows: fresh,
+                rows: crate::StatementRows {
+                    physical: crate::PhysicalRows(fresh),
+                    factored: Some(fresh.rows()),
+                    index,
+                },
                 norm: Norm::BoundByCaller,
             },
         ];
@@ -427,7 +478,11 @@ fn the_matrix_part_is_the_lean_matrix_pass() {
             .iter()
             .map(|(relation, claim, norm)| Statement {
                 claim,
-                rows: &relations[*relation],
+                rows: crate::StatementRows {
+                    physical: crate::PhysicalRows(&relations[*relation]),
+                    factored: Some(relations[*relation].rows()),
+                    index: *relation,
+                },
                 norm: *norm,
             })
             .collect();
@@ -457,5 +512,72 @@ fn the_matrix_part_is_the_lean_matrix_pass() {
             expected
         );
         assert_eq!(direct(&statements, &challenges, &uses), expected);
+    }
+}
+
+#[test]
+fn terminal_public_and_padding_weights_match_the_boolean_cube() {
+    let mut rng = ChaCha8Rng::seed_from_u64(24);
+    let rho: Vec<K> = (0..10).map(|_| random_extension(&mut rng)).collect();
+    let claim: Vec<K> = (0..12).map(|_| random_extension(&mut rng)).collect();
+    for gamma in [K::ZERO, K::ONE, random_extension(&mut rng)] {
+        for count in [0, 1, 2, 31, 320, 1023, 1024] {
+            let expected: K = (0..count)
+                .map(|i| equality(&rho, i) * gamma.exp_u64(i as u64))
+                .sum();
+            assert_eq!(super::public::weight(&rho, count, gamma), expected);
+        }
+    }
+    let form = std::array::from_fn(|_| random_extension(&mut rng));
+    let omega = random_extension(&mut rng);
+    let low: [K; D] = std::array::from_fn(|h| equality(&claim[..6], h));
+    let lanes = conjugate(&low);
+    let dot = super::dot(&form, &lanes);
+    for blocks in [1, 7, 16] {
+        let prefix: K = (0..blocks)
+            .map(|j| equality(&rho[6..], j) * equality(&claim[6..], j))
+            .sum();
+        let value = super::padding::value(
+            &form,
+            &rho[6..],
+            blocks,
+            &claim,
+            crate::akita::requests::Word::from_coordinate(omega),
+        );
+        assert_eq!(value.coordinate(), omega.exp_u64(KAPPA as u64) * dot * prefix);
+    }
+}
+
+#[test]
+fn terminal_lookup_matches_the_prover_table_and_rejects_poles() {
+    let mut rng = ChaCha8Rng::seed_from_u64(197);
+    let rho: Vec<K> = (0..18).map(|_| random_extension(&mut rng)).collect();
+    let mut ch = random_challenges(&mut rng, 1, 0);
+    for bound in [0u64, 2, 1920, 10112, 32767] {
+        let count = 2 * bound as usize + 1;
+        let vars = count.next_power_of_two().trailing_zeros() as usize;
+        let counts = crate::layout::CellSlice {
+            offset: 3 << vars,
+            vars,
+        };
+        ch.taus = std::array::from_fn(|k| F::new(bound + 1 + k as u64));
+        let table = super::count_weights(bound, ch.lambda[0], &ch).expect("off-table challenges");
+        let expected = counts.selector(&rho) * super::dot(&super::equality(&rho[..vars], count), &table);
+        assert_eq!(
+            super::closed_counts(counts, bound, ch.lambda[0], &ch, &rho).unwrap(),
+            expected
+        );
+        for (k, pole) in [F::new(bound), -F::new(bound), F::ZERO, -F::new(bound / 2)]
+            .into_iter()
+            .enumerate()
+        {
+            let saved = ch.taus[k];
+            ch.taus[k] = pole;
+            assert!(matches!(
+                super::closed_counts(counts, bound, ch.lambda[0], &ch, &rho),
+                Err(crate::Error::Challenge)
+            ));
+            ch.taus[k] = saved;
+        }
     }
 }

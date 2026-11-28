@@ -27,6 +27,18 @@ class CheckSpecTests(unittest.TestCase):
         result = check(SPEC.read_text(encoding="utf-8"))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_unrelated_valid_theorem_fails_for_verifier_rows(self):
+        text = SPEC.read_text(encoding="utf-8")
+        start, table = text.split(CHECK_SPEC.ENTRY_BEGIN)
+        table, end = table.split(CHECK_SPEC.ENTRY_END)
+        unrelated = next(pin.group() for pin in CHECK_SPEC.PIN.finditer(text)
+                         if pin.group(1) == "Claims.Encodings.hash_padding_injective")
+        for key, claim in CHECK_SPEC.ENTRY_CLAIMS.items():
+            pin = next(pin.group() for pin in CHECK_SPEC.PIN.finditer(table) if pin.group(1) == claim)
+            changed = start + CHECK_SPEC.ENTRY_BEGIN + table.replace(pin, unrelated) + CHECK_SPEC.ENTRY_END + end
+            with self.subTest(key=key):
+                self.assertTrue(any(claim in error for error in CHECK_SPEC.entry_point_errors(changed)))
+
     def test_dead_path_fails(self):
         result = check(SPEC.read_text(encoding="utf-8") + "\nSee `crates/no-such-crate/`.\n")
         self.assertNotEqual(result.returncode, 0)

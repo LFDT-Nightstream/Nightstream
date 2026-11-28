@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use super::{Cells, Layout, Slice, LANE_VARS};
+use super::{CellSlice, Cells, Layout, LANE_VARS};
 use crate::akita::SCHEDULES;
 use crate::key::ROW_VARS;
 use crate::{error_bits, Error, Norm};
@@ -25,8 +25,8 @@ fn number(value: &Value) -> usize {
     value.as_u64().expect("a natural number") as usize
 }
 
-fn slice(value: &Value) -> Slice {
-    Slice {
+fn slice(value: &Value) -> CellSlice {
+    CellSlice {
         offset: number(&value[0]),
         vars: number(&value[1]),
     }
@@ -107,6 +107,51 @@ fn rejection(error: &Error) -> &'static str {
         Error::Layout("no Akita schedule row holds the cells") => "no_row",
         other => panic!("not a rejection of Layout::new: {other}"),
     }
+}
+
+#[test]
+fn each_claim_header_must_match_its_public_matrix() {
+    use crate::support::{instances, key, statements};
+
+    let mut claims = instances();
+    let blocks = key().verification_key().blocks();
+    crate::layout(&statements(&claims), blocks).expect("valid claims");
+    for index in 0..claims.len() {
+        let width = claims[index].claim.m_in;
+        for wrong in [width - 1, width + 1] {
+            claims[index].claim.m_in = wrong;
+            assert!(matches!(
+                crate::layout(&statements(&claims), blocks),
+                Err(Error::Statement("claim shape"))
+            ));
+        }
+        claims[index].claim.m_in = width;
+    }
+}
+
+#[test]
+fn physical_rows_fit_the_claim_point() {
+    use crate::support::{instances, key, statements};
+    use neo_reductions::superneo_eval::MatrixRows;
+
+    let claims = instances();
+    let mut statements = statements(&claims);
+    let mut factored = claims[0]
+        .rows
+        .factored()
+        .expect("valid rows")
+        .expect("factored rows");
+    let capacity = 1 << statements[0].claim.r.len();
+    let blocks = key().verification_key().blocks();
+    factored.shape.rows = capacity;
+    statements[0].rows.factored = Some(factored);
+    crate::layout(&statements, blocks).expect("last row fits");
+    factored.shape.rows += 1;
+    statements[0].rows.factored = Some(factored);
+    assert!(matches!(
+        crate::layout(&statements, blocks),
+        Err(Error::Statement("claim shape"))
+    ));
 }
 
 #[test]

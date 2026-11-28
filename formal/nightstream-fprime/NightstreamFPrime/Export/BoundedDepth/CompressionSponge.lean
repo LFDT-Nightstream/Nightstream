@@ -385,4 +385,128 @@ theorem session_binds (leftShaped : left.Shaped sizes shape)
   · exact .inl (calls_injective leftShaped rightShaped equal)
   · exact .inr ⟨equal, sessionBytes_injective same⟩
 
+inductive Operation (Coin : Type) where
+  | absorb (words : List F)
+  | draw (coin : Coin)
+  deriving DecidableEq
+
+def operations (transcript : List Piece) : List (Operation Unit) :=
+  transcript.flatMap fun
+    | .absorb words => [.absorb words]
+    | .draw count => List.replicate count (.draw ())
+
+def replay (state : Transcript.State) (cursor : Nat) : List (Operation Unit) → List (Operation K)
+  | [] => []
+  | .absorb words :: rest =>
+      .absorb words :: replay (Transcript.absorb state words) (if words.isEmpty then cursor else 0) rest
+  | .draw () :: rest =>
+      let (coin, next) := Transcript.squeezeAt state cursor
+      .draw coin :: replay next ((cursor + 1) % Transcript.coinsPerChunk) rest
+
+def endCursor (cursor : Nat) : List Piece → Nat
+  | [] => cursor
+  | .absorb words :: rest => endCursor (if words.isEmpty then cursor else 0) rest
+  | .draw count :: rest => endCursor ((cursor + count) % Transcript.coinsPerChunk) rest
+
+private theorem endCursor_lt (cursor : Nat) (bounded : cursor < Transcript.coinsPerChunk) (plan : List Piece) :
+    endCursor cursor plan < Transcript.coinsPerChunk := by
+  induction plan generalizing cursor with
+  | nil => exact bounded
+  | cons piece rest ih =>
+    cases piece with
+    | absorb words => apply ih; split <;> first | exact bounded | decide
+    | draw count => exact ih _ (Nat.mod_lt _ (by decide))
+
+private theorem drop_draws (state : Transcript.State) (start count : Nat) (tail : List (Operation Unit)) :
+    (replay (RandomOracle.Sponge.run state (List.replicate (start / Transcript.coinsPerChunk) squeeze))
+      (start % Transcript.coinsPerChunk) (List.replicate count (.draw ()) ++ tail)).drop count =
+    replay (RandomOracle.Sponge.run state (List.replicate ((start + count) / Transcript.coinsPerChunk) squeeze))
+      ((start + count) % Transcript.coinsPerChunk) tail := by
+  induction count generalizing start with
+  | zero => simp
+  | succ count ih =>
+    rw [List.replicate_succ, List.cons_append, replay, List.drop_succ_cons, squeezeAt_eq]
+    have same : refresh (start % Transcript.coinsPerChunk) = refresh start := by simp only [refresh, Nat.mod_mod]
+    rw [same, ← run_append, replicate_refresh]
+    have next : (start % Transcript.coinsPerChunk + 1) % Transcript.coinsPerChunk =
+        (start + 1) % Transcript.coinsPerChunk := by simp only [Transcript.coinsPerChunk_eq]; omega
+    rw [next, ih, Nat.add_right_comm start 1 count]
+    rfl
+
+private theorem drop_pieces (state : Transcript.State) (cursor : Nat)
+    (bounded : cursor < Transcript.coinsPerChunk) (front : List Piece) (tail : List (Operation Unit)) :
+    (replay state cursor (operations front ++ tail)).drop (operations front).length =
+      replay (RandomOracle.Sponge.run state (calls cursor front)) (endCursor cursor front) tail := by
+  induction front generalizing state cursor with
+  | nil => simp [operations, calls, endCursor]
+  | cons piece front ih =>
+    cases piece with
+    | absorb words =>
+      simp only [operations, List.flatMap_cons, List.cons_append,
+        List.length_cons, replay, List.drop_succ_cons, calls, endCursor, run_append, ← absorb_eq_run]
+      apply ih
+      split <;> first | exact bounded | decide
+    | draw count =>
+      simp only [operations, List.flatMap_cons, List.length_append, List.length_replicate,
+        List.append_assoc, calls, endCursor, run_append]
+      rw [← List.drop_drop]
+      have skip := drop_draws state cursor count (operations front ++ tail)
+      rw [Nat.div_eq_of_lt bounded, List.replicate_zero, run_nil, Nat.mod_eq_of_lt bounded] at skip
+      change ((replay state cursor (List.replicate count (.draw ()) ++
+        (operations front ++ tail))).drop count).drop (operations front).length = _
+      rw [skip]
+      apply ih
+      exact Nat.mod_lt _ (by decide)
+
+def checkTrace (sizes : Sizes) (shape : Rust.Shape) (data : Run) (observed : List (Operation K)) : Bool :=
+  decide (observed = replay Transcript.initialState 0 (operations (pieces sizes shape data)))
+
+private theorem replay_length (state : Transcript.State) (cursor : Nat) (plan : List (Operation Unit)) :
+    (replay state cursor plan).length = plan.length := by
+  induction plan generalizing state cursor with
+  | nil => rfl
+  | cons op ops ih => cases op <;> simp only [replay, List.length_cons, ih]
+
+theorem checkTrace_length {data : Run} {observed : List (Operation K)}
+    (valid : checkTrace sizes shape data observed = true) :
+    observed.length = (operations (pieces sizes shape data)).length := by
+  rw [of_decide_eq_true valid, replay_length]
+
+theorem checkTrace_absorb {data : Run} {observed : List (Operation K)}
+    (valid : checkTrace sizes shape data observed = true) (front : List Piece) (words : List F)
+    (tail : List Piece) (position : pieces sizes shape data = front ++ .absorb words :: tail) :
+    observed[(operations front).length]? = some (.absorb words) := by
+  rw [of_decide_eq_true valid, position, ← List.head?_drop]
+  have plan : operations (front ++ .absorb words :: tail) =
+      operations front ++ .absorb words :: operations tail := by simp [operations]
+  rw [plan, drop_pieces _ _ (by decide)]
+  rfl
+
+theorem checkTrace_draw {data : Run} {observed : List (Operation K)}
+    (valid : checkTrace sizes shape data observed = true) (front : List Piece)
+    (count index : Nat) (inside : index < count) (tail : List Piece)
+    (position : pieces sizes shape data = front ++ .draw count :: tail) :
+    observed[(operations front).length + index]? =
+      some (.draw (readK (slotOf (endCursor 0 front + index))
+        (RandomOracle.Sponge.run (RandomOracle.Sponge.run Transcript.initialState (calls 0 front))
+          (List.replicate ((endCursor 0 front + index) / Transcript.coinsPerChunk) squeeze)))) := by
+  have exactTrace := of_decide_eq_true valid
+  rw [exactTrace, position]
+  have remaining : count = index + (count - index) := by omega
+  have atLeastOne : 0 < count - index := by omega
+  obtain ⟨n, more⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt atLeastOne)
+  have opPlan : operations (front ++ .draw count :: tail) =
+      operations front ++ List.replicate index (.draw ()) ++ .draw () :: (List.replicate n (.draw ()) ++ operations tail) := by
+    rw [remaining, more]
+    simp [operations, List.replicate_add, List.replicate_succ, List.append_assoc]
+  rw [opPlan, List.append_assoc]
+  rw [← List.getElem?_drop, drop_pieces _ _ (by decide)]
+  let state := RandomOracle.Sponge.run Transcript.initialState (calls 0 front)
+  have small := endCursor_lt 0 (by decide) front
+  have skip := drop_draws state (endCursor 0 front) index
+    (.draw () :: (List.replicate n (.draw ()) ++ operations tail))
+  rw [Nat.div_eq_of_lt small, List.replicate_zero, run_nil, Nat.mod_eq_of_lt small] at skip
+  rw [← List.head?_drop, skip]
+  simp [replay, squeezeAt_eq, slotOf, state]
+
 end NightstreamFPrime.Export.BoundedDepth.CompressionSponge

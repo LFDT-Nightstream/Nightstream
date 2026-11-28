@@ -1,6 +1,13 @@
 //! The public weights `G` of the witness polynomial `W` and the value that
 //! `Σ_x W(x) · G(x)` must have (SPEC.md section 6).
 
+mod counts;
+mod matrix;
+mod padding;
+pub(crate) mod prefix;
+mod public;
+pub(crate) mod target;
+
 use std::ops::ControlFlow;
 
 use neo_ajtai::nightstream_fprime_setup::PRODUCTION_VERIFIER_ROWS;
@@ -11,7 +18,8 @@ use neo_reductions::PiCcsError;
 use p3_field::PrimeCharacteristicRing;
 use rayon::prelude::*;
 
-use crate::layout::{Layout, LANE_VARS, LOOKUPS};
+use crate::akita::requests::Word;
+use crate::layout::{Cells, Layout, LANE_VARS, LOOKUPS};
 use crate::lookup::Inverses;
 use crate::ring::{conjugate, dot, Point};
 use crate::{Error, Statement};
@@ -31,53 +39,55 @@ pub(crate) struct Challenges {
 }
 
 pub(crate) fn powers(base: K, count: usize) -> Vec<K> {
-    std::iter::successors(Some(K::ONE), |&power| Some(power * base))
-        .take(count)
-        .collect()
+    let base = Word::from_coordinate(base);
+    let mut values = Vec::with_capacity(count);
+    let mut power = Word::ONE;
+    while values.len() < count {
+        values.push(power.coordinate());
+        power = power.mul(base);
+    }
+    values
+}
+
+fn split_weight(value: K, coordinate: K) -> (K, K) {
+    let one = ProductSum::default().add(value, coordinate).value();
+    let [x, y] = neo_math::field::coefficients(value);
+    let [a, b] = neo_math::field::coefficients(one);
+    (K::new([x - a, y - b]), one)
+}
+
+fn extend_table(table: &mut Vec<K>, coordinate: K, count: usize) {
+    let width = table.len();
+    let mut i = 0;
+    while i < width {
+        let (zero, one) = split_weight(table[i], coordinate);
+        table[i] = zero;
+        if table.len() < count {
+            table.push(one);
+        }
+        i += 1;
+    }
 }
 
 pub(crate) fn equality(point: &[K], count: usize) -> Vec<K> {
-    let vars = count.next_power_of_two().trailing_zeros() as usize;
-    let (low, high) = point.split_at(vars);
-    let mut table = vec![high.iter().map(|&coordinate| K::ONE - coordinate).product()];
-    for &coordinate in low {
-        let width = table.len();
-        table.resize(2 * width, K::ZERO);
-        let (zeros, ones) = table.split_at_mut(width);
-        for (zero, one) in zeros.iter_mut().zip(ones) {
-            *one = *zero * coordinate;
-            *zero -= *one;
-        }
+    let mut table = Vec::with_capacity(count);
+    if count == 0 {
+        return table;
     }
-    table.truncate(count);
+    let bits = (usize::BITS - count.saturating_sub(1).leading_zeros()) as usize;
+    let (low, high) = point.split_at(bits);
+    table.push(prefix::high(high, 0).coordinate());
+    let mut bit = 0;
+    while bit < low.len() {
+        let coordinate = Word::from_coordinate(low[bit]).coordinate();
+        extend_table(&mut table, coordinate, count);
+        bit += 1;
+    }
     table
 }
 
 pub(crate) fn prefix_equality(point: &[K], count: usize, at: &[K]) -> K {
-    let (low, high) = at.split_at(point.len());
-    let high: K = high.iter().map(|&coordinate| K::ONE - coordinate).product();
-    let terms: Vec<[K; 2]> = point
-        .iter()
-        .zip(low)
-        .map(|(&point, &at)| [(K::ONE - point) * (K::ONE - at), point * at])
-        .collect();
-    let mut below = vec![K::ONE; terms.len() + 1];
-    for (bit, [zero, one]) in terms.iter().enumerate() {
-        below[bit + 1] = below[bit] * (*zero + *one);
-    }
-    if count >> terms.len() != 0 {
-        return below[terms.len()] * high;
-    }
-    let (mut sum, mut equal) = (K::ZERO, K::ONE);
-    for (bit, [zero, one]) in terms.iter().enumerate().rev() {
-        if count >> bit & 1 == 1 {
-            sum += equal * *zero * below[bit];
-            equal *= *one;
-        } else {
-            equal *= *zero;
-        }
-    }
-    sum * high
+    prefix::weight(point, at, 0, count).0.coordinate()
 }
 
 fn omega_powers(statement: &Statement<'_>, omega: K) -> Vec<K> {
@@ -98,10 +108,7 @@ struct Matrices<'a> {
 
 impl<'a> Matrices<'a> {
     fn new(statement: &'a Statement<'a>, omega: &[K]) -> Result<Self, Error> {
-        let rows = statement
-            .rows
-            .factored()?
-            .ok_or(Error::Statement("the matrix rows have no factored form"))?;
+        let rows = matrix::factored(statement.rows)?;
         let row_weights = EqualityWeights::new(&statement.claim.r);
         let matrices = statement.claim.eval_a.len();
         let weights = rows.slot_weights(&|row| row_weights.at(row), &omega[KAPPA + 1..][..matrices]);
@@ -209,46 +216,6 @@ impl<'a> Evaluation<'a> {
             public: omega[KAPPA + 1 + statement.claim.eval_a.len()],
         }
     }
-}
-
-fn target(statement: &Statement<'_>, omega: &[K], point: &Point, gamma: K) -> K {
-    let claim = statement.claim;
-    let commitment = claim
-        .c
-        .data()
-        .chunks_exact(D)
-        .map(|row| point.value_base(row));
-    let evaluations = std::iter::once(&claim.eval_k)
-        .chain(&claim.eval_a)
-        .map(|family| point.value(&family[..D]));
-    let public = claim.X.to_dense_vec();
-    let columns = claim.X.cols();
-    let public = (0..claim.m_in).rev().fold(K::ZERO, |value, cell| {
-        value * gamma + public[(cell % D) * columns + cell / D]
-    });
-    dot(
-        omega,
-        &commitment
-            .chain(evaluations)
-            .chain([public])
-            .collect::<Vec<_>>(),
-    )
-}
-
-pub(crate) fn targets(statements: &[Statement<'_>], challenges: &Challenges) -> K {
-    let point = Point::new(challenges.delta);
-    statements
-        .iter()
-        .zip(powers(challenges.mu, statements.len()))
-        .map(|(statement, mu)| {
-            mu * target(
-                statement,
-                &omega_powers(statement, challenges.omega),
-                &point,
-                challenges.gamma,
-            )
-        })
-        .sum()
 }
 
 fn count_weights(bound: u64, lambda: K, challenges: &Challenges) -> Result<Vec<K>, Error> {
@@ -467,7 +434,7 @@ pub(crate) fn first_slice_at(
         form,
         claims: vec![Use {
             coefficient: K::ONE,
-            point: block_point,
+            point: block_point.to_vec(),
             blocks: block_count,
         }],
     };
@@ -475,11 +442,7 @@ pub(crate) fn first_slice_at(
     let evaluation = Evaluation::new(statement, &omega);
     let key = key_part(&form, &equality(block_point, block_count), folded);
     let pad = dot(&form, &evaluation.lanes) * prefix_equality(block_point, block_count, evaluation.r_high);
-    let public = evaluation.public
-        * equality(rho, statement.claim.m_in)
-            .iter()
-            .rev()
-            .fold(K::ZERO, |value, &weight| value * challenges.gamma + weight);
+    let public = evaluation.public * public::weight(rho, statement.claim.m_in, challenges.gamma);
     let matrix = if statement
         .claim
         .r
@@ -492,10 +455,7 @@ pub(crate) fn first_slice_at(
             blocks: EqualityWeights::new(block_point),
             value: K::ZERO,
         };
-        let rows = statement
-            .rows
-            .factored()?
-            .ok_or(Error::Statement("the matrix rows have no factored form"))?;
+        let rows = matrix::factored(statement.rows)?;
         rows.visit_rows(0..1, &mut sink)?;
         sink.value
     } else {
@@ -504,35 +464,47 @@ pub(crate) fn first_slice_at(
     Ok((key + pad + public + matrix, key))
 }
 
-pub(crate) struct Uses<'a> {
+pub(crate) struct Uses {
     pub(crate) form: [K; D],
-    pub(crate) claims: Vec<Use<'a>>,
+    pub(crate) claims: Vec<Use>,
 }
 
-pub(crate) struct Use<'a> {
+pub(crate) struct Use {
     pub(crate) coefficient: K,
-    pub(crate) point: &'a [K],
+    pub(crate) point: Vec<K>,
     pub(crate) blocks: usize,
 }
 
-impl<'a> Uses<'a> {
-    pub(crate) fn new(layout: &Layout, challenges: &Challenges, rho: &'a [K]) -> Self {
-        let lanes: [K; D] = equality(&rho[..LANE_VARS], D)
-            .try_into()
-            .expect("D lane weights");
-        let claims = layout
-            .cells
-            .iter()
-            .zip(powers(challenges.mu, layout.cells.len()))
-            .map(|(cells, mu)| Use {
-                coefficient: mu * cells.witness.selector(rho),
-                point: &rho[LANE_VARS..cells.witness.vars],
-                blocks: cells.blocks,
-            })
-            .collect();
+fn copy_point(xs: &[K]) -> Vec<K> {
+    let mut point = Vec::with_capacity(xs.len());
+    while point.len() < xs.len() {
+        point.push(xs[point.len()]);
+    }
+    point
+}
+
+fn claim_uses(rho: &[K], cells: &[Cells], mu: K) -> Vec<Use> {
+    let mut out = Vec::with_capacity(cells.len());
+    let mu = Word::from_coordinate(mu);
+    let mut power = Word::ONE;
+    while out.len() < cells.len() {
+        let cell = cells[out.len()];
+        let selector = Word::from_coordinate(cell.witness.selector(rho));
+        out.push(Use {
+            coefficient: power.mul(selector).coordinate(),
+            point: copy_point(&rho[LANE_VARS..cell.witness.vars]),
+            blocks: cell.blocks,
+        });
+        power = power.mul(mu);
+    }
+    out
+}
+
+impl Uses {
+    pub(crate) fn new(layout: &Layout, challenges: &Challenges, rho: &[K]) -> Self {
         Self {
-            form: Point::new(challenges.delta).lanes(&lanes),
-            claims,
+            form: prefix::lane_form(challenges.delta, &rho[..LANE_VARS]),
+            claims: claim_uses(rho, &layout.cells, challenges.mu),
         }
     }
 }
@@ -551,119 +523,226 @@ pub(crate) fn key_part(form: &[K; D], blocks: &[K], folded: &[K]) -> K {
         .sum()
 }
 
-pub(crate) fn matrix_part(statements: &[Statement<'_>], challenges: &Challenges, uses: &Uses<'_>) -> Result<K, Error> {
-    let form = conjugate(&uses.form);
-    let mut relations: Vec<(&Statement<'_>, &Use<'_>, Vec<(K, &[K])>)> = Vec::new();
-    for (statement, claim) in statements.iter().zip(&uses.claims) {
-        let rows = (claim.coefficient, &statement.claim.r[..]);
-        match relations.iter_mut().find(|(other, other_claim, _)| {
-            std::ptr::addr_eq(other.rows, statement.rows) && other_claim.point == claim.point
-        }) {
-            Some((_, _, claims)) => claims.push(rows),
-            None => relations.push((statement, claim, vec![rows])),
-        }
-    }
-    let mut total = K::ZERO;
-    for (statement, claim, claims) in relations {
-        let rows = statement
-            .rows
-            .factored()?
-            .ok_or(Error::Statement("the matrix rows have no factored form"))?;
-        let omega = omega_powers(statement, challenges.omega);
-        let omega = &omega[KAPPA + 1..][..statement.claim.eval_a.len()];
-        let slots = slot_values(rows.slots(), &equality(claim.point, claim.blocks), &form);
-        let weights = RowWeights::new(&claims);
-        total += (0..rows.shape().rows)
-            .into_par_iter()
-            .with_min_len(1 << 12)
-            .map(|row| weights.at(row) * rows.weighted_row(row, omega, &slots))
-            .sum::<K>();
-    }
-    Ok(total)
+pub(crate) fn matrix_part(statements: &[Statement<'_>], challenges: &Challenges, uses: &Uses) -> Result<K, Error> {
+    let groups = matrix::groups(statements, uses);
+    matrix::sum(statements, uses, challenges, &groups, 0, Word::ZERO)
 }
 
-struct RowWeights(Vec<(Vec<K>, Vec<K>, usize)>);
+struct RowTable {
+    low: Vec<Word>,
+    high: Vec<Word>,
+    bits: usize,
+}
+
+impl RowTable {
+    fn half(point: &[K], scale: Word) -> Vec<Word> {
+        let count = 1usize << (point.len() as u32);
+        let mut table = Vec::with_capacity(count);
+        counts::equalities(point, point.len(), count, scale, &mut table);
+        table
+    }
+
+    fn new(term: &matrix::Term) -> Self {
+        let bits = term.point.len() / 2;
+        let (low, high) = term.point.split_at(bits);
+        Self {
+            low: Self::half(low, Word::ONE),
+            high: Self::half(high, Word::from_coordinate(term.coefficient)),
+            bits,
+        }
+    }
+}
+
+struct RowWeights(Vec<RowTable>);
 
 impl RowWeights {
-    fn new(claims: &[(K, &[K])]) -> Self {
-        Self(
-            claims
-                .iter()
-                .map(|&(coefficient, point)| {
-                    let (low, high) = point.split_at(point.len() / 2);
-                    let high = equality(high, 1 << high.len())
-                        .into_iter()
-                        .map(|weight| coefficient * weight);
-                    (equality(low, 1 << low.len()), high.collect(), low.len())
-                })
-                .collect(),
-        )
+    fn from_terms(terms: &[matrix::Term]) -> Self {
+        let mut tables = Vec::with_capacity(terms.len());
+        while tables.len() < terms.len() {
+            tables.push(RowTable::new(&terms[tables.len()]));
+        }
+        Self(tables)
     }
 
     fn at(&self, row: usize) -> K {
-        self.0
-            .iter()
-            .map(|(low, high, bits)| low[row & ((1 << bits) - 1)] * high[row >> bits])
-            .sum()
+        let mut i = 0;
+        let mut sum = ProductSum::default();
+        while i < self.0.len() {
+            let table = &self.0[i];
+            let low = table.low[row & ((1usize << (table.bits as u32)) - 1)];
+            let high = table.high[row >> (table.bits as u32)];
+            sum = sum.add(low.coordinate(), high.coordinate());
+            i += 1;
+        }
+        sum.value()
     }
 }
 
 pub(crate) fn slot_values(slots: FactoredSlots<'_>, blocks: &[K], form: &[K; D]) -> Vec<K> {
-    let widest = slots.widths.iter().copied().max().map_or(0, usize::from);
-    let mut windows: Vec<Vec<[K; D]>> = vec![Vec::new()];
-    let mut power = F::ONE;
-    for k in 0..widest {
-        let mut window = windows[k].clone();
-        window.resize(k.div_ceil(D) + 1, [K::ZERO; D]);
-        for (lane, column) in (k..k + D).enumerate() {
-            window[column / D][lane] += form[column % D].scale_base(power);
-        }
-        power *= slots.ratio;
-        windows.push(window);
+    let windows = slot_windows(slots.widths, slots.ratio, form);
+    map_slots(slots.starts, slots.widths, |start, width| {
+        slot_value(start, width, blocks, &windows)
+    })
+}
+
+fn map_slots(starts: &[u32], widths: &[u8], at: impl Fn(u32, u8) -> K) -> Vec<K> {
+    let count = starts.len().min(widths.len());
+    let mut values = Vec::with_capacity(count);
+    while values.len() < count {
+        let i = values.len();
+        values.push(at(starts[i], widths[i]));
     }
-    slots
-        .starts
-        .par_iter()
-        .zip(slots.widths)
-        .with_min_len(1 << 12)
-        .map(|(&start, &width)| {
-            let (block, lane) = (start as usize / D, start as usize % D);
-            let width = usize::from(width);
-            windows[width]
-                .iter()
-                .take((lane + width).div_ceil(D))
-                .zip(&blocks[block..])
-                .map(|(window, &weight)| weight * window[lane])
-                .sum()
-        })
-        .collect()
+    values
+}
+
+fn slot_windows(widths: &[u8], ratio: F, form: &[K; D]) -> Vec<Vec<[K; D]>> {
+    let mut widest = 0;
+    let mut i = 0;
+    while i < widths.len() {
+        widest = widest.max(widths[i]);
+        i += 1;
+    }
+    make_windows(widest, ratio, form)
+}
+
+fn make_windows(widest: u8, ratio: F, form: &[K; D]) -> Vec<Vec<[K; D]>> {
+    let mut windows: Vec<Vec<[K; D]>> = Vec::with_capacity(usize::from(widest) + 1);
+    windows.push(Vec::new());
+    let mut power = F::new(1);
+    let mut k = 0;
+    while k < usize::from(widest) {
+        let next = next_window(&windows[k], form, power, k);
+        windows.push(next);
+        power = power * ratio;
+        k += 1;
+    }
+    windows
+}
+
+fn next_window(previous: &[[K; D]], form: &[K; D], power: F, k: usize) -> Vec<[K; D]> {
+    let count = k.div_ceil(D) + 1;
+    let mut window = Vec::with_capacity(count);
+    while window.len() < count {
+        let t = window.len();
+        let row = if t < previous.len() {
+            previous[t]
+        } else {
+            [K::new([F::new(0); 2]); D]
+        };
+        window.push(row);
+    }
+    advance_window(&mut window, form, power, k);
+    window
+}
+
+fn advance_window(window: &mut [[K; D]], form: &[K; D], power: F, k: usize) {
+    let mut lane = 0;
+    while lane < D {
+        let column = k + lane;
+        window[column / D][lane] = extend_cell(window[column / D][lane], form[column % D], power);
+        lane += 1;
+    }
+}
+
+fn extend_cell(previous: K, form: K, power: F) -> K {
+    let [a, b] = neo_math::field::coefficients(previous);
+    let [x, y] = neo_math::field::coefficients(form);
+    K::new([a + x * power, b + y * power])
+}
+
+fn slot_value(start: u32, width: u8, blocks: &[K], windows: &[Vec<[K; D]>]) -> K {
+    let block = start as usize / D;
+    let lane = start as usize % D;
+    let width = usize::from(width);
+    let window = &windows[width];
+    let blocks = &blocks[block..];
+    let count = (lane + width)
+        .div_ceil(D)
+        .min(window.len())
+        .min(blocks.len());
+    let mut total = ProductSum::default();
+    let mut t = 0;
+    while t < count {
+        total = total.add(blocks[t], window[t][lane]);
+        t += 1;
+    }
+    total.value()
+}
+
+fn closed_counts(
+    counts: crate::layout::CellSlice,
+    bound: u64,
+    lambda: K,
+    challenges: &Challenges,
+    rho: &[K],
+) -> Result<K, Error> {
+    counts::evaluate(counts, bound, lambda, challenges, rho)
+}
+
+fn closed_row(
+    statements: &[Statement<'_>],
+    layout: &Layout,
+    challenges: &Challenges,
+    uses: &Uses,
+    rho: &[K],
+    i: usize,
+    tables: usize,
+    mut total: crate::akita::requests::Word,
+) -> Result<(crate::akita::requests::Word, usize), Error> {
+    use crate::akita::requests::Word;
+    let statement = &statements[i];
+    let cells = &layout.cells[i];
+    let claim = &uses.claims[i];
+    let ce = statement.claim();
+    let omega = Word::from_coordinate(challenges.omega);
+    let pad = padding::value(&uses.form, &claim.point, claim.blocks, &ce.r, omega);
+    let public = public::weight(&rho[..cells.witness.vars], ce.m_in, challenges.gamma);
+    let public = omega
+        .pow(KAPPA as u128 + 1 + ce.eval_a.len() as u128)
+        .mul(Word::from_coordinate(public));
+    total = total.add(Word::from_coordinate(claim.coefficient).mul(pad.add(public)));
+    if let Some((bound, counts)) = cells.table {
+        let term = closed_counts(counts, bound, challenges.lambda[tables], challenges, rho)?;
+        total = total.add(Word::from_coordinate(term));
+        return Ok((total, tables + 1));
+    }
+    Ok((total, tables))
+}
+
+fn closed_sum(
+    statements: &[Statement<'_>],
+    layout: &Layout,
+    challenges: &Challenges,
+    uses: &Uses,
+    rho: &[K],
+    i: usize,
+    tables: usize,
+    total: crate::akita::requests::Word,
+) -> Result<K, Error> {
+    if i == statements.len() || i == layout.cells.len() || i == uses.claims.len() {
+        return Ok(total.coordinate());
+    }
+    let (total, tables) = closed_row(statements, layout, challenges, uses, rho, i, tables, total)?;
+    closed_sum(statements, layout, challenges, uses, rho, i + 1, tables, total)
 }
 
 pub(crate) fn closed_part(
     statements: &[Statement<'_>],
     layout: &Layout,
     challenges: &Challenges,
-    uses: &Uses<'_>,
+    uses: &Uses,
     rho: &[K],
 ) -> Result<K, Error> {
-    let mut total = K::ZERO;
-    let mut tables = 0;
-    for ((statement, cells), claim) in statements.iter().zip(&layout.cells).zip(&uses.claims) {
-        let evaluation = Evaluation::new(statement, &omega_powers(statement, challenges.omega));
-        let pad = dot(&uses.form, &evaluation.lanes) * prefix_equality(claim.point, claim.blocks, evaluation.r_high);
-        let public = evaluation.public
-            * equality(&rho[..cells.witness.vars], statement.claim.m_in)
-                .iter()
-                .rev()
-                .fold(K::ZERO, |value, &weight| value * challenges.gamma + weight);
-        total += claim.coefficient * (pad + public);
-        if let Some((bound, counts)) = cells.table {
-            let weights = count_weights(bound, challenges.lambda[tables], challenges)?;
-            total += counts.selector(rho) * dot(&equality(&rho[..counts.vars], weights.len()), &weights);
-            tables += 1;
-        }
-    }
-    Ok(total)
+    closed_sum(
+        statements,
+        layout,
+        challenges,
+        uses,
+        rho,
+        0,
+        0,
+        crate::akita::requests::Word::ZERO,
+    )
 }
 
 #[cfg(test)]

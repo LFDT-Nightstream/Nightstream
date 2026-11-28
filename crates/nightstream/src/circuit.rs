@@ -323,9 +323,9 @@ impl Circuit {
         self.stage1_verifier(engine, minimum_security_bits)
     }
 
-    pub(crate) fn stage1_verifier(&self, engine: Engine, minimum_security_bits: u32) -> Result<Verifier, Error> {
+    pub(crate) fn stage1_verifier(&self, selected: Engine, minimum_security_bits: u32) -> Result<Verifier, Error> {
         Ok(Verifier {
-            lifecycle: lifecycle::BoundedDepth::new(&self.steps, minimum_security_bits, Backend::new(engine)?)?,
+            lifecycle: lifecycle::BoundedDepth::new(&self.steps, minimum_security_bits, Backend::new(selected)?)?,
         })
     }
 }
@@ -593,3 +593,7 @@ mod native_field_census;
 #[cfg(test)]
 #[path = "../tests/bounded_depth_lifecycle/compiled_circuit_sharing.rs"]
 mod sharing;
+
+#[cfg(test)]
+#[path = "../tests/bounded_depth_lifecycle/reference_rows.rs"]
+mod reference_rows;

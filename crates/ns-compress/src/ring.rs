@@ -83,7 +83,14 @@ impl<'a> LaneTransform<'a> {
 
 /// `conj` of SPEC.md Algorithm 9.
 pub fn conjugate(element: &[K; D]) -> [K; D] {
-    std::array::from_fn(|lane| if lane == 0 { element[0] } else { -element[D - lane] })
+    std::array::from_fn(|lane| {
+        if lane == 0 {
+            element[0]
+        } else {
+            let [real, imaginary] = neo_math::field::coefficients(element[D - lane]);
+            K::new([-real, -imaginary])
+        }
+    })
 }
 
 pub(crate) fn dot(left: &[K], right: &[K]) -> K {

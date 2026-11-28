@@ -1,0 +1,40 @@
+--start-from crate::bounded_depth::expand::Builder::end_port
+--include crate::bounded_depth::expand::_::end_port
+--include neo_math::field::Fq
+--include neo_math::field::_::new
+--include neo_math::field::Q
+--include neo_params::nightstream_p64_k14::Q
+--include neo_math::field::_::canonical_word
+--include neo_math::field::{core::ops::arith::AddAssign<neo_math::field::Fq, neo_math::field::Fq>}::add_assign
+--include neo_math::field::{core::ops::arith::Add<neo_math::field::Fq, neo_math::field::Fq>}::add
+--start-from crate::bounded_depth::expand::Builder::push_row
+--include crate::bounded_depth::expand::_::push_row
+--include crate::bounded_depth::expand::_::push_linear
+--include crate::bounded_depth::expand::_::push
+--opaque crate::package::PackageError
+--start-from crate::bounded_depth::StepPackage::plan_rows
+--include crate::bounded_depth::expand::_::plan_rows
+--include crate::bounded_depth::expand::_::rows
+--include crate::bounded_depth::expand::_::append_blocks
+--include crate::bounded_depth::expand::_::append_pieces
+--opaque crate::bounded_depth::expand::_::check_lanes
+--include crate::bounded_depth::expand::_::append_piece
+--opaque crate::bounded_depth::expand::_::append_ordinary
+--opaque crate::bounded_depth::expand::_::push_ring
+--opaque crate::bounded_depth::expand::_::append_block
+--opaque crate::bounded_depth::expand::_::shrink_to_fit
+--opaque crate::bounded_depth::expand::_::resolved_forms
+--opaque crate::bounded_depth::word_packing::_::edits
+--include crate::bounded_depth::expand::_::row_count
+--opaque crate::bounded_depth::expand::COLUMN_OUTSIDE_PLAN
+--include neo_math::field::{core::ops::arith::Mul<neo_math::field::Fq, neo_math::field::Fq>}::mul
+--include neo_math::field::_::reduce128
+--include neo_math::field::TWO_POW_64_MOD_Q
+--start-from crate::bounded_depth::StepPackage::expand
+--include crate::bounded_depth::_::expand
+--include crate::bounded_depth::ExpandedPackage
+--opaque crate::bounded_depth::layout::_::layout
+--opaque crate::bounded_depth::witness::_::fresh_product_rows
+--opaque crate::bounded_depth::guard_fusion
+--opaque crate::bounded_depth::word_packing
+--opaque crate::bounded_depth::layout::LogicalLayout

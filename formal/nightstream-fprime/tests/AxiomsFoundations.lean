@@ -1,7 +1,7 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.FieldExtension
 import NightstreamFPrime.Spec.FieldTower
-import NightstreamFPrime.Spec.SumCheck.FieldRoots
+import NightstreamFPrime.Spec.SumCheck.FieldCausal
 import NightstreamFPrime.Spec.RingStrongSet.Cardinality
 import NightstreamFPrime.Spec.RingStrongSet.LowNormInvertibility
 import NightstreamFPrime.Spec.Folding.PiRLC.PaperCorrections
@@ -70,6 +70,7 @@ import NightstreamFPrime.Spec.Folding.PiRLC.PaperForkExtractionWork
 #audit_axioms NightstreamFPrime.Spec.AjtaiSetupV1.elementWords_lt
 #audit_axioms NightstreamFPrime.Spec.AjtaiSetupV1.Shake128.squeezeBlocks_length
 #audit_axioms NightstreamFPrime.Spec.AjtaiSetupV1.Shake128.lanes_length
+#audit_axioms NightstreamFPrime.Spec.SumCheck.Finite.FieldCausal.checked_false_has_bad_round
 #audit_axioms NightstreamFPrime.Spec.SumCheck.Finite.FieldRoots.agreement_count_le
 #audit_axioms NightstreamFPrime.Spec.SumCheck.Finite.FieldRoots.uniform_agreement_probability_le
 #audit_axioms NightstreamFPrime.Spec.SumCheck.Finite.FieldRoots.fullChallengeSet_card

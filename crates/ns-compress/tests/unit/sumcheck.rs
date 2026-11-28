@@ -11,7 +11,7 @@ use super::{
     lookup::{prove, Slot},
     prove_product,
 };
-use crate::layout::{Layout, Slice};
+use crate::layout::{CellSlice, Layout};
 use crate::support::{equality, random_extension};
 use crate::transcript::{absorb_extension, challenge};
 use crate::weights::Challenges;
@@ -71,7 +71,7 @@ fn check_first_rounds(slices: &[(usize, usize)], rounds: usize, zeros: bool) {
     let mut witness: Vec<F> = (0..width).map(|_| F::from_u64(rng.next_u64())).collect();
     let mut slots = Vec::new();
     for (i, &(offset, vars)) in slices.iter().enumerate() {
-        let slice = Slice { offset, vars };
+        let slice = CellSlice { offset, vars };
         let codes: Vec<u16> = (0..slice.len())
             .map(|_| if zeros { 3 } else { (rng.next_u64() % 7) as u16 })
             .collect();
@@ -117,6 +117,11 @@ fn check_first_rounds(slices: &[(usize, usize)], rounds: usize, zeros: bool) {
         None::<fn(&[K]) -> Result<K, crate::Error>>,
     )
     .unwrap();
+    let final_claim = messages
+        .last()
+        .zip(rho.last())
+        .map_or(sum, |(p, &r)| poly_eval_k(p, r));
+    check_verifier(&messages, &rho, sum, final_claim);
     for (bit, (&coordinate, message)) in rho.iter().zip(messages).enumerate() {
         if bit == span_vars {
             assert_eq!(u, tables[2][0]);
@@ -154,6 +159,33 @@ fn shared_lookup_rounds_match_the_full_polynomial() {
     check_first_rounds(&[(0, 4), (24, 2)], 5, false);
     check_first_rounds(&[(0, 7), (128, 6)], 9, false);
     check_first_rounds(&[(0, 15)], 16, false);
+}
+
+fn check_verifier<const N: usize>(messages: &[[K; N]], point: &[K], initial: K, final_claim: K) {
+    let replay = |claim| super::verify(&mut Poseidon2Transcript::new_v1_2(), messages, claim);
+    let (actual_point, actual_claim) = replay(initial).unwrap();
+    assert_eq!(actual_point, point);
+    assert_eq!(actual_claim, final_claim);
+    if !messages.is_empty() {
+        assert!(replay(initial + K::ONE).is_err());
+    }
+}
+
+#[test]
+fn verifier_handles_field_boundaries() {
+    let high = K::new([-F::ONE, -F::ONE]);
+    check_verifier::<3>(&[], &[], high, high);
+    let sextic = [high, high, K::ONE, -high, K::ZERO, high, -K::ONE];
+    let quadratic = [high, K::ONE, -high];
+    fn one_round<const N: usize>(p: [K; N]) {
+        let mut sponge = Poseidon2Transcript::new_v1_2();
+        absorb_extension(&mut sponge, &p);
+        let draw = challenge(&mut sponge);
+        let initial = poly_eval_k(&p, K::ZERO) + poly_eval_k(&p, K::ONE);
+        check_verifier(&[p], &[draw], initial, poly_eval_k(&p, draw));
+    }
+    one_round(sextic);
+    one_round(quadratic);
 }
 
 fn check_product(values: Vec<K>, lanes: Vec<K>, blocks: Vec<K>, rounds: usize) {
@@ -212,6 +244,7 @@ fn check_product(values: Vec<K>, lanes: Vec<K>, blocks: Vec<K>, rounds: usize) {
         rounds,
         |_, _| {},
     );
+    check_verifier(&messages, &point, sum, claim);
     assert!(
         proved == (messages, point, tables[0][0]),
         "the key rounds differ from their definition"

@@ -1,0 +1,182 @@
+diff --git a/crates/akita-challenges/src/config.rs b/crates/akita-challenges/src/config.rs
+index 16f403d8..8f0e444e 100644
+--- a/crates/akita-challenges/src/config.rs
++++ b/crates/akita-challenges/src/config.rs
+@@ -52,6 +52,14 @@ impl OperatorNormRejection {
+         rounding_margin_units: 600,
+     };
+ 
++    /// Degree-64 terminal-only support policy examined by Nightstream.
++    pub const D64_TERMINAL_L2: Self = Self {
++        threshold: 26,
++        fractional_bits: 48,
++        root_coordinate_error_units: 4,
++        rounding_margin_units: 883,
++    };
++
+     /// D=128 selective-L2 policy. Its support certificate is
+     /// `scripts/operator_norm/d128/cert_d128_w31_gamma13.json`.
+     pub const D128_SELECTIVE_L2: Self = Self {
+@@ -73,6 +81,7 @@ impl OperatorNormRejection {
+                     && config.count_pm1 == D64_L2_OP_NORM_PM1_COUNT
+                     && config.count_pm2 == D64_L2_OP_NORM_PM2_COUNT
+             }
++            Self::D64_TERMINAL_L2 => ring_d == 64 && *config == D64_TERMINAL_L2_CONFIG,
+             Self::D128_SELECTIVE_L2 => {
+                 ring_d == 128
+                     && config.count_pm1 == D128_L2_OP_NORM_PM1_COUNT
+@@ -101,6 +110,22 @@ pub const D128_SELECTIVE_L2_CHALLENGE_CONFIG: SparseChallengeConfig = SparseChal
+     count_pm2: D128_L2_OP_NORM_PM2_COUNT,
+ };
+ 
++/// Degree-64 terminal challenge shell with a certified 140-bit accepted subset.
++pub(crate) const D64_TERMINAL_L2_CONFIG: SparseChallengeConfig = SparseChallengeConfig {
++    count_pm1: 26,
++    count_pm2: 26,
++};
++
++/// Challenge family selected for a terminal L2 response.
++#[must_use]
++pub fn terminal_l2_challenge_config(ring_d: usize) -> Option<SparseChallengeConfig> {
++    if ring_d == 64 {
++        Some(D64_TERMINAL_L2_CONFIG)
++    } else {
++        selective_l2_challenge_config(ring_d)
++    }
++}
++
+ /// Challenge family selected by a certified selective-L2 route.
+ #[inline]
+ #[must_use]
+@@ -120,6 +145,7 @@ pub fn selective_l2_operator_norm_rejection(
+     config: &SparseChallengeConfig,
+ ) -> Option<OperatorNormRejection> {
+     let policy = match ring_d {
++        64 if *config == D64_TERMINAL_L2_CONFIG => OperatorNormRejection::D64_TERMINAL_L2,
+         64 => OperatorNormRejection::D64_SELECTIVE_L2,
+         128 => OperatorNormRejection::D128_SELECTIVE_L2,
+         _ => return None,
+diff --git a/crates/akita-challenges/src/lib.rs b/crates/akita-challenges/src/lib.rs
+index 670e388b..185299bf 100644
+--- a/crates/akita-challenges/src/lib.rs
++++ b/crates/akita-challenges/src/lib.rs
+@@ -25,11 +25,12 @@ pub use challenge::{
+ };
+ pub use challenges::Challenges;
+ pub use config::{
+-    selective_l2_challenge_config, selective_l2_operator_norm_rejection, OperatorNormRejection,
+-    SparseChallengeConfig, D128_L2_OP_NORM_PM1_COUNT, D128_L2_OP_NORM_PM2_COUNT,
+-    D128_SELECTIVE_L2_CHALLENGE_CONFIG, D64_L2_OP_NORM_PM1_COUNT, D64_L2_OP_NORM_PM2_COUNT,
+-    D64_PRODUCTION_PM1_COUNT, D64_PRODUCTION_PM2_COUNT, D64_SELECTIVE_L2_CHALLENGE_CONFIG,
+-    MIN_FOLD_CHALLENGE_ENTROPY_BITS, PRODUCTION_FOLD_CHALLENGE_RING_DIMS,
++    selective_l2_challenge_config, selective_l2_operator_norm_rejection,
++    terminal_l2_challenge_config, OperatorNormRejection, SparseChallengeConfig,
++    D128_L2_OP_NORM_PM1_COUNT, D128_L2_OP_NORM_PM2_COUNT, D128_SELECTIVE_L2_CHALLENGE_CONFIG,
++    D64_L2_OP_NORM_PM1_COUNT, D64_L2_OP_NORM_PM2_COUNT, D64_PRODUCTION_PM1_COUNT,
++    D64_PRODUCTION_PM2_COUNT, D64_SELECTIVE_L2_CHALLENGE_CONFIG, MIN_FOLD_CHALLENGE_ENTROPY_BITS,
++    PRODUCTION_FOLD_CHALLENGE_RING_DIMS,
+ };
+ #[cfg(feature = "prover")]
+ pub use fold_draw::PreviewFoldDraw;
+diff --git a/crates/akita-challenges/src/sampler/mod.rs b/crates/akita-challenges/src/sampler/mod.rs
+index efc436a2..90e40c47 100644
+--- a/crates/akita-challenges/src/sampler/mod.rs
++++ b/crates/akita-challenges/src/sampler/mod.rs
+@@ -42,6 +42,27 @@ static D64_SELECTIVE_L2_OP_NORM_TABLE: LazyLock<Result<Arc<OpNormTable>, &'stati
+         }
+         Ok(Arc::new(table))
+     });
++static D64_TERMINAL_L2_OP_NORM_TABLE: LazyLock<Result<Arc<OpNormTable>, &'static str>> =
++    LazyLock::new(|| {
++        let config = crate::config::D64_TERMINAL_L2_CONFIG;
++        let policy = OperatorNormRejection::D64_TERMINAL_L2;
++        let table = OpNormTable::new(
++            64,
++            OP_NORM_PREDICATE_SCALE,
++            config.l1_norm() as u64,
++            u64::from(policy.threshold),
++        )
++        .map_err(|_| "failed to initialize the D64 selective-L2 operator-norm table")?;
++        if !table.strict_threshold_contains_shrunken_subset(
++            policy.fractional_bits,
++            policy.root_coordinate_error_units,
++            u64::from(policy.threshold),
++            policy.rounding_margin_units,
++        ) {
++            return Err("the D64 operator-norm table does not contain its certified subset");
++        }
++        Ok(Arc::new(table))
++    });
+ static D128_SELECTIVE_L2_OP_NORM_TABLE: LazyLock<Result<Arc<OpNormTable>, &'static str>> =
+     LazyLock::new(|| {
+         let config = crate::D128_SELECTIVE_L2_CHALLENGE_CONFIG;
+@@ -87,6 +108,7 @@ impl ChallengePolicy {
+             .map_err(|error| AkitaError::InvalidSetup(error.into()))?;
+         let table = match rejection {
+             OperatorNormRejection::D64_SELECTIVE_L2 => &*D64_SELECTIVE_L2_OP_NORM_TABLE,
++            OperatorNormRejection::D64_TERMINAL_L2 => &*D64_TERMINAL_L2_OP_NORM_TABLE,
+             OperatorNormRejection::D128_SELECTIVE_L2 => &*D128_SELECTIVE_L2_OP_NORM_TABLE,
+             _ => {
+                 return Err(AkitaError::InvalidSetup(
+diff --git a/crates/akita-challenges/src/sampler/stream.rs b/crates/akita-challenges/src/sampler/stream.rs
+index 9b2ef22a..e6cfd6bc 100644
+--- a/crates/akita-challenges/src/sampler/stream.rs
++++ b/crates/akita-challenges/src/sampler/stream.rs
+@@ -99,6 +99,13 @@ fn operator_norm_rates(rejection: OperatorNormRejection) -> Result<(PoolRates, u
+             },
+             128,
+         )),
++        OperatorNormRejection::D64_TERMINAL_L2 => Ok((
++            PoolRates {
++                accept: (1589, 10_000),
++                fail_bits: (249, 1000),
++            },
++            140,
++        )),
+         // In-range rate 0.7692, sizing predicate rate 0.78 (measured 0.7908).
+         // The certificate retains 2^128.563 accepted challenges, a combined
+         // rate of at least 0.3694.
+diff --git a/crates/akita-planner/src/schedule_params/suffix_dp/terminal.rs b/crates/akita-planner/src/schedule_params/suffix_dp/terminal.rs
+index 3048c4e0..71479229 100644
+--- a/crates/akita-planner/src/schedule_params/suffix_dp/terminal.rs
++++ b/crates/akita-planner/src/schedule_params/suffix_dp/terminal.rs
+@@ -81,7 +81,7 @@ pub(crate) fn terminal_direct_suffix_cost(
+         akita_params::TerminalFoldParams::try_from_expanded_group(terminal_lp.clone())?;
+     if route_guide != Some(CandidateInnerRoute::Linf) {
+         if let Some(l2_challenge) =
+-            akita_challenges::selective_l2_challenge_config(terminal_params.d_a())
++            akita_challenges::terminal_l2_challenge_config(terminal_params.d_a())
+         {
+             let fold_basis = 1usize
+                 .checked_shl(terminal_lp.open().digits.log_basis)
+diff --git a/crates/akita-planner/src/test/unpruned_search/candidate.rs b/crates/akita-planner/src/test/unpruned_search/candidate.rs
+index 6822f486..ae4fb47e 100644
+--- a/crates/akita-planner/src/test/unpruned_search/candidate.rs
++++ b/crates/akita-planner/src/test/unpruned_search/candidate.rs
+@@ -135,7 +135,7 @@ pub(super) fn terminal(
+             Err(error) => return Err(error),
+         };
+     if let Some(l2_challenge) =
+-        akita_challenges::selective_l2_challenge_config(terminal_params.d_a())
++        akita_challenges::terminal_l2_challenge_config(terminal_params.d_a())
+     {
+         let fold_basis = 1usize
+             .checked_shl(params.open().digits.log_basis)
+diff --git a/crates/akita-schedules/src/artifact.rs b/crates/akita-schedules/src/artifact.rs
+index 1107a932..1af02bbe 100644
+--- a/crates/akita-schedules/src/artifact.rs
++++ b/crates/akita-schedules/src/artifact.rs
+@@ -841,7 +841,12 @@ fn validate_schedule_challenge_hooks(
+                     ))
+                 })?,
+             akita_params::OpeningMethod::EvaluationTrace if uses_l2 => {
+-                akita_challenges::selective_l2_challenge_config(ring_dimension).ok_or_else(|| {
++                let challenge = if position == ScheduleGroupPosition::Terminal {
++                    akita_challenges::terminal_l2_challenge_config(ring_dimension)
++                } else {
++                    akita_challenges::selective_l2_challenge_config(ring_dimension)
++                };
++                challenge.ok_or_else(|| {
+                     AkitaError::InvalidSetup(format!(
+                         "{position} has no selective L2 challenge config for D={ring_dimension}"
+                     ))

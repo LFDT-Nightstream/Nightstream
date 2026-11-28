@@ -1,0 +1,15 @@
+diff --git a/crates/akita-planner/src/schedule_params/suffix_dp/candidates.rs b/crates/akita-planner/src/schedule_params/suffix_dp/candidates.rs
+index d306a288..03100839 100644
+--- a/crates/akita-planner/src/schedule_params/suffix_dp/candidates.rs
++++ b/crates/akita-planner/src/schedule_params/suffix_dp/candidates.rs
+@@ -143,8 +143,8 @@ fn opening_work_domain(
+                         .map(crate::schedule_params::PlannerOpeningCandidate::evaluation_trace)
+                 })
+             });
+-        let packing_domain = if state.topology.relation_phase()
+-            == super::RingRelationPhase::ReducedEvaluationSuffix
++        let packing_domain = if state.level >= 2
++            || state.topology.relation_phase() == super::RingRelationPhase::ReducedEvaluationSuffix
+         {
+             Vec::new()
+         } else if let Some(opening) = constrained_opening {

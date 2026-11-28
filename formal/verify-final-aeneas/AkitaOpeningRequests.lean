@@ -210,10 +210,6 @@ theorem successful_requests (key witness inverse : Slice U8 × W) (zeta rho : wo
   obtain ⟨z', hz, ok⟩ := returned ok
   obtain ⟨p, hp, ok⟩ := returned ok
   obtain ⟨pv, hv, ok⟩ := returned ok
-  simp only [lift, bind_ok] at ok
-  obtain ⟨pi, hi, ok⟩ := returned ok
-  simp only [bind_ok, Result.ok.injEq] at ok
-  subst out
   have hz' := extended _ _ _ hz
   have hlen : (rho.val.take span.val).length = span.val := by
     rw [List.length_take, Nat.min_eq_left (span_bound _ _ _ hp)]
@@ -223,24 +219,31 @@ theorem successful_requests (key witness inverse : Slice U8 × W) (zeta rho : wo
   have hpv : pv.val = rho.val.take span.val := by
     rw [hv'] at hp'
     exact hp'
-  have hpi : pi.val = pv.val ++ List.replicate (inverseVars.val - pv.val.length) ⟨0#u64, 0#u64⟩ := by
-    split at hi
-    · rename_i less
-      have bound : pv.val.length ≤ inverseVars.val := by
-        rw [UScalar.lt_equiv, alloc.vec.Vec.len_val] at less
-        exact Nat.le_of_lt less
-      have resized := alloc.vec.Vec.resize_spec cloneW pv inverseVars (⟨0#u64, 0#u64⟩ : W) rfl
-      rw [hi, WP.spec_ok] at resized
-      simpa only [List.resize, Nat.zero_le, ite_true, List.take_of_length_le bound] using resized
-    · rename_i enough
-      rw [UScalar.lt_equiv, alloc.vec.Vec.len_val] at enough
-      rw [Result.ok.injEq] at hi
-      subst pi
-      simp [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt enough)]
+  have plen : pv.val.length = span.val := hpv ▸ hlen
   have zero : decode ⟨0#u64, 0#u64⟩ = 0 := rfl
-  change [(_, _, _), (_, _, _), (_, _, _)] = _
-  rw [hpi]
-  simp only [hpv, hz', List.map_append, List.map_replicate, hlen, zero, List.map_take]
+  dsimp only at ok
+  split at ok
+  · rename_i less
+    obtain ⟨pi, hi, final⟩ := returned ok
+    rw [Result.ok.injEq] at final
+    subst out
+    have bound : pv.val.length ≤ inverseVars.val := by
+      rw [UScalar.lt_equiv, alloc.vec.Vec.len_val] at less
+      exact Nat.le_of_lt less
+    have resized := alloc.vec.Vec.resize_spec cloneW pv inverseVars (⟨0#u64, 0#u64⟩ : W) rfl
+    rw [hi, WP.spec_ok] at resized
+    have hpi : pi.val = pv.val ++ List.replicate (inverseVars.val - pv.val.length) ⟨0#u64, 0#u64⟩ := by
+      simpa only [List.resize, Nat.zero_le, ite_true, List.take_of_length_le bound] using resized
+    change [(_, _, _), (_, _, _), (_, _, _)] = _
+    rw [hpi]
+    simp only [hpv, hlen, hz', List.map_append, List.map_replicate, zero, List.map_take]
+  · rename_i enough
+    change ¬ pv.val.length < inverseVars.val at enough
+    rw [plen] at enough
+    rw [Result.ok.injEq] at ok
+    subst out
+    change [(_, _, _), (_, _, _), (_, _, _)] = _
+    simp [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt enough), hpv, hz', List.map_take]
 
 private theorem pow (self : W) (n : U128) :
     self.pow n = .ok (encode (decode self ^ n.val)) := by
@@ -383,21 +386,18 @@ theorem row_point (omega : W) (out : coords) (scale : W)
   simpa only [show (0#usize).val = 0 by decide, Nat.sub_zero, List.take_zero, List.map_nil,
     List.nil_append, scalar_one, one_mul] using hp
 
-theorem check_row_requests (key witness : Slice U8 × W)
-    (inverse : Slice U8 × Array W 4#usize) (omega : W) (row : coords) (scale : W)
-    (zeta rho : words) (column : Array W 2#usize) (span inverseVars : Usize)
+theorem check_row_requests (key witness inverse : Slice U8 × W) (omega : W) (row : coords)
+    (scale : W) (zeta rho : words) (span inverseVars : Usize)
     (out : Array akita.requests.Opening 3#usize)
     (rowOk : akita.requests.row_point omega = .ok (some (row, scale)))
-    (requestsOk : akita.requests.requests key witness inverse zeta row.to_slice rho column
+    (requestsOk : akita.requests.requests key witness inverse zeta row.to_slice rho
       span inverseVars = .ok out) :
     Verifier.checkOpeningRequests (out.val.map observe) key.1.val witness.1.val inverse.1.val
-      5 span.val (inverseVars.val - (span.val + 2)) (decode omega)
-      (zeta.val.map decode) (rho.val.map decode) (column.val.map decode) (decode key.2)
-      (decode witness.2) (fun i => decode inverse.2.val[i.val]!) = true := by
-  rw [Verifier.checkOpeningRequests_iff (v := fun i => decode inverse.2.val[i]!)]
-  refine ⟨by simp, ?_⟩
-  have assembled := successful_requests key witness inverse zeta rho row.to_slice column
-    span inverseVars out requestsOk
+      5 span.val (inverseVars.val - span.val) (decode omega)
+      (zeta.val.map decode) (rho.val.map decode) (decode key.2)
+      (decode witness.2) (decode inverse.2) = true := by
+  rw [Verifier.checkOpeningRequests_iff]
+  have assembled := successful_requests key witness inverse zeta rho row.to_slice span inverseVars out requestsOk
   simpa only [Array.to_slice, Slice.from_val, (row_point _ _ _ rowOk).1] using assembled
 
 private abbrev NativeK := p3_field.extension.binomial_extension.BinomialExtensionField

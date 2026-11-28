@@ -8,7 +8,7 @@ namespace Nightstream.MatrixWidth
 
 private abbrev cloneF := neo_math.field.Fq.Insts.CoreCloneClone
 
-private theorem packedLength (count : Usize) (packed : alloc.sync.Arc (PackedSignedUnit U64))
+private theorem packedLength (count : Usize) (packed : alloc.rcs.arc.Arc (PackedSignedUnit U64))
     (cells out : alloc.vec.Vec U64) (bound : cells.val.length ≤ count.val)
     (h : Mat.to_dense_vec_loop cloneF count packed cells = .ok out) :
     out.val.length = count.val := by
@@ -66,6 +66,7 @@ theorem denseLength (x : Mat U64) (out : alloc.vec.Vec U64)
   | Constant value =>
     rw [kind] at h
     simp only [neo_math.field.Fq.Insts.CoreCloneClone.clone, bind_ok] at h
+    unfold alloc.vec.from_elem_global at h
     have rep := alloc.vec.from_elem_spec cloneF value (x.rows.wrapping_mul x.cols) rfl
     rw [h, WP.spec_ok] at rep
     exact rep.2
@@ -128,8 +129,8 @@ theorem fromRowMajor (rows cols : Usize) (data : alloc.vec.Vec U64) (x : Mat U64
 
 open Lean Elab Command in
 run_cmd do
-  let allowed := [``propext, ``Classical.choice, ``Quot.sound, ``alloc.sync.Arc,
-    ``alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, ``PackedSignedUnit.value]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound, ``alloc.rcs.arc.Arc,
+    ``alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, ``PackedSignedUnit.value]
   for thm in [``denseLength, ``fromRowMajor] do
     let deps ← liftCoreM <| collectAxioms thm
     let extra := deps.toList.filter (!allowed.contains ·)

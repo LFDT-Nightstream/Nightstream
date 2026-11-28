@@ -190,7 +190,7 @@ theorem of_success {st : Slice Statement} {shape : layout.Layout} {ch : weights.
 
 open Lean Elab Command in
 run_cmd do
-  let allowed := [``propext, ``Classical.choice, ``Quot.sound, ``PhysicalRows, ``neo_reductions.superneo_eval.opening_columns.OpeningColumns, ``alloc.sync.Arc]
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound, ``PhysicalRows, ``neo_reductions.superneo_eval.opening_columns.OpeningColumns, ``alloc.rcs.arc.Arc]
   let deps ← liftCoreM <| collectAxioms ``of_success
   let extra := deps.toList.filter (!allowed.contains ·)
   unless extra.isEmpty do throwError m!"Unexpected assumptions in closed_part: {extra}"

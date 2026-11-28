@@ -62,13 +62,13 @@ private theorem parameters {r c m d bits p} (h : folding.params.Params.for_ccs_s
     exact (production fixed : Pinned inner)
 
 def Header (r : relation.Relation) : Prop :=
-  ∃ step n, alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r.step = .ok step ∧
+  ∃ step n, alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r.step = .ok step ∧
     step.expanded.rows.row_count = .ok n ∧
     relation.verifier_structure n step.expanded.layout.width = .ok (.Ok r.«structure»)
 
 private theorem relation {step bits r} (h : relation.Relation.new step bits = .ok (.Ok r)) :
     Pinned r.params.inner ∧ Header r ∧
-      alloc.sync.Arc.Insts.CoreCloneClone.clone alloc.alloc.Global.Insts.CoreAllocAllocatorClone step = .ok r.step := by
+      alloc.rcs.arc.Arc.Insts.CoreCloneClone.clone alloc.alloc.Global.Insts.CoreAllocAllocatorClone step = .ok r.step := by
   unfold relation.Relation.new at h
   simp only [nightstream_fprime.bounded_depth.ExpandedPackage.impl.rows,
     nightstream_fprime.bounded_depth.ExpandedPackage.impl.layout,
@@ -177,7 +177,7 @@ theorem constructed {c engine bits v} (setup : circuit.Circuit.verifier c engine
 theorem header {c engine bits v i r} (setup : circuit.Circuit.verifier c engine bits = .ok (.Ok v))
     (read : v.lifecycle.relations.index_usize i = .ok r) : Header r ∧
       ∃ ptr, c.steps.steps.index_usize i = .ok ptr ∧
-        alloc.sync.Arc.Insts.CoreCloneClone.clone alloc.alloc.Global.Insts.CoreAllocAllocatorClone ptr = .ok r.step := by
+        alloc.rcs.arc.Arc.Insts.CoreCloneClone.clone alloc.alloc.Global.Insts.CoreAllocAllocatorClone ptr = .ok r.step := by
   obtain ⟨ptr, picked, made⟩ := (constructed setup).2 i r read
   exact ⟨(relation made).2.1, ptr, picked, (relation made).2.2⟩
 
@@ -216,7 +216,7 @@ run_cmd do
   let bound ← liftCoreM <| collectAxioms ``BoundedDepth.accumulator_bound
   let verifier ← liftCoreM <| collectAxioms ``circuit.Verifier.verify_final
   let allowed := [
-    ``alloc.sync.Arc.Insts.CoreCloneClone.clone,
+    ``alloc.rcs.arc.Arc.Insts.CoreCloneClone.clone,
     ``application.builder.ApplicationCircuit,
     ``circuit.Error.Insts.CoreConvertFromEngineError.from,
     ``core.array.Array.map,

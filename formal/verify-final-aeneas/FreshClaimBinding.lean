@@ -86,13 +86,13 @@ open Lean Elab Command in
 run_cmd do
   let axioms ← liftCoreM <| collectAxioms ``final_fresh_claims
   let allowed := [``propext, ``Classical.choice, ``Quot.sound, ``engine.Backend, ``engine.EngineError,
-    ``alloc.sync.Arc, ``alloc.sync.Weak, ``neo_ccs.relations.CcsStructure,
+    ``alloc.rcs.arc.Arc, ``alloc.rcs.arc.Weak, ``neo_ccs.relations.CcsStructure,
     ``serde_json.error.Error, ``core.io.error.Error,
     ``lifecycle.bounded_depth.relation.CheckedFreshRows, ``nightstream_fprime.bounded_depth.StepPackage,
     ``neo_reductions.superneo_eval.opening_columns.OpeningColumns,
     ``neo_reductions.superneo_eval.matrix_window.RetainedMatrixWindow, ``std.sync.poison.mutex.Mutex, ``lifecycle.bounded_depth.relation.RelationError,
     ``ns_compress.akita.verifier.Verifier,
-    ``std.sync.once_lock.OnceLock, ``alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref,
+    ``std.sync.once_lock.OnceLock, ``alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref,
     ``lifecycle.bounded_depth.BoundedDepthError.Insts.CoreConvertFromError.from,
     ``ns_compress.layout.count_slices, ``ns_compress.layout.place_witnesses, ``ns_compress.layout.vars_for,
     ``ns_compress.akita.Schedules.of_blocks, ``ns_compress.layout.Schedules.dimensions,

@@ -85,7 +85,7 @@ theorem assembly {n : ℕ} (key : ℕ → ℕ → ℕ → F) (matrices : Fin (n 
     claimedSum (Production.params key matrices depths layout) v (challenges ch xi lam beta freshXi freshLam) =
       (∑ i : Fin (n + 1), decodeNative ch.mu ^ i.val * rowTarget (v i) 4 320
         (decodeNative ch.omega) (decodeNative ch.delta) (decodeNative ch.gamma)) +
-      (ch.psi.val.map decodeNative).sum * (ch.xi.val.map decodeNative).sum := by
+      (ch.xi.val.map decodeNative).sum := by
   have sumDraws {m : ℕ} (xs : List Coord) (size : xs.length = m) :
       (∑ i : Fin m, atDraw xs size i) = (xs.map decodeNative).sum :=
     List.sum_ofFn.symm.trans (congrArg List.sum (orderedDraws xs size))
@@ -94,10 +94,9 @@ theorem assembly {n : ℕ} (key : ℕ → ℕ → ℕ → F) (matrices : Fin (n 
     rw [Fin.sum_univ_castSucc]
     simpa only [Fin.val_castSucc, Fin.is_lt, ite_true, one_mul, Fin.snoc_castSucc,
       Fin.val_last, lt_self_iff_false, ite_false, zero_mul, add_zero] using sumDraws ch.xi.val xi
-  rw [← sumDraws ch.psi.val ch.psi.property, ← lookup]
+  rw [← lookup]
   unfold claimedSum
   congr 1
-  apply congrArg (_ * ·)
   apply Finset.sum_congr rfl
   intro c _
   change (if decide (c.val < n) = true then (1 : K) else 0) * _ = _

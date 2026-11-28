@@ -127,7 +127,7 @@ theorem checked_requests (vk : key.VerificationKey) (p : Proof) (e : verifier.Ev
   have rowEq : (e.row_point.val.map coordinateWord).map decode =
       Algebra.rowPoint 5 (decodeNative e.challenges.omega) := by
     simpa only [List.map_map, Function.comp_def, decodeCoordinate] using actualRow
-  simp only [alloc.vec.Vec.deref, Slice.from_val, hkp, hrow, hrho, Array.make, Array.from_val] at result
+  simp only [alloc.vec.Vec.deref, Slice.from_val, hkp, hrow, hrho] at result
   rw [rowEq] at result
   simpa only [List.map_map, Function.comp_def, decodeCoordinate] using result
 
@@ -137,7 +137,7 @@ open Lean Elab Command in
 run_cmd do
   let foundations := [``propext, ``Classical.choice, ``Quot.sound]
   let allowed := foundations ++
-    [``nightstream.alloc.sync.Arc, ``nightstream.std.sync.once_lock.OnceLock,
+    [``nightstream.alloc.rcs.arc.Arc, ``nightstream.std.sync.once_lock.OnceLock,
      ``nightstream.ns_compress.akita.Schedules, ``nightstream.ns_compress.akita.verifier.Verifier,
      ``nightstream.ns_compress.layout.Cells]
   let proofs := [(``CompressionTrace.checked_requests, allowed), (``CompressionTrace.idealRow_of_success, foundations),

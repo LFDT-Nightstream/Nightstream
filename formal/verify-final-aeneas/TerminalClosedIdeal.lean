@@ -254,7 +254,7 @@ def TypedPart (st : Slice Statement) (slots : List (ClaimRows.CE × U64)) (typed
       let ch := ClaimedSumModel.challenges e.challenges xi lam beta freshXi freshLam
       let values := fun i => (rows i).values
       let first := Verifier.claimedSum P values ch
-      decodeNative initial = first ∧ SumcheckGame.Runs 3 rfl P.witnessVars p.rounds.val e.rho.val first
+      decodeNative initial = first ∧ SumcheckGame.Runs 6 rfl P.witnessVars p.rounds.val e.rho.val first
         (decodeNative e.value) ∧
         decodeNative o.closed = (∑ i, witnessAt P values ch (e.rho.val.map decodeNative) i) +
           ∑ i, tableRow shape e.challenges (e.rho.val.map decodeNative) i ∧

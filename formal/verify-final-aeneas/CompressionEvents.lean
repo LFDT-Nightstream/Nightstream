@@ -31,10 +31,9 @@ def evaluationEvents (p : Proof) (e : verifier.Evaluations) : List Event :=
     .absorb (commitmentWords p.inverse_commitment)] ++
   (drawEvents (challengeList e.challenges) ++
   (roundEvents p.rounds.val e.rho.val ++
-  ([.absorb (extensionWords [p.witness_value]), .absorb (extensionWords p.inverse_values.val),
+  ([.absorb (extensionWords [p.witness_value]), .absorb (extensionWords [p.shared_inverse]),
     .absorb (extensionWords [p.key_part])] ++
-  (drawEvents e.column.val ++
-  (roundEvents p.key_rounds.val e.key_point.val ++ [.absorb (extensionWords [p.key_polynomial_value])])))))
+  (roundEvents p.key_rounds.val e.key_point.val ++ [.absorb (extensionWords [p.key_polynomial_value])]))))
 
 private theorem oneDraw {s mid finish : State} {x : Scalar} {ev : List Event}
     (h : ExpectedDraw s x mid) (tail : Steps mid ev finish) :
@@ -93,13 +92,13 @@ theorem afterStatements {start finish : State} {vk : key.VerificationKey} {st : 
     {p : Proof} {shape : layout.Layout} {e : verifier.Evaluations}
     (trace : EvaluationTrace start finish vk st p shape e) :
     ∃ s, absorb_statements start vk st = .ok s ∧ Steps s (evaluationEvents p e) finish := by
-  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,tau,_, statements, witness, lookup, inverse, _, _, _, _,
-    valW, valI, valK, _, _, finalK, _, taus, weights, witnessRounds, _, columns, keyRounds, _⟩ := trace
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, tau, _, statements,
+  witness, lookup, inverse, _, _, _, _, valW, valI, valK, _, finalK, _, taus, weights, witnessRounds, keyRounds, _⟩ := trace
   refine ⟨_, statements, ?_⟩
   have calls := absorbCommitment witness (lookupSteps lookup (absorbCommitment inverse
     (append (draws weights) (append (roundSteps witnessRounds)
       (absorbExtension valW (absorbExtension valI (absorbExtension valK
-        (append (draws columns) (append (roundSteps keyRounds) (absorbExtension finalK (.nil _)))))))))))
+        (append (roundSteps keyRounds) (absorbExtension finalK (.nil _))))))))))
   simpa only [evaluationEvents, taus, challengeList, oneValue, Aeneas.Std.Array.to_slice,
     Aeneas.Std.Array.make_val, Slice.from_val, List.cons_append, List.nil_append] using calls
 
@@ -122,10 +121,9 @@ def evaluationPlan (p : Proof) (tables spanVars : Nat) : List (Operation Unit) :
     .absorb (commitmentWords p.inverse_commitment)] ++
   (List.replicate (8 + 2*tables + spanVars) (.draw ()) ++
   (roundPlan p.rounds.val ++
-  ([.absorb (extensionWords [p.witness_value]), .absorb (extensionWords p.inverse_values.val),
+  ([.absorb (extensionWords [p.witness_value]), .absorb (extensionWords [p.shared_inverse]),
     .absorb (extensionWords [p.key_part])] ++
-  (List.replicate 2 (.draw ()) ++
-  (roundPlan p.key_rounds.val ++ [.absorb (extensionWords [p.key_polynomial_value])])))))
+  (roundPlan p.key_rounds.val ++ [.absorb (extensionWords [p.key_polynomial_value])]))))
 
 def proofMessages (keyBytes : List RandomOracle.Sponge.Byte) (claims : List Claim) (p : Proof) : Messages where
   key := keyBytes
@@ -134,7 +132,7 @@ def proofMessages (keyBytes : List RandomOracle.Sponge.Byte) (claims : List Clai
   inverse := p.inverse_commitment.val.map Nightstream.Frame.byteValue
   rounds := p.rounds.val.map fun r => extensionWords r.val
   witnessValue := extensionWords [p.witness_value]
-  inverseValues := extensionWords p.inverse_values.val
+  inverseValue := extensionWords [p.shared_inverse]
   keyWeight := extensionWords [p.key_part]
   keyRounds := p.key_rounds.val.map fun r => extensionWords r.val
   keyValue := extensionWords [p.key_polynomial_value]
@@ -180,15 +178,15 @@ theorem eraseEvaluations {start finish : State} {vk : key.VerificationKey} {st :
     (trace : EvaluationTrace start finish vk st p shape e) :
     ∃ n, ns_compress.statement_tables Statement.Insts.Ns_compressCheckClaim st = .ok n ∧
       (evaluationEvents p e).map erase = evaluationPlan p n.val shape.table_witness_vars.val := by
-  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-    witnessRounds, columns, _, keyRounds, n, tables, xi, lam, beta⟩ := trace
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _,
+  _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, witnessRounds, keyRounds, n, tables, xi, lam, beta⟩ := trace
   have psi : e.challenges.psi.val.length = 4 := e.challenges.psi.property
   have count : (challengeList e.challenges).length = 8 + 2*n.val + shape.table_witness_vars.val := by
     simp only [challengeList, List.length_append, List.length_cons, List.length_nil,
       psi, xi, lam, beta]
     omega
   exact ⟨n, tables, by simp [evaluationEvents, evaluationPlan, List.map_append, erase,
-    eraseBatch, eraseRounds witnessRounds, eraseRounds keyRounds, count, columns]⟩
+    eraseBatch, eraseRounds witnessRounds, eraseRounds keyRounds, count]⟩
 
 #print axioms evaluations
 #print axioms eraseEvaluations

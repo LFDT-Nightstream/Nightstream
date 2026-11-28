@@ -34,7 +34,8 @@ extract nightstream-fprime compiler-port compile_port
 
 validate=formal/nightstream-fprime/scripts/validate.sh
 bash "$validate" build NightstreamFPrime.Spec.Compression.Production \
-    NightstreamFPrime.Spec.Compression.Verifier.OpeningRequests NightstreamFPrime.Export.BoundedDepth.CompressionSponge \
+    NightstreamFPrime.Spec.Compression.Verifier.OpeningRequests NightstreamFPrime.Spec.Compression.Verifier.LookupWeights \
+    NightstreamFPrime.Export.BoundedDepth.CompressionSponge \
     NightstreamFPrime.Export.BoundedDepth.FinalHistory NightstreamFPrime.Export.BoundedDepth.SlotRuns \
     NightstreamFPrime.Export.BoundedDepth.RowsParity \
     NightstreamFPrime.Spec.Compression.Verifier.Honest
@@ -46,7 +47,7 @@ compile() {
 compile VerifyFinal "$work"
 compile CompilePackages "$work"
 compile CompilePort "$work"
-for module_name in SourceResult NativeLayout ReferencePackageSelection SlotDecoding TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
+for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelection SlotDecoding TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
     TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort HeapOrder PortRows CompilerPush CompilerRow CompilerTraversal PriorDigest FreshDigest CanonicalLane CompressionDraws \
     AkitaOpeningAdapter TranscriptEvents ClaimRows TerminalFactors TerminalCountEquality TerminalUseClaims \
     MatrixGroups TerminalPadding MatrixKernelCall MatrixDispatch TerminalInverse TerminalTables TerminalWeight \

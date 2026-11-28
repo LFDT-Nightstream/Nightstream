@@ -83,7 +83,7 @@ def IdealStart (st : Slice ns_compress.Statement) (slots : List (ClaimRows.CE ×
       let P := Production.params key matrices (fun i => (slots.get i).2.val) (sourceLayout shape witness counts)
       let ch := ClaimedSumModel.challenges e.challenges xi lam beta freshXi freshLam
       let ideal := Verifier.claimedSum P (fun i => (rows i).values) ch
-      decodeNative initial = ideal ∧ SumcheckGame.Runs 3 rfl P.witnessVars p.rounds.val e.rho.val ideal
+      decodeNative initial = ideal ∧ SumcheckGame.Runs 6 rfl P.witnessVars p.rounds.val e.rho.val ideal
         (decodeNative e.value)
 
 theorem of_typed {st : Slice ns_compress.Statement} {slots : List (ClaimRows.CE × U64)}

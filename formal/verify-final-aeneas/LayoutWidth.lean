@@ -50,7 +50,7 @@ private theorem acceptedShape {s : Statement} {c} (claim : Statement.impl.claim 
   obtain ⟨_, _, tested⟩ := returned tested
   obtain ⟨_, _, tested⟩ := returned tested
   obtain ⟨_, _, tested⟩ := returned tested
-  split at tested <;> try simp at tested
+  split at tested <;> simp at tested
   obtain ⟨_, _, tested⟩ := returned tested
   split at tested <;> try simp at tested
   split at tested <;> try simp at tested
@@ -59,7 +59,7 @@ private theorem acceptedShape {s : Statement} {c} (claim : Statement.impl.claim 
   rename_i rowCount
   obtain ⟨cols, read, tested⟩ := returned tested
   simp only [lift, bind_ok] at tested
-  split at tested <;> try simp at tested
+  split at tested <;> simp at tested
   rename_i prod
   split at tested <;> try simp at tested
   rename_i bits

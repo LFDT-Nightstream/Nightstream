@@ -126,22 +126,19 @@ theorem of_success {st : Slice Statement} {ch : weights.Challenges} {initial : N
     (h : claimed_sum st ch = .ok initial) :
     ∃ values, List.Forall₂ (TargetValue ch) st.val values ∧ decodeNative initial =
       (∑ i : Fin values.length, decodeNative ch.mu ^ i.val * values[i.val]) +
-        (ch.psi.val.map decodeNative).sum * (ch.xi.val.map decodeNative).sum := by
+        (ch.xi.val.map decodeNative).sum := by
   unfold claimed_sum at h
-  simp only [coordinate_projection, lift, bind_ok] at h
+  simp only [coordinate_projection, bind_ok] at h
   obtain ⟨targets, batched, h⟩ := returned h
-  obtain ⟨ps, psi, h⟩ := returned h
   obtain ⟨xs, xi, h⟩ := returned h
-  obtain ⟨lookup, mul, h⟩ := returned h
   obtain ⟨total, add, converted⟩ := returned h
   obtain ⟨vs, rel, eq⟩ := targets_loop st ch _ st.len targets (by rfl) batched
   simp only [Slice.len_val, Slice.length, List.take_length] at rel
   refine ⟨vs, rel, ?_⟩
-  rw [decode_coordinate converted, decode_word_add add, decode_word_mul mul, coordinate_sum _ _ psi,
-    coordinate_sum _ _ xi, eq]
+  rw [decode_coordinate converted, decode_word_add add, coordinate_sum _ _ xi, eq]
   change horner vs (decodeNative ch.mu) 0 + _ = _
   rw [horner_eq]
-  simp only [Array.to_slice, alloc.vec.Vec.deref, Slice.from_val]
+  simp only [alloc.vec.Vec.deref, Slice.from_val]
 
 private theorem transfer {α : Type} {rows : List α} {values : List K} {R : α → K → Prop}
     (rel : List.Forall₂ R rows values) (mu : K) (f : Fin rows.length → K)
@@ -157,7 +154,7 @@ theorem sum_eq {st : Slice Statement} {ch : weights.Challenges} {initial : Nativ
     (h : claimed_sum st ch = .ok initial) (f : Fin st.val.length → K)
     (each : ∀ i v, TargetValue ch (st.val.get i) v → v = f i) :
     decodeNative initial = (∑ i : Fin st.val.length, decodeNative ch.mu ^ i.val * f i) +
-      (ch.psi.val.map decodeNative).sum * (ch.xi.val.map decodeNative).sum := by
+      (ch.xi.val.map decodeNative).sum := by
   obtain ⟨_, ordered, value⟩ := of_success h
   rw [value, transfer ordered _ f each]
 

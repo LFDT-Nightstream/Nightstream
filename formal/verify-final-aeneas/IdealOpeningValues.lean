@@ -80,7 +80,7 @@ run_cmd do
             ``Nightstream.IdealOpeningValues.requestCheck_allows_wrong_key_value] do
     let deps ← liftCoreM <| collectAxioms n
     let sourceTypes := if n == ``Nightstream.IdealOpeningValues.checkedRequests_iff then
-      [``nightstream.alloc.sync.Arc, ``ns_compress.akita.Schedules, ``ns_compress.layout.Cells,
+      [``nightstream.alloc.rcs.arc.Arc, ``ns_compress.akita.Schedules, ``ns_compress.layout.Cells,
        ``ns_compress.akita.verifier.Verifier, ``nightstream.std.sync.once_lock.OnceLock]
       else []
     let extra := deps.toList.filter fun ax => !allowed.contains ax && !sourceTypes.contains ax

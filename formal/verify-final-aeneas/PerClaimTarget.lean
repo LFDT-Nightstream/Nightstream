@@ -361,8 +361,8 @@ run_cmd do
     let extra := deps.toList.filter (!allowed.contains ·)
     unless extra.isEmpty do throwError m!"Unexpected assumptions in {thm}: {extra}"
   for (thm, allowed) in [(``address_eq, foundations), (``base_loop, foundations),
-      (``extension_loop, foundations), (``equation_eq, ``alloc.sync.Arc :: foundations),
-      (``batch_loop_eq, ``alloc.sync.Arc :: foundations)] do
+      (``extension_loop, foundations), (``equation_eq, ``alloc.rcs.arc.Arc :: foundations),
+      (``batch_loop_eq, ``alloc.rcs.arc.Arc :: foundations)] do
     let deps ← liftCoreM <| collectAxioms thm
     let extra := deps.toList.filter (!allowed.contains ·)
     unless extra.isEmpty do throwError m!"Unexpected assumptions in {thm}: {extra}"

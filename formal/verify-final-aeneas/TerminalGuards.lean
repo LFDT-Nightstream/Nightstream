@@ -16,25 +16,26 @@ theorem key {claim scale polynomial weight} (h : verifier.key_agrees claim scale
   obtain ⟨_, total, h⟩ := returned h
   exact (decode_word_agrees h).symm.trans (by rw [decode_word_mul total, decode_word_mul product]; rfl)
 
-theorem main {claim proof matrices closed inverse scaled check sum}
-    (h : verifier.main_agrees claim proof matrices closed inverse scaled check sum = .ok true) :
+theorem main {claim proof matrices closed low denominator numerator check sum}
+    (h : verifier.main_agrees claim proof matrices closed low denominator numerator check sum = .ok true) :
     decodeNative claim = decodeNative proof.witness_value *
-      (decodeNative proof.key_part + decodeNative matrices + decodeNative closed - decode check * decode inverse) +
-      decode check * decode scaled + decode sum * decode inverse := by
+      (decodeNative proof.key_part + decodeNative matrices + decodeNative closed) +
+      (decodeNative low * decodeNative proof.shared_inverse) * (decode check * decode denominator + decode sum * decode numerator) := by
   unfold verifier.main_agrees at h
   simp only [coordinate_projection, bind_ok] at h
   obtain ⟨_, w1, h⟩ := returned h
   obtain ⟨_, w2, h⟩ := returned h
-  obtain ⟨_, ci, h⟩ := returned h
-  obtain ⟨_, diff, h⟩ := returned h
-  obtain ⟨_, prod, h⟩ := returned h
-  obtain ⟨_, cs, h⟩ := returned h
-  obtain ⟨_, s1, h⟩ := returned h
-  obtain ⟨_, si, h⟩ := returned h
-  obtain ⟨_, s2, h⟩ := returned h
+  obtain ⟨_, inverse, h⟩ := returned h
+  obtain ⟨_, product, h⟩ := returned h
+  obtain ⟨_, checked, h⟩ := returned h
+  obtain ⟨_, summed, h⟩ := returned h
+  obtain ⟨_, lookupSum, h⟩ := returned h
+  obtain ⟨_, weighted, h⟩ := returned h
+  obtain ⟨_, total, h⟩ := returned h
   exact (decode_word_agrees h).symm.trans (by
-    rw [decode_word_add s2, decode_word_add s1, decode_word_mul si, decode_word_mul cs,
-      decode_word_mul prod, decode_word_sub diff, decode_word_add w2, decode_word_add w1, decode_word_mul ci]
+    rw [decode_word_add total, decode_word_mul product, decode_word_add w2, decode_word_add w1,
+      decode_word_mul weighted, decode_word_mul inverse, decode_word_add lookupSum,
+      decode_word_mul checked, decode_word_mul summed]
     rfl)
 
 private abbrev Native := p3_field.extension.binomial_extension.BinomialExtensionField
@@ -45,8 +46,8 @@ structure Operands (e : verifier.Evaluations) (shape : layout.Layout) (st : Slic
   keyWeight : Native
   suffix : Slice Native
   low : Native
-  inverse : akita.requests.Word
-  scaled : akita.requests.Word
+  denominator : akita.requests.Word
+  numerator : akita.requests.Word
   check : akita.requests.Word
   sum : akita.requests.Word
   closed : Native
@@ -56,15 +57,15 @@ structure Operands (e : verifier.Evaluations) (shape : layout.Layout) (st : Slic
   readSuffix : alloc.vec.Vec.index (core.slice.index.SliceIndexRangeFromUsizeSlice Native) e.rho
     ⟨shape.table_witness_vars⟩ = .ok suffix
   lowAt : layout.CellSlice.selector ⟨0#usize, 0#usize⟩ suffix = .ok low
-  inverseAt : verifier.inverse_weights e.challenges p.inverse_values low = .ok (inverse, scaled)
+  lookupAt : verifier.lookup_weights e.challenges p.witness_value = .ok (denominator, numerator)
   tableAt : verifier.table_weights shape e.challenges e.rho.deref = .ok (check, sum)
   closedAt : weights.closed_part st shape e.challenges uses e.rho.deref = .ok (.Ok closed)
   matrixAt : weights.matrix_part st e.challenges uses = .ok (.Ok matrices)
   keyEquation : decodeNative e.key_claim =
     decodeNative e.scale * decodeNative p.key_polynomial_value * decodeNative keyWeight
   mainEquation : decodeNative e.value = decodeNative p.witness_value *
-      (decodeNative p.key_part + decodeNative matrices + decodeNative closed - decode check * decode inverse) +
-      decode check * decode scaled + decode sum * decode inverse
+      (decodeNative p.key_part + decodeNative matrices + decodeNative closed) +
+      (decodeNative low * decodeNative p.shared_inverse) * (decode check * decode denominator + decode sum * decode numerator)
 
 theorem checked {e : verifier.Evaluations} {start shape st p times}
     (h : e.check start shape st p = .ok (.Ok times)) : Nonempty (Operands e shape st p) := by
@@ -78,7 +79,7 @@ theorem checked {e : verifier.Evaluations} {start shape st p times}
     dsimp only at h
     obtain ⟨suffix, readSuffix, h⟩ := returned h
     obtain ⟨low, lowAt, h⟩ := returned h
-    obtain ⟨⟨inverse, scaled⟩, inverseAt, h⟩ := returned h
+    obtain ⟨⟨denominator, numerator⟩, lookupAt, h⟩ := returned h
     obtain ⟨⟨check, sum⟩, tableAt, h⟩ := returned h
     obtain ⟨closedResult, closedAt, h⟩ := returned h
     cases closedResult with
@@ -97,8 +98,8 @@ theorem checked {e : verifier.Evaluations} {start shape st p times}
         cases accepted with
         | false => simp at h
         | true =>
-          exact ⟨⟨uses, keyWeight, suffix, low, inverse, scaled, check, sum, closed, matrices,
-            madeUses, weighedKey, readSuffix, lowAt, inverseAt, tableAt, closedAt, matrixAt,
+          exact ⟨⟨uses, keyWeight, suffix, low, denominator, numerator, check, sum, closed, matrices,
+            madeUses, weighedKey, readSuffix, lowAt, lookupAt, tableAt, closedAt, matrixAt,
             key keyOk, main mainOk⟩⟩
 
 end Nightstream.TerminalGuards

@@ -107,15 +107,15 @@ theorem pointLength {start finish : Sponge} {vk : key.VerificationKey} {st : Sli
     {p : Proof} {shape : layout.Layout} {e : verifier.Evaluations}
     (h : verifier.read_evaluations start vk st p shape = .ok (.Ok e, finish)) :
     (e.rho.val.map decodeNative).length = shape.witness_vars.val := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-    main, _⟩ := read_evaluations_trace _ _ _ _ _ _ _ h
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _,
+  _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, main, _⟩ := read_evaluations_trace _ _ _ _ _ _ _ h
   rw [List.length_map]
   exact (pointCount main).trans (readCounts h).1
 
 def Both (st : Slice Statement) (p : Proof) (shape : layout.Layout) (e : verifier.Evaluations) : Prop :=
   ∃ initial blocks lanes, claimed_sum st e.challenges = .ok initial ∧
     shape.key_block_vars = .ok blocks ∧ layout.LANE_VARS = .ok lanes ∧
-    Runs 3 rfl shape.witness_vars.val p.rounds.val e.rho.val (decodeNative initial) (decodeNative e.value) ∧
+    Runs 6 rfl shape.witness_vars.val p.rounds.val e.rho.val (decodeNative initial) (decodeNative e.value) ∧
     Runs 2 rfl (lanes.wrapping_add blocks).val p.key_rounds.val e.key_point.val
       (decodeNative p.key_part) (decodeNative e.key_claim)
 
@@ -123,9 +123,9 @@ theorem of_read {start finish : Sponge} {vk : key.VerificationKey} {st : Slice S
     {p : Proof} {shape : layout.Layout} {e : verifier.Evaluations}
     (h : verifier.read_evaluations start vk st p shape = .ok (.Ok e, finish)) : Both st p shape e := by
   obtain ⟨mainCount, blocks, lanes, hb, hl, keyCount⟩ := readCounts h
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, initial, _, _, _, _, _, _, hi, _, _, _, _, _, _, _, _, _, _,
-    main, _, _, key, _⟩ := read_evaluations_trace _ _ _ _ _ _ _ h
-  exact ⟨initial, blocks, lanes, hi, hb, hl, mainCount ▸ runs_of_checked main 3 rfl,
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, initial, _,
+  _, _, _, _, _, hi, _, _, _, _, _, _, _, _, _, main, key, _⟩ := read_evaluations_trace _ _ _ _ _ _ _ h
+  exact ⟨initial, blocks, lanes, hi, hb, hl, mainCount ▸ runs_of_checked main 6 rfl,
     keyCount ▸ runs_of_checked key 2 rfl⟩
 
 open Lean Elab Command in

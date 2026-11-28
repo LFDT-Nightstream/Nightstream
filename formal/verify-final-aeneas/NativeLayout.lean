@@ -316,8 +316,8 @@ theorem fromLayout {pkg : bounded_depth.StepPackage} {out : LogicalLayout}
   rw [show (0#usize).val = 0 by rfl, List.drop_zero, baseEq] at sizeEq
   obtain ⟨zs, zed, h⟩ := returned h
   obtain ⟨ws, wed, h⟩ := returned h
-  have zfill := alloc.vec.from_elem_spec core.clone.CloneU32 0#u32 size rfl
-  have wfill := alloc.vec.from_elem_spec core.clone.CloneU8 0#u8 size rfl
+  have zfill := alloc.vec.from_elem_global_spec core.clone.CloneU32 0#u32 size rfl
+  have wfill := alloc.vec.from_elem_global_spec core.clone.CloneU8 0#u8 size rfl
   rw [zed, WP.spec_ok] at zfill
   rw [wed, WP.spec_ok] at wfill
   obtain ⟨⟨ss,sw⟩, init, h⟩ := returned h

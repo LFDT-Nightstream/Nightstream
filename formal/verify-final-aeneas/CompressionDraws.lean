@@ -671,7 +671,7 @@ def oneValue (x : Scalar) := Array.to_slice (Array.make 1#usize [x])
 
 def EvaluationTrace (start finish : Sponge) (vk : key.VerificationKey)
     (st : Slice Statement) (p : Proof) (shape : layout.Layout) (e : verifier.Evaluations) : Prop :=
-  ∃ s₁ s₂ s₃ s₄ s₅ s₆ s₇ s₈ s₉ s₁₀ s₁₁ tau initial,
+  ∃ s₁ s₂ s₃ s₄ s₅ s₆ s₇ s₈ s₉ s₁₁ tau initial,
     absorb_statements start vk st = .ok s₁ ∧
     transcript.absorb_bytes s₁ (alloc.vec.Vec.deref p.witness_commitment) = .ok s₂ ∧
     lookup_challenges s₂ = .ok (tau, s₃) ∧
@@ -681,10 +681,9 @@ def EvaluationTrace (start finish : Sponge) (vk : key.VerificationKey)
     claimed_sum st e.challenges = .ok initial ∧
     sumcheck.verify s₅ (alloc.vec.Vec.deref p.rounds) initial = .ok (.Ok (e.rho, e.value), s₆) ∧
     transcript.absorb_extension s₆ (oneValue p.witness_value) = .ok s₇ ∧
-    transcript.absorb_extension s₇ (Array.to_slice p.inverse_values) = .ok s₈ ∧
+    transcript.absorb_extension s₇ (oneValue p.shared_inverse) = .ok s₈ ∧
     transcript.absorb_extension s₈ (oneValue p.key_part) = .ok s₉ ∧
-    transcript.challenges s₉ 2#usize = .ok (e.column, s₁₀) ∧
-    sumcheck.verify s₁₀ (alloc.vec.Vec.deref p.key_rounds) p.key_part =
+    sumcheck.verify s₉ (alloc.vec.Vec.deref p.key_rounds) p.key_part =
       .ok (.Ok (e.key_point, e.key_claim), s₁₁) ∧
     transcript.absorb_extension s₁₁ (oneValue p.key_polynomial_value) = .ok finish ∧
     (∃ first middle second, s₂.read_coin_v1_2 = .ok (first, middle) ∧
@@ -694,8 +693,7 @@ def EvaluationTrace (start finish : Sponge) (vk : key.VerificationKey)
     Draws s₄ ([e.challenges.omega, e.challenges.delta, e.challenges.gamma, e.challenges.mu] ++
       e.challenges.psi.val ++ e.challenges.xi.val ++ e.challenges.lambda.val ++ e.challenges.beta.val) s₅ ∧
     CheckedRounds s₅ p.rounds.val e.rho.val (decodeNative initial) s₆ (decodeNative e.value) ∧
-    e.column.val.length = 2 ∧ Draws s₉ e.column.val s₁₀ ∧
-    CheckedRounds s₁₀ p.key_rounds.val e.key_point.val (decodeNative p.key_part) s₁₁ (decodeNative e.key_claim) ∧
+    CheckedRounds s₉ p.key_rounds.val e.key_point.val (decodeNative p.key_part) s₁₁ (decodeNative e.key_claim) ∧
     ∃ n, ns_compress.statement_tables Statement.Insts.Ns_compressCheckClaim st = .ok n ∧ e.challenges.xi.val.length = n.val ∧
       e.challenges.lambda.val.length = n.val ∧ e.challenges.beta.val.length = shape.table_witness_vars.val
 
@@ -735,7 +733,6 @@ theorem read_evaluations_trace (start finish : Sponge) (vk : key.VerificationKey
       obtain ⟨s₇, hi, h⟩ := returned h
       obtain ⟨s₈, hj, h⟩ := returned h
       obtain ⟨s₉, hk, h⟩ := returned h
-      obtain ⟨⟨col, s₁₀⟩, hl, h⟩ := returned h
       obtain ⟨⟨rk, s₁₁⟩, hm, h⟩ := returned h
       cases rk with
       | Err err => simp [core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual] at h
@@ -744,13 +741,11 @@ theorem read_evaluations_trace (start finish : Sponge) (vk : key.VerificationKey
         change (Std.bind (ok _) _) = _ at h
         rw [Std.bind_ok] at h
         obtain ⟨s₁₂, hn, h⟩ := returned h
-        unfold layout.LOOKUP_VARS at hl
         cases Result.ok_injective h
         obtain ⟨tauEq, weights, counts⟩ := weight_draws _ _ _ _ _ _ he
-        obtain ⟨count, columns⟩ := batch _ _ _ _ hl
-        exact ⟨s₁, s₂, s₃, s₄, s₅, s₆, s₇, s₈, s₉, s₁₀, s₁₁, tau, initial,
-          ha, hb, hc, hd, he, hf, hg, hh, hi, hj, hk, hl, hm, hn, lookup_draws _ _ _ hc, tauEq, weights,
-          by simpa [alloc.vec.Vec.deref] using checkedRounds _ _ _ _ _ _ hh, count, columns,
+        exact ⟨s₁, s₂, s₃, s₄, s₅, s₆, s₇, s₈, s₉, s₁₁, tau, initial,
+          ha, hb, hc, hd, he, hf, hg, hh, hi, hj, hk, hm, hn, lookup_draws _ _ _ hc, tauEq, weights,
+          by simpa [alloc.vec.Vec.deref] using checkedRounds _ _ _ _ _ _ hh,
           by simpa [alloc.vec.Vec.deref] using checkedRounds _ _ _ _ _ _ hm, counts⟩
 
 end CompressionTrace

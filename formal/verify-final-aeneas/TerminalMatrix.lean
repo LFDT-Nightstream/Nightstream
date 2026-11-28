@@ -99,9 +99,10 @@ private theorem widths {n : ℕ} {shape st size} (dims : TerminalLayout.MatrixIn
   rw [w]
   rfl
 
-private theorem compare (v w k m c m' check inv scaled sum : K)
-    (guard : v = w * (k+m+c-check*inv) + check*scaled + sum*inv) :
-    v = w * (k+m'+c-check*inv) + check*scaled + sum*inv ↔ w = 0 ∨ m = m' := by
+private theorem compare {n : ℕ} (poles weights : Fin n → K) (v w k m c m' check inv sum : K)
+    (guard : v = Verifier.mainSummand poles weights w (k+m+c) check inv sum) :
+    v = Verifier.mainSummand poles weights w (k+m'+c) check inv sum ↔ w = 0 ∨ m = m' := by
+  unfold Verifier.mainSummand at guard ⊢
   rw [guard, ← sub_eq_zero, show _ - _ = w*(m-m') by ring, mul_eq_zero, sub_eq_zero]
 
 set_option maxHeartbeats 2000000 in
@@ -119,17 +120,14 @@ theorem production_iff {n : ℕ} {st : Slice Statement} {shape : layout.Layout} 
       (shape.cells.val.get (i.cast size.symm)).blocks.val) :
     let L := TerminalLayout.forSlots shape size
     let P := Production.params key (fun i => (relations (which pc i)).matrices) depths L
-    let vf := Production.verifierData key relations (which pc) depths L (shape.inverse_vars.val - (shape.table_witness_vars.val+2))
+    let vf := Production.verifierData key relations (which pc) depths L (shape.inverse_vars.val - shape.table_witness_vars.val)
     let cs := ClaimedSumModel.challenges e.challenges xi lam beta freshXi freshLam
     let vals : Verifier.Statement P := fun i => (rows i).values
     let taus := fun k : Fin 4 => TerminalFactors.tau e.challenges.taus.val k
     let rho := e.rho.val.map decodeNative
-    let inv := Verifier.lowAt P rho * ∑ k : Fin 4, Verifier.Challenges.psi (P:=P) cs k * TerminalFactors.ext p.inverse_values.val k
-    let scaled := Verifier.lowAt P rho * ∑ k : Fin 4, Verifier.Challenges.psi (P:=P) cs k *
-      algebraMap F K (taus k) * TerminalFactors.ext p.inverse_values.val k
-    decodeNative e.value = decodeNative p.witness_value *
-        (decodeNative p.key_part + vf.matrixPart vals cs rho + Verifier.closedPart P vals taus cs rho -
-          Verifier.checkAt P cs rho * inv) + Verifier.checkAt P cs rho * scaled + Verifier.sumAt P cs rho * inv ↔
+    decodeNative e.value = Verifier.mainSummand (fun k => algebraMap F K (taus k)) (Verifier.Challenges.psi (P := P) cs)
+      (decodeNative p.witness_value) (decodeNative p.key_part + vf.matrixPart vals cs rho + Verifier.closedPart P vals taus cs rho)
+      (Verifier.checkAt P cs rho) (Verifier.lowAt P rho * decodeNative p.shared_inverse) (Verifier.sumAt P cs rho) ↔
       decodeNative p.witness_value = 0 ∨ decodeNative o.matrices = Verifier.matrixTrue P vals cs rho := by
   let L := TerminalLayout.forSlots shape size
   let M := fun i : Fin (n+1) => (relations (which pc i)).matrices
@@ -150,10 +148,10 @@ theorem production_iff {n : ℕ} {st : Slice Statement} {shape : layout.Layout} 
   have result := closed.trans same
   dsimp only
   have matrix := Production.verifierData_matrixSpec key relations (which pc) depths L
-    (shape.inverse_vars.val - (shape.table_witness_vars.val+2)) values cs rho (SumcheckGame.pointLength read)
+    (shape.inverse_vars.val - shape.table_witness_vars.val) values cs rho (SumcheckGame.pointLength read)
   erw [matrix]
   rw [result] at main
-  exact compare _ _ _ _ _ _ _ _ _ _ main
+  exact compare _ _ _ _ _ _ _ _ _ _ _ main
 
 open Lean Elab Command in
 run_cmd do

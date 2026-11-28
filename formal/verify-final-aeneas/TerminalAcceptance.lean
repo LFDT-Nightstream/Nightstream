@@ -10,9 +10,10 @@ open scoped Production
 noncomputable section
 namespace Nightstream.TerminalReplay
 
-private theorem comparison (w k r c m h check inv scaled sum : K) :
-    w * (k + r + c - check * inv) + check * scaled + sum * inv =
-      w * (k + m + h - check * inv) + check * scaled + sum * inv ↔ w = 0 ∨ r + c = m + h := by
+private theorem comparison {n : ℕ} (poles weights : Fin n → K) (w k r c m h check inv sum : K) :
+    Verifier.mainSummand poles weights w (k + r + c) check inv sum =
+      Verifier.mainSummand poles weights w (k + m + h) check inv sum ↔ w = 0 ∨ r + c = m + h := by
+  unfold Verifier.mainSummand
   rw [← sub_eq_zero, show _ - _ = w * ((r+c)-(m+h)) by ring, mul_eq_zero, sub_eq_zero]
 
 theorem accepts_iff {n : ℕ} {shape st p} {e : verifier.Evaluations} (o : TerminalGuards.Operands e shape st p)
@@ -27,11 +28,10 @@ theorem accepts_iff {n : ℕ} {shape st p} {e : verifier.Evaluations} (o : Termi
     let rho := e.rho.val.map decodeNative
     let kp := e.key_point.val.map decodeNative
     let taus := fun k : Fin 4 => TerminalFactors.tau e.challenges.taus.val k
-    let vals : Verifier.Values K := (decodeNative p.witness_value, TerminalFactors.ext p.inverse_values.val,
+    let vals : Verifier.Values K := (decodeNative p.witness_value, decodeNative p.shared_inverse,
       decodeNative p.key_part)
-    ∀ (vf : Verifier.VerifierData P) (statement : Verifier.Statement P) (W V : ℕ → F)
-        (col : Fin vf.columnVars → K),
-      Verifier.Accepts vf statement W V taus ch rho (decodeNative e.value) vals col kp
+    ∀ (vf : Verifier.VerifierData P) (statement : Verifier.Statement P) (W V : ℕ → F),
+      Verifier.Accepts vf statement W V taus ch rho (decodeNative e.value) vals kp
           (decodeNative e.key_claim) (decodeNative p.key_polynomial_value) ↔
         Verifier.Shaped P statement ∧
         (∀ c, (P.shape c).lookup = true → ∀ k, ∀ v < 2 * (P.shape c).bound + 1,
@@ -41,19 +41,19 @@ theorem accepts_iff {n : ℕ} {shape st p} {e : verifier.Evaluations} (o : Termi
         decodeNative p.key_polynomial_value = Lib.mle (kp ++ Algebra.rowPoint P.rowVars (Verifier.Challenges.omega (P:=P) ch))
           (Algebra.keyTable P.lanes P.keyBlockVars P.rows (fun i j h => algebraMap F K (P.key i j h))) ∧
         vals.1 = Lib.mle rho (fun x => algebraMap F K (W x)) ∧
-        Lib.mle (List.ofFn col) vals.2.1 =
-          Lib.mle (rho.take P.spanVars ++ List.ofFn col ++ List.replicate vf.zeros 0) (fun x => algebraMap F K (V x)) := by
+        vals.2.1 =
+          Lib.mle (rho.take P.spanVars ++ List.replicate vf.zeros 0) (fun x => algebraMap F K (V x)) := by
   dsimp only
-  intro vf statement W V col
+  intro vf statement W V
   have hk := key_equation o row size dims xi lam beta key entries depths freshXi freshLam
   have hm := TerminalFactors.main_equation o size tags xi lam beta key (dims.matrices entries)
     depths freshXi freshLam
   dsimp only [TerminalFactors.Equation] at hm
   constructor
   · rintro ⟨s, t, _, _, main, openings⟩
-    exact ⟨s, t, (comparison _ _ _ _ _ _ _ _ _ _).mp (hm.symm.trans main), openings⟩
+    exact ⟨s, t, (comparison _ _ _ _ _ _ _ _ _ _ _).mp (hm.symm.trans main), openings⟩
   · rintro ⟨s, t, remaining, openings⟩
-    exact ⟨s, t, row.1, hk, hm.trans ((comparison _ _ _ _ _ _ _ _ _ _).mpr remaining), openings⟩
+    exact ⟨s, t, row.1, hk, hm.trans ((comparison _ _ _ _ _ _ _ _ _ _ _).mpr remaining), openings⟩
 
 open NightstreamFPrime.Export.BoundedDepth.CompressionSponge (Claim)
 
@@ -75,14 +75,12 @@ def AtPoint (slots : List (ClaimRows.CE × U64)) (st : Slice Statement) (typed :
       let rho := e.rho.val.map decodeNative
       let statement := fun i => (rows i).values
       let taus := fun k : Fin 4 => TerminalFactors.tau e.challenges.taus.val k
-      let inv := Verifier.lowAt P rho * ∑ k : Fin 4, Verifier.Challenges.psi (P := P) ch k * TerminalFactors.ext p.inverse_values.val k
-      let scaled := Verifier.lowAt P rho * ∑ k : Fin 4, Verifier.Challenges.psi (P := P) ch k * algebraMap F K (taus k) * TerminalFactors.ext p.inverse_values.val k
       KeyEquation e p size dims xi lam beta key entries depths freshXi freshLam ∧
       decodeNative o.closed = Verifier.closedPart P statement taus ch rho ∧ TerminalClosed.NoTablePoles P taus ∧
       ∀ vf : Verifier.VerifierData P,
-        (decodeNative e.value = decodeNative p.witness_value *
-          (decodeNative p.key_part + vf.matrixPart statement ch rho + Verifier.closedPart P statement taus ch rho -
-            Verifier.checkAt P ch rho * inv) + Verifier.checkAt P ch rho * scaled + Verifier.sumAt P ch rho * inv) ↔
+        (decodeNative e.value = Verifier.mainSummand (fun k => algebraMap F K (taus k)) (Verifier.Challenges.psi (P := P) ch)
+      (decodeNative p.witness_value) (decodeNative p.key_part + vf.matrixPart statement ch rho + Verifier.closedPart P statement taus ch rho)
+      (Verifier.checkAt P ch rho) (Verifier.lowAt P rho * decodeNative p.shared_inverse) (Verifier.sumAt P ch rho)) ↔
           decodeNative p.witness_value = 0 ∨ decodeNative o.matrices = vf.matrixPart statement ch rho
 
 theorem atPoint {slots st typed p shape e} (source : TerminalClosed.TypedPart st slots typed p shape e)
@@ -104,12 +102,12 @@ theorem atPoint {slots st typed p shape e} (source : TerminalClosed.TypedPart st
   dsimp only [TerminalFactors.Equation] at hm
   rw [closed] at hm
   dsimp only
-  rw [hm, comparison]
-  apply or_congr_right
+  rw [hm]
   constructor
   · intro same
-    exact add_right_cancel same
-  · intro same
-    exact congrArg (· + _) same
+    have remaining := (comparison _ _ _ _ _ _ _ _ _ _ _).mp same
+    exact remaining.imp_right add_right_cancel
+  · intro remaining
+    exact (comparison _ _ _ _ _ _ _ _ _ _ _).mpr (remaining.imp_right (congrArg (· + _)))
 
 end Nightstream.TerminalReplay

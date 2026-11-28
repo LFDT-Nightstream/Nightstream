@@ -21,7 +21,7 @@ theorem okBind {α β : Type} {x : Result (core.result.Result α package.Package
 theorem loaded {light refresh : Slice U8} {pinned : Array U64 4#usize} {out : BoundedDepthPackages}
     (h : load_pinned_bounded_depth_packages light refresh pinned = .ok (.Ok out)) :
     out.identity = pinned ∧ out.light.circuit = 0#usize ∧ out.refresh.circuit = 1#usize ∧
-    ∃ l r, parse_atoms light = .ok (.Ok l) ∧ parse_atoms refresh = .ok (.Ok r) ∧
+    ∃ l r, atoms.parse light = .ok (.Ok l) ∧ atoms.parse refresh = .ok (.Ok r) ∧
       StepPackage.decode l = .ok (.Ok out.light) ∧ StepPackage.decode r = .ok (.Ok out.refresh) := by
   unfold load_pinned_bounded_depth_packages at h
   obtain ⟨⟨pair, left, right⟩, readPair, h⟩ := okBind h (by intro e; simp)
@@ -54,7 +54,7 @@ theorem readAt {α : Type} {xs : Slice α} {i : Usize} {v : α}
   unfold Slice.index_usize at h
   cases eq : xs.val[i.val]? <;> simp_all
 
-private theorem fieldsLength {v : serde_json.value.Value} {fields : Slice serde_json.value.Value}
+private theorem fieldsLength {v : atoms.AtomValue} {fields : Slice atoms.AtomValue}
     (h : package.json.exact_array v 9#usize (toStr "bounded-depth package") = .ok (.Ok fields)) :
     package.json.array v (toStr "bounded-depth package") = .ok (.Ok fields) ∧ fields.val.length = 9 := by
   unfold package.json.exact_array at h
@@ -66,14 +66,14 @@ private theorem fieldsLength {v : serde_json.value.Value} {fields : Slice serde_
   cases Result.ok.injEq.mp h
   exact ⟨hxs, by simpa [Slice.len] using length⟩
 
-def Routed (v : serde_json.value.Value) (out : StepPackage) : Prop :=
+def Routed (v : atoms.AtomValue) (out : StepPackage) : Prop :=
   ∃ fields pieces slots width, package.json.array v (toStr "bounded-depth package") = .ok (.Ok fields) ∧
     fields.val.length = 9 ∧ fields.val[5]? = some pieces ∧ fields.val[7]? = some slots ∧
     decode_pieces pieces = .ok (.Ok out.pieces) ∧ decode_slots slots = .ok (.Ok out.slots) ∧
     fields.val[2]? = some width ∧ package.json.usize_atom width (toStr "bounded-depth width") = .ok (.Ok out.width) ∧
     out.native = none
 
-theorem routed {v : serde_json.value.Value} {out : StepPackage}
+theorem routed {v : atoms.AtomValue} {out : StepPackage}
     (h : StepPackage.decode v = .ok (.Ok out)) : Routed v out := by
   unfold StepPackage.decode at h
   obtain ⟨fields, hFields, h⟩ := okBind h (by intro e; simp)
@@ -119,7 +119,7 @@ theorem embedded {light refresh : Slice U8} {out : artifacts.Embedded}
     let packages := out.packages
     packages.identity = BOUNDED_DEPTH_PACKAGES_IDENTITY ∧
     packages.light.circuit = 0#usize ∧ packages.refresh.circuit = 1#usize ∧
-    ∃ l r, parse_atoms light = .ok (.Ok l) ∧ parse_atoms refresh = .ok (.Ok r) ∧
+    ∃ l r, atoms.parse light = .ok (.Ok l) ∧ atoms.parse refresh = .ok (.Ok r) ∧
       StepPackage.decode l = .ok (.Ok packages.light) ∧ StepPackage.decode r = .ok (.Ok packages.refresh) ∧
       Routed l packages.light ∧ Routed r packages.refresh := by
   unfold artifacts.from_bytes at h

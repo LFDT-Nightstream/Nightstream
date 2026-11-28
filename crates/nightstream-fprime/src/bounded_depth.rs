@@ -1,6 +1,7 @@
 //! Lean `Export/BoundedDepth/StepPackage`.
 
 mod application;
+pub(crate) mod atoms;
 mod boolean;
 mod expand;
 mod field_lowering;
@@ -28,6 +29,7 @@ use crate::identity::append_value_preimage;
 use crate::package::json::{array, exact_array, usize_atom};
 use crate::package::{IdentityKind, PackageError, BLOCK_OUTPUTS, SBOX_ROWS};
 use crate::witness::{validate_witness_batch, validate_witness_batch_order, RawWitnessBatch, WitnessBatch};
+use atoms::AtomValue;
 
 const IDENTITY_DOMAIN: &[u8] = b"Nightstream/OptionB/packages/v1";
 pub const BOUNDED_DEPTH_PACKAGES_IDENTITY: [u64; 4] = [
@@ -207,7 +209,7 @@ impl StepPackage {
         })
     }
 
-    fn decode(value: &Value) -> Result<Self, PackageError> {
+    fn decode(value: &AtomValue) -> Result<Self, PackageError> {
         let fields = exact_array(value, 9, "bounded-depth package")?;
         let pieces = decode_pieces(&fields[5])?;
         let application = decode_region(&fields[8])?;
@@ -402,7 +404,7 @@ pub fn load_bounded_depth_packages(
     expected: [u64; 4],
 ) -> Result<BoundedDepthPackages, PackageError> {
     let (pair, light, refresh) = decode_pair(light, refresh)?;
-    let identity = bounded_depth_identity(&Value::Array(Vec::from(pair)))?;
+    let identity = bounded_depth_identity(&Value::Array(Vec::from(pair.map(AtomValue::into_json))))?;
     if identity != expected {
         return Err(PackageError::IdentityMismatch {
             kind: IdentityKind::Package,
@@ -432,9 +434,9 @@ pub fn load_pinned_bounded_depth_packages(
 
 const INVALID_CIRCUIT_INDICES: PackageError = PackageError::Malformed("bounded-depth circuit indices");
 
-fn decode_pair(light: &[u8], refresh: &[u8]) -> Result<([Value; 2], StepPackage, StepPackage), PackageError> {
-    let light_value = parse_atoms(light)?;
-    let refresh_value = parse_atoms(refresh)?;
+fn decode_pair(light: &[u8], refresh: &[u8]) -> Result<([AtomValue; 2], StepPackage, StepPackage), PackageError> {
+    let light_value = atoms::parse(light)?;
+    let refresh_value = atoms::parse(refresh)?;
     let light = StepPackage::decode(&light_value)?;
     let refresh = StepPackage::decode(&refresh_value)?;
     if light.circuit != 0 || refresh.circuit != 1 {
@@ -443,15 +445,15 @@ fn decode_pair(light: &[u8], refresh: &[u8]) -> Result<([Value; 2], StepPackage,
     Ok(([light_value, refresh_value], light, refresh))
 }
 
-fn decode_pieces(value: &Value) -> Result<Vec<Piece>, PackageError> {
+fn decode_pieces(value: &AtomValue) -> Result<Vec<Piece>, PackageError> {
     decode_list(value, "bounded-depth pieces")
 }
 
 trait PackageItem: Sized {
-    fn decode(value: &Value) -> Result<Self, PackageError>;
+    fn decode(value: &AtomValue) -> Result<Self, PackageError>;
 }
 
-fn decode_list<T: PackageItem>(value: &Value, location: &'static str) -> Result<Vec<T>, PackageError> {
+fn decode_list<T: PackageItem>(value: &AtomValue, location: &'static str) -> Result<Vec<T>, PackageError> {
     let array = array(value, location)?;
     let mut out = Vec::new();
     let mut i = 0;
@@ -471,7 +473,7 @@ fn decode_list<T: PackageItem>(value: &Value, location: &'static str) -> Result<
     }
 }
 
-fn decode_slot(run: &Value) -> Result<(usize, usize, u8), PackageError> {
+fn decode_slot(run: &AtomValue) -> Result<(usize, usize, u8), PackageError> {
     let pair = exact_array(run, 2, "bounded-depth slot run")?;
     let tail = exact_array(&pair[1], 2, "bounded-depth slot run")?;
     let kind = usize_atom(&tail[1], "bounded-depth slot kind")?;
@@ -483,7 +485,7 @@ fn decode_slot(run: &Value) -> Result<(usize, usize, u8), PackageError> {
     Ok((start, count, kind as u8))
 }
 
-fn decode_slots(value: &Value) -> Result<Vec<(usize, usize, u8)>, PackageError> {
+fn decode_slots(value: &AtomValue) -> Result<Vec<(usize, usize, u8)>, PackageError> {
     let slots = array(value, "bounded-depth slots")?;
     let mut runs = Vec::new();
     let mut i = 0;
@@ -503,11 +505,15 @@ fn decode_slots(value: &Value) -> Result<Vec<(usize, usize, u8)>, PackageError> 
     }
 }
 
-fn decode_witness(value: &Value, local_start: usize, first_fresh: usize) -> Result<Vec<WitnessBatch>, PackageError> {
+fn decode_witness(
+    value: &AtomValue,
+    local_start: usize,
+    first_fresh: usize,
+) -> Result<Vec<WitnessBatch>, PackageError> {
     let witness = array(value, "bounded-depth witness")?
         .iter()
         .map(|raw| {
-            let raw: RawWitnessBatch = serde_json::from_value(raw.clone())?;
+            let raw: RawWitnessBatch = serde_json::from_value(raw.to_json())?;
             validate_witness_batch(raw, local_start, first_fresh, 0, first_fresh)
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -515,7 +521,7 @@ fn decode_witness(value: &Value, local_start: usize, first_fresh: usize) -> Resu
     Ok(witness)
 }
 
-fn decode_region(value: &Value) -> Result<Region, PackageError> {
+fn decode_region(value: &AtomValue) -> Result<Region, PackageError> {
     let mut region = [0; 5];
     let mut rest = value;
     for (index, word) in region.iter_mut().enumerate() {
@@ -549,53 +555,10 @@ pub fn bounded_depth_identity(pair: &Value) -> Result<[u64; 4], PackageError> {
 
 /// Lean `Codec.Value`. Packages nest deeper than the recursion limit of serde_json.
 pub fn parse_atoms(bytes: &[u8]) -> Result<Value, PackageError> {
-    let mut stack: Vec<Vec<Value>> = Vec::new();
-    let mut done = None;
-    let mut index = 0;
-    while index < bytes.len() {
-        let byte = bytes[index];
-        match byte {
-            b'[' => stack.push(Vec::new()),
-            b']' => {
-                let finished = Value::Array(
-                    stack
-                        .pop()
-                        .ok_or(PackageError::Malformed("unbalanced array"))?,
-                );
-                match stack.last_mut() {
-                    Some(parent) => parent.push(finished),
-                    None if done.is_none() => done = Some(finished),
-                    None => return Err(PackageError::Malformed("trailing value")),
-                }
-            }
-            b',' | b' ' | b'\n' | b'\r' | b'\t' => {}
-            b'0'..=b'9' => {
-                let end = bytes[index..]
-                    .iter()
-                    .position(|byte| !byte.is_ascii_digit())
-                    .map_or(bytes.len(), |offset| index + offset);
-                let number = std::str::from_utf8(&bytes[index..end])
-                    .ok()
-                    .and_then(|digits| digits.parse::<u64>().ok())
-                    .ok_or(PackageError::Malformed("package atom"))?;
-                stack
-                    .last_mut()
-                    .ok_or(PackageError::Malformed("atom outside an array"))?
-                    .push(Value::from(number));
-                index = end;
-                continue;
-            }
-            _ => return Err(PackageError::Malformed("package byte")),
-        }
-        index += 1;
-    }
-    if !stack.is_empty() {
-        return Err(PackageError::Malformed("unbalanced array"));
-    }
-    done.ok_or(PackageError::Malformed("empty package"))
+    Ok(atoms::parse(bytes)?.into_json())
 }
 
-fn field(value: &Value, location: &'static str) -> Result<Fq, PackageError> {
+fn field(value: &AtomValue, location: &'static str) -> Result<Fq, PackageError> {
     let word = value.as_u64().ok_or(PackageError::Malformed(location))?;
     if word >= neo_math::field::Q {
         return Err(PackageError::NonCanonicalField { location, value: word });
@@ -603,11 +566,11 @@ fn field(value: &Value, location: &'static str) -> Result<Fq, PackageError> {
     Ok(Fq::new(word))
 }
 
-fn decode_terms(value: &Value) -> Result<Vec<(usize, Fq)>, PackageError> {
+fn decode_terms(value: &AtomValue) -> Result<Vec<(usize, Fq)>, PackageError> {
     decode_list(value, "bounded-depth terms")
 }
 
-fn decode_term(term: &Value) -> Result<(usize, Fq), PackageError> {
+fn decode_term(term: &AtomValue) -> Result<(usize, Fq), PackageError> {
     let pair = exact_array(term, 2, "bounded-depth term")?;
     Ok((
         usize_atom(&pair[0], "bounded-depth term column")?,
@@ -616,7 +579,7 @@ fn decode_term(term: &Value) -> Result<(usize, Fq), PackageError> {
 }
 
 /// Lean `StepPackage.combinationFormat`.
-fn decode_combination(value: &Value) -> Result<Linear, PackageError> {
+fn decode_combination(value: &AtomValue) -> Result<Linear, PackageError> {
     let fields = exact_array(value, 2, "bounded-depth combination")?;
     Ok(Linear {
         constant: field(&fields[0], "bounded-depth combination constant")?,
@@ -624,7 +587,7 @@ fn decode_combination(value: &Value) -> Result<Linear, PackageError> {
     })
 }
 
-fn decode_row(value: &Value) -> Result<Row, PackageError> {
+fn decode_row(value: &AtomValue) -> Result<Row, PackageError> {
     let fields = exact_array(value, 3, "bounded-depth row")?;
     Ok(Row {
         a: decode_combination(&fields[0])?,
@@ -634,7 +597,7 @@ fn decode_row(value: &Value) -> Result<Row, PackageError> {
 }
 
 /// Lean `Pieces.linear?`.
-fn decode_linear(value: &Value) -> Result<Linear, PackageError> {
+fn decode_linear(value: &AtomValue) -> Result<Linear, PackageError> {
     let fields = array(value, "bounded-depth expression")?;
     if fields.is_empty() {
         return Err(PackageError::Malformed("bounded-depth expression tag"));
@@ -667,7 +630,7 @@ fn decode_linear(value: &Value) -> Result<Linear, PackageError> {
     }
 }
 
-fn constant_node(value: &Value) -> Result<Option<Fq>, PackageError> {
+fn constant_node(value: &AtomValue) -> Result<Option<Fq>, PackageError> {
     let fields = array(value, "bounded-depth expression")?;
     if fields.len() != 2 {
         return Ok(None);
@@ -678,11 +641,11 @@ fn constant_node(value: &Value) -> Result<Option<Fq>, PackageError> {
     }
 }
 
-fn decode_lanes(value: &Value) -> Result<Vec<Linear>, PackageError> {
+fn decode_lanes(value: &AtomValue) -> Result<Vec<Linear>, PackageError> {
     decode_list(value, "bounded-depth lanes")
 }
 
-fn decode_piece(value: &Value) -> Result<Piece, PackageError> {
+fn decode_piece(value: &AtomValue) -> Result<Piece, PackageError> {
     let fields = array(value, "bounded-depth piece")?;
     if fields.is_empty() {
         return Err(PackageError::Malformed("bounded-depth piece"));
@@ -704,25 +667,25 @@ fn decode_piece(value: &Value) -> Result<Piece, PackageError> {
 }
 
 impl PackageItem for Piece {
-    fn decode(value: &Value) -> Result<Self, PackageError> {
+    fn decode(value: &AtomValue) -> Result<Self, PackageError> {
         decode_piece(value)
     }
 }
 
 impl PackageItem for Linear {
-    fn decode(value: &Value) -> Result<Self, PackageError> {
+    fn decode(value: &AtomValue) -> Result<Self, PackageError> {
         decode_linear(value)
     }
 }
 
 impl PackageItem for Row {
-    fn decode(value: &Value) -> Result<Self, PackageError> {
+    fn decode(value: &AtomValue) -> Result<Self, PackageError> {
         decode_row(value)
     }
 }
 
 impl PackageItem for (usize, Fq) {
-    fn decode(value: &Value) -> Result<Self, PackageError> {
+    fn decode(value: &AtomValue) -> Result<Self, PackageError> {
         decode_term(value)
     }
 }

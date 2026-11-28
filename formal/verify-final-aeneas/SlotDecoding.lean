@@ -6,7 +6,7 @@ open Aeneas Aeneas.Std Result compiler_packages nightstream_fprime bounded_depth
 open NightstreamFPrime.Export
 open Nightstream.ReferencePackage
 namespace Nightstream.SlotDecoding
-abbrev Json := serde_json.value.Value
+abbrev Json := atoms.AtomValue
 abbrev Run := Nat × Nat × Nat
 abbrev RustRun := Usize × Usize × U8
 

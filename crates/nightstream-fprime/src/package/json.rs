@@ -1,6 +1,6 @@
+use crate::bounded_depth::atoms::AtomValue as Value;
 use neo_math::Fq;
 use p3_field::PrimeField64;
-use serde_json::Value;
 
 use super::PackageError;
 

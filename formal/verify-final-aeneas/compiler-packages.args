@@ -72,3 +72,14 @@
 --include neo_math::field::TWO_POW_64_MOD_Q
 --include nightstream_fprime::bounded_depth::_::compiled_rows
 --include nightstream_fprime::bounded_depth::WitnessPackage
+--include nightstream_fprime::bounded_depth::atoms::AtomValue
+--include nightstream_fprime::bounded_depth::atoms::_::as_array
+--include nightstream_fprime::bounded_depth::atoms::_::as_u64
+--include nightstream_fprime::bounded_depth::atoms::parse
+--include nightstream_fprime::bounded_depth::atoms::Reader
+--include nightstream_fprime::bounded_depth::atoms::_::read
+--include nightstream_fprime::bounded_depth::atoms::_::open
+--include nightstream_fprime::bounded_depth::atoms::_::close
+--include nightstream_fprime::bounded_depth::atoms::_::punctuation
+--include nightstream_fprime::bounded_depth::atoms::_::finish_number
+--include nightstream_fprime::bounded_depth::atoms::_::append

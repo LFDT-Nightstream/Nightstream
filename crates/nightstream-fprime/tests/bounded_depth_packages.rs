@@ -26,6 +26,30 @@ fn parity() -> Vec<Value> {
     }
 }
 
+#[test]
+fn package_atom_boundaries() {
+    let nested = parse_atoms(b"[0, [18446744073709551615], [], [01 2]]").expect("package atoms");
+    assert_eq!(nested, serde_json::json!([0, [u64::MAX], [], [1, 2]]));
+    let depth = 65536;
+    let deep = "[".repeat(depth) + &"]".repeat(depth);
+    let mut value = parse_atoms(deep.as_bytes()).expect("nested empty array");
+    for _ in 1..depth {
+        value = value.as_array_mut().and_then(Vec::pop).expect("child");
+    }
+    assert_eq!(value, serde_json::json!([]));
+    for (bytes, reason) in [
+        ("[18446744073709551616]", "package atom"),
+        ("18446744073709551615", "atom outside an array"),
+        ("[] []", "trailing value"),
+        ("[123", "unbalanced array"),
+        ("[1]]", "unbalanced array"),
+        ("[1a]", "package byte"),
+        ("", "empty package"),
+    ] {
+        assert!(matches!(parse_atoms(bytes.as_bytes()), Err(PackageError::Malformed(s)) if s == reason));
+    }
+}
+
 fn packages() -> BoundedDepthPackages {
     load_bounded_depth_packages(
         &artifact("nightstream-fprime-bounded-depth-light-v1.json"),

@@ -49,8 +49,8 @@ compile VerifyFinal "$work"
 compile CompilePackages "$work"
 compile CompilePort "$work"
 compile DeliverySource "$work"
-for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelection SlotDecoding FieldWordArithmetic PieceDecoding PieceArithmetic PieceLanes LaneInputs PackagePieceInputs TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
-    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery PriorDigest FreshDigest CanonicalLane CompressionDraws \
+for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelection SlotDecoding FieldWordArithmetic PieceDecoding PieceArithmetic PieceLanes LaneInputs PackagePieceInputs AtomRender AtomFrames AtomStack AtomReader EmittedPackageBytes TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
+    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerSubstitution CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery PriorDigest FreshDigest CanonicalLane CompressionDraws \
     AkitaOpeningAdapter TranscriptEvents ClaimRows TerminalFactors TerminalCountEquality TerminalUseClaims \
     MatrixGroups TerminalPadding MatrixKernelCall MatrixDispatch TerminalInverse TerminalTables TerminalWeight \
     TerminalLaneModel TerminalLaneForm LaneCanonical LaneConjugate TerminalKey TerminalClosed StatementEvents \

@@ -13,7 +13,7 @@ def value (w : Nat → F) (r : Linear) : F := w 0 * word r.constant + PortRows.i
 theorem product {x y z : U64} (h : Fq.Insts.CoreOpsArithMulFqFq.mul x y = .ok z) :
     z.val < fieldModulus ∧ word z = word x * word y := CompilerRingWeights.multiplied h
 
-private theorem scaledSum (xs : List CompilerPush.Entry) (c : U64) (w : Nat → F) :
+theorem scaledSum (xs : List CompilerPush.Entry) (c : U64) (w : Nat → F) :
     PortRows.input w (xs.map (CompilerPush.scale c)) = word c * PortRows.input w xs := by
   induction xs with
   | nil => simp [PortRows.input]

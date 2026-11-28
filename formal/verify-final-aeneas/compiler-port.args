@@ -33,7 +33,14 @@
 --include neo_params::nightstream_p64_k14::D
 --include neo_math::field::{core::ops::arith::MulAssign<neo_math::field::Fq, neo_math::field::Fq>}::mul_assign
 --opaque crate::bounded_depth::expand::_::append_block
---opaque crate::bounded_depth::expand::_::shrink_to_fit
+--include crate::bounded_depth::expand::_::shrink_to_fit
+--opaque crate::bounded_depth::expand::_::sharing_plan
+--include crate::bounded_depth::expand::SharedRows
+--include crate::bounded_depth::expand::same_port
+--include crate::bounded_depth::expand::same_port_at
+--include crate::bounded_depth::expand::same_ports
+--include crate::bounded_depth::expand::offset_port
+--include crate::bounded_depth::expand::shared_port
 --opaque crate::bounded_depth::expand::_::resolved_forms
 --opaque crate::bounded_depth::word_packing::_::edits
 --include crate::bounded_depth::expand::_::row_count

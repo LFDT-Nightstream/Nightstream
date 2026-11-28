@@ -39,21 +39,82 @@ fn shared_span<'a, T: Eq + std::hash::Hash>(
 }
 
 fn compact_spans<T: Copy>(
-    values: &mut Vec<T>,
+    values: &[T],
     offsets: &[usize],
     ports: &[SharedPort],
+    size: usize,
     start: impl Fn(&SharedPort) -> u32,
-) {
-    let mut end = 0;
+) -> Option<Vec<T>> {
+    let mut compact = Vec::new();
+    compact.try_reserve_exact(size).ok()?;
     for (bounds, port) in offsets.windows(2).zip(ports) {
-        if start(port) as usize == end {
-            if bounds[0] != end {
-                values.copy_within(bounds[0]..bounds[1], end);
-            }
-            end += port.len as usize;
+        if start(port) as usize == compact.len() {
+            compact.extend_from_slice(&values[bounds[0]..bounds[1]]);
         }
     }
-    values.truncate(end);
+    Some(compact)
+}
+
+struct SharedRows {
+    ports: Box<[SharedPort]>,
+    columns: Vec<u32>,
+    coefficients: Vec<Fq>,
+}
+
+fn same_port(left: (&[u32], &[Fq]), right: (&[u32], &[Fq])) -> bool {
+    let len = left.0.len();
+    if len != right.0.len() || len != left.1.len() || len != right.1.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < len {
+        if left.0[i] != right.0[i] || left.1[i].canonical_word() != right.1[i].canonical_word() {
+            break;
+        }
+        i += 1;
+    }
+    i == len
+}
+
+fn offset_port<'a>(
+    port: usize,
+    offsets: &[usize],
+    columns: &'a [u32],
+    coefficients: &'a [Fq],
+) -> (&'a [u32], &'a [Fq]) {
+    let start = offsets[port];
+    let end = offsets[port + 1];
+    (&columns[start..end], &coefficients[start..end])
+}
+
+fn shared_port<'a>(
+    port: usize,
+    ports: &[SharedPort],
+    columns: &'a [u32],
+    coefficients: &'a [Fq],
+) -> (&'a [u32], &'a [Fq]) {
+    let p = ports[port];
+    let c = p.slot_start as usize;
+    let v = p.coefficient_start as usize;
+    let len = p.len as usize;
+    (&columns[c..c + len], &coefficients[v..v + len])
+}
+
+fn same_port_at(port: usize, source: &PlanRows, shared: &SharedRows) -> bool {
+    let old = offset_port(port, &source.offsets, &source.columns, &source.coefficients);
+    let new = shared_port(port, &shared.ports, &shared.columns, &shared.coefficients);
+    same_port(old, new)
+}
+
+fn same_ports(count: usize, source: &PlanRows, shared: &SharedRows) -> bool {
+    let mut port = 0;
+    while port < count {
+        if !same_port_at(port, source, shared) {
+            break;
+        }
+        port += 1;
+    }
+    port == count
 }
 
 pub struct PlanRows {
@@ -68,10 +129,21 @@ pub struct PlanRows {
 
 impl PlanRows {
     fn shrink_to_fit(&mut self) {
-        self.share_ports();
-        self.offsets.shrink_to_fit();
-        self.columns.shrink_to_fit();
-        self.coefficients.shrink_to_fit();
+        let Some(shared) = self.sharing_plan() else {
+            return;
+        };
+        let count = shared.ports.len();
+        let entries = self.columns.len();
+        if self.shared_ports.is_none()
+            && !self.offsets.is_empty()
+            && self.offsets.len() - 1 == count
+            && same_ports(count, self, &shared)
+        {
+            self.shared_ports = Some((shared.ports, entries));
+            self.offsets = Vec::new();
+            self.columns = shared.columns;
+            self.coefficients = shared.coefficients;
+        }
     }
 
     pub fn piece_ranges(&self) -> &[Range<usize>] {
@@ -108,18 +180,18 @@ impl PlanRows {
         }
     }
 
-    fn share_ports(&mut self) {
+    fn sharing_plan(&self) -> Option<SharedRows> {
         let port_count = self.offsets.len() - 1;
         let entries = self.columns.len();
         let overhead = (port_count as u64) * (size_of::<SharedPort>() - size_of::<usize>()) as u64;
         if entries > u32::MAX as usize || (entries as u64) * (size_of::<u32>() + size_of::<Fq>()) as u64 <= overhead {
-            return;
+            return None;
         }
         let mut slot_forms = HashMap::new();
         let mut coefficient_forms = HashMap::new();
         let mut ports = Vec::new();
         if ports.try_reserve_exact(port_count).is_err() {
-            return;
+            return None;
         }
         let mut slot_count = 0;
         let mut coefficient_count = 0;
@@ -144,14 +216,18 @@ impl PlanRows {
         }
         let saved = (entries - slot_count) as u64 * size_of::<u32>() as u64
             + (entries - coefficient_count) as u64 * size_of::<Fq>() as u64;
-        if saved > overhead {
-            compact_spans(&mut self.columns, &self.offsets, &ports, |port| port.slot_start);
-            compact_spans(&mut self.coefficients, &self.offsets, &ports, |port| {
-                port.coefficient_start
-            });
-            self.shared_ports = Some((ports.into_boxed_slice(), entries));
-            self.offsets = Vec::new();
+        if saved <= overhead {
+            return None;
         }
+        let columns = compact_spans(&self.columns, &self.offsets, &ports, slot_count, |port| port.slot_start)?;
+        let coefficients = compact_spans(&self.coefficients, &self.offsets, &ports, coefficient_count, |port| {
+            port.coefficient_start
+        })?;
+        Some(SharedRows {
+            ports: ports.into_boxed_slice(),
+            columns,
+            coefficients,
+        })
     }
 
     pub fn ring_rows(&self) -> &[Range<usize>] {

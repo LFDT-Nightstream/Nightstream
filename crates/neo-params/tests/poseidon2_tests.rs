@@ -20,7 +20,7 @@ fn classical_duplex_transfer_budget() {
     assert!(numerator(126) > deployed);
 
     let five_lanes = q.pow(5);
-    assert!((30u32 * numerator(128) << 54u32) < five_lanes);
+    assert!(((30u32 * numerator(128)) << 54u32) < five_lanes);
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn separate_collision_finders_require_the_wider_hash_and_a_replay_limit() {
     let eight_lanes = q.pow(8);
     assert!(quadratic_calls.pow(2) > eight_lanes);
     assert!((&quadratic_calls + 2u32).pow(2) > eight_lanes);
-    assert!(9 + 9 > WIDTH);
+    const { assert!(9 + 9 > WIDTH) };
     let (n, d) = charge(&(BigUint::from(1u32) << 269usize), 9, 9);
     assert!((n << 28usize) < d);
 }

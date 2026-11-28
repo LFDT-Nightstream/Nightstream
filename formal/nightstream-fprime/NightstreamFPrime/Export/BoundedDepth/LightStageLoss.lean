@@ -29,7 +29,7 @@ def StageBound
     (𝔼 o, if ∃ a, PublicReverseHistory.target ajtai circuitKeys exports (s o stage) = some a ∧
       IvcWalk.WalkSucceeds ajtai a ∧ ¬ PublicFoldOracle.SameOpening a then (1:ℝ) else 0) <
       (𝔼 o, if PublicReverseHistory.StageLoss ajtai circuitKeys exports (s o stage) (s o (stage+1))
-        then (1:ℝ) else 0) + 1 / (2:ℝ)^97
+        then (1:ℝ) else 0) + 1 / ((2^97 : ℕ) : ℝ)
 
 set_option maxRecDepth 2048 in -- fixed-size: 28 PiCCS rounds at the 128-bit classical budget
 theorem at_classical_cap
@@ -46,6 +46,7 @@ theorem at_classical_cap
     StageBound exports seed tapes eta stage refresh := by
   unfold StageBound
   intro s
+  rw [Nat.cast_pow, Nat.cast_ofNat]
   by_cases existsAttempt : Nonempty (IvcWalk.WalkAttempt logicalWidth publicFits)
   · exact (PublicFoldOracle.public_stage_loss_floor ajtai circuitKeys exports seed tapes eta seedBound
       existsAttempt.some stage refresh).trans_lt (add_lt_add_right (PublicFoldOracle.same_attempt_budget stageCap) _)

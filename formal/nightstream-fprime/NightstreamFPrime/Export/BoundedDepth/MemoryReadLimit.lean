@@ -150,12 +150,14 @@ theorem unbalanced_le (valid : p.Valid) {q : Nat} (bound : (Joint.rightProgram f
     have drop (o : Oracle) := expect_call (fun v => if EtaRound.TwoRunDisagreement (x := x) raw o v then (1 : ℝ) else 0)
     simp_rw [drop]
     exact diff
-  have visits : (𝔼 k : s.Coins, 𝔼 o : Oracle, (((s.run k).queries o).toFinset.card : ℝ)) =
-      𝔼 o : Oracle, ((raw.queries o).toFinset.card : ℝ) :=
-    Finset.expect_const (s := Finset.univ (α := Unit)) Finset.univ_nonempty _
+  have single (f : OracleComp Point (K × K) Sample → ℝ) :
+      (𝔼 k : s.Coins, f (s.run k)) = f raw := by
+    change (𝔼 _ : Unit, f raw) = f raw
+    exact Finset.expect_const Finset.univ_nonempty _
+  have visits := single (fun r => 𝔼 o : Oracle, ((r.queries o).toFinset.card : ℝ))
   have sample : s.unbalancedChance app x =
       𝔼 o : Oracle, if x.UnbalancedIn app (etaOf o) (raw.run o) then (1 : ℝ) else 0 :=
-    Finset.expect_const (s := Finset.univ (α := Unit)) Finset.univ_nonempty _
+    single (fun r => 𝔼 o : Oracle, if x.UnbalancedIn app (etaOf o) (r.run o) then (1 : ℝ) else 0)
   rw [visits] at retryBound
   rw [sample] at root
   rw [add_assoc]

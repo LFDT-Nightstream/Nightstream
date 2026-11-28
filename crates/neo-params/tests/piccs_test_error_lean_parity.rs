@@ -609,8 +609,9 @@ fn public_fold_replay_bounds_use_the_shipped_round_count() {
         for geometry in sizes {
             let live = geometry[5].as_u64().unwrap() * geometry[6].as_u64().unwrap() - 1;
             let total_bits = if bits == 127 { 121usize } else { 93 };
-            assert!((live * &overlap << total_bits) < answers);
-            assert!((live * &overlap << (total_bits + 1)) > answers);
+            let stage_overlap = live * &overlap;
+            assert!((&stage_overlap << total_bits) < answers);
+            assert!((stage_overlap << (total_bits + 1)) > answers);
         }
     }
 }

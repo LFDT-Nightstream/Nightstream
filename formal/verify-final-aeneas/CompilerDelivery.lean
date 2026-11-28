@@ -164,4 +164,16 @@ theorem publicReference {app out} (source : application.poseidon2.poseidon2_hash
         obtain ⟨x, get, identity, allocated⟩ := compiled steps
         exact ⟨rfl, rfl, cached, p, x, readCache, copy, get, identity, allocated⟩
 
+open Lean Elab Command in
+run_cmd do
+  for (claim, source) in [
+    (``initializer, ``artifacts.embedded.closure.Insts.CoreOpsFunctionFnOnceTupleEmbedded.call_once),
+    (``compiled, ``CompiledSteps.new),
+    (``publicReference, ``circuit.Circuit.compile)] do
+    let deps ← liftCoreM <| collectAxioms claim
+    let sourceDeps ← liftCoreM <| collectAxioms source
+    let core := [``propext, ``Classical.choice, ``Quot.sound]
+    let extra := deps.toList.filter fun d => !core.contains d && !sourceDeps.contains d
+    unless extra.isEmpty do throwError "{claim} uses axioms outside the extracted constructor: {extra}"
+
 end Nightstream.CompilerDelivery

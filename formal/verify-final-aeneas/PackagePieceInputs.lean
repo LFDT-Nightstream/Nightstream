@@ -1,4 +1,5 @@
 import PieceLanes
+import LaneInputs
 
 open Aeneas Aeneas.Std Result compiler_packages nightstream_fprime bounded_depth CompressionTrace
 open NightstreamFPrime NightstreamFPrime.Circuit NightstreamFPrime.Export
@@ -13,6 +14,10 @@ attribute [local simp] core.result.Result.Insts.CoreOpsTry.branch
 
 def LanesMatch (rust : alloc.vec.Vec Linear) (lanes : List Expr) : Prop :=
   List.Forall₂ (fun r e => linear? e = some (sparse r)) rust.val lanes
+
+theorem laneForms {rs : alloc.vec.Vec Linear} {es : List Expr} (matching : LanesMatch rs es) :
+    LaneInputs.Match (rs.val.map sparse) es := by
+  exact List.forall₂_map_left_iff.mpr matching
 
 private theorem lanesDecoded {v : Json} {rust : alloc.vec.Vec Linear} {lanes : List Expr}
     (source : Represents v ((Codec.list exprFormat).encode lanes))

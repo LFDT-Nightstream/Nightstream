@@ -1,5 +1,5 @@
 import CompilePort
-import PermutationReplay
+import FieldWordArithmetic
 import SourceResult
 
 open Aeneas Aeneas.Std Result ControlFlow CompressionTrace NightstreamFPrime.Spec
@@ -16,12 +16,18 @@ def scale (coefficient : U64) (entry : Entry) : Entry :=
 theorem product {factor coefficient value : U64}
     (h : neo_math.field.Fq.Insts.CoreOpsArithMulFqFq.mul factor coefficient = .ok value) :
     value.val = (factor.val * coefficient.val) % fieldModulus := by
-  apply PoseidonReplay.mul_value
-  simpa only [neo_math.field.Fq.Insts.CoreOpsArithMulFqFq.mul,
-    nightstream.neo_math.field.Fq.Insts.CoreOpsArithMulFqFq.mul, neo_math.field.Fq.reduce128,
-    nightstream.neo_math.field.Fq.reduce128, neo_math.field.TWO_POW_64_MOD_Q,
-    nightstream.neo_math.field.TWO_POW_64_MOD_Q, neo_math.field.Q, nightstream.neo_math.field.Q,
-    neo_params.nightstream_p64_k14.Q, nightstream.neo_params.nightstream_p64_k14.Q] using h
+  have q : neo_math.field.Q = 18446744073709551557#u64 := by
+    unfold neo_math.field.Q neo_params.nightstream_p64_k14.Q
+    rfl
+  have folded : neo_math.field.TWO_POW_64_MOD_Q = 59#u64 := by
+    unfold neo_math.field.TWO_POW_64_MOD_Q
+    rw [q]
+    rfl
+  apply FieldWordArithmetic.mul_value
+  simp only [neo_math.field.Fq.Insts.CoreOpsArithMulFqFq.mul, neo_math.field.Fq.reduce128, folded,
+    FieldWordArithmetic.mul, FieldWordArithmetic.reduce, FieldWordArithmetic.foldedWord,
+    FieldWordArithmetic.correction, lift, bind_ok] at h ⊢
+  exact h
 
 private theorem scaledLoop (it : core.slice.iter.Iter Entry) {port out : alloc.vec.Vec Entry} {c : U64}
     (h : append_scaled_loop it port c = .ok out) :

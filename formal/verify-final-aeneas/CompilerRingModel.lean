@@ -1,4 +1,5 @@
 import CompilerRingRows
+import LaneInputs
 import NightstreamFPrime.Export.BoundedDepth.ReferencePlan
 
 open NightstreamFPrime.Spec NightstreamFPrime.Circuit NightstreamFPrime.Layout
@@ -61,11 +62,43 @@ theorem emitted (w : Nat → F) (n start quotient cell : Nat) (exprs : List Expr
   · simp only [Finset.sum_range, sub_eq_add_neg, Finset.sum_neg_distrib, mul_assoc, mul_left_comm, mul_comm, add_assoc]
     rfl
 
+open Aeneas Aeneas.Std nightstream_fprime bounded_depth
+open NightstreamFPrime.Export.Package
+
+def laneForm (r : Linear) : SparseCombination :=
+  ⟨r.constant.val, r.terms.val.map (fun term => ⟨term.1.val, term.2.val⟩)⟩
+
+private theorem value (w : Nat → F) (r : Linear) :
+    CompilerRingForms.value w r = form w (laneForm r).toR1CS := by
+  have cast (n : Nat) : fieldValue n = (n : F) := rfl
+  simp [CompilerRingForms.value, PortRows.input, CompilerRingWeights.word, form,
+    ReferenceSbox.dot, ReferenceBlock.terms, laneForm, SparseCombination.toR1CS,
+    List.map_map, Function.comp_def, cast, mul_comm]
+
+private theorem zeroForm (w : Nat → F) : form w (PieceRows.laneCombination 0) = 0 := by
+  change 0 * w 0 + 0 = 0
+  simp
+
+private theorem decodedLane (w : Nat → F) (rs : List Linear) (es : List Expr)
+    (matching : LaneInputs.Match (rs.map laneForm) es) (i : Nat) :
+    (rs[i]?.map (CompilerRingForms.value w)).getD 0 = lane w es i := by
+  induction rs generalizing es i with
+  | nil =>
+    cases matching
+    simpa [lane] using (zeroForm w).symm
+  | cons r rs ih =>
+    cases matching with
+    | cons eq rest =>
+      cases i with
+      | zero =>
+        simp [lane, PieceRows.laneCombination, eq, value]
+      | succ i => exact ih _ rest i
+
 open Aeneas Aeneas.Std nightstream_fprime bounded_depth in
 theorem node {cells start quotient cell : Usize} {lanes : Slice Linear} {b out : expand.Builder}
     {index : Nat} (walk : CompilerRingRows.Node cells start quotient lanes cell index b out)
     (exprs : List Expr)
-    (inputs : ∀ w i, CompilerRingEquation.laneValue w lanes i = lane w exprs i) :
+    (inputs : LaneInputs.Match (lanes.val.map laneForm) exprs) :
     ∃ (inside : index < 128) (row : Row),
       let ideal := PieceRows.ringRow cells.val start.val quotient.val exprs cell.val ⟨index, inside⟩
       CompilerOrdinaryRows.RowPorts b [row] out ∧ ∀ w,
@@ -74,7 +107,7 @@ theorem node {cells start quotient cell : Usize} {lanes : Slice Linear} {b out :
   obtain ⟨inside, row, values, ports⟩ := walk
   refine ⟨inside, row, ports, fun w => ?_⟩
   have h := values w
-  rw [show CompilerRingEquation.laneValue w lanes = lane w exprs by funext i; exact inputs w i] at h
+  rw [show CompilerRingEquation.laneValue w lanes = lane w exprs by funext i; exact decodedLane w lanes.val exprs inputs i] at h
   obtain ⟨a,b,c⟩ := emitted w cells.val start.val quotient.val cell.val exprs ⟨index, inside⟩
   exact ⟨h.a_eq.trans a.symm, h.b_eq.trans b.symm, h.c_eq.trans c.symm⟩
 

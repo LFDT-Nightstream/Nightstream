@@ -1,5 +1,5 @@
 import HeapOrder
-import PermutationReplay
+import FieldWordArithmetic
 import SourceResult
 import NightstreamFPrime.Spec.Compression.Production
 
@@ -64,13 +64,13 @@ private theorem emitted {column : Usize} {v : U64} {cs cs' : C} {vs vs' : V}
 theorem added {x y z : U64} (cx : x.val < fieldModulus) (cy : y.val < fieldModulus)
     (run : nightstream_fprime.neo_math.field.Fq.Insts.CoreOpsArithAddAssignFq.add_assign x y = .ok z) :
     z.val < fieldModulus ∧ (z.val : F) = (x.val : F) + (y.val : F) := by
-  have same : nightstream.neo_math.field.Fq.Insts.CoreOpsArithAddFqFq.add x y = .ok z := by
+  have q : nightstream_fprime.neo_math.field.Q = 18446744073709551557#u64 := by
+    unfold nightstream_fprime.neo_math.field.Q nightstream_fprime.neo_params.nightstream_p64_k14.Q
+    rfl
+  have same : FieldWordArithmetic.add x y = .ok z := by
     simpa only [nightstream_fprime.neo_math.field.Fq.Insts.CoreOpsArithAddAssignFq.add_assign,
-      nightstream_fprime.neo_math.field.Fq.Insts.CoreOpsArithAddFqFq.add,
-      nightstream.neo_math.field.Fq.Insts.CoreOpsArithAddFqFq.add,
-      nightstream_fprime.neo_math.field.Q, nightstream.neo_math.field.Q,
-      nightstream_fprime.neo_params.nightstream_p64_k14.Q, nightstream.neo_params.nightstream_p64_k14.Q] using run
-  have val := PoseidonReplay.add_value _ _ _ cx cy same
+      nightstream_fprime.neo_math.field.Fq.Insts.CoreOpsArithAddFqFq.add, q, FieldWordArithmetic.add, lift, bind_ok] using run
+  have val := FieldWordArithmetic.add_value _ _ _ cx cy same
   refine ⟨val ▸ Nat.mod_lt _ (by decide), ?_⟩
   rw [← Nat.cast_add]
   apply Fin.ext

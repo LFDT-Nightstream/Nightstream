@@ -168,14 +168,12 @@ impl super::relation::Relation {
 impl BoundedDepth {
     /// Lean `Spec.Compression.Rust.productionClaims`, `lightClaims`.
     fn compression_claims(&self, pc: u64, depths: &[u64]) -> Vec<(usize, Norm)> {
-        let mut claims: Vec<_> = depths
-            .iter()
-            .enumerate()
-            .map(|(slot, depth)| {
-                let bound = self.accumulator_bound(*depth);
-                (self.relations[slot].blocks(), Norm::Table { bound })
-            })
-            .collect();
+        let mut claims = Vec::with_capacity(depths.len());
+        while claims.len() < depths.len() {
+            let slot = claims.len();
+            let bound = self.accumulator_bound(depths[slot]);
+            claims.push((self.relations[slot].blocks(), Norm::Table { bound }));
+        }
         claims.push((self.relations[(pc - 1) as usize].blocks(), Norm::BoundByCaller));
         claims
     }

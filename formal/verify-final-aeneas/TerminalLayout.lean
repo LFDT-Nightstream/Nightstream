@@ -102,14 +102,18 @@ private theorem cellLoop (xs : Slice (Usize × Norm)) (ws : Slice (Option layout
     simp [List.drop_eq_nil_of_le (Nat.le_of_not_gt stopped)]
 termination_by xs.val.length - acc.val.length
 
-private theorem layoutCells {xs : Slice (Usize × Norm)} {key shape}
-    (h : layout.Layout.new xs key = .ok (.Ok shape)) : shape.cells.val.map placement = xs.val := by
+theorem layoutOrigin {xs : Slice (Usize × Norm)} {key shape}
+    (h : layout.Layout.new xs key = .ok (.Ok shape)) :
+    shape.cells.val.map placement = xs.val ∧ ∃ s cursor span,
+      akita.Schedules.of_blocks key = .ok (some s) ∧ shape.key_vars = s.key_vars ∧
+        layout.Schedules.dimensions s cursor span = .ok (.Ok (shape.witness_vars, shape.inverse_vars)) := by
   unfold layout.Layout.new at h
-  obtain ⟨_, _, h⟩ := returned h
-  obtain ⟨r, _, h⟩ := returned h
+  obtain ⟨o, schedule, h⟩ := returned h
+  obtain ⟨r, present, h⟩ := returned h
   cases r with
   | Err _ => simp [core.result.Result.Insts.CoreOpsTry.branch, core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual] at h
-  | Ok _ =>
+  | Ok s =>
+    have selected : o = some s := by cases o <;> simp_all only [core.option.Option.ok_or, Result.ok.injEq, reduceCtorEq, core.result.Result.Ok.injEq]
     simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok] at h
     obtain ⟨r, _, h⟩ := returned h
     cases r with
@@ -123,7 +127,7 @@ private theorem layoutCells {xs : Slice (Usize × Norm)} {key shape}
         rcases p with ⟨counts,cursor⟩
         simp only [bind_ok] at h
         obtain ⟨cells, built, h⟩ := returned h
-        obtain ⟨r, _, h⟩ := returned h
+        obtain ⟨r, dimensions, h⟩ := returned h
         cases r with
         | Err _ => simp [core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual] at h
         | Ok p =>
@@ -131,7 +135,7 @@ private theorem layoutCells {xs : Slice (Usize × Norm)} {key shape}
           simp only [bind_ok] at h
           obtain ⟨_, _, h⟩ := returned h
           cases Result.ok.injEq.mp h
-          exact cellLoop xs _ _ _ cells 0#usize built
+          exact ⟨cellLoop xs _ _ _ cells 0#usize built, s, cursor, _, selected ▸ schedule, rfl, dimensions⟩
 
 theorem ordered {st : Slice Statement} {key shape}
     (h : ns_compress.layout st key = .ok (.Ok shape)) :
@@ -147,7 +151,7 @@ theorem ordered {st : Slice Statement} {key shape}
     change xs.val = [] ++ tail at order
     simp only [List.nil_append] at order
     subst tail
-    have cellOrder := layoutCells built
+    have cellOrder := (layoutOrigin built).1
     simp only [alloc.vec.Vec.deref, Slice.from_val] at cellOrder
     change List.Forall₂ _ st.val xs.val at rel
     rw [← cellOrder, List.forall₂_map_right_iff] at rel

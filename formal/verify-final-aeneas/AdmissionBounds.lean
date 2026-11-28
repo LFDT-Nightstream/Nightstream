@@ -6,18 +6,19 @@ open lifecycle.bounded_depth lifecycle.bounded_depth.compression
 
 namespace Nightstream.Admission
 
-private theorem quotientBits (x : U128) (hx : x.val < 2^120) :
-    (core.num.U32.saturating_sub 127#u32 (core.num.U128.leading_zeros x)).val ≤ 119 := by
-  have loglt : Nat.log 2 x.val < 120 := Nat.log_lt_of_lt_pow' (by decide) hx
-  change ((max 0 (127 - (BitVec.ofNat 32 (BitVec.leadingZeros x.bv)).toNat)) % 2^32) ≤ 119
+private theorem quotientBits (x : U128) (hx : x.val < 2^119) :
+    (core.num.U32.saturating_sub 127#u32 (core.num.U128.leading_zeros x)).val ≤ 118 := by
+  have loglt : Nat.log 2 x.val < 119 := Nat.log_lt_of_lt_pow' (by decide) hx
+  change ((max 0 (127 - (BitVec.ofNat 32 (BitVec.leadingZeros x.bv)).toNat)) % 2^32) ≤ 118
   simp only [BitVec.leadingZeros, BitVec.toNat_ofNat, Nat.zero_max]
-  change ((127 - ((if x.bv = 0 then 128 else 128 - Nat.log 2 x.val - 1) % 2^32)) % 2^32) ≤ 119
+  change ((127 - ((if x.bv = 0 then 128 else 128 - Nat.log 2 x.val - 1) % 2^32)) % 2^32) ≤ 118
   split <;> omega
 
-theorem sourceBits {l matrices bits} (run : error_bits l 320#usize matrices = .ok bits) :
-    bits.val ≤ 119 := by
+theorem sourceBits {l matrices bits} (run : error_bits l 320#usize matrices = .ok bits)
+    (counted : ∀ t, error_terms l matrices = .ok (some t) → 193 ≤ t.val) :
+    bits.val ≤ 118 := by
   unfold error_bits at run
-  obtain ⟨terms, _, run⟩ := returned run
+  obtain ⟨terms, termsOk, run⟩ := returned run
   cases terms with
   | none => cases Result.ok.injEq.mp run; decide
   | some t =>
@@ -54,14 +55,18 @@ theorem sourceBits {l matrices bits} (run : error_bits l 320#usize matrices = .o
     apply Nat.div_lt_of_lt_mul
     have h : numerator.val < 2^128 := by
       simpa only [UScalar.size_UScalarTyU128, U128.size, U128.numBits, UScalarTy.U128_numBits_eq] using numerator.hSize
+    have lower := counted t termsOk
     exact lt_of_lt_of_le h (by omega)
 
 theorem acceptedLayout {self : BoundedDepth} {k pc depths l}
-    (run : BoundedDepth.compression_layout self k pc depths = .ok (.Ok l)) :
-    self.minimum_security_bits.val ≤ 119 := by
+    (run : BoundedDepth.compression_layout self k pc depths = .ok (.Ok l))
+    (counted : ∀ claims, BoundedDepth.compression_claims self pc depths = .ok claims →
+      layout.Layout.new claims.deref k = .ok (.Ok l) →
+      ∀ t, error_terms l MATRICES = .ok (some t) → 193 ≤ t.val) :
+    self.minimum_security_bits.val ≤ 118 := by
   unfold BoundedDepth.compression_layout at run
-  obtain ⟨_, _, run⟩ := returned run
-  obtain ⟨r, _, run⟩ := returned run
+  obtain ⟨claims, described, run⟩ := returned run
+  obtain ⟨r, placed, run⟩ := returned run
   cases r with
   | Err _ =>
     simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok,
@@ -75,35 +80,14 @@ theorem acceptedLayout {self : BoundedDepth} {k pc depths l}
     split at run
     · cases Result.ok.injEq.mp run
     next enough =>
+      have same : layout = l := by simpa only [Result.ok.injEq, core.result.Result.Ok.injEq] using run
+      subst l
       unfold nightstream_fprime.package.v1_2.PUBLIC_WORDS
         nightstream_fprime.package.v1_2.PUBLIC_RING_COLUMNS nightstream_fprime.package.v1_2.RING_DEGREE at observed
       have mul := UScalar.mul_spec (x := 5#usize) (y := 64#usize) (by scalar_tac)
       rw [observed, WP.spec_ok] at mul
       have eq : cells = 320#usize := UScalar.eq_of_val_eq (by simpa using mul)
       subst cells
-      exact (Nat.le_of_not_gt enough).trans (sourceBits bitRead)
-
-theorem acceptedKey {self : BoundedDepth} {key}
-    (run : BoundedDepth.check_key_size self key = .ok (.Ok ())) :
-    ∃ width blocks, BoundedDepth.key_blocks self = .ok width ∧
-      ns_compress.key.key_blocks width = .ok (.Ok blocks) ∧ key.blocks = .ok blocks := by
-  unfold BoundedDepth.check_key_size at run
-  obtain ⟨blocks, read, run⟩ := returned run
-  obtain ⟨width, measured, run⟩ := returned run
-  obtain ⟨r, selected, run⟩ := returned run
-  cases r with
-  | Err _ =>
-    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok,
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual] at run
-    obtain ⟨_, _, bad⟩ := returned run
-    cases Result.ok.injEq.mp bad
-  | Ok chosen =>
-    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok] at run
-    split at run
-    · obtain ⟨_, _, run⟩ := returned run
-      cases Result.ok.injEq.mp run
-    next same =>
-      have eq : blocks = chosen := UScalar.eq_of_val_eq (by simpa using same)
-      exact ⟨width, chosen, measured, selected, eq ▸ read⟩
+      exact (Nat.le_of_not_gt enough).trans (sourceBits bitRead (counted claims described placed))
 
 end Nightstream.Admission

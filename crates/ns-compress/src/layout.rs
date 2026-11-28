@@ -126,13 +126,21 @@ fn count_slice(bound: u64, cursor: &mut usize) -> Result<CellSlice, Error> {
     Ok(place(cursor, vars_for(values)))
 }
 
+fn select_dimensions(rows: &[(usize, usize)], cursor: usize, span: usize) -> Result<(usize, usize), Error> {
+    let mut i = 0;
+    while i < rows.len() {
+        let (witness, inverse) = rows[i];
+        if witness >= vars_for(cursor) && inverse >= vars_for(span) {
+            return Ok((witness, inverse));
+        }
+        i += 1;
+    }
+    Err(Error::Layout("no Akita schedule row holds the cells"))
+}
+
 impl Schedules {
     fn dimensions(&self, cursor: usize, span: usize) -> Result<(usize, usize), Error> {
-        self.rows
-            .iter()
-            .copied()
-            .find(|&(witness, inverse)| witness >= vars_for(cursor) && inverse >= vars_for(span))
-            .ok_or(Error::Layout("no Akita schedule row holds the cells"))
+        select_dimensions(self.rows, cursor, span)
     }
 }
 

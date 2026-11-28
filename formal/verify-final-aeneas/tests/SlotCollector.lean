@@ -65,7 +65,7 @@ private theorem callback_returns_one : callback.call capture (0#u32, 1#u8) = .ok
     simp [U64.size, U64.numBits, U128.size, U128.numBits, UScalarTy.numBits, neo_math.field.ProductSum.add,
       neo_math.field.Q, neo_params.nightstream_p64_k14.Q,
       initial, final, zero, one, fieldOne, coord, Array.index_usize, Array.make_val, lift, bind_ok]
-    all_goals try rfl
+    rfl
   have reduce (x : U128) (v : U64) (eq : (x = 0#u128 ∧ v = 0#u64) ∨ (x = 1#u128 ∧ v = 1#u64)) :
       neo_math.field.Fq.reduce128 x = .ok v := by
     rcases eq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
@@ -81,7 +81,7 @@ private theorem callback_returns_one : callback.call capture (0#u32, 1#u8) = .ok
     simp [neo_math.field.ProductSum.value, neo_math.field.UnreducedProducts.value, r0, r1, mul0, p128,
       neo_math.field.Q, neo_params.nightstream_p64_k14.Q,
       U64.size, U64.numBits, UScalarTy.numBits, final, zero, one, fieldOne, coord, Array.index_usize, Array.make_val, lift, bind_ok]
-    all_goals try rfl
+    rfl
   simp only [init, bind_ok]
   change (do let t ← weights.slot_value_loop 0#usize window capture.1 1#usize initial 0#usize; t.value) = _
   have b0 : weights.slot_value_loop.body 0#usize window capture.1 1#usize initial 0#usize =

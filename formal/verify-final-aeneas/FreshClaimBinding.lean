@@ -94,9 +94,10 @@ run_cmd do
     ``ns_compress.akita.verifier.Verifier,
     ``std.sync.once_lock.OnceLock, ``alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref,
     ``lifecycle.bounded_depth.BoundedDepthError.Insts.CoreConvertFromError.from,
+    ``ns_compress.table_poles_fit, ``ns_compress.akita.KEY20_SCHEDULE_BYTES, ``ns_compress.akita.KEY20_VERIFICATION_KEY_BYTES,
+    ``ns_compress.akita.KEY30_SCHEDULE_BYTES, ``ns_compress.akita.KEY30_VERIFICATION_KEY_BYTES,
     ``ns_compress.layout.count_slices, ``ns_compress.layout.place_witnesses, ``ns_compress.layout.vars_for,
-    ``ns_compress.akita.Schedules.of_blocks, ``ns_compress.layout.Schedules.dimensions,
-    ``ns_compress.error_terms, ``BoundedDepth.compression_claims, ``BoundedDepth.slot_depths,
+    ``BoundedDepth.slot_depths,
     ``folding.claims.RunningInstance.zero_public_columns, ``neo_ccs.matrix.PackedSignedUnit.value, ``Fresh.cells,
     ``p3_field.extension.binomial_extension.BinomialExtensionField.Insts.CoreCloneClone.clone]
   let extra := axioms.toList.filter fun a => !allowed.contains a

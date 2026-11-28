@@ -379,16 +379,26 @@ fn inverse_point(layout: &Layout, rho: &[K]) -> Vec<K> {
     point
 }
 
+fn table_poles_fit(witness: layout::CellSlice, bound: u64) -> bool {
+    let poles = witness.len() as u128 + 2 * u128::from(bound) + 1;
+    poles
+        .checked_mul(poles)
+        .is_some_and(|square| square <= u128::from(neo_math::field::Q))
+}
+
 fn error_terms(layout: &Layout, matrices: usize) -> Option<usize> {
     const { assert!(layout::LOOKUPS >= 4) };
-    let q = u128::from(neo_math::field::Q);
     let mut tables = 0;
-    for (_, witness, bound, _) in layout.tables() {
-        let poles = witness.len() as u128 + 2 * u128::from(bound) + 1;
-        if poles.checked_mul(poles).is_none_or(|square| square > q) {
-            return None;
+    let mut i = 0;
+    while i < layout.cells.len() {
+        let cell = layout.cells[i];
+        if let Some((bound, _)) = cell.table {
+            if !table_poles_fit(cell.witness, bound) {
+                return None;
+            }
+            tables += 1;
         }
-        tables += 1;
+        i += 1;
     }
     let batch = weights::KAPPA + matrices + layout.cells.len();
     let key = 2 * (layout::LANE_VARS + layout.key_block_vars());

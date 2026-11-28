@@ -1,9 +1,10 @@
 import AdmissionChecks
+import MatrixPackageRows
 import FalseHistoryReplay
 
 open Aeneas Aeneas.Std nightstream ns_compress CompressionTrace
 open lifecycle.bounded_depth lifecycle.bounded_depth.compression
-open NightstreamFPrime.Spec NightstreamFPrime.Spec.Folding.PiCCS.PaperJoint
+open NightstreamFPrime.Spec NightstreamFPrime.Spec.Compression NightstreamFPrime.Spec.Folding.PiCCS.PaperJoint
 open NightstreamFPrime.Spec.HyperNova.Construction2.Paper
 open NightstreamFPrime.Lifecycle NightstreamFPrime.Lifecycle.BoundedDepth
 open NightstreamFPrime.Lifecycle.PaperAlgebra
@@ -15,6 +16,18 @@ namespace Nightstream.Admission
 
 variable {logicalWidth : Nat}
   {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth logicalWidth}
+
+def sourceSetup (self : lifecycle.bounded_depth.BoundedDepth) (key : circuit.CompressionKey)
+    (outside : Verifier.Factored F)
+    (ajtai : PaperAlgebra.AjtaiKey (logicalWidth := logicalWidth) (publicFits := publicFits))
+    (keys : Fin 2 → CircuitKey logicalWidth publicFits) (zeros : ℕ) :
+    Setup (mode self.compression) logicalWidth publicFits where
+  ajtai := ajtai
+  circuitKeys := keys
+  rows := MatrixStorage.family self outside
+  keyBlocks := 2 ^ (key.schedules.key_vars.val - 6 - 5)
+  zeros := zeros
+  minimum := self.minimum_security_bits.val
 
 structure FromEnvelope (self : BoundedDepth) (steps : Steps) (cl : Claims logicalWidth publicFits) : Prop where
   pc : cl.pc = steps.pc.val

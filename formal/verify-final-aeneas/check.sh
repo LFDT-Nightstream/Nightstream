@@ -62,8 +62,8 @@ for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelec
     RowWeightBits RowWeightTable RowWeights PackageRowWeights MatrixChunks PackageChunks MatrixDelivery \
     PackageWorkers PackageTotal PackageMain PublicReplay EqualityBits BlockTableModel BlockSplit BlockExtend \
     BlockEquality PackageInputs PublicTerminals FalseHistoryReplay AdmissionClaims AdmissionChecks AdmissionSource \
-    AdmissionGate AdmissionBounds AdmissionKey AdmissionWidths AdmissionPublic FreshStateFields FreshSlotEncoding \
-    FreshSlotReads FreshStateSlots FreshStateInput FreshStateHash FreshSelected FreshPublic; do
+    AdmissionKey AdmissionWidths FreshStateFields FreshSlotEncoding \
+    FreshSlotReads FreshStateSlots FreshStateInput FreshStateHash FreshSelected FreshBinding AdmissionGate AdmissionBounds AdmissionTerms AdmissionPublic FreshPublic; do
     compile "$module_name" "$here"
 done
 compile SlotCollector "$here/tests"

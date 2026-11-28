@@ -1,4 +1,5 @@
 import AdmissionBounds
+import AdmissionTerms
 import AdmissionGate
 import AdmissionKey
 import AdmissionSource
@@ -18,18 +19,6 @@ namespace Nightstream.Admission
 
 variable {logicalWidth : ℕ}
   {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth logicalWidth}
-
-def sourceSetup (self : lifecycle.bounded_depth.BoundedDepth) (key : circuit.CompressionKey)
-    (outside : Verifier.Factored F)
-    (ajtai : PaperAlgebra.AjtaiKey (logicalWidth := logicalWidth) (publicFits := publicFits))
-    (keys : Fin 2 → CircuitKey logicalWidth publicFits) (zeros : ℕ) :
-    Setup (mode self.compression) logicalWidth publicFits where
-  ajtai := ajtai
-  circuitKeys := keys
-  rows := MatrixStorage.family self outside
-  keyBlocks := 2 ^ (key.schedules.key_vars.val - 6 - 5)
-  zeros := zeros
-  minimum := self.minimum_security_bits.val
 
 private def widthFor (m : Mode) (blocks : ℕ → ℕ) := match m with
   | .both => max (blocks 0) (blocks 1)
@@ -56,7 +45,7 @@ theorem public_key30_admission (v : circuit.Verifier) (caller : circuit.State)
   obtain ⟨slots, fresh, output, params, rows, input, running, out, profile, words, st, post, finish,
     checked, _, binding, _, _, _, _, _, _, _, _, _, _, _, _, built, _, _, replayed⟩ := path
   obtain ⟨_, _, _, _, _, blocks, shape, _, _, _, _, _, _, _, _, _, _, _, placed, _⟩ := replayed
-  obtain ⟨keySize, _, _, _, _, _, _, _, _, _, layoutOk, _⟩ := binding
+  obtain ⟨keySize, _, _, freshBlocks, _, _, _, _, _, sameBlocks, layoutOk, _⟩ := binding
   obtain ⟨width, capacity, read, selected, keyRead⟩ := acceptedKey keySize
   have cap : capacity = 524288#usize := Result.ok.injEq.mp (keyRead.symm.trans (key30Blocks key30))
   subst capacity
@@ -70,8 +59,17 @@ theorem public_key30_admission (v : circuit.Verifier) (caller : circuit.State)
     have modeCheck := checks.2.2.2.2
     rw [h] at modeCheck
     exact modeCheck.1
+  have freshWidth : freshBlocks = 524288#usize := Result.ok.injEq.mp (sameBlocks.symm.trans (key30Blocks key30))
+  have minimum := acceptedLayout layoutOk (by
+    intro claims compiled laid terms measured
+    obtain ⟨order, schedule, cursor, span, selected, keyField, dimensions⟩ := TerminalLayout.layoutOrigin laid
+    rw [freshWidth] at selected
+    obtain ⟨keyVars, witness⟩ := key30Dimensions selected dimensions
+    have length := congrArg List.length order
+    simp only [List.length_map, alloc.vec.Vec.deref, Slice.from_val] at length
+    exact key30Terms (by rw [length]; exact claimCount compiled) (by rw [keyField]; exact keyVars) witness measured)
   refine ⟨cl, envelope, checks, (AdmissionGate.key30Gate_iff setup cl ?_ ?_ ?_
-    checks.2.2.1 one (fun i => checks.2.2.2.1 (_))).mpr (acceptedLayout layoutOk)⟩
+    checks.2.2.1 one (fun i => checks.2.2.2.1 (_))).mpr minimum⟩
   · exact fun i => ⟨(widths i).1, (widths i).2.trans small⟩
   · rwa [widthEq]
   · change 2 ^ (key.schedules.key_vars.val - 6 - 5) = 2 ^ 19

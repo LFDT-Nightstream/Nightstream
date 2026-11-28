@@ -258,7 +258,7 @@ fn starting_claim_matches_the_weighted_public_equations() {
         norm: Norm::Table { bound: 1 },
     });
     let ch = random_challenges(&mut rng, claims.len(), 0);
-    let mut expected = ch.psi.iter().copied().sum::<K>() * ch.xi.iter().copied().sum::<K>();
+    let mut expected = ch.xi.iter().copied().sum::<K>();
     for (c, claim) in claims.iter().enumerate() {
         let mut target = K::ZERO;
         for e in 0..KAPPA + 1 + claim.eval_a.len() {

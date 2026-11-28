@@ -1,3 +1,5 @@
+use std::ops::Add;
+
 use neo_math::{field::Q, F, K};
 
 use super::Challenges;
@@ -56,7 +58,7 @@ fn lookup(weights: &[Word], start: F) -> Result<Word, Error> {
     let mut i = 0;
     while i < weights.len() {
         sum = sum.add(weights[i], denominator);
-        denominator = denominator + F::new(Q - 1);
+        denominator = denominator.add(F::new(Q - 1));
         i += 1;
     }
     sum.value()

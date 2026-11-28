@@ -8,7 +8,7 @@ pub(crate) mod prefix;
 mod public;
 pub(crate) mod target;
 
-use std::ops::ControlFlow;
+use std::ops::{ControlFlow, Mul};
 
 use neo_ajtai::nightstream_fprime_setup::PRODUCTION_VERIFIER_ROWS;
 use neo_ccs::GeometricRowRun;
@@ -613,7 +613,7 @@ fn make_windows(widest: u8, ratio: F, form: &[K; D]) -> Vec<Vec<[K; D]>> {
     while k < usize::from(widest) {
         let next = next_window(&windows[k], form, power, k);
         windows.push(next);
-        power = power * ratio;
+        power = power.mul(ratio);
         k += 1;
     }
     windows

@@ -1,6 +1,7 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression
 import NightstreamFPrime.Spec.Compression.Verifier.OpeningRequests
+import NightstreamFPrime.Spec.Compression.Verifier.LookupWeights
 import NightstreamFPrime.Lifecycle.BoundedDepth.CompressionSlot
 import NightstreamFPrime.Lifecycle.BoundedDepth.CompressionFresh
 import NightstreamFPrime.Export.BoundedDepth.FinalVerifier
@@ -394,3 +395,4 @@ import NightstreamFPrime.Export.BoundedDepth.Shipped
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RowsParity.fastSum_eq
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Verifier.checkOpeningRequests_iff
+#audit_axioms NightstreamFPrime.Spec.Compression.Verifier.lookupWeights_four

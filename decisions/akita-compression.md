@@ -38,8 +38,8 @@ Accepted by the owner on 2026-11-22. The source extraction trial for
 `Verifier::verify_final` may use Aeneas on verifier code. The trial uses
 the shipped verifier and schedule. Run `formal/verify-final-aeneas/check.sh`
 with the path to the Aeneas distribution containing Charon and the built
-Lean backend. The trial used Aeneas revision
-`5a392f4b80a4d0d05abc240eb2a7fa70622a9a35`.
+Lean backend. The Lean 4.36 extraction uses Aeneas revision
+`b434e6e83413c88a359dd15a2068885ccc4744c2`.
 
 Proposed: each other entry of this record. The owner did not select these
 entries, and they wait for the owner's review. They include the form of the

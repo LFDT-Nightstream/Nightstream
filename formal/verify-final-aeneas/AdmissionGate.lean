@@ -33,7 +33,7 @@ private def bothClaims (x y z a b : ℕ) : List Rust.Claim :=
 
 private theorem bothLayout (x y z a b : ℕ) (hx : 0 < x ∧ x ≤ 2^19) (hy : 0 < y ∧ y ≤ 2^19)
     (hz : 0 < z ∧ z ≤ 2^19) (ha : 2*a+1 ≤ 20737) (hb : 2*b+1 ≤ 20737) :
-    ∃ l, layoutNew (bothClaims x y z a b) (2^19) = .ok l ∧ runBits (l.counts 320 4) = 119 := by
+    ∃ l, layoutNew (bothClaims x y z a b) (2^19) = .ok l ∧ runBits (l.counts 320 4) = 118 := by
   let claims := bothClaims x y z a b
   have bounds (i : ℕ) (hi : i < claims.length) : witnessVarsOf claims i ≤ 25 := by
     change i < 3 at hi
@@ -76,17 +76,15 @@ private theorem bothLayout (x y z a b : ℕ) (hx : 0 < x ∧ x ≤ 2^19) (hy : 0
     have := size a ha
     have := size b hb
     omega
-  have fits : rowFits claims (27,28) = true := by
+  have fits : rowFits claims (27,26) = true := by
     have w : varsFor (countSlices claims).2 ≤ 27 := Nat.clog_le_of_le_pow endC
     have v : varsFor (tableSlices claims).2 ≤ 26 := Nat.clog_le_of_le_pow span
-    have bound : varsFor (tableSlices claims).2 + lookupVars ≤ 28 := by unfold lookupVars; omega
-    simp only [rowFits, w, bound, decide_true, Bool.and_self]
+    simp only [rowFits, w, v, decide_true, Bool.and_self]
   obtain ⟨row, found⟩ := Option.isSome_iff_exists.mp
-    (List.find?_isSome.mpr ⟨(27,28), by simp, fits⟩ :
-      (([(26,28), (27,28)] : List (ℕ × ℕ)).find? (rowFits claims)).isSome)
+    (List.find?_isSome.mpr ⟨(27,26), by simp, fits⟩ :
+      (([(26,26), (27,26)] : List (ℕ × ℕ)).find? (rowFits claims)).isSome)
   have member := List.mem_of_find?_eq_some found
-  have boundVars : row.1 ≤ 27 := by simp at member; rcases member with rfl | rfl <;> decide
-  let schedule : Schedule := ⟨30,[(26,28),(27,28)]⟩
+  let schedule : Schedule := ⟨30,[(26,26),(27,26)]⟩
   refine ⟨assemble claims schedule row, ?_, ?_⟩
   · change layoutNew claims _ = _
     unfold layoutNew
@@ -100,7 +98,7 @@ private theorem bothLayout (x y z a b : ℕ) (hx : 0 < x ∧ x ≤ 2^19) (hy : 0
     have wide : claims.any (fun x => x.table.any fun t => 65535 < 2*t+1) = false := by
       simp [claims, bothClaims]; omega
     simp only [empty, above, tbl, wide, Bool.false_eq_true, Bool.not_true, ite_false]
-    exact (by rw [found] : (match [(26,28),(27,28)].find? (rowFits claims) with
+    exact (by rw [found] : (match [(26,26),(27,26)].find? (rowFits claims) with
       | none => .error .noRow
       | some r => .ok (assemble claims schedule r)) = (.ok _ : Except LayoutError Placed))
   · have vars (i : ℕ) (hi : i < 3) : (cellOf claims i).witness.vars = witnessVarsOf claims i :=
@@ -110,8 +108,8 @@ private theorem bothLayout (x y z a b : ℕ) (hx : 0 < x ∧ x ≤ 2^19) (hy : 0
       simp only [Placed.counts, assemble, n, List.range_succ, List.range_zero, List.nil_append]
       change [((cellOf claims 0).witness.vars,a),((cellOf claims 1).witness.vars,b)] = _
       rw [vars 0 (by decide), vars 1 (by decide)]
-    apply runBits_of_count
-    · have small (n : ℕ) (h : 2*n+1 ≤ 20737) : (2^25 + (2*n+1))^2 ≤ fieldOrder :=
+    have tableBounds : ((assemble claims schedule row).counts 320 4).tablesFit = true := by
+      have small (n : ℕ) (h : 2*n+1 ≤ 20737) : (2^25 + (2*n+1))^2 ≤ fieldOrder :=
         (Nat.pow_le_pow_left (Nat.add_le_add_left h _) 2).trans (by decide)
       simp only [RunCounts.tablesFit, tables, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
         decide_eq_true_eq]
@@ -119,10 +117,11 @@ private theorem bothLayout (x y z a b : ℕ) (hx : 0 < x ∧ x ≤ 2^19) (hy : 0
           (2 ^ witnessVarsOf claims i + (2*t+1))^2 ≤ fieldOrder :=
         (Nat.pow_le_pow_left (Nat.add_le_add_right (Nat.pow_le_pow_right two_pos (bounds i hi)) _) 2).trans (small t ht)
       exact ⟨fit 0 (by change 0 < 3; decide) _ ha, fit 1 (by change 1 < 3; decide) _ hb⟩
-    all_goals
-      rw [runCount, tables]
-      simp [RunCounts.extensionTerms, Placed.counts, assemble, claims, bothClaims, schedule, laneVars, rowVars]
-      omega
+    rw [runBits, ite_eq_left tableBounds, runCount, tables]
+    simp only [RunCounts.extensionTerms, Placed.counts, assemble, List.length_map, List.length_range,
+      List.length_cons, List.length_nil, claims, bothClaims, schedule, laneVars, rowVars]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+    rcases member with rfl | rfl <;> decide
 
 open NightstreamFPrime.Lifecycle.PaperAlgebra
 open NightstreamFPrime.Spec.FieldExtensionRing
@@ -132,9 +131,9 @@ private theorem gateAt {mode : Mode} {logicalWidth : ℕ}
     {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth logicalWidth}
     {setup : Setup mode logicalWidth publicFits} {claims : Claims logicalWidth publicFits} {l : Placed}
     (key : keyBlocksFor setup.keyWidth = some setup.keyBlocks)
-    (placed : setup.placed claims = .ok l) (bits : runBits (l.counts 320 4) = 119)
+    (placed : setup.placed claims = .ok l) (bits : runBits (l.counts 320 4) = 118)
     (cells : ∀ i, 320 ≤ ringDegree * setup.blocks (which mode claims i)) :
-    setup.Gate claims ↔ setup.minimum ≤ 119 := by
+    setup.Gate claims ↔ setup.minimum ≤ 118 := by
   constructor
   · rintro ⟨_, ⟨actual, accepted, minimum⟩, _⟩
     rw [placed] at accepted
@@ -150,7 +149,7 @@ theorem key30Gate_iff {mode : Mode} {logicalWidth : ℕ}
     (key : setup.keyBlocks = 2^19)
     (pc : 1 ≤ claims.pc ∧ claims.pc ≤ 2) (light : mode = .light → claims.pc = 1)
     (depth : ∀ i, slotDepths mode claims i ≤ productionLightFoldCap) :
-    setup.Gate claims ↔ setup.minimum ≤ 119 := by
+    setup.Gate claims ↔ setup.minimum ≤ 118 := by
   have sized : keyBlocksFor setup.keyWidth = some setup.keyBlocks := by
     rw [key, keyBlocksFor_eq_light]
     refine ⟨large, ?_⟩
@@ -166,7 +165,7 @@ theorem key30Gate_iff {mode : Mode} {logicalWidth : ℕ}
     apply gateAt (l := l)
     · exact sized
     · rwa [placed_light setup one, key]
-    · exact layoutNew_light_runBits ok d
+    · simpa only [show (2^19 : ℕ) ≠ 2^9 by decide, ite_false] using layoutNew_light_runBits ok d
     · intro i
       rw [which_light one]
       exact Nat.mul_le_mul_left 64 width.1

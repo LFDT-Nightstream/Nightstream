@@ -338,6 +338,13 @@ impl Builder {
         Ok(())
     }
 
+    fn push_rows(&mut self, rows: &[Row]) -> Result<(), PackageError> {
+        for row in rows.iter() {
+            self.push_row(row)?;
+        }
+        Ok(())
+    }
+
     fn push_power(&mut self, input: &Linear, output: usize) -> Result<(), PackageError> {
         self.end_port();
         self.end_port();
@@ -443,38 +450,42 @@ impl StepPackage {
         with_forms: bool,
         word_edits: &std::collections::BTreeMap<usize, Vec<Row>>,
     ) -> Result<(), PackageError> {
-        if index == 0 && !with_forms && self.native.is_some() {
+        if index != 0 || self.native.is_none() {
+            return builder.push_rows(rows);
+        }
+        self.append_application_rows(builder, rows, with_forms, word_edits)
+    }
+
+    fn append_application_rows(
+        &self,
+        builder: &mut Builder,
+        rows: &[Row],
+        with_forms: bool,
+        word_edits: &std::collections::BTreeMap<usize, Vec<Row>>,
+    ) -> Result<(), PackageError> {
+        if !with_forms {
             for row in self.packed_booleans.original_rows(rows)? {
                 builder.push_row(row)?;
             }
-        } else {
-            for (row_index, row) in rows.iter().enumerate() {
-                if index == 0 && with_forms {
-                    if let Some(replacements) = word_edits.get(&row_index) {
-                        for replacement in replacements {
-                            builder.push_row(replacement)?;
-                        }
-                        continue;
-                    }
-                    if let Some(power) = self.field_lowering.powers.get(&row_index) {
-                        builder.push_power(&power.input, power.powers[3])?;
-                    }
-                    if self.field_lowering.removed.contains(&row_index)
-                        || self.guard_fusion.removed.contains(&row_index)
-                    {
-                        continue;
-                    }
-                }
-                let row = if index == 0 && with_forms {
-                    self.guard_fusion
-                        .replacements
-                        .get(&row_index)
-                        .unwrap_or(row)
-                } else {
-                    row
-                };
-                builder.push_row(row)?;
+            return Ok(());
+        }
+        for (row_index, row) in rows.iter().enumerate() {
+            if let Some(replacements) = word_edits.get(&row_index) {
+                builder.push_rows(replacements)?;
+                continue;
             }
+            if let Some(power) = self.field_lowering.powers.get(&row_index) {
+                builder.push_power(&power.input, power.powers[3])?;
+            }
+            if self.field_lowering.removed.contains(&row_index) || self.guard_fusion.removed.contains(&row_index) {
+                continue;
+            }
+            builder.push_row(
+                self.guard_fusion
+                    .replacements
+                    .get(&row_index)
+                    .unwrap_or(row),
+            )?;
         }
         Ok(())
     }

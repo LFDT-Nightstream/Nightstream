@@ -37,10 +37,12 @@ theorem loaded {light refresh : Slice U8} {pinned : Array U64 4#usize} {out : Bo
   obtain ⟨q, decodeRefresh, readPair⟩ := okBind readPair (by intro e; simp)
   simp only [bind_ok] at readPair
   split at readPair
-  · cases Result.ok.injEq.mp readPair
+  · obtain ⟨_, _, readPair⟩ := returned readPair
+    cases Result.ok.injEq.mp readPair
   rename_i lightIndex
   split at readPair
-  · cases Result.ok.injEq.mp readPair
+  · obtain ⟨_, _, readPair⟩ := returned readPair
+    cases Result.ok.injEq.mp readPair
   rename_i refreshIndex
   cases Result.ok.injEq.mp readPair
   exact ⟨rfl, by apply UScalar.eq_of_val_eq; simpa using lightIndex,

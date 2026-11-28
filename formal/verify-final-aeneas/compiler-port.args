@@ -19,7 +19,9 @@
 --include crate::bounded_depth::expand::_::append_pieces
 --opaque crate::bounded_depth::expand::_::check_lanes
 --include crate::bounded_depth::expand::_::append_piece
---opaque crate::bounded_depth::expand::_::append_ordinary
+--include crate::bounded_depth::expand::_::append_ordinary
+--include crate::bounded_depth::expand::_::push_rows
+--opaque crate::bounded_depth::expand::_::append_application_rows
 --opaque crate::bounded_depth::expand::_::push_ring
 --opaque crate::bounded_depth::expand::_::append_block
 --opaque crate::bounded_depth::expand::_::shrink_to_fit
@@ -38,3 +40,15 @@
 --opaque crate::bounded_depth::guard_fusion
 --opaque crate::bounded_depth::word_packing
 --opaque crate::bounded_depth::layout::LogicalLayout
+--start-from crate::bounded_depth::load_pinned_bounded_depth_packages
+--include crate::bounded_depth::load_pinned_bounded_depth_packages
+--include crate::bounded_depth::decode_pair
+--include crate::bounded_depth::_::decode
+--opaque serde_json::value::Value
+--opaque crate::bounded_depth::parse_atoms
+--opaque crate::bounded_depth::decode_pieces
+--opaque crate::bounded_depth::decode_slots
+--opaque crate::bounded_depth::decode_witness
+--opaque crate::bounded_depth::decode_region
+--opaque crate::package::json
+--opaque crate::bounded_depth::INVALID_CIRCUIT_INDICES

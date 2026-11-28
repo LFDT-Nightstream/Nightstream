@@ -48,7 +48,7 @@ compile VerifyFinal "$work"
 compile CompilePackages "$work"
 compile CompilePort "$work"
 for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelection SlotDecoding TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
-    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort HeapOrder PortRows CompilerPush CompilerRow CompilerTraversal PriorDigest FreshDigest CanonicalLane CompressionDraws \
+    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort HeapOrder PortRows CompilerPush CompilerRow CompilerOrdinaryRows CompilerTraversal CompilerLoadedRows PriorDigest FreshDigest CanonicalLane CompressionDraws \
     AkitaOpeningAdapter TranscriptEvents ClaimRows TerminalFactors TerminalCountEquality TerminalUseClaims \
     MatrixGroups TerminalPadding MatrixKernelCall MatrixDispatch TerminalInverse TerminalTables TerminalWeight \
     TerminalLaneModel TerminalLaneForm LaneCanonical LaneConjugate TerminalKey TerminalClosed StatementEvents \

@@ -1,4 +1,4 @@
-import CompilePort
+import CompilerOrdinaryRows
 import SourceResult
 
 open Aeneas Aeneas.Std Result ControlFlow CompressionTrace
@@ -82,7 +82,8 @@ termination_by p.pieces.val.length - i.val
 decreasing_by all_goals omega
 
 def PieceAction (p : P) (ed : Edits) (b : Builder) (i : Usize) (out : Builder) : Piece → Prop
-  | .Rows rows => expand.StepPackage.append_ordinary p b rows.deref i true ed = .ok (.Ok (),out)
+  | .Rows rows => if p.native.isNone then CompilerOrdinaryRows.RowPorts b rows.val out
+      else expand.StepPackage.append_ordinary p b rows.deref i true ed = .ok (.Ok (),out)
   | .Block _ _ => out = b
   | .Ring cells start quotient lanes =>
     ∃ first last mid ranges, PlanRows.row_count b.rows = .ok first ∧
@@ -101,7 +102,13 @@ private theorem pieceAction {p : P} {ed : Edits} {b out : Builder} {i : Usize} {
     obtain ⟨⟨st,mid⟩,read,h⟩ := returned h
     cases st with
     | Err e => simp at h
-    | Ok u => cases u; simp at h; cases h; exact read
+    | Ok u =>
+      cases u
+      simp at h
+      cases h
+      cases native : p.native with
+      | none => simpa [PieceAction, native] using CompilerOrdinaryRows.ordinary native read
+      | some _ => simpa [PieceAction, native] using read
   | Ring cells start quotient lanes =>
     unfold expand.StepPackage.append_piece at h
     obtain ⟨first,hf,h⟩ := returned h
@@ -270,10 +277,15 @@ theorem expandedRows {p : P} {out : ExpandedPackage} (run : p.expand = .ok (.Ok 
 open Lean Elab Command in
 run_cmd do
   let core := [``propext, ``Classical.choice, ``Quot.sound]
-  let storage := [``package.PackageError, ``nightstream_fprime.alloc.rcs.arc.Arc,
+  let storage := [``package.PackageError, ``bounded_depth.expand.COLUMN_OUTSIDE_PLAN,
+    ``nightstream_fprime.Usize.Insts.CoreHashHash.hash, ``nightstream_fprime.std.hash.random.DefaultHasher,
+    ``nightstream_fprime.std.collections.hash.map.HashMap.get,
+    ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.finish,
+    ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.write,
+    ``nightstream_fprime.std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_hasher, ``nightstream_fprime.alloc.rcs.arc.Arc,
     ``guard_fusion.GuardFusion, ``word_packing.WordPacking, ``nightstream_fprime.std.fs.File,
     ``nightstream_fprime.std.path.PathBuf, ``Builder.push_ring, ``PlanRows.shrink_to_fit,
-    ``expand.StepPackage.append_block, ``expand.StepPackage.append_ordinary,
+    ``expand.StepPackage.append_block, ``expand.StepPackage.append_application_rows,
     ``expand.StepPackage.check_lanes, ``expand.StepPackage.resolved_forms,
     ``word_packing.WordPacking.edits, ``nightstream_fprime.std.hash.random.RandomState,
     ``nightstream_fprime.alloc.collections.btree.map.BTreeMap, ``nightstream_fprime.alloc.collections.btree.set.BTreeSet,

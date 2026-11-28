@@ -391,13 +391,15 @@ pub fn load_pinned_bounded_depth_packages(
     })
 }
 
+const INVALID_CIRCUIT_INDICES: PackageError = PackageError::Malformed("bounded-depth circuit indices");
+
 fn decode_pair(light: &[u8], refresh: &[u8]) -> Result<([Value; 2], StepPackage, StepPackage), PackageError> {
     let light_value = parse_atoms(light)?;
     let refresh_value = parse_atoms(refresh)?;
     let light = StepPackage::decode(&light_value)?;
     let refresh = StepPackage::decode(&refresh_value)?;
     if light.circuit != 0 || refresh.circuit != 1 {
-        return Err(PackageError::Malformed("bounded-depth circuit indices"));
+        return Err(INVALID_CIRCUIT_INDICES);
     }
     Ok(([light_value, refresh_value], light, refresh))
 }

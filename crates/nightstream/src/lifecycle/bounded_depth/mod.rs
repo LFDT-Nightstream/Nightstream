@@ -131,10 +131,9 @@ impl CompiledSteps {
             refresh,
             identity,
         } = packages.expand()?;
-        let (light, refresh) = rayon::join(|| CompiledStep::new(light), || CompiledStep::new(refresh));
         Ok(Self {
             identity,
-            steps: [Arc::new(light?), Arc::new(refresh?)],
+            steps: CompiledStep::pair(light, refresh)?,
         })
     }
 

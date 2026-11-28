@@ -50,17 +50,24 @@ pub(crate) struct CompiledStep {
 }
 
 impl CompiledStep {
-    pub(crate) fn new(expanded: ExpandedPackage) -> Result<Self, RelationError> {
-        let mut step = Self {
+    pub(super) fn pair(light: ExpandedPackage, refresh: ExpandedPackage) -> Result<[Arc<Self>; 2], RelationError> {
+        let prepare = |expanded| Self {
             opening_columns: Default::default(),
             expanded,
             workspace_bytes: 0,
         };
-        step.factored_rows().checked()?;
+        let mut light = prepare(light);
+        let mut refresh = prepare(refresh);
+        let (light_size, refresh_size) = rayon::join(|| light.required_workspace(), || refresh.required_workspace());
+        light.workspace_bytes = light_size?;
+        refresh.workspace_bytes = refresh_size?;
+        Ok([Arc::new(light), Arc::new(refresh)])
+    }
+
+    fn required_workspace(&self) -> Result<usize, RelationError> {
+        self.factored_rows().checked()?;
         let payload = 2 * MATRICES * size_of::<K>() + size_of::<F>() + size_of::<K>();
-        step.workspace_bytes =
-            MatrixWindow::required_workspace(&step, 0..step.expanded.rows().row_count(), payload)? * 2;
-        Ok(step)
+        Ok(MatrixWindow::required_workspace(self, 0..self.expanded.rows().row_count(), payload)? * 2)
     }
 
     #[cfg(test)]

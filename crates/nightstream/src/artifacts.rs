@@ -10,8 +10,8 @@ pub(crate) struct Embedded {
 pub(crate) fn embedded() -> &'static Embedded {
     static EMBEDDED: OnceLock<Embedded> = OnceLock::new();
     EMBEDDED.get_or_init(|| {
-        let [light, refresh] = copies();
-        from_bytes(&light, &refresh)
+        let bytes = copies();
+        from_bytes(&bytes[0], &bytes[1])
     })
 }
 
@@ -22,15 +22,11 @@ fn from_bytes(light: &[u8], refresh: &[u8]) -> Embedded {
     }
 }
 
+const LIGHT: &[u8] = include_bytes!("../artifacts/nightstream-fprime-bounded-depth-light-v1.json.zst");
+const REFRESH: &[u8] = include_bytes!("../artifacts/nightstream-fprime-bounded-depth-refresh-v1.json.zst");
+
 fn copies() -> [Vec<u8>; 2] {
-    [
-        unpack(include_bytes!(
-            "../artifacts/nightstream-fprime-bounded-depth-light-v1.json.zst"
-        )),
-        unpack(include_bytes!(
-            "../artifacts/nightstream-fprime-bounded-depth-refresh-v1.json.zst"
-        )),
-    ]
+    [unpack(LIGHT), unpack(REFRESH)]
 }
 
 fn unpack(mut compressed: &[u8]) -> Vec<u8> {

@@ -1,21 +1,17 @@
 # Security model
 
-This page states which adversaries the Nightstream F′ Lean results protect
-against: what each adversary controls, when it wins, the Lean result that
-bounds it, and what you must trust. It does not restate proofs; read the cited
-declaration. `SPEC.md` describes the protocol: two step circuits, a light
+This page states which adversaries the Nightstream F′ Lean results protect against: what each adversary controls, when it wins, the Lean result that
+bounds it, and what you must trust. Read the cited declaration. `SPEC.md` describes the protocol: two step circuits, a light
 circuit and a refresh circuit, that fold into two slots. Adversary 6, the
 adversary of the compressed proof, has a Lean result for the argument only,
 in a model with ideal Akita openings. No Lean result gives its aim. Section
 Assumptions lists every assumption of the results, section Hashed
 encodings lists every place that hashes or absorbs data, and section Premises
 gives the class of each hypothesis of the claims. Nightstream claims exactly
-the theorems of the namespace `Claims` (`NightstreamFPrime/Claims/`). Each
-claim states one result with every hypothesis in its signature, and its proof
+the theorems of the namespace `Claims` (`NightstreamFPrime/Claims/`). Each claim states one result with every hypothesis in its signature, and its proof
 is one application of the theorem that this page describes.
 
-Names omit the common `NightstreamFPrime` namespace.
-`tests/EndpointCensus.lean` checks that every name on this page that starts
+Names omit the common `NightstreamFPrime` namespace. `tests/EndpointCensus.lean` checks that every name on this page that starts
 with `Claims.`, `Export.`, `Layout.`, `Lifecycle.` or `Spec.` exists, and that every cited
 theorem uses only `propext`, `Classical.choice` and `Quot.sound`. Shorter names
 are not checked.
@@ -173,8 +169,7 @@ The census lists each proposition among the binders and each proof field of a pa
 function returning one. Conditional fields keep the arguments and hypotheses of the function. For example,
 the three bounds of `Export.Generic.CircuitRelation.BlockFits` under `fitsPackage.blocks` apply to packable pieces.
 
-The static check in `scripts/check_premises.py` requires one row per hypothesis, the declared number
-of lines for each row, evidence for its class, and a pin for each claim in `SPEC.md`.
+The static check in `scripts/check_premises.py` requires one row per hypothesis, the declared line count, evidence for the class, and a pin for each claim in `SPEC.md`.
 A new hypothesis requires a table update even if an existing row covers its name.
 `scripts/check-boundaries.sh` checks each claims file for commands outside the claim format.
 
@@ -185,31 +180,28 @@ A new hypothesis requires a table update even if an existing row covers its name
 - `link`: Rust meets the hypothesis by data that Lean emits. The evidence is
   the emitted file and the Rust test that compares it. A test is a check on
   recorded inputs (trust item 5).
-- `game`: the hypothesis is the accept condition or the experiment of the
-  theorem. The evidence is the place that states it.
-- `open`: no evidence. Each such row is a gap of the results.
+- `game`: the evidence specifies the accept condition or the experiment.
+- `open`: this premise still needs evidence.
+- `key20 open, key30 open (conditional 128-bit classical work)`: the schedule rows satisfy the conditions checked in Lean. The key30 work ledger checks the parameter allocation under the assumptions in trust item 7. Each key still needs the remaining conditions of Akita Definition 9.2.
 
-A name that ends in `.*` covers each field under it. A name `Scope/name`
-covers only the claims of the file or the claim `Scope` in the namespace
-`Claims`, and a name without a scope covers each claim. The head is the constant at the head of the hypothesis, and `*` is
-each head. Lines is the number of lines of the premise list that the row
-covers.
+A name ending in `.*` covers each field under it. A name `Scope/name` covers only the module or claim named by `Scope` in the namespace `Claims`. An unscoped name covers every claim.
+Head is the constant at the head of the hypothesis. `*` covers every head. Lines gives the number of premise list entries the row covers.
 
 <!-- premises:begin -->
 | Premise | Head | Lines | Class | Evidence |
 | --- | --- | --- | --- | --- |
-| `publicFits` | `LE.le` | 33 | lean | `Export.BoundedDepth.StepRelation.keyPublicFits`, at the key width `2^26` |
-| `cubeFits`, `relation.cubeFits`, `key.relation.cubeFits`, `circuitKeys.relation.cubeFits`, `setup.circuitKeys.relation.cubeFits`, `light.circuitKeys.relation.cubeFits`, `Shipped/relations.cubeFits` | `LE.le` | 84 | lean | `Export.BoundedDepth.StepRelation.keyCubeFits`, at the key width `2^26` |
-| `program.*`, `exports.program.*` | `*` | 336 | lean | `Lifecycle.Stage1.Poseidon2HashChainV1.program` and `Export.Stage1.NebulaMemoryV1Package.application` are programs, so they carry these proofs. A Rust application has no such instance (Out of scope) |
+| `publicFits` | `LE.le` | 43 | lean | `Export.BoundedDepth.StepRelation.keyPublicFits`, at the key width `2^26` |
+| `cubeFits`, `relation.cubeFits`, `key.relation.cubeFits`, `circuitKeys.relation.cubeFits`, `setup.circuitKeys.relation.cubeFits`, `light.circuitKeys.relation.cubeFits`, `Shipped/relations.cubeFits`, `keys.relation.cubeFits` | `LE.le` | 105 | lean | `Export.BoundedDepth.StepRelation.keyCubeFits`, at the key width `2^26` |
+| `program.*`, `exports.program.*` | `*` | 434 | lean | `Lifecycle.Stage1.Poseidon2HashChainV1.program` and `Export.Stage1.NebulaMemoryV1Package.application` are programs, so they carry these proofs. A Rust application has no such instance (Out of scope) |
 | `stepEq`, `validControl`, `encoded`, `rowsZero`, `others` | `*` | 10 | lean | `Claims.Ivc.terminal_bridge` joins the two step results and takes none of these |
 | `layout.*` | `*` | 4 | lean | `Claims.Ivc.terminal_bridge` and `Claims.Ivc.run_complete` take them as fields of their `exports` (rows below) |
-| `programEq` | `Eq` | 5 | game | adversary 5: the memory application is the exported program |
-| `exports.programStep` | `Eq` | 20 | game | `SPEC.md` Algorithm 3: the step of the relation is the step of the application |
-| `exports.lightKey`, `exports.refreshKey`, `Shipped/lightKey`, `Shipped/refreshKey` | `Eq` | 44 | link | `formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-parity-v1.json`, `relation_rows_match_the_lean_checksum`: the rows that Rust expands from each package have the checksum of Lean's rows |
-| `exports.lightLayout.*`, `exports.refreshLayout.*`, `exports.lightInside`, `exports.refreshInside` | `*` | 120 | lean | `Export.BoundedDepth.EmittedPackages.Facts.exports` builds the bundle of the two packages that the emitter writes, with the emitter's first fresh columns, source width and batches, so it carries these proofs |
-| `fitsPackage.*`, `exports.lightFitsPackage.*`, `exports.refreshFitsPackage.*`, `Shipped/facts.*` | `*` | 232 | link | `Export.BoundedDepth.EmittedPackages.Facts.lightFits` and `Export.BoundedDepth.EmittedPackages.Facts.refreshFits` derive them from the capacity of `SPEC.md` section 4.4 (`Export.Generic.RelationFits.fits_of_capacity`): for packable pieces, the input indices and S-box columns fit the width, and the rows fit the cube. The test `step_packages_fit_their_capacity` checks the capacity on each shipped package, the light and refresh packages of the reference application (`formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-light-v1.json` and its refresh package) and of both Nebula programs, with Lean's row counts and logical widths (`factored_rows_match_the_lean_dense_checksum`). Lean does not prove the capacity for an application |
-| `accepted` | `Lifecycle.BoundedDepth.Terminal.HoldsFor` | 1 | game | `SPEC.md` Algorithm 6 |
-| `keysShaped` | `Eq` | 16 | lean | `Lifecycle.BoundedDepth.CircuitKeyDigest.keys_shaped`, for the keys `Lifecycle.BoundedDepth.CircuitKeyDigest.keys` of a package identity. Rust `circuit_key` computes these digests (section Hashed encodings, row Circuit key digest) |
+| `programEq`, `Ivc.memory_first_bad_fold/program` | `Eq` | 6 | open | Open: adversary 5 fixes the exported program to the Lean memory program. The Rust and WASM memory entry points still need a proof that their compiled application meets this equality |
+| `exports.programStep` | `Eq` | 27 | game | `SPEC.md` Algorithm 3: the step of the relation is the step of the application |
+| `exports.lightKey`, `exports.refreshKey`, `Shipped/lightKey`, `Shipped/refreshKey` | `Eq` | 58 | link | `formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-parity-v1.json`, `relation_rows_match_the_lean_checksum`: the rows that Rust expands from each package have the checksum of Lean's rows |
+| `exports.lightLayout.*`, `exports.refreshLayout.*`, `exports.lightInside`, `exports.refreshInside` | `*` | 162 | lean | `Export.BoundedDepth.EmittedPackages.Facts.exports` builds the bundle of the two packages that the emitter writes, with the emitter's first fresh columns, source width and batches, so it carries these proofs |
+| `fitsPackage.*`, `exports.lightFitsPackage.*`, `exports.refreshFitsPackage.*`, `Shipped/facts.*` | `*` | 302 | link | `Export.BoundedDepth.EmittedPackages.Facts.lightFits` and `Export.BoundedDepth.EmittedPackages.Facts.refreshFits` derive them from the capacity of `SPEC.md` section 4.4 (`Export.Generic.RelationFits.fits_of_capacity`): for packable pieces, the input indices and S-box columns fit the width, and the rows fit the cube. The test `step_packages_fit_their_capacity` checks the capacity on each shipped package, the light and refresh packages of the reference application (`formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-light-v1.json` and its refresh package) and of both Nebula programs, with Lean's row counts and logical widths (`factored_rows_match_the_lean_dense_checksum`). Lean does not prove the capacity for an application |
+| `accepted` | `Lifecycle.BoundedDepth.Terminal.HoldsFor` | 2 | game | `SPEC.md` Algorithm 6 |
+| `keysShaped` | `Eq` | 19 | lean | `Lifecycle.BoundedDepth.CircuitKeyDigest.keys_shaped`, for the keys `Lifecycle.BoundedDepth.CircuitKeyDigest.keys` of a package identity. Rust `circuit_key` computes these digests (section Hashed encodings, row Circuit key digest) |
 | `assumption` | `Spec.HyperNova.ReverseStages.Assumption1` | 13 | assumption | `[HN-A1]` |
 | `closed.*`, `admitted` | `*` | 42 | assumption | `[HN-A1]`, in the form of trust item 3: the closure premise and the admitted adversary |
 | `Nebula/premise` | `Spec.Sponge.Transfer` | 1 | assumption | `[SPONGE]` under `[P2-PERM]` |
@@ -219,13 +211,13 @@ covers.
 | `finders` | `Spec.Sponge.Transfer` | 1 | assumption | `[SPONGE]` under `[P2-PERM]`, for the finder of stage `j` with at most `calls j` permutation calls and inputs of at most `blocks` padded blocks. Lean has no count of the calls of a stage, which is a Lean function, so `calls` is a parameter of the adversary class, as `depth` is (adversary 4) |
 | `binding` | `*` | 5 | assumption | `[AKITA]`: the commitment of the compression key binds the key polynomial |
 | `akita.fixedSetup` | `Spec.Compression.Akita.Use.FixedSetupKnowledge` | 5 | open | Open: Akita Definition 3.7 samples the public parameters in the experiment of Akita Theorem 10.46. The verifier pins one setup. The paper gives no extraction error bound for that fixed setup |
-| `akita.admissible` | `Spec.Compression.Akita.Schedule.Admissible` | 5 | open | Open: no schedule with a row of `crates/ns-compress/artifacts/key30.aks`, the file of a key of `2^19` blocks, is admissible (`Spec.Compression.Akita.Schedule.not_admissible_key30`). Each row uses coefficient packing at levels 2 and 3, and the family F1 of Akita Definition 9.2 gives these levels evaluation trace. Akita Theorem 10.46 is for an admissible schedule, so it does not cover an opening under this file. The row of `crates/ns-compress/artifacts/key20.aks` has F1 to F3, I2, I3, the second part of I1 and the witness-length part of C3 (`Spec.Compression.Akita.key20_conditions`), and `tests/AkitaSchedules.lean` compares the Lean rows with both files. C3 also requires equality of the successor commitment shape and ordered witness segments at each edge. That part is open for both files. The remaining conditions are in `Spec.Compression.Akita.Schedule.Rest`. A file holds no challenge certificate, sampler limit, setup registry or Module-SIS estimate for the root batching conditions of I1, C1, C2, C4 to C6, E1 to E3 and S1, and it holds no `λ_FS` and no `Q_max` for S2 and S3 |
+| `akita.admissible` | `Spec.Compression.Akita.Schedule.Admissible` | 5 | key20 open, key30 open (conditional 128-bit classical work) | `Spec.Compression.Akita.Schedule.admissible_key20_iff` and `Spec.Compression.Akita.Schedule.admissible_key30_iff` give the remaining conditions for their respective rows. `tests/AkitaSchedules.lean` checks the root error of the shipped rows. `tests/AkitaQuarticLedger.lean` checks the error allocation at the classical work limit. General admissibility still requires `Spec.Compression.Akita.Schedule.Rest`. Lean checks F1 to F3, the root and recursive group order, and the witness lengths across each edge against the files. The remaining obligations include root batching, matching full successor shapes and setup prefixes, the sampler and extraction tree, the security floor across matrix views, and the honest query count and total error at the selected budget (trust item 7). |
 | `akita.admitted`, `akita.budget` | `*` | 10 | game | adversary 6: the prover with Akita openings is a classical random-oracle prover with at most `Q_max` queries to Akita's `H_FS` |
-| `accepts` | `Spec.Compression.Akita.Use.Opens` | 5 | game | `SPEC.md` Algorithm 10: step 11 accepts only when Akita accepts the three openings, the first against the commitment of the compression key |
+| `accepts` | `Spec.Compression.Akita.Use.Opens` | 5 | game | The claim requires its supplied event to imply `Spec.Compression.Akita.Use.Opens` on each prover tape. For the public Rust false-acceptance event, the link from `SPEC.md` Algorithm 10 step 11 to this game premise is open |
 | `composition` | `Spec.Compression.Akita.Use.Composition` | 5 | open | Open: the gap of `V` of trust item 7. No result of Akita composes its opening with a commitment that follows a challenge of the application |
-| `valid.toValid.*`, `secure` | `*` | 61 | link | `formal/nightstream-fprime/artifacts/nightstream-fprime-nebula-gate-parity-v1.json`, `is_valid_and_is_secure_are_the_lean_decisions`: Rust checks rules 1 to 6 of `SPEC.md` section 7.1 on each geometry at run time, and the test compares that check with Lean's decisions. For the fixed WASM sizes Lean proves both (`Spec.Nebula.WasmSize.valid`, `Spec.Nebula.WasmSize.secure`), and `each_wasm_size_has_the_lean_geometry_and_rows` compares the geometries |
-| `valid.romWords`, `valid.ramWords` | `LT.lt` | 20 | game | `SPEC.md` section 7.1: a program is two images of words below `2^32`, so these bounds define the statements of the game. Rust holds each image as `Vec<u32>` (`nebula::Program`), so each program that the verifier receives meets them |
-| `app.*` | `*` | 43 | open | Open: `Lifecycle.Nebula.FirstPlan.app` is the test machine. A Rust-built memory application, the WASM relation included, has no instance (Out of scope) |
+| `valid.toValid.*`, `secure` | `*` | 67 | link | `formal/nightstream-fprime/artifacts/nightstream-fprime-nebula-gate-parity-v1.json`, `is_valid_and_is_secure_are_the_lean_decisions`: Rust checks rules 1 to 6 of `SPEC.md` section 7.1 on each geometry at run time, and the test compares that check with Lean's decisions. For the fixed WASM sizes Lean proves both (`Spec.Nebula.WasmSize.valid`, `Spec.Nebula.WasmSize.secure`), and `each_wasm_size_has_the_lean_geometry_and_rows` compares the geometries |
+| `valid.romWords`, `valid.ramWords` | `LT.lt` | 22 | game | `SPEC.md` section 7.1: a program is two images of words below `2^32`, so these bounds define the statements of the game. Rust holds each image as `Vec<u32>` (`nebula::Program`), so each program that the verifier receives meets them |
+| `app.*` | `*` | 48 | open | Open: `Lifecycle.Nebula.FirstPlan.app` is the test machine. A Rust-built memory application, the WASM relation included, has no instance (Out of scope) |
 | `round` | `Export.BoundedDepth.NebulaSecurity.MemoryRound` | 3 | open | Open: trust item 6. No result derives the memory round from the assumption list |
 | `sampler.*` | `*` | 2 | game | adversary 5: the `η` sampler and its query bound |
 | `wf.*`, `slots_le`, `key_fits` | `*` | 26 | lean | `Spec.Compression.Rust.layoutNew_production`, for the layout of the Lean model of `Layout::new` |
@@ -248,7 +240,7 @@ covers.
 | `Fold.light_extracts/laws.*` | `*` | 67 | lean | `Lifecycle.BoundedDepth.lightExtraction` is the extraction algebra of the production light key, so it carries these proofs |
 | `Fold.refresh_extracts/laws.*` | `*` | 67 | lean | `Lifecycle.PaperExtractionAlgebra.extractionAlgebra` is the extraction algebra of the production refresh key, so it carries these proofs |
 | `Fold/strongSet.*` | `Eq` | 4 | lean | `Spec.RingRelation.PiRLCAlgebra.ForkStrongSet.strongSetUnits` builds these units from `Claims.Foundations.low_norm_invertible` (SuperNeo v1.2 Theorem 4) |
-| `Fold/proof.piCcsRounds.coefficients_length`, `Fold/proof.nifs.piCcsRounds.coefficients_length`, `Step/proof.piCcsRounds.coefficients_length`, `Step/proof.nifs.piCcsRounds.coefficients_length` | `Eq` | 4 | game | `SPEC.md` Algorithm 4: each round polynomial of a fold proof has one more coefficient than the degree bound |
+| `Fold/messages.rounds.coefficients_length`, `Fold/proof.piCcsRounds.coefficients_length`, `Fold/proof.nifs.piCcsRounds.coefficients_length`, `Step/proof.piCcsRounds.coefficients_length`, `Step/proof.nifs.piCcsRounds.coefficients_length` | `Eq` | 5 | game | `SPEC.md` Algorithm 4: each round polynomial of a fold proof has one more coefficient than the degree bound |
 | `Fold/normLaw.sub_bound` | `*` | 1 | lean | `Lifecycle.BoundedDepth.lightExtractionNormLaw` is this law for `Lifecycle.BoundedDepth.lightExtraction` |
 | `Fold/oneEq` | `Eq` | 1 | lean | `Lifecycle.BoundedDepth.lightExtraction_one` is this equation for the production light key and `Lifecycle.BoundedDepth.lightExtraction` |
 | `Fold.light_extracts/freshBound` | `Eq` | 1 | lean | `Lifecycle.BoundedDepth.keys_coherent` gives the production light key the parameters of `Lifecycle.BoundedDepth.refreshKey`, which carries this proof |
@@ -260,13 +252,26 @@ covers.
 | `Step/publicBelow`, `Ivc/complete.lightLayout`, `Ivc/complete.refreshLayout`, `Ivc/complete.lightPublicBelow`, `Ivc/complete.refreshPublicBelow`, `Ivc/complete.lightFreshAfterLocals`, `Ivc/complete.refreshFreshAfterLocals`, `Nebula/complete.lightLayout`, `Nebula/complete.refreshLayout`, `Nebula/complete.lightPublicBelow`, `Nebula/complete.refreshPublicBelow`, `Nebula/complete.lightFreshAfterLocals`, `Nebula/complete.refreshFreshAfterLocals`, `Final/complete.lightLayout`, `Final/complete.refreshLayout`, `Final/complete.lightPublicBelow`, `Final/complete.refreshPublicBelow`, `Final/complete.lightFreshAfterLocals`, `Final/complete.refreshFreshAfterLocals` | `*` | 80 | lean | `Export.BoundedDepth.EmittedPackages.Emitted.complete` builds the completeness bundle of the emitted packages: their layouts are the widened slot layouts, their first fresh columns are after the public columns (`Export.BoundedDepth.EmittedPackages.publicColumns_le_lightFresh`, `Export.BoundedDepth.EmittedPackages.publicColumns_le_refreshFresh`), and they are the ends of the circuits' locals (`Export.BoundedDepth.EmittedPackages.lightFresh`, `Export.BoundedDepth.EmittedPackages.refreshFresh`) |
 | `Step/readsOwnColumns`, `Step/publicEq` | `*` | 4 | lean | `Export.BoundedDepth.StepExtend.light_extend`, `Export.BoundedDepth.StepExtend.refresh_extend` and `Export.BoundedDepth.StepExtend.base_extend` discharge them from the honest step's assignment (`Layout.BoundedDepth.LightAssemblerCompleteness.complete`, `Layout.BoundedDepth.RefreshAssemblerCompleteness.complete`): its public columns carry `encHash` of the output hash, and each row reads only columns before the end of the circuit's locals, so each piece reads only columns before a first fresh column at or after that end (`Export.BoundedDepth.StepExtend.Complete.lightReadsOwnColumns`, `Export.BoundedDepth.StepExtend.Complete.refreshReadsOwnColumns`) |
 | `Step/fitsKeyWidth`, `Ivc/complete.lightFitsKeyWidth`, `Ivc/complete.refreshFitsKeyWidth`, `Nebula/complete.lightFitsKeyWidth`, `Nebula/complete.refreshFitsKeyWidth`, `Final/complete.lightFitsKeyWidth`, `Final/complete.refreshFitsKeyWidth` | `*` | 28 | link | `SPEC.md` section 4.4 (Capacity): the slot layout of each package fits the key width `m = 2^26`. These are the fields `lightFitsKeyWidth` and `refreshFitsKeyWidth` of `Export.BoundedDepth.EmittedPackages.Facts`. The test `step_packages_fit_their_capacity` checks the capacity on each shipped package, the light and refresh packages of the reference application (`formal/nightstream-fprime/artifacts/nightstream-fprime-bounded-depth-light-v1.json` and its refresh package) and of both Nebula programs, with Lean's row counts and logical widths (`factored_rows_match_the_lean_dense_checksum`). Lean does not prove the capacity for an application. Rust gives each relation the width of its own package's slot layout (`crates/nightstream/src/lifecycle/bounded_depth/relation.rs`) |
+| `Ivc.first_invalid_silent_chance/positive`, `Ivc.shared_transcript_first_invalid/probesPos`, `Ivc.shared_transcript_first_invalid/budgetPos` | `LT.lt` | 3 | game | adversary 4 uses positive caps for the audit probes and stage executions per binding search. |
+| `Ivc.false_first_bad_fold/light`, `Ivc.memory_first_bad_fold/light` | `Export.BoundedDepth.LightVisit.Light` | 2 | lean | `Export.BoundedDepth.LightVisit.initial_light` for an outcome of the light final setup. |
+| `Ivc.false_first_bad_fold/wrong` | `Export.BoundedDepth.IvcSecurity.FalseAcceptance` | 1 | game | adversary 4 submits an accepted terminal state that no valid execution reaches. |
+| `Ivc.second_fold_or_binding/light`, `Ivc.second_fold_or_binding/accepted` | `*` | 2 | game | adversary 4 selects a light fold accepted on the original transcript. |
+| `Ivc.second_fold_or_binding/other`, `Ivc.second_fold_or_binding/changed`, `Ivc.second_fold_or_binding/running`, `Ivc.second_fold_or_binding/fresh` | `*` | 4 | open | Open: the public prover must supply another accepted answer on the same two inputs at a distinct challenge, with bounded work and loss. |
+| `Ivc.second_fold_or_binding/opens`, `Ivc.second_fold_or_binding/short`, `Ivc.second_fold_or_binding/rows`, `Ivc.second_fold_or_binding/evals` | `*` | 4 | open | Open: obtain a short opening for the fresh commitment and establish its constraint rows and the second running evaluations at the original point, or bound failure in the same experiment. |
+| `Ivc.replay_only_second_fold/light` | `Eq` | 1 | game | adversary 4 returns a fixed attempt for a light step. |
+| `Ivc.replay_only_second_fold/accepted` | `Export.BoundedDepth.IvcWalk.WalkSucceeds` | 1 | game | adversary 4 supplies an attempt accepted by the deployed walk. |
+| `Ivc.replay_only_second_fold/nonzero` | `Not` | 1 | game | adversary 4 fixes a fresh commitment or public input that is nonzero. |
+| `Ivc.same_attempt_stage_loss_floor/seedBound`, `Ivc.first_invalid_silent_chance/seedBound`, `Ivc.shared_transcript_first_invalid/seedBound`, `Ivc.shared_transcript_replay_work/seedBound` | `Spec.RandomOracle.OracleComp.QueryBound` | 4 | game | adversary 4 fixes a seed program for the joint fold and memory oracle with at most Q reads. The link from a public compressed prover to this bounded seed remains open. |
+| `Ivc.same_attempt_stage_loss_floor/stageCap` | `LE.le` | 1 | game | adversary 4 restricts the full nested cap at this stage to at most 2^128. The current replay cap can exceed this restriction. |
+| `Ivc.checked_light_history/tapeCovers` | `LE.le` | 1 | game | adversary 4: the supplied tape covers all active reverse folds of this terminal statement |
+| `Ivc.checked_light_history/freshChecks` | `Export.BoundedDepth.PublicFoldOracle.WitnessChecksFrom` | 1 | open | Open: at every active visit the fold must be light. A bounded extractor for the public compressed proof must supply a witness that satisfies the fresh relation and reconstructs a running witness with the claimed evaluations. Its failure probability remains open. |
 | `Ivc.accepted_bounds/accepted`, `Ivc/finalAtMostB`, `Ivc/start` | `*` | 3 | game | adversary 4, the result for one slot: an accepted history of the slot |
 | `Ivc/validRun`, `Ivc/witnessLengths`, `Ivc/runBelow`, `Ivc/z0Length`, `Ivc/iterationNext`, `Ivc/valid`, `Ivc/verifies`, `Ivc/witnessLength` | `*` | 11 | game | `SPEC.md` Algorithm 5: the honest prover extends an accepted proof by a valid step, with a counter below `q` |
 | `Nebula/accepted.*`, `Nebula/start`, `Nebula/steps.*`, `Nebula/terminal.*` | `*` | 57 | game | `SPEC.md` Algorithm 8: the step checks hold at each index below the chain length, and the terminal state passes the verifier checks |
 | `Nebula/count`, `Nebula/exec`, `Nebula/range`, `Nebula/width` | `*` | 11 | game | `SPEC.md` Algorithm 7: the honest prover runs the machine from its initial memory with `B_ops` port entries per step and `S · N` steps for `1 ≤ S ≤ S_max` |
 | `Ivc.light_run_complete/positive`, `Ivc.light_run_complete/short` | `*` | 2 | game | `SPEC.md` Algorithm 9: the light mode is for an honest run of 1 to `cap + 1` steps |
 | `Nebula.memory_light_complete/light` | `LE.le` | 1 | lean | `Spec.Nebula.WasmSize.steps_le_light` proves `S_max · N ≤ cap + 1` for each WASM size (`SPEC.md` Algorithm 9). For another geometry it is a condition of the claim |
-| `Fold/bounded` | `Spec.RandomOracle.OracleComp.QueryBound` | 6 | game | adversary 3: the adversary makes at most `Q` oracle queries |
+| `Fold/bounded` | `Spec.RandomOracle.OracleComp.QueryBound` | 7 | game | adversary 3: the adversary makes at most `Q` oracle queries |
 | `Ivc.slot_history_failure/assumption` | `Spec.HyperNova.Construction2.BoundedDepthSecurity.Assumption1` | 1 | assumption | `[HN-A1]`, in the form for one slot |
 | `Compression.production_error/span_le`, `Compression.production_error/slots` | `*` | 2 | lean | `Export.BoundedDepth.FinalVerifier.game_densityLe` meets both for the verifier of the final verifier. The mode has at most two slot claims (`Export.BoundedDepth.FinalVerifier.Mode.slots_le`). `Export.BoundedDepth.FinalVerifier.Setup.layout_facts` gives `spanVars ≤ 26` for the layout of the Lean model of `Layout::new` (`Spec.Compression.Rust.layoutNew_span`) |
 | `Compression.production_error/depths_le`, `Compression.light_error_bits/depth_le` | `LE.le` | 2 | game | `SPEC.md` Algorithm 10: step 4 requires that the depth of each slot is at most `cap` |
@@ -631,8 +636,7 @@ not change terminal source checks.
   premise `finders`, and the premise holds only for an adversary class
   whose finder of stage `j` makes at most `N_j` calls (trust item 2).
 - **Per slot:** the earlier one-slot result,
-  `Claims.Ivc.slot_history_failure`,
-  takes the history as an adversary output and has no collision term. Its
+  `Claims.Ivc.slot_history_failure`, takes the history as an adversary output and has no collision term. Its
   reverse extractor opens each running claim of the slot at its recovered
   bound, at most `B + cap·T·(b − 1)` (`Claims.Ivc.accepted_bounds`).
 - **Validity:** a false acceptance has no list of witnesses that are valid
@@ -898,12 +902,13 @@ not change terminal source checks.
   `2^−118` in integers, with no factor for the queries. Where the two differ, the Lean bound is correct.
   Neither is a bound on a win. Neither includes the knowledge error of the
   Akita opening or the error of the Π_CCS run.
-- **Gaps:** the final proof is not zero-knowledge. No test uses a slot
-  depth near the cap, so no test uses the largest lookup table. The tests
-  that compress a step of the reference application are ignored. CI runs
-  one of them alone, `hash_chain_compresses_and_verifies_without_the_ajtai_key`,
-  and the others run by hand. So CI checks the edits of the argument only
-  on small claims, with a key polynomial of `2^9` blocks. The verifier takes each Akita schedule row from its key,
+- **Gaps:** the final proof is not zero-knowledge. CI runs two ignored
+  tests of the reference application. `hash_chain_compresses_at_the_light_fold_cap`
+  checks final proofs at 3, 64, 65 and 66 steps. At 65 steps, slot 0 has depth
+  64 and its lookup table has 20,225 values.
+  `hash_chain_compresses_and_verifies_without_the_ajtai_key` checks rejection
+  after edits to the proof bytes or the statement (`SPEC.md` section 6).
+  The verifier takes each Akita schedule row from its key,
   its own layout and the embedded schedule files, whose SHA-256 a test
   pins (`each_schedule_file_has_its_pinned_digest_and_its_rows`).
 
@@ -988,7 +993,8 @@ not change terminal source checks.
      (`Claims.Fold.light_knowledge_error_numeric`,
      `Claims.Fold.refresh_knowledge_error_numeric`). `N` counts the calls of
      the adversary in each of the finder's reruns.
-   - Lean does not bound the MSIS term numerically.
+   - The second light fold exceeds the hard-cap allocation when every new address is charged. For the light random-oracle extractor, the repeated-scalar and cutoff terms use H, the expected count of rho addresses that can reach an accepted fold after replacing one answer (`Lifecycle.RandomOracle.FreshQueries.fork_failure_le_reachable`, `failure_le_reachable`). At a stage with Q light queries, H ≤ min(Q+1, Pr[accept]·q^12). For folds accepted by both the shipped F′ and the ideal table, H ≤ binom(Q+29,29)/q^56. The ideal-only addresses still contribute to H (`Export.BoundedDepth.PublicFoldOracle.ideal_reachable_le`). A valid fork of an accepted public base with nonzero fresh commitment or public input requires an ideal retry that the public verifier rejects (`accepted_public_fork_requires_off_public_hit`). For the actual reverse sampler, a public winner with different running and fresh commitments or public inputs contributes to stage loss except for joint mass at most binom(Q+28,28)/q^56 (`public_stage_loss_floor`, with the sampler’s stage query cap). The public-input-preserving reduction, the off-public retry count, a fixed-key MSIS work-to-advantage bound, the clock for the late Akita opening and the concrete hash transfers remain open. The four-word alternative requires a joint collision experiment.
+   - `Lifecycle.Nebula.EtaRound.retryCollision_le_of_twoRun` bounds normalized retry mass by ε when the two-run disagreement probability times Qη is at most ε². On a disagreement the two checked runs share the selected point and use at most 2Qη − 1 distinct eta addresses plus one independent draw. For this same sampler the two-run probability is at most (2m/q²)² times the expected sum of r(r−1) over distinct raw queries, where r counts different unbalanced record lists that can close at that point (`EtaRound.twoRunChance_le_recordClasses`). The link to the public walk including prior reruns, the size of this moment and the concrete hash transfer remain open. See `decisions/wasm-classical-security.md`.
 3. **The history: HyperNova errata Assumption 1 for the two fold kinds [HN-A1].**
    `Spec.HyperNova.ReverseStages.Assumption1` states Assumption 1 in the form
    of HyperNova Definition 7 knowledge soundness. Adversary 4 uses it with the
@@ -1095,19 +1101,10 @@ not change terminal source checks.
    because the step circuits evaluate the fixed permutation. So `romError`
    bounds the same events in another experiment, and no theorem gives the
    `error` of the premise from it.
-   Lean has no random-oracle closure premise, because the query bound of a
-   stage grows with its depth. The sum has
-   one Assumption 1 error for each stage of the reverse extractor, which is
-   one visit, and stage `j + 1` runs
-   the extractor of stage `j`, which may rerun stage `j`. So the cost of a
-   stage grows with its depth. This is the constant-depth limit of HyperNova
-   Lemma 18: the Lean statement holds for every depth, but it gives no
-   concrete security for a long history. The errata's Definition 11 states
-   knowledge soundness only for a constant number of steps that does not
-   depend on the security parameter, and its proof composes the stage
-   extractors because that number is constant. A random-oracle bound for
-   each fold does not remove this limit: each stage's adversary includes
-   the earlier stages' reruns.
+   A stage with E retries counts one primary run, up to E retries, 34 distinct verifier points and one replacement draw per retry. On a good light prefix only iteration − 1 visits can produce folds. The reverse extractor at stage j + 1 can rerun stage j, so the query bound grows with depth. The errata's Definition 11 and Lemma 18 compose a constant number of stage extractors. The Lean theorem holds for every depth. Concrete security of a long history still requires a bound for each stage including its earlier reruns.
+   The first bad fold on a path that chooses valid predecessors whenever possible has no valid predecessor pair. Choice gives no work bound for finding this path. At this fold every checked retry misses. Bounding the frequency of this case for public proofs remains open. A collision in the running commitment yields the explicit vector of `Claims.Ivc.second_fold_or_binding` under its stated premises. Its coefficient bound alone gives no work-to-success bound for the pinned key.
+   With independent earlier tables, `Claims.Ivc.first_invalid_silent_chance` charges deployed-only acceptance separately. In `Claims.Ivc.shared_transcript_first_invalid`, each addressed light-fold read, including earlier retries, uses the same table. On the fixed Poseidon2 table the selected invalid fold passes the modeled verifier. Repeating its unchanged pivot can never give a distinct challenge. Only the analysis probes can reprogram a pivot. The new bound charges actual kernel finds and the positive change in the finite audit's acceptance probability between fixed Poseidon2 and a uniform light table. The price of that change, earlier missed openings, local work, and binding at the charged work are open. The selected-address Π_CCS price counts distinct addresses that could select each challenge after one replacement, including the final verifier selection. At a seed cap of 2^127 the resulting uniform upper bound exceeds 163. A smaller uniform bound on the weighted count for public provers is open. Sharing the table supplies no uniformity assumption.
+
 4. **Scope: the circuit selection.** HyperNova NIVC selects the circuit of a step
    with `φ(z_i, w_i)`. The Lean step relation takes it from the machine's
    selector of the application state and witness (`Lifecycle.BoundedDepth.machine`,
@@ -1262,9 +1259,11 @@ not change terminal source checks.
      no bound on the iteration. Its completeness needs one: an honest run of
      at most `cap + 1` steps has a proof in the light mode
      (`Claims.Ivc.light_run_complete`,
-     `Export.BoundedDepth.FinalVerifier.checks_light`), and the memory
-     verifier accepts no longer run of a WASM size
-     (`Claims.Nebula.memory_light_complete`). When the verifier's key is
+     `Export.BoundedDepth.FinalVerifier.checks_light`). The memory terminal
+     checks bound the iteration by `S_max · N`
+     (`Lifecycle.Nebula.EndToEnd.VerifierChecks.iteration_le`). For each
+     fixed WASM size, that product is at most `cap + 1`
+     (`Spec.Nebula.WasmSize.steps_le_light`). When the verifier's key is
      the key of Algorithm 11 and has `2^19` blocks, and its security
      minimum is at most 118 bits, that proof also passes the whole gate of
      step 5 (`Claims.Final.light_gate_complete`). Each light layout that the
@@ -1291,53 +1290,47 @@ not change terminal source checks.
      and `Verifier::decode_compression_key` accepts loaded bytes only when
      they equal it, so the pin enforces the premise for each key that the
      verifier uses. Under another key, Akita gives no binding, and the
-     verifier can accept a false statement. The pin is a value in the code,
-     and the test is the check of the pin. No Lean result covers either.
-     The Lean result takes the honest key as a premise.
+     verifier can accept a false statement. Rust derives the pinned key from the public seeds in its tests.
+     `tests/AkitaSchedules.lean` checks the block count and digest of the key30 file.
+     The Lean soundness theorem takes the honest key as a premise.
    - *Akita `[AKITA]` and the gap of `V`.* The one Akita proof opens
      the key polynomial, `W` and `V`. The prover uses the optimized Akita fork.
-     The verifier uses upstream Akita (ePrint 2026/1983), revision
-     `d50f700f`, crate version 0.1.0, with the configuration
-     `RecursiveCommitmentConfig<fp64::Dense>` and the schedule files of
+     The verifier uses the pinned quartic Akita implementation (ePrint 2026/1983),
+     transcript v9 and catalog epoch 7, with the configuration
+     `RecursiveCommitmentConfig<fp64::QuarticDense>` and the schedule files of
      `SPEC.md` section 3 (`Spec.Compression.Akita.Use`). Akita Theorem 10.46 (revision of
      2026-10-15) bounds extraction failure for an admissible schedule (Akita Definition 9.2)
      and a prover with `Q ≤ Q_max` queries to `H_FS`. Akita Definition 3.7 draws the
      public setup inside this experiment. The error is `(Q + 1) · ε_int + Δ_setup + Σ_I Adv_I(B_I)`,
-     with `Δ_setup ≤ N_setup · q / 2^w`. Akita Lemma 10.47 adds `ε_hash` for the SHA3-256
-     digests of the last terminal block and the root commitments.
+     with `Δ_setup ≤ N_setup · q / 2^w`. Akita Lemma 10.47 adds `ε_hash` for the 33-byte SHAKE256
+     digests of the roots and both recovered terminal messages, each type under its own tag.
      The verifier uses one pinned setup, including its offloaded prefix commitments.
      The premise `akita.fixedSetup` requires this same bound for the pinned parameters
-     (`Spec.Compression.Akita.Schedule.knowledgeError`). It is open. Pinning the key
-     checks its identity. It supplies no bound on extraction failure for this key.
-     Schedule admissibility is a separate premise (`akita.admissible`). It fails for
-     `key30.aks` and remains open for `key20.aks`.
+     (`Spec.Compression.Akita.Schedule.knowledgeError`). It is open. The pin checks the identity of the key.
+     Schedule admissibility is a separate premise (`akita.admissible`). Both keys satisfy the row conditions. The other conditions remain open in general. At `Q_max = 2^128`, S3 fails for a fixed 128-bit total error.
      Under `[AKITA]`, the commitment of the compression key binds the key polynomial
      (`Spec.Compression.Akita.Use.Binding`, premise `binding`).
      The open premise `composition` bounds a win in which the extractor returns the
      tables by a win of the game (`Spec.Compression.Akita.Use.Composition`).
-     The composition theorem of Akita (Theorem 10.45) has every root
-     commitment in the first message, before the first challenge of the
-     application, so it does not cover the commitment of `V` after `τ`.
-     Akita's checkpoint structures (Definition 10.16) allow more than one
-     checkpoint, but no result of the paper states the composition with a
-     second commitment, and Lean does not prove it. The premise also covers
-     `W`: Lean does not prove the conditions of Theorem 10.45 for the
-     argument, and the premise joins the Poseidon2 transcript of the game to
-     Akita's Keccak transcript.
+     Akita Theorem 10.45 requires every root commitment before the first application challenge.
+     The prover commits to `V` after `τ`. Akita Definition 10.16 permits several checkpoints.
+     Composition at this second commitment, the conditions of Theorem 10.45 for `W`,
+     and the link between the Poseidon2 and Keccak transcripts remain open.
      Lean proves the rest of the step (`Spec.Compression.Akita.Use.wins_le`).
-     Akita states a target of a 128-bit Fiat–Shamir rate for each
-     random-oracle query. Its documentation says that this target is not an
-     end-to-end bound and that it declares no query budget, no bound on the
-     size of the extraction tree and no reduction loss. Akita has no audit
-     and no analysis in the quantum random-oracle model.
+     For key30 the ledger allows `2^128` total adversary operations and up to `2^64` additional oracle queries by the verifier. The work bound requires a proof that conditional per-run and one-time extraction overhead each cost at most `2^128` operations. It also requires expected-time advantage bounds for every matrix view in that work unit under `[MSIS]`. The SHAKE256 digest allocation uses three independent typed oracles, fixed per-row descriptor inputs and at most three variable type positions per challenge query, with no variable nested digest positions.
+     At this work limit the Fiat–Shamir, adaptive matrix and digest terms sum to less than 0.034990 under these premises. The root contributes `1408/2^144` before Fiat–Shamir queries. At `Q_max = 2^128`, the root alone rules out S3 for a fixed error of `2^−128` (Akita Corollary 10.48). The work target is one-half success probability. Fixed-setup transfer, actual verification costs, response exhaustion and composition still require separate bounds.
+     Both rows have zero nonce probes and bounded response retries. S2 counts all honest queries, including the draws for those retries. See `decisions/wasm-classical-security.md`.
+     The deployed Akita transcript has no quantum random-oracle reduction.
+     Akita Lemma 10.2 programs each coordinate stream separately. The pinned sampler squeezes one message per group and takes the first accepted candidates from a shared pool for filtered challenges.
+     Applying E2 to that decoder requires a proof for its actual sampling and programming law. Akita has no audit or quantum random-oracle analysis.
    - *The Keccak family `[KECCAK]`.* Akita makes its challenges with a
-     Keccak-f duplex sponge, its digests with SHA3-256, its session
+     Keccak-f duplex sponge, its fixed descriptor hashes with SHA3-256, its variable digests with SHAKE256, its session
      identifier with SHAKE128 and its setup with SHAKE256. No step circuit
      computes these functions. The owner accepted this hash family for
      Akita on 2026-11-13 (`decisions/akita-compression.md`).
-   - *Module-SIS for the Akita commitments `[MSIS]`.* Akita prices each of its
-     Module-SIS instances at 169 bits or more in the ADPS16 quantum cost
-     model (policy `Quantum169BitADPS16`). Akita states that this price is
+   - *Module-SIS for the Akita commitments `[MSIS]`.* The planner uses the
+     `Quantum169BitADPS16` tables. The ledger separately prices the 116 key30 occurrences
+     under the classical ADPS16 model and checks their joint charge. Akita states that this price is
      for one attack family on a scalar instance, that it does not price
      attacks on the ring or module structure, and that it does not include
      the loss of the reduction. The Ajtai commitments of the claims keep
@@ -1376,8 +1369,8 @@ not change terminal source checks.
      sum of `SPEC.md` section 3 for one interactive run, about `2^−118.81`
      for the reference application at 4 lookup challenges, by `2^−118` in
      integers. To either, add
-     the error of a Π_CCS run with one source, which Rust does not compute. Rust holds the Π_CCS test error for 17
-     sources to the caller's security minimum (`SPEC.md` section 3).
+     the error of a Π_CCS run with one source, which Rust does not compute. The Rust fold gate checks the statistical term for both
+     folds against the caller's security minimum (`SPEC.md` section 3).
    - *The Rust code.* Trust item 5 applies. The tests check fixed inputs.
      The verifier does not expand the Ajtai key, but the key polynomial
      that the compression key commits is the SHAKE128 key of `SPEC.md`
@@ -1432,9 +1425,9 @@ not change terminal source checks.
   not have (`[P2-PERM]`) are outside the model. Attacks that use the hash inside the circuit (KRS)
   are outside every random-oracle model; the verifier's packages fix the
   relation.
-- The adversary is a classical algorithm. Quantum adversaries are not
-  modelled. The κ estimate of trust item 2 gives a quantum Core-SVP cost, but
-  no Lean result uses it.
+- The adversary is classical. A quantum result needs concrete bounds for the Poseidon2 hash and additive duplex, the Keccak transcript and their domain encodings under superposition queries.
+  It needs quantum knowledge extraction for Akita at the pinned setup, for the fold and its recursive history, and for adaptive memory and compression challenges, with joint query and runtime losses.
+  It also needs quantum binding estimates for the deployed Ajtai and Akita instances at the extractor’s norm and cost, and collision bounds for each digest used for binding. The lattice estimates alone cover none of these transcript or composition terms.
 - No adversary chooses the application or the setup (Applications and
   setups). An application chosen from the adversary's coins, or after the
   seed, is outside the results.

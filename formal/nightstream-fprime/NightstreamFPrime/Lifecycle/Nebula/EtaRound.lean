@@ -18,7 +18,7 @@ answers that hit it are bounded by the fingerprint bound of one segment
 (`FieldFingerprint.field_segment_fingerprint_bound`), because the point fixes the
 segment's `η` input (`EtaOracle.inputOf_pointOf`). Two answers whose runs hit the point with
 different records give a Poseidon2 collision between the two segments' chain inputs
-(`retry_collision`), so `retryChance` is a collision chance that Lean does not bound. The sum
+(`retry_collision`), and `EtaRetryFinder.lean` bounds the normalized retry term by a two-run collision chance. The sum
 over points is the general union bound `union_le`. At the Poseidon2 oracle, the model's event is
 the deployed event (`unbalancedIn_deployed`). -/
 

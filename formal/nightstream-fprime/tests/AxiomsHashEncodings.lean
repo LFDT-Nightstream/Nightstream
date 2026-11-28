@@ -1,3 +1,4 @@
+import Mathlib.Data.Fintype.CardEmbedding
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Sponge
 import NightstreamFPrime.Export.BoundedDepth.IdentityBinding
@@ -9,6 +10,139 @@ import NightstreamFPrime.Lifecycle.RandomOracle.WordSchema
 import NightstreamFPrime.Lifecycle.BoundedDepth.ApplicationIdentity
 import NightstreamFPrime.Lifecycle.RandomOracle.Pieces
 import NightstreamFPrime.Export.BoundedDepth.CompressionSponge
+
+open NightstreamFPrime.Spec in
+example : Sponge.duplexError (2 ^ 61) < 1 / 2 ^ 128 ∧
+    1 / 2 ^ 128 < Sponge.duplexError (2 ^ 62) ∧ 1 < Sponge.duplexError (2 ^ 126) := by
+  norm_num [Sponge.duplexError, Poseidon2.width, Poseidon2.rate, fieldModulus]
+
+open NightstreamFPrime.Spec in
+example : 30 * 25 * ((2 : ℝ) ^ 128) ^ 2 / (fieldModulus : ℝ) ^ 5 < 1 / 2 ^ 54 := by
+  norm_num [fieldModulus]
+
+namespace NightstreamFPrime.Tests.WasmHashWork
+
+open Spec
+
+def calls : ℕ := 2 ^ 128 + 2 ^ 64
+
+def batchLoss (start count : ℕ) (inverseRange : ℚ) : ℚ :=
+  count * (2 * (start : ℚ) + count) * inverseRange / 2
+
+def jointBirthday (half outputs : ℕ) : ℚ :=
+  let u : ℚ := 1 / ((fieldModulus : ℚ) ^ outputs)
+  1 - (1 - batchLoss 0 half u) * (1 - batchLoss half half u)
+
+private theorem batch_survives (s n : ℕ) (u : ℚ) (nonneg : 0 ≤ u)
+    (fits : ((s : ℚ) + n) * u ≤ 1) :
+    1 - batchLoss s n u ≤ ∏ i ∈ Finset.range n, (1 - ((s : ℚ) + i) * u) := by
+  induction n with
+  | zero => simp [batchLoss]
+  | succ n ih =>
+    have fits' : ((s : ℚ) + n) * u ≤ 1 := by push_cast at fits; nlinarith
+    have term : 0 ≤ 1 - ((s : ℚ) + n) * u := by linarith
+    have cross := mul_nonneg (show 0 ≤ batchLoss s n u by unfold batchLoss; positivity)
+      (show 0 ≤ ((s : ℚ) + n) * u by positivity)
+    rw [Finset.prod_range_succ]
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right (ih fits') term)
+    unfold batchLoss at *
+    push_cast
+    nlinarith only [cross, nonneg]
+
+private theorem distinct_fraction (m n : ℕ) (positive : 0 < m) (fits : n ≤ m) :
+    (m.descFactorial n : ℚ) / (m : ℚ)^n =
+      ∏ i ∈ Finset.range n, (1 - (i : ℚ) * (1 / (m : ℚ))) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have inside : n ≤ m := by omega
+    rw [Nat.descFactorial_succ, Nat.cast_mul, Nat.cast_sub inside, pow_succ,
+      Finset.prod_range_succ, ← ih inside]
+    have nz : (m : ℚ) ≠ 0 := by exact_mod_cast positive.ne'
+    field_simp
+
+theorem jointBirthday_le_of_uniform_fresh_answers (half outputs : ℕ)
+    (fits : half + half ≤ fieldModulus ^ outputs)
+    (first : batchLoss 0 half (1 / ((fieldModulus : ℚ) ^ outputs)) ≤ 1) :
+    1 - (Fintype.card (Fin (half + half) ↪ Fin (fieldModulus ^ outputs)) : ℚ) /
+      Fintype.card (Fin (half + half) → Fin (fieldModulus ^ outputs)) ≤ jointBirthday half outputs := by
+  let m := fieldModulus ^ outputs
+  have positive : 0 < m := pow_pos (by decide : 0 < fieldModulus) _
+  let u : ℚ := 1 / (m : ℚ)
+  have hpos : (0 : ℚ) < m := by exact_mod_cast positive
+  have hu : 0 ≤ u := by unfold u; positivity
+  have full : ((half : ℚ) + half) * u ≤ 1 := by
+    change ((half : ℚ) + half) * (1 / (m : ℚ)) ≤ 1
+    rw [mul_one_div, div_le_one hpos]
+    exact_mod_cast fits
+  have small : (0 + (half : ℚ)) * u ≤ 1 := by
+    have h := mul_nonneg (show 0 ≤ (half : ℚ) by positivity) hu
+    linarith
+  have a := batch_survives 0 half u hu (by simpa using small)
+  have b := batch_survives half half u hu full
+  have afloat : 0 ≤ 1 - batchLoss 0 half u := by
+    have := first
+    simpa [u, m, Nat.cast_pow] using sub_nonneg.mpr this
+  have bfloat : 0 ≤ ∏ i ∈ Finset.range half, (1 - ((half : ℚ) + i) * u) := by
+    apply Finset.prod_nonneg
+    intro i hi
+    have le : (i : ℚ) ≤ half := by exact_mod_cast (Finset.mem_range.mp hi).le
+    have bound := mul_le_mul_of_nonneg_right (add_le_add_left le (half : ℚ)) hu
+    linarith
+  have combined := mul_le_mul_of_nonneg_right a bfloat
+  have both := (mul_le_mul_of_nonneg_left b afloat).trans combined
+  change 1 - (Fintype.card (Fin (half + half) ↪ Fin m) : ℚ) /
+    Fintype.card (Fin (half + half) → Fin m) ≤ _
+  rw [Fintype.card_embedding_eq, Fintype.card_fun]
+  simp only [Fintype.card_fin, Nat.cast_pow]
+  rw [distinct_fraction m (half + half) positive fits, Finset.prod_range_add]
+  apply sub_le_sub_left
+  simpa [jointBirthday, u, m, Nat.cast_pow, add_comm, Nat.cast_add] using both
+
+def separateFinderCharge (depth retryFinders finalDuplex capacity outputs : ℕ) (n : ℕ) : ℚ :=
+  let capacitySpace := (fieldModulus : ℚ) ^ capacity
+  let outputSpace := (fieldModulus : ℚ) ^ outputs
+  let sponge := (n : ℚ)^2 / capacitySpace
+  let finder := ((n + 2 : ℕ) : ℚ)^2 / (2 * outputSpace) + sponge
+  (3 * depth + 2 + retryFinders : ℕ) * finder +
+    (25 * (depth + finalDuplex) + 1 : ℕ) * sponge
+
+example : let half := (calls + 2) / 2
+    half + half = calls + 2 ∧ half + half ≤ fieldModulus ^ 4 ∧
+    batchLoss 0 half (1 / (fieldModulus : ℚ)^4) ≤ 1 ∧
+    jointBirthday half 4 < 453126 / 1000000 ∧
+    (1 / 2 : ℚ) < ((calls : ℚ)^2 - calls) / (2 * (fieldModulus : ℚ)^4) := by
+  decide +kernel
+
+example : separateFinderCharge 30 1 1 5 5 calls < 1 / 2^54 ∧
+    1 / 2 < separateFinderCharge 30 1 1 5 4 calls ∧
+    1 / 2 < separateFinderCharge 30 1 1 4 5 calls ∧
+    separateFinderCharge 30 1 1 5 5 (2^154) < 1 / 4 ∧
+    1 / 2 < separateFinderCharge 30 1 1 5 5 (2^155) := by
+  decide +kernel
+
+example : let fullCost := 2 * 2^128 + 2^64
+    separateFinderCharge 30 1 1 5 5 (35487115 * fullCost) < 1/4 ∧
+    1/4 ≤ separateFinderCharge 30 1 1 5 5 (35487116 * fullCost) := by
+  decide +kernel
+
+theorem replay_envelope (runs : ℕ)
+    (cutoff : 2 * (7 * 2^127 + 124) < runs) :
+    2^256 < runs * 2^127 := by
+  calc 2^256 < (2 * (7 * 2^127 + 124)) * 2^127 := by decide +kernel
+       _ ≤ _ := Nat.mul_le_mul_right _ cutoff.le
+
+example : let n : ℚ := 2^256
+    (1 / 2 : ℚ) < n^2 / (fieldModulus : ℚ)^8 ∧
+    (1 / 2 : ℚ) < (n + 2)^2 / (2 * (fieldModulus : ℚ)^8) ∧
+    2 * 9 > Poseidon2.width ∧
+    separateFinderCharge 30 1 1 9 9 (2^269) < 1 / 2^28 := by
+  decide +kernel
+
+end NightstreamFPrime.Tests.WasmHashWork
+
+#audit_axioms NightstreamFPrime.Tests.WasmHashWork.replay_envelope
+#audit_axioms NightstreamFPrime.Tests.WasmHashWork.jointBirthday_le_of_uniform_fresh_answers
 
 #audit_axioms NightstreamFPrime.Spec.Sponge.spongeError_nonneg
 #audit_axioms NightstreamFPrime.Spec.Sponge.hash_eq_digest

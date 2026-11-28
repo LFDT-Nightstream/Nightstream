@@ -12,8 +12,8 @@ the emitter writes for the reference application, and the keys of a package iden
   the final verifier (links), the bound on the iteration (`depthBound`), and the assumptions.
 - Assumptions: HyperNova errata Assumption 1 for the two folds (`[HN-A1]`), with its closure
   premise and an admitted adversary, and `[AKITA]` for key binding in `verify_final_sound`.
-  The fixed-setup extraction bound, schedule admissibility and composition are open premises
-  of `Claims.Final.history_sound_with_akita`.
+  The fixed-setup extraction bound and composition remain open. The schedule premise still
+  requires the remaining admissibility conditions for both keys (`SECURITY_MODEL.md`, trust item 7).
 - Scope: the reference application only. A Rust-built application has no Lean package. -/
 
 namespace NightstreamFPrime.Claims.Shipped
@@ -73,7 +73,7 @@ theorem verify_sound
     control depth depthBound
 
 /-- `Verifier::verify_final` (SPEC.md Algorithm 10) at the shipped packages of the reference
-application, with Akita openings: the probability of a false history is at most
+application with Akita openings. The probability of the supplied `event` is at most
 `q · (1/2^119 + 38/fieldModulus²)` plus `Spec.Compression.Akita.Use.error` and
 `IvcSecurity.walkBound`, under the premises of `Claims.Final.history_sound_with_akita`. -/
 theorem verify_final_sound

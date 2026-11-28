@@ -20,6 +20,17 @@ fn light_step_zero_holds_every_row() {
     )
     .expect("light transcript");
     let folded = step.folded(&transcript, 1, 1);
+    assert_eq!(folded.public_input, step.folded(&transcript, 1, 1).public_input);
+    let mut other_rounds = vec![vec![[0u64; 2]; 9]; 28];
+    other_rounds[14][0][0] = 1;
+    let other = derive_light_transcript(
+        &[0; COMMITMENT_WORDS],
+        &canonical(&step.fresh_public_input),
+        &other_rounds,
+        &vec![0; 2 * 2 * EVALUATIONS],
+    )
+    .expect("light replay");
+    assert_ne!(folded.public_input, step.folded(&other, 1, 1).public_input);
     let fold = FoldWords::Light {
         outputs: [vec![[F::ZERO; 2]; EVALUATIONS], vec![[F::ZERO; 2]; EVALUATIONS]],
     };

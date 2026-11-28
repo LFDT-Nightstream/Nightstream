@@ -27,6 +27,70 @@ class CheckSpecTests(unittest.TestCase):
         result = check(SPEC.read_text(encoding="utf-8"))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_entry_points_reject_a_different_valid_claim(self):
+        text = SPEC.read_text(encoding="utf-8")
+        before, table = text.split(CHECK_SPEC.ENTRY_BEGIN)
+        table, after = table.split(CHECK_SPEC.ENTRY_END)
+        conditional_history = next(pin.group() for pin in CHECK_SPEC.PIN.finditer(text)
+                                   if pin.group(1) == "Claims.Ivc.checked_light_history")
+        model_pins = list(CHECK_SPEC.PIN.finditer(table))
+        self.assertEqual(len(model_pins), 4)
+        for pin in model_pins:
+            with self.subTest(claim=pin.group(1)):
+                changed = table[:pin.start()] + conditional_history + table[pin.end():]
+                errors = list(CHECK_SPEC.entry_point_errors(
+                    before + CHECK_SPEC.ENTRY_BEGIN + changed + CHECK_SPEC.ENTRY_END + after))
+                self.assertTrue(any(pin.group(1) in error for error in errors), errors)
+
+    def test_open_memory_row_still_needs_its_model_pin(self):
+        text = SPEC.read_text(encoding="utf-8")
+        row = next(line for line in text.splitlines()
+                   if line.startswith("| `nightstream::nebula::Verifier::verify` |"))
+        for replacement in ("Open: application proof pending", "No WASM instance"):
+            with self.subTest(replacement=replacement):
+                changed = text.replace(row, CHECK_SPEC.PIN.sub(replacement, row))
+                errors = list(CHECK_SPEC.entry_point_errors(changed))
+                self.assertTrue(any("Claims.Nebula.memory_sound" in error for error in errors), errors)
+
+    def test_final_memory_row_preserves_schedule_and_application_status(self):
+        text = SPEC.read_text(encoding="utf-8")
+        row = next(line for line in text.splitlines()
+                   if line.startswith("| `nightstream::nebula::Verifier::verify_final` |"))
+        for before, after, expected in (
+            ("key30 open", "key30 false", "schedule admissibility"),
+            ("key20 open", "key20 proved", "schedule admissibility"),
+            ("conditional 128-bit classical work", "128-bit security proved", "schedule admissibility"),
+            ("Memory program, round and Rust false-acceptance event", "Proved", "open implementation"),
+        ):
+            with self.subTest(mutation=after):
+                errors = list(CHECK_SPEC.entry_point_errors(text.replace(row, row.replace(before, after))))
+                self.assertTrue(any(expected in error for error in errors), errors)
+
+    def test_wasm_row_requires_its_own_coverage_status(self):
+        text = SPEC.read_text(encoding="utf-8")
+        row = next(line for line in text.splitlines()
+                   if line.startswith("| `neo_wasm::nebula::WasmApplication` |"))
+        pin = next(pin.group() for pin in CHECK_SPEC.PIN.finditer(text)
+                   if pin.group(1) == "Claims.Nebula.memory_sound")
+        for replacement, expected in (
+            (row.replace("No WASM instance", pin), "no WASM model instance"),
+            ("", "missing verifier entry point"),
+            (row + "\n" + row, "duplicate entry point"),
+        ):
+            with self.subTest(expected=expected):
+                errors = list(CHECK_SPEC.entry_point_errors(text.replace(row, replacement)))
+                self.assertTrue(any(expected in error for error in errors), errors)
+
+    def test_source_scan_distinguishes_owners_and_free_functions(self):
+        source = """impl<A: Application> Verifier<A> {
+    pub fn verify(&self) {}
+}
+impl OtherVerifier { pub unsafe fn verify(&self) {} }
+pub const fn verify_extra() {}
+"""
+        self.assertEqual(list(CHECK_SPEC.verifier_methods(source)),
+                         ["Verifier::verify", "OtherVerifier::verify", "verify_extra"])
+
     def test_dead_path_fails(self):
         result = check(SPEC.read_text(encoding="utf-8") + "\nSee `crates/no-such-crate/`.\n")
         self.assertNotEqual(result.returncode, 0)

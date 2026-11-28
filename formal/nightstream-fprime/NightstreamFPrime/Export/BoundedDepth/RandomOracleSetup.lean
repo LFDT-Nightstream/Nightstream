@@ -197,6 +197,7 @@ theorem light_knowledge_error_le_setup {queries : Nat}
           LightUniqueness.kernelChance (setupKey chunks) (key chunks) (adversary chunks) := by
     have bound := LightKnowledge.knowledge_error_le (setupKey chunks) (key chunks)
       (adversary chunks) (bounded chunks)
+    have selected := LightKnowledge.selected_le_statistical (setupKey chunks) (key chunks) (adversary chunks) queries
     unfold LightKnowledge.knowledgeError at bound
     unfold lightSuccess lightExtraction lightHashCollisions
     linarith

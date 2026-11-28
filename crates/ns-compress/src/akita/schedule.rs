@@ -3,7 +3,7 @@ use super::params::{ChunkedWitnessCfg, GroupCommitPhaseParams};
 use super::{failed, Polynomial, Schedules, Shape};
 use crate::Error;
 
-pub(super) type Config = RecursiveCommitmentConfig<fp64::Dense>;
+pub(in crate::akita) type Config = RecursiveCommitmentConfig<fp64::QuarticDense>;
 
 pub(crate) fn catalog(schedules: &Schedules) -> Result<TrustedScheduleCatalog<Config>, Error> {
     TrustedScheduleCatalog::from_artifact_bytes(schedules.bytes, ChunkedWitnessCfg::default_non_chunked())

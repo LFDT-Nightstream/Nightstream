@@ -8,13 +8,14 @@ import NightstreamFPrime.Export.BoundedDepth.NebulaFinal
 The results for the full path of a compressed proof (`SPEC.md` Algorithm 10 and section 9,
 `SECURITY_MODEL.md` adversary 6).
 
-- `history_sound_with_akita` is the theorem of `nightstream::Verifier::verify_final`, and
-  `memory_sound_with_akita` is the theorem of the memory `verify_final`.
+- `history_sound_with_akita` and `memory_sound_with_akita` bound a supplied event. Section 9 of
+  `SPEC.md` gives the open links to the public Rust verifiers. The memory result also requires
+  the program equality and the memory-round bound.
 - Assumptions: `[HN-A1]` for the history, and `[AKITA]` for each claim that ends in
   `_with_akita` (`SECURITY_MODEL.md`, trust item 7). The key commitment needs binding (`binding`).
-- Open: `akita` (`Spec.Compression.Akita.Use.Knowledge`) includes extraction at the fixed setup
-  (`akita.fixedSetup`) and schedule admissibility (`akita.admissible`). The schedule file checks
-  the witness lengths of Akita C3. The other part is in `Schedule.Rest`.
+- `akita` requires schedule admissibility. For key20 and either key30 row,
+  `Schedule.Rest` remains open. Extraction at a fixed admissible setup also remains open
+  (`SECURITY_MODEL.md`, trust item 7).
 - Open: the premise `composition` of each claim that ends in `_with_akita`
   (`Spec.Compression.Akita.Use.Composition`). No result of Akita gives it, because the prover
   commits `V` after the lookup challenges (`SECURITY_MODEL.md`, trust item 7). Lean proves the rest
@@ -105,12 +106,9 @@ theorem verifier_sound
         (↑q : ℝ) * FinalVerifier.finalError :=
   Export.BoundedDepth.FinalRows.soundness setup step control exports complete rows s q
 
-/-- With Akita openings, the final verifier accepts a statement for which no proof with
-witnesses satisfies `Verifies` with probability at most `q · (1/2^119 + 38/fieldModulus²)` plus
-`Spec.Compression.Akita.Use.error`. This adds the binding error of the key to
-`Schedule.knowledgeError`, the bound assumed by `akita.fixedSetup` for the prover `real` at the
-fixed parameters. The bound uses Akita (210) and the digest term of Akita (212).
-`event` is this event for `real`, and `composition` relates it to the event of the game prover `s`. -/
+/-- The probability of the supplied `event` is at most `q · (1/2^119 + 38/fieldModulus²)`
+plus `Spec.Compression.Akita.Use.error`. The premises require `event` to imply acceptance of
+the openings and compare its extracted outcomes with `FinalVerifier.Wins` in the ideal game. -/
 theorem verifier_sound_with_akita
     {logicalWidth : ℕ}
     {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
@@ -241,11 +239,9 @@ theorem history_knowledge
     exports Admitted StageAdmitted Efficient error assumption closed s q admitted complete
     rows keysShaped depth depthBound
 
-/-- With Akita openings, the probability of a false history is at most
-`q · (1/2^119 + 38/fieldModulus²)` plus `Spec.Compression.Akita.Use.error` and
-`IvcSecurity.walkBound`, as in `history_sound` and `verifier_sound_with_akita`. `event` is a false
-history of the prover `real` with Akita openings, and `composition` relates it to the false
-history of the game prover `s`. -/
+/-- The probability of the supplied `event` is at most `q · (1/2^119 + 38/fieldModulus²)`
+plus `Spec.Compression.Akita.Use.error` and `IvcSecurity.walkBound`. The premises require
+accepted openings and compare extracted outcomes with `FinalHistory.FalseHistory`. -/
 theorem history_sound_with_akita
     {logicalWidth : ℕ}
     {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
@@ -299,12 +295,9 @@ theorem history_sound_with_akita
     cubeFits exports Admitted StageAdmitted Efficient error assumption closed s q admitted
     complete rows keysShaped depth depthBound opening real event akita binding accepts composition
 
-/-- The Akita form of `history_knowledge`: with Akita openings, the probability of `event` is
-at most `q · (1/2^119 + 38/fieldModulus²)` plus `Spec.Compression.Akita.Use.error` and
-`IvcSecurity.walkBound`. `event` is the counterpart of `FinalHistory.AdviceFailure` for the prover
-`real` with Akita openings: the final verifier accepts, and the witnesses that an extractor returns
-are not a valid history of the accepted statement. `composition` relates it to
-`FinalHistory.AdviceFailure` of the game prover `s`. -/
+/-- The Akita form of `history_knowledge` bounds the supplied `event` by
+`q · (1/2^119 + 38/fieldModulus²)` plus `Spec.Compression.Akita.Use.error` and
+`IvcSecurity.walkBound`. Its comparison premise uses `FinalHistory.AdviceFailure` in the ideal game. -/
 theorem history_knowledge_with_akita
     {logicalWidth : ℕ}
     {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
@@ -476,11 +469,10 @@ theorem memory_sound
     cubeFits exports Admitted StageAdmitted Efficient error assumption closed s q claim admitted
     complete rows valid keysShaped programEq memoryError round
 
-/-- With Akita openings, the probability of a false memory statement is at most
-`q · (1/2^119 + 38/fieldModulus²)` plus `Spec.Compression.Akita.Use.error` and the terms of
-`Claims.Nebula.memory_sound`, over the walk's `S_max · N` stages, as in `memory_sound`. `event` is
-a false memory statement of the prover `real` with Akita openings, and `composition` relates it to
-`NebulaFinal.FalseMemory` of the game prover `s`. -/
+/-- The probability of the supplied `event` is at most `q · (1/2^119 + 38/fieldModulus²)`
+plus `Spec.Compression.Akita.Use.error` and the terms of `Claims.Nebula.memory_sound` over
+`S_max · N` stages. The premises require accepted openings and compare extracted outcomes with
+`NebulaFinal.FalseMemory` in the ideal game. -/
 theorem memory_sound_with_akita
     {logicalWidth : ℕ}
     {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤

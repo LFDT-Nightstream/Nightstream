@@ -1,4 +1,7 @@
+import NightstreamFPrime.Export.BoundedDepth.SharedTranscript
+import NightstreamFPrime.Export.BoundedDepth.LightStageLoss
 import NightstreamFPrime.Export.BoundedDepth.IvcSecurity
+import NightstreamFPrime.Export.BoundedDepth.PublicFoldOracle
 import NightstreamFPrime.Export.BoundedDepth.RunCompleteness
 import NightstreamFPrime.Export.BoundedDepth.TerminalBridge
 import NightstreamFPrime.Export.BoundedDepth.VerifierSecurity
@@ -77,6 +80,31 @@ theorem terminal_bridge
         TerminalBridge.Collision exports statement payload :=
   @Export.BoundedDepth.TerminalBridge.bridge logicalWidth publicFits relation ajtai circuitKeys
     step cubeFits exports keysShaped control statement payload accepted
+
+/-- With one checked fresh witness per active light fold, the accepted terminal statement is reachable
+or a visited state gives a Poseidon2 collision. -/
+theorem checked_light_history
+    {logicalWidth : ℕ}
+    {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
+        Folding.PiCCS.PaperJoint.RingCarrierLayout.carrierWidth logicalWidth}
+    {relation : ProductionKey.LogicalRelation logicalWidth publicFits}
+    {ajtai : PaperAlgebra.AjtaiKey (logicalWidth := logicalWidth) (publicFits := publicFits)}
+    {circuitKeys : Fin 2 → CircuitKey logicalWidth publicFits}
+    {step : AppState → AppWitness → AppState}
+    {cubeFits : Folding.PiCCS.PaperJoint.RingCarrierLayout.carrierWidth logicalWidth ≤ 2 ^ cubeVariables}
+    (exports : TerminalBridge.Exports relation ajtai circuitKeys step cubeFits)
+    (keysShaped : ∀ (key : Fin 2), List.length (circuitKeys key).digest = 4)
+    (control : AppState → AppWitness → Fin 2)
+    (out : IvcSecurity.Output logicalWidth publicFits)
+    (accepted : Terminal.HoldsFor ajtai circuitKeys step control out.1 out.2)
+    (tape : List (PublicFoldOracle.FreshWitness logicalWidth publicFits))
+    (tapeCovers : out.1.iteration ≤ tape.length + 1)
+    (freshChecks : PublicFoldOracle.WitnessChecksFrom ajtai circuitKeys exports (IvcWalk.initial out) tape) :
+    IvcWalk.Reaches exports.program out.1 ∨
+      ∃ j ≤ tape.length, j < out.1.iteration ∧ IvcWalk.WalkCollision ajtai circuitKeys exports
+        (HyperNova.ReverseStages.visitAfter (IvcWalk.back ajtai circuitKeys exports) (IvcWalk.initial out)
+          ((PublicFoldOracle.witnessAnswers ajtai circuitKeys exports (IvcWalk.initial out) tape).take j)) :=
+  PublicFoldOracle.checked_light_history ajtai circuitKeys exports keysShaped control out accepted tape tapeCovers freshChecks
 
 /-- Every accumulator of an accepted history stays below `B` when honest, and extraction
 recovers each below `B + cap · T · (b − 1)`. -/
@@ -496,5 +524,173 @@ theorem slot_history_failure
   @Spec.HyperNova.Construction2.BoundedDepthSecurity.history_failure_le Prior Key Claim Fresh
     Proof ClaimWitness FreshWitness p cap folds PriorLink Holds FreshHolds Admitted StageAdmitted
     Efficient error assumption closed adversary admitted depth depthBound
+
+open Spec.Folding.PiCCS.PaperJoint Lifecycle.PaperAlgebra Lifecycle.BoundedDepth.RandomOracle
+open scoped BigOperators
+open Classical
+
+/-- In the programmed light-oracle experiment, a selected attempt accepted by the public fold with
+distinct source openings has probability below the sampler’s stage loss plus 2⁻⁹⁷. The cap counts
+the whole nested stage. The memory oracle, refresh oracle, and retry tapes are fixed. -/
+theorem same_attempt_stage_loss_floor
+    {logicalWidth : Nat} {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth logicalWidth}
+    {relation : ProductionKey.LogicalRelation logicalWidth publicFits}
+    {ajtai : AjtaiKey (logicalWidth := logicalWidth) (publicFits := publicFits)}
+    {circuitKeys : Fin 2 → CircuitKey logicalWidth publicFits} {step : AppState → AppWitness → AppState}
+    {cubeFits : RingCarrierLayout.carrierWidth logicalWidth ≤ 2 ^ cubeVariables}
+    (exports : TerminalBridge.Exports relation ajtai circuitKeys step cubeFits)
+    {w tries q : Nat} (seed : PublicReverseProgram.Seed w logicalWidth publicFits)
+    (tapes : Nat → Fin tries → RomModel.Oracle logicalWidth publicFits) (eta : Nebula.EtaOracle.Oracle)
+    (stage : Nat) (refresh : RefreshFork.Oracle logicalWidth publicFits) (seedBound : seed.QueryBound q)
+    (stageCap : LightReverseClock.nestedFreshCap stage tries q ≤ 2^128) :
+    LightStageLoss.StageBound exports seed tapes eta stage refresh :=
+  LightStageLoss.at_classical_cap exports seed tapes eta stage refresh seedBound stageCap
+
+/-- A prover returning a fixed accepted light fold with a nonzero fresh commitment or public
+input cannot supply a second accepted opening by rerunning at the final challenge. -/
+theorem replay_only_second_fold
+    {logicalWidth : Nat} {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth logicalWidth}
+    (ajtai : AjtaiKey (logicalWidth := logicalWidth) (publicFits := publicFits))
+    (actual : IvcWalk.WalkAttempt logicalWidth publicFits) (tries : Nat)
+    (light : Spec.HyperNova.Construction2.BoundedDepth.circuitStep actual.link.fold.circuit = .light)
+    (accepted : IvcWalk.WalkSucceeds ajtai actual) (nonzero : ¬ PublicFoldOracle.ZeroFresh ajtai actual) :
+    (𝔼 words : Fin tries → Lifecycle.RandomOracle.Test.Answer, if (Spec.RandomOracle.tryWords
+      (SecondFold.trial ajtai actual (.done actual)) tries words).isNone then (1 : ℝ) else 0) = 1 :=
+  SecondFold.replay_only ajtai actual tries light accepted nonzero
+
+open IvcWalk PublicFoldOracle FirstBadFold PublicReverseHistory NebulaSecurity StepRelation TerminalBridge
+open Spec.RingRelation.PiRLCAlgebra Spec.Nebula Lifecycle.Nebula Lifecycle.Nebula.EndToEnd
+
+/-- An accepted unreachable output has a first reverse fault even when each available predecessor is supplied. -/
+theorem false_first_bad_fold
+    {lw : Nat} {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth lw}
+    {relation : ProductionKey.LogicalRelation lw publicFits}
+    (ajtai : AjtaiKey (logicalWidth := lw) (publicFits := publicFits)) (keys : Fin 2 → CircuitKey lw publicFits)
+    {step : AppState → AppWitness → AppState} {cubeFits : RingCarrierLayout.carrierWidth lw ≤ 2^cubeVariables}
+    (exports : Exports relation ajtai keys step cubeFits)
+    {w : Nat} (input : MemoryStatement w × IvcSecurity.Output lw publicFits)
+    (keysShaped : ∀ k, (keys k).digest.length = 4) (light : LightVisit.Light (initial input.2))
+    (control : AppState → AppWitness → Fin 2) (wrong : IvcSecurity.FalseAcceptance ajtai keys exports control input.2) :
+    let s := semanticWalk ajtai keys exports input
+    ∃ j < input.2.1.iteration, Clear ajtai keys exports s j ∧
+      ((visitCollision ajtai keys exports (cursor ajtai keys exports (s j))).isSome ∨
+        (j < input.2.1.iteration - 1 ∧ ∃ a, target ajtai keys exports (s j) = some a ∧
+          WalkSucceeds ajtai a ∧ NoOpening ajtai a)) :=
+  FirstBadFold.false_first ajtai keys exports input keysShaped light control wrong
+
+/-- Two accepted responses with the stated source checks give the pair extractor valid predecessors or a short
+kernel vector for the same commitment key. -/
+theorem second_fold_or_binding
+    {lw : Nat} {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth lw}
+    (ajtai : AjtaiKey (logicalWidth := lw) (publicFits := publicFits))
+    {a b : WalkAttempt lw publicFits} (o : LightFork.Oracle lw publicFits)
+    (changed : rhoAt Fidelity.spongeOracle a ≠ rhoAt o b)
+    (light : HyperNova.Construction2.BoundedDepth.circuitStep a.link.fold.circuit = .light)
+    (accepted : WalkSucceeds ajtai a) (other : (LightFork.game ajtai b.link.fold.key).Succeeds o b)
+    (running : b.link.fold.input = a.link.fold.input) (fresh : b.link.fold.fresh = a.link.fold.fresh)
+    (z : Terminal.Witness (logicalWidth := lw) (publicFits := publicFits))
+    (opens : (semantics ajtai).commit z = a.link.fold.fresh.commitments ⟨0,by decide⟩)
+    (short : (semantics ajtai).normBounded 2 z)
+    (rows : (semantics ajtai).ccsSatisfied (freshStatement a.link.fold.key.relation a.link.fold.fresh).constraintSystem z)
+    (evals : (semantics ajtai).evaluations (a.link.fold.key.system ajtai)
+      (runningFromFreshAt ajtai b (o (rhoAddress b)) z) a.link.fold.input.point = #[a.link.fold.input.evaluations]) :
+    let candidate := freshFromPair ajtai a b o changed
+    WalkExtracted ajtai a (runningFromFresh ajtai a candidate, candidate) ∨
+      ∃ kernel : Binding.ShortKernelVector ajtai ((a.bound + 128) + (b.bound + 128)),
+        kernel.vector = fun i => ZMod.valMinAbs (n := fieldModulus)
+          (runningFromFresh ajtai a z i - runningFromFreshAt ajtai b (o (rhoAddress b)) z i) :=
+  FirstBadFold.second_or_kernel ajtai o changed light accepted other running fresh z opens short rows evals
+
+/-- For the checked memory experiment, a full reverse history can also end at a memory or state-link fault. -/
+theorem memory_first_bad_fold
+    {lw : Nat} {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth lw}
+    {relation : ProductionKey.LogicalRelation lw publicFits}
+    (ajtai : AjtaiKey (logicalWidth := lw) (publicFits := publicFits)) (keys : Fin 2 → CircuitKey lw publicFits)
+    {step : AppState → AppWitness → AppState} {cubeFits : RingCarrierLayout.carrierWidth lw ≤ 2^cubeVariables}
+    (exports : Exports relation ajtai keys step cubeFits)
+    {p : Plan} (app : PortApp p.toGeometry)
+    (sample : MemoryStatement app.width × IvcSecurity.Output lw publicFits) (valid : p.Valid)
+    (keysShaped : ∀ k, (keys k).digest.length = 4) (program : exports.program = MemoryApp.program p.toGeometry app)
+    (control : AppState → AppWitness → Fin 2) (light : LightVisit.Light (initial sample.2)) :
+    let s := semanticWalk ajtai keys exports sample
+    let x := experiment app ajtai keys exports
+    let d := p.sMax * p.n
+    x.Bad app (Checked app ajtai keys (step := step) control) (s d) →
+      (∃ j < d, FirstCollision ajtai keys exports s j ∨ (Clear ajtai keys exports s j ∧
+        j < sample.2.1.iteration - 1 ∧ InvalidAt ajtai keys exports s j)) ∨
+      (Clear ajtai keys exports s d ∧
+        (x.StateLinkCollision app (s d) ∨ x.ChainCollision app (s d) ∨ x.Unbalanced app (s d))) :=
+  FirstBadFold.memory_first ajtai keys exports app sample valid keysShaped program control light
+
+open FirstBadChance
+open scoped FirstBadChance
+
+/-- First intrinsically invalid fold on the bounded reverse walk, with independent capped binding searches.
+The event of acceptance only by the deployed verifier remains in the bound. -/
+theorem first_invalid_silent_chance
+    {lw : Nat} {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth lw}
+    {relation : ProductionKey.LogicalRelation lw publicFits} (ajtai : AjtaiKey (logicalWidth := lw) (publicFits := publicFits))
+    (circuitKeys : Fin 2 → CircuitKey lw publicFits) {step : AppState → AppWitness → AppState}
+    {cubeFits : RingCarrierLayout.carrierWidth lw ≤ 2^cubeVariables} (exports : Exports relation ajtai circuitKeys step cubeFits)
+    {w tries q : Nat} (seed : PublicReverseProgram.Seed w lw publicFits) (tapes : Nat → Fin tries → RomModel.Oracle lw publicFits)
+    (eta : Lifecycle.Nebula.EtaOracle.Oracle) (dummy : WalkAttempt lw publicFits) (refresh : RefreshFork.Oracle lw publicFits)
+    (seedBound : seed.QueryBound q) (depth budget runs : Nat) (positive : 0 < budget) :
+    let s := fun o j => publicSample ajtai circuitKeys exports seed tapes eta j (o,refresh)
+    let c := fun j => publicStage ajtai circuitKeys exports seed tapes eta dummy j refresh
+    let bad := fun o j => FirstInvalid ajtai circuitKeys exports (s o) j
+    let game := LightFork.game ajtai (circuitKeys 0)
+    let cost := fun j => LightReverseClock.nestedFreshCap j tries q
+    (𝔼 o, 𝔼 coins, if ∃ j : Fin depth, bad o j ∧ (miss ajtai (circuitKeys 0) (c j) budget runs coins).isNone
+      then (1:ℝ) else 0) ≤
+      (𝔼 o, if ∃ j : Fin depth, bad o j ∧ ¬ Lifecycle.RandomOracle.Fork.Succeeds game (c j) o then (1:ℝ) else 0) +
+        ∑ j : Fin depth, (hashAndTests ajtai (circuitKeys 0) (c j) (cost j) + (3*(cost j:ℝ)+61)/budget + 1/(runs+1:ℝ)) :=
+  FirstBadChance.first_unresolved_le ajtai circuitKeys exports seed tapes eta dummy refresh seedBound depth budget runs positive
+
+/-- The first invalid light fold on the shared Poseidon2 history is bounded by the chance of finding a binding kernel,
+the audit event's real-to-ideal gap and the finite oracle reduction at each stage. -/
+theorem shared_transcript_first_invalid
+    {lw : Nat} {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth lw}
+    {relation : ProductionKey.LogicalRelation lw publicFits} (ajtai : AjtaiKey (logicalWidth := lw) (publicFits := publicFits))
+    (keys : Fin 2 → CircuitKey lw publicFits) {step : AppState → AppWitness → AppState}
+    {cubeFits : RingCarrierLayout.carrierWidth lw ≤ 2^cubeVariables} (exports : Exports relation ajtai keys step cubeFits)
+    {w : Nat} {Coin : Type} [Fintype Coin] (sources : Coin → PublicReverseProgram.Seed w lw publicFits)
+    (eta : Lifecycle.Nebula.EtaOracle.Oracle) (dummy : WalkAttempt lw publicFits)
+    {q : Nat} (seedBound : ∀ x, (sources x).QueryBound q) (tries depth probes budget runs : Nat)
+    (probesPos : 0 < probes) (budgetPos : 0 < budget) :
+    let c := fun j x => SharedTranscript.stage ajtai keys exports (sources x) eta dummy tries j
+    let bad := fun x j => FirstInvalid ajtai keys exports
+      (fun d => SharedTranscript.history ajtai keys exports (sources x) eta tries d Fidelity.spongeOracle) j
+    (𝔼 x, if ∃ j : Fin depth, bad x j then (1:ℝ) else 0) ≤
+      (𝔼 x, 𝔼 coins, if ∃ j : Fin depth, (miss ajtai (keys 0) (c j x) budget runs coins).isSome then (1:ℝ) else 0) +
+      ∑ j : Fin depth, (SharedTranscript.transferGap ajtai (keys 0) (c j) probes budget runs +
+        𝔼 x, SharedTranscript.idealPrice ajtai (keys 0) (c j x) (LightReverseClock.nestedFreshCap j tries q) probes budget runs) :=
+  SharedTranscript.first_invalid_le ajtai keys exports eta dummy sources seedBound tries depth probes budget runs probesPos budgetPos
+
+/-- Source reads on the shared transcript include the full prefix of each audit probe, every capped
+binding search and each complete memory retry. Solver setup and per-step work have separate prices. -/
+theorem shared_transcript_replay_work
+    {lw : Nat} {publicFits : ringDegree * publicRingColumns ≤ RingCarrierLayout.carrierWidth lw}
+    {relation : ProductionKey.LogicalRelation lw publicFits} (ajtai : AjtaiKey (logicalWidth := lw) (publicFits := publicFits))
+    (keys : Fin 2 → CircuitKey lw publicFits) {step : AppState → AppWitness → AppState}
+    {cubeFits : RingCarrierLayout.carrierWidth lw ≤ 2^cubeVariables} (exports : Exports relation ajtai keys step cubeFits)
+    {w q : Nat} (seed : PublicReverseProgram.Seed w lw publicFits) (eta : Lifecycle.Nebula.EtaOracle.Oracle)
+    (dummy : WalkAttempt lw publicFits) (seedBound : seed.QueryBound q) (tries live depth probes budget runs m : Nat)
+    (row : Fin probes → LightFork.Oracle lw publicFits) (coins : Fin runs → Fin budget → LightFork.Oracle lw publicFits)
+    (select : NebulaSecurity.Sample w lw publicFits → Lifecycle.Nebula.EtaOracle.Point)
+    (memory : Fin m → Lifecycle.Nebula.EtaOracle.Oracle) (stepWork setupAndFinish : Nat) :
+    let raw := fun j => PublicReverseProgram.program ajtai keys exports seed j (fun _ => (none : LightReverseClock.TableId tries))
+    let answers := fun (o : LightFork.Oracle lw publicFits) e =>
+      Spec.RandomOracle.Joint.answers (fun p : LightReverseClock.Draw lw publicFits tries => RomModel.answers (o,Fidelity.spongeOracle) p.2) e
+    let reads := fun j o => ((raw j).queries (answers o eta)).length
+    let c := fun j => SharedTranscript.stage ajtai keys exports seed eta dummy tries j
+    let checked := (raw depth).thenQuery fun s => .inr (select s)
+    let cap := fun j => LightReverseClock.nestedFreshCap j tries q
+    (∑ j : Fin live, SharedTranscript.auditWork ajtai (keys 0) (c j) Fidelity.spongeOracle (reads j) probes budget runs row coins stepWork setupAndFinish) +
+      (checked.queries (answers Fidelity.spongeOracle eta)).length +
+      (∑ i, ((checked.queries (answers Fidelity.spongeOracle (memory i))).length + 1)) ≤
+      (∑ j : Fin live, ((cap j+34+probes*(cap j+1)) + runs*(setupAndFinish+budget*(cap j+stepWork)))) +
+      ((1+m)*(cap depth+1)+m) :=
+  SharedTranscript.history_reads ajtai keys exports seed eta dummy seedBound tries live depth probes budget runs m row coins select
+    memory stepWork setupAndFinish
 
 end NightstreamFPrime.Claims.Ivc

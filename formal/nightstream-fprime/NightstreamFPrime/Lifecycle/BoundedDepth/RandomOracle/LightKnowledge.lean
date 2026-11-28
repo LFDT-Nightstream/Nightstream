@@ -7,8 +7,8 @@ A valid pair extracts (`Extracts`) when its answer gives the walk's `Extracted` 
 attempt: the input claim at the base bound plus `T · (b − 1)` and the fresh instance. A valid
 pair extracts or fails (`splits`, `LightUniqueness.extracted_of_truth`). `knowledge_error_le`: a
 successful run extracts, weighted by the retry law, except with `knowledgeError`, the sum of
-the statistical error (`statisticalError`: `(Q + 1) · sampleError` for the fork step and
-`(Q + 1) · 574/q²` for the test step), the prior-state collision chances of the fork step
+the statistical error (`selectedStatisticalError`: the fork charge and the smaller of the
+uniform and selected-address test charges), the prior-state collision chances of the fork step
 (`LightFork.collisionChance`) and the uniqueness step (`stateChance`), and the kernel chance
 (`LightUniqueness.kernelChance`). `statisticalError_le`: the statistical error is at most
 `(Q + 1) · 575/2^128`. The failure event, a successful run whose
@@ -114,10 +114,24 @@ noncomputable def stateChance : ℝ :=
     (fun attempt => freshToLight attempt.link.fold.fresh)
     (fun attempt => LightSchedule.messages (LightFork.proofOf attempt.link.fold.proof)) adversary
 
+noncomputable def selectedStatisticalError (q : Nat) : ℝ :=
+  let g := LightFork.game ajtai key
+  ((q+1:Nat):ℝ)*Fork.sampleError + min (((q+1:Nat):ℝ)*(574/(fieldModulus:ℝ)^2))
+    (SelectedQueries.price adversary g.statement g.messages)
+
+theorem selected_le_statistical (q : Nat) : selectedStatisticalError ajtai key adversary q ≤ statisticalError q :=
+  add_le_add_right (min_le_left _ _) _
+
+theorem selected_nonneg (q : Nat) : 0 ≤ selectedStatisticalError ajtai key adversary q := by
+  apply add_nonneg (mul_nonneg (by positivity) Fork.sampleError_nonnegative)
+  apply le_min (by positivity)
+  exact Finset.sum_nonneg fun ch _ => Finset.expect_nonneg fun _ _ =>
+    mul_nonneg (Nat.cast_nonneg _) (Test.error_nonnegative ch)
+
 /-- The light knowledge error: the statistical error, the prior-state collision chances of the
 fork and uniqueness steps, and the kernel chance. -/
 noncomputable def knowledgeError (queries : Nat) : ℝ :=
-  statisticalError queries +
+  selectedStatisticalError ajtai key adversary queries +
     (𝔼 oracle, (if Fork.Succeeds (LightFork.game ajtai key) adversary oracle then
         ∑ index, LightFork.collisionChance ajtai key adversary index oracle else 0) +
       LightUniqueness.kernelChance ajtai key adversary + stateChance ajtai key adversary)
@@ -130,7 +144,7 @@ theorem knowledge_error_le {queries : Nat} (bounded : adversary.QueryBound queri
           Uniqueness.weight (LightFork.game ajtai key) adversary oracle retries *
             (if Extracts ajtai key adversary oracle retries then 1 else 0) +
         knowledgeError ajtai key adversary queries := by
-  have bound := Uniqueness.knowledge_error_le (LightFork.game ajtai key) adversary
+  have bound := Uniqueness.knowledge_selected_le (LightFork.game ajtai key) adversary
     (LightUniqueness.witnessOf ajtai key adversary) (LightUniqueness.source ajtai key adversary)
     (Extracts ajtai key adversary) (LightUniqueness.Fails ajtai key adversary)
     (splits ajtai key adversary) (fun fails => fails.1) (LightUniqueness.agree ajtai)
@@ -148,8 +162,10 @@ theorem knowledge_error_le {queries : Nat} (bounded : adversary.QueryBound queri
       (fun attempt => LightSchedule.messages (LightFork.proofOf attempt.link.fold.proof))
       adversary (fun same => LightFork.freshToLight_injective same)
   have kernel := LightUniqueness.collisionChance_le_kernelChance ajtai key adversary
-  rw [statisticalError_eq] at bound
-  unfold knowledgeError
+  have test : IndependentExecution.testError (LightSchedule.schedule logicalWidth publicFits).shape 8 = _ := LightTest.testError_eq
+  rw [test] at bound
+  simp only [show (LightSchedule.schedule logicalWidth publicFits).rhoCount = 1 from rfl, Nat.cast_one, one_mul] at bound
+  unfold knowledgeError selectedStatisticalError
   linarith
 
 /-- The chance that a run succeeds and the extractor, with retries drawn from the retry law, does

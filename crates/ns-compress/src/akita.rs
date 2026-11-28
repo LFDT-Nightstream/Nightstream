@@ -16,8 +16,8 @@ use crate::Error;
 
 /// Akita's `F_q`, with the modulus of `neo_math::F`.
 pub(crate) type Base = fp64::Field;
-/// Akita's `F_q[u]/(u² − 2)`, which is `K` with the same basis.
-pub(crate) type Extension = fp64::ExtensionField;
+/// Akita section 3.1, cyclotomic basis [1, e1, e2, e3].
+pub(crate) type Extension = fp64::QuarticExtensionField;
 
 /// Akita checks each row against the policy of `Config` when it decodes the file.
 pub(crate) struct Schedules {
@@ -83,7 +83,7 @@ pub(crate) fn base(value: F) -> Base {
 
 pub(crate) fn extension(value: K) -> Extension {
     let [real, imaginary] = value.as_coeffs();
-    Extension::new(base(real), base(imaginary))
+    Extension::new([base(real), Base::from_u64(0), base(imaginary), Base::from_u64(0)])
 }
 
 pub(crate) fn failed(error: impl std::fmt::Display) -> Error {

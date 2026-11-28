@@ -403,18 +403,11 @@ theorem initial_relaxed (control : AppState → AppWitness → Fin 2)
       exact ⟨linked_of_holdsFor control statement payload accepted,
         fun slot => (claimHolds_bigB ajtai _ _ _).2 (running slot), fun _ => Or.inl le_rfl⟩
 
-/-- One step of the walk at a relaxed recursive visit without a collision: the decoded last
-step is a valid step of the program into the visit's statement. It is the base step, or an
-answer that extracts the visit's attempt gives a relaxed prior visit whose statement is the
-step's input. -/
-theorem walk_step (keysShaped : ∀ key, (circuitKeys key).digest.length = 4)
+private theorem walk_step_data (keysShaped : ∀ key, (circuitKeys key).digest.length = 4)
     (statement : TerminalStatement AppState) (payload : Payload logicalWidth publicFits)
-    (bounds : Fin 2 → Nat) (answer : Answer logicalWidth publicFits)
+    (bounds : Fin 2 → Nat)
     (relaxed : Relaxed ajtai circuitKeys ⟨statement, .recursive payload, bounds⟩)
-    (safe : ¬ Collision exports statement payload)
-    (extracts : ∀ attempt,
-      attemptOf ajtai circuitKeys exports ⟨statement, .recursive payload, bounds⟩ = some attempt →
-        WalkSucceeds ajtai attempt → WalkExtracted ajtai attempt answer) :
+    (safe : ¬ Collision exports statement payload) :
     exports.program.valid (exports.last payload).input.zi (exports.last payload).input.witness ∧
       exports.program.step (exports.last payload).input.zi (exports.last payload).input.witness =
         statement.zi ∧
@@ -423,11 +416,13 @@ theorem walk_step (keysShaped : ∀ key, (circuitKeys key).digest.length = 4)
       (((exports.last payload).input.iteration = 0 ∧
           (exports.last payload).input.z0 = (exports.last payload).input.zi) ∨
         (0 < (exports.last payload).input.iteration ∧
-          Relaxed ajtai circuitKeys
-            (back ajtai circuitKeys exports ⟨statement, .recursive payload, bounds⟩ answer) ∧
-          (back ajtai circuitKeys exports ⟨statement, .recursive payload, bounds⟩ answer).statement =
-            ⟨(exports.last payload).input.iteration, (exports.last payload).input.z0,
-              (exports.last payload).input.zi⟩)) := by
+          ∃ a, attemptOf ajtai circuitKeys exports ⟨statement, .recursive payload, bounds⟩ = some a ∧
+            WalkSucceeds ajtai a ∧ ∀ answer, WalkExtracted ajtai a answer →
+              Relaxed ajtai circuitKeys
+                (back ajtai circuitKeys exports ⟨statement, .recursive payload, bounds⟩ answer) ∧
+              (back ajtai circuitKeys exports ⟨statement, .recursive payload, bounds⟩ answer).statement =
+                ⟨(exports.last payload).input.iteration, (exports.last payload).input.z0,
+                  (exports.last payload).input.zi⟩)) := by
   obtain ⟨linked, holds, within⟩ := relaxed
   rcases bridge_linked exports keysShaped statement payload linked with ⟨stepHolds, ends⟩ |
     collision
@@ -472,7 +467,8 @@ theorem walk_step (keysShaped : ∀ key, (circuitKeys key).digest.length = 4)
       · exact small.trans (Nat.le_add_right _ _)
       · exact large.trans (Nat.add_le_add_left
           (Nat.mul_le_mul_right _ (Nat.sub_le _ _)) _)
-  obtain ⟨extractedClaim, extractedFresh⟩ := extracts _ attemptEq succeeds
+  refine Or.inr ⟨positive, _, attemptEq, succeeds, ?_⟩
+  intro answer ⟨extractedClaim, extractedFresh⟩
   have backEq : back ajtai circuitKeys exports ⟨statement, .recursive payload, bounds⟩ answer =
       { statement := ⟨input.iteration, input.z0, input.zi⟩
         proof := .recursive ⟨input.running, Function.update payload.runningWitness slot answer.1,
@@ -481,7 +477,7 @@ theorem walk_step (keysShaped : ∀ key, (circuitKeys key).digest.length = 4)
           (Spec.HyperNova.Construction2.BoundedDepth.circuitStep (circuitOf payload.pc)) (bounds slot)) } := by
     simp only [back, positive, ↓reduceIte]
     rfl
-  refine Or.inr ⟨positive, ?_, by rw [backEq]⟩
+  refine ⟨?_, by rw [backEq]⟩
   rw [backEq]
   refine ⟨⟨⟨shaped.iteration, shaped.z0, shaped.zi⟩, priorPcValid, positive, freshPublic,
       extractedFresh⟩, ?_, ?_⟩
@@ -508,6 +504,51 @@ theorem walk_step (keysShaped : ∀ key, (circuitKeys key).digest.length = 4)
     · simp only [Function.update_of_ne same]
       rw [← unchanged other same]
       exact depthWithin_kept (shaped.nextDepth other) (ends.depths other) (within other)
+
+theorem attempt_succeeds_of_relaxed (keysShaped : ∀ key, (circuitKeys key).digest.length = 4)
+    (visit : Visit logicalWidth publicFits) (relaxed : Relaxed ajtai circuitKeys visit)
+    (safe : ¬ WalkCollision ajtai circuitKeys exports visit) {a : WalkAttempt logicalWidth publicFits}
+    (selected : attemptOf ajtai circuitKeys exports visit = some a) : WalkSucceeds ajtai a := by
+  rcases visit with ⟨statement, proof, bounds⟩
+  cases proof with
+  | bottom => simp [attemptOf] at selected
+  | recursive payload =>
+    obtain ⟨_, _, _, _, base | ⟨_, b, picked, wins, _⟩⟩ :=
+      walk_step_data ajtai circuitKeys exports keysShaped statement payload bounds relaxed safe
+    · simp [attemptOf, base.1] at selected
+    · exact Option.some.inj (picked.symm.trans selected) ▸ wins
+
+/-- One step of the walk at a relaxed recursive visit without a collision: the decoded last
+step is a valid step of the program into the visit's statement. It is the base step, or an
+answer that extracts the visit's attempt gives a relaxed prior visit whose statement is the
+step's input. -/
+theorem walk_step (keysShaped : ∀ key, (circuitKeys key).digest.length = 4)
+    (statement : TerminalStatement AppState) (payload : Payload logicalWidth publicFits)
+    (bounds : Fin 2 → Nat) (answer : Answer logicalWidth publicFits)
+    (relaxed : Relaxed ajtai circuitKeys ⟨statement, .recursive payload, bounds⟩)
+    (safe : ¬ Collision exports statement payload)
+    (extracts : ∀ attempt,
+      attemptOf ajtai circuitKeys exports ⟨statement, .recursive payload, bounds⟩ = some attempt →
+        WalkSucceeds ajtai attempt → WalkExtracted ajtai attempt answer) :
+    exports.program.valid (exports.last payload).input.zi (exports.last payload).input.witness ∧
+      exports.program.step (exports.last payload).input.zi (exports.last payload).input.witness =
+        statement.zi ∧
+      (exports.last payload).input.z0 = statement.z0 ∧
+      (exports.last payload).input.iteration + 1 = statement.iteration ∧
+      (((exports.last payload).input.iteration = 0 ∧
+          (exports.last payload).input.z0 = (exports.last payload).input.zi) ∨
+        (0 < (exports.last payload).input.iteration ∧
+          Relaxed ajtai circuitKeys
+            (back ajtai circuitKeys exports ⟨statement, .recursive payload, bounds⟩ answer) ∧
+          (back ajtai circuitKeys exports ⟨statement, .recursive payload, bounds⟩ answer).statement =
+            ⟨(exports.last payload).input.iteration, (exports.last payload).input.z0,
+              (exports.last payload).input.zi⟩)) := by
+  obtain ⟨valid, stepped, z0, iteration, lastStep⟩ :=
+    walk_step_data ajtai circuitKeys exports keysShaped statement payload bounds relaxed safe
+  refine ⟨valid, stepped, z0, iteration, ?_⟩
+  rcases lastStep with base | ⟨pos, a, picked, wins, prior⟩
+  · exact Or.inl base
+  · exact Or.inr ⟨pos, prior answer (extracts a picked wins)⟩
 
 /-- The steps that the walk decodes, from the terminal back: one per recursive visit, up to the
 base step or the last answer. -/
@@ -548,6 +589,56 @@ theorem trail_lengths :
           · exact trail_lengths _ rest decoded later
           · simp at later
 
+theorem walk_leads_at_base (keysShaped : ∀ key, (circuitKeys key).digest.length = 4) :
+    ∀ (answers : List (Answer logicalWidth publicFits)) (visit : Visit logicalWidth publicFits),
+      Relaxed ajtai circuitKeys visit → visit.statement.iteration ≤ answers.length + 1 →
+      (∀ j ≤ answers.length, j < visit.statement.iteration →
+        ¬ WalkCollision ajtai circuitKeys exports (visitAfter (back ajtai circuitKeys exports) visit (answers.take j))) →
+      (∀ j < answers.length, ¬ StageFails (attemptOf ajtai circuitKeys exports) (back ajtai circuitKeys exports)
+        (WalkSucceeds ajtai) (WalkExtracted ajtai) visit answers j) →
+      Leads exports.program visit.statement (trail ajtai circuitKeys exports visit answers)
+  | [], ⟨statement, .bottom, _⟩, relaxed, _, _, _ => relaxed
+  | _ :: _, ⟨statement, .bottom, _⟩, relaxed, _, _, _ => relaxed
+  | [], ⟨statement, .recursive payload, bounds⟩, relaxed, small, safe, _ => by
+      obtain ⟨valid, stepped, z0, iteration, base | recursive⟩ :=
+        walk_step_data ajtai circuitKeys exports keysShaped statement payload bounds relaxed
+          (safe 0 (by simp) relaxed.1.positive)
+      · exact ⟨valid, stepped, z0, iteration, base.1, base.2.symm⟩
+      · have pos := recursive.1
+        change statement.iteration ≤ 1 at small
+        omega
+  | answer :: rest, ⟨statement, .recursive payload, bounds⟩, relaxed, small, safeRows, liveRows => by
+      have safe := safeRows 0 (by simp) relaxed.1.positive
+      have noFailure := liveRows 0 (by simp)
+      have extracts : ∀ attempt, attemptOf ajtai circuitKeys exports
+          ⟨statement, .recursive payload, bounds⟩ = some attempt →
+          WalkSucceeds ajtai attempt → WalkExtracted ajtai attempt answer :=
+        fun attempt attemptEq wins => Classical.byContradiction fun missing =>
+          noFailure ⟨attempt, answer, attemptEq, rfl, wins, missing⟩
+      obtain ⟨valid, stepped, z0Eq, iterationEq, base | ⟨positive, relaxedPrior, statementEq⟩⟩ :=
+        walk_step ajtai circuitKeys exports keysShaped statement payload bounds answer relaxed safe extracts
+      · have stops : ¬ 0 < (exports.last payload).input.iteration := by omega
+        simp only [trail, stops, ↓reduceIte]
+        exact ⟨valid, stepped, z0Eq, iterationEq, base.1, base.2.symm⟩
+      · have later := walk_leads_at_base keysShaped rest _ relaxedPrior
+          (by
+            rw [statementEq]
+            change (exports.last payload).input.iteration ≤ rest.length + 1
+            change statement.iteration ≤ rest.length + 1 + 1 at small
+            omega)
+          (fun j inside active => by
+            rw [statementEq] at active
+            change j < (exports.last payload).input.iteration at active
+            exact (visitAfter_cons ..) ▸ safeRows (j+1) (by simp; omega)
+              (show j+1 < statement.iteration by omega))
+          (fun j inside => by
+            have shifted := liveRows (j+1) (by simp; omega)
+            rw [stageFails_cons] at shifted
+            exact shifted)
+        rw [statementEq] at later
+        simp only [trail, positive, ↓reduceIte]
+        exact ⟨valid, stepped, z0Eq, iterationEq, later⟩
+
 /-- With no collision and no failed stage among its first visits, the steps that the walk
 decodes from a relaxed visit lead to its statement, when its iteration is at most the number of
 answers. -/
@@ -560,37 +651,10 @@ theorem walk_leads (keysShaped : ∀ key, (circuitKeys key).digest.length = 4) :
           ¬ StageFails (attemptOf ajtai circuitKeys exports) (back ajtai circuitKeys exports)
             (WalkSucceeds ajtai) (WalkExtracted ajtai) visit answers j) →
       Leads exports.program visit.statement (trail ajtai circuitKeys exports visit answers)
-  | [], ⟨statement, .bottom, _⟩, relaxed, _, _ => relaxed
-  | _ :: _, ⟨statement, .bottom, _⟩, relaxed, _, _ => relaxed
-  | [], ⟨statement, .recursive payload, _⟩, relaxed, small, _ => by
-      have positive : 0 < statement.iteration := relaxed.1.positive
-      have zero : statement.iteration ≤ 0 := small
-      omega
-  | answer :: rest, ⟨statement, .recursive payload, bounds⟩, relaxed, small, liveRows => by
-      obtain ⟨safe, noFailure⟩ := liveRows 0 (by simp)
-      have extracts : ∀ attempt, attemptOf ajtai circuitKeys exports
-          ⟨statement, .recursive payload, bounds⟩ = some attempt →
-          WalkSucceeds ajtai attempt → WalkExtracted ajtai attempt answer :=
-        fun attempt attemptEq wins => Classical.byContradiction fun missing =>
-          noFailure ⟨attempt, answer, attemptEq, rfl, wins, missing⟩
-      obtain ⟨valid, stepped, z0Eq, iterationEq, base | ⟨positive, relaxedPrior, statementEq⟩⟩ :=
-        walk_step ajtai circuitKeys exports keysShaped statement payload bounds answer relaxed safe
-          extracts
-      · have stops : ¬ 0 < (exports.last payload).input.iteration := by omega
-        simp only [trail, stops, ↓reduceIte]
-        exact ⟨valid, stepped, z0Eq, iterationEq, base.1, base.2.symm⟩
-      · have later := walk_leads keysShaped rest _ relaxedPrior
-          (by
-            rw [statementEq]
-            show (exports.last payload).input.iteration ≤ rest.length
-            have bound : statement.iteration ≤ rest.length + 1 := by simpa using small
-            omega) fun j inside => by
-            have shifted := liveRows (j + 1) (by simp; omega)
-            rw [visitAfter_cons, stageFails_cons] at shifted
-            exact shifted
-        rw [statementEq] at later
-        simp only [trail, positive, ↓reduceIte]
-        exact ⟨valid, stepped, z0Eq, iterationEq, later⟩
+  | answers, visit, relaxed, depth, live =>
+      walk_leads_at_base ajtai circuitKeys exports keysShaped answers visit relaxed
+        (depth.trans (Nat.le_succ _)) (fun j _ active => (live j (active.trans_le depth)).1)
+        (fun j inside => (live j inside).2)
 
 /-- An accepted terminal whose decoded steps do not lead to its statement has, at one of its
 first `iteration` visits, a collision or a stage whose attempt succeeds and whose answer does not

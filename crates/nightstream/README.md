@@ -35,7 +35,7 @@ file. A memory relation has its verifier in `nebula::Circuit::verifier`.
 ```rust
 use nightstream::{Engine, Prover, State};
 
-// This gates one fold. Account for proof depth and all attempts separately.
+// Set the minimum for one fold.
 let minimum_security_bits = policy.minimum_per_fold_security_bits;
 let prover = Prover::load("app.nsc", Engine::Optimized, minimum_security_bits)?;
 let verifier = circuit.verifier(Engine::Optimized, minimum_security_bits)?;
@@ -49,15 +49,15 @@ value must be positive. Prover and verifier creation fail when the
 statistical security of a step relation is below this minimum. The gate
 charges one error for both folds, which bounds the zero-query statistical
 term of either fold in Lean's random-oracle result. Rust computes the error
-and its bits in integers, and Lean emits the same bits: 115 for each step
-relation (`SPEC.md` section 3). So the selected profile accepts a minimum of
-at most 115 bits. The memory fingerprint term of a Nebula circuit accepts at
-most 109 bits (`SPEC.md` section 7.1).
+and its bits in integers. Rust and Lean give 115 bits for each step relation
+(`SPEC.md` section 3). A Nebula circuit also checks the memory fingerprint
+error across the maximum number of segments in its geometry. This second
+gate gives 109 bits for each of the four fixed WASM sizes (`SPEC.md`
+section 7.1).
 
-`minimum_security_bits` is not an end-to-end security claim. It gates the
-selected one-fold error. A Nebula circuit also compares it with the memory
-fingerprint term of its maximum number of segments. The deployment must account separately for recursive
-depth, adversary queries, failed retries, and concurrent attempts.
+A deployment must account for adversary queries, retries, and concurrent
+attempts. Concrete security for a long recursive history remains open
+(`SECURITY_MODEL.md`, trust item 3).
 
 Steps prove and verify on the CPU path only (`Engine::Optimized`).
 `Engine::Metal` and `Engine::Cuda` return `EngineError::Unavailable`. The

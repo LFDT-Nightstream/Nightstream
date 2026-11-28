@@ -18,6 +18,19 @@ variable {logicalWidth : ℕ}
   {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
     RingCarrierLayout.carrierWidth logicalWidth}
 
+-- SPEC.md section 3.
+example {final : ℕ} (finalAtMostB : final ≤ productionGlobalParams.bigB)
+    (steps : List Folding.Schedule.Step) (depth : ℕ)
+    (admissible : Folding.Schedule.Admissible Folding.Schedule.productionLightFoldCap depth steps)
+    (bound : ℕ) (member : bound ∈ Folding.Schedule.recoveredBounds productionGlobalParams final steps) :
+    bound ≤ 24576 :=
+  Folding.Schedule.recoveredBounds_le productionGlobalParams finalAtMostB steps depth admissible
+    bound member
+
+example :
+    2 * productionGlobalParams.accumulatorBound Folding.Schedule.productionLightFoldCap + 1 = 20225 := by
+  decide
+
 -- SPEC.md Algorithm 10 and SECURITY_MODEL.md, premise `akita.fixedSetup`.
 example (opening : Akita.Use) (prover : Akita.Prover opening.scheme opening.claims)
     (knowledge : opening.Knowledge prover) :
@@ -382,5 +395,26 @@ example {mode : FinalVerifier.Mode} (setup : FinalVerifier.Setup mode logicalWid
   @Claims.Final.history_knowledge logicalWidth publicFits mode setup relation step cubeFits exports
     Admitted StageAdmitted Efficient error assumption closed s q admitted complete rows keysShaped
     depth depthBound
+
+-- SPEC.md Algorithm 6.
+example
+    {relation : ProductionKey.LogicalRelation logicalWidth publicFits}
+    {ajtai : PaperAlgebra.AjtaiKey (logicalWidth := logicalWidth) (publicFits := publicFits)}
+    {circuitKeys : Fin 2 → CircuitKey logicalWidth publicFits}
+    {step : AppState → AppWitness → AppState}
+    {cubeFits : Folding.PiCCS.PaperJoint.RingCarrierLayout.carrierWidth logicalWidth ≤ 2 ^ cubeVariables}
+    (exports : TerminalBridge.Exports relation ajtai circuitKeys step cubeFits)
+    (keysShaped : ∀ (key : Fin 2), List.length (circuitKeys key).digest = 4)
+    (control : AppState → AppWitness → Fin 2)
+    (out : IvcSecurity.Output logicalWidth publicFits)
+    (accepted : Terminal.HoldsFor ajtai circuitKeys step control out.1 out.2)
+    (tape : List (PublicFoldOracle.FreshWitness logicalWidth publicFits))
+    (tapeLength : tape.length = out.1.iteration - 1)
+    (freshChecks : PublicFoldOracle.WitnessChecksFrom ajtai circuitKeys exports (IvcWalk.initial out) tape) :
+    IvcWalk.Reaches exports.program out.1 ∨
+      ∃ j ≤ tape.length, j < out.1.iteration ∧ IvcWalk.WalkCollision ajtai circuitKeys exports
+        (HyperNova.ReverseStages.visitAfter (IvcWalk.back ajtai circuitKeys exports) (IvcWalk.initial out)
+          ((PublicFoldOracle.witnessAnswers ajtai circuitKeys exports (IvcWalk.initial out) tape).take j)) :=
+  Claims.Ivc.checked_light_history exports keysShaped control out accepted tape (by omega) freshChecks
 
 end Requirements

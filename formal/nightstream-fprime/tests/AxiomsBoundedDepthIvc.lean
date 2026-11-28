@@ -1,4 +1,8 @@
+import NightstreamFPrime.Claims.Ivc
+import NightstreamFPrime.Export.BoundedDepth.LightStageLoss
 import tests.AxiomAudit
+import tests.ReverseWorkBudget
+import NightstreamFPrime.Export.BoundedDepth.LightVisit
 import NightstreamFPrime.Export.BoundedDepth.EmittedPackages
 import NightstreamFPrime.Export.BoundedDepth.VerifierSecurity
 import NightstreamFPrime.Spec.HyperNova.Construction2.BoundedDepth
@@ -837,3 +841,23 @@ example : (runDepths 2 (fun _ => 0) 1 (List.replicate 3 [0, 0, 1]).flatten).isNo
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RunCompleteness.run_complete
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.RunCompleteness.light_run_complete
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.VerifierSecurity.soundness
+
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.LightVisit.initial_light
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.LightVisit.step_light
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.LightVisit.attempts_of_good_prefix
+
+#audit_axioms WasmFreshQuerySupport.light_rho_support
+#audit_axioms WasmReverseWork.cutoff_or_fresh_trace
+#audit_axioms WasmReverseWork.light_cutoff_le_reachable
+
+#audit_axioms NightstreamFPrime.Claims.Ivc.checked_light_history
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.LightStageLoss.at_classical_cap
+#audit_axioms NightstreamFPrime.Claims.Ivc.same_attempt_stage_loss_floor
+
+#audit_axioms NightstreamFPrime.Claims.Ivc.replay_only_second_fold
+#audit_axioms NightstreamFPrime.Claims.Ivc.false_first_bad_fold
+#audit_axioms NightstreamFPrime.Claims.Ivc.second_fold_or_binding
+#audit_axioms NightstreamFPrime.Claims.Ivc.memory_first_bad_fold
+#audit_axioms NightstreamFPrime.Claims.Ivc.first_invalid_silent_chance
+#audit_axioms NightstreamFPrime.Claims.Ivc.shared_transcript_first_invalid
+#audit_axioms NightstreamFPrime.Claims.Ivc.shared_transcript_replay_work

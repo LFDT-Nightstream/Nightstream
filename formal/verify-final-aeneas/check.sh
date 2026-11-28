@@ -37,7 +37,7 @@ bash "$validate" build NightstreamFPrime.Spec.Compression.Production \
     NightstreamFPrime.Spec.Compression.Verifier.OpeningRequests NightstreamFPrime.Spec.Compression.Verifier.LookupWeights \
     NightstreamFPrime.Export.BoundedDepth.CompressionSponge \
     NightstreamFPrime.Export.BoundedDepth.FinalHistory NightstreamFPrime.Export.BoundedDepth.SlotRuns \
-    NightstreamFPrime.Export.BoundedDepth.ReferencePlan \
+    NightstreamFPrime.Export.BoundedDepth.ReferenceRows \
     NightstreamFPrime.Spec.Compression.Verifier.Honest
 compile() {
     local module_name=$1 module_root=$2
@@ -49,7 +49,7 @@ compile VerifyFinal "$work"
 compile CompileTemplate "$work"
 compile DeliverySource "$work" --setup="$here/compiler-delivery.setup.json"
 for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelection SlotDecoding FieldWordArithmetic PieceDecoding PieceArithmetic PieceLanes LaneInputs PackagePieceInputs AtomRender AtomFrames AtomStack AtomReader EmittedPackageBytes TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
-    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerSubstitution TemplateSubstitution CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery EmittedCompilerRows PriorDigest FreshDigest CanonicalLane CompressionDraws \
+    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerSubstitution DecodedPort TemplateSubstitution CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery EmittedCompilerRows ReferenceCompilerRows PriorDigest FreshDigest CanonicalLane CompressionDraws \
     AkitaOpeningAdapter TranscriptEvents ClaimRows TerminalFactors TerminalCountEquality TerminalUseClaims \
     MatrixGroups TerminalPadding MatrixKernelCall MatrixDispatch TerminalInverse TerminalTables TerminalWeight \
     TerminalLaneModel TerminalLaneForm LaneCanonical LaneConjugate TerminalKey TerminalClosed StatementEvents \

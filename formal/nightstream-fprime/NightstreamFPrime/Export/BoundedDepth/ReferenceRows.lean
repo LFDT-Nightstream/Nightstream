@@ -26,8 +26,25 @@ private def port (buf : ByteArray) (entries : Form) : ByteArray := Id.run do
 private def writeRow (buf : ByteArray) (row : Fin 4 → Form) : ByteArray :=
   (List.finRange 4).foldl (fun b m => port b (row m)) buf
 
-private def emit (out : IO.FS.Stream) (pieces : List Pieces.Piece) (next : Nat)
-    (batches : List WitnessBatch) : IO Unit := do
+structure Source where
+  pieces : List Pieces.Piece
+  next : Nat
+  batches : List WitnessBatch
+
+def light (_ : Unit) : Source :=
+  let program := Stage1.Poseidon2HashChainV1.program
+  let ops := StepCompleteness.lightOps program StepRelation.keyRelation
+  ⟨StepCompleteness.piecesOf ops (StepRelation.lightDigestColumn program),
+    EmittedPackages.lightFresh program StepRelation.keyRelation, witnesses ops⟩
+
+def refresh (_ : Unit) : Source :=
+  let program := Stage1.Poseidon2HashChainV1.program
+  let ops := StepCompleteness.refreshOps program StepRelation.keyRelation
+  ⟨StepCompleteness.piecesOf ops (StepRelation.refreshDigestColumn program),
+    EmittedPackages.refreshFresh program StepRelation.keyRelation, witnesses ops⟩
+
+private def emit (out : IO.FS.Stream) (source : Source) : IO Unit := do
+  let ⟨pieces, next, batches⟩ := source
   let width := EmittedPackages.sourceWidth
   unless ReferencePlan.geometry pieces next width do
     throw (IO.userError "reference pieces exceed their scope or plan capacity")
@@ -58,18 +75,10 @@ private def emit (out : IO.FS.Stream) (pieces : List Pieces.Piece) (next : Nat)
   out.flush
 
 def run (args : List String) : IO Unit := do
-  let program := Stage1.Poseidon2HashChainV1.program
-  let relation := StepRelation.keyRelation
   let out ← IO.getStdout
   match args with
-  | ["light"] =>
-    let ops := StepCompleteness.lightOps program relation
-    emit out (StepCompleteness.piecesOf ops (StepRelation.lightDigestColumn program))
-      (EmittedPackages.lightFresh program relation) (witnesses ops)
-  | ["refresh"] =>
-    let ops := StepCompleteness.refreshOps program relation
-    emit out (StepCompleteness.piecesOf ops (StepRelation.refreshDigestColumn program))
-      (EmittedPackages.refreshFresh program relation) (witnesses ops)
+  | ["light"] => emit out (light ())
+  | ["refresh"] => emit out (refresh ())
   | _ => throw (IO.userError "usage: emitReferenceRows light|refresh")
 
 end NightstreamFPrime.Export.BoundedDepth.ReferenceRows

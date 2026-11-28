@@ -24,7 +24,9 @@
 --opaque crate::bounded_depth::expand::_::append_application_rows
 --include crate::bounded_depth::expand::_::push_ring
 --include crate::bounded_depth::expand::ring_weights
---opaque crate::bounded_depth::expand::ring_row
+--include crate::bounded_depth::expand::ring_row
+--include crate::bounded_depth::expand::add_scaled
+--include neo_math::field::_::neg
 --opaque crate::bounded_depth::expand::INVALID_RING_LANES
 --include crate::package::v1_2::RING_NODES
 --include crate::package::v1_2::RING_DEGREE

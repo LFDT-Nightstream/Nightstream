@@ -49,7 +49,7 @@ private theorem scaledLoop (it : core.slice.iter.Iter Entry) {port out : alloc.v
     simp [List.drop_eq_nil_of_le (by omega : it.slice.val.length ≤ it.i)]
 termination_by it.slice.val.length - it.i
 
-private theorem scaled {port out : alloc.vec.Vec Entry} {entries : Slice Entry} {c : U64}
+theorem scaled {port out : alloc.vec.Vec Entry} {entries : Slice Entry} {c : U64}
     (h : append_scaled port entries c = .ok out) :
     out.val = port.val ++ entries.val.map (scale c) := by
   unfold append_scaled at h

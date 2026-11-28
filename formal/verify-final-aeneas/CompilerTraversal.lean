@@ -284,7 +284,7 @@ run_cmd do
     ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.write,
     ``nightstream_fprime.std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_hasher, ``nightstream_fprime.alloc.rcs.arc.Arc,
     ``guard_fusion.GuardFusion, ``word_packing.WordPacking, ``nightstream_fprime.std.fs.File,
-    ``nightstream_fprime.std.path.PathBuf, ``ring_row, ``INVALID_RING_LANES, ``PlanRows.shrink_to_fit,
+    ``nightstream_fprime.std.path.PathBuf, ``INVALID_RING_LANES, ``PlanRows.shrink_to_fit,
     ``expand.StepPackage.append_block, ``expand.StepPackage.append_application_rows,
     ``expand.StepPackage.check_lanes, ``expand.StepPackage.resolved_forms,
     ``word_packing.WordPacking.edits, ``nightstream_fprime.std.hash.random.RandomState,

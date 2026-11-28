@@ -11,7 +11,7 @@ namespace Nightstream.CompilerRingWeights
 
 def word (x : U64) : F := x.val
 
-private theorem multiplied {x y z : U64}
+theorem multiplied {x y z : U64}
     (h : Fq.Insts.CoreOpsArithMulAssignFq.mul_assign x y = .ok z) :
     z.val < fieldModulus ∧ word z = word x * word y := by
   have v := CompilerPush.product h
@@ -25,9 +25,10 @@ private theorem multiplied {x y z : U64}
 private theorem powersLoop (p x : U64) (xs : alloc.vec.Vec U64)
     (canonical : x.val < fieldModulus) (limit : xs.val.length ≤ 64)
     (current : word x = word p ^ xs.val.length)
+    (bounded : ∀ a ∈ xs.val, a.val < fieldModulus)
     (prior : xs.val.map word = (List.range xs.val.length).map ((word p) ^ ·))
     {y : U64} {ys : alloc.vec.Vec U64} (h : ring_weights_loop p x xs = .ok (y, ys)) :
-    y.val < fieldModulus ∧ word y = word p ^ 64 ∧ ys.val.map word = (List.range 64).map ((word p) ^ ·) := by
+    y.val < fieldModulus ∧ (∀ a ∈ ys.val, a.val < fieldModulus) ∧ word y = word p ^ 64 ∧ ys.val.map word = (List.range 64).map ((word p) ^ ·) := by
   unfold ring_weights_loop loop at h
   obtain ⟨outcome, tick, tail⟩ := returned h
   change ring_weights_loop.body p x xs = .ok outcome at tick
@@ -43,8 +44,11 @@ private theorem powersLoop (p x : U64) (xs : alloc.vec.Vec U64)
     obtain ⟨bound, val⟩ := multiplied mul
     have written := pushValue appended
     have length : next.val.length = xs.val.length + 1 := by simp [written]
-    apply powersLoop p product next bound (by omega) _ _ tail
+    apply powersLoop p product next bound (by omega) _ _ _ tail
     · rw [length, pow_succ, ← current, val]
+    · intro a mem
+      rw [written, List.mem_append, List.mem_singleton] at mem
+      exact mem.elim (bounded a) (fun same => same ▸ canonical)
     · rw [length, List.range_succ, written, List.map_append, List.map_append, prior, List.map_singleton, current]
       rfl
   next large =>
@@ -53,14 +57,14 @@ private theorem powersLoop (p x : U64) (xs : alloc.vec.Vec U64)
     cases Result.ok.injEq.mp tick
     cases Result.ok.injEq.mp tail
     have full : xs.val.length = 64 := by omega
-    exact ⟨canonical, full ▸ current, full ▸ prior⟩
+    exact ⟨canonical, bounded, full ▸ current, full ▸ prior⟩
 termination_by 64 - xs.val.length
 decreasing_by omega
 
 theorem weights {node : Usize} (small : node.val < 128) {ps : alloc.vec.Vec U64} {m : U64}
     (h : ring_weights node = .ok (ps, m)) :
     let point := QuotientProduct.node ⟨node.val, small⟩
-    ps.val.map word = (List.range 64).map (point ^ ·) ∧ word m = QuotientProduct.modulusValue point := by
+    (∀ a ∈ ps.val, a.val < fieldModulus) ∧ ps.val.map word = (List.range 64).map (point ^ ·) ∧ word m = QuotientProduct.modulusValue point := by
   unfold ring_weights at h
   simp only [lift, bind_ok] at h
   obtain ⟨p, point, h⟩ := returned h
@@ -82,13 +86,13 @@ theorem weights {node : Usize} (small : node.val < 128) {ps : alloc.vec.Vec U64}
   have unit' : one = 1#u64 := Result.ok.injEq.mp (unit.symm.trans uno)
   subst one
   have start : word (1#u64) = 1 := rfl
-  obtain ⟨bound, last, powers⟩ := powersLoop _ _ _ (by decide) (by decide) (by change word (1#u64) = _ ^ 0; simpa using start) (by rfl) loopRun
+  obtain ⟨bound, bounds, last, powers⟩ := powersLoop _ _ _ (by decide) (by decide) (by change word (1#u64) = _ ^ 0; simpa using start) (by intro a h; cases h) (by rfl) loopRun
   have eqPoint : word (node.cast .U64) = QuotientProduct.node ⟨node.val, small⟩ := by
     apply Fin.ext
     change (node.cast .U64).val % fieldModulus = node.val
     rw [val, Nat.mod_eq_of_lt (lt_trans small (by decide))]
   have added := PortRows.added bound (show (1#u64).val < fieldModulus by decide) plus
-  refine ⟨eqPoint ▸ powers, ?_⟩
+  refine ⟨bounds, eqPoint ▸ powers, ?_⟩
   calc
     word m = word y + (1 : F) := added.2
     _ = word (node.cast .U64) ^ 64 + 1 := congrArg (fun z : F => z + 1) last

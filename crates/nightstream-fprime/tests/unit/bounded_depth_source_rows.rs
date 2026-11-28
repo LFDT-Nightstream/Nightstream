@@ -1,6 +1,15 @@
 use super::*;
 
 #[test]
+fn ring_dimensions_reject_wrapped_columns_and_lane_counts() {
+    assert!(ring_dimensions(2, 320, 448, 320));
+    assert!(!ring_dimensions(2, usize::MAX - 127, 448, 320));
+    assert!(!ring_dimensions(2, 320, usize::MAX - 127, 320));
+    assert!(!ring_dimensions(usize::MAX / RING_DEGREE + 1, 0, 0, RING_DEGREE));
+    assert!(!ring_dimensions(2, 320, 448, 319));
+}
+
+#[test]
 fn source_residual_matches_all_ports_when_zero_factors_and_powers_mix() {
     let rows = PlanRows {
         ordinary: 3,

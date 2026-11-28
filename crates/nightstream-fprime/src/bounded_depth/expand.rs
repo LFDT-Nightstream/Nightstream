@@ -291,6 +291,19 @@ fn append_scaled(port: &mut Entries, form: &[(usize, Fq)], coefficient: Fq) {
     }
 }
 
+fn ring_dimensions(cells: usize, start: usize, quotient: usize, lanes: usize) -> bool {
+    let Some(words) = RING_DEGREE.checked_mul(cells) else {
+        return false;
+    };
+    let Some(pair) = words.checked_mul(2) else {
+        return false;
+    };
+    let Some(count) = pair.checked_add(RING_DEGREE) else {
+        return false;
+    };
+    count == lanes && start.checked_add(words).is_some() && quotient.checked_add(words).is_some()
+}
+
 fn ring_weights(node: usize) -> (Vec<Fq>, Fq) {
     let point = Fq::new(node as u64);
     let one = Fq::new(1);
@@ -303,6 +316,11 @@ fn ring_weights(node: usize) -> (Vec<Fq>, Fq) {
     (powers, power + one)
 }
 
+fn add_scaled(target: &mut Linear, form: &Linear, weight: Fq) {
+    target.constant += form.constant * weight;
+    append_scaled(&mut target.terms, &form.terms, weight);
+}
+
 fn ring_row(
     cells: usize,
     start: usize,
@@ -312,23 +330,29 @@ fn ring_row(
     powers: &[Fq],
     modulus: Fq,
 ) -> Row {
-    let evaluation = |lane_of: &dyn Fn(usize) -> Linear| {
-        (0..RING_DEGREE).fold(Linear::default(), |sum, lane| {
-            sum.plus(lane_of(lane).scale(powers[lane]))
-        })
+    let zero = || Linear {
+        constant: Fq::new(0),
+        terms: Vec::new(),
     };
-    let variable = |column| Linear {
-        constant: Fq::ZERO,
-        terms: vec![(column, Fq::ONE)],
+    let mut row = Row {
+        a: zero(),
+        b: zero(),
+        c: zero(),
     };
-    let a = evaluation(&|lane| lanes[lane].clone());
-    let b = evaluation(&|lane| lanes[RING_DEGREE + lane * cells + cell].clone());
-    let c = evaluation(&|lane| variable(start + lane * cells + cell))
-        .plus(
-            evaluation(&|lane| lanes[RING_DEGREE + RING_DEGREE * cells + lane * cells + cell].clone()).scale(-Fq::ONE),
-        )
-        .plus(evaluation(&|lane| variable(quotient + cell * RING_DEGREE + lane)).scale(modulus));
-    Row { a, b, c }
+    let mut lane = 0;
+    while lane < RING_DEGREE {
+        let power = powers[lane];
+        let offset = lane * cells + cell;
+        add_scaled(&mut row.a, &lanes[lane], power);
+        add_scaled(&mut row.b, &lanes[RING_DEGREE + offset], power);
+        add_scaled(&mut row.c, &lanes[RING_DEGREE + RING_DEGREE * cells + offset], -power);
+        row.c.terms.push((start + offset, power));
+        row.c
+            .terms
+            .push((quotient + cell * RING_DEGREE + lane, modulus * power));
+        lane += 1;
+    }
+    row
 }
 
 const INVALID_RING_LANES: PackageError = PackageError::Malformed("bounded-depth ring lane count");
@@ -397,7 +421,7 @@ impl Builder {
 
     /// Lean `PieceRows.ringRows`.
     fn push_ring(&mut self, cells: usize, start: usize, quotient: usize, lanes: &[Linear]) -> Result<(), PackageError> {
-        if lanes.len() != RING_DEGREE + 2 * RING_DEGREE * cells {
+        if !ring_dimensions(cells, start, quotient, lanes.len()) {
             return Err(INVALID_RING_LANES);
         }
         let mut cell = 0;

@@ -120,10 +120,11 @@ case "$phase" in
 records = map(json.loads, sys.stdin)
 [binary] = [r["executable"] for r in records if r.get("executable") and r["profile"]["test"] and r["target"]["name"] == "nightstream"]
 print(binary)')
-    for package in light refresh; do
-      test_name="circuit::reference_rows::reference_${package}_rows"
-      "$binary" --ignored --exact --list "$test_name" | grep -Fx "$test_name: test"
-      timeout --signal=KILL 300s "$binary" --ignored --exact "$test_name"
+    for test_name in artifacts::tests::embedded_packages_are_the_lean_outputs \
+      artifacts::tests::embedded_packages_have_their_pinned_identities \
+      circuit::reference_rows::reference_light_rows circuit::reference_rows::reference_refresh_rows; do
+      "$binary" --include-ignored --exact --list "$test_name" | grep -Fx "$test_name: test"
+      timeout --signal=KILL 300s "$binary" --include-ignored --exact "$test_name"
     done
     ;;
   pi-rlc-sampler-parity)

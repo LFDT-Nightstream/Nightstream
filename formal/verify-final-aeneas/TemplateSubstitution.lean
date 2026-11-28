@@ -24,15 +24,15 @@ def instantiate (inputs : List Entries) : List Entry → Option (List Entry)
 private theorem scaled {buf out : Entries} {xs : Slice Entry} {factor : U64}
     (run : append_scaled buf xs factor = .ok out) :
     out.val = buf.val ++ xs.val.map (CompilerPush.scale factor) := by
-  have core : append_scaled = nightstream_fprime.package.matrix_program.append_scaled := by
-    unfold append_scaled nightstream_fprime.package.matrix_program.append_scaled
-      append_scaled_loop nightstream_fprime.package.matrix_program.append_scaled_loop
-      append_scaled_loop.body nightstream_fprime.package.matrix_program.append_scaled_loop.body
-      neo_math.field.Fq.Insts.CoreOpsArithMulFqFq.mul nightstream_fprime.neo_math.field.Fq.Insts.CoreOpsArithMulFqFq.mul
-      neo_math.field.Fq.reduce128 nightstream_fprime.neo_math.field.Fq.reduce128
-      neo_math.field.TWO_POW_64_MOD_Q nightstream_fprime.neo_math.field.TWO_POW_64_MOD_Q
-      neo_math.field.Q nightstream_fprime.neo_math.field.Q
-      neo_params.nightstream_p64_k14.Q nightstream_fprime.neo_params.nightstream_p64_k14.Q
+  have core : append_scaled = compiler_delivery.nightstream_fprime.package.matrix_program.append_scaled := by
+    unfold append_scaled compiler_delivery.nightstream_fprime.package.matrix_program.append_scaled
+      append_scaled_loop compiler_delivery.nightstream_fprime.package.matrix_program.append_scaled_loop
+      append_scaled_loop.body compiler_delivery.nightstream_fprime.package.matrix_program.append_scaled_loop.body
+      neo_math.field.Fq.Insts.CoreOpsArithMulFqFq.mul compiler_delivery.neo_math.field.Fq.Insts.CoreOpsArithMulFqFq.mul
+      neo_math.field.Fq.reduce128 compiler_delivery.neo_math.field.Fq.reduce128
+      neo_math.field.TWO_POW_64_MOD_Q compiler_delivery.neo_math.field.TWO_POW_64_MOD_Q
+      neo_math.field.Q compiler_delivery.neo_math.field.Q
+      neo_params.nightstream_p64_k14.Q compiler_delivery.neo_params.nightstream_p64_k14.Q
     rfl
   rw [core] at run
   exact CompilerPush.scaled run

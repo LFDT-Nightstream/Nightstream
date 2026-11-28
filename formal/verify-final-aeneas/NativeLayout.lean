@@ -1,10 +1,10 @@
 import NightstreamFPrime.Export.BoundedDepth.SlotRuns
 import NightstreamFPrime.Export.BoundedDepth.RowsParity
-import CompilePackages
+import DeliverySource
 import SourceResult
 
 open Aeneas Aeneas.Std Result CompressionTrace
-open compiler_packages compiler_packages.nightstream_fprime compiler_packages.nightstream_fprime.bounded_depth.layout
+open compiler_delivery compiler_delivery.nightstream_fprime compiler_delivery.nightstream_fprime.bounded_depth.layout
 
 open NightstreamFPrime.Export NightstreamFPrime.Export.Generic NightstreamFPrime.Export.BoundedDepth
 

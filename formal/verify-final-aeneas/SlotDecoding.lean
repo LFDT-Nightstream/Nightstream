@@ -2,7 +2,7 @@ import ReferencePackageSelection
 import NativeLayout
 import NightstreamFPrime.Export.Codec
 
-open Aeneas Aeneas.Std Result compiler_packages nightstream_fprime bounded_depth CompressionTrace
+open Aeneas Aeneas.Std Result compiler_delivery nightstream_fprime bounded_depth CompressionTrace
 open NightstreamFPrime.Export
 open Nightstream.ReferencePackage
 namespace Nightstream.SlotDecoding

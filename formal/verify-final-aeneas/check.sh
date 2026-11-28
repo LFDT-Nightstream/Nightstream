@@ -29,8 +29,6 @@ CHECK
     aeneas -backend lean -abort-on-error -no-progress-bar "${backend[@]}" -dest "$work" "$ir"
 }
 extract nightstream public-trace verify_final
-extract nightstream compiler-packages compile_packages compiler_packages
-extract nightstream-fprime compiler-port compile_port
 extract nightstream-fprime compiler-template compile_template compiler_template
 extract nightstream compiler-delivery delivery_source compiler_delivery
 
@@ -43,16 +41,15 @@ bash "$validate" build NightstreamFPrime.Spec.Compression.Production \
     NightstreamFPrime.Spec.Compression.Verifier.Honest
 compile() {
     local module_name=$1 module_root=$2
+    shift 2
     bash "$validate" lean-executable lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false \
-        -DwarningAsError=true -R "$module_root" -o "$work/$module_name.olean" "$module_root/$module_name.lean"
+        -DwarningAsError=true "$@" -R "$module_root" -o "$work/$module_name.olean" "$module_root/$module_name.lean"
 }
 compile VerifyFinal "$work"
-compile CompilePackages "$work"
-compile CompilePort "$work"
 compile CompileTemplate "$work"
-compile DeliverySource "$work"
+compile DeliverySource "$work" --setup="$here/compiler-delivery.setup.json"
 for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelection SlotDecoding FieldWordArithmetic PieceDecoding PieceArithmetic PieceLanes LaneInputs PackagePieceInputs AtomRender AtomFrames AtomStack AtomReader EmittedPackageBytes TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
-    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush TemplateSubstitution CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerSubstitution CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery PriorDigest FreshDigest CanonicalLane CompressionDraws \
+    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerSubstitution TemplateSubstitution CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery EmittedCompilerRows PriorDigest FreshDigest CanonicalLane CompressionDraws \
     AkitaOpeningAdapter TranscriptEvents ClaimRows TerminalFactors TerminalCountEquality TerminalUseClaims \
     MatrixGroups TerminalPadding MatrixKernelCall MatrixDispatch TerminalInverse TerminalTables TerminalWeight \
     TerminalLaneModel TerminalLaneForm LaneCanonical LaneConjugate TerminalKey TerminalClosed StatementEvents \

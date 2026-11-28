@@ -1,6 +1,7 @@
 import PortRows
 import NightstreamFPrime.Export.BoundedDepth.ReferenceBlock
 
+open compiler_delivery
 open Aeneas Aeneas.Std
 open nightstream_fprime.bounded_depth.expand
 open NightstreamFPrime.Spec
@@ -89,7 +90,7 @@ theorem finishPort {b result : Builder} (size : b.rows.columns.val.length = b.ro
 open Lean Elab Command in
 run_cmd do
   let allowed := [``propext, ``Classical.choice, ``Quot.sound,
-    ``nightstream_fprime.std.collections.hash.map.HashMap, ``nightstream_fprime.std.hash.random.RandomState]
+    ``compiler_delivery.std.collections.hash.map.HashMap, ``compiler_delivery.std.hash.random.RandomState]
   let deps ← liftCoreM <| collectAxioms ``finishPort
   let extra := deps.toList.filter fun dep => !allowed.contains dep
   unless extra.isEmpty do throwError "finishPort has unexpected axiom dependencies {extra}"

@@ -1,6 +1,6 @@
 import PieceArithmetic
 
-open Aeneas Aeneas.Std Result compiler_packages nightstream_fprime bounded_depth CompressionTrace
+open Aeneas Aeneas.Std Result compiler_delivery nightstream_fprime bounded_depth CompressionTrace
 open NightstreamFPrime NightstreamFPrime.Spec NightstreamFPrime.Circuit NightstreamFPrime.Export
 open NightstreamFPrime.Export.Package NightstreamFPrime.Export.Generic.Pieces
 open Nightstream.ReferencePackage Nightstream.SlotDecoding

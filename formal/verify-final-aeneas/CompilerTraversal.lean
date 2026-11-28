@@ -2,6 +2,7 @@ import CompilerRingRows
 import CompilerStorage
 import SourceResult
 
+open compiler_delivery
 open Aeneas Aeneas.Std Result ControlFlow CompressionTrace
 open nightstream_fprime nightstream_fprime.bounded_depth nightstream_fprime.bounded_depth.expand
 
@@ -284,22 +285,23 @@ theorem expandedRows {p : P} {out : ExpandedPackage} (run : p.expand = .ok (.Ok 
 open Lean Elab Command in
 run_cmd do
   let core := [``propext, ``Classical.choice, ``Quot.sound]
-  let storage := [``package.PackageError, ``bounded_depth.expand.COLUMN_OUTSIDE_PLAN,
-    ``nightstream_fprime.Usize.Insts.CoreHashHash.hash, ``nightstream_fprime.std.hash.random.DefaultHasher,
-    ``nightstream_fprime.std.collections.hash.map.HashMap.get,
-    ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.finish,
-    ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.write,
-    ``nightstream_fprime.std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_hasher, ``nightstream_fprime.alloc.rcs.arc.Arc,
-    ``guard_fusion.GuardFusion, ``word_packing.WordPacking, ``nightstream_fprime.std.fs.File,
-    ``nightstream_fprime.std.path.PathBuf, ``INVALID_RING_LANES, ``PlanRows.sharing_plan,
+  let storage := [``package.PackageError, ``nightstream_fprime.package.IdentityKind,
+    ``compiler_delivery.serde_json.error.Error, ``compiler_delivery.core.io.error.Error, ``bounded_depth.expand.COLUMN_OUTSIDE_PLAN,
+    ``compiler_delivery.Usize.Insts.CoreHashHash.hash, ``compiler_delivery.std.hash.random.DefaultHasher,
+    ``compiler_delivery.std.collections.hash.map.HashMap.get,
+    ``compiler_delivery.std.hash.random.DefaultHasher.Insts.CoreHashHasher.finish,
+    ``compiler_delivery.std.hash.random.DefaultHasher.Insts.CoreHashHasher.write,
+    ``compiler_delivery.std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_hasher, ``compiler_delivery.alloc.rcs.arc.Arc,
+    ``guard_fusion.GuardFusion, ``word_packing.WordPacking, ``compiler_delivery.std.fs.File,
+    ``compiler_delivery.std.path.PathBuf, ``INVALID_RING_LANES, ``PlanRows.sharing_plan,
     ``expand.StepPackage.append_block, ``expand.StepPackage.append_application_rows,
     ``expand.StepPackage.check_lanes, ``expand.StepPackage.resolved_forms,
-    ``word_packing.WordPacking.edits, ``nightstream_fprime.std.hash.random.RandomState,
-    ``nightstream_fprime.alloc.collections.btree.map.BTreeMap, ``nightstream_fprime.alloc.collections.btree.set.BTreeSet,
-    ``nightstream_fprime.std.collections.hash.map.HashMap, ``nightstream_fprime.std.collections.hash.map.HashMapKVRandomStateGlobal.new]
-  let constructor := [``layout.LogicalLayout, ``layout.StepPackage.layout, ``witness.StepPackage.fresh_product_rows,
+    ``word_packing.WordPacking.edits, ``compiler_delivery.std.hash.random.RandomState,
+    ``compiler_delivery.alloc.collections.btree.map.BTreeMap, ``compiler_delivery.alloc.collections.btree.set.BTreeSet,
+    ``compiler_delivery.std.collections.hash.map.HashMap, ``compiler_delivery.std.collections.hash.map.HashMapKVRandomStateGlobal.new]
+  let constructor := [``compiler_delivery.alloc.vec.Vec.into_boxed_slice, ``layout.LogicalLayout, ``layout.StepPackage.layout, ``witness.StepPackage.fresh_product_rows,
     ``guard_fusion.GuardFusion.Insts.CoreDefaultDefault.default, ``word_packing.WordPacking.Insts.CoreDefaultDefault.default,
-    ``nightstream_fprime.MutAVec.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter]
+    ``compiler_delivery.MutAVec.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter]
   for (thm, external) in [(``physicalRowCount, []), (``planRows, storage), (``expandedRows, storage ++ constructor)] do
     let deps ← liftCoreM <| collectAxioms thm
     let unexpected := deps.toList.filter fun d => !core.contains d && !external.contains d

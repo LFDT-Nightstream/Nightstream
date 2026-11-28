@@ -2,6 +2,7 @@ import CompilerRingRows
 import LaneInputs
 import NightstreamFPrime.Export.BoundedDepth.ReferencePlan
 
+open compiler_delivery
 open NightstreamFPrime.Spec NightstreamFPrime.Circuit NightstreamFPrime.Layout
 open NightstreamFPrime.Export.Generic NightstreamFPrime.Export.BoundedDepth
 open Classical

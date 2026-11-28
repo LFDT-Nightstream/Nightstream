@@ -1,5 +1,6 @@
 import CompilerRingWeights
 
+open compiler_delivery
 open Aeneas Aeneas.Std Result ControlFlow CompressionTrace
 open nightstream_fprime bounded_depth bounded_depth.expand neo_math.field
 open NightstreamFPrime.Spec

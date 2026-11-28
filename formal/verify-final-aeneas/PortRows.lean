@@ -3,6 +3,7 @@ import FieldWordArithmetic
 import SourceResult
 import NightstreamFPrime.Spec.Compression.Production
 
+open compiler_delivery
 open Aeneas Aeneas.Std Result ControlFlow
 open NightstreamFPrime.Spec
 open CompressionTrace
@@ -62,14 +63,14 @@ private theorem emitted {column : Usize} {v : U64} {cs cs' : C} {vs vs' : V}
     exact ⟨Or.inl ⟨rfl,rfl⟩, by simp [Extends, z, size]⟩
 
 theorem added {x y z : U64} (cx : x.val < fieldModulus) (cy : y.val < fieldModulus)
-    (run : nightstream_fprime.neo_math.field.Fq.Insts.CoreOpsArithAddAssignFq.add_assign x y = .ok z) :
+    (run : compiler_delivery.neo_math.field.Fq.Insts.CoreOpsArithAddAssignFq.add_assign x y = .ok z) :
     z.val < fieldModulus ∧ (z.val : F) = (x.val : F) + (y.val : F) := by
-  have q : nightstream_fprime.neo_math.field.Q = 18446744073709551557#u64 := by
-    unfold nightstream_fprime.neo_math.field.Q nightstream_fprime.neo_params.nightstream_p64_k14.Q
+  have q : compiler_delivery.neo_math.field.Q = 18446744073709551557#u64 := by
+    unfold compiler_delivery.neo_math.field.Q compiler_delivery.neo_params.nightstream_p64_k14.Q
     rfl
   have same : FieldWordArithmetic.add x y = .ok z := by
-    simpa only [nightstream_fprime.neo_math.field.Fq.Insts.CoreOpsArithAddAssignFq.add_assign,
-      nightstream_fprime.neo_math.field.Fq.Insts.CoreOpsArithAddFqFq.add, q, FieldWordArithmetic.add, lift, bind_ok] using run
+    simpa only [compiler_delivery.neo_math.field.Fq.Insts.CoreOpsArithAddAssignFq.add_assign,
+      compiler_delivery.neo_math.field.Fq.Insts.CoreOpsArithAddFqFq.add, q, FieldWordArithmetic.add, lift, bind_ok] using run
   have val := FieldWordArithmetic.add_value _ _ _ cx cy same
   refine ⟨val ▸ Nat.mod_lt _ (by decide), ?_⟩
   rw [← Nat.cast_add]
@@ -110,7 +111,7 @@ private theorem body {cs : C} {vs : V} {p : Slice Entry} {i : Usize} {acc : U64}
   obtain ⟨ct, ht⟩ := added ca cv sum
   let j := i.wrapping_add 1#usize
   refine ⟨column, value, ?_⟩
-  simp only [nightstream_fprime.neo_math.field.Fq.canonical_word, lift, bind_ok] at run
+  simp only [compiler_delivery.neo_math.field.Fq.canonical_word, lift, bind_ok] at run
   have flushed {outcome} (boundary : ∀ e, p.val[j.val]? = some e → e.1.val ≠ column.val) (ok :
       (do
         let (afterC,afterV) ← Emit column total cs vs
@@ -194,9 +195,9 @@ theorem appendPort {cs outC : C} {vs outV : V} {p : Slice Entry}
     (run : append_port p cs vs = .ok (outC,outV)) :
     Extends cs vs outC outV ∧ outC.val.length = outV.val.length ∧ ∀ w : ℕ → F,
       output w outC outV = output w cs vs + input w p.val := by
-  have zero : nightstream_fprime.neo_math.field.Fq.new 0#u64 = .ok 0#u64 := by
-    unfold nightstream_fprime.neo_math.field.Fq.new nightstream_fprime.neo_math.field.Q
-      nightstream_fprime.neo_params.nightstream_p64_k14.Q
+  have zero : compiler_delivery.neo_math.field.Fq.new 0#u64 = .ok 0#u64 := by
+    unfold compiler_delivery.neo_math.field.Fq.new compiler_delivery.neo_math.field.Q
+      compiler_delivery.neo_params.nightstream_p64_k14.Q
     rfl
   simp only [append_port, zero, bind_ok] at run
   simpa [carry] using loopValue 0#usize 0#u64 size valid (by decide) run
@@ -366,9 +367,9 @@ theorem finishPortCanonical {b result : Builder}
   have ordered := PortSort.sorted sortedRun
   simp only [alloc.vec.Vec.val, Slice.val_from] at flush
   have safe : Fits sorted := fun e h => valid e (equiv.mem_iff.mp h)
-  have initial : nightstream_fprime.neo_math.field.Fq.new 0#u64 = .ok 0#u64 := by
-    unfold nightstream_fprime.neo_math.field.Fq.new nightstream_fprime.neo_math.field.Q
-      nightstream_fprime.neo_params.nightstream_p64_k14.Q
+  have initial : compiler_delivery.neo_math.field.Fq.new 0#u64 = .ok 0#u64 := by
+    unfold compiler_delivery.neo_math.field.Fq.new compiler_delivery.neo_math.field.Q
+      compiler_delivery.neo_params.nightstream_p64_k14.Q
     rfl
   simp only [append_port,initial,bind_ok] at flush
   obtain ⟨data,columns,coefficients,sortedData,range⟩ :=
@@ -380,7 +381,7 @@ run_cmd do
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
   for thm in [``appendPort, ``PortSort.permutation, ``finishPort, ``finishPortStorage, ``finishPortCanonical] do
     let dataTypes := if thm == ``finishPort || thm == ``finishPortStorage || thm == ``finishPortCanonical then
-        [``nightstream_fprime.std.collections.hash.map.HashMap, ``nightstream_fprime.std.hash.random.RandomState]
+        [``compiler_delivery.std.collections.hash.map.HashMap, ``compiler_delivery.std.hash.random.RandomState]
       else []
     let deps ← liftCoreM <| collectAxioms thm
     let extra := deps.toList.filter fun dep => !allowed.contains dep && !dataTypes.contains dep

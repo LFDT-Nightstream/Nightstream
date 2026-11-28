@@ -1,5 +1,6 @@
 import CompilerRingForms
 
+open compiler_delivery
 open Aeneas Aeneas.Std Result ControlFlow CompressionTrace
 open nightstream_fprime bounded_depth bounded_depth.expand
 open NightstreamFPrime.Spec
@@ -49,7 +50,7 @@ private theorem mul {a b : Usize} (h : a.val * b.val < UScalar.size .Usize) :
     (a.wrapping_mul b).val = a.val * b.val := by rw [Usize.wrapping_mul_val_eq, Nat.mod_eq_of_lt h]
 
 private theorem degree : package.v1_2.RING_DEGREE = 64#usize := by
-  unfold package.v1_2.RING_DEGREE neo_params.nightstream_p64_k14.D
+  unfold package.v1_2.RING_DEGREE
   rfl
 
 private theorem scan (cells start quotient cell : Usize) (inside : cell.val < cells.val)

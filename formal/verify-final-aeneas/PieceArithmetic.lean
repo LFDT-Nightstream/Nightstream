@@ -2,7 +2,7 @@ import PieceDecoding
 import FieldWordArithmetic
 
 open Aeneas Aeneas.Std Result CompressionTrace
-open compiler_packages compiler_packages.nightstream_fprime compiler_packages.nightstream_fprime.bounded_depth
+open compiler_delivery compiler_delivery.nightstream_fprime compiler_delivery.nightstream_fprime.bounded_depth
 open NightstreamFPrime.Spec NightstreamFPrime.Export.Package NightstreamFPrime.Export.Generic.Pieces
 
 namespace Nightstream.PieceDecoding

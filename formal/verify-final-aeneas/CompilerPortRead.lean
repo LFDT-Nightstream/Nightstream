@@ -2,13 +2,14 @@ import CompilerStorage
 import SelectedStorage
 import PhysicalEntries
 
+open compiler_delivery
 open Aeneas Aeneas.Std Result
 open nightstream_fprime.bounded_depth.expand
 
 namespace Nightstream.CompilerStorage
 
 private abbrev VerifierRows := nightstream.nightstream_fprime.bounded_depth.expand.PlanRows
-private abbrev SharedPort := nightstream_fprime.neo_ccs.sparse.SharedPort
+private abbrev SharedPort := compiler_delivery.neo_ccs.sparse.SharedPort
 private abbrev VerifierPort := nightstream.neo_ccs.sparse.SharedPort
 
 private def verifierPort (p : SharedPort) : VerifierPort :=

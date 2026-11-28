@@ -3,6 +3,7 @@ import CanonicalPort
 import SourceResult
 import SortPort
 
+open compiler_delivery
 open Nightstream.CompilerPush
 open Aeneas Aeneas.Std Result ControlFlow CompressionTrace
 open nightstream_fprime bounded_depth bounded_depth.expand
@@ -252,16 +253,17 @@ run_cmd do
   let allowed := [``propext,
     ``Classical.choice,
     ``Quot.sound,
-    ``nightstream_fprime.package.PackageError,
+    ``nightstream_fprime.package.PackageError, ``nightstream_fprime.package.IdentityKind,
+    ``compiler_delivery.serde_json.error.Error, ``compiler_delivery.core.io.error.Error,
     ``nightstream_fprime.bounded_depth.expand.COLUMN_OUTSIDE_PLAN,
-    ``nightstream_fprime.Usize.Insts.CoreHashHash.hash,
-    ``nightstream_fprime.std.hash.random.DefaultHasher,
-    ``nightstream_fprime.std.hash.random.RandomState,
-    ``nightstream_fprime.std.collections.hash.map.HashMap,
-    ``nightstream_fprime.std.collections.hash.map.HashMap.get,
-    ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.finish,
-    ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.write,
-    ``nightstream_fprime.std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_hasher]
+    ``compiler_delivery.Usize.Insts.CoreHashHash.hash,
+    ``compiler_delivery.std.hash.random.DefaultHasher,
+    ``compiler_delivery.std.hash.random.RandomState,
+    ``compiler_delivery.std.collections.hash.map.HashMap,
+    ``compiler_delivery.std.collections.hash.map.HashMap.get,
+    ``compiler_delivery.std.hash.random.DefaultHasher.Insts.CoreHashHasher.finish,
+    ``compiler_delivery.std.hash.random.DefaultHasher.Insts.CoreHashHasher.write,
+    ``compiler_delivery.std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_hasher]
   for thm in [``CompilerPush.push, ``portInput, ``portStorage, ``portNormalized, ``row] do
     let deps ← liftCoreM <| collectAxioms thm
     let extra := deps.toList.filter fun dep => !allowed.contains dep

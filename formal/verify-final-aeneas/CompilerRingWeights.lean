@@ -2,6 +2,7 @@ import CompilerPush
 import PortRows
 import NightstreamFPrime.Spec.RingRelation.QuotientProduct
 
+open compiler_delivery
 open Aeneas Aeneas.Std Result ControlFlow CompressionTrace
 open nightstream_fprime bounded_depth.expand neo_math.field
 open NightstreamFPrime.Spec NightstreamFPrime.Spec.RingRelation
@@ -36,7 +37,7 @@ private theorem powersLoop (p x : U64) (xs : alloc.vec.Vec U64)
   dsimp only at tick
   split at tick
   next small =>
-    unfold package.v1_2.RING_DEGREE neo_params.nightstream_p64_k14.D at small
+    unfold package.v1_2.RING_DEGREE at small
     change xs.val.length < 64 at small
     obtain ⟨next, appended, tick⟩ := returned tick
     obtain ⟨product, mul, tick⟩ := returned tick
@@ -52,7 +53,7 @@ private theorem powersLoop (p x : U64) (xs : alloc.vec.Vec U64)
     · rw [length, List.range_succ, written, List.map_append, List.map_append, prior, List.map_singleton, current]
       rfl
   next large =>
-    unfold package.v1_2.RING_DEGREE neo_params.nightstream_p64_k14.D at large
+    unfold package.v1_2.RING_DEGREE at large
     change ¬ xs.val.length < 64 at large
     cases Result.ok.injEq.mp tick
     cases Result.ok.injEq.mp tail

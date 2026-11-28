@@ -1,6 +1,7 @@
 import CompilerOrdinaryRows
 import CompilerRingEquation
 
+open compiler_delivery
 open Aeneas Aeneas.Std Result ControlFlow CompressionTrace
 open nightstream_fprime bounded_depth bounded_depth.expand
 open NightstreamFPrime.Spec NightstreamFPrime.Spec.RingRelation
@@ -28,7 +29,7 @@ attribute [local simp] core.result.Result.Insts.CoreOpsTry.branch
   core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
 
 private theorem nodes {n : Usize} (h : package.v1_2.RING_NODES = .ok n) : n = 128#usize := by
-  unfold package.v1_2.RING_NODES package.v1_2.RING_DEGREE neo_params.nightstream_p64_k14.D at h
+  unfold package.v1_2.RING_NODES package.v1_2.RING_DEGREE at h
   have spec := UScalar.mul_spec (x := 2#usize) (y := 64#usize) (by scalar_tac)
   rw [h, WP.spec_ok] at spec
   exact UScalar.eq_of_val_eq spec
@@ -148,7 +149,7 @@ private theorem dimensions {cells start quotient lanes : Usize}
           cases hq : Usize.checked_add quotient words with
           | none => simp [ho, hq, core.option.Option.is_some] at h
           | some lastQuotient =>
-            have deg : package.v1_2.RING_DEGREE.val = 64 := by unfold package.v1_2.RING_DEGREE neo_params.nightstream_p64_k14.D; rfl
+            have deg : package.v1_2.RING_DEGREE.val = 64 := by unfold package.v1_2.RING_DEGREE; rfl
             have w := mulVal hw
             have p := mulVal hp
             have c := addVal hc

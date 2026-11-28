@@ -1,5 +1,6 @@
 import DeliverySource
 import SourceResult
+import CompilerTraversal
 
 open Aeneas Aeneas.Std Result CompressionTrace compiler_delivery
 open compiler_delivery.nightstream_fprime.bounded_depth
@@ -101,7 +102,7 @@ private theorem fromTemplate {p out} (h : StepPackage.expand_embedded p = .ok (.
     cases Result.ok.injEq.mp compile
     exact ⟨buildRows, buildLayout, rfl⟩
 
-private theorem templates {p out} (h : BoundedDepthPackages.expand_embedded p = .ok (.Ok out)) :
+theorem templates {p out} (h : BoundedDepthPackages.expand_embedded p = .ok (.Ok out)) :
     out.identity = p.identity ∧ FromTemplate p.light out.light ∧ FromTemplate p.refresh out.refresh := by
   unfold BoundedDepthPackages.expand_embedded at h
   obtain ⟨l, left, h⟩ := returned h
@@ -200,12 +201,24 @@ theorem publicReference {app out} (source : application.poseidon2.poseidon2_hash
           obtain ⟨id', allocated⟩ := compiled steps
           exact ⟨rfl, rfl, cached, x.light, x.refresh, readCache, id'.trans id, l, r, allocated⟩
 
+theorem publicRows {app out}
+    (source : application.poseidon2.poseidon2_hash_chain_v1 = .ok (.Ok app))
+    (built : circuit.Circuit.compile app = .ok (.Ok out)) :
+    ∃ cached light refresh, artifacts.embedded = .ok cached ∧
+      Allocated out.steps.steps light refresh ∧
+      CompilerTraversal.Traversal cached.packages.light light.rows ∧
+      CompilerTraversal.Traversal cached.packages.refresh refresh.rows := by
+  obtain ⟨_, _, cached, light, refresh, loaded, _, left, right, allocated⟩ := publicReference source built
+  exact ⟨cached, light, refresh, loaded, allocated, CompilerTraversal.planRows left.rows,
+    CompilerTraversal.planRows right.rows⟩
+
 open Lean Elab Command in
 run_cmd do
   for (claim, source) in [
     (``initializer, ``artifacts.embedded.closure.Insts.CoreOpsFunctionFnOnceTupleEmbedded.call_once),
     (``compiled, ``CompiledSteps.from_expanded),
-    (``publicReference, ``circuit.Circuit.compile)] do
+    (``publicReference, ``circuit.Circuit.compile),
+    (``publicRows, ``circuit.Circuit.compile)] do
     let deps ← liftCoreM <| collectAxioms claim
     let sourceDeps ← liftCoreM <| collectAxioms source
     let core := [``propext, ``Classical.choice, ``Quot.sound]

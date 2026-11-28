@@ -1,6 +1,7 @@
 import CompilerRingForms
 import CompilerRow
 
+open compiler_delivery
 open Aeneas Aeneas.Std Result CompressionTrace nightstream_fprime bounded_depth bounded_depth.expand
 open NightstreamFPrime.Spec
 open scoped NightstreamFPrime.Spec.Compression.Production

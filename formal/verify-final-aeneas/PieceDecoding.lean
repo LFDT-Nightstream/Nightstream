@@ -1,6 +1,6 @@
 import SlotDecoding
 
-open Aeneas Aeneas.Std Result compiler_packages nightstream_fprime bounded_depth CompressionTrace
+open Aeneas Aeneas.Std Result compiler_delivery nightstream_fprime bounded_depth CompressionTrace
 open NightstreamFPrime NightstreamFPrime.Export Nightstream.ReferencePackage Nightstream.SlotDecoding
 open NightstreamFPrime.Export.BoundedDepth.StepPackage
 

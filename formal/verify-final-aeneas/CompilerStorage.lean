@@ -1,6 +1,7 @@
-import CompilePort
+import DeliverySource
 import SortPort
 
+open compiler_delivery
 open Aeneas Aeneas.Std Result ControlFlow
 open CompressionTrace nightstream_fprime bounded_depth.expand
 
@@ -181,22 +182,30 @@ theorem compacted {source result : PlanRows}
   | some shared =>
     cases src : source.shared_ports with
     | some s =>
-      simp only [src, core.option.Option.is_none, Option.isNone_some, Bool.false_eq_true, ↓reduceIte] at run
+      simp only [src, core.option.Option.is_none, Option.isNone_some, Bool.false_eq_true, ↓reduceIte, bind_ok] at run
+      rw [← src] at run
       cases Result.ok.injEq.mp run
       exact unchanged _
     | none =>
       simp only [src, core.option.Option.is_none, Option.isNone_none, ↓reduceIte, alloc.vec.Vec.is_empty,
         lift, bind_ok] at run
       split at run
-      · cases Result.ok.injEq.mp run
+      · simp only [bind_ok, ← src] at run
+        cases Result.ok.injEq.mp run
         exact unchanged _
       rename_i nonempty
       split at run
       · rename_i length
-        obtain ⟨matchResult, check, run⟩ := returned run
+        obtain ⟨fields,chosen,run⟩ := returned run
+        obtain ⟨matchResult, check, chosen⟩ := returned chosen
         cases matchResult with
-        | false => cases Result.ok.injEq.mp run; exact unchanged _
+        | false =>
+          cases Result.ok.injEq.mp chosen
+          rw [← src] at run
+          cases Result.ok.injEq.mp run
+          exact unchanged _
         | true =>
+          cases Result.ok.injEq.mp chosen
           cases Result.ok.injEq.mp run
           have positive : 0 < source.offsets.val.length := by
             change ¬ decide (source.offsets.val.length = 0) = true at nonempty
@@ -216,7 +225,8 @@ theorem compacted {source result : PlanRows}
           · intro i hi
             have bound : i.val < shared.ports.val.length := by simpa only [size,portCount,src] using hi
             exact (ports src check i bound).symm
-      · cases Result.ok.injEq.mp run
+      · simp only [bind_ok, ← src] at run
+        cases Result.ok.injEq.mp run
         exact unchanged _
 
 open Lean Elab Command in

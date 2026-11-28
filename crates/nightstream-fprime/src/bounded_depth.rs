@@ -47,15 +47,17 @@ pub struct Linear {
 impl Linear {
     fn scale(mut self, factor: Fq) -> Self {
         self.constant *= factor;
-        for term in &mut self.terms {
-            term.1 *= factor;
+        let mut i = 0;
+        while i < self.terms.len() {
+            self.terms[i].1 *= factor;
+            i += 1;
         }
         self
     }
 
     fn plus(mut self, other: Self) -> Self {
         self.constant += other.constant;
-        self.terms.extend(other.terms);
+        self.terms.extend_from_slice(&other.terms);
         self
     }
 }
@@ -405,10 +407,31 @@ fn decode_pair(light: &[u8], refresh: &[u8]) -> Result<([Value; 2], StepPackage,
 }
 
 fn decode_pieces(value: &Value) -> Result<Vec<Piece>, PackageError> {
-    array(value, "bounded-depth pieces")?
-        .iter()
-        .map(decode_piece)
-        .collect()
+    decode_list(value, "bounded-depth pieces")
+}
+
+trait PackageItem: Sized {
+    fn decode(value: &Value) -> Result<Self, PackageError>;
+}
+
+fn decode_list<T: PackageItem>(value: &Value, location: &'static str) -> Result<Vec<T>, PackageError> {
+    let array = array(value, location)?;
+    let mut out = Vec::new();
+    let mut i = 0;
+    let error = loop {
+        if i == array.len() {
+            break None;
+        }
+        match T::decode(&array[i]) {
+            Ok(item) => out.push(item),
+            Err(error) => break Some(error),
+        }
+        i += 1;
+    };
+    match error {
+        None => Ok(out),
+        Some(error) => Err(error),
+    }
 }
 
 fn decode_slot(run: &Value) -> Result<(usize, usize, u8), PackageError> {
@@ -537,23 +560,22 @@ pub fn parse_atoms(bytes: &[u8]) -> Result<Value, PackageError> {
 
 fn field(value: &Value, location: &'static str) -> Result<Fq, PackageError> {
     let word = value.as_u64().ok_or(PackageError::Malformed(location))?;
-    if word >= Fq::ORDER_U64 {
+    if word >= neo_math::field::Q {
         return Err(PackageError::NonCanonicalField { location, value: word });
     }
-    Ok(Fq::from_u64(word))
+    Ok(Fq::new(word))
 }
 
 fn decode_terms(value: &Value) -> Result<Vec<(usize, Fq)>, PackageError> {
-    array(value, "bounded-depth terms")?
-        .iter()
-        .map(|term| {
-            let pair = exact_array(term, 2, "bounded-depth term")?;
-            Ok((
-                usize_atom(&pair[0], "bounded-depth term column")?,
-                field(&pair[1], "bounded-depth term coefficient")?,
-            ))
-        })
-        .collect()
+    decode_list(value, "bounded-depth terms")
+}
+
+fn decode_term(term: &Value) -> Result<(usize, Fq), PackageError> {
+    let pair = exact_array(term, 2, "bounded-depth term")?;
+    Ok((
+        usize_atom(&pair[0], "bounded-depth term column")?,
+        field(&pair[1], "bounded-depth term coefficient")?,
+    ))
 }
 
 /// Lean `StepPackage.combinationFormat`.
@@ -577,23 +599,31 @@ fn decode_row(value: &Value) -> Result<Row, PackageError> {
 /// Lean `Pieces.linear?`.
 fn decode_linear(value: &Value) -> Result<Linear, PackageError> {
     let fields = array(value, "bounded-depth expression")?;
-    let tag = fields
-        .first()
-        .and_then(Value::as_u64)
+    if fields.is_empty() {
+        return Err(PackageError::Malformed("bounded-depth expression tag"));
+    }
+    let tag = fields[0]
+        .as_u64()
         .ok_or(PackageError::Malformed("bounded-depth expression tag"))?;
-    match (tag, fields) {
-        (0, [_, column]) => Ok(Linear {
-            constant: Fq::ZERO,
-            terms: vec![(usize_atom(column, "bounded-depth expression column")?, Fq::ONE)],
-        }),
-        (1, [_, constant]) => Ok(Linear {
-            constant: field(constant, "bounded-depth expression constant")?,
+    match (tag, fields.len()) {
+        (0, 2) => {
+            let mut linear = Linear {
+                constant: Fq::new(0),
+                terms: Vec::new(),
+            };
+            linear
+                .terms
+                .push((usize_atom(&fields[1], "bounded-depth expression column")?, Fq::new(1)));
+            Ok(linear)
+        }
+        (1, 2) => Ok(Linear {
+            constant: field(&fields[1], "bounded-depth expression constant")?,
             terms: Vec::new(),
         }),
-        (2, [_, left, right]) => Ok(decode_linear(left)?.plus(decode_linear(right)?)),
-        (3, [_, left, right]) => match (constant_node(left)?, constant_node(right)?) {
-            (Some(factor), _) => Ok(decode_linear(right)?.scale(factor)),
-            (None, Some(factor)) => Ok(decode_linear(left)?.scale(factor)),
+        (2, 3) => Ok(decode_linear(&fields[1])?.plus(decode_linear(&fields[2])?)),
+        (3, 3) => match (constant_node(&fields[1])?, constant_node(&fields[2])?) {
+            (Some(factor), _) => Ok(decode_linear(&fields[2])?.scale(factor)),
+            (None, Some(factor)) => Ok(decode_linear(&fields[1])?.scale(factor)),
             (None, None) => Err(PackageError::Malformed("bounded-depth lane is not linear")),
         },
         _ => Err(PackageError::Malformed("bounded-depth expression")),
@@ -601,38 +631,61 @@ fn decode_linear(value: &Value) -> Result<Linear, PackageError> {
 }
 
 fn constant_node(value: &Value) -> Result<Option<Fq>, PackageError> {
-    match array(value, "bounded-depth expression")? {
-        [tag, constant] if tag.as_u64() == Some(1) => Ok(Some(field(constant, "bounded-depth expression constant")?)),
+    let fields = array(value, "bounded-depth expression")?;
+    if fields.len() != 2 {
+        return Ok(None);
+    }
+    match fields[0].as_u64() {
+        Some(1) => Ok(Some(field(&fields[1], "bounded-depth expression constant")?)),
         _ => Ok(None),
     }
 }
 
 fn decode_lanes(value: &Value) -> Result<Vec<Linear>, PackageError> {
-    array(value, "bounded-depth lanes")?
-        .iter()
-        .map(decode_linear)
-        .collect()
+    decode_list(value, "bounded-depth lanes")
 }
 
 fn decode_piece(value: &Value) -> Result<Piece, PackageError> {
     let fields = array(value, "bounded-depth piece")?;
-    match (fields.first().and_then(Value::as_u64), fields) {
-        (Some(0), [_, rows]) => Ok(Piece::Rows(
-            array(rows, "bounded-depth rows")?
-                .iter()
-                .map(decode_row)
-                .collect::<Result<_, _>>()?,
-        )),
-        (Some(1), [_, cells, start, quotient, lanes]) => Ok(Piece::Ring {
-            cells: usize_atom(cells, "bounded-depth ring cells")?,
-            start: usize_atom(start, "bounded-depth ring start")?,
-            quotient: usize_atom(quotient, "bounded-depth ring quotient")?,
-            lanes: decode_lanes(lanes)?,
+    if fields.is_empty() {
+        return Err(PackageError::Malformed("bounded-depth piece"));
+    }
+    match (fields[0].as_u64(), fields.len()) {
+        (Some(0), 2) => Ok(Piece::Rows(decode_list(&fields[1], "bounded-depth rows")?)),
+        (Some(1), 5) => Ok(Piece::Ring {
+            cells: usize_atom(&fields[1], "bounded-depth ring cells")?,
+            start: usize_atom(&fields[2], "bounded-depth ring start")?,
+            quotient: usize_atom(&fields[3], "bounded-depth ring quotient")?,
+            lanes: decode_lanes(&fields[4])?,
         }),
-        (Some(2), [_, start, lanes]) => Ok(Piece::Block {
-            start: usize_atom(start, "bounded-depth block start")?,
-            lanes: decode_lanes(lanes)?,
+        (Some(2), 3) => Ok(Piece::Block {
+            start: usize_atom(&fields[1], "bounded-depth block start")?,
+            lanes: decode_lanes(&fields[2])?,
         }),
         _ => Err(PackageError::Malformed("bounded-depth piece")),
+    }
+}
+
+impl PackageItem for Piece {
+    fn decode(value: &Value) -> Result<Self, PackageError> {
+        decode_piece(value)
+    }
+}
+
+impl PackageItem for Linear {
+    fn decode(value: &Value) -> Result<Self, PackageError> {
+        decode_linear(value)
+    }
+}
+
+impl PackageItem for Row {
+    fn decode(value: &Value) -> Result<Self, PackageError> {
+        decode_row(value)
+    }
+}
+
+impl PackageItem for (usize, Fq) {
+    fn decode(value: &Value) -> Result<Self, PackageError> {
+        decode_term(value)
     }
 }

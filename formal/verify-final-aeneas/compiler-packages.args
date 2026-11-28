@@ -48,3 +48,25 @@
 --start-from nightstream_fprime::bounded_depth::BoundedDepthPackages::expand
 --include nightstream_fprime::bounded_depth::ExpandedPackages
 --include nightstream_fprime::bounded_depth::packed_boolean::PackedBooleans
+--include nightstream_fprime::bounded_depth::decode_pieces
+--include nightstream_fprime::bounded_depth::decode_list
+--include nightstream_fprime::bounded_depth::decode_piece
+--include nightstream_fprime::bounded_depth::decode_row
+--include nightstream_fprime::bounded_depth::decode_combination
+--include nightstream_fprime::bounded_depth::decode_terms
+--include nightstream_fprime::bounded_depth::decode_term
+--include nightstream_fprime::bounded_depth::field
+--include nightstream_fprime::bounded_depth::decode_lanes
+--include nightstream_fprime::bounded_depth::decode_linear
+--include nightstream_fprime::bounded_depth::constant_node
+--include nightstream_fprime::bounded_depth::Linear
+--include nightstream_fprime::bounded_depth::Row
+--include nightstream_fprime::bounded_depth::PackageItem
+--include nightstream_fprime::bounded_depth::_::scale
+--include nightstream_fprime::bounded_depth::_::plus
+--include neo_math::field::{core::ops::arith::AddAssign<neo_math::field::Fq, neo_math::field::Fq>}::add_assign
+--include neo_math::field::{core::ops::arith::Add<neo_math::field::Fq, neo_math::field::Fq>}::add
+--include neo_math::field::{core::ops::arith::MulAssign<neo_math::field::Fq, neo_math::field::Fq>}::mul_assign
+--include neo_math::field::{core::ops::arith::Mul<neo_math::field::Fq, neo_math::field::Fq>}::mul
+--include neo_math::field::_::reduce128
+--include neo_math::field::TWO_POW_64_MOD_Q

@@ -23,7 +23,7 @@ private def runFormat := Codec.pair Codec.nat (Codec.pair Codec.nat Codec.nat)
 attribute [local simp] core.result.Result.Insts.CoreOpsTry.branch
   core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
 
-private theorem usizeWord {v : Json} {w : Usize} {loc : Str}
+theorem usizeWord {v : Json} {w : Usize} {loc : Str}
     (h : package.json.usize_atom v loc = .ok (.Ok w)) : Represents v (.atom w.val) := by
   unfold package.json.usize_atom at h
   obtain ⟨num,got,h⟩ := returned h
@@ -47,7 +47,7 @@ private theorem usizeWord {v : Json} {w : Usize} {loc : Str}
       rw [UScalar.cast_val_eq, Nat.mod_eq_of_lt bounded]
       exact Represents.atom got
 
-private theorem jsonArray {v : Json} {xs : Slice Json} {loc : Str}
+theorem jsonArray {v : Json} {xs : Slice Json} {loc : Str}
     (h : package.json.array v loc = .ok (.Ok xs)) :
     ∃ values, v.as_array = .ok (some values) ∧ values.val = xs.val := by
   unfold package.json.array at h
@@ -179,11 +179,11 @@ theorem delivered {v : Json} {out : alloc.vec.Vec RustRun} (h : decode_slots v =
       List.nil_append, List.map_map, Function.comp_def, show (0#usize).val = 0 by rfl,
       List.drop_zero] using repr
 
-private theorem arrayRepr {v : Json} {ys : List Codec.Value} (p : Represents v (.array ys)) :
+theorem arrayRepr {v : Json} {ys : List Codec.Value} (p : Represents v (.array ys)) :
     ∃ xs, v.as_array = .ok (some xs) ∧ List.Forall₂ Represents xs.val ys := by
   cases p with | array a b => exact ⟨_,a,b⟩
 
-private theorem atomUnique {v : Json} {m n : Nat} (l : Represents v (.atom m)) (r : Represents v (.atom n)) :
+theorem atomUnique {v : Json} {m n : Nat} (l : Represents v (.atom m)) (r : Represents v (.atom n)) :
     m = n := by
   cases l with | atom read =>
     cases r with | atom read' =>
@@ -230,7 +230,7 @@ theorem matchesEmission {v : Json} {out : alloc.vec.Vec RustRun} {rs : List Run}
   cases Result.ok.injEq.mp (see.symm.trans see')
   exact sameList p q
 
-private theorem readRelated {xs : List Json} {ys : List Codec.Value} {i : Nat} {v : Json} {w : Codec.Value}
+theorem readRelated {xs : List Json} {ys : List Codec.Value} {i : Nat} {v : Json} {w : Codec.Value}
     (rel : List.Forall₂ Represents xs ys) (read : xs[i]? = some v) (entry : ys[i]? = some w) : Represents v w := by
   induction rel generalizing i with
   | nil => cases i <;> cases read

@@ -5,7 +5,7 @@ pub(crate) use assignment_transport::balanced_ternary_digits;
 pub(crate) mod json;
 use json::canonical_field;
 mod matrix_program;
-pub(crate) use matrix_program::{external_outputs, permutation_rows, Entries};
+pub(crate) use matrix_program::{append_scaled, external_outputs, permutation_rows, Entries};
 mod v1_2;
 pub use v1_2::{
     BLOCK_LOCALS, COMMITMENT_WORDS, EVALUATIONS, PI_CCS_V1_2_MATRIX_COUNT, PI_CCS_V1_2_ROUND_COEFFICIENT_COUNT,

@@ -1,14 +1,10 @@
-use std::{
-    ops::{ControlFlow, Range},
-    sync::OnceLock,
-};
+use std::sync::OnceLock;
 
 use neo_math::Fq;
-use p3_field::PrimeCharacteristicRing;
 
-use crate::components::{ComponentError, FormulaLibrary, FormulaVariant, SparseForm};
+use crate::components::{ComponentError, FormulaLibrary, FormulaVariant, MatrixRow, SparseForm};
 
-use super::{form::normalize_terms, validate_form, Form, MatrixRun, PackageError, RowView, MEANINGFUL_PORTS};
+use super::{append_scaled, Entries, PackageError};
 
 fn library() -> Result<&'static FormulaLibrary, PackageError> {
     static LIBRARY: OnceLock<Result<FormulaLibrary, ComponentError>> = OnceLock::new();
@@ -18,98 +14,64 @@ fn library() -> Result<&'static FormulaLibrary, PackageError> {
         .map_err(|_| PackageError::Malformed("compiled Lean formula library"))
 }
 
-fn variant(id: &str, index: usize) -> Result<&'static FormulaVariant, PackageError> {
-    library()?
+pub(super) fn checked_variant(
+    id: &str,
+    forms: &[Entries],
+    logical_width: usize,
+) -> Result<&'static FormulaVariant, PackageError> {
+    let template = library()?
         .component(id)
-        .and_then(|component| component.variant(index))
-        .ok_or(PackageError::Malformed("compiled Lean formula component"))
-}
-
-fn check_inputs(template: &FormulaVariant, forms: &[Form], logical_width: usize) -> Result<(), PackageError> {
+        .and_then(|component| component.variant(0))
+        .ok_or(PackageError::Malformed("compiled Lean formula component"))?;
     if forms.len() != template.input_count() {
         return Err(PackageError::Malformed("matrix template input count"));
     }
-    for form in forms {
-        validate_form(form, logical_width)?;
+    if forms
+        .iter()
+        .flatten()
+        .any(|(column, _)| *column >= logical_width)
+    {
+        return Err(PackageError::Malformed("matrix sparse column"));
     }
-    Ok(())
+    Ok(template)
 }
 
-pub(super) fn substitute_into(
-    form: &SparseForm,
-    inputs: &[Form],
-    terms: &mut Vec<MatrixRun>,
-) -> Result<(), PackageError> {
-    terms.clear();
+fn reserve(form: &SparseForm, inputs: &[Entries], terms: &mut Entries) -> Result<(), PackageError> {
     let required = form
-        .entries()
-        .try_fold(0usize, |count, (input, coefficient)| {
-            if coefficient == 0 {
+        .terms()
+        .iter()
+        .try_fold(0usize, |count, &(input, coefficient)| {
+            if coefficient.canonical_word() == 0 {
                 return Ok(count);
             }
             count
-                .checked_add(inputs[input].terms().len())
+                .checked_add(inputs[input].len())
                 .ok_or(PackageError::Malformed("matrix template run count"))
         })?;
-    if required > terms.capacity() {
-        terms
-            .try_reserve_exact(required)
-            .map_err(|_| PackageError::TooLarge("matrix template run allocation"))?;
-    }
-    for (input, coefficient) in form.entries() {
-        if coefficient != 0 {
-            let scalar = Fq::from_u64(coefficient);
-            terms.extend(inputs[input].terms().iter().map(|term| term.scaled(scalar)));
+    terms
+        .try_reserve_exact(required.saturating_sub(terms.len()))
+        .map_err(|_| PackageError::TooLarge("matrix template run allocation"))
+}
+
+pub(super) fn substitute_into(form: &SparseForm, inputs: &[Entries], terms: &mut Entries) -> Result<(), PackageError> {
+    reserve(form, inputs, terms)?;
+    terms.resize(0, (0, Fq::new(0)));
+    for &(input, coefficient) in form.terms() {
+        if coefficient.canonical_word() != 0 {
+            append_scaled(terms, &inputs[input], coefficient);
         }
-    }
-    if form.entries().len() > 1 {
-        normalize_terms(terms);
     }
     Ok(())
 }
 
-#[derive(Default)]
-pub(super) struct RowScratch {
-    ports: [Vec<MatrixRun>; MEANINGFUL_PORTS],
-}
-
-impl RowScratch {
-    pub(super) fn visit_rows_until(
-        &mut self,
-        id: &str,
-        variant_index: usize,
-        forms: &[Form],
-        logical_width: usize,
-        range: Range<usize>,
-        mut visit: impl FnMut(RowView<'_>) -> Result<ControlFlow<()>, PackageError>,
-    ) -> Result<ControlFlow<()>, PackageError> {
-        let template = variant(id, variant_index)?;
-        check_inputs(template, forms, logical_width)?;
-        for row in template
-            .row_templates(range)
-            .map_err(|_| PackageError::Malformed("matrix template row substitution"))?
-        {
-            for (port, terms) in self.ports.iter_mut().enumerate() {
-                substitute_into(&row.ports()[port], forms, terms)?;
-            }
-            if visit(std::array::from_fn(|port| self.ports[port].as_slice()))?.is_break() {
-                return Ok(ControlFlow::Break(()));
-            }
-        }
-        Ok(ControlFlow::Continue(()))
-    }
-}
-
-pub(super) fn outputs(id: &str, forms: &[Form], logical_width: usize) -> Result<Vec<Form>, PackageError> {
-    let template = variant(id, 0)?;
-    check_inputs(template, forms, logical_width)?;
-    template
-        .output_templates()
-        .iter()
-        .map(|output| {
-            let mut terms = Vec::new();
-            substitute_into(output, forms, &mut terms)?;
-            Ok(Form::from_terms(terms))
-        })
-        .collect()
+pub(super) fn substitute_row(
+    row: &MatrixRow,
+    inputs: &[Entries],
+    ports: &mut [Entries; 4],
+) -> Result<(), PackageError> {
+    let [a, b, c, d] = row.ports();
+    substitute_into(a, inputs, &mut ports[0])?;
+    substitute_into(b, inputs, &mut ports[1])?;
+    substitute_into(c, inputs, &mut ports[2])?;
+    substitute_into(d, inputs, &mut ports[3])
 }

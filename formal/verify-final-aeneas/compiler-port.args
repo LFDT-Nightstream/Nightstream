@@ -11,6 +11,7 @@
 --include crate::bounded_depth::expand::_::push_row
 --include crate::bounded_depth::expand::_::push_linear
 --include crate::bounded_depth::expand::_::push
+--include crate::package::matrix_program::append_scaled
 --opaque crate::package::PackageError
 --start-from crate::bounded_depth::StepPackage::plan_rows
 --include crate::bounded_depth::expand::_::plan_rows

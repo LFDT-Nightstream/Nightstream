@@ -12,7 +12,8 @@ use p3_field::{PrimeCharacteristicRing, PrimeField64};
 
 use super::{Linear, Piece, Row, StepPackage};
 use crate::package::{
-    external_outputs, permutation_rows, Entries, PackageError, BLOCK_OUTPUTS, RING_DEGREE, RING_NODES, SBOX_ROWS,
+    append_scaled, external_outputs, permutation_rows, Entries, PackageError, BLOCK_OUTPUTS, RING_DEGREE, RING_NODES,
+    SBOX_ROWS,
 };
 
 const PORTS: usize = 4;
@@ -361,12 +362,6 @@ fn append_port(port: &[(usize, Fq)], columns: &mut Vec<u32>, coefficients: &mut 
     }
 }
 
-fn append_scaled(port: &mut Entries, form: &[(usize, Fq)], coefficient: Fq) {
-    for &(column, factor) in form.iter() {
-        port.push((column, factor * coefficient));
-    }
-}
-
 fn ring_dimensions(cells: usize, start: usize, quotient: usize, lanes: usize) -> bool {
     let Some(words) = RING_DEGREE.checked_mul(cells) else {
         return false;
@@ -672,7 +667,7 @@ impl StepPackage {
             builder.rows.offsets.pop();
         }
         permutation_rows(&lane_forms, self.sbox_start + index * SBOX_ROWS, self.width, |ports| {
-            for port in &ports {
+            for port in ports {
                 builder.push_entries(port)?;
             }
             Ok(())

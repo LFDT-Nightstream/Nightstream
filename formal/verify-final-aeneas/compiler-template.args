@@ -1,0 +1,18 @@
+--start-from crate::package::matrix_program::template::substitute_row
+--opaque crate
+--include crate::package::matrix_program::template::substitute_row
+--include crate::package::matrix_program::template::substitute_into
+--include crate::package::matrix_program::append_scaled
+--opaque crate::package::matrix_program::template::reserve
+--include crate::components::MatrixRow
+--include crate::components::SparseForm
+--include crate::components::_::terms
+--include crate::components::_::ports
+--include neo_math::field::Fq
+--include neo_math::field::_::new
+--include neo_math::field::_::canonical_word
+--include neo_math::field::{core::ops::arith::Mul<neo_math::field::Fq, neo_math::field::Fq>}::mul
+--include neo_math::field::_::reduce128
+--include neo_math::field::TWO_POW_64_MOD_Q
+--include neo_math::field::Q
+--include neo_params::nightstream_p64_k14::Q

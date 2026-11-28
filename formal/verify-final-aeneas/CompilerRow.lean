@@ -1,5 +1,5 @@
 import CompilerPush
-import PortRows
+import CanonicalPort
 import SourceResult
 import SortPort
 
@@ -167,6 +167,22 @@ theorem portStorage {b out : Builder} {form : Linear} (h : LinearPort b form out
   exact ⟨entries, columns, coefficients, read, by simpa only [rows] using a,
     by simpa only [rows] using v, size', by simpa only [appended] using weighted⟩
 
+open NightstreamFPrime.Spec NightstreamFPrime.Export.BoundedDepth in
+theorem portNormalized {b out : Builder} {form : Linear}
+    (run : Builder.push_linear b form = .ok (.Ok (),out))
+    (bounds : InputBounds b) (size : b.rows.columns.val.length = b.rows.coefficients.val.length)
+    (canonical : ∀ e ∈ (0#usize, form.constant) :: form.terms.val, e.2.val < fieldModulus) :
+    ∃ entries, substitute (lookup b) ((0#usize, form.constant) :: form.terms.val) = .ok entries ∧
+      CanonicalPort.appended b out = ReferenceBlock.normalize (CanonicalPort.input (b.port.val ++ entries)) := by
+  obtain ⟨before, writes, finish⟩ := linear run
+  obtain ⟨entries,read,frame,appended⟩ := pushed writes
+  have rows := congrArg Builder.rows frame
+  change before.rows = b.rows at rows
+  have valid := pushedBounds writes bounds canonical
+  refine ⟨entries,read,?_⟩
+  simpa only [CanonicalPort.appended,rows,appended] using
+    CanonicalPort.finishPort (by simpa only [rows] using size) valid.pending finish
+
 private theorem emptyAppend {p : Slice Entry} {cs cs' : alloc.vec.Vec U32}
     {vs vs' : alloc.vec.Vec neo_math.field.Fq} (empty : p.val = [])
     (h : append_port p cs vs = .ok (cs', vs')) : cs' = cs ∧ vs' = vs := by
@@ -246,7 +262,7 @@ run_cmd do
     ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.finish,
     ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.write,
     ``nightstream_fprime.std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_hasher]
-  for thm in [``CompilerPush.push, ``portInput, ``portStorage, ``row] do
+  for thm in [``CompilerPush.push, ``portInput, ``portStorage, ``portNormalized, ``row] do
     let deps ← liftCoreM <| collectAxioms thm
     let extra := deps.toList.filter fun dep => !allowed.contains dep
     unless extra.isEmpty do throwError "{thm} has unexpected axiom dependencies {extra}"

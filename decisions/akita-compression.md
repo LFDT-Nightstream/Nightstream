@@ -8,7 +8,7 @@ Accepted by the owner on 2026-11-13:
   compression.
 - Poseidon2 makes each value that a circuit computes again. Keccak-family
   hashes are used only inside Akita: the Keccak-f duplex sponge, SHA3-256
-  digests, the SHAKE128 session identifier and the SHAKE256 setup.
+  for fixed descriptors, SHAKE128 for the session identifier, and SHAKE256 for setup and the 33-byte root and terminal digests.
 - No recursion over the final proof is planned.
 - Folding stays. The prover carries only the accumulator between steps.
 - The final proof must be a succinct argument of less than 200 KB.
@@ -33,11 +33,15 @@ pinned upstream Akita implementation. CPU and Metal provers use the
 optimized fork and emit the same proof bytes. The node selects the
 verification key and the schedule from its own pinned artifacts.
 
-Proposed: each other entry of this record. The owner did not select these
-entries, and they wait for the owner's review. They include the form of the
-key polynomial, the sum-check that reduces the key's part of the weights,
-the row point, the schedule rows, the bytes of the key and their pin, and
-the four lookup challenges and their shared inverse witness.
+Accepted on 2026-11-22. The default key30 uses quartic Akita evaluation
+and distinct 33-byte SHAKE256 digests for the root commitments and two
+terminal block types. Regenerate prior compressed proofs with the
+matching prover, verifier, catalog and key. The classical 128-bit work
+target applies to the full WASM verifier. Its security proof remains
+open. [Work model and open assumptions](wasm-classical-security.md)
+
+The remaining proposed choices include the key polynomial construction,
+the sum-check for the key weights, the row point and the four lookup challenges and their shared inverse witness.
 
 ## Problem
 
@@ -79,9 +83,9 @@ a refresh fold (`Export.BoundedDepth.FinalVerifier.Mode`).
 
 | Item | Value |
 |---|---|
-| Commitment scheme | Akita 0.1.0. The node uses upstream revision `d50f700fb1a292395a717cef0e6f437c7ce2cdb1`. The client proves with the optimized `akita-pcs` revision in `crates/ns-compress/Cargo.toml`. |
-| Akita configuration | `RecursiveCommitmentConfig<proof_optimized::fp64::Dense>`: base field `F_q`, extension `F_q[u]/(u² − 2)`, which is `K`, schedules that offload Akita's own setup |
-| Schedule files | `crates/ns-compress/artifacts/key20.aks`, SHA-256 `8ee08715b2120cfb576227f195fde041e5e1dd828511ca5e75d5df73d4c097b5`, and `crates/ns-compress/artifacts/key30.aks`, SHA-256 `028f0e8296f47494ad6e6dca843762ddfef8a64805792dad59ce114be1059d77`, from the pinned Akita planner with the previous schedule as a search guide for the large key (`scripts/akita_schedules.sh`) |
+| Commitment scheme | Akita 0.1.0 with pinned sources for the verifier and the optimized prover. [Source identities](../vendor/akita/pins.json) |
+| Akita configuration | `RecursiveCommitmentConfig<proof_optimized::fp64::QuarticDense>`. Akita draws quartic challenges over `F_q`. It embeds the outer quadratic opening value `a + bu` as `(a, 0, b, 0)` in the cyclotomic basis. |
+| Schedule files | `crates/ns-compress/artifacts/key20.aks`, SHA-256 `61391eb5aa8bf9dceab60f80a407041f57b44b5664b407eece247cadfe474aac`, and `crates/ns-compress/artifacts/key30.aks`, SHA-256 `f579fc8af51af2ef397f0e5904e7de1263ac492f1e43d5a391e4ff650b501879`. |
 | Committed polynomials | The key polynomial: the Ajtai key, once, in preprocessing. `W`: each witness, then the counts of each table. `V`: one shared inverse per slot cell |
 | Lookup table of slot `s` | `[−accumulatorBound(depth_s), accumulatorBound(depth_s)]`, at most 20,737 values |
 | Lookup challenges `L` | 4 challenges of `F_q`, drawn after the commitment of `W` and before the commitment of `V` |
@@ -192,19 +196,21 @@ production shapes (`Spec.Compression.Verifier.soundness`,
 `Spec.Compression.Verifier.production_error_lt`). This is not a security
 level of the final proof. It does not include:
 
-- the knowledge error of the Akita opening for the pinned setup. This bound
-  is an open premise of the final claim. Akita states a target of a 128-bit
-  Fiat–Shamir rate for each query in the classical random-oracle model;
-- the error of the Π_CCS run of the fresh instance; and
-- Module-SIS for the Akita commitments, which Akita prices at 169 bits of
-  quantum Core-SVP cost in the ADPS16 model, and Module-SIS for the Ajtai
-  commitments of the claims (`[MSIS]`).
+- fixed-setup extraction and the delayed commitment of the inverse polynomial;
+- the actual conditional cost of extractor reruns, the time-to-advantage bound
+  for each priced Module-SIS view and the digest-oracle assumptions;
+- transfer to the concrete Keccak and Poseidon2 primitives, and the bound for
+  the fresh Π_CCS run and the Ajtai commitments of the claims;
+- composition with folding and memory for the public acceptance event.
+
+The conditional Akita sum over both key30 rows at `2^128` classical work is
+below 0.034990. [Classical work calculation](wasm-classical-security.md)
 
 The argument has these premises about the verification key. The key is the
 key of Algorithm 11, which the pin of choice 13 gives. Under `[AKITA]`, the
 commitment binds the key polynomial. The extraction bound for this setup,
-including its offloaded prefixes, is open. The verifier never reads the
-polynomial, and no Lean statement covers the key
+including its offloaded prefixes, is open. Lean checks the key30 file's block count and digest. Rust derives the
+key from the public seeds. The Lean soundness theorem assumes an honest key
 ([security model](../formal/nightstream-fprime/SECURITY_MODEL.md), adversary
 6 and trust item 7).
 
@@ -216,7 +222,12 @@ polynomial, and no Lean statement covers the key
   the pinned verification key. A change to the key bytes needs a new pin.
 - The schedule files have rows only for a key polynomial of `2^9` blocks,
   for tests, and of `2^19` blocks. A circuit of another size needs new rows
-  from `scripts/akita_schedules.sh`.
+  from `scripts/akita_schedules.sh`. The generator verifies the patched
+  planner source tree against the pinned verifier tree. It restricts
+  coefficient packing to levels 0 and 1. Both key30 rows use the same key
+  polynomial commitment. To reproduce a key from the public seeds, run
+  `cargo run --release --locked -p ns-compress --example derive_key -- key30 <output>`
+  or select `key20` for the smaller profile.
 - Akita is version 0.1.0, has no audit, has no proof in the quantum
   random-oracle model, and gives no compatibility between versions.
 - The workspace has a second hash family in a proof path, Keccak, inside

@@ -14,6 +14,7 @@ import NightstreamFPrime.Export.Stage1.NebulaMemoryN1Package
 import NightstreamFPrime.Export.Stage1.NebulaMemoryTerminal
 import NightstreamFPrime.Lifecycle.Nebula.EtaOracle
 import NightstreamFPrime.Lifecycle.Nebula.EtaRound
+import NightstreamFPrime.Lifecycle.Nebula.EtaRetryFinder
 import NightstreamFPrime.Export.Stage1.DirectLowNormFootprint
 import NightstreamFPrime.Layout.PiDEC.v1_2.Ownership
 import NightstreamFPrime.Layout.ProductionRelation.MultiplicationFamilyPlan
@@ -734,6 +735,18 @@ plans (`SlotPlan`), batched catalogs (`Batch`) and the free application
 #audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.hit_queried
 #audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.play_closes
 #audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.retry_collision
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.twoRun_disagreement_collision
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.twoRunChance_le_queriedHit
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.twoRunChance_le_recordClasses
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.twoRunChance_le_of_class_cap
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.retryCollision_le_distinct
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.retryCollision_le_twoRun
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.retryCollision_le_of_twoRun
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.closing_chainInputs_length
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.twoRun_distinctPoints
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.twoRun_winning_points
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.twoRun_etaQueries
+#audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.expected_retry_runs_le
 #audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.mass_le
 #audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.unbalanced_le
 #audit_axioms NightstreamFPrime.Lifecycle.Nebula.EtaRound.EtaSampler.unbalancedChance_le

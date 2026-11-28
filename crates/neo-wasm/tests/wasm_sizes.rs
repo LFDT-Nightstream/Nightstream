@@ -14,6 +14,8 @@ fn fib(rounds: u32) -> String {
     FIB.replacen("i32.const 2", &format!("i32.const {rounds}"), 1)
 }
 
+const KEY30: &[u8] = include_bytes!("../../ns-compress/artifacts/key30.vk");
+
 const FIB: &str = r#"(module
   (func (export "main") (result i32)
     (local i32 i32 i32)
@@ -334,27 +336,35 @@ fn a_micro_metal_proof_equals_the_cpu_proof() {
 }
 
 /// SPEC.md Algorithm 9; `decisions/wasm-light-compression.md`.
-#[test]
-#[ignore = "Production-size compression; run it alone under the 300-second cap."]
-fn a_micro_proof_compresses_with_two_claims() {
-    use nightstream::nebula::Circuit;
+fn a_final_proof_verifies_with_key30(size: WasmSize) {
+    use nightstream::error::ParamsError;
+    use nightstream::nebula::{Circuit, FinalProof};
     use std::time::Instant;
     let started = Instant::now();
     let (preload, initial, trace) = run_of(&fib(32));
-    let size = WasmSize::for_run(&preload, &trace).unwrap();
-    assert_eq!(size, WasmSize::Micro);
     assert!(trace.len() <= size.rows().get(), "one step of {} rows", trace.len());
     let app = size.application().unwrap();
     let program = app.program(&preload).unwrap();
     let circuit = Circuit::compile(size.geometry(), app).unwrap();
     let engine = nightstream::Engine::Optimized;
+    assert!(matches!(
+        circuit.verifier(engine, 110),
+        Err(nightstream::Error::Parameters(
+            ParamsError::InsufficientStatisticalSecurity {
+                required: 110,
+                available: 109
+            }
+        ))
+    ));
     let prover = circuit.prover(engine, 109).unwrap();
     let verifier = circuit.verifier(engine, 109).unwrap();
     eprintln!("compile elapsed={:?}", started.elapsed());
 
+    let mut steps = 0;
     let mut run = prover.start(&program, initial).unwrap();
     for segment in size.segments(&trace).unwrap() {
         run.segment(&segment.unwrap()).unwrap();
+        steps += size.geometry().n as u64;
     }
     let last = *run.state();
     let proof = run.finish().unwrap();
@@ -363,22 +373,29 @@ fn a_micro_proof_compresses_with_two_claims() {
             .verify(&program, &initial, &last, &proof)
             .unwrap()
             .steps,
-        1
+        steps
     );
     eprintln!("prove {} rows elapsed={:?}", trace.len(), started.elapsed());
 
     let setup = prover.compression_setup().unwrap();
     let key = verifier.compression_key().unwrap();
+    assert_eq!(key.to_bytes().as_slice(), KEY30);
     eprintln!("compression setup elapsed={:?}", started.elapsed());
     let compressing = Instant::now();
-    let compressed = prover.compress(&proof, &setup).unwrap();
-    eprintln!("compress elapsed={:?}", compressing.elapsed());
+    let encoded = prover.compress(&proof, &setup).unwrap().to_bytes().unwrap();
+    let proof_bytes = encoded.len();
+    assert!(proof_bytes < 200_000, "{size:?}: {proof_bytes} bytes");
+    eprintln!(
+        "compress elapsed={:?}, final proof bytes={proof_bytes}",
+        compressing.elapsed()
+    );
     let verifying = Instant::now();
+    let compressed = FinalProof::from_bytes(&encoded).unwrap();
     let verified = verifier
         .verify_final(&program, &initial, &last, &key, &compressed)
         .unwrap();
     eprintln!("verify_final elapsed={:?}", verifying.elapsed());
-    assert_eq!(verified.steps, 1);
+    assert_eq!(verified.steps, steps);
     let mut other = last;
     other.pc += 1;
     assert!(verifier
@@ -387,39 +404,26 @@ fn a_micro_proof_compresses_with_two_claims() {
     eprintln!("total elapsed={:?}", started.elapsed());
 }
 
-/// SPEC.md Algorithm 11, Rejects.
-fn the_light_relation_fits_the_key(size: WasmSize) {
-    use nightstream::nebula::Circuit;
-    use std::time::Instant;
-    let started = Instant::now();
-    let circuit = Circuit::compile(size.geometry(), size.application().unwrap()).unwrap();
-    let verifier = circuit
-        .verifier(nightstream::Engine::Optimized, 109)
-        .unwrap();
-    let key = verifier.compression_key().unwrap().to_bytes();
-    assert_eq!(&key[..16], b"NS-COMPRESS-VK-1");
-    assert_eq!(
-        key[16..24],
-        (1u64 << 19).to_le_bytes(),
-        "{size:?}: the key of 2^19 blocks"
-    );
-    eprintln!("{size:?}: compile and key elapsed={:?}", started.elapsed());
+#[test]
+#[ignore = "Production-size compression; run it alone under the 300-second cap."]
+fn a_micro_proof_compresses_with_two_claims() {
+    a_final_proof_verifies_with_key30(WasmSize::Micro);
 }
 
 #[test]
-#[ignore = "Compiles a production-size circuit; run it alone under the 300-second cap."]
+#[ignore = "Production-size compression; run it alone under the 300-second cap."]
 fn the_small_light_relation_fits_the_key() {
-    the_light_relation_fits_the_key(WasmSize::Small);
+    a_final_proof_verifies_with_key30(WasmSize::Small);
 }
 
 #[test]
-#[ignore = "Compiles a production-size circuit; run it alone under the 300-second cap."]
+#[ignore = "Production-size compression; run it alone under the 300-second cap."]
 fn the_medium_light_relation_fits_the_key() {
-    the_light_relation_fits_the_key(WasmSize::Medium);
+    a_final_proof_verifies_with_key30(WasmSize::Medium);
 }
 
 #[test]
-#[ignore = "Compiles a production-size circuit; run it alone under the 300-second cap."]
+#[ignore = "Production-size compression; run it alone under the 300-second cap."]
 fn the_large_light_relation_fits_the_key() {
-    the_light_relation_fits_the_key(WasmSize::Large);
+    a_final_proof_verifies_with_key30(WasmSize::Large);
 }

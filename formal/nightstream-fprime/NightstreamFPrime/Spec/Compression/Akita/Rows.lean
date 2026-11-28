@@ -8,10 +8,8 @@ import Mathlib.Data.List.Basic
   reads both files and fails when a row of a file is not its Lean row.
 - `Row.Methods`, `Row.Compressed` and `Row.RingChecks` are the family F1 to F3. `Row.Interface` is
   I2, I3 and the second part of I1. `Row.Chained` checks the witness lengths in C3.
-- The file of the key of 20 variables has these conditions (`key20_conditions`). Each row of the
-  file of the key of 30 variables has them without F1 (`key30W27_conditions`,
-  `key30W26_conditions`): it uses coefficient packing at levels 2 and 3, and Akita (127) gives
-  these levels evaluation trace. -/
+- All three rows satisfy the conditions represented here (`key20_conditions`, `key30W27_conditions`,
+  `key30W26_conditions`). The two key30 rows use evaluation trace at every level from level 2. -/
 
 set_option autoImplicit false
 
@@ -135,54 +133,42 @@ end Row
 def key20 : Row where
   levels := [
     ⟨[⟨false, .packing, .coefficient⟩, ⟨false, .packing, .coefficient⟩,
-      ⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 65536, 3659776⟩,
-    ⟨[⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 3659776, 1370752⟩,
-    ⟨[⟨false, .trace, .coefficient⟩], true, .quotientFree, 1, 1370752, 330368⟩,
-    ⟨[⟨false, .trace, .euclidean⟩], true, .quotientFree, 1, 330368, 214400⟩,
-    ⟨[⟨false, .trace, .euclidean⟩], false, .quotientFree, 1, 214400, 109888⟩,
-    ⟨[⟨false, .trace, .euclidean⟩], false, .quotientFree, 1, 109888, 77120⟩]
-  terminal := 77120
+      ⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 65536, 5097472⟩,
+    ⟨[⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 5097472, 1526784⟩,
+    ⟨[⟨false, .trace, .coefficient⟩], true, .quotientLift, 1, 1526784, 709632⟩,
+    ⟨[⟨false, .trace, .euclidean⟩], true, .quotientFree, 1, 709632, 398336⟩,
+    ⟨[⟨false, .trace, .euclidean⟩], false, .quotientFree, 1, 398336, 195136⟩]
+  terminal := 195136
 
-/-- The levels 4 to 6 of each row of `key30.aks`. -/
-def key30Tail (source : ℕ) : List Level := [
-  ⟨[⟨false, .trace, .coefficient⟩], true, .quotientFree, 1, source, 222208⟩,
-  ⟨[⟨false, .trace, .euclidean⟩], false, .quotientFree, 1, 222208, 109888⟩,
-  ⟨[⟨false, .trace, .euclidean⟩], false, .quotientFree, 1, 109888, 77120⟩]
-
-/-- The second row of `key30.aks`, for the polynomials of 30, 27 and 26 variables. -/
-def key30W27 : Row where
+/-- The two key30 roots and their setup receivers have different output lengths. Their
+remaining folds have the same methods and the same geometry after level 3 (SPEC.md section 3). -/
+private def key30Row (rootOutput setupOutput traceOutput : ℕ) : Row where
   levels := [
     ⟨[⟨false, .packing, .coefficient⟩, ⟨false, .packing, .coefficient⟩,
-      ⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 67108864, 154288128⟩,
+      ⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 67108864, rootOutput⟩,
     ⟨[⟨true, .packing, .coefficient⟩, ⟨false, .packing, .coefficient⟩], true, .quotientLift, 1,
-      154288128, 11035136⟩,
-    ⟨[⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 11035136, 1448960⟩,
-    ⟨[⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 1448960, 523264⟩] ++ key30Tail 523264
-  terminal := 77120
+      rootOutput, setupOutput⟩,
+    ⟨[⟨false, .trace, .coefficient⟩], true, .quotientFree, 1, setupOutput, traceOutput⟩,
+    ⟨[⟨false, .trace, .coefficient⟩], true, .quotientFree, 1, traceOutput, 843776⟩,
+    ⟨[⟨false, .trace, .coefficient⟩], true, .quotientFree, 1, 843776, 477184⟩,
+    ⟨[⟨false, .trace, .coefficient⟩], true, .quotientFree, 1, 477184, 291840⟩,
+    ⟨[⟨false, .trace, .euclidean⟩], false, .quotientFree, 1, 291840, 160576⟩]
+  terminal := 160576
 
-/-- The first row of `key30.aks`, for the polynomials of 30, 26 and 26 variables. -/
-def key30W26 : Row where
-  levels := [
-    ⟨[⟨false, .packing, .coefficient⟩, ⟨false, .packing, .coefficient⟩,
-      ⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 67108864, 144850944⟩,
-    ⟨[⟨true, .packing, .coefficient⟩, ⟨false, .packing, .coefficient⟩], true, .quotientLift, 1,
-      144850944, 10850816⟩,
-    ⟨[⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 10850816, 1434624⟩,
-    ⟨[⟨false, .packing, .coefficient⟩], true, .quotientLift, 1, 1434624, 510976⟩] ++ key30Tail 510976
-  terminal := 77120
+/-- The key30 row for the polynomials of 30, 27 and 26 variables. -/
+def key30W27 : Row := key30Row 186997760 23770112 2555904
+
+/-- The key30 row for the polynomials of 30, 26 and 26 variables. -/
+def key30W26 : Row := key30Row 175714304 23524352 2535424
 
 /-- The row of `key20.aks` is in the family F1 to F3 and has I2, I3, the second part of I1 and
 the witness lengths of C3. -/
 theorem key20_conditions : key20.Conditions := by decide
 
-/-- The W27 row of `key30.aks` is not in F1: its folds at levels 2 and 3 use coefficient
-packing. It has each other condition of `Row.Conditions`. -/
-theorem key30W27_conditions : ¬ key30W27.Methods ∧ key30W27.Compressed ∧ key30W27.RingChecks ∧
-    key30W27.Interface ∧ key30W27.Chained := by decide
+/-- The row for the 27-variable witness meets the family, interface and witness-length checks. -/
+theorem key30W27_conditions : key30W27.Conditions := by decide
 
-/-- The W26 row of `key30.aks` is not in F1, for the same levels. It has each other condition
-of `Row.Conditions`. -/
-theorem key30W26_conditions : ¬ key30W26.Methods ∧ key30W26.Compressed ∧ key30W26.RingChecks ∧
-    key30W26.Interface ∧ key30W26.Chained := by decide
+/-- The row for the 26-variable witness meets the family, interface and witness-length checks. -/
+theorem key30W26_conditions : key30W26.Conditions := by decide
 
 end NightstreamFPrime.Spec.Compression.Akita

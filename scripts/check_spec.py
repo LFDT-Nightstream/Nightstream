@@ -20,10 +20,9 @@ The repository has one protocol specification (`AGENTS.md`, Specs). So the scrip
 a tracked file is in a `specs/` folder, when a Markdown file outside SPEC_FILES has "spec" in its
 name, or when a Lean or Rust file cites `spec §`, the citation form of the deleted spec files.
 
-SPEC.md also holds the table of verifier entry points between `<!-- entry-points -->` and
-`<!-- /entry-points -->`. Each public `verify…` function of `crates/nightstream/src/` needs a row,
-and each row cites exactly one pinned theorem of the Lean-emitted premise list PREMISES, or it
-starts with `Open:`. Each claim of PREMISES needs a pin in SPEC.md.
+The verifier table maps each public method to its Rust source, algorithm, pinned model claim,
+open implementation obligation and Akita schedule status. The WASM application uses the memory
+methods. Each claim of the Lean-emitted premise list PREMISES needs a pin in SPEC.md.
 
 Between `<!-- papers -->` and `<!-- /papers -->` SPEC.md lists each cited paper number. A citation
 in PAPER_DOCUMENTS names a protocol paper, a paper from the table or an ePrint number, then in the same sentence a kind
@@ -55,7 +54,30 @@ PARITY_SOURCE = FPRIME / "Export/BoundedDepth/Parity.lean"
 BEGIN, END = "<!-- params -->", "<!-- /params -->"
 ENTRY_BEGIN, ENTRY_END = "<!-- entry-points -->", "<!-- /entry-points -->"
 PREMISES = ARTIFACTS / "nightstream-fprime-premises-v1.tsv"
-ENTRY_FUNCTION = re.compile(r"^\s*pub fn (verify\w*)\(", re.M)
+ENTRY_FUNCTION = re.compile(
+    r'(?:^[ \t]*|(?<=[{;}])[ \t]*)pub\s+(?:(?:const|async|unsafe|extern(?:\s+"[^"]*")?)\s+)*'
+    r'fn\s+(verify\w*)\s*[<(]', re.M)
+INHERENT_IMPL = re.compile(
+    r"^impl(?:<[^{}\n]*>)?\s+(\w+)(?:<[^{}\n]*>)?\s*\{.*?(?=^\S|\Z)", re.M | re.S)
+ENTRY_HEADER = "| Public API | Rust source | Algorithm | Model theorem | Open implementation obligation | Akita schedule admissibility |"
+CIRCUIT = "crates/nightstream/src/circuit.rs"
+MEMORY = "crates/nightstream/src/nebula/proving.rs"
+WASM_APP = "neo_wasm::nebula::WasmApplication"
+FINAL_SCHEDULE = "key20 open, key30 open (conditional 128-bit classical work)"
+ENTRY_POINTS = {
+    "nightstream::Verifier::verify":
+        (CIRCUIT, "6", "Claims.Ivc.verifier_sound", "Rust verifier and exported relation", "Unused"),
+    "nightstream::Verifier::verify_final":
+        (CIRCUIT, "10", "Claims.Final.history_sound_with_akita", "Rust false-acceptance event", FINAL_SCHEDULE),
+    "nightstream::nebula::Verifier::verify":
+        (MEMORY, "8", "Claims.Nebula.memory_sound", "Memory program and round", "Unused"),
+    "nightstream::nebula::Verifier::verify_final":
+        (MEMORY, "8 and 10", "Claims.Final.memory_sound_with_akita",
+         "Memory program, round and Rust false-acceptance event", FINAL_SCHEDULE),
+    WASM_APP:
+        ("crates/neo-wasm/src/nebula.rs", "8 and 10", None,
+         "WASM program and memory round", "Four fixed sizes, final proofs only. key30 open (conditional 128-bit classical work)"),
+}
 SPEC_FILES = {"SPEC.md", "scripts/gpuscope/SPEC.md"}
 OLD_CITATION = re.compile(r"[Ss]pec §")
 PAPERS_BEGIN, PAPERS_END = "<!-- papers -->", "<!-- /papers -->"
@@ -391,32 +413,66 @@ def path_errors(text):
                    f"{', '.join(rel(base) or '.' for base in BASES)}")
 
 
+def verifier_methods(source):
+    methods = list(ENTRY_FUNCTION.finditer(source))
+    if methods:
+        blocks = list(INHERENT_IMPL.finditer(source))
+        for method in methods:
+            owner = next((block[1] for block in blocks if block.start() <= method.start() < block.end()), None)
+            yield f"{owner}::{method[1]}" if owner else method[1]
+
+
 def entry_point_errors(text):
-    """Each public verifier of the `nightstream` crate has one row, and each row has one pinned
-    theorem of the premise list or starts with `Open:`."""
     if text.count(ENTRY_BEGIN) != 1 or text.count(ENTRY_END) != 1:
         yield f"SPEC.md needs one {ENTRY_BEGIN} … {ENTRY_END} table"
         return
-    rows = {}
-    for line in text.split(ENTRY_BEGIN)[1].split(ENTRY_END)[0].splitlines():
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        found = re.match(r"`(crates/[^`]+)`, (?:`(\w+)`)?", cells[0])
-        if len(cells) == 3 and found:
-            rows[(found.group(1), found.group(2))] = cells[2]
+    table = text.split(ENTRY_BEGIN)[1].split(ENTRY_END)[0].strip().splitlines()
+    if table[:2] != [ENTRY_HEADER, "|---|---|---|---|---|---|"]:
+        yield "verifier entry-point table needs its six column headings"
+        return
+    seen = set()
     listed = claims()
-    for (path, name), theorem in rows.items():
-        pins = PIN.findall(theorem)
-        if theorem.startswith("Open:"):
+    for line in table[2:]:
+        cells = [cell.strip() for cell in line.strip().split("|")]
+        if len(cells) != 8 or cells[0] or cells[-1]:
+            yield f"malformed verifier entry-point row: {line}"
             continue
-        if len(pins) != 1:
-            yield f"entry point `{path}` `{name}` needs exactly one pinned theorem, or `Open:`"
-        elif pins[0][0] not in listed:
-            yield (f"`{pins[0][0]}` of entry point `{path}` `{name}` is not in {rel(PREMISES)}: "
-                   "add it to tests/PremiseCensus.lean")
-    for source in sorted((ROOT / "crates/nightstream/src").rglob("*.rs")):
-        for name in ENTRY_FUNCTION.findall(source.read_text(encoding="utf-8")):
-            if (rel(source), name) not in rows:
-                yield f"`{rel(source)}` `{name}` is a public verifier without an entry-point row"
+        _, api, source, algorithm, model, obligation, schedule, _ = cells
+        name = api.removeprefix("`").removesuffix("`")
+        if name not in ENTRY_POINTS or api != f"`{name}`":
+            yield f"unknown verifier entry point {api}"
+            continue
+        if name in seen:
+            yield f"duplicate entry point {api}"
+        seen.add(name)
+        path, number, claim, required, admissibility = ENTRY_POINTS[name]
+        if source != f"`{path}`" or algorithm != number:
+            yield f"{api} must cite `{path}` and algorithm {number}"
+        if claim is None:
+            if model != "No WASM instance":
+                yield f"{api} has no WASM model instance"
+        else:
+            pin = PIN.fullmatch(model)
+            if not pin or pin.group(1) != claim or claim not in listed:
+                yield f"{api} must cite the pinned model theorem `{claim}` from {rel(PREMISES)}"
+        if obligation != required:
+            yield f"{api} must list the open implementation obligation: {required}"
+        if schedule != admissibility:
+            yield f"{api} must list Akita schedule admissibility: {admissibility}"
+    for name in sorted(ENTRY_POINTS.keys() - seen):
+        yield f"missing verifier entry point `{name}`"
+    wasm_source = ROOT / ENTRY_POINTS[WASM_APP][0]
+    if not re.search(r"^pub\s+struct\s+WasmApplication\b", wasm_source.read_text(encoding="utf-8"), re.M):
+        yield f"`{rel(wasm_source)}` no longer defines the listed `{WASM_APP}`"
+    expected = {(row[0], "::".join(api.rsplit("::", 2)[-2:])) for api, row in ENTRY_POINTS.items() if api != WASM_APP}
+    actual = {(rel(source), method)
+              for crate in ("nightstream", "neo-wasm")
+              for source in (ROOT / "crates" / crate / "src").rglob("*.rs")
+              for method in verifier_methods(source.read_text(encoding="utf-8"))}
+    for path, method in sorted(actual - expected):
+        yield f"`{path}` `{method}` is a public verifier without a reviewed model theorem"
+    for path, method in sorted(expected - actual):
+        yield f"`{path}` no longer defines the listed public verifier `{method}`"
 
 
 def tracked_files():
@@ -474,7 +530,7 @@ def main():
     if errors or repository:
         sys.exit(f"spec: {len(errors) + len(repository)} errors")
     print(f"spec: {args.spec.name} has well-formed pins, a pin for each of the {len(claims())} claims, "
-          "existing paths, a current parameters table and a row for each cited paper number, and no "
+          "reviewed verifier rows, existing paths, a current parameters table and cited paper rows, and no "
           "other spec file or `spec §` citation exists")
 
 

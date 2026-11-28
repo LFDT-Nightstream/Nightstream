@@ -1,0 +1,50 @@
+diff --git a/crates/akita-config/src/proof_optimized/fp64.rs b/crates/akita-config/src/proof_optimized/fp64.rs
+index 139bc4c7..e5cf9413 100644
+--- a/crates/akita-config/src/proof_optimized/fp64.rs
++++ b/crates/akita-config/src/proof_optimized/fp64.rs
+@@ -54,3 +54,26 @@ impl_proof_optimized_preset!(
+ impl crate::recursive_commitment::RecursiveScheduleConfig for Dense {
+     const RECURSIVE_SCHEDULE_FAMILY_NAME: &'static str = "fp64_dense_recursive";
+ }
++
++/// Quartic scalar field in the cyclotomic basis.
++pub type QuarticExtensionField = FpExt4<Field>;
++
++/// Dense fp64 preset with quartic evaluation.
++#[derive(Clone, Copy, Debug, Default)]
++pub struct QuarticDense;
++
++impl_proof_optimized_preset!(
++    QuarticDense,
++    Field,
++    QuarticExtensionField,
++    akita_params::SisModulusProfileId::Q64Offset59,
++    64,
++    64,
++    source = balanced_digits,
++    schedule_family = "fp64_quartic_dense",
++    ring_dimension_schedule = ADAPTIVE_RING_DIMENSION_SCHEDULE
++);
++
++impl crate::recursive_commitment::RecursiveScheduleConfig for QuarticDense {
++    const RECURSIVE_SCHEDULE_FAMILY_NAME: &'static str = "fp64_quartic_dense_recursive";
++}
+diff --git a/crates/akita-planner/src/generated_families.rs b/crates/akita-planner/src/generated_families.rs
+index 9758299a..9dc3cf1f 100644
+--- a/crates/akita-planner/src/generated_families.rs
++++ b/crates/akita-planner/src/generated_families.rs
+@@ -847,6 +847,14 @@ pub const ALL_GENERATED_FAMILIES: &[GeneratedFamily] = &[
+         no_grouped_requests,
+         ChunkedWitnessCfg::default_non_chunked()
+     ),
++    family_row!(
++        recursive,
++        &[],
++        RecursiveCommitmentConfig<fp64::QuarticDense>,
++        fp64::QuarticDense,
++        no_grouped_requests,
++        ChunkedWitnessCfg::default_non_chunked()
++    ),
+     family_row!(
+         FP64_ONEHOT_KEYS,
+         fp64::OneHot,

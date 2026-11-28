@@ -1,4 +1,5 @@
 import NightstreamFPrime.Lifecycle.RandomOracle.Fork
+import NightstreamFPrime.Lifecycle.RandomOracle.SelectedQueries
 
 /-! The uniqueness step of the random-oracle chain for any fold transcript `Schedule`: the step
 that `RandomOracleUniqueness` states for the one-circuit fold, on a fork `Fork.Game`.
@@ -553,6 +554,14 @@ theorem worst_error_le
     game.messages _ fun _ false_ => hits_mono (fun challenge _ member =>
       ⟨_, extends_point _ _ challenge, member⟩) false_).trans_eq (by rw [Nat.cast_add_one])
 
+theorem worst_selected_le
+    (degreeCovers : ∀ pair statement, (source pair statement).toVerifierInput.sumcheckDegreeBound ≤ width) :
+    (𝔼 oracle, if FalseFor game adversary source (worst game adversary source (forkIndex game adversary oracle) oracle) oracle
+      then (1:ℝ) else 0) ≤ SelectedQueries.price adversary game.statement game.messages :=
+  SelectedQueries.family_le adversary game.statement game.messages (worstBad game adversary source)
+    (worstBad_local game adversary source) (worstBad_mass_le game adversary source degreeCovers) _
+    fun _ false_ => hits_mono (fun challenge _ member => ⟨_, extends_point _ _ challenge, member⟩) false_
+
 noncomputable def agreeChance (oracle : Oracle) : ℝ :=
   testChance game adversary source (forkIndex game adversary oracle) oracle
       (worst game adversary source (forkIndex game adversary oracle) oracle) /
@@ -696,7 +705,7 @@ theorem source_error_le
     {queries : Nat} (bounded : adversary.QueryBound queries) :
     𝔼 oracle, ∑ retries, weight game adversary oracle retries *
         (if Fails oracle retries then 1 else 0) ≤
-      ((queries + 1 : Nat) : ℝ) * IndependentExecution.testError schedule.shape width +
+      min (((queries + 1 : Nat) : ℝ) * IndependentExecution.testError schedule.shape width) (SelectedQueries.price adversary game.statement game.messages) +
         collisionChance game adversary witnessOf + startChance game adversary := by
   have pointwise (oracle : Oracle) (retries : Retries) :
       weight game adversary oracle retries * (if Fails oracle retries then 1 else 0) ≤
@@ -761,7 +770,7 @@ theorem source_error_le
   have agreement :
       𝔼 oracle, retryMass game adversary oracle (Valid game adversary oracle) *
           agreeChance game adversary source oracle ≤
-        ((queries + 1 : Nat) : ℝ) * IndependentExecution.testError schedule.shape width := by
+        min (((queries + 1 : Nat) : ℝ) * IndependentExecution.testError schedule.shape width) (SelectedQueries.price adversary game.statement game.messages) := by
     simp only [agreeChance, ← mul_div_assoc, sum_success game adversary bounded
       (fun index oracle => testChance game adversary source index oracle
         (worst game adversary source index oracle))]
@@ -769,7 +778,7 @@ theorem source_error_le
     refine (Finset.sum_le_sum fun index _ => resampled_le game adversary source index).trans ?_
     rw [← Finset.expect_sum_comm]
     exact (Finset.expect_le_expect fun oracle _ => collapse oracle).trans
-      (worst_error_le game adversary source degreeCovers bounded)
+      (le_min (worst_error_le game adversary source degreeCovers bounded) (worst_selected_le game adversary source degreeCovers))
   linarith
 
 end Test
@@ -825,7 +834,7 @@ noncomputable def statisticalError (queries : Nat) : ℝ :=
 /-- `RandomOracleKnowledge.knowledge_error_le` on any schedule: a successful run extracts
 (`Extracts`, weighted by the retry law), except with the statistical error, the mismatch bound
 `mismatch` of the fork step, and the collision and start chances of the uniqueness step. -/
-theorem knowledge_error_le (Extracts Fails : Oracle → Retries → Prop)
+theorem knowledge_selected_le (Extracts Fails : Oracle → Retries → Prop)
     (splits : ∀ {oracle retries}, Valid game adversary oracle retries →
       Extracts oracle retries ∨ Fails oracle retries)
     (failsValid : ∀ {oracle retries}, Fails oracle retries →
@@ -845,7 +854,8 @@ theorem knowledge_error_le (Extracts Fails : Oracle → Retries → Prop)
     𝔼 oracle, (if Fork.Succeeds game adversary oracle then (1 : ℝ) else 0) ≤
       𝔼 oracle, ∑ retries, weight game adversary oracle retries *
           (if Extracts oracle retries then 1 else 0) +
-        (statisticalError schedule width queries +
+        (schedule.rhoCount * (((queries + schedule.rhoCount : Nat) : ℝ) * Fork.sampleError) +
+          min (((queries + 1 : Nat) : ℝ) * IndependentExecution.testError schedule.shape width) (SelectedQueries.price adversary game.statement game.messages) +
           (𝔼 oracle, (if Fork.Succeeds game adversary oracle then
               ∑ index, mismatch index oracle else 0) +
             collisionChance game adversary witnessOf + startChance game adversary)) := by
@@ -904,8 +914,35 @@ theorem knowledge_error_le (Extracts Fails : Oracle → Retries → Prop)
     fun oracle (_ : oracle ∈ Finset.univ) =>
     pointwise oracle
   rw [Finset.expect_add_distrib, Finset.expect_add_distrib] at summed
-  unfold statisticalError
   linarith
+
+theorem knowledge_error_le (Extracts Fails : Oracle → Retries → Prop)
+    (splits : ∀ {oracle retries}, Valid game adversary oracle retries →
+      Extracts oracle retries ∨ Fails oracle retries)
+    (failsValid : ∀ {oracle retries}, Fails oracle retries →
+      Valid game adversary oracle retries)
+    (agree : ∀ {oracle retries other otherRetries}, Fails oracle retries →
+      Valid game adversary other otherRetries →
+      game.statement (adversary.run other) = game.statement (adversary.run oracle) →
+      game.start (adversary.run other) = game.start (adversary.run oracle) →
+      witnessOf other otherRetries = witnessOf oracle retries →
+      FalseFor game adversary source (oracle, retries) other)
+    (degreeCovers : ∀ pair statement,
+      (source pair statement).toVerifierInput.sumcheckDegreeBound ≤ width)
+    (mismatch : Fin schedule.rhoCount → Oracle → ℝ)
+    (dominates : ∀ oracle, Fork.Succeeds game adversary oracle → ∀ index,
+      Fork.mismatchChance game adversary index oracle ≤ mismatch index oracle)
+    {queries : Nat} (bounded : adversary.QueryBound queries) :
+    𝔼 oracle, (if Fork.Succeeds game adversary oracle then (1 : ℝ) else 0) ≤
+      𝔼 oracle, ∑ retries, weight game adversary oracle retries *
+          (if Extracts oracle retries then 1 else 0) +
+        (statisticalError schedule width queries +
+          (𝔼 oracle, (if Fork.Succeeds game adversary oracle then
+              ∑ index, mismatch index oracle else 0) +
+            collisionChance game adversary witnessOf + startChance game adversary)) := by
+  have bound := knowledge_selected_le game adversary witnessOf source Extracts Fails splits failsValid agree degreeCovers mismatch dominates bounded
+  unfold statisticalError
+  linarith only [bound, min_le_left (((queries + 1 : Nat) : ℝ) * IndependentExecution.testError schedule.shape width) (SelectedQueries.price adversary game.statement game.messages)]
 
 end Knowledge
 

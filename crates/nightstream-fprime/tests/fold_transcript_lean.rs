@@ -40,6 +40,41 @@ fn lean(index: usize, domain: &[u8]) -> Transcript {
     };
     let domain_chunk = neo_transcript::domain_chunk_v1_2(domain).map(|word| word.as_canonical_u64());
     assert_eq!(absorb(&pieces[0]), domain_chunk);
+    let mut light_coins = Vec::new();
+    if domain == nightstream_fprime::LIGHT_DOMAIN {
+        let mut sponge = neo_transcript::Poseidon2Transcript::new_v1_2();
+        let mut addresses = Vec::new();
+        let mut prefix = 0;
+        for piece in pieces {
+            match piece[0].as_u64().unwrap() {
+                0 => {
+                    let fields: Vec<_> = absorb(piece).into_iter().map(Fq::from_u64).collect();
+                    sponge.absorb_v1_2(&fields);
+                    prefix += fields.len().div_ceil(neo_ccs::crypto::poseidon2::RATE);
+                }
+                1 => {
+                    for _ in 0..reads(piece) {
+                        addresses.push(prefix);
+                        let coin = sponge.read_coin_v1_2();
+                        light_coins.push(coin.value.map(|word| word.as_canonical_u64()));
+                        prefix += usize::from(coin.absorbed_zero_chunk);
+                    }
+                }
+                kind => panic!("unknown transcript piece {kind}"),
+            }
+        }
+        addresses.push(prefix);
+        assert_eq!(addresses.len(), 58);
+        addresses.dedup();
+        assert_eq!(addresses.len(), 34);
+        assert_eq!(
+            sponge
+                .state()
+                .map(|word| word.as_canonical_u64())
+                .as_slice(),
+            words(&transcript[2])
+        );
+    }
     let statement = absorb(&pieces[1]);
     let round_count = reads(&pieces[2]) - 1;
     assert_eq!(pieces.len(), 3 + 2 * round_count + 1);
@@ -60,7 +95,7 @@ fn lean(index: usize, domain: &[u8]) -> Transcript {
         .collect();
     let prior = neo_transcript::prior_digest_v1_2(&fields).map(|word| word.as_canonical_u64());
     assert_eq!(statement[..4], prior, "the prior digest of the public input");
-    Transcript {
+    let transcript = Transcript {
         commitment: statement[4..4 + COMMITMENT_WORDS].to_vec(),
         public_input,
         children: statement[4 + COMMITMENT_WORDS + PUBLIC_WORDS..].to_vec(),
@@ -73,7 +108,29 @@ fn lean(index: usize, domain: &[u8]) -> Transcript {
             .map(words)
             .collect(),
         state: words(&transcript[2]),
+    };
+    if domain == nightstream_fprime::LIGHT_DOMAIN {
+        let derive = |rounds: &[Vec<[u64; 2]>]| {
+            derive_light_transcript(
+                &transcript.commitment,
+                &transcript.public_input,
+                rounds,
+                &transcript.output,
+            )
+            .unwrap()
+        };
+        let original = derive(&transcript.rounds);
+        assert_eq!(original.round_point(), &light_coins[round_count + 1..]);
+        assert_eq!(original, derive(&transcript.rounds));
+        let mut changed = transcript.rounds.clone();
+        let middle = changed.len() / 2;
+        changed[middle][0][0] ^= 1;
+        let other = derive(&changed);
+        assert_eq!(original.round_point()[..middle], other.round_point()[..middle]);
+        assert_ne!(original.round_point()[middle], other.round_point()[middle]);
+        assert_ne!(original.outgoing_state(), other.outgoing_state());
     }
+    transcript
 }
 
 fn other_lengths(words: &[u64]) -> [Vec<u64>; 2] {

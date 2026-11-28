@@ -1,0 +1,414 @@
+diff --git a/crates/akita-challenges/src/config.rs b/crates/akita-challenges/src/config.rs
+index 8f0e444e..346a707d 100644
+--- a/crates/akita-challenges/src/config.rs
++++ b/crates/akita-challenges/src/config.rs
+@@ -204,6 +204,21 @@ impl SparseChallengeConfig {
+         }
+     }
+ 
++    /// Nightstream P64 quartic evaluation profile.
++    pub fn p64_quartic(ring_d: usize) -> Option<Self> {
++        Some(match ring_d {
++            64 => D64_TERMINAL_L2_CONFIG,
++            128 => Self::pm1_only(37),
++            256 => Self::pm1_only(27),
++            512 => Self {
++                count_pm1: 20,
++                count_pm2: 1,
++            },
++            1024 => Self::pm1_only(18),
++            _ => return None,
++        })
++    }
++
+     /// Production ladder entry for ring degree `ring_d`, if defined.
+     #[inline]
+     #[must_use]
+diff --git a/crates/akita-challenges/src/sampler/stream.rs b/crates/akita-challenges/src/sampler/stream.rs
+index e6cfd6bc..a59f2ae3 100644
+--- a/crates/akita-challenges/src/sampler/stream.rs
++++ b/crates/akita-challenges/src/sampler/stream.rs
+@@ -627,9 +627,13 @@ fn binomial(n: usize, k: usize) -> Result<u128, AkitaError> {
+     let mut value = 1u128;
+     for i in 0..k {
+         // `value * (n - i)` is divisible by `i + 1` at every step.
+-        value = value
+-            .checked_mul((n - i) as u128)
+-            .map(|product| product / (i as u128 + 1))
++        let (numerator, denominator) = (n - i, i + 1);
++        let (mut a, mut b) = (numerator, denominator);
++        while b != 0 {
++            (a, b) = (b, a % b);
++        }
++        value = (value / (denominator / a) as u128)
++            .checked_mul((numerator / a) as u128)
+             .ok_or_else(|| AkitaError::InvalidSetup("sparse binomial overflow".into()))?;
+     }
+     Ok(value)
+diff --git a/crates/akita-challenges/tests/p64_quartic.rs b/crates/akita-challenges/tests/p64_quartic.rs
+new file mode 100644
+index 00000000..90672d83
+--- /dev/null
++++ b/crates/akita-challenges/tests/p64_quartic.rs
+@@ -0,0 +1,23 @@
++use akita_challenges::{FoldChallengeDrawDomain, FoldChallengeFamily, SparseChallengeConfig};
++
++#[test]
++fn direct_quartic_challenges_decode_the_full_admitted_width() {
++    for (d, bits) in [(64, 142), (128, 144), (256, 147), (512, 148), (1024, 145)] {
++        let config = SparseChallengeConfig::p64_quartic(d).unwrap();
++        let family =
++            FoldChallengeFamily::new(FoldChallengeDrawDomain::EvaluationTrace, d, config, None)
++                .unwrap();
++        let stream = family.stream(1).unwrap();
++        assert_eq!(stream.set_bits(), bits);
++        assert_eq!(stream.candidate_bits(), bits as usize);
++        let first = stream
++            .decode(&vec![0; stream.message_len()])
++            .unwrap()
++            .unwrap();
++        let last = stream
++            .decode(&vec![u8::MAX; stream.message_len()])
++            .unwrap()
++            .unwrap();
++        assert_ne!(first, last);
++    }
++}
+diff --git a/crates/akita-config/src/proof_optimized.rs b/crates/akita-config/src/proof_optimized.rs
+index 38db7b6b..2c307409 100644
+--- a/crates/akita-config/src/proof_optimized.rs
++++ b/crates/akita-config/src/proof_optimized.rs
+@@ -174,6 +174,10 @@ macro_rules! impl_proof_optimized_preset {
+             fn ring_challenge_config(
+                 d: usize,
+             ) -> Result<akita_challenges::SparseChallengeConfig, akita_error::AkitaError> {
++                if $family == akita_params::SisModulusProfileId::Q64Offset59 && Self::EXT_DEGREE == 4 {
++                    return akita_challenges::SparseChallengeConfig::p64_quartic(d)
++                        .ok_or_else(|| akita_error::AkitaError::InvalidSetup(format!("unsupported P64 quartic challenge dimension {d}")));
++                }
+                 $crate::proof_optimized::proof_optimized_ring_challenge_config(d)
+             }
+ 
+diff --git a/crates/akita-config/src/proof_optimized/fp64.rs b/crates/akita-config/src/proof_optimized/fp64.rs
+index e5cf9413..f98a0d6b 100644
+--- a/crates/akita-config/src/proof_optimized/fp64.rs
++++ b/crates/akita-config/src/proof_optimized/fp64.rs
+@@ -71,7 +71,10 @@ impl_proof_optimized_preset!(
+     64,
+     source = balanced_digits,
+     schedule_family = "fp64_quartic_dense",
+-    ring_dimension_schedule = ADAPTIVE_RING_DIMENSION_SCHEDULE
++    ring_dimension_schedule = akita_schedules::RingDimensionSchedule {
++        potential_a_dimensions: &[64, 128, 256, 512, 1024],
++        ..ADAPTIVE_RING_DIMENSION_SCHEDULE
++    }
+ );
+ 
+ impl crate::recursive_commitment::RecursiveScheduleConfig for QuarticDense {
+diff --git a/crates/akita-params/src/layout/subring_packing_geometry.rs b/crates/akita-params/src/layout/subring_packing_geometry.rs
+index ef34a352..1ff53059 100644
+--- a/crates/akita-params/src/layout/subring_packing_geometry.rs
++++ b/crates/akita-params/src/layout/subring_packing_geometry.rs
+@@ -81,6 +81,19 @@ impl SubringCoefficientPackingGeometry {
+         })
+     }
+ 
++    /// Bind the scheduled challenge shell to this packing geometry.
++    pub fn with_challenge(mut self, config: SparseChallengeConfig) -> Result<Self, AkitaError> {
++        if config != self.fold_challenge_config
++            && Some(config) != SparseChallengeConfig::p64_quartic(self.challenge_subring_dimension)
++        {
++            return Err(AkitaError::InvalidSetup(
++                "unsupported coefficient-packing challenge shell".into(),
++            ));
++        }
++        self.fold_challenge_config = config;
++        Ok(self)
++    }
++
+     /// Extension degree `k = [E:K]`.
+     #[must_use]
+     pub const fn extension_degree(self) -> usize {
+diff --git a/crates/akita-params/src/schedule.rs b/crates/akita-params/src/schedule.rs
+index 8e1a42ac..75e9e395 100644
+--- a/crates/akita-params/src/schedule.rs
++++ b/crates/akita-params/src/schedule.rs
+@@ -822,7 +822,10 @@ fn validate_level_opening_execution(
+                 "coefficient packing requires the L-infinity A security route".into(),
+             ));
+         }
+-        if group.fold_challenge_config != expected {
++        if group.fold_challenge_config != expected
++            && Some(group.fold_challenge_config)
++                != akita_challenges::SparseChallengeConfig::p64_quartic(challenge_subring_dimension)
++        {
+             return Err(AkitaError::InvalidSetup(
+                 "coefficient packing requires its audited production challenge family".into(),
+             ));
+diff --git a/crates/akita-planner/src/planner/root_openings.rs b/crates/akita-planner/src/planner/root_openings.rs
+index 360d350c..7d69d644 100644
+--- a/crates/akita-planner/src/planner/root_openings.rs
++++ b/crates/akita-planner/src/planner/root_openings.rs
+@@ -23,8 +23,8 @@ pub(crate) fn smallest_witness_root_candidates(
+         let index = indices[0];
+         let profile = key.precommitteds[index];
+         let mut admitted = Vec::new();
+-        for opening in PlannerOpeningCandidate::coefficient_packing_domain(
+-            policy.claim_ext_degree,
++        for opening in PlannerOpeningCandidate::packing_domain_for_policy(
++            policy,
+             CommitmentRingDims {
+                 inner: profile.inner.matrix.ring_dimension(),
+                 outer: profile.outer.matrix.ring_dimension(),
+diff --git a/crates/akita-planner/src/schedule_params/candidate/opening.rs b/crates/akita-planner/src/schedule_params/candidate/opening.rs
+index 026e6bcd..cc50ac0c 100644
+--- a/crates/akita-planner/src/schedule_params/candidate/opening.rs
++++ b/crates/akita-planner/src/schedule_params/candidate/opening.rs
+@@ -17,6 +17,36 @@ impl PlannerOpeningCandidate {
+         Self::EvaluationTrace { challenge_config }
+     }
+ 
++    pub(crate) fn packing_for_policy(self, policy: &PlannerPolicy) -> Result<Self, AkitaError> {
++        let Self::SubringCoefficientPacking { geometry } = self else {
++            return Ok(self);
++        };
++        if !policy.uses_p64_quartic_challenges() {
++            return Ok(self);
++        }
++        let shell = SparseChallengeConfig::p64_quartic(geometry.challenge_subring_dimension())
++            .ok_or_else(|| {
++                AkitaError::InvalidSetup("unsupported quartic packing dimension".into())
++            })?;
++        Ok(Self::SubringCoefficientPacking {
++            geometry: geometry.with_challenge(shell)?,
++        })
++    }
++
++    pub(crate) fn packing_domain_for_policy(
++        policy: &PlannerPolicy,
++        dimensions: CommitmentRingDims,
++    ) -> Result<Vec<Self>, AkitaError> {
++        Self::coefficient_packing_domain(policy.claim_ext_degree, dimensions)?
++            .into_iter()
++            .filter(|candidate| {
++                !policy.uses_p64_quartic_challenges()
++                    || candidate.challenge_dimension(dimensions.d_a()) >= 128
++            })
++            .map(|candidate| candidate.packing_for_policy(policy))
++            .collect()
++    }
++
+     /// Enumerate the fixed production packing domain for one role tuple.
+     pub(crate) fn coefficient_packing_domain(
+         extension_degree: usize,
+@@ -115,7 +145,16 @@ impl PlannerOpeningCandidate {
+                     .into(),
+             )
+         })?;
+-        if self != expected {
++        if let Self::SubringCoefficientPacking {
++            geometry: reference,
++        } = expected
++        {
++            reference.with_challenge(geometry.fold_challenge_config())?;
++        }
++        if self.method() != expected.method()
++            || geometry.extension_degree() != extension_degree
++            || geometry.a_ring_dimension() != dimensions.d_a()
++        {
+             return Err(AkitaError::InvalidSetup(
+                 "planner opening candidate disagrees with its checked geometry".into(),
+             ));
+diff --git a/crates/akita-planner/src/schedule_params/candidate/recursive.rs b/crates/akita-planner/src/schedule_params/candidate/recursive.rs
+index 82f8853c..5e058205 100644
+--- a/crates/akita-planner/src/schedule_params/candidate/recursive.rs
++++ b/crates/akita-planner/src/schedule_params/candidate/recursive.rs
+@@ -626,8 +626,7 @@ fn append_selective_l2_candidates(
+     let (false, Some(source_moment)) = (seeds.is_empty(), source_moment) else {
+         return Ok(());
+     };
+-    let Some(l2_challenge) = akita_challenges::selective_l2_challenge_config(dimensions.d_a())
+-    else {
++    let Some(l2_challenge) = policy.recursive_l2_challenge(dimensions.d_a()) else {
+         return Ok(());
+     };
+     let fold_basis = 1usize
+diff --git a/crates/akita-planner/src/schedule_params/candidate/recursive/oracle.rs b/crates/akita-planner/src/schedule_params/candidate/recursive/oracle.rs
+index d5098847..7015c70d 100644
+--- a/crates/akita-planner/src/schedule_params/candidate/recursive/oracle.rs
++++ b/crates/akita-planner/src/schedule_params/candidate/recursive/oracle.rs
+@@ -63,8 +63,9 @@ fn independently_enumerated_l2_candidates(
+     let Some(source_moment) = context.source_moment else {
+         return Ok(Vec::new());
+     };
+-    let Some(l2_challenge) =
+-        akita_challenges::selective_l2_challenge_config(request.dimensions.d_a())
++    let Some(l2_challenge) = request
++        .policy
++        .recursive_l2_challenge(request.dimensions.d_a())
+     else {
+         return Ok(Vec::new());
+     };
+diff --git a/crates/akita-planner/src/schedule_params/suffix_dp/candidates.rs b/crates/akita-planner/src/schedule_params/suffix_dp/candidates.rs
+index 03100839..17939fb9 100644
+--- a/crates/akita-planner/src/schedule_params/suffix_dp/candidates.rs
++++ b/crates/akita-planner/src/schedule_params/suffix_dp/candidates.rs
+@@ -154,9 +154,8 @@ fn opening_work_domain(
+                 .into_iter()
+                 .collect()
+         } else {
+-            crate::schedule_params::PlannerOpeningCandidate::coefficient_packing_domain(
+-                policy.claim_ext_degree,
+-                dimensions,
++            crate::schedule_params::PlannerOpeningCandidate::packing_domain_for_policy(
++                policy, dimensions,
+             )?
+         };
+         let root_precommit_products = if !packing_domain.is_empty() {
+@@ -272,7 +271,8 @@ fn guided_opening(
+         )?
+         .ok_or_else(|| {
+             AkitaError::InvalidSetup("adapted opening is outside the current packing domain".into())
+-        })?,
++        })?
++        .packing_for_policy(policy)?,
+     };
+     if opening.challenge_config() != constraint.fold_challenge_config() {
+         return Err(AkitaError::InvalidSetup(
+diff --git a/crates/akita-planner/src/schedule_params/suffix_dp/precommit_openings.rs b/crates/akita-planner/src/schedule_params/suffix_dp/precommit_openings.rs
+index 889fcfbf..ad38c9a7 100644
+--- a/crates/akita-planner/src/schedule_params/suffix_dp/precommit_openings.rs
++++ b/crates/akita-planner/src/schedule_params/suffix_dp/precommit_openings.rs
+@@ -30,8 +30,8 @@ pub(crate) fn packing_precommit_opening_products(
+         .iter()
+         .map(|indices| {
+             let profile = &key.precommitteds[indices[0]];
+-            PlannerOpeningCandidate::coefficient_packing_domain(
+-                policy.claim_ext_degree,
++            PlannerOpeningCandidate::packing_domain_for_policy(
++                policy,
+                 CommitmentRingDims {
+                     inner: profile.inner.matrix.ring_dimension(),
+                     outer: profile.outer.matrix.ring_dimension(),
+diff --git a/crates/akita-schedules/src/artifact.rs b/crates/akita-schedules/src/artifact.rs
+index 1af02bbe..c9ff9842 100644
+--- a/crates/akita-schedules/src/artifact.rs
++++ b/crates/akita-schedules/src/artifact.rs
+@@ -188,7 +188,7 @@ impl ValidatedScheduleCatalog {
+         let mut resolved = Vec::with_capacity(rows.len());
+         for (profiles, schedule) in rows {
+             let row = ResolvedScheduleRow::try_new(profiles, schedule, policy)?;
+-            validate_schedule_challenge_hooks(row.schedule(), &ring_challenge_config)?;
++            validate_schedule_challenge_hooks(row.schedule(), policy, &ring_challenge_config)?;
+             resolved.push(row);
+         }
+         resolved.sort_by_key(|row| row.selection().row_digest);
+@@ -384,7 +384,7 @@ impl ValidatedScheduleCatalog {
+             ));
+         }
+         for row in &self.rows_by_digest {
+-            validate_schedule_challenge_hooks(row.schedule(), &ring_challenge_config)?;
++            validate_schedule_challenge_hooks(row.schedule(), policy, &ring_challenge_config)?;
+         }
+         Ok(())
+     }
+@@ -824,6 +824,7 @@ fn catalog_digest(
+ 
+ fn validate_schedule_challenge_hooks(
+     schedule: &FoldSchedule,
++    policy: &PlannerPolicy,
+     ring_challenge_config: &impl Fn(usize) -> Result<SparseChallengeConfig, AkitaError>,
+ ) -> Result<(), AkitaError> {
+     let validate = |actual: SparseChallengeConfig,
+@@ -834,17 +835,12 @@ fn validate_schedule_challenge_hooks(
+         let expected = match method {
+             akita_params::OpeningMethod::SubringCoefficientPacking {
+                 challenge_subring_dimension,
+-            } => SparseChallengeConfig::production_for_ring_dim(challenge_subring_dimension)
+-                .ok_or_else(|| {
+-                    AkitaError::InvalidSetup(format!(
+-                        "{position} uses unsupported challenge subring D={challenge_subring_dimension}"
+-                    ))
+-                })?,
++            } => ring_challenge_config(challenge_subring_dimension)?,
+             akita_params::OpeningMethod::EvaluationTrace if uses_l2 => {
+                 let challenge = if position == ScheduleGroupPosition::Terminal {
+                     akita_challenges::terminal_l2_challenge_config(ring_dimension)
+                 } else {
+-                    akita_challenges::selective_l2_challenge_config(ring_dimension)
++                    policy.recursive_l2_challenge(ring_dimension)
+                 };
+                 challenge.ok_or_else(|| {
+                     AkitaError::InvalidSetup(format!(
+@@ -852,9 +848,7 @@ fn validate_schedule_challenge_hooks(
+                     ))
+                 })?
+             }
+-            akita_params::OpeningMethod::EvaluationTrace => {
+-                ring_challenge_config(ring_dimension)?
+-            }
++            akita_params::OpeningMethod::EvaluationTrace => ring_challenge_config(ring_dimension)?,
+         };
+         if actual != expected {
+             return Err(AkitaError::InvalidSetup(format!(
+diff --git a/crates/akita-schedules/src/runtime.rs b/crates/akita-schedules/src/runtime.rs
+index 6d5335e3..07a9f673 100644
+--- a/crates/akita-schedules/src/runtime.rs
++++ b/crates/akita-schedules/src/runtime.rs
+@@ -220,6 +220,22 @@ pub struct PlannerPolicy {
+ }
+ 
+ impl PlannerPolicy {
++    pub fn uses_p64_quartic_challenges(&self) -> bool {
++        self.sis_modulus_profile == SisModulusProfileId::Q64Offset59 && self.claim_ext_degree == 4
++    }
++
++    pub fn recursive_l2_challenge(
++        &self,
++        d: usize,
++    ) -> Option<akita_challenges::SparseChallengeConfig> {
++        if self.uses_p64_quartic_challenges() {
++            return (d == 64)
++                .then(|| akita_challenges::SparseChallengeConfig::p64_quartic(d))
++                .flatten();
++        }
++        akita_challenges::selective_l2_challenge_config(d)
++    }
++
+     /// Number of physical witness chunks active at one fold level.
+     pub const fn chunks_at_level(&self, fold_level: usize) -> usize {
+         if self.witness_chunk.uses_multi_chunk()
+diff --git a/crates/akita-types/src/proof/fold_challenges.rs b/crates/akita-types/src/proof/fold_challenges.rs
+index 6f56a13a..cc10b312 100644
+--- a/crates/akita-types/src/proof/fold_challenges.rs
++++ b/crates/akita-types/src/proof/fold_challenges.rs
+@@ -58,13 +58,8 @@ where
+                 E::DEGREE,
+                 params.inner_commit_matrix_params().ring_dimension(),
+                 challenge_subring_dimension,
+-            )?;
+-            if family.config() != geometry.fold_challenge_config() {
+-                return Err(AkitaError::InvalidSetup(
+-                    "coefficient-packing challenge config is not the audited production family"
+-                        .into(),
+-                ));
+-            }
++            )?
++            .with_challenge(family.config())?;
+             Some(geometry)
+         }
+     };
+diff --git a/crates/akita-types/src/proof/ring_relation.rs b/crates/akita-types/src/proof/ring_relation.rs
+index 6487e891..7fd7a3b2 100644
+--- a/crates/akita-types/src/proof/ring_relation.rs
++++ b/crates/akita-types/src/proof/ring_relation.rs
+@@ -452,7 +452,8 @@ impl<F: Field + CanonicalEncoding> RingRelationInstance<F> {
+                         self.extension_degree,
+                         group_params.inner_commit_matrix_params().ring_dimension(),
+                         challenge_subring_dimension,
+-                    )?;
++                    )?
++                    .with_challenge(group_params.fold_challenge_config())?;
+                     if actual != expected {
+                         return Err(AkitaError::InvalidSetup(
+                             "relation opening geometry disagrees with the schedule".into(),

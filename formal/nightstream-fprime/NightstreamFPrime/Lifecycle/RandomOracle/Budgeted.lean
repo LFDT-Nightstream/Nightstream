@@ -285,10 +285,7 @@ theorem miss_le (budget : Nat) (positive : 0 < budget) {oracle : Oracle}
   linarith
 
 include uniform in
-/-- `Uniqueness.knowledge_error_le` for the budgeted extractor: a successful run whose budgeted
-answer does not extract has probability at most the ideal knowledge error `error` plus
-`rhoCount · (Q + rhoCount) / budget`. -/
-theorem failure_le (budget : Nat) (positive : 0 < budget) {Result : Type}
+theorem failure_le_expected (budget : Nat) (positive : 0 < budget) {Result : Type}
     (Extracted : Output → Result → Prop) (answer : Oracle → Retries → Result)
     (fallback : Oracle → Result)
     (extracted : ∀ {oracle retries}, Extracts oracle retries →
@@ -298,13 +295,14 @@ theorem failure_le (budget : Nat) (positive : 0 < budget) {Result : Type}
     (error : ℝ)
     (knowledge : 𝔼 oracle, (if Fork.Succeeds game adversary oracle then (1 : ℝ) else 0) ≤
       𝔼 oracle, ∑ retries, Uniqueness.weight game adversary oracle retries *
-          (if Extracts oracle retries then 1 else 0) + error)
-    {queries : Nat} (bounded : adversary.QueryBound queries) :
+          (if Extracts oracle retries then 1 else 0) + error) :
     𝔼 oracle, 𝔼 tape : Fin budget → Sample,
         (if Fork.Succeeds game adversary oracle ∧ ¬ Extracted (adversary.run oracle)
             (extract game adversary pick answer fallback budget oracle tape) then (1 : ℝ)
           else 0) ≤
-      error + schedule.rhoCount * ((queries + schedule.rhoCount : Nat) : ℝ) / budget := by
+      error + (𝔼 oracle, if Fork.Succeeds game adversary oracle then
+        ∑ index, retryCount (Fork.Hits game adversary index) (Fork.rhoPoint game adversary index oracle) oracle
+        else 0) / budget := by
   let extracting : Oracle → ℝ := fun oracle =>
     ∑ retries, Uniqueness.weight game adversary oracle retries *
       (if Extracts oracle retries then 1 else 0)
@@ -313,7 +311,6 @@ theorem failure_le (budget : Nat) (positive : 0 < budget) {Result : Type}
       ∑ index, retryCount (Fork.Hits game adversary index)
         (Fork.rhoPoint game adversary index oracle) oracle
     else 0
-  have cast : (0 : ℝ) < budget := by exact_mod_cast positive
   have pointwise (oracle : Oracle) :
       𝔼 tape : Fin budget → Sample,
           (if Fork.Succeeds game adversary oracle ∧ ¬ Extracted (adversary.run oracle)
@@ -349,11 +346,33 @@ theorem failure_le (budget : Nat) (positive : 0 < budget) {Result : Type}
   have summed := Finset.expect_le_expect (s := Finset.univ)
     fun oracle (_ : oracle ∈ Finset.univ) => pointwise oracle
   rw [Finset.expect_add_distrib, Finset.expect_sub_distrib, ← Finset.expect_div] at summed
-  have retries := Fork.expected_retries_le game adversary bounded
-  have scaled : (𝔼 oracle, samples oracle) / budget ≤
-      schedule.rhoCount * ((queries + schedule.rhoCount : Nat) : ℝ) / budget :=
-    div_le_div_of_nonneg_right retries cast.le
+  change _ ≤ error + (𝔼 oracle, samples oracle) / budget
   linarith
+
+include uniform in
+/-- `Uniqueness.knowledge_error_le` for the budgeted extractor: a successful run whose budgeted
+answer does not extract has probability at most the ideal knowledge error `error` plus
+`rhoCount · (Q + rhoCount) / budget`. -/
+theorem failure_le (budget : Nat) (positive : 0 < budget) {Result : Type}
+    (Extracted : Output → Result → Prop) (answer : Oracle → Retries → Result)
+    (fallback : Oracle → Result)
+    (extracted : ∀ {oracle retries}, Extracts oracle retries →
+      Extracted (adversary.run oracle) (answer oracle retries))
+    (succeedsOf : ∀ {oracle retries}, Extracts oracle retries →
+      Fork.Succeeds game adversary oracle)
+    (error : ℝ)
+    (knowledge : 𝔼 oracle, (if Fork.Succeeds game adversary oracle then (1 : ℝ) else 0) ≤
+      𝔼 oracle, ∑ retries, Uniqueness.weight game adversary oracle retries *
+          (if Extracts oracle retries then 1 else 0) + error)
+    {queries : Nat} (bounded : adversary.QueryBound queries) :
+    𝔼 oracle, 𝔼 tape : Fin budget → Sample,
+        (if Fork.Succeeds game adversary oracle ∧ ¬ Extracted (adversary.run oracle)
+            (extract game adversary pick answer fallback budget oracle tape) then (1 : ℝ)
+          else 0) ≤
+      error + schedule.rhoCount * ((queries + schedule.rhoCount : Nat) : ℝ) / budget :=
+  (failure_le_expected game adversary pick Extracts uniform budget positive Extracted answer fallback
+    extracted succeedsOf error knowledge).trans (add_le_add_right
+    (div_le_div_of_nonneg_right (Fork.expected_retries_le game adversary bounded) (Nat.cast_nonneg budget)) error)
 
 end Bounds
 

@@ -336,7 +336,7 @@ theorem base_mem_retrySets {oracle : Oracle} (succeeds : Succeeds game adversary
   rw [Function.update_eq_self]
   exact ⟨succeeds, rfl⟩
 
-private theorem sum_hits (index : Fin schedule.rhoCount)
+theorem sum_hits (index : Fin schedule.rhoCount)
     (term : Point schedule width → Oracle → ℝ) (oracle : Oracle) :
     (∑ target, if Hits game adversary index target oracle then term target oracle else 0) =
       if Succeeds game adversary oracle then
@@ -346,15 +346,14 @@ private theorem sum_hits (index : Fin schedule.rhoCount)
     exact (Finset.sum_ite_eq Finset.univ _ _).trans (ite_eq_left (Finset.mem_univ _))
   · simp [Hits, succeeds]
 
-/-- `RandomOracleExtraction.fork_failure_le` on any schedule: a successful run whose retry
-family is invalid has probability at most `rhoCount · (Q + rhoCount) · sampleError` plus the
-expected chance that a retry moves the start claim. -/
-theorem fork_failure_le {queries : Nat} (bounded : adversary.QueryBound queries) :
+theorem fork_failure_le_of_repeat (repeatBound : Fin schedule.rhoCount → ℝ)
+    (bounded : ∀ index, (𝔼 oracle, ∑ target, if Hits game adversary index target oracle then
+      repeatChance (Hits game adversary index) scalar target oracle else 0) ≤ repeatBound index) :
     𝔼 oracle, (if Succeeds game adversary oracle then
         ∑ retries, retryWeight (retrySets game adversary oracle) retries *
           (if ∀ index, ForkValid game adversary oracle retries index then 0 else 1)
       else 0) ≤
-      schedule.rhoCount * (((queries + schedule.rhoCount : Nat) : ℝ) * sampleError) +
+      (∑ index, repeatBound index) +
         𝔼 oracle, (if Succeeds game adversary oracle then
           ∑ index, mismatchChance game adversary index oracle else 0) := by
   have pointwise (oracle : Oracle) :
@@ -420,16 +419,25 @@ theorem fork_failure_le {queries : Nat} (bounded : adversary.QueryBound queries)
             ∑ index, mismatchChance game adversary index oracle else 0) := by
       rw [Finset.expect_add_distrib, Finset.expect_sum_comm]
       simp only [sum_hits]
-    _ ≤ ∑ _index : Fin schedule.rhoCount,
-            ((queries + schedule.rhoCount : Nat) : ℝ) * sampleError +
-          𝔼 oracle, (if Succeeds game adversary oracle then
-            ∑ index, mismatchChance game adversary index oracle else 0) := by
-      refine add_le_add (Finset.sum_le_sum fun index _ => ?_) le_rfl
-      exact repeat_le (Hits game adversary index) scalar sampleError fiber_mass_le
+    _ ≤ _ := add_le_add (Finset.sum_le_sum fun index _ => bounded index) le_rfl
+
+/-- `RandomOracleExtraction.fork_failure_le` on any schedule: a successful run whose retry
+family is invalid has probability at most `rhoCount · (Q + rhoCount) · sampleError` plus the
+expected chance that a retry moves the start claim. -/
+theorem fork_failure_le {queries : Nat} (bounded : adversary.QueryBound queries) :
+    𝔼 oracle, (if Succeeds game adversary oracle then
+        ∑ retries, retryWeight (retrySets game adversary oracle) retries *
+          (if ∀ index, ForkValid game adversary oracle retries index then 0 else 1)
+      else 0) ≤
+      schedule.rhoCount * (((queries + schedule.rhoCount : Nat) : ℝ) * sampleError) +
+        𝔼 oracle, (if Succeeds game adversary oracle then
+          ∑ index, mismatchChance game adversary index oracle else 0) := by
+  have loss := fork_failure_le_of_repeat game adversary
+    (fun _ => ((queries + schedule.rhoCount : Nat) : ℝ) * sampleError) fun index =>
+      repeat_le (Hits game adversary index) scalar sampleError fiber_mass_le
         sampleError_nonnegative (normalized_bound game adversary bounded)
         (hits_queried game adversary index)
-    _ = _ := by
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using loss
 
 /-- `fork_failure_le` with each mismatch chance replaced by a larger chance `bound`, such as a
 hash collision between the two runs' outputs. -/

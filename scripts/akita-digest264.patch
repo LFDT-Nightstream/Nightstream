@@ -1,0 +1,499 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 5096ea7b..328abb0f 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -259,6 +259,7 @@ dependencies = [
+  "jolt-field",
+  "jolt-transcript",
+  "sha3",
++ "shake",
+  "spongefish",
+ ]
+ 
+diff --git a/crates/akita-params/src/descriptor_bytes.rs b/crates/akita-params/src/descriptor_bytes.rs
+index afef3a64..7ea22a58 100644
+--- a/crates/akita-params/src/descriptor_bytes.rs
++++ b/crates/akita-params/src/descriptor_bytes.rs
+@@ -5,7 +5,7 @@ use jolt_transcript::DigestHasher;
+ use sha3::Digest;
+ 
+ /// Descriptor schema version for the in-development transcript preamble.
+-pub const AKITA_INSTANCE_DESCRIPTOR_VERSION: u32 = 6;
++pub const AKITA_INSTANCE_DESCRIPTOR_VERSION: u32 = 7;
+ 
+ /// Fixed-size digest used inside the descriptor.
+ pub type DescriptorDigest = [u8; 32];
+diff --git a/crates/akita-prover/src/protocol/prove/fold/mod.rs b/crates/akita-prover/src/protocol/prove/fold/mod.rs
+index 422d700f..9b305d2f 100644
+--- a/crates/akita-prover/src/protocol/prove/fold/mod.rs
++++ b/crates/akita-prover/src/protocol/prove/fold/mod.rs
+@@ -570,6 +570,7 @@ where
+             akita_transcript::send_field_digest(
+                 grinding.state_mut(),
+                 akita_types::FoldSite::NextWitnessInnerStateDigest { level }.id()?,
++                akita_transcript::TerminalBlock::T,
+                 last_block,
+             )?;
+             NextWitnessState::TerminalInnerState(message)
+diff --git a/crates/akita-prover/src/protocol/prove/suffix.rs b/crates/akita-prover/src/protocol/prove/suffix.rs
+index b3aa82ba..b4fc2861 100644
+--- a/crates/akita-prover/src/protocol/prove/suffix.rs
++++ b/crates/akita-prover/src/protocol/prove/suffix.rs
+@@ -328,6 +328,7 @@ where
+                 akita_transcript::send_field_digest(
+                     grinding.state_mut(),
+                     akita_types::FoldSite::TerminalEDigest { level: fold_level }.id()?,
++                    akita_transcript::TerminalBlock::E,
+                     e_last_block,
+                 )?;
+                 let output = crate::protocol::fold_grind::sample_terminal_fold_response::<
+diff --git a/crates/akita-schedules/src/policy_digest.rs b/crates/akita-schedules/src/policy_digest.rs
+index e88fc1ff..89eb1671 100644
+--- a/crates/akita-schedules/src/policy_digest.rs
++++ b/crates/akita-schedules/src/policy_digest.rs
+@@ -28,7 +28,12 @@ pub fn policy_digest(policy: &PlannerPolicy) -> [u8; 32] {
+         recursive_setup_planning,
+     } = *policy;
+     let mut bytes = Vec::new();
+-    bytes.extend_from_slice(b"AKITA-PLANNER-POLICY-V1");
++    bytes.extend_from_slice(b"AKITA-PLANNER-POLICY-V2");
++    write_u64(
++        &mut bytes,
++        u64::from(akita_params::AKITA_INSTANCE_DESCRIPTOR_VERSION),
++    );
++    write_u64(&mut bytes, akita_params::TERMINAL_BLOCK_DIGEST_BYTES as u64);
+     write_u64(&mut bytes, sis_modulus_profile_tag(sis_modulus_profile));
+     write_u64(&mut bytes, u64::from(sis_security_policy.tag()));
+     bytes.extend_from_slice(&sis_table_digest.0);
+diff --git a/crates/akita-transcript/Cargo.toml b/crates/akita-transcript/Cargo.toml
+index ff472a70..76e46569 100644
+--- a/crates/akita-transcript/Cargo.toml
++++ b/crates/akita-transcript/Cargo.toml
+@@ -21,6 +21,7 @@ jolt-field = { version = "=0.1.0", git = "https://github.com/a16z/jolt", rev = "
+ jolt-transcript = { version = "=0.1.0", git = "https://github.com/a16z/jolt", rev = "25d87ba68bde9f4a85ac986f5487b2e7b7db2699", default-features = false, features = [
+   "solinas",
+ ] }
++shake = "0.1.0"
+ sha3 = "0.12.0"
+ spongefish = { version = "=0.8.0", default-features = false }
+ 
+diff --git a/crates/akita-transcript/src/lib.rs b/crates/akita-transcript/src/lib.rs
+index b4a22b3c..95de2822 100644
+--- a/crates/akita-transcript/src/lib.rs
++++ b/crates/akita-transcript/src/lib.rs
+@@ -40,7 +40,9 @@ pub use proof_stream::{
+     SITE_FAMILY_PHYSICAL_L2, SITE_FAMILY_ROOT_STATEMENT, SITE_FAMILY_STAGE1, SITE_FAMILY_STAGE2,
+     SITE_FAMILY_STAGE3, SITE_FAMILY_SUMCHECK, SITE_FAMILY_TERMINAL, STANDALONE_SESSION_TAG,
+ };
+-pub use proof_stream::{field_digest, receive_field_digest, send_field_digest, FIELD_DIGEST_BYTES};
++pub use proof_stream::{
++    field_digest, receive_field_digest, send_field_digest, TerminalBlock, FIELD_DIGEST_BYTES,
++};
+ #[cfg(feature = "prover")]
+ pub use proof_stream::{new_prover_channel, FoldPreview, FoldWork};
+ 
+diff --git a/crates/akita-transcript/src/proof_stream.rs b/crates/akita-transcript/src/proof_stream.rs
+index ddba1e35..801a6be5 100644
+--- a/crates/akita-transcript/src/proof_stream.rs
++++ b/crates/akita-transcript/src/proof_stream.rs
+@@ -3,10 +3,10 @@
+ use akita_error::{narrowing::usize_to_u64, AkitaError};
+ use jolt_field::{CanonicalEncoding, ExtField, Field};
+ use jolt_transcript::{
+-    protocol_tag, BytesMsg, ChallengeCodec, DigestHash, DigestHasher, Shake128, DIGEST_HASH,
+-    TAG_BYTES,
++    protocol_tag, BytesMsg, ChallengeCodec, DigestHash, Shake128, DIGEST_HASH, TAG_BYTES,
+ };
+-use sha3::Digest;
++use shake::digest::{ExtendableOutput, Update};
++use shake::Shake256;
+ #[cfg(feature = "prover")]
+ use spongefish::ProverState;
+ use spongefish::{
+@@ -23,12 +23,14 @@ mod digest;
+ mod nonce;
+ mod site;
+ pub use channel::ProofChannel;
+-pub use digest::{field_digest, receive_field_digest, send_field_digest, FIELD_DIGEST_BYTES};
++pub use digest::{
++    field_digest, receive_field_digest, send_field_digest, TerminalBlock, FIELD_DIGEST_BYTES,
++};
+ pub use nonce::{nonce_encoded_len, nonce_max_bytes, receive_nonce, send_nonce, NonceAtom};
+ 
+ /// Proof channel and proof-stream format version, named by [`PROTOCOL_TAG`].
+ ///
+-/// Version 8 fixes:
++/// Version 9 uses 33-byte SHAKE256 digests for the root and terminal blocks. It retains:
+ ///
+ /// - **The challenge codec.** Jolt's pooled rejection codec, within total
+ ///   variation `2^-161` of uniform per message; pools of 4-byte fields round
+@@ -52,12 +54,12 @@ pub use nonce::{nonce_encoded_len, nonce_max_bytes, receive_nonce, send_nonce, N
+ /// version and change it when they change: the `OperatorNormRejection`
+ /// constants, the pool rates that set a sparse message's length, and the
+ /// meaning of the coefficient-packing draw domain.
+-pub const PROTOCOL_VERSION: u32 = 8;
++pub const PROTOCOL_VERSION: u32 = 9;
+ 
+ /// Akita protocol tag, absorbed first in every Akita sub-transcript: the
+ /// protocol name, [`PROTOCOL_VERSION`] and the digest hash
+ /// ([`jolt_transcript::DIGEST_HASH`]), zero-padded to 32 bytes:
+-/// `akita-pcs/transcript/v8/sha3`, or `akita-pcs/transcript/v8/keccak` under
++/// `akita-pcs/transcript/v9/sha3`, or `akita-pcs/transcript/v9/keccak` under
+ /// `keccak256-digests`.
+ ///
+ /// Akita absorbs it whether it runs in its own session or inside a caller's.
+@@ -65,22 +67,22 @@ pub const PROTOCOL_VERSION: u32 = 8;
+ /// verifying under the other. The tag does not name the sponge: a different
+ /// sponge is a different hash function and already changes every output.
+ pub const PROTOCOL_TAG: [u8; TAG_BYTES] = protocol_tag(match DIGEST_HASH {
+-    DigestHash::Sha3_256 => b"akita-pcs/transcript/v8/sha3".as_slice(),
+-    DigestHash::Keccak256 => b"akita-pcs/transcript/v8/keccak".as_slice(),
++    DigestHash::Sha3_256 => b"akita-pcs/transcript/v9/sha3".as_slice(),
++    DigestHash::Keccak256 => b"akita-pcs/transcript/v9/keccak".as_slice(),
+ });
+ 
+ /// Spongefish session tag of a standalone Akita proof.
+ pub const STANDALONE_SESSION_TAG: [u8; TAG_BYTES] =
+-    protocol_tag(b"akita-pcs/standalone-session/v8");
++    protocol_tag(b"akita-pcs/standalone-session/v9");
+ 
+ /// Domain tag hashed ahead of a root commitment's canonical bytes.
+-pub const COMMITMENT_DIGEST_TAG: [u8; TAG_BYTES] = protocol_tag(b"akita-pcs/commitment-digest/v8");
++pub const COMMITMENT_DIGEST_TAG: [u8; TAG_BYTES] = protocol_tag(b"akita-pcs/commitment-digest/v9");
+ 
+ /// Byte length of a root-commitment digest.
+-pub const COMMITMENT_DIGEST_LEN: usize = 32;
++pub const COMMITMENT_DIGEST_LEN: usize = 33;
+ 
+ /// Domain tag stored in every diagnostic context record.
+-pub const CONTEXT_DOMAIN: [u8; 32] = *b"akita-pcs/native-context/v8\0\0\0\0\0";
++pub const CONTEXT_DOMAIN: [u8; 32] = *b"akita-pcs/native-context/v9\0\0\0\0\0";
+ 
+ /// Bytes in one transcript word. Every absorb and every squeeze covers whole
+ /// words, so a sponge over `u64` lanes reproduces the byte sponge exactly.
+@@ -270,24 +272,23 @@ pub fn bind_instance<S: ProofChannel>(state: &mut S, descriptor: &[u8]) -> Resul
+     public_bytes(state, site, &bytes)
+ }
+ 
+-/// 32-byte digest of one root commitment's canonical bytes.
++/// 33-byte SHAKE256 digest of one root commitment's canonical bytes.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+ pub struct CommitmentDigest([u8; COMMITMENT_DIGEST_LEN]);
+ 
+ impl CommitmentDigest {
+     /// Hash canonical commitment bytes.
+     ///
+-    /// The digest is [`jolt_transcript::DIGEST_HASH`] of
++    /// The digest is SHAKE256 of
+     /// [`COMMITMENT_DIGEST_TAG`] followed by `bytes`. Callers pass the one
+     /// canonical encoding of the commitment they then use.
+     #[must_use]
+     pub fn of_canonical_bytes(bytes: &[u8]) -> Self {
+-        let digest = DigestHasher::new()
+-            .chain_update(COMMITMENT_DIGEST_TAG)
+-            .chain_update(bytes)
+-            .finalize();
++        let mut xof = Shake256::default();
++        xof.update(&COMMITMENT_DIGEST_TAG);
++        xof.update(bytes);
+         let mut out = [0u8; COMMITMENT_DIGEST_LEN];
+-        out.copy_from_slice(&digest);
++        xof.finalize_xof_into(&mut out);
+         Self(out)
+     }
+ 
+diff --git a/crates/akita-transcript/src/proof_stream/digest.rs b/crates/akita-transcript/src/proof_stream/digest.rs
+index 44609295..0af11b70 100644
+--- a/crates/akita-transcript/src/proof_stream/digest.rs
++++ b/crates/akita-transcript/src/proof_stream/digest.rs
+@@ -2,8 +2,9 @@
+ 
+ use akita_error::AkitaError;
+ use jolt_field::CanonicalEncoding;
+-use jolt_transcript::{protocol_tag, DigestHasher, TAG_BYTES};
+-use sha3::Digest;
++use jolt_transcript::{protocol_tag, TAG_BYTES};
++use shake::digest::{ExtendableOutput, Update};
++use shake::Shake256;
+ use spongefish::Encoding;
+ 
+ use super::{
+@@ -11,35 +12,42 @@ use super::{
+ };
+ 
+ /// Byte length of a [`field_digest`].
+-pub const FIELD_DIGEST_BYTES: usize = 32;
++pub const FIELD_DIGEST_BYTES: usize = 33;
+ 
+-/// Domain tag hashed ahead of the values of every [`field_digest`].
+-const FIELD_DIGEST_TAG: [u8; TAG_BYTES] = protocol_tag(b"akita-pcs/field-digest/v8");
++#[derive(Clone, Copy)]
++pub enum TerminalBlock {
++    T,
++    E,
++}
+ 
+-/// Collision-resistant digest of the canonical encoding of `values`.
+-///
+-/// The digest is [`jolt_transcript::DIGEST_HASH`] of the protocol tag
+-/// `akita-pcs/field-digest/v8` followed by each value's canonical
+-/// little-endian bytes, the hash that
+-/// commitment digests use and that the protocol tag names. It is computed
+-/// outside any proof channel, so the prover can bind values the verifier only
+-/// learns later.
++/// SHAKE256 over a role tag followed by canonical field words.
+ #[must_use]
+-pub fn field_digest<F: CanonicalEncoding>(values: &[F]) -> [u8; FIELD_DIGEST_BYTES] {
+-    let mut hasher = DigestHasher::new().chain_update(FIELD_DIGEST_TAG);
++pub fn field_digest<F: CanonicalEncoding>(
++    role: TerminalBlock,
++    values: &[F],
++) -> [u8; FIELD_DIGEST_BYTES] {
++    let tag: [u8; TAG_BYTES] = match role {
++        TerminalBlock::T => protocol_tag(b"akita-pcs/terminal-t/v9"),
++        TerminalBlock::E => protocol_tag(b"akita-pcs/terminal-e/v9"),
++    };
++    let mut xof = Shake256::default();
++    xof.update(&tag);
+     for &value in values {
+-        hasher.update(FieldAtom::new(value).encode().as_ref());
++        xof.update(FieldAtom::new(value).encode().as_ref());
+     }
+-    hasher.finalize().into()
++    let mut out = [0; FIELD_DIGEST_BYTES];
++    xof.finalize_xof_into(&mut out);
++    out
+ }
+ 
+ /// Emit the [`field_digest`] of `values` in place of the values themselves.
+ pub fn send_field_digest<F: CanonicalEncoding>(
+     state: &mut ProverChannel,
+     site: ProtocolSiteId,
++    role: TerminalBlock,
+     values: &[F],
+ ) -> Result<(), AkitaError> {
+-    send_byte_group(state, site, &field_digest(values))
++    send_byte_group(state, site, &field_digest(role, values))
+ }
+ 
+ /// Receive a digest emitted by [`send_field_digest`].
+diff --git a/crates/akita-types/src/proof/commitment.rs b/crates/akita-types/src/proof/commitment.rs
+index bd61a47f..f90f7a71 100644
+--- a/crates/akita-types/src/proof/commitment.rs
++++ b/crates/akita-types/src/proof/commitment.rs
+@@ -576,13 +576,13 @@ mod committed_group_tests {
+ 
+     #[test]
+     fn commitment_digest_has_a_known_answer() {
+-        let rendered = format!("{:?}", group().digest().as_bytes());
+-        // The digest hash is Jolt's DigestHasher, independent of the sponge.
+-        let expected = match jolt_transcript::DIGEST_HASH {
+-            jolt_transcript::DigestHash::Sha3_256 => "[119, 120, 97, 201, 191, 97, 172, 75, 66, 104, 63, 38, 231, 4, 228, 3, 21, 52, 43, 247, 115, 47, 163, 41, 163, 83, 12, 83, 220, 235, 208, 223]",
+-            jolt_transcript::DigestHash::Keccak256 => "[233, 176, 169, 241, 145, 14, 64, 232, 194, 111, 138, 104, 169, 48, 197, 32, 119, 113, 168, 23, 75, 178, 155, 218, 94, 34, 175, 238, 44, 122, 41, 132]",
+-        };
+-        assert_eq!(rendered, expected);
++        assert_eq!(
++            *group().digest().as_bytes(),
++            [
++                55, 34, 234, 246, 239, 65, 156, 118, 179, 49, 123, 140, 152, 162, 162, 38, 161, 59,
++                39, 48, 244, 155, 107, 179, 134, 124, 54, 186, 174, 58, 230, 5, 159
++            ]
++        );
+     }
+ 
+     #[test]
+diff --git a/crates/akita-verifier/src/terminal/direct.rs b/crates/akita-verifier/src/terminal/direct.rs
+index 61b56603..42be0d2a 100644
+--- a/crates/akita-verifier/src/terminal/direct.rs
++++ b/crates/akita-verifier/src/terminal/direct.rs
+@@ -5,7 +5,7 @@ use akita_algebra::CyclotomicRing;
+ use akita_challenges::{Challenges, SparseChallenge};
+ use akita_error::AkitaError;
+ use akita_params::{dispatch_for_field, TerminalFoldParams};
+-use akita_transcript::{field_digest, FIELD_DIGEST_BYTES};
++use akita_transcript::{field_digest, TerminalBlock, FIELD_DIGEST_BYTES};
+ use akita_types::{
+     decode_terminal_z_golomb_payload, recover_ring_subfield_inner_product, FpExtEncoding,
+     PreparedOpeningPoint, RingMultiplierOpeningPoint, RingVec, TerminalResponse,
+@@ -134,8 +134,9 @@ where
+             .zip(&a_rows.a_z)
+             .map(|(partial, target)| self.solve(partial, target))
+             .collect::<Result<Vec<_>, AkitaError>>()?;
+-        if field_digest(e_last.coefficients()) != digests.e
+-            || field_digest(RingVec::from_ring_elems(&t_last).coeffs()) != digests.t
++        if field_digest(TerminalBlock::E, e_last.coefficients()) != digests.e
++            || field_digest(TerminalBlock::T, RingVec::from_ring_elems(&t_last).coeffs())
++                != digests.t
+         {
+             return Err(AkitaError::InvalidProof);
+         }
+@@ -766,15 +767,18 @@ mod tests {
+                 &digests,
+             )
+         };
+-        let e = field_digest(e_block.coefficients());
+-        let t = field_digest(RingVec::from_ring_elems(&t_blocks).coeffs());
++        let e = field_digest(TerminalBlock::E, e_block.coefficients());
++        let t = field_digest(
++            TerminalBlock::T,
++            RingVec::from_ring_elems(&t_blocks).coeffs(),
++        );
+         assert_eq!(recover(LastBlockDigests { e, t }), Ok(e_block));
+ 
+         let flip = |mut digest: [u8; FIELD_DIGEST_BYTES]| {
+-            digest[0] ^= 1;
++            digest[FIELD_DIGEST_BYTES - 1] ^= 1;
+             digest
+         };
+-        let first_t_row_only = field_digest(t_blocks[0].coefficients());
++        let first_t_row_only = field_digest(TerminalBlock::T, t_blocks[0].coefficients());
+         for digests in [
+             LastBlockDigests { e: flip(e), t },
+             LastBlockDigests { e, t: flip(t) },
+diff --git a/crates/akita-transcript/src/proof_stream/tests.rs b/crates/akita-transcript/src/proof_stream/tests.rs
+index 6928c076..72027c9b 100644
+--- a/crates/akita-transcript/src/proof_stream/tests.rs
++++ b/crates/akita-transcript/src/proof_stream/tests.rs
+@@ -111,14 +111,14 @@ fn tags_are_the_padded_protocol_names() {
+         assert_eq!(&tag[..name.len()], name.as_bytes());
+         assert!(tag[name.len()..].iter().all(|&byte| byte == 0));
+     };
+-    assert_eq!(PROTOCOL_VERSION, 8);
++    assert_eq!(PROTOCOL_VERSION, 9);
+     padded(
+         &PROTOCOL_TAG,
+         &format!("akita-pcs/transcript/v{PROTOCOL_VERSION}/{digest}"),
+     );
+-    padded(&STANDALONE_SESSION_TAG, "akita-pcs/standalone-session/v8");
+-    padded(&COMMITMENT_DIGEST_TAG, "akita-pcs/commitment-digest/v8");
+-    assert_eq!(&CONTEXT_DOMAIN[..27], b"akita-pcs/native-context/v8");
++    padded(&STANDALONE_SESSION_TAG, "akita-pcs/standalone-session/v9");
++    padded(&COMMITMENT_DIGEST_TAG, "akita-pcs/commitment-digest/v9");
++    assert_eq!(&CONTEXT_DOMAIN[..27], b"akita-pcs/native-context/v9");
+ }
+ 
+ /// The standalone session and an embedding caller's session reach different
+@@ -154,17 +154,12 @@ fn bind_instance_absorbs_the_tag_then_a_framed_descriptor() {
+ 
+ #[test]
+ fn commitment_digest_hashes_the_tag_then_the_bytes() {
+-    use sha3::Digest;
+-
+-    let expected = jolt_transcript::DigestHasher::new()
+-        .chain_update(COMMITMENT_DIGEST_TAG)
+-        .chain_update(b"rows")
+-        .finalize();
+     assert_eq!(
+-        CommitmentDigest::of_canonical_bytes(b"rows")
+-            .as_bytes()
+-            .as_slice(),
+-        expected.as_slice()
++        *CommitmentDigest::of_canonical_bytes(b"rows").as_bytes(),
++        [
++            79, 23, 111, 74, 79, 231, 127, 126, 214, 89, 168, 177, 206, 14, 236, 178, 101, 203, 16,
++            146, 233, 221, 252, 10, 49, 83, 35, 234, 68, 37, 163, 105, 84
++        ]
+     );
+     assert_ne!(
+         CommitmentDigest::of_canonical_bytes(b"rows"),
+@@ -172,6 +167,25 @@ fn commitment_digest_hashes_the_tag_then_the_bytes() {
+     );
+ }
+ 
++#[test]
++fn terminal_digest_roles_match_independent_shake256_vectors() {
++    let fields = [F::from_u64(42)];
++    assert_eq!(
++        field_digest(TerminalBlock::E, &fields),
++        [
++            252, 141, 71, 69, 68, 156, 120, 141, 15, 172, 199, 16, 155, 25, 227, 152, 171, 189, 83,
++            241, 174, 93, 31, 147, 216, 140, 254, 163, 197, 132, 13, 137, 156
++        ]
++    );
++    assert_eq!(
++        field_digest(TerminalBlock::T, &fields),
++        [
++            133, 110, 209, 147, 225, 253, 148, 166, 86, 56, 169, 67, 202, 39, 196, 8, 101, 227,
++            250, 204, 153, 190, 176, 135, 230, 108, 169, 129, 63, 124, 3, 183, 195
++        ]
++    );
++}
++
+ #[test]
+ fn field_group_sends_wire_atoms_and_absorbs_a_padded_word() {
+     let values = [F::from_u64(42), F::from_u64(43), F::from_u64(44)];
+@@ -479,33 +493,25 @@ fn transcript_has_a_known_answer() {
+     // The protocol tag names the digest hash, so it changes every output.
+     #[cfg(feature = "transcript-blake2b")]
+     let expected = match DIGEST_HASH {
+-        DigestHash::Sha3_256 => "[FpExt4 { coeffs: [Fp32(2078537693), Fp32(3820402426), Fp32(718280182), Fp32(1765994312)] }, FpExt4 { coeffs: [Fp32(1910168669), Fp32(3377925487), Fp32(3968304959), Fp32(357759526)] }] [250, 104, 138, 7, 199, 56, 28, 85, 254, 234, 61, 62, 140, 134, 28, 240, 47, 181, 8, 185, 61, 226, 128, 237, 214, 108, 14, 174, 68, 103, 47, 171]",
+-        DigestHash::Keccak256 => "[FpExt4 { coeffs: [Fp32(811873273), Fp32(2718273516), Fp32(3402320926), Fp32(3699840647)] }, FpExt4 { coeffs: [Fp32(827200401), Fp32(1290266527), Fp32(1624312049), Fp32(220072360)] }] [155, 151, 11, 84, 153, 41, 114, 44, 164, 119, 49, 142, 183, 246, 0, 119, 141, 191, 96, 92, 161, 158, 138, 244, 233, 39, 69, 137, 95, 126, 156, 209]",
++        DigestHash::Sha3_256 => "[FpExt4 { coeffs: [Fp32(1730755233), Fp32(943963283), Fp32(1255738062), Fp32(2513675418)] }, FpExt4 { coeffs: [Fp32(2801894191), Fp32(709346627), Fp32(1229129368), Fp32(62370120)] }] [0, 146, 191, 236, 192, 102, 177, 195, 15, 125, 242, 136, 163, 70, 101, 107, 168, 184, 145, 160, 118, 149, 44, 83, 170, 196, 196, 208, 55, 54, 102, 3]",
++        DigestHash::Keccak256 => "[FpExt4 { coeffs: [Fp32(1326805312), Fp32(1901770969), Fp32(74516674), Fp32(3450037073)] }, FpExt4 { coeffs: [Fp32(50441031), Fp32(4109369074), Fp32(3096092093), Fp32(4159809947)] }] [125, 69, 159, 84, 125, 190, 223, 72, 96, 41, 173, 60, 4, 230, 104, 132, 18, 133, 242, 249, 161, 129, 98, 245, 145, 93, 72, 153, 3, 113, 206, 227]",
+     };
+     #[cfg(feature = "transcript-keccak")]
+     let expected = match DIGEST_HASH {
+-        DigestHash::Sha3_256 => "[FpExt4 { coeffs: [Fp32(1538086018), Fp32(2356685772), Fp32(939000672), Fp32(3159938612)] }, FpExt4 { coeffs: [Fp32(1640874697), Fp32(1035798056), Fp32(3581879581), Fp32(891095212)] }] [54, 72, 90, 56, 239, 211, 128, 30, 12, 80, 158, 176, 19, 198, 95, 96, 222, 120, 215, 81, 16, 223, 98, 231, 87, 39, 214, 184, 63, 131, 16, 17]",
+-        DigestHash::Keccak256 => "[FpExt4 { coeffs: [Fp32(219517373), Fp32(1460299387), Fp32(770638488), Fp32(354388703)] }, FpExt4 { coeffs: [Fp32(2315217163), Fp32(3996746789), Fp32(1649955996), Fp32(903286857)] }] [45, 189, 119, 79, 141, 42, 244, 166, 109, 51, 121, 195, 225, 65, 69, 175, 160, 233, 76, 180, 209, 158, 20, 150, 31, 42, 189, 172, 221, 107, 54, 59]",
++        DigestHash::Sha3_256 => "[FpExt4 { coeffs: [Fp32(854747508), Fp32(1573603040), Fp32(2975532349), Fp32(2756252736)] }, FpExt4 { coeffs: [Fp32(2228606778), Fp32(1359755244), Fp32(4233129227), Fp32(2241336624)] }] [204, 157, 236, 23, 178, 221, 132, 138, 231, 118, 246, 22, 79, 236, 255, 55, 123, 78, 132, 233, 174, 143, 0, 140, 132, 241, 41, 106, 80, 25, 229, 228]",
++        DigestHash::Keccak256 => "[FpExt4 { coeffs: [Fp32(343499222), Fp32(421777635), Fp32(2659550122), Fp32(260247918)] }, FpExt4 { coeffs: [Fp32(3870063044), Fp32(1193787274), Fp32(3171412189), Fp32(3321346504)] }] [63, 21, 40, 197, 151, 206, 108, 156, 83, 210, 95, 165, 183, 39, 150, 22, 160, 69, 203, 36, 240, 253, 134, 51, 126, 218, 65, 200, 47, 99, 190, 11]",
+     };
+     assert_eq!(rendered, expected);
+ }
+ 
+ #[test]
+ fn commitment_digest_has_a_known_answer() {
+-    let digest = CommitmentDigest::of_canonical_bytes(b"kat/commitment");
+-    let rendered = format!("{:?}", digest.as_bytes());
+-    #[cfg(not(feature = "keccak256-digests"))]
+-    let expected = "[176, 17, 105, 186, 141, 114, 82, 250, 9, 177, 167, 124, 5, 5, 89, 33, 111, 209, 20, 247, 89, 5, 169, 150, 223, 1, 26, 197, 206, 26, 216, 200]";
+-    #[cfg(feature = "keccak256-digests")]
+-    let expected = "[231, 43, 247, 28, 199, 65, 243, 106, 211, 102, 169, 32, 222, 237, 118, 31, 29, 18, 4, 66, 30, 243, 72, 227, 153, 236, 242, 73, 22, 152, 224, 17]";
+-    assert_eq!(rendered, expected);
+-    assert_ne!(
+-        digest,
+-        CommitmentDigest::of_canonical_bytes(b"kat/commitmenu")
+-    );
+-    assert_ne!(
+-        digest,
+-        CommitmentDigest::of_canonical_bytes(b"kat/commitment\0")
++    assert_eq!(
++        *CommitmentDigest::of_canonical_bytes(b"kat/commitment").as_bytes(),
++        [
++            23, 239, 19, 120, 100, 67, 68, 158, 61, 119, 211, 92, 7, 180, 69, 104, 238, 4, 107,
++            210, 140, 62, 243, 11, 148, 238, 222, 168, 141, 7, 48, 86, 108
++        ]
+     );
+ }
+ 
+diff --git a/crates/akita-types/src/instance_descriptor/tests.rs b/crates/akita-types/src/instance_descriptor/tests.rs
+index 68e02c22..deec9e75 100644
+--- a/crates/akita-types/src/instance_descriptor/tests.rs
++++ b/crates/akita-types/src/instance_descriptor/tests.rs
+@@ -249,7 +249,7 @@ fn grinding_binding_has_the_exact_dedicated_descriptor_position() {
+         .grinding
+         .serialize_uncompressed(&mut grinding_bytes)
+         .expect("serialize grinding binding");
+-    assert_eq!(descriptor.version, 6);
++    assert_eq!(descriptor.version, 7);
+     assert_eq!(
+         &bytes[offset..offset + grinding_bytes.len()],
+         grinding_bytes
+@@ -299,7 +299,7 @@ fn call_section_rejects_mismatched_polynomial_count_before_allocation() {
+     ));
+ }
+ 
+-/// Version 6 is word aligned: every scalar is one `u64` word, so the whole
++/// Version 7 is word aligned: every scalar is one `u64` word, so the whole
+ /// descriptor and each section are whole words, and a word that its field
+ /// cannot hold is rejected rather than truncated.
+ #[test]
+@@ -308,7 +308,7 @@ fn descriptor_is_word_aligned_and_rejects_noncanonical_words() {
+     let bytes = descriptor.canonical_bytes().expect("serialize descriptor");
+     assert_eq!(bytes.len() % WORD_BYTES, 0);
+     assert_eq!(bytes.len(), descriptor.uncompressed_size());
+-    assert_eq!(bytes[..WORD_BYTES], 6u64.to_le_bytes());
++    assert_eq!(bytes[..WORD_BYTES], 7u64.to_le_bytes());
+     for size in [
+         descriptor.algebra.uncompressed_size(),
+         descriptor.setup.uncompressed_size(),

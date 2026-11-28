@@ -1,0 +1,41 @@
+[package]
+name = "akita-config"
+version = "0.1.0+nightstream.verifier"
+edition = "2021"
+rust-version = "1.99.1"
+license = "Apache-2.0 OR MIT"
+
+[lib]
+path = "../../prover/akita-config/src/lib.rs"
+
+[features]
+default = ["transcript-keccak"]
+transcript-blake2b = [
+  "akita-challenges/transcript-blake2b",
+  "akita-schedules/transcript-blake2b",
+  "akita-transcript/transcript-blake2b",
+  "akita-types/transcript-blake2b",
+  "akita-params/transcript-blake2b",
+]
+transcript-keccak = [
+  "akita-challenges/transcript-keccak",
+  "akita-schedules/transcript-keccak",
+  "akita-transcript/transcript-keccak",
+  "akita-types/transcript-keccak",
+  "akita-params/transcript-keccak",
+]
+test-support = []
+
+
+[dependencies]
+akita-error = { version = "0.1.0", git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+akita-challenges = { version = "0.1.0", path = "../akita-challenges", default-features = false }
+jolt-field = { version = "=0.1.0", git = "https://github.com/a16z/jolt", rev = "25d87ba68bde9f4a85ac986f5487b2e7b7db2699", default-features = false, features = [
+  "asm",
+  "solinas",
+] }
+akita-schedules = { version = "0.1.0", path = "../akita-schedules", default-features = false }
+akita-serialization = { version = "0.1.0", git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+akita-transcript = { version = "0.1.0", path = "../akita-transcript", default-features = false }
+akita-types = { version = "0.1.0", path = "../akita-types", default-features = false }
+akita-params = { version = "0.1.0", path = "../akita-params", default-features = false }

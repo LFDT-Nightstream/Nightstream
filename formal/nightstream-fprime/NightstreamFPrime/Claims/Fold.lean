@@ -3,7 +3,7 @@ import NightstreamFPrime.Export.BoundedDepth.RandomOracleSetup
 import NightstreamFPrime.Lifecycle.BoundedDepth.FoldCompleteness
 import NightstreamFPrime.Lifecycle.BoundedDepth.RandomOracle.Assumption1
 import NightstreamFPrime.Lifecycle.BoundedDepth.RandomOracle.FoldGate
-import NightstreamFPrime.Lifecycle.BoundedDepth.RandomOracle.LightKnowledge
+import NightstreamFPrime.Lifecycle.BoundedDepth.RandomOracle.LightQueryPrice
 import NightstreamFPrime.Lifecycle.BoundedDepth.RandomOracle.RefreshKnowledge
 import NightstreamFPrime.Spec.Folding.Light.Completeness
 import NightstreamFPrime.Spec.Folding.Light.Security
@@ -720,5 +720,20 @@ theorem refresh_knowledge_error_numeric
   with_reducible
     exact @Export.BoundedDepth.RandomOracleSetup.refresh_production_knowledge_error_lt_numeric key adversary
       queries bounded budget positive blocks calls finder
+
+/-- The light Π_CCS charge on a uniform table counts each address that can select a challenge.
+At the shipped width, each adversary read adds at most 326 to the numerator. -/
+theorem light_selected_query_price {logicalWidth : Nat}
+    {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
+        PiCCS.PaperJoint.RingCarrierLayout.carrierWidth logicalWidth} {Output : Type}
+    (adversary : RandomOracle.OracleComp
+      (RandomOracle.Test.Point (LightSchedule.schedule logicalWidth publicFits) 8)
+      RandomOracle.Test.Answer Output)
+    (statement : Output → (LightSchedule.schedule logicalWidth publicFits).Statement)
+    (messages : Output → (LightSchedule.schedule logicalWidth publicFits).Messages 8)
+    {queries : Nat} (bounded : adversary.QueryBound queries) :
+    RandomOracle.SelectedQueries.price adversary statement messages ≤
+      ((326 * queries + 574 : Nat) : ℝ) / (fieldModulus : ℝ)^2 :=
+  @LightQueryPrice.price_le logicalWidth publicFits Output adversary statement messages queries bounded
 
 end NightstreamFPrime.Claims.Fold

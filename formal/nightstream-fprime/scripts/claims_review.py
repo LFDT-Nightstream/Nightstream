@@ -18,7 +18,7 @@ DATA = PKG / '.lake/claims-review.json'
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'docs/claims-review/nightstream-claims-review.md'
 CAP = 40
 sys.path.insert(0, str(PKG / 'scripts'))
-from check_premises import table_rows, covers, premise_lines  # noqa: E402
+from check_premises import AKITA_SCHEDULE, table_rows, covers, premise_lines  # noqa: E402
 
 ORDER = ['Foundations', 'Encodings', 'Fold', 'Step', 'Ivc', 'Nebula', 'Compression', 'Final']
 data = json.loads(DATA.read_text())
@@ -69,7 +69,9 @@ w('- `lean`: a named Lean theorem discharges it at the production values.\n'
   '- `game`: it defines the attack being measured (adversary class or accept condition).\n'
   '- `link`: Lean emits data and a Rust test checks it on the shipped packages.\n'
   '- `assumption`: an entry of the assumption list below.\n'
-  '- `open`: nothing backs it yet.\n')
+  '- `open`: this premise still needs evidence.\n'
+  f'- `{AKITA_SCHEDULE}`: Lean checks the conditions visible in each schedule row. '
+  'The shipped key30 ledger passes the conditional 128-bit classical work check.\n')
 w('A field under a function result has all the arguments and hypotheses of that function. '
   'For example, the bounds under `fitsPackage.blocks` apply when the pieces are packable.\n')
 w('Read the papers next to this file. For each claim, report:\n')

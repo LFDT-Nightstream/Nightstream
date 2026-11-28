@@ -488,6 +488,230 @@ fn rlc_x_projection_tracks_mixed_witness_under_rotation_rhos() {
     );
 }
 
+// Lean PublicFoldOracle.pair_extract_iff and LightBaseRecovery.checked_history.
+#[test]
+fn light_recovery_with_supplied_fresh_witnesses() {
+    use neo_ajtai::nightstream_fprime_setup::{coefficient_block, PRODUCTION_SEED, PRODUCTION_VERIFIER_ROWS};
+    use neo_math::ring::Rq;
+
+    let mut a = Mat::zero(D, 3 * D, F::ZERO);
+    let mut b = a.clone();
+    let mut c = a.clone();
+    for row in 0..D {
+        a[(row, D + row)] = F::ONE;
+        b[(row, 2 * D + row)] = F::ONE;
+        c[(row, row)] = F::ONE;
+    }
+    let structure = neo_ccs::r1cs_to_ccs(a, b, c);
+    let rows = (0..PRODUCTION_VERIFIER_ROWS)
+        .map(|row| {
+            (0..3)
+                .map(|block| Rq(coefficient_block(&PRODUCTION_SEED, row as u32, block).map(F::from_u64)))
+                .collect()
+        })
+        .collect();
+    let key = neo_ajtai::PP::new(D, PRODUCTION_VERIFIER_ROWS as usize, 3, rows).unwrap();
+    let parity: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../formal/nightstream-fprime/artifacts/nightstream-fprime-nebula-gate-parity-v1.json"
+    ))
+    .unwrap();
+    let geometries = parity[3].as_array().unwrap();
+    assert_eq!(geometries.len(), 4);
+    for geometry in geometries {
+        let invocations = geometry[5].as_u64().unwrap() * geometry[6].as_u64().unwrap();
+        check_supplied_light_chain(&structure, &key, invocations - 1);
+    }
+}
+
+fn check_supplied_light_chain(structure: &CcsStructure<F>, key: &neo_ajtai::PP<neo_math::ring::Rq>, depth: u64) {
+    use neo_reductions::common::RotRho;
+
+    let params = NeoParams::nightstream_p64_k14();
+    let ell_d = D.trailing_zeros() as usize;
+    let make_claim = |z: &Mat<F>, point: &[K], commitment: Commitment| {
+        build_me_from_z(&params, structure, z, point, ell_d, D, commitment, 0)
+    };
+    let mut running = Mat::zero(D, key.m(), F::ZERO);
+    let mut old = make_claim(
+        &running,
+        &vec![K::ZERO; structure.cube_variables()],
+        Commitment::zeros(key.kappa()),
+    );
+    let mut advice = Vec::new();
+    let mut first = None;
+    for stage in 1..=depth {
+        let point = vec![k(stage + 2); structure.cube_variables()];
+        let private: Vec<_> = (0..D)
+            .map(|row| {
+                if (row as u64 + stage).count_ones().is_multiple_of(2) {
+                    F::ONE
+                } else {
+                    -F::ONE
+                }
+            })
+            .collect();
+        let fresh = Mat::from_row_major(D, 3, private.iter().flat_map(|&v| [F::ONE, v, v]).collect());
+        let fresh_commitment = signed_ccs_commitment(structure, &fresh);
+        let claims = [
+            make_claim(&fresh, &point, fresh_commitment),
+            make_claim(&running, &point, old.c.clone()),
+        ];
+        if stage > 1 {
+            assert_ne!(claims[1].eval_a, old.eval_a);
+        }
+        let mut transcript = v1_2_test_transcript(b"light fold recovery");
+        transcript.absorb_v1_2(&[F::from_u64(stage)]);
+        let [rho, other]: [RotRho; 2] = sample_rot_rhos_n_typed(&mut transcript, &params, &RotRing::profile(), 2)
+            .unwrap()
+            .try_into()
+            .unwrap();
+        assert_ne!(rho, other);
+        let sources = [fresh, running];
+        let fold = |weights: &[RotRho]| {
+            rlc_with_commit(
+                FoldingMode::Optimized,
+                structure,
+                &params,
+                weights,
+                &claims,
+                &sources,
+                ell_d,
+                mix_commitments_from_rhos,
+            )
+            .unwrap()
+        };
+        let accepts = |weights: &[RotRho], output: &CeClaim<Commitment, F, K>| {
+            rlc_public_matches(
+                structure,
+                &params,
+                weights,
+                &claims,
+                output,
+                mix_commitments_from_rhos,
+                ell_d,
+            )
+            .unwrap()
+        };
+        let weights = [rho.clone(), RotRho::light_running_weight()];
+        let other_weights = [other, RotRho::light_running_weight()];
+        let (output, witness) = fold(&weights);
+        let (other_output, other_witness) = fold(&other_weights);
+        assert!(accepts(&weights, &output));
+        assert!(accepts(&other_weights, &other_output));
+        assert!(!accepts(&other_weights, &output));
+        let responsive = [(&weights, &output), (&other_weights, &other_output)];
+        let frozen = [(&weights, &output), (&other_weights, &output)];
+        for (responses, expected_single_misses) in [(responsive, 1usize), (frozen, 2)] {
+            let single = responses.map(|(challenge, response)| accepts(challenge, response) && challenge[0] != rho);
+            assert_eq!(single.into_iter().filter(|won| !won).count(), expected_single_misses);
+            for tries in 0..=6 {
+                let misses = (0..1usize << tries)
+                    .filter(|tape| !(0..tries).any(|i| single[(tape >> i) & 1]))
+                    .count();
+                assert_eq!(misses, expected_single_misses.pow(tries));
+            }
+        }
+        let delta = subtract_matrix(rho.as_mat(), other_weights[0].as_mat());
+        let inverse = inverse_light_rho(&delta).unwrap();
+        let from_pair = apply_ring(&inverse, &subtract_matrix(&witness, &other_witness));
+        assert_eq!(from_pair, sources[0]);
+        let commitment = signed_ccs_commitment(structure, &from_pair);
+        assert_eq!(make_claim(&from_pair, &point, commitment), claims[0]);
+        let peeled = subtract_fresh(&witness, &rho, &from_pair);
+        let other_peeled = subtract_fresh(&other_witness, &other_weights[0], &sources[0]);
+        assert_eq!(peeled, other_peeled);
+        assert_eq!(peeled, sources[1]);
+        let mut wrong_reference = sources[0].clone();
+        wrong_reference[(0, 0)] = F::ZERO;
+        assert_ne!(neo_ajtai::commit_row_major(key, &wrong_reference), claims[0].c);
+        let running_commitment = neo_ajtai::commit_row_major(key, &peeled);
+        assert_eq!(make_claim(&peeled, &old.r, running_commitment), old);
+        let [fresh, _] = sources;
+        if stage == 1 {
+            first = Some((rho, claims[0].clone()));
+        } else {
+            advice.push((fresh, rho, old));
+        }
+        old = output;
+        running = witness;
+    }
+
+    for (fresh, rho, prior) in advice.into_iter().rev() {
+        running = subtract_fresh(&running, &rho, &fresh);
+        let commitment = neo_ajtai::commit_row_major(key, &running);
+        assert_eq!(make_claim(&running, &prior.r, commitment), prior);
+    }
+    let (rho, claim) = first.unwrap();
+    let inverse = inverse_light_rho(rho.as_mat()).unwrap();
+    assert!(inverse_light_rho(&Mat::zero(D, D, F::ZERO)).is_none());
+    let recovered = apply_ring(&inverse, &running);
+    let opened = signed_ccs_commitment(structure, &recovered);
+    assert_eq!(make_claim(&recovered, &claim.r, opened), claim);
+}
+
+fn signed_ccs_commitment(structure: &CcsStructure<F>, witness: &Mat<F>) -> Commitment {
+    let columns: Vec<_> = (0..witness.cols())
+        .flat_map(|column| (0..D).map(move |row| witness[(row, column)]))
+        .collect();
+    neo_ccs::check_ccs_rowwise_zero(structure, &columns[..D], &columns[D..]).unwrap();
+    neo_ajtai::nightstream_fprime_setup::commit_production_signed_unit_prefix_matrix(witness).unwrap()
+}
+
+fn subtract_matrix(left: &Mat<F>, right: &Mat<F>) -> Mat<F> {
+    let mut difference = left.clone();
+    for row in 0..left.rows() {
+        for col in 0..left.cols() {
+            difference[(row, col)] -= right[(row, col)];
+        }
+    }
+    difference
+}
+
+fn subtract_fresh(output: &Mat<F>, rho: &neo_reductions::common::RotRho, fresh: &Mat<F>) -> Mat<F> {
+    let mut scaled = Mat::zero(D, fresh.cols(), F::ZERO);
+    left_mul_acc(&mut scaled, rho.as_mat(), fresh);
+    subtract_matrix(output, &scaled)
+}
+
+fn apply_ring(scalar: &neo_math::ring::Rq, witness: &Mat<F>) -> Mat<F> {
+    let mut result = Mat::zero(D, witness.cols(), F::ZERO);
+    for column in 0..witness.cols() {
+        let data = std::array::from_fn(|i| witness[(i, column)]);
+        let values = neo_math::ring::rot_apply_vec(scalar, &data);
+        for (i, value) in values.into_iter().enumerate() {
+            result[(i, column)] = value;
+        }
+    }
+    result
+}
+
+fn inverse_light_rho(rho: &Mat<F>) -> Option<neo_math::ring::Rq> {
+    use neo_math::ring::Rq;
+    use p3_field::Field;
+
+    let mut rows: [[F; D + 1]; D] =
+        std::array::from_fn(|i| std::array::from_fn(|j| if j != D { rho[(i, j)] } else { F::from_bool(i == 0) }));
+    for column in 0..D {
+        let pivot = (column..D).find(|&i| rows[i][column] != F::ZERO)?;
+        rows.swap(pivot, column);
+        let scale = rows[column][column].inverse();
+        let normalized = rows[column].map(|v| v * scale);
+        for (i, row) in rows.iter_mut().enumerate() {
+            if i != column {
+                let factor = row[column];
+                for (entry, &basis) in row.iter_mut().zip(&normalized) {
+                    *entry -= factor * basis;
+                }
+            }
+        }
+        rows[column] = normalized;
+    }
+    let inverse = Rq(std::array::from_fn(|i| rows[i][D]));
+    let scalar = Rq(std::array::from_fn(|i| rho[(i, 0)]));
+    assert_eq!(scalar.mul(&inverse), Rq::one());
+    Some(inverse)
+}
+
 #[test]
 fn rlc_public_matches_accepts_valid_inputs_and_rejects_tampered_rhos() {
     let params = NeoParams::nightstream_p64_k14();

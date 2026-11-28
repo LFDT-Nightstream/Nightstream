@@ -1,5 +1,8 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Lifecycle.Nebula.ContinuityRanges
+import NightstreamFPrime.Lifecycle.Nebula.EtaRetryFinder
+import NightstreamFPrime.Lifecycle.RandomOracle.FreshQueries
+import NightstreamFPrime.Lifecycle.BoundedDepth.RandomOracle.LightReverseClock
 import NightstreamFPrime
 import NightstreamFPrime.Lifecycle.Nifs.VerifierErrorBudget
 import NightstreamFPrime.Spec

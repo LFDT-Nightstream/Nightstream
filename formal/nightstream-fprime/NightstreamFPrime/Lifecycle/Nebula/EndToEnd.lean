@@ -145,6 +145,20 @@ end Experiment
 
 variable {Sample : Type} {x : Experiment app.width Sample} {Accepted Failure : Sample → Prop}
 
+theorem history_outcome (valid : p.Valid) (s : Sample)
+    (history : History (MemoryApp.program p.toGeometry app) (x.statement s) (x.states s) (x.witness s))
+    (checks : VerifierChecks p (x.statement s) (x.memory s)) :
+    x.Attested app s ∨ x.StateLinkCollision app s ∨ x.ChainCollision app s ∨ x.Unbalanced app s := by
+  obtain ⟨z0, zT, steps⟩ := history
+  rcases accepts_or_collision valid (z0.trans checks.start)
+      (fun i below => MemoryApp.holds_of_valid (steps i below).1 (steps i below).2)
+      (zT ▸ checks.terminal) with ran | link
+  · rcases poseidon2_soundness rfl valid ran with attests | chain | bad
+    · exact Or.inl attests
+    · exact Or.inr (Or.inr (Or.inl chain))
+    · exact Or.inr (Or.inr (Or.inr ⟨ran, bad⟩))
+  · exact Or.inr (Or.inl link)
+
 /-- The deterministic cover (deterministic memory soundness on the extracted run): a
 bad sample has a Stage 1 failure, a state-link collision, a chain collision,
 or an accepted extracted run with a claimed segment that passes the product
@@ -155,15 +169,12 @@ theorem bad_subset (valid : p.Valid)
       {s | Failure s} ∪ {s | x.StateLinkCollision app s} ∪ {s | x.ChainCollision app s} ∪
         {s | x.Unbalanced app s} := by
   intro s ⟨accepted, checks, notGood⟩
-  rcases extraction.extract s accepted with ⟨z0, zT, steps⟩ | failure
-  · rcases accepts_or_collision valid (z0.trans checks.start)
-        (fun i below => MemoryApp.holds_of_valid (steps i below).1 (steps i below).2)
-        (zT ▸ checks.terminal) with ran | link
-    · rcases poseidon2_soundness rfl valid ran with attests | chain | bad
-      · exact absurd ⟨⟨z0, zT, steps⟩, attests⟩ notGood
-      · exact Or.inl (Or.inr chain)
-      · exact Or.inr ⟨ran, bad⟩
+  rcases extraction.extract s accepted with history | failure
+  · rcases history_outcome valid s history checks with attests | link | chain | unbalanced
+    · exact absurd ⟨history, attests⟩ notGood
     · exact Or.inl (Or.inl (Or.inr link))
+    · exact Or.inl (Or.inr chain)
+    · exact Or.inr unbalanced
   · exact Or.inl (Or.inl (Or.inl failure))
 
 /-! ### Probability -/

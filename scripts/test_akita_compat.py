@@ -1,4 +1,4 @@
-"""Compare six compressed memory proofs produced by stock, CPU, and Metal builds.
+"""Check six compressed memory proofs across CPU, Metal and the previous Akita protocol.
 
 Run python3 scripts/test_akita_compat.py on an Apple Metal host. On other hosts,
 pass --cpu-only to run just the CPU comparison. Both verifiers run on the CPU.
@@ -41,7 +41,7 @@ def build(cargo, source, target, *, reference=False, metal=False):
         if akita_sources != {UPSTREAM}:
             raise ValueError(f"unexpected reference Akita sources: {akita_sources}")
     else:
-        check_verifier_dependencies(graph, packages)
+        check_runtime_dependencies(graph, packages)
     lines = subprocess.check_output([cargo, "build", "--release", "--locked", "-p", "nightstream",
                                      "--example", "akita_compat", "--target-dir", target,
                                      "--message-format=json-render-diagnostics", *features], cwd=source)
@@ -50,30 +50,43 @@ def build(cargo, source, target, *, reference=False, metal=False):
     return executable
 
 
-def check_verifier_dependencies(graph, packages):
+def check_runtime_dependencies(graph, packages):
     edges = {n["id"]: {d["name"]: d["pkg"] for d in n["deps"]
                       if any(k["kind"] is None for k in d["dep_kinds"])} for n in graph["resolve"]["nodes"]}
     api, = (p for p in graph["workspace_members"] if packages[p]["name"] == "nightstream")
     deps = edges[edges[api]["ns_compress"]]
-    pending = []
-    for name in ("verifier", "params", "config", "types", "serialization"):
-        package = deps[f"akita_{name}"]
-        if packages[package]["name"] != f"akita-{name}" or packages[package]["source"] != UPSTREAM:
-            raise ValueError(f"unexpected verifier dependency for {name}: {package}")
-        pending.append(package)
-    seen = set()
-    while pending:
-        package = pending.pop()
-        if package in seen:
-            continue
-        seen.add(package)
-        dep = packages[package]
-        if dep["name"].startswith("akita-") and dep["source"] != UPSTREAM:
-            raise ValueError(f"unexpected verifier dependency: {package}")
-        pending.extend(edges[package].values())
-    prover = packages[deps["akita_pcs"]]
-    if prover["name"] != "akita-pcs" or not (prover["source"] or "").startswith("git+https://github.com/nicarq/akita.git?rev="):
-        raise ValueError(f"unexpected prover dependency: {prover['id']}")
+    vendor = ROOT / "vendor/akita"
+    pins = json.loads((vendor / "pins.json").read_text())
+    roots = {
+        "prover": {"akita_pcs": "akita-pcs", **{f"prover_akita_{n}": f"akita-{n}" for n in ("config", "params", "types")}},
+        "verifier": {f"akita_{n}": f"akita-{n}" for n in ("verifier", "params", "config", "types", "serialization")},
+    }
+    upstream_leaves = {"akita-algebra", "akita-error", "akita-serialization"}
+    for role, aliases in roots.items():
+        pending = []
+        for alias, expected in aliases.items():
+            package = deps[alias]
+            if packages[package]["name"] != expected:
+                raise ValueError(f"mismatched {role} dependency for {alias}: {package}")
+            pending.append(package)
+        pin = pins[role]
+        source = f"git+{pin['url']}?rev={pin['base']}#{pin['base']}"
+        seen = set()
+        while pending:
+            package = pending.pop()
+            if package in seen:
+                continue
+            seen.add(package)
+            dep = packages[package]
+            name = dep["name"]
+            if name.startswith("akita-"):
+                if name in upstream_leaves:
+                    valid = dep["source"] == source
+                else:
+                    valid = dep["source"] is None and Path(dep["manifest_path"]) == vendor / role / name / "Cargo.toml"
+                if not valid:
+                    raise ValueError(f"unexpected {role} dependency: {package}")
+            pending.extend(edges[package].values())
 
 
 def run(binary, command, directory):
@@ -85,27 +98,35 @@ def compare(cargo, stock, target, temp, engines):
     original = temp / "original"
     original.mkdir()
     run(receiver, "cpu", original)
+    run(receiver, "verify", original)
     for engine in engines:
         candidate = build(cargo, ROOT, target / "candidate", metal=(engine == "metal"))
         proofs = temp / engine
         proofs.mkdir()
         run(candidate, engine, proofs)
-        for index in range(6):
-            name = f"{index}.proof"
-            if (original / name).read_bytes() != (proofs / name).read_bytes():
-                raise ValueError(f"{engine} {name} differs from the stock encoding")
-        for verifier in [receiver, candidate]:
-            run(verifier, "verify", proofs)
-        print(f"{engine}: six identical proofs, accepted by both verifiers. "
-              "Both reject each changed opening and final state.", flush=True)
+        run(candidate, "verify", proofs)
+        run(candidate, "reject", original)
+        run(receiver, "reject", proofs)
+        if engine == "metal":
+            for index in range(6):
+                name = f"{index}.proof"
+                if (temp / "cpu" / name).read_bytes() != (proofs / name).read_bytes():
+                    raise ValueError(f"Metal and CPU disagree on {name}")
+        print(f"{engine}: six verified proofs. Both versions rejected the other version's proofs.", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, epilog=f"Reference Nightstream {STOCK}, upstream Akita {AKITA}.")
+    parser.add_argument("--check-pins", action="store_true", help="check the default Cargo graph and source fingerprint")
     parser.add_argument("--cpu-only", action="store_true")
     parser.add_argument("--target-dir", type=Path, default=ROOT / "target/akita-compat")
     parser.add_argument("--cargo", default="cargo", help="Cargo or a wrapper executable")
     args = parser.parse_args()
+    subprocess.run([sys.executable, ROOT / "scripts/vendor_akita.py", "check"], check=True)
+    if args.check_pins:
+        graph = json.loads(subprocess.check_output([args.cargo, "metadata", "--locked", "--format-version", "1"], cwd=ROOT))
+        check_runtime_dependencies(graph, {p["id"]: p for p in graph["packages"]})
+        sys.exit(0)
     if not args.cpu_only and sys.platform != "darwin":
         parser.error("Metal requires macOS. Use --cpu-only to check the CPU prover.")
     with TemporaryDirectory(prefix="nightstream-proof-") as directory:

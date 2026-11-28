@@ -7,12 +7,13 @@ and the transcripts of the folding scheme and of the step circuits use Poseidon2
 The Akita commitment scheme (ePrint 2026/1983) compresses the final proof. Akita uses
 Keccak-family hashes for its own challenges.
 
-Nightstream is not production-ready and has not had an independent audit.
+Nightstream is not production-ready and has not had an independent audit. Its security target is at least `2^128` classical operations for a one-half chance of false acceptance.
+The default key30 verifier uses quartic Akita evaluation and 33-byte SHAKE256 digests. Under the stated classical assumptions, the combined Akita error is below 0.034990 at that work budget. A proof for the complete public WASM verifier remains open. [Work budget and assumptions](decisions/wasm-classical-security.md) · [Verifier scope](SPEC.md#verifier-entry-points)
 
 Application integrations use [`nightstream`](crates/nightstream/README.md).
 Lean emits two step circuits, light and refresh. The Rust application takes the place of the Lean application in both step
-circuits. Rust CI checks the runtime. Local Lean validation checks the active
-`formal/nightstream-fprime` package.
+circuits. CI runs the Rust tests and validates the Lean package in
+`formal/nightstream-fprime`.
 
 ## Implemented paths
 
@@ -28,14 +29,15 @@ circuits. Rust CI checks the runtime. Local Lean validation checks the active
   device kernel is implemented
 
 Each step package contains the application and verifier rows. The wide
-PiRLC sampler uses four transcript field elements per challenge and has no
+PiRLC sampler uses five transcript field elements per challenge and has no
 rejection or shortfall path. Its statistical bound does not replace the
 explicit Fiat–Shamir and MSIS assumptions in the security argument.
 
 ## Compressed proof
 
-`Prover::compress` proves that witnesses exist for both slot claims and for
-the fresh instance. `Verifier::verify_final` checks the final proof against
+`Prover::compress` builds an argument for the fresh instance and the slot
+claims. Light mode uses slot 0. The other mode uses both slots.
+`Verifier::verify_final` checks the final proof against
 the expected state. [SPEC.md](SPEC.md) Algorithms 9, 10 and 11 give the
 protocol, and [the decision record](decisions/akita-compression.md) gives
 the design choices and their status.
@@ -51,7 +53,9 @@ seeds. The prover makes its own `CompressionSetup` from its circuit
 of the circuit size, so a loaded key is checked, not trusted. One Akita
 proof opens the key polynomial and the two polynomials of the prover.
 
-These numbers are from runs of
+All four WASM sizes use the 109-bit memory gate. The release tests measure compressed proofs on a 362-row Fibonacci trace. [WASM size tests](crates/neo-wasm/tests/wasm_sizes.rs)
+
+The hash-chain measurements below used the earlier key30 schedule, whose folds at levels 2 and 3 used coefficient packing. They are from runs of
 `cargo test -p nightstream --release a_compressed_proof_verifies -- --ignored --nocapture`
 on an M5 Ultra with 30 cores, with LTO off, for the Poseidon2 hash chain
 with the cap 2. The times are the range of four runs. They are not a
@@ -76,8 +80,8 @@ threads and 31 ms on one thread, and the rest is one pass over the rows of
 the matrices of each claim.
 
 The verifier is not succinct: its time is linear in the matrices. Akita is
-version 0.1.0 and has no audit. The error that Rust computes for the
-argument, about `2^-119.02`, does not include the error of Akita, of the
+version 0.1.0 and has no audit. The error for one interactive run of the
+argument is at most `2^-118` for the reference application. This bound excludes the error of Akita, of the
 PiCCS run or of Fiat–Shamir
 ([security model](formal/nightstream-fprime/SECURITY_MODEL.md), adversary 6).
 The argument also needs the compression key to hold the commitment of the

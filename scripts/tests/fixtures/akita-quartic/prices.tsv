@@ -1,0 +1,117 @@
+row_digest	witness_vars	index	location	role	modulus	norm	bound	dimension	width	current_rank	rank	cost_kind	bits	tree	view_count
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	0	root fold precommitted group 0 A	Inner	Q64Offset59	linf	20401094580	1024	4096	3	3	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	1	root fold precommitted group 0 B	Outer	Q64Offset59	linf	7	256	67584	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	2	root fold precommitted group 1 A	Inner	Q64Offset59	linf	20401094580	1024	2048	3	3	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	3	root fold precommitted group 1 B	Outer	Q64Offset59	linf	7	256	16896	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	4	root fold final group A	Inner	Q64Offset59	linf	20401094580	1024	2048	3	3	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	5	root fold final group B	Outer	Q64Offset59	linf	7	256	33792	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	6	root fold shared D	Open	Q64Offset59	linf	7	256	61952	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	7	root fold final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	8	root fold final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	9	root fold precommitted group 0 B compression map 0	Compression	Q64Offset59	linf	1	64	1024	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	10	root fold precommitted group 0 B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	11	root fold precommitted group 1 B compression map 0	Compression	Q64Offset59	linf	1	64	1024	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	12	root fold precommitted group 1 B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	13	root fold shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	14	root fold shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	15	recursive fold 0 setup prefix A	Inner	Q64Offset59	linf	13369140	1024	2048	2	2	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	16	recursive fold 0 setup prefix B	Outer	Q64Offset59	linf	15	256	16384	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	17	recursive fold 0 final group A	Inner	Q64Offset59	linf	835380	1024	2048	2	2	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	18	recursive fold 0 final group B	Outer	Q64Offset59	linf	15	256	11520	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	19	recursive fold 0 shared D	Open	Q64Offset59	linf	15	256	6976	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	20	recursive fold 0 final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	21	recursive fold 0 final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	22	recursive fold 0 setup prefix B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	23	recursive fold 0 setup prefix B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	24	recursive fold 0 shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	25	recursive fold 0 shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	26	recursive fold 1 final group A	Inner	Q64Offset59	linf	835380	128	4096	9	9	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	27	recursive fold 1 final group B	Outer	Q64Offset59	linf	15	128	6624	2	2	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	28	recursive fold 1 shared D	Open	Q64Offset59	linf	15	128	736	2	2	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	29	recursive fold 1 final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	30	recursive fold 1 final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	31	recursive fold 1 shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	32	recursive fold 1 shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	33	recursive fold 2 final group A	Inner	Q64Offset59	linf	835380	128	1024	9	9	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	34	recursive fold 2 final group B	Outer	Q64Offset59	linf	15	128	2880	2	2	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	35	recursive fold 2 shared D	Open	Q64Offset59	linf	15	128	320	2	2	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	36	recursive fold 2 final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	37	recursive fold 2 final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	38	recursive fold 2 shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	39	recursive fold 2 shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	40	recursive fold 3 final group A	Inner	Q64Offset59	linf	835380	128	512	8	8	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	41	recursive fold 3 final group B	Outer	Q64Offset59	linf	15	128	1664	2	2	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	42	recursive fold 3 shared D	Open	Q64Offset59	linf	15	128	208	2	2	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	43	recursive fold 3 final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	44	recursive fold 3 final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	45	recursive fold 3 shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	46	recursive fold 3 shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	47	recursive fold 4 final group A	Inner	Q64Offset59	linf	208692	128	512	8	8	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	48	recursive fold 4 final group B	Outer	Q64Offset59	linf	31	128	832	2	2	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	49	recursive fold 4 shared D	Open	Q64Offset59	linf	31	128	104	2	2	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	50	recursive fold 4 final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	51	recursive fold 4 final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	52	recursive fold 4 shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	53	recursive fold 4 shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	54	recursive fold 5 final group A	Inner	Q64Offset59	l2sq	281474976710656	64	512	14	14	finite	359.74399999999997	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	55	recursive fold 5 final group B	Outer	Q64Offset59	linf	63	64	1386	5	5	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	56	recursive fold 5 shared D	Open	Q64Offset59	linf	63	64	99	3	3	lower_bound	336.092	589432422942720	58
+2881934733b91ace08e502eace69d138a236e35dce8f1ab9ddab9fabb79b2250	27	57	terminal fold A	Inner	Q64Offset59	l2sq	562949953421312	64	512	14	14	finite	341.056	589432422942720	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	0	root fold precommitted group 0 A	Inner	Q64Offset59	linf	20401094580	1024	4096	3	3	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	1	root fold precommitted group 0 B	Outer	Q64Offset59	linf	7	256	67584	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	2	root fold precommitted group 1 A	Inner	Q64Offset59	linf	2550136756	512	2560	5	5	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	3	root fold precommitted group 1 B	Outer	Q64Offset59	linf	7	256	14080	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	4	root fold final group A	Inner	Q64Offset59	linf	20401094580	1024	2048	3	3	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	5	root fold final group B	Outer	Q64Offset59	linf	7	256	33792	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	6	root fold shared D	Open	Q64Offset59	linf	7	256	61952	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	7	root fold final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	8	root fold final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	9	root fold precommitted group 0 B compression map 0	Compression	Q64Offset59	linf	1	64	1024	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	10	root fold precommitted group 0 B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	11	root fold precommitted group 1 B compression map 0	Compression	Q64Offset59	linf	1	64	1024	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	12	root fold precommitted group 1 B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	13	root fold shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	14	root fold shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	15	recursive fold 0 setup prefix A	Inner	Q64Offset59	linf	13369140	1024	2048	2	2	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	16	recursive fold 0 setup prefix B	Outer	Q64Offset59	linf	15	256	16384	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	17	recursive fold 0 final group A	Inner	Q64Offset59	linf	835380	1024	2048	2	2	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	18	recursive fold 0 final group B	Outer	Q64Offset59	linf	15	256	10752	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	19	recursive fold 0 shared D	Open	Q64Offset59	linf	15	256	6784	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	20	recursive fold 0 final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	21	recursive fold 0 final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	22	recursive fold 0 setup prefix B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	23	recursive fold 0 setup prefix B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	24	recursive fold 0 shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	25	recursive fold 0 shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	26	recursive fold 1 final group A	Inner	Q64Offset59	linf	835380	128	4096	9	9	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	27	recursive fold 1 final group B	Outer	Q64Offset59	linf	15	128	6480	2	2	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	28	recursive fold 1 shared D	Open	Q64Offset59	linf	15	128	720	2	2	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	29	recursive fold 1 final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	30	recursive fold 1 final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	31	recursive fold 1 shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	32	recursive fold 1 shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	33	recursive fold 2 final group A	Inner	Q64Offset59	linf	835380	128	1024	9	9	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	34	recursive fold 2 final group B	Outer	Q64Offset59	linf	15	128	2880	2	2	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	35	recursive fold 2 shared D	Open	Q64Offset59	linf	15	128	320	2	2	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	36	recursive fold 2 final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	37	recursive fold 2 final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	38	recursive fold 2 shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	39	recursive fold 2 shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	40	recursive fold 3 final group A	Inner	Q64Offset59	linf	835380	128	512	8	8	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	41	recursive fold 3 final group B	Outer	Q64Offset59	linf	15	128	1664	2	2	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	42	recursive fold 3 shared D	Open	Q64Offset59	linf	15	128	208	2	2	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	43	recursive fold 3 final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	44	recursive fold 3 final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	45	recursive fold 3 shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	46	recursive fold 3 shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	47	recursive fold 4 final group A	Inner	Q64Offset59	linf	208692	128	512	8	8	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	48	recursive fold 4 final group B	Outer	Q64Offset59	linf	31	128	832	2	2	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	49	recursive fold 4 shared D	Open	Q64Offset59	linf	31	128	104	2	2	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	50	recursive fold 4 final group B compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	51	recursive fold 4 final group B compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	52	recursive fold 4 shared D compression map 0	Compression	Q64Offset59	linf	1	64	256	1	1	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	53	recursive fold 4 shared D compression map 1	Compression	Q64Offset59	linf	1	32	128	1	1	finite	320.616	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	54	recursive fold 5 final group A	Inner	Q64Offset59	l2sq	281474976710656	64	512	14	14	finite	359.74399999999997	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	55	recursive fold 5 final group B	Outer	Q64Offset59	linf	63	64	1386	5	5	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	56	recursive fold 5 shared D	Open	Q64Offset59	linf	63	64	99	3	3	lower_bound	336.092	561086066257920	58
+7d33952c80302342afb6bd4c720fd5691d695479e9f7fa194145e3c1ea243108	26	57	terminal fold A	Inner	Q64Offset59	l2sq	562949953421312	64	512	14	14	finite	341.056	561086066257920	58

@@ -68,7 +68,7 @@ import NightstreamFPrime.Export.BoundedDepth.Shipped
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.key30W27_conditions
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.key30W26_conditions
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Schedule.admissible_key20_iff
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Schedule.not_admissible_key30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Schedule.admissible_key30_iff
 #audit_axioms NightstreamFPrime.Spec.Compression.Game.walk_sound
 #audit_axioms NightstreamFPrime.Spec.Compression.Game.DensityLe.mono
 #audit_axioms NightstreamFPrime.Spec.Compression.Game.CostLe.densityLe

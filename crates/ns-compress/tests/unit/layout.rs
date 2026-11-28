@@ -110,6 +110,31 @@ fn rejection(error: &Error) -> &'static str {
 }
 
 #[test]
+fn the_key30_verifier_covers_every_light_layout() {
+    let schedules = &SCHEDULES[1];
+    let key = crate::VerificationKey::new(schedules.blocks()).expect("pinned key30");
+    let parity = lean();
+    let bounds = parity["bounds"].as_array().expect("Lean depth bounds");
+    let mut rows = std::collections::BTreeSet::new();
+    let mut blocks = SCHEDULES[0].blocks() * 2;
+    while blocks <= key.blocks() {
+        for bound in bounds {
+            let slot = Norm::Table {
+                bound: bound.as_u64().expect("slot bound"),
+            };
+            let layout =
+                Layout::new(&[(blocks, slot), (blocks, Norm::BoundByCaller)], key.blocks()).expect("light layout");
+            let shape = layout.shape();
+            key.akita(shape)
+                .expect("pinned verifier setup for light layout");
+            rows.insert((shape.witness, shape.inverse));
+        }
+        blocks *= 2;
+    }
+    assert_eq!(rows.into_iter().collect::<Vec<_>>(), schedules.rows);
+}
+
+#[test]
 fn schedules_and_variables_are_lean_constants() {
     let lean = lean();
     let schedules: Vec<(usize, Vec<(usize, usize)>)> = lean["schedules"]

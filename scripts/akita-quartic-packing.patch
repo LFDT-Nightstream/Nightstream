@@ -1,0 +1,132 @@
+diff --git a/crates/akita-cpu-backend/src/opaque/owned.rs b/crates/akita-cpu-backend/src/opaque/owned.rs
+index 6b2fc587..afd8220d 100644
+--- a/crates/akita-cpu-backend/src/opaque/owned.rs
++++ b/crates/akita-cpu-backend/src/opaque/owned.rs
+@@ -189,7 +189,8 @@ where
+                         E::DEGREE,
+                         D,
+                         challenge_subring_dimension,
+-                    )?;
++                    )?
++                    .with_challenge(plan.fold_challenge_config())?;
+                     let first = polys.first().ok_or_else(|| {
+                         AkitaError::Internal(
+                             "admitted coefficient packing source has no polynomial".into(),
+diff --git a/crates/akita-cpu-backend/src/opaque/recursive/witness/recursive_kernels.rs b/crates/akita-cpu-backend/src/opaque/recursive/witness/recursive_kernels.rs
+index e8a6e549..3a70180d 100644
+--- a/crates/akita-cpu-backend/src/opaque/recursive/witness/recursive_kernels.rs
++++ b/crates/akita-cpu-backend/src/opaque/recursive/witness/recursive_kernels.rs
+@@ -145,7 +145,8 @@ where
+             E::DEGREE,
+             D,
+             challenge_subring_dimension,
+-        )?;
++        )?
++        .with_challenge(plan.fold_challenge_config())?;
+         let source_num_vars = <RecursiveWitnessFlat as RootPolyMeta<F>>::num_vars(source);
+         let num_live_positions =
+             <RecursiveWitnessFlat as RootPolyShape<F, D>>::num_live_ring_elems(source);
+diff --git a/crates/akita-cpu-backend/src/opaque/witness_build/coefficient_packing.rs b/crates/akita-cpu-backend/src/opaque/witness_build/coefficient_packing.rs
+index 8e88bb45..84851a80 100644
+--- a/crates/akita-cpu-backend/src/opaque/witness_build/coefficient_packing.rs
++++ b/crates/akita-cpu-backend/src/opaque/witness_build/coefficient_packing.rs
+@@ -125,7 +125,8 @@ pub(crate) fn materialize_coefficient_packing_d_input<
+         relation_geometry.extension_degree(),
+         d_a,
+         challenge_subring_dimension,
+-    )?;
++    )?
++    .with_challenge(group_params.fold_challenge_config())?;
+     let num_digits_open = group_params.num_digits_open();
+     let log_basis_open = group_params.log_basis_open();
+     validate_i8_setup_log_basis(log_basis_open, "for coefficient-packing D input")?;
+diff --git a/crates/akita-prover/src/backend/plans/mod.rs b/crates/akita-prover/src/backend/plans/mod.rs
+index c902eb8c..8ecf58b1 100644
+--- a/crates/akita-prover/src/backend/plans/mod.rs
++++ b/crates/akita-prover/src/backend/plans/mod.rs
+@@ -323,6 +323,7 @@ pub struct ValidatedRecursiveGroupOpeningPlan<'a, E: Field> {
+     live_blocks: usize,
+     alpha_bits: usize,
+     opening_method: akita_params::OpeningMethod,
++    fold_challenge_config: akita_challenges::SparseChallengeConfig,
+     witness_len: usize,
+ }
+ 
+@@ -336,6 +337,7 @@ impl<'a, E: Field> ValidatedRecursiveGroupOpeningPlan<'a, E> {
+         live_blocks: usize,
+         alpha_bits: usize,
+         opening_method: akita_params::OpeningMethod,
++        fold_challenge_config: akita_challenges::SparseChallengeConfig,
+         witness_len: usize,
+     ) -> Self {
+         Self {
+@@ -346,6 +348,7 @@ impl<'a, E: Field> ValidatedRecursiveGroupOpeningPlan<'a, E> {
+             live_blocks,
+             alpha_bits,
+             opening_method,
++            fold_challenge_config,
+             witness_len,
+         }
+     }
+@@ -370,6 +373,9 @@ impl<'a, E: Field> ValidatedRecursiveGroupOpeningPlan<'a, E> {
+     pub const fn opening_method(&self) -> akita_params::OpeningMethod {
+         self.opening_method
+     }
++    pub const fn fold_challenge_config(&self) -> akita_challenges::SparseChallengeConfig {
++        self.fold_challenge_config
++    }
+     pub const fn witness_len(&self) -> usize {
+         self.witness_len
+     }
+diff --git a/crates/akita-prover/src/protocol/prove/fold/mod.rs b/crates/akita-prover/src/protocol/prove/fold/mod.rs
+index 9286104f..422d700f 100644
+--- a/crates/akita-prover/src/protocol/prove/fold/mod.rs
++++ b/crates/akita-prover/src/protocol/prove/fold/mod.rs
+@@ -189,6 +189,7 @@ where
+             group_lp.num_live_blocks(),
+             group_alpha_bits,
+             group_lp.opening_method(),
++            group_lp.fold_challenge_config(),
+             logical_len,
+         );
+         requests.push(crate::backend::GroupOpeningRequest {
+diff --git a/crates/akita-prover/src/protocol/prove/suffix.rs b/crates/akita-prover/src/protocol/prove/suffix.rs
+index 451a2d89..b3aa82ba 100644
+--- a/crates/akita-prover/src/protocol/prove/suffix.rs
++++ b/crates/akita-prover/src/protocol/prove/suffix.rs
+@@ -267,6 +267,7 @@ where
+                     params.blocks.live_blocks,
+                     alpha_bits,
+                     akita_params::OpeningMethod::EvaluationTrace,
++                    params.fold_challenge_config,
+                     witness_source.manifest().logical_len(),
+                 );
+                 let prepared =
+diff --git a/crates/akita-types/src/proof/coefficient_packing_relation.rs b/crates/akita-types/src/proof/coefficient_packing_relation.rs
+index b7e4c082..7f167aeb 100644
+--- a/crates/akita-types/src/proof/coefficient_packing_relation.rs
++++ b/crates/akita-types/src/proof/coefficient_packing_relation.rs
+@@ -397,7 +397,8 @@ where
+         E::DEGREE,
+         group_params.inner_commit_matrix_params().ring_dimension(),
+         challenge_subring_dimension,
+-    )?;
++    )?
++    .with_challenge(group_params.fold_challenge_config())?;
+     let canonical_challenges = match inputs.relation.group_opening_view(inputs.group_index)? {
+         RingRelationGroupOpeningView::SubringCoefficientPacking {
+             geometry: actual,
+diff --git a/crates/akita-verifier/src/stages/opening_claims/coefficient_packing.rs b/crates/akita-verifier/src/stages/opening_claims/coefficient_packing.rs
+index 7d13d98d..18cb8839 100644
+--- a/crates/akita-verifier/src/stages/opening_claims/coefficient_packing.rs
++++ b/crates/akita-verifier/src/stages/opening_claims/coefficient_packing.rs
+@@ -32,7 +32,8 @@ fn prepare_group<E: Field>(
+         extension_degree,
+         d_a,
+         challenge_subring_dimension,
+-    )?;
++    )?
++    .with_challenge(group_params.fold_challenge_config())?;
+     PreparedSubringCoefficientPackingPoint::new(
+         geometry,
+         basis,

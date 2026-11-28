@@ -14,6 +14,7 @@ members = [
   "crates/neo-wasm",
   "crates/nightstream",
 ]
+exclude = ["vendor/akita"]
 resolver = "2"
 
 [workspace.dependencies]

@@ -1,0 +1,59 @@
+[package]
+name = "akita-types"
+version = "0.1.0+nightstream.verifier"
+edition = "2021"
+rust-version = "1.99.1"
+license = "Apache-2.0 OR MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+akita-params = { version = "0.1.0", path = "../akita-params", default-features = false }
+akita-error = { version = "0.1.0", git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+akita-algebra = { version = "0.1.0", git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+akita-challenges = { version = "0.1.0", path = "../akita-challenges", default-features = false }
+jolt-field = { version = "=0.1.0", git = "https://github.com/a16z/jolt", rev = "25d87ba68bde9f4a85ac986f5487b2e7b7db2699", default-features = false, features = [
+  "asm",
+  "solinas",
+] }
+jolt-poly = { version = "=0.1.0", git = "https://github.com/a16z/jolt", rev = "25d87ba68bde9f4a85ac986f5487b2e7b7db2699", default-features = false }
+akita-serialization = { version = "0.1.0", git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+akita-sumcheck = { version = "0.1.0", path = "../akita-sumcheck", default-features = false }
+akita-transcript = { version = "0.1.0", path = "../akita-transcript", default-features = false }
+rand_core = "0.6"
+shake = "0.1.0"
+tracing = "0.1"
+
+
+[features]
+default = ["transcript-keccak"]
+test-support = ["akita-params/test-support"]
+# Prover-side grinding replay, which searches on a copy of the sponge state.
+prover = ["akita-transcript/prover", "akita-challenges/prover"]
+transcript-blake2b = [
+  "akita-challenges/transcript-blake2b",
+  "akita-sumcheck/transcript-blake2b",
+  "akita-transcript/transcript-blake2b",
+  "akita-params/transcript-blake2b",
+]
+transcript-keccak = [
+  "akita-challenges/transcript-keccak",
+  "akita-sumcheck/transcript-keccak",
+  "akita-transcript/transcript-keccak",
+  "akita-params/transcript-keccak",
+]
+parallel = [
+  "jolt-poly/parallel",
+  "akita-params/parallel",
+  "akita-algebra/parallel",
+  "jolt-field/parallel",
+]
+logging-transcript = [
+  "akita-params/logging-transcript",
+  "akita-transcript/logging-transcript",
+]
+# Diagnostic: cross-checks every factored compression relation weight
+# evaluation against the per-event evaluation and counts the evaluation tiers.
+# Native diagnostic builds only; no default feature enables it.
+compression-weights-crosscheck = []

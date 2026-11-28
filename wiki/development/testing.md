@@ -36,10 +36,16 @@ timeout --signal=KILL 300 cargo test -p ns-compress --release --lib -- --ignored
 
 `cargo test -p ns-compress --release` runs the argument on small claims,
 with a key polynomial of 512 blocks.
-`scripts/akita_schedules.sh` makes the Akita schedule files of
-`crates/ns-compress/artifacts` again.
+`scripts/akita_schedules.sh <Akita checkout> --check` regenerates the
+two shipped catalogs, compares their bytes and replays the key30 bounds in
+Rust and Lean. The checkout must contain the verifier base commit in
+`vendor/akita/pins.json`. Omit `--check` to write the regenerated catalogs.
 
-CI runs the selected Rust regression suites. Lean remains a local check.
+CI checks the pinned Akita sources and the default prover and verifier dependency
+graphs with `python3 -B scripts/test_akita_compat.py --check-pins`. To check the
+proof format on a Metal host, run the same script without arguments. It checks
+six proofs on the CPU and Metal and requires the previous and current verifiers
+to reject each other's proofs.
 Until a Mac runner is available, run the Metal relation check locally on a
 supported Mac:
 

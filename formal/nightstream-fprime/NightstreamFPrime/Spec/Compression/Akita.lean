@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.Choose.Basic
 import NightstreamFPrime.Spec.Algebra
 import NightstreamFPrime.Spec.Compression.Akita.Rows
 import NightstreamFPrime.Spec.Compression.Game.Law
@@ -9,8 +10,8 @@ premises of the final verifier (`SECURITY_MODEL.md`, trust item 7).
   is the failure event of Akita Definition 3.7 for a batch of claims (Akita (173)), at fixed parameters.
 - `Schedule.Admissible` is Akita Definition 9.2. The conditions that a schedule file decides are
   those of `Row.Conditions` (`Akita/Rows.lean`). A schedule with the row of `key20.aks` is
-  admissible when it has the other conditions (`Schedule.admissible_key20_iff`), and no schedule
-  with a row of `key30.aks` is admissible (`Schedule.not_admissible_key30`).
+  admissible when it has the other conditions (`Schedule.admissible_key20_iff`), and the same holds for
+  each row of `key30.aks` (`Schedule.admissible_key30_iff`).
 - Akita Theorem 10.46 bounds extraction failure over sampled setup by
   `(Q + 1) · ε_int + Δ_setup + Σ_I Adv_I(B_I)` for `Q ≤ Q_max` queries to `H_FS`.
   Akita Lemma 10.47 adds `ε_hash` for the digests of the terminal and the root commitments
@@ -57,16 +58,16 @@ def Pcs.Holds (S : Pcs) (pp : S.Params) {n : ℕ} (claims : Fin n → S.Claim)
 
 /-- A prover of the knowledge experiment of Akita Definition 3.7 for a batch of `n` claims: the
 law of its tape, which fixes its coins and the answers of the random oracle; its claims and proof;
-its number `Q` of queries to `H_FS`; and, for the 256-bit digests of transcript entries (Akita
-Lemma 10.47), its number of digest queries and the number of digest positions in all queries. The
+its number `Q` of queries to `H_FS`; and, for the 264-bit tagged digests of transcript entries (Akita
+Lemma 10.47), its queries and positions for each digest type: root commitment and terminal T and E. The
 counts include the queries of the verifier on the output. -/
 structure Prover (S : Pcs) (n : ℕ) where
   Tape : Type
   tape : PMF Tape
   output : Tape → (Fin n → S.Claim) × S.Proof
   queries : ℕ
-  digestQueries : ℕ
-  digestPositions : ℕ
+  digestQueries : Fin 3 → ℕ
+  digestPositions : Fin 3 → ℕ
 
 /-- An extractor with resettable black-box access to a prover (Akita Definition 3.7): from the
 prover's tape, which fixes the execution that it runs again, and its own coins, a witness or `⊥`. -/
@@ -144,24 +145,23 @@ theorem admissible_key20_iff (file : sch.row = key20) : sch.Admissible ↔ sch.R
   rw [file]
   exact and_iff_right key20_conditions
 
-/-- No schedule with a row of `key30.aks` is admissible: the row is not in the family F1. -/
-theorem not_admissible_key30 (file : sch.row = key30W27 ∨ sch.row = key30W26) :
-    ¬ sch.Admissible := by
-  rintro ⟨⟨⟨methods, -⟩, -⟩, -⟩
-  rcases file with file | file <;> rw [file] at methods
-  exacts [key30W27_conditions.1 methods, key30W26_conditions.1 methods]
+/-- Either key30 row meets the file conditions. Full admissibility also requires `Rest`. -/
+theorem admissible_key30_iff (file : sch.row = key30W27 ∨ sch.row = key30W26) :
+    sch.Admissible ↔ sch.Rest := by
+  have conditions : sch.row.Conditions := file.elim (· ▸ key30W27_conditions) (· ▸ key30W26_conditions)
+  exact and_iff_right conditions
 
 /-- `N_setup · q / 2^w`, the bound on `Δ_setup` of Akita Theorem 10.46. -/
 noncomputable def setupGap : ℝ := sch.setupLength * fieldModulus / 2 ^ sch.drawBits
 
 /-- The sampled-setup bound of Akita (210), `(Q + 1) · ε_int + Δ_setup + Σ_I Adv_I(B_I)`, using
-`setupGap` for `Δ_setup`, plus `(Q_H² + Q_H · V_H) / 2^256` for `Q_H` digest queries and `V_H`
-digest positions. The last term bounds `ε_hash` of Akita (212) for 256-bit digests.
+`setupGap` for `Δ_setup`, plus the sum of `(choose(D,2) + D·V) / 2^264` over digest types
+with `D` queries and `V` positions (Akita (212)).
 `advantage I` is `Adv_I(B_I)`. -/
 noncomputable def knowledgeError {S : Pcs} {n : ℕ} (prover : Prover S n)
     (advantage : Fin sch.instances → ℝ) : ℝ :=
   (prover.queries + 1) * sch.interactiveError + sch.setupGap + ∑ I, advantage I +
-    (prover.digestQueries ^ 2 + prover.digestQueries * prover.digestPositions) / 2 ^ 256
+    ∑ i, ((Nat.choose (prover.digestQueries i) 2 + prover.digestQueries i * prover.digestPositions i : ℕ) : ℝ) / 2 ^ 264
 
 end Schedule
 

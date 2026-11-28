@@ -58,7 +58,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let [_, action, directory]: [String; 3] = env::args()
         .collect::<Vec<_>>()
         .try_into()
-        .map_err(|_| "usage: akita_compat cpu|metal|verify DIRECTORY")?;
+        .map_err(|_| "usage: akita_compat cpu|metal|verify|reject DIRECTORY")?;
     let geometry = Geometry::new(1, 1, 1, 1, 2).unwrap();
     let circuit = Circuit::compile(geometry, ReadRom)?;
     let fixtures = (0..6u32).map(|i| {
@@ -93,14 +93,20 @@ fn main() -> Result<(), Box<dyn Error>> {
                 fs::write(path, proof.to_bytes()?)?;
             }
         }
-        "verify" => {
+        "verify" | "reject" => {
             let verifier = circuit.verifier(Engine::Optimized, 109)?;
             let key = verifier.compression_key()?;
             for (path, program, initial, steps, last) in fixtures {
                 let mut bytes = fs::read(&path)?;
-                let proof = FinalProof::from_bytes(&bytes)?;
                 let verify =
                     |last: u64, proof: &FinalProof| verifier.verify_final(&program, &initial, &last, &key, proof);
+                if action == "reject" {
+                    if let Ok(proof) = FinalProof::from_bytes(&bytes) {
+                        assert!(verify(last, &proof).is_err(), "accepted other protocol for {path:?}");
+                    }
+                    continue;
+                }
+                let proof = FinalProof::from_bytes(&bytes)?;
                 assert_eq!(verify(last, &proof)?.steps, steps);
                 assert!(
                     verify(last + 1, &proof).is_err(),
@@ -112,7 +118,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 assert!(verify(last, &changed).is_err(), "accepted changed proof for {path:?}");
             }
         }
-        _ => return Err("expected cpu, metal, or verify".into()),
+        _ => return Err("expected cpu, metal, verify, or reject".into()),
     }
     Ok(())
 }

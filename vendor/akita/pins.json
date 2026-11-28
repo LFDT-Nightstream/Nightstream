@@ -1,0 +1,23 @@
+{
+  "prover": {
+    "url": "https://github.com/nicarq/akita.git",
+    "base": "5a2a2db2c554cdd4dde7dd2f303cb304ce5460be",
+    "tree": "ae426d3e2da3043abce85726bd333bdd78d7aa06"
+  },
+  "verifier": {
+    "url": "https://github.com/LayerZero-Labs/akita.git",
+    "base": "d50f700fb1a292395a717cef0e6f437c7ce2cdb1",
+    "tree": "b8de6b864e4cefcf9dd27ce305fc222e70f16046"
+  },
+  "patches": [
+    "akita-f1.patch",
+    "akita-terminal26.patch",
+    "akita-classical-work.patch",
+    "akita-quartic-field.patch",
+    "akita-quartic-challenges.patch",
+    "akita-quartic-packing.patch",
+    "akita-quartic-field-tests.patch",
+    "akita-digest264.patch"
+  ],
+  "runtime_sha256": "28f5bd7ba41ae15b38ed519080015a861ddb55131c3d2c6295a38403f20a8894"
+}

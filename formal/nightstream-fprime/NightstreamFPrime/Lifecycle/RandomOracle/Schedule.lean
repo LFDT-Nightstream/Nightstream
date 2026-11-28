@@ -213,7 +213,7 @@ theorem statementCalls_length (statement statement' : schedule.Statement) :
 
 /-- The length of a challenge's calls past the statement: `count` calls per round message and
 `output` calls for the output words. -/
-private def offset (count output : Nat) : schedule.Challenge → Nat
+def offset (count output : Nat) : schedule.Challenge → Nat
   | .alpha coordinate => coordinate.val / Transcript.coinsPerChunk
   | .gamma => schedule.shape.cubeVariables / Transcript.coinsPerChunk
   | .round index =>
@@ -300,7 +300,7 @@ private theorem offset_slot_injective (count output : Nat) (positive : 0 < count
       simp only [offset] at same
       exact congrArg Challenge.rho (Fin.ext (by omega))
 
-private theorem challengeCalls_length (statement : schedule.Statement)
+theorem challengeCalls_length (statement : schedule.Statement)
     (messages : schedule.Messages width) (challenge : schedule.Challenge) :
     (schedule.challengeCalls statement messages challenge).length =
       (schedule.statementCalls statement).length +

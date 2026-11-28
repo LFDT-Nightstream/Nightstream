@@ -38,7 +38,7 @@ bash "$validate" build NightstreamFPrime.Spec.Compression.Production \
     NightstreamFPrime.Spec.Compression.Verifier.OpeningRequests NightstreamFPrime.Spec.Compression.Verifier.LookupWeights \
     NightstreamFPrime.Export.BoundedDepth.CompressionSponge \
     NightstreamFPrime.Export.BoundedDepth.FinalHistory NightstreamFPrime.Export.BoundedDepth.SlotRuns \
-    NightstreamFPrime.Export.BoundedDepth.RowsParity \
+    NightstreamFPrime.Export.BoundedDepth.ReferencePlan \
     NightstreamFPrime.Spec.Compression.Verifier.Honest
 compile() {
     local module_name=$1 module_root=$2
@@ -50,7 +50,7 @@ compile CompilePackages "$work"
 compile CompilePort "$work"
 compile DeliverySource "$work"
 for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelection SlotDecoding FieldWordArithmetic PieceDecoding PieceArithmetic PieceLanes PackagePieceInputs TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
-    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort HeapOrder PortRows CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerRingEquation CompilerRingRows CompilerTraversal CompilerLoadedRows CompilerDelivery PriorDigest FreshDigest CanonicalLane CompressionDraws \
+    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery PriorDigest FreshDigest CanonicalLane CompressionDraws \
     AkitaOpeningAdapter TranscriptEvents ClaimRows TerminalFactors TerminalCountEquality TerminalUseClaims \
     MatrixGroups TerminalPadding MatrixKernelCall MatrixDispatch TerminalInverse TerminalTables TerminalWeight \
     TerminalLaneModel TerminalLaneForm LaneCanonical LaneConjugate TerminalKey TerminalClosed StatementEvents \
@@ -59,7 +59,7 @@ for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelec
     ClaimedSumModel ClaimedSumReplay FinalClaimDimensions TerminalStatements StartingShape TerminalLayout \
     TerminalLookup TerminalCountModel TerminalCountFraction TerminalCounts TerminalBounds TerminalReplay \
     TerminalClosedIdeal TerminalAcceptance TerminalMatrix MatrixRowIdentity MatrixGroupBounds MatrixGroupIdeal \
-    SelectedStorage GroupBlocks PhysicalEntries PhysicalAccumulator PhysicalDotProduct PhysicalWeightedRow \
+    SelectedStorage GroupBlocks PhysicalEntries CompilerPortRead PhysicalAccumulator PhysicalDotProduct PhysicalWeightedRow \
     MatrixPackageRows MatrixPowers SlotCells SlotEvaluation SlotWindow SlotTables SlotIdeal SlotDispatch \
     RowWeightBits RowWeightTable RowWeights PackageRowWeights MatrixChunks PackageChunks MatrixDelivery \
     PackageWorkers PackageTotal PackageMain PublicReplay EqualityBits BlockTableModel BlockSplit BlockExtend \

@@ -1,4 +1,5 @@
 import CompilerRingRows
+import CompilerStorage
 import SourceResult
 
 open Aeneas Aeneas.Std Result ControlFlow CompressionTrace
@@ -217,7 +218,7 @@ def Traversal (p : P) (out : PlanRows) : Prop :=
       bounded_depth.word_packing.WordPacking.edits p.word_packing = .ok ed ∧
       Pieces p ed p.pieces.val 0 initial ordinary ∧ PlanRows.row_count ordinary.rows = .ok height ∧
       Blocks p p.pieces.val 0 {ordinary with rows := {ordinary.rows with ordinary := height}} blocks ∧
-      PlanRows.shrink_to_fit blocks.rows = .ok out
+      PlanRows.shrink_to_fit blocks.rows = .ok out ∧ CompilerStorage.Preserves blocks.rows out
 
 theorem planRows {p : P} {out : PlanRows} (run : expand.StepPackage.plan_rows p = .ok (.Ok out)) :
     Traversal p out := by
@@ -251,7 +252,7 @@ theorem planRows {p : P} {out : PlanRows} (run : expand.StepPackage.plan_rows p 
           unfold expand.StepPackage.append_pieces at pcs
           obtain ⟨ed, fromEd, pass⟩ := returned pcs
           have walked := pieceLoop p _ ordinary ed 0#usize pass
-          refine ⟨_,ordinary,blocks,ed,height,?_,?_,?_,?_,?_,?_,fromEd,walked,count,?_,compact⟩
+          refine ⟨_,ordinary,blocks,ed,height,?_,?_,?_,?_,?_,?_,fromEd,walked,count,?_,compact,CompilerStorage.compacted compact⟩
           all_goals first | rfl | exact forms | exact blockLoop p _ _ 0#usize 0#usize (by decide) bs
 
 theorem expandedRows {p : P} {out : ExpandedPackage} (run : p.expand = .ok (.Ok out)) :
@@ -284,7 +285,7 @@ run_cmd do
     ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.write,
     ``nightstream_fprime.std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_hasher, ``nightstream_fprime.alloc.rcs.arc.Arc,
     ``guard_fusion.GuardFusion, ``word_packing.WordPacking, ``nightstream_fprime.std.fs.File,
-    ``nightstream_fprime.std.path.PathBuf, ``INVALID_RING_LANES, ``PlanRows.shrink_to_fit,
+    ``nightstream_fprime.std.path.PathBuf, ``INVALID_RING_LANES, ``PlanRows.sharing_plan,
     ``expand.StepPackage.append_block, ``expand.StepPackage.append_application_rows,
     ``expand.StepPackage.check_lanes, ``expand.StepPackage.resolved_forms,
     ``word_packing.WordPacking.edits, ``nightstream_fprime.std.hash.random.RandomState,

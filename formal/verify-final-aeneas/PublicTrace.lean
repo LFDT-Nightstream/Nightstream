@@ -136,7 +136,7 @@ run_cmd do
     ``lifecycle.bounded_depth.relation.RelationError,
     ``neo_ccs.relations.CcsStructure,
     ``alloc.rcs.arc.Weak, ``application.builder.ApplicationError, ``lifecycle.encoding.ProofCodecError,
-    ``lifecycle.bounded_depth.relation.CheckedFreshRows, ``nightstream_fprime.bounded_depth.StepPackage,
+    ``lifecycle.bounded_depth.relation.CheckedFreshRows, ``nightstream_fprime.bounded_depth.WitnessPackage,
     ``neo_reductions.superneo_eval.matrix_window.RetainedMatrixWindow, ``std.sync.poison.mutex.Mutex,
     ``ns_compress.PhysicalRows, ``ns_compress.PhysicalRows.factored,
     ``neo_reductions.superneo_eval.opening_columns.OpeningColumns,

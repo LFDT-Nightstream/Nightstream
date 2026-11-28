@@ -261,9 +261,23 @@ impl Block<'_> {
     }
 }
 
+enum WitnessPackage {
+    Embedded(&'static StepPackage),
+    Owned(Box<StepPackage>),
+}
+
+impl WitnessPackage {
+    fn step(&self) -> &StepPackage {
+        match self {
+            Self::Embedded(step) => step,
+            Self::Owned(step) => step,
+        }
+    }
+}
+
 /// Lean `CircuitRelation.plan`, `SlotLayout.layout`.
 pub struct ExpandedPackage {
-    package: StepPackage,
+    package: WitnessPackage,
     rows: PlanRows,
     fresh_product_rows: Box<[usize]>,
     layout: layout::LogicalLayout,
@@ -279,32 +293,37 @@ impl ExpandedPackage {
     }
 
     pub fn circuit(&self) -> usize {
-        self.package.circuit
+        self.package.step().circuit
     }
 
     pub fn sbox_start(&self) -> usize {
-        self.package.sbox_start
+        self.package.step().sbox_start
     }
 
     pub fn block_count(&self) -> usize {
-        self.package.block_count()
+        self.package.step().block_count()
     }
 
     pub fn circuit_columns_with(&self, shared: &[Fq], locals: Option<&[Fq]>) -> Result<Vec<Fq>, PackageError> {
-        self.package.circuit_columns_with(shared, locals)
+        self.package.step().circuit_columns_with(shared, locals)
     }
 
     pub fn relation_columns(&self, columns: Vec<Fq>) -> Result<Vec<Fq>, PackageError> {
-        self.package.relation_columns(columns, &self.rows)
+        self.package.step().relation_columns(columns, &self.rows)
     }
 }
 
 impl StepPackage {
-    pub fn expand(mut self) -> Result<ExpandedPackage, PackageError> {
+    fn compiled_rows(&self) -> Result<(PlanRows, Box<[usize]>, layout::LogicalLayout), PackageError> {
         let rows = self.plan_rows();
         let layout = self.layout();
         let (rows, layout) = (rows?, layout?);
         let fresh_product_rows = self.fresh_product_rows(&rows);
+        Ok((rows, fresh_product_rows, layout))
+    }
+
+    pub fn expand(mut self) -> Result<ExpandedPackage, PackageError> {
+        let (rows, fresh_product_rows, layout) = self.compiled_rows()?;
         for piece in &mut self.pieces {
             if let Piece::Rows(rows) = piece {
                 *rows = Vec::new();
@@ -318,7 +337,17 @@ impl StepPackage {
             rows,
             fresh_product_rows,
             layout,
-            package: self,
+            package: WitnessPackage::Owned(Box::new(self)),
+        })
+    }
+
+    fn expand_embedded(&'static self) -> Result<ExpandedPackage, PackageError> {
+        let (rows, fresh_product_rows, layout) = self.compiled_rows()?;
+        Ok(ExpandedPackage {
+            rows,
+            fresh_product_rows,
+            layout,
+            package: WitnessPackage::Embedded(self),
         })
     }
 }
@@ -347,6 +376,14 @@ impl BoundedDepthPackages {
 
     pub fn identity(&self) -> [u64; 4] {
         self.identity
+    }
+
+    pub fn expand_embedded(&'static self) -> Result<ExpandedPackages, PackageError> {
+        Ok(ExpandedPackages {
+            light: self.light.expand_embedded()?,
+            refresh: self.refresh.expand_embedded()?,
+            identity: self.identity,
+        })
     }
 
     pub fn expand(self) -> Result<ExpandedPackages, PackageError> {

@@ -84,7 +84,7 @@ fn stable_ring_inputs(start: usize, cells: usize, lanes: &[Linear]) -> bool {
 
 impl super::ExpandedPackage {
     pub fn assignment_columns(&self, shared: &[Fq], locals: Option<&[Fq]>) -> Result<Vec<Fq>, PackageError> {
-        let package = &self.package;
+        let package = self.package.step();
         package.check_shared_columns(shared)?;
         let mut columns = vec![Fq::ZERO; package.source_end()];
         let (inputs, sboxes) = columns.split_at_mut(package.sbox_start);
@@ -98,7 +98,7 @@ impl super::ExpandedPackage {
         if logical.first() != Some(&Fq::ONE) {
             return Err(PackageError::Input("bounded-depth constant column"));
         }
-        let package = &self.package;
+        let package = self.package.step();
         let mut columns = self.layout.source_assignment(logical)?;
         columns.resize(package.source_end(), Fq::ZERO);
         for (output, form) in package.output_forms()? {

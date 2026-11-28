@@ -88,7 +88,7 @@ run_cmd do
   let allowed := [``propext, ``Classical.choice, ``Quot.sound, ``engine.Backend, ``engine.EngineError,
     ``alloc.rcs.arc.Arc, ``alloc.rcs.arc.Weak, ``neo_ccs.relations.CcsStructure,
     ``serde_json.error.Error, ``core.io.error.Error,
-    ``lifecycle.bounded_depth.relation.CheckedFreshRows, ``nightstream_fprime.bounded_depth.StepPackage,
+    ``lifecycle.bounded_depth.relation.CheckedFreshRows, ``nightstream_fprime.bounded_depth.WitnessPackage,
     ``neo_reductions.superneo_eval.opening_columns.OpeningColumns,
     ``neo_reductions.superneo_eval.matrix_window.RetainedMatrixWindow, ``std.sync.poison.mutex.Mutex, ``lifecycle.bounded_depth.relation.RelationError,
     ``ns_compress.akita.verifier.Verifier,

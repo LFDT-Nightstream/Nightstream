@@ -195,7 +195,7 @@ impl Circuit {
         let steps = match reference_application(&application) {
             Ok(true) => {
                 check()?;
-                CompiledSteps::new(embedded.packages.clone())?
+                CompiledSteps::from_expanded(embedded.packages.expand_embedded()?)?
             }
             Ok(false) => {
                 let (checked, steps) = rayon::join(check, || -> Result<CompiledSteps, Error> {

@@ -126,11 +126,15 @@ pub(crate) struct CompiledSteps {
 
 impl CompiledSteps {
     pub(crate) fn new(packages: BoundedDepthPackages) -> Result<Self, BoundedDepthError> {
+        Self::from_expanded(packages.expand()?)
+    }
+
+    pub(crate) fn from_expanded(packages: ExpandedPackages) -> Result<Self, BoundedDepthError> {
         let ExpandedPackages {
             light,
             refresh,
             identity,
-        } = packages.expand()?;
+        } = packages;
         Ok(Self {
             identity,
             steps: CompiledStep::pair(light, refresh)?,

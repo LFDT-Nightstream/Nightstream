@@ -733,7 +733,7 @@ impl StepPackage {
                 ordinary: 0,
                 piece_ranges: Vec::new(),
                 rings: Vec::new(),
-                offsets: vec![0],
+                offsets: vec![0; 1],
                 columns: Vec::new(),
                 coefficients: Vec::new(),
                 shared_ports: None,

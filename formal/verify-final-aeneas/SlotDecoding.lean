@@ -264,24 +264,26 @@ theorem inputs {v : Json} {pkg : StepPackage} {manifest : Manifest}
 theorem expanded {pkg : StepPackage} {out : ExpandedPackage} (run : pkg.expand = .ok (.Ok out)) :
     bounded_depth.expand.StepPackage.plan_rows pkg = .ok (.Ok out.rows) ∧
     bounded_depth.layout.StepPackage.layout pkg = .ok (.Ok out.layout) ∧
-    out.package.circuit = pkg.circuit ∧ out.package.width = pkg.width := by
+    ∃ stored, out.package = .Owned stored ∧ stored.circuit = pkg.circuit ∧ stored.width = pkg.width := by
   unfold StepPackage.expand at run
-  obtain ⟨rows,rowsRun,run⟩ := returned run
-  obtain ⟨layout,layoutRun,run⟩ := returned run
-  cases rows with
-  | Err _ => simp at run
-  | Ok rows =>
-    cases layout with
-    | Err _ => simp at run
-    | Ok layout =>
-      simp only [core.result.Result.Insts.CoreOpsTry.branch,bind_ok] at run
-      obtain ⟨_, _, run⟩ := returned run
-      obtain ⟨⟨_, _⟩, _, run⟩ := returned run
-      obtain ⟨_, _, run⟩ := returned run
-      obtain ⟨_, _, run⟩ := returned run
-      obtain ⟨_, _, run⟩ := returned run
-      cases Result.ok.injEq.mp run
-      exact ⟨rowsRun,layoutRun,rfl,rfl⟩
+  obtain ⟨r, assembled, run⟩ := returned run
+  cases r with
+  | Err e => simp at run
+  | Ok data =>
+    obtain ⟨rows, products, slots⟩ := data
+    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok] at run
+    obtain ⟨⟨_, _⟩, _, run⟩ := returned run
+    obtain ⟨_, _, run⟩ := returned run
+    obtain ⟨_, _, run⟩ := returned run
+    obtain ⟨_, _, run⟩ := returned run
+    cases Result.ok.injEq.mp run
+    unfold StepPackage.compiled_rows at assembled
+    obtain ⟨r, hrows, assembled⟩ := returned assembled
+    obtain ⟨l, hlayout, assembled⟩ := returned assembled
+    cases r <;> cases l <;> simp at assembled
+    obtain ⟨_, _, assembled⟩ := returned assembled
+    cases Result.ok.injEq.mp assembled
+    exact ⟨hrows, hlayout, _, rfl, rfl, rfl⟩
 
 theorem emittedSpans {v : Json} {pkg : StepPackage} {out : ExpandedPackage}
     {circuit next : Nat} {pieces : List NightstreamFPrime.Export.Generic.Pieces.Piece}

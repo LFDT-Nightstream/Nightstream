@@ -70,3 +70,5 @@
 --include neo_math::field::{core::ops::arith::Mul<neo_math::field::Fq, neo_math::field::Fq>}::mul
 --include neo_math::field::_::reduce128
 --include neo_math::field::TWO_POW_64_MOD_Q
+--include nightstream_fprime::bounded_depth::_::compiled_rows
+--include nightstream_fprime::bounded_depth::WitnessPackage

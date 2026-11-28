@@ -228,12 +228,16 @@ theorem planRows {p : P} {out : PlanRows} (run : expand.StepPackage.plan_rows p 
   | Err e => simp at run
   | Ok u =>
     cases u
-    simp [lift] at run
+    simp at run
     obtain ⟨r,forms,run⟩ := returned run
     cases r with
     | Err e => simp at run
     | Ok f =>
       simp at run
+      obtain ⟨offsets, initOffsets, run⟩ := returned run
+      have initSpec := alloc.vec.from_elem_global_spec core.clone.CloneUsize 0#usize 1#usize (by rfl)
+      rw [initOffsets, WP.spec_ok] at initSpec
+      have firstOffset : offsets.val = [0#usize] := by simpa using initSpec.1
       obtain ⟨⟨st,ordinary⟩, pcs, run⟩ := returned run
       cases st with
       | Err e => simp at run
@@ -253,27 +257,29 @@ theorem planRows {p : P} {out : PlanRows} (run : expand.StepPackage.plan_rows p 
           obtain ⟨ed, fromEd, pass⟩ := returned pcs
           have walked := pieceLoop p _ ordinary ed 0#usize pass
           refine ⟨_,ordinary,blocks,ed,height,?_,?_,?_,?_,?_,?_,fromEd,walked,count,?_,compact,CompilerStorage.compacted compact⟩
-          all_goals first | rfl | exact forms | exact blockLoop p _ _ 0#usize 0#usize (by decide) bs
+          all_goals first | rfl | exact forms | exact firstOffset | exact blockLoop p _ _ 0#usize 0#usize (by decide) bs
 
 theorem expandedRows {p : P} {out : ExpandedPackage} (run : p.expand = .ok (.Ok out)) :
     Traversal p out.rows := by
   unfold bounded_depth.StepPackage.expand at run
-  obtain ⟨rows,rowsRun,run⟩ := returned run
-  obtain ⟨layout,layoutRun,run⟩ := returned run
-  cases rows with
-  | Err _ => simp at run
-  | Ok rows =>
-    cases layout with
-    | Err _ => simp at run
-    | Ok layout =>
-      simp only [core.result.Result.Insts.CoreOpsTry.branch,bind_ok] at run
-      obtain ⟨_, _, run⟩ := returned run
-      obtain ⟨⟨_, _⟩, _, run⟩ := returned run
-      obtain ⟨_, _, run⟩ := returned run
-      obtain ⟨_, _, run⟩ := returned run
-      obtain ⟨_, _, run⟩ := returned run
-      cases Result.ok.injEq.mp run
-      exact planRows rowsRun
+  obtain ⟨r, assembled, run⟩ := returned run
+  cases r with
+  | Err e => simp at run
+  | Ok data =>
+    obtain ⟨rows, products, slots⟩ := data
+    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok] at run
+    obtain ⟨⟨_, _⟩, _, run⟩ := returned run
+    obtain ⟨_, _, run⟩ := returned run
+    obtain ⟨_, _, run⟩ := returned run
+    obtain ⟨_, _, run⟩ := returned run
+    cases Result.ok.injEq.mp run
+    unfold bounded_depth.StepPackage.compiled_rows at assembled
+    obtain ⟨r, hrows, assembled⟩ := returned assembled
+    obtain ⟨l, _, assembled⟩ := returned assembled
+    cases r <;> cases l <;> simp at assembled
+    obtain ⟨_, _, assembled⟩ := returned assembled
+    cases Result.ok.injEq.mp assembled
+    exact planRows hrows
 
 open Lean Elab Command in
 run_cmd do

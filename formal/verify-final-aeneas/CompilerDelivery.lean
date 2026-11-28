@@ -66,26 +66,56 @@ private theorem pair {light refresh ptrs} (h : relation.CompiledStep.pair light 
   cases Result.ok.injEq.mp h
   exact ⟨_, _, _, _, rfl, rfl, allocateLeft, allocateRight, rfl⟩
 
-theorem compiled {packages steps} (h : CompiledSteps.new packages = .ok (.Ok steps)) :
-    ∃ expanded, BoundedDepthPackages.expand packages = .ok (.Ok expanded) ∧
-      steps.identity = expanded.identity ∧ Allocated steps.steps expanded.light expanded.refresh := by
-  unfold CompiledSteps.new at h
-  obtain ⟨r, expanded, h⟩ := returned h
-  cases r with
+theorem compiled {packages steps} (h : CompiledSteps.from_expanded packages = .ok (.Ok steps)) :
+    steps.identity = packages.identity ∧ Allocated steps.steps packages.light packages.refresh := by
+  unfold CompiledSteps.from_expanded at h
+  obtain ⟨s, built, h⟩ := returned h
+  cases s with
   | Err e =>
     simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok] at h
     exact False.elim (residual h)
-  | Ok p =>
+  | Ok ptrs =>
     simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok] at h
-    obtain ⟨s, built, h⟩ := returned h
-    cases s with
-    | Err e =>
-      simp only [bind_ok] at h
-      exact False.elim (residual h)
-    | Ok ptrs =>
+    cases Result.ok.injEq.mp h
+    exact ⟨rfl, pair built⟩
+
+structure FromTemplate (p : StepPackage) (out : ExpandedPackage) : Prop where
+  rows : expand.StepPackage.plan_rows p = .ok (.Ok out.rows)
+  layout : layout.StepPackage.layout p = .ok (.Ok out.layout)
+  witness : out.package = .Embedded p
+
+private theorem fromTemplate {p out} (h : StepPackage.expand_embedded p = .ok (.Ok out)) : FromTemplate p out := by
+  unfold StepPackage.expand_embedded at h
+  obtain ⟨r, compile, h⟩ := returned h
+  cases r with
+  | Err e => simp at h
+  | Ok data =>
+    obtain ⟨rows, products, slots⟩ := data
+    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok] at h
+    cases Result.ok.injEq.mp h
+    unfold StepPackage.compiled_rows at compile
+    obtain ⟨r, buildRows, compile⟩ := returned compile
+    obtain ⟨l, buildLayout, compile⟩ := returned compile
+    cases r <;> cases l <;> simp at compile
+    obtain ⟨_, _, compile⟩ := returned compile
+    cases Result.ok.injEq.mp compile
+    exact ⟨buildRows, buildLayout, rfl⟩
+
+private theorem templates {p out} (h : BoundedDepthPackages.expand_embedded p = .ok (.Ok out)) :
+    out.identity = p.identity ∧ FromTemplate p.light out.light ∧ FromTemplate p.refresh out.refresh := by
+  unfold BoundedDepthPackages.expand_embedded at h
+  obtain ⟨l, left, h⟩ := returned h
+  cases l with
+  | Err e => simp at h
+  | Ok l =>
+    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok] at h
+    obtain ⟨r, right, h⟩ := returned h
+    cases r with
+    | Err e => simp at h
+    | Ok r =>
       simp only [bind_ok] at h
       cases Result.ok.injEq.mp h
-      exact ⟨p, expanded, rfl, pair built⟩
+      exact ⟨rfl, fromTemplate left, fromTemplate right⟩
 
 private theorem bytesRefl (s : Slice U8) {b : Bool}
     (got : core.slice.cmp.PartialEqSlice.eq core.cmp.PartialEqU8 s s = .ok b) : b = true := by
@@ -126,10 +156,9 @@ private theorem isReference {app b} (source : application.poseidon2.poseidon2_ha
 theorem publicReference {app out} (source : application.poseidon2.poseidon2_hash_chain_v1 = .ok (.Ok app))
     (built : circuit.Circuit.compile app = .ok (.Ok out)) :
     out.application = some app ∧ out.needs_memory_terminal = false ∧
-    ∃ cached packages expanded, artifacts.embedded = .ok cached ∧
-      BoundedDepthPackages.Insts.CoreCloneClone.clone cached.packages = .ok packages ∧
-      BoundedDepthPackages.expand packages = .ok (.Ok expanded) ∧ out.steps.identity = expanded.identity ∧
-      Allocated out.steps.steps expanded.light expanded.refresh := by
+    ∃ cached light refresh, artifacts.embedded = .ok cached ∧
+      out.steps.identity = cached.packages.identity ∧ FromTemplate cached.packages.light light ∧
+      FromTemplate cached.packages.refresh refresh ∧ Allocated out.steps.steps light refresh := by
   unfold circuit.Circuit.compile at built
   obtain ⟨cached, readCache, built⟩ := returned built
   obtain ⟨branch, tested, built⟩ := returned built
@@ -152,23 +181,30 @@ theorem publicReference {app out} (source : application.poseidon2.poseidon2_hash
       exact False.elim (residual built)
     | Ok _ =>
       simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_ok] at built
-      obtain ⟨p, copy, built⟩ := returned built
-      obtain ⟨s, steps, built⟩ := returned built
-      cases s with
+      obtain ⟨r, get, built⟩ := returned built
+      cases r with
       | Err _ =>
         simp only [bind_ok] at built
         exact False.elim (residual built)
-      | Ok _ =>
+      | Ok x =>
         simp only [bind_ok] at built
-        cases Result.ok.injEq.mp built
-        obtain ⟨x, get, identity, allocated⟩ := compiled steps
-        exact ⟨rfl, rfl, cached, p, x, readCache, copy, get, identity, allocated⟩
+        obtain ⟨s, steps, built⟩ := returned built
+        cases s with
+        | Err _ =>
+          simp only [bind_ok] at built
+          exact False.elim (residual built)
+        | Ok _ =>
+          simp only [bind_ok] at built
+          cases Result.ok.injEq.mp built
+          obtain ⟨id, l, r⟩ := templates get
+          obtain ⟨id', allocated⟩ := compiled steps
+          exact ⟨rfl, rfl, cached, x.light, x.refresh, readCache, id'.trans id, l, r, allocated⟩
 
 open Lean Elab Command in
 run_cmd do
   for (claim, source) in [
     (``initializer, ``artifacts.embedded.closure.Insts.CoreOpsFunctionFnOnceTupleEmbedded.call_once),
-    (``compiled, ``CompiledSteps.new),
+    (``compiled, ``CompiledSteps.from_expanded),
     (``publicReference, ``circuit.Circuit.compile)] do
     let deps ← liftCoreM <| collectAxioms claim
     let sourceDeps ← liftCoreM <| collectAxioms source

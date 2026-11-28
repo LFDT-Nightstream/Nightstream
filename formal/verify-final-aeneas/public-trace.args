@@ -371,3 +371,4 @@
 --opaque ns_compress::akita::KEY30_SCHEDULE_BYTES
 --opaque ns_compress::akita::KEY30_VERIFICATION_KEY_BYTES
 --opaque ns_compress::table_poles_fit
+--opaque nightstream_fprime::bounded_depth::WitnessPackage

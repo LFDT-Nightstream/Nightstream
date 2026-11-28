@@ -68,3 +68,5 @@
 --opaque crate::bounded_depth::decode_region
 --opaque crate::package::json
 --opaque crate::bounded_depth::INVALID_CIRCUIT_INDICES
+--include crate::bounded_depth::_::compiled_rows
+--include crate::bounded_depth::WitnessPackage

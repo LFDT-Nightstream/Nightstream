@@ -1112,7 +1112,7 @@ not change terminal source checks.
    the cap. The light depth guard rejects a light fold at the cap for every
    pick. The statement `(i, z0, zi)` does not fix the circuit of a step; the
    state hash binds the program counter of the last step only.
-5. **Scope: Rust implementation evidence.** The Rust tests compare the package expansion, identity, witness program and logical assignment with Lean exports. They check the lifecycle on fixed inputs (`SPEC.md` section 9). The extracted public verifier forwards the caller’s iteration and endpoints. On the recursive path, `RecursiveTrace.public_verify_final_openings` derives the key, witness and shared-inverse requests from the calls that Rust made. `TypedReplay.plan` reconstructs the challenge draws, and `ClaimedSumReplay.of_typed` identifies the initial claim. `SumcheckGame.of_read` proves the degree-six and quadratic round checks, updates and endpoints. `TerminalFactors.main_equation` identifies the denominator and weighted cofactors in the shared-inverse equation. These local results apply to the inputs in their signatures. The false-history probability transfer requires the additional links below.
+5. **Scope: Rust implementation evidence.** The Rust tests compare the package expansion, identity, witness program and logical assignment with Lean exports. They check the lifecycle on fixed inputs (`SPEC.md` section 9). The extracted public verifier forwards the caller’s iteration and endpoints. On the recursive path, `RecursiveTrace.public_verify_final_openings` derives the key, witness and shared-inverse requests from the calls that Rust made. `TypedReplay.plan` reconstructs the challenge draws, and `ClaimedSumReplay.of_typed` identifies the initial claim. `SumcheckGame.of_read` proves the degree-six and quadratic round checks, updates and endpoints. `TerminalFactors.main_equation` identifies the denominator and weighted cofactors in the shared-inverse equation. `RecursiveTrace.public_verify_final_terminals` connects both checks to the rows of the selected Rust verifier. `RecursiveTrace.public_false_history_replay` derives the recursive replay from acceptance of an unreachable caller statement. The probability transfer requires the additional links below.
 
    For the reference application, `scripts/validate.sh reference-rows` builds the optimized public verifier and compares every column and field coefficient of its four ports on every row of both steps. It also compares all slot spans and the logical and padded widths. The Lean emitter starts from the hash-chain program. Before writing a row, the emitter checks packing, piece scope and row and column capacity. `ReferencePlan.geometry_spec` derives the plan bounds from this check. On every supported column, `ReferencePlan.package_ordinary` and `ReferencePlan.package_sbox` identify the emitted nonzero coefficients with `PackageRows.rows` at the physical row index.
 
@@ -1198,7 +1198,7 @@ not change terminal source checks.
      only when the committed table has the opened value. The prover
      commits the tables at two times (`SPEC.md` section 5.4): `W` before
      the Π_CCS run and the lookup challenges `τ` (row 2), and `V`, whose
-     cells are `1/(τ_k − W(x))`, after `τ` (row 9). The game has the same
+     slot cells are `1/∏ₖ(τ_k − W(x))`, after `τ` (row 9). The game has the same
      order: `W` before `τ`, and `V` after `τ` and before the other
      challenges (`Spec.Compression.Verifier.afterTables`). For Akita
      openings, a win is a failure of the fixed-setup extractor, a
@@ -1237,7 +1237,7 @@ not change terminal source checks.
      (`Export.BoundedDepth.CompressionSponge.calls_injective`), and they
      start with a domain that no other use starts with
      (`Export.DomainSeparation.compression_owns`,
-     `Claims.Encodings.domains_separated`). The link from the initialized Rust sponge through the shared-inverse transcript is an obligation of trust item 5. A separate game comparison remains open: no theorem states
+     `Claims.Encodings.domains_separated`). Trust item 5 derives the recursive transcript from the initialized Rust sponge. A separate game comparison remains open: no theorem states
      that the draws of `Spec.Compression.Verifier.game` are the reads of this
      sponge, so no result applies `Spec.Sponge.Transfer` to the game. Lean
      models the order: each path of the game receives and draws the rows of

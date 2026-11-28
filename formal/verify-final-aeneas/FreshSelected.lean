@@ -1,4 +1,6 @@
-import AdmissionPublic
+import AdmissionKey
+import AdmissionSource
+import AdmissionWidths
 import NightstreamFPrime.Export.BoundedDepth.StepRelation
 
 open Aeneas Aeneas.Std Result nightstream CompressionTrace
@@ -34,7 +36,7 @@ private theorem fromStorage {s : Step} {rows : FactoredRows} (storage : MatrixSt
 def index (pc : U64) := (pc.wrapping_sub 1#u64).cast .Usize
 
 private def compiled (self : BoundedDepth) (i : Fin 2) : Result Step :=
-  alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
+  alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
     (self.relations.val[i.val]'(by simpa using i.isLt)).step
 
 private def ofCompiled (s : Step) : ProductionKey.LogicalRelation StepRelation.keyWidth StepRelation.keyPublicFits where
@@ -45,7 +47,7 @@ private def ofCompiled (s : Step) : ProductionKey.LogicalRelation StepRelation.k
 
 private theorem fromRead {self : BoundedDepth} {i : Usize} {r : relation.Relation}
     (selected : self.relations.index_usize i = .ok r) {j : Fin 2} (indexOf : i.val = j.val)
-    {s : Step} (read : alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r.step = .ok s) :
+    {s : Step} (read : alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r.step = .ok s) :
     compiled self j = .ok s := by
   have atIndex : self.relations.val[i.val]? = some r := by
     unfold Array.index_usize at selected
@@ -80,7 +82,7 @@ def Selected (self : BoundedDepth) (pc : U64) (cl : Claims StepRelation.keyWidth
   ∃ (r : relation.Relation) (s : Step) (fr : FactoredRows) (last : ns_compress.Statement),
     (index pc).val = i.val ∧ self.relations.index_usize (index pc) = .ok r ∧
     r.«structure» = header ∧ r.params.inner = params ∧
-    alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r.step = .ok s ∧
+    alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r.step = .ok s ∧
     BoundedDepth.statement_rows self (index pc) = .ok last.rows ∧
     statements.val.getLast? = some last ∧ last.claim = output ∧
     last.rows.factored = some fr ∧ MatrixStorage.stored s fr ∧
@@ -115,8 +117,8 @@ theorem selected {self : BoundedDepth} {iteration steps slots st output params h
 
 private def inputStep (c : circuit.Circuit) (i : Fin 2) : Result Step := do
   let ptr := c.steps.steps.val[i.val]'(by simpa using i.isLt)
-  let owned ← alloc.sync.Arc.Insts.CoreCloneClone.clone alloc.alloc.Global.Insts.CoreAllocAllocatorClone ptr
-  alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global owned
+  let owned ← alloc.rcs.arc.Arc.Insts.CoreCloneClone.clone alloc.alloc.Global.Insts.CoreAllocAllocatorClone ptr
+  alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global owned
 
 def packageKeys (c : circuit.Circuit) (i : Fin 2) :
     CircuitKey StepRelation.keyWidth StepRelation.keyPublicFits where

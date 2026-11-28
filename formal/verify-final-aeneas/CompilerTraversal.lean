@@ -270,7 +270,7 @@ theorem expandedRows {p : P} {out : ExpandedPackage} (run : p.expand = .ok (.Ok 
 open Lean Elab Command in
 run_cmd do
   let core := [``propext, ``Classical.choice, ``Quot.sound]
-  let storage := [``package.PackageError, ``nightstream_fprime.alloc.sync.Arc,
+  let storage := [``package.PackageError, ``nightstream_fprime.alloc.rcs.arc.Arc,
     ``guard_fusion.GuardFusion, ``word_packing.WordPacking, ``nightstream_fprime.std.fs.File,
     ``nightstream_fprime.std.path.PathBuf, ``Builder.push_ring, ``PlanRows.shrink_to_fit,
     ``expand.StepPackage.append_block, ``expand.StepPackage.append_ordinary,

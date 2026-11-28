@@ -89,7 +89,7 @@ theorem compiledStorage {step : relation.CompiledStep} {rows : factored.Factored
 theorem selectedStorage {self : BoundedDepth} {i : Usize} {s : StatementRows}
     (read : BoundedDepth.statement_rows self i = .ok s) :
     ∃ r step rows, self.relations.index_usize i = .ok r ∧
-      alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r.step = .ok step ∧
+      alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r.step = .ok step ∧
       s.factored = some rows ∧ weights.matrix.factored s = .ok (.Ok rows) ∧ stored step rows := by
   unfold BoundedDepth.statement_rows at read
   obtain ⟨r, selected, read⟩ := returned read

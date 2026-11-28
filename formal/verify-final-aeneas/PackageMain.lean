@@ -20,16 +20,14 @@ def MainEquation {n : ℕ} {st : Slice Statement} {shape : layout.Layout}
   let L := TerminalLayout.forSlots shape size
   let P := Production.params key (fun i => (relations (TerminalMatrix.which pc i)).matrices) depths L
   let vf := Production.verifierData key relations (TerminalMatrix.which pc) depths L
-    (shape.inverse_vars.val - (shape.table_witness_vars.val+2))
+    (shape.inverse_vars.val - shape.table_witness_vars.val)
   let cs := ClaimedSumModel.challenges e.challenges xi lam beta freshXi freshLam
   let vals : Verifier.Statement P := fun i => (rows i).values
   let tau := fun k : Fin 4 => TerminalFactors.tau e.challenges.taus.val k
   let rho := e.rho.val.map decodeNative
-  let inv := Verifier.lowAt P rho * ∑ k : Fin 4, Verifier.Challenges.psi (P := P) cs k * TerminalFactors.ext p.inverse_values.val k
-  let scaled := Verifier.lowAt P rho * ∑ k : Fin 4, Verifier.Challenges.psi (P := P) cs k * algebraMap F K (tau k) * TerminalFactors.ext p.inverse_values.val k
-  decodeNative e.value = decodeNative p.witness_value *
-    (decodeNative p.key_part + vf.matrixPart vals cs rho + Verifier.closedPart P vals tau cs rho - Verifier.checkAt P cs rho * inv) +
-    Verifier.checkAt P cs rho * scaled + Verifier.sumAt P cs rho * inv
+  decodeNative e.value = Verifier.mainSummand (fun k => algebraMap F K (tau k)) (Verifier.Challenges.psi (P := P) cs)
+      (decodeNative p.witness_value) (decodeNative p.key_part + vf.matrixPart vals cs rho + Verifier.closedPart P vals tau cs rho)
+      (Verifier.checkAt P cs rho) (Verifier.lowAt P rho * decodeNative p.shared_inverse) (Verifier.sumAt P cs rho)
 
 private theorem columns {self : BoundedDepth} {n : ℕ} {st : Slice Statement} {shape size}
     (selected : MatrixDispatch.Selected self st) (dims : TerminalLayout.MatrixInputs (n := n) st shape size)

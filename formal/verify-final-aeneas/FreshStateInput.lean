@@ -1,5 +1,5 @@
 import FreshStateFields
-import AdmissionPublic
+import FalseHistoryReplay
 
 open Aeneas Aeneas.Std nightstream CompressionTrace
 open NightstreamFPrime.Spec NightstreamFPrime.Spec.Compression

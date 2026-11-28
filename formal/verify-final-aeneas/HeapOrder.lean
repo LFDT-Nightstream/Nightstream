@@ -246,7 +246,7 @@ private theorem heapBuilt {p out : Port} (n r : Usize) (hlen : n.val = p.val.len
 private theorem rootMax {s : Port} {n : Nat} (heap : Heap s 0 n)
     (i : Nat) (inside : i < n) : key s i ≤ key s 0 := by
   induction i using Nat.strong_induction_on with
-  | h i ih =>
+  | ind i ih =>
     by_cases first : i = 0
     · rw [first]
     · let parent := (i-1)/2

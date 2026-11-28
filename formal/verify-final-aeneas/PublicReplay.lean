@@ -118,8 +118,8 @@ private theorem replayed_of_success {post finish : Transcript} {params rows fres
   obtain ⟨bytes, claims, hb, sources, plan⟩ := TypedReplay.plan packed prof prefixWords hl
     base proof output.val tables
   obtain ⟨o, size, dims, _⟩ := TerminalReplay.of_read hl shapeSource trace row guarded
-  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,
-    _, _, _, _, n, count, xi, lam, beta⟩ := trace
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _,
+  _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, n, count, xi, lam, beta⟩ := trace
   have num := shapeSource.tables _ count
   have initial := ClaimedSumReplay.of_typed hl shapeSource.size shapeSource.dimensions
     sources (xi.trans num) (lam.trans num) beta (SumcheckGame.of_read readOk)

@@ -39,9 +39,9 @@ private theorem evalSize {v : Usize} (read : EVALUATIONS = .ok v) : v.val = 320 
   simpa using prod
 
 private theorem repeated {α : Type} {clone : core.clone.Clone α} {x : α} {n : Usize} {v : alloc.vec.Vec α}
-    (same : clone.clone x = .ok x) (made : alloc.vec.from_elem clone x n = .ok v) :
+    (same : clone.clone x = .ok x) (made : alloc.vec.from_elem_global clone x n = .ok v) :
     v.val = List.replicate n.val x := by
-  have spec := alloc.vec.from_elem_spec clone x n same
+  have spec := alloc.vec.from_elem_global_spec clone x n same
   rw [made, WP.spec_ok] at spec
   exact spec.1
 

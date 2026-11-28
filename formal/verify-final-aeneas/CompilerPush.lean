@@ -13,7 +13,7 @@ def scale (coefficient : U64) (entry : Entry) : Entry :=
   (entry.1, U64.ofNatCore ((entry.2.val * coefficient.val) % fieldModulus)
     (lt_trans (Nat.mod_lt _ (by decide)) (by decide)))
 
-private theorem product {factor coefficient value : U64}
+theorem product {factor coefficient value : U64}
     (h : neo_math.field.Fq.Insts.CoreOpsArithMulFqFq.mul factor coefficient = .ok value) :
     value.val = (factor.val * coefficient.val) % fieldModulus := by
   apply PoseidonReplay.mul_value

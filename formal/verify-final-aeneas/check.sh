@@ -31,6 +31,7 @@ CHECK
 extract nightstream public-trace verify_final
 extract nightstream compiler-packages compile_packages compiler_packages
 extract nightstream-fprime compiler-port compile_port
+extract nightstream compiler-delivery delivery_source compiler_delivery
 
 validate=formal/nightstream-fprime/scripts/validate.sh
 bash "$validate" build NightstreamFPrime.Spec.Compression.Production \
@@ -47,8 +48,9 @@ compile() {
 compile VerifyFinal "$work"
 compile CompilePackages "$work"
 compile CompilePort "$work"
+compile DeliverySource "$work"
 for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelection SlotDecoding TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
-    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort HeapOrder PortRows CompilerPush CompilerRow CompilerOrdinaryRows CompilerTraversal CompilerLoadedRows PriorDigest FreshDigest CanonicalLane CompressionDraws \
+    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort HeapOrder PortRows CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingRows CompilerTraversal CompilerLoadedRows CompilerDelivery PriorDigest FreshDigest CanonicalLane CompressionDraws \
     AkitaOpeningAdapter TranscriptEvents ClaimRows TerminalFactors TerminalCountEquality TerminalUseClaims \
     MatrixGroups TerminalPadding MatrixKernelCall MatrixDispatch TerminalInverse TerminalTables TerminalWeight \
     TerminalLaneModel TerminalLaneForm LaneCanonical LaneConjugate TerminalKey TerminalClosed StatementEvents \

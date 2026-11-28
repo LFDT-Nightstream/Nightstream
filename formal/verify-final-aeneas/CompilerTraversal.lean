@@ -1,4 +1,4 @@
-import CompilerOrdinaryRows
+import CompilerRingRows
 import SourceResult
 
 open Aeneas Aeneas.Std Result ControlFlow CompressionTrace
@@ -87,7 +87,7 @@ def PieceAction (p : P) (ed : Edits) (b : Builder) (i : Usize) (out : Builder) :
   | .Block _ _ => out = b
   | .Ring cells start quotient lanes =>
     ∃ first last mid ranges, PlanRows.row_count b.rows = .ok first ∧
-      Builder.push_ring b cells start quotient lanes.deref = .ok (.Ok (),mid) ∧
+      CompilerRingRows.Walk (CompilerRingRows.Cell cells start quotient lanes.deref) cells.val 0 b mid ∧
       PlanRows.row_count mid.rows = .ok last ∧
       ranges.val = mid.rows.rings.val ++ [({start := first, «end» := last} : core.ops.range.Range Usize)] ∧
       out = {mid with rows := {mid.rows with rings := ranges}}
@@ -120,7 +120,7 @@ private theorem pieceAction {p : P} {ed : Edits} {b out : Builder} {i : Usize} {
       simp at h
       obtain ⟨last,hl,h⟩ := returned h
       obtain ⟨ranges,hr,h⟩ := returned h
-      exact ⟨first,last,mid,ranges,hf,run,hl,pushValue hr,(congrArg Prod.snd (Result.ok.injEq.mp h)).symm⟩
+      exact ⟨first,last,mid,ranges,hf,CompilerRingRows.traversal run,hl,pushValue hr,(congrArg Prod.snd (Result.ok.injEq.mp h)).symm⟩
 
 inductive Pieces (p : P) (edits : Edits) : List Piece → Nat → Builder → Builder → Prop where
   | nil (i b) : Pieces p edits [] i b b
@@ -284,7 +284,7 @@ run_cmd do
     ``nightstream_fprime.std.hash.random.DefaultHasher.Insts.CoreHashHasher.write,
     ``nightstream_fprime.std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_hasher, ``nightstream_fprime.alloc.rcs.arc.Arc,
     ``guard_fusion.GuardFusion, ``word_packing.WordPacking, ``nightstream_fprime.std.fs.File,
-    ``nightstream_fprime.std.path.PathBuf, ``Builder.push_ring, ``PlanRows.shrink_to_fit,
+    ``nightstream_fprime.std.path.PathBuf, ``ring_row, ``INVALID_RING_LANES, ``PlanRows.shrink_to_fit,
     ``expand.StepPackage.append_block, ``expand.StepPackage.append_application_rows,
     ``expand.StepPackage.check_lanes, ``expand.StepPackage.resolved_forms,
     ``word_packing.WordPacking.edits, ``nightstream_fprime.std.hash.random.RandomState,

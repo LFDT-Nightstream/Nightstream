@@ -22,7 +22,14 @@
 --include crate::bounded_depth::expand::_::append_ordinary
 --include crate::bounded_depth::expand::_::push_rows
 --opaque crate::bounded_depth::expand::_::append_application_rows
---opaque crate::bounded_depth::expand::_::push_ring
+--include crate::bounded_depth::expand::_::push_ring
+--include crate::bounded_depth::expand::ring_weights
+--opaque crate::bounded_depth::expand::ring_row
+--opaque crate::bounded_depth::expand::INVALID_RING_LANES
+--include crate::package::v1_2::RING_NODES
+--include crate::package::v1_2::RING_DEGREE
+--include neo_params::nightstream_p64_k14::D
+--include neo_math::field::{core::ops::arith::MulAssign<neo_math::field::Fq, neo_math::field::Fq>}::mul_assign
 --opaque crate::bounded_depth::expand::_::append_block
 --opaque crate::bounded_depth::expand::_::shrink_to_fit
 --opaque crate::bounded_depth::expand::_::resolved_forms

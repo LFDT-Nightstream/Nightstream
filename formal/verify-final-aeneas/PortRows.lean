@@ -55,7 +55,7 @@ private theorem emitted {column : Usize} {v : U64} {cs cs' : C} {vs vs' : V}
     have z : v.val = 0 := by simpa using zero
     simp [Extends, z, size]
 
-private theorem added {x y z : U64} (cx : x.val < fieldModulus) (cy : y.val < fieldModulus)
+theorem added {x y z : U64} (cx : x.val < fieldModulus) (cy : y.val < fieldModulus)
     (run : nightstream_fprime.neo_math.field.Fq.Insts.CoreOpsArithAddAssignFq.add_assign x y = .ok z) :
     z.val < fieldModulus ∧ (z.val : F) = (x.val : F) + (y.val : F) := by
   have same : nightstream.neo_math.field.Fq.Insts.CoreOpsArithAddFqFq.add x y = .ok z := by

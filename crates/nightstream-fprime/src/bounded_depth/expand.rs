@@ -291,6 +291,48 @@ fn append_scaled(port: &mut Entries, form: &[(usize, Fq)], coefficient: Fq) {
     }
 }
 
+fn ring_weights(node: usize) -> (Vec<Fq>, Fq) {
+    let point = Fq::new(node as u64);
+    let one = Fq::new(1);
+    let mut power = one;
+    let mut powers = Vec::with_capacity(RING_DEGREE);
+    while powers.len() < RING_DEGREE {
+        powers.push(power);
+        power *= point;
+    }
+    (powers, power + one)
+}
+
+fn ring_row(
+    cells: usize,
+    start: usize,
+    quotient: usize,
+    lanes: &[Linear],
+    cell: usize,
+    powers: &[Fq],
+    modulus: Fq,
+) -> Row {
+    let evaluation = |lane_of: &dyn Fn(usize) -> Linear| {
+        (0..RING_DEGREE).fold(Linear::default(), |sum, lane| {
+            sum.plus(lane_of(lane).scale(powers[lane]))
+        })
+    };
+    let variable = |column| Linear {
+        constant: Fq::ZERO,
+        terms: vec![(column, Fq::ONE)],
+    };
+    let a = evaluation(&|lane| lanes[lane].clone());
+    let b = evaluation(&|lane| lanes[RING_DEGREE + lane * cells + cell].clone());
+    let c = evaluation(&|lane| variable(start + lane * cells + cell))
+        .plus(
+            evaluation(&|lane| lanes[RING_DEGREE + RING_DEGREE * cells + lane * cells + cell].clone()).scale(-Fq::ONE),
+        )
+        .plus(evaluation(&|lane| variable(quotient + cell * RING_DEGREE + lane)).scale(modulus));
+    Row { a, b, c }
+}
+
+const INVALID_RING_LANES: PackageError = PackageError::Malformed("bounded-depth ring lane count");
+
 const COLUMN_OUTSIDE_PLAN: PackageError = PackageError::Malformed("bounded-depth plan column beyond the width");
 
 struct Builder {
@@ -356,33 +398,30 @@ impl Builder {
     /// Lean `PieceRows.ringRows`.
     fn push_ring(&mut self, cells: usize, start: usize, quotient: usize, lanes: &[Linear]) -> Result<(), PackageError> {
         if lanes.len() != RING_DEGREE + 2 * RING_DEGREE * cells {
-            return Err(PackageError::Malformed("bounded-depth ring lane count"));
+            return Err(INVALID_RING_LANES);
         }
-        let value = |lane: usize, cell: usize| RING_DEGREE + lane * cells + cell;
-        let prior = |lane: usize, cell: usize| RING_DEGREE + RING_DEGREE * cells + lane * cells + cell;
-        for cell in 0..cells {
-            for node in 0..RING_NODES {
-                let point = Fq::from_u64(node as u64);
-                let powers: Vec<Fq> = std::iter::successors(Some(Fq::ONE), |power| Some(*power * point))
-                    .take(RING_DEGREE)
-                    .collect();
-                let modulus = point.exp_u64(RING_DEGREE as u64) + Fq::ONE;
-                let evaluation = |lane_of: &dyn Fn(usize) -> Linear| {
-                    (0..RING_DEGREE).fold(Linear::default(), |sum, lane| {
-                        sum.plus(lane_of(lane).scale(powers[lane]))
-                    })
-                };
-                let variable = |column: usize| Linear {
-                    constant: Fq::ZERO,
-                    terms: vec![(column, Fq::ONE)],
-                };
-                let a = evaluation(&|lane| lanes[lane].clone());
-                let b = evaluation(&|lane| lanes[value(lane, cell)].clone());
-                let c = evaluation(&|lane| variable(start + lane * cells + cell))
-                    .plus(evaluation(&|lane| lanes[prior(lane, cell)].clone()).scale(-Fq::ONE))
-                    .plus(evaluation(&|lane| variable(quotient + cell * RING_DEGREE + lane)).scale(modulus));
-                self.push_row(&Row { a, b, c })?;
-            }
+        let mut cell = 0;
+        while cell < cells {
+            self.push_ring_cell(cells, start, quotient, lanes, cell)?;
+            cell += 1;
+        }
+        Ok(())
+    }
+
+    fn push_ring_cell(
+        &mut self,
+        cells: usize,
+        start: usize,
+        quotient: usize,
+        lanes: &[Linear],
+        cell: usize,
+    ) -> Result<(), PackageError> {
+        let mut node = 0;
+        while node < RING_NODES {
+            let (powers, modulus) = ring_weights(node);
+            let row = ring_row(cells, start, quotient, lanes, cell, &powers, modulus);
+            self.push_row(&row)?;
+            node += 1;
         }
         Ok(())
     }

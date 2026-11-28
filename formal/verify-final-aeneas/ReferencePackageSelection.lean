@@ -66,12 +66,19 @@ private theorem fieldsLength {v : atoms.AtomValue} {fields : Slice atoms.AtomVal
   cases Result.ok.injEq.mp h
   exact ⟨hxs, by simpa [Slice.len] using length⟩
 
+def HeaderAt (fields : Slice atoms.AtomValue) (index : Nat) (loc : Str) (n : Usize) : Prop :=
+  ∃ v, fields.val[index]? = some v ∧ package.json.usize_atom v loc = .ok (.Ok n)
+
 def Routed (v : atoms.AtomValue) (out : StepPackage) : Prop :=
   ∃ fields pieces slots width, package.json.array v (toStr "bounded-depth package") = .ok (.Ok fields) ∧
     fields.val.length = 9 ∧ fields.val[5]? = some pieces ∧ fields.val[7]? = some slots ∧
     decode_pieces pieces = .ok (.Ok out.pieces) ∧ decode_slots slots = .ok (.Ok out.slots) ∧
     fields.val[2]? = some width ∧ package.json.usize_atom width (toStr "bounded-depth width") = .ok (.Ok out.width) ∧
-    out.native = none
+    out.native = none ∧
+    HeaderAt fields 0 (toStr "bounded-depth circuit") out.circuit ∧
+    HeaderAt fields 1 (toStr "bounded-depth public columns") out.public_columns ∧
+    HeaderAt fields 3 (toStr "bounded-depth first fresh column") out.first_fresh ∧
+    HeaderAt fields 4 (toStr "bounded-depth S-box start") out.sbox_start
 
 theorem routed {v : atoms.AtomValue} {out : StepPackage}
     (h : StepPackage.decode v = .ok (.Ok out)) : Routed v out := by
@@ -112,7 +119,9 @@ theorem routed {v : atoms.AtomValue} {out : StepPackage}
   cases Result.ok.injEq.mp h
   obtain ⟨array, length⟩ := fieldsLength hFields
   exact ⟨fields, pieces, slots, width, array, length, readAt readPieces, readAt readSlots,
-    decodeParts, decodeRuns, readAt readWidth, decodeW, rfl⟩
+    decodeParts, decodeRuns, readAt readWidth, decodeW, rfl,
+    ⟨_,readAt readKind,decodeCircuit⟩,⟨_,readAt readPubliccols,decodeCols⟩,
+    ⟨_,readAt readFresh,decodeFirstfresh⟩,⟨_,readAt readSbox,decodeStart⟩⟩
 
 theorem embedded {light refresh : Slice U8} {out : artifacts.Embedded}
     (h : artifacts.from_bytes light refresh = .ok out) :

@@ -153,6 +153,9 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkKey20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkPack
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkTerminal
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkRoot
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Level30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Link30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Link30Root
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinNote
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinBits
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinShape
@@ -206,6 +209,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundGame
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundDigest
 import NightstreamFPrime.Spec.Compression.Akita.Replay.VerifierRun20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDigest
+import NightstreamFPrime.Spec.Compression.Akita.Replay.StageScript
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Script30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStagePage
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeFree
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeFreeBases

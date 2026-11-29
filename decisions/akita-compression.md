@@ -23,8 +23,7 @@ Accepted by the owner on 2026-11-13:
 - The verification key belongs to the generation of the circuit on the
   verifier's side. The verifier never takes it from a proof.
 
-Accepted by the owner on 2026-11-16: a circuit whose proofs never reach a
-refresh fold, such as each WASM size, has a final proof of two claims, and
+Accepted by the owner on 2026-11-16: a circuit whose proofs never reach a refresh fold, such as each WASM size, has a final proof of two claims, and
 its key holds the light relation only
 ([`wasm-light-compression.md`](./wasm-light-compression.md)).
 
@@ -32,6 +31,8 @@ Accepted by the owner on 2026-11-19. The node verifies openings with the
 pinned upstream Akita implementation. CPU and Metal provers use the
 optimized fork and emit the same proof bytes. The node selects the
 verification key and the schedule from its own pinned artifacts.
+
+Accepted by the owner on 2026-11-28: the Lean work is for `key30.aks`, the shipped key. `key20.aks` is the test key: its Lean chain and its claims get no new result, they stay only as the first instance of the generic theorems, and they are to be removed when the byte verifier of `key30.aks` has its soundness claim.
 
 Proposed: each other entry of this record. The owner did not select these
 entries, and they wait for the owner's review. They include the form of the

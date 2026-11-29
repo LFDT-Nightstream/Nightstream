@@ -22,7 +22,8 @@ and `Replay/Stage3Match.lean`).
   `(fused.point, witness_evaluation)` (and the result of Stage 3). The hypotheses are facts of
   the layout, the shapes of the script, `endsFit` and the setup prefix of the terminal.
 - `pack_game_before`, `batch_game_before`: the same games after a run without a stop before the
-  `fused.end`, to the result of `foldRunIn` on the state before it. -/
+  `fused.end`, to the result of `foldRunIn` on the state before it. `offload_game_before`: the
+  game of the offloaded root, to the result of `offloadRunIn`. -/
 
 set_option autoImplicit false
 
@@ -413,6 +414,105 @@ theorem verifyProof_offload_game (scripted : script pub.layout pub.plan = .ok op
     key c level F _ shape game setupShape (aligned_take messages _ c _ (decode_aligned decoded))
     (replay_ran pub proof messages none_ at_) state shaped offloaded expanded source rows base based
     low β challenge fits room rowsFit w flat _ plain compressed arities leaf weighs
+    (batchSupport_in s level F slots opening digited room
+      (by rw [← Array.length_toList, virtual, List.length_map, count]))
+    fun r2 ρ r2Length ρLength => stage3Weight_codeScan β _ challenge F.vars fits base digits room
+      F.batch rowsFit ν flat F.low blocked lowShort F.logBasis gadget innerPow outerPow openPow
+      innerFit outerFit openFit (firstIn s ⟨level, "alpha", none⟩)
+      (recordedIn s ⟨level, "tau1", none⟩).toList r2 ρ
+      (by rw [Array.length_toList]; exact st.tau) r2Length ρLength
+
+/-- The offloaded root of `key30.aks` after a run without a stop before its `fused.end` at `c`:
+`offloadCheck` of `Batch.liftedReduction` over the setup prefix `flat`, with the split
+`Batch.codeScan` of the claims, runs on the path of the code to the result of `offloadRunIn` on
+the state before `c`. The weights of the end check and of Stage 3 are theorems
+(`batchOffload_groups`, `batchSupport_in`, `batchAmbiented`, `stage3Weight_codeScan`). -/
+theorem offload_game_before {messages : Array Message}
+    (aligned : ReadsAligned messages ops.zipIdx.toList 0) {c : ℕ} {level : ℕ} {F : Fold}
+    (plan : SetupPlan) (game : gameShape (ops.zipIdx.toList.take c) level F = true) {ν : ℕ}
+    (setupShape : roundsAt (ops.zipIdx.toList.take c) ⟨level, "stage3", none⟩ ν 2 = true)
+    (drawShape : drawnShape (ops.zipIdx.toList.take c) level F.groups = true)
+    (before : (runFrom pub proof messages (ops.zipIdx.toList.take c) (channelStart pub)).1 =
+      .ok ()) {s : Replayer}
+    (state : stateBefore pub proof messages ops c = s)
+    {P : PackShape} (shaped : F.fused = .packing P) (offloaded : F.stage3 = some ν)
+    {setup : Array Fq} (expanded : pub.setupFor F.setupCount = some setup) {n : ℕ}
+    {B : Batch (Fin n)} (source : Fin n → RhsSource)
+    (rows : (F.rhs, F.openingRow) =
+      relation (fun k => B.shape (groupOrder n k)) B.openRank B.openDegree B.chain source)
+    (base : ℕ) (based : 2 ^ F.logBasis = base) (low : F.low = B.low)
+    (β : ∀ g, Module.Basis (Fin (B.planes g)) Zq E)
+    (basis : ∀ g t, β g t = (extBasis.getD t Ext.zero).into) (challenge : B.Challenge)
+    (challenged : ∀ k i, challenge (groupOrder n k) i = Poly.toRq _
+      ((drawnCarrier B s level k).getD i (Poly.zero (B.carrierDegree (groupOrder n k)))))
+    (fits : B.cells ≤ 2 ^ F.vars) {digits : ℕ} (room : B.quotientRoom digits ≤ 2 ^ F.vars)
+    (rowsFit : B.rowCount + 1 ≤ 2 ^ F.batch) (w : Table) (flat : Table)
+    (plain : F.euclidean = false) (compressed : F.compressed = B.compressed)
+    (arities : (productStages F.logBasis).map (·.1) = rangeArities base)
+    (leaf : leafDegree F.logBasis = rangeLeaf base)
+    (slots : P.slots = (List.finRange n).map fun k => ⟨(groupOrder n k).val,
+      B.shape (groupOrder n k), B.opening (groupOrder n k), B.fold (groupOrder n k)⟩)
+    (opening : P.path = ⟨B.openDegree, B.openRank, B.chain⟩) (digited : P.digits = digits)
+    (numbers : ∀ k, (batchGroup B (fun _ => []) (fun _ => []) (fun _ => []) (fun _ => Ext.one)
+      k).Fits F.vars)
+    (G : Fin n → FoldGroup) (grouped : F.groups = (List.finRange n).map G)
+    (ringed : ∀ g, (G g).ring = (B.shape g).innerDegree)
+    (degreed : ∀ g, (G g).degree = B.carrierDegree g) (k₀ : Fin n)
+    (lowFits : 2 ^ F.low ≤ B.openDegree) (lowShort : F.low ≤ F.vars) (blocked : B.Blocked F.low)
+    (planned : plan = SetupPlan.ofBatch B (groupOrder n) F.low F.logBasis)
+    (gadget : ∀ g, (B.fold g).responseBase = 2 ^ F.logBasis)
+    (innerPow : ∀ g, 2 ^ Nat.log 2 (B.shape g).innerDegree = (B.shape g).innerDegree)
+    (outerPow : ∀ g, 2 ^ Nat.log 2 (B.shape g).outerDegree = (B.shape g).outerDegree)
+    (openPow : 2 ^ Nat.log 2 B.openDegree = B.openDegree)
+    (innerFit : ∀ g, ((B.shape g).innerInstance false 0).size ≤ 2 ^ ν)
+    (outerFit : ∀ g, (B.shape g).outerInstance.size ≤ 2 ^ ν)
+    (openFit : B.openInstance.size ≤ 2 ^ ν) :
+    (offloadCheck (Batch.liftedReduction β ((batchStatementFor B setup (claimPointIn s level)
+        (dataIn pub s level) source (rowsIn s level F) (claimsIn s level F)).over
+          fun p : Fin (2 ^ ν) => flat p) challenge F.vars fits base digits room F.batch rowsFit)
+        base (B.gaps digits).support B.compressed w ν flat
+        (Batch.codeScan β (batchStatementFor B setup (claimPointIn s level) (dataIn pub s level)
+          source (rowsIn s level F) (claimsIn s level F)) challenge F.vars fits base digits room
+          F.batch rowsFit ν flat F.low blocked lowShort)).Runs
+      (offloadPathIn E pub s level F setup F.vars F.batch)
+      ((offloadRunIn pub s level F plan).map fun o =>
+        ((o.1.1.map Ext.into, o.1.2.into), (o.2.1.map Ext.into, o.2.2.into))) := by
+  subst planned
+  have st : LevelState (stateBefore pub proof messages ops c) level F :=
+    level_state pub proof messages _ (channelStart_fresh pub) (channelStart_empty pub) _ level F
+      game (aligned_take messages _ c _ aligned) before
+  obtain ⟨e', shaped'⟩ := roundsAt_sound setupShape
+  obtain ⟨setupCount, setupLengths, -⟩ := rounds_facts pub proof messages _
+    (channelStart_fresh pub) (channelStart_empty pub) _ _ ν 2 e' shaped'
+    (aligned_take messages _ c _ aligned) before
+  change (roundsIn (stateBefore pub proof messages ops c) ⟨level, "stage3", none⟩).length = ν
+    at setupCount
+  change ∀ x ∈ roundsIn (stateBefore pub proof messages ops c) ⟨level, "stage3", none⟩,
+    x.1.length = 2 at setupLengths
+  rw [state] at st setupCount setupLengths
+  obtain ⟨virtual, count, lengths⟩ := st.leaf plain
+  have drawnAt : ∀ k : Fin n, ∃ cs : List Sparse,
+      drawnIn s level (groupOrder n k).val = cs.map (ambient (G (groupOrder n k))) := fun k => by
+    obtain ⟨cs, drawn⟩ := drawnIn_before pub proof messages ops before
+      (squeezeOf_of_shape (g := (groupOrder n k).val) (G := G (groupOrder n k)) drawShape
+        (by rw [grouped]; exact getElem?_finRange_map G _))
+    exact ⟨cs, state ▸ drawn⟩
+  have numbersIn : ∀ g ∈ packGroupsIn P s level F, g.Fits F.vars := by
+    rw [packGroupsIn_batch B s level P F slots]
+    intro g member
+    obtain ⟨k, -, rfl⟩ := List.mem_map.mp member
+    exact batchGroup_fits B _ _ _ _ (numbers k)
+  have weighs := batchOffload_groups s level pub F slots opening digited setup source based β basis
+    challenge challenged (batchAmbiented s level B (fun k => G (groupOrder n k)) (fun _ => ringed _)
+      (fun _ => degreed _) drawnAt challenge challenged) fits room rowsFit numbersIn k₀ st.tau
+    lowFits lowShort (Batch.codeScan β (batchStatementFor B setup (claimPointIn s level)
+      (dataIn pub s level) source (rowsIn s level F) (claimsIn s level F)) challenge F.vars fits
+      base digits room F.batch rowsFit ν flat F.low blocked lowShort)
+    (fun _ _ _ => rfl) (fun _ _ _ => rfl)
+  exact offloadRunIn_runs (E := E) pub s level F _ shaped offloaded expanded source rows base based
+    low β challenge fits room rowsFit w flat _ plain compressed virtual st.vars st.tau arities
+    st.stages count (fun x member => (lengths x member).trans leaf) st.fusedCount st.fusedLengths
+    setupCount setupLengths weighs
     (batchSupport_in s level F slots opening digited room
       (by rw [← Array.length_toList, virtual, List.length_map, count]))
     fun r2 ρ r2Length ρLength => stage3Weight_codeScan β _ challenge F.vars fits base digits room

@@ -211,4 +211,59 @@ theorem verifyProof_key30_root (r : Key30.Row) (member : r ∈ Key30.rows) {zMax
     (key30Root_pow r).1 (key30Root_pow r).2.1 (key30Root_pow r).2.2 numbers.2.1 numbers.2.2.1
     numbers.2.2.2.1
 
+/-- The offloaded root of a row of `key30.aks` after a run without a stop before the `fused.end`
+at `c` of the fold `F` of the root of `layout30 r zMax rice`: `offloadCheck` of
+`Batch.liftedReduction` of the root over the setup prefix `flat`, with the split `Batch.codeScan`
+of the claims, runs on the path of the code to the result of `offloadRunIn` on the state before
+`c`: the claims `(r_2, v_W)` of Stage 2 and `(ρ_S, s_{ρ_S})` of Stage 3. -/
+theorem key30_root_before (r : Key30.Row) (member : r ∈ Key30.rows) {zMax rice : ℕ}
+    (pub : Public) (proof : ByteArray) {ops : Array Op} {messages : Array Message}
+    (aligned : ReadsAligned messages ops.zipIdx.toList 0) {c : ℕ} {level : ℕ} {F : Fold}
+    (fold : (layout30 r zMax rice).folds[0]? = some F)
+    (game : gameShape (ops.zipIdx.toList.take c) level F = true)
+    (setupShape : roundsAt (ops.zipIdx.toList.take c) ⟨level, "stage3", none⟩ Key30.setupVars 2 =
+      true)
+    (drawShape : drawnShape (ops.zipIdx.toList.take c) level F.groups = true)
+    (before : (runFrom pub proof messages (ops.zipIdx.toList.take c) (channelStart pub)).1 =
+      .ok ()) {s : Replayer}
+    (state : stateBefore pub proof messages ops c = s) {setup : Array Fq}
+    (expanded : pub.setupFor F.setupCount = some setup)
+    (β : ∀ g, Module.Basis (Fin ((Key30.root r).planes g)) Zq E)
+    (basis : ∀ g t, β g t = (extBasis.getD t Ext.zero).into) (challenge : (Key30.root r).Challenge)
+    (challenged : ∀ k i, challenge (groupOrder 3 k) i = Poly.toRq _
+      ((drawnCarrier (Key30.root r) s level k).getD i
+        (Poly.zero ((Key30.root r).carrierDegree (groupOrder 3 k)))))
+    (w flat : Table) :
+    (offloadCheck (Batch.liftedReduction β ((batchStatementFor (Key30.root r) setup
+        (claimPointIn s level) (dataIn pub s level) (fun k => .root (groupOrder 3 k).val)
+        (rowsIn s level F) (claimsIn s level F)).over fun p : Fin (2 ^ Key30.setupVars) => flat p)
+        challenge F.vars (key30Root_fold member fold).fits 8 Key30.quotientDigits₀
+        (key30Root_fold member fold).room F.batch (key30Root_fold member fold).rowsFit) 8
+        ((Key30.root r).gaps Key30.quotientDigits₀).support (Key30.root r).compressed w
+        Key30.setupVars flat
+        (Batch.codeScan β (batchStatementFor (Key30.root r) setup (claimPointIn s level)
+          (dataIn pub s level) (fun k => .root (groupOrder 3 k).val) (rowsIn s level F)
+          (claimsIn s level F)) challenge F.vars (key30Root_fold member fold).fits 8
+          Key30.quotientDigits₀ (key30Root_fold member fold).room F.batch
+          (key30Root_fold member fold).rowsFit Key30.setupVars flat F.low
+          (key30Root_fold member fold).blocked (key30Root_fold member fold).lowShort)).Runs
+      (offloadPathIn E pub s level F setup F.vars F.batch)
+      ((offloadRunIn pub s level F
+        (SetupPlan.ofBatch (Key30.root r) (groupOrder 3) F.low 3)).map fun o =>
+          ((o.1.1.map Ext.into, o.1.2.into), (o.2.1.map Ext.into, o.2.2.into))) := by
+  have root := key30Root_fold member fold
+  have numbers := key30Root_numbers r member
+  exact offload_game_before pub proof aligned _ game setupShape drawShape before state root.fused
+    root.stage3 expanded (fun k => .root (groupOrder 3 k).val) root.rows 8
+    (by rw [root.logBasis]; rfl) root.low β basis challenge challenged root.fits root.room
+    root.rowsFit w flat root.euclidean root.compressed (by rw [root.logBasis]; rfl)
+    (by rw [root.logBasis]; rfl) rfl rfl rfl
+    (fun k => by
+      rw [show F.vars = Key30.rootVars from (key30Root_fields member fold).1]
+      exact key30Root_fits r member k)
+    (key30RootGroup r) root.groups (fun _ => rfl) (fun _ => rfl) 0 root.lowFits root.lowShort
+    root.blocked (by rw [root.logBasis]) (by rw [root.logBasis]; exact numbers.1)
+    (key30Root_pow r).1 (key30Root_pow r).2.1 (key30Root_pow r).2.2 numbers.2.1 numbers.2.2.1
+    numbers.2.2.2.1
+
 end NightstreamFPrime.Spec.Compression.Akita.Replay

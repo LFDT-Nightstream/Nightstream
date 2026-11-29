@@ -26,6 +26,11 @@ causal image of the byte strings of the stages, for `key20.aks` (Akita revision 
   `eventsAt20 … j` and `inputs20 … j` for each `j ≤ k`. `noteAt20_causal`: they have the same
   `noteAt20 … k`.
 - `SameIdeal`, `step_kept`, `stateBefore_ideal`: the replay keeps the answers of an ideal sponge.
+- `eventsBefore … i` are the events before the squeeze of the operation `i`, for each schedule.
+  `workAt_squeeze`, `workAt_passed`, `drawAt_squeeze`: the squeeze of a work with bits at `i` and
+  of the draws after it are answers for `eventsBefore … i`. `eventsBefore_ne`: a later work of a
+  proof and an earlier work of a second proof have different events. The theorems for
+  `layout20` below are these theorems at `stageIndex20 pub k`.
   `work_squeeze20`: the work of the stage `k` squeezes the answer for `eventsAt20 … k`, and
   `work_passed20`: this answer has the work.
   `draw_squeeze20`: an operation after draws that follow the work squeezes the answer for the
@@ -579,6 +584,13 @@ section Stages
 
 variable (pub : Public) (proof proof' : ByteArray) (messages messages' : Array Message)
 
+/-- The events of the sponge directly before the squeeze of the operation `i`: the absorb of the
+message of the operation, then the events of the state before the operation. -/
+def eventsBefore (i : ℕ) : List Duplex.Event :=
+  (inputsFrom proof messages ((pub.ops.zipIdx.toList.take (i + 1)).drop i)
+      (readCount (pub.ops.zipIdx.toList.take i))).map Duplex.Event.absorb ++
+    (stateBefore pub proof messages pub.ops i).sponge.events
+
 /-- The events of the sponge directly before the squeeze of the work of the stage `k`: the absorb
 of the nonce of the work, then the events of the state before the work. -/
 def eventsAt20 (k : ℕ) : List Duplex.Event :=
@@ -638,6 +650,22 @@ theorem stage_alike {k : ℕ} (inside : k < 473) {rest rest' : ℕ}
   unfold eventsAt20
   rw [back, alike.1]
 
+/-- The events before the squeeze of an operation give the events before the operation and the
+absorbed bytes of the operation. -/
+theorem eventsBefore_parts {i : ℕ}
+    (events : eventsBefore pub proof messages i = eventsBefore pub proof' messages' i) :
+    inputsFrom proof messages ((pub.ops.zipIdx.toList.take (i + 1)).drop i)
+        (readCount (pub.ops.zipIdx.toList.take i)) =
+      inputsFrom proof' messages' ((pub.ops.zipIdx.toList.take (i + 1)).drop i)
+        (readCount (pub.ops.zipIdx.toList.take i)) ∧
+      (stateBefore pub proof messages pub.ops i).sponge.events =
+        (stateBefore pub proof' messages' pub.ops i).sponge.events := by
+  unfold eventsBefore at events
+  obtain ⟨nonce, before⟩ := List.append_inj events (by
+    rw [List.length_map, List.length_map, length_inputsFrom, length_inputsFrom])
+  exact ⟨(List.map_injective_iff (f := Duplex.Event.absorb)).mpr
+    (fun _ _ h => Duplex.Event.absorb.inj h) nonce, before⟩
+
 /-- The events before the squeeze of a work give the events before the work and the absorbed
 bytes of the work. -/
 theorem eventsAt20_parts {k : ℕ}
@@ -649,12 +677,8 @@ theorem eventsAt20_parts {k : ℕ}
         ((pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1)).drop (stageIndex20 pub k))
         (readCount (pub.ops.zipIdx.toList.take (stageIndex20 pub k))) ∧
       (stateBefore pub proof messages pub.ops (stageIndex20 pub k)).sponge.events =
-        (stateBefore pub proof' messages' pub.ops (stageIndex20 pub k)).sponge.events := by
-  unfold eventsAt20 at events
-  obtain ⟨nonce, before⟩ := List.append_inj events (by
-    rw [List.length_map, List.length_map, length_inputsFrom, length_inputsFrom])
-  exact ⟨(List.map_injective_iff (f := Duplex.Event.absorb)).mpr
-    (fun _ _ h => Duplex.Event.absorb.inj h) nonce, before⟩
+        (stateBefore pub proof' messages' pub.ops (stageIndex20 pub k)).sponge.events :=
+  eventsBefore_parts (i := stageIndex20 pub k) events
 
 /-- Events give pages: two proofs with their decoded messages, with no stop before the work of
 the stage `k` and with the same events before the squeeze of this work, have the same events
@@ -908,6 +932,164 @@ theorem work20_of (erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0
   rw [stageIndex20_lt pub inside, ← index, ← Array.getElem?_toList, found]
   cases op <;> first | exact ⟨_, _, _, rfl⟩ | cases work
 
+/-- The events before the squeeze of an operation that reads the message `m`: the absorb of the
+bytes of `m`, then the events before the operation. -/
+theorem eventsBefore_read {i : ℕ} {op : Op} (at_ : pub.ops[i]? = some op)
+    (reads : op.reads = true)
+    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take i) (channelStart pub)).1 =
+      .ok ())
+    {m : Message} (found : messages[(stateBefore pub proof messages pub.ops i).next]? = some m) :
+    eventsBefore pub proof messages i = .absorb (op.input proof m) ::
+      (stateBefore pub proof messages pub.ops i).sponge.events := by
+  have next : (stateBefore pub proof messages pub.ops i).next =
+      readCount (pub.ops.zipIdx.toList.take i) :=
+    (runFrom_next pub proof messages _ _ ran).trans (Nat.zero_add _)
+  rw [next] at found
+  have short : (pub.ops.zipIdx.toList.take i).length = i := by
+    rw [List.length_take, Array.length_toList, Array.size_zipIdx]
+    exact Nat.min_eq_left (Nat.le_of_lt (Array.getElem?_eq_some_iff.mp at_).1)
+  unfold eventsBefore
+  rw [take_succ_zipIdx pub.ops at_, List.drop_left' short, inputsFrom, ite_eq_left reads]
+  simp only [inputAt, found]
+  rfl
+
+/-- The squeeze of a work at the index `i`, for a work with bits, a run with no stop up to and
+with this work and an ideal sponge: the work reads a message `m`, the events before its squeeze
+are `eventsBefore … i`, its 8 bytes are the answer for these events, and the events after the work
+are this squeeze and `eventsBefore … i`. -/
+theorem workAt_squeeze {i : ℕ} {site : Site} {level bits : ℕ}
+    (at_ : pub.ops[i]? = some (.work site level bits)) (positive : bits ≠ 0)
+    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (i + 1))
+      (channelStart pub)).1 = .ok ())
+    {answer : List Duplex.Event → ℕ → ByteArray} (ideal : pub.sponge.ideal = some answer) :
+    ∃ m, messages[(stateBefore pub proof messages pub.ops i).next]? = some m ∧
+      eventsBefore pub proof messages i = .absorb ((Op.work site level bits).input proof m) ::
+        (stateBefore pub proof messages pub.ops i).sponge.events ∧
+      (((stateBefore pub proof messages pub.ops i).sponge.absorb
+        ((Op.work site level bits).input proof m)).squeeze 8).1 =
+          answer (eventsBefore pub proof messages i) 8 ∧
+      (stateBefore pub proof messages pub.ops (i + 1)).sponge.events =
+        .squeeze 8 :: eventsBefore pub proof messages i := by
+  obtain ⟨stepped, after⟩ := stateBefore_succ pub proof messages pub.ops at_ ran
+  obtain ⟨m, found, sponge⟩ := step_work pub proof messages _ site level bits _ positive stepped
+  have before := runFrom_take_ok pub proof messages _ i _ ran
+  rw [List.take_take, Nat.min_eq_left (Nat.le_succ _)] at before
+  have reads : (Op.work site level bits).reads = true := by simpa [Op.reads] using positive
+  have events := eventsBefore_read at_ reads before found
+  have live : ((stateBefore pub proof messages pub.ops i).sponge.absorb
+      ((Op.work site level bits).input proof m)).ideal = some answer := by
+    rw [Duplex.absorb_ideal, stateBefore_ideal]
+    exact ideal
+  refine ⟨m, found, events, ?_, ?_⟩
+  · rw [Duplex.squeeze_of_ideal _ (by decide) live, Duplex.absorb_events, events]
+  · rw [after, sponge, Duplex.squeeze_events, Duplex.absorb_events, events]
+
+/-- A work at the index `i`, for a work with bits, a run with no stop up to and with this work and
+an ideal sponge: the answer for `eventsBefore … i` has the work. -/
+theorem workAt_passed {i : ℕ} {site : Site} {level bits : ℕ}
+    (at_ : pub.ops[i]? = some (.work site level bits)) (positive : bits ≠ 0)
+    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (i + 1))
+      (channelStart pub)).1 = .ok ())
+    {answer : List Duplex.Event → ℕ → ByteArray} (ideal : pub.sponge.ideal = some answer) :
+    worked (answer (eventsBefore pub proof messages i) 8) bits = true := by
+  obtain ⟨stepped, -⟩ := stateBefore_succ pub proof messages pub.ops at_ ran
+  obtain ⟨m, found, passed⟩ :=
+    step_work_passed pub proof messages _ site level bits _ positive stepped
+  obtain ⟨m', found', -, squeezed, -⟩ := workAt_squeeze at_ positive ran ideal
+  rw [found] at found'
+  cases found'
+  rw [← squeezed]
+  exact passed
+
+/-- The squeeze of an operation after draws that follow a work at the index `i`, for a work with
+bits, a run with no stop before the operation `c` and an ideal sponge: the events before `c` are
+one squeeze for each draw, the squeeze of the work and `eventsBefore … i`, and a squeeze at `c` is
+the answer for these events. -/
+theorem drawAt_squeeze {i c : ℕ} {site : Site} {level bits : ℕ}
+    (at_ : pub.ops[i]? = some (.work site level bits)) (positive : bits ≠ 0) (after : i + 1 ≤ c)
+    (draws : ∀ x ∈ (pub.ops.zipIdx.toList.take c).drop (i + 1), isDraw x.1 = true)
+    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take c) (channelStart pub)).1 =
+      .ok ())
+    {answer : List Duplex.Event → ℕ → ByteArray} (ideal : pub.sponge.ideal = some answer) :
+    (stateBefore pub proof messages pub.ops c).sponge.events =
+        (((pub.ops.zipIdx.toList.take c).drop (i + 1)).reverse.map fun x =>
+          Duplex.Event.squeeze x.1.drawBytes) ++ .squeeze 8 :: eventsBefore pub proof messages i ∧
+      ∀ count, count ≠ 0 →
+        ((stateBefore pub proof messages pub.ops c).sponge.squeeze count).1 =
+          answer ((((pub.ops.zipIdx.toList.take c).drop (i + 1)).reverse.map
+            fun x => Duplex.Event.squeeze x.1.drawBytes) ++
+              .squeeze 8 :: eventsBefore pub proof messages i) count := by
+  obtain ⟨first, rest, cut⟩ := stateBefore_le pub proof messages pub.ops after ran
+  obtain ⟨-, -, -, -, base⟩ := workAt_squeeze at_ positive first ideal
+  have events : (stateBefore pub proof messages pub.ops c).sponge.events =
+      (((pub.ops.zipIdx.toList.take c).drop (i + 1)).reverse.map fun x =>
+        Duplex.Event.squeeze x.1.drawBytes) ++ .squeeze 8 :: eventsBefore pub proof messages i := by
+    rw [cut, runFrom_draws pub proof messages _ _ draws rest, base]
+  refine ⟨events, fun count positive' => ?_⟩
+  rw [Duplex.squeeze_of_ideal _ positive'
+    ((stateBefore_ideal pub proof messages pub.ops c).trans ideal), events]
+
+variable (proof messages) in
+/-- For a work with bits, the events before the squeeze of the work are one absorb and the events
+before the work. -/
+theorem eventsBefore_split {i : ℕ} {site : Site} {level bits : ℕ}
+    (at_ : pub.ops[i]? = some (.work site level bits)) (positive : bits ≠ 0) :
+    ∃ nonce : List Duplex.Event, nonce.length = 1 ∧
+      eventsBefore pub proof messages i =
+        nonce ++ (stateBefore pub proof messages pub.ops i).sponge.events := by
+  refine ⟨(inputsFrom proof messages ((pub.ops.zipIdx.toList.take (i + 1)).drop i)
+    (readCount (pub.ops.zipIdx.toList.take i))).map Duplex.Event.absorb, ?_, rfl⟩
+  have short : (pub.ops.zipIdx.toList.take i).length = i := by
+    rw [List.length_take, Array.length_toList, Array.size_zipIdx]
+    exact Nat.min_eq_left (Nat.le_of_lt (Array.getElem?_eq_some_iff.mp at_).1)
+  rw [List.length_map, length_inputsFrom, take_succ_zipIdx pub.ops at_, List.drop_left' short]
+  simp [readCount, Op.reads, positive]
+
+/-- A work with bits at the index `i` of a proof has more events before its squeeze than a work
+with bits at an index `i' < i` of a second proof. -/
+theorem eventsBefore_ne {proof' : ByteArray} {messages' : Array Message} {i i' : ℕ}
+    {site site' : Site} {level level' bits bits' : ℕ}
+    (at_ : pub.ops[i]? = some (.work site level bits)) (positive : bits ≠ 0)
+    (at' : pub.ops[i']? = some (.work site' level' bits')) (positive' : bits' ≠ 0)
+    (above : i' + 1 ≤ i) {rest rest' : ℕ}
+    (decoded : decode pub.ops proof = .ok (messages, rest))
+    (decoded' : decode pub.ops proof' = .ok (messages', rest'))
+    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take i) (channelStart pub)).1 =
+      .ok ())
+    (ran' : (runFrom pub proof' messages' (pub.ops.zipIdx.toList.take i') (channelStart pub)).1 =
+      .ok ()) :
+    eventsBefore pub proof messages i ≠ eventsBefore pub proof' messages' i' := by
+  intro events
+  obtain ⟨N, one, split⟩ := eventsBefore_split proof messages at_ positive
+  obtain ⟨N', one', split'⟩ := eventsBefore_split proof' messages' at' positive'
+  obtain ⟨okNext, -, cutNext⟩ := stateBefore_le pub proof messages pub.ops above ran
+  obtain ⟨V, grown⟩ := runFrom_suffix pub proof messages
+    ((pub.ops.zipIdx.toList.take i).drop (i' + 1))
+    (stateBefore pub proof messages pub.ops (i' + 1))
+  rw [← cutNext] at grown
+  obtain ⟨stepped, after⟩ := stateBefore_succ pub proof messages pub.ops at' okNext
+  obtain ⟨m, -, sponge⟩ := step_work pub proof messages _ site' level' _ _ positive' stepped
+  have worked : (stateBefore pub proof messages pub.ops (i' + 1)).sponge.events =
+      .squeeze 8 :: .absorb ((Op.work site' level' bits').input proof m) ::
+        (stateBefore pub proof messages pub.ops i').sponge.events := by
+    rw [after, sponge, Duplex.squeeze_events, Duplex.absorb_events]
+  have okHere := runFrom_take_ok pub proof messages _ i' _ okNext
+  rw [List.take_take, Nat.min_eq_left (Nat.le_succ _)] at okHere
+  have chain : (N ++ (V ++ [Duplex.Event.squeeze 8,
+        .absorb ((Op.work site' level' bits').input proof m)])) ++
+        (stateBefore pub proof messages pub.ops i').sponge.events =
+      N' ++ (stateBefore pub proof' messages' pub.ops i').sponge.events := by
+    rw [← split', ← events, split, grown, worked]
+    simp
+  have alike : Alike (stateBefore pub proof messages pub.ops i')
+      (stateBefore pub proof' messages' pub.ops i') :=
+    run_alike pub proof proof' messages messages' _ _ _ (Alike.refl _) rfl okHere ran'
+      (Faithful.take _ 0 _ (decode_faithful decoded decoded')) ⟨_, _, chain⟩
+  have lengths := congrArg List.length chain
+  rw [congrArg Duplex.events alike.1] at lengths
+  simp only [List.length_append, List.length_cons, List.length_nil] at lengths
+  omega
+
 /-- The events before the squeeze of a work that reads the message `m`: the absorb of the bytes
 of `m`, then the events before the work. -/
 theorem eventsAt20_read {k : ℕ} {op : Op} (at_ : pub.ops[stageIndex20 pub k]? = some op)
@@ -918,18 +1100,8 @@ theorem eventsAt20_read {k : ℕ} {op : Op} (at_ : pub.ops[stageIndex20 pub k]? 
     (found : messages[(stateBefore pub proof messages pub.ops (stageIndex20 pub k)).next]? =
       some m) :
     eventsAt20 pub proof messages k = .absorb (op.input proof m) ::
-      (stateBefore pub proof messages pub.ops (stageIndex20 pub k)).sponge.events := by
-  have next : (stateBefore pub proof messages pub.ops (stageIndex20 pub k)).next =
-      readCount (pub.ops.zipIdx.toList.take (stageIndex20 pub k)) :=
-    (runFrom_next pub proof messages _ _ ran).trans (Nat.zero_add _)
-  rw [next] at found
-  have short : (pub.ops.zipIdx.toList.take (stageIndex20 pub k)).length = stageIndex20 pub k := by
-    rw [List.length_take, Array.length_toList, Array.size_zipIdx]
-    exact Nat.min_eq_left (Nat.le_of_lt (Array.getElem?_eq_some_iff.mp at_).1)
-  unfold eventsAt20
-  rw [take_succ_zipIdx pub.ops at_, List.drop_left' short, inputsFrom, ite_eq_left reads]
-  simp only [inputAt, found]
-  rfl
+      (stateBefore pub proof messages pub.ops (stageIndex20 pub k)).sponge.events :=
+  eventsBefore_read at_ reads ran found
 
 /-- The squeeze of the work of the stage `k`, for a work with bits, a run with no stop up to and
 with this work and an ideal sponge: the work reads a message `m`, the events before its squeeze
@@ -947,20 +1119,8 @@ theorem work_squeeze20 {k : ℕ} {site : Site} {level bits : ℕ}
         ((Op.work site level bits).input proof m)).squeeze 8).1 =
           answer (eventsAt20 pub proof messages k) 8 ∧
       (stateBefore pub proof messages pub.ops (stageIndex20 pub k + 1)).sponge.events =
-        .squeeze 8 :: eventsAt20 pub proof messages k := by
-  obtain ⟨stepped, after⟩ := stateBefore_succ pub proof messages pub.ops at_ ran
-  obtain ⟨m, found, sponge⟩ := step_work pub proof messages _ site level bits _ positive stepped
-  have before := runFrom_take_ok pub proof messages _ (stageIndex20 pub k) _ ran
-  rw [List.take_take, Nat.min_eq_left (Nat.le_succ _)] at before
-  have reads : (Op.work site level bits).reads = true := by simpa [Op.reads] using positive
-  have events := eventsAt20_read at_ reads before found
-  have live : ((stateBefore pub proof messages pub.ops (stageIndex20 pub k)).sponge.absorb
-      ((Op.work site level bits).input proof m)).ideal = some answer := by
-    rw [Duplex.absorb_ideal, stateBefore_ideal]
-    exact ideal
-  refine ⟨m, found, events, ?_, ?_⟩
-  · rw [Duplex.squeeze_of_ideal _ (by decide) live, Duplex.absorb_events, events]
-  · rw [after, sponge, Duplex.squeeze_events, Duplex.absorb_events, events]
+        .squeeze 8 :: eventsAt20 pub proof messages k :=
+  workAt_squeeze at_ positive ran ideal
 
 /-- The work of the stage `k`, for a work with bits, a run with no stop up to and with this work
 and an ideal sponge: the answer for `eventsAt20 … k` has the work. -/
@@ -969,15 +1129,8 @@ theorem work_passed20 {k : ℕ} {site : Site} {level bits : ℕ}
     (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1))
       (channelStart pub)).1 = .ok ())
     {answer : List Duplex.Event → ℕ → ByteArray} (ideal : pub.sponge.ideal = some answer) :
-    worked (answer (eventsAt20 pub proof messages k) 8) bits = true := by
-  obtain ⟨stepped, -⟩ := stateBefore_succ pub proof messages pub.ops at_ ran
-  obtain ⟨m, found, passed⟩ :=
-    step_work_passed pub proof messages _ site level bits _ positive stepped
-  obtain ⟨m', found', -, squeezed, -⟩ := work_squeeze20 at_ positive ran ideal
-  rw [found] at found'
-  cases found'
-  rw [← squeezed]
-  exact passed
+    worked (answer (eventsAt20 pub proof messages k) 8) bits = true :=
+  workAt_passed at_ positive ran ideal
 
 /-- The squeeze of an operation after draws that follow the work of the stage `k`, for a work
 with bits, a run with no stop before the operation `c` and an ideal sponge: the events before `c`
@@ -998,16 +1151,8 @@ theorem draw_squeeze20 {k c : ℕ} {site : Site} {level bits : ℕ}
         ((stateBefore pub proof messages pub.ops c).sponge.squeeze count).1 =
           answer ((((pub.ops.zipIdx.toList.take c).drop (stageIndex20 pub k + 1)).reverse.map
             fun x => Duplex.Event.squeeze x.1.drawBytes) ++
-              .squeeze 8 :: eventsAt20 pub proof messages k) count := by
-  obtain ⟨first, rest, cut⟩ := stateBefore_le pub proof messages pub.ops after ran
-  obtain ⟨-, -, -, -, base⟩ := work_squeeze20 at_ positive first ideal
-  have events : (stateBefore pub proof messages pub.ops c).sponge.events =
-      (((pub.ops.zipIdx.toList.take c).drop (stageIndex20 pub k + 1)).reverse.map fun x =>
-        Duplex.Event.squeeze x.1.drawBytes) ++ .squeeze 8 :: eventsAt20 pub proof messages k := by
-    rw [cut, runFrom_draws pub proof messages _ _ draws rest, base]
-  refine ⟨events, fun count positive' => ?_⟩
-  rw [Duplex.squeeze_of_ideal _ positive'
-    ((stateBefore_ideal pub proof messages pub.ops c).trans ideal), events]
+              .squeeze 8 :: eventsAt20 pub proof messages k) count :=
+  drawAt_squeeze at_ positive after draws ran ideal
 
 /-- On a script of `layout20`, the `drawCount20 k` operations directly after the work of the
 stage `k` are draws. -/

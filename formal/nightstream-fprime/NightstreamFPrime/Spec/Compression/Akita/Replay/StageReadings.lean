@@ -14,6 +14,8 @@ of the answers of an ideal sponge (Akita revision `d50f700`; ePrint 2026/1983, r
   `bits20_of_scripted` gives `Bits20` for each script of `layout20`: `planBits20` states that
   the rule gives `bits20`. `bitsOk20` is the check of `Bits20` on a script, and
   `bits20_of_check` its soundness.
+  `work_of_scripted` is the fact for each layout: the work number `k` of a script is a work at
+  the index of the skeleton with the entry `k` of the bits of the rule.
 - `work20_answer`: the answer for `eventsAt20 … k` has the work of the stage `k`.
 - `fieldDraw20 k` is the key and the count of the field draw directly after the work of the stage
   `k`, and `foldDraw20 k g` the level and the family of the group `g` of the fold draw.
@@ -82,33 +84,37 @@ theorem planBits20_closed : planBits (layout20 0 0) = bits20.flatten := by decid
 theorem planBits20 (zMax rice : ℕ) : planBits (layout20 zMax rice) = bits20.flatten :=
   (rfl : planBits (layout20 zMax rice) = planBits (layout20 0 0)).trans planBits20_closed
 
+/-- The work number `k` of a script of the layout `L`, at the index `i` of the skeleton, is a work
+of the script at `i` with the entry `k` of the bits of the rule of the planner. -/
+theorem work_of_scripted {L : Layout} {plan : Array Run} {ops : Array Op}
+    (scripted : script L plan = .ok ops) {k i : ℕ}
+    (found : (((skeleton L).zipIdx.filter fun x => isWork x.1).map (·.2))[k]? = some i) :
+    ∃ site level bits, ops[i]? = some (.work site level bits) ∧ (planBits L)[k]? = some bits := by
+  have same : (fun x : Op × ℕ => isWork x.1) = fun x => isWorkOp x.1 := by
+    funext x
+    cases x.1 <;> rfl
+  rw [same, ← script_erase scripted, workIndices_erase] at found
+  obtain ⟨-, site, level, bits, at_, entry⟩ := work_bits_at ops.toList 0 k i found
+  rw [script_bits scripted] at entry
+  rw [Nat.sub_zero, Array.getElem?_toList] at at_
+  exact ⟨site, level, bits, at_, entry⟩
+
 /-- Each script of `layout20` has the work bits of the model: `script` takes only a plan with
 the bits of the rule of the planner. -/
 theorem bits20_of_scripted {pub : Public} {zMax rice : ℕ}
     (layout : pub.layout = layout20 zMax rice)
     (scripted : script pub.layout pub.plan = .ok pub.ops) : Bits20 pub := by
   intro k inside
-  have erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0) := by
-    rw [script_erase scripted, layout, skeleton20]
-  have bits : pub.ops.toList.flatMap Op.bits = bits20.flatten := by
-    rw [script_bits scripted, layout, planBits20]
-  have same : (fun x : Op × ℕ => isWork x.1) = fun x => isWorkOp x.1 := by
-    funext x
-    cases x.1 <;> rfl
-  have indices : ((pub.ops.toList.zipIdx 0).filter fun x => isWorkOp x.1).map (·.2) =
-      workIndices20 := by
-    rw [← workIndices_erase, erased]
-    unfold workIndices20
-    rw [same]
   have below : k < workIndices20.length := by
     rw [workIndices20_length]
     exact inside
-  have found : workIndices20[k]? = some (workIndices20.getD k 0) := by
+  have found : (((skeleton pub.layout).zipIdx.filter fun x => isWork x.1).map (·.2))[k]? =
+      some (workIndices20.getD k 0) := by
+    rw [layout, skeleton20]
+    show workIndices20[k]? = _
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem below, Option.getD_some]
-  obtain ⟨-, site, level, bits', at_, entry⟩ :=
-    work_bits_at pub.ops.toList 0 k _ (indices ▸ found)
-  rw [bits] at entry
-  rw [Nat.sub_zero, Array.getElem?_toList, indices] at at_
+  obtain ⟨site, level, bits, at_, entry⟩ := work_of_scripted scripted found
+  rw [layout, planBits20] at entry
   refine ⟨site, level, ?_⟩
   rw [stageIndex20_lt pub inside, at_, List.getD_eq_getElem?_getD, entry, Option.getD_some]
 

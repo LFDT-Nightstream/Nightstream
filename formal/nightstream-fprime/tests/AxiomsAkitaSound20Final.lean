@@ -1,9 +1,9 @@
 import tests.AxiomAudit
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20
+import NightstreamFPrime.Claims.AkitaSound20
 
 /-! Axiom audits for `Replay/Sound20Reads.lean` and `Replay/Sound20.lean`: the soundness bound
 of the claims for `key20.aks` on the byte verifier under the ideal sponge and the ideal
-digest. -/
+digest, and its claims. -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Digest.Run.mem_trace_closed
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Digest.Run.mem_answered_inr
@@ -31,3 +31,6 @@ digest. -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_sound20_real
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sealed_setupFor
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sound20_guard
+#audit_axioms NightstreamFPrime.Claims.AkitaSound20.key20_verify_sound
+#audit_axioms NightstreamFPrime.Claims.AkitaSound20.key20_verify_sound_real
+#audit_axioms NightstreamFPrime.Claims.AkitaSound20.key20_verify_law

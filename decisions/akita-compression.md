@@ -432,7 +432,7 @@ decision.
   (`Spec.Compression.Akita.Key20.rootDecode`), each slot decodes
   (`Spec.Compression.Akita.Key20.rootDecode_isSome`), and the sign flips act
   on the slots (`Spec.Compression.Akita.Key20.rootDecode_signFair`). What
-  stays open: no Lean theorem joins the verifier of the code
+  stays open: for `key30.aks`, no Lean theorem joins the verifier of the code
   (`Spec.Compression.Akita.Replay.verifyProof`) to the verifier of the claims
   (`Spec.Compression.Akita.Key20.Tower.accepts`,
   `Spec.Compression.Akita.Extract.towerLinks` with the links between the
@@ -515,7 +515,7 @@ decision.
   absorbs the root commitments and the last terminal block as SHA3-256 digests,
   and Lean has only the counting bound of Akita Lemma 10.47
   (`Spec.Compression.Akita.Digest.Run.bad_le`). The Lean keys have the full
-  values, and no claim has a digest term. For the code, each claimed bound of
+  values. Only `Claims.AkitaSound20` has a digest term (`key20.aks`, terminal). For the code, each claimed bound of
   an opening or of a final verifier gets the term of Akita Lemma 10.47 for each
   digest type `o`: `Σ_o (C(Q_o, 2) + Q_o·V_o) / 2^256`, with `Q_o` the queries
   to the digest function and `V_o` the digest positions in the queries of the
@@ -524,7 +524,7 @@ decision.
   the digest of the last `t` and `e` blocks of the terminal (2 positions,
   `akita-verifier/src/terminal/direct.rs`). Akita (213) has only the terminal
   type. With at most `Q` queries of each kind the sum is at most
-  `6·Q² / 2^256`. This term is not a Lean theorem for the protocol. Akita
+  `6·Q² / 2^256`. It is a Lean theorem only for the terminal type of `key20.aks`. Akita
   Lemma 10.47 needs digest functions that are independent of the transcript
   function; the code uses Keccak-f for both, with different first bytes, and
   this independence is a part of `[KECCAK]`.
@@ -1168,7 +1168,7 @@ decision.
   `verifyProof_key30_root`).
 
   These theorems are not a statement about the verifier of the claims
-  (`Key20.Tower.accepts`, `towerLinks`). Three parts are open. First, the
+  (`Key20.Tower.accepts`, `towerLinks`). Three parts were open; (w) closes them for `key20.aks`. First, the
   claims decode a fold challenge with the decoder of the code on the slots
   `Spec.Compression.Akita.Replay.CodeSlot E`, and the pool of the code is a
   function of these slots (difference (a)), but no Lean theorem joins
@@ -1214,9 +1214,9 @@ decision.
   hypotheses, `Replay.verifyProof_accepts20` gives an accepted opening transcript with the stage note in the data field
   of each wire message through stage 473. For fixed public input and last blocks, runs that reach the stage with the
   same sponge events have the same note (`Replay.noteAt20_causal`), and the same cells (`Replay.cellsAt20_causal`). The wire message has the byte strings that the prover sends for its stage (`Key20.Note.trace`), so the pages `0 … k` give the sponge events before the work `k` (`Replay.pageAt20_events`).
-  `Replay.verifyProof_bound20` bounds the probability that the byte verifier accepts and the extractor returns no output.
-  It assumes that one prover with a query bound presents the accepted bytes for every oracle table and its specified sponge.
-  The construction from an adversary against the code remains open: the sponge of a table for each stage, and the last blocks, which need the recording prover of Akita Lemma 10.47 (its simulation law is `Replay.Simulate.simulate_law`; the digest term (213) is in no bound). The script of the replay takes only a plan with the work bits of the rule of the planner (`Replay.script_bits`, `Replay.bits20_of_scripted`), as the Rust verifier computes the plan; the descriptor bytes stay an input. Parts of the construction that are theorems: the finite sponge (`Replay.Sponge.answerOf`), the address of a stage key (`Replay.resolveWith20_eq`), the stage maps (`Replay.phi20`, `Replay.readings20_of_coupled`), the bound for wire messages with the last blocks from their stage on (`Replay.verifyProof_bound20_of_staged`), the verifier as an algorithm with the two oracles (`Replay.verifierRun_eval`), the recording prover whose addresses read earlier answers (`Replay.Simulate.simulateDeps_law`). Open: the hypothesis `reads` of `verifyProof_bound20_of_staged` for this prover, and its query count, which is larger than `Q` because a page has values that read challenges that the code does not absorb.
+  `Claims.AkitaSound20.key20_verify_sound` (`Replay.verifyProof_sound20`) bounds the probability that the byte verifier accepts the bytes of an adversary with at most `Q` sponge queries and `Q_dig` digest queries and the extractor returns no output: `(Q + 474)·(317479/(1024·|E|) + 135/q²) + (Q + 474)·142/budget + (C(Q_dig + 2, 2) + 2·(Q + 473)·(Q_dig + 2))/2^256`, with a uniform finite table for the sponge and a uniform digest function. It has no hypothesis on the prover: the prover of the model is the recording prover of Akita Lemma 10.47 (`Replay.closedProver20`), and its law is exact, with a cache of the first decision for each key (`Replay.closedGame20_law`; the proof of the paper states the law only when no bad event occurs).
+  Four differences from the paper are in this result. The code absorbs values that the verifier computes from earlier challenges (sum-check claims, opening points and values), and the key of the paper has the statement and the prover messages only (Lemma 10.14 (ii)); so the address of a stage key reads earlier answers, and one sponge query settles a chain of nested keys. The bound counts the different stage keys of each rank (`Checkpoint.Protocol.Spread`), and one chain has at most one new key of each rank (`Replay.resolveAt_chain`), so the count is `Q + 473` as in the paper. The digest term counts the strings in digest positions, at most 2 for one chain (`Replay.positions20_chain`). The experiment is finite (the sizes `L`, `B`, `C`, `S`, `D`), and an adversary outside the sizes is outside the claim.
+  The script of the replay takes only a plan with the work bits of the rule of the planner (`Replay.script_bits`, `Replay.bits20_of_scripted`), as the Rust verifier computes the plan; the descriptor bytes stay an input. Open: the public input is fixed before the oracles, the three commitment digests have no term (difference (b)), the event has no Module-SIS term, and no theorem states what an output of the extractor is for the public input of the byte verifier.
   `Replay.verifyProof_accept_iff_levels` characterizes acceptance of the inner
   key20 replay by its level checks. `Replay.verifyProof_iff_tower20` is the converse for a transcript that presents the bytes, with conjuncts on the script, the pools and the payload. The key30 join remains open.
 

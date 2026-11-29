@@ -35,8 +35,8 @@ trust item 7). The results of Akita that hold for each schedule are in `Claims.A
   `Spec.Compression.Akita.Key20.Kept` of these filters to a count at one frequency.
 - For key20, `Spec.Compression.Akita.Replay.verifyProof_accepts20` gives an accepted opening
   transcript for each proof that the Lean byte verifier `verifyProof` accepts under its hypotheses.
-  `Replay.verifyProof_bound20` gives the opening extraction bound under `carries`: for each oracle
-  table, the prover transcript must present the bytes that the verifier accepts. -/
+  `Claims.AkitaSound20.key20_verify_sound` gives the extraction bound for the byte verifier with an
+  ideal sponge and an ideal digest, with no hypothesis on the prover. -/
 
 namespace NightstreamFPrime.Claims.AkitaKey20
 
@@ -120,7 +120,7 @@ theorem key20_opening_sound
 not that theorem (Bounds, in the file header). It does not cover `key30.aks`. The model is one
 uniform table of the oracle on keys with independent slots, and the verifier is the Lean verifier
 `Key20.Tower.accepts` with the fold decoders of the code. For the byte verifier, the corresponding
-bound is `Replay.verifyProof_bound20` under its hypothesis `carries`. For each prover with at most
+bound is `Claims.AkitaSound20.key20_verify_sound`. For each prover with at most
 `Q` queries, the probability that the verifier
 accepts and the extractor returns no output is at most
 `(Q + 1)·(317479/(1024·q²) + 135/q²) + (Q + 1)·142/budget`: `317479/(1024·q²)` for the

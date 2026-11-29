@@ -1,10 +1,10 @@
 import NightstreamFPrime.Spec.Compression.Akita.Key30
-import NightstreamFPrime.Spec.Compression.Akita.Key20Complete
+import NightstreamFPrime.Spec.Compression.Akita.CommonComplete
 
 /-! The numbers of the honest prover of the opening of Akita for the schedule file
 `crates/ns-compress/artifacts/key30.aks` (Akita, ePrint 2026/1983, revision of 2026-11-23,
 Theorem 10.9 with Lemma 10.7, Section 9 with (136), Figure 4 and Section 8.2). The conditions on
-the numbers that `Key30.lean` does not state, in the form of `Key20Complete.lean`.
+the numbers that `Key30.lean` does not state, in the form of `CommonComplete.lean`.
 
 - `root_folds`, `root_cells` and `root_path`: the response base 8 of each group of the root, its
   tables of `2^30`, `2^vars` and `2^26` cells, and the compression maps of its matrix `D`.
@@ -20,8 +20,7 @@ the numbers that `Key30.lean` does not state, in the form of `Key20Complete.lean
   the levels 4 to 6 and of the terminal, with the segments `(ρ_pack, ρ_pos, ρ_blk)` of the lengths
   (6, 9, 3), (5, 9, 3), (5, 8, 3) and (5, 8, 3). The levels 5 and 6 and the terminal have the
   numbers of `key20.aks`.
-- `links`: the link from level 3 to level 4 and the links of the levels 4 to 6, in the form of
-  `Key20.links` and `Key20.lifts`. `capped`: the bounds `S_max` of the levels 5 and 6 are at most
+- `links`: the link from level 3 to level 4 and the links of the levels 4 to 6. `capped`: the bounds `S_max` of the levels 5 and 6 are at most
   `3029804899`. -/
 
 set_option autoImplicit false
@@ -117,19 +116,19 @@ theorem source₄ : SourceSized level₄.shape 32 6 9 3 :=
     pathFits_of (by decide) (by decide)⟩,
     (ZMod.isUnit_iff_coprime _ _).mpr (by decide), by decide, by decide, by decide⟩
 
-theorem source₅ : SourceSized level₅.shape 16 5 9 3 := Key20.source₄
+theorem source₅ : SourceSized level₅.shape 16 5 9 3 := Common.source₄
 
-theorem source₆ : SourceSized level₆.shape 16 5 8 3 := Key20.source₅
+theorem source₆ : SourceSized level₆.shape 16 5 8 3 := Common.source₅
 
-theorem sourceTerm : SourceSized terminal 16 5 8 3 := Key20.source₆
+theorem sourceTerm : SourceSized terminal 16 5 8 3 := Common.source₆
 
 theorem fold₄ : FoldSized level₄.shape level₄.opening level₄.fold 8 :=
   ⟨⟨by decide, by decide, by decide⟩, by decide, pathFits_of (by decide) (by decide), by decide,
     by decide, by decide, by decide⟩
 
-theorem fold₅ : FoldSized level₅.shape level₅.opening level₅.fold 8 := Key20.fold₄
+theorem fold₅ : FoldSized level₅.shape level₅.opening level₅.fold 8 := Common.fold₄
 
-theorem fold₆ : FoldSized level₆.shape level₆.opening level₆.fold 8 := Key20.fold₅
+theorem fold₆ : FoldSized level₆.shape level₆.opening level₆.fold 8 := Common.fold₅
 
 /-- The conditions of the link from level 3 to level 4 and of the links of the levels 4 to 6:
 `μ = ν + 1` at the levels 3 to 6, the count `ν` of the coordinates of the point of each receiver,

@@ -1,7 +1,7 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinShape
 import NightstreamFPrime.Spec.Compression.Akita.Extract.PresentPage
 
-/-! A transcript of the model that presents the bytes of a proof of `key20.aks` (Akita revision
+/-! A transcript of the model that presents the bytes of a proof (Akita revision
 `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 10.3).
 
 - `StepOk` is the step of the replay at an index without a stop: the check of the code there
@@ -45,15 +45,15 @@ def StepOk (c : ℕ) : Prop :=
     (((step pub proof messages c op).run).run (stateBefore pub proof messages pub.ops c)).1 = .ok ()
 
 /-- The state of the replay before the `fused.end` of the level `ℓ`. -/
-abbrev fused20 (ℓ : ℕ) : Replayer := stateBefore pub proof messages pub.ops (fusedIndex pub.layout ℓ)
+abbrev fused (ℓ : ℕ) : Replayer := stateBefore pub proof messages pub.ops (fusedIndex pub.layout ℓ)
 
 variable (E : Type) [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree2 E]
 
 /-- The fold challenges that the sampler of the code drew at the trace level `ℓ` of the shape
 `L`. -/
-noncomputable def challengeTrace20 (ℓ : ℕ) (L : Key20.Level) (i : Fin L.shape.blocks) :
+noncomputable def challengeTrace (ℓ : ℕ) (L : Common.Level) (i : Fin L.shape.blocks) :
     Rq L.shape.innerDegree :=
-  Poly.toRq L.shape.innerDegree (((drawnIn (fused20 pub proof messages ℓ) ℓ 0).map
+  Poly.toRq L.shape.innerDegree (((drawnIn (fused pub proof messages ℓ) ℓ 0).map
     (Poly.ofSparse L.shape.innerDegree)).getD i (Poly.zero L.shape.innerDegree))
 
 end Code

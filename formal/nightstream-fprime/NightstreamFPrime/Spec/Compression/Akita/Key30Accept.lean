@@ -196,17 +196,17 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak key₁ openKey₁ _ 0 (Prod.snd (commit (key₁ 0) flat)) ω)
 
 local notation "second" =>
-  liftFold β₂ key₂ openKey₂ (Note.claim₂ ∘ Page.data : Wire r E → _) (Key20.Level.vars (level₂ r))
+  liftFold β₂ key₂ openKey₂ (Note.claim₂ ∘ Page.data : Wire r E → _) (Common.Level.vars (level₂ r))
     (And.left (level₂_sized r member)) quotientDigits
-    (And.left (And.right (level₂_sized r member))) (Key20.Level.batch (level₂ r))
+    (And.left (And.right (level₂_sized r member))) (Common.Level.batch (level₂ r))
     (And.left (And.right (And.right (level₂_sized r member)))) block₂ decode₂ Page.read weight₂
     (Tier.finish first)
 
 local notation "third" =>
-  Tier.tensored (liftFold β₃ key₃ openKey₃ (Note.claim₃ ∘ Page.data : Wire r E → _) (Key20.Level.vars (level₃ r))
-    (And.left (level₃_sized r member)) quotientDigits (And.left (And.right (level₃_sized r member))) (Key20.Level.batch (level₃ r))
+  Tier.tensored (liftFold β₃ key₃ openKey₃ (Note.claim₃ ∘ Page.data : Wire r E → _) (Common.Level.vars (level₃ r))
+    (And.left (level₃_sized r member)) quotientDigits (And.left (And.right (level₃_sized r member))) (Common.Level.batch (level₃ r))
     (And.left (And.right (And.right (level₃_sized r member)))) block₃ decode₃ Page.read weight₃
-    (Tier.finish second)) (Key20.Level.tail (level₃ r))
+    (Tier.finish second)) (Common.Level.tail (level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (committedTrace (fold := level₄.fold) key₄ openKey₄
@@ -219,7 +219,7 @@ local notation "fifth" =>
     (Note.claim₅ ∘ Page.data : Wire r E → _) level₅.vars
     (And.left (tails_sized level₅ (List.mem_cons_self ..))) level₅.batch
     (And.left (And.right (tails_sized level₅ (List.mem_cons_self ..)))) block₅ decode₅
-    Page.read weight₅ (Key20.Squared.operator (norm₅ r)) (Key20.Squared.limit (norm₅ r)) (Tier.finish fourth)) level₅.tail
+    Page.read weight₅ (Common.Squared.operator (norm₅ r)) (Common.Squared.limit (norm₅ r)) (Tier.finish fourth)) level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (committedTraceSq (fold := level₆.fold) key₆ openKey₆
@@ -593,17 +593,17 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak key₁ openKey₁ _ 0 (Prod.snd (commit (key₁ 0) flat)) ω)
 
 local notation "second" =>
-  liftFold β₂ key₂ openKey₂ (Note.claim₂ ∘ Page.data : Wire r E → _) (Key20.Level.vars (level₂ r))
+  liftFold β₂ key₂ openKey₂ (Note.claim₂ ∘ Page.data : Wire r E → _) (Common.Level.vars (level₂ r))
     (And.left (level₂_sized r member)) quotientDigits
-    (And.left (And.right (level₂_sized r member))) (Key20.Level.batch (level₂ r))
+    (And.left (And.right (level₂_sized r member))) (Common.Level.batch (level₂ r))
     (And.left (And.right (And.right (level₂_sized r member)))) block₂ decode₂ Page.read weight₂
     (Tier.finish first)
 
 local notation "third" =>
-  Tier.tensored (liftFold β₃ key₃ openKey₃ (Note.claim₃ ∘ Page.data : Wire r E → _) (Key20.Level.vars (level₃ r))
-    (And.left (level₃_sized r member)) quotientDigits (And.left (And.right (level₃_sized r member))) (Key20.Level.batch (level₃ r))
+  Tier.tensored (liftFold β₃ key₃ openKey₃ (Note.claim₃ ∘ Page.data : Wire r E → _) (Common.Level.vars (level₃ r))
+    (And.left (level₃_sized r member)) quotientDigits (And.left (And.right (level₃_sized r member))) (Common.Level.batch (level₃ r))
     (And.left (And.right (And.right (level₃_sized r member)))) block₃ decode₃ Page.read weight₃
-    (Tier.finish second)) (Key20.Level.tail (level₃ r))
+    (Tier.finish second)) (Common.Level.tail (level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (committedTrace (fold := level₄.fold) key₄ openKey₄
@@ -616,7 +616,7 @@ local notation "fifth" =>
     (Note.claim₅ ∘ Page.data : Wire r E → _) level₅.vars
     (And.left (tails_sized level₅ (List.mem_cons_self ..))) level₅.batch
     (And.left (And.right (tails_sized level₅ (List.mem_cons_self ..)))) block₅ decode₅
-    Page.read weight₅ (Key20.Squared.operator (norm₅ r)) (Key20.Squared.limit (norm₅ r)) (Tier.finish fourth)) level₅.tail
+    Page.read weight₅ (Common.Squared.operator (norm₅ r)) (Common.Squared.limit (norm₅ r)) (Tier.finish fourth)) level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (committedTraceSq (fold := level₆.fold) key₆ openKey₆
@@ -669,15 +669,15 @@ theorem accepts_code {total : ℕ} (inside : Tier.finish sixth < total)
     decodes₄ decodes₅ decodes₆ decodesL worked live lengths fit
 
 local notation "code₂" =>
-  (Replay.CodeSlot.open Key20.open64 Key20.open64_fits :
-    Replay.CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (level₂ r)))))
+  (Replay.CodeSlot.open Common.open64 Common.open64_fits :
+    Replay.CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (level₂ r)))))
 
 local notation "code₃" =>
-  (Replay.CodeSlot.open Key20.open64 Key20.open64_fits :
-    Replay.CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (level₃ r)))))
+  (Replay.CodeSlot.open Common.open64 Common.open64_fits :
+    Replay.CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (level₃ r)))))
 
 local notation "code₄" =>
-  (Replay.CodeSlot.open Key20.open128 Key20.open128_fits :
+  (Replay.CodeSlot.open Common.open128 Common.open128_fits :
     Replay.CodeSlot E → Option (Rq level₄.shape.innerDegree))
 
 local notation "code₅" =>
@@ -818,7 +818,7 @@ theorem noteTower_zero [Nonempty Coord] (shared : (notes₀).Shared)
 with `Tower.Shared` and `Tower.Drawn` is not empty: a table of the oracle and a prover with no
 queries exist whose transcript `Tower.accepts` accepts (`noteTower_zero` for a table whose work
 slots are a slot with 57 zero work bits, which exists since a slot has `2^131` values or more,
-`Key20.card_codeSlot`). -/
+`Common.card_codeSlot`). -/
 theorem noteTower_played [Nonempty Coord] (shared : (notes₀).Shared)
     (drawn : (notes₀).Drawn shared Page.read 0) :
     ∃ (table : Address (Wire r E) total → Option Coord → Replay.CodeSlot E)
@@ -827,7 +827,7 @@ theorem noteTower_played [Nonempty Coord] (shared : (notes₀).Shared)
         ((notes₀).accepts shared Page.read)).protocol.final prover table) := by
   obtain ⟨slot, worked⟩ : (workZeros (Replay.CodeSlot E) 57).Nonempty := Finset.card_pos.mp (by
     rw [workZeros_card]
-    exact Nat.div_pos ((Nat.pow_le_pow_right (by decide) (by decide)).trans Key20.card_codeSlot)
+    exact Nat.div_pos ((Nat.pow_le_pow_right (by decide) (by decide)).trans Common.card_codeSlot)
       (Nat.two_pow_pos _))
   exact ⟨fun _ _ => slot, noteTower_zero member β key openKey block β₁
     key₁ openKey₁ block₁ β₂ key₂ openKey₂ block₂ β₃ key₃ openKey₃ block₃ key₄ openKey₄ block₄ key₅

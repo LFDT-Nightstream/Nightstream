@@ -1,4 +1,5 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Readback
+import NightstreamFPrime.Spec.Compression.Akita.Key20
 import NightstreamFPrime.Spec.Compression.Akita.Key30
 
 /-! The shape of the public statement of each schedule row of `key20.aks` and `key30.aks` for

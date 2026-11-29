@@ -32,7 +32,7 @@ pinned upstream Akita implementation. CPU and Metal provers use the
 optimized fork and emit the same proof bytes. The node selects the
 verification key and the schedule from its own pinned artifacts.
 
-Accepted by the owner on 2026-11-28: the Lean work is for `key30.aks`, the shipped key. `key20.aks` is the test key. Its Lean chain and its claims were removed on 2026-11-29, on the owner's instruction "Remove key20", after the byte verifier of `key30.aks` got its soundness claim. These parts of `key20.aks` stay: the Rust artifacts `key20.aks` and `key20.vk`, the Rust tests, the vectors `formal/nightstream-fprime/tests/vectors/akita/key20-*.json`, and the Lean vector and schedule tests that read them. Some Lean names keep `20`, for example `Spec.Compression.Akita.Key20.Kept`, `Spec.Compression.Akita.Key20.Tail`, `Spec.Compression.Akita.Key20.maps`, `Export.BoundedDepth.FinalKey20.laidZeros` and `Spec.Compression.Akita.Replay.game20`. These names are historical: each object is generic, or it is a value that the claims of `key30.aks` use.
+Accepted by the owner on 2026-11-28: the Lean work is for `key30.aks`, the shipped key. `key20.aks` is the test key. Its Lean chain and its claims were removed on 2026-11-29, on the owner's instruction "Remove key20", after the byte verifier of `key30.aks` got its soundness claim. These parts of `key20.aks` stay: the Rust artifacts `key20.aks` and `key20.vk`, the Rust tests, the vectors `formal/nightstream-fprime/tests/vectors/akita/key20-*.json`, and the Lean vector and schedule tests that read them. A `20` in a Lean name is for the test key only: the generic declarations and the values that the claims of `key30.aks` use have names with no `20`, for example `Spec.Compression.Akita.Common.Kept`, `Spec.Compression.Akita.Common.maps`, `Export.BoundedDepth.FinalCommon.laidZeros` and `Spec.Compression.Akita.Replay.game`. Two auxiliary proof constants with `20` stay in the statement of claims of `key30.aks`, because Lean shares a nested proof with the first declaration that has it: `Spec.Compression.Akita.Shape.key20._proof_4` to `_proof_6` (in `Shape.key30`) and `Spec.Compression.Akita.Replay.layout20With._proof_1` (in `layout30With`).
 
 Proposed: each other entry of this record. The owner did not select these
 entries, and they wait for the owner's review. They include the form of the
@@ -835,7 +835,7 @@ decision.
   at `Γ = 18` and for the family `(31, 0)` of the degree 128 at `Γ = 13`, from
   exact moments and a rational tail polynomial, with a margin of 0.06 bits at
   the degree 64. This count is the hypothesis
-  `Spec.Compression.Akita.Key20.Kept`, the field `kept` of each structure
+  `Spec.Compression.Akita.Common.Kept`, the field `kept` of each structure
   `Drawn` (security model, premise row `AkitaKey30/drawn.kept`). With it, each
   slot gives a fold challenge at each level
   (`Spec.Compression.Akita.Key30.Tower.Drawn.decodes`). The claims use `Kept`
@@ -852,7 +852,7 @@ decision.
   Lean proves one step of the certificate: the union bound and the
   equal-marginal step of Akita Theorem H.2 for the integer predicate of the
   code. So `Kept` follows from a count at the frequency 0
-  (`Claims.Akita.kept_of_tail`, `Spec.Compression.Akita.Key20.Tail`): at most
+  (`Claims.Akita.kept_of_tail`, `Spec.Compression.Akita.Common.Tail`): at most
   the fraction 0.024219975628 (degree 64) and 0.010546520952 (degree 128) of
   the family fails the test of that frequency. The certificate of the paper
   gives 0.023909042053 and 0.008120720198. The test of `Tail` has the table
@@ -1316,7 +1316,7 @@ the facts).
   `Claims.AkitaKey30.key30_memory_sound`.
 - The zero count. The hypothesis `Export.BoundedDepth.FinalKey30.Use` gives
   the opening point of `V` the zero count
-  `Export.BoundedDepth.FinalKey20.laidZeros` of the Lean layout. No Lean
+  `Export.BoundedDepth.FinalCommon.laidZeros` of the Lean layout. No Lean
   result compares this number with the Rust code.
 - The acceptance. Lean has no acceptance result for the final verifier of
   `key30.aks`, so no closed accepting
@@ -1362,7 +1362,7 @@ trust item 7, gives the facts).
 - The shapes of the compression maps `F_1` and `F_2`. A schedule file does not
   hold them. Lean takes them from the Akita code, and no check compares them.
   Lean and the pinned code have the ring degrees 64 and 32 for `q = 2^64 − 59`
-  (`Spec.Compression.Akita.Key20.maps`,
+  (`Spec.Compression.Akita.Common.maps`,
   `crates/akita-params/src/compression.rs` of the Akita code). Table 10 of the
   paper (Akita Appendix G) has `d_1 = 32`, `m_1 = 2048`, `d_2 = 16`,
   `m_2 = 128`, the rank 1 and the bound 1 for this modulus, with a floor of

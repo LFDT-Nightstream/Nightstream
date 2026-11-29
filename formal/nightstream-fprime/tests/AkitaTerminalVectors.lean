@@ -65,12 +65,12 @@ def gate (r : Replayed) : IO Unit := do
     for z + 1 at one coefficient and for t + 1 at one element; θ + 1 fails the trace check"
 
 /-- The hypotheses `power`, `quarter`, `two` and `blocks` of `terminalChecks_ok_iff` hold at the
-terminal of `key20.aks` (`Key30.terminal = Key20.terminal`). -/
-example : 2 ^ Nat.log 2 Key20.terminal.innerDegree = Key20.terminal.innerDegree ∧
-    4 * (Key20.terminal.innerDegree / 4) = Key20.terminal.innerDegree ∧
-    ((2 * (Key20.terminal.innerDegree / 4) : ℕ) : NightstreamFPrime.Spec.Compression.Akita.Zq) ≠ 0 ∧
-    1 ≤ Key20.terminal.blocks := by
-  have degree : Key20.terminal.innerDegree = 2 ^ 6 := rfl
+terminal of `key20.aks` (`Key30.terminal = Common.terminal`). -/
+example : 2 ^ Nat.log 2 Common.terminal.innerDegree = Common.terminal.innerDegree ∧
+    4 * (Common.terminal.innerDegree / 4) = Common.terminal.innerDegree ∧
+    ((2 * (Common.terminal.innerDegree / 4) : ℕ) : NightstreamFPrime.Spec.Compression.Akita.Zq) ≠ 0 ∧
+    1 ≤ Common.terminal.blocks := by
+  have degree : Common.terminal.innerDegree = 2 ^ 6 := rfl
   rw [degree, Nat.log_pow (by norm_num)]
   exact ⟨rfl, rfl, by decide, by decide⟩
 

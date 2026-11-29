@@ -35,7 +35,7 @@ revision of 2026-11-23, Theorem 10.17, Lemma 9.1, Lemma 10.47 with (213) and Sec
   Theorem 10.46. `Replay.finder30` is a function with no running time, and Lean has no
   statement that an instance is hard (`[MSIS]`). The bound has no term for the three commitment
   digests.
-- Assumptions: `[KECCAK]`. Two premises are open: `Spec.Compression.Akita.Key20.Kept`, the count
+- Assumptions: `[KECCAK]`. Two premises are open: `Spec.Compression.Akita.Common.Kept`, the count
   of the filters of the challenge families (Akita Table 12), and
   `Spec.Compression.Akita.Replay.Registered30`, the premise "correct preprocessing" of Akita
   Lemma 9.1: the rows `Public.setupRows` of the verification key are the Lean commitment of the
@@ -109,7 +109,7 @@ theorem key30_verify_sound
     (apart : blocks.Apart)
     (registered : Registered30 r pubV.sealed)
     (inside : 586 < total)
-    (kept : Key20.Kept)
+    (kept : Common.Kept)
     (sizes : drawBytes30 ≤ C)
     (three : 3 ≤ S)
     (fits : 4128 ≤ D)
@@ -124,7 +124,7 @@ theorem key30_verify_sound
         (if (model30 (E := E) member).accepted blocks pubV adversary table aux hash ∧
           Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
             ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-              aux hash (game20 pubV adversary))
+              aux hash (game pubV adversary))
             budget table tape = none then (1 : ℝ) else 0) ≤
       ((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
           ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
@@ -171,7 +171,7 @@ theorem key30_verify_sound_real
     (apart : blocks.Apart)
     (registered : Registered30 r pubV.sealed)
     (inside : 586 < total)
-    (kept : Key20.Kept)
+    (kept : Common.Kept)
     (sizes : drawBytes30 ≤ C)
     (three : 3 ≤ S)
     (fits : 4128 ≤ D)
@@ -189,7 +189,7 @@ theorem key30_verify_sound_real
         (if (model30 (E := E) member).accepted blocks pubV adversary table aux hash ∧
           Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
             ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-              aux hash (game20 pubV adversary))
+              aux hash (game pubV adversary))
             budget table tape ≠ none then (1 : ℝ) else 0)) +
         (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
           ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
@@ -269,7 +269,7 @@ theorem key30_verify_output
     (adversary : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) ByteArray)
     (apart : blocks.Apart)
     (inside : 586 < total)
-    (kept : Key20.Kept)
+    (kept : Common.Kept)
     (aux : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32)
     (budget : ℕ)
@@ -279,19 +279,19 @@ theorem key30_verify_output
     {out : outputOf (blocks.body (E := E) member pubV.sealed total)}
     (result : Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
       ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed aux
-        hash (game20 pubV adversary))
+        hash (game pubV adversary))
       budget table tape = some out) :
     blocks.accepts (E := E) member pubV.sealed total
         ((Checkpoint.Structure.protocol (blocks.body (E := E) member pubV.sealed total)).final
           ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-            aux hash (game20 pubV adversary)) table) ∧
+            aux hash (game pubV adversary)) table) ∧
       Sum.elim
         (fun certificate =>
           OpensAt 0 (fun _ => rootCommit30 r pubV) (fun _ => rootValue30 (E := E) pubV)
             (fun _ => rootPlace30 (E := E) r pubV) (rootKey30 r pubV.sealed) Key30.mass
             ((Checkpoint.Structure.protocol (blocks.body (E := E) member pubV.sealed total)).input
               ((model30 (E := E) member).closedProver blocks
-                (pubV.withSponge Duplex.empty).sealed aux hash (game20 pubV adversary))
+                (pubV.withSponge Duplex.empty).sealed aux hash (game pubV adversary))
               table 0)
             (Checkpoint.Structure.witness (blocks.body (E := E) member pubV.sealed total)
               certificate))
@@ -334,7 +334,7 @@ theorem key30_verify_knowledge
     (apart : blocks.Apart)
     (registered : Registered30 r pubV.sealed)
     (inside : 586 < total)
-    (kept : Key20.Kept)
+    (kept : Common.Kept)
     (sizes : drawBytes30 ≤ C)
     (three : 3 ≤ S)
     (fits : 4128 ≤ D)
@@ -349,7 +349,7 @@ theorem key30_verify_knowledge
         (if (model30 (E := E) member).accepted blocks pubV adversary table aux hash ∧
           ¬ ∃ certificate, Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
             ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-              aux hash (game20 pubV adversary))
+              aux hash (game pubV adversary))
             budget table tape = some (Sum.inl certificate) then (1 : ℝ) else 0) ≤
       ((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
           ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
@@ -392,7 +392,7 @@ theorem key30_break_solved
     (found : Replay.Setup.expand pubV.seed (2 ^ Key30.setupVars) = some wide)
     (apart : blocks.Apart)
     (inside : 586 < total)
-    (kept : Key20.Kept)
+    (kept : Common.Kept)
     (aux : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32)
     (budget : ℕ)
@@ -402,7 +402,7 @@ theorem key30_break_solved
     {broken : _}
     (result : Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
       ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed aux
-        hash (game20 pubV adversary))
+        hash (game pubV adversary))
       budget table tape = some (Sum.inr broken)) :
     Compression.Akita.Setup.Solved (Key30.views r) (prefix30 r pubV.sealed) :=
   break30_expanded member blocks pubV adversary layout found apart inside kept aux hash budget
@@ -441,7 +441,7 @@ theorem key30_break_uniform
     (layout : pub.layout = layout30 r zMax rice)
     (apart : blocks.Apart)
     (inside : 586 < total)
-    (kept : Key20.Kept)
+    (kept : Common.Kept)
     (large : 2 ^ Key30.setupVars ≤ N)
     (prover : (Fin N → Zq) → Aux →
       RandomOracle.OracleComp (Address (Key30.Wire r E) total) (Option Coord → CodeSlot E)
@@ -493,7 +493,7 @@ theorem key30_break_paged
     (layout : pub.layout = layout30 r zMax rice)
     (apart : blocks.Apart)
     (inside : 586 < total)
-    (kept : Key20.Kept)
+    (kept : Common.Kept)
     (enough : Replay.Setup.pageSize ≤ count)
     (prover : (Fin (2048 * Replay.Setup.pageSize) → Zq) → Aux →
       RandomOracle.OracleComp (Address (Key30.Wire r E) total) (Option Coord → CodeSlot E)

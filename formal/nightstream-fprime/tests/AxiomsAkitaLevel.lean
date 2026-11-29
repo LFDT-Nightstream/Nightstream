@@ -130,7 +130,7 @@ def foldFits (F : Fold) (vars batch low base : ℕ) (compressed : Bool) (limit :
 
 /-- `foldFits` for a level with one group of the claims, and at a trace level `quarter`,
 `digits` and the rounds `ν = vars − 1` of the tensor reduction of the next level. -/
-def levelFits (layout : Layout) (i : ℕ) (L : Key20.Level) (limit : Option ℕ) (trace : Bool) :
+def levelFits (layout : Layout) (i : ℕ) (L : Common.Level) (limit : Option ℕ) (trace : Bool) :
     Bool :=
   atFold layout i (fun F => foldFits F L.vars L.batch L.opening.low L.shape.certifiedBase
     (L.opening.compressed L.fold) limit) &&
@@ -144,10 +144,10 @@ def levelFits (layout : Layout) (i : ℕ) (L : Key20.Level) (limit : Option ℕ)
   foldFits F Key20.rootVars Key20.rootBatch Key20.root.low 8 Key20.root.compressed none &&
     F.stage3.isNone
 #guard levelFits (layout20 0 0) 1 Key20.level₁ none false
-#guard levelFits (layout20 0 0) 2 Key20.level₂ none true
-#guard levelFits (layout20 0 0) 3 Key20.level₃ (some Key20.norm₃.limit) true
-#guard levelFits (layout20 0 0) 4 Key20.level₄ (some Key20.norm₄.limit) true
-#guard levelFits (layout20 0 0) 5 Key20.level₅ (some Key20.norm₅.limit) true
+#guard levelFits (layout20 0 0) 2 Common.level₂ none true
+#guard levelFits (layout20 0 0) 3 Common.level₃ (some Key20.norm₃.limit) true
+#guard levelFits (layout20 0 0) 4 Common.level₄ (some Key20.norm₄.limit) true
+#guard levelFits (layout20 0 0) 5 Common.level₅ (some Common.norm₅.limit) true
 #guard Key30.rows.all fun r =>
   atFold (layout30 r 0 0) 0 (fun F => foldFits F Key30.rootVars Key30.rootBatch (Key30.root r).low 8
     (Key30.root r).compressed none && F.stage3 == some Key30.setupVars) &&
@@ -190,7 +190,7 @@ def kinds (layout : Layout) : List (Bool × Bool) :=
     (true, false), (true, false), (true, false)]
 
 /-- The hypothesis `two` of the trace theorems holds at the trace levels of both layouts. -/
-example : [Key20.level₂, Key20.level₃, Key20.level₄, Key20.level₅, Key30.level₄, Key30.level₅,
+example : [Common.level₂, Common.level₃, Common.level₄, Common.level₅, Key30.level₄, Key30.level₅,
     Key30.level₆].all fun L => decide (((2 * (L.shape.innerDegree / 4) : ℕ) : Zq) ≠ 0) := by
   decide
 

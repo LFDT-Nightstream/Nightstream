@@ -1,5 +1,5 @@
 import NightstreamFPrime.Spec.Compression.Akita.ResponseTail
-import NightstreamFPrime.Spec.Compression.Akita.Key20
+import NightstreamFPrime.Spec.Compression.Akita.Common
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Nonce
 
 /-! The probability that the response of an honest fold of Akita does not fit, on the coefficient

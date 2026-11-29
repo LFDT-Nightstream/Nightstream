@@ -1,7 +1,7 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageTrace
 
 /-! The `Note` of each wire message of the model from the state of the replay before the work of
-its stage, for `key20.aks` (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23,
+its stage (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23,
 Figure 4).
 
 - `Prefix.mapWire f point` is the transcript with each wire message `k` replaced by `f k` of it.
@@ -40,7 +40,7 @@ section Congr
 variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E] (pub : Public) {s s' : Replayer}
 
 /-- `traceClaimIn` is a function of the recorded values and field messages of `traceKeys`. -/
-theorem traceClaimIn_congr {level : ℕ} (L' : Key20.Level) {m : ℕ}
+theorem traceClaimIn_congr {level : ℕ} (L' : Common.Level) {m : ℕ}
     (quarter : 4 * m = L'.shape.innerDegree)
     (same : ∀ k ∈ traceKeys level,
       recordedIn s' k = recordedIn s k ∧ s'.fields.get? k = s.fields.get? k) :
@@ -54,7 +54,7 @@ theorem traceClaimIn_congr {level : ℕ} (L' : Key20.Level) {m : ℕ}
   simp only [traceClaimIn, firstIn, point, tensor, eta, witness, payload, final]
 
 /-- The payload of `traceClaimIn` is a function of `next_witness` of its level. -/
-theorem traceClaimIn_payload {level : ℕ} (L' : Key20.Level) {m : ℕ}
+theorem traceClaimIn_payload {level : ℕ} (L' : Common.Level) {m : ℕ}
     (quarter : 4 * m = L'.shape.innerDegree)
     (witness : s'.fields.get? ⟨level, "next_witness", none⟩ =
       s.fields.get? ⟨level, "next_witness", none⟩) :
@@ -63,20 +63,20 @@ theorem traceClaimIn_payload {level : ℕ} (L' : Key20.Level) {m : ℕ}
   simp only [traceClaimIn, Extract.TraceClaim.ofPoint, witness]
 
 /-- The state `(t_i)_i` of the terminal is a function of the field message `terminal_t`. -/
-theorem stateIn_congr (tLast : ℕ → Rq Key20.terminal.innerDegree)
+theorem stateIn_congr (tLast : ℕ → Rq Common.terminal.innerDegree)
     (sent : s'.fields.get? ⟨5, "terminal_t", none⟩ = s.fields.get? ⟨5, "terminal_t", none⟩) :
-    stateOf Key20.terminal (terminalMessagesIn s' 6) tLast =
-      stateOf Key20.terminal (terminalMessagesIn s 6) tLast := by
+    stateOf Common.terminal (terminalMessagesIn s' 6) tLast =
+      stateOf Common.terminal (terminalMessagesIn s 6) tLast := by
   have same : (terminalMessagesIn s' 6).t = (terminalMessagesIn s 6).t :=
     congrArg (fun found => found.getD #[]) sent
   unfold stateOf
   rw [same]
 
 /-- The partials `(e_i)_i` of the terminal are a function of the field message `terminal.e`. -/
-theorem partialsIn_congr (eLast : Rq Key20.terminal.innerDegree)
+theorem partialsIn_congr (eLast : Rq Common.terminal.innerDegree)
     (sent : s'.fields.get? ⟨6, "terminal.e", none⟩ = s.fields.get? ⟨6, "terminal.e", none⟩) :
-    partialsOf Key20.terminal (terminalMessagesIn s' 6) eLast =
-      partialsOf Key20.terminal (terminalMessagesIn s 6) eLast := by
+    partialsOf Common.terminal (terminalMessagesIn s' 6) eLast =
+      partialsOf Common.terminal (terminalMessagesIn s 6) eLast := by
   have same : (terminalMessagesIn s' 6).e = (terminalMessagesIn s 6).e :=
     congrArg (fun found => found.getD #[]) sent
   unfold partialsOf

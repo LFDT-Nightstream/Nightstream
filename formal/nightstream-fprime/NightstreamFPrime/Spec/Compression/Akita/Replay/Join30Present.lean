@@ -4,14 +4,14 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinPresent
 
 /-! A transcript of the model that presents the bytes of a proof of a row of `key30.aks` (Akita
 revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 9 with (136) and
-Section 10.3; `Replay/JoinPresent.lean` is the form of `key20.aks`).
+Section 10.3; `Replay/JoinPresent.lean` has the shared parts).
 
 - `nonceIndices30` are the indices of the 8 response nonces of the skeleton of `layout30 r`, and
   `starts30` the fold stages of the model: the root, the levels 1 to 6 and the terminal.
   `starts30_of`: they are the fold stages of the levels of each tower of the row.
 - `challenge30₀`, `challenge30₁`, `challengePack30` and `challenge30L` are the fold challenges
   that the sampler of the code drew at the root, at level 1, at the levels 2 and 3 and at the
-  terminal (`challengeTrace20` for the levels 4 to 6), and `path30 ℓ` is the path of the code of
+  terminal (`challengeTrace` for the levels 4 to 6), and `path30 ℓ` is the path of the code of
   the level `ℓ`: `offloadPathIn` for the root, `foldPathIn` for the levels 1 to 6, with the
   tensor reduction of the next level from the level 3.
 - `Reads30 … note`: the readings of the `Note` of the wire messages by `Key30.Tower.accepts`,
@@ -90,7 +90,7 @@ noncomputable def challenge30₁ (b : (Key30.level₁ r).Block) :
 
 /-- The fold challenges that the sampler of the code drew at the packing level `ℓ` of the shape
 `L`, in its subring (`challenged` of `key30_pack_before`). -/
-noncomputable def challengePack30 (ℓ : ℕ) (L : Key20.Level) (i : Fin L.shape.blocks) :
+noncomputable def challengePack30 (ℓ : ℕ) (L : Common.Level) (i : Fin L.shape.blocks) :
     Rq L.opening.carrierDegree :=
   Poly.toRq _ (((drawnIn (fused30 pub proof messages ℓ) ℓ 0).map fun c =>
     Poly.ofSparse L.opening.carrierDegree (c.map fun x =>
@@ -120,15 +120,15 @@ variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree
   (o : Key30.Tower r member E (Key30.Wire r E) Coord total) (shared : o.Shared)
 
 local notation "code₂" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₂ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₂ r)))))
 
 local notation "code₃" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₃ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₃ r)))))
 
 local notation "code₄" =>
-  (CodeSlot.open Key20.open128 Key20.open128_fits :
+  (CodeSlot.open Common.open128 Common.open128_fits :
     CodeSlot E → Option (Rq Key30.level₄.shape.innerDegree))
 
 local notation "code₅" =>
@@ -153,19 +153,19 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak o.key₁ o.openKey₁ _ 0 o.reference ω)
 
 local notation "second" =>
-  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Key20.Level.vars (Key30.level₂ r))
+  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Common.Level.vars (Key30.level₂ r))
     (And.left (Key30.level₂_sized r member)) Key30.quotientDigits
-    (And.left (And.right (Key30.level₂_sized r member))) (Key20.Level.batch (Key30.level₂ r))
+    (And.left (And.right (Key30.level₂_sized r member))) (Common.Level.batch (Key30.level₂ r))
     (And.left (And.right (And.right (Key30.level₂_sized r member)))) o.block₂ code₂
     Extract.Page.read 51 (Tier.finish first)
 
 local notation "third" =>
   Tier.tensored (Extract.liftFold o.β₃ o.key₃ o.openKey₃ o.claim₃
-    (Key20.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
+    (Common.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
     Key30.quotientDigits (And.left (And.right (Key30.level₃_sized r member)))
-    (Key20.Level.batch (Key30.level₃ r))
+    (Common.Level.batch (Key30.level₃ r))
     (And.left (And.right (And.right (Key30.level₃_sized r member)))) o.block₃ code₃
-    Extract.Page.read 51 (Tier.finish second)) (Key20.Level.tail (Key30.level₃ r))
+    Extract.Page.read 51 (Tier.finish second)) (Common.Level.tail (Key30.level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (Extract.committedTrace (fold := Key30.level₄.fold) o.key₄ o.openKey₄ o.claim₄
@@ -178,8 +178,8 @@ local notation "fifth" =>
     Key30.level₅.vars (And.left (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))
     Key30.level₅.batch
     (And.left (And.right (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))) o.block₅ code₅
-    Extract.Page.read 53 (Key20.Squared.operator (Key30.norm₅ r))
-    (Key20.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
+    Extract.Page.read 53 (Common.Squared.operator (Key30.norm₅ r))
+    (Common.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (Extract.committedTraceSq (fold := Key30.level₆.fold) o.key₆ o.openKey₆ o.claim₆
@@ -294,11 +294,11 @@ structure PresentsAt30 (point : Prefix (Key30.Wire r E) (Option Coord → CodeSl
     (path30 r pub proof messages E 2) 0 point
   level₃ : Tier.Shows (third) (challengePack30 pub proof messages 3 (Key30.level₃ r))
     (path30 r pub proof messages E 3) 0 point
-  level₄ : Tier.Shows (fourth) (challengeTrace20 pub proof messages 4 Key30.level₄)
+  level₄ : Tier.Shows (fourth) (challengeTrace pub proof messages 4 Key30.level₄)
     (path30 r pub proof messages E 4) 0 point
-  level₅ : Tier.Shows (fifth) (challengeTrace20 pub proof messages 5 Key30.level₅)
+  level₅ : Tier.Shows (fifth) (challengeTrace pub proof messages 5 Key30.level₅)
     (path30 r pub proof messages E 5) 0 point
-  level₆ : Tier.Shows (sixth) (challengeTrace20 pub proof messages 6 Key30.level₆)
+  level₆ : Tier.Shows (sixth) (challengeTrace pub proof messages 6 Key30.level₆)
     (path30 r pub proof messages E 6) 0 point
   terminal : ∃ reply, point.reply o.terminal.start = some reply ∧
     ∀ i, o.terminal.decode (reply (some (o.terminal.block i))) =

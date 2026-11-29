@@ -1,4 +1,4 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkKey20
+import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkTrace
 
 /-! The link from a level of the replay to the next packing level with one group (Akita revision
 `d50f700`, `fold/suffix.rs`; ePrint 2026/1983, revision of 2026-11-23, Figure 4, steps 3 and 5,

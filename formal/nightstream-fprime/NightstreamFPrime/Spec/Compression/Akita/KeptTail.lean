@@ -1,4 +1,4 @@
-import NightstreamFPrime.Spec.Compression.Akita.Key20Challenge
+import NightstreamFPrime.Spec.Compression.Akita.CommonChallenge
 
 /-! The union bound and the symmetry step of Akita Theorem H.2 (ePrint 2026/1983, revision of
 2026-11-23, Appendix H.2) for the integer predicate of the filter.
@@ -17,8 +17,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Key20Challenge
   the widened table.
 - `TrigTable.card_reject_le` is the union bound over the `d/2` frequencies for `d = 2^{n+1}`:
   `#{c ∈ C | ¬ Accepts T c} ≤ (d/2)·#{c ∈ C | ¬ (widen g).Passes T c 0}`.
-- `Key20.Tail` bounds the count at the frequency 0 for the two filtered families of the code,
-  and `Key20.kept_of_tail` gives `Key20.Kept`. -/
+- `Common.Tail` bounds the count at the frequency 0 for the two filtered families of the code,
+  and `Common.kept_of_tail` gives `Common.Kept`. -/
 
 set_option autoImplicit false
 
@@ -382,7 +382,7 @@ theorem code_cos_one : (code 64 48).cos 65 + (code 64 48).cos 1 = -1 := by
 
 end TrigTable
 
-namespace Key20
+namespace Common
 
 /-- The count of Akita Theorem H.2 at the frequency 0 for the two filtered families of the code:
 `(d/2)·#{c ∈ C_0 | U_0(c) > T²·Δ²} + 2^128 ≤ |C_0|`, for the family `(31, 11)` of the degree 64
@@ -429,6 +429,6 @@ theorem kept_of_tail (tail : Tail) : Kept :=
       (n := 6) (by norm_num) (TrigTable.code_antisymmetric (by norm_num) 48) 13 31 0) _).trans
       tail.2)⟩
 
-end Key20
+end Common
 
 end NightstreamFPrime.Spec.Compression.Akita

@@ -42,7 +42,7 @@ The results for the Akita openings of the compressed proof under the schedule fi
 namespace NightstreamFPrime.Claims.AkitaKey30
 
 open Spec Spec.Compression Lifecycle Lifecycle.BoundedDepth Export.BoundedDepth
-open scoped BigOperators Spec.FieldExtensionRing Spec.Compression.Production FinalKey20Algebra
+open scoped BigOperators Spec.FieldExtensionRing Spec.Compression.Production FinalCommonAlgebra
 attribute [local instance low] Classical.propDecidable
 
 /-- The output of the extractor for the opening of a row of
@@ -199,7 +199,7 @@ which is finite (`Spec.Compression.Akita.Key30.Note.finite`): the points are vec
 `Key30.Note.place` and `Key30.Note.places` read them as lists. For the decoders of the code of
 `Key30.Tower`, the split `Key30.Tower.scan` and the readers of `Key30.Note`, the proof is a
 prover with no queries of the game of `key30_opening_bound` (`key30_opening_played`). With the
-count `Spec.Compression.Akita.Key20.Kept`, each slot decodes, so `decodes` to `decodesL` hold for
+count `Spec.Compression.Akita.Common.Kept`, each slot decodes, so `decodes` to `decodesL` hold for
 each table (`Spec.Compression.Akita.Key30.Tower.Drawn.decodes`). `fit` holds in two cases: for the zero setup prefix and the zero tables with each decoder
 (`Spec.Compression.Akita.Key30.fit_zero`), and for each setup prefix and each family of tables
 with decoders that give the fold challenge 0 (`Spec.Compression.Akita.Key30.fit_quiet`). For the
@@ -784,11 +784,11 @@ theorem key30_opening_played
     (lengths : ∀ (g : Fin 3), (places g).length = ![30, r.vars, 26] g)
     (fit : Akita.Key30.Fit member flat β key openKey (Akita.Key30.rootDecode E r) β₁ key₁ openKey₁
         (Akita.Key30.decode₁ E r) β₂ key₂ openKey₂
-        (Akita.Replay.CodeSlot.open Akita.Key20.open64 Akita.Key20.open64_fits)
+        (Akita.Replay.CodeSlot.open Akita.Common.open64 Akita.Common.open64_fits)
         β₃ key₃ openKey₃
-        (Akita.Replay.CodeSlot.open Akita.Key20.open64 Akita.Key20.open64_fits)
+        (Akita.Replay.CodeSlot.open Akita.Common.open64 Akita.Common.open64_fits)
         key₄ openKey₄
-        (Akita.Replay.CodeSlot.open Akita.Key20.open128 Akita.Key20.open128_fits)
+        (Akita.Replay.CodeSlot.open Akita.Common.open128 Akita.Common.open128_fits)
         key₅ openKey₅
         Akita.Replay.CodeSlot.kept64
         key₆ openKey₆
@@ -873,10 +873,10 @@ theorem key30_verifier_sound
     (𝔼 table,
         if
             FinalKey30.finalAccepts setup complete.packageWidth step control read head kind family
-                shared (FinalKey20.played prover table) ∧
+                shared (FinalCommon.played prover table) ∧
               ¬∃ proof,
                   RunCompleteness.Verifies setup.ajtai setup.circuitKeys step complete.packageWidth
-                    control (head (FinalKey20.played prover table).first).statement proof then
+                    control (head (FinalCommon.played prover table).first).statement proof then
           1
         else 0) ≤
       FinalKey30.shapesBound setup complete.packageWidth step control read head family shared prover
@@ -954,8 +954,8 @@ theorem key30_history_sound
     (depth : ℕ)
     (depthBound : ∀ (table : Akita.Extract.Address Wire total → Option Coord → Akita.Replay.CodeSlot K),
           FinalKey30.finalAccepts setup complete.packageWidth step control read head kind family shared
-              (FinalKey20.played prover table) →
-            (head (FinalKey20.played prover table).first).statement.iteration ≤ depth) :
+              (FinalCommon.played prover table) →
+            (head (FinalCommon.played prover table).first).statement.iteration ≤ depth) :
     (((FinalKey30.adversary setup complete.packageWidth step control read head kind family shared prover
                   budget).tape.toOuterMeasure :
             Set
@@ -1042,8 +1042,8 @@ theorem key30_history_knowledge
     (depth : ℕ)
     (depthBound : ∀ (table : Akita.Extract.Address Wire total → Option Coord → Akita.Replay.CodeSlot K),
           FinalKey30.finalAccepts setup complete.packageWidth step control read head kind family shared
-              (FinalKey20.played prover table) →
-            (head (FinalKey20.played prover table).first).statement.iteration ≤ depth) :
+              (FinalCommon.played prover table) →
+            (head (FinalCommon.played prover table).first).statement.iteration ≤ depth) :
     (((↑(HyperNova.ReverseStages.reverseStages assumption closed
                       (IvcSecurity.walkAdversary
                         (FinalKey30.adversary setup complete.packageWidth step control read head kind

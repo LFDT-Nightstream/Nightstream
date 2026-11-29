@@ -49,10 +49,11 @@ import NightstreamFPrime.Spec.Compression.Akita.FoldCheck
 import NightstreamFPrime.Spec.Compression.Akita.FoldComplete
 import NightstreamFPrime.Spec.Compression.Akita.FoldSumCheck
 import NightstreamFPrime.Spec.Compression.Akita.KeptTail
+import NightstreamFPrime.Spec.Compression.Akita.Common
 import NightstreamFPrime.Spec.Compression.Akita.Key20
-import NightstreamFPrime.Spec.Compression.Akita.Key20Challenge
-import NightstreamFPrime.Spec.Compression.Akita.Key20Tower
-import NightstreamFPrime.Spec.Compression.Akita.Key20Opening
+import NightstreamFPrime.Spec.Compression.Akita.CommonChallenge
+import NightstreamFPrime.Spec.Compression.Akita.CommonTower
+import NightstreamFPrime.Spec.Compression.Akita.CommonOpening
 import NightstreamFPrime.Spec.Compression.Akita.Layout
 import NightstreamFPrime.Spec.Compression.Akita.LiftReduction
 import NightstreamFPrime.Spec.Compression.Akita.LiftWitness
@@ -101,7 +102,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Extract.GroupComplete
 import NightstreamFPrime.Spec.Compression.Akita.Extract.ShortComplete
 import NightstreamFPrime.Spec.Compression.Akita.Extract.OffLink
 import NightstreamFPrime.Spec.Compression.Akita.Extract.OffComplete
-import NightstreamFPrime.Spec.Compression.Akita.Key20Complete
+import NightstreamFPrime.Spec.Compression.Akita.CommonComplete
 import NightstreamFPrime.Spec.Compression.Akita.Key30Complete
 import NightstreamFPrime.Spec.Compression.Akita.Key30Root
 import NightstreamFPrime.Spec.Compression.Akita.Key30Accept
@@ -134,7 +135,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.RunStopForms
 import NightstreamFPrime.Spec.Compression.Akita.Replay.RunRange
 import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalDrawn
 import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalGame
-import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalKey20
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
 import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalKey30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeScript
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeErase
@@ -145,7 +146,6 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeRange
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeStages
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeAccept
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkTrace
-import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkKey20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkPack
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkTerminal
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkRoot
@@ -235,15 +235,14 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Break30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Uniform30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStagePage
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeFree
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Closed
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Count
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundClosed
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundCount
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundWire
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundPositions
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundChain
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundReads
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundBound
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Grows
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Stage3
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Stage3Table
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Stage3Sum
@@ -273,7 +272,9 @@ honest prover (`Verifier`), and the production instance of the argument (`Produc
 ring equations of a claim as the opening and the evaluations of `Spec.CE.Holds` (`Claim`), and
 Π_CCS on one source as a game (`Fresh`), and Akita as a polynomial commitment scheme (`Akita`),
 with the Akita commitment (`Akita/Commitment`, `Akita/Commit`), the shapes of the key group of the
-schedule files (`Akita/Shapes`), the numbers of the levels of `key20.aks` (`Akita/Key20`) and the
+schedule files (`Akita/Shapes`), the level type and the numbers of the levels 2 to 5 of `key20.aks`,
+of which `key30.aks` has the last two (`Akita/Common`), the root and the level 1 of `key20.aks`
+(`Akita/Key20`) and the
 binding of the commitment of the compression key from Module-SIS (`Akita/Binding`), and the
 embedding of the challenge subring (`Akita/Embed`), the norms of the fold challenges
 (`Akita/Challenge`) and the opening path of a packing fold (`Akita/Opening`), and the relation, the
@@ -308,16 +309,16 @@ verifier game in two parts that end in the opening claims (`Verifier/Split`), th
 parts (`SplitGame`), the two checkpoints of the argument before the opening (`Compose`), the fair
 decoders of its challenges (`Decoders`), the opening with a batching root, a fold with three
 opening groups and a last packing fold (`ComposeRoot`), and the opening with a batching root, a
-fold with opening groups, a packing level, four trace levels and the terminal (`Tower`), with its
-instance for the schedule `key20.aks` (`Akita/Key20Tower`), and the honest prover of this opening:
+fold with opening groups, a packing level, four trace levels and the terminal (`Tower`), with
+facts for its error sum (`Akita/CommonTower`), and the honest prover of this opening:
 the bounded source of a trace level (`Akita/TraceProver`), its messages on a transcript (`Play`),
 the completeness of the checks (`CheckComplete`), the trace levels (`TraceComplete`,
 `TowerComplete`), the packing level (`LiftComplete`), the root fold and the verifier `towerLinks`
-(`RootComplete`), a type of wire messages (`Page`) and the zero tables (`ZeroFit`), with its
-instance for the schedule `key20.aks` (`Akita/Key20Complete`, `Akita/Key20Root`,
-`Akita/Key20Accept`) and for the schedule `key30.aks` (`Akita/Key30Complete`, `Akita/Key30Root`,
+(`RootComplete`), a type of wire messages (`Page`) and the zero tables (`ZeroFit`), with the
+size conditions of the levels that the schedule files share (`Akita/CommonComplete`) and its
+instance for the schedule `key30.aks` (`Akita/Key30Complete`, `Akita/Key30Root`,
 `Akita/Key30Accept`), the sparse challenge families with their units and their decoders from one
-slot (`Akita/ShortUnit`, `Akita/ChallengeFamily`, `Draw`, `Akita/Key20Challenge`), the union bound
+slot (`Akita/ShortUnit`, `Akita/ChallengeFamily`, `Draw`, `Akita/CommonChallenge`), the union bound
 of their filters over the frequencies (`Akita/KeptTail`), and the shared setup with its reduction
 to ordinary Module-SIS (`Akita/Setup`) and the bad events of the hashed transcript entries
 (`Akita/Digest`). -/

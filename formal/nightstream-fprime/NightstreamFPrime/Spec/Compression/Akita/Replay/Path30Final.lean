@@ -5,7 +5,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Present
 code (Akita revision `d50f700`, `akita-verifier/src/stages/stage3.rs`; ePrint 2026/1983, revision
 of 2026-11-23, Section 9 with (134) and (135), Section 10.3; `docs/akita-work/w22/key30-plan.md`,
 phase P5; `Replay/Path30.lean`, `Replay/Join30Present.lean`; `Replay/CausalCells.lean` has the
-forms for `key20.aks`).
+shared parts).
 
 - `heldOn L c c' K`: no operation of the skeleton of the layout `L` from `c` to `c'` writes a key
   of `K`. `held_on`: on a run with no stop, these keys have the same values before `c` and

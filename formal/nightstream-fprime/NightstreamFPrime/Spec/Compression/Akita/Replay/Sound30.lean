@@ -77,7 +77,7 @@ local notation "Addr" => Address (Key30.Wire r E) total
 /-- The soundness bound of the byte verifier for a row of `key30.aks`, under the ideal sponge and
 the ideal digest (Akita Theorem 10.17 with Lemma 9.1, Lemma 10.47 and (213)). For `layout30 r`,
 the statement shape `root30 r`, the setup facts of the seed, the premise `Registered30` of Akita
-Lemma 9.1 and `Key20.Kept`, and each adversary with at most `Q` queries to the sponge and `Q_dig`
+Lemma 9.1 and `Common.Kept`, and each adversary with at most `Q` queries to the sponge and `Q_dig`
 queries to the digest oracle: in the recording prover with a uniform `table`, a uniform `aux`
 and a uniform digest function, the probability that the verifier accepts the bytes of the
 adversary and the extractor of `Key30.Tower.body` returns no output from the recording prover
@@ -92,7 +92,7 @@ theorem verifyProof_sound30 {zMax rice : ℕ} (layout : pubV.layout = layout30 r
     (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
     (expanded : ∀ ℓ : Fin 7, (pubV.sealed.setupFor (fold30 r ℓ).setupCount).isSome)
     (root : pubV.root = root30 r) (apart : blocks.Apart)
-    (registered : Registered30 r pubV.sealed) (inside : 586 < total) (kept : Key20.Kept)
+    (registered : Registered30 r pubV.sealed) (inside : 586 < total) (kept : Common.Kept)
     (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
     𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
@@ -101,7 +101,7 @@ theorem verifyProof_sound30 {zMax rice : ℕ} (layout : pubV.layout = layout30 r
         (if (model30 (E := E) member).accepted blocks pubV adversary table aux hash ∧
           Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
             ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-              aux hash (game20 pubV adversary))
+              aux hash (game pubV adversary))
             budget table tape = none then (1 : ℝ) else 0) ≤
       ((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
           ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
@@ -125,7 +125,7 @@ theorem verifyProof_sound30_real {zMax rice : ℕ} (layout : pubV.layout = layou
     (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
     (expanded : ∀ ℓ : Fin 7, (pubV.sealed.setupFor (fold30 r ℓ).setupCount).isSome)
     (root : pubV.root = root30 r) (apart : blocks.Apart)
-    (registered : Registered30 r pubV.sealed) (inside : 586 < total) (kept : Key20.Kept)
+    (registered : Registered30 r pubV.sealed) (inside : 586 < total) (kept : Common.Kept)
     (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
     𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
@@ -137,7 +137,7 @@ theorem verifyProof_sound30_real {zMax rice : ℕ} (layout : pubV.layout = layou
         (if (model30 (E := E) member).accepted blocks pubV adversary table aux hash ∧
           Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
             ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-              aux hash (game20 pubV adversary))
+              aux hash (game pubV adversary))
             budget table tape ≠ none then (1 : ℝ) else 0)) +
         (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
             ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *

@@ -6,14 +6,15 @@ opening: the bounded source and the honest prover of a trace fold and of the ter
 (`Spec/Compression/Akita/TraceProver`), the honest prover of checks with several messages before
 a draw (`Spec/Compression/Akita/Extract`: `Play`, `CheckComplete`), the links of the verifier to
 the next level (`TraceComplete`), the trace levels over the terminal (`TowerComplete`), and the
-numbers of the schedule `key20.aks` (`Spec/Compression/Akita/Key20Complete`), and for the honest
+size conditions of the levels that the schedule files share
+(`Spec/Compression/Akita/CommonComplete`), and for the honest
 prover of the whole opening: the packing level with a bounded source (`LiftComplete`), the root
 fold with opening groups and the verifier `towerLinks` (`RootComplete`), the checks of an
 offloaded fold (`OffloadComplete`), the groups with their own commitment states and the
 batching root (`GroupComplete`), the levels of `key30.aks` from the packing level 3
 (`ShortComplete`), the offloaded root fold and its link (`OffLink`), the opening with an
 offloaded root (`OffComplete`), the wire messages (`Page`), the zero tables (`ZeroFit`),
-the schedule `key20.aks` (`Key20Root`, `Key20Accept`) and the schedule `key30.aks`
+and the schedule `key30.aks`
 (`Key30Complete`, `Key30Root`, `Key30Accept`), and for the honest prover of the compression
 argument before the opening: a game with reject sets and a checkpoint segment (`Reject`), the two
 parts of the verifier game (`BackComplete`) and the two checkpoints of the argument
@@ -96,13 +97,13 @@ parts of the verifier game (`BackComplete`) and the two checkpoints of the argum
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.OnPath.accepts
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.terminal_passed
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.traceTower_complete
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.bounded
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.units
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.source₄
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.source₅
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.source₆
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.fold₄
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.fold₅
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.bounded
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.units
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.source₄
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.source₅
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.source₆
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.fold₄
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.fold₅
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.liftFold_winsAt
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.liftBatch_winsAt
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.FlatRelation.completion_of_le

@@ -3,7 +3,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalTrace
 import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalSegments
 
 /-! The cells of the wire message `k` of the model from the state of the replay before the work of
-the stage `k`, for `key20.aks` (Akita revision `d50f700`; `docs/akita-work/w20/design.md`, module
+the stage `k` (Akita revision `d50f700`; `docs/akita-work/w20/design.md`, module
 W and decision D1; `Replay/JoinGiven.lean`, `Replay/Causal.lean`, `Replay/CausalTrace.lean`).
 
 - `roundsFrom s key n` are the rounds of the sum-check `key` from the recorded values of a state:

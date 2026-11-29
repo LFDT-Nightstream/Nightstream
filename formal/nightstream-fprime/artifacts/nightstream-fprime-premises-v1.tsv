@@ -164,7 +164,7 @@ Claims.Akita.fold_weak_binding	opens'.value	Eq
 Claims.Akita.fold_weak_binding	opens'.partialDigits	Spec.Compression.Akita.Balanced
 Claims.Akita.fold_weak_binding	opens'.openDigits	Spec.Compression.Akita.PathDigits.Binary
 Claims.Akita.fold_weak_binding	different	Or
-Claims.Akita.kept_of_tail	tail	Spec.Compression.Akita.Key20.Tail
+Claims.Akita.kept_of_tail	tail	Spec.Compression.Akita.Common.Tail
 Claims.Akita.module_sis_descent	neZeroNatD	NeZero
 Claims.Akita.module_sis_descent	neZeroNatDCar	NeZero
 Claims.Akita.module_sis_descent	tower	Eq
@@ -323,7 +323,7 @@ Claims.AkitaKey30.key30_history_knowledge	drawn.opening.next	Eq
 Claims.AkitaKey30.key30_history_knowledge	drawn.opening.inside	LT.lt
 Claims.AkitaKey30.key30_history_knowledge	drawn.opening.injectiveL	Function.Injective
 Claims.AkitaKey30.key30_history_knowledge	drawn.opening.decodeL	Eq
-Claims.AkitaKey30.key30_history_knowledge	drawn.opening.kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaKey30.key30_history_knowledge	drawn.opening.kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaKey30.key30_history_knowledge	drawn.registered.source.decodes	Eq
 Claims.AkitaKey30.key30_history_knowledge	drawn.registered.source.innerRows	Eq
 Claims.AkitaKey30.key30_history_knowledge	drawn.registered.source.rows	Spec.Compression.Akita.Rows
@@ -409,7 +409,7 @@ Claims.AkitaKey30.key30_history_sound	drawn.opening.next	Eq
 Claims.AkitaKey30.key30_history_sound	drawn.opening.inside	LT.lt
 Claims.AkitaKey30.key30_history_sound	drawn.opening.injectiveL	Function.Injective
 Claims.AkitaKey30.key30_history_sound	drawn.opening.decodeL	Eq
-Claims.AkitaKey30.key30_history_sound	drawn.opening.kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaKey30.key30_history_sound	drawn.opening.kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaKey30.key30_history_sound	drawn.registered.source.decodes	Eq
 Claims.AkitaKey30.key30_history_sound	drawn.registered.source.innerRows	Eq
 Claims.AkitaKey30.key30_history_sound	drawn.registered.source.rows	Spec.Compression.Akita.Rows
@@ -514,7 +514,7 @@ Claims.AkitaKey30.key30_memory_sound	drawn.opening.next	Eq
 Claims.AkitaKey30.key30_memory_sound	drawn.opening.inside	LT.lt
 Claims.AkitaKey30.key30_memory_sound	drawn.opening.injectiveL	Function.Injective
 Claims.AkitaKey30.key30_memory_sound	drawn.opening.decodeL	Eq
-Claims.AkitaKey30.key30_memory_sound	drawn.opening.kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaKey30.key30_memory_sound	drawn.opening.kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaKey30.key30_memory_sound	drawn.registered.source.decodes	Eq
 Claims.AkitaKey30.key30_memory_sound	drawn.registered.source.innerRows	Eq
 Claims.AkitaKey30.key30_memory_sound	drawn.registered.source.rows	Spec.Compression.Akita.Rows
@@ -568,7 +568,7 @@ Claims.AkitaKey30.key30_opening_bound	drawn.next	Eq
 Claims.AkitaKey30.key30_opening_bound	drawn.inside	LT.lt
 Claims.AkitaKey30.key30_opening_bound	drawn.injectiveL	Function.Injective
 Claims.AkitaKey30.key30_opening_bound	drawn.decodeL	Eq
-Claims.AkitaKey30.key30_opening_bound	drawn.kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaKey30.key30_opening_bound	drawn.kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaKey30.key30_opening_bound	slots	LE.le
 Claims.AkitaKey30.key30_opening_bound	bounded	Spec.RandomOracle.OracleComp.QueryBound
 Claims.AkitaKey30.key30_opening_bound	positive	LT.lt
@@ -587,7 +587,7 @@ Claims.AkitaKey30.key30_opening_played	drawn.next	Eq
 Claims.AkitaKey30.key30_opening_played	drawn.inside	LT.lt
 Claims.AkitaKey30.key30_opening_played	drawn.injectiveL	Function.Injective
 Claims.AkitaKey30.key30_opening_played	drawn.decodeL	Eq
-Claims.AkitaKey30.key30_opening_played	drawn.kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaKey30.key30_opening_played	drawn.kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaKey30.key30_opening_played	worked	Membership.mem
 Claims.AkitaKey30.key30_opening_played	live	Eq
 Claims.AkitaKey30.key30_opening_played	lengths	Eq
@@ -607,7 +607,7 @@ Claims.AkitaKey30.key30_opening_sound	drawn.next	Eq
 Claims.AkitaKey30.key30_opening_sound	drawn.inside	LT.lt
 Claims.AkitaKey30.key30_opening_sound	drawn.injectiveL	Function.Injective
 Claims.AkitaKey30.key30_opening_sound	drawn.decodeL	Eq
-Claims.AkitaKey30.key30_opening_sound	drawn.kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaKey30.key30_opening_sound	drawn.kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaKey30.key30_opening_sound	slots	LE.le
 Claims.AkitaKey30.key30_opening_sound	result	Membership.mem
 Claims.AkitaKey30.key30_points	publicFits	LE.le
@@ -684,7 +684,7 @@ Claims.AkitaKey30.key30_verifier_sound	drawn.opening.next	Eq
 Claims.AkitaKey30.key30_verifier_sound	drawn.opening.inside	LT.lt
 Claims.AkitaKey30.key30_verifier_sound	drawn.opening.injectiveL	Function.Injective
 Claims.AkitaKey30.key30_verifier_sound	drawn.opening.decodeL	Eq
-Claims.AkitaKey30.key30_verifier_sound	drawn.opening.kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaKey30.key30_verifier_sound	drawn.opening.kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaKey30.key30_verifier_sound	drawn.registered.source.decodes	Eq
 Claims.AkitaKey30.key30_verifier_sound	drawn.registered.source.innerRows	Eq
 Claims.AkitaKey30.key30_verifier_sound	drawn.registered.source.rows	Spec.Compression.Akita.Rows
@@ -712,7 +712,7 @@ Claims.AkitaSound30.key30_break_paged	apart.level₆	Function.Injective
 Claims.AkitaSound30.key30_break_paged	apart.terminal	Function.Injective
 Claims.AkitaSound30.key30_break_paged	apart.slots	LE.le
 Claims.AkitaSound30.key30_break_paged	inside	LT.lt
-Claims.AkitaSound30.key30_break_paged	kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaSound30.key30_break_paged	kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaSound30.key30_break_paged	enough	LE.le
 Claims.AkitaSound30.key30_break_solved	member	Membership.mem
 Claims.AkitaSound30.key30_break_solved	pubV.layout.terminal.shape.innerPositive	NeZero
@@ -731,7 +731,7 @@ Claims.AkitaSound30.key30_break_solved	apart.level₆	Function.Injective
 Claims.AkitaSound30.key30_break_solved	apart.terminal	Function.Injective
 Claims.AkitaSound30.key30_break_solved	apart.slots	LE.le
 Claims.AkitaSound30.key30_break_solved	inside	LT.lt
-Claims.AkitaSound30.key30_break_solved	kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaSound30.key30_break_solved	kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaSound30.key30_break_solved	result	Eq
 Claims.AkitaSound30.key30_break_uniform	member	Membership.mem
 Claims.AkitaSound30.key30_break_uniform	pub.layout.terminal.shape.innerPositive	NeZero
@@ -749,7 +749,7 @@ Claims.AkitaSound30.key30_break_uniform	apart.level₆	Function.Injective
 Claims.AkitaSound30.key30_break_uniform	apart.terminal	Function.Injective
 Claims.AkitaSound30.key30_break_uniform	apart.slots	LE.le
 Claims.AkitaSound30.key30_break_uniform	inside	LT.lt
-Claims.AkitaSound30.key30_break_uniform	kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaSound30.key30_break_uniform	kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaSound30.key30_break_uniform	large	LE.le
 Claims.AkitaSound30.key30_verify_knowledge	member	Membership.mem
 Claims.AkitaSound30.key30_verify_knowledge	pubV.layout.terminal.shape.innerPositive	NeZero
@@ -771,7 +771,7 @@ Claims.AkitaSound30.key30_verify_knowledge	apart.terminal	Function.Injective
 Claims.AkitaSound30.key30_verify_knowledge	apart.slots	LE.le
 Claims.AkitaSound30.key30_verify_knowledge	registered	Spec.Compression.Akita.Replay.Registered30
 Claims.AkitaSound30.key30_verify_knowledge	inside	LT.lt
-Claims.AkitaSound30.key30_verify_knowledge	kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaSound30.key30_verify_knowledge	kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaSound30.key30_verify_knowledge	sizes	LE.le
 Claims.AkitaSound30.key30_verify_knowledge	three	LE.le
 Claims.AkitaSound30.key30_verify_knowledge	fits	LE.le
@@ -799,7 +799,7 @@ Claims.AkitaSound30.key30_verify_output	apart.level₆	Function.Injective
 Claims.AkitaSound30.key30_verify_output	apart.terminal	Function.Injective
 Claims.AkitaSound30.key30_verify_output	apart.slots	LE.le
 Claims.AkitaSound30.key30_verify_output	inside	LT.lt
-Claims.AkitaSound30.key30_verify_output	kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaSound30.key30_verify_output	kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaSound30.key30_verify_output	result	Eq
 Claims.AkitaSound30.key30_verify_sound	member	Membership.mem
 Claims.AkitaSound30.key30_verify_sound	pubV.layout.terminal.shape.innerPositive	NeZero
@@ -821,7 +821,7 @@ Claims.AkitaSound30.key30_verify_sound	apart.terminal	Function.Injective
 Claims.AkitaSound30.key30_verify_sound	apart.slots	LE.le
 Claims.AkitaSound30.key30_verify_sound	registered	Spec.Compression.Akita.Replay.Registered30
 Claims.AkitaSound30.key30_verify_sound	inside	LT.lt
-Claims.AkitaSound30.key30_verify_sound	kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaSound30.key30_verify_sound	kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaSound30.key30_verify_sound	sizes	LE.le
 Claims.AkitaSound30.key30_verify_sound	three	LE.le
 Claims.AkitaSound30.key30_verify_sound	fits	LE.le
@@ -847,7 +847,7 @@ Claims.AkitaSound30.key30_verify_sound_real	apart.terminal	Function.Injective
 Claims.AkitaSound30.key30_verify_sound_real	apart.slots	LE.le
 Claims.AkitaSound30.key30_verify_sound_real	registered	Spec.Compression.Akita.Replay.Registered30
 Claims.AkitaSound30.key30_verify_sound_real	inside	LT.lt
-Claims.AkitaSound30.key30_verify_sound_real	kept	Spec.Compression.Akita.Key20.Kept
+Claims.AkitaSound30.key30_verify_sound_real	kept	Spec.Compression.Akita.Common.Kept
 Claims.AkitaSound30.key30_verify_sound_real	sizes	LE.le
 Claims.AkitaSound30.key30_verify_sound_real	three	LE.le
 Claims.AkitaSound30.key30_verify_sound_real	fits	LE.le
@@ -2442,7 +2442,7 @@ Claims.Shipped.verify_final_sound	drawn.opening.next	Eq
 Claims.Shipped.verify_final_sound	drawn.opening.inside	LT.lt
 Claims.Shipped.verify_final_sound	drawn.opening.injectiveL	Function.Injective
 Claims.Shipped.verify_final_sound	drawn.opening.decodeL	Eq
-Claims.Shipped.verify_final_sound	drawn.opening.kept	Spec.Compression.Akita.Key20.Kept
+Claims.Shipped.verify_final_sound	drawn.opening.kept	Spec.Compression.Akita.Common.Kept
 Claims.Shipped.verify_final_sound	drawn.registered.source.decodes	Eq
 Claims.Shipped.verify_final_sound	drawn.registered.source.innerRows	Eq
 Claims.Shipped.verify_final_sound	drawn.registered.source.rows	Spec.Compression.Akita.Rows

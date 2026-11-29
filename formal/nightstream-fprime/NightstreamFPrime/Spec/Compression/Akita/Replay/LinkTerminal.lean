@@ -1,4 +1,4 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkKey20
+import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkTrace
 import NightstreamFPrime.Spec.Compression.Akita.Replay.TerminalNorm
 
 /-! The link from the last level of the replay to the terminal (Akita revision `d50f700`,

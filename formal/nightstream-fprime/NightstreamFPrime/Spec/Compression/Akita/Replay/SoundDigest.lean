@@ -183,8 +183,8 @@ variable (M : Paged)
 section Pages
 
 variable (pub : Public) (digest : ByteArray → ByteArray) (proof : ByteArray)
-  (messages : Array Message) (tLast : ℕ → Rq Key20.terminal.innerDegree)
-  (eLast : Rq Key20.terminal.innerDegree)
+  (messages : Array Message) (tLast : ℕ → Rq Common.terminal.innerDegree)
+  (eLast : Rq Common.terminal.innerDegree)
 
 theorem stagePage_withDigest (layout : M.Fits pub.layout) (j : ℕ) :
     M.page (pub.withDigest digest) proof messages tLast eLast j =

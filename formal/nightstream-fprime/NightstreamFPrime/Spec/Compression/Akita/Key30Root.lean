@@ -94,17 +94,17 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak key₁ openKey₁ _ 0 reference ω)
 
 local notation "second" =>
-  liftFold β₂ key₂ openKey₂ claim₂ (Key20.Level.vars (level₂ r))
+  liftFold β₂ key₂ openKey₂ claim₂ (Common.Level.vars (level₂ r))
     (And.left (level₂_sized r member)) quotientDigits
-    (And.left (And.right (level₂_sized r member))) (Key20.Level.batch (level₂ r))
+    (And.left (And.right (level₂_sized r member))) (Common.Level.batch (level₂ r))
     (And.left (And.right (And.right (level₂_sized r member)))) block₂ decode₂ read weight₂
     (Tier.finish first)
 
 local notation "third" =>
-  Tier.tensored (liftFold β₃ key₃ openKey₃ claim₃ (Key20.Level.vars (level₃ r)) (And.left (level₃_sized r member))
-    quotientDigits (And.left (And.right (level₃_sized r member))) (Key20.Level.batch (level₃ r))
+  Tier.tensored (liftFold β₃ key₃ openKey₃ claim₃ (Common.Level.vars (level₃ r)) (And.left (level₃_sized r member))
+    quotientDigits (And.left (And.right (level₃_sized r member))) (Common.Level.batch (level₃ r))
     (And.left (And.right (And.right (level₃_sized r member)))) block₃ decode₃ read weight₃
-    (Tier.finish second)) (Key20.Level.tail (level₃ r))
+    (Tier.finish second)) (Common.Level.tail (level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (committedTrace (fold := level₄.fold) key₄ openKey₄ claim₄ level₄.vars
@@ -115,7 +115,7 @@ local notation "fifth" =>
   Tier.tensored (committedTraceSq (fold := level₅.fold) key₅ openKey₅ claim₅ level₅.vars
     (And.left (tails_sized level₅ (List.mem_cons_self ..))) level₅.batch
     (And.left (And.right (tails_sized level₅ (List.mem_cons_self ..)))) block₅ decode₅
-    read weight₅ (Key20.Squared.operator (norm₅ r)) (Key20.Squared.limit (norm₅ r)) (Tier.finish fourth)) level₅.tail
+    read weight₅ (Common.Squared.operator (norm₅ r)) (Common.Squared.limit (norm₅ r)) (Tier.finish fourth)) level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (committedTraceSq (fold := level₆.fold) key₆ openKey₆ claim₆ level₆.vars
@@ -126,7 +126,7 @@ local notation "sixth" =>
 
 local notation "accepts" =>
   offLinks (weight₅ := weight₅) (weight₆ := weight₆) (route₄ := Route.coefficient)
-    (route₅ := Route.euclidean (Key20.Squared.operator (norm₅ r)) (Key20.Squared.limit (norm₅ r)))
+    (route₅ := Route.euclidean (Common.Squared.operator (norm₅ r)) (Common.Squared.limit (norm₅ r)))
     (route₆ := Route.euclidean norm₆.operator norm₆.limit) zeroth first second third fourth fifth
     sixth L start read commit value place commits values places registry commit₁ commit₂ commit₃
     (And.left quarters) (And.left (And.right quarters))

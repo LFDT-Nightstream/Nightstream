@@ -1,4 +1,4 @@
-import NightstreamFPrime.Spec.Compression.Akita.Key20Opening
+import NightstreamFPrime.Spec.Compression.Akita.CommonOpening
 import NightstreamFPrime.Spec.Compression.Akita.Key30Tower
 import NightstreamFPrime.Spec.Compression.Akita.Extract.SetupFactor
 
@@ -15,7 +15,7 @@ family `(31, 11)` for the degree 64.
 
 - `mass`, `rootDecode`, `mass₁` and `decode₁` are the norms `ω = 31` and the decoders of the
   groups of the root and of the level 1: each group has the degree 128 and the family `(31, 0)`,
-  and its decoder is `Replay.CodeSlot.open Key20.open128`.
+  and its decoder is `Replay.CodeSlot.open Common.open128`.
 - `Tower` has the data of the opening of a row: the matrices, the readers of the messages, the
   coordinates of the fold challenges, the setup prefix `flat`, the commitment `registry` of the
   setup prefix with its reference decommitment, and the terminal.
@@ -31,7 +31,7 @@ family `(31, 11)` for the degree 64.
   the levels 1 and 4 and of `(31, 10)` for the levels 2 and 3, and `Replay.CodeSlot.kept64` of
   the filtered family `(64, 31, 11)` for the levels 5 and 6 and the terminal (`families_code`).
 - `Tower.Drawn` has the hypotheses of `tower_suffix` that are not theorems for these decoders,
-  and the count `Key20.Kept` of the filtered families. `Tower.Drawn.decodes`: each slot gives a
+  and the count `Common.Kept` of the filtered families. `Tower.Drawn.decodes`: each slot gives a
   fold challenge at each level.
 - `Tower.suffix` is `tower_suffix` with `towerError_le` at the slot probability `1/q²`
   (`Replay.slotChance_open_field`, `Replay.slotChance_kept64_field`).
@@ -48,8 +48,7 @@ open NightstreamFPrime.Spec.Compression.Akita.Extract
 open NightstreamFPrime.Spec.Checkpoint
 open NightstreamFPrime.Spec.Compression.Lib (mle cubeSum)
 open NightstreamFPrime.Spec.RandomOracle (OracleComp)
-open Key20 (units_of_mem sparse_of_mem open64 open128 open64_fits open128_fits open64_bits
-  open128_bits)
+open Common (units_of_mem sparse_of_mem open64 open128 open64_fits open128_fits open64_bits open128_bits)
 
 local instance : Fact (Nat.Prime fieldModulus) := ⟨FieldPrime.fieldModulus_natPrime⟩
 
@@ -212,11 +211,11 @@ variable (shared : o.Shared) (read : Reader Wire) (start : ℕ)
 
 local notation "code₂" =>
   (Replay.CodeSlot.open open64 open64_fits :
-    Replay.CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (level₂ r)))))
+    Replay.CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (level₂ r)))))
 
 local notation "code₃" =>
   (Replay.CodeSlot.open open64 open64_fits :
-    Replay.CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (level₃ r)))))
+    Replay.CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (level₃ r)))))
 
 local notation "code₄" =>
   (Replay.CodeSlot.open open128 open128_fits :
@@ -264,17 +263,17 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak o.key₁ o.openKey₁ _ 0 o.reference ω)
 
 local notation "second" =>
-  liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Key20.Level.vars (level₂ r))
+  liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Common.Level.vars (level₂ r))
     (And.left (level₂_sized r member)) quotientDigits
-    (And.left (And.right (level₂_sized r member))) (Key20.Level.batch (level₂ r))
+    (And.left (And.right (level₂_sized r member))) (Common.Level.batch (level₂ r))
     (And.left (And.right (And.right (level₂_sized r member)))) o.block₂ code₂ read 51
     (Tier.finish first)
 
 local notation "third" =>
-  Tier.tensored (liftFold o.β₃ o.key₃ o.openKey₃ o.claim₃ (Key20.Level.vars (level₃ r)) (And.left (level₃_sized r member))
-    quotientDigits (And.left (And.right (level₃_sized r member))) (Key20.Level.batch (level₃ r))
+  Tier.tensored (liftFold o.β₃ o.key₃ o.openKey₃ o.claim₃ (Common.Level.vars (level₃ r)) (And.left (level₃_sized r member))
+    quotientDigits (And.left (And.right (level₃_sized r member))) (Common.Level.batch (level₃ r))
     (And.left (And.right (And.right (level₃_sized r member)))) o.block₃ code₃ read 51
-    (Tier.finish second)) (Key20.Level.tail (level₃ r))
+    (Tier.finish second)) (Common.Level.tail (level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (committedTrace (fold := level₄.fold) o.key₄ o.openKey₄ o.claim₄ level₄.vars
@@ -285,7 +284,7 @@ local notation "fifth" =>
   Tier.tensored (committedTraceSq (fold := level₅.fold) o.key₅ o.openKey₅ o.claim₅ level₅.vars
     (And.left (tails_sized level₅ (List.mem_cons_self ..))) level₅.batch
     (And.left (And.right (tails_sized level₅ (List.mem_cons_self ..)))) o.block₅ code₅
-    read 53 (Key20.Squared.operator (norm₅ r)) (Key20.Squared.limit (norm₅ r)) (Tier.finish fourth)) level₅.tail
+    read 53 (Common.Squared.operator (norm₅ r)) (Common.Squared.limit (norm₅ r)) (Tier.finish fourth)) level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (committedTraceSq (fold := level₆.fold) o.key₆ o.openKey₆ o.claim₆ level₆.vars
@@ -344,7 +343,7 @@ structure Tower.Drawn : Prop where
   inside : Terminal.start o.terminal < total
   injectiveL : Function.Injective (Terminal.block o.terminal)
   decodeL : Terminal.decode o.terminal = Replay.CodeSlot.kept64
-  kept : Key20.Kept
+  kept : Common.Kept
 
 variable {o shared read start}
   {accept : Prefix Wire (Option Coord → Replay.CodeSlot E) total → Prop}
@@ -519,7 +518,7 @@ queried keys of each stage (`Protocol.Spread`), the probability that `Tower.acce
 the extractor returns no output is at most
 `(Q + 1)·(1622923/(4096·|E|) + (1179 + B_1 + B_2 + B_3)/q²) + (Q + 1)·(1188 + B_1 + B_2 + B_3)/budget`,
 with
-`|E| = q²` (`Key20.card_field`). The probability is over the uniform table and the tape of the
+`|E| = q²` (`Common.card_field`). The probability is over the uniform table and the tape of the
 extractor. The bound has no term for the probability that the output is a solution of
 Module-SIS. -/
 theorem Tower.extraction_spread_le (drawn : o.Drawn shared read 0)

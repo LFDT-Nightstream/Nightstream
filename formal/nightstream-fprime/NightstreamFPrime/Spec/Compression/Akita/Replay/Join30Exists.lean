@@ -4,7 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinExists
 
 /-! Theorem A of the join for a row of `key30.aks` (Akita revision `d50f700`; ePrint 2026/1983,
 revision of 2026-11-23, Section 9 with (136) and Section 10.3; `Replay/JoinBlock.lean` and
-`Replay/JoinExists.lean` are the forms of `key20.aks`): each accepted proof has a transcript of
+`Replay/JoinExists.lean` have the shared parts): each accepted proof has a transcript of
 `tower30` that presents its bytes, and `Key30.Tower.accepts` accepts it.
 
 - `block30_zeroth` to `block30_sixth`: for each work slot function `work` and each wire message
@@ -14,7 +14,7 @@ revision of 2026-11-23, Section 9 with (136) and Section 10.3; `Replay/JoinBlock
   transcript with `wire₀` before the start and the block from there shows the fold challenges and
   the path of the code (`Tier.Shows`).
 - `bits30_le`: each work bit count of the model is at most 131, so each stage has a work slot
-  with these zero bits (`Key20.card_codeSlot`).
+  with these zero bits (`Common.card_codeSlot`).
 - `exists_presentsAt30`, `exists_presents30`: theorem A. The transcript is the stage 0 of the
   batching root with the 3 weights of the code (`Extract.exists_weights`), the block of the root
   fold, the stage 86 with the 2 weights of level 1, the blocks of the levels 1 to 6, and the fold
@@ -52,15 +52,15 @@ variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree
   (o : Key30.Tower r member E (Key30.Wire r E) Coord total) (shared : o.Shared)
 
 local notation "code₂" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₂ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₂ r)))))
 
 local notation "code₃" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₃ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₃ r)))))
 
 local notation "code₄" =>
-  (CodeSlot.open Key20.open128 Key20.open128_fits :
+  (CodeSlot.open Common.open128 Common.open128_fits :
     CodeSlot E → Option (Rq Key30.level₄.shape.innerDegree))
 
 local notation "code₅" =>
@@ -85,19 +85,19 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak o.key₁ o.openKey₁ _ 0 o.reference ω)
 
 local notation "second" =>
-  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Key20.Level.vars (Key30.level₂ r))
+  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Common.Level.vars (Key30.level₂ r))
     (And.left (Key30.level₂_sized r member)) Key30.quotientDigits
-    (And.left (And.right (Key30.level₂_sized r member))) (Key20.Level.batch (Key30.level₂ r))
+    (And.left (And.right (Key30.level₂_sized r member))) (Common.Level.batch (Key30.level₂ r))
     (And.left (And.right (And.right (Key30.level₂_sized r member)))) o.block₂ code₂
     Extract.Page.read 51 (Tier.finish first)
 
 local notation "third" =>
   Tier.tensored (Extract.liftFold o.β₃ o.key₃ o.openKey₃ o.claim₃
-    (Key20.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
+    (Common.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
     Key30.quotientDigits (And.left (And.right (Key30.level₃_sized r member)))
-    (Key20.Level.batch (Key30.level₃ r))
+    (Common.Level.batch (Key30.level₃ r))
     (And.left (And.right (And.right (Key30.level₃_sized r member)))) o.block₃ code₃
-    Extract.Page.read 51 (Tier.finish second)) (Key20.Level.tail (Key30.level₃ r))
+    Extract.Page.read 51 (Tier.finish second)) (Common.Level.tail (Key30.level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (Extract.committedTrace (fold := Key30.level₄.fold) o.key₄ o.openKey₄ o.claim₄
@@ -110,8 +110,8 @@ local notation "fifth" =>
     Key30.level₅.vars (And.left (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))
     Key30.level₅.batch
     (And.left (And.right (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))) o.block₅ code₅
-    Extract.Page.read 53 (Key20.Squared.operator (Key30.norm₅ r))
-    (Key20.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
+    Extract.Page.read 53 (Common.Squared.operator (Key30.norm₅ r))
+    (Common.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (Extract.committedTraceSq (fold := Key30.level₆.fold) o.key₆ o.openKey₆ o.claim₆
@@ -299,7 +299,7 @@ theorem block30_fourth
       (∀ i (inside : i < b.length), b[i].1 none = work (319 + i)) ∧
       ∀ point : Prefix (Key30.Wire r E) (Option Coord → CodeSlot E) total,
         point.wire 319 = wire₀ → (point.rest.drop 319).take 79 = b →
-        Tier.Shows (fourth) (challengeTrace20 pub proof messages 4 Key30.level₄)
+        Tier.Shows (fourth) (challengeTrace pub proof messages 4 Key30.level₄)
           (path30 r pub proof messages E 4) 0 point := by
   obtain ⟨-, -, -, ⟨started, length, -, -, -⟩, -⟩ := numbers30 o shared
   have placed : o.block₄ = block₄ := by subst tower; rfl
@@ -336,7 +336,7 @@ theorem block30_fifth
       (∀ i (inside : i < b.length), b[i].1 none = work (398 + i)) ∧
       ∀ point : Prefix (Key30.Wire r E) (Option Coord → CodeSlot E) total,
         point.wire 398 = wire₀ → (point.rest.drop 398).take 94 = b →
-        Tier.Shows (fifth) (challengeTrace20 pub proof messages 5 Key30.level₅)
+        Tier.Shows (fifth) (challengeTrace pub proof messages 5 Key30.level₅)
           (path30 r pub proof messages E 5) 0 point := by
   obtain ⟨-, -, -, -, ⟨started, length, -, -, -⟩, -⟩ := numbers30 o shared
   have placed : o.block₅ = block₅ := by subst tower; rfl
@@ -373,7 +373,7 @@ theorem block30_sixth
       (∀ i (inside : i < b.length), b[i].1 none = work (492 + i)) ∧
       ∀ point : Prefix (Key30.Wire r E) (Option Coord → CodeSlot E) total,
         point.wire 492 = wire₀ → (point.rest.drop 492).take 94 = b →
-        Tier.Shows (sixth) (challengeTrace20 pub proof messages 6 Key30.level₆)
+        Tier.Shows (sixth) (challengeTrace pub proof messages 6 Key30.level₆)
           (path30 r pub proof messages E 6) 0 point := by
   obtain ⟨-, -, -, -, -, started, length, -, -, -⟩ := numbers30 o shared
   have placed : o.block₆ = block₆ := by subst tower; rfl
@@ -423,7 +423,7 @@ theorem exists_presentsAt30
   have work : ∀ k, ∃ slot : CodeSlot E,
       slot ∈ Extract.workZeros (CodeSlot E) (bits30.flatten.getD k 0) := fun k =>
     (Extract.exists_mem_workZeros_iff (CodeSlot E) _).mpr
-      ((Nat.pow_le_pow_right (by decide) (bits30_le k)).trans Key20.card_codeSlot)
+      ((Nat.pow_le_pow_right (by decide) (bits30_le k)).trans Common.card_codeSlot)
   choose W worked using work
   obtain ⟨restR, weighed⟩ := Extract.exists_weights (Coord := Coord) (Slot := CodeSlot E)
     (Extract.exists_fair_field_family (E := E) (Index := Fin 3)

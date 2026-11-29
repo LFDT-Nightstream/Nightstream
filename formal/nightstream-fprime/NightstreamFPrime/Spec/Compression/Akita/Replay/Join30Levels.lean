@@ -114,7 +114,7 @@ theorem trace_cast {S : Shape} {O : OpeningShape S} {fold : Descriptor} {μ μ' 
 /-- The caps of the norm stages of the folds 5 and 6 of `layout30 r` are the limits of
 `Key30.norm₅ r` and `Key30.norm₆`. -/
 theorem fold30_limits {r : Key30.Row} (member : r ∈ Key30.rows) :
-    (fold30 r 5).limit = Key20.Squared.limit (Key30.norm₅ r) ∧
+    (fold30 r 5).limit = Common.Squared.limit (Key30.norm₅ r) ∧
       (fold30 r 6).limit = Key30.norm₆.limit := by
   simp only [Key30.rows, List.mem_cons, List.mem_nil_iff, or_false] at member
   rcases member with rfl | rfl <;> decide
@@ -167,15 +167,15 @@ variable {Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
   (o : Key30.Tower r member E (Key30.Wire r E) Coord total) (shared : o.Shared)
 
 local notation "code₂" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₂ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₂ r)))))
 
 local notation "code₃" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₃ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₃ r)))))
 
 local notation "code₄" =>
-  (CodeSlot.open Key20.open128 Key20.open128_fits :
+  (CodeSlot.open Common.open128 Common.open128_fits :
     CodeSlot E → Option (Rq Key30.level₄.shape.innerDegree))
 
 local notation "code₅" =>
@@ -200,19 +200,19 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak o.key₁ o.openKey₁ _ 0 o.reference ω)
 
 local notation "second" =>
-  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Key20.Level.vars (Key30.level₂ r))
+  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Common.Level.vars (Key30.level₂ r))
     (And.left (Key30.level₂_sized r member)) Key30.quotientDigits
-    (And.left (And.right (Key30.level₂_sized r member))) (Key20.Level.batch (Key30.level₂ r))
+    (And.left (And.right (Key30.level₂_sized r member))) (Common.Level.batch (Key30.level₂ r))
     (And.left (And.right (And.right (Key30.level₂_sized r member)))) o.block₂ code₂
     Extract.Page.read 51 (Tier.finish first)
 
 local notation "third" =>
   Tier.tensored (Extract.liftFold o.β₃ o.key₃ o.openKey₃ o.claim₃
-    (Key20.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
+    (Common.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
     Key30.quotientDigits (And.left (And.right (Key30.level₃_sized r member)))
-    (Key20.Level.batch (Key30.level₃ r))
+    (Common.Level.batch (Key30.level₃ r))
     (And.left (And.right (And.right (Key30.level₃_sized r member)))) o.block₃ code₃
-    Extract.Page.read 51 (Tier.finish second)) (Key20.Level.tail (Key30.level₃ r))
+    Extract.Page.read 51 (Tier.finish second)) (Common.Level.tail (Key30.level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (Extract.committedTrace (fold := Key30.level₄.fold) o.key₄ o.openKey₄ o.claim₄
@@ -225,8 +225,8 @@ local notation "fifth" =>
     Key30.level₅.vars (And.left (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))
     Key30.level₅.batch
     (And.left (And.right (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))) o.block₅ code₅
-    Extract.Page.read 53 (Key20.Squared.operator (Key30.norm₅ r))
-    (Key20.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
+    Extract.Page.read 53 (Common.Squared.operator (Key30.norm₅ r))
+    (Common.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (Extract.committedTraceSq (fold := Key30.level₆.fold) o.key₆ o.openKey₆ o.claim₆
@@ -341,7 +341,7 @@ theorem presents30_level1 {zMax rice : ℕ} (layout : pub.layout = layout30 r zM
     frame.openingsKept (setup30 r pub 1)).2
   obtain ⟨fits, room, rowsFit, runs⟩ := verifyProof_key30_level1 (E := E) member pub proof
     scripted ends terminalSetup accepted decoded at₁ (layout30_fold r zMax rice 1) shape game₁
-    drawn₁ rfl found (fun _ => basis20 E) (fun _ t => basis20_apply t)
+    drawn₁ rfl found (fun _ => basis E) (fun _ t => basis_apply t)
     (fun g i => challenge30₁ r pub proof messages ⟨g, i⟩) (fun k i => by
       simp only [challenge30₁, Equiv.symm_apply_apply]) 0
   have linked := verifyProof_key30_packLink (E := E) pub proof member scripted ends terminalSetup
@@ -365,7 +365,7 @@ theorem presents30_level1 {zMax rice : ℕ} (layout : pub.layout = layout30 r zM
           PathKey.ofSetup (flatOf (setup30 r pub 1)) (Key30.level₁ r).chain⟩ := by
     rw [presents.reads.claim₁]
     exact rooted
-  rw [rooted', batch_cast (β := fun _ => basis20 E) vars batched (Key30.level₁_sized r member).1
+  rw [rooted', batch_cast (β := fun _ => basis E) vars batched (Key30.level₁_sized r member).1
     (Key30.level₁_sized r member).2.1 (Key30.level₁_sized r member).2.2.1] at runs
   have game := Tier.game_of_shows _ shown started runs
   refine ⟨by rw [finished]; have := presents.long; omega, decodes, _, _, _, _, ?v, ?game, blocks,
@@ -440,7 +440,7 @@ theorem presents30_level2 {zMax rice : ℕ} (layout : pub.layout = layout30 r zM
     (layout30_fold r zMax rice 2) (setup30 r pub 2)).2.2.2.2.2
   obtain ⟨fits, room, rowsFit, runs⟩ := verifyProof_key30_pack (E := E) member pub proof scripted
     ends terminalSetup accepted decoded (L := Key30.level₂ r) List.mem_cons_self at₂
-    (layout30_fold r zMax rice 2) shape game₂ drawn₂ rfl found (basis20 E) basis20_apply
+    (layout30_fold r zMax rice 2) shape game₂ drawn₂ rfl found (basis E) basis_apply
     (challengePack30 pub proof messages 2 (Key30.level₂ r)) (fun _ => rfl) 0
   have linked := verifyProof_key30_packLink (E := E) pub proof member scripted ends terminalSetup
     accepted decoded (pair := List.mem_cons_of_mem _ List.mem_cons_self)
@@ -463,7 +463,7 @@ theorem presents30_level2 {zMax rice : ℕ} (layout : pub.layout = layout30 r zM
         (OpeningKey.ofSetup (flatOf (setup30 r pub 2)) (Key30.level₂ r).opening) := by
     rw [presents.reads.claim₂]
     exact packed
-  rw [packed', lifted_cast (β := basis20 E) vars batched (Key30.level₂_sized r member).1
+  rw [packed', lifted_cast (β := basis E) vars batched (Key30.level₂_sized r member).1
     (Key30.level₂_sized r member).2.1 (Key30.level₂_sized r member).2.2.1] at runs
   have game := Tier.game_of_shows _ shown started runs
   refine ⟨by rw [finished]; have := presents.long; omega, decodes, _, _, _, _, ?v, ?game, blocks,
@@ -540,7 +540,7 @@ theorem presents30_level3 {zMax rice : ℕ} (layout : pub.layout = layout30 r zM
     (layout30_fold r zMax rice 3) (setup30 r pub 3)).2.2.2.2.2
   obtain ⟨fits, room, rowsFit, tensored⟩ := verifyProof_key30_pack_tensored (E := E) pub proof
     member scripted ends terminalSetup accepted decoded at₃ (layout30_fold r zMax rice 3) shape
-    game₃ drawn₃ found (basis20 E) basis20_apply
+    game₃ drawn₃ found (basis E) basis_apply
     (challengePack30 pub proof messages 3 (Key30.level₃ r)) (fun _ => rfl)
     tensor.at_ tensor.rounds tensor.before tensor.after tensor.held tensor.kept 0
   have linked := verifyProof_key30_traceLink (E := E) pub proof member scripted ends terminalSetup
@@ -561,7 +561,7 @@ theorem presents30_level3 {zMax rice : ℕ} (layout : pub.layout = layout30 r zM
         (OpeningKey.ofSetup (flatOf (setup30 r pub 3)) (Key30.level₃ r).opening) := by
     rw [presents.reads.claim₃]
     exact packed
-  rw [packed', lifted_cast (β := basis20 E) vars batched (Key30.level₃_sized r member).1
+  rw [packed', lifted_cast (β := basis E) vars batched (Key30.level₃_sized r member).1
     (Key30.level₃_sized r member).2.1 (Key30.level₃_sized r member).2.2.1] at runs
   have game := Tier.game_of_shows _ shown started runs
   refine ⟨by rw [finished]; have := presents.long; omega, decodes, _, _, _, ?θ, ?v,
@@ -631,7 +631,7 @@ theorem presents30_level4 {zMax rice : ℕ} (layout : pub.layout = layout30 r zM
   obtain ⟨quarter, fits, rowsFit, tensored⟩ := verifyProof_key30_trace_tensored (E := E) pub
     proof member scripted ends terminalSetup accepted decoded at₄
     (layout30_fold r zMax rice 4) shape game₄ found
-    (challengeTrace20 pub proof messages 4 Key30.level₄) (fun _ => rfl)
+    (challengeTrace pub proof messages 4 Key30.level₄) (fun _ => rfl)
     tensor.at_ tensor.rounds tensor.before tensor.after tensor.held tensor.kept 0
   have linked := verifyProof_key30_traceLink (E := E) pub proof member scripted ends terminalSetup
     accepted decoded (pair := List.mem_cons_of_mem _ List.mem_cons_self)
@@ -721,7 +721,7 @@ theorem presents30_level5 {zMax rice : ℕ} (layout : pub.layout = layout30 r zM
   obtain ⟨quarter, fits, rowsFit, tensored⟩ := verifyProof_key30_traceSq_tensored (E := E) pub
     proof member scripted ends terminalSetup accepted decoded (sender := List.mem_cons_self)
     at₅ (layout30_fold r zMax rice 5) shape game₅ found
-    (challengeTrace20 pub proof messages 5 Key30.level₅) (fun _ => rfl)
+    (challengeTrace pub proof messages 5 Key30.level₅) (fun _ => rfl)
     tensor.at_ tensor.rounds tensor.before tensor.after tensor.held tensor.kept 0
   have linked := verifyProof_key30_traceLink (E := E) pub proof member scripted ends terminalSetup
     accepted decoded (pair := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))

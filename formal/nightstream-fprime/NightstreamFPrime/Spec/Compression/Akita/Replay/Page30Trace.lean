@@ -4,7 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Cells30
 events of the sponge, for each stage table (Akita revision `d50f700`; ePrint 2026/1983, revision
 of 2026-11-23, Section 10.3; `docs/akita-work/w20/design.md`, decisions D2 and D3;
 `docs/akita-work/w22/key30-plan.md`, phase P5; `Replay/StageTrace.lean` and
-`Replay/CausalTrace.lean` have the forms for `key20.aks`).
+`Replay/CausalTrace.lean` have the shared parts).
 
 - `Stages.stageStart T pub k` is the index after the work of the stage `k - 1`,
   `Stages.inputs T … k` are the absorbed bytes of the reading operations from there up to and

@@ -19,13 +19,13 @@ Section 9 with (136) and Lemma 9.1; `Key30.noteTower` of `Key30Accept.lean`).
 - `Registered30` is the premise of Akita Lemma 9.1 ("correct preprocessing") for a public input:
   the payload of `Public.setupRows` is the commitment of the Lean algorithm `commit` for
   `flat30`, under the key of the group 0 of level 1.
-- `tower30` is `Key30.noteTower` with the basis `basis20`, the setup prefix `flat30`, the matrices
+- `tower30` is `Key30.noteTower` with the basis `basis`, the setup prefix `flat30`, the matrices
   `A`, `B` and `D` of the root as the views of this setup prefix, and the matrices of the setup
   prefixes of the replay for the other levels. `tower30_shared` is `Key30.Tower.Shared` for it.
   `root30_over`: the statement of a claim with the matrices of the root of `tower30` is the
   statement of the replay over the setup prefix.
   `tower30_drawn` gives `Key30.Tower.Drawn` from injective coordinates, the stage 586 of the
-  terminal and `Key20.Kept`.
+  terminal and `Common.Kept`.
 - `offloadCheck_cast` and `tower30_scan`: the check of the root of `tower30`, with the split
   `Key30.Tower.scan`, is `offloadCheck` with the split `Batch.codeScan` of the game of the root
   (`key30_root_before`). -/
@@ -51,7 +51,7 @@ noncomputable def rootClaimIn30 (s : Replayer) : (Key30.root r).Claim E :=
   let ϑ := fun g : Fin 3 =>
     (((recordedIn s ⟨0, "row_coefficients", none⟩).getD g Ext.zero).into : E)
   let v := fun g : Fin 3 => (((pub.groups.flatMap (·.value)).getD g Ext.zero).into : E)
-  let ρ := rootPoint20 pub
+  let ρ := rootPoint pub
   let a := fun g => Nat.log 2 ((Key30.root r).opening g).stride
   let b := fun g => Nat.log 2 ((Key30.root r).opening g).carrierDegree
   let m := fun g => Nat.log 2 ((Key30.root r).shape g).blockLength
@@ -101,7 +101,7 @@ noncomputable def offClaimIn (s s' : Replayer) : (Key30.level₁ r).Claim E :=
 
 /-- The claim of the level `level + 1` (the level `L'`) of `Tier.Linked` on the states `s` and
 `s'` (`key30_packLink_before`). -/
-noncomputable def packClaimIn (level : ℕ) (L' : Key20.Level) (s s' : Replayer) :
+noncomputable def packClaimIn (level : ℕ) (L' : Common.Level) (s s' : Replayer) :
     Extract.Claim L'.opening E :=
   let r2 := (recordedIn s ⟨level, "fused.point", none⟩).toList
   let a := Nat.log 2 L'.opening.stride
@@ -158,7 +158,7 @@ noncomputable def noteOf30 (s : Replayer) (tLast : ℕ → Rq Key30.terminal.inn
     (eLast : Rq Key30.terminal.innerDegree) : Key30.Note r E where
   commit := (rootClaimIn30 (E := E) r pub s).payload
   value g := (((pub.groups.flatMap (·.value)).getD g Ext.zero).into : E)
-  point g i := (((rootPoint20 pub g).getD i Ext.zero).into : E)
+  point g i := (((rootPoint pub g).getD i Ext.zero).into : E)
   claim := rootClaimIn30 r pub s
   commit₁ := (offClaimIn (E := E) r pub s s).payload 1
   commits := (offClaimIn (E := E) r pub s s).payload
@@ -197,7 +197,7 @@ noncomputable def note30 (tLast : ℕ → Rq Key30.terminal.innerDegree)
     (eLast : Rq Key30.terminal.innerDegree) : Key30.Note r E where
   commit := (rootClaimIn30 (E := E) r pub (fused30 pub proof messages 0)).payload
   value g := (((pub.groups.flatMap (·.value)).getD g Ext.zero).into : E)
-  point g i := (((rootPoint20 pub g).getD i Ext.zero).into : E)
+  point g i := (((rootPoint pub g).getD i Ext.zero).into : E)
   claim := rootClaimIn30 r pub (fused30 pub proof messages 0)
   commit₁ := (offClaimIn (E := E) r pub (fused30 pub proof messages 0)
     (fused30 pub proof messages 1)).payload 1
@@ -288,7 +288,7 @@ theorem root30_over (r : Key30.Row) (pub : Public) (claim : (Key30.root r).Claim
         coefficients claims).over (prefix30 r pub) :=
   (congrArg (fun st : (Key30.root r).Statement E => st.over (prefix30 r pub)) linked).symm ▸ rfl
 
-/-- The tower data `Key30.noteTower` of the replay of `pub` for the row `r`: the basis `basis20`,
+/-- The tower data `Key30.noteTower` of the replay of `pub` for the row `r`: the basis `basis`,
 the setup prefix `flat30`, the matrices `A`, `B` and `D` of the root as the views of this setup
 prefix with the compression maps of the setup prefix of the root fold, the matrices `Key.ofSetup`
 and `OpeningKey.ofSetup` of the setup prefix of each fold 1 to 6 of `layout30 r`, and `matrixOf`
@@ -302,14 +302,14 @@ noncomputable def tower30 (block : (Key30.root r).Block → Coord)
     (block₅ : Fin Key30.level₅.shape.blocks → Coord)
     (block₆ : Fin Key30.level₆.shape.blocks → Coord) (blockL : Fin Key30.terminal.blocks → Coord)
     (total stage : ℕ) : Key30.Tower r member E (Key30.Wire r E) Coord total :=
-  Key30.noteTower member (flat30 pub) (fun _ => basis20 E)
-    (rootKey30 r pub) (rootOpenKey30 r pub) block (fun _ => basis20 E)
+  Key30.noteTower member (flat30 pub) (fun _ => basis E)
+    (rootKey30 r pub) (rootOpenKey30 r pub) block (fun _ => basis E)
     (fun g => Key.ofSetup (flatOf (setup30 r pub 1)) ((Key30.level₁ r).shape g))
     ⟨Setup.shared (flatOf (setup30 r pub 1)) (Key30.level₁ r).openDegree (Key30.level₁ r).openRank _
       (Key30.level₁ r).openSetupCode,
       PathKey.ofSetup (flatOf (setup30 r pub 1)) (Key30.level₁ r).chain⟩
-    block₁ (basis20 E) (Key.ofSetup (flatOf (setup30 r pub 2)) (Key30.level₂ r).shape)
-    (OpeningKey.ofSetup (flatOf (setup30 r pub 2)) (Key30.level₂ r).opening) block₂ (basis20 E)
+    block₁ (basis E) (Key.ofSetup (flatOf (setup30 r pub 2)) (Key30.level₂ r).shape)
+    (OpeningKey.ofSetup (flatOf (setup30 r pub 2)) (Key30.level₂ r).opening) block₂ (basis E)
     (Key.ofSetup (flatOf (setup30 r pub 3)) (Key30.level₃ r).shape)
     (OpeningKey.ofSetup (flatOf (setup30 r pub 3)) (Key30.level₃ r).opening) block₃
     (Key.ofSetup (flatOf (setup30 r pub 4)) Key30.level₄.shape)
@@ -338,14 +338,14 @@ open NightstreamFPrime.Spec.Compression.Akita.Extract in
 /-- `Key30.Tower.Drawn` for `tower30`: the coordinates of the fold challenges of each level and of
 the terminal are injective, the fold challenge of the terminal is the stage 586 after the 586
 stages of the two batching stages, the root and the levels 1 to 6, a stage of the transcript, and
-`Key20.Kept` holds. The commitment `registry` of the tower is the commitment of `flat30` by
+`Common.Kept` holds. The commitment `registry` of the tower is the commitment of `flat30` by
 definition, so the premise of Akita Lemma 9.1 is not a hypothesis here (`Registered30`). -/
 theorem tower30_drawn [Fintype Coord] [DecidableEq Coord] [Nonempty Coord]
     (injective : Function.Injective block) (injective₁ : Function.Injective block₁)
     (injective₂ : Function.Injective block₂) (injective₃ : Function.Injective block₃)
     (injective₄ : Function.Injective block₄) (injective₅ : Function.Injective block₅)
     (injective₆ : Function.Injective block₆) (injectiveL : Function.Injective blockL)
-    (inside : 586 < total) (kept : Key20.Kept) :
+    (inside : 586 < total) (kept : Common.Kept) :
     (tower30 (E := E) member pub block block₁ block₂ block₃ block₄ block₅ block₆ blockL total
       586).Drawn (tower30_shared member pub) Page.read 0 := by
   have row : r = Key30.w26 ∨ r = Key30.w27 := by simpa [Key30.rows] using member

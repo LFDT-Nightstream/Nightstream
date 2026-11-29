@@ -148,15 +148,15 @@ variable {Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
   (o : Key30.Tower r member E (Key30.Wire r E) Coord total) (shared : o.Shared)
 
 local notation "code₂" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₂ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₂ r)))))
 
 local notation "code₃" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₃ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₃ r)))))
 
 local notation "code₄" =>
-  (CodeSlot.open Key20.open128 Key20.open128_fits :
+  (CodeSlot.open Common.open128 Common.open128_fits :
     CodeSlot E → Option (Rq Key30.level₄.shape.innerDegree))
 
 local notation "code₅" =>
@@ -181,19 +181,19 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak o.key₁ o.openKey₁ _ 0 o.reference ω)
 
 local notation "second" =>
-  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Key20.Level.vars (Key30.level₂ r))
+  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Common.Level.vars (Key30.level₂ r))
     (And.left (Key30.level₂_sized r member)) Key30.quotientDigits
-    (And.left (And.right (Key30.level₂_sized r member))) (Key20.Level.batch (Key30.level₂ r))
+    (And.left (And.right (Key30.level₂_sized r member))) (Common.Level.batch (Key30.level₂ r))
     (And.left (And.right (And.right (Key30.level₂_sized r member)))) o.block₂ code₂
     Extract.Page.read 51 (Tier.finish first)
 
 local notation "third" =>
   Tier.tensored (Extract.liftFold o.β₃ o.key₃ o.openKey₃ o.claim₃
-    (Key20.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
+    (Common.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
     Key30.quotientDigits (And.left (And.right (Key30.level₃_sized r member)))
-    (Key20.Level.batch (Key30.level₃ r))
+    (Common.Level.batch (Key30.level₃ r))
     (And.left (And.right (And.right (Key30.level₃_sized r member)))) o.block₃ code₃
-    Extract.Page.read 51 (Tier.finish second)) (Key20.Level.tail (Key30.level₃ r))
+    Extract.Page.read 51 (Tier.finish second)) (Common.Level.tail (Key30.level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (Extract.committedTrace (fold := Key30.level₄.fold) o.key₄ o.openKey₄ o.claim₄
@@ -206,8 +206,8 @@ local notation "fifth" =>
     Key30.level₅.vars (And.left (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))
     Key30.level₅.batch
     (And.left (And.right (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))) o.block₅ code₅
-    Extract.Page.read 53 (Key20.Squared.operator (Key30.norm₅ r))
-    (Key20.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
+    Extract.Page.read 53 (Common.Squared.operator (Key30.norm₅ r))
+    (Common.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (Extract.committedTraceSq (fold := Key30.level₆.fold) o.key₆ o.openKey₆ o.claim₆
@@ -282,7 +282,7 @@ theorem presents30_level6 {zMax rice : ℕ} (layout : pub.layout = layout30 r zM
   obtain ⟨quarter, fits, rowsFit, tensored⟩ := verifyProof_key30_traceSq_tensored (E := E) pub
     proof member scripted ends terminalSetup accepted decoded
     (sender := List.mem_cons_of_mem _ List.mem_cons_self) at₆ (layout30_fold r zMax rice 6) shape
-    game₆ found (challengeTrace20 pub proof messages 6 Key30.level₆) (fun _ => rfl)
+    game₆ found (challengeTrace pub proof messages 6 Key30.level₆) (fun _ => rfl)
     tensor.at_ tensor.rounds tensor.before tensor.after tensor.held tensor.kept 0
   obtain ⟨-, width, positionLength, long, blocksFit⟩ := key30_segments r member _
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))

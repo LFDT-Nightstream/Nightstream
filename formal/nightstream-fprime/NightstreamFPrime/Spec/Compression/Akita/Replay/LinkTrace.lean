@@ -1,4 +1,5 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalKey20
+import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalGame
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
 import NightstreamFPrime.Spec.Compression.Akita.Extract.TraceLink
 
 /-! The link from a level of the replay to the next level with evaluation trace (Akita revision

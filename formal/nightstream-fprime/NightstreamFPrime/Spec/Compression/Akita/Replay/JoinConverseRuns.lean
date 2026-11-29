@@ -273,7 +273,7 @@ theorem tensor_ok_of_runs (aligned : ReadsAligned messages ops.zipIdx.toList 0)
 
 end Stops
 
-section Script20
+section Opening
 
 variable {zMax rice : ℕ} {pub : Public}
 
@@ -294,6 +294,6 @@ theorem isOpeningOf_sound {level : ℕ} {op : Op} (h : isOpeningOf level op = tr
     rfl
   · cases h
 
-end Script20
+end Opening
 
 end NightstreamFPrime.Spec.Compression.Akita.Replay

@@ -1,5 +1,5 @@
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Present
-import NightstreamFPrime.Spec.Compression.Akita.Key20Tower
+import NightstreamFPrime.Spec.Compression.Akita.CommonTower
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinBits
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SamplerFairFold
 
@@ -708,7 +708,7 @@ theorem stage_field_one {bits : ℕ} (le : bits ≤ 64) :
         decodePool (array (φ (reply, u)).2) 1 = some out →
         reply none ∈ Extract.workZeros (CodeSlot E) bits ∧
           Extract.sample (Coord → CodeSlot E) E (Extract.view reply) = (out[0]!).into :=
-  stage_field le 1 Key20.card_field
+  stage_field le 1 Common.card_field
     (Extract.exists_fair_field (Coord := Coord) (Slot := CodeSlot E) (E := E))
     (fun out => (out[0]!).into) fun _ _ out out' read read' same => by
       obtain ⟨size, canonical⟩ := decodePool_canonical read

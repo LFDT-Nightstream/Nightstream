@@ -11,8 +11,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound30
   that the key types `Sponge.Base L B C` and `Sponge.Sub S C` of the experiment must have for
   the honest run: the largest count of events of a base (`L`), the largest absorb (`B`), the
   largest squeeze (`C`), and the largest count of squeezes between an absorb and a squeeze
-  (`S`). The run has 587 bases. The digest inputs have 544 and 4128 bytes (`size_eInput20`,
-  `size_tInput20`).
+  (`S`). The run has 587 bases. The digest inputs have 544 and 4128 bytes (`size_eInput_terminal`,
+  `size_tInput_terminal`).
 - The test does not check the hypothesis `Registered30` of the theorem (Akita Lemma 9.1).
 
 Lake does not track the files that the run reads. -/

@@ -1,4 +1,4 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Closed
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundClosed
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundDigest
 
 /-! The wire messages of the recording prover of a schedule and the transcript of a prover (Akita
@@ -310,7 +310,7 @@ variable {Reply : Type} [Nonempty Reply] {total : ℕ}
 /-- The answer `k` of the transcript of a prover, whose proof has the pages `page … j` as its
 messages `j ≤ k`, is the answer of the table at the key `addressAt … k`. -/
 theorem final_reply {pages : Public} {proof : ByteArray} {messages : Array Message}
-    {tLast : ℕ → Rq Key20.terminal.innerDegree} {eLast : Rq Key20.terminal.innerDegree} {k : ℕ}
+    {tLast : ℕ → Rq Common.terminal.innerDegree} {eLast : Rq Common.terminal.innerDegree} {k : ℕ}
     (below : k < total)
     (wires : ∀ j ≤ k, prover.run table j = M.page pages proof messages tLast eLast j) :
     ((Extract.transcript total accept).final prover table).reply k =
@@ -356,7 +356,7 @@ theorem stagePage_tables {L B C S : ℕ} {fs other : Sponge.Base L B C → Spong
       (channelStart pub)).1 = .ok ())
     (same : ∀ j, j < M.n → ∀ base : Sponge.Base L B C,
       base.events = M.eventsAt pub proof messages j → fs base = other base)
-    (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree) (k : ℕ) :
+    (tLast : ℕ → Rq Common.terminal.innerDegree) (eLast : Rq Common.terminal.innerDegree) (k : ℕ) :
     M.page (pub.reideal (some (answerOf other))) proof messages tLast eLast k =
         M.page pub proof messages tLast eLast k ∧
       M.tDigestAt (pub.reideal (some (answerOf other))) proof messages k =
@@ -394,14 +394,14 @@ theorem stagePage_found {pub : Public}
         .ok ())
     {fs other : Sponge.Base L B C → Sponge.Y S C}
     (ideal : pub.sponge.ideal = some (answerOf fs)) (fresh : pub.sponge.events = [])
-    {tLast : ℕ → Rq Key20.terminal.innerDegree} {eLast : Rq Key20.terminal.innerDegree}
+    {tLast : ℕ → Rq Common.terminal.innerDegree} {eLast : Rq Common.terminal.innerDegree}
     (last : M.Last (pub.withDigest digest) proof messages tLast eLast)
     (same : ∀ j, j < M.n → ∀ base : Sponge.Base L B C,
       base.events = M.eventsAt (pub.withDigest digest) proof messages j → fs base = other base)
     {record : List (ByteArray × ByteArray)}
-    (tIn : (tInput Key20.terminal tLast, digest (tInput Key20.terminal tLast)) ∈ record)
-    (tOne : ∀ input, (input, digest (tInput Key20.terminal tLast)) ∈ record →
-      input = tInput Key20.terminal tLast)
+    (tIn : (tInput Common.terminal tLast, digest (tInput Common.terminal tLast)) ∈ record)
+    (tOne : ∀ input, (input, digest (tInput Common.terminal tLast)) ∈ record →
+      input = tInput Common.terminal tLast)
     (eIn : (eInput eLast, digest (eInput eLast)) ∈ record)
     (eOne : ∀ input, (input, digest (eInput eLast)) ∈ record → input = eInput eLast) (k : ℕ) :
     M.page (pub.reideal (some (answerOf other))) proof messages
@@ -422,7 +422,7 @@ theorem stagePage_found {pub : Public}
   obtain ⟨-, tMoved, eMoved⟩ :=
     M.stagePage_tables erased bits ideal fresh ran same' tLast eLast (M.n - 1)
   have tDigest : M.tDigestAt (pub.reideal (some (answerOf other))) proof messages (M.n - 1) =
-      digest (tInput Key20.terminal tLast) :=
+      digest (tInput Common.terminal tLast) :=
     tMoved.trans ((M.tDigestAt_withDigest pub digest proof messages layout (M.n - 1)).symm.trans
       (tHash (M.n - 1) (Nat.le_sub_one_of_lt M.late)).symm)
   have eDigest : M.eDigestAt (pub.reideal (some (answerOf other))) proof messages (M.n - 1) =
@@ -430,12 +430,12 @@ theorem stagePage_found {pub : Public}
     eMoved.trans ((M.eDigestAt_withDigest pub digest proof messages layout (M.n - 1)).symm.trans
       (eHash (M.n - 1) (Nat.le_refl _)).symm)
   rw [tDigest, eDigest, eFound_eq eIn eOne]
-  have rows : rowsOf Key20.terminal (tFound record (digest (tInput Key20.terminal tLast))) =
-      rowsOf Key20.terminal tLast :=
-    (congrArg (rowsOf Key20.terminal) (tFound_eq tIn tOne)).trans
-      (rowsOf_rowsOf Key20.terminal tLast)
+  have rows : rowsOf Common.terminal (tFound record (digest (tInput Common.terminal tLast))) =
+      rowsOf Common.terminal tLast :=
+    (congrArg (rowsOf Common.terminal) (tFound_eq tIn tOne)).trans
+      (rowsOf_rowsOf Common.terminal tLast)
   have blocks : M.page pub proof messages
-      (tFound record (digest (tInput Key20.terminal tLast))) eLast k =
+      (tFound record (digest (tInput Common.terminal tLast))) eLast k =
       M.page pub proof messages tLast eLast k :=
     M.page_congr (fun _ => rows) fun _ => rfl
   exact ((M.stagePage_tables erased bits ideal fresh ran same' _ eLast k).1.trans
@@ -453,8 +453,8 @@ theorem wires_eq {pubV : Public} (layout : M.Fits pubV.layout)
     (accepted : verifyProof (pubV.withOracles fs hash) proof = .verdict .accept)
     {messages : Array Message} {rest : ℕ}
     (decoded : decode (pubV.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
-    (fits : 4128 ≤ D) {tLast : ℕ → Rq Key20.terminal.innerDegree}
-    {eLast : Rq Key20.terminal.innerDegree}
+    (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
+    {eLast : Rq Common.terminal.innerDegree}
     (last : M.Last (pubV.withOracles fs hash).sealed proof messages tLast eLast)
     {answered : List ((Sponge.Base L B C × Sponge.Y S C) ⊕ (Sponge.Str D × Bytes 32))}
     (answers : ∀ base value, Sum.inl (base, value) ∈ answered → value = fs base)
@@ -462,12 +462,12 @@ theorem wires_eq {pubV : Public} (layout : M.Fits pubV.layout)
       base.events = M.eventsAt (pubV.withOracles fs hash).sealed proof messages j →
         ∃ value, Sum.inl (base, value) ∈ answered)
     {record : List (Sponge.Str D × Bytes 32)}
-    (tListed : (strOf (tInput Key20.terminal tLast) ((size_tInput20 tLast).trans_le fits),
-      hash (strOf (tInput Key20.terminal tLast) ((size_tInput20 tLast).trans_le fits))) ∈ record)
+    (tListed : (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits),
+      hash (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits))) ∈ record)
     (eListed : (strOf (eInput eLast)
-        ((size_eInput20 eLast).trans_le (Nat.le_trans (by decide) fits)),
+        ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits)),
       hash (strOf (eInput eLast)
-        ((size_eInput20 eLast).trans_le (Nat.le_trans (by decide) fits)))) ∈ record)
+        ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits)))) ∈ record)
     (single : ∀ a b d, (a, d) ∈ record → (b, d) ∈ record → a = b)
     (result : Result) (cache : Store) (k : ℕ) :
     M.wires (pubV.withSponge Duplex.empty).sealed
@@ -482,8 +482,8 @@ theorem wires_eq {pubV : Public} (layout : M.Fits pubV.layout)
     fun j lt base events => (logTable_eq answers (asked j lt base events)).symm
   have tPair := recordOf_listed _ tListed single
   have ePair := recordOf_listed _ eListed single
-  rw [← digestOf_short hash ((size_tInput20 tLast).trans_le fits)] at tPair
-  rw [← digestOf_short hash ((size_eInput20 eLast).trans_le (Nat.le_trans (by decide) fits))]
+  rw [← digestOf_short hash ((size_tInput_terminal tLast).trans_le fits)] at tPair
+  rw [← digestOf_short hash ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits))]
     at ePair
   have names : messagesOf (pubV.withSponge Duplex.empty).sealed.ops proof = messages :=
     messagesOf_decoded decoded
@@ -513,16 +513,16 @@ theorem wires_guard {pubV : Public} (layout : M.Fits pubV.layout)
     (accepted : verifyProof (pubV.withOracles fs hash) proof = .verdict .accept)
     {messages : Array Message} {rest : ℕ}
     (decoded : decode (pubV.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
-    (fits : 4128 ≤ D) {tLast : ℕ → Rq Key20.terminal.innerDegree}
-    {eLast : Rq Key20.terminal.innerDegree}
+    (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
+    {eLast : Rq Common.terminal.innerDegree}
     (last : M.Last (pubV.withOracles fs hash).sealed proof messages tLast eLast) :
     (∀ j, j < M.n → ∀ base : Sponge.Base L B C,
       base.events = M.eventsAt (pubV.withOracles fs hash).sealed proof messages j →
         Sum.inl base ∈ (verifierRun pubV proof).trace fs hash) ∧
-      Sum.inr (strOf (tInput Key20.terminal tLast) ((size_tInput20 tLast).trans_le fits)) ∈
+      Sum.inr (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈
         (verifierRun pubV proof).trace fs hash ∧
       Sum.inr (strOf (eInput eLast)
-        ((size_eInput20 eLast).trans_le (Nat.le_trans (by decide) fits))) ∈
+        ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits))) ∈
         (verifierRun pubV proof).trace fs hash := by
   obtain ⟨eAsked, tAsked⟩ := M.digests_asked pubV proof fs hash layout accepted decoded fits
     last
@@ -551,22 +551,22 @@ noncomputable def closedProver
       (ByteArray × Result)) : OracleComp Addr Reply (ℕ → M.Wire) :=
   (Simulate.compDeps (M.resolveAt total pub0) (fun _ => [])
     (M.phiAt blocks) aux hash
-    (run.closed (deps20 S)).logged (fun _ => none) [] aux).map (M.wires pub0)
+    (run.closed (deps S)).logged (fun _ => none) [] aux).map (M.wires pub0)
 
 /-- The proof of `closedProver` with the oracle `table` has the wire messages `wires` of the
-simulation, with the named keys `deps20`, of the closed run with its answered queries. -/
+simulation, with the named keys `deps`, of the closed run with its answered queries. -/
 theorem closedProver_run
     (run : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32)
       (ByteArray × Result)) (table : Addr → Reply) :
     (M.closedProver (total := total) blocks pub0 aux hash
       run).run table =
-      M.wires pub0 (Simulate.simulateDeps (M.resolveAt total pub0) (deps20 S)
+      M.wires pub0 (Simulate.simulateDeps (M.resolveAt total pub0) (deps S)
         (M.phiAt blocks) table aux hash
-        (run.closed (deps20 S)).logged (fun _ => none) []) :=
+        (run.closed (deps S)).logged (fun _ => none) []) :=
   (OracleComp.run_map _ table _).trans
     (congrArg (M.wires pub0)
-      (Simulate.compDeps_closed_run_empty (M.resolveAt total pub0) (deps20 S)
-        (M.phiAt blocks) (deps20_closed S) table aux hash
+      (Simulate.compDeps_closed_run_empty (M.resolveAt total pub0) (deps S)
+        (M.phiAt blocks) (deps_closed S) table aux hash
         run))
 
 end Model

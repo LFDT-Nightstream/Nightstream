@@ -1,4 +1,4 @@
-import NightstreamFPrime.Spec.Compression.Akita.Key20Instances
+import NightstreamFPrime.Spec.Compression.Akita.CommonInstances
 import NightstreamFPrime.Spec.Compression.Akita.Key30Opening
 
 /-! The instances of Module-SIS of the opening of the schedule file
@@ -41,7 +41,7 @@ namespace NightstreamFPrime.Spec.Compression.Akita.Key30
 
 open Setup (Instance)
 open Extract
-open Key20 (maps levelViews)
+open Common (maps levelViews)
 
 /-- The instances of the matrices of the opening of the row `r` of `key30.aks`, each at the bound
 of the witness of `R_bind` of its level (`Extract.offRoot`): `η_A = 2·κ̄_1·Δ^cert_f` of Akita

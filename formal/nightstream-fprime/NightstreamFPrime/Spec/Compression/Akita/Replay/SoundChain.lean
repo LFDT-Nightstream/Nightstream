@@ -5,14 +5,14 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundPositions
 `docs/akita-work/w22/design.md`, the section "Item 2"; `Replay/SoundDeps.lean`,
 `Replay/SoundFree.lean`, `Replay/SoundPositions.lean`).
 
-- `depsOf_mem`, `depsOf_nested`, `chain_nested`: two keys of the chain `deps20 S point ++ [point]`
+- `depsOf_mem`, `depsOf_nested`, `chain_nested`: two keys of the chain `deps S point ++ [point]`
   are equal, or one is the base of a squeeze inside the events of the other.
 - `Script.stage_base`, `Script.stage_dep`, `Script.stage_nested`: the base of a squeeze inside the
   events of a stage `k` of a proof has the events of a stage `j < k` of the same proof.
 - `Paged.recordAddress_trim`, `Paged.resolveAt_chain`: the addresses of two keys of one chain have
   the same key of each stage that the two have.
 - `Script.stageDigests_subset`, `Script.positions_chain`: the keys of one chain have at most 2
-  different strings in their digest positions. `fresh20`: the hypothesis `fresh` for the public
+  different strings in their digest positions. `fresh`: the hypothesis `fresh` for the public
   input of the assembly. -/
 
 set_option autoImplicit false
@@ -132,8 +132,8 @@ theorem depsOf_nested {events : List Duplex.Event} {a b : Sponge.Base L B C}
     · exact Or.inr (Or.inr deeper)
 
 /-- Two keys of one chain are equal, or one is a key that the other names. -/
-theorem chain_nested {point a b : Sponge.Base L B C} (first : a ∈ deps20 S point ++ [point])
-    (second : b ∈ deps20 S point ++ [point]) : a = b ∨ a ∈ deps20 S b ∨ b ∈ deps20 S a := by
+theorem chain_nested {point a b : Sponge.Base L B C} (first : a ∈ deps S point ++ [point])
+    (second : b ∈ deps S point ++ [point]) : a = b ∨ a ∈ deps S b ∨ b ∈ deps S a := by
   rcases List.mem_append.mp first with early | last
   · rcases List.mem_append.mp second with early' | last'
     · exact depsOf_nested S early early'
@@ -149,7 +149,7 @@ end Deps
 section Fresh
 
 /-- The public input of `resolveAt` in the assembly has a sponge with no event. -/
-theorem fresh20 (pubV : Public) : (pubV.withSponge Duplex.empty).sealed.sponge.events = [] :=
+theorem fresh (pubV : Public) : (pubV.withSponge Duplex.empty).sealed.sponge.events = [] :=
   rfl
 
 end Fresh
@@ -197,7 +197,7 @@ same proof. -/
 theorem stage_dep (erased : pub.ops.toList.map Op.erase = skeleton M.base)
     (bits : M.Bits pub) (ideal : pub.sponge.ideal = some a) (fresh : pub.sponge.events = [])
     {big small : Sponge.Base L B C} {k : ℕ} (stage : M.Stage pub big.events k proof messages)
-    (named : small ∈ deps20 S big) :
+    (named : small ∈ deps S big) :
     ∃ j, j < k ∧ M.Stage pub small.events j proof messages := by
   obtain ⟨before, count, sub, inner, found⟩ := depsOf_mem S named
   exact M.stage_base erased bits ideal fresh stage inner found
@@ -207,7 +207,7 @@ theorem stage_dep (erased : pub.ops.toList.map Op.erase = skeleton M.base)
 theorem stage_nested (erased : pub.ops.toList.map Op.erase = skeleton M.base)
     (bits : M.Bits pub) (ideal : pub.sponge.ideal = some a) (fresh : pub.sponge.events = [])
     {big small : Sponge.Base L B C} {k j : ℕ} (stage : M.Stage pub big.events k proof messages)
-    (named : small ∈ deps20 S big) (own : M.Stage pub small.events j proof' messages') :
+    (named : small ∈ deps S big) (own : M.Stage pub small.events j proof' messages') :
     j < k ∧ small.events = M.eventsAt pub proof messages j ∧
       M.Stage pub small.events j proof messages := by
   obtain ⟨i, lt, moved⟩ := M.stage_dep erased bits ideal fresh stage named
@@ -248,7 +248,7 @@ or the second key has no string. -/
 theorem positions_dep (erased : pub.ops.toList.map Op.erase = skeleton M.base)
     (bits : M.Bits pub) (fresh : pub.sponge.events = [])
     (fs : Sponge.Base L B C → Sponge.Y S C) {small big : Sponge.Base L B C}
-    (named : small ∈ deps20 S big) :
+    (named : small ∈ deps S big) :
     M.positions (D := D) pub fs (.inl small) ⊆ M.positions (D := D) pub fs (.inl big) ∨
       M.positions (D := D) pub fs (.inl big) = [] := by
   have bits' : M.Bits (pub.reideal (some (answerOf fs))) := bits
@@ -274,9 +274,9 @@ theorem positions_chain [DecidableEq (Bytes 32)]
     (erased : pub.ops.toList.map Op.erase = skeleton M.base) (bits : M.Bits pub)
     (fresh : pub.sponge.events = []) (fs : Sponge.Base L B C → Sponge.Y S C)
     (point : Sponge.Base L B C) :
-    ((deps20 S point ++ [point]).flatMap fun key =>
+    ((deps S point ++ [point]).flatMap fun key =>
       M.positions (D := D) pub fs (.inl key)).toFinset.card ≤ 2 := by
-  have total : ∀ a ∈ deps20 S point ++ [point], ∀ b ∈ deps20 S point ++ [point],
+  have total : ∀ a ∈ deps S point ++ [point], ∀ b ∈ deps S point ++ [point],
       M.positions (D := D) pub fs (.inl a) ⊆ M.positions (D := D) pub fs (.inl b) ∨
         M.positions (D := D) pub fs (.inl b) ⊆ M.positions (D := D) pub fs (.inl a) := by
     intro a first b second
@@ -290,9 +290,9 @@ theorem positions_chain [DecidableEq (Bytes 32)]
       · exact Or.inr sub
       · exact Or.inl (by rw [empty]; exact List.nil_subset _)
   obtain ⟨top, -, widest⟩ := exists_widest
-    (fun key => M.positions (D := D) pub fs (.inl key)) (deps20 S point ++ [point])
+    (fun key => M.positions (D := D) pub fs (.inl key)) (deps S point ++ [point])
     (by simp) total
-  have inside : ((deps20 S point ++ [point]).flatMap fun key =>
+  have inside : ((deps S point ++ [point]).flatMap fun key =>
       M.positions (D := D) pub fs (.inl key)).toFinset ⊆
       (M.positions (D := D) pub fs (.inl top)).toFinset := by
     intro string member
@@ -358,7 +358,7 @@ two have. -/
 theorem resolveAt_dep (erased : pub.ops.toList.map Op.erase = skeleton M.base)
     (bits : M.Bits pub) (fresh : pub.sponge.events = []) (total : ℕ)
     (fs : Sponge.Base L B C → Sponge.Y S C) (record : List (Sponge.Str D × Bytes 32))
-    {small big : Sponge.Base L B C} (named : small ∈ deps20 S big)
+    {small big : Sponge.Base L B C} (named : small ∈ deps S big)
     {x y : Address M.Wire total}
     (resolved : M.resolveAt total pub fs record small = some x)
     (resolved' : M.resolveAt total pub fs record big = some y) {level : ℕ}
@@ -380,14 +380,14 @@ theorem resolveAt_dep (erased : pub.ops.toList.map Op.erase = skeleton M.base)
     (recordOf record) total proof messages trimmed trimmed'
 
 /-- The addresses of the keys of one chain are coherent: for one table and one record, the
-addresses of two keys of the chain `deps20 S point ++ [point]` have the same key of each stage
+addresses of two keys of the chain `deps S point ++ [point]` have the same key of each stage
 `level` that the two have (Akita Appendix E.1, (F1): one sponge query settles a chain of nested
 stage inputs of one proof). -/
 theorem resolveAt_chain (erased : pub.ops.toList.map Op.erase = skeleton M.base)
     (bits : M.Bits pub) (fresh : pub.sponge.events = []) (total : ℕ)
     (fs : Sponge.Base L B C → Sponge.Y S C) (record : List (Sponge.Str D × Bytes 32))
     (point : Sponge.Base L B C) {a b : Sponge.Base L B C}
-    (first : a ∈ deps20 S point ++ [point]) (second : b ∈ deps20 S point ++ [point])
+    (first : a ∈ deps S point ++ [point]) (second : b ∈ deps S point ++ [point])
     {x y : Address M.Wire total} (resolved : M.resolveAt total pub fs record a = some x)
     (resolved' : M.resolveAt total pub fs record b = some y) {level : ℕ}
     {u v : Address M.Wire total} (trimmed : x.trim level = some u)

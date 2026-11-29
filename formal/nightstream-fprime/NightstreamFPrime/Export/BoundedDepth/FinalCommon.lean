@@ -1,26 +1,19 @@
 import NightstreamFPrime.Export.BoundedDepth.FinalAkita
 import NightstreamFPrime.Spec.Compression.Akita.Extract.ComposeComplete
-import NightstreamFPrime.Spec.Compression.Akita.Key20Complete
+import NightstreamFPrime.Spec.Compression.Akita.CommonComplete
 import NightstreamFPrime.Spec.Compression.Akita.Extract.RootComplete
-import NightstreamFPrime.Spec.Compression.Akita.Key20Tower
+import NightstreamFPrime.Spec.Compression.Akita.CommonTower
 
-/-! The final verifier over the Akita opening of the schedule file
-`crates/ns-compress/artifacts/key20.aks` (SPEC.md, Algorithm 10; Akita, ePrint 2026/1983, revision
-of 2026-11-23, Theorem 10.17, Proposition 10.44 and Theorem 10.46).
+/-! Shared parts of the final verifier over an Akita opening (SPEC.md, Algorithm 10; Akita, ePrint
+2026/1983, revision of 2026-11-23, Theorem 10.17). `FinalKey30.lean` uses them for `key30.aks`.
 
-`Use` has the conditions of the use of this verifier with the key of `key20.aks`: the claims pass
-the layout of step 5, the key polynomial has 512 blocks, and the opening point of `V` has the zeros
-`laidZeros` of the layout. `sound` is for a setup with `Use`. `Use.points` gives these lengths for
-the points of the Akita opening on each transcript with the conditions `Compose.Ran`.
-
-`complete` states that the verifier `towerAccepts` of `sound` accepts the honest prover: the
-event of `sound` is not empty when the hypotheses of `complete` hold. The honest prover of Π_CCS
-on the fresh instance and the fit conditions of the Akita opening are hypotheses of
-`complete`. -/
+- `instAlgebraZqK` and `instDegree2K`: `K` is an algebra over `Z_q` with the basis of the
+  extension of degree 2. The scope `FinalCommonAlgebra` has the first instance.
+- `laidZeros` has the zeros of the opening point of `V` for the layout of the claims. -/
 
 set_option autoImplicit false
 
-namespace NightstreamFPrime.Export.BoundedDepth.FinalKey20
+namespace NightstreamFPrime.Export.BoundedDepth.FinalCommon
 
 open NightstreamFPrime.Spec.Compression.Akita.Replay (CodeSlot)
 
@@ -39,8 +32,8 @@ open NightstreamFPrime.Lifecycle.PaperAlgebra
 open NightstreamFPrime.Export.BoundedDepth.RunCompleteness
 open NightstreamFPrime.Export.BoundedDepth.FinalVerifier (Mode Claims Premises)
 open NightstreamFPrime.Export.BoundedDepth.FinalAkita
-open Key20 (root level₁ level₂ level₃ level₄ level₅ norm₃ norm₄ norm₅ normTerminal rootVars
-  rootBatch quotientDigits)
+open Common (level₂ level₃ level₄ level₅ norm₅ normTerminal)
+open Key20 (root level₁ norm₃ norm₄ rootVars rootBatch quotientDigits)
 
 attribute [local instance low] Classical.propDecidable
 
@@ -78,14 +71,14 @@ variable {logicalWidth : Nat}
   {key₅ : Key level₅.shape} {openKey₅ : OpeningKey level₅.opening}
   {claim₅ : Wire → TraceClaim level₅.opening K} {block₅ : Fin level₅.shape.blocks → Coord}
   {decode₅ : CodeSlot K → Option (Rq level₅.shape.innerDegree)} {weight₅ : ℕ}
-  {L : Terminal Key20.terminal K Wire Coord (CodeSlot K) total
+  {L : Terminal Common.terminal K Wire Coord (CodeSlot K) total
     (.euclidean normTerminal.operator normTerminal.limit)}
   {commit : Wire → (g : Fin 3) → (root.shape g).Payload} {value : Wire → Fin 3 → K}
   {place : Wire → Fin 3 → List K} {commit₁ : Wire → level₁.shape.Payload}
   {commit₂ : Wire → level₂.shape.Payload} {commit₃ : Wire → level₃.shape.Payload}
   {commit₄ : Wire → level₄.shape.Payload} {commit₅ : Wire → level₅.shape.Payload}
-  {stateOf : Wire → Fin Key20.terminal.blocks → Fin Key20.terminal.innerRank →
-    Rq Key20.terminal.innerDegree}
+  {stateOf : Wire → Fin Common.terminal.blocks → Fin Common.terminal.innerRank →
+    Rq Common.terminal.innerDegree}
 
 /-- The zeros of the opening point of `V` for the layout of the claims: `inverse_vars −
 table_witness_vars` (Rust `inverse_point`, `crates/ns-compress/src/lib.rs`), from
@@ -97,6 +90,6 @@ def laidZeros (setup : FinalVerifier.Setup mode logicalWidth publicFits)
   | .ok l => l.inverseVars - l.spanVars
   | .error _ => 0
 
-scoped[FinalKey20Algebra] attribute [instance] instAlgebraZqK
+scoped[FinalCommonAlgebra] attribute [instance] instAlgebraZqK
 
-end NightstreamFPrime.Export.BoundedDepth.FinalKey20
+end NightstreamFPrime.Export.BoundedDepth.FinalCommon

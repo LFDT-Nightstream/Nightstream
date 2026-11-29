@@ -183,34 +183,34 @@ structure Script extends Stages where
 blocks `Last`. -/
 structure Paged extends Script where
   Wire : Type
-  page : Public → ByteArray → Array Message → (ℕ → Rq Key20.terminal.innerDegree) →
-    Rq Key20.terminal.innerDegree → ℕ → Wire
+  page : Public → ByteArray → Array Message → (ℕ → Rq Common.terminal.innerDegree) →
+    Rq Common.terminal.innerDegree → ℕ → Wire
   page_reideal : ∀ {pub : Public} {proof : ByteArray} {messages : Array Message}
-      {a' : List Duplex.Event → ℕ → ByteArray} (tLast : ℕ → Rq Key20.terminal.innerDegree)
-      (eLast : Rq Key20.terminal.innerDegree) {k : ℕ},
+      {a' : List Duplex.Event → ℕ → ByteArray} (tLast : ℕ → Rq Common.terminal.innerDegree)
+      (eLast : Rq Common.terminal.innerDegree) {k : ℕ},
     stateBefore (pub.reideal (some a')) proof messages (pub.reideal (some a')).ops
         (toScript.stageIndex (pub.reideal (some a')) k) =
       reideal (stateBefore pub proof messages pub.ops (toScript.stageIndex pub k)) (some a') →
     page (pub.reideal (some a')) proof messages tLast eLast k =
       page pub proof messages tLast eLast k
   page_withDigest : ∀ {pub : Public} {digest : ByteArray → ByteArray} {proof : ByteArray}
-      {messages : Array Message} (tLast : ℕ → Rq Key20.terminal.innerDegree)
-      (eLast : Rq Key20.terminal.innerDegree) {k : ℕ},
+      {messages : Array Message} (tLast : ℕ → Rq Common.terminal.innerDegree)
+      (eLast : Rq Common.terminal.innerDegree) {k : ℕ},
     stateBefore (pub.withDigest digest) proof messages (pub.withDigest digest).ops
         (toScript.stageIndex (pub.withDigest digest) k) =
       stateBefore pub proof messages pub.ops (toScript.stageIndex pub k) →
     page (pub.withDigest digest) proof messages tLast eLast k =
       page pub proof messages tLast eLast k
   page_congr : ∀ {pub : Public} {proof : ByteArray} {messages : Array Message}
-      {tLast tLast' : ℕ → Rq Key20.terminal.innerDegree}
-      {eLast eLast' : Rq Key20.terminal.innerDegree} {j : ℕ},
-    (tFirst ≤ j → rowsOf Key20.terminal tLast = rowsOf Key20.terminal tLast') →
+      {tLast tLast' : ℕ → Rq Common.terminal.innerDegree}
+      {eLast eLast' : Rq Common.terminal.innerDegree} {j : ℕ},
+    (tFirst ≤ j → rowsOf Common.terminal tLast = rowsOf Common.terminal tLast') →
     (n - 1 ≤ j → eLast = eLast') →
     page pub proof messages tLast eLast j = page pub proof messages tLast' eLast' j
   address_causal : ∀ {pub : Public} {proof proof' : ByteArray}
       {messages messages' : Array Message} {events : List Duplex.Event} {k : ℕ},
     toScript.Stage pub events k proof messages → toScript.Stage pub events k proof' messages' →
-    ∀ (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree)
+    ∀ (tLast : ℕ → Rq Common.terminal.innerDegree) (eLast : Rq Common.terminal.innerDegree)
       (total : ℕ),
     wireAddress (page pub proof messages tLast eLast) total k =
       wireAddress (page pub proof' messages' tLast eLast) total k
@@ -223,31 +223,31 @@ structure Paged extends Script where
       (channelStart pub)).1 = .ok () →
     (runFrom pub proof' messages' (pub.ops.zipIdx.toList.take (toScript.stageIndex pub k))
       (channelStart pub)).1 = .ok () →
-    ∀ {tLast tLast' : ℕ → Rq Key20.terminal.innerDegree}
-      {eLast eLast' : Rq Key20.terminal.innerDegree},
+    ∀ {tLast tLast' : ℕ → Rq Common.terminal.innerDegree}
+      {eLast eLast' : Rq Common.terminal.innerDegree},
     wireAddress (page pub proof messages tLast eLast) total k =
       wireAddress (page pub proof' messages' tLast' eLast') total k →
     toScript.eventsAt pub proof messages k = toScript.eventsAt pub proof' messages' k
-  Last : Public → ByteArray → Array Message → (ℕ → Rq Key20.terminal.innerDegree) →
-    Rq Key20.terminal.innerDegree → Prop
+  Last : Public → ByteArray → Array Message → (ℕ → Rq Common.terminal.innerDegree) →
+    Rq Common.terminal.innerDegree → Prop
   digests_asked : ∀ {L B C S D : ℕ} (pub : Public) (proof : ByteArray)
       (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32)
       {messages : Array Message} {rest : ℕ}, Fits pub.layout →
     verifyProof (pub.withOracles fs hash) proof = .verdict .accept →
     decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest) →
-    ∀ (fits : 4128 ≤ D) {tLast : ℕ → Rq Key20.terminal.innerDegree}
-      {eLast : Rq Key20.terminal.innerDegree},
+    ∀ (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
+      {eLast : Rq Common.terminal.innerDegree},
     Last (pub.withOracles fs hash).sealed proof messages tLast eLast →
-    Sum.inr (strOf (eInput eLast) ((size_eInput20 eLast).trans_le
+    Sum.inr (strOf (eInput eLast) ((size_eInput_terminal eLast).trans_le
         (Nat.le_trans (by decide) fits))) ∈ (verifierRun pub proof).trace fs hash ∧
-      Sum.inr (strOf (tInput Key20.terminal tLast) ((size_tInput20 tLast).trans_le fits)) ∈
+      Sum.inr (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈
         (verifierRun pub proof).trace fs hash
   digest_of_last : ∀ {pub : Public} {proof : ByteArray} {messages : Array Message},
     Fits pub.layout → runProof pub proof = .verdict .accept →
-    ∀ {tLast : ℕ → Rq Key20.terminal.innerDegree} {eLast : Rq Key20.terminal.innerDegree},
+    ∀ {tLast : ℕ → Rq Common.terminal.innerDegree} {eLast : Rq Common.terminal.innerDegree},
     Last pub proof messages tLast eLast →
     (∀ k, tFirst ≤ k →
-      pub.digest (tInput Key20.terminal tLast) = toScript.tDigestAt pub proof messages k) ∧
+      pub.digest (tInput Common.terminal tLast) = toScript.tDigestAt pub proof messages k) ∧
       ∀ k, n - 1 ≤ k → pub.digest (eInput eLast) = toScript.eDigestAt pub proof messages k
 
 /-- A schedule for the game layer of Akita Lemma 10.47: a stage table with its script facts, its
@@ -286,7 +286,7 @@ structure Model (E : Type) [Fintype E] [Nonempty E] (Coord : Type) [Fintype Coor
       {messages : Array Message} {rest : ℕ},
     verifyProof ((pub.withSponge sponge).withDigest digest) proof = .verdict .accept →
     decode pub.ops proof = .ok (messages, rest) →
-    ∃ (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree),
+    ∃ (tLast : ℕ → Rq Common.terminal.innerDegree) (eLast : Rq Common.terminal.innerDegree),
       Last ((pub.withSponge sponge).withDigest digest).sealed proof messages tLast eLast
   readings_of_coupled : ∀ [DecidableEq E] {pub : Public} {blocks : Blocks} {total : ℕ},
     Hyp pub blocks total → Fits pub.layout →
@@ -312,8 +312,8 @@ structure Model (E : Type) [Fintype E] [Nonempty E] (Coord : Type) [Fintype Coor
     (∀ table,
       verifyProof ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table) =
         .verdict .accept → good table →
-      ∃ (messages : Array Message) (rest : ℕ) (tLast : ℕ → Rq Key20.terminal.innerDegree)
-        (eLast : Rq Key20.terminal.innerDegree) (answer : List Duplex.Event → ℕ → ByteArray),
+      ∃ (messages : Array Message) (rest : ℕ) (tLast : ℕ → Rq Common.terminal.innerDegree)
+        (eLast : Rq Common.terminal.innerDegree) (answer : List Duplex.Event → ℕ → ByteArray),
         decode pub.ops (bytes table) = .ok (messages, rest) ∧
         (sponge table).ideal = some answer ∧
         Last ((pub.withSponge (sponge table)).withDigest (digest table)).sealed (bytes table)
@@ -455,12 +455,12 @@ section Address
 
 /-- The key of the stage `k`: the pages `0, …, k`. -/
 noncomputable def addressAt (pub : Public) (proof : ByteArray) (messages : Array Message)
-    (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree)
+    (tLast : ℕ → Rq Common.terminal.innerDegree) (eLast : Rq Common.terminal.innerDegree)
     (total k : ℕ) : Address M.Wire total :=
   wireAddress (M.page pub proof messages tLast eLast) total k
 
 variable {pub : Public} {proof : ByteArray} {messages : Array Message}
-  {tLast tLast' : ℕ → Rq Key20.terminal.innerDegree} {eLast eLast' : Rq Key20.terminal.innerDegree}
+  {tLast tLast' : ℕ → Rq Common.terminal.innerDegree} {eLast eLast' : Rq Common.terminal.innerDegree}
 
 theorem length_addressAt {total k : ℕ} (le : k ≤ total) :
     (M.addressAt pub proof messages tLast eLast total k).rest.length = k := by
@@ -479,7 +479,7 @@ theorem addressAt_take {k j : ℕ} (le : j ≤ k) (total : ℕ) :
 /-- The key of the stage `k` reads the last block of `t` only for `tFirst ≤ k`, and the last
 block of `e` only for `n - 1 ≤ k`. -/
 theorem addressAt_congr {k : ℕ}
-    (rows : M.tFirst ≤ k → rowsOf Key20.terminal tLast = rowsOf Key20.terminal tLast')
+    (rows : M.tFirst ≤ k → rowsOf Common.terminal tLast = rowsOf Common.terminal tLast')
     (block : M.n - 1 ≤ k → eLast = eLast') (total : ℕ) :
     M.addressAt pub proof messages tLast eLast total k =
       M.addressAt pub proof messages tLast' eLast' total k :=

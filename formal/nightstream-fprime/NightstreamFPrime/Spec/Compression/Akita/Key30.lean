@@ -1,4 +1,4 @@
-import NightstreamFPrime.Spec.Compression.Akita.Key20
+import NightstreamFPrime.Spec.Compression.Akita.Common
 
 /-! The numbers of the schedule file `crates/ns-compress/artifacts/key30.aks`, the file of the key
 of `2^19` blocks (Akita, ePrint 2026/1983, revision of 2026-11-23, (28), (53), (55), (69), (75),
@@ -19,7 +19,7 @@ number that the file holds with the file.
   (Akita (49)).
 - A quotient has `⌈64/3⌉ = 22` digits at the root and `64/4 = 16` digits at the levels 1 to 3
   (`quotientDigits₀`, `quotientDigits`). The numbers that the file does not hold are those of
-  `Key20.lean`.
+  `Common.lean`.
 - `covers`: `q ≤ 8^22` and `q ≤ 16^16`, which are the hypothesis `covers` of `liftedFold_winsTo`
   at the root and at the levels 1 to 3. The Akita code uses the residues
   `[−8·Σ_u 16^u, 7·Σ_u 16^u]` at the levels 1 to 3, and `lift` gives these residues.
@@ -34,7 +34,7 @@ namespace NightstreamFPrime.Spec.Compression.Akita
 
 namespace Key30
 
-open Key20 (maps Squared)
+open Common (maps Squared)
 
 /-- The numbers of a row of `key30.aks` that the other row does not have: the count of variables
 of `W`, its block length at the root, the live blocks at levels 1 to 3, and the squared norm cap at level 5. -/
@@ -158,7 +158,7 @@ def level₁ : Batch (Fin 2) where
   chain := some (maps 256)
 
 /-- Level 2, with coefficient packing in the subring of degree 64. -/
-def level₂ : Key20.Level where
+def level₂ : Common.Level where
   shape := {
     innerDegree := 128, outerDegree := 128, divides := ⟨1, rfl⟩, blocks := r.blocks₂
     blockLength := 2048, sourceBase := 16, sourceDigits := 1, innerRank := 6, openingBase := 16
@@ -172,7 +172,7 @@ def level₂ : Key20.Level where
   batch := 4
 
 /-- Level 3, with coefficient packing in the subring of degree 64. -/
-def level₃ : Key20.Level where
+def level₃ : Common.Level where
   shape := {
     innerDegree := 128, outerDegree := 128, divides := ⟨1, rfl⟩, blocks := r.blocks₃
     blockLength := 512, sourceBase := 16, sourceDigits := 1, innerRank := 5, openingBase := 16
@@ -186,7 +186,7 @@ def level₃ : Key20.Level where
   batch := 4
 
 /-- Level 4, with evaluation trace and the coefficient norm. -/
-def level₄ : Key20.Level where
+def level₄ : Common.Level where
   shape := {
     innerDegree := 128, outerDegree := 128, divides := ⟨1, rfl⟩, blocks := 8
     blockLength := 512, sourceBase := 16, sourceDigits := 1, innerRank := 4, openingBase := 32
@@ -200,19 +200,19 @@ def level₄ : Key20.Level where
   batch := 4
 
 /-- Level 5: the shape, the opening and the descriptor of the level 4 of `key20.aks`. -/
-def level₅ : Key20.Level := Key20.level₄
+def level₅ : Common.Level := Common.level₄
 
 /-- Level 6: the numbers of the level 5 of `key20.aks`. -/
-def level₆ : Key20.Level := Key20.level₅
+def level₆ : Common.Level := Common.level₅
 
 /-- The shape of the terminal: that of `key20.aks`. -/
-def terminal : Shape := Key20.terminal
+def terminal : Shape := Common.terminal
 
 def norm₅ : Squared := ⟨18, r.cap₅, 15⟩
 
-def norm₆ : Squared := Key20.norm₅
+def norm₆ : Squared := Common.norm₅
 
-def normTerminal : Squared := Key20.normTerminal
+def normTerminal : Squared := Common.normTerminal
 
 /-- `μ` of the root: the count of variables of the table of the witness group of level 1. -/
 def rootVars : ℕ := 28

@@ -65,7 +65,7 @@ theorem key30_segments : ∀ r ∈ Key30.rows,
 /-- The folds 4 to 6 of `layout30 r` (the receivers `L'` after the levels `L`): one group,
 evaluation trace with the rounds `L.tail` and the degree of `L'`, and the shapes of `L'`. -/
 theorem layout30_receiver {r : Key30.Row} (member : r ∈ Key30.rows) {zMax rice level : ℕ}
-    {L L' : Key20.Level} {F : Fold}
+    {L L' : Common.Level} {F : Fold}
     (pair : (level, L, L') ∈ [(3, Key30.level₃ r, Key30.level₄),
       (4, Key30.level₄, Key30.level₅), (5, Key30.level₅, Key30.level₆)])
     (fold : (layout30 r zMax rice).folds[level + 1]? = some F) :
@@ -105,7 +105,7 @@ value `v_W` of the level `level` and the payload of the words `next_witness` of 
 `level`. No tensor reduction is between the two folds. -/
 theorem key30_packLink_before {r : Key30.Row} (member : r ∈ Key30.rows) {zMax rice : ℕ}
     {messages : Array Message} (aligned : ReadsAligned messages ops.zipIdx.toList 0)
-    {level c p o c' : ℕ} {L' : Key20.Level} {G : Fold}
+    {level c p o c' : ℕ} {L' : Common.Level} {G : Fold}
     (pair : (level, L') ∈ [(1, Key30.level₂ r), (2, Key30.level₃ r)])
     (before : (runFrom pub proof messages (ops.zipIdx.toList.take c') (channelStart pub)).1 =
       .ok ())
@@ -186,7 +186,7 @@ theorem verifyProof_key30_packLink {r : Key30.Row} (member : r ∈ Key30.rows) {
     (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full)
     (accepted : runProof pub proof = .verdict .accept) {messages : Array Message} {rest : ℕ}
     (decoded : decode ops proof = .ok (messages, rest)) {level c p o c' : ℕ}
-    {L' : Key20.Level} {G : Fold}
+    {L' : Common.Level} {G : Fold}
     (pair : (level, L') ∈ [(1, Key30.level₂ r), (2, Key30.level₃ r)])
     (sender : (layout30 r zMax rice).folds[level]? = some G)
     (game : gameShape (ops.zipIdx.toList.take c) level G = true)
@@ -376,7 +376,7 @@ theorem verifyProof_key30_traceSq_tensored {r : Key30.Row} (member : r ∈ Key30
     (ends : endsFit ops.zipIdx.toList = true) {full : Array Fq}
     (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full)
     (accepted : runProof pub proof = .verdict .accept) {messages : Array Message} {rest : ℕ}
-    (decoded : decode ops proof = .ok (messages, rest)) {level : ℕ} {L : Key20.Level}
+    (decoded : decode ops proof = .ok (messages, rest)) {level : ℕ} {L : Common.Level}
     (sender : (level, L) ∈ [(5, Key30.level₅), (6, Key30.level₆)])
     {c : ℕ} {key : Key} {F : Fold} (at_ : ops[c]? = some (.check key (.fused level F)))
     (fold : (layout30 r zMax rice).folds[level]? = some F) {i a e : ℕ}
@@ -437,7 +437,7 @@ point, the factor `θ`, the final claim `ṽ` and the payload of the words `next
 level `level`. -/
 theorem key30_traceLink_before {r : Key30.Row} (member : r ∈ Key30.rows) {zMax rice : ℕ}
     {messages : Array Message} (aligned : ReadsAligned messages ops.zipIdx.toList 0)
-    {level t c' : ℕ} {key : Key} {L L' : Key20.Level}
+    {level t c' : ℕ} {key : Key} {L L' : Common.Level}
     (pair : (level, L, L') ∈ [(3, Key30.level₃ r, Key30.level₄),
       (4, Key30.level₄, Key30.level₅), (5, Key30.level₅, Key30.level₆)])
     (shape : roundsAt (ops.zipIdx.toList.take t) ⟨level + 1, "tensor.sumcheck", none⟩ L.tail 2 =
@@ -501,7 +501,7 @@ theorem verifyProof_key30_traceLink {r : Key30.Row} (member : r ∈ Key30.rows) 
     (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full)
     (accepted : runProof pub proof = .verdict .accept) {messages : Array Message} {rest : ℕ}
     (decoded : decode ops proof = .ok (messages, rest)) {level t c' : ℕ} {key : Key}
-    {L L' : Key20.Level}
+    {L L' : Common.Level}
     (pair : (level, L, L') ∈ [(3, Key30.level₃ r, Key30.level₄),
       (4, Key30.level₄, Key30.level₅), (5, Key30.level₅, Key30.level₆)])
     (at_ : ops[t]? = some (.check key (.tensor (level + 1) L.tail ⟨level, "fused.point", none⟩

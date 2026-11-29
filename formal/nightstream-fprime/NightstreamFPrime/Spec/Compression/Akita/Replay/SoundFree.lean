@@ -296,7 +296,7 @@ theorem stagePage_reideal (ideal : pub.sponge.ideal = some a) {j k : ℕ} (le : 
     (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (M.stageIndex pub k))
       (channelStart pub)).1 = .ok ())
     (agree : AgreeOn (M.eventsAt pub proof messages k) a a')
-    (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree) :
+    (tLast : ℕ → Rq Common.terminal.innerDegree) (eLast : Rq Common.terminal.innerDegree) :
     M.page (pub.reideal (some a')) proof messages tLast eLast j =
       M.page pub proof messages tLast eLast j :=
   M.page_reideal tLast eLast (stateBefore_reideal proof messages ideal _
@@ -309,7 +309,7 @@ theorem addressAt_reideal (ideal : pub.sponge.ideal = some a) {k : ℕ} (inside 
     (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (M.stageIndex pub k))
       (channelStart pub)).1 = .ok ())
     (agree : AgreeOn (M.eventsAt pub proof messages k) a a')
-    (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree)
+    (tLast : ℕ → Rq Common.terminal.innerDegree) (eLast : Rq Common.terminal.innerDegree)
     (total : ℕ) :
     M.addressAt (pub.reideal (some a')) proof messages tLast eLast total k =
       M.addressAt pub proof messages tLast eLast total k := by
@@ -377,11 +377,11 @@ theorem resolve_eq (bits : M.Bits pub) {k : ℕ} (inside : k < M.n) {rest : ℕ}
     (decoded : decode pub.ops proof = .ok (messages, rest))
     (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (M.stageIndex pub k))
       (channelStart pub)).1 = .ok ())
-    {record : List (ByteArray × ByteArray)} {tLast : ℕ → Rq Key20.terminal.innerDegree}
-    {eLast : Rq Key20.terminal.innerDegree}
-    (tListed : M.tFirst ≤ k → (tInput Key20.terminal tLast, M.tDigestAt pub proof messages k) ∈ record ∧
+    {record : List (ByteArray × ByteArray)} {tLast : ℕ → Rq Common.terminal.innerDegree}
+    {eLast : Rq Common.terminal.innerDegree}
+    (tListed : M.tFirst ≤ k → (tInput Common.terminal tLast, M.tDigestAt pub proof messages k) ∈ record ∧
       ∀ input, (input, M.tDigestAt pub proof messages k) ∈ record →
-        input = tInput Key20.terminal tLast)
+        input = tInput Common.terminal tLast)
     (eListed : (M.n - 1) ≤ k → (eInput eLast, M.eDigestAt pub proof messages k) ∈ record ∧
       ∀ input, (input, M.eDigestAt pub proof messages k) ∈ record → input = eInput eLast)
     (total : ℕ) :
@@ -397,8 +397,8 @@ theorem resolve_eq (bits : M.Bits pub) {k : ℕ} (inside : k < M.n) {rest : ℕ}
 decoded messages, whose run has no stop before the work of this stage, for the last blocks
 `tLast` and `eLast`. -/
 def Presented {total : ℕ} (pub : Public) (address : Address M.Wire total)
-    (proof : ByteArray) (messages : Array Message) (tLast : ℕ → Rq Key20.terminal.innerDegree)
-    (eLast : Rq Key20.terminal.innerDegree) : Prop :=
+    (proof : ByteArray) (messages : Array Message) (tLast : ℕ → Rq Common.terminal.innerDegree)
+    (eLast : Rq Common.terminal.innerDegree) : Prop :=
   address.rest.length < M.n ∧ (∃ rest, decode pub.ops proof = .ok (messages, rest)) ∧
     (runFrom pub proof messages
       (pub.ops.zipIdx.toList.take (M.stageIndex pub address.rest.length))
@@ -411,8 +411,8 @@ the stage `address.rest.length` of a chosen proof that has the key `address` for
 blocks, and no event when no such proof exists. -/
 noncomputable def back {total : ℕ} (pub : Public) (address : Address M.Wire total) :
     List Duplex.Event :=
-  if found : ∃ run : ByteArray × Array Message × (ℕ → Rq Key20.terminal.innerDegree) ×
-      Rq Key20.terminal.innerDegree,
+  if found : ∃ run : ByteArray × Array Message × (ℕ → Rq Common.terminal.innerDegree) ×
+      Rq Common.terminal.innerDegree,
       M.Presented pub address run.1 run.2.1 run.2.2.1 run.2.2.2 then
     M.eventsAt pub (Classical.choose found).1 (Classical.choose found).2.1 address.rest.length
   else []
@@ -436,8 +436,8 @@ theorem resolves (erased : pub.ops.toList.map Op.erase = skeleton M.base) {total
     subst built
     have length : (M.recordAddress pub record total k proof messages).rest.length = k :=
       M.length_addressAt (by omega)
-    have presented : ∃ run : ByteArray × Array Message × (ℕ → Rq Key20.terminal.innerDegree) ×
-        Rq Key20.terminal.innerDegree,
+    have presented : ∃ run : ByteArray × Array Message × (ℕ → Rq Common.terminal.innerDegree) ×
+        Rq Common.terminal.innerDegree,
         M.Presented pub (M.recordAddress pub record total k proof messages)
           run.1 run.2.1 run.2.2.1 run.2.2.2 := by
       refine ⟨(proof, messages, tFound record (M.tDigestAt pub proof messages k),
@@ -486,7 +486,7 @@ one with the answers `a` and one with the answers `a'`, have the same key of thi
 theorem addressAt_of_events (ideal : pub.sponge.ideal = some a) {events : List Duplex.Event}
     {k : ℕ} (agree : AgreeOn events a a') (stage : M.Stage pub events k proof messages)
     (stage' : M.Stage (pub.reideal (some a')) events k proof' messages')
-    (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree)
+    (tLast : ℕ → Rq Common.terminal.innerDegree) (eLast : Rq Common.terminal.innerDegree)
     (total : ℕ) :
     M.addressAt (pub.reideal (some a')) proof' messages' tLast eLast total k =
       M.addressAt pub proof messages tLast eLast total k := by
@@ -509,8 +509,8 @@ theorem eventsAt_of_address (erased : pub.ops.toList.map Op.erase = skeleton M.b
       (pub.ops.zipIdx.toList.take (M.stageIndex pub k))
       (channelStart (pub.reideal (some a')))).1 = .ok ())
     (agree : AgreeOn (M.eventsAt (pub.reideal (some a')) proof' messages' k) a a')
-    {tLast tLast' : ℕ → Rq Key20.terminal.innerDegree}
-    {eLast eLast' : Rq Key20.terminal.innerDegree}
+    {tLast tLast' : ℕ → Rq Common.terminal.innerDegree}
+    {eLast eLast' : Rq Common.terminal.innerDegree}
     (same : M.addressAt pub proof messages tLast eLast total k =
       M.addressAt (pub.reideal (some a')) proof' messages' tLast' eLast' total k) :
     M.eventsAt pub proof messages k = M.eventsAt (pub.reideal (some a')) proof' messages' k := by
@@ -573,12 +573,12 @@ theorem resolveWith_eq (bits : M.Bits pub) {k : ℕ} (inside : k < M.n) {rest : 
       (pub.ops.zipIdx.toList.take (M.stageIndex pub k))
       (channelStart (pub.reideal (some a')))).1 = .ok ())
     (agree : AgreeOn (M.eventsAt (pub.reideal (some a')) proof messages k) a a')
-    {record : List (ByteArray × ByteArray)} {tLast : ℕ → Rq Key20.terminal.innerDegree}
-    {eLast : Rq Key20.terminal.innerDegree}
+    {record : List (ByteArray × ByteArray)} {tLast : ℕ → Rq Common.terminal.innerDegree}
+    {eLast : Rq Common.terminal.innerDegree}
     (tListed : M.tFirst ≤ k →
-      (tInput Key20.terminal tLast, M.tDigestAt (pub.reideal (some a')) proof messages k) ∈ record ∧
+      (tInput Common.terminal tLast, M.tDigestAt (pub.reideal (some a')) proof messages k) ∈ record ∧
       ∀ input, (input, M.tDigestAt (pub.reideal (some a')) proof messages k) ∈ record →
-        input = tInput Key20.terminal tLast)
+        input = tInput Common.terminal tLast)
     (eListed : (M.n - 1) ≤ k →
       (eInput eLast, M.eDigestAt (pub.reideal (some a')) proof messages k) ∈ record ∧
       ∀ input, (input, M.eDigestAt (pub.reideal (some a')) proof messages k) ∈ record →

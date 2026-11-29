@@ -9,8 +9,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundGame
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.mem_depsOf
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.depsOf_closed
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.length_depsOf
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.deps20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.deps20_closed
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.deps
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.deps_closed
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.startsAbsorb
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stageCount
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stageCount_absorbs
@@ -34,6 +34,6 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundGame
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Digest.Run.answered_same
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Digest.Run.closed_alike
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Simulate.expect_le_const
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.game20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.game20_eval
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.game20_trace
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.game
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.game_eval
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.game_trace

@@ -7,7 +7,7 @@ each stage presents the bytes, and the verifier of the tower accepts it (Akita r
 `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Theorem 10.17, Lemma 10.47 and
 Section 10.3; `docs/akita-work/w22/key30-plan.md`, phase P5; `Replay/Readings30Tower.lean`,
 `Replay/Page30.lean`, `Replay/Reads30.lean`, `Replay/Cells30.lean`;
-`Replay/JoinStagePage.lean` has the forms for `key20.aks`).
+`Replay/JoinStagePage.lean` has the shared parts).
 
 - `stagePage30_cells`, `stagePage30_nonce`, `stagePage30_root`, `stagePage30_off`,
   `stagePage30_levels`, `stagePage30_state`, `stagePage30_partials`: the parts of a page
@@ -253,15 +253,15 @@ variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree
   (o : Key30.Tower r member E (Key30.Wire r E) Coord total) (shared : o.Shared)
 
 local notation "code₂" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₂ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₂ r)))))
 
 local notation "code₃" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₃ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₃ r)))))
 
 local notation "code₄" =>
-  (CodeSlot.open Key20.open128 Key20.open128_fits :
+  (CodeSlot.open Common.open128 Common.open128_fits :
     CodeSlot E → Option (Rq Key30.level₄.shape.innerDegree))
 
 local notation "code₅" =>
@@ -286,19 +286,19 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak o.key₁ o.openKey₁ _ 0 o.reference ω)
 
 local notation "second" =>
-  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Key20.Level.vars (Key30.level₂ r))
+  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Common.Level.vars (Key30.level₂ r))
     (And.left (Key30.level₂_sized r member)) Key30.quotientDigits
-    (And.left (And.right (Key30.level₂_sized r member))) (Key20.Level.batch (Key30.level₂ r))
+    (And.left (And.right (Key30.level₂_sized r member))) (Common.Level.batch (Key30.level₂ r))
     (And.left (And.right (And.right (Key30.level₂_sized r member)))) o.block₂ code₂
     Extract.Page.read 51 (Tier.finish first)
 
 local notation "third" =>
   Tier.tensored (Extract.liftFold o.β₃ o.key₃ o.openKey₃ o.claim₃
-    (Key20.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
+    (Common.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
     Key30.quotientDigits (And.left (And.right (Key30.level₃_sized r member)))
-    (Key20.Level.batch (Key30.level₃ r))
+    (Common.Level.batch (Key30.level₃ r))
     (And.left (And.right (And.right (Key30.level₃_sized r member)))) o.block₃ code₃
-    Extract.Page.read 51 (Tier.finish second)) (Key20.Level.tail (Key30.level₃ r))
+    Extract.Page.read 51 (Tier.finish second)) (Common.Level.tail (Key30.level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (Extract.committedTrace (fold := Key30.level₄.fold) o.key₄ o.openKey₄ o.claim₄
@@ -311,8 +311,8 @@ local notation "fifth" =>
     Key30.level₅.vars (And.left (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))
     Key30.level₅.batch
     (And.left (And.right (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))) o.block₅ code₅
-    Extract.Page.read 53 (Key20.Squared.operator (Key30.norm₅ r))
-    (Key20.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
+    Extract.Page.read 53 (Common.Squared.operator (Key30.norm₅ r))
+    (Common.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (Extract.committedTraceSq (fold := Key30.level₆.fold) o.key₆ o.openKey₆ o.claim₆
@@ -369,15 +369,15 @@ theorem presentsAt30_of_agrees {zMax rice : ℕ} (layout : pub.layout = layout30
       (path30 r pub proof messages E 3) 0 point :=
     Tier.shows_of_agrees30 rfl member layout accepted terminalSetup decoded 3
       (by rw [started₃]; rfl) (by rw [finished₃, lengths 3]; rfl) cells agrees.level₃
-  have level₄ : Tier.Shows (fourth) (challengeTrace20 pub proof messages 4 Key30.level₄)
+  have level₄ : Tier.Shows (fourth) (challengeTrace pub proof messages 4 Key30.level₄)
       (path30 r pub proof messages E 4) 0 point :=
     Tier.shows_of_agrees30 rfl member layout accepted terminalSetup decoded 4
       (by rw [started₄]; rfl) (by rw [finished₄, lengths 4]; rfl) cells agrees.level₄
-  have level₅ : Tier.Shows (fifth) (challengeTrace20 pub proof messages 5 Key30.level₅)
+  have level₅ : Tier.Shows (fifth) (challengeTrace pub proof messages 5 Key30.level₅)
       (path30 r pub proof messages E 5) 0 point :=
     Tier.shows_of_agrees30 rfl member layout accepted terminalSetup decoded 5
       (by rw [started₅]; rfl) (by rw [finished₅, lengths 5]; rfl) cells agrees.level₅
-  have level₆ : Tier.Shows (sixth) (challengeTrace20 pub proof messages 6 Key30.level₆)
+  have level₆ : Tier.Shows (sixth) (challengeTrace pub proof messages 6 Key30.level₆)
       (path30 r pub proof messages E 6) 0 point :=
     Tier.shows_of_agrees30 rfl member layout accepted terminalSetup decoded 6
       (by rw [started₆]; rfl) (by rw [finished₆, lengths 6]; rfl) cells agrees.level₆

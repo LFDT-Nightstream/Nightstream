@@ -19,7 +19,7 @@ decoders of the code on it.
 - `CodeSlot.kept64` and `CodeSlot.kept128` are `slotDecode` of the element of `Fill` of a filtered
   family. Their challenges are the members of the family that pass the filter of the code
   (`kept64_mem`, `kept64_surjective`). The slot probability is at most `1/|Kept G|`, and with
-  `Key20.Kept` at most `2^-128` and `1/q²`, and each slot decodes.
+  `Common.Kept` at most `2^-128` and `1/q²`, and each slot decodes.
 - `slotDecode_mk`: `slotDecode` does not read the fields `coordinates` and `ring` of a group. -/
 
 set_option autoImplicit false
@@ -289,8 +289,8 @@ section Kept
 
 variable {E : Type}
 
-/-- With `Key20.Kept` both filtered families of the code have an accepted word. -/
-theorem kept_nonempty (kept : Key20.Kept) :
+/-- With `Common.Kept` both filtered families of the code have an accepted word. -/
+theorem kept_nonempty (kept : Common.Kept) :
     Nonempty (Kept filtered64) ∧ Nonempty (Kept filtered128) :=
   ⟨Nat.card_pos_iff.mp ((Nat.two_pow_pos 128).trans_le (kept_slots kept 0 64).1) |>.1,
     Nat.card_pos_iff.mp ((Nat.two_pow_pos 128).trans_le (kept_slots kept 0 128).2) |>.1⟩
@@ -321,13 +321,13 @@ theorem kept128_surjective [Nonempty E] {x : Rq 128} (inside : x ∈ SparseFamil
   obtain ⟨f, found⟩ := Fill.decode_surjective (G := filtered128) rfl inside kept
   exact ⟨(Classical.arbitrary E, Classical.arbitrary _, Classical.arbitrary _, f), found⟩
 
-/-- With `Key20.Kept` each slot decodes by `CodeSlot.kept64`. -/
-theorem kept64_isSome (kept : Key20.Kept) (s : CodeSlot E) : (CodeSlot.kept64 s).isSome :=
+/-- With `Common.Kept` each slot decodes by `CodeSlot.kept64`. -/
+theorem kept64_isSome (kept : Common.Kept) (s : CodeSlot E) : (CodeSlot.kept64 s).isSome :=
   have := (kept_nonempty kept).1
   Fill.decode_isSome _
 
-/-- With `Key20.Kept` each slot decodes by `CodeSlot.kept128`. -/
-theorem kept128_isSome (kept : Key20.Kept) (s : CodeSlot E) : (CodeSlot.kept128 s).isSome :=
+/-- With `Common.Kept` each slot decodes by `CodeSlot.kept128`. -/
+theorem kept128_isSome (kept : Common.Kept) (s : CodeSlot E) : (CodeSlot.kept128 s).isSome :=
   have := (kept_nonempty kept).2
   Fill.decode_isSome _
 
@@ -345,25 +345,25 @@ theorem slotChance_kept128 :
   (slotChance_comp_le (Fill.decode filtered128) (fun s : CodeSlot E => s.2.2.2)
     card_kept128_fibre).trans slotChance_fill
 
-/-- With `Key20.Kept` the slot probability of `CodeSlot.kept64` is at most `2^-128`. -/
-theorem slotChance_kept64_le (kept : Key20.Kept) :
+/-- With `Common.Kept` the slot probability of `CodeSlot.kept64` is at most `2^-128`. -/
+theorem slotChance_kept64_le (kept : Common.Kept) :
     slotChance (CodeSlot.kept64 (E := E)) ≤ 1 / 2 ^ 128 :=
   slotChance_kept64.trans (one_div_le_one_div_of_le (by positivity)
     (by exact_mod_cast (kept_slots kept 0 64).1))
 
-/-- With `Key20.Kept` the slot probability of `CodeSlot.kept128` is at most `2^-128`. -/
-theorem slotChance_kept128_le (kept : Key20.Kept) :
+/-- With `Common.Kept` the slot probability of `CodeSlot.kept128` is at most `2^-128`. -/
+theorem slotChance_kept128_le (kept : Common.Kept) :
     slotChance (CodeSlot.kept128 (E := E)) ≤ 1 / 2 ^ 128 :=
   slotChance_kept128.trans (one_div_le_one_div_of_le (by positivity)
     (by exact_mod_cast (kept_slots kept 0 128).2))
 
-/-- With `Key20.Kept` the slot probability of `CodeSlot.kept64` is at most `1/q²`. -/
-theorem slotChance_kept64_field (kept : Key20.Kept) :
+/-- With `Common.Kept` the slot probability of `CodeSlot.kept64` is at most `1/q²`. -/
+theorem slotChance_kept64_field (kept : Common.Kept) :
     slotChance (CodeSlot.kept64 (E := E)) ≤ 1 / (fieldModulus : ℝ) ^ 2 :=
   (slotChance_kept64_le kept).trans pow_le_field
 
-/-- With `Key20.Kept` the slot probability of `CodeSlot.kept128` is at most `1/q²`. -/
-theorem slotChance_kept128_field (kept : Key20.Kept) :
+/-- With `Common.Kept` the slot probability of `CodeSlot.kept128` is at most `1/q²`. -/
+theorem slotChance_kept128_field (kept : Common.Kept) :
     slotChance (CodeSlot.kept128 (E := E)) ≤ 1 / (fieldModulus : ℝ) ^ 2 :=
   (slotChance_kept128_le kept).trans pow_le_field
 

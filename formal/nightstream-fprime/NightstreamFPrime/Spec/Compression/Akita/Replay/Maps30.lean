@@ -4,7 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.StageMaps
 /-! The stage maps of the opening of the two rows of `key30.aks` on the answer type of the finite
 sponge (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2
 `[KECCAK]`, (136), (146) and Lemma 10.47; `docs/akita-work/w22/key30-plan.md`, phase P5;
-`Replay/StageMaps.lean` has the forms for `key20.aks`).
+`Replay/StageMaps.lean` has the shared parts).
 
 - `Stages.draw T k` is the field draw of the stage `k` as a `Draw`: one value at the position
   `offset`, or the first values of a key.
@@ -183,10 +183,10 @@ variable {E : Type} [Field E] [Fintype E] [Algebra Zq E] [Degree2 E]
 local notation "Reply" => (Option Coord → CodeSlot E)
 
 local notation "open64" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits : CodeSlot E → Option (Rq 64))
+  (CodeSlot.open Common.open64 Common.open64_fits : CodeSlot E → Option (Rq 64))
 
 local notation "open128" =>
-  (CodeSlot.open Key20.open128 Key20.open128_fits : CodeSlot E → Option (Rq 128))
+  (CodeSlot.open Common.open128 Common.open128_fits : CodeSlot E → Option (Rq 128))
 
 local notation "kept64" => (CodeSlot.kept64 : CodeSlot E → Option (Rq 64))
 
@@ -264,8 +264,8 @@ theorem exists_stage30 (k : ℕ) :
   by_cases here : k = 1
   · obtain ⟨φ, fibres, folds⟩ := exists_foldsMap (S := S) (C := C)
       (stage_folds_open (E := E) (fun g => ((Key30.root r).shape g).blocks)
-        (fun g => ((Key30.root r).shape g).innerDegree) (fun _ : Fin 3 => Key20.open128)
-        (fun _ => Key20.open128_fits) (fun _ => rfl) (fun _ => by decide) le
+        (fun g => ((Key30.root r).shape g).innerDegree) (fun _ : Fin 3 => Common.open128)
+        (fun _ => Common.open128_fits) (fun _ => rfl) (fun _ => by decide) le
         (fun g i => block ⟨g, i⟩) (fun x x' same => injective same)) three le8
       fun g => Nat.le_trans (bytes g) sizes
     exact ⟨φ, fibres,
@@ -276,8 +276,8 @@ theorem exists_stage30 (k : ℕ) :
   by_cases here : k = 87
   · obtain ⟨φ, fibres, folds⟩ := exists_foldsMap (S := S) (C := C)
       (stage_folds_open (E := E) (fun g => ((Key30.level₁ r).shape g).blocks)
-        (fun g => ((Key30.level₁ r).shape g).innerDegree) (fun _ : Fin 2 => Key20.open128)
-        (fun _ => Key20.open128_fits) (fun _ => rfl) (fun _ => by decide) le
+        (fun g => ((Key30.level₁ r).shape g).innerDegree) (fun _ : Fin 2 => Common.open128)
+        (fun _ => Common.open128_fits) (fun _ => rfl) (fun _ => by decide) le
         (fun g i => block₁ ⟨g, i⟩) (fun x x' same => injective₁ same)) two le8
       fun g => Nat.le_trans (bytes₁ g) sizes
     exact ⟨φ, fibres,
@@ -287,8 +287,8 @@ theorem exists_stage30 (k : ℕ) :
         level₄ := other here, level₅ := other here, level₆ := other here, terminal := other here }⟩
   by_cases here : k = 166
   · obtain ⟨φ, fibres, fold⟩ := exists_foldMap (S := S) (C := C)
-      (stage_fold_open (E := E) (Key30.level₂ r).shape.blocks 128 (G := Key20.open64)
-        Key20.open64_fits rfl (by decide) le block₂ injective₂) one le8
+      (stage_fold_open (E := E) (Key30.level₂ r).shape.blocks 128 (G := Common.open64)
+        Common.open64_fits rfl (by decide) le block₂ injective₂) one le8
       (Nat.le_trans bytes₂ sizes)
     exact ⟨φ, fibres,
       { field := fun d at_ => absurd ((draw30_fold member inside
@@ -297,8 +297,8 @@ theorem exists_stage30 (k : ℕ) :
         level₄ := other here, level₅ := other here, level₆ := other here, terminal := other here }⟩
   by_cases here : k = 236
   · obtain ⟨φ, fibres, fold⟩ := exists_foldMap (S := S) (C := C)
-      (stage_fold_open (E := E) (Key30.level₃ r).shape.blocks 128 (G := Key20.open64)
-        Key20.open64_fits rfl (by decide) le block₃ injective₃) one le8
+      (stage_fold_open (E := E) (Key30.level₃ r).shape.blocks 128 (G := Common.open64)
+        Common.open64_fits rfl (by decide) le block₃ injective₃) one le8
       (Nat.le_trans bytes₃ sizes)
     exact ⟨φ, fibres,
       { field := fun d at_ => absurd ((draw30_fold member inside
@@ -307,8 +307,8 @@ theorem exists_stage30 (k : ℕ) :
         level₄ := other here, level₅ := other here, level₆ := other here, terminal := other here }⟩
   by_cases here : k = 319
   · obtain ⟨φ, fibres, fold⟩ := exists_foldMap (S := S) (C := C)
-      (stage_fold_open (E := E) Key30.level₄.shape.blocks 128 (G := Key20.open128)
-        Key20.open128_fits rfl (by decide) le block₄ injective₄) one le8
+      (stage_fold_open (E := E) Key30.level₄.shape.blocks 128 (G := Common.open128)
+        Common.open128_fits rfl (by decide) le block₄ injective₄) one le8
       (Nat.le_trans bytes₄ sizes)
     exact ⟨φ, fibres,
       { field := fun d at_ => absurd ((draw30_fold member inside

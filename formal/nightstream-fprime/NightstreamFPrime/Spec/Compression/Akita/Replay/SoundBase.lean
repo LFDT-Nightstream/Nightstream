@@ -9,8 +9,8 @@ sponge and of the transcript of a prover, with no schedule (Akita revision `d50f
 - `Verifier.askCount_erase`, `Verifier.digestCount_erase`: the counts of the queries of the
   verifier read the erased operations only.
 - `size_digestInput`, `size_eInput`, `size_tInput`, `size_eBytes`, `size_tBytes`: the bytes that
-  the terminal hashes have a closed size. For `Key20.terminal` they have 544 bytes and 4128 bytes
-  (`size_eInput20`, `size_tInput20`).
+  the terminal hashes have a closed size. For `Common.terminal` they have 544 bytes and 4128 bytes
+  (`size_eInput_terminal`, `size_tInput_terminal`).
 - `lastBlocks_of_ok`, `lastBlocks_unique`: last blocks that pass the checks (128) and (129) of
   the terminal are the last blocks of the code. `verifierRun_blocks`: their bytes are queries of
   the verifier.
@@ -110,14 +110,14 @@ theorem size_tInput (S : Shape) (rows : ℕ → Rq S.innerDegree) :
     Poly.size_ofFn _ _, List.length_range]
   simp
 
-/-- The bytes of the last block of `e` of `key20.aks` that the terminal hashes: 544 bytes. -/
-theorem size_eInput20 (y : Rq Key20.terminal.innerDegree) : (eInput y).size = 544 :=
+/-- The bytes of the last block of `e` of the shape `Common.terminal` that the terminal hashes: 544 bytes. -/
+theorem size_eInput_terminal (y : Rq Common.terminal.innerDegree) : (eInput y).size = 544 :=
   size_eInput y
 
-/-- The bytes of the last block of `t` of `key20.aks` that the terminal hashes: 4128 bytes. -/
-theorem size_tInput20 (rows : ℕ → Rq Key20.terminal.innerDegree) :
-    (tInput Key20.terminal rows).size = 4128 :=
-  size_tInput Key20.terminal rows
+/-- The bytes of the last block of `t` of the shape `Common.terminal` that the terminal hashes: 4128 bytes. -/
+theorem size_tInput_terminal (rows : ℕ → Rq Common.terminal.innerDegree) :
+    (tInput Common.terminal rows).size = 4128 :=
+  size_tInput Common.terminal rows
 
 theorem size_eBytes (S : Shape) (eLast : Array Fq) :
     (eBytes S eLast).size = 32 + 8 * S.innerDegree := by

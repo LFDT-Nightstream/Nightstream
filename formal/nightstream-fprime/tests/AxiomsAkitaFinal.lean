@@ -1,13 +1,12 @@
 import tests.AxiomAudit
 import tests.AxiomsAkitaStage3
 import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalGame
-import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalKey20
-import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalKey30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
+import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalKey30
 
 /-! Axiom audits for the drawn fold challenges on the state of a run (`Replay/FinalDrawn.lean`)
 and the games of the packing levels with the weights as theorems (`Replay/FinalGame.lean`,
-`Replay/FinalKey20.lean`, `Replay/FinalKey30.lean`), and
+`Replay/FinalKey30.lean`), and
 instances of the hypotheses of these theorems at the folds of `layout20` and `layout30` (both
 rows). The guards: at the root of `layout30` the plan of `stage3.end` is `F.setup` (`Build.fold`)
 and is `SetupPlan.ofBatch (root r) (groupOrder 3) F.low F.logBasis` (`planned`),
@@ -55,7 +54,6 @@ and is `SetupPlan.ofBatch (root r) (groupOrder 3) F.low F.logBasis` (`planned`),
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_pack_game
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_batch_game
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_offload_game
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fold_field
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.key30Root_low
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.key30Root_numbers
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.key30Root_pow

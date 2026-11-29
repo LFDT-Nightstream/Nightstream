@@ -12,4 +12,4 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundReads
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.expect_cover_le
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.decoded_of_accepted
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.scripted_of_accepted
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.game20_queried
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.game_queried

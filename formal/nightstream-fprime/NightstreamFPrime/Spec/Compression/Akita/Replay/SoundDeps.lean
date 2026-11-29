@@ -6,7 +6,7 @@ Appendix E.1, (F1)) for a schedule: the keys that the address of a sponge key re
 a key, the stage map and the address (`docs/akita-work/w21/design.md`, sections 7 and 8;
 `Replay/SimulateDeps.lean`, `Replay/SoundFree.lean`, `Replay/SoundModel.lean`).
 
-- `deps20 S base`: the bases of the squeezes inside the events of `base`, the oldest first.
+- `deps S base`: the bases of the squeezes inside the events of `base`, the oldest first.
   These
   definitions have no schedule.
 - `stageCount events`: the count of the squeezes directly after an absorb. `stageOf base` is this
@@ -127,10 +127,10 @@ theorem length_depsOf : ∀ events : List Duplex.Event,
 
 /-- The keys at which the address of the key `base` reads the table of the sponge: the bases of
 the squeezes inside its events, the oldest first (Akita Appendix E.1, (F1)). -/
-noncomputable def deps20 (base : Sponge.Base L B C) : List (Sponge.Base L B C) :=
+noncomputable def deps (base : Sponge.Base L B C) : List (Sponge.Base L B C) :=
   depsOf S base.events
 
-theorem deps20_closed : Simulate.DepsClosed (deps20 (L := L) (B := B) (C := C) S) :=
+theorem deps_closed : Simulate.DepsClosed (deps (L := L) (B := B) (C := C) S) :=
   fun point pre key post parts => depsOf_closed S point.events pre key post parts
 
 end Deps
@@ -279,10 +279,10 @@ noncomputable def resolveAt (total : ℕ) (pub : Public) (fs : Sponge.Base L B C
     Option (Address M.Wire total) :=
   M.resolveWith total pub (answerOf fs) (recordOf record) base.events
 
-/-- `resolveAt` reads the table of the sponge only at the keys of `deps20`. -/
+/-- `resolveAt` reads the table of the sponge only at the keys of `deps`. -/
 theorem resolveAt_local (bits : M.Bits pub) (total : ℕ) :
     Simulate.DepsLocal (M.resolveAt (S := S) (D := D) total pub)
-      (deps20 (L := L) (B := B) (C := C) S) := by
+      (deps (L := L) (B := B) (C := C) S) := by
   intro fs other record point same
   exact M.resolveWith_agree bits
     (agreeOn_answerOf fun before count base sub inside found =>

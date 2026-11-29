@@ -1,6 +1,6 @@
-import NightstreamFPrime.Spec.Compression.Akita.Key20Instances
+import NightstreamFPrime.Spec.Compression.Akita.CommonInstances
 import NightstreamFPrime.Spec.Compression.Akita.Key30Instances
-import NightstreamFPrime.Spec.Compression.Akita.Key20Opening
+import NightstreamFPrime.Spec.Compression.Akita.CommonOpening
 import NightstreamFPrime.Spec.Compression.Akita.Key30Opening
 import NightstreamFPrime.Spec.Compression.Akita.Rows
 import NightstreamFPrime.Spec.Compression.Akita.Shapes
@@ -9,7 +9,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Shapes
 (`Spec/Compression/Akita/Rows.lean`), in the fields that `Row` names, and the key group of each
 of its rows has the numbers of its Lean shape and of its Lean opening descriptor
 (`Spec/Compression/Akita/Shapes.lean`). Each group of each level of `key20.aks` and its terminal
-have the numbers of `Spec/Compression/Akita/Key20.lean`, and each group of each level of each row
+have the numbers of `Key20.lean` and `Common.lean` of `Spec/Compression/Akita/`, and each group of each level of each row
 of `key30.aks` and its terminal have the numbers of `Spec/Compression/Akita/Key30.lean`. The count
 `output_witness_len` of a level is the end of its witness in the model with the last alignment of
 the Akita code, and each alignment of the code before it is empty (`segmentsAligned`). The count
@@ -141,7 +141,7 @@ def holds (path : System.FilePath) (expected : List Row) (shape : Shape)
 
 /-- The numbers of the Euclidean route in the fields of `route`. The file has the squared bound
 `64·Γ²·S_max` of the Module-SIS instance of `A` as the next power of two. -/
-def squared (norm : Key20.Squared) : List ℕ :=
+def squared (norm : Common.Squared) : List ℕ :=
   [norm.limit, 2 ^ norm.vars, 2 ^ Nat.clog 2 (64 * norm.operator ^ 2 * norm.limit)]
 
 /-- The numbers of a group of a level: the pair `(n₁, n₂)` of its challenge family, `numbers`,
@@ -149,7 +149,7 @@ the ring degree of its fold challenges, the degree, the rank and the certified b
 compression of the payloads of `B` and `D`, the count of variables of a table with its cells, and
 the numbers of its norm route. -/
 def entry (family : ℕ × ℕ) (S : Shape) (O : OpeningShape S) (fold : Descriptor)
-    (norm : Option Key20.Squared) : List ℕ :=
+    (norm : Option Common.Squared) : List ℕ :=
   family.1 :: family.2 :: numbers S fold ++ [O.carrierDegree, O.openDegree, O.openRank, S.certifiedBase,
     S.chain.isSome.toNat, O.chain.isSome.toNat,
     Nat.clog 2 (S.blocks * S.blockLength * S.innerDegree)] ++
@@ -189,9 +189,9 @@ def gapsAligned (G : Gaps) (block first second : ℕ) : Bool :=
 
 /-- The alignments of the Akita code before the last one are empty at each level of the two files
 with compression digits. The trace levels have no quotient digits (`gaps` with no digit). The
-maps have the degrees 64 and 32 (`Key20.maps`). -/
+maps have the degrees 64 and 32 (`Common.maps`). -/
 def segmentsAligned : Bool :=
-  open Key20 in
+  open Key20 Common in
   gapsAligned (root.gaps quotientDigits) (groupsBlock root) 64 32 &&
     gapsAligned (level₁.opening.gaps level₁.fold quotientDigits) (block level₁.opening) 64 32 &&
     [level₂, level₃].all (fun L => gapsAligned (L.opening.gaps L.fold 0) (block L.opening) 64 32) &&
@@ -205,13 +205,13 @@ def segmentsAligned : Bool :=
           (block (Key30.level₃ r).opening) 64 32) &&
     gapsAligned (Key30.level₄.opening.gaps Key30.level₄.fold 0) (block Key30.level₄.opening) 64 32
 
-/-- The numbers of the levels of `Key20.lean`: for each level the numbers of its groups, the
+/-- The numbers of the levels of `Key20.lean` and `Common.lean`: for each level the numbers of its groups, the
 width of `D`, the count of cells of its next witness, its count `μ` of variables, its count of
 rows over `E` before the scalar row and its count `s_rel`. -/
 def tower : List (List (List ℕ) × List ℕ) :=
-  open Key20 in
+  open Key20 Common in
   let groups := List.finRange 3
-  let trace (level : ℕ) (L : Key20.Level) (norm : Option Squared) :=
+  let trace (level : ℕ) (L : Common.Level) (norm : Option Squared) :=
     ([entry (family level 0) L.shape L.opening L.fold norm],
       [columns L.shape L.opening, L.opening.cells L.fold, L.vars, L.opening.traceRowCount,
         L.batch])
@@ -233,12 +233,12 @@ def tower30 (r : Key30.Row) : List (List (List ℕ) × List ℕ) :=
         entry (family level g.val) (B.shape g) (B.opening g) (B.fold g) none,
       [((List.finRange n).map fun g => columns (B.shape g) (B.opening g)).sum,
         aligned (B.quotientRoom digits) (groupsAlign B), vars, B.rowCount, batch])
-  let packing (level : ℕ) (L : Key20.Level) :=
+  let packing (level : ℕ) (L : Common.Level) :=
     ([entry (family level 0) L.shape L.opening L.fold none],
       [columns L.shape L.opening,
         aligned (L.opening.quotientRoom L.fold quotientDigits) (block L.opening), L.vars,
         L.opening.rowCount, L.batch])
-  let trace (level : ℕ) (L : Key20.Level) (norm : Option Key20.Squared) :=
+  let trace (level : ℕ) (L : Common.Level) (norm : Option Common.Squared) :=
     ([entry (family level 0) L.shape L.opening L.fold norm],
       [columns L.shape L.opening, L.opening.cells L.fold, L.vars, L.opening.traceRowCount,
         L.batch])
@@ -248,7 +248,7 @@ def tower30 (r : Key30.Row) : List (List (List ℕ) × List ℕ) :=
     trace 6 level₆ norm₆]
 
 /-- The numbers of a terminal in the fields of `fileTerminal`. -/
-def terminalNumbers (family : ℕ × ℕ) (S : Shape) (norm : Key20.Squared) : List ℕ :=
+def terminalNumbers (family : ℕ × ℕ) (S : Shape) (norm : Common.Squared) : List ℕ :=
   [family.1, family.2, S.blocks, S.blockLength, S.sourceBase, S.sourceDigits, S.innerRank,
     S.innerDegree, S.blockLength * S.sourceDigits] ++ squared norm
 
@@ -393,7 +393,7 @@ def instancesHold (path : System.FilePath) (listed : List (ℕ × ℕ × ℕ × 
 #eval holds "../../crates/ns-compress/artifacts/key30.aks" [key30W26, key30W27] Shape.key30
   Descriptor.key30
 #eval towerHolds "../../crates/ns-compress/artifacts/key20.aks"
-  [(tower, terminalNumbers (Key20.family 6 0) Key20.terminal Key20.normTerminal)]
+  [(tower, terminalNumbers (Key20.family 6 0) Common.terminal Common.normTerminal)]
 #eval towerHolds "../../crates/ns-compress/artifacts/key30.aks" <| Key30.rows.map fun r =>
   (tower30 r, terminalNumbers (Key30.family 7 0) Key30.terminal Key30.normTerminal)
 #eval setupHolds "../../crates/ns-compress/artifacts/key30.aks"

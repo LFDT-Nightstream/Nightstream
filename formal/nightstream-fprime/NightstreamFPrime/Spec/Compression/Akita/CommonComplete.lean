@@ -1,20 +1,19 @@
-import NightstreamFPrime.Spec.Compression.Akita.Key20Tower
+import NightstreamFPrime.Spec.Compression.Akita.CommonTower
 import NightstreamFPrime.Spec.Compression.Akita.Extract.TowerComplete
 
-/-! The honest prover of the trace levels and of the terminal of the opening of Akita for the
-schedule file `crates/ns-compress/artifacts/key20.aks` (Akita, ePrint 2026/1983, revision of
-2026-11-23, Theorem 10.9 with Lemma 10.7, Figure 4 and Section 8.2).
+/-! The size conditions of the honest prover for the trace levels and the terminal that the
+schedule files `key20.aks` and `key30.aks` of `crates/ns-compress/artifacts/` share (Akita, ePrint
+2026/1983, revision of 2026-11-23, Theorem 10.9 with Lemma 10.7, Figure 4 and Section 8.2).
 
-- `bounded`: the shapes of the levels 2 to 5 and of the terminal satisfy `Shape.Bounded`.
-- `links`: the tensor reduction of each level has `μ − 1` tail variables, which is the count of
-  the coordinates of the point of the next level, and the live blocks of the next level have each
-  cell of the flat witness.
-- The fit conditions `TraceFit` stay hypotheses on the responses of the honest
-  prover. -/
+- `bounded`: the shapes of the levels 2 to 5 of `key20.aks` and of the terminal satisfy
+  `Shape.Bounded`.
+- `source₄`, `source₅`, `source₆`, `fold₄` and `fold₅`: the conditions `SourceSized` and
+  `FoldSized` for `level₄`, `level₅` and `terminal`. `Key30Complete.lean` uses them for the
+  levels 5 and 6 and the terminal of `key30.aks`. -/
 
 set_option autoImplicit false
 
-namespace NightstreamFPrime.Spec.Compression.Akita.Key20
+namespace NightstreamFPrime.Spec.Compression.Akita.Common
 
 open scoped BigOperators
 open NightstreamFPrime.Spec.Compression.Akita.Extract
@@ -59,4 +58,4 @@ theorem fold₅ : FoldSized level₅.shape level₅.opening level₅.fold 8 :=
   ⟨⟨by decide, by decide, by decide⟩, by decide, trivial, by decide, by decide, by decide,
     by decide⟩
 
-end NightstreamFPrime.Spec.Compression.Akita.Key20
+end NightstreamFPrime.Spec.Compression.Akita.Common

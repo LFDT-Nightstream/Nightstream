@@ -4,7 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinSlots
 /-! The slots of the fold challenges of the code for theorem A of the join of a row of
 `key30.aks` (Akita revision `d50f700`, `crates/akita-challenges/src/sampler/stream.rs`,
 `VerifierFoldDraw`; ePrint 2026/1983, revision of 2026-11-23, Appendix E.1;
-`Replay/JoinSlots.lean` is the form of `key20.aks`).
+`Replay/JoinSlots.lean` has the shared parts).
 
 - `groups30`: the fold groups of each fold of `layout30 r`. `strides30`: the stride of each group
   of the root and of level 1 is positive. `space128`, `space64`: the rank spaces of the families
@@ -88,7 +88,7 @@ theorem challenge30₁_eq (g : Fin 2) (i : Fin ((Key30.level₁ r).shape g).bloc
   exact carrier_drawn stride positive cs inside
 
 /-- The fold challenge of the packing level `ℓ` at `i` from the challenges `cs` of its group. -/
-theorem challengePack30_eq (ℓ : ℕ) (L : Key20.Level) (i : Fin L.shape.blocks)
+theorem challengePack30_eq (ℓ : ℕ) (L : Common.Level) (i : Fin L.shape.blocks)
     (drawn : drawnIn (fused30 pub proof messages ℓ) ℓ 0 = cs.map (ambient G))
     (stride : G.ring / G.degree = L.shape.innerDegree / L.opening.carrierDegree)
     (positive : 0 < L.shape.innerDegree / L.opening.carrierDegree)
@@ -145,7 +145,7 @@ theorem slots30₀ : ∃ s : (Key30.root r).Block → CodeSlot E,
       ((groups30 r member).1 g)
     have inside : (i : ℕ) < cs.length := by rw [(sample_mem sampled).1]; exact i.isLt
     rw [challenge30₀_eq r pub proof messages g i drawn rfl ((strides30 r member).1 g) inside]
-    exact exists_open_drawn sampled (space128 _ _) Key20.open128_fits inside
+    exact exists_open_drawn sampled (space128 _ _) Common.open128_fits inside
   choose s decodes using each
   exact ⟨s, decodes⟩
 
@@ -159,84 +159,84 @@ theorem slots30₁ : ∃ s : (Key30.level₁ r).Block → CodeSlot E,
       ((groups30 r member).2.1 g)
     have inside : (i : ℕ) < cs.length := by rw [(sample_mem sampled).1]; exact i.isLt
     rw [challenge30₁_eq r pub proof messages g i drawn rfl ((strides30 r member).2 g) inside]
-    exact exists_open_drawn sampled (space128 _ _) Key20.open128_fits inside
+    exact exists_open_drawn sampled (space128 _ _) Common.open128_fits inside
   choose s decodes using each
   exact ⟨s, decodes⟩
 
 /-- Each fold coordinate of level 2 has a slot that decodes to the fold challenge of the code. -/
 theorem slots30₂ : ∃ s : Fin (Key30.level₂ r).shape.blocks → CodeSlot E,
-    ∀ i, CodeSlot.open Key20.open64 Key20.open64_fits (s i) =
+    ∀ i, CodeSlot.open Common.open64 Common.open64_fits (s i) =
       some (challengePack30 pub proof messages 2 (Key30.level₂ r) i) := by
   obtain ⟨bytes, cs, sampled, drawn⟩ := drawn30 member layout accepted terminalSetup decoded 2
     (groups30 r member).2.2.1
   have each : ∀ i : Fin (Key30.level₂ r).shape.blocks, ∃ slot : CodeSlot E,
-      CodeSlot.open Key20.open64 Key20.open64_fits slot =
+      CodeSlot.open Common.open64 Common.open64_fits slot =
         some (challengePack30 pub proof messages 2 (Key30.level₂ r) i) := by
     intro i
     have inside : (i : ℕ) < cs.length := by rw [(sample_mem sampled).1]; exact i.isLt
     rw [challengePack30_eq pub proof messages 2 (Key30.level₂ r) i drawn rfl
       (show 0 < 128 / 64 by decide) inside]
-    exact exists_open_drawn sampled (space64 _ _) Key20.open64_fits inside
+    exact exists_open_drawn sampled (space64 _ _) Common.open64_fits inside
   choose s decodes using each
   exact ⟨s, decodes⟩
 
 /-- Each fold coordinate of level 3 has a slot that decodes to the fold challenge of the code. -/
 theorem slots30₃ : ∃ s : Fin (Key30.level₃ r).shape.blocks → CodeSlot E,
-    ∀ i, CodeSlot.open Key20.open64 Key20.open64_fits (s i) =
+    ∀ i, CodeSlot.open Common.open64 Common.open64_fits (s i) =
       some (challengePack30 pub proof messages 3 (Key30.level₃ r) i) := by
   obtain ⟨bytes, cs, sampled, drawn⟩ := drawn30 member layout accepted terminalSetup decoded 3
     (groups30 r member).2.2.2.1
   have each : ∀ i : Fin (Key30.level₃ r).shape.blocks, ∃ slot : CodeSlot E,
-      CodeSlot.open Key20.open64 Key20.open64_fits slot =
+      CodeSlot.open Common.open64 Common.open64_fits slot =
         some (challengePack30 pub proof messages 3 (Key30.level₃ r) i) := by
     intro i
     have inside : (i : ℕ) < cs.length := by rw [(sample_mem sampled).1]; exact i.isLt
     rw [challengePack30_eq pub proof messages 3 (Key30.level₃ r) i drawn rfl
       (show 0 < 128 / 64 by decide) inside]
-    exact exists_open_drawn sampled (space64 _ _) Key20.open64_fits inside
+    exact exists_open_drawn sampled (space64 _ _) Common.open64_fits inside
   choose s decodes using each
   exact ⟨s, decodes⟩
 
 /-- Each fold coordinate of level 4 has a slot that decodes to the fold challenge of the code. -/
 theorem slots30₄ : ∃ s : Fin Key30.level₄.shape.blocks → CodeSlot E,
-    ∀ i, CodeSlot.open Key20.open128 Key20.open128_fits (s i) =
-      some (challengeTrace20 pub proof messages 4 Key30.level₄ i) := by
+    ∀ i, CodeSlot.open Common.open128 Common.open128_fits (s i) =
+      some (challengeTrace pub proof messages 4 Key30.level₄ i) := by
   obtain ⟨bytes, cs, sampled, drawn⟩ := drawn30 member layout accepted terminalSetup decoded 4
     (groups30 r member).2.2.2.2.1
   have each : ∀ i : Fin Key30.level₄.shape.blocks, ∃ slot : CodeSlot E,
-      CodeSlot.open Key20.open128 Key20.open128_fits slot =
-        some (challengeTrace20 pub proof messages 4 Key30.level₄ i) := by
+      CodeSlot.open Common.open128 Common.open128_fits slot =
+        some (challengeTrace pub proof messages 4 Key30.level₄ i) := by
     intro i
     have inside : (i : ℕ) < cs.length := by rw [(sample_mem sampled).1]; exact i.isLt
-    rw [challengeTrace20_eq pub proof messages 4 Key30.level₄ i drawn rfl (by decide) inside]
-    exact exists_open_drawn sampled (space128 _ _) Key20.open128_fits inside
+    rw [challengeTrace_eq pub proof messages 4 Key30.level₄ i drawn rfl (by decide) inside]
+    exact exists_open_drawn sampled (space128 _ _) Common.open128_fits inside
   choose s decodes using each
   exact ⟨s, decodes⟩
 
 /-- Each fold coordinate of level 5 has a slot that decodes to the fold challenge of the code. -/
 theorem slots30₅ : ∃ s : Fin Key30.level₅.shape.blocks → CodeSlot E,
-    ∀ i, CodeSlot.kept64 (s i) = some (challengeTrace20 pub proof messages 5 Key30.level₅ i) := by
+    ∀ i, CodeSlot.kept64 (s i) = some (challengeTrace pub proof messages 5 Key30.level₅ i) := by
   obtain ⟨bytes, cs, sampled, drawn⟩ := drawn30 member layout accepted terminalSetup decoded 5
     (groups30 r member).2.2.2.2.2.1
   have each : ∀ i : Fin Key30.level₅.shape.blocks, ∃ slot : CodeSlot E,
-      CodeSlot.kept64 slot = some (challengeTrace20 pub proof messages 5 Key30.level₅ i) := by
+      CodeSlot.kept64 slot = some (challengeTrace pub proof messages 5 Key30.level₅ i) := by
     intro i
     have inside : (i : ℕ) < cs.length := by rw [(sample_mem sampled).1]; exact i.isLt
-    rw [challengeTrace20_eq pub proof messages 5 Key30.level₅ i drawn rfl (by decide) inside]
+    rw [challengeTrace_eq pub proof messages 5 Key30.level₅ i drawn rfl (by decide) inside]
     exact exists_kept64_drawn sampled (List.getElem_mem inside)
   choose s decodes using each
   exact ⟨s, decodes⟩
 
 /-- Each fold coordinate of level 6 has a slot that decodes to the fold challenge of the code. -/
 theorem slots30₆ : ∃ s : Fin Key30.level₆.shape.blocks → CodeSlot E,
-    ∀ i, CodeSlot.kept64 (s i) = some (challengeTrace20 pub proof messages 6 Key30.level₆ i) := by
+    ∀ i, CodeSlot.kept64 (s i) = some (challengeTrace pub proof messages 6 Key30.level₆ i) := by
   obtain ⟨bytes, cs, sampled, drawn⟩ := drawn30 member layout accepted terminalSetup decoded 6
     (groups30 r member).2.2.2.2.2.2
   have each : ∀ i : Fin Key30.level₆.shape.blocks, ∃ slot : CodeSlot E,
-      CodeSlot.kept64 slot = some (challengeTrace20 pub proof messages 6 Key30.level₆ i) := by
+      CodeSlot.kept64 slot = some (challengeTrace pub proof messages 6 Key30.level₆ i) := by
     intro i
     have inside : (i : ℕ) < cs.length := by rw [(sample_mem sampled).1]; exact i.isLt
-    rw [challengeTrace20_eq pub proof messages 6 Key30.level₆ i drawn rfl (by decide) inside]
+    rw [challengeTrace_eq pub proof messages 6 Key30.level₆ i drawn rfl (by decide) inside]
     exact exists_kept64_drawn sampled (List.getElem_mem inside)
   choose s decodes using each
   exact ⟨s, decodes⟩

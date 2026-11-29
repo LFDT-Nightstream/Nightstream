@@ -135,15 +135,15 @@ variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree
   (o : Key30.Tower r member E (Key30.Wire r E) Coord total) (shared : o.Shared)
 
 local notation "code₂" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₂ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₂ r)))))
 
 local notation "code₃" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₃ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₃ r)))))
 
 local notation "code₄" =>
-  (CodeSlot.open Key20.open128 Key20.open128_fits :
+  (CodeSlot.open Common.open128 Common.open128_fits :
     CodeSlot E → Option (Rq Key30.level₄.shape.innerDegree))
 
 local notation "code₅" =>
@@ -171,19 +171,19 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak o.key₁ o.openKey₁ _ 0 o.reference ω)
 
 local notation "second" =>
-  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Key20.Level.vars (Key30.level₂ r))
+  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Common.Level.vars (Key30.level₂ r))
     (And.left (Key30.level₂_sized r member)) Key30.quotientDigits
-    (And.left (And.right (Key30.level₂_sized r member))) (Key20.Level.batch (Key30.level₂ r))
+    (And.left (And.right (Key30.level₂_sized r member))) (Common.Level.batch (Key30.level₂ r))
     (And.left (And.right (And.right (Key30.level₂_sized r member)))) o.block₂ code₂
     Extract.Page.read 51 (Tier.finish first)
 
 local notation "third" =>
   Tier.tensored (Extract.liftFold o.β₃ o.key₃ o.openKey₃ o.claim₃
-    (Key20.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
+    (Common.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
     Key30.quotientDigits (And.left (And.right (Key30.level₃_sized r member)))
-    (Key20.Level.batch (Key30.level₃ r))
+    (Common.Level.batch (Key30.level₃ r))
     (And.left (And.right (And.right (Key30.level₃_sized r member)))) o.block₃ code₃
-    Extract.Page.read 51 (Tier.finish second)) (Key20.Level.tail (Key30.level₃ r))
+    Extract.Page.read 51 (Tier.finish second)) (Common.Level.tail (Key30.level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (Extract.committedTrace (fold := Key30.level₄.fold) o.key₄ o.openKey₄ o.claim₄
@@ -196,8 +196,8 @@ local notation "fifth" =>
     Key30.level₅.vars (And.left (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))
     Key30.level₅.batch
     (And.left (And.right (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))) o.block₅ code₅
-    Extract.Page.read 53 (Key20.Squared.operator (Key30.norm₅ r))
-    (Key20.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
+    Extract.Page.read 53 (Common.Squared.operator (Key30.norm₅ r))
+    (Common.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (Extract.committedTraceSq (fold := Key30.level₆.fold) o.key₆ o.openKey₆ o.claim₆
@@ -237,11 +237,11 @@ structure AgreesAt30 (point : Prefix (Key30.Wire r E) (Option Coord → CodeSlot
     (path30 r pub proof messages E 2) 0 point
   level₃ : Tier.Agrees (third) (challengePack30 pub proof messages 3 (Key30.level₃ r))
     (path30 r pub proof messages E 3) 0 point
-  level₄ : Tier.Agrees (fourth) (challengeTrace20 pub proof messages 4 Key30.level₄)
+  level₄ : Tier.Agrees (fourth) (challengeTrace pub proof messages 4 Key30.level₄)
     (path30 r pub proof messages E 4) 0 point
-  level₅ : Tier.Agrees (fifth) (challengeTrace20 pub proof messages 5 Key30.level₅)
+  level₅ : Tier.Agrees (fifth) (challengeTrace pub proof messages 5 Key30.level₅)
     (path30 r pub proof messages E 5) 0 point
-  level₆ : Tier.Agrees (sixth) (challengeTrace20 pub proof messages 6 Key30.level₆)
+  level₆ : Tier.Agrees (sixth) (challengeTrace pub proof messages 6 Key30.level₆)
     (path30 r pub proof messages E 6) 0 point
   terminal : ∃ reply, point.reply o.terminal.start = some reply ∧
     ∀ i, o.terminal.decode (reply (some (o.terminal.block i))) =
@@ -342,7 +342,7 @@ theorem agreesAt30_of_reads {zMax rice : ℕ} (layout : pub.layout = layout30 r 
     exact decodes i inside
   have inner₄ : ∀ k, k = 319 → ∀ reply, point.reply k = some reply →
       ∀ i : Fin Key30.level₄.shape.blocks, code₄ (reply (some (blocks.level₄ i))) =
-        some (challengeTrace20 pub proof messages 4 Key30.level₄ i) := by
+        some (challengeTrace pub proof messages 4 Key30.level₄ i) := by
     intro k here reply at_
     have draw : (stageTable30 r).foldDraw k 0 =
         some (4, (⟨Key30.level₄.shape.blocks, 128, 128, 31, 0, false⟩ : FoldGroup)) :=
@@ -352,11 +352,11 @@ theorem agreesAt30_of_reads {zMax rice : ℕ} (layout : pub.layout = layout30 r 
         (drawn30_answer member layout erased bits 4 here draw (ran _) ideal) rfl
     intro i
     have inside : (i : ℕ) < cs.length := by rw [length]; exact i.isLt
-    rw [challengeTrace20_eq pub proof messages 4 Key30.level₄ i mapped rfl (by decide) inside]
+    rw [challengeTrace_eq pub proof messages 4 Key30.level₄ i mapped rfl (by decide) inside]
     exact decodes i inside
   have inner₅ : ∀ k, k = 398 → ∀ reply, point.reply k = some reply →
       ∀ i : Fin Key30.level₅.shape.blocks, code₅ (reply (some (blocks.level₅ i))) =
-        some (challengeTrace20 pub proof messages 5 Key30.level₅ i) := by
+        some (challengeTrace pub proof messages 5 Key30.level₅ i) := by
     intro k here reply at_
     have draw : (stageTable30 r).foldDraw k 0 =
         some (5, (⟨Key30.level₅.shape.blocks, 64, 64, 31, 11, true⟩ : FoldGroup)) :=
@@ -366,11 +366,11 @@ theorem agreesAt30_of_reads {zMax rice : ℕ} (layout : pub.layout = layout30 r 
         (drawn30_answer member layout erased bits 5 here draw (ran _) ideal) rfl
     intro i
     have inside : (i : ℕ) < cs.length := by rw [length]; exact i.isLt
-    rw [challengeTrace20_eq pub proof messages 5 Key30.level₅ i mapped rfl (by decide) inside]
+    rw [challengeTrace_eq pub proof messages 5 Key30.level₅ i mapped rfl (by decide) inside]
     exact decodes i inside
   have inner₆ : ∀ k, k = 492 → ∀ reply, point.reply k = some reply →
       ∀ i : Fin Key30.level₆.shape.blocks, code₆ (reply (some (blocks.level₆ i))) =
-        some (challengeTrace20 pub proof messages 6 Key30.level₆ i) := by
+        some (challengeTrace pub proof messages 6 Key30.level₆ i) := by
     intro k here reply at_
     have draw : (stageTable30 r).foldDraw k 0 =
         some (6, (⟨Key30.level₆.shape.blocks, 64, 64, 31, 11, true⟩ : FoldGroup)) :=
@@ -380,7 +380,7 @@ theorem agreesAt30_of_reads {zMax rice : ℕ} (layout : pub.layout = layout30 r 
         (drawn30_answer member layout erased bits 6 here draw (ran _) ideal) rfl
     intro i
     have inside : (i : ℕ) < cs.length := by rw [length]; exact i.isLt
-    rw [challengeTrace20_eq pub proof messages 6 Key30.level₆ i mapped rfl (by decide) inside]
+    rw [challengeTrace_eq pub proof messages 6 Key30.level₆ i mapped rfl (by decide) inside]
     exact decodes i inside
   have innerL : ∀ k, k = 586 → ∀ reply, point.reply k = some reply →
       ∀ i : Fin Key30.terminal.blocks, codeL (reply (some (blocks.terminal i))) =
@@ -440,19 +440,19 @@ theorem agreesAt30_of_reads {zMax rice : ℕ} (layout : pub.layout = layout30 r 
     exact fun reply at_ b => inner₃ 236 rfl reply at_ b
   have fold₄ : ∀ reply, point.reply (fourth).start = some reply →
       ∀ b, (fourth).decode b (reply ((fourth).block b)) =
-        some (challengeTrace20 pub proof messages 4 Key30.level₄ b) := by
+        some (challengeTrace pub proof messages 4 Key30.level₄ b) := by
     rw [started₄]
     subst tower
     exact fun reply at_ b => inner₄ 319 rfl reply at_ b
   have fold₅ : ∀ reply, point.reply (fifth).start = some reply →
       ∀ b, (fifth).decode b (reply ((fifth).block b)) =
-        some (challengeTrace20 pub proof messages 5 Key30.level₅ b) := by
+        some (challengeTrace pub proof messages 5 Key30.level₅ b) := by
     rw [started₅]
     subst tower
     exact fun reply at_ b => inner₅ 398 rfl reply at_ b
   have fold₆ : ∀ reply, point.reply (sixth).start = some reply →
       ∀ b, (sixth).decode b (reply ((sixth).block b)) =
-        some (challengeTrace20 pub proof messages 6 Key30.level₆ b) := by
+        some (challengeTrace pub proof messages 6 Key30.level₆ b) := by
     rw [started₆]
     subst tower
     exact fun reply at_ b => inner₆ 492 rfl reply at_ b
@@ -484,21 +484,21 @@ theorem agreesAt30_of_reads {zMax rice : ℕ} (layout : pub.layout = layout30 r 
       (by rw [started₃]; exact reads.claim₃)
     exact Tier.agrees_of_reads30 member layout accepted terminalSetup decoded bits ideal 3
       (by rw [started₃]; rfl) (by rw [finished₃, lengths 3]; rfl) long runs fold₃ readings.field
-  have level₄ : Tier.Agrees (fourth) (challengeTrace20 pub proof messages 4 Key30.level₄)
+  have level₄ : Tier.Agrees (fourth) (challengeTrace pub proof messages 4 Key30.level₄)
       (path30 r pub proof messages E 4) 0 point := by
     obtain ⟨result, runs⟩ := runs30_fourth o shared pub proof messages tLast eLast layout accepted
       terminalSetup decoded (expanded 4) tower (point.wire (fourth).start)
       (by rw [started₄]; exact reads.claim₄)
     exact Tier.agrees_of_reads30 member layout accepted terminalSetup decoded bits ideal 4
       (by rw [started₄]; rfl) (by rw [finished₄, lengths 4]; rfl) long runs fold₄ readings.field
-  have level₅ : Tier.Agrees (fifth) (challengeTrace20 pub proof messages 5 Key30.level₅)
+  have level₅ : Tier.Agrees (fifth) (challengeTrace pub proof messages 5 Key30.level₅)
       (path30 r pub proof messages E 5) 0 point := by
     obtain ⟨result, runs⟩ := runs30_fifth o shared pub proof messages tLast eLast layout accepted
       terminalSetup decoded (expanded 5) tower (point.wire (fifth).start)
       (by rw [started₅]; exact reads.claim₅)
     exact Tier.agrees_of_reads30 member layout accepted terminalSetup decoded bits ideal 5
       (by rw [started₅]; rfl) (by rw [finished₅, lengths 5]; rfl) long runs fold₅ readings.field
-  have level₆ : Tier.Agrees (sixth) (challengeTrace20 pub proof messages 6 Key30.level₆)
+  have level₆ : Tier.Agrees (sixth) (challengeTrace pub proof messages 6 Key30.level₆)
       (path30 r pub proof messages E 6) 0 point := by
     obtain ⟨result, runs⟩ := runs30_sixth o shared pub proof messages tLast eLast layout accepted
       terminalSetup decoded (expanded 6) tower (point.wire (sixth).start)

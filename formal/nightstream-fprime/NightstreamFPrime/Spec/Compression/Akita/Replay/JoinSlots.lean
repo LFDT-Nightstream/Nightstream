@@ -1,7 +1,7 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinAccept
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinDrawn
 
-/-! The slots of the fold challenges of the code for theorem A of the join of `key20.aks` (Akita
+/-! The slots of the fold challenges of the code for theorem A of the join (Akita
 revision `d50f700`, `crates/akita-challenges/src/sampler/stream.rs`, `VerifierFoldDraw`; ePrint
 2026/1983, revision of 2026-11-23, Appendix E.1).
 
@@ -75,7 +75,7 @@ theorem carrier_drawn {G : FoldGroup} {dCar k : ℕ} [NeZero dCar] (stride : G.r
     simp [stride, Nat.mul_div_cancel _ positive]
   rw [back, Poly.toRq_ofSparse_ring]
 
-/-- A drawn challenge of a group of stride 1 is the challenge of the sampler (`challengeTrace20`). -/
+/-- A drawn challenge of a group of stride 1 is the challenge of the sampler (`challengeTrace`). -/
 theorem trace_drawn {G : FoldGroup} {d : ℕ} [NeZero d] (same : G.ring = G.degree)
     (positive : 0 < G.degree) (cs : List Sparse) {i : ℕ} (inside : i < cs.length) :
     Poly.toRq d (((cs.map (ambient G)).map (Poly.ofSparse d)).getD i (Poly.zero d)) =
@@ -98,11 +98,11 @@ variable (pub : Public) (proof : ByteArray) (messages : Array Message) {G : Fold
   {cs : List Sparse}
 
 /-- The fold challenge of the trace level `ℓ` at `i` from the challenges `cs` of its group. -/
-theorem challengeTrace20_eq (ℓ : ℕ) (L : Key20.Level) (i : Fin L.shape.blocks)
-    (drawn : drawnIn (fused20 pub proof messages ℓ) ℓ 0 = cs.map (ambient G))
+theorem challengeTrace_eq (ℓ : ℕ) (L : Common.Level) (i : Fin L.shape.blocks)
+    (drawn : drawnIn (fused pub proof messages ℓ) ℓ 0 = cs.map (ambient G))
     (same : G.ring = G.degree) (positive : 0 < G.degree) (inside : (i : ℕ) < cs.length) :
-    challengeTrace20 pub proof messages ℓ L i = Sparse.ring L.shape.innerDegree cs[i] := by
-  unfold challengeTrace20
+    challengeTrace pub proof messages ℓ L i = Sparse.ring L.shape.innerDegree cs[i] := by
+  unfold challengeTrace
   rw [drawn]
   exact trace_drawn same positive cs inside
 

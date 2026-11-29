@@ -1,27 +1,15 @@
-import NightstreamFPrime.Export.BoundedDepth.FinalKey20All
+import NightstreamFPrime.Export.BoundedDepth.FinalCommonAll
 import NightstreamFPrime.Export.BoundedDepth.FinalRows
 import NightstreamFPrime.Export.BoundedDepth.IvcSecurity
 import NightstreamFPrime.Spec.Compression.Game.Law
 
-/-! The final verifier over the Akita openings of `key20.aks` against a false history (SPEC.md,
-Algorithm 10; `SECURITY_MODEL.md`, adversaries 4 and 6): `FinalHistory.soundness` and
-`FinalHistory.knowledge` in the game with Akita openings.
-
-A false history is a table of the oracle for which the final verifier `finalAccepts` accepts
-`(i, z0, zi)` and no `i` valid steps of the application lead from `z0` to `zi` (`FalseHistory`).
-
-A prover of the final verifier with the extractor of Akita Theorem 10.17 is an IVC adversary
-(`adversary`). Its tape is the table of the oracle and the tape of the extractor, with the
-uniform law. Its output is the accepted statement with the proof `finalProof` of the extractor. A
-false history is a tape for which `Verifies` rejects this proof, or a false acceptance of this
-adversary. So its probability is at most `shapesBound` (`rejected_le`, from `knowledge_all`) plus
-the bound of HyperNova Lemma 18 for this adversary, `IvcSecurity.walkBound` (`history_sound`).
-The same bound holds for the witnesses that the reverse extractor returns
-(`history_knowledge`). -/
+/-! `uniform_event`: the measure of an event under the uniform law is the mean of its indicator
+(`Spec.Compression.Game.prob_eq_law`). The final verifier over the Akita openings uses it against
+a false history (SPEC.md, Algorithm 10; `SECURITY_MODEL.md`, adversaries 4 and 6). -/
 
 set_option autoImplicit false
 
-namespace NightstreamFPrime.Export.BoundedDepth.FinalKey20
+namespace NightstreamFPrime.Export.BoundedDepth.FinalCommon
 
 open NightstreamFPrime.Spec.Compression.Akita.Replay (CodeSlot)
 
@@ -42,8 +30,8 @@ open NightstreamFPrime.Export.BoundedDepth.FinalAkita
 
 attribute [local instance low] Classical.propDecidable
 
-attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalKey20.instAlgebraZqK
-  NightstreamFPrime.Export.BoundedDepth.FinalKey20.instDegree2K
+attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalCommon.instAlgebraZqK
+  NightstreamFPrime.Export.BoundedDepth.FinalCommon.instDegree2K
 
 /-- The measure of an event under the uniform law is the mean of its indicator
 (`Spec.Compression.Game.prob_eq_law` for one draw). -/
@@ -57,4 +45,4 @@ theorem uniform_event {Sample : Type} [Fintype Sample] [Nonempty Sample]
   simp only [Compression.Game.prob]
   congr
 
-end NightstreamFPrime.Export.BoundedDepth.FinalKey20
+end NightstreamFPrime.Export.BoundedDepth.FinalCommon

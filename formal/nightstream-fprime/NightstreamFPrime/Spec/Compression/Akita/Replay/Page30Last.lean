@@ -40,20 +40,20 @@ theorem verifierRun_digests30 (member : r ∈ Key30.rows)
     (layout : pub.layout = layout30 r zMax rice)
     (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
     (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
-    (fits : 4128 ≤ D) {tLast : ℕ → Rq Key20.terminal.innerDegree}
-    {eLast : Rq Key20.terminal.innerDegree}
+    (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
+    {eLast : Rq Common.terminal.innerDegree}
     (last : Last30 (E := E) (pub.withOracles fs hash).sealed proof messages tLast eLast) :
-    Sum.inr (strOf (eInput eLast) ((size_eInput20 eLast).trans_le
+    Sum.inr (strOf (eInput eLast) ((size_eInput_terminal eLast).trans_le
         (Nat.le_trans (by decide) fits))) ∈ (verifierRun pub proof).trace fs hash ∧
-      Sum.inr (strOf (tInput Key20.terminal tLast) ((size_tInput20 tLast).trans_le fits)) ∈
+      Sum.inr (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈
         (verifierRun pub proof).trace fs hash := by
   obtain ⟨-, scripted, -⟩ := replay_of_accepted pub proof fs hash accepted decoded
   rw [layout] at scripted
   obtain ⟨-, terminalAt, -⟩ := script30 member scripted
   obtain ⟨setup, eBlock, tBlock, z, expanded, decodedZ, found, eAsked, tAsked⟩ :=
     verifierRun_blocks pub proof fs hash accepted decoded terminalAt
-  have power : 2 ^ Nat.log 2 Key20.terminal.innerDegree = Key20.terminal.innerDegree := by
-    have six : Key20.terminal.innerDegree = 2 ^ 6 := by decide
+  have power : 2 ^ Nat.log 2 Common.terminal.innerDegree = Common.terminal.innerDegree := by
+    have six : Common.terminal.innerDegree = 2 ^ 6 := by decide
     rw [six, Nat.log_pow (by norm_num)]
   have accepts := last.2.2.2
   unfold terminalStatementIn30 at accepts
@@ -64,7 +64,7 @@ theorem verifierRun_digests30 (member : r ∈ Key30.rows)
     congrArg (fun o : Option (Array ℤ) => o.getD #[]) decodedZ
   rw [full, response] at accepts
   rw [layout] at found decodedZ eAsked tAsked
-  obtain ⟨eSame, tSame⟩ := lastBlocks_unique Key20.terminal (E := E) (by decide) (by decide)
+  obtain ⟨eSame, tSame⟩ := lastBlocks_unique Common.terminal (E := E) (by decide) (by decide)
     power found decodedZ accepts.evaluation accepts.inner
   exact ⟨by rw [inr_strOf_congr eSame]; exact eAsked _,
     by rw [inr_strOf_congr tSame]; exact tAsked _⟩
@@ -82,9 +82,9 @@ before the work of each stage `k ≥ 586`. -/
 theorem digestAt30_of_last (member : r ∈ Key30.rows) {pub : Public} {proof : ByteArray}
     {messages : Array Message} {zMax rice : ℕ} (layout : pub.layout = layout30 r zMax rice)
     (accepted : runProof pub proof = .verdict .accept)
-    {tLast : ℕ → Rq Key20.terminal.innerDegree} {eLast : Rq Key20.terminal.innerDegree}
+    {tLast : ℕ → Rq Common.terminal.innerDegree} {eLast : Rq Common.terminal.innerDegree}
     (last : Last30 (E := E) pub proof messages tLast eLast) :
-    (∀ k, 493 ≤ k → pub.digest (tInput Key20.terminal tLast) =
+    (∀ k, 493 ≤ k → pub.digest (tInput Common.terminal tLast) =
         (stageTable30 r).tDigestAt pub proof messages k) ∧
       ∀ k, 586 ≤ k → pub.digest (eInput eLast) =
         (stageTable30 r).eDigestAt pub proof messages k := by
@@ -140,12 +140,12 @@ theorem paged30_asked (member : r ∈ Key30.rows) {L B C S D : ℕ} (pub : Publi
     {messages : Array Message} {rest : ℕ} (fit : (table30 r member).Fits pub.layout)
     (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
     (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
-    (fits : 4128 ≤ D) {tLast : ℕ → Rq Key20.terminal.innerDegree}
-    {eLast : Rq Key20.terminal.innerDegree}
+    (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
+    {eLast : Rq Common.terminal.innerDegree}
     (last : Last30 (E := E) (pub.withOracles fs hash).sealed proof messages tLast eLast) :
-    Sum.inr (strOf (eInput eLast) ((size_eInput20 eLast).trans_le
+    Sum.inr (strOf (eInput eLast) ((size_eInput_terminal eLast).trans_le
         (Nat.le_trans (by decide) fits))) ∈ (verifierRun pub proof).trace fs hash ∧
-      Sum.inr (strOf (tInput Key20.terminal tLast) ((size_tInput20 tLast).trans_le fits)) ∈
+      Sum.inr (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈
         (verifierRun pub proof).trace fs hash := by
   obtain ⟨zMax, rice, layout⟩ := fit
   exact verifierRun_digests30 pub proof fs hash member layout accepted decoded fits last
@@ -155,9 +155,9 @@ blocks `Last30`, in the form of the field. -/
 theorem paged30_digest (member : r ∈ Key30.rows) {pub : Public} {proof : ByteArray}
     {messages : Array Message} (fit : (table30 r member).Fits pub.layout)
     (accepted : runProof pub proof = .verdict .accept)
-    {tLast : ℕ → Rq Key20.terminal.innerDegree} {eLast : Rq Key20.terminal.innerDegree}
+    {tLast : ℕ → Rq Common.terminal.innerDegree} {eLast : Rq Common.terminal.innerDegree}
     (last : Last30 (E := E) pub proof messages tLast eLast) :
-    (∀ k, (table30 r member).tFirst ≤ k → pub.digest (tInput Key20.terminal tLast) =
+    (∀ k, (table30 r member).tFirst ≤ k → pub.digest (tInput Common.terminal tLast) =
         (table30 r member).tDigestAt pub proof messages k) ∧
       ∀ k, (table30 r member).n - 1 ≤ k → pub.digest (eInput eLast) =
         (table30 r member).eDigestAt pub proof messages k := by

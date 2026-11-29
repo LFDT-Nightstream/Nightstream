@@ -306,7 +306,7 @@ theorem off30_game {zMax rice : ℕ} (layout : pub.layout = layout30 r zMax rice
     frame.openingsAt frame.openingsFresh frame.openingsAfter frame.openingsKept points values
     (setup30 r pub 0)).2
   obtain ⟨staged, stage3, runs⟩ := verifyProof_key30_root_of (E := E) r member pub proof layout
-    accepted terminalSetup decoded rfl found (fun _ => basis20 E) (fun _ t => basis20_apply t)
+    accepted terminalSetup decoded rfl found (fun _ => basis E) (fun _ t => basis_apply t)
     (fun g i => challenge30₀ r pub proof messages ⟨g, i⟩) (fun k i => by
       simp only [challenge30₀, Equiv.symm_apply_apply]) 0
     (Shape.pad (Batch.shape (Key30.level₁ r) 0) (flat30 pub))

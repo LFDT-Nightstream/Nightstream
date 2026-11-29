@@ -328,10 +328,10 @@ variable {E : Type} [Field E] [Fintype E] [Algebra Zq E] [Degree2 E]
 local notation "Reply" => (Option Coord → CodeSlot E)
 
 local notation "open64" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits : CodeSlot E → Option (Rq 64))
+  (CodeSlot.open Common.open64 Common.open64_fits : CodeSlot E → Option (Rq 64))
 
 local notation "open128" =>
-  (CodeSlot.open Key20.open128 Key20.open128_fits : CodeSlot E → Option (Rq 128))
+  (CodeSlot.open Common.open128 Common.open128_fits : CodeSlot E → Option (Rq 128))
 
 local notation "kept64" => (CodeSlot.kept64 : CodeSlot E → Option (Rq 64))
 

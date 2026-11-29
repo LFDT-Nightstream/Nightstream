@@ -1,4 +1,4 @@
-import NightstreamFPrime.Export.BoundedDepth.FinalKey20
+import NightstreamFPrime.Export.BoundedDepth.FinalCommon
 import NightstreamFPrime.Spec.Checkpoint.Extraction
 import NightstreamFPrime.Spec.Checkpoint.Runs
 import NightstreamFPrime.Spec.Compression.Akita.Instance
@@ -26,7 +26,7 @@ adversary 6 and trust item 7). The claims for the schedule file
 namespace NightstreamFPrime.Claims.Akita
 
 open Spec Spec.Compression Lifecycle Lifecycle.BoundedDepth Export.BoundedDepth
-open scoped BigOperators Spec.FieldExtensionRing Spec.Compression.Production FinalKey20Algebra
+open scoped BigOperators Spec.FieldExtensionRing Spec.Compression.Production FinalCommonAlgebra
 attribute [local instance low] Classical.propDecidable
 
 
@@ -311,8 +311,8 @@ theorem module_sis_descent
   @NightstreamFPrime.Spec.Compression.Akita.ShortKernel.lower_chance d dCar stride neZeroNatD
     neZeroNatDCar rows cols fintypeRows decidableEqRows fintypeCols decidableEqCols tower bound solve
 
-/-- The count `Spec.Compression.Akita.Key20.Kept` from the count
-`Spec.Compression.Akita.Key20.Tail` at one frequency: the union bound over the `d/2` frequencies
+/-- The count `Spec.Compression.Akita.Common.Kept` from the count
+`Spec.Compression.Akita.Common.Tail` at one frequency: the union bound over the `d/2` frequencies
 and the equal-marginal step of Akita Theorem H.2 (ePrint 2026/1983, revision of 2026-11-23), for
 the integer predicate of the code. `Kept` is the open premise `kept` of the `key30_` claims.
 `Tail` states `(d/2)·#{c ∈ C_0 | U_0(c) > T²·Δ²} + 2^128 ≤ |C_0|` for the family `(31, 11)` of
@@ -328,8 +328,8 @@ exact moments of Akita (292), the tail polynomial of (293) and the left inclusio
 Theorem H.1 at the frequency 0. The certificate of Akita Table 12 bounds the tail fraction by
 `q⋆_1 = 0.023909042053` for the degree 64 and `0.008120720198` for the degree 128, and `Tail`
 allows the fractions `0.024219975628` and `0.010546520952`
-(`Spec.Compression.Akita.Key20.tail_iff`). -/
-theorem kept_of_tail (tail : Akita.Key20.Tail) : Akita.Key20.Kept :=
-  @NightstreamFPrime.Spec.Compression.Akita.Key20.kept_of_tail tail
+(`Spec.Compression.Akita.Common.tail_iff`). -/
+theorem kept_of_tail (tail : Akita.Common.Tail) : Akita.Common.Kept :=
+  @NightstreamFPrime.Spec.Compression.Akita.Common.kept_of_tail tail
 
 end NightstreamFPrime.Claims.Akita

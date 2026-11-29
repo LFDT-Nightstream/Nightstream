@@ -93,7 +93,7 @@ theorem verifyProof_bound30_guarded (pub : Public) {zMax rice : ℕ}
     (terminalSetup : pub.sealed.setupFor pub.layout.terminal.setupCount = some full)
     (expanded : ∀ ℓ : Fin 7, (pub.sealed.setupFor (fold30 r ℓ).setupCount).isSome)
     (root : pub.root = root30 r) (apart : blocks.Apart)
-    (registered : Registered30 r pub.sealed) (inside : 586 < total) (kept : Key20.Kept)
+    (registered : Registered30 r pub.sealed) (inside : 586 < total) (kept : Common.Kept)
     (sponge : (Addr → Reply) → Duplex) (digest : (Addr → Reply) → ByteArray → ByteArray)
     (bytes : (Addr → Reply) → ByteArray)
     (prover : OracleComp Addr Reply (ℕ → Key30.Wire r E)) {queries : ℕ}
@@ -178,7 +178,7 @@ structure Hyp30 {Coord : Type} [Fintype Coord] (r : Key30.Row) (pub : Public)
   apart : blocks.Apart
   registered : Registered30 r pub.sealed
   inside : 586 < total
-  kept : Key20.Kept
+  kept : Common.Kept
 
 variable {E : Type} [Field E] [Fintype E] [Algebra Zq E] [Degree2 E]
   {Coord : Type} [Fintype Coord] [DecidableEq Coord] {r : Key30.Row} (member : r ∈ Key30.rows)
@@ -192,7 +192,7 @@ theorem last30_of_verify {pub : Public} (fit : (table30 r member).Fits pub.layou
     {messages : Array Message} {rest : ℕ}
     (accepted : verifyProof ((pub.withSponge sponge).withDigest digest) proof = .verdict .accept)
     (decoded : decode pub.ops proof = .ok (messages, rest)) :
-    ∃ (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree),
+    ∃ (tLast : ℕ → Rq Common.terminal.innerDegree) (eLast : Rq Common.terminal.innerDegree),
       Last30 (E := E) ((pub.withSponge sponge).withDigest digest).sealed proof messages tLast
         eLast := by
   classical

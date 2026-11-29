@@ -13,18 +13,18 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalCells
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinBound
 import NightstreamFPrime.Spec.Compression.Akita.Replay.DigestFree
 
-/-! Axiom audits for the join of the replay of `key20.aks` to the tower data of the model
+/-! Axiom audits for the join of the replay to the tower data of the model
 (`Replay/JoinNote.lean`) the work bits of the model (`Replay/JoinBits.lean`) and the frames of the
-links of `layout20` (`Replay/JoinShape.lean`), the transcripts that present the replay
+links (`Replay/JoinShape.lean`), the transcripts that present the replay
 (`Replay/JoinPresent.lean`) and theorem B "→" (`Replay/JoinAccept.lean`, `Replay/JoinDrawn.lean`),
 the notes of the stages (`Replay/JoinStage.lean`) and the state of the replay as a function of the
 events of the sponge (`Replay/Causal.lean`, `Replay/StageTrace.lean`, `Replay/CausalTrace.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.traceClaimIn
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.responseIn
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.basis20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.basis20_apply
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.squaredBits20
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.basis
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.basis_apply
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.squaredBits
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.isAbsorbPoint
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.isAbsorbValues
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.isAbsorbRecorded
@@ -44,8 +44,8 @@ events of the sponge (`Replay/Causal.lean`, `Replay/StageTrace.lean`, `Replay/Ca
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.isWork
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.isFoldNonce
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.StepOk
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fused20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengeTrace20
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fused
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengeTrace
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Tier.Shows
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stepOk_of_accept
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.ofFn_getD_map
@@ -100,7 +100,7 @@ events of the sponge (`Replay/Causal.lean`, `Replay/StageTrace.lean`, `Replay/Ca
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.carrier_drawn
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.trace_drawn
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.terminal_drawn
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengeTrace20_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengeTrace_eq
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Tier.tensored_presentable
 

@@ -145,7 +145,7 @@ structure SetupPlan where
 deriving DecidableEq, Repr
 
 /-- The Lean shapes of a level with evaluation trace: the shape, the opening shape and the
-descriptor of its fold (`Key20.Level`). -/
+descriptor of its fold (`Common.Level`). -/
 structure TraceShape where
   shape : Shape
   opening : OpeningShape shape

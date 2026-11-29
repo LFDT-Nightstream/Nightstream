@@ -97,7 +97,7 @@ example {S : Shape} {O : OpeningShape S} {fold : Descriptor} {E Wire Coord : Typ
 
 /-- The counts `μ` and `s_rel` of the draws of each level of `key20.aks` are at most 22. -/
 example : [Key20.rootVars, Key20.rootBatch, Key20.level₁.vars, Key20.level₁.batch,
-    Key20.level₂.vars, Key20.level₃.vars, Key20.level₄.vars, Key20.level₅.vars].all (· ≤ 22) := by
+    Common.level₂.vars, Common.level₃.vars, Common.level₄.vars, Common.level₅.vars].all (· ≤ 22) := by
   decide
 
 end AkitaPresentGuards

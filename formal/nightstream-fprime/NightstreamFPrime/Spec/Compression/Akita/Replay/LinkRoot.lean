@@ -1,6 +1,6 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkPack
 
-/-! The link from the public statement to the root fold of `key20.aks` on the replay (Akita
+/-! The link from the public statement to a root fold of three public groups on the replay (Akita
 revision `d50f700`, `fold/root.rs`; ePrint 2026/1983, revision of 2026-11-23, Section 5.4,
 "Combining the scalar claims", (72) with `φ = 1`, Theorem 10.46, "Batching root";
 `RootLinked` of `Extract/BatchLevel.lean`).

@@ -10,7 +10,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCHEDULES = {name: ROOT / f"crates/ns-compress/artifacts/{name}.aks" for name in ("key20", "key30")}
 Q = 2**64 - 59
-# `Spec.Compression.Akita.Key20.instances`
 LEAN_KEY20 = [(32, 1, 128, "inf", 1), (64, 1, 1024, "inf", 1), (64, 2, 77, "inf", 63), (64, 3, 616, "inf", 63),
               (64, 8, 256, "l2", 2**46), (64, 8, 512, "l2", 2**45), (128, 1, 1936, "inf", 7), (128, 1, 1092, "inf", 31),
               (128, 4, 512, "inf", 126852), (128, 4, 256, "l2", 2**44), (512, 2, 56, "inf", 53477172),

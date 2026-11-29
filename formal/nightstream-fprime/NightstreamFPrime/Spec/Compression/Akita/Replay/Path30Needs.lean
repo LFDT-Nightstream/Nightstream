@@ -3,7 +3,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Path30
 /-! The needs of the causal path of each level of the opening of the two rows of `key30.aks` on
 the skeleton (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 9 and
 Section 10.3; `docs/akita-work/w22/key30-plan.md`, phase P5; `Replay/Path30.lean`;
-`Replay/CausalCells.lean` has the forms for `key20.aks`).
+`Replay/CausalCells.lean` has the shared parts).
 
 - `Stages.needFits T k₀ L` is the check of a need on the skeleton of a stage table, for the level
   whose draw `0` is the work of the stage `k₀` and whose last state is before the operation `L`.

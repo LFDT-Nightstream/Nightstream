@@ -1,7 +1,7 @@
 import tests.AxiomAudit
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Closed
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundClosed
 
-/-! Axiom audits for declarations of `Replay/Sound20Closed.lean`. -/
+/-! Axiom audits for declarations of `Replay/SoundClosed.lean`. -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Simulate.Named
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Simulate.named_empty

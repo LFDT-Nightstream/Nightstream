@@ -1,13 +1,13 @@
 import tests.AxiomAudit
-import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkKey20
+import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkTrace
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkPack
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkTerminal
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkRoot
 
-/-! Axiom audits for the links between the levels of `key20.aks` on the replay side: the frames
+/-! Axiom audits for the links between the levels on the replay side: the frames
 of the states before two operations, the tensor reduction of the receiver on the claim of the
-level before, and the statement of each level of `key20.aks` as the claim of the link of the model
-from the result of the level before (`Replay/LinkTrace.lean`, `Replay/LinkKey20.lean`,
+level before, and the statement of each level as the claim of the link of the model
+from the result of the level before (`Replay/LinkTrace.lean`,
 `Replay/LinkPack.lean`, `Replay/LinkTerminal.lean`, `Replay/LinkRoot.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.tensorKeys
@@ -25,7 +25,6 @@ from the result of the level before (`Replay/LinkTrace.lean`, `Replay/LinkKey20.
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_tensored
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.dataIn_runs
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_traceLink
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.cast_ne_zero
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.claimPointIn_succ
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.point_segments
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.point_lengths

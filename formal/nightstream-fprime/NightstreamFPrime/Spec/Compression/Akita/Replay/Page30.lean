@@ -275,8 +275,8 @@ variable (E : Type) [Field E] [Algebra Zq E] [Degree2 E] {r : Key30.Row}
 `address_causal` and `address_events`. -/
 theorem paged30_fields (member : r ∈ Key30.rows) :
     (∀ {pub : Public} {proof : ByteArray} {messages : Array Message}
-        {a' : List Duplex.Event → ℕ → ByteArray} (tLast : ℕ → Rq Key20.terminal.innerDegree)
-        (eLast : Rq Key20.terminal.innerDegree) {k : ℕ},
+        {a' : List Duplex.Event → ℕ → ByteArray} (tLast : ℕ → Rq Common.terminal.innerDegree)
+        (eLast : Rq Common.terminal.innerDegree) {k : ℕ},
       stateBefore (pub.reideal (some a')) proof messages (pub.reideal (some a')).ops
           ((table30 r member).stageIndex (pub.reideal (some a')) k) =
         reideal (stateBefore pub proof messages pub.ops ((table30 r member).stageIndex pub k))
@@ -284,18 +284,18 @@ theorem paged30_fields (member : r ∈ Key30.rows) :
       stagePage30 (E := E) r (pub.reideal (some a')) proof messages tLast eLast k =
         stagePage30 r pub proof messages tLast eLast k) ∧
     (∀ {pub : Public} {digest : ByteArray → ByteArray} {proof : ByteArray}
-        {messages : Array Message} (tLast : ℕ → Rq Key20.terminal.innerDegree)
-        (eLast : Rq Key20.terminal.innerDegree) {k : ℕ},
+        {messages : Array Message} (tLast : ℕ → Rq Common.terminal.innerDegree)
+        (eLast : Rq Common.terminal.innerDegree) {k : ℕ},
       stateBefore (pub.withDigest digest) proof messages (pub.withDigest digest).ops
           ((table30 r member).stageIndex (pub.withDigest digest) k) =
         stateBefore pub proof messages pub.ops ((table30 r member).stageIndex pub k) →
       stagePage30 (E := E) r (pub.withDigest digest) proof messages tLast eLast k =
         stagePage30 r pub proof messages tLast eLast k) ∧
     (∀ {pub : Public} {proof : ByteArray} {messages : Array Message}
-        {tLast tLast' : ℕ → Rq Key20.terminal.innerDegree}
-        {eLast eLast' : Rq Key20.terminal.innerDegree} {j : ℕ},
+        {tLast tLast' : ℕ → Rq Common.terminal.innerDegree}
+        {eLast eLast' : Rq Common.terminal.innerDegree} {j : ℕ},
       ((table30 r member).tFirst ≤ j →
-        rowsOf Key20.terminal tLast = rowsOf Key20.terminal tLast') →
+        rowsOf Common.terminal tLast = rowsOf Common.terminal tLast') →
       ((table30 r member).n - 1 ≤ j → eLast = eLast') →
       stagePage30 (E := E) r pub proof messages tLast eLast j =
         stagePage30 r pub proof messages tLast' eLast' j) ∧
@@ -303,7 +303,7 @@ theorem paged30_fields (member : r ∈ Key30.rows) :
         {events : List Duplex.Event} {k : ℕ},
       (table30 r member).Stage pub events k proof messages →
       (table30 r member).Stage pub events k proof' messages' →
-      ∀ (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree)
+      ∀ (tLast : ℕ → Rq Common.terminal.innerDegree) (eLast : Rq Common.terminal.innerDegree)
         (total : ℕ),
       wireAddress (stagePage30 (E := E) r pub proof messages tLast eLast) total k =
         wireAddress (stagePage30 r pub proof' messages' tLast eLast) total k) ∧
@@ -318,8 +318,8 @@ theorem paged30_fields (member : r ∈ Key30.rows) :
       (runFrom pub proof' messages'
         (pub.ops.zipIdx.toList.take ((table30 r member).stageIndex pub k))
         (channelStart pub)).1 = .ok () →
-      ∀ {tLast tLast' : ℕ → Rq Key20.terminal.innerDegree}
-        {eLast eLast' : Rq Key20.terminal.innerDegree},
+      ∀ {tLast tLast' : ℕ → Rq Common.terminal.innerDegree}
+        {eLast eLast' : Rq Common.terminal.innerDegree},
       wireAddress (stagePage30 (E := E) r pub proof messages tLast eLast) total k =
         wireAddress (stagePage30 r pub proof' messages' tLast' eLast') total k →
       (table30 r member).eventsAt pub proof messages k =

@@ -45,12 +45,12 @@ open NightstreamFPrime.Export.BoundedDepth.IvcSecurity (Output walkAdversary wal
 open NightstreamFPrime.Export.BoundedDepth.FinalVerifier (Mode)
 open NightstreamFPrime.Export.BoundedDepth.FinalAkita
 open NightstreamFPrime.Export.BoundedDepth.NebulaSecurity
-open FinalKey20 (played)
+open FinalCommon (played)
 
 attribute [local instance low] Classical.propDecidable
 
-attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalKey20.instAlgebraZqK
-  NightstreamFPrime.Export.BoundedDepth.FinalKey20.instDegree2K
+attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalCommon.instAlgebraZqK
+  NightstreamFPrime.Export.BoundedDepth.FinalCommon.instDegree2K
 
 variable {logicalWidth : Nat}
   {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤

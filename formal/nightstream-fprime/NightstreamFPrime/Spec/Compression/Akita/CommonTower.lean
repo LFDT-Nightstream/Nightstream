@@ -1,25 +1,22 @@
 import NightstreamFPrime.Spec.Compression.Akita.Key20
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Credit
 
-/-! The opening suffix of Akita for the schedule file `crates/ns-compress/artifacts/key20.aks`
-(Akita, ePrint 2026/1983, revision of 2026-11-23, Proposition 10.44, Theorem 10.46, Corollary
-10.35 (ii) and Corollary 10.49 with (206)).
+/-! Facts for the error sum of the opening suffix of Akita (ePrint 2026/1983, revision of
+2026-11-23, Corollary 10.35 (ii) and Corollary 10.49 with (206)). `Key30Tower.lean` uses them for
+`key30.aks`.
 
-- `tower_suffix` is `mixedTower_suffix` for the numbers of `Key20.lean`, under the verifier
-  `towerLinks`. The retry loops are 142 and the tree size is 21449539584. Its hypotheses are: an
-  answer of the oracle has 22 slots, the fold coordinates of each level have different slots, each
-  challenge family has units as differences and its norm bound, and the stage of the terminal.
-- `towerError_le` bounds the sum of the stage errors by `317479/(1024·|E|) + 135·p` when each
-  challenge family has the slot probability at most `p`, with the work bits of the stage checks of
-  the Akita code (Remark 10.18), no work credit on the fold term, and `|E| = q²` (`card_field`). -/
+- `card_field`: `|E| = q²` for the extension field of degree 2.
+- `uncredited` and `sum_le_mul`: the claims do not count the work credit `2^{−g}` on the fold
+  term (`decisions/akita-compression.md` (d)). -/
 
 set_option autoImplicit false
 
-namespace NightstreamFPrime.Spec.Compression.Akita.Key20
+namespace NightstreamFPrime.Spec.Compression.Akita.Common
 
 open scoped BigOperators
 open NightstreamFPrime.Spec.Compression.Akita.Extract
 open NightstreamFPrime.Spec.Checkpoint
+open Key20 (root level₁)
 
 local instance : Fact (Nat.Prime fieldModulus) := ⟨FieldPrime.fieldModulus_natPrime⟩
 
@@ -84,4 +81,4 @@ theorem sum_le_mul {ι : Type} [Fintype ι] {f : ι → ℝ} {p : ℝ} {count g 
   rw [Finset.card_univ, card, nsmul_eq_mul] at total
   exact uncredited (Finset.sum_nonneg fun b _ => nonnegative b) total
 
-end NightstreamFPrime.Spec.Compression.Akita.Key20
+end NightstreamFPrime.Spec.Compression.Akita.Common

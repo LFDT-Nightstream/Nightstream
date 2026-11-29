@@ -152,8 +152,8 @@ open NightstreamFPrime.Spec.FieldExtensionRing
 
 attribute [local instance low] Classical.propDecidable
 
-attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalKey20.instAlgebraZqK
-  NightstreamFPrime.Export.BoundedDepth.FinalKey20.instDegree2K
+attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalCommon.instAlgebraZqK
+  NightstreamFPrime.Export.BoundedDepth.FinalCommon.instDegree2K
 
 /-- `Verifier::verify_final` (SPEC.md Algorithm 10) at the shipped packages of the reference
 application, with the Akita openings of `crates/ns-compress/artifacts/key30.aks`: for each prover
@@ -203,8 +203,8 @@ theorem verify_final_sound {mode : Mode} (facts : Facts program ajtai) (identity
     (depthBound : ∀ table, FinalKey30.finalAccepts
         (setup mode ajtai identity relations setupRows zeros minimum)
         (complete facts identity relations lightKey refreshKey).packageWidth program.step
-        control read head kind family shared (FinalKey20.played prover table) →
-      (head (FinalKey20.played prover table).first).statement.iteration ≤ depth) :
+        control read head kind family shared (FinalCommon.played prover table) →
+      (head (FinalCommon.played prover table).first).statement.iteration ≤ depth) :
     ((FinalKey30.adversary (setup mode ajtai identity relations setupRows zeros minimum)
         (complete facts identity relations lightKey refreshKey).packageWidth program.step
         control read head kind family shared prover budget).tape.toOuterMeasure {sample |

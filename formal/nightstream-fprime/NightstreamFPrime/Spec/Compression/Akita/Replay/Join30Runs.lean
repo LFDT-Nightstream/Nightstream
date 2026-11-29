@@ -3,7 +3,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinRuns
 
 /-! The draws, the paths and the checks of the levels of a row of `key30.aks`, for theorem A of
 the join (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Figure 4, Figure 6,
-Section 8.2 and Section 9 with (132) to (134); `Replay/JoinRuns.lean` is the form of `key20.aks`).
+Section 8.2 and Section 9 with (132) to (134); `Replay/JoinRuns.lean` has the shared parts).
 
 - `setupCheck_draws`, `offloadCheck_draws`: Stage 3 draws at most once for each round, and the
   offloaded fold at most once for each bound of `Extract.offBatch`.
@@ -250,15 +250,15 @@ variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree
   (o : Key30.Tower r member E (Key30.Wire r E) Coord total) (shared : o.Shared)
 
 local notation "code₂" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₂ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₂ r)))))
 
 local notation "code₃" =>
-  (CodeSlot.open Key20.open64 Key20.open64_fits :
-    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Key20.Level.opening (Key30.level₃ r)))))
+  (CodeSlot.open Common.open64 Common.open64_fits :
+    CodeSlot E → Option (Rq (OpeningShape.carrierDegree (Common.Level.opening (Key30.level₃ r)))))
 
 local notation "code₄" =>
-  (CodeSlot.open Key20.open128 Key20.open128_fits :
+  (CodeSlot.open Common.open128 Common.open128_fits :
     CodeSlot E → Option (Rq Key30.level₄.shape.innerDegree))
 
 local notation "code₅" =>
@@ -283,19 +283,19 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak o.key₁ o.openKey₁ _ 0 o.reference ω)
 
 local notation "second" =>
-  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Key20.Level.vars (Key30.level₂ r))
+  Extract.liftFold o.β₂ o.key₂ o.openKey₂ o.claim₂ (Common.Level.vars (Key30.level₂ r))
     (And.left (Key30.level₂_sized r member)) Key30.quotientDigits
-    (And.left (And.right (Key30.level₂_sized r member))) (Key20.Level.batch (Key30.level₂ r))
+    (And.left (And.right (Key30.level₂_sized r member))) (Common.Level.batch (Key30.level₂ r))
     (And.left (And.right (And.right (Key30.level₂_sized r member)))) o.block₂ code₂
     Extract.Page.read 51 (Tier.finish first)
 
 local notation "third" =>
   Tier.tensored (Extract.liftFold o.β₃ o.key₃ o.openKey₃ o.claim₃
-    (Key20.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
+    (Common.Level.vars (Key30.level₃ r)) (And.left (Key30.level₃_sized r member))
     Key30.quotientDigits (And.left (And.right (Key30.level₃_sized r member)))
-    (Key20.Level.batch (Key30.level₃ r))
+    (Common.Level.batch (Key30.level₃ r))
     (And.left (And.right (And.right (Key30.level₃_sized r member)))) o.block₃ code₃
-    Extract.Page.read 51 (Tier.finish second)) (Key20.Level.tail (Key30.level₃ r))
+    Extract.Page.read 51 (Tier.finish second)) (Common.Level.tail (Key30.level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (Extract.committedTrace (fold := Key30.level₄.fold) o.key₄ o.openKey₄ o.claim₄
@@ -308,8 +308,8 @@ local notation "fifth" =>
     Key30.level₅.vars (And.left (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))
     Key30.level₅.batch
     (And.left (And.right (Key30.tails_sized Key30.level₅ (List.mem_cons_self ..)))) o.block₅ code₅
-    Extract.Page.read 53 (Key20.Squared.operator (Key30.norm₅ r))
-    (Key20.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
+    Extract.Page.read 53 (Common.Squared.operator (Key30.norm₅ r))
+    (Common.Squared.limit (Key30.norm₅ r)) (Tier.finish fourth)) Key30.level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (Extract.committedTraceSq (fold := Key30.level₆.fold) o.key₆ o.openKey₆ o.claim₆
@@ -462,7 +462,7 @@ theorem runs30_zeroth
     frame.openingsAt frame.openingsFresh frame.openingsAfter frame.openingsKept points values
     (setup30 r pub 0)).2
   obtain ⟨staged, -, runs⟩ := verifyProof_key30_root_of (E := E) r member pub proof layout
-    accepted terminalSetup decoded rfl found (fun _ => basis20 E) (fun _ t => basis20_apply t)
+    accepted terminalSetup decoded rfl found (fun _ => basis E) (fun _ t => basis_apply t)
     (fun g i => challenge30₀ r pub proof messages ⟨g, i⟩) (fun k i => by
       simp only [challenge30₀, Equiv.symm_apply_apply]) 0
     (Shape.pad (Batch.shape (Key30.level₁ r) 0) (flat30 pub))
@@ -523,7 +523,7 @@ theorem runs30_first
     frame.openingsKept (setup30 r pub 1)).2
   obtain ⟨fits, room, rowsFit, runs⟩ := verifyProof_key30_level1 (E := E) member pub proof
     scripted ends terminalSetup accepted decoded at₁ (layout30_fold r zMax rice 1) shape game₁
-    drawn₁ rfl found (fun _ => basis20 E) (fun _ t => basis20_apply t)
+    drawn₁ rfl found (fun _ => basis E) (fun _ t => basis_apply t)
     (fun g i => challenge30₁ r pub proof messages ⟨g, i⟩) (fun k i => by
       simp only [challenge30₁, Equiv.symm_apply_apply]) 0
   obtain ⟨-, -, -, -, -, vars, batched, -⟩ :=
@@ -539,7 +539,7 @@ theorem runs30_first
           PathKey.ofSetup (flatOf (setup30 r pub 1)) (Key30.level₁ r).chain⟩ := by
     rw [claimed]
     exact rooted
-  rw [rooted', batch_cast (β := fun _ => basis20 E) vars batched (Key30.level₁_sized r member).1
+  rw [rooted', batch_cast (β := fun _ => basis E) vars batched (Key30.level₁_sized r member).1
     (Key30.level₁_sized r member).2.1 (Key30.level₁_sized r member).2.2.1] at runs
   rw [path30_fold r pub proof messages 1 (by decide) (by decide)]
   exact ⟨_, runs⟩
@@ -588,7 +588,7 @@ theorem runs30_second
     (layout30_fold r zMax rice 2) (setup30 r pub 2)).2.2.2.2.2
   obtain ⟨fits, room, rowsFit, runs⟩ := verifyProof_key30_pack (E := E) member pub proof scripted
     ends terminalSetup accepted decoded (L := Key30.level₂ r) List.mem_cons_self at₂
-    (layout30_fold r zMax rice 2) shape game₂ drawn₂ rfl found (basis20 E) basis20_apply
+    (layout30_fold r zMax rice 2) shape game₂ drawn₂ rfl found (basis E) basis_apply
     (challengePack30 pub proof messages 2 (Key30.level₂ r)) (fun _ => rfl) 0
   obtain ⟨-, -, -, -, -, vars, batched, -⟩ := layout30_pack member (L := Key30.level₂ r)
     List.mem_cons_self (layout30_fold r zMax rice 2)
@@ -602,7 +602,7 @@ theorem runs30_second
         (OpeningKey.ofSetup (flatOf (setup30 r pub 2)) (Key30.level₂ r).opening) := by
     rw [claimed]
     exact packed
-  rw [packed', lifted_cast (β := basis20 E) vars batched (Key30.level₂_sized r member).1
+  rw [packed', lifted_cast (β := basis E) vars batched (Key30.level₂_sized r member).1
     (Key30.level₂_sized r member).2.1 (Key30.level₂_sized r member).2.2.1] at runs
   rw [path30_fold r pub proof messages 2 (by decide) (by decide)]
   exact ⟨_, runs⟩
@@ -657,7 +657,7 @@ theorem runs30_third
     (layout30_fold r zMax rice 3) (setup30 r pub 3)).2.2.2.2.2
   obtain ⟨fits, room, rowsFit, tensored⟩ := verifyProof_key30_pack_tensored (E := E) pub proof
     member scripted ends terminalSetup accepted decoded at₃ (layout30_fold r zMax rice 3) shape
-    game₃ drawn₃ found (basis20 E) basis20_apply
+    game₃ drawn₃ found (basis E) basis_apply
     (challengePack30 pub proof messages 3 (Key30.level₃ r)) (fun _ => rfl)
     tensor.at_ tensor.rounds tensor.before tensor.after tensor.held tensor.kept 0
   dsimp only at tensored
@@ -674,7 +674,7 @@ theorem runs30_third
         (OpeningKey.ofSetup (flatOf (setup30 r pub 3)) (Key30.level₃ r).opening) := by
     rw [claimed]
     exact packed
-  rw [packed', lifted_cast (β := basis20 E) vars batched (Key30.level₃_sized r member).1
+  rw [packed', lifted_cast (β := basis E) vars batched (Key30.level₃_sized r member).1
     (Key30.level₃_sized r member).2.1 (Key30.level₃_sized r member).2.2.1] at runs
   rw [path30_trace r pub proof messages 3 (by decide), receiver30_lt pub (by decide)]
   exact ⟨_, runs⟩
@@ -693,7 +693,7 @@ theorem runs30_fourth
       586)
     (wire : Key30.Wire r E)
     (claimed : wire.data.claim₄ = (note30 (E := E) r pub proof messages tLast eLast).claim₄) :
-    ∃ result, ((fourth).check wire (challengeTrace20 pub proof messages 4 Key30.level₄) 0).Runs
+    ∃ result, ((fourth).check wire (challengeTrace pub proof messages 4 Key30.level₄) 0).Runs
       (path30 r pub proof messages E 4) result := by
   subst tower
   obtain ⟨scripted, ends, -, levels⟩ := verifyProof_script30 member layout accepted
@@ -723,7 +723,7 @@ theorem runs30_fourth
   obtain ⟨quarter, fits, rowsFit, tensored⟩ := verifyProof_key30_trace_tensored (E := E) pub
     proof member scripted ends terminalSetup accepted decoded at₄
     (layout30_fold r zMax rice 4) shape game₄ found
-    (challengeTrace20 pub proof messages 4 Key30.level₄) (fun _ => rfl)
+    (challengeTrace pub proof messages 4 Key30.level₄) (fun _ => rfl)
     tensor.at_ tensor.rounds tensor.before tensor.after tensor.held tensor.kept 0
   dsimp only at tensored before
   obtain ⟨-, -, runs⟩ := tensored
@@ -758,7 +758,7 @@ theorem runs30_fifth
       586)
     (wire : Key30.Wire r E)
     (claimed : wire.data.claim₅ = (note30 (E := E) r pub proof messages tLast eLast).claim₅) :
-    ∃ result, ((fifth).check wire (challengeTrace20 pub proof messages 5 Key30.level₅) 0).Runs
+    ∃ result, ((fifth).check wire (challengeTrace pub proof messages 5 Key30.level₅) 0).Runs
       (path30 r pub proof messages E 5) result := by
   subst tower
   obtain ⟨scripted, ends, -, levels⟩ := verifyProof_script30 member layout accepted
@@ -788,7 +788,7 @@ theorem runs30_fifth
   obtain ⟨quarter, fits, rowsFit, tensored⟩ := verifyProof_key30_traceSq_tensored (E := E) pub
     proof member scripted ends terminalSetup accepted decoded (sender := List.mem_cons_self) at₅
     (layout30_fold r zMax rice 5) shape game₅ found
-    (challengeTrace20 pub proof messages 5 Key30.level₅) (fun _ => rfl)
+    (challengeTrace pub proof messages 5 Key30.level₅) (fun _ => rfl)
     tensor.at_ tensor.rounds tensor.before tensor.after tensor.held tensor.kept 0
   dsimp only at tensored before
   obtain ⟨-, -, runs⟩ := tensored
@@ -823,7 +823,7 @@ theorem runs30_sixth
       586)
     (wire : Key30.Wire r E)
     (claimed : wire.data.claim₆ = (note30 (E := E) r pub proof messages tLast eLast).claim₆) :
-    ∃ result, ((sixth).check wire (challengeTrace20 pub proof messages 6 Key30.level₆) 0).Runs
+    ∃ result, ((sixth).check wire (challengeTrace pub proof messages 6 Key30.level₆) 0).Runs
       (path30 r pub proof messages E 6) result := by
   subst tower
   obtain ⟨scripted, ends, -, levels⟩ := verifyProof_script30 member layout accepted
@@ -854,7 +854,7 @@ theorem runs30_sixth
   obtain ⟨quarter, fits, rowsFit, tensored⟩ := verifyProof_key30_traceSq_tensored (E := E) pub
     proof member scripted ends terminalSetup accepted decoded (sender := List.mem_cons_of_mem _ List.mem_cons_self) at₆
     (layout30_fold r zMax rice 6) shape game₆ found
-    (challengeTrace20 pub proof messages 6 Key30.level₆) (fun _ => rfl)
+    (challengeTrace pub proof messages 6 Key30.level₆) (fun _ => rfl)
     tensor.at_ tensor.rounds tensor.before tensor.after tensor.held tensor.kept 0
   dsimp only at tensored before
   obtain ⟨-, -, runs⟩ := tensored

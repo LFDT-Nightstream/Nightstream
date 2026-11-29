@@ -53,14 +53,14 @@ noncomputable def rootValue30 (g : Fin 3) : E :=
 /-- The point of the group `g` of the public input with the length `30`, `r.vars` or `26` of the
 group, with zeros after a shorter point (`noteOf30`, `Key30.Note.place`). -/
 noncomputable def rootPlace30 (g : Fin 3) : List E :=
-  List.ofFn fun i : Fin (![30, r.vars, 26] g) => (((rootPoint20 pub g).getD i Ext.zero).into : E)
+  List.ofFn fun i : Fin (![30, r.vars, 26] g) => (((rootPoint pub g).getD i Ext.zero).into : E)
 
 variable {r pub}
 
 /-- A point of the public input with the length of its group is the point of `rootPlace30`. -/
 theorem rootPlace30_of_length {g : Fin 3}
-    (length : (rootPoint20 pub g).length = ![30, r.vars, 26] g) :
-    rootPlace30 (E := E) r pub g = (rootPoint20 pub g).map (Ext.into (E := E)) := by
+    (length : (rootPoint pub g).length = ![30, r.vars, 26] g) :
+    rootPlace30 (E := E) r pub g = (rootPoint pub g).map (Ext.into (E := E)) := by
   refine List.ext_getElem
     (by rw [rootPlace30, List.length_ofFn, List.length_map, length]) fun i left right => ?_
   rw [List.length_map] at right
@@ -123,25 +123,25 @@ with a certified decommitment of each commitment `rootCommit30 r pubV g`, with `
 `rootPlace30 r pubV g`, or `out` is a solution of Module-SIS for a matrix of a group, of a
 level, or for `A_term`. The matrices of the root are `rootKey30 r pubV.sealed`. The theorem has
 no hypothesis on the adversary, on the layout or on the setup. -/
-theorem verifyProof_output30 (apart : blocks.Apart) (inside : 586 < total) (kept : Key20.Kept)
+theorem verifyProof_output30 (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
     (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) (budget : ℕ)
     (table : Addr → Reply) (tape : Tape Addr (Option Coord) (CodeSlot E) budget total)
     {out : outputOf (blocks.body (E := E) member pubV.sealed total)}
     (result : Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
       ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed aux
-        hash (game20 pubV adversary))
+        hash (game pubV adversary))
       budget table tape = some out) :
     blocks.accepts (E := E) member pubV.sealed total
         ((Structure.protocol (blocks.body (E := E) member pubV.sealed total)).final
           ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-            aux hash (game20 pubV adversary)) table) ∧
+            aux hash (game pubV adversary)) table) ∧
       Sum.elim
         (fun certificate =>
           OpensAt 0 (fun _ => rootCommit30 r pubV) (fun _ => rootValue30 (E := E) pubV)
             (fun _ => rootPlace30 (E := E) r pubV) (rootKey30 r pubV.sealed) Key30.mass
             ((Structure.protocol (blocks.body (E := E) member pubV.sealed total)).input
               ((model30 (E := E) member).closedProver blocks
-                (pubV.withSponge Duplex.empty).sealed aux hash (game20 pubV adversary))
+                (pubV.withSponge Duplex.empty).sealed aux hash (game pubV adversary))
               table 0)
             (Structure.witness (blocks.body (E := E) member pubV.sealed total) certificate))
         (Structure.breaks (blocks.body (E := E) member pubV.sealed total)) out := by
@@ -150,11 +150,11 @@ theorem verifyProof_output30 (apart : blocks.Apart) (inside : 586 < total) (kept
     (tower30_drawn member pubV.sealed apart.root apart.level₁ apart.level₂ apart.level₃
       apart.level₄ apart.level₅ apart.level₆ apart.terminal inside kept) apart.slots
     ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed aux
-      hash (game20 pubV adversary)) budget table tape out result
+      hash (game pubV adversary)) budget table tape out result
   refine ⟨sound.1, ?_⟩
   rcases out with certificate | broken
   · have run := (model30 (E := E) member).closedProver_run (total := total) blocks
-      (pubV.withSponge Duplex.empty).sealed aux hash (game20 pubV adversary) table
+      (pubV.withSponge Duplex.empty).sealed aux hash (game pubV adversary) table
     have first := congrArg (fun proof : ℕ → Key30.Wire r E => (proof 0).data) run
     refine opensAt_const ?_ ?_ ?_ sound.2
     · exact (congrArg Key30.Note.commit first).trans

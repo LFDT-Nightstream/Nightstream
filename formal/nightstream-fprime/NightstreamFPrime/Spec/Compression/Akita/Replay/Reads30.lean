@@ -81,7 +81,7 @@ theorem offClaimIn_payload (s s' : Replayer)
 /-- `packClaimIn` is a function of `fused.point` and `witness_evaluation` of its level in its
 first state, and of `next_witness` of its level and the opening payload of the next level in its
 second state. -/
-theorem packClaimIn_congr {level : ℕ} (L' : Key20.Level)
+theorem packClaimIn_congr {level : ℕ} (L' : Common.Level)
     (point : recordedIn s' ⟨level, "fused.point", none⟩ =
       recordedIn s ⟨level, "fused.point", none⟩)
     (value : recordedIn s' ⟨level, "witness_evaluation", none⟩ =
@@ -95,7 +95,7 @@ theorem packClaimIn_congr {level : ℕ} (L' : Key20.Level)
 
 /-- The payload of `packClaimIn` is a function of `next_witness` of its level in its second
 state. -/
-theorem packClaimIn_payload {level : ℕ} (L' : Key20.Level) (s s' : Replayer)
+theorem packClaimIn_payload {level : ℕ} (L' : Common.Level) (s s' : Replayer)
     (witness : t'.fields.get? ⟨level, "next_witness", none⟩ =
       t.fields.get? ⟨level, "next_witness", none⟩) :
     (packClaimIn (E := E) level L' s' t').payload =

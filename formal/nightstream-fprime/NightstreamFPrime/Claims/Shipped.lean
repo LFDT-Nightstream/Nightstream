@@ -21,7 +21,7 @@ the emitter writes for the reference application, and the keys of a package iden
 namespace NightstreamFPrime.Claims.Shipped
 
 open Spec Lifecycle Lifecycle.BoundedDepth Export.BoundedDepth
-open scoped Spec.Compression.Production Spec.FieldExtensionRing FinalKey20Algebra
+open scoped Spec.Compression.Production Spec.FieldExtensionRing FinalCommonAlgebra
 attribute [local instance low] Classical.propDecidable
 
 /-- `Verifier::verify` (SPEC.md Algorithm 6) at the shipped packages of the reference
@@ -158,8 +158,8 @@ theorem verify_final_sound
             (Shipped.setup mode ajtai identity relations setupRows zeros minimum)
             (Shipped.complete facts identity relations lightKey refreshKey).packageWidth
             Shipped.program.step control read head kind family shared
-            (FinalKey20.played prover table) →
-          (head (FinalKey20.played prover table).first).statement.iteration ≤ depth) :
+            (FinalCommon.played prover table) →
+          (head (FinalCommon.played prover table).first).statement.iteration ≤ depth) :
     ENNReal.toReal
         (((FinalKey30.adversary
               (Shipped.setup mode ajtai identity relations setupRows zeros minimum)

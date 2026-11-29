@@ -1,4 +1,4 @@
-import NightstreamFPrime.Export.BoundedDepth.FinalKey20
+import NightstreamFPrime.Export.BoundedDepth.FinalCommon
 import NightstreamFPrime.Spec.Compression.Akita.Key30Tower
 
 /-! The final verifier over the Akita opening of a row of the schedule file
@@ -10,7 +10,7 @@ offloaded root, with the bound `Key30.towerError_le` of its stage errors and its
 
 `Use` has the conditions of the use of this verifier with the key of `key30.aks` and the row `r`
 of the file: the claims pass the layout of step 5, the key polynomial has `2^19` blocks, the
-opening point of `V` has the zeros `FinalKey20.laidZeros` of the layout, and `W` has the count of
+opening point of `V` has the zeros `FinalCommon.laidZeros` of the layout, and `W` has the count of
 variables of the row. `key30_points` gives the numbers of the three opening claims: the points of
 the key polynomial, `W` and `V` have 30, 27 or 26, and 26 coordinates. `Use.points` gives these
 lengths for the points of the Akita opening on each transcript with the conditions `Compose.Ran`.
@@ -119,17 +119,17 @@ local notation "first" =>
     (fun ω _ => Batch.pinBreak key₁ openKey₁ _ 0 reference ω)
 
 local notation "second" =>
-  liftFold β₂ key₂ openKey₂ claim₂ (Key20.Level.vars (level₂ r))
+  liftFold β₂ key₂ openKey₂ claim₂ (Common.Level.vars (level₂ r))
     (And.left (level₂_sized r member)) quotientDigits
-    (And.left (And.right (level₂_sized r member))) (Key20.Level.batch (level₂ r))
+    (And.left (And.right (level₂_sized r member))) (Common.Level.batch (level₂ r))
     (And.left (And.right (And.right (level₂_sized r member)))) block₂ decode₂ (Compose.read C)
     weight₂ (Tier.finish first)
 
 local notation "third" =>
-  Tier.tensored (liftFold β₃ key₃ openKey₃ claim₃ (Key20.Level.vars (level₃ r)) (And.left (level₃_sized r member))
-    quotientDigits (And.left (And.right (level₃_sized r member))) (Key20.Level.batch (level₃ r))
+  Tier.tensored (liftFold β₃ key₃ openKey₃ claim₃ (Common.Level.vars (level₃ r)) (And.left (level₃_sized r member))
+    quotientDigits (And.left (And.right (level₃_sized r member))) (Common.Level.batch (level₃ r))
     (And.left (And.right (And.right (level₃_sized r member)))) block₃ decode₃ (Compose.read C) weight₃
-    (Tier.finish second)) (Key20.Level.tail (level₃ r))
+    (Tier.finish second)) (Common.Level.tail (level₃ r))
 
 local notation "fourth" =>
   Tier.tensored (committedTrace (fold := level₄.fold) key₄ openKey₄ claim₄ level₄.vars
@@ -140,7 +140,7 @@ local notation "fifth" =>
   Tier.tensored (committedTraceSq (fold := level₅.fold) key₅ openKey₅ claim₅ level₅.vars
     (And.left (tails_sized level₅ (List.mem_cons_self ..))) level₅.batch
     (And.left (And.right (tails_sized level₅ (List.mem_cons_self ..)))) block₅ decode₅
-    (Compose.read C) weight₅ (Key20.Squared.operator (norm₅ r)) (Key20.Squared.limit (norm₅ r)) (Tier.finish fourth)) level₅.tail
+    (Compose.read C) weight₅ (Common.Squared.operator (norm₅ r)) (Common.Squared.limit (norm₅ r)) (Tier.finish fourth)) level₅.tail
 
 local notation "sixth" =>
   Tier.tensored (committedTraceSq (fold := level₆.fold) key₆ openKey₆ claim₆ level₆.vars
@@ -151,7 +151,7 @@ local notation "sixth" =>
 
 local notation "accepts" =>
   offAccepts (weight₅ := weight₅) (weight₆ := weight₆) (route₄ := Route.coefficient)
-    (route₅ := Route.euclidean (Key20.Squared.operator (norm₅ r)) (Key20.Squared.limit (norm₅ r)))
+    (route₅ := Route.euclidean (Common.Squared.operator (norm₅ r)) (Common.Squared.limit (norm₅ r)))
     (route₆ := Route.euclidean norm₆.operator norm₆.limit) first second third fourth fifth sixth L
     commits values places C vf zeroth commit value place registry commit₁ commit₂ commit₃
     (And.left quarters) (And.left (And.right quarters))
@@ -160,7 +160,7 @@ local notation "accepts" =>
 
 local notation "opening" =>
   offRoot (weight₅ := weight₅) (weight₆ := weight₆) (route₄ := Route.coefficient)
-    (route₅ := Route.euclidean (Key20.Squared.operator (norm₅ r)) (Key20.Squared.limit (norm₅ r)))
+    (route₅ := Route.euclidean (Common.Squared.operator (norm₅ r)) (Common.Squared.limit (norm₅ r)))
     (route₆ := Route.euclidean norm₆.operator norm₆.limit) accepts zeroth first second third
     fourth fifth sixth L 32 16 16 16 (Compose.root C vf) (Compose.read C) commit value place
     commits values places flat
@@ -175,7 +175,7 @@ structure Use (setup : FinalVerifier.Setup mode logicalWidth publicFits)
     (shape : Claims logicalWidth publicFits) (r : Key30.Row) : Prop where
   laid : setup.Laid shape
   blocks : setup.keyBlocks = 524288
-  zeros : setup.zeros = FinalKey20.laidZeros setup shape
+  zeros : setup.zeros = FinalCommon.laidZeros setup shape
   row : (setup.params shape).witnessVars = r.vars
 
 /-- The numbers of the opening claims of the argument for the key polynomial of `key30.aks`
@@ -195,7 +195,7 @@ theorem key30_points (use : Use setup shape r) :
   have same : setup.layout shape = l.production := by simp only [FinalVerifier.Setup.layout, ok]
   have zeros : setup.zeros = l.inverseVars - l.spanVars := by
     rw [use.zeros]
-    simp only [FinalKey20.laidZeros, ok]
+    simp only [FinalCommon.laidZeros, ok]
   unfold FinalVerifier.Setup.placed at ok
   rw [use.blocks] at ok
   obtain ⟨schedule, inList, held, -, row, inRow, fits, rfl⟩ := Compression.Rust.layoutNew_ok ok

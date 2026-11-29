@@ -11,10 +11,10 @@ sections 2 and 8; `Replay/SimulateDeps.lean`, `Replay/SoundModel.lean`, `Replay/
   two tables with the same answered queries.
 - `Digest.Run.closed deps run` asks `H_FS` at each key of `deps point` before each query `point`
   of `run`: `eval_closed`, `closed_named` and `closed_alike` (the hypothesis `alike` of
-  `Simulate.oracleDeps_closed_bad_le` of `Replay/Sound20Count.lean`, for positions that read
+  `Simulate.oracleDeps_closed_bad_le` of `Replay/SoundCount.lean`, for positions that read
   `H_FS` at the named keys).
-- `game20 pub adversary`: the adversary gives the proof bytes, then `verifierRun` reads them.
-  `game20_eval`, `game20_trace`. This definition has no schedule. `Script.game_bound`: `Q + n`
+- `game pub adversary`: the adversary gives the proof bytes, then `verifierRun` reads them.
+  `game_eval`, `game_trace`. This definition has no schedule. `Script.game_bound`: `Q + n`
   sponge queries and `Q_dig + 2` digest queries.
 - `Model.simulate_law`: for a uniform table, a uniform `aux` and a uniform digest function, the
   output of a run in the recording prover has the law of its output with a uniform sponge.
@@ -261,7 +261,7 @@ variable {L B C S D : ℕ}
 
 /-- The run of the experiment: the adversary gives the proof bytes, then the verifier reads them
 with the same two oracles. The output has the bytes and the result of the verifier. -/
-noncomputable def game20 (pub : Public)
+noncomputable def game (pub : Public)
     (adversary : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32)
       ByteArray) :
     Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32)
@@ -274,16 +274,16 @@ variable (pub : Public)
 
 /-- The output of the run of the experiment: the bytes of the adversary and the result of
 `verifyProof` on them, with the sponge of `fs` and the digest function of `hash`. -/
-theorem game20_eval :
-    (game20 pub adversary).eval fs hash =
+theorem game_eval :
+    (game pub adversary).eval fs hash =
       (adversary.eval fs hash, verifyProof (pub.withOracles fs hash) (adversary.eval fs hash)) := by
-  unfold game20
+  unfold game
   rw [Digest.Run.eval_bind, Digest.Run.eval_map, verifierRun_eval]
 
-theorem game20_trace :
-    (game20 pub adversary).trace fs hash =
+theorem game_trace :
+    (game pub adversary).trace fs hash =
       adversary.trace fs hash ++ (verifierRun pub (adversary.eval fs hash)).trace fs hash := by
-  unfold game20
+  unfold game
   rw [Digest.Run.trace_bind, Digest.Run.trace_map]
 
 end Game
@@ -297,7 +297,7 @@ variable (M : Script) {L B C S D : ℕ} {pub : Public}
 queries, for an adversary with at most `Q` and `Q_dig`. -/
 theorem game_bound (layout : M.Fits pub.layout)
     {queries digests : ℕ} (bounded : adversary.Bound queries digests) :
-    (game20 pub adversary).Bound (queries + M.n) (digests + 2) :=
+    (game pub adversary).Bound (queries + M.n) (digests + 2) :=
   bounded.bind fun proof => (M.verifierRun_bound pub proof layout).map _
 
 end Script
@@ -321,14 +321,14 @@ theorem simulate_law (erased : pub.ops.toList.map Op.erase = skeleton M.base)
     (F : (Sponge.Str D → Bytes 32) → Output → ℝ) :
     𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
         𝔼 hash : Sponge.Str D → Bytes 32,
-        F hash (Simulate.simulateDeps (M.resolveAt total pub) (deps20 S)
+        F hash (Simulate.simulateDeps (M.resolveAt total pub) (deps S)
           (M.phiAt blocks) table aux hash run
           (fun _ => none) []).1 =
       𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
         F hash (run.eval fs hash) :=
-  Simulate.simulateDeps_law_hash (M.resolveAt total pub) (deps20 S)
+  Simulate.simulateDeps_law_hash (M.resolveAt total pub) (deps S)
     (M.phiAt blocks)
-    (back := fun _ fs => M.backAt pub fs) (M.resolveAt_local bits total) (deps20_closed S)
+    (back := fun _ fs => M.backAt pub fs) (M.resolveAt_local bits total) (deps_closed S)
     (fun _ fs record _ point address resolved =>
       M.resolveAt_back erased long fs record point address resolved)
     (M.card_phiAt blocks) run F
@@ -341,16 +341,16 @@ theorem game_law (erased : pub.ops.toList.map Op.erase = skeleton M.base)
       ByteArray) :
     𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
         𝔼 hash : Sponge.Str D → Bytes 32,
-        (if (Simulate.simulateDeps (M.resolveAt total pub) (deps20 S)
+        (if (Simulate.simulateDeps (M.resolveAt total pub) (deps S)
           (M.phiAt blocks) table aux hash
-          (game20 pubV adversary) (fun _ => none) []).1.2 = .verdict .accept
+          (game pubV adversary) (fun _ => none) []).1.2 = .verdict .accept
           then (1 : ℝ) else 0) =
       𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
         (if verifyProof (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
           then (1 : ℝ) else 0) := by
   rw [M.simulate_law blocks erased bits long
-    (game20 pubV adversary) fun _ output => if output.2 = .verdict .accept then (1 : ℝ) else 0]
-  simp only [game20_eval]
+    (game pubV adversary) fun _ output => if output.2 = .verdict .accept then (1 : ℝ) else 0]
+  simp only [game_eval]
 
 /-- The table of the sponge that the algorithm sees in the recording prover of the schedule has
 the law of a uniform table, for each value that reads the table through the answered queries of
@@ -362,12 +362,12 @@ theorem oracle_law (erased : pub.ops.toList.map Op.erase = skeleton M.base)
     (factors : ∀ fs other, run.answered fs hash = run.answered other hash →
       value fs = value other) :
     𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
-        value (Simulate.oracleDeps (M.resolveAt total pub) (deps20 S)
+        value (Simulate.oracleDeps (M.resolveAt total pub) (deps S)
           (M.phiAt blocks) table aux hash run []) =
       𝔼 fs : Sponge.Base L B C → Sponge.Y S C, value fs :=
-  Simulate.oracleDeps_law (M.resolveAt total pub) (deps20 S)
+  Simulate.oracleDeps_law (M.resolveAt total pub) (deps S)
     (M.phiAt blocks) (back := M.backAt pub) hash
-    (M.resolveAt_local bits total) (deps20_closed S)
+    (M.resolveAt_local bits total) (deps_closed S)
     (fun fs record _ point address resolved =>
       M.resolveAt_back erased long fs record point address resolved)
     (M.card_phiAt blocks) run []

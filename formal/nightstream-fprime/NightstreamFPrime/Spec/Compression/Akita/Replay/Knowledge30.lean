@@ -80,7 +80,7 @@ noncomputable def breakChance30 (budget : ℕ) : ℝ :=
     𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
     (if ∃ broken, Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
         ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-          aux hash (game20 pubV adversary))
+          aux hash (game pubV adversary))
         budget table tape = some (Sum.inr broken) then (1 : ℝ) else 0)
 
 /-- The knowledge form of `verifyProof_sound30` at a fixed seed (the form of Akita
@@ -96,7 +96,7 @@ theorem verifyProof_knowledge30 {zMax rice : ℕ} (layout : pubV.layout = layout
     (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
     (expanded : ∀ ℓ : Fin 7, (pubV.sealed.setupFor (fold30 r ℓ).setupCount).isSome)
     (root : pubV.root = root30 r) (apart : blocks.Apart)
-    (registered : Registered30 r pubV.sealed) (inside : 586 < total) (kept : Key20.Kept)
+    (registered : Registered30 r pubV.sealed) (inside : 586 < total) (kept : Common.Kept)
     (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
     𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
@@ -105,7 +105,7 @@ theorem verifyProof_knowledge30 {zMax rice : ℕ} (layout : pubV.layout = layout
         (if (model30 (E := E) member).accepted blocks pubV adversary table aux hash ∧
           ¬ ∃ certificate, Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
             ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-              aux hash (game20 pubV adversary))
+              aux hash (game pubV adversary))
             budget table tape = some (Sum.inl certificate) then (1 : ℝ) else 0) ≤
       ((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
           ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
@@ -133,7 +133,7 @@ theorem verifyProof_knowledge30_real {zMax rice : ℕ}
     (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
     (expanded : ∀ ℓ : Fin 7, (pubV.sealed.setupFor (fold30 r ℓ).setupCount).isSome)
     (root : pubV.root = root30 r) (apart : blocks.Apart)
-    (registered : Registered30 r pubV.sealed) (inside : 586 < total) (kept : Key20.Kept)
+    (registered : Registered30 r pubV.sealed) (inside : 586 < total) (kept : Common.Kept)
     (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
     𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
@@ -145,7 +145,7 @@ theorem verifyProof_knowledge30_real {zMax rice : ℕ}
         (if (model30 (E := E) member).accepted blocks pubV adversary table aux hash ∧
           ∃ certificate, Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
             ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-              aux hash (game20 pubV adversary))
+              aux hash (game pubV adversary))
             budget table tape = some (Sum.inl certificate) then (1 : ℝ) else 0)) +
         (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
             ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *

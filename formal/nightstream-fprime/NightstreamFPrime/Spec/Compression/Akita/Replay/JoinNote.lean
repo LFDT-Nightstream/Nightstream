@@ -1,14 +1,14 @@
-import NightstreamFPrime.Spec.Compression.Akita.Key20Opening
+import NightstreamFPrime.Spec.Compression.Akita.CommonOpening
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Page
 import NightstreamFPrime.Spec.Compression.Akita.Extract.ZeroFit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkRoot
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LinkTerminal
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeErase
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
-import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalKey20
+import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalGame
 
-/-!- `basis20` is the basis `(1, u)` of `E` over `Z_q`, the basis `extBasis` of the replay
-  (`basis20_apply`).
+/-!- `basis` is the basis `(1, u)` of `E` over `Z_q`, the basis `extBasis` of the replay
+  (`basis_apply`).
 - The coordinates of the fold
   challenges are free. -/
 
@@ -28,13 +28,13 @@ section Note
 variable (pub : Public) (proof : ByteArray) (messages : Array Message)
 
 /-- The point of the public group `g`. -/
-def rootPoint20 (g : Fin 3) : List Ext := ((pub.groups[g.val]?.map (·.point)).getD #[]).toList
+def rootPoint (g : Fin 3) : List Ext := ((pub.groups[g.val]?.map (·.point)).getD #[]).toList
 
 /-- The claim of the level `level + 1` (the level `L'`) of `Tier.TraceLinked` on the state `s`:
 `TraceClaim.ofPoint` for the payload of the words `next_witness` of the level `level`, the opening
 payload, the segments `(ρ_pack, ρ_pos, ρ_blk)` of the tensor point `ρ`, the factor `θ = A_η(ρ)`
 and the final claim `ṽ`. -/
-noncomputable def traceClaimIn (s : Replayer) (level : ℕ) (L' : Key20.Level) {m : ℕ}
+noncomputable def traceClaimIn (s : Replayer) (level : ℕ) (L' : Common.Level) {m : ℕ}
     (quarter : 4 * m = L'.shape.innerDegree) : Extract.TraceClaim L'.opening E :=
   let r2 := (recordedIn s ⟨level, "fused.point", none⟩).toList
   let ρ := (recordedIn s ⟨level + 1, "tensor.sumcheck.point", none⟩).toList
@@ -60,11 +60,11 @@ section Tower
 
 variable (E) in
 /-- The basis `(1, u)` of `E` over `Z_q`. -/
-noncomputable def basis20 : Module.Basis (Fin 2) Zq E :=
+noncomputable def basis : Module.Basis (Fin 2) Zq E :=
   (QuadraticAlgebra.basis (2 : Zq) 0).map (Degree2.coords (E := E)).symm.toLinearEquiv
 
-/-- The basis `basis20` is the basis `extBasis` of the replay. -/
-theorem basis20_apply (t : Fin 2) : basis20 E t = (extBasis.getD t Ext.zero).into := by
+/-- The basis `basis` is the basis `extBasis` of the replay. -/
+theorem basis_apply (t : Fin 2) : basis E t = (extBasis.getD t Ext.zero).into := by
   show (Degree2.coords (E := E)).symm (QuadraticAlgebra.basis (2 : Zq) 0 t) =
     (Degree2.coords (E := E)).symm (extBasis.getD t Ext.zero).toE
   congr 1

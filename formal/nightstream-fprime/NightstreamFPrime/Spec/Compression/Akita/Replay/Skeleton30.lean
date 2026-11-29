@@ -366,8 +366,8 @@ def bits30 : List (List ℕ) :=
       List.replicate 19 2 ++ 1 :: List.replicate 18 2,
     2 :: [8, 5, 3] ++ List.replicate 18 3 ++ [2] ++ List.replicate 18 3 ++ [1, 1] ++
       List.replicate 18 2 ++ 1 :: List.replicate 17 2,
-    3 :: squaredBits20 17,
-    3 :: squaredBits20 17,
+    3 :: squaredBits 17,
+    3 :: squaredBits 17,
     [3]]
 
 /-- The count of the stages of the opening of a row of `key30.aks`: 587. -/

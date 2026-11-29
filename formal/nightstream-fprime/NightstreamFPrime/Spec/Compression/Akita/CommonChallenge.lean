@@ -1,9 +1,10 @@
 import NightstreamFPrime.Spec.Compression.Akita.ChallengeFamily
-import NightstreamFPrime.Spec.Compression.Akita.Key20Tower
+import NightstreamFPrime.Spec.Compression.Akita.CommonTower
 import NightstreamFPrime.Spec.Compression.Akita.TrigBuild
 
-/-! The challenge families of the schedule file `crates/ns-compress/artifacts/key20.aks` (Akita,
-ePrint 2026/1983, revision of 2026-11-23, Section 3.2 and Definition 9.2, E1).
+/-! The challenge families of the schedule files `key20.aks` and `key30.aks` of
+`crates/ns-compress/artifacts/` (Akita, ePrint 2026/1983, revision of 2026-11-23, Section 3.2 and
+Definition 9.2, E1).
 
 The Akita code (revision `d50f700f`, `crates/akita-challenges/src/config.rs`) has the family
 `(31, 10)` for the degree 64 and `(31, 0)` for the degree 128. The levels with the Euclidean
@@ -18,7 +19,7 @@ route have a filter on the base family `(31, 11)` for the degree 64 and `(31, 0)
 
 set_option autoImplicit false
 
-namespace NightstreamFPrime.Spec.Compression.Akita.Key20
+namespace NightstreamFPrime.Spec.Compression.Akita.Common
 
 open NightstreamFPrime.Spec.Compression.Akita.Extract
 
@@ -55,4 +56,4 @@ def Kept : Prop :=
   2 ^ 128 ≤ Nat.card {c ∈ SparseFamily 64 31 11 | TrigTable.codeAccepts 64 18 c} ∧
     2 ^ 128 ≤ Nat.card {c ∈ SparseFamily 128 31 0 | TrigTable.codeAccepts 128 13 c}
 
-end NightstreamFPrime.Spec.Compression.Akita.Key20
+end NightstreamFPrime.Spec.Compression.Akita.Common

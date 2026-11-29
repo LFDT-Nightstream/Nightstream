@@ -144,7 +144,7 @@ local notation "Addr" => Address (Key30.Wire r E) total
 vector `S` itself of one of the 54 instances of `Key30.views r` (Akita Lemma 10.20 with (35)).
 `layout`: the layout of the row. `large`: the vector has the `2^23` cells of the setup prefix. -/
 theorem tower30_solved_vector {zMax rice : ℕ} (layout : pub.layout = layout30 r zMax rice)
-    (apart : blocks.Apart) (inside : 586 < total) (kept : Key20.Kept)
+    (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
     (large : 2 ^ Key30.setupVars ≤ N) (S : Fin N → Zq)
     (prover : OracleComp Addr Reply (ℕ → Key30.Wire r E)) (budget : ℕ) (table : Addr → Reply)
     (tape : Tape Addr (Option Coord) (CodeSlot E) budget total) {broken : _}
@@ -168,7 +168,7 @@ oracle and the tape of the extractor. It runs the extractor of `Key30.Tower.body
 witness of `R_bind`, it returns an instance of `Key30.views r` and a solution of Module-SIS for
 its view of `S` (`tower30_solved_vector`). -/
 noncomputable def finder30 {zMax rice : ℕ} (layout : pub.layout = layout30 r zMax rice)
-    (apart : blocks.Apart) (inside : 586 < total) (kept : Key20.Kept)
+    (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
     (large : 2 ^ Key30.setupVars ≤ N)
     (prover : (Fin N → Zq) → Aux → OracleComp Addr Reply (ℕ → Key30.Wire r E)) (budget : ℕ) :
     Akita.Setup.Finder (Key30.views r).get N
@@ -191,7 +191,7 @@ of Module-SIS for a uniform matrix of the view. With `Key30.views_covered` each 
 of the 18 instances of `Key30.instances`. -/
 theorem break30_uniform [Fintype Aux] {zMax rice : ℕ}
     (layout : pub.layout = layout30 r zMax rice) (apart : blocks.Apart) (inside : 586 < total)
-    (kept : Key20.Kept) (large : 2 ^ Key30.setupVars ≤ N)
+    (kept : Common.Kept) (large : 2 ^ Key30.setupVars ≤ N)
     (prover : (Fin N → Zq) → Aux → OracleComp Addr Reply (ℕ → Key30.Wire r E)) (budget : ℕ) :
     𝔼 S : Fin N → Zq,
         𝔼 aux : Aux × (Addr → Reply) × Tape Addr (Option Coord) (CodeSlot E) budget total,
@@ -259,7 +259,7 @@ of `R_bind` is at most the sum over the 54 views of the row of `Adv_I(B_I)` (`br
 plus `2048·C(count, r)·(59/2^64)^r`, `r = count − 4096 + 1`. -/
 theorem break30_paged [Fintype Aux] {zMax rice : ℕ}
     (layout : pub.layout = layout30 r zMax rice) (apart : blocks.Apart) (inside : 586 < total)
-    (kept : Key20.Kept) (enough : Setup.pageSize ≤ count)
+    (kept : Common.Kept) (enough : Setup.pageSize ≤ count)
     (prover : (Fin (2048 * Setup.pageSize) → Zq) → Aux →
       OracleComp Addr Reply (ℕ → Key30.Wire r E)) (budget : ℕ) :
     𝔼 streams : Fin 2048 → Fin count → Word,

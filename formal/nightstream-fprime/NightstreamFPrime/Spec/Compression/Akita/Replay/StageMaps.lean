@@ -1,7 +1,7 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeModel
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDrawsAgrees
 
-/-! The stage maps of the opening of `key20.aks` on the answer type of the finite sponge (Akita
+/-! The stage maps of the opening on the answer type of the finite sponge (Akita
 revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`, (146) and
 Lemma 10.47; `docs/akita-work/w21/design.md`, sections 2 and 5; `Replay/SpongeModel.lean`,
 `Replay/StageCoupling.lean`, `Replay/StageDraws.lean`). -/
@@ -166,7 +166,7 @@ theorem exists_drawMap [Field E] [Fintype E] [Algebra Zq E] [Degree2 E] [Fintype
   cases d with
   | one key index =>
       obtain ⟨φ, fibres, reads⟩ := exists_fieldMap (E := E) (Coord := Coord) (S := S) (C := C)
-        (T := E) le 1 Key20.card_field Extract.exists_fair_field (fun out => (out[0]!).into)
+        (T := E) le 1 Common.card_field Extract.exists_fair_field (fun out => (out[0]!).into)
         (fun _ _ out out' read read' same => decodePool_ext (E := E) read read'
           fun i small small' => by
             have size := (decodePool_canonical read).1
@@ -182,7 +182,7 @@ theorem exists_drawMap [Field E] [Fintype E] [Algebra Zq E] [Degree2 E] [Fintype
   | many key count =>
       obtain ⟨φ, fibres, reads⟩ := exists_fieldMap (E := E) (Coord := Coord) (S := S) (C := C)
         (T := Fin count → E) le count
-        (by rw [Fintype.card_fun, Fintype.card_fin, Key20.card_field, ← pow_mul])
+        (by rw [Fintype.card_fun, Fintype.card_fin, Common.card_field, ← pow_mul])
         (Extract.exists_fair_fields few) (fun out => listFn count (out.toList.map Ext.into))
         (fun _ _ out out' read read' same => decodePool_ext (E := E) read read'
           fun i small small' => by

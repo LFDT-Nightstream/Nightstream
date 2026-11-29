@@ -114,8 +114,8 @@ output, its query bound and its queries. -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_digestInput
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_eInput
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_tInput
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_eInput20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_tInput20
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_eInput_terminal
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_tInput_terminal
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_eBytes
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_tBytes
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.length_mapM

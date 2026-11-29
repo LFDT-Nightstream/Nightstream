@@ -120,7 +120,7 @@ theorem key30Level1_fits : ∀ r ∈ Key30.rows, ∀ k, (batchGroup (Key30.level
 /-- The folds 2 and 3 of `layout30 r` (the levels `L`): packing levels with one group, without
 Stage 3 and without a tensor reduction before them. -/
 theorem layout30_pack {r : Key30.Row} (member : r ∈ Key30.rows) {zMax rice level : ℕ}
-    {L : Key20.Level} {F : Fold}
+    {L : Common.Level} {F : Fold}
     (listed : (level, L) ∈ [(2, Key30.level₂ r), (3, Key30.level₃ r)])
     (fold : (layout30 r zMax rice).folds[level]? = some F) :
     F.fused = .packing ⟨[⟨0, L.shape, L.opening, L.fold⟩],
@@ -157,7 +157,7 @@ theorem layout30_pack {r : Key30.Row} (member : r ∈ Key30.rows) {zMax rice lev
 game theorems `trace_game_before` and `traceSq_game_before`. The level 4 has the coefficient
 route and the levels 5 and 6 the Euclidean route. -/
 theorem layout30_trace {r : Key30.Row} (member : r ∈ Key30.rows) {zMax rice level : ℕ}
-    {L : Key20.Level} {F : Fold}
+    {L : Common.Level} {F : Fold}
     (listed : (level, L) ∈ [(4, Key30.level₄), (5, Key30.level₅), (6, Key30.level₆)])
     (fold : (layout30 r zMax rice).folds[level]? = some F) :
     F.fused = .trace ⟨L.shape, L.opening, L.fold⟩ ∧
@@ -278,7 +278,7 @@ level (the game of `liftFold`) runs on the path of the code to the result of `fo
 state before `c`. -/
 theorem key30_pack_before {r : Key30.Row} (member : r ∈ Key30.rows) {zMax rice : ℕ}
     (pub : Public) (proof : ByteArray) {ops : Array Op} {messages : Array Message}
-    (aligned : ReadsAligned messages ops.zipIdx.toList 0) {c level : ℕ} {L : Key20.Level}
+    (aligned : ReadsAligned messages ops.zipIdx.toList 0) {c level : ℕ} {L : Common.Level}
     {F : Fold} (listed : (level, L) ∈ [(2, Key30.level₂ r), (3, Key30.level₃ r)])
     (fold : (layout30 r zMax rice).folds[level]? = some F)
     (game : gameShape (ops.zipIdx.toList.take c) level F = true)
@@ -322,7 +322,7 @@ theorem verifyProof_key30_pack {r : Key30.Row} (member : r ∈ Key30.rows) {zMax
     {full : Array Fq} (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full)
     (accepted : runProof pub proof = .verdict .accept) {messages : Array Message} {rest : ℕ}
     (decoded : decode ops proof = .ok (messages, rest)) {c level : ℕ} {key : Key}
-    {L : Key20.Level} {F : Fold}
+    {L : Common.Level} {F : Fold}
     (listed : (level, L) ∈ [(2, Key30.level₂ r), (3, Key30.level₃ r)])
     (at_ : ops[c]? = some (.check key (.fused level F)))
     (fold : (layout30 r zMax rice).folds[level]? = some F) {i a e : ℕ}
@@ -436,7 +436,7 @@ without a stop before the `fused.end` at `c` of the fold `F` of the level of `la
 the path of the code to the result of `foldRunIn` on the state before `c`. -/
 theorem key30_traceSq_before {r : Key30.Row} (member : r ∈ Key30.rows) {zMax rice : ℕ}
     (pub : Public) (proof : ByteArray) {ops : Array Op} {messages : Array Message}
-    (aligned : ReadsAligned messages ops.zipIdx.toList 0) {c level : ℕ} {L : Key20.Level}
+    (aligned : ReadsAligned messages ops.zipIdx.toList 0) {c level : ℕ} {L : Common.Level}
     {F : Fold} (listed : (level, L) ∈ [(5, Key30.level₅), (6, Key30.level₆)])
     (fold : (layout30 r zMax rice).folds[level]? = some F)
     (game : gameShape (ops.zipIdx.toList.take c) level F = true)
@@ -480,7 +480,7 @@ theorem verifyProof_key30_traceSq {r : Key30.Row} (member : r ∈ Key30.rows) {z
     {full : Array Fq} (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full)
     (accepted : runProof pub proof = .verdict .accept) {messages : Array Message} {rest : ℕ}
     (decoded : decode ops proof = .ok (messages, rest)) {c level : ℕ} {key : Key}
-    {L : Key20.Level} {F : Fold} (listed : (level, L) ∈ [(5, Key30.level₅), (6, Key30.level₆)])
+    {L : Common.Level} {F : Fold} (listed : (level, L) ∈ [(5, Key30.level₅), (6, Key30.level₆)])
     (at_ : ops[c]? = some (.check key (.fused level F)))
     (fold : (layout30 r zMax rice).folds[level]? = some F) {i a e : ℕ}
     (shape : foldShape (ops.zipIdx.toList.take c) level F i a e = true)

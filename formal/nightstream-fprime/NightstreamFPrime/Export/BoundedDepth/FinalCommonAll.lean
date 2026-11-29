@@ -1,29 +1,20 @@
-import NightstreamFPrime.Export.BoundedDepth.FinalKey20
+import NightstreamFPrime.Export.BoundedDepth.FinalCommon
 import NightstreamFPrime.Export.BoundedDepth.FinalRows
 
-/-! The final verifier over the Akita opening of the schedule file
-`crates/ns-compress/artifacts/key20.aks` for each claim shape and for the proof of zero steps
-(SPEC.md, Algorithm 10; Akita, ePrint 2026/1983, revision of 2026-11-23, Theorem 10.17).
+/-! The transcript of a prover of the final verifier over an Akita opening, and the setup for the
+layout of a claim shape (SPEC.md, Algorithm 10; Akita, ePrint 2026/1983, revision of 2026-11-23,
+Theorem 10.17). `FinalKey30All.lean` uses them for `key30.aks`.
 
-The layout of the argument, the zeros of the opening point of `V` and the key polynomial
-are functions of the shape. Here a finite family of shapes has one `Opening` for each shape, and
-the bound is the sum of the bounds of the shapes. The factor is the number of the shapes: at most
-the pairs of `pc` and depths that pass the layout of step 5.
-
-- `Opening.proof` is the proof with witnesses that the table `W` of an output of the extractor
-  gives, and `Opening.knowledge` bounds the event "the verifier accepts and `Verifies` rejects
-  this proof".
-- `finalAccepts` is the final verifier: the check of the proof of zero steps, or
-  `Opening.accepts` for the shape that the first message names. `finalProof` is the proof of the
-  extractor for it, and `knowledge_all` is the bound for all shapes. The proof of zero steps has
-  no draw, and `Verifies` accepts its proof (`FinalVerifier.verifies_of_bottom`).
-- `sound_all` is the bound for "the final verifier accepts and no proof with witnesses satisfies
-  `Verifies`", and `verifier_sound` is `sound_all` for a setup whose rows are the rows of the
-  packages (`FinalRows.premises_of_rows`). -/
+- `path_first` and `path_accept`: each stage input of a transcript has the first message of the
+  proof, and the stage inputs do not depend on the predicate of the verifier.
+- `played` is the complete transcript of a prover for a table of the oracle (`played_eq`,
+  `played_first`).
+- `laidSetup` is the setup with the zeros `laidZeros` of the opening point of `V` for the layout
+  of a shape. -/
 
 set_option autoImplicit false
 
-namespace NightstreamFPrime.Export.BoundedDepth.FinalKey20
+namespace NightstreamFPrime.Export.BoundedDepth.FinalCommon
 
 open NightstreamFPrime.Spec.Compression.Akita.Replay (CodeSlot)
 
@@ -42,13 +33,13 @@ open NightstreamFPrime.Lifecycle.PaperAlgebra
 open NightstreamFPrime.Export.BoundedDepth.RunCompleteness
 open NightstreamFPrime.Export.BoundedDepth.FinalVerifier (Mode Claims Premises)
 open NightstreamFPrime.Export.BoundedDepth.FinalAkita
-open Key20 (root level₁ level₂ level₃ level₄ level₅ norm₃ norm₄ norm₅ normTerminal rootVars
-  rootBatch quotientDigits)
+open Common (level₂ level₃ level₄ level₅ norm₅ normTerminal)
+open Key20 (root level₁ norm₃ norm₄ rootVars rootBatch quotientDigits)
 
 attribute [local instance low] Classical.propDecidable
 
-attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalKey20.instAlgebraZqK
-  NightstreamFPrime.Export.BoundedDepth.FinalKey20.instDegree2K
+attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalCommon.instAlgebraZqK
+  NightstreamFPrime.Export.BoundedDepth.FinalCommon.instDegree2K
 
 section Transcript
 
@@ -106,4 +97,4 @@ def laidSetup (setup : FinalVerifier.Setup mode logicalWidth publicFits)
     (shape : Claims logicalWidth publicFits) : FinalVerifier.Setup mode logicalWidth publicFits :=
   { setup with zeros := laidZeros setup shape }
 
-end NightstreamFPrime.Export.BoundedDepth.FinalKey20
+end NightstreamFPrime.Export.BoundedDepth.FinalCommon

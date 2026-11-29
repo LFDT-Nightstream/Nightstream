@@ -1,10 +1,10 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Rows
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Stage3Weight
-import NightstreamFPrime.Spec.Compression.Akita.Key20Opening
+import NightstreamFPrime.Spec.Compression.Akita.CommonOpening
 import NightstreamFPrime.Spec.Compression.Akita.Key30Opening
 
 /-! The layouts of the replay for the rows of `key20.aks` and `key30.aks`, from the Lean numbers
-of `Key20.lean`, `Key30.lean`, `Rows.lean` and the families of `Key20Opening.lean` and
+of `Key20.lean`, `Common.lean`, `Key30.lean`, `Rows.lean` and the families of `Key20.lean` and
 `Key30Opening.lean`, which `tests/AkitaSchedules.lean` compares with the files. Each count of a
 message is the count of the pinned code (Akita revision `d50f700`):
 
@@ -24,7 +24,7 @@ message is the count of the pinned code (Akita revision `d50f700`):
 
 The schedule files hold the most bytes of the payload of `z` and the code computes it from a
 cap that Lean does not have, so `layout20` and `layout30` take it as `zMax`, and the Rice
-parameter of the payload as `rice`. The terminal has the shape `Key20.terminal`
+parameter of the payload as `rice`. The terminal has the shape `Common.terminal`
 (`Key30.terminal`) and the cap `normTerminal.limit`. -/
 
 set_option autoImplicit false
@@ -105,7 +105,7 @@ def batchSource {n : ℕ} (order : Equiv.Perm (Fin n)) (R : Level) (root : Bool)
 
 /-- The public rows of the relation of a fold with one group, the next witness of the level
 before. -/
-def levelRelation (L : Key20.Level) : List RhsRun × ℕ :=
+def levelRelation (L : Common.Level) : List RhsRun × ℕ :=
   relation (fun _ : Fin 1 => L.shape) L.opening.openRank L.opening.openDegree L.opening.chain
     fun _ => .witness
 
@@ -137,7 +137,7 @@ def ofBatch {n : ℕ} (order : Equiv.Perm (Fin n)) (B : Batch (Fin n)) (R : Leve
 
 /-- The numbers of a fold with one group; a level with coefficient packing has `digits` quotient
 digits. -/
-def ofLevel (L : Key20.Level) (R : Level) (pair : ℕ × ℕ) (norm : Option Key20.Squared := none)
+def ofLevel (L : Common.Level) (R : Level) (pair : ℕ × ℕ) (norm : Option Common.Squared := none)
     (digits : ℕ := 0) : Numbers :=
   let trace := (R.groups.head?.map (·.opening)) == some .trace
   let euclidean := (R.groups.head?.map (·.norm)) == some .euclidean
@@ -162,7 +162,7 @@ def ofLevel (L : Key20.Level) (R : Level) (pair : ℕ × ℕ) (norm : Option Key
 def rowLevel (row : Row) (i : ℕ) : Level := row.levels.getD i ⟨[], false, .quotientFree, 0, 0, 0⟩
 
 def layout20With (order : ∀ n, Equiv.Perm (Fin n)) (zMax rice : ℕ) : Layout :=
-  open Key20 in
+  open Key20 Common in
   let R := rowLevel Akita.key20
   assemble [ofBatch (order 3) root (R 0) (family 0) rootVars rootBatch (root.shape 0).openingBase true
         quotientDigits,

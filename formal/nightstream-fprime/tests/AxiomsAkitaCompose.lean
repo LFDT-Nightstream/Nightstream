@@ -1,19 +1,19 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression
 import NightstreamFPrime.Export.BoundedDepth.FinalAkita
-import NightstreamFPrime.Export.BoundedDepth.FinalKey20
-import NightstreamFPrime.Export.BoundedDepth.FinalKey20All
-import NightstreamFPrime.Export.BoundedDepth.FinalKey20History
+import NightstreamFPrime.Export.BoundedDepth.FinalCommon
+import NightstreamFPrime.Export.BoundedDepth.FinalCommonAll
+import NightstreamFPrime.Export.BoundedDepth.FinalCommonHistory
 
 /-! Axiom audits for the compression argument over the Akita opening: the verifier game in two
 parts (`Spec/Compression/Verifier/Split`), their stages, the two checkpoints of the argument and
 the result over a batching root (`Spec/Compression/Akita/Extract`: `SplitGame`, `FreshGame`,
 `Compose`, `ComposeRoot`, `Decoders`), and the final verifier over the Akita opening, with the
-tower of levels (`Export/BoundedDepth`: `FinalSplit`, `FinalAkita`), and the tower and the final
-verifier for the schedule `key20.aks` (`Spec/Compression/Akita/Key20Tower`,
-`Export/BoundedDepth/FinalKey20`), with its honest prover (`Export/BoundedDepth/FinalKey20Accept`),
-for each claim shape and the proof of zero steps (`Export/BoundedDepth/FinalKey20All`), and
-against a false history (`Export/BoundedDepth/FinalKey20History`). -/
+tower of levels (`Export/BoundedDepth`: `FinalSplit`, `FinalAkita`), and the shared parts of the tower
+and of the final verifier (`Spec/Compression/Akita/CommonTower`,
+`Export/BoundedDepth/FinalCommon`),
+for each claim shape and the proof of zero steps (`Export/BoundedDepth/FinalCommonAll`), and
+against a false history (`Export/BoundedDepth/FinalCommonHistory`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Game.bind_assoc
 #audit_axioms NightstreamFPrime.Spec.Compression.Verifier.Finals
@@ -134,13 +134,13 @@ against a false history (`Export/BoundedDepth/FinalKey20History`). -/
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalAkita.mixed_extraction_le
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalAkita.mixed_runs_le
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalAkita.mixed_sound
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.card_field
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.sum_le_mul
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.laidZeros
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.path_first
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.path_accept
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.played
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.played_eq
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.played_first
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.laidSetup
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.uniform_event
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.card_field
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.sum_le_mul
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.laidZeros
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.path_first
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.path_accept
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.played
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.played_eq
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.played_first
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.laidSetup
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.uniform_event

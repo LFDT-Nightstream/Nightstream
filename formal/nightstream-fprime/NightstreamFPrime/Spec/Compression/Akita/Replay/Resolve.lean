@@ -1,8 +1,8 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalCells
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageReadings
 
-/-! The address of the model for the events of the sponge before the work of a stage, for
-`key20.aks` (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47,
+/-! The address of the model for the events of the sponge before the work of a stage
+(Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47,
 the paragraph "The prover P"; `docs/akita-work/w21/design.md`, section 3; `Replay/Simulate.lean`,
 the functions `resolve` and `back`).
 
@@ -185,15 +185,15 @@ section Pages
 
 variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E]
   (pub : Public) (proof proof' : ByteArray) (messages messages' : Array Message)
-  (tLast tLast' : ℕ → Rq Key20.terminal.innerDegree)
-  (eLast eLast' : Rq Key20.terminal.innerDegree)
+  (tLast tLast' : ℕ → Rq Common.terminal.innerDegree)
+  (eLast eLast' : Rq Common.terminal.innerDegree)
 
 /-- The last block of `t` in the page `j`: the block for `379 ≤ j`, and zero before. -/
-noncomputable def tBlockAt (j : ℕ) : ℕ → Rq Key20.terminal.innerDegree :=
+noncomputable def tBlockAt (j : ℕ) : ℕ → Rq Common.terminal.innerDegree :=
   if 379 ≤ j then tLast else fun _ => 0
 
 /-- The last block of `e` in the page `j`: the block for `472 ≤ j`, and zero before. -/
-noncomputable def eBlockAt (j : ℕ) : Rq Key20.terminal.innerDegree :=
+noncomputable def eBlockAt (j : ℕ) : Rq Common.terminal.innerDegree :=
   if 472 ≤ j then eLast else 0
 
 end Pages
@@ -205,36 +205,36 @@ open scoped Classical in
 `0, …, n_A − 1` of a block whose digest input has this digest in the record, and zero when the
 record has no such block. -/
 noncomputable def tFound (record : List (ByteArray × ByteArray)) (digest : ByteArray) :
-    ℕ → Rq Key20.terminal.innerDegree :=
-  if found : ∃ rows, (tInput Key20.terminal rows, digest) ∈ record then
-    rowsOf Key20.terminal (Classical.choose found)
+    ℕ → Rq Common.terminal.innerDegree :=
+  if found : ∃ rows, (tInput Common.terminal rows, digest) ∈ record then
+    rowsOf Common.terminal (Classical.choose found)
   else fun _ => 0
 
 open scoped Classical in
 /-- The last block of `e` of a digest in a record of digest queries (input, digest): a block whose
 digest input has this digest in the record, and zero when the record has no such block. -/
 noncomputable def eFound (record : List (ByteArray × ByteArray)) (digest : ByteArray) :
-    Rq Key20.terminal.innerDegree :=
-  if found : ∃ y : Rq Key20.terminal.innerDegree, (eInput y, digest) ∈ record then
+    Rq Common.terminal.innerDegree :=
+  if found : ∃ y : Rq Common.terminal.innerDegree, (eInput y, digest) ∈ record then
     Classical.choose found
   else 0
 
 variable {record record' : List (ByteArray × ByteArray)} {digest : ByteArray}
 
-theorem tFound_eq {tLast : ℕ → Rq Key20.terminal.innerDegree}
-    (listed : (tInput Key20.terminal tLast, digest) ∈ record)
-    (single : ∀ input, (input, digest) ∈ record → input = tInput Key20.terminal tLast) :
-    tFound record digest = rowsOf Key20.terminal tLast := by
-  have found : ∃ rows, (tInput Key20.terminal rows, digest) ∈ record := ⟨tLast, listed⟩
+theorem tFound_eq {tLast : ℕ → Rq Common.terminal.innerDegree}
+    (listed : (tInput Common.terminal tLast, digest) ∈ record)
+    (single : ∀ input, (input, digest) ∈ record → input = tInput Common.terminal tLast) :
+    tFound record digest = rowsOf Common.terminal tLast := by
+  have found : ∃ rows, (tInput Common.terminal rows, digest) ∈ record := ⟨tLast, listed⟩
   unfold tFound
   rw [dite_eq_left found]
   exact rowsOf_of_input (single _ (Classical.choose_spec found))
 
-theorem eFound_eq {eLast : Rq Key20.terminal.innerDegree}
+theorem eFound_eq {eLast : Rq Common.terminal.innerDegree}
     (listed : (eInput eLast, digest) ∈ record)
     (single : ∀ input, (input, digest) ∈ record → input = eInput eLast) :
     eFound record digest = eLast := by
-  have found : ∃ y : Rq Key20.terminal.innerDegree, (eInput y, digest) ∈ record :=
+  have found : ∃ y : Rq Common.terminal.innerDegree, (eInput y, digest) ∈ record :=
     ⟨eLast, listed⟩
   unfold eFound
   rw [dite_eq_left found]
@@ -242,7 +242,7 @@ theorem eFound_eq {eLast : Rq Key20.terminal.innerDegree}
 
 theorem tFound_mono (sub : record ⊆ record')
     (single : ∀ a b d, (a, d) ∈ record' → (b, d) ∈ record' → a = b)
-    (found : ∃ rows, (tInput Key20.terminal rows, digest) ∈ record) :
+    (found : ∃ rows, (tInput Common.terminal rows, digest) ∈ record) :
     tFound record' digest = tFound record digest := by
   obtain ⟨rows, listed⟩ := found
   rw [tFound_eq listed fun input other => single _ _ _ (sub other) (sub listed),
@@ -250,7 +250,7 @@ theorem tFound_mono (sub : record ⊆ record')
 
 theorem eFound_mono (sub : record ⊆ record')
     (single : ∀ a b d, (a, d) ∈ record' → (b, d) ∈ record' → a = b)
-    (found : ∃ y : Rq Key20.terminal.innerDegree, (eInput y, digest) ∈ record) :
+    (found : ∃ y : Rq Common.terminal.innerDegree, (eInput y, digest) ∈ record) :
     eFound record' digest = eFound record digest := by
   obtain ⟨y, listed⟩ := found
   rw [eFound_eq listed fun input other => single _ _ _ (sub other) (sub listed),

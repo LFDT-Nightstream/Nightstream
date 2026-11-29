@@ -1,11 +1,10 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Claims.Akita
-import NightstreamFPrime.Spec.Compression.Akita.Key20Instances
+import NightstreamFPrime.Spec.Compression.Akita.CommonInstances
 
 /-! Axiom audits for the instances of Module-SIS of the Akita opening: the monotone reductions and
-ring descent (`Spec/Compression/Akita/Instance`), the instances of the schedule `key20.aks` and
-the theorems that the list is complete (`Key20Instances`,
-`Export/BoundedDepth/FinalKey20Instances`), the keys of views of one setup vector and their
+ring descent (`Spec/Compression/Akita/Instance`), the instances of the matrices of a level
+(`CommonInstances`), the keys of views of one setup vector and their
 solutions (`SetupInstances`), and their claims. -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.padded
@@ -68,7 +67,7 @@ solutions (`SetupInstances`), and their claims. -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Batch.reduces
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Covered.left
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Covered.right
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.levelViews
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.levelViews
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Setup.Solved
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Setup.solved_iff
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Setup.shared_eq

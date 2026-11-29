@@ -1,11 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinBits
 
-/-! The schedule facts of the links of `key20.aks` as theorems for each script of `layout20`
-(Akita revision `d50f700`; `Replay/ShapeErase.lean`).
+/-! Schedule facts of the links of the levels as theorems for a script (Akita revision `d50f700`;
+`Replay/ShapeErase.lean`).
 
-- `isAbsorbPoint`, `isAbsorbValues`, `isAbsorbRecorded`: Bools for the absorbs of the links.
-- `verifyProof_key20_rootLink20`, `verifyProof_key20_packLink20`, `verifyProof_key20_traceLink20`:
-  the links with the layout as the only schedule hypothesis. -/
+- `isAbsorbPoint`, `isAbsorbValues`, `isAbsorbRecorded`: Bools for the absorbs of the links. -/
 
 set_option autoImplicit false
 

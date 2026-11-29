@@ -60,12 +60,12 @@ open NightstreamFPrime.Lifecycle.PaperAlgebra
 open NightstreamFPrime.Export.BoundedDepth.RunCompleteness
 open NightstreamFPrime.Export.BoundedDepth.FinalVerifier (Mode Claims Premises)
 open NightstreamFPrime.Export.BoundedDepth.FinalAkita
-open FinalKey20 (laidSetup played played_eq played_first)
+open FinalCommon (laidSetup played played_eq played_first)
 
 attribute [local instance low] Classical.propDecidable
 
-attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalKey20.instAlgebraZqK
-  NightstreamFPrime.Export.BoundedDepth.FinalKey20.instDegree2K
+attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalCommon.instAlgebraZqK
+  NightstreamFPrime.Export.BoundedDepth.FinalCommon.instDegree2K
 
 variable {logicalWidth : Nat}
   {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤

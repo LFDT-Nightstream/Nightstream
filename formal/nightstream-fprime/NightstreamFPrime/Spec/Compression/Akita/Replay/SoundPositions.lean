@@ -4,7 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundWire
 bad event" (Akita, ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47, the paragraphs
 "Simulation" and "Acceptance", with (213); `docs/akita-work/w22/design.md`, the section "The
 assembly"; `Akita/Digest.lean`, `Replay/SoundModel.lean`, `Replay/SoundFree.lean`,
-`Replay/SoundGame.lean`, `Replay/Sound20Closed.lean`, `Replay/SoundDigest.lean`).
+`Replay/SoundGame.lean`, `Replay/SoundClosed.lean`, `Replay/SoundDigest.lean`).
 
 - `Simulate.recorded_of_unique`: with no collision, the record of all the digest queries has one
   input for the answer of each digest query.
@@ -16,7 +16,7 @@ assembly"; `Akita/Digest.lean`, `Replay/SoundModel.lean`, `Replay/SoundFree.lean
   the digest of the last block of `e` for `n - 1 ≤ k`. `Script.length_positions`: at most two
   strings. `Script.positions_local` is the hypothesis `local_` of `Digest.Run.closed_alike`, and
   `Script.positions_alike` is the hypothesis `alike` of `Simulate.oracleDeps_closed_bad_le`
-  (`Replay/Sound20Count.lean`).
+  (`Replay/SoundCount.lean`).
 - `Script.stage_of_accepted`, `Paged.digestAt_hash`, `Paged.positions_hit`: for an accepted proof,
   the key of each stage has the stage of the proof, and the digests of the table `hash` for the
   last blocks `Last` are in its digest positions.
@@ -222,9 +222,9 @@ theorem positions_stage (bits : M.Bits pub) {fs : Sponge.Base L B C → Sponge.Y
   unfold Script.stageDigests
   rw [t, e]
 
-/-- The digest positions of a key read the table of the sponge only at the keys of `deps20`. -/
+/-- The digest positions of a key read the table of the sponge only at the keys of `deps`. -/
 theorem positions_local (bits : M.Bits pub) {fs other : Sponge.Base L B C → Sponge.Y S C}
-    {base : Sponge.Base L B C} (same : ∀ key ∈ deps20 S base, fs key = other key) :
+    {base : Sponge.Base L B C} (same : ∀ key ∈ deps S base, fs key = other key) :
     M.positions (D := D) pub fs (.inl base) = M.positions (D := D) pub other (.inl base) := by
   have agree : AgreeOn base.events (answerOf fs) (answerOf other) :=
     agreeOn_answerOf fun before count key sub inside found =>
@@ -263,11 +263,11 @@ closed run. -/
 theorem positions_alike {Output : Type} (bits : M.Bits pub)
     (run : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Output) :
     ∀ (fs other : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32),
-      (run.closed (deps20 S)).answered fs hash = (run.closed (deps20 S)).answered other hash →
-      ∀ query ∈ (run.closed (deps20 S)).trace fs hash,
+      (run.closed (deps S)).answered fs hash = (run.closed (deps S)).answered other hash →
+      ∀ query ∈ (run.closed (deps S)).trace fs hash,
         M.positions pub fs query = M.positions pub other query :=
   fun fs other hash same =>
-    Digest.Run.closed_alike (deps20 S) (deps20_closed S) (M.positions pub)
+    Digest.Run.closed_alike (deps S) (deps_closed S) (M.positions pub)
       (fun _ _ _ equal => M.positions_local bits equal) (fun _ _ => rfl) run fs other hash same
 
 end Positions
@@ -313,7 +313,7 @@ section Hit
 
 variable {L B C S D : ℕ} {pubV : Public} {proof : ByteArray} {messages : Array Message}
   {fs : Sponge.Base L B C → Sponge.Y S C} {hash : Sponge.Str D → Bytes 32}
-  {tLast : ℕ → Rq Key20.terminal.innerDegree} {eLast : Rq Key20.terminal.innerDegree}
+  {tLast : ℕ → Rq Common.terminal.innerDegree} {eLast : Rq Common.terminal.innerDegree}
 
 /-- For an accepted proof of the schedule and last blocks `Last`: the digest in the state before
 the work of each stage `k ≥ tFirst` has the bytes of the table `hash` at the digest input of the
@@ -326,13 +326,13 @@ theorem digestAt_hash (layout : M.Fits pubV.layout)
     (∀ k, M.tFirst ≤ k →
       M.tDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))) proof
           messages k =
-        Bytes.array (hash (strOf (tInput Key20.terminal tLast)
-          ((size_tInput20 tLast).trans_le fits)))) ∧
+        Bytes.array (hash (strOf (tInput Common.terminal tLast)
+          ((size_tInput_terminal tLast).trans_le fits)))) ∧
       ∀ k, (M.n - 1) ≤ k →
         M.eDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))) proof
             messages k =
           Bytes.array (hash (strOf (eInput eLast)
-            ((size_eInput20 eLast).trans_le (Nat.le_trans (by decide) fits)))) := by
+            ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits)))) := by
   have ran := ((verifyProof_accept_iff _ _).mp accepted).2
   have layoutA : M.Fits ((pubV.withOracles fs hash).sealed).layout := layout
   have layoutR : M.Fits (((pubV.withSponge Duplex.empty).sealed.reideal
@@ -351,11 +351,11 @@ theorem digestAt_hash (layout : M.Fits pubV.layout)
   obtain ⟨t, e⟩ := M.digest_of_last layoutA ran last
   refine ⟨fun k late => ?_, fun k late => ?_⟩
   · have step := t k late
-    rw [digestA, digestOf_short hash ((size_tInput20 tLast).trans_le fits), tA k] at step
+    rw [digestA, digestOf_short hash ((size_tInput_terminal tLast).trans_le fits), tA k] at step
     exact step.symm
   · have step := e k late
     rw [digestA, digestOf_short hash
-      ((size_eInput20 eLast).trans_le (Nat.le_trans (by decide) fits)), eA k] at step
+      ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits)), eA k] at step
     exact step.symm
 
 /-- For an accepted proof of the schedule and last blocks `Last`: the answer of the digest
@@ -370,11 +370,11 @@ theorem positions_hit (layout : M.Fits pubV.layout)
     {k : ℕ} (inside : k < M.n) {base : Sponge.Base L B C}
     (events : base.events = M.eventsAt (pubV.withOracles fs hash).sealed proof messages k) :
     (M.tFirst ≤ k →
-      hash (strOf (tInput Key20.terminal tLast) ((size_tInput20 tLast).trans_le fits)) ∈
+      hash (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈
         M.positions (D := D) (pubV.withSponge Duplex.empty).sealed fs (.inl base)) ∧
       ((M.n - 1) ≤ k →
         hash (strOf (eInput eLast)
-            ((size_eInput20 eLast).trans_le (Nat.le_trans (by decide) fits))) ∈
+            ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits))) ∈
           M.positions (D := D) (pubV.withSponge Duplex.empty).sealed fs (.inl base)) := by
   obtain ⟨bits, stage⟩ := M.stage_of_accepted layout accepted decoded inside
   rw [← events] at stage
@@ -403,20 +403,20 @@ theorem record_of_fresh {Output : Type} (layout : M.Fits pubV.layout)
     (unique : ¬ Digest.Run.Collided fs hash run)
     (fresh : ¬ Digest.Run.Guessed fs (M.positions (pubV.withSponge Duplex.empty).sealed fs)
       hash run)
-    (tAsked : Sum.inr (strOf (tInput Key20.terminal tLast)
-      ((size_tInput20 tLast).trans_le fits)) ∈ run.trace fs hash)
+    (tAsked : Sum.inr (strOf (tInput Common.terminal tLast)
+      ((size_tInput_terminal tLast).trans_le fits)) ∈ run.trace fs hash)
     (eAsked : Sum.inr (strOf (eInput eLast)
-      ((size_eInput20 eLast).trans_le (Nat.le_trans (by decide) fits))) ∈ run.trace fs hash)
+      ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits))) ∈ run.trace fs hash)
     {pre post : List (Sponge.Base L B C ⊕ Sponge.Str D)}
     (parts : run.trace fs hash = pre ++ Sum.inl base :: post) :
     (M.tFirst ≤ k →
-      (tInput Key20.terminal tLast,
+      (tInput Common.terminal tLast,
           M.tDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))) proof
             messages k) ∈ recordOf (Simulate.recorded hash pre) ∧
         ∀ input,
           (input, M.tDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal
             (some (answerOf fs))) proof messages k) ∈ recordOf (Simulate.recorded hash pre) →
-          input = tInput Key20.terminal tLast) ∧
+          input = tInput Common.terminal tLast) ∧
       ((M.n - 1) ≤ k →
         (eInput eLast,
             M.eDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))) proof

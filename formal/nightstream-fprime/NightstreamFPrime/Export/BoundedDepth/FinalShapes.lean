@@ -1,14 +1,13 @@
-import NightstreamFPrime.Export.BoundedDepth.FinalKey20History
+import NightstreamFPrime.Export.BoundedDepth.FinalCommonHistory
 
 /-! The final verifier for each claim shape and for the proof of zero steps, over a family of
 verifiers of the proofs with steps (SPEC.md, Algorithm 10; `SECURITY_MODEL.md`, adversaries 4
 and 6; Akita, ePrint 2026/1983, revision of 2026-11-23, Theorem 10.17).
 
-This file has the part of `FinalKey20All.lean` and of `FinalKey20History.lean` that does not
-read the schedule. A family has, for each claim shape `index`, a verifier `accepts index` of the
+This file has the part of the final verifier that does not read the schedule
+(`FinalCommonAll.lean`, `FinalCommonHistory.lean`). A family has, for each claim shape `index`, a verifier `accepts index` of the
 proofs with steps, a proof `proofs index` of an extractor, and a bound `bounds index` of the
 event "the verifier accepts and `Verifies` rejects the proof of the extractor" (`each`).
-`FinalKey20All.lean` and `FinalKey20History.lean` keep their statements for `key20.aks`.
 
 - `finalAccepts` is the final verifier: the check of the proof of zero steps, or `accepts` for
   the shape that the first message names. `finalProof` is the proof of the extractor for it.
@@ -38,12 +37,12 @@ open NightstreamFPrime.Lifecycle.PaperAlgebra
 open NightstreamFPrime.Export.BoundedDepth.RunCompleteness
 open NightstreamFPrime.Export.BoundedDepth.FinalVerifier (Mode Claims Premises)
 open NightstreamFPrime.Export.BoundedDepth.FinalAkita
-open FinalKey20 (played played_first uniform_event)
+open FinalCommon (played played_first uniform_event)
 
 attribute [local instance low] Classical.propDecidable
 
-attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalKey20.instAlgebraZqK
-  NightstreamFPrime.Export.BoundedDepth.FinalKey20.instDegree2K
+attribute [local instance] NightstreamFPrime.Export.BoundedDepth.FinalCommon.instAlgebraZqK
+  NightstreamFPrime.Export.BoundedDepth.FinalCommon.instDegree2K
 
 variable {logicalWidth : Nat}
   {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤

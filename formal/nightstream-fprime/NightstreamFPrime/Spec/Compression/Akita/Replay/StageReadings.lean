@@ -2,7 +2,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalTrace
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageCoupling
 import NightstreamFPrime.Spec.Compression.Akita.Replay.PlanBits
 
-/-! The readings of the pinned Akita code at each stage of the opening of `key20.aks` as functions
+/-! The readings of the pinned Akita code at each stage of the opening as functions
 of the answers of an ideal sponge (Akita revision `d50f700`; ePrint 2026/1983, revision of
 2026-11-23, Section 8.2 `[KECCAK]` and (146); `docs/akita-work/w20/design.md`, decision D3;
 `Replay/CausalTrace.lean`, `Replay/JoinBits.lean`). -/

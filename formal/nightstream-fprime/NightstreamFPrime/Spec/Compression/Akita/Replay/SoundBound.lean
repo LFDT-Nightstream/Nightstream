@@ -4,7 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundReads
 and the ideal digest only (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23,
 Theorem 10.17, Lemma 10.47 with (213), and Section 10.3; `docs/akita-work/w22/design.md`;
 `SECURITY_MODEL.md`, `[KECCAK]`; `Replay/SoundModel.lean`, `Replay/SoundReads.lean`,
-`Replay/SoundGame.lean`, `Replay/SoundPositions.lean`, `Replay/Sound20Count.lean`,
+`Replay/SoundGame.lean`, `Replay/SoundPositions.lean`, `Replay/SoundCount.lean`,
 `Replay/SoundChain.lean`).
 
 - `Script.assembly`, `Model.bad_closed_le`: a bad event of the experiment has probability at most
@@ -67,15 +67,15 @@ theorem bad_closed_le (layout : M.Fits pubV.layout)
         Fintype.card (Bytes 32) := by
   obtain ⟨erased, bits⟩ := M.assembly layout scripted
   have core := Simulate.oracleDeps_closed_bad_le
-    (M.resolveAt total (pubV.withSponge Duplex.empty).sealed) (deps20 S) (M.phiAt blocks)
+    (M.resolveAt total (pubV.withSponge Duplex.empty).sealed) (deps S) (M.phiAt blocks)
     (back := M.backAt (pubV.withSponge Duplex.empty).sealed) (M.resolveAt_local bits total)
-    (deps20_closed S)
+    (deps_closed S)
     (fun fs record point address resolved =>
       M.resolveAt_back erased long fs record point address resolved)
-    (M.card_phiAt blocks) (game20 pubV adversary) (M.game_bound layout bounded)
+    (M.card_phiAt blocks) (game pubV adversary) (M.game_bound layout bounded)
     (M.positions (pubV.withSponge Duplex.empty).sealed) (width := 2)
-    (fun fs point => M.positions_chain erased bits (fresh20 pubV) fs point) (fun _ _ => rfl)
-    (M.positions_alike bits (game20 pubV adversary))
+    (fun fs point => M.positions_chain erased bits (fresh pubV) fs point) (fun _ _ => rfl)
+    (M.positions_alike bits (game pubV adversary))
   refine le_trans (le_of_eq ?_) core
   exact Finset.expect_congr rfl fun table _ => Finset.expect_congr rfl fun aux _ =>
     Finset.expect_congr rfl fun hash _ => indicator_congr Iff.rfl
@@ -111,8 +111,8 @@ theorem closedProver_spread {pub0 : Public} (pages : Public)
   refine Protocol.Spread.of_card _ _ fun table level => ?_
   unfold Model.closedProver
   rw [OracleComp.queries_map]
-  exact Simulate.compDeps_closed_classes (M.resolveAt total pub0) (deps20 S) (M.phiAt blocks)
-    table aux hash (M.resolveAt_local bits total) (deps20_closed S) (Address.trim level)
+  exact Simulate.compDeps_closed_classes (M.resolveAt total pub0) (deps S) (M.phiAt blocks)
+    table aux hash (M.resolveAt_local bits total) (deps_closed S) (Address.trim level)
     (fun fs record point _ _ _ _ _ _ first second resolved resolved' trimmed trimmed' =>
       M.resolveAt_chain erased bits fresh total fs record point first second resolved resolved'
         trimmed trimmed')
@@ -138,14 +138,14 @@ theorem guarded (layout : M.Fits pubV.layout)
           ¬ M.bad blocks pubV adversary table aux hash ∧
           M.extract pubV.sealed blocks total
             (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-              (game20 pubV adversary))
+              (game pubV adversary))
             budget table tape = none then (1 : ℝ) else 0) ≤
       ((queries + M.n : ℕ) + 1) * M.eps + ((queries + M.n : ℕ) + 1) * M.loss / budget := by
   obtain ⟨erased, bits⟩ := M.assembly layout scripted
   have core := M.bound hyp layout (fun table => spongeOf (seen table aux hash))
     (fun _ => digestOf hash) (fun table => adversary.eval (seen table aux hash) hash)
-    (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash (game20 pubV adversary))
-    (M.closedProver_spread blocks pubV.sealed erased bits (fresh20 pubV) aux hash
+    (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash (game pubV adversary))
+    (M.closedProver_spread blocks pubV.sealed erased bits (fresh pubV) aux hash
       (M.game_bound layout bounded))
     positive (fun table => ¬ M.bad blocks pubV adversary table aux hash)
     (fun table accepted clean =>
@@ -173,7 +173,7 @@ theorem sound (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks total)
         (if M.accepted blocks pubV adversary table aux hash ∧
           M.extract pubV.sealed blocks total
             (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-              (game20 pubV adversary))
+              (game pubV adversary))
             budget table tape = none then (1 : ℝ) else 0) ≤
       ((queries + M.n : ℕ) + 1) * M.eps + ((queries + M.n : ℕ) + 1) * M.loss / budget +
         (((digests + 2).choose 2 + 2 * (queries + M.n) * (digests + 2) : ℕ) : ℝ) /
@@ -198,7 +198,7 @@ theorem sound (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks total)
           ¬ M.bad blocks pubV adversary table aux hash ∧
           M.extract pubV.sealed blocks total
             (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-              (game20 pubV adversary))
+              (game pubV adversary))
             budget table tape = none)
       (bad := fun table aux hash => M.bad blocks pubV adversary table aux hash)
       (fun aux hash => M.guarded blocks pubV adversary layout scripted hyp sizes three fits
@@ -231,7 +231,7 @@ theorem sound_real (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks total)
         (if M.accepted blocks pubV adversary table aux hash ∧
           M.extract pubV.sealed blocks total
             (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-              (game20 pubV adversary))
+              (game pubV adversary))
             budget table tape ≠ none then (1 : ℝ) else 0)) +
         (((queries + M.n : ℕ) + 1) * M.eps + ((queries + M.n : ℕ) + 1) * M.loss / budget +
           (((digests + 2).choose 2 + 2 * (queries + M.n) * (digests + 2) : ℕ) : ℝ) /
@@ -247,7 +247,7 @@ theorem sound_real (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks total)
     fun table aux hash tape accepted => by
       by_cases lost : M.extract pubV.sealed blocks total
           (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-            (game20 pubV adversary))
+            (game pubV adversary))
           budget table tape = none
       · exact Or.inr ⟨accepted, lost⟩
       · exact Or.inl ⟨accepted, lost⟩

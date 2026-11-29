@@ -133,7 +133,7 @@ impl WordPacking {
         let Some(Piece::Rows(source)) = package.pieces.first() else {
             return Err(PackageError::Malformed("word packing application rows"));
         };
-        let forms = package.resolved_forms()?;
+        let forms = package.native_forms()?;
         let retained = |index: usize| {
             !package.field_lowering.removed.contains(&index)
                 && !package.guard_fusion.removed.contains(&index)

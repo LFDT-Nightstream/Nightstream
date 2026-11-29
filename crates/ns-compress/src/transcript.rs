@@ -1,33 +1,54 @@
-use neo_math::{from_complex, KExtensions, F, K};
+use neo_math::{field::coefficients, F, K};
 use neo_transcript::Poseidon2Transcript;
-use p3_field::PrimeCharacteristicRing;
 
-pub(crate) fn challenge(transcript: &mut Poseidon2Transcript) -> K {
-    let [real, imaginary] = transcript.read_coin_v1_2().value;
-    from_complex(real, imaginary)
+pub(crate) fn challenge(sponge: &mut Poseidon2Transcript) -> K {
+    K::new(sponge.read_coin_v1_2().value)
 }
 
-pub(crate) fn challenges(transcript: &mut Poseidon2Transcript, count: usize) -> Vec<K> {
-    (0..count).map(|_| challenge(transcript)).collect()
+pub(crate) fn challenges(sponge: &mut Poseidon2Transcript, count: usize) -> Vec<K> {
+    let mut point = Vec::with_capacity(count);
+    while point.len() < count {
+        point.push(challenge(sponge));
+    }
+    point
 }
 
-pub(crate) fn absorb_extension(transcript: &mut Poseidon2Transcript, values: &[K]) {
-    let words: Vec<F> = values.iter().flat_map(|value| value.as_coeffs()).collect();
-    transcript.absorb_v1_2(&words);
+pub(crate) fn absorb_extension(sponge: &mut Poseidon2Transcript, values: &[K]) {
+    let mut words = Vec::with_capacity(2 * values.len());
+    let mut index = 0;
+    while index < values.len() {
+        let [real, imag] = coefficients(values[index]);
+        words.push(real);
+        words.push(imag);
+        index += 1;
+    }
+    sponge.absorb_v1_2(&words);
+}
+
+fn pack_word(bytes: &[u8]) -> F {
+    let mut remaining = bytes.len();
+    let mut word = 0_u64;
+    while remaining > 0 {
+        remaining -= 1;
+        word = word * 256 + u64::from(bytes[remaining]);
+    }
+    F::new(word)
 }
 
 pub fn byte_words(bytes: &[u8]) -> Vec<F> {
-    let mut words = vec![F::from_u64(bytes.len() as u64)];
-    words.extend(bytes.chunks(7).map(|chunk| {
-        let mut word = [0u8; 8];
-        word[..chunk.len()].copy_from_slice(chunk);
-        F::from_u64(u64::from_le_bytes(word))
-    }));
+    let mut words = Vec::new();
+    words.push(F::new(bytes.len() as u64));
+    let mut remaining = bytes;
+    while !remaining.is_empty() {
+        let (chunk, rest) = remaining.split_at(remaining.len().min(7));
+        words.push(pack_word(chunk));
+        remaining = rest;
+    }
     words
 }
 
-pub(crate) fn absorb_bytes(transcript: &mut Poseidon2Transcript, bytes: &[u8]) {
-    transcript.absorb_v1_2(&byte_words(bytes));
+pub(crate) fn absorb_bytes(sponge: &mut Poseidon2Transcript, bytes: &[u8]) {
+    sponge.absorb_v1_2(&byte_words(bytes));
 }
 
 pub(crate) fn session(transcript: &Poseidon2Transcript, label: &[u8]) -> Vec<u8> {

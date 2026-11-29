@@ -78,8 +78,8 @@ theorem terminal_bridge
   @Export.BoundedDepth.TerminalBridge.bridge logicalWidth publicFits relation ajtai circuitKeys
     step cubeFits exports keysShaped control statement payload accepted
 
-/-- Every accumulator of an accepted history stays below `B` when honest, and extraction
-recovers each below `B + cap · T · (b − 1)`. -/
+/-- For an accepted schedule, each forward bound is below `B`, and each reverse bound is at
+most `B + cap · T · (b − 1)`. The two lists contain numbers computed from the schedule. -/
 theorem accepted_bounds.{uKey, uClaim, uFresh, uProof}
     {Key : Type uKey}
     {Claim : Type uClaim}

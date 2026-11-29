@@ -8,15 +8,15 @@ use neo_ajtai::nightstream_fprime_setup::ExpandedKey;
 use neo_math::field::CompactProductSum;
 use neo_math::{KExtensions, D, F, K};
 use neo_reductions::superneo_eval::EqualityWeights;
-use p3_field::{Field, PrimeCharacteristicRing};
+use p3_field::PrimeCharacteristicRing;
 use rayon::prelude::*;
 
 use crate::akita::prover::{Committed, Prover};
+use crate::akita::requests::{self, Word};
 use crate::akita::verifier::Verifier;
-use crate::akita::{Schedules, Shape, SCHEDULES};
+use crate::akita::{blocks_for_key_vars, Schedules, Shape, KEY_VARS, SCHEDULES};
 use crate::layout::LANE_VARS;
-use crate::ring::dot;
-use crate::weights::{equality, powers, prefix_equality, Uses, KAPPA};
+use crate::weights::{powers, prefix_equality, Use, Uses, KAPPA};
 use crate::Error;
 
 pub(crate) const ROW_VARS: usize = 5;
@@ -89,11 +89,11 @@ impl VerificationKey {
 
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut bytes = MAGIC.to_vec();
-        bytes.extend((self.blocks() as u64).to_le_bytes());
-        for part in [&self.commitment, &self.setup_prefixes] {
-            bytes.extend((part.len() as u64).to_le_bytes());
-            bytes.extend_from_slice(part);
-        }
+        bytes.extend_from_slice(&(self.blocks() as u64).to_le_bytes());
+        bytes.extend_from_slice(&(self.commitment.len() as u64).to_le_bytes());
+        bytes.extend_from_slice(&self.commitment);
+        bytes.extend_from_slice(&(self.setup_prefixes.len() as u64).to_le_bytes());
+        bytes.extend_from_slice(&self.setup_prefixes);
         bytes
     }
 }
@@ -267,7 +267,7 @@ fn fold_remaining_blocks(key: &ExpandedKey, omega: K, lanes: &[K], folded: &mut 
 }
 
 pub fn key_blocks(blocks: usize) -> Result<usize, Error> {
-    Ok(schedules_for(blocks)?.blocks())
+    Ok(blocks_for_key_vars(KEY_VARS[schedule_index(blocks)?]))
 }
 
 fn schedules_for(blocks: usize) -> Result<&'static Schedules, Error> {
@@ -275,22 +275,31 @@ fn schedules_for(blocks: usize) -> Result<&'static Schedules, Error> {
 }
 
 fn schedule_index(blocks: usize) -> Result<usize, Error> {
-    SCHEDULES
-        .iter()
-        .position(|schedules| schedules.blocks() >= blocks)
-        .ok_or(Error::Layout("no Akita schedule row has a key for this many blocks"))
+    let mut i = 0;
+    while i < KEY_VARS.len() {
+        if blocks <= blocks_for_key_vars(KEY_VARS[i]) {
+            return Ok(i);
+        }
+        i += 1;
+    }
+    Err(Error::Layout("no Akita schedule row has a key for this many blocks"))
+}
+
+impl Word {
+    pub(crate) fn coordinate(self) -> K {
+        K::new([F::new(self.c0), F::new(self.c1)])
+    }
 }
 
 pub(crate) fn row_point(omega: K) -> Result<([K; ROW_VARS], K), Error> {
-    let mut point = [K::ZERO; ROW_VARS];
-    let (mut scale, mut power) = (K::ONE, omega);
-    for coordinate in &mut point {
-        let sum = K::ONE + power;
-        *coordinate = power * sum.try_inverse().ok_or(Error::Challenge)?;
-        scale *= sum;
-        power = power.square();
+    let (words, scale) = requests::row_point(Word::from_coordinate(omega)).ok_or(Error::Challenge)?;
+    let mut point = [K::new([F::new(0); 2]); ROW_VARS];
+    let mut i = 0;
+    while i < ROW_VARS {
+        point[i] = words[i].coordinate();
+        i += 1;
     }
-    Ok((point, scale))
+    Ok((point, scale.coordinate()))
 }
 
 /// SPEC.md Algorithm 9, step 10.
@@ -304,7 +313,7 @@ pub(crate) fn block_weights(uses: &Uses) -> Vec<K> {
     let points: Vec<EqualityWeights> = uses
         .claims
         .iter()
-        .map(|claim| EqualityWeights::new(claim.point))
+        .map(|claim| EqualityWeights::new(&claim.point))
         .collect();
     (0..blocks)
         .into_par_iter()
@@ -319,14 +328,34 @@ pub(crate) fn block_weights(uses: &Uses) -> Vec<K> {
         .collect()
 }
 
+fn block_weight(claims: &[Use], blocks: &[K]) -> Word {
+    let mut sum = Word::ZERO;
+    let mut i = 0;
+    while i < claims.len() {
+        let claim = &claims[i];
+        let prefix = Word::from_coordinate(prefix_equality(&claim.point, claim.blocks, blocks));
+        sum = sum.add(Word::from_coordinate(claim.coefficient).mul(prefix));
+        i += 1;
+    }
+    sum
+}
+
+fn lane_weight(form: &[K; D], point: &[K]) -> Word {
+    let mut sum = Word::ZERO;
+    let mut lane = 0;
+    while lane < D {
+        let equality = crate::weights::prefix::equality_at(point, 0, lane);
+        sum = sum.add(equality.mul(Word::from_coordinate(form[lane])));
+        lane += 1;
+    }
+    sum
+}
+
 pub(crate) fn weight_at(uses: &Uses, point: &[K]) -> K {
-    let (lanes, blocks) = point.split_at(LANE_VARS);
-    let by_block: K = uses
-        .claims
-        .iter()
-        .map(|claim| claim.coefficient * prefix_equality(claim.point, claim.blocks, blocks))
-        .sum();
-    dot(&equality(lanes, D), &uses.form) * by_block
+    let lanes = &point[..LANE_VARS];
+    let blocks = &point[LANE_VARS..];
+    let by_block = block_weight(&uses.claims, blocks);
+    lane_weight(&uses.form, lanes).mul(by_block).coordinate()
 }
 
 #[cfg(test)]

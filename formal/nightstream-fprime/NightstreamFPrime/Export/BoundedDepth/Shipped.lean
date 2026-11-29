@@ -142,10 +142,56 @@ theorem verify_sound (facts : Facts program ajtai) (identity : List F)
     (exports facts identity relations lightKey refreshKey) assumption closed adversary admitted
     (CircuitKeyDigest.keys_shaped identity relations) packageWidths control depth depthBound
 
-/-- `Verifier::verify_final` (SPEC.md Algorithm 10) at the shipped packages of the reference
-application, with Akita openings: the probability of a false history is at most
-`q · finalError` plus `Spec.Compression.Akita.Use.error` and `walkBound` (`FinalHistory.real_soundness`). -/
-theorem verify_final_sound {mode : Mode} (facts : Facts program ajtai) (identity : List F)
+/-- The probability of `FinalHistory.FalseHistory` in the ideal-opening game at the reference packages. -/
+theorem verify_final_ideal_sound {mode : Mode} (facts : Facts program ajtai) (identity : List F)
+    (relations : Fin 2 → Relation) (lightKey : relations 0 = lightRelation facts)
+    (refreshKey : relations 1 = refreshRelation facts)
+    (setupRows : ℕ → Compression.Verifier.Factored F) (keyBlocks zeros minimum : ℕ)
+    {Admitted : NifsAdversary (WalkAttempt StepRelation.keyWidth StepRelation.keyPublicFits) → Prop}
+    {StageAdmitted : Stage (Visit StepRelation.keyWidth StepRelation.keyPublicFits)
+      (Answer StepRelation.keyWidth StepRelation.keyPublicFits) → Prop}
+    {Efficient : (adversary : NifsAdversary (WalkAttempt StepRelation.keyWidth
+        StepRelation.keyPublicFits)) →
+      NifsExtractor (Answer StepRelation.keyWidth StepRelation.keyPublicFits) adversary → Prop}
+    {error : NifsAdversary (WalkAttempt StepRelation.keyWidth StepRelation.keyPublicFits) → ℝ}
+    (assumption : Assumption1 (WalkSucceeds ajtai) (WalkExtracted ajtai) Admitted Efficient error)
+    (closed : Closed (attemptOf ajtai (keys identity relations)
+        (exports facts identity relations lightKey refreshKey))
+      (back ajtai (keys identity relations) (exports facts identity relations lightKey refreshKey))
+      Admitted StageAdmitted Efficient)
+    (s : Compression.Game.Strategy
+      (Option (Option (Outcome StepRelation.keyWidth StepRelation.keyPublicFits))))
+    (q : ℕ)
+    (admitted : StageAdmitted (Stage.start (walkAdversary (FinalHistory.adversary
+      (setup mode ajtai identity relations setupRows keyBlocks zeros minimum) s q))))
+    (rows : ∀ circuit : Fin 2, (setupRows circuit).matrices =
+      (FinalRows.packageRows (exports facts identity relations lightKey refreshKey)
+        (complete facts identity relations lightKey refreshKey) circuit).matrices)
+    (depth : ℕ)
+    (depthBound : ∀ o : Outcome StepRelation.keyWidth StepRelation.keyPublicFits,
+      some (some o) ∈ (Compression.Game.law s
+        ((setup mode ajtai identity relations setupRows keyBlocks zeros minimum).game.restore q
+          [])).support →
+        o.1.iteration ≤ depth) :
+    Compression.Game.prob s
+        ((setup mode ajtai identity relations setupRows keyBlocks zeros minimum).game.restore q [])
+        (FinalHistory.FalseHistory program) ≤
+      (q : ℝ) * FinalVerifier.finalError +
+        walkBound ajtai (keys identity relations)
+          (exports facts identity relations lightKey refreshKey) assumption closed
+          (FinalHistory.adversary
+            (setup mode ajtai identity relations setupRows keyBlocks zeros minimum) s q)
+          admitted depth :=
+  FinalHistory.soundness
+    (setup mode ajtai identity relations setupRows keyBlocks zeros minimum)
+    (exports facts identity relations lightKey refreshKey) assumption closed s q admitted
+    (complete facts identity relations lightKey refreshKey) rows
+    (CircuitKeyDigest.keys_shaped identity relations) depth depthBound
+
+/-- With Akita openings, the bound applies to the supplied event on the prover's tape.
+The caller supplies its relation to accepted openings and the comparison with the ideal
+false-history event. -/
+theorem final_event_bound_with_akita {mode : Mode} (facts : Facts program ajtai) (identity : List F)
     (relations : Fin 2 → Relation) (lightKey : relations 0 = lightRelation facts)
     (refreshKey : relations 1 = refreshRelation facts)
     (setupRows : ℕ → Compression.Verifier.Factored F) (keyBlocks zeros minimum : ℕ)

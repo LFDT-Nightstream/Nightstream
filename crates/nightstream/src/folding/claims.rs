@@ -12,9 +12,11 @@ pub(crate) fn is_canonical_evaluation(values: &[K]) -> bool {
 }
 
 pub(crate) fn has_canonical_evaluations(claim: &CeClaim, matrices: usize) -> bool {
-    claim.eval_a.len() == matrices
-        && is_canonical_evaluation(&claim.eval_k)
-        && claim.eval_a.iter().all(|row| is_canonical_evaluation(row))
+    claim.eval_a.len() == matrices && has_canonical_lanes(claim)
+}
+
+fn has_canonical_lanes(claim: &CeClaim) -> bool {
+    is_canonical_evaluation(&claim.eval_k) && claim.eval_a.iter().all(|row| is_canonical_evaluation(row))
 }
 
 #[derive(Clone, Debug)]
@@ -37,10 +39,13 @@ impl RunningInstance {
     pub(crate) fn prover_shape_is_valid(&self) -> bool {
         self.claims.len() == self.witnesses.len()
     }
+    pub(crate) fn zero_public_columns(s: &Structure, m_in: usize) -> Result<usize, &'static str> {
+        superneo_public_x_cols(m_in)
+            .filter(|_| m_in <= s.m())
+            .ok_or("canonical zero public input shape")
+    }
     pub(crate) fn canonical_zero(pp: &Params, s: &Structure, m_in: usize) -> Result<Self, &'static str> {
-        let Some(x_cols) = superneo_public_x_cols(m_in).filter(|_| m_in <= s.m()) else {
-            return Err("canonical zero public input shape");
-        };
+        let x_cols = Self::zero_public_columns(s, m_in)?;
         let ell = s.cube_variables();
         let claim = CeClaim {
             c: Commitment::zeros(pp.kappa() as usize),

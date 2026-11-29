@@ -258,7 +258,7 @@ impl Instance {
     pub fn statement(&self) -> Statement<'_> {
         Statement {
             claim: &self.claim,
-            rows: &self.rows,
+            rows: ns_compress::StatementRows::single(&self.rows),
             norm: self.norm,
         }
     }

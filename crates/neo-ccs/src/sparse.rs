@@ -73,20 +73,26 @@ impl<'a> FactoredEntries<'a> {
     }
 
     #[inline]
-    pub fn port(&self, port: usize) -> (&'a [u32], &'a [neo_math::F]) {
-        match self.ports {
-            FactoredPorts::Offsets(offsets) => {
-                let range = offsets[port]..offsets[port + 1];
-                (&self.slots[range.clone()], &self.coefficients[range])
+    pub fn port(self, port: usize) -> (&'a [u32], &'a [neo_math::F]) {
+        let (a, b, c, d) = self.ports.bounds(port);
+        (&self.slots[a..b], &self.coefficients[c..d])
+    }
+}
+
+impl FactoredPorts<'_> {
+    #[inline]
+    fn bounds(self, port: usize) -> (usize, usize, usize, usize) {
+        match self {
+            Self::Offsets(offsets) => {
+                let start = offsets[port];
+                let end = offsets[port + 1];
+                (start, end, start, end)
             }
-            FactoredPorts::Shared { ports, .. } => {
+            Self::Shared { ports, .. } => {
                 let p = ports[port];
                 let a = p.slot_start as usize;
                 let b = p.coefficient_start as usize;
-                (
-                    &self.slots[a..a + p.len as usize],
-                    &self.coefficients[b..b + p.len as usize],
-                )
+                (a, a + p.len as usize, b, b + p.len as usize)
             }
         }
     }

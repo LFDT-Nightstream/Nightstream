@@ -120,4 +120,7 @@ import NightstreamFPrime.Export.BoundedDepth.CompressionSponge
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.pieces_injective
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.calls_injective
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.session_binds
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.checkTrace_length
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.checkTrace_absorb
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.checkTrace_draw
 #audit_axioms NightstreamFPrime.Export.DomainSeparation.compression_owns

@@ -3,7 +3,6 @@ import NightstreamFPrime.Spec.AjtaiSetupV1.Programming
 import NightstreamFPrime.Spec.AjtaiSetupV1.Rejection
 import NightstreamFPrime.Spec.Folding.Schedule
 import NightstreamFPrime.Spec.RingStrongSet.LowNormInvertibility
-import NightstreamFPrime.Spec.SumCheck.Abstract
 import NightstreamFPrime.Spec.SumCheck.FieldCausal
 
 /-! # Claims: foundations
@@ -60,22 +59,25 @@ theorem setup_error :
   with_reducible
     exact @Export.BoundedDepth.RandomOracleSetup.programmingError_lt
 
-/-- An accepted sum-check transcript on a truth path with a false claim has a round with a bad
-challenge. -/
-theorem sumcheck_sound.{uChallenge, uValue}
-    {Challenge : Type uChallenge}
-    {Value : Type uValue}
-    (ops : SumCheck.Ops Challenge Value)
-    (transcript : SumCheck.Instance Challenge Value)
-    (accepted : SumCheck.Accepted ops transcript)
-    (truth : SumCheck.TruthPath ops transcript)
-    (falseClaim : ¬SumCheck.Claim.True transcript) :
-    ∃ (round : SumCheck.Round Challenge Value), SumCheck.BadChallenge transcript round :=
-  @Spec.SumCheck.false_acceptance_implies_bad_challenge Challenge Value ops transcript accepted
-    truth falseClaim
+/-- When the fixed-degree verifier accepts a sum different from the Boolean-cube sum of `q`,
+a prover message differs from its expected round function and agrees at the sampled challenge. -/
+theorem sumcheck_sound
+    {degree : ℕ}
+    (q : List K → K)
+    (initial : K)
+    (challenges : List K)
+    (certificate : SumCheck.Finite.FixedPhase.Certificate K degree)
+    (accepted : SumCheck.Finite.FixedPhase.check SumCheck.Finite.FieldRoots.ops q initial
+      challenges certificate = true)
+    (falseClaim : initial ≠ SumCheck.Finite.FixedPhase.semanticInitial
+      SumCheck.Finite.FieldRoots.ops q challenges.length) :
+    ∃ round, SumCheck.Finite.FixedPhase.AlgebraicBadChallenge SumCheck.Finite.FieldRoots.ops q
+      degree (fieldModulus ^ 2) initial challenges certificate round :=
+  @Spec.SumCheck.Finite.FieldCausal.checked_false_has_bad_round degree q initial challenges certificate
+    accepted falseClaim
 
-/-- A uniform challenge from `samples` hits a bad point of one round with probability at most
-`degree / |samples|`. -/
+/-- The fraction of challenges in `samples` that hit a bad point is at most
+`degree / |samples|`. For nonempty `samples`, this is a bound for a uniform draw. -/
 theorem sumcheck_hit_probability
     {degree : ℕ}
     (samples : Finset K)

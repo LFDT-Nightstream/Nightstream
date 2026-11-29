@@ -54,6 +54,12 @@ FORMATS = FPRIME / "Export/BoundedDepth/StepPackage.lean"
 PARITY_SOURCE = FPRIME / "Export/BoundedDepth/Parity.lean"
 BEGIN, END = "<!-- params -->", "<!-- /params -->"
 ENTRY_BEGIN, ENTRY_END = "<!-- entry-points -->", "<!-- /entry-points -->"
+ENTRY_CLAIMS = {
+    ("crates/nightstream/src/circuit.rs", "verify"): "Claims.Ivc.verifier_sound",
+    ("crates/nightstream/src/circuit.rs", "verify_final"): "Claims.Final.history_sound_with_akita",
+    ("crates/nightstream/src/nebula/proving.rs", "verify"): "Claims.Nebula.memory_sound",
+    ("crates/nightstream/src/nebula/proving.rs", "verify_final"): "Claims.Final.memory_sound_with_akita",
+}
 PREMISES = ARTIFACTS / "nightstream-fprime-premises-v1.tsv"
 ENTRY_FUNCTION = re.compile(r"^\s*pub fn (verify\w*)\(", re.M)
 SPEC_FILES = {"SPEC.md", "scripts/gpuscope/SPEC.md"}
@@ -406,6 +412,9 @@ def entry_point_errors(text):
     listed = claims()
     for (path, name), theorem in rows.items():
         pins = PIN.findall(theorem)
+        expected = ENTRY_CLAIMS.get((path, name))
+        if expected and pins and [claim for claim, _ in pins] != [expected]:
+            yield f"entry point `{path}` `{name}` cites a different model claim than `{expected}`"
         if theorem.startswith("Open:"):
             continue
         if len(pins) != 1:

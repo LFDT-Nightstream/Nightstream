@@ -27,7 +27,7 @@ fn decode(value: &Value) -> Result<FormulaLibrary, nightstream_fprime::component
 #[test]
 fn normalizes_equal_columns_and_field_cancellation() {
     let form = SparseForm::new([(4, 1), (1, 7), (4, 18446744073709551556), (1, 3)]).unwrap();
-    assert_eq!(form.entries().collect::<Vec<_>>(), vec![(1, 10)]);
+    assert_eq!(form.terms(), &[(1, neo_math::Fq::new(10))]);
     assert!(SparseForm::new([(0, 18446744073709551557)]).is_err());
 }
 

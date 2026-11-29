@@ -31,7 +31,7 @@ fn packed_lane_moments_equal_dense_production_weights_through_six_binds() {
     };
     let statement = Statement {
         claim: &claim,
-        rows: &rows,
+        rows: crate::StatementRows::single(&rows),
         norm: Norm::BoundByCaller,
     };
     let challenges = Challenges {

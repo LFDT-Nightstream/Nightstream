@@ -1,6 +1,6 @@
 use neo_ccs::crypto::poseidon2 as p2;
 use neo_math::F;
-use p3_field::{PrimeCharacteristicRing, PrimeField64};
+use p3_field::PrimeField64;
 
 const FOLD_DOMAIN: &[u8] = b"Nightstream/SuperNeo/fold/v2";
 
@@ -8,17 +8,23 @@ pub fn fold_domain_chunk_v1_2() -> [F; p2::RATE] {
     domain_chunk_v1_2(FOLD_DOMAIN)
 }
 
-pub fn domain_chunk_v1_2(label: &[u8]) -> [F; p2::RATE] {
+pub const fn domain_chunk_v1_2(label: &[u8]) -> [F; p2::RATE] {
     assert!(label.len() <= 8 * p2::RATE, "domain label exceeds one rate chunk");
-    std::array::from_fn(|word| {
-        let bytes = label.get(8 * word..).unwrap_or_default();
-        let mut packed = [0u8; 8];
-        let length = bytes.len().min(8);
-        packed[..length].copy_from_slice(&bytes[..length]);
-        let value = u64::from_le_bytes(packed);
-        assert!(value < F::ORDER_U64, "domain label word is not below q");
-        F::from_u64(value)
-    })
+    let mut words = [F::new(0); p2::RATE];
+    let mut offset = 0;
+    while offset < label.len() {
+        let mut bytes = [0; 8];
+        let mut lane = 0;
+        while lane < 8 && offset + lane < label.len() {
+            bytes[lane] = label[offset + lane];
+            lane += 1;
+        }
+        let value = u64::from_le_bytes(bytes);
+        assert!(value < neo_math::field::Q, "domain label word is not below q");
+        words[offset / 8] = F::new(value);
+        offset += 8;
+    }
+    words
 }
 
 pub struct FoldCoin {
@@ -26,16 +32,41 @@ pub struct FoldCoin {
     pub absorbed_zero_chunk: bool,
 }
 
+#[derive(Clone, Copy)]
+enum CoinSlot {
+    First,
+    Second,
+    Third,
+    Fourth,
+    Fifth,
+    Sixth,
+}
+
+const _: () = assert!(2 * (CoinSlot::Sixth as usize + 1) == p2::RATE);
+
+impl CoinSlot {
+    fn next(self) -> Self {
+        match self {
+            Self::First => Self::Second,
+            Self::Second => Self::Third,
+            Self::Third => Self::Fourth,
+            Self::Fourth => Self::Fifth,
+            Self::Fifth => Self::Sixth,
+            Self::Sixth => Self::First,
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Poseidon2Transcript {
     st: [F; p2::WIDTH],
     absorbed: usize,
-    coins_read: usize,
+    coin_slot: CoinSlot,
 }
 
 impl Poseidon2Transcript {
     pub fn new_v1_2() -> Self {
-        Self::from_state_and_absorbed([F::ZERO; p2::WIDTH], 0)
+        Self::from_state_and_absorbed([F::new(0); p2::WIDTH], 0)
     }
 
     pub fn reset_v1_2(&mut self) {
@@ -44,23 +75,32 @@ impl Poseidon2Transcript {
 
     pub fn absorb_v1_2(&mut self, fields: &[F]) {
         assert_eq!(self.absorbed, 0, "v1_2 transcript cannot inherit an absorb cursor");
-        for chunk in fields.chunks(p2::RATE) {
-            for (lane, &value) in chunk.iter().enumerate() {
-                self.st[lane] += value;
-            }
-            self.permute();
+        let mut remaining = fields;
+        while !remaining.is_empty() {
+            let (chunk, rest) = remaining.split_at(remaining.len().min(p2::RATE));
+            self.absorb_block(chunk);
+            remaining = rest;
         }
+    }
+
+    fn absorb_block(&mut self, chunk: &[F]) {
+        let mut lane = 0;
+        while lane < chunk.len() {
+            self.st[lane] = self.st[lane].add_wide(chunk[lane]);
+            lane += 1;
+        }
+        self.permute();
     }
 
     /// Lean `Transcript.squeezeAt`.
     pub fn read_coin_v1_2(&mut self) -> FoldCoin {
         assert_eq!(self.absorbed, 0, "v1_2 transcript cannot inherit an absorb cursor");
-        let pair = self.coins_read;
+        let pair = self.coin_slot as usize;
         let value = [self.st[2 * pair], self.st[2 * pair + 1]];
-        self.coins_read += 1;
-        let absorbed_zero_chunk = self.coins_read == p2::RATE / 2;
+        self.coin_slot = self.coin_slot.next();
+        let absorbed_zero_chunk = matches!(self.coin_slot, CoinSlot::First);
         if absorbed_zero_chunk {
-            self.absorb_v1_2(&[F::ZERO; p2::RATE]);
+            self.permute();
         }
         FoldCoin {
             value,
@@ -87,7 +127,7 @@ impl Poseidon2Transcript {
     fn permute(&mut self) {
         self.st = p2::permute_state(self.st);
         self.absorbed = 0;
-        self.coins_read = 0;
+        self.coin_slot = CoinSlot::First;
     }
 
     pub fn state(&self) -> [F; p2::WIDTH] {
@@ -103,7 +143,7 @@ impl Poseidon2Transcript {
         Self {
             st: state,
             absorbed,
-            coins_read: 0,
+            coin_slot: CoinSlot::First,
         }
     }
 }

@@ -1,0 +1,14 @@
+{
+  "name": "DeliverySource",
+  "isModule": true,
+  "imports": [
+    {"module": "Init", "importAll": false, "isExported": true, "isMeta": false},
+    {"module": "Init", "importAll": false, "isExported": true, "isMeta": true},
+    {"module": "Aeneas", "importAll": false, "isExported": true, "isMeta": false},
+    {"module": "VerifyFinal", "importAll": false, "isExported": false, "isMeta": false}
+  ],
+  "importArts": {},
+  "dynlibs": [],
+  "plugins": [],
+  "options": {}
+}

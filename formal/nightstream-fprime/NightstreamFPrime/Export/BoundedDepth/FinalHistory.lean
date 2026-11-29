@@ -123,11 +123,8 @@ theorem soundness (complete : StepExtend.Complete exports)
           (MeasureTheory.measure_union_le _ _)
     _ ≤ _ := add_le_add rejected (by rw [prob_eq_law]; exact accepted)
 
-/-- With Akita openings, the probability of a false history is at most
-`q · (1/2^119 + 38/fieldModulus²)` plus `Spec.Compression.Akita.Use.error` and `IvcSecurity.walkBound`, as in
-`soundness`. `event` is a false history of the prover `real` with Akita openings, and
-`composition` relates it to `FalseHistory` of the game prover `s`
-(`Spec.Compression.Akita.Use.wins_le`). -/
+/-- `Spec.Compression.Akita.Use.wins_le` transfers the bound of `soundness` to the supplied
+event under the composition premise of `SECURITY_MODEL.md`, trust item 7. -/
 theorem real_soundness (complete : StepExtend.Complete exports)
     (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
       (FinalRows.packageRows exports complete circuit).matrices)
@@ -227,11 +224,8 @@ theorem knowledge (complete : StepExtend.Complete exports)
         ENNReal.toReal_add (event_ne_top _ _) (event_ne_top _ _)
     _ ≤ _ := add_le_add (by rw [pulled, ← prob_eq_law]; exact rejected) failed
 
-/-- The Akita form of `knowledge`: with Akita openings, the probability of `event` is at most
-`q · (1/2^119 + 38/fieldModulus²)` plus `Spec.Compression.Akita.Use.error` and `IvcSecurity.walkBound`.
-`event` is the counterpart of `AdviceFailure` for the prover `real` with Akita openings, and
-`composition` relates it to `AdviceFailure` of the game prover `s`
-(`Spec.Compression.Akita.Use.wins_le`). -/
+/-- `Spec.Compression.Akita.Use.wins_le` transfers the bound of `knowledge` to the supplied
+event under the composition premise of `SECURITY_MODEL.md`, trust item 7. -/
 theorem real_knowledge (complete : StepExtend.Complete exports)
     (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
       (FinalRows.packageRows exports complete circuit).matrices)

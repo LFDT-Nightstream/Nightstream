@@ -1,10 +1,8 @@
 //! Lean `LightAssembler.interface`, `LightAssemblerSource.env`, `Lifecycle/BoundedDepth/State`.
 
-use neo_ccs::crypto::poseidon2::poseidon2_hash;
-
 use crate::package::{PackageError, COMMITMENT_WORDS, EVALUATIONS, PUBLIC_WORDS};
 use neo_math::Fq;
-use neo_transcript::domain_chunk_v1_2;
+use neo_transcript::{domain_chunk_v1_2, Poseidon2Transcript};
 use p3_field::{Field, PrimeCharacteristicRing};
 
 pub type KWords = [Fq; 2];
@@ -12,6 +10,22 @@ pub type KWords = [Fq; 2];
 const POINT_COORDINATES: usize = crate::package::PI_CCS_V1_2_ROUND_COUNT;
 const ROUND_COEFFICIENTS: usize = crate::package::PI_CCS_V1_2_ROUND_COEFFICIENT_COUNT;
 const CHILDREN: usize = crate::DECOMPOSITION_K_RHO as usize;
+
+fn hash_words(mut input: Vec<Fq>) -> [Fq; 4] {
+    input.push(Fq::new(1));
+    let mut sponge = Poseidon2Transcript::new_v1_2();
+    sponge.absorb_v1_2(&input);
+    let state = sponge.state();
+    [state[0], state[1], state[2], state[3]]
+}
+
+fn append_pairs(words: &mut Vec<Fq>, pairs: &[KWords]) {
+    let mut i = 0;
+    while i < pairs.len() {
+        words.extend_from_slice(&pairs[i]);
+        i += 1;
+    }
+}
 
 /// Lean `State.SlotData`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,10 +41,10 @@ impl Slot {
     /// HyperNova Definition 12, Lean `Step.defaultSlot`.
     pub fn default_slot() -> Self {
         Self {
-            commitment: vec![Fq::ZERO; COMMITMENT_WORDS],
-            evaluations: vec![[Fq::ZERO; 2]; EVALUATIONS],
-            point: vec![[Fq::ZERO; 2]; POINT_COORDINATES],
-            public_input: vec![Fq::ZERO; PUBLIC_WORDS],
+            commitment: vec![Fq::new(0); COMMITMENT_WORDS],
+            evaluations: vec![[Fq::new(0); 2]; EVALUATIONS],
+            point: vec![[Fq::new(0); 2]; POINT_COORDINATES],
+            public_input: vec![Fq::new(0); PUBLIC_WORDS],
             depth: 0,
         }
     }
@@ -38,18 +52,18 @@ impl Slot {
     /// `State.serializeSlot`, in the order of `SlotExpr.words`.
     pub fn words(&self) -> Vec<Fq> {
         let mut words = self.commitment.clone();
-        words.extend(self.evaluations.iter().flatten());
-        words.extend(self.point.iter().flatten());
-        words.extend(&self.public_input);
-        words.push(Fq::from_u64(self.depth));
+        append_pairs(&mut words, &self.evaluations);
+        append_pairs(&mut words, &self.point);
+        words.extend_from_slice(&self.public_input);
+        words.push(Fq::new(self.depth));
         words
     }
 
     /// `State.slotDigest`.
     pub fn digest(&self) -> [Fq; 4] {
-        let mut input = domain_chunk_v1_2(b"HyperNova/NIVC/slot/v3").to_vec();
-        input.extend(self.words());
-        poseidon2_hash(&input)
+        let mut input = const { domain_chunk_v1_2(b"HyperNova/NIVC/slot/v3") }.to_vec();
+        input.extend_from_slice(&self.words());
+        hash_words(input)
     }
 }
 
@@ -67,27 +81,32 @@ pub struct State {
 impl State {
     /// `State.stateHash`.
     pub fn hash(&self) -> [Fq; 4] {
-        let mut input = domain_chunk_v1_2(b"HyperNova/NIVC/state/v3").to_vec();
-        input.extend(self.keys.iter().flatten());
-        input.push(Fq::from_u64(self.iteration));
-        input.extend(self.z0);
-        input.extend(self.current);
-        input.push(Fq::from_u64(self.pc));
-        input.extend(self.slots[0].digest());
-        input.extend(self.slots[1].digest());
-        poseidon2_hash(&input)
+        let mut input = const { domain_chunk_v1_2(b"HyperNova/NIVC/state/v3") }.to_vec();
+        input.extend_from_slice(&self.keys[0]);
+        input.extend_from_slice(&self.keys[1]);
+        input.push(Fq::new(self.iteration));
+        input.extend_from_slice(&self.z0);
+        input.extend_from_slice(&self.current);
+        input.push(Fq::new(self.pc));
+        input.extend_from_slice(&self.slots[0].digest());
+        input.extend_from_slice(&self.slots[1].digest());
+        hash_words(input)
     }
 }
 
 /// Lean `encHash`.
 pub fn encode_digest(digest: [Fq; 4]) -> Vec<Fq> {
-    let mut words = vec![Fq::ZERO; PUBLIC_WORDS];
-    words[0] = Fq::ONE;
-    for (word, value) in digest.iter().enumerate() {
-        let value = p3_field::PrimeField64::as_canonical_u64(value);
-        for bit in 0..64 {
-            words[1 + 64 * word + bit] = Fq::from_u64((value >> bit) & 1);
-        }
+    let mut words = Vec::with_capacity(PUBLIC_WORDS);
+    words.push(Fq::new(1));
+    while words.len() < PUBLIC_WORDS {
+        let i = words.len() - 1;
+        let cell = if i < 4 * 64 {
+            let value = digest[i / 64].canonical_word();
+            (value >> ((i % 64) as u32)) & 1
+        } else {
+            0
+        };
+        words.push(Fq::new(cell));
     }
     words
 }

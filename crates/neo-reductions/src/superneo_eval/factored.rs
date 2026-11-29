@@ -4,7 +4,7 @@ use core::ops::Range;
 use std::sync::{Mutex, PoisonError};
 
 use neo_ccs::GeometricRowRun;
-use neo_math::{sum_of_scaled, KExtensions, D, F, K};
+use neo_math::{KExtensions, ProductSum, D, F, K};
 use p3_field::PrimeCharacteristicRing;
 #[cfg(any(not(target_arch = "wasm32"), feature = "wasm-threads"))]
 use rayon::prelude::*;
@@ -27,7 +27,7 @@ const ROWS_PER_TASK: usize = 1 << 12;
 
 #[derive(Clone, Copy)]
 pub struct FactoredRows<'a> {
-    shape: MatrixShape,
+    pub shape: MatrixShape,
     entries: FactoredEntries<'a>,
     slots: FactoredSlots<'a>,
     prepared: Option<&'a super::OpeningColumns>,
@@ -266,22 +266,34 @@ impl<'a> FactoredRows<'a> {
     }
 
     pub fn weighted_row(&self, row: usize, matrix_coefficients: &[K], slot_values: &[K]) -> K {
-        matrix_coefficients
-            .iter()
-            .enumerate()
-            .filter_map(|(matrix, &weight)| {
-                let (slots, coefficients) = self.port(row, matrix);
-                if slots.is_empty() {
-                    return None;
-                }
-                let pairs = slots
-                    .iter()
-                    .zip(coefficients)
-                    .map(|(&slot, &coefficient)| (coefficient, slot_values[slot as usize]));
-                Some(weight * sum_of_scaled(pairs))
-            })
-            .sum()
+        sum_matrices(matrix_coefficients.len(), |matrix, total| {
+            let (slots, coefficients) = self.port(row, matrix);
+            if slots.is_empty() {
+                return total;
+            }
+            total.add(matrix_coefficients[matrix], port_sum(slots, coefficients, slot_values))
+        })
     }
+}
+
+fn sum_matrices(count: usize, add: impl Fn(usize, ProductSum) -> ProductSum) -> K {
+    let mut total = ProductSum::default();
+    let mut m = 0;
+    while m < count {
+        total = add(m, total);
+        m += 1;
+    }
+    total.value()
+}
+
+fn port_sum(slots: &[u32], coefficients: &[F], values: &[K]) -> K {
+    let mut sum = ProductSum::default();
+    let mut i = 0;
+    while i < slots.len() && i < coefficients.len() {
+        sum = sum.add_scaled(coefficients[i], values[slots[i] as usize]);
+        i += 1;
+    }
+    sum.value()
 }
 
 pub(crate) fn fill<T: Send>(out: &mut [T], value: impl Fn(usize) -> T + Sync + Send) {

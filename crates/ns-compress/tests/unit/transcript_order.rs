@@ -7,17 +7,18 @@ use std::path::PathBuf;
 
 use neo_math::{KExtensions, F, K};
 use neo_transcript::{domain_chunk_v1_2, Poseidon2Transcript};
-use p3_field::PrimeCharacteristicRing;
+use p3_field::{Field, PrimeCharacteristicRing};
 use serde_json::Value;
 
 use super::commit;
+use crate::akita::requests::Word;
 use crate::akita::verifier::Opening;
-use crate::key::{row_point, weight_at};
+use crate::key::{weight_at, ROW_VARS};
 use crate::layout::{Layout, LOOKUPS};
 use crate::support::{instances, key, layout, statements};
 use crate::transcript::{byte_words, challenges};
 use crate::weights::{self, Challenges, Uses};
-use crate::{claim_words, claimed_sum, inverse_point, verify, Norm, Proof, Statement, DOMAIN, SESSION};
+use crate::{claim_words, claimed_sum, verify, Norm, Proof, Statement, DOMAIN, SESSION};
 
 fn lean_schedule() -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -143,6 +144,27 @@ fn extension(cells: &[F], point: &[K]) -> K {
     table[0]
 }
 
+fn row_from_powers(omega: K) -> Option<([K; ROW_VARS], K)> {
+    let powers: Vec<_> = omega.powers().take(1 << ROW_VARS).collect();
+    let scale: K = powers.iter().copied().sum();
+    let normalize = scale.try_inverse()?;
+    let point = std::array::from_fn(|bit| {
+        let weight: K = powers
+            .iter()
+            .enumerate()
+            .filter(|(row, _)| (row >> bit) & 1 == 1)
+            .map(|(_, &weight)| weight)
+            .sum();
+        weight * normalize
+    });
+    Some((point, scale))
+}
+
+fn word(value: K) -> Word {
+    let (c0, c1) = value.to_limbs_u64();
+    Word { c0, c1 }
+}
+
 fn verifies_with(
     statements: &[Statement<'_>],
     layout: &Layout,
@@ -171,7 +193,7 @@ fn verifies_with(
         }
         key_claim = at(round, coordinate);
     }
-    let Ok((row, scale)) = row_point(challenges.omega) else {
+    let Some((row, scale)) = row_from_powers(challenges.omega) else {
         return false;
     };
     let uses = Uses::new(layout, &challenges, rho);
@@ -219,6 +241,13 @@ fn verifies_with(
     }
     let mut key_point = zeta.to_vec();
     key_point.extend(row);
+    let inverse_point = rho[..layout.table_witness_vars]
+        .iter()
+        .copied()
+        .chain(std::iter::repeat(K::ZERO))
+        .take(layout.inverse_vars)
+        .map(word)
+        .collect();
     let verification = key().verification_key();
     verification
         .akita(layout.shape())
@@ -227,18 +256,18 @@ fn verifies_with(
                 [
                     Opening {
                         commitment: verification.commitment(),
-                        point: &key_point,
-                        value: proof.key_polynomial_value,
+                        point: key_point.iter().copied().map(word).collect(),
+                        value: word(proof.key_polynomial_value),
                     },
                     Opening {
                         commitment: &proof.witness_commitment,
-                        point: rho,
-                        value: proof.witness_value,
+                        point: rho.iter().copied().map(word).collect(),
+                        value: word(proof.witness_value),
                     },
                     Opening {
                         commitment: &proof.inverse_commitment,
-                        point: &inverse_point(layout, rho),
-                        value: proof.shared_inverse,
+                        point: inverse_point,
+                        value: word(proof.shared_inverse),
                     },
                 ],
                 &proof.opening,

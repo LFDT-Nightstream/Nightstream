@@ -10,8 +10,8 @@ use crate::application_records::{
 };
 use crate::bounded_depth::layout::Kind;
 use crate::bounded_depth::{
-    load_bounded_depth_packages, parse_atoms, BoundedDepthPackages, Linear, NativeBlock, NativeShape, Piece,
-    StepPackage, BOUNDED_DEPTH_PACKAGES_IDENTITY,
+    load_bounded_depth_packages, BoundedDepthPackages, Linear, NativeBlock, NativeShape, Piece, StepPackage,
+    BOUNDED_DEPTH_PACKAGES_IDENTITY,
 };
 use crate::package::PackageError;
 
@@ -245,7 +245,8 @@ fn lean_packages_follow_the_slot_rule() {
         "nebula-n1-refresh",
     ] {
         let bytes = artifact(&format!("nightstream-fprime-bounded-depth-{name}-v1.json"));
-        let package = StepPackage::decode(&parse_atoms(&bytes).expect("atoms")).expect("package");
+        let package =
+            StepPackage::decode(&crate::bounded_depth::atoms::parse(&bytes).expect("atoms")).expect("package");
         assert_eq!(package.rule_slots(&package.bit_columns(), &[]), package.slots, "{name}");
     }
 }

@@ -23,12 +23,13 @@ circuits. Rust CI checks the runtime. Local Lean validation checks the active
 - Verification of the fresh instance and the claims of both slots
 - Compression of a proof to a final proof without witnesses
   (`Prover::compress`, `Verifier::verify_final`). It is implemented and
-  tested in Rust, and Lean bounds the soundness of its argument in a model
+  tested in Rust. Lean bounds the shared-inverse argument in an ideal game.
+  The link from Rust acceptance to this game remains open
 - A required CUDA backend target that fails explicitly until its canonical
   device kernel is implemented
 
 Each step package contains the application and verifier rows. The wide
-PiRLC sampler uses four transcript field elements per challenge and has no
+PiRLC sampler uses five transcript field elements per challenge and has no
 rejection or shortfall path. Its statistical bound does not replace the
 explicit Fiat–Shamir and MSIS assumptions in the security argument.
 
@@ -76,9 +77,10 @@ threads and 31 ms on one thread, and the rest is one pass over the rows of
 the matrices of each claim.
 
 The verifier is not succinct: its time is linear in the matrices. Akita is
-version 0.1.0 and has no audit. The error that Rust computes for the
-argument, about `2^-119.02`, does not include the error of Akita, of the
-PiCCS run or of Fiat–Shamir
+version 0.1.0 and has no audit. The large reference layout gives a 118-bit gate
+for the compression argument. Both rows of the shipped `key30` schedule
+use coefficient packing at fold levels 2 and 3, where the Akita theorem
+requires evaluation trace. The security bound for `verify_final` is open
 ([security model](formal/nightstream-fprime/SECURITY_MODEL.md), adversary 6).
 The argument also needs the compression key to hold the commitment of the
 Ajtai key.

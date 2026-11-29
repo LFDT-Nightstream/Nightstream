@@ -10,7 +10,7 @@ use rayon::prelude::*;
 use crate::akita::{self, Polynomial};
 use crate::key::{self, ProverKey};
 use crate::lane_prefix::{LaneStart, Masks};
-use crate::layout::{Layout, Slice, LANE_VARS, LOOKUPS};
+use crate::layout::{CellSlice, Layout, LANE_VARS, LOOKUPS};
 use crate::lookup::{code, OUTSIDE};
 use crate::sumcheck::{self, lookup::Slot};
 use crate::transcript::{absorb_bytes, absorb_extension, session};
@@ -37,13 +37,13 @@ pub struct Committed<'k> {
     layout: Layout,
     witness: Vec<F>,
     codes: Arc<Vec<u16>>,
-    zero_prefix: Option<(Slice, u16)>,
+    zero_prefix: Option<(CellSlice, u16)>,
     packed_fresh: Option<Mat<F>>,
     committed: akita::prover::Committed,
     commit_witness: Duration,
 }
 
-fn zero_prefix(layout: &Layout, witnesses: &[&Mat<F>]) -> Option<(Slice, u16)> {
+fn zero_prefix(layout: &Layout, witnesses: &[&Mat<F>]) -> Option<(CellSlice, u16)> {
     let [zero, fresh] = layout.cells.as_slice() else {
         return None;
     };
@@ -287,7 +287,7 @@ impl Committed<'_> {
         };
         times.commit_inverse = start.elapsed();
         absorb_bytes(transcript, &inverse.bytes);
-        let challenges = challenges(transcript, &self.layout, taus);
+        let challenges = challenges(transcript, statements, &self.layout, taus);
         let (row_point, scale) = key::row_point(challenges.omega)?;
 
         let start = Instant::now();

@@ -58,7 +58,7 @@ fn the_reduction_gives_the_shake_value(blocks: usize, counts: &[usize], seed: u6
             .iter()
             .map(|&count| Use {
                 coefficient: random_extension(&mut rng),
-                point: &rho[LANE_VARS..LANE_VARS + vars_for(count)],
+                point: rho[LANE_VARS..LANE_VARS + vars_for(count)].to_vec(),
                 blocks: count,
             })
             .collect(),
@@ -83,7 +83,7 @@ fn the_reduction_gives_the_shake_value(blocks: usize, counts: &[usize], seed: u6
     let direct: K = uses
         .claims
         .iter()
-        .map(|claim| claim.coefficient * dot(&equality(claim.point, claim.blocks), &by_block))
+        .map(|claim| claim.coefficient * dot(&equality(&claim.point, claim.blocks), &by_block))
         .sum();
 
     let key = ExpandedKey::production(blocks as u64);
@@ -97,10 +97,10 @@ fn the_reduction_gives_the_shake_value(blocks: usize, counts: &[usize], seed: u6
 
     for claim in &uses.claims {
         if !claim.blocks.is_power_of_two() {
-            let full = dot(&equality(claim.point, 1 << claim.point.len()), &by_block);
+            let full = dot(&equality(&claim.point, 1 << claim.point.len()), &by_block);
             assert_ne!(
                 full,
-                dot(&equality(claim.point, claim.blocks), &by_block),
+                dot(&equality(&claim.point, claim.blocks), &by_block),
                 "{} blocks",
                 claim.blocks
             );

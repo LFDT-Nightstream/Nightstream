@@ -1,14 +1,14 @@
+use crate::bounded_depth::atoms::AtomValue as Value;
 use neo_math::Fq;
 use p3_field::PrimeField64;
-use serde_json::Value;
 
 use super::PackageError;
 
 pub(crate) fn array<'a>(value: &'a Value, location: &'static str) -> Result<&'a [Value], PackageError> {
-    value
-        .as_array()
-        .map(Vec::as_slice)
-        .ok_or(PackageError::Malformed(location))
+    match value.as_array() {
+        Some(items) => Ok(items),
+        _ => Err(PackageError::Malformed(location)),
+    }
 }
 
 pub(crate) fn exact_array<'a>(
@@ -28,7 +28,11 @@ pub(crate) fn usize_atom(value: &Value, location: &'static str) -> Result<usize,
 }
 
 pub(crate) fn word_to_usize(value: u64, location: &'static str) -> Result<usize, PackageError> {
-    usize::try_from(value).map_err(|_| PackageError::Malformed(location))
+    if value > usize::MAX as u64 {
+        Err(PackageError::Malformed(location))
+    } else {
+        Ok(value as usize)
+    }
 }
 
 pub(crate) fn canonical_field(value: u64, location: &'static str) -> Result<(), PackageError> {

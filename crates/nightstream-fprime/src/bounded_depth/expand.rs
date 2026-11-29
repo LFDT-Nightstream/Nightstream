@@ -12,7 +12,8 @@ use p3_field::{PrimeCharacteristicRing, PrimeField64};
 
 use super::{Linear, Piece, Row, StepPackage};
 use crate::package::{
-    external_outputs, permutation_rows, Entries, PackageError, BLOCK_OUTPUTS, RING_DEGREE, RING_NODES, SBOX_ROWS,
+    append_scaled, external_outputs, permutation_rows, Entries, PackageError, BLOCK_OUTPUTS, RING_DEGREE, RING_NODES,
+    SBOX_ROWS,
 };
 
 const PORTS: usize = 4;
@@ -39,21 +40,82 @@ fn shared_span<'a, T: Eq + std::hash::Hash>(
 }
 
 fn compact_spans<T: Copy>(
-    values: &mut Vec<T>,
+    values: &[T],
     offsets: &[usize],
     ports: &[SharedPort],
+    size: usize,
     start: impl Fn(&SharedPort) -> u32,
-) {
-    let mut end = 0;
+) -> Option<Vec<T>> {
+    let mut compact = Vec::new();
+    compact.try_reserve_exact(size).ok()?;
     for (bounds, port) in offsets.windows(2).zip(ports) {
-        if start(port) as usize == end {
-            if bounds[0] != end {
-                values.copy_within(bounds[0]..bounds[1], end);
-            }
-            end += port.len as usize;
+        if start(port) as usize == compact.len() {
+            compact.extend_from_slice(&values[bounds[0]..bounds[1]]);
         }
     }
-    values.truncate(end);
+    Some(compact)
+}
+
+struct SharedRows {
+    ports: Box<[SharedPort]>,
+    columns: Vec<u32>,
+    coefficients: Vec<Fq>,
+}
+
+fn same_port(left: (&[u32], &[Fq]), right: (&[u32], &[Fq])) -> bool {
+    let len = left.0.len();
+    if len != right.0.len() || len != left.1.len() || len != right.1.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < len {
+        if left.0[i] != right.0[i] || left.1[i].canonical_word() != right.1[i].canonical_word() {
+            break;
+        }
+        i += 1;
+    }
+    i == len
+}
+
+fn offset_port<'a>(
+    port: usize,
+    offsets: &[usize],
+    columns: &'a [u32],
+    coefficients: &'a [Fq],
+) -> (&'a [u32], &'a [Fq]) {
+    let start = offsets[port];
+    let end = offsets[port + 1];
+    (&columns[start..end], &coefficients[start..end])
+}
+
+fn shared_port<'a>(
+    port: usize,
+    ports: &[SharedPort],
+    columns: &'a [u32],
+    coefficients: &'a [Fq],
+) -> (&'a [u32], &'a [Fq]) {
+    let p = ports[port];
+    let c = p.slot_start as usize;
+    let v = p.coefficient_start as usize;
+    let len = p.len as usize;
+    (&columns[c..c + len], &coefficients[v..v + len])
+}
+
+fn same_port_at(port: usize, source: &PlanRows, shared: &SharedRows) -> bool {
+    let old = offset_port(port, &source.offsets, &source.columns, &source.coefficients);
+    let new = shared_port(port, &shared.ports, &shared.columns, &shared.coefficients);
+    same_port(old, new)
+}
+
+fn same_ports(count: usize, source: &PlanRows, shared: &SharedRows) -> bool {
+    let mut port = 0;
+    while port < count {
+        if !same_port_at(port, source, shared) {
+            break;
+        }
+        port += 1;
+    }
+    port == count
 }
 
 pub struct PlanRows {
@@ -68,10 +130,21 @@ pub struct PlanRows {
 
 impl PlanRows {
     fn shrink_to_fit(&mut self) {
-        self.share_ports();
-        self.offsets.shrink_to_fit();
-        self.columns.shrink_to_fit();
-        self.coefficients.shrink_to_fit();
+        let Some(shared) = self.sharing_plan() else {
+            return;
+        };
+        let count = shared.ports.len();
+        let entries = self.columns.len();
+        if self.shared_ports.is_none()
+            && !self.offsets.is_empty()
+            && self.offsets.len() - 1 == count
+            && same_ports(count, self, &shared)
+        {
+            self.shared_ports = Some((shared.ports, entries));
+            self.offsets = Vec::new();
+            self.columns = shared.columns;
+            self.coefficients = shared.coefficients;
+        }
     }
 
     pub fn piece_ranges(&self) -> &[Range<usize>] {
@@ -79,10 +152,11 @@ impl PlanRows {
     }
 
     pub fn row_count(&self) -> usize {
-        self.shared_ports
-            .as_ref()
-            .map_or_else(|| self.offsets.len() - 1, |(ports, _)| ports.len())
-            / PORTS
+        let ports = match &self.shared_ports {
+            Some((ports, _)) => std::ops::Deref::deref(ports).len(),
+            None => self.offsets.len() - 1,
+        };
+        ports / PORTS
     }
 
     pub fn ordinary_row_count(&self) -> usize {
@@ -97,7 +171,7 @@ impl PlanRows {
         FactoredEntries {
             ports: match &self.shared_ports {
                 Some((ports, entries)) => FactoredPorts::Shared {
-                    ports,
+                    ports: std::ops::Deref::deref(ports),
                     entries: *entries,
                 },
                 None => FactoredPorts::Offsets(&self.offsets),
@@ -107,18 +181,18 @@ impl PlanRows {
         }
     }
 
-    fn share_ports(&mut self) {
+    fn sharing_plan(&self) -> Option<SharedRows> {
         let port_count = self.offsets.len() - 1;
         let entries = self.columns.len();
         let overhead = (port_count as u64) * (size_of::<SharedPort>() - size_of::<usize>()) as u64;
         if entries > u32::MAX as usize || (entries as u64) * (size_of::<u32>() + size_of::<Fq>()) as u64 <= overhead {
-            return;
+            return None;
         }
         let mut slot_forms = HashMap::new();
         let mut coefficient_forms = HashMap::new();
         let mut ports = Vec::new();
         if ports.try_reserve_exact(port_count).is_err() {
-            return;
+            return None;
         }
         let mut slot_count = 0;
         let mut coefficient_count = 0;
@@ -143,14 +217,18 @@ impl PlanRows {
         }
         let saved = (entries - slot_count) as u64 * size_of::<u32>() as u64
             + (entries - coefficient_count) as u64 * size_of::<Fq>() as u64;
-        if saved > overhead {
-            compact_spans(&mut self.columns, &self.offsets, &ports, |port| port.slot_start);
-            compact_spans(&mut self.coefficients, &self.offsets, &ports, |port| {
-                port.coefficient_start
-            });
-            self.shared_ports = Some((ports.into_boxed_slice(), entries));
-            self.offsets = Vec::new();
+        if saved <= overhead {
+            return None;
         }
+        let columns = compact_spans(&self.columns, &self.offsets, &ports, slot_count, |port| port.slot_start)?;
+        let coefficients = compact_spans(&self.coefficients, &self.offsets, &ports, coefficient_count, |port| {
+            port.coefficient_start
+        })?;
+        Some(SharedRows {
+            ports: ports.into_boxed_slice(),
+            columns,
+            coefficients,
+        })
     }
 
     pub fn ring_rows(&self) -> &[Range<usize>] {
@@ -239,10 +317,210 @@ pub(super) fn mix(unit: u64, column: u64) -> Fq {
     point * point * point + Fq::from_u64(unit)
 }
 
+fn sift_down(port: &mut [(usize, Fq)], mut root: usize, end: usize) {
+    while root < end / 2 {
+        let mut child = 2 * root + 1;
+        if child + 1 < end && port[child].0 < port[child + 1].0 {
+            child += 1;
+        }
+        if port[root].0 >= port[child].0 {
+            break;
+        }
+        port.swap(root, child);
+        root = child;
+    }
+}
+
+fn sort_port(port: &mut [(usize, Fq)]) {
+    let mut end = port.len();
+    let mut root = end / 2;
+    while root > 0 {
+        root -= 1;
+        sift_down(port, root, end);
+    }
+    while end > 1 {
+        end -= 1;
+        port.swap(0, end);
+        sift_down(port, 0, end);
+    }
+}
+
+fn append_port(port: &[(usize, Fq)], columns: &mut Vec<u32>, coefficients: &mut Vec<Fq>) {
+    let mut i = 0;
+    let mut sum = Fq::new(0);
+    while i < port.len() {
+        let (column, coefficient) = port[i];
+        sum += coefficient;
+        i += 1;
+        if i == port.len() || port[i].0 != column {
+            if sum.canonical_word() != 0 {
+                columns.push(column as u32);
+                coefficients.push(sum);
+            }
+            sum = Fq::new(0);
+        }
+    }
+}
+
+fn ring_dimensions(cells: usize, start: usize, quotient: usize, lanes: usize) -> bool {
+    let Some(words) = RING_DEGREE.checked_mul(cells) else {
+        return false;
+    };
+    let Some(pair) = words.checked_mul(2) else {
+        return false;
+    };
+    let Some(count) = pair.checked_add(RING_DEGREE) else {
+        return false;
+    };
+    count == lanes && start.checked_add(words).is_some() && quotient.checked_add(words).is_some()
+}
+
+fn ring_weights(node: usize) -> (Vec<Fq>, Fq) {
+    let point = Fq::new(node as u64);
+    let one = Fq::new(1);
+    let mut power = one;
+    let mut powers = Vec::with_capacity(RING_DEGREE);
+    while powers.len() < RING_DEGREE {
+        powers.push(power);
+        power *= point;
+    }
+    (powers, power + one)
+}
+
+fn add_scaled(target: &mut Linear, form: &Linear, weight: Fq) {
+    target.constant += form.constant * weight;
+    append_scaled(&mut target.terms, &form.terms, weight);
+}
+
+fn ring_row(
+    cells: usize,
+    start: usize,
+    quotient: usize,
+    lanes: &[Linear],
+    cell: usize,
+    powers: &[Fq],
+    modulus: Fq,
+) -> Row {
+    let zero = || Linear {
+        constant: Fq::new(0),
+        terms: Vec::new(),
+    };
+    let mut row = Row {
+        a: zero(),
+        b: zero(),
+        c: zero(),
+    };
+    let mut lane = 0;
+    while lane < RING_DEGREE {
+        let power = powers[lane];
+        let offset = lane * cells + cell;
+        add_scaled(&mut row.a, &lanes[lane], power);
+        add_scaled(&mut row.b, &lanes[RING_DEGREE + offset], power);
+        add_scaled(&mut row.c, &lanes[RING_DEGREE + RING_DEGREE * cells + offset], -power);
+        row.c.terms.push((start + offset, power));
+        row.c
+            .terms
+            .push((quotient + cell * RING_DEGREE + lane, modulus * power));
+        lane += 1;
+    }
+    row
+}
+
+const INVALID_RING_LANES: PackageError = PackageError::Malformed("bounded-depth ring lane count");
+
+const COLUMN_OUTSIDE_PLAN: PackageError = PackageError::Malformed("bounded-depth plan column beyond the width");
+
+type OutputBuckets = Vec<Vec<(usize, Entries)>>;
+
+fn output_first(sbox: usize, block: usize) -> Option<usize> {
+    match block.checked_mul(SBOX_ROWS) {
+        Some(offset) => match sbox.checked_add(offset) {
+            Some(start) => start.checked_add(LAST_FULL_ROUND_SBOX_START),
+            None => None,
+        },
+        None => None,
+    }
+}
+
+fn output_block(buckets: &mut OutputBuckets, start: usize, first: usize, width: usize) -> Result<(), PackageError> {
+    if start > usize::MAX - (BLOCK_OUTPUTS + BLOCK_LANES) {
+        return Err(COLUMN_OUTSIDE_PLAN);
+    }
+    let count = buckets.len();
+    let mut lane = 0;
+    while lane < BLOCK_LANES {
+        let column = start + BLOCK_OUTPUTS + lane;
+        let entries = super::output_lane::output_lane(first, lane, width)?;
+        buckets[column % count].push((column, entries));
+        lane += 1;
+    }
+    Ok(())
+}
+
+fn empty_buckets(count: usize) -> OutputBuckets {
+    let mut buckets = Vec::new();
+    while buckets.len() < count {
+        buckets.push(Vec::new());
+    }
+    buckets
+}
+
+fn output_piece(
+    piece: &Piece,
+    sbox: usize,
+    width: usize,
+    block: usize,
+    buckets: &mut OutputBuckets,
+) -> Result<usize, PackageError> {
+    if let Piece::Block { start, .. } = piece {
+        let first = output_first(sbox, block).ok_or(COLUMN_OUTSIDE_PLAN)?;
+        output_block(buckets, *start, first, width)?;
+        Ok(block + 1)
+    } else {
+        Ok(block)
+    }
+}
+
+fn fill_outputs(pieces: &[Piece], sbox: usize, width: usize, buckets: &mut OutputBuckets) -> Result<(), PackageError> {
+    let mut block = 0;
+    for piece in pieces.iter() {
+        block = output_piece(piece, sbox, width, block, buckets)?;
+    }
+    Ok(())
+}
+
+enum ResolvedForms {
+    Reference(OutputBuckets),
+    Native(HashMap<usize, Entries>),
+}
+
+impl ResolvedForms {
+    fn get(&self, column: usize) -> Option<&Entries> {
+        match self {
+            Self::Native(forms) => forms.get(&column),
+            Self::Reference(buckets) => {
+                let count = buckets.len();
+                if count == 0 {
+                    return None;
+                }
+                let bucket = &buckets[column % count];
+                let mut i = bucket.len();
+                while i != 0 {
+                    i -= 1;
+                    if bucket[i].0 == column {
+                        return Some(&bucket[i].1);
+                    }
+                }
+                None
+            }
+        }
+    }
+}
+
 struct Builder {
     width: usize,
     /// Lean `CircuitRelation.outputForms`.
-    forms: HashMap<usize, Entries>,
+    forms: ResolvedForms,
     port: Entries,
     rows: PlanRows,
 }
@@ -251,36 +529,25 @@ impl Builder {
     /// Lean `Substitute.term`.
     fn push(&mut self, column: usize, coefficient: Fq) -> Result<(), PackageError> {
         if column >= self.width {
-            return Err(PackageError::Malformed("bounded-depth plan column beyond the width"));
+            return Err(COLUMN_OUTSIDE_PLAN);
         }
-        match self.forms.get(&column) {
-            Some(form) => self.port.extend(
-                form.iter()
-                    .map(|&(column, factor)| (column, factor * coefficient)),
-            ),
+        match self.forms.get(column) {
+            Some(form) => append_scaled(&mut self.port, form, coefficient),
             None => self.port.push((column, coefficient)),
         }
         Ok(())
     }
 
     fn end_port(&mut self) {
-        self.port.sort_by_key(|&(column, _)| column);
-        let mut entries = self.port.drain(..).peekable();
-        while let Some((column, mut coefficient)) = entries.next() {
-            while let Some((_, more)) = entries.next_if(|&(next, _)| next == column) {
-                coefficient += more;
-            }
-            if coefficient != Fq::ZERO {
-                self.rows.columns.push(column as u32);
-                self.rows.coefficients.push(coefficient);
-            }
-        }
+        sort_port(&mut self.port);
+        append_port(&self.port, &mut self.rows.columns, &mut self.rows.coefficients);
+        self.port.resize(0, (0, Fq::new(0)));
         self.rows.offsets.push(self.rows.columns.len());
     }
 
     fn push_linear(&mut self, linear: &Linear) -> Result<(), PackageError> {
         self.push(0, linear.constant)?;
-        for &(column, coefficient) in &linear.terms {
+        for &(column, coefficient) in linear.terms.iter() {
             self.push(column, coefficient)?;
         }
         self.end_port();
@@ -295,6 +562,13 @@ impl Builder {
         Ok(())
     }
 
+    fn push_rows(&mut self, rows: &[Row]) -> Result<(), PackageError> {
+        for row in rows.iter() {
+            self.push_row(row)?;
+        }
+        Ok(())
+    }
+
     fn push_power(&mut self, input: &Linear, output: usize) -> Result<(), PackageError> {
         self.end_port();
         self.end_port();
@@ -305,34 +579,31 @@ impl Builder {
 
     /// Lean `PieceRows.ringRows`.
     fn push_ring(&mut self, cells: usize, start: usize, quotient: usize, lanes: &[Linear]) -> Result<(), PackageError> {
-        if lanes.len() != RING_DEGREE + 2 * RING_DEGREE * cells {
-            return Err(PackageError::Malformed("bounded-depth ring lane count"));
+        if !ring_dimensions(cells, start, quotient, lanes.len()) {
+            return Err(INVALID_RING_LANES);
         }
-        let value = |lane: usize, cell: usize| RING_DEGREE + lane * cells + cell;
-        let prior = |lane: usize, cell: usize| RING_DEGREE + RING_DEGREE * cells + lane * cells + cell;
-        for cell in 0..cells {
-            for node in 0..RING_NODES {
-                let point = Fq::from_u64(node as u64);
-                let powers: Vec<Fq> = std::iter::successors(Some(Fq::ONE), |power| Some(*power * point))
-                    .take(RING_DEGREE)
-                    .collect();
-                let modulus = point.exp_u64(RING_DEGREE as u64) + Fq::ONE;
-                let evaluation = |lane_of: &dyn Fn(usize) -> Linear| {
-                    (0..RING_DEGREE).fold(Linear::default(), |sum, lane| {
-                        sum.plus(lane_of(lane).scale(powers[lane]))
-                    })
-                };
-                let variable = |column: usize| Linear {
-                    constant: Fq::ZERO,
-                    terms: vec![(column, Fq::ONE)],
-                };
-                let a = evaluation(&|lane| lanes[lane].clone());
-                let b = evaluation(&|lane| lanes[value(lane, cell)].clone());
-                let c = evaluation(&|lane| variable(start + lane * cells + cell))
-                    .plus(evaluation(&|lane| lanes[prior(lane, cell)].clone()).scale(-Fq::ONE))
-                    .plus(evaluation(&|lane| variable(quotient + cell * RING_DEGREE + lane)).scale(modulus));
-                self.push_row(&Row { a, b, c })?;
-            }
+        let mut cell = 0;
+        while cell < cells {
+            self.push_ring_cell(cells, start, quotient, lanes, cell)?;
+            cell += 1;
+        }
+        Ok(())
+    }
+
+    fn push_ring_cell(
+        &mut self,
+        cells: usize,
+        start: usize,
+        quotient: usize,
+        lanes: &[Linear],
+        cell: usize,
+    ) -> Result<(), PackageError> {
+        let mut node = 0;
+        while node < RING_NODES {
+            let (powers, modulus) = ring_weights(node);
+            let row = ring_row(cells, start, quotient, lanes, cell, &powers, modulus);
+            self.push_row(&row)?;
+            node += 1;
         }
         Ok(())
     }
@@ -364,7 +635,7 @@ impl StepPackage {
         Ok(forms)
     }
 
-    pub(super) fn resolved_forms(&self) -> Result<HashMap<usize, Entries>, PackageError> {
+    pub(super) fn native_forms(&self) -> Result<HashMap<usize, Entries>, PackageError> {
         let mut forms = self.output_forms()?;
         for (&column, (_, linear)) in &self.field_lowering.affine {
             let mut entries = vec![(0, linear.constant)];
@@ -383,6 +654,20 @@ impl StepPackage {
         Ok(forms)
     }
 
+    fn reference_forms(&self) -> Result<ResolvedForms, PackageError> {
+        let mut buckets = empty_buckets(self.pieces.len());
+        fill_outputs(&self.pieces, self.sbox_start, self.width, &mut buckets)?;
+        Ok(ResolvedForms::Reference(buckets))
+    }
+
+    fn resolved_forms(&self) -> Result<ResolvedForms, PackageError> {
+        if self.native.is_none() {
+            self.reference_forms()
+        } else {
+            Ok(ResolvedForms::Native(self.native_forms()?))
+        }
+    }
+
     /// Lean `Package.relationRows`.
     pub(super) fn plan_rows(&self) -> Result<PlanRows, PackageError> {
         self.rows(true)
@@ -392,20 +677,149 @@ impl StepPackage {
         self.rows(false)
     }
 
-    fn rows(&self, with_forms: bool) -> Result<PlanRows, PackageError> {
-        let mut blocks = Vec::new();
-        for piece in &self.pieces {
-            if let Piece::Block { start, lanes } = piece {
-                if lanes.len() != BLOCK_LANES {
-                    return Err(PackageError::Malformed("bounded-depth block lane count"));
-                }
-                blocks.push((*start, lanes.as_slice()));
+    fn append_ordinary(
+        &self,
+        builder: &mut Builder,
+        rows: &[Row],
+        index: usize,
+        with_forms: bool,
+        word_edits: &std::collections::BTreeMap<usize, Vec<Row>>,
+    ) -> Result<(), PackageError> {
+        if index != 0 || self.native.is_none() {
+            return builder.push_rows(rows);
+        }
+        self.append_application_rows(builder, rows, with_forms, word_edits)
+    }
+
+    fn append_application_rows(
+        &self,
+        builder: &mut Builder,
+        rows: &[Row],
+        with_forms: bool,
+        word_edits: &std::collections::BTreeMap<usize, Vec<Row>>,
+    ) -> Result<(), PackageError> {
+        if !with_forms {
+            for row in self.packed_booleans.original_rows(rows)? {
+                builder.push_row(row)?;
+            }
+            return Ok(());
+        }
+        for (row_index, row) in rows.iter().enumerate() {
+            if let Some(replacements) = word_edits.get(&row_index) {
+                builder.push_rows(replacements)?;
+                continue;
+            }
+            if let Some(power) = self.field_lowering.powers.get(&row_index) {
+                builder.push_power(&power.input, power.powers[3])?;
+            }
+            if self.field_lowering.removed.contains(&row_index) || self.guard_fusion.removed.contains(&row_index) {
+                continue;
+            }
+            builder.push_row(
+                self.guard_fusion
+                    .replacements
+                    .get(&row_index)
+                    .unwrap_or(row),
+            )?;
+        }
+        Ok(())
+    }
+
+    fn append_piece(
+        &self,
+        builder: &mut Builder,
+        piece: &Piece,
+        index: usize,
+        with_forms: bool,
+        word_edits: &std::collections::BTreeMap<usize, Vec<Row>>,
+    ) -> Result<(), PackageError> {
+        match piece {
+            Piece::Rows(rows) => self.append_ordinary(builder, rows, index, with_forms, word_edits)?,
+            Piece::Ring {
+                cells,
+                start,
+                quotient,
+                lanes,
+            } => {
+                let first = builder.rows.row_count();
+                builder.push_ring(*cells, *start, *quotient, lanes)?;
+                builder.rows.rings.push(first..builder.rows.row_count());
+            }
+            Piece::Block { .. } => {}
+        }
+        Ok(())
+    }
+
+    fn append_block(&self, builder: &mut Builder, index: usize, lanes: &[Linear]) -> Result<(), PackageError> {
+        let mut lane_forms: Vec<Entries> = Vec::with_capacity(BLOCK_LANES);
+        for lane in lanes {
+            builder.push_linear(lane)?;
+            let end = builder.rows.columns.len();
+            let begin = builder.rows.offsets[builder.rows.offsets.len() - 2];
+            lane_forms.push(
+                builder.rows.columns[begin..end]
+                    .iter()
+                    .zip(&builder.rows.coefficients[begin..end])
+                    .map(|(&column, &coefficient)| (column as usize, coefficient))
+                    .collect(),
+            );
+            builder.rows.columns.truncate(begin);
+            builder.rows.coefficients.truncate(begin);
+            builder.rows.offsets.pop();
+        }
+        permutation_rows(&lane_forms, self.sbox_start + index * SBOX_ROWS, self.width, |ports| {
+            for port in ports {
+                builder.push_entries(port)?;
+            }
+            Ok(())
+        })?;
+        Ok(())
+    }
+
+    fn check_lanes(&self) -> Result<(), PackageError> {
+        for piece in self.pieces.iter() {
+            if matches!(piece, Piece::Block { lanes, .. } if lanes.len() != BLOCK_LANES) {
+                return Err(PackageError::Malformed("bounded-depth block lane count"));
             }
         }
+        Ok(())
+    }
+
+    fn append_pieces(&self, builder: &mut Builder, with_forms: bool) -> Result<(), PackageError> {
+        let word_edits = self.word_packing.edits();
+        let mut index = 0;
+        while index < self.pieces.len() {
+            let piece = &self.pieces[index];
+            let first = builder.rows.row_count();
+            self.append_piece(builder, piece, index, with_forms, &word_edits)?;
+            builder
+                .rows
+                .piece_ranges
+                .push(first..builder.rows.row_count());
+            index += 1;
+        }
+        Ok(())
+    }
+
+    fn append_blocks(&self, builder: &mut Builder) -> Result<(), PackageError> {
+        let mut index = 0;
+        let mut block = 0;
+        while index < self.pieces.len() {
+            if let Piece::Block { lanes, .. } = &self.pieces[index] {
+                self.append_block(builder, block, lanes)?;
+                block += 1;
+            }
+            index += 1;
+        }
+        Ok(())
+    }
+
+    fn rows(&self, with_forms: bool) -> Result<PlanRows, PackageError> {
+        self.check_lanes()?;
         let forms = if with_forms {
             self.resolved_forms()?
         } else {
-            HashMap::new()
+            ResolvedForms::Native(HashMap::new())
         };
         let mut builder = Builder {
             width: self.width,
@@ -415,94 +829,15 @@ impl StepPackage {
                 ordinary: 0,
                 piece_ranges: Vec::new(),
                 rings: Vec::new(),
-                offsets: vec![0],
+                offsets: vec![0; 1],
                 columns: Vec::new(),
                 coefficients: Vec::new(),
                 shared_ports: None,
             },
         };
-        let word_edits = self.word_packing.edits();
-        for (index, piece) in self.pieces.iter().enumerate() {
-            let first = builder.rows.row_count();
-            match piece {
-                Piece::Rows(rows) => {
-                    if index == 0 && !with_forms && self.native.is_some() {
-                        for row in self.packed_booleans.original_rows(rows)? {
-                            builder.push_row(row)?;
-                        }
-                    } else {
-                        for (row_index, row) in rows.iter().enumerate() {
-                            if index == 0 && with_forms {
-                                if let Some(replacements) = word_edits.get(&row_index) {
-                                    for replacement in replacements {
-                                        builder.push_row(replacement)?;
-                                    }
-                                    continue;
-                                }
-                                if let Some(power) = self.field_lowering.powers.get(&row_index) {
-                                    builder.push_power(&power.input, power.powers[3])?;
-                                }
-                                if self.field_lowering.removed.contains(&row_index)
-                                    || self.guard_fusion.removed.contains(&row_index)
-                                {
-                                    continue;
-                                }
-                            }
-                            let row = if index == 0 && with_forms {
-                                self.guard_fusion
-                                    .replacements
-                                    .get(&row_index)
-                                    .unwrap_or(row)
-                            } else {
-                                row
-                            };
-                            builder.push_row(row)?;
-                        }
-                    }
-                }
-                Piece::Ring {
-                    cells,
-                    start,
-                    quotient,
-                    lanes,
-                } => {
-                    let first = builder.rows.row_count();
-                    builder.push_ring(*cells, *start, *quotient, lanes)?;
-                    builder.rows.rings.push(first..builder.rows.row_count());
-                }
-                Piece::Block { .. } => {}
-            }
-            builder
-                .rows
-                .piece_ranges
-                .push(first..builder.rows.row_count());
-        }
+        self.append_pieces(&mut builder, with_forms)?;
         builder.rows.ordinary = builder.rows.row_count();
-        for (index, &(_, lanes)) in blocks.iter().enumerate() {
-            let mut lane_forms: Vec<Entries> = Vec::with_capacity(BLOCK_LANES);
-            for lane in lanes {
-                builder.push_linear(lane)?;
-                let end = builder.rows.columns.len();
-                let begin = builder.rows.offsets[builder.rows.offsets.len() - 2];
-                lane_forms.push(
-                    builder.rows.columns[begin..end]
-                        .iter()
-                        .zip(&builder.rows.coefficients[begin..end])
-                        .map(|(&column, &coefficient)| (column as usize, coefficient))
-                        .collect(),
-                );
-                builder.rows.columns.truncate(begin);
-                builder.rows.coefficients.truncate(begin);
-                builder.rows.offsets.pop();
-            }
-            let rows = &mut builder;
-            permutation_rows(&lane_forms, self.sbox_start + index * SBOX_ROWS, self.width, |ports| {
-                for port in &ports {
-                    rows.push_entries(port)?;
-                }
-                Ok(())
-            })?;
-        }
+        self.append_blocks(&mut builder)?;
         builder.rows.shrink_to_fit();
         Ok(builder.rows)
     }

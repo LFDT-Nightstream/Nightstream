@@ -87,6 +87,10 @@ fn light_folds_and_a_refresh_verify() {
     narrow.slots[0].accumulator.claim.X = Mat::zero(D, 1, F::ZERO);
     rejects(&narrow, "bounded-depth slot 0: claim shape");
 
+    let mut short_point = envelope.clone();
+    short_point.slots[0].accumulator.claim.r.pop();
+    rejects(&short_point, "bounded-depth slot 0: claim shape");
+
     let recommitted = |column: usize| {
         let mut tampered = envelope.clone();
         let fresh = tampered.fresh.as_mut().expect("fresh instance");

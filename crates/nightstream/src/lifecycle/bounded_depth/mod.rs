@@ -126,15 +126,18 @@ pub(crate) struct CompiledSteps {
 
 impl CompiledSteps {
     pub(crate) fn new(packages: BoundedDepthPackages) -> Result<Self, BoundedDepthError> {
+        Self::from_expanded(packages.expand()?)
+    }
+
+    pub(crate) fn from_expanded(packages: ExpandedPackages) -> Result<Self, BoundedDepthError> {
         let ExpandedPackages {
             light,
             refresh,
             identity,
-        } = packages.expand()?;
-        let (light, refresh) = rayon::join(|| CompiledStep::new(light), || CompiledStep::new(refresh));
+        } = packages;
         Ok(Self {
             identity,
-            steps: [Arc::new(light?), Arc::new(refresh?)],
+            steps: CompiledStep::pair(light, refresh)?,
         })
     }
 

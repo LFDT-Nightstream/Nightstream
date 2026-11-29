@@ -9,6 +9,7 @@
 #   validate.sh repin             write the census fingerprint of each stale pin of SPEC.md
 #   validate.sh review            write the claims review files to docs/claims-review/ (not in git)
 #   validate.sh lean-executable <built-Lean-executable> [arguments...]
+#   validate.sh reference-rows    compare every reference verifier port with Lean
 #   validate.sh pi-rlc-sampler-parity <path>
 #   validate.sh compression-parity <path>
 #   validate.sh fold-gate-parity <path>
@@ -110,6 +111,21 @@ case "$phase" in
     capped lake env lean "-j${LEAN_NUM_THREADS}" -DautoImplicit=false -DrelaxedAutoImplicit=false \
       -DwarningAsError=true -DclaimsReview.write=true tests/ClaimsReview.lean
     python3 -B scripts/claims_review.py
+    ;;
+  reference-rows)
+    capped lake build --wfail emitReferenceRows
+    cd "$ROOT/../.."
+    binary=$(cargo test --release --locked -p nightstream --lib --no-run --message-format=json |
+      python3 -c 'import json, sys
+records = map(json.loads, sys.stdin)
+[binary] = [r["executable"] for r in records if r.get("executable") and r["profile"]["test"] and r["target"]["name"] == "nightstream"]
+print(binary)')
+    for test_name in artifacts::tests::embedded_packages_are_the_lean_outputs \
+      artifacts::tests::embedded_packages_have_their_pinned_identities \
+      circuit::reference_rows::reference_light_rows circuit::reference_rows::reference_refresh_rows; do
+      "$binary" --include-ignored --exact --list "$test_name" | grep -Fx "$test_name: test"
+      timeout --signal=KILL 300s "$binary" --include-ignored --exact "$test_name"
+    done
     ;;
   pi-rlc-sampler-parity)
     if (( $# != 2 )); then echo "usage: validate.sh pi-rlc-sampler-parity <path>" >&2; exit 2; fi

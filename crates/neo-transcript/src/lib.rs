@@ -3,19 +3,30 @@
 mod poseidon2;
 
 use neo_math::F;
-use p3_field::PrimeCharacteristicRing;
 
 pub use poseidon2::{domain_chunk_v1_2, fold_domain_chunk_v1_2, FoldCoin, Poseidon2Transcript};
 
+fn prior_word(input: &[F], start: usize) -> F {
+    let mut value = F::new(0);
+    let mut bit = 0;
+    while bit < 64 {
+        let index = start + bit;
+        value = if index < input.len() {
+            value + F::new(1u64 << (bit as u32)) * input[index]
+        } else {
+            value
+        };
+        bit += 1;
+    }
+    value
+}
+
 /// Lean `ProductionKey.priorDigest` (`decisions/piccs-prior-state-digest.md`).
 pub fn prior_digest_v1_2(public_input: &[F]) -> [F; 4] {
-    core::array::from_fn(|word| {
-        (0..64).fold(F::ZERO, |value, bit| {
-            let cell = public_input
-                .get(1 + 64 * word + bit)
-                .copied()
-                .unwrap_or(F::ZERO);
-            value + F::from_u64(1 << bit) * cell
-        })
-    })
+    [
+        prior_word(public_input, 1),
+        prior_word(public_input, 65),
+        prior_word(public_input, 129),
+        prior_word(public_input, 193),
+    ]
 }

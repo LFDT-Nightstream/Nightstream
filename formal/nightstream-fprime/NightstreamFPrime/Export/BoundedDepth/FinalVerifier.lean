@@ -639,10 +639,8 @@ theorem soundness (premises : Premises setup packageWidths)
       equal => ⟨_, verifies o equal⟩)
     (game_densityLe setup) (by unfold finalError; positivity) q
 
-/-- With Akita openings, the final verifier accepts a statement for which no proof with
-witnesses satisfies `Verifies` with probability at most `q · (1/2^119 + 38/fieldModulus²)` plus
-`Spec.Compression.Akita.Use.error`. `event` is this event for the prover `real` with Akita openings, and
-`composition` relates it to the game prover `s` (`Spec.Compression.Akita.Use.wins_le`). -/
+/-- `Spec.Compression.Akita.Use.wins_le` transfers the bound of `soundness` to the supplied
+event under the composition premise of `SECURITY_MODEL.md`, trust item 7. -/
 theorem real_soundness (premises : Premises setup packageWidths) (opening : Compression.Akita.Use)
     (real : Compression.Akita.Prover opening.scheme opening.claims) (event : real.Tape → Prop)
     (s : Strategy (Option (Option (Outcome logicalWidth publicFits)))) (q : ℕ)

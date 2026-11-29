@@ -8,6 +8,7 @@ fn row_major_layout() {
     let cols = 4;
     let data: Vec<F> = (0..12).map(|k| F::from_u64(k as u64)).collect();
     let m = Mat::from_row_major(rows, cols, data.clone());
+    assert_eq!(m.to_dense_vec(), data);
 
     for i in 0..rows {
         for j in 0..cols {

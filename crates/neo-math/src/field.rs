@@ -17,7 +17,7 @@ use serde::{de::Error, Deserialize, Deserializer, Serialize, Serializer};
 
 pub const Q: u64 = neo_params::nightstream_p64_k14::Q;
 
-pub(crate) const TWO_POW_64_MOD_Q: u64 = Q.wrapping_neg();
+pub(crate) const TWO_POW_64_MOD_Q: u64 = 0_u64.wrapping_sub(Q);
 
 const TWO_POW_128_MOD_Q: u64 = TWO_POW_64_MOD_Q * TWO_POW_64_MOD_Q;
 
@@ -31,6 +31,14 @@ pub struct Fq(u64);
 
 pub type K = BinomialExtensionField<Fq, 2>;
 
+pub fn coefficients(value: K) -> [Fq; 2] {
+    [value.real(), value.imag()]
+}
+
+pub fn canonical_limbs(value: K) -> (u64, u64) {
+    (value.real().0, value.imag().0)
+}
+
 impl Fq {
     /// The element `value mod q`.
     #[inline]
@@ -39,11 +47,22 @@ impl Fq {
     }
 
     #[inline]
+    pub const fn canonical_word(self) -> u64 {
+        self.0
+    }
+
+    #[inline]
+    pub fn add_wide(self, rhs: Self) -> Self {
+        Self::reduce128(self.0 as u128 + rhs.0 as u128)
+    }
+
+    #[inline]
     const fn reduce128(x: u128) -> Self {
-        let folded = (x >> 64) * TWO_POW_64_MOD_Q as u128 + (x as u64) as u128;
-        let (low, carry) = (folded as u64).overflowing_add((folded >> 64) as u64 * TWO_POW_64_MOD_Q);
-        let (wrapped, above) = low.overflowing_add(TWO_POW_64_MOD_Q);
-        Self(if carry | above { wrapped } else { low })
+        let folded = (x >> 64_u32) * TWO_POW_64_MOD_Q as u128 + (x as u64) as u128;
+        let low_word = folded as u64;
+        let low = low_word.wrapping_add((folded >> 64_u32) as u64 * TWO_POW_64_MOD_Q);
+        let wrapped = low.wrapping_add(TWO_POW_64_MOD_Q);
+        Self(if low < low_word || wrapped < low { wrapped } else { low })
     }
 
     /// The sum of the products `a·b`, with one reduction for all terms.
@@ -75,14 +94,14 @@ const _: () = assert!(<Fq as BinomiallyExtendable<2>>::W.0 == 2);
 impl ProductSum {
     #[inline]
     pub fn add(self, a: K, b: K) -> Self {
-        let ([a0, a1], [b0, b1]) = (a.as_coeffs(), b.as_coeffs());
+        let ([a0, a1], [b0, b1]) = (coefficients(a), coefficients(b));
         let [real, imaginary] = self.0;
-        Self([real.add(a0, b0).add(a1, b1.double()), imaginary.add(a0, b1).add(a1, b0)])
+        Self([real.add(a0, b0).add(a1, b1 + b1), imaginary.add(a0, b1).add(a1, b0)])
     }
 
     #[inline]
     pub fn add_scaled(self, a: Fq, b: K) -> Self {
-        let [b0, b1] = b.as_coeffs();
+        let [b0, b1] = coefficients(b);
         let [real, imaginary] = self.0;
         Self([real.add(a, b0), imaginary.add(a, b1)])
     }
@@ -90,7 +109,7 @@ impl ProductSum {
     #[inline]
     pub fn value(self) -> K {
         let [real, imaginary] = self.0;
-        K::from_coeffs([real.value(), imaginary.value()])
+        K::new([real.value(), imaginary.value()])
     }
 }
 
@@ -103,7 +122,8 @@ struct UnreducedProducts {
 impl UnreducedProducts {
     #[inline]
     fn add(self, a: Fq, b: Fq) -> Self {
-        let (sum, wrapped) = self.sum.overflowing_add(u128::from(a.0) * u128::from(b.0));
+        let sum = self.sum.wrapping_add(u128::from(a.0) * u128::from(b.0));
+        let wrapped = sum < self.sum;
         Self {
             sum,
             wraps: self.wraps + u64::from(wrapped),
@@ -173,9 +193,12 @@ impl Add for Fq {
 
     #[inline]
     fn add(self, rhs: Self) -> Self {
-        let (sum, carry) = self.0.overflowing_add(rhs.0);
-        let (reduced, borrow) = sum.overflowing_sub(Q);
-        Self(if carry || !borrow { reduced } else { sum })
+        let sum = self.0.wrapping_add(rhs.0);
+        Self(if sum < self.0 || sum >= Q {
+            sum.wrapping_sub(Q)
+        } else {
+            sum
+        })
     }
 }
 
@@ -184,8 +207,12 @@ impl Sub for Fq {
 
     #[inline]
     fn sub(self, rhs: Self) -> Self {
-        let (difference, borrow) = self.0.overflowing_sub(rhs.0);
-        Self(if borrow { difference.wrapping_add(Q) } else { difference })
+        let difference = self.0.wrapping_sub(rhs.0);
+        Self(if self.0 < rhs.0 {
+            difference.wrapping_add(Q)
+        } else {
+            difference
+        })
     }
 }
 
@@ -194,7 +221,7 @@ impl Neg for Fq {
 
     #[inline]
     fn neg(self) -> Self {
-        Self::ZERO - self
+        Self(if self.0 == 0 { 0 } else { Q.wrapping_sub(self.0) })
     }
 }
 
@@ -346,7 +373,7 @@ impl PrimeField64 for Fq {
 
     #[inline]
     fn as_canonical_u64(&self) -> u64 {
-        self.0
+        self.canonical_word()
     }
 }
 

@@ -269,12 +269,17 @@ impl<T: Clone> Mat<T> {
     }
 
     pub fn to_dense_vec(&self) -> Vec<T> {
+        let count = self.rows * self.cols;
         match &self.storage {
-            Storage::Dense { data, .. } => data.clone(),
-            Storage::Constant(value) => vec![value.clone(); self.rows * self.cols],
-            Storage::Packed(packed) => (0..self.rows * self.cols)
-                .map(|index| packed.value(index).clone())
-                .collect(),
+            Storage::Dense { data, .. } => data[..count].to_vec(),
+            Storage::Constant(value) => vec![value.clone(); count],
+            Storage::Packed(packed) => {
+                let mut cells = Vec::with_capacity(count);
+                while cells.len() < count {
+                    cells.push(packed.value(cells.len()).clone());
+                }
+                cells
+            }
         }
     }
 

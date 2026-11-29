@@ -79,3 +79,8 @@ leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 name = "emitFoundationParity"
 root = "NightstreamFPrime.Export.FoundationParityMain"
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_exe]]
+name = "emitReferenceRows"
+root = "NightstreamFPrime.Export.BoundedDepth.ReferenceRows"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }

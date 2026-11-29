@@ -1,12 +1,12 @@
 use neo_math::{F, K};
 use p3_field::{Field, PrimeCharacteristicRing};
 
-use super::{equality, EqualityWeights, LookupPolynomial, Slice, Slot};
+use super::{equality, CellSlice, EqualityWeights, LookupPolynomial, Slot};
 use crate::lookup::code;
 
 #[test]
 fn the_first_lookup_round_and_bind_use_each_witness_value() {
-    let slice = Slice { offset: 0, vars: 14 };
+    let slice = CellSlice { offset: 0, vars: 14 };
     let bound = 512;
     let poles = [1001, 1003, 1007, 1009].map(F::from_u64);
     let polynomial = LookupPolynomial::new(&poles, &[K::ONE; 4]);

@@ -39,7 +39,9 @@ impl SparseForm {
             }
             terms.push((column, Fq::from_u64(coefficient)));
         }
-        Ok(Self::canonical(terms))
+        Ok(Self {
+            entries: Self::normalized(terms),
+        })
     }
 
     pub(crate) fn variable(column: usize) -> Self {
@@ -48,13 +50,11 @@ impl SparseForm {
         }
     }
 
-    pub(crate) fn entries(&self) -> impl ExactSizeIterator<Item = (usize, u64)> + '_ {
-        self.entries
-            .iter()
-            .map(|(column, coefficient)| (*column, coefficient.as_canonical_u64()))
+    pub(crate) fn terms(&self) -> &[(usize, Fq)] {
+        &self.entries
     }
 
-    fn canonical(mut entries: Vec<(usize, Fq)>) -> Self {
+    pub(crate) fn normalized(mut entries: Vec<(usize, Fq)>) -> Vec<(usize, Fq)> {
         entries.sort_unstable_by_key(|entry| entry.0);
         let mut result: Vec<(usize, Fq)> = Vec::with_capacity(entries.len());
         for (column, coefficient) in entries {
@@ -72,7 +72,7 @@ impl SparseForm {
             }
             result.push((column, coefficient));
         }
-        Self { entries: result }
+        result
     }
 
     fn substitute(&self, inputs: &[Self]) -> Result<Self, ComponentError> {
@@ -88,7 +88,9 @@ impl SparseForm {
                     .map(|(column, value)| (*column, *coefficient * *value)),
             );
         }
-        Ok(Self::canonical(entries))
+        Ok(Self {
+            entries: Self::normalized(entries),
+        })
     }
 }
 

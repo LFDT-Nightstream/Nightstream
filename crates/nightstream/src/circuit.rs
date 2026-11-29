@@ -148,6 +148,22 @@ fn encode_application(application: &ApplicationCircuit) -> Result<Vec<u8>, Error
     Ok(bytes)
 }
 
+fn reference_application(candidate: &ApplicationCircuit) -> Result<bool, Error> {
+    let reference = crate::application::poseidon2_hash_chain_v1()?;
+    let counts = |app: &ApplicationCircuit| {
+        [
+            app.private_input_count(),
+            app.records().row_count(),
+            app.records().recipe_count(),
+            app.shape().blocks.len(),
+        ]
+    };
+    if counts(candidate) != counts(&reference) {
+        return Ok(false);
+    }
+    Ok(encode_application(candidate)?.as_slice() == encode_application(&reference)?.as_slice())
+}
+
 #[cfg(test)]
 #[derive(Clone, Copy)]
 pub(crate) struct References<'a> {
@@ -175,36 +191,31 @@ impl Circuit {
     /// Lean checks of Rust's files read those packages.
     pub fn compile(application: ApplicationCircuit) -> Result<Self, Error> {
         let embedded = crate::artifacts::embedded();
-        let witness_words = application.private_input_count();
-        let steps = || -> Result<CompiledSteps, Error> {
-            let reference = crate::application::poseidon2_hash_chain_v1()?;
-            let counts = |application: &ApplicationCircuit| {
-                let records = application.records();
-                (
-                    application.private_input_count(),
-                    records.row_count(),
-                    records.recipe_count(),
-                    application.shape().blocks.len(),
-                )
-            };
-            let packages = if counts(&application) == counts(&reference)
-                && encode_application(&application)? == encode_application(&reference)?
-            {
-                embedded.packages.clone()
-            } else {
-                embedded
-                    .packages
-                    .with_application(application.records().clone(), witness_words, application.shape())?
-            };
-            Ok(CompiledSteps::new(packages)?)
+        let check = || crate::application::check_blocks_match_permutation_rows(&application);
+        let steps = match reference_application(&application) {
+            Ok(true) => {
+                check()?;
+                CompiledSteps::from_expanded(embedded.packages.expand_embedded()?)?
+            }
+            Ok(false) => {
+                let (checked, steps) = rayon::join(check, || -> Result<CompiledSteps, Error> {
+                    let packages = embedded.packages.with_application(
+                        application.records().clone(),
+                        application.private_input_count(),
+                        application.shape(),
+                    )?;
+                    Ok(CompiledSteps::new(packages)?)
+                });
+                checked?;
+                steps?
+            }
+            Err(error) => {
+                check()?;
+                return Err(error);
+            }
         };
-        let (checked, steps) = rayon::join(
-            || crate::application::check_blocks_match_permutation_rows(&application),
-            steps,
-        );
-        checked?;
         Ok(Self {
-            steps: steps?,
+            steps,
             application: Some(application),
             needs_memory_terminal: false,
         })
@@ -323,9 +334,9 @@ impl Circuit {
         self.stage1_verifier(engine, minimum_security_bits)
     }
 
-    pub(crate) fn stage1_verifier(&self, engine: Engine, minimum_security_bits: u32) -> Result<Verifier, Error> {
+    pub(crate) fn stage1_verifier(&self, selected: Engine, minimum_security_bits: u32) -> Result<Verifier, Error> {
         Ok(Verifier {
-            lifecycle: lifecycle::BoundedDepth::new(&self.steps, minimum_security_bits, Backend::new(engine)?)?,
+            lifecycle: lifecycle::BoundedDepth::new(&self.steps, minimum_security_bits, Backend::new(selected)?)?,
         })
     }
 }
@@ -593,3 +604,7 @@ mod native_field_census;
 #[cfg(test)]
 #[path = "../tests/bounded_depth_lifecycle/compiled_circuit_sharing.rs"]
 mod sharing;
+
+#[cfg(test)]
+#[path = "../tests/bounded_depth_lifecycle/reference_rows.rs"]
+mod reference_rows;

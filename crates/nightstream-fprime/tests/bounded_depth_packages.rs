@@ -26,6 +26,30 @@ fn parity() -> Vec<Value> {
     }
 }
 
+#[test]
+fn package_atom_boundaries() {
+    let nested = parse_atoms(b"[0, [18446744073709551615], [], [01 2]]").expect("package atoms");
+    assert_eq!(nested, serde_json::json!([0, [u64::MAX], [], [1, 2]]));
+    let depth = 65536;
+    let deep = "[".repeat(depth) + &"]".repeat(depth);
+    let mut value = parse_atoms(deep.as_bytes()).expect("nested empty array");
+    for _ in 1..depth {
+        value = value.as_array_mut().and_then(Vec::pop).expect("child");
+    }
+    assert_eq!(value, serde_json::json!([]));
+    for (bytes, reason) in [
+        ("[18446744073709551616]", "package atom"),
+        ("18446744073709551615", "atom outside an array"),
+        ("[] []", "trailing value"),
+        ("[123", "unbalanced array"),
+        ("[1]]", "unbalanced array"),
+        ("[1a]", "package byte"),
+        ("", "empty package"),
+    ] {
+        assert!(matches!(parse_atoms(bytes.as_bytes()), Err(PackageError::Malformed(s)) if s == reason));
+    }
+}
+
 fn packages() -> BoundedDepthPackages {
     load_bounded_depth_packages(
         &artifact("nightstream-fprime-bounded-depth-light-v1.json"),
@@ -141,6 +165,50 @@ fn dense_rows(package: &StepPackage) -> [u64; 4] {
     ]
 }
 
+#[test]
+fn reference_spans_match_every_emitted_slot() {
+    let packages = packages();
+    for (name, package) in [("light", packages.light()), ("refresh", packages.refresh())] {
+        let raw = artifact(&format!("nightstream-fprime-bounded-depth-{name}-v1.json"));
+        let fields = parse_atoms(&raw).expect("Lean package");
+        let runs: Vec<(usize, (usize, u8))> = serde_json::from_value(fields[7].clone()).expect("Lean slot runs");
+        let expanded = package
+            .clone()
+            .expand()
+            .expect("expanded reference package");
+        let layout = expanded.layout();
+        let spans = layout.spans();
+        assert_eq!(spans.ratio, Fq::from_u64(3));
+        assert_eq!(spans.starts.len(), spans.widths.len());
+        assert!(spans.starts.len() <= package.width());
+        let expected = (0..PUBLIC_WORDS)
+            .map(|column| (column, 1))
+            .chain(runs.into_iter().flat_map(|(start, (count, kind))| {
+                let width = match kind {
+                    0 | 1 => 1,
+                    2 => 41,
+                    _ => panic!("unknown slot kind {kind}"),
+                };
+                (start..start + count).map(move |column| (column, width))
+            }));
+        let mut expected = expected.peekable();
+        let mut offset = 0;
+        for (column, (&start, &width)) in spans.starts.iter().zip(&spans.widths).enumerate() {
+            let actual = (start as usize, usize::from(width));
+            let span = if let Some((_, digits)) = expected.next_if(|&(index, _)| index == column) {
+                let span = (offset, digits);
+                offset += digits;
+                span
+            } else {
+                (0, 0)
+            };
+            assert_eq!(actual, span, "{name} source column {column}");
+        }
+        assert!(expected.next().is_none(), "{name} has an omitted column");
+        assert_eq!(layout.width(), offset, "{name} logical width");
+    }
+}
+
 /// The packages of a program, loaded under the identity of their own pair: the
 /// Nebula programs have no pinned identity.
 fn program_packages(stem: &str) -> BoundedDepthPackages {
@@ -154,9 +222,7 @@ fn program_packages(stem: &str) -> BoundedDepthPackages {
     load_bounded_depth_packages(&light, &refresh, identity).expect("packages")
 }
 
-/// The factored rows of each shipped package have the dense matrices of
-/// Lean's model `FinalRows.packageRows`: Lean's parity file of the reference
-/// application and its rows file of each Nebula program give the same words.
+/// Lean `RowsParity.fastSum_eq`.
 #[test]
 fn factored_rows_match_the_lean_dense_checksum() {
     let fields = parity();

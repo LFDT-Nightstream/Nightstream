@@ -50,17 +50,24 @@ pub(crate) struct CompiledStep {
 }
 
 impl CompiledStep {
-    pub(crate) fn new(expanded: ExpandedPackage) -> Result<Self, RelationError> {
-        let mut step = Self {
+    pub(super) fn pair(light: ExpandedPackage, refresh: ExpandedPackage) -> Result<[Arc<Self>; 2], RelationError> {
+        let prepare = |expanded| Self {
             opening_columns: Default::default(),
             expanded,
             workspace_bytes: 0,
         };
-        step.factored_rows().checked()?;
+        let mut light = prepare(light);
+        let mut refresh = prepare(refresh);
+        let (light_size, refresh_size) = rayon::join(|| light.required_workspace(), || refresh.required_workspace());
+        light.workspace_bytes = light_size?;
+        refresh.workspace_bytes = refresh_size?;
+        Ok([Arc::new(light), Arc::new(refresh)])
+    }
+
+    fn required_workspace(&self) -> Result<usize, RelationError> {
+        self.factored_rows().checked()?;
         let payload = 2 * MATRICES * size_of::<K>() + size_of::<F>() + size_of::<K>();
-        step.workspace_bytes =
-            MatrixWindow::required_workspace(&step, 0..step.expanded.rows().row_count(), payload)? * 2;
-        Ok(step)
+        Ok(MatrixWindow::required_workspace(self, 0..self.expanded.rows().row_count(), payload)? * 2)
     }
 
     #[cfg(test)]
@@ -182,37 +189,46 @@ pub(crate) struct Relation {
     checked: Mutex<Option<Weak<CheckedFreshRows>>>,
 }
 
+fn verifier_structure(rows: usize, columns: usize) -> Result<Structure, RelationError> {
+    let gate = SparsePoly::new(
+        MATRICES,
+        vec![
+            Term {
+                coeff: F::ONE,
+                exps: vec![1, 1, 0, 0],
+            },
+            Term {
+                coeff: -F::ONE,
+                exps: vec![0, 0, 1, 0],
+            },
+            Term {
+                coeff: F::ONE,
+                exps: vec![0, 0, 0, SBOX_DEGREE as u32],
+            },
+        ],
+    );
+    Ok(Structure::new_verifier_artifact_header(rows, columns, MATRICES, gate)?
+        .with_domain_variables(PI_CCS_V1_2_ROUND_COUNT)?)
+}
+
+fn profile_shape(structure: &Structure) -> (usize, usize, usize, u32) {
+    (
+        structure.domain_rows(),
+        structure.m(),
+        structure.t(),
+        structure.max_degree(),
+    )
+}
+
 impl Relation {
     pub(crate) fn new(step: &Arc<CompiledStep>, minimum_security_bits: u32) -> Result<Self, RelationError> {
-        let (rows, layout) = (step.expanded.rows(), step.expanded.layout());
-        let gate = SparsePoly::new(
-            MATRICES,
-            vec![
-                Term {
-                    coeff: F::ONE,
-                    exps: vec![1, 1, 0, 0],
-                },
-                Term {
-                    coeff: -F::ONE,
-                    exps: vec![0, 0, 1, 0],
-                },
-                Term {
-                    coeff: F::ONE,
-                    exps: vec![0, 0, 0, SBOX_DEGREE as u32],
-                },
-            ],
-        );
-        let structure = Structure::new_verifier_artifact_header(rows.row_count(), layout.width(), MATRICES, gate)?
-            .with_domain_variables(PI_CCS_V1_2_ROUND_COUNT)?;
-        let params = Params::for_ccs_shape(
-            structure.domain_rows(),
-            structure.m(),
-            structure.t(),
-            structure.max_degree(),
-            minimum_security_bits,
-        )?;
+        let step = Arc::clone(step);
+        let expanded = &step.expanded;
+        let structure = verifier_structure(expanded.rows().row_count(), expanded.layout().width())?;
+        let (rows, columns, matrices, degree) = profile_shape(&structure);
+        let params = Params::for_ccs_shape(rows, columns, matrices, degree, minimum_security_bits)?;
         Ok(Self {
-            step: Arc::clone(step),
+            step,
             structure,
             params,
             window: RetainedMatrixWindow::default(),
@@ -279,13 +295,17 @@ impl Relation {
         Ok((0..rows.row_count()).find(|&row| rows.residual(row, &columns) != F::ZERO))
     }
 
+    fn has_claim_layout(&self, claim: &CeClaim) -> bool {
+        claim.adv.is_none()
+            && claim.c.d() == D
+            && claim.c.kappa() == PRODUCTION_VERIFIER_ROWS as usize
+            && superneo_has_canonical_x_shape(&claim.X, claim.m_in)
+    }
+
     pub(crate) fn shape(&self, claim: &CeClaim) -> Result<(), &'static str> {
-        if claim.adv.is_some()
-            || claim.c.d() != D
-            || claim.c.kappa() != PRODUCTION_VERIFIER_ROWS as usize
-            || claim.m_in != PUBLIC_WORDS
-            || !superneo_has_canonical_x_shape(&claim.X, claim.m_in)
-            || claim.r.len() != self.structure.cube_variables()
+        if claim.m_in != PUBLIC_WORDS
+            || claim.r.len() != PI_CCS_V1_2_ROUND_COUNT
+            || !self.has_claim_layout(claim)
             || !has_canonical_evaluations(claim, MATRICES)
         {
             return Err("claim shape");
@@ -431,6 +451,10 @@ impl Relation {
 
     pub(crate) fn blocks(&self) -> usize {
         self.step.blocks()
+    }
+
+    pub(super) fn factored_rows(&self) -> FactoredRows<'_> {
+        self.step.factored_rows()
     }
 
     pub(crate) fn params(&self) -> &Params {

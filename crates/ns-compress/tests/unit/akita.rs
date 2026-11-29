@@ -109,8 +109,8 @@ impl Polynomials {
     fn verify(&self, prefixes: &[u8], commitments: [&[u8]; 3], values: [K; 3], proof: &[u8]) -> Result<(), Error> {
         let openings = std::array::from_fn(|index| Opening {
             commitment: commitments[index],
-            point: &self.points[index],
-            value: values[index],
+            point: self.points[index].iter().copied().map(Into::into).collect(),
+            value: values[index].into(),
         });
         Verifier::new(self.shape, prefixes)?.verify(openings, proof, SESSION)
     }

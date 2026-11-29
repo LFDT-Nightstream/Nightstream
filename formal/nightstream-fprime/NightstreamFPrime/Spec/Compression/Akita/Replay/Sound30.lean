@@ -1,22 +1,25 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Model30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundBound
 
-/-! The soundness bound of the byte verifier `verifyProof` for a row of `key30.aks`, the shipped
+/-! The soundness bound of the byte verifier `verifyOpen` for a row of `key30.aks`, the shipped
 key, under the ideal sponge and the ideal digest only (Akita revision `d50f700`; ePrint
 2026/1983, revision of 2026-11-23, Theorem 10.17, Lemma 9.1, Lemma 10.47 with (213), and
 Section 10.3; `SECURITY_MODEL.md`, `[KECCAK]`;
 `Replay/SoundBound.lean` has the bound for each schedule, and `Replay/Model30.lean` has the
 instance `model30`).
 
-- `closedGame30_law`: the verifier accepts the bytes of the adversary in the recording prover
+- `verifyOpen` reads the setup array of the public input. Each statement for `verifyOpen` gives
+  the statement for `verifyProof`, which reads its setup from the seed only, at `Public.sealed`:
+  `closedGame30_law`, `verifyProof_sound30`, `verifyProof_sound30_real`.
+- `openGame30_law`: the verifier accepts the bytes of the adversary in the recording prover
   with the probability of the experiment with a uniform sponge and a uniform digest function.
-- `verifyProof_sound30`: for each adversary with at most `Q` sponge queries and `Q_dig` digest
+- `verifyOpen_sound30`: for each adversary with at most `Q` sponge queries and `Q_dig` digest
   queries, the probability that the verifier accepts and the extractor of `Key30.Tower.body`
   returns no output is at most
   `(Q + 588)·(1622923/(4096·|E|) + (1179 + B)/q²) + (Q + 588)·(1188 + B)/budget +
   (C(Q_dig + 2, 2) + 2·(Q + 587)·(Q_dig + 2))/|Bytes 32|`, with `B = B_1 + B_2 + B_3` the block
   counts of the row.
-- `verifyProof_sound30_real`: the same for the experiment with a uniform sponge.
+- `verifyOpen_sound30_real`: the same for the experiment with a uniform sponge.
 - `Coord30`, `guardBlocks30`, `sound30_guard`: the hypotheses of the bound on the block maps, on
   the stages and on the sizes of the oracles hold for a set of values. -/
 
@@ -46,9 +49,23 @@ local notation "Reply" => (Option Coord → CodeSlot E)
 
 local notation "Addr" => Address (Key30.Wire r E) total
 
-/-- The verifier accepts the bytes of the adversary in the recording prover of a row of
-`key30.aks` on the closed run with the probability of the experiment with a uniform table of the
-sponge and a uniform digest function (Akita Lemma 10.47, the paragraph "Simulation"). -/
+/-- The verifier `verifyOpen`, which reads the setup array of the public input, accepts the bytes
+of the adversary in the recording prover of a row of `key30.aks` on the closed run with the
+probability of the experiment with a uniform table of the sponge and a uniform digest function
+(Akita Lemma 10.47, the paragraph "Simulation"). -/
+theorem openGame30_law {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
+    (long : 586 ≤ total) :
+    𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        (if (model30 (E := E) member).openAccepted blocks pubV adversary table aux hash
+          then (1 : ℝ) else 0) =
+      𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
+        (if verifyOpen (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
+          then (1 : ℝ) else 0) :=
+  (model30 (E := E) (Coord := Coord) member).closedGame_law (total := total) blocks pubV adversary
+    ⟨zMax, rice, layout⟩ long
+
+/-- `openGame30_law` for the verifier `verifyProof`, which reads its setup from the seed only. -/
 theorem closedGame30_law {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
     (long : 586 ≤ total) :
     𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
@@ -58,8 +75,7 @@ theorem closedGame30_law {zMax rice : ℕ} (layout : pubV.layout = layout30 r zM
       𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
         (if verifyProof (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
           then (1 : ℝ) else 0) :=
-  (model30 (E := E) (Coord := Coord) member).closedGame_law (total := total) blocks pubV adversary
-    ⟨zMax, rice, layout⟩ long
+  openGame30_law (E := E) (total := total) member blocks pubV.sealed adversary layout long
 
 end Law
 
@@ -74,10 +90,11 @@ local notation "Reply" => (Option Coord → CodeSlot E)
 
 local notation "Addr" => Address (Key30.Wire r E) total
 
-/-- The soundness bound of the byte verifier for a row of `key30.aks`, under the ideal sponge and
-the ideal digest (Akita Theorem 10.17 with Lemma 9.1, Lemma 10.47 and (213)). For `layout30 r`,
-the statement shape `root30 r`, the setup facts of the seed, the premise `Registered30` of Akita
-Lemma 9.1 and `Common.Kept`, and each adversary with at most `Q` queries to the sponge and `Q_dig`
+/-- The soundness bound of the byte verifier `verifyOpen`, which reads the setup array of the
+public input, for a row of `key30.aks`, under the ideal sponge and the ideal digest (Akita
+Theorem 10.17 with Lemma 9.1, Lemma 10.47 and (213)). For `layout30 r`, the statement shape
+`root30 r`, the setup facts of the public input, the premise `Registered30` of Akita Lemma 9.1
+and `Common.Kept`, and each adversary with at most `Q` queries to the sponge and `Q_dig`
 queries to the digest oracle: in the recording prover with a uniform `table`, a uniform `aux`
 and a uniform digest function, the probability that the verifier accepts the bytes of the
 adversary and the extractor of `Key30.Tower.body` returns no output from the recording prover
@@ -87,6 +104,72 @@ adversary and the extractor of `Key30.Tower.body` returns no output from the rec
 (C(Q_dig + 2, 2) + 2·(Q + 587)·(Q_dig + 2))/|Bytes 32|`. The cap `L` of the events of a sponge
 key is in no number of the bound. No hypothesis is about the prover, the transcript, the readings
 or the work bits. -/
+theorem verifyOpen_sound30 {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
+    {full : Array Fq}
+    (terminalSetup : pubV.setupFor pubV.layout.terminal.setupCount = some full)
+    (expanded : ∀ ℓ : Fin 7, (pubV.setupFor (fold30 r ℓ).setupCount).isSome)
+    (root : pubV.root = root30 r) (apart : blocks.Apart)
+    (registered : Registered30 r pubV) (inside : 586 < total) (kept : Common.Kept)
+    (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
+    (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
+    𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
+        (if (model30 (E := E) member).openAccepted blocks pubV adversary table aux hash ∧
+          Checkpoint.extract (blocks.body (E := E) member pubV total)
+            ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty)
+              aux hash (openGame pubV adversary))
+            budget table tape = none then (1 : ℝ) else 0) ≤
+      ((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+          ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+            (1 / (fieldModulus : ℝ) ^ 2)) +
+        ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+        (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+          Fintype.card (Bytes 32) := by
+  have inhabited : Nonempty Coord := blocks.inhabited
+  exact (model30 (E := E) (Coord := Coord) member).sound (total := total) blocks pubV adversary
+    ⟨zMax, rice, layout⟩
+    ⟨⟨full, terminalSetup⟩, expanded, root, apart, registered, inside, kept⟩ sizes three fits
+    bounded positive
+
+/-- `verifyOpen_sound30` for the experiment with a uniform table of the sponge and a uniform
+digest function: the probability that `verifyOpen` accepts the bytes of the adversary is at most
+the probability, in the recording prover, that the verifier accepts and the extractor of
+`Key30.Tower.body` returns an output from the recording prover, plus the bound of
+`verifyOpen_sound30`. -/
+theorem verifyOpen_sound30_real {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
+    {full : Array Fq}
+    (terminalSetup : pubV.setupFor pubV.layout.terminal.setupCount = some full)
+    (expanded : ∀ ℓ : Fin 7, (pubV.setupFor (fold30 r ℓ).setupCount).isSome)
+    (root : pubV.root = root30 r) (apart : blocks.Apart)
+    (registered : Registered30 r pubV) (inside : 586 < total) (kept : Common.Kept)
+    (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
+    (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
+    𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
+        (if verifyOpen (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
+          then (1 : ℝ) else 0) ≤
+      (𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
+        (if (model30 (E := E) member).openAccepted blocks pubV adversary table aux hash ∧
+          Checkpoint.extract (blocks.body (E := E) member pubV total)
+            ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty)
+              aux hash (openGame pubV adversary))
+            budget table tape ≠ none then (1 : ℝ) else 0)) +
+        (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+            ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+              (1 / (fieldModulus : ℝ) ^ 2)) +
+          ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+          (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+            Fintype.card (Bytes 32)) := by
+  have inhabited : Nonempty Coord := blocks.inhabited
+  exact (model30 (E := E) (Coord := Coord) member).sound_real (total := total) blocks pubV
+    adversary ⟨zMax, rice, layout⟩
+    ⟨⟨full, terminalSetup⟩, expanded, root, apart, registered, inside, kept⟩ sizes three fits
+    bounded positive
+
+/-- `verifyOpen_sound30` for the verifier `verifyProof`, which reads its setup from the seed only:
+the setup facts are facts of the seed (`Public.sealed`). -/
 theorem verifyProof_sound30 {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
     {full : Array Fq}
     (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
@@ -108,18 +191,12 @@ theorem verifyProof_sound30 {zMax rice : ℕ} (layout : pubV.layout = layout30 r
             (1 / (fieldModulus : ℝ) ^ 2)) +
         ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
         (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
-          Fintype.card (Bytes 32) := by
-  have inhabited : Nonempty Coord := blocks.inhabited
-  exact (model30 (E := E) (Coord := Coord) member).sound (total := total) blocks pubV adversary
-    ⟨zMax, rice, layout⟩
-    ⟨⟨full, terminalSetup⟩, expanded, root, apart, registered, inside, kept⟩ sizes three fits
-    bounded positive
+          Fintype.card (Bytes 32) :=
+  verifyOpen_sound30 (E := E) (total := total) member blocks pubV.sealed adversary layout
+    terminalSetup expanded root apart registered inside kept sizes three fits bounded positive
 
-/-- `verifyProof_sound30` for the experiment with a uniform table of the sponge and a uniform
-digest function: the probability that `verifyProof` accepts the bytes of the adversary is at most
-the probability, in the recording prover, that the verifier accepts and the extractor of
-`Key30.Tower.body` returns an output from the recording prover, plus the bound of
-`verifyProof_sound30`. -/
+/-- `verifyOpen_sound30_real` for the verifier `verifyProof`, which reads its setup from the seed
+only. -/
 theorem verifyProof_sound30_real {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
     {full : Array Fq}
     (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
@@ -144,12 +221,9 @@ theorem verifyProof_sound30_real {zMax rice : ℕ} (layout : pubV.layout = layou
               (1 / (fieldModulus : ℝ) ^ 2)) +
           ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
           (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
-            Fintype.card (Bytes 32)) := by
-  have inhabited : Nonempty Coord := blocks.inhabited
-  exact (model30 (E := E) (Coord := Coord) member).sound_real (total := total) blocks pubV
-    adversary ⟨zMax, rice, layout⟩
-    ⟨⟨full, terminalSetup⟩, expanded, root, apart, registered, inside, kept⟩ sizes three fits
-    bounded positive
+            Fintype.card (Bytes 32)) :=
+  verifyOpen_sound30_real (E := E) (total := total) member blocks pubV.sealed adversary layout
+    terminalSetup expanded root apart registered inside kept sizes three fits bounded positive
 
 end Sound
 
@@ -171,7 +245,7 @@ def guardBlocks30 (r : Key30.Row) : Blocks30 r (Coord30 r) :=
     fun b => .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl b))))))),
     fun b => .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr b)))))))⟩
 
-/-- The hypotheses of `verifyProof_sound30` on the block maps, on the coordinates, on the stages
+/-- The hypotheses of `verifyOpen_sound30` on the block maps, on the coordinates, on the stages
 and on the sizes of the oracles hold for each row `r`: `Blocks30.Apart` for `guardBlocks30 r`,
 587 stages, squeezes of `drawBytes30` bytes, 3 squeezes after an absorb and digest inputs of 4128
 bytes; and the adversary that gives fixed bytes has no query: the guard against a vacuous

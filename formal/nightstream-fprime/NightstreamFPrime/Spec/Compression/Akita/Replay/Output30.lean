@@ -1,6 +1,6 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound30
 
-/-! The output of the extractor of the byte verifier `verifyProof` for a row of `key30.aks`, the
+/-! The output of the extractor of the byte verifier `verifyOpen` for a row of `key30.aks`, the
 shipped key, for the statement of the public input (Akita revision `d50f700`; ePrint 2026/1983,
 revision of 2026-11-23, Definition 10.15, Proposition 10.44 (i) and Lemma 9.1;
 `SECURITY_MODEL.md`, `[MSIS]`; `Replay/Sound30.lean` has the bound for the event that the
@@ -14,7 +14,8 @@ extractor returns no output, and `Key30Opening.lean` has `Key30.Tower.extract_so
   each messages, each last blocks and each stage.
 - `opensAt_const`: `Extract.OpensAt` reads its three functions only on the message before the
   stage `start`.
-- `verifyProof_output30`: each output of the extractor of `Key30.Tower.body` on the recording
+- `verifyOpen_output30`, and `verifyProof_output30` for the verifier that reads its setup from
+  the seed only: each output of the extractor of `Key30.Tower.body` on the recording
   prover `Model.closedProver` of `model30` is a certified decommitment of the three commitments
   `rootCommit30 r pubV` to tables that have the values `rootValue30 pubV` at the points
   `rootPlace30 r pubV`, or a solution of Module-SIS. -/
@@ -121,8 +122,52 @@ verifier of the tower accepts the transcript of this prover, and `out` is a firs
 with a certified decommitment of each commitment `rootCommit30 r pubV g`, with `κ̄_1 = 2ω` and
 `β̄_∞ = Δ^cert_f`, to a table that has the value `rootValue30 pubV g` at the point
 `rootPlace30 r pubV g`, or `out` is a solution of Module-SIS for a matrix of a group, of a
-level, or for `A_term`. The matrices of the root are `rootKey30 r pubV.sealed`. The theorem has
+level, or for `A_term`. The matrices of the root are `rootKey30 r pubV`. The theorem has
 no hypothesis on the adversary, on the layout or on the setup. -/
+theorem verifyOpen_output30 (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
+    (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) (budget : ℕ)
+    (table : Addr → Reply) (tape : Tape Addr (Option Coord) (CodeSlot E) budget total)
+    {out : outputOf (blocks.body (E := E) member pubV total)}
+    (result : Checkpoint.extract (blocks.body (E := E) member pubV total)
+      ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty) aux
+        hash (openGame pubV adversary))
+      budget table tape = some out) :
+    blocks.accepts (E := E) member pubV total
+        ((Structure.protocol (blocks.body (E := E) member pubV total)).final
+          ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty)
+            aux hash (openGame pubV adversary)) table) ∧
+      Sum.elim
+        (fun certificate =>
+          OpensAt 0 (fun _ => rootCommit30 r pubV) (fun _ => rootValue30 (E := E) pubV)
+            (fun _ => rootPlace30 (E := E) r pubV) (rootKey30 r pubV) Key30.mass
+            ((Structure.protocol (blocks.body (E := E) member pubV total)).input
+              ((model30 (E := E) member).closedProver blocks
+                (pubV.withSponge Duplex.empty) aux hash (openGame pubV adversary))
+              table 0)
+            (Structure.witness (blocks.body (E := E) member pubV total) certificate))
+        (Structure.breaks (blocks.body (E := E) member pubV total)) out := by
+  have inhabited : Nonempty Coord := blocks.inhabited
+  have sound := Key30.Tower.extract_sound
+    (tower30_drawn member pubV apart.root apart.level₁ apart.level₂ apart.level₃
+      apart.level₄ apart.level₅ apart.level₆ apart.terminal inside kept) apart.slots
+    ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty) aux
+      hash (openGame pubV adversary)) budget table tape out result
+  refine ⟨sound.1, ?_⟩
+  rcases out with certificate | broken
+  · have run := (model30 (E := E) member).closedProver_run (total := total) blocks
+      (pubV.withSponge Duplex.empty) aux hash (openGame pubV adversary) table
+    have first := congrArg (fun proof : ℕ → Key30.Wire r E => (proof 0).data) run
+    refine opensAt_const ?_ ?_ ?_ sound.2
+    · exact (congrArg Key30.Note.commit first).trans
+        (stagePage30_statement (E := E) r _ _ _ _ _ 0).1
+    · exact (congrArg Key30.Note.value first).trans
+        (stagePage30_statement (E := E) r _ _ _ _ _ 0).2.1
+    · exact (congrArg Key30.Note.place first).trans
+        (stagePage30_statement (E := E) r _ _ _ _ _ 0).2.2
+  · exact sound.2
+
+/-- `verifyOpen_output30` for the verifier `verifyProof`, which reads its setup from the seed
+only: the matrices of the root are `rootKey30 r pubV.sealed`. -/
 theorem verifyProof_output30 (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
     (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) (budget : ℕ)
     (table : Addr → Reply) (tape : Tape Addr (Option Coord) (CodeSlot E) budget total)
@@ -144,26 +189,9 @@ theorem verifyProof_output30 (apart : blocks.Apart) (inside : 586 < total) (kept
                 (pubV.withSponge Duplex.empty).sealed aux hash (game pubV adversary))
               table 0)
             (Structure.witness (blocks.body (E := E) member pubV.sealed total) certificate))
-        (Structure.breaks (blocks.body (E := E) member pubV.sealed total)) out := by
-  have inhabited : Nonempty Coord := blocks.inhabited
-  have sound := Key30.Tower.extract_sound
-    (tower30_drawn member pubV.sealed apart.root apart.level₁ apart.level₂ apart.level₃
-      apart.level₄ apart.level₅ apart.level₆ apart.terminal inside kept) apart.slots
-    ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed aux
-      hash (game pubV adversary)) budget table tape out result
-  refine ⟨sound.1, ?_⟩
-  rcases out with certificate | broken
-  · have run := (model30 (E := E) member).closedProver_run (total := total) blocks
-      (pubV.withSponge Duplex.empty).sealed aux hash (game pubV adversary) table
-    have first := congrArg (fun proof : ℕ → Key30.Wire r E => (proof 0).data) run
-    refine opensAt_const ?_ ?_ ?_ sound.2
-    · exact (congrArg Key30.Note.commit first).trans
-        (stagePage30_statement (E := E) r _ _ _ _ _ 0).1
-    · exact (congrArg Key30.Note.value first).trans
-        (stagePage30_statement (E := E) r _ _ _ _ _ 0).2.1
-    · exact (congrArg Key30.Note.place first).trans
-        (stagePage30_statement (E := E) r _ _ _ _ _ 0).2.2
-  · exact sound.2
+        (Structure.breaks (blocks.body (E := E) member pubV.sealed total)) out :=
+  verifyOpen_output30 (E := E) member blocks pubV.sealed adversary apart inside kept aux hash
+    budget table tape result
 
 end Output
 

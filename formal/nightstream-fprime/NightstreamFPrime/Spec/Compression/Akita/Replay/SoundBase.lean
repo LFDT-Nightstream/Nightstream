@@ -308,22 +308,22 @@ variable {L B C S D : ℕ} (pub : Public) (proof : ByteArray)
 /-- An accepted proof: the statement has the shape of the schedule row, the layout takes the
 plan, and the replay of the decoded messages has no stop. -/
 theorem replay_of_accepted
-    (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
-    (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest)) :
+    (accepted : verifyOpen (pub.withOracles fs hash) proof = .verdict .accept)
+    (decoded : decode (pub.withOracles fs hash).ops proof = .ok (messages, rest)) :
     pub.shaped = true ∧
-      script pub.layout pub.plan = .ok (pub.withOracles fs hash).sealed.ops ∧
-      (replay (pub.withOracles fs hash).sealed (pub.withOracles fs hash).sealed.ops proof
+      script pub.layout pub.plan = .ok (pub.withOracles fs hash).ops ∧
+      (replay (pub.withOracles fs hash) (pub.withOracles fs hash).ops proof
         messages).1 = none := by
-  obtain ⟨shaped, ran⟩ := (verifyProof_accept_iff _ _).mp accepted
-  have scripted : script (pub.withOracles fs hash).sealed.layout
-      (pub.withOracles fs hash).sealed.plan = .ok (pub.withOracles fs hash).sealed.ops :=
+  obtain ⟨shaped, ran⟩ := (verifyOpen_accept_iff _ _).mp accepted
+  have scripted : script (pub.withOracles fs hash).layout
+      (pub.withOracles fs hash).plan = .ok (pub.withOracles fs hash).ops :=
     verifyProof_scripted ran
   refine ⟨shaped, scripted, ?_⟩
   rw [verifyProof_script _ proof scripted] at ran
   obtain ⟨messages', rest', decoded', -, stops⟩ := (verifyBytes_accept _ _ _).mp ran
   rw [decoded] at decoded'
   cases decoded'
-  rcases stop : (replay (pub.withOracles fs hash).sealed (pub.withOracles fs hash).sealed.ops
+  rcases stop : (replay (pub.withOracles fs hash) (pub.withOracles fs hash).ops
     proof messages).1 with _ | (_ | _ | _)
   · rfl
   · exact absurd stop (stops _ _).1
@@ -347,38 +347,38 @@ theorem inr_strOf_congr {Fs : Type} {a b : ByteArray} (same : a = b) (short : a.
 response of its payload and the last blocks of the code, whose bytes are queries of the
 verifier. -/
 theorem verifierRun_blocks
-    (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
-    (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (accepted : verifyOpen (pub.withOracles fs hash) proof = .verdict .accept)
+    (decoded : decode (pub.withOracles fs hash).ops proof = .ok (messages, rest))
     {c level : ℕ}
-    (at_ : (pub.withOracles fs hash).sealed.ops[c]? = some (.terminal level)) :
+    (at_ : (pub.withOracles fs hash).ops[c]? = some (.terminal level)) :
     ∃ (setup eBlock : Array Fq) (tBlock : List (Array Fq)) (z : Array ℤ),
-      (pub.withOracles fs hash).sealed.setupFor pub.layout.terminal.setupCount = some setup ∧
+      (pub.withOracles fs hash).setupFor pub.layout.terminal.setupCount = some setup ∧
       Golomb.decode pub.layout.terminal.params (terminalMessagesIn (stateBefore
-        (pub.withOracles fs hash).sealed proof messages (pub.withOracles fs hash).sealed.ops c)
+        (pub.withOracles fs hash) proof messages (pub.withOracles fs hash).ops c)
         level).payload = some z ∧
       lastBlocks pub.layout.terminal.shape pub.layout.terminal.limit pub.layout.terminal.params
         setup
-        (terminalMessagesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-          (pub.withOracles fs hash).sealed.ops c) level)
-        (terminalChallengesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-          (pub.withOracles fs hash).sealed.ops c) level) = some (eBlock, tBlock) ∧
+        (terminalMessagesIn (stateBefore (pub.withOracles fs hash) proof messages
+          (pub.withOracles fs hash).ops c) level)
+        (terminalChallengesIn (stateBefore (pub.withOracles fs hash) proof messages
+          (pub.withOracles fs hash).ops c) level) = some (eBlock, tBlock) ∧
       (∀ short, Sum.inr (strOf (eBytes pub.layout.terminal.shape eBlock) short) ∈
         (verifierRun pub proof).trace fs hash) ∧
       ∀ short, Sum.inr (strOf (tBytes pub.layout.terminal.shape tBlock) short) ∈
         (verifierRun pub proof).trace fs hash := by
   obtain ⟨shaped, scripted, none_⟩ := replay_of_accepted pub proof fs hash accepted decoded
   obtain ⟨before, stepped⟩ :=
-    replay_step_ok (pub.withOracles fs hash).sealed proof messages none_ at_
+    replay_step_ok (pub.withOracles fs hash) proof messages none_ at_
   rw [step_terminal] at stepped
   obtain ⟨out, value⟩ := terminalWith_ok stepped
-  have value' : ((pub.withOracles fs hash).sealed.setupFor pub.layout.terminal.setupCount).map
+  have value' : ((pub.withOracles fs hash).setupFor pub.layout.terminal.setupCount).map
       (fun setup => terminalRun pub.layout.terminal.shape (digestOf hash)
         pub.layout.terminal.limit pub.layout.terminal.params setup
-        (terminalMessagesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-          (pub.withOracles fs hash).sealed.ops c) level)
-        (terminalChallengesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-          (pub.withOracles fs hash).sealed.ops c) level)) = some (.ok out) := value
-  cases expanded : (pub.withOracles fs hash).sealed.setupFor
+        (terminalMessagesIn (stateBefore (pub.withOracles fs hash) proof messages
+          (pub.withOracles fs hash).ops c) level)
+        (terminalChallengesIn (stateBefore (pub.withOracles fs hash) proof messages
+          (pub.withOracles fs hash).ops c) level)) = some (.ok out) := value
+  cases expanded : (pub.withOracles fs hash).setupFor
       pub.layout.terminal.setupCount with
   | none =>
       rw [expanded] at value'
@@ -387,15 +387,15 @@ theorem verifierRun_blocks
       rw [expanded, Option.map_some] at value'
       obtain ⟨⟨eBlock, tBlock⟩, z, decodedZ, found⟩ :=
         lastBlocks_of_ok _ (Option.some.inj value')
-      have listed : blocksIn pub.sealed (stateBefore (pub.withOracles fs hash).sealed proof
-          messages (pub.withOracles fs hash).sealed.ops c) level = some (eBlock, tBlock) :=
+      have listed : blocksIn pub (stateBefore (pub.withOracles fs hash) proof
+          messages (pub.withOracles fs hash).ops c) level = some (eBlock, tBlock) :=
         (congrArg (fun o : Option (Array Fq) => o.bind fun setup =>
           lastBlocks pub.layout.terminal.shape pub.layout.terminal.limit
             pub.layout.terminal.params setup
-            (terminalMessagesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-              (pub.withOracles fs hash).sealed.ops c) level)
-            (terminalChallengesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-              (pub.withOracles fs hash).sealed.ops c) level)) expanded).trans found
+            (terminalMessagesIn (stateBefore (pub.withOracles fs hash) proof messages
+              (pub.withOracles fs hash).ops c) level)
+            (terminalChallengesIn (stateBefore (pub.withOracles fs hash) proof messages
+              (pub.withOracles fs hash).ops c) level)) expanded).trans found
       obtain ⟨eAsked, tAsked⟩ := verifierRun_digests pub proof fs hash shaped scripted decoded
         at_ before listed
       exact ⟨setup, eBlock, tBlock, z, rfl, decodedZ, found, eAsked, tAsked⟩

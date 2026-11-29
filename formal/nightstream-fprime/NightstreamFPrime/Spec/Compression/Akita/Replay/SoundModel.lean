@@ -233,11 +233,11 @@ structure Paged extends Script where
   digests_asked : ∀ {L B C S D : ℕ} (pub : Public) (proof : ByteArray)
       (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32)
       {messages : Array Message} {rest : ℕ}, Fits pub.layout →
-    verifyProof (pub.withOracles fs hash) proof = .verdict .accept →
-    decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest) →
+    verifyOpen (pub.withOracles fs hash) proof = .verdict .accept →
+    decode (pub.withOracles fs hash).ops proof = .ok (messages, rest) →
     ∀ (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
       {eLast : Rq Common.terminal.innerDegree},
-    Last (pub.withOracles fs hash).sealed proof messages tLast eLast →
+    Last (pub.withOracles fs hash) proof messages tLast eLast →
     Sum.inr (strOf (eInput eLast) ((size_eInput_terminal eLast).trans_le
         (Nat.le_trans (by decide) fits))) ∈ (verifierRun pub proof).trace fs hash ∧
       Sum.inr (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈
@@ -284,21 +284,21 @@ structure Model (E : Type) [Fintype E] [Nonempty E] (Coord : Type) [Fintype Coor
     Hyp pub blocks total → Fits pub.layout →
     ∀ (sponge : Duplex) (digest : ByteArray → ByteArray) {proof : ByteArray}
       {messages : Array Message} {rest : ℕ},
-    verifyProof ((pub.withSponge sponge).withDigest digest) proof = .verdict .accept →
+    verifyOpen ((pub.withSponge sponge).withDigest digest) proof = .verdict .accept →
     decode pub.ops proof = .ok (messages, rest) →
     ∃ (tLast : ℕ → Rq Common.terminal.innerDegree) (eLast : Rq Common.terminal.innerDegree),
-      Last ((pub.withSponge sponge).withDigest digest).sealed proof messages tLast eLast
+      Last ((pub.withSponge sponge).withDigest digest) proof messages tLast eLast
   readings_of_coupled : ∀ [DecidableEq E] {pub : Public} {blocks : Blocks} {total : ℕ},
     Hyp pub blocks total → Fits pub.layout →
     ∀ {L B C S D : ℕ} (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32)
       {proof : ByteArray} {messages : Array Message} {rest : ℕ},
-    runProof (pub.withOracles fs hash).sealed proof = .verdict .accept →
+    runProof (pub.withOracles fs hash) proof = .verdict .accept →
     decode pub.ops proof = .ok (messages, rest) → drawBytes ≤ C → squeezes ≤ S →
     ∀ {point : Prefix Wire (Option Coord → CodeSlot E) total},
     (∀ k < n, ∀ reply, point.reply k = some reply → ∀ base : Sponge.Base L B C,
-      base.events = toScript.eventsAt (pub.withOracles fs hash).sealed proof messages k →
+      base.events = toScript.eventsAt (pub.withOracles fs hash) proof messages k →
       ∃ y, fs base = phi blocks k (reply, y)) →
-    Readings (pub.withOracles fs hash).sealed proof messages (answerOf fs) blocks point
+    Readings (pub.withOracles fs hash) proof messages (answerOf fs) blocks point
   bound : ∀ [DecidableEq E] [Nonempty Coord] {pub : Public} {blocks : Blocks} {total : ℕ},
     Hyp pub blocks total → Fits pub.layout →
     ∀ (sponge : (Address Wire total → Option Coord → CodeSlot E) → Duplex)
@@ -306,32 +306,32 @@ structure Model (E : Type) [Fintype E] [Nonempty E] (Coord : Type) [Fintype Coor
       (bytes : (Address Wire total → Option Coord → CodeSlot E) → ByteArray)
       (prover : OracleComp (Address Wire total) (Option Coord → CodeSlot E) (ℕ → Wire))
       {queries : ℕ},
-    (Extract.transcript total (accepts pub.sealed blocks total)).Spread prover queries →
+    (Extract.transcript total (accepts pub blocks total)).Spread prover queries →
     ∀ {budget : ℕ}, 0 < budget →
     ∀ (good : (Address Wire total → Option Coord → CodeSlot E) → Prop),
     (∀ table,
-      verifyProof ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table) =
+      verifyOpen ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table) =
         .verdict .accept → good table →
       ∃ (messages : Array Message) (rest : ℕ) (tLast : ℕ → Rq Common.terminal.innerDegree)
         (eLast : Rq Common.terminal.innerDegree) (answer : List Duplex.Event → ℕ → ByteArray),
         decode pub.ops (bytes table) = .ok (messages, rest) ∧
         (sponge table).ideal = some answer ∧
-        Last ((pub.withSponge (sponge table)).withDigest (digest table)).sealed (bytes table)
+        Last ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table)
           messages tLast eLast ∧
-        n ≤ ((Extract.transcript total (accepts pub.sealed blocks total)).final prover
+        n ≤ ((Extract.transcript total (accepts pub blocks total)).final prover
           table).rest.length ∧
-        (∀ k ≤ n, ((Extract.transcript total (accepts pub.sealed blocks total)).final prover
+        (∀ k ≤ n, ((Extract.transcript total (accepts pub blocks total)).final prover
             table).wire k =
-          page ((pub.withSponge (sponge table)).withDigest (digest table)).sealed (bytes table)
+          page ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table)
             messages tLast eLast k) ∧
-        Readings ((pub.withSponge (sponge table)).withDigest (digest table)).sealed (bytes table)
+        Readings ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table)
           messages answer blocks
-          ((Extract.transcript total (accepts pub.sealed blocks total)).final prover table)) →
+          ((Extract.transcript total (accepts pub blocks total)).final prover table)) →
     𝔼 table, 𝔼 tape : Tape (Address Wire total) (Option Coord) (CodeSlot E) budget total,
-        (if verifyProof ((pub.withSponge (sponge table)).withDigest (digest table))
+        (if verifyOpen ((pub.withSponge (sponge table)).withDigest (digest table))
             (bytes table) = .verdict .accept ∧
           good table ∧
-          extract pub.sealed blocks total prover budget table tape = none then (1 : ℝ) else 0) ≤
+          extract pub blocks total prover budget table tape = none then (1 : ℝ) else 0) ≤
       (queries + 1) * eps + (queries + 1) * loss / budget
 
 attribute [instance] Model.finite
@@ -515,26 +515,26 @@ variable (pub : Public) (proof : ByteArray) (fs : Sponge.Base L B C → Sponge.Y
 /-- For an accepted proof, the events of the sponge before the squeeze of the work of each stage
 `k < n` are the events of a base, and this base is a query of the verifier. -/
 theorem verifierRun_asked (layout : M.Fits pub.layout)
-    (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
-    (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest)) {k : ℕ}
+    (accepted : verifyOpen (pub.withOracles fs hash) proof = .verdict .accept)
+    (decoded : decode (pub.withOracles fs hash).ops proof = .ok (messages, rest)) {k : ℕ}
     (inside : k < M.n) :
     ∃ base : Sponge.Base L B C,
-      base.events = M.eventsAt (pub.withOracles fs hash).sealed proof messages k ∧
+      base.events = M.eventsAt (pub.withOracles fs hash) proof messages k ∧
         Sum.inl base ∈ (verifierRun pub proof).trace fs hash := by
   obtain ⟨shaped, scripted, none_⟩ := replay_of_accepted pub proof fs hash accepted decoded
   have ran := (replay_none_iff _ _ _ _).mp none_
-  have bits : M.Bits (pub.withOracles fs hash).sealed := M.bits_of_scripted layout scripted
+  have bits : M.Bits (pub.withOracles fs hash) := M.bits_of_scripted layout scripted
   obtain ⟨site, level, at_⟩ := bits k inside
   have positive := M.bits_ne_zero inside
   have upto := runFrom_take_ok _ proof messages _
-    (M.stageIndex (pub.withOracles fs hash).sealed k + 1) _ ran
-  have ideal : (pub.withOracles fs hash).sealed.sponge.ideal = some (answerOf fs) := rfl
+    (M.stageIndex (pub.withOracles fs hash) k + 1) _ ran
+  have ideal : (pub.withOracles fs hash).sponge.ideal = some (answerOf fs) := rfl
   obtain ⟨m, found, events, -, -⟩ := M.work_squeeze at_ positive upto ideal
   have passed := M.work_answer bits inside upto ideal
   obtain ⟨base, sub, split_⟩ :=
     Sponge.split_of_worked fs (Nat.one_le_iff_ne_zero.mpr positive) passed
   have before := runFrom_take_ok _ proof messages _
-    (M.stageIndex (pub.withOracles fs hash).sealed k) _ upto
+    (M.stageIndex (pub.withOracles fs hash) k) _ upto
   rw [List.take_take, Nat.min_eq_left (Nat.le_succ _)] at before
   refine ⟨base, ?_,
     Replay.verifierRun_asked pub proof fs hash shaped scripted decoded at_ before ?_⟩

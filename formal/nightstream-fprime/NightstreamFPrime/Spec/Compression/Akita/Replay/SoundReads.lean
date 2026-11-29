@@ -16,8 +16,8 @@ readings of the code on the event "accepted, no bad event" (Akita revision `d50f
   table of the sponge at the base of each stage is the stage map of the answer of the table at
   the key of the stage.
 - `Model.seen`: the table of the sponge that the algorithm sees in the recording prover on the
-  closed run of the experiment. `Model.accepted`: the verifier accepts the bytes of the adversary
-  with this table. `Model.accepted_iff`, `Model.closedGame_law`: this is the result of the
+  closed run of the experiment. `Model.openAccepted`: the verifier accepts the bytes of the
+  adversary with this table (`Model.accepted` for the verifier without the setup array). `Model.accepted_iff`, `Model.closedGame_law`: this is the result of the
   simulation, and it has the probability of the experiment with a uniform sponge and a uniform
   digest function. `Model.bad`: a bad event of Lemma 10.47 on the closed run.
 - `Model.reads_of_good`: the hypothesis `reads` of the bound `Model.bound` on the event "accepted,
@@ -237,9 +237,9 @@ section Accepted
 
 /-- An accepted proof has decoded messages. -/
 theorem decoded_of_accepted {pub : Public} {proof : ByteArray}
-    (accepted : verifyProof pub proof = .verdict .accept) :
-    ∃ messages rest, decode pub.sealed.ops proof = .ok (messages, rest) := by
-  have ran := ((verifyProof_accept_iff _ _).mp accepted).2
+    (accepted : verifyOpen pub proof = .verdict .accept) :
+    ∃ messages rest, decode pub.ops proof = .ok (messages, rest) := by
+  have ran := ((verifyOpen_accept_iff _ _).mp accepted).2
   have scripted := verifyProof_scripted ran
   rw [verifyProof_script _ proof scripted] at ran
   obtain ⟨messages, rest, decoded, -⟩ := (verifyBytes_accept _ _ _).mp ran
@@ -247,9 +247,9 @@ theorem decoded_of_accepted {pub : Public} {proof : ByteArray}
 
 /-- An accepted proof has a public input whose layout takes its plan. -/
 theorem scripted_of_accepted {pub : Public} {proof : ByteArray}
-    (accepted : verifyProof pub proof = .verdict .accept) :
+    (accepted : verifyOpen pub proof = .verdict .accept) :
     script pub.layout pub.plan = .ok pub.ops := by
-  have scripted := verifyProof_scripted ((verifyProof_accept_iff _ _).mp accepted).2
+  have scripted := verifyProof_scripted ((verifyOpen_accept_iff _ _).mp accepted).2
   exact scripted
 
 variable {L B C S D : ℕ}
@@ -261,7 +261,7 @@ theorem game_queried (pubV : Public)
       ByteArray)
     (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) :
     ∀ query ∈ (verifierRun pubV (adversary.eval fs hash)).trace fs hash,
-      query ∈ ((game pubV adversary).closed (deps S)).trace fs hash := by
+      query ∈ ((openGame pubV adversary).closed (deps S)).trace fs hash := by
   intro query member
   refine Digest.Run.mem_trace_closed (deps S) fs hash _ query ?_
   rw [game_trace]
@@ -279,12 +279,12 @@ run and a record that has each digest query of the run with the answer of `hash`
 theorem wires_of_fresh {pubV : Public}
     (layout : M.Fits pubV.layout)
     {fs : Sponge.Base L B C → Sponge.Y S C} {hash : Sponge.Str D → Bytes 32} {proof : ByteArray}
-    (accepted : verifyProof (pubV.withOracles fs hash) proof = .verdict .accept)
+    (accepted : verifyOpen (pubV.withOracles fs hash) proof = .verdict .accept)
     {messages : Array Message} {rest : ℕ}
-    (decoded : decode (pubV.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (decoded : decode (pubV.withOracles fs hash).ops proof = .ok (messages, rest))
     (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
     {eLast : Rq Common.terminal.innerDegree}
-    (last : M.Last (pubV.withOracles fs hash).sealed proof messages tLast eLast)
+    (last : M.Last (pubV.withOracles fs hash) proof messages tLast eLast)
     {run : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Output}
     (unique : ¬ Digest.Run.Collided fs hash run)
     (queried : ∀ query ∈ (verifierRun pubV proof).trace fs hash, query ∈ run.trace fs hash)
@@ -292,9 +292,9 @@ theorem wires_of_fresh {pubV : Public}
     (listed : ∀ message digest, (message, digest) ∈ record ↔
       Sum.inr message ∈ run.trace fs hash ∧ digest = hash message)
     (result : Result) (cache : Store) (k : ℕ) :
-    M.wires (pubV.withSponge Duplex.empty).sealed
+    M.wires (pubV.withSponge Duplex.empty)
         (((proof, result), run.answered fs hash), cache, record) k =
-      M.page (pubV.withOracles fs hash).sealed proof messages tLast eLast k := by
+      M.page (pubV.withOracles fs hash) proof messages tLast eLast k := by
   obtain ⟨asked, tAsked, eAsked⟩ := M.wires_guard layout accepted decoded fits last
   refine M.wires_eq layout accepted decoded fits last (Digest.Run.answered_inl fs hash run)
     (fun j lt base events => Digest.Run.answered_of_trace (queried _ (asked j lt base events)))
@@ -328,27 +328,27 @@ at the base of the stage `k < n` is `phi … k` of the answer of `table` at the 
 theorem entry_of_fresh {Output : Type} {pubV : Public}
     (layout : M.Fits pubV.layout)
     {fs : Sponge.Base L B C → Sponge.Y S C} {hash : Sponge.Str D → Bytes 32} {proof : ByteArray}
-    (accepted : verifyProof (pubV.withOracles fs hash) proof = .verdict .accept)
+    (accepted : verifyOpen (pubV.withOracles fs hash) proof = .verdict .accept)
     {messages : Array Message} {rest : ℕ}
-    (decoded : decode (pubV.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (decoded : decode (pubV.withOracles fs hash).ops proof = .ok (messages, rest))
     (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
     {eLast : Rq Common.terminal.innerDegree}
-    (last : M.Last (pubV.withOracles fs hash).sealed proof messages tLast eLast)
+    (last : M.Last (pubV.withOracles fs hash) proof messages tLast eLast)
     {run : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Output}
     (unique : ¬ Digest.Run.Collided fs hash run)
-    (fresh : ¬ Digest.Run.Guessed fs (M.positions (pubV.withSponge Duplex.empty).sealed fs)
+    (fresh : ¬ Digest.Run.Guessed fs (M.positions (pubV.withSponge Duplex.empty) fs)
       hash run)
     (queried : ∀ query ∈ (verifierRun pubV proof).trace fs hash, query ∈ run.trace fs hash)
     (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
     (entries : ∀ base, Sum.inl base ∈ run.trace fs hash →
       ∃ pre post, run.trace fs hash = pre ++ Sum.inl base :: post ∧
         fs base = Simulate.answer (M.phiAt blocks) table
-          aux base (M.resolveAt total (pubV.withSponge Duplex.empty).sealed fs
+          aux base (M.resolveAt total (pubV.withSponge Duplex.empty) fs
             (Simulate.recorded hash pre) base))
     {k : ℕ} (inside : k < M.n) {base : Sponge.Base L B C}
-    (events : base.events = M.eventsAt (pubV.withOracles fs hash).sealed proof messages k) :
+    (events : base.events = M.eventsAt (pubV.withOracles fs hash) proof messages k) :
     fs base = M.phi blocks k
-      (table (M.addressAt (pubV.withOracles fs hash).sealed proof messages tLast eLast total k),
+      (table (M.addressAt (pubV.withOracles fs hash) proof messages tLast eLast total k),
         aux base) := by
   obtain ⟨asked, tAsked, eAsked⟩ := M.wires_guard layout accepted decoded fits last
   obtain ⟨bits, stage⟩ := M.stage_of_accepted layout accepted decoded inside
@@ -357,26 +357,26 @@ theorem entry_of_fresh {Output : Type} {pubV : Public}
     unique fresh (queried _ tAsked) (queried _ eAsked) parts
   obtain ⟨-, -, ran, same⟩ := stage
   obtain ⟨-, scripted, -⟩ := replay_of_accepted pubV proof fs hash accepted decoded
-  have erased : (pubV.withOracles fs hash).sealed.ops.toList.map Op.erase =
+  have erased : (pubV.withOracles fs hash).ops.toList.map Op.erase =
       skeleton M.base := M.erased layout scripted
-  have layoutR : M.Fits (((pubV.withSponge Duplex.empty).sealed.reideal
+  have layoutR : M.Fits (((pubV.withSponge Duplex.empty).reideal
       (some (answerOf fs)))).layout := layout
-  have resolved := M.resolveWith_eq (pub := (pubV.withSponge Duplex.empty).sealed)
+  have resolved := M.resolveWith_eq (pub := (pubV.withSponge Duplex.empty))
     (a := answerOf fs) (a' := answerOf fs) bits inside decoded ran (AgreeOn.refl _ _) tListed
     eListed total
-  have moved : M.addressAt ((pubV.withSponge Duplex.empty).sealed.reideal
+  have moved : M.addressAt ((pubV.withSponge Duplex.empty).reideal
       (some (answerOf fs))) proof messages tLast eLast total k =
-      M.addressAt (pubV.withOracles fs hash).sealed proof messages tLast eLast total k :=
-    (M.addressAt_withDigest ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs)))
+      M.addressAt (pubV.withOracles fs hash) proof messages tLast eLast total k :=
+    (M.addressAt_withDigest ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs)))
       (digestOf hash) proof messages tLast eLast layoutR total k).symm
-  have address : M.resolveAt total (pubV.withSponge Duplex.empty).sealed fs
+  have address : M.resolveAt total (pubV.withSponge Duplex.empty) fs
       (Simulate.recorded hash pre) base =
-      some (M.addressAt (pubV.withOracles fs hash).sealed proof messages tLast eLast total k) :=
-    ((congrArg (M.resolveWith total (pubV.withSponge Duplex.empty).sealed (answerOf fs)
+      some (M.addressAt (pubV.withOracles fs hash) proof messages tLast eLast total k) :=
+    ((congrArg (M.resolveWith total (pubV.withSponge Duplex.empty) (answerOf fs)
       (recordOf (Simulate.recorded hash pre))) (events.trans same.symm)).trans resolved).trans
       (congrArg some moved)
   have stageK : stageOf base = k :=
-    M.stageOf_base (pub := (pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs)))
+    M.stageOf_base (pub := (pubV.withSponge Duplex.empty).reideal (some (answerOf fs)))
       (a := answerOf fs) erased bits rfl rfl inside ran (events.trans same.symm)
   rw [value, address]
   show M.phi blocks (stageOf base) _ = _
@@ -389,31 +389,36 @@ variable (pubV : Public)
 the closed run of the experiment, from the empty cache and the empty record. -/
 noncomputable def seen (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32) : Sponge.Base L B C → Sponge.Y S C :=
-  Simulate.oracleDeps (M.resolveAt total (pubV.withSponge Duplex.empty).sealed) (deps S)
+  Simulate.oracleDeps (M.resolveAt total (pubV.withSponge Duplex.empty)) (deps S)
     (M.phiAt blocks) table aux hash
-    ((game pubV adversary).closed (deps S)) []
+    ((openGame pubV adversary).closed (deps S)) []
 
-/-- The verifier accepts the bytes of the adversary in the recording prover: `verifyProof` with
+/-- The verifier accepts the bytes of the adversary in the recording prover: `verifyOpen` with
 the table `seen` of the sponge and the digest function `hash` accepts the bytes that the
 adversary gives with these two oracles. -/
-def accepted (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
+def openAccepted (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32) : Prop :=
-  verifyProof
+  verifyOpen
     (pubV.withOracles (M.seen blocks pubV adversary
       table aux hash) hash)
     (adversary.eval (M.seen blocks pubV adversary
       table aux hash) hash) = .verdict .accept
 
+/-- `openAccepted` for the verifier `verifyProof`, which reads its setup from the seed only. -/
+def accepted (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
+    (hash : Sponge.Str D → Bytes 32) : Prop :=
+  M.openAccepted blocks pubV.sealed adversary table aux hash
+
 local notation "seen" => M.seen blocks pubV adversary
 
-/-- `accepted` is the result of the verifier in the simulation of the closed run of the
+/-- `openAccepted` is the result of the verifier in the simulation of the closed run of the
 experiment. -/
 theorem accepted_iff (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32) :
-    M.accepted blocks pubV adversary table aux hash ↔
-      (Simulate.simulateDeps (M.resolveAt total (pubV.withSponge Duplex.empty).sealed) (deps S)
+    M.openAccepted blocks pubV adversary table aux hash ↔
+      (Simulate.simulateDeps (M.resolveAt total (pubV.withSponge Duplex.empty)) (deps S)
         (M.phiAt blocks) table aux hash
-        ((game pubV adversary).closed (deps S)) (fun _ => none) []).1.2 =
+        ((openGame pubV adversary).closed (deps S)) (fun _ => none) []).1.2 =
           .verdict .accept := by
   rw [Simulate.simulateDeps_oracle, Digest.Run.eval_closed, game_eval]
   exact Iff.rfl
@@ -421,26 +426,26 @@ theorem accepted_iff (table : Addr → Reply) (aux : Sponge.Base L B C → Spong
 /-- The answer of `seen` at each key with a query of the closed run is the answer of the
 recording prover with the address `resolveAt` of the digest queries before a query of the
 key. -/
-theorem seen_entry (bits : M.Bits (pubV.withSponge Duplex.empty).sealed)
+theorem seen_entry (bits : M.Bits (pubV.withSponge Duplex.empty))
     (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32) (base : Sponge.Base L B C)
     (asked : Sum.inl base ∈
-      ((game pubV adversary).closed (deps S)).trace (seen table aux hash) hash) :
+      ((openGame pubV adversary).closed (deps S)).trace (seen table aux hash) hash) :
     ∃ pre post,
-      ((game pubV adversary).closed (deps S)).trace (seen table aux hash) hash =
+      ((openGame pubV adversary).closed (deps S)).trace (seen table aux hash) hash =
           pre ++ Sum.inl base :: post ∧
         seen table aux hash base =
           Simulate.answer (M.phiAt blocks) table aux base
-            (M.resolveAt total (pubV.withSponge Duplex.empty).sealed (seen table aux hash)
+            (M.resolveAt total (pubV.withSponge Duplex.empty) (seen table aux hash)
               (Simulate.recorded hash pre) base) := by
   obtain ⟨slot, found⟩ := Option.isSome_iff_exists.mp
-    (Simulate.simulateDeps_closed_asked (M.resolveAt total (pubV.withSponge Duplex.empty).sealed)
+    (Simulate.simulateDeps_closed_asked (M.resolveAt total (pubV.withSponge Duplex.empty))
       (deps S) (M.phiAt blocks) table aux hash
-      (game pubV adversary) base asked)
+      (openGame pubV adversary) base asked)
   obtain ⟨pre, post, parts, -, value⟩ :=
-    Simulate.simulateDeps_closed_entry (M.resolveAt total (pubV.withSponge Duplex.empty).sealed)
+    Simulate.simulateDeps_closed_entry (M.resolveAt total (pubV.withSponge Duplex.empty))
       (deps S) (M.phiAt blocks) table aux hash
-      (M.resolveAt_local bits total) (deps_closed S) (game pubV adversary) base slot found
+      (M.resolveAt_local bits total) (deps_closed S) (openGame pubV adversary) base slot found
   exact ⟨pre, post, parts,
     (congrArg (fun entry : Option (Option Addr) =>
       Simulate.answer (M.phiAt blocks) table aux base
@@ -454,29 +459,29 @@ table `seen`, and the record of its digest queries. -/
 theorem seen_run (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32) :
     (M.closedProver (total := total) blocks
-      (pubV.withSponge Duplex.empty).sealed aux hash (game pubV adversary)).run table =
-      M.wires (pubV.withSponge Duplex.empty).sealed
+      (pubV.withSponge Duplex.empty) aux hash (openGame pubV adversary)).run table =
+      M.wires (pubV.withSponge Duplex.empty)
         (((adversary.eval (seen table aux hash) hash,
-            verifyProof (pubV.withOracles (seen table aux hash) hash)
+            verifyOpen (pubV.withOracles (seen table aux hash) hash)
               (adversary.eval (seen table aux hash) hash)),
-          ((game pubV adversary).closed (deps S)).answered (seen table aux hash) hash),
-          (Simulate.simulateDeps (M.resolveAt total (pubV.withSponge Duplex.empty).sealed)
+          ((openGame pubV adversary).closed (deps S)).answered (seen table aux hash) hash),
+          (Simulate.simulateDeps (M.resolveAt total (pubV.withSponge Duplex.empty))
             (deps S) (M.phiAt blocks) table aux hash
-            ((game pubV adversary).closed (deps S)) (fun _ => none) []).2.1,
-          ((((game pubV adversary).closed (deps S)).answered (seen table aux hash)
+            ((openGame pubV adversary).closed (deps S)) (fun _ => none) []).2.1,
+          ((((openGame pubV adversary).closed (deps S)).answered (seen table aux hash)
             hash).filterMap Sum.getRight?).reverse) := by
-  have value : ((game pubV adversary).closed (deps S)).eval (seen table aux hash) hash =
+  have value : ((openGame pubV adversary).closed (deps S)).eval (seen table aux hash) hash =
       (adversary.eval (seen table aux hash) hash,
-        verifyProof (pubV.withOracles (seen table aux hash) hash)
+        verifyOpen (pubV.withOracles (seen table aux hash) hash)
           (adversary.eval (seen table aux hash) hash)) := by
     rw [Digest.Run.eval_closed, game_eval]
   have record := Simulate.simulateDeps_record_oracle
-    (M.resolveAt total (pubV.withSponge Duplex.empty).sealed) (deps S)
+    (M.resolveAt total (pubV.withSponge Duplex.empty)) (deps S)
     (M.phiAt blocks) table aux hash
-    ((game pubV adversary).closed (deps S)) []
+    ((openGame pubV adversary).closed (deps S)) []
   rw [List.append_nil] at record
   rw [M.closedProver_run, Simulate.simulateDeps_logged_eq]
-  exact congrArg (M.wires (pubV.withSponge Duplex.empty).sealed)
+  exact congrArg (M.wires (pubV.withSponge Duplex.empty))
     (Prod.ext (Prod.ext value rfl) (Prod.ext rfl record))
 
 /-- The verifier accepts the bytes of the adversary in the recording prover on the closed run
@@ -486,22 +491,22 @@ theorem closedGame_law (layout : M.Fits pubV.layout)
     (long : (M.n - 1) ≤ total) :
     𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
         𝔼 hash : Sponge.Str D → Bytes 32,
-        (if M.accepted blocks pubV adversary table aux
+        (if M.openAccepted blocks pubV adversary table aux
           hash then (1 : ℝ) else 0) =
       𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
-        (if verifyProof (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
+        (if verifyOpen (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
           then (1 : ℝ) else 0) := by
   by_cases scripted : script pubV.layout pubV.plan = .ok pubV.ops
-  · have erased : (pubV.withSponge Duplex.empty).sealed.ops.toList.map Op.erase =
+  · have erased : (pubV.withSponge Duplex.empty).ops.toList.map Op.erase =
         skeleton M.base := M.erased layout scripted
-    have bits : M.Bits (pubV.withSponge Duplex.empty).sealed :=
-      M.bits_of_scripted (pub := (pubV.withSponge Duplex.empty).sealed) layout scripted
-    have law := M.simulate_law (total := total) blocks erased bits long ((game pubV adversary).closed (deps S))
+    have bits : M.Bits (pubV.withSponge Duplex.empty) :=
+      M.bits_of_scripted (pub := (pubV.withSponge Duplex.empty)) layout scripted
+    have law := M.simulate_law (total := total) blocks erased bits long ((openGame pubV adversary).closed (deps S))
       fun _ output => if output.2 = .verdict .accept then (1 : ℝ) else 0
     have value : ∀ (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32),
-        (((game pubV adversary).closed (deps S)).eval fs hash).2 =
-          verifyProof (pubV.withOracles fs hash) (adversary.eval fs hash) := fun fs hash =>
-      congrArg Prod.snd ((Digest.Run.eval_closed (deps S) fs hash (game pubV adversary)).trans
+        (((openGame pubV adversary).closed (deps S)).eval fs hash).2 =
+          verifyOpen (pubV.withOracles fs hash) (adversary.eval fs hash) := fun fs hash =>
+      congrArg Prod.snd ((Digest.Run.eval_closed (deps S) fs hash (openGame pubV adversary)).trans
         (game_eval pubV adversary fs hash))
     refine Eq.trans ?_ (law.trans ?_)
     · exact Finset.expect_congr rfl fun table _ => Finset.expect_congr rfl fun aux _ =>
@@ -512,13 +517,13 @@ theorem closedGame_law (layout : M.Fits pubV.layout)
         indicator_congr (by rw [value fs hash])
   · have left : ∀ (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
         (hash : Sponge.Str D → Bytes 32),
-        ¬ M.accepted blocks pubV adversary table aux
+        ¬ M.openAccepted blocks pubV adversary table aux
           hash :=
       fun _ _ _ accepted => by
         have taken := scripted_of_accepted accepted
         exact scripted taken
     have right : ∀ (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32),
-        ¬ verifyProof (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept :=
+        ¬ verifyOpen (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept :=
       fun _ _ accepted => by
         have taken := scripted_of_accepted accepted
         exact scripted taken
@@ -529,10 +534,10 @@ theorem closedGame_law (layout : M.Fits pubV.layout)
 position `positions` of this query or of an earlier query. -/
 def bad (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32) : Prop :=
-  Digest.Run.Collided (seen table aux hash) hash ((game pubV adversary).closed (deps S)) ∨
+  Digest.Run.Collided (seen table aux hash) hash ((openGame pubV adversary).closed (deps S)) ∨
     Digest.Run.Guessed (seen table aux hash)
-      (M.positions (pubV.withSponge Duplex.empty).sealed (seen table aux hash)) hash
-      ((game pubV adversary).closed (deps S))
+      (M.positions (pubV.withSponge Duplex.empty) (seen table aux hash)) hash
+      ((openGame pubV adversary).closed (deps S))
 
 end Entry
 
@@ -550,7 +555,7 @@ local notation "Addr" => Address M.Wire total
 local notation "seen" => M.seen blocks pubV adversary
 
 /-- The hypothesis `reads` of `Model.bound` for the recording prover on the experiment, on the
-event "accepted, no collision, no guess". When `verifyProof` with the table `seen` and the digest
+event "accepted, no collision, no guess". When `verifyOpen` with the table `seen` and the digest
 function `hash` accepts the bytes of the adversary, and the closed run of the experiment has no
 bad event for `positions`, the transcript of `closedProver` with the answers of `table` has the
 `n` stages, its wire message `k ≤ n` is the page `page … k` of the bytes, and its answers have
@@ -559,32 +564,32 @@ theorem reads_of_good (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks tot
     (sizes : M.drawBytes ≤ C) (three : M.squeezes ≤ S) (fits : 4128 ≤ D)
     (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32)
-    (accepted : verifyProof (pubV.withOracles (seen table aux hash) hash)
+    (accepted : verifyOpen (pubV.withOracles (seen table aux hash) hash)
       (adversary.eval (seen table aux hash) hash) = .verdict .accept)
     (unique : ¬ Digest.Run.Collided (seen table aux hash) hash
-      ((game pubV adversary).closed (deps S)))
+      ((openGame pubV adversary).closed (deps S)))
     (fresh : ¬ Digest.Run.Guessed (seen table aux hash)
-      (M.positions (pubV.withSponge Duplex.empty).sealed (seen table aux hash)) hash
-      ((game pubV adversary).closed (deps S))) :
+      (M.positions (pubV.withSponge Duplex.empty) (seen table aux hash)) hash
+      ((openGame pubV adversary).closed (deps S))) :
     ∃ (messages : Array Message) (rest : ℕ) (tLast : ℕ → Rq Common.terminal.innerDegree)
       (eLast : Rq Common.terminal.innerDegree) (answer : List Duplex.Event → ℕ → ByteArray),
       decode pubV.ops (adversary.eval (seen table aux hash) hash) = .ok (messages, rest) ∧
       (spongeOf (seen table aux hash)).ideal = some answer ∧
-      M.Last (pubV.withOracles (seen table aux hash) hash).sealed
+      M.Last (pubV.withOracles (seen table aux hash) hash)
         (adversary.eval (seen table aux hash) hash) messages tLast eLast ∧
-      M.n ≤ ((Extract.transcript total (M.accepts pubV.sealed blocks total)).final
-        (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-          (game pubV adversary)) table).rest.length ∧
-      (∀ k ≤ M.n, ((Extract.transcript total (M.accepts pubV.sealed blocks total)).final
-          (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-            (game pubV adversary)) table).wire k =
-        M.page (pubV.withOracles (seen table aux hash) hash).sealed
+      M.n ≤ ((Extract.transcript total (M.accepts pubV blocks total)).final
+        (M.closedProver blocks (pubV.withSponge Duplex.empty) aux hash
+          (openGame pubV adversary)) table).rest.length ∧
+      (∀ k ≤ M.n, ((Extract.transcript total (M.accepts pubV blocks total)).final
+          (M.closedProver blocks (pubV.withSponge Duplex.empty) aux hash
+            (openGame pubV adversary)) table).wire k =
+        M.page (pubV.withOracles (seen table aux hash) hash)
           (adversary.eval (seen table aux hash) hash) messages tLast eLast k) ∧
-      M.Readings (pubV.withOracles (seen table aux hash) hash).sealed
+      M.Readings (pubV.withOracles (seen table aux hash) hash)
         (adversary.eval (seen table aux hash) hash) messages answer blocks
-        ((Extract.transcript total (M.accepts pubV.sealed blocks total)).final
-          (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-            (game pubV adversary)) table) := by
+        ((Extract.transcript total (M.accepts pubV blocks total)).final
+          (M.closedProver blocks (pubV.withSponge Duplex.empty) aux hash
+            (openGame pubV adversary)) table) := by
   have entries := fun bits base asked =>
     M.seen_entry blocks pubV adversary bits table aux hash base asked
   have wiresRun := M.seen_run blocks pubV adversary table aux hash
@@ -595,13 +600,13 @@ theorem reads_of_good (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks tot
   obtain ⟨messages, rest, decoded⟩ := decoded_of_accepted accepted
   obtain ⟨tLast, eLast, last⟩ :=
     M.last_of_accepted hyp layout (spongeOf fs) (digestOf hash) accepted decoded
-  have ranV := ((verifyProof_accept_iff _ _).mp accepted).2
+  have ranV := ((verifyOpen_accept_iff _ _).mp accepted).2
   have scripted := scripted_of_accepted accepted
-  have bits : M.Bits (pubV.withSponge Duplex.empty).sealed :=
-    M.bits_of_scripted (pub := (pubV.withSponge Duplex.empty).sealed) layout scripted
-  have wires : ∀ k, (M.closedProver (total := total) blocks (pubV.withSponge Duplex.empty).sealed
-      aux hash (game pubV adversary)).run table k =
-      M.page (pubV.withOracles fs hash).sealed proof messages tLast eLast k := fun k => by
+  have bits : M.Bits (pubV.withSponge Duplex.empty) :=
+    M.bits_of_scripted (pub := (pubV.withSponge Duplex.empty)) layout scripted
+  have wires : ∀ k, (M.closedProver (total := total) blocks (pubV.withSponge Duplex.empty)
+      aux hash (openGame pubV adversary)).run table k =
+      M.page (pubV.withOracles fs hash) proof messages tLast eLast k := fun k => by
     rw [wiresRun]
     exact M.wires_of_fresh layout accepted decoded fits last unique queried
       (fun _ _ => Digest.Run.mem_digests) _ _ k
@@ -609,12 +614,12 @@ theorem reads_of_good (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks tot
   · rw [Extract.final_length]
     exact long
   · intro k le
-    rw [Extract.final_wire (accept := M.accepts pubV.sealed blocks total) _ table
+    rw [Extract.final_wire (accept := M.accepts pubV blocks total) _ table
       (le.trans long)]
     exact wires k
   · refine M.readings_of_coupled hyp layout fs hash ranV decoded sizes three ?_
     intro k below reply at_ base events
-    rw [M.final_reply (accept := M.accepts pubV.sealed blocks total) _ table
+    rw [M.final_reply (accept := M.accepts pubV blocks total) _ table
       (Nat.lt_of_lt_of_le below long) (fun j _ => wires j)] at at_
     refine ⟨aux base, ?_⟩
     rw [← Option.some.inj at_]

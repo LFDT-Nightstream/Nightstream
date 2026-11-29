@@ -511,21 +511,21 @@ stage script `table30 r member`, the stage maps `Blocks30.phi`, `drawBytes30` by
 squeezes. -/
 theorem readings30_field (member : r ∈ Key30.rows) {pub : Public}
     (fit : (table30 r member).Fits pub.layout) {full : Array Fq}
-    (terminalSetup : pub.sealed.setupFor pub.layout.terminal.setupCount = some full)
+    (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full)
     (apart : blocks.Apart) {D : ℕ} (fs : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32) {proof : ByteArray} {messages : Array Message} {rest : ℕ}
-    (accepted : runProof (pub.withOracles fs hash).sealed proof = .verdict .accept)
+    (accepted : runProof (pub.withOracles fs hash) proof = .verdict .accept)
     (decoded : decode pub.ops proof = .ok (messages, rest)) (sizes : drawBytes30 ≤ C)
     (three : 3 ≤ S) {point : Prefix (Key30.Wire r E) Reply total}
     (coupled : ∀ k < (table30 r member).n, ∀ reply, point.reply k = some reply →
       ∀ base : Sponge.Base L B C,
-      base.events = (table30 r member).eventsAt (pub.withOracles fs hash).sealed proof messages
+      base.events = (table30 r member).eventsAt (pub.withOracles fs hash) proof messages
         k →
       ∃ y, fs base = blocks.phi k (reply, y)) :
-    Readings30 r (pub.withOracles fs hash).sealed proof messages (Sponge.answerOf fs) blocks
+    Readings30 r (pub.withOracles fs hash) proof messages (Sponge.answerOf fs) blocks
       point := by
   obtain ⟨zMax, rice, layout⟩ := fit
-  exact readings30_of_coupled (pub := (pub.withOracles fs hash).sealed) member layout accepted
+  exact readings30_of_coupled (pub := (pub.withOracles fs hash)) member layout accepted
     terminalSetup decoded fs rfl sizes three apart coupled
 
 /-- The hypothesis `coupled` of `readings30_of_coupled` holds for a transcript, and so

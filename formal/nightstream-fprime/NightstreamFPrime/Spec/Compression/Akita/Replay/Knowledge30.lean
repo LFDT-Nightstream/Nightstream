@@ -1,19 +1,21 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Output30
 
-/-! The knowledge form of the soundness bound of the byte verifier `verifyProof` for a row of
-`key30.aks`, the shipped key, at a fixed seed (Akita revision `d50f700`; ePrint 2026/1983,
-revision of 2026-11-23, Theorem 10.46 with (210), Theorem 10.17 and Lemma 10.47;
+/-! The knowledge form of the soundness bound of the byte verifier `verifyOpen` for a row of
+`key30.aks`, the shipped key, at a fixed public input (Akita revision `d50f700`; ePrint
+2026/1983, revision of 2026-11-23, Theorem 10.46 with (210), Theorem 10.17 and Lemma 10.47;
 `SECURITY_MODEL.md`, `[MSIS]`, `[KECCAK]`; `Replay/Sound30.lean` has the bound for the event
 that the extractor returns no output, and `Replay/Output30.lean` states what an output is).
 
-- `breakChance30`: the probability, in the experiment of `verifyProof_sound30`, that the
+- `breakOpen30`: the probability, in the experiment of `verifyOpen_sound30`, that the
   extractor of `Key30.Tower.body` returns a witness of `R_bind`.
 - `indicator_knowledge`, `indicator_real`: the two inequalities of the events for one outcome.
-- `verifyProof_knowledge30`: the probability that the verifier accepts and the extractor does
-  not return a first certificate is at most the bound of `verifyProof_sound30` plus
-  `breakChance30`. `verifyProof_output30` states that a first certificate is a certified
+- `verifyOpen_knowledge30`: the probability that the verifier accepts and the extractor does
+  not return a first certificate is at most the bound of `verifyOpen_sound30` plus
+  `breakOpen30`. `verifyOpen_output30` states that a first certificate is a certified
   decommitment for the statement of the public input.
-- `verifyProof_knowledge30_real`: the same for the experiment with a uniform sponge. -/
+- `verifyOpen_knowledge30_real`: the same for the experiment with a uniform sponge.
+- `breakChance30`, `verifyProof_knowledge30`, `verifyProof_knowledge30_real`: the same for
+  `verifyProof`, which reads its setup from the seed only (`Public.sealed`). -/
 
 set_option autoImplicit false
 
@@ -72,25 +74,106 @@ local notation "Addr" => Address (Key30.Wire r E) total
 variable (E total) in
 /-- The probability that the extractor of `Key30.Tower.body` returns a witness of `R_bind` from
 the recording prover `Model.closedProver` of `model30`, in the experiment of
-`verifyProof_sound30`: a uniform `table`, a uniform `aux`, a uniform digest function and a
-uniform tape (the term `breakChance` of Akita Theorem 10.46 at a fixed seed). -/
-noncomputable def breakChance30 (budget : ℕ) : ℝ :=
+`verifyOpen_sound30`: a uniform `table`, a uniform `aux`, a uniform digest function and a
+uniform tape (the term `breakChance` of Akita Theorem 10.46 at a fixed public input). -/
+noncomputable def breakOpen30 (budget : ℕ) : ℝ :=
   𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
     𝔼 hash : Sponge.Str D → Bytes 32,
     𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
-    (if ∃ broken, Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
-        ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
-          aux hash (game pubV adversary))
+    (if ∃ broken, Checkpoint.extract (blocks.body (E := E) member pubV total)
+        ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty)
+          aux hash (openGame pubV adversary))
         budget table tape = some (Sum.inr broken) then (1 : ℝ) else 0)
 
-/-- The knowledge form of `verifyProof_sound30` at a fixed seed (the form of Akita
-Theorem 10.46, (210), without the uniform setup). With the hypotheses of `verifyProof_sound30`:
+variable (E total) in
+/-- `breakOpen30` for the verifier `verifyProof`, which reads its setup from the seed only (the
+term `breakChance` of Akita Theorem 10.46 at a fixed seed). -/
+noncomputable def breakChance30 (budget : ℕ) : ℝ :=
+  breakOpen30 E total member blocks pubV.sealed adversary budget
+
+/-- The knowledge form of `verifyOpen_sound30` at a fixed public input (the form of Akita
+Theorem 10.46, (210), without the uniform setup). With the hypotheses of `verifyOpen_sound30`:
 the probability that the verifier accepts the bytes of the adversary and the extractor of
 `Key30.Tower.body` does not return a first certificate is at most the bound of
-`verifyProof_sound30` plus `breakChance30`. `verifyProof_output30` states that a first
+`verifyOpen_sound30` plus `breakOpen30`. `verifyOpen_output30` states that a first
 certificate has a certified decommitment of each commitment of the public input to a table with
 the claimed value at the claimed point, and that each other output is a solution of
 Module-SIS. -/
+theorem verifyOpen_knowledge30 {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
+    {full : Array Fq}
+    (terminalSetup : pubV.setupFor pubV.layout.terminal.setupCount = some full)
+    (expanded : ∀ ℓ : Fin 7, (pubV.setupFor (fold30 r ℓ).setupCount).isSome)
+    (root : pubV.root = root30 r) (apart : blocks.Apart)
+    (registered : Registered30 r pubV) (inside : 586 < total) (kept : Common.Kept)
+    (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
+    (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
+    𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
+        (if (model30 (E := E) member).openAccepted blocks pubV adversary table aux hash ∧
+          ¬ ∃ certificate, Checkpoint.extract (blocks.body (E := E) member pubV total)
+            ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty)
+              aux hash (openGame pubV adversary))
+            budget table tape = some (Sum.inl certificate) then (1 : ℝ) else 0) ≤
+      ((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+          ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+            (1 / (fieldModulus : ℝ) ^ 2)) +
+        ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+        (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+          Fintype.card (Bytes 32) +
+        breakOpen30 E total member blocks pubV adversary budget := by
+  have sound := verifyOpen_sound30 (E := E) (total := total) member blocks pubV adversary layout
+    terminalSetup expanded root apart registered inside kept sizes three fits bounded positive
+  refine le_trans ?_ (add_le_add sound (le_refl _))
+  unfold breakOpen30
+  refine le_trans (Finset.expect_le_expect fun table _ => Finset.expect_le_expect fun aux _ =>
+    Finset.expect_le_expect fun hash _ => Finset.expect_le_expect fun tape _ =>
+      indicator_knowledge _ _) (le_of_eq ?_)
+  simp only [Finset.expect_add_distrib]
+
+/-- `verifyOpen_knowledge30` for the experiment with a uniform table of the sponge and a uniform
+digest function: the probability that `verifyOpen` accepts the bytes of the adversary is at most
+the probability, in the recording prover, that the verifier accepts and the extractor of
+`Key30.Tower.body` returns a first certificate, plus the bound of `verifyOpen_sound30`, plus
+`breakOpen30`. -/
+theorem verifyOpen_knowledge30_real {zMax rice : ℕ}
+    (layout : pubV.layout = layout30 r zMax rice) {full : Array Fq}
+    (terminalSetup : pubV.setupFor pubV.layout.terminal.setupCount = some full)
+    (expanded : ∀ ℓ : Fin 7, (pubV.setupFor (fold30 r ℓ).setupCount).isSome)
+    (root : pubV.root = root30 r) (apart : blocks.Apart)
+    (registered : Registered30 r pubV) (inside : 586 < total) (kept : Common.Kept)
+    (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
+    (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
+    𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
+        (if verifyOpen (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
+          then (1 : ℝ) else 0) ≤
+      (𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
+        (if (model30 (E := E) member).openAccepted blocks pubV adversary table aux hash ∧
+          ∃ certificate, Checkpoint.extract (blocks.body (E := E) member pubV total)
+            ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty)
+              aux hash (openGame pubV adversary))
+            budget table tape = some (Sum.inl certificate) then (1 : ℝ) else 0)) +
+        (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+            ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+              (1 / (fieldModulus : ℝ) ^ 2)) +
+          ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+          (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+            Fintype.card (Bytes 32)) +
+        breakOpen30 E total member blocks pubV adversary budget := by
+  have real := verifyOpen_sound30_real (E := E) (total := total) member blocks pubV adversary
+    layout terminalSetup expanded root apart registered inside kept sizes three fits bounded
+    positive
+  refine real.trans (le_trans (add_le_add ?_ (le_refl _)) (le_of_eq (add_right_comm _ _ _)))
+  unfold breakOpen30
+  refine le_trans (Finset.expect_le_expect fun table _ => Finset.expect_le_expect fun aux _ =>
+    Finset.expect_le_expect fun hash _ => Finset.expect_le_expect fun tape _ =>
+      indicator_real _ _) (le_of_eq ?_)
+  simp only [Finset.expect_add_distrib]
+
+/-- `verifyOpen_knowledge30` for the verifier `verifyProof`, which reads its setup from the seed
+only. -/
 theorem verifyProof_knowledge30 {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
     {full : Array Fq}
     (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
@@ -113,21 +196,12 @@ theorem verifyProof_knowledge30 {zMax rice : ℕ} (layout : pubV.layout = layout
         ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
         (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
           Fintype.card (Bytes 32) +
-        breakChance30 E total member blocks pubV adversary budget := by
-  have sound := verifyProof_sound30 (E := E) (total := total) member blocks pubV adversary layout
+        breakChance30 E total member blocks pubV adversary budget :=
+  verifyOpen_knowledge30 (E := E) (total := total) member blocks pubV.sealed adversary layout
     terminalSetup expanded root apart registered inside kept sizes three fits bounded positive
-  refine le_trans ?_ (add_le_add sound (le_refl _))
-  unfold breakChance30
-  refine le_trans (Finset.expect_le_expect fun table _ => Finset.expect_le_expect fun aux _ =>
-    Finset.expect_le_expect fun hash _ => Finset.expect_le_expect fun tape _ =>
-      indicator_knowledge _ _) (le_of_eq ?_)
-  simp only [Finset.expect_add_distrib]
 
-/-- `verifyProof_knowledge30` for the experiment with a uniform table of the sponge and a uniform
-digest function: the probability that `verifyProof` accepts the bytes of the adversary is at most
-the probability, in the recording prover, that the verifier accepts and the extractor of
-`Key30.Tower.body` returns a first certificate, plus the bound of `verifyProof_sound30`, plus
-`breakChance30`. -/
+/-- `verifyOpen_knowledge30_real` for the verifier `verifyProof`, which reads its setup from the
+seed only. -/
 theorem verifyProof_knowledge30_real {zMax rice : ℕ}
     (layout : pubV.layout = layout30 r zMax rice) {full : Array Fq}
     (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
@@ -153,16 +227,10 @@ theorem verifyProof_knowledge30_real {zMax rice : ℕ}
           ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
           (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
             Fintype.card (Bytes 32)) +
-        breakChance30 E total member blocks pubV adversary budget := by
-  have real := verifyProof_sound30_real (E := E) (total := total) member blocks pubV adversary
+        breakChance30 E total member blocks pubV adversary budget :=
+  verifyOpen_knowledge30_real (E := E) (total := total) member blocks pubV.sealed adversary
     layout terminalSetup expanded root apart registered inside kept sizes three fits bounded
     positive
-  refine real.trans (le_trans (add_le_add ?_ (le_refl _)) (le_of_eq (add_right_comm _ _ _)))
-  unfold breakChance30
-  refine le_trans (Finset.expect_le_expect fun table _ => Finset.expect_le_expect fun aux _ =>
-    Finset.expect_le_expect fun hash _ => Finset.expect_le_expect fun tape _ =>
-      indicator_real _ _) (le_of_eq ?_)
-  simp only [Finset.expect_add_distrib]
 
 end Knowledge
 

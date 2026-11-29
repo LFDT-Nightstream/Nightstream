@@ -1,6 +1,6 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundReads
 
-/-! The soundness bound of the byte verifier `verifyProof` for a schedule, under the ideal sponge
+/-! The soundness bound of the byte verifier `verifyOpen` for a schedule, under the ideal sponge
 and the ideal digest only (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23,
 Theorem 10.17, Lemma 10.47 with (213), and Section 10.3; `docs/akita-work/w22/design.md`;
 `SECURITY_MODEL.md`, `[KECCAK]`; `Replay/SoundModel.lean`, `Replay/SoundReads.lean`,
@@ -36,10 +36,10 @@ attribute [local instance low] Classical.propDecidable
 assembly has the script of the schedule and the work bits of the stage table. -/
 theorem Script.assembly (M : Script) {pubV : Public} (layout : M.Fits pubV.layout)
     (scripted : script pubV.layout pubV.plan = .ok pubV.ops) :
-    (pubV.withSponge Duplex.empty).sealed.ops.toList.map Op.erase = skeleton M.base ∧
-      M.Bits (pubV.withSponge Duplex.empty).sealed :=
+    (pubV.withSponge Duplex.empty).ops.toList.map Op.erase = skeleton M.base ∧
+      M.Bits (pubV.withSponge Duplex.empty) :=
   ⟨M.erased layout scripted,
-    M.bits_of_scripted (pub := (pubV.withSponge Duplex.empty).sealed) layout scripted⟩
+    M.bits_of_scripted (pub := (pubV.withSponge Duplex.empty)) layout scripted⟩
 
 namespace Model
 
@@ -67,15 +67,15 @@ theorem bad_closed_le (layout : M.Fits pubV.layout)
         Fintype.card (Bytes 32) := by
   obtain ⟨erased, bits⟩ := M.assembly layout scripted
   have core := Simulate.oracleDeps_closed_bad_le
-    (M.resolveAt total (pubV.withSponge Duplex.empty).sealed) (deps S) (M.phiAt blocks)
-    (back := M.backAt (pubV.withSponge Duplex.empty).sealed) (M.resolveAt_local bits total)
+    (M.resolveAt total (pubV.withSponge Duplex.empty)) (deps S) (M.phiAt blocks)
+    (back := M.backAt (pubV.withSponge Duplex.empty)) (M.resolveAt_local bits total)
     (deps_closed S)
     (fun fs record point address resolved =>
       M.resolveAt_back erased long fs record point address resolved)
-    (M.card_phiAt blocks) (game pubV adversary) (M.game_bound layout bounded)
-    (M.positions (pubV.withSponge Duplex.empty).sealed) (width := 2)
+    (M.card_phiAt blocks) (openGame pubV adversary) (M.game_bound layout bounded)
+    (M.positions (pubV.withSponge Duplex.empty)) (width := 2)
     (fun fs point => M.positions_chain erased bits (fresh pubV) fs point) (fun _ _ => rfl)
-    (M.positions_alike bits (game pubV adversary))
+    (M.positions_alike bits (openGame pubV adversary))
   refine le_trans (le_of_eq ?_) core
   exact Finset.expect_congr rfl fun table _ => Finset.expect_congr rfl fun aux _ =>
     Finset.expect_congr rfl fun hash _ => indicator_congr Iff.rfl
@@ -134,18 +134,18 @@ theorem guarded (layout : M.Fits pubV.layout)
     (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) :
     𝔼 table : Addr → Reply,
         𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
-        (if M.accepted blocks pubV adversary table aux hash ∧
+        (if M.openAccepted blocks pubV adversary table aux hash ∧
           ¬ M.bad blocks pubV adversary table aux hash ∧
-          M.extract pubV.sealed blocks total
-            (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-              (game pubV adversary))
+          M.extract pubV blocks total
+            (M.closedProver blocks (pubV.withSponge Duplex.empty) aux hash
+              (openGame pubV adversary))
             budget table tape = none then (1 : ℝ) else 0) ≤
       ((queries + M.n : ℕ) + 1) * M.eps + ((queries + M.n : ℕ) + 1) * M.loss / budget := by
   obtain ⟨erased, bits⟩ := M.assembly layout scripted
   have core := M.bound hyp layout (fun table => spongeOf (seen table aux hash))
     (fun _ => digestOf hash) (fun table => adversary.eval (seen table aux hash) hash)
-    (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash (game pubV adversary))
-    (M.closedProver_spread blocks pubV.sealed erased bits (fresh pubV) aux hash
+    (M.closedProver blocks (pubV.withSponge Duplex.empty) aux hash (openGame pubV adversary))
+    (M.closedProver_spread blocks pubV erased bits (fresh pubV) aux hash
       (M.game_bound layout bounded))
     positive (fun table => ¬ M.bad blocks pubV adversary table aux hash)
     (fun table accepted clean =>
@@ -170,10 +170,10 @@ theorem sound (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks total)
     𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
         𝔼 hash : Sponge.Str D → Bytes 32,
         𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
-        (if M.accepted blocks pubV adversary table aux hash ∧
-          M.extract pubV.sealed blocks total
-            (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-              (game pubV adversary))
+        (if M.openAccepted blocks pubV adversary table aux hash ∧
+          M.extract pubV blocks total
+            (M.closedProver blocks (pubV.withSponge Duplex.empty) aux hash
+              (openGame pubV adversary))
             budget table tape = none then (1 : ℝ) else 0) ≤
       ((queries + M.n : ℕ) + 1) * M.eps + ((queries + M.n : ℕ) + 1) * M.loss / budget +
         (((digests + 2).choose 2 + 2 * (queries + M.n) * (digests + 2) : ℕ) : ℝ) /
@@ -194,18 +194,19 @@ theorem sound (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks total)
       (H := Sponge.Str D → Bytes 32)
       (P := Tape Addr (Option Coord) (CodeSlot E) budget total)
       (guarded := fun table aux hash tape =>
-        M.accepted blocks pubV adversary table aux hash ∧
+        M.openAccepted blocks pubV adversary table aux hash ∧
           ¬ M.bad blocks pubV adversary table aux hash ∧
-          M.extract pubV.sealed blocks total
-            (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-              (game pubV adversary))
+          M.extract pubV blocks total
+            (M.closedProver blocks (pubV.withSponge Duplex.empty) aux hash
+              (openGame pubV adversary))
             budget table tape = none)
       (bad := fun table aux hash => M.bad blocks pubV adversary table aux hash)
       (fun aux hash => M.guarded blocks pubV adversary layout scripted hyp sizes three fits
         bounded positive aux hash)
       rare fun _ _ _ _ event clean => ⟨event.1, clean, event.2⟩
   · have never : ∀ (table : Addr → Reply) (aux : Sponge.Base L B C → Sponge.Y S C)
-        (hash : Sponge.Str D → Bytes 32), ¬ M.accepted blocks pubV adversary table aux hash :=
+        (hash : Sponge.Str D → Bytes 32),
+        ¬ M.openAccepted blocks pubV adversary table aux hash :=
       fun _ _ _ accepted => by
         have taken := scripted_of_accepted accepted
         exact scripted taken
@@ -216,22 +217,22 @@ theorem sound (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks total)
     positivity
 
 /-- `Model.sound` for the experiment with a uniform table of the sponge and a uniform digest
-function: the probability that `verifyProof` accepts the bytes of the adversary is at most the
+function: the probability that `verifyOpen` accepts the bytes of the adversary is at most the
 probability, in the recording prover, that the verifier accepts and the extractor of the tower
 returns an output from `closedProver`, plus the bound of `Model.sound`. -/
 theorem sound_real (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks total)
     (sizes : M.drawBytes ≤ C) (three : M.squeezes ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
     𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
-        (if verifyProof (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
+        (if verifyOpen (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
           then (1 : ℝ) else 0) ≤
       (𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
         𝔼 hash : Sponge.Str D → Bytes 32,
         𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
-        (if M.accepted blocks pubV adversary table aux hash ∧
-          M.extract pubV.sealed blocks total
-            (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-              (game pubV adversary))
+        (if M.openAccepted blocks pubV adversary table aux hash ∧
+          M.extract pubV blocks total
+            (M.closedProver blocks (pubV.withSponge Duplex.empty) aux hash
+              (openGame pubV adversary))
             budget table tape ≠ none then (1 : ℝ) else 0)) +
         (((queries + M.n : ℕ) + 1) * M.eps + ((queries + M.n : ℕ) + 1) * M.loss / budget +
           (((digests + 2).choose 2 + 2 * (queries + M.n) * (digests + 2) : ℕ) : ℝ) /
@@ -242,12 +243,12 @@ theorem sound_real (layout : M.Fits pubV.layout) (hyp : M.Hyp pubV blocks total)
   exact expect_cover_le (T := Addr → Reply) (A := Sponge.Base L B C → Sponge.Y S C)
     (H := Sponge.Str D → Bytes 32)
     (P := Tape Addr (Option Coord) (CodeSlot E) budget total)
-    (accept := fun table aux hash => M.accepted blocks pubV adversary table aux hash)
+    (accept := fun table aux hash => M.openAccepted blocks pubV adversary table aux hash)
     (M.sound blocks pubV adversary layout hyp sizes three fits bounded positive)
     fun table aux hash tape accepted => by
-      by_cases lost : M.extract pubV.sealed blocks total
-          (M.closedProver blocks (pubV.withSponge Duplex.empty).sealed aux hash
-            (game pubV adversary))
+      by_cases lost : M.extract pubV blocks total
+          (M.closedProver blocks (pubV.withSponge Duplex.empty) aux hash
+            (openGame pubV adversary))
           budget table tape = none
       · exact Or.inr ⟨accepted, lost⟩
       · exact Or.inl ⟨accepted, lost⟩

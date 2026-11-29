@@ -14,5 +14,5 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundWire
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.logTable_eq
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.messagesOf_decoded
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.recordOf_listed
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sealed_withOracles
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.withOracles_reideal
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Public.reideal_reideal

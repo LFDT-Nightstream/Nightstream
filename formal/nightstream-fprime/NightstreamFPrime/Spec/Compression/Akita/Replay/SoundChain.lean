@@ -149,7 +149,7 @@ end Deps
 section Fresh
 
 /-- The public input of `resolveAt` in the assembly has a sponge with no event. -/
-theorem fresh (pubV : Public) : (pubV.withSponge Duplex.empty).sealed.sponge.events = [] :=
+theorem fresh (pubV : Public) : (pubV.withSponge Duplex.empty).sponge.events = [] :=
   rfl
 
 end Fresh

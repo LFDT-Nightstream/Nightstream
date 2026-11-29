@@ -148,11 +148,11 @@ the squeeze of the work of each stage `k < 587` are the events of a base, and th
 query of the verifier. -/
 theorem verifierRun_asked30 (member : r ∈ Key30.rows)
     (layout : pub.layout = layout30 r zMax rice)
-    (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
-    (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest)) {k : ℕ}
+    (accepted : verifyOpen (pub.withOracles fs hash) proof = .verdict .accept)
+    (decoded : decode (pub.withOracles fs hash).ops proof = .ok (messages, rest)) {k : ℕ}
     (inside : k < 587) :
     ∃ base : Sponge.Base L B C,
-      base.events = (stageTable30 r).eventsAt (pub.withOracles fs hash).sealed proof messages k ∧
+      base.events = (stageTable30 r).eventsAt (pub.withOracles fs hash) proof messages k ∧
         Sum.inl base ∈ (verifierRun pub proof).trace fs hash :=
   (table30 r member).verifierRun_asked pub proof fs hash ⟨zMax, rice, layout⟩ accepted decoded
     inside

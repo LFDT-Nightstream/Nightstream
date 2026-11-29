@@ -38,11 +38,11 @@ terminal hashes for the two last blocks are queries of the verifier, when the di
 4128 bytes. -/
 theorem verifierRun_digests30 (member : r ∈ Key30.rows)
     (layout : pub.layout = layout30 r zMax rice)
-    (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
-    (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (accepted : verifyOpen (pub.withOracles fs hash) proof = .verdict .accept)
+    (decoded : decode (pub.withOracles fs hash).ops proof = .ok (messages, rest))
     (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
     {eLast : Rq Common.terminal.innerDegree}
-    (last : Last30 (E := E) (pub.withOracles fs hash).sealed proof messages tLast eLast) :
+    (last : Last30 (E := E) (pub.withOracles fs hash) proof messages tLast eLast) :
     Sum.inr (strOf (eInput eLast) ((size_eInput_terminal eLast).trans_le
         (Nat.le_trans (by decide) fits))) ∈ (verifierRun pub proof).trace fs hash ∧
       Sum.inr (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈
@@ -57,10 +57,10 @@ theorem verifierRun_digests30 (member : r ∈ Key30.rows)
     rw [six, Nat.log_pow (by norm_num)]
   have accepts := last.2.2.2
   unfold terminalStatementIn30 at accepts
-  have full : full30 (pub.withOracles fs hash).sealed = setup :=
+  have full : full30 (pub.withOracles fs hash) = setup :=
     congrArg (fun o : Option (Array Fq) => o.getD #[]) expanded
-  have response : responseIn30 (pub.withOracles fs hash).sealed
-      (terminalState30 (pub.withOracles fs hash).sealed proof messages) = z :=
+  have response : responseIn30 (pub.withOracles fs hash)
+      (terminalState30 (pub.withOracles fs hash) proof messages) = z :=
     congrArg (fun o : Option (Array ℤ) => o.getD #[]) decodedZ
   rw [full, response] at accepts
   rw [layout] at found decodedZ eAsked tAsked
@@ -138,11 +138,11 @@ blocks `Last30`, in the form of the field. -/
 theorem paged30_asked (member : r ∈ Key30.rows) {L B C S D : ℕ} (pub : Public)
     (proof : ByteArray) (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32)
     {messages : Array Message} {rest : ℕ} (fit : (table30 r member).Fits pub.layout)
-    (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
-    (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (accepted : verifyOpen (pub.withOracles fs hash) proof = .verdict .accept)
+    (decoded : decode (pub.withOracles fs hash).ops proof = .ok (messages, rest))
     (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
     {eLast : Rq Common.terminal.innerDegree}
-    (last : Last30 (E := E) (pub.withOracles fs hash).sealed proof messages tLast eLast) :
+    (last : Last30 (E := E) (pub.withOracles fs hash) proof messages tLast eLast) :
     Sum.inr (strOf (eInput eLast) ((size_eInput_terminal eLast).trans_le
         (Nat.le_trans (by decide) fits))) ∈ (verifierRun pub proof).trace fs hash ∧
       Sum.inr (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈

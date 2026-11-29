@@ -150,12 +150,11 @@ section Equal
 
 variable {L B C S D : ℕ}
 
-/-- The public input of the verifier of the experiment without the setup prefix of the caller:
-the public input of `resolveAt` with the answers of the table and the digest of `hash`. -/
-theorem sealed_withOracles (pub : Public) (fs : Sponge.Base L B C → Sponge.Y S C)
+/-- The public input of the verifier of the experiment: the public input of `resolveAt` with the answers of the table and the digest of `hash`. -/
+theorem withOracles_reideal (pub : Public) (fs : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32) :
-    (pub.withOracles fs hash).sealed =
-      ((pub.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))).withDigest
+    (pub.withOracles fs hash) =
+      ((pub.withSponge Duplex.empty).reideal (some (answerOf fs))).withDigest
         (digestOf hash) :=
   rfl
 
@@ -450,16 +449,16 @@ one input for each digest: each wire message `wires … k` is the page `page …
 run with the last blocks. -/
 theorem wires_eq {pubV : Public} (layout : M.Fits pubV.layout)
     {fs : Sponge.Base L B C → Sponge.Y S C} {hash : Sponge.Str D → Bytes 32} {proof : ByteArray}
-    (accepted : verifyProof (pubV.withOracles fs hash) proof = .verdict .accept)
+    (accepted : verifyOpen (pubV.withOracles fs hash) proof = .verdict .accept)
     {messages : Array Message} {rest : ℕ}
-    (decoded : decode (pubV.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (decoded : decode (pubV.withOracles fs hash).ops proof = .ok (messages, rest))
     (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
     {eLast : Rq Common.terminal.innerDegree}
-    (last : M.Last (pubV.withOracles fs hash).sealed proof messages tLast eLast)
+    (last : M.Last (pubV.withOracles fs hash) proof messages tLast eLast)
     {answered : List ((Sponge.Base L B C × Sponge.Y S C) ⊕ (Sponge.Str D × Bytes 32))}
     (answers : ∀ base value, Sum.inl (base, value) ∈ answered → value = fs base)
     (asked : ∀ j, j < M.n → ∀ base : Sponge.Base L B C,
-      base.events = M.eventsAt (pubV.withOracles fs hash).sealed proof messages j →
+      base.events = M.eventsAt (pubV.withOracles fs hash) proof messages j →
         ∃ value, Sum.inl (base, value) ∈ answered)
     {record : List (Sponge.Str D × Bytes 32)}
     (tListed : (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits),
@@ -470,14 +469,14 @@ theorem wires_eq {pubV : Public} (layout : M.Fits pubV.layout)
         ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits)))) ∈ record)
     (single : ∀ a b d, (a, d) ∈ record → (b, d) ∈ record → a = b)
     (result : Result) (cache : Store) (k : ℕ) :
-    M.wires (pubV.withSponge Duplex.empty).sealed
+    M.wires (pubV.withSponge Duplex.empty)
         (((proof, result), answered), cache, record) k =
-      M.page (pubV.withOracles fs hash).sealed proof messages tLast eLast k := by
+      M.page (pubV.withOracles fs hash) proof messages tLast eLast k := by
   obtain ⟨-, -, none_⟩ := replay_of_accepted pubV proof fs hash accepted decoded
   have whole := (replay_none_iff _ _ _ _).mp none_
-  have ranV := ((verifyProof_accept_iff _ _).mp accepted).2
+  have ranV := ((verifyOpen_accept_iff _ _).mp accepted).2
   have same : ∀ j, j < M.n → ∀ base : Sponge.Base L B C,
-      base.events = M.eventsAt (pubV.withOracles fs hash).sealed proof messages j →
+      base.events = M.eventsAt (pubV.withOracles fs hash) proof messages j →
         fs base = logTable answered base :=
     fun j lt base events => (logTable_eq answers (asked j lt base events)).symm
   have tPair := recordOf_listed _ tListed single
@@ -485,22 +484,22 @@ theorem wires_eq {pubV : Public} (layout : M.Fits pubV.layout)
   rw [← digestOf_short hash ((size_tInput_terminal tLast).trans_le fits)] at tPair
   rw [← digestOf_short hash ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits))]
     at ePair
-  have names : messagesOf (pubV.withSponge Duplex.empty).sealed.ops proof = messages :=
+  have names : messagesOf (pubV.withSponge Duplex.empty).ops proof = messages :=
     messagesOf_decoded decoded
-  rw [sealed_withOracles] at whole ranV same last ⊢
-  have core := M.stagePage_found (pub := (pubV.withSponge Duplex.empty).sealed.reideal
+  rw [withOracles_reideal] at whole ranV same last ⊢
+  have core := M.stagePage_found (pub := (pubV.withSponge Duplex.empty).reideal
     (some (answerOf fs))) layout (digestOf hash) ranV whole rfl rfl last same tPair.1 tPair.2
     ePair.1 ePair.2 k
   rw [Public.reideal_reideal] at core
-  show M.page ((pubV.withSponge Duplex.empty).sealed.reideal
+  show M.page ((pubV.withSponge Duplex.empty).reideal
       (some (answerOf (logTable answered)))) proof
-      (messagesOf (pubV.withSponge Duplex.empty).sealed.ops proof)
-      (tFound (recordOf record) (M.tDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal
+      (messagesOf (pubV.withSponge Duplex.empty).ops proof)
+      (tFound (recordOf record) (M.tDigestAt ((pubV.withSponge Duplex.empty).reideal
         (some (answerOf (logTable answered)))) proof
-        (messagesOf (pubV.withSponge Duplex.empty).sealed.ops proof) (M.n - 1)))
-      (eFound (recordOf record) (M.eDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal
+        (messagesOf (pubV.withSponge Duplex.empty).ops proof) (M.n - 1)))
+      (eFound (recordOf record) (M.eDigestAt ((pubV.withSponge Duplex.empty).reideal
         (some (answerOf (logTable answered)))) proof
-        (messagesOf (pubV.withSponge Duplex.empty).sealed.ops proof) (M.n - 1))) k = _
+        (messagesOf (pubV.withSponge Duplex.empty).ops proof) (M.n - 1))) k = _
   rw [names]
   exact core
 
@@ -510,14 +509,14 @@ base of each stage is a query of the verifier, and the digest inputs of the two 
 queries of the verifier. -/
 theorem wires_guard {pubV : Public} (layout : M.Fits pubV.layout)
     {fs : Sponge.Base L B C → Sponge.Y S C} {hash : Sponge.Str D → Bytes 32} {proof : ByteArray}
-    (accepted : verifyProof (pubV.withOracles fs hash) proof = .verdict .accept)
+    (accepted : verifyOpen (pubV.withOracles fs hash) proof = .verdict .accept)
     {messages : Array Message} {rest : ℕ}
-    (decoded : decode (pubV.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (decoded : decode (pubV.withOracles fs hash).ops proof = .ok (messages, rest))
     (fits : 4128 ≤ D) {tLast : ℕ → Rq Common.terminal.innerDegree}
     {eLast : Rq Common.terminal.innerDegree}
-    (last : M.Last (pubV.withOracles fs hash).sealed proof messages tLast eLast) :
+    (last : M.Last (pubV.withOracles fs hash) proof messages tLast eLast) :
     (∀ j, j < M.n → ∀ base : Sponge.Base L B C,
-      base.events = M.eventsAt (pubV.withOracles fs hash).sealed proof messages j →
+      base.events = M.eventsAt (pubV.withOracles fs hash) proof messages j →
         Sum.inl base ∈ (verifierRun pubV proof).trace fs hash) ∧
       Sum.inr (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈
         (verifierRun pubV proof).trace fs hash ∧

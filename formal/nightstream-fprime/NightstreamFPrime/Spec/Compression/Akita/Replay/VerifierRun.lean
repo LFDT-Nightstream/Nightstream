@@ -5,7 +5,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.DigestFree
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinBound
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Resolve
 
-/-! The byte verifier `verifyProof` as an algorithm with the two oracles of the experiment: the
+/-! The byte verifier `verifyOpen` as an algorithm with the two oracles of the experiment: the
 finite ideal sponge and the digest oracle (Akita revision `d50f700`; ePrint 2026/1983, revision of
 2026-11-23, Section 8.2 `[KECCAK]` and Lemma 10.47; `Akita/Digest.lean`, `Digest.Run`;
 `Replay/Simulate.lean`; `Replay/SpongeModel.lean`; `docs/akita-work/w21/design.md`, sections 2
@@ -22,9 +22,11 @@ and 5).
   base of the query of the step (`asks`), when this base is in the bounds of the key types and
   has no answer yet. At the terminal it asks the digest oracle for `eBytes` and then `tBytes`.
   Each step runs with the answers of the queries.
-- `verifierRun pub proof` is the verifier: the checks of the statement, the script, the decoding
-  of the proof, and then `Verifier.go`. `verifierRun_eval`: for each table `fs` of the sponge and
-  each table `hash` of the digest, its output is `verifyProof` with the sponge `Sponge.spongeOf fs`
+- `verifyOpen pub proof` is the verifier that reads the setup array of the public input, and
+  `verifyProof pub` is `verifyOpen pub.sealed` (`verifyProof_eq_open`).
+- `verifierRun pub proof` is this verifier as an algorithm: the checks of the statement, the
+  script, the decoding of the proof, and then `Verifier.go`. `verifierRun_eval`: for each table `fs` of the sponge and
+  each table `hash` of the digest, its output is `verifyOpen` with the sponge `Sponge.spongeOf fs`
   and the digest `digestOf hash`. This holds for each layout.
 - `Verifier.askCount` and `Verifier.digestCount` count the queries on the operations of a script,
   and `verifierRun_bound` is the bound: one sponge query for each work, one for each draw that is
@@ -957,7 +959,27 @@ def outcomeOf (messages : Array Message) (rest : ℕ) (result : Except Stop Unit
   | .accept => if rest = 0 then .verdict .accept else .trailing
   | verdict => .verdict verdict
 
-/-- The byte verifier as an algorithm with the two oracles: the sponge table on the bases
+/-- The verifier that reads the setup array of the public input: the checks of the statement
+(`Public.shaped`), and then `runProof` on `pub` itself. The replay reads a setup prefix of at
+most `pub.setup.size` elements from `pub.setup`, and a longer prefix from `pub.seed`
+(`Public.setupFor`). `verifyProof pub` is `verifyOpen pub.sealed`. -/
+def verifyOpen (pub : Public) (proof : ByteArray) : Outcome :=
+  if pub.shaped then runProof pub proof else .verdict (.reject 0 "statement")
+
+/-- `verifyProof` is `verifyOpen` without the setup array of the caller. -/
+theorem verifyProof_eq_open (pub : Public) (proof : ByteArray) :
+    verifyProof pub proof = verifyOpen pub.sealed proof :=
+  rfl
+
+/-- `verifyOpen` accepts exactly when the statement has the shape of the schedule row and
+`runProof` accepts. -/
+theorem verifyOpen_accept_iff (pub : Public) (proof : ByteArray) :
+    verifyOpen pub proof = .verdict .accept ↔
+      pub.shaped = true ∧ runProof pub proof = .verdict .accept := by
+  unfold verifyOpen
+  cases pub.shaped <;> simp
+
+/-- The verifier `verifyOpen` as an algorithm with the two oracles: the sponge table on the bases
 `Base L B C`, and the digest table on the strings of at most `D` bytes. -/
 noncomputable def verifierRun (pub : Public) (proof : ByteArray) :
     Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Outcome :=
@@ -968,7 +990,7 @@ noncomputable def verifierRun (pub : Public) (proof : ByteArray) :
         match decode ops proof with
         | .error site => .done (.malformed site)
         | .ok (messages, rest) =>
-            (go pub.sealed proof messages ops.zipIdx.toList
+            (go pub proof messages ops.zipIdx.toList
               (channelStart (pub.withSponge Duplex.empty)) (fun _ _ _ => 0) []).map
               (outcomeOf messages rest)
   else .done (.verdict (.reject 0 "statement"))
@@ -990,25 +1012,25 @@ the answers of `fs`. -/
 theorem runFrom_spongeOf (pub : Public) (proof : ByteArray) (messages : Array Message)
     (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32)
     (l : List (Op × ℕ)) :
-    runFrom (pub.withOracles fs hash).sealed proof messages l
-        (channelStart (pub.withOracles fs hash).sealed) =
-      runFrom (pub.sealed.withDigest (digestOf hash)) proof messages l
+    runFrom (pub.withOracles fs hash) proof messages l
+        (channelStart (pub.withOracles fs hash)) =
+      runFrom (pub.withDigest (digestOf hash)) proof messages l
         (reideal (channelStart (pub.withSponge Duplex.empty)) (some (answerOf fs))) := by
-  have start : channelStart (pub.withOracles fs hash).sealed =
+  have start : channelStart (pub.withOracles fs hash) =
       reideal (channelStart (pub.withSponge Duplex.empty)) (some (answerOf fs)) :=
     congrArg (fun d => (⟨d, 0, {}, {}, {}, {}⟩ : Replayer))
       (channel_reideal pub.session pub.descriptor Duplex.empty (some (answerOf fs)))
   rw [start]
-  exact runFrom_withSponge (pub.sealed.withDigest (digestOf hash)) proof messages
+  exact runFrom_withSponge (pub.withDigest (digestOf hash)) proof messages
     (spongeOf fs) _ _
 
-/-- The output of `verifierRun` for the tables `fs` and `hash` is the outcome of `verifyProof`
+/-- The output of `verifierRun` for the tables `fs` and `hash` is the outcome of `verifyOpen`
 with the sponge of `fs` and the digest of `hash`. -/
 theorem verifierRun_eval (pub : Public) (proof : ByteArray) (fs : Sponge.Base L B C → Sponge.Y S C)
     (hash : Sponge.Str D → Bytes 32) :
     (verifierRun pub proof).eval fs hash =
-      verifyProof ((pub.withSponge (spongeOf fs)).withDigest (digestOf hash)) proof := by
-  unfold verifierRun verifyProof
+      verifyOpen ((pub.withSponge (spongeOf fs)).withDigest (digestOf hash)) proof := by
+  unfold verifierRun verifyOpen
   have shaped : ((pub.withSponge (spongeOf fs)).withDigest (digestOf hash)).shaped =
       pub.shaped := rfl
   rw [shaped]
@@ -1018,8 +1040,8 @@ theorem verifierRun_eval (pub : Public) (proof : ByteArray) (fs : Sponge.Base L 
       simp only [↓reduceIte]
       unfold runProof
       have scripted :
-          script ((pub.withSponge (spongeOf fs)).withDigest (digestOf hash)).sealed.layout
-          ((pub.withSponge (spongeOf fs)).withDigest (digestOf hash)).sealed.plan =
+          script ((pub.withSponge (spongeOf fs)).withDigest (digestOf hash)).layout
+          ((pub.withSponge (spongeOf fs)).withDigest (digestOf hash)).plan =
             script pub.layout pub.plan := rfl
       rw [scripted]
       cases script pub.layout pub.plan with
@@ -1032,7 +1054,7 @@ theorem verifierRun_eval (pub : Public) (proof : ByteArray) (fs : Sponge.Base L 
           | ok result =>
               obtain ⟨messages, rest⟩ := result
               dsimp only
-              rw [Digest.Run.eval_map, eval_go pub.sealed proof messages fs hash _ _ _ []
+              rw [Digest.Run.eval_map, eval_go pub proof messages fs hash _ _ _ []
                 (fun _ member => absurd member List.not_mem_nil)]
               unfold verdict
               rw [replay_stop]
@@ -1047,7 +1069,7 @@ theorem verifierRun_trace (pub : Public) (proof : ByteArray)
     (scripted : script pub.layout pub.plan = .ok ops)
     (decoded : decode ops proof = .ok (messages, rest)) :
     (verifierRun pub proof).trace fs hash =
-      (go (D := D) pub.sealed proof messages ops.zipIdx.toList
+      (go (D := D) pub proof messages ops.zipIdx.toList
         (channelStart (pub.withSponge Duplex.empty)) (fun _ _ _ => 0) []).trace fs hash := by
   unfold verifierRun
   rw [ite_eq_left shaped]
@@ -1062,12 +1084,12 @@ variable (pub : Public) (proof : ByteArray) (fs : Sponge.Base L B C → Sponge.Y
   (decoded : decode ops proof = .ok (messages, rest)) {c : ℕ}
 
 theorem go_cut {op : Op} (at_ : ops[c]? = some op)
-    (ran : (runFrom (pub.withOracles fs hash).sealed proof messages (ops.zipIdx.toList.take c)
-      (channelStart (pub.withOracles fs hash).sealed)).1 = .ok ()) :
+    (ran : (runFrom (pub.withOracles fs hash) proof messages (ops.zipIdx.toList.take c)
+      (channelStart (pub.withOracles fs hash))).1 = .ok ()) :
     ops.zipIdx.toList = ops.zipIdx.toList.take c ++ (op, c) :: ops.zipIdx.toList.drop (c + 1) ∧
-      runFrom (pub.sealed.withDigest (digestOf hash)) proof messages (ops.zipIdx.toList.take c)
+      runFrom (pub.withDigest (digestOf hash)) proof messages (ops.zipIdx.toList.take c)
           (reideal (channelStart (pub.withSponge Duplex.empty)) (some (answerOf fs))) =
-        (.ok (), stateBefore (pub.withOracles fs hash).sealed proof messages ops c) := by
+        (.ok (), stateBefore (pub.withOracles fs hash) proof messages ops c) := by
   refine ⟨?_, ?_⟩
   · conv_lhs => rw [← List.take_append_drop (c + 1) ops.zipIdx.toList, take_succ_zipIdx ops at_]
     rw [List.append_assoc]
@@ -1080,33 +1102,33 @@ include shaped scripted decoded
 /-- The base of the query of an operation of the script, after a run with no stop of the
 operations before it, is a query of `verifierRun`. -/
 theorem verifierRun_asked {op : Op} (at_ : ops[c]? = some op)
-    (ran : (runFrom (pub.withOracles fs hash).sealed proof messages (ops.zipIdx.toList.take c)
-      (channelStart (pub.withOracles fs hash).sealed)).1 = .ok ())
+    (ran : (runFrom (pub.withOracles fs hash) proof messages (ops.zipIdx.toList.take c)
+      (channelStart (pub.withOracles fs hash))).1 = .ok ())
     {base : Sponge.Base L B C}
     (asked : baseOf L B C S (asks proof messages
-      (stateBefore (pub.withOracles fs hash).sealed proof messages ops c) op) = some base) :
+      (stateBefore (pub.withOracles fs hash) proof messages ops c) op) = some base) :
     Sum.inl base ∈ (verifierRun pub proof).trace fs hash := by
   obtain ⟨cut, before⟩ := go_cut pub proof fs hash at_ ran
   rw [verifierRun_trace pub proof fs hash shaped scripted decoded, cut]
-  exact (go_asked_later pub.sealed proof messages fs hash _ (op, c) _ _ _ []
+  exact (go_asked_later pub proof messages fs hash _ (op, c) _ _ _ []
     (fun _ member => absurd member List.not_mem_nil) before asked).resolve_left
     List.not_mem_nil
 
 /-- The bytes of the two last blocks of the terminal of the script, after a run with no stop of
 the operations before it, are queries of `verifierRun` when they have at most `D` bytes. -/
 theorem verifierRun_digests {level : ℕ} (at_ : ops[c]? = some (.terminal level))
-    (ran : (runFrom (pub.withOracles fs hash).sealed proof messages (ops.zipIdx.toList.take c)
-      (channelStart (pub.withOracles fs hash).sealed)).1 = .ok ())
+    (ran : (runFrom (pub.withOracles fs hash) proof messages (ops.zipIdx.toList.take c)
+      (channelStart (pub.withOracles fs hash))).1 = .ok ())
     {blocks : Array Fq × List (Array Fq)}
-    (found : blocksIn pub.sealed
-      (stateBefore (pub.withOracles fs hash).sealed proof messages ops c) level = some blocks) :
+    (found : blocksIn pub
+      (stateBefore (pub.withOracles fs hash) proof messages ops c) level = some blocks) :
     (∀ short, Sum.inr (strOf (eBytes pub.layout.terminal.shape blocks.1) short) ∈
       (verifierRun pub proof).trace fs hash) ∧
     ∀ short, Sum.inr (strOf (tBytes pub.layout.terminal.shape blocks.2) short) ∈
       (verifierRun pub proof).trace fs hash := by
   obtain ⟨cut, before⟩ := go_cut pub proof fs hash at_ ran
   rw [verifierRun_trace pub proof fs hash shaped scripted decoded, cut]
-  exact go_digests_later pub.sealed proof messages fs hash _ c level _ _ _ []
+  exact go_digests_later pub proof messages fs hash _ c level _ _ _ []
     (fun _ member => absurd member List.not_mem_nil) before found
 
 end Queries
@@ -1132,7 +1154,7 @@ theorem verifierRun_bound (pub : Public) (proof : ByteArray) {queries digests : 
             obtain ⟨messages, rest⟩ := result
             dsimp only
             obtain ⟨positive, few, fewDigests⟩ := counts ops scripted
-            exact ((bound_go pub.sealed proof messages _ _ _ [] false positive
+            exact ((bound_go pub proof messages _ _ _ [] false positive
               fun on => Bool.noConfusion on).mono few fewDigests).map _
   · exact .done _ _ _
 

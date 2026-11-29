@@ -281,24 +281,24 @@ variable {L B C S D : ℕ} {pubV : Public} {proof : ByteArray} {messages : Array
 the model, and the events before the squeeze of the work of each stage `k < n` of the run of
 the verifier are the events of the stage `k` of the proof for the answers of the table `fs`. -/
 theorem stage_of_accepted (layout : M.Fits pubV.layout)
-    (accepted : verifyProof (pubV.withOracles fs hash) proof = .verdict .accept) {rest : ℕ}
-    (decoded : decode (pubV.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (accepted : verifyOpen (pubV.withOracles fs hash) proof = .verdict .accept) {rest : ℕ}
+    (decoded : decode (pubV.withOracles fs hash).ops proof = .ok (messages, rest))
     {k : ℕ} (inside : k < M.n) :
-    M.Bits (pubV.withSponge Duplex.empty).sealed ∧
-      M.Stage ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs)))
-        (M.eventsAt (pubV.withOracles fs hash).sealed proof messages k) k proof messages := by
+    M.Bits (pubV.withSponge Duplex.empty) ∧
+      M.Stage ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs)))
+        (M.eventsAt (pubV.withOracles fs hash) proof messages k) k proof messages := by
   obtain ⟨-, scripted, none_⟩ := replay_of_accepted pubV proof fs hash accepted decoded
   have ran := (replay_none_iff _ _ _ _).mp none_
-  have bits : M.Bits (pubV.withOracles fs hash).sealed := M.bits_of_scripted layout scripted
+  have bits : M.Bits (pubV.withOracles fs hash) := M.bits_of_scripted layout scripted
   have upto := runFrom_take_ok _ proof messages _
-    (M.stageIndex (pubV.withOracles fs hash).sealed k) _ ran
-  have layoutR : M.Fits (((pubV.withSponge Duplex.empty).sealed.reideal
+    (M.stageIndex (pubV.withOracles fs hash) k) _ ran
+  have layoutR : M.Fits (((pubV.withSponge Duplex.empty).reideal
       (some (answerOf fs)))).layout := layout
-  have stage : M.Stage (((pubV.withSponge Duplex.empty).sealed.reideal
+  have stage : M.Stage (((pubV.withSponge Duplex.empty).reideal
       (some (answerOf fs))).withDigest (digestOf hash))
-      (M.eventsAt (pubV.withOracles fs hash).sealed proof messages k) k proof messages :=
+      (M.eventsAt (pubV.withOracles fs hash) proof messages k) k proof messages :=
     ⟨inside, ⟨rest, decoded⟩, upto, rfl⟩
-  exact ⟨bits, (M.stage_withDigest ((pubV.withSponge Duplex.empty).sealed.reideal
+  exact ⟨bits, (M.stage_withDigest ((pubV.withSponge Duplex.empty).reideal
     (some (answerOf fs))) (digestOf hash) layoutR _ k proof messages).mp stage⟩
 
 end Hit
@@ -320,33 +320,33 @@ the work of each stage `k ≥ tFirst` has the bytes of the table `hash` at the d
 last block of `t`, and the digest of each stage `k ≥ (n - 1)` has those at the digest input of the
 last block of `e`. -/
 theorem digestAt_hash (layout : M.Fits pubV.layout)
-    (accepted : verifyProof (pubV.withOracles fs hash) proof = .verdict .accept)
+    (accepted : verifyOpen (pubV.withOracles fs hash) proof = .verdict .accept)
     (fits : 4128 ≤ D)
-    (last : M.Last (pubV.withOracles fs hash).sealed proof messages tLast eLast) :
+    (last : M.Last (pubV.withOracles fs hash) proof messages tLast eLast) :
     (∀ k, M.tFirst ≤ k →
-      M.tDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))) proof
+      M.tDigestAt ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs))) proof
           messages k =
         Bytes.array (hash (strOf (tInput Common.terminal tLast)
           ((size_tInput_terminal tLast).trans_le fits)))) ∧
       ∀ k, (M.n - 1) ≤ k →
-        M.eDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))) proof
+        M.eDigestAt ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs))) proof
             messages k =
           Bytes.array (hash (strOf (eInput eLast)
             ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits)))) := by
-  have ran := ((verifyProof_accept_iff _ _).mp accepted).2
-  have layoutA : M.Fits ((pubV.withOracles fs hash).sealed).layout := layout
-  have layoutR : M.Fits (((pubV.withSponge Duplex.empty).sealed.reideal
+  have ran := ((verifyOpen_accept_iff _ _).mp accepted).2
+  have layoutA : M.Fits ((pubV.withOracles fs hash)).layout := layout
+  have layoutR : M.Fits (((pubV.withSponge Duplex.empty).reideal
       (some (answerOf fs)))).layout := layout
-  have digestA : (pubV.withOracles fs hash).sealed.digest = digestOf hash := rfl
-  have tA : ∀ k, M.tDigestAt (pubV.withOracles fs hash).sealed proof messages k =
-      M.tDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))) proof
+  have digestA : (pubV.withOracles fs hash).digest = digestOf hash := rfl
+  have tA : ∀ k, M.tDigestAt (pubV.withOracles fs hash) proof messages k =
+      M.tDigestAt ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs))) proof
         messages k := fun k =>
-    M.tDigestAt_withDigest ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs)))
+    M.tDigestAt_withDigest ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs)))
       (digestOf hash) proof messages layoutR k
-  have eA : ∀ k, M.eDigestAt (pubV.withOracles fs hash).sealed proof messages k =
-      M.eDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))) proof
+  have eA : ∀ k, M.eDigestAt (pubV.withOracles fs hash) proof messages k =
+      M.eDigestAt ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs))) proof
         messages k := fun k =>
-    M.eDigestAt_withDigest ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs)))
+    M.eDigestAt_withDigest ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs)))
       (digestOf hash) proof messages layoutR k
   obtain ⟨t, e⟩ := M.digest_of_last layoutA ran last
   refine ⟨fun k late => ?_, fun k late => ?_⟩
@@ -363,19 +363,19 @@ oracle for the last block of `t` is in the digest positions of the key of each s
 `tFirst ≤ k < n`, and the answer for the last block of `e` is in those of the key of the stage
 (n - 1). -/
 theorem positions_hit (layout : M.Fits pubV.layout)
-    (accepted : verifyProof (pubV.withOracles fs hash) proof = .verdict .accept) {rest : ℕ}
-    (decoded : decode (pubV.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (accepted : verifyOpen (pubV.withOracles fs hash) proof = .verdict .accept) {rest : ℕ}
+    (decoded : decode (pubV.withOracles fs hash).ops proof = .ok (messages, rest))
     (fits : 4128 ≤ D)
-    (last : M.Last (pubV.withOracles fs hash).sealed proof messages tLast eLast)
+    (last : M.Last (pubV.withOracles fs hash) proof messages tLast eLast)
     {k : ℕ} (inside : k < M.n) {base : Sponge.Base L B C}
-    (events : base.events = M.eventsAt (pubV.withOracles fs hash).sealed proof messages k) :
+    (events : base.events = M.eventsAt (pubV.withOracles fs hash) proof messages k) :
     (M.tFirst ≤ k →
       hash (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈
-        M.positions (D := D) (pubV.withSponge Duplex.empty).sealed fs (.inl base)) ∧
+        M.positions (D := D) (pubV.withSponge Duplex.empty) fs (.inl base)) ∧
       ((M.n - 1) ≤ k →
         hash (strOf (eInput eLast)
             ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits))) ∈
-          M.positions (D := D) (pubV.withSponge Duplex.empty).sealed fs (.inl base)) := by
+          M.positions (D := D) (pubV.withSponge Duplex.empty) fs (.inl base)) := by
   obtain ⟨bits, stage⟩ := M.stage_of_accepted layout accepted decoded inside
   rw [← events] at stage
   obtain ⟨t, e⟩ := M.digestAt_hash layout accepted fits last
@@ -393,15 +393,15 @@ event for `positions`, the record has the digest input of the last block of `t` 
 `tFirst ≤ k` and that of the last block of `e` for `(n - 1) ≤ k`, each with the digest of the proof,
 and no other input with this digest. -/
 theorem record_of_fresh {Output : Type} (layout : M.Fits pubV.layout)
-    (accepted : verifyProof (pubV.withOracles fs hash) proof = .verdict .accept) {rest : ℕ}
-    (decoded : decode (pubV.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (accepted : verifyOpen (pubV.withOracles fs hash) proof = .verdict .accept) {rest : ℕ}
+    (decoded : decode (pubV.withOracles fs hash).ops proof = .ok (messages, rest))
     (fits : 4128 ≤ D)
-    (last : M.Last (pubV.withOracles fs hash).sealed proof messages tLast eLast)
+    (last : M.Last (pubV.withOracles fs hash) proof messages tLast eLast)
     {k : ℕ} (inside : k < M.n) {base : Sponge.Base L B C}
-    (events : base.events = M.eventsAt (pubV.withOracles fs hash).sealed proof messages k)
+    (events : base.events = M.eventsAt (pubV.withOracles fs hash) proof messages k)
     {run : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Output}
     (unique : ¬ Digest.Run.Collided fs hash run)
-    (fresh : ¬ Digest.Run.Guessed fs (M.positions (pubV.withSponge Duplex.empty).sealed fs)
+    (fresh : ¬ Digest.Run.Guessed fs (M.positions (pubV.withSponge Duplex.empty) fs)
       hash run)
     (tAsked : Sum.inr (strOf (tInput Common.terminal tLast)
       ((size_tInput_terminal tLast).trans_le fits)) ∈ run.trace fs hash)
@@ -411,18 +411,18 @@ theorem record_of_fresh {Output : Type} (layout : M.Fits pubV.layout)
     (parts : run.trace fs hash = pre ++ Sum.inl base :: post) :
     (M.tFirst ≤ k →
       (tInput Common.terminal tLast,
-          M.tDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))) proof
+          M.tDigestAt ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs))) proof
             messages k) ∈ recordOf (Simulate.recorded hash pre) ∧
         ∀ input,
-          (input, M.tDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal
+          (input, M.tDigestAt ((pubV.withSponge Duplex.empty).reideal
             (some (answerOf fs))) proof messages k) ∈ recordOf (Simulate.recorded hash pre) →
           input = tInput Common.terminal tLast) ∧
       ((M.n - 1) ≤ k →
         (eInput eLast,
-            M.eDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal (some (answerOf fs))) proof
+            M.eDigestAt ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs))) proof
               messages k) ∈ recordOf (Simulate.recorded hash pre) ∧
           ∀ input,
-            (input, M.eDigestAt ((pubV.withSponge Duplex.empty).sealed.reideal
+            (input, M.eDigestAt ((pubV.withSponge Duplex.empty).reideal
               (some (answerOf fs))) proof messages k) ∈ recordOf (Simulate.recorded hash pre) →
             input = eInput eLast) := by
   obtain ⟨tHit, eHit⟩ := M.positions_hit layout accepted decoded fits last inside events

@@ -13,12 +13,12 @@ sections 2 and 8; `Replay/SimulateDeps.lean`, `Replay/SoundModel.lean`, `Replay/
   of `run`: `eval_closed`, `closed_named` and `closed_alike` (the hypothesis `alike` of
   `Simulate.oracleDeps_closed_bad_le` of `Replay/SoundCount.lean`, for positions that read
   `H_FS` at the named keys).
-- `game pub adversary`: the adversary gives the proof bytes, then `verifierRun` reads them.
+- `openGame pub adversary`: the adversary gives the proof bytes, then `verifierRun` reads them.
   `game_eval`, `game_trace`. This definition has no schedule. `Script.game_bound`: `Q + n`
   sponge queries and `Q_dig + 2` digest queries.
 - `Model.simulate_law`: for a uniform table, a uniform `aux` and a uniform digest function, the
   output of a run in the recording prover has the law of its output with a uniform sponge.
-  `Model.game_law` is this law for the acceptance of `verifyProof`.
+  `Model.game_law` is this law for the acceptance of `verifyOpen`.
 - `Model.oracle_law`: the table of the sponge that the algorithm sees has the law of a uniform
   table. -/
 
@@ -261,29 +261,38 @@ variable {L B C S D : ℕ}
 
 /-- The run of the experiment: the adversary gives the proof bytes, then the verifier reads them
 with the same two oracles. The output has the bytes and the result of the verifier. -/
-noncomputable def game (pub : Public)
+noncomputable def openGame (pub : Public)
     (adversary : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32)
       ByteArray) :
     Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32)
       (ByteArray × Outcome) :=
   adversary.bind fun proof => (verifierRun pub proof).map fun outcome => (proof, outcome)
 
+/-- The run of the experiment for the verifier `verifyProof`, which reads its setup from the seed
+only: `openGame` without the setup array of the caller. -/
+noncomputable def game (pub : Public)
+    (adversary : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32)
+      ByteArray) :
+    Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32)
+      (ByteArray × Outcome) :=
+  openGame pub.sealed adversary
+
 variable (pub : Public)
   (adversary : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) ByteArray)
   (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32)
 
 /-- The output of the run of the experiment: the bytes of the adversary and the result of
-`verifyProof` on them, with the sponge of `fs` and the digest function of `hash`. -/
+`verifyOpen` on them, with the sponge of `fs` and the digest function of `hash`. -/
 theorem game_eval :
-    (game pub adversary).eval fs hash =
-      (adversary.eval fs hash, verifyProof (pub.withOracles fs hash) (adversary.eval fs hash)) := by
-  unfold game
+    (openGame pub adversary).eval fs hash =
+      (adversary.eval fs hash, verifyOpen (pub.withOracles fs hash) (adversary.eval fs hash)) := by
+  unfold openGame
   rw [Digest.Run.eval_bind, Digest.Run.eval_map, verifierRun_eval]
 
 theorem game_trace :
-    (game pub adversary).trace fs hash =
+    (openGame pub adversary).trace fs hash =
       adversary.trace fs hash ++ (verifierRun pub (adversary.eval fs hash)).trace fs hash := by
-  unfold game
+  unfold openGame
   rw [Digest.Run.trace_bind, Digest.Run.trace_map]
 
 end Game
@@ -297,7 +306,7 @@ variable (M : Script) {L B C S D : ℕ} {pub : Public}
 queries, for an adversary with at most `Q` and `Q_dig`. -/
 theorem game_bound (layout : M.Fits pub.layout)
     {queries digests : ℕ} (bounded : adversary.Bound queries digests) :
-    (game pub adversary).Bound (queries + M.n) (digests + 2) :=
+    (openGame pub adversary).Bound (queries + M.n) (digests + 2) :=
   bounded.bind fun proof => (M.verifierRun_bound pub proof layout).map _
 
 end Script
@@ -343,13 +352,13 @@ theorem game_law (erased : pub.ops.toList.map Op.erase = skeleton M.base)
         𝔼 hash : Sponge.Str D → Bytes 32,
         (if (Simulate.simulateDeps (M.resolveAt total pub) (deps S)
           (M.phiAt blocks) table aux hash
-          (game pubV adversary) (fun _ => none) []).1.2 = .verdict .accept
+          (openGame pubV adversary) (fun _ => none) []).1.2 = .verdict .accept
           then (1 : ℝ) else 0) =
       𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
-        (if verifyProof (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
+        (if verifyOpen (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
           then (1 : ℝ) else 0) := by
   rw [M.simulate_law blocks erased bits long
-    (game pubV adversary) fun _ output => if output.2 = .verdict .accept then (1 : ℝ) else 0]
+    (openGame pubV adversary) fun _ output => if output.2 = .verdict .accept then (1 : ℝ) else 0]
   simp only [game_eval]
 
 /-- The table of the sponge that the algorithm sees in the recording prover of the schedule has

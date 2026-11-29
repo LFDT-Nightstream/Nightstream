@@ -38,3 +38,4 @@ import NightstreamFPrime.Claims.AkitaSound30
 #audit_axioms NightstreamFPrime.Claims.AkitaSound30.key30_verify_sound
 #audit_axioms NightstreamFPrime.Claims.AkitaSound30.key30_verify_sound_real
 #audit_axioms NightstreamFPrime.Claims.AkitaSound30.key30_verify_law
+#audit_axioms NightstreamFPrime.Claims.AkitaSound30.key30_verify_output

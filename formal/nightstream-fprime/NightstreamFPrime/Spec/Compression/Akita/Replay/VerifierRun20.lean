@@ -1,66 +1,48 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.VerifierRun
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundModel
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SimulateDeps
+import NightstreamFPrime.Spec.Compression.Akita.Replay.StageMapsReadings
+import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStagePage
+import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDigest
+import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinConverseTerminal
 
-/-! The queries of the byte verifier `verifierRun` for `key20.aks` (Akita revision `d50f700`;
-ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]` and Lemma 10.47;
-`Replay/VerifierRun.lean`; `docs/akita-work/w21/design.md`, sections 2 and 5).
+/-! The instance of the interface `Model` of the game layer for `key20.aks`, and the queries of
+the byte verifier `verifierRun` for this schedule (Akita revision `d50f700`; ePrint 2026/1983,
+revision of 2026-11-23, Section 8.2 `[KECCAK]`, Theorem 10.17 and Lemma 10.47;
+`Replay/SoundModel.lean`, `Replay/VerifierRun.lean`; `docs/akita-work/w21/design.md`, sections 2
+and 5).
 
 - `askCount20` and `digestCount20`: the skeleton of `layout20` has 473 works, each draw directly
   after a work or a draw, and one terminal. `work_bits20`: no work of a script of `layout20` has
   zero bits.
-- `verifierRun_bound20`: for `layout20`, `verifierRun` has at most 473 queries of the sponge and
-  2 queries of the digest oracle.
-- `size_digestInput`, `size_eInput`, `size_tInput`: the bytes that the terminal hashes have a
-  closed size. For `Key20.terminal` they have 544 bytes (the last block of `e`) and 4128 bytes
-  (the last block of `t`): `size_eInput20`, `size_tInput20`. `size_eBytes` and `size_tBytes` are
-  these sizes for the blocks of the code (`lastBlocks`).
-- `lastBlocks_of_ok`: a terminal that accepts has last blocks. `lastBlocks_unique`: last blocks
-  that pass the checks (128) and (129) of the terminal are the last blocks of the code, so their
-  bytes are `eBytes` and `tBytes` of the blocks of the code.
-- `verifierRun_asked20`: for an accepted proof of `layout20`, the events before the work of each
-  stage `k < 473` are the events of a base, and this base is a query of `verifierRun`.
-- `verifierRun_bases20`: these 473 bases are the queries of `verifierRun` to the sponge, each
-  one time.
+- `skeleton20_quiet`, `skeleton20_start`, `skeleton20_quietLast`: in the skeleton of `layout20`,
+  no operation after the draws of a stage and before the next work, before the first work, and
+  after the draws of the last stage and before the terminal, is a work or a draw.
 - `verifierRun_digests20`: for an accepted proof of `layout20` and last blocks with `Last20`,
   `eInput eLast` and `tInput Key20.terminal tLast` are queries of `verifierRun`, when the digest
-  oracle takes 4128 bytes. -/
+  oracle takes 4128 bytes.
+- `page20_reideal`, `page20_withDigest`: a page reads the state before the work of its stage.
+- `verifyProof_bound20_guarded`: the bound of the extraction of `tower20` with a guard in the
+  event, for a prover with at most `Q` different queried keys of each stage.
+- `table20`, `pages20`, `Blocks20`, `Hyp20`, `model20`: the stage table of `layout20`, its pages,
+  the block maps, the hypotheses of the bound, and the instance of `Model`.
+- `verifierRun_bound20`, `verifierRun_asked20`, `verifierRun_bases20`: for `layout20`,
+  `verifierRun` has at most 473 queries of the sponge and 2 queries of the digest oracle, and
+  for an accepted proof its queries of the sponge are the bases of the 473 stages. -/
 
 set_option autoImplicit false
 
 namespace NightstreamFPrime.Spec.Compression.Akita.Replay
 
+open scoped BigOperators
 open NightstreamFPrime.Spec.Compression.Lib
 open NightstreamFPrime.Spec.Compression.Akita
+open NightstreamFPrime.Spec.Compression.Akita.Extract (Prefix Address wireAddress)
+open NightstreamFPrime.Spec.Checkpoint
+open NightstreamFPrime.Spec.RandomOracle (OracleComp)
 open Sponge (split answerOf spongeOf)
 open Replayer
 
 section Counts
-
-theorem isWork_erase (op : Op) : isWork op.erase = isWork op := by cases op <;> rfl
-
-theorem Op.isTerminal_erase (op : Op) : op.erase.isTerminal = op.isTerminal := by
-  cases op <;> rfl
-
-theorem Verifier.askCount_erase : ∀ (l : List (Op × ℕ)) (covered : Bool),
-    Verifier.askCount (l.map eraseAt) covered = Verifier.askCount l covered
-  | [], _ => rfl
-  | x :: l, covered => by
-      show (if isWork x.1.erase then Verifier.askCount (l.map eraseAt) true + 1
-        else if isDraw x.1.erase then
-          Verifier.askCount (l.map eraseAt) true + (if covered then 0 else 1)
-        else Verifier.askCount (l.map eraseAt) false) =
-        (if isWork x.1 then Verifier.askCount l true + 1
-        else if isDraw x.1 then Verifier.askCount l true + (if covered then 0 else 1)
-        else Verifier.askCount l false)
-      rw [isWork_erase, isDraw_erase, Verifier.askCount_erase l true,
-        Verifier.askCount_erase l false]
-
-theorem Verifier.digestCount_erase : ∀ l : List (Op × ℕ),
-    Verifier.digestCount (l.map eraseAt) = Verifier.digestCount l
-  | [] => rfl
-  | x :: l => by
-      show Verifier.digestCount (l.map eraseAt) + (if x.1.erase.isTerminal then 2 else 0) =
-        Verifier.digestCount l + (if x.1.isTerminal then 2 else 0)
-      rw [Op.isTerminal_erase, Verifier.digestCount_erase l]
 
 /-- The skeleton of `layout20` has 473 works, and each draw is directly after a work or a
 draw. -/
@@ -81,259 +63,391 @@ theorem work_bits20 {zMax rice : ℕ} {plan : Array Run} {ops : Array Op}
   rw [script_bits scripted, planBits20] at zero
   exact absurd (bits20_pos 0 zero) (by decide)
 
-variable {L B C S D : ℕ}
+/-- In the skeleton of `layout20`, the draws of the stage `k` end before the work of the stage
+`k + 1`, and no operation after them and before this work is a work or a draw. -/
+def quietFit20 (k : ℕ) : Bool :=
+  decide (workIndices20.getD k 0 + 1 + drawCount20 k ≤ workIndices20.getD (k + 1) 0) &&
+    ((sk20.take (workIndices20.getD (k + 1) 0)).drop
+      (workIndices20.getD k 0 + 1 + drawCount20 k)).all fun x => !isWork x.1 && !isDraw x.1
 
-/-- For `layout20`, the verifier has at most 473 queries of the sponge and 2 queries of the
-digest oracle. -/
-theorem verifierRun_bound20 (pub : Public) (proof : ByteArray) {zMax rice : ℕ}
-    (layout : pub.layout = layout20 zMax rice) :
-    (verifierRun (L := L) (B := B) (C := C) (S := S) (D := D) pub proof).Bound 473 2 := by
-  refine verifierRun_bound pub proof fun ops scripted => ?_
-  rw [layout] at scripted
-  have erased : ops.toList.map Op.erase = skeleton (layout20 0 0) := by
-    rw [script_erase scripted, skeleton20]
-  refine ⟨work_bits20 scripted, ?_, ?_⟩
-  · rw [← Verifier.askCount_erase, zipIdx_erase erased]
-    exact Nat.le_of_eq askCount20
-  · rw [← Verifier.digestCount_erase, zipIdx_erase erased]
-    exact Nat.le_of_eq digestCount20
+theorem skeleton20_quiet : (List.range 472).all quietFit20 = true := by decide +kernel
+
+/-- In the skeleton of `layout20`, no operation before the first work is a work or a draw. -/
+theorem skeleton20_start :
+    ((sk20.take (workIndices20.getD 0 0)).all fun x => !isWork x.1 && !isDraw x.1) = true := by
+  decide +kernel
+
+/-- In the skeleton of `layout20`, the draws of the stage 472 end before the terminal, and no
+operation after them and before the terminal is a work or a draw. -/
+theorem skeleton20_quietLast :
+    (decide (workIndices20.getD 472 0 + 1 + drawCount20 472 ≤ 1521) &&
+      ((sk20.take 1521).drop (workIndices20.getD 472 0 + 1 + drawCount20 472)).all
+        fun x => !isWork x.1 && !isDraw x.1) = true := by
+  decide +kernel
 
 end Counts
 
-section Sizes
+section Digests
 
-theorem size_foldl_bytes {α : Type} (g : α → ByteArray) (n : ℕ) :
-    ∀ (l : List α) (init : ByteArray), (∀ a ∈ l, (g a).size = n) →
-      (l.foldl (fun out a => out ++ g a) init).size = init.size + l.length * n
-  | [], _, _ => by simp
-  | a :: l, init, sized => by
-      rw [List.foldl_cons, size_foldl_bytes g n l _ fun x member =>
-        sized x (List.mem_cons_of_mem a member), ByteArray.size_append,
-        sized a List.mem_cons_self, List.length_cons]
-      ring
+variable {L B C S D : ℕ} (pub : Public) (proof : ByteArray)
+  (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) {zMax rice : ℕ}
+  {messages : Array Message} {rest : ℕ}
 
-theorem size_foldl_array {α β : Type} (g : α → Array β) (n : ℕ) :
-    ∀ (l : List α) (init : Array β), (∀ a ∈ l, (g a).size = n) →
-      (l.foldl (fun out a => out ++ g a) init).size = init.size + l.length * n
-  | [], _, _ => by simp
-  | a :: l, init, sized => by
-      rw [List.foldl_cons, size_foldl_array g n l _ fun x member =>
-        sized x (List.mem_cons_of_mem a member), Array.size_append,
-        sized a List.mem_cons_self, List.length_cons]
-      ring
+variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E]
 
-theorem Setup.size_littleEndian (count value : ℕ) :
-    (Setup.littleEndian count value).size = count := by
-  simp [Setup.littleEndian, ByteArray.size]
+/-- For an accepted proof of `layout20` and last blocks with `Last20`, the bytes that the
+terminal hashes for the two last blocks are queries of the verifier, when the digest oracle takes
+4128 bytes. -/
+theorem verifierRun_digests20 (layout : pub.layout = layout20 zMax rice)
+    (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
+    (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
+    (fits : 4128 ≤ D) {tLast : ℕ → Rq Key20.terminal.innerDegree}
+    {eLast : Rq Key20.terminal.innerDegree}
+    (last : Last20 (E := E) (pub.withOracles fs hash).sealed proof messages tLast eLast) :
+    Sum.inr (strOf (eInput eLast) ((size_eInput20 eLast).trans_le
+        (Nat.le_trans (by decide) fits))) ∈ (verifierRun pub proof).trace fs hash ∧
+      Sum.inr (strOf (tInput Key20.terminal tLast) ((size_tInput20 tLast).trans_le fits)) ∈
+        (verifierRun pub proof).trace fs hash := by
+  obtain ⟨-, scripted, -⟩ := replay_of_accepted pub proof fs hash accepted decoded
+  rw [layout] at scripted
+  obtain ⟨-, terminalAt, -⟩ := script20 scripted
+  obtain ⟨setup, eBlock, tBlock, z, expanded, decodedZ, found, eAsked, tAsked⟩ :=
+    verifierRun_blocks pub proof fs hash accepted decoded terminalAt
+  have power : 2 ^ Nat.log 2 Key20.terminal.innerDegree = Key20.terminal.innerDegree := by
+    have six : Key20.terminal.innerDegree = 2 ^ 6 := by decide
+    rw [six, Nat.log_pow (by norm_num)]
+  have accepts := last.2.2.2
+  unfold terminalStatement20 terminalStatementIn at accepts
+  have full : full20 (pub.withOracles fs hash).sealed = setup :=
+    congrArg (fun o : Option (Array Fq) => o.getD #[]) expanded
+  have response : response20 (pub.withOracles fs hash).sealed proof messages = z :=
+    congrArg (fun o : Option (Array ℤ) => o.getD #[]) decodedZ
+  rw [full, response] at accepts
+  rw [layout] at found decodedZ eAsked tAsked
+  obtain ⟨eSame, tSame⟩ := lastBlocks_unique Key20.terminal (E := E) (by decide) (by decide)
+    power found decodedZ accepts.evaluation accepts.inner
+  exact ⟨by rw [inr_strOf_congr eSame]; exact eAsked _,
+    by rw [inr_strOf_congr tSame]; exact tAsked _⟩
 
-theorem size_digestHeader :
-    ("akita-pcs/field-digest/v8".toUTF8 ++ ByteArray.mk (Array.replicate 7 0)).size = 32 := by
-  decide
+end Digests
 
-/-- The bytes that `fieldDigest` hashes: 32 bytes of the tag and 8 bytes for each word. -/
-theorem size_digestInput (values : Array Fq) :
-    (digestInput values).size = 32 + 8 * values.size := by
-  unfold digestInput
-  rw [← Array.foldl_toList, size_foldl_bytes _ 8 _ _ fun a _ => Setup.size_littleEndian 8 _,
-    size_digestHeader, Array.length_toList, Nat.mul_comm]
+section Pages
 
-theorem size_eInput {d : ℕ} [NeZero d] (y : Rq d) : (eInput y).size = 32 + 8 * d := by
-  rw [eInput, size_digestInput, Poly.size_ofFn]
+variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E] {pub : Public} {proof : ByteArray}
+  {messages : Array Message} (tLast : ℕ → Rq Key20.terminal.innerDegree)
+  (eLast : Rq Key20.terminal.innerDegree) {k : ℕ}
 
-theorem size_tInput (S : Shape) (rows : ℕ → Rq S.innerDegree) :
-    (tInput S rows).size = 32 + 8 * (S.innerRank * S.innerDegree) := by
-  rw [tInput, size_digestInput, size_foldl_array _ S.innerDegree _ _ fun r _ =>
-    Poly.size_ofFn _ _, List.length_range]
-  simp
+/-- A page with the answers `a'` in the sponge of the public input is the page of the public
+input, when the state before the work of its stage is the state of the public input with the
+answers `a'`. -/
+theorem page20_reideal {a' : List Duplex.Event → ℕ → ByteArray}
+    (state : stateBefore (pub.reideal (some a')) proof messages (pub.reideal (some a')).ops
+        (stageIndex20 (pub.reideal (some a')) k) =
+      reideal (stateBefore pub proof messages pub.ops (stageIndex20 pub k)) (some a')) :
+    stagePage20 (E := E) (pub.reideal (some a')) proof messages tLast eLast k =
+      stagePage20 pub proof messages tLast eLast k := by
+  have note : noteOf (E := E) (pub.reideal (some a'))
+      (reideal (stateBefore pub proof messages pub.ops (stageIndex20 pub k)) (some a'))
+        (tBlockAt tLast k) (eBlockAt eLast k) =
+      noteOf pub (stateBefore pub proof messages pub.ops (stageIndex20 pub k))
+        (tBlockAt tLast k) (eBlockAt eLast k) :=
+    noteOf_core pub (core_reideal _ _) _ _
+  have recvs : recvs20 E (pub.reideal (some a'))
+      (reideal (stateBefore pub proof messages pub.ops (stageIndex20 pub k)) (some a')) k =
+      recvs20 E pub (stateBefore pub proof messages pub.ops (stageIndex20 pub k)) k :=
+    recvs20_core pub E (core_reideal _ _) k
+  unfold stagePage20 pageAt20 noteAt20 cellsAt20
+  rw [state, note, recvs]
+  rfl
 
-/-- The bytes of the last block of `e` of `key20.aks` that the terminal hashes: 544 bytes. -/
-theorem size_eInput20 (y : Rq Key20.terminal.innerDegree) : (eInput y).size = 544 :=
-  size_eInput y
+/-- A page with the hash `digest` is the page of the public input, when the state before the
+work of its stage does not read the hash. -/
+theorem page20_withDigest {digest : ByteArray → ByteArray}
+    (state : stateBefore (pub.withDigest digest) proof messages (pub.withDigest digest).ops
+        (stageIndex20 (pub.withDigest digest) k) =
+      stateBefore pub proof messages pub.ops (stageIndex20 pub k)) :
+    stagePage20 (E := E) (pub.withDigest digest) proof messages tLast eLast k =
+      stagePage20 pub proof messages tLast eLast k := by
+  unfold stagePage20 pageAt20 noteAt20 cellsAt20
+  rw [state]
+  rfl
 
-/-- The bytes of the last block of `t` of `key20.aks` that the terminal hashes: 4128 bytes. -/
-theorem size_tInput20 (rows : ℕ → Rq Key20.terminal.innerDegree) :
-    (tInput Key20.terminal rows).size = 4128 :=
-  size_tInput Key20.terminal rows
+end Pages
 
-theorem size_eBytes (S : Shape) (eLast : Array Fq) :
-    (eBytes S eLast).size = 32 + 8 * S.innerDegree := by
-  rw [eBytes, size_digestInput, Poly.canon, Poly.size_ofFn]
+section Bound
 
-theorem size_tBytes (S : Shape) (tLast : List (Array Fq)) :
-    (tBytes S tLast).size = 32 + 8 * (tLast.length * S.innerDegree) := by
-  rw [tBytes, size_digestInput, size_foldl_array _ S.innerDegree _ _ fun x _ => by
-    rw [Poly.canon, Poly.size_ofFn]]
-  simp
+variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree2 E]
+  {Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
+  (block : Key20.root.Block → Coord) (block₁ : Fin Key20.level₁.shape.blocks → Coord)
+  (block₂ : Fin Key20.level₂.shape.blocks → Coord) (block₃ : Fin Key20.level₃.shape.blocks → Coord)
+  (block₄ : Fin Key20.level₄.shape.blocks → Coord) (block₅ : Fin Key20.level₅.shape.blocks → Coord)
+  (blockL : Fin Key20.terminal.blocks → Coord)
 
-theorem length_mapM {α β : Type} (f : α → Option β) : ∀ (l : List α) {out : List β},
-    l.mapM f = some out → out.length = l.length
-  | [], out, found => by
-      cases found
-      rfl
-  | a :: l, out, found => by
-      rw [List.mapM_cons] at found
-      cases first : f a with
-      | none =>
-          rw [first] at found
-          cases found
-      | some b =>
-          rw [first] at found
-          cases rest : l.mapM f with
-          | none =>
-              rw [rest] at found
-              cases found
-          | some tail =>
-              rw [rest] at found
-              cases found
-              exact congrArg Nat.succ (length_mapM f l rest)
+local notation "Reply" => (Option Coord → CodeSlot E)
 
-/-- The last block of `t` of the code has one ring element for each row of `A`. -/
-theorem lastBlocks_length (S : Shape) {cap : ℕ} {P : Golomb.Params} {setup : Array Fq}
-    {msgs : TerminalMessages} {ch : TerminalChallenges} {eLast : Array Fq}
-    {tLast : List (Array Fq)}
-    (found : lastBlocks S cap P setup msgs ch = some (eLast, tLast)) :
-    tLast.length = S.innerRank := by
-  unfold lastBlocks at found
-  split at found
-  · cases found
-  · split at found
-    · split at found
-      · split at found
-        · cases found
-        · split at found
-          · cases found
-          · split at found
-            · cases found
-            · rename_i rows
-              cases found
-              exact (length_mapM _ _ rows).trans List.length_range
-      · cases found
-    · cases found
+local notation "Addr" => Address (Key20.Wire E) total
 
-end Sizes
+attribute [local instance low] Classical.propDecidable
 
-section Blocks
+variable [Nonempty Coord]
 
-variable (S : Shape) {E : Type} [CommRing E] [Algebra Zq E] [Degree2 E]
+/-- `verifyProof_bound20_of_staged` with a guard and with a hash for each table: the verifier
+runs with the sponge `sponge table` and the hash `digest table`, the event has the property
+`good` of the table, and `reads` is a hypothesis only for a table with this property. The
+probability that `verifyProof` accepts, the table is good and the extractor returns no output is
+at most `(Q + 1)·(317479/(1024·|E|) + 135/q²) + (Q + 1)·142/budget`, for a prover with at most `Q`
+different queried keys of each stage (`Checkpoint.Protocol.Spread`). -/
+theorem verifyProof_bound20_guarded (pub : Public) {zMax rice : ℕ}
+    (layout : pub.layout = layout20 zMax rice) {full : Array Fq}
+    (terminalSetup : pub.sealed.setupFor pub.layout.terminal.setupCount = some full)
+    (expanded : ∀ ℓ : Fin 6, (pub.sealed.setupFor (fold20 ℓ).setupCount).isSome)
+    (root : pub.root = root20)
+    (injective : Function.Injective block) (injective₁ : Function.Injective block₁)
+    (injective₂ : Function.Injective block₂) (injective₃ : Function.Injective block₃)
+    (injective₄ : Function.Injective block₄) (injective₅ : Function.Injective block₅)
+    (injectiveL : Function.Injective blockL) (slots : 22 ≤ Fintype.card Coord)
+    (inside : 472 < total) (kept : Key20.Kept)
+    (sponge : (Addr → Reply) → Duplex) (digest : (Addr → Reply) → ByteArray → ByteArray)
+    (bytes : (Addr → Reply) → ByteArray)
+    (prover : OracleComp Addr Reply (ℕ → Key20.Wire E)) {queries : ℕ}
+    (spread : (tower20 (E := E) pub.sealed block block₁ block₂ block₃ block₄ block₅ blockL total
+      472).body.protocol.Spread prover queries) {budget : ℕ} (positive : 0 < budget)
+    (good : (Addr → Reply) → Prop)
+    (reads : ∀ table,
+      verifyProof ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table) =
+        .verdict .accept → good table →
+      ∃ (messages : Array Message) (rest : ℕ) (tLast : ℕ → Rq Key20.terminal.innerDegree)
+        (eLast : Rq Key20.terminal.innerDegree) (answer : List Duplex.Event → ℕ → ByteArray),
+        decode pub.ops (bytes table) = .ok (messages, rest) ∧
+        (sponge table).ideal = some answer ∧
+        Last20 (E := E) ((pub.withSponge (sponge table)).withDigest (digest table)).sealed
+          (bytes table) messages tLast eLast ∧
+        473 ≤ ((tower20 (E := E) pub.sealed block block₁ block₂ block₃ block₄ block₅ blockL total
+          472).body.protocol.final prover table).rest.length ∧
+        (∀ k ≤ 473, ((tower20 (E := E) pub.sealed block block₁ block₂ block₃ block₄ block₅ blockL
+            total 472).body.protocol.final prover table).wire k =
+          stagePage20 ((pub.withSponge (sponge table)).withDigest (digest table)).sealed
+            (bytes table) messages tLast eLast k) ∧
+        Readings20 ((pub.withSponge (sponge table)).withDigest (digest table)).sealed
+          (bytes table) messages answer block block₁ block₂ block₃ block₄ block₅ blockL
+          ((tower20 (E := E) pub.sealed block block₁ block₂ block₃ block₄ block₅ blockL total
+            472).body.protocol.final prover table)) :
+    𝔼 table, 𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget
+          (tower20 (E := E) pub.sealed block block₁ block₂ block₃ block₄ block₅ blockL total
+            472).body.protocol.stages,
+        (if verifyProof ((pub.withSponge (sponge table)).withDigest (digest table))
+            (bytes table) = .verdict .accept ∧
+          good table ∧
+          Checkpoint.extract (tower20 (E := E) pub.sealed block block₁ block₂ block₃ block₄ block₅
+            blockL total 472).body prover budget table tape = none then (1 : ℝ) else 0) ≤
+      (queries + 1) * (317479 / (1024 * Fintype.card E) + 135 * (1 / (fieldModulus : ℝ) ^ 2)) +
+        (queries + 1) * (142 : ℕ) / budget := by
+  refine le_trans (Finset.expect_le_expect fun table _ => Finset.expect_le_expect fun tape _ => ?_)
+    (Key20.Tower.extraction_spread_le
+      (tower20_drawn pub.sealed injective injective₁ injective₂ injective₃ injective₄ injective₅
+        injectiveL inside kept) slots prover spread positive)
+  by_cases event :
+      verifyProof ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table) =
+        .verdict .accept ∧
+      good table ∧
+      Checkpoint.extract (tower20 (E := E) pub.sealed block block₁ block₂ block₃ block₄ block₅
+        blockL total 472).body prover budget table tape = none
+  · obtain ⟨messages, rest, tLast, eLast, answer, decoded, ideal, last, long, wires, readings⟩ :=
+      reads table event.1 event.2.1
+    obtain ⟨points, values, -⟩ := shaped20 (pub := pub.withSponge (sponge table)) root
+      ((verifyProof_accept_iff _ _).mp event.1).1
+    have ran := ((verifyProof_accept_iff _ _).mp event.1).2
+    have accepts := presents20_accepts
+      ((pub.withSponge (sponge table)).withDigest (digest table)).sealed (bytes table)
+      messages tLast eLast layout ran terminalSetup expanded decoded points values last
+      (presents20_of_agrees_staged
+        ((pub.withSponge (sponge table)).withDigest (digest table)).sealed (bytes table) messages
+        tLast eLast layout ran terminalSetup decoded long wires
+        (agrees20_of_reads_staged
+          ((pub.withSponge (sponge table)).withDigest (digest table)).sealed (bytes table)
+          messages tLast eLast layout ran terminalSetup expanded decoded points values ideal long
+          wires readings))
+    have model : (tower20 (E := E) pub.sealed block block₁ block₂ block₃ block₄ block₅ blockL total
+        472).accepts ((tower20 (E := E) pub.sealed block block₁ block₂ block₃ block₄ block₅ blockL
+          total 472).body.protocol.final prover table) ∧
+        Checkpoint.extract (tower20 (E := E) pub.sealed block block₁ block₂ block₃ block₄ block₅
+          blockL total 472).body prover budget table tape = none := ⟨accepts, event.2.2⟩
+    rw [ite_eq_left event, ite_eq_left model]
+  · rw [ite_eq_right event]
+    split_ifs <;> norm_num
 
-/-- A terminal that accepts has a payload that decodes and last blocks. -/
-theorem lastBlocks_of_ok {digest : ByteArray → ByteArray} {cap : ℕ} {P : Golomb.Params}
-    {setup : Array Fq} {msgs : TerminalMessages} {ch : TerminalChallenges} {out : TerminalValues}
-    (ok : terminalRun S digest cap P setup msgs ch = .ok out) :
-    ∃ blocks z, Golomb.decode P msgs.payload = some z ∧
-      lastBlocks S cap P setup msgs ch = some blocks := by
-  unfold terminalRun at ok
-  cases decoded : Golomb.decode P msgs.payload with
-  | none =>
-      rw [decoded] at ok
-      cases ok
-  | some z =>
-      rw [decoded] at ok
-      dsimp only at ok
-      unfold terminalChecks at ok
-      by_cases norm : centeredNormSq z ≤ cap
-      · by_cases valid : ch.fold.length = S.blocks ∧
-            ch.fold.all (sparseValid S.innerDegree) = true
-        · rw [ite_eq_left norm, ite_eq_left valid] at ok
-          cases inverse : Poly.inverse (Nat.log 2 S.innerDegree)
-              (challenge S ch (S.blocks - 1)) with
-          | none =>
-              rw [inverse] at ok
-              cases ok
-          | some inv =>
-              rw [inverse] at ok
-              dsimp only at ok
-              cases recovered : recover S (challenge S ch (S.blocks - 1)) inv (folded S msgs ch)
-                  (reduced S ch z) with
-              | none =>
-                  rw [recovered] at ok
-                  cases ok
-              | some eLast =>
-                  rw [recovered] at ok
-                  dsimp only at ok
-                  cases rows : tLastOf S msgs ch inv
-                      ((List.range S.innerRank).map (aRow S setup z)) with
-                  | none =>
-                      rw [rows] at ok
-                      cases ok
-                  | some tLast =>
-                      exact ⟨(eLast, tLast), z, rfl, by
-                        simp only [lastBlocks, decoded, norm, valid, and_self, ↓reduceIte,
-                          inverse, recovered, rows]⟩
-        · rw [ite_eq_left norm, ite_eq_right valid] at ok
-          cases ok
-      · rw [ite_eq_right norm] at ok
-        cases ok
+end Bound
 
-/-- Last blocks that pass the checks (128) and (129) of the terminal are the last blocks of the
-code: the bytes that the terminal hashes for them are `eBytes` and `tBytes` of the blocks of the
-code. -/
-theorem lastBlocks_unique (quarter : 4 * (S.innerDegree / 4) = S.innerDegree)
-    (blocks : 1 ≤ S.blocks) (power : 2 ^ Nat.log 2 S.innerDegree = S.innerDegree) {cap : ℕ}
-    {P : Golomb.Params} {setup : Array Fq} {msgs : TerminalMessages} {ch : TerminalChallenges}
-    {eBlock : Array Fq} {tBlock : List (Array Fq)} {z : Array ℤ}
-    (found : lastBlocks S cap P setup msgs ch = some (eBlock, tBlock))
-    (decoded : Golomb.decode P msgs.payload = some z) {eLast : Rq S.innerDegree}
-    {tLast : ℕ → Rq S.innerDegree}
-    (evaluation : ∑ i, challengesOf S ch i * partialsOf S msgs eLast i =
-      traceContract (subfield (E := E) quarter).toRingHom
-        (fun x : Fin S.blockLength => eqAt ((positionPoint S ch.point).map Ext.into) x)
-        (gadget S.sourceBase (zSource S z)))
-    (inner : (matrixOf S setup).mulVec (zSource S z) =
-      ∑ i, challengesOf S ch i • stateOf S msgs tLast i) :
-    eInput eLast = eBytes S eBlock ∧ tInput S tLast = tBytes S tBlock := by
-  unfold lastBlocks at found
-  rw [decoded] at found
-  dsimp only at found
-  split at found
-  swap
-  · cases found
-  split at found
-  swap
-  · cases found
-  split at found
-  · cases found
-  rename_i inv invFound
-  split at found
-  · cases found
-  rename_i block recovered
-  split at found
-  · cases found
-  rename_i rowBlocks rows
-  cases found
-  have inverse := inverse_mul' power invFound
-  obtain rfl := recover_eq S recovered
-  have rowsSome : tLastOf S msgs ch inv ((List.range S.innerRank).map (aRow S setup z)) =
-      some ((List.range S.innerRank).map fun r => Poly.mul S.innerDegree inv
-        (Poly.sub S.innerDegree (aRow S setup z r) (tPartial S msgs ch r))) := by
-    refine mapM_some _ _ _ fun r member => ?_
-    rw [List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_range (List.mem_range.mp member), Option.map_some, Option.getD_some]
-    exact recover_some S inverse
-  rw [rowsSome] at rows
-  obtain rfl := Option.some.inj rows
-  have eSame : eLast = Poly.toRq S.innerDegree (Poly.mul S.innerDegree inv
-      (Poly.sub S.innerDegree (reduced S ch z) (folded S msgs ch))) :=
-    (solution_iff S inverse eLast).mp
-      (((sum_partials (S := S) blocks msgs ch eLast).symm.trans evaluation).trans
-        (toRq_reduced (E := E) S quarter ch z).symm)
-  have tSame : ∀ r < S.innerRank, tLast r = Poly.toRq S.innerDegree (Poly.mul S.innerDegree inv
-      (Poly.sub S.innerDegree (aRow S setup z r) (tPartial S msgs ch r))) := fun r small => by
-    have row := congrFun inner ⟨r, small⟩
-    rw [sum_state (S := S) blocks] at row
-    exact (solution_iff S inverse (tLast r)).mp
-      (row.symm.trans (toRq_aRow S setup z ⟨r, small⟩).symm)
-  refine ⟨?_, ?_⟩
-  · show digestInput (Poly.ofFn S.innerDegree fun k => Fq.ofNat (coeff eLast k).val) =
-      digestInput (Poly.canon S.innerDegree _)
-    rw [eSame, Poly.canon_toRq]
-  · unfold tInput tBytes
-    rw [List.foldl_map]
-    congr 1
-    refine List.foldl_ext _ _ _ fun out r member => ?_
-    rw [tSame r (List.mem_range.mp member), Poly.canon_toRq]
+section Instance
 
-end Blocks
+attribute [local instance low] Classical.propDecidable
+
+/-- The stage table of `layout20`: 473 stages, the last block of `t` from the page 379, and the
+terminal at the level 6. -/
+def table20 : Script where
+  n := 473
+  work k := workIndices20.getD k 0
+  bits k := bits20.flatten.getD k 0
+  base := layout20 0 0
+  Fits layout := ∃ zMax rice, layout = layout20 zMax rice
+  tFirst := 379
+  depth := 6
+  positive := by decide
+  late := by decide
+  erased := fun ⟨zMax, rice, layout⟩ scripted => by
+    subst layout
+    exact (script_erase scripted).trans (skeleton20 zMax rice)
+  work_bits := fun ⟨_, _, layout⟩ scripted => by
+    subst layout
+    exact work_bits20 scripted
+  askCount := askCount20
+  digestCount := digestCount20
+  bits_ne_zero := bits20_ne_zero
+  bits_of_scripted := fun ⟨_, _, layout⟩ scripted => bits20_of_scripted layout scripted
+  free := fun ⟨_, _, layout⟩ scripted => by
+    subst layout
+    exact fun before level => script20_free scripted before level
+  quiet := fun {k} inside => by
+    have fit := List.all_eq_true.mp skeleton20_quiet k
+      (List.mem_range.mpr (Nat.lt_of_succ_lt_succ inside))
+    unfold quietFit20 at fit
+    rw [Bool.and_eq_true] at fit
+    refine ⟨of_decide_eq_true fit.1, fun x member => ?_⟩
+    have both := List.all_eq_true.mp fit.2 x member
+    rw [Bool.and_eq_true] at both
+    exact ⟨by simpa using both.1, by simpa using both.2⟩
+  start := fun x member => by
+    have both := List.all_eq_true.mp skeleton20_start x member
+    rw [Bool.and_eq_true] at both
+    exact ⟨by simpa using both.1, by simpa using both.2⟩
+  quietLast := fun {k last} top size => by
+    have fit := skeleton20_quietLast
+    rw [Bool.and_eq_true] at fit
+    rw [skeleton20_length] at size
+    show workIndices20.getD k 0 + 1 + drawCount20 k ≤ last ∧
+      ∀ x ∈ (sk20.take last).drop (workIndices20.getD k 0 + 1 + drawCount20 k),
+        isWork x.1 = false ∧ isDraw x.1 = false
+    obtain rfl : k = 472 := Nat.succ.inj top
+    obtain rfl : 1521 = last := Nat.succ.inj size
+    refine ⟨of_decide_eq_true fit.1, fun x member => ?_⟩
+    have both := List.all_eq_true.mp fit.2 x member
+    rw [Bool.and_eq_true] at both
+    exact ⟨by simpa using both.1, by simpa using both.2⟩
+  work_squeeze := work_squeeze20
+  draw_squeeze := draw_squeeze20
+  work_answer := work20_answer
+  stage_unique := stage20_unique
+  digest_causal := digestAt_causal
+  digest_late := fun {pub} proof messages erased {j k} le =>
+    ⟨fun late => (tDigestAt_terminal pub proof messages erased late).trans
+        (tDigestAt_terminal pub proof messages erased (late.trans le)).symm,
+      fun late => (eDigestAt_terminal pub proof messages erased late).trans
+        (eDigestAt_terminal pub proof messages erased (late.trans le)).symm⟩
+
+variable (Coord : Type) in
+/-- The maps from the fold blocks of the root, of the levels 1 to 5 and of the terminal of
+`key20.aks` to the coordinates of an answer. -/
+structure Blocks20 where
+  root : Key20.root.Block → Coord
+  level₁ : Fin Key20.level₁.shape.blocks → Coord
+  level₂ : Fin Key20.level₂.shape.blocks → Coord
+  level₃ : Fin Key20.level₃.shape.blocks → Coord
+  level₄ : Fin Key20.level₄.shape.blocks → Coord
+  level₅ : Fin Key20.level₅.shape.blocks → Coord
+  terminal : Fin Key20.terminal.blocks → Coord
+
+/-- The hypotheses of the soundness bound for `key20.aks` on the public input, on the block maps
+and on the count of the stages of the model. -/
+structure Hyp20 {Coord : Type} [Fintype Coord] (pub : Public) (blocks : Blocks20 Coord)
+    (total : ℕ) : Prop where
+  terminalSetup : ∃ full, pub.sealed.setupFor pub.layout.terminal.setupCount = some full
+  expanded : ∀ ℓ : Fin 6, (pub.sealed.setupFor (fold20 ℓ).setupCount).isSome
+  root : pub.root = root20
+  injective : Function.Injective blocks.root
+  injective₁ : Function.Injective blocks.level₁
+  injective₂ : Function.Injective blocks.level₂
+  injective₃ : Function.Injective blocks.level₃
+  injective₄ : Function.Injective blocks.level₄
+  injective₅ : Function.Injective blocks.level₅
+  injectiveL : Function.Injective blocks.terminal
+  slots : 22 ≤ Fintype.card Coord
+  inside : 472 < total
+  kept : Key20.Kept
+
+/-- The pages `stagePage20` and the last blocks `Last20` of `key20.aks`. -/
+noncomputable def pages20 (E : Type) [Field E] [Algebra Zq E] [Degree2 E] : Paged where
+  toScript := table20
+  Wire := Key20.Wire E
+  page := stagePage20 (E := E)
+  page_reideal := fun tLast eLast => fun state => page20_reideal tLast eLast state
+  page_withDigest := fun tLast eLast => fun state => page20_withDigest tLast eLast state
+  page_congr := stagePage20_congr
+  address_causal := addressAt20_causal
+  address_events := addressAt20_events
+  Last := Last20 (E := E)
+  digests_asked := fun pub proof fs hash => fun ⟨_, _, layout⟩ accepted decoded fits => fun last =>
+    verifierRun_digests20 pub proof fs hash layout accepted decoded fits last
+  digest_of_last := fun ⟨_, _, layout⟩ accepted => fun last =>
+    digestAt_of_last layout accepted last
+
+variable {E : Type} [Field E] [Fintype E] [Algebra Zq E] [Degree2 E]
+  {Coord : Type} [Fintype Coord] [DecidableEq Coord]
+
+/-- The instance of the interface of the game layer for `key20.aks`: the pages `stagePage20`, the
+last blocks `Last20`, the stage maps `phi20`, the readings `Readings20` and the tower `tower20`
+with 473 stages. -/
+noncomputable def model20 : Model E Coord where
+  toPaged := pages20 E
+  finite := inferInstanceAs (Finite (Key20.Wire E))
+  Blocks := Blocks20 Coord
+  phi blocks k := phi20 blocks.root blocks.level₁ blocks.level₂ blocks.level₃ blocks.level₄
+    blocks.level₅ blocks.terminal k
+  card_phi blocks k y := card_phi20 blocks.root blocks.level₁ blocks.level₂ blocks.level₃
+    blocks.level₄ blocks.level₅ blocks.terminal k y
+  Readings pub proof messages answer blocks point := Readings20 pub proof messages answer
+    blocks.root blocks.level₁ blocks.level₂ blocks.level₃ blocks.level₄ blocks.level₅
+    blocks.terminal point
+  drawBytes := drawBytes20
+  squeezes := 3
+  Hyp := Hyp20
+  inside := fun hyp => hyp.inside
+  accepts pub blocks total := (tower20 (E := E) pub blocks.root blocks.level₁ blocks.level₂
+    blocks.level₃ blocks.level₄ blocks.level₅ blocks.terminal total 472).accepts
+  Output pub blocks total := outputOf (tower20 (E := E) pub blocks.root blocks.level₁ blocks.level₂
+    blocks.level₃ blocks.level₄ blocks.level₅ blocks.terminal total 472).body
+  extract pub blocks total prover budget table tape := Checkpoint.extract
+    (tower20 (E := E) pub blocks.root blocks.level₁ blocks.level₂ blocks.level₃ blocks.level₄
+      blocks.level₅ blocks.terminal total 472).body prover budget table tape
+  eps := 317479 / (1024 * Fintype.card E) + 135 * (1 / (fieldModulus : ℝ) ^ 2)
+  eps_nonneg := by positivity
+  loss := 142
+  last_of_accepted := @fun _ pub blocks total hyp ⟨_, _, layout⟩ sponge digest _ _ _ accepted
+      decoded => by
+    obtain ⟨full, terminalSetup⟩ := hyp.terminalSetup
+    obtain ⟨tLast, eLast, _, last, -⟩ := verifyProof_accepts20 (E := E) (total := total)
+      (pub := (pub.withSponge sponge).withDigest digest) (block := blocks.root)
+      (block₁ := blocks.level₁) (block₂ := blocks.level₂) (block₃ := blocks.level₃)
+      (block₄ := blocks.level₄) (block₅ := blocks.level₅) (blockL := blocks.terminal) layout
+      hyp.root accepted terminalSetup hyp.expanded decoded hyp.injective hyp.injective₁
+      hyp.injective₂ hyp.injective₃ hyp.injective₄ hyp.injective₅ hyp.injectiveL hyp.slots
+      hyp.inside
+    exact ⟨tLast, eLast, last⟩
+  readings_of_coupled := @fun _ pub blocks total hyp ⟨_, _, layout⟩ _ _ _ _ _ fs hash _ _ _
+      accepted decoded sizes three _ coupled => by
+    obtain ⟨full, terminalSetup⟩ := hyp.terminalSetup
+    exact readings20_of_coupled (pub := (pub.withOracles fs hash).sealed) layout accepted
+      terminalSetup decoded fs rfl sizes three hyp.injective hyp.injective₁ hyp.injective₂
+      hyp.injective₃ hyp.injective₄ hyp.injective₅ hyp.injectiveL hyp.slots coupled
+  bound := @fun _ _ pub blocks total hyp ⟨_, _, layout⟩ sponge digest bytes prover _ spread _
+      positive good reads => by
+    obtain ⟨full, terminalSetup⟩ := hyp.terminalSetup
+    exact verifyProof_bound20_guarded blocks.root blocks.level₁ blocks.level₂ blocks.level₃
+      blocks.level₄ blocks.level₅ blocks.terminal pub layout terminalSetup hyp.expanded hyp.root
+      hyp.injective hyp.injective₁ hyp.injective₂ hyp.injective₃ hyp.injective₄ hyp.injective₅
+      hyp.injectiveL hyp.slots hyp.inside hyp.kept sponge digest bytes prover spread positive
+      good reads
+
+end Instance
 
 section Queries
 
@@ -341,43 +455,11 @@ variable {L B C S D : ℕ} (pub : Public) (proof : ByteArray)
   (fs : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) {zMax rice : ℕ}
   {messages : Array Message} {rest : ℕ}
 
-/-- An accepted proof: the statement has the shape of the schedule row, the layout takes the
-plan, and the replay of the decoded messages has no stop. -/
-theorem replay_of_accepted
-    (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
-    (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest)) :
-    pub.shaped = true ∧
-      script pub.layout pub.plan = .ok (pub.withOracles fs hash).sealed.ops ∧
-      (replay (pub.withOracles fs hash).sealed (pub.withOracles fs hash).sealed.ops proof
-        messages).1 = none := by
-  obtain ⟨shaped, ran⟩ := (verifyProof_accept_iff _ _).mp accepted
-  have scripted : script (pub.withOracles fs hash).sealed.layout
-      (pub.withOracles fs hash).sealed.plan = .ok (pub.withOracles fs hash).sealed.ops :=
-    verifyProof_scripted ran
-  refine ⟨shaped, scripted, ?_⟩
-  rw [verifyProof_script _ proof scripted] at ran
-  obtain ⟨messages', rest', decoded', -, stops⟩ := (verifyBytes_accept _ _ _).mp ran
-  rw [decoded] at decoded'
-  cases decoded'
-  rcases stop : (replay (pub.withOracles fs hash).sealed (pub.withOracles fs hash).sealed.ops
-    proof messages).1 with _ | (_ | _ | _)
-  · rfl
-  · exact absurd stop (stops _ _).1
-  · exact absurd stop (stops _ _).2.1
-  · exact absurd stop (stops _ "").2.2
-
-theorem terminalWith_ok {i level : ℕ} {r : Option (Except String TerminalValues)}
-    {s : Replayer} (ok : (((terminalWith i level r).run).run s).1 = .ok ()) :
-    ∃ out, r = some (.ok out) := by
-  rcases r with _ | _ | out
-  · cases ok
-  · cases ok
-  · exact ⟨out, rfl⟩
-
-theorem inr_strOf_congr {Fs : Type} {a b : ByteArray} (same : a = b) (short : a.size ≤ D) :
-    (Sum.inr (strOf a short) : Fs ⊕ Sponge.Str D) = Sum.inr (strOf b (same ▸ short)) := by
-  subst same
-  rfl
+/-- For `layout20`, the verifier has at most 473 queries of the sponge and 2 queries of the
+digest oracle. -/
+theorem verifierRun_bound20 (layout : pub.layout = layout20 zMax rice) :
+    (verifierRun (L := L) (B := B) (C := C) (S := S) (D := D) pub proof).Bound 473 2 :=
+  table20.verifierRun_bound pub proof ⟨zMax, rice, layout⟩
 
 /-- For an accepted proof of `layout20`, the events of the sponge before the squeeze of the work
 of each stage `k < 473` are the events of a base, and this base is a query of the verifier. -/
@@ -387,35 +469,8 @@ theorem verifierRun_asked20 (layout : pub.layout = layout20 zMax rice)
     (inside : k < 473) :
     ∃ base : Sponge.Base L B C,
       base.events = eventsAt20 (pub.withOracles fs hash).sealed proof messages k ∧
-        Sum.inl base ∈ (verifierRun pub proof).trace fs hash := by
-  obtain ⟨shaped, scripted, none_⟩ := replay_of_accepted pub proof fs hash accepted decoded
-  have ran := (replay_none_iff _ _ _ _).mp none_
-  have bits : Bits20 (pub.withOracles fs hash).sealed := bits20_of_scripted layout scripted
-  obtain ⟨site, level, at_⟩ := bits k inside
-  have positive := bits20_ne_zero inside
-  have upto := runFrom_take_ok _ proof messages _
-    (stageIndex20 (pub.withOracles fs hash).sealed k + 1) _ ran
-  have ideal : (pub.withOracles fs hash).sealed.sponge.ideal = some (answerOf fs) := rfl
-  obtain ⟨m, found, events, -, -⟩ := work_squeeze20 at_ positive upto ideal
-  have passed := work20_answer bits inside upto ideal
-  obtain ⟨base, sub, split_⟩ :=
-    Sponge.split_of_worked fs (Nat.one_le_iff_ne_zero.mpr positive) passed
-  have before := runFrom_take_ok _ proof messages _
-    (stageIndex20 (pub.withOracles fs hash).sealed k) _ upto
-  rw [List.take_take, Nat.min_eq_left (Nat.le_succ _)] at before
-  refine ⟨base, ?_, verifierRun_asked pub proof fs hash shaped scripted decoded at_ before ?_⟩
-  · obtain ⟨parts, -⟩ := Sponge.split_eq_some.mp split_
-    unfold Sponge.Sub.events at parts
-    cases counts : sub.counts with
-    | nil =>
-        rw [counts] at parts
-        exact parts.symm
-    | cons c tail =>
-        rw [counts, events, List.map_cons, List.cons_append] at parts
-        exact absurd (List.cons.inj parts).1 (fun different => by cases different)
-  · simp only [asks, positive, ↓reduceIte, found, Option.map_some]
-    rw [← events]
-    simp only [Verifier.baseOf, Option.bind_some, split_, Option.map_some]
+        Sum.inl base ∈ (verifierRun pub proof).trace fs hash :=
+  table20.verifierRun_asked pub proof fs hash ⟨zMax, rice, layout⟩ accepted decoded inside
 
 /-- For an accepted proof of `layout20`, the queries of the verifier to the sponge are the 473
 bases of the events before the works of the stages, each one time. -/
@@ -454,99 +509,6 @@ theorem verifierRun_bases20 (layout : pub.layout = layout20 zMax rice)
       rw [List.length_ofFn]
       exact (verifierRun_bound20 pub proof layout).length_left fs hash)
   exact perm.symm
-
-/-- For an accepted proof and the terminal of its script: the setup prefix of the terminal, the
-response of its payload and the last blocks of the code, whose bytes are queries of the
-verifier. -/
-theorem verifierRun_blocks
-    (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
-    (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
-    {c level : ℕ}
-    (at_ : (pub.withOracles fs hash).sealed.ops[c]? = some (.terminal level)) :
-    ∃ (setup eBlock : Array Fq) (tBlock : List (Array Fq)) (z : Array ℤ),
-      (pub.withOracles fs hash).sealed.setupFor pub.layout.terminal.setupCount = some setup ∧
-      Golomb.decode pub.layout.terminal.params (terminalMessagesIn (stateBefore
-        (pub.withOracles fs hash).sealed proof messages (pub.withOracles fs hash).sealed.ops c)
-        level).payload = some z ∧
-      lastBlocks pub.layout.terminal.shape pub.layout.terminal.limit pub.layout.terminal.params
-        setup
-        (terminalMessagesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-          (pub.withOracles fs hash).sealed.ops c) level)
-        (terminalChallengesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-          (pub.withOracles fs hash).sealed.ops c) level) = some (eBlock, tBlock) ∧
-      (∀ short, Sum.inr (strOf (eBytes pub.layout.terminal.shape eBlock) short) ∈
-        (verifierRun pub proof).trace fs hash) ∧
-      ∀ short, Sum.inr (strOf (tBytes pub.layout.terminal.shape tBlock) short) ∈
-        (verifierRun pub proof).trace fs hash := by
-  obtain ⟨shaped, scripted, none_⟩ := replay_of_accepted pub proof fs hash accepted decoded
-  obtain ⟨before, stepped⟩ :=
-    replay_step_ok (pub.withOracles fs hash).sealed proof messages none_ at_
-  rw [step_terminal] at stepped
-  obtain ⟨out, value⟩ := terminalWith_ok stepped
-  have value' : ((pub.withOracles fs hash).sealed.setupFor pub.layout.terminal.setupCount).map
-      (fun setup => terminalRun pub.layout.terminal.shape (digestOf hash)
-        pub.layout.terminal.limit pub.layout.terminal.params setup
-        (terminalMessagesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-          (pub.withOracles fs hash).sealed.ops c) level)
-        (terminalChallengesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-          (pub.withOracles fs hash).sealed.ops c) level)) = some (.ok out) := value
-  cases expanded : (pub.withOracles fs hash).sealed.setupFor
-      pub.layout.terminal.setupCount with
-  | none =>
-      rw [expanded] at value'
-      cases value'
-  | some setup =>
-      rw [expanded, Option.map_some] at value'
-      obtain ⟨⟨eBlock, tBlock⟩, z, decodedZ, found⟩ :=
-        lastBlocks_of_ok _ (Option.some.inj value')
-      have listed : blocksIn pub.sealed (stateBefore (pub.withOracles fs hash).sealed proof
-          messages (pub.withOracles fs hash).sealed.ops c) level = some (eBlock, tBlock) :=
-        (congrArg (fun o : Option (Array Fq) => o.bind fun setup =>
-          lastBlocks pub.layout.terminal.shape pub.layout.terminal.limit
-            pub.layout.terminal.params setup
-            (terminalMessagesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-              (pub.withOracles fs hash).sealed.ops c) level)
-            (terminalChallengesIn (stateBefore (pub.withOracles fs hash).sealed proof messages
-              (pub.withOracles fs hash).sealed.ops c) level)) expanded).trans found
-      obtain ⟨eAsked, tAsked⟩ := verifierRun_digests pub proof fs hash shaped scripted decoded
-        at_ before listed
-      exact ⟨setup, eBlock, tBlock, z, rfl, decodedZ, found, eAsked, tAsked⟩
-
-variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E]
-
-/-- For an accepted proof of `layout20` and last blocks with `Last20`, the bytes that the
-terminal hashes for the two last blocks are queries of the verifier, when the digest oracle takes
-4128 bytes. -/
-theorem verifierRun_digests20 (layout : pub.layout = layout20 zMax rice)
-    (accepted : verifyProof (pub.withOracles fs hash) proof = .verdict .accept)
-    (decoded : decode (pub.withOracles fs hash).sealed.ops proof = .ok (messages, rest))
-    (fits : 4128 ≤ D) {tLast : ℕ → Rq Key20.terminal.innerDegree}
-    {eLast : Rq Key20.terminal.innerDegree}
-    (last : Last20 (E := E) (pub.withOracles fs hash).sealed proof messages tLast eLast) :
-    Sum.inr (strOf (eInput eLast) ((size_eInput20 eLast).trans_le
-        (Nat.le_trans (by decide) fits))) ∈ (verifierRun pub proof).trace fs hash ∧
-      Sum.inr (strOf (tInput Key20.terminal tLast) ((size_tInput20 tLast).trans_le fits)) ∈
-        (verifierRun pub proof).trace fs hash := by
-  obtain ⟨-, scripted, -⟩ := replay_of_accepted pub proof fs hash accepted decoded
-  rw [layout] at scripted
-  obtain ⟨-, terminalAt, -⟩ := script20 scripted
-  obtain ⟨setup, eBlock, tBlock, z, expanded, decodedZ, found, eAsked, tAsked⟩ :=
-    verifierRun_blocks pub proof fs hash accepted decoded terminalAt
-  have power : 2 ^ Nat.log 2 Key20.terminal.innerDegree = Key20.terminal.innerDegree := by
-    have six : Key20.terminal.innerDegree = 2 ^ 6 := by decide
-    rw [six, Nat.log_pow (by norm_num)]
-  have accepts := last.2.2.2
-  unfold terminalStatement20 terminalStatementIn at accepts
-  have full : full20 (pub.withOracles fs hash).sealed = setup :=
-    congrArg (fun o : Option (Array Fq) => o.getD #[]) expanded
-  have response : response20 (pub.withOracles fs hash).sealed proof messages = z :=
-    congrArg (fun o : Option (Array ℤ) => o.getD #[]) decodedZ
-  rw [full, response] at accepts
-  rw [layout] at found decodedZ eAsked tAsked
-  obtain ⟨eSame, tSame⟩ := lastBlocks_unique Key20.terminal (E := E) (by decide) (by decide)
-    power found decodedZ accepts.evaluation accepts.inner
-  exact ⟨by rw [inr_strOf_congr eSame]; exact eAsked _,
-    by rw [inr_strOf_congr tSame]; exact tAsked _⟩
 
 end Queries
 

@@ -143,6 +143,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeErase
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeLayout20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeKey20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeLayout30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Skeleton30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeKey30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeRange
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeStages
@@ -197,6 +198,12 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.StageMapsReadings
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Resolve
 import NightstreamFPrime.Spec.Compression.Akita.Replay.VerifierRunTwin
 import NightstreamFPrime.Spec.Compression.Akita.Replay.VerifierRun
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundBase
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundModel
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundFree
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundDeps
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundGame
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundDigest
 import NightstreamFPrime.Spec.Compression.Akita.Replay.VerifierRun20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDigest
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStagePage
@@ -206,6 +213,11 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Deps
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Game
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Closed
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Count
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundWire
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundPositions
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundChain
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundReads
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundBound
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Digest
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Wire
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Reads

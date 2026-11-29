@@ -16,7 +16,8 @@ has no such hypothesis.
   commitment of the witness of level 1 with the commitments, the values and the points of the
   two claims of level 1, the claim of level 1, the commitment and the claim of each level from
   level 2, and the state, the statement, the clear partials and the clear response of the
-  terminal. The points are vectors of 30, `vars` and 26 coordinates for the root and of 23 and 28
+  terminal, and the byte strings `trace` that the prover sends for the stage of the message. The
+  points are vectors of 30, `vars` and 26 coordinates for the root and of 23 and 28
   coordinates for level 1, and `Note.place` and `Note.places` read them as lists. `Wire` is
   `Page` for this data, with 4 cells of 8 elements and a number up to `3029804899`.
   `Note.finite`: a note is finite, so `Wire r E` is finite for a finite `E`.
@@ -61,7 +62,9 @@ attribute [local instance low] Classical.propDecidable
 /-- The data of a wire message of the opening of the row `r` other than the messages of the
 checks (Akita Figure 4 and (136): the messages of the prover). The points of the three claims of
 the root are vectors of 30, `vars` and 26 coordinates, and the points of the two claims of level 1
-are vectors of 23 and 28 coordinates. -/
+are vectors of 23 and 28 coordinates. `trace` has the byte strings that the prover sends for the
+stage of the wire message: at most 5 strings of at most 16384 bytes for each row of `key30.aks`
+(`Replay.skeleton30_fits`). -/
 structure Note (r : Row) (E : Type) [CommRing E] [Algebra Zq E] where
   commit : (g : Fin 3) → ((root r).shape g).Payload
   value : Fin 3 → E
@@ -86,6 +89,7 @@ structure Note (r : Row) (E : Type) [CommRing E] [Algebra Zq E] where
   statement : TerminalStatement terminal E
   partials : Fin terminal.blocks → Rq terminal.innerDegree
   response : terminal.Source
+  trace : Trace 5 16384
 
 /-- The points of the three claims of the root of a note as lists. -/
 def Note.place {r : Row} {E : Type} [CommRing E] [Algebra Zq E] (note : Note r E) (g : Fin 3) :
@@ -102,7 +106,8 @@ instance Note.finite {r : Row} {E : Type} [CommRing E] [Algebra Zq E] [Finite E]
   Finite.of_injective (fun note : Note r E => (note.commit, note.value, note.point, note.claim,
     note.commit₁, note.commits, note.values, note.points, note.claim₁, note.commit₂, note.claim₂,
     note.commit₃, note.claim₃, note.commit₄, note.claim₄, note.commit₅, note.claim₅,
-    note.commit₆, note.claim₆, note.state, note.statement, note.partials, note.response))
+    note.commit₆, note.claim₆, note.state, note.statement, note.partials, note.response,
+    note.trace))
     fun left right same => by
       cases left
       cases right
@@ -425,7 +430,8 @@ theorem accepts {total : ℕ} (inside : Tier.finish sixth < total)
       state := 0
       statement := TerminalStatement.ofPoint quarters.2.2.2 matrix 0 [] [] [] 0 0
       partials := 0
-      response := 0 } := ⟨_, rfl⟩
+      response := 0
+      trace := Trace.empty 5 16384 } := ⟨_, rfl⟩
   have placed : base.place = places := funext fun g => by
     rw [based]
     exact ofFn_getD (lengths g) 0

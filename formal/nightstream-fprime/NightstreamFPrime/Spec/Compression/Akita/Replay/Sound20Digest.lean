@@ -1,13 +1,16 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinConverseTerminal
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Deps
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundDigest
 
 /-! The stage data of the replay of `key20.aks` do not read the hash `Public.digest` of the two
 last-block digests (Akita revision `d50f700`, `akita-verifier/src/terminal/direct.rs`; ePrint
 2026/1983, revision of 2026-11-23, Lemma 10.47; `docs/akita-work/w22/design.md`;
 `Replay/DigestFree.lean`, `Replay/Resolve.lean`, `Replay/Sound20Deps.lean`).
 
-The only hypothesis is `pub.layout = layout20 zMax rice`. A script of `layout20` has its only
-terminal at the end (`script20_free`), and a layout that does not take the plan has no operation.
+Each theorem with a form in `Replay/SoundDigest.lean` is that theorem for the instances
+`table20` and `pages20` of `Replay/VerifierRun20.lean`. The only hypothesis is
+`pub.layout = layout20 zMax rice`. A script of `layout20` has its only terminal at the end
+(`script20_free`), and a layout that does not take the plan has no operation.
 
 - `run20_withDigest`: the run before the work of each stage, and before the terminal for
   `473 ≤ k`, is the same for each hash. `eventsAt20_withDigest`, `tDigestAt_withDigest`,
@@ -32,66 +35,29 @@ open Replayer
 
 section Free
 
-/-- No operation before the index `c` is the terminal when no key before `c` has a terminal. -/
-theorem take_free (ops : Array Op) (c : ℕ)
-    (free : ∀ j < c, ∀ level, ops[j]? ≠ some (.terminal level)) :
-    ∀ x ∈ ops.zipIdx.toList.take c, x.1.isTerminal = false := by
-  intro x member
-  obtain ⟨j, inside, at_⟩ := List.getElem_of_mem member
-  have short : j < c ∧ j < ops.zipIdx.toList.length := by
-    rw [List.length_take] at inside
-    omega
-  rw [List.getElem_take, zipIdx_getElem ops short.2] at at_
-  subst at_
-  cases found : ops[j]'(by simpa using short.2) with
-  | terminal level =>
-      exact absurd ((Array.getElem?_eq_getElem _).trans (congrArg some found))
-        (free j short.1 level)
-  | _ => rfl
-
 variable {zMax rice : ℕ} (pub : Public)
 
 /-- The operations of a public input of `layout20` are a script of `layout20`, or the layout does
 not take the plan and there is no operation. -/
 theorem ops_scripted20 (layout : pub.layout = layout20 zMax rice) :
-    pub.ops = #[] ∨ pub.ops.toList.map Op.erase = skeleton (layout20 0 0) := by
-  unfold Public.ops
-  rw [layout]
-  cases scripted : script (layout20 zMax rice) pub.plan with
-  | error _ => exact Or.inl rfl
-  | ok ops => exact Or.inr ((script_erase scripted).trans (skeleton20 zMax rice))
+    pub.ops = #[] ∨ pub.ops.toList.map Op.erase = skeleton (layout20 0 0) :=
+  table20.ops_scripted pub ⟨zMax, rice, layout⟩
 
 /-- No operation before the last one of a public input of `layout20` is the terminal. -/
 theorem ops_free20 (layout : pub.layout = layout20 zMax rice) {j : ℕ}
-    (before : j < pub.ops.size - 1) (level : ℕ) : pub.ops[j]? ≠ some (.terminal level) := by
-  revert before
-  unfold Public.ops
-  rw [layout]
-  cases scripted : script (layout20 zMax rice) pub.plan with
-  | error _ => exact fun inside => absurd inside (by simp)
-  | ok ops => exact fun inside => script20_free scripted inside level
+    (before : j < pub.ops.size - 1) (level : ℕ) : pub.ops[j]? ≠ some (.terminal level) :=
+  table20.ops_free pub ⟨zMax, rice, layout⟩ before level
 
 /-- On a script of `layout20`, the work of each stage is before the terminal. -/
 theorem stageIndex20_le_last (erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0))
-    (k : ℕ) : stageIndex20 pub k ≤ pub.ops.size - 1 := by
-  have size : pub.ops.size = 1522 := by rw [size_skeleton erased, skeleton20_length]
-  by_cases inside : k < 473
-  · rw [stageIndex20_lt pub inside]
-    have step := workIndices20_mono (j := k) (k := 472) (by omega) (by omega)
-    have last := foldDraws20.2.2.2.2.2.2.2.2.2
-    omega
-  · exact Nat.le_of_eq (ite_eq_right inside)
+    (k : ℕ) : stageIndex20 pub k ≤ pub.ops.size - 1 :=
+  table20.stageIndex_le_last erased k
 
 /-- For `layout20`, no operation before the work of a stage, and before the terminal for
 `473 ≤ k`, is the terminal. -/
 theorem free20 (layout : pub.layout = layout20 zMax rice) (k : ℕ) :
-    ∀ x ∈ pub.ops.zipIdx.toList.take (stageIndex20 pub k), x.1.isTerminal = false := by
-  refine take_free pub.ops _ fun j below level at_ => ?_
-  rcases ops_scripted20 pub layout with empty | erased
-  · rw [empty] at at_
-    exact absurd at_ (by simp)
-  · exact ops_free20 pub layout
-      (Nat.lt_of_lt_of_le below (stageIndex20_le_last pub erased k)) level at_
+    ∀ x ∈ pub.ops.zipIdx.toList.take (stageIndex20 pub k), x.1.isTerminal = false :=
+  table20.beforeFree pub ⟨zMax, rice, layout⟩ k
 
 end Free
 
@@ -100,16 +66,12 @@ section Run
 variable {zMax rice : ℕ} (pub : Public) (digest : ByteArray → ByteArray) (proof : ByteArray)
   (messages : Array Message)
 
-theorem Public.withDigest_layout : (pub.withDigest digest).layout = pub.layout := rfl
-
-/-- The decoder of the wire format reads the operations only. -/
-theorem decode_withDigest :
-    decode (pub.withDigest digest).ops proof = decode pub.ops proof := rfl
-
 theorem stageIndex20_withDigest (k : ℕ) :
-    stageIndex20 (pub.withDigest digest) k = stageIndex20 pub k := rfl
+    stageIndex20 (pub.withDigest digest) k = stageIndex20 pub k :=
+  table20.stageIndex_withDigest pub digest k
 
-theorem bits20_withDigest : Bits20 (pub.withDigest digest) ↔ Bits20 pub := Iff.rfl
+theorem bits20_withDigest : Bits20 (pub.withDigest digest) ↔ Bits20 pub :=
+  table20.bits_withDigest pub digest
 
 /-- For `layout20`, the run before the work of the stage `k`, and before the terminal for
 `473 ≤ k`, has the same result and the same state for each hash. -/
@@ -119,7 +81,7 @@ theorem run20_withDigest (layout : pub.layout = layout20 zMax rice) (k : ℕ) :
         (channelStart (pub.withDigest digest)) =
       runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
         (channelStart pub) :=
-  runFrom_withDigest pub digest proof messages _ _ (free20 pub layout k)
+  table20.run_withDigest pub digest proof messages ⟨zMax, rice, layout⟩ k
 
 /-- For `layout20`, the run has no stop before the work of a stage for one hash when it has no
 stop for each hash. -/
@@ -128,8 +90,8 @@ theorem ran20_withDigest (layout : pub.layout = layout20 zMax rice) (k : ℕ) :
         ((pub.withDigest digest).ops.zipIdx.toList.take (stageIndex20 (pub.withDigest digest) k))
         (channelStart (pub.withDigest digest))).1 = .ok () ↔
       (runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-        (channelStart pub)).1 = .ok () := by
-  rw [run20_withDigest pub digest proof messages layout k]
+        (channelStart pub)).1 = .ok () :=
+  table20.ran_withDigest pub digest proof messages ⟨zMax, rice, layout⟩ k
 
 /-- For `layout20`, the state before the work of the stage `k`, and before the terminal for
 `473 ≤ k`, does not read the hash. -/
@@ -137,25 +99,21 @@ theorem stateAt20_withDigest (layout : pub.layout = layout20 zMax rice) (k : ℕ
     stateBefore (pub.withDigest digest) proof messages (pub.withDigest digest).ops
         (stageIndex20 (pub.withDigest digest) k) =
       stateBefore pub proof messages pub.ops (stageIndex20 pub k) :=
-  congrArg Prod.snd (run20_withDigest pub digest proof messages layout k)
+  table20.stateAt_withDigest pub digest proof messages ⟨zMax, rice, layout⟩ k
 
 /-- For `layout20`, the events before the squeeze of the work of each stage do not read the
 hash. -/
 theorem eventsAt20_withDigest (layout : pub.layout = layout20 zMax rice) (k : ℕ) :
-    eventsAt20 (pub.withDigest digest) proof messages k = eventsAt20 pub proof messages k := by
-  unfold eventsAt20
-  rw [stateAt20_withDigest pub digest proof messages layout k]
-  rfl
+    eventsAt20 (pub.withDigest digest) proof messages k = eventsAt20 pub proof messages k :=
+  table20.eventsAt_withDigest pub digest proof messages ⟨zMax, rice, layout⟩ k
 
 theorem tDigestAt_withDigest (layout : pub.layout = layout20 zMax rice) (k : ℕ) :
-    tDigestAt (pub.withDigest digest) proof messages k = tDigestAt pub proof messages k := by
-  unfold tDigestAt
-  rw [stateAt20_withDigest pub digest proof messages layout k]
+    tDigestAt (pub.withDigest digest) proof messages k = tDigestAt pub proof messages k :=
+  table20.tDigestAt_withDigest pub digest proof messages ⟨zMax, rice, layout⟩ k
 
 theorem eDigestAt_withDigest (layout : pub.layout = layout20 zMax rice) (k : ℕ) :
-    eDigestAt (pub.withDigest digest) proof messages k = eDigestAt pub proof messages k := by
-  unfold eDigestAt
-  rw [stateAt20_withDigest pub digest proof messages layout k]
+    eDigestAt (pub.withDigest digest) proof messages k = eDigestAt pub proof messages k :=
+  table20.eDigestAt_withDigest pub digest proof messages ⟨zMax, rice, layout⟩ k
 
 theorem traceAt20_withDigest (k : ℕ) :
     traceAt20 (pub.withDigest digest) proof messages k = traceAt20 pub proof messages k := rfl
@@ -188,16 +146,14 @@ theorem pageAt20_withDigest (layout : pub.layout = layout20 zMax rice) (k : ℕ)
 theorem stagePage20_withDigest (layout : pub.layout = layout20 zMax rice) (j : ℕ) :
     stagePage20 (E := E) (pub.withDigest digest) proof messages tLast eLast j =
       stagePage20 pub proof messages tLast eLast j :=
-  pageAt20_withDigest pub digest proof messages _ _ layout j
+  (pages20 E).stagePage_withDigest pub digest proof messages tLast eLast ⟨zMax, rice, layout⟩ j
 
 /-- For `layout20`, the key of each stage does not read the hash. -/
 theorem addressAt20_withDigest (layout : pub.layout = layout20 zMax rice) (total k : ℕ) :
     addressAt20 (E := E) (pub.withDigest digest) proof messages tLast eLast total k =
-      addressAt20 pub proof messages tLast eLast total k := by
-  refine Address.ext (stagePage20_withDigest pub digest proof messages tLast eLast layout 0) ?_
-  show (List.range (min k total)).map _ = (List.range (min k total)).map _
-  exact List.map_congr_left fun j _ =>
-    stagePage20_withDigest pub digest proof messages tLast eLast layout (j + 1)
+      addressAt20 pub proof messages tLast eLast total k :=
+  (pages20 E).addressAt_withDigest pub digest proof messages tLast eLast ⟨zMax, rice, layout⟩ total
+    k
 
 end Pages
 
@@ -210,35 +166,22 @@ variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E] {zMax rice : ℕ} (pub 
 theorem stage20_withDigest (layout : pub.layout = layout20 zMax rice)
     (events : List Duplex.Event) (k : ℕ) (proof : ByteArray) (messages : Array Message) :
     Stage20 (pub.withDigest digest) events k proof messages ↔
-      Stage20 pub events k proof messages := by
-  unfold Stage20
-  rw [run20_withDigest pub digest proof messages layout k,
-    eventsAt20_withDigest pub digest proof messages layout k]
-  exact Iff.rfl
+      Stage20 pub events k proof messages :=
+  table20.stage_withDigest pub digest ⟨zMax, rice, layout⟩ events k proof messages
 
 theorem recordAddress20_withDigest (layout : pub.layout = layout20 zMax rice)
     (record : List (ByteArray × ByteArray)) (total k : ℕ) (proof : ByteArray)
     (messages : Array Message) :
     recordAddress20 (E := E) (pub.withDigest digest) record total k proof messages =
-      recordAddress20 pub record total k proof messages := by
-  unfold recordAddress20
-  rw [tDigestAt_withDigest pub digest proof messages layout k,
-    eDigestAt_withDigest pub digest proof messages layout k]
-  exact addressAt20_withDigest pub digest proof messages _ _ layout total k
+      recordAddress20 pub record total k proof messages :=
+  (pages20 E).recordAddress_withDigest pub digest ⟨zMax, rice, layout⟩ record total k proof messages
 
 /-- For `layout20`, `resolve20` does not read the hash. -/
 theorem resolve20_withDigest (layout : pub.layout = layout20 zMax rice)
     (record : List (ByteArray × ByteArray)) (events : List Duplex.Event) (total : ℕ) :
     resolve20 (E := E) total (pub.withDigest digest) record events =
-      resolve20 total pub record events := by
-  have stage : Stage20 (pub.withDigest digest) = Stage20 pub := by
-    funext events k proof messages
-    exact propext (stage20_withDigest pub digest layout events k proof messages)
-  have address : recordAddress20 (E := E) (pub.withDigest digest) = recordAddress20 pub := by
-    funext record total k proof messages
-    exact recordAddress20_withDigest pub digest layout record total k proof messages
-  unfold resolve20
-  rw [stage, address]
+      resolve20 total pub record events :=
+  (pages20 E).resolve_withDigest pub digest ⟨zMax, rice, layout⟩ record events total
 
 /-- For `layout20`, `resolveWith20` does not read the hash. -/
 theorem resolveWith20_withDigest (layout : pub.layout = layout20 zMax rice)
@@ -246,25 +189,13 @@ theorem resolveWith20_withDigest (layout : pub.layout = layout20 zMax rice)
     (events : List Duplex.Event) (total : ℕ) :
     resolveWith20 (E := E) total (pub.withDigest digest) answer record events =
       resolveWith20 total pub answer record events :=
-  resolve20_withDigest (pub.reideal (some answer)) digest layout record events total
+  (pages20 E).resolveWith_withDigest pub digest ⟨zMax, rice, layout⟩ answer record events total
 
 /-- For `layout20`, `back20` does not read the hash. -/
 theorem back20_withDigest (layout : pub.layout = layout20 zMax rice) {total : ℕ}
     (address : Address (Key20.Wire E) total) :
-    back20 (pub.withDigest digest) address = back20 pub address := by
-  have presented : Presented20 (E := E) (total := total) (pub.withDigest digest) =
-      Presented20 pub := by
-    funext address proof messages tLast eLast
-    unfold Presented20
-    rw [run20_withDigest pub digest proof messages layout address.rest.length,
-      addressAt20_withDigest pub digest proof messages tLast eLast layout total
-        address.rest.length]
-    rfl
-  have events : eventsAt20 (pub.withDigest digest) = eventsAt20 pub := by
-    funext proof messages k
-    exact eventsAt20_withDigest pub digest proof messages layout k
-  unfold back20
-  rw [presented, events]
+    back20 (pub.withDigest digest) address = back20 pub address :=
+  (pages20 E).back_withDigest pub digest ⟨zMax, rice, layout⟩ address
 
 variable {L B C S D : ℕ}
 
@@ -275,17 +206,13 @@ theorem resolveAt_withDigest (layout : pub.layout = layout20 zMax rice) (total :
     (base : Sponge.Base L B C) :
     resolveAt (E := E) total (pub.withDigest digest) fs record base =
       resolveAt total pub fs record base :=
-  resolveWith20_withDigest pub digest layout (answerOf fs) (recordOf record) base.events total
+  (pages20 E).resolveAt_withDigest pub digest ⟨zMax, rice, layout⟩ total fs record base
 
 /-- For `layout20`, the key `backAt` of an address does not read the hash. -/
 theorem backAt_withDigest (layout : pub.layout = layout20 zMax rice) {total : ℕ}
     (fs : Sponge.Base L B C → Sponge.Y S C) (address : Address (Key20.Wire E) total) :
-    backAt (pub.withDigest digest) fs address = backAt pub fs address := by
-  have back : back20 ((pub.withDigest digest).reideal (some (answerOf fs))) address =
-      back20 (pub.reideal (some (answerOf fs))) address :=
-    back20_withDigest (pub.reideal (some (answerOf fs))) digest layout address
-  unfold backAt
-  rw [back]
+    backAt (pub.withDigest digest) fs address = backAt pub fs address :=
+  (pages20 E).backAt_withDigest pub digest ⟨zMax, rice, layout⟩ fs address
 
 end Resolve
 

@@ -69,7 +69,7 @@ def rowOf (v : Vector) : Key30.Row :=
     unless pub.root.size == (root30 r).size ∧ (pub.root.zip (root30 r)).all (fun (a, b) =>
         a.vars == b.vars && a.header.data == b.header.data && a.rows == b.rows) do
       fail "the statement shape is not root30"
-    let counts := pub.layout.terminal.setupCount ::
+    let counts := 2 ^ Key30.setupVars :: pub.layout.terminal.setupCount ::
       (List.finRange 7).map fun ℓ => (fold30 r ℓ).setupCount
     for count in counts do
       unless 0 < count ∧ (Setup.expandTasks pub.seed count).isSome do

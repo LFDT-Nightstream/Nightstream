@@ -1,4 +1,4 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Output30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Uniform30
 
 /-! # Claims: the soundness bound of the byte verifier for `key30.aks`
 
@@ -24,9 +24,17 @@ revision of 2026-11-23, Theorem 10.17, Lemma 9.1, Lemma 10.47 with (213) and Sec
 - The bound is for the event that the verifier accepts and the extractor returns no output.
   `key30_verify_output` states what an output of the extractor is for the public input of the
   byte verifier: a certified decommitment of each commitment of the public input, or a solution
-  of Module-SIS. No claim of this file bounds the probability that the verifier accepts and the
-  extractor returns an output, so the bound has no Module-SIS term and is not the knowledge
-  error of Akita Theorem 10.46. The bound has no term for the three commitment digests.
+  of Module-SIS. `key30_verify_knowledge` bounds the event that the verifier accepts and the
+  extractor returns no decommitment, with the term `Replay.breakChance30`: the probability that
+  the extractor returns a solution of Module-SIS, at the fixed seed of the public input.
+  `key30_break_solved` states that this solution is for a view of the setup prefix of the seed.
+  `key30_break_uniform` and `key30_break_paged` give the terms `Adv_I(B_I)` and `Δ_setup` of
+  Akita Theorem 10.46, (210), for the extractor of the tower whose setup is a uniform vector, for
+  each prover. The byte verifier reads its setup from the seed only, so no claim joins these
+  terms with `key30_verify_knowledge`: the file does not have the knowledge error of Akita
+  Theorem 10.46. `Replay.finder30` is a function with no running time, and Lean has no
+  statement that an instance is hard (`[MSIS]`). The bound has no term for the three commitment
+  digests.
 - Assumptions: `[KECCAK]`. Two premises are open: `Spec.Compression.Akita.Key20.Kept`, the count
   of the filters of the challenge families (Akita Table 12), and
   `Spec.Compression.Akita.Replay.Registered30`, the premise "correct preprocessing" of Akita
@@ -46,6 +54,7 @@ open NightstreamFPrime.Spec.Compression.Akita
 open NightstreamFPrime.Spec.Compression.Akita.Extract (Address OpensAt)
 open NightstreamFPrime.Spec.Checkpoint
 open NightstreamFPrime.Spec.Compression.Akita.Replay
+open NightstreamFPrime.Spec.AjtaiSetupV1.Rejection
 attribute [local instance low] Classical.propDecidable
 
 /-- The soundness bound of the Lean byte verifier `Replay.verifyProof` for a row `r` of
@@ -289,5 +298,226 @@ theorem key30_verify_output
         (Checkpoint.Structure.breaks (blocks.body (E := E) member pubV.sealed total)) out :=
   verifyProof_output30 member blocks pubV adversary apart inside kept aux hash budget table tape
     result
+
+/-- The knowledge form of `key30_verify_sound` at the fixed seed of the public input (the form
+of Akita Theorem 10.46, (210), without the uniform setup; ePrint 2026/1983, revision of
+2026-11-23). With the hypotheses of `key30_verify_sound`: the probability that the verifier
+accepts the bytes of the adversary and the extractor does not return a first certificate is at
+most the bound of `key30_verify_sound` plus `Replay.breakChance30`, the probability in the same
+experiment that the extractor returns a witness of `R_bind`. `key30_verify_output` states that
+a first certificate has a certified decommitment of each commitment of the public input to a
+table with the claimed value at the claimed point. Lean gives no bound on
+`Replay.breakChance30`: the matrices are fixed by the seed. The open premises are `kept` and
+`registered`. -/
+theorem key30_verify_knowledge
+    {E : Type}
+    [fieldE : Field E]
+    [fintypeE : Fintype E]
+    [decidableEqE : DecidableEq E]
+    [algebraZqE : Algebra Zq E]
+    [degree2E : Degree2 E]
+    {Coord : Type}
+    [fintypeCoord : Fintype Coord]
+    [decidableEqCoord : DecidableEq Coord]
+    {L B C S D total : ℕ}
+    {r : Key30.Row}
+    (member : r ∈ Key30.rows)
+    (blocks : Blocks30 r Coord)
+    (pubV : Public)
+    (adversary : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) ByteArray)
+    {zMax rice : ℕ}
+    (layout : pubV.layout = layout30 r zMax rice)
+    {full : Array Fq}
+    (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
+    (expanded : ∀ ℓ : Fin 7, (pubV.sealed.setupFor (fold30 r ℓ).setupCount).isSome)
+    (root : pubV.root = root30 r)
+    (apart : blocks.Apart)
+    (registered : Registered30 r pubV.sealed)
+    (inside : 586 < total)
+    (kept : Key20.Kept)
+    (sizes : drawBytes30 ≤ C)
+    (three : 3 ≤ S)
+    (fits : 4128 ≤ D)
+    {queries digests : ℕ}
+    (bounded : adversary.Bound queries digests)
+    {budget : ℕ}
+    (positive : 0 < budget) :
+    𝔼 table : Address (Key30.Wire r E) total → Option Coord → CodeSlot E,
+        𝔼 aux : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Checkpoint.Tape (Address (Key30.Wire r E) total) (Option Coord) (CodeSlot E) budget
+          total,
+        (if (model30 (E := E) member).accepted blocks pubV adversary table aux hash ∧
+          ¬ ∃ certificate, Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
+            ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed
+              aux hash (game20 pubV adversary))
+            budget table tape = some (Sum.inl certificate) then (1 : ℝ) else 0) ≤
+      ((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+          ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+            (1 / (fieldModulus : ℝ) ^ 2)) +
+        ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+        (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+          Fintype.card (Bytes 32) +
+        breakChance30 E total member blocks pubV adversary budget :=
+  verifyProof_knowledge30 member blocks pubV adversary layout terminalSetup expanded root apart
+    registered inside kept sizes three fits bounded positive
+
+/-- A witness of `R_bind` from the extractor of `key30_verify_knowledge` is a solution of
+Module-SIS for a view of one setup vector (Akita Section 4.3 with (35), Table 3 and Lemma
+10.20). `found`: the seed of the public input expands to `2^23` elements;
+`tests/AkitaSound30Run.lean` executes this expansion for the two proof vectors. Then each
+matrix of the tower is a view of the setup prefix `Replay.prefix30 r pubV.sealed` of `2^23`
+cells, and each output `Sum.inr broken` of the extractor gives a solution for the view of an
+instance of the 54 views `Key30.views r` of the row, at the width of its matrix and the bound
+of the witness of its level. `Claims.AkitaKey30.key30_instance_list` relates the views to the
+18 instances of the file. The open premise is `kept`. -/
+theorem key30_break_solved
+    {E : Type}
+    [fieldE : Field E]
+    [fintypeE : Fintype E]
+    [decidableEqE : DecidableEq E]
+    [algebraZqE : Algebra Zq E]
+    [degree2E : Degree2 E]
+    {Coord : Type}
+    [fintypeCoord : Fintype Coord]
+    [decidableEqCoord : DecidableEq Coord]
+    {L B C S D total : ℕ}
+    {r : Key30.Row}
+    (member : r ∈ Key30.rows)
+    (blocks : Blocks30 r Coord)
+    (pubV : Public)
+    (adversary : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) ByteArray)
+    {zMax rice : ℕ}
+    (layout : pubV.layout = layout30 r zMax rice)
+    {wide : Array Fq}
+    (found : Replay.Setup.expand pubV.seed (2 ^ Key30.setupVars) = some wide)
+    (apart : blocks.Apart)
+    (inside : 586 < total)
+    (kept : Key20.Kept)
+    (aux : Sponge.Base L B C → Sponge.Y S C)
+    (hash : Sponge.Str D → Bytes 32)
+    (budget : ℕ)
+    (table : Address (Key30.Wire r E) total → Option Coord → CodeSlot E)
+    (tape : Checkpoint.Tape (Address (Key30.Wire r E) total) (Option Coord) (CodeSlot E) budget
+      total)
+    {broken : _}
+    (result : Checkpoint.extract (blocks.body (E := E) member pubV.sealed total)
+      ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty).sealed aux
+        hash (game20 pubV adversary))
+      budget table tape = some (Sum.inr broken)) :
+    Compression.Akita.Setup.Solved (Key30.views r) (prefix30 r pubV.sealed) :=
+  break30_expanded member blocks pubV adversary layout found apart inside kept aux hash budget
+    table tape result
+
+/-- The Module-SIS term of Akita Theorem 10.46, (210), for a row `r` of
+`crates/ns-compress/artifacts/key30.aks` and a uniform flat setup vector (Akita Lemma 10.20 (i),
+(168), with equality). `S` is a uniform vector of `N ≥ 2^23` cells, and the tower reads it as the
+setup array of `pub.withVector S`. `prover S aux` is a prover for each vector and each auxiliary
+data of a finite type `Aux`. The table of the oracle and the tape of the extractor are uniform
+and independent of `S`. The probability that the extractor of the tower returns a witness of
+`R_bind` is the sum over the 54 views `I` of the row of `Adv_I(B_I)`: the probability that
+`Setup.embedded` of `Replay.finder30` returns a solution of Module-SIS for a uniform matrix of
+the view. Limits: `Replay.finder30` is a function with no running time, so Lean does not state
+that a term of the sum is small; the public input is fixed before `S`; the byte verifier
+`Replay.verifyProof` does not read `S`; the sum has the 54 views and not the 18 instances of the
+file. The open premise is `kept`. -/
+theorem key30_break_uniform
+    {E : Type}
+    [fieldE : Field E]
+    [fintypeE : Fintype E]
+    [decidableEqE : DecidableEq E]
+    [algebraZqE : Algebra Zq E]
+    [degree2E : Degree2 E]
+    {Coord : Type}
+    [fintypeCoord : Fintype Coord]
+    [decidableEqCoord : DecidableEq Coord]
+    {total N : ℕ}
+    {r : Key30.Row}
+    (member : r ∈ Key30.rows)
+    (blocks : Blocks30 r Coord)
+    (pub : Public)
+    {Aux : Type}
+    [fintypeAux : Fintype Aux]
+    {zMax rice : ℕ}
+    (layout : pub.layout = layout30 r zMax rice)
+    (apart : blocks.Apart)
+    (inside : 586 < total)
+    (kept : Key20.Kept)
+    (large : 2 ^ Key30.setupVars ≤ N)
+    (prover : (Fin N → Zq) → Aux →
+      RandomOracle.OracleComp (Address (Key30.Wire r E) total) (Option Coord → CodeSlot E)
+        (ℕ → Key30.Wire r E))
+    (budget : ℕ) :
+    𝔼 S : Fin N → Zq,
+        𝔼 aux : Aux × (Address (Key30.Wire r E) total → Option Coord → CodeSlot E) ×
+          Checkpoint.Tape (Address (Key30.Wire r E) total) (Option Coord) (CodeSlot E) budget total,
+        (if ∃ broken, Checkpoint.extract (blocks.body (E := E) member (pub.withVector S) total)
+            (prover S aux.1) budget aux.2.1 aux.2.2 = some (Sum.inr broken)
+          then (1 : ℝ) else 0) =
+      ∑ i, 𝔼 M : Matrix (Fin ((Key30.views r).get i).rows) (Fin ((Key30.views r).get i).cols)
+          (Rq ((Key30.views r).get i).degree),
+        𝔼 coins : (Fin N → Zq) ×
+            (Aux × (Address (Key30.Wire r E) total → Option Coord → CodeSlot E) ×
+              Checkpoint.Tape (Address (Key30.Wire r E) total) (Option Coord) (CodeSlot E) budget
+                total),
+          if (Compression.Akita.Setup.embedded (Key30.views_fits member large)
+            (finder30 (E := E) member blocks pub layout apart inside kept large prover budget)
+            i M coins).isSome then (1 : ℝ) else 0 :=
+  break30_uniform member blocks pub layout apart inside kept large prover budget
+
+/-- The Module-SIS term and the term `Δ_setup` of Akita Theorem 10.46, (210), for a row `r` of
+`crates/ns-compress/artifacts/key30.aks` and the page expansion of the code (`[KECCAK]`). The
+flat setup vector is `Replay.paged streams` for 2048 independent uniform streams of
+`count ≥ 4096` words of 64 bits, one for each page, with the exact rejection of the code, and
+the streams are independent of the table of the oracle. The probability that the extractor of
+the tower returns a witness of `R_bind` is at most the sum of `key30_break_uniform` plus
+`2048·C(count, t)·(59/2^64)^t`, `t = count − 4096 + 1`. The limits of `key30_break_uniform`
+apply. The open premise is `kept`. -/
+theorem key30_break_paged
+    {E : Type}
+    [fieldE : Field E]
+    [fintypeE : Fintype E]
+    [decidableEqE : DecidableEq E]
+    [algebraZqE : Algebra Zq E]
+    [degree2E : Degree2 E]
+    {Coord : Type}
+    [fintypeCoord : Fintype Coord]
+    [decidableEqCoord : DecidableEq Coord]
+    {total count : ℕ}
+    {r : Key30.Row}
+    (member : r ∈ Key30.rows)
+    (blocks : Blocks30 r Coord)
+    (pub : Public)
+    {Aux : Type}
+    [fintypeAux : Fintype Aux]
+    {zMax rice : ℕ}
+    (layout : pub.layout = layout30 r zMax rice)
+    (apart : blocks.Apart)
+    (inside : 586 < total)
+    (kept : Key20.Kept)
+    (enough : Replay.Setup.pageSize ≤ count)
+    (prover : (Fin (2048 * Replay.Setup.pageSize) → Zq) → Aux →
+      RandomOracle.OracleComp (Address (Key30.Wire r E) total) (Option Coord → CodeSlot E)
+        (ℕ → Key30.Wire r E))
+    (budget : ℕ) :
+    𝔼 streams : Fin 2048 → Fin count → Word,
+        𝔼 aux : Aux × (Address (Key30.Wire r E) total → Option Coord → CodeSlot E) ×
+          Checkpoint.Tape (Address (Key30.Wire r E) total) (Option Coord) (CodeSlot E) budget total,
+        (if ∃ broken, Checkpoint.extract
+            (blocks.body (E := E) member (pub.withVector (paged streams)) total)
+            (prover (paged streams) aux.1) budget aux.2.1 aux.2.2 = some (Sum.inr broken)
+          then (1 : ℝ) else 0) ≤
+      (∑ i, 𝔼 M : Matrix (Fin ((Key30.views r).get i).rows) (Fin ((Key30.views r).get i).cols)
+          (Rq ((Key30.views r).get i).degree),
+        𝔼 coins : (Fin (2048 * Replay.Setup.pageSize) → Zq) ×
+            (Aux × (Address (Key30.Wire r E) total → Option Coord → CodeSlot E) ×
+              Checkpoint.Tape (Address (Key30.Wire r E) total) (Option Coord) (CodeSlot E) budget
+                total),
+          if (Compression.Akita.Setup.embedded (Key30.views_fits member pages30_large)
+            (finder30 (E := E) member blocks pub layout apart inside kept pages30_large prover
+              budget) i M coins).isSome then (1 : ℝ) else 0) +
+        (2048 : ℕ) * ((count.choose (count - Replay.Setup.pageSize + 1) : ℝ) *
+          ((wordCount - fieldModulus : ℕ) : ℝ) ^ (count - Replay.Setup.pageSize + 1) /
+          (wordCount : ℝ) ^ (count - Replay.Setup.pageSize + 1)) :=
+  break30_paged member blocks pub layout apart inside kept enough prover budget
 
 end NightstreamFPrime.Claims.AkitaSound30

@@ -15,6 +15,9 @@ group 0 of level 1 are `Public.setupRows`.
 - `into_dot_two`: `Σ_i a_i·b_i` for two entries.
 - `segments_fit`: the lengths of the segments of a point.
 - `stage3Point_before`: the recorded `stage3.point` has the rounds of Stage 3 as its length.
+- `stage3In_some`, `offloadRunIn_some`, `stage3In_before`, `offloadRunIn_before`: the claim of
+  Stage 3 of the root is the recorded `stage3.point` with the first value of
+  `stage3.prefix_evaluation`, the point and the value that level 1 absorbs.
 - `key30_offLink_before`: on the state before `c'`, the statement `batchStatementFor` of level 1
   is the folding statement of the claim with the payload of the group 0 from `Public.setupRows`
   and of the group 1 from the words `next_witness` of the root, the weights `ϑ` of
@@ -98,6 +101,70 @@ theorem stage3Point_before {messages : Array Message}
       = ((roundsIn (runFrom pub proof messages (ops.zipIdx.toList.take c) (channelStart pub)).2
           ⟨level, "stage3", none⟩).map (·.2)).length := congrArg List.length points.symm
     _ = ν := by rw [List.length_map]; exact count
+
+/-- A result of `stage3In` is the challenges of the rounds of Stage 3 with the recorded
+`stage3.prefix_evaluation` (`stage3.rs:62`). -/
+theorem stage3In_some {s : Replayer} {level : ℕ} {plan : SetupPlan} {o : List Ext × Ext}
+    (found : stage3In s level plan = some o) :
+    o = ((roundsIn s ⟨level, "stage3", none⟩).map (·.2),
+      firstIn s ⟨level, "stage3.prefix_evaluation", none⟩) := by
+  unfold stage3In stage3Run at found
+  split at found
+  · rw [plainRun_point] at found
+    exact (Option.some.inj found).symm
+  · cases found
+
+/-- The second claim of a result of `offloadRunIn` is the challenges of the rounds of Stage 3 with
+the recorded `stage3.prefix_evaluation`. -/
+theorem offloadRunIn_some {s : Replayer} {level : ℕ} {F : Fold} {plan : SetupPlan}
+    {o : (List Ext × Ext) × (List Ext × Ext)} (found : offloadRunIn pub s level F plan = some o) :
+    o.2 = ((roundsIn s ⟨level, "stage3", none⟩).map (·.2),
+      firstIn s ⟨level, "stage3.prefix_evaluation", none⟩) := by
+  unfold offloadRunIn at found
+  obtain ⟨setup, -, found⟩ := Option.bind_eq_some_iff.mp found
+  rw [offloadRun_if] at found
+  split at found
+  · obtain ⟨c, -, found⟩ := Option.bind_eq_some_iff.mp found
+    obtain ⟨o', ran, rfl⟩ := Option.map_eq_some_iff.mp found
+    unfold stage3Run at ran
+    split at ran
+    · rw [plainRun_point] at ran
+      exact (Option.some.inj ran).symm
+    · cases ran
+  · cases found
+
+/-- The claim of Stage 3 of `Tier.Offloaded` on the replay (Akita (136)): on the state before `c`,
+after a run with no stop and the `ν` rounds of Stage 3, a result of `stage3In` is the recorded
+`stage3.point` with the first value of `stage3.prefix_evaluation`. -/
+theorem stage3In_before {messages : Array Message}
+    (aligned : ReadsAligned messages ops.zipIdx.toList 0) {c level ν : ℕ}
+    (before : (runFrom pub proof messages (ops.zipIdx.toList.take c) (channelStart pub)).1 =
+      .ok ())
+    (setupShape : roundsAt (ops.zipIdx.toList.take c) ⟨level, "stage3", none⟩ ν 2 = true)
+    {plan : SetupPlan} {o : List Ext × Ext}
+    (found : stage3In (stateBefore pub proof messages ops c) level plan = some o) :
+    o = ((recordedIn (stateBefore pub proof messages ops c) ⟨level, "stage3.point", none⟩).toList,
+      firstIn (stateBefore pub proof messages ops c) ⟨level, "stage3.prefix_evaluation", none⟩) := by
+  obtain ⟨e, shaped⟩ := roundsAt_sound setupShape
+  obtain ⟨-, -, points⟩ := rounds_facts pub proof messages _ (channelStart_fresh pub)
+    (channelStart_empty pub) _ _ _ _ e shaped (aligned_take messages _ c _ aligned) before
+  exact (stage3In_some found).trans (Prod.ext points rfl)
+
+/-- `stage3In_before` for the second claim of a result of `offloadRunIn`. -/
+theorem offloadRunIn_before {messages : Array Message}
+    (aligned : ReadsAligned messages ops.zipIdx.toList 0) {c level ν : ℕ}
+    (before : (runFrom pub proof messages (ops.zipIdx.toList.take c) (channelStart pub)).1 =
+      .ok ())
+    (setupShape : roundsAt (ops.zipIdx.toList.take c) ⟨level, "stage3", none⟩ ν 2 = true)
+    {F : Fold} {plan : SetupPlan} {o : (List Ext × Ext) × (List Ext × Ext)}
+    (found : offloadRunIn pub (stateBefore pub proof messages ops c) level F plan = some o) :
+    o.2 = ((recordedIn (stateBefore pub proof messages ops c)
+        ⟨level, "stage3.point", none⟩).toList,
+      firstIn (stateBefore pub proof messages ops c) ⟨level, "stage3.prefix_evaluation", none⟩) := by
+  obtain ⟨e, shaped⟩ := roundsAt_sound setupShape
+  obtain ⟨-, -, points⟩ := rounds_facts pub proof messages _ (channelStart_fresh pub)
+    (channelStart_empty pub) _ _ _ _ e shaped (aligned_take messages _ c _ aligned) before
+  exact (offloadRunIn_some pub found).trans (Prod.ext points rfl)
 
 omit [Fintype E] [DecidableEq E] in
 /-- `Tier.Offloaded` and the second `RootLinked` for a row of `key30.aks` on the replay (Akita

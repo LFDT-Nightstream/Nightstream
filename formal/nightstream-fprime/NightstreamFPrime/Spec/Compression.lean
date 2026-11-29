@@ -234,6 +234,10 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30Reads
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Reads30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Readings30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Readings30Agrees
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Readings30Tower
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Stage30Page
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Model30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStagePage
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeFree
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeFreeBases

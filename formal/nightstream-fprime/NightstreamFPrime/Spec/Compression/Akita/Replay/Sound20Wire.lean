@@ -196,7 +196,7 @@ section Equal
 variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E] {L B C S D : ℕ}
   {Result Store : Type}
 
-/-- The hypotheses of `wires20_eq` on the answered queries and on the digest queries hold for
+/-- The hypotheses of `Paged.wires_eq` on the answered queries and on the digest queries hold for
 the queries of the verifier: for an accepted proof of `layout20` with last blocks `Last20`, the
 base of each stage is a query of the verifier, and the digest inputs of the two last blocks are
 queries of the verifier. -/

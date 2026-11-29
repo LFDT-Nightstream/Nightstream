@@ -1,18 +1,15 @@
 import tests.AxiomAudit
-import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeKey20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeKey30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeStages
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeAccept
 
 /-! Axiom audits for the schedule facts of the scripts as theorems: the skeleton of a layout
 (`Replay/ShapeScript.lean`), the shapes on the erased operations (`Replay/ShapeErase.lean`), the
-kernel computations and the facts of each script of `layout20` (`Replay/ShapeLayout20.lean`), and
-the games of the levels of `key20.aks` with the layout as the only schedule hypothesis
-(`Replay/ShapeKey20.lean`), the same for the two rows of `key30.aks` (`Replay/ShapeLayout30.lean`,
-`Replay/ShapeKey30.lean`), the shape of `range.k.end` (`Replay/ShapeRange.lean`,
-`Replay/ShapeStages.lean`), the converse of `verifyProof_accept` from the level functions
-(`Replay/ShapeAccept.lean`), with the guard that the bundles `FusedAt`, `RangeAt`, `TensorAt` and
-`OffloadAt` hold on the skeletons of `layout20` and `layout30` as operations. -/
+kernel computations and the facts of each script of the two rows of `key30.aks`
+(`Replay/ShapeLayout30.lean`, `Replay/ShapeKey30.lean`), the shape of `range.k.end`
+(`Replay/ShapeRange.lean`, `Replay/ShapeStages.lean`), the converse of `verifyProof_accept` from
+the level functions (`Replay/ShapeAccept.lean`), with the guard that the bundles `FusedAt`,
+`RangeAt`, `TensorAt` and `OffloadAt` hold on the skeleton of `layout30` as operations. -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Op.erase
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Skeleton.challenges
@@ -117,30 +114,6 @@ the games of the levels of `key20.aks` with the layout as the only schedule hypo
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.erased_last
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Public.ops
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_scripted
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_level0
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_level1
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_level2
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_level3
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_level4
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_level5
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_ends
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_tensor
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.folds20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fusedIndex20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.length20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fold20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.layout20_fold
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_shaped
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.script20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_script20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.replay_matches20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_accept_iff20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_key20_root_of
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_key20_level1_of
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.shape20_cast_ne_zero
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_key20_trace_of
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_key20_traceSq_of
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton30_w27_level0
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton30_w27_level1
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton30_w27_level2
@@ -227,12 +200,6 @@ the games of the levels of `key20.aks` with the layout as the only schedule hypo
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage0_of_shape
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage1_of_shape
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.erased_stages
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_stages0
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_stages1
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_stages2
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_stages3
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_stages4
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_stages5
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton30_w27_stages0
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton30_w27_stages1
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton30_w27_stages2
@@ -247,11 +214,8 @@ the games of the levels of `key20.aks` with the layout as the only schedule hypo
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton30_w26_stages4
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton30_w26_stages5
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton30_w26_stages6
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_stages
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton30_stages
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.script20_stages
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.script30_stages
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_reject_stage20
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Replayer.tensorRunIn
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Replayer.holds_run
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Replayer.check_keeps
@@ -267,12 +231,6 @@ the games of the levels of `key20.aks` with the layout as the only schedule hypo
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.erased_stage_reject
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.erased_checks
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.runProof_accept_of_levels
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.skeleton20_covered
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.levelStart20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fold20_of
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_accept_of_levels
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_levels_of_accept
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_accept_iff_levels
 
 namespace AkitaShapeGuards
 
@@ -287,24 +245,6 @@ def erased : Op → Bool
 
 theorem erase_of_erased {op : Op} (h : erased op = true) : op.erase = op := by
   cases op <;> simp_all [erased, Op.erase]
-
-theorem skeleton20_erased : (skeleton (layout20 0 0)).all erased = true := by decide +kernel
-
-theorem skeleton20_fixed :
-    (skeleton (layout20 0 0)).toArray.toList.map Op.erase = skeleton (layout20 0 0) := by
-  rw [List.toList_toArray]
-  conv_rhs => rw [← List.map_id (skeleton (layout20 0 0))]
-  exact List.map_congr_left fun op member =>
-    erase_of_erased (List.all_eq_true.mp skeleton20_erased op member)
-
-/-- The skeleton of `layout20` as operations has the bundles of the shapes at the root and the
-tensor reduction of the terminal. -/
-example : FusedAt (skeleton (layout20 0 0)).toArray 0 (fold20 0) (fusedIndex (layout20 0 0) 0) ∧
-    (∃ c, RangeAt (skeleton (layout20 0 0)).toArray 0 (fold20 0) c) ∧
-    ∃ c, TensorAt (skeleton (layout20 0 0)).toArray 6 (layout20 0 0).terminal.rounds c :=
-  ⟨(erased_level skeleton20_fixed (layout20_fold 0 0 0) (skeleton20_shaped 0)).1,
-    (erased_level skeleton20_fixed (layout20_fold 0 0 0) (skeleton20_shaped 0)).2.1,
-    erased_tensor skeleton20_fixed skeleton20_tensor⟩
 
 theorem skeleton30_erased {r : Key30.Row} (member : r ∈ Key30.rows) :
     (skeleton (layout30 r 0 0)).all erased = true := by

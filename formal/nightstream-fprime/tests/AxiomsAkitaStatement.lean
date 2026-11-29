@@ -11,15 +11,11 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Statement
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.tableDigest_size
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.MatrixProfile.bytes_size
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Profile.bytes_size
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.profiles20
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.profiles30
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.root20_vars
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.root30_vars
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.rootGroup_header_size
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.root20_rows
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.root30_rows
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.rootGroups_getElem?
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.axes20
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.axes30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Public.sealed_shaped
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Public.sealed_layout
@@ -32,5 +28,4 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Statement
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.shaped_group
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.shaped_values
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Statement.Shaped.rows
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.shaped20
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.shaped30

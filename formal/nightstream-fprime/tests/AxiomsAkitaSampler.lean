@@ -143,4 +143,3 @@ the stage `fold_challenges`, and the sign flips with the search bound of level 1
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.slotDecode_flip
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.signFair_slotDecode
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.level₁Group
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.level₁_search_code

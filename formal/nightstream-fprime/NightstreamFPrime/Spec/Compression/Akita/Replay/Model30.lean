@@ -1,14 +1,7 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Stage30Page
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30Last
 
-/-! The instance of the interface `Model` of the game layer for a row of `key30.aks` (Akita
-revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Theorem 10.17, Lemma 9.1,
-Lemma 10.47 and Section 10.3; `docs/akita-work/w22/key30-plan.md`, phase P6;
-`Replay/SoundModel.lean`, `Replay/Page30Last.lean`, `Replay/Readings30.lean`,
-`Replay/Stage30Page.lean`; `Replay/VerifierRun20.lean` has the instance `model20` for
-`key20.aks`).
-
-- `Blocks30.tower`, `Blocks30.accepts`, `Blocks30.body`: the tower `tower30` of the block maps
+/-!- `Blocks30.tower`, `Blocks30.accepts`, `Blocks30.body`: the tower `tower30` of the block maps
   with the fold challenge of the terminal at the stage 586, its verifier `Key30.Tower.accepts`
   and its checkpoint structure `Key30.Tower.body`. `tower30_protocol`: the protocol of the
   structure is the protocol of the stage inputs `Prefix` with this verifier.

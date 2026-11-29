@@ -7,7 +7,7 @@ a key, the stage map and the address (`docs/akita-work/w21/design.md`, sections 
 `Replay/SimulateDeps.lean`, `Replay/SoundFree.lean`, `Replay/SoundModel.lean`).
 
 - `deps20 S base`: the bases of the squeezes inside the events of `base`, the oldest first.
-  `deps20_closed` is `Simulate.DepsClosed`, and `length_deps20` bounds the count by `L`. These
+  These
   definitions have no schedule.
 - `stageCount events`: the count of the squeezes directly after an absorb. `stageOf base` is this
   count for the events of `base`. `Script.stageOf_base`: a base with the events of the stage `k`
@@ -132,10 +132,6 @@ noncomputable def deps20 (base : Sponge.Base L B C) : List (Sponge.Base L B C) :
 
 theorem deps20_closed : Simulate.DepsClosed (deps20 (L := L) (B := B) (C := C) S) :=
   fun point pre key post parts => depsOf_closed S point.events pre key post parts
-
-/-- A key names at most `L` keys. -/
-theorem length_deps20 (point : Sponge.Base L B C) : (deps20 S point).length ≤ L :=
-  (length_depsOf S point.events).trans point.length_events
 
 end Deps
 

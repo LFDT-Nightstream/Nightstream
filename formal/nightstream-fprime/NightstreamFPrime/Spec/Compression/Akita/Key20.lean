@@ -17,16 +17,12 @@ holds with the file.
   (`crates/akita-params/src/compression.rs`). A quotient has `quotientDigits = ⌈64/3⌉` digits
   (`crates/akita-params/src/witness/tail.rs`). `Γ` is 13 in `R_{q,128}` and 18 in `R_{q,64}`
   (`crates/akita-challenges/src/config.rs`). The extension degree `k` is 2.
-- These numbers are choices of this file. `Level.batch` and `rootBatch` are the least `s_rel`
-  with a place for each row over `E`, which are the numbers of the pinned code
-  (`relation_row_index_num_vars` in `crates/akita-params/src/layout/params.rs`). `level₅.vars` is the least `μ` with a place for each cell of
-  the flat witness. The opening shape of a trace level has `k·h_car = 1`, because its fold
-  challenges are
-  in `R_{q,d_A}`. The fields of `terminal` for `B` are those of `level₅`, and the terminal does
-  not read them.
-- The conditions on these numbers that the levels of `mixedTower_suffix` read are theorems:
-  `root_sized`, `root_room`, `root_honest`, `root_points`, `level₁_sized`, `traces_sized`,
-  `norms_sized`, `quarters`, `points`, `blocks_live`, `paths` and `covers`.
+- These numbers are choices of this file. `Level.batch` and `rootBatch` are the least `s_rel` with
+  a place for each row over `E`, which are the numbers of the pinned code
+  (`relation_row_index_num_vars` in `crates/akita-params/src/layout/params.rs`). `level₅.vars` is
+  the least `μ` with a place for each cell of the flat witness. The opening shape of a trace level
+  has `k·h_car = 1`, because its fold challenges are in `R_{q,d_A}`. The fields of `terminal` for
+  `B` are those of `level₅`, and the terminal does not read them.
 - `root_degrees` gives the sum of the degrees of the ring rows of the root. The end
   `Batch.quotientRoom = cells + δ_quot·Σ_r d_r` of the witness of the model is the end of the
   witness of the Akita code, and the file has it with the last alignment of the code in
@@ -221,129 +217,6 @@ def norm₄ : Squared := ⟨18, 1325539644, 15⟩
 def norm₅ : Squared := ⟨18, 3029804899, 14⟩
 
 def normTerminal : Squared := ⟨18, 2417093711, 14⟩
-
-/-- The trace levels. -/
-def traces : List Level := [level₂, level₃, level₄, level₅]
-
-/-- The conditions of `liftBatch` and `liftBatch_valid` on the numbers of the root: `fits`,
-`rowsFit`, `response`, `uniform` for the base 8, and `small`. -/
-theorem root_sized : root.cells ≤ 2 ^ rootVars ∧ root.rowCount + 1 ≤ 2 ^ rootBatch ∧
-    (∀ g, 2 ≤ (root.fold g).responseBase) ∧ (∀ g, (root.shape g).certifiedBase = 8) ∧
-    8 < fieldModulus := by decide
-
-/-- The ring rows of the root have the sum 5760 of their degrees, and the flat witness has
-3532800 cells: the quotient digits of Akita (76) end at the cell `3532800 + 22·5760 = 3659520`. -/
-theorem root_degrees : root.degreeSum = 5760 ∧ root.cells = 3532800 := by decide
-
-/-- The condition `room` of `liftBatch` for the root with the 22 quotient digits of Akita: the
-witness ends at the cell 3659520, before the `2^22` cells of the cube. -/
-theorem root_room : root.quotientRoom quotientDigits ≤ 2 ^ rootVars := by decide
-
-/-- Each commitment shape of the root has the conditions `Shape.Honest`. -/
-theorem root_honest : ∀ g, (root.shape g).Honest := by
-  have honestW : shapeW.Honest :=
-    ⟨⟨by decide, by decide, by decide, by decide⟩, ⟨by decide, by decide, by decide, by decide⟩,
-      le_rfl, by decide, pathFits_of (by decide) (by decide)⟩
-  have honestV : shapeV.Honest :=
-    ⟨⟨by decide, by decide, by decide, by decide⟩, ⟨by decide, by decide, by decide, by decide⟩,
-      le_rfl, by decide, pathFits_of (by decide) (by decide)⟩
-  intro g
-  fin_cases g
-  exacts [Shape.key20_honest, honestW, honestV]
-
-/-- The opening point of each group of the root has segments for `RootLinked`: `B`, `M`,
-`k·h_car` and `d_car` are powers of two, and the lengths have the sums 20, 16 and 16. -/
-theorem root_points : ∀ g, (root.shape g).blocks = 2 ^ ![5, 4, 3] g ∧
-    (root.shape g).blockLength = 2 ^ ![5, 3, 3] g ∧ (root.opening g).stride = 2 ^ ![3, 3, 4] g ∧
-    root.carrierDegree g = 2 ^ ![7, 6, 6] g := by decide
-
-/-- The conditions of `liftFold` and `LevelSized` on the numbers of level 1: `fits`, `room`,
-`rowsFit`, `base` and `small`. -/
-theorem level₁_sized : level₁.opening.cells level₁.fold ≤ 2 ^ level₁.vars ∧
-    level₁.opening.quotientRoom level₁.fold quotientDigits ≤ 2 ^ level₁.vars ∧
-    level₁.opening.rowCount + 1 ≤ 2 ^ level₁.batch ∧ 2 ≤ level₁.fold.responseBase ∧
-    level₁.shape.certifiedBase < fieldModulus := by decide
-
-/-- The conditions of `committedTrace`, `committedTraceSq` and `LevelSized` on the numbers of a
-trace level: `fits`, `rowsFit`, `base` and `small`. -/
-theorem traces_sized : ∀ L ∈ traces, L.opening.cells L.fold ≤ 2 ^ L.vars ∧
-    L.opening.traceRowCount + 1 ≤ 2 ^ L.batch ∧ 2 ≤ L.fold.responseBase ∧
-    L.shape.certifiedBase < fieldModulus := by decide
-
-/-- The conditions `room` and `noWrap` of `NormSized` for the levels 3 to 5. -/
-theorem norms_sized : ∀ entry ∈ [(level₃, norm₃), (level₄, norm₄), (level₅, norm₅)],
-    entry.1.shape.blockLength * entry.1.shape.sourceDigits * entry.1.shape.innerDegree ≤
-        2 ^ entry.1.vars ∧
-      max (entry.1.shape.directLimit entry.1.fold) entry.2.limit < fieldModulus := by
-  simp only [Shape.directLimit_eq]
-  decide
-
-/-- The response of each level on the Euclidean route has `2^ν_norm` coordinates, which is
-`physical_response_len` of the file. -/
-theorem norms_response : ∀ entry ∈ [(level₃, norm₃), (level₄, norm₄), (level₅, norm₅)],
-    entry.1.shape.blockLength * entry.1.shape.sourceDigits * entry.1.shape.innerDegree =
-      2 ^ entry.2.vars := by decide
-
-/-- `4·m = d_A` for the receivers with evaluation trace: `m` is 32 at the levels 2 and 3, and 16
-at the levels 4 and 5 and at the terminal. -/
-theorem quarters : 4 * 32 = level₂.shape.innerDegree ∧ 4 * 32 = level₃.shape.innerDegree ∧
-    4 * 16 = level₄.shape.innerDegree ∧ 4 * 16 = level₅.shape.innerDegree ∧
-    4 * 16 = terminal.innerDegree := by decide
-
-/-- The segments of the points of the links other than the block segment: `k·h_car`, `d_car` and
-`M` of level 1 (`Tier.Linked`), and `2·m` and `M` of each receiver with evaluation trace
-(`Tier.TraceLinked`, `Terminal.Linked`). -/
-theorem points : level₁.opening.stride = 2 ^ 4 ∧ level₁.opening.carrierDegree = 2 ^ 6 ∧
-    level₁.shape.blockLength = 2 ^ 7 ∧ 2 * 32 = 2 ^ 6 ∧ level₂.shape.blockLength = 2 ^ 9 ∧
-    level₃.shape.blockLength = 2 ^ 8 ∧ 2 * 16 = 2 ^ 5 ∧ level₄.shape.blockLength = 2 ^ 9 ∧
-    level₅.shape.blockLength = 2 ^ 8 ∧ terminal.blockLength = 2 ^ 8 := by decide
-
-/-- The block segment of each link (`Tier.Linked`, `Tier.TraceLinked`, `Terminal.Linked`): the
-live blocks `B` = 28, 21, 11, 7, 7 of the levels 1 to 5 and 5 of the terminal are at most
-`2^{r_blk}` for `r_blk` = 5, 5, 4, 3, 3, 3 (Akita Section 4.5, (40) to (42)). With the segments
-of `points`, the point of each link has the coordinates of the final claim of its sender: `μ` of
-the root, and `ν = μ − 1` of the levels 1 to 5. -/
-theorem blocks_live : (level₁.shape.blocks ≤ 2 ^ 5 ∧ 4 + (6 + (7 + 5)) = rootVars) ∧
-    (level₂.shape.blocks ≤ 2 ^ 5 ∧ 6 + (9 + 5) = level₁.tail) ∧
-    (level₃.shape.blocks ≤ 2 ^ 4 ∧ 6 + (8 + 4) = level₂.tail) ∧
-    (level₄.shape.blocks ≤ 2 ^ 3 ∧ 5 + (9 + 3) = level₃.tail) ∧
-    (level₅.shape.blocks ≤ 2 ^ 3 ∧ 5 + (8 + 3) = level₄.tail) ∧
-    (terminal.blocks ≤ 2 ^ 3 ∧ 5 + (8 + 3) = level₅.tail) := by decide
-
-/-- The live blocks of each receiver have each cell that the witness of its sender can use: the
-end of the quotient digits of the root and of level 1, and the end of the flat witness of the
-levels 2 to 5. An honest table is 0 from these cells, so it is the table that the live blocks
-decode to (Akita Section 4.5, (40) to (42)). -/
-theorem live_cells :
-    root.quotientRoom quotientDigits ≤
-        level₁.shape.blocks * (level₁.shape.blockLength * level₁.shape.innerDegree) ∧
-      level₁.opening.quotientRoom level₁.fold quotientDigits ≤
-        level₂.shape.blocks * (level₂.shape.blockLength * level₂.shape.innerDegree) ∧
-      level₂.opening.cells level₂.fold ≤
-        level₃.shape.blocks * (level₃.shape.blockLength * level₃.shape.innerDegree) ∧
-      level₃.opening.cells level₃.fold ≤
-        level₄.shape.blocks * (level₄.shape.blockLength * level₄.shape.innerDegree) ∧
-      level₄.opening.cells level₄.fold ≤
-        level₅.shape.blocks * (level₅.shape.blockLength * level₅.shape.innerDegree) ∧
-      level₅.opening.cells level₅.fold ≤
-        terminal.blocks * (terminal.blockLength * terminal.innerDegree) := by decide
-
-/-- The compression maps of `B` and of `D` at the levels 1 to 3 and the compression maps of `D`
-at the root have a position for each binary digit of their image (`PathFits`). -/
-theorem paths : PathFits root.openDegree (1 * root.openRank) root.chain ∧
-    ∀ L ∈ [level₁, level₂, level₃],
-      PathFits L.shape.outerDegree (L.shape.slices * L.shape.outerRank) L.shape.chain ∧
-        PathFits L.opening.openDegree (1 * L.opening.openRank) L.opening.chain := by
-  simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-  exact ⟨pathFits_of (by decide) (by decide),
-    ⟨pathFits_of (by decide) (by decide), pathFits_of (by decide) (by decide)⟩,
-    ⟨pathFits_of (by decide) (by decide), pathFits_of (by decide) (by decide)⟩,
-    pathFits_of (by decide) (by decide), pathFits_of (by decide) (by decide)⟩
-
-/-- The base 8 of the quotient digits has the conditions `Radix`, and `q ≤ 8^quotientDigits`: the
-hypotheses `radix` and `covers` of `liftedFold_winsTo`. -/
-theorem covers : Radix 8 ∧ fieldModulus ≤ 8 ^ quotientDigits :=
-  ⟨⟨by decide, by decide, by decide⟩, by decide⟩
 
 end Key20
 

@@ -9,10 +9,7 @@ ePrint 2026/1983, revision of 2026-11-23, Lemma K.3, Lemma 10.7).
 - `flipSigns G ε v` changes the sign bit of each coefficient of the candidate `v` whose position
   `ε` flips. It does not change the rank, so it is an involution of the `K`-bit candidates
   (`flipEquiv`), and it changes the challenge `c` to `signed ε c` (`slotDecode_flip`). So an
-  unfiltered decoder of the code has `SignFair` (`signFair_slotDecode`).
-- `level₁_search_code`: `Key20.level₁_search_total` holds for the decoder of the code of the
-  family `(31, 10)` of level 1 (`level₁Group`, the group of level 1 of `Replay.layout20`) on each
-  block: each of the `2^12` response nonces fails with probability at most `(2^−49)^4096`. -/
+  unfiltered decoder of the code has `SignFair` (`signFair_slotDecode`). -/
 
 set_option autoImplicit false
 
@@ -170,24 +167,5 @@ degree 1024, the family `(31, 10)`, no filter. -/
 abbrev level₁Group : FoldGroup :=
   ⟨Key20.level₁.shape.blocks, Key20.level₁.shape.innerDegree, Key20.level₁.opening.carrierDegree,
     31, 10, false⟩
-
-/-- `Key20.level₁_search_total` for the decoder of the code on each block of level 1 of
-`key20.aks`: each of the `2^12` response nonces fails with probability at most `(2^−49)^4096`. -/
-theorem level₁_search_code {Point Coord : Type} [Fintype Point] [DecidableEq Point] [Fintype Coord]
-    [DecidableEq Coord] (input : Fin Extract.responseTries → Point)
-    (distinct : Function.Injective input) (block : Fin Key20.level₁.shape.blocks → Coord)
-    (injective : Function.Injective block) (source : Fin Key20.level₁.shape.blocks → Key20.level₁.shape.Source)
-    (bounded : ∀ i col, normInf (source i col) ≤ 4) :
-    mass {table : Point → Option Coord → Fin (2 ^ level₁Group.candidateBits) | ∀ n,
-      (∃ i, slotDecode level₁Group (Extract.view (table (input n)) (block i)) = none) ∨
-        ¬ Encodable Key20.level₁.fold.responseBase Key20.level₁.fold.responseDigits
-          (response Key20.level₁.opening
-            (fun i => (slotDecode level₁Group (Extract.view (table (input n)) (block i))).getD 0)
-            source)} ≤
-      (1 / 2 ^ 49) ^ Extract.responseTries :=
-  Key20.level₁_search_total input distinct block injective (fun _ => slotDecode level₁Group)
-    (fun _ slot => slotDecode_isSome (G := level₁Group) rfl (by decide) slot)
-    (fun _ => signFair_slotDecode (G := level₁Group) rfl)
-    (fun _ slot c decoded => (normSq_of_mem (slotDecode_mem decoded).1).le) source bounded
 
 end NightstreamFPrime.Spec.Compression.Akita.Replay

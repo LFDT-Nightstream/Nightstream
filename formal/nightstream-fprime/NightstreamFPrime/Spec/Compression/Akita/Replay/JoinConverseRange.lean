@@ -7,15 +7,8 @@ revision `d50f700`, `verify_fold` of `fold/mod.rs`; ePrint 2026/1983, revision o
 
 - `rounds_capped`: after a run without a stop, the rounds of a sum-check are not more than the
   rounds of each of its `.ended` operations.
-- `levelCap`, `levelCap20`, `ended_le`: each sum-check of the level 5 of the skeleton of
-  `layout20` has 17 rounds or less. `rangeFrees20`: no operation before the index 1397 ends the
-  fused sum-check of the level 5 or the tensor reduction of its claim.
 - `countDraws_foldPathSq_le`, `countDraws_tensorPath_le`: the draws of the paths of the code are
-  not more than the draws of the recorded rounds.
-- `range20_ok`: when a path of the level 5 on the states before its `fused.end` and before the
-  terminal has the `foldDrawsSq` draws of its game, the step of each check at an index up to 1397
-  has no stop when the run before it has none. After a stop, these states are the state of the
-  stop, which has no round of the fused sum-check. -/
+  not more than the draws of the recorded rounds. -/
 
 set_option autoImplicit false
 
@@ -86,12 +79,6 @@ def opCap (level n : ℕ) : Op → Bool
 
 /-- Each `.ended` of the level `level` in `l` has `n` rounds or less. -/
 def levelCap (level n : ℕ) (l : List (Op × ℕ)) : Bool := l.all fun x => opCap level n x.1
-
-theorem levelCap20 : levelCap 5 17 sk20 = true := by decide +kernel
-
-theorem rangeFrees20 : frees (sk20.take 1397) []
-    [⟨5, "fused", none⟩, ⟨6, "tensor.sumcheck", none⟩] = true := by
-  decide +kernel
 
 variable {L : Layout} {ops : Array Op}
 
@@ -241,134 +228,5 @@ theorem countDraws_tensorPath_le (ν : ℕ) (point : List Ext) (v p0 p1 η : Ext
       · exact Nat.zero_le _
 
 end Paths
-
-section Stop
-
-variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E]
-  (pub : Public) (proof : ByteArray) (messages : Array Message)
-
-/-- A first stop at a check before the fused sum-check of the level 5 against the draws of its
-game: when the path of the level 5 on the state before its `fused.end` and the state before the
-terminal has `foldDrawsSq` draws or more, the step of a check at an index up to 1397 has no stop
-when the run before it has none. -/
-theorem range20_ok {zMax rice : ℕ} (layout : pub.layout = layout20 zMax rice)
-    (scripted : script pub.layout pub.plan = .ok pub.ops) {c : ℕ} {key : Key} {check : Check}
-    (at_ : pub.ops[c]? = some (.check key check)) (le : c ≤ 1397)
-    (before : (runFrom pub proof messages (pub.ops.zipIdx.toList.take c) (channelStart pub)).1 =
-      .ok ())
-    (need : Extract.foldDrawsSq (fold20 5).vars Key20.level₅.shape.certifiedBase
-        (Key20.level₅.opening.compressed Key20.level₅.fold) ≤
-      countDraws (foldPathIn E pub (fused20 pub proof messages 5) 5 (fold20 5) (setup20 pub 5)
-          (fold20 5).vars (fold20 5).batch ++
-        tensoredPathIn E Key20.level₅.tail 5
-          (stateBefore pub proof messages pub.ops (pub.ops.size - 1)))) :
-    (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).1 = .ok () := by
-  by_contra stopped
-  have erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0) := by
-    rw [script_erase (layout ▸ scripted), skeleton20]
-  obtain ⟨-, -, -, -, -, f5, size⟩ := indices20 layout scripted
-  have kept : ∀ k, roundsIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 k =
-        roundsIn (stateBefore pub proof messages pub.ops c) k := fun k =>
-    check_keeps pub proof messages (fun s => roundsIn s k) (fun _ _ _ => rfl) (fun _ _ => rfl) c
-      key check _
-  have start : ∀ k, roundsIn (channelStart pub) k = [] := fun k => by
-    unfold roundsIn
-    rw [channelStart_empty]
-    rfl
-  have capped : ∀ k : Key, k.level = 5 → (roundsIn (((step pub proof messages c
-      (.check key check)).run).run (stateBefore pub proof messages pub.ops c)).2 k).length ≤
-        17 := fun k level => by
-    rw [kept]
-    unfold stateBefore
-    refine rounds_capped pub proof messages k 17 _ _ (fun y inside m b same => ?_)
-      (by rw [start]; exact Nat.zero_le _) before
-    exact ended_le erased levelCap20 (List.mem_of_mem_take inside) same level
-  have cut : pub.ops.zipIdx.toList.take c = (pub.ops.zipIdx.toList.take 1397).take c := by
-    rw [List.take_take, Nat.min_eq_left le]
-  have freed := joined_frees_take erased 1397 [] _ rangeFrees20
-  have free : ∀ k ∈ [(⟨5, "fused", none⟩ : Key), ⟨6, "tensor.sumcheck", none⟩],
-      roundsIn (((step pub proof messages c (.check key check)).run).run
-        (stateBefore pub proof messages pub.ops c)).2 k = [] := fun k member => by
-    rw [kept]
-    unfold stateBefore
-    rw [roundsIn_free pub proof messages _ _ k fun y inside => frees_ends freed member y (by
-      rw [cut] at inside
-      exact List.mem_of_mem_take inside)]
-    exact start k
-  have fusedFree := free ⟨5, "fused", none⟩ List.mem_cons_self
-  have tensorFree := free ⟨6, "tensor.sumcheck", none⟩ (List.mem_cons_of_mem _ List.mem_cons_self)
-  have euclidean : (fold20 5).euclidean = true := by decide +kernel
-  have stagesLength : (wordsIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 5 (fold20 5)).stages.length = 2 := by
-    show (productsIn _ 5 _).length = 2
-    unfold productsIn
-    rw [List.length_map, List.length_zipIdx]
-    decide +kernel
-  have binZero : binDraws (fold20 5).compressed = 0 := by decide +kernel
-  have foldLe := countDraws_foldPathSq_le (E := E) (fold20 5).vars (fold20 5).batch (fold20 5).low
-    (leafDegree (fold20 5).logBasis) (fold20 5).limit (fold20 5).compressed
-    (wordsIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 5 (fold20 5))
-    (normsIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 5)
-    (stage2In pub (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 5 (fold20 5)).fused
-    (finishIn (setup20 pub 5) (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 5 (fold20 5)) (μ := 17)
-    (fun Q member => by
-      have member' : Q ∈ productsIn (((step pub proof messages c (.check key check)).run).run
-        (stateBefore pub proof messages pub.ops c)).2 5
-          ((productStages (fold20 5).logBasis).map (·.1)) := member
-      unfold productsIn at member'
-      obtain ⟨⟨arity, k⟩, -, rfl⟩ := List.mem_map.mp member'
-      exact capped ⟨5, _, none⟩ rfl)
-    (capped ⟨5, "norm.sumcheck", none⟩ rfl)
-  have roundsLength : (wordsIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 5 (fold20 5)).rounds.length = 0 := by
-    show (roundsIn _ ⟨5, "fused", none⟩).length = 0
-    rw [fusedFree]
-    rfl
-  rw [stagesLength, roundsLength, binZero] at foldLe
-  have tensorLe := countDraws_tensorPath_le (E := E) Key20.level₅.tail
-    (recordedIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 ⟨5, "fused.point", none⟩).toList
-    (firstIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 ⟨5, "witness_evaluation", none⟩)
-    ((recordedIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 ⟨5 + 1, "tensor.partials", none⟩).getD 0
-        Ext.zero)
-    ((recordedIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 ⟨5 + 1, "tensor.partials", none⟩).getD 1
-        Ext.zero)
-    (firstIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 ⟨5 + 1, "tensor.eta", none⟩)
-    (roundsIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 ⟨6, "tensor.sumcheck", none⟩)
-    (firstIn (((step pub proof messages c (.check key check)).run).run
-      (stateBefore pub proof messages pub.ops c)).2 ⟨5 + 1, "tensor.final_claims", none⟩)
-  have value : Extract.foldDrawsSq (fold20 5).vars Key20.level₅.shape.certifiedBase
-      (Key20.level₅.opening.compressed Key20.level₅.fold) = 76 := by decide +kernel
-  rw [value, countDraws_append, fused20,
-    stateBefore_stopped pub proof messages at_ (show c < fusedIndex pub.layout 5 by
-      rw [f5]; exact Nat.lt_of_le_of_lt le (by decide)) before stopped,
-    stateBefore_stopped pub proof messages at_ (show c < pub.ops.size - 1 by
-      rw [size]; exact Nat.lt_of_le_of_lt le (by decide)) before stopped] at need
-  have foldLe' : countDraws (foldPathIn E pub (((step pub proof messages c
-      (.check key check)).run).run (stateBefore pub proof messages pub.ops c)).2 5 (fold20 5)
-        (setup20 pub 5) (fold20 5).vars (fold20 5).batch) ≤ 59 := by
-    unfold foldPathIn
-    rw [ite_eq_left euclidean]
-    exact foldLe
-  have tensorLe' : countDraws (tensoredPathIn E Key20.level₅.tail 5 (((step pub proof messages c
-      (.check key check)).run).run (stateBefore pub proof messages pub.ops c)).2) ≤
-        1 + (roundsIn (((step pub proof messages c (.check key check)).run).run
-          (stateBefore pub proof messages pub.ops c)).2 ⟨6, "tensor.sumcheck", none⟩).length :=
-    tensorLe
-  rw [tensorFree] at tensorLe'
-  exact absurd (need.trans (Nat.add_le_add foldLe' tensorLe')) (by decide)
-
-end Stop
 
 end NightstreamFPrime.Spec.Compression.Akita.Replay

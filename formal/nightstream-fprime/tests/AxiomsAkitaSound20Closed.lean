@@ -1,9 +1,7 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Closed
 
-/-! Axiom audits for the recording prover of Akita Lemma 10.47 on a closed run
-(`Replay/Sound20Closed.lean`), with the guards `closed_guard` and
-`simulateDeps_closed_entry_guard`. -/
+/-! Axiom audits for declarations of `Replay/Sound20Closed.lean`. -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Simulate.Named
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Simulate.named_empty

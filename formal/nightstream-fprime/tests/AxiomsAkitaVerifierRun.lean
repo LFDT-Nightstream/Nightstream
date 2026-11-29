@@ -1,11 +1,10 @@
 import tests.AxiomAudit
-import NightstreamFPrime.Spec.Compression.Akita.Replay.VerifierRun20
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundBase
 
 /-! Axiom audits for the byte verifier as an algorithm with the two oracles
-(`Replay/VerifierRunTwin.lean`, `Replay/VerifierRun.lean`, `Replay/VerifierRun20.lean`): the
+(`Replay/VerifierRunTwin.lean`, `Replay/VerifierRun.lean`): the
 replay with two answer functions of an ideal sponge, the digest oracle, `verifierRun` with its
-output, its query bound and its queries, and the counts, the sizes and the queries of an
-accepted proof for `key20.aks`. -/
+output, its query bound and its queries. -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Duplex.reideal
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Duplex.absorb_reideal
@@ -108,10 +107,6 @@ accepted proof for `key20.aks`. -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Op.isTerminal_erase
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Verifier.askCount_erase
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Verifier.digestCount_erase
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.askCount20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.digestCount20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.work_bits20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifierRun_bound20
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_foldl_bytes
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_foldl_array
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Setup.size_littleEndian
@@ -130,7 +125,4 @@ accepted proof for `key20.aks`. -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.replay_of_accepted
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.terminalWith_ok
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.inr_strOf_congr
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifierRun_asked20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifierRun_bases20
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifierRun_blocks
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifierRun_digests20

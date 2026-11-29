@@ -1,12 +1,6 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30
 
-/-! The values that the note of a stage reads are the values of `note30`, as checks on the
-skeleton of the two rows of `key30.aks` (Akita revision `d50f700`; ePrint 2026/1983, revision of
-2026-11-23, Figure 4 and Section 9 with (136); `docs/akita-work/w22/key30-plan.md`, phase P5;
-`Replay/Join30Note.lean`, `Replay/Join30Present.lean`; `Replay/JoinStage.lean` has the facts
-`held20_claim` to `held20_partials` and `works20` for `key20.aks`).
-
-- `Reading` is one reading of `Key30.Tower.accepts` in the note of a wire message (`Reads30`): the
+/-!- `Reading` is one reading of `Key30.Tower.accepts` in the note of a wire message (`Reads30`): the
   stage of the wire message, the state of `note30` for the value (the `fused.end` of a level, or
   the terminal), the order of the two states, and the keys of the value. `readings30` are the
   readings of the 23 fields of `Reads30`.

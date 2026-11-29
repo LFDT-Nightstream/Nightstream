@@ -8,10 +8,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.CodeSlot
 
 /-! Axiom audits for the transcript form of a run of a game (`Extract/Present.lean`) and for the
 fold challenges of a transcript (`Extract/PresentDecode.lean`), with the checks of the levels
-(`Extract/PresentChecks.lean`). The examples at the end show that the hypotheses hold for the
-slots `Replay.CodeSlot E` of the claims: the fair decoders of the draws `E` and `Fin 22 → E`
-for the 22 slots of `Key20.Tower`, a presented segment for each run of `Game.sumcheck`, and the
-checks of the level 1 of `key20.aks`. -/
+(`Extract/PresentChecks.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.Fair.mass_eq
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.sample_surjective
@@ -58,7 +55,7 @@ open NightstreamFPrime.Spec.Compression.Akita
 open NightstreamFPrime.Spec.Compression.Akita.Extract
 
 /-- The draws `E` and `Fin 22 → E` of the checks have fair decoders for the 22 slots
-`Replay.CodeSlot E` of `Key20.Tower` (`exists_fair_field`, `exists_fair_fields`). -/
+`Replay.CodeSlot E` (`exists_fair_field`, `exists_fair_fields`). -/
 example {E Coord : Type} [Field E] [Fintype E] [Fintype Coord] [DecidableEq Coord]
     [Nonempty Coord] (slots : 22 ≤ Fintype.card Coord) :
     (∃ decode : (Coord → Replay.CodeSlot E) → E, Fair decode) ∧

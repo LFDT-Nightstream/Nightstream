@@ -56,9 +56,6 @@ and is `SetupPlan.ofBatch (root r) (groupOrder 3) F.low F.logBasis` (`planned`),
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_batch_game
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_offload_game
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fold_field
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.key20Root_fits
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_key20_root
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_key20_level1
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.key30Root_low
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.key30Root_numbers
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.key30Root_pow

@@ -2,6 +2,7 @@ import NightstreamFPrime.Export.BoundedDepth.FinalKey20
 import NightstreamFPrime.Spec.Checkpoint.Extraction
 import NightstreamFPrime.Spec.Checkpoint.Runs
 import NightstreamFPrime.Spec.Compression.Akita.Instance
+import NightstreamFPrime.Spec.Compression.Akita.KeptTail
 import NightstreamFPrime.Spec.Compression.Akita.ShortUnit
 import NightstreamFPrime.Spec.Compression.Akita.TraceFold
 
@@ -9,9 +10,9 @@ import NightstreamFPrime.Spec.Compression.Akita.TraceFold
 
 The results of Akita (ePrint 2026/1983, revision of 2026-11-23) that hold for each schedule: the
 extractor of Akita Theorem 10.17, the weak binding and the extraction of one fold, the units of
-short ring elements, and the ring descent for Module-SIS (`SPEC.md` section 9; `SECURITY_MODEL.md`
+short ring elements, the ring descent for Module-SIS, and the count of the filtered challenge
+families from a count at one frequency (`SPEC.md` section 9; `SECURITY_MODEL.md`
 adversary 6 and trust item 7). The claims for the schedule file
-`crates/ns-compress/artifacts/key20.aks` are in `Claims.AkitaKey20`, and the claims for
 `crates/ns-compress/artifacts/key30.aks` are in `Claims.AkitaKey30`.
 
 - Model: the answers of the stages are one uniform table on the keys of the stage inputs (their
@@ -40,7 +41,7 @@ in the paper, whose extractor has an expected run time. Akita Definition 10.16 h
 `e_r = Σ_u 1/|S_{r,u}|` at an indexed stage, and Akita Remark 10.18 gives the work credit
 `2^{−g_r}` to a bad answer at a checkpoint or plain stage. The Lean form gives this credit
 (`chance`) to the indexed stages too, and `weight` is a bound on the largest point mass of a
-decoder (`lawful.key_mass`), not `1/|S_{r,u}|`; the `key20_` and `key30_` claims use no credit at
+decoder (`lawful.key_mass`), not `1/|S_{r,u}|`; the `key30_` claims use no credit at
 the indexed stages. -/
 theorem checkpoint_extraction
     {Addr : Type}
@@ -309,5 +310,26 @@ theorem module_sis_descent
       𝔼 M, if (solve M).isSome then (1 : ℝ) else 0 :=
   @NightstreamFPrime.Spec.Compression.Akita.ShortKernel.lower_chance d dCar stride neZeroNatD
     neZeroNatDCar rows cols fintypeRows decidableEqRows fintypeCols decidableEqCols tower bound solve
+
+/-- The count `Spec.Compression.Akita.Key20.Kept` from the count
+`Spec.Compression.Akita.Key20.Tail` at one frequency: the union bound over the `d/2` frequencies
+and the equal-marginal step of Akita Theorem H.2 (ePrint 2026/1983, revision of 2026-11-23), for
+the integer predicate of the code. `Kept` is the open premise `kept` of the `key30_` claims.
+`Tail` states `(d/2)·#{c ∈ C_0 | U_0(c) > T²·Δ²} + 2^128 ≤ |C_0|` for the family `(31, 11)` of
+the degree 64 with `T = 18` and the family `(31, 0)` of the degree 128 with `T = 13`. `U_0` is
+the test (288) at the frequency 0 with the tables of the code at the scale `2^48` and the error
+bound `ε + 1`, not `ε`: the tables of the code have `|C[t + d] + C[t]| ≤ 1` and
+`|S[t + d] + S[t]| ≤ 1` for `t < d`, and not 0
+(`Spec.Compression.Akita.TrigTable.code_antisymmetric`,
+`Spec.Compression.Akita.TrigTable.code_cos_one`), so `c ↦ c(X^{2k+1})` moves the test at the
+frequency `k` to the test at the frequency 0 only with the radius `(ε + 1)·‖c‖_1`
+(`Spec.Compression.Akita.TrigTable.card_reject_le`). Lean does not prove `Tail`: it needs the
+exact moments of Akita (292), the tail polynomial of (293) and the left inclusion of Akita
+Theorem H.1 at the frequency 0. The certificate of Akita Table 12 bounds the tail fraction by
+`q⋆_1 = 0.023909042053` for the degree 64 and `0.008120720198` for the degree 128, and `Tail`
+allows the fractions `0.024219975628` and `0.010546520952`
+(`Spec.Compression.Akita.Key20.tail_iff`). -/
+theorem kept_of_tail (tail : Akita.Key20.Tail) : Akita.Key20.Kept :=
+  @NightstreamFPrime.Spec.Compression.Akita.Key20.kept_of_tail tail
 
 end NightstreamFPrime.Claims.Akita

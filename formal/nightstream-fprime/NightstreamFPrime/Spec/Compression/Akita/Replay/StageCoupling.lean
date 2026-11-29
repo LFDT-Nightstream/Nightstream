@@ -7,8 +7,6 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SamplerFairFold
 model (Akita, ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`, (146) and
 Appendix E.1): the slot reading of a squeeze as a theorem.
 
-- `bits20_le_word`, `bits20_max`: the largest work bit count of the opening of `key20.aks` is
-  11, so the count `card_worked` of the work check is exact for each stage.
 - `exists_stage_coupling`: a stage with a work check and a draw. When the strings that pass the
   work check are not more probable than the work slots, and each reading of the draw of the code
   is not more probable than the same reading of the model, a map `φ` from an answer and the
@@ -23,14 +21,8 @@ Appendix E.1): the slot reading of a squeeze as a theorem.
   `stage_field_one` is the instance for one challenge of `E`.
 - `stage_fold`: the stage of a work check and of the draw `sample` of one fold group
   (`FoldCoupling`), for a decoder of the model that is uniform on the challenges of the code.
-  `uniform_open`, `uniform_kept64`, `uniform_kept128` state this for the decoders of
-  `CodeSlot`, and `stage_fold_open`, `stage_fold_kept64`, `stage_fold_kept128`,
-  `stage_fold_root` are the instances.
 - `stage_folds`: the stage of a work check and of the draws of a family of fold groups, one
-  squeeze for each group (`FoldsCoupling`). `stage_folds_root` is the instance for the three
-  groups of the root of `key20.aks`.
-- `bits20_pos`: each stage of the opening of `key20.aks` has a work bit or more, so each stage
-  has a work squeeze. -/
+  squeeze for each group (`FoldsCoupling`). -/
 
 set_option autoImplicit false
 
@@ -39,15 +31,6 @@ namespace NightstreamFPrime.Spec.Compression.Akita.Replay
 open NightstreamFPrime.Spec.Compression.Akita
 open NightstreamFPrime.Spec.RandomOracle (mass)
 open Bytes
-
-/-- Each work bit count of the opening of `key20.aks` is at most 11. -/
-theorem bits20_le_word : ∀ bits ∈ bits20.flatten, bits ≤ 11 := by decide +kernel
-
-/-- Each stage of the opening of `key20.aks` has a work bit or more. -/
-theorem bits20_pos : ∀ bits ∈ bits20.flatten, 1 ≤ bits := by decide +kernel
-
-/-- A stage of the opening of `key20.aks` has 11 work bits. -/
-theorem bits20_max : 11 ∈ bits20.flatten := by decide +kernel
 
 section Core
 
@@ -677,15 +660,6 @@ theorem stage_fold_kept128 (coordinates ring : ℕ) (le : bits ≤ 64)
   stage_fold (G := ⟨coordinates, ring, 128, 31, 0, true⟩) le block injective CodeSlot.kept128
     (uniform_kept128 coordinates ring)
 
-/-- `FoldCoupling` for the groups of the code of the root of `key20.aks` and the decoder
-`Key20.rootDecode` of the model. -/
-theorem stage_fold_root (g : Fin 3) (coordinates ring : ℕ) (le : bits ≤ 64)
-    (block : Fin coordinates → Coord) (injective : Function.Injective block) :
-    FoldCoupling E ⟨coordinates, ring, Key20.root.carrierDegree g, 31, Key20.rootTwos g, false⟩
-      bits block (Key20.rootDecode E g) :=
-  stage_fold_open coordinates ring (Key20.rootGroup_fits g) rfl (Key20.rootGroup_positive g) le
-    block injective
-
 /-- `FoldsCoupling` for groups of the code without a filter, with `coordinates i` challenges,
 and the decoders `CodeSlot.open` of the model for their families. -/
 theorem stage_folds_open {n : ℕ} (coordinates ring : Fin n → ℕ) (G : Fin n → FoldGroup)
@@ -699,16 +673,6 @@ theorem stage_folds_open {n : ℕ} (coordinates ring : Fin n → ℕ) (G : Fin n
     (G i).filtered⟩) le block injective (fun i => CodeSlot.open (G i) (fits i)) fun i =>
     uniform_open (G := ⟨coordinates i, ring i, (G i).degree, (G i).pm1, (G i).pm2,
       (G i).filtered⟩) (fits i) (unfiltered i) (positive i)
-
-/-- `FoldsCoupling` for the three groups of the code of the root of `key20.aks`, one squeeze
-for each group, and the decoders `Key20.rootDecode` of the model. -/
-theorem stage_folds_root (coordinates ring : Fin 3 → ℕ) (le : bits ≤ 64)
-    (block : ∀ g, Fin (coordinates g) → Coord)
-    (injective : Function.Injective fun x : Σ g, Fin (coordinates g) => block x.1 x.2) :
-    FoldsCoupling E (fun g => ⟨coordinates g, ring g, Key20.root.carrierDegree g, 31,
-      Key20.rootTwos g, false⟩) bits block (Key20.rootDecode E) :=
-  stage_folds_open coordinates ring Key20.rootGroup Key20.rootGroup_fits (fun _ => rfl)
-    Key20.rootGroup_positive le block injective
 
 end Decoders
 

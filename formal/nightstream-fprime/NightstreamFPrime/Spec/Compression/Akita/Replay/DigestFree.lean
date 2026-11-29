@@ -8,8 +8,7 @@ Lemma 10.47; `docs/akita-work/w20/design.md`, section 3).
   the run of such operations, are the same for each hash.
 - `stateBefore_withDigest`: the state before the operation `c` is the same for each hash when no
   operation before `c` is the terminal. `erased_free`: operations with the skeleton of a layout
-  have no terminal where the skeleton has none. `script20_free`: each script of `layout20` has
-  its only terminal at the end, so `stateBefore_withDigest20` has no such hypothesis. -/
+  have no terminal where the skeleton has none. -/
 
 set_option autoImplicit false
 
@@ -86,10 +85,6 @@ theorem stateBefore_withDigest (ops : Array Op) (c : ℕ)
 
 end Replayer
 
-theorem skeleton20_free :
-    ((skeleton (layout20 0 0)).take 1521).all (fun op => !op.isTerminal) = true := by
-  decide +kernel
-
 /-- On operations with the skeleton of `L`, no operation at an index below `last` is the
 terminal, when no operation of the skeleton below `last` is the terminal. -/
 theorem erased_free {L : Layout} {ops : Array Op} (erased : ops.toList.map Op.erase = skeleton L)
@@ -100,30 +95,5 @@ theorem erased_free {L : Layout} {ops : Array Op} (erased : ops.toList.map Op.er
     rw [List.getElem?_take_of_lt before, ← erased, List.getElem?_map, Array.getElem?_toList, at_]
     rfl
   exact Bool.false_ne_true (List.all_eq_true.mp free _ (List.mem_of_getElem? found))
-
-/-- No operation before the last one of a script of `layout20` is the terminal. -/
-theorem script20_free {zMax rice : ℕ} {plan : Array Run} {ops : Array Op}
-    (scripted : script (layout20 zMax rice) plan = .ok ops) {j : ℕ} (before : j < ops.size - 1)
-    (level : ℕ) : ops[j]? ≠ some (.terminal level) := by
-  have erased : ops.toList.map Op.erase = skeleton (layout20 0 0) := by
-    rw [script_erase scripted, skeleton20]
-  rw [size_skeleton erased, skeleton20_length] at before
-  exact erased_free erased skeleton20_free before level
-
-/-- For `layout20`, the state of the replay before each operation up to the terminal is the same
-for each hash of the two last-block digests: the replay reads the hash only at the terminal. -/
-theorem stateBefore_withDigest20 {zMax rice : ℕ} (pub : Public)
-    (layout : pub.layout = layout20 zMax rice) (digest : ByteArray → ByteArray)
-    (proof : ByteArray) (messages : Array Message) {c : ℕ} (before : c ≤ pub.ops.size - 1) :
-    stateBefore (pub.withDigest digest) proof messages pub.ops c =
-      stateBefore pub proof messages pub.ops c := by
-  refine stateBefore_withDigest pub digest proof messages pub.ops c fun j below level => ?_
-  have inside : j < pub.ops.size - 1 := by omega
-  revert inside
-  unfold Public.ops
-  rw [layout]
-  cases scripted : script (layout20 zMax rice) pub.plan with
-  | error _ => exact fun inside => absurd inside (by simp)
-  | ok ops => exact fun inside => script20_free scripted inside level
 
 end NightstreamFPrime.Spec.Compression.Akita.Replay

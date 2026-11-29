@@ -7,10 +7,10 @@ import NightstreamFPrime.Spec.Compression.Akita.Extract.OffTower
 Proposition 10.44, Theorem 10.46, Corollary 10.35 (ii) and Corollary 10.49 with (206)).
 
 - `tower_suffix` is `offTower_suffix` for the numbers of a row of `Key30.lean`, under a verifier
-  that accepts only with `offLinks`. The retry loops are `1188 + B_1 + B_2 + B_3` and the tree size is
-  `1813708800·(129 + B_1)·(B_2 + 1)·(B_3 + 1)`, where `B_1`, `B_2` and `B_3` count the live witness blocks at levels 1 to 3.
-  The counts are 1402 and 530531588505600 for `W` of 27 variables, and 1391 and
-  480727144857600 for `W` of 26 variables (`tower_counts`).
+  that accepts only with `offLinks`. The retry loops are `1188 + B_1 + B_2 + B_3` and the tree size
+  is `1813708800·(129 + B_1)·(B_2 + 1)·(B_3 + 1)`, where `B_1`, `B_2` and `B_3` count the live
+  witness blocks at levels 1 to 3. The counts are 1402 and 530531588505600 for `W` of 27 variables,
+  and 1391 and 480727144857600 for `W` of 26 variables (`tower_counts`).
 - Its hypotheses are: an answer of the oracle has 28 slots, the fold coordinates of each level
   have different slots, each challenge family has units as differences and its norm bound, the
   premise `Batch.Registered` of Akita Lemma 9.1 for the commitment `registry` of the setup prefix,
@@ -28,7 +28,7 @@ namespace NightstreamFPrime.Spec.Compression.Akita.Key30
 open scoped BigOperators
 open NightstreamFPrime.Spec.Compression.Akita.Extract
 open NightstreamFPrime.Spec.Checkpoint
-open Key20 (card_field foldCosts_total sum_le_mul uncredited)
+open Key20 (card_field sum_le_mul uncredited)
 
 local instance : Fact (Nat.Prime fieldModulus) := ⟨FieldPrime.fieldModulus_natPrime⟩
 

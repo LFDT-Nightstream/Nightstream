@@ -21,11 +21,7 @@ before this draw (Akita revision `d50f700`; `docs/akita-work/w20/design.md`, mod
 - `treeFull`, `normFull`, `tensorFull`, `closingFull`: the paths of a fold whose checks pass, with
   no condition.
 - `Need` is one value that the path of a level reads, with the draw from which the path reads it.
-  `Need.Holds j s t`: two states have the same value when the draw is at most `j`. `needs20 ℓ`
-  are the needs of the path of the level `ℓ` of `key20.aks` (`Replay/CausalCells.lean`).
-- `Need.check k₀ L` is the check of a need on the skeleton of `layout20`: no operation from the
-  work of its stage to `L` writes the key, or the challenge is drawn before the work of its stage.
-  `needs20_checked₀` to `needs20_checked₅`: each need of each level has the check. -/
+  `Need.Holds j s t`: two states have the same value when the draw is at most `j`. -/
 
 set_option autoImplicit false
 
@@ -977,37 +973,6 @@ def pathNeeds (level : ℕ) (sq bin : Bool) (n : ℕ) (stages : List (ℕ × ℕ
     (after : ℕ → List Need) : List Need :=
   .values 1 ⟨level, "alpha", none⟩ :: .values 2 ⟨level, "tau0", none⟩ :: .values 3 ⟨level, "tau1", none⟩ ::
     stageNeeds level n (lastNeeds level sq bin n after) stages 3
-
-/-- The needs of `afterAt`. -/
-def afterNeeds20 (ℓ : Fin 6) : ℕ → List Need :=
-  if ℓ.val = 0 then fun _ => [] else tensorNeeds ℓ (tail20 ℓ)
-
-/-- The needs of `pathAt20`. -/
-def needs20 (ℓ : Fin 6) : List Need :=
-  pathNeeds ℓ (fold20 ℓ).euclidean (fold20 ℓ).compressed (fold20 ℓ).vars
-    ((productStages (fold20 ℓ).logBasis).map (·.1)).zipIdx (afterNeeds20 ℓ)
-
-/-- The check of a need on the skeleton of `layout20`, for the level whose draw `0` is the work of
-the stage `k₀` and whose last state is before the operation `L`. `values`: no operation from the
-work of the stage of the need to `L` writes the key. `value`: the operations before the work of
-the stage of the need draw more than `index` challenges into the key. -/
-def Need.check (k₀ L : ℕ) : Need → Bool
-  | .values from_ key => held20 (workIndices20.getD (k₀ + from_) 0) L [key]
-  | .value from_ key index =>
-      (drawnCount key (sk20.take (workIndices20.getD (k₀ + from_) 0))).any fun count =>
-        decide (index + 1 ≤ count)
-
-theorem needs20_checked₀ : (needs20 0).all (Need.check 2 316) = true := by decide +kernel
-
-theorem needs20_checked₁ : (needs20 1).all (Need.check 52 586) = true := by decide +kernel
-
-theorem needs20_checked₂ : (needs20 2).all (Need.check 121 848) = true := by decide +kernel
-
-theorem needs20_checked₃ : (needs20 3).all (Need.check 204 1153) = true := by decide +kernel
-
-theorem needs20_checked₄ : (needs20 4).all (Need.check 285 1456) = true := by decide +kernel
-
-theorem needs20_checked₅ : (needs20 5).all (Need.check 379 1521) = true := by decide +kernel
 
 end Needs
 

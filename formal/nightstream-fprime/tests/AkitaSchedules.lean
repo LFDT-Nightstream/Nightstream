@@ -16,14 +16,13 @@ the Akita code, and each alignment of the code before it is empty (`segmentsAlig
 of rows over `E` of a level and its count `s_rel` are the numbers that the Akita code gives for
 the fields of the file (`relation_matrix_row_count` and `relation_row_index_num_vars` in
 `crates/akita-params/src/layout/params.rs`): the files do not hold these two numbers. Each
-matrix `A`, `B` and `D` of `key20.aks` and `A` of its terminal is below an instance of the list
-`Key20.instances` (`Spec/Compression/Akita/Key20Instances.lean`), and each instance of the list
-after the two compression maps has the degree, the rank, the width, the norm and the priced bound
-of a matrix of the file. The two rows of `key30.aks` have the same comparison with the list
-`Key30.instances` (`Spec/Compression/Akita/Key30Instances.lean`). A file does not hold the
+matrix `A`, `B` and `D` of the two rows of `key30.aks` and `A` of its terminal is below an
+instance of the list `Key30.instances` (`Spec/Compression/Akita/Key30Instances.lean`), and each
+instance of the list after the two compression maps has the degree, the rank, the width, the
+norm and the priced bound of a matrix of the file. A file does not hold the
 compression maps. The counts `count_pm1` and `count_pm2` of each group of each level and of the
 terminal are the pair of `Key20.families` and `Key30.families`, the families of the decoders of
-the Lean verifier (`Key20.families_code`, `Key30.families_code`). Lake does not track the files, so
+the Lean verifier (`Key30.families_code`). Lake does not track the files, so
 `scripts/validate.sh` runs this file again. -/
 
 namespace AkitaSchedules
@@ -400,7 +399,6 @@ def instancesHold (path : System.FilePath) (listed : List (ℕ × ℕ × ℕ × 
 #eval setupHolds "../../crates/ns-compress/artifacts/key30.aks"
 #eval (do unless segmentsAligned do throw <| IO.userError "an alignment of the code is not empty"
   : IO Unit)
-#eval instancesHold "../../crates/ns-compress/artifacts/key20.aks" (Key20.instances.map (·.key))
 #eval instancesHold "../../crates/ns-compress/artifacts/key30.aks" (Key30.instances.map (·.key))
 
 end AkitaSchedules

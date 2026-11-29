@@ -1,6 +1,6 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Claims.Akita
-import NightstreamFPrime.Claims.AkitaKey20
+import NightstreamFPrime.Spec.Compression.Akita.Key20Instances
 
 /-! Axiom audits for the instances of Module-SIS of the Akita opening: the monotone reductions and
 ring descent (`Spec/Compression/Akita/Instance`), the instances of the schedule `key20.aks` and
@@ -69,14 +69,6 @@ solutions (`SetupInstances`), and their claims. -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Covered.left
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Covered.right
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.levelViews
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.views
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.instances
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.views_covered
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.instances_exact
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.maps_tower
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Reduced
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.reduced
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.reduced_key
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Setup.Solved
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Setup.solved_iff
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Setup.shared_eq
@@ -101,16 +93,4 @@ solutions (`SetupInstances`), and their claims. -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Batch.OpenKey.ofSetup
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Batch.OpenKey.ofSetup_shared
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Batch.solved
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Shared
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.shared_ofSetup
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.reduced_shared
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.reduced_key_shared
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.views_fit
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.views_fits
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.shared_setup
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.Opening.reduced
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.Opening.reduced_shared
 #audit_axioms NightstreamFPrime.Claims.Akita.module_sis_descent
-#audit_axioms NightstreamFPrime.Claims.AkitaKey20.key20_instance_list
-#audit_axioms NightstreamFPrime.Claims.AkitaKey20.key20_instances
-#audit_axioms NightstreamFPrime.Claims.AkitaKey20.key20_instances_shared

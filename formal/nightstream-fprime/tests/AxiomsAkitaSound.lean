@@ -1,12 +1,11 @@
 import tests.AxiomAudit
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundBound
 
 /-! Axiom audits for the game layer of the soundness bound of the byte verifier over the
 interface `Model` (`Replay/SoundBase.lean`, `Replay/SoundModel.lean`, `Replay/SoundFree.lean`,
 `Replay/SoundDeps.lean`, `Replay/SoundGame.lean`, `Replay/SoundDigest.lean`,
 `Replay/SoundWire.lean`, `Replay/SoundPositions.lean`, `Replay/SoundChain.lean`,
-`Replay/SoundReads.lean`, `Replay/SoundBound.lean`), and for the instance of `key20.aks`
-(`Replay/VerifierRun20.lean`, `Replay/Sound20Wire.lean`). -/
+`Replay/SoundReads.lean`, `Replay/SoundBound.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.wireAddress
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Stages
@@ -159,21 +158,3 @@ interface `Model` (`Replay/SoundBase.lean`, `Replay/SoundModel.lean`, `Replay/So
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Model.guarded
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Model.sound
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Model.sound_real
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.page20_reideal
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.page20_withDigest
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.table20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Blocks20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Hyp20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.pages20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.model20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.wires20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.wires20_model
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.closedProver20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.closedProver20_model
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stageDigests20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.keyDigests20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.positions20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.seen20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.accepted20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.bad20
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Coord20

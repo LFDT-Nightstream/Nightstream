@@ -2,7 +2,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Closed
 
 /-! The counts of the recording prover of Akita (ePrint 2026/1983, revision of 2026-11-23,
 Lemma 10.47 with (212) and (213)) on a closed run `Digest.Run.closed deps run`
-(`Replay/Sound20Game.lean`, `Replay/Sound20Closed.lean`), with the count `Q` of `run` and not
+(`Replay/SoundGame.lean`, `Replay/Sound20Closed.lean`), with the count `Q` of `run` and not
 the count of the closed run. No Akita type is in this file.
 
 - `Digest.Run.guessed_distinct_le`: the second bad event, with a count of the different strings

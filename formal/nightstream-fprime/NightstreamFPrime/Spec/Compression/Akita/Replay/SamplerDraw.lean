@@ -13,8 +13,7 @@ group.
   at a filtered group. `slotDecode_mem`: its challenges are in the family and, at a filtered
   group, pass `TrigTable.codeAccepts`. `slotDecode_injective` is the hypothesis of
   `Extract.slotChance_le_of_injective`, so its slot probability is at most `2^-K`
-  (`slotChance_slotDecode`). `slotDecode_isSome`: without a filter each slot decodes, which is the
-  hypothesis `total` of `Key20.level₁_search_total` and `Key20.root_search_total`.
+  (`slotChance_slotDecode`).
 - `sample_filtered`: at a filtered group the challenges are the first `coordinates` accepted
   candidates of the pool, in order. `sample_mem`: each challenge of a group is in the family and,
   at a filtered group, passes the filter. `sample_isSome`: an unfiltered group always has its

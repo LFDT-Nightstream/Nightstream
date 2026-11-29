@@ -9,34 +9,11 @@ W and decision D1; `Replay/JoinGiven.lean`, `Replay/Causal.lean`, `Replay/Causal
 - `roundsFrom s key n` are the rounds of the sum-check `key` from the recorded values of a state:
   the message of each round `r < n` and the challenge `r` of its point (zero when the state does
   not have it). `productFrom` is one product stage with these rounds.
-- `pathAt20 E pub s ℓ` is the path of the level `ℓ` from the recorded values of the one state
-  `s`, with no condition on a check (`treeFull`, `normFull`, `closingFull`, `tensorFull`) and with
-  no read of `derived.rounds`.
-- `recvs20 E pub s k` are the messages of the checks of the wire message `k`:
-  `Extract.segments` of `pathAt20` for the level and the draw of `stage20 k`. `recvs20_core`: it
-  reads the state only through its core.
-- `cellsAt20 E pub proof messages k` are the cells of `recvs20` on the state before the work of
-  the stage `k`. `cellsAt20_causal`: they are a function of the events of the sponge before the
-  squeeze of this work.
 - `Need` is one value that the path reads, with the draw from which the path reads it:
   `Need.Holds j s t` says that two states have the same value when the draw is at most `j`.
-  `needs20 ℓ` are the needs of `pathAt20`, and `pathAt20_same`: two states with the needs for `j`
-  have the same path before its draw `j + 1`.
-- `Need.check k₀ L` is the check of a need on the skeleton of `layout20` (no operation from the
-  work of its stage to `L` writes the key; the challenge is drawn before the work of its stage),
-  and `Need.holds` its use on a run without a stop. `needs20_checked`: each need of each level
-  has the check. `pathAt20_stage`: the state before the work of the stage `k` and the state
-  before the operation `last20 ℓ` have the same path before the draw after the stage.
-- `cellsAt20_eq_of_final`: `cellsAt20 … k = cells20 … k` for a run without a stop of a script of
-  `layout20`, when `pathAt20` on the state before `last20 ℓ` is `path20 … ℓ` for each level.
 - `foldPathIn_final`: the path `foldPathIn` of a fold that passes is `pathAt` on a state with the
-  same values and with `roundsFrom` equal to its rounds. `roundsCheck` and `roundsIn_of_check`:
-  the rounds of a sum-check are `roundsFrom` on a later state. `tensor_passes`: the tensor
-  reduction of an accepted proof passes. `final20_checked₀` to `final20_checked₅`: the checks
-  on the skeleton.
-- `pathAt20_final`: for an accepted proof of `layout20`, `pathAt20` on the state before
-  `last20 ℓ` is `path20 … ℓ`. `cellsAt20_eq`: for an accepted proof, `cellsAt20 … k` is
-  `cells20 … k` for each `k`. -/
+  same values and with `roundsFrom` equal to its rounds. `tensor_passes`: the tensor
+  reduction of an accepted proof passes. -/
 
 set_option autoImplicit false
 
@@ -120,24 +97,6 @@ noncomputable def tensorAt (s : Replayer) (level ν : ℕ) : List Move :=
     (roundsFrom s ⟨level + 1, "tensor.sumcheck", none⟩ ν)
     (firstIn s ⟨level + 1, "tensor.final_claims", none⟩)
 
-/-- The path after the fold of the level `ℓ`: for `ℓ ≥ 1` the tensor reduction of its claim. -/
-noncomputable def afterAt (s : Replayer) (ℓ : Fin 6) : List Move :=
-  if ℓ.val = 0 then [] else tensorAt E s ℓ (tail20 ℓ)
-
-/-- The path of the level `ℓ` of `key20.aks` from the recorded values of the state `s`: the fold,
-and for `ℓ ≥ 1` the tensor reduction of its claim. -/
-noncomputable def pathAt20 (s : Replayer) (ℓ : Fin 6) : List Move :=
-  pathAt E pub s ℓ (fold20 ℓ) (fold20 ℓ).euclidean (fold20 ℓ).compressed (fold20 ℓ).vars
-    (fold20 ℓ).batch ((productStages (fold20 ℓ).logBasis).map (·.1)).zipIdx (afterAt E s ℓ)
-
-/-- The messages of the checks of the wire message `k` of the model from the recorded values of
-the state `s`: the messages of `pathAt20` after the draw of `stage20 k` and before the next draw.
-A wire message without a level has no message. -/
-noncomputable def recvs20 (s : Replayer) (k : ℕ) : List Move :=
-  match stage20 k with
-  | some (ℓ, j) => Extract.segments (pathAt20 E pub s ℓ) j
-  | none => []
-
 end Paths
 
 section Core
@@ -168,70 +127,7 @@ theorem stage2In_core (same : core s = core s') (level : ℕ) (F : Fold) :
   rw [data]
   simp only [rowsIn, claimsIn, firstIn, core_recorded same]
 
-variable (E : Type) [Field E] [Algebra Zq E] [Degree2 E]
-
-/-- `pathAt20` reads a state only through its core. -/
-theorem pathAt20_core (same : core s = core s') (ℓ : Fin 6) :
-    pathAt20 E pub s ℓ = pathAt20 E pub s' ℓ := by
-  have recorded := core_recorded same
-  have integers := core_integers same
-  have rounds : ∀ key n, roundsFrom s key n = roundsFrom s' key n := fun key n => by
-    simp only [roundsFrom, recorded]
-  have first : ∀ key, firstIn s key = firstIn s' key := fun key => by
-    simp only [firstIn, recorded]
-  have product : ∀ level n, productFrom s level n = productFrom s' level n := fun level n => by
-    funext x
-    simp only [productFrom, rounds, first, recorded]
-  have closing : ∀ level F bin n after, closingAt E pub s level F bin n after =
-      closingAt E pub s' level F bin n after := fun level F bin n after => by
-    simp only [closingAt, rounds, first, stage2In_core pub same]
-  have last : ∀ level F sq bin n after, lastAt E pub s level F sq bin n after =
-      lastAt E pub s' level F sq bin n after := fun level F sq bin n after => by
-    funext claim
-    simp only [lastAt, closing, rounds, first, integers]
-  simp only [pathAt20, pathAt, afterAt, tensorAt, product, last, first, recorded, rounds]
-
-/-- `recvs20` reads a state only through its core. -/
-theorem recvs20_core (same : core s = core s') (k : ℕ) :
-    recvs20 E pub s k = recvs20 E pub s' k := by
-  unfold recvs20
-  cases stage20 k with
-  | none => rfl
-  | some at_ => simp only [pathAt20_core pub E same]
-
 end Core
-
-section Cells
-
-variable (E : Type) [Field E] [Algebra Zq E] [Degree2 E]
-  (pub : Public) (proof proof' : ByteArray) (messages messages' : Array Message)
-
-/-- The cells of the wire message `k` of the model from the state of the replay before the work
-of the stage `k`: the cell `i` has the message `i` of `recvs20`. -/
-noncomputable def cellsAt20 (k : ℕ) : Fin 4 → Extract.Cell E 8 3029804899 :=
-  Extract.cellsFrom (recvs20 E pub (stateBefore pub proof messages pub.ops (stageIndex20 pub k)) k) 0
-
-variable {pub proof proof' messages messages'}
-
-/-- The cells of the wire message `k` of the model are a function of the public input and the
-events of the sponge before the squeeze of the work of the stage `k`: two proofs with their
-decoded messages, whose runs have no stop before this work and have the same events before its
-squeeze, have the same `cellsAt20 … k`. -/
-theorem cellsAt20_causal {k : ℕ} {rest rest' : ℕ}
-    (decoded : decode pub.ops proof = .ok (messages, rest))
-    (decoded' : decode pub.ops proof' = .ok (messages', rest'))
-    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    (ran' : (runFrom pub proof' messages' (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    (events : eventsAt20 pub proof messages k = eventsAt20 pub proof' messages' k) :
-    cellsAt20 E pub proof messages k = cellsAt20 E pub proof' messages' k := by
-  have core := core_causal pub proof proof' messages messages' _ decoded decoded' ran ran'
-    (eventsAt20_parts events).2
-  unfold cellsAt20
-  rw [recvs20_core pub E core]
-
-end Cells
 
 section Needs
 
@@ -485,20 +381,6 @@ theorem pathAt_same (level : ℕ) (F : Fold) (sq bin : Bool) (n batch : ℕ) (st
   rw [show j - 1 - 1 - 1 = j - 3 by omega]
   exact tail
 
-/-- Two states with the needs `needs20 ℓ` for the draw `j` have the same `pathAt20 … ℓ` before
-its draw `j + 1`. -/
-theorem pathAt20_same (ℓ : Fin 6) (needs : ∀ x ∈ needs20 ℓ, x.Holds j s t) :
-    Same j (pathAt20 E pub s ℓ) (pathAt20 E pub t ℓ) := by
-  refine pathAt_same E pub ℓ (fold20 ℓ) _ _ _ _ _ (fun base le rest => ?_) needs
-  unfold afterAt
-  unfold afterNeeds20 at rest
-  by_cases zero : ℓ.val = 0
-  · rw [ite_eq_left zero, ite_eq_left zero]
-    exact Same.refl _ _
-  · rw [ite_eq_right zero, ite_eq_right zero]
-    rw [ite_eq_right zero] at rest
-    exact tensorAt_same E le rest
-
 end Needs
 
 section Checks
@@ -532,139 +414,7 @@ theorem prefix_between (ops : Array Op) {c c' : ℕ} (le : c ≤ c')
   rw [(stateBefore_le pub proof messages ops le ok).2.2]
   exact (runFrom_grows pub proof messages _ _).prefix_ key
 
-variable {pub proof messages}
-
-/-- A need with the check holds between the state before the work of each stage `k₀ + j` and
-the state before `L`, on a run of a script of `layout20` without a stop before `L`. -/
-theorem Need.holds {ops : Array Op} (erased : ops.toList.map Op.erase = skeleton (layout20 0 0))
-    {k₀ L : ℕ}
-    (ok : (runFrom pub proof messages (ops.zipIdx.toList.take L) (channelStart pub)).1 = .ok ())
-    {x : Need} (checked : x.check k₀ L = true) {j : ℕ} (inside : k₀ + j < 473)
-    (le : workIndices20.getD (k₀ + j) 0 ≤ L) :
-    x.Holds j (stateBefore pub proof messages ops (workIndices20.getD (k₀ + j) 0))
-      (stateBefore pub proof messages ops L) := by
-  cases x with
-  | values from_ key =>
-      show from_ ≤ j → _ ∧ _ ∧ _
-      intro before
-      have mono := workIndices20_mono (Nat.add_le_add_left before k₀) inside
-      have held : held20 (workIndices20.getD (k₀ + from_) 0) L [key] = true := checked
-      unfold held20 at held
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at held
-      have free := joined_frees erased _ _ _ _ held.2
-      have same := same_between pub proof messages ops le ok fun y member =>
-        frees_writes free List.mem_cons_self y (mem_drop_of_le mono member)
-      exact ⟨same.1.symm, same.2.1.symm, same.2.2.symm⟩
-  | value from_ key index =>
-      show from_ ≤ j → _
-      intro before
-      have mono := workIndices20_mono (Nat.add_le_add_left before k₀) inside
-      have counted : (drawnCount key (sk20.take (workIndices20.getD (k₀ + from_) 0))).any
-          (fun count => decide (index + 1 ≤ count)) = true := checked
-      cases found : drawnCount key (sk20.take (workIndices20.getD (k₀ + from_) 0)) with
-      | none =>
-          rw [found] at counted
-          cases counted
-      | some count =>
-          rw [found] at counted
-          have enough : index + 1 ≤ count := of_decide_eq_true counted
-          have okFrom := (stateBefore_le pub proof messages ops (Nat.le_trans mono le) ok).1
-          have size := size_drawnCount pub proof messages key _ (channelStart pub)
-            (joined_drawnCount erased _ key found) okFrom
-          have sized : (recordedIn (stateBefore pub proof messages ops
-              (workIndices20.getD (k₀ + from_) 0)) key).size = count := by
-            simpa [stateBefore, channelStart_fresh] using size
-          have okStage := (stateBefore_le pub proof messages ops le ok).1
-          obtain ⟨front, grown⟩ := prefix_between pub proof messages ops mono okStage key
-          obtain ⟨tail, later⟩ := prefix_between pub proof messages ops le ok key
-          have long : index < (recordedIn (stateBefore pub proof messages ops
-              (workIndices20.getD (k₀ + j) 0)) key).toList.length := by
-            rw [← grown, List.length_append, Array.length_toList, sized]
-            omega
-          have front_ : ∀ a b : List Ext, index < a.length →
-              a.getD index Ext.zero = (a ++ b).getD index Ext.zero := fun a b lt => by
-            rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
-              List.getElem?_append_left lt]
-          rw [← later]
-          exact front_ _ _ long
-
 end Checks
-
-section Stage
-
-/-- The first stage after the fold stage of the level `ℓ`: the stage of its draw `0`. -/
-def first20 (ℓ : Fin 6) : ℕ := [2, 52, 121, 204, 285, 379].getD ℓ 0
-
-/-- The last stage of the level `ℓ`. -/
-def bound20 (ℓ : Fin 6) : ℕ := [51, 120, 203, 284, 378, 472].getD ℓ 0
-
-/-- The index of the last state that the path of the level `ℓ` reads: the `fused.end` of the next
-level, or the terminal. -/
-def last20 (ℓ : Fin 6) : ℕ := [316, 586, 848, 1153, 1456, 1521].getD ℓ 0
-
-theorem stage20_some {k : ℕ} {ℓ : Fin 6} {j : ℕ} (at_ : stage20 k = some (ℓ, j)) :
-    k = first20 ℓ + j ∧ k ≤ bound20 ℓ := by
-  unfold stage20 at at_
-  split_ifs at at_ <;> cases at_
-  · exact ⟨show k = 2 + (k - 2) by omega, by assumption⟩
-  · exact ⟨show k = 52 + (k - 52) by omega, by assumption⟩
-  · exact ⟨show k = 121 + (k - 121) by omega, by assumption⟩
-  · exact ⟨show k = 204 + (k - 204) by omega, by assumption⟩
-  · exact ⟨show k = 285 + (k - 285) by omega, by assumption⟩
-  · exact ⟨show k = 379 + (k - 379) by omega, by assumption⟩
-
-theorem needs20_checked (ℓ : Fin 6) :
-    (needs20 ℓ).all (Need.check (first20 ℓ) (last20 ℓ)) = true := by
-  match ℓ with
-  | 0 => exact needs20_checked₀
-  | 1 => exact needs20_checked₁
-  | 2 => exact needs20_checked₂
-  | 3 => exact needs20_checked₃
-  | 4 => exact needs20_checked₄
-  | 5 => exact needs20_checked₅
-
-theorem bound20_last : ∀ ℓ : Fin 6, bound20 ℓ < 473 ∧
-    workIndices20.getD (bound20 ℓ) 0 ≤ last20 ℓ := by
-  decide +kernel
-
-variable (E : Type) [Field E] [Algebra Zq E] [Degree2 E]
-  {pub : Public} {proof : ByteArray} {messages : Array Message}
-
-/-- On a run of a script of `layout20` without a stop, the state before the work of the stage `k`
-of the level `ℓ` and the state before the operation `last20 ℓ` have the same `pathAt20 … ℓ` before
-the draw after the stage `k`. -/
-theorem pathAt20_stage (erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0))
-    (ran : ∀ c, (runFrom pub proof messages (pub.ops.zipIdx.toList.take c) (channelStart pub)).1 =
-      .ok ()) {k : ℕ} {ℓ : Fin 6} {j : ℕ} (at_ : stage20 k = some (ℓ, j)) :
-    Same j (pathAt20 E pub (stateBefore pub proof messages pub.ops (stageIndex20 pub k)) ℓ)
-      (pathAt20 E pub (stateBefore pub proof messages pub.ops (last20 ℓ)) ℓ) := by
-  obtain ⟨rfl, bounded⟩ := stage20_some at_
-  obtain ⟨below, last⟩ := bound20_last ℓ
-  have inside : first20 ℓ + j < 473 := Nat.lt_of_le_of_lt bounded below
-  rw [stageIndex20_lt pub inside]
-  exact pathAt20_same E pub ℓ fun x member =>
-    Need.holds erased (ran _) (List.all_eq_true.mp (needs20_checked ℓ) x member) inside
-      (Nat.le_trans (workIndices20_mono bounded below) last)
-
-/-- `cellsAt20 … k` is `cells20 … k` on a run of a script of `layout20` without a stop, when
-`pathAt20` on the state before `last20 ℓ` is the path `path20 … ℓ` of the code for each level. -/
-theorem cellsAt20_eq_of_final (erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0))
-    (ran : ∀ c, (runFrom pub proof messages (pub.ops.zipIdx.toList.take c) (channelStart pub)).1 =
-      .ok ())
-    (final : ∀ ℓ : Fin 6, pathAt20 E pub (stateBefore pub proof messages pub.ops (last20 ℓ)) ℓ =
-      path20 pub proof messages E ℓ) (k : ℕ) :
-    cellsAt20 E pub proof messages k = cells20 E pub proof messages k := by
-  unfold cellsAt20 cells20 recvs20
-  cases at_ : stage20 k with
-  | none => rfl
-  | some x =>
-      obtain ⟨ℓ, j⟩ := x
-      show Extract.cellsFrom (Extract.segments (pathAt20 E pub _ ℓ) j) 0 =
-        Extract.cellsOf (path20 pub proof messages E ℓ) j
-      unfold Extract.cellsOf
-      rw [(pathAt20_stage E erased ran at_).segments (Nat.le_refl j), final]
-
-end Stage
 
 section Final
 
@@ -682,20 +432,6 @@ def foldRounds (level : ℕ) (F : Fold) : List Key :=
   ⟨level, "fused", none⟩ ::
     (if F.euclidean then ⟨level, "norm.sumcheck", none⟩ else ⟨level, "range.leaf", none⟩) ::
       (List.range (productStages F.logBasis).length).map fun k => ⟨level, s!"range.{k}", none⟩
-
-/-- The index of the end of the sum-check `key` with `n` rounds in the skeleton of `layout20`. -/
-def endIndex (key : Key) (n : ℕ) : ℕ := sk20.findIdx fun x => isEndOf key n x.1
-
-/-- The check on the skeleton of `layout20` that the rounds of the sum-check `key` before the
-operation `c` are `roundsFrom` on the state before `L`: its end is before `c`, no earlier
-operation ends it, its point has `n` challenges at the end, and no operation from the end to `L`
-writes its point or a round message. -/
-def roundsCheck (key : Key) (n c L : ℕ) : Bool :=
-  (sk20[endIndex key n]?).any (fun x => isEndOf key n x.1) && decide (endIndex key n < c) &&
-    decide (c ≤ L) && frees (sk20.take (endIndex key n)) [] [key] &&
-    held20 (endIndex key n) L (⟨key.level, key.site ++ ".point", none⟩ ::
-      (List.range n).map fun r => ⟨key.level, key.site ++ ".round", some r⟩) &&
-    (drawnCount ⟨key.level, key.site ++ ".point", none⟩ (sk20.take (endIndex key n)) == some n)
 
 theorem zip_range_getD {α β : Type} (f : ℕ → α) (l : List β) (d : β) {n : ℕ}
     (long : l.length = n) :
@@ -840,43 +576,6 @@ theorem foldPathIn_final {s t : Replayer} (level : ℕ) (F : Fold) (setup : Arra
 
 variable {pub} {proof : ByteArray} {messages : Array Message}
 
-/-- A sum-check with the check `roundsCheck`: its rounds before `c` are `roundsFrom` on the state
-before `L`, on a run of a script of `layout20` without a stop before `L`. -/
-theorem roundsIn_of_check {ops : Array Op}
-    (erased : ops.toList.map Op.erase = skeleton (layout20 0 0)) {key : Key} {n c L : ℕ}
-    (checked : roundsCheck key n c L = true)
-    (ok : (runFrom pub proof messages (ops.zipIdx.toList.take L) (channelStart pub)).1 = .ok ()) :
-    roundsIn (stateBefore pub proof messages ops c) key =
-      roundsFrom (stateBefore pub proof messages ops L) key n := by
-  unfold roundsCheck at checked
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at checked
-  obtain ⟨⟨⟨⟨⟨found, lt⟩, le⟩, noEnd⟩, held⟩, count⟩ := checked
-  obtain ⟨op, op', isEnd, at_, same⟩ := erased_at erased found
-  obtain ⟨before, rfl⟩ := isEndOf_sound isEnd
-  rw [Op.erase_ended same] at at_
-  have okc := (stateBefore_le pub proof messages ops le ok).1
-  have okE := (stateBefore_le pub proof messages ops (Nat.le_trans (Nat.le_of_lt lt) le) ok).1
-  rw [rounds_of_end pub proof messages ops lt at_ okc
-    (frees_ends (joined_frees_take erased _ _ _ noEnd) List.mem_cons_self)]
-  have size := size_drawnCount pub proof messages _ _ (channelStart pub)
-    (joined_drawnCount erased _ _ count) okE
-  have sized : (recordedIn (stateBefore pub proof messages ops (endIndex key n))
-      ⟨key.level, key.site ++ ".point", none⟩).size = n := by
-    simpa [stateBefore, channelStart_fresh] using size
-  unfold held20 at held
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at held
-  have free := joined_frees erased _ _ _ _ held.2
-  have kept : ∀ k ∈ (⟨key.level, key.site ++ ".point", none⟩ : Key) ::
-      (List.range n).map (fun r => (⟨key.level, key.site ++ ".round", some r⟩ : Key)),
-      recordedIn (stateBefore pub proof messages ops L) k =
-        recordedIn (stateBefore pub proof messages ops (endIndex key n)) k := fun k inside =>
-    (same_between pub proof messages ops held.1 ok (frees_writes free inside)).1
-  unfold endRoundsIn roundsFrom
-  rw [kept _ List.mem_cons_self,
-    zip_range_getD _ _ Ext.zero (by rw [Array.length_toList]; exact sized)]
-  refine List.map_congr_left fun r member => ?_
-  rw [kept _ (List.mem_cons_of_mem _ (List.mem_map_of_mem member))]
-
 /-- `tensorRun` of the tensor reduction of the claim of the level `level` on the recorded values
 of `s`. -/
 def tensorOn (s : Replayer) (level ν : ℕ) : Option Ended :=
@@ -908,159 +607,5 @@ theorem tensor_passes {level ν c t c' : ℕ} (frame : TensorFrame pub.ops level
   exact accepts
 
 end Final
-
-section Accepted
-
-/-- The index of the `fused.end` of the level `ℓ` in the skeleton of `layout20`. -/
-def fusedAt20 (ℓ : Fin 6) : ℕ := [165, 316, 586, 848, 1153, 1456].getD ℓ 0
-
-/-- The checks on the skeleton of `layout20` for the last state of the level `ℓ`: no operation
-from its `fused.end` to `last20 ℓ` writes a key of `foldKeys`, each sum-check of the fold has
-`roundsCheck` at its `fused.end`, and for `ℓ ≥ 1` the sum-check of the tensor reduction has
-`roundsCheck` at `last20 ℓ`. -/
-def finalCheck (ℓ : Fin 6) : Bool :=
-  held20 (fusedAt20 ℓ) (last20 ℓ) (foldKeys ℓ (fold20 ℓ)) &&
-    (foldRounds ℓ (fold20 ℓ)).all (fun k => roundsCheck k (fold20 ℓ).vars (fusedAt20 ℓ) (last20 ℓ)) &&
-    (decide (ℓ.val = 0) ||
-      roundsCheck ⟨ℓ + 1, "tensor.sumcheck", none⟩ (tail20 ℓ) (last20 ℓ) (last20 ℓ))
-
-theorem final20_checked₀ : finalCheck 0 = true := by decide +kernel
-
-theorem final20_checked₁ : finalCheck 1 = true := by decide +kernel
-
-theorem final20_checked₂ : finalCheck 2 = true := by decide +kernel
-
-theorem final20_checked₃ : finalCheck 3 = true := by decide +kernel
-
-theorem final20_checked₄ : finalCheck 4 = true := by decide +kernel
-
-theorem final20_checked₅ : finalCheck 5 = true := by decide +kernel
-
-theorem final20_checked (ℓ : Fin 6) : finalCheck ℓ = true := by
-  match ℓ with
-  | 0 => exact final20_checked₀
-  | 1 => exact final20_checked₁
-  | 2 => exact final20_checked₂
-  | 3 => exact final20_checked₃
-  | 4 => exact final20_checked₄
-  | 5 => exact final20_checked₅
-
-variable (E : Type) [Field E] [Algebra Zq E] [Degree2 E]
-  {pub : Public} {proof : ByteArray} {messages : Array Message}
-
-/-- The indices of `path20` on a script of `layout20`. -/
-theorem index20 {zMax rice : ℕ} (layout : pub.layout = layout20 zMax rice)
-    (erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0)) (ℓ : Fin 6) :
-    fusedIndex pub.layout ℓ = fusedAt20 ℓ ∧ receiver20 pub ℓ = last20 ℓ := by
-  obtain ⟨f0, f1, f2, f3, f4, f5⟩ := fusedIndex20_values
-  have size : pub.ops.size - 1 = 1521 := by rw [size_skeleton erased, skeleton20_length]
-  unfold receiver20
-  rw [layout]
-  match ℓ with
-  | 0 => exact ⟨f0, f1⟩
-  | 1 => exact ⟨f1, f2⟩
-  | 2 => exact ⟨f2, f3⟩
-  | 3 => exact ⟨f3, f4⟩
-  | 4 => exact ⟨f4, f5⟩
-  | 5 => exact ⟨f5, size⟩
-
-/-- The tensor reduction of the claim of each level `ℓ ≥ 1` of an accepted proof of `layout20`
-passes on the state before `receiver20 pub ℓ`. -/
-theorem tensor20_passes {zMax rice : ℕ} (layout : pub.layout = layout20 zMax rice)
-    (accepted : runProof pub proof = .verdict .accept) {full : Array Fq}
-    (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full) {rest : ℕ}
-    (decoded : decode pub.ops proof = .ok (messages, rest)) (ℓ : Fin 6) (positive : ℓ.val ≠ 0) :
-    (tensorOn (stateBefore pub proof messages pub.ops (receiver20 pub ℓ)) ℓ (tail20 ℓ)).isSome =
-      true := by
-  obtain ⟨scripted, ends, -⟩ := verifyProof_script20 layout accepted
-  have ok := stepOk_of_accept scripted ends terminalSetup accepted decoded
-  obtain ⟨-, -, f1, f2, f3, f4, f5, -⟩ := verifyProof_frames20 layout accepted
-  match ℓ with
-  | 0 => exact absurd rfl positive
-  | 1 => exact tensor_passes f1 (ok _)
-  | 2 => exact tensor_passes f2 (ok _)
-  | 3 => exact tensor_passes f3 (ok _)
-  | 4 => exact tensor_passes f4 (ok _)
-  | 5 => exact tensor_passes f5 (ok _)
-
-/-- For an accepted proof of `layout20`, `pathAt20` on the state before `last20 ℓ` is the path
-`path20 … ℓ` of the code. -/
-theorem pathAt20_final {zMax rice : ℕ} (layout : pub.layout = layout20 zMax rice)
-    (accepted : runProof pub proof = .verdict .accept) {full : Array Fq}
-    (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full) {rest : ℕ}
-    (decoded : decode pub.ops proof = .ok (messages, rest)) (ℓ : Fin 6) :
-    pathAt20 E pub (stateBefore pub proof messages pub.ops (last20 ℓ)) ℓ =
-      path20 pub proof messages E ℓ := by
-  obtain ⟨scripted, ends, levels⟩ := verifyProof_script20 layout accepted
-  have none_ := (replay_of_decoded pub proof scripted ends terminalSetup accepted decoded).2
-  have erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0) := by
-    have scripted' := scripted
-    rw [layout] at scripted'
-    rw [script_erase scripted', skeleton20]
-  have ran : ∀ c, (runFrom pub proof messages (pub.ops.zipIdx.toList.take c)
-      (channelStart pub)).1 = .ok () := fun c =>
-    runFrom_take_ok pub proof messages _ c _ ((replay_none_iff pub pub.ops proof messages).mp none_)
-  obtain ⟨fusedAt, received⟩ := index20 layout erased ℓ
-  obtain ⟨r, a, e, shape⟩ := (levels ℓ).shape
-  have folded := foldRunIn_of_run pub proof messages (channelStart pub) (channelStart_fresh pub)
-    (channelStart_empty pub) _ _ _ ℓ (fold20 ℓ) shape
-    (replay_ran pub proof messages none_ (levels ℓ).at_)
-  have passes : (foldRunIn pub (stateBefore pub proof messages pub.ops (fusedAt20 ℓ)) ℓ
-      (fold20 ℓ)).isSome = true := by
-    rw [← fusedAt]
-    exact Option.isSome_iff_exists.mpr ⟨_, folded⟩
-  have checked := final20_checked ℓ
-  unfold finalCheck at checked
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at checked
-  obtain ⟨⟨held, rounds⟩, tensor⟩ := checked
-  unfold held20 at held
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at held
-  have free := joined_frees erased _ _ _ _ held.2
-  have fold := foldPathIn_final E pub
-    (s := stateBefore pub proof messages pub.ops (fusedAt20 ℓ))
-    (t := stateBefore pub proof messages pub.ops (last20 ℓ)) ℓ (fold20 ℓ) (setup20 pub ℓ)
-    (fold20 ℓ).vars (fold20 ℓ).batch
-    (afterAt E (stateBefore pub proof messages pub.ops (last20 ℓ)) ℓ) passes
-    (fun k inside => same_between pub proof messages pub.ops held.1 (ran _)
-      (frees_writes free inside))
-    (fun k inside => roundsIn_of_check erased (List.all_eq_true.mp rounds k inside) (ran _))
-  unfold pathAt20 path20
-  rw [← fold]
-  simp only [fused20]
-  rw [fusedAt, received]
-  refine congrArg _ ?_
-  unfold afterAt
-  by_cases zero : ℓ.val = 0
-  · rw [ite_eq_left zero, ite_eq_left zero]
-  · rw [ite_eq_right zero, ite_eq_right zero]
-    have passed := tensor20_passes layout accepted terminalSetup decoded ℓ zero
-    rw [received] at passed
-    have sums := roundsIn_of_check (pub := pub) (proof := proof) (messages := messages) erased
-      (tensor.resolve_left zero) (ran _)
-    show _ = tensorPath E (tail20 ℓ) _ _ _ _ _ _ _
-    rw [tensorPath_full E _ _ _ _ _ _ _ _ passed]
-    unfold tensorAt
-    rw [sums]
-
-/-- The cells from the state before the work of each stage are the cells of the page of the
-proof: for an accepted proof of `layout20` with its decoded messages, `cellsAt20 … k` is
-`cells20 … k` for each `k`. -/
-theorem cellsAt20_eq {zMax rice : ℕ} (layout : pub.layout = layout20 zMax rice)
-    (accepted : runProof pub proof = .verdict .accept) {full : Array Fq}
-    (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full) {rest : ℕ}
-    (decoded : decode pub.ops proof = .ok (messages, rest)) (k : ℕ) :
-    cellsAt20 E pub proof messages k = cells20 E pub proof messages k := by
-  obtain ⟨scripted, ends, -⟩ := verifyProof_script20 layout accepted
-  have none_ := (replay_of_decoded pub proof scripted ends terminalSetup accepted decoded).2
-  have erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0) := by
-    have scripted' := scripted
-    rw [layout] at scripted'
-    rw [script_erase scripted', skeleton20]
-  exact cellsAt20_eq_of_final E erased
-    (fun c => runFrom_take_ok pub proof messages _ c _
-      ((replay_none_iff pub pub.ops proof messages).mp none_))
-    (fun ℓ => pathAt20_final E layout accepted terminalSetup decoded ℓ) k
-
-end Accepted
 
 end NightstreamFPrime.Spec.Compression.Akita.Replay

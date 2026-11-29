@@ -190,18 +190,6 @@ def layout30With (order : ∀ n, Equiv.Perm (Fin n)) (r : Key30.Row) (zMax rice 
 /-- The layout of a row of `key30.aks`. -/
 def layout30 (r : Key30.Row) (zMax rice : ℕ) : Layout := layout30With groupOrder r zMax rice
 
-/-- The public rows of each fold of `layout20` are `relation` of the shapes of the reduction of the
-claims at the level: `Batch.liftedReduction` of `Key20.root` (`batch_fused`), `liftedReduction` of
-level 1 (`packing_fused`) and `traceReduction` of levels 2 to 5 (`trace_fused`). -/
-theorem layout20_relations (zMax rice : ℕ) :
-    (layout20 zMax rice).folds.map (fun F => (F.rhs, F.openingRow)) =
-      [relation (fun k => Key20.root.shape (groupOrder 3 k)) Key20.root.openRank
-          Key20.root.openDegree Key20.root.chain
-          (batchSource (groupOrder 3) (rowLevel Akita.key20 0) true),
-        levelRelation Key20.level₁, levelRelation Key20.level₂, levelRelation Key20.level₃,
-        levelRelation Key20.level₄, levelRelation Key20.level₅] :=
-  rfl
-
 /-- The public rows of each fold of `layout30` are `relation` of the shapes of the reduction of the
 claims at the level: `Batch.liftedReduction` of the root and of level 1 (`batch_fused`),
 `liftedReduction` of levels 2 and 3 (`packing_fused`) and `traceReduction` of levels 4 to 6

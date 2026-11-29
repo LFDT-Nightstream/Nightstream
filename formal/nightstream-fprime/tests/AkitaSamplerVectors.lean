@@ -2,12 +2,11 @@ import tests.AkitaVectors
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SamplerSigns
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SamplerStage
 
-/-! The gate of the fold challenge sampler: the replay of `Replay/Transcript.lean` from the public inputs and the proof bytes
-(the one replay of `tests/AkitaAllVectors.lean`) squeezes the message of the fold challenges of
-each group (`Derived.foldMessages`) and draws its challenges with `foldChallenges`
-(`Derived.drawn`). Each equals the `fold_challenges` event of
-its level and group, pair by pair in the ring of `A`. The events are read for the comparison
-only.
+/-! The gate of the fold challenge sampler: the replay of `Replay/Transcript.lean` from the public
+inputs and the proof bytes (the one replay of `tests/AkitaAllVectors.lean`) squeezes the message of
+the fold challenges of each group (`Derived.foldMessages`) and draws its challenges with
+`foldChallenges` (`Derived.drawn`). Each equals the `fold_challenges` event of its level and group,
+pair by pair in the ring of `A`. The events are read for the comparison only.
 
 - The groups: 9 in each `key20.aks` vector and 11 in each `key30.aks` vector, in the order of the
   squeezes.
@@ -23,7 +22,7 @@ only.
   (`Replayer.draw`, `draw_run`).
 - Instances of the hypotheses of the theorems: each group has `0 < rankSpace`, `0 < degree`,
   `128 ≤ K` and `stride · degree = ring`; the two `example`s are a `Sparse.Valid` and a
-  `Positions`. The group of level 1 of `key20.aks` is `level₁Group` of `level₁_search_code`. -/
+  `Positions`. The group of level 1 of `key20.aks` is `level₁Group`. -/
 
 namespace AkitaSamplerVectors
 
@@ -120,7 +119,7 @@ def gate (r : Replayed) : IO (ℕ × ℕ) := do
   let ops := withoutEnds r.ops
   let groups := groupsOf layout
   if v.schedule == "crates/ns-compress/artifacts/key20.aks" && groupAt layout 1 0 != some level₁Group then
-    failWith s!"{name}: the group of level 1 is not `level₁Group` of `level₁_search_code`"
+    failWith s!"{name}: the group of level 1 is not `level₁Group`"
   let events := o.events.filter (·.op == "fold_challenges")
   unless groups.length = d.foldMessages.size ∧ groups.length = d.drawn.size ∧
       groups.length = events.size do

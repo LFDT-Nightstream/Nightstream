@@ -1,9 +1,7 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Count
 
-/-! Axiom audits for the counts of the recording prover of Akita Lemma 10.47 on a closed run
-(`Replay/Sound20Count.lean`), with the guards `coherent_none`, `compDeps_closed_classes_guard`
-and `closed_bad_guard`. -/
+/-! Axiom audits for declarations of `Replay/Sound20Count.lean`. -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Digest.Run.toComp_asking
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Digest.Run.toComp_closed

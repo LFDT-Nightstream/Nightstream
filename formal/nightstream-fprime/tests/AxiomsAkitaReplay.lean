@@ -8,14 +8,14 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Transcript
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Grows
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Readback
 
-/-! Axiom audits for the replay of Akita openings (`Spec/Compression/Akita/Replay/`): the
-reduction of the words of `Z_q` and `E` to `Zq` and `Quadratic` (`Field`), the binomial of the
-fold messages (`Layout`), the outcomes of the byte layer (`Wire`), the claims of Stage 2 against
-`reducedEval` and `FieldRows.batchTarget` (`Relation`), the targets of the field rows of the
-reductions of the claims at the public rows of the code (`Rows`), the join of the replay with the
-stage functions and the games of the specification (`Transcript`), the work outcome of the replay
-(`Transcript`), the absorbed values read back (`Readback`), and the definitions of the layouts, the script, the decoder, the sponge and the
-replay. -/
+/-! Axiom audits for the replay of Akita openings (`Spec/Compression/Akita/Replay/`): the reduction of
+the words of `Z_q` and `E` to `Zq` and `Quadratic` (`Field`), the binomial of the fold messages
+(`Layout`), the outcomes of the byte layer (`Wire`), the claims of Stage 2 against `reducedEval`
+and `FieldRows.batchTarget` (`Relation`), the targets of the field rows of the reductions of the
+claims at the public rows of the code (`Rows`), the join of the replay with the stage functions and
+the games of the specification (`Transcript`), the work outcome of the replay (`Transcript`), the
+absorbed values read back (`Readback`), and the definitions of the layouts, the script, the
+decoder, the sponge and the replay. -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Fq.toNat_ofNat
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Fq.toZq_ofNat
@@ -42,7 +42,6 @@ replay. -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyBytes_rejects
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fields_canonical
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.FoldGroup.messageBytes
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.layout20
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.layout30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.script
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.decode
@@ -264,7 +263,6 @@ replay. -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.chunk
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.batchSource
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.levelRelation
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.layout20_relations
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.layout30_relations
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.factorStep
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.tensorFactor

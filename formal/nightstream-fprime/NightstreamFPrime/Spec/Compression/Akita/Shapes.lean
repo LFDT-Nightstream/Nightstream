@@ -13,13 +13,9 @@ of `crates/ns-compress/artifacts/` (Akita, ePrint 2026/1983, revision of 2026-11
   and 32 and their rank 1 are fixed in the Akita code (revision `d50f700f`,
   `crates/akita-params/src/compression.rs`), and each width has one position for each of the 64
   binary digits of each coefficient of the image.
-- `Shape.key20_honest` and `Shape.key30_honest` give `Shape.Honest`.
 - `Descriptor.key20` and `Descriptor.key30` have the numbers of the opening descriptor of the key
   group. A fold challenge has 31 coefficients `±1` and no other nonzero coefficient, so `κ_1` is
-  31. A file has one base for the opening, and it is `b_z`. `Descriptor.key20_innerBound` and
-  `Descriptor.key30_innerBound` give `η_A` of Akita (50), which is the bound of the file for the
-  Module-SIS instance of `A`. `Descriptor.key20_covers` and `Descriptor.key30_covers` give that
-  the bound `β̄_∞ + κ̄_1·b/2` of the reduction `collision` is at most `η_A`. -/
+  31. A file has one base for the opening, and it is `b_z`. -/
 
 namespace NightstreamFPrime.Spec.Compression.Akita
 
@@ -67,16 +63,6 @@ def key30 : Shape where
     firstDegree := 64, firstRank := 1, firstWidth := 1024
     secondDegree := 32, secondRank := 1, secondWidth := 128 }
 
-theorem key20_honest : key20.Honest where
-  source := ⟨by decide, by decide, by decide, by decide⟩
-  opening := ⟨by decide, by decide, by decide, by decide⟩
-  certified := le_rfl
-  block := by decide
-  path := by
-    have digits := binaryDigits_le
-    exact show 4 * 1 * 128 * binaryDigits ≤ 512 * 64 ∧ 1 * 64 * binaryDigits ≤ 128 * 32 from
-      ⟨by omega, by omega⟩
-
 theorem key30_honest : key30.Honest where
   source := ⟨by decide, by decide, by decide, by decide⟩
   opening := ⟨by decide, by decide, by decide, by decide⟩
@@ -103,14 +89,7 @@ def key30 : Descriptor where
   responseBase := 8
   responseDigits := 9
 
-theorem key20_innerBound : key20.innerBound Shape.key20 = 32505732 := by decide
-
 theorem key30_innerBound : key30.innerBound Shape.key30 = 16642998148 := by decide
-
-theorem key20_covers :
-    key20.sourceBound Shape.key20 + key20.factorBound * (Shape.key20.sourceBase / 2) ≤
-      key20.innerBound Shape.key20 :=
-  key20.mixed_le Shape.key20 (by decide) (by decide)
 
 theorem key30_covers :
     key30.sourceBound Shape.key30 + key30.factorBound * (Shape.key30.sourceBase / 2) ≤

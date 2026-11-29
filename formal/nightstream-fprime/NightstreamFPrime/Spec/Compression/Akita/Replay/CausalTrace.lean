@@ -12,34 +12,13 @@ causal image of the byte strings of the stages, for `key20.aks` (Akita revision 
   faithful messages and the same absorbed bytes, end in alike states. `run_inputs`: with the same
   events at the end, they have the same absorbed bytes.
 - `traceOf_inj`: `traceOf` is injective on lists that fit its caps.
-- `skeleton20_fits`: each stage of the skeleton of `layout20` reads at most 5 messages, no payload
-  of `z`, and each message has at most 16384 absorbed bytes. `skeleton20_draws`: the draws of a
-  stage are directly after its work: one `.challenge` of at most 22 values, or `.squeeze`
-  operations. `workIndices20_mono`: the indices of the works grow.
-- `inputs20_fit` and `traceAt20_inj`: on a script of `layout20`, `inputs20 … k` fits the caps of
-  the trace, and `traceAt20 … k` gives it.
-- `eventsAt20 … k` are the events of the sponge before the squeeze of the work of the stage `k`:
-  the absorb of the nonce of the work, then the events before the work.
-- `stage_alike` (pages give events): two proofs with the same `inputs20 … j` for each `j ≤ k`
-  have alike states before the work of the stage `k` and the same `eventsAt20 … k`.
-- `stage_causal` (events give pages): two proofs with the same `eventsAt20 … k` have the same
-  `eventsAt20 … j` and `inputs20 … j` for each `j ≤ k`. `noteAt20_causal`: they have the same
-  `noteAt20 … k`.
 - `SameIdeal`, `step_kept`, `stateBefore_ideal`: the replay keeps the answers of an ideal sponge.
 - `eventsBefore … i` are the events before the squeeze of the operation `i`, for each schedule.
   `workAt_squeeze`, `workAt_passed`, `drawAt_squeeze`: the squeeze of a work with bits at `i` and
   of the draws after it are answers for `eventsBefore … i`. `eventsBefore_ne`: a later work of a
-  proof and an earlier work of a second proof have different events. The theorems for
-  `layout20` below are these theorems at `stageIndex20 pub k`.
-  `work_squeeze20`: the work of the stage `k` squeezes the answer for `eventsAt20 … k`, and
-  `work_passed20`: this answer has the work.
-  `draw_squeeze20`: an operation after draws that follow the work squeezes the answer for the
-  squeezes before it and `eventsAt20 … k`. `work20_of` and `draws20_of`: on a script of
-  `layout20`, the operation at `stageIndex20 pub k` is a work, and the `drawCount20 k` operations
-  directly after it are draws.
+  proof and an earlier work of a second proof have different events.
 
-The bits of a work are those of the plan of the public input. A work with no bits reads no
-message and squeezes no byte, so `work_squeeze20` and `draw_squeeze20` take a work with bits. -/
+The bits of a work are those of the plan of the public input. -/
 
 set_option autoImplicit false
 
@@ -343,70 +322,6 @@ theorem isBounded_erase (op : Op) : isBounded op.erase = isBounded op := by case
 
 theorem isDraw_erase (op : Op) : isDraw op.erase = isDraw op := by cases op <;> rfl
 
-/-- The operations of the skeleton of `layout20` after the work of the stage `k - 1` up to and
-with the work of the stage `k`. -/
-def stageOps20 (k : ℕ) : List (Op × ℕ) :=
-  (sk20.take (workIndices20.getD k 0 + 1)).drop
-    (if k = 0 then 0 else workIndices20.getD (k - 1) 0 + 1)
-
-/-- The stage `k` has at most 5 messages, no payload of `z`, and each message has at most 16384
-absorbed bytes. -/
-def fits20 (k : ℕ) : Bool :=
-  decide (((stageOps20 k).filter fun x => x.1.sends).length ≤ 5) &&
-    (stageOps20 k).all fun x => !isBounded x.1 && decide (x.1.cap ≤ 16384)
-
-/-- Each stage of the skeleton of `layout20` has at most 5 messages of at most 16384 absorbed
-bytes, and no payload of `z`. -/
-theorem skeleton20_fits : (List.range 473).all fits20 = true := by decide +kernel
-
-/-- The indices of the works of the skeleton of `layout20` grow. -/
-theorem workIndices20_step : (List.range 472).all (fun k =>
-    decide (workIndices20.getD k 0 < workIndices20.getD (k + 1) 0)) = true := by decide +kernel
-
-theorem workIndices20_lt {k : ℕ} (inside : k + 1 < 473) :
-    workIndices20.getD k 0 < workIndices20.getD (k + 1) 0 :=
-  of_decide_eq_true (List.all_eq_true.mp workIndices20_step k (List.mem_range.mpr (by omega)))
-
-theorem workIndices20_mono {j k : ℕ} (le : j ≤ k) (inside : k < 473) :
-    workIndices20.getD j 0 ≤ workIndices20.getD k 0 := by
-  induction k with
-  | zero =>
-      have zero : j = 0 := by omega
-      subst zero
-      exact Nat.le_refl _
-  | succ k ih =>
-      rcases Nat.lt_or_ge j (k + 1) with lt | ge
-      · exact Nat.le_trans (ih (by omega) (by omega)) (Nat.le_of_lt (workIndices20_lt inside))
-      · have last : j = k + 1 := by omega
-        subst last
-        exact Nat.le_refl _
-
-/-- The count of the draws directly after the work of the stage `k`. -/
-def drawCount20 (k : ℕ) : ℕ :=
-  ((sk20.drop (workIndices20.getD k 0 + 1)).takeWhile fun x => isDraw x.1).length
-
-/-- The draws of the stage `k`: the operations directly after its work. -/
-def stageDraws20 (k : ℕ) : List (Op × ℕ) :=
-  (sk20.take (workIndices20.getD k 0 + 1 + drawCount20 k)).drop (workIndices20.getD k 0 + 1)
-
-/-- The draws of the stage `k` are one `.challenge` of at most 22 values, or `.squeeze`
-operations and one or more of them, and no operation after them and before the next work is a
-draw. -/
-def drawsFit20 (k : ℕ) : Bool :=
-  (match stageDraws20 k with
-    | [(.challenge _ count, _)] => decide (count ≤ 22)
-    | draws => !draws.isEmpty && draws.all fun x =>
-        match x.1 with
-        | .squeeze .. => true
-        | _ => false) &&
-    (stageDraws20 k).all (fun x => isDraw x.1) &&
-    ((sk20.drop (workIndices20.getD k 0 + 1 + drawCount20 k)).takeWhile fun x => !isWork x.1).all
-      fun x => !isDraw x.1
-
-/-- The draws of each stage of the skeleton of `layout20` are directly after its work: one
-`.challenge` of at most 22 values, or `.squeeze` operations. -/
-theorem skeleton20_draws : (List.range 473).all drawsFit20 = true := by decide +kernel
-
 end Skeleton
 
 section Fit
@@ -502,82 +417,6 @@ theorem readCount_le : ∀ l : List (Op × ℕ),
           omega
         · omega
 
-variable (pub : Public) (proof proof' : ByteArray) (messages messages' : Array Message)
-
-theorem stageStart20_lt {k : ℕ} (inside : k < 473) :
-    stageStart20 pub k = if k = 0 then 0 else workIndices20.getD (k - 1) 0 + 1 := by
-  unfold stageStart20
-  by_cases zero : k = 0
-  · rw [ite_eq_left zero, ite_eq_left zero]
-  · rw [ite_eq_right zero, ite_eq_right zero, stageIndex20_lt pub (by omega)]
-
-theorem stageStart20_succ (k : ℕ) : stageStart20 pub (k + 1) = stageIndex20 pub k + 1 := by
-  unfold stageStart20
-  rw [ite_eq_right (Nat.succ_ne_zero k), Nat.add_sub_cancel]
-
-theorem stageStart20_le {k : ℕ} (inside : k < 473) : stageStart20 pub k ≤ stageIndex20 pub k := by
-  rw [stageStart20_lt pub inside, stageIndex20_lt pub inside]
-  by_cases zero : k = 0
-  · rw [ite_eq_left zero]
-    exact Nat.zero_le _
-  · rw [ite_eq_right zero]
-    have step := workIndices20_lt (k := k - 1) (by omega)
-    rw [show k - 1 + 1 = k by omega] at step
-    exact step
-
-theorem stageIndex20_mono {j k : ℕ} (le : j ≤ k) (inside : k < 473) :
-    stageIndex20 pub j ≤ stageIndex20 pub k := by
-  rw [stageIndex20_lt pub inside, stageIndex20_lt pub (by omega)]
-  exact workIndices20_mono le inside
-
-/-- On a script of `layout20`, the byte strings of a stage `k < 473` fit the caps of the trace:
-at most 5 strings of at most 16384 bytes. -/
-theorem inputs20_fit (erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0)) {rest : ℕ}
-    (decoded : decode pub.ops proof = .ok (messages, rest)) {k : ℕ} (inside : k < 473) :
-    (inputs20 pub proof messages k).length ≤ 5 ∧
-      ∀ string ∈ inputs20 pub proof messages k, string.size ≤ 16384 := by
-  have fit := List.all_eq_true.mp skeleton20_fits k (List.mem_range.mpr inside)
-  unfold fits20 at fit
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.not_eq_true'] at fit
-  obtain ⟨count, each⟩ := fit
-  have segment : ((pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1)).drop
-      (stageStart20 pub k)).map eraseAt = stageOps20 k := by
-    rw [List.map_drop, take_erase erased, stageStart20_lt pub inside, stageIndex20_lt pub inside]
-    rfl
-  refine ⟨?_, ?_⟩
-  · unfold inputs20
-    rw [length_inputsFrom]
-    refine Nat.le_trans (readCount_le _) ?_
-    rw [segment]
-    exact count
-  · unfold inputs20
-    have reads : ReadsFrom proof messages
-        ((pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1)).drop (stageStart20 pub k))
-        (readCount (pub.ops.zipIdx.toList.take (stageStart20 pub k))) := by
-      have whole := ReadsFrom.take _ 0 (stageIndex20 pub k + 1) (decode_from decoded)
-      rw [take_cut pub.ops.zipIdx.toList
-        (Nat.le_trans (stageStart20_le pub inside) (Nat.le_succ _))] at whole
-      have slice := ReadsFrom.append _ _ 0 whole
-      rw [Nat.zero_add] at slice
-      exact slice
-    refine inputsFrom_fit 16384 _ _ reads fun x member => ?_
-    have inside' : eraseAt x ∈ stageOps20 k := by
-      rw [← segment]
-      exact List.mem_map_of_mem member
-    have ok := each (eraseAt x) inside'
-    exact ⟨by rw [← isBounded_erase]; exact ok.1, by rw [← Op.cap_erase]; exact ok.2⟩
-
-/-- On a script of `layout20`, the trace of a stage `k < 473` gives the byte strings of the
-stage. -/
-theorem traceAt20_inj (erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0))
-    {rest rest' : ℕ} (decoded : decode pub.ops proof = .ok (messages, rest))
-    (decoded' : decode pub.ops proof' = .ok (messages', rest')) {k : ℕ} (inside : k < 473)
-    (same : traceAt20 pub proof messages k = traceAt20 pub proof' messages' k) :
-    inputs20 pub proof messages k = inputs20 pub proof' messages' k := by
-  obtain ⟨short, fits⟩ := inputs20_fit pub proof messages erased decoded inside
-  obtain ⟨short', fits'⟩ := inputs20_fit pub proof' messages' erased decoded' inside
-  exact traceOf_inj short short' fits fits' same
-
 end Fit
 
 section Stages
@@ -591,64 +430,7 @@ def eventsBefore (i : ℕ) : List Duplex.Event :=
       (readCount (pub.ops.zipIdx.toList.take i))).map Duplex.Event.absorb ++
     (stateBefore pub proof messages pub.ops i).sponge.events
 
-/-- The events of the sponge directly before the squeeze of the work of the stage `k`: the absorb
-of the nonce of the work, then the events of the state before the work. -/
-def eventsAt20 (k : ℕ) : List Duplex.Event :=
-  (inputsFrom proof messages
-      ((pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1)).drop (stageIndex20 pub k))
-      (readCount (pub.ops.zipIdx.toList.take (stageIndex20 pub k)))).map Duplex.Event.absorb ++
-    (stateBefore pub proof messages pub.ops (stageIndex20 pub k)).sponge.events
-
-theorem inputs20_zero :
-    inputs20 pub proof messages 0 =
-      inputsFrom proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub 0 + 1)) 0 := rfl
-
 variable {pub proof proof' messages messages'}
-
-/-- Two proofs with the same byte strings of the stages `0 … k` absorb the same bytes up to and
-with the work of the stage `k`. -/
-theorem inputs_upto : ∀ {k : ℕ}, k < 473 →
-    (∀ j ≤ k, inputs20 pub proof messages j = inputs20 pub proof' messages' j) →
-    inputsFrom proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1)) 0 =
-      inputsFrom proof' messages' (pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1)) 0
-  | 0, _, same => by
-      rw [← inputs20_zero, ← inputs20_zero]
-      exact same 0 (Nat.le_refl 0)
-  | k + 1, inside, same => by
-      have before := inputs_upto (k := k) (by omega) fun j le => same j (Nat.le_succ_of_le le)
-      have here := same (k + 1) (Nat.le_refl _)
-      unfold inputs20 at here
-      rw [stageStart20_succ] at here
-      rw [take_cut pub.ops.zipIdx.toList (Nat.succ_le_succ
-          (stageIndex20_mono pub (Nat.le_succ k) inside)),
-        inputsFrom_append, inputsFrom_append, before, Nat.zero_add, here]
-
-/-- Pages give events: two proofs with their decoded messages, with no stop before the work of
-the stage `k` and with the same byte strings of the stages `0 … k`, have alike states before this
-work and the same events before its squeeze. -/
-theorem stage_alike {k : ℕ} (inside : k < 473) {rest rest' : ℕ}
-    (decoded : decode pub.ops proof = .ok (messages, rest))
-    (decoded' : decode pub.ops proof' = .ok (messages', rest'))
-    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    (ran' : (runFrom pub proof' messages' (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    (inputs : ∀ j ≤ k, inputs20 pub proof messages j = inputs20 pub proof' messages' j) :
-    Alike (stateBefore pub proof messages pub.ops (stageIndex20 pub k))
-        (stateBefore pub proof' messages' pub.ops (stageIndex20 pub k)) ∧
-      eventsAt20 pub proof messages k = eventsAt20 pub proof' messages' k := by
-  have upto := inputs_upto inside inputs
-  rw [take_cut pub.ops.zipIdx.toList (Nat.le_succ (stageIndex20 pub k)), inputsFrom_append,
-    inputsFrom_append] at upto
-  obtain ⟨front, back⟩ := List.append_inj upto (by rw [length_inputsFrom, length_inputsFrom])
-  rw [Nat.zero_add] at back
-  have alike : Alike (stateBefore pub proof messages pub.ops (stageIndex20 pub k))
-      (stateBefore pub proof' messages' pub.ops (stageIndex20 pub k)) :=
-    run_alike_of_inputs pub proof proof' messages messages' _ _ _ (Alike.refl _) rfl ran ran'
-      (Faithful.take _ 0 _ (decode_faithful decoded decoded')) front
-  refine ⟨alike, ?_⟩
-  unfold eventsAt20
-  rw [back, alike.1]
 
 /-- The events before the squeeze of an operation give the events before the operation and the
 absorbed bytes of the operation. -/
@@ -665,113 +447,6 @@ theorem eventsBefore_parts {i : ℕ}
     rw [List.length_map, List.length_map, length_inputsFrom, length_inputsFrom])
   exact ⟨(List.map_injective_iff (f := Duplex.Event.absorb)).mpr
     (fun _ _ h => Duplex.Event.absorb.inj h) nonce, before⟩
-
-/-- The events before the squeeze of a work give the events before the work and the absorbed
-bytes of the work. -/
-theorem eventsAt20_parts {k : ℕ}
-    (events : eventsAt20 pub proof messages k = eventsAt20 pub proof' messages' k) :
-    inputsFrom proof messages
-        ((pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1)).drop (stageIndex20 pub k))
-        (readCount (pub.ops.zipIdx.toList.take (stageIndex20 pub k))) =
-      inputsFrom proof' messages'
-        ((pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1)).drop (stageIndex20 pub k))
-        (readCount (pub.ops.zipIdx.toList.take (stageIndex20 pub k))) ∧
-      (stateBefore pub proof messages pub.ops (stageIndex20 pub k)).sponge.events =
-        (stateBefore pub proof' messages' pub.ops (stageIndex20 pub k)).sponge.events :=
-  eventsBefore_parts (i := stageIndex20 pub k) events
-
-/-- Events give pages: two proofs with their decoded messages, with no stop before the work of
-the stage `k` and with the same events before the squeeze of this work, have the same events
-before the squeeze of the work of each stage `j ≤ k` and the same byte strings of each stage
-`j ≤ k`. -/
-theorem stage_causal {k : ℕ} (inside : k < 473) {rest rest' : ℕ}
-    (decoded : decode pub.ops proof = .ok (messages, rest))
-    (decoded' : decode pub.ops proof' = .ok (messages', rest'))
-    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    (ran' : (runFrom pub proof' messages' (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    (events : eventsAt20 pub proof messages k = eventsAt20 pub proof' messages' k) :
-    ∀ j ≤ k, eventsAt20 pub proof messages j = eventsAt20 pub proof' messages' j ∧
-      inputs20 pub proof messages j = inputs20 pub proof' messages' j := by
-  obtain ⟨nonce, before⟩ := eventsAt20_parts events
-  have faithful := decode_faithful decoded decoded'
-  have front : inputsFrom proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k)) 0 =
-      inputsFrom proof' messages' (pub.ops.zipIdx.toList.take (stageIndex20 pub k)) 0 :=
-    run_inputs pub proof proof' messages messages' _ _ _ (Alike.refl _) rfl ran ran'
-      (Faithful.take _ 0 _ faithful) ⟨[], [], before⟩
-  have upto : inputsFrom proof messages
-        (pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1)) 0 =
-      inputsFrom proof' messages' (pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1)) 0 := by
-    rw [take_cut pub.ops.zipIdx.toList (Nat.le_succ (stageIndex20 pub k)), inputsFrom_append,
-      inputsFrom_append, front, Nat.zero_add, nonce]
-  intro j le
-  have below := stageIndex20_mono pub le inside
-  refine ⟨?_, inputsFrom_slice _
-    (Nat.le_trans (stageStart20_le pub (Nat.lt_of_le_of_lt le inside)) (Nat.le_succ _))
-    (Nat.succ_le_succ below) upto⟩
-  obtain ⟨ok, -, cut⟩ := stateBefore_le pub proof messages pub.ops below ran
-  obtain ⟨ok', -, cut'⟩ := stateBefore_le pub proof' messages' pub.ops below ran'
-  obtain ⟨U, grown⟩ := runFrom_suffix pub proof messages
-    ((pub.ops.zipIdx.toList.take (stageIndex20 pub k)).drop (stageIndex20 pub j))
-    (stateBefore pub proof messages pub.ops (stageIndex20 pub j))
-  obtain ⟨U', grown'⟩ := runFrom_suffix pub proof' messages'
-    ((pub.ops.zipIdx.toList.take (stageIndex20 pub k)).drop (stageIndex20 pub j))
-    (stateBefore pub proof' messages' pub.ops (stageIndex20 pub j))
-  rw [← cut] at grown
-  rw [← cut'] at grown'
-  have later : U ++ (stateBefore pub proof messages pub.ops (stageIndex20 pub j)).sponge.events =
-      U' ++ (stateBefore pub proof' messages' pub.ops (stageIndex20 pub j)).sponge.events := by
-    rw [← grown, ← grown']
-    exact before
-  have alike : Alike (stateBefore pub proof messages pub.ops (stageIndex20 pub j))
-      (stateBefore pub proof' messages' pub.ops (stageIndex20 pub j)) :=
-    run_alike pub proof proof' messages messages' _ _ _ (Alike.refl _) rfl ok ok'
-      (Faithful.take _ 0 _ faithful) ⟨U, U', later⟩
-  unfold eventsAt20
-  rw [alike.1, inputsFrom_slice _ (Nat.le_succ (stageIndex20 pub j)) (Nat.succ_le_succ below) upto]
-
-variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E]
-
-/-- The `Note` of the wire message `k < 473` of the model is a function of the public input, the
-events of the sponge before the squeeze of the work of the stage `k` and the last blocks: two
-proofs with their decoded messages, whose runs have no stop before this work and have the same
-events before its squeeze, have the same `noteAt20 … k`. -/
-theorem noteAt20_causal (tLast : ℕ → Rq Key20.terminal.innerDegree)
-    (eLast : Rq Key20.terminal.innerDegree) {k : ℕ} (inside : k < 473) {rest rest' : ℕ}
-    (decoded : decode pub.ops proof = .ok (messages, rest))
-    (decoded' : decode pub.ops proof' = .ok (messages', rest'))
-    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    (ran' : (runFrom pub proof' messages' (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    (events : eventsAt20 pub proof messages k = eventsAt20 pub proof' messages' k) :
-    noteAt20 (E := E) pub proof messages tLast eLast k =
-      noteAt20 pub proof' messages' tLast eLast k := by
-  have core := core_causal pub proof proof' messages messages' _ decoded decoded' ran ran'
-    (eventsAt20_parts events).2
-  have strings := (stage_causal inside decoded decoded' ran ran' events k (Nat.le_refl k)).2
-  unfold noteAt20 traceAt20
-  rw [noteOf_core pub core tLast eLast, strings]
-
-/-- The `Note` of the wire message `k ≥ 473` of the model is a function of the events of the
-sponge before the terminal. -/
-theorem noteAt20_causal_last (tLast : ℕ → Rq Key20.terminal.innerDegree)
-    (eLast : Rq Key20.terminal.innerDegree) {k : ℕ} (outside : 473 ≤ k) {rest rest' : ℕ}
-    (decoded : decode pub.ops proof = .ok (messages, rest))
-    (decoded' : decode pub.ops proof' = .ok (messages', rest'))
-    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    (ran' : (runFrom pub proof' messages' (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    (events : (stateBefore pub proof messages pub.ops (stageIndex20 pub k)).sponge.events =
-      (stateBefore pub proof' messages' pub.ops (stageIndex20 pub k)).sponge.events) :
-    noteAt20 (E := E) pub proof messages tLast eLast k =
-      noteAt20 pub proof' messages' tLast eLast k := by
-  have core := core_causal pub proof proof' messages messages' _ decoded decoded' ran ran' events
-  unfold noteAt20
-  rw [noteOf_core pub core tLast eLast, ite_eq_right (Nat.not_lt.mpr outside),
-    ite_eq_right (Nat.not_lt.mpr outside)]
 
 end Stages
 
@@ -911,26 +586,6 @@ end Replayer
 section Squeezes
 
 variable {pub : Public} {proof : ByteArray} {messages : Array Message}
-
-/-- On a script of `layout20`, the operation at `stageIndex20 pub k` is a work, for `k < 473`. -/
-theorem work20_of (erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0)) {k : ℕ}
-    (inside : k < 473) :
-    ∃ site level bits, pub.ops[stageIndex20 pub k]? = some (.work site level bits) := by
-  have member : workIndices20.getD k 0 ∈ workIndices20 := by
-    have below : k < workIndices20.length := by
-      rw [workIndices20_length]
-      exact inside
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem below]
-    exact List.getElem_mem below
-  obtain ⟨⟨op', i⟩, kept, same⟩ := List.mem_map.mp member
-  obtain ⟨listed, work⟩ := List.mem_filter.mp kept
-  have index : i = workIndices20.getD k 0 := same
-  have at_ : (skeleton (layout20 0 0))[i]? = some op' := List.mem_zipIdx_iff_getElem?.mp listed
-  rw [← erased, List.getElem?_map] at at_
-  obtain ⟨op, found, erasedOp⟩ := Option.map_eq_some_iff.mp at_
-  subst erasedOp
-  rw [stageIndex20_lt pub inside, ← index, ← Array.getElem?_toList, found]
-  cases op <;> first | exact ⟨_, _, _, rfl⟩ | cases work
 
 /-- The events before the squeeze of an operation that reads the message `m`: the absorb of the
 bytes of `m`, then the events before the operation. -/
@@ -1089,87 +744,6 @@ theorem eventsBefore_ne {proof' : ByteArray} {messages' : Array Message} {i i' :
   rw [congrArg Duplex.events alike.1] at lengths
   simp only [List.length_append, List.length_cons, List.length_nil] at lengths
   omega
-
-/-- The events before the squeeze of a work that reads the message `m`: the absorb of the bytes
-of `m`, then the events before the work. -/
-theorem eventsAt20_read {k : ℕ} {op : Op} (at_ : pub.ops[stageIndex20 pub k]? = some op)
-    (reads : op.reads = true)
-    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k))
-      (channelStart pub)).1 = .ok ())
-    {m : Message}
-    (found : messages[(stateBefore pub proof messages pub.ops (stageIndex20 pub k)).next]? =
-      some m) :
-    eventsAt20 pub proof messages k = .absorb (op.input proof m) ::
-      (stateBefore pub proof messages pub.ops (stageIndex20 pub k)).sponge.events :=
-  eventsBefore_read at_ reads ran found
-
-/-- The squeeze of the work of the stage `k`, for a work with bits, a run with no stop up to and
-with this work and an ideal sponge: the work reads a message `m`, the events before its squeeze
-are `eventsAt20 … k`, its 8 bytes are the answer for these events, and the events after the work
-are this squeeze and `eventsAt20 … k`. -/
-theorem work_squeeze20 {k : ℕ} {site : Site} {level bits : ℕ}
-    (at_ : pub.ops[stageIndex20 pub k]? = some (.work site level bits)) (positive : bits ≠ 0)
-    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1))
-      (channelStart pub)).1 = .ok ())
-    {answer : List Duplex.Event → ℕ → ByteArray} (ideal : pub.sponge.ideal = some answer) :
-    ∃ m, messages[(stateBefore pub proof messages pub.ops (stageIndex20 pub k)).next]? = some m ∧
-      eventsAt20 pub proof messages k = .absorb ((Op.work site level bits).input proof m) ::
-        (stateBefore pub proof messages pub.ops (stageIndex20 pub k)).sponge.events ∧
-      (((stateBefore pub proof messages pub.ops (stageIndex20 pub k)).sponge.absorb
-        ((Op.work site level bits).input proof m)).squeeze 8).1 =
-          answer (eventsAt20 pub proof messages k) 8 ∧
-      (stateBefore pub proof messages pub.ops (stageIndex20 pub k + 1)).sponge.events =
-        .squeeze 8 :: eventsAt20 pub proof messages k :=
-  workAt_squeeze at_ positive ran ideal
-
-/-- The work of the stage `k`, for a work with bits, a run with no stop up to and with this work
-and an ideal sponge: the answer for `eventsAt20 … k` has the work. -/
-theorem work_passed20 {k : ℕ} {site : Site} {level bits : ℕ}
-    (at_ : pub.ops[stageIndex20 pub k]? = some (.work site level bits)) (positive : bits ≠ 0)
-    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (stageIndex20 pub k + 1))
-      (channelStart pub)).1 = .ok ())
-    {answer : List Duplex.Event → ℕ → ByteArray} (ideal : pub.sponge.ideal = some answer) :
-    worked (answer (eventsAt20 pub proof messages k) 8) bits = true :=
-  workAt_passed at_ positive ran ideal
-
-/-- The squeeze of an operation after draws that follow the work of the stage `k`, for a work
-with bits, a run with no stop before the operation `c` and an ideal sponge: the events before `c`
-are one squeeze for each draw, the squeeze of the work and `eventsAt20 … k`, and a squeeze at `c`
-is the answer for these events. -/
-theorem draw_squeeze20 {k c : ℕ} {site : Site} {level bits : ℕ}
-    (at_ : pub.ops[stageIndex20 pub k]? = some (.work site level bits)) (positive : bits ≠ 0)
-    (after : stageIndex20 pub k + 1 ≤ c)
-    (draws : ∀ x ∈ (pub.ops.zipIdx.toList.take c).drop (stageIndex20 pub k + 1),
-      isDraw x.1 = true)
-    (ran : (runFrom pub proof messages (pub.ops.zipIdx.toList.take c) (channelStart pub)).1 =
-      .ok ())
-    {answer : List Duplex.Event → ℕ → ByteArray} (ideal : pub.sponge.ideal = some answer) :
-    (stateBefore pub proof messages pub.ops c).sponge.events =
-        (((pub.ops.zipIdx.toList.take c).drop (stageIndex20 pub k + 1)).reverse.map fun x =>
-          Duplex.Event.squeeze x.1.drawBytes) ++ .squeeze 8 :: eventsAt20 pub proof messages k ∧
-      ∀ count, count ≠ 0 →
-        ((stateBefore pub proof messages pub.ops c).sponge.squeeze count).1 =
-          answer ((((pub.ops.zipIdx.toList.take c).drop (stageIndex20 pub k + 1)).reverse.map
-            fun x => Duplex.Event.squeeze x.1.drawBytes) ++
-              .squeeze 8 :: eventsAt20 pub proof messages k) count :=
-  drawAt_squeeze at_ positive after draws ran ideal
-
-/-- On a script of `layout20`, the `drawCount20 k` operations directly after the work of the
-stage `k` are draws. -/
-theorem draws20_of (erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0)) {k : ℕ}
-    (inside : k < 473) {c : ℕ} (le : c ≤ stageIndex20 pub k + 1 + drawCount20 k) :
-    ∀ x ∈ (pub.ops.zipIdx.toList.take c).drop (stageIndex20 pub k + 1), isDraw x.1 = true := by
-  intro x member
-  have fit := List.all_eq_true.mp skeleton20_draws k (List.mem_range.mpr inside)
-  unfold drawsFit20 at fit
-  simp only [Bool.and_eq_true, List.all_eq_true] at fit
-  have wider := mem_slice _ le member
-  have erasedMember : eraseAt x ∈ stageDraws20 k := by
-    unfold stageDraws20
-    rw [← stageIndex20_lt pub inside, ← take_erase erased, ← List.map_drop]
-    exact List.mem_map_of_mem wider
-  rw [← isDraw_erase]
-  exact fit.1.2 _ erasedMember
 
 end Squeezes
 

@@ -1,4 +1,5 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinTerminal
+import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinAccept
+import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinDrawn
 
 /-! The draws of the checks of a level and the messages of the paths of the code, for theorem A of
 the join of `key20.aks` (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23,

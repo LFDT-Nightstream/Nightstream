@@ -1,4 +1,5 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinTerminal
+import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinAccept
+import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinDrawn
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeAccept
 
 /-! Theorem B of the join, direction "←": a first stop of the replay at `fused.end`,
@@ -16,14 +17,7 @@ ePrint 2026/1983, revision of 2026-11-23, Figure 4, steps 0, 3 and 5).
 - `opening_ok_of_runs`, `tensor_ok_of_runs`: the same for the steps of `tensor.opening` and
   `tensor.end`, from the run of the fold with the tensor reduction on the paths of the state
   before a later operation `c'`. After a stop, the state before `c'` is the state of the stop
-  (`stateBefore_stopped`, `check_keeps`).
-- `levels20`, `frames20`, `indices20`: the shapes, the frames and the indices of a script of
-  `layout20`.
-- `key20_root_before_of`, `key20_level1_before_of`, `key20_trace_before_of`,
-  `key20_traceSq_before_of`: the games of the levels of `key20.aks` after a run without a stop
-  before the `fused.end` of the level, to the result of `foldRunIn`.
-- `openingShape20`, `skeleton20_openings`, `opening_of`: the `tensor.opening` checks of the
-  skeleton of `layout20` and the frames of the claim that they read. -/
+  (`stateBefore_stopped`, `check_keeps`). -/
 
 set_option autoImplicit false
 
@@ -283,45 +277,6 @@ section Script20
 
 variable {zMax rice : ℕ} {pub : Public}
 
-/-- The shapes at the `fused.end` of each level of a script of `layout20`. -/
-theorem levels20 (layout : pub.layout = layout20 zMax rice)
-    (scripted : script pub.layout pub.plan = .ok pub.ops) (ℓ : Fin 6) :
-    FusedAt pub.ops ℓ (fold20 ℓ) (fusedIndex pub.layout ℓ) := by
-  have facts := script20 (layout ▸ scripted)
-  rw [layout]
-  exact (facts.2.2.2 ℓ).1
-
-/-- The frames of the links of a script of `layout20` on `pub.ops`. -/
-theorem frames20 (layout : pub.layout = layout20 zMax rice)
-    (scripted : script pub.layout pub.plan = .ok pub.ops) :
-    RootFrame pub.ops (fusedIndex pub.layout 0) ∧
-      PackFrame pub.ops (fusedIndex pub.layout 0) (fusedIndex pub.layout 1) ∧
-      TensorFrame pub.ops 1 Key20.level₁.tail (fusedIndex pub.layout 1) 385
-        (fusedIndex pub.layout 2) ∧
-      TensorFrame pub.ops 2 Key20.level₂.tail (fusedIndex pub.layout 2) 649
-        (fusedIndex pub.layout 3) ∧
-      TensorFrame pub.ops 3 Key20.level₃.tail (fusedIndex pub.layout 3) 908
-        (fusedIndex pub.layout 4) ∧
-      TensorFrame pub.ops 4 Key20.level₄.tail (fusedIndex pub.layout 4) 1210
-        (fusedIndex pub.layout 5) ∧
-      TensorFrame pub.ops 5 Key20.level₅.tail (fusedIndex pub.layout 5) 1513
-        (pub.ops.size - 1) ∧
-      pub.ops[pub.ops.size - 1]? = some (.terminal 6) := by
-  rw [layout] at scripted ⊢
-  exact script20_frames scripted
-
-/-- The indices of the `fused.end` of each level and of the terminal of a script of `layout20`. -/
-theorem indices20 (layout : pub.layout = layout20 zMax rice)
-    (scripted : script pub.layout pub.plan = .ok pub.ops) :
-    fusedIndex pub.layout 0 = 165 ∧ fusedIndex pub.layout 1 = 316 ∧ fusedIndex pub.layout 2 = 586 ∧
-      fusedIndex pub.layout 3 = 848 ∧ fusedIndex pub.layout 4 = 1153 ∧
-      fusedIndex pub.layout 5 = 1456 ∧ pub.ops.size - 1 = 1521 := by
-  have erased : pub.ops.toList.map Op.erase = skeleton (layout20 0 0) := by
-    rw [script_erase (layout ▸ scripted), skeleton20]
-  obtain ⟨f0, f1, f2, f3, f4, f5⟩ := fusedIndex20_values
-  rw [layout]
-  exact ⟨f0, f1, f2, f3, f4, f5, by rw [size_skeleton erased, skeleton20_length]⟩
-
 /-- The check `tensor.opening` of the level `level + 1` for the claim of the level `level`. -/
 def isOpeningOf (level : ℕ) : Op → Bool
   | .check key (.tensorOpening p v q) =>
@@ -339,174 +294,6 @@ theorem isOpeningOf_sound {level : ℕ} {op : Op} (h : isOpeningOf level op = tr
     rfl
   · cases h
 
-/-- On the skeleton of `layout20`: the check `tensor.opening` of the level `level + 1` is at `o`,
-and no operation from the `fused.end` of the level `level` at `c` to `o` writes the claim of the
-level `level`. -/
-def openingShape20 (level c o : ℕ) : Bool :=
-  ((skeleton (layout20 0 0))[o]?).any (isOpeningOf level) &&
-    frees ((sk20.take o).drop c)
-      [⟨level, "fused.point", none⟩, ⟨level, "witness_evaluation", none⟩] []
-
-theorem skeleton20_openings : openingShape20 1 316 321 = true ∧ openingShape20 2 586 591 = true ∧
-    openingShape20 3 848 853 = true ∧ openingShape20 4 1153 1158 = true ∧
-    openingShape20 5 1456 1461 = true := by
-  decide +kernel
-
-theorem opening_of {ops : Array Op} (erased : ops.toList.map Op.erase = skeleton (layout20 0 0))
-    {level c o : ℕ} (shaped : openingShape20 level c o = true) :
-    ops[o]? = some (.check ⟨level + 1, "tensor.opening", none⟩
-        (.tensorOpening ⟨level, "fused.point", none⟩ ⟨level, "witness_evaluation", none⟩
-          ⟨level + 1, "tensor.partials", none⟩)) ∧
-      frees ((ops.zipIdx.toList.take o).drop c)
-        [⟨level, "fused.point", none⟩, ⟨level, "witness_evaluation", none⟩] [] = true := by
-  unfold openingShape20 at shaped
-  simp only [Bool.and_eq_true] at shaped
-  exact ⟨erased_check erased (erased_matched (fun _ h => isOpeningOf_sound h) shaped.1),
-    joined_frees erased _ _ _ _ shaped.2⟩
-
 end Script20
-
-section Games20
-
-variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree2 E]
-
-/-- The root of `key20.aks` after a run without a stop before its `fused.end`: `foldCheck` of
-`Batch.liftedReduction` of the root runs on the path of the code to the result of `foldRunIn`. -/
-theorem key20_root_before_of {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
-    (layout : pub.layout = layout20 zMax rice)
-    (scripted : script pub.layout pub.plan = .ok pub.ops) {messages : Array Message}
-    (aligned : ReadsAligned messages pub.ops.zipIdx.toList 0)
-    (before : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (fusedIndex pub.layout 0))
-      (channelStart pub)).1 = .ok ())
-    {s : Replayer} (state : stateBefore pub proof messages pub.ops (fusedIndex pub.layout 0) = s)
-    {setup : Array Fq} (expanded : pub.setupFor (fold20 0).setupCount = some setup)
-    (β : ∀ g, Module.Basis (Fin (Key20.root.planes g)) Zq E)
-    (basis : ∀ g t, β g t = (extBasis.getD t Ext.zero).into) (challenge : Key20.root.Challenge)
-    (challenged : ∀ k i, challenge (groupOrder 3 k) i = Poly.toRq _
-      ((drawnCarrier Key20.root s 0 k).getD i
-        (Poly.zero (Key20.root.carrierDegree (groupOrder 3 k)))))
-    (w : Table) :
-    ∃ (fits : Key20.root.cells ≤ 2 ^ (fold20 0).vars)
-      (room : Key20.root.quotientRoom Key20.quotientDigits ≤ 2 ^ (fold20 0).vars)
-      (rowsFit : Key20.root.rowCount + 1 ≤ 2 ^ (fold20 0).batch),
-      (foldCheck (Batch.liftedReduction β (batchStatementFor Key20.root setup (claimPointIn s 0)
-          (dataIn pub s 0) (fun k => .root (groupOrder 3 k).val) (rowsIn s 0 (fold20 0))
-          (claimsIn s 0 (fold20 0))) challenge (fold20 0).vars fits 8 Key20.quotientDigits room
-          (fold20 0).batch rowsFit)
-          8 (Key20.root.gaps Key20.quotientDigits).support Key20.root.compressed w).Runs
-        (foldPathIn E pub s 0 (fold20 0) setup (fold20 0).vars (fold20 0).batch)
-        ((foldRunIn pub s 0 (fold20 0)).map fun o => (o.1.map Ext.into, o.2.into)) := by
-  obtain ⟨-, -, game, drawn⟩ := levels20 layout scripted 0
-  exact key20_root_before pub proof aligned (layout20_fold zMax rice 0) game drawn before state
-    expanded β basis challenge challenged w
-
-/-- Level 1 of `key20.aks` after a run without a stop before its `fused.end`: `foldCheck` of
-`liftedReduction` of the level runs on the path of the code to the result of `foldRunIn`. -/
-theorem key20_level1_before_of {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
-    (layout : pub.layout = layout20 zMax rice)
-    (scripted : script pub.layout pub.plan = .ok pub.ops) {messages : Array Message}
-    (aligned : ReadsAligned messages pub.ops.zipIdx.toList 0)
-    (before : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (fusedIndex pub.layout 1))
-      (channelStart pub)).1 = .ok ())
-    {s : Replayer} (state : stateBefore pub proof messages pub.ops (fusedIndex pub.layout 1) = s)
-    {setup : Array Fq} (expanded : pub.setupFor (fold20 1).setupCount = some setup)
-    (β : Module.Basis (Fin Key20.level₁.opening.planes) Zq E)
-    (basis : ∀ t, β t = (extBasis.getD t Ext.zero).into)
-    (challenge : Fin Key20.level₁.shape.blocks → Rq Key20.level₁.opening.carrierDegree)
-    (challenged : ∀ i, challenge i = Poly.toRq _ (((drawnIn s 1 0).map fun c =>
-      Poly.ofSparse Key20.level₁.opening.carrierDegree (c.map fun x =>
-        (x.1 / (Key20.level₁.shape.innerDegree / Key20.level₁.opening.carrierDegree), x.2))).getD i
-          (Poly.zero Key20.level₁.opening.carrierDegree)))
-    (w : Table) :
-    ∃ (fits : Key20.level₁.opening.cells Key20.level₁.fold ≤ 2 ^ (fold20 1).vars)
-      (room : Key20.level₁.opening.quotientRoom Key20.level₁.fold Key20.quotientDigits ≤
-        2 ^ (fold20 1).vars)
-      (rowsFit : Key20.level₁.opening.rowCount + 1 ≤ 2 ^ (fold20 1).batch),
-      (foldCheck (liftedReduction β (packStatementFor Key20.level₁.opening setup
-          (claimPointIn s 1 0) (dataIn pub s 1) .witness (rowsIn s 1 (fold20 1))
-          (claimsIn s 1 (fold20 1))) challenge (fold20 1).vars fits Key20.quotientDigits room
-          (fold20 1).batch rowsFit)
-          Key20.level₁.shape.certifiedBase
-          (Key20.level₁.opening.gaps Key20.level₁.fold Key20.quotientDigits).support
-          (Key20.level₁.opening.compressed Key20.level₁.fold) w).Runs
-        (foldPathIn E pub s 1 (fold20 1) setup (fold20 1).vars (fold20 1).batch)
-        ((foldRunIn pub s 1 (fold20 1)).map fun o => (o.1.map Ext.into, o.2.into)) := by
-  obtain ⟨-, -, game, drawn⟩ := levels20 layout scripted 1
-  exact key20_level1_before pub proof aligned (layout20_fold zMax rice 1) game drawn before state
-    expanded β basis challenge challenged w
-
-/-- Level 2 of `key20.aks`, a trace level on the coefficient route, after a run without a stop
-before its `fused.end`: `foldCheck` of `traceReduction` runs on the path of the code to the result
-of `foldRunIn`. -/
-theorem key20_trace_before_of {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
-    (layout : pub.layout = layout20 zMax rice)
-    (scripted : script pub.layout pub.plan = .ok pub.ops) {messages : Array Message}
-    (aligned : ReadsAligned messages pub.ops.zipIdx.toList 0)
-    (before : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (fusedIndex pub.layout 2))
-      (channelStart pub)).1 = .ok ())
-    {s : Replayer} (state : stateBefore pub proof messages pub.ops (fusedIndex pub.layout 2) = s)
-    {setup : Array Fq} (expanded : pub.setupFor (fold20 2).setupCount = some setup)
-    (challenge : Fin Key20.level₂.shape.blocks → Rq Key20.level₂.shape.innerDegree)
-    (challenged : ∀ i, challenge i = Poly.toRq Key20.level₂.shape.innerDegree
-      (((drawnIn s 2 0).map (Poly.ofSparse Key20.level₂.shape.innerDegree)).getD i
-        (Poly.zero Key20.level₂.shape.innerDegree)))
-    (w : Table) :
-    ∃ (quarter : 4 * (Key20.level₂.shape.innerDegree / 4) = Key20.level₂.shape.innerDegree)
-      (fits : Key20.level₂.opening.cells Key20.level₂.fold ≤ 2 ^ (fold20 2).vars)
-      (rowsFit : Key20.level₂.opening.traceRowCount + 1 ≤ 2 ^ (fold20 2).batch),
-      (foldCheck (traceReduction (traceStatementFor (E := E) Key20.level₂.opening quarter setup
-          (traceValuesIn s 2 (fold20 2)) (dataIn pub s 2) .witness (rowsIn s 2 (fold20 2))
-          (claimsIn s 2 (fold20 2))) challenge (fold20 2).vars fits (fold20 2).batch rowsFit)
-          Key20.level₂.shape.certifiedBase (Key20.level₂.opening.binarySupport Key20.level₂.fold)
-          (Key20.level₂.opening.compressed Key20.level₂.fold) w).Runs
-        (foldPathIn E pub s 2 (fold20 2) setup (fold20 2).vars (fold20 2).batch)
-        ((foldRunIn pub s 2 (fold20 2)).map fun o => (o.1.map Ext.into, o.2.into)) := by
-  obtain ⟨-, -, game, -⟩ := levels20 layout scripted 2
-  have sized := Key20.traces_sized Key20.level₂ (by simp [Key20.traces])
-  refine ⟨by decide, sized.1, sized.2.1, ?_⟩
-  exact trace_game_before pub proof messages aligned game before state
-    (T := ⟨Key20.level₂.shape, Key20.level₂.opening, Key20.level₂.fold⟩) rfl expanded rfl
-    (by decide) rfl (by decide) (shape20_cast_ne_zero (by decide) (by decide))
-    challenge challenged _ _ w rfl (by decide) (by decide) (by decide)
-
-/-- The levels 3 to 5 of `key20.aks`, trace levels on the Euclidean route, after a run without a
-stop before the `fused.end` of the level: `foldCheckSq` of `traceReduction` with the norm stage
-runs on the path of the code to the result of `foldRunIn`. -/
-theorem key20_traceSq_before_of {zMax rice : ℕ} (ℓ : Fin 6) (L : Key20.Level)
-    (listed : (ℓ, L) ∈ [(3, Key20.level₃), (4, Key20.level₄), (5, Key20.level₅)])
-    (pub : Public) (proof : ByteArray) (layout : pub.layout = layout20 zMax rice)
-    (scripted : script pub.layout pub.plan = .ok pub.ops) {messages : Array Message}
-    (aligned : ReadsAligned messages pub.ops.zipIdx.toList 0)
-    (before : (runFrom pub proof messages (pub.ops.zipIdx.toList.take (fusedIndex pub.layout ℓ))
-      (channelStart pub)).1 = .ok ())
-    {s : Replayer} (state : stateBefore pub proof messages pub.ops (fusedIndex pub.layout ℓ) = s)
-    {setup : Array Fq} (expanded : pub.setupFor (fold20 ℓ).setupCount = some setup)
-    (challenge : Fin L.shape.blocks → Rq L.shape.innerDegree)
-    (challenged : ∀ i, challenge i = Poly.toRq L.shape.innerDegree
-      (((drawnIn s ℓ 0).map (Poly.ofSparse L.shape.innerDegree)).getD i
-        (Poly.zero L.shape.innerDegree)))
-    (w : Table) :
-    ∃ (quarter : 4 * (L.shape.innerDegree / 4) = L.shape.innerDegree)
-      (fits : L.opening.cells L.fold ≤ 2 ^ (fold20 ℓ).vars)
-      (rowsFit : L.opening.traceRowCount + 1 ≤ 2 ^ (fold20 ℓ).batch),
-      (foldCheckSq (traceReduction (traceStatementFor (E := E) L.opening quarter setup
-          (traceValuesIn s ℓ (fold20 ℓ)) (dataIn pub s ℓ) .witness (rowsIn s ℓ (fold20 ℓ))
-          (claimsIn s ℓ (fold20 ℓ))) challenge (fold20 ℓ).vars fits (fold20 ℓ).batch rowsFit)
-          L.shape.certifiedBase (L.opening.binarySupport L.fold) (L.opening.compressed L.fold)
-          (fold20 ℓ).limit (L.shape.normKernel L.fold) w).Runs
-        (foldPathIn E pub s ℓ (fold20 ℓ) setup (fold20 ℓ).vars (fold20 ℓ).batch)
-        ((foldRunIn pub s ℓ (fold20 ℓ)).map fun o => (o.1.map Ext.into, o.2.into)) := by
-  obtain ⟨-, -, game, -⟩ := levels20 layout scripted ℓ
-  simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at listed
-  have sized := Key20.traces_sized L (by
-    rcases listed with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> simp [Key20.traces])
-  rcases listed with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  all_goals
-    refine ⟨by decide, sized.1, sized.2.1, ?_⟩
-    exact traceSq_game_before pub proof messages aligned game before state (T := ⟨_, _, _⟩) rfl
-      expanded rfl rfl (by decide) (by decide) (shape20_cast_ne_zero (by decide) (by decide))
-      challenge challenged _ _ w (by decide) (by decide) (by decide) rfl (by decide) (by decide)
-
-end Games20
 
 end NightstreamFPrime.Spec.Compression.Akita.Replay

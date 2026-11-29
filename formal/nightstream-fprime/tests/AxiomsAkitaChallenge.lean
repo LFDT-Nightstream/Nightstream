@@ -1,17 +1,7 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression
-import NightstreamFPrime.Export.BoundedDepth.FinalKey20Challenge
-import NightstreamFPrime.Claims.AkitaKey20
 
-/-! Axiom audits for the sparse challenge families of the Akita opening: the units of short ring
-elements (`Spec/Compression/Akita/ShortUnit`), the families with their norms, their size and
-their unit differences (`ChallengeFamily`), the slot probability of a decoder from one slot
-(`Extract/Draw`), the families of the schedule `key20.aks` (`Key20Challenge`), the union bound
-of their filters over the frequencies (`KeptTail`), the groups and the decoders of the code and
-the opening of this schedule with these decoders (`Key20Opening`), the final verifier with these
-decoders
-(`Export/BoundedDepth/FinalKey20Challenge`), and the claims `key20_memory_sound` and
-`key20_kept`. -/
+/-! -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.X_pow_two_pow_sub_C_irreducible
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.exists_sq_eq_neg_one
@@ -49,27 +39,13 @@ decoders
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.units_of_mem
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.sparse_of_mem
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Kept
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootTwos
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootMass
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootPeak
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootGroup
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.open64
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.open128
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.candidateBits_open
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.open64_bits
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.open128_bits
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootGroup_bits
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.open64_fits
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.open128_fits
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootGroup_fits
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootGroup_wide
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootGroup_positive
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootDecode
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootDecode_mem
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootDecode_units
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootDecode_sparse
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootDecode_isSome
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.rootDecode_signFair
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.card_codeSlot
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.twistSign
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.twist
@@ -95,23 +71,3 @@ decoders
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.kept_of_tail
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.families
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.family
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.families_code
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Tower
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Tower.accepts
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Tower.body
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Tower.Drawn
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Tower.Drawn.decodes
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Tower.suffix
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Tower.extract_sound
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Tower.extraction_le
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key20.Tower.extraction_spread_le
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.Opening.Drawn
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.Opening.Drawn.sized
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.Opening.Drawn.decodes
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.covers_one
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.verifier_sound_drawn
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.history_sound_drawn
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.history_knowledge_drawn
-#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey20.memory_sound_drawn
-#audit_axioms NightstreamFPrime.Claims.AkitaKey20.key20_memory_sound
-#audit_axioms NightstreamFPrime.Claims.AkitaKey20.key20_kept

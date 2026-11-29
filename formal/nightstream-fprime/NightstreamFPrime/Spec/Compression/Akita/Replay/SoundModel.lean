@@ -1,15 +1,11 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundBase
 
-/-! The interface between the game layer of the soundness bound of the byte verifier and one
-schedule (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Theorem 10.17,
-Lemma 10.47 and Appendix E.1; `docs/akita-work/w22/key30-plan.md`, phase P6;
-`Replay/VerifierRun20.lean` has the instance `model20` for `key20.aks`).
-
-- `Stages`: the stage table of a schedule. `Script`: a stage table with the facts of its script. `Stages.stageIndex`, `Stages.eventsAt`, `Stages.Bits`,
-  `Stages.Stage`, `Stages.tDigestAt`, `Stages.eDigestAt` are the stage data of a replay.
-- `Paged`: a `Script` with the facts of its pages and its last blocks. `Model E Coord`: a
-  `Paged` with the facts of its stage maps and its tower. Each field is a fact that the game layer takes from the stage
-  modules and the join modules of the schedule.
+/-!- `Stages`: the stage table of a schedule. `Script`: a stage table with the facts of its script.
+  `Stages.stageIndex`, `Stages.eventsAt`, `Stages.Bits`, `Stages.Stage`, `Stages.tDigestAt`,
+  `Stages.eDigestAt` are the stage data of a replay.
+- `Paged`: a `Script` with the facts of its pages and its last blocks. `Model E Coord`: a `Paged`
+  with the facts of its stage maps and its tower. Each field is a fact that the game layer takes
+  from the stage modules and the join modules of the schedule.
 - `Script.stageIndex_mono`, `Script.stageIndex_succ_le`, `Script.stageIndex_last`,
   `Script.stageIndex_le_last`, `Script.draws_of`: the order of the works and the draws of a stage.
 - `Paged.addressAt`: the key of a stage, with `addressAt_take` and `addressAt_congr`.

@@ -20,16 +20,9 @@ import NightstreamFPrime.Spec.Compression.Akita.Key30
   `SisSecurityPolicyId::Quantum169BitADPS16` and `SisMatrixRole`, and the table digest
   `SisTableDigest::CURRENT` (`crates/akita-params/src/sis/ajtai_key/table.rs`,
   `crates/akita-params/src/sis/generated_sis_table/mod.rs`).
-- `root20` and `root30 r` are the shapes of the three groups of a row. `profiles20` and
-  `profiles30` give each number of their headers. `tests/AkitaAllVectors.lean` compares the
-  headers with the commitments of real openings.
-- `shaped_groups` and `shaped_group` read `Public.shaped`. `shaped20` and `shaped30` are its
-  consequences for a row: the lengths of the points, the count of the values, and the bytes of
-  each commitment with the canonical coefficients of its rows.
-- `axes20` and `axes30`: the variables of each group are the sum of the bits of the four axes of
-  its point in the code (`PreparedSubringCoefficientPackingPoint::new`,
-  `crates/akita-types/src/subring_coefficient_packing.rs`), so the code adds no zero coordinate
-  to a point of these rows. -/
+- `root20` and `root30 r` are the shapes of the three groups of a row. `tests/AkitaAllVectors.lean`
+  compares the headers with the commitments of real openings.
+- `shaped_groups` and `shaped_group` read `Public.shaped`. -/
 
 set_option autoImplicit false
 
@@ -137,13 +130,6 @@ def root20 : Array RootGroup := rootGroups Key20.root
 /-- The shape of the statement of a row of `key30.aks`. -/
 def root30 (r : Key30.Row) : Array RootGroup := rootGroups (Key30.root r)
 
-/-- The numbers of the three headers of `key20.aks`. -/
-theorem profiles20 : ∀ g, Profile.ofShape (Key20.root.shape g) (Key20.root.fold g) =
-    ![⟨20, 1024, 32, 32, 4, 10, 7, ⟨1, 1024, 1, 224, 32505732⟩, 3, 22, ⟨2, 128, 1, 1408, 7⟩⟩,
-      ⟨16, 128, 8, 16, 8, 10, 7, ⟨1, 512, 2, 56, 53477172⟩, 3, 22, ⟨2, 128, 1, 352, 7⟩⟩,
-      ⟨16, 64, 8, 8, 1, 10, 7, ⟨1, 1024, 1, 56, 53477172⟩, 3, 22, ⟨2, 128, 1, 1408, 7⟩⟩] g := by
-  decide
-
 /-- The numbers of the three headers of each row of `key30.aks`. -/
 theorem profiles30 : ∀ r ∈ Key30.rows, ∀ g,
     Profile.ofShape ((Key30.root r).shape g) ((Key30.root r).fold g) =
@@ -155,9 +141,6 @@ theorem profiles30 : ∀ r ∈ Key30.rows, ∀ g,
         ⟨2, 256, 1, 16896, 7⟩⟩] g := by
   decide
 
-theorem root20_vars (g : Fin 3) : (rootGroup Key20.root g).vars = ![20, 16, 16] g :=
-  (congrArg Profile.vars (profiles20 g)).trans (by revert g; decide)
-
 theorem root30_vars {r : Key30.Row} (member : r ∈ Key30.rows) (g : Fin 3) :
     (rootGroup (Key30.root r) g).vars = ![30, r.vars, 26] g :=
   (congrArg Profile.vars (profiles30 r member g)).trans (by fin_cases g <;> rfl)
@@ -165,28 +148,12 @@ theorem root30_vars {r : Key30.Row} (member : r ∈ Key30.rows) (g : Fin 3) :
 theorem rootGroup_header_size (B : Batch (Fin 3)) (g : Fin 3) :
     (rootGroup B g).header.size = 215 := Profile.bytes_size _
 
-theorem root20_rows (g : Fin 3) : (rootGroup Key20.root g).rows = 32 := by
-  revert g
-  decide
-
 theorem root30_rows (r : Key30.Row) (g : Fin 3) : (rootGroup (Key30.root r) g).rows = 32 := by
   fin_cases g <;> rfl
 
 theorem rootGroups_getElem? (B : Batch (Fin 3)) (g : Fin 3) :
     (rootGroups B)[g.val]? = some (rootGroup B g) := by
   fin_cases g <;> rfl
-
-/-- The variables of each group of `key20.aks` are the sum of the bits of the axes of its point
-in the code: the stride, the carrier degree, the positions of a block and the blocks. -/
-theorem axes20 (g : Fin 3) :
-    Nat.log 2 (Key20.root.opening g).stride + Nat.log 2 (Key20.root.carrierDegree g) +
-      Nat.log 2 (Key20.root.shape g).blockLength + Nat.log 2 (Key20.root.shape g).blocks =
-      (rootGroup Key20.root g).vars := by
-  obtain ⟨blocks, length, stride, carrier⟩ := Key20.root_points g
-  rw [root20_vars, blocks, length, stride, carrier]
-  simp only [Nat.log_pow (by decide : 1 < 2)]
-  revert g
-  decide
 
 /-- The variables of each group of a row of `key30.aks` are the sum of the bits of the axes of
 its point in the code. -/
@@ -313,26 +280,6 @@ theorem Statement.Shaped.rows {s : Statement} {r : RootGroup} (shaped : s.Shaped
     omega
   rw [at_]
   exact canonical
-
-/-- The statement of the row of `key20.aks` after `Public.shaped`: the hypotheses `points` and
-`values` of `presents20_accepts`, and each commitment has 471 bytes, the profile header of its
-group and 32 canonical coefficients of its rows. -/
-theorem shaped20 {pub : Public} (root : pub.root = root20) (shaped : pub.shaped = true) :
-    (∀ g : Fin 3, ((pub.groups[g.val]?.map (·.point)).getD #[]).size = ![20, 16, 16] g) ∧
-    (pub.groups.flatMap (·.value)).size = 3 ∧
-    ∀ g : Fin 3, ∃ s, pub.groups[g.val]? = some s ∧ s.commitment.size = 471 ∧
-      (s.commitment.extract 0 215).data = (rootGroup Key20.root g).header.data ∧
-      ∀ a ∈ commitmentRows s.commitment 32, a.word.toNat < fieldModulus := by
-  refine ⟨fun g => ?_, shaped_values root shaped, fun g => ?_⟩
-  · obtain ⟨s, found, group⟩ := shaped_group root shaped g
-    rw [found, Option.map_some, Option.getD_some, group.point, root20_vars]
-  · obtain ⟨s, found, group⟩ := shaped_group root shaped g
-    have rows := group.rows
-    have size := group.size
-    have header := group.header
-    rw [rootGroup_header_size] at size header
-    rw [root20_rows] at size rows
-    exact ⟨s, found, size, header, rows⟩
 
 /-- The statement of a row of `key30.aks` after `Public.shaped`: the lengths of the points, the
 count of the values, and each commitment has 471 bytes, the profile header of its group and 32

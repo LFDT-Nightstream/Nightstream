@@ -1,12 +1,6 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30Reads
 
-/-! The readings of `Key30.Tower.accepts` on the notes of the stages of an accepted proof of a row
-of `key30.aks` (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Figure 4 and
-Section 9 with (136); `docs/akita-work/w22/key30-plan.md`, phase P5; `Replay/Join30Note.lean`,
-`Replay/Join30Present.lean`, `Replay/Page30Reads.lean`; `Replay/JoinStage.lean` has
-`noteAt20_reads` for `key20.aks`).
-
-- `rootClaimIn30_congr`, `offValueIn_congr`, `offPointIn_congr`, `offClaimIn_congr`,
+/-!- `rootClaimIn30_congr`, `offValueIn_congr`, `offPointIn_congr`, `offClaimIn_congr`,
   `packClaimIn_congr`, `state30_congr`, `partials30_congr`, `terminalStatementIn30_congr` and the
   payload forms: each claim of `noteOf30` is a function of the recorded values and field messages
   of its keys.

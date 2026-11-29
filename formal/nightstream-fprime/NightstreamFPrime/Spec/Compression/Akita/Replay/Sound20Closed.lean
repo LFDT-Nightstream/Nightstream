@@ -1,9 +1,10 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound20Game
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundDeps
+import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundGame
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SimulateDeps
 
 /-! The recording prover of Akita (ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47, the
 paragraphs "The prover P" and "Simulation") on a closed run `Digest.Run.closed deps run`
-(`Replay/Sound20Game.lean`, `Replay/SimulateDeps.lean`). No Akita type is in this file.
+(`Replay/SoundGame.lean`, `Replay/SimulateDeps.lean`). No Akita type is in this file.
 
 - `simulateDeps_closed`: on a closed run, each query to `H_FS` fixes the address of its own key
   only, because each key that it names has a query directly before it. The simulation is then

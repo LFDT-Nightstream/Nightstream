@@ -6,8 +6,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Key30Accept
 The results for the Akita openings of the compressed proof under the schedule file
 `crates/ns-compress/artifacts/key30.aks`, the file of the key of `2^19` blocks (Akita, ePrint
 2026/1983, revision of 2026-11-23, Section 9; `SPEC.md` Algorithm 10 and section 9;
-`SECURITY_MODEL.md` adversary 6 and trust item 7). The claims for `key20.aks` and the claims for
-each schedule are in `Claims.Akita`.
+`SECURITY_MODEL.md` adversary 6 and trust item 7). The claims for each schedule are in
+`Claims.Akita`.
 
 - Model: the model of `Claims.Akita`. The answers of the stages are one uniform table on the keys
   of the stage inputs, with independent slots `Spec.Compression.Akita.Replay.CodeSlot E`. The
@@ -30,13 +30,14 @@ each schedule are in `Claims.Akita`.
   it (`Spec.Compression.Akita.TrigTable.filtered_code`).
 - Open: `drawn.kept`, `drawn.registered` (the commitment of the setup prefix in the verifier setup
   is the output of the Lean commitment algorithm, which the offloaded root adds), and the terminal
-  decoder and the key commitment of `drawn` (`SECURITY_MODEL.md`, Premises). `key30_opening_accepts`
-  states that the Lean verifier of the opening accepts a proof, and `key30_opening_played` that
-  this proof is a prover of the game of `key30_opening_bound`, with no hypothesis on the fit for
-  the zero tables and the zero setup prefix only. For another setup prefix and other tables, the
-  fit conditions of the honest prover are hypotheses (`Spec.Compression.Akita.Key30.tower_complete`).
-  The byte replay theorem `Spec.Compression.Akita.Replay.verifyProof_accepts20` covers key20.
-  The link from key30 proof bytes to `Key30.Tower.accepts` remains open. -/
+  decoder and the key commitment of `drawn` (`SECURITY_MODEL.md`, Premises).
+  `key30_opening_accepts` states that the Lean verifier of the opening accepts a proof, and
+  `key30_opening_played` that this proof is a prover of the game of `key30_opening_bound`, with no
+  hypothesis on the fit for the zero tables and the zero setup prefix only. For another setup
+  prefix and other tables, the fit conditions of the honest prover are hypotheses
+  (`Spec.Compression.Akita.Key30.tower_complete`). The link from key30 proof bytes to
+  `Key30.Tower.accepts` is `Spec.Compression.Akita.Replay.verifyProof_accepts30`, and the claims
+  for the byte verifier are in `Claims.AkitaSound30`. -/
 
 namespace NightstreamFPrime.Claims.AkitaKey30
 

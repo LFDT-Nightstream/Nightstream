@@ -4,8 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Key20Complete
 /-! The numbers of the honest prover of the opening of Akita for the schedule file
 `crates/ns-compress/artifacts/key30.aks` (Akita, ePrint 2026/1983, revision of 2026-11-23,
 Theorem 10.9 with Lemma 10.7, Section 9 with (136), Figure 4 and Section 8.2). The conditions on
-the numbers that `Key30.lean` does not state, in the form of `Key20Complete.lean` and
-`Key20Root.lean`.
+the numbers that `Key30.lean` does not state, in the form of `Key20Complete.lean`.
 
 - `root_folds`, `root_cells` and `root_path`: the response base 8 of each group of the root, its
   tables of `2^30`, `2^vars` and `2^26` cells, and the compression maps of its matrix `D`.

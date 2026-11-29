@@ -9,7 +9,7 @@ The results for the full path of a compressed proof (`SPEC.md` Algorithm 10 and 
 `SECURITY_MODEL.md` adversary 6).
 
 - The Akita openings of this game are ideal: the prover names the tables. The claims with Akita
-  openings are in `Claims.Akita` for `key20.aks` and in `Claims.AkitaKey30` for `key30.aks`.
+  openings are in `Claims.AkitaKey30` for `key30.aks`.
 - Assumptions: `[HN-A1]` for the history.
 - Mode: each claim other than `light_gate_complete` holds for each mode of the verifier's circuit
   (`Export.BoundedDepth.FinalVerifier.Mode`): the argument has both slot claims, or only the claim

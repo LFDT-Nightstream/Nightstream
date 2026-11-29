@@ -16,7 +16,6 @@ tensor reduction, and the terminal on the Euclidean route.
   `honestTraceClaim` of the first trace level, the later messages of a proof such that the
   complete transcript has the links `Tier.TraceLinked` of the trace levels, the link
   `Terminal.Linked` and the checks `Terminal.Passed`.
-- `traceTower_accepts` is this statement for a proof whose first message has the claim.
 
 The fit conditions `TraceFit` are hypotheses: each response is admissible and has the norm bound
 of its route for each fold challenge vector of the families (Akita Definition 10.5). The file has

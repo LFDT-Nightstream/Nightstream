@@ -1,11 +1,7 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageCoupling
 
-/-! Axiom audits for the coupling by counting (`Replay/Coupling.lean`) and the fair samplers of
-the pinned Akita code on the squeezed strings (`Replay/SamplerFair.lean`,
-`Replay/SamplerFairField.lean`, `Replay/SamplerFairFold.lean`), and the stage theorems with their
-guards `stage_field_one`, `stage_fold_open`, `stage_fold_kept64`, `stage_fold_kept128` and
-`stage_fold_root`, `stage_folds_root` (`Replay/StageCoupling.lean`). -/
+/-! -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.exists_coupling
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.exists_reply_coupling
@@ -57,9 +53,6 @@ guards `stage_field_one`, `stage_fold_open`, `stage_fold_kept64`, `stage_fold_ke
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.card_sample_le
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.card_kept_open
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.card_sample_open_le
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.bits20_le_word
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.bits20_max
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.bits20_pos
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.card_of_mass
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.card_reply_pair
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.exists_stage_coupling
@@ -86,8 +79,6 @@ guards `stage_field_one`, `stage_fold_open`, `stage_fold_kept64`, `stage_fold_ke
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage_fold_open
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage_fold_kept64
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage_fold_kept128
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage_fold_root
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage_folds_open
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage_folds_root
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.into_injective
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage_field_one

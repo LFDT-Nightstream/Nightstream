@@ -6,10 +6,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.VerifierRun
 
 /-! The closed facts of the skeleton of `layout30` for the two rows of `key30.aks` (Akita, ePrint
 2026/1983, revision of 2026-11-23, Section 8.2, (146) and Appendix E.1; Akita revision `d50f700`).
-They are the forms for `key30.aks` of the facts of the skeleton of `layout20` that do not read the
-model (`Replay/JoinShape.lean`, `Replay/JoinPresent.lean`, `Replay/CausalTrace.lean`,
-`Replay/StageReadings.lean`, `Replay/StageMaps.lean`, `Replay/SpongeFreeBases.lean`,
-`Replay/DigestFree.lean`, `Replay/VerifierRun20.lean`).
+They do not read the model.
 
 - `sk30 r` is the skeleton of `layout30 r 0 0` with its indices: 1878 operations
   (`skeleton30_length`), 587 works (`workIndices30_length`, `askCount30`), one terminal as the

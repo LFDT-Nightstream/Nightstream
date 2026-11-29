@@ -4,7 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStage
 it (Akita revision `d50f700`; `Replay/Keccak.lean`, `Replay/Transcript.lean`).
 
 - `Core` and `core s`: the recorded values, field messages, integers and bytes of a state, as
-  functions of the key. `noteOf` reads a state only through its core (`noteOf_core`).
+  functions of the key.
 - `Alike s s'`: the two states have one sponge and one core. `Sim m m'`: the computations give
   the same result and alike states from alike states (`sim_bind` and the lemmas of the
   primitives). `step_sim`: the step of an operation that reads no message and is no check.
@@ -25,7 +25,7 @@ it (Akita revision `d50f700`; `Replay/Keccak.lean`, `Replay/Transcript.lean`).
   `parses_integer`, `parses_digest`, `parses_bounded`). `decode_faithful`: the decoded messages of
   two proofs are faithful.
 - `core_causal`: the core before the operation `c` is a function of the events of the sponge
-  before `c`. `Replay/CausalTrace.lean` has `noteAt20_causal`. -/
+  before `c`. -/
 
 set_option autoImplicit false
 
@@ -34,7 +34,7 @@ namespace NightstreamFPrime.Spec.Compression.Akita.Replay
 open NightstreamFPrime.Spec.Compression.Lib
 open NightstreamFPrime.Spec.Compression.Akita
 
-/-- The parts of a state of the replay that `noteOf` and the absorbed values read: the recorded
+/-- The parts of a state of the replay that `noteOf30` and the absorbed values read: the recorded
 values, the field messages, the integers and the bytes of each key. -/
 structure Core where
   recorded : Key → Array Ext
@@ -829,24 +829,6 @@ end Causal
 end Replayer
 
 open Replayer
-
-section Note
-
-variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E] (pub : Public)
-
-/-- `noteOf` reads a state only through its core. -/
-theorem noteOf_core {s s' : Replayer} (same : core s = core s')
-    (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree) :
-    noteOf (E := E) pub s tLast eLast = noteOf pub s' tLast eLast := by
-  have recorded : recordedIn s = recordedIn s' := congrArg Core.recorded same
-  have fields : ∀ k, s.fields.get? k = s'.fields.get? k :=
-    fun k => congrFun (congrArg Core.fields same) k
-  have bytes : ∀ k, s.derived.bytes.get? k = s'.derived.bytes.get? k :=
-    fun k => congrFun (congrArg Core.bytes same) k
-  simp only [noteOf, rootClaimIn, claimIn₁, traceClaimIn, terminalStatementIn, responseIn,
-    terminalMessagesIn, bytesIn, firstIn, recorded, fields, bytes]
-
-end Note
 
 section Decode
 

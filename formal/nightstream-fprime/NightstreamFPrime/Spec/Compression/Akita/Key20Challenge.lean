@@ -14,8 +14,7 @@ route have a filter on the base family `(31, 11)` for the degree 64 and `(31, 0)
   `(n₁, n₂)` of a degree `d = 2^{n+1}` have units as differences, and the norms
   `ω = n₁ + 2·n₂` and `c_max`.
 - `Kept` states that `2^128` members or more of each filtered family pass the filter of the
-  code, as Akita Table 12 certifies.
-- `rootMass` and `rootPeak` are the norms of the families of the three groups of the root. -/
+  code, as Akita Table 12 certifies. -/
 
 set_option autoImplicit false
 
@@ -55,15 +54,5 @@ filter of the code: `(31, 11)` of the degree 64 for `Γ` = 18, and `(31, 0)` of 
 def Kept : Prop :=
   2 ^ 128 ≤ Nat.card {c ∈ SparseFamily 64 31 11 | TrigTable.codeAccepts 64 18 c} ∧
     2 ^ 128 ≤ Nat.card {c ∈ SparseFamily 128 31 0 | TrigTable.codeAccepts 128 13 c}
-
-/-- The count of the coefficients `±2` of the family of each group of the root: the key group
-has the degree 128, and the groups of `W` and `V` have the degree 64. -/
-def rootTwos : Fin 3 → ℕ := ![0, 10, 10]
-
-/-- `ω` of the family of each group of the root: 31, 51 and 51. -/
-def rootMass (g : Fin 3) : ℕ := 31 + 2 * rootTwos g
-
-/-- `c_max` of the family of each group of the root: 1, 2 and 2. -/
-def rootPeak (g : Fin 3) : ℕ := peak 31 (rootTwos g)
 
 end NightstreamFPrime.Spec.Compression.Akita.Key20

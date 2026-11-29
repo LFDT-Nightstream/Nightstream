@@ -6,10 +6,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Sound30
 `d50f700`). This is an executed test, not a theorem.
 
 - The public input has the layout `layout30 r zMax rice` of the row of the file with the two
-  numbers of the schedule file, and the statement shape `root30 r` (`AkitaVectors.rootOf`). The
-  test checks `Public.shaped`, the groups of `root30 r`, and the setup facts `terminalSetup` and
-  `expanded` of the theorem: `Setup.expand` gives a prefix of the seed for the count of the
-  terminal and of each fold (`sealed_setupFor`, `Setup.expandTasks_eq`).
+  numbers of the schedule file, and the statement shape `root30 r` (`AkitaVectors.rootOf`).
 - The replay of each proof has no stop. From the events of its sponge the test gives the bounds
   that the key types `Sponge.Base L B C` and `Sponge.Sub S C` of the experiment must have for
   the honest run: the largest count of events of a base (`L`), the largest absorb (`B`), the

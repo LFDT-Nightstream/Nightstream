@@ -57,7 +57,8 @@ structure Rows (pkg : StepPackage) (manifest : Manifest) (rows : PlanRows) : Pro
   traversal : CompilerTraversal.Traversal pkg rows
   emitted : ∃ b ordinary blocks height, b.width.val = manifest.width ∧ b.port.val = [] ∧
     b.rows.offsets.val = [0#usize] ∧ b.rows.columns.val = [] ∧ b.rows.coefficients.val = [] ∧
-    Walk manifest.pieces b ordinary ∧ PlanRows.row_count ordinary.rows = .ok height ∧
+    expand.StepPackage.resolved_forms pkg = .ok (.Ok b.forms) ∧ Walk manifest.pieces b ordinary ∧
+    PlanRows.row_count ordinary.rows = .ok height ∧
     CompilerTraversal.Blocks pkg pkg.pieces.val 0 {ordinary with rows := {ordinary.rows with ordinary := height}} blocks ∧
     CompilerStorage.Preserves blocks.rows rows
 
@@ -65,9 +66,9 @@ theorem fromPlan {pkg : StepPackage} {manifest : Manifest} {rows : PlanRows}
     (inputs : AtomParser.DecodedInputs pkg manifest) (run : expand.StepPackage.plan_rows pkg = .ok (.Ok rows)) :
     Rows pkg manifest rows := by
   have traversal := CompilerTraversal.planRows run
-  obtain ⟨b, ordinary, blocks, _, height, width, port, offsets, columns, coefficients, _, _, walk, count, bs, compact⟩ := traversal
+  obtain ⟨b, ordinary, blocks, _, height, width, port, offsets, columns, coefficients, forms, _, walk, count, bs, compact⟩ := traversal
   refine ⟨inputs, CompilerTraversal.planRows run, b, ordinary, blocks, height, ?_, port, offsets, columns,
-    coefficients, pieces inputs.native walk inputs.pieces, count, bs, ?_⟩
+    coefficients, forms, pieces inputs.native walk inputs.pieces, count, bs, ?_⟩
   · exact (congrArg UScalar.val width).trans inputs.width
   · exact compact.2
 

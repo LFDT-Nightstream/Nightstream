@@ -49,7 +49,7 @@ compile VerifyFinal "$work"
 compile CompileTemplate "$work"
 compile DeliverySource "$work" --setup="$here/compiler-delivery.setup.json"
 for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelection SlotDecoding FieldWordArithmetic PieceDecoding PieceArithmetic PieceLanes LaneInputs PackagePieceInputs AtomRender AtomFrames AtomStack AtomReader EmittedPackageBytes TerminalProfile AkitaOpeningRequests TerminalGuards TerminalPrefixModel TerminalPrefix \
-    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerSubstitution DecodedPort TemplateSubstitution CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery EmittedCompilerRows ReferenceCompilerRows PriorDigest FreshDigest CanonicalLane CompressionDraws \
+    TerminalPublicWeight SumcheckPolynomial PermutationReplay SortPort CompilerStorage HeapOrder PortRows CanonicalPort CompilerPush CompilerRow CompilerOrdinaryRows CompilerRingWeights CompilerRingForms CompilerSubstitution DecodedPort TemplateSubstitution CompilerRingEquation CompilerRingRows CompilerRingModel CompilerTraversal CompilerLoadedRows CompilerDelivery EmittedCompilerRows PriorDigest FreshDigest CanonicalLane CompressionDraws \
     AkitaOpeningAdapter TranscriptEvents ClaimRows TerminalFactors TerminalCountEquality TerminalUseClaims \
     MatrixGroups TerminalPadding MatrixKernelCall MatrixDispatch TerminalInverse TerminalTables TerminalWeight \
     TerminalLaneModel TerminalLaneForm LaneCanonical LaneConjugate TerminalKey TerminalClosed StatementEvents \
@@ -64,7 +64,8 @@ for module_name in SourceResult PublicForward NativeLayout ReferencePackageSelec
     PackageWorkers PackageTotal PackageMain PublicReplay EqualityBits BlockTableModel BlockSplit BlockExtend \
     BlockEquality PackageInputs PublicTerminals FalseHistoryReplay AdmissionClaims AdmissionChecks AdmissionSource \
     AdmissionKey AdmissionWidths FreshStateFields FreshSlotEncoding \
-    FreshSlotReads FreshStateSlots FreshStateInput FreshStateHash FreshSelected FreshBinding AdmissionGate AdmissionBounds AdmissionTerms AdmissionPublic FreshPublic; do
+    FreshSlotReads FreshStateSlots FreshStateInput FreshStateHash FreshSelected FreshBinding AdmissionGate AdmissionBounds AdmissionTerms AdmissionPublic FreshPublic \
+    OutputStateModel OutputLane OutputSelection ResolvedRead ResolvedInit ResolvedBlock ResolvedStorage ResolvedOutputs ReferenceCompilerRows; do
     compile "$module_name" "$here"
 done
 compile SlotCollector "$here/tests"

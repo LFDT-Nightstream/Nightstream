@@ -430,10 +430,97 @@ const INVALID_RING_LANES: PackageError = PackageError::Malformed("bounded-depth 
 
 const COLUMN_OUTSIDE_PLAN: PackageError = PackageError::Malformed("bounded-depth plan column beyond the width");
 
+type OutputBuckets = Vec<Vec<(usize, Entries)>>;
+
+fn output_first(sbox: usize, block: usize) -> Option<usize> {
+    match block.checked_mul(SBOX_ROWS) {
+        Some(offset) => match sbox.checked_add(offset) {
+            Some(start) => start.checked_add(LAST_FULL_ROUND_SBOX_START),
+            None => None,
+        },
+        None => None,
+    }
+}
+
+fn output_block(buckets: &mut OutputBuckets, start: usize, first: usize, width: usize) -> Result<(), PackageError> {
+    if start > usize::MAX - (BLOCK_OUTPUTS + BLOCK_LANES) {
+        return Err(COLUMN_OUTSIDE_PLAN);
+    }
+    let count = buckets.len();
+    let mut lane = 0;
+    while lane < BLOCK_LANES {
+        let column = start + BLOCK_OUTPUTS + lane;
+        let entries = super::output_lane::output_lane(first, lane, width)?;
+        buckets[column % count].push((column, entries));
+        lane += 1;
+    }
+    Ok(())
+}
+
+fn empty_buckets(count: usize) -> OutputBuckets {
+    let mut buckets = Vec::new();
+    while buckets.len() < count {
+        buckets.push(Vec::new());
+    }
+    buckets
+}
+
+fn output_piece(
+    piece: &Piece,
+    sbox: usize,
+    width: usize,
+    block: usize,
+    buckets: &mut OutputBuckets,
+) -> Result<usize, PackageError> {
+    if let Piece::Block { start, .. } = piece {
+        let first = output_first(sbox, block).ok_or(COLUMN_OUTSIDE_PLAN)?;
+        output_block(buckets, *start, first, width)?;
+        Ok(block + 1)
+    } else {
+        Ok(block)
+    }
+}
+
+fn fill_outputs(pieces: &[Piece], sbox: usize, width: usize, buckets: &mut OutputBuckets) -> Result<(), PackageError> {
+    let mut block = 0;
+    for piece in pieces.iter() {
+        block = output_piece(piece, sbox, width, block, buckets)?;
+    }
+    Ok(())
+}
+
+enum ResolvedForms {
+    Reference(OutputBuckets),
+    Native(HashMap<usize, Entries>),
+}
+
+impl ResolvedForms {
+    fn get(&self, column: usize) -> Option<&Entries> {
+        match self {
+            Self::Native(forms) => forms.get(&column),
+            Self::Reference(buckets) => {
+                let count = buckets.len();
+                if count == 0 {
+                    return None;
+                }
+                let bucket = &buckets[column % count];
+                let mut i = bucket.len();
+                while i != 0 {
+                    i -= 1;
+                    if bucket[i].0 == column {
+                        return Some(&bucket[i].1);
+                    }
+                }
+                None
+            }
+        }
+    }
+}
+
 struct Builder {
     width: usize,
     /// Lean `CircuitRelation.outputForms`.
-    forms: HashMap<usize, Entries>,
+    forms: ResolvedForms,
     port: Entries,
     rows: PlanRows,
 }
@@ -444,7 +531,7 @@ impl Builder {
         if column >= self.width {
             return Err(COLUMN_OUTSIDE_PLAN);
         }
-        match self.forms.get(&column) {
+        match self.forms.get(column) {
             Some(form) => append_scaled(&mut self.port, form, coefficient),
             None => self.port.push((column, coefficient)),
         }
@@ -548,7 +635,7 @@ impl StepPackage {
         Ok(forms)
     }
 
-    pub(super) fn resolved_forms(&self) -> Result<HashMap<usize, Entries>, PackageError> {
+    pub(super) fn native_forms(&self) -> Result<HashMap<usize, Entries>, PackageError> {
         let mut forms = self.output_forms()?;
         for (&column, (_, linear)) in &self.field_lowering.affine {
             let mut entries = vec![(0, linear.constant)];
@@ -565,6 +652,20 @@ impl StepPackage {
             forms.insert(column, entries);
         }
         Ok(forms)
+    }
+
+    fn reference_forms(&self) -> Result<ResolvedForms, PackageError> {
+        let mut buckets = empty_buckets(self.pieces.len());
+        fill_outputs(&self.pieces, self.sbox_start, self.width, &mut buckets)?;
+        Ok(ResolvedForms::Reference(buckets))
+    }
+
+    fn resolved_forms(&self) -> Result<ResolvedForms, PackageError> {
+        if self.native.is_none() {
+            self.reference_forms()
+        } else {
+            Ok(ResolvedForms::Native(self.native_forms()?))
+        }
     }
 
     /// Lean `Package.relationRows`.
@@ -718,7 +819,7 @@ impl StepPackage {
         let forms = if with_forms {
             self.resolved_forms()?
         } else {
-            HashMap::new()
+            ResolvedForms::Native(HashMap::new())
         };
         let mut builder = Builder {
             width: self.width,

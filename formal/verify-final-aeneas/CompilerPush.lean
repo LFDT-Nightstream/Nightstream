@@ -64,9 +64,7 @@ theorem scaled {port out : alloc.vec.Vec Entry} {entries : Slice Entry} {c : U64
   simpa using scaledLoop ⟨entries,0⟩ h
 
 noncomputable def lookup (b : Builder) (column : Usize) : Result (Option (alloc.vec.Vec Entry)) :=
-  std.collections.hash.map.HashMap.get core.cmp.EqUsize Usize.Insts.CoreHashHash
-    std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher (core.borrow.Borrow.Blanket Usize)
-    Usize.Insts.CoreHashHash core.cmp.EqUsize b.forms column
+  ResolvedForms.get b.forms column
 
 def expansion (column : Usize) (coefficient : U64) : Option (alloc.vec.Vec Entry) → List Entry
   | none => [(column, coefficient)]

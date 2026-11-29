@@ -295,7 +295,7 @@ run_cmd do
     ``guard_fusion.GuardFusion, ``word_packing.WordPacking, ``compiler_delivery.std.fs.File,
     ``compiler_delivery.std.path.PathBuf, ``INVALID_RING_LANES, ``PlanRows.sharing_plan,
     ``expand.StepPackage.append_block, ``expand.StepPackage.append_application_rows,
-    ``expand.StepPackage.check_lanes, ``expand.StepPackage.resolved_forms,
+    ``expand.StepPackage.check_lanes, ``expand.StepPackage.native_forms,
     ``word_packing.WordPacking.edits, ``compiler_delivery.std.hash.random.RandomState,
     ``compiler_delivery.alloc.collections.btree.map.BTreeMap, ``compiler_delivery.alloc.collections.btree.set.BTreeSet,
     ``compiler_delivery.std.collections.hash.map.HashMap, ``compiler_delivery.std.collections.hash.map.HashMapKVRandomStateGlobal.new]

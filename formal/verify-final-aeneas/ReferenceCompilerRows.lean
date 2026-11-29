@@ -1,4 +1,5 @@
 import EmittedCompilerRows
+import ResolvedOutputs
 import NightstreamFPrime.Export.BoundedDepth.ReferenceRows
 
 open Aeneas Aeneas.Std compiler_delivery compiler_delivery.nightstream_fprime bounded_depth expand
@@ -86,6 +87,8 @@ structure Expansion (source : ReferenceRows.Source) (pkg : StepPackage) (rows : 
   pieces : ∃ initial ordinary blocks height,
     initial.width.val = EmittedPackages.sourceWidth ∧ initial.port.val = [] ∧
     initial.rows.offsets.val = [0#usize] ∧ initial.rows.columns.val = [] ∧ initial.rows.coefficients.val = [] ∧
+    ResolvedOutputs.tableMatches initial EmittedPackages.sourceWidth
+      (CircuitRelation.sboxStart source.pieces source.next) (CircuitRelation.blocksOf source.pieces) ∧
     EmittedCompilerRows.Walk (packagePieces source.pieces source.next) initial ordinary ∧
     ordinary.rows.offsets.val.length = 1 + 4 * RelationFits.relationRowCount source.pieces ∧
     PlanRows.row_count ordinary.rows = .ok height ∧
@@ -94,13 +97,18 @@ structure Expansion (source : ReferenceRows.Source) (pkg : StepPackage) (rows : 
 
 private theorem expanded {source pkg rows index region witness}
     (h : EmittedCompilerRows.Rows pkg (manifest source index region witness) rows) : Expansion source pkg rows := by
-  obtain ⟨b, ordinary, blocks, height, width, empty, first, cols, coeffs, walk, count, blockWalk, shared⟩ := h.emitted
+  obtain ⟨b, ordinary, blocks, height, width, empty, first, cols, coeffs, forms, walk, count, blockWalk, shared⟩ := h.emitted
   have size := walkOffsets walk
   change offsets ordinary = offsets b + 4 * ((packagePieces source.pieces source.next).flatMap _).length at size
   unfold offsets at size
   rw [first, sourceCount] at size
+  have table := ResolvedOutputs.resolved h.inputs.native h.inputs.pieces forms
+  rw [h.inputs.width, h.inputs.sboxStart] at table
+  change ResolvedOutputs.tableMatches b EmittedPackages.sourceWidth _
+    ((packagePieces source.pieces source.next).filterMap PackagePiece.block?) at table
+  rw [SlotRuns.packagePieces_blocks] at table
   exact ⟨h.inputs.width, h.inputs.sboxStart, b, ordinary, blocks, height, width, empty, first, cols, coeffs,
-    walk, size, count, blockWalk, shared⟩
+    table, walk, size, count, blockWalk, shared⟩
 
 theorem reference {light refresh : Slice U8} {cache : artifacts.Embedded} {out : ExpandedPackages}
     {lightRegion refreshRegion : Region} {lightWitness refreshWitness : List WitnessBatch}

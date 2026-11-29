@@ -241,7 +241,7 @@ impl GuardFusion {
         let Some(Piece::Rows(source)) = package.pieces.first() else {
             return Err(PackageError::Malformed("guard fusion application rows"));
         };
-        let forms = package.resolved_forms()?;
+        let forms = package.native_forms()?;
         let forcing = source
             .iter()
             .enumerate()

@@ -81,7 +81,21 @@
 --include neo_params::nightstream_p64_k14::D
 --include neo_math::field::{core::ops::arith::MulAssign<neo_math::field::Fq, neo_math::field::Fq>}::mul_assign
 --opaque nightstream_fprime::bounded_depth::expand::_::append_block
---opaque nightstream_fprime::bounded_depth::expand::_::resolved_forms
+--include nightstream_fprime::bounded_depth::output_lane
+--include nightstream_fprime::bounded_depth::expand::empty_buckets
+--include nightstream_fprime::bounded_depth::expand::output_piece
+--include nightstream_fprime::bounded_depth::expand::fill_outputs
+--include nightstream_fprime::bounded_depth::expand::output_first
+--include nightstream_fprime::bounded_depth::expand::output_block
+--include nightstream_fprime::bounded_depth::expand::ResolvedForms
+--include nightstream_fprime::bounded_depth::expand::_::get
+--include nightstream_fprime::bounded_depth::expand::_::resolved_forms
+--include nightstream_fprime::bounded_depth::expand::_::reference_forms
+--include nightstream_fprime::bounded_depth::expand::LAST_FULL_ROUND_SBOX_START
+--include nightstream_fprime::bounded_depth::expand::BLOCK_LANES
+--include nightstream_fprime::package::v1_2::BLOCK_OUTPUTS
+--include nightstream_fprime::package::v1_2::SBOX_ROWS
+--include neo_params::poseidon2::WIDTH
 --opaque nightstream_fprime::bounded_depth::word_packing::_::edits
 --include nightstream_fprime::bounded_depth::expand::_::row_count
 --opaque nightstream_fprime::bounded_depth::expand::COLUMN_OUTSIDE_PLAN

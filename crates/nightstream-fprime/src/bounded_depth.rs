@@ -7,6 +7,7 @@ mod expand;
 mod field_lowering;
 mod guard_fusion;
 pub mod layout;
+mod output_lane;
 mod packed_boolean;
 mod packed_product;
 mod packed_zero;

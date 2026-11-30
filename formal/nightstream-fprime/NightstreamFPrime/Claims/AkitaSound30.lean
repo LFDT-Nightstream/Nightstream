@@ -1,4 +1,5 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Vector30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Real30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Seed30
 
 /-! # Claims: the soundness bound of the byte verifier for `key30.aks`
 
@@ -37,21 +38,36 @@ revision of 2026-11-23, Theorem 10.17, Lemma 9.1, Lemma 10.47 with (213) and Sec
   Their verifier is `Replay.verifyOpen`, which reads the setup array of the public input and is
   `Replay.verifyProof` when that array is empty. The setup is a uniform vector (or the rejection
   of uniform page streams), and the commitment rows of the verifier setup are the output of the
-  Lean commitment algorithm for it, so `Registered30` is a theorem there. Limits: Lean has no
-  model of SHAKE128 and no theorem that `verifyOpen` on the expansion of the seed is
-  `verifyProof`; the adversary reads the setup vector but not the raw page words; the statement
-  is a function of the setup and is fixed before the sponge and the digest; the finders
-  (`Replay.finder30`, `Replay.openFinder30`) are functions with no running time; the sums have
-  the 54 views and not the 18 instances; and Lean has no statement that an instance is hard
-  (`[MSIS]`). The bounds have no term for the three commitment digests.
+  Lean commitment algorithm for it, so `Registered30` is a theorem there. `key30_open_sound_real`
+  and `key30_open_paged_real` bound the accept probability of the real experiment, in which the
+  adversary runs with a uniform sponge table and a uniform digest function.
+- `key30_verify_expanded`, `key30_verify_seed` and `key30_lost_seed` are the link to the seed:
+  when the seed expands to `2^23` elements, `verifyProof` is `verifyOpen` with this expansion as
+  its setup array; for setup rows that are 32 canonical words with `Registered30`, the verifier
+  and the event `Replay.Lost30` of the experiment of `key30_open_paged` at the SHAKE256 page
+  streams of the seed are those of `verifyProof`. These three claims have no probability.
+- Limits: Lean has an executable definition of the SHAKE256 page streams and no ideal (uniform)
+  model of them, so no claim has the inequality of (210) for the one fixed seed; the adversary
+  reads the setup vector but not the raw page words; the statement is a function of the setup and
+  is fixed before the sponge and the digest; the finders (`Replay.finder30`,
+  `Replay.openFinder30`) are functions with no running time; the sums have the 54 views and not
+  the 18 instances; and Lean has no statement that an instance is hard (`[MSIS]`). The bounds
+  have no term for the three commitment digests.
 - Assumptions: `[KECCAK]`. One premise is open:
   `Spec.Compression.Akita.Replay.Registered30`, the premise "correct preprocessing" of Akita
   Lemma 9.1: the rows `Public.setupRows` of the verification key are the Lean commitment of the
-  setup prefix.
-- Guard against a vacuous statement: `Spec.Compression.Akita.Replay.sound30_guard`, and the
-  executed run `tests/AkitaSound30Run.lean` on the two proof vectors of `key30.aks` (each honest
-  run has 587 stage bases and needs `L ≥ 2404`, `B ≥ 22208`, `C ≥ 8256`, `S ≥ 3`, `D ≥ 4128`). The
-  run does not check `Registered30`. -/
+  setup prefix. The seed claims also take the facts `size` and `canonical` of these rows (32
+  canonical words).
+- Guard against a vacuous statement: `Spec.Compression.Akita.Replay.sound30_guard` (the block
+  maps and the sizes), `Spec.Compression.Akita.Replay.uniform30_guard` (for each row, a public
+  input whose statement passes the checks `Public.shaped` of the verifier, so `verifyOpen` does
+  not reject it at the statement), `Spec.Compression.Akita.Replay.seed30_guard` (`Registered30`,
+  `size` and `canonical` for the rows of the Lean commitment), and the executed run
+  `tests/AkitaSound30Run.lean` on the two proof vectors of `key30.aks`: each honest run has 587
+  stage bases and needs `L ≥ 2404`, `B ≥ 22208`, `C ≥ 8256`, `S ≥ 3`, `D ≥ 4128`; the seed
+  expands to `2^23` elements; the setup rows are 32 canonical words; and `verifyOpen` accepts
+  each proof with this expansion as its setup array. No theorem gives a proof that a verifier
+  accepts, and the run does not check `Registered30`. -/
 
 namespace NightstreamFPrime.Claims.AkitaSound30
 
@@ -537,10 +553,11 @@ sum over the 54 views `I` of the row of `Adv_I(B_I)`: the probability that `Setu
 `Replay.openFinder30` returns a solution of Module-SIS for a uniform matrix of the view.
 `Replay.verifyOpen_output30` states what a first certificate is. Limits:
 `Replay.openFinder30` is a function with no running time, and Lean has no statement on
-the hardness of an instance; Lean has no model of SHAKE128, and no theorem states that
-`Replay.verifyOpen` on the expansion of the seed is `Replay.verifyProof`; no result compares the
-rows of the Lean commitment algorithm with the rows of the Rust preprocessing; the statement is
-fixed before the sponge and the digest. -/
+the hardness of an instance; Lean has an executable definition of the SHAKE256 page streams and
+no ideal (uniform) model of them, so the inequality is not for the one fixed seed
+(`key30_verify_seed` is the link at the seed, with no probability); no result compares the rows
+of the Lean commitment algorithm with the rows of the Rust preprocessing; the statement is fixed
+before the sponge and the digest. -/
 theorem key30_open_sound
     {E : Type}
     [fieldE : Field E]
@@ -598,9 +615,9 @@ streams of `count ≥ 4096` words of 64 bits, one for each page, with the exact 
 code. The statement and the adversary are functions of this vector. The probability of
 `Replay.Lost30` is at most the bound of `key30_verify_sound`, plus the sum over the 54 views of
 the row of `Adv_I(B_I)` for a uniform vector, plus `2048·C(count, t)·(59/2^64)^t`,
-`t = count − 4096 + 1`. The streams are uniform: Lean has no model of SHAKE128, and the
-adversary does not read the words of the streams. The other limits are those of
-`key30_open_sound`. -/
+`t = count − 4096 + 1`. The streams are uniform: Lean has an executable definition of the
+SHAKE256 page streams and no ideal (uniform) model of them, and the adversary does not read the
+words of the streams. The other limits are those of `key30_open_sound`. -/
 theorem key30_open_paged
     {E : Type}
     [fieldE : Field E]
@@ -656,5 +673,255 @@ theorem key30_open_paged
           (wordCount : ℝ) ^ (count - Replay.Setup.pageSize + 1)) :=
   verifyOpen_paged30 member blocks pub adversary layout root apart inside enough sizes three
     fits bounded positive
+
+/-- `key30_open_sound` in the real experiment (Akita Theorem 10.46, (210), with Lemma 10.47, Lemma
+9.1 and Lemma 10.20 (i), (168), ePrint 2026/1983, revision of 2026-11-23). `flat` is a uniform
+vector of `N` cells, `2^23 ≤ N`; the table `fs` of the sponge and the digest function `hash` are
+uniform and independent of `flat`; the public input is `(pub flat).withSetup r flat` with the
+sponge of `fs` and the digest of `hash`; and the adversary `adversary flat` reads the setup and
+runs with the two oracles, with at most `Q` sponge queries and `Q_dig` digest queries. The
+probability that `Replay.verifyOpen` accepts the bytes of the adversary is at most the
+probability of `Replay.Won30` (in the recording prover, the verifier accepts and the extractor
+returns a first certificate, which is a certified decommitment: `Replay.verifyOpen_output30`),
+plus the bound of `key30_verify_sound`, plus the sum over the 54 views `I` of the row of
+`Adv_I(B_I)`. The limits of `key30_open_sound` apply. -/
+theorem key30_open_sound_real
+    {E : Type}
+    [fieldE : Field E]
+    [fintypeE : Fintype E]
+    [decidableEqE : DecidableEq E]
+    [algebraZqE : Algebra Zq E]
+    [degree2E : Degree2 E]
+    {Coord : Type}
+    [fintypeCoord : Fintype Coord]
+    [decidableEqCoord : DecidableEq Coord]
+    {L B C S D total N : ℕ}
+    {r : Key30.Row}
+    (member : r ∈ Key30.rows)
+    (blocks : Blocks30 r Coord)
+    (pub : (Fin N → Zq) → Public)
+    (adversary : (Fin N → Zq) →
+      Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) ByteArray)
+    {zMax rice : ℕ}
+    (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice)
+    (root : ∀ flat, (pub flat).root = root30 r)
+    (apart : blocks.Apart)
+    (inside : 586 < total)
+    (large : 2 ^ Key30.setupVars ≤ N)
+    (sizes : drawBytes30 ≤ C)
+    (three : 3 ≤ S)
+    (fits : 4128 ≤ D)
+    {queries digests : ℕ}
+    (bounded : ∀ flat, (adversary flat).Bound queries digests)
+    {budget : ℕ}
+    (positive : 0 < budget) :
+    𝔼 flat : Fin N → Zq, 𝔼 fs : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        (if verifyOpen (((pub flat).withSetup r flat).withOracles fs hash)
+          ((adversary flat).eval fs hash) = .verdict .accept then (1 : ℝ) else 0) ≤
+      (𝔼 flat : Fin N → Zq, 𝔼 table : Address (Key30.Wire r E) total → Option Coord → CodeSlot E,
+        𝔼 aux : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Checkpoint.Tape (Address (Key30.Wire r E) total) (Option Coord) (CodeSlot E) budget
+          total,
+        (if Won30 (E := E) member blocks pub adversary budget flat table aux hash tape
+          then (1 : ℝ) else 0)) +
+        (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+            ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+              (1 / (fieldModulus : ℝ) ^ 2)) +
+          ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+          (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+            Fintype.card (Bytes 32)) +
+        ∑ i, 𝔼 M : Matrix (Fin ((Key30.views r).get i).rows) (Fin ((Key30.views r).get i).cols)
+            (Rq ((Key30.views r).get i).degree),
+          𝔼 coins : (Fin N → Zq) × Coins30 E Coord L B C S D total r budget,
+            if (Compression.Akita.Setup.embedded (Key30.views_fits member large)
+              (openFinder30 (E := E) member blocks pub adversary layout apart inside large
+                budget) i M coins).isSome then (1 : ℝ) else 0 :=
+  verifyOpen_uniform30_real member blocks pub adversary layout root apart inside large sizes
+    three fits bounded positive
+
+/-- `key30_open_paged` in the real experiment, with the term `Δ_setup` of Akita Theorem 10.46,
+(210). The flat setup vector is `paged streams` for 2048 independent uniform streams of
+`count ≥ 4096` words of 64 bits, one for each page, with the exact rejection of the code; the
+table of the sponge and the digest function are uniform and independent of the streams; the
+statement and the adversary are functions of the vector, and the adversary runs with the two
+oracles. The probability that `Replay.verifyOpen` accepts the bytes of the adversary is at most
+the probability of `Replay.Won30` at `paged streams`, plus the bound of `key30_verify_sound`,
+plus the sum over the 54 views of the row of `Adv_I(B_I)` for a uniform vector, plus
+`2048·C(count, t)·(59/2^64)^t`, `t = count − 4096 + 1`. The streams are uniform: Lean has an
+executable definition of the SHAKE256 page streams and no ideal (uniform) model of them. The
+other limits are those of `key30_open_sound`. -/
+theorem key30_open_paged_real
+    {E : Type}
+    [fieldE : Field E]
+    [fintypeE : Fintype E]
+    [decidableEqE : DecidableEq E]
+    [algebraZqE : Algebra Zq E]
+    [degree2E : Degree2 E]
+    {Coord : Type}
+    [fintypeCoord : Fintype Coord]
+    [decidableEqCoord : DecidableEq Coord]
+    {L B C S D total count : ℕ}
+    {r : Key30.Row}
+    (member : r ∈ Key30.rows)
+    (blocks : Blocks30 r Coord)
+    (pub : (Fin (2048 * Replay.Setup.pageSize) → Zq) → Public)
+    (adversary : (Fin (2048 * Replay.Setup.pageSize) → Zq) →
+      Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) ByteArray)
+    {zMax rice : ℕ}
+    (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice)
+    (root : ∀ flat, (pub flat).root = root30 r)
+    (apart : blocks.Apart)
+    (inside : 586 < total)
+    (enough : Replay.Setup.pageSize ≤ count)
+    (sizes : drawBytes30 ≤ C)
+    (three : 3 ≤ S)
+    (fits : 4128 ≤ D)
+    {queries digests : ℕ}
+    (bounded : ∀ flat, (adversary flat).Bound queries digests)
+    {budget : ℕ}
+    (positive : 0 < budget) :
+    𝔼 streams : Fin 2048 → Fin count → Word, 𝔼 fs : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        (if verifyOpen (((pub (paged streams)).withSetup r (paged streams)).withOracles fs hash)
+          ((adversary (paged streams)).eval fs hash) = .verdict .accept then (1 : ℝ) else 0) ≤
+      (𝔼 streams : Fin 2048 → Fin count → Word,
+        𝔼 table : Address (Key30.Wire r E) total → Option Coord → CodeSlot E,
+        𝔼 aux : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Checkpoint.Tape (Address (Key30.Wire r E) total) (Option Coord) (CodeSlot E) budget
+          total,
+        (if Won30 (E := E) member blocks pub adversary budget (paged streams) table aux hash
+          tape then (1 : ℝ) else 0)) +
+        (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+            ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+              (1 / (fieldModulus : ℝ) ^ 2)) +
+          ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+          (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+            Fintype.card (Bytes 32)) +
+        (∑ i, 𝔼 M : Matrix (Fin ((Key30.views r).get i).rows)
+            (Fin ((Key30.views r).get i).cols) (Rq ((Key30.views r).get i).degree),
+          𝔼 coins : (Fin (2048 * Replay.Setup.pageSize) → Zq) ×
+              Coins30 E Coord L B C S D total r budget,
+            if (Compression.Akita.Setup.embedded (Key30.views_fits member pages30_large)
+              (openFinder30 (E := E) member blocks pub adversary layout apart inside
+                pages30_large budget) i M coins).isSome then (1 : ℝ) else 0) +
+        (2048 : ℕ) * ((count.choose (count - Replay.Setup.pageSize + 1) : ℝ) *
+          ((wordCount - fieldModulus : ℕ) : ℝ) ^ (count - Replay.Setup.pageSize + 1) /
+          (wordCount : ℝ) ^ (count - Replay.Setup.pageSize + 1)) :=
+  verifyOpen_paged30_real member blocks pub adversary layout root apart inside enough sizes
+    three fits bounded positive
+
+/-- The link of the byte verifier to the seed, for a row `r` of
+`crates/ns-compress/artifacts/key30.aks` (Akita Section 4.3 with (36) and Lemma 9.1, ePrint
+2026/1983, revision of 2026-11-23; Akita revision `d50f700`, `akita-types/src/proof/setup.rs`):
+`Replay.verifyProof`, which reads its setup from the seed, is `Replay.verifyOpen` for the public
+input with the expansion `wide` of the seed as its setup array, for each proof. The replay reads
+the setup only at the counts of the layout, which are whole pages and at most 2048 pages.
+`found`: `Replay.Setup.expand` gives the `2^23` elements for the seed. This is a fact of the seed
+with no theorem: only the executed run `tests/AkitaSound30Run.lean` executes it, for the seed of
+the two proof vectors. `Replay.Setup.page` gives no page when more than 64 of the first 4160
+words of the page are `q` or more, and the code reads on: for such a seed `found` is false, and
+when the page is one of the first 512 pages, which the verifier reads, the Lean verifier rejects
+each proof. The statement has no probability. -/
+theorem key30_verify_expanded
+    {r : Key30.Row}
+    (member : r ∈ Key30.rows)
+    (pubV : Public)
+    {zMax rice : ℕ}
+    (layout : pubV.layout = layout30 r zMax rice)
+    {wide : Array Fq}
+    (found : Replay.Setup.expand pubV.seed (2 ^ Key30.setupVars) = some wide)
+    (proof : ByteArray) :
+    verifyProof pubV proof = verifyOpen (pubV.withArray wide) proof :=
+  verifyProof_expanded30 member pubV layout found proof
+
+/-- The verifier of the experiment of `key30_open_paged` at the SHAKE256 page streams of the seed
+is the byte verifier, for a row `r` of `crates/ns-compress/artifacts/key30.aks` (Akita Lemma 9.1
+and Theorem 10.46, ePrint 2026/1983, revision of 2026-11-23): `Replay.verifyOpen` for the public
+input `pubV.withSetup r (Replay.seedFlat30 pubV.seed)`, with the sponge of `fs` and the digest of
+`hash`, is `Replay.verifyProof` for `pubV` with them. `Replay.seedFlat30 pubV.seed` is the flat
+vector `Replay.paged` of the first 4160 words of the SHAKE256 stream of each of the 2048 pages
+of the seed. `registered`, `size`, `canonical`: the setup rows of `pubV` are 32 canonical words,
+and their payload is the Lean commitment of the setup prefix of the seed (the premise of Akita
+Lemma 9.1). The proof needs `size` and `canonical` because `Registered30` is an equality of
+payloads and the verifier reads the rows as raw words (`Replay.setupRows_iff30`). They are facts
+of the rows of `key30.vk` with no theorem; `tests/AkitaSound30Run.lean` executes them for the
+two proof vectors. The limits of `key30_verify_expanded` apply (`found`, and a page with more
+than 64 rejected words). The statement has no probability: the streams of one seed are fixed
+words, and they are uniform only by `[KECCAK]`. -/
+theorem key30_verify_seed
+    {L B C S D : ℕ}
+    {r : Key30.Row}
+    (member : r ∈ Key30.rows)
+    (pubV : Public)
+    {zMax rice : ℕ}
+    (layout : pubV.layout = layout30 r zMax rice)
+    {wide : Array Fq}
+    (found : Replay.Setup.expand pubV.seed (2 ^ Key30.setupVars) = some wide)
+    (registered : Registered30 r pubV.sealed)
+    (size : pubV.setupRows.size = 32)
+    (canonical : ∀ a ∈ pubV.setupRows, a.word.toNat < fieldModulus)
+    (fs : Sponge.Base L B C → Sponge.Y S C)
+    (hash : Sponge.Str D → Bytes 32)
+    (proof : ByteArray) :
+    verifyOpen ((pubV.withSetup r (seedFlat30 pubV.seed)).withOracles fs hash) proof =
+      verifyProof (pubV.withOracles fs hash) proof :=
+  verifyProof_seed30 member pubV layout found registered size canonical fs hash proof
+
+/-- The event `Replay.Lost30` of `key30_open_paged` at the SHAKE256 page streams of the seed is an
+event of the byte verifier, for a row `r` of `crates/ns-compress/artifacts/key30.aks` (Akita
+Theorem 10.46 and Lemma 10.47, ePrint 2026/1983, revision of 2026-11-23). For the fixed public
+input `pubV` and the fixed adversary, `Replay.Lost30` at `Replay.seedFlat30 pubV.seed` holds
+exactly when `Replay.verifyProof` accepts the bytes of the adversary for `pubV`, with the table
+`seen` of the sponge of the recording prover and the digest function `hash`, and the extractor
+of `Key30.Tower.body` returns no first certificate. The recording prover and the extractor are
+those of the public input `pubV.withArray wide`, with the expansion `wide` of the seed as its
+setup array, not those of `pubV` in `key30_verify_sound`: no claim joins the two. The hypotheses
+and the limits are those of `key30_verify_seed`. The statement has no probability: the streams
+of one seed are fixed words, and they are uniform only by `[KECCAK]`. -/
+theorem key30_lost_seed
+    {E : Type}
+    [fieldE : Field E]
+    [fintypeE : Fintype E]
+    [decidableEqE : DecidableEq E]
+    [algebraZqE : Algebra Zq E]
+    [degree2E : Degree2 E]
+    {Coord : Type}
+    [fintypeCoord : Fintype Coord]
+    [decidableEqCoord : DecidableEq Coord]
+    {L B C S D total : ℕ}
+    {r : Key30.Row}
+    (member : r ∈ Key30.rows)
+    (blocks : Blocks30 r Coord)
+    (pubV : Public)
+    (adversary : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) ByteArray)
+    {zMax rice : ℕ}
+    (layout : pubV.layout = layout30 r zMax rice)
+    {wide : Array Fq}
+    (found : Replay.Setup.expand pubV.seed (2 ^ Key30.setupVars) = some wide)
+    (registered : Registered30 r pubV.sealed)
+    (size : pubV.setupRows.size = 32)
+    (canonical : ∀ a ∈ pubV.setupRows, a.word.toNat < fieldModulus)
+    (budget : ℕ)
+    (table : Address (Key30.Wire r E) total → Option Coord → CodeSlot E)
+    (aux : Sponge.Base L B C → Sponge.Y S C)
+    (hash : Sponge.Str D → Bytes 32)
+    (tape : Checkpoint.Tape (Address (Key30.Wire r E) total) (Option Coord) (CodeSlot E) budget
+      total) :
+    Lost30 (E := E) member blocks (fun _ => pubV) (fun _ => adversary) budget
+        (seedFlat30 pubV.seed) table aux hash tape ↔
+      verifyProof
+          (pubV.withOracles ((model30 (E := E) member).seen blocks (pubV.withArray wide) adversary
+            table aux hash) hash)
+          (adversary.eval ((model30 (E := E) member).seen blocks (pubV.withArray wide) adversary
+            table aux hash) hash) = .verdict .accept ∧
+        ¬ ∃ certificate,
+          Checkpoint.extract (blocks.body (E := E) member (pubV.withArray wide) total)
+            ((model30 (E := E) member).closedProver blocks
+              ((pubV.withArray wide).withSponge Duplex.empty) aux hash
+              (openGame (pubV.withArray wide) adversary))
+            budget table tape = some (Sum.inl certificate) :=
+  lost30_seed member blocks pubV adversary layout found registered size canonical budget table
+    aux hash tape
 
 end NightstreamFPrime.Claims.AkitaSound30

@@ -25,11 +25,13 @@ shipped key, on a uniform flat setup vector (Akita revision `d50f700`,
   the bound of `verifyOpen_sound30` plus the sum over the 54 views of the row of `Adv_I(B_I)`.
 - `verifyOpen_paged30`: the same for the vector of the code of 2048 independent uniform page
   streams, plus 2048 times the chance of a short stream (the term `Δ_setup` of (210)).
-- `uniform30_guard`: the hypotheses on the public input hold for a public input.
+- `uniform30_guard`: the hypotheses on the public input hold for a public input whose statement
+  passes the checks `Public.shaped` of the verifier.
 
 Lean has no statement on the hardness of an instance and no bound on the running time of an
 algorithm. The flat setup vector is uniform, or the rejection of uniform streams: Lean has no
-model of SHAKE128 here. -/
+ideal model of the SHAKE256 page streams of the code here. `Replay/Seed30.lean` has the link to
+the seed, and `Replay/Real30.lean` has the real experiment. -/
 
 set_option autoImplicit false
 
@@ -374,8 +376,8 @@ setup vector is `paged streams` for 2048 independent uniform streams of `count �
 adversary are functions of this vector: the adversary can read the setup. The probability of
 `Lost30` is at most the bound of `verifyOpen_sound30`, plus the sum over the 54 views of the row
 of `Adv_I(B_I)` for a uniform vector (`verifyOpen_uniform30`), plus
-`2048·C(count, r)·(59/2^64)^r`, `r = count − 4096 + 1`. Lean has no model of SHAKE128 here: the
-streams are uniform. -/
+`2048·C(count, r)·(59/2^64)^r`, `r = count − 4096 + 1`. The streams are uniform: Lean has no
+ideal model of the SHAKE256 page streams of the code here. -/
 theorem verifyOpen_paged30 {zMax rice : ℕ}
     (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice)
     (root : ∀ flat, (pub flat).root = root30 r) (apart : blocks.Apart) (inside : 586 < total)
@@ -424,17 +426,38 @@ end Pages
 section Guard
 
 /-- The hypotheses `layout` and `root` of `verifyOpen_uniform30` hold for a public input of each
-row, and the family of adversaries that give fixed bytes has no query: the guard against a
-vacuous statement. `withSetup_facts` gives the setup facts and `Registered30`, and
-`sound30_guard` gives the hypotheses on the block maps and on the sizes. -/
-theorem uniform30_guard (r : Key30.Row) (zMax rice : ℕ) {L B C S D : ℕ} :
+row whose statement passes the checks `Public.shaped` of the verifier: three groups with the
+profile headers of the row, points of the lengths 30, `r.vars` and 26, and one value each. The
+family of adversaries that give fixed bytes has no query. This is the guard against a vacuous
+statement: `verifyOpen` does not reject this public input at the statement. `withSetup_facts`
+gives the setup facts and `Registered30`, and `sound30_guard` gives the hypotheses on the block
+maps and on the sizes. No theorem gives a proof that `verifyOpen` accepts: the executed run
+`tests/AkitaSound30Run.lean` gives two. -/
+theorem uniform30_guard {r : Key30.Row} (member : r ∈ Key30.rows) (zMax rice : ℕ)
+    {L B C S D : ℕ} :
     ∃ pub : Public, pub.layout = layout30 r zMax rice ∧ pub.root = root30 r ∧
+      pub.shaped = true ∧
+      (∀ g : Fin 3, ((pub.groups[g.val]?.map (·.point)).getD #[]).size = ![30, r.vars, 26] g) ∧
+      (pub.groups.flatMap (·.value)).size = 3 ∧
       ∀ proof : ByteArray,
         (Digest.Run.done proof : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D)
-          (Bytes 32) ByteArray).Bound 0 0 :=
-  ⟨{ layout := layout30 r zMax rice, plan := #[], session := .empty, descriptor := .empty,
-      groups := #[], slot := .empty, setupRows := #[], seed := .empty, root := root30 r },
-    rfl, rfl, fun proof => .done proof 0 0⟩
+          (Bytes 32) ByteArray).Bound 0 0 := by
+  obtain ⟨s₀, shaped₀⟩ := Statement.exists_shaped (rootGroup (Key30.root r) 0)
+  obtain ⟨s₁, shaped₁⟩ := Statement.exists_shaped (rootGroup (Key30.root r) 1)
+  obtain ⟨s₂, shaped₂⟩ := Statement.exists_shaped (rootGroup (Key30.root r) 2)
+  let pub : Public :=
+    { layout := layout30 r zMax rice, plan := #[], session := .empty, descriptor := .empty,
+      groups := #[s₀, s₁, s₂], slot := .empty, setupRows := #[], seed := .empty,
+      root := root30 r }
+  have shaped : pub.shaped = true := by
+    refine (shaped_groups pub).mpr ⟨rfl, fun i inGroups inRoot => ?_⟩
+    have three : i < 3 := inGroups
+    interval_cases i
+    · exact shaped₀
+    · exact shaped₁
+    · exact shaped₂
+  obtain ⟨points, values, -⟩ := shaped30 (pub := pub) member rfl shaped
+  exact ⟨pub, rfl, rfl, shaped, points, values, fun proof => .done proof 0 0⟩
 
 end Guard
 

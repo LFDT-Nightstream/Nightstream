@@ -108,6 +108,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Key30Complete
 import NightstreamFPrime.Spec.Compression.Akita.Key30Root
 import NightstreamFPrime.Spec.Compression.Akita.Key30Accept
 import NightstreamFPrime.Spec.Compression.Akita.Key30Preprocessed
+import NightstreamFPrime.Spec.Compression.Akita.Extract.Shift
+import NightstreamFPrime.Spec.Compression.Akita.Key30Shift
 import NightstreamFPrime.Spec.Compression.Akita.ResponseTail
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Nonce
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Present
@@ -218,6 +220,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Terminal
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Runs
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Slots
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Exists
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Public
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Path30Final
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Cells30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30Trace

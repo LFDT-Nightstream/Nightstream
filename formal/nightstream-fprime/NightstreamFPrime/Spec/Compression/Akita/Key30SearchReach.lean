@@ -7,11 +7,17 @@ with Lemma 10.7, Definition 10.5, Section 9 with (136), Figure 4 and Section 8.2
 - `Search30.Noted`: the conditions of the proof on the readers of the data `I.o`.
 - `reach₀` to `reach₆`, `reachL`, `reach₈`: under the event `Admitted30`, the prefix with the
   searched nonce of each level is on the path, its last message has the claim of the next level,
-  and the response is admitted at the fold challenges after it. `stepped₅`, `stepped₆`,
-  `steppedL`: the conditions of the steps 7, 8 and 9. `linked₅`, `linked₆`, `linkedL`: the links
-  on each transcript with the prefixes of the levels 5, 6 and of the terminal.
+  and the response is admitted at the fold challenges after it. `stepped₂`, `stepped₅`,
+  `stepped₆`, `steppedL`: the conditions of the steps 2, 7, 8 and 9. `linked₅`, `linked₆`,
+  `linkedL`: the links on each transcript with the prefixes of the levels 5, 6 and of the
+  terminal. `reach₈`: the condition of step 10, with the clear response in the message after the
+  fold challenges of the terminal.
 - `search_accepts`: under `Admitted30`, the verifier `Tower.accepts` accepts the transcript of the
-  prover `honest30`. -/
+  prover `honest30`.
+- `sent₁`: the last message of the offloaded root fold has the opening payload of the claim of
+  level 1 of the message at the fold stage of level 1. `responded`: the message after the fold
+  challenges of the terminal has the clear response, and under `Admitted30` its centered
+  coefficients have `Golomb.Fits`. -/
 
 set_option autoImplicit false
 
@@ -36,10 +42,11 @@ variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree
 
 /-- The conditions of the proof of `honest30` on the data `I.o`: the readers of the claims, of
 the commitments and of the state read only the data of a wire message, the wire messages can
-carry the data of the honest prover, the points of the root have 30, `vars` and 26
-coordinates, the setup prefix has the premise of Akita Lemma 9.1, and the terminal reads its
-statement, its clear partials and the nonce from the wire messages. The data `noteTower` has
-them (`noteTower_noted`). -/
+carry the data of the honest prover (`carriesO`: the data of the last message of the offloaded
+root fold with the opening payload of the claim of level 1), the points of the root have 30,
+`vars` and 26 coordinates, the setup prefix has the premise of Akita Lemma 9.1, and the terminal
+reads its statement, its clear partials and the nonce from the wire messages. The data
+`noteTower` has them (`noteTower_noted`). -/
 structure Search30.Noted : Prop where
   claim : ∀ w w' : Wire r E, w.data = w'.data → I.o.claim w = I.o.claim w'
   claim₁ : ∀ w w' : Wire r E, w.data = w'.data → I.o.claim₁ w = I.o.claim₁ w'
@@ -56,7 +63,7 @@ structure Search30.Noted : Prop where
   stateOf : ∀ w w' : Wire r E, w.data = w'.data → I.o.stateOf w = I.o.stateOf w'
   carriesR : Carries (Cell.Sendable E 8 3029804899) 4 Page.read I.o.claim
   carriesO : Carries (Cell.Sendable E 8 3029804899) 4 Page.read fun w : Wire r E =>
-    (I.o.commit₁ w, I.o.commits w, I.o.values w, w.data.points)
+    (I.o.commit₁ w, I.o.commits w, I.o.values w, w.data.points, (I.o.claim₁ w).openPayload)
   carries₁R : Carries (Cell.Sendable E 8 3029804899) 4 Page.read I.o.claim₁
   carries₁ : Carries (Cell.Sendable E 8 3029804899) 4 Page.read fun w =>
     (I.o.commit₂ w, I.o.claim₂ w)
@@ -294,6 +301,54 @@ theorem reach₀ (noted : I.Noted) (staged : I.o.Staged I.shared Page.read 0)
   rw [kept, last]
   exact claimed'
 
+/-- Step 2: the messages of `step₂` have the conclusion of `offLink_extra` (with the opening payload
+`openPayload₁` of the claim of level 1 in the last message), and the table `w₀` is 0 from the end
+of the quotient digits of the root. -/
+theorem stepped₂ (noted : I.Noted) (staged : I.o.Staged I.shared Page.read 0)
+    (worked : ∀ input, table input none ∈ workZeros (Replay.CodeSlot E) 57)
+    (committed : I.o.commit I.first = fun g => (commit (I.o.key g) (I.tables g)).1)
+    (valued : I.o.value I.first = fun g => mle (I.o.place I.first g) (lifted E (I.tables g)))
+    (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → I.tables g cell = 0)
+    (admitted : Admitted30 I table) :
+    OffStepped accept (onPrefix table) I.first (early₁ I table) zeroth I.o.commits I.o.values
+        I.o.places I.o.commit₁ rootVars setupVars (witness₀ I table) I.o.flat I.o.registry
+        (commitSource (I.o.key₁ 1) fun i =>
+          ((level₁ r).shape 1).embed (((level₁ r).shape 1).pack (witness₀ I table) i)).1
+        (fun w => (I.o.claim₁ w).openPayload) (openPayload₁ I (witness₀ I table))
+        (step₂ I table) ∧
+      ∀ x, (root r).quotientRoom quotientDigits₀ ≤ x → witness₀ I table x = 0 := by
+  obtain ⟨on₀, tried₀, ready₀, admits₀', -⟩ :=
+    reach₀ I noted staged worked committed valued live admitted
+  obtain ⟨fin₀, -⟩ := fins I staged
+  have decoded := staged_decodes I staged
+  have sends : Sends (Cell.Sendable E 8 3029804899) E 8 3029804899 := Page.sends (by decide)
+  have len₀ : (early₁ I table).length = Tier.start zeroth := early₁_length I
+  have decodes₀ : ∀ (input : Point30) (b : (root r).Block),
+      (rootDecode E r b.1 (onPrefix table input (some (I.o.block b)))).isSome :=
+    fun _ b => (decoded _).1 b.1
+  obtain ⟨zero₀, wins₀⟩ := offLevel_admitted (claim := I.o.claim) (μ := rootVars)
+    (cells := And.left (root_sized r member)) (room := And.left (And.right (root_sized r member)))
+    (batch := rootBatch) (rowsFit := And.left (And.right (And.right (root_sized r member))))
+    (block := I.o.block) (decode := rootDecode E r) (read := Page.read) (mass := mass)
+    (start := 0 + 1) (ν := setupVars) (flat := I.o.flat) (scan := Tower.scan I.shared)
+    (c := Tier.drawn zeroth (onPrefix table) I.first (early₁ I table)) sends
+    (by decide : rangeWidth 8 ≤ 8) (by decide : 4 ≤ 8) (by decide : 2 < 4) (honest.1 r member)
+    (fun g => (root_folds r member g).1) (fun g => (root_folds r member g).2) (root_path r member)
+    (root_sized r member).2.2.2.2.1 covers.1.1 covers.1.2 ready₀ admits₀'
+  have capped₀ : Tier.Capped zeroth := by
+    dsimp only [Tier.Capped, offBatch]
+    exact ⟨foldWorkBits_le _ _, map_workBits_le _⟩
+  obtain ⟨later, r2, ρ, rest⟩ := offLink_extra (T := zeroth) (B := level₁ r)
+    (commits := I.o.commits) (values := I.o.values) (places := I.o.places)
+    (commit := I.o.commit₁) (spots := fun w : Wire r E => w.data.points)
+    (extra := fun w : Wire r E => (I.o.claim₁ w).openPayload) (openPayload₁ I (witness₀ I table))
+    noted.spotted noted.carriesO on₀ len₀ fin₀ decodes₀ (fun input => worked input.address)
+    capped₀ tried₀ (fun wire challenge table other => offBatch_uniform wire challenge table other)
+    offBatch_costs_length (witness₀ I table) I.o.flat wins₀ I.o.registry
+    (commitSource (I.o.key₁ 1) fun i =>
+      ((level₁ r).shape 1).embed (((level₁ r).shape 1).pack (witness₀ I table) i)).1
+  exact ⟨offStep_spec _ _ _ _ ⟨(later, r2, ρ), rest⟩, zero₀⟩
+
 /-- Steps 2 and 3 and the search of level 1: the offloaded root fold, the batching stage of the
 two claims of level 1, and the prefix `early₃` with the searched nonce. Each transcript with
 `moves₂` has the link `Tier.Offloaded`, and each transcript with `early₃` has the link
@@ -320,38 +375,9 @@ theorem reach₁ (noted : I.Noted) (staged : I.o.Staged I.shared Page.read 0)
           I.o.values I.o.places ((claimsRoot (Coord := Coord) (Slot := Replay.CodeSlot E)
             (total := total) (Tier.finish zeroth) Page.read I.o.values I.o.places).weights point)
           point := by
-  obtain ⟨on₀, tried₀, ready₀, admits₀', -⟩ :=
-    reach₀ I noted staged worked committed valued live admitted
-  obtain ⟨fin₀, fin₁, -, -, -, -, -, -⟩ := fins I staged
-  have decoded := staged_decodes I staged
-  have sends : Sends (Cell.Sendable E 8 3029804899) E 8 3029804899 := Page.sends (by decide)
-  have len₀ : (early₁ I table).length = Tier.start zeroth := early₁_length I
-  have decodes₀ : ∀ (input : Point30) (b : (root r).Block),
-      (rootDecode E r b.1 (onPrefix table input (some (I.o.block b)))).isSome :=
-    fun _ b => (decoded _).1 b.1
-  obtain ⟨zero₀, wins₀⟩ := offLevel_admitted (claim := I.o.claim) (μ := rootVars)
-    (cells := And.left (root_sized r member)) (room := And.left (And.right (root_sized r member)))
-    (batch := rootBatch) (rowsFit := And.left (And.right (And.right (root_sized r member))))
-    (block := I.o.block) (decode := rootDecode E r) (read := Page.read) (mass := mass)
-    (start := 0 + 1) (ν := setupVars) (flat := I.o.flat) (scan := Tower.scan I.shared)
-    (c := Tier.drawn zeroth (onPrefix table) I.first (early₁ I table)) sends
-    (by decide : rangeWidth 8 ≤ 8) (by decide : 4 ≤ 8) (by decide : 2 < 4) (honest.1 r member)
-    (fun g => (root_folds r member g).1) (fun g => (root_folds r member g).2) (root_path r member)
-    (root_sized r member).2.2.2.2.1 covers.1.1 covers.1.2 ready₀ admits₀'
-  have capped₀ : Tier.Capped zeroth := by
-    dsimp only [Tier.Capped, offBatch]
-    exact ⟨foldWorkBits_le _ _, map_workBits_le _⟩
-  obtain ⟨later, r2, ρ, rest⟩ := offLink (T := zeroth) (B := level₁ r) (commits := I.o.commits)
-    (values := I.o.values) (places := I.o.places) (commit := I.o.commit₁)
-    (spots := fun w : Wire r E => w.data.points) noted.spotted noted.carriesO on₀ len₀ fin₀
-    decodes₀ (fun input => worked input.address) capped₀ tried₀
-    (fun wire challenge table other => offBatch_uniform wire challenge table other)
-    offBatch_costs_length (witness₀ I table) I.o.flat wins₀ I.o.registry
-    (commitSource (I.o.key₁ 1) fun i =>
-      ((level₁ r).shape 1).embed (((level₁ r).shape 1).pack (witness₀ I table) i)).1
-  have spec₂ : OffStepped _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (step₂ I table) :=
-    offStep_spec _ _ _ _ ⟨(later, r2, ρ), rest⟩
-  obtain ⟨long₂, longρ, on₂, len₂, -, committed₂, valued₂, placed₂, linked₂⟩ := spec₂
+  obtain ⟨spec₂, zero₀⟩ := stepped₂ I noted staged worked committed valued live admitted
+  obtain ⟨-, fin₁, -, -, -, -, -, -⟩ := fins I staged
+  obtain ⟨long₂, longρ, on₂, len₂, -, committed₂, valued₂, placed₂, -, linked₂⟩ := spec₂
   have rooted : Tier.finish zeroth + 1 ≤ total :=
     (show Tier.finish zeroth + 1 ≤ Tier.finish first from
       (Nat.le_add_right _ _).trans_eq (Tier.finish_eq first).symm).trans fin₁
@@ -1106,32 +1132,28 @@ theorem linkedL (noted : I.Noted) (staged : I.o.Staged I.shared Page.read 0)
     fun stage rooted' ⟨rest, shape⟩ => linked₉ stage rooted' ⟨rest, shape.symm⟩
 
 /-- Step 10: the last messages after the fold challenges of the terminal complete the transcript
-on the path, and the terminal passes its checks on it. -/
+on the path, the terminal passes its checks on it, and the first of them has the clear response of
+the honest prover at the fold challenges of the terminal. -/
 theorem reach₈ (noted : I.Noted) (staged : I.o.Staged I.shared Page.read 0)
     (worked : ∀ input, table input none ∈ workZeros (Replay.CodeSlot E) 57)
     (committed : I.o.commit I.first = fun g => (commit (I.o.key g) (I.tables g)).1)
     (valued : I.o.value I.first = fun g => mle (I.o.place I.first g) (lifted E (I.tables g)))
     (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → I.tables g cell = 0)
     (admitted : Admitted30 I table) :
-    OnPath accept (onPrefix table) I.first (early₉ I table ++ step₁₀ I table) ∧
-      (early₉ I table ++ step₁₀ I table).length = total ∧
-      ∀ point : Point30, point.first = I.first → point.rest = early₉ I table ++ step₁₀ I table →
-        I.o.terminal.Passed point := by
+    LastStepped accept (onPrefix table) I.first (early₉ I table) I.o.terminal
+      (traceResponse (fun i => (I.o.terminal.decode
+          (answer (onPrefix table) I.first (early₉ I table) (I.o.terminal.slot i))).getD 0)
+        (traceSource quarterL (packed (witness₆ I table) : ℕ → E)))
+      (step₁₀ I table) := by
   obtain ⟨on₉, len₉, tried₉, stated₉, cleared₉, packs₉, positions₉, blocks₉, liveL, -⟩ :=
     reachL I noted staged worked committed valued live admitted
   obtain ⟨-, -, -, -, -, -, -, inside⟩ := fins I staged
   have decoded := staged_decodes I staged
   have short := (admittedL I admitted).1
-  show OnPath accept (onPrefix table) I.first
-      (early₉ I table ++ lastStep accept (onPrefix table) I.first (early₉ I table) I.o.terminal) ∧
-    (early₉ I table ++ lastStep accept (onPrefix table) I.first (early₉ I table)
-      I.o.terminal).length = total ∧
-    ∀ point : Point30, point.first = I.first → point.rest = early₉ I table ++
-      lastStep accept (onPrefix table) I.first (early₉ I table) I.o.terminal →
-        I.o.terminal.Passed point
+  unfold step₁₀
   clear admitted
   generalize early₉ I table = e at on₉ len₉ tried₉ stated₉ cleared₉ short ⊢
-  obtain ⟨later, rest⟩ := terminal_admitted (statementOf := Note.statement ∘ Page.data)
+  obtain ⟨later, found⟩ := terminal_admitted (statementOf := Note.statement ∘ Page.data)
     (partialsOf := Note.partials ∘ Page.data) noted.carriesL on₉ len₉ inside noted.reads
     noted.clears (fun _ _ => (decoded _).2.2.2.2.2.2.2) (fun input => worked input.address)
     (by rw [noted.counts, Page.read_nonce]; exact tried₉) quarterL sourceTerm.shape
@@ -1139,7 +1161,7 @@ theorem reach₈ (noted : I.Noted) (staged : I.o.Staged I.shared Page.read 0)
     (sourceTerm.blocks.trans (Nat.pow_le_pow_right (by decide) blocks₉))
     (sourceTerm.length.trans (congrArg (2 ^ ·) positions₉.symm))
     (sourceTerm.pack.trans (congrArg (2 ^ ·) packs₉.symm)) liveL stated₉ cleared₉ short
-  exact lastStep_spec _ _ _ _ ⟨later, rest⟩
+  exact lastStep_spec _ _ _ _ ⟨later, found⟩
 
 /-- Model completeness of the honest prover with the response nonce search (Akita Theorem 10.9
 with Lemma 10.7): under the event `Admitted30`, the verifier `Tower.accepts` of the data `I.o`
@@ -1156,7 +1178,7 @@ theorem search_accepts (noted : I.Noted) (staged : I.o.Staged I.shared Page.read
     (admitted : Admitted30 I table) :
     accept ((I.o.body I.shared Page.read 0 accept).protocol.final (.done (honest30 I table))
       table) := by
-  obtain ⟨on, whole, passed⟩ := reach₈ I noted staged worked committed valued live admitted
+  obtain ⟨on, whole, passed, -⟩ := reach₈ I noted staged worked committed valued live admitted
   obtain ⟨-, -, -, -, link₀⟩ := reach₀ I noted staged worked committed valued live admitted
   obtain ⟨-, -, -, -, -, a₁, a₂, off, link₁⟩ :=
     reach₁ I noted staged worked committed valued live admitted
@@ -1197,6 +1219,49 @@ theorem search_accepts (noted : I.Noted) (staged : I.o.Staged I.shared Page.read
   unfold Tower.accepts Tower.links offLinks
   exact ⟨link₀ _ rfl f₁, off _ rfl f₂, link₁ _ rfl f₃, link₂ _ rfl f₄, link₃ _ rfl f₅,
     link₄ _ rfl f₆, link₅ _ rfl f₇, link₆ _ rfl f₈, linkL _ rfl f₉, passed _ rfl rfl⟩
+
+/-- The opening payload of the claim of level 1 in the last message of the offloaded root fold
+(the wire message 86 of the code) is the one of the claim of level 1 at the fold stage of level 1
+(Akita Figure 4, step 3; `Replay.Sent30.level₁`). -/
+theorem sent₁ (noted : I.Noted) (staged : I.o.Staged I.shared Page.read 0)
+    (worked : ∀ input, table input none ∈ workZeros (Replay.CodeSlot E) 57)
+    (committed : I.o.commit I.first = fun g => (commit (I.o.key g) (I.tables g)).1)
+    (valued : I.o.value I.first = fun g => mle (I.o.place I.first g) (lifted E (I.tables g)))
+    (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → I.tables g cell = 0)
+    (admitted : Admitted30 I table) :
+    (I.o.claim₁ (lastWire I.first (moves₂ I table))).openPayload =
+      (I.o.claim₁ (lastWire I.first (early₃ I table))).openPayload := by
+  obtain ⟨spec₂, -⟩ := stepped₂ I noted staged worked committed valued live admitted
+  obtain ⟨-, -, -, claimed, -⟩ := reach₁ I noted staged worked committed valued live admitted
+  obtain ⟨-, -, -, -, -, -, -, -, paid, -⟩ := spec₂
+  rw [claimed, stateClaim_openPayload]
+  exact paid
+
+/-- The message of `honest30` after the fold challenges of the terminal has the clear response of
+the honest prover at these fold challenges, and under `Admitted30` the centered coefficients of
+this response fit the numbers `I.params` of the payload of `z` (`Golomb.Fits`; Akita
+Definition 10.5 at the terminal, `Enc_term`). -/
+theorem responded (noted : I.Noted) (staged : I.o.Staged I.shared Page.read 0)
+    (worked : ∀ input, table input none ∈ workZeros (Replay.CodeSlot E) 57)
+    (committed : I.o.commit I.first = fun g => (commit (I.o.key g) (I.tables g)).1)
+    (valued : I.o.value I.first = fun g => mle (I.o.place I.first g) (lifted E (I.tables g)))
+    (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → I.tables g cell = 0)
+    (admitted : Admitted30 I table) :
+    I.o.terminal.response (honest30 I table ((early₉ I table).length + 1)) =
+        traceResponse (fun i => (I.o.terminal.decode
+          (answer (onPrefix table) I.first (early₉ I table) (I.o.terminal.slot i))).getD 0)
+          (traceSource quarterL (packed (witness₆ I table) : ℕ → E)) ∧
+      Replay.Golomb.Fits I.params (zCentered30
+        (I.o.terminal.response (honest30 I table ((early₉ I table).length + 1)))) = true := by
+  obtain ⟨-, -, -, wire, rest, shape, response⟩ :=
+    reach₈ I noted staged worked committed valued live admitted
+  have at_ : honest30 I table ((early₉ I table).length + 1) = wire := by
+    unfold honest30
+    rw [ite_eq_right (Nat.succ_ne_zero _), Nat.add_sub_cancel, shape,
+      List.getElem?_append_right (le_refl _), Nat.sub_self]
+    rfl
+  rw [at_, response]
+  exact ⟨rfl, (admittedL I admitted).2⟩
 
 end Key30
 

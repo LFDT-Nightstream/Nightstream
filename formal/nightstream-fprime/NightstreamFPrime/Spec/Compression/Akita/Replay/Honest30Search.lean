@@ -4,12 +4,15 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Works
 import NightstreamFPrime.Spec.Compression.Akita.Key30SearchComplete
 
 /-! The model honest prover with the response nonce search on the table `codeTableB30` of a row of
-`key30.aks` (Akita revision `d50f700`, `first_jointly_accepted_nonce`; ePrint 2026/1983, revision
-of 2026-11-23, Lemma 10.7, Theorem 10.9, Figure 4 and Section 10.3).
+`key30.aks` and the facts of its bytes (Akita revision `d50f700`, `first_jointly_accepted_nonce`;
+ePrint 2026/1983, revision of 2026-11-23, Lemma 10.7, Theorem 10.9, Definition 10.5, Figure 4
+and Section 10.3).
 
 - `early_prefixes`, `honest30_prefix`, `honest30_nonces`: under `Admitted30`, the message of
   `honest30` at the end of the prefix of each fold stage is the last message of the prefix, and
-  its nonce is the searched nonce of the level.
+  its nonce is the searched nonce of the level. `honest30_sent₁`: its wire messages at the end of
+  the offloaded root fold and at the fold stage of level 1 have the same opening payload of the
+  claim of level 1.
 - `listWire`, `codeProbe30`: the probe of the search at a fold stage: the replay of the bytes of
   the candidate wire messages has no stop from the response nonce of the stage to `limitAt` of the
   stage (the response nonce, the work with the searched work nonce and the squeezes of the fold
@@ -17,14 +20,18 @@ of 2026-11-23, Lemma 10.7, Theorem 10.9, Figure 4 and Section 10.3).
 - `base30`: the first message with the commitments of the tables, the points, the values and the
   honest claim of the root with the weights 0. `search30`: the inputs of `honest30` on `tower30`
   with `base30`, `codeProbe30` and the numbers of the payload of `z` of `pub`.
+- `boundedStages30_w26`, `boundedStages30_w27` (kernel computations), `boundedStage30`: the
+  operation of the payload of `z` of a script of `layout30` is at the stage 587.
+  `payloadFit30_of_fits`: `Golomb.Fits` of the response of the wire message 587 and a byte budget
+  `zMax` below `2^32` give `PayloadFit30`.
 - `point30_search`: under `Admitted30` on `codeTableB30`, `Key30.Tower.accepts` of `tower30`
-  accepts the transcript `pointB30` of `honest30`.
-- `fit30_honest`: `Fit30` for the wire messages of `honest30` with the work nonces `workB30` and
-  their response nonces, from the digest condition and `PayloadFit30`.
-- `sent30_root`: the opening payload of the claim of the root in the wire message 1 of `honest30`
-  is the one of `base30`. `offStepSent`: the step of the offloaded root fold with one more
-  condition, the opening payload of the claim of level 1 in its last message (wire message 86):
-  `offStep` does not fix it, so `honest30` does not give `Sent30.level₁`. -/
+  accepts the transcript `pointB30` of `honest30`. `honest30_tried`, `responds30_honest`: the
+  response nonces of `honest30` are the searched nonces, below `responseTries` (`Responds30`).
+- `fits30_honest`: under `Admitted30`, `Golomb.Fits` of the response of the wire message 587.
+  `payloadFit30_honest`, `fit30_honest`, `dataFit_honest`: `PayloadFit30`, `Fit30` and
+  `Encode.DataFit` of the bytes of `honest30` with the work nonces `workB30` and their response
+  nonces. `sent30_honest`: `Sent30`.
+- `VerifyCompleteSearch30`: the statement (H) of the honest prover. -/
 
 set_option autoImplicit false
 
@@ -203,6 +210,31 @@ theorem honest30_nonces (noted : I.Noted) (staged : I.o.Staged I.shared Page.rea
     generalize nonceL I table = n at small f p₉ ⊢
     exact honest30_nonce_at I table small f p₉
 
+/-- The messages of `honest30` at the end of the offloaded root fold (the last message of `moves₂`)
+and at the fold stage of level 1 (the last message of `early₃`, the next message) have the same
+opening payload of the claim of level 1. -/
+theorem honest30_sent₁ (noted : I.Noted) (staged : I.o.Staged I.shared Page.read 0)
+    (worked : ∀ input, table input none ∈ workZeros (Replay.CodeSlot E) 57)
+    (committed : I.o.commit I.first = fun g => (commit (I.o.key g) (I.tables g)).1)
+    (valued : I.o.value I.first = fun g => mle (I.o.place I.first g) (lifted E (I.tables g)))
+    (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → I.tables g cell = 0)
+    (admitted : Admitted30 I table) :
+    (early₃ I table).length = (moves₂ I table).length + 1 ∧
+      (I.o.claim₁ (honest30 I table (moves₂ I table).length)).openPayload =
+        (I.o.claim₁ (honest30 I table (early₃ I table).length)).openPayload := by
+  obtain ⟨-, ⟨f₃, p₃⟩, -⟩ := early_prefixes I noted staged worked committed valued live admitted
+  obtain ⟨-, -, -, -, -, a₁, a₂, -, -⟩ :=
+    reach₁ I noted staged worked committed valued live admitted
+  have len : (early₃ I table).length = (moves₂ I table).length + 1 := by
+    rw [early₃, setLastNonce_length, moves₃, List.length_append, List.length_singleton]
+  have nonempty : moves₂ I table ≠ [] := by
+    have bound := a₁.length_le
+    rw [early₁_length] at bound
+    exact List.ne_nil_of_length_pos bound
+  refine ⟨len, ?_⟩
+  rw [honest30_prefix I table (a₂.trans f₃) nonempty, honest30_prefix I table f₃ p₃]
+  exact sent₁ I noted staged worked committed valued live admitted
+
 end Key30
 
 end NightstreamFPrime.Spec.Compression.Akita
@@ -316,6 +348,60 @@ theorem foldNonce_stages30 {r : Key30.Row} (member : r ∈ Key30.rows) {pub : Pu
 
 end Stages
 
+section Bounded
+
+/-- The stage of each operation of the payload of `z` of the skeleton of `layout30 w26` is the
+stage 587 of the response (kernel computation). -/
+theorem boundedStages30_w26 :
+    ∀ k < (((sk30 Key30.w26).filter fun x => isBounded x.1).map (·.2)).length,
+      stageAt (skeleton (layout30 Key30.w26 0 0))
+        ((((sk30 Key30.w26).filter fun x => isBounded x.1).map (·.2)).getD k 0) = 587 := by
+  decide +kernel
+
+/-- `boundedStages30_w26` for `w27`. -/
+theorem boundedStages30_w27 :
+    ∀ k < (((sk30 Key30.w27).filter fun x => isBounded x.1).map (·.2)).length,
+      stageAt (skeleton (layout30 Key30.w27 0 0))
+        ((((sk30 Key30.w27).filter fun x => isBounded x.1).map (·.2)).getD k 0) = 587 := by
+  decide +kernel
+
+/-- The operation `.bounded key most` of the payload of `z` of a script of `layout30 r` is at the
+stage 587. -/
+theorem boundedStage30 {r : Key30.Row} (member : r ∈ Key30.rows) {pub : Public} {zMax rice : ℕ}
+    (layout : pub.layout = layout30 r zMax rice)
+    (scripted : script pub.layout pub.plan = .ok pub.ops) {c : ℕ} {key : Key} {most : ℕ}
+    (at_ : pub.ops[c]? = some (.bounded key most)) : stageAt pub.ops.toList c = 587 := by
+  have erased := erased30 layout scripted
+  obtain ⟨k, below, same⟩ := index30_of erased (p := isBounded) at_ rfl
+  rw [← stageAt_erase, erased, ← same]
+  have row : r = Key30.w26 ∨ r = Key30.w27 := by simpa [Key30.rows] using member
+  rcases row with rfl | rfl
+  · exact boundedStages30_w26 k below
+  · exact boundedStages30_w27 k below
+
+/-- `PayloadFit30` of wire messages on a script of `layout30 r zMax rice` with `zMax < 2^32`, when
+the centered coefficients of the response of the wire message 587 have `Golomb.Fits` for the
+numbers of the payload of `z` of the layout. -/
+theorem payloadFit30_of_fits {E : Type} [Field E] [Algebra Zq E] [Degree2 E] {r : Key30.Row}
+    (member : r ∈ Key30.rows) {pub : Public} {zMax rice : ℕ}
+    (layout : pub.layout = layout30 r zMax rice)
+    (scripted : script pub.layout pub.plan = .ok pub.ops) (small : zMax < 2 ^ 32)
+    {wires : ℕ → Key30.Wire r E}
+    (fits : Golomb.Fits pub.layout.terminal.params (zOf30 r (wires 587).data) = true) :
+    PayloadFit30 E r pub wires := by
+  intro c key most at_
+  rw [boundedStage30 member layout scripted at_, bounded30 layout scripted at_]
+  have within := fits
+  unfold Golomb.Fits at within
+  rw [Bool.and_eq_true, decide_eq_true_eq] at within
+  have maxed : pub.layout.terminal.params.maxBytes = zMax := by
+    rw [layout]
+    rfl
+  rw [maxed] at within
+  exact ⟨within.2, within.2.trans_lt small⟩
+
+end Bounded
+
 section Search
 
 variable (E : Type) [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree2 E]
@@ -379,15 +465,6 @@ theorem point30_search [Nonempty Coord] (injective : Function.Injective block)
     (first := base30 r pub tables places) rfl (base30_valued E pub lengths) (codeProbe30 E r pub)
     pub.layout.terminal.params admitted
 
-omit [Fintype E] [DecidableEq E] [Fintype Coord] [DecidableEq Coord] in
-/-- `Fit30` for the wire messages of `honest30` with their work nonces `workB30` and their
-response nonces, from the digest condition and `PayloadFit30`. `Fit30.works` and
-`Fit30.responds` hold by construction. -/
-theorem fit30_honest {wires : ℕ → Key30.Wire r E} (digests : ∀ bytes, (pub.digest bytes).size = 32)
-    (payload : PayloadFit30 E r pub wires) :
-    Fit30 r pub wires (workB30 E r pub wires) fun j => ((wires j).nonce : ℕ) :=
-  fit30_of E r pub (fun _ _ _ _ at_ => workB30_lt E r pub wires at_) digests payload
-
 /-- The search conditions of `search30`: `Search30.Noted` and `Tower.Staged` of `tower30`. -/
 theorem search30_noted [Nonempty Coord] (injective : Function.Injective block)
     (injective₁ : Function.Injective block₁) (injective₂ : Function.Injective block₂)
@@ -402,35 +479,6 @@ theorem search30_noted [Nonempty Coord] (injective : Function.Injective block)
     (codeProbe30 E r pub) pub.layout.terminal.params, ⟨drawn.injective, drawn.injective₁,
     drawn.injective₂, drawn.injective₃, drawn.injective₄, drawn.injective₅, drawn.injective₆,
     drawn.next, drawn.inside, drawn.injectiveL, drawn.decodeL⟩⟩
-
-/-- The root part of `Sent30` for `honest30` on `codeTableB30`: under `Admitted30`, the opening
-payload of the claim of the root in the wire message 1 is the one of the first message
-`base30`. -/
-theorem sent30_root [Nonempty Coord] (injective : Function.Injective block)
-    (injective₁ : Function.Injective block₁) (injective₂ : Function.Injective block₂)
-    (injective₃ : Function.Injective block₃) (injective₄ : Function.Injective block₄)
-    (injective₅ : Function.Injective block₅) (injective₆ : Function.Injective block₆)
-    (injectiveL : Function.Injective blockL) (inside : 586 < total)
-    (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → tables g cell = 0)
-    (lengths : ∀ g, (places g).length = ![30, r.vars, 26] g)
-    (admitted : Key30.Admitted30 (searchOf tables places) (tableOf)) :
-    (Key30.honest30 (searchOf tables places) (tableOf) 1).data.claim.openPayload =
-      (Key30.honest30 (searchOf tables places) (tableOf) 0).data.claim.openPayload := by
-  obtain ⟨noted, staged⟩ := search30_noted E member pub block block₁ block₂ block₃ block₄ block₅
-    block₆ blockL total (tables := tables) (places := places) injective injective₁ injective₂
-    injective₃ injective₄ injective₅ injective₆ injectiveL inside
-  have worked : ∀ input : Address (Key30.Wire r E) total, (tableOf) input none ∈
-      workZeros (CodeSlot E) 57 :=
-    codeTableB30_none E r block block₁ block₂ block₃ block₄ block₅ block₆ blockL pub
-  have valued := base30_valued E pub (tables := tables) lengths
-  obtain ⟨⟨f₁, p₁⟩, -⟩ := Key30.early_prefixes _ noted staged worked rfl valued live admitted
-  obtain ⟨-, -, claimed, -⟩ := Key30.reach₀ _ noted staged worked rfl valued live admitted
-  have one := Key30.honest30_prefix (searchOf tables places) (tableOf) f₁ p₁
-  rw [Key30.early₁_length] at one
-  have zero : Key30.honest30 (searchOf tables places) (tableOf) 0 = base30 r pub tables places :=
-    ite_eq_left rfl
-  rw [one, zero]
-  exact congrArg (fun claim => claim.openPayload) claimed
 
 /-- Under `Admitted30` on `codeTableB30`, the message of `honest30` at each fold stage `starts30` of
 `tower30` has the searched nonce of its level, below `responseTries`. -/
@@ -528,6 +576,142 @@ theorem responds30_honest [Nonempty Coord] {zMax rice : ℕ}
     injective injective₁ injective₂ injective₃ injective₄ injective₅ injective₆ injectiveL inside
     live lengths admitted ℓ below
 
+/-- `Golomb.Fits` of the payload of `z` of `honest30` on `codeTableB30`: under `Admitted30`, its
+wire message 587 has the clear response of the honest prover, whose centered coefficients fit the
+numbers of the payload of `z` of `pub` (Akita Definition 10.5, `Enc_term`). -/
+theorem fits30_honest [Nonempty Coord] (injective : Function.Injective block)
+    (injective₁ : Function.Injective block₁) (injective₂ : Function.Injective block₂)
+    (injective₃ : Function.Injective block₃) (injective₄ : Function.Injective block₄)
+    (injective₅ : Function.Injective block₅) (injective₆ : Function.Injective block₆)
+    (injectiveL : Function.Injective blockL) (inside : 586 < total)
+    (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → tables g cell = 0)
+    (lengths : ∀ g, (places g).length = ![30, r.vars, 26] g)
+    (admitted : Key30.Admitted30 (searchOf tables places) (tableOf)) :
+    Golomb.Fits pub.layout.terminal.params
+      (zOf30 r (Key30.honest30 (searchOf tables places) (tableOf) 587).data) = true := by
+  obtain ⟨noted, staged⟩ := search30_noted E member pub block block₁ block₂ block₃ block₄ block₅
+    block₆ blockL total (tables := tables) (places := places) injective injective₁ injective₂
+    injective₃ injective₄ injective₅ injective₆ injectiveL inside
+  have worked : ∀ input : Address (Key30.Wire r E) total, (tableOf) input none ∈
+      workZeros (CodeSlot E) 57 :=
+    codeTableB30_none E r block block₁ block₂ block₃ block₄ block₅ block₆ blockL pub
+  have valued := base30_valued E pub (tables := tables) lengths
+  obtain ⟨-, e₉, -⟩ := Key30.reachL _ noted staged worked rfl valued live admitted
+  have e₉' : (Key30.early₉ (searchOf tables places) (tableOf)).length = 586 := e₉
+  obtain ⟨-, fits⟩ := Key30.responded _ noted staged worked rfl valued live admitted
+  have params : (searchOf tables places).params = pub.layout.terminal.params := rfl
+  have response : ∀ w : Key30.Wire r E,
+      (searchOf tables places).o.terminal.response w = w.data.response := fun _ => rfl
+  have centered : ∀ note : Key30.Note r E, zOf30 r note = Key30.zCentered30 note.response :=
+    fun _ => rfl
+  rw [e₉', show (586 : ℕ) + 1 = 587 from rfl, params, response] at fits
+  rw [centered]
+  exact fits
+
+/-- `PayloadFit30` for the wire messages of `honest30` on `codeTableB30` on a script of
+`layout30 r zMax rice` with `zMax < 2^32`, under `Admitted30`. -/
+theorem payloadFit30_honest [Nonempty Coord] {zMax rice : ℕ}
+    (layout : pub.layout = layout30 r zMax rice)
+    (scripted : script pub.layout pub.plan = .ok pub.ops) (small : zMax < 2 ^ 32)
+    (injective : Function.Injective block)
+    (injective₁ : Function.Injective block₁) (injective₂ : Function.Injective block₂)
+    (injective₃ : Function.Injective block₃) (injective₄ : Function.Injective block₄)
+    (injective₅ : Function.Injective block₅) (injective₆ : Function.Injective block₆)
+    (injectiveL : Function.Injective blockL) (inside : 586 < total)
+    (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → tables g cell = 0)
+    (lengths : ∀ g, (places g).length = ![30, r.vars, 26] g)
+    (admitted : Key30.Admitted30 (searchOf tables places) (tableOf)) :
+    PayloadFit30 E r pub (Key30.honest30 (searchOf tables places) (tableOf)) :=
+  payloadFit30_of_fits member layout scripted small (fits30_honest E member pub block block₁
+    block₂ block₃ block₄ block₅ block₆ blockL total injective injective₁ injective₂ injective₃
+    injective₄ injective₅ injective₆ injectiveL inside live lengths admitted)
+
+/-- `Fit30` for the wire messages of `honest30` on `codeTableB30` with their work nonces `workB30`
+and their response nonces, under `Admitted30`, for a digest of 32 bytes and a byte budget `zMax`
+below `2^32`. -/
+theorem fit30_honest [Nonempty Coord] {zMax rice : ℕ}
+    (layout : pub.layout = layout30 r zMax rice)
+    (scripted : script pub.layout pub.plan = .ok pub.ops) (small : zMax < 2 ^ 32)
+    (digests : ∀ bytes, (pub.digest bytes).size = 32)
+    (injective : Function.Injective block)
+    (injective₁ : Function.Injective block₁) (injective₂ : Function.Injective block₂)
+    (injective₃ : Function.Injective block₃) (injective₄ : Function.Injective block₄)
+    (injective₅ : Function.Injective block₅) (injective₆ : Function.Injective block₆)
+    (injectiveL : Function.Injective blockL) (inside : 586 < total)
+    (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → tables g cell = 0)
+    (lengths : ∀ g, (places g).length = ![30, r.vars, 26] g)
+    (admitted : Key30.Admitted30 (searchOf tables places) (tableOf)) :
+    Fit30 r pub (Key30.honest30 (searchOf tables places) (tableOf))
+      (workB30 E r pub (Key30.honest30 (searchOf tables places) (tableOf)))
+      fun j => ((Key30.honest30 (searchOf tables places) (tableOf) j).nonce : ℕ) :=
+  fit30_of E r pub (fun _ _ _ _ at_ => workB30_lt E r pub _ at_) digests
+    (payloadFit30_honest E member pub block block₁ block₂ block₃ block₄ block₅ block₆ blockL
+      total layout scripted small injective injective₁ injective₂ injective₃ injective₄
+      injective₅ injective₆ injectiveL inside live lengths admitted)
+
+/-- `Sent30` for the wire messages of `honest30` on `codeTableB30` under `Admitted30`: the opening
+payload of the claim of the root in the wire message 1 is the one of the wire message 0
+(`base30`), and the opening payload of the claim of level 1 in the wire message 87 is the one of
+the wire message 86. -/
+theorem sent30_honest [Nonempty Coord] (injective : Function.Injective block)
+    (injective₁ : Function.Injective block₁) (injective₂ : Function.Injective block₂)
+    (injective₃ : Function.Injective block₃) (injective₄ : Function.Injective block₄)
+    (injective₅ : Function.Injective block₅) (injective₆ : Function.Injective block₆)
+    (injectiveL : Function.Injective blockL) (inside : 586 < total)
+    (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → tables g cell = 0)
+    (lengths : ∀ g, (places g).length = ![30, r.vars, 26] g)
+    (admitted : Key30.Admitted30 (searchOf tables places) (tableOf)) :
+    Sent30 (Key30.honest30 (searchOf tables places) (tableOf)) := by
+  obtain ⟨noted, staged⟩ := search30_noted E member pub block block₁ block₂ block₃ block₄ block₅
+    block₆ blockL total (tables := tables) (places := places) injective injective₁ injective₂
+    injective₃ injective₄ injective₅ injective₆ injectiveL inside
+  have worked : ∀ input : Address (Key30.Wire r E) total, (tableOf) input none ∈
+      workZeros (CodeSlot E) 57 :=
+    codeTableB30_none E r block block₁ block₂ block₃ block₄ block₅ block₆ blockL pub
+  have valued := base30_valued E pub (tables := tables) lengths
+  have root : (Key30.honest30 (searchOf tables places) (tableOf) 1).data.claim.openPayload =
+      (Key30.honest30 (searchOf tables places) (tableOf) 0).data.claim.openPayload := by
+    obtain ⟨⟨f₁, p₁⟩, -⟩ := Key30.early_prefixes _ noted staged worked rfl valued live admitted
+    obtain ⟨-, -, claimed, -⟩ := Key30.reach₀ _ noted staged worked rfl valued live admitted
+    have one := Key30.honest30_prefix (searchOf tables places) (tableOf) f₁ p₁
+    rw [Key30.early₁_length] at one
+    have zero : Key30.honest30 (searchOf tables places) (tableOf) 0 =
+        base30 r pub tables places :=
+      ite_eq_left rfl
+    rw [one, zero]
+    exact congrArg (fun claim => claim.openPayload) claimed
+  obtain ⟨len, level⟩ := Key30.honest30_sent₁ _ noted staged worked rfl valued live admitted
+  obtain ⟨-, l₃, -⟩ := Key30.reach₁ _ noted staged worked rfl valued live admitted
+  obtain ⟨-, s₁, -⟩ := starts30_of (searchOf tables places).o (searchOf tables places).shared
+  have e₃ : (Key30.early₃ (searchOf tables places) (tableOf)).length = 87 := l₃.trans s₁
+  have e₂ : (Key30.moves₂ (searchOf tables places) (tableOf)).length = 86 := by omega
+  have claimOf : ∀ w : Key30.Wire r E,
+      (searchOf tables places).o.claim₁ w = w.data.claim₁ := fun _ => rfl
+  rw [e₂, e₃, claimOf, claimOf] at level
+  exact ⟨root, level.symm⟩
+
+/-- The first conjunct of (H): the bytes of the wire messages of `honest30` with the work nonces
+`workB30` and their response nonces fit the script, for the default digest and a byte budget
+`zMax` below `2^32`, under `Admitted30`. -/
+theorem dataFit_honest [Nonempty Coord] {zMax rice : ℕ}
+    (layout : pub.layout = layout30 r zMax rice)
+    (scripted : script pub.layout pub.plan = .ok pub.ops) (small : zMax < 2 ^ 32)
+    (default : pub.digest = Keccak.sha3_256)
+    (injective : Function.Injective block)
+    (injective₁ : Function.Injective block₁) (injective₂ : Function.Injective block₂)
+    (injective₃ : Function.Injective block₃) (injective₄ : Function.Injective block₄)
+    (injective₅ : Function.Injective block₅) (injective₆ : Function.Injective block₆)
+    (injectiveL : Function.Injective blockL) (inside : 586 < total)
+    (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → tables g cell = 0)
+    (lengths : ∀ g, (places g).length = ![30, r.vars, 26] g)
+    (admitted : Key30.Admitted30 (searchOf tables places) (tableOf)) :
+    Encode.DataFit pub.ops (bytesOf30 r pub (Key30.honest30 (searchOf tables places) (tableOf))
+      (workB30 E r pub (Key30.honest30 (searchOf tables places) (tableOf)))
+      fun j => ((Key30.honest30 (searchOf tables places) (tableOf) j).nonce : ℕ)) :=
+  dataFit_bytesOf30 (fit30_honest E member pub block block₁ block₂ block₃ block₄ block₅ block₆
+    blockL total layout scripted small (digests_sha3 default) injective injective₁ injective₂
+    injective₃ injective₄ injective₅ injective₆ injectiveL inside live lengths admitted)
+
 end Search
 
 section Statement
@@ -550,12 +734,11 @@ theorem poolsField30_of_accept {pub : Public} {proof : ByteArray}
 /-- The statement (H) `key30_verify_complete_search` of the honest prover with the response nonce
 search for a row of `key30.aks` (Akita Theorem 10.9 with Lemma 10.7; not proved here). For the
 statement of `pub` with the tables `tables` and the points `places`, under the event `Admitted30`
-on `codeTableB30`, the work event `PowFound30` (153) and the field pools `PoolsField30` of the
-honest run, a byte budget `zMax` below `2^32`, `Golomb.Fits` of the response of `honest30` and the
-opening payload of the claim of level 1 in its wire message 86, the bytes of `honest30` with the
-work nonces `workB30` and their response nonces fit the script, and `verifyOpen` accepts them. The
-last two conditions are not events: they hold after the two repairs of the response step and of
-`offStep` (`offStepSent`). -/
+on `codeTableB30`, the work event `PowFound30` (153), the field pools `PoolsField30` of the
+honest run and a byte budget `zMax` below `2^32`, the bytes of `honest30` with the work nonces
+`workB30` and their response nonces fit the script, and `verifyOpen` accepts them. The prover
+gives `Encode.DataFit` of these bytes (`dataFit_honest`), `Golomb.Fits` of its response
+(`fits30_honest`) and `Sent30` (`sent30_honest`). -/
 def VerifyCompleteSearch30 : Prop :=
   ∀ {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree2 E]
     {Coord : Type} [Fintype Coord] [DecidableEq Coord] [Nonempty Coord] {r : Key30.Row}
@@ -596,63 +779,11 @@ def VerifyCompleteSearch30 : Prop :=
       (List.toArray (Encode.place pub.ops.toList 0 data)) →
     PoolsField30 pub (encodeProof pub.ops (List.toArray (Encode.place pub.ops.toList 0 data)))
       (List.toArray (Encode.place pub.ops.toList 0 data)) →
-    zMax < 2 ^ 32 → Golomb.Fits pub.layout.terminal.params (zOf30 r (proof 587).data) = true →
-    (proof 87).data.claim₁.openPayload = (proof 86).data.claim₁.openPayload →
+    zMax < 2 ^ 32 →
     Encode.DataFit pub.ops data ∧
       verifyOpen pub (encodeProof pub.ops (List.toArray (Encode.place pub.ops.toList 0 data))) =
         .verdict .accept
 
-/-- The first conjunct of (H): the bytes of each family of wire messages with the work nonces
-`workB30` and their response nonces fit the script, for the default digest and `PayloadFit30`. -/
-theorem dataFit_honest {E : Type} [Field E] [Algebra Zq E] [Degree2 E] {r : Key30.Row}
-    {pub : Public} {wires : ℕ → Key30.Wire r E} (default : pub.digest = Keccak.sha3_256)
-    (payload : PayloadFit30 E r pub wires) :
-    Encode.DataFit pub.ops (bytesOf30 r pub wires (workB30 E r pub wires)
-      fun j => ((wires j).nonce : ℕ)) :=
-  dataFit_bytesOf30 (fit30_of E r pub (fun _ _ _ _ at_ => workB30_lt E r pub wires at_)
-    (digests_sha3 default) payload)
-
 end Statement
 
 end NightstreamFPrime.Spec.Compression.Akita.Replay
-
-namespace NightstreamFPrime.Spec.Compression.Akita.Extract
-
-open NightstreamFPrime.Spec.Compression.Lib (mle)
-
-attribute [local instance low] Classical.propDecidable
-
-variable {E : Type} [Field E] [Fintype E] [Algebra Zq E] {Slot : Type} [Fintype Slot]
-  [Nonempty Slot] {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
-  (accept : Prefix Wire (Option Coord → Slot) total → Prop)
-  (table : Prefix Wire (Option Coord → Slot) total → Option Coord → Slot) (first : Wire)
-  (early : List ((Option Coord → Slot) × Wire))
-
-/-- The smallest change of `offStep` that gives `Sent30.level₁` (repair D7): the step of the
-offloaded root fold with one more condition, the opening payload `claimPayload` of the claim of
-level 1 in its last message (the wire message 86, which the code reads at the stage 86) is the
-target `payload₁` of the two points `ρ_S`, `r_2` of the step. For `honest30` the target is the
-opening payload of `Batch.stateClaim` of level 1, which does not depend on its weights. -/
-noncomputable def offStepSent {Block : Type} {Ring : Block → Type} {Stmt Brk Wit Wk : Type}
-    [∀ b, Zero (Ring b)] [Fintype Block] {B : Batch (Fin 2)} {P : Type}
-    (T : Tier Block Ring Stmt Brk Wit Wk Wire Coord Slot (Option ((List E × E) × (List E × E)))
-      Table)
-    (commits : Wire → (g : Fin 2) → (B.shape g).Payload) (values : Wire → Fin 2 → E)
-    (places : Wire → Fin 2 → List E) (commit : Wire → (B.shape 1).Payload) (μ ν : ℕ)
-    (source flat : Table) (registry : (B.shape 0).Payload) (payload : (B.shape 1).Payload)
-    (claimPayload : Wire → P) (payload₁ : List E → List E → P) :
-    List ((Option Coord → Slot) × Wire) × List E × List E :=
-  pick ([], [], []) fun x => x.2.1.length = μ ∧ x.2.2.length = ν ∧
-    OnPath accept table first (early ++ x.1) ∧ (early ++ x.1).length = T.finish ∧
-    T.read.nonce (lastWire first (early ++ x.1)) < responseTries ∧
-    commits (lastWire first (early ++ x.1)) =
-      Batch.pairOf (F := fun g => (B.shape g).Payload) registry payload ∧
-    values (lastWire first (early ++ x.1)) =
-      ![mle x.2.2 (lifted E flat), mle x.2.1 (lifted E source)] ∧
-    places (lastWire first (early ++ x.1)) = ![x.2.2, x.2.1] ∧
-    claimPayload (lastWire first (early ++ x.1)) = payload₁ x.2.2 x.2.1 ∧
-    ∀ stage : Prefix Wire (Option Coord → Slot) total, stage.first = first →
-      (∃ rest, stage.rest = (early ++ x.1) ++ rest) →
-      T.Offloaded commits values places registry commit stage
-
-end NightstreamFPrime.Spec.Compression.Akita.Extract

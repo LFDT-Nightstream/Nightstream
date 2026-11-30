@@ -11,9 +11,12 @@ Section 5.4, Figure 4 and Theorem 10.9; `first_jointly_accepted_nonce` of
 
 - `pick default P` is a value with `P` when one exists. `rootStep`, `offStep`, `packStep`,
   `traceStep`, `terminalStep` and `lastStep` pick the later messages of the honest prover through
-  one level: the conclusions of `rootLink`, `offLink`, `packLink`, `traceLink`, `terminalLink` and
-  `terminal_admitted`. Each step reads the table of the oracle only through `OnPath` and the
-  answer after its first prefix.
+  one level: the conclusions of `rootLink`, `offLink_extra`, `packLink`, `traceLink`,
+  `terminalLink` and `terminal_admitted`. Each step reads the table of the oracle only through
+  `OnPath` and the answer after its first prefix. `offStep` and `lastStep` also fix the data that
+  the code sends and the byte verifier reads: the opening payload of the claim of the next level
+  in the last message of the offloaded fold, and the clear response after the fold challenges of
+  the terminal (Figure 4, steps 3 and 6).
 - `setLastNonce moves n` is `moves` with the nonce `n` in its last wire message, and `okAt` is the
   condition of the search on a nonce: the admission of the response at the fold challenges of the
   table after the prefix with this nonce, and a free condition `probe` on the prefix.
@@ -24,7 +27,8 @@ Section 5.4, Figure 4 and Theorem 10.9; `first_jointly_accepted_nonce` of
   norm limit and `Golomb.Fits` of the centered coefficients `zCentered30` (`Enc_term`).
 - `step₁` to `step₁₀`, `nonce₀` to `nonceL` and `witness₀` to `witness₆` are the honest prover
   `honest30` in ten steps with eight searches: after the prefix through the message before the
-  fold challenges of a level, the nonce of this message is `firstNonce` of `okAt`.
+  fold challenges of a level, the nonce of this message is `firstNonce` of `okAt`. Step 2 sends
+  `openPayload₁`, the opening payload of the claim of level 1.
 - `Admitted30`: at each of the eight fold stages a nonce below `responseTries` has `okAt`. -/
 
 set_option autoImplicit false
@@ -184,14 +188,17 @@ noncomputable def rootStep {count : ℕ} {B : Batch (Fin count)}
             place).weights stage) stage
 
 /-- The later messages of the honest prover through an offloaded level `T` (the conclusion of
-`offLink`). -/
+`offLink_extra`). The datum `claimPayload` of the last message is `payload₁ ρ r2` for the points
+`ρ`, `r2` of the step: for `key30.aks` the opening payload of the claim of level 1, which the code
+sends in this message. -/
 noncomputable def offStep {Block : Type} {Ring : Block → Type} {Stmt Brk Wit Wk : Type}
-    [∀ b, Zero (Ring b)] [Fintype Block] {B : Batch (Fin 2)}
+    [∀ b, Zero (Ring b)] [Fintype Block] {B : Batch (Fin 2)} {P : Type}
     (T : Tier Block Ring Stmt Brk Wit Wk Wire Coord Slot (Option ((List E × E) × (List E × E)))
       Table)
     (commits : Wire → (g : Fin 2) → (B.shape g).Payload) (values : Wire → Fin 2 → E)
     (places : Wire → Fin 2 → List E) (commit : Wire → (B.shape 1).Payload) (μ ν : ℕ)
-    (source flat : Table) (registry : (B.shape 0).Payload) (payload : (B.shape 1).Payload) :
+    (source flat : Table) (registry : (B.shape 0).Payload) (payload : (B.shape 1).Payload)
+    (claimPayload : Wire → P) (payload₁ : List E → List E → P) :
     List ((Option Coord → Slot) × Wire) × List E × List E :=
   pick ([], [], []) fun x => x.2.1.length = μ ∧ x.2.2.length = ν ∧
     OnPath accept table first (early ++ x.1) ∧ (early ++ x.1).length = T.finish ∧
@@ -201,6 +208,7 @@ noncomputable def offStep {Block : Type} {Ring : Block → Type} {Stmt Brk Wit W
     values (lastWire first (early ++ x.1)) =
       ![mle x.2.2 (lifted E flat), mle x.2.1 (lifted E source)] ∧
     places (lastWire first (early ++ x.1)) = ![x.2.2, x.2.1] ∧
+    claimPayload (lastWire first (early ++ x.1)) = payload₁ x.2.2 x.2.1 ∧
     ∀ stage : Prefix Wire (Option Coord → Slot) total, stage.first = first →
       (∃ rest, stage.rest = (early ++ x.1) ++ rest) →
       T.Offloaded commits values places registry commit stage
@@ -248,18 +256,19 @@ theorem rootStep_congr {count : ℕ} {B : Batch (Fin count)}
 
 omit [Fintype E] in
 theorem offStep_congr {Block : Type} {Ring : Block → Type} {Stmt Brk Wit Wk : Type}
-    [∀ b, Zero (Ring b)] [Fintype Block] {B : Batch (Fin 2)}
+    [∀ b, Zero (Ring b)] [Fintype Block] {B : Batch (Fin 2)} {P : Type}
     (T : Tier Block Ring Stmt Brk Wit Wk Wire Coord Slot (Option ((List E × E) × (List E × E)))
       Table)
     (commits : Wire → (g : Fin 2) → (B.shape g).Payload) (values : Wire → Fin 2 → E)
     (places : Wire → Fin 2 → List E) (commit : Wire → (B.shape 1).Payload) (μ ν : ℕ)
     (source flat : Table) (registry : (B.shape 0).Payload) (payload : (B.shape 1).Payload)
+    (claimPayload : Wire → P) (payload₁ : List E → List E → P)
     (agree : ∀ p : Prefix Wire (Option Coord → Slot) total, p.rest.length < T.finish →
       table p = table' p) :
     offStep accept table first early T commits values places commit μ ν source flat registry
-        payload =
+        payload claimPayload payload₁ =
       offStep accept table' first early T commits values places commit μ ν source flat registry
-        payload := by
+        payload claimPayload payload₁ := by
   unfold offStep
   refine pick_congr fun x => ⟨fun ⟨l₁, l₂, on, len, rest⟩ => ⟨l₁, l₂, ?_, len, rest⟩,
     fun ⟨l₁, l₂, on, len, rest⟩ => ⟨l₁, l₂, ?_, len, rest⟩⟩
@@ -268,15 +277,16 @@ theorem offStep_congr {Block : Type} {Ring : Block → Type} {Stmt Brk Wit Wk : 
 
 omit [Fintype E] in
 theorem offStep_length {Block : Type} {Ring : Block → Type} {Stmt Brk Wit Wk : Type}
-    [∀ b, Zero (Ring b)] [Fintype Block] {B : Batch (Fin 2)}
+    [∀ b, Zero (Ring b)] [Fintype Block] {B : Batch (Fin 2)} {P : Type}
     (T : Tier Block Ring Stmt Brk Wit Wk Wire Coord Slot (Option ((List E × E) × (List E × E)))
       Table)
     (commits : Wire → (g : Fin 2) → (B.shape g).Payload) (values : Wire → Fin 2 → E)
     (places : Wire → Fin 2 → List E) (commit : Wire → (B.shape 1).Payload) (μ ν : ℕ)
     (source flat : Table) (registry : (B.shape 0).Payload) (payload : (B.shape 1).Payload)
+    (claimPayload : Wire → P) (payload₁ : List E → List E → P)
     (short : early.length ≤ T.finish) :
     (early ++ (offStep accept table first early T commits values places commit μ ν source flat
-      registry payload).1).length ≤ T.finish :=
+      registry payload claimPayload payload₁).1).length ≤ T.finish :=
   pick_length Prod.fst early (fun _ found => found.2.2.2.1) (by simpa using short)
 
 omit [Fintype E] in
@@ -365,15 +375,16 @@ noncomputable def terminalStep {S : Shape} {O : OpeningShape S} {fold : Descript
       (∃ rest, stage.rest = (early ++ x.1) ++ rest) →
       Terminal.Linked (B.tensored ν) L quarter' stateOf stage
 
-/-- The last messages of the honest prover after the fold challenges of the terminal `L` (the
-conclusion of `terminal_admitted`). -/
+/-- The last messages of the honest prover after the fold challenges of the terminal `L`, whose
+first message has the response `z` (the conclusion of `terminal_admitted`). -/
 noncomputable def lastStep {S : Shape} {route : Route} (L : Terminal S E Wire Coord Slot total
-    route) :
+    route) (z : S.Source) :
     List ((Option Coord → Slot) × Wire) :=
   pick [] fun later => OnPath accept table first (early ++ later) ∧
     (early ++ later).length = total ∧
-    ∀ stage : Prefix Wire (Option Coord → Slot) total, stage.first = first →
-      stage.rest = early ++ later → L.Passed stage
+    (∀ stage : Prefix Wire (Option Coord → Slot) total, stage.first = first →
+      stage.rest = early ++ later → L.Passed stage) ∧
+    ∃ wire rest, later = (answer table first early, wire) :: rest ∧ L.response wire = z
 
 theorem traceStep_congr {S : Shape} {O : OpeningShape S} {fold : Descriptor}
     {Ring Stmt Brk : Type} [Zero Ring] {S' : Shape} {O' : OpeningShape S'} {fold' : Descriptor}
@@ -661,13 +672,27 @@ noncomputable def witness₀ : Table :=
     I.tables (points₀ I) (step₁ I table).1
     fun g i => Tier.drawn zeroth (onPrefix table) I.first (early₁ I table) ⟨g, i⟩
 
-/-- Step 2: the messages through the root fold and its link to the two claims of level 1. -/
+/-- The opening payload of the claim `Batch.stateClaim` of level 1 for the table `w₀` at the points
+`ρ_S` and `r_2` with the segments of `points₁`. It does not read the weights. The code sends it in
+the last message of the offloaded root fold (the wire message 86). -/
+noncomputable def openPayload₁ (w₀ : Table) (ρ r2 : List E) : (level₁ r).Payload :=
+  (Batch.stateClaim I.o.β₁ I.o.openKey₁ (offState (I.o.key₁ 1) I.o.registry I.o.reference w₀)
+    (Batch.pairOf (F := fun g => Point ((level₁ r).opening g) E)
+      (Point.ofSegments ((level₁ r).opening 0) (((ρ.drop 2).drop 7).drop 7)
+        (((ρ.drop 2).drop 7).take 7) (ρ.take 2) ((ρ.drop 2).take 7))
+      (Point.ofSegments ((level₁ r).opening 1) (((r2.drop 2).drop 7).drop 11)
+        (((r2.drop 2).drop 7).take 11) (r2.take 2) ((r2.drop 2).take 7))) 0).openPayload
+
+/-- Step 2: the messages through the root fold and its link to the two claims of level 1. Its last
+message (the wire message 86 of the code) has the opening payload `openPayload₁` of the claim of
+level 1. -/
 noncomputable def step₂ :
     List ((Option Coord → Replay.CodeSlot E) × Wire r E) × List E × List E :=
-  offStep accept (onPrefix table) I.first (early₁ I table) zeroth I.o.commits I.o.values I.o.places
-    I.o.commit₁ rootVars setupVars (witness₀ I table) I.o.flat I.o.registry
+  offStep accept (onPrefix table) I.first (early₁ I table) zeroth I.o.commits I.o.values
+    I.o.places I.o.commit₁ rootVars setupVars (witness₀ I table) I.o.flat I.o.registry
     (commitSource (I.o.key₁ 1) fun i =>
       ((level₁ r).shape 1).embed (((level₁ r).shape 1).pack (witness₀ I table) i)).1
+    (fun w => (I.o.claim₁ w).openPayload) (openPayload₁ I (witness₀ I table))
 
 /-- The moves through the message before the batching stage of level 1. -/
 noncomputable def moves₂ : List ((Option Coord → Replay.CodeSlot E) × Wire r E) :=
@@ -860,9 +885,14 @@ noncomputable def nonceL : ℕ :=
 noncomputable def early₉ : List ((Option Coord → Replay.CodeSlot E) × Wire r E) :=
   setLastNonce (moves₉ I table) (nonceL I table)
 
-/-- Step 10: the messages after the fold challenges of the terminal. -/
+/-- Step 10: the messages after the fold challenges of the terminal. The first one has the clear
+response of the honest prover at these fold challenges. -/
 noncomputable def step₁₀ : List ((Option Coord → Replay.CodeSlot E) × Wire r E) :=
   lastStep accept (onPrefix table) I.first (early₉ I table) I.o.terminal
+    (traceResponse (fun i => (I.o.terminal.decode
+        (answer (onPrefix table) I.first (early₉ I table) (I.o.terminal.slot i))).getD 0)
+      (traceSource (And.right (And.right (And.right quarters)))
+        (packed (witness₆ I table) : ℕ → E)))
 
 /-- The model honest prover with the response nonce search: message `k` of the moves of the ten
 steps. -/
@@ -938,7 +968,7 @@ theorem early₁_length : (early₁ I table).length = 1 := by
 theorem moves₃_length : (moves₃ I table).length ≤ Tier.start first := by
   have short : (moves₂ I table).length ≤ Tier.finish zeroth := by
     unfold moves₂
-    exact offStep_length _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by
+    exact offStep_length _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by
       rw [early₁_length]; exact Nat.le_of_lt (start_lt_finish zeroth))
   show (moves₂ I table ++ _).length ≤ Tier.finish zeroth + 1
   rw [List.length_append, List.length_singleton]
@@ -1021,7 +1051,7 @@ theorem causal₁ (agree : Agree table table' (Tier.start first)) :
   have stepped₂ : step₂ I table = step₂ I table' := by
     unfold step₂
     rw [early, witnessed]
-    exact offStep_congr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ fun p below =>
+    exact offStep_congr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ fun p below =>
       (agree.mono (Nat.le_succ _)).onPrefix p below
   have moved₂ : moves₂ I table = moves₂ I table' := by
     unfold moves₂

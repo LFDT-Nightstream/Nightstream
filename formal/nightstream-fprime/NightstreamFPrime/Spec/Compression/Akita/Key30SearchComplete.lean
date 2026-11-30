@@ -56,10 +56,11 @@ local notation "notes" =>
 
 omit [Degree2 E] [Fintype Coord] [DecidableEq Coord] in
 /-- The data `noteTower` has the conditions `Search30.Noted`: its readers read the fields of the
-data `Note` of a wire message, a wire message can carry each value of these fields
-(`Page.carries` from the data of the first message), the setup prefix has the commitment and the
-reference decommitment of `commit` (`Batch.registered_commit`), and the terminal `terminalOf`
-reads its statement, its clear partials and the nonce from the wire messages. -/
+data `Note` of a wire message, a wire message can carry each value of these fields, with the
+opening payload of the claim of level 1 (`Page.carries` from the data of the first message), the
+setup prefix has the commitment and the reference decommitment of `commit`
+(`Batch.registered_commit`), and the terminal `terminalOf` reads its statement, its clear
+partials and the nonce from the wire messages. -/
 theorem noteTower_noted (shared : (notes).Shared) (tables : Fin 3 → Table) (first : Wire r E)
     (probe : Fin 8 → Wire r E → List (Wire r E) → Prop) (params : Replay.Golomb.Params) :
     Search30.Noted (⟨notes, shared, tables, first, probe, params⟩ :
@@ -79,10 +80,11 @@ theorem noteTower_noted (shared : (notes).Shared) (tables : Fin 3 → Table) (fi
   stateOf _ _ same := congrArg Note.state same
   carriesR := Page.carries Note.claim fun target => ⟨{ first.data with claim := target }, rfl⟩
   carriesO := Page.carries (fun note : Note r E =>
-      (note.commit₁, note.commits, note.values, note.points)) fun target =>
-    ⟨{ first.data with
+      (note.commit₁, note.commits, note.values, note.points, note.claim₁.openPayload))
+    fun target => ⟨{ first.data with
       commit₁ := target.1, commits := target.2.1, values := target.2.2.1,
-      points := target.2.2.2 }, rfl⟩
+      points := target.2.2.2.1,
+      claim₁ := { first.data.claim₁ with openPayload := target.2.2.2.2 } }, rfl⟩
   carries₁R := Page.carries Note.claim₁ fun target => ⟨{ first.data with claim₁ := target }, rfl⟩
   carries₁ := Page.carries (fun note : Note r E => (note.commit₂, note.claim₂)) fun target =>
     ⟨{ first.data with commit₂ := target.1, claim₂ := target.2 }, rfl⟩

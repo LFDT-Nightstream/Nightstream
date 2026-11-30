@@ -18,7 +18,8 @@ fold challenge vector as a hypothesis:
 - `traceLevel_admitted`: `Enc` and the condition of the norm route of the response of a trace
   level.
 - `terminal_admitted`: the bound of the norm route of the clear response of the terminal at the
-  fold challenges of the table of the oracle. -/
+  fold challenges of the table of the oracle; the message after these fold challenges has this
+  clear response. -/
 
 set_option autoImplicit false
 
@@ -233,10 +234,12 @@ variable {S : Shape} {E : Type} [Field E]
 
 /-- `terminal_passed` with the bound of the norm route at the fold challenges of the table of the
 oracle only: `short` is the bound for the clear response `z = Σ_i c_i·s_i` at the fold challenges
-`c_i` that the answer after `early` decodes to (Akita Definition 10.5 at the terminal). -/
+`c_i` that the answer after `early` decodes to (Akita Definition 10.5 at the terminal). The
+message after these fold challenges has the response `z` (Akita Figure 4, step 6). -/
 theorem terminal_admitted {read : Reader Wire} (carries : Carries sendable slots read L.response)
     {first : Wire} {early : List ((Option Coord → Slot) × Wire)}
-    (on : OnPath accept table first early) (starts : early.length = L.start) (inside : L.start < total)
+    (on : OnPath accept table first early) (starts : early.length = L.start)
+    (inside : L.start < total)
     (reads : ∀ point, L.read point = statementOf (point.wire L.start))
     (clears : ∀ point, L.partials point = partialsOf (point.wire L.start))
     (decodes : ∀ input i, (L.decode (table input (L.slot i))).isSome)
@@ -258,8 +261,12 @@ theorem terminal_admitted {read : Reader Wire} (carries : Carries sendable slots
       (fun i => (L.decode (answer table first early (L.slot i))).getD 0)
       (traceSource quarter g))) :
     ∃ later, OnPath accept table first (early ++ later) ∧ (early ++ later).length = total ∧
-      ∀ stage : Prefix Wire (Option Coord → Slot) total, stage.first = first →
-        stage.rest = early ++ later → L.Passed stage := by
+      (∀ stage : Prefix Wire (Option Coord → Slot) total, stage.first = first →
+        stage.rest = early ++ later → L.Passed stage) ∧
+      ∃ wire rest, later = (answer table first early, wire) :: rest ∧
+        L.response wire = traceResponse
+          (fun i => (L.decode (answer table first early (L.slot i))).getD 0)
+          (traceSource quarter g) := by
   obtain ⟨reply, answered⟩ : ∃ reply, reply = answer table first early := ⟨_, rfl⟩
   have room : early.length ≤ total := by omega
   have decoded : ∀ i,
@@ -276,7 +283,8 @@ theorem terminal_admitted {read : Reader Wire} (carries : Carries sendable slots
   obtain ⟨rest, filled, whole⟩ := on'.fill
     (by rw [List.length_append, List.length_singleton]; omega)
   rw [List.append_assoc, List.singleton_append] at filled whole
-  refine ⟨(reply, wire) :: rest, filled, whole, fun stage rooted head => ?_⟩
+  refine ⟨(reply, wire) :: rest, filled, whole, fun stage rooted head => ?_, wire, rest,
+    by rw [answered], by rw [sent, challenged, answered]⟩
   have replied : stage.reply L.start = some reply := stage.reply_of head starts.symm
   have responded : stage.wire (L.start + 1) = wire :=
     stage.wire_of head (congrArg (· + 1) starts.symm)

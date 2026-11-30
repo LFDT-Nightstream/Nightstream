@@ -2,15 +2,16 @@ import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Key30Shift
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Public
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30Join
+import NightstreamFPrime.Claims.AkitaJoin30
 
 /-! Axiom audits for the opening of `key30.aks` with the batching root at a later stage: the
 transcript from a stage and the shift of the levels and of the verifier `offLinks`
 (`Extract/Shift`), and the shift of `Key30.Tower.links`, the stage after the level 6 and
 `Key30.Tower.Staged` of `Key30.noteTower` at a stage `s` (`Key30Shift`), and the opening of the
 final verifier with the tower data of the byte verifier, its guard and the pointwise join with
-the byte verifier (`Export/BoundedDepth/FinalKey30Join`), and the public input of the byte
-verifier from a wire message and the restart of a transcript that presents the bytes
-(`Replay/Join30Public`). -/
+the byte verifier (`Export/BoundedDepth/FinalKey30Join`, and the claim
+`Claims.AkitaJoin30.key30_final_bytes_presents`), and the public input of the byte verifier from
+a wire message and the restart of a transcript that presents the bytes (`Replay/Join30Public`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.Prefix.length_drop
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.Prefix.reply_drop
@@ -75,3 +76,4 @@ verifier from a wire message and the restart of a transcript that presents the b
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.presentsAt30_restart
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.ran_of_take
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.final_bytes_presents
+#audit_axioms NightstreamFPrime.Claims.AkitaJoin30.key30_final_bytes_presents

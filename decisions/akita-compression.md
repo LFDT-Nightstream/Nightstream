@@ -1199,6 +1199,7 @@ decision.
   shapes, `endsFit` and the fold of each end check are theorems for each plan
   of the layout of a row (`Spec.Compression.Akita.Replay.script30`). The last terminal blocks are preimages of the proof digests
   (difference (b)). Lean does not prove the converse of the join: no theorem states that a transcript that the opening verifier accepts gives bytes that the byte verifier accepts.
+  The join to the final verifier is pointwise (`Claims.AkitaJoin30.key30_final_bytes_presents`): for a transcript of one claim shape that has the stages before the batching root and passes the checks before the opening, when `Spec.Compression.Akita.Replay.runProof` accepts bytes for the public input `Spec.Compression.Akita.Replay.pubOf30` of the transcript, the opening check `Export.BoundedDepth.FinalKey30.Opening.accepts` of the final verifier accepts a transcript with the same stages before the batching root. The proof moves the stages of the byte verifier to the stage of the batching root (`Spec.Compression.Akita.Key30.noteTower_links_shift`). The limits are in `SPEC.md` section 9: the join has no probability; it is for `runProof`, not for `verifyProof`, because Lean does not prove `Public.shaped` for `pubOf30`; it is for one wire type and one reader; the session is a free function; the commitment bytes of `pubOf30` are the Lean encoding (`Spec.Compression.Akita.Replay.commitBytes30`), and no result compares it with `write_group` of the code (`akita-types/src/proof/commitment.rs`); and the premise of Akita Lemma 9.1 is open.
 
 - (x) The byte verifier checks the statement against the supplied root. Rust selects the root profiles from its
   schedule catalog. Given the selected root, `Spec.Compression.Akita.Replay.shaped30` gives the group and value counts,
@@ -1299,6 +1300,10 @@ and for each setup prefix with decoders that give the fold challenge 0
 verifier of this file has no acceptance result. The memory result is in this
 game (`Claims.AkitaKey30.key30_memory_sound`). The replay checks the code on fixed inputs. The join from byte acceptance to the
 verifier of the opening claims is a theorem for each row, and its converse is open (difference (w)).
+The join to the opening check of the final verifier is pointwise (`Claims.AkitaJoin30.key30_final_bytes_presents`).
+A bound of the final verifier with the byte verifier is open: it needs a statement for a public input that the
+adversary selects, a recording prover of the whole final verifier with a property of the session, and the count of
+the joined queries.
 The soundness bound of the byte verifier is in `Claims.AkitaSound30` (difference (x)). Its fold decoders are
 those of the code (difference (a)). Differences (k) to (p) also apply.
 
@@ -1346,7 +1351,9 @@ the facts).
   keys with `crates/ns-compress/artifacts/key30.vk`. The accepted count of the filtered families is a theorem (`Claims.Akita.kept`). The
   conditions `Export.BoundedDepth.FinalKey30.Opening.Drawn` of the final
   verifier, which hold the fold decoders of the code, remain hypotheses of the
-  game. The `2^19` blocks of the key polynomial are of the class
+  game. A closed opening has them when the shape passes the layout and `W`
+  has the variables of the row (`Export.BoundedDepth.FinalKey30.joinGuard`).
+  The `2^19` blocks of the key polynomial are of the class
   link (row `AkitaKey30/blocks`). The term `breakChance` is `[MSIS]`. The uniform table on message keys
   is `[KECCAK]`. The memory claim is
   `Claims.AkitaKey30.key30_memory_sound`.

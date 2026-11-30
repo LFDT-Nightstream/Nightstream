@@ -9,6 +9,7 @@ import NightstreamFPrime.Claims.Akita
 import NightstreamFPrime.Claims.AkitaOpening30
 import NightstreamFPrime.Claims.AkitaKey30
 import NightstreamFPrime.Claims.AkitaSound30
+import NightstreamFPrime.Claims.AkitaJoin30
 import NightstreamFPrime.Claims.Final
 import NightstreamFPrime.Claims.Shipped
 

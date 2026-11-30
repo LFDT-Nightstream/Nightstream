@@ -28,9 +28,11 @@ The results for the Akita openings of the compressed proof under the schedule fi
 - The filters of the challenge families are the predicate of the pinned Akita code
   (`Spec.Compression.Akita.TrigTable.codeAccepts`), and the operator bound `Γ` is a theorem for
   it (`Spec.Compression.Akita.TrigTable.filtered_code`).
-- Open: `drawn.registered` (the commitment of the setup prefix in the verifier setup
-  is the output of the Lean commitment algorithm, which the offloaded root adds), and the terminal
-  decoder and the key commitment of `drawn` (`SECURITY_MODEL.md`, Premises).
+- Verifier keys: the claims of the final verifier are for the honest preprocessing (Akita
+  Lemma 9.1). The key commitment and the commitment of the setup prefix are the outputs of the
+  Lean commitment algorithm, so their decommitments are theorems. No result compares them with
+  the bytes of `crates/ns-compress/artifacts/key30.vk`. Open: `drawn.registered` of the claims
+  of `Key30.Tower` (`SECURITY_MODEL.md`, Premises).
   `key30_opening_accepts` states that the Lean verifier of the opening accepts a proof, and
   `key30_opening_played` that this proof is a prover of the game of `key30_opening_bound`, with no
   hypothesis on the fit for the zero tables and the zero setup prefix only. For another setup
@@ -828,8 +830,12 @@ the probability that the verifier accepts and no proof with witnesses satisfies 
 most the Nightstream bound `FinalKey30.shapesBound` (Bounds above): for each shape,
 `(Q + 1)·(runCost + 1622923/(4096·q²) + (1179 + B_1 + B_2 + B_3)/q²) +
 (Q + 1)·(1190 + B_1 + B_2 + B_3)/budget + breakChance`. Lean gives no bound on `breakChance`, the
-probability that the extractor returns a solution of Module-SIS (`[MSIS]`). `drawn`: the
-hypotheses `FinalKey30.Opening.Drawn` on the opening of each shape. `shared`: for each shape,
+probability that the extractor returns a solution of Module-SIS (`[MSIS]`). The verifier keys are
+those of the honest preprocessing: the key commitment and the commitment of the setup prefix are
+the outputs of the Lean commitment algorithm (`FinalKey30.Opening.keyCommit`,
+`Spec.Compression.Akita.Key30.Tower.preprocessed`), and no result compares them with the bytes
+of `key30.vk`. `drawn`: the hypotheses `FinalKey30.Opening.Drawn` on the stages and the slots of
+the opening of each shape. `shared`: for each shape,
 the matrices `A`, `B` and `D` of the root are the views of the setup prefix (Akita (35)), so Lean
 proves the split (132) of the public weight of the root. -/
 theorem key30_verifier_sound
@@ -888,7 +894,8 @@ theorem key30_verifier_sound
 
 /-- The final verifier with the Akita openings of `crates/ns-compress/artifacts/key30.aks`
 against a false history: `Claims.Final.history_sound` in the game with Akita openings (Akita
-Theorem 10.17 with Section 9). The model and the verifier are those of `key30_verifier_sound`.
+Theorem 10.17 with Section 9). The model, the verifier and its keys of the honest preprocessing
+are those of `key30_verifier_sound`: no result compares the keys with the bytes of `key30.vk`.
 For each prover with at most `Q` queries, the probability that the verifier accepts
 `(i, z0, zi)` and no `i` valid steps lead from `z0` to `zi` is at most `FinalKey30.shapesBound`
 plus `IvcSecurity.walkBound` under `[HN-A1]`. `depthBound`: the prover controls the iteration of
@@ -981,7 +988,9 @@ theorem key30_history_sound
 with the Akita openings of `crates/ns-compress/artifacts/key30.aks`. The probability that the
 final verifier accepts and the witnesses that the reverse extractor returns are not a history of
 the accepted statement is at most `FinalKey30.shapesBound` plus `IvcSecurity.walkBound` under
-`[HN-A1]`. `depthBound` is that of `key30_history_sound`. Lean gives no bound on the term
+`[HN-A1]`. The verifier keys are those of the honest preprocessing of `key30_verifier_sound`, and
+no result compares them with the bytes of `key30.vk`. `depthBound` is that of
+`key30_history_sound`. Lean gives no bound on the term
 `breakChance` of `shapesBound` (`[MSIS]`). -/
 theorem key30_history_knowledge
     {logicalWidth : ℕ}
@@ -1077,8 +1086,9 @@ theorem key30_history_knowledge
 
 /-- The memory verifier with the Akita openings of `crates/ns-compress/artifacts/key30.aks`
 against a false memory statement: `Claims.Final.memory_sound` in the game with Akita openings
-(Akita Theorem 10.17 with Section 9). The model and the verifier are those of
-`key30_verifier_sound`. The prover names a memory statement with the law `claim` for each table
+(Akita Theorem 10.17 with Section 9). The model, the verifier and its keys of the honest
+preprocessing are those of `key30_verifier_sound`: no result compares the keys with the bytes of
+`key30.vk`. The prover names a memory statement with the law `claim` for each table
 of the oracle. Over the walk's `S_max · N` stages, the probability that the verifier accepts
 `(i, z0, zi)`, the checks of SPEC.md Algorithm 8 hold, and the decoded history does not attest
 the memory statement is at most `FinalKey30.shapesBound` plus the terms of
@@ -1330,8 +1340,9 @@ extractor that is a solution of Module-SIS (`solved`): for the key commitment, o
 `R_bind` of the opening. A witness of `R_bind` of the level 1 has also the solution of Akita
 Lemma 9.1 for the commitment of the setup prefix. Then a matrix of the opening has a solution
 that gives a solution of an instance of the list, at the bound that the file prices. The radius
-of the reduction for the key commitment is `η_A = 16642998148` of the key group. Lean does not
-prove that an instance is hard (`[MSIS]`). -/
+of the reduction for the key commitment is `η_A = 16642998148` of the key group, and its
+decommitment `FinalKey30.Opening.honest` is the output of the Lean commitment algorithm. Lean does
+not prove that an instance is hard (`[MSIS]`). -/
 theorem key30_instances
     {logicalWidth : ℕ}
     {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
@@ -1385,7 +1396,8 @@ theorem key30_instances
                             o.tower.terminal.matrix o.tower.terminal.weight o.tower.terminal.bound)}
     (solved : FinalAkita.Solved
           (FinalKey30.Opening.body setup packageWidths step control read head o shared) o.tower.key
-          o.honest (((Akita.Key30.root o.row).fold 0).innerBound ((Akita.Key30.root o.row).shape 0)) out) :
+          (FinalKey30.Opening.honest setup o)
+          (((Akita.Key30.root o.row).fold 0).innerBound ((Akita.Key30.root o.row).shape 0)) out) :
     Akita.Key30.Reduced Akita.Key30.instances o.tower.key o.tower.openKey o.tower.key₁ o.tower.openKey₁
       o.tower.key₂ o.tower.openKey₂ o.tower.key₃ o.tower.openKey₃ o.tower.key₄ o.tower.openKey₄
       o.tower.key₅ o.tower.openKey₅ o.tower.key₆ o.tower.openKey₆ o.tower.terminal.matrix :=
@@ -1462,7 +1474,8 @@ theorem key30_instances_shared
                             o.tower.terminal.matrix o.tower.terminal.weight o.tower.terminal.bound)}
     (solved : FinalAkita.Solved
           (FinalKey30.Opening.body setup packageWidths step control read head o shared) o.tower.key
-          o.honest (((Akita.Key30.root o.row).fold 0).innerBound ((Akita.Key30.root o.row).shape 0)) out) :
+          (FinalKey30.Opening.honest setup o)
+          (((Akita.Key30.root o.row).fold 0).innerBound ((Akita.Key30.root o.row).shape 0)) out) :
     Akita.Setup.Solved (Akita.Key30.views o.row) S :=
   @NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.reduced_shared logicalWidth publicFits mode
     setup packageWidths step control Wire Coord total read head fintypeCoord decidableEqCoord o shared N

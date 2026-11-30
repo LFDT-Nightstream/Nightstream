@@ -295,8 +295,14 @@ binding alone. The result is for a key commitment that is the output of
 shows that the pinned key holds this output. No claim takes the knowledge
 soundness of the opening as a premise: the claims of
 `Claims.AkitaKey30` prove the extraction under their hypotheses. For
-`key30.aks`, the offloading of the setup prefix rests on the open hypothesis
-`registered` (Akita Lemma 9.1). The verifier never reads the polynomial
+`key30.aks`, the claims of the final verifier are for the honest
+preprocessing (Akita Lemma 9.1): the key commitment and the commitment of the
+setup prefix are outputs of `Spec.Compression.Akita.commit`
+(`Export.BoundedDepth.FinalKey30.Opening.keyCommit`,
+`Spec.Compression.Akita.Key30.Tower.preprocessed`), so the certified
+decommitment of the key commitment and the premise `registered` of Lemma 9.1
+are theorems there. The claims of the opening keep the open hypothesis
+`registered`. The verifier never reads the polynomial
 ([security model](../formal/nightstream-fprime/SECURITY_MODEL.md), adversary
 6 and trust item 7).
 
@@ -1280,8 +1286,10 @@ probability `1/q²` are theorems.
 The limits are these. The matrices of the root are the views of the setup
 prefix by the hypothesis `shared`, and from it Lean proves the split of the
 public weight of the root into the setup part. The commitment of the setup prefix in the
-verifier setup is the output of the Lean commitment algorithm by the hypothesis
-`registered`. The Lean verifier of
+verifier setup is the output of the Lean commitment algorithm: by the hypothesis
+`registered` for the claims of the opening, and by the definition of the honest
+preprocessing (`Spec.Compression.Akita.Key30.Tower.preprocessed`) for the claims
+of the final verifier. The Lean verifier of
 the opening accepts the honest proof for each setup prefix and each family of
 tables with the fit conditions of the honest prover
 (`Claims.AkitaKey30.key30_opening_accepts`). The fit conditions are a
@@ -1330,10 +1338,16 @@ the facts).
 - The claim. Decided: the results are claims, and each hypothesis has a class
   in the premise table. For `key30.aks`, the claims have the
   extraction and the composition as theorems under their hypotheses. The
-  rows `AkitaKey30/drawn.registered` and `AkitaKey30/drawn.registered.*` are open. The accepted count of the filtered families is a theorem (`Claims.Akita.kept`). The
+  row `AkitaKey30/drawn.registered` of the claims of the opening is open. The
+  claims of the final verifier are for the honest preprocessing of the verifier
+  keys, so the certified decommitment of the key commitment and the premise of
+  Akita Lemma 9.1 are theorems there
+  (`Export.BoundedDepth.FinalKey30.Opening.registered`,
+  `Spec.Compression.Akita.Key30.Tower.Staged.drawn`). No result compares these
+  keys with `crates/ns-compress/artifacts/key30.vk`. The accepted count of the filtered families is a theorem (`Claims.Akita.kept`). The
   conditions `Export.BoundedDepth.FinalKey30.Opening.Drawn` of the final
-  verifier, which hold the fold decoders of the code and the certified decommitment `registered` of
-  the key commitment, remain open. The `2^19` blocks of the key polynomial are of the class
+  verifier, which hold the fold decoders of the code, remain hypotheses of the
+  game. The `2^19` blocks of the key polynomial are of the class
   link (row `AkitaKey30/blocks`). The term `breakChance` is `[MSIS]`. The uniform table on message keys
   is `[KECCAK]`. The memory claim is
   `Claims.AkitaKey30.key30_memory_sound`.

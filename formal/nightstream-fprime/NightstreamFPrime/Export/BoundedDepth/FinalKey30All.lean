@@ -2,20 +2,26 @@ import NightstreamFPrime.Export.BoundedDepth.FinalKey30
 import NightstreamFPrime.Export.BoundedDepth.FinalMemory
 import NightstreamFPrime.Export.BoundedDepth.FinalShapes
 import NightstreamFPrime.Spec.Compression.Akita.Key30Instances
+import NightstreamFPrime.Spec.Compression.Akita.Key30Preprocessed
 
 /-! The final verifier over the Akita opening of the schedule file
 `crates/ns-compress/artifacts/key30.aks` for each claim shape and for the proof of zero steps,
 with the fold decoders of the pinned Akita code on the slots `Replay.CodeSlot K` (SPEC.md, Algorithm 10;
 `SECURITY_MODEL.md`, adversaries 4 and 6; Akita, ePrint 2026/1983, revision of 2026-11-23,
-Section 3.2, (23), Section 9 with Lemma 9.1, Definition 9.2 E1 and Theorem 10.17).
+Section 3.2, (23), Section 4.5, Section 9 with Lemma 9.1, Definition 9.2 E1 and Theorem 10.17).
 
 A finite family of claim shapes has one `Opening` for each shape. The row of the file, the layout
 of the argument, the zeros of the opening point of `V` and the key polynomial are functions of
 the shape. The bound is the sum of the bounds of the shapes.
 
-- `Opening` has the data of the Akita opening for one shape: the row of the file and the data
-  `Key30.Tower` of the opening. The hypothesis `shared` of each definition and theorem is
-  `Key30.Tower.Shared`: the matrices of the root are the views of the setup prefix (Akita (35)),
+- `Opening` has the data of the Akita opening for one shape: the row of the file, the
+  commitments of `W` and `V`, and the data `Key30.Tower` of the opening. The verifier keys are
+  those of the honest preprocessing (Akita Lemma 9.1): the key commitment `Opening.keyCommit` is
+  the output of the Lean commitment algorithm `commit` for the key polynomial `keyBase`, and the
+  tower of the verifier is `Key30.Tower.preprocessed`, whose commitment of the setup prefix is
+  the output of `commit` for the setup prefix. `Opening.honest` is the decommitment of
+  `Opening.keyCommit` with the factor 1. The hypothesis `shared` of each definition and theorem
+  is `Key30.Tower.Shared`: the matrices of the root are the views of the setup prefix (Akita (35)),
   and then Lean proves the split (132) of the public weight of the root. `Opening.accepts` is
   the verifier for it: the conditions `Compose.Ran` and the verifier `Key30.Tower.links` at the
   stage `Compose.root`, which is `Extract.offAccepts` of `FinalKey30.sound` for the decoders of
@@ -23,7 +29,10 @@ the shape. The bound is the sum of the bounds of the shapes.
 - `Opening.Drawn` has the hypotheses on an opening. It has no hypothesis on units, on `‖c‖_1`,
   on the operator bound or on the slot probability: the filter `TrigTable.codeAccepts` of the
   code accepts only elements with `‖c‖_mul,2 ≤ Γ` (`TrigTable.filtered_code`; Akita Appendix H,
-  Theorem H.1).
+  Theorem H.1). It has no hypothesis on the verifier keys: `Opening.registered` gives the
+  certified decommitment of the key commitment to the key polynomial, and
+  `Key30.Tower.Staged.drawn` gives the premise of Akita Lemma 9.1. No result compares these keys
+  with the bytes of `crates/ns-compress/artifacts/key30.vk`.
 - `Opening.proof` is the proof with witnesses that the table `W` of an output of the extractor
   gives, and `Opening.knowledge` bounds the event "the verifier accepts and `Verifies` rejects
   this proof".
@@ -73,24 +82,21 @@ variable {logicalWidth : Nat}
   {mode : Mode}
 
 /-- The data of the Akita opening of `key30.aks` for the final proofs of one claim shape. `row`
-is the row of the file, and `shape` has `pc` and the depths. `bound anchor g` is the commitment
-of the group `g` that a stage input fixes. `tower` has the keys, the claims, the coordinates of
-the fold challenges and the readers of the messages of the root, of the levels 1 to 6 and of the
-terminal, with the setup prefix and its commitment. `honest` is a certified decommitment of the
-key commitment, with the bounds `factorBound` and `sourceBound` of
-`FinalAkita.final_extract_sound`. The radius of the reduction for the key commitment is `η_A` of
-the key group of the row. -/
+is the row of the file, and `shape` has `pc` and the depths. `commitments anchor g` is the
+commitment of the group `g + 1`, `W` and then `V`, that a stage input fixes. `tower` has the
+keys, the claims, the coordinates of the fold challenges and the readers of the messages of the
+root, of the levels 1 to 6 and of the terminal, with the table `flat` of the setup prefix. The
+verifier reads the commitment of the setup prefix and its reference decommitment from
+`Key30.Tower.preprocessed`, not from the fields `registry` and `reference` of `tower`. -/
 structure Opening (logicalWidth : Nat)
     (publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
       RingCarrierLayout.carrierWidth logicalWidth) (Wire Coord : Type) (total : ℕ) where
   row : Key30.Row
   member : row ∈ Key30.rows
   shape : Claims logicalWidth publicFits
-  bound : Prefix Wire (Option Coord → CodeSlot K) total → (g : Fin 3) → ((Key30.root row).shape g).Payload
+  commitments : Prefix Wire (Option Coord → CodeSlot K) total → (g : Fin 2) →
+    ((Key30.root row).shape g.succ).Payload
   tower : Key30.Tower row member K Wire Coord total
-  honest : Certified ((Key30.root row).shape 0)
-  factorBound : ℕ
-  sourceBound : ℕ
 
 variable (setup : FinalVerifier.Setup mode logicalWidth publicFits) (packageWidths : Fin 2 → ℕ)
   (step : AppState → AppWitness → AppState) (control : AppState → AppWitness → Fin 2)
@@ -104,23 +110,42 @@ variable (o : Opening logicalWidth publicFits Wire Coord total) (shared : o.towe
 
 local notation "S₀" => laidSetup setup o.shape
 
-local notation "C" => compose S₀ packageWidths step control o.shape read head o.bound
+/-- The key commitment of the honest preprocessing and its decommitment (Akita Lemma 9.1 and
+Section 4.5): the output of the Lean commitment algorithm `commit` for the table `keyBase` of the
+key polynomial of the setup `laidSetup`, under the key of the group 0 of the root. -/
+noncomputable def Opening.keyCommit :
+    ((Key30.root o.row).shape 0).Payload × Decommitment ((Key30.root o.row).shape 0) :=
+  Compression.Akita.commit (o.tower.key 0) (keyBase (FinalVerifier.Setup.params S₀ o.shape))
+
+/-- The commitments of the groups that a stage input fixes: the key commitment
+`Opening.keyCommit` for the key polynomial, and `commitments` for `W` and `V`. -/
+noncomputable def Opening.bound (anchor : Prefix Wire (Option Coord → CodeSlot K) total) :
+    (g : Fin 3) → ((Key30.root o.row).shape g).Payload :=
+  Fin.cases (motive := fun g => ((Key30.root o.row).shape g).Payload) (o.keyCommit setup).1
+    (o.commitments anchor)
+
+/-- The decommitment of `Opening.keyCommit` with the factor 1 for each source block. -/
+noncomputable def Opening.honest : Certified ((Key30.root o.row).shape 0) :=
+  ⟨(o.keyCommit setup).2, fun _ => 1⟩
+
+local notation "C" => compose S₀ packageWidths step control o.shape read head (o.bound setup)
 
 local notation "vf" => FinalVerifier.Setup.verifier S₀ o.shape
 
 /-- The final verifier for the proofs with steps of the shape of `o` (SPEC.md Algorithm 10),
 under the setup `laidSetup`: the conditions `Compose.Ran` of the stages before the opening, and
-the verifier `Key30.Tower.links` of the opening with the batching root at the stage
-`Compose.root`. -/
+the verifier `Key30.Tower.links` of the opening `Key30.Tower.preprocessed` with the batching root
+at the stage `Compose.root`. -/
 def Opening.accepts (point : Prefix Wire (Option Coord → CodeSlot K) total) : Prop :=
   Compose.Ran C vf o.tower.commit o.tower.value o.tower.place point ∧
-    o.tower.links shared (Compose.read C) (Compose.root C vf) point
+    o.tower.preprocessed.links (o.tower.preprocessed_shared shared) (Compose.read C)
+      (Compose.root C vf) point
 
-/-- The checkpoint structure of the Akita opening of `o`: `Key30.Tower.body` under the verifier
-`Opening.accepts`. -/
+/-- The checkpoint structure of the Akita opening of `o`: `Key30.Tower.body` of
+`Key30.Tower.preprocessed` under the verifier `Opening.accepts`. -/
 noncomputable def Opening.body :=
-  o.tower.body shared (Compose.read C) (Compose.root C vf)
-    (o.accepts setup packageWidths step control read head shared)
+  o.tower.preprocessed.body (o.tower.preprocessed_shared shared) (Compose.read C)
+    (Compose.root C vf) (o.accepts setup packageWidths step control read head shared)
 
 local notation "whole" =>
   Compose.chain C vf (Opening.accepts setup packageWidths step control read head o shared)
@@ -130,29 +155,39 @@ local notation "whole" =>
 /-- The hypotheses on the Akita opening of `o`, whose decoders are the decoders of the code of
 the sparse challenge families of the Akita code. `laid`: the shape passes the layout of step 5
 (SPEC.md Algorithm 10). `row`: `W` has the count of variables of the row of `o`. `early`: the
-commitments of the key polynomial and of `W` are fixed by the first message. `opening`: the
-hypotheses `Key30.Tower.Drawn` of the opening at the stage `Compose.root`. `registered` and
-`covers` are those of `FinalAkita.final_extract_sound`. -/
+commitment of `W` is fixed by the first message. `opening`: the hypotheses
+`Key30.Tower.Staged` of the opening `Key30.Tower.preprocessed` at the stage `Compose.root`. -/
 structure Opening.Drawn : Prop where
   laid : setup.Laid o.shape
   row : (FinalVerifier.Setup.params S₀ o.shape).witnessVars = o.row.vars
-  early : ∀ anchor g, g ≠ 2 → o.bound anchor g = o.bound (anchor.take 0) g
-  opening : o.tower.Drawn shared (Compose.read C) (Compose.root C vf)
-  registered : ∀ anchor, o.honest.Opens o.factorBound o.sourceBound (o.tower.key 0)
-    (o.bound anchor 0) (keyBase (FinalVerifier.Setup.params S₀ o.shape))
-  covers : o.factorBound * ((Key30.root o.row).fold 0).sourceBound ((Key30.root o.row).shape 0) +
-    2 * Key30.mass 0 * o.sourceBound ≤
-      ((Key30.root o.row).fold 0).innerBound ((Key30.root o.row).shape 0)
+  early : ∀ anchor, o.commitments anchor 0 = o.commitments (anchor.take 0) 0
+  opening : o.tower.preprocessed.Staged (o.tower.preprocessed_shared shared) (Compose.read C)
+    (Compose.root C vf)
 
-/-- The condition `covers` of `Opening.Drawn` holds for each row, the factor bound 1, the source
-bound `b/2` of the key group and `ω = 31`: the norm `β̄_∞ + κ̄_1·b/2 = 136249343` is at most
-`η_A = 16642998148` (`Descriptor.key30_covers`). -/
+/-- The condition `covers` of `FinalAkita.final_extract_sound` holds for each row, the factor
+bound 1, the source bound `b/2` of the key group and `ω = 31`: the norm
+`β̄_∞ + κ̄_1·b/2 = 136249343` is at most `η_A = 16642998148` (`Descriptor.key30_covers`). -/
 theorem covers_one (r : Key30.Row) :
     1 * ((Key30.root r).fold 0).sourceBound ((Key30.root r).shape 0) +
         2 * Key30.mass 0 * (((Key30.root r).shape 0).sourceBase / 2) ≤
       ((Key30.root r).fold 0).innerBound ((Key30.root r).shape 0) := by
   rw [Nat.one_mul]
   exact Descriptor.key30_covers
+
+omit [Fintype Coord] [DecidableEq Coord] [Nonempty Coord] in
+/-- The condition `registered` of `FinalAkita.final_extract_sound` for the honest preprocessing:
+`Opening.honest` is a certified decommitment of the key commitment `Opening.keyCommit` to the key
+polynomial, with the factor bound 1 and the source bound `b/2` (`commit_certified`). The point
+of the key polynomial has 30 coordinates under `Use` (`key30_points`), so the table of the key
+polynomial is the padded table of the key group (`Key30.pad_keyBase`). -/
+theorem Opening.registered (use : Use S₀ o.shape o.row) :
+    (o.honest setup).Opens 1 (((Key30.root o.row).shape 0).sourceBase / 2) (o.tower.key 0)
+      (o.keyCommit setup).1 (keyBase (FinalVerifier.Setup.params S₀ o.shape)) := by
+  obtain ⟨vars, -, -, -⟩ := key30_points S₀ o.shape use
+  have opens := commit_certified (Key30.honest.1 o.row o.member 0) (o.tower.key 0)
+    (keyBase (FinalVerifier.Setup.params S₀ o.shape)) le_rfl le_rfl
+  rw [Key30.pad_keyBase (FinalVerifier.laid_facts S₀ use.laid).2.2.2.1 vars] at opens
+  exact opens
 
 variable (prover : OracleComp (Address Wire total) (Option Coord → CodeSlot K) (ℕ → Wire))
 
@@ -176,10 +211,10 @@ variable [Finite Wire]
 (`FinalAkita.breakChance`): for the key commitment, for a matrix of a group, of a level, or for
 `A_term`. -/
 noncomputable def Opening.breakChance (budget : ℕ) : ℝ :=
-  FinalAkita.breakChance S₀ packageWidths step control o.shape read head o.bound
+  FinalAkita.breakChance S₀ packageWidths step control o.shape read head (o.bound setup)
     (o.accepts setup packageWidths step control read head shared)
     (o.body setup packageWidths step control read head shared) o.tower.key o.tower.openKey
-    Key30.mass Sum.inl prover o.honest
+    Key30.mass Sum.inl prover (o.honest setup)
     (((Key30.root o.row).fold 0).innerBound ((Key30.root o.row).shape 0)) budget
 
 /-- The bound of the final verifier for the shape of `o`:
@@ -231,10 +266,17 @@ theorem Opening.knowledge (premises : Premises setup packageWidths)
       Nat.succ_le_succ mode.slots_le
     have lookups : (FinalVerifier.Setup.params S₀ o.shape).lookups = 4 := rfl
     omega
-  have composed := compose_sized S₀ packageWidths step control o.shape read head o.bound
-    ⟨premises.represents, premises.support⟩ use.laid lookupsFit challengesFit cube
-    drawn.early drawn.opening.fits
-  obtain ⟨error, later, small⟩ := Key30.Tower.suffix drawn.opening slots
+  have early : ∀ anchor g, g ≠ 2 → o.bound setup anchor g = o.bound setup (anchor.take 0) g := by
+    intro anchor g other
+    fin_cases g
+    · rfl
+    · exact drawn.early anchor
+    · exact absurd rfl other
+  have opening := drawn.opening.drawn
+  have composed := compose_sized S₀ packageWidths step control o.shape read head (o.bound setup)
+    ⟨premises.represents, premises.support⟩ use.laid lookupsFit challengesFit cube early
+    opening.fits
+  obtain ⟨error, later, small⟩ := Key30.Tower.suffix opening slots
     (accept := o.accepts setup packageWidths step control read head shared)
     fun _ accepted => accepted.2
   have later : Tier.Suffix (o.accepts setup packageWidths step control read head shared)
@@ -244,11 +286,14 @@ theorem Opening.knowledge (premises : Premises setup packageWidths)
       (o.body setup packageWidths step control read head shared) error
       (1188 + o.row.blocks₁ + o.row.blocks₂ + o.row.blocks₃)
       (1813708800 * ((129 + o.row.blocks₁) * (o.row.blocks₂ + 1) * (o.row.blocks₃ + 1))) := later
-  have suffix := final_suffix S₀ packageWidths step control o.shape read head o.bound Sum.inl
-    composed (fun _ accepted => accepted.1) (fun _ found => found) later
-  have missed := final_extraction_le S₀ packageWidths step control o.shape read head o.bound
-    Sum.inl prover composed (fun _ accepted => accepted.1) (fun _ found => found) later bounded
-    positive
+  have suffix := final_suffix S₀ packageWidths step control o.shape read head (o.bound setup)
+    (body := o.body setup packageWidths step control read head shared) (key := o.tower.key)
+    (openKey := o.tower.openKey) Sum.inl composed (fun _ accepted => accepted.1)
+    (fun _ found => found) later
+  have missed := final_extraction_le S₀ packageWidths step control o.shape read head
+    (o.bound setup) (body := o.body setup packageWidths step control read head shared)
+    (key := o.tower.key) (openKey := o.tower.openKey) Sum.inl prover composed
+    (fun _ accepted => accepted.1) (fun _ found => found) later bounded positive
   refine le_trans ?_ (add_le_add (missed.trans (add_le_add (mul_le_mul_of_nonneg_left
     (add_le_add le_rfl small) (by positivity)) le_rfl)) le_rfl)
   unfold Opening.breakChance FinalAkita.breakChance
@@ -267,7 +312,7 @@ theorem Opening.knowledge (premises : Premises setup packageWidths)
         Checkpoint.extract whole prover budget table tape = none) ∨
       ∃ out, Checkpoint.extract whole prover budget table tape = some out ∧
         Solved (o.body setup packageWidths step control read head shared) o.tower.key
-          o.honest (((Key30.root o.row).fold 0).innerBound ((Key30.root o.row).shape 0))
+          (o.honest setup) (((Key30.root o.row).fold 0).innerBound ((Key30.root o.row).shape 0))
           out := by
     rintro ⟨accepted, refuted⟩
     rw [played_first] at refuted
@@ -277,8 +322,8 @@ theorem Opening.knowledge (premises : Premises setup packageWidths)
     · refine Or.inr ⟨out, rfl, ?_⟩
       obtain ⟨-, extracted⟩ := suffix.extract_sound rfl prover budget table tape out result
       rcases out with certificate | broken
-      · rcases Compose.Extracted.relation_or_collision extracted (drawn.registered _)
-          drawn.covers with good | collision
+      · rcases Compose.Extracted.relation_or_collision extracted (o.registered setup use)
+          (covers_one o.row) with good | collision
         · refine absurd ?_ refuted
           unfold Opening.proof
           rw [result]
@@ -299,7 +344,7 @@ The radius of the reduction for the key commitment is `η_A` of the key group. -
 theorem Opening.reduced
     {out : _ ⊕ _}
     (solved : Solved (o.body setup packageWidths step control read head shared) o.tower.key
-      o.honest (((Key30.root o.row).fold 0).innerBound ((Key30.root o.row).shape 0))
+      (o.honest setup) (((Key30.root o.row).fold 0).innerBound ((Key30.root o.row).shape 0))
       out) :
     Key30.Reduced Key30.instances o.tower.key o.tower.openKey o.tower.key₁ o.tower.openKey₁
       o.tower.key₂ o.tower.openKey₂ o.tower.key₃ o.tower.openKey₃ o.tower.key₄ o.tower.openKey₄
@@ -321,7 +366,7 @@ theorem Opening.reduced_shared {N : ℕ} {S : Fin N → Zq}
       o.tower.key₅ o.tower.openKey₅ o.tower.key₆ o.tower.openKey₆ o.tower.terminal.matrix)
     {out : _ ⊕ _}
     (solved : Solved (o.body setup packageWidths step control read head shared) o.tower.key
-      o.honest (((Key30.root o.row).fold 0).innerBound ((Key30.root o.row).shape 0))
+      (o.honest setup) (((Key30.root o.row).fold 0).innerBound ((Key30.root o.row).shape 0))
       out) :
     Setup.Solved (Key30.views o.row) S := by
   rcases out with certificate | brk

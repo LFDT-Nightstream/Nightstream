@@ -6,7 +6,8 @@ import NightstreamFPrime.Claims.AkitaKey30
 of the shared setup and the split (132) of the public weight (`SetupView`,
 `Extract/SetupWeight`), the group of the setup prefix and the offloaded step of the suffix
 (`Extract/Groups`), the suffix of the opening with an offloaded root (`Extract/OffTower`,
-`Key30Tower`), the opening with the decoders of the code (`Key30Opening`), the instances of Module-SIS
+`Key30Tower`), the opening with the decoders of the code (`Key30Opening`), its honest
+preprocessing (`Key30Preprocessed`), the instances of Module-SIS
 (`Key30Instances`), the final verifier over the opening (`Export/BoundedDepth/FinalKey30`), and
 the final verifier for each claim shape, against a false history and against a false memory
 statement (`Export/BoundedDepth/FinalShapes`, `FinalMemory`, `FinalKey30All`), and the claims
@@ -129,6 +130,11 @@ statement (`Export/BoundedDepth/FinalShapes`, `FinalMemory`, `FinalKey30All`), a
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Tower.extract_sound
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Tower.extraction_le
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Tower.extraction_spread_le
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Tower.preprocessed
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.prefix_pad
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Tower.preprocessed_shared
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Tower.Staged.drawn
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.pad_keyBase
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.views_covered
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.instances_exact
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.reduced
@@ -156,6 +162,9 @@ statement (`Export/BoundedDepth/FinalShapes`, `FinalMemory`, `FinalKey30All`), a
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.knowledge
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.reduced
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.covers_one
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.keyCommit
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.honest
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.registered
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.reduced_shared
 #audit_axioms NightstreamFPrime.Claims.AkitaKey30.key30_instances_shared
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.verifier_sound_drawn

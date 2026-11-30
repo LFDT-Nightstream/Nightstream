@@ -107,6 +107,7 @@ import NightstreamFPrime.Spec.Compression.Akita.CommonComplete
 import NightstreamFPrime.Spec.Compression.Akita.Key30Complete
 import NightstreamFPrime.Spec.Compression.Akita.Key30Root
 import NightstreamFPrime.Spec.Compression.Akita.Key30Accept
+import NightstreamFPrime.Spec.Compression.Akita.Key30Preprocessed
 import NightstreamFPrime.Spec.Compression.Akita.ResponseTail
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Nonce
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Present

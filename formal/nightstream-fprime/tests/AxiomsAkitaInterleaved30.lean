@@ -1,0 +1,45 @@
+import tests.AxiomAudit
+import NightstreamFPrime.Export.BoundedDepth.FinalKey30Interleaved
+import NightstreamFPrime.Export.BoundedDepth.FinalKey30InterleavedLaw
+
+/-! Axiom audits for the interleaved adversary of the join of the byte verifier with the final
+verifier over `key30.aks`, its session bytes, the term of its session oracle
+(`Export/BoundedDepth/FinalKey30Interleaved.lean`) and the law of its joint recording prover
+(`Export/BoundedDepth/FinalKey30InterleavedLaw.lean`). -/
+
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Interleaved.eval_sessionRun
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Interleaved.Bound.sessionRun
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.eval_withDigests
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.withDigests_bound
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Interleaved.four_bound
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionArray_data
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionArray_lanes
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionArray_session
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionArray_injective
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionArray_size
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.length_sessionValues
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionValues_eq
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionPositions_inl
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionPositions_inr
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.length_sessionPositions
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.card_lanes
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.pointOf_address
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionGame_eval
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionGame_bound
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.session_bad_le
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.normalNote_eq
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.viewAt_joinAddress
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.normalNote_stagePage30
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.expect_sum_prod
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Interleaved.eval_toRun
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.eval_liftRun
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.eval_ofComp
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.address_prefixOf
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.sessionEntry_mem
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.jointResolve_local
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.jointDeps_closed
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.jointPhi_fibres
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.normalNote_stagePage30_of
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.jointResolve_back
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.jointGame_eval
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.interleaved_law

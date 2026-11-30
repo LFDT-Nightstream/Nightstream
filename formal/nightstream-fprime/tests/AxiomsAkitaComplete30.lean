@@ -6,6 +6,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Levels
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Range
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Root
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.CompletePlaced
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Placed
 
 /-! Axiom audits for the byte-level completeness of the byte verifier of `key30.aks`: the counter
 of the replay and the messages that it reads from the bytes of honest data
@@ -13,7 +15,9 @@ of the replay and the messages that it reads from the bytes of honest data
 (`Replay/Complete30Terminal.lean`), at the levels 1 to 6 (`Replay/Complete30Levels.lean`), at
 the range checks and `stage3.end` (`Replay/Complete30Range.lean`) and at the root fold
 (`Replay/Complete30Root.lean`), and its assembly with the acceptance of the bytes of placed data
-by `verifyOpen` (`Replay/Complete30.lean`). -/
+by `verifyOpen` (`Replay/Complete30.lean`), the placed data of the decoded messages
+(`Replay/CompletePlaced.lean`) and the hypotheses of this acceptance for each accepted proof
+(`Replay/Complete30Placed.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reads_take_zipIdx
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_next
@@ -77,3 +81,17 @@ by `verifyOpen` (`Replay/Complete30.lean`). -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_accept_of_tower30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_iff_tower30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyOpen_accept_of_tower30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.nonceOk
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.NoncesOk
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.lebLength_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.messageOf_of_fits
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.place_of_fitsFrom
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.readers_index
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.step_nonceOk
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.noncesOk_of_replay
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.placed_of_decode
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.placed_of_replay
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.PlacedAccepts30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyOpen_placed30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyOpen_accept_iff_placed30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.placedAccepts30_iff

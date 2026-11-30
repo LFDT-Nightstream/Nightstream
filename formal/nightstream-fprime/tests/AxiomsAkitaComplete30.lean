@@ -3,11 +3,17 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.CompleteCount
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Works
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Terminal
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Levels
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Range
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Root
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30
 
 /-! Axiom audits for the byte-level completeness of the byte verifier of `key30.aks`: the counter
 of the replay and the messages that it reads from the bytes of honest data
 (`Replay/CompleteCount.lean`), and theorem B "←" at the works (`Replay/Complete30Works.lean`), at the terminal
-(`Replay/Complete30Terminal.lean`) and at the levels 1 to 6 (`Replay/Complete30Levels.lean`). -/
+(`Replay/Complete30Terminal.lean`), at the levels 1 to 6 (`Replay/Complete30Levels.lean`), at
+the range checks and `stage3.end` (`Replay/Complete30Range.lean`) and at the root fold
+(`Replay/Complete30Root.lean`), and its assembly with the acceptance of the bytes of placed data
+by `verifyOpen` (`Replay/Complete30.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reads_take_zipIdx
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_next
@@ -51,3 +57,23 @@ of the replay and the messages that it reads from the bytes of honest data
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.level30_ok₁₂
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stepOk_of_model
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.level30_ok₃₆
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.levelCap30_w26
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.levelCap30_w27
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.rangeFrees30_w26
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.rangeFrees30_w27
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.checks30_w26
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.checks30_w27
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.range30_facts
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.checks30_lists
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.range30_ok
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.model30_draws6
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.early30_ok
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.offloadRun_foldRun
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.offloadRunIn_foldRunIn
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.offload_ok_of_runs
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.model30_level0
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.level30_ok₀
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.checks30_of_accepts
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_accept_of_tower30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_iff_tower30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyOpen_accept_of_tower30

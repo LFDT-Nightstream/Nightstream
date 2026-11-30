@@ -272,6 +272,12 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.WeightPackingBatchReplay
 import NightstreamFPrime.Spec.Compression.Akita.Replay.WeightPackingBatchLevel
 import NightstreamFPrime.Spec.Compression.Akita.Replay.WeightPackingBatchFold
 import NightstreamFPrime.Spec.Compression.Akita.Replay.WeightPackingBatchOffload
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Encode
+import NightstreamFPrime.Spec.Compression.Akita.Replay.EncodeProof
+import NightstreamFPrime.Spec.Compression.Akita.Replay.EncodeGolomb
+import NightstreamFPrime.Spec.Compression.Akita.Replay.EncodeFit
+import NightstreamFPrime.Spec.Compression.Akita.Replay.EncodePlace
+import NightstreamFPrime.Spec.Compression.Akita.Replay.EncodeCanonical
 
 /-! The soundness of the compression argument over Akita (Rust `ns-compress`, SPEC.md section 6): a
 public-coin game with bad sets and its state-restoration bound, and the honest prover of a game

@@ -1,6 +1,7 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Members30
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30Sound
+import NightstreamFPrime.Export.BoundedDepth.FinalKey30Bytes
 
 /-! Axiom audits for the members of the recording prover for a family of statements with distinct
 sessions, the instance for a row of `key30.aks` (`Replay/Members30.lean`), and the law of the
@@ -22,3 +23,46 @@ joined table of the final verifier (`Export/BoundedDepth/FinalKey30Sound.lean`).
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.overlayOn_outside
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.expect_extendOn
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.expect_graft
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinAddress_rank
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinAddress_trim_below
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinAddress_trim_above
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinAddress_inj
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.resolveAt_stageKeys
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.agreeOn_absorbs
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.page30_zero
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.stageKeys30_eq
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinAddress_injOn30
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinAddress_outside
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.settle_congr
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.position_last
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.rest_take_succ
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Segment.game_last
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.ran_of_root
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.run_andThen
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.queries_andThen
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.run_relabel
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.queries_relabel
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.QueryBound.relabel
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.path_rest_succ
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.path_entry
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.path_take
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.path_eq_take
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinPoint_walk
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinProver_run
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinProver_queries
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinPrefix_rest
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.played_joinProver
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinProver_spread
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.readings30_replies
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinPrefix_wire
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.joinPrefix_drop
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.finalRoot_pos
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.final_bytes_join
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.reads_agree
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.simulateDeps_agree
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.oracleDeps_agree
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.seen_agree
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.bad_agree
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.extraction_spread
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.bytes_bad_le
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.key30_final_bytes_sound

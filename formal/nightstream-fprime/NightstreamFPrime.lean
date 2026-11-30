@@ -46,6 +46,7 @@ import NightstreamFPrime.Export.BoundedDepth.FinalKey30
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30All
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30Join
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30Sound
+import NightstreamFPrime.Export.BoundedDepth.FinalKey30Bytes
 import NightstreamFPrime.Export.BoundedDepth.FinalMemory
 import NightstreamFPrime.Export.BoundedDepth.FinalSplit
 import NightstreamFPrime.Export.BoundedDepth.FinalVerifier

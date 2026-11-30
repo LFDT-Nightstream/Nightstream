@@ -448,30 +448,30 @@ decision.
   after the permutation of the last absorb
   (`crates/ns-compress/src/transcript.rs`, `session`;
   `crates/neo-transcript/src/poseidon2.rs`, `state_prefix_v1_2`). So two Lean
-  keys are one state of the code when the session values collide. The Lean
-  bounds have no term for this event. For the code, each bound of a final
-  verifier claim (`Claims.AkitaKey30.key30_verifier_sound`,
-  `key30_history_sound`, `key30_history_knowledge`, `key30_memory_sound`, and
-  `Claims.Shipped.verify_final_sound`) gets the term
-  `(C(Q_P + 1, 2) + (Q + 587)·(Q_P + 1)) / q^4`, with `Q_P` the evaluations of
-  the Poseidon2 sponge and `Q` the queries of the Akita transcript by the
-  adversary, one more evaluation and 587 more queries for the verifier (the
-  count of `Spec.Compression.Akita.Digest.Run.closed_bad_le` for a digest),
-  and `q^4 > 2^255.99`: a collision of two session values, or a session value
-  that an earlier Akita query has. This term is for a session value that is a
-  uniform function of the absorbed transcript (`[SPONGE]` under `[P2-PERM]`,
-  whose conditions for the compression transcript are open). It is not a Lean
-  theorem: a proof needs a model with two oracles and a key that is not an
-  injective function of the messages, and `Spec.Checkpoint.Protocol` has the
-  law `address_rebuild`, which such a key does not satisfy. The sponge of the
-  code absorbs only the SHA3-256 digest of each commitment, so only the
-  session binds a statement that the adversary selects after its sponge
-  queries (`Claims.AkitaSound30.key30_verify_sound_family`). The bounds of
-  `Claims.AkitaJoin30` with the byte verifier are for a sequential adversary:
-  it fixes the prefix of the argument with at most `Q_T` queries, and only
-  then queries the Keccak sponge and the digest function. They have the count
-  `max (Q_T + 1) (Q + 587)` and no session term. The term above is for an
-  adversary that interleaves the two transcripts, which no Lean result covers.
+  keys are one state of the code when the session values collide. The bounds
+  of the final verifier claims (`Claims.AkitaKey30.key30_verifier_sound`,
+  `key30_history_sound`, `key30_history_knowledge`, `key30_memory_sound`,
+  `Claims.Shipped.verify_final_sound`) have no term for this event. For the
+  code, each gets `(C(Q_P + 1, 2) + (Q + 587)·(Q_P + 1)) / q^4`, with `Q_P`
+  the evaluations of the Poseidon2 sponge and `Q` the queries of the Akita
+  transcript by the adversary, one more evaluation and 587 more queries for
+  the verifier (the count of `Spec.Compression.Akita.Digest.Run.closed_bad_le`
+  for a digest), and `q^4 > 2^255.99`: a collision of two session values, or a
+  session value that an earlier Akita query has. The sponge of the code
+  absorbs only the SHA3-256 digest of each commitment, so only the session
+  binds a statement that the adversary selects after its sponge queries
+  (`Claims.AkitaSound30.key30_verify_sound_family`). The bounds of
+  `Claims.AkitaJoin30` are for a sequential adversary, which fixes the prefix
+  before its sponge and digest queries, and have no session term. For an
+  adversary that interleaves the two transcripts, Lean proves this term in the
+  bound of `Claims.AkitaInterleaved30.key30_final_interleaved_knowledge`, for
+  a uniform session oracle `H` at the view of the prefix that the Poseidon2
+  transcript absorbs (`Export.BoundedDepth.FinalKey30.viewAt`). Its count
+  `Q_T + Q + s₀ + 587` and its digest term are weaker than those of
+  `Claims.AkitaJoin30` (section "The results for `key30.aks`"). `H` is the
+  reading of `[SPONGE]` under `[P2-PERM]`, whose conditions for the
+  compression transcript are open, and no theorem joins `H` to
+  `Export.BoundedDepth.CompressionSponge.finalState`.
 - (b) The verifier `towerAccepts` is not the verifier of the pinned code. The
   difference of the norm check is removed: at the squared-norm levels the norm
   sum (85) is in the last sum-check of the range tree with the coefficient
@@ -1205,7 +1205,7 @@ decision.
   shapes, `endsFit` and the fold of each end check are theorems for each plan
   of the layout of a row (`Spec.Compression.Akita.Replay.script30`). The last terminal blocks are preimages of the proof digests
   (difference (b)). Lean does not prove the converse of the join: no theorem states that a transcript that the opening verifier accepts gives bytes that the byte verifier accepts.
-  The join to the final verifier is pointwise (`Claims.AkitaJoin30.key30_final_bytes_presents`): for a transcript of one claim shape that has the stages before the batching root and passes the checks before the opening, when `Spec.Compression.Akita.Replay.runProof` accepts bytes for the public input `Spec.Compression.Akita.Replay.pubOf30` of the transcript, the opening check `Export.BoundedDepth.FinalKey30.Opening.accepts` of the final verifier accepts a transcript with the same stages before the batching root. The proof moves the stages of the byte verifier to the stage of the batching root (`Spec.Compression.Akita.Key30.noteTower_links_shift`). The limits are in `SPEC.md` section 9: the join has no probability; it is for `runProof`, not for `verifyProof`, because Lean does not prove `Public.shaped` for `pubOf30`; it is for one wire type and one reader; the session is a free function; the commitment bytes of `pubOf30` are the Lean encoding (`Spec.Compression.Akita.Replay.commitBytes30`), and no result compares it with `write_group` of the code (`akita-types/src/proof/commitment.rs`); and the premise of Akita Lemma 9.1 is open. The bounds of the final verifier with the byte verifier (`Claims.AkitaJoin30.key30_final_bytes_sound_real`, `Claims.AkitaJoin30.key30_final_bytes_knowledge_real`, `Claims.AkitaJoin30.key30_final_bytes_uniform_real`) are for a sequential adversary in the real experiment (difference (a)), with the byte verifier `Spec.Compression.Akita.Replay.verifyOpen` on a setup array and no form for the seed. The first term of each right side is a probability in the recording prover, not a small term, so the knowledge form is the statement to use. The count `max (Q_T + 1) (Q + 587)` also multiplies `runCost`, the errors of the compression argument, which a count for each stage would remove. The joined message at the batching root has the first Akita page and the cells of the last compression message, which are separate byte strings in `ns-compress`. `SPEC.md` section 9 gives the other limits.
+  The join to the final verifier is pointwise (`Claims.AkitaJoin30.key30_final_bytes_presents`): for a transcript of one claim shape that has the stages before the batching root and passes the checks before the opening, when `Spec.Compression.Akita.Replay.runProof` accepts bytes for the public input `Spec.Compression.Akita.Replay.pubOf30` of the transcript, the opening check `Export.BoundedDepth.FinalKey30.Opening.accepts` of the final verifier accepts a transcript with the same stages before the batching root. The proof moves the stages of the byte verifier to the stage of the batching root (`Spec.Compression.Akita.Key30.noteTower_links_shift`). The limits are in `SPEC.md` section 9: the join has no probability; it is for `runProof`, not for `verifyProof`, because Lean does not prove `Public.shaped` for `pubOf30`; it is for one wire type and one reader; the session is a free function; the commitment bytes of `pubOf30` are the Lean encoding (`Spec.Compression.Akita.Replay.commitBytes30`), and no result compares it with `write_group` of the code (`akita-types/src/proof/commitment.rs`); and the premise of Akita Lemma 9.1 is open. The bounds of the final verifier with the byte verifier (`Claims.AkitaJoin30.key30_final_bytes_sound_real`, `Claims.AkitaJoin30.key30_final_bytes_knowledge_real`, `Claims.AkitaJoin30.key30_final_bytes_uniform_real`) are for a sequential adversary in the real experiment (difference (a)), with the byte verifier `Spec.Compression.Akita.Replay.verifyOpen` on a setup array and no form for the seed. For an adversary that queries the table of the final verifier, a session oracle `H`, the Keccak sponge and the digest function in any order, `Claims.AkitaInterleaved30.key30_final_interleaved_knowledge` has the knowledge form in the real experiment, with the session as the answer of a uniform `H` at the view `Export.BoundedDepth.FinalKey30.viewAt` of the prefix (difference (a)). Its bound has the session term `(C(Q_P + 1, 2) + (Q_P + 1)·(Q + 587))/q^4`, the count `Q_T + Q + s₀ + 587` with `s₀` the stage of the batching root, and the digest term `(Q_P + Q_dig + 3)·(Q_P + Q_dig + 3 + 2·(Q_T + Q + s₀ + 587))/2^256`, because a query to `H` counts as a digest query. The count and the digest term are weaker than those of the sequential bounds, no form of this bound exists for a uniform setup vector, and no theorem joins `H` to the Poseidon2 transcript. The first term of each right side is a probability in the recording prover, not a small term, so the knowledge form is the statement to use. The count `max (Q_T + 1) (Q + 587)` of the sequential bounds, and the count of the interleaved bound, also multiply `runCost`, the errors of the compression argument, which a count for each stage would remove. The joined message at the batching root has the first Akita page and the cells of the last compression message, which are separate byte strings in `ns-compress`. `SPEC.md` section 9 gives the other limits.
 
 - (x) The byte verifier checks the statement against the supplied root. Rust selects the root profiles from its
   schedule catalog. Given the selected root, `Spec.Compression.Akita.Replay.shaped30` gives the group and value counts,
@@ -1307,7 +1307,7 @@ verifier of this file has no acceptance result. The memory result is in this
 game (`Claims.AkitaKey30.key30_memory_sound`). The replay checks the code on fixed inputs. The join from byte acceptance to the
 verifier of the opening claims is a theorem for each row, and its converse is open (difference (w)).
 The join to the opening check of the final verifier is pointwise (`Claims.AkitaJoin30.key30_final_bytes_presents`),
-and the bounds of the final verifier with the byte verifier are for a sequential adversary (difference (w)).
+and the bounds of the final verifier with the byte verifier are for a sequential adversary (difference (w)) and for an interleaved adversary (`Claims.AkitaInterleaved30`; difference (a)).
 The soundness bound of the byte verifier is in `Claims.AkitaSound30` (difference (x)). Its fold decoders are
 those of the code (difference (a)). Differences (k) to (p) also apply.
 

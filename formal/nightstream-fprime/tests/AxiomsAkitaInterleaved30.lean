@@ -6,6 +6,7 @@ import NightstreamFPrime.Export.BoundedDepth.FinalKey30InterleavedReads
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30InterleavedCount
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30InterleavedEscape
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30InterleavedBound
+import NightstreamFPrime.Claims.AkitaInterleaved30
 
 /-! Axiom audits for the interleaved adversary of the join of the byte verifier with the final
 verifier over `key30.aks`, its session bytes, the term of its session oracle
@@ -15,7 +16,8 @@ prover (`Export/BoundedDepth/FinalKey30InterleavedJoin.lean`), its pointwise ste
 (`Export/BoundedDepth/FinalKey30InterleavedReads.lean`), its count
 (`Export/BoundedDepth/FinalKey30InterleavedCount.lean`), its digest term
 (`Export/BoundedDepth/FinalKey30InterleavedEscape.lean`) and the joined bound in the real experiment
-(`Export/BoundedDepth/FinalKey30InterleavedBound.lean`). -/
+(`Export/BoundedDepth/FinalKey30InterleavedBound.lean`), with its claim in
+`Claims.AkitaInterleaved30`. -/
 
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Interleaved.eval_sessionRun
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Interleaved.Bound.sessionRun
@@ -155,3 +157,4 @@ prover (`Export/BoundedDepth/FinalKey30InterleavedJoin.lean`), its pointwise ste
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.split_four
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.interleaved_split
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.key30_final_bytes_knowledge_interleaved
+#audit_axioms NightstreamFPrime.Claims.AkitaInterleaved30.key30_final_interleaved_knowledge

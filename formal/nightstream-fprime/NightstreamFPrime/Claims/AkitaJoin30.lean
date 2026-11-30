@@ -25,9 +25,9 @@ are in `Claims.AkitaKey30`.
   gives a transcript. Then, for the prefix `p` of this transcript, the duplex adversary `bytes p`
   makes at most `Q` sponge queries and `Q_dig` digest queries and gives the bytes for the public
   input `pubOf30 … p`. An adversary that queries the sponge or the digest function before it
-  fixes the prefix is not in the claims, and its session term
-  `(C(Q_P + 1, 2) + (Q + 587)·(Q_P + 1))/q^4` (`decisions/akita-compression.md`, difference (a))
-  is in no bound.
+  fixes the prefix is not in these claims. `Claims.AkitaInterleaved30` has the bound for it, with
+  the session as a uniform oracle on the view of the prefix and the session term
+  `(C(Q_P + 1, 2) + (Q_P + 1)·(Q + 587))/q^4` (`decisions/akita-compression.md`, difference (a)).
 - The first term of each right side is a probability in the recording prover, not a small term.
   In `key30_final_bytes_sound_real` it is the probability that the extractor returns an output,
   and an output can be a solution of Module-SIS. `key30_final_bytes_knowledge_real` is the
@@ -41,7 +41,7 @@ are in `Claims.AkitaKey30`.
   `ns-compress`. The wire type is `Spec.Compression.Akita.Key30.Wire r K` and the reader is
   `Spec.Compression.Akita.Extract.Page.read`, and no theorem shows that the compression messages
   before the batching root fit this wire type. The session bytes are a free function of the
-  transcript, and Lean has no model of the link of the Poseidon2 transcript to the Keccak sponge.
+  transcript, and no theorem joins them to the Poseidon2 transcript.
   The commitment bytes of `pubOf30` are the Lean encoding
   `Spec.Compression.Akita.Replay.commitBytes30`, and no result compares this encoding with
   `write_group` of the pinned Akita code (`akita-types/src/proof/commitment.rs`). The bounds have
@@ -94,7 +94,7 @@ statement is pointwise and has no probability; it is for `runProof`, not for
 `Replay.verifyProof`, because Lean does not prove `Public.shaped` for `pubOf30`; it is for the
 wire type `Key30.Wire r K` and the reader `Page.read`, and no theorem shows that the messages of
 the compression transcript before the batching root fit this wire type; `session` is a free
-function, and Lean has no model of the link of the Poseidon2 transcript to the Keccak sponge;
+function, and no theorem joins it to the Poseidon2 transcript;
 and the commitment bytes of `pubOf30` are the Lean encoding `Replay.commitBytes30`, which no
 result compares with `write_group` of the pinned Akita code. -/
 theorem key30_final_bytes_presents
@@ -182,8 +182,9 @@ It is not a small term: an output can be a solution of Module-SIS, so
 `(M + 1)·(runCost + 1622923/(4096·|K|) + (1179 + B)/q²) + (M + 1)·(1190 + B)/budget +
 (C(Q_dig + 2, 2) + 2·(Q + 587)·(Q_dig + 2))/2^256`, with `M = max (Q_T + 1) (Q + 587)` and
 `B = B_1 + B_2 + B_3`, so the factor `M + 1` also multiplies `runCost`. Limits: an adversary
-that queries the sponge or the digest function before it fixes the prefix is not covered, and
-its session term `(C(Q_P + 1, 2) + (Q + 587)·(Q_P + 1))/q^4` is not in the bound; the verifier
+that queries the sponge or the digest function before it fixes the prefix is not covered
+(`Claims.AkitaInterleaved30.key30_final_interleaved_knowledge` has the bound for it, with its
+session term `(C(Q_P + 1, 2) + (Q_P + 1)·(Q + 587))/q^4`); the verifier
 is `verifyOpen` on the setup array of `base`, not `Replay.verifyProof` on the seed, and no seed
 or page form of this bound exists; the message at the batching root has the first Akita page and
 the cells of the last compression message, which are separate byte strings in `ns-compress`;
@@ -377,8 +378,9 @@ also multiplies `runCost`. The third number is the expected `FinalKey30.Opening.
 `aux` and `hash`: the probability that the extractor returns a solution of Module-SIS
 (`[MSIS]`), on which Lean gives no bound. The adversary, the hypotheses and the limits are those
 of `key30_final_bytes_sound_real`: the adversary is sequential, and an adversary that queries the
-sponge or the digest function before it fixes the prefix is not covered, with the session term
-`(C(Q_P + 1, 2) + (Q + 587)·(Q_P + 1))/q^4` in no bound; the verifier is `verifyOpen`, not
+sponge or the digest function before it fixes the prefix is not covered
+(`Claims.AkitaInterleaved30.key30_final_interleaved_knowledge` has the bound for it, with the
+session term `(C(Q_P + 1, 2) + (Q_P + 1)·(Q + 587))/q^4`); the verifier is `verifyOpen`, not
 `Replay.verifyProof`, with no seed or page form; the message at the batching root has the first
 Akita page and the cells of the last compression message, which are separate byte strings in
 `ns-compress`; the wire type is `Key30.Wire r K` and the reader is `Page.read`; `session` is a
@@ -566,8 +568,9 @@ also multiplies `runCost`. The third number is the sum over the 54 views `I` of 
 returns a solution of Module-SIS for a uniform matrix of the view. The finder is a function with
 no running time, and Lean has no statement that an instance is hard. The other limits are those
 of `key30_final_bytes_sound_real`: the adversary is sequential, and an adversary that queries the
-sponge or the digest function before it fixes the prefix is not covered, with the session term
-`(C(Q_P + 1, 2) + (Q + 587)·(Q_P + 1))/q^4` in no bound; the verifier is `verifyOpen` on the
+sponge or the digest function before it fixes the prefix is not covered (for it,
+`Claims.AkitaInterleaved30.key30_final_interleaved_knowledge` has the knowledge form with the
+session term, and no form for a uniform setup vector); the verifier is `verifyOpen` on the
 uniform setup vector, not `Replay.verifyProof` on the seed, with no seed or page form; the
 message at the batching root has the first Akita page and the cells of the last compression
 message, which are separate byte strings in `ns-compress`; the wire type is `Key30.Wire r K` and

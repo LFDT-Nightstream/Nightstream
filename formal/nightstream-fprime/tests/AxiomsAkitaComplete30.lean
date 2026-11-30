@@ -8,6 +8,9 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Root
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.CompletePlaced
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Placed
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestBytes
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Bytes
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Local
 import NightstreamFPrime.Claims.AkitaComplete30
 
 /-! Axiom audits for the byte-level completeness of the byte verifier of `key30.aks`: the counter
@@ -18,7 +21,10 @@ the range checks and `stage3.end` (`Replay/Complete30Range.lean`) and at the roo
 (`Replay/Complete30Root.lean`), and its assembly with the acceptance of the bytes of placed data
 by `verifyOpen` (`Replay/Complete30.lean`), the placed data of the decoded messages
 (`Replay/CompletePlaced.lean`) and the hypotheses of this acceptance for each accepted proof
-(`Replay/Complete30Placed.lean`), and their claims in `Claims.AkitaComplete30`. -/
+(`Replay/Complete30Placed.lean`), and their claims in `Claims.AkitaComplete30`; the data and the
+replay of honest bytes (`Replay/HonestBytes.lean`) and the bytes of given wire messages of a row
+of `key30.aks` (`Replay/Honest30Bytes.lean`) with the locality of their replay
+(`Replay/Honest30Local.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reads_take_zipIdx
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_next
@@ -98,3 +104,58 @@ by `verifyOpen` (`Replay/Complete30.lean`), the placed data of the decoded messa
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.placedAccepts30_iff
 #audit_axioms NightstreamFPrime.Claims.AkitaComplete30.key30_verify_complete_bytes
 #audit_axioms NightstreamFPrime.Claims.AkitaComplete30.key30_verify_iff_placed
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.dataOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.honestData
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.dataFitsFrom_dataOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.dataFit_honestData
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.dataOf_at
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.honestData_at
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_honestData
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.inputOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.input_of_write
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.input_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.readCount_zipIdx_take
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.inputs_placed_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_alike_of_data
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_alike_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stageAt
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stageAt_mono
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fqOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.toZq_fqOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.canonical_fqOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.extOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.into_extOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.canonical_extOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.coeffOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.ringWords
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_ringWords
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.canonical_ringWords
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.ringOf_ringWords
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.payloadRows
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.payloadOf_none
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.payloadOf_some
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fieldRows30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.digest30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.zOf30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.cellIndex30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.extRow30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.exts30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.datum30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.bytesOf30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Fit30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_digest30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.lt_cell
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.dataFit_bytesOf30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit30_zero
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.size_zero32
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_bytesOf30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.core_honestData
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.lastRows30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.lastPartial30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.core_bytesOf30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.into_exts30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fields_bytesOf30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.recorded_bytesOf30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.datum30_agree
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_local30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_work30

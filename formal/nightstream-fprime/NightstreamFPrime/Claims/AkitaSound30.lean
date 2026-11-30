@@ -1,5 +1,6 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Real30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Seed30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Members30
 
 /-! # Claims: the soundness bound of the byte verifier for `key30.aks`
 
@@ -19,7 +20,14 @@ revision of 2026-11-23, Theorem 10.17, Lemma 9.1, Lemma 10.47 with (213) and Sec
   string (`Spec.Compression.Akita.Replay.digestOf`). The adversary is a
   `Spec.Compression.Akita.Digest.Run` with at most `Q` sponge queries and `Q_dig` digest queries
   that gives the proof bytes. An adversary outside the bounds `L`, `B`, `C`, `S`, `D` is outside
-  the claims. The public input is fixed before the oracles.
+  the claims. The public input is fixed before the oracles, except in
+  `key30_verify_sound_family`.
+- `key30_verify_sound_family` has the bound of `key30_verify_sound` for a public input that the
+  adversary selects after its queries, from a family with distinct sessions and distinct
+  statements (`Spec.Compression.Akita.Replay.members30`). These two premises are on the encoding
+  of the statement: the sponge absorbs only the SHA3-256 digest of each commitment, so only the
+  session binds the statement. Their closed instance is `Spec.Compression.Akita.Replay.pair30_guard`,
+  and they are false for the family of the prefixes of the final verifier.
 - Scope: the verifier is the Lean verifier, not the verifier of the pinned Akita code
   (`SECURITY_MODEL.md`, trust item 7).
 - The bound is for the event that the verifier accepts and the extractor returns no output.
@@ -48,8 +56,8 @@ revision of 2026-11-23, Theorem 10.17, Lemma 9.1, Lemma 10.47 with (213) and Sec
   streams of the seed are those of `verifyProof`. These three claims have no probability.
 - Limits: Lean has an executable definition of the SHAKE256 page streams and no ideal (uniform)
   model of them, so no claim has the inequality of (210) for the one fixed seed; the adversary
-  reads the setup vector but not the raw page words; the statement is a function of the setup and
-  is fixed before the sponge and the digest; the finders (`Replay.finder30`,
+  reads the setup vector but not the raw page words; the statement of these claims is a function
+  of the setup and is fixed before the sponge and the digest; the finders (`Replay.finder30`,
   `Replay.openFinder30`) are functions with no running time; the sums have the 54 views and not
   the 18 instances; and Lean has no statement that an instance is hard (`[MSIS]`). The bounds
   have no term for the three commitment digests.
@@ -221,6 +229,102 @@ theorem key30_verify_sound_real
           Fintype.card (Bytes 32)) :=
   verifyProof_sound30_real member blocks pubV adversary layout terminalSetup expanded root apart
     registered inside sizes three fits bounded positive
+
+/-- `key30_verify_sound` for a statement that the adversary selects after its queries, from a
+family of public inputs with distinct sessions and distinct statements, for a row `r` of
+`crates/ns-compress/artifacts/key30.aks` (Akita Theorem 10.17 with Lemma 9.1, and Lemma 10.47
+with (213), for the adaptive statement of Definition 3.7; ePrint 2026/1983, revision of
+2026-11-23). The adversary `adversaryOf`, with at most `Q` sponge queries and `Q_dig` digest
+queries, gives an output `out`: the public input `pubOf out`, which restates `pubV` in the
+session and the groups (`restated`) and with a sponge with no event is in the family `family`
+(`inFamily`), and the bytes `proofOf out`. The members of the recording prover are
+`Replay.members30`: the member of a sponge key is the member whose session the channel absorbs,
+and the member of a first page is the member with the statement of the page
+(`Replay.statementOf30`). The probability that the verifier `Replay.verifyOpen` accepts in the
+recording prover and the extractor returns no output is at most the bound of
+`key30_verify_sound`, with no term for the statement. Premises on the family: `fallback` is a
+member (`holds`); the members have the layout and the plan of `pubV` (`same`), a sponge with no
+event (`fresh`) and sessions of fewer than `2^64` bytes (`short`); and they have distinct
+sessions (`sessions`) and distinct statements (`statements`). `sessions` and `statements` are
+premises on the encoding of the statement: the sponge absorbs only the SHA3-256 digest of each
+commitment, so only the session binds a statement that the adversary selects. Their closed
+instance is `Replay.pair30_guard`, the family `Replay.pairFamily30` of two statements with the
+values 0 and 1 and with sessions of one byte. They are false for the family of the prefixes of
+the final verifier, in which two prefixes can have one statement and two sessions, so the bounds
+of `Claims.AkitaJoin30` do not use this claim. The event is in the recording prover, and the
+verifier reads the setup array of `pubV`, not the seed. Open premise: `registered`, the premise
+of Akita Lemma 9.1 that the setup rows of `pubV` are the Lean commitment of the setup prefix. -/
+theorem key30_verify_sound_family
+    {E : Type}
+    [fieldE : Field E]
+    [fintypeE : Fintype E]
+    [decidableEqE : DecidableEq E]
+    [algebraZqE : Algebra Zq E]
+    [degree2E : Degree2 E]
+    {Coord : Type}
+    [fintypeCoord : Fintype Coord]
+    [decidableEqCoord : DecidableEq Coord]
+    {L B C S D total : ℕ}
+    {r : Key30.Row}
+    (member : r ∈ Key30.rows)
+    (blocks : Blocks30 r Coord)
+    (pubV : Public)
+    {zMax rice : ℕ}
+    (layout : pubV.layout = layout30 r zMax rice)
+    {full : Array Fq}
+    (terminalSetup : pubV.setupFor pubV.layout.terminal.setupCount = some full)
+    (expanded : ∀ ℓ : Fin 7, (pubV.setupFor (fold30 r ℓ).setupCount).isSome)
+    (root : pubV.root = root30 r)
+    (apart : blocks.Apart)
+    (registered : Registered30 r pubV)
+    (inside : 586 < total)
+    (sizes : drawBytes30 ≤ C)
+    (three : 3 ≤ S)
+    (fits : 4128 ≤ D)
+    (family : Public → Prop)
+    (fallback : Public)
+    (holds : family fallback)
+    (same : ∀ {pub : Public}, family pub → pub.layout = pubV.layout ∧ pub.plan = pubV.plan)
+    (fresh : ∀ {pub : Public}, family pub → pub.sponge.events = [])
+    (short : ∀ {pub : Public}, family pub → pub.session.size < 2 ^ 64)
+    (sessions : ∀ {pub pub' : Public}, family pub → family pub' → pub.session = pub'.session →
+      pub = pub')
+    (statements : ∀ {pub pub' : Public}, family pub → family pub' →
+      statementOf30 (E := E) r pub = statementOf30 r pub' → pub = pub')
+    {Out : Type}
+    (pubOf : Out → Public)
+    (proofOf : Out → ByteArray)
+    (restated : ∀ out, pubV.Restates (pubOf out))
+    (inFamily : ∀ out, family ((pubOf out).withSponge Duplex.empty))
+    (adversaryOf : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Out)
+    {queries digests : ℕ}
+    (bounded : adversaryOf.Bound queries digests)
+    {budget : ℕ}
+    (positive : 0 < budget) :
+    𝔼 table : Address (Key30.Wire r E) total → Option Coord → CodeSlot E,
+        𝔼 aux : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Checkpoint.Tape (Address (Key30.Wire r E) total) (Option Coord) (CodeSlot E)
+          budget total,
+        (if (model30 (E := E) member).openAcceptedOf blocks
+            (members30 (E := E) (Coord := Coord) member (base := pubV.withSponge Duplex.empty)
+              family fallback holds same fresh short sessions statements)
+            pubOf proofOf adversaryOf table aux hash ∧
+          Checkpoint.extract (blocks.body (E := E) member pubV total)
+            ((model30 (E := E) member).closedProverOf blocks
+              (members30 (E := E) (Coord := Coord) member (base := pubV.withSponge Duplex.empty)
+                family fallback holds same fresh short sessions statements)
+              (fun out => (pubOf out).withSponge Duplex.empty) proofOf aux hash
+              (openGameOf pubOf proofOf adversaryOf))
+            budget table tape = none then (1 : ℝ) else 0) ≤
+      ((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+          ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+            (1 / (fieldModulus : ℝ) ^ 2)) +
+        ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+        (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+          Fintype.card (Bytes 32) :=
+  verifyOpen_sound30Family member blocks pubV layout terminalSetup expanded root apart registered
+    inside sizes three fits family fallback holds @same @fresh @short @sessions @statements pubOf
+    proofOf restated inFamily adversaryOf bounded positive
 
 /-- The simulation of `key30_verify_sound` is exact (Akita Lemma 10.47, the paragraph
 "Simulation", ePrint 2026/1983, revision of 2026-11-23): for a public input of `layout30 r` and

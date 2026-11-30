@@ -34,7 +34,7 @@ part, with soundness and completeness together.
 | [`Claims/AkitaOpening30.lean`](NightstreamFPrime/Claims/AkitaOpening30.lean) | The Lean verifier of the Akita opening of one row of `key30.aks`: the extractor, the bound, the honest proof |
 | [`Claims/AkitaKey30.lean`](NightstreamFPrime/Claims/AkitaKey30.lean) | The final verifier over the Akita openings of `key30.aks`, and the instances of Module-SIS |
 | [`Claims/AkitaSound30.lean`](NightstreamFPrime/Claims/AkitaSound30.lean) | The Lean byte verifier of the Akita opening of `key30.aks` |
-| [`Claims/AkitaJoin30.lean`](NightstreamFPrime/Claims/AkitaJoin30.lean) | The pointwise join of the Lean byte verifier of `key30.aks` to the opening check of the final verifier |
+| [`Claims/AkitaJoin30.lean`](NightstreamFPrime/Claims/AkitaJoin30.lean) | The join of the Lean byte verifier of `key30.aks` to the final verifier: pointwise, and the bounds for a sequential adversary |
 | [`Claims/Final.lean`](NightstreamFPrime/Claims/Final.lean) | The final verifier and the full history |
 | [`Claims/Shipped.lean`](NightstreamFPrime/Claims/Shipped.lean) | The public verifiers at the shipped packages |
 

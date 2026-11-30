@@ -8,6 +8,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Root
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.CompletePlaced
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Placed
+import NightstreamFPrime.Claims.AkitaComplete30
 
 /-! Axiom audits for the byte-level completeness of the byte verifier of `key30.aks`: the counter
 of the replay and the messages that it reads from the bytes of honest data
@@ -17,7 +18,7 @@ the range checks and `stage3.end` (`Replay/Complete30Range.lean`) and at the roo
 (`Replay/Complete30Root.lean`), and its assembly with the acceptance of the bytes of placed data
 by `verifyOpen` (`Replay/Complete30.lean`), the placed data of the decoded messages
 (`Replay/CompletePlaced.lean`) and the hypotheses of this acceptance for each accepted proof
-(`Replay/Complete30Placed.lean`). -/
+(`Replay/Complete30Placed.lean`), and their claims in `Claims.AkitaComplete30`. -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reads_take_zipIdx
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_next
@@ -95,3 +96,5 @@ by `verifyOpen` (`Replay/Complete30.lean`), the placed data of the decoded messa
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyOpen_placed30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyOpen_accept_iff_placed30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.placedAccepts30_iff
+#audit_axioms NightstreamFPrime.Claims.AkitaComplete30.key30_verify_complete_bytes
+#audit_axioms NightstreamFPrime.Claims.AkitaComplete30.key30_verify_iff_placed

@@ -11,6 +11,7 @@ import NightstreamFPrime.Claims.AkitaKey30
 import NightstreamFPrime.Claims.AkitaSound30
 import NightstreamFPrime.Claims.AkitaJoin30
 import NightstreamFPrime.Claims.AkitaInterleaved30
+import NightstreamFPrime.Claims.AkitaComplete30
 import NightstreamFPrime.Claims.Final
 import NightstreamFPrime.Claims.Shipped
 

@@ -9,6 +9,9 @@ import NightstreamFPrime.Spec.Compression.Akita.Key30SearchComplete
 import NightstreamFPrime.Spec.Compression.Akita.Key30SearchGuard
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Work
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Search
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Prover
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30ProverPools
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestPlainRound
 
 /-! Axiom audits for the model honest prover of the opening of the schedule `key30.aks` with the
 response nonce search of Akita Lemma 10.7: one step of the search and the invariance of the links
@@ -19,7 +22,10 @@ causality (`Key30Search`), and the model completeness of the prover with the sea
 event `Admitted30` (`Key30SearchSteps`, `Key30SearchReach`, `Key30SearchComplete`), and its guards
 (`Key30SearchGuard`), and the work nonces of the honest run and the table of form B
 (`Replay/Honest30Work`), and the honest prover with the search on this table
-(`Replay/Honest30Search`). -/
+(`Replay/Honest30Search`), and its named properties for the first-stop argument: the answers,
+the statement, the matrix and the works (`Replay/Honest30Prover`), and the probe transfer and the
+pools (`Replay/Honest30ProverPools`), and the reading of a plain sum-check round on two paths
+(`Replay/HonestPlainRound`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.firstNonce_lt
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.firstNonce_spec
@@ -202,3 +208,31 @@ event `Admitted30` (`Key30SearchSteps`, `Key30SearchReach`, `Key30SearchComplete
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sent30_honest
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.dataFit_honest
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.poolsField30_of_accept
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stepOk_work30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.bits30_le_57
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.wired30_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.pointB30_none
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stated30_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.answered30_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.matrixed30_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.work30_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stepOk_of_ran
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workAt30_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.squeezeFits30_w26
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.squeezeFits30_w27
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.squeezeFits30_of
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.starts30_lt
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.squeeze30_window
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.pools30_of_ran
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.window30_of_probe
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.worked30_before
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.listWire_honest30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.windows30_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.pools30_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.worked30_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.guarded_follows
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.guarded_runs
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.guarded_summed
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sumcheck_summed
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sumcheckWith_summed
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plainPath_twin

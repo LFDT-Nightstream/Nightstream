@@ -49,6 +49,7 @@ import NightstreamFPrime.Spec.Compression.Akita.FoldCheck
 import NightstreamFPrime.Spec.Compression.Akita.FoldComplete
 import NightstreamFPrime.Spec.Compression.Akita.FoldSumCheck
 import NightstreamFPrime.Spec.Compression.Akita.KeptTail
+import NightstreamFPrime.Spec.Compression.Akita.ChallengeCount.Kept
 import NightstreamFPrime.Spec.Compression.Akita.Common
 import NightstreamFPrime.Spec.Compression.Akita.Key20
 import NightstreamFPrime.Spec.Compression.Akita.CommonChallenge

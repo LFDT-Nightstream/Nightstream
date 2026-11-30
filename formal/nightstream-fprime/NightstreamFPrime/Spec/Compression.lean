@@ -290,6 +290,10 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Placed
 import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestBytes
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Bytes
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Local
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestPrefix
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Table
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Tower
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestFacts
 
 /-! The soundness of the compression argument over Akita (Rust `ns-compress`, SPEC.md section 6): a
 public-coin game with bad sets and its state-restoration bound, and the honest prover of a game

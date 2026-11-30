@@ -11,6 +11,10 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Complete30Placed
 import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestBytes
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Bytes
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Local
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestPrefix
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Table
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Tower
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestFacts
 import NightstreamFPrime.Claims.AkitaComplete30
 
 /-! Axiom audits for the byte-level completeness of the byte verifier of `key30.aks`: the counter
@@ -24,7 +28,11 @@ by `verifyOpen` (`Replay/Complete30.lean`), the placed data of the decoded messa
 (`Replay/Complete30Placed.lean`), and their claims in `Claims.AkitaComplete30`; the data and the
 replay of honest bytes (`Replay/HonestBytes.lean`) and the bytes of given wire messages of a row
 of `key30.aks` (`Replay/Honest30Bytes.lean`) with the locality of their replay
-(`Replay/Honest30Local.lean`). -/
+(`Replay/Honest30Local.lean`); the run of the replay of placed data before an operation as a
+function of the data before it (`Replay/HonestPrefix.lean`), the table `T_code` with its causality
+(`Replay/Honest30Table.lean`) and the transcript of a prover of `tower30` on it
+(`Replay/Honest30Tower.lean`), and small facts of the replay for these bytes
+(`Replay/HonestFacts.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reads_take_zipIdx
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_next
@@ -159,3 +167,82 @@ of `key30.aks` (`Replay/Honest30Bytes.lean`) with the locality of their replay
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.datum30_agree
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_local30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_work30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.SameMessage
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Replayer.step_same
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Replayer.runFrom_same
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.place_getElem?
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.encodeFrom_take
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.end_le
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.extract_prefix
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.input_prefix
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.runFrom_placed
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.honestData_agree
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_placed
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.runFrom_bytesOf30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_bytesOf30_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.ran_bytesOf30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.limitAt
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.limitAt_early
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.addressWire
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.length_wireAddress
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.addressWire_wireAddress
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengeAt30₀
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengeAt30₁
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengePackAt30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengeTraceAt30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengeAt30L
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.weightsAt30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.weightsAt30₁
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challenge30₀_at
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challenge30₁_at
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengePack30_at
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challengeTrace_at
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.challenge30L_at
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.weights30_at
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.weights30₁_at
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.ends30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage30_values
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage30_draw
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.drawView
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sample_drawView
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.foldView
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.foldView_decode
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workSlot30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workSlot30_mem
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.spaceFintype
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.spaceNonempty
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.foldView30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.view30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.bytesState30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.codeTable30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.codeTable30_wireAddress
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.codeTable30_none
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_weights
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_weights₁
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_draw
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_fold₀
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_fold₁
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_fold₂
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_fold₃
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_fold₄
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_fold₅
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_fold₆
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reply30_foldL
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.point30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.point30_wire
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.point30_reply
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.point30_code
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.TowerFit30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.towerFit30_zero
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.exists_point30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.SameMessage.refl
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.step_foldNonce_ok
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.step_foldNonce_stop
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.step_absorb_ok
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Keccak.size_forIn
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Keccak.size_hash
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Keccak.size_sha3_256
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.digests_sha3
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit30_sha3

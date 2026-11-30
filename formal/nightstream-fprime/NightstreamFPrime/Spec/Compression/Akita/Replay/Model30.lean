@@ -5,10 +5,14 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30Last
   with the fold challenge of the terminal at the stage 586, its verifier `Key30.Tower.accepts`
   and its checkpoint structure `Key30.Tower.body`. `tower30_protocol`: the protocol of the
   structure is the protocol of the stage inputs `Prefix` with this verifier.
-- `verifyProof_bound30_guarded`: the bound of the extraction of `tower30` with a guard in the
-  event, for a prover with at most `Q` different queried keys of each stage.
+- `Public.Restates base pub`: `pub` is `base` with another session and other groups of the
+  statement. `verifyProof_bound30_restated`: the bound of the extraction of `tower30` with a guard
+  in the event, for a prover with at most `Q` different queried keys of each stage, when the
+  verifier reads a public input that is a function of the table and restates `pub`;
+  `verifyProof_bound30_guarded` is the form for `pub` itself.
 - `Hyp30`: the hypotheses of the bound on the public input, on the block maps and on the count of
-  the stages of the model. `last30_of_verify`, `bound30_field`: the fields `last_of_accepted` and
+  the stages of the model. `Hyp30.restated`: they hold for each public input that restates it.
+  `last30_of_verify`, `bound30_field`: the fields `last_of_accepted` and
   `bound` of the instance. `model30`: the instance of `Model`. -/
 
 set_option autoImplicit false
@@ -55,6 +59,16 @@ noncomputable abbrev Blocks30.body (blocks : Blocks30 r Coord) (member : r ∈ K
   (blocks.tower (E := E) member pub total).body (tower30_shared member pub) Extract.Page.read 0
     (blocks.accepts member pub total)
 
+/-- The verifier of the tower reads only the setup of the public input: it is the same for the
+public input with another session, other groups, a sponge and a hash. -/
+theorem Blocks30.accepts_restated (blocks : Blocks30 r Coord) (member : r ∈ Key30.rows)
+    (pub : Public) (session : ByteArray) (groups : Array Statement) (sponge : Duplex)
+    (digest : ByteArray → ByteArray) (total : ℕ) :
+    blocks.accepts (E := E) member
+        ((({ pub with session, groups } : Public).withSponge sponge).withDigest digest) total =
+      blocks.accepts member pub total :=
+  rfl
+
 /-- The protocol of the checkpoint structure of the tower is the protocol of the stage inputs
 `Prefix` with the verifier of the tower. -/
 theorem tower30_protocol (blocks : Blocks30 r Coord) (member : r ∈ Key30.rows) (pub : Public)
@@ -64,6 +78,12 @@ theorem tower30_protocol (blocks : Blocks30 r Coord) (member : r ∈ Key30.rows)
   rfl
 
 end Tower
+
+/-- The public input `pub` is `base` with another session and other groups of the statement: the
+layout, the plan, the seed, the setup, the setup rows, the root, the descriptor, the slot, the
+sponge and the digest are those of `base`. -/
+def Public.Restates (base pub : Public) : Prop :=
+  ∃ (session : ByteArray) (groups : Array Statement), pub = { base with session, groups }
 
 section Bound
 
@@ -76,6 +96,112 @@ local notation "Reply" => (Option Coord → CodeSlot E)
 local notation "Addr" => Address (Key30.Wire r E) total
 
 attribute [local instance low] Classical.propDecidable
+
+/-- The bound of the extraction of `tower30` on the byte verifier, with a guard, with a hash for
+each table and with a public input `pubs table` of the verifier for each table that restates
+`pub` in the session and the groups: the verifier runs with the sponge `sponge table` and the hash
+`digest table`, the event has the property `good` of the table, and `reads` is a hypothesis only
+for a table with this property. `reads`: when `verifyOpen` accepts the bytes of the table, the
+sponge of the table is ideal, the transcript of `prover` has the 587 stages, its wire message
+`k ≤ 587` is the page `stagePage30 … k` of the bytes for last blocks `Last30` of the code, and its
+answers have the readings of the code on the answers of the sponge (`Readings30`). The
+probability that `verifyOpen` accepts, the table is good and the extractor of `pub` returns no
+output is at most `(Q + 1)·(1622923/(4096·|E|) + (1179 + B_1 + B_2 + B_3)/q²) +
+(Q + 1)·(1188 + B_1 + B_2 + B_3)/budget`, for a prover with at most `Q` different queried keys
+of each stage (`Checkpoint.Protocol.Spread`). `registered`: the premise of Akita Lemma 9.1. -/
+theorem verifyProof_bound30_restated (pub : Public) {zMax rice : ℕ}
+    (layout : pub.layout = layout30 r zMax rice) {full : Array Fq}
+    (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full)
+    (expanded : ∀ ℓ : Fin 7, (pub.setupFor (fold30 r ℓ).setupCount).isSome)
+    (root : pub.root = root30 r) (apart : blocks.Apart)
+    (registered : Registered30 r pub) (inside : 586 < total)
+    (pubs : (Addr → Reply) → Public) (restated : ∀ table, pub.Restates (pubs table))
+    (sponge : (Addr → Reply) → Duplex) (digest : (Addr → Reply) → ByteArray → ByteArray)
+    (bytes : (Addr → Reply) → ByteArray)
+    (prover : OracleComp Addr Reply (ℕ → Key30.Wire r E)) {queries : ℕ}
+    (spread : (Extract.transcript total (blocks.accepts (E := E) member pub total)).Spread
+      prover queries) {budget : ℕ} (positive : 0 < budget)
+    (good : (Addr → Reply) → Prop)
+    (reads : ∀ table,
+      verifyOpen (((pubs table).withSponge (sponge table)).withDigest (digest table))
+        (bytes table) = .verdict .accept → good table →
+      ∃ (messages : Array Message) (rest : ℕ) (tLast : ℕ → Rq Key30.terminal.innerDegree)
+        (eLast : Rq Key30.terminal.innerDegree) (answer : List Duplex.Event → ℕ → ByteArray),
+        decode (pubs table).ops (bytes table) = .ok (messages, rest) ∧
+        (sponge table).ideal = some answer ∧
+        Last30 (E := E) (((pubs table).withSponge (sponge table)).withDigest (digest table))
+          (bytes table) messages tLast eLast ∧
+        587 ≤ ((Extract.transcript total (blocks.accepts (E := E) member pub total)).final
+          prover table).rest.length ∧
+        (∀ k ≤ 587, ((Extract.transcript total
+            (blocks.accepts (E := E) member pub total)).final prover table).wire k =
+          stagePage30 r (((pubs table).withSponge (sponge table)).withDigest (digest table))
+            (bytes table) messages tLast eLast k) ∧
+        Readings30 r (((pubs table).withSponge (sponge table)).withDigest (digest table))
+          (bytes table) messages answer blocks
+          ((Extract.transcript total (blocks.accepts (E := E) member pub total)).final
+            prover table)) :
+    𝔼 table, 𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
+        (if verifyOpen (((pubs table).withSponge (sponge table)).withDigest (digest table))
+            (bytes table) = .verdict .accept ∧
+          good table ∧
+          Checkpoint.extract (blocks.body (E := E) member pub total) prover budget table
+            tape = none then (1 : ℝ) else 0) ≤
+      (queries + 1) * (1622923 / (4096 * Fintype.card E) +
+          ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) * (1 / (fieldModulus : ℝ) ^ 2)) +
+        (queries + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget := by
+  have inhabited : Nonempty Coord := blocks.inhabited
+  refine le_trans (Finset.expect_le_expect fun table _ => Finset.expect_le_expect fun tape _ => ?_)
+    (Key30.Tower.extraction_spread_le
+      (tower30_drawn member pub apart.root apart.level₁ apart.level₂ apart.level₃
+        apart.level₄ apart.level₅ apart.level₆ apart.terminal inside) apart.slots prover
+      spread positive)
+  by_cases event :
+      verifyOpen (((pubs table).withSponge (sponge table)).withDigest (digest table))
+        (bytes table) = .verdict .accept ∧
+      good table ∧
+      Checkpoint.extract (blocks.body (E := E) member pub total) prover budget table
+        tape = none
+  · obtain ⟨messages, rest, tLast, eLast, answer, decoded, ideal, last, long, wires, readings⟩ :=
+      reads table event.1 event.2.1
+    obtain ⟨session, groups, same⟩ := restated table
+    have acceptedT := event.1
+    generalize pubs table = P at event acceptedT decoded last wires readings same ⊢
+    have layoutP : P.layout = layout30 r zMax rice := by
+      subst same
+      exact layout
+    have terminalSetupP : P.setupFor P.layout.terminal.setupCount = some full := by
+      subst same
+      exact terminalSetup
+    have expandedP : ∀ ℓ : Fin 7, (P.setupFor (fold30 r ℓ).setupCount).isSome := by
+      subst same
+      exact expanded
+    have rootP : P.root = root30 r := by
+      subst same
+      exact root
+    have registeredP : Registered30 r P := by
+      subst same
+      exact registered
+    obtain ⟨points, values, -⟩ := shaped30 (pub := P.withSponge (sponge table)) member rootP
+      ((verifyOpen_accept_iff _ _).mp acceptedT).1
+    have ran := ((verifyOpen_accept_iff _ _).mp acceptedT).2
+    have accepts := accepts30_of_reads_staged member
+      ((P.withSponge (sponge table)).withDigest (digest table)) (bytes table) messages tLast eLast
+      layoutP ran terminalSetupP expandedP decoded points values registeredP last ideal long wires
+      readings
+    have model : blocks.accepts (E := E) member pub total
+        ((Extract.transcript total (blocks.accepts (E := E) member pub total)).final prover
+          table) ∧
+        Checkpoint.extract (blocks.body (E := E) member pub total) prover budget table
+          tape = none := by
+      refine ⟨?_, event.2.2⟩
+      subst same
+      rw [← Blocks30.accepts_restated blocks member pub session groups (sponge table)
+        (digest table) total]
+      exact accepts
+    exact le_of_eq ((ite_eq_left event).trans (ite_eq_left model).symm)
+  · rw [ite_eq_right event]
+    split_ifs <;> norm_num
 
 /-- The bound of the extraction of `tower30` on the byte verifier, with a guard and with a hash
 for each table: the verifier runs with the sponge `sponge table` and the hash `digest table`, the
@@ -127,36 +253,10 @@ theorem verifyProof_bound30_guarded (pub : Public) {zMax rice : ℕ}
             tape = none then (1 : ℝ) else 0) ≤
       (queries + 1) * (1622923 / (4096 * Fintype.card E) +
           ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) * (1 / (fieldModulus : ℝ) ^ 2)) +
-        (queries + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget := by
-  have inhabited : Nonempty Coord := blocks.inhabited
-  refine le_trans (Finset.expect_le_expect fun table _ => Finset.expect_le_expect fun tape _ => ?_)
-    (Key30.Tower.extraction_spread_le
-      (tower30_drawn member pub apart.root apart.level₁ apart.level₂ apart.level₃
-        apart.level₄ apart.level₅ apart.level₆ apart.terminal inside) apart.slots prover
-      spread positive)
-  by_cases event :
-      verifyOpen ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table) =
-        .verdict .accept ∧
-      good table ∧
-      Checkpoint.extract (blocks.body (E := E) member pub total) prover budget table
-        tape = none
-  · obtain ⟨messages, rest, tLast, eLast, answer, decoded, ideal, last, long, wires, readings⟩ :=
-      reads table event.1 event.2.1
-    obtain ⟨points, values, -⟩ := shaped30 (pub := pub.withSponge (sponge table)) member root
-      ((verifyOpen_accept_iff _ _).mp event.1).1
-    have ran := ((verifyOpen_accept_iff _ _).mp event.1).2
-    have accepts := accepts30_of_reads_staged member
-      ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table) messages
-      tLast eLast layout ran terminalSetup expanded decoded points values registered last ideal
-      long wires readings
-    have model : blocks.accepts (E := E) member pub total
-        ((Extract.transcript total (blocks.accepts (E := E) member pub total)).final prover
-          table) ∧
-        Checkpoint.extract (blocks.body (E := E) member pub total) prover budget table
-          tape = none := ⟨accepts, event.2.2⟩
-    exact le_of_eq ((ite_eq_left event).trans (ite_eq_left model).symm)
-  · rw [ite_eq_right event]
-    split_ifs <;> norm_num
+        (queries + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget :=
+  verifyProof_bound30_restated member blocks pub layout terminalSetup expanded root apart
+    registered inside (fun _ => pub) (fun _ => ⟨pub.session, pub.groups, rfl⟩) sponge digest bytes
+    prover spread positive good reads
 
 end Bound
 
@@ -177,6 +277,13 @@ structure Hyp30 {Coord : Type} [Fintype Coord] (r : Key30.Row) (pub : Public)
   apart : blocks.Apart
   registered : Registered30 r pub
   inside : 586 < total
+
+/-- The hypotheses of the bound hold for each public input that restates the public input. -/
+theorem Hyp30.restated {Coord : Type} [Fintype Coord] {r : Key30.Row} {pub pub' : Public}
+    {blocks : Blocks30 r Coord} {total : ℕ} (hyp : Hyp30 r pub blocks total)
+    (restated : pub.Restates pub') : Hyp30 r pub' blocks total := by
+  obtain ⟨session, groups, rfl⟩ := restated
+  exact ⟨hyp.terminalSetup, hyp.expanded, hyp.root, hyp.apart, hyp.registered, hyp.inside⟩
 
 variable {E : Type} [Field E] [Fintype E] [Algebra Zq E] [Degree2 E]
   {Coord : Type} [Fintype Coord] [DecidableEq Coord] {r : Key30.Row} (member : r ∈ Key30.rows)

@@ -18,6 +18,9 @@ recording prover).
   probability of `Won30`, plus the bound of `verifyOpen_sound30`, plus the sum of `Adv_I(B_I)`.
 - `verifyOpen_paged30_real`: the same for the vector of the code of 2048 independent uniform page
   streams, plus 2048 times the chance of a short stream (the term `Δ_setup` of (210)).
+- `WonOf30`, `broken30_termOf`, `real30_eachOf`, `verifyOpen_uniform30Of_real`: the same for an
+  adversary that gives its statement with its bytes, for members of `model30` for each flat setup
+  vector. The forms above are the forms of `Paged.Members.const`.
 
 Lean has no statement on the hardness of an instance and no bound on the running time of an
 algorithm. -/
@@ -66,6 +69,148 @@ def Won30 (budget : ℕ) (flat : Fin N → Zq) (table : Addr → Reply)
           (openGame ((pub flat).withSetup r flat) (adversary flat)))
         budget table tape = some (Sum.inl certificate)
 
+section Of
+
+variable (fam : ∀ flat : Fin N → Zq, (model30 (E := E) (Coord := Coord) member).Members
+    (((pub flat).withSetup r flat).withSponge Duplex.empty))
+  {Out : Type} (pubOf : (Fin N → Zq) → Out → Public) (proofOf : (Fin N → Zq) → Out → ByteArray)
+  (adversaryOf : (Fin N → Zq) →
+    Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Out)
+
+/-- `Won30` for an adversary that gives its statement with its bytes: the verifier accepts the
+bytes of the output of `adversaryOf flat` with its public input in the recording prover of the
+members `fam flat`, and the extractor returns a first certificate (`verifyOpen_output30Of`). -/
+def WonOf30 (budget : ℕ) (flat : Fin N → Zq) (table : Addr → Reply)
+    (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32)
+    (tape : Tape Addr (Option Coord) (CodeSlot E) budget total) : Prop :=
+  (model30 (E := E) member).openAcceptedOf blocks (fam flat) (pubOf flat) (proofOf flat)
+      (adversaryOf flat) table aux hash ∧
+    ∃ certificate,
+      Checkpoint.extract (blocks.body (E := E) member ((pub flat).withSetup r flat) total)
+        ((model30 (E := E) member).closedProverOf blocks (fam flat)
+          (fun o => (pubOf flat o).withSponge Duplex.empty) (proofOf flat) aux hash
+          (openGameOf (pubOf flat) (proofOf flat) (adversaryOf flat)))
+        budget table tape = some (Sum.inl certificate)
+
+/-- `broken30_term` for an adversary that gives its statement with its bytes. -/
+theorem broken30_termOf {zMax rice : ℕ}
+    (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice) (apart : blocks.Apart)
+    (inside : 586 < total) (large : 2 ^ Key30.setupVars ≤ N) (budget : ℕ) :
+    𝔼 flat : Fin N → Zq, 𝔼 coins : Coins30 E Coord L B C S D total r budget,
+        (if BrokenOf30 (E := E) member blocks pub fam pubOf proofOf adversaryOf budget flat
+          coins.1 coins.2.1 coins.2.2.1 coins.2.2.2 then (1 : ℝ) else 0) =
+      ∑ i, 𝔼 M : Matrix (Fin ((Key30.views r).get i).rows) (Fin ((Key30.views r).get i).cols)
+          (Rq ((Key30.views r).get i).degree),
+        𝔼 coins : (Fin N → Zq) × Coins30 E Coord L B C S D total r budget,
+          if (Akita.Setup.embedded (Key30.views_fits member large)
+            (openFinderOf30 (E := E) member blocks pub fam pubOf proofOf adversaryOf layout apart
+              inside large budget) i M coins).isSome then (1 : ℝ) else 0 :=
+  Akita.Setup.event_setup (Key30.views r) (Key30.views_fits member large)
+    (fun flat (coins : Coins30 E Coord L B C S D total r budget) =>
+      BrokenOf30 (E := E) member blocks pub fam pubOf proofOf adversaryOf budget flat coins.1
+        coins.2.1 coins.2.2.1 coins.2.2.2)
+    fun _ _ broken => broken30_solvedOf layout apart inside large broken
+
+/-- `real30_each` for an adversary that gives its statement with its bytes. -/
+theorem real30_eachOf {zMax rice : ℕ}
+    (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice)
+    (root : ∀ flat, (pub flat).root = root30 r) (apart : blocks.Apart) (inside : 586 < total)
+    (large : 2 ^ Key30.setupVars ≤ N) (sizes : drawBytes30 ≤ C)
+    (three : 3 ≤ S) (fits : 4128 ≤ D)
+    (fresh : ∀ flat {pub' : Public}, (fam flat).member pub' → pub'.sponge.events = [])
+    (restated : ∀ flat out, ((pub flat).withSetup r flat).Restates (pubOf flat out))
+    (inFamily : ∀ flat out, (fam flat).member ((pubOf flat out).withSponge Duplex.empty))
+    {queries digests : ℕ} (bounded : ∀ flat, (adversaryOf flat).Bound queries digests)
+    {budget : ℕ} (positive : 0 < budget) (flat : Fin N → Zq) :
+    𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
+        (if verifyOpen ((pubOf flat ((adversaryOf flat).eval fs hash)).withOracles fs hash)
+          (proofOf flat ((adversaryOf flat).eval fs hash)) = .verdict .accept
+          then (1 : ℝ) else 0) ≤
+      (𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
+        (if WonOf30 (E := E) member blocks pub fam pubOf proofOf adversaryOf budget flat table aux
+          hash tape then (1 : ℝ) else 0)) +
+        (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+            ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+              (1 / (fieldModulus : ℝ) ^ 2)) +
+          ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+          (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+            Fintype.card (Bytes 32)) +
+        𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+          𝔼 hash : Sponge.Str D → Bytes 32,
+          𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
+          (if BrokenOf30 (E := E) member blocks pub fam pubOf proofOf adversaryOf budget flat
+            table aux hash tape then (1 : ℝ) else 0) := by
+  obtain ⟨⟨full, terminalSetup⟩, expanded, registered, -⟩ :=
+    withSetup_facts member (pub flat) (layout flat) large flat
+  have knowledge := verifyOpen_knowledge30Of_real (E := E) (total := total) member blocks
+    ((pub flat).withSetup r flat) (layout flat) terminalSetup expanded (root flat) apart
+    registered inside sizes three fits (fam flat) (fresh flat) (pubOf flat) (proofOf flat)
+    (restated flat) (inFamily flat) (adversaryOf flat) (bounded flat) positive
+  refine knowledge.trans (le_of_eq ?_)
+  unfold breakOpen30Of
+  refine congrArg₂ (· + ·) (congrArg (· + _) ?_) ?_
+  · exact Finset.expect_congr rfl fun table _ => Finset.expect_congr rfl fun aux _ =>
+      Finset.expect_congr rfl fun hash _ => Finset.expect_congr rfl fun tape _ =>
+        indicator_congr Iff.rfl
+  · exact Finset.expect_congr rfl fun table _ => Finset.expect_congr rfl fun aux _ =>
+      Finset.expect_congr rfl fun hash _ => Finset.expect_congr rfl fun tape _ =>
+        indicator_congr Iff.rfl
+
+/-- `verifyOpen_uniform30_real` for an adversary that gives its statement with its bytes (Akita
+Theorem 10.46, (210), with Lemma 10.47, Lemma 9.1 and Lemma 10.20 (i), (168), for the adaptive
+statement of Definition 3.7): in the real experiment with a uniform flat setup vector, the
+probability that `verifyOpen` accepts the bytes of the output of `adversaryOf flat` with its
+public input is at most the probability of `WonOf30`, plus the bound of `verifyOpen_sound30`,
+plus the sum over the 54 views `I` of the row of `Adv_I(B_I)` for `openFinderOf30`. The statement
+adds no term. -/
+theorem verifyOpen_uniform30Of_real {zMax rice : ℕ}
+    (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice)
+    (root : ∀ flat, (pub flat).root = root30 r) (apart : blocks.Apart) (inside : 586 < total)
+    (large : 2 ^ Key30.setupVars ≤ N) (sizes : drawBytes30 ≤ C)
+    (three : 3 ≤ S) (fits : 4128 ≤ D)
+    (fresh : ∀ flat {pub' : Public}, (fam flat).member pub' → pub'.sponge.events = [])
+    (restated : ∀ flat out, ((pub flat).withSetup r flat).Restates (pubOf flat out))
+    (inFamily : ∀ flat out, (fam flat).member ((pubOf flat out).withSponge Duplex.empty))
+    {queries digests : ℕ} (bounded : ∀ flat, (adversaryOf flat).Bound queries digests)
+    {budget : ℕ} (positive : 0 < budget) :
+    𝔼 flat : Fin N → Zq, 𝔼 fs : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        (if verifyOpen ((pubOf flat ((adversaryOf flat).eval fs hash)).withOracles fs hash)
+          (proofOf flat ((adversaryOf flat).eval fs hash)) = .verdict .accept
+          then (1 : ℝ) else 0) ≤
+      (𝔼 flat : Fin N → Zq, 𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
+        (if WonOf30 (E := E) member blocks pub fam pubOf proofOf adversaryOf budget flat table aux
+          hash tape then (1 : ℝ) else 0)) +
+        (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+            ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+              (1 / (fieldModulus : ℝ) ^ 2)) +
+          ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+          (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+            Fintype.card (Bytes 32)) +
+        ∑ i, 𝔼 M : Matrix (Fin ((Key30.views r).get i).rows) (Fin ((Key30.views r).get i).cols)
+            (Rq ((Key30.views r).get i).degree),
+          𝔼 coins : (Fin N → Zq) × Coins30 E Coord L B C S D total r budget,
+            if (Akita.Setup.embedded (Key30.views_fits member large)
+              (openFinderOf30 (E := E) member blocks pub fam pubOf proofOf adversaryOf layout
+                apart inside large budget) i M coins).isSome then (1 : ℝ) else 0 := by
+  refine le_trans (Finset.expect_le_expect fun flat _ => real30_eachOf (E := E) member blocks pub
+    fam pubOf proofOf adversaryOf layout root apart inside large sizes three fits fresh restated
+    inFamily bounded positive flat) (le_of_eq ?_)
+  rw [Finset.expect_add_distrib, Finset.expect_add_distrib,
+    Finset.expect_const Finset.univ_nonempty]
+  refine congrArg (_ + ·) (Eq.trans ?_
+    (broken30_termOf (E := E) member blocks pub fam pubOf proofOf adversaryOf layout apart inside
+      large budget))
+  exact Finset.expect_congr rfl fun flat _ => expect_four fun table aux hash tape =>
+    if BrokenOf30 (E := E) member blocks pub fam pubOf proofOf adversaryOf budget flat table aux
+      hash tape then (1 : ℝ) else 0
+
+end Of
+
 /-- The Module-SIS term of Akita Theorem 10.46, (210), for the byte verifier of a row of
 `key30.aks` (Akita Lemma 10.20 (i), (168), with equality): for a uniform flat setup vector and
 uniform coins that are independent of it, the probability of `Broken30` is the sum over the 54
@@ -83,11 +228,9 @@ theorem broken30_term {zMax rice : ℕ}
           if (Akita.Setup.embedded (Key30.views_fits member large)
             (openFinder30 (E := E) member blocks pub adversary layout apart inside large
               budget) i M coins).isSome then (1 : ℝ) else 0 :=
-  Akita.Setup.event_setup (Key30.views r) (Key30.views_fits member large)
-    (fun flat (coins : Coins30 E Coord L B C S D total r budget) =>
-      Broken30 (E := E) member blocks pub adversary budget flat coins.1 coins.2.1 coins.2.2.1
-        coins.2.2.2)
-    fun _ _ broken => broken30_solved layout apart inside large broken
+  broken30_termOf (E := E) member blocks pub (fun flat => Paged.Members.const _
+    (((pub flat).withSetup r flat).withSponge Duplex.empty)) (fun flat _ =>
+      (pub flat).withSetup r flat) (fun _ => id) adversary layout apart inside large budget
 
 /-- `verifyOpen_knowledge30_real` for the public input `(pub flat).withSetup r flat` of one flat
 setup vector, with the events `Won30` and `Broken30`. -/
@@ -115,21 +258,12 @@ theorem real30_each {zMax rice : ℕ} (layout : ∀ flat, (pub flat).layout = la
           𝔼 hash : Sponge.Str D → Bytes 32,
           𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
           (if Broken30 (E := E) member blocks pub adversary budget flat table aux hash tape
-            then (1 : ℝ) else 0) := by
-  obtain ⟨⟨full, terminalSetup⟩, expanded, registered, -⟩ :=
-    withSetup_facts member (pub flat) (layout flat) large flat
-  have knowledge := verifyOpen_knowledge30_real (E := E) (total := total) member blocks
-    ((pub flat).withSetup r flat) (adversary flat) (layout flat) terminalSetup expanded
-    (root flat) apart registered inside sizes three fits (bounded flat) positive
-  refine knowledge.trans (le_of_eq ?_)
-  unfold breakOpen30
-  refine congrArg₂ (· + ·) (congrArg (· + _) ?_) ?_
-  · exact Finset.expect_congr rfl fun table _ => Finset.expect_congr rfl fun aux _ =>
-      Finset.expect_congr rfl fun hash _ => Finset.expect_congr rfl fun tape _ =>
-        indicator_congr Iff.rfl
-  · exact Finset.expect_congr rfl fun table _ => Finset.expect_congr rfl fun aux _ =>
-      Finset.expect_congr rfl fun hash _ => Finset.expect_congr rfl fun tape _ =>
-        indicator_congr Iff.rfl
+            then (1 : ℝ) else 0) :=
+  real30_eachOf (E := E) member blocks pub (fun flat => Paged.Members.const _
+    (((pub flat).withSetup r flat).withSponge Duplex.empty)) (fun flat _ =>
+      (pub flat).withSetup r flat) (fun _ => id) adversary layout root apart inside large sizes
+    three fits (fun _ _ same => by rw [same]; rfl) (fun flat _ => ⟨_, _, rfl⟩)
+    (fun _ _ => rfl) bounded positive flat
 
 /-- The one inequality for the byte verifier of a row of `key30.aks` with the Module-SIS term, in
 the real experiment with a uniform flat setup vector (Akita Theorem 10.46, (210), with Lemma
@@ -171,17 +305,12 @@ theorem verifyOpen_uniform30_real {zMax rice : ℕ}
           𝔼 coins : (Fin N → Zq) × Coins30 E Coord L B C S D total r budget,
             if (Akita.Setup.embedded (Key30.views_fits member large)
               (openFinder30 (E := E) member blocks pub adversary layout apart inside large
-                budget) i M coins).isSome then (1 : ℝ) else 0 := by
-  refine le_trans (Finset.expect_le_expect fun flat _ => real30_each (E := E) member blocks pub
-    adversary layout root apart inside large sizes three fits bounded positive flat)
-    (le_of_eq ?_)
-  rw [Finset.expect_add_distrib, Finset.expect_add_distrib,
-    Finset.expect_const Finset.univ_nonempty]
-  refine congrArg (_ + ·) (Eq.trans ?_
-    (broken30_term (E := E) member blocks pub adversary layout apart inside large budget))
-  exact Finset.expect_congr rfl fun flat _ => expect_four fun table aux hash tape =>
-    if Broken30 (E := E) member blocks pub adversary budget flat table aux hash tape
-      then (1 : ℝ) else 0
+                budget) i M coins).isSome then (1 : ℝ) else 0 :=
+  verifyOpen_uniform30Of_real (E := E) member blocks pub (fun flat => Paged.Members.const _
+    (((pub flat).withSetup r flat).withSponge Duplex.empty)) (fun flat _ =>
+      (pub flat).withSetup r flat) (fun _ => id) adversary layout root apart inside
+    large sizes three fits (fun _ _ same => by rw [same]; rfl) (fun flat _ => ⟨_, _, rfl⟩)
+    (fun _ _ => rfl) bounded positive
 
 end Experiment
 

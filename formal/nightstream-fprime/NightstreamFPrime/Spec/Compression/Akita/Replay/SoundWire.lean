@@ -12,7 +12,9 @@ prover P", and Section 10.3; `docs/akita-work/w22/design.md`, section "The assem
   as its messages, is the answer of the table at the key `addressAt … k`.
 - `logTable`: the table of the answered queries of a run. `messagesOf`: the decoded messages.
   `Paged.wires`: the wire messages of an output of the recording prover. `Model.closedProver`:
-  the recording prover on a closed run with these wire messages as its output.
+  the recording prover on a closed run with these wire messages as its output. `Paged.wiresOf`
+  and `Model.closedProverOf`: the same for an adversary that gives a statement and for the
+  members `Paged.Members`.
 - `Script.quietLast_of`, `Script.lastEvents`, `Script.squeeze_last`, `Script.agreeOn_last`: each
   squeeze before the terminal is a squeeze of a stage `j < n`. `Paged.stagePage_tables`: each
   page and the two digests are the same for two tables with the same answers at the base of each
@@ -339,6 +341,19 @@ noncomputable def wires (pub0 : Public)
     (eFound (recordOf out.2.2) (M.eDigestAt (pub0.reideal (some (answerOf (logTable out.1.2))))
       out.1.1.1 (messagesOf pub0.ops out.1.1.1) (M.n - 1))) k
 
+/-- `wires` for an output `out` of an adversary that gives a statement: the wire messages of the
+bytes `proofOf out` for the public input `pubOf out`. -/
+noncomputable def wiresOf {Out : Type} (pubOf : Out → Public) (proofOf : Out → ByteArray)
+    (out : ((Out × Result) ×
+      List ((Sponge.Base L B C × Sponge.Y S C) ⊕ (Sponge.Str D × Bytes 32))) ×
+        Store × List (Sponge.Str D × Bytes 32)) (k : ℕ) : M.Wire :=
+  M.wires (pubOf out.1.1.1) (((proofOf out.1.1.1, out.1.1.2), out.1.2), out.2) k
+
+theorem wires_eq_wiresOf (pub0 : Public) :
+    M.wires (L := L) (B := B) (C := C) (S := S) (D := D) (Result := Result) (Store := Store)
+      pub0 = M.wiresOf (fun _ => pub0) id :=
+  rfl
+
 end Wires
 
 section Last
@@ -536,6 +551,43 @@ end Paged
 namespace Model
 
 variable {E : Type} [Fintype E] [Nonempty E] {Coord : Type} [Fintype Coord] [DecidableEq Coord]
+  (M : Model E Coord) {L B C S D total : ℕ} (blocks : M.Blocks) {base : Public}
+  (fam : M.Members base) {Out : Type} (pubOf : Out → Public) (proofOf : Out → ByteArray)
+  {Result : Type} (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32)
+
+local notation "Reply" => (Option Coord → CodeSlot E)
+
+local notation "Addr" => Address M.Wire total
+
+/-- The recording prover of the members `fam` with no named key on the closed run of `run`, with
+the wire messages `wiresOf` of the output of the adversary as the output. -/
+noncomputable def closedProverOf
+    (run : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32)
+      (Out × Result)) : OracleComp Addr Reply (ℕ → M.Wire) :=
+  (Simulate.compDeps (M.resolveOf fam total) (fun _ => [])
+    (M.phiAt blocks) aux hash
+    (run.closed (deps S)).logged (fun _ => none) [] aux).map (M.wiresOf pubOf proofOf)
+
+/-- The proof of `closedProverOf` with the oracle `table` has the wire messages `wiresOf` of the
+simulation, with the named keys `deps`, of the closed run with its answered queries. -/
+theorem closedProverOf_run
+    (run : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32)
+      (Out × Result)) (table : Addr → Reply) :
+    (M.closedProverOf (total := total) blocks fam pubOf proofOf aux hash run).run table =
+      M.wiresOf pubOf proofOf (Simulate.simulateDeps (M.resolveOf fam total) (deps S)
+        (M.phiAt blocks) table aux hash
+        (run.closed (deps S)).logged (fun _ => none) []) :=
+  (OracleComp.run_map _ table _).trans
+    (congrArg (M.wiresOf pubOf proofOf)
+      (Simulate.compDeps_closed_run_empty (M.resolveOf fam total) (deps S)
+        (M.phiAt blocks) (deps_closed S) table aux hash
+        run))
+
+end Model
+
+namespace Model
+
+variable {E : Type} [Fintype E] [Nonempty E] {Coord : Type} [Fintype Coord] [DecidableEq Coord]
   (M : Model E Coord) {L B C S D total : ℕ} (blocks : M.Blocks) (pub0 : Public) {Result : Type}
   (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32)
 
@@ -552,6 +604,14 @@ noncomputable def closedProver
     (M.phiAt blocks) aux hash
     (run.closed (deps S)).logged (fun _ => none) [] aux).map (M.wires pub0)
 
+theorem closedProver_eq
+    (run : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32)
+      (ByteArray × Result)) :
+    M.closedProver (total := total) blocks pub0 aux hash run =
+      M.closedProverOf blocks (Paged.Members.const M.toPaged pub0) (fun _ => pub0) id aux hash
+        run :=
+  rfl
+
 /-- The proof of `closedProver` with the oracle `table` has the wire messages `wires` of the
 simulation, with the named keys `deps`, of the closed run with its answered queries. -/
 theorem closedProver_run
@@ -562,11 +622,8 @@ theorem closedProver_run
       M.wires pub0 (Simulate.simulateDeps (M.resolveAt total pub0) (deps S)
         (M.phiAt blocks) table aux hash
         (run.closed (deps S)).logged (fun _ => none) []) :=
-  (OracleComp.run_map _ table _).trans
-    (congrArg (M.wires pub0)
-      (Simulate.compDeps_closed_run_empty (M.resolveAt total pub0) (deps S)
-        (M.phiAt blocks) (deps_closed S) table aux hash
-        run))
+  M.closedProverOf_run blocks (Paged.Members.const M.toPaged pub0) (fun _ => pub0) id aux hash
+    run table
 
 end Model
 

@@ -15,7 +15,12 @@ a key, the stage map and the address (`docs/akita-work/w21/design.md`, sections 
 - `Model.phiAt … base` is the stage map `phi … (stageOf base)`, with the fibres `card_phiAt`.
 - `Paged.resolveAt total pub fs record base` is `resolveWith` with the answers of the table `fs`.
   `resolveAt_local` is `Simulate.DepsLocal`, and `resolveAt_back` gives the hypothesis `resolves`
-  of `Simulate.simulateDeps_law` with `backAt`. -/
+  of `Simulate.simulateDeps_law` with `backAt`.
+- `Paged.Members base`: the public inputs of the statements of an adaptive adversary, with the
+  layout and the plan of `base`, the member `key` of the events of a sponge key and the member
+  `first` of the first page of a key, with the binding facts `key_stage` and `first_page`.
+  `Members.const pub` has the one member `pub` (the fixed statement). `resolveOf` and `backOf`
+  are `resolveAt` and `backAt` for these members, with `resolveOf_local` and `resolveOf_back`. -/
 
 set_option autoImplicit false
 
@@ -313,6 +318,138 @@ theorem resolveAt_back (erased : pub.ops.toList.map Op.erase = skeleton M.base)
   unfold Paged.backAt
   rw [dite_eq_left found]
   exact Sponge.Base.events_injective ((Classical.choose_spec found).trans events)
+
+/-- The first page of an address that `resolveAt` gives is the page 0 of a proof for the public
+input with the answers of the table. -/
+theorem resolveAt_first {total : ℕ} {fs : Sponge.Base L B C → Sponge.Y S C}
+    {record : List (Sponge.Str D × Bytes 32)} {point : Sponge.Base L B C}
+    {address : Address M.Wire total}
+    (resolved : M.resolveAt total pub fs record point = some address) :
+    ∃ (proof : ByteArray) (messages : Array Message) (tLast : ℕ → Rq Common.terminal.innerDegree)
+      (eLast : Rq Common.terminal.innerDegree),
+      address.first = M.page (pub.reideal (some (answerOf fs))) proof messages tLast eLast 0 := by
+  unfold Paged.resolveAt Paged.resolveWith Paged.resolve at resolved
+  split at resolved
+  · exact ⟨_, _, _, _, (congrArg Address.first (Option.some.inj resolved)).symm⟩
+  · cases resolved
+
+end Paged
+
+namespace Script
+
+variable (M : Script)
+
+/-- The work bits of the model are a fact of the operations of the public input. -/
+theorem bits_of_ops {pub pub' : Public} (same : pub'.ops = pub.ops) (bits : M.Bits pub) :
+    M.Bits pub' := by
+  intro k inside
+  obtain ⟨site, level, at_⟩ := bits k inside
+  refine ⟨site, level, ?_⟩
+  rw [M.stageIndex_lt pub' inside, same]
+  rwa [M.stageIndex_lt pub inside] at at_
+
+end Script
+
+namespace Paged
+
+variable (M : Paged) {L B C S D : ℕ}
+
+/-- The public inputs of the statements of an adaptive adversary in the recording prover of the
+schedule: the members `member`, with the layout and the plan of `base`; the member `key events`
+of the events of a sponge key; and the member `first w` of the first page `w` of a key. The events
+of each stage of a member give this member (`key_stage`), and the first page of each key of a
+member gives this member (`first_page`). -/
+structure Members (base : Public) where
+  member : Public → Prop
+  key : List Duplex.Event → Public
+  first : M.Wire → Public
+  key_member : ∀ events, member (key events)
+  same : ∀ {pub : Public}, member pub → pub.layout = base.layout ∧ pub.plan = base.plan
+  key_stage : ∀ {pub : Public} {a : Option (List Duplex.Event → ℕ → ByteArray)}
+      {events : List Duplex.Event} {k : ℕ} {proof : ByteArray} {messages : Array Message},
+    member pub → M.Stage (pub.reideal a) events k proof messages → key events = pub
+  first_page : ∀ {pub : Public} {a : Option (List Duplex.Event → ℕ → ByteArray)}
+      {proof : ByteArray} {messages : Array Message}
+      {tLast : ℕ → Rq Common.terminal.innerDegree} {eLast : Rq Common.terminal.innerDegree},
+    member pub → first (M.page (pub.reideal a) proof messages tLast eLast 0) = pub
+
+/-- The family with the one member `pub`: the fixed statement. -/
+def Members.const (pub : Public) : M.Members pub where
+  member := (· = pub)
+  key := fun _ => pub
+  first := fun _ => pub
+  key_member := fun _ => rfl
+  same := fun equal => ⟨congrArg Public.layout equal, congrArg Public.plan equal⟩
+  key_stage := fun same _ => same.symm
+  first_page := fun same => same.symm
+
+variable {base : Public} (F : M.Members base)
+
+/-- `resolveAt` for the members: the address of a key for the member of its events. -/
+noncomputable def resolveOf (total : ℕ) (fs : Sponge.Base L B C → Sponge.Y S C)
+    (record : List (Sponge.Str D × Bytes 32)) (point : Sponge.Base L B C) :
+    Option (Address M.Wire total) :=
+  M.resolveAt total (F.key point.events) fs record point
+
+/-- `backAt` for the members: the key of an address for the member of its first page. -/
+noncomputable def backOf {total : ℕ} (fs : Sponge.Base L B C → Sponge.Y S C)
+    (address : Address M.Wire total) : Sponge.Base L B C :=
+  M.backAt (F.first address.first) fs address
+
+theorem resolveOf_const (pub : Public) (total : ℕ) :
+    M.resolveOf (L := L) (B := B) (C := C) (S := S) (D := D) (Members.const M pub) total =
+      M.resolveAt total pub :=
+  rfl
+
+/-- The members have the operations of `base`. -/
+theorem Members.ops {M : Paged} {base : Public} (F : M.Members base) {pub : Public}
+    (member : F.member pub) : pub.ops = base.ops := by
+  unfold Public.ops
+  rw [(F.same member).1, (F.same member).2]
+
+/-- A public input with the layout and the plan of a member, whose layout takes its plan: `base`
+takes its plan. -/
+theorem Members.scripted {M : Paged} {base : Public} (F : M.Members base) {pub : Public}
+    (member : F.member pub) {other : Public} (layout : other.layout = pub.layout)
+    (plan : other.plan = pub.plan) (scripted : script other.layout other.plan = .ok other.ops) :
+    script base.layout base.plan = .ok base.ops := by
+  have ops : other.ops = base.ops := by
+    unfold Public.ops
+    rw [layout, plan, (F.same member).1, (F.same member).2]
+  rw [← (F.same member).1, ← (F.same member).2, ← layout, ← plan, ← ops]
+  exact scripted
+
+/-- The members have the work bits of `base`. -/
+theorem bits_member (bits : M.Bits base) {pub : Public} (member : F.member pub) : M.Bits pub :=
+  M.bits_of_ops (F.ops member) bits
+
+/-- The members have the script of `base`. -/
+theorem erased_member (erased : base.ops.toList.map Op.erase = skeleton M.base) {pub : Public}
+    (member : F.member pub) : pub.ops.toList.map Op.erase = skeleton M.base := by
+  rw [F.ops member]
+  exact erased
+
+/-- `resolveOf` reads the table of the sponge only at the keys of `deps`. -/
+theorem resolveOf_local (bits : M.Bits base) (total : ℕ) :
+    Simulate.DepsLocal (M.resolveOf (S := S) (D := D) F total)
+      (deps (L := L) (B := B) (C := C) S) :=
+  fun fs other record point same =>
+    M.resolveAt_local (M.bits_member F bits (F.key_member point.events)) total fs other record
+      point same
+
+/-- For each table and each record: an address that `resolveOf` gives for a key is the address of
+this key only. -/
+theorem resolveOf_back (erased : base.ops.toList.map Op.erase = skeleton M.base)
+    {total : ℕ} (long : (M.n - 1) ≤ total) (fs : Sponge.Base L B C → Sponge.Y S C)
+    (record : List (Sponge.Str D × Bytes 32)) (point : Sponge.Base L B C)
+    (address : Address M.Wire total)
+    (resolved : M.resolveOf F total fs record point = some address) :
+    M.backOf F fs address = point := by
+  obtain ⟨proof, messages, tLast, eLast, first⟩ := M.resolveAt_first resolved
+  unfold Paged.backOf
+  rw [first, F.first_page (F.key_member point.events)]
+  exact M.resolveAt_back (M.erased_member F erased (F.key_member point.events)) long fs record
+    point address resolved
 
 end Paged
 

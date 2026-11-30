@@ -13,7 +13,10 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundPositions
   the same key of each stage that the two have.
 - `Script.stageDigests_subset`, `Script.positions_chain`: the keys of one chain have at most 2
   different strings in their digest positions. `fresh`: the hypothesis `fresh` for the public
-  input of the assembly. -/
+  input of the assembly.
+- `chain_card_le`, `chain_trim`: the two chain facts for each positions and each addresses of
+  keys. `Paged.positionsOf_chain`, `Paged.resolveOf_chain`: the chain facts for the members
+  `Paged.Members`, from the binding fact `key_stage`. -/
 
 set_option autoImplicit false
 
@@ -267,6 +270,71 @@ theorem positions_dep (erased : pub.ops.toList.map Op.erase = skeleton M.base)
     unfold Script.keyDigests
     rw [dite_eq_right found]
 
+end Positions
+
+end Script
+
+section Chain
+
+variable {L B C S : ℕ}
+
+/-- For digest positions `pos` of keys with at most 2 strings each, where the positions of a key
+that a second key names are in the positions of the second key or the second key has none: the
+keys of one chain have at most 2 different strings in their digest positions. -/
+theorem chain_card_le [DecidableEq (Bytes 32)] (pos : Sponge.Base L B C → List (Bytes 32))
+    (dep : ∀ {small big : Sponge.Base L B C}, small ∈ deps S big →
+      pos small ⊆ pos big ∨ pos big = [])
+    (short : ∀ key, (pos key).length ≤ 2) (point : Sponge.Base L B C) :
+    ((deps S point ++ [point]).flatMap pos).toFinset.card ≤ 2 := by
+  have total : ∀ a ∈ deps S point ++ [point], ∀ b ∈ deps S point ++ [point],
+      pos a ⊆ pos b ∨ pos b ⊆ pos a := by
+    intro a first b second
+    rcases chain_nested S first second with same | named | named
+    · rw [same]
+      exact Or.inl (List.Subset.refl _)
+    · rcases dep named with sub | empty
+      · exact Or.inl sub
+      · exact Or.inr (by rw [empty]; exact List.nil_subset _)
+    · rcases dep named with sub | empty
+      · exact Or.inr sub
+      · exact Or.inl (by rw [empty]; exact List.nil_subset _)
+  obtain ⟨top, -, widest⟩ := exists_widest pos (deps S point ++ [point]) (by simp) total
+  have inside : ((deps S point ++ [point]).flatMap pos).toFinset ⊆ (pos top).toFinset := by
+    intro string member
+    obtain ⟨key, listed, hit⟩ := List.mem_flatMap.mp (List.mem_toFinset.mp member)
+    exact List.mem_toFinset.mpr (widest key listed hit)
+  exact (Finset.card_le_card inside).trans ((List.toFinset_card_le _).trans (short top))
+
+/-- For addresses `res` of keys where the addresses of a key and of a key that it names have the
+same key of each stage that the two have: the addresses of two keys of one chain have the same
+key of each stage that the two have. -/
+theorem chain_trim {Wire : Type} {total : ℕ} (res : Sponge.Base L B C → Option (Address Wire total))
+    (dep : ∀ {small big : Sponge.Base L B C}, small ∈ deps S big →
+      ∀ {x y : Address Wire total}, res small = some x → res big = some y →
+      ∀ {level : ℕ} {u v : Address Wire total}, x.trim level = some u → y.trim level = some v →
+        u = v)
+    (point : Sponge.Base L B C) {a b : Sponge.Base L B C}
+    (first : a ∈ deps S point ++ [point]) (second : b ∈ deps S point ++ [point])
+    {x y : Address Wire total} (resolved : res a = some x) (resolved' : res b = some y)
+    {level : ℕ} {u v : Address Wire total} (trimmed : x.trim level = some u)
+    (trimmed' : y.trim level = some v) : u = v := by
+  rcases chain_nested S first second with same | named | named
+  · rw [same] at resolved
+    rw [Option.some.inj (resolved.symm.trans resolved')] at trimmed
+    exact Option.some.inj (trimmed.symm.trans trimmed')
+  · exact dep named resolved resolved' trimmed trimmed'
+  · exact (dep named resolved' resolved trimmed' trimmed).symm
+
+end Chain
+
+namespace Script
+
+variable (M : Script)
+
+section Positions
+
+variable {L B C S D : ℕ} {pub : Public}
+
 /-- The keys of one chain have at most 2 different strings in their digest positions, for each
 table of the sponge (Akita Lemma 10.47, `V_o = 2` in (213), for the keys that one sponge query
 settles). -/
@@ -275,35 +343,65 @@ theorem positions_chain [DecidableEq (Bytes 32)]
     (fresh : pub.sponge.events = []) (fs : Sponge.Base L B C → Sponge.Y S C)
     (point : Sponge.Base L B C) :
     ((deps S point ++ [point]).flatMap fun key =>
-      M.positions (D := D) pub fs (.inl key)).toFinset.card ≤ 2 := by
-  have total : ∀ a ∈ deps S point ++ [point], ∀ b ∈ deps S point ++ [point],
-      M.positions (D := D) pub fs (.inl a) ⊆ M.positions (D := D) pub fs (.inl b) ∨
-        M.positions (D := D) pub fs (.inl b) ⊆ M.positions (D := D) pub fs (.inl a) := by
-    intro a first b second
-    rcases chain_nested S first second with same | named | named
-    · rw [same]
-      exact Or.inl (List.Subset.refl _)
-    · rcases M.positions_dep (D := D) erased bits fresh fs named with sub | empty
-      · exact Or.inl sub
-      · exact Or.inr (by rw [empty]; exact List.nil_subset _)
-    · rcases M.positions_dep (D := D) erased bits fresh fs named with sub | empty
-      · exact Or.inr sub
-      · exact Or.inl (by rw [empty]; exact List.nil_subset _)
-  obtain ⟨top, -, widest⟩ := exists_widest
-    (fun key => M.positions (D := D) pub fs (.inl key)) (deps S point ++ [point])
-    (by simp) total
-  have inside : ((deps S point ++ [point]).flatMap fun key =>
-      M.positions (D := D) pub fs (.inl key)).toFinset ⊆
-      (M.positions (D := D) pub fs (.inl top)).toFinset := by
-    intro string member
-    obtain ⟨key, listed, hit⟩ := List.mem_flatMap.mp (List.mem_toFinset.mp member)
-    exact List.mem_toFinset.mpr (widest key listed hit)
-  exact (Finset.card_le_card inside).trans
-    ((List.toFinset_card_le _).trans (M.length_positions pub fs top))
+      M.positions (D := D) pub fs (.inl key)).toFinset.card ≤ 2 :=
+  chain_card_le (fun key => M.positions (D := D) pub fs (.inl key))
+    (fun named => M.positions_dep (D := D) erased bits fresh fs named)
+    (M.length_positions pub fs) point
 
 end Positions
 
 end Script
+
+namespace Paged
+
+variable (M : Paged)
+
+section Members
+
+variable {L B C S D : ℕ} {base : Public} (fam : M.Members base)
+
+/-- `positions_dep` for the digest positions `positionsOf` of the members. -/
+theorem positionsOf_dep (erased : base.ops.toList.map Op.erase = skeleton M.base)
+    (bits : M.Bits base) (fresh : ∀ {pub : Public}, fam.member pub → pub.sponge.events = [])
+    (fs : Sponge.Base L B C → Sponge.Y S C) {small big : Sponge.Base L B C}
+    (named : small ∈ deps S big) :
+    M.positionsOf (D := D) fam.key fs (.inl small) ⊆
+        M.positionsOf (D := D) fam.key fs (.inl big) ∨
+      M.positionsOf (D := D) fam.key fs (.inl big) = [] := by
+  have member := fam.key_member big.events
+  have erasedP := M.erased_member fam erased member
+  have bitsP := M.bits_member fam bits member
+  have freshP := fresh member
+  rw [M.positionsOf_inl fam.key fs small, M.positionsOf_inl fam.key fs big]
+  by_cases found : ∃ stage : ℕ × ByteArray × Array Message,
+      M.Stage ((fam.key big.events).reideal (some (answerOf fs))) big.events stage.1 stage.2.1
+        stage.2.2
+  · obtain ⟨⟨k, proof, messages⟩, stage⟩ := found
+    obtain ⟨j, -, stage'⟩ := M.stage_dep (pub := (fam.key big.events).reideal (some (answerOf fs)))
+      erasedP bitsP rfl freshP stage named
+    rw [fam.key_stage member stage']
+    exact M.positions_dep erasedP bitsP freshP fs named
+  · right
+    show M.keyDigests (fam.key big.events) fs big = []
+    unfold Script.keyDigests
+    rw [dite_eq_right found]
+
+/-- The keys of one chain have at most 2 different strings in their digest positions
+`positionsOf` of the members, for each table of the sponge. -/
+theorem positionsOf_chain [DecidableEq (Bytes 32)]
+    (erased : base.ops.toList.map Op.erase = skeleton M.base) (bits : M.Bits base)
+    (fresh : ∀ {pub : Public}, fam.member pub → pub.sponge.events = [])
+    (fs : Sponge.Base L B C → Sponge.Y S C) (point : Sponge.Base L B C) :
+    ((deps S point ++ [point]).flatMap fun key =>
+      M.positionsOf (D := D) fam.key fs (.inl key)).toFinset.card ≤ 2 :=
+  chain_card_le (fun key => M.positionsOf (D := D) fam.key fs (.inl key))
+    (fun named => M.positionsOf_dep fam erased bits fresh fs named)
+    (fun key => (congrArg List.length (M.positionsOf_inl fam.key fs key)).trans_le
+      (M.length_positions _ fs key)) point
+
+end Members
+
+end Paged
 
 namespace Paged
 
@@ -391,15 +489,54 @@ theorem resolveAt_chain (erased : pub.ops.toList.map Op.erase = skeleton M.base)
     {x y : Address M.Wire total} (resolved : M.resolveAt total pub fs record a = some x)
     (resolved' : M.resolveAt total pub fs record b = some y) {level : ℕ}
     {u v : Address M.Wire total} (trimmed : x.trim level = some u)
+    (trimmed' : y.trim level = some v) : u = v :=
+  chain_trim (M.resolveAt total pub fs record)
+    (fun named => M.resolveAt_dep erased bits fresh total fs record named) point first second
+    resolved resolved' trimmed trimmed'
+
+variable {base : Public} (fam : M.Members base)
+
+/-- `resolveAt_dep` for the members: the addresses of a key and of a key that it names have the
+same key of each stage that the two have. -/
+theorem resolveOf_dep (erased : base.ops.toList.map Op.erase = skeleton M.base)
+    (bits : M.Bits base) (fresh : ∀ {pub : Public}, fam.member pub → pub.sponge.events = [])
+    (total : ℕ) (fs : Sponge.Base L B C → Sponge.Y S C) (record : List (Sponge.Str D × Bytes 32))
+    {small big : Sponge.Base L B C} (named : small ∈ deps S big)
+    {x y : Address M.Wire total}
+    (resolved : M.resolveOf fam total fs record small = some x)
+    (resolved' : M.resolveOf fam total fs record big = some y) {level : ℕ}
+    {u v : Address M.Wire total} (trimmed : x.trim level = some u)
     (trimmed' : y.trim level = some v) : u = v := by
-  rcases chain_nested S first second with same | named | named
-  · rw [same] at resolved
-    rw [Option.some.inj (resolved.symm.trans resolved')] at trimmed
-    exact Option.some.inj (trimmed.symm.trans trimmed')
-  · exact M.resolveAt_dep erased bits fresh total fs record named resolved resolved' trimmed
-      trimmed'
-  · exact (M.resolveAt_dep erased bits fresh total fs record named resolved' resolved trimmed'
-      trimmed).symm
+  have member := fam.key_member big.events
+  have erasedP := M.erased_member fam erased member
+  have bitsP := M.bits_member fam bits member
+  have freshP := fresh member
+  have atBig : M.resolve total ((fam.key big.events).reideal (some (answerOf fs)))
+      (recordOf record) big.events = some y := resolved'
+  obtain ⟨k, proof, messages, stage⟩ := M.stage_of_resolved atBig
+  obtain ⟨j, -, stage'⟩ := M.stage_dep (pub := (fam.key big.events).reideal (some (answerOf fs)))
+    erasedP bitsP rfl freshP stage named
+  have keyed := fam.key_stage member stage'
+  have atSmall : M.resolveAt total (fam.key big.events) fs record small = some x := by
+    rw [← keyed]
+    exact resolved
+  exact M.resolveAt_dep erasedP bitsP freshP total fs record named atSmall resolved' trimmed
+    trimmed'
+
+/-- `resolveAt_chain` for the members: for one table and one record, the addresses of two keys of
+the chain `deps S point ++ [point]` have the same key of each stage `level` that the two have. -/
+theorem resolveOf_chain (erased : base.ops.toList.map Op.erase = skeleton M.base)
+    (bits : M.Bits base) (fresh : ∀ {pub : Public}, fam.member pub → pub.sponge.events = [])
+    (total : ℕ) (fs : Sponge.Base L B C → Sponge.Y S C) (record : List (Sponge.Str D × Bytes 32))
+    (point : Sponge.Base L B C) {a b : Sponge.Base L B C}
+    (first : a ∈ deps S point ++ [point]) (second : b ∈ deps S point ++ [point])
+    {x y : Address M.Wire total} (resolved : M.resolveOf fam total fs record a = some x)
+    (resolved' : M.resolveOf fam total fs record b = some y) {level : ℕ}
+    {u v : Address M.Wire total} (trimmed : x.trim level = some u)
+    (trimmed' : y.trim level = some v) : u = v :=
+  chain_trim (M.resolveOf fam total fs record)
+    (fun named => M.resolveOf_dep fam erased bits fresh total fs record named) point first second
+    resolved resolved' trimmed trimmed'
 
 end Addresses
 

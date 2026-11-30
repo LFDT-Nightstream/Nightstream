@@ -21,7 +21,15 @@ instance `model30`).
   counts of the row.
 - `verifyOpen_sound30_real`: the same for the experiment with a uniform sponge.
 - `Coord30`, `guardBlocks30`, `sound30_guard`: the hypotheses of the bound on the block maps, on
-  the stages and on the sizes of the oracles hold for a set of values. -/
+  the stages and on the sizes of the oracles hold for a set of values.
+- `bound30_for`: the premise `Model.BoundFor` of `model30` for the public inputs that restate
+  the public input (`Public.Restates`).
+- `openGame30_lawOf`, `verifyOpen_sound30Of`, `verifyOpen_sound30Of_real`: the law and the bound
+  for an adversary that gives an output with a public input and bytes, for the members `fam`
+  (`Paged.Members`) of `model30`: each public input of the adversary restates `pubV` in the
+  session and the groups, and with a sponge with no event it is a member. The bound is the bound
+  of `verifyOpen_sound30`, with no term for the statement. `verifyOpen_sound30` is the form of
+  `Paged.Members.const`. -/
 
 set_option autoImplicit false
 
@@ -49,6 +57,42 @@ local notation "Reply" => (Option Coord → CodeSlot E)
 
 local notation "Addr" => Address (Key30.Wire r E) total
 
+/-- The premise `Model.BoundFor` of `model30` for the public inputs that restate `pub`: the bound
+of the extraction of the tower of `pub` for a verifier whose public input is a function of the
+table and restates `pub` (`verifyProof_bound30_restated`). -/
+theorem bound30_for (pub : Public) :
+    (model30 (E := E) (Coord := Coord) member).BoundFor pub pub.Restates :=
+  ⟨by
+    intro _ _ blocks total hyp fit pubs restated sponge digest bytes prover queries spread budget
+      positive good reads
+    obtain ⟨full, terminalSetup⟩ := hyp.terminalSetup
+    obtain ⟨zMax, rice, layout⟩ := fit
+    exact verifyProof_bound30_restated member blocks pub layout terminalSetup hyp.expanded
+      hyp.root hyp.apart hyp.registered hyp.inside pubs restated sponge digest bytes prover spread
+      positive good reads⟩
+
+/-- `openGame30_law` for an adversary that gives an output with a public input and bytes: the
+verifier `verifyOpen` accepts the bytes of the output with its public input in the recording
+prover of the members `fam` of `model30` with the probability of the experiment with a uniform
+table of the sponge and a uniform digest function, when the public input of each output, with a
+sponge with no event, is a member (Akita Lemma 10.47, the paragraph "Simulation"). -/
+theorem openGame30_lawOf {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
+    (long : 586 ≤ total)
+    (fam : (model30 (E := E) (Coord := Coord) member).Members (pubV.withSponge Duplex.empty))
+    {Out : Type} (pubOf : Out → Public) (proofOf : Out → ByteArray)
+    (inFamily : ∀ out, fam.member ((pubOf out).withSponge Duplex.empty))
+    (adversaryOf : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Out) :
+    𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        (if (model30 (E := E) member).openAcceptedOf blocks fam pubOf proofOf adversaryOf table
+          aux hash then (1 : ℝ) else 0) =
+      𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
+        (if verifyOpen ((pubOf (adversaryOf.eval fs hash)).withOracles fs hash)
+            (proofOf (adversaryOf.eval fs hash)) = .verdict .accept
+          then (1 : ℝ) else 0) :=
+  (model30 (E := E) (Coord := Coord) member).closedGameOf_law (total := total) blocks fam pubOf
+    proofOf adversaryOf ⟨zMax, rice, layout⟩ inFamily long
+
 /-- The verifier `verifyOpen`, which reads the setup array of the public input, accepts the bytes
 of the adversary in the recording prover of a row of `key30.aks` on the closed run with the
 probability of the experiment with a uniform table of the sponge and a uniform digest function
@@ -62,8 +106,9 @@ theorem openGame30_law {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax
       𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
         (if verifyOpen (pubV.withOracles fs hash) (adversary.eval fs hash) = .verdict .accept
           then (1 : ℝ) else 0) :=
-  (model30 (E := E) (Coord := Coord) member).closedGame_law (total := total) blocks pubV adversary
-    ⟨zMax, rice, layout⟩ long
+  openGame30_lawOf (E := E) (total := total) member blocks pubV layout long
+    (Paged.Members.const _ (pubV.withSponge Duplex.empty)) (fun _ => pubV) id (fun _ => rfl)
+    adversary
 
 /-- `openGame30_law` for the verifier `verifyProof`, which reads its setup from the seed only. -/
 theorem closedGame30_law {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
@@ -89,6 +134,102 @@ variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree
 local notation "Reply" => (Option Coord → CodeSlot E)
 
 local notation "Addr" => Address (Key30.Wire r E) total
+
+/-- The soundness bound of the byte verifier `verifyOpen` for a row of `key30.aks` and an
+adversary that gives its statement with its bytes, after its queries (Akita Theorem 10.17 with
+Lemma 9.1, Lemma 10.47 and (213), for the adaptive statement of Definition 3.7). The adversary
+gives an output `out` with the public input `pubOf out` and the bytes `proofOf out`; each
+`pubOf out` is `pubV` with another session and other groups (commitment bytes, points, values),
+and with a sponge with no event it is a member of `fam`, whose binding facts (`key_stage`,
+`first_page`) are the premises for the statement. With the hypotheses of `verifyOpen_sound30` on
+`pubV`: in the recording prover `Model.closedProverOf` of the members, the probability that the
+verifier accepts the bytes of the output with its public input and the extractor of
+`Key30.Tower.body` of `pubV` returns no output is at most the bound of `verifyOpen_sound30`. The
+statement adds no term. -/
+theorem verifyOpen_sound30Of {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
+    {full : Array Fq}
+    (terminalSetup : pubV.setupFor pubV.layout.terminal.setupCount = some full)
+    (expanded : ∀ ℓ : Fin 7, (pubV.setupFor (fold30 r ℓ).setupCount).isSome)
+    (root : pubV.root = root30 r) (apart : blocks.Apart)
+    (registered : Registered30 r pubV) (inside : 586 < total)
+    (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D)
+    (fam : (model30 (E := E) (Coord := Coord) member).Members (pubV.withSponge Duplex.empty))
+    (fresh : ∀ {pub : Public}, fam.member pub → pub.sponge.events = [])
+    {Out : Type} (pubOf : Out → Public) (proofOf : Out → ByteArray)
+    (restated : ∀ out, pubV.Restates (pubOf out))
+    (inFamily : ∀ out, fam.member ((pubOf out).withSponge Duplex.empty))
+    (adversaryOf : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Out)
+    {queries digests : ℕ} (bounded : adversaryOf.Bound queries digests) {budget : ℕ}
+    (positive : 0 < budget) :
+    𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
+        (if (model30 (E := E) member).openAcceptedOf blocks fam pubOf proofOf adversaryOf table
+            aux hash ∧
+          Checkpoint.extract (blocks.body (E := E) member pubV total)
+            ((model30 (E := E) member).closedProverOf blocks fam
+              (fun out => (pubOf out).withSponge Duplex.empty) proofOf aux hash
+              (openGameOf pubOf proofOf adversaryOf))
+            budget table tape = none then (1 : ℝ) else 0) ≤
+      ((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+          ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+            (1 / (fieldModulus : ℝ) ^ 2)) +
+        ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+        (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+          Fintype.card (Bytes 32) := by
+  have inhabited : Nonempty Coord := blocks.inhabited
+  have hyp : Hyp30 r pubV blocks total :=
+    ⟨⟨full, terminalSetup⟩, expanded, root, apart, registered, inside⟩
+  exact (model30 (E := E) (Coord := Coord) member).soundOf blocks fam pubOf proofOf adversaryOf
+    (bound30_for member pubV) restated hyp ⟨zMax, rice, layout⟩ ⟨zMax, rice, layout⟩ fresh
+    inFamily (fun out => hyp.restated (restated out)) sizes three fits bounded positive
+
+/-- `verifyOpen_sound30Of` for the experiment with a uniform table of the sponge and a uniform
+digest function: the probability that `verifyOpen` accepts the bytes of the output of the
+adversary with its public input is at most the probability, in the recording prover of the
+members, that the verifier accepts and the extractor of `Key30.Tower.body` returns an output,
+plus the bound of `verifyOpen_sound30`. -/
+theorem verifyOpen_sound30Of_real {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
+    {full : Array Fq}
+    (terminalSetup : pubV.setupFor pubV.layout.terminal.setupCount = some full)
+    (expanded : ∀ ℓ : Fin 7, (pubV.setupFor (fold30 r ℓ).setupCount).isSome)
+    (root : pubV.root = root30 r) (apart : blocks.Apart)
+    (registered : Registered30 r pubV) (inside : 586 < total)
+    (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D)
+    (fam : (model30 (E := E) (Coord := Coord) member).Members (pubV.withSponge Duplex.empty))
+    (fresh : ∀ {pub : Public}, fam.member pub → pub.sponge.events = [])
+    {Out : Type} (pubOf : Out → Public) (proofOf : Out → ByteArray)
+    (restated : ∀ out, pubV.Restates (pubOf out))
+    (inFamily : ∀ out, fam.member ((pubOf out).withSponge Duplex.empty))
+    (adversaryOf : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Out)
+    {queries digests : ℕ} (bounded : adversaryOf.Bound queries digests) {budget : ℕ}
+    (positive : 0 < budget) :
+    𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
+        (if verifyOpen ((pubOf (adversaryOf.eval fs hash)).withOracles fs hash)
+            (proofOf (adversaryOf.eval fs hash)) = .verdict .accept
+          then (1 : ℝ) else 0) ≤
+      (𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
+        𝔼 hash : Sponge.Str D → Bytes 32,
+        𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
+        (if (model30 (E := E) member).openAcceptedOf blocks fam pubOf proofOf adversaryOf table
+            aux hash ∧
+          Checkpoint.extract (blocks.body (E := E) member pubV total)
+            ((model30 (E := E) member).closedProverOf blocks fam
+              (fun out => (pubOf out).withSponge Duplex.empty) proofOf aux hash
+              (openGameOf pubOf proofOf adversaryOf))
+            budget table tape ≠ none then (1 : ℝ) else 0)) +
+        (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
+            ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
+              (1 / (fieldModulus : ℝ) ^ 2)) +
+          ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
+          (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
+            Fintype.card (Bytes 32)) := by
+  have inhabited : Nonempty Coord := blocks.inhabited
+  have hyp : Hyp30 r pubV blocks total :=
+    ⟨⟨full, terminalSetup⟩, expanded, root, apart, registered, inside⟩
+  exact (model30 (E := E) (Coord := Coord) member).sound_realOf blocks fam pubOf proofOf
+    adversaryOf (bound30_for member pubV) restated hyp ⟨zMax, rice, layout⟩ ⟨zMax, rice, layout⟩
+    fresh inFamily (fun out => hyp.restated (restated out)) sizes three fits bounded positive
 
 /-- The soundness bound of the byte verifier `verifyOpen`, which reads the setup array of the
 public input, for a row of `key30.aks`, under the ideal sponge and the ideal digest (Akita
@@ -125,12 +266,11 @@ theorem verifyOpen_sound30 {zMax rice : ℕ} (layout : pubV.layout = layout30 r 
             (1 / (fieldModulus : ℝ) ^ 2)) +
         ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
         (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
-          Fintype.card (Bytes 32) := by
-  have inhabited : Nonempty Coord := blocks.inhabited
-  exact (model30 (E := E) (Coord := Coord) member).sound (total := total) blocks pubV adversary
-    ⟨zMax, rice, layout⟩
-    ⟨⟨full, terminalSetup⟩, expanded, root, apart, registered, inside⟩ sizes three fits
-    bounded positive
+          Fintype.card (Bytes 32) :=
+  verifyOpen_sound30Of (E := E) (total := total) member blocks pubV layout terminalSetup expanded
+    root apart registered inside sizes three fits (Paged.Members.const _ (pubV.withSponge
+      Duplex.empty)) (fun same => by rw [same]; rfl) (fun _ => pubV) id
+    (fun _ => ⟨pubV.session, pubV.groups, rfl⟩) (fun _ => rfl) adversary bounded positive
 
 /-- `verifyOpen_sound30` for the experiment with a uniform table of the sponge and a uniform
 digest function: the probability that `verifyOpen` accepts the bytes of the adversary is at most
@@ -161,12 +301,11 @@ theorem verifyOpen_sound30_real {zMax rice : ℕ} (layout : pubV.layout = layout
               (1 / (fieldModulus : ℝ) ^ 2)) +
           ((queries + 587 : ℕ) + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget +
           (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
-            Fintype.card (Bytes 32)) := by
-  have inhabited : Nonempty Coord := blocks.inhabited
-  exact (model30 (E := E) (Coord := Coord) member).sound_real (total := total) blocks pubV
-    adversary ⟨zMax, rice, layout⟩
-    ⟨⟨full, terminalSetup⟩, expanded, root, apart, registered, inside⟩ sizes three fits
-    bounded positive
+            Fintype.card (Bytes 32)) :=
+  verifyOpen_sound30Of_real (E := E) (total := total) member blocks pubV layout terminalSetup
+    expanded root apart registered inside sizes three fits (Paged.Members.const _
+      (pubV.withSponge Duplex.empty)) (fun same => by rw [same]; rfl) (fun _ => pubV) id
+    (fun _ => ⟨pubV.session, pubV.groups, rfl⟩) (fun _ => rfl) adversary bounded positive
 
 /-- `verifyOpen_sound30` for the verifier `verifyProof`, which reads its setup from the seed only:
 the setup facts are facts of the seed (`Public.sealed`). -/

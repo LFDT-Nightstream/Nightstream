@@ -21,7 +21,10 @@ assembly"; `Akita/Digest.lean`, `Replay/SoundModel.lean`, `Replay/SoundFree.lean
   the key of each stage has the stage of the proof, and the digests of the table `hash` for the
   last blocks `Last` are in its digest positions.
 - `Paged.record_of_fresh`: the hypotheses `tListed` and `eListed` of `resolveWith_eq` for the
-  record of the digest queries before the query of the key of a stage. -/
+  record of the digest queries before the query of the key of a stage.
+- `Script.positionsOf key`: the digest positions for a public input of the events of the key.
+  `positionsOf_alike`, `Paged.positionsOf_hit`, `Paged.record_of_freshOf` are the facts above for
+  the members `Paged.Members`. -/
 
 set_option autoImplicit false
 
@@ -258,6 +261,40 @@ theorem positions_local (bits : M.Bits pub) {fs other : Sponge.Base L B C → Sp
     unfold Script.keyDigests
     rw [dite_eq_right found, dite_eq_right missing]
 
+/-- The digest positions of a query for a public input `key events` that is a function of the
+events of the key: `positions` of `key base.events` for a key `base`. -/
+noncomputable def positionsOf (key : List Duplex.Event → Public)
+    (fs : Sponge.Base L B C → Sponge.Y S C) : Sponge.Base L B C ⊕ Sponge.Str D → List (Bytes 32) :=
+  Sum.elim (fun base => M.keyDigests (key base.events) fs base) fun _ => []
+
+theorem positions_eq_positionsOf (pub : Public) :
+    M.positions (L := L) (B := B) (C := C) (S := S) (D := D) pub =
+      M.positionsOf (fun _ => pub) :=
+  rfl
+
+theorem positionsOf_inl (key : List Duplex.Event → Public) (fs : Sponge.Base L B C → Sponge.Y S C)
+    (base : Sponge.Base L B C) :
+    M.positionsOf (D := D) key fs (.inl base) =
+      M.positions (D := D) (key base.events) fs (.inl base) := by
+  unfold Script.positionsOf Script.positions
+  rw [Sum.elim_inl, Sum.elim_inl]
+
+/-- The hypothesis `alike` of `Simulate.oracleDeps_closed_bad_le` for `positionsOf` and each
+closed run. -/
+theorem positionsOf_alike {Output : Type} {key : List Duplex.Event → Public}
+    (bits : ∀ events, M.Bits (key events))
+    (run : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Output) :
+    ∀ (fs other : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32),
+      (run.closed (deps S)).answered fs hash = (run.closed (deps S)).answered other hash →
+      ∀ query ∈ (run.closed (deps S)).trace fs hash,
+        M.positionsOf key fs query = M.positionsOf key other query :=
+  fun fs other hash same =>
+    Digest.Run.closed_alike (deps S) (deps_closed S) (M.positionsOf key)
+      (fun fs' other' point equal => (M.positionsOf_inl key fs' point).trans
+        ((M.positions_local (pub := key point.events) (base := point) (bits point.events)
+          equal).trans (M.positionsOf_inl key other' point).symm))
+      (fun _ _ => rfl) run fs other hash same
+
 /-- The hypothesis `alike` of `Simulate.oracleDeps_closed_bad_le` for `positions` and each
 closed run. -/
 theorem positions_alike {Output : Type} (bits : M.Bits pub)
@@ -266,9 +303,7 @@ theorem positions_alike {Output : Type} (bits : M.Bits pub)
       (run.closed (deps S)).answered fs hash = (run.closed (deps S)).answered other hash →
       ∀ query ∈ (run.closed (deps S)).trace fs hash,
         M.positions pub fs query = M.positions pub other query :=
-  fun fs other hash same =>
-    Digest.Run.closed_alike (deps S) (deps_closed S) (M.positions pub)
-      (fun _ _ _ equal => M.positions_local bits equal) (fun _ _ => rfl) run fs other hash same
+  M.positionsOf_alike (key := fun _ => pub) (fun _ => bits) run
 
 end Positions
 
@@ -387,6 +422,88 @@ theorem positions_hit (layout : M.Fits pubV.layout)
   · rw [ite_eq_left late, e k late, bytes32_array]
     exact List.mem_append_right _ (List.mem_singleton.mpr rfl)
 
+/-- `positions_hit` for the digest positions `positionsOf` of the members `fam`, when the public
+input of the accepted proof, with a sponge with no event, is a member. -/
+theorem positionsOf_hit {base : Public} (fam : M.Members base)
+    (member : fam.member (pubV.withSponge Duplex.empty)) (layout : M.Fits pubV.layout)
+    (accepted : verifyOpen (pubV.withOracles fs hash) proof = .verdict .accept) {rest : ℕ}
+    (decoded : decode (pubV.withOracles fs hash).ops proof = .ok (messages, rest))
+    (fits : 4128 ≤ D)
+    (last : M.Last (pubV.withOracles fs hash) proof messages tLast eLast)
+    {k : ℕ} (inside : k < M.n) {base' : Sponge.Base L B C}
+    (events : base'.events = M.eventsAt (pubV.withOracles fs hash) proof messages k) :
+    (M.tFirst ≤ k →
+      hash (strOf (tInput Common.terminal tLast) ((size_tInput_terminal tLast).trans_le fits)) ∈
+        M.positionsOf (D := D) fam.key fs (.inl base')) ∧
+      ((M.n - 1) ≤ k →
+        hash (strOf (eInput eLast)
+            ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits))) ∈
+          M.positionsOf (D := D) fam.key fs (.inl base')) := by
+  obtain ⟨-, stage⟩ := M.stage_of_accepted layout accepted decoded inside
+  have keyed := fam.key_stage member stage
+  rw [← events] at keyed
+  have moved : M.positionsOf (D := D) fam.key fs (.inl base') =
+      M.positions (D := D) (pubV.withSponge Duplex.empty) fs (.inl base') := by
+    rw [M.positionsOf_inl, keyed]
+  rw [moved]
+  exact M.positions_hit layout accepted decoded fits last inside events
+
+/-- The hypotheses `tListed` and `eListed` of `resolveWith_eq` for the key of a stage of an
+accepted proof, with the record of the digest queries before a query of this key: with no bad
+event for the digest positions `positionsOf` of the members `fam`, of which the public input of
+the proof with a sponge with no event is a member, the record has the digest input of the last
+block of `t` for `tFirst ≤ k` and that of the last block of `e` for `(n - 1) ≤ k`, each with the
+digest of the proof, and no other input with this digest. -/
+theorem record_of_freshOf {Output : Type} {base : Public} (fam : M.Members base)
+    (member : fam.member (pubV.withSponge Duplex.empty)) (layout : M.Fits pubV.layout)
+    (accepted : verifyOpen (pubV.withOracles fs hash) proof = .verdict .accept) {rest : ℕ}
+    (decoded : decode (pubV.withOracles fs hash).ops proof = .ok (messages, rest))
+    (fits : 4128 ≤ D)
+    (last : M.Last (pubV.withOracles fs hash) proof messages tLast eLast)
+    {k : ℕ} (inside : k < M.n) {base' : Sponge.Base L B C}
+    (events : base'.events = M.eventsAt (pubV.withOracles fs hash) proof messages k)
+    {run : Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) Output}
+    (unique : ¬ Digest.Run.Collided fs hash run)
+    (fresh : ¬ Digest.Run.Guessed fs (M.positionsOf fam.key fs) hash run)
+    (tAsked : Sum.inr (strOf (tInput Common.terminal tLast)
+      ((size_tInput_terminal tLast).trans_le fits)) ∈ run.trace fs hash)
+    (eAsked : Sum.inr (strOf (eInput eLast)
+      ((size_eInput_terminal eLast).trans_le (Nat.le_trans (by decide) fits))) ∈ run.trace fs hash)
+    {pre post : List (Sponge.Base L B C ⊕ Sponge.Str D)}
+    (parts : run.trace fs hash = pre ++ Sum.inl base' :: post) :
+    (M.tFirst ≤ k →
+      (tInput Common.terminal tLast,
+          M.tDigestAt ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs))) proof
+            messages k) ∈ recordOf (Simulate.recorded hash pre) ∧
+        ∀ input,
+          (input, M.tDigestAt ((pubV.withSponge Duplex.empty).reideal
+            (some (answerOf fs))) proof messages k) ∈ recordOf (Simulate.recorded hash pre) →
+          input = tInput Common.terminal tLast) ∧
+      ((M.n - 1) ≤ k →
+        (eInput eLast,
+            M.eDigestAt ((pubV.withSponge Duplex.empty).reideal (some (answerOf fs))) proof
+              messages k) ∈ recordOf (Simulate.recorded hash pre) ∧
+          ∀ input,
+            (input, M.eDigestAt ((pubV.withSponge Duplex.empty).reideal
+              (some (answerOf fs))) proof messages k) ∈ recordOf (Simulate.recorded hash pre) →
+            input = eInput eLast) := by
+  obtain ⟨tHit, eHit⟩ := M.positionsOf_hit fam member layout accepted decoded fits last inside
+    events
+  obtain ⟨t, e⟩ := M.digestAt_hash layout accepted fits last
+  refine ⟨fun late => ?_, fun late => ?_⟩
+  · obtain ⟨listed, single⟩ :=
+      Simulate.recorded_of_fresh _ unique fresh tAsked parts (tHit late)
+    have pair := recordOf_single listed single
+    rw [array_strOf] at pair
+    rw [t k late]
+    exact pair
+  · obtain ⟨listed, single⟩ :=
+      Simulate.recorded_of_fresh _ unique fresh eAsked parts (eHit late)
+    have pair := recordOf_single listed single
+    rw [array_strOf] at pair
+    rw [e k late]
+    exact pair
+
 /-- The hypotheses `tListed` and `eListed` of `resolveWith_eq` for the key of a stage of an
 accepted proof, with the record of the digest queries before a query of this key: with no bad
 event for `positions`, the record has the digest input of the last block of `t` for
@@ -424,22 +541,9 @@ theorem record_of_fresh {Output : Type} (layout : M.Fits pubV.layout)
           ∀ input,
             (input, M.eDigestAt ((pubV.withSponge Duplex.empty).reideal
               (some (answerOf fs))) proof messages k) ∈ recordOf (Simulate.recorded hash pre) →
-            input = eInput eLast) := by
-  obtain ⟨tHit, eHit⟩ := M.positions_hit layout accepted decoded fits last inside events
-  obtain ⟨t, e⟩ := M.digestAt_hash layout accepted fits last
-  refine ⟨fun late => ?_, fun late => ?_⟩
-  · obtain ⟨listed, single⟩ :=
-      Simulate.recorded_of_fresh _ unique fresh tAsked parts (tHit late)
-    have pair := recordOf_single listed single
-    rw [array_strOf] at pair
-    rw [t k late]
-    exact pair
-  · obtain ⟨listed, single⟩ :=
-      Simulate.recorded_of_fresh _ unique fresh eAsked parts (eHit late)
-    have pair := recordOf_single listed single
-    rw [array_strOf] at pair
-    rw [e k late]
-    exact pair
+            input = eInput eLast) :=
+  M.record_of_freshOf (Members.const M (pubV.withSponge Duplex.empty)) rfl layout accepted
+    decoded fits last inside events unique fresh tAsked eAsked parts
 
 end Hit
 

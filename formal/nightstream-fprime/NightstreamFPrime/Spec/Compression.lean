@@ -241,6 +241,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Uniform30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Vector30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Seed30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Real30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Members30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStagePage
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeFree
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundClosed

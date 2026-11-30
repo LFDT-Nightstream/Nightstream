@@ -104,7 +104,7 @@ theorem verifyOpen_knowledge30 {zMax rice : ℕ} (layout : pubV.layout = layout3
     (terminalSetup : pubV.setupFor pubV.layout.terminal.setupCount = some full)
     (expanded : ∀ ℓ : Fin 7, (pubV.setupFor (fold30 r ℓ).setupCount).isSome)
     (root : pubV.root = root30 r) (apart : blocks.Apart)
-    (registered : Registered30 r pubV) (inside : 586 < total) (kept : Common.Kept)
+    (registered : Registered30 r pubV) (inside : 586 < total)
     (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
     𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
@@ -123,7 +123,7 @@ theorem verifyOpen_knowledge30 {zMax rice : ℕ} (layout : pubV.layout = layout3
           Fintype.card (Bytes 32) +
         breakOpen30 E total member blocks pubV adversary budget := by
   have sound := verifyOpen_sound30 (E := E) (total := total) member blocks pubV adversary layout
-    terminalSetup expanded root apart registered inside kept sizes three fits bounded positive
+    terminalSetup expanded root apart registered inside sizes three fits bounded positive
   refine le_trans ?_ (add_le_add sound (le_refl _))
   unfold breakOpen30
   refine le_trans (Finset.expect_le_expect fun table _ => Finset.expect_le_expect fun aux _ =>
@@ -141,7 +141,7 @@ theorem verifyOpen_knowledge30_real {zMax rice : ℕ}
     (terminalSetup : pubV.setupFor pubV.layout.terminal.setupCount = some full)
     (expanded : ∀ ℓ : Fin 7, (pubV.setupFor (fold30 r ℓ).setupCount).isSome)
     (root : pubV.root = root30 r) (apart : blocks.Apart)
-    (registered : Registered30 r pubV) (inside : 586 < total) (kept : Common.Kept)
+    (registered : Registered30 r pubV) (inside : 586 < total)
     (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
     𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
@@ -163,7 +163,7 @@ theorem verifyOpen_knowledge30_real {zMax rice : ℕ}
             Fintype.card (Bytes 32)) +
         breakOpen30 E total member blocks pubV adversary budget := by
   have real := verifyOpen_sound30_real (E := E) (total := total) member blocks pubV adversary
-    layout terminalSetup expanded root apart registered inside kept sizes three fits bounded
+    layout terminalSetup expanded root apart registered inside sizes three fits bounded
     positive
   refine real.trans (le_trans (add_le_add ?_ (le_refl _)) (le_of_eq (add_right_comm _ _ _)))
   unfold breakOpen30
@@ -179,7 +179,7 @@ theorem verifyProof_knowledge30 {zMax rice : ℕ} (layout : pubV.layout = layout
     (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
     (expanded : ∀ ℓ : Fin 7, (pubV.sealed.setupFor (fold30 r ℓ).setupCount).isSome)
     (root : pubV.root = root30 r) (apart : blocks.Apart)
-    (registered : Registered30 r pubV.sealed) (inside : 586 < total) (kept : Common.Kept)
+    (registered : Registered30 r pubV.sealed) (inside : 586 < total)
     (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
     𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
@@ -198,7 +198,7 @@ theorem verifyProof_knowledge30 {zMax rice : ℕ} (layout : pubV.layout = layout
           Fintype.card (Bytes 32) +
         breakChance30 E total member blocks pubV adversary budget :=
   verifyOpen_knowledge30 (E := E) (total := total) member blocks pubV.sealed adversary layout
-    terminalSetup expanded root apart registered inside kept sizes three fits bounded positive
+    terminalSetup expanded root apart registered inside sizes three fits bounded positive
 
 /-- `verifyOpen_knowledge30_real` for the verifier `verifyProof`, which reads its setup from the
 seed only. -/
@@ -207,7 +207,7 @@ theorem verifyProof_knowledge30_real {zMax rice : ℕ}
     (terminalSetup : pubV.sealed.setupFor pubV.layout.terminal.setupCount = some full)
     (expanded : ∀ ℓ : Fin 7, (pubV.sealed.setupFor (fold30 r ℓ).setupCount).isSome)
     (root : pubV.root = root30 r) (apart : blocks.Apart)
-    (registered : Registered30 r pubV.sealed) (inside : 586 < total) (kept : Common.Kept)
+    (registered : Registered30 r pubV.sealed) (inside : 586 < total)
     (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : adversary.Bound queries digests) {budget : ℕ} (positive : 0 < budget) :
     𝔼 fs : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
@@ -229,7 +229,7 @@ theorem verifyProof_knowledge30_real {zMax rice : ℕ}
             Fintype.card (Bytes 32)) +
         breakChance30 E total member blocks pubV adversary budget :=
   verifyOpen_knowledge30_real (E := E) (total := total) member blocks pubV.sealed adversary
-    layout terminalSetup expanded root apart registered inside kept sizes three fits bounded
+    layout terminalSetup expanded root apart registered inside sizes three fits bounded
     positive
 
 end Knowledge

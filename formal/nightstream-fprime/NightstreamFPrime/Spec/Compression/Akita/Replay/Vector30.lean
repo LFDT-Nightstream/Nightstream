@@ -237,7 +237,7 @@ variable {member blocks pub adversary} in
 /-- `Broken30` gives a solution of Module-SIS for the view `M_I(flat)` of the flat setup vector
 itself of one of the 54 instances of `Key30.views r` (Akita Lemma 10.20 with (35)). -/
 theorem broken30_solved {zMax rice : ℕ} (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice)
-    (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
+    (apart : blocks.Apart) (inside : 586 < total)
     (large : 2 ^ Key30.setupVars ≤ N) {budget : ℕ} {flat : Fin N → Zq} {table : Addr → Reply}
     {aux : Sponge.Base L B C → Sponge.Y S C} {hash : Sponge.Str D → Bytes 32}
     {tape : Tape Addr (Option Coord) (CodeSlot E) budget total}
@@ -248,7 +248,7 @@ theorem broken30_solved {zMax rice : ℕ} (layout : ∀ flat, (pub flat).layout 
     (fun I listed => Akita.Setup.view_congr I fun _ small =>
       cell_withVector member (pub flat) large flat
         (lt_of_lt_of_le small ((Key30.views_fit r member).1 I listed)))
-    (tower30_solved member blocks ((pub flat).withSetup r flat) apart inside kept
+    (tower30_solved member blocks ((pub flat).withSetup r flat) apart inside
       (withSetup_facts member (pub flat) (layout flat) large flat).2.2.2 _ budget table tape
       result)
 
@@ -261,13 +261,13 @@ the extractor returns a witness of `R_bind` (`Broken30`), it returns an instance
 function with no running time. -/
 noncomputable def openFinder30 {zMax rice : ℕ}
     (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice) (apart : blocks.Apart)
-    (inside : 586 < total) (kept : Common.Kept) (large : 2 ^ Key30.setupVars ≤ N) (budget : ℕ) :
+    (inside : 586 < total) (large : 2 ^ Key30.setupVars ≤ N) (budget : ℕ) :
     Akita.Setup.Finder (Key30.views r).get N
       (Coins30 E Coord L B C S D total r budget) :=
   Akita.Setup.finderOf (Key30.views r)
     (fun flat coins => Broken30 (E := E) member blocks pub adversary budget flat coins.1
       coins.2.1 coins.2.2.1 coins.2.2.2)
-    fun _ _ broken => broken30_solved layout apart inside kept large broken
+    fun _ _ broken => broken30_solved layout apart inside large broken
 
 /-- The one inequality for the byte verifier of a row of `key30.aks` with the Module-SIS term,
 for a uniform flat setup vector (Akita Theorem 10.46, (210), with Lemma 9.1 and Lemma 10.20 (i),
@@ -283,12 +283,12 @@ probability of `Lost30` (the verifier accepts and the extractor returns no first
 at most the bound of `verifyOpen_sound30` plus the sum over the 54 views `I` of the row of
 `Adv_I(B_I)`: the probability that `Setup.embedded` of `openFinder30` returns a solution of
 Module-SIS for a uniform matrix of the view. `verifyOpen_output30` states what a first
-certificate is. `kept` is an open premise. `openFinder30` is a function with no running time,
+certificate is. `openFinder30` is a function with no running time,
 and Lean has no statement on the hardness of an instance. -/
 theorem verifyOpen_uniform30 {zMax rice : ℕ}
     (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice)
     (root : ∀ flat, (pub flat).root = root30 r) (apart : blocks.Apart) (inside : 586 < total)
-    (kept : Common.Kept) (large : 2 ^ Key30.setupVars ≤ N) (sizes : drawBytes30 ≤ C)
+    (large : 2 ^ Key30.setupVars ≤ N) (sizes : drawBytes30 ≤ C)
     (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : ∀ flat, (adversary flat).Bound queries digests) {budget : ℕ}
     (positive : 0 < budget) :
@@ -308,7 +308,7 @@ theorem verifyOpen_uniform30 {zMax rice : ℕ}
           𝔼 coins : (Fin N → Zq) ×
               Coins30 E Coord L B C S D total r budget,
             if (Akita.Setup.embedded (Key30.views_fits member large)
-              (openFinder30 (E := E) member blocks pub adversary layout apart inside kept large
+              (openFinder30 (E := E) member blocks pub adversary layout apart inside large
                 budget) i M coins).isSome then (1 : ℝ) else 0 := by
   have each : ∀ flat : Fin N → Zq,
       𝔼 table : Addr → Reply, 𝔼 aux : Sponge.Base L B C → Sponge.Y S C,
@@ -331,7 +331,7 @@ theorem verifyOpen_uniform30 {zMax rice : ℕ}
       withSetup_facts member (pub flat) (layout flat) large flat
     have knowledge := verifyOpen_knowledge30 (E := E) (total := total) member blocks
       ((pub flat).withSetup r flat) (adversary flat) (layout flat) terminalSetup expanded
-      (root flat) apart registered inside kept sizes three fits (bounded flat) positive
+      (root flat) apart registered inside sizes three fits (bounded flat) positive
     refine le_trans (le_of_eq ?_) (knowledge.trans (le_of_eq (congrArg _ ?_)))
     · exact Finset.expect_congr rfl fun table _ => Finset.expect_congr rfl fun aux _ =>
         Finset.expect_congr rfl fun hash _ => Finset.expect_congr rfl fun tape _ =>
@@ -344,7 +344,7 @@ theorem verifyOpen_uniform30 {zMax rice : ℕ}
     (fun flat (coins : Coins30 E Coord L B C S D total r budget) =>
       Broken30 (E := E) member blocks pub adversary budget flat coins.1 coins.2.1 coins.2.2.1
         coins.2.2.2)
-    fun _ _ broken => broken30_solved layout apart inside kept large broken
+    fun _ _ broken => broken30_solved layout apart inside large broken
   refine le_trans (Finset.expect_le_expect fun flat _ => each flat) ?_
   rw [Finset.expect_add_distrib, Finset.expect_const Finset.univ_nonempty]
   refine add_le_add (le_refl _) (le_of_eq (Eq.trans ?_ term))
@@ -379,7 +379,7 @@ streams are uniform. -/
 theorem verifyOpen_paged30 {zMax rice : ℕ}
     (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice)
     (root : ∀ flat, (pub flat).root = root30 r) (apart : blocks.Apart) (inside : 586 < total)
-    (kept : Common.Kept) (enough : Setup.pageSize ≤ count) (sizes : drawBytes30 ≤ C)
+    (enough : Setup.pageSize ≤ count) (sizes : drawBytes30 ≤ C)
     (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
     (bounded : ∀ flat, (adversary flat).Bound queries digests) {budget : ℕ}
     (positive : 0 < budget) :
@@ -399,7 +399,7 @@ theorem verifyOpen_paged30 {zMax rice : ℕ}
           𝔼 coins : (Fin (2048 * Setup.pageSize) → Zq) ×
               Coins30 E Coord L B C S D total r budget,
             if (Akita.Setup.embedded (Key30.views_fits member pages30_large)
-              (openFinder30 (E := E) member blocks pub adversary layout apart inside kept
+              (openFinder30 (E := E) member blocks pub adversary layout apart inside
                 pages30_large budget) i M coins).isSome then (1 : ℝ) else 0) +
         (2048 : ℕ) * ((count.choose (count - Setup.pageSize + 1) : ℝ) *
           ((wordCount - fieldModulus : ℕ) : ℝ) ^ (count - Setup.pageSize + 1) /
@@ -409,7 +409,7 @@ theorem verifyOpen_paged30 {zMax rice : ℕ}
     fun flat coins => Lost30 (E := E) member blocks pub adversary budget flat coins.1 coins.2.1
       coins.2.2.1 coins.2.2.2
   have uniform := verifyOpen_uniform30 (E := E) member blocks pub adversary layout root apart
-    inside kept pages30_large sizes three fits bounded positive
+    inside pages30_large sizes three fits bounded positive
   refine le_trans (le_of_eq ?_)
     (step.trans (add_le_add (le_trans (le_of_eq ?_) uniform) (le_refl _)))
   · exact Finset.expect_congr rfl fun streams _ => expect_four fun table aux hash tape =>
@@ -426,8 +426,7 @@ section Guard
 /-- The hypotheses `layout` and `root` of `verifyOpen_uniform30` hold for a public input of each
 row, and the family of adversaries that give fixed bytes has no query: the guard against a
 vacuous statement. `withSetup_facts` gives the setup facts and `Registered30`, and
-`sound30_guard` gives the hypotheses on the block maps and on the sizes. The hypothesis `kept`
-has no instance here. -/
+`sound30_guard` gives the hypotheses on the block maps and on the sizes. -/
 theorem uniform30_guard (r : Key30.Row) (zMax rice : ℕ) {L B C S D : ℕ} :
     ∃ pub : Public, pub.layout = layout30 r zMax rice ∧ pub.root = root30 r ∧
       ∀ proof : ByteArray,

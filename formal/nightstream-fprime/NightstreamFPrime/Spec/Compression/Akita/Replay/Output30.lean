@@ -124,7 +124,7 @@ with a certified decommitment of each commitment `rootCommit30 r pubV g`, with `
 `rootPlace30 r pubV g`, or `out` is a solution of Module-SIS for a matrix of a group, of a
 level, or for `A_term`. The matrices of the root are `rootKey30 r pubV`. The theorem has
 no hypothesis on the adversary, on the layout or on the setup. -/
-theorem verifyOpen_output30 (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
+theorem verifyOpen_output30 (apart : blocks.Apart) (inside : 586 < total)
     (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) (budget : ℕ)
     (table : Addr → Reply) (tape : Tape Addr (Option Coord) (CodeSlot E) budget total)
     {out : outputOf (blocks.body (E := E) member pubV total)}
@@ -149,7 +149,7 @@ theorem verifyOpen_output30 (apart : blocks.Apart) (inside : 586 < total) (kept 
   have inhabited : Nonempty Coord := blocks.inhabited
   have sound := Key30.Tower.extract_sound
     (tower30_drawn member pubV apart.root apart.level₁ apart.level₂ apart.level₃
-      apart.level₄ apart.level₅ apart.level₆ apart.terminal inside kept) apart.slots
+      apart.level₄ apart.level₅ apart.level₆ apart.terminal inside) apart.slots
     ((model30 (E := E) member).closedProver blocks (pubV.withSponge Duplex.empty) aux
       hash (openGame pubV adversary)) budget table tape out result
   refine ⟨sound.1, ?_⟩
@@ -168,7 +168,7 @@ theorem verifyOpen_output30 (apart : blocks.Apart) (inside : 586 < total) (kept 
 
 /-- `verifyOpen_output30` for the verifier `verifyProof`, which reads its setup from the seed
 only: the matrices of the root are `rootKey30 r pubV.sealed`. -/
-theorem verifyProof_output30 (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
+theorem verifyProof_output30 (apart : blocks.Apart) (inside : 586 < total)
     (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) (budget : ℕ)
     (table : Addr → Reply) (tape : Tape Addr (Option Coord) (CodeSlot E) budget total)
     {out : outputOf (blocks.body (E := E) member pubV.sealed total)}
@@ -190,7 +190,7 @@ theorem verifyProof_output30 (apart : blocks.Apart) (inside : 586 < total) (kept
               table 0)
             (Structure.witness (blocks.body (E := E) member pubV.sealed total) certificate))
         (Structure.breaks (blocks.body (E := E) member pubV.sealed total)) out :=
-  verifyOpen_output30 (E := E) member blocks pubV.sealed adversary apart inside kept aux hash
+  verifyOpen_output30 (E := E) member blocks pubV.sealed adversary apart inside aux hash
     budget table tape result
 
 end Output

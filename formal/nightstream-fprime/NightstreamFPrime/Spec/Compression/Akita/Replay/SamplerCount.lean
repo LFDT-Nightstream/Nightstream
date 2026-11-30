@@ -1,5 +1,5 @@
 import Mathlib.Data.Nat.Size
-import NightstreamFPrime.Spec.Compression.Akita.CommonChallenge
+import NightstreamFPrime.Spec.Compression.Akita.ChallengeCount.Kept
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SamplerDraw
 import NightstreamFPrime.Spec.Compression.Akita.Setup
 
@@ -13,7 +13,7 @@ shell `S`"), and the slots of an unfiltered group.
 - `slotDecode_surjective`, `card_accepted`: at a filtered group the slots that decode are in
   bijection with the members of the family that pass the filter of the code, the set of
   `Common.Kept`.
-- `kept_slots`: with `Common.Kept`, `2^128` slots or more of each filtered family of the code
+- `kept_slots`: by `Common.kept`, `2^128` slots or more of each filtered family of the code
   decode.
 - `slotChance_le_field`: for `K ≥ 128` the slot probability of the decoder of the code is at
   most `1/q²`.
@@ -87,13 +87,13 @@ theorem card_accepted {G : FoldGroup} [NeZero G.degree] (filtered : G.filtered =
   · obtain ⟨slot, decoded⟩ := slotDecode_surjective filtered x.2.1 x.2.2
     exact ⟨⟨slot, by rw [decoded]; rfl⟩, Subtype.ext (by simp [decoded])⟩
 
-/-- With `Common.Kept`, `2^128` slots or more of the filtered families `(64, 31, 11)` and
+/-- By `Common.kept`, `2^128` slots or more of the filtered families `(64, 31, 11)` and
 `(128, 31, 0)` of the code decode. -/
-theorem kept_slots (kept : Common.Kept) (coordinates ring : ℕ) :
+theorem kept_slots (coordinates ring : ℕ) :
     2 ^ 128 ≤ Nat.card {slot // (slotDecode ⟨coordinates, ring, 64, 31, 11, true⟩ slot).isSome} ∧
       2 ^ 128 ≤ Nat.card {slot // (slotDecode ⟨coordinates, ring, 128, 31, 0, true⟩ slot).isSome} := by
   rw [card_accepted rfl, card_accepted rfl]
-  exact kept
+  exact Common.kept
 
 /-- For `K ≥ 128` the slot probability of the decoder of the code is at most `1/q²`. -/
 theorem slotChance_le_field (G : FoldGroup) [NeZero G.degree] (wide : 128 ≤ G.candidateBits) :

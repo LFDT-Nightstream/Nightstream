@@ -2,7 +2,7 @@ import NightstreamFPrime.Export.BoundedDepth.FinalCommon
 import NightstreamFPrime.Spec.Checkpoint.Extraction
 import NightstreamFPrime.Spec.Checkpoint.Runs
 import NightstreamFPrime.Spec.Compression.Akita.Instance
-import NightstreamFPrime.Spec.Compression.Akita.KeptTail
+import NightstreamFPrime.Spec.Compression.Akita.ChallengeCount.Kept
 import NightstreamFPrime.Spec.Compression.Akita.ShortUnit
 import NightstreamFPrime.Spec.Compression.Akita.TraceFold
 
@@ -311,25 +311,27 @@ theorem module_sis_descent
   @NightstreamFPrime.Spec.Compression.Akita.ShortKernel.lower_chance d dCar stride neZeroNatD
     neZeroNatDCar rows cols fintypeRows decidableEqRows fintypeCols decidableEqCols tower bound solve
 
-/-- The count `Spec.Compression.Akita.Common.Kept` from the count
-`Spec.Compression.Akita.Common.Tail` at one frequency: the union bound over the `d/2` frequencies
-and the equal-marginal step of Akita Theorem H.2 (ePrint 2026/1983, revision of 2026-11-23), for
-the integer predicate of the code. `Kept` is the open premise `kept` of the `key30_` claims.
-`Tail` states `(d/2)·#{c ∈ C_0 | U_0(c) > T²·Δ²} + 2^128 ≤ |C_0|` for the family `(31, 11)` of
-the degree 64 with `T = 18` and the family `(31, 0)` of the degree 128 with `T = 13`. `U_0` is
-the test (288) at the frequency 0 with the tables of the code at the scale `2^48` and the error
-bound `ε + 1`, not `ε`: the tables of the code have `|C[t + d] + C[t]| ≤ 1` and
-`|S[t + d] + S[t]| ≤ 1` for `t < d`, and not 0
-(`Spec.Compression.Akita.TrigTable.code_antisymmetric`,
-`Spec.Compression.Akita.TrigTable.code_cos_one`), so `c ↦ c(X^{2k+1})` moves the test at the
-frequency `k` to the test at the frequency 0 only with the radius `(ε + 1)·‖c‖_1`
-(`Spec.Compression.Akita.TrigTable.card_reject_le`). Lean does not prove `Tail`: it needs the
-exact moments of Akita (292), the tail polynomial of (293) and the left inclusion of Akita
-Theorem H.1 at the frequency 0. The certificate of Akita Table 12 bounds the tail fraction by
-`q⋆_1 = 0.023909042053` for the degree 64 and `0.008120720198` for the degree 128, and `Tail`
-allows the fractions `0.024219975628` and `0.010546520952`
-(`Spec.Compression.Akita.Common.tail_iff`). -/
-theorem kept_of_tail (tail : Akita.Common.Tail) : Akita.Common.Kept :=
-  @NightstreamFPrime.Spec.Compression.Akita.Common.kept_of_tail tail
+/-- Akita Table 12 (ePrint 2026/1983, revision of 2026-11-23, Appendix H) for the two filtered
+challenge families of the code: `2^128` members or more of the family `(31, 11)` of the degree 64
+pass the filter with `Γ = 18`, and `2^128` members or more of the family `(31, 0)` of the degree
+128 pass the filter with `Γ = 13`. The filter is the integer predicate of the code with the
+tables at the scale `2^48` (`Spec.Compression.Akita.TrigTable.codeAccepts`). The method: an exact
+bound of the count of the members that fail the test (288) at the frequency 0 for the widened
+table (`Spec.Compression.Akita.ChallengeCount.Degree64.frequencyZero`,
+`Spec.Compression.Akita.ChallengeCount.Degree128.frequencyZero`), then the union bound over the
+`d/2` frequencies and the equal-marginal step of Akita Theorem H.2
+(`Spec.Compression.Akita.TrigTable.card_reject_le`). The table is widened to the error bound
+`ε + 1` because the tables of the code have `|C[t + d] + C[t]| ≤ 1` and `|S[t + d] + S[t]| ≤ 1`
+for `t < d`, and not 0 (`Spec.Compression.Akita.TrigTable.code_antisymmetric`). The proved counts
+at the frequency 0 are at most `34920421335338724731345548663345263951` of the
+`1512629743948280609404551579217617223680` members for the degree 64, and at most
+`9614174754542624740577811666891028652` of the `1046949673839956231392050469602223718400` members
+for the degree 128. Lean does not prove the values `p_0` of Akita Table 12. For the degree 64 the
+lower bound of Lean on the count is larger than that of the table, `2^128.216` against
+`2^128.062`. For the degree 128 it is smaller, `2^128.343` against `2^128.563`. These two
+logarithms of Lean are arithmetic from the proved counts and are not theorems. Section H.3 of the
+paper has the error bound `ε = 4` for the tables, and the tables of the code have `ε = 1`. -/
+theorem kept : Akita.Common.Kept :=
+  @NightstreamFPrime.Spec.Compression.Akita.Common.kept
 
 end NightstreamFPrime.Claims.Akita

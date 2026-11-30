@@ -281,7 +281,7 @@ public input `pub`, for each prover, each table, each tape and each budget, give
 Module-SIS for the view of the vector `prefix30 r pub` of one of the 54 instances of
 `Key30.views r` (`Key30.reduced_shared`). `coherent`: the setup prefixes of the replay agree. -/
 theorem tower30_solved (pub : Public) (apart : blocks.Apart) (inside : 586 < total)
-    (kept : Common.Kept) (coherent : Coherent30 r pub)
+    (coherent : Coherent30 r pub)
     (prover : OracleComp Addr Reply (ℕ → Key30.Wire r E)) (budget : ℕ) (table : Addr → Reply)
     (tape : Tape Addr (Option Coord) (CodeSlot E) budget total) {broken : _}
     (result : Checkpoint.extract (blocks.body (E := E) member pub total) prover budget table
@@ -291,7 +291,7 @@ theorem tower30_solved (pub : Public) (apart : blocks.Apart) (inside : 586 < tot
   exact Key30.reduced_shared (tower30_keys member pub coherent) broken
     (Key30.Tower.extract_sound
       (tower30_drawn member pub apart.root apart.level₁ apart.level₂ apart.level₃ apart.level₄
-        apart.level₅ apart.level₆ apart.terminal inside kept) apart.slots prover budget table
+        apart.level₅ apart.level₆ apart.terminal inside) apart.slots prover budget table
       tape _ result).2
 
 /-- A witness of `R_bind` from the extractor of the byte verifier for a row of `key30.aks` is a
@@ -302,7 +302,7 @@ prover `Model.closedProver` of `model30`, an instance `I` of the 54 views `Key30
 solution of Module-SIS for the view `M_I(S)` of the vector `S = prefix30 r pubV.sealed` of `2^23`
 cells, at the bound of the witness of its level (`Setup.Solved`). `coherent`: the setup prefixes
 of the replay agree. The theorem has no hypothesis on the adversary or on the layout. -/
-theorem break30_solved (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
+theorem break30_solved (apart : blocks.Apart) (inside : 586 < total)
     (coherent : Coherent30 r pubV.sealed)
     (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) (budget : ℕ)
     (table : Addr → Reply) (tape : Tape Addr (Option Coord) (CodeSlot E) budget total)
@@ -312,7 +312,7 @@ theorem break30_solved (apart : blocks.Apart) (inside : 586 < total) (kept : Com
         hash (game pubV adversary))
       budget table tape = some (Sum.inr broken)) :
     Akita.Setup.Solved (Key30.views r) (prefix30 r pubV.sealed) :=
-  tower30_solved member blocks pubV.sealed apart inside kept coherent _ budget table tape result
+  tower30_solved member blocks pubV.sealed apart inside coherent _ budget table tape result
 
 end Solved
 
@@ -540,7 +540,7 @@ local notation "Addr" => Address (Key30.Wire r E) total
 elements (`coherent30_of_expand`). -/
 theorem break30_expanded {zMax rice : ℕ} (layout : pubV.layout = layout30 r zMax rice)
     {wide : Array Fq} (found : Setup.expand pubV.seed (2 ^ Key30.setupVars) = some wide)
-    (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
+    (apart : blocks.Apart) (inside : 586 < total)
     (aux : Sponge.Base L B C → Sponge.Y S C) (hash : Sponge.Str D → Bytes 32) (budget : ℕ)
     (table : Addr → Reply) (tape : Tape Addr (Option Coord) (CodeSlot E) budget total)
     {broken : _}
@@ -549,7 +549,7 @@ theorem break30_expanded {zMax rice : ℕ} (layout : pubV.layout = layout30 r zM
         hash (game pubV adversary))
       budget table tape = some (Sum.inr broken)) :
     Akita.Setup.Solved (Key30.views r) (prefix30 r pubV.sealed) :=
-  break30_solved member blocks pubV adversary apart inside kept
+  break30_solved member blocks pubV adversary apart inside
     (coherent30_of_expand member pubV layout found).1 aux hash budget table tape result
 
 end Expanded

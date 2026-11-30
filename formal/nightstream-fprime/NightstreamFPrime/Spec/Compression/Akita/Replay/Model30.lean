@@ -93,7 +93,7 @@ theorem verifyProof_bound30_guarded (pub : Public) {zMax rice : ℕ}
     (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full)
     (expanded : ∀ ℓ : Fin 7, (pub.setupFor (fold30 r ℓ).setupCount).isSome)
     (root : pub.root = root30 r) (apart : blocks.Apart)
-    (registered : Registered30 r pub) (inside : 586 < total) (kept : Common.Kept)
+    (registered : Registered30 r pub) (inside : 586 < total)
     (sponge : (Addr → Reply) → Duplex) (digest : (Addr → Reply) → ByteArray → ByteArray)
     (bytes : (Addr → Reply) → ByteArray)
     (prover : OracleComp Addr Reply (ℕ → Key30.Wire r E)) {queries : ℕ}
@@ -132,7 +132,7 @@ theorem verifyProof_bound30_guarded (pub : Public) {zMax rice : ℕ}
   refine le_trans (Finset.expect_le_expect fun table _ => Finset.expect_le_expect fun tape _ => ?_)
     (Key30.Tower.extraction_spread_le
       (tower30_drawn member pub apart.root apart.level₁ apart.level₂ apart.level₃
-        apart.level₄ apart.level₅ apart.level₆ apart.terminal inside kept) apart.slots prover
+        apart.level₄ apart.level₅ apart.level₆ apart.terminal inside) apart.slots prover
       spread positive)
   by_cases event :
       verifyOpen ((pub.withSponge (sponge table)).withDigest (digest table)) (bytes table) =
@@ -168,8 +168,7 @@ attribute [local instance low] Classical.propDecidable
 block maps and on the count of the stages of the model. `terminalSetup` and `expanded`: the
 setup prefixes of the terminal and of the folds, facts of the public input. `root`: the shape of the
 public statement. `apart`: injective block maps and 28 coordinates or more. `registered`: the
-premise of Akita Lemma 9.1 ("correct preprocessing"). `inside`: the model has the 587 stages.
-`kept`: the count of the filtered challenge families (Akita Table 12). -/
+premise of Akita Lemma 9.1 ("correct preprocessing"). `inside`: the model has the 587 stages. -/
 structure Hyp30 {Coord : Type} [Fintype Coord] (r : Key30.Row) (pub : Public)
     (blocks : Blocks30 r Coord) (total : ℕ) : Prop where
   terminalSetup : ∃ full, pub.setupFor pub.layout.terminal.setupCount = some full
@@ -178,7 +177,6 @@ structure Hyp30 {Coord : Type} [Fintype Coord] (r : Key30.Row) (pub : Public)
   apart : blocks.Apart
   registered : Registered30 r pub
   inside : 586 < total
-  kept : Common.Kept
 
 variable {E : Type} [Field E] [Fintype E] [Algebra Zq E] [Degree2 E]
   {Coord : Type} [Fintype Coord] [DecidableEq Coord] {r : Key30.Row} (member : r ∈ Key30.rows)
@@ -233,7 +231,7 @@ noncomputable def model30 : Model E Coord :=
       obtain ⟨full, terminalSetup⟩ := hyp.terminalSetup
       obtain ⟨zMax, rice, layout⟩ := fit
       exact verifyProof_bound30_guarded member _ _ layout terminalSetup hyp.expanded hyp.root
-        hyp.apart hyp.registered hyp.inside hyp.kept sponge digest bytes prover spread positive
+        hyp.apart hyp.registered hyp.inside sponge digest bytes prover spread positive
         good reads)
 
 end Instance

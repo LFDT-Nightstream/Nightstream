@@ -30,9 +30,8 @@ family `(31, 11)` for the degree 64.
   the decoder of the code of its family: `Replay.CodeSlot.open` of `(31, 0)` for the root and for
   the levels 1 and 4 and of `(31, 10)` for the levels 2 and 3, and `Replay.CodeSlot.kept64` of
   the filtered family `(64, 31, 11)` for the levels 5 and 6 and the terminal (`families_code`).
-- `Tower.Drawn` has the hypotheses of `tower_suffix` that are not theorems for these decoders,
-  and the count `Common.Kept` of the filtered families. `Tower.Drawn.decodes`: each slot gives a
-  fold challenge at each level.
+- `Tower.Drawn` has the hypotheses of `tower_suffix` that are not theorems for these decoders.
+  `Tower.Drawn.decodes`: each slot gives a fold challenge at each level (`Common.kept`).
 - `Tower.suffix` is `tower_suffix` with `towerError_le` at the slot probability `1/q²`
   (`Replay.slotChance_open_field`, `Replay.slotChance_kept64_field`).
 - `Tower.accepts`, `Tower.extract_sound` and `Tower.extraction_le` are the verifier with the
@@ -327,8 +326,7 @@ prefix `flat` is this table with zeros after its cells, and `reference` is the d
 the algorithm (`Batch.registered_commit`). `next` and `inside`: the fold challenge of the
 terminal is the stage after the stages of the level 6, and it is a stage of the transcript.
 `decodeL`: the decoder of the terminal is `Replay.CodeSlot.kept64`, the filtered family
-`(64, 31, 11)` of the code for `Γ` = 18. `kept`: `2^128` members or more of each filtered family pass the filter (Akita
-Table 12). -/
+`(64, 31, 11)` of the code for `Γ` = 18. -/
 structure Tower.Drawn : Prop where
   injective : Function.Injective o.block
   injective₁ : Function.Injective o.block₁
@@ -343,7 +341,6 @@ structure Tower.Drawn : Prop where
   inside : Terminal.start o.terminal < total
   injectiveL : Function.Injective (Terminal.block o.terminal)
   decodeL : Terminal.decode o.terminal = Replay.CodeSlot.kept64
-  kept : Common.Kept
 
 variable {o shared read start}
   {accept : Prefix Wire (Option Coord → Replay.CodeSlot E) total → Prop}
@@ -359,9 +356,9 @@ theorem Tower.Drawn.decodes (drawn : o.Drawn shared read start) (slot : Replay.C
   refine ⟨fun _ => Replay.open_isSome _ rfl (by decide) slot,
     fun _ => Replay.open_isSome _ rfl (by decide) slot, Replay.open_isSome _ rfl (by decide) slot,
     Replay.open_isSome _ rfl (by decide) slot, Replay.open_isSome _ rfl (by decide) slot,
-    Replay.kept64_isSome drawn.kept slot, Replay.kept64_isSome drawn.kept slot, ?_⟩
+    Replay.kept64_isSome slot, Replay.kept64_isSome slot, ?_⟩
   rw [drawn.decodeL]
-  exact Replay.kept64_isSome drawn.kept slot
+  exact Replay.kept64_isSome slot
 
 omit [Fintype Coord] [DecidableEq Coord] [Nonempty Coord] in
 /-- The stage of the batching root is a stage of the transcript: the stages of the levels and the
@@ -416,7 +413,7 @@ theorem Tower.suffix (drawn : o.Drawn shared read start) (slots : 28 ≤ Fintype
       (Replay.kept64_mem decoded.choose_spec).2
   have chanceL : slotChance (Terminal.decode o.terminal) ≤ 1 / (fieldModulus : ℝ) ^ 2 := by
     rw [drawn.decodeL]
-    exact Replay.slotChance_kept64_field drawn.kept
+    exact Replay.slotChance_kept64_field
   exact ⟨_,
     tower_suffix (member := member) (scan := Tower.scan shared) (reference := o.reference)
       (registry := o.registry) (β := o.β) (key := o.key) (openKey := o.openKey)
@@ -475,7 +472,7 @@ theorem Tower.suffix (drawn : o.Drawn shared read start) (slots : 28 ≤ Fintype
       (Replay.slotChance_open_field _ _ open64_bits.ge)
       (Replay.slotChance_open_field _ _ open64_bits.ge)
       (Replay.slotChance_open_field _ _ ((by decide : 128 ≤ 129).trans open128_bits.ge))
-      (Replay.slotChance_kept64_field drawn.kept) (Replay.slotChance_kept64_field drawn.kept)
+      Replay.slotChance_kept64_field Replay.slotChance_kept64_field
       chanceL⟩
 
 variable (o shared read) in

@@ -511,10 +511,10 @@ theorem leafPath_after (leaf : ℕ) (rounds : List (List Ext × Ext)) (image : E
 
 theorem normRun_none {leaf limit energy : ℕ} (merge : Ext) (rounds : List (List Ext × Ext))
     (virtual image : Ext) (nodes : ℕ) (weights : ℕ → Ext) (point : List Ext) (claim : Ext)
-    (over : ¬energy ≤ limit) :
+    (above : ¬energy ≤ limit) :
     normRun leaf limit energy merge rounds virtual image nodes weights point claim = none := by
   unfold normRun energyFits
-  simp [over]
+  simp [above]
 
 /-- The path of the norm stage, and then the path `after` when the stage passes. -/
 noncomputable def normThen (leaf limit energy : ℕ) (merge : Ext)
@@ -854,8 +854,8 @@ theorem foldPathSq_full (vars batch low leaf limit : ℕ) (bin : Bool) (W : Fold
               (finish (W.rounds.map (·.2))).value after) tree := by
     intro nodes weights point tree passed
     have fits : N.energy ≤ limit := by
-      by_contra over
-      rw [normRun_none _ _ _ _ _ _ _ _ over] at passed
+      by_contra above
+      rw [normRun_none _ _ _ _ _ _ _ _ above] at passed
       cases passed
     unfold normPath normFull closingFull fusedPath
     rw [ite_eq_left fits]

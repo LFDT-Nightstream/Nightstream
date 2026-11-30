@@ -144,7 +144,7 @@ local notation "Addr" => Address (Key30.Wire r E) total
 vector `S` itself of one of the 54 instances of `Key30.views r` (Akita Lemma 10.20 with (35)).
 `layout`: the layout of the row. `large`: the vector has the `2^23` cells of the setup prefix. -/
 theorem tower30_solved_vector {zMax rice : ℕ} (layout : pub.layout = layout30 r zMax rice)
-    (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
+    (apart : blocks.Apart) (inside : 586 < total)
     (large : 2 ^ Key30.setupVars ≤ N) (S : Fin N → Zq)
     (prover : OracleComp Addr Reply (ℕ → Key30.Wire r E)) (budget : ℕ) (table : Addr → Reply)
     (tape : Tape Addr (Option Coord) (CodeSlot E) budget total) {broken : _}
@@ -155,7 +155,7 @@ theorem tower30_solved_vector {zMax rice : ℕ} (layout : pub.layout = layout30 
     (fun I listed => Akita.Setup.view_congr I fun _ small =>
       cell_withVector member pub large S
         (lt_of_lt_of_le small ((Key30.views_fit r member).1 I listed)))
-    (tower30_solved member blocks (pub.withVector S) apart inside kept
+    (tower30_solved member blocks (pub.withVector S) apart inside
       (coherent30_of_setup member _ layout (large.trans_eq (size_withVector pub S).symm)) prover
       budget table tape result)
 
@@ -168,7 +168,7 @@ oracle and the tape of the extractor. It runs the extractor of `Key30.Tower.body
 witness of `R_bind`, it returns an instance of `Key30.views r` and a solution of Module-SIS for
 its view of `S` (`tower30_solved_vector`). -/
 noncomputable def finder30 {zMax rice : ℕ} (layout : pub.layout = layout30 r zMax rice)
-    (apart : blocks.Apart) (inside : 586 < total) (kept : Common.Kept)
+    (apart : blocks.Apart) (inside : 586 < total)
     (large : 2 ^ Key30.setupVars ≤ N)
     (prover : (Fin N → Zq) → Aux → OracleComp Addr Reply (ℕ → Key30.Wire r E)) (budget : ℕ) :
     Akita.Setup.Finder (Key30.views r).get N
@@ -177,7 +177,7 @@ noncomputable def finder30 {zMax rice : ℕ} (layout : pub.layout = layout30 r z
     (fun S aux => ∃ broken,
       Checkpoint.extract (blocks.body (E := E) member (pub.withVector S) total) (prover S aux.1)
         budget aux.2.1 aux.2.2 = some (Sum.inr broken))
-    fun S aux found => tower30_solved_vector member blocks pub layout apart inside kept large S
+    fun S aux found => tower30_solved_vector member blocks pub layout apart inside large S
       (prover S aux.1) budget aux.2.1 aux.2.2 found.choose_spec
 
 /-- The Module-SIS term of Akita Theorem 10.46, (210), for a row of `key30.aks` and a uniform flat
@@ -191,7 +191,7 @@ of Module-SIS for a uniform matrix of the view. With `Key30.views_covered` each 
 of the 18 instances of `Key30.instances`. -/
 theorem break30_uniform [Fintype Aux] {zMax rice : ℕ}
     (layout : pub.layout = layout30 r zMax rice) (apart : blocks.Apart) (inside : 586 < total)
-    (kept : Common.Kept) (large : 2 ^ Key30.setupVars ≤ N)
+    (large : 2 ^ Key30.setupVars ≤ N)
     (prover : (Fin N → Zq) → Aux → OracleComp Addr Reply (ℕ → Key30.Wire r E)) (budget : ℕ) :
     𝔼 S : Fin N → Zq,
         𝔼 aux : Aux × (Addr → Reply) × Tape Addr (Option Coord) (CodeSlot E) budget total,
@@ -203,7 +203,7 @@ theorem break30_uniform [Fintype Aux] {zMax rice : ℕ}
         𝔼 coins : (Fin N → Zq) ×
             (Aux × (Addr → Reply) × Tape Addr (Option Coord) (CodeSlot E) budget total),
           if (Akita.Setup.embedded (Key30.views_fits member large)
-            (finder30 (E := E) member blocks pub layout apart inside kept large prover budget)
+            (finder30 (E := E) member blocks pub layout apart inside large prover budget)
             i M coins).isSome then (1 : ℝ) else 0 :=
   Akita.Setup.event_setup (Key30.views r) (Key30.views_fits member large) _ _
 
@@ -259,7 +259,7 @@ of `R_bind` is at most the sum over the 54 views of the row of `Adv_I(B_I)` (`br
 plus `2048·C(count, r)·(59/2^64)^r`, `r = count − 4096 + 1`. -/
 theorem break30_paged [Fintype Aux] {zMax rice : ℕ}
     (layout : pub.layout = layout30 r zMax rice) (apart : blocks.Apart) (inside : 586 < total)
-    (kept : Common.Kept) (enough : Setup.pageSize ≤ count)
+    (enough : Setup.pageSize ≤ count)
     (prover : (Fin (2048 * Setup.pageSize) → Zq) → Aux →
       OracleComp Addr Reply (ℕ → Key30.Wire r E)) (budget : ℕ) :
     𝔼 streams : Fin 2048 → Fin count → Word,
@@ -273,7 +273,7 @@ theorem break30_paged [Fintype Aux] {zMax rice : ℕ}
         𝔼 coins : (Fin (2048 * Setup.pageSize) → Zq) ×
             (Aux × (Addr → Reply) × Tape Addr (Option Coord) (CodeSlot E) budget total),
           if (Akita.Setup.embedded (Key30.views_fits member pages30_large)
-            (finder30 (E := E) member blocks pub layout apart inside kept pages30_large prover
+            (finder30 (E := E) member blocks pub layout apart inside pages30_large prover
               budget) i M coins).isSome then (1 : ℝ) else 0) +
         (2048 : ℕ) * ((count.choose (count - Setup.pageSize + 1) : ℝ) *
           ((wordCount - fieldModulus : ℕ) : ℝ) ^ (count - Setup.pageSize + 1) /
@@ -283,7 +283,7 @@ theorem break30_paged [Fintype Aux] {zMax rice : ℕ}
     fun S aux => ∃ broken,
       Checkpoint.extract (blocks.body (E := E) member (pub.withVector S) total) (prover S aux.1)
         budget aux.2.1 aux.2.2 = some (Sum.inr broken)
-  rw [break30_uniform (E := E) member blocks pub layout apart inside kept pages30_large prover
+  rw [break30_uniform (E := E) member blocks pub layout apart inside pages30_large prover
     budget] at step
   exact step
 

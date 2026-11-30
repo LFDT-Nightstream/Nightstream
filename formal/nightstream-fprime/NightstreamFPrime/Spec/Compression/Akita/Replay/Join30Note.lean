@@ -24,8 +24,8 @@ Section 9 with (136) and Lemma 9.1; `Key30.noteTower` of `Key30Accept.lean`).
   prefixes of the replay for the other levels. `tower30_shared` is `Key30.Tower.Shared` for it.
   `root30_over`: the statement of a claim with the matrices of the root of `tower30` is the
   statement of the replay over the setup prefix.
-  `tower30_drawn` gives `Key30.Tower.Drawn` from injective coordinates, the stage 586 of the
-  terminal and `Common.Kept`.
+  `tower30_drawn` gives `Key30.Tower.Drawn` from injective coordinates and the stage 586 of the
+  terminal.
 - `offloadCheck_cast` and `tower30_scan`: the check of the root of `tower30`, with the split
   `Key30.Tower.scan`, is `offloadCheck` with the split `Batch.codeScan` of the game of the root
   (`key30_root_before`). -/
@@ -337,20 +337,20 @@ theorem tower30_shared :
 open NightstreamFPrime.Spec.Compression.Akita.Extract in
 /-- `Key30.Tower.Drawn` for `tower30`: the coordinates of the fold challenges of each level and of
 the terminal are injective, the fold challenge of the terminal is the stage 586 after the 586
-stages of the two batching stages, the root and the levels 1 to 6, a stage of the transcript, and
-`Common.Kept` holds. The commitment `registry` of the tower is the commitment of `flat30` by
+stages of the two batching stages, the root and the levels 1 to 6, a stage of the transcript.
+The commitment `registry` of the tower is the commitment of `flat30` by
 definition, so the premise of Akita Lemma 9.1 is not a hypothesis here (`Registered30`). -/
 theorem tower30_drawn [Fintype Coord] [DecidableEq Coord] [Nonempty Coord]
     (injective : Function.Injective block) (injective₁ : Function.Injective block₁)
     (injective₂ : Function.Injective block₂) (injective₃ : Function.Injective block₃)
     (injective₄ : Function.Injective block₄) (injective₅ : Function.Injective block₅)
     (injective₆ : Function.Injective block₆) (injectiveL : Function.Injective blockL)
-    (inside : 586 < total) (kept : Common.Kept) :
+    (inside : 586 < total) :
     (tower30 (E := E) member pub block block₁ block₂ block₃ block₄ block₅ block₆ blockL total
       586).Drawn (tower30_shared member pub) Page.read 0 := by
   have row : r = Key30.w26 ∨ r = Key30.w27 := by simpa [Key30.rows] using member
   refine ⟨injective, injective₁, ⟨flat30 pub, rfl, rfl, rfl⟩, injective₂, injective₃, injective₄,
-    injective₅, injective₆, ?_, inside, injectiveL, rfl, kept⟩
+    injective₅, injective₆, ?_, inside, injectiveL, rfl⟩
   simp only [tower30, Key30.noteTower, Key30.terminalOf, Tier.finish, Tier.tensored, Tier.pinned,
     offBatch, committedTraceSq, committedTrace, liftFold, liftBatch, List.length_append,
     foldCosts_length, foldCostsSq_length, setupCosts, tensorCosts, List.length_cons,

@@ -34,6 +34,8 @@ verification key and the schedule from its own pinned artifacts.
 
 Accepted by the owner on 2026-11-28: the Lean work is for `key30.aks`, the shipped key. `key20.aks` is the test key. Its Lean chain and its claims were removed on 2026-11-29, on the owner's instruction "Remove key20", after the byte verifier of `key30.aks` got its soundness claim. These parts of `key20.aks` stay: the Rust artifacts `key20.aks` and `key20.vk`, the Rust tests, the vectors `formal/nightstream-fprime/tests/vectors/akita/key20-*.json`, and the Lean vector and schedule tests that read them. A `20` in a Lean name is for the test key only: the generic declarations and the values that the claims of `key30.aks` use have names with no `20`, for example `Spec.Compression.Akita.Common.Kept`, `Spec.Compression.Akita.Common.maps`, `Export.BoundedDepth.FinalCommon.laidZeros` and `Spec.Compression.Akita.Replay.game`. Two auxiliary proof constants with `20` stay in the statement of claims of `key30.aks`, because Lean shares a nested proof with the first declaration that has it: `Spec.Compression.Akita.Shape.key20._proof_4` to `_proof_6` (in `Shape.key30`) and `Spec.Compression.Akita.Replay.layout20With._proof_1` (in `layout30With`).
 
+2026-11-29: the count of the filtered challenge families (Akita Table 12) is a Lean theorem, `Claims.Akita.kept`, and no claim has it as a hypothesis. The proof is a port of the count proof of the sister project ProtogaLattice. The port has no generated file, no `eval%` and one recursion-depth limit for one declaration (`set_option maxRecDepth 1024` on `Spec.Compression.Akita.ChallengeCount.Degree128.radial_covered`).
+
 Proposed: each other entry of this record. The owner did not select these
 entries, and they wait for the owner's review. They include the form of the
 key polynomial, the sum-check that reduces the key's part of the weights,
@@ -829,17 +831,15 @@ decision.
   `slotDecode_injective`, `slotDecode_surjective`, `card_accepted`). So
   `Kept` is the statement that `2^128` or more of the `2^K` words of a
   candidate are accepted by the code
-  (`Spec.Compression.Akita.Replay.kept_slots`). Lean does not prove this
-  count. Akita Table 12
-  certifies `2^128` members or more for the family `(31, 11)` of the degree 64
-  at `Γ = 18` and for the family `(31, 0)` of the degree 128 at `Γ = 13`, from
-  exact moments and a rational tail polynomial, with a margin of 0.06 bits at
-  the degree 64. This count is the hypothesis
-  `Spec.Compression.Akita.Common.Kept`, the field `kept` of each structure
-  `Drawn` (security model, premise row `AkitaKey30/drawn.kept`). With it, each
+  (`Spec.Compression.Akita.Replay.kept_slots`). This count is a theorem
+  with no hypothesis (`Claims.Akita.kept`,
+  `Spec.Compression.Akita.Common.kept`), for the family `(31, 11)` of the
+  degree 64 at `Γ = 18` and for the family `(31, 0)` of the degree 128 at
+  `Γ = 13` (Akita Table 12). No claim has it as a hypothesis, and the
+  structures `Drawn` have no field `kept`. Each
   slot gives a fold challenge at each level
-  (`Spec.Compression.Akita.Key30.Tower.Drawn.decodes`). The claims use `Kept`
-  for two facts only: each slot decodes at a filtered level
+  (`Spec.Compression.Akita.Key30.Tower.Drawn.decodes`). The claims use the
+  count for two facts only: each slot decodes at a filtered level
   (`Spec.Compression.Akita.Replay.kept64_isSome`,
   `Spec.Compression.Akita.Replay.kept128_isSome`), and a filtered fold
   coordinate has the price `1/|Kept G| ≤ 1/2^128 ≤ 1/q²`
@@ -849,19 +849,33 @@ decision.
   decoders of the code is the sum over the fold coordinates of `1/2^K`
   without a filter (`K` = 128 for `(64, 31, 10)` and 129 for `(128, 31, 0)`)
   or `1/|Kept G|` with the filter. The fold term has no work credit.
-  Lean proves one step of the certificate: the union bound and the
-  equal-marginal step of Akita Theorem H.2 for the integer predicate of the
-  code. So `Kept` follows from a count at the frequency 0
-  (`Claims.Akita.kept_of_tail`, `Spec.Compression.Akita.Common.Tail`): at most
-  the fraction 0.024219975628 (degree 64) and 0.010546520952 (degree 128) of
-  the family fails the test of that frequency. The certificate of the paper
-  gives 0.023909042053 and 0.008120720198. The test of `Tail` has the table
-  error `ε + 1`, because the tables of the code satisfy `C[t + d] = −C[t]`
-  only up to 1 (`Spec.Compression.Akita.TrigTable.code_cos_one`). Lean does not
-  prove `Tail`: that needs the moments of Akita (292), the polynomial of (293)
-  and the left inclusion of Theorem H.1. The pinned Akita checkout has the
-  certificate data and a checker (`scripts/operator_norm`); the Rust code has
-  only the constant 128.
+  The proof of the count has two steps. Step 1 is an upper bound on the
+  count of the members that fail the test of the frequency 0 with the table
+  error `ε + 1`: at most 34920421335338724731345548663345263951 members of
+  the degree 64 (the fraction 0.023086) and at most
+  9614174754542624740577811666891028652 members of the degree 128 (the
+  fraction 0.009183)
+  (`Spec.Compression.Akita.ChallengeCount.Degree64.frequencyZero`,
+  `Spec.Compression.Akita.ChallengeCount.Degree128.frequencyZero`). Each
+  bound is a sum of exact counts of a packed histogram that the Lean kernel
+  evaluates, with weights that Lean defines from the tables of the code. The
+  table error is `ε + 1`, because the tables of the code satisfy
+  `C[t + d] = −C[t]` only up to 1
+  (`Spec.Compression.Akita.TrigTable.code_cos_one`). Step 2 is the union
+  bound and the equal-marginal step of Akita Theorem H.2 for the integer
+  predicate of the code (`Spec.Compression.Akita.Common.kept_of_tail`,
+  `Spec.Compression.Akita.Common.Tail`). It needs a fraction of at most
+  0.024219975628 (degree 64) and 0.010546520952 (degree 128). The limits:
+  Lean does not prove the values `p_0` of Akita Table 12 and does not check
+  the certificate of the paper (the moments of Akita (292) and the
+  polynomial of (293)), which gives the fractions 0.023909042053 and
+  0.008120720198. The lower bound of Lean on the count is `2^128.216` for
+  the degree 64, where the table has `2^128.062`, and `2^128.343` for the
+  degree 128, where the table has `2^128.563`. These two logarithms are
+  arithmetic from the proved counts and are not theorems. Akita Section H.3
+  has the table error `ε = 4`, and the tables of the code have `ε = 1`. The
+  pinned Akita checkout has the certificate data and a checker
+  (`scripts/operator_norm`); the Rust code has only the constant 128.
 - (r) Closed. The wire messages `Key30.Wire r E` of the
   acceptance results are a finite type for a finite `E`: the points of a
   message are vectors of the fixed lengths of the schedule. For the Lean data
@@ -1180,7 +1194,7 @@ decision.
   hypotheses, `Spec.Compression.Akita.Replay.verifyProof_accepts30` gives an accepted opening transcript with the stage note in the data field
   of each wire message through stage 587. For fixed public input and last blocks, runs that reach the stage with the
   same sponge events have the same note (`Spec.Compression.Akita.Replay.noteAt30_causal`), and the same cells (`Spec.Compression.Akita.Replay.cellsAt30_causal`). The wire message has the byte strings that the prover sends for its stage (the field `trace` of `Spec.Compression.Akita.Key30.Note`), so the pages `0 … k` give the sponge events before the work `k` (`Spec.Compression.Akita.Replay.pageAt30_events`).
-  `Claims.AkitaSound30.key30_verify_sound` (`Spec.Compression.Akita.Replay.verifyProof_sound30`) bounds the probability that the byte verifier accepts the bytes of an adversary with at most `Q` sponge queries and `Q_dig` digest queries and the extractor returns no output: `(Q + 588)·(1622923/(4096·|E|) + (1179 + B_1 + B_2 + B_3)/q²) + (Q + 588)·(1188 + B_1 + B_2 + B_3)/budget + (C(Q_dig + 2, 2) + 2·(Q + 587)·(Q_dig + 2))/2^256`, with a uniform finite table for the sponge and a uniform digest function. It has no hypothesis on the prover: the prover of the model is the recording prover of Akita Lemma 10.47 (`Spec.Compression.Akita.Replay.Model.closedProver`), and its law is exact (`Claims.AkitaSound30.key30_verify_law`, from `Spec.Compression.Akita.Replay.closedGame30_law`; the proof of the paper states the law only when no bad event occurs). The proof is one generic argument over the structure `Spec.Compression.Akita.Replay.Model`. The 23 rounds of Stage 3 are stages of the causal path of the root, and the premise of Akita Lemma 9.1 is the hypothesis `Spec.Compression.Akita.Replay.Registered30` on `Public.setupRows`, in the link of the root to level 1. The other open premise is `kept` (difference (q)).
+  `Claims.AkitaSound30.key30_verify_sound` (`Spec.Compression.Akita.Replay.verifyProof_sound30`) bounds the probability that the byte verifier accepts the bytes of an adversary with at most `Q` sponge queries and `Q_dig` digest queries and the extractor returns no output: `(Q + 588)·(1622923/(4096·|E|) + (1179 + B_1 + B_2 + B_3)/q²) + (Q + 588)·(1188 + B_1 + B_2 + B_3)/budget + (C(Q_dig + 2, 2) + 2·(Q + 587)·(Q_dig + 2))/2^256`, with a uniform finite table for the sponge and a uniform digest function. It has no hypothesis on the prover: the prover of the model is the recording prover of Akita Lemma 10.47 (`Spec.Compression.Akita.Replay.Model.closedProver`), and its law is exact (`Claims.AkitaSound30.key30_verify_law`, from `Spec.Compression.Akita.Replay.closedGame30_law`; the proof of the paper states the law only when no bad event occurs). The proof is one generic argument over the structure `Spec.Compression.Akita.Replay.Model`. The 23 rounds of Stage 3 are stages of the causal path of the root, and the premise of Akita Lemma 9.1 is the hypothesis `Spec.Compression.Akita.Replay.Registered30` on `Public.setupRows`, in the link of the root to level 1. It is the one open premise of the claim: the count of the filtered families is a theorem (difference (q)).
   Four differences from the paper are in this result. The code absorbs values that the verifier computes from earlier challenges (sum-check claims, opening points and values), and the key of the paper has the statement and the prover messages only (Lemma 10.14 (ii)); so the address of a stage key reads earlier answers, and one sponge query settles a chain of nested keys. The bound counts the different stage keys of each rank (`Spec.Checkpoint.Protocol.Spread`), and one chain has at most one new key of each rank (`Spec.Compression.Akita.Replay.Paged.resolveAt_chain`), so the count is `Q + 587` as in the paper. The digest term counts the strings in digest positions, at most 2 for one chain (`Spec.Compression.Akita.Replay.Script.positions_chain`). The experiment is finite (the sizes `L`, `B`, `C`, `S`, `D`), and an adversary outside the sizes is outside the claim.
   The script of the replay takes only a plan with the work bits of the rule of the planner (`Spec.Compression.Akita.Replay.script_bits`, `Spec.Compression.Akita.Replay.planBits30`), as the Rust verifier computes the plan; the descriptor bytes stay an input. Open: the public input is fixed before the oracles, and the three commitment digests have no term (difference (b)). The bound of `key30_verify_sound` has no Module-SIS term. Each output of its extractor is, for the public input of the byte verifier, a certified decommitment of each of its three commitments to a table that has the claimed value at the point, or a solution of Module-SIS (`Claims.AkitaSound30.key30_verify_output`). The probability that the verifier accepts and the extractor returns no decommitment is at most the bound plus `Spec.Compression.Akita.Replay.breakChance30`, the probability that the extractor returns a solution of Module-SIS at the fixed seed of the public input (`Claims.AkitaSound30.key30_verify_knowledge`). Lean gives no bound on this term. `Claims.AkitaSound30.key30_break_solved`, `Claims.AkitaSound30.key30_break_uniform` and `Claims.AkitaSound30.key30_break_paged` relate a solution to the 54 views of the row and give the terms `Adv_I(B_I)` and `Δ_setup` of Akita (210) for a uniform setup vector. The byte verifier `verifyProof` reads its setup from the seed only, so these terms are not joined with `key30_verify_knowledge`. For the verifier `Spec.Compression.Akita.Replay.verifyOpen`, which reads the setup array of the public input and is `verifyProof` when that array is empty, the two parts are one inequality in the form of Akita (210) (`Claims.AkitaSound30.key30_open_sound`, `Claims.AkitaSound30.key30_open_paged`): the setup is a uniform vector, the commitment rows of the verifier setup are the output of the Lean commitment algorithm for it, so the premise of Akita Lemma 9.1 is a theorem there, and the statement and the adversary are functions of the vector. This is not the knowledge error of Akita Theorem 10.46 for the shipped verifier: Lean has no model of SHAKE128, no theorem states that `verifyOpen` on the expansion of the seed is `verifyProof`, and the algorithm of the advantage terms has no running time.
   With the setup prefix of the terminal, the inner replay accepts a proof of a row exactly when the proof decodes with no byte left and the replay of the script has no stop (`Spec.Compression.Akita.Replay.verifyProof_accept_iff30`). The join to the claims has no converse (difference (w)).
@@ -1252,7 +1266,7 @@ term `breakChance` under `[MSIS]`.
 `(31, 10)` for levels 2 and 3, and `(31, 11)` with a filter for levels 5
 and 6 and for the terminal. The filter is the predicate of the code, so the
 unit differences, the norms `ω`, the operator bound `Γ` and the slot
-probability `1/q²` (with `Kept`) are theorems.
+probability `1/q²` are theorems.
 
 The limits are these. The matrices of the root are the views of the setup
 prefix by the hypothesis `shared`, and from it Lean proves the split of the
@@ -1307,7 +1321,7 @@ the facts).
 - The claim. Decided: the results are claims, and each hypothesis has a class
   in the premise table. For `key30.aks`, the claims have the
   extraction and the composition as theorems under their hypotheses. The
-  rows `AkitaKey30/drawn.registered` and `AkitaKey30/drawn.registered.*` are open. The claims also depend on the accepted count of the filtered families (row `AkitaKey30/drawn.kept`). The
+  rows `AkitaKey30/drawn.registered` and `AkitaKey30/drawn.registered.*` are open. The accepted count of the filtered families is a theorem (`Claims.Akita.kept`). The
   conditions `Export.BoundedDepth.FinalKey30.Opening.Drawn` of the final
   verifier, which hold the fold decoders of the code and the certified decommitment `registered` of
   the key commitment, remain open. The `2^19` blocks of the key polynomial are of the class
@@ -1443,7 +1457,7 @@ trust item 7, gives the facts).
   one fold challenge as a hypothesis, and the claims have `p = 1/q²`. Its
   bound on the stage errors of the opening is then `(6452107 + 4096·(B_1 + B_2 + B_3))/(4096·q²)`. The
   decoders of the code on the slots `Spec.Compression.Akita.Replay.CodeSlot K`
-  have `p` at most `2^−128` (with `Kept`), and the claims state the larger
+  have `p` at most `2^−128`, and the claims state the larger
   `1/q²` (difference (q)). The Akita code has a target of 128 bits for each query,
   and the Lean model has its proof of work (difference (d)). The work bits of
   the rule of the planner are those of the model for each row of `key30.aks`

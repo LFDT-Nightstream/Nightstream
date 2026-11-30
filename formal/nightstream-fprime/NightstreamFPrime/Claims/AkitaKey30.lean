@@ -28,7 +28,7 @@ The results for the Akita openings of the compressed proof under the schedule fi
 - The filters of the challenge families are the predicate of the pinned Akita code
   (`Spec.Compression.Akita.TrigTable.codeAccepts`), and the operator bound `Γ` is a theorem for
   it (`Spec.Compression.Akita.TrigTable.filtered_code`).
-- Open: `drawn.kept`, `drawn.registered` (the commitment of the setup prefix in the verifier setup
+- Open: `drawn.registered` (the commitment of the setup prefix in the verifier setup
   is the output of the Lean commitment algorithm, which the offloaded root adds), and the terminal
   decoder and the key commitment of `drawn` (`SECURITY_MODEL.md`, Premises).
   `key30_opening_accepts` states that the Lean verifier of the opening accepts a proof, and
@@ -137,7 +137,7 @@ The counts are 148, 43 and 23 for `W` of 27 variables, and 139, 42 and 22 for `W
 the Akita code (Akita Remark 10.18, `Extract.workBits`), and the fold terms have no work credit.
 A solution of Module-SIS (`[MSIS]`) is an output, and the bound has no term for it. With `drawn`,
 each slot gives a fold challenge at each level (`Spec.Compression.Akita.Key30.Tower.Drawn.decodes`,
-from the count `drawn.kept` of Akita Table 12). -/
+from the count `Spec.Compression.Akita.Common.kept` of Akita Table 12). -/
 theorem key30_opening_bound
     {E : Type}
     [fieldE : Field E]
@@ -198,8 +198,8 @@ verifier `offLinks` accepts. The proof is a sequence of messages of the type `Ke
 which is finite (`Spec.Compression.Akita.Key30.Note.finite`): the points are vectors, and
 `Key30.Note.place` and `Key30.Note.places` read them as lists. For the decoders of the code of
 `Key30.Tower`, the split `Key30.Tower.scan` and the readers of `Key30.Note`, the proof is a
-prover with no queries of the game of `key30_opening_bound` (`key30_opening_played`). With the
-count `Spec.Compression.Akita.Common.Kept`, each slot decodes, so `decodes` to `decodesL` hold for
+prover with no queries of the game of `key30_opening_bound` (`key30_opening_played`). By the
+count `Spec.Compression.Akita.Common.kept`, each slot decodes, so `decodes` to `decodesL` hold for
 each table (`Spec.Compression.Akita.Key30.Tower.Drawn.decodes`). `fit` holds in two cases: for the zero setup prefix and the zero tables with each decoder
 (`Spec.Compression.Akita.Key30.fit_zero`), and for each setup prefix and each family of tables
 with decoders that give the fold challenge 0 (`Spec.Compression.Akita.Key30.fit_quiet`). For the

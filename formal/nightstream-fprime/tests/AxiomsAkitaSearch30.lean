@@ -7,6 +7,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Key30SearchSteps
 import NightstreamFPrime.Spec.Compression.Akita.Key30SearchReach
 import NightstreamFPrime.Spec.Compression.Akita.Key30SearchComplete
 import NightstreamFPrime.Spec.Compression.Akita.Key30SearchGuard
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Work
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Search
 
 /-! Axiom audits for the model honest prover of the opening of the schedule `key30.aks` with the
 response nonce search of Akita Lemma 10.7: one step of the search and the invariance of the links
@@ -15,7 +17,9 @@ one level with the fit at one fold challenge vector (`Extract/FitAt`), and the l
 of one nonce (`Extract/LinkRenonce`), and the steps of the prover with the search and their
 causality (`Key30Search`), and the model completeness of the prover with the search under the
 event `Admitted30` (`Key30SearchSteps`, `Key30SearchReach`, `Key30SearchComplete`), and its guards
-(`Key30SearchGuard`). -/
+(`Key30SearchGuard`), and the work nonces of the honest run and the table of form B
+(`Replay/Honest30Work`), and the honest prover with the search on this table
+(`Replay/Honest30Search`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.firstNonce_lt
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.firstNonce_spec
@@ -145,3 +149,44 @@ event `Admitted30` (`Key30SearchSteps`, `Key30SearchReach`, `Key30SearchComplete
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.admitted30_of_fit
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.fitChain_zero
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.admitted30_zero
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workSearch_lt
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workSearch_spec
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stageAt_workAt_le
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workAt_stageAt
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.worksB30_of_le
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.worksB30_of_lt
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workB30_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.worksB30_lt
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workB30_lt
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit30_of
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.payloadFit30_of_fit
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.bytesState_worksB30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workB30_agree
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.codeTableB30_none
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.codeTableB30_wireAddress
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.pointB30_wire
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.pointB30_code
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.step_work_found
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.step_work_ok
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.powFound30_of_stepOk
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.powFound30_of_accept
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workB30_passes
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.step_work30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.honest30_prefix
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.nonce_setLastNonce
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.honest30_nonce_at
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.early_prefixes
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.honest30_nonces
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.nonceStages30_w26
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.nonceStages30_w27
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.nonceStages30_of
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.foldNonce_stages30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.base30_valued
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.point30_search
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit30_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.search30_noted
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sent30_root
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.honest30_tried
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.responds30_honest
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.poolsField30_of_accept
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.dataFit_honest

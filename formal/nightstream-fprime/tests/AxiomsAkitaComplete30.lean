@@ -29,6 +29,11 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Path
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Claims
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Follows
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Levels
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Bundle
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestSends
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30SendsTable
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Sends
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Presents
 import NightstreamFPrime.Claims.AkitaComplete30
 
 /-! Axiom audits for the byte-level completeness of the byte verifier of `key30.aks`: the counter
@@ -61,7 +66,12 @@ code of each level on such a transcript (`Replay/Honest30Path.lean`), and the pa
 claims of the trace levels (`Replay/Honest30Claims.lean`); the checks of the root fold and of level 1
 on the path of the code after a run with no stop up to the `fused.end` of the level
 (`Replay/Honest30Follows.lean`), and of the levels 2 to 6 after a run with no stop up to the last
-check of the level (`Replay/Honest30Levels.lean`). -/
+check of the level (`Replay/Honest30Levels.lean`); the prefix form `PresentsAt30Upto` from its named
+parts (`Replay/Honest30Bundle.lean`); the messages of a path of the code against given wire messages
+(`Replay/HonestSends.lean`), the slots of the paths of the levels on the skeleton
+(`Replay/Honest30SendsTable.lean`), the messages of these paths on the bytes of given wire messages
+(`Replay/Honest30Sends.lean`), and the prefix form `Presents30Upto` on these bytes
+(`Replay/Honest30Presents.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reads_take_zipIdx
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateBefore_next
@@ -515,3 +525,58 @@ check of the level (`Replay/Honest30Levels.lean`). -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.follows30₆
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.showsUpto30₆
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.showsUpto30₆_late
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.presentsAt30Upto_of
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends_recv_iff
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends_draw_iff
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Sends.leading
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Sends.after
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Sends.segments
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends_of
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends_of_segments
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Sends.mp
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plainCells_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.eqOk_recv
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_recv
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_draw
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_eqCodePath
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_plainPath
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.roundSlots_mem
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.roundsFrom_getElem?
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.roundsFrom_ne_nil
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_eqRounds
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_plainRounds
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_stages
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_fused
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_closing
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_last
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_after
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_pathAt
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w26_0
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w26_1
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w26_2
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w26_3
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w26_4
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w26_5
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w26_6
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w27_0
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w27_1
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w27_2
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w27_3
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w27_4
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w27_5
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends30_w27_6
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sendsChecked30_of
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.cell_message_nat
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.listFn_map_range
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.headD_getD
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.tail_getD
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plainCells_row
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.extRow30_kind
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.read_cellAt30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.into_exts30_getD
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.erase_integer
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.back30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fit_pathAt30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.summed30At_of_sent
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sent30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.presents30Upto_bytes

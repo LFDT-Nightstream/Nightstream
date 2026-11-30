@@ -12,7 +12,8 @@ Section 9 with Lemma 9.1, "correct preprocessing", and Section 4.5).
 - `Tower.Staged` has the hypotheses `Tower.Drawn` without `registered`: the slots of the fold
   coordinates, the stage of the terminal and its decoder. `Tower.Staged.drawn` gives
   `Tower.Drawn` for the data `Tower.preprocessed`: the premise `registered` of Akita Lemma 9.1 is a
-  theorem for it.
+  theorem for it. `Tower.Staged.extract_sound` and `Tower.Staged.extraction_le` are
+  `Tower.extract_sound` and `Tower.extraction_le` for `Tower.preprocessed` with `Tower.Staged`.
 - `prefix_pad`, `Tower.preprocessed_shared`: the views of the setup prefix read only its first
   `2^23` cells, so `Tower.Shared` holds for `Tower.preprocessed` when it holds for the data.
 - `pad_keyBase`: the table of the key polynomial of `2^30` cells is the padded table of the key
@@ -23,8 +24,13 @@ set_option autoImplicit false
 
 namespace NightstreamFPrime.Spec.Compression.Akita.Key30
 
+open scoped BigOperators
 open NightstreamFPrime.Spec.Compression.Akita.Extract
+open NightstreamFPrime.Spec.Checkpoint
+open NightstreamFPrime.Spec.RandomOracle (OracleComp)
 open Common (open64 open128 open64_fits open128_fits)
+
+attribute [local instance low] Classical.propDecidable
 
 variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree2 E]
   {Wire Coord : Type} {total : ℕ} {r : Row} {member : r ∈ rows}
@@ -152,6 +158,55 @@ theorem Tower.Staged.drawn {shared : o.preprocessed.Shared}
   ⟨staged.injective, staged.injective₁, ⟨o.flat, rfl, rfl, rfl⟩, staged.injective₂,
     staged.injective₃, staged.injective₄, staged.injective₅, staged.injective₆, staged.next,
     staged.inside, staged.injectiveL, staged.decodeL⟩
+
+section Opening
+
+variable [Fintype Coord] [DecidableEq Coord] [Nonempty Coord]
+
+/-- `Tower.extract_sound` for the data `Tower.preprocessed` with `Tower.Staged` (Akita
+Proposition 10.44 (i) and Lemma 9.1): each output of the extractor is a certified decommitment of
+the commitment of each group of the root to a table that has the claimed value at the claimed
+point, or a solution of Module-SIS. -/
+theorem Tower.Staged.extract_sound {shared : o.preprocessed.Shared}
+    (staged : o.preprocessed.Staged shared read 0) (slots : 28 ≤ Fintype.card Coord)
+    (prover : OracleComp (Address Wire total) (Option Coord → Replay.CodeSlot E) (ℕ → Wire))
+      (budget : ℕ)
+    (table : Address Wire total → Option Coord → Replay.CodeSlot E)
+    (tape : Tape (Address Wire total) (Option Coord) (Replay.CodeSlot E) budget
+      (o.preprocessed.body shared read 0 (o.preprocessed.accepts shared read)).protocol.stages) :
+    ∀ out ∈ Checkpoint.extract (o.preprocessed.body shared read 0
+        (o.preprocessed.accepts shared read)) prover budget table tape,
+      o.preprocessed.accepts shared read ((o.preprocessed.body shared read 0
+          (o.preprocessed.accepts shared read)).protocol.final prover table) ∧
+        Sum.elim
+          (fun certificate => OpensAt 0 o.commit o.value o.place o.key mass
+            ((o.preprocessed.body shared read 0
+              (o.preprocessed.accepts shared read)).protocol.input prover table 0)
+            ((o.preprocessed.body shared read 0
+              (o.preprocessed.accepts shared read)).witness certificate))
+          (o.preprocessed.body shared read 0 (o.preprocessed.accepts shared read)).breaks out :=
+  Tower.extract_sound staged.drawn slots prover budget table tape
+
+/-- `Tower.extraction_le` for the data `Tower.preprocessed` with `Tower.Staged` (Akita
+Theorem 10.17 in the form (161) and Lemma 9.1). -/
+theorem Tower.Staged.extraction_le [Finite Wire] {shared : o.preprocessed.Shared}
+    (staged : o.preprocessed.Staged shared read 0) (slots : 28 ≤ Fintype.card Coord)
+    (prover : OracleComp (Address Wire total) (Option Coord → Replay.CodeSlot E) (ℕ → Wire))
+      {queries : ℕ}
+    (bounded : prover.QueryBound queries) {budget : ℕ} (positive : 0 < budget) :
+    𝔼 table, 𝔼 tape : Tape (Address Wire total) (Option Coord) (Replay.CodeSlot E) budget
+          (o.preprocessed.body shared read 0 (o.preprocessed.accepts shared read)).protocol.stages,
+        (if o.preprocessed.accepts shared read ((o.preprocessed.body shared read 0
+              (o.preprocessed.accepts shared read)).protocol.final prover table) ∧
+          Checkpoint.extract (o.preprocessed.body shared read 0
+            (o.preprocessed.accepts shared read)) prover budget table tape = none
+            then (1 : ℝ) else 0) ≤
+      (queries + 1) * (1622923 / (4096 * Fintype.card E) +
+          ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) * (1 / (fieldModulus : ℝ) ^ 2)) +
+        (queries + 1) * (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) / budget :=
+  Tower.extraction_le staged.drawn slots prover bounded positive
+
+end Opening
 
 /-- The table of the key polynomial is the padded table of the key group `Shape.key30` of
 `2^30` cells, when the point of the key polynomial has 30 coordinates. -/

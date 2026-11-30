@@ -31,7 +31,11 @@ part, with soundness and completeness together.
 | [`Claims/Nebula.lean`](NightstreamFPrime/Claims/Nebula.lean) | Nebula memory |
 | [`Claims/Compression.lean`](NightstreamFPrime/Claims/Compression.lean) | The argument of the compressed proof |
 | [`Claims/Akita.lean`](NightstreamFPrime/Claims/Akita.lean) | The Akita results for each schedule: the extractor, one fold, short units, ring descent |
+| [`Claims/AkitaOpening30.lean`](NightstreamFPrime/Claims/AkitaOpening30.lean) | The Lean verifier of the Akita opening of one row of `key30.aks`: the extractor, the bound, the honest proof |
+| [`Claims/AkitaKey30.lean`](NightstreamFPrime/Claims/AkitaKey30.lean) | The final verifier over the Akita openings of `key30.aks`, and the instances of Module-SIS |
+| [`Claims/AkitaSound30.lean`](NightstreamFPrime/Claims/AkitaSound30.lean) | The Lean byte verifier of the Akita opening of `key30.aks` |
 | [`Claims/Final.lean`](NightstreamFPrime/Claims/Final.lean) | The final verifier and the full history |
+| [`Claims/Shipped.lean`](NightstreamFPrime/Claims/Shipped.lean) | The public verifiers at the shipped packages |
 
 A claim states one result with every hypothesis in its signature. Its proof
 is one application of the theorem that proves it, so the Lean kernel checks

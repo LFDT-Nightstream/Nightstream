@@ -24,8 +24,10 @@ the transcript are a function of the layout. So the result is for the final proo
 - `final_extract_sound`: an output of the extractor gives a proof with witnesses that `Verifies`
   accepts for the statement of the first message, or a solution of Module-SIS (`Solved`) for a
   matrix of the Akita opening or for the key commitment.
-- `final_extraction_le`: the verifier accepts and the extractor returns no output with
-  probability at most `(Q + 1)·(Setup.runCost + ε_Akita) + (Q + 1)·(2 + loops)/budget`.
+- `final_extraction_spread_le`: the verifier accepts and the extractor returns no output with
+  probability at most `(Q + 1)·(Setup.runCost + ε_Akita) + (Q + 1)·(2 + loops)/budget`, for a
+  prover with at most `Q` different queried keys of each stage (`Protocol.Spread`).
+  `final_extraction_le` is this bound for a prover with at most `Q` queries.
 - `breakChance` is the probability that the extractor returns a solution of Module-SIS, and
   `final_sound` is the bound for "the verifier accepts and no proof with witnesses satisfies
   `Verifies`".
@@ -231,11 +233,29 @@ theorem final_extract_sound (sized : Compose.Sized C vf)
 
 variable [Finite Wire]
 
-/-- Akita Theorem 10.17 for the final verifier over an Akita opening. For each prover with at
-most `Q` queries to the oracle, the probability that the verifier accepts and the extractor
-returns no output is at most `(Q + 1)·(runCost + ε) + (Q + 1)·(2 + loops)/budget`.
-`Setup.runCost` is the sum of the bounds of the draws of Π_CCS on the fresh instance and of the
-argument, and `ε` and `loops` are the stage errors and the retry loops of the Akita opening. -/
+/-- Akita Theorem 10.17 in the form (161) for the final verifier over an Akita opening. For each
+prover with at most `Q` different queried keys of each stage of the transcript of the verifier
+(`Protocol.Spread`), the probability that the verifier accepts and the extractor returns no
+output is at most `(Q + 1)·(runCost + ε) + (Q + 1)·(2 + loops)/budget`. `Setup.runCost` is the
+sum of the bounds of the draws of Π_CCS on the fresh instance and of the argument, and `ε` and
+`loops` are the stage errors and the retry loops of the Akita opening. -/
+theorem final_extraction_spread_le (sized : Compose.Sized C vf)
+    (ran : ∀ point, accept point → Compose.Ran C vf commit value place point)
+    (embedded : ∀ solution, solution.isSome → body.breaks (embed solution))
+    (later : Tier.Suffix accept (Compose.root C vf)
+      (OpensAt (Compose.root C vf) commit value place key mass) body error loops tree)
+    {queries : ℕ} (spread : (transcript total accept).Spread prover queries) {budget : ℕ}
+    (positive : 0 < budget) :
+    𝔼 table, 𝔼 tape : Tape (Address Wire total) (Option Coord) (CodeSlot K) budget
+          (Structure.protocol whole).stages,
+        (if accept ((Structure.protocol whole).final prover table) ∧
+          Checkpoint.extract whole prover budget table tape = none then (1 : ℝ) else 0) ≤
+      (queries + 1) * (setup.runCost shape + error) + (queries + 1) * (2 + loops : ℕ) / budget := by
+  have suffix := final_suffix setup packageWidths step control shape read head bound embed sized
+    ran embedded later
+  exact suffix.extraction_le rfl prover (suffix.protocol ▸ spread) positive
+
+/-- `final_extraction_spread_le` for a prover with at most `Q` queries to the oracle. -/
 theorem final_extraction_le (sized : Compose.Sized C vf)
     (ran : ∀ point, accept point → Compose.Ran C vf commit value place point)
     (embedded : ∀ solution, solution.isSome → body.breaks (embed solution))
@@ -248,8 +268,8 @@ theorem final_extraction_le (sized : Compose.Sized C vf)
         (if accept ((Structure.protocol whole).final prover table) ∧
           Checkpoint.extract whole prover budget table tape = none then (1 : ℝ) else 0) ≤
       (queries + 1) * (setup.runCost shape + error) + (queries + 1) * (2 + loops : ℕ) / budget :=
-  (final_suffix setup packageWidths step control shape read head bound embed sized ran
-    embedded later).extraction_le rfl prover (bounded.spread _) positive
+  final_extraction_spread_le setup packageWidths step control shape read head bound embed prover
+    sized ran embedded later (bounded.spread _) positive
 
 /-- The expected number of runs of the prover in the extraction is at most
 `K̂ + (Q + 1)·(K̂ − 1)` with `K̂ = 4·tree` for the tree size `tree` of the Akita opening (Akita

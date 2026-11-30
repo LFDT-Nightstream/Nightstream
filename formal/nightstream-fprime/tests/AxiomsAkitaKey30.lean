@@ -134,6 +134,8 @@ statement (`Export/BoundedDepth/FinalShapes`, `FinalMemory`, `FinalKey30All`), a
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.prefix_pad
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Tower.preprocessed_shared
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Tower.Staged.drawn
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Tower.Staged.extract_sound
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Tower.Staged.extraction_le
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.pad_keyBase
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.views_covered
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.instances_exact
@@ -160,6 +162,7 @@ statement (`Export/BoundedDepth/FinalShapes`, `FinalMemory`, `FinalKey30All`), a
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalMemory.sampleOf
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalMemory.memory_sound
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.knowledge
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.knowledge_spread
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.reduced
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.covers_one
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.Opening.keyCommit
@@ -171,4 +174,8 @@ statement (`Export/BoundedDepth/FinalShapes`, `FinalMemory`, `FinalKey30All`), a
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.history_sound_drawn
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.history_knowledge_drawn
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.memory_sound_drawn
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.verifier_sound_spread
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.history_sound_spread
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.history_knowledge_spread
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.memory_sound_spread
 #audit_axioms NightstreamFPrime.Claims.AkitaKey30.key30_memory_sound

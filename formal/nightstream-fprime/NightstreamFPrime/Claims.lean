@@ -6,6 +6,7 @@ import NightstreamFPrime.Claims.Ivc
 import NightstreamFPrime.Claims.Nebula
 import NightstreamFPrime.Claims.Compression
 import NightstreamFPrime.Claims.Akita
+import NightstreamFPrime.Claims.AkitaOpening30
 import NightstreamFPrime.Claims.AkitaKey30
 import NightstreamFPrime.Claims.AkitaSound30
 import NightstreamFPrime.Claims.Final

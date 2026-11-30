@@ -253,7 +253,7 @@ Akita (152) and (340), which it calls heuristic: its text "motivates this
 premise but does not prove it" (Akita Appendix K). Lean has the certified part
 (difference (i)). The opening verifier accepts the proof of the honest prover for each family
 of tables and for each setup prefix, when the fit conditions
-hold (`Claims.AkitaKey30.key30_opening_accepts`, the hypothesis `fit`). Lean proves
+hold (`Claims.AkitaOpening30.key30_opening_accepts`, the hypothesis `fit`). Lean proves
 the fit conditions in two cases: for zero tables and a zero setup prefix with
 each decoder of the fold challenges
 (`Spec.Compression.Akita.Key30.fit_zero`), and for each setup prefix and each
@@ -269,12 +269,12 @@ nonce and its limit, and the honest prover of the acceptance results sends the
 nonce 0 (difference (i)).
 
 The owner decided that these results are claims (recorded on 2026-11-20). They
-are now the claims of `Claims.AkitaKey30` (section
+are now the claims of `Claims.AkitaOpening30` and `Claims.AkitaKey30` (section
 "The results for `key30.aks`"), with the parts of the proof in `Claims.Akita`: Akita Theorem
 10.17 (`Claims.Akita.checkpoint_extraction`), the fold results
 (`Claims.Akita.fold_weak_binding`, `Claims.Akita.fold_extracts`), the units
 (`Claims.Akita.short_units`) and the opening
-(`Claims.AkitaKey30.key30_opening_sound`, `Claims.AkitaKey30.key30_opening_bound`). Their verifier is a Lean model that differs
+(`Claims.AkitaOpening30.key30_opening_sound`, `Claims.AkitaOpening30.key30_opening_bound`). Their verifier is a Lean model that differs
 from the pinned Akita code. The filters of the challenge families are the
 predicate `accept_strict_parts` of the pinned code
 (`Spec.Compression.Akita.TrigTable.codeAccepts`). Lean models the tables of
@@ -294,15 +294,15 @@ binding alone. The result is for a key commitment that is the output of
 `Spec.Compression.Akita.commit` on the key polynomial, and no Lean result
 shows that the pinned key holds this output. No claim takes the knowledge
 soundness of the opening as a premise: the claims of
-`Claims.AkitaKey30` prove the extraction under their hypotheses. For
-`key30.aks`, the claims of the final verifier are for the honest
-preprocessing (Akita Lemma 9.1): the key commitment and the commitment of the
-setup prefix are outputs of `Spec.Compression.Akita.commit`
+`Claims.AkitaOpening30` and `Claims.AkitaKey30` prove the extraction under
+their hypotheses. For `key30.aks`, the claims of the opening and of the final
+verifier are for the honest preprocessing (Akita Lemma 9.1): the key commitment
+and the commitment of the setup prefix are outputs of
+`Spec.Compression.Akita.commit`
 (`Export.BoundedDepth.FinalKey30.Opening.keyCommit`,
 `Spec.Compression.Akita.Key30.Tower.preprocessed`), so the certified
 decommitment of the key commitment and the premise `registered` of Lemma 9.1
-are theorems there. The claims of the opening keep the open hypothesis
-`registered`. The verifier never reads the polynomial
+are theorems there. The verifier never reads the polynomial
 ([security model](../formal/nightstream-fprime/SECURITY_MODEL.md), adversary
 6 and trust item 7).
 
@@ -652,7 +652,7 @@ decision.
   the Lean model has no such nonce and no range check for it: the work slot is
   a part of the answer of the stage. So the acceptance results are for each
   table whose work slots have 57 zero work bits
-  (`Claims.AkitaKey30.key30_opening_accepts`, the hypothesis `worked`), and no
+  (`Claims.AkitaOpening30.key30_opening_accepts`, the hypothesis `worked`), and no
   Lean result bounds the probability that a complete honest proof is
   accepted. Lean has these parts of Akita Theorem 10.9. Akita Lemma 10.7 in
   the table model: the answers at the keys of different nonces are
@@ -800,7 +800,7 @@ decision.
   and of the levels of this schedule
   (`Spec.Compression.Akita.Key30.tower_complete`). Its acceptance result is
   for each setup prefix with the fit conditions
-  (`Claims.AkitaKey30.key30_opening_accepts`).
+  (`Claims.AkitaOpening30.key30_opening_accepts`).
 
 - (p) Removed. The rows of a fold with coefficient packing. The pinned code
   has one consistency row for each group: it joins the planes of the carrier
@@ -897,7 +897,7 @@ decision.
   of these messages (`Spec.Compression.Akita.Key30.noteTower`) and the decoders of the bound
   claims, the honest proof is a prover with no queries of the game of the bound
   claim, and the verifier of that claim accepts its transcript
-  (`Claims.AkitaKey30.key30_opening_played`). For the zero tables and the zero
+  (`Claims.AkitaOpening30.key30_opening_played`). For the zero tables and the zero
   setup prefix this needs no
   fit hypothesis (`Spec.Compression.Akita.Key30.noteTower_played`). The proof is chosen for
   each table, so the result is not a completeness bound.
@@ -1216,17 +1216,17 @@ decision.
 
 ### The results for `key30.aks`
 
-The claims of `Claims.AkitaKey30` are for the two rows of `key30.aks`, the file
+The claims of `Claims.AkitaOpening30` and `Claims.AkitaKey30` are for the two rows of `key30.aks`, the file
 of the key of `2^19` blocks. Their model and their form are these: one uniform table on message keys with independent slots, a
 Lean verifier that is not the verifier of the pinned code, and a bound with the
 term `breakChance` under `[MSIS]`.
 
 - The opening. Each output of the extractor is a certified decommitment of each
   root commitment to a table with the claimed value, or a solution of
-  Module-SIS (`Claims.AkitaKey30.key30_opening_sound`). The verifier accepts
+  Module-SIS (`Claims.AkitaOpening30.key30_opening_sound`). The verifier accepts
   while the extractor returns no output with probability at most `(Q + 1) ·
   (6452107 + 4096·(B_1 + B_2 + B_3))/(4096·q²) + (Q + 1) · (1188 + B_1 + B_2 + B_3)/budget`
-  (`Claims.AkitaKey30.key30_opening_bound`). `B_1`, `B_2`, and `B_3` count the live witness blocks at levels 1, 2, and 3.
+  (`Claims.AkitaOpening30.key30_opening_bound`). `B_1`, `B_2`, and `B_3` count the live witness blocks at levels 1, 2, and 3.
   Their values are (148, 43, 23) for `W` of 27 variables and (139, 42, 22) for
   `W` of 26 variables. The tree size of the
   opening is `1813708800 · (129 + B_1) · (B_2 + 1) · (B_3 + 1)`
@@ -1286,13 +1286,12 @@ probability `1/q²` are theorems.
 The limits are these. The matrices of the root are the views of the setup
 prefix by the hypothesis `shared`, and from it Lean proves the split of the
 public weight of the root into the setup part. The commitment of the setup prefix in the
-verifier setup is the output of the Lean commitment algorithm: by the hypothesis
-`registered` for the claims of the opening, and by the definition of the honest
-preprocessing (`Spec.Compression.Akita.Key30.Tower.preprocessed`) for the claims
-of the final verifier. The Lean verifier of
+verifier setup is the output of the Lean commitment algorithm, by the definition of
+the honest preprocessing (`Spec.Compression.Akita.Key30.Tower.preprocessed`), for
+the claims of the opening and of the final verifier. The Lean verifier of
 the opening accepts the honest proof for each setup prefix and each family of
 tables with the fit conditions of the honest prover
-(`Claims.AkitaKey30.key30_opening_accepts`). The fit conditions are a
+(`Claims.AkitaOpening30.key30_opening_accepts`). The fit conditions are a
 hypothesis. Lean proves them for the zero tables and the zero setup prefix,
 and for each setup prefix with decoders that give the fold challenge 0
 (`Spec.Compression.Akita.Key30.fit_zero`,
@@ -1310,7 +1309,7 @@ took Akita Theorem 10.46 as a premise, and they are deleted. The premise rows
 `akita.theorem1046`, `akita.admissible`, `akita.admitted`, `akita.budget`,
 `binding`, `accepts` and `composition` and the entry `AKITA` of the list of
 assumptions are deleted with them. The claims of
-`Claims.AkitaKey30` have the extraction and the composition with the game as
+`Claims.AkitaOpening30` and `Claims.AkitaKey30` have the extraction and the composition with the game as
 theorems under their hypotheses. The entry points `verify_final` of `SPEC.md`
 are open. They cite `Claims.AkitaKey30.key30_history_sound` and
 `Claims.AkitaKey30.key30_memory_sound` as the bounds of the modeled verifier,
@@ -1331,19 +1330,19 @@ reference application, with the same verifier.
 - A WASM build of the verifier.
 
 These points are about the claims of
-`Claims.AkitaKey30` for `key30.aks`. Each needs a decision of the owner ([security
+`Claims.AkitaOpening30` and `Claims.AkitaKey30` for `key30.aks`. Each needs a decision of the owner ([security
 model](../formal/nightstream-fprime/SECURITY_MODEL.md), trust item 7, gives
 the facts).
 
 - The claim. Decided: the results are claims, and each hypothesis has a class
   in the premise table. For `key30.aks`, the claims have the
   extraction and the composition as theorems under their hypotheses. The
-  row `AkitaKey30/drawn.registered` of the claims of the opening is open. The
-  claims of the final verifier are for the honest preprocessing of the verifier
-  keys, so the certified decommitment of the key commitment and the premise of
-  Akita Lemma 9.1 are theorems there
+  claims of the opening and of the final verifier are for the honest
+  preprocessing of the verifier keys, so the certified decommitment of the key
+  commitment and the premise of Akita Lemma 9.1 are theorems there
   (`Export.BoundedDepth.FinalKey30.Opening.registered`,
-  `Spec.Compression.Akita.Key30.Tower.Staged.drawn`). No result compares these
+  `Spec.Compression.Akita.Key30.Tower.Staged.drawn`,
+  `Spec.Compression.Akita.Key30.noteTower_preprocessed`). No result compares these
   keys with `crates/ns-compress/artifacts/key30.vk`. The accepted count of the filtered families is a theorem (`Claims.Akita.kept`). The
   conditions `Export.BoundedDepth.FinalKey30.Opening.Drawn` of the final
   verifier, which hold the fold decoders of the code, remain hypotheses of the
@@ -1369,11 +1368,13 @@ the facts).
 - `key30.aks`. The file of the key of `2^19` blocks has coefficient packing at
   levels 2 and 3, two groups at level 1 and an offloaded setup prefix. The
   Lean tower of `Spec/Compression/Akita/Extract/OffTower.lean` has them, and
-  the claims of `Claims.AkitaKey30` are for it. One part is open: a link of
-  the prefix commitments of the pinned key to the Lean commitment algorithm.
+  the claims of `Claims.AkitaOpening30` and `Claims.AkitaKey30` are for it.
+  Their verifier keys are the outputs of the Lean commitment algorithm. One
+  part is open: no result compares the prefix commitments of the pinned key
+  with these outputs.
   The acceptance result is for each setup prefix with the fit conditions
   `Spec.Compression.Akita.Key30.Fit`
-  (`Claims.AkitaKey30.key30_opening_accepts`). For the challenge families of
+  (`Claims.AkitaOpening30.key30_opening_accepts`). For the challenge families of
   the schedule, no Lean result gives the fit conditions of a setup prefix
   that is not 0: this needs an honest prover that searches the nonce, a nonce
   of the proof of work in the model, and the bounds of difference (i) at each

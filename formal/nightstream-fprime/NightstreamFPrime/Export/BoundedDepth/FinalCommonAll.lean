@@ -9,6 +9,8 @@ Theorem 10.17). `FinalKey30All.lean` uses them for `key30.aks`.
   proof, and the stage inputs do not depend on the predicate of the verifier.
 - `played` is the complete transcript of a prover for a table of the oracle (`played_eq`,
   `played_first`).
+- `spread_accept`: the count `Protocol.Spread` of a transcript does not depend on the predicate of
+  the verifier.
 - `laidSetup` is the setup with the zeros `laidZeros` of the opening point of `V` for the layout
   of a shape. -/
 
@@ -83,6 +85,14 @@ theorem played_first (prover : OracleComp (Address Wire total) Reply (ℕ → Wi
     (table : Address Wire total → Reply) :
     (played prover table).first = prover.run table 0 :=
   path_first _ (prover.run table) table total
+
+/-- The count `Protocol.Spread` of the different queried keys of each stage of a transcript is
+the same for each predicate of the verifier. -/
+theorem spread_accept {accept other : Prefix Wire Reply total → Prop}
+    {prover : OracleComp (Address Wire total) Reply (ℕ → Wire)} {queries : ℕ}
+    (spread : (transcript total accept).Spread prover queries) :
+    (transcript total other).Spread prover queries :=
+  spread
 
 end Transcript
 

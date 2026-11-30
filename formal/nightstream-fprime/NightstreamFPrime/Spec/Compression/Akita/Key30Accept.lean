@@ -1,5 +1,5 @@
 import NightstreamFPrime.Spec.Compression.Akita.Key30Root
-import NightstreamFPrime.Spec.Compression.Akita.Key30Opening
+import NightstreamFPrime.Spec.Compression.Akita.Key30Preprocessed
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Page
 import NightstreamFPrime.Spec.Compression.Akita.Extract.ZeroFit
 import NightstreamFPrime.Spec.Compression.Akita.Extract.GroupComplete
@@ -39,11 +39,13 @@ has no such hypothesis.
   for a response that fits (`crates/akita-prover/src/protocol/fold_grind.rs`).
 - `noteTower` is the data `Key30.Tower` for the wire messages `Wire`: the readers of `Note`, the
   setup prefix with the commitment and the decommitment of `commit`, and the terminal
-  `terminalOf` with the decoder of `Tower.Drawn`. `noteTower_accepts` is `accepts` for the
-  decoders of the code of `Tower.accepts` and the split `Tower.scan`: the proof of the honest prover
-  is a prover with no queries of the game of `Tower.extraction_le`, and `Tower.accepts` accepts
-  its transcript. `noteTower_zero` and `noteTower_played` give such a prover for the zero setup
-  prefix and the zero tables, with no hypothesis on the fit. -/
+  `terminalOf` with the decoder of `Tower.Staged`. It is the honest preprocessing
+  `Tower.preprocessed` of the data with the setup prefix `flat` (`noteTower_preprocessed`).
+  `noteTower_accepts` is `accepts` for the decoders of the code of `Tower.accepts` and the split
+  `Tower.scan`: the proof of the honest prover is a prover with no queries of the game of
+  `Tower.Staged.extraction_le`, and `Tower.accepts` accepts its transcript. `noteTower_zero` and
+  `noteTower_played` give such a prover for the zero setup prefix and the zero tables, with no
+  hypothesis on the fit. -/
 
 set_option autoImplicit false
 
@@ -692,8 +694,8 @@ local notation "codeL" =>
 /-- The data `Tower` of the opening of the row `r` for the wire messages `Wire`: the readers of
 `Note`, the setup prefix `flat` with zeros after its cells, the commitment and the reference
 decommitment of `commit` for `flat`, and the terminal `terminalOf` with the matrix `matrix` and
-the decoder `Replay.CodeSlot.kept64` of `Tower.Drawn` at the stage `stage`. The bases, the matrices and the
-coordinates of the slots are free, and `Tower.Drawn` fixes `stage` (`Tower.Drawn.next`). -/
+the decoder `Replay.CodeSlot.kept64` of `Tower.Staged` at the stage `stage`. The bases, the matrices and the
+coordinates of the slots are free, and `Tower.Staged` fixes `stage` (`Tower.Staged.next`). -/
 noncomputable def noteTower (total stage : ℕ) : Tower r member E (Wire r E) Coord total where
   β := β
   key := key
@@ -757,16 +759,24 @@ local notation "notes₀" =>
     openKey₃ block₃ key₄ openKey₄ block₄ key₅ openKey₅ block₅ key₆ openKey₆ block₆ matrix blockL
     total stage
 
-/-- `accepts` for the data `noteTower` with `Tower.Shared` and `Tower.Drawn` (Akita Theorem 10.9,
+omit [Degree2 E] [Fintype Coord] [DecidableEq Coord] in
+/-- The data `noteTower` is `Tower.preprocessed` of the same data with the setup prefix `flat`
+(Akita Lemma 9.1). -/
+theorem noteTower_preprocessed :
+    notes = ({ notes with flat := flat } : Tower r member E (Wire r E) Coord total).preprocessed :=
+  rfl
+
+/-- `accepts` for the data `noteTower` with `Tower.Shared` and `Tower.Staged` (Akita Theorem 10.9,
 Section 9 with (136)): the wire type `Wire r E` is finite, and for each table of the oracle whose
 work slots have 57 zero work bits and each family of tables with the fit conditions `Fit` for
 the decoders of the code of `Tower.accepts`, a proof exists whose first message has the commitments
 of the tables, the points and the values, and the verifier `Tower.accepts` accepts the transcript
 of the prover `.done proof`, which has no queries. So the proof of the honest prover is a prover
-of the game of `Tower.extraction_le`. The split of the public weight is `Tower.scan`, and the
-hypotheses `decodes` of `accepts` hold by `Tower.Drawn.decodes`. -/
+of the game of `Tower.Staged.extraction_le` (`noteTower_preprocessed`). The split of the public
+weight is `Tower.scan`, and the hypotheses `decodes` of `accepts` hold by `Tower.Drawn.decodes`
+for `Tower.Staged.drawn`. -/
 theorem noteTower_accepts [Nonempty Coord] (shared : (notes).Shared)
-    (drawn : (notes).Drawn shared Page.read 0) (table : Address (Wire r E) total → Option Coord → Replay.CodeSlot E)
+    (staged : (notes).Staged shared Page.read 0) (table : Address (Wire r E) total → Option Coord → Replay.CodeSlot E)
     (worked : ∀ input, table input none ∈ workZeros (Replay.CodeSlot E) 57) {tables : Fin 3 → Table}
     (live : ∀ g cell, 2 ^ ![30, r.vars, 26] g ≤ cell → tables g cell = 0)
     {places : Fin 3 → List E} (lengths : ∀ g, (places g).length = ![30, r.vars, 26] g)
@@ -781,6 +791,8 @@ theorem noteTower_accepts [Nonempty Coord] (shared : (notes).Shared)
       (proof 0).data.value = (fun g => mle (places g) (lifted E (tables g))) ∧
       (notes).accepts shared Page.read (((notes).body shared Page.read 0
         ((notes).accepts shared Page.read)).protocol.final (.done proof) table) := by
+  have drawn : (notes).Drawn shared Page.read 0 :=
+    Tower.Staged.drawn (o := { notes with flat := flat }) staged
   have decoded := drawn.decodes
   obtain ⟨proof, committed, placed, valued, holds⟩ := accepts_at member flat β key openKey block
     (rootDecode E r) Key30.mass (Tower.scan (o := notes) shared) β₁ key₁ openKey₁ block₁
@@ -798,7 +810,7 @@ theorem noteTower_accepts [Nonempty Coord] (shared : (notes).Shared)
 fit (`fit_zero`): for each table of the oracle whose work slots have 57 zero work bits, a prover
 with no queries exists whose transcript `Tower.accepts` accepts. -/
 theorem noteTower_zero [Nonempty Coord] (shared : (notes₀).Shared)
-    (drawn : (notes₀).Drawn shared Page.read 0)
+    (staged : (notes₀).Staged shared Page.read 0)
     (table : Address (Wire r E) total → Option Coord → Replay.CodeSlot E)
     (worked : ∀ input, table input none ∈ workZeros (Replay.CodeSlot E) 57) :
     ∃ prover : OracleComp (Address (Wire r E) total) (Option Coord → Replay.CodeSlot E) (ℕ → Wire r E),
@@ -806,7 +818,7 @@ theorem noteTower_zero [Nonempty Coord] (shared : (notes₀).Shared)
         ((notes₀).accepts shared Page.read)).protocol.final prover table) := by
   obtain ⟨-, proof, bounded, -, -, -, holds⟩ := noteTower_accepts member 0 β key openKey block β₁
     key₁ openKey₁ block₁ β₂ key₂ openKey₂ block₂ β₃ key₃ openKey₃ block₃ key₄ openKey₄ block₄ key₅
-    openKey₅ block₅ key₆ openKey₆ block₆ matrix blockL shared drawn table worked
+    openKey₅ block₅ key₆ openKey₆ block₆ matrix blockL shared staged table worked
     (tables := fun _ => 0) (fun _ _ _ => rfl)
     (places := fun g => List.replicate (![30, r.vars, 26] g) 0) (fun _ => List.length_replicate)
     (fit_zero member β key openKey (rootDecode E r) β₁ key₁ openKey₁ (Key30.decode₁ E r) β₂ key₂
@@ -814,13 +826,13 @@ theorem noteTower_zero [Nonempty Coord] (shared : (notes₀).Shared)
       code₆ codeL)
   exact ⟨_, bounded, holds⟩
 
-/-- The accept event of `Tower.extraction_le` for the data `noteTower` of the zero setup prefix
-with `Tower.Shared` and `Tower.Drawn` is not empty: a table of the oracle and a prover with no
-queries exist whose transcript `Tower.accepts` accepts (`noteTower_zero` for a table whose work
+/-- The accept event of `Tower.Staged.extraction_le` for the data `noteTower` of the zero setup
+prefix with `Tower.Shared` and `Tower.Staged` is not empty: a table of the oracle and a prover with
+no queries exist whose transcript `Tower.accepts` accepts (`noteTower_zero` for a table whose work
 slots are a slot with 57 zero work bits, which exists since a slot has `2^131` values or more,
 `Common.card_codeSlot`). -/
 theorem noteTower_played [Nonempty Coord] (shared : (notes₀).Shared)
-    (drawn : (notes₀).Drawn shared Page.read 0) :
+    (staged : (notes₀).Staged shared Page.read 0) :
     ∃ (table : Address (Wire r E) total → Option Coord → Replay.CodeSlot E)
       (prover : OracleComp (Address (Wire r E) total) (Option Coord → Replay.CodeSlot E) (ℕ → Wire r E)),
       prover.QueryBound 0 ∧ (notes₀).accepts shared Page.read (((notes₀).body shared Page.read 0
@@ -831,7 +843,7 @@ theorem noteTower_played [Nonempty Coord] (shared : (notes₀).Shared)
       (Nat.two_pow_pos _))
   exact ⟨fun _ _ => slot, noteTower_zero member β key openKey block β₁
     key₁ openKey₁ block₁ β₂ key₂ openKey₂ block₂ β₃ key₃ openKey₃ block₃ key₄ openKey₄ block₄ key₅
-    openKey₅ block₅ key₆ openKey₆ block₆ matrix blockL shared drawn _ fun _ => worked⟩
+    openKey₅ block₅ key₆ openKey₆ block₆ matrix blockL shared staged _ fun _ => worked⟩
 
 end Code
 

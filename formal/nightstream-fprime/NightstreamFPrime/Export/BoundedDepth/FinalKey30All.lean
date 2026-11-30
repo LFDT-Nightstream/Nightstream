@@ -34,15 +34,20 @@ the shape. The bound is the sum of the bounds of the shapes.
   `Key30.Tower.Staged.drawn` gives the premise of Akita Lemma 9.1. No result compares these keys
   with the bytes of `crates/ns-compress/artifacts/key30.vk`.
 - `Opening.proof` is the proof with witnesses that the table `W` of an output of the extractor
-  gives, and `Opening.knowledge` bounds the event "the verifier accepts and `Verifies` rejects
-  this proof".
+  gives, and `Opening.knowledge_spread` bounds the event "the verifier accepts and `Verifies`
+  rejects this proof" for a prover with at most `Q` different queried keys of each stage
+  (`Protocol.Spread`). `Opening.knowledge` is this bound for a prover with at most `Q` queries.
 - `finalAccepts`, `finalProof`, `adversary`, `FalseHistory` and `AdviceFailure` are those of
   `FinalShapes.lean` for the family. `shapesBound` is the sum of the bounds of the shapes.
-- `verifier_sound_drawn`, `history_sound_drawn` and `history_knowledge_drawn` are
+- `verifier_sound_spread`, `history_sound_spread` and `history_knowledge_spread` are
   `FinalShapes.sound_all`, `FinalShapes.history_sound` and `FinalShapes.history_knowledge` for a
-  setup whose rows are the rows of the packages (`FinalRows.premises_of_rows`).
-- `memory_sound_drawn` is `FinalMemory.memory_sound` for such a setup (SPEC.md Algorithm 8;
-  `SECURITY_MODEL.md`, adversary 5).
+  setup whose rows are the rows of the packages (`FinalRows.premises_of_rows`), and for a prover
+  with at most `Q` different queried keys of each stage of the transcript of `finalAccepts`.
+- `memory_sound_spread` is `FinalMemory.memory_sound` for such a setup and such a prover
+  (SPEC.md Algorithm 8; `SECURITY_MODEL.md`, adversary 5).
+- `verifier_sound_drawn`, `history_sound_drawn`, `history_knowledge_drawn` and
+  `memory_sound_drawn` are these four theorems for a prover with at most `Q` queries
+  (`OracleComp.QueryBound.spread`).
 - `Opening.reduced` states that the list `Key30.instances` is complete for the event `Solved` of
   `FinalAkita.breakChance`. `Opening.reduced_shared` states that for matrices that are the views
   of one setup vector `S`, each such output gives a solution for the view of `S` of an instance
@@ -69,7 +74,7 @@ open NightstreamFPrime.Lifecycle.PaperAlgebra
 open NightstreamFPrime.Export.BoundedDepth.RunCompleteness
 open NightstreamFPrime.Export.BoundedDepth.FinalVerifier (Mode Claims Premises)
 open NightstreamFPrime.Export.BoundedDepth.FinalAkita
-open FinalCommon (laidSetup played played_eq played_first)
+open FinalCommon (laidSetup played played_eq played_first spread_accept)
 
 attribute [local instance low] Classical.propDecidable
 
@@ -232,16 +237,18 @@ noncomputable def Opening.shapeBound (queries budget : ℕ) : ℝ :=
 
 variable {o shared}
 
-/-- Knowledge soundness of the final verifier for the shape of `o` (Akita Theorem 10.17 with
-Lemma 9.1). For each prover with at most `Q` queries to the oracle, the probability that the
-verifier `Opening.accepts` accepts and `Verifies` rejects the proof `Opening.proof` of the
-extractor is at most `Opening.shapeBound`. The probability is over the table of the oracle and the
-tape of the extractor. `blocks`: the key polynomial has `2^19` blocks. `coords`: an answer of
-the oracle has 40 slots. -/
-theorem Opening.knowledge (premises : Premises setup packageWidths)
+/-- Knowledge soundness of the final verifier for the shape of `o` (Akita Theorem 10.17 in the
+form (161), with Lemma 9.1). For each prover with at most `Q` different queried keys of each
+stage of the transcript of the verifier `Opening.accepts` (`Protocol.Spread`), the probability
+that the verifier accepts and `Verifies` rejects the proof `Opening.proof` of the extractor is at
+most `Opening.shapeBound`. The probability is over the table of the oracle and the tape of the
+extractor. `blocks`: the key polynomial has `2^19` blocks. `coords`: an answer of the oracle has
+40 slots. -/
+theorem Opening.knowledge_spread (premises : Premises setup packageWidths)
     (blocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
     (drawn : o.Drawn setup packageWidths step control read head shared) {queries : ℕ}
-    (bounded : prover.QueryBound queries) {budget : ℕ} (positive : 0 < budget) :
+    (spread : (transcript total (o.accepts setup packageWidths step control read head
+      shared)).Spread prover queries) {budget : ℕ} (positive : 0 < budget) :
     𝔼 table, 𝔼 tape : Tape (Address Wire total) (Option Coord) (CodeSlot K) budget total,
         (if o.accepts setup packageWidths step control read head shared
               (played prover table) ∧
@@ -290,10 +297,10 @@ theorem Opening.knowledge (premises : Premises setup packageWidths)
     (body := o.body setup packageWidths step control read head shared) (key := o.tower.key)
     (openKey := o.tower.openKey) Sum.inl composed (fun _ accepted => accepted.1)
     (fun _ found => found) later
-  have missed := final_extraction_le S₀ packageWidths step control o.shape read head
+  have missed := final_extraction_spread_le S₀ packageWidths step control o.shape read head
     (o.bound setup) (body := o.body setup packageWidths step control read head shared)
     (key := o.tower.key) (openKey := o.tower.openKey) Sum.inl prover composed
-    (fun _ accepted => accepted.1) (fun _ found => found) later bounded positive
+    (fun _ accepted => accepted.1) (fun _ found => found) later spread positive
   refine le_trans ?_ (add_le_add (missed.trans (add_le_add (mul_le_mul_of_nonneg_left
     (add_le_add le_rfl small) (by positivity)) le_rfl)) le_rfl)
   unfold Opening.breakChance FinalAkita.breakChance
@@ -333,6 +340,24 @@ theorem Opening.knowledge (premises : Premises setup packageWidths)
   split_ifs <;> first
     | exact absurd (cases ‹_›) (not_or.mpr ⟨‹_›, ‹_›⟩)
     | norm_num
+
+/-- `Opening.knowledge_spread` for a prover with at most `Q` queries to the oracle. -/
+theorem Opening.knowledge (premises : Premises setup packageWidths)
+    (blocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
+    (drawn : o.Drawn setup packageWidths step control read head shared) {queries : ℕ}
+    (bounded : prover.QueryBound queries) {budget : ℕ} (positive : 0 < budget) :
+    𝔼 table, 𝔼 tape : Tape (Address Wire total) (Option Coord) (CodeSlot K) budget total,
+        (if o.accepts setup packageWidths step control read head shared
+              (played prover table) ∧
+            ¬ Verifies setup.ajtai setup.circuitKeys step packageWidths control
+              (head (played prover table).first).statement
+              (o.proof setup packageWidths step control read head shared prover budget table
+                tape)
+          then (1 : ℝ) else 0) ≤
+      o.shapeBound setup packageWidths step control read head shared prover queries
+        budget :=
+  Opening.knowledge_spread setup packageWidths step control read head prover premises blocks
+    coords drawn (bounded.spread _) positive
 
 omit [Nonempty Coord] [Finite Wire] in
 /-- The list `Key30.instances` is complete for the solutions of Module-SIS of the final verifier
@@ -406,15 +431,44 @@ variable {relation : ProductionKey.LogicalRelation logicalWidth publicFits}
   (exports : TerminalBridge.Exports relation setup.ajtai setup.circuitKeys step cubeFits)
   (complete : StepExtend.Complete exports)
 
+local notation "finalSpread" queries:max =>
+  Protocol.Spread (transcript total (finalAccepts setup complete.packageWidth step control read
+    head kind family shared)) prover queries
+
 /-- Soundness of the final verifier with the Akita openings of `key30.aks`, for all shapes of
 the family and for the proof of zero steps, in the form of `Claims.Final.verifier_sound`
-(`FinalShapes.sound_all` with `Opening.knowledge`). For each prover with at most `Q` queries to
-the oracle, the probability over the table of the oracle that `finalAccepts` accepts and no
-proof with witnesses satisfies `Verifies` for the statement of the first message is at most
+(`FinalShapes.sound_all` with `Opening.knowledge_spread`). For each prover with at most `Q`
+different queried keys of each stage of the transcript of `finalAccepts` (`spread`,
+`Protocol.Spread`), the probability over the table of the oracle that `finalAccepts` accepts and
+no proof with witnesses satisfies `Verifies` for the statement of the first message is at most
 `shapesBound`. `rows`: the rows of the setup are the rows of the packages
 (`FinalRows.premises_of_rows`). `blocks`: the key polynomial has `2^19` blocks. `coords`: an
 answer of the oracle has 40 slots. `drawn`: the hypotheses `Opening.Drawn` on the opening of
 each shape. -/
+theorem verifier_sound_spread
+    (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
+      (FinalRows.packageRows exports complete circuit).matrices)
+    (blocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
+    (drawn : ∀ index, (family index).Drawn setup complete.packageWidth step control read head
+      (shared index))
+    {queries : ℕ} (spread : finalSpread queries) {budget : ℕ} (positive : 0 < budget) :
+    𝔼 table,
+        (if finalAccepts setup complete.packageWidth step control read head kind family shared
+              (played prover table) ∧
+            ¬ ∃ proof, Verifies setup.ajtai setup.circuitKeys step complete.packageWidth
+              control (head (played prover table).first).statement proof
+          then (1 : ℝ) else 0) ≤
+      shapesBound setup complete.packageWidth step control read head family shared prover queries
+        budget :=
+  FinalShapes.sound_all setup complete.packageWidth step control head kind _
+    (fun index => (family index).proof setup complete.packageWidth step control read head
+      (shared index) prover)
+    prover budget fun index =>
+      Opening.knowledge_spread setup complete.packageWidth step control read head prover
+        (FinalRows.premises_of_rows setup exports complete rows) blocks coords (drawn index)
+        (spread_accept spread) positive
+
+/-- `verifier_sound_spread` for a prover with at most `Q` queries to the oracle. -/
 theorem verifier_sound_drawn
     (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
       (FinalRows.packageRows exports complete circuit).matrices)
@@ -430,13 +484,8 @@ theorem verifier_sound_drawn
           then (1 : ℝ) else 0) ≤
       shapesBound setup complete.packageWidth step control read head family shared prover queries
         budget :=
-  FinalShapes.sound_all setup complete.packageWidth step control head kind _
-    (fun index => (family index).proof setup complete.packageWidth step control read head
-      (shared index) prover)
-    prover budget fun index =>
-      Opening.knowledge setup complete.packageWidth step control read head prover
-        (FinalRows.premises_of_rows setup exports complete rows) blocks coords (drawn index)
-        bounded positive
+  verifier_sound_spread setup step control read head kind family shared prover exports complete
+    rows blocks coords drawn (bounded.spread _) positive
 
 variable (budget : ℕ)
   {Admitted : HyperNova.ReverseStages.NifsAdversary (IvcWalk.WalkAttempt logicalWidth publicFits) →
@@ -480,11 +529,41 @@ local notation "ivc" =>
     budget
 
 /-- The final verifier with the Akita openings of `key30.aks` against a false history, in the
-form of `Claims.Final.history_sound` (`FinalShapes.history_sound` with `Opening.knowledge`). For
-each prover with at most `Q` queries to the oracle, the probability of a false history is at
+form of `Claims.Final.history_sound` (`FinalShapes.history_sound` with
+`Opening.knowledge_spread`). For each prover with at most `Q` different queried keys of each
+stage of the transcript of `finalAccepts` (`spread`), the probability of a false history is at
 most `shapesBound` plus `IvcSecurity.walkBound` of the IVC adversary `adversary`. `drawn`: the
 hypotheses `Opening.Drawn` on the opening of each shape. `depthBound`: each accepted statement
 has at most `depth` steps. -/
+theorem history_sound_spread
+    (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
+      (FinalRows.packageRows exports complete circuit).matrices)
+    (keysShaped : ∀ key, (setup.circuitKeys key).digest.length = 4)
+    (blocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
+    (drawn : ∀ index, (family index).Drawn setup complete.packageWidth step control read head
+      (shared index))
+    {queries : ℕ} (spread : finalSpread queries) (positive : 0 < budget)
+    (admitted : StageAdmitted
+      (HyperNova.ReverseStages.Stage.start (IvcSecurity.walkAdversary ivc))) (depth : ℕ)
+    (depthBound : ∀ table,
+      finalAccepts setup complete.packageWidth step control read head kind family shared
+        (played prover table) → (head (played prover table).first).statement.iteration ≤ depth) :
+    ((ivc).tape.toOuterMeasure {sample |
+        FalseHistory setup complete.packageWidth step control read head kind family shared
+          prover exports.program sample.1}).toReal ≤
+      shapesBound setup complete.packageWidth step control read head family shared prover queries
+          budget +
+        IvcSecurity.walkBound setup.ajtai setup.circuitKeys exports assumption closed ivc admitted
+          depth :=
+  FinalShapes.history_sound setup step control head kind _ _ prover budget exports assumption
+    closed complete
+    (fun index =>
+      Opening.knowledge_spread setup complete.packageWidth step control read head prover
+        (FinalRows.premises_of_rows setup exports complete rows) blocks coords (drawn index)
+        (spread_accept spread) positive)
+    keysShaped admitted depth depthBound
+
+/-- `history_sound_spread` for a prover with at most `Q` queries to the oracle. -/
 theorem history_sound_drawn
     (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
       (FinalRows.packageRows exports complete circuit).matrices)
@@ -505,13 +584,9 @@ theorem history_sound_drawn
           budget +
         IvcSecurity.walkBound setup.ajtai setup.circuitKeys exports assumption closed ivc admitted
           depth :=
-  FinalShapes.history_sound setup step control head kind _ _ prover budget exports assumption
-    closed complete
-    (fun index =>
-      Opening.knowledge setup complete.packageWidth step control read head prover
-        (FinalRows.premises_of_rows setup exports complete rows) blocks coords (drawn index)
-        bounded positive)
-    keysShaped admitted depth depthBound
+  history_sound_spread setup step control read head kind family shared prover exports complete
+    budget assumption closed rows keysShaped blocks coords drawn (bounded.spread _) positive
+    admitted depth depthBound
 
 /-- The final verifier accepted the statement of the table that the stage `depth` of the reverse
 extractor reads from its tape, and the witnesses that the extractor decodes from the answers of
@@ -529,11 +604,41 @@ def AdviceFailure
       (shared index) prover)
     prover budget exports assumption closed admitted depth tape
 
-/-- The knowledge form of `history_sound_drawn`, in the form of
-`Claims.Final.history_knowledge` (`FinalShapes.history_knowledge` with `Opening.knowledge`). The
-probability that the final verifier accepts and the witnesses that the reverse extractor returns
-are not a history of the accepted statement is at most `shapesBound` plus
-`IvcSecurity.walkBound`. -/
+/-- The knowledge form of `history_sound_spread`, in the form of
+`Claims.Final.history_knowledge` (`FinalShapes.history_knowledge` with
+`Opening.knowledge_spread`). The probability that the final verifier accepts and the witnesses
+that the reverse extractor returns are not a history of the accepted statement is at most
+`shapesBound` plus `IvcSecurity.walkBound`. -/
+theorem history_knowledge_spread
+    (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
+      (FinalRows.packageRows exports complete circuit).matrices)
+    (keysShaped : ∀ key, (setup.circuitKeys key).digest.length = 4)
+    (blocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
+    (drawn : ∀ index, (family index).Drawn setup complete.packageWidth step control read head
+      (shared index))
+    {queries : ℕ} (spread : finalSpread queries) (positive : 0 < budget)
+    (admitted : StageAdmitted
+      (HyperNova.ReverseStages.Stage.start (IvcSecurity.walkAdversary ivc))) (depth : ℕ)
+    (depthBound : ∀ table,
+      finalAccepts setup complete.packageWidth step control read head kind family shared
+        (played prover table) → (head (played prover table).first).statement.iteration ≤ depth) :
+    ((HyperNova.ReverseStages.reverseStages assumption closed (IvcSecurity.walkAdversary ivc)
+          admitted depth).1.tape.toOuterMeasure {tape |
+        AdviceFailure setup step control read head kind family shared prover exports
+          complete budget assumption closed admitted depth tape}).toReal ≤
+      shapesBound setup complete.packageWidth step control read head family shared prover queries
+          budget +
+        IvcSecurity.walkBound setup.ajtai setup.circuitKeys exports assumption closed ivc admitted
+          depth :=
+  FinalShapes.history_knowledge setup step control head kind _ _ prover budget exports
+    assumption closed complete
+    (fun index =>
+      Opening.knowledge_spread setup complete.packageWidth step control read head prover
+        (FinalRows.premises_of_rows setup exports complete rows) blocks coords (drawn index)
+        (spread_accept spread) positive)
+    keysShaped admitted depth depthBound
+
+/-- `history_knowledge_spread` for a prover with at most `Q` queries to the oracle. -/
 theorem history_knowledge_drawn
     (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
       (FinalRows.packageRows exports complete circuit).matrices)
@@ -555,13 +660,9 @@ theorem history_knowledge_drawn
           budget +
         IvcSecurity.walkBound setup.ajtai setup.circuitKeys exports assumption closed ivc admitted
           depth :=
-  FinalShapes.history_knowledge setup step control head kind _ _ prover budget exports
-    assumption closed complete
-    (fun index =>
-      Opening.knowledge setup complete.packageWidth step control read head prover
-        (FinalRows.premises_of_rows setup exports complete rows) blocks coords (drawn index)
-        bounded positive)
-    keysShaped admitted depth depthBound
+  history_knowledge_spread setup step control read head kind family shared prover exports
+    complete budget assumption closed rows keysShaped blocks coords drawn (bounded.spread _)
+    positive admitted depth depthBound
 
 variable {p : Nebula.Plan} (app : Nebula.PortApp p.toGeometry)
   (claim : (Address Wire total → Option Coord → CodeSlot K) →
@@ -583,14 +684,56 @@ local notation:max "claimedAt" admitted:max =>
     closed claim admitted (p.sMax * p.n)
 
 /-- The memory verifier with the Akita openings of `key30.aks`, in the form of
-`Claims.Final.memory_sound` (`FinalMemory.memory_sound` with `Opening.knowledge`). For each
-prover with at most `Q` queries to the oracle that names a memory statement with the law `claim`
-for each table, over the walk's `S_max · N` stages, the probability that the final verifier
-accepts `(i, z0, zi)`, the checks of SPEC.md Algorithm 8 hold, and the decoded history does not
-attest the memory statement is at most `shapesBound` plus the terms of
-`NebulaSecurity.checked_le` for the IVC adversary `FinalMemory.adversary`. `drawn`: the
-hypotheses `Opening.Drawn` on the opening of each shape. The other hypotheses are those of
-`history_sound_drawn` and `NebulaFinal.soundness`. -/
+`Claims.Final.memory_sound` (`FinalMemory.memory_sound` with `Opening.knowledge_spread`). For
+each prover with at most `Q` different queried keys of each stage of the transcript of
+`finalAccepts` (`spread`) that names a memory statement with the law `claim` for each table, over
+the walk's `S_max · N` stages, the probability that the final verifier accepts `(i, z0, zi)`, the
+checks of SPEC.md Algorithm 8 hold, and the decoded history does not attest the memory statement
+is at most `shapesBound` plus the terms of `NebulaSecurity.checked_le` for the IVC adversary
+`FinalMemory.adversary`. `drawn`: the hypotheses `Opening.Drawn` on the opening of each shape.
+The other hypotheses are those of `history_sound_spread` and `NebulaFinal.soundness`. -/
+theorem memory_sound_spread
+    (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
+      (FinalRows.packageRows exports complete circuit).matrices)
+    (keysShaped : ∀ key, (setup.circuitKeys key).digest.length = 4)
+    (blocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
+    (drawn : ∀ index, (family index).Drawn setup complete.packageWidth step control read head
+      (shared index))
+    {queries : ℕ} (spread : finalSpread queries) (positive : 0 < budget)
+    (admitted : StageAdmitted
+      (HyperNova.ReverseStages.Stage.start (IvcSecurity.walkAdversary memory)))
+    (valid : p.Valid) (programEq : exports.program = Nebula.MemoryApp.program p.toGeometry app)
+    {memoryError : NebulaSecurity.ClaimedStage app (logicalWidth := logicalWidth)
+      (publicFits := publicFits) → ℝ}
+    (round : NebulaSecurity.MemoryRound app setup.ajtai setup.circuitKeys exports StageAdmitted
+      memoryError) :
+    ((HyperNova.ReverseStages.reverseStages assumption closed (IvcSecurity.walkAdversary memory)
+          admitted (p.sMax * p.n)).1.tape.toOuterMeasure {tape |
+        FinalMemory.FalseMemory setup step head kind verifiers prover app exports
+          (FinalMemory.tapeOf setup step head kind verifiers extracted prover budget app exports
+            assumption closed claim admitted (p.sMax * p.n) tape).1.1
+          (FinalMemory.sampleOf setup step head kind verifiers extracted prover budget app exports
+            assumption closed claim admitted (p.sMax * p.n) tape)}).toReal ≤
+      shapesBound setup complete.packageWidth step control read head family shared prover
+          queries budget +
+        (IvcSecurity.walkBound setup.ajtai setup.circuitKeys exports assumption closed memory
+            admitted (p.sMax * p.n) +
+          ((claimedAt admitted).law.toOuterMeasure
+            {sample | (NebulaSecurity.experiment app setup.ajtai setup.circuitKeys
+              exports).StateLinkCollision app sample}).toReal +
+          ((claimedAt admitted).law.toOuterMeasure
+            {sample | (NebulaSecurity.experiment app setup.ajtai setup.circuitKeys
+              exports).ChainCollision app sample}).toReal +
+          memoryError (claimedAt admitted)) :=
+  FinalMemory.memory_sound setup step control head kind _ _ prover budget app exports
+    assumption closed claim admitted complete
+    (fun index =>
+      Opening.knowledge_spread setup complete.packageWidth step control read head prover
+        (FinalRows.premises_of_rows setup exports complete rows) blocks coords (drawn index)
+        (spread_accept spread) positive)
+    valid keysShaped programEq round
+
+/-- `memory_sound_spread` for a prover with at most `Q` queries to the oracle. -/
 theorem memory_sound_drawn
     (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
       (FinalRows.packageRows exports complete circuit).matrices)
@@ -624,13 +767,9 @@ theorem memory_sound_drawn
             {sample | (NebulaSecurity.experiment app setup.ajtai setup.circuitKeys
               exports).ChainCollision app sample}).toReal +
           memoryError (claimedAt admitted)) :=
-  FinalMemory.memory_sound setup step control head kind _ _ prover budget app exports
-    assumption closed claim admitted complete
-    (fun index =>
-      Opening.knowledge setup complete.packageWidth step control read head prover
-        (FinalRows.premises_of_rows setup exports complete rows) blocks coords (drawn index)
-        bounded positive)
-    valid keysShaped programEq round
+  memory_sound_spread setup step control read head kind family shared prover exports complete
+    budget assumption closed app claim rows keysShaped blocks coords drawn (bounded.spread _)
+    positive admitted valid programEq round
 
 end All
 

@@ -281,6 +281,7 @@ parts of the verifier game (`BackComplete`) and the two checkpoints of the argum
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.Note.finite
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.accepts_at
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.noteTower
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.noteTower_preprocessed
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.noteTower_accepts
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.noteTower_zero
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Key30.noteTower_played

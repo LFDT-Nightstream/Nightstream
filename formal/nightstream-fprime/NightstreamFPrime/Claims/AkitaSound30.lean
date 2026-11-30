@@ -106,7 +106,7 @@ maps into the coordinates of an answer that are injective, with 28 coordinates o
 (`apart`), more than 586 stages, squeezes of 8256 bytes (`drawBytes30`), 3 squeezes after an
 absorb, and digest inputs of 4128 bytes. The claim gives no bound on the event that the verifier
 accepts and the extractor returns an output: each such output is a decommitment or a solution of
-Module-SIS (`Claims.AkitaKey30.key30_opening_sound`), and Lean gives no bound on the probability
+Module-SIS (`Claims.AkitaOpening30.key30_opening_sound`), and Lean gives no bound on the probability
 of a solution. -/
 theorem key30_verify_sound
     {E : Type}
@@ -165,7 +165,7 @@ digest function, for a row of `crates/ns-compress/artifacts/key30.aks` (Akita Le
 oracles is at most the sum of two numbers. The first is the probability, in the recording
 prover, that the verifier accepts and the extractor returns an output. The second is the bound
 of `key30_verify_sound`. Lean gives no bound on the first number: an output of the extractor is a
-decommitment or a solution of Module-SIS (`Claims.AkitaKey30.key30_opening_sound`). The
+decommitment or a solution of Module-SIS (`Claims.AkitaOpening30.key30_opening_sound`). The
 experiment is finite: a sponge query outside the bounds `L`, `B`, `C`, `S` gets bytes `0xFF`, a
 digest input of more than `D` bytes gets the empty string, and an adversary with such a query is
 outside the claim. -/

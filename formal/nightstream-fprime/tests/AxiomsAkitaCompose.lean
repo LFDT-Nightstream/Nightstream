@@ -120,6 +120,7 @@ against a false history (`Export/BoundedDepth/FinalCommonHistory`). -/
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalAkita.final_suffix
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalAkita.final_extract_sound
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalAkita.final_extraction_le
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalAkita.final_extraction_spread_le
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalAkita.final_runs_le
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalAkita.breakChance
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalAkita.final_sound
@@ -142,5 +143,6 @@ against a false history (`Export/BoundedDepth/FinalCommonHistory`). -/
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.played
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.played_eq
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.played_first
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.spread_accept
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.laidSetup
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalCommon.uniform_event

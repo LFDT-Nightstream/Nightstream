@@ -36,7 +36,7 @@ pub fn prove(trace: &[WasmVmStep], artifacts: &WasmProgramArtifacts) {
         .map(|step| step.z)
         .collect::<Vec<_>>();
     let mut preload = neo_wasm::preload_from_program_artifacts(artifacts);
-    preload_host_event_tables(&mut preload, &artifacts.host_event_bindings, artifacts);
+    preload_host_event_tables(&mut preload, &artifacts.host_event_bindings, artifacts).expect("host-event tables");
     let (regions, used) = WasmLimits::of(&[&preload], &witnesses)
         .unwrap()
         .regions()

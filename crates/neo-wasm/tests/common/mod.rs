@@ -88,7 +88,8 @@ pub fn sanity_check_trace_with_bindings(
     neo_application::check_continuity_rows(&layout.auxiliary.continuity, &witnesses)
         .unwrap_or_else(|err| panic!("continuity rejected trace: {err}"));
     let mut preload = preload_from_program_artifacts(artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, bindings, artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, bindings, artifacts)
+        .expect("host-event tables");
     sanity_check_memory_rows(layout, &witnesses, &preload)
         .unwrap_or_else(|err| panic!("memory semantics rejected trace: {err}"));
     check_native_event_hashes(trace).unwrap_or_else(|err| panic!("native event-hash parity failed: {err}"));

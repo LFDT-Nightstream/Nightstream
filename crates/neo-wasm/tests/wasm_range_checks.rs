@@ -253,7 +253,8 @@ fn call_stack_advice_is_bound_when_active_and_repairable_when_inactive() {
         let bindings = neo_wasm::host_event_bindings::HostEventBindings::import_free(
             checked.trace[0].state_before.host_events.turn_export_fref,
         );
-        neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &checked.artifacts);
+        neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &checked.artifacts)
+            .expect("host-event tables");
         neo_wasm::sanity_check_memory_rows(layout, &forged, &preload).unwrap();
         forged[inactive][column] = F::ZERO;
         common::assert_satisfied(&forged[inactive], "zero repairs the inactive word");

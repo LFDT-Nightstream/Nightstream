@@ -32,7 +32,8 @@ fn terminal_end_cannot_claim_an_unrelated_pc() {
         &mut preload,
         &HostEventBindings::import_free(export_fref),
         &reference.artifacts,
-    );
+    )
+    .expect("host-event tables");
     let (regions, used) = WasmLimits::of(&[&preload], &witnesses)
         .unwrap()
         .regions()

@@ -3,36 +3,17 @@ mod common;
 use neo_wasm::host_event_bindings::{EventBlock, ExportTemplate, HostEventBindings, ImportTemplate, Limb, SlotBinding};
 use wasmtime::component::Val as ComponentVal;
 
-fn assert_host_scalar_rom_rejects(
-    trace: &[neo_wasm::WasmVmStep],
-    artifacts: &neo_wasm::WasmProgramArtifacts,
-    bindings: &HostEventBindings,
-) {
-    common::ccs_check_trace(trace);
-    let layout = neo_wasm::build_wasm_relation_layout();
-    let witnesses: Vec<_> = trace
-        .iter()
-        .map(|row| neo_wasm::witness_builder::build_witness_vector(row).expect("witness"))
-        .collect();
-    for witness in &witnesses {
-        neo_wasm::audit_operation_witness(witness).expect("operation circuit");
-    }
-    neo_application::check_continuity_rows(&layout.auxiliary.continuity, &witnesses)
-        .expect("self-consistent forged trace");
+fn assert_no_rom(artifacts: &neo_wasm::WasmProgramArtifacts, bindings: &HostEventBindings) {
     let mut preload = neo_wasm::preload_from_program_artifacts(artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, bindings, artifacts);
-    let error = neo_wasm::sanity_check_memory_rows(layout, &witnesses, &preload)
-        .expect_err("the verifier-owned host-scalar type bit must reject the forged value");
-    assert!(
-        error.contains("host_event_slot_payload") && error.contains("expected 0, got 1"),
-        "unexpected rejection: {error}"
-    );
+    let error = neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, bindings, artifacts)
+        .expect_err("the unsupported value type gets no ROM")
+        .to_string();
+    assert!(error.contains("i32/i64"), "unexpected error: {error}");
 }
 
 fn result_bindings() -> HostEventBindings {
     let mut block = [SlotBinding::Const(0); 8];
     block[0] = SlotBinding::ResultElem { limb: Limb::Lo };
-    block[1] = SlotBinding::ResultElem { limb: Limb::Hi };
     let mut bindings = HostEventBindings::default();
     bindings.imports.insert(
         1,
@@ -53,11 +34,6 @@ fn input_bindings() -> HostEventBindings {
         local: 0,
         limb: Limb::Lo,
     };
-    input[1] = SlotBinding::InputLocal {
-        input: 1,
-        local: 0,
-        limb: Limb::Hi,
-    };
     let mut output = [SlotBinding::Const(0); 8];
     output[0] = SlotBinding::OutputElem { limb: Limb::Lo };
     output[1] = SlotBinding::OutputElem { limb: Limb::Hi };
@@ -67,7 +43,7 @@ fn input_bindings() -> HostEventBindings {
         ExportTemplate {
             entry: vec![EventBlock::op(1, [SlotBinding::Const(0); 7]), EventBlock::advice(input)],
             exit: vec![EventBlock::advice(output)],
-            entry_input_count: 2,
+            entry_input_count: 1,
         },
     );
     bindings
@@ -131,7 +107,7 @@ fn funcref_host_result_cannot_use_an_arbitrary_i32() {
         .expect_err("normalization must reject the unsupported host result")
         .to_string();
     assert!(error.contains("i32/i64"), "unexpected error: {error}");
-    assert_host_scalar_rom_rejects(&trace, &artifacts, &bindings);
+    assert_no_rom(&artifacts, &bindings);
 }
 
 #[test]
@@ -187,5 +163,5 @@ fn funcref_export_input_cannot_use_an_arbitrary_i32() {
         .expect_err("normalization must reject the unsupported export input")
         .to_string();
     assert!(error.contains("i32/i64"), "unexpected error: {error}");
-    assert_host_scalar_rom_rejects(&trace, &artifacts, &bindings);
+    assert_no_rom(&artifacts, &bindings);
 }

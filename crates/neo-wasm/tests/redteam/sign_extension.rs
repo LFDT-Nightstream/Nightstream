@@ -135,7 +135,8 @@ fn public_verifier_accepts_bad_sign(
         &mut preload,
         &HostEventBindings::import_free(u32::try_from(export_fref).unwrap()),
         &checked.artifacts,
-    );
+    )
+    .expect("host-event tables");
     let n = checked.trace.len().next_power_of_two();
     let per_step = NonZeroUsize::MIN;
     let mut inputs = step_inputs(&checked.trace, n, per_step).unwrap();

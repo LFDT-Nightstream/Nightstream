@@ -45,7 +45,6 @@ pub(super) fn plan_import_phase(
     args_base: u64,
     args: &[(u32, u32)],
     result: Option<(u32, u32)>,
-    result_is_i64: bool,
     inputs: &[u64],
     memory_pages: Option<u32>,
     memory: &mut LinearMemoryImage,
@@ -53,15 +52,7 @@ pub(super) fn plan_import_phase(
     let resolved_memory = resolve_import_memory(events, args, inputs, memory_pages, memory)?;
     let blocks = expand_import_phase(events, args, result, inputs, &resolved_memory.reads)?;
     Ok(HostCallEventPlan {
-        blocks: plan_event_blocks(
-            events,
-            &blocks,
-            args_base,
-            args,
-            result,
-            result_is_i64,
-            &resolved_memory.accesses,
-        )?,
+        blocks: plan_event_blocks(events, &blocks, args_base, args, result, &resolved_memory.accesses)?,
         args_base,
     })
 }
@@ -290,7 +281,6 @@ fn plan_event_blocks(
     args_base: u64,
     args: &[(u32, u32)],
     result: Option<(u32, u32)>,
-    result_is_i64: bool,
     memory_accesses: &[LinearMemoryAccess],
 ) -> Result<Vec<EventBlockPlan>, WasmBuildError> {
     let mut memory_accesses = memory_accesses.iter();
@@ -307,12 +297,11 @@ fn plan_event_blocks(
                         crate::host_event_bindings::Limb::Lo => WasmHostEventRomVariant::LowLimb,
                         crate::host_event_bindings::Limb::Hi => WasmHostEventRomVariant::HighLimb,
                     };
-                    let entry = |kind, arg, variant, payload, type_or_input| crate::ir::WasmHostEventRomEntry {
+                    let entry = |kind, arg, variant, payload| crate::ir::WasmHostEventRomEntry {
                         kind,
                         arg,
                         variant,
                         payload,
-                        type_or_input,
                         advice: !event.absorb,
                     };
                     let base_slot_row = |rom| EventSlotRow {
@@ -328,18 +317,17 @@ fn plan_event_blocks(
                     Ok(match *source {
                         SlotBinding::EnterOpaque | SlotBinding::OpaqueSaved { .. } | SlotBinding::OpaqueRoot { .. } => {
                             let (kind, arg) = opaque_control_encoding(source).expect("control slot");
-                            base_slot_row(entry(kind, arg, WasmHostEventRomVariant::None, 0, 0))
+                            base_slot_row(entry(kind, arg, WasmHostEventRomVariant::None, 0))
                         }
                         SlotBinding::Const(constant) => base_slot_row(entry(
                             WasmHostEventSlotKind::Const,
                             0,
                             WasmHostEventRomVariant::None,
                             constant,
-                            0,
                         )),
                         SlotBinding::ArgElem { arg, limb } => EventSlotRow {
                             read: Some((args_base + u64::from(arg), args[usize::from(arg)])),
-                            ..base_slot_row(entry(WasmHostEventSlotKind::Arg, arg, limb_variant(limb), 0, 0))
+                            ..base_slot_row(entry(WasmHostEventSlotKind::Arg, arg, limb_variant(limb), 0))
                         },
                         SlotBinding::ResultElem { limb: Limb::Lo } => EventSlotRow {
                             write: Some((args_base, (result.expect("validated result").0, 0))),
@@ -348,18 +336,16 @@ fn plan_event_blocks(
                                 0,
                                 WasmHostEventRomVariant::LowLimb,
                                 1,
-                                0,
                             ))
                         },
                         SlotBinding::ResultElem { limb: Limb::Hi } => EventSlotRow {
                             write: Some((args_base, (0, result.expect("validated result").1))),
-                            wide: result_is_i64,
+                            wide: true,
                             ..base_slot_row(entry(
                                 WasmHostEventSlotKind::Result,
                                 0,
                                 WasmHostEventRomVariant::HighLimb,
                                 1,
-                                u8::from(result_is_i64),
                             ))
                         },
                         SlotBinding::MemoryRead32 { base, byte_offset }
@@ -376,24 +362,12 @@ fn plan_event_blocks(
                                         .next()
                                         .expect("resolved host-event memory access"),
                                 ),
-                                ..base_slot_row(entry(WasmHostEventSlotKind::MemoryRead, arg, variant, byte_offset, 0))
+                                ..base_slot_row(entry(WasmHostEventSlotKind::MemoryRead, arg, variant, byte_offset))
                             }
                         }
-                        SlotBinding::MemoryWrite32 {
-                            input,
-                            base,
-                            byte_offset,
-                        }
-                        | SlotBinding::MemoryWrite16 {
-                            input,
-                            base,
-                            byte_offset,
-                        }
-                        | SlotBinding::MemoryWrite8 {
-                            input,
-                            base,
-                            byte_offset,
-                        } => {
+                        SlotBinding::MemoryWrite32 { base, byte_offset, .. }
+                        | SlotBinding::MemoryWrite16 { base, byte_offset, .. }
+                        | SlotBinding::MemoryWrite8 { base, byte_offset, .. } => {
                             let (arg, variant) = memory_rom_arg_variant(base, event_memory_width(*source));
                             let MemoryBase::Arg(_) = base else {
                                 unreachable!("validated import memory base")
@@ -405,13 +379,7 @@ fn plan_event_blocks(
                                         .next()
                                         .expect("resolved host-event memory access"),
                                 ),
-                                ..base_slot_row(entry(
-                                    WasmHostEventSlotKind::MemoryWrite,
-                                    arg,
-                                    variant,
-                                    byte_offset,
-                                    input,
-                                ))
+                                ..base_slot_row(entry(WasmHostEventSlotKind::MemoryWrite, arg, variant, byte_offset))
                             }
                         }
                         SlotBinding::InputLocal { .. } | SlotBinding::OutputElem { .. } => {
@@ -432,7 +400,6 @@ pub(super) fn plan_export_blocks(
     events: &[EventBlock],
     blocks: &[[u64; 8]],
     locals: &[(u32, u32)],
-    local_is_i64: &[bool],
     memory_accesses: &[LinearMemoryAccess],
 ) -> Result<Vec<EventBlockPlan>, WasmBuildError> {
     let mut memory_accesses = memory_accesses.iter();
@@ -454,7 +421,6 @@ pub(super) fn plan_export_blocks(
                         arg,
                         variant,
                         payload: 0,
-                        type_or_input: 0,
                         advice: !event.absorb,
                     };
                     let base_slot_row = |rom| EventSlotRow {
@@ -477,17 +443,15 @@ pub(super) fn plan_export_blocks(
                             arg: 0,
                             variant: WasmHostEventRomVariant::None,
                             payload: constant,
-                            type_or_input: 0,
                             advice: !event.absorb,
                         }),
                         SlotBinding::InputLocal { local, limb, .. } => {
                             let bit = u8::from(matches!(limb, Limb::Hi));
                             EventSlotRow {
                                 local_write: Some((u32::from(local), bit, value as u32)),
-                                wide: local_is_i64[usize::from(local)],
+                                wide: matches!(limb, Limb::Hi),
                                 ..base_slot_row(crate::ir::WasmHostEventRomEntry {
                                     payload: 1,
-                                    type_or_input: u8::from(local_is_i64[usize::from(local)]),
                                     ..entry(WasmHostEventSlotKind::InputLocal, local, limb_variant(limb))
                                 })
                             }
@@ -513,26 +477,13 @@ pub(super) fn plan_export_blocks(
                                     arg,
                                     variant,
                                     payload: byte_offset,
-                                    type_or_input: 0,
                                     advice: !event.absorb,
                                 })
                             }
                         }
-                        SlotBinding::MemoryWrite32 {
-                            input,
-                            base,
-                            byte_offset,
-                        }
-                        | SlotBinding::MemoryWrite16 {
-                            input,
-                            base,
-                            byte_offset,
-                        }
-                        | SlotBinding::MemoryWrite8 {
-                            input,
-                            base,
-                            byte_offset,
-                        } => {
+                        SlotBinding::MemoryWrite32 { base, byte_offset, .. }
+                        | SlotBinding::MemoryWrite16 { base, byte_offset, .. }
+                        | SlotBinding::MemoryWrite8 { base, byte_offset, .. } => {
                             let (local, variant) = memory_rom_arg_variant(base, event_memory_width(*source));
                             let MemoryBase::Local(_) = base else {
                                 unreachable!("validated export memory base")
@@ -551,7 +502,6 @@ pub(super) fn plan_export_blocks(
                                     arg: local,
                                     variant,
                                     payload: byte_offset,
-                                    type_or_input: input,
                                     advice: !event.absorb,
                                 })
                             }

@@ -1,21 +1,26 @@
 mod common;
 
+use neo_math::F;
 use neo_wasm::host_event_bindings::{EventBlock, ExportTemplate, HostEventBindings, Limb, SlotBinding};
+use neo_wasm::layout::{COL_LOCAL_VALUE_HI, COL_WIDE_VALUES_ENABLED};
 use neo_wasm::{WasmHostEventSlotKind, WasmOpcode};
+use p3_field::PrimeCharacteristicRing;
 use wasmtime::component::Val as ComponentVal;
 
-fn input_bindings() -> HostEventBindings {
+fn input_bindings(is_i64: bool) -> HostEventBindings {
     let mut input = [SlotBinding::Const(0); 8];
     input[0] = SlotBinding::InputLocal {
         input: 0,
         local: 0,
         limb: Limb::Lo,
     };
-    input[1] = SlotBinding::InputLocal {
-        input: 1,
-        local: 0,
-        limb: Limb::Hi,
-    };
+    if is_i64 {
+        input[1] = SlotBinding::InputLocal {
+            input: 1,
+            local: 0,
+            limb: Limb::Hi,
+        };
+    }
     let mut output = [SlotBinding::Const(0); 8];
     output[0] = SlotBinding::OutputElem { limb: Limb::Lo };
     output[1] = SlotBinding::OutputElem { limb: Limb::Hi };
@@ -25,35 +30,59 @@ fn input_bindings() -> HostEventBindings {
         ExportTemplate {
             entry: vec![EventBlock::op(1, [SlotBinding::Const(0); 7]), EventBlock::advice(input)],
             exit: vec![EventBlock::advice(output)],
-            entry_input_count: 2,
+            entry_input_count: 1 + u8::from(is_i64),
         },
     );
     bindings
 }
 
-fn input_high_row(trace: &[neo_wasm::WasmVmStep]) -> usize {
+fn input_row(trace: &[neo_wasm::WasmVmStep], high: bool) -> usize {
     trace
         .iter()
         .position(|row| {
-            row.host_event_rom_slot
-                .is_some_and(|slot| slot.kind == WasmHostEventSlotKind::InputLocal && slot.variant.is_high_limb())
+            row.host_event_rom_slot.is_some_and(|slot| {
+                slot.kind == WasmHostEventSlotKind::InputLocal && slot.variant.is_high_limb() == high
+            })
         })
-        .expect("input-local high-limb gather row")
+        .expect("input-local gather row")
+}
+
+fn component(core_type: &str, component_type: &str) -> Vec<u8> {
+    wat::parse_str(format!(
+        r#"(component
+          (type $run-type (func (param "x" {component_type}) (result {component_type})))
+          (core module $m
+            (func (export "run") (param {core_type}) (result {core_type}) local.get 0))
+          (core instance $i (instantiate $m))
+          (alias core export $i "run" (core func $run))
+          (func (export "run") (type $run-type) (canon lift (core func $run))))"#
+    ))
+    .expect("component wat")
+}
+
+#[test]
+fn input_limbs_must_match_the_core_local_type() {
+    for (core_type, component_type, is_i64) in [("i32", "s32", false), ("i64", "s64", true)] {
+        let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component(core_type, component_type))
+            .expect("artifacts");
+        input_bindings(is_i64)
+            .validate_against_program(&artifacts.tables)
+            .expect("matching limbs");
+        let error = input_bindings(!is_i64)
+            .validate_against_program(&artifacts.tables)
+            .expect_err("limbs of the other width")
+            .to_string();
+        assert!(
+            error.contains("limbs do not match its core type"),
+            "unexpected error: {error}"
+        );
+    }
 }
 
 #[test]
 fn i32_export_input_cannot_forge_a_nonzero_high_limb() {
-    let component = wat::parse_str(
-        r#"(component
-          (type $run-type (func (param "x" s32) (result s32)))
-          (core module $m
-            (func (export "run") (param i32) (result i32) local.get 0))
-          (core instance $i (instantiate $m))
-          (alias core export $i "run" (core func $run))
-          (func (export "run") (type $run-type) (canon lift (core func $run))))"#,
-    )
-    .expect("component wat");
-    let bindings = input_bindings();
+    let component = component("i32", "s32");
+    let bindings = input_bindings(false);
     let run = neo_wasm::collect_wasmtime_component_run_with_linker_and_args(
         &component,
         &bindings,
@@ -62,84 +91,25 @@ fn i32_export_input_cannot_forge_a_nonzero_high_limb() {
         |_| Ok(()),
     )
     .expect("component run");
-    let mut trace =
-        neo_wasm::traces_from_wasmtime_steps_with_host_events(&run.steps, run.artifacts(), Default::default())
-            .expect("normalized trace");
+    let trace = neo_wasm::traces_from_wasmtime_steps_with_host_events(&run.steps, run.artifacts(), Default::default())
+        .expect("normalized trace");
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component).expect("artifacts");
     common::sanity_check_trace_with_bindings(&trace, &artifacts, &bindings);
     common::ccs_check_trace(&trace);
 
-    let input_hi = input_high_row(&trace);
-    assert!(!trace[input_hi].wide_values_enabled);
-    trace[input_hi].wide_values_enabled = true;
-    trace[input_hi]
-        .host_event_rom_slot
-        .as_mut()
-        .expect("input-local slot ROM")
-        .type_or_input = 1;
-    trace[input_hi].local_write_value_hi = Some(1);
-    trace[input_hi].state_after.event_absorb.evbuf[1] = 1;
-    for row in &mut trace[input_hi + 1..] {
-        row.state_before.event_absorb.evbuf[1] = 1;
-        row.state_after.event_absorb.evbuf[1] = 1;
+    let witness = neo_wasm::witness_builder::build_witness_vector(&trace[input_row(&trace, false)]).expect("witness");
+    for wide in [F::ZERO, F::ONE] {
+        let mut forged = witness.clone();
+        forged[COL_WIDE_VALUES_ENABLED] = wide;
+        forged[COL_LOCAL_VALUE_HI] = F::ONE;
+        common::assert_rejected(&forged, "the low input row writes a zero high limb");
     }
-
-    let local_get = trace
-        .iter()
-        .position(|row| row.opcode == WasmOpcode::LocalGet)
-        .expect("local.get row");
-    trace[local_get].local_read_value_hi = Some(1);
-    trace[local_get]
-        .stack_write0
-        .as_mut()
-        .expect("local.get stack write")
-        .value_hi = Some(1);
-
-    let capture = trace
-        .iter()
-        .position(|row| row.output_captured)
-        .expect("output capture row");
-    trace[capture].state_after.output.value_hi = 1;
-    for row in &mut trace[capture + 1..] {
-        row.state_before.output.value_hi = 1;
-        row.state_after.output.value_hi = 1;
-    }
-
-    common::ccs_check_trace(&trace);
-    let layout = neo_wasm::build_wasm_relation_layout();
-    let witnesses: Vec<_> = trace
-        .iter()
-        .map(|row| neo_wasm::witness_builder::build_witness_vector(row).expect("witness"))
-        .collect();
-    for witness in &witnesses {
-        neo_wasm::audit_operation_witness(witness).expect("operation circuit");
-    }
-    neo_application::check_continuity_rows(&layout.auxiliary.continuity, &witnesses)
-        .expect("self-consistent forged trace");
-    let mut preload = neo_wasm::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
-    let error = neo_wasm::sanity_check_memory_rows(layout, &witnesses, &preload)
-        .expect_err("static i32 local type must reject a wide input row");
-    assert!(
-        error.contains("memory `host_event_slot_descriptor` ROM mismatch")
-            && error.ends_with("expected 8205, got 139277"),
-        "unexpected rejection: {error}"
-    );
 }
 
 #[test]
 fn i64_export_input_keeps_wide_mode_when_the_high_limb_is_zero() {
-    let component = wat::parse_str(
-        r#"(component
-          (type $run-type (func (param "x" s64) (result s64)))
-          (core module $m
-            (func (export "run") (param i64) (result i64) local.get 0))
-          (core instance $i (instantiate $m))
-          (alias core export $i "run" (core func $run))
-          (func (export "run") (type $run-type) (canon lift (core func $run))))"#,
-    )
-    .expect("component wat");
-    let bindings = input_bindings();
+    let component = component("i64", "s64");
+    let bindings = input_bindings(true);
     let run = neo_wasm::collect_wasmtime_component_run_with_linker_and_args(
         &component,
         &bindings,
@@ -151,11 +121,14 @@ fn i64_export_input_keeps_wide_mode_when_the_high_limb_is_zero() {
     let trace = neo_wasm::traces_from_wasmtime_steps_with_host_events(&run.steps, run.artifacts(), Default::default())
         .expect("normalized trace");
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component).expect("artifacts");
-    let input_hi = input_high_row(&trace);
+    let input_hi = input_row(&trace, true);
     assert!(trace[input_hi].wide_values_enabled);
     assert_eq!(trace[input_hi].local_write_value_hi, Some(0));
     common::sanity_check_trace_with_bindings(&trace, &artifacts, &bindings);
     common::ccs_check_trace(&trace);
+    let mut forged = neo_wasm::witness_builder::build_witness_vector(&trace[input_hi]).expect("witness");
+    forged[COL_WIDE_VALUES_ENABLED] = F::ZERO;
+    common::assert_rejected(&forged, "the high input row is wide");
 }
 
 #[test]
@@ -273,9 +246,8 @@ fn declared_local_cannot_become_an_export_input() {
     neo_application::check_continuity_rows(&layout.auxiliary.continuity, &witnesses)
         .expect("self-consistent forged trace");
     let mut preload = neo_wasm::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &invalid_bindings, &artifacts);
-    neo_wasm::sanity_check_memory_rows(layout, &witnesses, &preload)
-        .expect("forged trace is otherwise consistent with the invalid template");
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &invalid_bindings, &artifacts)
+        .expect_err("the invalid template gets no ROM");
     for (index, witness) in witnesses.iter().enumerate() {
         if index == input_row {
             common::assert_rejected(witness, "declared-local input row");

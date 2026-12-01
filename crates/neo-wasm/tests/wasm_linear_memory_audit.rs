@@ -80,7 +80,8 @@ fn stores_read_only_the_low_address_limb() {
                 &mut preload,
                 &HostEventBindings::import_free(run.trace[0].state_before.host_events.turn_export_fref),
                 &run.artifacts,
-            );
+            )
+            .expect("host-event tables");
             for column in [
                 COL_STACK_READ_VALUE_LO[0],
                 COL_STACK_READ_VALUE_LO[1],

@@ -81,7 +81,8 @@ fn boundary_trace() -> (Vec<WasmVmStep>, HostEventBindings) {
 
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let witness_rows: Vec<Vec<neo_math::F>> = trace
         .iter()
         .map(|row| build_witness_vector(row).unwrap())
@@ -268,7 +269,8 @@ fn i64_param_bootstraps_both_lanes() {
 
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let witness_rows: Vec<Vec<neo_math::F>> = trace
         .iter()
         .map(|row| build_witness_vector(row).unwrap())
@@ -387,7 +389,8 @@ fn export_exit_memory_reads_use_the_captured_output_pointer() {
 
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let witness_rows: Vec<Vec<neo_math::F>> = trace
         .iter()
         .map(|row| build_witness_vector(row).unwrap())

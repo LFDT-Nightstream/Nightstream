@@ -61,7 +61,7 @@ fn test_bindings(
         .arg_i32(1)?
         .finish()?;
     let mul_result = EventSequenceBuilder::op(MUL_RESULT_TAG)
-        .result()?
+        .result_i32()?
         .finish()?;
     mul_events.extend(mul_result);
     let sink = EventSequenceBuilder::op(SINK_TAG).arg_i32(0)?.finish()?;

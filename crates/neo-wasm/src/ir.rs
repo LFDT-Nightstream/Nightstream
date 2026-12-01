@@ -531,8 +531,6 @@ pub struct WasmHostEventRomEntry {
     pub variant: WasmHostEventRomVariant,
     /// Constant word, memory byte offset, or host-scalar type flag.
     pub payload: u32,
-    /// Memory-write input index or value-width flag.
-    pub type_or_input: u8,
     /// Whether this slot belongs to an unabsorbed event.
     pub advice: bool,
 }

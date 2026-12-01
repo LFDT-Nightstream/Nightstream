@@ -277,7 +277,8 @@ fn assert_hidden_table_oob_is_rejected(wat: &str, export_fref: u32, opcode: Wasm
     }
     neo_application::check_continuity_rows(&layout.auxiliary.continuity, &witnesses).expect("forged trace continuity");
     let mut preload = preload_from_program_artifacts(honest.artifacts());
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, honest.artifacts());
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, honest.artifacts())
+        .expect("host-event tables");
     let error = neo_wasm::sanity_check_memory_rows(layout, &witnesses, &preload)
         .expect_err("the verifier-owned table size must reject the forged bound");
     assert!(error.contains("table_size"), "unexpected rejection: {error}");

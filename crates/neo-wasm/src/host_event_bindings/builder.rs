@@ -83,9 +83,14 @@ impl EventSequenceBuilder {
         self.append_sources(EventSources::new().arg_i64(arg))
     }
 
-    /// Append both result lanes: the low lane pushes, then the high lane binds it.
-    pub fn result(self) -> Result<Self, WasmBuildError> {
-        self.append_sources(EventSources::new().result())
+    /// Push an i32 result.
+    pub fn result_i32(self) -> Result<Self, WasmBuildError> {
+        self.append_sources(EventSources::new().result_i32())
+    }
+
+    /// Push an i64 result: the low lane pushes, then the high lane binds it.
+    pub fn result_i64(self) -> Result<Self, WasmBuildError> {
+        self.append_sources(EventSources::new().result_i64())
     }
 
     pub fn input_local_i32(self, input: u8, local: u8) -> Result<Self, WasmBuildError> {
@@ -239,9 +244,13 @@ impl EventSources {
             .push(SlotBinding::ArgElem { arg, limb: Limb::Hi })
     }
 
-    /// Append both result lanes in stack-effect order.
-    pub fn result(self) -> Self {
+    pub fn result_i32(self) -> Self {
         self.push(SlotBinding::ResultElem { limb: Limb::Lo })
+    }
+
+    /// Append both result lanes in stack-effect order.
+    pub fn result_i64(self) -> Self {
+        self.result_i32()
             .push(SlotBinding::ResultElem { limb: Limb::Hi })
     }
 

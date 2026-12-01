@@ -195,7 +195,7 @@ fn memory_bindings(host_fref: u32, export_fref: u32) -> HostEventBindings {
 }
 
 #[test]
-fn memory_write_payload_keeps_all_offset_bits_with_a_high_input_index() {
+fn memory_write_payload_keeps_all_offset_bits() {
     use neo_wasm::{WasmMemoryId, WasmMemoryPreload};
 
     let component = wat::parse_str(component_wat()).unwrap();
@@ -224,7 +224,8 @@ fn memory_write_payload_keeps_all_offset_bits_with_a_high_input_index() {
         .validate_against_program(&artifacts.tables)
         .unwrap();
     let mut preload = WasmMemoryPreload::default();
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let word = |id| {
         preload
             .cells_for(&id)
@@ -233,7 +234,6 @@ fn memory_write_payload_keeps_all_offset_bits_with_a_high_input_index() {
             .1
     };
     assert_eq!(word(WasmMemoryId::HostEventSlotPayload), u32::MAX);
-    assert_eq!(word(WasmMemoryId::HostEventSlotDescriptor) >> 17, 254);
 }
 
 struct ImportMemoryFixture {
@@ -284,7 +284,8 @@ fn import_memory_fixture() -> ImportMemoryFixture {
 fn check_memory_rows(component_bytes: &[u8], bindings: &HostEventBindings, trace: &[WasmVmStep]) {
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, bindings, &artifacts)
+        .expect("host-event tables");
     let witnesses: Vec<Vec<neo_math::F>> = trace
         .iter()
         .map(|row| build_witness_vector(row).unwrap())
@@ -614,7 +615,8 @@ fn host_event_memory_replay_authenticates_prior_values() {
     let artifacts =
         neo_wasm::extract_first_component_core_program_artifacts(&fixture.component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &fixture.bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &fixture.bindings, &artifacts)
+        .expect("host-event tables");
     let layout = neo_wasm::relation_layout::build_wasm_relation_layout();
     neo_wasm::memory_semantics::sanity_check_memory_rows(layout, &forged_rows, &preload)
         .expect_err("bindings byte write must authenticate its prior word");

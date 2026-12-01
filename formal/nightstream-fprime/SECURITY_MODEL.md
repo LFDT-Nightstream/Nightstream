@@ -955,6 +955,27 @@ not change terminal source checks.
      instance. The owner's target is 128 bits against a classical attacker (2026-11-22), and the owner selected this
      method for the main key and for each Akita instance (2026-11-20). The main key has 140.16 bits against that
      target (the `MSIS` entry of the section Assumptions; trust item 7, the Module-SIS instances).
+   - *A quantum algorithm that uses the module structure.* The estimates above model lattice reduction. They do not
+     model an algorithm that uses the ring. The paper "Galactic quasi-polynomial quantum algorithms for integral and
+     module lattices" (`github.com/anthropics/formal-math`, folder `lattices`, commit `487d55985`, paper 1, Theorem D
+     (a)) has such an algorithm, with a Lean 4 proof that the tool Comparator checks. Its Lean statement
+     `ModuleSISTheorem` (`PaperDefs/P01/Cases.lean`) is: one quantum program finds, for each matrix of `rows` by
+     `columns` elements of `Z_q[X]/(X^n + 1)`, with `n` a power of two of 32 or more and `q ≤ 2^n`, a nonzero kernel
+     vector of Euclidean norm at most `columns · n · q^(rows/columns)`, in at most
+     `2^(c · columns^8 · (log_2 n)^2)` steps. The constant `c` is not printed. Each ring of this document is in this
+     range, except the Akita instances of degree 32. So Module-SIS of a fixed rank is not hard for a quantum computer
+     as the degree grows, and `[MSIS]` is a premise on the fixed sizes of this document only. A Nightstream
+     calculation of 2026-11-30 from this statement, for each row of `scripts/akita_sis_estimates.csv`, gives the
+     smallest exponent of this time bound at which the norm is at most the bound of the row: `c · 7.9 · 10^5` for
+     the matrices `A` of level 0 of `key30.aks` (degree 2048, rank 1, 3 columns), `c · 3.9 · 10^7` for a matrix `A`
+     of `key20.aks` (degree 1024, rank 1, 5 columns), and about `c · 3.6 · 10^17` for the main key (degree 64, rank
+     18, about 100 columns). The norm of the statement is at least `columns · n`, so the instances with a bound of
+     63 or less (the matrices `B`, `D`, `F_1` and `F_2`) are not in its range. The time is an upper bound for that
+     program and not a lower bound for an attack, so these numbers show only that the statement gives no attack at
+     the sizes of this document. The calculation is from the Lean statement; the text of the paper was not read. The
+     instances with a small rank and a large degree are the nearest to the range in which the algorithm is fast. The
+     owner had this result recorded on 2026-12-01. The design goal is security against a quantum attacker, and the
+     owner has set no target in bits against one.
    - *Poseidon2 collisions.* The state hash, the slot digests, the package identity, the Nebula record chains and the
      state digests of a memory application bind their inputs only up to a Poseidon2 collision. The results name each
      collision as an event on two inputs that a reduction computes. Under `[P2-PERM]` and `[SPONGE]`, an algorithm with
@@ -1428,7 +1449,8 @@ not change terminal source checks.
   relation.
 - The adversary is a classical algorithm. Quantum adversaries are not
   modelled. The κ estimate of trust item 2 gives a quantum Core-SVP cost, but
-  no Lean result uses it.
+  no Lean result uses it. That estimate does not model the quantum algorithm
+  for Module-SIS of trust item 2, which uses the module structure.
 - No adversary chooses the application or the setup (Applications and
   setups). An application chosen from the adversary's coins, or after the
   seed, is outside the results.

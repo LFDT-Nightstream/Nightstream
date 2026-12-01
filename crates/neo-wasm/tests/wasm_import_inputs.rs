@@ -10,7 +10,6 @@ fn bindings(slots: &[SlotBinding], inputs: u8, export: u32) -> HostEventBindings
     let mut block = [SlotBinding::Const(0); 8];
     block[..slots.len()].copy_from_slice(slots);
     block[6] = SlotBinding::ResultElem { limb: Limb::Lo };
-    block[7] = SlotBinding::ResultElem { limb: Limb::Hi };
     let mut bindings = HostEventBindings::import_free(export);
     let mut exit = [SlotBinding::Const(0); 8];
     exit[0] = SlotBinding::OutputElem { limb: Limb::Lo };

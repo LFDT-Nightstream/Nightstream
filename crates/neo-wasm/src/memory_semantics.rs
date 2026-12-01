@@ -161,31 +161,23 @@ pub fn preload_from_program_artifacts(artifacts: &WasmProgramArtifacts) -> WasmM
 }
 
 /// Preload the event-template ROM families from verifier-authored bindings
-/// and program-derived parameter, host-scalar, and value-width flags:
+/// and program-derived parameter and host-scalar flags:
 /// per-slot source descriptors keyed by `(event_base(fref) + event_index, slot_cursor)`
 /// (exports number entry events then exit events) and the per-fref event
 /// counts. Call after [`preload_from_program_artifacts`] when checking a
-/// event-bound trace.
+/// event-bound trace. Bindings that do not match the program are an error,
+/// and the preload gets no entry from them.
 pub fn preload_host_event_tables(
     preload: &mut WasmMemoryPreload,
     bindings: &crate::host_event_bindings::HostEventBindings,
     artifacts: &WasmProgramArtifacts,
-) {
+) -> Result<(), crate::WasmBuildError> {
     use crate::host_event_bindings::{memory_rom_arg_variant, opaque_control_encoding, EventBlock, Limb, SlotBinding};
     use crate::ir::{WasmHostEventMemoryWidth, WasmHostEventRomVariant, WasmHostEventSlotKind};
+    bindings.validate_against_program(&artifacts.tables)?;
     let limb_variant = |limb| match limb {
         Limb::Lo => WasmHostEventRomVariant::LowLimb,
         Limb::Hi => WasmHostEventRomVariant::HighLimb,
-    };
-    let result_is_i64 = |fref: u32| {
-        artifacts
-            .tables
-            .function_result_is_i64
-            .iter()
-            .find_map(|&(function_ref, is_i64)| (function_ref == u64::from(fref)).then_some(is_i64))
-            .map(|is_i64| u32::try_from(is_i64).expect("static result type flag fits u32"))
-            .filter(|is_i64| *is_i64 <= 1)
-            .unwrap_or_else(|| panic!("missing or invalid static result type for function {fref}"))
     };
     let result_is_host_scalar = |fref: u32| {
         artifacts
@@ -196,18 +188,6 @@ pub fn preload_host_event_tables(
             .map(|flag| u32::try_from(flag).expect("static result host-scalar flag fits u32"))
             .filter(|flag| *flag <= 1)
             .unwrap_or_else(|| panic!("missing or invalid static result host-scalar flag for function {fref}"))
-    };
-    let local_is_i64 = |fref: u32, local: u8| {
-        artifacts
-            .tables
-            .function_local_is_i64
-            .iter()
-            .find_map(|&(function_ref, local_index, is_i64)| {
-                (function_ref == u64::from(fref) && local_index == u64::from(local)).then_some(is_i64)
-            })
-            .map(|is_i64| u32::try_from(is_i64).expect("static local type flag fits u32"))
-            .filter(|is_i64| *is_i64 <= 1)
-            .unwrap_or_else(|| panic!("missing or invalid static type for function {fref}, local {local}"))
     };
     let local_is_host_scalar = |fref: u32, local: u8| {
         artifacts
@@ -234,14 +214,13 @@ pub fn preload_host_event_tables(
     let encode = |fref: u32, source: &SlotBinding| match *source {
         SlotBinding::EnterOpaque | SlotBinding::OpaqueSaved { .. } | SlotBinding::OpaqueRoot { .. } => {
             let (kind, arg) = opaque_control_encoding(source).expect("control slot");
-            (kind.code().into(), arg.into(), 0, 0, 0)
+            (kind.code().into(), arg.into(), 0, 0)
         }
-        SlotBinding::Const(value) => (u32::from(WasmHostEventSlotKind::Const.code()), 0, 0, value, 0),
+        SlotBinding::Const(value) => (u32::from(WasmHostEventSlotKind::Const.code()), 0, 0, value),
         SlotBinding::ArgElem { arg, limb } => (
             u32::from(WasmHostEventSlotKind::Arg.code()),
             u32::from(arg),
             u32::from(limb_variant(limb).encoded()),
-            0,
             0,
         ),
         SlotBinding::ResultElem { limb } => (
@@ -249,20 +228,17 @@ pub fn preload_host_event_tables(
             0,
             u32::from(limb_variant(limb).encoded()),
             result_is_host_scalar(fref),
-            u32::from(matches!(limb, Limb::Hi)) * result_is_i64(fref),
         ),
         SlotBinding::InputLocal { local, limb, .. } => (
             u32::from(WasmHostEventSlotKind::InputLocal.code()),
             u32::from(local),
             u32::from(limb_variant(limb).encoded()),
             u32::from(local < parameter_count(fref)) * local_is_host_scalar(fref, local),
-            local_is_i64(fref, local),
         ),
         SlotBinding::OutputElem { limb } => (
             u32::from(WasmHostEventSlotKind::Output.code()),
             0,
             u32::from(limb_variant(limb).encoded()),
-            0,
             0,
         ),
         SlotBinding::MemoryRead32 { base, byte_offset } => {
@@ -272,7 +248,6 @@ pub fn preload_host_event_tables(
                 u32::from(arg),
                 u32::from(variant.encoded()),
                 byte_offset,
-                0,
             )
         }
         SlotBinding::MemoryRead8 { base, byte_offset } => {
@@ -282,7 +257,6 @@ pub fn preload_host_event_tables(
                 u32::from(arg),
                 u32::from(variant.encoded()),
                 byte_offset,
-                0,
             )
         }
         SlotBinding::MemoryRead16 { base, byte_offset } => {
@@ -292,49 +266,33 @@ pub fn preload_host_event_tables(
                 u32::from(arg),
                 u32::from(variant.encoded()),
                 byte_offset,
-                0,
             )
         }
-        SlotBinding::MemoryWrite32 {
-            input,
-            base,
-            byte_offset,
-        } => {
+        SlotBinding::MemoryWrite32 { base, byte_offset, .. } => {
             let (arg, variant) = memory_rom_arg_variant(base, WasmHostEventMemoryWidth::Word);
             (
                 u32::from(WasmHostEventSlotKind::MemoryWrite.code()),
                 u32::from(arg),
                 u32::from(variant.encoded()),
                 byte_offset,
-                u32::from(input),
             )
         }
-        SlotBinding::MemoryWrite8 {
-            input,
-            base,
-            byte_offset,
-        } => {
+        SlotBinding::MemoryWrite8 { base, byte_offset, .. } => {
             let (arg, variant) = memory_rom_arg_variant(base, WasmHostEventMemoryWidth::Byte);
             (
                 u32::from(WasmHostEventSlotKind::MemoryWrite.code()),
                 u32::from(arg),
                 u32::from(variant.encoded()),
                 byte_offset,
-                u32::from(input),
             )
         }
-        SlotBinding::MemoryWrite16 {
-            input,
-            base,
-            byte_offset,
-        } => {
+        SlotBinding::MemoryWrite16 { base, byte_offset, .. } => {
             let (arg, variant) = memory_rom_arg_variant(base, WasmHostEventMemoryWidth::Half);
             (
                 u32::from(WasmHostEventSlotKind::MemoryWrite.code()),
                 u32::from(arg),
                 u32::from(variant.encoded()),
                 byte_offset,
-                u32::from(input),
             )
         }
     };
@@ -342,13 +300,13 @@ pub fn preload_host_event_tables(
         for (event_index, event) in events.into_iter().enumerate() {
             for (slot_index, source) in event.block.iter().enumerate() {
                 let key = vec![bindings.event_base(fref) + event_index as u32, slot_index as u32];
-                let (kind, arg, variant, payload, type_or_input) = encode(fref, source);
+                let (kind, arg, variant, payload) = encode(fref, source);
                 let kind = kind + WasmHostEventSlotKind::COUNT as u32 * u32::from(!event.absorb);
-                assert!(kind < 32 && arg < 256 && variant < 16 && type_or_input < 256);
+                assert!(kind < 32 && arg < 256 && variant < 16);
                 preload.insert(
                     WasmMemoryId::HostEventSlotDescriptor,
                     key.clone(),
-                    kind + 32 * arg + 8192 * variant + (type_or_input << 17),
+                    kind + 32 * arg + 8192 * variant,
                 );
                 preload.insert(WasmMemoryId::HostEventSlotPayload, key, payload);
             }
@@ -381,6 +339,7 @@ pub fn preload_host_event_tables(
         );
         insert_slots(preload, fref, template.entry.iter().chain(&template.exit).collect());
     }
+    Ok(())
 }
 
 /// The preload of the tables of the catalog: each cell of `preload` under the

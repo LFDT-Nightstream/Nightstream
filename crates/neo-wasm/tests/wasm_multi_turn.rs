@@ -282,7 +282,8 @@ fn exit_only_template_allows_reentry_and_commits_each_return() {
     set_export_counts(&mut forged_rows[boundary], 1, 2);
     common::assert_satisfied(&forged_rows[boundary], "row-local alternative nonempty count");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     assert!(
         neo_wasm::memory_semantics::sanity_check_memory_rows(
             &neo_wasm::build_wasm_relation_layout(),
@@ -394,7 +395,8 @@ fn reentered_export_zeroes_an_unmapped_i64_local() {
         .map(|row| build_witness_vector(row).unwrap())
         .collect();
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&run.artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &run.artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &run.artifacts)
+        .expect("host-event tables");
     let error = neo_wasm::memory_semantics::sanity_check_memory_rows(
         neo_wasm::build_wasm_relation_layout(),
         &witnesses,
@@ -473,7 +475,8 @@ fn export_advice_preserves_arguments_without_absorbing_them() {
         .collect();
     forged_rows[input.cycle as usize] = build_witness_vector(&forged).unwrap();
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     assert!(
         neo_wasm::sanity_check_memory_rows(&neo_wasm::build_wasm_relation_layout(), &forged_rows, &preload,).is_err(),
         "export advice flag is verifier-bound"
@@ -587,7 +590,8 @@ fn memory_model_carries_state_across_turns() {
     let artifacts =
         neo_wasm::extract_first_component_core_program_artifacts(&setup.component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &setup.bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &setup.bindings, &artifacts)
+        .expect("host-event tables");
     let witness_rows: Vec<Vec<neo_math::F>> = setup
         .trace
         .iter()
@@ -667,7 +671,8 @@ fn memory_model_rejects_boundary_into_undeclared_fref() {
     let artifacts =
         neo_wasm::extract_first_component_core_program_artifacts(&setup.component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &setup.bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &setup.bindings, &artifacts)
+        .expect("host-event tables");
     let layout = neo_wasm::relation_layout::build_wasm_relation_layout();
 
     let tb_index = setup

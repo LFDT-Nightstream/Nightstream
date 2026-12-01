@@ -29,7 +29,7 @@ fn public_builder_pads_blocks_derives_inputs_and_validates_functions() -> Result
         .memory_write_i32(1, MemoryBase::Arg(0), 4)?
         .memory_write_i32(2, MemoryBase::Arg(0), 8)?
         .arg_i32(0)?
-        .result()?
+        .result_i32()?
         .finish()?;
     let entry_event = EventSequenceBuilder::op(20)
         .input_local_i32(0, 0)?
@@ -76,7 +76,7 @@ fn public_builder_constructs_and_validates_split_imports() -> Result<(), Box<dyn
     let ret = EventSequenceBuilder::op(11)
         .memory_write_i32(0, MemoryBase::Arg(0), 0)?
         .memory_write_i32(1, MemoryBase::Arg(0), 4)?
-        .result()?
+        .result_i32()?
         .finish()?;
     let mut builder = HostEventBindingsBuilder::new(&artifacts.tables);
     builder.split_import(1, call.clone(), ret.clone())?;
@@ -94,7 +94,7 @@ fn public_builder_constructs_and_validates_split_imports() -> Result<(), Box<dyn
 
     let gap = EventSequenceBuilder::op(11)
         .memory_write_i32(1, MemoryBase::Arg(0), 0)?
-        .result()?
+        .result_i32()?
         .finish()?;
     let mut builder = HostEventBindingsBuilder::new(&artifacts.tables);
     assert!(
@@ -103,12 +103,12 @@ fn public_builder_constructs_and_validates_split_imports() -> Result<(), Box<dyn
     );
 
     for (call, ret) in [
-        (EventSequenceBuilder::op(10).result()?.finish()?, vec![]),
+        (EventSequenceBuilder::op(10).result_i32()?.finish()?, vec![]),
         (
             call,
             EventSequenceBuilder::op(11)
                 .arg_i32(1)?
-                .result()?
+                .result_i32()?
                 .finish()?,
         ),
     ] {
@@ -265,7 +265,7 @@ fn sequence_builder_chunks_across_scalar_boundaries() -> Result<(), Box<dyn std:
 
     let template = ImportTemplate {
         return_events: None,
-        events: prefix.clone().result()?.finish()?,
+        events: prefix.clone().result_i64()?.finish()?,
         input_count: 0,
     };
     template.validate(0, 1)?;
@@ -276,7 +276,7 @@ fn sequence_builder_chunks_across_scalar_boundaries() -> Result<(), Box<dyn std:
 
     let invalid = ImportTemplate {
         return_events: None,
-        events: prefix.clone().result()?.arg_i64(0)?.finish()?,
+        events: prefix.clone().result_i32()?.arg_i64(0)?.finish()?,
         input_count: 0,
     };
     assert!(invalid.validate(1, 1).is_err());
@@ -541,7 +541,7 @@ fn validation_rejects_unresolvable_templates() {
         events: vec![event(result_lo)],
         ..Default::default()
     };
-    assert!(template.validate(0, 1).is_err());
+    assert!(template.validate(0, 1).is_ok());
 
     let template = ImportTemplate {
         return_events: None,
@@ -1078,7 +1078,8 @@ fn import_schedule_rom_packs_atomic_and_split_phases() {
             );
             bindings.imports[&1].validate(0, 0).unwrap();
             let mut preload = neo_wasm::WasmMemoryPreload::default();
-            neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+            neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+                .expect("host-event tables");
             let packed = preload
                 .remove(neo_wasm::WasmMemoryId::HostEventImportScheduleCount, &[1])
                 .unwrap();

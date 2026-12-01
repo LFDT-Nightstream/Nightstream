@@ -294,30 +294,7 @@ pub(super) fn build_trace(
                     current.cycle
                 )));
             }
-            let result_is_i64 = program
-                .and_then(|tables| {
-                    tables
-                        .function_result_is_i64
-                        .iter()
-                        .find(|&&(function_ref, _)| function_ref == u64::from(callee_fref))
-                })
-                .map(|&(_, result_is_i64)| result_is_i64)
-                .ok_or_else(|| {
-                    WasmBuildError::Trace(format!(
-                        "missing static result type for host import fref {callee_fref} at cycle {}",
-                        current.cycle
-                    ))
-                })?;
-            let result_is_i64 = match result_is_i64 {
-                0 => false,
-                1 => true,
-                value => {
-                    return Err(WasmBuildError::Trace(format!(
-                        "invalid static result type flag {value} for host import fref {callee_fref}"
-                    )));
-                }
-            };
-            Some((callee_fref, template, param_count, result_count, result_is_i64))
+            Some((callee_fref, template, param_count, result_count))
         } else {
             None
         };
@@ -567,7 +544,7 @@ pub(super) fn build_trace(
         let host_callee_fref_before = host_callee_fref;
         let comm_chain_before_row = comm_chain;
         let event_absorb_before_row = event_absorb;
-        if let Some((callee_fref, template, param_count, result_count, result_is_i64)) = host_import {
+        if let Some((callee_fref, template, param_count, result_count)) = host_import {
             host_callee_fref = callee_fref;
             let index_pops = usize::from(matches!(current.opcode, WasmOpcode::CallIndirect));
             let args_start = current
@@ -623,7 +600,6 @@ pub(super) fn build_trace(
                     args_base,
                     &arg_limbs,
                     result_limbs,
-                    result_is_i64,
                     &inputs,
                     current.memory_pages_before,
                     &mut linear_memory,
@@ -654,7 +630,6 @@ pub(super) fn build_trace(
                     context,
                     call_index: idx,
                     activation_depth: current.activation_depth,
-                    result_is_i64,
                     export: export_boundary.as_ref().expect("active export").clone(),
                 });
             } else {

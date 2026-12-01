@@ -22,7 +22,8 @@ fn preload_and_initial(artifacts: &neo_wasm::WasmProgramArtifacts) -> (WasmMemor
         &mut preload,
         &HostEventBindings::import_free(u32::try_from(export_fref).unwrap()),
         artifacts,
-    );
+    )
+    .expect("host-event tables");
     (preload, top_level_initial_state(&artifacts.tables, entry_pc).unwrap())
 }
 

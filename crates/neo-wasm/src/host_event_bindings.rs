@@ -70,8 +70,9 @@ pub enum SlotBinding {
     /// and written to one 32-bit lane of the entry frame's `locals[local]`
     /// (the word must fit in 32 bits). This is how export inputs reach the
     /// guest: locals start all-zero and the bootstrap writes them. A `Lo`
-    /// write zeroes the hi lane (the write is total); an i64 local takes a
-    /// `Lo` slot followed by a `Hi` slot. In advice blocks the input is an
+    /// write zeroes the hi lane (the write is total). An i64 local takes a
+    /// `Lo` slot followed by a `Hi` slot; an i32 local takes a `Lo` slot
+    /// only. In advice blocks the input is an
     /// existential witness, not an authenticated external input.
     InputLocal { input: u8, local: u8, limb: Limb },
     /// Export exit templates only: a limb of the export's captured result
@@ -193,9 +194,9 @@ impl EventBlock {
 /// before the `ResultElem` Lo slot,
 /// and the `ResultElem` Hi slot (which writes the pushed cell's hi lane)
 /// must come after it. A returning import must contain exactly one Lo slot
-/// (the push — a narrow total write, hi lane zeroed) and a Hi slot (an i64
-/// result's hi limb arrives only through it; an i32 result stages and
-/// writes 0, costing nothing: it replaces a `Const(0)` padding slot).
+/// (the push — a narrow total write, hi lane zeroed). An i64 result also
+/// takes one Hi slot; an i32 result takes none
+/// ([`HostEventBindings::validate_against_program`]).
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ImportTemplate {
     pub events: Vec<EventBlock>,
@@ -453,6 +454,18 @@ impl HostEventBindings {
             }
 
             template.validate(param_count, result_count)?;
+            let has_hi = template
+                .events
+                .iter()
+                .chain(template.return_events.iter().flatten())
+                .flat_map(|event| &event.block)
+                .any(|slot| matches!(slot, SlotBinding::ResultElem { limb: Limb::Hi }));
+            if result_count == 1 && has_hi != result_is_i64(program, function_ref)? {
+                return Err(WasmBuildError::Trace(format!(
+                    "host-event import fref {function_ref} result limbs do not match its core type: an i64 result \
+                     takes a Lo slot then a Hi slot, and an i32 result takes a Lo slot only"
+                )));
+            }
         }
 
         for (&function_ref, template) in &self.exports {
@@ -507,6 +520,15 @@ impl HostEventBindings {
                         "host-event export fref {function_ref} does not initialize parameter local {local}"
                     )));
                 }
+                let has_hi = template.entry.iter().flat_map(|event| &event.block).any(|slot| {
+                    matches!(slot, SlotBinding::InputLocal { local: index, limb: Limb::Hi, .. } if *index == local)
+                });
+                if has_hi != local_is_i64(program, function_ref, local)? {
+                    return Err(WasmBuildError::Trace(format!(
+                        "host-event export fref {function_ref} parameter local {local} limbs do not match its core \
+                         type: an i64 local takes a Lo slot then a Hi slot, and an i32 local takes a Lo slot only"
+                    )));
+                }
             }
         }
         Ok(())
@@ -525,6 +547,28 @@ fn function_shape(program: &WasmProgramTables, function_ref: u32) -> Result<(u8,
         })?;
 
     Ok(function_call_metadata_shape(metadata))
+}
+
+fn result_is_i64(program: &WasmProgramTables, function_ref: u32) -> Result<bool, WasmBuildError> {
+    boolean_program_flag(
+        program
+            .function_result_is_i64
+            .iter()
+            .find_map(|&(fref, flag)| (fref == u64::from(function_ref)).then_some(flag)),
+        &format!("host-event binding fref {function_ref} result width"),
+    )
+}
+
+fn local_is_i64(program: &WasmProgramTables, function_ref: u32, local: u8) -> Result<bool, WasmBuildError> {
+    boolean_program_flag(
+        program
+            .function_local_is_i64
+            .iter()
+            .find_map(|&(fref, index, flag)| {
+                (fref == u64::from(function_ref) && index == u64::from(local)).then_some(flag)
+            }),
+        &format!("host-event binding fref {function_ref} local {local} width"),
+    )
 }
 
 fn result_is_host_scalar(program: &WasmProgramTables, function_ref: u32) -> Result<bool, WasmBuildError> {
@@ -663,13 +707,6 @@ impl ImportTemplate {
         }
         if result_count == 1 && !result_lo_seen {
             return err("a returning import's template must contain exactly one ResultElem Lo slot".to_string());
-        }
-        if result_count == 1 && !result_hi_seen {
-            return err(
-                "a returning import's template must carry the result hi limb (a ResultElem Hi slot after the Lo \
-                 slot; it stages and writes 0 for an i32 result)"
-                    .to_string(),
-            );
         }
         validate_dense_input_indices(&events, self.input_count, "host-event import")?;
         Ok(())

@@ -58,7 +58,8 @@ fn dynamic_shared_alu_public_proofs_bind_programs_and_accept_traps() {
         .map(|case| {
             let mut preload = preload_from_program_artifacts(&case.artifacts);
             let fref = case.trace[0].state_before.host_events.turn_export_fref;
-            preload_host_event_tables(&mut preload, &HostEventBindings::import_free(fref), &case.artifacts);
+            preload_host_event_tables(&mut preload, &HostEventBindings::import_free(fref), &case.artifacts)
+                .expect("host-event tables");
             preload
         })
         .collect::<Vec<_>>();

@@ -42,7 +42,8 @@ fn checked_import_run(
     common::ccs_check_trace(&trace);
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let layout = neo_wasm::relation_layout::build_wasm_relation_layout();
     let witness_rows: Vec<Vec<neo_math::F>> = trace
         .iter()
@@ -125,13 +126,7 @@ fn sum5_template() -> ImportTemplate {
                     (4, arg(4, Limb::Lo)),
                 ]),
             ),
-            EventBlock::op(
-                12,
-                slots(&[
-                    (0, SlotBinding::ResultElem { limb: Limb::Lo }),
-                    (1, SlotBinding::ResultElem { limb: Limb::Hi }),
-                ]),
-            ),
+            EventBlock::op(12, slots(&[(0, SlotBinding::ResultElem { limb: Limb::Lo })])),
         ],
         input_count: 0,
     }
@@ -199,13 +194,7 @@ fn indirect_host_call_with_three_args_is_provable() {
                 3,
                 slots(&[(0, arg(0, Limb::Lo)), (1, arg(1, Limb::Lo)), (2, arg(2, Limb::Lo))]),
             ),
-            EventBlock::op(
-                4,
-                slots(&[
-                    (0, SlotBinding::ResultElem { limb: Limb::Lo }),
-                    (1, SlotBinding::ResultElem { limb: Limb::Hi }),
-                ]),
-            ),
+            EventBlock::op(4, slots(&[(0, SlotBinding::ResultElem { limb: Limb::Lo })])),
         ],
         input_count: 0,
     };
@@ -296,10 +285,7 @@ fn host_index_then(indirect_call: &str) -> CheckedImportRun {
         return_events: None,
         events: vec![EventBlock::op(
             5,
-            slots(&[
-                (0, SlotBinding::ResultElem { limb: Limb::Lo }),
-                (1, SlotBinding::ResultElem { limb: Limb::Hi }),
-            ]),
+            slots(&[(0, SlotBinding::ResultElem { limb: Limb::Lo })]),
         )],
         input_count: 0,
     };

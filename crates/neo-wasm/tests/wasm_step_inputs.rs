@@ -89,7 +89,6 @@ fn state_machine_public_step_builders_do_not_panic_on_bad_inputs() {
             width: neo_wasm::WasmHostEventMemoryWidth::Byte,
         },
         payload: 0,
-        type_or_input: 0,
         advice: false,
     });
     subword.linear_memory = Some(neo_wasm::LinearMemoryAccess {

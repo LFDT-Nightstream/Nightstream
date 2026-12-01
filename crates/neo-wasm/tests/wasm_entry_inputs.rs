@@ -492,7 +492,8 @@ fn i64_entry_memory_pointer_high_limb_cannot_be_hidden() {
     neo_application::check_continuity_rows(&layout.auxiliary.continuity, &witnesses)
         .expect("self-consistent forged trace");
     let mut preload = neo_wasm::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let error = neo_wasm::sanity_check_memory_rows(layout, &witnesses, &preload)
         .expect_err("the local high-lane read must expose the hidden pointer limb");
     assert!(error.contains("stack"), "unexpected rejection: {error}");

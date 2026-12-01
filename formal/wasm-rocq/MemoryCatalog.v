@@ -4,11 +4,11 @@ Require Import MemoryTrace.
 Import ListNotations.
 
 Definition memories : list MemorySpec :=
-  [(* stack *) mkMemory 0%nat Ram [mkPort [177%nat] 183%nat Read (When 354%nat); mkPort [177%nat] 183%nat Read (When 14%nat); mkPort [178%nat] 184%nat Read (When 57%nat); mkPort [179%nat] 185%nat Read (When 58%nat); mkPort [189%nat] 191%nat (Write None) (When 355%nat); mkPort [189%nat] 191%nat (Write (Some 183%nat)) (When 357%nat); mkPort [154%nat] 156%nat Read (When 130%nat); mkPort [154%nat] 156%nat Read (When 1210%nat); mkPort [154%nat] 156%nat (Write None) (When 146%nat); mkPort [154%nat] 156%nat (Write None) (When 461%nat); mkPort [180%nat] 186%nat Read (When 358%nat); mkPort [180%nat] 186%nat Read (When 14%nat); mkPort [181%nat] 187%nat Read (When 57%nat); mkPort [182%nat] 188%nat Read (When 58%nat); mkPort [190%nat] 192%nat (Write None) (When 356%nat); mkPort [190%nat] 192%nat (Write (Some 186%nat)) (When 357%nat); mkPort [155%nat] 157%nat Read (When 1210%nat); mkPort [155%nat] 157%nat Read (When 130%nat); mkPort [155%nat] 157%nat (Write None) (When 146%nat); mkPort [155%nat] 157%nat (Write None) (When 460%nat)];
+  [(* stack *) mkMemory 0%nat Ram [mkPort [177%nat] 183%nat Read (When 354%nat); mkPort [177%nat] 183%nat Read (When 14%nat); mkPort [178%nat] 184%nat Read (When 57%nat); mkPort [179%nat] 185%nat Read (When 58%nat); mkPort [189%nat] 191%nat (Write None) (When 355%nat); mkPort [189%nat] 191%nat (Write (Some 183%nat)) (When 357%nat); mkPort [154%nat] 156%nat Read (When 130%nat); mkPort [154%nat] 156%nat Read (When 1209%nat); mkPort [154%nat] 156%nat (Write None) (When 146%nat); mkPort [154%nat] 156%nat (Write None) (When 460%nat); mkPort [180%nat] 186%nat Read (When 358%nat); mkPort [180%nat] 186%nat Read (When 14%nat); mkPort [181%nat] 187%nat Read (When 57%nat); mkPort [182%nat] 188%nat Read (When 58%nat); mkPort [190%nat] 192%nat (Write None) (When 356%nat); mkPort [190%nat] 192%nat (Write (Some 186%nat)) (When 357%nat); mkPort [155%nat] 157%nat Read (When 1209%nat); mkPort [155%nat] 157%nat Read (When 130%nat); mkPort [155%nat] 157%nat (Write None) (When 146%nat); mkPort [155%nat] 157%nat (Write None) (When 459%nat)];
    (* call_stack_return_pc *) mkMemory 1%nat Ram [mkPort [51%nat] 46%nat (Write None) (When 44%nat); mkPort [51%nat] 46%nat Read (When 45%nat); mkPort [375%nat] 376%nat (Write None) (When 369%nat); mkPort [375%nat] 376%nat Read (When 371%nat)];
    (* call_stack_caller_fbp *) mkMemory 2%nat Ram [mkPort [51%nat] 47%nat (Write None) (When 44%nat); mkPort [51%nat] 47%nat Read (When 45%nat); mkPort [375%nat] 377%nat (Write None) (When 369%nat); mkPort [375%nat] 377%nat Read (When 371%nat)];
    (* call_stack_caller_sp_base *) mkMemory 3%nat Ram [mkPort [51%nat] 48%nat (Write None) (When 44%nat); mkPort [51%nat] 48%nat Read (When 45%nat); mkPort [375%nat] 378%nat (Write None) (When 369%nat); mkPort [375%nat] 378%nat Read (When 371%nat)];
-   (* linear_memory *) mkMemory 4%nat Ram [mkPort [206%nat] 209%nat Read (When 200%nat); mkPort [207%nat] 210%nat Read (When 201%nat); mkPort [208%nat] 211%nat Read (When 202%nat); mkPort [206%nat] 209%nat (Write (Some 267%nat)) (When 203%nat); mkPort [207%nat] 210%nat (Write (Some 268%nat)) (When 204%nat); mkPort [208%nat] 211%nat (Write (Some 269%nat)) (When 205%nat); mkPort [206%nat] 209%nat Read (When 1199%nat); mkPort [206%nat] 209%nat (Write (Some 267%nat)) (When 1200%nat)];
+   (* linear_memory *) mkMemory 4%nat Ram [mkPort [206%nat] 209%nat Read (When 200%nat); mkPort [207%nat] 210%nat Read (When 201%nat); mkPort [208%nat] 211%nat Read (When 202%nat); mkPort [206%nat] 209%nat (Write (Some 267%nat)) (When 203%nat); mkPort [207%nat] 210%nat (Write (Some 268%nat)) (When 204%nat); mkPort [208%nat] 211%nat (Write (Some 269%nat)) (When 205%nat); mkPort [206%nat] 209%nat Read (When 1198%nat); mkPort [206%nat] 209%nat (Write (Some 267%nat)) (When 1199%nat)];
    (* global *) mkMemory 5%nat Ram [mkPort [158%nat] 159%nat Read (When 133%nat); mkPort [158%nat] 159%nat (Write None) (When 134%nat)];
    (* global_hi *) mkMemory 6%nat Ram [mkPort [158%nat] 160%nat Read (When 133%nat); mkPort [158%nat] 160%nat (Write None) (When 134%nat)];
    (* table_element *) mkMemory 7%nat Ram [mkPort [161%nat; 162%nat] 163%nat Read (When 150%nat); mkPort [161%nat; 162%nat] 163%nat (Write None) (When 345%nat)];
@@ -23,18 +23,18 @@ Definition memories : list MemorySpec :=
    (* program_i64_const_value_hi *) mkMemory 16%nat Rom [mkPort [9%nat] 192%nat Read (When 63%nat)];
    (* program_ref_func_ref *) mkMemory 17%nat Rom [mkPort [9%nat] 191%nat Read (When 64%nat)];
    (* function_type *) mkMemory 18%nat Rom [mkPort [165%nat] 170%nat Read (When 340%nat)];
-   (* function_local_count *) mkMemory 19%nat Rom [mkPort [165%nat] 53%nat Read (When 43%nat); mkPort [412%nat] 53%nat Read (When 463%nat)];
-   (* function_call_metadata *) mkMemory 20%nat Rom [mkPort [165%nat] 169%nat Read (When 127%nat); mkPort [165%nat] 169%nat Read (When 320%nat); mkPort [165%nat] 169%nat Read (When 128%nat); mkPort [165%nat] 169%nat Read (When 321%nat); mkPort [412%nat] 169%nat Read (When 463%nat)];
+   (* function_local_count *) mkMemory 19%nat Rom [mkPort [165%nat] 53%nat Read (When 43%nat); mkPort [412%nat] 53%nat Read (When 462%nat)];
+   (* function_call_metadata *) mkMemory 20%nat Rom [mkPort [165%nat] 169%nat Read (When 127%nat); mkPort [165%nat] 169%nat Read (When 320%nat); mkPort [165%nat] 169%nat Read (When 128%nat); mkPort [165%nat] 169%nat Read (When 321%nat); mkPort [412%nat] 169%nat Read (When 462%nat)];
    (* call_target *) mkMemory 21%nat Rom [mkPort [9%nat] 165%nat Read (When 127%nat); mkPort [9%nat] 165%nat Read (When 320%nat)];
-   (* function_entry *) mkMemory 22%nat Rom [mkPort [165%nat] 10%nat Read (When 43%nat); mkPort [412%nat] 10%nat Read (When 463%nat)];
+   (* function_entry *) mkMemory 22%nat Rom [mkPort [165%nat] 10%nat Read (When 43%nat); mkPort [412%nat] 10%nat Read (When 462%nat)];
    (* host_event_slot_descriptor *) mkMemory 23%nat Rom [mkPort [445%nat; 449%nat] 451%nat Read (When 439%nat)];
-   (* host_event_slot_payload *) mkMemory 24%nat Rom [mkPort [445%nat; 449%nat] 456%nat Read (When 439%nat)];
+   (* host_event_slot_payload *) mkMemory 24%nat Rom [mkPort [445%nat; 449%nat] 455%nat Read (When 439%nat)];
    (* host_event_import_schedule_count *) mkMemory 25%nat Rom [mkPort [165%nat] 386%nat Read (When 440%nat); mkPort [412%nat] 386%nat Read (When 371%nat)];
-   (* host_event_base *) mkMemory 26%nat Rom [mkPort [165%nat] 458%nat Read (When 440%nat); mkPort [412%nat] 458%nat Read (When 371%nat); mkPort [413%nat] 458%nat Read (When 462%nat); mkPort [412%nat] 458%nat Read (When 463%nat)];
-   (* host_event_export_schedule_count *) mkMemory 27%nat Rom [mkPort [413%nat] 386%nat Read (When 462%nat); mkPort [412%nat] 386%nat Read (When 463%nat)];
+   (* host_event_base *) mkMemory 26%nat Rom [mkPort [165%nat] 457%nat Read (When 440%nat); mkPort [412%nat] 457%nat Read (When 371%nat); mkPort [413%nat] 457%nat Read (When 461%nat); mkPort [412%nat] 457%nat Read (When 462%nat)];
+   (* host_event_export_schedule_count *) mkMemory 27%nat Rom [mkPort [413%nat] 386%nat Read (When 461%nat); mkPort [412%nat] 386%nat Read (When 462%nat)];
    (* pc_rom *) mkMemory 28%nat Rom [mkPort [52%nat] 10%nat Read (When 21%nat)];
    (* frame_slide_remaining *) mkMemory 29%nat Rom [mkPort [52%nat] 40%nat Read (When 23%nat)];
-   (* frame_slide_distance *) mkMemory 30%nat Rom [mkPort [52%nat] 36%nat Read (When 23%nat); mkPort [52%nat] 24%nat Read (When 462%nat)];
+   (* frame_slide_distance *) mkMemory 30%nat Rom [mkPort [52%nat] 36%nat Read (When 23%nat); mkPort [52%nat] 24%nat Read (When 461%nat)];
    (* program_br_table_len *) mkMemory 31%nat Rom [mkPort [9%nat] 352%nat Read (When 126%nat)];
    (* host_context_refs *) mkMemory 32%nat Ram [mkPort [375%nat] 379%nat (Write None) (When 369%nat); mkPort [375%nat] 379%nat Read (When 371%nat)];
    (* host_context_args_depth *) mkMemory 33%nat Ram [mkPort [375%nat] 382%nat (Write None) (When 369%nat); mkPort [375%nat] 382%nat Read (When 371%nat)];
@@ -62,7 +62,7 @@ Definition exportScheduleCountId : nat := 27%nat.
 Definition hostEventBaseId : nat := 26%nat.
 
 Definition gateExclusions : list (nat * nat) :=
-  [(21%nat, 462%nat); (21%nat, 45%nat); (45%nat, 462%nat); (44%nat, 440%nat); (44%nat, 464%nat); (56%nat, 460%nat); (56%nat, 461%nat); (56%nat, 1210%nat); (59%nat, 460%nat); (59%nat, 461%nat); (59%nat, 1210%nat); (60%nat, 460%nat); (60%nat, 1210%nat); (320%nat, 440%nat); (321%nat, 440%nat); (460%nat, 1210%nat); (461%nat, 1210%nat); (1199%nat, 1200%nat); (354%nat, 460%nat); (354%nat, 461%nat); (354%nat, 1210%nat); (355%nat, 460%nat); (355%nat, 461%nat); (355%nat, 1210%nat); (356%nat, 460%nat); (356%nat, 1210%nat); (358%nat, 460%nat); (358%nat, 461%nat); (358%nat, 1210%nat)].
+  [(21%nat, 461%nat); (21%nat, 45%nat); (45%nat, 461%nat); (44%nat, 440%nat); (44%nat, 463%nat); (56%nat, 459%nat); (56%nat, 460%nat); (56%nat, 1209%nat); (59%nat, 459%nat); (59%nat, 460%nat); (59%nat, 1209%nat); (60%nat, 459%nat); (60%nat, 1209%nat); (320%nat, 440%nat); (321%nat, 440%nat); (459%nat, 1209%nat); (460%nat, 1209%nat); (1198%nat, 1199%nat); (354%nat, 459%nat); (354%nat, 460%nat); (354%nat, 1209%nat); (355%nat, 459%nat); (355%nat, 460%nat); (355%nat, 1209%nat); (356%nat, 459%nat); (356%nat, 1209%nat); (358%nat, 459%nat); (358%nat, 460%nat); (358%nat, 1209%nat)].
 
 Definition continuityLinks : list ContinuityLink :=
   [(360%nat, 359%nat);

@@ -35,7 +35,8 @@ fn public_verifier_accepts_disabled_output(wat: &str, change: fn(&mut neo_wasm::
         &mut preload,
         &HostEventBindings::import_free(u32::try_from(export_fref).unwrap()),
         &artifacts,
-    );
+    )
+    .expect("host-event tables");
     let n = trace.len().next_power_of_two();
     let per_step = NonZeroUsize::MIN;
     let inputs = step_inputs(&trace, n, per_step).unwrap();

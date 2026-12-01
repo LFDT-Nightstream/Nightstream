@@ -137,7 +137,8 @@ fn traced(wat: &str, steps: usize, per_step: NonZeroUsize) -> Traced {
         &mut preload,
         &HostEventBindings::import_free(u32::try_from(export_fref).unwrap()),
         &checked.artifacts,
-    );
+    )
+    .expect("host-event tables");
     let rows = step_inputs(&checked.trace, steps * per_step.get(), NonZeroUsize::MIN).expect("the trace fits");
     Traced {
         states: rows.iter().map(|row| row.next).collect(),

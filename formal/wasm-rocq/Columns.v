@@ -404,39 +404,38 @@ Definition COL_HOST_EVENT_SLOT_DESCRIPTOR : nat := 451%nat.
 Definition COL_HOST_EVENT_SLOT_KIND : nat := 452%nat.
 Definition COL_HOST_EVENT_SLOT_ARG : nat := 453%nat.
 Definition COL_HOST_EVENT_SLOT_VARIANT : nat := 454%nat.
-Definition COL_HOST_EVENT_SLOT_TYPE_OR_INPUT : nat := 455%nat.
-Definition COL_HOST_EVENT_SLOT_PAYLOAD : nat := 456%nat.
-Definition COL_HOST_EVENT_INITIAL_SCHEDULE_COUNT : nat := 457%nat.
-Definition COL_HOST_EVENT_BASE : nat := 458%nat.
-Definition COL_HOST_EVENT_EXIT_SCHEDULE_COUNT : nat := 459%nat.
-Definition COL_GATHER_LOCAL_WRITE : nat := 460%nat.
-Definition COL_GATHER_LOCAL_WRITE_LO : nat := 461%nat.
-Definition COL_HOST_EVENT_EXIT_LATCH : nat := 462%nat.
-Definition COL_TURN_BOUNDARY : nat := 463%nat.
-Definition COL_CI_HOST_CALL : nat := 464%nat.
-Definition ABSORB : nat := 465%nat.
-Definition ABSORB_PREVIOUS : list nat := [466%nat; 467%nat; 468%nat; 469%nat].
-Definition ABSORB_OUTPUT : list nat := [470%nat; 471%nat; 472%nat; 473%nat].
-Definition ABSORB_PERMUTATION : list nat := seq 474%nat 712%nat.
-Definition GATHER_WORD_POSITION : list nat := [1186%nat; 1187%nat; 1188%nat; 1189%nat; 1190%nat; 1191%nat; 1192%nat; 1193%nat].
-Definition GATHER_KIND : list nat := [1194%nat; 1195%nat; 1196%nat; 1197%nat; 1198%nat; 1199%nat; 1200%nat; 1201%nat; 1202%nat; 1203%nat].
-Definition GARG_VAL : nat := 1204%nat.
-Definition GOUT_VAL : nat := 1205%nat.
-Definition GSLOT_VALUE : nat := 1206%nat.
-Definition GK2_HI : nat := 1207%nat.
-Definition GHC_PARAMS : nat := 1208%nat.
-Definition G_ADVICE : nat := 1209%nat.
-Definition GMEM_LOCAL : nat := 1210%nat.
-Definition GMEM_OUTPUT : nat := 1211%nat.
-Definition GMEM_BYTE : nat := 1212%nat.
-Definition GMEM_HALF : nat := 1213%nat.
-Definition TURN_SCHEDULE_COUNT_INV : nat := 1214%nat.
-Definition OBJECT_ROOT_LANE : list nat := [1215%nat; 1216%nat; 1217%nat; 1218%nat].
-Definition OBJECT_SAVED_LANE : list nat := [1219%nat; 1220%nat; 1221%nat; 1222%nat].
-Definition RANGE_BITS : list nat := seq 1223%nat 2192%nat.
+Definition COL_HOST_EVENT_SLOT_PAYLOAD : nat := 455%nat.
+Definition COL_HOST_EVENT_INITIAL_SCHEDULE_COUNT : nat := 456%nat.
+Definition COL_HOST_EVENT_BASE : nat := 457%nat.
+Definition COL_HOST_EVENT_EXIT_SCHEDULE_COUNT : nat := 458%nat.
+Definition COL_GATHER_LOCAL_WRITE : nat := 459%nat.
+Definition COL_GATHER_LOCAL_WRITE_LO : nat := 460%nat.
+Definition COL_HOST_EVENT_EXIT_LATCH : nat := 461%nat.
+Definition COL_TURN_BOUNDARY : nat := 462%nat.
+Definition COL_CI_HOST_CALL : nat := 463%nat.
+Definition ABSORB : nat := 464%nat.
+Definition ABSORB_PREVIOUS : list nat := [465%nat; 466%nat; 467%nat; 468%nat].
+Definition ABSORB_OUTPUT : list nat := [469%nat; 470%nat; 471%nat; 472%nat].
+Definition ABSORB_PERMUTATION : list nat := seq 473%nat 712%nat.
+Definition GATHER_WORD_POSITION : list nat := [1185%nat; 1186%nat; 1187%nat; 1188%nat; 1189%nat; 1190%nat; 1191%nat; 1192%nat].
+Definition GATHER_KIND : list nat := [1193%nat; 1194%nat; 1195%nat; 1196%nat; 1197%nat; 1198%nat; 1199%nat; 1200%nat; 1201%nat; 1202%nat].
+Definition GARG_VAL : nat := 1203%nat.
+Definition GOUT_VAL : nat := 1204%nat.
+Definition GSLOT_VALUE : nat := 1205%nat.
+Definition GK2_HI : nat := 1206%nat.
+Definition GHC_PARAMS : nat := 1207%nat.
+Definition G_ADVICE : nat := 1208%nat.
+Definition GMEM_LOCAL : nat := 1209%nat.
+Definition GMEM_OUTPUT : nat := 1210%nat.
+Definition GMEM_BYTE : nat := 1211%nat.
+Definition GMEM_HALF : nat := 1212%nat.
+Definition TURN_SCHEDULE_COUNT_INV : nat := 1213%nat.
+Definition OBJECT_ROOT_LANE : list nat := [1214%nat; 1215%nat; 1216%nat; 1217%nat].
+Definition OBJECT_SAVED_LANE : list nat := [1218%nat; 1219%nat; 1220%nat; 1221%nat].
+Definition RANGE_BITS : list nat := seq 1222%nat 2184%nat.
 
-Definition namedColumnCount : nat := 465%nat.
-Definition columnCount : nat := 3415%nat.
+Definition namedColumnCount : nat := 464%nat.
+Definition columnCount : nat := 3406%nat.
 
 Definition families : list Family :=
   [(0%nat, 1%nat, Field);
@@ -838,36 +837,35 @@ Definition families : list Family :=
    (452%nat, 1%nat, (Bits 5%nat));
    (453%nat, 1%nat, (Bits 8%nat));
    (454%nat, 1%nat, (Bits 4%nat));
-   (455%nat, 1%nat, Byte);
+   (455%nat, 1%nat, Field);
    (456%nat, 1%nat, Field);
-   (457%nat, 1%nat, Field);
-   (458%nat, 1%nat, MemoryRepairable);
-   (459%nat, 1%nat, Field);
+   (457%nat, 1%nat, MemoryRepairable);
+   (458%nat, 1%nat, Field);
+   (459%nat, 1%nat, Boolean);
    (460%nat, 1%nat, Boolean);
    (461%nat, 1%nat, Boolean);
    (462%nat, 1%nat, Boolean);
    (463%nat, 1%nat, Boolean);
    (464%nat, 1%nat, Boolean);
-   (465%nat, 1%nat, Boolean);
-   (466%nat, 4%nat, Field);
-   (470%nat, 4%nat, Field);
-   (474%nat, 712%nat, Field);
-   (1186%nat, 8%nat, Boolean);
-   (1194%nat, 10%nat, Boolean);
+   (465%nat, 4%nat, Field);
+   (469%nat, 4%nat, Field);
+   (473%nat, 712%nat, Field);
+   (1185%nat, 8%nat, Boolean);
+   (1193%nat, 10%nat, Boolean);
+   (1203%nat, 1%nat, Field);
    (1204%nat, 1%nat, Field);
    (1205%nat, 1%nat, Field);
-   (1206%nat, 1%nat, Field);
-   (1207%nat, 1%nat, Boolean);
-   (1208%nat, 1%nat, Field);
+   (1206%nat, 1%nat, Boolean);
+   (1207%nat, 1%nat, Field);
+   (1208%nat, 1%nat, Boolean);
    (1209%nat, 1%nat, Boolean);
    (1210%nat, 1%nat, Boolean);
    (1211%nat, 1%nat, Boolean);
    (1212%nat, 1%nat, Boolean);
-   (1213%nat, 1%nat, Boolean);
-   (1214%nat, 1%nat, Field);
-   (1215%nat, 4%nat, Boolean);
-   (1219%nat, 4%nat, Boolean);
-   (1223%nat, 2192%nat, Boolean)].
+   (1213%nat, 1%nat, Field);
+   (1214%nat, 4%nat, Boolean);
+   (1218%nat, 4%nat, Boolean);
+   (1222%nat, 2184%nat, Boolean)].
 
 Definition rangeObligations : list (nat * Width) :=
   [(7%nat, (Implied 32%nat));
@@ -887,4 +885,4 @@ Definition rangeObligations : list (nat * Width) :=
    (386%nat, (Implied 32%nat))].
 
 Definition memoryRangeObligations : list nat :=
-  [24%nat; 46%nat; 53%nat; 156%nat; 157%nat; 158%nat; 164%nat; 195%nat; 352%nat; 376%nat; 377%nat; 378%nat; 385%nat; 458%nat].
+  [24%nat; 46%nat; 53%nat; 156%nat; 157%nat; 158%nat; 164%nat; 195%nat; 352%nat; 376%nat; 377%nat; 378%nat; 385%nat; 457%nat].

@@ -147,9 +147,6 @@ fn wasm_component_import_kernel_roundtrip_for_embedded_core_trace() {
     slots[1] = neo_wasm::host_event_bindings::SlotBinding::ResultElem {
         limb: neo_wasm::host_event_bindings::Limb::Lo,
     };
-    slots[2] = neo_wasm::host_event_bindings::SlotBinding::ResultElem {
-        limb: neo_wasm::host_event_bindings::Limb::Hi,
-    };
     let mut bindings = HostEventBindings::default();
     bindings.imports.insert(
         import_fref,
@@ -180,7 +177,8 @@ fn wasm_component_import_kernel_roundtrip_for_embedded_core_trace() {
         neo_wasm::audit_operation_witness(witness).expect("operation circuit");
     }
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     neo_wasm::memory_semantics::sanity_check_memory_rows(&layout, &witnesses, &preload).expect("memory semantics");
     common::check_native_event_hashes(&trace).expect("native event hashes");
 }

@@ -325,7 +325,9 @@ fn setup() -> Setup {
         .unwrap()
         .opaque(SCHEMA, payload)
         .unwrap()
-        .result()
+        .result_i32()
+        .unwrap()
+        .constant_i32(0)
         .unwrap();
     let call = call
         .constant_i32(100)
@@ -568,7 +570,8 @@ fn internally_consistent_trace_fails_a_different_schema_rom() {
         .validate_against_program(&original.artifacts.tables)
         .unwrap();
     let mut preload = neo_wasm::preload_from_program_artifacts(&original.artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &original.artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &original.artifacts)
+        .expect("host-event tables");
     let rows: Vec<_> = original
         .trace
         .iter()

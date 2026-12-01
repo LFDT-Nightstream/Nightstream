@@ -244,7 +244,8 @@ fn host_event_exit_events_remain_attributed_to_the_export_after_a_guest_tail_cal
 
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component).expect("program artifacts");
     let mut preload = neo_wasm::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let witnesses: Vec<_> = trace
         .iter()
         .map(|row| build_witness_vector(row).unwrap())

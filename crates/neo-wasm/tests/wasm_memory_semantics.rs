@@ -27,7 +27,8 @@ fn witness_run(wat_src: &str) -> (Vec<neo_wasm::WasmVmStep>, Vec<Vec<F>>, WasmMe
         &mut preload,
         &neo_wasm::host_event_bindings::HostEventBindings::import_free(export_fref),
         &artifacts,
-    );
+    )
+    .expect("host-event tables");
     (trace, witnesses, preload)
 }
 

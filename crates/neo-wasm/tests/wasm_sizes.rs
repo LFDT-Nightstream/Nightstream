@@ -59,7 +59,8 @@ fn run_of(wat: &str) -> (WasmMemoryPreload, WasmStepState, Vec<WasmVmStep>) {
         &mut preload,
         &HostEventBindings::import_free(u32::try_from(export_fref).unwrap()),
         &checked.artifacts,
-    );
+    )
+    .expect("host-event tables");
     (
         preload,
         top_level_initial_state(tables, entry_pc).unwrap(),
@@ -120,7 +121,7 @@ fn small_holds_128_blocks_of_distinct_u32_literals() {
             },
         );
         let mut preload = WasmMemoryPreload::default();
-        preload_host_event_tables(&mut preload, &bindings, &checked.artifacts);
+        preload_host_event_tables(&mut preload, &bindings, &checked.artifacts).expect("host-event tables");
         let limits = WasmLimits::of(&[&preload], &[]).unwrap();
         assert_eq!(WasmSize::smallest(&limits, 1), Some(expected));
     }

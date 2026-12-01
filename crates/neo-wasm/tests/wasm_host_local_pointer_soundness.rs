@@ -158,7 +158,8 @@ fn high_i64_local_pointer_cannot_authorize_memory_write() {
     let expected_chain = fold_event_blocks(CommChainState::default(), &[expected_words]).canonical_u64();
     assert_eq!(forged.last().expect("last row").state_after.comm_chain, expected_chain);
     let mut preload = preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &selected, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &selected, &artifacts)
+        .expect("host-event tables");
     let layout = neo_wasm::relation_layout::build_wasm_relation_layout();
     let rejection = neo_wasm::memory_semantics::sanity_check_memory_rows(layout, &witnesses, &preload);
     assert!(

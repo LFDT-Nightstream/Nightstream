@@ -43,7 +43,8 @@ fn rejects_forged_replacement(run: &common::CheckedWasmRun, i: usize) {
             run.trace[0].state_before.host_events.turn_export_fref,
         ),
         &run.artifacts,
-    );
+    )
+    .expect("host-event tables");
     neo_wasm::sanity_check_memory_rows(build_wasm_relation_layout(), &run.witnesses, &preload).unwrap();
     for prior in [COL_STACK_READ_VALUE_LO[0], COL_STACK_READ_VALUE_HI[0]] {
         let mut rows = run.witnesses.clone();

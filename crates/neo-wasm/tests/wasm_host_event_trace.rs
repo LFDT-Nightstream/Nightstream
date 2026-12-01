@@ -30,10 +30,7 @@ fn test_bindings(mul_fref: u32, sink_fref: u32) -> HostEventBindings {
                 EventBlock::op(MUL_ARGS_TAG, slots(&[(0, arg(0, Limb::Lo)), (1, arg(1, Limb::Lo))])),
                 EventBlock::op(
                     MUL_RESULT_TAG,
-                    slots(&[
-                        (0, SlotBinding::ResultElem { limb: Limb::Lo }),
-                        (1, SlotBinding::ResultElem { limb: Limb::Hi }),
-                    ]),
+                    slots(&[(0, SlotBinding::ResultElem { limb: Limb::Lo })]),
                 ),
             ],
             input_count: 0,
@@ -137,7 +134,8 @@ fn host_event_trace_from(initial_comm_chain: neo_wasm::CommChainState) -> Vec<Wa
     let component_bytes = wat::parse_str(mul_sink_component_wat()).expect("component wat");
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let witness_rows: Vec<Vec<neo_math::F>> = trace
         .iter()
         .map(|row| build_witness_vector(row).unwrap())
@@ -230,7 +228,8 @@ fn i64_result_lane_writes() {
     common::ccs_check_trace(&trace);
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let witness_rows: Vec<Vec<neo_math::F>> = trace
         .iter()
         .map(|row| build_witness_vector(row).unwrap())
@@ -307,7 +306,6 @@ fn advice_import_pushes_without_absorbing() {
     let mut bindings = HostEventBindings::default();
     let mut advice_block = [SlotBinding::Const(0); 8];
     advice_block[0] = SlotBinding::ResultElem { limb: Limb::Lo };
-    advice_block[1] = SlotBinding::ResultElem { limb: Limb::Hi };
     bindings.imports.insert(
         frefs[0],
         ImportTemplate {
@@ -336,7 +334,8 @@ fn advice_import_pushes_without_absorbing() {
     let component_bytes = wat::parse_str(mul_sink_component_wat()).expect("component wat");
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let witness_rows: Vec<Vec<neo_math::F>> = trace
         .iter()
         .map(|row| build_witness_vector(row).unwrap())
@@ -513,7 +512,8 @@ fn memory_rows_reject_forged_rom_claim() {
     let component_bytes = wat::parse_str(mul_sink_component_wat()).expect("component wat");
     let artifacts = neo_wasm::extract_first_component_core_program_artifacts(&component_bytes).expect("artifacts");
     let mut preload = neo_wasm::memory_semantics::preload_from_program_artifacts(&artifacts);
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts);
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, &artifacts)
+        .expect("host-event tables");
     let witness_rows: Vec<Vec<neo_math::F>> = trace
         .iter()
         .map(|row| build_witness_vector(row).unwrap())
@@ -587,7 +587,8 @@ fn count_families_are_split_and_biased() {
         .insert(export_fref, neo_wasm::host_event_bindings::ExportTemplate::default());
 
     let mut preload = neo_wasm::memory_semantics::WasmMemoryPreload::default();
-    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, run.artifacts());
+    neo_wasm::memory_semantics::preload_host_event_tables(&mut preload, &bindings, run.artifacts())
+        .expect("host-event tables");
     let cell = |family: WasmMemoryId, fref: u32| {
         preload
             .entries()
@@ -636,7 +637,6 @@ fn packed_slot_descriptor_binds_each_decoded_field() {
         COL_HOST_EVENT_SLOT_ARG,
         COL_HOST_EVENT_SLOT_VARIANT,
         COL_HOST_EVENT_SLOT_DESCRIPTOR,
-        COL_HOST_EVENT_SLOT_TYPE_OR_INPUT,
     ] {
         let mut forged = witness.clone();
         forged[column] += F::ONE;
@@ -645,7 +645,6 @@ fn packed_slot_descriptor_binds_each_decoded_field() {
     for (low, high, radix) in [
         (COL_HOST_EVENT_SLOT_KIND, COL_HOST_EVENT_SLOT_ARG, 32),
         (COL_HOST_EVENT_SLOT_ARG, COL_HOST_EVENT_SLOT_VARIANT, 256),
-        (COL_HOST_EVENT_SLOT_VARIANT, COL_HOST_EVENT_SLOT_TYPE_OR_INPUT, 16),
     ] {
         let mut forged = witness.clone();
         forged[low] += F::from_u64(radix);

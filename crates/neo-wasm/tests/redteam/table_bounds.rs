@@ -64,7 +64,8 @@ fn table_access_past_declared_size_is_rejected_by_public_verifier() {
             &mut small_preload,
             &HostEventBindings::import_free(u32::try_from(export_fref).unwrap()),
             &artifacts,
-        );
+        )
+        .expect("host-event tables");
         let small_program = app.program(&small_preload).unwrap();
         let circuit = Circuit::compile(geometry, app.clone()).unwrap();
         let prover = circuit.prover(nightstream::Engine::Optimized, 109).unwrap();
@@ -194,7 +195,8 @@ fn fixed_small_size_rejects_table_get_past_declared_size() {
         &mut preload,
         &HostEventBindings::import_free(u32::try_from(export_fref).unwrap()),
         &artifacts,
-    );
+    )
+    .expect("host-event tables");
     let size = neo_wasm::nebula::WasmSize::Small;
     let app = size.application().unwrap();
     let program = app.program(&preload).unwrap();

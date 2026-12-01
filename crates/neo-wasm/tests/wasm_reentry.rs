@@ -44,7 +44,6 @@ fn bindings() -> HostEventBindings {
                     byte_offset: 0,
                 },
                 ResultElem { limb: Limb::Lo },
-                ResultElem { limb: Limb::Hi },
             ])]),
             input_count: 1,
         },
@@ -81,7 +80,6 @@ fn split_templates_separate_phases_and_preserve_slot_order() {
         ImportTemplate {
             return_events: Some(vec![event(&[
                 ResultElem { limb: Limb::Lo },
-                ResultElem { limb: Limb::Hi },
                 MemoryWrite32 {
                     input: 0,
                     base: MemoryBase::Arg(0),
@@ -138,7 +136,6 @@ fn scalar_import(call: u32, ret: u32) -> ImportTemplate {
         return_events: Some(vec![event(&[
             SlotBinding::Const(ret),
             SlotBinding::ResultElem { limb: Limb::Lo },
-            SlotBinding::ResultElem { limb: Limb::Hi },
         ])]),
         input_count: 0,
     }
@@ -483,7 +480,8 @@ fn split_import_preserves_caller_arguments_across_callbacks() {
             &mut preload,
             &captured.artifacts().host_event_bindings,
             captured.artifacts(),
-        );
+        )
+        .expect("host-event tables");
         if callbacks != 0 {
             let nested_exit = trace[resume].state_before;
             assert!(nested_exit.activation_finished);

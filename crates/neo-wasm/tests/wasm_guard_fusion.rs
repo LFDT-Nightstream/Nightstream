@@ -17,7 +17,7 @@ fn host_public_proof(per_step: usize) {
         .next_power_of_two();
     let inputs = step_inputs(&setup.trace, n, per_step).unwrap();
     let mut preload = neo_wasm::preload_from_program_artifacts(&artifacts);
-    preload_host_event_tables(&mut preload, &setup.bindings, &artifacts);
+    preload_host_event_tables(&mut preload, &setup.bindings, &artifacts).expect("host-event tables");
     let witnesses = step_inputs(&setup.trace, n * per_step.get(), NonZeroUsize::MIN)
         .unwrap()
         .into_iter()

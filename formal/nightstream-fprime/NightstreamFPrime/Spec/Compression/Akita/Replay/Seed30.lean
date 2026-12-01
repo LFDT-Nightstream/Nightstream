@@ -523,21 +523,28 @@ variable {r : Key30.Row}
 def seedFlat30 (seed : ByteArray) : Fin (2048 * Setup.pageSize) → Zq :=
   paged (seedStreams seed 2048)
 
+/-- The setup prefix of level 1 and the table of the setup prefix of `2^23` elements for the seed
+are those for the expansion of the seed as the setup array. -/
+theorem setup30_expanded (member : r ∈ Key30.rows) (pub : Public) {wide : Array Fq}
+    (found : Setup.expand pub.seed (2048 * Setup.pageSize) = some wide) :
+    setup30 r (pub.withArray wide) 1 = setup30 r pub.sealed 1 ∧
+      flat30 (pub.withArray wide) = flat30 pub.sealed := by
+  have pages : 2 ^ Key30.setupVars = 2048 * Setup.pageSize := by decide
+  constructor
+  · unfold setup30
+    rw [fold30_reach r member 1, show reach30 1 = 512 * Setup.pageSize from by decide,
+      setupFor_expanded pub (by decide) (by decide) found]
+    rfl
+  · unfold flat30
+    rw [pages, setupFor_expanded pub (le_refl 2048) (by decide) found]
+    rfl
+
 /-- `Registered30` for the seed is `Registered30` for the expansion of the seed as the setup
 array. -/
 theorem registered30_expanded (member : r ∈ Key30.rows) (pub : Public) {wide : Array Fq}
     (found : Setup.expand pub.seed (2048 * Setup.pageSize) = some wide)
     (registered : Registered30 r pub.sealed) : Registered30 r (pub.withArray wide) := by
-  have pages : 2 ^ Key30.setupVars = 2048 * Setup.pageSize := by decide
-  have one : setup30 r (pub.withArray wide) 1 = setup30 r pub.sealed 1 := by
-    unfold setup30
-    rw [fold30_reach r member 1, show reach30 1 = 512 * Setup.pageSize from by decide,
-      setupFor_expanded pub (by decide) (by decide) found]
-    rfl
-  have flat : flat30 (pub.withArray wide) = flat30 pub.sealed := by
-    unfold flat30
-    rw [pages, setupFor_expanded pub (le_refl 2048) (by decide) found]
-    rfl
+  obtain ⟨one, flat⟩ := setup30_expanded member pub found
   unfold Registered30
   rw [one, flat]
   exact registered

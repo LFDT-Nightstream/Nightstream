@@ -33,6 +33,12 @@ section 9; `SECURITY_MODEL.md` adversary 6 and trust item 7). The bounds for a f
   the event of the two bounds is an event of `Spec.Compression.Akita.Replay.verifyProof`, which
   reads the seed. The streams of one seed are fixed words, and they are uniform only by `[KECCAK]`:
   Lean has no ideal model of the stream function, so no claim has a bound for one seed.
+- `key30_key_check` and `key30_final_check` have one premise on the verification key: the closed
+  Boolean `Spec.Compression.Akita.Replay.keyCheck30` of the seed and of the setup rows of the key is
+  true. `key30_key_check` gives the setup premises of the claims for `key30.aks` from it, for each
+  row. The run `tests/AkitaKey30Run.lean` executes the Boolean on
+  `crates/ns-compress/artifacts/key30.vk`: it is true there. An executed run is a test, so the
+  premise `check` is open.
 - The adversary of `key30_final_bytes_paged_real` is sequential, and the adversary of
   `key30_final_interleaved_paged` queries its oracles in any order. Its session is the answer of a
   uniform oracle (`Export.BoundedDepth.FinalKey30.sessionOf`), the reading of `[SPONGE]` under
@@ -599,5 +605,63 @@ theorem key30_final_seed
           proof = .verdict .accept) :=
   FinalKey30.final_event_seed setup packageWidths step control shape member blocks commitments head
     base layout found registered size canonical session point₀ point fs hash proof
+
+/-- The setup premises of the claims for `crates/ns-compress/artifacts/key30.aks` from one closed
+Boolean on the verification key, for each row `r` of the file (Akita Lemma 9.1 with the honest
+commitment algorithm of Section 4.5, and Section 4.3 with (35) and (36), ePrint 2026/1983, revision
+of 2026-11-23). `check`: `Replay.keyCheck30` is true for the seed and the setup rows of the key. The
+Boolean expands the seed to `2^23` elements, commits to them with the Lean algorithm, and compares
+the 32 words of the payload with the setup rows. `Replay.keyCheck30_iff` states that it is true
+exactly when the seed expands, the setup rows satisfy `Replay.Registered30` for the seed, and they
+are 32 canonical words, so `check` has no other condition. The results: the seed expands to `wide`
+(the premise `found`), and `Replay.KeyFacts30` holds for the public input that reads its setup from
+the seed (`base.sealed`) and for the public input with `wide` as its setup array. `KeyFacts30` has
+the premises `registered`, `size`, `canonical`, `terminalSetup` and `expanded` of the claims. One
+Boolean gives the facts for the two rows. `check` is a premise: the kernel does not evaluate the
+Boolean, and the executed run `tests/AkitaKey30Run.lean` evaluates it on
+`crates/ns-compress/artifacts/key30.vk`. -/
+theorem key30_key_check
+    {r : Akita.Key30.Row}
+    (member : r ∈ Akita.Key30.rows)
+    (base : Akita.Replay.Public)
+    {zMax rice : ℕ}
+    (layout : base.layout = Akita.Replay.layout30 r zMax rice)
+    (check : Akita.Replay.keyCheck30 base.seed base.setupRows = true) :
+    ∃ wide, Akita.Replay.Setup.expand base.seed (2 ^ Akita.Key30.setupVars) = some wide ∧
+      Akita.Replay.KeyFacts30 r base.sealed ∧ Akita.Replay.KeyFacts30 r (base.withArray wide) :=
+  Akita.Replay.registered30_of_check member base layout check
+
+/-- `key30_final_seed` for a verification key that passes the check `Replay.keyCheck30` (`check`), in
+place of the four premises `found`, `registered`, `size` and `canonical`: the byte verifier
+`Replay.verifyOpen` of `key30_final_bytes_paged_real` and `key30_final_interleaved_paged`, at the
+SHAKE256 page streams of the seed of the fixed public input `base`, is `Replay.verifyProof`, which
+reads the seed, for each session function, each transcript `point` and each proof. The setup of the
+two experiments at these streams is the same on the two sides, so the checks before the batching
+root are the same checks, and the events of the two bounds are events of `Replay.verifyProof`. The
+statement has no probability: the streams of one seed are fixed words, and they are uniform only by
+`[KECCAK]`. The other limits are those of `key30_final_seed`. -/
+theorem key30_final_check
+    {r : Akita.Key30.Row}
+    (member : r ∈ Akita.Key30.rows)
+    (base : Akita.Replay.Public)
+    {Reply : Type}
+    {total L B C S D : ℕ}
+    {zMax rice : ℕ}
+    (layout : base.layout = Akita.Replay.layout30 r zMax rice)
+    (check : Akita.Replay.keyCheck30 base.seed base.setupRows = true)
+    (session : Akita.Extract.Prefix (Akita.Key30.Wire r K) Reply total → ByteArray)
+    (root : ℕ)
+    (point : Akita.Extract.Prefix (Akita.Key30.Wire r K) Reply total)
+    (fs : Akita.Replay.Sponge.Base L B C → Akita.Replay.Sponge.Y S C)
+    (hash : Akita.Replay.Sponge.Str D → Akita.Replay.Bytes 32)
+    (proof : ByteArray) :
+    Akita.Replay.verifyOpen
+        ((@Akita.Replay.pubOf30 K _ _ FinalCommon.instDegree2K r
+          (base.withSetup r (Akita.Replay.seedFlat30 base.seed)) _ _ session root
+          point).withOracles fs hash) proof =
+      Akita.Replay.verifyProof
+        ((@Akita.Replay.pubOf30 K _ _ FinalCommon.instDegree2K r base _ _ session root
+          point).withOracles fs hash) proof :=
+  FinalKey30.final_verify_check member base layout session root point fs hash proof check
 
 end NightstreamFPrime.Claims.AkitaSeed30

@@ -9,9 +9,11 @@ each coefficient of `a_c` multiplies all of them in one product of natural numbe
   `digit_sum` recovers each digit below `2^96`.
 - `Kron.kron` is `Σ_c Σ_{i<d} a_{c,i}·pack(z_c)·2^{96·i}`, the digits of the full negacyclic
   convolution before the wrap (`kron_eq`).
-- `Poly.dotSmall` takes the positive and the negative parts of `z`, reads the digits `k` and
-  `k + d` and wraps. `toRq_dotSmall`: for `W·d ≤ 2^16` and `|z| ≤ 2^15` each digit is below
-  `2^96`, and the result is `Σ_c toRq(a_c)·toRq(z_c)`. -/
+  `kron_packed`: it is a sum of `W` products of packed numbers.
+- `Poly.wrap` reads the digits `k` and `k + d` of the numbers of two parts of `v`, and wraps.
+  `toZq_wrap`: for `v = plus − minus` with parts of at most `Z`, and `W·d·Z ≤ 2^31`, each digit is
+  below `2^96`, and the result is coefficient `k` of `Σ_c toRq(a_c)·v_c`. `Poly.dotSmall` takes the
+  positive and the negative parts of `z`, and `toRq_dotSmall` is its sum. -/
 
 set_option autoImplicit false
 
@@ -28,6 +30,14 @@ def pack (f : ℕ → ℕ) : ℕ → ℕ
   | n + 1 => f 0 + base * pack (fun i => f (i + 1)) n
 
 def digit (x s : ℕ) : ℕ := x / base ^ s % base
+
+def digitFast (x s : ℕ) : ℕ := (x >>> (96 * s)) % base
+
+@[csimp] theorem digit_eq_digitFast : @digit = @digitFast := by
+  funext x s
+  unfold digit digitFast
+  rw [Nat.shiftRight_eq_div_pow, pow_mul]
+  rfl
 
 /-- `Σ_{i<n} f i`. -/
 def sumNat (f : ℕ → ℕ) : ℕ → ℕ
@@ -134,11 +144,29 @@ theorem kron_eq (d W : ℕ) (a : ℕ → Array Fq) (z : ℕ → ℕ → ℕ) :
   conv_rhs => rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i member => inner c i (Finset.mem_range.mp member)
 
+/-- `kron` is a sum of products of packed numbers. -/
+theorem kron_packed (d W : ℕ) (a : ℕ → Array Fq) (z : ℕ → ℕ → ℕ) :
+    kron d W a z = ∑ c ∈ Finset.range W,
+      packFast (fun i => (Poly.get (a c) i).word.toNat) d 0 * packFast (z c) d 0 := by
+  unfold kron
+  rw [sumNat_eq]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [sumNat_eq, packFast_eq (fun i => (Poly.get (a c) i).word.toNat) d 0, mul_zero, add_zero,
+    Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Nat.shiftLeft_eq, show base ^ i = 2 ^ (96 * i) by rw [base, ← pow_mul]]
+  ring
+
 end Kron
 
 namespace Poly
 
 open Kron
+
+/-- Word `k` of `Σ_{c<W} a_c·v_c` in `R_{q,d}` from the numbers `kron` of two parts of `v`, for
+`v = plus − minus`. -/
+def wrap (d plus minus k : ℕ) : Fq :=
+  Fq.ofInt ((digit plus k : ℤ) - digit minus k - digit plus (k + d) + digit minus (k + d))
 
 /-- `Σ_{c<W} a_c·z_c` in `R_{q,d}` for the integer coefficients `z c j` (`j < d`). -/
 def dotSmall (d W : ℕ) (a : ℕ → Array Fq) (z : ℕ → ℕ → ℤ) : Array Fq :=
@@ -147,74 +175,60 @@ def dotSmall (d W : ℕ) (a : ℕ → Array Fq) (z : ℕ → ℕ → ℤ) : Arra
   ofFn d fun k => Fq.ofInt ((digit plus k : ℤ) - digit minus k - digit plus (k + d) +
     digit minus (k + d))
 
-theorem conv_lt {d W : ℕ} (bound : W * d ≤ 2 ^ 16) (a z : ℕ → ℕ → ℕ)
-    (word : ∀ c i, a c i < 2 ^ 64) (small : ∀ c j, z c j ≤ 2 ^ 15) (s : ℕ) :
+theorem conv_lt {d W Z : ℕ} (bound : W * d * Z ≤ 2 ^ 31) (a z : ℕ → ℕ → ℕ)
+    (word : ∀ c i, a c i < 2 ^ 64) (small : ∀ c j, z c j ≤ Z) (s : ℕ) :
     conv d W a z s < base := by
-  have each : ∀ c i, a c i * (if i ≤ s ∧ s - i < d then z c (s - i) else 0) ≤ 2 ^ 64 * 2 ^ 15 :=
+  have each : ∀ c i, a c i * (if i ≤ s ∧ s - i < d then z c (s - i) else 0) ≤ 2 ^ 64 * Z :=
     fun c i => Nat.mul_le_mul (word c i).le (by split <;> [exact small _ _; exact Nat.zero_le _])
   have inner : ∀ c, ∑ i ∈ Finset.range d,
-      a c i * (if i ≤ s ∧ s - i < d then z c (s - i) else 0) ≤ d * (2 ^ 64 * 2 ^ 15) := fun c => by
+      a c i * (if i ≤ s ∧ s - i < d then z c (s - i) else 0) ≤ d * (2 ^ 64 * Z) := fun c => by
     have bounded := Finset.sum_le_card_nsmul (Finset.range d) _ _ fun i _ => each c i
     simpa using bounded
-  have total : conv d W a z s ≤ W * (d * (2 ^ 64 * 2 ^ 15)) := by
+  have total : conv d W a z s ≤ W * (d * (2 ^ 64 * Z)) := by
     have bounded := Finset.sum_le_card_nsmul (Finset.range W) _ _ fun c _ => inner c
     simpa [conv] using bounded
-  calc conv d W a z s ≤ W * (d * (2 ^ 64 * 2 ^ 15)) := total
-    _ = W * d * 2 ^ 79 := by ring
-    _ ≤ 2 ^ 16 * 2 ^ 79 := Nat.mul_le_mul_right _ bound
+  calc conv d W a z s ≤ W * (d * (2 ^ 64 * Z)) := total
+    _ = W * d * Z * 2 ^ 64 := by ring
+    _ ≤ 2 ^ 31 * 2 ^ 64 := Nat.mul_le_mul_right _ bound
     _ < base := by decide
 
 variable {d : ℕ} [NeZero d]
 
-theorem toRq_dotSmall {W : ℕ} (bound : W * d ≤ 2 ^ 16) (a : ℕ → Array Fq) (z : ℕ → ℕ → ℤ)
-    (small : ∀ c j, (z c j).natAbs ≤ 2 ^ 15) :
-    toRq d (dotSmall d W a z) =
-      ∑ c ∈ Finset.range W, toRq d (a c) * toRq d (ofFn d fun j => Fq.ofInt (z c j)) := by
-  refine ext_coeff fun k smallK => ?_
-  rw [coeff_toRq _ smallK]
-  dsimp only [dotSmall]
+theorem toZq_wrap {W Z : ℕ} (bound : W * d * Z ≤ 2 ^ 31) (a : ℕ → Array Fq) (P M : ℕ → ℕ → ℕ)
+    (plusSmall : ∀ c j, P c j ≤ Z) (minusSmall : ∀ c j, M c j ≤ Z) (v : ℕ → Rq d)
+    (parts : ∀ c < W, ∀ j < d, coeff (v c) j = ((P c j - M c j : ℤ) : Zq)) {k : ℕ}
+    (smallK : k < d) :
+    (wrap d (kron d W a P) (kron d W a M) k).toZq =
+      coeff (∑ c ∈ Finset.range W, toRq d (a c) * v c) k := by
   set A : ℕ → ℕ → ℕ := fun c i => (get (a c) i).word.toNat with hA
-  set P : ℕ → ℕ → ℕ := fun c j => (z c j).toNat with hP
-  set M : ℕ → ℕ → ℕ := fun c j => (-z c j).toNat with hM
   have word : ∀ c i, A c i < 2 ^ 64 := fun c i => UInt64.toNat_lt _
-  have plusSmall : ∀ c j, P c j ≤ 2 ^ 15 := fun c j => by
-    have := small c j
-    simp only [hP]
-    omega
-  have minusSmall : ∀ c j, M c j ≤ 2 ^ 15 := fun c j => by
-    have := small c j
-    simp only [hM]
-    omega
-  have digitOf : ∀ (Z : ℕ → ℕ → ℕ), (∀ c j, Z c j ≤ 2 ^ 15) → ∀ s < 2 * d,
-      digit (kron d W a Z) s = conv d W A Z s := fun Z bounded s inside => by
+  have digitOf : ∀ (Z' : ℕ → ℕ → ℕ), (∀ c j, Z' c j ≤ Z) → ∀ s < 2 * d,
+      digit (kron d W a Z') s = conv d W A Z' s := fun Z' bounded s inside => by
     rw [kron_eq]
-    exact digit_sum _ _ (fun t _ => conv_lt bound A Z word bounded t) inside
-  rw [get_ofFn _ smallK, Fq.toZq_ofInt, digitOf P plusSmall k (by omega),
-    digitOf M minusSmall k (by omega), digitOf P plusSmall (k + d) (by omega),
-    digitOf M minusSmall (k + d) (by omega), coeff_sum]
+    exact digit_sum _ _ (fun t _ => conv_lt bound A Z' word bounded t) inside
+  unfold wrap
+  rw [Fq.toZq_ofInt, digitOf P plusSmall k (by omega), digitOf M minusSmall k (by omega),
+    digitOf P plusSmall (k + d) (by omega), digitOf M minusSmall (k + d) (by omega), coeff_sum]
   have term : ∀ c i, i < d →
       ((A c i * (if i ≤ k ∧ k - i < d then P c (k - i) else 0) : ℕ) : ℤ) -
         (A c i * (if i ≤ k ∧ k - i < d then M c (k - i) else 0) : ℕ) -
         (A c i * (if i ≤ k + d ∧ k + d - i < d then P c (k + d - i) else 0) : ℕ) +
         (A c i * (if i ≤ k + d ∧ k + d - i < d then M c (k + d - i) else 0) : ℕ) =
-      (A c i : ℤ) * (if k < i then -z c (d + k - i) else z c (k - i)) := fun c i inside => by
-    have parts (n : ℤ) : (n.toNat : ℤ) - ((-n).toNat : ℤ) = n := by omega
+      (A c i : ℤ) * (if k < i then -(P c (d + k - i) - M c (d + k - i) : ℤ)
+        else (P c (k - i) - M c (k - i) : ℤ)) := fun c i inside => by
     by_cases low : k < i
     · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left ⟨by omega, by omega⟩,
         ite_eq_left ⟨by omega, by omega⟩, ite_eq_left low, show k + d - i = d + k - i by omega]
-      have value := parts (z c (d + k - i))
-      simp only [hP, hM]
       push_cast
-      linear_combination (-(A c i : ℤ)) * value
+      ring
     · rw [ite_eq_left ⟨by omega, by omega⟩, ite_eq_left ⟨by omega, by omega⟩,
         ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right low]
-      have value := parts (z c (k - i))
-      simp only [hP, hM]
       push_cast
-      linear_combination (A c i : ℤ) * value
+      ring
   have total : ((conv d W A P k : ℕ) : ℤ) - (conv d W A M k : ℕ) - (conv d W A P (k + d) : ℕ) +
       (conv d W A M (k + d) : ℕ) = ∑ c ∈ Finset.range W, ∑ i ∈ Finset.range d,
-        (A c i : ℤ) * (if k < i then -z c (d + k - i) else z c (k - i)) := by
+        (A c i : ℤ) * (if k < i then -(P c (d + k - i) - M c (d + k - i) : ℤ)
+          else (P c (k - i) - M c (k - i) : ℤ)) := by
     unfold conv
     push_cast
     rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
@@ -226,8 +240,12 @@ theorem toRq_dotSmall {W : ℕ} (bound : W * d ≤ 2 ^ 16) (a : ℕ → Array Fq
     exact value
   rw [total]
   push_cast
-  refine Finset.sum_congr rfl fun c _ => ?_
-  rw [← toRq_mul, coeff_toRq _ smallK, mul, get_ofFn _ smallK, toZq_sumFq]
+  refine Finset.sum_congr rfl fun c member => ?_
+  have dense : v c = toRq d (ofFn d fun j => Fq.ofInt (P c j - M c j)) :=
+    ext_coeff fun j inside => by
+      rw [coeff_toRq _ inside, get_ofFn _ inside, Fq.toZq_ofInt,
+        parts c (Finset.mem_range.mp member) j inside]
+  rw [dense, ← toRq_mul, coeff_toRq _ smallK, mul, get_ofFn _ smallK, toZq_sumFq]
   refine Finset.sum_congr rfl fun i member => ?_
   have inside := Finset.mem_range.mp member
   rw [Fq.toZq_mul]
@@ -235,7 +253,27 @@ theorem toRq_dotSmall {W : ℕ} (bound : W * d ≤ 2 ^ 16) (a : ℕ → Array Fq
   rw [← wordCast]
   by_cases low : k < i
   · rw [ite_eq_left low, ite_eq_left low, Fq.toZq_neg, get_ofFn _ (by omega), Fq.toZq_ofInt]
+    push_cast
+    rfl
   · rw [ite_eq_right low, ite_eq_right low, get_ofFn _ (by omega), Fq.toZq_ofInt]
+    push_cast
+    rfl
+
+theorem toRq_dotSmall {W : ℕ} (bound : W * d ≤ 2 ^ 16) (a : ℕ → Array Fq) (z : ℕ → ℕ → ℤ)
+    (small : ∀ c j, (z c j).natAbs ≤ 2 ^ 15) :
+    toRq d (dotSmall d W a z) =
+      ∑ c ∈ Finset.range W, toRq d (a c) * toRq d (ofFn d fun j => Fq.ofInt (z c j)) := by
+  refine ext_coeff fun k smallK => ?_
+  rw [coeff_toRq _ smallK, dotSmall, get_ofFn _ smallK]
+  refine toZq_wrap (Z := 2 ^ 15) (by omega) a _ _ (fun c j => ?_) (fun c j => ?_) _
+    (fun c _ j inside => ?_) smallK
+  · have := small c j
+    omega
+  · have := small c j
+    omega
+  · rw [coeff_toRq _ inside, get_ofFn _ inside, Fq.toZq_ofInt]
+    congr 1
+    omega
 
 end Poly
 

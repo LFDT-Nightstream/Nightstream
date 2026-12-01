@@ -1,5 +1,5 @@
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30Join
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Seed30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Commit30
 
 /-! The seed link of the joined bounds of the final verifier over
 `crates/ns-compress/artifacts/key30.aks` (`SPEC.md` Algorithm 10; Akita revision `d50f700`,
@@ -12,6 +12,8 @@ Lemma 9.1 and Theorem 10.46 with (210); `SECURITY_MODEL.md`, `[KECCAK]`; `Replay
   base public input.
 - `final_verify_seed`: the byte verifier of the joined experiments at the page streams of the seed
   is `verifyProof`, which reads the seed.
+- `final_verify_check`: the same from the one check `keyCheck30` of the verification key
+  (`Replay/Commit30.lean`).
 - `final_event_seed`: the event of the joined bounds of `FinalKey30Paged.lean` at the page streams
   of the seed is the event that the checks before the batching root pass, with the expansion of the
   seed as the setup array, and `verifyProof` accepts.
@@ -95,6 +97,18 @@ theorem final_verify_seed :
     canonical fs hash proof
   unfold Registered30 at registered ⊢
   exact registered
+
+omit found registered size canonical in
+include member layout in
+/-- `final_verify_seed` for a verification key that passes the check `keyCheck30`. -/
+theorem final_verify_check (check : Replay.keyCheck30 base.seed base.setupRows = true) :
+    Replay.verifyOpen ((pubOf30 r (base.withSetup r (Replay.seedFlat30 base.seed)) session s
+        point).withOracles fs hash) proof =
+      Replay.verifyProof ((pubOf30 r base session s point).withOracles fs hash) proof := by
+  obtain ⟨⟨wide, found⟩, registered, size, canonical⟩ :=
+    (Replay.keyCheck30_iff member base).mp check
+  exact final_verify_seed member base layout found registered size canonical session s point fs
+    hash proof
 
 end Verify
 

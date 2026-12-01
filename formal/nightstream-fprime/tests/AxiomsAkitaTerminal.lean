@@ -49,7 +49,10 @@ the decoder of `z` (`Replay/TerminalNorm.lean`), and the terminal operation of t
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Kron.digit_sum
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Kron.shift_sum
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Kron.kron_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Kron.digit_eq_digitFast
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Kron.kron_packed
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Poly.conv_lt
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Poly.toZq_wrap
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Poly.toRq_dotSmall
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.terminalRun_decode
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sumExt_into

@@ -9,9 +9,6 @@ Section 9 with (136) and Figure 4).
 - `OnPath.renonce`, `held_renonce`: after the search sets the nonce of the last message of a
   prefix, the prefix stays on the path, and a link that `Page.renonce` keeps holds on each
   transcript with the new prefix.
-- `offLink_extra`: `offLink` with one more datum of the last message (for `key30.aks` the
-  opening payload of the claim of level 1 at the points of the step, which the code sends in this
-  message).
 - `RootStepped` to `LastStepped` are the conditions with which the steps `rootStep` to `lastStep`
   pick their messages (the conclusions of `rootLink`, `offLink_extra`, `packLink`, `traceLink`,
   `terminalLink` and `terminal_admitted`), and `rootStep_spec` to `lastStep_spec` give them when
@@ -111,104 +108,6 @@ theorem held_renonce {first : Page Data F slots width cap}
     ⟨rest, shape.symm⟩
 
 end Renonce
-
-section Link
-
-open NightstreamFPrime.Spec.Checkpoint
-
-variable {E : Type} [Field E] [Fintype E]
-  {Slot : Type} [Fintype Slot] [Nonempty Slot] [FieldSlot Slot E]
-  [DecidableEq E] [Algebra Zq E] {Block : Type}
-  {Ring : Block → Type} {Stmt Brk Wit Wk Wire Coord : Type} [∀ b, Zero (Ring b)]
-  [Fintype Coord] [DecidableEq Coord] {total : ℕ}
-  {accept : Prefix Wire (Option Coord → Slot) total → Prop}
-  {table : Prefix Wire (Option Coord → Slot) total → Option Coord → Slot}
-  {T : Tier Block Ring Stmt Brk Wit Wk Wire Coord Slot (Option ((List E × E) × (List E × E))) Table}
-  {B : Batch (Fin 2)} {commits : Wire → (g : Fin 2) → (B.shape g).Payload}
-  {values : Wire → Fin 2 → E} {places : Wire → Fin 2 → List E}
-  {commit : Wire → (B.shape 1).Payload} {sendable : (M : Type) → M → Prop} {slots : ℕ}
-
-omit [DecidableEq E] [Fintype E] [FieldSlot Slot E] in
-/-- `offLink` with one more datum of the last message: a wire message can carry the datum `extra`
-too, and the last message has `want ρ r2` there, for the points `ρ_S`, `r_2` of the two claims of
-the next level (the opening payload of the claim of level 1, which the code sends in this
-message). -/
-theorem offLink_extra {μ ν : ℕ} {spots : Wire → (g : Fin 2) → Fin (![ν, μ] g) → E} {X : Type}
-    {extra : Wire → X} (want : List E → List E → X)
-    (spotted : ∀ wire, places wire = fun g => List.ofFn (spots wire g))
-    (carries : Carries sendable slots T.read fun wire =>
-      (commit wire, commits wire, values wire, spots wire, extra wire))
-    {first : Wire} {early : List ((Option Coord → Slot) × Wire)}
-    (on : OnPath accept table first early) (starts : early.length = T.start)
-    (fits : T.finish ≤ total) (decodes : ∀ input b, (T.decode b (table input (T.block b))).isSome)
-    (worked : ∀ input, table input none ∈ workZeros Slot 57) (capped : T.Capped)
-    (tried : T.read.nonce (lastWire first early) < responseTries)
-    (uniform : ∀ wire challenge table other,
-      bare (T.check wire challenge table) = bare (T.check wire challenge other))
-    {draws : ℕ} (count : T.costs.length = draws) (source flat : Table)
-    (wins : WinsAt sendable slots
-      (T.check (lastWire first early) (T.drawn table first early) source) draws 0
-      fun result _ _ => ∃ r2 ρ : List E, r2.length = μ ∧ ρ.length = ν ∧
-        result = some ((r2, mle r2 (lifted E source)), (ρ, mle ρ (lifted E flat))))
-    (registry : (B.shape 0).Payload) (payload : (B.shape 1).Payload) :
-    ∃ (later : List ((Option Coord → Slot) × Wire)) (r2 ρ : List E), r2.length = μ ∧
-      ρ.length = ν ∧ OnPath accept table first (early ++ later) ∧
-      (early ++ later).length = T.finish ∧
-      T.read.nonce (lastWire first (early ++ later)) < responseTries ∧
-      commits (lastWire first (early ++ later)) =
-        Batch.pairOf (F := fun g => (B.shape g).Payload) registry payload ∧
-      values (lastWire first (early ++ later)) =
-        ![mle ρ (lifted E flat), mle r2 (lifted E source)] ∧
-      places (lastWire first (early ++ later)) = ![ρ, r2] ∧
-      extra (lastWire first (early ++ later)) = want ρ r2 ∧
-      ∀ stage : Prefix Wire (Option Coord → Slot) total, stage.first = first →
-        (∃ rest, stage.rest = (early ++ later) ++ rest) →
-        T.Offloaded commits values places registry commit stage := by
-  subst count
-  obtain ⟨wire, moves, result, counted, ⟨r2, ρ, long, long', rfl⟩, fresh, on', held, last,
-      ended, facts⟩ :=
-    Tier.run (T := T) carries on starts fits decodes worked capped tried source wins fun _ game =>
-      (payload, Batch.pairOf (F := fun g => (B.shape g).Payload) registry payload,
-        match game with
-        | .pure (some ((r, v), (σ, s))) =>
-            (![s, v], fun g index => (![σ, r] g).getD index 0, want σ r)
-        | _ => (0, fun _ _ => 0, want [] []))
-  have paid : commit wire = payload := congrArg Prod.fst held
-  have committed : commits (lastWire wire moves) =
-      Batch.pairOf (F := fun g => (B.shape g).Payload) registry payload :=
-    congrArg (fun data => data.2.1) last
-  have valued : values (lastWire wire moves) =
-      ![mle ρ (lifted E flat), mle r2 (lifted E source)] :=
-    congrArg (fun data => data.2.2.1) last
-  have spotted' : spots (lastWire wire moves) =
-      fun g (index : Fin (![ν, μ] g)) => (![ρ, r2] g).getD index 0 :=
-    congrArg (fun data => data.2.2.2.1) last
-  have wanted : extra (lastWire wire moves) = want ρ r2 := congrArg (fun data => data.2.2.2.2) last
-  have long'' : ∀ g, (![ρ, r2] g).length = ![ν, μ] g := Fin.forall_fin_two.mpr ⟨long', long⟩
-  have placed : places (lastWire wire moves) = ![ρ, r2] := by
-    rw [spotted, spotted']
-    funext g
-    refine List.ext_getElem (by rw [List.length_ofFn, long'' g]) fun _ _ inside => ?_
-    simp only [List.getElem_ofFn, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem inside,
-      Option.getD_some]
-  have whole : (early ++ (answer table first early, wire) :: moves).length = T.finish := by
-    rw [List.length_append, List.length_cons, counted, starts]
-    exact T.finish_eq.symm
-  refine ⟨(answer table first early, wire) :: moves, r2, ρ, long, long', on', whole,
-    by rw [lastWire_append_cons]; exact fresh, by rw [lastWire_append_cons]; exact committed,
-    by rw [lastWire_append_cons]; exact valued, by rw [lastWire_append_cons]; exact placed,
-    by rw [lastWire_append_cons]; exact wanted, fun stage rooted extended => ?_⟩
-  obtain ⟨long'', decoded, _, opened, closed, game⟩ := facts stage rooted extended
-  refine ⟨long'', decoded, r2, _, ρ, _,
-    (game _).trans (ended_of_bare T.read (uniform _ _ source fun _ => 0) ended), ?_, ?_, ?_, ?_⟩
-  · rw [closed, placed]
-  · rw [closed, valued]
-  · rw [closed, committed]
-    rfl
-  · rw [closed, committed, opened, paid]
-    rfl
-
-end Link
 
 section Steps
 

@@ -1,12 +1,13 @@
 import tests.AxiomAudit
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Seed30
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Commit30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Real30
 import NightstreamFPrime.Claims.AkitaSeed30
 
 /-! Axiom audits for the seed link of the byte verifier of `key30.aks`, for its one inequality in
-the real experiment (`Replay/Seed30.lean`, `Replay/Real30.lean`), and for the joined bounds for the
-page streams with their link to the seed (`Export/BoundedDepth/FinalKey30Paged.lean`,
-`Export/BoundedDepth/FinalKey30Seed.lean`, `Claims.AkitaSeed30`). -/
+the real experiment (`Replay/Seed30.lean`, `Replay/Real30.lean`), for the check of the verification
+key (`Replay/Commit30.lean`), and for the joined bounds for the page streams with their link to the
+seed (`Export/BoundedDepth/FinalKey30Paged.lean`, `Export/BoundedDepth/FinalKey30Seed.lean`,
+`Claims.AkitaSeed30`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Public.withArray
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.get_of_lt
@@ -42,11 +43,39 @@ page streams with their link to the seed (`Export/BoundedDepth/FinalKey30Paged.l
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.rowCount30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.setupRows_iff30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.seedFlat30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.setup30_expanded
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.registered30_expanded
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.withSetup_seed30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.seed30_guard
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyProof_seed30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.lost30_seed
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.getD_ofFn
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.get_extract
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.factor_pos
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.packFast_congr
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.wrap_canonical
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.word_wordsOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.get_wordsOf
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.mulWords_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.shifted_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.balancedDigit_shift
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fieldDigit_shifted
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sourcePacks_get
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.outerPacks_get
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.binaryPacks_get
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.innerWords_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.outerWords_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.binaryWords_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.pathWords_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stackWords_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.commitWords_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.keyCheck30_true
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.shapeS_packed
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.expand_whole
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.setupRowsFast_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.keyCheck30_iff
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.registered30_of_check
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.keyCheck30_guard
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Won30
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.broken30_term
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.real30_each
@@ -64,7 +93,10 @@ page streams with their link to the seed (`Export/BoundedDepth/FinalKey30Paged.l
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.setupRows30_congr
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.pubOf30_withSetup
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.final_verify_seed
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.final_verify_check
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.final_event_seed
 #audit_axioms NightstreamFPrime.Claims.AkitaSeed30.key30_final_bytes_paged_real
 #audit_axioms NightstreamFPrime.Claims.AkitaSeed30.key30_final_interleaved_paged
 #audit_axioms NightstreamFPrime.Claims.AkitaSeed30.key30_final_seed
+#audit_axioms NightstreamFPrime.Claims.AkitaSeed30.key30_key_check
+#audit_axioms NightstreamFPrime.Claims.AkitaSeed30.key30_final_check

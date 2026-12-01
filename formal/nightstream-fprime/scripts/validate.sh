@@ -71,7 +71,7 @@ case "$phase" in
     capped lake build --wfail NightstreamFPrimeTests && lean_file tests/EndpointCensus.lean &&
       lean_file tests/PremiseCensus.lean && lean_file tests/AkitaSchedules.lean &&
       lean_file tests/AkitaAllVectors.lean && lean_file tests/AkitaSound30Run.lean &&
-      lean_file tests/AkitaEncode30Run.lean
+      lean_file tests/AkitaKey30Run.lean && lean_file tests/AkitaEncode30Run.lean
     ;;
   executables)
     capped lake build --wfail $(executables)
@@ -142,6 +142,7 @@ case "$phase" in
     lean_file tests/AkitaSchedules.lean
     lean_file tests/AkitaAllVectors.lean
     lean_file tests/AkitaSound30Run.lean
+    lean_file tests/AkitaKey30Run.lean
     lean_file tests/AkitaEncode30Run.lean
     ;;
   *) echo "unknown phase: $phase" >&2; exit 2 ;;

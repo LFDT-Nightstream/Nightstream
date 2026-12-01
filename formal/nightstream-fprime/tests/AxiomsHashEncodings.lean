@@ -8,7 +8,7 @@ import NightstreamFPrime.Lifecycle.RandomOracle.ByteWords
 import NightstreamFPrime.Lifecycle.RandomOracle.WordSchema
 import NightstreamFPrime.Lifecycle.BoundedDepth.ApplicationIdentity
 import NightstreamFPrime.Lifecycle.RandomOracle.Pieces
-import NightstreamFPrime.Export.BoundedDepth.CompressionSponge
+import NightstreamFPrime.Export.BoundedDepth.CompressionConditions
 
 #audit_axioms NightstreamFPrime.Spec.Sponge.spongeError_nonneg
 #audit_axioms NightstreamFPrime.Spec.Sponge.hash_eq_digest
@@ -120,4 +120,9 @@ import NightstreamFPrime.Export.BoundedDepth.CompressionSponge
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.pieces_injective
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.calls_injective
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.session_binds
+#audit_axioms NightstreamFPrime.Lifecycle.RandomOracle.Sponge.calls_ne_nil
+#audit_axioms NightstreamFPrime.Lifecycle.RandomOracle.Sponge.calls_ne_reads
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.pieces_last
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.calls_apart
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.CompressionSponge.conditions
 #audit_axioms NightstreamFPrime.Export.DomainSeparation.compression_owns

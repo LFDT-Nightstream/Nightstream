@@ -19,7 +19,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Seed30
 - The hypotheses `points` and `values` of `verifyProof_accepts30` hold for each public input, and
   its setup rows are 32 canonical words (the hypotheses `size` and `canonical` of
   `withSetup_seed30`).
-- The test does not check the hypothesis `Registered30` of the theorem (Akita Lemma 9.1).
+- The test does not check the hypothesis `Registered30` of the theorem (Akita Lemma 9.1);
+  `tests/AkitaKey30Run.lean` executes its check `keyCheck30`.
 
 Lake does not track the files that the run reads, so `scripts/validate.sh` runs this file
 again. -/

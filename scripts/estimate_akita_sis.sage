@@ -8,18 +8,15 @@ Run with malb/lattice-estimator commit 3e48ef421ec256afddb3e7d2249a77eab6e9ba12 
 """
 
 import csv
-from pathlib import Path
 
 from sage.all import sqrt, log, oo
 
 from estimator import SIS
 from estimator.reduction import ADPS16
 
-from akita_sis_instances import Q, instances
+from akita_sis_instances import MAIN_KEY, Q, TABLE, instances
 
 QUANTUM = ADPS16(mode="quantum")
-TABLE = Path(__file__).resolve().parent / "akita_sis_estimates.csv"
-MAIN_KEY = (64, 18, 2**22, "inf", 8 * 128 * (2**14 + 64 * 128))
 COLUMNS = ["views", "d", "n", "m", "norm", "bound", "maximal", "quantum", "beta", "classical", "default",
            "rank_up_n", "rank_up_quantum", "base_down_bound", "base_down_m", "base_down_quantum"]
 

@@ -10,6 +10,7 @@ mod trace;
 use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::ops::Range;
 use std::path::PathBuf;
 
 use akita_types::{sample_akita_setup_seed, CommittedGroup, SetupPrefixVerifierRegistry};
@@ -18,13 +19,14 @@ use neo_transcript::Poseidon2Transcript;
 use p3_field::PrimeCharacteristicRing;
 use rand::{RngCore, SeedableRng};
 use rand_chacha::ChaCha8Rng;
+use rayon::prelude::*;
 use serde_json::{json, Value};
 
 use self::replay::{replay, Statement};
 use self::trace::{base_words, extension_words, hex, Step, MODULUS};
 use crate::akita::prover::Prover;
 use crate::akita::verifier::{commitment, setup_prefixes, Opening, Verifier};
-use crate::akita::{base, extension, Base, Polynomial, Schedules, Shape, SCHEDULES};
+use crate::akita::{base, extension, on_large_stacks, Base, Polynomial, Schedules, Shape, SCHEDULES};
 use crate::key;
 use crate::support::{instances, key as prover_key, layout as layout_of, statements};
 use crate::transcript::{absorb_bytes, absorb_extension, session};
@@ -40,6 +42,9 @@ const UNCHECKED: [&str; 4] = [
     "terminal.a_rows",
     "terminal_t_last_block_digest",
 ];
+
+/// The rows of `key30.aks` and the files of their openings.
+const KEY30: [(usize, &str); 2] = [(0, "key30-opening-26-26.json"), (1, "key30-opening-27-26.json")];
 
 /// The first seed of `direct` at `key20.aks` whose opening has a response nonce that is not zero.
 const RETRY_SEED: u64 = 1;
@@ -231,6 +236,10 @@ fn direct(schedules: &'static Schedules, row: usize, file: &'static str, cells: 
     }
 }
 
+fn key30(row: usize, file: &'static str) -> Case<Verifier> {
+    direct(&SCHEDULES[1], row, file, 5, row as u64)
+}
+
 fn vector(case: &Case<impl Borrow<Verifier>>) -> Value {
     assert!(
         case.accepts(&case.proof),
@@ -358,6 +367,79 @@ fn negative(case: &Case<impl Borrow<Verifier>>, vector: &Value, kind: impl Fn(&s
     json!({
         "format": "nightstream-akita-opening-negative-v2", "of": case.file, "stages": stages, "changes": changes,
     })
+}
+
+/// The kind and the bytes of each message of the proof. The messages are all the proof.
+fn sent(case: &Case<impl Borrow<Verifier>>, vector: &Value) -> Vec<(Value, Range<usize>)> {
+    let mut sent: Vec<_> = vector["events"]
+        .as_array()
+        .expect("events")
+        .iter()
+        .filter_map(|event| {
+            let start = event["offset"].as_u64()? as usize;
+            let bytes = event["bytes"].as_u64().expect("bytes") as usize;
+            let site = (event["op"] == "message").then_some(&event["site"]);
+            Some((json!([event["op"], event["level"], site]), start..start + bytes))
+        })
+        .collect();
+    sent.sort_by_key(|(_, bytes)| bytes.start);
+    let end = sent.iter().fold(0, |end, (_, bytes)| {
+        assert_eq!(bytes.start, end, "{}: byte {end} is in no message", case.file);
+        bytes.end
+    });
+    assert_eq!(end, case.proof.len(), "{}: the messages are all the proof", case.file);
+    sent
+}
+
+#[derive(Debug)]
+enum Change {
+    Byte { at: usize, xor: u8 },
+    Swap(Range<usize>, Range<usize>),
+    Cut(usize),
+    Append(u8),
+}
+
+impl Change {
+    fn of(&self, proof: &[u8]) -> Vec<u8> {
+        let mut changed = proof.to_vec();
+        match self {
+            Self::Byte { at, xor } => changed[*at] ^= xor,
+            Self::Swap(left, right) => {
+                changed[left.clone()].copy_from_slice(&proof[right.clone()]);
+                changed[right.clone()].copy_from_slice(&proof[left.clone()]);
+            }
+            Self::Cut(length) => changed.truncate(*length),
+            Self::Append(byte) => changed.push(*byte),
+        }
+        changed
+    }
+}
+
+/// The low and the high bit of each 8 bytes of each message, each other last byte, each two
+/// successive messages of one kind in the other order, each proof that ends before a message, and
+/// one byte more or less.
+fn changes(proof: &[u8], sent: &[(Value, Range<usize>)]) -> Vec<Change> {
+    let end = proof.len();
+    let mut changes = Vec::new();
+    for (_, bytes) in sent {
+        changes.push(Change::Cut(bytes.start));
+        for at in bytes.clone().step_by(8) {
+            let last = bytes.end.min(at + 8) - 1;
+            changes.extend([(at, 0x01), (last, 0x80)].map(|(at, xor)| Change::Byte { at, xor }));
+        }
+    }
+    changes.extend((1..=u8::MAX).map(|xor| Change::Byte { at: end - 1, xor }));
+    changes.push(Change::Cut(end - 1));
+    changes.extend([0x00, 0x01, 0xff].map(Change::Append));
+    let mut previous = BTreeMap::new();
+    for (kind, bytes) in sent {
+        if let Some(before) = previous.insert(kind.to_string(), bytes.clone()) {
+            if before.len() == bytes.len() && proof[before.clone()] != proof[bytes.clone()] {
+                changes.push(Change::Swap(before, bytes.clone()));
+            }
+        }
+    }
+    changes
 }
 
 /// Changes of the statement with the proof of `case`. `Verifier::verify` takes three openings
@@ -509,8 +591,8 @@ fn files() -> Vec<(&'static str, String)> {
     );
     files.push(("key20-opening-retry.json", text(&retried)));
 
-    for (row, file) in [(0, "key30-opening-26-26.json"), (1, "key30-opening-27-26.json")] {
-        let case = direct(&SCHEDULES[1], row, file, 5, row as u64);
+    for (row, file) in KEY30 {
+        let case = key30(row, file);
         let positive = vector(&case);
         if row == 0 {
             files.push((
@@ -536,6 +618,23 @@ fn the_vector_files_are_those_of_new_proofs() {
             file == text,
             "{name} differs from the vector of a new proof at byte {at}; `write_the_vector_files` writes it"
         );
+    }
+}
+
+#[test]
+fn the_verifier_rejects_each_change_of_the_key30_openings() {
+    for (row, file) in KEY30 {
+        let case = key30(row, file);
+        let sent = sent(&case, &vector(&case));
+        let changes = changes(&case.proof, &sent);
+        let accepted: Vec<_> = on_large_stacks(|| {
+            changes
+                .par_iter()
+                .filter(|change| case.accepts(&change.of(&case.proof)))
+                .collect()
+        });
+        println!("{file}: {} messages, {} changes", sent.len(), changes.len());
+        assert!(accepted.is_empty(), "{file}: the verifier accepts {accepted:?}");
     }
 }
 

@@ -999,8 +999,8 @@ not change terminal source checks.
      calculation of 2026-11-30 from this statement, for each row of `scripts/akita_sis_estimates.csv`, gives the
      smallest exponent of this time bound at which the norm is at most the bound of the row: `c · 7.9 · 10^5` for
      the matrices `A` of level 0 of `key30.aks` (degree 2048, rank 1, 3 columns), `c · 3.9 · 10^7` for a matrix `A`
-     of `key20.aks` (degree 1024, rank 1, 5 columns), and about `c · 3.6 · 10^17` for the main key (degree 64, rank
-     18, about 100 columns). The norm of the statement is at least `columns · n`, so the instances with a bound of
+     of `key20.aks` (degree 1024, rank 1, 5 columns), and `c · 2.6 · 10^17` for the main key (degree 64, rank
+     18, 96 columns). The norm of the statement is at least `columns · n`, so the instances with a bound of
      63 or less (the matrices `B`, `D`, `F_1` and `F_2`) are not in its range. The time is an upper bound for that
      program and not a lower bound for an attack, so these numbers show only that the statement gives no attack at
      the sizes of this document. The calculation is from the Lean statement; the text of the paper was not read. The
@@ -1311,6 +1311,10 @@ not change terminal source checks.
      and no bound and no bound (+10.25) at 2^64. `E[runs]·Q'` stays below `2^λ` up to `Q` = 2^35.74 and 2^67.66
      (2^29.99 and 2^58.87 with the quantum numbers). There is no pass line: the owner set no target for the composed
      bound. The prices have no term for the ring and module structure ((iii) of the Module-SIS item below).
+     Akita Remark 10.50 measures this loss by `λ_bind = λ_MSIS − log_2(|I(sch)| · Tree_ck)`, the bits of the binding
+     term before the product of the query count and the cost of one run. With the two classical numbers `λ` above,
+     which contain the sum over the views, it is 75.5 and 139.3 bits for the opening alone, and 73.5 and 137.3 bits
+     with the factor 4 of the final verifier. This is the same arithmetic as in the table.
 
      Each difference of two challenges of a family is a unit, for which Akita cites Lyubashevsky and
      Seiler. Each challenge is sparse, and at the squared-norm levels it has the operator bound `Γ`

@@ -14,6 +14,9 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30Reads
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.rounds_on
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.offloadPath_full
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.offloadPathIn_final
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.heldOn_table
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.roundsOn_of_pass
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.finalChecked30_of_pass
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.final30_w26_0
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.final30_w26_1
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.final30_w26_2

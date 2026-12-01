@@ -149,6 +149,16 @@ def tensorShapeOn (L : Layout) (level n c t c' : ℕ) : Bool :=
     frees (((skeleton L).zipIdx.take c').drop t) (tensorKeys level)
       [⟨level + 1, "tensor.sumcheck", none⟩]))))
 
+theorem tensorShapeOn_table {L : Layout} {t : OpTable} (table : OpTable.of (skeleton L) = t)
+    (level n c e c' : ℕ) : tensorShapeOn L level n c e c' =
+      (((skeleton L)[e]?).any (isTensorEnd (level + 1) n) &&
+        (t.rounds e ⟨level + 1, "tensor.sumcheck", none⟩ n 2 &&
+        (decide (c ≤ e) && (decide (e ≤ c') &&
+        (t.frees c e [⟨level, "fused.point", none⟩, ⟨level, "witness_evaluation", none⟩] [] &&
+        t.frees e c' (tensorKeys level) [⟨level + 1, "tensor.sumcheck", none⟩]))))) := by
+  unfold tensorShapeOn
+  rw [OpTable.roundsAt_table, OpTable.frees_table, OpTable.frees_table, table]
+
 variable {L : Layout} {ops : Array Op}
 
 theorem joined_extsCount (erased : ops.toList.map Op.erase = skeleton L) (c : ℕ) (key : Key)
@@ -263,13 +273,25 @@ theorem frame30_w26_2 : frame30₂ Key30.w26 = true := by decide +kernel
 
 theorem frame30_w26_3 : frame30₃ Key30.w26 = true := by decide +kernel
 
-theorem frame30_w26_4 : frame30₄ Key30.w26 = true := by decide +kernel
+theorem frame30_w26_4 : frame30₄ Key30.w26 = true := by
+  unfold frame30₄
+  rw [tensorShapeOn_table table30_w26]
+  decide +kernel
 
-theorem frame30_w26_5 : frame30₅ Key30.w26 = true := by decide +kernel
+theorem frame30_w26_5 : frame30₅ Key30.w26 = true := by
+  unfold frame30₅
+  rw [tensorShapeOn_table table30_w26]
+  decide +kernel
 
-theorem frame30_w26_6 : frame30₆ Key30.w26 = true := by decide +kernel
+theorem frame30_w26_6 : frame30₆ Key30.w26 = true := by
+  unfold frame30₆
+  rw [tensorShapeOn_table table30_w26]
+  decide +kernel
 
-theorem frame30_w26_7 : frame30₇ Key30.w26 = true := by decide +kernel
+theorem frame30_w26_7 : frame30₇ Key30.w26 = true := by
+  unfold frame30₇
+  rw [tensorShapeOn_table table30_w26]
+  decide +kernel
 
 theorem frame30_w27_0 : frame30₀ Key30.w27 = true := by decide +kernel
 
@@ -279,13 +301,25 @@ theorem frame30_w27_2 : frame30₂ Key30.w27 = true := by decide +kernel
 
 theorem frame30_w27_3 : frame30₃ Key30.w27 = true := by decide +kernel
 
-theorem frame30_w27_4 : frame30₄ Key30.w27 = true := by decide +kernel
+theorem frame30_w27_4 : frame30₄ Key30.w27 = true := by
+  unfold frame30₄
+  rw [tensorShapeOn_table table30_w27]
+  decide +kernel
 
-theorem frame30_w27_5 : frame30₅ Key30.w27 = true := by decide +kernel
+theorem frame30_w27_5 : frame30₅ Key30.w27 = true := by
+  unfold frame30₅
+  rw [tensorShapeOn_table table30_w27]
+  decide +kernel
 
-theorem frame30_w27_6 : frame30₆ Key30.w27 = true := by decide +kernel
+theorem frame30_w27_6 : frame30₆ Key30.w27 = true := by
+  unfold frame30₆
+  rw [tensorShapeOn_table table30_w27]
+  decide +kernel
 
-theorem frame30_w27_7 : frame30₇ Key30.w27 = true := by decide +kernel
+theorem frame30_w27_7 : frame30₇ Key30.w27 = true := by
+  unfold frame30₇
+  rw [tensorShapeOn_table table30_w27]
+  decide +kernel
 
 /-- The Bools `frame30₀` to `frame30₇` hold for each row of `key30.aks`. -/
 theorem frame30_of {r : Key30.Row} (member : r ∈ Key30.rows) :

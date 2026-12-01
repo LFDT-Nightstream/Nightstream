@@ -16,8 +16,8 @@ code (Akita revision `d50f700`, `akita-verifier/src/stages/stage3.rs`; ePrint 20
   the path of the fold, then the claim of Stage 3 and the path of Stage 3.
   `offloadPathIn_final`: it is `pathAt` with `stage3At` on a state with the same values.
 - `finalChecked30 r ℓ` is the check of the last state of the level `ℓ` on the skeleton of
-  `layout30 r`. `final30_w26_0` to `final30_w27_6` are the kernel computations and
-  `finalChecked30_of` joins them.
+  `layout30 r`. `final30_w26_0` to `final30_w27_6` are the kernel computations on the index of
+  the skeleton (`finalPass`, `Replay/OpTable.lean`) and `finalChecked30_of` joins them.
 - `last30_values`, `receiver30_last`: the last states of the levels are the states of the path of
   the code. `tensor30_passes`: the tensor reduction of each level from 3 of an accepted proof
   passes.
@@ -56,6 +56,59 @@ def roundsOn (L : Layout) (key : Key) (n c last : ℕ) : Bool :=
       (List.range n).map fun r => ⟨key.level, key.site ++ ".round", some r⟩) &&
     (drawnCount ⟨key.level, key.site ++ ".point", none⟩
       ((skeleton L).zipIdx.take (endOn L key n)) == some n)
+
+/-- `heldOn` on the table of the script. -/
+def OpTable.held (t : OpTable) (c c' : ℕ) (K : List Key) : Bool :=
+  Nat.ble c c' && t.frees c c' K []
+
+theorem heldOn_table {L : Layout} {t : OpTable} (table : OpTable.of (skeleton L) = t) (c c' : ℕ)
+    (K : List Key) : heldOn L c c' K = t.held c c' K := by
+  unfold heldOn OpTable.held
+  rw [OpTable.frees_table, table, Bool.eq_iff_iff, Bool.and_eq_true, Bool.and_eq_true,
+    decide_eq_true_eq, Nat.ble_eq]
+
+/-- The check `roundsOn` on the table of the script. -/
+def OpTable.roundsPass (t : OpTable) (key : Key) (n c last : ℕ) : Bool :=
+  Nat.ble c last && t.ends.any fun e => OpTable.ended key 0 c e && (Nat.beq e.rounds n &&
+    (t.frees 0 e.at_ [] [key] && (t.held e.at_ last (⟨key.level, key.site ++ ".point", none⟩ ::
+      (List.range n).map fun r => ⟨key.level, key.site ++ ".round", some r⟩) &&
+    OpTable.drawn (t.entries ⟨key.level, key.site ++ ".point", none⟩ 0 e.at_) == some n)))
+
+theorem roundsOn_of_pass {L : Layout} {t : OpTable} (table : OpTable.of (skeleton L) = t)
+    {key : Key} {n c last : ℕ} (pass : t.roundsPass key n c last = true) : roundsOn L key n c last = true := by
+  subst table
+  unfold OpTable.roundsPass at pass
+  rw [Bool.and_eq_true, Nat.ble_eq, List.any_eq_true] at pass
+  obtain ⟨le, e, inside, pass⟩ := pass
+  simp only [OpTable.ended_eq, Bool.and_eq_true, decide_eq_true_eq, Nat.beq_eq] at pass
+  obtain ⟨⟨named, -, lt⟩, count, first, held, drawn⟩ := pass
+  obtain ⟨k, n', before, place, at_⟩ := OpTable.mem_ends.mp inside
+  simp only [endAt, Option.some.injEq] at at_
+  rw [← at_] at named count
+  obtain rfl : k = key := Key.eq_iff_codes.mpr named
+  obtain rfl : n' = n := count
+  have here : (skeleton L).zipIdx[e.at_]? = some (.ended k n' before, e.at_) := by
+    rw [List.getElem?_zipIdx, place]
+    simp
+  have isEnd : isEndOf k n' (.ended k n' before) = true := isEndOf_iff.mpr ⟨before, rfl⟩
+  rw [← OpTable.frees_take_table] at first
+  have found : endOn L k n' = e.at_ := by
+    unfold endOn
+    obtain ⟨long, same⟩ := List.getElem?_eq_some_iff.mp here
+    rw [List.findIdx_eq long]
+    refine ⟨by rw [same]; exact isEnd, fun j early => ?_⟩
+    rw [← Bool.not_eq_true]
+    intro ends
+    obtain ⟨b, other⟩ := isEndOf_iff.mp ends
+    have listed : (skeleton L).zipIdx[j] ∈ (skeleton L).zipIdx.take e.at_ :=
+      List.mem_take_iff_getElem.mpr ⟨j, by omega, rfl⟩
+    have free := frees_ends first List.mem_cons_self _ listed
+    rw [other] at free
+    exact free List.mem_cons_self
+  unfold roundsOn
+  rw [found, here, first, heldOn_table rfl, OpTable.drawnCount_table, held, drawn,
+    decide_eq_true lt, decide_eq_true le]
+  simp [isEnd]
 
 variable {L : Layout} {pub : Public} {proof : ByteArray} {messages : Array Message}
   {ops : Array Op}
@@ -236,33 +289,89 @@ def finalChecked30 (r : Key30.Row) (ℓ : Fin 7) : Bool :=
         (last30 r ℓ)) &&
     afterChecked30 r ℓ (after30 r ℓ)
 
-theorem final30_w26_0 : finalChecked30 Key30.w26 0 = true := by decide +kernel
+/-- `afterChecked30` on the table `t` of the skeleton, for the `fused.end` of the level at `c` and
+its last state before `last`. -/
+def afterPass (t : OpTable) (r : Key30.Row) (ℓ : Fin 7) (c last : ℕ) : After → Bool
+  | .none => decide (ℓ.val ≠ 0) && decide (ℓ.val < 3)
+  | .stage3 n => decide (ℓ.val = 0) && (!(fold30 r ℓ).euclidean &&
+      (t.held c last (claimKeys ℓ) && t.roundsPass ⟨ℓ, "stage3", none⟩ n c last))
+  | .tensor ν => decide (3 ≤ ℓ.val) && (decide (ν = tail30 r ℓ) &&
+      t.roundsPass ⟨ℓ.val + 1, "tensor.sumcheck", none⟩ ν last last)
 
-theorem final30_w26_1 : finalChecked30 Key30.w26 1 = true := by decide +kernel
+/-- `finalChecked30` on the table `t` of the skeleton, for the `fused.end` of the level at `c` and
+its last state before `last`. -/
+def finalPass (t : OpTable) (r : Key30.Row) (ℓ : Fin 7) (c last : ℕ) : Bool :=
+  Nat.beq (fusedIndex (layout30 r 0 0) ℓ) c && (Nat.beq (last30 r ℓ) last &&
+    (t.held c last (foldKeys ℓ (fold30 r ℓ)) && ((foldRounds ℓ (fold30 r ℓ)).all (fun k =>
+      t.roundsPass k (fold30 r ℓ).vars c last) && afterPass t r ℓ c last (after30 r ℓ))))
 
-theorem final30_w26_2 : finalChecked30 Key30.w26 2 = true := by decide +kernel
+theorem finalChecked30_of_pass {r : Key30.Row} {t : OpTable} {ℓ : Fin 7} {c last : ℕ}
+    (table : OpTable.of (skeleton (layout30 r 0 0)) = t) (pass : finalPass t r ℓ c last = true) :
+    finalChecked30 r ℓ = true := by
+  unfold finalPass at pass
+  simp only [Bool.and_eq_true] at pass
+  obtain ⟨at_, end_, held, rounds, after⟩ := pass
+  rw [Nat.beq_eq] at at_ end_
+  unfold finalChecked30
+  rw [at_, end_, heldOn_table table, held, Bool.true_and, Bool.and_eq_true]
+  refine ⟨List.all_eq_true.mpr fun k listed =>
+    roundsOn_of_pass table (List.all_eq_true.mp rounds k listed), ?_⟩
+  revert after
+  generalize after30 r ℓ = part
+  intro after
+  cases part with
+  | none => exact after
+  | stage3 n =>
+      simp only [afterPass, Bool.and_eq_true] at after
+      obtain ⟨first, route, held, rounds⟩ := after
+      simp only [afterChecked30, at_, end_, heldOn_table table, first, route, held,
+        roundsOn_of_pass table rounds, Bool.and_self]
+  | tensor ν =>
+      simp only [afterPass, Bool.and_eq_true] at after
+      obtain ⟨late, count, rounds⟩ := after
+      simp only [afterChecked30, end_, late, count, roundsOn_of_pass table rounds, Bool.and_self]
 
-theorem final30_w26_3 : finalChecked30 Key30.w26 3 = true := by decide +kernel
+theorem final30_w26_0 : finalChecked30 Key30.w26 0 = true :=
+  finalChecked30_of_pass (c := 276) (last := 527) table30_w26 (by decide +kernel)
 
-theorem final30_w26_4 : finalChecked30 Key30.w26 4 = true := by decide +kernel
+theorem final30_w26_1 : finalChecked30 Key30.w26 1 = true :=
+  finalChecked30_of_pass (c := 527) (last := 747) table30_w26 (by decide +kernel)
 
-theorem final30_w26_5 : finalChecked30 Key30.w26 5 = true := by decide +kernel
+theorem final30_w26_2 : finalChecked30 Key30.w26 2 = true :=
+  finalChecked30_of_pass (c := 747) (last := 949) table30_w26 (by decide +kernel)
 
-theorem final30_w26_6 : finalChecked30 Key30.w26 6 = true := by decide +kernel
+theorem final30_w26_3 : finalChecked30 Key30.w26 3 = true :=
+  finalChecked30_of_pass (c := 949) (last := 1204) table30_w26 (by decide +kernel)
 
-theorem final30_w27_0 : finalChecked30 Key30.w27 0 = true := by decide +kernel
+theorem final30_w26_4 : finalChecked30 Key30.w26 4 = true :=
+  finalChecked30_of_pass (c := 1204) (last := 1509) table30_w26 (by decide +kernel)
 
-theorem final30_w27_1 : finalChecked30 Key30.w27 1 = true := by decide +kernel
+theorem final30_w26_5 : finalChecked30 Key30.w26 5 = true :=
+  finalChecked30_of_pass (c := 1509) (last := 1812) table30_w26 (by decide +kernel)
 
-theorem final30_w27_2 : finalChecked30 Key30.w27 2 = true := by decide +kernel
+theorem final30_w26_6 : finalChecked30 Key30.w26 6 = true :=
+  finalChecked30_of_pass (c := 1812) (last := 1877) table30_w26 (by decide +kernel)
 
-theorem final30_w27_3 : finalChecked30 Key30.w27 3 = true := by decide +kernel
+theorem final30_w27_0 : finalChecked30 Key30.w27 0 = true :=
+  finalChecked30_of_pass (c := 276) (last := 527) table30_w27 (by decide +kernel)
 
-theorem final30_w27_4 : finalChecked30 Key30.w27 4 = true := by decide +kernel
+theorem final30_w27_1 : finalChecked30 Key30.w27 1 = true :=
+  finalChecked30_of_pass (c := 527) (last := 747) table30_w27 (by decide +kernel)
 
-theorem final30_w27_5 : finalChecked30 Key30.w27 5 = true := by decide +kernel
+theorem final30_w27_2 : finalChecked30 Key30.w27 2 = true :=
+  finalChecked30_of_pass (c := 747) (last := 949) table30_w27 (by decide +kernel)
 
-theorem final30_w27_6 : finalChecked30 Key30.w27 6 = true := by decide +kernel
+theorem final30_w27_3 : finalChecked30 Key30.w27 3 = true :=
+  finalChecked30_of_pass (c := 949) (last := 1204) table30_w27 (by decide +kernel)
+
+theorem final30_w27_4 : finalChecked30 Key30.w27 4 = true :=
+  finalChecked30_of_pass (c := 1204) (last := 1509) table30_w27 (by decide +kernel)
+
+theorem final30_w27_5 : finalChecked30 Key30.w27 5 = true :=
+  finalChecked30_of_pass (c := 1509) (last := 1812) table30_w27 (by decide +kernel)
+
+theorem final30_w27_6 : finalChecked30 Key30.w27 6 = true :=
+  finalChecked30_of_pass (c := 1812) (last := 1877) table30_w27 (by decide +kernel)
 
 variable {r : Key30.Row}
 

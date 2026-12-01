@@ -5,6 +5,19 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Skeleton30
 `key30.aks` (`Replay/Skeleton30.lean`): the kernel computations of the stages of each level, the
 facts of each stage, the counts of the verifier, the work bits and the byte bounds. -/
 
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.overStages_sound
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.isWork_kind
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.OpTable.works_of
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stageDraws30_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.drawsFit30_of
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.countFits30_of
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stageFits30_of_pass
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.works30_w26
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.works30_w27
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stagesFit30_w26
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stagesFit30_w27
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stages30_w26
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stages30_w27
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage30_w26_0
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage30_w26_1
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stage30_w26_2

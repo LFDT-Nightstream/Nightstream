@@ -1,12 +1,12 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeErase
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Table30
 
 /-! The schedule facts of each script of `layout30` for the two rows of `key30.aks` as theorems
 (Akita revision `d50f700`; `Replay/ShapeErase.lean`).
 
 - `skeleton30_w27_level0` to `skeleton30_w26_tensor` are closed computations of the kernel on the
-  skeleton of `layout30 r 0 0` for `r = Key30.w27` and `r = Key30.w26`. The folds and the skeleton
-  do not depend on `zMax` and `rice` (`skeleton30`, `folds30`).
+  index of the skeleton of `layout30 r 0 0` for `r = Key30.w27` and `r = Key30.w26`
+  (`Replay/Table30.lean`). The folds and the skeleton do not depend on `zMax` and `rice`
+  (`skeleton30`, `folds30`).
 - `fold30 r ℓ` is the fold of the level `ℓ` of `layout30 r` (`layout30_fold`).
 - `script30`: each script of `layout30 r zMax rice` for a row `r` has `endsFit`, the terminal of
   the level 7 as its last operation with its tensor reduction, at each level the shapes at
@@ -19,60 +19,64 @@ namespace NightstreamFPrime.Spec.Compression.Akita.Replay
 
 open NightstreamFPrime.Spec.Compression.Akita
 
-theorem skeleton30_w27_level0 : levelShaped (layout30 Key30.w27 0 0) 0 = true := by
-  decide +kernel
+theorem skeleton30_w27_level0 : levelShaped (layout30 Key30.w27 0 0) 0 = true :=
+  levelShaped_table 276 table30_w27 (by decide +kernel)
 
-theorem skeleton30_w27_level1 : levelShaped (layout30 Key30.w27 0 0) 1 = true := by
-  decide +kernel
+theorem skeleton30_w27_level1 : levelShaped (layout30 Key30.w27 0 0) 1 = true :=
+  levelShaped_table 527 table30_w27 (by decide +kernel)
 
-theorem skeleton30_w27_level2 : levelShaped (layout30 Key30.w27 0 0) 2 = true := by
-  decide +kernel
+theorem skeleton30_w27_level2 : levelShaped (layout30 Key30.w27 0 0) 2 = true :=
+  levelShaped_table 747 table30_w27 (by decide +kernel)
 
-theorem skeleton30_w27_level3 : levelShaped (layout30 Key30.w27 0 0) 3 = true := by
-  decide +kernel
+theorem skeleton30_w27_level3 : levelShaped (layout30 Key30.w27 0 0) 3 = true :=
+  levelShaped_table 949 table30_w27 (by decide +kernel)
 
-theorem skeleton30_w27_level4 : levelShaped (layout30 Key30.w27 0 0) 4 = true := by
-  decide +kernel
+theorem skeleton30_w27_level4 : levelShaped (layout30 Key30.w27 0 0) 4 = true :=
+  levelShaped_table 1204 table30_w27 (by decide +kernel)
 
-theorem skeleton30_w27_level5 : levelShaped (layout30 Key30.w27 0 0) 5 = true := by
-  decide +kernel
+theorem skeleton30_w27_level5 : levelShaped (layout30 Key30.w27 0 0) 5 = true :=
+  levelShaped_table 1509 table30_w27 (by decide +kernel)
 
-theorem skeleton30_w27_level6 : levelShaped (layout30 Key30.w27 0 0) 6 = true := by
-  decide +kernel
+theorem skeleton30_w27_level6 : levelShaped (layout30 Key30.w27 0 0) 6 = true :=
+  levelShaped_table 1812 table30_w27 (by decide +kernel)
 
 theorem skeleton30_w27_ends : endsFit (skeleton (layout30 Key30.w27 0 0)).zipIdx = true := by
+  rw [OpTable.endsFit_table, table30_w27]
   decide +kernel
 
 theorem skeleton30_w27_tensor : tensorShapeAt (skeleton (layout30 Key30.w27 0 0)).zipIdx 7
     (layout30 Key30.w27 0 0).terminal.rounds = true := by
+  rw [tensorShapeAt_table, table30_w27]
   decide +kernel
 
-theorem skeleton30_w26_level0 : levelShaped (layout30 Key30.w26 0 0) 0 = true := by
-  decide +kernel
+theorem skeleton30_w26_level0 : levelShaped (layout30 Key30.w26 0 0) 0 = true :=
+  levelShaped_table 276 table30_w26 (by decide +kernel)
 
-theorem skeleton30_w26_level1 : levelShaped (layout30 Key30.w26 0 0) 1 = true := by
-  decide +kernel
+theorem skeleton30_w26_level1 : levelShaped (layout30 Key30.w26 0 0) 1 = true :=
+  levelShaped_table 527 table30_w26 (by decide +kernel)
 
-theorem skeleton30_w26_level2 : levelShaped (layout30 Key30.w26 0 0) 2 = true := by
-  decide +kernel
+theorem skeleton30_w26_level2 : levelShaped (layout30 Key30.w26 0 0) 2 = true :=
+  levelShaped_table 747 table30_w26 (by decide +kernel)
 
-theorem skeleton30_w26_level3 : levelShaped (layout30 Key30.w26 0 0) 3 = true := by
-  decide +kernel
+theorem skeleton30_w26_level3 : levelShaped (layout30 Key30.w26 0 0) 3 = true :=
+  levelShaped_table 949 table30_w26 (by decide +kernel)
 
-theorem skeleton30_w26_level4 : levelShaped (layout30 Key30.w26 0 0) 4 = true := by
-  decide +kernel
+theorem skeleton30_w26_level4 : levelShaped (layout30 Key30.w26 0 0) 4 = true :=
+  levelShaped_table 1204 table30_w26 (by decide +kernel)
 
-theorem skeleton30_w26_level5 : levelShaped (layout30 Key30.w26 0 0) 5 = true := by
-  decide +kernel
+theorem skeleton30_w26_level5 : levelShaped (layout30 Key30.w26 0 0) 5 = true :=
+  levelShaped_table 1509 table30_w26 (by decide +kernel)
 
-theorem skeleton30_w26_level6 : levelShaped (layout30 Key30.w26 0 0) 6 = true := by
-  decide +kernel
+theorem skeleton30_w26_level6 : levelShaped (layout30 Key30.w26 0 0) 6 = true :=
+  levelShaped_table 1812 table30_w26 (by decide +kernel)
 
 theorem skeleton30_w26_ends : endsFit (skeleton (layout30 Key30.w26 0 0)).zipIdx = true := by
+  rw [OpTable.endsFit_table, table30_w26]
   decide +kernel
 
 theorem skeleton30_w26_tensor : tensorShapeAt (skeleton (layout30 Key30.w26 0 0)).zipIdx 7
     (layout30 Key30.w26 0 0).terminal.rounds = true := by
+  rw [tensorShapeAt_table, table30_w26]
   decide +kernel
 
 /-- The skeleton of `layout30` does not depend on `zMax` and `rice`. -/

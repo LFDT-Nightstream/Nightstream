@@ -32,6 +32,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Exists
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.offFrame_on
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.linkFrame_on
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.tensorFrame_on
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.tensorShapeOn_table
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.frame30_w26_0
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.frame30_w26_1
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.frame30_w26_2

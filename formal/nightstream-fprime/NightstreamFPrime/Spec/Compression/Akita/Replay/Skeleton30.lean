@@ -1,5 +1,6 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalTrace
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinBits
+import NightstreamFPrime.Spec.Compression.Akita.Replay.OpStages
 import NightstreamFPrime.Spec.Compression.Akita.Replay.PlanBits
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeLayout30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.VerifierRun
@@ -12,8 +13,10 @@ They do not read the model.
   (`skeleton30_length`), 587 works (`workIndices30_length`, `askCount30`), one terminal as the
   last operation (`digestCount30`, `skeleton30_free`), and no work and no draw before the first
   work (`skeleton30_start`).
-- `stageFits30 r k` is the check of the stage `k`. `stage30_w26_0` to `stage30_w27_7` are the
-  kernel computations, one for the stages of each level. `stage30_of` joins them, and its parts
+- `stageFits30 r k` is the check of the stage `k`. `stagesFit30` is the check of each stage in one
+  pass over the operations (`Replay/OpStages.lean`), and `stagesFit30_w26` and `stagesFit30_w27` are
+  the kernel computations. `stage30_w26_0` to `stage30_w27_7` are its parts, one for the stages of
+  each level. `stage30_of` joins them, and its parts
   are `skeleton30_fits` (at most 5 messages of at most 16384 absorbed bytes and no payload of
   `z`: the sizes of `Key30.Note.trace`), `skeleton30_draws`, `skeleton30_counts` (a field draw has
   at most 28 values), `drawCount30_le` (at most 3 draws after a work), `workIndices30_lt`,
@@ -101,53 +104,215 @@ def stageFits30 (r : Key30.Row) (k : ℕ) : Bool :=
       (decide ((workIndices30 r).getD k 0 < (workIndices30 r).getD (k + 1) 0) &&
         quietFit30 r k)))))
 
-theorem stage30_w26_0 : (List.range' 0 86).all (stageFits30 Key30.w26) = true := by
-  decide +kernel
+/-- The check of `fits30` on the operations of a stage. -/
+def opsFit (ops : List (Op × ℕ)) : Bool :=
+  decide ((ops.filter fun x => x.1.sends).length ≤ 5) &&
+    ops.all fun x => !isBounded x.1 && decide (x.1.cap ≤ 16384)
 
-theorem stage30_w26_1 : (List.range' 86 80).all (stageFits30 Key30.w26) = true := by
-  decide +kernel
+/-- The check of `drawsFit30` on the draws of a stage. -/
+def kindFits : List (Op × ℕ) → Bool
+  | [(.challenge _ count, _)] => decide (count ≤ 28)
+  | draws => !draws.isEmpty && draws.all fun x =>
+      match x.1 with
+      | .squeeze .. => true
+      | _ => false
 
-theorem stage30_w26_2 : (List.range' 166 70).all (stageFits30 Key30.w26) = true := by
-  decide +kernel
+/-- The check of `countFits30` on the operation after the work of a stage. -/
+def firstFits : Option (Op × ℕ) → Bool
+  | some (.challenge _ count, _) => decide (count ≤ 28)
+  | _ => true
 
-theorem stage30_w26_3 : (List.range' 236 64).all (stageFits30 Key30.w26) = true := by
-  decide +kernel
+/-- The check of `drawsFit30`, `countFits30` and the count of the draws at a stage with `d` draws,
+on the operations `s` after its work. -/
+def drawsFit (s : List (Op × ℕ)) (d : ℕ) : Bool :=
+  kindFits (s.take d) && ((s.take d).all (fun x => isDraw x.1) &&
+    ((((s.drop d).takeWhile fun x => !isWork x.1).all fun x => !isDraw x.1) &&
+      (firstFits s[0]? && decide (d ≤ 3))))
 
-theorem stage30_w26_4 : (List.range' 300 80).all (stageFits30 Key30.w26) = true := by
-  decide +kernel
+/-- The check of `quietFit30` and of `opsFit` up to the work `w'` of the next stage, at a stage
+with the work `w` and `d` draws, on the operations `s` after its work. -/
+def nextFits (w : ℕ) (s : List (Op × ℕ)) (d w' : ℕ) : Bool :=
+  opsFit (s.take (w' + 1 - (w + 1))) && (decide (w + 1 + d ≤ w') &&
+    ((s.drop d).take (w' - (w + 1 + d))).all fun x => !isWork x.1 && !isDraw x.1)
 
-theorem stage30_w26_5 : (List.range' 380 95).all (stageFits30 Key30.w26) = true := by
-  decide +kernel
+/-- The check of a stage with the work `w` on the operations `s` after the work. -/
+def afterFits (w : ℕ) (s : List (Op × ℕ)) (next : Option ℕ) : Bool :=
+  drawsFit s (s.takeWhile fun x => isDraw x.1).length &&
+    match next with
+    | some w' => nextFits w s (s.takeWhile fun x => isDraw x.1).length w'
+    | none => true
 
-theorem stage30_w26_6 : (List.range' 475 94).all (stageFits30 Key30.w26) = true := by
-  decide +kernel
+/-- The check of each stage of `layout30 r` for its works, in one pass. -/
+def stagesFit30 (r : Key30.Row) : List ℕ → Bool
+  | [] => false
+  | w :: ws => opsFit ((sk30 r).take (w + 1)) && (Nat.beq ws.length 586 &&
+      overStages (fun _ => afterFits) 0 w ((sk30 r).drop (w + 1)) ws)
 
-theorem stage30_w26_7 : (List.range' 569 18).all (stageFits30 Key30.w26) = true := by
-  decide +kernel
+theorem stageDraws30_eq (r : Key30.Row) (k : ℕ) : stageDraws30 r k =
+    ((sk30 r).drop ((workIndices30 r).getD k 0 + 1)).take (drawCount30 r k) := by
+  unfold stageDraws30
+  rw [List.drop_take, Nat.add_sub_cancel_left]
 
-theorem stage30_w27_0 : (List.range' 0 86).all (stageFits30 Key30.w27) = true := by
-  decide +kernel
+theorem drawsFit30_of {r : Key30.Row} {k : ℕ} (kind : kindFits (stageDraws30 r k) = true)
+    (draws : (stageDraws30 r k).all (fun x => isDraw x.1) = true)
+    (rest : (((sk30 r).drop ((workIndices30 r).getD k 0 + 1 + drawCount30 r k)).takeWhile
+      fun x => !isWork x.1).all (fun x => !isDraw x.1) = true) : drawsFit30 r k = true := by
+  unfold drawsFit30
+  rw [draws, rest, Bool.and_true, Bool.and_true]
+  revert kind
+  generalize stageDraws30 r k = ops
+  exact id
 
-theorem stage30_w27_1 : (List.range' 86 80).all (stageFits30 Key30.w27) = true := by
-  decide +kernel
+theorem countFits30_of {r : Key30.Row} {k : ℕ}
+    (first : firstFits (sk30 r)[(workIndices30 r).getD k 0 + 1]? = true) :
+    countFits30 r k = true := by
+  unfold countFits30 fieldDraw30
+  revert first
+  generalize (sk30 r)[(workIndices30 r).getD k 0 + 1]? = found
+  intro first
+  cases found with
+  | none => rfl
+  | some x =>
+      obtain ⟨op, j⟩ := x
+      cases op with
+      | challenge key count => exact first
+      | _ => rfl
 
-theorem stage30_w27_2 : (List.range' 166 70).all (stageFits30 Key30.w27) = true := by
-  decide +kernel
+/-- The check of the stages in one pass gives `stageFits30`. -/
+theorem stageFits30_of_pass {r : Key30.Row} {W : List ℕ} (works : workIndices30 r = W)
+    (pass : stagesFit30 r W = true) {k : ℕ} (inside : k < 587) : stageFits30 r k = true := by
+  subst works
+  unfold stagesFit30 at pass
+  split at pass
+  · cases pass
+  · rename_i w ws works
+    rw [Bool.and_eq_true, Bool.and_eq_true, Nat.beq_eq] at pass
+    obtain ⟨first, count, pass⟩ := pass
+    have stage : ∀ {j : ℕ}, j < 587 →
+        afterFits ((workIndices30 r).getD j 0) ((sk30 r).drop ((workIndices30 r).getD j 0 + 1))
+            (if j < 586 then some ((workIndices30 r).getD (j + 1) 0) else none) = true ∧
+          (j < 586 → (workIndices30 r).getD j 0 < (workIndices30 r).getD (j + 1) 0) := by
+      intro j small
+      have whole : (workIndices30 r).drop 0 = w :: (ws ++ []) := by
+        rw [List.append_nil, List.drop_zero]
+        exact works
+      have found := overStages_sound whole pass (j := j) (Nat.zero_le j) (by omega)
+      rw [show 0 + ws.length = 586 by omega] at found
+      exact found
+    have fits : fits30 r k = true := by
+      unfold fits30 stageOps30
+      rcases Nat.eq_zero_or_pos k with rfl | positive
+      · rw [works]
+        exact first
+      · have before := (stage (j := k - 1) (by omega)).1
+        rw [ite_eq_left (show k - 1 < 586 by omega)] at before
+        obtain ⟨-, next⟩ := Bool.and_eq_true_iff.mp before
+        have ops := (Bool.and_eq_true_iff.mp next).1
+        rw [show k - 1 + 1 = k by omega] at ops
+        rw [ite_eq_right (show ¬k = 0 by omega), List.drop_take]
+        exact ops
+    obtain ⟨after, grows⟩ := stage inside
+    have draws : drawsFit ((sk30 r).drop ((workIndices30 r).getD k 0 + 1)) (drawCount30 r k) =
+        true := (Bool.and_eq_true_iff.mp after).1
+    have next := (Bool.and_eq_true_iff.mp after).2
+    have dropped : (sk30 r).drop ((workIndices30 r).getD k 0 + 1 + drawCount30 r k) =
+        ((sk30 r).drop ((workIndices30 r).getD k 0 + 1)).drop (drawCount30 r k) :=
+      List.drop_drop.symm
+    unfold drawsFit at draws
+    simp only [Bool.and_eq_true] at draws
+    obtain ⟨kind, drawn, rest, first, few⟩ := draws
+    rw [← stageDraws30_eq] at kind drawn
+    rw [← dropped] at rest
+    rw [List.getElem?_drop, Nat.add_zero] at first
+    have drawsFit_ := drawsFit30_of kind drawn rest
+    have countFits := countFits30_of first
+    unfold stageFits30
+    rw [fits, drawsFit_, countFits, few, Bool.true_and, Bool.true_and, Bool.true_and, Bool.true_and,
+      Bool.or_eq_true]
+    rcases Nat.lt_or_ge k 586 with lt | ge
+    · rw [ite_eq_left lt] at next
+      have quiet : (decide ((workIndices30 r).getD k 0 + 1 + drawCount30 r k ≤
+            (workIndices30 r).getD (k + 1) 0) &&
+          (((sk30 r).drop ((workIndices30 r).getD k 0 + 1)).drop (drawCount30 r k) |>.take
+            ((workIndices30 r).getD (k + 1) 0 -
+              ((workIndices30 r).getD k 0 + 1 + drawCount30 r k))).all
+                fun x => !isWork x.1 && !isDraw x.1) = true := (Bool.and_eq_true_iff.mp next).2
+      refine Or.inr ?_
+      rw [decide_eq_true (grows lt), Bool.true_and]
+      unfold quietFit30
+      rw [List.drop_take, dropped]
+      exact quiet
+    · exact Or.inl (decide_eq_true (by omega))
 
-theorem stage30_w27_3 : (List.range' 236 64).all (stageFits30 Key30.w27) = true := by
-  decide +kernel
+theorem works30_w26 : workIndices30 Key30.w26 = opTable26.works := by
+  rw [← table30_w26]
+  exact OpTable.works_of _
 
-theorem stage30_w27_4 : (List.range' 300 80).all (stageFits30 Key30.w27) = true := by
-  decide +kernel
+theorem works30_w27 : workIndices30 Key30.w27 = opTable27.works := by
+  rw [← table30_w27]
+  exact OpTable.works_of _
 
-theorem stage30_w27_5 : (List.range' 380 95).all (stageFits30 Key30.w27) = true := by
-  decide +kernel
+theorem stagesFit30_w26 : stagesFit30 Key30.w26 opTable26.works = true := by decide +kernel
 
-theorem stage30_w27_6 : (List.range' 475 94).all (stageFits30 Key30.w27) = true := by
-  decide +kernel
+theorem stagesFit30_w27 : stagesFit30 Key30.w27 opTable27.works = true := by decide +kernel
 
-theorem stage30_w27_7 : (List.range' 569 18).all (stageFits30 Key30.w27) = true := by
-  decide +kernel
+theorem stages30_w26 {a n : ℕ} (le : a + n ≤ 587) :
+    (List.range' a n).all (stageFits30 Key30.w26) = true :=
+  List.all_eq_true.mpr fun _ inside => stageFits30_of_pass works30_w26 stagesFit30_w26
+    (Nat.lt_of_lt_of_le (List.mem_range'_1.mp inside).2 le)
+
+theorem stages30_w27 {a n : ℕ} (le : a + n ≤ 587) :
+    (List.range' a n).all (stageFits30 Key30.w27) = true :=
+  List.all_eq_true.mpr fun _ inside => stageFits30_of_pass works30_w27 stagesFit30_w27
+    (Nat.lt_of_lt_of_le (List.mem_range'_1.mp inside).2 le)
+
+theorem stage30_w26_0 : (List.range' 0 86).all (stageFits30 Key30.w26) = true :=
+  stages30_w26 (by decide)
+
+theorem stage30_w26_1 : (List.range' 86 80).all (stageFits30 Key30.w26) = true :=
+  stages30_w26 (by decide)
+
+theorem stage30_w26_2 : (List.range' 166 70).all (stageFits30 Key30.w26) = true :=
+  stages30_w26 (by decide)
+
+theorem stage30_w26_3 : (List.range' 236 64).all (stageFits30 Key30.w26) = true :=
+  stages30_w26 (by decide)
+
+theorem stage30_w26_4 : (List.range' 300 80).all (stageFits30 Key30.w26) = true :=
+  stages30_w26 (by decide)
+
+theorem stage30_w26_5 : (List.range' 380 95).all (stageFits30 Key30.w26) = true :=
+  stages30_w26 (by decide)
+
+theorem stage30_w26_6 : (List.range' 475 94).all (stageFits30 Key30.w26) = true :=
+  stages30_w26 (by decide)
+
+theorem stage30_w26_7 : (List.range' 569 18).all (stageFits30 Key30.w26) = true :=
+  stages30_w26 (by decide)
+
+theorem stage30_w27_0 : (List.range' 0 86).all (stageFits30 Key30.w27) = true :=
+  stages30_w27 (by decide)
+
+theorem stage30_w27_1 : (List.range' 86 80).all (stageFits30 Key30.w27) = true :=
+  stages30_w27 (by decide)
+
+theorem stage30_w27_2 : (List.range' 166 70).all (stageFits30 Key30.w27) = true :=
+  stages30_w27 (by decide)
+
+theorem stage30_w27_3 : (List.range' 236 64).all (stageFits30 Key30.w27) = true :=
+  stages30_w27 (by decide)
+
+theorem stage30_w27_4 : (List.range' 300 80).all (stageFits30 Key30.w27) = true :=
+  stages30_w27 (by decide)
+
+theorem stage30_w27_5 : (List.range' 380 95).all (stageFits30 Key30.w27) = true :=
+  stages30_w27 (by decide)
+
+theorem stage30_w27_6 : (List.range' 475 94).all (stageFits30 Key30.w27) = true :=
+  stages30_w27 (by decide)
+
+theorem stage30_w27_7 : (List.range' 569 18).all (stageFits30 Key30.w27) = true :=
+  stages30_w27 (by decide)
 
 /-- A check on the stages of each level of `key30.aks` is a check on each of the 587 stages. -/
 theorem stages30_join {p : ℕ → Bool} (c₀ : (List.range' 0 86).all p = true)

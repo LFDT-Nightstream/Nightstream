@@ -18,7 +18,8 @@ root (Akita revision `d50f700`, `akita-verifier/src/stages/stage3.rs`; ePrint 20
   `draws30 r ℓ` its draws (`draws_pathAt30`) and `needs30 r ℓ` its needs (`pathAt30_same`).
 - `drawsChecked30 r ℓ` is the check of the draws of a level on the skeleton: the draw `j` is the
   draw of the stage `first30 ℓ + j`, at its position, before `last30 r ℓ`. `pathDraws30_w26_0` to
-  `pathDraws30_w27_6` are the kernel computations and `draws30_checked` joins them.
+  `pathDraws30_w27_6` are the kernel computations, each one pass over the operations of the level
+  (`pathsPass`, `drawsChecked30_of_pass`), and `draws30_checked` joins them.
 - `draw30_value`: on a run with no stop of a script of `layout30` with an ideal sponge, the draw
   `j` of the level `ℓ` on the state before `last30 r ℓ` is `Draw.read` of the values that
   `decodePool` gives on the answer for the squeeze of the work of the stage `first30 ℓ + j`. -/
@@ -207,33 +208,134 @@ def drawsChecked30 (r : Key30.Row) (ℓ : Fin 7) : Bool :=
 /-- The count of the draws of each level: 84, 78, 69, 82, 78, 93 and 93. -/
 def drawCounts30 (r : Key30.Row) : List ℕ := (List.finRange 7).map fun ℓ => (draws30 r ℓ).length
 
-theorem pathDraws30_w26_0 : drawsChecked30 Key30.w26 0 = true := by decide +kernel
+/-- The count of the values before the field draw of a stage with the work `w`. -/
+def offsetOf (t : OpTable) (w : ℕ) : Option (Key × ℕ) → ℕ
+  | some (key, _) => (OpTable.drawn (t.entries key 0 (w + 1))).getD 0
+  | none => 0
 
-theorem pathDraws30_w26_1 : drawsChecked30 Key30.w26 1 = true := by decide +kernel
+theorem Stages.offset_table (T : Stages) (k : ℕ) :
+    T.offset k = offsetOf (.of (skeleton T.base)) (T.work k) (T.fieldDraw k) := by
+  unfold Stages.offset offsetOf
+  cases T.fieldDraw k with
+  | none => rfl
+  | some x => exact congrArg (·.getD 0) (OpTable.drawnCount_table _ _ _)
 
-theorem pathDraws30_w26_2 : drawsChecked30 Key30.w26 2 = true := by decide +kernel
+/-- The check of `drawsChecked30` for the draw `d` at a stage with the work `w` and the operations
+`s` after it, for the last state before the operation `last`. -/
+def pathPass (t : OpTable) (last : ℕ) (d : Draw) (w : ℕ) (s : List (Op × ℕ)) : Bool :=
+  decide ((fieldAt s).map (fun x => if x.2 = 1 then Draw.one x.1 (offsetOf t w (fieldAt s))
+      else .many x.1 x.2) = some d) &&
+    (decide (offsetOf t w (fieldAt s) = d.index) && Nat.ble (w + 1 + 1) last)
 
-theorem pathDraws30_w26_3 : drawsChecked30 Key30.w26 3 = true := by decide +kernel
+theorem Stages.draw_of_pass {T : Stages} {last k : ℕ} {d : Draw}
+    (pass : pathPass (.of (skeleton T.base)) last d (T.work k) (T.sk.drop (T.work k + 1)) = true) :
+    T.draw k = some d ∧ T.offset k = d.index ∧ T.work k + 1 + 1 ≤ last := by
+  unfold pathPass at pass
+  rw [← Stages.fieldDraw_eq, ← Stages.offset_table, Bool.and_eq_true, Bool.and_eq_true,
+    Nat.ble_eq] at pass
+  exact ⟨of_decide_eq_true pass.1, of_decide_eq_true pass.2.1, pass.2.2⟩
 
-theorem pathDraws30_w26_4 : drawsChecked30 Key30.w26 4 = true := by decide +kernel
+/-- The check of the draws of a path from the stage `first`, with the works of the table `t` in the
+script `l`, in one pass. -/
+def pathsPass (t : OpTable) (l : List (Op × ℕ)) (draws : List Draw) (first last : ℕ) : Bool :=
+  match t.works.drop first with
+  | [] => false
+  | w :: ws => Nat.ble draws.length (ws.length + 1) && overStages (fun k w s _ =>
+      match draws[k - first]? with
+      | some d => pathPass t last d w s
+      | none => true) first w (l.drop (w + 1)) (ws.take (draws.length - 1))
 
-theorem pathDraws30_w26_5 : drawsChecked30 Key30.w26 5 = true := by decide +kernel
+theorem Stages.path_of_pass {T : Stages} {t : OpTable} {draws : List Draw} {first last : ℕ}
+    (table : OpTable.of (skeleton T.base) = t) (works : ∀ k, T.work k = t.works.getD k 0)
+    (pass : pathsPass t T.sk draws first last = true) {j : ℕ} {d : Draw}
+    (at_ : draws[j]? = some d) :
+    (T.draw (first + j) = some d ∧ T.offset (first + j) = d.index ∧
+      T.work (first + j) + 1 + 1 ≤ last) ∧ first + j < t.works.length := by
+  have short : j < draws.length := (List.getElem?_eq_some_iff.mp at_).1
+  unfold pathsPass at pass
+  split at pass
+  · cases pass
+  · rename_i w ws list
+    rw [Bool.and_eq_true, Nat.ble_eq] at pass
+    obtain ⟨count, pass⟩ := pass
+    have whole : t.works.drop first = w :: (ws.take (draws.length - 1) ++
+        ws.drop (draws.length - 1)) := by
+      rw [List.take_append_drop]
+      exact list
+    have long : first + (ws.length + 1) = t.works.length := by
+      have lengths := congrArg List.length list
+      rw [List.length_drop, List.length_cons] at lengths
+      omega
+    have found := (overStages_sound whole pass (j := first + j) (Nat.le_add_right _ _) (by
+      rw [List.length_take]
+      omega)).1
+    rw [Nat.add_sub_cancel_left, at_] at found
+    refine ⟨Stages.draw_of_pass ?_, by omega⟩
+    rw [table, works]
+    exact found
 
-theorem pathDraws30_w26_6 : drawsChecked30 Key30.w26 6 = true := by decide +kernel
+/-- The check of the draws of a level in one pass gives `drawsChecked30`. -/
+theorem drawsChecked30_of_pass {r : Key30.Row} {t : OpTable} {ℓ : Fin 7} {last : ℕ}
+    (table : OpTable.of (skeleton (layout30 r 0 0)) = t) (works : workIndices30 r = t.works)
+    (pass : (Nat.beq (last30 r ℓ) last && (Nat.beq t.works.length 587 &&
+      pathsPass t (sk30 r) (draws30 r ℓ) (first30 ℓ) last)) = true) :
+    drawsChecked30 r ℓ = true := by
+  rw [Bool.and_eq_true, Bool.and_eq_true, Nat.beq_eq, Nat.beq_eq] at pass
+  obtain ⟨end_, count, pass⟩ := pass
+  have pass_ : pathsPass t (stageTable30 r).sk (draws30 r ℓ) (first30 ℓ) last = true := by
+    dsimp only [Stages.sk, stageTable30]
+    exact pass
+  unfold drawsChecked30
+  rw [List.all_eq_true]
+  intro x inside
+  have at_ : (draws30 r ℓ)[x.2]? = some x.1 := List.mem_zipIdx_iff_getElem?.mp inside
+  have facts := Stages.path_of_pass (stageTable30_table table) (stageTable30_works works) pass_ at_
+  rw [count] at facts
+  rw [decide_eq_true facts.1.1, decide_eq_true facts.1.2.1, end_, decide_eq_true facts.1.2.2,
+    decide_eq_true facts.2]
+  rfl
 
-theorem pathDraws30_w27_0 : drawsChecked30 Key30.w27 0 = true := by decide +kernel
+theorem pathDraws30_w26_0 : drawsChecked30 Key30.w26 0 = true :=
+  drawsChecked30_of_pass (last := 527) table30_w26 works30_w26 (by decide +kernel)
 
-theorem pathDraws30_w27_1 : drawsChecked30 Key30.w27 1 = true := by decide +kernel
+theorem pathDraws30_w26_1 : drawsChecked30 Key30.w26 1 = true :=
+  drawsChecked30_of_pass (last := 747) table30_w26 works30_w26 (by decide +kernel)
 
-theorem pathDraws30_w27_2 : drawsChecked30 Key30.w27 2 = true := by decide +kernel
+theorem pathDraws30_w26_2 : drawsChecked30 Key30.w26 2 = true :=
+  drawsChecked30_of_pass (last := 949) table30_w26 works30_w26 (by decide +kernel)
 
-theorem pathDraws30_w27_3 : drawsChecked30 Key30.w27 3 = true := by decide +kernel
+theorem pathDraws30_w26_3 : drawsChecked30 Key30.w26 3 = true :=
+  drawsChecked30_of_pass (last := 1204) table30_w26 works30_w26 (by decide +kernel)
 
-theorem pathDraws30_w27_4 : drawsChecked30 Key30.w27 4 = true := by decide +kernel
+theorem pathDraws30_w26_4 : drawsChecked30 Key30.w26 4 = true :=
+  drawsChecked30_of_pass (last := 1509) table30_w26 works30_w26 (by decide +kernel)
 
-theorem pathDraws30_w27_5 : drawsChecked30 Key30.w27 5 = true := by decide +kernel
+theorem pathDraws30_w26_5 : drawsChecked30 Key30.w26 5 = true :=
+  drawsChecked30_of_pass (last := 1812) table30_w26 works30_w26 (by decide +kernel)
 
-theorem pathDraws30_w27_6 : drawsChecked30 Key30.w27 6 = true := by decide +kernel
+theorem pathDraws30_w26_6 : drawsChecked30 Key30.w26 6 = true :=
+  drawsChecked30_of_pass (last := 1877) table30_w26 works30_w26 (by decide +kernel)
+
+theorem pathDraws30_w27_0 : drawsChecked30 Key30.w27 0 = true :=
+  drawsChecked30_of_pass (last := 527) table30_w27 works30_w27 (by decide +kernel)
+
+theorem pathDraws30_w27_1 : drawsChecked30 Key30.w27 1 = true :=
+  drawsChecked30_of_pass (last := 747) table30_w27 works30_w27 (by decide +kernel)
+
+theorem pathDraws30_w27_2 : drawsChecked30 Key30.w27 2 = true :=
+  drawsChecked30_of_pass (last := 949) table30_w27 works30_w27 (by decide +kernel)
+
+theorem pathDraws30_w27_3 : drawsChecked30 Key30.w27 3 = true :=
+  drawsChecked30_of_pass (last := 1204) table30_w27 works30_w27 (by decide +kernel)
+
+theorem pathDraws30_w27_4 : drawsChecked30 Key30.w27 4 = true :=
+  drawsChecked30_of_pass (last := 1509) table30_w27 works30_w27 (by decide +kernel)
+
+theorem pathDraws30_w27_5 : drawsChecked30 Key30.w27 5 = true :=
+  drawsChecked30_of_pass (last := 1812) table30_w27 works30_w27 (by decide +kernel)
+
+theorem pathDraws30_w27_6 : drawsChecked30 Key30.w27 6 = true :=
+  drawsChecked30_of_pass (last := 1877) table30_w27 works30_w27 (by decide +kernel)
 
 /-- The paths of the levels have 84, 78, 69, 82, 78, 93 and 93 draws: with the two weights draws
 and the eight fold stages, each of the 587 stages. -/

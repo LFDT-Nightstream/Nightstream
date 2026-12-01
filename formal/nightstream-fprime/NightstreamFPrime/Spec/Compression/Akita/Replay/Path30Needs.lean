@@ -9,7 +9,8 @@ skeleton (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Se
   `Script.need_holds`: a need with the check holds between the state before the work of each
   stage `k₀ + j` and the state before `L`.
 - `needsChecked30 r ℓ` is the check of each need of `needs30 r ℓ`. `needs30_w26_0` to
-  `needs30_w27_6` are the kernel computations, and `needs30_checked` joins them.
+  `needs30_w27_6` are the kernel computations on the index of the skeleton (`needPass`,
+  `Replay/OpTable.lean`), and `needs30_checked` joins them.
 - `boundFits30 r`: the stage after the last draw of each level is a stage of the table, and its
   work is not after `last30 r ℓ`.
 - `pathAt30_stage`: on a run with no stop of a script of `layout30`, the state before the work of
@@ -102,33 +103,81 @@ section Checks
 def needsChecked30 (r : Key30.Row) (ℓ : Fin 7) : Bool :=
   (needs30 r ℓ).all ((stageTable30 r).needFits (first30 ℓ) (last30 r ℓ))
 
-theorem needs30_w26_0 : needsChecked30 Key30.w26 0 = true := by decide +kernel
+/-- The check of a need on the table of the script, for the level whose draw `0` is the work of the
+stage `k₀` and whose last state is before the operation `L`. -/
+def needPass (t : OpTable) (k₀ L : ℕ) : Need → Bool
+  | .values from_ key => Nat.ble ((t.works.drop k₀).getD from_ 0) L &&
+      (t.entries key ((t.works.drop k₀).getD from_ 0) L).isEmpty
+  | .value from_ key index =>
+      (OpTable.drawn (t.entries key 0 ((t.works.drop k₀).getD from_ 0))).any fun count =>
+        decide (index + 1 ≤ count)
 
-theorem needs30_w26_1 : needsChecked30 Key30.w26 1 = true := by decide +kernel
+theorem Stages.needFits_of_pass {T : Stages} {t : OpTable} {k₀ L : ℕ} {x : Need}
+    (table : OpTable.of (skeleton T.base) = t) (works : ∀ k, T.work k = t.works.getD k 0)
+    (pass : needPass t k₀ L x = true) : T.needFits k₀ L x = true := by
+  have works_ : ∀ j, T.work (k₀ + j) = (t.works.drop k₀).getD j 0 := fun j => by
+    rw [works, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_drop]
+  cases x with
+  | values from_ key =>
+      simp only [needPass, Bool.and_eq_true, Nat.ble_eq] at pass
+      simp only [Stages.needFits, works_, OpTable.frees_table, table, OpTable.frees, List.all_cons,
+        List.all_nil, pass.2, decide_eq_true pass.1, Bool.and_self]
+  | value from_ key index =>
+      simp only [Stages.needFits, works_, OpTable.drawnCount_table, table]
+      exact pass
 
-theorem needs30_w26_2 : needsChecked30 Key30.w26 2 = true := by decide +kernel
+/-- The check of the needs of a level on the table gives `needsChecked30`. -/
+theorem needsChecked30_of_pass {r : Key30.Row} {t : OpTable} {ℓ : Fin 7} {last : ℕ}
+    (table : OpTable.of (skeleton (layout30 r 0 0)) = t) (works : workIndices30 r = t.works)
+    (pass : (Nat.beq (last30 r ℓ) last && (needs30 r ℓ).all (needPass t (first30 ℓ) last)) = true) :
+    needsChecked30 r ℓ = true := by
+  rw [Bool.and_eq_true, Nat.beq_eq] at pass
+  unfold needsChecked30
+  rw [pass.1, List.all_eq_true]
+  exact fun x listed => Stages.needFits_of_pass (stageTable30_table table)
+    (stageTable30_works works) (List.all_eq_true.mp pass.2 x listed)
 
-theorem needs30_w26_3 : needsChecked30 Key30.w26 3 = true := by decide +kernel
+theorem needs30_w26_0 : needsChecked30 Key30.w26 0 = true :=
+  needsChecked30_of_pass (last := 527) table30_w26 works30_w26 (by decide +kernel)
 
-theorem needs30_w26_4 : needsChecked30 Key30.w26 4 = true := by decide +kernel
+theorem needs30_w26_1 : needsChecked30 Key30.w26 1 = true :=
+  needsChecked30_of_pass (last := 747) table30_w26 works30_w26 (by decide +kernel)
 
-theorem needs30_w26_5 : needsChecked30 Key30.w26 5 = true := by decide +kernel
+theorem needs30_w26_2 : needsChecked30 Key30.w26 2 = true :=
+  needsChecked30_of_pass (last := 949) table30_w26 works30_w26 (by decide +kernel)
 
-theorem needs30_w26_6 : needsChecked30 Key30.w26 6 = true := by decide +kernel
+theorem needs30_w26_3 : needsChecked30 Key30.w26 3 = true :=
+  needsChecked30_of_pass (last := 1204) table30_w26 works30_w26 (by decide +kernel)
 
-theorem needs30_w27_0 : needsChecked30 Key30.w27 0 = true := by decide +kernel
+theorem needs30_w26_4 : needsChecked30 Key30.w26 4 = true :=
+  needsChecked30_of_pass (last := 1509) table30_w26 works30_w26 (by decide +kernel)
 
-theorem needs30_w27_1 : needsChecked30 Key30.w27 1 = true := by decide +kernel
+theorem needs30_w26_5 : needsChecked30 Key30.w26 5 = true :=
+  needsChecked30_of_pass (last := 1812) table30_w26 works30_w26 (by decide +kernel)
 
-theorem needs30_w27_2 : needsChecked30 Key30.w27 2 = true := by decide +kernel
+theorem needs30_w26_6 : needsChecked30 Key30.w26 6 = true :=
+  needsChecked30_of_pass (last := 1877) table30_w26 works30_w26 (by decide +kernel)
 
-theorem needs30_w27_3 : needsChecked30 Key30.w27 3 = true := by decide +kernel
+theorem needs30_w27_0 : needsChecked30 Key30.w27 0 = true :=
+  needsChecked30_of_pass (last := 527) table30_w27 works30_w27 (by decide +kernel)
 
-theorem needs30_w27_4 : needsChecked30 Key30.w27 4 = true := by decide +kernel
+theorem needs30_w27_1 : needsChecked30 Key30.w27 1 = true :=
+  needsChecked30_of_pass (last := 747) table30_w27 works30_w27 (by decide +kernel)
 
-theorem needs30_w27_5 : needsChecked30 Key30.w27 5 = true := by decide +kernel
+theorem needs30_w27_2 : needsChecked30 Key30.w27 2 = true :=
+  needsChecked30_of_pass (last := 949) table30_w27 works30_w27 (by decide +kernel)
 
-theorem needs30_w27_6 : needsChecked30 Key30.w27 6 = true := by decide +kernel
+theorem needs30_w27_3 : needsChecked30 Key30.w27 3 = true :=
+  needsChecked30_of_pass (last := 1204) table30_w27 works30_w27 (by decide +kernel)
+
+theorem needs30_w27_4 : needsChecked30 Key30.w27 4 = true :=
+  needsChecked30_of_pass (last := 1509) table30_w27 works30_w27 (by decide +kernel)
+
+theorem needs30_w27_5 : needsChecked30 Key30.w27 5 = true :=
+  needsChecked30_of_pass (last := 1812) table30_w27 works30_w27 (by decide +kernel)
+
+theorem needs30_w27_6 : needsChecked30 Key30.w27 6 = true :=
+  needsChecked30_of_pass (last := 1877) table30_w27 works30_w27 (by decide +kernel)
 
 /-- The stage after the last draw of each level is a stage of the table, and its work is not
 after the last state of the level. -/

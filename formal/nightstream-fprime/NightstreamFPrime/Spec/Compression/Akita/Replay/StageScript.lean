@@ -3,7 +3,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDigest
 
 /-! The script facts of a stage table from the closed facts of its skeleton (Akita revision
 `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]` and Lemma 10.47;
-`docs/akita-work/w22/key30-plan.md`, phase P2; `Replay/SoundModel.lean`, `Stages` and `Script`).
+`Replay/SoundModel.lean`, `Stages` and `Script`).
 
 - `Stages.Closed T`: the facts of the stage table `T` that are computations on the skeleton of
   its layout and on the bits of the rule of the planner.

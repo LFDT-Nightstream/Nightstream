@@ -1,11 +1,10 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundReads
 
-/-! The soundness bound of the byte verifier `verifyOpen` for a schedule, under the ideal sponge
-and the ideal digest only (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23,
-Theorem 10.17, Lemma 10.47 with (213), and Section 10.3; `docs/akita-work/w22/design.md`;
-`SECURITY_MODEL.md`, `[KECCAK]`; `Replay/SoundModel.lean`, `Replay/SoundReads.lean`,
-`Replay/SoundGame.lean`, `Replay/SoundPositions.lean`, `Replay/SoundCount.lean`,
-`Replay/SoundChain.lean`).
+/-! The soundness bound of the byte verifier `verifyOpen` for a schedule, under the ideal sponge and
+the ideal digest only (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Theorem
+10.17, Lemma 10.47 with (213), and Section 10.3; `SECURITY_MODEL.md`, `[KECCAK]`;
+`Replay/SoundModel.lean`, `Replay/SoundReads.lean`, `Replay/SoundGame.lean`,
+`Replay/SoundPositions.lean`, `Replay/SoundCount.lean`, `Replay/SoundChain.lean`).
 
 - `Model.BoundFor pub allowed`: the bound `Model.bound` for a verifier whose public input is a
   function of the table with the property `allowed`, with the hypotheses, the verifier of the

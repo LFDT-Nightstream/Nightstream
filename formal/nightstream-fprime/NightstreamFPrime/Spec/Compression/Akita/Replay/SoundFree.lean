@@ -3,8 +3,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundModel
 /-! The address of a sponge key of a schedule reads the answers of an ideal sponge only at the
 squeezes inside the key, and each such squeeze is a squeeze of an earlier stage (Akita revision
 `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Lemma 10.14, Appendix E.1 (the stage input
-`T^J(k)` reads the table at the keys of earlier stages) and Lemma 10.47;
-`docs/akita-work/w21/design.md`, section 6; `Replay/SoundModel.lean`, `Replay/SoundBase.lean`).
+`T^J(k)` reads the table at the keys of earlier stages) and Lemma 10.47; `Replay/SoundModel.lean`,
+`Replay/SoundBase.lean`).
 
 - `Script.eventsAt_reideal`, `Script.digestAt_reideal`, `Script.stage_reideal`,
   `Script.stage_of_reideal`: the events, the digests and the stages of a run for two answer

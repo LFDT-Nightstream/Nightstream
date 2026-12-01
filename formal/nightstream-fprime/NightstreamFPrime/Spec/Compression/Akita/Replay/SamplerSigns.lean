@@ -3,8 +3,8 @@ import NightstreamFPrime.Spec.Compression.Akita.FitChance
 
 /-! The sign bits of the decoder of the pinned Akita code (`Replay/Sampler.lean`,
 `crates/akita-challenges/src/sampler/stream.rs`: the low `w` bits of a candidate are the signs of
-its nonzero coefficients) and the search bound of level 1 of `key20.aks` for this decoder (Akita,
-ePrint 2026/1983, revision of 2026-11-23, Lemma K.3, Lemma 10.7).
+its nonzero coefficients), for the premise `SignFair` of Akita Lemma K.3 (ePrint 2026/1983,
+revision of 2026-11-23).
 
 - `flipSigns G ε v` changes the sign bit of each coefficient of the candidate `v` whose position
   `ε` flips. It does not change the rank, so it is an involution of the `K`-bit candidates
@@ -161,11 +161,5 @@ candidates. -/
 theorem signFair_slotDecode {G : FoldGroup} [NeZero G.degree] (unfiltered : G.filtered = false) :
     SignFair (slotDecode G) :=
   ⟨fun ε => flipEquiv G (finSigns ε), fun ε slot => slotDecode_flip unfiltered (finSigns ε) slot⟩
-
-/-- The group of level 1 of `Replay.layout20`: 28 blocks, the subring of degree 64 in `A` of
-degree 1024, the family `(31, 10)`, no filter. -/
-abbrev level₁Group : FoldGroup :=
-  ⟨Key20.level₁.shape.blocks, Key20.level₁.shape.innerDegree, Key20.level₁.opening.carrierDegree,
-    31, 10, false⟩
 
 end NightstreamFPrime.Spec.Compression.Akita.Replay

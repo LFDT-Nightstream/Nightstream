@@ -1,6 +1,8 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDrawsAgrees
 
-/-!- `Extract.draws_of_samples`: answers with `Extract.Samples` for a path give each draw of the
+/-! The draws of a path from its answers (Akita revision `d50f700`; `Replay/StageDraws.lean`).
+
+- `Extract.draws_of_samples`: answers with `Extract.Samples` for a path give each draw of the
   path. -/
 
 set_option autoImplicit false

@@ -31,7 +31,8 @@ and Section 10.3).
   `payloadFit30_honest`, `fit30_honest`, `dataFit_honest`: `PayloadFit30`, `Fit30` and
   `Encode.DataFit` of the bytes of `honest30` with the work nonces `workB30` and their response
   nonces. `sent30_honest`: `Sent30`.
-- `VerifyCompleteSearch30`: the statement (H) of the honest prover. -/
+- `VerifyCompleteSearch30`: the statement (H) of the honest prover; its proof is
+  `key30_verify_complete_search` (`Honest30Proved.lean`). -/
 
 set_option autoImplicit false
 
@@ -731,8 +732,9 @@ theorem poolsField30_of_accept {pub : Public} {proof : ByteArray}
     (decoded : decode pub.ops proof = .ok (messages, rest)) : PoolsField30 pub proof messages :=
   fun c _ _ _ => stepOk_of_accept scripted ends terminalSetup accepted decoded c
 
-/-- The statement (H) `key30_verify_complete_search` of the honest prover with the response nonce
-search for a row of `key30.aks` (Akita Theorem 10.9 with Lemma 10.7; not proved here). For the
+/-- The statement (H) of the honest prover with the response nonce search for a row of
+`key30.aks` (Akita Theorem 10.9 with Lemma 10.7), proved as `key30_verify_complete_search`
+(`Honest30Proved.lean`). For the
 statement of `pub` with the tables `tables` and the points `places`, under the event `Admitted30`
 on `codeTableB30`, the work event `PowFound30` (153), the field pools `PoolsField30` of the
 honest run and a byte budget `zMax` below `2^32`, the bytes of `honest30` with the work nonces

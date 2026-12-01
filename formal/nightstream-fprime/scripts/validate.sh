@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #   validate.sh static            boundary checks (no Lean)
 #   validate.sh build [target...] lake build (default: the production library)
-#   validate.sh axioms            lake build NightstreamFPrimeTests
+#   validate.sh axioms            lake build NightstreamFPrimeTests, census and run tests
 #   validate.sh executables       lake build of every lean_exe target
 #   validate.sh stage1-axioms     focused Stage 1 and matrix axiom audits
 #   validate.sh file <path.lean>  lake env lean <path>, warnings fail
@@ -14,7 +14,7 @@
 #   validate.sh fold-gate-parity <path>
 #   validate.sh ajtai-setup-v1-parity <path>
 #   validate.sh foundation-parity <directory>
-#   validate.sh all               static, both libraries, executables and census
+#   validate.sh all               static, both libraries, executables, census and run tests
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -70,7 +70,8 @@ case "$phase" in
     # Lake does not track the files that these tests read, so they run again.
     capped lake build --wfail NightstreamFPrimeTests && lean_file tests/EndpointCensus.lean &&
       lean_file tests/PremiseCensus.lean && lean_file tests/AkitaSchedules.lean &&
-      lean_file tests/AkitaAllVectors.lean
+      lean_file tests/AkitaAllVectors.lean && lean_file tests/AkitaSound30Run.lean &&
+      lean_file tests/AkitaEncode30Run.lean
     ;;
   executables)
     capped lake build --wfail $(executables)
@@ -140,6 +141,8 @@ case "$phase" in
     lean_file tests/PremiseCensus.lean
     lean_file tests/AkitaSchedules.lean
     lean_file tests/AkitaAllVectors.lean
+    lean_file tests/AkitaSound30Run.lean
+    lean_file tests/AkitaEncode30Run.lean
     ;;
   *) echo "unknown phase: $phase" >&2; exit 2 ;;
 esac

@@ -2,9 +2,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundClosed
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundDigest
 
 /-! The wire messages of the recording prover of a schedule and the transcript of a prover (Akita
-revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47, the paragraph "The
-prover P", and Section 10.3; `docs/akita-work/w22/design.md`, section "The assembly";
-`Replay/SoundModel.lean`, `Replay/SoundGame.lean`, `Replay/SoundFree.lean`).
+revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47, the paragraph "The prover
+P", and Section 10.3; `Replay/SoundModel.lean`, `Replay/SoundGame.lean`, `Replay/SoundFree.lean`).
 
 - `OracleComp.map`, with `run_map` and `queries_map`.
   `Digest.Run.answered_of_trace`: each query to `H_FS` is an answered query.

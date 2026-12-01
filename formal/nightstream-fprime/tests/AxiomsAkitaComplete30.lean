@@ -205,6 +205,7 @@ of the model honest prover with the response nonce search (`Replay/Honest30Theor
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.placedAccepts30_iff
 #audit_axioms NightstreamFPrime.Claims.AkitaComplete30.key30_verify_complete_bytes
 #audit_axioms NightstreamFPrime.Claims.AkitaComplete30.key30_verify_iff_placed
+#audit_axioms NightstreamFPrime.Claims.AkitaComplete30.key30_verify_complete_honest
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.dataOf
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.honestData
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Encode.dataFitsFrom_dataOf

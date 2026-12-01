@@ -492,7 +492,7 @@ theorem laid_light (light : Setup .light logicalWidth publicFits)
   exact Compression.Rust.layoutNew_light positive fits (depth_le 0)
 
 /-- Completeness of steps 1 to 5 of Algorithm 10 in the light mode: under the key of `2^19` blocks,
-which is the key of Algorithm 11 for the light relation, and a security minimum of at most 119
+which is the key of Algorithm 11 for the light relation, and a security minimum of at most 118
 bits, a recursive proof that `Verifies` accepts, with the light circuit last and slot 1 at the
 default slot of depth 0 (`RunCompleteness.light_run_complete`), passes the checks of steps 1 to 4
 and the gate of step 5, with any fresh commitment (`checks_light`, `laid_light`,

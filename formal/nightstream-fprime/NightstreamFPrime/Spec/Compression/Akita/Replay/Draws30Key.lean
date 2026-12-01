@@ -1,9 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Draws30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Script30
 
-/-! The draws of each stage of the opening of the two rows of `key30.aks` (Akita revision
-`d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`, (136) and (146);
-`docs/akita-work/w22/key30-plan.md`, phase P5; `Replay/Draws30.lean`, `Replay/Script30.lean`).
+/-! The draws of each stage of the opening of the two rows of `key30.aks` (Akita revision `d50f700`;
+ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`, (136) and (146);
+`Replay/Draws30.lean`, `Replay/Script30.lean`).
 
 - `foldStages30`: the fold stages, one for each level 0 to 6 and one for the terminal.
 - `drawChecks30 r k`: the check `Stages.drawFits` of the stage `k`, the stage has no field draw

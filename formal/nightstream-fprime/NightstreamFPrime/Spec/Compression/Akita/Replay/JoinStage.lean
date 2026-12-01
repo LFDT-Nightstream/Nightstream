@@ -62,26 +62,6 @@ theorem traceClaimIn_payload {level : ℕ} (L' : Common.Level) {m : ℕ}
       (traceClaimIn (E := E) s level L' quarter).payload := by
   simp only [traceClaimIn, Extract.TraceClaim.ofPoint, witness]
 
-/-- The state `(t_i)_i` of the terminal is a function of the field message `terminal_t`. -/
-theorem stateIn_congr (tLast : ℕ → Rq Common.terminal.innerDegree)
-    (sent : s'.fields.get? ⟨5, "terminal_t", none⟩ = s.fields.get? ⟨5, "terminal_t", none⟩) :
-    stateOf Common.terminal (terminalMessagesIn s' 6) tLast =
-      stateOf Common.terminal (terminalMessagesIn s 6) tLast := by
-  have same : (terminalMessagesIn s' 6).t = (terminalMessagesIn s 6).t :=
-    congrArg (fun found => found.getD #[]) sent
-  unfold stateOf
-  rw [same]
-
-/-- The partials `(e_i)_i` of the terminal are a function of the field message `terminal.e`. -/
-theorem partialsIn_congr (eLast : Rq Common.terminal.innerDegree)
-    (sent : s'.fields.get? ⟨6, "terminal.e", none⟩ = s.fields.get? ⟨6, "terminal.e", none⟩) :
-    partialsOf Common.terminal (terminalMessagesIn s' 6) eLast =
-      partialsOf Common.terminal (terminalMessagesIn s 6) eLast := by
-  have same : (terminalMessagesIn s' 6).e = (terminalMessagesIn s 6).e :=
-    congrArg (fun found => found.getD #[]) sent
-  unfold partialsOf
-  rw [same]
-
 end Congr
 
 section MapWire

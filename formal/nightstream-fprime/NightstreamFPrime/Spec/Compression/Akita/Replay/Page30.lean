@@ -1,10 +1,8 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30Trace
 
-/-! The page of each stage of the model from the state of the replay before the work of the
-stage, causal and injective, for the two rows of `key30.aks` (Akita revision `d50f700`;
-ePrint 2026/1983, revision of 2026-11-23, Figure 4, Section 9 with (136) and Section 10.3;
-`docs/akita-work/w20/design.md`, decisions D2 and D3; `docs/akita-work/w22/key30-plan.md`,
-phase P5).
+/-! The page of each stage of the model from the state of the replay before the work of the stage,
+causal and injective, for the two rows of `key30.aks` (Akita revision `d50f700`; ePrint 2026/1983,
+revision of 2026-11-23, Figure 4, Section 9 with (136) and Section 10.3).
 
 - `noteOf30_core`: `noteOf30` reads a state only through its core.
 - `noteAt30 … k` is `noteOf30` on the state before the work of the stage `k`, with the trace

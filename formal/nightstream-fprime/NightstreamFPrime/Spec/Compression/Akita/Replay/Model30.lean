@@ -1,7 +1,10 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Stage30Page
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30Last
 
-/-!- `Blocks30.tower`, `Blocks30.accepts`, `Blocks30.body`: the tower `tower30` of the block maps
+/-! The instance `model30` of `Model` for the two rows of `key30.aks` (Akita revision `d50f700`;
+`Replay/SoundModel.lean`).
+
+- `Blocks30.tower`, `Blocks30.accepts`, `Blocks30.body`: the tower `tower30` of the block maps
   with the fold challenge of the terminal at the stage 586, its verifier `Key30.Tower.accepts`
   and its checkpoint structure `Key30.Tower.body`. `tower30_protocol`: the protocol of the
   structure is the protocol of the stage inputs `Prefix` with this verifier.

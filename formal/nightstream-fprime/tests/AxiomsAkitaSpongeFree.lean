@@ -1,7 +1,8 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundBase
 
-/-! -/
+/-! Axiom audits for the replay with two answer functions of an ideal sponge
+(`Replay/SoundBase.lean` and the files that it imports). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.AgreeOn
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.AgreeOn.refl

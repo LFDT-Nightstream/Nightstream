@@ -2,9 +2,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Draws30Key
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageMaps
 
 /-! The stage maps of the opening of the two rows of `key30.aks` on the answer type of the finite
-sponge (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2
-`[KECCAK]`, (136), (146) and Lemma 10.47; `docs/akita-work/w22/key30-plan.md`, phase P5;
-`Replay/StageMaps.lean` has the shared parts).
+sponge (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`,
+(136), (146) and Lemma 10.47; `Replay/StageMaps.lean` has the shared parts).
 
 - `Stages.draw T k` is the field draw of the stage `k` as a `Draw`: one value at the position
   `offset`, or the first values of a key.

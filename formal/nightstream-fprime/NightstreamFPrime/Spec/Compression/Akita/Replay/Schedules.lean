@@ -2,6 +2,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Rows
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Stage3Weight
 import NightstreamFPrime.Spec.Compression.Akita.CommonOpening
 import NightstreamFPrime.Spec.Compression.Akita.Key30Opening
+import NightstreamFPrime.Spec.Compression.Akita.Key20
 
 /-! The layouts of the replay for the rows of `key20.aks` and `key30.aks`, from the Lean numbers
 of `Key20.lean`, `Common.lean`, `Key30.lean`, `Rows.lean` and the families of `Key20.lean` and
@@ -205,5 +206,11 @@ theorem layout30_relations (r : Key30.Row) (zMax rice : ℕ) :
         levelRelation (Key30.level₂ r), levelRelation (Key30.level₃ r), levelRelation Key30.level₄,
         levelRelation Key30.level₅, levelRelation Key30.level₆] :=
   rfl
+
+/-- The group of level 1 of `layout20`: 28 blocks, the subring of degree 64 in `A` of degree
+1024, the family `(31, 10)`, no filter. -/
+abbrev level₁Group : FoldGroup :=
+  ⟨Key20.level₁.shape.blocks, Key20.level₁.shape.innerDegree,
+    Key20.level₁.opening.carrierDegree, 31, 10, false⟩
 
 end NightstreamFPrime.Spec.Compression.Akita.Replay

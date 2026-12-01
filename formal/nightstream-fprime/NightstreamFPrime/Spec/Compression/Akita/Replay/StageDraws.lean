@@ -1,10 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalCells
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageReadings
 
-/-! The draws of the path of each level of the opening as readings of the pinned
-Akita code on the answers of an ideal sponge (Akita revision `d50f700`; ePrint 2026/1983,
-revision of 2026-11-23, Section 8.2 `[KECCAK]` and Section 10.3; `docs/akita-work/w21/design.md`,
-track Q; `Replay/CausalCells.lean`, `Replay/StageReadings.lean`).
+/-! The draws of the path of each level of the opening as readings of the pinned Akita code on the
+answers of an ideal sponge (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23,
+Section 8.2 `[KECCAK]` and Section 10.3; `Replay/CausalCells.lean`, `Replay/StageReadings.lean`).
 
 - `Extract.draws path` are the draws of a path. `Extract.samples_of_draws`: a path on which the
   game runs has `Extract.Samples` on answers that give each draw of the path.

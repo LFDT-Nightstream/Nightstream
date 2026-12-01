@@ -1,10 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeModel
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDrawsAgrees
 
-/-! The stage maps of the opening on the answer type of the finite sponge (Akita
-revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`, (146) and
-Lemma 10.47; `docs/akita-work/w21/design.md`, sections 2 and 5; `Replay/SpongeModel.lean`,
-`Replay/StageCoupling.lean`, `Replay/StageDraws.lean`). -/
+/-! The stage maps of the opening on the answer type of the finite sponge (Akita revision `d50f700`;
+ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`, (146) and Lemma 10.47;
+`Replay/SpongeModel.lean`, `Replay/StageCoupling.lean`, `Replay/StageDraws.lean`). -/
 
 set_option autoImplicit false
 

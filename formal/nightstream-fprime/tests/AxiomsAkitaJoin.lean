@@ -21,7 +21,6 @@ the notes of the stages (`Replay/JoinStage.lean`) and the state of the replay as
 events of the sponge (`Replay/Causal.lean`, `Replay/StageTrace.lean`, `Replay/CausalTrace.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.traceClaimIn
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.responseIn
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.basis
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.basis_apply
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.squaredBits
@@ -39,7 +38,6 @@ events of the sponge (`Replay/Causal.lean`, `Replay/StageTrace.lean`, `Replay/Ca
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.joined_drawnCount
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.joined_roundsAt
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.RootFrame
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.PackFrame
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.TensorFrame
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.isWork
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.isFoldNonce
@@ -113,8 +111,6 @@ events of the sponge (`Replay/Causal.lean`, `Replay/StageTrace.lean`, `Replay/Ca
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.isDraw
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.traceClaimIn_congr
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.traceClaimIn_payload
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.stateIn_congr
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.partialsIn_congr
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Prefix.mapWire
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Prefix.mapWire_length
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Prefix.mapWire_reply

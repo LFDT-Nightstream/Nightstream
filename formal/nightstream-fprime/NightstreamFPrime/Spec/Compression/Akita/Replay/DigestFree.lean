@@ -2,7 +2,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinShape
 
 /-! The replay reads the hash `Public.digest` of the two last-block digests only at the terminal
 operation (Akita revision `d50f700`, `akita-verifier/src/terminal/direct.rs`; ePrint 2026/1983,
-Lemma 10.47; `docs/akita-work/w20/design.md`, section 3).
+Lemma 10.47).
 
 - `step_withDigest`, `runFrom_withDigest`: the step of an operation that is not the terminal, and
   the run of such operations, are the same for each hash.

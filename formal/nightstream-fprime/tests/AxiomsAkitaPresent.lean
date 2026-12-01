@@ -5,6 +5,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Extract.PresentDecode
 import NightstreamFPrime.Spec.Compression.Akita.Extract.TraceLink
 import NightstreamFPrime.Spec.Compression.Akita.Extract.LiftSource
 import NightstreamFPrime.Spec.Compression.Akita.Replay.CodeSlot
+import NightstreamFPrime.Spec.Compression.Akita.Key20
 
 /-! Axiom audits for the transcript form of a run of a game (`Extract/Present.lean`) and for the
 fold challenges of a transcript (`Extract/PresentDecode.lean`), with the checks of the levels

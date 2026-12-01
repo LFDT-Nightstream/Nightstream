@@ -2,9 +2,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStage
 import NightstreamFPrime.Spec.Compression.Akita.Extract.PresentGiven
 
 /-! The messages of a path before its draw `n + 1` as a function of the values that the code has
-before this draw (Akita revision `d50f700`; `docs/akita-work/w20/design.md`, module W;
-`Extract/PresentGiven.lean`, `Replay/SumCheck.lean`, `Replay/Range.lean`, `Replay/LevelFold.lean`,
-`Replay/Tensor.lean`).
+before this draw (Akita revision `d50f700`; `Extract/PresentGiven.lean`, `Replay/SumCheck.lean`,
+`Replay/Range.lean`, `Replay/LevelFold.lean`, `Replay/Tensor.lean`).
 
 - `Extract.upto path n` is the path before its draw `n + 1`. `Extract.Same n path other`: the two
   paths are equal before their draw `n + 1`. `Same.segments`: they have the same

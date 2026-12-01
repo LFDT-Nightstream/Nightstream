@@ -1,6 +1,10 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinBlock
+import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinRuns
+import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinSlots
 
-/-!- `Prefix.wire_all`, `lastWire_all`, `ofBlocks_at`, `Chained`, `Chained.getElem`: the wire messages
+/-! The transcripts of blocks of the join of the replay to the tower data of the model (Akita
+revision `d50f700`).
+
+- `Prefix.wire_all`, `lastWire_all`, `ofBlocks_at`, `Chained`, `Chained.getElem`: the wire messages
   and the answers of a transcript of blocks (`Extract.Prefix.ofBlocks`). -/
 
 set_option autoImplicit false

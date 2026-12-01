@@ -21,7 +21,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Seed30
   `withSetup_seed30`).
 - The test does not check the hypothesis `Registered30` of the theorem (Akita Lemma 9.1).
 
-Lake does not track the files that the run reads. -/
+Lake does not track the files that the run reads, so `scripts/validate.sh` runs this file
+again. -/
 
 namespace AkitaSound30Run
 

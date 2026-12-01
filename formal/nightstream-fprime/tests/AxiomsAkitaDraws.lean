@@ -1,7 +1,8 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDrawsGuard
 
-/-! -/
+/-! Axiom audits for the draws of the paths and of the stages of the opening
+(`Replay/StageDraws.lean`, `Replay/StageDrawsAgrees.lean`, `Replay/StageDrawsGuard.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.draws
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.draws_nil

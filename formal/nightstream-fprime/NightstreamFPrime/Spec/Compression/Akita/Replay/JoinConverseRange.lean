@@ -1,7 +1,7 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinConverseRuns
 
 /-! Theorem B of the join, direction "←": a first stop of the replay at a check before the fused
-sum-check of the level 5 of `key20.aks`, against the draws of the game of this level (Akita
+sum-check of a level, against the draws of the game of this level (Akita
 revision `d50f700`, `verify_fold` of `fold/mod.rs`; ePrint 2026/1983, revision of 2026-11-23,
 (189): the draws of one fold).
 

@@ -3,10 +3,9 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Reads30
 
 /-! Theorem (R) of the join for a row of `key30.aks` with the wire messages `stagePage30`: a
 transcript whose wire messages are the pages of the proof and whose answers have the readings of
-each stage presents the bytes, and the verifier of the tower accepts it (Akita revision
-`d50f700`; ePrint 2026/1983, revision of 2026-11-23, Theorem 10.17, Lemma 10.47 and
-Section 10.3; `docs/akita-work/w22/key30-plan.md`, phase P5; `Replay/Readings30Tower.lean`,
-`Replay/Page30.lean`, `Replay/Reads30.lean`, `Replay/Cells30.lean`;
+each stage presents the bytes, and the verifier of the tower accepts it (Akita revision `d50f700`;
+ePrint 2026/1983, revision of 2026-11-23, Theorem 10.17, Lemma 10.47 and Section 10.3;
+`Replay/Readings30Tower.lean`, `Replay/Page30.lean`, `Replay/Reads30.lean`, `Replay/Cells30.lean`;
 `Replay/JoinStagePage.lean` has the shared parts).
 
 - `stagePage30_cells`, `stagePage30_nonce`, `stagePage30_root`, `stagePage30_off`,

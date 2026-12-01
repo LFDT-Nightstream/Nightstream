@@ -1,7 +1,8 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStage
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Resolve
 
-/-! -/
+/-! A key that no operation writes between two states has the same bytes on both states
+(`stateBefore_bytes`; Akita revision `d50f700`). -/
 
 set_option autoImplicit false
 

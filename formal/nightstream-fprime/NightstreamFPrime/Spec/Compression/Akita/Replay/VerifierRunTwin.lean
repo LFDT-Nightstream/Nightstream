@@ -1,10 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalTrace
 import NightstreamFPrime.Spec.Compression.Akita.Replay.TerminalJoin
 
-/-! The replay of an Akita proof reads the answers of an ideal sponge only at the squeeze of a
-work and of a draw (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23,
-Section 8.2 `[KECCAK]` and Lemma 10.47; `Replay/Keccak.lean`, `Duplex.ideal`;
-`docs/akita-work/w21/design.md`, section 5).
+/-! The replay of an Akita proof reads the answers of an ideal sponge only at the squeeze of a work
+and of a draw (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2
+`[KECCAK]` and Lemma 10.47; `Replay/Keccak.lean`, `Duplex.ideal`).
 
 - `Replayer.reideal s ideal` is the state `s` with the answers `ideal` in its sponge.
   `Blind m`: the computation `m` gives the same result and the same state for each answers.

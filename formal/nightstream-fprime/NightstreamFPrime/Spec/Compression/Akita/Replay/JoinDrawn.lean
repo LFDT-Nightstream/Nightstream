@@ -1,6 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinShape
 
-/-!- `bind_draw_sampled`: a draw without a stop after a read of its message that keeps the drawn
+/-! Theorem B of the join, direction "→": the drawn fold challenges of a group (Akita revision
+`d50f700`).
+
+- `bind_draw_sampled`: a draw without a stop after a read of its message that keeps the drawn
   challenges appends `foldChallenges G bytes` of the message `bytes`.
 - `drawnIn_sampled`: on the state of a run without a stop from a state with no drawn challenge of
   the group, when the first squeeze of the group has the family `G`, the drawn challenges of the

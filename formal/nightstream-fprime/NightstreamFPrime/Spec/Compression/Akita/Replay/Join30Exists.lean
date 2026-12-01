@@ -3,8 +3,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Slots
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinExists
 
 /-! Theorem A of the join for a row of `key30.aks` (Akita revision `d50f700`; ePrint 2026/1983,
-revision of 2026-11-23, Section 9 with (136) and Section 10.3; `Replay/JoinBlock.lean` and
-`Replay/JoinExists.lean` have the shared parts): each accepted proof has a transcript of
+revision of 2026-11-23, Section 9 with (136) and Section 10.3; `Replay/JoinExists.lean` has the
+shared parts): each accepted proof has a transcript of
 `tower30` that presents its bytes, and `Key30.Tower.accepts` accepts it.
 
 - `block30_zeroth` to `block30_sixth`: for each work slot function `work` and each wire message

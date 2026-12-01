@@ -1,7 +1,8 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageCoupling
 
-/-! -/
+/-! Axiom audits for the stages of the pinned Akita code as images of the answers of the model
+(`Replay/StageCoupling.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.exists_coupling
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.exists_reply_coupling

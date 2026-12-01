@@ -171,7 +171,6 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinConverse
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinCount
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinSlots
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinRuns
-import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinBlock
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinExists
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStage
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinGiven
@@ -363,7 +362,6 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Closed
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Theorem
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Summed3
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30SummedWires
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Final
 import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestTwinOffload
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Summed0
 import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestTwinNorm

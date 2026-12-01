@@ -1,10 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalCells
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageReadings
 
-/-! The address of the model for the events of the sponge before the work of a stage
-(Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47,
-the paragraph "The prover P"; `docs/akita-work/w21/design.md`, section 3; `Replay/Simulate.lean`,
-the functions `resolve` and `back`).
+/-! The address of the model for the events of the sponge before the work of a stage (Akita revision
+`d50f700`; ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47, the paragraph "The prover P";
+`Replay/Simulate.lean`, the functions `resolve` and `back`).
 
 - `digestInput`, `eInput`, `tInput`: the bytes that `fieldDigest`, `ringDigest` and `rowsDigestOf`
   hash.

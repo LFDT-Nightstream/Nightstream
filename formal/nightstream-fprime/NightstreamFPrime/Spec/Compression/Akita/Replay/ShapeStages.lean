@@ -3,7 +3,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeErase
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeLayout30
 
-/-! Finding 16 for `range.k.end` on the scripts of `layout20` and `layout30` (Akita revision
+/-! Finding 16 for `range.k.end` on the scripts of `layout30` (Akita revision
 `d50f700`; `Replay/ShapeRange.lean`). -/
 
 set_option autoImplicit false

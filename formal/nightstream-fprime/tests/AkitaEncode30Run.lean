@@ -18,7 +18,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.EncodePlace
   values 384 and 10 values 512 have a squared norm below `response_l2_sq_cap` and a payload of
   24,578 bytes, above `z_payload_bytes`; `Golomb.decode` rejects it.
 
-Lake does not track the files that the run reads. -/
+Lake does not track the files that the run reads, so `scripts/validate.sh` runs this file
+again. -/
 
 namespace AkitaEncode30Run
 

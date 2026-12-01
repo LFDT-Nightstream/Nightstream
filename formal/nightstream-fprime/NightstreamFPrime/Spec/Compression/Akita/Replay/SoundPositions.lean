@@ -2,9 +2,9 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundWire
 
 /-! The digest positions of a sponge key of a schedule, and the record facts that follow from "no
 bad event" (Akita, ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47, the paragraphs
-"Simulation" and "Acceptance", with (213); `docs/akita-work/w22/design.md`, the section "The
-assembly"; `Akita/Digest.lean`, `Replay/SoundModel.lean`, `Replay/SoundFree.lean`,
-`Replay/SoundGame.lean`, `Replay/SoundClosed.lean`, `Replay/SoundDigest.lean`).
+"Simulation" and "Acceptance", with (213); `Akita/Digest.lean`, `Replay/SoundModel.lean`,
+`Replay/SoundFree.lean`, `Replay/SoundGame.lean`, `Replay/SoundClosed.lean`,
+`Replay/SoundDigest.lean`).
 
 - `Simulate.recorded_of_unique`: with no collision, the record of all the digest queries has one
   input for the answer of each digest query.

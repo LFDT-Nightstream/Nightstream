@@ -1,6 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30
 
-/-!- `Reading` is one reading of `Key30.Tower.accepts` in the note of a wire message (`Reads30`): the
+/-! The readings of `Key30.Tower.accepts` in the notes of the wire messages for the two rows of
+`key30.aks` (Akita revision `d50f700`; `Replay/Page30.lean`).
+
+- `Reading` is one reading of `Key30.Tower.accepts` in the note of a wire message (`Reads30`): the
   stage of the wire message, the state of `note30` for the value (the `fused.end` of a level, or
   the terminal), the order of the two states, and the keys of the value. `readings30` are the
   readings of the 23 fields of `Reads30`.

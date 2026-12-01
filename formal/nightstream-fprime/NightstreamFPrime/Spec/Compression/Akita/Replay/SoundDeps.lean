@@ -2,9 +2,9 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SimulateDeps
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundFree
 
 /-! The recording prover of Akita (ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47 and
-Appendix E.1, (F1)) for a schedule: the keys that the address of a sponge key reads, the stage of
-a key, the stage map and the address (`docs/akita-work/w21/design.md`, sections 7 and 8;
-`Replay/SimulateDeps.lean`, `Replay/SoundFree.lean`, `Replay/SoundModel.lean`).
+Appendix E.1, (F1)) for a schedule: the keys that the address of a sponge key reads, the stage of a
+key, the stage map and the address (`Replay/SimulateDeps.lean`, `Replay/SoundFree.lean`,
+`Replay/SoundModel.lean`).
 
 - `deps S base`: the bases of the squeezes inside the events of `base`, the oldest first.
   These

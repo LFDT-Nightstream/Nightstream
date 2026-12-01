@@ -1,7 +1,8 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinCount
 import NightstreamFPrime.Spec.Compression.Akita.Extract.PresentChecks
 
-/-! -/
+/-! A level with the tensor reduction of its final claim is presentable when the level is
+(`Tier.tensored_presentable`; Akita revision `d50f700`). -/
 
 set_option autoImplicit false
 

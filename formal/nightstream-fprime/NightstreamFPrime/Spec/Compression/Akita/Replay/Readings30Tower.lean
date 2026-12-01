@@ -1,7 +1,10 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Readings30Agrees
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Exists
 
-/-!- `drawn30_answer`, `drawnL30_answer`: the drawn fold challenges of a level on the state before
+/-! The readings of the model on the answers of a transcript of the tower data are the readings
+of the code, for the two rows of `key30.aks` (Akita revision `d50f700`).
+
+- `drawn30_answer`, `drawnL30_answer`: the drawn fold challenges of a level on the state before
   its `fused.end`, and of the terminal on the state before the terminal, are the challenges of
   the sampler on the answer of the sponge at the fold stage.
 - `Draw.many_read`, `weights30_sampled`: the weights that the model reads from the answer of a

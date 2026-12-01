@@ -4,6 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.CommonOpening
 import NightstreamFPrime.Spec.Compression.Akita.Key30Opening
 import NightstreamFPrime.Spec.Compression.Akita.Rows
 import NightstreamFPrime.Spec.Compression.Akita.Shapes
+import NightstreamFPrime.Spec.Compression.Akita.Key20
 
 /-! Each Akita schedule file of `crates/ns-compress/artifacts/` holds exactly its Lean rows
 (`Spec/Compression/Akita/Rows.lean`), in the fields that `Row` names, and the key group of each

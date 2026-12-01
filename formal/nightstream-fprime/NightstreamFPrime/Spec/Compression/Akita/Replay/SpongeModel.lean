@@ -1,10 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Coupling
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SamplerFair
 
-/-! The ideal sponge of the experiment of the byte verifier as a finite uniform table (Akita,
-ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]` and Lemma 10.47;
-`Replay/Keccak.lean`, `Duplex.ideal`; `docs/akita-work/w21/design.md`, section 2). No Akita
-schedule number is in this file.
+/-! The ideal sponge of the experiment of the byte verifier as a finite uniform table (Akita, ePrint
+2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]` and Lemma 10.47; `Replay/Keccak.lean`,
+`Duplex.ideal`). No Akita schedule number is in this file.
 
 - `Short α n` are the lists of at most `n` elements. `Str B` are the byte strings of at most `B`
   bytes, and `Ev B C` the absorbs of at most `B` bytes and the squeezes of at most `C` bytes.

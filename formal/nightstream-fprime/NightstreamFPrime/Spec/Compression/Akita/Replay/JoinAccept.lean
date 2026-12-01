@@ -1,6 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinPresent
 
-/-!- `stepOk_of_accept`: each step of the replay of an accepted proof has no stop.
+/-! Theorem B of the join, direction "→": the steps of the replay of an accepted proof (Akita
+revision `d50f700`).
+
+- `stepOk_of_accept`: each step of the replay of an accepted proof has no stop.
 - `ofFn_getD_map`: the points of the public groups as lists of `E`. -/
 
 set_option autoImplicit false

@@ -2,7 +2,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinConverseTerminal
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinConverseLevels
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinConverseRange
 
-/-! Theorem B of the join, direction "←", for `key20.aks`: the works (Akita revision `d50f700`,
+/-! Theorem B of the join, direction "←": the works (Akita revision `d50f700`,
 `VerifierTranscript::check_grind`, `read_fold_response`, `VerifierFoldDraw`; ePrint 2026/1983,
 revision of 2026-11-23, (146) and Figure 4, step 2).
 

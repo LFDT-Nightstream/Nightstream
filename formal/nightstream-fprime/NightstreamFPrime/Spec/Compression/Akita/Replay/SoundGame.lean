@@ -1,9 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundDeps
 
 /-! The run "adversary, then verifier" of the experiment of the soundness bound and its law in the
-recording prover, for a schedule (Akita, ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47,
-the paragraphs "Simulation" and "Acceptance", with (213); `docs/akita-work/w21/design.md`,
-sections 2 and 8; `Replay/SimulateDeps.lean`, `Replay/SoundModel.lean`, `Replay/SoundDeps.lean`).
+recording prover, for a schedule (Akita, ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47, the
+paragraphs "Simulation" and "Acceptance", with (213); `Replay/SimulateDeps.lean`,
+`Replay/SoundModel.lean`, `Replay/SoundDeps.lean`).
 
 - `Digest.Run.bind` with `eval_bind`, `trace_bind` and `Bound.bind`.
   `Digest.Run.guessed_congr_family`: the second bad event is a function of the answered queries

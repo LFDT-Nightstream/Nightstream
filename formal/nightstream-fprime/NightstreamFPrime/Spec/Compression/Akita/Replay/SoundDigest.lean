@@ -2,8 +2,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundDeps
 
 /-! The stage data of the replay of a schedule do not read the hash `Public.digest` of the two
 last-block digests (Akita revision `d50f700`, `akita-verifier/src/terminal/direct.rs`; ePrint
-2026/1983, revision of 2026-11-23, Lemma 10.47; `docs/akita-work/w22/design.md`;
-`Replay/DigestFree.lean`, `Replay/SoundModel.lean`, `Replay/SoundDeps.lean`).
+2026/1983, revision of 2026-11-23, Lemma 10.47; `Replay/DigestFree.lean`, `Replay/SoundModel.lean`,
+`Replay/SoundDeps.lean`).
 
 The only hypothesis is the layout condition `Fits`. A script of the schedule has its only
 terminal at the end (`Script.free`), and a layout that does not take the plan has no operation.

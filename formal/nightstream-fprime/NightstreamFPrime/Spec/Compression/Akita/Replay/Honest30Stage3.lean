@@ -465,12 +465,13 @@ include member layout scripted fit
 /-- A stop at 275 where the end check of the fused sum-check of the root fails on the state before
 275 is impossible: the checks of the root run to `none` on the path of the fold and `σ`
 (`offloadPathIn_cut`), the game reads `v_W` and `σ` of the wire message 63 after the draw 60, and
-the link of the root in `accepts` needs `some`. -/
+the link of the root in `accepts` needs `some`. The plain rounds are those of the root up to the
+stage 62. -/
 theorem stage3Cut30_false (slots : 28 ≤ Fintype.card Coord)
     (injective : Function.Injective block)
     (long : 587 ≤ point.rest.length) (wired : ∀ j ≤ 587, point.wire j = wires j)
     (answered : ∀ j < 587, point.reply j = some (replyAt j))
-    (summed : SummedBefore30 pub placedProof placedMsgs wires)
+    (summed : Summed30At pub placedProof placedMsgs wires 62 0)
     (accepts : (tower).accepts (tower30_shared member pub) Extract.Page.read point)
     (before : (runFrom pub placedProof placedMsgs (pub.ops.zipIdx.toList.take 275)
       (channelStart pub)).1 = .ok ())
@@ -556,7 +557,7 @@ theorem stage3Cut30_false (slots : 28 ≤ Fintype.card Coord)
     (fun j lt => answered j (by omega)) ran62
     (Extract.Follows.of_same (Extract.follows_of_runs runsZ (62 - 2)) same30)
     (sent30 member layout scripted fit ran62 (wire := point.wire)
-      (fun j le => wired j (by omega)) 0 (summed 62 ran62 0 (by decide)) (by decide))
+      (fun j le => wired j (by omega)) 0 summed (by decide))
   obtain ⟨start, -, finish, -⟩ := zeroth30_numbers (tower) (tower30_shared member pub)
   have gameNone := Tier.game_of_extends (T := zeroth)
     (c := challenge30₀ r pub placedProof placedMsgs) (path := pathAt30 E pub (lastOf 0) r 0)
@@ -791,7 +792,8 @@ theorem stage3End30_passes (slots : 28 ≤ Fintype.card Coord)
     with
   | none =>
       exact stage3Cut30_false member layout scripted fit block block₁ block₂ block₃ block₄
-        block₅ block₆ blockL slots injective long wired answered summed accepts before fz runsZ
+        block₅ block₆ blockL slots injective long wired answered (summed 62 ran62 0 (by decide))
+        accepts before fz runsZ
   | some _ =>
       exact stage3Open30_false member layout scripted fit block block₁ block₂ block₃ block₄
         block₅ block₆ blockL slots injective long wired answered summed accepts before

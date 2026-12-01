@@ -1,7 +1,7 @@
 import NightstreamFPrime.Spec.Compression.Akita.Extract.StagedDraws
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinConverseRuns
 
-/-! Theorem B of the join, direction "←", at the levels 0 to 5 of `key20.aks` (Akita revision
+/-! Theorem B of the join, direction "←", at a level and its tensor reduction (Akita revision
 `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 5.4 and Figure 4, steps 0, 3 and 5;
 `Tier.Linked`, `Tier.TraceLinked` and `Terminal.Linked` of the model).
 

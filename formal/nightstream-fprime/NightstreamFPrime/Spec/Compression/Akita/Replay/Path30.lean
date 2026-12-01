@@ -2,10 +2,9 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Maps30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Stage3
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDraws
 
-/-! The causal path of each level of the opening of the two rows of `key30.aks`, with Stage 3 of
-the root (Akita revision `d50f700`, `akita-verifier/src/stages/stage3.rs`; ePrint 2026/1983,
-revision of 2026-11-23, Section 9 with (134) and (135), Section 10.3;
-`docs/akita-work/w22/key30-plan.md`, phase P5; `Replay/CausalCells.lean`,
+/-! The causal path of each level of the opening of the two rows of `key30.aks`, with Stage 3 of the
+root (Akita revision `d50f700`, `akita-verifier/src/stages/stage3.rs`; ePrint 2026/1983, revision of
+2026-11-23, Section 9 with (134) and (135), Section 10.3; `Replay/CausalCells.lean`,
 `Replay/CausalSegments.lean` and `Replay/StageDraws.lean` have the shared parts).
 
 - `stage3At E s level n` is the path of Stage 3 from the recorded values of a state: the claim

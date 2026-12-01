@@ -1,10 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageScript
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Skeleton30
 
-/-! The stage script of `layout30` for the two rows of `key30.aks` (Akita revision `d50f700`;
-ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`, Theorem 10.17 and Lemma 10.47;
-`docs/akita-work/w22/key30-plan.md`, phase P2; `Replay/StageScript.lean`,
-`Replay/Skeleton30.lean`).
+/-! The stage script of `layout30` for the two rows of `key30.aks` (Akita revision `d50f700`; ePrint
+2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`, Theorem 10.17 and Lemma 10.47;
+`Replay/StageScript.lean`, `Replay/Skeleton30.lean`).
 
 - `stageTable30 r`: the stage table of `layout30 r`: 587 stages, the last block of `t` from the page
   493, and the terminal at the level 7.

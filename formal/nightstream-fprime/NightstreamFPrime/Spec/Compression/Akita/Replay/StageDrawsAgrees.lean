@@ -1,6 +1,7 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDraws
 
-/-! -/
+/-! The weights of a batching root on a transcript with the answer of its stage
+(`Root.weights_of_reply`; Akita revision `d50f700`; `Replay/StageDraws.lean`). -/
 
 set_option autoImplicit false
 

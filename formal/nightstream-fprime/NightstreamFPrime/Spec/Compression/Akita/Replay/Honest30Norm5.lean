@@ -146,13 +146,13 @@ local notation "ranTo" k =>
 
 include member layout scripted fit
 
-/-- The form of `none30₁` for level 5. -/
+/-- The form of `none30₁` for level 5, with the plain rounds of level 5 up to the stage of the
+cut. -/
 theorem none30₅
     (tower : o = tower30 member pub block block₁ block₂ block₃ block₄ block₅ block₆ blockL total
       586) (slots : 28 ≤ Fintype.card Coord) (injective₅ : Function.Injective block₅)
     (long : 587 ≤ point.rest.length) (wired : ∀ j ≤ 587, point.wire j = wires j)
     (answered : ∀ j < 587, point.reply j = some (replyAt j))
-    (summed : SummedBefore30 pub placedProof placedMsgs wires)
     (accepts : o.accepts shared Extract.Page.read point)
     {run tail : List Move} {n : ℕ} {M : Type} [Nonempty M] {m : M}
     (runs : ((fifth).check (point.wire 398)
@@ -160,6 +160,7 @@ theorem none30₅
     (cutEq : run ++ tail = pathAt30 E pub lastState r 5)
     (counted : Extract.countDraws run = n + 1) (inside : first30 5 + n < 492)
     (ran : ranTo (first30 5 + n))
+    (summed : Summed30At pub placedProof placedMsgs wires (first30 5 + n) 5)
     (lastMsg : Extract.segments run (n + 1) = [Move.recv m])
     (sentAt : Extract.Page.read.message M (point.wire (first30 5 + n + 1)) 0 = m) : False := by
   have firstEq : first30 5 = 399 := rfl
@@ -172,8 +173,7 @@ theorem none30₅
     (fun j _ => answered j (by omega)) ran
     (by rw [sub]; exact Extract.Follows.of_same (Extract.follows_of_runs runs n) same)
     (fun j le i M' m' at_ nonempty => sent30 member layout scripted fit ran (wire := point.wire)
-      (fun j' _ => wired j' (by omega)) 5 (summed _ ran 5 (by omega)) (by omega) j le i M' m'
-      at_ nonempty)
+      (fun j' _ => wired j' (by omega)) 5 summed (by omega) j le i M' m' at_ nonempty)
   rw [sub] at upto
   obtain ⟨-, -, -, -, ⟨start, -, finish, -⟩, -⟩ := numbers30 o shared
   have gameNone := Tier.game_of_extends (T := fifth)
@@ -212,7 +212,8 @@ theorem stageZero30₅_none
       586) (slots : 28 ≤ Fintype.card Coord) (injective₅ : Function.Injective block₅)
     (long : 587 ≤ point.rest.length) (wired : ∀ j ≤ 587, point.wire j = wires j)
     (answered : ∀ j < 587, point.reply j = some (replyAt j))
-    (summed : SummedBefore30 pub placedProof placedMsgs wires)
+    (summed : Summed30At pub placedProof placedMsgs wires
+      (first30 5 + ((fold30 r 5).vars + 2)) 5)
     (accepts : o.accepts shared Extract.Page.read point)
     (sized : (recordedIn lastState ⟨(5 : Fin 7), "tau0", none⟩).size = (fold30 r 5).vars)
     (lengths : ∀ x ∈ roundsFrom lastState ⟨(5 : Fin 7), s!"range.{0}", none⟩ (fold30 r 5).vars,
@@ -250,8 +251,8 @@ theorem stageZero30₅_none
   have back := back30At layout scripted fit (K := 587) (wire := point.wire) wired listed
     (List.all_eq_true.mp checked.2 _ listed) (by rw [writer]; exact through)
   exact none30₅ member layout scripted fit block block₁ block₂ block₃ block₄ block₅ block₆ blockL o
-    shared tower slots injective₅ long wired answered summed accepts runs cutEq facts.1 (by omega)
-    ran facts.2 (back _ 0 rfl rfl (by omega))
+    shared tower slots injective₅ long wired answered accepts runs cutEq facts.1 (by omega) ran
+    summed facts.2 (back _ 0 rfl rfl (by omega))
 
 /-- When the first product stage of level 5 holds and the second fails on the values of its last
 state, a run with no stop up to and with the read of the claims of the children of the second
@@ -261,7 +262,8 @@ theorem stageOne30₅_none
       586) (slots : 28 ≤ Fintype.card Coord) (injective₅ : Function.Injective block₅)
     (long : 587 ≤ point.rest.length) (wired : ∀ j ≤ 587, point.wire j = wires j)
     (answered : ∀ j < 587, point.reply j = some (replyAt j))
-    (summed : SummedBefore30 pub placedProof placedMsgs wires)
+    (summed : Summed30At pub placedProof placedMsgs wires
+      (first30 5 + ((fold30 r 5).vars + (fold30 r 5).vars + 3)) 5)
     (accepts : o.accepts shared Extract.Page.read point)
     (sized : (recordedIn lastState ⟨(5 : Fin 7), "tau0", none⟩).size = (fold30 r 5).vars)
     (lengths : ∀ x ∈ roundsFrom lastState ⟨(5 : Fin 7), s!"range.{0}", none⟩ (fold30 r 5).vars,
@@ -311,8 +313,8 @@ theorem stageOne30₅_none
   have back := back30At layout scripted fit (K := 587) (wire := point.wire) wired listed
     (List.all_eq_true.mp checked.2 _ listed) (by rw [writer]; exact through)
   exact none30₅ member layout scripted fit block block₁ block₂ block₃ block₄ block₅ block₆ blockL o
-    shared tower slots injective₅ long wired answered summed accepts runs cutEq facts.1 (by omega)
-    ran facts.2 (back _ 0 rfl rfl (by omega))
+    shared tower slots injective₅ long wired answered accepts runs cutEq facts.1 (by omega) ran
+    summed facts.2 (back _ 0 rfl rfl (by omega))
 
 /-- When both product stages of level 5 hold and `E_resp` is above the cap on the values of its
 last state, a run with no stop up to and with the read of `E_resp` (1391) is impossible. -/
@@ -321,7 +323,8 @@ theorem energy30₅_none
       586) (slots : 28 ≤ Fintype.card Coord) (injective₅ : Function.Injective block₅)
     (long : 587 ≤ point.rest.length) (wired : ∀ j ≤ 587, point.wire j = wires j)
     (answered : ∀ j < 587, point.reply j = some (replyAt j))
-    (summed : SummedBefore30 pub placedProof placedMsgs wires)
+    (summed : Summed30At pub placedProof placedMsgs wires
+      (first30 5 + ((fold30 r 5).vars + (fold30 r 5).vars + 4)) 5)
     (accepts : o.accepts shared Extract.Page.read point)
     (sized : (recordedIn lastState ⟨(5 : Fin 7), "tau0", none⟩).size = (fold30 r 5).vars)
     (lengths : ∀ x ∈ roundsFrom lastState ⟨(5 : Fin 7), s!"range.{0}", none⟩ (fold30 r 5).vars,
@@ -387,8 +390,8 @@ theorem energy30₅_none
   have back := back30At layout scripted fit (K := 587) (wire := point.wire) wired listed
     (List.all_eq_true.mp checked.2 _ listed) (by rw [writer]; exact through)
   exact none30₅ member layout scripted fit block block₁ block₂ block₃ block₄ block₅ block₆ blockL o
-    shared tower slots injective₅ long wired answered summed accepts runs cutEq facts.1 (by omega)
-    ran facts.2 (back _ 0 rfl rfl (by omega))
+    shared tower slots injective₅ long wired answered accepts runs cutEq facts.1 (by omega) ran
+    summed facts.2 (back _ 0 rfl rfl (by omega))
 
 /-- When both product stages of level 5 hold, `E_resp` is at most the cap and the norm stage of
 the code has no result on the values of its last state, a run with no stop up to and with the
@@ -479,8 +482,9 @@ theorem normEnd30₅_none
   have backI := back30At layout scripted fit (K := 587) (wire := point.wire) wired listedI
     (List.all_eq_true.mp checked.2 _ listedI) (by rw [writerI]; exact through)
   exact none30₅ member layout scripted fit block block₁ block₂ block₃ block₄ block₅ block₆ blockL o
-    shared tower slots injective₅ long wired answered summed accepts runs cutEq facts.1 inside
-    ran facts.2 (Prod.ext (backV _ 0 rfl rfl (by omega)) (backI _ 0 rfl rfl (by omega)))
+    shared tower slots injective₅ long wired answered accepts runs cutEq facts.1 inside ran
+    (summed _ ran 5 (by omega)) facts.2
+    (Prod.ext (backV _ 0 rfl rfl (by omega)) (backI _ 0 rfl rfl (by omega)))
 
 /-- A first stop at the check `range.0.end` of level 5 (1331) is impossible. -/
 theorem stageZero30₅_passes
@@ -532,10 +536,11 @@ theorem stageZero30₅_passes
   have shaped := rounds_at_state pub placedProof placedMsgs erased (decode_aligned decoded) shape0C
     before
   rw [rounds0] at shaped
+  have ran : ranTo (first30 5 + ((fold30 r 5).vars + 2)) :=
+    ranTo_of_exts layout scripted extsCh stageCh (by omega) before
   exact stageZero30₅_none member layout scripted fit block block₁ block₂ block₃ block₄ block₅
-    block₆ blockL o shared tower slots injective₅ long wired answered summed accepts sized shaped.2
-    (stageOut_none_of_tree tree) (ranTo_of_exts layout scripted extsCh stageCh (by omega) before)
-    (ran_of_le (by omega) before)
+    block₆ blockL o shared tower slots injective₅ long wired answered (summed _ ran 5 (by omega))
+    accepts sized shaped.2 (stageOut_none_of_tree tree) ran (ran_of_le (by omega) before)
 
 /-- A first stop at the check `range.1.end` of level 5 (1388) is impossible. -/
 theorem stageOne30₅_passes
@@ -602,15 +607,18 @@ theorem stageOne30₅_passes
   have shaped1 := rounds_at_state pub placedProof placedMsgs erased (decode_aligned decoded) shape1C
     before
   rw [rounds1] at shaped1
+  have ran0 : ranTo (first30 5 + ((fold30 r 5).vars + 2)) :=
+    ranTo_of_exts layout scripted exts0 stageCh0 (by omega) before
+  have ran1 : ranTo (first30 5 + ((fold30 r 5).vars + (fold30 r 5).vars + 3)) :=
+    ranTo_of_exts layout scripted exts1 stageCh1 (by omega) before
   rcases stageOut_none_of_tree₂ tree with fails0 | ⟨ended, passes0, fails1⟩
   · exact stageZero30₅_none member layout scripted fit block block₁ block₂ block₃ block₄ block₅
-      block₆ blockL o shared tower slots injective₅ long wired answered summed accepts sized
-      shaped0.2 fails0 (ranTo_of_exts layout scripted exts0 stageCh0 (by omega) before)
-      (ran_of_le (by omega) before)
+      block₆ blockL o shared tower slots injective₅ long wired answered
+      (summed _ ran0 5 (by omega)) accepts sized shaped0.2 fails0 ran0 (ran_of_le (by omega) before)
   · exact stageOne30₅_none member layout scripted fit block block₁ block₂ block₃ block₄ block₅
-      block₆ blockL o shared tower slots injective₅ long wired answered summed accepts sized
-      shaped0.2 shaped1.2 passes0 fails1
-      (ranTo_of_exts layout scripted exts1 stageCh1 (by omega) before) (ran_of_le (by omega) before)
+      block₆ blockL o shared tower slots injective₅ long wired answered
+      (summed _ ran1 5 (by omega)) accepts sized shaped0.2 shaped1.2 passes0 fails1 ran1
+      (ran_of_le (by omega) before)
 
 /-- A first stop at the check `norm.integer` of level 5 (1449) is impossible: at a reject, `E_resp`
 is above the cap on the last state of level 5, so the norm stage of the code has no result; the
@@ -703,13 +711,19 @@ theorem energy30₅_passes
     intro le
     rw [(energyFits_iff small).mpr le] at unfitSc
     cases unfitSc
+  have ran0 : ranTo (first30 5 + ((fold30 r 5).vars + 2)) :=
+    ranTo_of_exts layout scripted exts0 stageCh0 (by omega) before
+  have ran1 : ranTo (first30 5 + ((fold30 r 5).vars + (fold30 r 5).vars + 3)) :=
+    ranTo_of_exts layout scripted exts1 stageCh1 (by omega) before
+  have ranE : ranTo (first30 5 + ((fold30 r 5).vars + (fold30 r 5).vars + 4)) :=
+    ranTo_mono pub placedProof placedMsgs (by omega)
+      (ranTo_of_exts layout scripted extsV stageV (by omega) before)
   cases out0 : stageOut (productFrom lastState (5 : Fin 7) (fold30 r 5).vars (2, 0)) 1
       (fun _ => Ext.one) (cutPoint30 lastState r 5) Ext.zero with
   | none =>
       exact stageZero30₅_none member layout scripted fit block block₁ block₂ block₃ block₄ block₅
-        block₆ blockL o shared tower slots injective₅ long wired answered summed accepts sized
-        lengths out0 (ranTo_of_exts layout scripted exts0 stageCh0 (by omega) before)
-        (ran_of_le (by omega) before)
+        block₆ blockL o shared tower slots injective₅ long wired answered
+        (summed _ ran0 5 (by omega)) accepts sized lengths out0 ran0 (ran_of_le (by omega) before)
   | some ended =>
   cases out1 : stageOut (productFrom lastState (5 : Fin 7) (fold30 r 5).vars (4, 1))
       (1 * (productFrom lastState (5 : Fin 7) (fold30 r 5).vars (2, 0)).arity)
@@ -719,15 +733,13 @@ theorem energy30₅_passes
         (productFrom lastState (5 : Fin 7) (fold30 r 5).vars (2, 0)).gamma) with
   | none =>
       exact stageOne30₅_none member layout scripted fit block block₁ block₂ block₃ block₄ block₅
-        block₆ blockL o shared tower slots injective₅ long wired answered summed accepts sized
-        lengths lengths' out0 out1 (ranTo_of_exts layout scripted exts1 stageCh1 (by omega) before)
+        block₆ blockL o shared tower slots injective₅ long wired answered
+        (summed _ ran1 5 (by omega)) accepts sized lengths lengths' out0 out1 ran1
         (ran_of_le (by omega) before)
   | some ended' =>
       exact energy30₅_none member layout scripted fit block block₁ block₂ block₃ block₄ block₅
-        block₆ blockL o shared tower slots injective₅ long wired answered summed accepts sized
-        lengths lengths' lengthsN out0 out1 unfit
-        (ranTo_mono pub placedProof placedMsgs (by omega)
-          (ranTo_of_exts layout scripted extsV stageV (by omega) before))
+        block₆ blockL o shared tower slots injective₅ long wired answered
+        (summed _ ranE 5 (by omega)) accepts sized lengths lengths' lengthsN out0 out1 unfit ranE
         (ran_of_le (by omega) before)
 
 /-- A first stop at the check `norm.end` of level 5 (1450) is impossible: at a reject, the norm
@@ -841,13 +853,19 @@ theorem norm30₅_passes
     fun x member => by
       rw [← leafEq]
       exact (st.norm euclidean).2 x (by rw [roundsN]; exact member)
+  have ran0 : ranTo (first30 5 + ((fold30 r 5).vars + 2)) :=
+    ranTo_of_exts layout scripted exts0 stageCh0 (by omega) before
+  have ran1 : ranTo (first30 5 + ((fold30 r 5).vars + (fold30 r 5).vars + 3)) :=
+    ranTo_of_exts layout scripted exts1 stageCh1 (by omega) before
+  have ranE : ranTo (first30 5 + ((fold30 r 5).vars + (fold30 r 5).vars + 4)) :=
+    ranTo_mono pub placedProof placedMsgs (by omega)
+      (ranTo_of_exts layout scripted extsV stageV (by omega) before)
   cases out0 : stageOut (productFrom lastState (5 : Fin 7) (fold30 r 5).vars (2, 0)) 1
       (fun _ => Ext.one) (cutPoint30 lastState r 5) Ext.zero with
   | none =>
       exact stageZero30₅_none member layout scripted fit block block₁ block₂ block₃ block₄ block₅
-        block₆ blockL o shared tower slots injective₅ long wired answered summed accepts sized
-        lengths out0 (ranTo_of_exts layout scripted exts0 stageCh0 (by omega) before)
-        (ran_of_le (by omega) before)
+        block₆ blockL o shared tower slots injective₅ long wired answered
+        (summed _ ran0 5 (by omega)) accepts sized lengths out0 ran0 (ran_of_le (by omega) before)
   | some ended =>
   cases out1 : stageOut (productFrom lastState (5 : Fin 7) (fold30 r 5).vars (4, 1))
       (1 * (productFrom lastState (5 : Fin 7) (fold30 r 5).vars (2, 0)).arity)
@@ -857,8 +875,8 @@ theorem norm30₅_passes
         (productFrom lastState (5 : Fin 7) (fold30 r 5).vars (2, 0)).gamma) with
   | none =>
       exact stageOne30₅_none member layout scripted fit block block₁ block₂ block₃ block₄ block₅
-        block₆ blockL o shared tower slots injective₅ long wired answered summed accepts sized
-        lengths lengths' out0 out1 (ranTo_of_exts layout scripted exts1 stageCh1 (by omega) before)
+        block₆ blockL o shared tower slots injective₅ long wired answered
+        (summed _ ran1 5 (by omega)) accepts sized lengths lengths' out0 out1 ran1
         (ran_of_le (by omega) before)
   | some ended' =>
   by_cases fits : ((lastState).integers.get? ⟨(5 : Fin 7), "norm.response_l2_sq", none⟩).getD 0 ≤
@@ -868,10 +886,8 @@ theorem norm30₅_passes
       lengths lengths' lengthsN out0 out1 fits none_
       (ranTo_of_exts layout scripted extsV stageV (by omega) before) (ran_of_le (by omega) before)
   · exact energy30₅_none member layout scripted fit block block₁ block₂ block₃ block₄ block₅
-      block₆ blockL o shared tower slots injective₅ long wired answered summed accepts sized
-      lengths lengths' lengthsN out0 out1 fits
-      (ranTo_mono pub placedProof placedMsgs (by omega)
-        (ranTo_of_exts layout scripted extsV stageV (by omega) before))
+      block₆ blockL o shared tower slots injective₅ long wired answered
+      (summed _ ranE 5 (by omega)) accepts sized lengths lengths' lengthsN out0 out1 fits ranE
       (ran_of_le (by omega) before)
 
 end Level5

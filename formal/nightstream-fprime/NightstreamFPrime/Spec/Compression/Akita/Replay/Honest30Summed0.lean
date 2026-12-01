@@ -25,15 +25,13 @@ steps 4 and 5 with (132) and (134), Theorem 3.3 and Section 10.3).
 - `root30_castEq`, `rootRuns275`, `guards30₀`: the checks of the root of `tower30` run on the path
   of the offloaded fold of the code at 275 (`rootRunsAt30`), and they have `Guards` on `pathAt30`
   of the root (`offloadCheck_guards` on the game of `key30_root_before` at 275).
-- `stage3CutAt30_false`: `stage3Cut30_false` with the plain rounds of the root up to the stage 62
-  in place of `SummedBefore30`.
 - `summed30₀_at`: `summed30_tier` for the root at a stage from 35 to 85.
 - `summed30₀`: the level lemma `summed₀` of `summedBefore30_wires`. For a stage `k` from 35, the
   run has no stop before 275 (`ranBefore_extend30`), and the claim of the wire message 1 is the
   root claim of the state before 275 (`stage3Kept30`). Up to the stage 62 the checks of the root
   follow `pathAt30` (`follows30₀_fold`). From the stage 63 the game checks the end of the fused
   sum-check before Stage 3 and the code checks it at 276 (finding F1): when it fails on the state
-  before 275, `stage3CutAt30_false` with `Summed30At … 62 0` gives a contradiction; when it holds,
+  before 275, `stage3Cut30_false` with `Summed30At … 62 0` gives a contradiction; when it holds,
   `pathAt30` of the root is the path on which the checks run (`pathFull30₀`). -/
 
 set_option autoImplicit false
@@ -430,10 +428,6 @@ local notation "cutOf" =>
 local notation "planOf" =>
   SetupPlan.ofBatch (Key30.root r) (groupOrder 3) (Fold.low (fold30 r 0)) 3
 
-local notation "sigmaC" =>
-  (Ext.into (firstIn (stateBefore pub placedProof placedMsgs pub.ops 275)
-    (Key.mk 0 "stage3.setup_claim" none)) : E)
-
 include member layout scripted
 
 omit [Fintype Coord] [DecidableEq Coord] in
@@ -601,144 +595,6 @@ theorem guards30₀ (aligned : ReadsAligned placedMsgs pub.ops.zipIdx.toList 0)
 
 include fit
 
-/-- A stop at 275 where the end check of the fused sum-check of the root fails on the state before
-275 is impossible (`stage3Cut30_false` with the plain rounds of the root up to the stage 62,
-`Summed30At … 62 0`, in place of `SummedBefore30`): the checks of the root run to `none` on the
-path of the fold and `σ` (`offloadPathIn_cut`), the game reads `v_W` and `σ` of the wire message
-63 after the draw 60, and the link of the root in `accepts` needs `some`. -/
-theorem stage3CutAt30_false (slots : 28 ≤ Fintype.card Coord)
-    (injective : Function.Injective block)
-    (long : 587 ≤ point.rest.length) (wired : ∀ j ≤ 587, point.wire j = wires j)
-    (answered : ∀ j < 587, point.reply j = some (replyAt j))
-    (summed62 : Summed30At pub placedProof placedMsgs wires 62 0)
-    (accepts : (tower).accepts (tower30_shared member pub) Extract.Page.read point)
-    (before : (runFrom pub placedProof placedMsgs (pub.ops.zipIdx.toList.take 275)
-      (channelStart pub)).1 = .ok ())
-    (fails : fusedRun (stage2In pub (cutOf) 0 (fold30 r 0)).fused
-      (wordsIn (cutOf) 0 (fold30 r 0)).rounds
-      (finishIn (setup30 r pub 0) (cutOf) 0 (fold30 r 0)) = none)
-    (runsZ : ((zeroth).check (point.wire 1) (challenge30₀ r pub placedProof placedMsgs) 0).Runs
-      (offloadPathIn E pub (cutOf) 0 (fold30 r 0) (setup30 r pub 0) (fold30 r 0).vars
-        (fold30 r 0).batch) none) : False := by
-  obtain ⟨listedV, listedS, writerV, writerS, extsV, stageV, -, plain, after23⟩ :=
-    root30Fits_of member
-  obtain ⟨-, foldSk, -, -, -, -, heldF, roundsF, heldC, -, -, -, -, -, -, -, -, -, positive⟩ :=
-    stage3Fits30_of member
-  have erased := erased30 layout scripted
-  obtain ⟨i, a, e, shapeSk⟩ := foldShapeAt_sound foldSk
-  have shape : foldShape (pub.ops.zipIdx.toList.take 275) 0 (fold30 r 0) i a e = true := by
-    rw [← foldShape_erase, take_erase erased]
-    exact shapeSk
-  have ranged : ((stageValue pub (cutOf) (rangeCheckOf 0 (fold30 r 0))).map
-      StageOut.accepts).getD false = true :=
-    (fold_facts pub placedProof placedMsgs (channelStart pub) (channelStart_fresh pub)
-      (channelStart_empty pub) _ 0 (fold30 r 0) shape before).1
-  rw [offloadPathIn_cut E pub (cutOf) 0 (fold30 r 0) (setup30 r pub 0) (fold30 r 0).vars
-    (fold30 r 0).batch plain ranged fails] at runsZ
-  have pathEq : pathAt30 E pub (lastOf 0) r 0 =
-      foldPathIn E pub (cutOf) 0 (fold30 r 0) (setup30 r pub 0) (fold30 r 0).vars
-        (fold30 r 0).batch ++ (after30 r 0).path E (lastOf 0) 0 :=
-    pathAt30_cut E erased 0 ⟨i, a, e, shape⟩ heldF roundsF before
-  have seg : Extract.segments (foldPathIn E pub (cutOf) 0 (fold30 r 0) (setup30 r pub 0)
-      (fold30 r 0).vars (fold30 r 0).batch ++ [Move.recv sigmaC])
-      (Extract.countDraws (foldPathIn E pub (cutOf) 0 (fold30 r 0) (setup30 r pub 0)
-        (fold30 r 0).vars (fold30 r 0).batch)) =
-      Move.recv ((firstIn (cutOf) ⟨0, "witness_evaluation", none⟩).into : E) ::
-        Extract.leading [Move.recv sigmaC] :=
-    segments_cut30 E erased 0 ⟨i, a, e, shape⟩ heldF roundsF positive before _
-  have kept : firstIn (lastOf 0) ⟨0, "witness_evaluation", none⟩ =
-      firstIn (cutOf) ⟨0, "witness_evaluation", none⟩ :=
-    (fused30_keptAt erased 0 heldF roundsF before).2
-  have heldσ : firstIn (lastOf 0) ⟨0, "stage3.setup_claim", none⟩ =
-      firstIn (cutOf) ⟨0, "stage3.setup_claim", none⟩ :=
-    firstIn_congr ((held_after (pub := pub) (proof := placedProof) (messages := placedMsgs)
-      erased heldC) _ List.mem_cons_self).1
-  have ran62 := ranTo_of_read30 layout scripted (K := 62) extsV stageV (by decide) before
-  have checked := sendsChecked30_of member 0
-  unfold sendsChecked30 at checked
-  rw [Bool.and_eq_true] at checked
-  have cutV : (runFrom pub placedProof placedMsgs (pub.ops.zipIdx.toList.take (200 + 1))
-      (channelStart pub)).1 = .ok () := by
-    have cut := runFrom_take_ok pub _ _ _ (200 + 1) _ before
-    rwa [List.take_take, Nat.min_eq_left (by decide)] at cut
-  have cutS : (runFrom pub placedProof placedMsgs (pub.ops.zipIdx.toList.take (202 + 1))
-      (channelStart pub)).1 = .ok () := by
-    have cut := runFrom_take_ok pub _ _ _ (202 + 1) _ before
-    rwa [List.take_take, Nat.min_eq_left (by decide)] at cut
-  have backV := back30At layout scripted fit (K := 63) (wire := point.wire)
-    (fun j le => wired j (by omega)) listedV (List.all_eq_true.mp checked.2 _ listedV)
-    (by rw [writerV]; exact cutV)
-  have backS := back30At layout scripted fit (K := 63) (wire := point.wire)
-    (fun j le => wired j (by omega)) listedS (List.all_eq_true.mp checked.2 _ listedS)
-    (by rw [writerS]; exact cutS)
-  have messageV : Extract.Page.read.message E (point.wire 63) 0 =
-      ((firstIn (cutOf) ⟨0, "witness_evaluation", none⟩).into : E) := by
-    rw [← kept]
-    exact backV 63 0 rfl rfl le_rfl
-  have messageS : Extract.Page.read.message E (point.wire 63) 1 = sigmaC := by
-    rw [← heldσ]
-    exact backS 63 1 rfl rfl le_rfl
-  generalize foldPathIn E pub (cutOf) 0 (fold30 r 0) (setup30 r pub 0) (fold30 r 0).vars
-    (fold30 r 0).batch = run at runsZ pathEq seg
-  have drawsRun : Extract.countDraws run = 61 := by
-    have total := countDraws_pathAt30 E pub member (lastOf 0) 0
-    have afterDraws := Extract.countDraws_eq_length ((after30 r 0).path E (lastOf 0) 0)
-    rw [After.draws_path, List.length_map, after23] at afterDraws
-    rw [pathEq, Extract.countDraws_append, afterDraws] at total
-    have eighty : ([84, 78, 69, 82, 78, 93, 93] : List ℕ).getD (↑(0 : Fin 7)) 0 = 84 := rfl
-    omega
-  have same30 : Extract.Same 60 (run ++ [Move.recv sigmaC]) (pathAt30 E pub (lastOf 0) r 0) := by
-    rw [pathEq]
-    show Extract.upto (run ++ [Move.recv sigmaC]) 60 = Extract.upto (run ++ _) 60
-    rw [Extract.upto_append_of_lt run _ (by omega), Extract.upto_append_of_lt run _ (by omega)]
-  have upto := showsUpto30₀ member layout scripted block block₁ block₂ block₃ block₄ block₅
-    block₆ blockL slots injective long (k := 62) (by decide) (by decide)
-    (fun j lt => answered j (by omega)) ran62
-    (Extract.Follows.of_same (Extract.follows_of_runs runsZ (62 - 2)) same30)
-    (sent30 member layout scripted fit ran62 (wire := point.wire)
-      (fun j le => wired j (by omega)) 0 summed62 (by decide))
-  obtain ⟨start, -, finish, -⟩ := zeroth30_numbers (tower) (tower30_shared member pub)
-  have gameNone := Tier.game_of_extends (T := zeroth)
-    (c := challenge30₀ r pub placedProof placedMsgs) (path := pathAt30 E pub (lastOf 0) r 0)
-    (source := 0) (point := point) (n := 60) (run := run ++ [Move.recv sigmaC])
-    (result := none) upto (by rw [finish]; omega) (by rw [start]; exact runsZ) same30
-    (by rw [Extract.countDraws_append, drawsRun]; exact Nat.le_of_eq rfl)
-    (fun C c' at_ => ⟨by rw [start, finish]; decide, fun answer found finite nonempty => by
-      rw [start] at found
-      have atEnd : (Extract.draws (pathAt30 E pub (lastOf 0) r 0))[60]? =
-          some (Move.draw c') := by
-        rw [Extract.draws_append, List.getElem?_append_left (by
-          rw [← Extract.countDraws_eq_length, drawsRun]; decide)] at at_
-        rw [pathEq, Extract.draws_append, List.getElem?_append_left (by
-          rw [← Extract.countDraws_eq_length, drawsRun]; decide)]
-        exact at_
-      exact sample30At member layout scripted block block₁ block₂ block₃ block₄ block₅ block₆
-        blockL slots (ℓ := 0) (j := 60) (by decide) (answered 62 (by decide)) ran62 atEnd
-        found finite nonempty⟩)
-    (fun i M m at_ nonempty => by
-      rw [show 60 + 1 = Extract.countDraws run by rw [drawsRun], seg] at at_
-      rw [start]
-      cases i with
-      | zero =>
-          rw [List.getElem?_cons_zero] at at_
-          cases at_
-          exact messageV
-      | succ i =>
-          rw [List.getElem?_cons_succ] at at_
-          cases i with
-          | zero =>
-              rw [show Extract.leading [Move.recv sigmaC] = [Move.recv sigmaC] from rfl,
-                List.getElem?_cons_zero] at at_
-              cases at_
-              exact messageS
-          | succ i =>
-              rw [show Extract.leading [Move.recv sigmaC] = [Move.recv sigmaC] from rfl,
-                List.getElem?_cons_succ, List.getElem?_nil] at at_
-              cases at_)
-  obtain ⟨-, ⟨-, -, r2, v, ρ, sv, gameEq, -⟩, -⟩ := accepts
-  have contradiction := gameNone.symm.trans gameEq
-  cases contradiction
-
 /-- The plain rounds of the root at a stage `K` from 35 to 85: after a run with no stop before
 `limitAt K` and before 275, when the claim of the wire message 1 is the root claim of the state
 before 275 and the checks of the root follow `pathAt30` of the root up to `K`, `Summed30At … K 0`
@@ -787,7 +643,7 @@ the wire message 1 that is the root claim of the replay, give `Summed30At … k 
 35 no plain round is there. From the stage 35 the run has no stop before 275, the checks of the
 root follow `pathAt30` of the root up to the stage 62 on the path of the code (`follows30₀_fold`),
 and from the stage 63 the end check of the fused sum-check holds on the state before 275 (else
-`stage3CutAt30_false` with the stages up to 62) and the checks run on `pathAt30` of the root
+`stage3Cut30_false` with the stages up to 62) and the checks run on `pathAt30` of the root
 (`pathFull30₀`). -/
 theorem summed30₀ {full : Array Fq}
     (terminalSetup : pub.setupFor pub.layout.terminal.setupCount = some full)
@@ -847,7 +703,7 @@ theorem summed30₀ {full : Array Fq}
     | none =>
         have runsNone := runsZ
         rw [offRunNone30 member layout scripted expanded before fz] at runsNone
-        exact (stage3CutAt30_false member layout scripted fit block block₁ block₂ block₃ block₄
+        exact (stage3Cut30_false member layout scripted fit block block₁ block₂ block₃ block₄
           block₅ block₆ blockL slots injective long wired answered
           (summed62 62 ran62 (by decide) le_rfl) accepts before fz runsNone).elim
     | some _ => rfl

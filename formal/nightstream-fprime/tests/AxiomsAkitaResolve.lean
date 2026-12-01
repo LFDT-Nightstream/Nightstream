@@ -1,7 +1,8 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Resolve
 
-/-! -/
+/-! Axiom audits for the address of the model for the events of the sponge
+(`Replay/Resolve.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.bytesOf_append
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.flatten_inj

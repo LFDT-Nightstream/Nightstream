@@ -1,10 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Path30Final
 
 /-! The cells of the wire message `k` of the model from the state of the replay before the work of
-the stage `k`, for the two rows of `key30.aks` (Akita revision `d50f700`; ePrint 2026/1983,
-revision of 2026-11-23, Section 10.3; `docs/akita-work/w22/key30-plan.md`, phase P5;
-`Replay/Path30.lean`, `Replay/Path30Final.lean`; `Replay/CausalCells.lean` has the shared
-parts).
+the stage `k`, for the two rows of `key30.aks` (Akita revision `d50f700`; ePrint 2026/1983, revision
+of 2026-11-23, Section 10.3; `Replay/Path30.lean`, `Replay/Path30Final.lean`;
+`Replay/CausalCells.lean` has the shared parts).
 
 - `stageOf30 r k` is the level `ℓ` and the draw `j` of the stage `k = first30 ℓ + j`, for
   `j ≤ (draws30 r ℓ).length`: `stageOf30_some`, `stageOf30_at`. The two weights stages 0 and 86

@@ -1,7 +1,10 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Readings30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinGiven
 
-/-!- `first30_le`: the first stage of the path of each level is at most 493.
+/-! `Tier.Agrees` for each level of an accepted proof of a row of `key30.aks` (Akita revision
+`d50f700`; `Replay/JoinGiven.lean`).
+
+- `first30_le`: the first stage of the path of each level is at most 493.
 - `Tier.agrees_of_reads30`: `Tier.Agrees` for the level `ℓ` of an accepted proof of `layout30 r`,
   from the fold reading of the level and `Stages.FieldReads` at each stage with a field draw. -/
 

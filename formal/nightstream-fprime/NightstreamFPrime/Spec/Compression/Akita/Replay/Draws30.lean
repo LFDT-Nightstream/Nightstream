@@ -3,8 +3,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.StageScript
 
 /-! The draws of each stage of a stage table as readings of the pinned Akita code on the answers of
 an ideal sponge (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2
-`[KECCAK]` and (146); `docs/akita-work/w22/key30-plan.md`, phase P5; `Replay/SoundModel.lean`,
-`Stages` and `Script`; `Replay/StageReadings.lean` has the shared parts).
+`[KECCAK]` and (146); `Replay/SoundModel.lean`, `Stages` and `Script`; `Replay/StageReadings.lean`
+has the shared parts).
 
 - `Stages.fieldDraw T k` is the key and the count of the field draw directly after the work of the
   stage `k`, `Stages.foldDraw T k g` the level and the family of the group `g` of its fold draw,

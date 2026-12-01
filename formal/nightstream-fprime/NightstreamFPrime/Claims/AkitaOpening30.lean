@@ -132,8 +132,9 @@ The model is that of `Claims.Akita.checkpoint_extraction`, and the verifier is t
 `Key30.Tower.accepts` with the fold decoders of the code for the data `o.preprocessed` of the
 honest preprocessing, as in `key30_opening_sound`. For each prover with at most `Q`
 queries, the probability that the verifier accepts and the extractor returns no
-output is at most `(Q + 1)·(1622923/(4096·q²) + (1179 + B_1 + B_2 + B_3)/q²) +
-(Q + 1)·(1188 + B_1 + B_2 + B_3)/budget`. `B_1`, `B_2` and `B_3` count the live blocks of the witness groups at levels 1, 2 and 3.
+output is at most `(Q + 1)·(1622923/(4096·|E|) + (1179 + B_1 + B_2 + B_3)/q²) +
+(Q + 1)·(1188 + B_1 + B_2 + B_3)/budget`, where `|E| = Fintype.card E` is `q²`
+(`Spec.Compression.Akita.Common.card_field`). `B_1`, `B_2` and `B_3` count the live blocks of the witness groups at levels 1, 2 and 3.
 The counts are 148, 43 and 23 for `W` of 27 variables, and 139, 42 and 22 for `W` of 26 variables. The draw of each check has the factor `2^{−g}` for the work bits `g` of its site in
 the Akita code (Akita Remark 10.18, `Extract.workBits`), and the fold terms have no work credit.
 A solution of Module-SIS (`[MSIS]`) is an output, and the bound has no term for it. With `staged`,
@@ -208,7 +209,9 @@ challenge families of the schedule and tables that are not 0, `fit` is not a the
 can be larger than the limit of `Enc`, and the honest prover of the Akita code has a search over
 a nonce for a response that fits. The claim is an existence result for each table, not a
 completeness bound: Lean has no bound on the probability that a response fits, and the Lean
-verifier has no rejection at a zero tensor factor. -/
+verifier has no rejection at a zero tensor factor. The binder `accept` is the accept predicate of
+the protocol `Spec.Compression.Akita.Extract.transcript`. Its final transcript does not read
+`accept`, so the claim holds for each `accept`, and the binder has no effect. -/
 theorem key30_opening_accepts
     {E : Type}
     [fieldE : Field E]

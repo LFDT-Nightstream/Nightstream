@@ -8,9 +8,8 @@ binding of the commitment of the compression key (`SECURITY_MODEL.md`, trust ite
 - `Pcs` has the parts of Akita Definition 3.5 that the security notions read. `Prover` and
   `Extractor` are those of Akita Definition 3.7.
 - `Schedule.Admissible` is Akita Definition 9.2. The conditions that a schedule file decides are
-  those of `Row.Conditions` (`Akita/Rows.lean`). A schedule with the row of `key20.aks` is
-  admissible when it has the other conditions (`Schedule.admissible_key20_iff`), and no schedule
-  with a row of `key30.aks` is admissible (`Schedule.not_admissible_key30`).
+  those of `Row.Conditions` (`Akita/Rows.lean`). No schedule with a row of `key30.aks` is
+  admissible (`Schedule.not_admissible_key30`).
 - `Use` is the one Akita opening of a final proof (SPEC.md Algorithm 10, step 11). `Use.Binding`
   states that the commitment of the compression key opens only to the key polynomial, which
   `Akita/Binding.lean` reduces to Module-SIS. -/
@@ -110,13 +109,6 @@ def Rest : Prop :=
 
 /-- Akita Definition 9.2: a schedule in the family F1 to F3 with items (i) to (iv). -/
 def Admissible : Prop := sch.row.Conditions ∧ sch.Rest
-
-/-- A schedule with the row of `key20.aks` is admissible exactly when it has the conditions that
-the file does not decide. -/
-theorem admissible_key20_iff (file : sch.row = key20) : sch.Admissible ↔ sch.Rest := by
-  unfold Admissible
-  rw [file]
-  exact and_iff_right key20_conditions
 
 /-- No schedule with a row of `key30.aks` is admissible: the row is not in the family F1. -/
 theorem not_admissible_key30 (file : sch.row = key30W27 ∨ sch.row = key30W26) :

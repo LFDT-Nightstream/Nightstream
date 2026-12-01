@@ -8,8 +8,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Resolve
 /-! The byte verifier `verifyOpen` as an algorithm with the two oracles of the experiment: the
 finite ideal sponge and the digest oracle (Akita revision `d50f700`; ePrint 2026/1983, revision of
 2026-11-23, Section 8.2 `[KECCAK]` and Lemma 10.47; `Akita/Digest.lean`, `Digest.Run`;
-`Replay/Simulate.lean`; `Replay/SpongeModel.lean`; `docs/akita-work/w21/design.md`, sections 2
-and 5).
+`Replay/Simulate.lean`; `Replay/SpongeModel.lean`).
 
 - `Digest.Run.Bound.mono`: a bound on the queries of an algorithm holds for larger counts.
   `Digest.Run.Bound.length_left`: the trace has at most the bound of queries to `H_FS`.

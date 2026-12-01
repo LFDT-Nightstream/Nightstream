@@ -2,7 +2,9 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinBound
 import NightstreamFPrime.Spec.Compression.Akita.Replay.StageDrawsGuard
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Resolve
 
-/-! -/
+/-! Two transcripts with the same answers have the same readings of their answers
+(`Prefix.views_of_replies`), and `Tier.Agrees` holds on both (`Tier.Agrees.congr`; Akita revision
+`d50f700`). -/
 
 set_option autoImplicit false
 

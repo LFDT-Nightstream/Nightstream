@@ -1,7 +1,9 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression
 
-/-! -/
+/-! Axiom audits for the challenge families of Akita and the norms of their challenges
+(`Akita/ChallengeFamily.lean`, `Akita/CommonChallenge.lean`, `Akita/CommonOpening.lean`,
+`Akita/KeptTail.lean`, `Akita/ShortUnit.lean`, `Extract/Draw.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.X_pow_two_pow_sub_C_irreducible
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.exists_sq_eq_neg_one

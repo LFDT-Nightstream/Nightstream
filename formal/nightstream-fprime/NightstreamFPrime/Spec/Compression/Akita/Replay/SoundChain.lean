@@ -2,8 +2,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundPositions
 
 /-! The keys of one chain of a schedule: the keys that one sponge query settles on a closed run
 (Akita, ePrint 2026/1983, revision of 2026-11-23, Lemma 10.47 and Appendix E.1, (F1);
-`docs/akita-work/w22/design.md`, the section "Item 2"; `Replay/SoundDeps.lean`,
-`Replay/SoundFree.lean`, `Replay/SoundPositions.lean`).
+`Replay/SoundDeps.lean`, `Replay/SoundFree.lean`, `Replay/SoundPositions.lean`).
 
 - `depsOf_mem`, `depsOf_nested`, `chain_nested`: two keys of the chain `deps S point ++ [point]`
   are equal, or one is the base of a squeeze inside the events of the other.

@@ -1,10 +1,10 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Cells30
 
 /-! The readings of each stage of the opening of a row of `key30.aks`, and these readings for a
-transcript whose answers are coupled with the table of the sponge by the stage maps `phi30`
-(Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`,
-(136), (146), Section 10.3 and Lemma 10.47; `docs/akita-work/w22/key30-plan.md`, phase P5;
-`Replay/Maps30.lean`, `Replay/Draws30Key.lean`, `Replay/SoundModel.lean`).
+transcript whose answers are coupled with the table of the sponge by the stage maps `phi30` (Akita
+revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section 8.2 `[KECCAK]`, (136), (146),
+Section 10.3 and Lemma 10.47; `Replay/Maps30.lean`, `Replay/Draws30Key.lean`,
+`Replay/SoundModel.lean`).
 
 - `Stages.FieldReads T … k d reply`: the challenge that the model reads from the answer `reply` of
   the stage `k` of the stage table `T` is `Draw.read` of the values that `decodePool` gives on the

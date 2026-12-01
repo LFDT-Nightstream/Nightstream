@@ -1,7 +1,7 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinAccept
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinDrawn
 
-/-! Theorem B of the join, direction "←", at the terminal of `key20.aks` (Akita revision
+/-! Theorem B of the join, direction "←", at the terminal (Akita revision
 `d50f700`, `fold/terminal.rs`, `VerifierFoldDraw`; ePrint 2026/1983, revision of 2026-11-23,
 Section 8.2 with (127) to (131); `step_terminal_accepts` of `Replay/TerminalJoin.lean`).
 

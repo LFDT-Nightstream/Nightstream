@@ -1,9 +1,8 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Causal
 import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeRange
 
-/-! The events of the sponge before the squeeze of the work of a stage are an injective and a
-causal image of the byte strings of the stages (Akita revision `d50f700`;
-`docs/akita-work/w20/design.md`, decisions D2 and D3; `Replay/StageTrace.lean`,
+/-! The events of the sponge before the squeeze of the work of a stage are an injective and a causal
+image of the byte strings of the stages (Akita revision `d50f700`; `Replay/StageTrace.lean`,
 `Replay/Causal.lean`).
 
 - `inputsFrom_append`, `length_inputsFrom`, `inputsFrom_slice`: the absorbed bytes of a list of

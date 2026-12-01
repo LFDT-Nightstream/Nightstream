@@ -35,8 +35,6 @@ open NightstreamFPrime.Lifecycle.PaperAlgebra
 open NightstreamFPrime.Export.BoundedDepth.RunCompleteness
 open NightstreamFPrime.Export.BoundedDepth.FinalVerifier (Mode Claims Premises)
 open NightstreamFPrime.Export.BoundedDepth.FinalAkita
-open Common (level₂ level₃ level₄ level₅ norm₅ normTerminal)
-open Key20 (root level₁ norm₃ norm₄ rootVars rootBatch quotientDigits)
 
 attribute [local instance low] Classical.propDecidable
 

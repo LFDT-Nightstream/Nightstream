@@ -1,4 +1,5 @@
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Final
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Theorem
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30SummedWires
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Summed0
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Summed56
 

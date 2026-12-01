@@ -7,10 +7,13 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeErase
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
 import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalGame
 
-/-!- `basis` is the basis `(1, u)` of `E` over `Z_q`, the basis `extBasis` of the replay
-  (`basis_apply`).
-- The coordinates of the fold
-  challenges are free. -/
+/-! The data of the notes of the join of the replay to the tower data of the model (Akita revision
+`d50f700`).
+
+- `rootPoint g` is the point of the public group `g`. `traceClaimIn s level L'` is the claim of
+  the level `level + 1` of `Tier.TraceLinked` on the state `s`.
+- `basis` is the basis `(1, u)` of `E` over `Z_q`, the basis `extBasis` of the replay
+  (`basis_apply`). -/
 
 set_option autoImplicit false
 
@@ -48,11 +51,6 @@ noncomputable def traceClaimIn (s : Replayer) (level : ℕ) (L' : Common.Level) 
     ((packPoint L'.shape ρ).map (Ext.into (E := E)))
     (mle (ρ.map Ext.into) (tensorWeight (r2.tail.map Ext.into) η.into))
     (firstIn s ⟨level + 1, "tensor.final_claims", none⟩).into
-
-/-- The response `z` of the payload of the terminal on the state `s`, and 0 when the payload does
-not decode. -/
-def responseIn (s : Replayer) : Array ℤ :=
-  (Golomb.decode pub.layout.terminal.params (terminalMessagesIn s 6).payload).getD #[]
 
 end Note
 

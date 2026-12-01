@@ -131,26 +131,6 @@ structure RootFrame (ops : Array Op) (c : ℕ) : Prop where
   openingsKept : frees ((ops.zipIdx.toList.take c).drop (6 + 1)) [⟨0, "openings", none⟩] [] =
     true
 
-/-- The schedule facts of the packing link from the `fused.end` of
-the level 0 at `c` to the `fused.end` of the level 1 at `c'`: the absorbs of `point.0` at 166 and
-of `openings` at 167 of the level 1, and the frames of their keys. -/
-structure PackFrame (ops : Array Op) (c c' : ℕ) : Prop where
-  pointAt : ops[166]? = some (.absorb ⟨1, "point.0", none⟩ (.recorded [⟨0, "fused.point", none⟩]))
-  openingsAt : ops[167]? = some (.absorb ⟨1, "openings", none⟩
-    (.recorded [⟨0, "witness_evaluation", none⟩]))
-  pointBefore : c ≤ 166
-  openingsBefore : c ≤ 167
-  pointAfter : 166 + 1 ≤ c'
-  openingsAfter : 167 + 1 ≤ c'
-  pointHeld : frees ((ops.zipIdx.toList.take 166).drop c) [⟨0, "fused.point", none⟩] [] = true
-  openingsHeld : frees ((ops.zipIdx.toList.take 167).drop c)
-    [⟨0, "witness_evaluation", none⟩] [] = true
-  pointFresh : frees (ops.zipIdx.toList.take 166) [⟨1, "point.0", none⟩] [] = true
-  openingsFresh : frees (ops.zipIdx.toList.take 167) [⟨1, "openings", none⟩] [] = true
-  pointKept : frees ((ops.zipIdx.toList.take c').drop (166 + 1)) [⟨1, "point.0", none⟩] [] = true
-  openingsKept : frees ((ops.zipIdx.toList.take c').drop (167 + 1)) [⟨1, "openings", none⟩] [] =
-    true
-
 /-- The schedule facts of the tensor reduction of the level `level + 1` at `t` with `n` rounds for
 the claim of the level `level` whose `fused.end` is at `c`, up to `c'` (`verifyProof_tensored`). -/
 structure TensorFrame (ops : Array Op) (level n c t c' : ℕ) : Prop where

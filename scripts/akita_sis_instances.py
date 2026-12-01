@@ -10,10 +10,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCHEDULES = {name: ROOT / f"crates/ns-compress/artifacts/{name}.aks" for name in ("key20", "key30")}
 Q = 2**64 - 59
-LEAN_KEY20 = [(32, 1, 128, "inf", 1), (64, 1, 1024, "inf", 1), (64, 2, 77, "inf", 63), (64, 3, 616, "inf", 63),
-              (64, 8, 256, "l2", 2**46), (64, 8, 512, "l2", 2**45), (128, 1, 1936, "inf", 7), (128, 1, 1092, "inf", 31),
-              (128, 4, 512, "inf", 126852), (128, 4, 256, "l2", 2**44), (512, 2, 56, "inf", 53477172),
-              (1024, 1, 224, "inf", 32505732), (1024, 1, 56, "inf", 53477172)]
+# The instances of `Claims.AkitaKey30.key30_instance_list`.
+LEAN_KEY30 = [(32, 1, 128, "inf", 1), (64, 1, 1024, "inf", 1), (64, 2, 77, "inf", 63), (64, 3, 616, "inf", 63),
+              (64, 8, 256, "l2", 2**46), (64, 8, 512, "l2", 2**45), (128, 1, 416, "inf", 31), (128, 1, 4128, "inf", 15),
+              (128, 1, 11264, "inf", 7), (128, 4, 512, "inf", 126852), (128, 5, 512, "inf", 835380),
+              (128, 6, 2048, "inf", 835380), (256, 1, 8192, "inf", 15), (256, 1, 22528, "inf", 7),
+              (512, 2, 1024, "inf", 8126340), (512, 2, 2048, "inf", 507780), (512, 3, 2560, "inf", 2080374660),
+              (2048, 1, 4096, "inf", 16642998148)]
 
 
 def inner(mx):
@@ -82,8 +85,8 @@ def main():
         found = views(path)
         top = maximal(key for _, key in found)
         print(f"{name}: {len(found)} views, {len({key for _, key in found})} distinct, {len(top)} maximal")
-        if name == "key20":
-            assert top == sorted(LEAN_KEY20)
+        if name == "key30":
+            assert top == sorted(LEAN_KEY30)
     rows = instances()
     print(f"both: {len(rows)} distinct, {sum(key[3] == 'inf' for key, _, _ in rows)} in ℓ∞, "
           f"{sum(m for _, _, m in rows)} maximal")

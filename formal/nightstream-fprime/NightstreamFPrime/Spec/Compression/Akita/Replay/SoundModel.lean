@@ -1,6 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundBase
 
-/-!- `Stages`: the stage table of a schedule. `Script`: a stage table with the facts of its script.
+/-! The interface `Model` of the soundness bound of the byte verifier for a schedule (Akita
+revision `d50f700`; `Replay/SoundBase.lean`).
+
+- `Stages`: the stage table of a schedule. `Script`: a stage table with the facts of its script.
   `Stages.stageIndex`, `Stages.eventsAt`, `Stages.Bits`, `Stages.Stage`, `Stages.tDigestAt`,
   `Stages.eDigestAt` are the stage data of a replay.
 - `Paged`: a `Script` with the facts of its pages and its last blocks. `Model E Coord`: a `Paged`

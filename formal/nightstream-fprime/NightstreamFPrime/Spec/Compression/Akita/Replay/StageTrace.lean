@@ -1,7 +1,7 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinExists
 
-/-! The byte strings that the code absorbs for the stage `k` of the model (Akita
-revision `d50f700`; `docs/akita-work/w20/design.md`, decisions D2 and D3).
+/-! The byte strings that the code absorbs for the stage `k` of the model (Akita revision
+`d50f700`).
 
 - `Op.input proof m` are the bytes that the step of a reading operation absorbs for the message
   `m`. `inputAt` is `Op.input` of the message at an index, and `inputsFrom … l n` are the absorbed

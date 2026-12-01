@@ -4,8 +4,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.SoundChain
 /-! The recording prover of a schedule on the experiment "adversary, then verifier" gives the
 readings of the code on the event "accepted, no bad event" (Akita revision `d50f700`; ePrint
 2026/1983, revision of 2026-11-23, Lemma 10.47, the paragraphs "Simulation" and "Acceptance";
-`docs/akita-work/w22/design.md`; `Replay/SoundModel.lean`, `Replay/SoundGame.lean`,
-`Replay/SoundClosed.lean`, `Replay/SoundPositions.lean`, `Replay/SoundWire.lean`).
+`Replay/SoundModel.lean`, `Replay/SoundGame.lean`, `Replay/SoundClosed.lean`,
+`Replay/SoundPositions.lean`, `Replay/SoundWire.lean`).
 
 - `Digest.Run.mem_trace_closed`, `mem_answered_inr`, `mem_digests`: the queries of a closed run
   and the record of its digest queries.

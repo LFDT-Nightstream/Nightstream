@@ -2,7 +2,10 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStage
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Statement
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinGiven
 
-/-!- `Public.withSponge pub sponge` is the public input with the sponge `sponge` before the channel.
+/-! The public input with an ideal sponge for the join (Akita revision `d50f700`;
+`Replay/Keccak.lean`, `Duplex.ideal`).
+
+- `Public.withSponge pub sponge` is the public input with the sponge `sponge` before the channel.
   With `Duplex.ideal = some answer`, `verifyProof (pub.withSponge sponge)` is the verifier of the
   code with each squeeze replaced by the answer of `answer` for the events before it.
 - `carries` and `agrees` are hypotheses, not theorems: Lean does not construct, for an adversary

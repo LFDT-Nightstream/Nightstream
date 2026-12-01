@@ -1,7 +1,8 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression
 
-/-! -/
+/-! Axiom audits for the counts of the members of the challenge families that pass the filter of
+the code (`Akita/ChallengeCount/`, `Akita/KeptTail.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.kept
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Common.tail

@@ -1,7 +1,10 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.JoinStage
 import NightstreamFPrime.Spec.Compression.Akita.Extract.PresentGiven
 
-/-!- `Tier.Agrees T c path source point`: the answer of the fold stage of the level decodes to `c`,
+/-! The answers of the stages of a level as the readings of the code (Akita revision `d50f700`;
+`Extract/PresentGiven.lean`).
+
+- `Tier.Agrees T c path source point`: the answer of the fold stage of the level decodes to `c`,
   and the answers of its later stages have `Extract.Samples` for its checks on `path`.
   `Tier.Agrees.shows` gives `Tier.Shows` on pages with the cells `Extract.cellsOf`
   (`Extract.Tier.presents_of_samples`). `Tier.Shows.agrees` is the converse for a run, and

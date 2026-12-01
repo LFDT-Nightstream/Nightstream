@@ -4,8 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Extract.Nonce
 
 /-! The probability that the response of an honest fold of Akita does not fit, on the coefficient
 route (ePrint 2026/1983, revision of 2026-11-23, Definition 10.5, Definition 10.6 with (149),
-Lemma 10.7 and Corollary K.10 with (313)), with the numbers of the schedule file
-`crates/ns-compress/artifacts/key20.aks`.
+Lemma 10.7 and Corollary K.10 with (313)).
 
 - `tail_le_pow`: for `71·k ≤ 100·ℓ` and `2·V·ℓ ≤ T²`, the bound `2N·exp(−T²/(2V))` of Akita
   (303) is at most `2N/2^k`.
@@ -14,9 +13,8 @@ Lemma 10.7 and Corollary K.10 with (313)), with the numbers of the schedule file
   `2·N_A/2^k`, for `N_A = M·δ_com·d_A` coefficients. This is `q^rsp` of Akita (149) for one
   response, for each source with this bound.
 
-The bound does not hold at the other levels by this proof. At level 2 of `key20.aks` the limit
-of `Enc` is below the limit of Akita (313), and the levels 3 to 5 and the terminal have the
-Euclidean route with a filter: there the bound is the premise (340) of Akita Appendix K.3. -/
+This proof needs the coefficient route and a limit of `Enc` with `sized`. On the Euclidean route
+with a filter, the bound is the premise (340) of Akita Appendix K.3. -/
 
 set_option autoImplicit false
 

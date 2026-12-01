@@ -2,9 +2,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Join30Terminal
 
 /-! The last blocks of the terminal in the pages of the two rows of `key30.aks`, and the instance
-`pages30` of `Paged` (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23,
-Section 10.3 and Appendix E.1; `docs/akita-work/w22/key30-plan.md`, phases P5 and P6;
-`Replay/Page30.lean`, `Replay/Join30Terminal.lean`).
+`pages30` of `Paged` (Akita revision `d50f700`; ePrint 2026/1983, revision of 2026-11-23, Section
+10.3 and Appendix E.1; `Replay/Page30.lean`, `Replay/Join30Terminal.lean`).
 
 - `verifierRun_digests30`: for an accepted proof of `layout30 r` and last blocks with `Last30`,
   the bytes that the terminal hashes for the two last blocks are queries of the verifier.

@@ -1,6 +1,9 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Page30Reads
 
-/-!- `rootClaimIn30_congr`, `offValueIn_congr`, `offPointIn_congr`, `offClaimIn_congr`,
+/-! The readings `Reads30` of the notes of the wire messages of the model for the two rows of
+`key30.aks` (Akita revision `d50f700`; `Replay/Page30Reads.lean`).
+
+- `rootClaimIn30_congr`, `offValueIn_congr`, `offPointIn_congr`, `offClaimIn_congr`,
   `packClaimIn_congr`, `state30_congr`, `partials30_congr`, `terminalStatementIn30_congr` and the
   payload forms: each claim of `noteOf30` is a function of the recorded values and field messages
   of its keys.

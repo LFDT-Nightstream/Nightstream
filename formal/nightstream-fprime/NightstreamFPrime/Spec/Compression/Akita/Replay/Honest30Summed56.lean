@@ -8,13 +8,11 @@ level 6, the last fold, whose tensor reduction is the claim of the terminal (Aki
 `stages/tensor.rs`; ePrint 2026/1983, revision of 2026-11-23, Figure 6, Section 6.3 with (90),
 Theorem 3.3 and Section 10.3).
 
-- `early30₆_false`, `stageZero30₆_early`, `stageOne30₆_early`, `energy30₆_early`: the forms of
-  `none30₆`, `stageZero30₆_none`, `stageOne30₆_none` and `energy30₆_none` of
-  `Honest30Norm6.lean` with no hypothesis `SummedBefore30`: their cuts end before the first plain
-  round of level 6 (stage 533).
 - `normFacts30₆`, `normReach30₆`: after a run with no stop before the check `norm.integer` of
   level 6 (1752), the counts of the rounds of its range proof on its last state, and its product
-  stages hold and `E_resp` is at most the cap on these values.
+  stages hold and `E_resp` is at most the cap on these values. Else a cut of `Honest30Norm6.lean`
+  that ends before the first plain round of level 6 (stage 533) is impossible, with `Summed30At`
+  empty at its stage.
 - `guards30₆N`, `guards30₆F`: `Guards` of the checks of level 6 on `pathAt30` up to the stage `K`:
   for `K` up to 550 after a run with no stop before 1752, and for each `K` after a run with no
   stop before the `fused.end` of level 6 (1812).
@@ -151,252 +149,6 @@ local notation "noteOf" =>
 
 include member layout scripted fit
 
-/-- `none30₆` for a cut whose last draw is before the first plain round of level 6 (533). -/
-theorem early30₆_false
-    (tower : o = tower30 member pub block block₁ block₂ block₃ block₄ block₅ block₆ blockL total
-      586) (slots : 28 ≤ Fintype.card Coord) (injective₆ : Function.Injective block₆)
-    (long : 587 ≤ point.rest.length) (wired : ∀ j ≤ 587, point.wire j = wires j)
-    (answered : ∀ j < 587, point.reply j = some (replyAt j))
-    (accepts : o.accepts shared Extract.Page.read point)
-    {run tail : List Move} {n : ℕ} {M : Type} [Nonempty M] {m : M}
-    (runs : ((sixth).check (point.wire 492)
-      (challengeTrace pub placedProof placedMsgs 6 Key30.level₆) 0).Runs run none)
-    (cutEq : run ++ tail = pathAt30 E pub lastState r 6)
-    (counted : Extract.countDraws run = n + 1) (early : first30 6 + n < 533)
-    (ran : ranTo (first30 6 + n))
-    (lastMsg : Extract.segments run (n + 1) = [Move.recv m])
-    (sentAt : Extract.Page.read.message M (point.wire (first30 6 + n + 1)) 0 = m) : False := by
-  have firstEq : first30 6 = 493 := rfl
-  have summedK : Summed30At pub placedProof placedMsgs wires (first30 6 + n) 6 :=
-    summed30At_of_late fun k' i n' marked => by
-      have := plain30_inB (bands30_of member).2.2.2 marked
-      omega
-  have same : Extract.Same n run (pathAt30 E pub lastState r 6) := by
-    rw [← cutEq]
-    exact (Extract.upto_append_of_lt run tail (by omega)).symm
-  have sub : first30 6 + n - 493 = n := by omega
-  have upto := showsUpto30₆ member layout scripted block block₁ block₂ block₃ block₄ block₅
-    block₆ blockL o shared tower slots injective₆ long (k := first30 6 + n) (by omega) (by omega)
-    (fun j _ => answered j (by omega)) ran
-    (by rw [sub]; exact Extract.Follows.of_same (Extract.follows_of_runs runs n) same)
-    (fun j le i M' m' at_ nonempty => sent30 member layout scripted fit ran (wire := point.wire)
-      (fun j' _ => wired j' (by omega)) 6 summedK (by omega) j le i M' m' at_ nonempty)
-  rw [sub] at upto
-  obtain ⟨-, -, -, -, -, ⟨start, -, finish, -⟩⟩ := numbers30 o shared
-  have gameNone := Tier.game_of_extends (T := sixth)
-    (c := challengeTrace pub placedProof placedMsgs 6 Key30.level₆)
-    (path := pathAt30 E pub lastState r 6) (source := 0) (point := point) (n := n)
-    (run := run) (result := none)
-    upto (by rw [finish]; omega) (by rw [start]; exact runs) same (Nat.le_of_eq counted)
-    (fun C c' at_ => ⟨by rw [start, finish]; omega, fun answer found finite nonempty => by
-      rw [start] at found
-      have atEnd : (Extract.draws (pathAt30 E pub lastState r 6))[n]? = some (Move.draw c') := by
-        rw [← cutEq, Extract.draws_append, List.getElem?_append_left (by
-          rw [← Extract.countDraws_eq_length, counted]; omega)]
-        exact at_
-      exact sample30At member layout scripted block block₁ block₂ block₃ block₄ block₅ block₆
-        blockL slots (ℓ := 6) (j := n) (by omega) (answered _ (by omega)) ran atEnd found finite
-        nonempty⟩)
-    (fun i M' m' at_ nonempty => by
-      rw [lastMsg] at at_
-      cases i with
-      | zero =>
-          rw [List.getElem?_cons_zero] at at_
-          cases at_
-          rw [start]
-          exact sentAt
-      | succ i =>
-          rw [List.getElem?_cons_succ, List.getElem?_nil] at at_
-          cases at_)
-  obtain ⟨-, -, -, -, -, -, -, -, ⟨-, -, b', p', pk', θ', v', gameEq, -⟩, -⟩ := accepts
-  have contradiction := gameNone.symm.trans gameEq
-  cases contradiction
-
-/-- `stageZero30₆_none` with no hypothesis `SummedBefore30`. -/
-theorem stageZero30₆_early
-    (tower : o = tower30 member pub block block₁ block₂ block₃ block₄ block₅ block₆ blockL total
-      586) (slots : 28 ≤ Fintype.card Coord) (injective₆ : Function.Injective block₆)
-    (long : 587 ≤ point.rest.length) (wired : ∀ j ≤ 587, point.wire j = wires j)
-    (answered : ∀ j < 587, point.reply j = some (replyAt j))
-    (accepts : o.accepts shared Extract.Page.read point)
-    (sized : (recordedIn lastState ⟨(6 : Fin 7), "tau0", none⟩).size = (fold30 r 6).vars)
-    (lengths : ∀ x ∈ roundsFrom lastState ⟨(6 : Fin 7), s!"range.{0}", none⟩ (fold30 r 6).vars,
-      x.1.length = 2)
-    (fails : stageOut (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)) 1
-      (fun _ => Ext.one) (cutPoint30 lastState r 6) Ext.zero = none)
-    (ran : ranTo (first30 6 + ((fold30 r 6).vars + 2)))
-    (through : Prod.fst (runFrom pub placedProof placedMsgs
-      (pub.ops.zipIdx.toList.take (1633 + 1)) (channelStart pub)) = Except.ok ()) : False := by
-  obtain ⟨⟨stages2, -⟩, -, -, ⟨listed, writer, -⟩, -⟩ := normFits30_of₆ member
-  obtain ⟨-, -, based, low, vars, batch, -, arities, leafEq, eucl, small, -, -, -, positive, -⟩ :=
-    layout30_trace member (L := Key30.level₆)
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-      (layout30_fold r zMax rice 6)
-  obtain ⟨-, -, -, -, -, -, -, vars17, -⟩ := normWorks30_of member
-  have firstEq : first30 6 = 493 := rfl
-  have euclidean : (fold30 r 6).euclidean = true := eucl.trans (by decide)
-  have limitEq := (fold30_limits member).2
-  have runs : ((sixth).check (point.wire 492)
-      (challengeTrace pub placedProof placedMsgs 6 Key30.level₆) 0).Runs
-      (normCut30 E lastState r 6) none := by
-    rw [← List.append_nil (normCut30 E lastState r 6)]
-    refine runs_bind (a := none) ?_ (by rfl)
-    exact normCut30_stage0_runs E stages2 (stages2.symm.trans arities) positive
-      (limitEq ▸ small) sized lengths fails _ _ _ _ _ (by exact vars.symm) (by exact batch.symm)
-      (by exact low.symm)
-  obtain ⟨tail, cutEq⟩ := normCut30_prefix E pub lastState r 6 euclidean
-    (leafEq.trans (by rw [based]))
-  have facts := cutA_facts E (s := lastState) (r := r) (ℓ := 6)
-    (listFn (1 * 2) ((recordedIn lastState ⟨(6 : Fin 7), s!"range.{0}.children", none⟩).toList.map
-      (Ext.into (E := E))) : Fin (1 * 2) → E) (D := 2)
-    (length_roundsFrom lastState ⟨(6 : Fin 7), s!"range.{0}", none⟩ (fold30 r 6).vars)
-  rw [← normCut30_stage0 E stages2 fails] at facts
-  have checked := sendsChecked30_of member 6
-  unfold sendsChecked30 at checked
-  rw [Bool.and_eq_true] at checked
-  have back := back30At layout scripted fit (K := 587) (wire := point.wire) wired listed
-    (List.all_eq_true.mp checked.2 _ listed) (by rw [writer]; exact through)
-  exact early30₆_false member layout scripted fit block block₁ block₂ block₃ block₄ block₅ block₆
-    blockL o shared tower slots injective₆ long wired answered accepts runs cutEq facts.1
-    (by omega) ran facts.2 (back _ 0 rfl rfl (by omega))
-
-/-- `stageOne30₆_none` with no hypothesis `SummedBefore30`. -/
-theorem stageOne30₆_early
-    (tower : o = tower30 member pub block block₁ block₂ block₃ block₄ block₅ block₆ blockL total
-      586) (slots : 28 ≤ Fintype.card Coord) (injective₆ : Function.Injective block₆)
-    (long : 587 ≤ point.rest.length) (wired : ∀ j ≤ 587, point.wire j = wires j)
-    (answered : ∀ j < 587, point.reply j = some (replyAt j))
-    (accepts : o.accepts shared Extract.Page.read point)
-    (sized : (recordedIn lastState ⟨(6 : Fin 7), "tau0", none⟩).size = (fold30 r 6).vars)
-    (lengths : ∀ x ∈ roundsFrom lastState ⟨(6 : Fin 7), s!"range.{0}", none⟩ (fold30 r 6).vars,
-      x.1.length = 2)
-    (lengths' : ∀ x ∈ roundsFrom lastState ⟨(6 : Fin 7), s!"range.{1}", none⟩ (fold30 r 6).vars,
-      x.1.length = 4)
-    {ended : Ended} (passes : stageOut (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0))
-      1 (fun _ => Ext.one) (cutPoint30 lastState r 6) Ext.zero = some ended)
-    (fails : stageOut (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (4, 1))
-      (1 * (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).arity)
-      (powExt (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).gamma) ended.point
-      (batched (1 * (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).arity)
-        (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).children
-        (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).gamma) = none)
-    (ran : ranTo (first30 6 + ((fold30 r 6).vars + (fold30 r 6).vars + 3)))
-    (through : Prod.fst (runFrom pub placedProof placedMsgs
-      (pub.ops.zipIdx.toList.take (1690 + 1)) (channelStart pub)) = Except.ok ()) : False := by
-  obtain ⟨⟨stages2, -⟩, -, -, ⟨-, -, -, -, listed, writer, -⟩, -⟩ := normFits30_of₆ member
-  obtain ⟨-, -, based, low, vars, batch, -, arities, leafEq, eucl, small, -, -, -, positive, -⟩ :=
-    layout30_trace member (L := Key30.level₆)
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-      (layout30_fold r zMax rice 6)
-  obtain ⟨-, -, -, -, -, -, -, vars17, -⟩ := normWorks30_of member
-  have firstEq : first30 6 = 493 := rfl
-  have euclidean : (fold30 r 6).euclidean = true := eucl.trans (by decide)
-  have limitEq := (fold30_limits member).2
-  have runs : ((sixth).check (point.wire 492)
-      (challengeTrace pub placedProof placedMsgs 6 Key30.level₆) 0).Runs
-      (normCut30 E lastState r 6) none := by
-    rw [← List.append_nil (normCut30 E lastState r 6)]
-    refine runs_bind (a := none) ?_ (by rfl)
-    exact normCut30_stage1_runs E stages2 (stages2.symm.trans arities) positive
-      (limitEq ▸ small) sized lengths lengths' passes fails _ _ _ _ _ (by exact vars.symm)
-      (by exact batch.symm) (by exact low.symm)
-  obtain ⟨tail, cutEq⟩ := normCut30_prefix E pub lastState r 6 euclidean
-    (leafEq.trans (by rw [based]))
-  have facts := cutB_facts E (s := lastState) (r := r) (ℓ := 6)
-    (listFn (1 * 2) ((recordedIn lastState ⟨(6 : Fin 7), s!"range.{0}.children", none⟩).toList.map
-      (Ext.into (E := E))) : Fin (1 * 2) → E)
-    ((firstIn lastState ⟨(6 : Fin 7), s!"range.{0}.batch", none⟩).into : E)
-    (listFn (1 * 2 * 4) ((recordedIn lastState ⟨(6 : Fin 7), s!"range.{1}.children",
-      none⟩).toList.map (Ext.into (E := E))) : Fin (1 * 2 * 4) → E) (D := 2) (D' := 4)
-    (length_roundsFrom lastState ⟨(6 : Fin 7), s!"range.{0}", none⟩ (fold30 r 6).vars)
-    (length_roundsFrom lastState ⟨(6 : Fin 7), s!"range.{1}", none⟩ (fold30 r 6).vars)
-  rw [← normCut30_stage1 E stages2 passes fails] at facts
-  have checked := sendsChecked30_of member 6
-  unfold sendsChecked30 at checked
-  rw [Bool.and_eq_true] at checked
-  have back := back30At layout scripted fit (K := 587) (wire := point.wire) wired listed
-    (List.all_eq_true.mp checked.2 _ listed) (by rw [writer]; exact through)
-  exact early30₆_false member layout scripted fit block block₁ block₂ block₃ block₄ block₅ block₆
-    blockL o shared tower slots injective₆ long wired answered accepts runs cutEq facts.1
-    (by omega) ran facts.2 (back _ 0 rfl rfl (by omega))
-
-/-- `energy30₆_none` with no hypothesis `SummedBefore30`. -/
-theorem energy30₆_early
-    (tower : o = tower30 member pub block block₁ block₂ block₃ block₄ block₅ block₆ blockL total
-      586) (slots : 28 ≤ Fintype.card Coord) (injective₆ : Function.Injective block₆)
-    (long : 587 ≤ point.rest.length) (wired : ∀ j ≤ 587, point.wire j = wires j)
-    (answered : ∀ j < 587, point.reply j = some (replyAt j))
-    (accepts : o.accepts shared Extract.Page.read point)
-    (sized : (recordedIn lastState ⟨(6 : Fin 7), "tau0", none⟩).size = (fold30 r 6).vars)
-    (lengths : ∀ x ∈ roundsFrom lastState ⟨(6 : Fin 7), s!"range.{0}", none⟩ (fold30 r 6).vars,
-      x.1.length = 2)
-    (lengths' : ∀ x ∈ roundsFrom lastState ⟨(6 : Fin 7), s!"range.{1}", none⟩ (fold30 r 6).vars,
-      x.1.length = 4)
-    (lengthsN : ∀ x ∈ roundsFrom lastState ⟨(6 : Fin 7), "norm.sumcheck", none⟩ (fold30 r 6).vars,
-      x.1.length = rangeLeaf Key30.level₆.shape.certifiedBase + 1)
-    {ended ended' : Ended}
-    (passes : stageOut (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0))
-      1 (fun _ => Ext.one) (cutPoint30 lastState r 6) Ext.zero = some ended)
-    (passes' : stageOut (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (4, 1))
-      (1 * (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).arity)
-      (powExt (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).gamma) ended.point
-      (batched (1 * (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).arity)
-        (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).children
-        (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).gamma) = some ended')
-    (unfit : ¬ ((lastState).integers.get? ⟨(6 : Fin 7), "norm.response_l2_sq", none⟩).getD 0 ≤
-      (fold30 r 6).limit)
-    (ran : ranTo (first30 6 + ((fold30 r 6).vars + (fold30 r 6).vars + 4)))
-    (through : Prod.fst (runFrom pub placedProof placedMsgs
-      (pub.ops.zipIdx.toList.take (1694 + 1)) (channelStart pub)) = Except.ok ()) : False := by
-  obtain ⟨⟨stages2, -⟩, -, -, -, ⟨listed, writer, -⟩, -⟩ := normFits30_of₆ member
-  obtain ⟨-, -, based, low, vars, batch, -, arities, leafEq, eucl, small, -, -, -, positive, -⟩ :=
-    layout30_trace member (L := Key30.level₆)
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-      (layout30_fold r zMax rice 6)
-  obtain ⟨-, -, -, -, -, -, -, vars17, -⟩ := normWorks30_of member
-  have firstEq : first30 6 = 493 := rfl
-  have euclidean : (fold30 r 6).euclidean = true := eucl.trans (by decide)
-  have limitEq := (fold30_limits member).2
-  have unfits : energyFits (((lastState).integers.get? ⟨(6 : Fin 7), "norm.response_l2_sq",
-      none⟩).getD 0) Key30.norm₆.limit = false := by
-    rw [← limitEq]
-    cases fits : energyFits (((lastState).integers.get? ⟨(6 : Fin 7), "norm.response_l2_sq",
-      none⟩).getD 0) (fold30 r 6).limit with
-    | false => rfl
-    | true => exact absurd ((energyFits_iff small).mp fits) unfit
-  have runs : ((sixth).check (point.wire 492)
-      (challengeTrace pub placedProof placedMsgs 6 Key30.level₆) 0).Runs
-      (normCut30 E lastState r 6) none := by
-    rw [← List.append_nil (normCut30 E lastState r 6)]
-    refine runs_bind (a := none) ?_ (by rfl)
-    exact normCut30_runs E stages2 based (stages2.symm.trans arities) positive limitEq
-      (limitEq ▸ small) sized lengths lengths' lengthsN (treeRun_normRun_none unfits _ _ _ _ _ _ _ _
-        _) _ _ _ _ _ (by exact vars.symm) (by exact batch.symm) (by exact low.symm)
-  obtain ⟨tail, cutEq⟩ := normCut30_prefix E pub lastState r 6 euclidean
-    (leafEq.trans (by rw [based]))
-  have shape := normCut30_norm E stages2 passes passes'
-  rw [normPath_unfit (Ext.into (E := E)) unfit] at shape
-  have facts := cutE_facts E (s := lastState) (r := r) (ℓ := 6)
-    (listFn (1 * 2) ((recordedIn lastState ⟨(6 : Fin 7), s!"range.{0}.children", none⟩).toList.map
-      (Ext.into (E := E))) : Fin (1 * 2) → E)
-    ((firstIn lastState ⟨(6 : Fin 7), s!"range.{0}.batch", none⟩).into : E)
-    (listFn (1 * 2 * 4) ((recordedIn lastState ⟨(6 : Fin 7), s!"range.{1}.children",
-      none⟩).toList.map (Ext.into (E := E))) : Fin (1 * 2 * 4) → E)
-    ((firstIn lastState ⟨(6 : Fin 7), s!"range.{1}.batch", none⟩).into : E)
-    (((lastState).integers.get? ⟨(6 : Fin 7), "norm.response_l2_sq", none⟩).getD 0) (D := 2)
-    (D' := 4)
-    (length_roundsFrom lastState ⟨(6 : Fin 7), s!"range.{0}", none⟩ (fold30 r 6).vars)
-    (length_roundsFrom lastState ⟨(6 : Fin 7), s!"range.{1}", none⟩ (fold30 r 6).vars)
-  rw [← shape] at facts
-  have checked := sendsChecked30_of member 6
-  unfold sendsChecked30 at checked
-  rw [Bool.and_eq_true] at checked
-  have back := back30At layout scripted fit (K := 587) (wire := point.wire) wired listed
-    (List.all_eq_true.mp checked.2 _ listed) (by rw [writer]; exact through)
-  exact early30₆_false member layout scripted fit block block₁ block₂ block₃ block₄ block₅ block₆
-    blockL o shared tower slots injective₆ long wired answered accepts runs cutEq facts.1
-    (by omega) ran facts.2 (back _ 0 rfl rfl (by omega))
-
 omit [Fintype E] [DecidableEq E] [Fintype Coord] [DecidableEq Coord] in
 /-- `normFacts30₅` for level 6: after a run with no stop before the check `norm.integer` of level
 6 (1752), the counts of the range proof of level 6 on its last state. -/
@@ -474,12 +226,19 @@ theorem normReach30₆
   obtain ⟨-, -, -, ⟨-, -, exts0, stageCh0, -, -, exts1, stageCh1⟩,
     ⟨-, -, -, -, extsV, stageV, -, -⟩, -⟩ := normFits30_of₆ member
   obtain ⟨sized, lengths, lengths', lengthsN⟩ := normFacts30₆ member layout scripted fit before
+  obtain ⟨-, -, -, -, -, -, -, vars17, -⟩ := normWorks30_of member
+  have firstEq : first30 6 = 493 := rfl
+  have late : ∀ K, K < 533 → Summed30At pub placedProof placedMsgs wires K 6 := fun K early =>
+    summed30At_of_late fun k' i n' marked => by
+      have := plain30_inB (bands30_of member).2.2.2 marked
+      omega
   cases out0 : stageOut (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)) 1
       (fun _ => Ext.one) (cutPoint30 lastState r 6) Ext.zero with
   | none =>
-      exact (stageZero30₆_early member layout scripted fit block block₁ block₂ block₃ block₄
-        block₅ block₆ blockL o shared tower slots injective₆ long wired answered accepts sized
-        lengths out0 (ranTo_of_exts layout scripted exts0 stageCh0 (by omega) before)
+      exact (stageZero30₆_none member layout scripted fit block block₁ block₂ block₃ block₄
+        block₅ block₆ blockL o shared tower slots injective₆ long wired answered
+        (late _ (by omega)) accepts sized lengths out0
+        (ranTo_of_exts layout scripted exts0 stageCh0 (by omega) before)
         (ran_of_le (by omega) before)).elim
   | some ended =>
   cases out1 : stageOut (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (4, 1))
@@ -489,17 +248,18 @@ theorem normReach30₆
         (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).children
         (productFrom lastState (6 : Fin 7) (fold30 r 6).vars (2, 0)).gamma) with
   | none =>
-      exact (stageOne30₆_early member layout scripted fit block block₁ block₂ block₃ block₄
-        block₅ block₆ blockL o shared tower slots injective₆ long wired answered accepts sized
-        lengths lengths' out0 out1 (ranTo_of_exts layout scripted exts1 stageCh1 (by omega) before)
+      exact (stageOne30₆_none member layout scripted fit block block₁ block₂ block₃ block₄
+        block₅ block₆ blockL o shared tower slots injective₆ long wired answered
+        (late _ (by omega)) accepts sized lengths lengths' out0 out1
+        (ranTo_of_exts layout scripted exts1 stageCh1 (by omega) before)
         (ran_of_le (by omega) before)).elim
   | some ended' =>
   by_cases fits : ((lastState).integers.get? ⟨(6 : Fin 7), "norm.response_l2_sq", none⟩).getD 0 ≤
       (fold30 r 6).limit
   · exact ⟨ended, ended', rfl, out1, fits⟩
-  · exact (energy30₆_early member layout scripted fit block block₁ block₂ block₃ block₄ block₅
-      block₆ blockL o shared tower slots injective₆ long wired answered accepts sized lengths
-      lengths' lengthsN out0 out1 fits
+  · exact (energy30₆_none member layout scripted fit block block₁ block₂ block₃ block₄ block₅
+      block₆ blockL o shared tower slots injective₆ long wired answered (late _ (by omega))
+      accepts sized lengths lengths' lengthsN out0 out1 fits
       (ranTo_mono pub placedProof placedMsgs (by omega)
         (ranTo_of_exts layout scripted extsV stageV (by omega) before))
       (ran_of_le (by omega) before)).elim

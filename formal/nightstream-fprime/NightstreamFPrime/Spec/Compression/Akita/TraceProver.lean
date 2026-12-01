@@ -8,8 +8,8 @@ Section 8.2, and the deterministic part of Lemma 10.7).
 - `Shape.Bounded` has the conditions on a shape for the commitment algorithm with a bounded
   source (Akita Section 4.5: "Bounded source: `s_i := f_i`, `δ_com := 1`"). `Shape.embed` is this
   source, with `G_{b,M}·s_i = f_i` for each `f_i` (`gadget_embed`), and `commitSource` is the
-  commitment algorithm for given source blocks. The schedule `key20.aks` has a bounded source at
-  each level after the root: `Shape.Honest` is false for these shapes, because `b^{δ_com} < q`.
+  commitment algorithm for given source blocks. `Shape.Honest` is false for a shape with a
+  bounded source, because `b^{δ_com} < q`.
 - `OpeningShape.traceEncode` gives the digits `ê` of the partials `e_i ∈ R_{q,d_A}`, and
   `OpeningShape.tracePartial_encode` states that `OpeningShape.tracePartial` decodes them.
 - `traceResponse` is the folded response `z = Σ_i c_i·s_i` with challenges of the A ring.

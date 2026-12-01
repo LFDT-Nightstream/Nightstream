@@ -1154,6 +1154,7 @@ This table lists each paper number that this document, `formal/nightstream-fprim
 | Akita | 2026/1983 | 2026-11-23 | Lemma 10.20 | Shared-setup collisions reduce to ordinary MSIS. |
 | Akita | 2026/1983 | 2026-11-23 | Lemma 10.23 | Weak binding for one fold. |
 | Akita | 2026/1983 | 2026-11-23 | Lemma 10.47 | Hashed transcript entries: a bound for the protocol holds with digests, plus `ε_hash`. |
+| Akita | 2026/1983 | 2026-11-23 | Remark 10.50 | Binding measure: the Module-SIS bits less the tree size and the instance count. |
 | Akita | 2026/1983 | 2026-11-23 | Lemma 7.1 | Mixed-dimension ring switch. |
 | Akita | 2026/1983 | 2026-11-23 | Lemma 9.1 | Soundness of setup offloading. |
 | Akita | 2026/1983 | 2026-11-23 | Proposition 10.44 | Checkpoint structure of the opening suffix. |

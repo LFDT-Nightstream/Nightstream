@@ -1,3 +1,8 @@
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+use akita_params::ScheduleSisBound;
 use akita_types::CommittedGroup;
 use neo_math::{from_complex, F, K};
 use p3_field::PrimeCharacteristicRing;
@@ -142,6 +147,40 @@ fn each_schedule_file_has_its_pinned_digest_and_its_rows() {
             assert_eq!(*profile(row, Polynomial::Key), key, "{shape:?}");
         }
     }
+}
+
+#[test]
+fn the_estimate_table_has_exactly_the_matrices_of_the_pinned_schedules() {
+    let mut matrices = BTreeSet::new();
+    for schedules in &SCHEDULES {
+        for row in catalog(schedules).expect("catalog").rows() {
+            for matrix in row.schedule().sis_occurrences().expect("matrices") {
+                let (norm, bound) = match matrix.bound {
+                    ScheduleSisBound::Linf(bound) => ("inf", bound),
+                    ScheduleSisBound::L2Squared(bound) => ("l2", bound),
+                };
+                matrices.insert(format!(
+                    "{},{},{},{norm},{bound}",
+                    matrix.ring_dimension, matrix.output_rank, matrix.input_width
+                ));
+            }
+        }
+    }
+    let table = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/akita_sis_estimates.csv");
+    let estimated: BTreeSet<_> = fs::read_to_string(table)
+        .expect("estimate table")
+        .lines()
+        .skip(1)
+        .filter(|line| !line.starts_with("main key,"))
+        .map(|line| {
+            line.split(',')
+                .skip(1)
+                .take(5)
+                .collect::<Vec<_>>()
+                .join(",")
+        })
+        .collect();
+    assert_eq!(estimated, matrices);
 }
 
 #[test]

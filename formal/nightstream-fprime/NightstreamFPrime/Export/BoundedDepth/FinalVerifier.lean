@@ -27,8 +27,7 @@ On each path that avoids the bad sets, `Verifies` accepts an accepted statement 
 from `W` (`Setup.proofOf`, `game_avoids`), and each bad set has density at most
 `1/2^119 + 38/fieldModulus²` (`game_densityLe`). So in the state-restoration experiment with `q` queries, the
 verifier accepts a statement without such a proof with probability at most
-`q · (1/2^119 + 38/fieldModulus²)` (`soundness`). With Akita openings, `real_soundness` adds
-`Spec.Compression.Akita.Use.error` under the premises of `Spec.Compression.Akita.Use.wins_le`. -/
+`q · (1/2^119 + 38/fieldModulus²)` (`soundness`). -/
 
 set_option autoImplicit false
 
@@ -493,7 +492,7 @@ theorem laid_light (light : Setup .light logicalWidth publicFits)
   exact Compression.Rust.layoutNew_light positive fits (depth_le 0)
 
 /-- Completeness of steps 1 to 5 of Algorithm 10 in the light mode: under the key of `2^19` blocks,
-which is the key of Algorithm 11 for the light relation, and a security minimum of at most 119
+which is the key of Algorithm 11 for the light relation, and a security minimum of at most 118
 bits, a recursive proof that `Verifies` accepts, with the light circuit last and slot 1 at the
 default slot of depth 0 (`RunCompleteness.light_run_complete`), passes the checks of steps 1 to 4
 and the gate of step 5, with any fresh commitment (`checks_light`, `laid_light`,
@@ -638,20 +637,5 @@ theorem soundness (premises : Premises setup packageWidths)
   restore_sound _ s _ _ ((game_avoids setup step control premises).mono fun _ verifies o
       equal => ⟨_, verifies o equal⟩)
     (game_densityLe setup) (by unfold finalError; positivity) q
-
-/-- With Akita openings, the final verifier accepts a statement for which no proof with
-witnesses satisfies `Verifies` with probability at most `q · (1/2^119 + 38/fieldModulus²)` plus
-`Spec.Compression.Akita.Use.error`. `event` is this event for the prover `real` with Akita openings, and
-`composition` relates it to the game prover `s` (`Spec.Compression.Akita.Use.wins_le`). -/
-theorem real_soundness (premises : Premises setup packageWidths) (opening : Compression.Akita.Use)
-    (real : Compression.Akita.Prover opening.scheme opening.claims) (event : real.Tape → Prop)
-    (s : Strategy (Option (Option (Outcome logicalWidth publicFits)))) (q : ℕ)
-    (akita : opening.Knowledge real) (binding : opening.Binding)
-    (accepts : ∀ tape, event tape → opening.Opens real tape)
-    (composition : opening.Composition real event
-      (prob s (restore setup.game q []) (Wins setup packageWidths step control))) :
-    (real.tape.toOuterMeasure {tape | event tape}).toReal ≤ q * finalError + opening.error real := by
-  linarith [soundness setup step control premises s q,
-    opening.wins_le real event _ akita binding accepts composition]
 
 end NightstreamFPrime.Export.BoundedDepth.FinalVerifier

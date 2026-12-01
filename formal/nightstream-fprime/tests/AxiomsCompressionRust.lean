@@ -40,6 +40,16 @@ import NightstreamFPrime.Export.MatrixPassParity
 #audit_axioms NightstreamFPrime.Spec.Compression.Rust.lightClaims_eq
 #audit_axioms NightstreamFPrime.Spec.Compression.Rust.layoutNew_light
 #audit_axioms NightstreamFPrime.Spec.Compression.Rust.keyBlocksFor_eq_light
+#audit_axioms NightstreamFPrime.Spec.Compression.Rust.nextMultiple_le
+#audit_axioms NightstreamFPrime.Spec.Compression.Rust.placeAll_tight
+#audit_axioms NightstreamFPrime.Spec.Compression.Rust.groupOrder_sorted
+#audit_axioms NightstreamFPrime.Spec.Compression.Rust.tableSlices_end
+#audit_axioms NightstreamFPrime.Spec.Compression.Rust.bothClaims_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Rust.both_span
+#audit_axioms NightstreamFPrime.Spec.Compression.Rust.both_others
+#audit_axioms NightstreamFPrime.Spec.Compression.Rust.both_counts_lt
+#audit_axioms NightstreamFPrime.Spec.Compression.Rust.layoutNew_both
+#audit_axioms NightstreamFPrime.Spec.Compression.Rust.layoutNew_shipped
 #audit_axioms NightstreamFPrime.Spec.Compression.Rust.layoutNew_light_runBits
 #audit_axioms NightstreamFPrime.Spec.Compression.Rust.layout_soundness
 #audit_axioms NightstreamFPrime.Spec.Compression.Rust.layout_run_soundness

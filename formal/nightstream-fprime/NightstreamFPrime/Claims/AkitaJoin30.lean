@@ -1,4 +1,4 @@
-import NightstreamFPrime.Export.BoundedDepth.FinalKey30Real
+import NightstreamFPrime.Export.BoundedDepth.FinalKey30Rows
 
 /-! # Claims: the join of the byte verifier to the final verifier for `key30.aks`
 
@@ -18,8 +18,8 @@ are in `Claims.AkitaKey30`.
   `key30_final_bytes_uniform_real` bound the real experiment: a uniform table of the final
   verifier, a uniform table of the Keccak sponge and a uniform digest function. Their byte
   verifier is `Spec.Compression.Akita.Replay.verifyOpen`, which reads the setup array of the
-  public input, not `verifyProof`, which reads the seed. No claim has a form of these bounds for
-  the seed or for the page streams of the seed.
+  public input, not `verifyProof`, which reads the seed. `Claims.AkitaSeed30` has the bound for
+  uniform page streams that the adversary reads, and the link to the seed.
 - The adversary of the bounds is sequential. First the oracle algorithm `prefixer` makes at most
   `Q_T` queries to the table of the final verifier at the stages before the batching root and
   gives a transcript. Then, for the prefix `p` of this transcript, the duplex adversary `bytes p`
@@ -52,20 +52,25 @@ are in `Claims.AkitaKey30`.
   preprocessing" of Akita Lemma 9.1: the setup rows of the base public input are the Lean
   commitment of the setup prefix. `key30_final_bytes_uniform_real` does not have it, because its
   setup rows are the Lean commitment of the uniform setup vector.
+- The bounds have no hypothesis on the layout of step 5: a transcript that passes the checks before
+  the batching root has a shape that passes the layout
+  (`Export.BoundedDepth.FinalKey30.laid_of_ran`) and the row of the opening
+  (`Export.BoundedDepth.FinalKey30.row_of_ran`).
 - Guards against a vacuous statement. The guard of the final chain is
   `Export.BoundedDepth.FinalKey30.joinGuard`: the opening of these claims with the block maps
   `Spec.Compression.Akita.Replay.guardBlocks30` and the commitments of the zero tables has the
   hypotheses `shared` and `Export.BoundedDepth.FinalKey30.Opening.Drawn` of
   `Claims.AkitaKey30.key30_verifier_sound` when the shape passes the layout (`laid`) and `W` has
-  the variables of the row (`row`). `Export.BoundedDepth.FinalKey30.final30_guard` gives closed
-  values of `layout`, `rootShape`, `large`, `terminalSetup`, `expanded`, `registered`, `apart`,
-  `coords`, `early`, `inside`, `sizes`, `three`, `fits`, `boundedT`, `boundedB` and `positive`.
-  `laid`, `row` and `rows` have no closed instance, so no theorem gives a setup with all the
-  setup hypotheses (`keyBlocks` holds for `Export.BoundedDepth.Shipped.setup` by its
-  definition). Lean builds `exports` and `complete` only from the capacity facts
-  `Export.BoundedDepth.EmittedPackages.Facts`, which it does not prove. No theorem gives a
-  transcript and bytes that satisfy all the hypotheses of `key30_final_bytes_presents`, and no
-  theorem gives an adversary whose event in a bound has a probability that is not zero. -/
+  the variables of the row (`row`), and `Export.BoundedDepth.FinalVerifier.laid_guard` gives a
+  closed instance of these two for each row. `Export.BoundedDepth.FinalKey30.final30_guard` gives
+  closed values of `layout`, `rootShape`, `large`, `terminalSetup`, `expanded`, `registered`,
+  `apart`, `coords`, `early`, `inside`, `sizes`, `three`, `fits`, `boundedT`, `boundedB` and
+  `positive`. `Export.BoundedDepth.Shipped.packageSetup` has `keyBlocks` and `rows` with its
+  `exports` and `complete` (`Export.BoundedDepth.Shipped.packageSetup_rows`), from the capacity
+  facts `Export.BoundedDepth.EmittedPackages.Emitted` of the packages, which Lean does not prove.
+  No theorem gives a transcript and bytes that satisfy all the hypotheses of
+  `key30_final_bytes_presents`, and no theorem gives an adversary whose event in a bound has a
+  probability that is not zero. -/
 
 namespace NightstreamFPrime.Claims.AkitaJoin30
 
@@ -185,16 +190,16 @@ It is not a small term: an output can be a solution of Module-SIS, so
 that queries the sponge or the digest function before it fixes the prefix is not covered
 (`Claims.AkitaInterleaved30.key30_final_interleaved_knowledge` has the bound for it, with its
 session term `(C(Q_P + 1, 2) + (Q_P + 1)·(Q + 587))/q^4`); the verifier
-is `verifyOpen` on the setup array of `base`, not `Replay.verifyProof` on the seed, and no seed
-or page form of this bound exists; the message at the batching root has the first Akita page and
+is `verifyOpen` on the setup array of `base`, not `Replay.verifyProof` on the seed
+(`Claims.AkitaSeed30.key30_final_bytes_paged_real` has the knowledge form for uniform page
+streams); the message at the batching root has the first Akita page and
 the cells of the last compression message, which are separate byte strings in `ns-compress`;
 the wire type is `Key30.Wire r K` and the reader is `Page.read`; `session` is a free function;
 the bound has no term for the three commitment digests; and no theorem gives an adversary whose
 event has a probability that is not zero. Open premise: `registered`, the premise of Akita Lemma
-9.1 that the setup rows of `base` are the Lean commitment of the setup prefix. `laid`, `row`
-and `rows` have no closed instance, so no theorem gives a setup with all the setup hypotheses,
-and Lean builds `exports` and `complete` only from the capacity facts `EmittedPackages.Facts`,
-which it does not prove.
+9.1 that the setup rows of `base` are the Lean commitment of the setup prefix.
+`Shipped.packageSetup_rows` gives `rows`, `exports`, `complete` and `keyBlocks` from the capacity
+facts `EmittedPackages.Emitted` of the packages, which Lean does not prove.
 `FinalKey30.final30_guard` gives closed values of `layout`, `terminalSetup`, `expanded`,
 `rootShape`, `registered`, `apart`, `coords`, `early`, `inside`, `sizes`, `three`, `fits`,
 `boundedT`, `boundedB` and `positive`. -/
@@ -242,8 +247,6 @@ theorem key30_final_bytes_sound_real
             (FinalRows.packageRows exports complete circuit).matrices)
     (keyBlocks : setup.keyBlocks = 524288)
     (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : ((FinalCommon.laidSetup setup shape).params shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart)
     {zMax rice : ℕ}
@@ -359,7 +362,7 @@ theorem key30_final_bytes_sound_real
           (↑((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
             ↑(Fintype.card (Akita.Replay.Bytes 32))) :=
   FinalKey30.key30_final_bytes_sound_real_rows setup step control exports complete shape member base
-    blocks session bytes commitments head prefixer rows keyBlocks coords laid row early apart layout
+    blocks session bytes commitments head prefixer rows keyBlocks coords early apart layout
     terminalSetup expanded rootShape registered inside sizes three fits boundedT boundedB positive
 
 /-- The knowledge form of `key30_final_bytes_sound_real`, with the Module-SIS term, for the same
@@ -381,13 +384,13 @@ of `key30_final_bytes_sound_real`: the adversary is sequential, and an adversary
 sponge or the digest function before it fixes the prefix is not covered
 (`Claims.AkitaInterleaved30.key30_final_interleaved_knowledge` has the bound for it, with the
 session term `(C(Q_P + 1, 2) + (Q_P + 1)·(Q + 587))/q^4`); the verifier is `verifyOpen`, not
-`Replay.verifyProof`, with no seed or page form; the message at the batching root has the first
-Akita page and the cells of the last compression message, which are separate byte strings in
-`ns-compress`; the wire type is `Key30.Wire r K` and the reader is `Page.read`; `session` is a
-free function; and no theorem gives an adversary whose event has a probability that is not zero.
-Open premise: `registered` (Akita Lemma 9.1). `laid`, `row` and `rows` have no closed instance,
-and `exports` and `complete` come only from `EmittedPackages.Facts`, which Lean does not prove.
--/
+`Replay.verifyProof` (`Claims.AkitaSeed30.key30_final_bytes_paged_real` has the form for uniform
+page streams); the message at the batching root has the first Akita page and the cells of the last
+compression message, which are separate byte strings in `ns-compress`; the wire type is
+`Key30.Wire r K` and the reader is `Page.read`; `session` is a free function; and no theorem gives
+an adversary whose event has a probability that is not zero. Open premise: `registered` (Akita
+Lemma 9.1). `rows`, `exports` and `complete` come only from the capacity facts
+`EmittedPackages.Emitted`, which Lean does not prove. -/
 theorem key30_final_bytes_knowledge_real
     {logicalWidth : ℕ}
     {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
@@ -432,8 +435,6 @@ theorem key30_final_bytes_knowledge_real
             (FinalRows.packageRows exports complete circuit).matrices)
     (keyBlocks : setup.keyBlocks = 524288)
     (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : ((FinalCommon.laidSetup setup shape).params shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart)
     {zMax rice : ℕ}
@@ -543,7 +544,7 @@ theorem key30_final_bytes_knowledge_real
           (↑((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
             ↑(Fintype.card (Akita.Replay.Bytes 32))) :=
   FinalKey30.key30_final_bytes_knowledge_real_rows setup step control exports complete shape member
-    base blocks session bytes commitments head prefixer rows keyBlocks coords laid row early apart
+    base blocks session bytes commitments head prefixer rows keyBlocks coords early apart
     layout terminalSetup expanded rootShape registered inside sizes three fits boundedT boundedB
     positive
 
@@ -570,14 +571,15 @@ no running time, and Lean has no statement that an instance is hard. The other l
 of `key30_final_bytes_sound_real`: the adversary is sequential, and an adversary that queries the
 sponge or the digest function before it fixes the prefix is not covered (for it,
 `Claims.AkitaInterleaved30.key30_final_interleaved_knowledge` has the knowledge form with the
-session term, and no form for a uniform setup vector); the verifier is `verifyOpen` on the
-uniform setup vector, not `Replay.verifyProof` on the seed, with no seed or page form; the
-message at the batching root has the first Akita page and the cells of the last compression
-message, which are separate byte strings in `ns-compress`; the wire type is `Key30.Wire r K` and
-the reader is `Page.read`; `sessionF flat` is a free function; and no theorem gives an adversary
-whose event has a probability that is not zero. `laid`, `row` and `rows` have no closed
-instance, and `exports` and `complete` come only from `EmittedPackages.Facts`, which Lean does not
-prove. -/
+session term, and `Claims.AkitaSeed30.key30_final_interleaved_paged` the form for uniform page
+streams); the verifier is `verifyOpen` on the uniform setup vector, not `Replay.verifyProof` on the
+seed, and the adversary reads the vector
+(`Claims.AkitaSeed30.key30_final_bytes_paged_real` is the form for uniform page streams that the
+adversary reads); the message at the batching root has the first Akita page and the cells of the
+last compression message, which are separate byte strings in `ns-compress`; the wire type is
+`Key30.Wire r K` and the reader is `Page.read`; `sessionF flat` is a free function; and no theorem
+gives an adversary whose event has a probability that is not zero. `rows`, `exports` and `complete`
+come only from the capacity facts `EmittedPackages.Emitted`, which Lean does not prove. -/
 theorem key30_final_bytes_uniform_real
     {logicalWidth : ℕ}
     {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
@@ -624,8 +626,6 @@ theorem key30_final_bytes_uniform_real
             (FinalRows.packageRows exports complete circuit).matrices)
     (keyBlocks : setup.keyBlocks = 524288)
     (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : ((FinalCommon.laidSetup setup shape).params shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart)
     {zMax rice : ℕ}
@@ -733,7 +733,7 @@ theorem key30_final_bytes_uniform_real
           (↑((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
             ↑(Fintype.card (Akita.Replay.Bytes 32))) :=
   FinalKey30.key30_final_bytes_uniform_real_rows setup step control exports complete shape member
-    blocks pubF sessionF bytesF commitments head prefixerF rows keyBlocks coords laid row early apart
+    blocks pubF sessionF bytesF commitments head prefixerF rows keyBlocks coords early apart
     layout rootShape large inside sizes three fits boundedT boundedB positive
 
 end NightstreamFPrime.Claims.AkitaJoin30

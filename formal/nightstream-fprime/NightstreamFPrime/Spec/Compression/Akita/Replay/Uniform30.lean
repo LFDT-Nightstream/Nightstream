@@ -3,8 +3,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Break30
 /-! The Module-SIS term of the extractor of a row of `key30.aks` for a uniform flat setup vector
 (Akita revision `d50f700`, `akita-types/src/proof/setup.rs`; ePrint 2026/1983, revision of
 2026-11-23, Section 4.3 with (35) and (36), Lemma 10.20 (i) with (168), and Theorem 10.46 with
-(210); `SECURITY_MODEL.md`, `[MSIS]`; `Setup.lean` has `Setup.shared_setup_eq`, and
-`Replay/Prefix.lean` has `paged_le`).
+(210); `SECURITY_MODEL.md`, `[MSIS]`; `Setup.lean` has `Setup.shared_setup_eq`).
 
 - `Setup.Solved.congr`: `Setup.Solved` reads the vector only through the views of the list.
 - `Setup.finderOf list event solved` is the algorithm `B` of Akita Lemma 10.20 for an event that
@@ -19,9 +18,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Break30
   of provers, the probability that the extractor returns a witness of `R_bind` is the sum over
   the 54 views of the row of the probability of `Setup.embedded` for a uniform matrix: the terms
   `Adv_I(B_I)` of (210).
-- `paged_expect_le`, `break30_paged`: the same probability for the vector of the code of 2048
-  independent uniform page streams is at most this sum plus 2048 times the chance of a short
-  stream: the term `Δ_setup` of (210) for the page expansion.
+- `pages30_large`: the `2^23` cells are 2048 pages of the code. `Replay/Streams30.lean` has the form
+  for the page streams.
 
 Lean has no statement on the hardness of an instance and no bound on the running time of an
 algorithm. The byte verifier `verifyProof` reads the setup from the seed only, so these
@@ -209,85 +207,8 @@ theorem break30_uniform [Fintype Aux] {zMax rice : ℕ}
 
 end Uniform
 
-section Paged
-
-variable {pages count : ℕ} {Aux : Type} [Fintype Aux]
-
-/-- `paged_le` with auxiliary data: for independent uniform streams of `count` words for each
-page and uniform auxiliary data, the probability of an event of the flat vector of the code and
-the data is at most its probability for a uniform flat vector plus, for each page, the chance
-`C(count, r)·(59/2^64)^r` of a short stream, `r = count − 4096 + 1`. -/
-theorem paged_expect_le (enough : Setup.pageSize ≤ count)
-    (event : (Fin (pages * Setup.pageSize) → Zq) → Aux → Prop) :
-    𝔼 streams : Fin pages → Fin count → Word, 𝔼 aux : Aux,
-        (if event (paged streams) aux then (1 : ℝ) else 0) ≤
-      (𝔼 S : Fin (pages * Setup.pageSize) → Zq, 𝔼 aux : Aux,
-        if event S aux then (1 : ℝ) else 0) +
-        pages * ((count.choose (count - Setup.pageSize + 1) : ℝ) *
-          ((wordCount - fieldModulus : ℕ) : ℝ) ^ (count - Setup.pageSize + 1) /
-          (wordCount : ℝ) ^ (count - Setup.pageSize + 1)) := by
-  rw [Finset.expect_comm, Finset.expect_comm (s := (Finset.univ :
-    Finset (Fin (pages * Setup.pageSize) → Zq)))]
-  rcases isEmpty_or_nonempty Aux with empty | inhabited
-  · rw [Finset.univ_eq_empty, Finset.expect_empty, Finset.expect_empty, zero_add]
-    exact mul_nonneg (Nat.cast_nonneg _) (div_nonneg (mul_nonneg (Nat.cast_nonneg _)
-      (pow_nonneg (Nat.cast_nonneg _) _)) (pow_nonneg (Nat.cast_nonneg _) _))
-  · refine (Finset.expect_le_expect fun aux _ => paged_le enough fun S => event S aux).trans
-      (le_of_eq ?_)
-    rw [Finset.expect_add_distrib, Finset.expect_const Finset.univ_nonempty]
-
-end Paged
-
-section Pages
-
-variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree2 E]
-  {Coord : Type} [Fintype Coord] [DecidableEq Coord] {total count : ℕ} {r : Key30.Row}
-  (member : r ∈ Key30.rows) (blocks : Blocks30 r Coord) (pub : Public) {Aux : Type}
-
-local notation "Reply" => (Option Coord → CodeSlot E)
-
-local notation "Addr" => Address (Key30.Wire r E) total
-
 /-- The `2^23` cells of the setup prefix are the 2048 pages of 4096 elements of the code. -/
 theorem pages30_large : 2 ^ Key30.setupVars ≤ 2048 * Setup.pageSize := by decide
-
-/-- The Module-SIS term and the term `Δ_setup` of Akita Theorem 10.46, (210), for a row of
-`key30.aks` and the page expansion of the code. The flat setup vector is `paged streams` for 2048
-independent uniform streams of `count ≥ 4096` words of 64 bits, one for each page, with the exact
-rejection of the code. The probability that the extractor of `Key30.Tower.body` returns a witness
-of `R_bind` is at most the sum over the 54 views of the row of `Adv_I(B_I)` (`break30_uniform`)
-plus `2048·C(count, r)·(59/2^64)^r`, `r = count − 4096 + 1`. -/
-theorem break30_paged [Fintype Aux] {zMax rice : ℕ}
-    (layout : pub.layout = layout30 r zMax rice) (apart : blocks.Apart) (inside : 586 < total)
-    (enough : Setup.pageSize ≤ count)
-    (prover : (Fin (2048 * Setup.pageSize) → Zq) → Aux →
-      OracleComp Addr Reply (ℕ → Key30.Wire r E)) (budget : ℕ) :
-    𝔼 streams : Fin 2048 → Fin count → Word,
-        𝔼 aux : Aux × (Addr → Reply) × Tape Addr (Option Coord) (CodeSlot E) budget total,
-        (if ∃ broken, Checkpoint.extract
-            (blocks.body (E := E) member (pub.withVector (paged streams)) total)
-            (prover (paged streams) aux.1) budget aux.2.1 aux.2.2 = some (Sum.inr broken)
-          then (1 : ℝ) else 0) ≤
-      (∑ i, 𝔼 M : Matrix (Fin ((Key30.views r).get i).rows) (Fin ((Key30.views r).get i).cols)
-          (Rq ((Key30.views r).get i).degree),
-        𝔼 coins : (Fin (2048 * Setup.pageSize) → Zq) ×
-            (Aux × (Addr → Reply) × Tape Addr (Option Coord) (CodeSlot E) budget total),
-          if (Akita.Setup.embedded (Key30.views_fits member pages30_large)
-            (finder30 (E := E) member blocks pub layout apart inside pages30_large prover
-              budget) i M coins).isSome then (1 : ℝ) else 0) +
-        (2048 : ℕ) * ((count.choose (count - Setup.pageSize + 1) : ℝ) *
-          ((wordCount - fieldModulus : ℕ) : ℝ) ^ (count - Setup.pageSize + 1) /
-          (wordCount : ℝ) ^ (count - Setup.pageSize + 1)) := by
-  have step := paged_expect_le (pages := 2048) (count := count)
-    (Aux := Aux × (Addr → Reply) × Tape Addr (Option Coord) (CodeSlot E) budget total) enough
-    fun S aux => ∃ broken,
-      Checkpoint.extract (blocks.body (E := E) member (pub.withVector S) total) (prover S aux.1)
-        budget aux.2.1 aux.2.2 = some (Sum.inr broken)
-  rw [break30_uniform (E := E) member blocks pub layout apart inside pages30_large prover
-    budget] at step
-  exact step
-
-end Pages
 
 end Replay
 

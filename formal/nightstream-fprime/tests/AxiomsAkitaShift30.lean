@@ -75,5 +75,8 @@ a wire message and the restart of a transcript that presents the bytes (`Replay/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.starts30_inside
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.presentsAt30_restart
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.ran_of_take
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.position_pure
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.laid_of_ran
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.row_of_ran
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.final_bytes_presents
 #audit_axioms NightstreamFPrime.Claims.AkitaJoin30.key30_final_bytes_presents

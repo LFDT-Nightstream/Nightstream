@@ -85,6 +85,7 @@ import NightstreamFPrime.Spec.Compression.Verifier.Pass
 import NightstreamFPrime.Spec.Compression.Verifier.Split
 import NightstreamFPrime.Spec.Compression.Claim.Slot
 import NightstreamFPrime.Spec.Compression.Fresh
+import NightstreamFPrime.Spec.Compression.Rust.Both
 import NightstreamFPrime.Spec.Compression.Rust.Soundness
 import NightstreamFPrime.Spec.Compression.Rust.Transcript
 import NightstreamFPrime.Spec.Compression.Akita.Extract.BackComplete

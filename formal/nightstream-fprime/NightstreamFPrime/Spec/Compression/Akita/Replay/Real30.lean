@@ -17,7 +17,8 @@ recording prover).
 - `verifyOpen_uniform30_real`: the accept probability of the real experiment is at most the
   probability of `Won30`, plus the bound of `verifyOpen_sound30`, plus the sum of `Adv_I(B_I)`.
 - `verifyOpen_paged30_real`: the same for the vector of the code of 2048 independent uniform page
-  streams, plus 2048 times the chance of a short stream (the term `Δ_setup` of (210)).
+  streams that the statement and the adversary read, plus 2048 times the chance of a short stream
+  (the term `Δ_setup` of (210)).
 - `WonOf30`, `broken30_termOf`, `real30_eachOf`, `verifyOpen_uniform30Of_real`: the same for an
   adversary that gives its statement with its bytes, for members of `model30` for each flat setup
   vector. The forms above are the forms of `Paged.Members.const`.
@@ -319,8 +320,8 @@ section Pages
 variable {E : Type} [Field E] [Fintype E] [DecidableEq E] [Algebra Zq E] [Degree2 E]
   {Coord : Type} [Fintype Coord] [DecidableEq Coord] {L B C S D total count : ℕ}
   {r : Key30.Row} (member : r ∈ Key30.rows) (blocks : Blocks30 r Coord)
-  (pub : (Fin (2048 * Setup.pageSize) → Zq) → Public)
-  (adversary : (Fin (2048 * Setup.pageSize) → Zq) →
+  (pub : (Fin 2048 → Fin count → Word) → Public)
+  (adversary : (Fin 2048 → Fin count → Word) →
     Digest.Run (Sponge.Base L B C) (Sponge.Y S C) (Sponge.Str D) (Bytes 32) ByteArray)
 
 local notation "Reply" => (Option Coord → CodeSlot E)
@@ -329,31 +330,32 @@ local notation "Addr" => Address (Key30.Wire r E) total
 
 /-- The one inequality for the byte verifier of a row of `key30.aks` with the Module-SIS term and
 the term `Δ_setup`, in the real experiment with the page expansion of the code (Akita Theorem
-10.46, (210)). The flat setup vector is `paged streams` for 2048 independent uniform streams of
-`count ≥ 4096` words of 64 bits, one for each page, with the exact rejection of the code; the
-table of the sponge and the digest function are uniform and independent of the streams; the
-statement and the adversary are functions of the vector, and the adversary runs with the two
-oracles. The probability that `verifyOpen` accepts the bytes of the adversary is at most the
-probability of `Won30` at `paged streams`, plus the bound of `verifyOpen_sound30`, plus the sum
-over the 54 views of the row of `Adv_I(B_I)` for a uniform vector, plus
-`2048·C(count, r)·(59/2^64)^r`, `r = count − 4096 + 1`. The streams are uniform: Lean has no
-ideal model of the stream function of the code here. -/
+10.46, (210), with the paragraph "Setup" of the proof of Theorem 10.45). The flat setup vector is
+`paged streams` for 2048 independent uniform streams of `count ≥ 4096` words of 64 bits, one for
+each page, with the exact rejection of the code; the table of the sponge and the digest function
+are uniform and independent of the streams; the statement and the adversary are functions of the
+streams, so the adversary reads each word, and the adversary runs with the two oracles. The
+probability that `verifyOpen` accepts the bytes of the adversary is at most the probability of
+`Won30` at `paged streams`, plus the bound of `verifyOpen_sound30`, plus the sum over the 54 views
+of the row of `Adv_I(B_I)` for `openStreamsFinder30`, plus `2048·C(count, t)·(59/2^64)^t`,
+`t = count − 4096 + 1`. The streams are uniform: Lean has no ideal model of the stream function of
+the code here. -/
 theorem verifyOpen_paged30_real {zMax rice : ℕ}
-    (layout : ∀ flat, (pub flat).layout = layout30 r zMax rice)
-    (root : ∀ flat, (pub flat).root = root30 r) (apart : blocks.Apart) (inside : 586 < total)
-    (enough : Setup.pageSize ≤ count) (sizes : drawBytes30 ≤ C)
+    (layout : ∀ streams, (pub streams).layout = layout30 r zMax rice)
+    (root : ∀ streams, (pub streams).root = root30 r) (apart : blocks.Apart)
+    (inside : 586 < total) (enough : Setup.pageSize ≤ count) (sizes : drawBytes30 ≤ C)
     (three : 3 ≤ S) (fits : 4128 ≤ D) {queries digests : ℕ}
-    (bounded : ∀ flat, (adversary flat).Bound queries digests) {budget : ℕ}
+    (bounded : ∀ streams, (adversary streams).Bound queries digests) {budget : ℕ}
     (positive : 0 < budget) :
     𝔼 streams : Fin 2048 → Fin count → Word, 𝔼 fs : Sponge.Base L B C → Sponge.Y S C,
         𝔼 hash : Sponge.Str D → Bytes 32,
-        (if verifyOpen (((pub (paged streams)).withSetup r (paged streams)).withOracles fs hash)
-          ((adversary (paged streams)).eval fs hash) = .verdict .accept then (1 : ℝ) else 0) ≤
+        (if verifyOpen (((pub streams).withSetup r (paged streams)).withOracles fs hash)
+          ((adversary streams).eval fs hash) = .verdict .accept then (1 : ℝ) else 0) ≤
       (𝔼 streams : Fin 2048 → Fin count → Word, 𝔼 table : Addr → Reply,
         𝔼 aux : Sponge.Base L B C → Sponge.Y S C, 𝔼 hash : Sponge.Str D → Bytes 32,
         𝔼 tape : Tape Addr (Option Coord) (CodeSlot E) budget total,
-        (if Won30 (E := E) member blocks pub adversary budget (paged streams) table aux hash
-          tape then (1 : ℝ) else 0)) +
+        (if Won30 (E := E) member blocks (fun _ => pub streams) (fun _ => adversary streams) budget
+          (paged streams) table aux hash tape then (1 : ℝ) else 0)) +
         (((queries + 587 : ℕ) + 1) * (1622923 / (4096 * Fintype.card E) +
             ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
               (1 / (fieldModulus : ℝ) ^ 2)) +
@@ -363,29 +365,21 @@ theorem verifyOpen_paged30_real {zMax rice : ℕ}
         (∑ i, 𝔼 M : Matrix (Fin ((Key30.views r).get i).rows)
             (Fin ((Key30.views r).get i).cols) (Rq ((Key30.views r).get i).degree),
           𝔼 coins : (Fin (2048 * Setup.pageSize) → Zq) ×
-              Coins30 E Coord L B C S D total r budget,
+              (StreamIndex count 2048 × Coins30 E Coord L B C S D total r budget),
             if (Akita.Setup.embedded (Key30.views_fits member pages30_large)
-              (openFinder30 (E := E) member blocks pub adversary layout apart inside
-                pages30_large budget) i M coins).isSome then (1 : ℝ) else 0) +
+              (openStreamsFinder30 (E := E) member blocks pub adversary layout apart inside
+                budget) i M coins).isSome then (1 : ℝ) else 0) +
         (2048 : ℕ) * ((count.choose (count - Setup.pageSize + 1) : ℝ) *
           ((wordCount - fieldModulus : ℕ) : ℝ) ^ (count - Setup.pageSize + 1) /
-          (wordCount : ℝ) ^ (count - Setup.pageSize + 1)) := by
-  have step := paged_expect_le (pages := 2048) (count := count)
-    (Aux := Coins30 E Coord L B C S D total r budget) enough
-    fun flat coins => Broken30 (E := E) member blocks pub adversary budget flat coins.1 coins.2.1
-      coins.2.2.1 coins.2.2.2
-  rw [broken30_term (E := E) member blocks pub adversary layout apart inside pages30_large
-    budget] at step
-  refine le_trans (Finset.expect_le_expect fun streams _ => real30_each (E := E) member blocks
-    pub adversary layout root apart inside pages30_large sizes three fits bounded positive
-    (paged streams)) ?_
-  rw [Finset.expect_add_distrib, Finset.expect_add_distrib,
-    Finset.expect_const Finset.univ_nonempty]
-  refine le_trans (add_le_add (le_refl _) (le_trans (le_of_eq ?_) step))
-    (le_of_eq (add_assoc _ _ _).symm)
-  exact Finset.expect_congr rfl fun streams _ => expect_four fun table aux hash tape =>
-    if Broken30 (E := E) member blocks pub adversary budget (paged streams) table aux hash tape
-      then (1 : ℝ) else 0
+          (wordCount : ℝ) ^ (count - Setup.pageSize + 1)) :=
+  streams_of_each (pages := 2048) (count := count) (Key30.views r) enough
+    (Key30.views_fits member pages30_large) _ _ fun streams => (real30_each (E := E) member blocks
+      (fun _ => pub streams) (fun _ => adversary streams) (fun _ => layout streams)
+      (fun _ => root streams) apart inside pages30_large sizes three fits
+      (fun _ => bounded streams) positive (paged streams)).trans (le_of_eq (congrArg _
+        (expect_four fun table aux hash tape =>
+          if Broken30 (E := E) member blocks (fun _ => pub streams) (fun _ => adversary streams)
+            budget (paged streams) table aux hash tape then (1 : ℝ) else 0)))
 
 end Pages
 

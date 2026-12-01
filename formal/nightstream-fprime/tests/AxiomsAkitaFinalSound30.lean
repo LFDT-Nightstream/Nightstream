@@ -2,14 +2,15 @@ import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Members30
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30Sound
 import NightstreamFPrime.Export.BoundedDepth.FinalKey30Bytes
-import NightstreamFPrime.Export.BoundedDepth.FinalKey30Real
+import NightstreamFPrime.Export.BoundedDepth.FinalKey30Rows
 import NightstreamFPrime.Claims.AkitaJoin30
 
 /-! Axiom audits for the members of the recording prover for a family of statements with distinct
 sessions, the instance for a row of `key30.aks` (`Replay/Members30.lean`), the law of the
 joined table of the final verifier (`Export/BoundedDepth/FinalKey30Sound.lean`), and the bounds of
 the final verifier with the byte verifier (`Export/BoundedDepth/FinalKey30Bytes.lean`,
-`Export/BoundedDepth/FinalKey30Real.lean`, and their claims in `Claims.AkitaJoin30`). -/
+`Export/BoundedDepth/FinalKey30Real.lean`, `Export/BoundedDepth/FinalKey30Rows.lean`, and their
+claims in `Claims.AkitaJoin30`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.bytesMsg_inj
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Stages.eventsAt_channel
@@ -84,6 +85,7 @@ the final verifier with the byte verifier (`Export/BoundedDepth/FinalKey30Bytes.
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.key30_final_bytes_knowledge_real
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.finalBroken30_solved
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.finalFinder30
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.breakChance_coins
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.key30_final_bytes_uniform
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.key30_final_bytes_uniform_real
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.key30_final_bytes_sound_real_rows

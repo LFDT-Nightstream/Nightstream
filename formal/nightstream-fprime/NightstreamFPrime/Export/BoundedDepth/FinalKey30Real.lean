@@ -24,15 +24,11 @@ table, and the knowledge form with the term of Module-SIS (SPEC.md Algorithm 10;
   bound of `key30_final_bytes_sound` plus the expected probability `Opening.breakChance` that the
   extractor returns a solution of Module-SIS. `key30_final_bytes_knowledge_real`: the same in the
   real experiment.
-- `FinalBroken30`, `finalBroken30_solved`, `finalFinder30`, `key30_final_bytes_uniform`: for a
-  uniform flat setup vector, the term `breakChance` is the sum over the 54 views of the row of
-  `Adv_I(B_I)` (Akita Lemma 10.20 (i), (168)), with the algorithm `B` `finalFinder30` from the
-  extractor of the final verifier. `key30_final_bytes_uniform_real`: the same in the real
-  experiment.
-- `key30_final_bytes_sound_real_rows`, `key30_final_bytes_knowledge_real_rows`,
-  `key30_final_bytes_uniform_real_rows`: the forms for a setup whose rows are the rows of the
-  packages (`FinalRows.premises_of_rows`), with the hypotheses of the claims of
-  `Claims.AkitaKey30`.
+- `FinalBroken30`, `finalBroken30_solved`, `finalFinder30`, `breakChance_coins`,
+  `key30_final_bytes_uniform`: for a uniform flat setup vector, the term `breakChance` is the sum
+  over the 54 views of the row of `Adv_I(B_I)` (Akita Lemma 10.20 (i), (168)), with the algorithm
+  `B` `finalFinder30` from the extractor of the final verifier. `key30_final_bytes_uniform_real`:
+  the same in the real experiment.
 - `coord30_card`, `final30_guard`: closed values for the hypotheses with closed values.
 
 Lean has no statement on the hardness of an instance and no bound on the running time of an
@@ -363,8 +359,6 @@ verifier returns an output from `finalProver`, plus the bound of `key30_final_by
 hypotheses are those of `key30_final_bytes_sound`. -/
 theorem key30_final_bytes_sound_real (premises : FinalVerifier.Premises setup packageWidths)
     (keyBlocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart) {zMax rice : ℕ} (layout : base.layout = layout30 r zMax rice)
     {full : Array Fq} (terminalSetup : base.setupFor base.layout.terminal.setupCount = some full)
@@ -410,7 +404,7 @@ theorem key30_final_bytes_sound_real (premises : FinalVerifier.Premises setup pa
           (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
             Fintype.card (Replay.Bytes 32)) := by
   have bounded := key30_final_bytes_sound setup packageWidths step control shape member base blocks
-    session bytes commitments head prefixer premises keyBlocks coords laid row early apart layout
+    session bytes commitments head prefixer premises keyBlocks coords early apart layout
     terminalSetup expanded rootShape registered inside sizes three fits boundedT boundedB positive
   have split : ∀ (table : Address Wire₀ (s₀ + t) → Reply₀)
       (aux : Replay.Sponge.Base L B C → Replay.Sponge.Y S C)
@@ -479,8 +473,6 @@ the key commitment, for a matrix of a group or of a level, or for `A_term`
 (`Opening.reduced`). The hypotheses are those of `key30_final_bytes_sound`. -/
 theorem key30_final_bytes_knowledge (premises : FinalVerifier.Premises setup packageWidths)
     (keyBlocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart) {zMax rice : ℕ} (layout : base.layout = layout30 r zMax rice)
     {full : Array Fq} (terminalSetup : base.setupFor base.layout.terminal.setupCount = some full)
@@ -519,8 +511,10 @@ theorem key30_final_bytes_knowledge (premises : FinalVerifier.Premises setup pac
         (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
           Fintype.card (Replay.Bytes 32) := by
   have inhabited : Nonempty Coord := blocks.inhabited
-  by_cases scripted : Replay.script base.layout base.plan = .ok base.ops
-  · have drawn := joinOpening_drawn setup packageWidths step control shape member base blocks
+  by_cases possible : Replay.script base.layout base.plan = .ok base.ops ∧ setup.Laid shape ∧
+      (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars
+  · obtain ⟨scripted, laid, row⟩ := possible
+    have drawn := joinOpening_drawn setup packageWidths step control shape member base blocks
       commitments Extract.Page.read head laid row early apart
       (show finalRoot S₀ shape + 586 < s₀ + t by omega)
     have early' : ∀ table, ∀ key ∈ (relabel Subtype.val prefixer).queries table,
@@ -637,16 +631,14 @@ theorem key30_final_bytes_knowledge (premises : FinalVerifier.Premises setup pac
             | norm_num)) ?_
     simp only [Finset.expect_add_distrib, Finset.expect_const Finset.univ_nonempty]
     exact add_le_add ((expect_swap_le _ _ knowledge).trans_eq (expect_add_const _ _)) rare
-  · have never : ∀ table aux hash, ¬ (M₀).openAccepted blocks
-        (pubOf30 r base session s₀ (bytePoint setup shape prefixer table))
-        (bytes (bytePoint setup shape prefixer table)) (byteTable setup shape prefixer table) aux
-        hash := fun _ _ _ accepted => scripted (by
-          have found := Replay.scripted_of_accepted accepted
-          exact found)
-    refine le_trans (Replay.Simulate.expect_le_const _ 0 fun table =>
+  · refine le_trans (Replay.Simulate.expect_le_const _ 0 fun table =>
       Replay.Simulate.expect_le_const _ 0 fun aux => Replay.Simulate.expect_le_const _ 0
         fun hash => Replay.Simulate.expect_le_const _ 0 fun tape =>
-          le_of_eq (ite_eq_right fun both => never table aux hash both.2.1)) ?_
+          le_of_eq (ite_eq_right fun both => possible ⟨by
+            have found := Replay.scripted_of_accepted both.2.1
+            exact found, laid_of_ran setup packageWidths step control shape Extract.Page.read head _
+              both.1, row_of_ran setup packageWidths step control shape member base blocks
+              commitments head _ both.1⟩)) ?_
     have costs : 0 ≤ FinalVerifier.Setup.runCost S₀ shape := by
       rw [← FinalVerifier.Setup.costs_sum]
       refine add_nonneg (List.sum_nonneg fun cost member => ?_)
@@ -672,8 +664,6 @@ extractor of the final verifier satisfies `Verifies` for the statement of the fi
 `prefixer`, plus the bound of `key30_final_bytes_knowledge`. -/
 theorem key30_final_bytes_knowledge_real (premises : FinalVerifier.Premises setup packageWidths)
     (keyBlocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart) {zMax rice : ℕ} (layout : base.layout = layout30 r zMax rice)
     {full : Array Fq} (terminalSetup : base.setupFor base.layout.terminal.setupCount = some full)
@@ -722,7 +712,7 @@ theorem key30_final_bytes_knowledge_real (premises : FinalVerifier.Premises setu
           (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
             Fintype.card (Replay.Bytes 32)) := by
   have bounded := key30_final_bytes_knowledge setup packageWidths step control shape member base
-    blocks session bytes commitments head prefixer premises keyBlocks coords laid row early apart
+    blocks session bytes commitments head prefixer premises keyBlocks coords early apart
     layout terminalSetup expanded rootShape registered inside sizes three fits boundedT boundedB
     positive
   have split : ∀ (table : Address Wire₀ (s₀ + t) → Reply₀)
@@ -885,6 +875,24 @@ noncomputable def finalFinder30 {zMax rice : ℕ}
     (finalBroken30_solved setup packageWidths step control shape member blocks pubF sessionF
       bytesF commitments head prefixerF layout large budget)
 
+/-- The term of Module-SIS of one flat setup vector is the probability of `FinalBroken30` on the
+coins. -/
+theorem breakChance_coins (budget : ℕ) (flat : Fin N → Zq) :
+    𝔼 aux : Replay.Sponge.Base L B C → Replay.Sponge.Y S C,
+      𝔼 hash : Replay.Sponge.Str D → Replay.Bytes 32,
+        (Of flat).breakChance setup packageWidths step control Extract.Page.read head (Shf flat)
+          (Pf flat aux hash) budget =
+      𝔼 coins : Replay.Coins30 K Coord L B C S D (s₀ + t) r budget,
+        if FinalBroken30 setup packageWidths step control shape member blocks pubF sessionF bytesF
+          commitments head prefixerF budget flat coins then (1 : ℝ) else 0 := by
+  unfold Opening.breakChance FinalAkita.breakChance
+  refine (expect_rotate _).trans (Eq.trans ?_ (Replay.expect_four fun table aux hash tape =>
+    if FinalBroken30 setup packageWidths step control shape member blocks pubF sessionF bytesF
+      commitments head prefixerF budget flat (table, aux, hash, tape) then (1 : ℝ) else 0))
+  exact Finset.expect_congr rfl fun table _ => Finset.expect_congr rfl fun aux _ =>
+    Finset.expect_congr rfl fun hash _ => Finset.expect_congr rfl fun tape _ =>
+      Replay.indicator_congr Iff.rfl
+
 /-- `key30_final_bytes_knowledge` for a uniform flat setup vector, with the Module-SIS term as
 the sum over the 54 views of the row (Akita Theorem 10.17 in the form (161), Lemma 9.1, Lemma
 10.20 (i) with (168), Lemma 10.47 with (213), Section 4.3 with (35), and Section 10.3;
@@ -905,8 +913,6 @@ view. `pubF flat` has the layout of the row (`layout`) and the statement shape `
 (`Replay.withSetup_facts`). The other hypotheses are those of `key30_final_bytes_sound`. -/
 theorem key30_final_bytes_uniform (premises : FinalVerifier.Premises setup packageWidths)
     (keyBlocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart) {zMax rice : ℕ}
     (layout : ∀ flat, (pubF flat).layout = layout30 r zMax rice)
@@ -947,7 +953,7 @@ theorem key30_final_bytes_uniform (premises : FinalVerifier.Premises setup packa
           Fintype.card (Replay.Bytes 32) := by
   have each := fun flat : Fin N → Zq => key30_final_bytes_knowledge setup packageWidths step
     control shape member ((pubF flat).withSetup r flat) blocks (sessionF flat) (bytesF flat)
-    commitments head (prefixerF flat) premises keyBlocks coords laid row early apart (layout flat)
+    commitments head (prefixerF flat) premises keyBlocks coords early apart (layout flat)
     (Replay.withSetup_facts member (pubF flat) (layout flat) large flat).1.choose_spec
     (Replay.withSetup_facts member (pubF flat) (layout flat) large flat).2.1 (rootShape flat)
     (Replay.withSetup_facts member (pubF flat) (layout flat) large flat).2.2.1 inside sizes three
@@ -960,14 +966,8 @@ theorem key30_final_bytes_uniform (premises : FinalVerifier.Premises setup packa
   refine le_trans (Finset.expect_le_expect fun flat _ => each flat) ?_
   simp only [Finset.expect_add_distrib, Finset.expect_const Finset.univ_nonempty]
   refine add_le_add (add_le_add le_rfl (le_of_eq (Eq.trans ?_ term))) le_rfl
-  refine Finset.expect_congr rfl fun flat _ => ?_
-  unfold Opening.breakChance FinalAkita.breakChance
-  refine (expect_rotate _).trans (Eq.trans ?_ (Replay.expect_four fun table aux hash tape =>
-    if FinalBroken30 setup packageWidths step control shape member blocks pubF sessionF bytesF
-      commitments head prefixerF budget flat (table, aux, hash, tape) then (1 : ℝ) else 0))
-  exact Finset.expect_congr rfl fun table _ => Finset.expect_congr rfl fun aux _ =>
-    Finset.expect_congr rfl fun hash _ => Finset.expect_congr rfl fun tape _ =>
-      Replay.indicator_congr Iff.rfl
+  exact Finset.expect_congr rfl fun flat _ => breakChance_coins setup packageWidths step control
+    shape member blocks pubF sessionF bytesF commitments head prefixerF budget flat
 
 /-- `key30_final_bytes_uniform` in the REAL experiment, for the SEQUENTIAL adversary that is a
 function of the flat setup vector: with a uniform flat setup vector `flat`, a uniform table of the
@@ -981,8 +981,6 @@ of the final verifier satisfies `Verifies` for the statement of the first messag
 (161), Lemma 9.1, Lemma 10.20 (i) with (168), Lemma 10.47 with (213), and Section 10.3). -/
 theorem key30_final_bytes_uniform_real (premises : FinalVerifier.Premises setup packageWidths)
     (keyBlocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart) {zMax rice : ℕ}
     (layout : ∀ flat, (pubF flat).layout = layout30 r zMax rice)
@@ -1034,7 +1032,7 @@ theorem key30_final_bytes_uniform_real (premises : FinalVerifier.Premises setup 
           (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
             Fintype.card (Replay.Bytes 32)) := by
   have bounded := key30_final_bytes_uniform setup packageWidths step control shape member blocks
-    pubF sessionF bytesF commitments head prefixerF premises keyBlocks coords laid row early apart
+    pubF sessionF bytesF commitments head prefixerF premises keyBlocks coords early apart
     layout rootShape large inside sizes three fits boundedT boundedB positive
   have split : ∀ (flat : Fin N → Zq) (table : Address Wire₀ (s₀ + t) → Reply₀)
       (aux : Replay.Sponge.Base L B C → Replay.Sponge.Y S C)
@@ -1081,260 +1079,6 @@ theorem key30_final_bytes_uniform_real (premises : FinalVerifier.Premises setup 
 
 end Uniform
 
-section Rows
-
-variable (setup : FinalVerifier.Setup mode logicalWidth publicFits)
-  (step : AppState → AppWitness → AppState) (control : AppState → AppWitness → Fin 2)
-  {relation : ProductionKey.LogicalRelation logicalWidth publicFits}
-  {cubeFits : RingCarrierLayout.carrierWidth logicalWidth ≤ 2 ^ cubeVariables}
-  (exports : TerminalBridge.Exports relation setup.ajtai setup.circuitKeys step cubeFits)
-  (complete : StepExtend.Complete exports)
-  (shape : Claims logicalWidth publicFits) {r : Key30.Row} (member : r ∈ Key30.rows)
-  (base : Public) {Coord : Type} [Fintype Coord] [DecidableEq Coord] (blocks : Blocks30 r Coord)
-  {t N : ℕ} (pubF : (Fin N → Zq) → Public)
-
-local notation "s₀" => finalRoot (laidSetup setup shape) shape
-
-local notation "Wire₀" => Key30.Wire r K
-
-local notation "Reply₀" => Option Coord → CodeSlot K
-
-variable (session : Prefix (Key30.Wire r K) (Option Coord → CodeSlot K)
-    (finalRoot (laidSetup setup shape) shape + t) → ByteArray)
-  (sessionF : (Fin N → Zq) → Prefix (Key30.Wire r K) (Option Coord → CodeSlot K)
-    (finalRoot (laidSetup setup shape) shape + t) → ByteArray) {L B C S D : ℕ}
-  (bytes : Prefix (Key30.Wire r K) (Option Coord → CodeSlot K)
-    (finalRoot (laidSetup setup shape) shape + t) →
-    Digest.Run (Replay.Sponge.Base L B C) (Replay.Sponge.Y S C) (Replay.Sponge.Str D)
-      (Replay.Bytes 32) ByteArray)
-  (bytesF : (Fin N → Zq) → Prefix (Key30.Wire r K) (Option Coord → CodeSlot K)
-    (finalRoot (laidSetup setup shape) shape + t) →
-    Digest.Run (Replay.Sponge.Base L B C) (Replay.Sponge.Y S C) (Replay.Sponge.Str D)
-      (Replay.Bytes 32) ByteArray)
-  (commitments : Prefix (Key30.Wire r K) (Option Coord → CodeSlot K)
-    (finalRoot (laidSetup setup shape) shape + t) → (g : Fin 2) →
-      ((Key30.root r).shape g.succ).Payload)
-  (head : Key30.Wire r K → First logicalWidth publicFits)
-  (prefixer : OracleComp {a : Address (Key30.Wire r K) (finalRoot (laidSetup setup shape) shape + t)
-    // a.rest.length < finalRoot (laidSetup setup shape) shape} (Option Coord → CodeSlot K)
-      (ℕ → Key30.Wire r K))
-  (prefixerF : (Fin N → Zq) →
-    OracleComp {a : Address (Key30.Wire r K) (finalRoot (laidSetup setup shape) shape + t)
-      // a.rest.length < finalRoot (laidSetup setup shape) shape} (Option Coord → CodeSlot K)
-      (ℕ → Key30.Wire r K))
-
-local notation "S₀" => laidSetup setup shape
-
-local notation "O₀" =>
-  joinOpening shape member base blocks commitments (finalRoot (laidSetup setup shape) shape + 586)
-
-local notation "Of" flat:max =>
-  joinOpening shape member (Replay.Public.withSetup (pubF flat) r flat) blocks commitments
-    (finalRoot (laidSetup setup shape) shape + 586)
-
-local notation "Ran₀" point:max =>
-  Compose.Ran (compose (laidSetup setup shape) complete.packageWidth step control shape
-      Extract.Page.read head (Opening.bound setup (O₀)))
-    (FinalVerifier.Setup.verifier S₀ shape) (Key30.Tower.commit (Opening.tower (O₀)))
-    (Key30.Tower.value (Opening.tower (O₀))) (Key30.Tower.place (Opening.tower (O₀))) point
-
-local notation "Ranf" flat:max point:max =>
-  Compose.Ran (compose (laidSetup setup shape) complete.packageWidth step control shape
-      Extract.Page.read head (Opening.bound setup (Of flat)))
-    (FinalVerifier.Setup.verifier S₀ shape) (Key30.Tower.commit (Opening.tower (Of flat)))
-    (Key30.Tower.value (Opening.tower (Of flat))) (Key30.Tower.place (Opening.tower (Of flat)))
-    point
-
-local notation "M₀" => model30 (E := K) (Coord := Coord) member
-
-/-- `key30_final_bytes_sound_real` for a setup whose rows are the rows of the packages
-(`FinalRows.premises_of_rows`): the hypothesis `premises` is `rows`, and the package widths are
-`complete.packageWidth`. -/
-theorem key30_final_bytes_sound_real_rows
-    (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
-      (FinalRows.packageRows exports complete circuit).matrices)
-    (keyBlocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars)
-    (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
-    (apart : blocks.Apart) {zMax rice : ℕ} (layout : base.layout = layout30 r zMax rice)
-    {full : Array Fq} (terminalSetup : base.setupFor base.layout.terminal.setupCount = some full)
-    (expanded : ∀ ℓ : Fin 7, (base.setupFor (fold30 r ℓ).setupCount).isSome)
-    (rootShape : base.root = Replay.root30 r) (registered : Registered30 r base)
-    (inside : 586 < t) (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D)
-    {queriesT : ℕ} (boundedT : prefixer.QueryBound queriesT)
-    {queries digests : ℕ} (boundedB : ∀ p, (bytes p).Bound queries digests)
-    {budget : ℕ} (positive : 0 < budget) :
-    𝔼 table : Address Wire₀ (s₀ + t) → Reply₀,
-      𝔼 fs : Replay.Sponge.Base L B C → Replay.Sponge.Y S C,
-      𝔼 hash : Replay.Sponge.Str D → Replay.Bytes 32,
-        (if Ran₀ (played (relabel Subtype.val prefixer) table) ∧
-            Replay.verifyOpen
-              ((pubOf30 r base session s₀ (bytePoint setup shape prefixer table)).withOracles fs
-                hash)
-              ((bytes (bytePoint setup shape prefixer table)).eval fs hash) = .verdict .accept
-          then (1 : ℝ) else 0) ≤
-      (𝔼 table : Address Wire₀ (s₀ + t) → Reply₀,
-        𝔼 aux : Replay.Sponge.Base L B C → Replay.Sponge.Y S C,
-        𝔼 hash : Replay.Sponge.Str D → Replay.Bytes 32,
-        𝔼 tape : Tape (Address Wire₀ (s₀ + t)) (Option Coord) (CodeSlot K) budget (s₀ + t),
-          (if Ran₀ (played (relabel Subtype.val prefixer) table) ∧
-              (M₀).openAccepted blocks
-                (pubOf30 r base session s₀ (bytePoint setup shape prefixer table))
-                (bytes (bytePoint setup shape prefixer table))
-                (byteTable setup shape prefixer table) aux hash ∧
-              Checkpoint.extract (Compose.chain (compose (laidSetup setup shape)
-                  complete.packageWidth step control shape Extract.Page.read head
-                  (Opening.bound setup (O₀))) (FinalVerifier.Setup.verifier S₀ shape)
-                ((O₀).accepts setup complete.packageWidth step control Extract.Page.read head
-                  (joinTower_shared member base blocks (s₀ + t) _))
-                ((O₀).body setup complete.packageWidth step control Extract.Page.read head
-                  (joinTower_shared member base blocks (s₀ + t) _))
-                (O₀).tower.key (O₀).tower.openKey Key30.mass Sum.inl)
-                (finalProver setup shape member base blocks session bytes prefixer aux hash) budget
-                table tape ≠ none
-            then (1 : ℝ) else 0)) +
-        (((max (queriesT + 1) (queries + 587) : ℕ) + 1) * (FinalVerifier.Setup.runCost S₀ shape +
-            (1622923 / (4096 * Fintype.card K) +
-              ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
-                (1 / (fieldModulus : ℝ) ^ 2))) +
-          ((max (queriesT + 1) (queries + 587) : ℕ) + 1) *
-            (2 + (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃) : ℕ) / budget +
-          (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
-            Fintype.card (Replay.Bytes 32)) :=
-  key30_final_bytes_sound_real setup complete.packageWidth step control shape member base blocks
-    session bytes commitments head prefixer (FinalRows.premises_of_rows setup exports complete rows)
-    keyBlocks coords laid row early apart layout terminalSetup expanded rootShape registered inside
-    sizes three fits boundedT boundedB positive
-
-/-- `key30_final_bytes_knowledge_real` for a setup whose rows are the rows of the packages
-(`FinalRows.premises_of_rows`). -/
-theorem key30_final_bytes_knowledge_real_rows
-    (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
-      (FinalRows.packageRows exports complete circuit).matrices)
-    (keyBlocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars)
-    (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
-    (apart : blocks.Apart) {zMax rice : ℕ} (layout : base.layout = layout30 r zMax rice)
-    {full : Array Fq} (terminalSetup : base.setupFor base.layout.terminal.setupCount = some full)
-    (expanded : ∀ ℓ : Fin 7, (base.setupFor (fold30 r ℓ).setupCount).isSome)
-    (rootShape : base.root = Replay.root30 r) (registered : Registered30 r base)
-    (inside : 586 < t) (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D)
-    {queriesT : ℕ} (boundedT : prefixer.QueryBound queriesT)
-    {queries digests : ℕ} (boundedB : ∀ p, (bytes p).Bound queries digests)
-    {budget : ℕ} (positive : 0 < budget) :
-    𝔼 table : Address Wire₀ (s₀ + t) → Reply₀,
-      𝔼 fs : Replay.Sponge.Base L B C → Replay.Sponge.Y S C,
-      𝔼 hash : Replay.Sponge.Str D → Replay.Bytes 32,
-        (if Ran₀ (played (relabel Subtype.val prefixer) table) ∧
-            Replay.verifyOpen
-              ((pubOf30 r base session s₀ (bytePoint setup shape prefixer table)).withOracles fs
-                hash)
-              ((bytes (bytePoint setup shape prefixer table)).eval fs hash) = .verdict .accept
-          then (1 : ℝ) else 0) ≤
-      (𝔼 table : Address Wire₀ (s₀ + t) → Reply₀,
-        𝔼 aux : Replay.Sponge.Base L B C → Replay.Sponge.Y S C,
-        𝔼 hash : Replay.Sponge.Str D → Replay.Bytes 32,
-        𝔼 tape : Tape (Address Wire₀ (s₀ + t)) (Option Coord) (CodeSlot K) budget (s₀ + t),
-          (if Ran₀ (played (relabel Subtype.val prefixer) table) ∧
-              (M₀).openAccepted blocks
-                (pubOf30 r base session s₀ (bytePoint setup shape prefixer table))
-                (bytes (bytePoint setup shape prefixer table))
-                (byteTable setup shape prefixer table) aux hash ∧
-              Verifies setup.ajtai setup.circuitKeys step complete.packageWidth control
-                (head (played (relabel Subtype.val prefixer) table).first).statement
-                ((O₀).proof setup complete.packageWidth step control Extract.Page.read head
-                  (joinTower_shared member base blocks (s₀ + t) _)
-                  (finalProver setup shape member base blocks session bytes prefixer aux hash)
-                  budget table tape)
-            then (1 : ℝ) else 0)) +
-        (((max (queriesT + 1) (queries + 587) : ℕ) + 1) * (FinalVerifier.Setup.runCost S₀ shape +
-            (1622923 / (4096 * Fintype.card K) +
-              ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
-                (1 / (fieldModulus : ℝ) ^ 2))) +
-          ((max (queriesT + 1) (queries + 587) : ℕ) + 1) *
-            (2 + (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃) : ℕ) / budget +
-          𝔼 aux : Replay.Sponge.Base L B C → Replay.Sponge.Y S C,
-            𝔼 hash : Replay.Sponge.Str D → Replay.Bytes 32,
-            (O₀).breakChance setup complete.packageWidth step control Extract.Page.read head
-              (joinTower_shared member base blocks (s₀ + t) _)
-              (finalProver setup shape member base blocks session bytes prefixer aux hash) budget +
-          (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
-            Fintype.card (Replay.Bytes 32)) :=
-  key30_final_bytes_knowledge_real setup complete.packageWidth step control shape member base
-    blocks session bytes commitments head prefixer
-    (FinalRows.premises_of_rows setup exports complete rows) keyBlocks coords laid row early apart
-    layout terminalSetup expanded rootShape registered inside sizes three fits boundedT boundedB
-    positive
-
-/-- `key30_final_bytes_uniform_real` for a setup whose rows are the rows of the packages
-(`FinalRows.premises_of_rows`). -/
-theorem key30_final_bytes_uniform_real_rows
-    (rows : ∀ circuit : Fin 2, (setup.rows circuit).matrices =
-      (FinalRows.packageRows exports complete circuit).matrices)
-    (keyBlocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars)
-    (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
-    (apart : blocks.Apart) {zMax rice : ℕ}
-    (layout : ∀ flat, (pubF flat).layout = layout30 r zMax rice)
-    (rootShape : ∀ flat, (pubF flat).root = Replay.root30 r) (large : 2 ^ Key30.setupVars ≤ N)
-    (inside : 586 < t) (sizes : drawBytes30 ≤ C) (three : 3 ≤ S) (fits : 4128 ≤ D)
-    {queriesT : ℕ} (boundedT : ∀ flat, (prefixerF flat).QueryBound queriesT)
-    {queries digests : ℕ} (boundedB : ∀ flat p, (bytesF flat p).Bound queries digests)
-    {budget : ℕ} (positive : 0 < budget) :
-    𝔼 flat : Fin N → Zq,
-      𝔼 table : Address Wire₀ (s₀ + t) → Reply₀,
-      𝔼 fs : Replay.Sponge.Base L B C → Replay.Sponge.Y S C,
-      𝔼 hash : Replay.Sponge.Str D → Replay.Bytes 32,
-        (if Ranf flat (played (relabel Subtype.val (prefixerF flat)) table) ∧
-            Replay.verifyOpen
-              ((pubOf30 r ((pubF flat).withSetup r flat) (sessionF flat) s₀
-                (bytePoint setup shape (prefixerF flat) table)).withOracles fs hash)
-              ((bytesF flat (bytePoint setup shape (prefixerF flat) table)).eval fs hash) =
-                .verdict .accept
-          then (1 : ℝ) else 0) ≤
-      (𝔼 flat : Fin N → Zq,
-        𝔼 table : Address Wire₀ (s₀ + t) → Reply₀,
-        𝔼 aux : Replay.Sponge.Base L B C → Replay.Sponge.Y S C,
-        𝔼 hash : Replay.Sponge.Str D → Replay.Bytes 32,
-        𝔼 tape : Tape (Address Wire₀ (s₀ + t)) (Option Coord) (CodeSlot K) budget (s₀ + t),
-          (if Ranf flat (played (relabel Subtype.val (prefixerF flat)) table) ∧
-              (M₀).openAccepted blocks
-                (pubOf30 r ((pubF flat).withSetup r flat) (sessionF flat) s₀
-                  (bytePoint setup shape (prefixerF flat) table))
-                (bytesF flat (bytePoint setup shape (prefixerF flat) table))
-                (byteTable setup shape (prefixerF flat) table) aux hash ∧
-              Verifies setup.ajtai setup.circuitKeys step complete.packageWidth control
-                (head (played (relabel Subtype.val (prefixerF flat)) table).first).statement
-                ((Of flat).proof setup complete.packageWidth step control Extract.Page.read head
-                  (joinTower_shared member ((pubF flat).withSetup r flat) blocks (s₀ + t) _)
-                  (finalProver setup shape member ((pubF flat).withSetup r flat) blocks
-                    (sessionF flat) (bytesF flat) (prefixerF flat) aux hash) budget table tape)
-            then (1 : ℝ) else 0)) +
-        (((max (queriesT + 1) (queries + 587) : ℕ) + 1) * (FinalVerifier.Setup.runCost S₀ shape +
-            (1622923 / (4096 * Fintype.card K) +
-              ((1179 + r.blocks₁ + r.blocks₂ + r.blocks₃ : ℕ) : ℝ) *
-                (1 / (fieldModulus : ℝ) ^ 2))) +
-          ((max (queriesT + 1) (queries + 587) : ℕ) + 1) *
-            (2 + (1188 + r.blocks₁ + r.blocks₂ + r.blocks₃) : ℕ) / budget +
-          ∑ i, 𝔼 M : Matrix (Fin ((Key30.views r).get i).rows) (Fin ((Key30.views r).get i).cols)
-              (Rq ((Key30.views r).get i).degree),
-            𝔼 coins : (Fin N → Zq) × Replay.Coins30 K Coord L B C S D (s₀ + t) r budget,
-              (if (Compression.Akita.Setup.embedded (Key30.views_fits member large)
-                (finalFinder30 setup complete.packageWidth step control shape member blocks pubF
-                  sessionF bytesF commitments head prefixerF layout large budget) i M coins).isSome
-                then (1 : ℝ) else 0) +
-          (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
-            Fintype.card (Replay.Bytes 32)) :=
-  key30_final_bytes_uniform_real setup complete.packageWidth step control shape member blocks pubF
-    sessionF bytesF commitments head prefixerF
-    (FinalRows.premises_of_rows setup exports complete rows) keyBlocks coords laid row early apart
-    layout rootShape large inside sizes three fits boundedT boundedB positive
-
-end Rows
-
 section Guard
 
 /-- The type `Replay.Coord30 r` has 40 elements or more: 28 slots and the 256 blocks of `W` at the
@@ -1364,8 +1108,8 @@ elements or more (`coords`); the commitments of the zero tables are fixed by the
 (`early`); `t = 587` (`inside`); the sizes `C = 8256`, `S = 3`, `D = 4128` (`sizes`, `three`,
 `fits`); the prefix adversary `done w` has no query (`boundedT`); the duplex adversary
 `done proof` has no query (`boundedB`); and the budget 1 is positive (`positive`). The hypotheses
-`premises`, `keyBlocks`, `laid` and `row` on the setup of the final verifier have no closed
-instance here. -/
+`premises` and `keyBlocks` hold for `Shipped.packageSetup` (`FinalLaid.lean`), from the capacity
+facts of the packages. -/
 theorem final30_guard (zMax rice : ℕ) {L B : ℕ} (w : ℕ → Key30.Wire r K) (proof : ByteArray) :
     ∃ pub base : Public,
       pub.layout = layout30 r zMax rice ∧ pub.root = Replay.root30 r ∧

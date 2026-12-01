@@ -45,7 +45,5 @@ the solutions of Module-SIS of its extractor (`Replay/Knowledge30.lean`,
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.cell_withVector
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.tower30_solved_vector
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.break30_uniform
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.paged_expect_le
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.pages30_large
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.break30_paged
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.break30_expanded

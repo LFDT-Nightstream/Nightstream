@@ -188,8 +188,6 @@ with `Q' = Q_T + Q + s₀ + 587`. The hypotheses are those of `key30_final_bytes
 theorem key30_final_bytes_knowledge_interleaved
     (premises : FinalVerifier.Premises setup packageWidths)
     (keyBlocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart) {zMax rice : ℕ} (layout : base.layout = layout30 r zMax rice)
     {full : Array Fq} (terminalSetup : base.setupFor base.layout.terminal.setupCount = some full)
@@ -300,8 +298,10 @@ theorem key30_final_bytes_knowledge_interleaved
         (fieldModulus : ℝ) ^ 4 :=
     add_nonneg (add_nonneg (add_nonneg (mul_nonneg (by positivity) (add_nonneg costs
       (by positivity))) (by positivity)) (by positivity)) (by positivity)
-  by_cases scripted : Replay.script base.layout base.plan = .ok base.ops
-  · have law := interleaved_law setup shape member base blocks layout scripted inside A
+  by_cases possible : Replay.script base.layout base.plan = .ok base.ops ∧ setup.Laid shape ∧
+      (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars
+  · obtain ⟨scripted, laid, row⟩ := possible
+    have law := interleaved_law setup shape member base blocks layout scripted inside A
       (fun o => if Ran₀ o.2.1 ∧ o.2.2 = .verdict .accept then (1 : ℝ) else 0)
     refine le_trans (le_of_eq law.symm) ?_
     have event : ∀ table aux hashJ,
@@ -373,9 +373,11 @@ theorem key30_final_bytes_knowledge_interleaved
   · refine le_trans (Replay.Simulate.expect_le_const _ 0 fun T =>
       Replay.Simulate.expect_le_const _ 0 fun H => Replay.Simulate.expect_le_const _ 0 fun fs =>
         Replay.Simulate.expect_le_const _ 0 fun hash => le_of_eq (ite_eq_right fun both =>
-          scripted (by
+          possible ⟨by
             have found := Replay.scripted_of_accepted both.2
-            exact found))) ?_
+            exact found, laid_of_ran setup packageWidths step control shape Extract.Page.read head _
+              both.1, row_of_ran setup packageWidths step control shape member base blocks
+              commitments head _ both.1⟩)) ?_
     linarith
 
 end NightstreamFPrime.Export.BoundedDepth.FinalKey30

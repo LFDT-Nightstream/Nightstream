@@ -16,12 +16,12 @@ Section 9 with Lemma 9.1, Figure 4 and Section 8.2).
   terminal at the stage `finalRoot + 586`. `joinOpening_staged`: the hypothesis `opening` of
   `Opening.Drawn`, `Key30.Tower.Staged` at the stage `Compose.root`, holds for injective block
   maps (`Replay.Blocks30.Apart`) and `finalRoot + 586 < total`. `joinOpening_drawn`: with this,
-  `Opening.Drawn` holds when the layout hypotheses `laid` and `row` and the hypothesis `early` on
-  the commitments of `W` and `V` hold.
-- `joinGuard`: a closed instance for each setup, claim shape and public input: the block maps
-  `Replay.guardBlocks30`, the commitments of the zero tables of `W` and `V`, and
-  `total = finalRoot + 587`. The hypotheses `shared`, `early` and `opening` of the opening hold;
-  `laid` and `row` stay hypotheses.
+  `Opening.Drawn` holds when the layout conditions `laid` and `row` and the hypothesis `early` on
+  the commitments of `W` and `V` hold. `laid_of_ran` and `row_of_ran`: a transcript that passes the
+  checks `Compose.Ran` before the opening gives `laid` and `row`.
+- `joinGuard`: a closed instance for each setup, claim shape and public input with `laid` and
+  `row`: the block maps `Replay.guardBlocks30`, the commitments of the zero tables of `W` and `V`,
+  and `total = finalRoot + 587`.
 - `ran_of_take`: `Compose.Ran` reads only the stage input of the stage `Compose.root`.
 - `final_bytes_presents`: the pointwise join. For a transcript `point₀` of the stages before the
   batching root with `Compose.Ran`, when the byte verifier `runProof` accepts bytes for the public
@@ -42,6 +42,7 @@ open scoped BigOperators
 open NightstreamFPrime.Spec NightstreamFPrime.Spec.FieldExtensionRing
 open NightstreamFPrime.Spec.Folding.PiCCS.PaperJoint
 open NightstreamFPrime.Spec.HyperNova.Construction2
+open NightstreamFPrime.Spec.Compression (Game)
 open NightstreamFPrime.Spec.Compression.Production
 open NightstreamFPrime.Spec.Compression.Akita NightstreamFPrime.Spec.Compression.Akita.Extract
 open NightstreamFPrime.Spec.Checkpoint
@@ -181,16 +182,17 @@ noncomputable def zeroCommitments {total : ℕ} (stage : ℕ) :
     ((joinTower member pub (Replay.guardBlocks30 r) total stage).key g.succ) 0).1
 
 /-- A closed instance of the hypotheses of the final verifier over `key30.aks` on the opening
-(the guard against a vacuous statement): for each setup, claim shape, row and public input, the
-opening `joinOpening` with the block maps `Replay.guardBlocks30`, the commitments of the zero
-tables of `W` and `V`, and `finalRoot + 587` stages has `Key30.Tower.Shared`, and it has
-`Opening.Drawn` for each reader and each decoder of the first message when the shape passes the
-layout of step 5 (`laid`) and `W` has the variables of the row (`row`). These two hypotheses have
-no closed instance in Lean: they need a closed run of `Compression.Rust.layoutNew`. -/
+(the guard against a vacuous statement): the wire messages are a finite type, and for each setup,
+claim shape, row and public input, the opening `joinOpening` with the block maps
+`Replay.guardBlocks30`, the commitments of the zero tables of `W` and `V`, and `finalRoot + 587`
+stages has `Key30.Tower.Shared`, and it has `Opening.Drawn` for each reader and each decoder of the
+first message when the shape passes the layout of step 5 (`laid`) and `W` has the variables of the
+row (`row`). `FinalVerifier.laid_guard` (`FinalLaid.lean`) is a closed instance of `laid` and `row`
+for each row. -/
 theorem joinGuard (laid : setup.Laid shape)
     (row : (FinalVerifier.Setup.params (laidSetup setup shape) shape).witnessVars = r.vars)
     (read : Reader (Key30.Wire r K)) (head : Key30.Wire r K → First logicalWidth publicFits) :
-    ∃ shared : (joinOpening shape member pub (Replay.guardBlocks30 r)
+    Finite (Key30.Wire r K) ∧ ∃ shared : (joinOpening shape member pub (Replay.guardBlocks30 r)
         (total := finalRoot (laidSetup setup shape) shape + 587)
         (zeroCommitments member pub (finalRoot (laidSetup setup shape) shape + 586))
         (finalRoot (laidSetup setup shape) shape + 586)).tower.Shared,
@@ -198,7 +200,7 @@ theorem joinGuard (laid : setup.Laid shape)
         (zeroCommitments member pub (finalRoot (laidSetup setup shape) shape + 586))
         (finalRoot (laidSetup setup shape) shape + 586)).Drawn setup packageWidths step control
         read head shared :=
-  ⟨joinTower_shared member pub _ _ _,
+  ⟨inferInstance, joinTower_shared member pub _ _ _,
     joinOpening_drawn setup packageWidths step control shape member pub (Replay.guardBlocks30 r)
       _ read head laid row (fun _ => rfl) (Replay.sound30_guard r (L := 0) (B := 0) (C := 0)
         (S := 0) (D := 0)).1 (Nat.lt_succ_self _)⟩
@@ -241,6 +243,73 @@ theorem ran_of_take {point point' : Prefix Wire (Option Coord → Slot) total}
     exact ended
 
 end Ran
+
+section Stages
+
+/-- The game of a result with no draw is this result at each transcript. -/
+theorem position_pure {Wire Reply α : Type} [Fintype Reply] (read : Reader Wire) (result : α)
+    (first : Wire) : ∀ moves : List (Reply × Wire),
+      position read (.pure result) first moves = .pure result := by
+  intro moves
+  unfold position
+  show moves.foldl _ (Game.pure result) = _
+  induction moves with
+  | nil => rfl
+  | cons move moves induction => exact induction
+
+section Generic
+
+variable {B : Batch (Fin 3)} {Wire Coord : Type} {total : ℕ} [Fintype Coord] [DecidableEq Coord]
+  (read : Reader Wire) (head : Wire → First logicalWidth publicFits)
+  (bound : Prefix Wire (Option Coord → CodeSlot K) total → (g : Fin 3) → (B.shape g).Payload)
+  {commit : Wire → (g : Fin 3) → (B.shape g).Payload} {value : Wire → Fin 3 → K}
+  {place : Wire → Fin 3 → List K}
+
+/-- A transcript that passes the checks before the opening has a shape that passes the layout of
+step 5 (SPEC.md Algorithm 10): the first stage runs the gate `FinalVerifier.Setup.Gate`. -/
+theorem laid_of_ran {point : Prefix Wire (Option Coord → CodeSlot K) total}
+    (ran : Compose.Ran (compose (laidSetup setup shape) packageWidths step control shape read head
+      bound) (FinalVerifier.Setup.verifier (laidSetup setup shape) shape) commit value place point) :
+    setup.Laid shape := by
+  by_contra unlaid
+  obtain ⟨lead, τ, ended⟩ := ran.led
+  have stuck : ∀ wire W, (laidSetup setup shape).lead (head wire).statement
+      ((head wire).claims shape) W = .pure none := fun wire W => by
+    unfold FinalVerifier.Setup.lead
+    exact ite_eq_right fun checked => unlaid checked.2.laid
+  have check : ∀ anchor tables, (compose (laidSetup setup shape) packageWidths step control shape
+      read head bound).front.check anchor tables = .pure none := fun anchor tables => by
+    exact (congrArg (fun game => Compression.Verifier.led ((laidSetup setup shape).params shape) game
+      tables.2) (stuck (anchor.wire 0) tables.2)).trans rfl
+  unfold Segment.game at ended
+  rw [check, position_pure] at ended
+  cases ended
+
+end Generic
+
+/-- A transcript that passes the checks before the opening `joinOpening` has the row of the
+opening: the point of `W` in the message at the batching root has `r.vars` coordinates, and the
+point of the sum-check has the variables of `W`. -/
+theorem row_of_ran {r : Key30.Row} (member : r ∈ Key30.rows) (base : Public) {Coord : Type}
+    [Fintype Coord] [DecidableEq Coord] (blocks : Blocks30 r Coord) {total : ℕ}
+    (commitments : Prefix (Key30.Wire r K) (Option Coord → CodeSlot K) total → (g : Fin 2) →
+      ((Key30.root r).shape g.succ).Payload)
+    (head : Key30.Wire r K → First logicalWidth publicFits) (stage : ℕ)
+    {point : Prefix (Key30.Wire r K) (Option Coord → CodeSlot K) total}
+    (ran : Compose.Ran (compose (laidSetup setup shape) packageWidths step control shape
+        Extract.Page.read head (Opening.bound setup
+          (joinOpening shape member base blocks commitments stage)))
+      (FinalVerifier.Setup.verifier (laidSetup setup shape) shape)
+      (joinOpening shape member base blocks commitments stage).tower.commit
+      (joinOpening shape member base blocks commitments stage).tower.value
+      (joinOpening shape member base blocks commitments stage).tower.place point) :
+    (FinalVerifier.Setup.params (laidSetup setup shape) shape).witnessVars = r.vars := by
+  have laid := laid_of_ran setup packageWidths step control shape Extract.Page.read head _ ran
+  have lengths := (ran.lengths (FinalVerifier.laid_facts (laidSetup setup shape) laid).1).2.1
+  rw [← lengths]
+  exact List.length_ofFn
+
+end Stages
 
 section Join
 

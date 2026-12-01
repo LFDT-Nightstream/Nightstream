@@ -8,6 +8,7 @@ import NightstreamFPrime.Export.BoundedDepth.NebulaFinal
 import NightstreamFPrime.Export.Generic.PackageRows
 import NightstreamFPrime.Export.BoundedDepth.FinalRows
 import NightstreamFPrime.Export.BoundedDepth.RowsParity
+import NightstreamFPrime.Export.BoundedDepth.FinalLaid
 import NightstreamFPrime.Export.BoundedDepth.Shipped
 
 /-! Axiom audits for the compression argument over Akita (`Spec/Compression`). -/
@@ -646,6 +647,17 @@ import NightstreamFPrime.Export.BoundedDepth.Shipped
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.complete
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.setup
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.verify_final_sound
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalVerifier.placed_both
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalVerifier.laid_both
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalVerifier.row_both
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalVerifier.row_of_laid
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalVerifier.laid_guard
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.packageRelations
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.packageExports
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.packageComplete
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.packageSetup
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.packageSetup_rows
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.Shipped.packageSetup_premises
 #audit_axioms NightstreamFPrime.Export.BoundedDepth.NebulaFinal.soundness
 #audit_axioms NightstreamFPrime.Export.Generic.PlanPush.push_coefficient
 #audit_axioms NightstreamFPrime.Export.Generic.PlanPush.plan_rowCount

@@ -29,9 +29,7 @@ of `Batch.codeScan` (`Replay/Stage3Table.lean`, `Replay/Stage3Sum.lean`,
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.finEquiv_mk
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.page_expand
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.card_page
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sum_paged
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.short_fraction
-#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.paged_le
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Replayer.stage3In
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Replayer.step_stage3_runs
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.setupAt

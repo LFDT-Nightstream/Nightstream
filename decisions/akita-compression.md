@@ -535,9 +535,10 @@ pools of the code, (y), and the completeness for the model prover, (z). The sect
   exact rejection of the words `q` or more. Each page is
   `Spec.Compression.Akita.Setup.expand` of the words of its stream
   (`Spec.Compression.Akita.Replay.page_expand`), and for independent uniform
-  page streams the flat vector has the bound of `expand_le` with one term for
-  each page (`Spec.Compression.Akita.Replay.paged_le`). That the streams of
-  the pages are independent is a part of `[KECCAK]`. The code reads each page
+  page streams each event of the streams has the bound of `expand_le` with one
+  term for each page (`Spec.Compression.Akita.Replay.paged_streams_le`): the
+  adversary reads the streams, as in the paragraph "Setup" of Theorem 10.45.
+  That the streams of the pages are independent is a part of `[KECCAK]`. The code reads each page
   until it keeps 4096 words, so it has no short stream. The replay reads the
   first 4160 words of each page and gives no page when more than 64 of them
   are rejected (`Spec.Compression.Akita.Replay.Setup.page`): this is a page
@@ -999,7 +1000,7 @@ pools of the code, (y), and the completeness for the model prover, (z). The sect
   model, which `Spec.Compression.Akita.Replay.stage3Weight_codeScan` proves
   (difference (v)).
 
-  The setup: `Spec.Compression.Akita.Replay.page_expand` and `paged_le`
+  The setup: `Spec.Compression.Akita.Replay.page_expand`, `paged_streams_le`
   (difference (c)). The order of the operations: an operation changes only
   the keys that it writes, so each value that a check reads is the value of
   its writer (`Spec.Compression.Akita.Replay.Replayer.step_keeps`,
@@ -1298,7 +1299,7 @@ verifier of this file has no acceptance result. The memory result is in this
 game (`Claims.AkitaKey30.key30_memory_sound`). The replay checks the code on fixed inputs. The join of byte acceptance and the
 verifier of the opening claims has both directions for each row (`Claims.AkitaComplete30`; difference (w)), and the byte verifier accepts the bytes of the model honest prover under three events with no bound (`Claims.AkitaComplete30.key30_verify_complete_honest`; difference (z)).
 The join to the opening check of the final verifier is pointwise (`Claims.AkitaJoin30.key30_final_bytes_presents`),
-and the bounds of the final verifier with the byte verifier are for a sequential adversary (difference (w)) and for an interleaved adversary (`Claims.AkitaInterleaved30`; difference (a)).
+and the bounds of the final verifier with the byte verifier are for a sequential adversary (difference (w)) and for an interleaved adversary (`Claims.AkitaInterleaved30`; difference (a)); for uniform page streams of the setup, which these adversaries read, they are in `Claims.AkitaSeed30`, with the link to the seed.
 The soundness bound of the byte verifier is in `Claims.AkitaSound30` (difference (x)). Its fold decoders are
 those of the code (difference (a)). The differences of the opening with an offloaded root, (k) to (o), also apply.
 

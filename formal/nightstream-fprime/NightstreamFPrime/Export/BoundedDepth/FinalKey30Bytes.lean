@@ -665,12 +665,11 @@ from the joined prover `finalProver` is at most
 (C(Q_dig + 2, 2) + 2·(Q + 587)·(Q_dig + 2))/|Bytes 32|`. The bound has no term for the session:
 the sequential class does not cover an adversary that queries the sponge before it fixes the
 prefix. The hypotheses are those of `Opening.knowledge_spread` on the final verifier
-(`premises`, `keyBlocks`, `coords`, `laid`, `row`, `early`), those of `Replay.verifyOpen_sound30`
-on the setup of `base`, and `586 < t`. -/
+(`premises`, `keyBlocks`, `coords`, `early`), those of `Replay.verifyOpen_sound30` on the setup of
+`base`, and `586 < t`. The checks before the batching root give the conditions `laid` and `row` of
+`Opening.Drawn` (`laid_of_ran`, `row_of_ran`). -/
 theorem key30_final_bytes_sound (premises : FinalVerifier.Premises setup packageWidths)
     (keyBlocks : setup.keyBlocks = 524288) (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart) {zMax rice : ℕ} (layout : base.layout = layout30 r zMax rice)
     {full : Array Fq} (terminalSetup : base.setupFor base.layout.terminal.setupCount = some full)
@@ -706,8 +705,10 @@ theorem key30_final_bytes_sound (premises : FinalVerifier.Premises setup package
         (((digests + 2).choose 2 + 2 * (queries + 587) * (digests + 2) : ℕ) : ℝ) /
           Fintype.card (Replay.Bytes 32) := by
   have inhabited : Nonempty Coord := blocks.inhabited
-  by_cases scripted : Replay.script base.layout base.plan = .ok base.ops
-  · have drawn := joinOpening_drawn setup packageWidths step control shape member base blocks
+  by_cases possible : Replay.script base.layout base.plan = .ok base.ops ∧ setup.Laid shape ∧
+      (FinalVerifier.Setup.params S₀ shape).witnessVars = r.vars
+  · obtain ⟨scripted, laid, row⟩ := possible
+    have drawn := joinOpening_drawn setup packageWidths step control shape member base blocks
       commitments Extract.Page.read head laid row early apart
       (show finalRoot S₀ shape + 586 < s₀ + t by omega)
     have early' : ∀ table, ∀ key ∈ (relabel Subtype.val prefixer).queries table,
@@ -820,16 +821,14 @@ theorem key30_final_bytes_sound (premises : FinalVerifier.Premises setup package
     refine Replay.Simulate.expect_le_const _ _ fun aux => ?_
     rw [Finset.expect_comm]
     exact Replay.Simulate.expect_le_const _ _ fun hash => model aux hash
-  · have never : ∀ table aux hash, ¬ (M₀).openAccepted blocks
-        (pubOf30 r base session s₀ (bytePoint setup shape prefixer table))
-        (bytes (bytePoint setup shape prefixer table)) (byteTable setup shape prefixer table) aux
-        hash := fun _ _ _ accepted => scripted (by
-          have found := Replay.scripted_of_accepted accepted
-          exact found)
-    refine le_trans (Replay.Simulate.expect_le_const _ 0 fun table =>
+  · refine le_trans (Replay.Simulate.expect_le_const _ 0 fun table =>
       Replay.Simulate.expect_le_const _ 0 fun aux => Replay.Simulate.expect_le_const _ 0
         fun hash => Replay.Simulate.expect_le_const _ 0 fun tape =>
-          le_of_eq (ite_eq_right fun both => never table aux hash both.2.1)) ?_
+          le_of_eq (ite_eq_right fun both => possible ⟨by
+            have found := Replay.scripted_of_accepted both.2.1
+            exact found, laid_of_ran setup packageWidths step control shape Extract.Page.read head _
+              both.1, row_of_ran setup packageWidths step control shape member base blocks
+              commitments head _ both.1⟩)) ?_
     have costs : 0 ≤ FinalVerifier.Setup.runCost S₀ shape := by
       rw [← FinalVerifier.Setup.costs_sum]
       refine add_nonneg (List.sum_nonneg fun cost member => ?_)

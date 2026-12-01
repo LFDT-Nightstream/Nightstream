@@ -1,9 +1,12 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Seed30
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Real30
+import NightstreamFPrime.Claims.AkitaSeed30
 
-/-! Axiom audits for the seed link of the byte verifier of `key30.aks` and for its one inequality
-in the real experiment (`Replay/Seed30.lean`, `Replay/Real30.lean`). -/
+/-! Axiom audits for the seed link of the byte verifier of `key30.aks`, for its one inequality in
+the real experiment (`Replay/Seed30.lean`, `Replay/Real30.lean`), and for the joined bounds for the
+page streams with their link to the seed (`Export/BoundedDepth/FinalKey30Paged.lean`,
+`Export/BoundedDepth/FinalKey30Seed.lean`, `Claims.AkitaSeed30`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Public.withArray
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.get_of_lt
@@ -49,3 +52,19 @@ in the real experiment (`Replay/Seed30.lean`, `Replay/Real30.lean`). -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.real30_each
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyOpen_uniform30_real
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.verifyOpen_paged30_real
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.finalStreamsFinder30
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.key30_final_bytes_paged_real
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.JointCoins30
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.jointCoins
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.JointBroken30
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.jointBreak_coins
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.jointBroken30_solved
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.jointFinder30
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.key30_final_interleaved_paged
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.setupRows30_congr
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.pubOf30_withSetup
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.final_verify_seed
+#audit_axioms NightstreamFPrime.Export.BoundedDepth.FinalKey30.final_event_seed
+#audit_axioms NightstreamFPrime.Claims.AkitaSeed30.key30_final_bytes_paged_real
+#audit_axioms NightstreamFPrime.Claims.AkitaSeed30.key30_final_interleaved_paged
+#audit_axioms NightstreamFPrime.Claims.AkitaSeed30.key30_final_seed

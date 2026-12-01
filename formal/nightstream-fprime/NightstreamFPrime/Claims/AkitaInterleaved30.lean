@@ -26,15 +26,16 @@ two rows of the file, for an adversary that queries its oracles in any order (Ak
   is weaker than the count `max (Q_T + 1) (Q + 587)` of the sequential claims, and the digest term
   is weaker than the digest term of the sequential claims.
 - Limits that stay from `Claims.AkitaJoin30.key30_final_bytes_knowledge_real`: the byte verifier
-  is `Spec.Compression.Akita.Replay.verifyOpen` on the setup array of the public input, and no
-  claim has this bound for the seed or its page streams; `Spec.Compression.Akita.Replay.Registered30`
-  is open; the wire type is `Spec.Compression.Akita.Key30.Wire r K` and the reader is
+  is `Spec.Compression.Akita.Replay.verifyOpen` on the setup array of the public input
+  (`Claims.AkitaSeed30` has this bound for uniform page streams that the adversary reads, and the
+  link to the seed); `Spec.Compression.Akita.Replay.Registered30` is open; the wire type is
+  `Spec.Compression.Akita.Key30.Wire r K` and the reader is
   `Spec.Compression.Akita.Extract.Page.read`; the message at the batching root has the first
   Akita page and the cells of the last compression message, which are separate byte strings in
-  `ns-compress`; `laid`, `row` and `premises` have no closed instance; and no theorem gives an
-  adversary whose event has a probability that is not zero. No claim has this bound for a uniform
-  setup vector, so the Module-SIS term is the expected `breakChance`, on which Lean gives no
-  bound. -/
+  `ns-compress`; `premises` comes only from the capacity facts of the packages
+  (`Export.BoundedDepth.Shipped.packageSetup_premises`), which Lean does not prove; and no theorem
+  gives an adversary whose event has a probability that is not zero. The setup is fixed, so the
+  Module-SIS term is the expected `breakChance`, on which Lean gives no bound. -/
 
 namespace NightstreamFPrime.Claims.AkitaInterleaved30
 
@@ -75,18 +76,18 @@ of `H` that is the session of an earlier sponge query. The count `Q'` is a sum, 
 than the count `max (Q_T + 1) (Q + 587)` of `Claims.AkitaJoin30.key30_final_bytes_knowledge_real`,
 and the digest term is weaker than its digest term `(C(Q_dig + 2, 2) + 2·(Q + 587)·(Q_dig + 2))/2^256`.
 Limits: the verifier is `verifyOpen` on the setup array of `base`, not `Replay.verifyProof` on the
-seed, and no seed or page form of this bound exists; no form of this bound exists for a uniform
-setup vector; the message at the batching root has the first Akita page and the cells of the last
+seed (`Claims.AkitaSeed30.key30_final_interleaved_paged` is the form for uniform page streams); the
+message at the batching root has the first Akita page and the cells of the last
 compression message, which are separate byte strings in `ns-compress`; the wire type is
 `Key30.Wire r K` and the reader is `Page.read`; the bound has no term for the three commitment
 digests; and no theorem gives an adversary whose event has a probability that is not zero. Open
 premise: `registered`, the premise of Akita Lemma 9.1 that the setup rows of `base` are the Lean
 commitment of the setup prefix. `premises` takes the place of `rows`, `exports` and `complete` of
-`key30_final_bytes_knowledge_real` (`FinalRows.premises_of_rows` gives it from them). `laid`, `row`
-and `premises` have no closed instance. `FinalKey30.final30_guard` gives closed values of `layout`,
-`terminalSetup`, `expanded`, `rootShape`, `registered`, `apart`, `coords`, `early`, `inside`,
-`sizes`, `three`, `fits` and `positive`, and `FinalKey30.Interleaved.four_bound` gives a closed
-value of `bounded`. -/
+`key30_final_bytes_knowledge_real` (`FinalRows.premises_of_rows` gives it from them, and
+`Shipped.packageSetup_premises` from the capacity facts of the packages, which Lean does not prove).
+`FinalKey30.final30_guard` gives closed values of `layout`, `terminalSetup`, `expanded`,
+`rootShape`, `registered`, `apart`, `coords`, `early`, `inside`, `sizes`, `three`, `fits` and
+`positive`, and `FinalKey30.Interleaved.four_bound` gives a closed value of `bounded`. -/
 theorem key30_final_interleaved_knowledge
     {logicalWidth : ℕ}
     {publicFits : ringDegree * PaperAlgebra.publicRingColumns ≤
@@ -123,8 +124,6 @@ theorem key30_final_interleaved_knowledge
     (premises : FinalVerifier.Premises setup packageWidths)
     (keyBlocks : setup.keyBlocks = 524288)
     (coords : 40 ≤ Fintype.card Coord)
-    (laid : setup.Laid shape)
-    (row : ((FinalCommon.laidSetup setup shape).params shape).witnessVars = r.vars)
     (early : ∀ anchor, commitments anchor 0 = commitments (anchor.take 0) 0)
     (apart : blocks.Apart)
     {zMax rice : ℕ}
@@ -257,7 +256,7 @@ theorem key30_final_interleaved_knowledge
             (((sessions + 1).choose 2 + (sessions + 1) * (queries + 587) : ℕ) : ℝ) /
               (fieldModulus : ℝ) ^ 4) :=
   FinalKey30.key30_final_bytes_knowledge_interleaved setup packageWidths step control shape member
-    base blocks commitments head A premises keyBlocks coords laid row early apart layout
+    base blocks commitments head A premises keyBlocks coords early apart layout
     terminalSetup expanded rootShape registered inside sizes three fits bounded positive
 
 end NightstreamFPrime.Claims.AkitaInterleaved30

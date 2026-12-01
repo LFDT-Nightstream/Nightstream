@@ -12,6 +12,12 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Search
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Prover
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30ProverPools
 import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestPlainRound
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestTwin
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Twin
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestTwinFold
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestTwinGuards
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Summed
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30SummedAll
 
 /-! Axiom audits for the model honest prover of the opening of the schedule `key30.aks` with the
 response nonce search of Akita Lemma 10.7: one step of the search and the invariance of the links
@@ -25,7 +31,13 @@ event `Admitted30` (`Key30SearchSteps`, `Key30SearchReach`, `Key30SearchComplete
 (`Replay/Honest30Search`), and its named properties for the first-stop argument: the answers,
 the statement, the matrix and the works (`Replay/Honest30Prover`), and the probe transfer and the
 pools (`Replay/Honest30ProverPools`), and the reading of a plain sum-check round on two paths
-(`Replay/HonestPlainRound`). -/
+(`Replay/HonestPlainRound`), and the honest path against the path of the code at the plain rounds
+(`Replay/HonestTwin`), and its form on the levels of `key30.aks` with the run to the next check
+(`Replay/Honest30Twin`), and the fused sum-check node of the checks of a fold on the path of the
+code (`Replay/HonestTwinFold`), and `Guards` of the checks of a fold on the path of the code
+(`Replay/HonestTwinGuards`), and the plain rounds of the levels 1 and 2 in the first-stop form
+(`Replay/Honest30Summed`), and `SummedBefore30` from the level lemmas (`Replay/Honest30SummedAll`).
+-/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.firstNonce_lt
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.firstNonce_spec
@@ -236,3 +248,55 @@ pools (`Replay/Honest30ProverPools`), and the reading of a plain sum-check round
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sumcheck_summed
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sumcheckWith_summed
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plainPath_twin
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reaches_nil
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reaches_bind
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Reaches.append
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Reaches.follows
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Reaches.runs
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.guards_of_sends
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Guards.append
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sumcheck_runs_sum
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sumcheck_bind_succ
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.guards_plainPath
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends_twin
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.ranBefore_extend30
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sendsTwin_tier
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.summed30At_of_sends
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Reaches.unique
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.reaches_draw_iff
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.indexAfter_draw
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.foldCheck_reaches
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fusedCheck_split
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.game_bind_assoc
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.game_bind_pure
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Reaches.bind
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.guards_pure
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sends_of_le
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.sumcheck_runs_check
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fusedCheck_runs_claim
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.fusedCheck_guards
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.tensorCheck_guards
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.foldCheck_guards
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plainIn30_w26_1
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plainIn30_w27_1
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plainIn30_w26_2
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plainIn30_w27_2
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workIn30_w26
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workIn30_w27
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.workIn30_of
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plainIn30_of₁
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plainIn30_of₂
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.plain30_in
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.summed30At_extend
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.summed30At_of_late
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.foldDraws30_eq
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.follows30_fold
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.words30_fold
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.range30_fold
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.guards30_fold
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.summed30_tier
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.twin30₁
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.summed30₁
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.twin30₂
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.summed30₂
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.summedBefore30_of_levels

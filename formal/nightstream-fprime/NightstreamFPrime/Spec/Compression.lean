@@ -335,6 +335,30 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Complete
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Prover
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30ProverPools
 import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestPlainRound
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestRejectFold
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Fused
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Last
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Fused3
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Tensor
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Tensor3
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestRejectFold0
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Fused0
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestTwin
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Twin
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestTwinFold
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestTwinGuards
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Summed
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30SummedAll
+import NightstreamFPrime.Spec.Compression.Akita.Replay.HonestRejectTree
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30RangeCut
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30RangeFits
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Range1
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Range2
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30NormFits
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Norm5
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Norm6
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30RangeAll
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Honest30Stage3
 
 /-! The soundness of the compression argument over Akita (Rust `ns-compress`, SPEC.md section 6): a
 public-coin game with bad sets and its state-restoration bound, and the honest prover of a game

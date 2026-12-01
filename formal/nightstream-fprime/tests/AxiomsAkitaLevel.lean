@@ -1,5 +1,6 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LevelIn
+import NightstreamFPrime.Spec.Compression.Akita.Key20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
 
 /-! Axiom audits for the levels of the replay of Akita openings against the games of the

@@ -27,6 +27,7 @@ decoder, the sponge and the replay. -/
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Fq.toZq_sub
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Fq.toZq_mul
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Fq.ofWord?_canonical
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Fq.ofWord?_isSome
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Ext.toE_zero
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Ext.toE_one
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.Ext.toE_ofBase

@@ -1,4 +1,6 @@
 import NightstreamFPrime.Spec.Compression.Akita.Common
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Statement
+import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
 
 /-! The numbers of the test schedule file `crates/ns-compress/artifacts/key20.aks` that
 `key30.aks` does not have: the root with three opening groups and the packing level 1 (Akita,
@@ -12,7 +14,9 @@ holds with the file. No claim reads a declaration of this file.
   quotient has `quotientDigits = ⌈64/3⌉` digits (`crates/akita-params/src/witness/tail.rs`).
   `rootBatch` is the least `s_rel` with a place for each row over `E`, which is the number of the
   pinned code (`relation_row_index_num_vars` in `crates/akita-params/src/layout/params.rs`).
-- `families` has the pair `(n₁, n₂)` of the challenge family of each group of each level. -/
+- `families` has the pair `(n₁, n₂)` of the challenge family of each group of each level.
+- `Replay.root20` and `Replay.layout20` are the statement shape and the layout of the replay for
+  the row of `key20.aks` (`Replay/Statement.lean`, `Replay/Schedules.lean`). -/
 
 set_option autoImplicit false
 
@@ -70,3 +74,31 @@ def families : List (List (ℕ × ℕ)) :=
 def family (level group : ℕ) : ℕ × ℕ := (families.getD level []).getD group (0, 0)
 
 end NightstreamFPrime.Spec.Compression.Akita.Key20
+
+namespace NightstreamFPrime.Spec.Compression.Akita.Replay
+
+open NightstreamFPrime.Spec.Compression.Akita
+
+/-- The shape of the statement of the row of `key20.aks`. -/
+def root20 : Array RootGroup := rootGroups Key20.root
+
+def layout20With (order : ∀ n, Equiv.Perm (Fin n)) (zMax rice : ℕ) : Layout :=
+  open Key20 Common in
+  let R := rowLevel Akita.key20
+  assemble [ofBatch (order 3) root (R 0) (family 0) rootVars rootBatch (root.shape 0).openingBase true
+        quotientDigits,
+      ofLevel level₁ (R 1) (family 1 0) (digits := quotientDigits), ofLevel level₂ (R 2) (family 2 0),
+      ofLevel level₃ (R 3) (family 3 0) norm₃, ofLevel level₄ (R 4) (family 4 0) norm₄,
+      ofLevel level₅ (R 5) (family 5 0) norm₅]
+    0 terminal (family 6 0) normTerminal.limit zMax rice
+
+/-- The layout of `key20.aks`. -/
+def layout20 (zMax rice : ℕ) : Layout := layout20With groupOrder zMax rice
+
+/-- The group of level 1 of `layout20`: 28 blocks, the subring of degree 64 in `A` of degree
+1024, the family `(31, 10)`, no filter. -/
+abbrev level₁Group : FoldGroup :=
+  ⟨Key20.level₁.shape.blocks, Key20.level₁.shape.innerDegree,
+    Key20.level₁.opening.carrierDegree, 31, 10, false⟩
+
+end NightstreamFPrime.Spec.Compression.Akita.Replay

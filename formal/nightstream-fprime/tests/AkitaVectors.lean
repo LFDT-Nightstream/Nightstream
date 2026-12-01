@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import NightstreamFPrime.Spec.Compression.Akita.Key20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Wire
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Transcript
@@ -46,9 +47,10 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Statement
   (`validate_stage2_replay` and `verify_setup_sumcheck` in `verify_fold`), and the Rust test of the
   vectors cannot evaluate them, so the field `failed` of these changes is the next failure of its
   replay. The test lists each change whose Lean site differs from `failed` (`moved`).
-- The statement. `publicOf` takes the shape of the statement from `root20` or `root30` of
-  `Replay/Statement.lean`, and `Public.shaped` holds on each positive file (`shapedGate`): the
-  profile headers of the Lean shapes are the headers of the commitments of the files. For each
+- The statement. `publicOf` takes the shape of the statement from `root20` (`Akita/Key20.lean`) or
+  `root30` (`Replay/Statement.lean`), and `Public.shaped` holds on each positive file
+  (`shapedGate`): the profile headers of the Lean shapes are the headers of the commitments of the
+  files. It does not hold when a word of a point or of a value is not canonical. For each
   change of `key20-statement-negative.json`, `verifyProof` accepts exactly when the Rust verifier
   accepts (`statementNegative`).
 - `Replayed` is a positive file with the one replay of its proof; `tests/AkitaAllVectors.lean`
@@ -784,9 +786,16 @@ def publicOf (v : Vector) (o : Oracles) (layout : Layout) : IO Public := do
            slot := ← IO.ofExcept (hex (slot.getD "")), setupRows, seed := Setup.sampleSeed
            root := ← IO.ofExcept (rootOf v) }
 
-/-- The statement of a positive file has the shape of its schedule row. -/
+/-- The statement of a positive file has the shape of its schedule row, and the statement with a
+word `q` at a coordinate of a point or of a value has not. -/
 def shapedGate (v : Vector) (pub : Public) : IO Unit := do
   unless pub.shaped do fail s!"{v.name}: the statement does not have the shape of its row"
+  let high : Fq := ⟨UInt64.ofNat NightstreamFPrime.Spec.fieldModulus⟩
+  for (g, i) in pub.groups.zipIdx do
+    for e in [(⟨high, Fq.zero⟩ : Ext), ⟨Fq.zero, high⟩] do
+      for changed in [{ g with point := g.point.set! 0 e }, { g with value := #[e] }] do
+        if ({ pub with groups := pub.groups.set! i changed }).shaped then
+          fail s!"{v.name}: a point or a value with a word that is not canonical has the shape"
   IO.println s!"statement {v.name}: Public.shaped holds; {pub.root.size} commitments with the \
     profile headers of the Lean shapes, points of {pub.root.toList.map (·.vars)} coordinates"
 

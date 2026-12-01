@@ -1,10 +1,8 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Readback
-import NightstreamFPrime.Spec.Compression.Akita.Key20
 import NightstreamFPrime.Spec.Compression.Akita.Key30
 
-/-! The shape of the public statement of each schedule row of `key20.aks` and `key30.aks` for
-`Public.shaped` (`Replay/Layout.lean`), from the Lean shapes of the root (`Key20.root`,
-`Key30.root`).
+/-! The shape of the public statement of each schedule row of `key30.aks` for `Public.shaped`
+(`Replay/Layout.lean`), from the Lean shapes of the root (`Key30.root`).
 
 - `Profile` has the numbers of the profile header of the canonical bytes of a commitment, and
   `Profile.bytes` is the header in the order of `write_group` (Akita revision `d50f700`,
@@ -21,8 +19,8 @@ import NightstreamFPrime.Spec.Compression.Akita.Key30
   `SisSecurityPolicyId::Quantum169BitADPS16` and `SisMatrixRole`, and the table digest
   `SisTableDigest::CURRENT` (`crates/akita-params/src/sis/ajtai_key/table.rs`,
   `crates/akita-params/src/sis/generated_sis_table/mod.rs`).
-- `root20` and `root30 r` are the shapes of the three groups of a row. `tests/AkitaAllVectors.lean`
-  compares the headers with the commitments of real openings.
+- `root30 r` is the shapes of the three groups of a row. `tests/AkitaAllVectors.lean` compares the
+  headers with the commitments of real openings.
 - `shaped_groups` and `shaped_group` read `Public.shaped`. -/
 
 set_option autoImplicit false
@@ -125,9 +123,6 @@ def rootGroup (B : Batch (Fin 3)) (g : Fin 3) : RootGroup where
 def rootGroups (B : Batch (Fin 3)) : Array RootGroup :=
   #[rootGroup B 0, rootGroup B 1, rootGroup B 2]
 
-/-- The shape of the statement of the row of `key20.aks`. -/
-def root20 : Array RootGroup := rootGroups Key20.root
-
 /-- The shape of the statement of a row of `key30.aks`. -/
 def root30 (r : Key30.Row) : Array RootGroup := rootGroups (Key30.root r)
 
@@ -180,19 +175,23 @@ theorem axes30 {r : Key30.Row} (member : r ∈ Key30.rows) (g : Fin 3) :
 theorem Public.shaped_word : @Public.shaped.word = @Wire.word := rfl
 
 /-- The checks of `Public.shaped` on one group of the statement: one value, a point of the
-length of the variables, and a commitment that is the header and then canonical coefficients. -/
+length of the variables, a commitment that is the header and then canonical coefficients, and
+canonical words of the point and of the value. -/
 structure Statement.Shaped (g : Statement) (r : RootGroup) : Prop where
   value : g.value.size = 1
   point : g.point.size = r.vars
   size : g.commitment.size = r.header.size + 8 * r.rows
   header : (g.commitment.extract 0 r.header.size).data = r.header.data
   canonical : ∀ j < r.rows, (Wire.word g.commitment (r.header.size + 8 * j)).toNat < fieldModulus
+  words : ∀ e ∈ g.point ++ g.value,
+    e.c0.word.toNat < fieldModulus ∧ e.c1.word.toNat < fieldModulus
 
 /-- Each shape of a group has a statement: the header and then zero coefficients. -/
 theorem Statement.exists_shaped (r : RootGroup) : ∃ s : Statement, s.Shaped r := by
   have size : (zeros (8 * r.rows)).size = 8 * r.rows := by simp [zeros, ByteArray.size]
   refine ⟨⟨r.header ++ zeros (8 * r.rows), Array.replicate r.vars Ext.zero, #[Ext.zero]⟩,
-    rfl, Array.size_replicate, by rw [ByteArray.size_append, size], ?_, fun j below => ?_⟩
+    rfl, Array.size_replicate, by rw [ByteArray.size_append, size], ?_, fun j below => ?_,
+    fun e member => ?_⟩
   · rw [ByteArray.data_extract, ByteArray.data_append, ← ByteArray.size_data]
     simp
   · have eight : (le64 0).data = Array.replicate 8 0 :=
@@ -208,6 +207,12 @@ theorem Statement.exists_shaped (r : RootGroup) : ∃ s : Statement, s.Shaped r 
     rw [Array.size_append, Array.size_replicate, ByteArray.size_data] at word
     rw [word]
     decide
+  · have zero : e = Ext.zero := by
+      rcases Array.mem_append.mp member with point | value
+      · exact Array.eq_of_mem_replicate point
+      · simpa using value
+    subst zero
+    decide
 
 /-- `Public.shaped` holds exactly when the statement has the count of the groups of the row and
 each group has the checks of `Statement.Shaped`. -/
@@ -220,20 +225,15 @@ theorem shaped_groups (pub : Public) :
   refine and_congr_right fun _ => ⟨fun all i inGroups inRoot => ?_, fun all i inside => ?_⟩
   · have group := all i (by rw [Array.size_zip, Nat.lt_min]; exact ⟨inGroups, inRoot⟩)
     simp only [Array.getElem_zip, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
-      List.mem_range] at group
-    obtain ⟨⟨⟨⟨value, point⟩, size⟩, header⟩, canonical⟩ := group
-    refine ⟨value, point, size, header, fun j below => ?_⟩
-    have decoded := canonical j below
-    by_contra above
-    simp only [Public.shaped_word, Fq.ofWord?, above, ↓reduceIte] at decoded
-    exact Bool.false_ne_true decoded
+      List.mem_range, Array.all_eq_true_iff_forall_mem, Fq.ofWord?_isSome,
+      Public.shaped_word] at group
+    obtain ⟨⟨⟨⟨⟨value, point⟩, size⟩, header⟩, canonical⟩, words⟩ := group
+    exact ⟨value, point, size, header, canonical, words⟩
   · rw [Array.size_zip, Nat.lt_min] at inside
-    obtain ⟨value, point, size, header, canonical⟩ := all i inside.1 inside.2
+    obtain ⟨value, point, size, header, canonical, words⟩ := all i inside.1 inside.2
     simp only [Array.getElem_zip, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
-      List.mem_range]
-    refine ⟨⟨⟨⟨value, point⟩, size⟩, header⟩, fun j below => ?_⟩
-    simp only [Public.shaped_word, Fq.ofWord?, canonical j below, ↓reduceIte]
-    rfl
+      List.mem_range, Array.all_eq_true_iff_forall_mem, Fq.ofWord?_isSome, Public.shaped_word]
+    exact ⟨⟨⟨⟨⟨value, point⟩, size⟩, header⟩, canonical⟩, words⟩
 
 /-- The group `g` of a statement with three groups in the shape of a root. -/
 theorem shaped_group {pub : Public} {B : Batch (Fin 3)} (root : pub.root = rootGroups B)

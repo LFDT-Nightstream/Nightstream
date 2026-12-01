@@ -1,6 +1,7 @@
 import tests.AxiomAudit
 import tests.AxiomsAkitaStage3
 import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalGame
+import NightstreamFPrime.Spec.Compression.Akita.Key20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
 import NightstreamFPrime.Spec.Compression.Akita.Replay.FinalKey30
 

@@ -84,6 +84,11 @@ theorem ofWord?_canonical {word : UInt64} {a : Fq} (decoded : ofWord? word = som
     exact ⟨rfl, by assumption⟩
   · cases decoded
 
+theorem ofWord?_isSome {word : UInt64} :
+    (ofWord? word).isSome = true ↔ word.toNat < fieldModulus := by
+  unfold ofWord?
+  split <;> simp_all
+
 end Fq
 
 /-- An element `c0 + c1·u` of `E`. -/

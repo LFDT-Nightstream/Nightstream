@@ -4,6 +4,7 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.WeightPackingBatch
 import NightstreamFPrime.Spec.Compression.Akita.Replay.WeightPackingBatchFold
 import NightstreamFPrime.Spec.Compression.Akita.Replay.WeightPackingBatchOffload
 import NightstreamFPrime.Spec.Compression.Akita.Key30
+import NightstreamFPrime.Spec.Compression.Akita.Key20
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
 import NightstreamFPrime.Spec.Compression.Akita.Replay.FusedJoin
 

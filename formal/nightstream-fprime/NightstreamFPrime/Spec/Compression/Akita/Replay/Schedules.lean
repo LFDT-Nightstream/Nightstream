@@ -2,12 +2,11 @@ import NightstreamFPrime.Spec.Compression.Akita.Replay.Rows
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Stage3Weight
 import NightstreamFPrime.Spec.Compression.Akita.CommonOpening
 import NightstreamFPrime.Spec.Compression.Akita.Key30Opening
-import NightstreamFPrime.Spec.Compression.Akita.Key20
 
-/-! The layouts of the replay for the rows of `key20.aks` and `key30.aks`, from the Lean numbers
-of `Key20.lean`, `Common.lean`, `Key30.lean`, `Rows.lean` and the families of `Key20.lean` and
-`Key30Opening.lean`, which `tests/AkitaSchedules.lean` compares with the files. Each count of a
-message is the count of the pinned code (Akita revision `d50f700`):
+/-! The layouts of the replay for the rows of `key30.aks`, from the Lean numbers of `Common.lean`,
+`Key30.lean`, `Rows.lean` and the families of `Key30Opening.lean`, which
+`tests/AkitaSchedules.lean` compares with the file. `Akita/Key20.lean` has the layout of the test
+key. Each count of a message is the count of the pinned code (Akita revision `d50f700`):
 
 - the opening payload of a level is the image of `D` after its compression maps, `deg·rank` of
   the second map, or the `openRank` ring elements of degree `openDegree` without them;
@@ -20,13 +19,13 @@ message is the count of the pinned code (Akita revision `d50f700`):
   variables of the level before (`canonical_extension_opening_reduction_shape`, split 1);
 - the rows of the relation of a level (`relation` of `Replay/Rows.lean`) have the ranks and the
   degrees of the shapes of the level, with the groups in the order `groupOrder` of the
-  specification (`RowBatch.lean`): the last group first. `layout20With` and `layout30With` take
-  the order as an argument, for the test of another order.
+  specification (`RowBatch.lean`): the last group first. `layout30With` takes the order as an
+  argument, for the test of another order.
 
-The schedule files hold the most bytes of the payload of `z` and the code computes it from a
-cap that Lean does not have, so `layout20` and `layout30` take it as `zMax`, and the Rice
-parameter of the payload as `rice`. The terminal has the shape `Common.terminal`
-(`Key30.terminal`) and the cap `normTerminal.limit`. -/
+The schedule file holds the most bytes of the payload of `z` and the code computes it from a
+cap that Lean does not have, so `layout30` takes it as `zMax`, and the Rice parameter of the
+payload as `rice`. The terminal has the shape `Key30.terminal` and the cap
+`normTerminal.limit`. -/
 
 set_option autoImplicit false
 
@@ -162,19 +161,6 @@ def ofLevel (L : Common.Level) (R : Level) (pair : ℕ × ℕ) (norm : Option Co
 
 def rowLevel (row : Row) (i : ℕ) : Level := row.levels.getD i ⟨[], false, .quotientFree, 0, 0, 0⟩
 
-def layout20With (order : ∀ n, Equiv.Perm (Fin n)) (zMax rice : ℕ) : Layout :=
-  open Key20 Common in
-  let R := rowLevel Akita.key20
-  assemble [ofBatch (order 3) root (R 0) (family 0) rootVars rootBatch (root.shape 0).openingBase true
-        quotientDigits,
-      ofLevel level₁ (R 1) (family 1 0) (digits := quotientDigits), ofLevel level₂ (R 2) (family 2 0),
-      ofLevel level₃ (R 3) (family 3 0) norm₃, ofLevel level₄ (R 4) (family 4 0) norm₄,
-      ofLevel level₅ (R 5) (family 5 0) norm₅]
-    0 terminal (family 6 0) normTerminal.limit zMax rice
-
-/-- The layout of `key20.aks`. -/
-def layout20 (zMax rice : ℕ) : Layout := layout20With groupOrder zMax rice
-
 def layout30With (order : ∀ n, Equiv.Perm (Fin n)) (r : Key30.Row) (zMax rice : ℕ) : Layout :=
   open Key30 in
   let R := rowLevel (if r.vars = 27 then Akita.key30W27 else Akita.key30W26)
@@ -206,11 +192,5 @@ theorem layout30_relations (r : Key30.Row) (zMax rice : ℕ) :
         levelRelation (Key30.level₂ r), levelRelation (Key30.level₃ r), levelRelation Key30.level₄,
         levelRelation Key30.level₅, levelRelation Key30.level₆] :=
   rfl
-
-/-- The group of level 1 of `layout20`: 28 blocks, the subring of degree 64 in `A` of degree
-1024, the family `(31, 10)`, no filter. -/
-abbrev level₁Group : FoldGroup :=
-  ⟨Key20.level₁.shape.blocks, Key20.level₁.shape.innerDegree,
-    Key20.level₁.opening.carrierDegree, 31, 10, false⟩
 
 end NightstreamFPrime.Spec.Compression.Akita.Replay

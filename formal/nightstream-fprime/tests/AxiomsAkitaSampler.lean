@@ -1,7 +1,7 @@
 import tests.AxiomAudit
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SamplerSigns
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SamplerStage
-import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
+import NightstreamFPrime.Spec.Compression.Akita.Key20
 
 /-! Axiom audits for the fold challenge sampler of the replay (`Replay/Sampler.lean`,
 `Replay/SamplerRank.lean`, `Replay/SamplerFamily.lean`, `Replay/SamplerDraw.lean`,
@@ -11,7 +11,7 @@ definitions of the sampler, the rank decoder against
 decoder of one candidate, the decoder of one slot against `Extract.slotChance`, the stream of one
 group, the embedding of a packing group, the image and the count of the decoder of one slot,
 the stage `fold_challenges`, the sign flips, and the group `level₁Group` of level 1 of `layout20`
-(`Replay/Schedules.lean`). -/
+(`Akita/Key20.lean`). -/
 
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.FoldGroup.rankBits
 #audit_axioms NightstreamFPrime.Spec.Compression.Akita.Replay.FoldGroup.candidateBits_eq

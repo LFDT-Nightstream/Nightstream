@@ -108,11 +108,12 @@ def complete (facts : Facts application ajtai) (identity : List F) (relations : 
 
 /-- The setup of the final verifier with the Ajtai key, the keys of a package identity, the rows
 `rows`, the 524288 key blocks of `crates/ns-compress/artifacts/key30.aks`, and the security
-minimum. -/
+minimum. The zeros of the opening point of `V` come from the layout of the claims
+(`FinalCommon.laidSetup`), which replaces the field `zeros`. -/
 def setup (mode : Mode) (ajtai : Ajtai) (identity : List F) (relations : Fin 2 → Relation)
-    (rows : ℕ → Compression.Verifier.Factored F) (zeros minimum : ℕ) :
+    (rows : ℕ → Compression.Verifier.Factored F) (minimum : ℕ) :
     Setup mode StepRelation.keyWidth StepRelation.keyPublicFits :=
-  ⟨ajtai, keys identity relations, rows, 524288, zeros, minimum⟩
+  ⟨ajtai, keys identity relations, rows, 524288, 0, minimum⟩
 
 /-- `Verifier::verify` (SPEC.md Algorithm 6) at the shipped packages of the reference
 application: the probability that the verifier accepts a statement that no valid run of the
@@ -162,7 +163,7 @@ with at most `queries` queries to the oracle, the probability of a false history
 theorem verify_final_sound {mode : Mode} (facts : Facts program ajtai) (identity : List F)
     (relations : Fin 2 → Relation) (lightKey : relations 0 = lightRelation facts)
     (refreshKey : relations 1 = refreshRelation facts)
-    (setupRows : ℕ → Compression.Verifier.Factored F) (zeros minimum : ℕ)
+    (setupRows : ℕ → Compression.Verifier.Factored F) (minimum : ℕ)
     (control : AppState → AppWitness → Fin 2)
     {Wire Coord : Type} {total : ℕ} (read : Compression.Akita.Extract.Reader Wire)
     (head : Wire → FinalAkita.First StepRelation.keyWidth StepRelation.keyPublicFits)
@@ -191,37 +192,36 @@ theorem verify_final_sound {mode : Mode} (facts : Facts program ajtai) (identity
         (complete facts identity relations lightKey refreshKey) circuit).matrices)
     (coords : 40 ≤ Fintype.card Coord)
     (drawn : ∀ index, (family index).Drawn
-      (setup mode ajtai identity relations setupRows zeros minimum)
+      (setup mode ajtai identity relations setupRows minimum)
       (complete facts identity relations lightKey refreshKey).packageWidth program.step control
       read head (shared index))
     {queries : ℕ} (bounded : prover.QueryBound queries) (positive : 0 < budget)
     (admitted : StageAdmitted (Stage.start (walkAdversary (FinalKey30.adversary
-      (setup mode ajtai identity relations setupRows zeros minimum)
+      (setup mode ajtai identity relations setupRows minimum)
       (complete facts identity relations lightKey refreshKey).packageWidth program.step control
       read head kind family shared prover budget))))
     (depth : ℕ)
     (depthBound : ∀ table, FinalKey30.finalAccepts
-        (setup mode ajtai identity relations setupRows zeros minimum)
+        (setup mode ajtai identity relations setupRows minimum)
         (complete facts identity relations lightKey refreshKey).packageWidth program.step
         control read head kind family shared (FinalCommon.played prover table) →
       (head (FinalCommon.played prover table).first).statement.iteration ≤ depth) :
-    ((FinalKey30.adversary (setup mode ajtai identity relations setupRows zeros minimum)
+    ((FinalKey30.adversary (setup mode ajtai identity relations setupRows minimum)
         (complete facts identity relations lightKey refreshKey).packageWidth program.step
         control read head kind family shared prover budget).tape.toOuterMeasure {sample |
-          FinalKey30.FalseHistory (setup mode ajtai identity relations setupRows zeros minimum)
+          FinalKey30.FalseHistory (setup mode ajtai identity relations setupRows minimum)
             (complete facts identity relations lightKey refreshKey).packageWidth program.step
             control read head kind family shared prover program sample.1}).toReal ≤
-      FinalKey30.shapesBound (setup mode ajtai identity relations setupRows zeros minimum)
+      FinalKey30.shapesBound (setup mode ajtai identity relations setupRows minimum)
           (complete facts identity relations lightKey refreshKey).packageWidth program.step
           control read head family shared prover queries budget +
         walkBound ajtai (keys identity relations)
           (exports facts identity relations lightKey refreshKey) assumption closed
-          (FinalKey30.adversary (setup mode ajtai identity relations setupRows zeros minimum)
+          (FinalKey30.adversary (setup mode ajtai identity relations setupRows minimum)
             (complete facts identity relations lightKey refreshKey).packageWidth program.step
             control read head kind family shared prover budget)
           admitted depth :=
-  FinalKey30.history_sound_drawn (setup := setup mode ajtai identity relations setupRows zeros
-      minimum)
+  FinalKey30.history_sound_drawn (setup := setup mode ajtai identity relations setupRows minimum)
     (exports := exports facts identity relations lightKey refreshKey) (assumption := assumption)
     (closed := closed) (complete := complete facts identity relations lightKey refreshKey)
     (rows := rows) (keysShaped := CircuitKeyDigest.keys_shaped identity relations) (blocks := rfl)

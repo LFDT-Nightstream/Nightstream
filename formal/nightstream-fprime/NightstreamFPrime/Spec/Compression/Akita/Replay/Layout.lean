@@ -313,15 +313,19 @@ def Public.withDigest (pub : Public) (digest : ByteArray → ByteArray) : Public
 `PreparedSubringCoefficientPackingPoint::new`; `fold/root.rs`, `verify_root`): the count of the
 groups is that of the schedule row, each group has one value, a point of the length of its
 variables, and a commitment that is the profile header of the row and then the canonical
-coefficients of its rows. -/
+coefficients of its rows. The words of the points and of the values are canonical: in the code
+this is the invariant of the types `neo_math::Fq` and `Fp64` (`ns-compress` `akita.rs`,
+`extension`; `akita-transcript` `proof_stream.rs`, `ExtensionAtom`). -/
 def Public.shaped (pub : Public) : Bool :=
   pub.groups.size = pub.root.size &&
     (pub.groups.zip pub.root).all fun (g, r) =>
       g.value.size = 1 && g.point.size = r.vars &&
         g.commitment.size = r.header.size + 8 * r.rows &&
         (g.commitment.extract 0 r.header.size).data = r.header.data &&
-        (List.range r.rows).all fun j =>
-          (Fq.ofWord? (word g.commitment (r.header.size + 8 * j))).isSome
+        ((List.range r.rows).all fun j =>
+          (Fq.ofWord? (word g.commitment (r.header.size + 8 * j))).isSome) &&
+        (g.point ++ g.value).all fun e =>
+          (Fq.ofWord? e.c0.word).isSome && (Fq.ofWord? e.c1.word).isSome
 where
   word (bytes : ByteArray) (at_ : ℕ) : UInt64 :=
     (List.range 8).foldr (fun i acc => (acc <<< 8) ||| (bytes.get! (at_ + i)).toUInt64) 0

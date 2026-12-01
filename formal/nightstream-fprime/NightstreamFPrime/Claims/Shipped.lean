@@ -81,9 +81,10 @@ blocks): `Claims.AkitaKey30.key30_history_sound` at this configuration. For each
 most `queries` queries to the oracle whose accepted statements have at most `depth` steps, the
 probability of a false history is at most `FinalKey30.shapesBound` plus `IvcSecurity.walkBound`.
 The hypotheses on the Akita openings (`shared`, `drawn`, `coords`) are those of
-`Claims.AkitaKey30.key30_history_sound`. The verifier keys are those of the honest
-preprocessing: the key commitment and the commitment of the setup prefix are the outputs of the
-Lean commitment algorithm, and no result compares them with the bytes of
+`Claims.AkitaKey30.key30_history_sound`. The zeros of the opening point of `V` come from the layout
+of the claims (`FinalCommon.laidSetup`), and the claim has no parameter for them. The verifier keys
+are those of the honest preprocessing: the key commitment and the commitment of the setup prefix
+are the outputs of the Lean commitment algorithm, and no result compares them with the bytes of
 `crates/ns-compress/artifacts/key30.vk`. The bound is a Nightstream bound (`Claims.AkitaKey30`,
 Bounds) for the Lean verifier of the Akita opening, not for the pinned Akita verifier that Rust
 calls, so the entry point is open in `SPEC.md` section 9. -/
@@ -96,7 +97,6 @@ theorem verify_final_sound
     (lightKey : relations 0 = Shipped.lightRelation facts)
     (refreshKey : relations 1 = Shipped.refreshRelation facts)
     (setupRows : ℕ → Compression.Verifier.Factored F)
-    (zeros : ℕ)
     (minimum : ℕ)
     (control : AppState → AppWitness → Fin 2)
     {Wire : Type}
@@ -142,7 +142,7 @@ theorem verify_final_sound
           (Shipped.complete facts identity relations lightKey refreshKey) circuit).matrices)
     (coords : 40 ≤ Fintype.card Coord)
     (drawn : ∀ (index : ι),
-      FinalKey30.Opening.Drawn (Shipped.setup mode ajtai identity relations setupRows zeros minimum)
+      FinalKey30.Opening.Drawn (Shipped.setup mode ajtai identity relations setupRows minimum)
         (Shipped.complete facts identity relations lightKey refreshKey).packageWidth
         Shipped.program.step control read head (family index) (shared index))
     {queries : ℕ}
@@ -152,46 +152,46 @@ theorem verify_final_sound
         (HyperNova.ReverseStages.Stage.start
           (IvcSecurity.walkAdversary
             (FinalKey30.adversary
-              (Shipped.setup mode ajtai identity relations setupRows zeros minimum)
+              (Shipped.setup mode ajtai identity relations setupRows minimum)
               (Shipped.complete facts identity relations lightKey refreshKey).packageWidth
               Shipped.program.step control read head kind family shared prover budget))))
     (depth : ℕ)
     (depthBound : ∀ (table : Compression.Akita.Extract.Address Wire total → Option Coord → Compression.Akita.Replay.CodeSlot K),
         FinalKey30.finalAccepts
-            (Shipped.setup mode ajtai identity relations setupRows zeros minimum)
+            (Shipped.setup mode ajtai identity relations setupRows minimum)
             (Shipped.complete facts identity relations lightKey refreshKey).packageWidth
             Shipped.program.step control read head kind family shared
             (FinalCommon.played prover table) →
           (head (FinalCommon.played prover table).first).statement.iteration ≤ depth) :
     ENNReal.toReal
         (((FinalKey30.adversary
-              (Shipped.setup mode ajtai identity relations setupRows zeros minimum)
+              (Shipped.setup mode ajtai identity relations setupRows minimum)
               (Shipped.complete facts identity relations lightKey refreshKey).packageWidth
               Shipped.program.step control read head kind family shared prover
               budget).tape.toOuterMeasure :
             Set (FinalKey30.adversary
-              (Shipped.setup mode ajtai identity relations setupRows zeros minimum)
+              (Shipped.setup mode ajtai identity relations setupRows minimum)
               (Shipped.complete facts identity relations lightKey refreshKey).packageWidth
               Shipped.program.step control read head kind family shared prover budget).Tape →
               ENNReal)
           {sample |
             FinalKey30.FalseHistory
-              (Shipped.setup mode ajtai identity relations setupRows zeros minimum)
+              (Shipped.setup mode ajtai identity relations setupRows minimum)
               (Shipped.complete facts identity relations lightKey refreshKey).packageWidth
               Shipped.program.step control read head kind family shared prover Shipped.program
               sample.1}) ≤
-      FinalKey30.shapesBound (Shipped.setup mode ajtai identity relations setupRows zeros minimum)
+      FinalKey30.shapesBound (Shipped.setup mode ajtai identity relations setupRows minimum)
           (Shipped.complete facts identity relations lightKey refreshKey).packageWidth
           Shipped.program.step control read head family shared prover queries budget +
         IvcSecurity.walkBound ajtai (Shipped.keys identity relations)
           (Shipped.exports facts identity relations lightKey refreshKey) assumption closed
           (FinalKey30.adversary
-            (Shipped.setup mode ajtai identity relations setupRows zeros minimum)
+            (Shipped.setup mode ajtai identity relations setupRows minimum)
             (Shipped.complete facts identity relations lightKey refreshKey).packageWidth
             Shipped.program.step control read head kind family shared prover budget)
           admitted depth :=
   @Export.BoundedDepth.Shipped.verify_final_sound ajtai mode facts identity relations lightKey
-    refreshKey setupRows zeros minimum control Wire Coord total read head fintypeCoord
+    refreshKey setupRows minimum control Wire Coord total read head fintypeCoord
     decidableEqCoord nonemptyCoord ι fintypeι kind family shared prover finiteWire budget Admitted
     StageAdmitted Efficient error assumption closed rows coords drawn queries bounded positive
     admitted depth depthBound

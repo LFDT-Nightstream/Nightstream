@@ -19,3 +19,10 @@ pub use neo_application::{
 pub use neo_application::{AuxiliaryAssignmentError, AuxiliaryBuilder, AuxiliaryLayout, LinearExpression};
 
 pub use neo_application::{plan_ordered_memory_slots, MemoryActivationFacts, MemorySlotPlan};
+
+/// Returns the relative filename and source text for each generated Lean module.
+/// Pass the module name alone, for example `StarstreamCircuit`.
+/// The root module defines `circuit`. Logical memory IDs are zero-based catalog positions.
+/// Supply stable display names for constraint owners and memory IDs.
+pub use neo_application::export_lean;
+pub use neo_application::LeanExportError;

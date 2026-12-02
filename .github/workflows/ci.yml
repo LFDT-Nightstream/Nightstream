@@ -152,3 +152,9 @@ jobs:
 
     - name: Run the Lean gates
       run: bash formal/nightstream-fprime/scripts/validate.sh all
+
+    - name: Install Rust for the Lean export test
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Compile the Rust-generated circuit in Lean
+      run: cargo test --locked --release -p neo-application --test lean_export lean_compiles_exported_circuit -- --ignored --exact

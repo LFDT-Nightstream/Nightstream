@@ -1,3 +1,4 @@
+import NightstreamFPrime.Application
 import NightstreamFPrime.Spec
 import NightstreamFPrime.Spec.Nebula
 import NightstreamFPrime.Spec.Compression

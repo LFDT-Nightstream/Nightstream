@@ -5,6 +5,7 @@ mod columns;
 mod continuity;
 pub mod event_commitment;
 mod gadgets;
+mod lean;
 mod memory;
 mod memory_check;
 mod memory_routing;
@@ -27,6 +28,7 @@ pub use continuity::{
 };
 pub use event_commitment::{EventCommitment, EVENT_COMMITMENT_AUX_COLUMNS};
 pub use gadgets::{ConditionalSelect, GadgetDescriptor, GadgetOccurrence, Pow7, ZeroTest};
+pub use lean::{export_lean, LeanExportError};
 pub use memory::{
     MemoryCatalog, MemoryCatalogError, MemoryKind, MemoryPortActivation, MemoryPortKind, MemoryPortSpec, MemorySpec,
 };

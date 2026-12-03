@@ -1180,7 +1180,10 @@ fn stack_replacements_bind_prior_values_in_nebula() {
                 assert_eq!(inputs[step].z[column], traced.rows[index][prior]);
                 inputs[step].z[column] += F::ONE;
                 let (_, mut run) = setup.run(&app, traced);
-                assert!(run.segment(&inputs).is_err(), "RMW must check both prior limbs");
+                assert!(
+                    run.segment(&inputs).is_err(),
+                    "RMW must check both prior limbs: rows={rows}, row={index}, column={prior}"
+                );
             }
         }
     }

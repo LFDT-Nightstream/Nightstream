@@ -29,8 +29,22 @@ pub fn preload_from_program_artifacts(artifacts: &WasmProgramArtifacts) -> WasmM
         preload.insert(
             WasmMemoryId::ProgramHeader,
             vec![pc],
-            entry.opcode_code + ((kind as u32) << 16),
+            entry.opcode_code
+                + ((kind as u32) << 16)
+                + entry.binary_operands.map_or(0, |descriptor| {
+                    assert!(crate::binary_routing::supports(
+                        opcode_info_from_code(entry.opcode_code as u16).opcode
+                    ));
+                    descriptor.header_bits().expect("valid binary operands")
+                }),
         );
+        if let Some(descriptor) = entry.binary_operands {
+            preload.insert(
+                WasmMemoryId::ProgramBinaryOperands,
+                vec![pc],
+                descriptor.packed().expect("valid binary operands"),
+            );
+        }
         let opcode = opcode_info_from_code(entry.opcode_code as u16).opcode;
         use crate::isa::WasmOpcode as Op;
         for (reads, memory, value) in [

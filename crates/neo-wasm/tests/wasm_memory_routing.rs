@@ -18,8 +18,8 @@ fn slot_plan_is_deterministic_and_covers_every_logical_port_once() {
     assert_eq!(ports, (0..plan.logical_ports).collect::<Vec<_>>());
     assert!(plan.slots.iter().all(|slot| !slot.is_empty()));
     let max_load = plan.support_loads.values().copied().max().unwrap();
-    assert_eq!((plan.logical_ports, plan.slots.len(), max_load), (89, 8, 12));
-    assert_eq!(plan.gate_exclusions.len(), 29);
+    assert_eq!((plan.logical_ports, plan.slots.len(), max_load), (96, 8, 12));
+    assert_eq!(plan.gate_exclusions.len(), 40);
     assert!(plan.slots.len() < plan.logical_ports);
     assert_eq!(
         plan.ports_without_support, 0,
@@ -112,6 +112,10 @@ fn enforced_supports() -> BTreeMap<usize, BTreeSet<usize>> {
             .collect();
         supports.insert(*gate, atoms);
     }
+    for selector in [COL_SEL_I32_ADD, COL_SEL_I32_AND, COL_SEL_I32_OR, COL_SEL_I32_XOR] {
+        atoms.remove(&selector);
+    }
+    atoms.extend([COL_BINARY_NORMAL, COL_BINARY_MEMORY_B, COL_BINARY_IMMEDIATE]);
     assert!(supports.values().all(|support| support.is_subset(&atoms)));
     supports.extend(atoms.into_iter().map(|atom| (atom, BTreeSet::from([atom]))));
     supports

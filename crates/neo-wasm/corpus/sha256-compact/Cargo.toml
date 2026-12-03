@@ -1,0 +1,24 @@
+[package]
+name = "sha256-compact-corpus"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata.corpus]
+wasm-sha256 = "491e25e2e6d876597690632c95da48a21c2ff3b0f4b2d1bfdaf31d9097b35a70"
+
+[workspace]
+
+[lib]
+path = "source.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+sha2 = { version = "=0.10.9", default-features = false, features = ["force-soft-compact"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

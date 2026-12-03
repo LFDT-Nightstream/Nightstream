@@ -1,0 +1,54 @@
+Compact SHA-256 of exactly 32 runtime input bytes
+
+Artifact: ../sha256-compact.wasm
+Source: source.rs, with the adjacent Cargo.toml and Cargo.lock.
+Library: RustCrypto sha2 0.10.9, default features disabled, with its existing
+force-soft-compact backend. Dependency license texts are provided by Cargo in its registry cache.
+Upstream: https://github.com/RustCrypto/hashes/tree/sha2-v0.10.9/sha2
+License: MIT OR Apache-2.0 for the library.
+Compiler: rustc 1.97.1 (8bab26f4f 2026-07-14).
+Target: wasm32-unknown-unknown, target-cpu=mvp.
+
+The sha256 export takes eight i32 arguments, which supply 32 bytes in
+little-endian word order. The result points
+to 32 digest bytes. The output is aligned to four bytes for the host-event
+MemoryRead32 slots. Each call overwrites the previous output.
+
+The library backend uses a loop over the 64 rounds. The guest supplies
+small byte-loop memcpy and memset functions in place of the general
+compiler-builtins implementations. Volatile byte accesses prevent LLVM
+from replacing these loops with calls back to the same memory helpers.
+memcpy requires non-overlapping ranges, as its standard interface does.
+There is no allocator, WASI, import, or host hash call. The padding is
+standard SHA-256 padding; this is not a domain-separated Merkle leaf.
+
+Only the wrapper source, manifests, lockfile, and provenance are tracked.
+No third-party implementation source or generated WASM is distributed here.
+Cargo fetches the dependencies, including their license texts. If you
+redistribute generated WAT or WASM, include the required dependency notices.
+Upstream license: https://github.com/RustCrypto/hashes/blob/sha2-v0.10.9/sha2/LICENSE-MIT
+
+Prerequisites: Python 3.11+ and Rust 1.97 with the wasm32-unknown-unknown target.
+Install the Rust target if needed:
+  rustup target add wasm32-unknown-unknown --toolchain 1.97
+
+From the repository root, generate the guest:
+  python3 crates/neo-wasm/corpus/regenerate.py
+The generator uses locked dependencies, the MVP instruction set, LTO, one
+codegen unit, stripped output, and a 1,024-byte stack. Generated WASM stays
+local and is ignored by Git. Normal builds do not regenerate it.
+The generator checks the SHA-256 of the WASM binary bytes against
+package.metadata.corpus.wasm-sha256 in Cargo.toml before replacing the local
+file. A mismatch stops generation. Use the compiler version above
+to reproduce the baseline. Review intended output changes before updating
+the pinned hash. This check detects output changes; it does not make the
+build environment reproducible.
+
+Optional: if wasm2wat is installed, inspect the instructions with:
+  wasm2wat crates/neo-wasm/corpus/sha256-compact.wasm
+This tool is not needed for generation or execution.
+
+Reference digests for 32-byte inputs (computed with Python hashlib.sha256):
+  Zero bytes:       66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925
+  Bytes 0 to 31:    630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd
+  All bytes 0xff:   af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051

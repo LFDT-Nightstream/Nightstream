@@ -32,6 +32,7 @@ pub enum WasmMemoryId {
     /// Table of the second immediate of an instruction that has two.
     ProgramImmediateHi,
     ProgramLocalIndex,
+    ProgramBinaryOperands,
     ProgramMemoryOffset,
     ProgramHeader,
     ProgramBrTableLen,
@@ -49,7 +50,8 @@ impl WasmMemoryId {
     /// memory. Each other memory is its own table.
     pub const fn table(self) -> Self {
         match self {
-            Self::ProgramLocalIndex
+            Self::ProgramBinaryOperands
+            | Self::ProgramLocalIndex
             | Self::ProgramGlobalIndex
             | Self::ProgramTableDescriptor
             | Self::ProgramMemoryOffset
@@ -93,6 +95,7 @@ impl WasmMemoryId {
             Self::ProgramI64ConstValueLo => "program_i64_const_value_lo",
             Self::ProgramImmediate => "program_immediate",
             Self::ProgramImmediateHi => "program_immediate_hi",
+            Self::ProgramBinaryOperands => "program_binary_operands",
             Self::ProgramLocalIndex => "program_local_index",
             Self::ProgramMemoryOffset => "program_memory_offset",
             Self::ProgramHeader => "program_header",

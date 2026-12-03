@@ -330,6 +330,7 @@ pub(crate) fn activation_supports() -> BTreeMap<usize, BTreeSet<usize>> {
             .copied()
             .collect(),
     );
+    crate::binary_routing::extend_supports(&mut supports);
     supports
 }
 
@@ -441,5 +442,6 @@ pub(crate) fn gate_exclusions() -> Vec<(usize, usize)> {
             .collect();
         pairs.extend(extra);
     }
+    crate::binary_routing::extend_exclusions(&mut pairs);
     pairs
 }

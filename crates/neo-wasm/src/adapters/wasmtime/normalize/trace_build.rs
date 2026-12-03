@@ -75,6 +75,7 @@ pub(super) fn build_trace(
     host_events: Option<(&HostEventBindings, &super::super::WasmProgramTables)>,
     initial_comm_chain: CommChainState,
     linear_memory: Option<LinearMemoryImage>,
+    lowering: Option<&super::super::binary_lowering::BinaryLoweringPlan>,
 ) -> Result<Vec<WasmVmStep>, WasmBuildError> {
     let mut supported = Vec::new();
     for row in rows {
@@ -82,6 +83,11 @@ pub(super) fn build_trace(
             split_indirect_call(normalized, &mut supported);
         }
     }
+    let supported = if let Some(plan) = lowering {
+        super::binary_lowering::lower(supported, plan)?
+    } else {
+        supported
+    };
     let import_free_bindings;
     let (bindings, program) = match host_events {
         Some((bindings, program)) => (bindings, Some(program)),
@@ -162,9 +168,15 @@ pub(super) fn build_trace(
             .stack_writes_override
             .unwrap_or(current.info.stack_writes);
         let sp_before = stack_base + current.operand_stack.len() as u64;
-        let expected_sp_after = sp_before
-            .saturating_sub(u64::from(stack_reads))
-            .saturating_add(u64::from(stack_writes));
+        let expected_sp_after = if let Some(descriptor) = current.binary_operands {
+            sp_before
+                .checked_add_signed(i64::from(descriptor.stack_delta))
+                .ok_or_else(|| WasmBuildError::Trace("explicit add stack pointer overflow".into()))?
+        } else {
+            sp_before
+                .saturating_sub(u64::from(stack_reads))
+                .saturating_add(u64::from(stack_writes))
+        };
         let is_call_row = matches!(
             current.opcode,
             WasmOpcode::Call | WasmOpcode::CallIndirect | WasmOpcode::ReturnCall | WasmOpcode::ReturnCallIndirect
@@ -199,7 +211,16 @@ pub(super) fn build_trace(
             read_lane(&current.operand_stack, sp_before, stack_reads, lane)
                 .map(|read: StackValueAccess| read.with_optional_hi(stack_read_hi(lane)))
         };
-        let (stack_read0, stack_read1, stack_read2) = (lane_read(0), lane_read(1), lane_read(2));
+        let (stack_read0, stack_read1, stack_read2) = if let Some(descriptor) = current.binary_operands {
+            let [a, b] = current.binary_values.expect("lowered binary operands");
+            (
+                Some(StackValueAccess::new(2 * (fbp + u64::from(descriptor.source_a)), a)),
+                (!descriptor.immediate).then(|| StackValueAccess::new(2 * (fbp + u64::from(descriptor.source_b)), b)),
+                None,
+            )
+        } else {
+            (lane_read(0), lane_read(1), lane_read(2))
+        };
         let div_zero_trap = current.opcode.traps_on_zero_divisor()
             && stack_read1.is_some_and(|lane| lane.value_lo == 0 && lane.value_hi.unwrap_or(0) == 0);
         let (min_lo, min_hi) = if current.wide_values_enabled {
@@ -222,7 +243,19 @@ pub(super) fn build_trace(
                 || call_indirect_traps(current.table_value, current.expected_type_id, current.function_type_id));
         let table_oob = matches!(current.opcode, WasmOpcode::TableGet | WasmOpcode::TableSet)
             && table_index_oob(current.table_index, current.table_size);
-        let stack_write0 = if div_trap || mem_oob || ci_trap || (table_oob && current.opcode == WasmOpcode::TableGet) {
+        let stack_write0 = if let Some(descriptor) = current.binary_operands {
+            let [a, b] = current.binary_values.expect("lowered binary operands");
+            Some(StackValueAccess::new(
+                2 * (fbp + u64::from(descriptor.destination)),
+                match current.opcode {
+                    WasmOpcode::I32Add => a.wrapping_add(b),
+                    WasmOpcode::I32And => a & b,
+                    WasmOpcode::I32Or => a | b,
+                    WasmOpcode::I32Xor => a ^ b,
+                    _ => return Err(WasmBuildError::Trace("unsupported explicit binary opcode".into())),
+                },
+            ))
+        } else if div_trap || mem_oob || ci_trap || (table_oob && current.opcode == WasmOpcode::TableGet) {
             let addr = sp_after.saturating_sub(1).saturating_mul(2);
             let hi = current.wide_values_enabled.then_some(0);
             Some(StackValueAccess::new(addr, 0).with_optional_hi(hi))
@@ -705,6 +738,7 @@ pub(super) fn build_trace(
         let zero_before = local_zero_state;
         let program_cycle = out.len() as u64;
         out.push(WasmVmStep {
+            binary_operands: current.binary_operands,
             cycle: program_cycle,
             row_kind: WasmRowKind::Program,
             state_before: WasmStepState {

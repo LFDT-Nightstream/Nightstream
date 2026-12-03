@@ -208,6 +208,7 @@ pub fn build_wasm_relation() -> Result<ApplicationRelation<WasmConstraintScope>,
         );
     });
 
+    b.with_tag(always("binary operand routing"), crate::binary_routing::constrain);
     stack_io::push_stack_io_constraints(&mut b);
     memory_pages::push_memory_pages_constraints(&mut b);
 
@@ -325,6 +326,10 @@ pub fn build_wasm_relation() -> Result<ApplicationRelation<WasmConstraintScope>,
             (crate::layout::COL_PROGRAM_HEADER, F::ONE),
             (COL_OPCODE_CODE, -F::ONE),
             (COL_PC_EDGE_KIND, -F::from_u64(65536)),
+            (crate::layout::COL_BINARY_EXPLICIT, -f_u64(1 << 18)),
+            (crate::layout::COL_BINARY_IMMEDIATE, -f_u64(1 << 19)),
+            (crate::layout::COL_BINARY_DELTA_BITS[0], -f_u64(1 << 20)),
+            (crate::layout::COL_BINARY_DELTA_BITS[1], -f_u64(1 << 21)),
         ]);
     });
     b.with_tag(always("host slot descriptor packing"), |b| {
@@ -362,6 +367,7 @@ pub fn build_wasm_relation() -> Result<ApplicationRelation<WasmConstraintScope>,
         (COL_SP_BEFORE, -F::ONE),
         (COL_STACK_READS, F::ONE),
         (COL_STACK_WRITES, -F::ONE),
+        (crate::layout::COL_BINARY_STACK_CORRECTION, -F::ONE),
         (super::layout::COL_FRAME_SP_DROP, F::ONE),
         (host_event_chain::gather_arg_read_kind_col(), -F::ONE),
         (host_event_chain::gather_memory_read_kind_col(), -F::ONE),
@@ -651,10 +657,13 @@ pub fn build_wasm_relation() -> Result<ApplicationRelation<WasmConstraintScope>,
         let rmw = super::layout::COL_STACK_RMW;
         b.push_linear_zero(
             std::iter::once((rmw, F::ONE)).chain(
-                WasmOpcode::supported()
-                    .into_iter()
-                    .filter(|op| op.uses_stack_rmw())
-                    .map(|op| (selector_col(op).unwrap(), -F::ONE)),
+                crate::binary_routing::ordinary_selectors(
+                    WasmOpcode::supported()
+                        .into_iter()
+                        .filter(|op| op.uses_stack_rmw()),
+                )
+                .into_iter()
+                .map(|col| (col, -F::ONE)),
             ),
         );
         for (separate, original) in super::layout::COL_STACK_SEPARATE.into_iter().zip([
@@ -781,8 +790,9 @@ fn push_select_constraints(b: &mut WasmTaggedR1csBuilder<'_>) {
 
 fn push_stack_read0_addr_sp_minus_2(b: &mut WasmTaggedR1csBuilder<'_>, ops: &[WasmOpcode]) {
     b.push_row(
-        ops.iter()
-            .map(|&op| (selector_col(op).expect("stack read0 sp-2 selector"), F::ONE)),
+        crate::binary_routing::ordinary_selectors(ops.iter().copied())
+            .into_iter()
+            .map(|col| (col, F::ONE)),
         [
             (COL_STACK_READ_ADDR_LO[0], F::ONE),
             (COL_SP_BEFORE, -f_u64(2)),
@@ -794,8 +804,9 @@ fn push_stack_read0_addr_sp_minus_2(b: &mut WasmTaggedR1csBuilder<'_>, ops: &[Wa
 
 fn push_stack_read1_addr_sp_minus_1(b: &mut WasmTaggedR1csBuilder<'_>, ops: &[WasmOpcode]) {
     b.push_row(
-        ops.iter()
-            .map(|&op| (selector_col(op).expect("stack read1 sp-1 selector"), F::ONE)),
+        crate::binary_routing::ordinary_selectors(ops.iter().copied())
+            .into_iter()
+            .map(|col| (col, F::ONE)),
         [
             (COL_STACK_READ_ADDR_LO[1], F::ONE),
             (COL_SP_BEFORE, -f_u64(2)),
@@ -807,8 +818,9 @@ fn push_stack_read1_addr_sp_minus_1(b: &mut WasmTaggedR1csBuilder<'_>, ops: &[Wa
 
 fn push_stack_write0_addr_sp_minus_2(b: &mut WasmTaggedR1csBuilder<'_>, ops: &[WasmOpcode]) {
     b.push_row(
-        ops.iter()
-            .map(|&op| (selector_col(op).expect("stack write0 sp-2 selector"), F::ONE)),
+        crate::binary_routing::ordinary_selectors(ops.iter().copied())
+            .into_iter()
+            .map(|col| (col, F::ONE)),
         [
             (COL_STACK_WRITE0_ADDR_LO, F::ONE),
             (COL_SP_BEFORE, -f_u64(2)),

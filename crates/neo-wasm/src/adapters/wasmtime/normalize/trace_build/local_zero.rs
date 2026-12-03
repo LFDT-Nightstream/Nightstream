@@ -13,6 +13,7 @@ pub(super) fn emit_local_zero_rows(
         after.local_zero.remaining -= 1;
         after.local_zero.active = after.local_zero.remaining != 0;
         out.push(WasmVmStep {
+            binary_operands: None,
             stack_writes_override: Some(1),
             stack_write0: Some(StackValueAccess::new(2 * state.sp, 0).with_optional_hi(Some(0))),
             ..ctx.row(out.len() as u64, WasmAuxOpcode::LocalZero, state, after)

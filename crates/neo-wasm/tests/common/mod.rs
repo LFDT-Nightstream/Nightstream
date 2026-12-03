@@ -200,6 +200,7 @@ pub fn step(
     let div_trap = div_zero_trap || div_overflow_trap;
     let trapped = matches!(opcode, WasmOpcode::Unreachable) || div_trap;
     WasmVmStep {
+        binary_operands: None,
         cycle,
         row_kind: WasmRowKind::Program,
         state_before: state(pc_before, sp_before, false),

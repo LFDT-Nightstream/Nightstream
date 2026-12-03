@@ -14,6 +14,7 @@ use wasmtime::{
     Config, DebugEvent, DebugHandler, Engine, FrameHandle, Func, Linker, Module, Store, StoreContextMut, Trap, Val,
 };
 
+mod binary_lowering;
 mod branch_stack;
 mod decode;
 mod entry_inputs;
@@ -29,6 +30,7 @@ use parse::{parse_first_component_core_module_artifacts, parse_wasm_artifacts};
 pub use registry::{WasmTraceSink, WasmtimeTraceRegistry, WasmtimeTraceState};
 use runtime_read::val_to_string;
 
+pub use binary_lowering::WasmRewrites;
 pub use normalize::{traces_from_wasmtime_steps, traces_from_wasmtime_steps_with_host_events};
 pub use parse::{WasmProgramArtifacts, WasmProgramDecodeEntry, WasmProgramTables};
 

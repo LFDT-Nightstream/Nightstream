@@ -80,8 +80,8 @@ fn explicit_add_constraint_and_port_measurement() {
         plan.logical_ports,
         plan.slots.len()
     );
-    assert_eq!(circuit.relation().r1cs().catalog().len(), 5068);
-    assert_eq!(circuit.relation().columns().column_count(), 4400);
+    assert_eq!(circuit.relation().r1cs().catalog().len(), 5077);
+    assert_eq!(circuit.relation().columns().column_count(), 4408);
     assert_eq!(plan.slots.len(), 8);
     assert_eq!(plan.logical_ports, 96);
     assert_eq!(plan.ports_without_support, 0);

@@ -473,3 +473,30 @@ fn mixed_bitwise_chain_uses_final_stack_offsets() {
         5,
     );
 }
+
+#[test]
+fn local_copy_preserves_self_alias_and_keeps_wide_values() {
+    for (ty, value, copies) in [("i32", "-15", 2), ("i64", "4294967297", 0)] {
+        let run = capture(&format!(
+            "(module (func (export \"main\") (result {ty}) (local {ty} {ty})
+            {ty}.const {value} local.set 0 local.get 0 local.set 0 local.get 0 local.set 1 local.get 1))"
+        ));
+        let mut artifacts = run
+            .artifacts()
+            .lower_with_rewrites(neo_wasm::WasmRewrites {
+                binary_operands: false,
+                local_copies: true,
+            })
+            .unwrap();
+        artifacts.host_event_bindings = HostEventBindings::import_free(1);
+        let trace = traces_from_wasmtime_steps_with_host_events(&run.steps, &artifacts, Default::default()).unwrap();
+        let original = traces_from_wasmtime_steps(&run.steps).unwrap();
+        assert_eq!(original.len() - trace.len(), copies);
+        assert_eq!(
+            original.last().unwrap().state_after.output,
+            trace.last().unwrap().state_after.output
+        );
+        common::sanity_check_trace(&trace, &artifacts);
+        common::ccs_check_trace(&trace);
+    }
+}

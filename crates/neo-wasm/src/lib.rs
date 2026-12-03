@@ -35,8 +35,8 @@ pub use adapters::wasmtime::{
     extract_first_component_core_program_artifacts, extract_wasm_program_artifacts, traces_from_wasmtime_component,
     traces_from_wasmtime_component_with_linker, traces_from_wasmtime_steps,
     traces_from_wasmtime_steps_with_host_events, traces_from_wasmtime_wasm_bytes, WasmProgramArtifacts,
-    WasmProgramDecodeEntry, WasmProgramTables, WasmTraceSink, WasmtimeTraceHandler, WasmtimeTraceMemoryAccess,
-    WasmtimeTraceRegistry, WasmtimeTraceRun, WasmtimeTraceState, WasmtimeTraceStep,
+    WasmProgramDecodeEntry, WasmProgramTables, WasmRewrites, WasmTraceSink, WasmtimeTraceHandler,
+    WasmtimeTraceMemoryAccess, WasmtimeTraceRegistry, WasmtimeTraceRun, WasmtimeTraceState, WasmtimeTraceStep,
 };
 pub use ccs::build_wasm_relation;
 pub use ccs::host_event_chain::write_turn_schedule_guard_witness;

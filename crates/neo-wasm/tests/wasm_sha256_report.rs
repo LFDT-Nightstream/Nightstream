@@ -24,7 +24,15 @@ fn sha256_compact_trace_report() {
 fn sha256_compact_lowered_binary_trace_report() {
     let expected = "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925";
     let (_, original) = sha256_corpus::capture(COMPACT_WASM, [0; 32], expected);
-    let (preload, trace) = sha256_corpus::capture_with_lowering(COMPACT_WASM, [0; 32], expected, true);
+    let (preload, trace) = sha256_corpus::capture_with_lowering(
+        COMPACT_WASM,
+        [0; 32],
+        expected,
+        neo_wasm::WasmRewrites {
+            binary_operands: true,
+            local_copies: false,
+        },
+    );
     assert!(trace.len() < original.len());
     let fused = trace
         .iter()
@@ -51,19 +59,7 @@ fn sha256_compact_lowered_binary_trace_report() {
     for (opcode, (explicit, removed)) in reductions {
         println!("{opcode}: {explicit} explicit rows, {removed} removed rows");
     }
-    let layout = neo_wasm::build_wasm_relation_layout();
-    let relation = neo_wasm::build_wasm_relation().unwrap();
-    let witnesses: Vec<_> = trace
-        .iter()
-        .map(|row| {
-            let witness = neo_wasm::build_witness_vector(row).unwrap();
-            relation.r1cs().check_rows(&witness).unwrap();
-            neo_wasm::audit_operation_witness(&witness).unwrap();
-            witness
-        })
-        .collect();
-    neo_application::check_continuity_rows(&layout.auxiliary.continuity, &witnesses).unwrap();
-    neo_wasm::sanity_check_memory_rows(layout, &witnesses, &preload).unwrap();
+    check_trace(&preload, &trace);
     let report = neo_wasm::trace_report::TraceReport::collect(&trace, 256);
     assert_eq!(
         report.adds.explicit_adds,
@@ -85,4 +81,43 @@ fn sha256_compact_lowered_binary_trace_report() {
     let output = directory.join("sha256-compact-lowered-binaries.html");
     std::fs::write(&output, report.html("SHA-256 compact · explicit binary operations")).unwrap();
     println!("Trace report: {}", output.display());
+}
+
+#[test]
+#[ignore = "Requires local SHA-256 corpus generation"]
+fn sha256_local_copy_comparison() {
+    for binary_operands in [false, true] {
+        for local_copies in [false, true] {
+            let options = neo_wasm::WasmRewrites {
+                binary_operands,
+                local_copies,
+            };
+            let (preload, trace) = sha256_corpus::capture_with_lowering(
+                COMPACT_WASM,
+                [0; 32],
+                "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
+                options,
+            );
+            println!("{options:?}: {} rows", trace.len());
+            if local_copies {
+                check_trace(&preload, &trace);
+            }
+        }
+    }
+}
+
+fn check_trace(preload: &neo_wasm::WasmMemoryPreload, trace: &[neo_wasm::WasmVmStep]) {
+    let layout = neo_wasm::build_wasm_relation_layout();
+    let relation = neo_wasm::build_wasm_relation().unwrap();
+    let witnesses: Vec<_> = trace
+        .iter()
+        .map(|row| {
+            let witness = neo_wasm::build_witness_vector(row).unwrap();
+            relation.r1cs().check_rows(&witness).unwrap();
+            neo_wasm::audit_operation_witness(&witness).unwrap();
+            witness
+        })
+        .collect();
+    neo_application::check_continuity_rows(&layout.auxiliary.continuity, &witnesses).unwrap();
+    neo_wasm::sanity_check_memory_rows(layout, &witnesses, preload).unwrap();
 }

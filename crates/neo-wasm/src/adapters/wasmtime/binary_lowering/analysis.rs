@@ -106,13 +106,19 @@ fn descriptor(choice: &Choice, stack: &[Value], locals: u64) -> Option<BinaryOpe
     Some(d)
 }
 
-pub(super) fn plan(instructions: &[&DecodedOpcode], locals: u64) -> Option<Vec<PlannedStep>> {
+pub(super) fn plan(
+    instructions: &[&DecodedOpcode],
+    locals: u64,
+    rewrites: super::WasmRewrites,
+    is_i32: impl Fn(u32) -> bool,
+) -> Option<Vec<PlannedStep>> {
     let mut stack: Vec<_> = (0..instructions.first()?.stack_height?)
         .map(Value::Entry)
         .collect();
     let mut versions = BTreeMap::<u32, usize>::new();
     let mut loaded_versions = BTreeMap::<usize, usize>::new();
     let mut before = Vec::new();
+    let mut copies = BTreeMap::new();
     let mut choices = BTreeMap::new();
     for (i, instruction) in instructions.iter().enumerate() {
         if stack.len() != instruction.stack_height? as usize {
@@ -121,7 +127,7 @@ pub(super) fn plan(instructions: &[&DecodedOpcode], locals: u64) -> Option<Vec<P
         before.push(stack.clone());
         let (op, immediate) = instruction.decoded?;
         let info = opcode_info_from_code(opcode_code(op));
-        if crate::binary_routing::supports(op) {
+        if rewrites.binary_operands && crate::binary_routing::supports(op) {
             let operands: [Value; 2] = stack.get(stack.len().checked_sub(2)?..)?.try_into().ok()?;
             let direct = operands.map(|value| {
                 let Value::Produced(producer) = value else { return None };
@@ -180,6 +186,23 @@ pub(super) fn plan(instructions: &[&DecodedOpcode], locals: u64) -> Option<Vec<P
                 choices.insert(i, choice);
             }
         }
+        if rewrites.local_copies && op == WasmOpcode::LocalSet && i > 0 {
+            if let Some((WasmOpcode::LocalGet, Some(src))) = instructions[i - 1].decoded {
+                let dst = immediate?;
+                if src < 1024 && dst < 1024 && is_i32(src) && is_i32(dst) {
+                    copies.insert(
+                        i,
+                        BinaryOperands {
+                            source_a: src as u16,
+                            source_b: 0,
+                            immediate: true,
+                            destination: dst as u16,
+                            stack_delta: 0,
+                        },
+                    );
+                }
+            }
+        }
         if op == WasmOpcode::LocalGet {
             loaded_versions.insert(i, versions.get(&immediate?).copied().unwrap_or(0));
         }
@@ -191,11 +214,11 @@ pub(super) fn plan(instructions: &[&DecodedOpcode], locals: u64) -> Option<Vec<P
             stack.push(Value::Produced(i));
         }
     }
-    if choices.is_empty() {
+    if choices.is_empty() && copies.is_empty() {
         return None;
     }
-    let mut removed = BTreeSet::new();
-    let mut elided = BTreeSet::new();
+    let mut removed: BTreeSet<_> = copies.keys().map(|&i| i - 1).collect();
+    let mut elided = removed.clone();
     for (&i, choice) in &choices {
         for source in choice.sources {
             if let Source::Local { producer, .. } | Source::Immediate { producer, .. } = source {
@@ -223,7 +246,10 @@ pub(super) fn plan(instructions: &[&DecodedOpcode], locals: u64) -> Option<Vec<P
                 descriptor: descriptor(choice, &final_stack, locals)?,
                 swap: choice.swap,
             }),
-            None => None,
+            None => copies.get(&i).map(|&descriptor| PlannedBinary {
+                descriptor,
+                swap: false,
+            }),
         };
         let (opcode, immediate) = instruction.decoded?;
         steps.push(PlannedStep {

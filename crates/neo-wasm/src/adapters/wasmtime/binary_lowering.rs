@@ -4,6 +4,13 @@ use super::parse::WasmProgramArtifacts;
 use crate::{binary_routing::BinaryOperands, WasmOpcode, WasmProgramError};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Static rewrites used to build the ROM and its matching trace plan.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WasmRewrites {
+    pub binary_operands: bool,
+    pub local_copies: bool,
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct PlannedBinary {
     pub descriptor: BinaryOperands,
@@ -45,6 +52,14 @@ impl WasmProgramArtifacts {
     /// `traces_from_wasmtime_steps_with_host_events` on the original captured steps.
     /// This pass depends only on the parsed program, not on its execution.
     pub fn lower_explicit_binaries(&self) -> Result<Self, WasmProgramError> {
+        self.lower_with_rewrites(WasmRewrites {
+            binary_operands: true,
+            local_copies: false,
+        })
+    }
+
+    /// Apply the selected rewrites to the original program.
+    pub fn lower_with_rewrites(&self, rewrites: WasmRewrites) -> Result<Self, WasmProgramError> {
         if self.trace.binary_lowering.is_some() {
             return Err(WasmProgramError::Invalid(
                 "explicit binary operations have already been lowered".into(),
@@ -91,7 +106,18 @@ impl WasmProgramArtifacts {
                 .iter()
                 .map(|(_, instruction)| *instruction)
                 .collect();
-            if let Some(steps) = analysis::plan(&block, locals) {
+            if let Some(steps) = analysis::plan(&block, locals, rewrites, |index| {
+                let local = u64::from(index);
+                self.tables
+                    .function_local_is_i64
+                    .binary_search(&(fref, local, 0))
+                    .is_ok()
+                    && self
+                        .tables
+                        .function_local_is_host_scalar
+                        .binary_search(&(fref, local, 1))
+                        .is_ok()
+            }) {
                 blocks.insert(first.pc, steps);
             }
             i = end;
@@ -116,7 +142,7 @@ impl WasmProgramArtifacts {
             .filter_map(|step| {
                 step.binary
                     .as_ref()
-                    .map(|add| (u64::from(step.pc), add.descriptor))
+                    .map(|add| (u64::from(step.pc), (step.opcode, add.descriptor)))
             })
             .collect();
         let mut result = self.clone();
@@ -125,7 +151,13 @@ impl WasmProgramArtifacts {
             .program_decode
             .retain(|entry| !plan.removed(entry.pc as u32));
         for entry in &mut tables.program_decode {
-            entry.binary_operands = descriptors.get(&entry.pc).copied();
+            if let Some(&(original, descriptor)) = descriptors.get(&entry.pc) {
+                entry.binary_operands = Some(descriptor);
+                if original == WasmOpcode::LocalSet {
+                    entry.opcode_code = u32::from(crate::opcode_code(WasmOpcode::I32Add));
+                    entry.local_index = 0;
+                }
+            }
             entry.pc = plan.pc(entry.pc);
         }
         for (pc, _, target) in &mut tables.pc_rom {

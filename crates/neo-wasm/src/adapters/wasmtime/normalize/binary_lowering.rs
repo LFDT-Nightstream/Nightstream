@@ -31,7 +31,18 @@ pub(super) fn lower(
                 let mut row = actual.clone();
                 if let Some(add) = &step.binary {
                     let operands = &actual.operand_stack;
-                    let mut values = [operands[operands.len() - 2], operands[operands.len() - 1]];
+                    let mut values = if step.opcode == crate::WasmOpcode::LocalSet {
+                        row.opcode = crate::WasmOpcode::I32Add;
+                        row.wide_values_enabled = row.opcode.uses_wide_values();
+                        row.info = crate::opcode_info_from_code(crate::opcode_code(row.opcode));
+                        row.local_index = None;
+                        row.local_value_lo = None;
+                        row.local_value_hi = None;
+                        row.immediate_i32 = None;
+                        [operands[operands.len() - 1], 0]
+                    } else {
+                        [operands[operands.len() - 2], operands[operands.len() - 1]]
+                    };
                     if add.swap {
                         values.swap(0, 1);
                     }

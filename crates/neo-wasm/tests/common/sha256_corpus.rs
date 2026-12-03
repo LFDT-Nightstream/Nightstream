@@ -46,14 +46,14 @@ pub fn capture(
     input: [u8; 32],
     expected: &str,
 ) -> (neo_wasm::WasmMemoryPreload, Vec<neo_wasm::WasmVmStep>) {
-    capture_with_lowering(name, input, expected, false)
+    capture_with_lowering(name, input, expected, Default::default())
 }
 
 pub fn capture_with_lowering(
     name: &str,
     input: [u8; 32],
     expected: &str,
-    lower_binaries: bool,
+    rewrites: neo_wasm::WasmRewrites,
 ) -> (neo_wasm::WasmMemoryPreload, Vec<neo_wasm::WasmVmStep>) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("corpus")
@@ -72,9 +72,9 @@ pub fn capture_with_lowering(
     let start = Instant::now();
     let run = collect_wasmtime_steps(&wasm, &bindings, "sha256", &args).expect("SHA-256 execution");
     let capture = start.elapsed();
-    let artifacts = if lower_binaries {
+    let artifacts = if rewrites.binary_operands || rewrites.local_copies {
         run.artifacts()
-            .lower_explicit_binaries()
+            .lower_with_rewrites(rewrites)
             .expect("static binary lowering")
     } else {
         run.artifacts().clone()

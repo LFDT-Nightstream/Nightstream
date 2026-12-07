@@ -1,8 +1,7 @@
 //! # A counter: `z_{i+1} = z_i + 1` on each of the state's 4 elements
 //!
 //! The smallest application, built with `StepBuilder<Row>` as any application is, with no private
-//! input and no gate. It holds on every state. The tests attach it to small packages, and the
-//! transaction example (`examples/transaction/`) runs it as one of a transaction's runs.
+//! input and no gate. It holds on every state. The tests attach it to small packages.
 
 use alloc::vec::Vec;
 

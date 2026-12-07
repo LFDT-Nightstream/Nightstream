@@ -37,7 +37,7 @@ Where Nightstream departs from a paper, a record in [paper/decisions/](paper/dec
 
 Nightstream proves [Starstream](https://github.com/LFDT-Nightstream/Starstream) transactions. A transaction has one WebAssembly run for each coroutine and one interleaving run that links them, and Nightstream compresses all of them into one proof. The [live integration guide](crates/pgl-starstream/live/README.md) proves a create transaction captured from a running Starstream ledger, with the memory circuit sized automatically to the transaction. On a 30-core Apple M5 Ultra, the proof is 76 KB, and the median warm create takes 0.34 s from capture through first verification.
 
-You can also write your own application in Rust, as a block of constraint rows that attaches to the recursion circuit. Lean generates that circuit ahead of time, so you never need to run Lean to build an application. [crates/protogalattice/examples/](crates/protogalattice/examples/) has a single run and a transaction of three runs.
+You can also write your own application in Rust, as a block of constraint rows that attaches to the recursion circuit. Lean generates that circuit ahead of time, so you never need to run Lean to build an application. [crates/protogalattice/src/circuit/apps/](crates/protogalattice/src/circuit/apps/) has the applications that ship with the library.
 
 ## Status and limits
 
@@ -70,7 +70,13 @@ You need the following tools:
 - [elan](https://github.com/leanprover/elan) for Lean.
 - Python 3.12 or newer.
 
-Build and test the Rust code:
+Clone this repository into a folder named `ProtogaLattice`, the name the Starstream adapter expects:
+
+```sh
+git clone https://github.com/LFDT-Nightstream/Nightstream ProtogaLattice
+```
+
+Build and test the Rust code from that folder:
 
 ```sh
 cargo test --locked --workspace
@@ -84,14 +90,35 @@ lake exe cache get
 lake build --wfail
 ```
 
-Run the transaction example. A client proves three runs and writes them to a directory. A node then verifies them in a separate process. The client needs about 20 GB of memory.
+[VERIFY.md](VERIFY.md) lists every check that CI runs, with measured times.
+
+### Prove a Starstream transaction
+
+This benchmark produces the 76 KB proof in [Applications](#applications). It captures a create transaction from a live Starstream ledger, proves its three runs in one proof, and verifies the exported transaction in a fresh ledger process. It needs about 10 GB of memory. Run these commands from the folder that holds `ProtogaLattice`.
+
+Clone Starstream at the pinned revision and apply the adapter:
 
 ```sh
-cargo run --release -p protogalattice --example transaction -- prove <dir>
-cargo run --release -p protogalattice --example transaction -- verify <dir>
+git clone https://github.com/LFDT-Nightstream/Starstream
+git -C Starstream checkout dd771974fe9b426eacb594e5179f4c36a6775d6d
+git -C Starstream apply ../ProtogaLattice/crates/pgl-starstream/live/starstream-live.patch
 ```
 
-[VERIFY.md](VERIFY.md) lists every check that CI runs, with measured times.
+Generate the interleaving memory package:
+
+```sh
+export PGL_LIVE_FPRIME="$PWD/ProtogaLattice/vectors/lane_package_v2"
+export PGL_LIVE_INTERLEAVING="$PWD/live-packages/interleaving"
+(cd ProtogaLattice/formal && lake build pgl-memory-package && lake exe pgl-memory-package interleaving 32 "$PGL_LIVE_INTERLEAVING")
+```
+
+Run the benchmark:
+
+```sh
+python3 ProtogaLattice/crates/pgl-starstream/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
+```
+
+The runner writes the proof size, the timings and the peak memory to `measurements.json` in the output folder. The [live integration guide](crates/pgl-starstream/live/README.md) explains each step and the runner's options.
 
 ## Documentation
 

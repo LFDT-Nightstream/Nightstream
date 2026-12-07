@@ -649,22 +649,11 @@ tables of `r_lo` and `r_hi`. At κ = 17 the key polynomial has `6 + 21 + 5 = 32`
 (computed, `the_error_is_leans`; Lean `v1_error_128`, `error_gt_v1`). The small tests prove toy
 runs on the lane cube, `2^6` elements on a random layout whose columns cross elements, under the
 tests' key of 512 blocks, and the compressed final proof's tests take the lane IVC's tiny runs
-of κ = 2. `examples/ivc_vectors.rs`, `compressed_vectors.rs` and `transaction/` run the lane IVC,
+of κ = 2. `examples/ivc_vectors.rs` and `compressed_vectors.rs` run the lane IVC,
 and `full_step.rs`, still stacked, has no compression phase. Measured 2026-11-22, once each, on
 the Apple M5 Pro: `vectors/compressed/`'s run of 64 steps is 117,452 bytes, 30,832 of its last
 fold and 77,321 of Akita's opening, and its emitter took 45.8 s at a peak footprint of 39.0 GB
-(load 4 to 6). The transaction example ran three times on 2026-11-23 at 3dfcc66's configuration,
-`2^19` and no last fold (DR-033's items 5 and 6), with no Lean build, at 1-minute loads of 1.8 to
-8.1, beside a virtual machine of 29 GB (measured). The client took 25.5 to 26.8 s at a peak
-footprint of 20.0 to 20.1 GB (the two runs under `/usr/bin/time -l`) and a maximum resident set of
-16.5 to 17.4 GB, the prover key 1.4 to 2.2 s, each run's setup 2.3 to 2.4 s, proving 0.04 to
-0.17, 0.20 to 0.22 and 0.37 to 0.41 s, compression alone 1.8 to 2.5, 3.4 to 4.0 and 3.3 to 3.5 s
-to 97,129, 118,073 and 118,152 bytes, and the three runs together 6.4 to 7.0 s to 174,734 bytes,
-against 333,354 for the three alone (the sizes rerun after PR #74's review added Akita rows,
-which changed the key's setup; the times are the first runs').
-The node built the three keys in 6.8 to 7.3 s, verified the shared proof in 77 to 84 ms (73 to
-78 ms the second time) and each run's in 22 to 40 ms, at a peak footprint of 0.96 GB, and
-rejected the shared proof with its last byte flipped while it accepted each run's.
+(load 4 to 6).
 
 **Starstream's segments on the lane IVC, a prototype (DR-030's unit H7b1, 2026-11-22).**
 `crates/pgl-starstream/` reads one segment of a Starstream run as H7a exported it from
@@ -1085,48 +1074,8 @@ verified in 69 ms with Akita's setup and 46 ms after it, at a maximum resident s
 Three runs are 172,001 bytes, compressed in 17.99 s and verified in 176 ms, 127 ms after the
 setup, at a maximum resident set of 23.0 GB.
 
-**The transaction example (DR-028's unit C9, 2026-11-19).** `examples/transaction/` runs DR-029's
-flow as two processes. `prove <dir>` is the client: three runs of `circuits::chain`,
-`circuits::inverse` and `circuits::counter` for one, two and three steps, each run proved,
-compressed alone and then with the others, and the bytes, the pinned verification key and the
-runs' statements written to `<dir>`. `verify <dir>` is the node: a fresh process that reads them,
-builds each run's `StackIvcKey` from Lean's package and its own copy of the circuit, and runs
-`verify_stack_ivc_compressed` on every proof. `check.py` runs both, then flips one byte of the
-shared proof and requires the node to reject it alone and exit with status 1:
-
-```text
-cargo run --release -p protogalattice --example transaction -- prove <dir>
-cargo run --release -p protogalattice --example transaction -- verify <dir>
-python3 crates/protogalattice/examples/transaction/check.py [<dir>]
-```
-
-Measured three times on the same machine at κ = 18, before DR-031, alternated with the client
-before the memory changes below, the client takes 51.3 to 53.0 s at a 36.6 GB peak footprint, and
-the node 1.3 GB. Per run:
-
-| | `chain`, 1 step | `inverse`, 2 steps | `counter`, 3 steps |
-|---|---|---|---|
-| setup | 3.0 to 3.1 s | 3.0 s | 3.0 s |
-| proving | 1.4 to 1.5 s | 2.9 to 3.0 s | 4.4 to 4.6 s |
-| compression alone | 5.7 to 5.9 s | 5.2 to 5.5 s | 5.4 to 5.7 s |
-| final proof, uncompressed | 50,035,877 B | 49,962,149 B | 49,959,077 B |
-| compressed alone | 113,042 B | 113,027 B | 113,018 B |
-| node's verification | 32 to 33 ms | 29 to 30 ms | 29 to 30 ms |
-
-The three runs compress together in 12.3 to 12.6 s, to 178,142 bytes against 339,087 for the
-three alone, and the node verifies that proof in 91 ms. Once per process, the client loads Lean's
-package in 1.2 s and commits the prover key in 2.7 to 2.9 s, and the node builds the three keys in
-8.7 to 9.0 s. A run's setup is its `StackIvcKey`, 3.0 to 3.1 s, which hashes the assembled CCS's
-18,529,775 words for `pp`, 1,544,147 Poseidon2 permutations on one core. Its `StackSetup` is a copy
-of the key's, 1 to 5 ms (`StackIvcKey::prover_setup`), and from 2026-11-19 also the private cells
-grouped by row, 0.031 s for `counter` (measured, "A fold's one-thread parts" below). Built apart,
-the two hashed it twice and took 5.8 to 6.1 s (measured twice each, alternated). A second
-verification of a proof in the same process takes 83 ms for the shared proof and 29 to 30 ms for
-each run's. So deriving Akita's setup, which the first verification of each size does, costs 8 ms
-or less.
-
-**The client's memory (2026-11-19).** A scratch build of the client with allocator counters gives
-its live heap. Before the changes below, its peak was 46.0 GB, in the three runs' compression. The
+**The client's memory (2026-11-19).** A scratch build with allocator counters gives the live heap
+of a client that proves three runs, compresses each alone and compresses the three together. Before the changes below, its peak was 46.0 GB, in the three runs' compression. The
 first sum-check's six tables held 19.3 GB of it, Akita's commitment to the key 9.7 GB and Akita's
 commitment to `V` 8.1 GB. Each change, measured alone in this order with every output byte the
 same:
@@ -1151,7 +1100,7 @@ second commitment to `V`, and the three runs compress in 12.3 to 12.6 s, against
 
 **A full step (2026-11-19).** `examples/full_step.rs` runs 3 steps of a block that fills the room
 `F'` leaves at `2^20`, 954,420 rows and 951,053 own columns (Lean's `v1StackFits_room`), then
-compresses and verifies the run, against the transaction example's `counter`, which leaves the
+compresses and verifies the run, against `circuits::counter`, which leaves the
 room empty. `bits` packs 64 private bits into each of 7,372 words, each bit with its square and
 the row `b² = b`, two rows through the builder, for 950,992 rows and 950,988 own columns. `field` runs
 475,494 builder `mul`s of values that look random, in 4 running products from 64 private inputs,
@@ -1201,7 +1150,7 @@ pairs alone, with `X_i` its claims at its point, computed once (`Tables::claims`
 9.0 s, median 7.9, against 9.4 to 12.1 s, median 10.2, before (measured, five alternated pairs of
 runs, three folds each, at load averages of 6 to 30 from the Lima VM). Within each pair the fold
 is 2.3 to 2.7 s shorter, about 2.2 to 2.6 µs a column, where the profile's line shares gave
-2.65 µs (computed). The proofs, `ivc/`, `compressed/` and the transaction example's files are
+2.65 µs (computed). The proofs, `ivc/` and `compressed/` are
 byte-identical.
 
 **The key's SHAKE128 two states at a time (2026-11-19).** A fold derives 19 key elements a live
@@ -1216,7 +1165,7 @@ each pair the fold is 0.23 to 0.63 s shorter, median 0.43 s, about 0.41 µs a co
 times predict 0.38 µs: 19 elements save 6.0 µs of CPU time a column, which the commitment spreads
 over about 15.8 cores' worth (computed, the cores from one profile). Kernel times taken at load
 averages of 16 to 20 gave 0.59 µs (computed), since `sha3` 0.10 took 943 ns there. The proofs,
-`ivc/`, `compressed/` and the transaction example's files are byte-identical. The dudect test
+`ivc/` and `compressed/` are byte-identical. The dudect test
 passes on the new `commit_blinded`: max |t| 1.62 over the crops, uncropped −0.68, at 10.8 ms a
 call, and 1.61 for the encoding (measured once, 593 s, at load averages falling from 28 to 6).
 
@@ -1232,8 +1181,8 @@ takes 1.07 to 1.14 s, median 1.11, against 1.18 to 1.27 s, median 1.24, before, 
 less in each of the five steady pairs of eight alternated pairs of runs, three folds each, at
 load averages of 15 to 26 with the Lima VM at 2 to 6 cores (measured). A `bits` fold is 0.20 to
 0.40 s shorter in the three steady pairs of eight (measured, folds of 6.26 to 6.93 s). In the
-other pairs the VM's bursts of up to 17 cores spread a fold by up to 4.6 s. The proofs, `ivc/`,
-`compressed/` and the transaction example's files are byte-identical.
+other pairs the VM's bursts of up to 17 cores spread a fold by up to 4.6 s. The proofs, `ivc/` and
+`compressed/` are byte-identical.
 
 **The claims at `ρ_hi` by column (2026-11-19).** Each fold's two claim passes at `ρ_hi`, the fresh
 input's and the accumulator's, scaled a value once per cell, two ring scales a cell, and the fresh
@@ -1254,8 +1203,7 @@ pairs, about 0.3 s, covers the gain, so these pairs do not resolve it beyond the
 took. The setup stays within its spread, and the resident set grows by 40 MB (measured). In four
 alternated rounds of 39a1784, the carried claims and both changes, at load averages of 21 to 81
 from a login's background services, a `counter` fold takes 1.24, 1.11 and 0.83 s (medians,
-measured), 0.38 to 0.42 s less than at 39a1784 in each round. The proofs, `ivc/`, `compressed/`
-and the transaction example's files are byte-identical.
+measured), 0.38 to 0.42 s less than at 39a1784 in each round. The proofs, `ivc/` and `compressed/` are byte-identical.
 
 **Round 0 in small integers (2026-11-19).** Round 0 of the coefficient rounds binds no
 coefficient bit, so each slot pair of `w₁` is a line through two of its digits,
@@ -1274,7 +1222,7 @@ alternated pairs (measured). Whole folds do not resolve the 0.28 s. At the media
 pairs a `bits` fold is 0.27 s shorter, but the pairs range from 1.97 s shorter to 1.02 s longer
 with the VM at up to 9 cores, and the two pairs it left idle are 0.38 and 0.68 s shorter
 (measured). Five pairs of `counter` folds show no measurable difference, as its 0.027 s
-predicts. The proofs, `ivc/`, `compressed/` and the transaction example's files are
+predicts. The proofs, `ivc/` and `compressed/` are
 byte-identical.
 
 **Rounds 1 to 5 in integers and lazy sums (2026-11-19).** After round 0, `j ≥ 1` coefficient bits
@@ -1309,8 +1257,7 @@ so `w₁` is still encoded in every round. A `counter` fold's rounds 1 to 5 take
 the three pairs the VM left idle, at load averages of 16 to 21, range from 0.165 s shorter to
 0.033 s longer (measured), inside the 0.56 s by which the base's own idle runs differ. Six pairs of
 plain `counter` runs show no measurable difference, the three idle ones 0.006 s shorter to 0.017 s
-longer (measured), as its 0.017 s predicts. The proofs, `ivc/`, `compressed/` and the transaction
-example's files are byte-identical.
+longer (measured), as its 0.017 s predicts. The proofs, `ivc/` and `compressed/` are byte-identical.
 
 **A fold's one-thread parts on every core (2026-11-19).** An idle profile at 4eaae28 put 0.23 s of a
 `bits` fold and 0.12 s of a `counter` fold on the main thread while the other cores waited (computed
@@ -1343,8 +1290,7 @@ folds each, at load averages of 12 to 21 with the VM under 2%, a `bits` fold the
 against 5.93 s at the median, 0.14 to 0.60 s shorter in every pair, median 0.19 s, and a `counter`
 fold then took 0.705 s against 0.805 s, 0.070 to 0.103 s shorter in every pair, median 0.098 s (measured). The
 profile's shares predicted 0.20 and 0.10 s (computed). A `bits` run of three folds retires 3.1 to
-4.6 billion fewer instructions in each of those pairs (measured). The proofs, `ivc/`, `compressed/`
-and the transaction example's files are byte-identical.
+4.6 billion fewer instructions in each of those pairs (measured). The proofs, `ivc/` and `compressed/` are byte-identical.
 
 **The position rounds stepped and factored (2026-11-19).** After the coefficient rounds, each of a
 fold's 20 position rounds (`ℓ₁ = 20`) summed `Q` over the pairs of kept positions at its 9 points by
@@ -1388,8 +1334,8 @@ at the median, shorter in every pair, and the four pairs the VM left idle, at lo
 28, are 0.104 to 0.397 s shorter, median 0.238 s (measured). For `counter` the four idle pairs are
 0.010 to 0.054 s shorter, median 0.021 s, as the timer's 0.022 s predicts, inside the 0.24 s by
 which a pair under the VM's bursts moved, so its whole folds do not resolve it beyond the idle pairs
-(measured). The setup and the peak footprint stay within their spread. The proofs, `ivc/`,
-`compressed/` and the transaction example's files are byte-identical.
+(measured). The setup and the peak footprint stay within their spread. The proofs, `ivc/` and
+`compressed/` are byte-identical.
 
 **The ring tables bound to E by linearity (2026-11-19).** When the coefficient rounds bind their
 sixth bit, each of the `s + 2` whole-cube tables becomes one E entry a position, `entry` of the
@@ -1435,8 +1381,7 @@ median, 0.029 to 0.091 s shorter in every pair, and the three pairs the VM left 
 `bits`. Two of its six plain pairs ran disturbed, one beside the VM at 6 to 7 cores and one, just
 before, whose folds rose from 6.3 to 8.2 s; the four others, at load averages of 20 to 35, are
 0.068 to 0.305 s shorter, median 0.141 s, while their base runs spread 0.44 s (measured). The setup
-and the peak footprint stay within their spread. The proofs, `ivc/`, `compressed/` and the
-transaction example's files are byte-identical.
+and the peak footprint stay within their spread. The proofs, `ivc/` and `compressed/` are byte-identical.
 
 **The key's SHAKE128 squeezed into words (2026-11-20).** A key element reads its stream as 84
 little-endian words, four blocks of SHAKE128's 21 lanes (Lean's `keyStream`). The sponge wrote each
@@ -1471,8 +1416,7 @@ six alternated pairs of plain runs, at load averages of 12 to 17, a fold then to
 not resolve it for `counter`. Five of six pairs are shorter, median 0.019 s, inside the 0.10 s by
 which its base runs differ (measured). The prover key, which derives 18.9 million key elements,
 takes 0.03 to 0.22 s less in every plain pair of both fills (measured). The setup and the peak
-footprint stay within their spread. The proofs, `ivc/`, `compressed/`, `golden/` and the
-transaction example's files are byte-identical.
+footprint stay within their spread. The proofs, `ivc/`, `compressed/` and `golden/` are byte-identical.
 
 **The next witness's product in small integers (2026-11-20).** A fold's next witness is `w₀ + c·w₁`,
 one ring product a live column of the public challenge `c`, its coefficients in `[−2, 2]`, and the
@@ -1508,7 +1452,7 @@ at the median, five of six pairs shorter, median 0.120 s, while the base runs of
 after the first differ by 0.17 s (measured). At load averages of 11 to 19 a `counter` fold then took
 0.614 s against 0.618 s, five of six pairs shorter, median 0.011 s, inside the 0.09 s by which its
 base runs differ (measured). The setup, the prover key and the compression stay within their spread.
-The proofs, `ivc/`, `compressed/`, `golden/` and the transaction example's files are byte-identical.
+The proofs, `ivc/`, `compressed/` and `golden/` are byte-identical.
 
 **The commitment's products by Karatsuba, summed unreduced (2026-11-20).** An idle profile at
 e5d1b96 put the commitment at 12.87 s of the 14.57 s of three `bits` folds (88.3%), on 17.1 cores,
@@ -1575,8 +1519,7 @@ averages of 15 to 28 with the Lima VM at 0 to 8 cores, a `bits` fold then took 2
 s at the median, 2.47 to 4.30 s shorter in every pair, and 2.47 to 2.98 s shorter in the four pairs
 the VM left idle; a `toy` fold then took 0.329 s against 0.594 s, 0.23 to 0.51 s shorter in every
 pair, at load averages of 9 to 22 (measured). The setup, the prover key and the compression stay
-within their spread. The proofs, `ivc/`, `compressed/`, `golden/` and the transaction example's
-files are byte-identical. The constant-time reading is in the product's bullet under load-bearing
+within their spread. The proofs, `ivc/`, `compressed/` and `golden/` are byte-identical. The constant-time reading is in the product's bullet under load-bearing
 decision 2. The ignored dudect test, run with its default settings on each side one after the other,
 passes on both: `commit_blinded`'s max |t| over its crops is 0.70 against 1.90 at e5d1b96, its
 median call 5.82 ms against 11.32 ms, and `encode_entry`'s, unchanged code, 2.20 against 1.89
@@ -1628,7 +1571,7 @@ load averages of 13 to 25 with the VM at 0 to 14 cores; the two pairs with the V
 0.37 and 0.26 s shorter (measured). They do not resolve it for `toy`. Five of six pairs are shorter,
 median 0.012 s, inside the 0.05 s by which its base runs differ, at load averages of 13 to 19
 (measured). The setup, the prover key, the compression and the peak footprint stay within their
-spread. The proofs, `ivc/`, `compressed/`, `golden/` and the transaction example's files are
+spread. The proofs, `ivc/`, `compressed/` and `golden/` are
 byte-identical. The constant-time reading is in the product's bullet under load-bearing decision 2.
 The ignored dudect test, run with its default settings on each side one after the other, passes on
 both: `commit_blinded`'s max |t| over its crops is 1.23 against 1.96 at 023db13, its median call
@@ -1680,7 +1623,7 @@ each in six alternated timed `bits` pairs against BASE's binary. The tiles' comm
 1.432 s against 1.893 s at the median, 0.25 to 0.93 s less in every pair, at load averages of 16 to
 29 with the VM at 1 to 9 cores, and the pairs' 1.447 s against 1.954 s, 0.48 to 0.59 s less in every
 pair, at 13 to 16 with the VM at 1 core. Runs retired 369 to 374 and 427 to 432 billion fewer
-instructions (measured). Both forms gave the transaction example's files byte for byte. The pairs
+instructions (measured). The pairs
 need an entry point beside `add` that `Rq::mul_acc` and `setup::commit` cannot use, since they take
 one product at a time, so the tiles are kept, one product path for every caller.
 
@@ -1706,7 +1649,7 @@ at load averages of 17 to 20 with the VM at 1 core (measured). They do not resol
 four of six pairs are shorter, median 0.061 s, and two are 0.009 and 0.012 s longer, at load
 averages of 14 to 17 with the VM at 1 to 7.5 cores (measured). The setup, the prover key, the
 compression and the peak footprint, 22.6 GB, stay within their spread. The proofs, `ivc/`,
-`compressed/`, `golden/` and the transaction example's files are byte-identical. A profile of the
+`compressed/` and `golden/` are byte-identical. A profile of the
 new code puts the commitment at 4.64 s of three `bits` folds' 7.08 s (65.5%), on 15.7 cores, with
 `Products::add` at 61.3% of its CPU, the SHA3 permutation at 24.1% and `Rq::pieces` at 7.9%
 (measured, one run, load 3.4, the VM at 0.3 cores). That is 44.7 s of CPU in the add against 65.8 s

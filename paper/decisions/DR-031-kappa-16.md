@@ -120,9 +120,7 @@ The argument's ring equations fall by two, so its error falls by `2/q²` and one
 - **The prover key** was 0.03 to 0.54 s shorter in every pair, about 8%. The prediction was about 1 s, from DR-028's harness of random keys at 30 and 31 variables. The 14 padding rows at κ = 18 were zeros and cost little, so the saving follows the 18 to 16 rows of cells (inferred).
 - **Compression** was 0.30 to 0.48 s shorter in every `toy` pair and in four `bits` pairs, and the peak footprint fell by 1.6 GB, against a predicted 18 to 20 GB.
 
-The proofs are 2,797 to 2,837 bytes smaller compressed and 2,993,152 bytes smaller uncompressed (measured).
-
-**The transaction example.** DR-028's unit C9 procedure, `crates/protogalattice/examples/transaction/check.py`, ran once on the κ = 16 tree. Each run's compressed proof is 110,102 to 110,181 bytes, and the three runs share one of 172,001 bytes, against 330,453 for the three alone. The node verifies the shared proof in 91 ms and each run's in 31 to 40 ms, and rejects the shared proof with one byte flipped. The client's maximum resident set was 20.3 GB and the node's 1.3 GB. The shared compression took 23.1 s in this one run with no κ = 18 run beside it, so it is not a comparison (measured). The commitment cannot change by more than its 11% of products and key elements, so a `bits` fold stays near 2 s.
+The proofs are 2,797 to 2,837 bytes smaller compressed and 2,993,152 bytes smaller uncompressed (measured). The commitment cannot change by more than its 11% of products and key elements, so a `bits` fold stays near 2 s.
 
 ## Alternatives
 

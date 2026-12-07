@@ -6,7 +6,7 @@
 //!
 //! | fill | block |
 //! |---|---|
-//! | `toy` | `circuits::counter`, the transaction example's, 4 rows and no own column |
+//! | `toy` | `circuits::counter`, 4 rows and no own column |
 //! | `bits` | 64 private bits to a word, each with its square and the row `b² = b`, then the word packed into one of 4 running sums, `s' = s + Σ 2^t b_t` |
 //! | `field` | 64 private field elements, then 4 running products, `s_j' = s_j · (s_{j+1} + p_k)`, each a builder `mul` of values that look random |
 //!
@@ -19,8 +19,7 @@
 //! It prints the block's rows and own columns, then each phase's time: loading `F'`, building the
 //! block, the run's setup (its assembly, `LaneIvcKey` and prover setup), step 1, which only fills
 //! the assignment, steps 2 and 3, which each also fold the step before, `finish`, the last fold,
-//! and the final proof's verification, which must accept. It has no compression phase; the
-//! transaction example compresses (`examples/transaction/`).
+//! and the final proof's verification, which must accept. It has no compression phase.
 //!
 //! ```text
 //! cargo run --release -p protogalattice --example full_step -- toy|bits|field

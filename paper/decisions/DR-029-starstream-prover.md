@@ -43,8 +43,7 @@ Exposing them takes a pull request to SuperNeo, as Enzo's added the bytes.
 ## Size and cost
 
 SuperNeo fits each step to its circuit. We pad every step to `2^20`, where F′ takes 88,562 rows and leaves room for 956,895 columns at κ = 16 (Lean `v1StackFits_room`, DR-031).
-- **Measured on three toy app circuits** (DR-028's unit C9, `crates/protogalattice/examples/transaction/`, three runs on the owner's Mac mini). Each run's setup takes about 3.0 s, proving about 1.5 s per step, and compression 5.2 to 5.9 s, for 113,018 to 113,042 B per compressed run.
-- **Three runs in one proof** are 178,142 B, compressed in 12.3 to 12.6 s, against 339,087 B compressed separately (measured). A separate node process verifies the three in 83 to 91 ms at 1.3 GB, and rejects the proof with one byte flipped (measured).
+- **Measured on a live Starstream create** (`crates/pgl-starstream/live/`, 2026-12-06, default preset, Apple M5 Ultra). The coordinator, UTXO and interleaving runs compress into one proof of 76,173 B. A warm create takes 338 to 345 ms from capture through first verification, and a fresh ledger process verifies the exported transaction (measured).
 - **Setup hashes each run's CCS once.** The prover's StackSetup is a copy of the run's StackIvcKey (`StackIvcKey::prover_setup`), so setup fell from 5.8 to 6.1 s to 3.0 to 3.1 s per run (measured, two runs each). The rest is one sponge pass on one core, 1,544,147 Poseidon2 permutations.
 - **The client's memory** peaks at a 24.8 GB live heap and a 36.6 GB footprint, against 46.0 and 55.6 GB before (measured, `crates/DESIGN.md`). Its floor is Akita's opening of the three runs, whose commitments hold the key's cells, `V` and `W`, 19.3 GB.
 - **Not comparable yet with Enzo's run** (349,139 B, verified in 88 to 109 ms, reported): his circuits are WASM, these are toy circuits.

@@ -72,7 +72,7 @@
 //! | `circuit::memory` | `Proofs/Nebula/Circuit/HonestWitness.lean` (`Honest.witness`), `Implementation/Nebula/Circuit/Framing.lean`, `Implementation/Nebula/Circuit/Carry.lean`, `Proofs/Nebula/Memory/Link.lean` (`ClaimChecks`): DR-029's memory block's plan, state digest and claim checks, and its honest prover under `prover` (`HonestRun`) |
 //! | `circuit::apps::poseidon2` | `Implementation/CCS/Computation/Poseidon2.lean` (DR-009), built through `circuit::ccs::builder` |
 //! | `circuit::apps::chain` | `Proofs/Circuits/Assembly/ChainApp.lean` (`chainF`, `chainApp`): DR-018's reference application, built through `circuit::ccs::builder` |
-//! | `circuit::apps::counter`, `circuit::apps::inverse` | none, as for any application: two more applications on the state of 4, built through `circuit::ccs::builder`, which the tests and `examples/transaction/` run |
+//! | `circuit::apps::counter`, `circuit::apps::inverse` | none, as for any application: two more applications on the state of 4, built through `circuit::ccs::builder`, which the tests run |
 //! | `support::wire` | canonical bytes beyond Lean's (not covered by any DR yet) |
 //! | `support::sumcheck` | `Foundations/Sumcheck/Computation/SumCheck.lean`, `Foundations/Sumcheck/Computation/SumCheckTab.lean`, `roundPoly`, `roundClaim`, `compress` |
 //! | `support::prover` | `Implementation/CCS/Computation/Field.lean`'s `pubOf`: `ProveError`, the padded assignment and the fresh commitment |

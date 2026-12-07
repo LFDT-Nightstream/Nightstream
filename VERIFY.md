@@ -121,32 +121,8 @@ date.
 
    On 2026-11-23, at DR-033's `2^19` (item 5) and without the last fold (item 6), one run of the
    reference application compressed in 3.16 s to 118,124 bytes and the three runs in 4.83 s to
-   174,746 bytes (174,734 since the Akita rows that PR #74's review added, measured with the example), verified in 0.03 to 0.07 s, the three tests in 24 s at a 1-minute load of 7 to 8
-   (measured once). The transaction example below runs the same flow at v1.
-
-   The transaction example runs DR-029's flow as two processes. The client proves three runs of
-   three applications at `2^19`, compresses each run alone and the three together, and writes the
-   bytes, the verification key and the runs' statements to a directory. The node reads them in a
-   fresh process, builds each run's key from Lean's package and its own copy of the circuit, and
-   verifies each proof. `check.py` runs both, then flips one byte of the shared proof in a copy of
-   the directory and checks that the node rejects that proof alone:
-
-   ```bash
-   cargo run --release -p protogalattice --example transaction -- prove <dir>
-   cargo run --release -p protogalattice --example transaction -- verify <dir>
-   python3 crates/protogalattice/examples/transaction/check.py
-   ```
-
-   On 2026-11-23 at 3dfcc66's configuration, `2^19` and no last fold (DR-033's items 5 and 6),
-   measured three times on an Apple M5 Pro at 1-minute loads of 1.8 to 8.1, the client took 25.5
-   to 26.8 s at a peak footprint of 20.0 to 20.1 GB and a maximum resident set of 16.5 to
-   17.4 GB. The prover key took 1.4 to 2.2 s, each run's setup 2.3 to 2.4 s, its proving 0.04 to
-   0.41 s for one to three steps, and its compression alone 1.8 to 4.0 s, to 97,129 bytes for the
-   run of one step, which has no running claim, and 118,073 and 118,152 for the others. The three
-   runs compressed together in 6.4 to 7.0 s, to 174,734 bytes against 333,354 for the three
-   alone. The node built the three runs' keys in 6.8 to 7.3 s and verified the shared proof in 77
-   to 84 ms and each run's own proof in 22 to 40 ms, at a peak footprint of 0.96 GB
-   (`crates/DESIGN.md`).
+   174,746 bytes, verified in 0.03 to 0.07 s, the three tests in 24 s at a 1-minute load of 7 to 8
+   (measured once).
 
    CI also checks that the workspace builds with its minimum Rust version:
 

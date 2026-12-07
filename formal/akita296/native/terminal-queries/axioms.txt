@@ -1,0 +1,5 @@
+W24.NativeQueries.row_solution_queries: [propext, Classical.choice, Quot.sound]
+W24.NativeQueries.solution_query: [propext, Classical.choice, Quot.sound]
+W24.NativeQueries.native_terminal_queries: [propext, Classical.choice, Quot.sound]
+W24.NativeQueries.checks_and_order: [propext]
+W24.NativeQueries.go_terminal_queries: [propext, Classical.choice, Quot.sound]

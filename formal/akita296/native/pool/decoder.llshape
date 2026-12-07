@@ -1,0 +1,187 @@
+start:
+  %result.i = alloca [24 x i8], align 8
+  %_39.1.i = icmp slt i64 %count, 0
+  br i1 %_39.1.i, label %bb15.i, label %bb22.i
+
+bb22.i:
+  %_39.0.i = shl nuw i64 %count, 1
+  %0 = icmp eq i64 %count, 0
+  br i1 %0, label %bb24.i, label %bb4.i.i
+
+bb4.i.i:
+  %k.sroa.0.0.i.i = phi i64 [ %_57.0.i.i, %bb35.i.i ], [ 0, %bb22.i ]
+  %_44.0.i.i = add i64 %k.sroa.0.0.i.i, %_39.0.i
+  %_44.1.i.i = icmp ult i64 %_44.0.i.i, %_39.0.i
+  br i1 %_44.1.i.i, label %bb15.i, label %bb22.i.i
+
+bb22.i.i:
+  %_48.i.i = zext i64 %_44.0.i.i to i128
+  %_50.i.i = tail call i128 @llvm.usub.sat.i128(i128 %_48.i.i, i128 1)
+  %1 = tail call range(i128 64, 129) i128 @llvm.ctlz.i128(i128 %_50.i.i, i1 false)
+  %_51.i.i = trunc nuw nsw i128 %1 to i32
+  %_52.i.i = icmp samesign ult i32 %_51.i.i, 70
+  br i1 %_52.i.i, label %bb27.i.i, label %bb26.split.i.i
+
+bb26.split.i.i:
+  %_53.i.i = add nsw i32 %_51.i.i, -70
+  %_0.i.not.i.i.i = icmp ne i32 %_53.i.i, 0
+  %_0.sroa.0.0.i.i.i = zext i1 %_0.i.not.i.i.i to i32
+  %2 = insertvalue { i32, i32 } poison, i32 %_0.sroa.0.0.i.i.i, 0
+  %3 = insertvalue { i32, i32 } %2, i32 %_53.i.i, 1
+  br label %bb27.i.i
+
+bb27.i.i:
+  %phi.call.i.i = phi { i32, i32 } [ %3, %bb26.split.i.i ], [ { i32 0, i32 undef }, %bb22.i.i ]
+  %4 = extractvalue { i32, i32 } %phi.call.i.i, 0
+  %5 = extractvalue { i32, i32 } %phi.call.i.i, 1
+  %6 = trunc nuw i32 %4 to i1
+  br i1 %6, label %bb29.i.i, label %bb15.i
+
+bb29.i.i:
+  %_57.0.i.i = add i64 %k.sroa.0.0.i.i, 1
+  %_57.1.i.i = icmp eq i64 %k.sroa.0.0.i.i, -1
+  br i1 %_57.1.i.i, label %bb15.i, label %bb32.i.i
+
+bb32.i.i:
+  %_61.i.i = zext i32 %5 to i64
+  %7 = tail call { i64, i1 } @llvm.umul.with.overflow.i64(i64 %_57.0.i.i, i64 %_61.i.i)
+  %_65.1.i.i = extractvalue { i64, i1 } %7, 1
+  br i1 %_65.1.i.i, label %bb15.i, label %bb35.i.i
+
+bb35.i.i:
+  %_65.0.i.i = extractvalue { i64, i1 } %7, 0
+  %_18.i.i = icmp ugt i64 %_65.0.i.i, 160
+  br i1 %_18.i.i, label %width.exit, label %bb4.i.i
+
+width.exit:
+  %_85.1.i.i = icmp ult i64 %_44.0.i.i, 2305843009213693952
+  %_85.0.i.i = shl nuw i64 %_44.0.i.i, 3
+  br i1 %_85.1.i.i, label %bb24.i, label %bb15.i
+
+bb24.i:
+  %_0.sroa.11.0.i28.i = phi i64 [ %_85.0.i.i, %width.exit ], [ 0, %bb22.i ]
+  %_4.not.i = icmp eq i64 %bytes.1, %_0.sroa.11.0.i28.i
+  br i1 %_4.not.i, label %bb5.i, label %bb4.i
+
+bb5.i:
+  %fst_len.i.i = and i64 %bytes.1, 9223372036854775800
+  %_33.0.i.i = shl i64 %count, 4
+  %_33.1.i.i = icmp ult i64 %count, 1152921504606846976
+  %_38.i.i = icmp ult i64 %_33.0.i.i, 9223372036854775801
+  %or.cond.i.i = and i1 %_33.1.i.i, %_38.i.i
+  br i1 %or.cond.i.i, label %bb18.i.i, label %bb30.i
+
+bb18.i.i:
+  %8 = icmp eq i64 %_33.0.i.i, 0
+  br i1 %8, label %bb31.i, label %alloc.exit
+
+alloc.exit:
+  tail call void @_RNvCs_7___rustc35___rust_no_alloc_shim_is_unstable_v2() #14
+  %9 = tail call noundef align 8 ptr @_RNvCs_7___rustc12___rust_alloc(i64 noundef range(i64 0, 9223372036854775801) %_33.0.i.i, i64 noundef 8) #14
+  %10 = icmp eq ptr %9, null
+  br i1 %10, label %bb30.i, label %bb10.i.i
+
+bb10.i.i:
+  %11 = ptrtoint ptr %9 to i64
+  br label %bb31.i
+
+bb15.i:
+  store i64 -1, ptr %_0, align 8
+  br label %decode.exit
+
+bb30.i:
+  %_56.sroa.4.0.ph.i = phi i64 [ 8, %alloc.exit ], [ 0, %bb5.i ]
+  tail call void @_RNvNtCs_5alloc7raw_vec12handle_error(i64 noundef %_56.sroa.4.0.ph.i, i64 %_33.0.i.i) #13
+  unreachable
+
+bb31.i:
+  %_56.sroa.4.0.i = phi i64 [ %count, %bb10.i.i ], [ 0, %bb18.i.i ]
+  %_56.sroa.10.0.i = phi i64 [ %11, %bb10.i.i ], [ 8, %bb18.i.i ]
+  %12 = inttoptr i64 %_56.sroa.10.0.i to ptr
+  %_59.i = icmp samesign ule i64 %count, %_56.sroa.4.0.i
+  tail call void @llvm.assume(i1 %_59.i)
+  store i64 %_56.sroa.4.0.i, ptr %result.i, align 8
+  %13 = getelementptr inbounds nuw i8, ptr %result.i, i64 8
+  store ptr %12, ptr %13, align 8
+  %14 = getelementptr inbounds nuw i8, ptr %result.i, i64 16
+  store i64 0, ptr %14, align 8
+  br i1 %0, label %bb36.i, label %bb35.i
+
+bb36.i:
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %_0, ptr noundef nonnull align 8 dereferenceable(24) %result.i, i64 24, i1 false)
+  br label %decode.exit
+
+bb35.i:
+  %_14.i55.i = phi ptr [ %_14.i.i, %bb51.i ], [ %12, %bb31.i ]
+  %len.i.i = phi i64 [ %15, %bb51.i ], [ 0, %bb31.i ]
+  %accepted.sroa.0.050.i = phi ptr [ %data.i.i.us.i.1.i, %bb51.i ], [ %bytes.0, %bb31.i ]
+  %accepted.sroa.7.049.i = phi i64 [ %len.i.i.us.i.1.i, %bb51.i ], [ %fst_len.i.i, %bb31.i ]
+  %15 = add nuw i64 %len.i.i, 1
+  %_6.not.i.us.i.i16 = icmp ult i64 %accepted.sroa.7.049.i, 8
+  br i1 %_6.not.i.us.i.i16, label %bb50.i, label %bb3.us.i.i
+
+bb1.us.i.i:
+  br i1 %_6.not.i.us.i.1.i19, label %bb50.i, label %bb3.us.i.i
+
+bb3.us.i.i:
+  %len.i.i7.us.i.i18 = phi i64 [ %len.i.i.us.i.i, %bb1.us.i.i ], [ %accepted.sroa.7.049.i, %bb35.i ]
+  %data.i.i8.us.i.i17 = phi ptr [ %data.i.i.us.i.i, %bb1.us.i.i ], [ %accepted.sroa.0.050.i, %bb35.i ]
+  %data.i.i.us.i.i = getelementptr inbounds nuw i8, ptr %data.i.i8.us.i.i17, i64 8
+  %len.i.i.us.i.i = add nsw i64 %len.i.i7.us.i.i18, -8
+  %18 = load i64, ptr %data.i.i8.us.i.i17, align 1
+  %_15.i.i.i.i.us.i.i = icmp ult i64 %18, $threshold
+  %_6.not.i.us.i.1.i19 = icmp ult i64 %len.i.i.us.i.i, 8
+  br i1 %_15.i.i.i.i.us.i.i, label %bb1.us.i.1.i.preheader, label %bb1.us.i.i
+
+bb1.us.i.1.i.preheader:
+  br i1 %_6.not.i.us.i.1.i19, label %bb50.i, label %bb3.us.i.1.i
+
+bb1.us.i.1.i:
+  %_6.not.i.us.i.1.i = icmp ult i64 %len.i.i.us.i.1.i, 8
+  br i1 %_6.not.i.us.i.1.i, label %bb50.i, label %bb3.us.i.1.i
+
+bb3.us.i.1.i:
+  %len.i.i7.us.i.1.i21 = phi i64 [ %len.i.i.us.i.1.i, %bb1.us.i.1.i ], [ %len.i.i.us.i.i, %bb1.us.i.1.i.preheader ]
+  %data.i.i8.us.i.1.i20 = phi ptr [ %data.i.i.us.i.1.i, %bb1.us.i.1.i ], [ %data.i.i.us.i.i, %bb1.us.i.1.i.preheader ]
+  %data.i.i.us.i.1.i = getelementptr inbounds nuw i8, ptr %data.i.i8.us.i.1.i20, i64 8
+  %len.i.i.us.i.1.i = add nsw i64 %len.i.i7.us.i.1.i21, -8
+  %19 = load i64, ptr %data.i.i8.us.i.1.i20, align 1
+  %_15.i.i.i.i.us.i.1.i = icmp ult i64 %19, $threshold
+  br i1 %_15.i.i.i.i.us.i.1.i, label %bb49.1.i, label %bb1.us.i.1.i
+
+bb49.1.i:
+  %self1.i.i = load i64, ptr %result.i, align 8
+  %_4.i.i = icmp eq i64 %len.i.i, %self1.i.i
+  br i1 %_4.i.i, label %bb1.i19.i, label %bb51.i
+
+bb50.i:
+  store i64 -1, ptr %_0, align 8
+  %result.val11.i = load i64, ptr %result.i, align 8
+  %20 = icmp eq i64 %result.val11.i, 0
+  br i1 %20, label %drop.exit, label %bb2.i.i.i4.i15.i
+
+bb2.i.i.i4.i15.i:
+  %result.val12.i = load ptr, ptr %13, align 8
+  %alloc_size.i.i.i.i5.i16.i = shl nuw i64 %result.val11.i, 4
+  tail call void @_RNvCs_7___rustc14___rust_dealloc(ptr noundef nonnull %result.val12.i, i64 noundef %alloc_size.i.i.i.i5.i16.i, i64 noundef range(i64 1, -9223372036854775807) 8) #14
+  br label %drop.exit
+
+bb51.i:
+  %_14.i.i = phi ptr [ %_14.i.pre.i, %bb1.i19.bb51_crit_edge.i ], [ %_14.i55.i, %bb49.1.i ]
+  %end.i.i = getelementptr inbounds nuw [16 x i8], ptr %_14.i.i, i64 %len.i.i
+  store i64 $coord, ptr %end.i.i, align 8
+  %_33.sroa.4.0.end.i.sroa_idx.i = getelementptr inbounds nuw i8, ptr %end.i.i, i64 8
+  store i64 $coord, ptr %_33.sroa.4.0.end.i.sroa_idx.i, align 8
+  store i64 %15, ptr %14, align 8
+  %exitcond.not.i = icmp eq i64 %15, %count
+  br i1 %exitcond.not.i, label %bb36.i, label %bb35.i
+
+bb4.i:
+  store i64 -1, ptr %_0, align 8
+  br label %decode.exit
+
+drop.exit:
+  br label %decode.exit
+
+decode.exit:
+  ret void

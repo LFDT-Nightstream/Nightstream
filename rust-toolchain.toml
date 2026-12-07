@@ -1,0 +1,6 @@
+# The workspace's rust-version, which Akita needs (DR-028, unit C7a). CI sets the same toolchain.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+components = ["cargo", "rustc", "clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown", "wasm32v1-none"]

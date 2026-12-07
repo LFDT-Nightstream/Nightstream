@@ -1,0 +1,392 @@
+name: Rust
+
+# A pull request shows its branch's runs, so it starts none of its own, which would run each check
+# twice. The nightly schedule (default branch) runs `dependencies`, since a RustSec advisory lands
+# without a push, `ct-timing`, and `fuzz` for longer than a push does.
+on:
+  push:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+# One run per branch and event: a newer push cancels the branch's earlier push runs, running or
+# queued, and never a nightly timing run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A push that changes only Markdown the Rust jobs do not read skips them (.github/changes.py).
+  # They skip by `if:`, which a required check counts as passing; a path filter on the trigger would
+  # leave the required checks pending. If this job fails, the jobs that need it still run. See
+  # https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#handling-skipped-but-required-checks
+  changes:
+    if: github.event_name == 'push'
+    runs-on: self-hosted
+    outputs:
+      rust: ${{ steps.needs.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: The checks the changed files need
+        id: needs
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BEFORE: ${{ github.event.before }}
+        run: python3 .github/changes.py "$DEFAULT_BRANCH" "$GITHUB_REF_NAME" "$BEFORE" >> "$GITHUB_OUTPUT"
+
+  # The Rust checks run as four jobs at once, and `rust`, the check the branch protection requires,
+  # passes when each of them passed or `changes` skipped them all.
+  #
+  # The dev builds carry no debug information and no incremental data, which leaves the saved
+  # build of the workspace's tests at 0.46 GiB compressed where both took 2.18 GiB (measured
+  # 2026-12-05). GitHub keeps 10 GiB of caches for the repository and evicts beyond that.
+  tests:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
+    runs-on: self-hosted
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
+          bash "$GITHUB_WORKSPACE/.github/cc.sh"
+
+      - name: Restore main's build of the dependencies
+        id: build
+        uses: actions/cache/restore@v4
+        with:
+          path: target
+          key: rust-tests-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: rust-tests-1.99.1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Fetch the locked dependencies
+        run: cargo fetch --locked
+
+      - name: Tests, with the vectors, the constant-time allowlist and the usage example
+        run: cargo test --offline --workspace
+
+      - name: Save the build for the branches, once per lock file
+        if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: target
+          key: ${{ steps.build.outputs.cache-primary-key }}
+
+  # The release steps build without link-time optimization, which a release build of the test
+  # binary and of each example otherwise repeats. The checks compare outputs, which it leaves
+  # unchanged.
+  release:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
+    runs-on: self-hosted
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+      CARGO_PROFILE_RELEASE_LTO: "off"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
+          bash "$GITHUB_WORKSPACE/.github/cc.sh"
+
+      - name: Restore main's build of the dependencies
+        id: build
+        uses: actions/cache/restore@v4
+        with:
+          path: target
+          key: rust-release-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: rust-release-1.99.1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Fetch the locked dependencies
+        run: cargo fetch --locked
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: Three-step compact recursion and v1 IVC on the lane cube in release
+        run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1
+
+      - name: Check the direct proof encoding and statement binding in release
+        run: cargo test --offline --release -p protogalattice --lib factored_fresh_wire_binds_the_statement_and_coefficient_messages -- --ignored
+
+      - name: The IVC vectors on the lane cube regenerate unchanged, and the Python IVC verifier gives every case its reason
+        run: |
+          cargo run --offline --release -p protogalattice --example ivc_vectors
+          python3 vectors/ivc_check.py
+          git diff --exit-code -- vectors/ivc
+
+      - name: Save the build for the branches, once per lock file
+        if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: target
+          key: ${{ steps.build.outputs.cache-primary-key }}
+
+  akita:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
+    runs-on: self-hosted
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+      CARGO_PROFILE_RELEASE_LTO: "off"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
+          bash "$GITHUB_WORKSPACE/.github/cc.sh"
+
+      - name: Restore main's build of the dependencies
+        id: build
+        uses: actions/cache/restore@v4
+        with:
+          path: target
+          key: rust-akita-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: rust-akita-1.99.1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Fetch the locked dependencies
+        run: cargo fetch --locked
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: The synthetic Akita extension segment and both native Akita captures match committed fixtures
+        run: |
+          cargo run --offline --release -p pgl-testvec --example akita_extension --features akita-vectors -- --check
+          CARGO_NET_OFFLINE=true python3 vectors/akita_terminal_emit.py --check
+
+      - name: Save the build for the branches, once per lock file
+        if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: target
+          key: ${{ steps.build.outputs.cache-primary-key }}
+
+  lint:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
+    runs-on: self-hosted
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal --component clippy \
+            --target wasm32-unknown-unknown --target wasm32v1-none
+          bash "$GITHUB_WORKSPACE/.github/cc.sh"
+
+      - name: Restore main's build of the dependencies
+        id: build
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            target
+            timing/target
+          key: rust-lint-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: rust-lint-1.99.1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Fetch the locked dependencies
+        run: cargo fetch --locked
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: Clippy, warnings as errors
+        run: |
+          cargo clippy --offline --workspace --all-targets -- -D warnings
+          cargo clippy --offline -p pgl-testvec --all-targets --all-features -- -D warnings
+
+      - name: Timing probe regression tests and clippy
+        working-directory: timing
+        run: |
+          cargo test --locked
+          cargo clippy --offline --all-targets -- -D warnings
+
+      - name: The verifier builds for the browser and without std
+        run: |
+          cargo check --offline -p protogalattice --no-default-features --target wasm32-unknown-unknown
+          cargo check --offline -p protogalattice --no-default-features --target wasm32v1-none
+
+      - name: The verifier builds with the compression and without the prover
+        run: cargo check --offline -p protogalattice --no-default-features --features compress
+
+      # Regenerating vectors/compressed/ (`--example compressed_vectors`) commits v1's key
+      # polynomial on the lane cube, 43.4 GB at its peak (measured 2026-11-23), more than the
+      # runners that share this machine can spare. So CI checks the committed files only, and the
+      # manifest pins them. The `tests` job runs Rust's verifier on every case
+      # (`tests::compress_final::the_compressed_vectors_have_their_reasons`). The Python checker
+      # reruns the checks that need no transcript, which give 30 of the 51 cases their reasons.
+      - name: The Python checker decodes the committed compressed vectors and reruns the checks that need no transcript
+        run: python3 vectors/compressed_check.py
+
+      - name: Save the build for the branches, once per lock file
+        if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            target
+            timing/target
+          key: ${{ steps.build.outputs.cache-primary-key }}
+
+  rust:
+    needs: [changes, tests, release, akita, lint]
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: self-hosted
+    steps:
+      - name: Each Rust job passed, or the push changes nothing they read
+        env:
+          RUST: ${{ needs.changes.outputs.rust }}
+          JOBS: ${{ needs.tests.result }} ${{ needs.release.result }} ${{ needs.akita.result }} ${{ needs.lint.result }}
+        run: |
+          if [ "$RUST" = false ]; then
+            test "$JOBS" = 'skipped skipped skipped skipped'
+          else
+            test "$JOBS" = 'success success success success'
+          fi
+
+  msrv:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
+    runs-on: self-hosted
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the workspace's rust-version
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
+          bash "$GITHUB_WORKSPACE/.github/cc.sh"
+
+      - name: The workspace builds at its rust-version
+        run: cargo check --locked --workspace --all-targets
+
+  dependencies:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.changes.outputs.rust != 'false') }}
+    runs-on: self-hosted
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
+          bash "$GITHUB_WORKSPACE/.github/cc.sh"
+
+      # cargo-geiger 0.14 needs rustc 1.97.
+      - name: Install cargo-deny and cargo-geiger
+        run: |
+          cargo install --locked cargo-deny@0.20.2
+          cargo install --locked --features "${{ runner.os == 'macOS' && 'vendored-openssl' || '' }}" cargo-geiger@0.13.0
+
+      - name: The dependency list, licenses, sources and RustSec advisories (deny.toml)
+        run: cargo deny check
+
+      # Report only. cargo-geiger exits 1 on a warning that it never scanned zeroize's README.md,
+      # which zeroize includes as its crate docs, so its status is ignored.
+      - name: Unsafe code in the product's dependency graph (report)
+        working-directory: crates/protogalattice
+        run: cargo geiger --locked || true
+
+  ct-timing:
+    if: github.event_name != 'push'
+    runs-on: self-hosted
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
+          bash "$GITHUB_WORKSPACE/.github/cc.sh"
+
+      - name: dudect on the commitment, the lane encoding, its digits, the scaled sums, the dot reads and the twisted reads, in release
+        run: cargo test --locked -p protogalattice --release -- --ignored --nocapture ct_timing
+
+  # fuzz/README.md's targets, from the seed corpus, after the regression inputs: 60 seconds each
+  # on a push, 10 minutes nightly. A crash, an allocation over 1 GiB, an RSS over 2 GiB or an input
+  # that takes 10 seconds fails the job, and the inputs libFuzzer saved are uploaded. Nightly, eight
+  # targets fuzz for 80 minutes, and the timeout leaves 40 more for the builds and the replays.
+  fuzz:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.changes.outputs.rust != 'false') }}
+    runs-on: self-hosted
+    timeout-minutes: 120
+    env:
+      RUSTUP_TOOLCHAIN: nightly-2026-09-17
+      SECONDS_PER_TARGET: ${{ github.event_name == 'push' && '60' || '600' }}
+    defaults:
+      run:
+        working-directory: fuzz
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the nightly
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/rustup.sh" nightly-2026-09-17 --profile minimal
+          bash "$GITHUB_WORKSPACE/.github/cc.sh"
+
+      - name: Install cargo-fuzz
+        run: cargo install --locked cargo-fuzz@0.13.2
+
+      - name: Cache the fuzz build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            fuzz/target
+          key: fuzz-nightly-2026-09-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('fuzz/Cargo.lock') }}
+
+      - name: The fuzz crate's lock file is current
+        run: cargo metadata --locked --format-version 1 > /dev/null
+
+      - name: Replay the regression inputs
+        run: |
+          for dir in regressions/*/; do
+            cargo fuzz run "$(basename "$dir")" "$dir" -- -runs=0 -malloc_limit_mb=1024 -rss_limit_mb=2048 -timeout=10
+          done
+
+      # The seed corpus reads the IVC vectors' final proof, which is git-ignored and written by
+      # `ivc_vectors` (vectors/README.md), as the rust job does before its checker.
+      - name: The IVC vectors' final proof
+        working-directory: .
+        run: cargo run --locked --release -p protogalattice --example ivc_vectors
+
+      - name: Write the seed corpus
+        run: cargo run --locked --release --example seed_corpus
+
+      - name: Fuzz each target
+        run: |
+          for target in $(cargo fuzz list); do
+            cargo fuzz run "$target" -- -malloc_limit_mb=1024 -rss_limit_mb=2048 -timeout=10 \
+              -max_total_time="$SECONDS_PER_TARGET"
+          done
+
+      - name: Upload the inputs that failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts

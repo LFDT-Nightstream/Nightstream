@@ -1,0 +1,40 @@
+//! `vectors/rq/ajtai.json`: `A·w` for (κ, m) ∈ {(1,1), (1,3), (2,3), (3,2), (2,4)}, `A` row-major.
+//! Shapes with m = 3 have no step, so this calls the commitments directly: they are shape-free.
+//! The prover's `commit_blinded` runs on a `Secret` witness, on one thread and on several, and the
+//! IVC verifier's `support::commitment::commit` on a public one.
+
+use alloc::vec::Vec;
+use pgl_testvec::load;
+
+use super::rqs;
+use crate::support::backend::{Reason, SecretVec, commit_blinded};
+use crate::support::commitment::{CommitKey, KeySource, commit, key_element};
+
+#[test]
+fn ajtai_json() {
+    for case in &load("rq/ajtai.json").cases {
+        let (kappa, m) = (case.u64("kappa") as usize, case.u64("m") as usize);
+        let key = CommitKey::new(kappa, m, KeySource::Explicit(rqs(case, "A"))).unwrap();
+        let (w, want, label) = (rqs(case, "w"), rqs(case, "commitment"), case.str("label"));
+        let classified = SecretVec::new(w.clone());
+        for threads in [1, 3] {
+            let secret = SecretVec::from_secrets(commit_blinded(&key, threads, key.m(), |j| classified[j]));
+            assert_eq!(secret.declassify(Reason::Export), want, "{label}: secret witness, {threads} threads");
+        }
+        assert_eq!(commit(&key, |j| w[j]), want, "{label}: public witness");
+    }
+}
+
+#[test]
+fn masked_dot_product_agrees_with_public_commitment_across_chunk_sizes() {
+    for m in [7, 31, 32, 33, 257] {
+        let key = CommitKey::new(2, m, KeySource::Seed([11; 32])).unwrap();
+        let w: Vec<_> = (0..m).map(|j| key_element(&[19; 32], 0, j as u64)).collect();
+        let expected = commit(&key, |j| w[j]);
+        let classified = SecretVec::new(w);
+        for threads in [1, 2] {
+            let sum = SecretVec::from_secrets(commit_blinded(&key, threads, m, |j| classified[j]));
+            assert_eq!(sum.declassify(Reason::Export), expected, "{m} columns, {threads} threads");
+        }
+    }
+}

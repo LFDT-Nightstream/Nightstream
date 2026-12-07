@@ -1,0 +1,15 @@
+# Timing probes behind crates/DESIGN.md open question 8. Outside the root workspace (the empty
+# [workspace] table): setting Apple's DIT bit needs inline assembly, which the workspace forbids.
+[package]
+name = "pgl-timing"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+pgl-arith = { path = "../crates/pgl-arith" }
+# The prover's kernels only. The compression (`compress`) is not timed here.
+protogalattice = { path = "../crates/protogalattice", default-features = false, features = ["prover"] }

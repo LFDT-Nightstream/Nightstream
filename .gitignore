@@ -1,0 +1,9 @@
+.audit/
+.DS_Store
+external/
+docs/
+.claude/
+paper/ProtogaLattice-corrected.md
+paper/ProtogaLattice-corrected.patch
+target/
+vectors/ivc/final_v1.bin

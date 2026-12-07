@@ -1,0 +1,163 @@
+name = "protogalattice"
+version = "0.1.0"
+defaultTargets = ["PGLToMathlib", "ProtogaLattice", "ProtogaLatticeTests", "pgl-vectors"]
+# Mathlib uses Lean's module system; our files do not yet. This silences the warning Lake emits
+# for every non-module file that imports Mathlib, until the layers move to `module` headers.
+allowNonModules = true
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[require]]
+name = "VCVio"
+git = "https://github.com/Verified-zkEVM/VCVio"
+rev = "ddb5a3464276d888da1f4809e93132f0f89007f0"
+
+# Generic lemmas written as Mathlib code, staged for upstreaming (PGLToMathlib/README.md). It imports
+# Mathlib only; ProtogaLattice imports it as its lowest layer.
+[[lean_lib]]
+name = "PGLToMathlib"
+roots = ["PGLToMathlib"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
+name = "ProtogaLattice"
+roots = ["ProtogaLattice"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
+name = "ProtogaLatticeTests"
+roots = [
+  "tests.Meta.AxiomAudit",
+  "tests.Meta.AuditNegative",
+  "tests.Meta.PremiseAudit",
+  "tests.Meta.PremiseCensus",
+  "tests.Meta.KeyAndFoldCostAxioms",
+  "tests.Meta.ExecIVCAxioms",
+  "tests.Meta.AdaptiveSecurityAxioms",
+  "tests.Meta.AdaptiveSecurityStageAxioms",
+  "tests.Meta.ProfileReductionAxioms",
+  "tests.Meta.HistoryReplayReductionAxioms",
+  "tests.Meta.RecursiveUpdateAxioms",
+  "tests.Meta.HistoryStackingAxioms",
+  "tests.Meta.HistoryPhysicalAxioms",
+  "tests.Meta.CompressedOpeningAxioms",
+  "tests.Meta.Notation",
+  "tests.Meta.NonVacuity",
+  "tests.Paper.Claims",
+  "tests.Paper.Counterexamples",
+  "tests.Paper.SchwartzZippel",
+  "tests.Paper.Extraction",
+  "tests.Paper.RangeProof",
+  "tests.Paper.AuthorPoints",
+  "tests.V1.SlackFold",
+  "tests.V1.Corollary1",
+  "tests.V1.Nega64",
+  "tests.V1.Schedule",
+  "tests.V1.Chain",
+  "tests.V1.Profile",
+  "tests.V1.Knowledge",
+  "tests.V1.Binding",
+  "tests.V1.Repaired",
+  "tests.V1.StepNonVacuity",
+  "tests.V1.CCSStep",
+  "tests.V1.MergedFrontEnd",
+  "tests.V1.MergedStep",
+  "tests.V1.StackChain",
+  "tests.V1.StackRun",
+  "tests.V1.FrozenClaims",
+  "tests.V1.LaneStep",
+  "tests.V1.LaneRun",
+  "tests.V1.SpongeTrace",
+  "tests.Compression.CompressionLib",
+  "tests.Compression.CompressionGame",
+  "tests.Compression.CheckpointRegression",
+  "tests.Compression.CompressionAlgebra",
+  "tests.Compression.CompressionVerifier",
+  "tests.Compression.CompressionLane",
+  "tests.Exec.ExecRq",
+  "tests.Exec.ExecOrbit63",
+  "tests.Exec.ExecBatch8",
+  "tests.Exec.ExecFold",
+  "tests.Exec.ExecRange",
+  "tests.Exec.ExecBoot",
+  "tests.Exec.ExecHash",
+  "tests.Exec.ExecPoseidon2",
+  "tests.Exec.ExecDuplex",
+  "tests.Exec.ExecCCS",
+  "tests.Exec.ExecFiatShamir",
+  "tests.Exec.ExecChallenge",
+  "tests.Exec.ExecMerged",
+  "tests.Exec.ExecGolden",
+  "tests.Exec.ExecCircuit",
+  "tests.Exec.ExecGadgets",
+  "tests.Exec.ExecMemory",
+  "tests.Exec.ExecMemoryModel",
+  "tests.Exec.ExecBlockHistory",
+  "tests.Exec.ExecLane",
+  "tests.Exec.ExecLaneCircuit",
+  "tests.Exec.ExecLaneFPrime",
+  "tests.Exec.ExecLaneFinal",
+  "tests.Exec.ExecFiveFresh",
+  "tests.Exec.ExecPieceWire",
+  "tests.Exec.ExecHeterogeneousFresh",
+  "tests.Exec.ExecHeterogeneousCreate",
+  "tests.Exec.ExecHeterogeneousCreateReal",
+  "tests.Exec.ExecDirectFresh",
+  "tests.Exec.ExecPieceInner",
+  "tests.Exec.ExecPieceMetadata",
+  "tests.Exec.ExecLaneKernels",
+]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+
+[[lean_exe]]
+name = "pgl-vectors"
+root = "ProtogaLattice.Implementation.Export.Vectors.VectorsMain"
+
+[[lean_exe]]
+name = "pgl-lane-fs-vectors"
+root = "ProtogaLattice.Implementation.Export.Vectors.LaneFsVectorsMain"
+
+[[lean_exe]]
+name = "pgl-lane-run-vectors"
+root = "ProtogaLattice.Implementation.Export.Vectors.LaneRunVectorsMain"
+
+[[lean_exe]]
+name = "pgl-lane-golden"
+root = "ProtogaLattice.Implementation.Export.Vectors.LaneGoldenVectorsMain"
+
+[[lean_exe]]
+name = "pgl-circuit-vectors"
+root = "ProtogaLattice.Implementation.Export.Circuits.CircuitVectorsMain"
+
+[[lean_exe]]
+name = "pgl-lane-package"
+root = "ProtogaLattice.Implementation.Export.Circuits.LanePackageVectorsMain"
+
+[[lean_exe]]
+name = "pgl-memory-package"
+root = "ProtogaLattice.Implementation.Export.Circuits.MemoryPackageVectorsMain"
+
+[[lean_exe]]
+name = "pgl-piece-check"
+root = "PieceCheck"
+
+[[lean_exe]]
+name = "pgl-akita-terminal-vector"
+root = "scripts.akita_terminal_vector"
+
+[[lean_exe]]
+name = "pgl-kind15-vector"
+root = "scripts.kind15_vector"
+
+[[lean_exe]]
+name = "pgl-kind15-profiles"
+root = "scripts.kind15_profiles"
+
+[[lean_lib]]
+name = "V1Comparator"
+srcDir = "comparator"
+roots = ["Trusted.V1", "Challenge.V1", "Solution.V1"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }

@@ -1,0 +1,23 @@
+import MatrixWords
+import InnerData
+open NightstreamFPrime.Spec.Compression.Akita.Replay
+set_option maxRecDepth 8000
+set_option maxHeartbeats 15000000
+set_option exponentiation.threshold 1600
+namespace Nibble32
+def ones : Nat := @ONES@
+def byte (x u : Nat) :=
+  let biased := x + 9838263505978427528*ones
+  let y := (biased &&& (ones*18446744073709551615)) + 59*((biased >>> 64) &&& ones)
+  (y >>> (4*u)) &&& (ones*15)
+def positive (e : Nat) := e &&& (7*((e >>> 3) &&& ones))
+def negative (e : Nat) := 8*ones + positive e - e
+def az (x u : Nat) (neg : Bool) := let e := byte x u; if neg then negative e else positive e
+def window (x sub : Nat) := x >>> (12288*sub) % 2^12288
+def kcol (c : Nat) := window (MatrixWords.source (c/4)) (c%4)
+def icol (c : Nat) := window (InnerData.packed (c/128) (c/64%2)) (c/16%4)
+def value (c : Nat) (neg : Bool) := kcol c * az (icol c) (c%16) neg
+def dotTotal (start : Nat) (neg : Bool) : Nat → Nat
+  | 0 => 0
+  | n+1 => dotTotal start neg n + value (start+n) neg
+end Nibble32

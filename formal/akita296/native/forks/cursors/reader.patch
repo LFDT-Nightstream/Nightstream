@@ -1,0 +1,40 @@
+--- a/src/instantiations/suites.rs
++++ b/src/instantiations/suites.rs
+@@ -64,7 +64,7 @@
+         }
+         self.1 = usize::MAX;
+         if i == prefix.len() {
+-            return kind == 2 && bytes.len() == 32;
++            return kind == 2;
+         }
+         let end = i + 9 + bytes.len();
+         if end <= prefix.len()
+@@ -89,7 +89,9 @@
+     fn squeeze(&mut self, bytes: &mut [u8]) -> &mut Self {
+         self.0.squeeze(bytes);
+         if self.query_prefix(2, bytes) {
+-            bytes[0] ^= 1;
++            extern crate std;
++            let answer = std::fs::read(std::env::var_os("PGL_FOLD_ANSWER").unwrap()).unwrap();
++            bytes.copy_from_slice(&answer);
+         }
+         tap(2, bytes);
+         self
+--- a/src/narg_string.rs
++++ b/src/narg_string.rs
+@@ -175,6 +175,15 @@
+             self.poison();
+             return Err(VerificationError);
+         };
++        {
++            extern crate std;
++            use std::io::Write;
++            if let Some(path) = std::env::var_os("PGL_CURSOR_LOG") {
++                let before = self.unread.get().unwrap();
++                let mut log = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
++                writeln!(log, "{} {}", before.len(), tail.len()).unwrap();
++            }
++        }
+         *self.unread.get_mut() = Some(tail);
+         Ok(head)
+     }

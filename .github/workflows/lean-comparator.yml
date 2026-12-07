@@ -1,0 +1,62 @@
+name: Lean comparator
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 8 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: comparator-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: [self-hosted, Linux]
+    defaults:
+      run:
+        working-directory: formal
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Select the project Lean toolchain
+        run: |
+          if ! command -v elan >/dev/null && ! test -x "$HOME/.elan/bin/elan"; then
+            curl -fsSL https://raw.githubusercontent.com/leanprover/elan/36ddaff586712bd1b667caf5ee2a55137eb5a89a/elan-init.sh |
+              sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Restore Mathlib downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/mathlib
+          key: mathlib-${{ hashFiles('formal/lean-toolchain', 'formal/lake-manifest.json') }}
+
+      - name: Fetch the pinned dependencies and Mathlib cache
+        run: lake exe cache get
+
+      - name: Compare the frozen statements and replay proofs with nanoda
+        run: bash scripts/check_comparator.sh
+
+      - name: Check out the external lattice proofs at the audited revision
+        uses: actions/checkout@v4
+        with:
+          repository: anthropics/formal-math
+          ref: 487d55985d80f85f6b749248c513ec43eae38336
+          path: external/formal-math
+          sparse-checkout: lattices
+          persist-credentials: false
+
+      - name: Fetch the external toolchain's pinned Mathlib cache
+        working-directory: external/formal-math/lattices
+        run: lake exe cache get
+
+      - name: Check the Paper 2 and machine-model links
+        run: |
+          bash scripts/check_paper2.sh "$GITHUB_WORKSPACE/external/formal-math"
+          bash scripts/check_formal_math_tm2.sh "$GITHUB_WORKSPACE/external/formal-math"

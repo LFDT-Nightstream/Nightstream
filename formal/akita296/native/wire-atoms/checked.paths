@@ -1,0 +1,73 @@
+base.public akita_transcript::proof_stream::receive_field_group
+calls akita_transcript::proof_stream::channel::guard akita_transcript::proof_stream::group_record akita_transcript::proof_stream::receive_atoms akita_transcript::proof_stream::verifier_context alloc::vec::into_iter core::iter::traits::iterator::Iterator::collect core::iter::traits::iterator::Iterator::map core::result::branch core::result::from_residual
+Return group_record(a2,ProtocolMessageKind#2(),Option#1(a3),jolt_algebra::solinas::word::NUM_BYTES) guard(a1,v0) branch(v1) verifier_context(a1,v2.0.0) receive_atoms(a1,a3) branch(v4) into_iter(v5.0.0) map(v6,akita_transcript::proof_stream::into_inner) collect(v7) | tag(v2):0 tag(v5):0 | Result#0(v8)
+Return group_record(a2,ProtocolMessageKind#2(),Option#1(a3),jolt_algebra::solinas::word::NUM_BYTES) guard(a1,v0) branch(v1) verifier_context(a1,v2.0.0) receive_atoms(a1,a3) branch(v4) from_residual(v5.1.0) | tag(v2):0 tag(v5):1 | v6
+Return group_record(a2,ProtocolMessageKind#2(),Option#1(a3),jolt_algebra::solinas::word::NUM_BYTES) guard(a1,v0) branch(v1) from_residual(v2.1.0) | tag(v2):1 | v3
+
+base.receive akita_transcript::proof_stream::receive_atoms
+calls akita_transcript::proof_stream::reject alloc::vec::new alloc::vec::try_reserve_exact core::result::is_err core::result::map_err spongefish::narg_verifier::prover_message_with
+Return new() try_reserve_exact(v0,a2) is_err(v1) reject(a1) | v2:otherwise True:otherwise | Result#1(v3)
+Return new() try_reserve_exact(v0,a2) is_err(v1) | v2:False Eq(a2,0):otherwise False:False | Result#0(v0)
+Return new() try_reserve_exact(v0,a2) is_err(v1) prover_message_with(a1,receive_atoms#None(a2,v0),receive_atoms#None()) map_err(v3,akita_transcript::proof_stream::invalid_proof) | v2:False Eq(a2,0):False | v4
+
+base.channel spongefish::narg_verifier::prover_message_with
+calls akita_transcript::proof_stream::receive_atoms::call_once alloc::vec::as_ref core::result::branch core::result::from_residual spongefish::duplex_sponge::absorb spongefish::narg_verifier::read_message
+Return read_message(a1,a2) branch(v0) call_once(a3,#None(v1.0.0.None.0)) as_ref(v2) absorb(a1.None.0,v3) | tag(v1):0 | Result#0(v1.0.0.None.0)
+Return read_message(a1,a2) branch(v0) from_residual(v1.1.0) | tag(v1):1 | v2
+
+base.readMessage spongefish::narg_verifier::read_message
+calls core::intrinsics::sub_with_overflow core::option::ok_or core::result::branch core::result::from_residual core::slice::index::index core::slice::len spongefish::narg_string::read_with spongefish::narg_string::unread
+Return unread(a1.None.1) ok_or(v0,VerificationError#None()) branch(v1) read_with(a1.None.1,a2) branch(v3) unread(a1.None.1) ok_or(v5,VerificationError#None()) branch(v6) len(v2.0.0) len(v7.0.0) sub_with_overflow(v8,v9) index(v2.0.0,RangeTo#None(v10.None.0)) | tag(v2):0 tag(v4):0 tag(v7):0 v10.None.1:False | Result#0(#None(v4.0.0,v11))
+Return unread(a1.None.1) ok_or(v0,VerificationError#None()) branch(v1) read_with(a1.None.1,a2) branch(v3) unread(a1.None.1) ok_or(v5,VerificationError#None()) branch(v6) from_residual(v7.1.0) | tag(v2):0 tag(v4):0 tag(v7):1 False:False | v8
+Return unread(a1.None.1) ok_or(v0,VerificationError#None()) branch(v1) read_with(a1.None.1,a2) branch(v3) from_residual(v4.1.0) | tag(v2):0 tag(v4):1 False:False | v5
+Return unread(a1.None.1) ok_or(v0,VerificationError#None()) branch(v1) from_residual(v2.1.0) | tag(v2):1 True:otherwise | v3
+
+base.readWith spongefish::narg_string::read_with
+calls akita_transcript::proof_stream::receive_atoms::call_once spongefish::narg_string::is_poisoned spongefish::narg_string::poison
+Return is_poisoned(a1) | v0:otherwise | Result#1(VerificationError#None())
+Return is_poisoned(a1) call_once(a2,#None(a1)) is_poisoned(a1) poison(a1) | v0:False tag(v1):0 v2:otherwise tag(v1):0 True:otherwise | Result#1(VerificationError#None())
+Return is_poisoned(a1) call_once(a2,#None(a1)) is_poisoned(a1) poison(a1) | v0:False tag(v1):0 v2:otherwise tag(v1):otherwise | Result#1(VerificationError#None())
+Return is_poisoned(a1) call_once(a2,#None(a1)) is_poisoned(a1) | v0:False tag(v1):0 v2:False tag(v1):0 False:False | Result#0(v1.0.0)
+Return is_poisoned(a1) call_once(a2,#None(a1)) is_poisoned(a1) | v0:False tag(v1):0 v2:False tag(v1):otherwise | Result#0(v1.0.0)
+Return is_poisoned(a1) call_once(a2,#None(a1)) poison(a1) | v0:False tag(v1):otherwise tag(v1):0 True:otherwise | Result#1(VerificationError#None())
+Return is_poisoned(a1) call_once(a2,#None(a1)) poison(a1) | v0:False tag(v1):otherwise tag(v1):otherwise | Result#1(VerificationError#None())
+
+base.readLoop akita_transcript::proof_stream::receive_atoms::call_once
+calls akita_transcript::proof_stream::from_narg alloc::vec::push core::iter::range::next core::iter::traits::collect::into_iter core::result::branch core::result::from_residual
+Return into_iter(Range#None(0,a1.None.0)) loop_entry next(v0) loop_exit | tag(v1):0 | Result#0(a1.None.1)
+Continue into_iter(Range#None(0,a1.None.0)) loop_entry next(v0) from_narg(a2.None.0) branch(v2) push(a1.None.1,v3.0.0) | tag(v1):1 tag(v3):0 | None
+Return into_iter(Range#None(0,a1.None.0)) loop_entry next(v0) from_narg(a2.None.0) branch(v2) from_residual(v3.1.0) | tag(v1):1 tag(v3):1 | v4
+
+base.payload akita_transcript::proof_stream::receive_atoms::call_once
+calls akita_transcript::proof_stream::encode_atoms akita_transcript::proof_stream::word_padded alloc::vec::deref core::iter::traits::iterator::Iterator::copied core::slice::iter
+Return deref(a2.None.0) iter(v0) copied(v1) encode_atoms(v2) deref(v3) word_padded(v4) |  | v5
+
+base.encodingLoop akita_transcript::proof_stream::encode_atoms
+calls akita_transcript::proof_stream::as_ref akita_transcript::proof_stream::encode alloc::vec::extend_from_slice alloc::vec::new core::iter::adapters::copied::next core::iter::traits::collect::into_iter
+Return new() into_iter(a1) loop_entry next(v1) loop_exit | tag(v2):0 | v0
+Continue new() into_iter(a1) loop_entry next(v1) encode(v2.1.0) as_ref(v3) extend_from_slice(v0,v4) | tag(v2):1 | None
+
+base.padding akita_transcript::proof_stream::word_padded
+calls alloc::slice::to_vec alloc::vec::resize core::num::next_multiple_of core::slice::len
+Return to_vec(a1) len(a1) next_multiple_of(v1,akita_transcript::proof_stream::WORD_BYTES) resize(v0,v2,0) |  | v0
+
+base.inner akita_transcript::proof_stream::into_inner
+calls
+Return  |  | a1.None.0
+
+base.context akita_transcript::proof_stream::verifier_context
+calls
+Return  |  | #None()
+
+extension.public akita_transcript::proof_stream::exchange_extension_group
+calls akita_transcript::proof_stream::channel::context akita_transcript::proof_stream::channel::exchange akita_transcript::proof_stream::channel::guard akita_transcript::proof_stream::group_record akita_transcript::proof_stream::into_inner alloc::vec::deref_mut core::iter::adapters::zip::next core::iter::traits::collect::into_iter core::iter::traits::iterator::Iterator::collect core::iter::traits::iterator::Iterator::map core::iter::traits::iterator::Iterator::zip core::num::checked_mul core::result::branch core::result::from_residual core::slice::iter core::slice::iter_mut core::slice::len
+Return len(a3) checked_mul(v0,jolt_algebra::solinas::ext::DEGREE) group_record(a2,ProtocolMessageKind#2(),v1,jolt_algebra::solinas::word::NUM_BYTES) guard(a1,v2) branch(v3) context(a1,v4.0.0) iter(a3) map(v6,exchange_extension_group#None()) collect(v7) deref_mut(v8) exchange(a1,v9) branch(v10) iter_mut(a3) zip(v12,v8) into_iter(v13) loop_entry next(v14) loop_exit | tag(v4):0 tag(v11):0 tag(v15):0 | Result#0(#None())
+Continue len(a3) checked_mul(v0,jolt_algebra::solinas::ext::DEGREE) group_record(a2,ProtocolMessageKind#2(),v1,jolt_algebra::solinas::word::NUM_BYTES) guard(a1,v2) branch(v3) context(a1,v4.0.0) iter(a3) map(v6,exchange_extension_group#None()) collect(v7) deref_mut(v8) exchange(a1,v9) branch(v10) iter_mut(a3) zip(v12,v8) into_iter(v13) loop_entry next(v14) into_inner(v15.1.0.None.1) store(v15.1.0.None.0,v16) | tag(v4):0 tag(v11):0 tag(v15):1 | None
+Return len(a3) checked_mul(v0,jolt_algebra::solinas::ext::DEGREE) group_record(a2,ProtocolMessageKind#2(),v1,jolt_algebra::solinas::word::NUM_BYTES) guard(a1,v2) branch(v3) context(a1,v4.0.0) iter(a3) map(v6,exchange_extension_group#None()) collect(v7) deref_mut(v8) exchange(a1,v9) branch(v10) from_residual(v11.1.0) | tag(v4):0 tag(v11):1 | v12
+Return len(a3) checked_mul(v0,jolt_algebra::solinas::ext::DEGREE) group_record(a2,ProtocolMessageKind#2(),v1,jolt_algebra::solinas::word::NUM_BYTES) guard(a1,v2) branch(v3) from_residual(v4.1.0) | tag(v4):1 | v5
+
+extension.replaceSlots akita_transcript::proof_stream::channel::exchange
+calls akita_transcript::proof_stream::receive_atoms core::iter::adapters::zip::next core::iter::traits::collect::into_iter core::iter::traits::iterator::Iterator::zip core::result::branch core::result::from_residual core::slice::iter_mut core::slice::len
+Return len(a2) receive_atoms(a1,v0) branch(v1) iter_mut(a2) zip(v3,v2.0.0) into_iter(v4) loop_entry next(v5) loop_exit | tag(v2):0 tag(v6):0 | Result#0(#None())
+Continue len(a2) receive_atoms(a1,v0) branch(v1) iter_mut(a2) zip(v3,v2.0.0) into_iter(v4) loop_entry next(v5) store(v6.1.0.None.0,v6.1.0.None.1) | tag(v2):0 tag(v6):1 | None
+Return len(a2) receive_atoms(a1,v0) branch(v1) from_residual(v2.1.0) | tag(v2):1 | v3

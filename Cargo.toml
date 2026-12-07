@@ -1,0 +1,112 @@
+# ProtogaLattice v1 Rust workspace. The design and its rationale are in crates/DESIGN.md.
+#
+# Product crates, downward-only:  pgl-arith  <-  pgl-hash  <-  protogalattice
+# Test-only crates (publish = false): pgl-testvec (JSON -> raw words, MANIFEST.sha256 checked),
+# pgl-conformance (backend-parameterized vector runs through the public API).
+# Prototype (publish = false): pgl-starstream, a Starstream segment as a block of the lane IVC
+# (DR-030, unit H7b1).
+#
+# Dependency policy (crates/DESIGN.md, "Dependencies"): every crate of ours is
+# `#![forbid(unsafe_code)]`, a local guarantee. The verifier alone (`--no-default-features`)
+# depends on RustCrypto `keccak`. The prover adds `subtle`, `zeroize`, `getrandom` and, on aarch64,
+# `aarch64-dit`. The compression (`compress`, DR-028) adds Akita's crates, Jolt's field crate and
+# `rayon` at pinned versions, with what they build; `deny.toml` lists every crate. Test-only:
+# `serde_json`, `sha2`, `lzma-rs`.
+[workspace]
+resolver = "3"
+members = [
+    "crates/pgl-arith",
+    "crates/pgl-hash",
+    "crates/pgl-metal",
+    "crates/protogalattice",
+    "crates/pgl-testvec",
+    "crates/pgl-conformance",
+    "crates/pgl-starstream",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Akita's own rust-version (DR-028, Open item 1). Its pinned Jolt revision needs Rust 1.97.
+rust-version = "1.99.1"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+pgl-arith = { path = "crates/pgl-arith" }
+pgl-hash = { path = "crates/pgl-hash" }
+protogalattice = { path = "crates/protogalattice" }
+pgl-testvec = { path = "crates/pgl-testvec" }
+# Keccak-f[1600] for SHAKE128 (DR-011 key) and SHAKE256 (DR-008 tags), whose sponge is
+# `pgl-hash`'s. It runs on the ARMv8 SHA3 instructions when the CPU has them, through intrinsics
+# after a run-time check, and in software otherwise. `parallel` permutes two states at once there.
+# Akita's `sha3` 0.12 builds the same version.
+keccak = { version = "0.2.2", features = ["parallel"] }
+# Choice and constant-time comparisons for the prover and the final check. `core_hint_black_box`
+# avoids the volatile-read fallback.
+subtle = { version = "2.6.1", default-features = false, features = ["core_hint_black_box"] }
+# Secret buffers are wiped on drop (`SecretVec`); `alloc` also wipes a Vec's spare capacity.
+zeroize = { version = "1.8.1", default-features = false, features = ["alloc"] }
+# ARM's data-independent timing (DIT) around the prover's secret kernels, on aarch64 only
+# (crates/DESIGN.md, open question 8). RustCrypto, as `sha3` is; its `unsafe` stays in it.
+aarch64-dit = "0.1.0"
+# A fresh secret seed per commitment, from the operating system, for its blinding
+# (crates/DESIGN.md, open question 8).
+getrandom = { version = "0.4.3", default-features = false }
+# Akita provides the compressed final proof's commitment scheme (DR-028, ePrint 2026/1983).
+# The prover fork batches recursive openings. The verifier uses SuperNeo's public verifier revision.
+# Jolt and Rayon follow Akita's dependency versions.
+akita-config = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+akita-params = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+akita-pcs = { git = "https://github.com/nicarq/akita.git", rev = "bee78ecd12537270dd7fdf832f2fcc742e198e64" }
+prover-akita-config = { package = "akita-config", git = "https://github.com/nicarq/akita.git", rev = "bee78ecd12537270dd7fdf832f2fcc742e198e64" }
+prover-akita-params = { package = "akita-params", git = "https://github.com/nicarq/akita.git", rev = "bee78ecd12537270dd7fdf832f2fcc742e198e64" }
+prover-akita-types = { package = "akita-types", git = "https://github.com/nicarq/akita.git", rev = "bee78ecd12537270dd7fdf832f2fcc742e198e64" }
+akita-serialization = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+akita-types = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+akita-verifier = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1", features = ["parallel"] }
+jolt-field = { git = "https://github.com/a16z/jolt", rev = "25d87ba68bde9f4a85ac986f5487b2e7b7db2699", default-features = false, features = ["asm", "solinas"] }
+rayon = "1.12.0"
+# Tests only.
+akita-sumcheck = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+akita-transcript = { git = "https://github.com/LayerZero-Labs/akita.git", rev = "d50f700fb1a292395a717cef0e6f437c7ce2cdb1" }
+jolt-poly = { git = "https://github.com/a16z/jolt", rev = "25d87ba68bde9f4a85ac986f5487b2e7b7db2699" }
+serde_json = "1"
+sha2 = { version = "0.10.9", default-features = false }
+# Decompresses Lean's packages (vectors/lane_package/*.bin.xz, vectors/memory_package/*.bin.xz)
+# and the Starstream exports that crates/pgl-starstream reads; pure Rust.
+lzma-rs = { version = "0.3.0", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+# An item marked `pub` inside a private module is a lie about the API.
+unreachable_pub = "warn"
+
+# Fat LTO inlines `pgl-arith`'s operations on E into the prover's kernels. They are not
+# `#[inline]`, so without LTO each one is a call into another crate, and E's multiplication alone
+# is 29% of a step's CPU time. A folding step of `memory 4 --chain 5` at v1 takes 3.81 s (3.68 to
+# 3.96) against 4.33 s (3.89 to 4.49), six alternating runs each with identical proofs
+# (2026-11-09). `#[inline]` on E's operations without LTO gave the same step time. One codegen unit
+# and `panic = "abort"` gave nothing beyond the runs' spread, so they stay at Cargo's defaults.
+# This profile builds this workspace's binaries only. A crate that depends on ours builds with its
+# own.
+[profile.release]
+lto = "fat"
+
+# The release build with symbols and line tables, for samply
+# (crates/protogalattice/examples/memory/profile.py).
+[profile.profiling]
+inherits = "release"
+debug = 2
+strip = false
+
+# Tests load Lean's package for `F'` at `2^18`, whose pp hashes 22 million words: 120 s with the hash
+# and the field unoptimized, 16 s with them (measured, 2026-11-05). Overflow checks and debug
+# assertions stay on, as in the rest of the dev profile.
+[profile.dev.package.pgl-hash]
+opt-level = 3
+[profile.dev.package.pgl-arith]
+opt-level = 3
+# The refresh circuit's CCS is 1 GB of words in an 18.6 MB xz file. Its package test takes 93 s
+# with lzma-rs optimized and 110 s without (measured once each, 2026-11-10).
+[profile.dev.package.lzma-rs]
+opt-level = 3

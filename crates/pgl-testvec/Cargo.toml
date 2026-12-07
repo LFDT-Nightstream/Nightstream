@@ -1,0 +1,32 @@
+[package]
+name = "pgl-testvec"
+description = "Test-only: reads the Lean-emitted JSON vectors into raw words, checking MANIFEST.sha256"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# Depends on no PGL crate, so every PGL crate can dev-depend on it without a cycle. It returns raw
+# words (so reject cases may carry words >= q), and each test converts them into its own types.
+[dependencies]
+akita-config = { workspace = true, optional = true }
+akita-params = { workspace = true, optional = true }
+akita-sumcheck = { workspace = true, optional = true }
+akita-transcript = { workspace = true, optional = true }
+akita-types = { workspace = true, optional = true, features = ["prover"] }
+jolt-field = { workspace = true, optional = true }
+jolt-poly = { workspace = true, optional = true }
+lzma-rs.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[features]
+akita-vectors = ["dep:akita-config", "dep:akita-params", "dep:akita-sumcheck", "dep:akita-transcript", "dep:akita-types", "dep:jolt-field", "dep:jolt-poly"]
+
+[[example]]
+name = "akita_extension"
+required-features = ["akita-vectors"]

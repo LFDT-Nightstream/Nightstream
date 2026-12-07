@@ -1,0 +1,72 @@
+[package]
+name = "pgl-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+protogalattice = { path = "../crates/protogalattice", default-features = false, features = ["compress"] }
+pgl-testvec = { path = "../crates/pgl-testvec" }
+
+[[bin]]
+name = "verifier_key"
+path = "fuzz_targets/verifier_key.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "accumulator"
+path = "fuzz_targets/accumulator.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commitment"
+path = "fuzz_targets/commitment.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "step_bundle"
+path = "fuzz_targets/step_bundle.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "package"
+path = "fuzz_targets/package.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "final_proof"
+path = "fuzz_targets/final_proof.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "assembly"
+path = "fuzz_targets/assembly.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "compressed_final_proof"
+path = "fuzz_targets/compressed_final_proof.rs"
+test = false
+doc = false
+bench = false

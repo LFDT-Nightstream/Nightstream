@@ -1,0 +1,98 @@
+--- a/formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita/Replay/ShapeLayout20.lean
++++ b/formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita/Replay/ShapeLayout20.lean
+@@ -1,2 +1,3 @@
++import PglScheduleChecks
+ import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeErase
+ import NightstreamFPrime.Spec.Compression.Akita.Replay.Schedules
+@@ -29,5 +30,6 @@
+ theorem skeleton20_level5 : levelShaped (layout20 0 0) 5 = true := by decide +kernel
+
+-theorem skeleton20_ends : endsFit (skeleton (layout20 0 0)).zipIdx = true := by decide +kernel
++theorem skeleton20_ends : endsFit (skeleton (layout20 0 0)).zipIdx = true :=
++  ProtogaLattice.Akita.endsFit_of_stream _ (by decide +kernel)
+
+ theorem skeleton20_tensor :
+--- a/formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita/Replay/CausalTrace.lean
++++ b/formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita/Replay/CausalTrace.lean
+@@ -1,2 +1,3 @@
++import PglScheduleChecks
+ import NightstreamFPrime.Spec.Compression.Akita.Replay.Causal
+ import NightstreamFPrime.Spec.Compression.Akita.Replay.ShapeRange
+@@ -38,4 +39,5 @@
+
+ set_option autoImplicit false
++set_option maxHeartbeats 3000000
+
+ namespace NightstreamFPrime.Spec.Compression.Akita.Replay
+@@ -353,9 +355,12 @@
+ /-- Each stage of the skeleton of `layout20` has at most 5 messages of at most 16384 absorbed
+ bytes, and no payload of `z`. -/
+-theorem skeleton20_fits : (List.range 473).all fits20 = true := by decide +kernel
++theorem skeleton20_fits : (List.range 473).all fits20 = true := by
++  unfold fits20 stageOps20
++  simp only [List.drop_take]
++  checkAkitaStageRanges
+
+ /-- The indices of the works of the skeleton of `layout20` grow. -/
+ theorem workIndices20_step : (List.range 472).all (fun k =>
+-    decide (workIndices20.getD k 0 < workIndices20.getD (k + 1) 0)) = true := by decide +kernel
++    decide (workIndices20.getD k 0 < workIndices20.getD (k + 1) 0)) = true := by checkAkitaStageRanges
+
+ theorem workIndices20_lt {k : ℕ} (inside : k + 1 < 473) :
+@@ -401,5 +406,8 @@
+ /-- The draws of each stage of the skeleton of `layout20` are directly after its work: one
+ `.challenge` of at most 22 values, or `.squeeze` operations. -/
+-theorem skeleton20_draws : (List.range 473).all drawsFit20 = true := by decide +kernel
++theorem skeleton20_draws : (List.range 473).all drawsFit20 = true := by
++  unfold drawsFit20 stageDraws20
++  simp only [List.drop_take]
++  checkAkitaStageRanges
+
+ end Skeleton
+--- a/formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita/Replay/StageReadings.lean
++++ b/formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita/Replay/StageReadings.lean
+@@ -1,2 +1,3 @@
++import PglScheduleChecks
+ import NightstreamFPrime.Spec.Compression.Akita.Replay.CausalTrace
+ import NightstreamFPrime.Spec.Compression.Akita.Replay.StageCoupling
+@@ -33,4 +34,5 @@
+
+ set_option autoImplicit false
++set_option maxHeartbeats 3000000
+
+ namespace NightstreamFPrime.Spec.Compression.Akita.Replay
+@@ -161,9 +163,9 @@
+ /-- Each stage of the skeleton of `layout20` that is not in `starts20` has a field draw of one or
+ more values, and no stage of `starts20` has one. -/
+-theorem skeleton20_fields : (List.range 473).all fieldFits20 = true := by decide +kernel
++theorem skeleton20_fields : (List.range 473).all fieldFits20 = true := by checkAkitaStageRanges
+
+ /-- Each draw of a stage of `starts20` is a group of a fold draw whose message has bytes, and no
+ other stage has a fold draw. -/
+-theorem skeleton20_folds : (List.range 473).all foldFits20 = true := by decide +kernel
++theorem skeleton20_folds : (List.range 473).all foldFits20 = true := by checkAkitaStageRanges
+
+ /-- The fold draw of the stage 1 has three groups, and that of each other fold stage has one. -/
+@@ -427,8 +429,8 @@
+
+ /-- In the skeleton of `layout20`, only field draws write the key of a field draw before it. -/
+-theorem skeleton20_offsets : (List.range 473).all offsetFits20 = true := by decide +kernel
++theorem skeleton20_offsets : (List.range 473).all offsetFits20 = true := by checkAkitaStageRanges
+
+ /-- In the skeleton of `layout20`, each group of a level has one squeeze. -/
+-theorem skeleton20_fresh : (List.range 473).all freshFits20 = true := by decide +kernel
++theorem skeleton20_fresh : (List.range 473).all freshFits20 = true := by checkAkitaStageRanges
+
+ theorem foldDraw20_fresh {k g level : ℕ} {G : FoldGroup} (inside : k < 473)
+--- a/formal/nightstream-fprime/lakefile.toml
++++ b/formal/nightstream-fprime/lakefile.toml
+@@ -3,4 +3,9 @@
+ defaultTargets = ["NightstreamFPrime", "NightstreamFPrimeTests"]
+ allowNonModules = true
++weakLeanArgs = ["-DElab.async=false"]
++
++[[lean_lib]]
++name = "PglScheduleChecks"
++
+ [[require]]
+ name = "mathlib"

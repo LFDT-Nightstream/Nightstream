@@ -1,0 +1,243 @@
+#![forbid(unsafe_code)]
+#![cfg(all(target_arch = "aarch64", target_os = "macos"))]
+use std::sync::mpsc;
+use wgpu::{self as g, util::DeviceExt};
+
+/// Write-only input tile. Concurrent writes must cover disjoint ranges of words.
+pub struct MappedTile<'a>(&'a g::Buffer);
+
+impl MappedTile<'_> {
+    /// Copies canonical words into an in-bounds range starting at the given word offset.
+    pub fn write(&self, offset: usize, data: &[u64]) {
+        self.0
+            .slice((offset * 8) as u64..((offset + data.len()) * 8) as u64)
+            .get_mapped_range_mut()
+            .expect("disjoint mapped upload ranges")
+            .copy_from_slice(bytemuck::cast_slice(data));
+    }
+}
+
+/// A Metal kernel specialized to the public witness count and tile size.
+pub struct Batch {
+    device: g::Device,
+    queue: g::Queue,
+    tile: usize,
+    operands: usize,
+    pipelines: [g::ComputePipeline; 3],
+    weights: g::Buffer,
+}
+
+impl Batch {
+    /// Opens a device for one to five witnesses. Returns an error if Metal lacks the required features.
+    pub fn new(witnesses: usize) -> Result<Self, String> {
+        if !(1..=5).contains(&witnesses) {
+            return Err("expected one to five witnesses".into());
+        }
+        let instance = g::Instance::new(g::InstanceDescriptor::new_without_display_handle());
+        let adapter = pollster::block_on(instance.request_adapter(&Default::default()))
+            .map_err(|e| e.to_string())?;
+        let (device, queue) = pollster::block_on(adapter.request_device(&g::DeviceDescriptor {
+            required_features: g::Features::SHADER_INT64 | g::Features::MAPPABLE_PRIMARY_BUFFERS,
+            ..Default::default()
+        }))
+        .map_err(|e| e.to_string())?;
+        let tile = std::env::var("PGL_PROBE_TILE")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .filter(|n| matches!(n, 1024 | 2048 | 4096))
+            .unwrap_or(2048);
+        let operands = 2 * witnesses;
+        let shader = device.create_shader_module(g::ShaderModuleDescriptor {
+            label: Some("PGL masked commitment"),
+            source: g::ShaderSource::Wgsl(include_str!("commit.wgsl").into()),
+        });
+        let pipelines = ["evaluate", "dots", "collapse"].map(|entry| {
+            device.create_compute_pipeline(&g::ComputePipelineDescriptor {
+                label: Some(entry),
+                layout: None,
+                module: &shader,
+                entry_point: Some(entry),
+                compilation_options: g::PipelineCompilationOptions {
+                    constants: &[("TILE_RINGS", tile as f64), ("OPERANDS", operands as f64)],
+                    ..Default::default()
+                },
+                cache: None,
+            })
+        });
+        let weights = device.create_buffer_init(&g::util::BufferInitDescriptor {
+            label: Some("ring evaluation weights"),
+            contents: bytemuck::cast_slice(pgl_arith::rq::evaluations::POWERS.as_flattened()),
+            usage: g::BufferUsages::STORAGE,
+        });
+        Ok(Self {
+            device,
+            queue,
+            tile,
+            operands,
+            pipelines,
+            weights,
+        })
+    }
+
+    /// Number of ring elements per input channel per dispatch.
+    pub fn tile(&self) -> usize {
+        self.tile
+    }
+
+    fn map(&self, buffer: &g::Buffer, mode: g::MapMode) -> Result<(), String> {
+        let (tx, rx) = mpsc::channel();
+        buffer.slice(..).map_async(mode, move |result| {
+            let _ = tx.send(result);
+        });
+        loop {
+            match rx.try_recv() {
+                Ok(result) => return result.map_err(|e| e.to_string()),
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    return Err("Metal buffer mapping disconnected".into());
+                }
+                Err(mpsc::TryRecvError::Empty) => (),
+            }
+            self.device
+                .poll(g::PollType::Poll)
+                .map_err(|e| e.to_string())?;
+            std::thread::yield_now();
+        }
+    }
+
+    fn group(&self, index: usize, entries: &[(u32, &g::Buffer)]) -> g::BindGroup {
+        self.device.create_bind_group(&g::BindGroupDescriptor {
+            label: None,
+            layout: &self.pipelines[index].get_bind_group_layout(0),
+            entries: &entries
+                .iter()
+                .map(|(binding, b)| g::BindGroupEntry {
+                    binding: *binding,
+                    resource: b.as_entire_binding(),
+                })
+                .collect::<Vec<_>>(),
+        })
+    }
+
+    /// Accumulates the masked channels across tiles. The caller fills every input word for each tile.
+    /// Delivers 126 field elements per row and operand, or returns a mapping or device error.
+    pub fn compute(
+        &mut self,
+        tiles: usize,
+        mut fill: impl FnMut(usize, &MappedTile),
+        consume: impl FnOnce(&[u64]),
+    ) -> Result<(), String> {
+        let tile = self.tile;
+        let rows = 17 * self.operands;
+        let channels = 17 + self.operands;
+        let buffer = |words: usize, usage| {
+            self.device.create_buffer(&g::BufferDescriptor {
+                label: None,
+                size: (words * 8) as u64,
+                usage: g::BufferUsages::STORAGE | g::BufferUsages::COPY_DST | usage,
+                mapped_at_creation: false,
+            })
+        };
+        let raw = [0, 1].map(|_| buffer(tile * channels * 64, g::BufferUsages::MAP_WRITE));
+        let spec = buffer(channels * tile * 126, g::BufferUsages::empty());
+        let partial = buffer(rows * (tile / 64) * 126, g::BufferUsages::empty());
+        let out = buffer(rows * 126, g::BufferUsages::MAP_READ);
+        let eval = raw
+            .each_ref()
+            .map(|b| self.group(0, &[(0, b), (1, &spec), (2, &self.weights)]));
+        let dots = self.group(1, &[(1, &spec), (3, &partial)]);
+        let collapse = self.group(2, &[(3, &partial), (4, &out)]);
+        let result = (|| {
+            for i in 0..tiles {
+                let slot = i % raw.len();
+                self.map(&raw[slot], g::MapMode::Write)?;
+                fill(i, &MappedTile(&raw[slot]));
+                raw[slot].unmap();
+                let mut enc = self.device.create_command_encoder(&Default::default());
+                if i == 0 {
+                    enc.clear_buffer(&out, 0, None);
+                }
+                for (pipeline, group, [x, y, z]) in [
+                    (0, &eval[slot], [(channels * tile / 4) as u32, 1, 1]),
+                    (1, &dots, [1, rows as u32, (tile / 64) as u32]),
+                    (2, &collapse, [1, rows as u32, 1]),
+                ] {
+                    let mut pass = enc.begin_compute_pass(&Default::default());
+                    pass.set_pipeline(&self.pipelines[pipeline]);
+                    pass.set_bind_group(0, group, &[]);
+                    pass.dispatch_workgroups(x, y, z);
+                }
+                self.queue.submit([enc.finish()]);
+            }
+            self.map(&out, g::MapMode::Read)?;
+            {
+                let data = out
+                    .slice(..)
+                    .get_mapped_range()
+                    .map_err(|e| e.to_string())?;
+                consume(bytemuck::cast_slice(&data));
+            }
+            out.unmap();
+            Ok(())
+        })();
+        let mut erase = self.device.create_command_encoder(&Default::default());
+        for buffer in raw.iter().chain([&spec, &partial, &out]) {
+            erase.clear_buffer(buffer, 0, None);
+        }
+        self.queue.submit([erase.finish()]);
+        self.device
+            .poll(g::PollType::wait_indefinitely())
+            .map_err(|e| e.to_string())?;
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pgl_arith::{D, Fq, Rq, rq::evaluations::EvaluationProducts};
+
+    #[test]
+    #[ignore = "requires an Apple GPU with 64-bit integer support"]
+    fn metal_tiles_match_ring_products() {
+        let mut batch = Batch::new(1).unwrap();
+        let tile = batch.tile();
+        let mut sequence = u64::MAX;
+        let mut next_ring = || {
+            Rq::from_coeffs(core::array::from_fn(|_| {
+                sequence = sequence.wrapping_mul(6364136223846793005).wrapping_add(1);
+                Fq::reduce(sequence)
+            }))
+        };
+        let inputs = [
+            [next_ring(), next_ring(), next_ring()],
+            [next_ring(), next_ring(), next_ring()],
+        ];
+        let zeros = vec![0; tile * D];
+        batch
+            .compute(
+                2,
+                |i, upload| {
+                    for ch in 0..19 {
+                        upload.write(ch * tile * D, &zeros);
+                        let value = inputs[i][ch.saturating_sub(16)];
+                        let position = if i == 0 { tile - 1 } else { 0 };
+                        let words: [u64; D] =
+                            core::array::from_fn(|index| value.coeff(index).get());
+                        upload.write((ch * tile + position) * D, &words);
+                    }
+                },
+                |out| {
+                    for (channel, slots) in out.as_chunks::<126>().0.iter().enumerate() {
+                        let operand = 1 + channel % 2;
+                        let expected =
+                            inputs[0][0] * inputs[0][operand] + inputs[1][0] * inputs[1][operand];
+                        assert_eq!(
+                            EvaluationProducts::from_reduced_slots(slots).value(),
+                            expected
+                        );
+                    }
+                },
+            )
+            .unwrap();
+    }
+}

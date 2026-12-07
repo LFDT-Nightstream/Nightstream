@@ -1,0 +1,118 @@
+{
+  "profile": "automatic",
+  "identity": "[5384281537164676387, 11568285322027272482, 11252177859309201766, 10861613556856017902] roots={1: [6415561350276977454, 4703247368058137020, 11657903668999836288, 839759752803185928], 2: [3070567096397707095, 13583983538354911058, 6501742684037592657, 16774396802185650952]} statement=TransactionStatement { entry: EntryCall { script: EventIdentity([232969942, 1867966912, 3115024662, 1688922761, 1618571645, 1709835087, 3173660886, 4025008839]), arguments: StarstreamValue([0, 0, 0, 0]) }, inputs: [], outputs: [OutputUtxo { utxo: 0, storage: StarstreamValue([9834599271461472555, 11864532622794892760, 6962507657913954120, 2623935863228592085]), methods: [EventIdentity([1557739727, 2635951004, 1304438097, 4115506497, 1290741623, 374423547, 738067110, 324800805]), EventIdentity([4281551606, 293716872, 2995166582, 4150825319, 2815077325, 3138175689, 973777489, 394750544])] }] }",
+  "host": "Mac.lan",
+  "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+  "checkout_revisions": {
+    "ProtogaLattice": "6d35887ac436b843aff4587cf7d822c1cd8567ff",
+    "Starstream": "dd771974fe9b426eacb594e5179f4c36a6775d6d",
+    "SuperNeo": "730c07e9b15a3598a651f6dd54f21f1b6101a76c"
+  },
+  "warm_samples_per_backend": 2,
+  "commitment": "[5384281537164676387, 11568285322027272482, 11252177859309201766, 10861613556856017902]",
+  "executable_sha256": "523245a3cb5f1d234ed57fb6b17edabf0093d4cf11ea13fd4f526ee0f67daf2a",
+  "order": [
+    [
+      1,
+      "pgl"
+    ],
+    [
+      2,
+      "pgl"
+    ]
+  ],
+  "backends": {
+    "pgl": {
+      "cold_create": {
+        "backend": "pgl",
+        "pass": "cold",
+        "capture_ns": "4686292",
+        "sizing_ns": "9869375",
+        "prove_api_ns": "41060963166",
+        "joint_path_ns": "41060928583",
+        "setup_ns": "12898503458",
+        "live_prepare_ns": "27762857041",
+        "joint_compression_ns": "375533667",
+        "prepare_verification_ns": "7241375",
+        "first_verify_ns": "14209959",
+        "first_joint_verify_ns": "11716292",
+        "through_first_verify_ns": "41285178417",
+        "roundtrip_ns": "85209",
+        "full_verify_ns": "23157958",
+        "full_joint_verify_ns": "9439000",
+        "joint_bytes": "74166",
+        "ledger_proof_bytes": "76173"
+      },
+      "warm_creates": [
+        {
+          "backend": "pgl",
+          "pass": "warm1",
+          "capture_ns": "3637917",
+          "sizing_ns": "7570625",
+          "prove_api_ns": "316551291",
+          "joint_path_ns": "316537917",
+          "setup_ns": "0",
+          "live_prepare_ns": "43856250",
+          "joint_compression_ns": "250386000",
+          "prepare_verification_ns": "6853416",
+          "first_verify_ns": "10901250",
+          "first_joint_verify_ns": "8433583",
+          "through_first_verify_ns": "338041416",
+          "roundtrip_ns": "42334",
+          "full_verify_ns": "21415833",
+          "full_joint_verify_ns": "8209291",
+          "joint_bytes": "74166",
+          "ledger_proof_bytes": "76173"
+        },
+        {
+          "backend": "pgl",
+          "pass": "warm2",
+          "capture_ns": "4234209",
+          "sizing_ns": "8731457",
+          "prove_api_ns": "320990584",
+          "joint_path_ns": "320976708",
+          "setup_ns": "0",
+          "live_prepare_ns": "45400167",
+          "joint_compression_ns": "253676125",
+          "prepare_verification_ns": "6839208",
+          "first_verify_ns": "12454417",
+          "first_joint_verify_ns": "9984750",
+          "through_first_verify_ns": "344607208",
+          "roundtrip_ns": "42291",
+          "full_verify_ns": "21652083",
+          "full_joint_verify_ns": "8104250",
+          "joint_bytes": "74166",
+          "ledger_proof_bytes": "76173"
+        }
+      ],
+      "median_s": 0.341324312,
+      "range_s": [
+        0.338041416,
+        0.344607208
+      ],
+      "peak_physical_footprint_bytes": 10197968448,
+      "ledger_proof_bytes": 76173,
+      "sha256": "bfa9edc012ff7ddd60643ca1fd0cfee0ccba715497ef619bd3f98735cf0a3ffb",
+      "joint_bytes": 74166,
+      "prepared_key_bytes": 939515472,
+      "transaction_bytes": 76422,
+      "transaction_sha256": "906c5f0a325aadcf01f006c65824d7c402256fafe8e1ac1f856810762fc9fef4",
+      "geometry": {
+        "rom_bits": 12,
+        "ram_bits": 7,
+        "slots": 1632,
+        "max_segments": 1
+      },
+      "sizing_ns": {
+        "cold": 9869375,
+        "warm1": 7570625,
+        "warm2": 8731457
+      },
+      "key_budget_bytes": 939524096,
+      "profile": "automatic",
+      "preset": "default"
+    }
+  },
+  "adapter_sha256": "ab7cb16fd162df8ef4f6406f60a28534f1ee3b23956932bad3184905412bc153",
+  "memory_emitter_sha256": "dc3483e416338f99dea9da0d883c21d4e5cbb01fc1366867cc6cbb0a0bdd7b5f"
+}

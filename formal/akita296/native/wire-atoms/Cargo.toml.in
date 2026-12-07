@@ -1,0 +1,14 @@
+[package]
+name = "native-wire"
+version = "0.1.0"
+edition = "2024"
+[workspace]
+[dependencies]
+akita-transcript = { path = "@AKITA@/crates/akita-transcript" }
+jolt-field = { git = "https://github.com/a16z/jolt", rev = "25d87ba68bde9f4a85ac986f5487b2e7b7db2699", default-features = false, features = ["asm", "solinas"] }
+spongefish = { version = "=0.8.0", default-features = false }
+[lib]
+crate-type = ["@CRATE_TYPE@"]
+[profile.release]
+lto = "fat"
+codegen-units = 1

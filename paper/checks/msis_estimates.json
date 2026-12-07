@@ -1,0 +1,630 @@
+{
+ "estimator_commit": "3e48ef421ec256afddb3e7d2249a77eab6e9ba12",
+ "sage": "10.9",
+ "instances": [
+  {
+   "name": "SuperNeo Appendix B.2",
+   "rows": 972,
+   "log2_q": 64.0,
+   "columns": 1073741824,
+   "beta_inf": 28311552,
+   "l2": {
+    "default": {
+     "bits": 129.08,
+     "beta": 345,
+     "d": 3129
+    },
+    "adps16_classical": {
+     "bits": 100.74,
+     "beta": 345,
+     "d": 3129
+    },
+    "adps16_quantum": {
+     "bits": 91.43,
+     "beta": 345,
+     "d": 3129
+    }
+   },
+   "group": "calibration",
+   "published_bits": 129
+  },
+  {
+   "name": "ProtogaLattice Table 5, 0.108 GiB, k = 1",
+   "rows": 1728,
+   "log2_q": 64.0,
+   "columns": 708405415,
+   "l2": {
+    "default": {
+     "bits": 128.42,
+     "beta": 341,
+     "d": 4157
+    },
+    "adps16_classical": {
+     "bits": 99.57,
+     "beta": 341,
+     "d": 4157
+    },
+    "adps16_quantum": {
+     "bits": 90.37,
+     "beta": 341,
+     "d": 4157
+    }
+   },
+   "group": "calibration",
+   "published_bits": 128.4,
+   "kappa": 54
+  },
+  {
+   "name": "ProtogaLattice Table 5, 0.108 GiB, k = 2",
+   "rows": 1856,
+   "log2_q": 120.0,
+   "columns": 708405415,
+   "l2": {
+    "default": {
+     "bits": 130.08,
+     "beta": 345,
+     "d": 5923
+    },
+    "adps16_classical": {
+     "bits": 100.74,
+     "beta": 345,
+     "d": 5923
+    },
+    "adps16_quantum": {
+     "bits": 91.43,
+     "beta": 345,
+     "d": 5923
+    }
+   },
+   "group": "calibration",
+   "published_bits": 130.1,
+   "kappa": 58
+  },
+  {
+   "name": "ProtogaLattice Table 5, 0.108 GiB, k = 3",
+   "rows": 1888,
+   "log2_q": 192.0,
+   "columns": 708405415,
+   "l2": {
+    "default": {
+     "bits": 128.78,
+     "beta": 339,
+     "d": 7512
+    },
+    "adps16_classical": {
+     "bits": 98.99,
+     "beta": 339,
+     "d": 7512
+    },
+    "adps16_quantum": {
+     "bits": 89.84,
+     "beta": 339,
+     "d": 7512
+    }
+   },
+   "group": "calibration",
+   "published_bits": 128.8,
+   "kappa": 59
+  },
+  {
+   "name": "ProtogaLattice Table 5, 1.0 GiB, k = 1",
+   "rows": 1824,
+   "log2_q": 64.0,
+   "columns": 6559309402,
+   "l2": {
+    "default": {
+     "bits": 129.3,
+     "beta": 344,
+     "d": 4283
+    },
+    "adps16_classical": {
+     "bits": 100.45,
+     "beta": 344,
+     "d": 4283
+    },
+    "adps16_quantum": {
+     "bits": 91.16,
+     "beta": 344,
+     "d": 4283
+    }
+   },
+   "group": "calibration",
+   "published_bits": 129.6,
+   "kappa": 57
+  },
+  {
+   "name": "ProtogaLattice Table 5, 1.0 GiB, k = 2",
+   "rows": 1792,
+   "log2_q": 128.0,
+   "columns": 6559309402,
+   "l2": {
+    "default": {
+     "bits": 129.55,
+     "beta": 343,
+     "d": 5996
+    },
+    "adps16_classical": {
+     "bits": 100.16,
+     "beta": 343,
+     "d": 5996
+    },
+    "adps16_quantum": {
+     "bits": 90.9,
+     "beta": 343,
+     "d": 5996
+    }
+   },
+   "group": "calibration",
+   "published_bits": 129.5,
+   "kappa": 56
+  },
+  {
+   "name": "ProtogaLattice Table 5, 1.0 GiB, k = 3",
+   "rows": 1856,
+   "log2_q": 200.0,
+   "columns": 6559309402,
+   "l2": {
+    "default": {
+     "bits": 128.52,
+     "beta": 338,
+     "d": 7591
+    },
+    "adps16_classical": {
+     "bits": 98.7,
+     "beta": 338,
+     "d": 7591
+    },
+    "adps16_quantum": {
+     "bits": 89.57,
+     "beta": 338,
+     "d": 7591
+    }
+   },
+   "group": "calibration",
+   "published_bits": 128.5,
+   "kappa": 58
+  },
+  {
+   "name": "v1, chain, kappa = 11, m = 2^19",
+   "rows": 704,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 109.35,
+     "beta": 275,
+     "d": 2468
+    },
+    "adps16_classical": {
+     "bits": 80.3,
+     "beta": 275,
+     "d": 2468
+    },
+    "adps16_quantum": {
+     "bits": 72.88,
+     "beta": 275,
+     "d": 2468
+    }
+   },
+   "group": "v1",
+   "kappa": 11
+  },
+  {
+   "name": "v1, chain, kappa = 12, m = 2^19",
+   "rows": 768,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 119.99,
+     "beta": 313,
+     "d": 2693
+    },
+    "adps16_classical": {
+     "bits": 91.4,
+     "beta": 313,
+     "d": 2693
+    },
+    "adps16_quantum": {
+     "bits": 82.95,
+     "beta": 313,
+     "d": 2693
+    }
+   },
+   "group": "v1",
+   "kappa": 12
+  },
+  {
+   "name": "v1, chain, kappa = 13, m = 2^19",
+   "rows": 832,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 131.18,
+     "beta": 353,
+     "d": 2917
+    },
+    "adps16_classical": {
+     "bits": 103.08,
+     "beta": 353,
+     "d": 2917
+    },
+    "adps16_quantum": {
+     "bits": 93.55,
+     "beta": 353,
+     "d": 2917
+    }
+   },
+   "group": "v1",
+   "kappa": 13
+  },
+  {
+   "name": "v1, chain, kappa = 14, m = 2^19",
+   "rows": 896,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 142.38,
+     "beta": 393,
+     "d": 3142
+    },
+    "adps16_classical": {
+     "bits": 114.76,
+     "beta": 393,
+     "d": 3142
+    },
+    "adps16_quantum": {
+     "bits": 104.15,
+     "beta": 393,
+     "d": 3142
+    }
+   },
+   "group": "v1",
+   "kappa": 14
+  },
+  {
+   "name": "v1, chain, kappa = 15, m = 2^19",
+   "rows": 960,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 153.86,
+     "beta": 434,
+     "d": 3366
+    },
+    "adps16_classical": {
+     "bits": 126.73,
+     "beta": 434,
+     "d": 3366
+    },
+    "adps16_quantum": {
+     "bits": 115.01,
+     "beta": 434,
+     "d": 3366
+    }
+   },
+   "group": "v1",
+   "kappa": 15
+  },
+  {
+   "name": "v1, chain, kappa = 16, m = 2^19",
+   "rows": 1024,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 165.63,
+     "beta": 476,
+     "d": 3591
+    },
+    "adps16_classical": {
+     "bits": 138.99,
+     "beta": 476,
+     "d": 3591
+    },
+    "adps16_quantum": {
+     "bits": 126.14,
+     "beta": 476,
+     "d": 3591
+    }
+   },
+   "group": "v1",
+   "kappa": 16
+  },
+  {
+   "name": "v1, chain, kappa = 17, m = 2^19",
+   "rows": 1088,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 177.4,
+     "beta": 518,
+     "d": 3815
+    },
+    "adps16_classical": {
+     "bits": 151.26,
+     "beta": 518,
+     "d": 3815
+    },
+    "adps16_quantum": {
+     "bits": 137.27,
+     "beta": 518,
+     "d": 3815
+    }
+   },
+   "group": "v1",
+   "kappa": 17
+  },
+  {
+   "name": "v1, chain, kappa = 18, m = 2^19",
+   "rows": 1152,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 189.46,
+     "beta": 561,
+     "d": 4039
+    },
+    "adps16_classical": {
+     "bits": 163.81,
+     "beta": 561,
+     "d": 4039
+    },
+    "adps16_quantum": {
+     "bits": 148.67,
+     "beta": 561,
+     "d": 4039
+    }
+   },
+   "group": "v1",
+   "kappa": 18
+  },
+  {
+   "name": "v1, chain, kappa = 19, m = 2^19",
+   "rows": 1216,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 201.52,
+     "beta": 604,
+     "d": 4264
+    },
+    "adps16_classical": {
+     "bits": 176.37,
+     "beta": 604,
+     "d": 4264
+    },
+    "adps16_quantum": {
+     "bits": 160.06,
+     "beta": 604,
+     "d": 4264
+    }
+   },
+   "group": "v1",
+   "kappa": 19
+  },
+  {
+   "name": "v1, chain, kappa = 20, m = 2^19",
+   "rows": 1280,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 214.15,
+     "beta": 649,
+     "d": 4488
+    },
+    "adps16_classical": {
+     "bits": 189.51,
+     "beta": 649,
+     "d": 4488
+    },
+    "adps16_quantum": {
+     "bits": 171.99,
+     "beta": 649,
+     "d": 4488
+    }
+   },
+   "group": "v1",
+   "kappa": 20
+  },
+  {
+   "name": "v1, chain, kappa = 21, m = 2^19",
+   "rows": 1344,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 16777216,
+   "l2": {
+    "default": {
+     "bits": 226.5,
+     "beta": 693,
+     "d": 4713
+    },
+    "adps16_classical": {
+     "bits": 202.36,
+     "beta": 693,
+     "d": 4713
+    },
+    "adps16_quantum": {
+     "bits": 183.65,
+     "beta": 693,
+     "d": 4713
+    }
+   },
+   "group": "v1",
+   "kappa": 21
+  },
+  {
+   "name": "v1, fold, kappa = 16, m = 2^19",
+   "rows": 1024,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 8388608,
+   "l2": {
+    "default": {
+     "bits": 176.23,
+     "beta": 514,
+     "d": 3692
+    },
+    "adps16_classical": {
+     "bits": 150.09,
+     "beta": 514,
+     "d": 3692
+    },
+    "adps16_quantum": {
+     "bits": 136.21,
+     "beta": 514,
+     "d": 3692
+    }
+   },
+   "group": "v1",
+   "kappa": 16
+  },
+  {
+   "name": "v1, binding, kappa = 16, m = 2^19",
+   "rows": 1024,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 6291456,
+   "l2": {
+    "default": {
+     "bits": 180.98,
+     "beta": 531,
+     "d": 3735
+    },
+    "adps16_classical": {
+     "bits": 155.05,
+     "beta": 531,
+     "d": 3735
+    },
+    "adps16_quantum": {
+     "bits": 140.72,
+     "beta": 531,
+     "d": 3735
+    }
+   },
+   "group": "v1",
+   "kappa": 16
+  },
+  {
+   "name": "v1, node, kappa = 16, m = 2^19",
+   "rows": 1024,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 12484608,
+   "l2": {
+    "default": {
+     "bits": 170.09,
+     "beta": 492,
+     "d": 3633
+    },
+    "adps16_classical": {
+     "bits": 143.66,
+     "beta": 492,
+     "d": 3633
+    },
+    "adps16_quantum": {
+     "bits": 130.38,
+     "beta": 492,
+     "d": 3633
+    }
+   },
+   "group": "v1",
+   "kappa": 16
+  },
+  {
+   "name": "v1, fold, kappa = 17, m = 2^19",
+   "rows": 1088,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 8388608,
+   "l2": {
+    "default": {
+     "bits": 189.13,
+     "beta": 560,
+     "d": 3922
+    },
+    "adps16_classical": {
+     "bits": 163.52,
+     "beta": 560,
+     "d": 3922
+    },
+    "adps16_quantum": {
+     "bits": 148.4,
+     "beta": 560,
+     "d": 3922
+    }
+   },
+   "group": "v1",
+   "kappa": 17
+  },
+  {
+   "name": "v1, binding, kappa = 17, m = 2^19",
+   "rows": 1088,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 6291456,
+   "l2": {
+    "default": {
+     "bits": 194.16,
+     "beta": 578,
+     "d": 3969
+    },
+    "adps16_classical": {
+     "bits": 168.78,
+     "beta": 578,
+     "d": 3969
+    },
+    "adps16_quantum": {
+     "bits": 153.17,
+     "beta": 578,
+     "d": 3969
+    }
+   },
+   "group": "v1",
+   "kappa": 17
+  },
+  {
+   "name": "v1, node, kappa = 17, m = 2^19",
+   "rows": 1088,
+   "log2_q": 64.0,
+   "columns": 33554432,
+   "beta_inf": 12484608,
+   "l2": {
+    "default": {
+     "bits": 182.15,
+     "beta": 535,
+     "d": 3860
+    },
+    "adps16_classical": {
+     "bits": 156.22,
+     "beta": 535,
+     "d": 3860
+    },
+    "adps16_quantum": {
+     "bits": 141.78,
+     "beta": 535,
+     "d": 3860
+    }
+   },
+   "group": "v1",
+   "kappa": 17
+  }
+ ]
+}

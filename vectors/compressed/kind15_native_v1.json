@@ -1,0 +1,492 @@
+{
+  "session_words": [
+    13115078287111556605,
+    16760394977198176589,
+    14264002882804737206,
+    7786235265828093529
+  ],
+  "key_commitment_digest": "8ff7fd8b2d4ad2d92792bb405f700aebbe788142e9d296d53003366ee62a055b",
+  "witness_commitment_digest": "d6a391ed93ba8c7e26ca978d6f3dea70653dbb952b264edd469862ab1715d7ec",
+  "inverse_commitment_digest": "989374d28d32f975a936e13574825c94bc831b5c39eee460242fb5d0cf74f9d7",
+  "root_openings": [
+    [
+      15085093822423944652,
+      17969434576934008978
+    ],
+    [
+      5657748071904082769,
+      17159475770133392967
+    ],
+    [
+      3486915568353460125,
+      17233721770340367725
+    ]
+  ],
+  "root_payload_first": 17929598377068544748,
+  "root_payload_last": 16903904799713315320,
+  "root_tail_remaining": 75440,
+  "root_batch_nonce": 1,
+  "root_batch_bytes": 1,
+  "root_weights": [
+    [
+      14673016381993602116,
+      11681221162195626953
+    ],
+    [
+      4248626362229626725,
+      2140102518785886212
+    ],
+    [
+      14222263358889460275,
+      244855541460666008
+    ]
+  ],
+  "fold0_response_nonce": 0,
+  "fold0_work_nonce": 598,
+  "fold0_wire": [
+    0,
+    214,
+    4
+  ],
+  "fold0_remaining": 75436,
+  "fold0_work_state": "ebee8486e6450567f97792f448e345675d0f1d40d1b2433e13f914dc66e9537a",
+  "fold0_groups_state": "2f2c2d16b257e9defb4d2a0619e7a9bd736f0325dc90f021cf01ee253a65e68f",
+  "fold0_signed_supports": [
+    "8fa425b878c04f85028ad95b03db7a29f1ecdb97f2a0c2a86496d86df30e3a85",
+    "59607ab01a4a42489c560f5e86cae14e4dc0545de98af8b86eee60cd37e82841",
+    "c082ed96676f5f400fabc0fd1c6d62dfe37634d8f515ed865bd4c576dcde1007"
+  ],
+  "fold0_ambient_supports": [
+    "a9036466531039ca7886437f88b93a7754e914cb19bb40672978e1e714d99a46",
+    "e3d4fc12d76c028b85069088e629991f8e77e3b687950442daf632f056da326b",
+    "c3573c7a6e0b3d4812d09759c0c64d87032cce2997a5a8544490b31c078f483b"
+  ],
+  "ring0_alpha_nonce": 25,
+  "ring0_alpha": [
+    8963462711397195915,
+    9720361376256072970
+  ],
+  "ring0_alpha_bytes": 257,
+  "ring0_alpha_remaining": 75179,
+  "relation0_rhs": "cfcb2f76c7fe4185d5eaded61a64d929e40969b5c8b6b2a9e2b3685b4babac13",
+  "successor0_commitment": "56eae14a992f5fa59884e329eb132e5c046af0bbd91647875eb2acf6768609ad",
+  "ring0_alpha_state": "475064357619575479d6d7aeadde44aee835c987a256735a9f1436412989152a",
+  "ring0_tau0_nonce": 29,
+  "ring0_tau1_nonce": 0,
+  "ring0_tau_bytes": 2,
+  "ring0_tau0": "421289d0d654393feebd2fa0e69b9380190a8389039dfb85271f2b692a44e607",
+  "ring0_tau1": "6aac195619a09c5688225a26f2bef507be67fbc83dbddcbd8b46e58a5f0f0930",
+  "ring0_tau1_state": "67c90e43a4f6a43594355e638a883f556d410341b716c475433ab7e8b6b6e869",
+  "relation0_claim": [
+    17748226395060349839,
+    3503927020475208701
+  ],
+  "stage1_0_nonces": [
+    7,
+    8,
+    2,
+    6,
+    17,
+    7,
+    8,
+    1,
+    0,
+    40,
+    18,
+    6,
+    0,
+    5,
+    1,
+    7,
+    4,
+    10,
+    2,
+    6,
+    2,
+    9,
+    3,
+    1,
+    11,
+    0,
+    17,
+    0
+  ],
+  "stage1_0_bytes": 1836,
+  "stage1_0_remaining": 73341,
+  "stage1_0_bodies": "2f4a6a7f564a41d44776e81182e5c35755c392cae382a1457a0250f64cad6ca8",
+  "stage1_0_challenges": "bd9305091ebdaf1a55ebc807059364f503d5664ce7d7f7b2fa698d8c83abe91e",
+  "stage1_0_trace_state": "a965a0f93c53a00090fed0b981f65efae386094a25908788b86627a0bbb3f1e2",
+  "stage1_0_state": "85c270cbe23eae630ed3bb2580abd147d9c7b71faa56d8195c3af85e3e78d17f",
+  "stage1_0_output": [
+    18129476550041356121,
+    15398032434928573311
+  ],
+  "stage1_0_range_image": [
+    13012595359999383733,
+    12894081657549840965
+  ],
+  "stage2_0_binary_nonce": 3,
+  "stage2_0_batch_nonce": 0,
+  "stage2_0_binary": [
+    13259058145395124927,
+    15927486030431167080
+  ],
+  "stage2_0_batch": [
+    5553847501325595875,
+    10655888667938137352
+  ],
+  "stage2_0_mix_bytes": 2,
+  "stage2_0_binary_state": "ef5e592c33cd678eab2facf98e536c63af0292c8295d691b2ac311925bbb70f7",
+  "stage2_0_batch_state": "0964035e680ec7909ba9382686786ce5c529d6632e345ebe7769bbcfe758ca58",
+  "stage2_0_row_weight": [
+    18101025493671032487,
+    2629978654495253074
+  ],
+  "stage2_0_opening": [
+    11796863205274056551,
+    169840796323312928
+  ],
+  "stage2_0_input": [
+    11155235241278430715,
+    5790461030598164509
+  ],
+  "stage2_0_input_state": "41fe413324dd6fffa42e491b6c274d8ca3c9b09a619c0100f135a5e9e37e6d3e",
+  "stage2_0_nonces": [
+    1,
+    3,
+    0,
+    2,
+    0,
+    8,
+    0,
+    2,
+    0,
+    9,
+    5,
+    0,
+    3,
+    5,
+    0,
+    3,
+    0,
+    9,
+    2,
+    5,
+    17,
+    0,
+    3,
+    5,
+    0,
+    5,
+    0,
+    2
+  ],
+  "stage2_0_remaining": 71951,
+  "stage2_0_bytes": 1388,
+  "stage2_0_bodies": "88977e1e4621964254c77e3bdf82b3d9d74f9f6b8877af901587e255feb381f9",
+  "stage2_0_challenges": "f35575cfbddb4bb72682099eb494537d0bcae18933194547562bddef49e51582",
+  "stage2_0_claims": "7307f736b97120891b14ce3d7f0b31b23908c2bda6cd127ce6e8f7dfcbb48bf0",
+  "stage2_0_output": [
+    12029664685656595133,
+    3183263889363047215
+  ],
+  "stage2_0_witness": [
+    13057591309586526681,
+    7961114831954893199
+  ],
+  "stage2_0_trace_state": "e43d4f1899bfded24ae8acdd354ce1aa473886f80ef52cf5101e0eb002c4a1cc",
+  "stage2_0_state": "cb9c896a8147b8d55270a3b22711cfe8d936fe2ab9454636b7d6521b38f74b2c",
+  "stage3_0_nonces": [
+    1,
+    6,
+    0,
+    5,
+    4,
+    6,
+    5,
+    6,
+    1,
+    1,
+    0,
+    3,
+    0,
+    3,
+    7,
+    3,
+    6,
+    0,
+    0,
+    11,
+    1,
+    5,
+    4
+  ],
+  "stage3_0_remaining": 71160,
+  "stage3_0_bytes": 791,
+  "stage3_0_setup_claim": [
+    14236008663483986198,
+    1986372180480061335
+  ],
+  "stage3_0_output": [
+    8237441241553294461,
+    18142658234737526766
+  ],
+  "stage3_0_prefix": [
+    10250268994215741305,
+    1170569834251238078
+  ],
+  "stage3_0_slot": "025a1a707430622de7ba3c38c1c7668e96d561c36816fb0c40b461685878ae19",
+  "stage3_0_slot_commitment": "85be72e4650db00a9332823b3d178179e4e64cf8f8c65f4adc696de5868477ed",
+  "stage3_0_slot_state": "273d14c1fb0fa601161ad2c353689a83d2376832a63751891b2c602e9900bb9a",
+  "stage3_0_bodies": "1d64ecdf3b61239bda2040991bfb21f24ee4d9efbb507aba095bda4bc2b5a959",
+  "stage3_0_challenges": "46534c1afbec4341896b059e96d99dc2801e6b19e6fa8ec9fafd9fb841f7239e",
+  "stage3_0_trace_state": "0964c46d903ee4138b6f42cf82ec30d8a89ad0bd2f9175ab8b82140e56219337",
+  "stage3_0_state": "de92de099d19a8e5dd2ff6e40fd0198fce37612b92d4bb4cc1bb599251a50ed4",
+  "stage3_0_query_weight": [
+    7450073022624583514,
+    17573290836798294012
+  ],
+  "stage2_0_relation": [
+    15624961785578259206,
+    2396599562097403366
+  ],
+  "stage2_0_packing": [
+    972588716347476062,
+    18264691431206999209
+  ],
+  "stage2_0_compression": [
+    5086885615854215270,
+    7530590288326615740
+  ],
+  "stage2_0_binary_weight": [
+    16250558915227836885,
+    3107044662187953366
+  ],
+  "child_relation_commitment_0": "56eae14a992f5fa59884e329eb132e5c046af0bbd91647875eb2acf6768609ad",
+  "child_relation_commitment_1": "85be72e4650db00a9332823b3d178179e4e64cf8f8c65f4adc696de5868477ed",
+  "child_public_state": "7017e1bd5fc81c2040ffc8b8e51f834363a1be14783032e39e7412e777b4ac5f",
+  "child_payload": "33ca2568dd9ebed34ae8ce314ab919c7b27923dc2767b3cd8202ad470072d049",
+  "child_payload_state": "e8234e96d05d25fe150b4113b3c56341ce51eb305f9b699ecc429cac40d2b332",
+  "child_state": "92e3b7daa36f35506486cef7aaf443e4e7c5e83743a7d547f34ca1da232c3713",
+  "child_nonce": 1,
+  "child_remaining": 70903,
+  "child_bytes": 257,
+  "child_weights": [
+    [
+      7232790724993516649,
+      11889407715363648461
+    ],
+    [
+      5534252603956695967,
+      5245571231630137056
+    ]
+  ],
+  "child_target": [
+    4741129643870279826,
+    5592469450343866615
+  ],
+  "fold1_response_nonce": 0,
+  "fold1_work_nonce": 225,
+  "fold1_nonce_bytes": 3,
+  "fold1_groups_state": "805a672a8241af894b17aa81549cd865bfa2c86e020a2672955eb89a04e53f37",
+  "fold1_signed_supports": [
+    "3442e7b5a640eeb1367d6ddb9c093bdd2e299a00086d932535cae09716a1df16",
+    "1efcc6b80c2303e4c2892c95bbf604ac67350c44ecea64c1f12552149b5d594b"
+  ],
+  "fold1_ambient_supports": [
+    "967007104d7b57a86f94fcf670fde44618ebe9d99d2ac95d6440ca9e96fdf1a7",
+    "886bb8553c3a921b898c5f2dab2539fc11281436fbd3c05f21ac0f4f9a029a6b"
+  ],
+  "ring1_commitment": "58a13e4148f0b5f7e886e5b001c0ab198fe925e1b016efee7aa6cf0e9f1ce6ac",
+  "ring1_points": "af3d23484c9d2631e35ad553be32c90aba7bb2a3584400519f4a62c02ece20a6",
+  "ring1_state": "89429bc52a860c253da1df75042714e47d3487b74b74deb09d15eb71c7725bc9",
+  "ring1_nonces": [
+    1105,
+    17,
+    19
+  ],
+  "ring1_remaining": 70640,
+  "ring1_bytes": 260,
+  "stage1_1_product_challenges": "0c0d7e1b1e1a8f6ee91167ed8404cc18f4e043e29c97274bc4e0f85f7ac004c6",
+  "stage1_1_challenges": "24a0c1bb394697d5feae5429d0b80f94f7d71e485ac1fa47d9f91ff0a93b38a8",
+  "stage1_1_state": "4591b6a9d8861692b7a4eb587f56227400c659c1777fe966b81c971e6dc8efed",
+  "stage1_1_product_nonce": 0,
+  "stage1_1_product_remaining": 69815,
+  "stage1_1_remaining": 68239,
+  "stage1_1_children": [
+    [
+      1443855450207407308,
+      3709519833085583050
+    ],
+    [
+      14944808785878588915,
+      13597651096524989721
+    ]
+  ],
+  "stage1_1_gamma": [
+    4007540051765799415,
+    9831941333680601936
+  ],
+  "stage1_1_claim": [
+    12119976618151506945,
+    13379843180652246854
+  ],
+  "stage1_1_range_image": [
+    11807709251299091613,
+    7458401370048123778
+  ],
+  "stage1_1_terminal": [
+    2368542043661949714,
+    7249151643697421876
+  ],
+  "stage1_1_bytes": 2401,
+  "stage2_1_relation_claim": [
+    15686390060235442571,
+    14597812530861023444
+  ],
+  "stage2_1_opening": [
+    8304060683021001581,
+    11633143167849731465
+  ],
+  "stage2_1_binary_nonce": 2,
+  "stage2_1_batch_nonce": 0,
+  "stage2_1_remaining": 68237,
+  "stage2_1_mix_wire": [
+    2,
+    0
+  ],
+  "stage2_1_binary_wire": [
+    2
+  ],
+  "stage2_1_binary": [
+    12740535865478812610,
+    5458689938392265690
+  ],
+  "stage2_1_batch": [
+    16939208376764151883,
+    12568452673332779939
+  ],
+  "stage2_1_input": [
+    9895264243090368221,
+    16630146095061635858
+  ],
+  "stage2_1_binary_state": "9775ec3577d779e5030bf421772400c4ecaf52835ee31b66ec4a224ea54580af",
+  "stage2_1_batch_state": "5389da1ae789ee88bd63e1f2afe2a8278fc95d930d919338f748229920a8a9c0",
+  "stage2_1_input_state": "565660c83f648aaff1ddcacd3cf66e76bb547658a3e6e3f767f7290fa987e860",
+  "stage2_1_structured": [
+    1970582789601268607,
+    6350246051202012269
+  ],
+  "stage2_1_quotient": [
+    10017905059822539503,
+    8681208566915594211
+  ],
+  "stage2_1_common": [
+    10691496372457959123,
+    5273789740177471732
+  ],
+  "stage2_1_scan": [
+    12248528859716222574,
+    17407710756120924930
+  ],
+  "stage2_1_relation": [
+    11661475341431290621,
+    4631444070062307193
+  ],
+  "stage2_1_packing": [
+    9235189725422958079,
+    8636451241702580793
+  ],
+  "stage2_1_compression": [
+    3372420738580328769,
+    294228049508170040
+  ],
+  "stage2_1_binary_weight": [
+    5117744613353946633,
+    1064561798223212804
+  ],
+  "stage2_1_witness": [
+    17609438094878094233,
+    13662148062318983832
+  ],
+  "stage2_1_output": [
+    18097160893697656652,
+    16931907763787872287
+  ],
+  "stage2_1_end_remaining": 67045,
+  "stage2_1_bytes": 1192,
+  "stage2_1_challenges": "60265affaf609944bb5c27f201eab72d24bebb39bf4460f6fd2cc113c46533d2",
+  "stage2_1_trace_state": "5656c602c3b171c859cda6e681bac36791d813a597fa0d216ac3d2c22aa9fda6",
+  "stage2_1_state": "afe1c9825db8dd6c58b5b676d2802a319eb7c68fd6e19236ce7568db287d2ef3",
+  "level2_point": "60265affaf609944bb5c27f201eab72d24bebb39bf4460f6fd2cc113c46533d2",
+  "level2_commitment": "58a13e4148f0b5f7e886e5b001c0ab198fe925e1b016efee7aa6cf0e9f1ce6ac",
+  "level2_payload": "58e7450edfed8a58efa03d1606d5464d70f806e7dee6c1fe29e91bbf253bb4ab",
+  "fold2_entry_state": "ec4bb52c76cbe49d7e028f2f92494c7de2f062fb3a13628163946d9dba9fa76f",
+  "fold2_exit_state": "b5c841cbb26c16155833648b14d98a1ab652e8587547215693cab1aa8d1d362a",
+  "fold2_signed_supports": "ea24e80497f0ce295b7128dbf99fc1e5a3109ac8fccc4ca0afd252b644b96668",
+  "level2_claim": [
+    17609438094878094233,
+    13662148062318983832
+  ],
+  "fold2_entry_remaining": 66789,
+  "fold2_wire": [
+    0,
+    13
+  ],
+  "fold2_response_nonce": 0,
+  "fold2_work_nonce": 13,
+  "fold2_remaining": 66787,
+  "ring2_points": "7fe08ecae15397525786ce28cd10855dd12ffd23aebbb7a67991de19993a2ae1",
+  "ring2_state": "015eeddb778cb1c2b59d39ad46405fd655df579a9a885a4a29a91f9428861799",
+  "ring2_nonces": [
+    128,
+    24,
+    0
+  ],
+  "ring2_remaining": 66527,
+  "ring2_bytes": 260,
+  "ring2_alpha_wire": [
+    128,
+    1
+  ],
+  "stage1_2_product_nonce": 3,
+  "stage1_2_range_image": [
+    14803263506524806570,
+    12016676313861037482
+  ],
+  "stage1_2_remaining": 64420,
+  "stage1_2_bytes": 2107,
+  "stage2_2_binary_nonce": 0,
+  "stage2_2_batch_nonce": 2,
+  "stage2_2_binary": [
+    17764305766079395417,
+    13640931883611377875
+  ],
+  "stage2_2_batch": [
+    8481910556619300112,
+    3414053894461871822
+  ],
+  "stage2_2_remaining": 64418,
+  "stage2_2_mix_bytes": 2,
+  "stage2_2_relation": [
+    11522585956280475789,
+    7445207197548129838
+  ],
+  "stage2_2_compression": [
+    11331596890308169839,
+    17612006263886969698
+  ],
+  "stage2_2_packing": [
+    13856816300391992848,
+    17117009529347798516
+  ],
+  "stage2_2_binary_weight": [
+    11125294362858913662,
+    9021185663502375107
+  ],
+  "stage2_2_bytes": 1045,
+  "fold3_entry_remaining": 63117,
+  "fold3_nonce_bytes": 2,
+  "fold3_entry_state": "87f7dd16dfd9812618f76becc4e0a5b9f9f1e53e8ad8cd0facdda1b85f5abb02",
+  "fold3_exit_state": "97635bde8f0a3f8a2ebf835928019d471cb99b2d47010382bc7e2d50f467bec6"
+}

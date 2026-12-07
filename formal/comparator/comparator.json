@@ -1,0 +1,13 @@
+{
+  "challenge_module": "Challenge.V1",
+  "solution_module": "Solution.V1",
+  "theorem_names": [
+    "ProtogaLattice.FrozenV1.pinned_acceptance",
+    "ProtogaLattice.FrozenV1.terminal_witness",
+    "ProtogaLattice.FrozenV1.seeded_witness",
+    "ProtogaLattice.FrozenV1.history_recovery"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": true
+}

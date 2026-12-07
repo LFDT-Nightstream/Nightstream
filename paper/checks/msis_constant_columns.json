@@ -1,0 +1,179 @@
+{
+  "estimator_commit": "3e48ef421ec256afddb3e7d2249a77eab6e9ba12",
+  "sage": "10.10",
+  "scalar_rows": 1088,
+  "independent_columns": 524288,
+  "modulus": 18446744073709551557,
+  "inclusive_bound": 16777216,
+  "target_success": 0.99,
+  "results": [
+    {
+      "support": 3072,
+      "model": "default",
+      "log2_operations": 954.96,
+      "blocksize": 1583,
+      "sieve_dimension": 1526
+    },
+    {
+      "support": 3072,
+      "model": "adps16_classical",
+      "log2_operations": 794.42,
+      "blocksize": 1583,
+      "sieve_dimension": 1583
+    },
+    {
+      "support": 3072,
+      "model": "adps16_quantum",
+      "log2_operations": 751.68,
+      "blocksize": 1583,
+      "sieve_dimension": 1583
+    },
+    {
+      "support": 3815,
+      "model": "default",
+      "log2_operations": 343.39,
+      "blocksize": 1109,
+      "sieve_dimension": 1079
+    },
+    {
+      "support": 3815,
+      "model": "adps16_classical",
+      "log2_operations": 320.91,
+      "blocksize": 1099,
+      "sieve_dimension": 1099
+    },
+    {
+      "support": 3815,
+      "model": "adps16_quantum",
+      "log2_operations": 291.24,
+      "blocksize": 1099,
+      "sieve_dimension": 1099
+    },
+    {
+      "support": 4096,
+      "model": "default",
+      "log2_operations": 325.9,
+      "blocksize": 1046,
+      "sieve_dimension": 1020
+    },
+    {
+      "support": 4096,
+      "model": "adps16_classical",
+      "log2_operations": 303.1,
+      "blocksize": 1038,
+      "sieve_dimension": 1038
+    },
+    {
+      "support": 4096,
+      "model": "adps16_quantum",
+      "log2_operations": 275.07,
+      "blocksize": 1038,
+      "sieve_dimension": 1038
+    },
+    {
+      "support": 4864,
+      "model": "default",
+      "log2_operations": 310.81,
+      "blocksize": 991,
+      "sieve_dimension": 969
+    },
+    {
+      "support": 4864,
+      "model": "adps16_classical",
+      "log2_operations": 288.2,
+      "blocksize": 987,
+      "sieve_dimension": 987
+    },
+    {
+      "support": 4864,
+      "model": "adps16_quantum",
+      "log2_operations": 261.56,
+      "blocksize": 987,
+      "sieve_dimension": 987
+    },
+    {
+      "support": 5120,
+      "model": "default",
+      "log2_operations": 311.43,
+      "blocksize": 993,
+      "sieve_dimension": 971
+    },
+    {
+      "support": 5120,
+      "model": "adps16_classical",
+      "log2_operations": 288.5,
+      "blocksize": 988,
+      "sieve_dimension": 988
+    },
+    {
+      "support": 5120,
+      "model": "adps16_quantum",
+      "log2_operations": 261.82,
+      "blocksize": 988,
+      "sieve_dimension": 988
+    },
+    {
+      "support": 5376,
+      "model": "default",
+      "log2_operations": 313.64,
+      "blocksize": 1000,
+      "sieve_dimension": 979
+    },
+    {
+      "support": 5376,
+      "model": "adps16_classical",
+      "log2_operations": 290.83,
+      "blocksize": 996,
+      "sieve_dimension": 996
+    },
+    {
+      "support": 5376,
+      "model": "adps16_quantum",
+      "log2_operations": 263.94,
+      "blocksize": 996,
+      "sieve_dimension": 996
+    },
+    {
+      "support": 6144,
+      "model": "default",
+      "log2_operations": 325.85,
+      "blocksize": 1043,
+      "sieve_dimension": 1020
+    },
+    {
+      "support": 6144,
+      "model": "adps16_classical",
+      "log2_operations": 303.39,
+      "blocksize": 1039,
+      "sieve_dimension": 1039
+    },
+    {
+      "support": 6144,
+      "model": "adps16_quantum",
+      "log2_operations": 275.34,
+      "blocksize": 1039,
+      "sieve_dimension": 1039
+    },
+    {
+      "support": 8192,
+      "model": "default",
+      "log2_operations": 380.4,
+      "blocksize": 1236,
+      "sieve_dimension": 1204
+    },
+    {
+      "support": 8192,
+      "model": "adps16_classical",
+      "log2_operations": 359.45,
+      "blocksize": 1231,
+      "sieve_dimension": 1231
+    },
+    {
+      "support": 8192,
+      "model": "adps16_quantum",
+      "log2_operations": 326.22,
+      "blocksize": 1231,
+      "sieve_dimension": 1231
+    }
+  ]
+}

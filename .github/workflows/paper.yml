@@ -1,0 +1,36 @@
+name: Paper errata
+
+# Every push to any branch. A pull request shows its branch's runs, so it starts none of its own,
+# which would run each check twice.
+on:
+  push:
+
+# One run per branch: a newer push cancels the branch's earlier runs, running or queued.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  errata:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generated errata, corrected copy and patch match paper/errata.py
+        run: python3 paper/checks/build_errata.py --check
+
+      - name: Numeric evidence for the errata
+        run: |
+          python3 paper/checks/errata_examples.py
+          python3 paper/checks/table5_fit.py
+          python3 paper/checks/author_points.py
+          python3 paper/checks/range_options.py
+          python3 paper/checks/poseidon2_params.py
+          python3 paper/checks/recursion_costs.py
+          python3 paper/checks/field_embedding.py
+          python3 paper/checks/msis_cost.py
+          python3 paper/checks/akita_msis.py
+          python3 paper/checks/v1_security.py
+          python3 paper/checks/merged_costs.py
+          python3 paper/checks/step_security.py
+          python3 paper/checks/hybrid_costs.py

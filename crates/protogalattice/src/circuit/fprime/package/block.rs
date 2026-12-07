@@ -1,0 +1,255 @@
+//! # An application's block that Lean emits whole
+
+use alloc::sync::Arc;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use pgl_arith::Fq;
+
+use super::PackageError;
+use super::recipe::{Form, Parser, Recipe, parse_program};
+use super::rows::{Value, failing_row};
+use crate::circuit::ccs::Ccs;
+#[cfg(feature = "prover")]
+use crate::circuit::ccs::Cell;
+use crate::folding::Span;
+use crate::support::wire::Reader;
+
+/// An application's block that Lean emits whole, DR-029's memory block among them
+/// (`vectors/memory_package/`, `Implementation/Export/Circuits/MemoryPackageVectors.lean`): its CCS on the block's local
+/// columns, `1`, `z_i`, `z_{i+1}`, the block's `words` private words and then its own columns, its
+/// prover's batches, the first after the words, the `w` forms of `z_{i+1}` on those columns
+/// (`next.bin`), and its own columns' spans (the metadata's `spans` runs, `MemoryApp.spans`, on
+/// which Lean proves every `lane` column a bit in every valid witness, `MemoryApp.spans_fit`). Lean
+/// proves the block's meaning (`MemoryBlockSound`, `MemoryBlockComplete`) and
+/// that the forms give `z_{i+1}` whenever the rows hold (`MemoryBlockNext`), and Rust builds no
+/// part of it. Its program and forms are untrusted for soundness, since the CCS's rows check every
+/// value they give, and both [`LeanBlock::assignment`] and the prover's `execute` check every row
+/// before they return.
+///
+/// The batches never read `z_{i+1}`, and the forms read neither state, as the loader checks, so
+/// `z_{i+1}` is read from the forms once the batches have run. The batches use the arithmetic
+/// alone, no natural-number step, so the prover runs them on secrets. Attach it to `F'` with
+/// [`LaneAssembly::new`](crate::LaneAssembly::new); each IVC step's private inputs are its words.
+#[derive(Clone, Debug)]
+pub struct LeanBlock {
+    pub(super) ccs: BlockMatrices,
+    pub(super) words: usize,
+    pub(super) columns: usize,
+    pub(super) rows: usize,
+    #[cfg(feature = "prover")]
+    pub(super) rows_sorted: bool,
+    #[cfg(feature = "prover")]
+    pub(super) boolean_rows: Option<BooleanRows>,
+    pub(super) recipes: Arc<[Recipe]>,
+    pub(super) next: Arc<[Form]>,
+    pub(super) spans: Arc<[Span]>,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum BlockMatrices {
+    Local(Arc<Ccs>),
+    #[cfg(feature = "prover")]
+    Placed(Arc<PlacedMemory>),
+}
+
+/// The memory prefix of each joined matrix uses only private assembled columns, including
+/// column zero. Keep its range in the setup instead of a second matrix in local coordinates.
+#[cfg(feature = "prover")]
+#[derive(Debug)]
+pub(super) struct PlacedMemory {
+    pub(super) setup: crate::folding::LaneSetup,
+    pub(super) at: crate::circuit::fprime::assembly::Interface,
+    ranges: Vec<core::ops::Range<usize>>,
+    log_rows: u32,
+    log_cols: u32,
+    local: std::sync::OnceLock<Ccs>,
+}
+
+#[cfg(feature = "prover")]
+impl PlacedMemory {
+    pub(super) fn matrices(&self) -> impl Iterator<Item = &[Cell]> {
+        self.setup.private_matrices().iter().zip(&self.ranges).map(|(m, range)| &m[range.clone()])
+    }
+
+    fn local_ccs(&self) -> &Ccs {
+        self.local.get_or_init(|| {
+            let at = self.at;
+            let matrices = self.matrices().map(|cells| cells.iter().map(|c| {
+                let col = at.local_column(c.col as usize);
+                Cell { row: c.row - at.first_row as u32, col: col as u32, val: c.val }
+            }).collect()).collect();
+            let terms = self.setup.verifier_key().summary().terms().to_vec();
+            Ccs::unpadded(1 << self.log_rows, 1 << self.log_cols, matrices, terms, at.state_width)
+                .expect("the placed cells came from this validated memory block")
+        })
+    }
+}
+
+/// A consecutive range of exact `x · (x − 1) = 0` rows. Matrix A has precisely one unit
+/// cell per row in the range, so its original cells supply the column indices without a copy.
+#[cfg(feature = "prover")]
+#[derive(Clone, Debug)]
+pub(super) struct BooleanRows {
+    pub(super) rows: core::ops::Range<usize>,
+    pub(super) first_cell: usize,
+}
+
+#[cfg(feature = "prover")]
+impl BooleanRows {
+    pub(super) fn longest(ccs: &Ccs) -> Option<Self> {
+        let [a, b, c, s] = ccs.matrices() else { return None };
+        if ccs.summary().terms() != crate::circuit::ccs::row::terms() {
+            return None;
+        }
+        let (mut b, mut c, mut s) = (&b[..], &c[..], &s[..]);
+        let mut start = 0;
+        let mut best = 0..0;
+        for (i, x) in a.iter().enumerate() {
+            let row = x.row;
+            if x.val != Fq::ONE || (i > 0 && a[i - 1].row == row) || a.get(i + 1).is_some_and(|v| v.row == row) {
+                start = i + 1;
+                continue;
+            }
+            for cells in [&mut b, &mut c, &mut s] {
+                while cells.first().is_some_and(|v| v.row < row) { *cells = &cells[1..]; }
+            }
+            let bit = matches!(b, [one, y, rest @ ..] if one.row == row && one.col == 0 && one.val == -Fq::ONE
+                && y.row == row && y.col == x.col && y.val == Fq::ONE && rest.first().is_none_or(|v| v.row != row))
+                && c.first().is_none_or(|v| v.row != row) && s.first().is_none_or(|v| v.row != row);
+            if !bit {
+                start = i + 1;
+                continue;
+            }
+            if i > start && a[i - 1].row + 1 != row {
+                start = i;
+            }
+            if i + 1 - start > best.len() {
+                best = start..i + 1;
+            }
+        }
+        if best.is_empty() { return None; }
+        let first = a[best.start].row as usize;
+        Some(Self { rows: first..first + best.len(), first_cell: best.start })
+    }
+}
+
+impl LeanBlock {
+    /// Load a block's `ccs.bin`, `witness.bin` and `next.bin`, for `words` private words after
+    /// `1` and the two states, its own columns on `spans`, runs of `(span, count)` in order from
+    /// the first own column, as the metadata lists them.
+    pub fn from_bytes(ccs: &[u8], witness: &[u8], next: &[u8], words: usize, spans: &[(Span, usize)]) -> Result<LeanBlock, PackageError> {
+        let ccs = Ccs::from_bytes(ccs)?;
+        let w = ccs.summary().state_width() as usize;
+        let start = (1 + 2 * w).checked_add(words).ok_or(PackageError::Width)?;
+        let (recipes, columns) = parse_program(witness, start)?;
+        if columns > 1 << ccs.summary().log_size() || ccs.matrices().iter().flatten().any(|c| c.col as usize >= columns) {
+            return Err(PackageError::Width);
+        }
+        let z_next = 1 + w..1 + 2 * w;
+        if let Some(batch) = recipes.iter().position(|r| !r.arithmetic_without(&z_next)) {
+            return Err(PackageError::Batch { batch });
+        }
+        let mut p = Parser { r: Reader::raw(next), start: columns, batch: 0 };
+        let next = (0..w).map(|_| p.form()).collect::<Result<Vec<_>, _>>().map_err(|_| PackageError::Next)?;
+        if !p.r.is_empty() || next.iter().flat_map(|f| &f.terms).any(|&(col, _)| (col as usize) < 1 + 2 * w) {
+            return Err(PackageError::Next);
+        }
+        let own = columns - (1 + 2 * w);
+        if spans.iter().try_fold(0usize, |n, &(_, len)| n.checked_add(len)) != Some(own) {
+            return Err(PackageError::Spans);
+        }
+        let spans = spans.iter().flat_map(|&(span, len)| core::iter::repeat_n(span, len)).collect();
+        let rows = ccs.matrices().iter().flatten().map(|c| c.row as usize + 1).max().unwrap_or(0);
+        #[cfg(feature = "prover")]
+        let rows_sorted = ccs.matrices().iter().all(|cells| cells.is_sorted_by_key(|cell| cell.row));
+        #[cfg(feature = "prover")]
+        let boolean_rows = rows_sorted.then(|| BooleanRows::longest(&ccs)).flatten();
+        Ok(LeanBlock {
+            ccs: BlockMatrices::Local(Arc::new(ccs)), words, columns, rows, recipes: recipes.into(), next: next.into(), spans,
+            #[cfg(feature = "prover")]
+            rows_sorted,
+            #[cfg(feature = "prover")]
+            boolean_rows,
+        })
+    }
+
+    #[cfg(feature = "prover")]
+    pub(crate) fn share_placed_matrices(&mut self, setup: &crate::folding::LaneSetup, at: crate::circuit::fprime::assembly::Interface) {
+        let BlockMatrices::Local(local) = &self.ccs else { return };
+        let ranges = local.matrices().iter().zip(setup.private_matrices()).map(|(local, matrix)| {
+            let start = matrix.partition_point(|c| (c.row as usize) < at.first_row);
+            start..start + local.len()
+        }).collect();
+        self.ccs = BlockMatrices::Placed(Arc::new(PlacedMemory {
+            setup: setup.clone(), at, ranges, log_rows: local.summary().log_rows(), log_cols: local.summary().log_cols(),
+            local: std::sync::OnceLock::new(),
+        }));
+    }
+
+    /// The block's CCS on its local columns.
+    pub fn ccs(&self) -> &Ccs {
+        match &self.ccs {
+            BlockMatrices::Local(local) => local,
+            #[cfg(feature = "prover")]
+            BlockMatrices::Placed(placed) => placed.local_ccs(),
+        }
+    }
+
+    /// The width of the block's states.
+    pub fn state_width(&self) -> usize {
+        self.next.len()
+    }
+
+    /// The block's private words.
+    pub fn words(&self) -> usize {
+        self.words
+    }
+
+    /// The block's local columns, from the constant to its last own column.
+    pub fn columns(&self) -> usize {
+        self.columns
+    }
+
+    /// The rows used: every row up to the last one with a cell.
+    pub(crate) fn rows(&self) -> usize {
+        self.rows
+    }
+
+    /// Each own column's span, Lean's: attach the block alone on them, or a joined block on them
+    /// and then its cells' ([`JoinedBlock::spans`](crate::JoinedBlock::spans)).
+    pub fn spans(&self) -> &[Span] {
+        &self.spans
+    }
+
+    /// The block's local assignment from `z_i` and the private words: `1`, `z_i`, `z_{i+1}` from
+    /// the forms, the words, then the columns the program gives, after every row of the CCS has
+    /// been checked on it.
+    pub fn assignment(&self, z: &[Fq], words: &[Fq]) -> Result<Vec<Fq>, PackageError> {
+        let w = self.state_width();
+        for (got, want) in [(z.len(), w), (words.len(), self.words)] {
+            if got != want {
+                return Err(PackageError::Inputs { want, got });
+            }
+        }
+        let mut c = vec![Fq::ZERO; self.columns];
+        c[0] = Fq::ONE;
+        c[1..=w].copy_from_slice(z);
+        c[1 + 2 * w..][..words.len()].copy_from_slice(words);
+        self.fill(&mut c[..]);
+        match failing_row(self.ccs(), &c) {
+            Some(row) => Err(PackageError::Row { row }),
+            None => Ok(c),
+        }
+    }
+
+    /// Runs the batches after the words, then writes `z_{i+1}` from the forms.
+    pub(super) fn fill<V: Value>(&self, c: &mut [V]) {
+        let w = self.state_width();
+        self.recipes.iter().fold(1 + 2 * w + self.words, |at, recipe| recipe.run(c, at));
+        for (k, form) in self.next.iter().enumerate() {
+            let v = form.eval(c);
+            c[1 + w + k] = v;
+        }
+    }
+}

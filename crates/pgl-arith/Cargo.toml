@@ -1,0 +1,18 @@
+[package]
+name = "pgl-arith"
+description = "ProtogaLattice v1 arithmetic: F_q (q = 2^64 - 59), E = F_q[u]/(u^2 - 2), R_q = F_q[X]/(X^64 + 1), the codec, and the generic Ring"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+# No dependencies: core + alloc only. Public by design: a recursion circuit or a GPU crate may
+# reuse the field, the ring and the codec. It knows nothing about secrecy; that boundary is
+# `protogalattice::Secret`.
+[dependencies]
+
+[dev-dependencies]
+pgl-testvec.workspace = true

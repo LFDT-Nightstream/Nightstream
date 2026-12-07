@@ -1,0 +1,1402 @@
+import ProtogaLattice
+import tests.Meta.AxiomAudit
+
+/-! # Axiom checks for clear-file history replay and recovery -/
+
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.Kind14Work.file_present
+#audit_axioms ProtogaLattice.Claims.ClearFile.accepted_file_bytes
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RawWork.on_bytes
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RawWork.history_bound
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RawWork.chain_bound
+#audit_axioms ProtogaLattice.Claims.ClearFile.raw_file_verdict
+#audit_axioms ProtogaLattice.Claims.ClearFile.raw_file_history
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RawSubmission.wrap_file
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RawSubmission.wrap_wins
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RawSubmission.post_admits
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14BaseRecovery.select_valid
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14BaseRecovery.proof_of_hash
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14BaseRecovery.suffix_verdict
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14ReplayRecovery.retry_valid
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14ReplayRecovery.retry_mass
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14ReplayRecovery.replayed_first_step
+#audit_axioms ProtogaLattice.Claims.ClearFile.replayed_first_step
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14BaseRecovery.proof_verdict
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14BaseRecovery.file_verdict
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14BaseRecovery.false_outcome
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14BaseRecovery.false_chance
+#audit_axioms ProtogaLattice.Claims.ClearFile.one_step_recovery
+#audit_axioms ProtogaLattice.Claims.ClearFile.one_step_false_acceptance
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RetryProgram.message_value
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RetryProgram.collision_value
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RetryProgram.report_value
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RetryProgram.run_value
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RetryProgram.key_value
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RetryProgram.seeded_value
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14RetryProgram.reached_success
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14ReplayRecovery.check_of_opened
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14ReplayRecovery.checked_valid
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14CheckedRetries.probe_value
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14CheckedRetries.scan_value
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14CheckedRetries.scan_checked
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14CheckedRetries.exhaustion
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14CheckedRetries.rate_le
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14CheckedRetries.trace_le
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14CheckedRetries.recovered
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14CheckedRetries.failure
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14CheckedRetries.run_value
+#audit_axioms ProtogaLattice.Exec.IVC.Kind14CheckedRetries.loss
+#audit_axioms ProtogaLattice.Claims.ClearFile.repeated_first_retry_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedStage.check_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedStage.value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedStage.scan_law
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedStage.opens
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedStage.preserves
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedStage.same_claim
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedStage.safe_step
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedStage.scan_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedStage.exhaustion
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedStage.rate_eq
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.preserved
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.mass_exact
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.terminal
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.failure
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.run_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.safe
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.returned
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.no_output
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedFiles.evidence_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedFiles.reported
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedFiles.false_file
+#audit_axioms ProtogaLattice.Claims.ClearFile.checked_history_returned
+#audit_axioms ProtogaLattice.Claims.ClearFile.checked_history_false_file
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointMissCount.mean
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointMissCount.remaining
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointMissCount.stalled
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointMissCount.loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedFiles.false_file_outcome
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointChosenApplication.wins_tagged
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedSeeded.selected_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedSeeded.false_file
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedSeeded.charge_nonneg
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedSeeded.seeded
+#audit_axioms ProtogaLattice.Claims.ClearFile.checked_seeded_history
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.returned_reached
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedSeeded.loss_nonneg
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrimitiveReports.projected
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrimitiveReports.indicator_split private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.PrimitiveReports
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrimitiveReports.split_false
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrimitiveReports.seeded
+#audit_axioms ProtogaLattice.Claims.ClearFile.seeded_primitive_reports
+#audit_axioms ProtogaLattice.Claims.ClearFile.accumulator_report_limit
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.empty private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ReachedAccumulator
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.accumulator_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.reached_fold private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ReachedAccumulator
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.terminal_origin
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.excludes_zero
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.partition
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.hash_split
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.seeded
+#audit_axioms ProtogaLattice.Claims.ClearFile.seeded_reached_accumulator
+#audit_axioms ProtogaLattice.Claims.ClearFile.reached_accumulator_fold
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.submission_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.base_history
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.false_frequency
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.short_zero
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCollisionPrefix.same_run private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.CollisionPrefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCollisionPrefix.file_check
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCollisionPrefix.append_run private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.CollisionPrefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCollisionPrefix.shorter
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCollisionPrefix.false_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCollisionPrefix.decode
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCollisionPrefix.raw
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCollisionPrefix.shortest_exists
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCollisionPrefix.shortest_gap
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCollisionPrefix.extend_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedOpening.updated
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedOpening.drive_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedOpening.result
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedOpening.captured
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProducer.resume_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProducer.emitted
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixDescent.child_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixDescent.live_of private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Prefix.Descent
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixDescent.nonneg
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixDescent.bounded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixDescent.seeded
+#audit_axioms ProtogaLattice.Claims.ClearFile.seeded_prefix_descent
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixOpening.rejected_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixOpening.difference
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixOpening.competing
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.affine
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.one_root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.fixed_witness_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.block_mean
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.fresh_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.logged_row_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAdaptiveRow.saved_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAdaptiveRow.different
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAdaptiveRow.adaptive_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointBlockChronology.returned_history
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointEmbeddedSite.observed_site
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointEmbeddedSite.report_site
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointEmbeddedSite.site_fields
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointEmbeddedSite.selected_pass
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointEmbeddedSite.rate_of_square private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.EmbeddedSite
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointEmbeddedSite.selected_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointEmbeddedSite.from_report
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedSite.failed_row
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedSite.reached
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.bounded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.row_line
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.lift_line
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.failed_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.decide_row private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Line
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.decision_row
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.world_row
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.world_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.transfer_world
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.world_value private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Line
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.returned_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPairCalls.address_callBound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.tryAt_site
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.tryAt_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.tryAt_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.distinct_returns private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Line
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedLine.tryAt_pair_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.trial_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.pair_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.forward_only
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.statement private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.original_alpha private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.deployed_challenges private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.original_leaf
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.branch_leaf private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.yield
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedSite.reached_with_submission
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.fixed_vector_challenge
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.saved_challenge private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.world_witness private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.fixed_witness_rejected
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.raw_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.unread_checked private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.single_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.before_hit private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.raw_log
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.guard_contains_raw private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.preserved_alpha private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.unread_row_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.unread_no_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.reached_unread
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.prediction_atom
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.fresh_prediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.terminal_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.adaptive_prediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.score_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.input_trace private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Prediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.selected_inputs private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Prediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.pinned_prediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.record_value private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Prediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.game_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.record_forward private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Prediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.game_forward
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.ideal_win
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.unread_wins
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.reached_prediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.transfer
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedOpening.captured_at
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.returned_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPrediction.missing_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.reached
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.covered
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.returned_report private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FailedPrediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.failure_of_return private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FailedPrediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.rejected_restart
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.partition
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.loss
+#audit_axioms ProtogaLattice.Claims.ClearFile.failed_row_prediction_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProducer.emit_saved
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartChain.false_ready
+#audit_axioms ProtogaLattice.Claims.ClearFile.seeded_failed_row_restarts
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRejectedBytes.classified
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.restart_failure
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRejectedBytes.restart_case
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRejectedBytes.zero_fresh_challenges
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRejectedBytes.rejected_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRejectedBytes.stopped private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RejectedBytes
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRejectedBytes.residual_eq
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRejectedBytes.false_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RejectedBytes
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRejectedBytes.seeded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedPair.from_report
+#audit_axioms ProtogaLattice.Claims.ClearFile.failed_predecessor_retry_yield
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.affine_line
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.along_line
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRetry.first_hit private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRetry.failed_witness_retries
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRetry.retries_for_half
+#audit_axioms ProtogaLattice.Claims.ClearFile.reported_predecessor_row
+#audit_axioms ProtogaLattice.Claims.ClearFile.adaptive_predecessor_row
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixRow.embedded_fields
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixRow.embedded_residual
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixRow.saved_embedded_row
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixRow.transfer
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixRow.saved_row_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixOpening.discarded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixOpening.rejected_child
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixOpening.rejection_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.interpolate_zero private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ReplaySupport
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.root_supported private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ReplaySupport
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.pair_rows private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ReplaySupport
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.counted_live private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ReplaySupport
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.probe_live private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ReplaySupport
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.selected
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.after_opening private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ReplaySupport
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.next
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.initial
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.updated private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ReplaySupport
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.drive
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplaySupport.mask_eq
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProducer.resume_supported
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixOpening.candidate_zero private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Prefix.Opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixOpening.zero_rejected private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Prefix.Opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixOpening.never_wins
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixOpening.remaining_eq
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointInnerPrefix.transfer private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.InnerPrefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointInnerPrefix.accepts_predecessor private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.InnerPrefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointInnerPrefix.restart
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointInnerPrefix.read_predecessor
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointInnerPrefix.eligible_read
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartLoss.hit_charge private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Restart.Loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartLoss.evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartLoss.nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Restart.Loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartLoss.false_file
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartLoss.seeded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedFiles.terminal_wins
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.terminal_from
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.returned_from
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrimitiveReports.projected_from
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReachedAccumulator.base_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointInnerPrefix.original_read
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProducer.emitted_from
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProducer.emitted_inner
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartLoss.replay_nonneg
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartChain.nonneg
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartChain.bounded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartChain.seeded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartReporter.tag private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Restart.Reporter
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartReporter.state_stops private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Restart.Reporter
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartReporter.vector_stops private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Restart.Reporter
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartReporter.step private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Restart.Reporter
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartReporter.covered
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartReporter.seeded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRetryTail.at_zero private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Retry.Tail
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRetryTail.above private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Retry.Tail
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRetryTail.all_batches
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRetryTail.one_batch
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRetryTail.monotone_threshold private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Retry.Tail
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRetryTail.distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRetryTail.stalled
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRetryTail.replay
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointMissCount.stalled_from
+#audit_axioms ProtogaLattice.Claims.ClearFile.restart_retry_tail
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.mem_bucket private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FixedAcceptance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.mem_slice private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FixedAcceptance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.slice_density
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.isolated_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.missing_branch
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.scaled_mono private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FixedAcceptance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.half_missing_branch
+#audit_axioms ProtogaLattice.Claims.ClearFile.ideal_missing_branch_half
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.at_exposure private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FixedAcceptance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.target_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FixedAcceptance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.maximum_value private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FixedAcceptance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.online_prediction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.exposure private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FixedAcceptance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.commitment_class
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.verifier_only_price private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FixedAcceptance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.constant_acceptance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.fixed_row
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.catalogue
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.half_success
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedAcceptance.fixed_probe
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartChain.false_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartReporter.false_residual_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointResidualBuckets.residual_nonnegative private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ResidualBuckets
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointResidualBuckets.residual_bounds private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ResidualBuckets
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointResidualBuckets.miss_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ResidualBuckets
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointResidualBuckets.credit_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ResidualBuckets
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointResidualBuckets.checked_scan private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ResidualBuckets
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointResidualBuckets.program_mean private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ResidualBuckets
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointResidualBuckets.residual_after
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointResidualBuckets.fixed_tape
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointResidualBuckets.seeded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointResidualBuckets.program_seeded
+#audit_axioms ProtogaLattice.Claims.ClearFile.cross_seed_restart
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartReporter.seeded_false_residual
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedStall.fixed_branch_gap
+#audit_axioms ProtogaLattice.Claims.ClearFile.copied_fold_separation
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedStall.next_fixed private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FixedStall
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedStall.finish
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedStall.fixed_file
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFixedStall.accepted
+#audit_axioms ProtogaLattice.Claims.ClearFile.fixed_file_stall
+#audit_axioms ProtogaLattice.Claims.ClearFile.ideal_fixed_row_half
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.reached_checked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.checked_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.escapes
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.record_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.input_log
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.firstRead_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.ideal_reconstruction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.first_of_mem private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Repeated.Address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.recovered
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.bind_site private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Repeated.Address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.logged_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.unique_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedAddress.split_repeated
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedFork.resume_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedFork.ensures_run private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Repeated.Fork
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedFork.original
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedFork.alternative
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedFork.distinct_openings
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedFork.opening_from_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedFork.charges_selected private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Repeated.Fork
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedFork.ideal_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedFork.staged
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedOpening.retry_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedOpening.third_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedScan.changed_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedScan.scan_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedScan.checkpoint_forward
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedScan.located_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedProbe.freeze_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedProbe.drive_fixed private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Repeated.Probe
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedProbe.fixed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedProbe.pinned_challenge
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedProbe.final_atom private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Repeated.Probe
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedProbe.third_probe_miss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedProbe.fixed_third_kernel
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedProbe.fixed_third_trial
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedProbe.retry_then_frozen
+#audit_axioms ProtogaLattice.Claims.ClearFile.transcript_only_third_probe
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPairValidity.extracted_of_short_leaf
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFailedPrediction.checked_short
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedOpening.original_test
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedOpening.resample_original
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAbsorbedSite.returned_history
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.report_wins
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.on_original
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.average_miss private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Repeated.Coverage
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.missing_mass
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.evidence_wins
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.scan_wins
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.scan_missing_mass
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.located_scan
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.original_probe_empty
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.reached_replay
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.parent_checks
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.parent_residual
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.reached_checks
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.obstruction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.scan_failure
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointLambdaBlock.returned_matching
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.replay_readings
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.prefix_reading
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.returned_reading
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.sampled_reading
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.prefix_crossing
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.retry_crossing
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.sampled_crossing
+#audit_axioms ProtogaLattice.Claims.ClearFile.raw_scan_residual
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanRate.located_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanRate.original_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanRate.outside
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanRate.bounded_return_miss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanRate.game_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanRate.game_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanRate.ideal_game
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanRate.reached_miss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.profile_mean
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.profile_sample
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.shift_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.shift_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ShiftedRate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.visited
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.file_charge private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ShiftedRate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.file_mean
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.selected_scan
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.covered_cases
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointInitialBlock.returned_statement
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAbsorbedSite.returned_blocks
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.returned_identity
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointShiftedRate.selected_mean
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.replay_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.replay_identity
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.loss_bounds private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Raw.Return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.selected_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.pair_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.pair_outcome
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.original_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.ready private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Raw.Return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.initial_charge private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Raw.Return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.first_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.charge_replay private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Raw.Return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.original_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.relabel_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.setup_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.replace_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.first_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.first_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.retry_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.retry_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.recorded_forward private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Raw.Emulate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.clean_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.gate_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.address_bound private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Raw.Emulate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.scanFile_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.replay_checked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.failure_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.failure_le
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.output_world private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Raw.Emulate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.scanFile_sound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.scanFile_compare
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.ideal_failure
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.deployed_failure
+#audit_axioms ProtogaLattice.Claims.ClearFile.raw_pair_physical
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.reached_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.replay_projection_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundBlock.returned_matching
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.replay_round
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.replay_crossing_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.Sumcheck.produces
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.Sumcheck.nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Stacking.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.Sumcheck.original_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.Sumcheck.valid_reports private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Stacking.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.Sumcheck.report_of_mem
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawCrossing.crossingIndex_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawCrossing.all_round_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawCrossing.report_checked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawCrossing.obstruction_index
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.reading_projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingPersistence.sampled_mask_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Stacking.Persistence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingPersistence.reached
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingPersistence.returned_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.unreported_mass
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.report_checked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.raw_target_ambiguity
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.rejects_changed_target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.target_change
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.terminal_report
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.replayed_parent
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.incompatible_challenges
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentReturnRate.ideal
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentReturnRate.test_value
+#audit_axioms ProtogaLattice.Claims.ClearFile.failed_parent_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.zero_unsat
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.kernel_of_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.invalid
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.returned_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.reached
+#audit_axioms ProtogaLattice.Claims.ClearFile.zero_fresh_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.completion_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroReplay.transfer
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroReplay.replay_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroReplay.reached
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.original
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.raw_replay
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaPersistence.shared_rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.outcome
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.chosen_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.chosen_outcome
+#audit_axioms ProtogaLattice.Claims.ClearFile.raw_sigma_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaPersistence.persists
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaPersistence.mask_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaPersistence.reached
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.weighted_side_detected
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.weighted_side_completion_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaPersistence.row_to_verifier
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaPersistence.verifier_row_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingPersistence.persists
+#audit_axioms ProtogaLattice.Claims.ClearFile.first_sumcheck_report
+#audit_axioms ProtogaLattice.Claims.ClearFile.raw_sumcheck_retry
+#audit_axioms ProtogaLattice.Claims.ClearFile.sumcheck_crossing_report
+#audit_axioms ProtogaLattice.Claims.ClearFile.replay_sumcheck_crossing
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.child_eq
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.outcome
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.selected_site
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Stacking.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.original_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.initial_cover private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Stacking.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.bounded_loss
+#audit_axioms ProtogaLattice.Claims.ClearFile.raw_stacking_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanResidual.parent_projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.original_obstruction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.fixed_line_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.fresh_line_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.logged_line_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackedLine.failed_line
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackedLine.row_return_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackedLine.row_at_output
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackedLine.sampled_return_le
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackedLine.reached
+#audit_axioms ProtogaLattice.Claims.ClearFile.reached_final_line
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackedLine.checked_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.selected_marked_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.returned
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.original_miss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.saved_miss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.unexplained_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.saved_failure
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.saved_failure_bound_floor
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.search_stopped
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.fixed_profile_masking
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.selected_masking
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.saved_stopped
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.round_agreement
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.produces
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.first_checked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.all_round_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.crossingIndex_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.missed_eq
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.saved_crossing_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.profile_transfer
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.returned_transfer
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.saved_returned_crossing
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.saved_two_stage
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.returned
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.terminal_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.partition
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.dirty_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.preserves_reached
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.saved_accounted
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedStacking.compatible_readings
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedStacking.selected_side
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedStacking.replay_outside_root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedStacking.silent_return_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroReplay.transfer_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.returned_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.reading_case
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.selected_checked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.original_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.returned_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.extraction_le
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.saved_extraction
+#audit_axioms ProtogaLattice.Claims.ClearFile.saved_root_retry_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.rooted_parent_binding
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRoot.reported_row
+#audit_axioms ProtogaLattice.Claims.ClearFile.saved_deployed_child
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.verified_extraction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRoot.preserves_accepted
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.extraction_bound
+#audit_axioms ProtogaLattice.Claims.ClearFile.verified_row_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.retry_checked
+#audit_axioms ProtogaLattice.Claims.ClearFile.saved_zero_binding_rate
+#audit_axioms ProtogaLattice.Claims.ClearFile.rejected_predecessor_gate
+#audit_axioms ProtogaLattice.Claims.ClearFile.seeded_verifier_target
+#audit_axioms ProtogaLattice.Claims.ClearFile.verifier_target_experiment
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetTrace.projected_collision
+#audit_axioms ProtogaLattice.Claims.ClearFile.verifier_target_ideal
+#audit_axioms ProtogaLattice.Claims.ClearFile.verifier_target_recheck
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.first_hit_bound
+#audit_axioms ProtogaLattice.Claims.ClearFile.setup_fold_recheck
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.joined_commitment_prefixes
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.checked_preset_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRetry.last_prefix_report
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.PrefixPair.incoming_coeff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRetry.returned
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.computed_opening_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.same_site
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.matching_challenge
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.equal_witness_distinct_challenges
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.equal_witness_candidate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.equal_witness_running_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.equal_witness_reference_target
+#audit_axioms ProtogaLattice.Claims.ClearFile.equal_witness_full_replay
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.Equation.shared_alpha_kernel
+#audit_axioms ProtogaLattice.Claims.ClearFile.full_file_replay_deployed
+#audit_axioms ProtogaLattice.Claims.ClearFile.full_file_positive_replay
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.original_aligned_file
+#audit_axioms ProtogaLattice.Claims.ClearFile.selected_final_row
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.two_returns
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.Equation.fresh_root
+#audit_axioms ProtogaLattice.Claims.ClearFile.adaptive_stacking_rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalStack.original_stacking_root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.original_outcome
+#audit_axioms ProtogaLattice.Claims.ClearFile.original_first_sumcheck_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementRate.original_reading_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.deployed_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementVisit.physical
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.original_distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.includes_sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.fold_retries
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplayPrefix.sigma_keeps_stacking
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplayPrefix.final_keeps_sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.inner_final_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.finite_final_visit_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSigma.inner_sigma_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.equal_witness_inner
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.adaptive_physical_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_scan_checked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_stage_retry_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_replay_digest_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.equal_witness_scan_entry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.equal_witness_scan_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_site_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_packet_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_packet_retry_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_fold_retry_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_equal_witness_entry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_packet_scan_miss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_packet_scan_checked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_equal_witness_scan_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_final_retry_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_prefix_exhaustion
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_prefix_recording
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.packet_polynomial_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.packet_selected_prefix_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.packet_initial_evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.packet_stacking_evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.reached_packet
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.packet_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.inner_stalled_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.pending_end
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.round_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.original_evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.returned
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.rate
+#audit_axioms ProtogaLattice.Claims.ClearFile.selected_final_physical_evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.exposed_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.terminal_reading_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.sumcheck_scan
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.stage_drift_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.original_miss_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.comparable_final
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.comparable_sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.comparable_stacking
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.pending_miss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.initial_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.zero_fresh_scan
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.checked_unavailable
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.checked_missing_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.opening_miss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.finite_selected_weight
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.original_reports_deployed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.terminal_output_sound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.fixed_key_excess
+#audit_axioms ProtogaLattice.Claims.ClearFile.terminal_physical_retries
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalFirstRoot.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementVisit.address_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementVisit.returned
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementRate.rate
+#audit_axioms ProtogaLattice.Claims.ClearFile.selected_terminal_descent
+#audit_axioms ProtogaLattice.Claims.ClearFile.selected_terminal_report
+#audit_axioms ProtogaLattice.Claims.ClearFile.selected_terminal_sigma
+#audit_axioms ProtogaLattice.Claims.ClearFile.selected_sumcheck_root_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.changed_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.physical_difference
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.retry_root_bound
+#audit_axioms ProtogaLattice.Claims.ClearFile.original_final_replay
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartAllowance.original_seeded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRetry.original_join_cases
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.eligible_join_challenges
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRetry.original_deployed_report
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRetry.returned_opening
+#audit_axioms ProtogaLattice.Claims.ClearFile.checked_zero_join_retry_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartTarget.reported
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartTarget.stop_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartTarget.seeded
+#audit_axioms ProtogaLattice.Claims.ClearFile.reached_restart
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartAllowance.fits_submission
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartAllowance.along_path
+#audit_axioms ProtogaLattice.Claims.ClearFile.seeded_application_restart_targets
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.final_reply
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.predicts
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalUnread.seen_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalUnread.producer_unread
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalOwner.final_trace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalOwner.missing_cases
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalOwner.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.physical_first_fields
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestTiming.first_words
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestTiming.terminal_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalFoldTrace.accepted_log
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPrefix.before_or_late
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalDigest.changes
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalDigest.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.original_fresh_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalFoldTrace.accepted
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalFoldTrace.order_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointComputeTrace.compute_final_trace
+#audit_axioms ProtogaLattice.Claims.ClearFile.original_predecessor_outcome
+#audit_axioms ProtogaLattice.Claims.ClearFile.original_predecessor_file
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalPredecessor.accepted_or_digest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.zero_replay
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRow.joined_row_or_late
+#audit_axioms ProtogaLattice.Claims.ClearFile.checked_preset_join_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedDigest.accepted_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedDigest.mass_split
+#audit_axioms ProtogaLattice.Claims.ClearFile.checked_equal_commitment_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedCommitment.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.equal_cm_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.computed_slice
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.target_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.physical_rounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupProjection.fold_order
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupProjection.fold_start
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.physical_first
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupProjection.seeded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointChainOrigin.inverse_chain_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetBirthday.preset_match_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetReturn.setup_experiment
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetReturn.of_duplex_crossing
+#audit_axioms ProtogaLattice.Claims.ClearFile.setup_fold_ideal
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAdaptiveStack.exposes_or_root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAdaptiveStack.quiet_mix private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Adaptive.Stack
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAdaptiveStack.replay_rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAdaptiveStack.same_physical_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAdaptiveStack.same_stack_data
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointAdaptiveStack.values_schedule
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointBlockMatch.chainsUnique_before
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointChainOrigin.chain_order
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointChainOrigin.chain_origin
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointChainOrigin.chain_split
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointChainOrigin.ordered_trace private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ChainOrigin
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedDigest.comparison_mass private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Checked.Digest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedDigest.comparison_partition private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Checked.Digest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedDigest.covered private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Checked.Digest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedDigest.join_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedDigest.no_join_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedDigest.parsed_seed private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Checked.Digest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedDigest.partition
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointCheckedDigest.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointComputeTrace.address_recorded private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ComputeTrace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointComputeTrace.byte_log private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ComputeTrace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointComputeTrace.bytes_coverage
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointComputeTrace.checked_trace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointComputeTrace.compute_trace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointComputeTrace.cutoff_trace private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ComputeTrace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointComputeTrace.last_prefix private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ComputeTrace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointComputeTrace.limited_trace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointComputeTrace.lower_trace private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ComputeTrace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.Equation.finite_root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.Equation.root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.Equation.separate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.Equation.unused_root private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.DeciderLine
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.accepted_decider
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.accepted_equation
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.adaptive_final
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.checked_equation
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.checked_row private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.DeciderLine
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.decider_line private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.DeciderLine
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.equal_witness_full_replay
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.physical_sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.running_of_commitment private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.DeciderLine
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.same_equation
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.selected_final
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDeciderLine.zero_equation_sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPrefix.forward_known
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPrefix.known_hash_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPrefix.last_hash
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPrefix.new_split
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.adjacent private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.after_index private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.appendTrace private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.chunkTrace private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.digest_head
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.early_catalogue_hit
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.equal_of_trace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.first_two_words private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.in_catalogue private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.prefixState private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.recover private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.restartTrace private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.same_cm_challenges_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.same_cm_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.same_prefix private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.shortTrace private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.suffix_words
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.trace_inj private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.window_step
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.window_zero
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestPreset.words_after_join
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.cap_subset private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.card_outputs private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.chain_mem private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.complete_pair private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.distinct_or_preset private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.extend private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.last_pair private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.no_join_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.projected private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestProjection.recorded_collision_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestTiming.detected
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestTiming.projected_running private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Digest.Timing
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointDigestTiming.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.acceptAt_iff private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.advance private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.final_digest private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.final_statement private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.finite_packet_final
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.finite_packet_round
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.finite_packet_sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.first_squeeze private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.indicator_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.initial_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.initial_return private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.kernel_checked private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.nonnegative
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.output_of_evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.packet_final_evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.packet_mask_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.packet_round_advance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.packet_sigma_evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.pointwise private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.reportFrom_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.reportFrom_read private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.report_found
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.report_sound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.round_first private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.round_miss_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.round_prefix_of_packet private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.round_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.scanReports_sound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.scan_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.selected_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.stage_digest private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.stage_first private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.stage_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.stage_report_stable
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.terminal_miss private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalEvidence.withFoldCheck_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.finite_final_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.fixed_equation
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.physical_equation
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.physical_ops
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.pre
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.recorded_final_hit
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.recorded_report
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.selected_final_hit
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.selected_report
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.sigma_before_final
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFinalRowMatch.unreported_root private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FinalRowMatch
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.RoundPrefix.correctStart_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.RoundPrefix.prior_eval
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.degree
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.first_agreement private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FirstSumcheck
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.iid_dirty private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FirstSumcheck
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.inner_stalled_le
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.matchedPacket_iff private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FirstSumcheck
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.on_accepted
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.on_fold
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.openedPacket_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.original_retry_outcome
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.pending_polynomial
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.physical_reply
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.proposal_six_mean private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FirstSumcheck
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.proposal_six_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.proposal_walk_mass private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FirstSumcheck
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.reached_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.replay_progress
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.reported_checks private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FirstSumcheck
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.same_difference
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFirstSumcheck.score_le_of_clean_mass private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.FirstSumcheck
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFullOutput.proposal_at_reference
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointFullOutput.proposal_output_mean_le
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.SiteRetry.original_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.SiteRetry.selected_checked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.after_return private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Gated.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.child_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Gated.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.missed_eq
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Gated.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.produces
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.report_win private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Gated.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.rooted_extraction
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.verified_checks private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Gated.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointGatedRetry.verified_gate_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.PrefixPair.disjoint_prefix private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.JoinOffset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.PrefixPair.last_commitment
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.checked_shift
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.claimed_commitment
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.equal_cm_join_challenges
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.get_commitment_word private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.JoinOffset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.inside_window private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.JoinOffset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.joined_coefficients
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.joined_offset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.replay_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinOffset.window_coeff private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.JoinOffset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRetry.accepted private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Joined.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRetry.coverage private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Joined.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRetry.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRow.checked_opening
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRow.checked_row
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointJoinedRow.replace_commitment
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointLambdaTrial.address_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Lambda.Trial
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointNestedPair.original_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.before_oracle private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Challenge
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.bounded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.bounded_output
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.final_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.final_transcript
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.fixed_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Challenge
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.fresh_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Challenge
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.inner_bounded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.select_accept
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.select_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalChallenge.verified
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalDigest.digest_log
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalDigest.event_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalDigest.root_mem
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalFoldTrace.order_failure private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.FoldTrace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.challenges
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.checked_fold
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.checked_projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.checked_readings
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.checked_side_mix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.correct_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.fold_of_output
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.full_returned private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Initial
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.hidden_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.initial_score_of_match
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.locate_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.matching_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.matching_witness
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.original_evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.original_retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.readFold_seed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.returned private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Initial
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.rounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.same_residual private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Initial
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.select_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalInitial.selected
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalOwner.final_trace_parts
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalOwner.fresh_append
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalOwner.owned_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalOwner.squeeze_trace private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Owner
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalOwner.tail_trace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalPredecessor.checked_digest private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Predecessor
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalPredecessor.emitted_restart
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalPredecessor.file_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalPredecessor.same_state_elements private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Predecessor
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalPredecessor.strict_or_evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.commitments_of_bounded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.cut
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.earlier
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.equal_witness_commitments
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.missing_cases
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.opening_bounded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.opening_predicts
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.repeated_file private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Site
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.repeated_opening private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Site
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.zero_fresh_bounded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalSite.zero_fresh_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalStack.preserved_readings
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalStack.recorded_before
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalStack.recorded_stacking_root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalStack.stacking_replay
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalStack.stacking_reply
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalStack.stacking_trace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalStack.through_stacking
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalUnread.fixed_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Unread
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalUnread.suffix_has private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Unread
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalVerifier.deployed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalVerifier.elim_iff private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Verifier
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalVerifier.inspect_deployed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalVerifier.positive_replay
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalVerifier.state_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointOriginalVerifier.submitted private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Original.Verifier
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPairCalls.run_stops
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPairCalls.scan_stops
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPairLoss.account_fork
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPairLoss.charge_fork
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPairValidity.cube_sum_at_challenges
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.accounted_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.readings_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.saved_readings
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.test_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.unresolved_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Gate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentGate.value private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Gate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentReturnRate.deployed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentReturnRate.exhausted
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentReturnRate.ideal_mass
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentReturnRate.reached_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentReturnRate.remove_retry private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.ReturnRate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.accepted_root_hash
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.advance_hash private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.check_fields private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.compatible
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.computed private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.deployed_row_of_same
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.drive_authenticated private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.drive_checked private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.drive_keys private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.frame_checked private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.predicted_challenge
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.raw_projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.running_collision private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.saved_child_or_report
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.saved_site_binding
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.saved_site_hash
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.saved_site_parent
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.saved_site_report
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.scan_checked private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.updated_keys private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParentTarget.verified_steps private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Parent.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPhysicalOutcome.checked_of_decode private_in ProtogaLattice.Proofs.History.Checkpoint.Physical.Outcome
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPredecessorGate.rejected_empty
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPredecessorGate.verified_iff_predecessor
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPrefixProjection.weighted_side_probes
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetRetry.chosen
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetRetry.found_of_new
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetRetry.mass_indicator
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetRetry.missed_exact
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetRetry.missing_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Preset.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetRetry.new_fresh
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetRetry.returned
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetRetry.seeded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetReturn.adjacent_capacity private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Preset.Return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetReturn.completions
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointPresetReturn.hit_of_touch private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Preset.Return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.initial_address private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Raw.Emulate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.row_address private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Raw.Emulate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawEmulate.select_value private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Raw.Emulate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.marked_bounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.marked_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRawReturn.preset_visits
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.missing_evidence private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Repeated.Coverage
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRepeatedCoverage.neither_found private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Repeated.Coverage
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplayPrefix.locate_again
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointReplayPrefix.selected_again private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ReplayPrefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartAllowance.encoded_fits private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Restart.Allowance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartAllowance.frame_key private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Restart.Allowance
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartAllowance.original_false_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartAllowance.seeded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartTarget.checked_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartTarget.continuation private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Restart.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRestartTarget.residual_le
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.acc_slice
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.after_append private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Order
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.captured private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.compute_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.computed_output
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.computed_r
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.fixed_target
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.one_round private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Order
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.order_failure private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Order
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.rounds_sublist private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Order
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundOrder.window_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.accepted_prefix_log
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.aligned_at_address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.before_located
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.inputs
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.original_recorded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.packed private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.PrefixMatch
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.paired private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.PrefixMatch
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.parts private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.PrefixMatch
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.physical_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.same_ops
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.statement_paired
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRoundPrefixMatch.through_query
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.bad_step
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.baseline_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RowEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.comparable_round private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RowEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.comparable_stacking_return private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RowEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.initial_step private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RowEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.original_comparison_bounds private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RowEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.original_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RowEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.pointwise private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RowEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.reading_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RowEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointRowEvidence.round_bound private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.RowEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedCommitment.eligible_commitment
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedCommitment.zero_fresh
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRoot.accepted
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRoot.deployed_child
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRoot.drive_root private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRoot.linked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRoot.reports
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRoot.returned
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRoot.root_value private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Saved.Root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSavedRoot.withReport_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.comparableReport_eq
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.comparable_found
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.comparable_lost private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.escape_le_replayLoss private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.escape_suffix private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_digest_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_fold_mask private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_initial_mask_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_packet_charge_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_packet_distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_packet_miss_bounds private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_packet_scan_report
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_packet_scan_schedule private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_packet_schedule_bounds private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_prefix_distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_stage_mask_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_stage_miss_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_stage_retry_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.finite_visit_charge private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.first_mapped_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.first_read private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.indicator_mono private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.initial_trace_loss_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.live_site private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.logged_initial_input private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.logged_key_digest_prefix private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.lost_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.mask_mono private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.next_packet private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.ordered_schedule private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.original_initial_root private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.original_observation_at private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.original_observation_mean private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.original_packet_score private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_charge_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_digest_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_digest_recorded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_digest_retry_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_entry_side private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_located private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_mask_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_report_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_scan_schedule private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_side_charge private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_site_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.packet_stage_miss_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.Comparison
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.prefix_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.recorded_site private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.reportFrom_aligned private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.report_checked private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.retryAt_score private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.scanMissWith_bounds private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.scanMiss_bounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.scanMiss_compare
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.scan_lost_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.scan_schedule
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.site_mem private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.PacketRetry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointScanComparison.stage_retry private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Scan.StageBounds
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSigma.capacity_mean
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSigma.finite_sigma_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSigma.ring_mean private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Selected.Sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSigma.root_of_masked_row private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Selected.Sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSigma.sample_sigma_rate private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Selected.Sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSigma.selected_evidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSigma.selected_sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSumcheck.checked_records
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSumcheck.checked_trace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSumcheck.fixed_root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSumcheck.progress_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSumcheck.selected_input_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectedSumcheck.selected_root_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.charges_mono private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SelectionLaw
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.final_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SelectionLaw
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.finite_proposal_weight private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SelectionLaw
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.finite_selected_padded_weight
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.first_score
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.original_weight
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.physical_schedule private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SelectionLaw
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.proposal_weight private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SelectionLaw
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.reversed_unordered
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.schedule_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.schedule_nonneg
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.single private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SelectionLaw
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.successful_nonneg
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.two_sites
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSelectionLaw.visited_nonneg
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.append_word private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.choices_card private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.consume private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.first private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.first_query
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.header_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.preset_hits
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.seed_eq
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.small private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.start private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupAddress.statement_block private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Address
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupFold.bytes_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupFold.check_deployed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupFold.checked_exact
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupFold.deployed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupFold.evidence private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Fold
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupFold.ideal
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupFold.limited_deployed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupFold.limited_run
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupFold.retained
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupFold.schedule_pinned private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Fold
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupProjection.bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupProjection.bound_or_escape private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupProjection.escaped private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupProjection.events private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupProjection.order_event private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupProjection.seeded_or_escape private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSetupProjection.start_hit private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Setup.Projection
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.early_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.equal_of_no_preset_merge
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.equal_or_preset_join
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.from_old private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SharedDigest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.joined_forward private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SharedDigest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.prepend private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SharedDigest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.preserve private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SharedDigest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.rate_of_escape
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.rate_of_preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.recorded private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SharedDigest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.same_terminal
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.shared_join private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.SharedDigest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSharedDigest.suffix_or_preset
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.bounded_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.chosen_pair_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Sigma.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.original_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.returned_equation
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSigmaRetry.selected_site
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.Sumcheck.address_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Stacking.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.address_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Stacking.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStackingRetry.from_initial_cover
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementRate.pointwise private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Statement.Rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementVisit.local_mean
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementVisit.positive private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Statement.Visit
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementVisit.reached
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementVisit.same_key_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointStatementVisit.selected_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetBirthday.clean_log private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Targets.Birthday
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetBirthday.clean_step private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Targets.Birthday
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetBirthday.fresh_match_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetBirthday.log_match_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetBirthday.matched_of_reads
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetBirthday.outputs_card private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Targets.Birthday
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetBirthday.recover private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Targets.Birthday
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetBirthday.target_words_card
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetCheck.bits_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetCheck.check_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetCheck.deployed_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetCollision.frequency_le
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetCollision.reached
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetCollision.reached_from
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetCollision.seeded
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetFold.bytes_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetFold.check_deployed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetFold.deployed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetFold.retained
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.accepted_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.accepted_oracle_event
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.accumulator_read private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Targets.Ideal
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.checked_event
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.checked_pair private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Targets.Ideal
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.compared_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.evidence_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.reporter_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.squeeze_final private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Targets.Ideal
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.terminal_read
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetIdeal.trace_hash
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetTrace.distinct_terminal
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetTrace.hash_words
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetTrace.squeeze_words private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Targets.Trace
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTargetTrace.terminal_words
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalDescent.final_bound private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Terminal.Descent
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalDescent.original
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalSigma.aligned_ops
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalSigma.physical_rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalSigma.rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalSigma.through_query
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.at_sigma
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.bad_hit_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Terminal.Statement
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.checkedStage_forward
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.checkedStage_value
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.checked_pair
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.discrepant_side
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.field_inj private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Terminal.Statement
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.finite_packet_stacking
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.initial_miss_le
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.of_sigma_ops
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.of_stacking_prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.original_digest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.packet_statement_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Terminal.Statement
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.packet_statement_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.selected
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.selected_stacking_rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.sigma_first
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.stacking_miss_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Terminal.Statement
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.stage_log
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.stage_read
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.statement_fields
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointTerminalStatement.statement_or_report private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Terminal.Statement
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedAlternate.after_return
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedAlternate.extraction_le
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedAlternate.miss_interval private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Alternate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedAlternate.returned_miss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedAlternate.saved_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.child_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.chosen_root private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.failure_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.logged private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.loss_nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.missed_eq
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.old_passes
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.original_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.persisted
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.persisted_sigma private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.produces
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.rare
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.report_win private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.root_rare private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.row_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.same_test private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.selected_checked
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.sigma_site private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.site_exists private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.statement private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Verified.Rows
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointVerifiedRows.weighted_exposed
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.after_return private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.filter_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.first_mass private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.option_interval private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.original_two_stage
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.returnedMass_nonneg
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.returned_crossing
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.returned_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.score_interval
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.selected_transfer
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.stopped_interval private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.stopped_transfer
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroDistribution.twoStage_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Distribution
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.adaptive_root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.fresh_discrepancy
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.physical_rate
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.private_zero private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Fresh
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroFresh.rate_of_uniform private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Fresh
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.failure_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.RetryEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.failure_selected private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.RetryEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.filtered_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.RetryEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.hit_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.RetryEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.mark_iff
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.masking_interval
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.miss_le private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Retry
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.original_stopped
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.profile_mask
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.projected_interval private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.RetryProfile
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.projected_root
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.retry_tradeoff private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.RetryEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.returned_score private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.RetryEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.search_average private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.RetryEvidence
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.selected_mask
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.selected_nonneg
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRetry.site_interval
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.child_eq private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Round
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.evidence_bytes
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.nonneg private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Zero.Round
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.original_crossing_loss
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointZeroRound.original_loss
+#audit_axioms ProtogaLattice.RoK.OrderedReplies.fiberMass private_in ProtogaLattice.Proofs.Security.Oracle.OrderedReplies
+#audit_axioms ProtogaLattice.RoK.OrderedReplies.pascal private_in ProtogaLattice.Proofs.Security.Oracle.OrderedReplies
+#audit_axioms ProtogaLattice.RoK.OrderedReplies.rate
+#audit_axioms ProtogaLattice.RoK.OrderedReplies.splitMass private_in ProtogaLattice.Proofs.Security.Oracle.OrderedReplies
+#audit_axioms ProtogaLattice.RoK.SelectedCheckpoint.inspected

@@ -1,0 +1,245 @@
+ProtogaLattice
+Copyright 2026 the ProtogaLattice authors
+
+This product includes code adapted from the following projects. Each adapted file names its source
+in its header or module docstring.
+
+SuperNeo (https://github.com/LFDT-Nightstream/SuperNeo-deprecated), Apache License 2.0
+  formal/akita296/
+      checkpoint extraction stages and the schedule comparison adapted from SuperNeo #296 at 68b0b0d,
+      formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita
+  formal/ProtogaLattice/Implementation/Folding/Lane/Computation/Layout.lean
+      the span layout's packing at 2e4818e: one coordinate a bit or a centred value and 41 a field
+      value, each column starting where the widths before it end, 64 coordinates to a ring element
+      (NightstreamFPrime/Layout/LowNormSlot.lean, nightstream-fprime/src/bounded_depth/layout.rs)
+  crates/protogalattice/src/folding/claims/layout.rs
+      the same packing in Rust, `Span` and `Layout::from_spans`
+      (nightstream-fprime/src/bounded_depth/layout.rs, `Kind` and `layout`)
+  crates/pgl-starstream/src/transaction.rs
+      Poseidon2 of width 12 over F_q, its instance INSTANCE_12 at e57744b, for Starstream's
+      transaction commitment (neo-ccs/src/crypto/poseidon2.rs)
+  formal/ProtogaLattice/Foundations/Ring/Rq/Native.lean
+      word arithmetic modulo 2^64 - 59 on 32-bit limbs, a wide product reduced by the modulus's
+      special form (NightstreamFPrime/Export/NativeGoldilocks.lean)
+  formal/ProtogaLattice/Spec/Parameters/Modulus.lean
+      the layout of the modulus's Lucas certificate (NightstreamFPrime/Spec/GoldilocksPrime.lean)
+  formal/ProtogaLattice/Foundations/Ring/Rq/Setup.lean
+      the SHAKE128 key derivation's input layout (NightstreamFPrime/Spec/AjtaiSetupV1.lean)
+  crates/protogalattice/src/support/commitment.rs
+      the same input layout in Rust, `key_element` (neo-ajtai/src/nightstream_fprime_setup.rs)
+  formal/ProtogaLattice/Implementation/Transcript/Hash/Poseidon2.lean
+      the layout of the Poseidon2 permutation (NightstreamFPrime/Spec/Poseidon2.lean)
+  formal/tests/Meta/PremiseAudit.lean
+      the public claims premise audit (nightstream-fprime/tests/PremiseAudit.lean at 5fd5f2ae)
+  formal/tests/Meta/AxiomAudit.lean
+      the fail-closed axiom audit command (nightstream-fprime/tests/AxiomAudit.lean)
+  formal/scripts/check.sh
+      the static gates (nightstream-fprime/scripts/check-boundaries.sh)
+  crates/protogalattice/src/circuit/ccs/builder.rs
+      the step builder's shape: handed-out variables, affine forms sorted by variable and their
+      merge, gates that each define a new variable, finish(outputs), and execute then check
+      (nightstream/src/application/{mod.rs,builder.rs})
+  formal/ProtogaLattice/Implementation/Circuits/Rows/Basic.lean
+      the circuit framework: programs that thread the next free column, witness batches, rows,
+      subcircuits with their soundness, and formal circuits bundling soundness and completeness,
+      with rows a·b + s^7 = c in place of constraints of any degree (NightstreamFPrime/Circuit/Basic.lean,
+      itself after Clean, https://github.com/Verified-zkEVM/clean, MIT)
+  formal/ProtogaLattice/Implementation/Circuits/Rows/{Basic,Rows,Cells}.lean,
+  formal/ProtogaLattice/Proofs/Circuits/Assembly/Bridge.lean, crates/protogalattice/src/circuit/ccs/mod.rs
+      the row a·b − c + s^7 = 0 over four matrices and its terms (1, [0, 1]), (−1, [2]) and
+      (1, [3, 3, 3, 3, 3, 3, 3]), at 2e4818e (NightstreamFPrime/Spec/ProductionRelation/
+      GatePolynomial.lean, RowSemantics.lean; nightstream/src/lifecycle/bounded_depth/relation.rs)
+  formal/ProtogaLattice/Implementation/Nebula/Circuit/Compile.lean
+      the polynomials' lowering onto that row, one column and one row a product and a check with
+      one product as one row, at 2e4818e (NightstreamFPrime/Layout/R1CS.lean, lowerExpression,
+      lowerAffine and directConstraint)
+  formal/ProtogaLattice/Implementation/Circuits/Assembly/Canonical.lean
+      the canonical 64-bit decomposition: 64 bits that recompose the value and an inverse hint
+      that rejects the values at or above q (NightstreamFPrime/Gadgets/Range/CanonicalU64.lean)
+  formal/ProtogaLattice/Implementation/Transcript/Encoding/Bytes.lean
+      the challenge decoder from five field elements, `challengeOfDraw`
+      (NightstreamFPrime/Spec/Folding/Nifs/NonInteractive/PiRlcSampler/Definition.lean)
+  formal/ProtogaLattice/Proofs/Transcript/Encoding/Law.lean
+      that decoder's law: the fiber counts, the weighted-mean bound and the distance from the
+      uniform law (NightstreamFPrime/Spec/Folding/Nifs/NonInteractive/PiRlcSampler/Law.lean)
+  formal/ProtogaLattice/Implementation/Circuits/Gadgets/Sampler.lean
+      that decoder's circuit: five canonical decompositions, a quotient and digits, and check rows
+      modulo seven moduli near 2^50 joined by the Chinese remainder theorem
+      (NightstreamFPrime/Gadgets/Sampling/WideReduction.lean, WideReduction/Soundness.lean)
+  crates/pgl-arith/src/rq.rs
+      the same decoder in Rust, `U320` and `Challenge::from_draw`: five 64-bit words built by
+      multiply-accumulate, then repeated division by 5
+      (neo-reductions/src/common/pi_rlc_sampler.rs, `decode_pi_rlc_coefficients`)
+  formal/ProtogaLattice/Spec/FPrime/Transition.lean,
+  formal/ProtogaLattice/Spec/IVC/Scheme/Construction2.lean
+      HyperNova's Construction 2 as a transition over an input and output, its non-interactive
+      fold verifier, the terminal check, and Lemma 17's reverse extraction by stages with
+      Assumption 1 and its composition premise, for one function in place of a program counter
+      (NightstreamFPrime/Spec/HyperNova/Construction2/Paper.lean,
+      Spec/HyperNova/NonInteractiveMultiFold.lean, Export/Stage1/HyperNovaVisitedSecurity.lean)
+  formal/ProtogaLattice/Proofs/Compression/Lib/{Combination,Cube,Density,LogUp,Roots,SumCheck}.lean
+      the compression argument's libraries, ported at b4e170d unchanged except for names and
+      imports: cube sums and multilinear extensions, roots, densities of challenge sets, sum-check
+      rounds and the logUp lookup (NightstreamFPrime/Spec/Compression/Lib/)
+  formal/ProtogaLattice/Spec/Compression/Game/{Game,Law,Restoration}.lean,
+  formal/ProtogaLattice/Proofs/Compression/Game/SumCheck.lean
+      public-coin games against an adaptive prover, their law, the state-restoration experiment
+      and the sum-check as a game, ported at b4e170d unchanged except for names, imports and the
+      lemma expect_mem, public here (NightstreamFPrime/Spec/Compression/Game/)
+  formal/ProtogaLattice/Proofs/Compression/Algebra/{Batch,Point,Ring}.lean,
+  formal/ProtogaLattice/Implementation/Compression/Algebra/Key.lean
+      ring equations at a point, the batch of the claims and the committed Ajtai key, ported at
+      b4e170d unchanged except for names and imports (NightstreamFPrime/Spec/Compression/Algebra/)
+  formal/ProtogaLattice/Proofs/Compression/Verifier/{Bad,Bound,Complete,Run,Sound,Sum}.lean,
+  formal/ProtogaLattice/Spec/Compression/Verifier/{Game,Model}.lean,
+  formal/ProtogaLattice/Implementation/Compression/Verifier/{Matrices,Pass,Slice,Weights}.lean
+      the compression verifier as a game with ideal Akita openings and its soundness bound,
+      ported at b4e170d unchanged except for names and imports, without the production instance
+      of Bound.lean (NightstreamFPrime/Spec/Compression/Verifier/)
+  formal/ProtogaLattice/Spec/Nebula/Memory/{Plan,Records,Reference,Rows,Lifecycle,Game,MemoryTrace,
+      SlotPlan}.lean,
+  formal/ProtogaLattice/Proofs/Nebula/Memory/{Hash,Consistency,Binding,Soundness,Completeness,EventBinding,
+      Batch}.lean,
+  formal/ProtogaLattice/Proofs/Nebula/Fingerprint/{Packing,Fingerprint,RetryAveraging,EtaLine}.lean
+      Nebula's memory checking, ported at 4630ccf: the plan, the records, packing, the record
+      chains, the reference machine, sequential consistency, the fingerprint, the rows, the carry
+      and its segments, scan binding, deterministic soundness and completeness, the retry argument
+      and the interactive memory game, the challenge's independence of the checks, the WASM
+      relation's memory-event model, event binding, slot plans and batched catalogs, with the
+      modulus a parameter, the fingerprint bound at degree 1 and the game's bounds for two pairs
+      (NightstreamFPrime/Spec/Nebula/)
+  formal/ProtogaLattice/Proofs/Nebula/Memory/SetupCheck.lean
+      rule 6, Rust's geometry from its counts and the gate's bits, restated at the 120-bit target
+      with two pairs (NightstreamFPrime/Spec/Nebula/SetupCheck.lean, SegmentGate.lean)
+  formal/ProtogaLattice/Proofs/Nebula/Memory/{Round,Link}.lean
+      the run-level link and state digest of a memory application, adapted to any IVC scheme
+      (NightstreamFPrime/Lifecycle/Nebula/RunLink.lean, Carry.lean)
+  formal/ProtogaLattice/Implementation/Nebula/Circuit/{StepRows,WitnessWords,StepDecode,FactorWords,PortApp,
+      FreeApp,FixedColumn,RowExprs,RowList,PaddingZero,RowMeaning,StepRefinement,StepInvoke}.lean
+      Nebula's memory step, ported at 4630ccf: its witness and field equations, its word layout,
+      its decoding, its auxiliary words, the application's rows, the polynomial row lists and their
+      meaning, and the step's refinement to one invocation of the model, with
+      a copy of each challenge, running product and factor word for the two challenge pairs
+      (NightstreamFPrime/Lifecycle/Nebula/)
+  formal/ProtogaLattice/Proofs/Nebula/Circuit/{HonestWitness,HonestRows,HonestStep}.lean,
+  formal/ProtogaLattice/Implementation/Nebula/Circuit/{WitnessEncoding,MemoryRelation,Machine,MachineApp,
+      FirstPlan}.lean
+      Nebula's memory step relation and its completeness, ported at 4630ccf: the honest witness,
+      its rows, its word vector, the relation's semantics (from MemoryCircuit.lean), the two-word
+      test machine and the first test geometry, with the two challenge pairs
+      (NightstreamFPrime/Lifecycle/Nebula/)
+  formal/ProtogaLattice/Implementation/Nebula/Circuit/{HashChecks,MemoryBlock}.lean
+      the memory circuit's state, chain and challenge blocks and its checks, adapted at 4630ccf
+      onto this project's circuit framework as one block of rows, with the two challenge pairs
+      (NightstreamFPrime/Lifecycle/Nebula/MemoryCircuit.lean)
+  formal/ProtogaLattice/Implementation/Nebula/Circuit/{Basic,Framing,Carry}.lean
+      Nebula's memory circuit, ported at 4630ccf: the polynomial constraint language, the sponge
+      over the same permutation, the memory phase's Poseidon2 framing with its injectivity, and the
+      carry's words with the state digest, with this project's domain tags and the carry at 51 words
+      for two challenge pairs (NightstreamFPrime/Circuit/Basic.lean, Spec/Poseidon2.lean,
+      Lifecycle/Transcript.lean, Lifecycle/XOut.lean, Lifecycle/Nebula/Framing.lean, Carry.lean)
+  formal/ProtogaLattice/Implementation/Nebula/Circuit/Field.lean
+      the fingerprint bound at the challenge field, at v1's F_{q^2} with two pairs
+      (NightstreamFPrime/Spec/Nebula/FieldFingerprint.lean)
+  formal/ProtogaLattice/Spec/Parameters/Memory.lean
+      the four fixed WASM sizes, their counts and geometries (NightstreamFPrime/Spec/Nebula/
+      SegmentGate.lean)
+  formal/ProtogaLattice/Implementation/Folding/Lane/Computation/Fresh.lean
+      the fresh claim's Π_CCS as a public-coin game after W, round by round with the witness fixed
+      before the draws, adapted at 2e4818e to the lane cube's merged sum-check
+      (NightstreamFPrime/Spec/Compression/Fresh.lean)
+  formal/ProtogaLattice/Implementation/IVC/Verifier/Final.lean
+      the compressed final verifier's order with no last fold, W, then each fresh run, then the
+      argument after its tables, at 2e4818e (NightstreamFPrime/Export/BoundedDepth/FinalVerifier.lean)
+  formal/ProtogaLattice/Spec/Compression/Accumulator.lean
+      three lemmas on the ring product, mul_congr_left, mul_congr_right and map_mul, the last
+      renamed ringMul_map, copied at b4e170d (NightstreamFPrime/Spec/Compression/Claim/Ring.lean)
+  crates/protogalattice/src/compress/akita.rs, crates/protogalattice/src/compress/akita/prover.rs,
+      crates/protogalattice/src/compress/akita/schedule.rs, crates/protogalattice/src/compress/akita/verifier.rs
+      the boundary to Akita, ported at b4e170d, with its configuration, the schedule rows and their
+      profiles, the maps into its fields, its commitments and the commitments of its setup, one
+      batched opening and its check (crates/ns-compress/src/akita.rs, akita/prover.rs,
+      akita/verifier.rs); the separate prover schedule types and key NTT preparation follow
+      SuperNeo at 171967cc (crates/ns-compress/src/akita/{prover,schedule}.rs)
+  crates/protogalattice/src/compress/key.rs
+      the Ajtai key as one committed polynomial of lanes, blocks and rows, the prover key that
+      commits it once, the pinned verification key, the key's fold, its row point and the key
+      sum-check's weights, ported at b4e170d with this project's key, folded from its seed
+      (crates/ns-compress/src/key.rs)
+  crates/protogalattice/src/compress/{layout,lookup,ring,sumcheck}.rs
+      the claims' slices of the two committed polynomials, the lookup that bounds a witness, ring
+      equations as inner products and the argument's two sum-checks, ported at b4e170d, with the
+      claims without a table after the others as 2e4818e lays them out
+      (crates/ns-compress/src/{layout,lookup,ring,sumcheck}.rs)
+  crates/protogalattice/src/compress/{prover,verifier}.rs, crates/protogalattice/src/compress/mod.rs
+      the argument's prover and verifier, the claimed sum and the opening point of the inverses,
+      ported at b4e170d in structure, with this project's claims and transcript, and each run's
+      fresh claim, its Π_CCS after W's commitment and with no table, as 2e4818e proves it
+      (crates/ns-compress/src/{prover,verifier,lib}.rs,
+      crates/nightstream/src/lifecycle/bounded_depth/compression.rs)
+  crates/protogalattice/src/lifecycle/compressed/
+      the compressed final proof with no last fold, each run's accumulator and its last fresh
+      instance, the one-step run's accumulator the zero one, at 2e4818e
+      (crates/nightstream/src/lifecycle/bounded_depth/compression.rs)
+  crates/protogalattice/src/compress/weights.rs
+      the equality tables, the evaluation lanes, the uses, the key part, the closed part and the
+      counts' weights, ported at b4e170d; the weights of the claims' matrices and the verifier's
+      pass over them are this project's (crates/ns-compress/src/weights.rs)
+  crates/protogalattice/src/compress/transcript.rs
+      the transcript's order and the bytes as words, at b4e170d, on this project's sponge
+      (crates/ns-compress/src/{lib,prover,verifier,transcript}.rs)
+  crates/protogalattice/src/tests/compress.rs
+      the tests of the bit order, the binding to each commitment and profile, and the pinned keys
+      (crates/ns-compress/tests/unit/akita.rs, tests/unit/key.rs)
+  crates/protogalattice/src/tests/compress_argument/{changed_proofs,cheating_provers,transcript}.rs
+      the tests of the changed proofs, the cheating provers and the transcript's order
+      (crates/ns-compress/tests/argument.rs, tests/unit/{cheating_prover,transcript_order}.rs)
+  formal/ProtogaLattice/Implementation/Compression/Akita/Root/Key30Instances.lean
+      the `Instance.Below` dominance order and `Covered` Pareto frontier pattern for the
+      Akita key30 commitment matrices at 5fd5f2ae (Spec/Compression/Akita/Instance.lean,
+      Claims/AkitaKey30.lean)
+
+ironwood-formal-verification, Apache License 2.0 or MIT
+  formal/tests/Meta/AxiomAudit.lean
+      the full-name check and the compiled-body check (Zcash/Meta/AxiomCheck.lean)
+  formal/ProtogaLattice/Spec/Security/Oracle/Oracle.lean
+      adaptive oracle computations, their caches and finite domains, and the escape bound,
+      restated as counts (Zcash/Common/Oracle/OracleComp.lean)
+
+CompPoly (https://github.com/Verified-zkEVM/CompPoly), via Plonky3-lean
+(https://github.com/Plonky3/Plonky3-lean), Apache License 2.0
+  formal/ProtogaLattice/Spec/Parameters/Modulus.lean
+      the proof that the S-box is a permutation through its inverse power
+      (ToCompPoly/Fields/Goldilocks.lean)
+
+Plonky3-lean (https://github.com/Plonky3/Plonky3-lean), MIT or Apache License 2.0
+  formal/scripts/status.py
+      STATUS.md generated from the built environment, each claim's axioms from `#print axioms`,
+      and the --check that fails when the committed file differs (tools/status.py,
+      tools/check-claims.py)
+
+Plonky3 (https://github.com/Plonky3/Plonky3), MIT or Apache License 2.0
+  formal/ProtogaLattice/Implementation/Transcript/Hash/Poseidon2.lean, crates/pgl-hash/src/poseidon2.rs
+      the external layer's 4x4 matrix M_4 = circ(2, 3, 1, 1), as default_goldilocks_poseidon2_16
+      uses it (p3-goldilocks 0.8.0)
+  paper/checks/poseidon2_params.py
+      the 4x4 matrix, and the constants, the internal diagonal and the known-answer vector of
+      default_goldilocks_poseidon2_16, which the script checks its generator against
+      (p3-goldilocks 0.8.0)
+
+Starstream (https://github.com/LFDT-Nightstream/Starstream), MIT or Apache License 2.0
+  crates/pgl-starstream/src/transaction.rs
+      the transaction commitment's record layout and the verifier's checks across a transaction's
+      runs at 5f5e305 (starstream-interleaving-prover/src/transaction_commitment.rs,
+      starstream-proving-runtime/src/prove.rs)
+
+ten-proofs (https://github.com/openai/ten-proofs), Apache License 2.0
+  formal/ProtogaLattice/Implementation/Machines/Cost/TM2Trace.lean
+      `oneStep`, `rebound`, and `compact_machine_step_tac` for `FinTM2` / `EvalsToInTime`
+      traces (GapCVP.lean)
+
+formal-math (https://github.com/anthropics/formal-math), Apache License 2.0
+  formal/scripts/paper2_v1.lean, formal/scripts/check_paper2.sh,
+  formal/scripts/formal_math_tm2.lean, formal/scripts/check_formal_math_tm2.sh
+      external verification scripts checking PGL v1 against Paper 2 Theorem 10.2 and the
+      word-RAM-to-Mathlib-TM2 simulation theorems at 487d5598 (lattices/)

@@ -1,0 +1,17 @@
+[package]
+name = "pgl-hash"
+description = "ProtogaLattice v1 hashes: SHAKE128/256, DR-008's Poseidon2 and duplex, DR-007 frames and tags, and the Record/Hash/Check transcript roles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pgl-arith.workspace = true
+keccak.workspace = true
+
+[dev-dependencies]
+pgl-testvec.workspace = true

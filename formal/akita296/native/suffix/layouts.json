@@ -1,0 +1,61 @@
+[
+ [
+  14,
+  "{'Ident': ['BasisMode', 0]}",
+  [
+   [
+    0,
+    "Lagrange"
+   ],
+   [
+    1,
+    "Monomial"
+   ]
+  ]
+ ],
+ [
+  78,
+  "{'Ident': ['ControlFlow', 0]}",
+  [
+   [
+    0,
+    "Continue"
+   ],
+   [
+    1,
+    "Break"
+   ]
+  ]
+ ],
+ [
+  167,
+  "{'Ident': ['FoldParams', 0]}",
+  [
+   "params",
+   "input_witness_len",
+   "output_witness_len"
+  ]
+ ],
+ [
+  176,
+  "{'Ident': ['FoldVerifyOutput', 0]}",
+  [
+   "challenges",
+   "setup_prefix_opening",
+   "next_witness",
+   "opening"
+  ]
+ ],
+ [
+  179,
+  "{'Ident': ['SuffixVerifierState', 0]}",
+  [
+   "opening_point",
+   "opening",
+   "witness",
+   "basis",
+   "witness_len",
+   "setup_prefix_opening"
+  ]
+ ]
+]

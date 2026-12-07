@@ -1,0 +1,66 @@
+[package]
+name = "protogalattice"
+description = "ProtogaLattice v1: prover, verifier and final check of the lattice folding scheme"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["prover", "compress", "metal"]
+metal = ["prover", "compress", "dep:pgl-metal"]
+# The prover, the final check, the secret type and the CPU reference backend. Without it the
+# crate is the verifier alone: no_std + alloc, public data only, buildable for wasm32, and no
+# `subtle`, `zeroize`, `getrandom` or `aarch64-dit` in the graph (`cargo check
+# --no-default-features --target wasm32-...`).
+prover = ["std", "dep:subtle", "dep:zeroize", "dep:getrandom", "dep:aarch64-dit"]
+# Threads for the commitment and the prover's rounds (`support::par`), the verifier's included. Without it
+# every kernel runs on the calling thread, as on `wasm32v1-none`.
+std = []
+# DR-028's compression of the final proof, with Akita's boundary, its schedules and the committed
+# Ajtai key with its pinned verification key (`compress`). Akita runs on std and rayon's threads, so the
+# wasm verifier (`--no-default-features`) builds none of it.
+compress = [
+    "std",
+    "dep:akita-config",
+    "dep:akita-params",
+    "dep:akita-pcs",
+    "dep:prover-akita-config",
+    "dep:prover-akita-params",
+    "dep:prover-akita-types",
+    "dep:akita-serialization",
+    "dep:akita-types",
+    "dep:akita-verifier",
+    "dep:jolt-field",
+    "dep:rayon",
+]
+
+[dependencies]
+pgl-arith.workspace = true
+pgl-hash.workspace = true
+subtle = { workspace = true, optional = true }
+zeroize = { workspace = true, optional = true }
+getrandom = { workspace = true, optional = true }
+akita-config = { workspace = true, optional = true }
+akita-params = { workspace = true, optional = true }
+akita-pcs = { workspace = true, optional = true }
+prover-akita-config = { workspace = true, optional = true }
+prover-akita-params = { workspace = true, optional = true }
+prover-akita-types = { workspace = true, optional = true }
+akita-serialization = { workspace = true, optional = true }
+akita-types = { workspace = true, optional = true }
+akita-verifier = { workspace = true, optional = true }
+jolt-field = { workspace = true, optional = true }
+rayon = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "aarch64")'.dependencies]
+aarch64-dit = { workspace = true, optional = true }
+
+[target.'cfg(all(target_arch = "aarch64", target_os = "macos"))'.dependencies]
+pgl-metal = { path = "../pgl-metal", optional = true }
+
+[dev-dependencies]
+pgl-testvec.workspace = true

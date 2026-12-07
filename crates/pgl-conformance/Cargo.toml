@@ -1,0 +1,15 @@
+[package]
+name = "pgl-conformance"
+description = "Test-only: the honest-run and final-check vectors through the public API, for any backend"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+protogalattice.workspace = true
+pgl-testvec.workspace = true

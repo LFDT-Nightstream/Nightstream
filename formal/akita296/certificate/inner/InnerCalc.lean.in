@@ -1,0 +1,22 @@
+import MatrixWords
+import InnerData
+open NightstreamFPrime.Spec.Compression.Akita.Replay
+set_option maxRecDepth 8000
+set_option maxHeartbeats 15000000
+set_option exponentiation.threshold 1600
+namespace Inner32
+def ones : Nat := ONES_LITERAL
+def byte (x u : Nat) :=
+  let biased := x + 9259542123273814144*ones
+  let y := (biased &&& (ones*18446744073709551615)) + 59*((biased >>> 64) &&& ones)
+  (y >>> (8*u)) &&& (ones*255)
+def positive (e : Nat) := e &&& (127*((e >>> 7) &&& ones))
+def negative (e : Nat) := 128*ones + positive e - e
+def az (x u : Nat) (neg : Bool) := let e := byte x u; if neg then negative e else positive e
+def columnProduct (block r g c : Nat) (neg : Bool) :=
+  let col := 128*g+c
+  MatrixWords.source (512*r+col) * az (MatrixWords.source (64*block+col/8)) (col%8) neg
+def sumProduct (block r g : Nat) (neg : Bool) : Nat → Nat
+  | 0 => 0
+  | n+1 => columnProduct block r g n neg + sumProduct block r g neg n
+end Inner32

@@ -1,0 +1,301 @@
+name: Lean
+
+# Every push to any branch. A pull request shows its branch's runs, so it starts none of its own,
+# which would run each check twice. The nightly schedule (default branch), three hours after the
+# Rust workflow's, and a manual run start `memory-blocks` and then `akita-w24`, and nothing else.
+on:
+  push:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+# One run per branch and event: a newer push cancels the branch's earlier push runs, running or
+# queued, and never a scheduled or manual run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A push that changes only Markdown `formal` does not read skips it, as in the Rust workflow
+  # (.github/changes.py).
+  changes:
+    if: github.event_name == 'push'
+    runs-on: self-hosted
+    outputs:
+      formal: ${{ steps.needs.outputs.formal }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: The checks the changed files need
+        id: needs
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BEFORE: ${{ github.event.before }}
+        run: python3 .github/changes.py "$DEFAULT_BRANCH" "$GITHUB_REF_NAME" "$BEFORE" >> "$GITHUB_OUTPUT"
+
+  # The Lean checks run as three jobs at once, each on its runner's own Lake folder
+  # (.github/lake.sh), and `formal`, the check the branch protection requires, passes when each of
+  # them passed or `changes` skipped them all. They run on the x86-64 runners, whose machine has
+  # the disk for a folder per runner.
+  proofs:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
+    runs-on: [self-hosted, Linux, X64]
+    defaults:
+      run:
+        working-directory: formal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: Static gates
+        run: bash scripts/check.sh
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Use this runner's Lake folder
+        run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build the memory lane block
+        run: lake build --wfail +ProtogaLattice.Implementation.Nebula.Circuit.LaneBlock
+
+      - name: Build the key-oracle, adaptive-stage and checkpoint modules sequentially
+        run: |
+          lake build --wfail +ProtogaLattice.Proofs.Security.Oracle.Keys.KeyOracleProgramming
+          lake build --wfail +ProtogaLattice.Proofs.History.Extraction.Adaptive.ChildStage
+          lake build --wfail +ProtogaLattice.Implementation.IVC.History.Checkpoint.Lookup.Expand
+
+      - name: Build the history replay proofs sequentially
+        run: |
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Eight.Program
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Lambda.Rate
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Trial
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Round.Rate
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Replay.Initial.Rate
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Physical.Outcome
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Limits.History
+          lake build --wfail +ProtogaLattice.Claims.History.PhysicalReplay
+
+      - name: Build the physical history reduction and Akita frequency certificate sequentially
+        run: |
+          lake build --wfail +ProtogaLattice.Proofs.History.Extraction.Physical.Msis
+          lake build --wfail +ProtogaLattice.Proofs.Compression.Akita.Frequency.Certificate
+
+      - name: Build the library, the tests and the axiom audit
+        run: lake build --wfail
+
+      - name: Check public claim premises against the committed list
+        run: lake env lean tests/Meta/PremiseCensus.lean
+
+      - name: STATUS.md lists every target with its exact axioms, assumptions and fingerprint
+        run: |
+          python3 scripts/status.py --self-test
+          python3 scripts/status.py --check
+
+      - name: Every Lean name the documents and vectors cite exists, after the matching's self-test
+        run: python3 scripts/doc_names.py
+
+  # The lane emitters are compiled, and regenerate every Lean family on DR-030's lane cube:
+  # `pgl-lane-package` writes v1's F' and its package, with pp on the reference and the mixed
+  # span layouts, in 101 s, `pgl-lane-fs-vectors` the step's vectors in 82 s,
+  # `pgl-lane-run-vectors` the runs in 23 s and `pgl-lane-golden` the golden circuit, setup and
+  # run at κ = 17 in 706 s (measured 2026-11-22, H7b2's units U1 and U2, at load averages of 2
+  # to 4). The `git status` check fails when a regenerated file differs from the committed one,
+  # so the committed vectors are Lean's. `lane_package_check.py --pack` compresses the package
+  # and checks it, both layouts' pp included, in 168 s at a 0.73 GB peak (measured 2026-11-22,
+  # with one file to compress again; vectors/README.md gives the other runs).
+  # `pgl-memory-package` writes the memory block of the first test plan, `vectors/memory_package/`,
+  # in 72 s at a 101 MB peak footprint, and `memory_package_check.py --pack` compresses and
+  # checks it in 7.5 s (measured 2026-11-23, one run, at load averages of 6 to 7).
+  # `golden` runs `pgl-lane-golden`, the longest of them, beside the others in `vectors`. Each
+  # job compares what it regenerated with the committed files.
+  vectors:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
+    runs-on: [self-hosted, Linux, X64]
+    defaults:
+      run:
+        working-directory: formal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Use this runner's Lake folder
+        run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Regenerate test vectors and check them against the committed files
+        env:
+          PYTHONDONTWRITEBYTECODE: 1
+        run: |
+          run_script() {
+            sed -nE 's/^import (ProtogaLattice\.[A-Za-z0-9_.]+)$/+\1/p' "$1" | xargs lake build --wfail
+            lake env lean --run "$1"
+          }
+          lake exe pgl-vectors
+          run_script scripts/params_vectors.lean
+          lake exe pgl-kind15-profiles
+          run_script scripts/kind15_root_descriptors.lean
+          lake exe pgl-kind15-vector
+          lake exe pgl-akita-terminal-vector
+          lake exe pgl-circuit-vectors
+          lake exe pgl-lane-fs-vectors
+          lake exe pgl-lane-run-vectors
+          lake exe pgl-lane-package
+          python3 ../vectors/lane_package_check.py --pack
+          lake exe pgl-lane-package --compact
+          python3 ../vectors/lane_package_check.py --compact --pack
+          lake exe pgl-memory-package
+          python3 ../vectors/memory_package_check.py --pack
+          python3 ../vectors/lane_fs_check.py
+          python3 ../vectors/lane_run_check.py
+          python3 ../vectors/rq_check.py
+          python3 ../vectors/circuit_check.py
+          git status --porcelain -- ../vectors
+          test -z "$(git status --porcelain -- ../vectors)"
+          python3 ../vectors/manifest.py
+
+  golden:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
+    runs-on: [self-hosted, Linux, X64]
+    defaults:
+      run:
+        working-directory: formal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Use this runner's Lake folder
+        run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Regenerate the golden circuit, setup and run, and check them against the committed files
+        env:
+          PYTHONDONTWRITEBYTECODE: 1
+        run: |
+          lake exe pgl-lane-golden
+          git status --porcelain -- ../vectors
+          test -z "$(git status --porcelain -- ../vectors)"
+          python3 ../vectors/manifest.py
+          python3 ../vectors/golden_check.py
+          python3 ../vectors/lane_golden_check.py
+
+  formal:
+    needs: [changes, proofs, vectors, golden]
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: self-hosted
+    steps:
+      - name: Each Lean job passed, or the push changes nothing they read
+        env:
+          FORMAL: ${{ needs.changes.outputs.formal }}
+          JOBS: ${{ needs.proofs.result }} ${{ needs.vectors.result }} ${{ needs.golden.result }}
+        run: |
+          if [ "$FORMAL" = false ]; then
+            test "$JOBS" = 'skipped skipped skipped'
+          else
+            test "$JOBS" = 'success success success'
+          fi
+
+  # Lean's memory blocks of Starstream's segments are too large to commit, so
+  # vectors/memory_package/blocks.json records each file's SHA-256 and this job emits them again
+  # and compares. Small's took 225 s at a maximum resident set of 7.8 GB and the interleaving
+  # segment's 185 s at 6.0 GB (measured 2026-11-23, vectors/README.md). The self-hosted runners
+  # share one machine, where a concurrent Lean build starves the others, so a push does not run it.
+  memory-blocks:
+    if: github.event_name != 'push'
+    runs-on: [self-hosted, Linux, X64]
+    defaults:
+      run:
+        working-directory: formal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Use this runner's Lake folder
+        run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build the memory package's emitter
+        run: lake build pgl-memory-package
+
+      - name: Emit each recorded memory block and compare its files with blocks.json
+        run: python3 ../vectors/memory_blocks_check.py
+
+  # The W24 Akita check (formal/akita296/README.md) took 6,295 s on one thread (measured
+  # 2026-12-05, one run), so a push does not run it. It follows `memory-blocks` because concurrent
+  # Lean builds on the shared machine starve each other.
+  akita-w24:
+    needs: memory-blocks
+    if: github.event_name != 'push'
+    runs-on: [self-hosted, Linux, X64]
+    defaults:
+      run:
+        working-directory: formal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Use this runner's Lake folder
+        run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Check the W24 Akita proof against pinned SuperNeo
+        env:
+          LEAN_NUM_THREADS: 1
+          MIMALLOC_PURGE_DELAY: 0
+        run: bash scripts/check_fresh_akita.sh --bounded-memory

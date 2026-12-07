@@ -1,0 +1,10 @@
+[package]
+name="draw-width"
+version="0.1.0"
+edition="2024"
+license="Apache-2.0"
+[dependencies]
+jolt-transcript={git="https://github.com/a16z/jolt",rev="25d87ba68bde9f4a85ac986f5487b2e7b7db2699",default-features=false,features=["solinas","transcript-keccak"]}
+jolt-field={git="https://github.com/a16z/jolt",rev="25d87ba68bde9f4a85ac986f5487b2e7b7db2699",default-features=false,features=["solinas"]}
+
+[workspace]

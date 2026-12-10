@@ -3947,3 +3947,64 @@ For the registered seed and schedule, the live prover loads the pinned verificat
 Use `Package::from_protocol_bytes` with `LaneProtocol::CompactV2` and the trusted v2 CCS and witness program. The ordinary constructor selects v1. The prover, verifier, state hash and wire decoder derive their protocol from the package or verifier key. Version 2 encodes c₀ once and recovers the canonical representative for Akita. The live Starstream package loader identifies the compact package by its versioned manifest (`fprime_v2.json`). Each package's public-parameter digest binds the regenerated circuit and layout.
 
 The compact witness recipe and sparse CCS use the Karatsuba basis emitted by Lean. Applications verifying an earlier compact proof load its original trusted package.
+
+## The Starstream front end without the old Nightstream crates
+
+Status: accepted by the owner, 2026-12-09.
+
+Starstream's adapter (`crates/pgl-starstream/live/starstream-live.patch`, last present at `f7743762`) built the WASM and interleaving circuits and their witnesses with crates from `LFDT-Nightstream/SuperNeo-deprecated` at `730c07e9`. This section moves that code here and removes the old prover from the adapter. The circuits do not change. They are application circuits outside the Lean specification, as they are today (`pgl-runs`'s crate documentation, "The rows are not proved").
+
+### What moves and what replaces it
+
+| Old item | Replacement |
+|---|---|
+| `neo_math::{F, Fq}` | `pgl_arith::Fq`, the same field `q = 2^64 − 59` |
+| `neo_math::K` | `pgl_arith::E`, the same field `F_q[u]/(u² − 2)` |
+| p3's `PrimeCharacteristicRing`, `PrimeField64` and `Field` methods (`from_u64`, `from_bool`, `as_canonical_u64`, `try_inverse`, `NEG_ONE`, `ORDER_U64`) | one trait, `pgl_application::FieldOps`, implemented for `pgl_arith::Fq` |
+| `neo-params` (`Q`, the geometry's security error) | `pgl_arith::Q` and a local error |
+| `neo_ccs`: sparse R1CS, `check_ccs_rowwise_zero`, `CcsError` | ported to `pgl_application::ccs` |
+| `neo_ccs::crypto::poseidon2`, width 12 | ported, the one copy. Starstream's `transaction_commitment` hashes with it, and Starstream's tests check that commitment against the create and spend commitments exported at Nightstream `e57744b`. |
+| `neo_application`: `R1csBuilder`, `TaggedR1csBuilder`, the column registry, memory catalog, memory check, continuity, range checks, `event_commitment`, `MemoryPreload`, `MemoryPortActivation` | ported to `pgl_application` |
+| `nightstream::nebula` without its prover: `Geometry`, `Program`, `Layout`, `Application`, `R1csApplication`, `Run`, `live::{circuit, Run, Step, Statement}`, `batched_slots`, `RangeCheck`, `SharedColumns` | ported to `pgl_application::nebula` |
+| `nightstream::application::{Affine, private_variables}` | ported to `pgl_application`, without the F′ recipe writer that only the old prover reads |
+| `neo_wasm`, all of it except the Rocq exporter `bin/export_wasm_rocq.rs` | ported to `pgl_wasm` |
+| `nightstream::{Engine, CpuProverPool, CompressionSetup, CompressionKey}`, `nebula::proving`, folding, lifecycle, `ns-compress`, `neo-ajtai`, `neo-reductions`, `neo-transcript`, `nightstream-fprime` | deleted with the old prover backend |
+
+The old sources hold about 36,000 lines in these modules, counted with `wc -l` on the crates at `730c07e9`. The port keeps roughly 33,000 of them (inferred). This repository has no Rust counterpart for the WASM circuit, the R1CS builder or the Nebula witness runner, so they are ported, not rewritten. The live path keeps Nightstream's memory-check witness words because the template's variable layout (`Layout`) includes them. Removing them is a follow-up that changes the layout.
+
+### Where the code lives
+
+The two crates form a second Cargo workspace in `frontend/`, beside `crates/`.
+
+- `frontend/pgl-application` depends on `pgl-arith`, `thiserror` and `rayon`.
+- `frontend/pgl-wasm` depends on `pgl-application`, `wasmtime` 51 and `wasmparser`.
+
+They stay out of the main workspace because `wasmtime` brings hundreds of crates, proc macros and licenses that `deny.toml` rejects. The main workspace's dependency policy does not change. `frontend/` has its own `Cargo.lock`. The ported code keeps `#![forbid(unsafe_code)]`. Using `pgl_arith::Fq` avoids p3's `QuotientMap`, whose `from_canonical_unchecked` is an `unsafe fn`. Where the old code needs a trait that `pgl_arith::Fq` lacks, such as `Ord`, `Display` or `Div`, the port changes the call site and leaves `pgl-arith` unchanged.
+
+Each ported file names its source file and revision in its module docstring, and `NOTICE` lists the two crates.
+
+### How Starstream changes
+
+Starstream imports this repository. This repository holds no Starstream code and imports no Starstream type (decided by the owner, 2026-12-09). `starstream-live.patch` is deleted. The adapter is a branch of `LFDT-Nightstream/Starstream`, based on `dd771974` and opened as a draft pull request. The branch:
+
+1. Replaces the five `SuperNeo-deprecated` git dependencies with path dependencies on `frontend/pgl-application`, `frontend/pgl-wasm` and the prover.
+2. Rewrites the imports with a script: `neo_wasm` becomes `pgl_wasm`. `neo_application`, `neo_ccs`, `neo_math` and `nightstream::nebula` become `pgl_application` paths. `p3_field` imports become `FieldOps`.
+3. Deletes the old prover backend, including the `metal` features, the old proof wire format and verification, and the tests that run it. The ledger then proves and verifies ProtogaLattice proofs only.
+4. Makes `proving` the ProtogaLattice backend and removes the `pgl-proving` feature.
+5. Takes Starstream's transaction rules from this repository's `pgl-starstream` crate, now `crates/pgl-runs`: `Coroutine`, `TransactionStatement`, the checks across runs, the transaction commitment, the coordinator and UTXO roles of the piecewise proof, and the reader of `transaction.json`. The tests of those rules move with them.
+
+What stays here is generic. A captured segment becomes a block of the lane IVC, each run proves on its own, and one argument compresses several runs. The crate is now `pgl-runs`. The width-12 Poseidon2 has one copy, in `pgl-application`.
+
+`crates/pgl-runs/live/compare.py` fetches Starstream at a pinned commit into `target/live-starstream/`, beside a `ProtogaLattice` link to this checkout, and builds it there. It loses `--compare` and `--nightstream-engine`. The "Live Starstream benchmark" section of `AGENTS.md` times ProtogaLattice only.
+
+### Units
+
+Each unit ends in a check.
+
+1. **Record the reference.** Before any change, an ignored Starstream test records SHA-256 digests of each circuit template (rows, layout and declared booleans) for Small, Automatic and the interleaving. It also records the captured segments of one create, the run claims and the transaction statement, commitment and roots.
+2. **`pgl-application`.** The ported unit tests pass. Clippy passes with `-D warnings`.
+3. **`pgl-wasm`.** The same checks pass.
+4. **The Starstream branch.** Starstream builds. Its `Cargo.lock` has no `SuperNeo-deprecated` or `Nightstream.git` source. The test from unit 1 reproduces every digest.
+5. **The runner and documents.** `compare.py`, the README and `AGENTS.md` change, and the patch is deleted.
+6. **The transaction rules.** They move to the Starstream branch. This repository's tests pass without them, and the test from unit 1 reproduces every digest.
+7. **The live create.** The `AGENTS.md` command runs. A fresh ledger process verifies the exported transaction. Both workspaces pass `cargo test --locked` and clippy, and a CI job runs `frontend/`.

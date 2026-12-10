@@ -1352,7 +1352,7 @@ run this command with its output directory as `DIR`.
 PGL_MEMORY_SMALL=DIR cargo test --release -p protogalattice --test memory_small memory_small_is_leans -- --ignored
 ```
 
-H7a's frozen Starstream export used 672 trace rows per Small step. The Rust test `memory_small_rows_hold()` and the Small replay and transaction tests in `crates/pgl-starstream/tests/` require the
+H7a's frozen Starstream export used 672 trace rows per Small step. The Rust test `memory_small_rows_hold()`, the Small replay tests in `crates/pgl-runs/tests/` and the transaction fixtures of Starstream's `starstream-proving-runtime` require the
 matching 47-word package. In a separate checkout of ProtogaLattice
 `9cc627abb026ca0fbd1f8ef9afd4ed50eaedd32a`, run `lake exe pgl-memory-package small 47 DIR`
 from `formal/`. Run those tests with `PGL_MEMORY_SMALL=DIR`. The four checksums are in `vectors/memory_package/blocks.json` at

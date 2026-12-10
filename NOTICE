@@ -15,9 +15,6 @@ SuperNeo (https://github.com/LFDT-Nightstream/SuperNeo-deprecated), Apache Licen
   crates/protogalattice/src/folding/claims/layout.rs
       the same packing in Rust, `Span` and `Layout::from_spans`
       (nightstream-fprime/src/bounded_depth/layout.rs, `Kind` and `layout`)
-  crates/pgl-starstream/src/transaction.rs
-      Poseidon2 of width 12 over F_q, its instance INSTANCE_12 at e57744b, for Starstream's
-      transaction commitment (neo-ccs/src/crypto/poseidon2.rs)
   formal/ProtogaLattice/Foundations/Ring/Rq/Native.lean
       word arithmetic modulo 2^64 - 59 on 32-bit limbs, a wide product reduced by the modulus's
       special form (NightstreamFPrime/Export/NativeGoldilocks.lean)
@@ -198,6 +195,19 @@ SuperNeo (https://github.com/LFDT-Nightstream/SuperNeo-deprecated), Apache Licen
       the `Instance.Below` dominance order and `Covered` Pareto frontier pattern for the
       Akita key30 commitment matrices at 5fd5f2ae (Spec/Compression/Akita/Instance.lean,
       Claims/AkitaKey30.lean)
+  frontend/pgl-application/
+      the application circuits without the prover, ported from SuperNeo-deprecated at 730c07e9:
+      neo-application at the crate root; the sparse matrices, relations, polynomials, R1CS
+      embedding and Poseidon2 constants of widths 12 and 16 in `ccs`; the native Nebula run, its
+      catalog binding and R1CS application in `nebula`, and `application::Affine`; with their
+      tests and fixtures (crates/neo-application, crates/neo-ccs,
+      crates/nightstream/src/{nebula,application}, scripts/poseidon2/vectors.json)
+  frontend/pgl-wasm/
+      the WASM circuit without the Rocq exporter, ported from SuperNeo-deprecated at 730c07e9:
+      the wasmtime trace capture and normalization, the host-event bindings and commitment
+      chain, the WASM relation, its layout, operation table, range checks and witnesses, and
+      the relation as a Nebula memory application; with the tests that do not run the old
+      prover and the counter fixture (crates/neo-wasm)
 
 ironwood-formal-verification, Apache License 2.0 or MIT
   formal/tests/Meta/AxiomAudit.lean
@@ -226,12 +236,10 @@ Plonky3 (https://github.com/Plonky3/Plonky3), MIT or Apache License 2.0
       the 4x4 matrix, and the constants, the internal diagonal and the known-answer vector of
       default_goldilocks_poseidon2_16, which the script checks its generator against
       (p3-goldilocks 0.8.0)
-
-Starstream (https://github.com/LFDT-Nightstream/Starstream), MIT or Apache License 2.0
-  crates/pgl-starstream/src/transaction.rs
-      the transaction commitment's record layout and the verifier's checks across a transaction's
-      runs at 5f5e305 (starstream-interleaving-prover/src/transaction_commitment.rs,
-      starstream-proving-runtime/src/prove.rs)
+  frontend/pgl-application/src/ccs/crypto/poseidon2.rs
+      the external layer, M_4 on each block of four and then the block sums, and the internal
+      layer J + diag(D), as p3-poseidon2 0.5.3 applies them (mds_light_permutation,
+      matmul_internal)
 
 ten-proofs (https://github.com/openai/ten-proofs), Apache License 2.0
   formal/ProtogaLattice/Implementation/Machines/Cost/TM2Trace.lean

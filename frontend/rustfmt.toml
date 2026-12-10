@@ -1,0 +1,11 @@
+# SuperNeo-deprecated's rustfmt.toml at commit 730c07e9, so the ported files keep its layout. Its
+# 2021 style edition keeps its import order.
+max_width = 120
+style_edition = "2021"
+reorder_imports = true
+reorder_modules = true
+newline_style = "Unix"
+fn_params_layout = "Tall"
+chain_width = 60
+match_block_trailing_comma = false
+struct_variant_width = 35

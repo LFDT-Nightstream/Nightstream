@@ -1,0 +1,27 @@
+[package]
+name = "pgl-application"
+description = "R1CS application circuits, their witnesses and Nebula memory checking over F_q (q = 2^64 - 59), ported from SuperNeo-deprecated"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# The HTML column audit (`render_column_audit_html`), which embeds its report as JSON.
+audit-html = ["dep:serde", "dep:serde_json"]
+
+[dependencies]
+pgl-arith.workspace = true
+rayon.workspace = true
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+thiserror.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true

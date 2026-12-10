@@ -14,20 +14,20 @@ from pathlib import Path
 
 PGL = Path(__file__).resolve().parents[3]
 STARSTREAM_REPO = "https://github.com/LFDT-Nightstream/Starstream.git"
-STARSTREAM_REV = "d29dcf367ffb0ab60ccd5a2f8f57c4c0596b9cf8"
+STARSTREAM_REV = "47b2b5132c499cb6cab20bb4ecadee38d0764e1f"
 WORK = PGL / "target" / "live-starstream"
 DEFAULT_KEY_CACHE_MIB = 896
 DEFAULT_PREPARED_KEY_BYTES = 939_515_472
 TEST = "benchmark_live_pgl_create"
 PROOFS = {
-    "small": (82534, "d53c6b1bf203c937176e87cfb1d3e13e5b86ce94a02e3c4cdb62f3856a3e644b"),
-    "automatic": (76173, "bfa9edc012ff7ddd60643ca1fd0cfee0ccba715497ef619bd3f98735cf0a3ffb"),
+    "small": (80104, "130507cd8aed63b4b8316651ed4a457995a42ed48f9aaac9e97f45ee1e8b4f70"),
+    "automatic": (78612, "2fb067f8a145caed6e2a789361a5b11972022b7f60f2ef8db34f420b1a069f7c"),
 }
 TRANSACTIONS = {
-    "small": (82783, "682346cbe6cb4cb2eec50629808256d129d85619846c01f2ba9aa882acb2c642"),
-    "automatic": (76422, "906c5f0a325aadcf01f006c65824d7c402256fafe8e1ac1f856810762fc9fef4"),
+    "small": (80333, "8a37e2c722b3b7eaa46943ff91983f3937f9e8e51f7bc91c39c4e96b5cd3e1aa"),
+    "automatic": (78841, "41768d370e5f93fd3767f182b73c002edd273bf0b27f2402b48c3545e702e1b5"),
 }
-COMMITMENT = "[5384281537164676387, 11568285322027272482, 11252177859309201766, 10861613556856017902]"
+COMMITMENT = "[3431919128773978105, 1468646982619006866, 16603297242853343825, 4761810019016959680]"
 
 
 def git(path, *args):
@@ -35,18 +35,7 @@ def git(path, *args):
 
 
 def checkout_starstream(repo, rev):
-    """Check out Starstream at `rev` in WORK, beside a `ProtogaLattice` link to this checkout.
-
-    Starstream's path dependencies name `../ProtogaLattice`, so the link makes it build against
-    this checkout. A later run reuses the checkout and fetches only a revision it lacks.
-    """
     WORK.mkdir(parents=True, exist_ok=True)
-    link = WORK / "ProtogaLattice"
-    if not (link.is_symlink() and link.resolve() == PGL):
-        staged = WORK / "ProtogaLattice.new"
-        staged.unlink(missing_ok=True)
-        staged.symlink_to(PGL)
-        os.replace(staged, link)
     star = WORK / "Starstream"
     subprocess.run(["git", "init", "-q", str(star)], check=True)
     target = rev
@@ -57,6 +46,12 @@ def checkout_starstream(repo, rev):
     if git(star, "status", "--porcelain"):
         raise SystemExit(f"{star} has local modifications; pass --starstream {star} to measure it as it is")
     subprocess.run(["git", "-C", str(star), "checkout", "-q", "--detach", target], check=True)
+    dependency = star / ".deps" / "nightstream"
+    if dependency.resolve() != PGL:
+        if dependency.is_symlink() or dependency.exists():
+            raise SystemExit(f"{dependency} must resolve to {PGL}")
+        dependency.parent.mkdir(exist_ok=True)
+        dependency.symlink_to(PGL, target_is_directory=True)
     return star
 
 
@@ -292,7 +287,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="new directory for raw logs and measurements.json")
     parser.add_argument("--starstream", type=Path,
-                        help="existing Starstream checkout to measure as it is, beside ../ProtogaLattice")
+                        help="existing Starstream checkout whose .deps/nightstream points here")
     parser.add_argument("--starstream-repo", default=STARSTREAM_REPO, help="repository to fetch Starstream from")
     parser.add_argument("--starstream-rev", default=STARSTREAM_REV, help="Starstream commit to check out")
     parser.add_argument("--binary", type=Path, help="already built Starstream proving integration test executable")
@@ -320,8 +315,8 @@ if __name__ == "__main__":
         star = checkout_starstream(args.starstream_repo, args.starstream_rev)
     else:
         star = args.starstream.resolve()
-        if (star.parent / "ProtogaLattice").resolve() != PGL:
-            parser.error(f"{star.parent / 'ProtogaLattice'} must be this checkout, {PGL}")
+        if (star / ".deps/nightstream").resolve() != PGL:
+            parser.error(f"{star / '.deps/nightstream'} must be this checkout, {PGL}")
     revisions = {"ProtogaLattice": revision(PGL),
                  "Starstream": dict(revision(star), repository=args.starstream_repo if fetched else None)}
     profiles = {"pgl": args.profile}

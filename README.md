@@ -35,7 +35,7 @@ Where Nightstream departs from a paper, a record in [paper/decisions/](paper/dec
 
 ## Applications
 
-Nightstream proves [Starstream](https://github.com/LFDT-Nightstream/Starstream) transactions. A transaction has one WebAssembly run for each coroutine and one interleaving run that links them, and Nightstream compresses all of them into one proof. The [live integration guide](crates/pgl-runs/live/README.md) proves a create transaction captured from a running Starstream ledger, with the memory circuit sized automatically to the transaction. On a 30-core Apple M5 Ultra, the proof is 76 KB, and the median warm create takes 0.34 s from capture through first verification.
+Nightstream proves [Starstream](https://github.com/LFDT-Nightstream/Starstream) transactions. A transaction has one WebAssembly run for each coroutine and one interleaving run that links them, and Nightstream compresses all of them into one proof. The [live integration guide](crates/pgl-runs/live/README.md) proves a create transaction captured from a running Starstream ledger, with the memory circuit sized automatically to the transaction.
 
 You can also write your own application in Rust, as a block of constraint rows that attaches to the recursion circuit. Lean generates that circuit ahead of time, so you never need to run Lean to build an application. [crates/protogalattice/src/circuit/apps/](crates/protogalattice/src/circuit/apps/) has the applications that ship with the library.
 
@@ -94,22 +94,22 @@ lake build --wfail
 
 ### Prove a Starstream transaction
 
-This benchmark produces the 76 KB proof in [Applications](#applications). It captures a create transaction from a live Starstream ledger, proves its three runs in one proof, and verifies the exported transaction in a fresh ledger process. It needs about 10 GB of memory. Run these commands from the folder that holds `ProtogaLattice`.
+The benchmark captures a create transaction from a live Starstream ledger, proves its three runs in one proof, and verifies the exported transaction in a fresh ledger process. It needs about 10 GB of memory. Run these commands from the Nightstream repository root.
 
 The benchmark runner fetches the pinned Starstream adapter.
 
 Generate the interleaving memory package:
 
 ```sh
-export PGL_LIVE_FPRIME="$PWD/ProtogaLattice/vectors/lane_package_v2"
-export PGL_LIVE_INTERLEAVING="$PWD/live-packages/interleaving"
-(cd ProtogaLattice/formal && lake build pgl-memory-package && lake exe pgl-memory-package interleaving 32 "$PGL_LIVE_INTERLEAVING")
+export PGL_LIVE_FPRIME="$PWD/vectors/lane_package_v2"
+export PGL_LIVE_INTERLEAVING="$PWD/target/live-packages/interleaving"
+(cd formal && lake build pgl-memory-package && lake exe pgl-memory-package interleaving 37 "$PGL_LIVE_INTERLEAVING")
 ```
 
 Run the benchmark:
 
 ```sh
-python3 ProtogaLattice/crates/pgl-runs/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
+python3 crates/pgl-runs/live/compare.py /tmp/create-auto --runs 2 --key-cache-mib 896
 ```
 
 The runner writes the proof size, the timings and the peak memory to `measurements.json` in the output folder. The [live integration guide](crates/pgl-runs/live/README.md) explains each step and the runner's options.

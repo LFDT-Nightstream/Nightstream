@@ -4,13 +4,13 @@ The Starstream ledger can pass a captured create directly to ProtogaLattice. The
 
 ## How the runner gets Starstream
 
-Starstream imports ProtogaLattice. Its `Cargo.toml` names `pgl-runs`, `protogalattice`, `frontend/pgl-application` and `frontend/pgl-wasm` as path dependencies under `../ProtogaLattice`. This repository holds no Starstream code.
+Starstream pins an official Nightstream commit in `nightstream.rev`. For a standalone Starstream checkout, run `./scripts/fetch-nightstream` to install that revision in `.deps/nightstream` before building.
 
-The runner `compare.py` fetches Starstream from `STARSTREAM_REPO` at the commit `STARSTREAM_REV`, both set at the top of the script. It checks the commit out in `target/live-starstream/Starstream`, beside a `ProtogaLattice` link to this checkout. Starstream then builds against this checkout, whatever its directory is called. A later run reuses the checkout and fetches only a commit that it lacks. The runner refuses a fetched checkout that has local modifications.
+The benchmark runner checks out its pinned Starstream commit in `target/live-starstream/Starstream` and links that checkout’s `.deps/nightstream` to the Nightstream tree under test. This lets the runner measure local Nightstream changes. It refuses a fetched Starstream checkout with local modifications.
 
 - Pass `--starstream-repo` to fetch from another repository or a local clone.
 - Pass `--starstream-rev` to check out another commit.
-- Pass `--starstream DIR` to measure an existing checkout as it is. The `ProtogaLattice` entry beside `DIR` must resolve to this checkout.
+- Pass `--starstream DIR` to measure an existing checkout as it is. Run the benchmark from the Nightstream checkout at `DIR/.deps/nightstream`, or link that path to the Nightstream checkout under test.
 
 `measurements.json` records the Starstream repository and commit, the ProtogaLattice commit, and whether either checkout had local modifications.
 
@@ -23,7 +23,7 @@ export PGL_LIVE_FPRIME="$PWD/vectors/lane_package_v2"
 export PGL_LIVE_SMALL="$PWD/target/live-packages/small"
 export PGL_LIVE_INTERLEAVING="$PWD/target/live-packages/interleaving"
 (cd formal && lake exe pgl-memory-package small 47 "$PGL_LIVE_SMALL" 1)
-(cd formal && lake exe pgl-memory-package interleaving 32 "$PGL_LIVE_INTERLEAVING")
+(cd formal && lake exe pgl-memory-package interleaving 37 "$PGL_LIVE_INTERLEAVING")
 ```
 
 Small has room for 128 entries in the WASM program’s host event table. Each WASM step holds 512 trace rows. Small uses one step per segment and admits up to 19 segments, or 9,728 trace rows per WASM run. Each WASM run in this create uses one segment and one IVC step. Each measured proof captures a fresh transaction. The package hashes are in [the circuit manifest](../../../vectors/memory_package/blocks.json).

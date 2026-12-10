@@ -138,6 +138,48 @@ impl LeanBlock {
     /// Load a block's `ccs.bin`, `witness.bin` and `next.bin`, for `words` private words after
     /// `1` and the two states, its own columns on `spans`, runs of `(span, count)` in order from
     /// the first own column, as the metadata lists them.
+    ///
+    /// # Witness recipes
+    ///
+    /// For state width `w`, the first batch must start at local column `1 + 2w + words`, and each later batch at the column after the batch before it.
+    /// A value may read `1`, `z_i`, the private words and the columns of earlier batches.
+    /// A value must not read a column of its own batch or of a later one, since a batch is evaluated on the columns before it (`Implementation/Circuits/Rows/Basic.lean`, `Op.fill`).
+    /// A value must not read a word of `z_{i+1}`.
+    ///
+    /// A recipe must use field arithmetic only: constants, forms, `+`, `−`, `·`, powers, finite sums and the Poseidon2 trace.
+    /// `Expr.ofNat` and `Expr.ofLimbs` are rejected.
+    /// The prover runs a block's recipes on `Secret<Fq>`, which has the ring's `+`, `−` and `·` and no division or remainder of a natural number (`support/backend/secret.rs`).
+    /// The prover's side must be constant-time (`crates/DESIGN.md`, "Shared arithmetic, one-sided secrecy" and "Secret on entry").
+    /// [`Package::from_bytes`](super::Package::from_bytes) accepts both expressions, since every input of `F'` is public.
+    ///
+    /// A value that field arithmetic does not give, such as a quotient, a carry, a bit or digit limb or an inverse, must be computed by the caller and passed as one of the `words` private words.
+    /// The block's CCS rows must constrain every such word.
+    /// The words and the program are untrusted for soundness, and the rows are the only check on them.
+    /// The memory block uses this pattern: `HonestRun` (`crate::circuit::memory`) computes the block's words in Rust on `Secret<Fq>`, its difference and timestamp bits among them, and the block reads them as private words.
+    ///
+    /// # Boolean rows
+    ///
+    /// Under `prover`, the row check that the prover runs on a block's secret assignment (`execute`) has a fast path for one run of bit rows.
+    /// [`LeanBlock::assignment`], which runs on public values, does not use it.
+    /// The run is the longest sequence of consecutive rows in which every row has exactly this shape, for a column `x` of the row's choice:
+    ///
+    /// * matrix A holds one cell, with coefficient `1` on `x`;
+    /// * matrix B holds two cells in this order, coefficient `−1` on column 0 and coefficient `1` on `x`;
+    /// * matrices C and S hold no cell.
+    ///
+    /// This is the row `x · (x − 1) = 0`.
+    /// The fast path also requires the cells of every matrix in row order and the CCS's terms to be `A ∘ B − C + S⁷`.
+    /// A row `x · x = x`, in which A, B and C each hold `x` (Lean's `Row.bit`, `Implementation/Circuits/Rows/Rows.lean`), is accepted and does not take the fast path.
+    /// Every row outside the run is checked by the general row evaluation, and the verdict does not depend on the path.
+    ///
+    /// # Errors
+    ///
+    /// * [`PackageError::Format`]: the CCS or the program does not decode.
+    /// * [`PackageError::Width`]: the program's columns exceed the CCS's size, or a cell reads a column past them.
+    /// * [`PackageError::Batch`]: a batch breaks a rule above or a rule of the program format; its [`BatchError`](super::BatchError) names the rule and, for a read, the column.
+    ///   [`BatchError::NaturalNumber`](super::BatchError::NaturalNumber) and [`BatchError::ReadsNextState`](super::BatchError::ReadsNextState) are reported after the whole program has parsed.
+    /// * [`PackageError::Next`]: `next.bin` is not `w` forms on the block's own columns.
+    /// * [`PackageError::Spans`]: the span runs do not cover the block's own columns.
     pub fn from_bytes(ccs: &[u8], witness: &[u8], next: &[u8], words: usize, spans: &[(Span, usize)]) -> Result<LeanBlock, PackageError> {
         let ccs = Ccs::from_bytes(ccs)?;
         let w = ccs.summary().state_width() as usize;
@@ -147,8 +189,12 @@ impl LeanBlock {
             return Err(PackageError::Width);
         }
         let z_next = 1 + w..1 + 2 * w;
-        if let Some(batch) = recipes.iter().position(|r| !r.arithmetic_without(&z_next)) {
-            return Err(PackageError::Batch { batch });
+        let mut batch_start = start;
+        for (batch, recipe) in recipes.iter().enumerate() {
+            if let Some(rule) = recipe.unfit_for_secrets(&z_next) {
+                return Err(PackageError::Batch { batch, start: batch_start, rule });
+            }
+            batch_start += recipe.columns();
         }
         let mut p = Parser { r: Reader::raw(next), start: columns, batch: 0 };
         let next = (0..w).map(|_| p.form()).collect::<Result<Vec<_>, _>>().map_err(|_| PackageError::Next)?;

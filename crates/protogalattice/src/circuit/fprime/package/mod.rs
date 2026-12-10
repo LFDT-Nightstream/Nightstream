@@ -21,8 +21,9 @@
 //! `F'`'s program computes on public `Fq`, since every input of `F'`'s is public, the
 //! application's next state included. A block Lean emits whole ([`LeanBlock`]) runs the same
 //! program format on secrets, its private words, under `prover`: on `Secret<Fq>`, with the
-//! arithmetic alone, since its loader rejects the natural-number steps. The rest builds without
-//! `prover`, and the verifier-build fuzz targets reach it (`fuzz/`).
+//! arithmetic alone, since its loader rejects the natural-number steps
+//! ([`BatchError::NaturalNumber`]). The rest builds without `prover`, and the verifier-build fuzz
+//! targets reach it (`fuzz/`).
 //!
 //! The assignment is `1`, the public states and the circuit's columns: CCS column `1 + 2w + c`
 //! holds circuit column `c`, and columns `1..=2w` repeat the circuit's first `2w`, which the link
@@ -61,9 +62,11 @@ pub use block::LeanBlock;
 pub enum PackageError {
     /// The CCS's or the program's bytes do not decode.
     Format(FormatError),
-    /// Batch `batch` breaks a rule the loader checks: where it starts, a column it reads, its
-    /// trace's size, a tag, or an expression's depth.
-    Batch { batch: usize },
+    /// Batch `batch` of the witness program, counted from 0, breaks the loader rule `rule`.
+    /// `start` is the batch's first column by the loader's count: the column after the inputs for batch 0, and the column after the batch before it for any other.
+    /// [`Package::from_bytes`] counts circuit columns.
+    /// [`LeanBlock::from_bytes`] counts the block's local columns, where `1`, `z_i`, `z_{i+1}` and the private words come first.
+    Batch { batch: usize, start: usize, rule: BatchError },
     /// The circuit's columns do not fit the CCS after `1` and the public states, or are fewer
     /// than the `2w` public ones, or a cell of the CCS reads a column past them.
     Width,
@@ -76,6 +79,41 @@ pub enum PackageError {
     Next,
     /// A block's span runs do not cover its own columns, one span each.
     Spans,
+}
+
+/// The loader rule a batch breaks ([`PackageError::Batch`]). Public data only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum BatchError {
+    /// The batch states `found` as its first column, not the `start` the error names.
+    Start { found: usize },
+    /// A form reads column `column`, which is not before the batch's `start`.
+    /// A batch's values are computed from the columns before the batch (`Implementation/Circuits/Rows/Basic.lean`, `Op.fill`), so a value cannot read a column of its own batch or of a later one.
+    /// A value that needs another value of the same batch belongs in a later batch.
+    Reads { column: usize },
+    /// The recipe's tag is `tag`, neither `0` (expressions) nor `1` (a Poseidon2 trace).
+    RecipeTag { tag: u64 },
+    /// An expression's tag is `tag`, not one of `0..=8`.
+    ExprTag { tag: u64 },
+    /// A natural-number step's kind is `kind`, neither `0` (a divisor) nor `1` (a modulus).
+    StepKind { kind: u64 },
+    /// A trace batch has `columns` columns, not Poseidon2's 150 S-boxes.
+    TraceColumns { columns: usize },
+    /// A trace batch has `forms` input forms, not Poseidon2's width of 16.
+    TraceForms { forms: usize },
+    /// An expression nests more than 32 deep.
+    Depth,
+    /// An `Expr.ofLimbs` has `limbs` limbs, more than five.
+    Limbs { limbs: usize },
+    /// A step of an `Expr.ofLimbs` divides or reduces by 0.
+    ZeroStep,
+    /// A column or a count does not fit the platform's `usize`, or the batch's end overflows it.
+    Index,
+    /// [`LeanBlock::from_bytes`] alone: a value uses `Expr.ofNat` or `Expr.ofLimbs`.
+    /// A block's program runs on secrets with field arithmetic only.
+    NaturalNumber,
+    /// [`LeanBlock::from_bytes`] alone: a value reads column `column`, a word of `z_{i+1}`.
+    ReadsNextState { column: usize },
 }
 
 impl From<FormatError> for PackageError {

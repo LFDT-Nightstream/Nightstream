@@ -329,6 +329,20 @@ def rows (ops : List (Op q)) : List (Row q) :=
 def width (ops : List (Op q)) : ℕ :=
   (ops.map Op.width).sum
 
+/-- `width` as a left fold, which compiled code runs in constant stack. -/
+def widthImpl (ops : List (Op q)) : ℕ :=
+  ops.foldl (fun n o => n + o.width) 0
+
+theorem foldl_width (ops : List (Op q)) (n : ℕ) :
+    ops.foldl (fun n o => n + o.width) n = n + width ops := by
+  induction ops generalizing n with
+  | nil => simp [width]
+  | cons o ops ih => simp [width, ih, Nat.add_assoc]
+
+@[csimp] theorem width_eq : @width = @widthImpl := by
+  funext q _ ops
+  simp [widthImpl, foldl_width]
+
 /-- The prover's assignment after a program. -/
 def fill (ops : List (Op q)) (env : Env q) : Env q :=
   ops.foldl (fun e o => o.fill e) env

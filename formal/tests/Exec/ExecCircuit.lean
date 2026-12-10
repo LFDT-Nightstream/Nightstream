@@ -101,6 +101,8 @@ theorem poseidon2Circuit : Poseidon2Circuit := by
 #audit_axioms ProtogaLattice.Exec.Circuit.sboxIn_eval
 #audit_axioms ProtogaLattice.Exec.Circuit.tracks_of_sbox
 #audit_axioms ProtogaLattice.Exec.Circuit.width_append
+#audit_axioms ProtogaLattice.Exec.Circuit.width_eq
+#audit_axioms ProtogaLattice.Exec.Circuit.foldl_width
 #audit_axioms ProtogaLattice.Exec.Circuit.width_map_row
 #audit_axioms ProtogaLattice.Exec.Circuit.width_nil
 #audit_axioms ProtogaLattice.Exec.Circuit.width_perm

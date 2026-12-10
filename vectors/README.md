@@ -1336,7 +1336,7 @@ The same emitter writes the block of a named geometry with the free application 
 words (`Exec.Memory.freeApp`), for DR-030's unit H7b2, the block of a segment's `N` steps, or of
 the step count after `DIR`. `pgl-memory-package small 47 DIR` writes Starstream's Small segment,
 one step, with its 47 state words into `DIR`, without a golden segment, and
-`pgl-memory-package interleaving 32 DIR` the interleaving segment's 8 steps.
+`pgl-memory-package interleaving 37 DIR` the interleaving segment's 8 steps.
 `pgl-memory-package medium 47 DIR 1` and `large 47 DIR 1` write the block of one Medium or Large
 step, on which those runs prove a Nebula step an IVC step, since the block of a segment's 2 or 4
 does not fit `2^19` (DR-030's unit F3b). Its
@@ -1358,6 +1358,8 @@ matching 47-word package. In a separate checkout of ProtogaLattice
 from `formal/`. Run those tests with `PGL_MEMORY_SMALL=DIR`. The four checksums are in `vectors/memory_package/blocks.json` at
 that revision. The 256-row live Small package is pinned at ProtogaLattice
 `bd82f72`. The current 512-row Small package requires a matching capture.
+
+H7a's interleaving export uses 32 state words and its original 496 operation slots. For that export, run `lake exe pgl-memory-package interleaving 32 DIR` in `formal/` at Nightstream `1229c13c` and set `PGL_MEMORY_INTERLEAVING=DIR` for the fixture test. The [historical package record](https://github.com/LFDT-Nightstream/Nightstream/blob/1229c13c/vectors/memory_package/blocks.json) pins those bytes.
 
 None of these blocks is committed, so `memory_package/blocks.json` records them: the interleaving,
 Micro, Small, and one-step Medium and Large. For each block it holds its name, its width, its

@@ -14,7 +14,7 @@ each, the steps of one segment and the most segments, and the geometry that Rust
 `Geometry::new` builds from them (`Geometry.ofCounts`). SuperNeo's `segmentBits_eq` certifies its
 109-bit gate on each. Here each keeps DR-012's 120-bit rule 6 with three copies over `F`, and its
 bits are 143 to 147 (`WasmSize.secure`, `WasmSize.segmentBits_eq`). Starstream's interleaving step
-(DR-029, S4) is a fifth geometry, with 149 bits (`interleaving_segmentBits`).
+(DR-029, S4) is a fifth geometry, with 147 bits (`interleaving_segmentBits`).
 
 * `WasmSize.valid`, `WasmSize.maxTuples_eq`: each geometry keeps rules 1 to 5, and its `m_mem` is
   8,704, 13,312, 20,864 or 41,728.
@@ -30,7 +30,7 @@ bits are 143 to 147 (`WasmSize.secure`, `WasmSize.segmentBits_eq`). Starstream's
   gate certifies 147, 146, 145 and 143 bits.
 * `WasmSize.steps_le_cap`: a proof of a size has at most `S_max · N ≤ 64` steps, DR-027's cap.
 * `interleaving`: the interleaving step's geometry keeps rules 1 to 5 and rule 6, its words are
-  below `q`, and the gate certifies 149 bits.
+  below `q`, and the gate certifies 147 bits.
 -/
 
 namespace ProtogaLattice.Params
@@ -133,25 +133,25 @@ theorem steps_le_cap (size : WasmSize) : size.geometry.sMax * size.geometry.n �
 
 end WasmSize
 
-/-- Starstream's interleaving step (DR-029, S4): `2^8` ROM and `2^12` RAM cells, 496 slots a step,
+/-- Starstream's interleaving step (DR-029, S4): `2^9` ROM and `2^13` RAM cells, 896 slots a step,
 segments of eight steps and at most eight segments. -/
-def interleaving : Geometry := Geometry.ofCounts 8 12 496 8 8
+def interleaving : Geometry := Geometry.ofCounts 9 13 896 8 8
 
 /-- The interleaving geometry, as Rust's `Geometry::new` builds it. -/
-theorem interleaving_eq : interleaving = ⟨8, 12, 15, 496, 544, 8, 8⟩ := by decide +kernel
+theorem interleaving_eq : interleaving = ⟨9, 13, 16, 896, 1088, 8, 8⟩ := by decide +kernel
 
-/-- The interleaving geometry keeps rules 1 to 5, its `m_mem` is 8,320, and its words are below `q`.
+/-- The interleaving geometry keeps rules 1 to 5, its `m_mem` is 15,872, and its words are below `q`.
 -/
 theorem interleaving_valid :
-    interleaving.Valid ∧ interleaving.maxTuples = 8320 ∧ interleaving.FitsWord v1Modulus :=
+    interleaving.Valid ∧ interleaving.maxTuples = 15872 ∧ interleaving.FitsWord v1Modulus :=
   ⟨{ exactCover := by decide +kernel
      timestampRange := by decide +kernel
      fieldEncoding := by decide +kernel
      positive := by decide +kernel }, by decide +kernel, by decide +kernel⟩
 
-/-- The interleaving geometry keeps rule 6 with three copies, and the gate certifies 149 bits. -/
+/-- The interleaving geometry keeps rule 6 with three copies, and the gate certifies 147 bits. -/
 theorem interleaving_segmentBits :
-    interleaving.Secure v1Modulus ∧ interleaving.segmentBits v1Modulus = 149 :=
+    interleaving.Secure v1Modulus ∧ interleaving.segmentBits v1Modulus = 147 :=
   ⟨by unfold Geometry.Secure; decide +kernel,
     (Geometry.segmentBits_eq_iff _ _ (by decide +kernel) (by decide +kernel)).mpr
       ⟨by decide +kernel, by decide +kernel⟩⟩

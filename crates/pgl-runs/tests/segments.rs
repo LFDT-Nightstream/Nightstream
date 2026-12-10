@@ -41,7 +41,7 @@
 //!   changed between them and, at Large, a block dropped are each refused with their reason, and
 //!   the run's steps read as segments are refused.
 //! - `interleaving` joins 8 copies of the interleaving segment's rows to Lean's interleaving block
-//!   of 32 state words (`pgl-memory-package interleaving 32 DIR`), a segment's 8 Nebula steps, and
+//!   of 32 state words (Nightstream `1229c13c`, `vectors/README.md`), a segment's 8 Nebula steps, and
 //!   proves the create's interleaving, one segment, and the counter's, two, a segment an IVC step.
 //!   Two Nebula steps swapped, a changed `app_out` at one Nebula step, segments 0 and 1 swapped, a
 //!   carry changed between segments and a step a Nebula step are each refused with their reason.

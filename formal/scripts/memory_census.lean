@@ -10,7 +10,7 @@ import ProtogaLattice.Implementation.Nebula.Circuit.FirstPlan
 under DR-030's layout, its rows and an upper bound on its matrix entries, for a block of a
 segment's `N` Nebula steps (DR-033, item 7): SuperNeo's WASM Micro and Small, one step each, and
 Starstream's interleaving segment of 8 (DR-029, S4) with two state words, and Small with
-Starstream's 47 (DR-030, H7b2) and the interleaving segment with 32, as Lean compiles the block
+Starstream's 47 (DR-030, H7b2) and the interleaving segment with 37, as Lean compiles the block
 (`zeroCircuit`). On the first test plan's block of two steps it checks its columns and rows against
 Lean's `MemoryApp.blockColumns` and `MemoryApp.blockRows`, whose `List.sum` overflows the
 interpreter's stack at the WASM sizes. `paper/checks/hybrid_costs.py` copies the printed counts.
@@ -147,7 +147,7 @@ def main : IO Unit := do
     discard <| report name size.geometry (freeApp _ 2 (by decide))
   let inter := interleaving
   discard <| report "interleaving" inter (freeApp inter 2 (by decide))
-  -- The blocks `pgl-memory-package small 47` and `pgl-memory-package interleaving 32` emit: their
+  -- The blocks `pgl-memory-package small 47` and `pgl-memory-package interleaving 37` emit: their
   -- own columns are the census's and the application's words, field values, and their rows the
   -- census's.
   let block (name : String) (p : Geometry) (app : PortApp p) : IO Unit := do
@@ -155,4 +155,4 @@ def main : IO Unit := do
     let words := appWords p.n app.toAppShape
     IO.println s!"  the block: own columns {c.columns + words} rows {c.rows}, aligned {c.aligned + words} elements {c.elements + words}"
   block "small, 47 state words" WasmSize.small.geometry (freeApp _ 47 (by decide))
-  block "interleaving, 32 state words" inter (freeApp inter 32 (by decide))
+  block "interleaving, 37 state words" inter (freeApp inter 37 (by decide))

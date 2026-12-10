@@ -16,6 +16,14 @@ For this geometry, `WasmSize.maxTuples_eq` gives 13,312 tuples per segment. For 
 
 The first live Small package used 256 rows per segment. Verifying a historical proof requires the package and verifier parameters for its geometry. [Package hashes](../../vectors/memory_package/blocks.json)
 
+## Interleaving profile for live create
+
+The interleaving circuit in Starstream main at `706e6a18` has 37 state words. Its eight-step segment uses 512 ROM cells, 8,192 RAM cells, 896 operation slots and 1,088 scan slots per step, with a 16-bit timestamp and at most eight segments. The prover and verifier use the package emitted by `lake exe pgl-memory-package interleaving 37 DIR` for this circuit. [Starstream circuit configuration](https://github.com/LFDT-Nightstream/Starstream/blob/706e6a18/starstream-interleaving-prover/src/batch/proving.rs) · [Package hashes](../../vectors/memory_package/blocks.json)
+
+For this geometry, `interleaving_eq` fixes the counts and `interleaving_valid` proves the validity rules, a bound of 15,872 tuples per multiset per segment, and canonical tuple encoding at the v1 modulus. For different multisets within that bound whose tuples fit, `copiesBadChallenges_frequency` bounds the chance of a fingerprint collision for three independent uniform field challenges. Across at most eight segments, `interleaving_segmentBits` certifies 147 bits under that bound. [Lean geometry and bounds](../../formal/ProtogaLattice/Spec/Parameters/Memory.lean) · [Fingerprint frequency](../../formal/ProtogaLattice/Proofs/Nebula/Fingerprint/Fingerprint.lean)
+
+Earlier captures with 32 interleaving state words require the original geometry and package. The archived [package hashes and emission command](https://github.com/LFDT-Nightstream/Nightstream/blob/1229c13c/vectors/memory_package/blocks.json) identify that version.
+
 ## The flow to match
 
 ```

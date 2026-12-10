@@ -607,14 +607,22 @@ impl LaneAssembly {
         assembly
     }
 
-    /// Reuse this assembly's memory rows from its prover setup when executing a joined block.
-    /// An independently constructed layout cannot identify the placement of those rows.
+    /// Check a Lean block's rows, or a joined block's memory rows, against their placed cells in
+    /// `setup` when executing, and release the block's own copy of those cells. The assembled CCS
+    /// holds each of them once, after the circuit's rows. A prover that keeps this assembly for
+    /// [`LaneIvc::start`](crate::LaneIvc::start) after building its key then holds the block's
+    /// matrices once, unless the block's rows are out of row order: its check then rebuilds a
+    /// local copy on first use. It does nothing unless `setup` shares this assembly's layout,
+    /// since an independently constructed layout cannot identify the placement of those rows.
     #[cfg(feature = "prover")]
     pub fn share_execution_rows(&mut self, setup: &LaneSetup) {
-        if core::ptr::eq(self.layout(), setup.layout())
-            && let Application::Joined(joined) = &mut self.attached.block
-        {
-            joined.memory.share_placed_matrices(setup, self.attached.at);
+        if !core::ptr::eq(self.layout(), setup.layout()) {
+            return;
+        }
+        match &mut self.attached.block {
+            Application::Lean(block) => block.share_placed_matrices(setup, self.attached.at),
+            Application::Joined(joined) => joined.memory.share_placed_matrices(setup, self.attached.at),
+            Application::Built(_) => {}
         }
     }
 

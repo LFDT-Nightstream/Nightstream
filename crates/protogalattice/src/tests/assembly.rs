@@ -329,3 +329,32 @@ fn joined_block_attaches_to_v1() {
     assert_eq!(&s[..alone_spans.len()], alone_spans, "the step block's spans first");
     assert_eq!(head, together.interface().first_column, "F''s columns first");
 }
+
+#[test]
+fn a_lean_block_executes_on_its_rows_in_the_setup() {
+    let meta = pgl_testvec::memory_run_meta();
+    let public = memory_run::golden_witness::<Fq>(&meta);
+    let secrets = memory_run::golden_witness::<Secret<Fq>>(&meta);
+    for (name, zi, words) in [
+        ("step", &public.states[0], &secrets.blocks[0]),
+        ("close", public.states.last().unwrap(), &secrets.close),
+    ] {
+        let block = memory_run::lean_block(&meta, name);
+        let assembly = LaneAssembly::new(lane_v1().clone(), block.clone(), block.spans()).unwrap();
+        let mut execution = assembly.clone_for_execution();
+        let setup = crate::LaneIvcKey::new(assembly, [0; 32]).prover_setup();
+
+        execution.share_execution_rows(&setup);
+        let crate::Application::Lean(placed) = execution.block() else { unreachable!() };
+        assert!(!core::ptr::eq(placed.ccs(), block.ccs()));
+        assert_eq!(
+            placed.execute(zi, words).unwrap().declassify(Reason::Export),
+            block.execute(zi, words).unwrap().declassify(Reason::Export),
+        );
+        let mut wrong = words.to_vec();
+        wrong[1] = wrong[1] + Fq::ONE;
+        assert_eq!(placed.execute(zi, &wrong).err(), Some(ExecuteError::Unsatisfied));
+        assert_eq!(block.execute(zi, &wrong).err(), Some(ExecuteError::Unsatisfied));
+        assert_eq!(placed.ccs(), block.ccs());
+    }
+}

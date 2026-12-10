@@ -52,14 +52,15 @@ pub struct LeanBlock {
 pub(super) enum BlockMatrices {
     Local(Arc<Ccs>),
     #[cfg(feature = "prover")]
-    Placed(Arc<PlacedMemory>),
+    Placed(Arc<PlacedBlock>),
 }
 
-/// The memory prefix of each joined matrix uses only private assembled columns, including
-/// column zero. Keep its range in the setup instead of a second matrix in local coordinates.
+/// A Lean block's cells, a whole application's or a joined block's memory prefix, use only
+/// private assembled columns, including column zero. Keep their range in the setup instead of a
+/// second matrix in local coordinates.
 #[cfg(feature = "prover")]
 #[derive(Debug)]
-pub(super) struct PlacedMemory {
+pub(super) struct PlacedBlock {
     pub(super) setup: crate::folding::LaneSetup,
     pub(super) at: crate::circuit::fprime::assembly::Interface,
     ranges: Vec<core::ops::Range<usize>>,
@@ -69,7 +70,7 @@ pub(super) struct PlacedMemory {
 }
 
 #[cfg(feature = "prover")]
-impl PlacedMemory {
+impl PlacedBlock {
     pub(super) fn matrices(&self) -> impl Iterator<Item = &[Cell]> {
         self.setup.private_matrices().iter().zip(&self.ranges).map(|(m, range)| &m[range.clone()])
     }
@@ -183,7 +184,7 @@ impl LeanBlock {
             let start = matrix.partition_point(|c| (c.row as usize) < at.first_row);
             start..start + local.len()
         }).collect();
-        self.ccs = BlockMatrices::Placed(Arc::new(PlacedMemory {
+        self.ccs = BlockMatrices::Placed(Arc::new(PlacedBlock {
             setup: setup.clone(), at, ranges, log_rows: local.summary().log_rows(), log_cols: local.summary().log_cols(),
             local: std::sync::OnceLock::new(),
         }));

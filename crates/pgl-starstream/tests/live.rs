@@ -4,9 +4,8 @@ use std::{
 };
 
 use pgl_starstream::{
-    Segment, Transaction,
+    Run, Transaction,
     live::{CreateContext, CreateVerifier, RunStart, WasmPackage},
-    run_segments,
 };
 
 fn fixture(name: &str) -> PathBuf {
@@ -15,15 +14,11 @@ fn fixture(name: &str) -> PathBuf {
         .unwrap_or_else(|| panic!("{name} must name the fixture directory"))
 }
 
-fn segments(path: &Path) -> Vec<Segment> {
-    run_segments(path).unwrap().iter().map(|p| Segment::read(p).unwrap()).collect()
-}
-
-fn start(segment: &Segment) -> RunStart {
-    let columns = segment.app_in.start as usize..segment.app_in.end as usize;
+fn start(run: &Run) -> RunStart {
+    let columns = run.app_in.start as usize..run.app_in.end as usize;
     RunStart {
-        plan: segment.plan().unwrap(),
-        initial: segment.steps[0][columns].to_vec(),
+        plan: run.plan().unwrap(),
+        initial: run.steps[0][columns].to_vec(),
     }
 }
 
@@ -35,31 +30,31 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
     let wasm: Vec<_> = tx
         .runs
         .iter()
-        .filter_map(|r| r.coroutine.map(|id| (id, segments(&root.join(&r.name)))))
+        .filter_map(|r| r.coroutine.map(|id| (id, Run::read(&root.join(&r.name)).unwrap())))
         .collect();
     let il = tx.runs.iter().find(|r| r.coroutine.is_none()).unwrap();
-    let interleaving = segments(&root.join(&il.name));
+    let interleaving = Run::read(&root.join(&il.name)).unwrap();
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package_v2");
     let small = fixture("PGL_MEMORY_SMALL");
     let il = fixture("PGL_MEMORY_INTERLEAVING");
     let packages = [WasmPackage {
         name: "small",
         dir: &small,
-        template: &wasm[0].1[0],
+        template: &wasm[0].1,
     }];
-    let context = CreateContext::load_sizes(&fprime, &packages, &il, &interleaving[0]).unwrap();
-    let starts: Vec<_> = wasm.iter().map(|(id, segments)| (*id, start(&segments[0]))).collect();
-    let il_start = start(&interleaving[0]);
+    let context = CreateContext::load_sizes(&fprime, &packages, &il, &interleaving).unwrap();
+    let starts: Vec<_> = wasm.iter().map(|(id, run)| (*id, start(run))).collect();
+    let il_start = start(&interleaving);
 
     let proof = context.prove(&wasm, &interleaving, true).unwrap();
-    assert_eq!(proof.runs.len(), 3);
-    assert_eq!(proof.standalone.len(), 3);
-    assert_eq!(context.verify(&tx.statement, &starts, &il_start, &proof).unwrap().standalone.len(), 3);
+    assert_eq!(proof.runs.len(), 3, "a claim a run");
+    assert_eq!(proof.standalone.len(), 6, "a step run and a close a run");
+    assert_eq!(context.verify(&tx.statement, &starts, &il_start, &proof).unwrap().standalone.len(), 6);
     let joint = context.prove(&wasm, &interleaving, false).unwrap();
     assert_eq!(proof.joint, joint.joint);
     assert!(joint.standalone.is_empty());
     assert!(context.verify(&tx.statement, &starts, &il_start, &joint).unwrap().standalone.is_empty());
     drop(context);
-    let verifier = CreateVerifier::load_sizes(&fprime, &packages, &il, &interleaving[0]).unwrap();
+    let verifier = CreateVerifier::load_sizes(&fprime, &packages, &il, &interleaving).unwrap();
     verifier.verify(&tx.statement, &starts, &il_start, &proof).unwrap();
 }

@@ -27,12 +27,6 @@ structure AuxWords (p : Geometry) where
   start : Fin 4 → Fin 3 → F
   gatedWt : Fin p.bOps → F
 
-/-- The auxiliary words of a word vector. -/
-def AuxWords.ofWords (p : Geometry) (v : ℕ → F) : AuxWords p where
-  cnt j := v (Words.cnt p j)
-  start s copy := v (Words.start p s copy)
-  gatedWt j := v (Words.gatedWt p j)
-
 namespace StepWitness
 
 variable {p : Geometry} {a : AppShape} (w : StepWitness p a)
@@ -50,9 +44,11 @@ theorem cntBefore_succ (j : Fin p.bOps) : w.cntBefore (j.val + 1) = w.cntBefore 
 
 end StepWitness
 
-/-- The auxiliary words of a word vector are the honest words of its decoded
-witness. -/
-def AuxHonest (p : Geometry) (a : AppShape) (v : ℕ → F) : Prop :=
-  AuxWords.ofWords p v = (StepWitness.ofWords p a v).auxWords
+namespace MemoryApp
+
+/-- Witness word `k` of a witness value list. -/
+def wordOf (witness : List F) (k : ℕ) : F := witness.getD k 0
+
+end MemoryApp
 
 end ProtogaLattice.Exec.Memory

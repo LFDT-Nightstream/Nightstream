@@ -4,24 +4,32 @@ records, by emitting them again.
 
 Usage:  python3 vectors/memory_blocks_check.py [NAME ...]    emit every recorded block, or the
                                                              named ones, and compare
-        python3 vectors/memory_blocks_check.py --write NAME WIDTH [STEPS]
-                                                             emit one block and record it
+        python3 vectors/memory_blocks_check.py --write step NAME WIDTH STEPS
+        python3 vectors/memory_blocks_check.py --write close NAME WIDTH
+        python3 vectors/memory_blocks_check.py --write segment-close NAME WIDTH
+                                                             emit one whole-run block and record
+                                                             it as NAME-step, NAME-close or
+                                                             NAME-segment-close
 
-`pgl-memory-package NAME WIDTH DIR [STEPS]` (Implementation/Export/Circuits/MemoryPackageVectors.lean) writes into DIR the
-memory block of the geometry NAME, with the free application of WIDTH state words: `ccs.bin`,
-`witness.bin`, `next.bin` and `memory_NAME.json`. The block is of a segment's N Nebula steps, or
-of STEPS when given: Medium and Large are recorded at 1, a Nebula step an IVC step (DR-033, item
-7). Starstream's blocks are too large to commit, so the record
-holds, for each block, its steps when given, its emit command and each file's size and SHA-256.
-The script runs formal/.lake/build/bin/pgl-memory-package, which `lake build pgl-memory-package`
-builds from formal/, into a temporary directory, hashes what it wrote, then deletes it. The check exits 1 on a changed, missing or unlisted file.
+`pgl-memory-run step NAME WIDTH DIR STEPS`, `pgl-memory-run close NAME WIDTH DIR` and
+`pgl-memory-run segment-close NAME WIDTH DIR` (Implementation/Export/Circuits/MemoryRunVectors.lean)
+write DR-037's whole-run step block of STEPS Nebula steps into DIR/step/, its close block into
+DIR/close/ or DR-038's segment close block into DIR/segment_close/ of the geometry NAME, with the
+free application of WIDTH state words: `ccs.bin`, `witness.bin`, `next.bin` and `step_NAME.json`,
+`close_NAME.json` or `segment_close_NAME.json`. No block depends on a plan's images. Starstream's
+blocks are too large to commit, so the record holds, for each block, its run (`step`, `close` or
+`segment-close`), its geometry, its steps when given, its emit command and each file's size and
+SHA-256, by its path under DIR.
+The script runs formal/.lake/build/bin/pgl-memory-run, which `lake build pgl-memory-run` builds
+from formal/, into a temporary directory, hashes what it wrote, then deletes it, and prints the
+emitter's time and peak resident set. The check exits 1 on a changed, missing or unlisted file.
 
-A block takes Lean 3 to 4.5 minutes at a peak of 6 to 8 GB (vectors/README.md), so CI runs this
-check in a scheduled job, not on every push. Run `--write` only when you intend to change a block,
-then `python3 vectors/manifest.py --write`, since the manifest pins the record.
+Run `--write` only when you intend to change a block, then `python3 vectors/manifest.py --write`,
+since the manifest pins the record.
 """
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -31,7 +39,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RECORD = HERE / "memory_package" / "blocks.json"
 FORMAL = HERE.parent / "formal"
-EMITTER = FORMAL / ".lake" / "build" / "bin" / "pgl-memory-package"
+EMITTER = FORMAL / ".lake" / "build" / "bin" / "pgl-memory-run"
 SCHEMA = "pgl-vectors/memory_package/blocks/v1"
 
 
@@ -40,9 +48,15 @@ def fail(msg):
     sys.exit(1)
 
 
-def command(name, width, steps=None):
-    tail = "" if steps is None else f" {steps}"
-    return f"lake exe pgl-memory-package {name} {width} DIR{tail}"
+def arguments(block):
+    """The emitter and its arguments, DIR standing for the output directory."""
+    tail = [] if block.get("steps") is None else [str(block["steps"])]
+    return EMITTER, [block["run"], block["geometry"], str(block["width"]), "DIR"] + tail
+
+
+def command(block):
+    emitter, args = arguments(block)
+    return " ".join(["lake exe", emitter.name] + args)
 
 
 def sha256(path):
@@ -53,19 +67,31 @@ def sha256(path):
     return h.hexdigest()
 
 
-def emit(name, width, steps=None):
-    """Each file the emitter writes for the block, by name: its size and SHA-256."""
-    if not EMITTER.exists():
-        fail(f"{EMITTER} is missing; run lake build pgl-memory-package from formal/ first")
+def run(argv):
+    """Runs the emitter; returns its exit status, seconds and peak resident set in bytes."""
+    start = time.monotonic()
+    child = subprocess.Popen(argv, cwd=FORMAL)
+    _, status, usage = os.wait4(child.pid, 0)
+    child.returncode = os.waitstatus_to_exitcode(status)
+    peak = usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+    return child.returncode, time.monotonic() - start, peak
+
+
+def emit(block):
+    """Each file the emitter writes for the block, by its path under the output directory: its
+    size and SHA-256."""
+    name = block["name"]
+    emitter, args = arguments(block)
+    if not emitter.exists():
+        fail(f"{emitter} is missing; run lake build {emitter.name} from formal/ first")
     with tempfile.TemporaryDirectory(prefix=f"pgl-memory-{name}-") as tmp:
-        start = time.monotonic()
-        tail = [] if steps is None else [str(steps)]
-        done = subprocess.run([str(EMITTER), name, str(width), tmp] + tail, cwd=FORMAL)
-        if done.returncode != 0:
-            fail(f"{command(name, width, steps)} exited with status {done.returncode}")
-        files = {p.name: {"bytes": p.stat().st_size, "sha256": sha256(p)}
-                 for p in sorted(Path(tmp).iterdir())}
-    print(f"{name}: emitted and hashed in {time.monotonic() - start:.0f} s", flush=True)
+        status, seconds, peak = run([str(emitter)] + [tmp if a == "DIR" else a for a in args])
+        if status != 0:
+            fail(f"{command(block)} exited with status {status}")
+        files = {p.relative_to(tmp).as_posix(): {"bytes": p.stat().st_size, "sha256": sha256(p)}
+                 for p in sorted(Path(tmp).rglob("*")) if p.is_file()}
+    print(f"{name}: emitted in {seconds:.0f} s at a peak resident set of {peak / 1e9:.2f} GB, "
+          f"then hashed", flush=True)
     return files
 
 
@@ -74,7 +100,11 @@ def load():
     if record.get("schema") != SCHEMA:
         fail(f"{RECORD.name}'s schema is not {SCHEMA}")
     for block in record["blocks"]:
-        want = command(block["name"], block["width"], block.get("steps"))
+        if block.get("run") not in ("step", "close", "segment-close"):
+            fail(f"{block['name']} is not a whole-run step, close or segment close block")
+        want = command(block)
+        if block["name"] != f"{block['geometry']}-{block['run']}":
+            fail(f"{block['name']} is not named after its geometry and block")
         if block["command"] != want:
             fail(f"{block['name']}'s command is not {want!r}")
     return record
@@ -93,12 +123,10 @@ def compare(block, have):
     return not bad
 
 
-def write(name, width, steps=None):
+def write(block):
     record = load() if RECORD.exists() else {"schema": SCHEMA, "blocks": []}
-    block = {"name": name, "width": width}
-    if steps is not None:
-        block["steps"] = steps
-    block |= {"command": command(name, width, steps), "files": emit(name, width, steps)}
+    name = block["name"]
+    block |= {"command": command(block), "files": emit(block)}
     record["blocks"] = sorted([b for b in record["blocks"] if b["name"] != name] + [block],
                               key=lambda b: b["name"])
     RECORD.write_text(json.dumps(record, indent=2) + "\n")
@@ -107,10 +135,16 @@ def write(name, width, steps=None):
 
 def main(argv):
     if argv[:1] == ["--write"]:
-        if len(argv) not in (3, 4) or not all(a.isdigit() for a in argv[2:]):
+        kind, rest = argv[1] if len(argv) > 1 else None, argv[2:]
+        sizes = {"step": (3,), "close": (2,), "segment-close": (2,)}.get(kind, ())
+        if len(rest) not in sizes or not all(a.isdigit() for a in rest[1:]):
             print(__doc__, file=sys.stderr)
             return 2
-        write(argv[1], *map(int, argv[2:]))
+        block = {"name": f"{rest[0]}-{kind}", "run": kind, "geometry": rest[0],
+                 "width": int(rest[1])}
+        if len(rest) > 2:
+            block["steps"] = int(rest[2])
+        write(block)
         return 0
     if any(a.startswith("-") for a in argv):
         print(__doc__, file=sys.stderr)
@@ -119,8 +153,7 @@ def main(argv):
     unknown = [n for n in argv if n not in blocks]
     if unknown:
         fail(f"{', '.join(unknown)} not in {RECORD.name}, which has {', '.join(blocks)}")
-    ok = [compare(blocks[n], emit(n, blocks[n]["width"], blocks[n].get("steps")))
-          for n in argv or blocks]
+    ok = [compare(blocks[n], emit(blocks[n])) for n in argv or blocks]
     return 0 if all(ok) else 1
 
 

@@ -69,7 +69,8 @@
 //! | `circuit::ccs::builder` | DR-014's step builder: a step's CCS and its `execute` |
 //! | `circuit::fprime::package` | `Implementation/Export/Circuits/LanePackageVectors.lean`'s witness program (`Recipe.values`): Lean's package for `F'` on the lane cube (DR-018, DR-027, DR-030), loaded and run |
 //! | `circuit::fprime::assembly` | `Implementation/Circuits/Assembly/Block.lean` (`assemble`, `blockColumn`), `Implementation/Circuits/Assembly/Assembly.lean` (`assembleCells`), `Implementation/FPrime/CCS.lean` (`laneFprimeCCS`), `Proofs/FPrime/V1.lean` (`V1LaneFits`, v1's layout): an application's block attached to `F'` (`LaneAssembly`) |
-//! | `circuit::memory` | `Proofs/Nebula/Circuit/HonestWitness.lean` (`Honest.witness`), `Implementation/Nebula/Circuit/Framing.lean`, `Implementation/Nebula/Circuit/Carry.lean`, `Proofs/Nebula/Memory/Link.lean` (`ClaimChecks`): DR-029's memory block's plan, state digest and claim checks, and its honest prover under `prover` (`HonestRun`) |
+//! | `circuit::memory` | `Implementation/Nebula/Circuit/Framing.lean` (`planDigest`, `etaChallenges`, `initRootWords`), `Implementation/Nebula/Circuit/StepRows.lean` (`chainLink`, `fingerprintF`), `Proofs/Nebula/Circuit/Encodings.lean` (`encodeOp`, `encodeScan`): the memory check's geometry, plan and `D_init`, its sponge and record chains, and each slot's lane bits, `η` and fingerprints under `prover` |
+//! | `circuit::memory::run` | `Implementation/Nebula/Circuit/WholeRun/Words.lean` (`RunWords`), `Implementation/Nebula/Circuit/WholeRun/Close.lean` (`CloseWords`, `claimWords`), `Proofs/Nebula/Circuit/WholeRun/HonestWitness.lean` (`RunHonest.witness`), `Implementation/Nebula/Circuit/WholeRun/CloseRun.lean` (`CloseBlock.v1Lane_sound`), `Spec/Nebula/Memory/WholeRun.lean` (`Statement`, `Accepts`), `Implementation/Nebula/Circuit/WholeRun/SegmentClose.lean` (`SegmentWords`), `Implementation/Nebula/Circuit/WholeRun/SegmentCloseComplete.lean` (`SegmentClose.honestWords`), `Spec/Nebula/Memory/Segmented.lean` (`startCarry`, `Accepts`): DR-037's whole-run memory check and DR-038's segments, their carry, digests, word layouts and claim checks, and their honest provers under `prover` (`RunWitness`, `SegmentWitness`) |
 //! | `circuit::apps::poseidon2` | `Implementation/CCS/Computation/Poseidon2.lean` (DR-009), built through `circuit::ccs::builder` |
 //! | `circuit::apps::chain` | `Proofs/Circuits/Assembly/ChainApp.lean` (`chainF`, `chainApp`): DR-018's reference application, built through `circuit::ccs::builder` |
 //! | `circuit::apps::counter`, `circuit::apps::inverse` | none, as for any application: two more applications on the state of 4, built through `circuit::ccs::builder`, which the tests run |
@@ -112,7 +113,7 @@ pub use lifecycle::{CompressedFinalProof, CompressedReject, RunStatement, verify
 pub use lifecycle::{IvcReject, LaneFinalProof, LaneIvcKey, verify_lane_ivc};
 #[cfg(all(feature = "compress", feature = "prover"))]
 pub use lifecycle::{compress_finished_runs, compress_lane_ivc};
-pub use circuit::memory::{AppShape, ClaimReject, MemoryClaim, MemoryError, MemoryGeometry, MemoryPlan, Word, claim_checks, state_digest};
+pub use circuit::memory::{AppShape, CloseWords, IvcRun, MemoryError, MemoryGeometry, MemoryPlan, RunWords, SegmentWords, SegmentedClaim, SegmentedReject, WholeRunClaim, WholeRunReject, Word, claim_digest, run_state_digest, segmented_checks, whole_run_checks};
 pub use circuit::fprime::package::{LeanBlock, Package, PackageError};
 pub use support::commitment::{KeySpec, PpDigest, SetupError};
 #[cfg(all(feature = "prover", feature = "compress"))]
@@ -129,6 +130,6 @@ pub use folding::{LaneRunState, decide_lane, prove_lane};
 #[cfg(feature = "prover")]
 pub use lifecycle::{IvcError, LaneIvc};
 #[cfg(feature = "prover")]
-pub use circuit::memory::{HonestRun, MemoryStep, OpSlot, ScanSlot, StepRecords};
+pub use circuit::memory::{FinalScan, OpRecords, OpSlot, RunPublic, RunStep, RunWitness, ScanSlot, SegmentRun, SegmentWitness};
 #[cfg(feature = "prover")]
 pub use support::prover::ProveError;

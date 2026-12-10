@@ -569,7 +569,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/Nebula/`
 
-* [BadSlots.lean](ProtogaLattice/Claims/Nebula/BadSlots.lean): Frequency of unbalanced memory segments
+* [BadSlots.lean](ProtogaLattice/Claims/Nebula/BadSlots.lean): Frequency of unbalanced whole runs
 * [EventBinding.lean](ProtogaLattice/Claims/Nebula/EventBinding.lean): Binding memory accesses to catalog events
 * [Memory.lean](ProtogaLattice/Claims/Nebula/Memory.lean): Soundness and completeness of memory checking
 
@@ -972,7 +972,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Inner.lean](ProtogaLattice/Implementation/Compression/Piecewise/Inner.lean): Concrete inner fields of the experimental piecewise envelope
 * [Metadata.lean](ProtogaLattice/Implementation/Compression/Piecewise/Metadata.lean): Canonical create metadata for the piecewise envelope
-* [Wire.lean](ProtogaLattice/Implementation/Compression/Piecewise/Wire.lean): The experimental piecewise proof envelope
+* [RunWire.lean](ProtogaLattice/Implementation/Compression/Piecewise/RunWire.lean): The whole-run claim on the wire
+* [Wire.lean](ProtogaLattice/Implementation/Compression/Piecewise/Wire.lean): The linked create's proof envelope
 
 `ProtogaLattice/Implementation/Compression/Run/`
 
@@ -993,12 +994,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Implementation/Export/Circuits/`
 
+* [BlockPackage.lean](ProtogaLattice/Implementation/Export/Circuits/BlockPackage.lean): A memory block's package files
 * [CircuitVectors.lean](ProtogaLattice/Implementation/Export/Circuits/CircuitVectors.lean): `vectors/circuit/`: one vector per gadget of DR-018's circuits
 * [CircuitVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/CircuitVectorsMain.lean): `pgl-circuit-vectors`
 * [LanePackageVectors.lean](ProtogaLattice/Implementation/Export/Circuits/LanePackageVectors.lean): `vectors/lane_package/`: `F'` on the lane cube and its golden base step at v1
 * [LanePackageVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/LanePackageVectorsMain.lean): `pgl-lane-package`
-* [MemoryPackageVectors.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryPackageVectors.lean): `vectors/memory_package/`: the memory block of a geometry, and the first plan's golden segment
-* [MemoryPackageVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryPackageVectorsMain.lean): `lake exe pgl-memory-package`
+* [MemoryRunVectors.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryRunVectors.lean): `vectors/memory_run/`: the whole-run step and close blocks, and the first plan's honest run
+* [MemoryRunVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryRunVectorsMain.lean): `lake exe pgl-memory-run`
 * [PackageCommon.lean](ProtogaLattice/Implementation/Export/Circuits/PackageCommon.lean): The package exporter's generic parts: the golden seed and start, words, `pp` folded and the rendering
 
 `ProtogaLattice/Implementation/Export/Parameters/`
@@ -1503,7 +1505,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Implementation/Nebula/Circuit/`
 
 * [Basic.lean](ProtogaLattice/Implementation/Nebula/Circuit/Basic.lean): The memory circuit's field, sponge and constraint language
-* [Carry.lean](ProtogaLattice/Implementation/Nebula/Circuit/Carry.lean): The memory carry's 42 words and the state digest
+* [BlockCells.lean](ProtogaLattice/Implementation/Nebula/Circuit/BlockCells.lean): The cells of a block
+* [BlockProgram.lean](ProtogaLattice/Implementation/Nebula/Circuit/BlockProgram.lean): The memory blocks' word expressions and their checks' lemmas
+* [CellJoin.lean](ProtogaLattice/Implementation/Nebula/Circuit/CellJoin.lean): Cells joined to a block, and copies of an application's cells
 * [Compile.lean](ProtogaLattice/Implementation/Nebula/Circuit/Compile.lean): The memory rows on rows `a · b + s⁷ = c`
 * [FactorWords.lean](ProtogaLattice/Implementation/Nebula/Circuit/FactorWords.lean): The auxiliary words of a memory step
 * [Field.lean](ProtogaLattice/Implementation/Nebula/Circuit/Field.lean): The memory fingerprint bound at v1's field
@@ -1512,27 +1516,43 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Framing.lean](ProtogaLattice/Implementation/Nebula/Circuit/Framing.lean): The memory phase's Poseidon2 framing
 * [FreeApp.lean](ProtogaLattice/Implementation/Nebula/Circuit/FreeApp.lean): The application with no rows
 * [HashChecks.lean](ProtogaLattice/Implementation/Nebula/Circuit/HashChecks.lean): The memory circuit's hash checks
-* [Joined.lean](ProtogaLattice/Implementation/Nebula/Circuit/Joined.lean): The memory block of `n` steps joined to `n` copies of an application's cells
-* [JoinedCells.lean](ProtogaLattice/Implementation/Nebula/Circuit/JoinedCells.lean): The cells Rust attaches: the memory block's and the joined block's
-* [LaneBlock.lean](ProtogaLattice/Implementation/Nebula/Circuit/LaneBlock.lean): The memory block on v1's step
 * [Machine.lean](ProtogaLattice/Implementation/Nebula/Circuit/Machine.lean): A two-word machine as a memory application
 * [MachineApp.lean](ProtogaLattice/Implementation/Nebula/Circuit/MachineApp.lean): The two-word machine as a port application
-* [MemoryBlock.lean](ProtogaLattice/Implementation/Nebula/Circuit/MemoryBlock.lean): The memory step as a block of rows, for `n` chained Nebula steps
-* [MemoryRelation.lean](ProtogaLattice/Implementation/Nebula/Circuit/MemoryRelation.lean): The step relation of a memory application
 * [MemorySize.lean](ProtogaLattice/Implementation/Nebula/Circuit/MemorySize.lean): The memory block's size
 * [PaddingZero.lean](ProtogaLattice/Implementation/Nebula/Circuit/PaddingZero.lean): Row O7: the padding rows of an inactive slot
 * [PortApp.lean](ProtogaLattice/Implementation/Nebula/Circuit/PortApp.lean): A memory application's rows and what they must mean
-* [RelationSound.lean](ProtogaLattice/Implementation/Nebula/Circuit/RelationSound.lean): The memory step relation refines the model
 * [RowExprs.lean](ProtogaLattice/Implementation/Nebula/Circuit/RowExprs.lean): The symbolic step witness over the witness words
 * [RowList.lean](ProtogaLattice/Implementation/Nebula/Circuit/RowList.lean): The memory application's polynomial rows
 * [RowMeaning.lean](ProtogaLattice/Implementation/Nebula/Circuit/RowMeaning.lean): What the polynomial rows of a memory step mean
+* [SegmentField.lean](ProtogaLattice/Implementation/Nebula/Circuit/SegmentField.lean): DR-038's segments at v1's field
 * [SpongeCircuit.lean](ProtogaLattice/Implementation/Nebula/Circuit/SpongeCircuit.lean): The memory transcript as a formal circuit
 * [StepDecode.lean](ProtogaLattice/Implementation/Nebula/Circuit/StepDecode.lean): Decoding a step's field bits into the model's records
-* [StepInvoke.lean](ProtogaLattice/Implementation/Nebula/Circuit/StepInvoke.lean): One memory step's rows give one invocation of the model
 * [StepRefinement.lean](ProtogaLattice/Implementation/Nebula/Circuit/StepRefinement.lean): The refinement of one memory step's rows to the model
 * [StepRows.lean](ProtogaLattice/Implementation/Nebula/Circuit/StepRows.lean): One memory step's witness and the field equations its rows check
 * [WitnessEncoding.lean](ProtogaLattice/Implementation/Nebula/Circuit/WitnessEncoding.lean): The word vector of a memory step witness
 * [WitnessWords.lean](ProtogaLattice/Implementation/Nebula/Circuit/WitnessWords.lean): The word layout of one memory step's witness
+
+`ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/`
+
+* [Block.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Block.lean): The whole-run step as a block of rows, for `n` chained steps
+* [BlockComplete.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/BlockComplete.lean): Completeness of the whole-run block
+* [Claim.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Claim.lean): DR-037's claim check on a step run and its one-step close
+* [Close.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Close.lean): The whole-run close as a block of rows
+* [CloseComplete.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/CloseComplete.lean): The honest close witness
+* [CloseRun.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/CloseRun.lean): The whole run on v1's IVC and its close
+* [CloseSize.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/CloseSize.lean): The whole-run close's size
+* [FirstPlan.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/FirstPlan.lean): The whole-run block on the first test plan
+* [Joined.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Joined.lean): The whole-run block joined to `n` copies of an application's cells
+* [Next.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Next.lean): The next state's forms of the whole-run blocks
+* [Rows.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Rows.lean): The whole-run step's rows, its relation and what its rows mean
+* [SegmentClose.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/SegmentClose.lean): DR-038's segment close as a block of rows
+* [SegmentCloseComplete.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/SegmentCloseComplete.lean): The honest segment close witness
+* [SegmentCloseSize.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/SegmentCloseSize.lean): The segment close's size
+* [SegmentCloseSpans.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/SegmentCloseSpans.lean): The segment close's next state and spans
+* [Size.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Size.lean): The whole-run block's size
+* [Spans.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Spans.lean): The spans of the whole-run step and close blocks
+* [Step.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Step.lean): One whole-run step's rows refine `WholeRun.step`
+* [Words.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Words.lean): The whole-run step's words and its 28-word carry
 
 `ProtogaLattice/Implementation/Transcript/Encoding/`
 
@@ -1905,10 +1925,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompactCompression.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactCompression.lean): Compression and extraction for compact folding histories
 * [CompactDirect.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactDirect.lean): Direct one-step witnesses bound to the compact public state
 * [CompactLane.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactLane.lean): Recursive verification and history extraction with the compact accumulator
-* [CompactRegistered.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean): Registered three-run direct proofs with the compact circuit
+* [CompactRegistered.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean): Registered whole-run direct proofs with the compact circuit
 * [Composition.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Composition.lean): Joint extraction from batched direct-assignment sum-checks
-* [Rows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Rows.lean): Direct-assignment rows for the 512-row Small create
-* [Wire.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Wire.lean): One-step direct headers from registered whole-run claims
+* [RegisteredLanes.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredLanes.lean): Joint direct-assignment extraction for any number of registered lanes
+* [RegisteredRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredRows.lean): Direct-assignment rows for any number of registered lanes
+* [RunFrame.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean): The registered direct assignment of DR-037's six whole-run lanes
 
 `ProtogaLattice/Proofs/Compression/Game/`
 
@@ -1919,9 +1940,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Compression/Heterogeneous/`
 
-* [Create.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/Create.lean): Joint extraction of the linked create runs
-* [CreateReal.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/CreateReal.lean): Akita transfer for the linked create proof
+* [Frame.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/Frame.lean): A frame of any number of lane circuits and their joint one-step evidence
+* [FrameCreate.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/FrameCreate.lean): Akita transfer for a create proof on any lane frame
 * [Fresh.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/Fresh.lean): Joint one-step extraction on heterogeneous lane circuits
+* [RunCreate.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/RunCreate.lean): DR-037's whole-run create: three memory runs on six lanes
 
 `ProtogaLattice/Proofs/Compression/History/`
 
@@ -2010,6 +2032,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Count.lean](ProtogaLattice/Proofs/Folding/Lane/Count.lean): DR-030: the stacked front end on the lane cube, on fixed openings, counted
 * [Layout.lean](ProtogaLattice/Proofs/Folding/Lane/Layout.lean): DR-030: the hybrid layout, a witness's lanes decoded into its columns
 * [PairDensity.lean](ProtogaLattice/Proofs/Folding/Lane/PairDensity.lean): Density of collision witnesses after selecting a pair of accepting final challenges
+* [Refresh.lean](ProtogaLattice/Proofs/Folding/Lane/Refresh.lean): DR-020's refresh on the lane cube, on fixed openings, counted
+* [Slots.lean](ProtogaLattice/Proofs/Folding/Lane/Slots.lean): DR-038's chain with one slot per circuit, extraction backwards over its folds
 
 `ProtogaLattice/Proofs/Folding/Lane/Extraction/`
 
@@ -2931,6 +2955,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExtractionEvents.lean](ProtogaLattice/Proofs/IVC/Scheme/ExtractionEvents.lean): Witness recovery after reverse extraction
 * [Knowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/Knowledge.lean): DR-018's knowledge soundness over the step on the lane cube in one slot
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
+* [Paired.lean](ProtogaLattice/Proofs/IVC/Scheme/Paired.lean): Lemma 17's reverse extraction for two IVC claims on one tape
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
@@ -3097,13 +3122,19 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Nebula/Circuit/`
 
-* [HonestRows.lean](ProtogaLattice/Proofs/Nebula/Circuit/HonestRows.lean): The honest witness satisfies the memory step's polynomial rows
-* [HonestStep.lean](ProtogaLattice/Proofs/Nebula/Circuit/HonestStep.lean): The honest witness satisfies the memory step relation
-* [HonestWitness.lean](ProtogaLattice/Proofs/Nebula/Circuit/HonestWitness.lean): The honest witness of one memory invocation
+* [Encodings.lean](ProtogaLattice/Proofs/Nebula/Circuit/Encodings.lean): Field encodings of typed slots
+
+`ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/`
+
+* [HonestBlock.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/HonestBlock.lean): A block of `n` honest whole-run calls
+* [HonestRows.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/HonestRows.lean): The honest whole-run witness satisfies the operation rows
+* [HonestStep.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/HonestStep.lean): The honest witness satisfies the whole-run step relation
+* [HonestWitness.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/HonestWitness.lean): The honest witness of one whole-run step
+* [JoinedComplete.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/JoinedComplete.lean): A reference execution as a checked step run of joined blocks and its close
+* [RunComplete.lean](ProtogaLattice/Proofs/Nebula/Circuit/WholeRun/RunComplete.lean): A reference execution as a run of whole-run blocks
 
 `ProtogaLattice/Proofs/Nebula/Fingerprint/`
 
-* [EtaLine.lean](ProtogaLattice/Proofs/Nebula/Fingerprint/EtaLine.lean): What a segment's product test reads from the context
 * [Fingerprint.lean](ProtogaLattice/Proofs/Nebula/Fingerprint/Fingerprint.lean): The memory fingerprint and its bound
 * [Packing.lean](ProtogaLattice/Proofs/Nebula/Fingerprint/Packing.lean): Packing a lane's bits and the slots' encodings
 * [RetryAveraging.lean](ProtogaLattice/Proofs/Nebula/Fingerprint/RetryAveraging.lean): The second part of the fingerprint bound: records after the challenges
@@ -3111,15 +3142,30 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Nebula/Memory/`
 
 * [Batch.lean](ProtogaLattice/Proofs/Nebula/Memory/Batch.lean): Batched catalogs: several application rows in one step
-* [Binding.lean](ProtogaLattice/Proofs/Nebula/Memory/Binding.lean): Scan memories and the binding of a segment's chains
-* [Completeness.lean](ProtogaLattice/Proofs/Nebula/Memory/Completeness.lean): Completeness of the memory checks
-* [Consistency.lean](ProtogaLattice/Proofs/Nebula/Memory/Consistency.lean): Sequential consistency of one segment and its converse
+* [Binding.lean](ProtogaLattice/Proofs/Nebula/Memory/Binding.lean): Scan memories and the binding of the memory chains
+* [Consistency.lean](ProtogaLattice/Proofs/Nebula/Memory/Consistency.lean): Sequential consistency of one checked run and its converse
 * [EventBinding.lean](ProtogaLattice/Proofs/Nebula/Memory/EventBinding.lean): The binding of catalog memory events to memory accesses
 * [Hash.lean](ProtogaLattice/Proofs/Nebula/Memory/Hash.lean): The record chains over an abstract hash and their binding
-* [Link.lean](ProtogaLattice/Proofs/Nebula/Memory/Link.lean): The memory application on the IVC: its state digest and the extracted run
-* [Round.lean](ProtogaLattice/Proofs/Nebula/Memory/Round.lean): The memory round with independent copies, and its 120 bits
+* [Scans.lean](ProtogaLattice/Proofs/Nebula/Memory/Scans.lean): Sequential consistency of the scans
 * [SetupCheck.lean](ProtogaLattice/Proofs/Nebula/Memory/SetupCheck.lean): The memory setup check at the 120-bit target, and the gate's bits
-* [Soundness.lean](ProtogaLattice/Proofs/Nebula/Memory/Soundness.lean): Deterministic memory soundness
+* [Trace.lean](ProtogaLattice/Proofs/Nebula/Memory/Trace.lean): The reference execution's trace
+
+`ProtogaLattice/Proofs/Nebula/Memory/Segmented/`
+
+* [Completeness.lean](ProtogaLattice/Proofs/Nebula/Memory/Segmented/Completeness.lean): Completeness of the segmented check
+* [Context.lean](ProtogaLattice/Proofs/Nebula/Memory/Segmented/Context.lean): A segment is DR-037's whole run under a derived context
+* [Game.lean](ProtogaLattice/Proofs/Nebula/Memory/Segmented/Game.lean): DR-038's segment challenge game and its bound
+* [Round.lean](ProtogaLattice/Proofs/Nebula/Memory/Segmented/Round.lean): The segments' memory round
+* [Soundness.lean](ProtogaLattice/Proofs/Nebula/Memory/Segmented/Soundness.lean): Deterministic memory soundness of a chain of segments
+
+`ProtogaLattice/Proofs/Nebula/Memory/WholeRun/`
+
+* [Close.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Close.lean): The run link closed: a valid run and an accepted close are an accepted whole run
+* [Completeness.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Completeness.lean): Completeness of the whole-run check
+* [Game.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Game.lean): The whole-run challenge game and its bound
+* [Link.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Link.lean): The whole-run step on the IVC: its state digest and the extracted run
+* [Round.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Round.lean): The whole-run memory round
+* [Soundness.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Soundness.lean): Deterministic memory soundness of the whole-run check
 
 `ProtogaLattice/Proofs/Security/Evidence/`
 
@@ -3332,6 +3378,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Acc.lean](ProtogaLattice/Spec/Folding/Lane/Acc.lean): DR-030: the stacked accumulator on the lane cube
 * [FrontEnd.lean](ProtogaLattice/Spec/Folding/Lane/FrontEnd.lean): DR-030: the stacked front end on the lane cube
+* [Refresh.lean](ProtogaLattice/Spec/Folding/Lane/Refresh.lean): DR-020's refresh on the lane cube, with stacked claims
 * [Schedule.lean](ProtogaLattice/Spec/Folding/Lane/Schedule.lean): DR-030: the run on the lane cube, the honest prover's tree and run, complete
 * [Step.lean](ProtogaLattice/Spec/Folding/Lane/Step.lean): DR-030: the stacked step on the lane cube
 
@@ -3376,15 +3423,15 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Spec/Nebula/Memory/`
 
-* [Game.lean](ProtogaLattice/Spec/Nebula/Memory/Game.lean): The interactive memory game and its per-slot bound
-* [Lifecycle.lean](ProtogaLattice/Spec/Nebula/Memory/Lifecycle.lean): The memory carry, its segments and the run's acceptance
 * [MemoryTrace.lean](ProtogaLattice/Spec/Nebula/Memory/MemoryTrace.lean): The memory-event model of the WASM relation's Rocq proof
-* [Pieces.lean](ProtogaLattice/Spec/Nebula/Memory/Pieces.lean): Memory boundaries between linked execution pieces
 * [Plan.lean](ProtogaLattice/Spec/Nebula/Memory/Plan.lean): The memory plan: its geometry, its images and their rules
 * [Records.lean](ProtogaLattice/Spec/Nebula/Memory/Records.lean): The memory records: accesses, slots, tuples and multisets
 * [Reference.lean](ProtogaLattice/Spec/Nebula/Memory/Reference.lean): The reference memory: cells, accesses, executions and snapshots
 * [Rows.lean](ProtogaLattice/Spec/Nebula/Memory/Rows.lean): The memory rows of one step and their running products
+* [Segmented.lean](ProtogaLattice/Spec/Nebula/Memory/Segmented.lean): DR-038's Route A: whole runs in segments, chained by a handoff root
+* [Setup.lean](ProtogaLattice/Spec/Nebula/Memory/Setup.lean): The verifier setup of a memory check
 * [SlotPlan.lean](ProtogaLattice/Spec/Nebula/Memory/SlotPlan.lean): The slot plan rules and the order of a row's events
+* [WholeRun.lean](ProtogaLattice/Spec/Nebula/Memory/WholeRun.lean): The whole-run memory check: one open, the steps' operation slots, one close
 
 `ProtogaLattice/Spec/Parameters/`
 
@@ -3472,13 +3519,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecDirectFresh.lean](tests/Exec/ExecDirectFresh.lean): Direct-assignment fresh-only compression targets and axiom audit
 * [ExecDuplex.lean](tests/Exec/ExecDuplex.lean): DR-008's duplex against the Python reference
 * [ExecFiatShamir.lean](tests/Exec/ExecFiatShamir.lean): v1's Fiat–Shamir transcript
-* [ExecFiveFresh.lean](tests/Exec/ExecFiveFresh.lean): Five fresh claims for linked WASM executions
 * [ExecFold.lean](tests/Exec/ExecFold.lean): DR-001's fold at `k = 1` as an executable reference
 * [ExecGadgets.lean](tests/Exec/ExecGadgets.lean): The circuit framework's first gadgets: bits, tests, selection, decomposition, the sampler of `C`
 * [ExecGolden.lean](tests/Exec/ExecGolden.lean): The Poseidon2 circuit, the setup and the golden vector
 * [ExecHash.lean](tests/Exec/ExecHash.lean): SHAKE128 and SHAKE256 known-answer tests
-* [ExecHeterogeneousCreate.lean](tests/Exec/ExecHeterogeneousCreate.lean): Rejoining five extracted steps into a live create transaction
-* [ExecHeterogeneousCreateReal.lean](tests/Exec/ExecHeterogeneousCreateReal.lean): Real opening checks on the five linked statements
 * [ExecHeterogeneousFresh.lean](tests/Exec/ExecHeterogeneousFresh.lean): Joint extraction for the live create circuit dimensions
 * [ExecLane.lean](tests/Exec/ExecLane.lean): DR-030's executable step on the lane cube
 * [ExecLaneCircuit.lean](tests/Exec/ExecLaneCircuit.lean): DR-030's F′ on the lane cube: its gadgets
@@ -3486,15 +3530,20 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecLaneFinal.lean](tests/Exec/ExecLaneFinal.lean): The compressed final verifier and IVC knowledge with compressed final proofs on the lane cube
 * [ExecLaneKernels.lean](tests/Exec/ExecLaneKernels.lean): The lane prover's kernels as Lean identities
 * [ExecMemory.lean](tests/Exec/ExecMemory.lean): Memory checking for Starstream's runs on the IVC: the circuit, its block and Rust's cells
+* [ExecMemoryClose.lean](tests/Exec/ExecMemoryClose.lean): DR-037's close: its targets and the axiom audit of every theorem of the close block
 * [ExecMemoryModel.lean](tests/Exec/ExecMemoryModel.lean): Memory checking's model for Starstream's runs: Nebula's soundness, its bound and its game
+* [ExecMemoryRun.lean](tests/Exec/ExecMemoryRun.lean): DR-037's memory run on v1's IVC: a step run and its one-step close, extracted together
+* [ExecMemoryRunComplete.lean](tests/Exec/ExecMemoryRunComplete.lean): DR-037's whole-run step, block and run, complete
+* [ExecMemorySpans.lean](tests/Exec/ExecMemorySpans.lean): DR-037's spans: their targets and the axiom audit of every theorem of the spans
 * [ExecMerged.lean](tests/Exec/ExecMerged.lean): DR-015's merged sum-check, executable: the round messages, the closed forms and the prover
 * [ExecOrbit63.lean](tests/Exec/ExecOrbit63.lean): Axiom audits for the scaled dyadic commitment transform
-* [ExecPieceInner.lean](tests/Exec/ExecPieceInner.lean): Experimental piecewise inner CBOR checks
+* [ExecPieceInner.lean](tests/Exec/ExecPieceInner.lean): Checks for the linked create's inner CBOR fields
 * [ExecPieceMetadata.lean](tests/Exec/ExecPieceMetadata.lean): Canonical create metadata decoder checks
 * [ExecPieceWire.lean](tests/Exec/ExecPieceWire.lean): Checks for the linked create proof envelope
 * [ExecPoseidon2.lean](tests/Exec/ExecPoseidon2.lean): Poseidon2 known-answer tests
 * [ExecRange.lean](tests/Exec/ExecRange.lean): DR-003's range proof as an executable reference
 * [ExecRq.lean](tests/Exec/ExecRq.lean): The executable ring `R_q` and its byte interfaces
+* [ExecRunCreate.lean](tests/Exec/ExecRunCreate.lean): DR-037's whole-run create: its frame of any number of runs and the axiom audit of its theorems
 
 `tests/Meta/`
 
@@ -3532,7 +3581,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Corollary1.lean](tests/V1/Corollary1.lean): Definition 7 and Corollary 1
 * [FrozenClaims.lean](tests/V1/FrozenClaims.lean): Transitive statement fingerprints for the v1 comparator targets
 * [Knowledge.lean](tests/V1/Knowledge.lean): Knowledge soundness: special soundness on trees, and v1's knowledge errors
+* [LaneRefresh.lean](tests/V1/LaneRefresh.lean): DR-038: DR-020's refresh on v1's lane cube, counted
 * [LaneRun.lean](tests/V1/LaneRun.lean): DR-030: v1's run on the lane cube, its extraction at `κ = 17`, completeness and non-vacuity
+* [LaneSlots.lean](tests/V1/LaneSlots.lean): DR-038: v1's chain with one slot per circuit, its extraction at `κ = 17`
 * [LaneStep.lean](tests/V1/LaneStep.lean): DR-030: v1's step on the lane cube, its knowledge error, its trees and its binding route
 * [MergedFrontEnd.lean](tests/V1/MergedFrontEnd.lean): DR-015: the accumulator with a carried point, the batching identity, `σ` and the merged front end
 * [MergedStep.lean](tests/V1/MergedStep.lean): v1's step: the fold at degree `1` with `σ`, path independence and completeness
@@ -3633,11 +3684,11 @@ python3 ../vectors/lane_package_check.py --pack
 ```
 
 ```bash
-lake exe pgl-memory-package
+lake exe pgl-memory-run
 ```
 
 ```bash
-python3 ../vectors/memory_package_check.py --pack
+python3 ../vectors/memory_run_check.py --pack
 ```
 
 ```bash
@@ -3665,9 +3716,10 @@ compiled.
 `κ = 17` on `2^19` ring elements, its CCS of `2^25` rows and `2^17` columns, in 75 s (measured,
 2026-11-23, one run, beside another emitter). `lane_package_check.py --pack` compresses its binary files
 and checks the package.
-`pgl-memory-package` writes DR-029's memory block of the first test plan into
-`../vectors/memory_package/` in 72 s, and `memory_package_check.py --pack` compresses its binary
-files and checks it (measured 2026-11-23, one run).
+`pgl-memory-run` writes DR-037's whole-run step and close blocks of the first test plan, with an
+honest run of four steps and the joined cells of one row on the step block, into
+`../vectors/memory_run/` in 88 s, and `memory_run_check.py --pack` compresses its binary files and
+checks them (measured 2026-12-07, one run).
 `../vectors/README.md` describes the files and how to update their manifest.
 `../vectors/ivc/` comes from Rust, after the lane package (`../vectors/README.md`).
 

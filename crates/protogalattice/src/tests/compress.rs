@@ -2,8 +2,10 @@
 //! runs of two steps or more take, with the rows' capacity, an Akita commit, open and verify round
 //! trip at the tests' schedule, and the pinned verification keys. The bit-order, binding and profile tests are adapted from SuperNeo at
 //! commit `b4e170d`, `crates/ns-compress/tests/unit/{akita,key}.rs` (Apache-2.0; see `NOTICE`).
+//! The Small create's direct layout is checked against Lean's.
 
 use std::format;
+use std::path::PathBuf;
 use std::string::String;
 use std::sync::OnceLock;
 use std::vec;
@@ -12,16 +14,20 @@ use std::vec::Vec;
 use akita_serialization::AkitaSerialize;
 use akita_types::{AkitaSetupSeed, SetupPrefixVerifierRegistry};
 use pgl_arith::{D, E, Fq, Rq};
-use pgl_testvec::{lane_package_meta, sha256_hex};
+use pgl_testvec::{Value, lane_package_meta, sha256_hex};
 
 use crate::compress::akita::verifier::Opening;
 use crate::compress::akita::{self, Polynomial, SCHEDULES, Schedules, Shape, base, extension, profile, row};
 use crate::compress::key::{KAPPA, LANE_VARS, ProverKey, ROW_VARS, SEED, V1_BLOCKS, VerificationKey, key_cells};
-use crate::compress::layout::CAPACITY;
+use crate::compress::layout::{CAPACITY, Layout};
 use crate::compress::{CompressError, place_runs};
 use crate::compress::weights::powers;
 use crate::support::commitment::{key_element, key_elements};
 use crate::circuit::ccs::shape::Profile;
+use crate::circuit::fprime::assembly::LaneAssembly;
+use crate::circuit::fprime::package::LeanBlock;
+use crate::circuit::memory::{CloseWords, MemoryGeometry};
+use crate::folding::{LaneSetup, Span};
 
 /// Evaluate each negacyclic shift directly, including the singular cases for the fast transform.
 #[test]
@@ -109,6 +115,76 @@ fn v1s_rows_hold_up_to_eight_runs_of_two_steps_at_the_packages_size_and_seed() {
     assert_eq!(v1_row(0, 0, 33), refused, "a 33rd run of one step");
     let seed = meta["golden"]["seed"].as_str().expect("seed");
     assert_eq!(seed, SEED.iter().map(|b| format!("{b:02x}")).collect::<String>(), "the seed of v1's vectors");
+}
+
+/// One lane of Lean's `CompactLane.Direct.smallCreate` and `smallCreateSplit`.
+struct DirectLane {
+    cols: usize,
+    rounds: usize,
+    has_lane: bool,
+    chunk_offset: usize,
+}
+
+const fn direct_lane(cols: usize, rounds: usize, has_lane: bool, chunk_offset: usize) -> DirectLane {
+    DirectLane { cols, rounds, has_lane, chunk_offset }
+}
+
+/// The Small create's six compact lanes in `WholeRunCreate.Create.specs` order.
+const SMALL_CREATE: [DirectLane; 6] = [
+    direct_lane(2_369_477, 22, true, 0),
+    direct_lane(1_233_925, 21, false, 73),
+    direct_lane(2_369_477, 22, true, 111),
+    direct_lane(1_233_925, 21, false, 184),
+    direct_lane(1_189_500, 21, true, 222),
+    direct_lane(621_002, 20, false, 259),
+];
+
+/// Rust packs the Small create's six lanes' direct columns as Lean's `smallCreate` does: chunks of
+/// `2^15` cells at its offsets, in a table of `2^24` cells.
+#[test]
+fn the_small_creates_direct_chunks_are_leans() {
+    let cols = SMALL_CREATE.map(|lane| lane.cols);
+    let layout = Layout::new_direct_fresh(&cols, V1_BLOCKS).expect("the Small create's layout");
+    let offsets: Vec<usize> = layout.cells.iter().map(|cells| cells.witness.offset >> layout.chunk_vars).collect();
+    assert_eq!((layout.chunk_vars, layout.witness_vars), (15, 24));
+    assert_eq!(offsets, SMALL_CREATE.map(|lane| lane.chunk_offset));
+}
+
+/// Rust's setup, on the compact `F'`, of the close block that `pgl-memory-run close` writes.
+fn close_setup(dir_var: &str, geometry_name: &str) -> LaneSetup {
+    let dir = PathBuf::from(std::env::var_os(dir_var).unwrap_or_else(|| panic!("{dir_var} is unset"))).join("close");
+    let read = |file: &str| std::fs::read(dir.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
+    let meta: Value = String::from_utf8(read(&format!("close_{geometry_name}.json"))).expect("UTF-8").parse().expect("JSON");
+    let num = |v: &Value| v.as_u64().unwrap_or_else(|| panic!("{v} is not a count")) as usize;
+    let g = |k: &str| num(&meta["geometry"][k]);
+    let geometry = MemoryGeometry { r: g("r"), mu: g("mu"), w_ts: g("w_ts"), b_ops: g("b_ops"), b_scan: g("b_scan"), n: g("n"), s_max: g("s_max") };
+    let spans: Vec<(Span, usize)> = meta["close"]["spans"]
+        .as_array()
+        .expect("the span runs")
+        .iter()
+        .map(|r| (if r["span"] == "lane" { Span::Lane } else { Span::Field }, num(&r["len"])))
+        .collect();
+    let file = |key: &str| read(meta["files"][key].as_str().unwrap_or_else(|| panic!("no `files.{key}`")));
+    let words = CloseWords::new(geometry).count(num(&meta["close"]["layout"]["app_width"]));
+    let block = LeanBlock::from_bytes(&file("ccs"), &file("witness"), &file("next"), words, &spans).expect("Lean's close block loads");
+    let spans = block.spans().to_vec();
+    let assembly = LaneAssembly::new(super::lane_ivc::compact_fprime(), block, &spans).expect("the close block fits the compact F'");
+    LaneSetup::from_assembly(assembly, SEED)
+}
+
+/// Rust's setups of Lean's Small and interleaving close blocks, the Small create's lanes 1, 3 and
+/// 5, have Lean's direct columns and rounds, degree 8 and no uncovered width-one column.
+#[test]
+#[ignore = "sets up Lean's Small and interleaving close blocks, from the directories PGL_MEMORY_SMALL and PGL_MEMORY_INTERLEAVING name, on the compact F': run in release"]
+fn the_small_creates_close_lanes_are_leans() {
+    for (dir_var, geometry_name, lanes) in [("PGL_MEMORY_SMALL", "small", &[1, 3][..]), ("PGL_MEMORY_INTERLEAVING", "interleaving", &[5])] {
+        let setup = close_setup(dir_var, geometry_name);
+        let rust = (setup.direct_cols(), setup.direct_fresh_rounds(), setup.direct_fresh_degree(), !setup.lane_ranges().is_empty());
+        for &c in lanes {
+            let lean = &SMALL_CREATE[c];
+            assert_eq!(rust, (lean.cols, lean.rounds, 8, lean.has_lane), "{geometry_name}'s close, lane {c}");
+        }
+    }
 }
 
 #[test]

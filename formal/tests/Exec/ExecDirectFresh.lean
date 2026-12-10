@@ -46,43 +46,51 @@ def DirectFreshV1SoundnessBits : Prop :=
 theorem directFreshV1SoundnessBits : DirectFreshV1SoundnessBits :=
   directV1_density_lt
 
-open ProtogaLattice.Compression ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate
+open ProtogaLattice.Compression ProtogaLattice.Exec.IVC.DirectFresh.WholeRun
+  ProtogaLattice.Exec.IVC.WholeRunCreate
 
 local notation "E" => Fq2 fieldModulus 2
 
-/-- For the three-run Small profile and canonical weights, a checkpoint coupling bounds accepted
-missing or invalid joined extraction by queries times 32 over the challenge field size plus the
-accepted extractor miss and returned-break probabilities. A concrete reduction must identify
-those breaks as Module-SIS solutions. -/
-def Small512CheckpointSound : Prop := ∀ (C : Frame) (P : DirectProfile (lanes C))
-    (hdr : ∀ c, DirectProfile.DirectHeader (lanes C c)) {Real Certificate Break : Type} (wins : Real → ℝ) (queries : ℕ)
-    (couple : Real → CheckpointOpening (openingGame C P (batch C P hdr small512)
-      small512.group (weights C P small512)) queries Certificate Break)
+/-- For DR-037's six whole-run lanes under Rust's direct layout and the canonical weights, a
+checkpoint coupling bounds accepted missing or invalid joined extraction by queries times 32 over
+the challenge field size plus the accepted extractor miss and returned-break probabilities. A
+concrete reduction must identify those breaks as Module-SIS solutions. -/
+def WholeRunCheckpointSound : Prop := ∀ {groups : ℕ} (C : Create) (m : C.Checked)
+    (P : DirectProfile (lanes C).lane) (input : Input C) (S : SmallDirect groups)
+    {Real Certificate Break : Type} (wins : Real → ℝ) (queries : ℕ)
+    (couple : Real → CheckpointOpening ((lanes C).openingGame P
+      (RegisteredLanes.batch (lanes C) P (header C m input) S.split) S.split.group
+      (RegisteredLanes.weights (lanes C) P S.split)) queries Certificate Break)
     (_ : ∀ real, wins real = @chance _ (couple real).finite
-      (fun ω => OpeningFailed C P hdr ((couple real).actual ω)))
+      (fun ω => (lanes C).OpeningFailed P C.frame.read (header C m input) (C.Good m)
+        ((couple real).actual ω)))
     (miss collision : ℝ)
     (_ : ∀ real, @chance _ (couple real).finite (couple real).Miss ≤ miss)
     (_ : ∀ real, @chance _ (couple real).finite (couple real).Collision ≤ collision)
-    (_ : Small512Layout C P)
-    (_ : Supports C P small512)
-    (_ : ∀ c t, t ∈ (lanes C c).dk.cs.terms → t.2.length ≤ 7)
-    (_ : ∀ c, (hdr c).z0 = (C.checked c).start ∧ (hdr c).zn = (C.checked c).final)
+    (_ : S.Layout P)
+    (_ : RegisteredLanes.Supports (lanes C) P S.split)
+    (_ : ∀ c t, t ∈ ((lanes C).lane c).dk.cs.terms → t.2.length ≤ 7)
     (real : Real), wins real ≤ queries * (32 / (Fintype.card E : ℝ)) + (miss + collision)
 
-theorem small512CheckpointSound : Small512CheckpointSound := by
-  intro C P hdr Real Certificate Break wins queries couple law miss collision hm hc layout support ccsDeg aligned real
-  exact small512_checkpoint_bound C P hdr wins queries couple law hm hc layout support ccsDeg aligned real
+theorem wholeRunCheckpointSound : WholeRunCheckpointSound := by
+  intro groups C m P input S Real Certificate Break wins queries couple law miss collision hm hc
+    layout support arity real
+  exact small_checkpoint_bound C m P input S wins queries couple law hm hc layout support arity real
 
-example (C : Frame) (P : DirectProfile (lanes C)) (hdr : ∀ c, DirectProfile.DirectHeader (lanes C c)) :
-    OpeningFailed C P hdr (some (some none)) := Or.inl rfl
+example (C : RegisteredLanes 6) (P : DirectProfile C.lane) (read : ∀ c, (C.lane c).Layout)
+    (hdr : ∀ c, DirectProfile.DirectHeader (C.lane c))
+    (good : ((c : Fin 6) → (C.lane c).types.Witness) → Prop) :
+    C.OpeningFailed P read hdr good (some (some none)) := Or.inl rfl
 
-example (C : Frame) (P : DirectProfile (lanes C)) (hdr : ∀ c, DirectProfile.DirectHeader (lanes C c)) :
-    ¬ OpeningFailed C P hdr (some none) := by simp [OpeningFailed]
+example (C : RegisteredLanes 6) (P : DirectProfile C.lane) (read : ∀ c, (C.lane c).Layout)
+    (hdr : ∀ c, DirectProfile.DirectHeader (C.lane c))
+    (good : ((c : Fin 6) → (C.lane c).types.Witness) → Prop) :
+    ¬ C.OpeningFailed P read hdr good (some none) := by simp [RegisteredLanes.OpeningFailed]
 
-/-- For a prover-selected registered Small frame, the Akita checkpoint coupling bounds accepted
-missing or invalid extraction by queries times 32 over the field size plus the accepted-miss and
-returned-break probabilities. -/
-def RegisteredSmall512Sound : Prop := ∀ {Real Certificate Break : Type}
+/-- For a prover-selected registered whole-run create, the Akita checkpoint coupling bounds
+accepted missing or invalid extraction by queries times 32 over the field size plus the
+accepted-miss and returned-break probabilities. -/
+def RegisteredWholeRunSound : Prop := ∀ {Real Certificate Break : Type}
     (wins : Real → ℝ) (queries : ℕ)
     (couple : Real → CheckpointOpening registeredGame queries Certificate Break)
     (miss collision : ℝ),
@@ -92,22 +100,43 @@ def RegisteredSmall512Sound : Prop := ∀ {Real Certificate Break : Type}
     (∀ real, @chance _ (couple real).finite (couple real).Collision ≤ collision) →
     ∀ real, wins real ≤ queries * (32 / (Fintype.card E : ℝ)) + (miss + collision)
 
-theorem registeredSmall512Sound : RegisteredSmall512Sound :=
+theorem registeredWholeRunSound : RegisteredWholeRunSound :=
   fun wins queries couple _ _ law hm hc => registered_checkpoint_bound wins queries couple law hm hc
 
-/-- The checkpoint coupling bounds failed extraction from three registered compact Small runs under its miss and collision hypotheses. -/
-def CompactRegisteredSmall512Sound : Prop := ∀ {Real Certificate Break : Type}
+/-- The checkpoint coupling bounds failed extraction from DR-037's six registered compact
+whole-run lanes under its miss and collision hypotheses. -/
+def CompactRegisteredWholeRunSound : Prop := ∀ {Real Certificate Break : Type}
     (wins : Real → ℝ) (queries : ℕ)
-    (couple : Real → CheckpointOpening (gameFor IVC.CompactLane.Direct.Registered.game) queries Certificate Break)
+    (couple : Real → CheckpointOpening IVC.CompactLane.Direct.registeredGame queries Certificate
+      Break)
     (miss collision : ℝ),
     (∀ real, wins real = @chance _ (couple real).finite
-      (fun ω => failureFor IVC.CompactLane.Direct.Registered.failed ((couple real).actual ω))) →
+      (fun ω => IVC.CompactLane.Direct.RegisteredFailure ((couple real).actual ω))) →
     (∀ real, @chance _ (couple real).finite (couple real).Miss ≤ miss) →
     (∀ real, @chance _ (couple real).finite (couple real).Collision ≤ collision) →
     ∀ real, wins real ≤ queries * (32 / (Fintype.card E : ℝ)) + (miss + collision)
 
-theorem compactRegisteredSmall512Sound : CompactRegisteredSmall512Sound :=
-  fun wins queries couple _ _ law hm hc => IVC.CompactLane.Direct.registered_checkpoint_bound wins queries couple law hm hc
+theorem compactRegisteredWholeRunSound : CompactRegisteredWholeRunSound :=
+  fun wins queries couple _ _ law hm hc =>
+    IVC.CompactLane.Direct.registered_checkpoint_bound wins queries couple law hm hc
+
+/-- The checkpoint coupling bounds failed extraction from DR-037's six registered compact
+whole-run lanes at the Small create's direct layout, Rust's three batches of at most 32 draws and
+its chunks within a table of `2^24` cells, under its miss and collision hypotheses. -/
+def CompactRegisteredSmallCreateSound : Prop := ∀ {Real Certificate Break : Type}
+    (wins : Real → ℝ) (queries : ℕ)
+    (couple : Real → CheckpointOpening IVC.CompactLane.Direct.smallCreateGame queries Certificate
+      Break)
+    (miss collision : ℝ),
+    (∀ real, wins real = @chance _ (couple real).finite
+      (fun ω => IVC.CompactLane.Direct.SmallCreateFailure ((couple real).actual ω))) →
+    (∀ real, @chance _ (couple real).finite (couple real).Miss ≤ miss) →
+    (∀ real, @chance _ (couple real).finite (couple real).Collision ≤ collision) →
+    ∀ real, wins real ≤ queries * (32 / (Fintype.card E : ℝ)) + (miss + collision)
+
+theorem compactRegisteredSmallCreateSound : CompactRegisteredSmallCreateSound :=
+  fun wins queries couple _ _ law hm hc =>
+    IVC.CompactLane.Direct.smallCreate_checkpoint_bound wins queries couple law hm hc
 
 end ProtogaLattice.Tests.ExecDirectFresh
 
@@ -133,64 +162,74 @@ end ProtogaLattice.Tests.ExecDirectFresh
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.DirectBatch.equalityFactor_dvd_rounds
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.jointGame_avoids
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.jointGame_densityLe
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.joined_of_cleared
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.ideal_sound
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.real_sound
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.checkpoint_sound
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.evidence_of_cleared
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.joined_of_cleared
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.ideal_sound
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.real_sound
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.checkpoint_sound
 
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.circuitSound
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.join
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.degree
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.rowBinding
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.small512_packed
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.small512_checkpoint_bound
+#audit_axioms ProtogaLattice.Exec.IVC.HeterogeneousFresh.LaneFrame.circuitSound
+#audit_axioms ProtogaLattice.Exec.IVC.HeterogeneousFresh.join
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.rowBinding
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.SmallDirect.packed
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.small_checkpoint_bound
 #audit_axioms ProtogaLattice.Compression.Game.CheckpointOpening.win_le
 #audit_axioms ProtogaLattice.Compression.Game.OpeningKnowledge.of_checkpoint
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.ccs_degree
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.evalCell
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.evalForm
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.evalMatrix
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.lane_degree
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.list_degree
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.namedLane
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.namedMatrix
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.padded_zero
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.prod_vars_degree
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.realLane
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.realRow
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.rowPastEnd
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.slots_mat
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.ccs_degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.evalCell
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.evalForm
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.evalMatrix
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.lane_degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.list_degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.namedLane
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.namedMatrix
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.padded_zero
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.prod_vars_degree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.realLane
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.realRow
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.rowPastEnd
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.slots_mat
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.mle_weighted
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.opening_avoids
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.opening_densityLe
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.Registered.degrees
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.Registered.avoids
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.Registered.density
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.registered_ideal_sound
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.registered_checkpoint_bound
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.small512_density_lt
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.WholeRunClaims.endpoints
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.WholeRunClaims.inputWords
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.opening_avoids
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.opening_densityLe
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.batchDegree
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.batchPositive
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.batchSize
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.mainSize
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.Registered.avoids
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.Registered.density
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.Registered.ideal
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.Registered.checkpoint
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.Registered.not_failed_none
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.registered_ideal_sound
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.registered_checkpoint_bound
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.endpoints
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.WholeRun.inputWords
 
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.RowBinding.assignment
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.registered_ideal_of_checks
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.RowBinding.assignment
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.registered_ideal_of_checks
+#audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.compactSound
+#audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.compactStep
+#audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.v1Step
+#audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.transfer
 #audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.Registered.joined
-#audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.Registered.degrees
 #audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.Registered.avoids
 #audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.Registered.density
+#audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.registered_ideal_sound
 #audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.registered_checkpoint_bound
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.packed_of_bounds
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.joinPieces
-#audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.Registered.memoryOutcome_of_step
-#audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.checkpoint_bound
+#audit_axioms ProtogaLattice.Exec.IVC.CompactLane.Direct.smallCreate_checkpoint_bound
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.packed_of_bounds
+#audit_axioms ProtogaLattice.Exec.IVC.WholeRunCreate.Create.statementPieces
 
 #audit_axioms ProtogaLattice.Tests.ExecDirectFresh.directFreshReconstruct
 
 #audit_axioms ProtogaLattice.Tests.ExecDirectFresh.directFreshV1SoundnessBits
 
-#audit_axioms ProtogaLattice.Tests.ExecDirectFresh.registeredSmall512Sound
+#audit_axioms ProtogaLattice.Tests.ExecDirectFresh.registeredWholeRunSound
 
-#audit_axioms ProtogaLattice.Tests.ExecDirectFresh.small512CheckpointSound
+#audit_axioms ProtogaLattice.Tests.ExecDirectFresh.wholeRunCheckpointSound
 
-#audit_axioms ProtogaLattice.Tests.ExecDirectFresh.compactRegisteredSmall512Sound
+#audit_axioms ProtogaLattice.Tests.ExecDirectFresh.compactRegisteredWholeRunSound
 
+#audit_axioms ProtogaLattice.Tests.ExecDirectFresh.compactRegisteredSmallCreateSound

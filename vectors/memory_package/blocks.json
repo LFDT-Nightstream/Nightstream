@@ -2,119 +2,307 @@
   "schema": "pgl-vectors/memory_package/blocks/v1",
   "blocks": [
     {
-      "name": "interleaving",
+      "name": "interleaving-close",
+      "run": "close",
+      "geometry": "interleaving",
       "width": 32,
-      "command": "lake exe pgl-memory-package interleaving 32 DIR",
+      "command": "lake exe pgl-memory-run close interleaving 32 DIR",
       "files": {
-        "ccs.bin": {
-          "bytes": 543178088,
-          "sha256": "763a95731cdcb328003a07b47de58aba9cd63941b8f0841b0912d99078ea602a"
+        "close/ccs.bin": {
+          "bytes": 267810752,
+          "sha256": "3abd02a026554076ae21a85614063d9f67a1ab02ebf87f5465da368fff7dacec"
         },
-        "memory_interleaving.json": {
-          "bytes": 4278,
-          "sha256": "fcf7310b55245d797efc6f6e36681fce1c6b1b231f3f89f047d1f9c268bbec0c"
+        "close/close_interleaving.json": {
+          "bytes": 1653,
+          "sha256": "1589f77e63608eda7ff8fb3d790663ace925d2a82748497d784d163d5d94c3e6"
         },
-        "next.bin": {
+        "close/next.bin": {
           "bytes": 1088,
-          "sha256": "e3981640c048aa0bda1dfc6aa180c817c11800643e95b796e82b9ed0cfab7924"
+          "sha256": "673de7701467e2cb06f7f8df88853e374f3a054c0a45a18994213c0f48d9899e"
         },
-        "witness.bin": {
-          "bytes": 17771968,
-          "sha256": "64dbb82c790abd8d1e353c9065b03462db953bcac8a5e84bfcbf514b81aeef30"
+        "close/witness.bin": {
+          "bytes": 9219248,
+          "sha256": "5aacdcfd0a3f25c860db6f46824b1fac26d2e022e93f266b3f79072e53c7116f"
         }
       }
     },
     {
-      "name": "large",
+      "name": "interleaving-segment-close",
+      "run": "segment-close",
+      "geometry": "interleaving",
+      "width": 32,
+      "command": "lake exe pgl-memory-run segment-close interleaving 32 DIR",
+      "files": {
+        "segment_close/ccs.bin": {
+          "bytes": 345219488,
+          "sha256": "ec54c9cac37b153f195110833f2d71ad649e176068cf056d2e778216904b9acb"
+        },
+        "segment_close/next.bin": {
+          "bytes": 1088,
+          "sha256": "ed218a39d9d87d6b5357220d79fbfe9d1f86bd8ba51bb80cbaf9be6d15f1ff19"
+        },
+        "segment_close/segment_close_interleaving.json": {
+          "bytes": 1802,
+          "sha256": "b91c7a01a3922e57d019de04aa6826e054fdd590fd1e87892053c18d7968caf1"
+        },
+        "segment_close/witness.bin": {
+          "bytes": 12747952,
+          "sha256": "d3768e07ea3875f26cfd8582ef71ab2869e9ade566700683a7de838617df3809"
+        }
+      }
+    },
+    {
+      "name": "interleaving-step",
+      "run": "step",
+      "geometry": "interleaving",
+      "width": 32,
+      "steps": 8,
+      "command": "lake exe pgl-memory-run step interleaving 32 DIR 8",
+      "files": {
+        "step/ccs.bin": {
+          "bytes": 275973848,
+          "sha256": "37bc3fd9d99fc07c7c9f9a365d2a45beca1527e7f976b4c8dfdbd025352febdc"
+        },
+        "step/next.bin": {
+          "bytes": 1088,
+          "sha256": "145ae389253d29aff3d2a086486048a4de445e61a098b1df6b3fe2ac5d19430d"
+        },
+        "step/step_interleaving.json": {
+          "bytes": 3465,
+          "sha256": "97dae7c46ccda8140b3308eb31a7f9a7a91d83fedfadd8a2fb40bf63818de04b"
+        },
+        "step/witness.bin": {
+          "bytes": 8607680,
+          "sha256": "656df40130c23ae2bfd2c09b0fe586598b44b849c73c71573045f1496bdd377a"
+        }
+      }
+    },
+    {
+      "name": "large-close",
+      "run": "close",
+      "geometry": "large",
+      "width": 47,
+      "command": "lake exe pgl-memory-run close large 47 DIR",
+      "files": {
+        "close/ccs.bin": {
+          "bytes": 1284898640,
+          "sha256": "91c76e20b0854d4b8e97b089b68c25e484ad73ba3ee8166e102e7c66a12f4094"
+        },
+        "close/close_large.json": {
+          "bytes": 1668,
+          "sha256": "1abecd93d9da1d74eab7a92191d8ac5be3142471946a60dd0979b89ec606073e"
+        },
+        "close/next.bin": {
+          "bytes": 1088,
+          "sha256": "42d2ae873f2b9d7a8fc890cc6d048c8fb65a14f2b9c64a28164f3697b8d6c539"
+        },
+        "close/witness.bin": {
+          "bytes": 43946704,
+          "sha256": "5dd9540c92f87aae7cd493ce753a41c820bb313e8e5036533b572aab4fd3d58d"
+        }
+      }
+    },
+    {
+      "name": "large-step",
+      "run": "step",
+      "geometry": "large",
       "width": 47,
       "steps": 1,
-      "command": "lake exe pgl-memory-package large 47 DIR 1",
+      "command": "lake exe pgl-memory-run step large 47 DIR 1",
       "files": {
-        "ccs.bin": {
-          "bytes": 695606528,
-          "sha256": "1fe2dafafc885bd0cf0da46dfb997ba98ecdc4267b24f505ae0e711f584d9c1d"
+        "step/ccs.bin": {
+          "bytes": 373874576,
+          "sha256": "724826bcf61a47985c69600effb067c5fb86f07791ba71919288f3c524bf87fe"
         },
-        "memory_large.json": {
-          "bytes": 2936,
-          "sha256": "f2634e4c90fa5b00e0f0b0ef5961fc4dab1606b94fa58464019389d7ba89ab73"
-        },
-        "next.bin": {
+        "step/next.bin": {
           "bytes": 1088,
-          "sha256": "28cf2f64768a1d0ade5fe7ec405ebef9f9003678472f5e52d5224d3c732fb5ed"
+          "sha256": "4fb84b13b1a74697d6c53fcdd99134087093aa8165ed56df227103c8de891997"
         },
-        "witness.bin": {
-          "bytes": 22457216,
-          "sha256": "d634d36169e82fc185c5d2dd4ade76351a80d15b15a61af8a3ead782cc4adc7f"
+        "step/step_large.json": {
+          "bytes": 2310,
+          "sha256": "bc6b1398c9f8141c123167d49ec01b658726b3d3e5ac22ec0f61b93050c7e9da"
+        },
+        "step/witness.bin": {
+          "bytes": 11480768,
+          "sha256": "f75df630e4d41f8bc3f1493a4d888beba754b1b773d87ebefd9e0b0d192c0a06"
         }
       }
     },
     {
-      "name": "medium",
+      "name": "medium-close",
+      "run": "close",
+      "geometry": "medium",
+      "width": 47,
+      "command": "lake exe pgl-memory-run close medium 47 DIR",
+      "files": {
+        "close/ccs.bin": {
+          "bytes": 643256912,
+          "sha256": "4fc3c470c0caf29e731801d74d48337e9172641cac2b6af9d30ffe299aa2dce9"
+        },
+        "close/close_medium.json": {
+          "bytes": 1665,
+          "sha256": "1bcaeed2a9e38bae2adf147e242407f92495e91595be992656c4d62f23d80db8"
+        },
+        "close/next.bin": {
+          "bytes": 1088,
+          "sha256": "591212dc532a43415e6eb78047bbe6b81660ae6b3008f3a462d96e033bcdb630"
+        },
+        "close/witness.bin": {
+          "bytes": 22014416,
+          "sha256": "4a4cc3fc013da5280d2dd8cc6a9a435bb6ab0b1e87f6fdaf3ee35e9cf997ec56"
+        }
+      }
+    },
+    {
+      "name": "medium-step",
+      "run": "step",
+      "geometry": "medium",
       "width": 47,
       "steps": 1,
-      "command": "lake exe pgl-memory-package medium 47 DIR 1",
+      "command": "lake exe pgl-memory-run step medium 47 DIR 1",
       "files": {
-        "ccs.bin": {
-          "bytes": 691740392,
-          "sha256": "ba15bfc629d8ab737a667121dd314bf10862117c35ad61dec785ba7a5cd7acc6"
+        "step/ccs.bin": {
+          "bytes": 370008344,
+          "sha256": "3ca0880075da8a8235f7f6b1784f0cca1451c12078e581cbf4848759006ad120"
         },
-        "memory_medium.json": {
-          "bytes": 2938,
-          "sha256": "1886902dfe713b14130f396d631acac5eb43378660877e493ba2d81266ea516f"
-        },
-        "next.bin": {
+        "step/next.bin": {
           "bytes": 1088,
-          "sha256": "73cabb288c33931251968ca1320f8c19859ce68cd9680dce5d02f30eb3106169"
+          "sha256": "dea24124d3d21ac28c1ad147e842a7d66839b3f4c69093f61dd49d63731d6259"
         },
-        "witness.bin": {
-          "bytes": 22341536,
-          "sha256": "01f1df30c71016518cdc19cc82089d7bdbea647ca82c89c5ae4f79179d4f848e"
+        "step/step_medium.json": {
+          "bytes": 2312,
+          "sha256": "fe1411ba1503e6b25d3797fe8d666d17afdb65dd8c542fe9f2b83b3696646838"
+        },
+        "step/witness.bin": {
+          "bytes": 11365088,
+          "sha256": "a6781f7ad891ce7ea6cd831126620955d125fb56cc3bebac0ddb335c30c17c2b"
         }
       }
     },
     {
-      "name": "micro",
+      "name": "micro-close",
+      "run": "close",
+      "geometry": "micro",
       "width": 47,
-      "command": "lake exe pgl-memory-package micro 47 DIR",
+      "command": "lake exe pgl-memory-run close micro 47 DIR",
       "files": {
-        "ccs.bin": {
-          "bytes": 589405520,
-          "sha256": "cdc03b2c7eab581f1463dbc7d5907b40b2c9866c174c2b7482d87193466c2bd4"
+        "close/ccs.bin": {
+          "bytes": 149328416,
+          "sha256": "0351d2742aa35dd544868356dbf520b57e260437631e95080ee2d8a4213d4785"
         },
-        "memory_micro.json": {
-          "bytes": 2926,
-          "sha256": "fbfb5918057a42c00d73e6950f108c43758b9bf3bcacf7dcbd4c24d584775d98"
+        "close/close_micro.json": {
+          "bytes": 1645,
+          "sha256": "92e22d263cd79ff382f17ddfefc1cb7c3422b2107ad25baf14819804ceb1e73a"
         },
-        "next.bin": {
+        "close/next.bin": {
           "bytes": 1088,
-          "sha256": "49db2d3ec4dbd99443c7b5796f444924225f0946927bf2cd0d24058aef3990fa"
+          "sha256": "f2b524664a4a15ccb12fcf11d8f1830533a31776ac47a367ab414ab8b11898bd"
         },
-        "witness.bin": {
-          "bytes": 18590784,
-          "sha256": "d7d39285dc3665222e93f1a86b9936c78e2a9535a2ba5f1f1882a7bd0c8dea71"
+        "close/witness.bin": {
+          "bytes": 5137040,
+          "sha256": "7bf9d2078b24cc80c4a46e8fac7953931f2dca27a20a50ecc7005bf43da43e17"
         }
       }
     },
     {
-      "name": "small",
+      "name": "micro-step",
+      "run": "step",
+      "geometry": "micro",
       "width": 47,
-      "command": "lake exe pgl-memory-package small 47 DIR",
+      "steps": 1,
+      "command": "lake exe pgl-memory-run step micro 47 DIR 1",
       "files": {
-        "ccs.bin": {
-          "bytes": 864662792,
-          "sha256": "3fe6aee4765ce05ceeec2e6dcfe4bd672bb634b248b22a42e7dff65a635a0972"
+        "step/ccs.bin": {
+          "bytes": 441186512,
+          "sha256": "9a4711af5bf276fab5d4846d94e119d8a193c3a2d82df2ee25121d6a4c8922a5"
         },
-        "memory_small.json": {
-          "bytes": 2936,
-          "sha256": "0bdded2d6ca00571ca6b1d6d01962c5140deb1140975f77a2b4a212697f0050d"
-        },
-        "next.bin": {
+        "step/next.bin": {
           "bytes": 1088,
-          "sha256": "95a5b69a3ceb5cd1bfe7e83704ec4ac3d0162d3ef96447bc8983a45b8b2cb455"
+          "sha256": "3eb7633e6245c4a36da70e434419818136f4c6184a18b82963f6547a554f984d"
         },
-        "witness.bin": {
-          "bytes": 28525216,
-          "sha256": "5b28ee0ba02e781d0f7f5a97d2838321158b83c025c0ee29c469c2295a63c45c"
+        "step/step_micro.json": {
+          "bytes": 2310,
+          "sha256": "a268287435552f450269563ea0fedaee8a28e9d9e6f91430a5addca0f42c7968"
+        },
+        "step/witness.bin": {
+          "bytes": 13525568,
+          "sha256": "db849636aea4df01cfd06c90e6018368990765c255ef75a140717b6f4c09007b"
+        }
+      }
+    },
+    {
+      "name": "small-close",
+      "run": "close",
+      "geometry": "small",
+      "width": 47,
+      "command": "lake exe pgl-memory-run close small 47 DIR",
+      "files": {
+        "close/ccs.bin": {
+          "bytes": 578656112,
+          "sha256": "34640bcb9096842ec9a618a62537619987d07ff50cc53311dcf51b7cc7d06ea4"
+        },
+        "close/close_small.json": {
+          "bytes": 1654,
+          "sha256": "f618d24bbea32df384b97e4552e9d640e085eb4c5cef32bb72271a143873ea55"
+        },
+        "close/next.bin": {
+          "bytes": 1088,
+          "sha256": "a1b692086f4f5a0814087b93033ddbfc6304a791f18afda782c3f50705fd9c4d"
+        },
+        "close/witness.bin": {
+          "bytes": 19803088,
+          "sha256": "02b294bc20feeb875d32bc6edd0f02fa5c4df9e973ba0b218d2b708761a17ef7"
+        }
+      }
+    },
+    {
+      "name": "small-segment-close",
+      "run": "segment-close",
+      "geometry": "small",
+      "width": 47,
+      "command": "lake exe pgl-memory-run segment-close small 47 DIR",
+      "files": {
+        "segment_close/ccs.bin": {
+          "bytes": 739334240,
+          "sha256": "d67c6f2de6adde615f3c4aefdcb54ea188b6c8d763432d51755805487a9e0063"
+        },
+        "segment_close/next.bin": {
+          "bytes": 1088,
+          "sha256": "969b14cf0fe48cc890485157327f8cbc396b2cae31c5a0e44d3b180e7876aed7"
+        },
+        "segment_close/segment_close_small.json": {
+          "bytes": 1801,
+          "sha256": "2ad7c3f3d8ed454600a3211e1abcd609092d8fa63a940ba5056368040c96ad29"
+        },
+        "segment_close/witness.bin": {
+          "bytes": 27156816,
+          "sha256": "fcf4e3a9132e5639da918dee1838840901ecfeef32019073ad8035de678315ae"
+        }
+      }
+    },
+    {
+      "name": "small-step",
+      "run": "step",
+      "geometry": "small",
+      "width": 47,
+      "steps": 1,
+      "command": "lake exe pgl-memory-run step small 47 DIR 1",
+      "files": {
+        "step/ccs.bin": {
+          "bytes": 286120760,
+          "sha256": "0bfc3140ce72cb9ac0ae55ff71afa58cae783574a5756db2a636aecf34038181"
+        },
+        "step/next.bin": {
+          "bytes": 1088,
+          "sha256": "bbdd26a54c9e8049a0a17fec1495f057e1c38f2660132b2639a1fbb6df1cb44e"
+        },
+        "step/step_small.json": {
+          "bytes": 2309,
+          "sha256": "aa64a91ac61945d5dcc73c7d27d37e471f38fdeae29a389efdbf4c73a34de6e0"
+        },
+        "step/witness.bin": {
+          "bytes": 8793952,
+          "sha256": "d7fe8dc6b2f44474e69e26bd6e1a998eb61f7131a1f71543d753c9f8a052502e"
         }
       }
     }

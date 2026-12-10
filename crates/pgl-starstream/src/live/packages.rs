@@ -1,4 +1,4 @@
-//! The verifier's local packages from Lean's lane and memory emitters.
+//! The verifier's local packages from Lean's lane emitter and `pgl-memory-run`.
 
 use std::{
     fs::File,
@@ -6,7 +6,7 @@ use std::{
     path::Path,
 };
 
-use protogalattice::{AppShape, LaneProtocol, LeanBlock, MemoryGeometry, Package, Span};
+use protogalattice::{AppShape, CloseWords, LaneProtocol, LeanBlock, MemoryGeometry, Package, RunWords, Span};
 use serde_json::Value;
 
 use super::LiveError;
@@ -47,17 +47,19 @@ pub(super) fn fprime(dir: &Path) -> Result<Package, LiveError> {
     Package::from_protocol_bytes(protocol, &bytes(dir, &meta, "ccs")?, &bytes(dir, &meta, "witness")?, number(&meta, "circuit_inputs")?).map_err(LiveError::Package)
 }
 
+/// A geometry's whole-run blocks from `pgl-memory-run`: the step block of `n` steps and the close
+/// block, for an application of `width` state words.
 pub(super) struct MemoryPackage {
-    pub block: LeanBlock,
+    pub step: LeanBlock,
+    pub close: LeanBlock,
     pub geometry: MemoryGeometry,
     pub n: usize,
     pub width: usize,
 }
 
-pub(super) fn memory(dir: &Path, name: &str) -> Result<MemoryPackage, LiveError> {
-    let meta = metadata(dir, &format!("memory_{name}.json"))?;
+fn geometry(meta: &Value) -> Result<MemoryGeometry, LiveError> {
     let g = |k| number(&meta["geometry"], k);
-    let geometry = MemoryGeometry {
+    Ok(MemoryGeometry {
         r: g("r")?,
         mu: g("mu")?,
         w_ts: g("w_ts")?,
@@ -65,17 +67,11 @@ pub(super) fn memory(dir: &Path, name: &str) -> Result<MemoryPackage, LiveError>
         b_scan: g("b_scan")?,
         n: g("n")?,
         s_max: g("s_max")?,
-    };
-    let layout = &meta["layout"];
-    let n = number(layout, "steps")?;
-    let app = AppShape {
-        width: number(layout, "app_width")?,
-        aux: number(layout, "app_aux")?,
-    };
-    if n == 0 || geometry.n == 0 || !geometry.n.is_multiple_of(n) || app.aux != 0 {
-        return Err(LiveError::Metadata("layout"));
-    }
-    let spans = meta["spans"]
+    })
+}
+
+fn spans(block: &Value) -> Result<Vec<(Span, usize)>, LiveError> {
+    block["spans"]
         .as_array()
         .ok_or(LiveError::Metadata("spans"))?
         .iter()
@@ -87,19 +83,39 @@ pub(super) fn memory(dir: &Path, name: &str) -> Result<MemoryPackage, LiveError>
             };
             Ok((span, number(r, "len")?))
         })
-        .collect::<Result<Vec<_>, _>>()?;
-    let block = LeanBlock::from_bytes(
-        &bytes(dir, &meta, "ccs")?,
-        &bytes(dir, &meta, "witness")?,
-        &bytes(dir, &meta, "next")?,
-        geometry.block_words(app, n),
-        &spans,
-    )
-    .map_err(LiveError::Package)?;
-    Ok(MemoryPackage {
-        block,
-        geometry,
-        n,
-        width: app.width,
-    })
+        .collect()
+}
+
+/// The block that `pgl-memory-run` wrote to `dir/kind/` as `kind_name.json`, with its schema,
+/// geometry and layout, on `words(geometry, layout)` words.
+fn block(dir: &Path, kind: &'static str, name: &str, words: impl FnOnce(&MemoryGeometry, &Value) -> Result<usize, LiveError>) -> Result<(LeanBlock, MemoryGeometry, Value), LiveError> {
+    let dir = dir.join(kind);
+    let meta = metadata(&dir, &format!("{kind}_{name}.json"))?;
+    if meta["schema"].as_str() != Some(&format!("pgl-vectors/memory_run/{kind}/v1")) {
+        return Err(LiveError::Metadata("schema"));
+    }
+    let geometry = geometry(&meta)?;
+    let layout = meta[kind]["layout"].clone();
+    let words = words(&geometry, &layout)?;
+    let block = LeanBlock::from_bytes(&bytes(&dir, &meta, "ccs")?, &bytes(&dir, &meta, "witness")?, &bytes(&dir, &meta, "next")?, words, &spans(&meta[kind])?).map_err(LiveError::Package)?;
+    Ok((block, geometry, layout))
+}
+
+/// The step and close blocks of `name` under `dir`, of one geometry and one application width. The
+/// application has no private words.
+pub(super) fn memory(dir: &Path, name: &str) -> Result<MemoryPackage, LiveError> {
+    let (mut n, mut width) = (0, 0);
+    let (step, geometry, _) = block(dir, "step", name, |g, layout| {
+        n = number(layout, "steps")?;
+        width = number(layout, "app_width")?;
+        if n == 0 || number(layout, "app_aux")? != 0 {
+            return Err(LiveError::Metadata("layout"));
+        }
+        Ok(RunWords::new(*g).chain_count(AppShape { width, aux: 0 }, n))
+    })?;
+    let (close, close_geometry, layout) = block(dir, "close", name, |g, _| Ok(CloseWords::new(*g).count(width)))?;
+    if close_geometry != geometry || number(&layout, "app_width")? != width {
+        return Err(LiveError::Metadata("layout"));
+    }
+    Ok(MemoryPackage { step, close, geometry, n, width })
 }

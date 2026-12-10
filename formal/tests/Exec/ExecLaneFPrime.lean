@@ -721,8 +721,8 @@ end ProtogaLattice.Tests.ExecLaneFPrime
 #audit_axioms ProtogaLattice.Exec.Circuit.CompactLane.witnessOf_step
 #audit_axioms ProtogaLattice.Exec.Circuit.CompactLane.zNext_eval
 #audit_axioms ProtogaLattice.Exec.Circuit.CompactLane.zi_eval
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.RowBinding.assignment
-#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.registered_ideal_of_checks
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.RegisteredLanes.RowBinding.assignment
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.registered_ideal_of_checks
 
 #audit_axioms ProtogaLattice.Tests.ExecLaneFPrime.lane_h22
 

@@ -15,8 +15,8 @@ Sources of the inputs, named beside each constant:
 * "Lean" is a definition or theorem in `formal/`, at 7cf9457 for kappa = 18 and at 56ecb8e for
   kappa = 16 (DR-031). This script reimplements the size formulas it cites and asserts Lean's
   values for them.
-* "Lean census" is `formal/scripts/memory_census.lean`, which counts DR-029's memory block by kind
-  of column from Lean's own row and word lists (`Rows.memoryRows`, `Words.memoryCount`).
+* "Lean census" is `formal/scripts/memory_census.lean` at f109ae0, which counts DR-029's memory
+  block by kind of column from Lean's own row and word lists (`Rows.memoryRows`, `Words.memoryCount`).
 * "H0" is the hybrid encoding's kernel bench of 2026-11-20, a throwaway crate on b1e5b00's pgl-arith
   that is not committed. Its numbers are all-core medians of 7 reps of set c, on the owner's Mac mini,
   an Apple M5 Pro, at 18 threads with DIT on, at 1-minute load 2.5 to 4.1 with the Lima VM at 1 to 2 cores (one

@@ -1214,7 +1214,7 @@ index edc471a..5da34ce 100644
 
  [dependencies]
 diff --git a/starstream-interleaving-prover/src/batch/proving.rs b/starstream-interleaving-prover/src/batch/proving.rs
-index a1e9eea..bb6a00f 100644
+index a1e9eea..e3433f6 100644
 --- a/starstream-interleaving-prover/src/batch/proving.rs
 +++ b/starstream-interleaving-prover/src/batch/proving.rs
 @@ -22,6 +22,9 @@ pub enum ProvingError {
@@ -1227,7 +1227,7 @@ index a1e9eea..bb6a00f 100644
      #[error(transparent)]
      Verification(#[from] nebula::VerifyError),
      #[error(transparent)]
-@@ -403,6 +406,99 @@ pub fn method_dictionary(trace: &Trace) -> Vec<MethodHash> {
+@@ -403,6 +406,95 @@ pub fn method_dictionary(trace: &Trace) -> Vec<MethodHash> {
      crate::step::method_table(trace)
  }
 
@@ -1296,7 +1296,7 @@ index a1e9eea..bb6a00f 100644
 +    ) -> Result<
 +        (
 +            nebula::Program,
-+            Vec<Vec<nebula::live::Step>>,
++            Vec<nebula::live::Step>,
 +            nebula::live::Statement,
 +        ),
 +        ProvingError,
@@ -1311,23 +1311,19 @@ index a1e9eea..bb6a00f 100644
 +            super::Roots::Expected(Some(roots)),
 +        )?;
 +        let mut run = nebula::live::Run::new(self.app.clone(), &program, self.initial_words());
-+        let segments = packed
-+            .rows
-+            .chunks(geometry.n * self.batch.size)
-+            .map(|segment| {
-+                run.segment(&step_inputs(&self.batch, segment)?)
-+                    .map_err(Into::into)
-+            })
-+            .collect::<Result<_, ProvingError>>()?;
++        let mut steps = Vec::with_capacity(packed.rows.len() / self.batch.size);
++        for rows in packed.rows.chunks(geometry.n * self.batch.size) {
++            steps.extend(run.segment(&step_inputs(&self.batch, rows)?)?);
++        }
 +        let statement = run.statement();
-+        Ok((program, segments, statement))
++        Ok((program, steps, statement))
 +    }
 +}
 +
  impl InterleavingProofContext {
      pub fn new(config: ProofConfig) -> Result<Self, ProvingError> {
          let batch = Batch::new(config.batch_size)?;
-@@ -448,16 +544,14 @@ impl InterleavingProofContext {
+@@ -448,16 +540,14 @@ impl InterleavingProofContext {
          statement: &TransactionStatement,
          roots: super::Roots<'_>,
      ) -> Result<InterleavingProof, ProvingError> {
@@ -1693,7 +1689,7 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..7fd2502
+index 0000000..c051bbf
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
 @@ -0,0 +1,1028 @@
@@ -1975,7 +1971,7 @@ index 0000000..7fd2502
 +    let automatic = proof.automatic_geometry();
 +    if let Some(g) = automatic {
 +        eprintln!(
-+            "PGL_AUTOMATIC pass={pass} rom_bits={} ram_bits={} slots={} max_segments={} sizing_ns={}",
++            "PGL_AUTOMATIC pass={pass} rom_bits={} ram_bits={} slots={} max_steps={} sizing_ns={}",
 +            g.r,
 +            g.mu,
 +            g.b_ops,
@@ -1993,13 +1989,11 @@ index 0000000..7fd2502
 +            "expected one joint proof"
 +        );
 +        for run in 0..3 {
-+            for field in [0, 1] {
-+                let range = cbor_item(&transaction.proof, &[4, 2, run, field])?;
-+                ensure!(
-+                    minicbor::decode::<u64>(&transaction.proof[range])? == 1,
-+                    "run {run} did not use one step and one segment"
-+                );
-+            }
++            let range = cbor_item(&transaction.proof, &[4, 2, run, 0])?;
++            ensure!(
++                minicbor::decode::<u32>(&transaction.proof[range])? == 1,
++                "run {run} did not use one IVC step"
++            );
 +        }
 +        if pass == "cold" {
 +            reject_changed_joint_claims(prover, &decoded, fixture, automatic.is_some()).await?;
@@ -2237,7 +2231,7 @@ index 0000000..7fd2502
 +    automatic: bool,
 +) -> anyhow::Result<()> {
 +    let wire = &transaction.proof;
-+    let endpoint = cbor_item(wire, &[4, 2, 1, 3, 0])?;
++    let endpoint = cbor_item(wire, &[4, 2, 1, 2, 0])?;
 +    let changed_word = minicbor::decode::<u64>(&wire[endpoint.clone()])? ^ 1;
 +    let mut cases = vec![
 +        (endpoint, minicbor::to_vec(changed_word)?),
@@ -2320,7 +2314,7 @@ index 0000000..7fd2502
 +        std::fs::write(directory.join("submitted-proof.cbor"), &decoded.proof)?;
 +    }
 +    eprintln!(
-+        "PIECEWISE_FORMAT version=1 ledger_bytes={} sha256={:x}",
++        "PIECEWISE_FORMAT version=2 ledger_bytes={} sha256={:x}",
 +        wire.len(),
 +        Sha256::digest(&wire)
 +    );
@@ -2367,6 +2361,8 @@ index 0000000..7fd2502
 +        minicbor::decode::<u32>(&proof_field[interleaving_steps.clone()])? == 1,
 +        "fixture must have one fresh interleaving step"
 +    );
++    let interleaving_ts = cbor_item(proof_field, &[4, 1, 2, 2, 4])?;
++    let later_ts = minicbor::decode::<u64>(&proof_field[interleaving_ts.clone()])? + 1;
 +    let cases = [
 +        (
 +            "changed boundary",
@@ -2406,7 +2402,7 @@ index 0000000..7fd2502
 +        (
 +            "unknown version",
 +            cbor_item(proof_field, &[4, 0])?,
-+            minicbor::to_vec(2u8)?,
++            minicbor::to_vec(3u8)?,
 +        ),
 +        (
 +            "multi-step interleaving",
@@ -2414,9 +2410,9 @@ index 0000000..7fd2502
 +            minicbor::to_vec(2u32)?,
 +        ),
 +        (
-+            "extra interleaving segment",
-+            cbor_item(proof_field, &[4, 1, 2, 2, 1])?,
-+            minicbor::to_vec(2u64)?,
++            "later interleaving final timestamp",
++            interleaving_ts,
++            minicbor::to_vec(later_ts)?,
 +        ),
 +        (
 +            "noncanonical midpoint",
@@ -2923,10 +2919,10 @@ index 41f2b8d..52e1664 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..5ba3876
+index 0000000..128f211
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1329 @@
+@@ -0,0 +1,1286 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -2939,8 +2935,7 @@ index 0000000..5ba3876
 +    SetupTimings, VerifyTimings, WasmPackage,
 +};
 +use pgl_starstream::{
-+    Coroutine, Form, Fq, MemoryGeometry, MemoryPlan, OpSlot, R1csRow, ScanSlot, Segment, Statement,
-+    StepTrace,
++    Coroutine, Form, Fq, MemoryGeometry, MemoryPlan, OpSlot, R1csRow, Run, Statement,
 +};
 +use starstream_interleaving_prover::proving::LiveInterleaving;
 +
@@ -3011,8 +3006,8 @@ index 0000000..5ba3876
 +struct ProverCache {
 +    prepared_key_bytes: usize,
 +    context: CreateContext,
-+    wasm: BTreeMap<CircuitProfile, Segment>,
-+    interleaving: Segment,
++    wasm: BTreeMap<CircuitProfile, Run>,
++    interleaving: Run,
 +}
 +
 +#[derive(Clone)]
@@ -3080,11 +3075,7 @@ index 0000000..5ba3876
 +            "expected two WASM runs and one interleaving run"
 +        );
 +        ensure!(
-+            self.proof
-+                .runs
-+                .iter()
-+                .map(|r| (r.steps, r.segments))
-+                .eq([(2, 1), (2, 1), (1, 1)]),
++            self.proof.runs.iter().map(|r| r.steps).eq([2, 2, 1]),
 +            "invalid linked create run lengths"
 +        );
 +        Ok(())
@@ -3143,15 +3134,15 @@ index 0000000..5ba3876
 +    #[n(0)]
 +    steps: u32,
 +    #[n(1)]
-+    segments: u64,
-+    #[n(2)]
 +    z0: [u64; 4],
-+    #[n(3)]
++    #[n(2)]
 +    zn: [u64; 4],
-+    #[n(4)]
++    #[n(3)]
 +    final_state: Vec<u64>,
++    #[n(4)]
++    final_ts: u64,
 +    #[n(5)]
-+    final_words: Vec<u64>,
++    final_root: [u64; 4],
 +}
 +
 +impl PglProof {
@@ -3210,11 +3201,11 @@ index 0000000..5ba3876
 +    fn from(run: &RunClaim) -> Self {
 +        Self {
 +            steps: run.steps,
-+            segments: run.segments,
 +            z0: run.z0.map(Fq::get),
 +            zn: run.zn.map(Fq::get),
 +            final_state: run.final_state.iter().copied().map(Fq::get).collect(),
-+            final_words: run.final_words.iter().copied().map(Fq::get).collect(),
++            final_ts: run.final_ts.get(),
++            final_root: run.final_root.map(Fq::get),
 +        }
 +    }
 +}
@@ -3229,8 +3220,7 @@ index 0000000..5ba3876
 +            );
 +            for run in &self.runs[..self.headers.len()] {
 +                ensure!(
-+                    (1..=g.s_max as u64).contains(&run.segments)
-+                        && u64::from(run.steps) == run.segments,
++                    (1..=g.s_max as u64).contains(&u64::from(run.steps)),
 +                    "invalid automatic run length"
 +                );
 +            }
@@ -3252,13 +3242,12 @@ index 0000000..5ba3876
 +            .map(|run| {
 +                Ok(RunClaim {
 +                    steps: run.steps,
-+                    segments: run.segments,
 +                    z0: words(run.z0.to_vec())?.try_into().unwrap(),
 +                    zn: words(run.zn.to_vec())?.try_into().unwrap(),
 +                    final_state: words(run.final_state)?,
-+                    final_words: words(run.final_words)?
-+                        .try_into()
-+                        .map_err(|_| wasmtime::format_err!("wrong PGL carry width"))?,
++                    final_ts: Fq::from_canonical(run.final_ts)
++                        .context("noncanonical PGL final timestamp")?,
++                    final_root: words(run.final_root.to_vec())?.try_into().unwrap(),
 +                })
 +            })
 +            .collect::<wasmtime::Result<_>>()?;
@@ -3419,9 +3408,14 @@ index 0000000..5ba3876
 +            std::collections::btree_map::Entry::Vacant(entry) => entry.insert(size.application()?),
 +        };
 +        let name = fixed_name(size);
-+        let width = nebula::Application::width(app);
-+        let key = format!("v1-{name}-w{width}");
-+        let package = config.emit(&key, name, width, &[1], prover)?;
++        let width = nebula::Application::width(app).to_string();
++        let key = format!("run-v1-{name}-w{width}");
++        let command = |kind: &str| vec![kind.to_owned(), name.to_owned(), width.clone()];
++        let commands = [
++            (command("step"), vec!["1".to_owned()]),
++            (command("close"), vec![]),
++        ];
++        let package = config.emit(&key, &commands, prover)?;
 +        config.fixed.insert(size, package);
 +        Ok(())
 +    }
@@ -3595,9 +3589,9 @@ index 0000000..5ba3876
 +                &interleaving,
 +            )
 +            .map_err(pgl_error)?;
-+            for segment in wasm.values_mut().chain([&mut interleaving]) {
-+                segment.rows = Vec::new();
-+                segment.declared_boolean = Vec::new();
++            for template in wasm.values_mut().chain([&mut interleaving]) {
++                template.rows = Vec::new();
++                template.declared_boolean = Vec::new();
 +            }
 +            let mut context = circuits.into_prover().map_err(pgl_error)?;
 +            let prepared_key_bytes = context.prepare_commitment_key(self.commitment_key_budget);
@@ -3623,21 +3617,21 @@ index 0000000..5ba3876
 +            let app = self.application(profile)?;
 +            let custom_program = automatic.map(|_| app.program(&input.preload)).transpose()?;
 +            let program = custom_program.as_ref().unwrap_or(&input.program);
-+            let mut run = capture::Run::new(app.clone(), program, input.initial);
-+            let steps = if let Some(shape) = automatic {
-+                input
-+                    .trace
-+                    .chunks(shape.rows().get())
-+                    .map(|part| {
-+                        Ok(run.segment(&neo_wasm::nebula::step_inputs(part, 1, shape.rows())?)?)
-+                    })
-+                    .collect::<wasmtime::Result<Vec<_>>>()?
++            let mut capture = capture::Run::new(app.clone(), program, input.initial);
++            let mut steps = Vec::with_capacity(input.trace.len());
++            if let Some(shape) = automatic {
++                for part in input.trace.chunks(shape.rows().get()) {
++                    steps.extend(capture.segment(&neo_wasm::nebula::step_inputs(
++                        part,
++                        1,
++                        shape.rows(),
++                    )?)?);
++                }
 +            } else {
-+                input
-+                    .segments()?
-+                    .map(|segment| Ok(run.segment(&segment?)?))
-+                    .collect::<wasmtime::Result<Vec<_>>>()?
-+            };
++                for part in input.segments()? {
++                    steps.extend(capture.segment(&part?)?);
++                }
++            }
 +            let packed = coroutine.encoded();
 +            let header = WasmHeader {
 +                coroutine: packed,
@@ -3649,12 +3643,12 @@ index 0000000..5ba3876
 +                header,
 +                (
 +                    Coroutine::from_packed(packed),
-+                    segments(
++                    whole_run(
 +                        &wasm_templates[&profile],
 +                        &profile.geometry()?,
 +                        program,
 +                        steps,
-+                        run.statement(),
++                        capture.statement(),
 +                    )?,
 +                ),
 +            ))
@@ -3666,7 +3660,7 @@ index 0000000..5ba3876
 +        let prepare_interleaving = || -> wasmtime::Result<_> {
 +            let (program, steps, statement) =
 +                interleaving_app.prepare(&transaction.trace, &transaction.statement, &roots)?;
-+            segments(
++            whole_run(
 +                il_template,
 +                &interleaving_app.geometry(),
 +                &program,
@@ -3675,7 +3669,7 @@ index 0000000..5ba3876
 +            )
 +        };
 +        let (wasm, interleaving) =
-+            if inputs.len() == 2 && std::env::var_os("PGL_PARALLEL_SEGMENTS").is_some() {
++            if inputs.len() == 2 && std::env::var_os("PGL_PARALLEL_RUNS").is_some() {
 +                let (wasm, il) = rayon::join(
 +                    || {
 +                        inputs
@@ -3819,8 +3813,7 @@ index 0000000..5ba3876
 +            );
 +            for run in &proof.proof.runs[..sizes.len()] {
 +                ensure!(
-+                    (1..=g.s_max as u64).contains(&run.segments)
-+                        && u64::from(run.steps) == run.segments,
++                    (1..=g.s_max as u64).contains(&u64::from(run.steps)),
 +                    "wrong automatic run length"
 +                );
 +            }
@@ -3918,7 +3911,7 @@ index 0000000..5ba3876
 +    fn templates(
 +        &self,
 +        sizes: &BTreeSet<CircuitProfile>,
-+    ) -> wasmtime::Result<(BTreeMap<CircuitProfile, Segment>, Segment)> {
++    ) -> wasmtime::Result<(BTreeMap<CircuitProfile, Run>, Run)> {
 +        let columns = WasmApplication::columns();
 +        let wasm = sizes
 +            .iter()
@@ -3938,7 +3931,7 @@ index 0000000..5ba3876
 +
 +    fn wasm_packages<'a>(
 +        &'a self,
-+        templates: &'a BTreeMap<CircuitProfile, Segment>,
++        templates: &'a BTreeMap<CircuitProfile, Run>,
 +    ) -> Vec<WasmPackage<'a>> {
 +        templates
 +            .iter()
@@ -4043,7 +4036,7 @@ index 0000000..5ba3876
 +    })
 +}
 +
-+fn template(g: &nebula::Geometry, circuit: capture::Circuit) -> wasmtime::Result<Segment> {
++fn template(g: &nebula::Geometry, circuit: capture::Circuit) -> wasmtime::Result<Run> {
 +    let width = |range: std::ops::Range<usize>| -> wasmtime::Result<std::ops::Range<u32>> {
 +        Ok(u32::try_from(range.start)?..u32::try_from(range.end)?)
 +    };
@@ -4074,14 +4067,8 @@ index 0000000..5ba3876
 +            })
 +        })
 +        .collect::<wasmtime::Result<Vec<_>>>()?;
-+    Ok(Segment {
++    Ok(Run {
 +        name: String::new(),
-+        index: 0,
-+        segments: 0,
-+        carry_in: vec![],
-+        carry_out: vec![],
-+        state_in: [Fq::ZERO; 4],
-+        state_out: [Fq::ZERO; 4],
 +        circuit_rows: rows.len(),
 +        variables: circuit.variables,
 +        rows,
@@ -4095,104 +4082,70 @@ index 0000000..5ba3876
 +        geometry: geometry(g),
 +        op_words: circuit.op_words,
 +        op_fields: circuit.op_fields,
-+        trace: vec![],
++        ops: vec![],
 +        rom: vec![],
 +        ram: vec![],
 +        statement: Statement {
 +            steps: 0,
-+            segments: 0,
 +            final_ts: 0,
 +            final_root: [Fq::ZERO; 4],
 +        },
 +    })
 +}
 +
-+fn segments(
-+    template: &Segment,
++/// The captured steps of one run, in order, as one PGL whole run (DR-037).
++fn whole_run(
++    template: &Run,
 +    g: &nebula::Geometry,
 +    program: &nebula::Program,
-+    source: Vec<Vec<capture::Step>>,
++    source: Vec<capture::Step>,
 +    statement: capture::Statement,
-+) -> wasmtime::Result<Vec<Segment>> {
++) -> wasmtime::Result<Run> {
 +    let (rom, ram) = capture::program_images(program);
-+    let statement = Statement {
-+        steps: statement.steps,
-+        segments: statement.segments,
-+        final_ts: statement.final_ts,
-+        final_root: statement.final_root.map(|word| fq(word.as_canonical_u64())),
-+    };
-+    let segments = source.len();
-+    source
++    let (steps, ops) = source
 +        .into_iter()
-+        .enumerate()
-+        .map(|(index, steps)| {
-+            let first = steps.first().context("empty captured segment")?;
-+            let last = steps.last().expect("first present");
-+            let carry_in = coefficients(first.carry_in.clone());
-+            let carry_out = coefficients(last.carry_out.clone());
-+            let state_in = first.state_in.map(|word| fq(word.as_canonical_u64()));
-+            let state_out = last.state_out.map(|word| fq(word.as_canonical_u64()));
-+            let (steps, trace) = steps
-+                .into_iter()
-+                .map(|step| {
-+                    (
-+                        coefficients(step.values),
-+                        StepTrace {
-+                            ops: step
-+                                .ops
-+                                .into_iter()
-+                                .map(|[pad, write, ram, addr, vr, vw, rt, _]| OpSlot {
-+                                    pad: pad == 1,
-+                                    is_write: write == 1,
-+                                    is_ram: ram == 1,
-+                                    addr,
-+                                    vr,
-+                                    vw,
-+                                    rt,
-+                                })
-+                                .collect(),
-+                            initial: step
-+                                .initial
-+                                .into_iter()
-+                                .map(|[value, stamp]| ScanSlot { value, stamp })
-+                                .collect(),
-+                            final_: step
-+                                .final_
-+                                .into_iter()
-+                                .map(|[value, stamp]| ScanSlot { value, stamp })
-+                                .collect(),
-+                        },
-+                    )
-+                })
-+                .unzip();
-+            Ok(Segment {
-+                name: String::new(),
-+                index,
-+                segments,
-+                carry_in,
-+                carry_out,
-+                state_in,
-+                state_out,
-+                circuit_rows: template.circuit_rows,
-+                variables: template.variables,
-+                rows: vec![],
-+                app_in: template.app_in.clone(),
-+                app_out: template.app_out.clone(),
-+                app_aux: template.app_aux.clone(),
-+                op_slots: template.op_slots.clone(),
-+                state: template.state.clone(),
-+                declared_boolean: vec![],
-+                steps,
-+                geometry: geometry(g),
-+                op_words: template.op_words,
-+                op_fields: template.op_fields,
-+                trace,
-+                rom: rom.to_vec(),
-+                ram: ram.to_vec(),
-+                statement: statement.clone(),
-+            })
++        .map(|step| {
++            (
++                coefficients(step.values),
++                step.ops
++                    .into_iter()
++                    .map(|[pad, write, ram, addr, vr, vw, rt, _]| OpSlot {
++                        pad: pad == 1,
++                        is_write: write == 1,
++                        is_ram: ram == 1,
++                        addr,
++                        vr,
++                        vw,
++                        rt,
++                    })
++                    .collect(),
++            )
 +        })
-+        .collect()
++        .unzip();
++    Ok(Run {
++        name: String::new(),
++        circuit_rows: template.circuit_rows,
++        variables: template.variables,
++        rows: vec![],
++        app_in: template.app_in.clone(),
++        app_out: template.app_out.clone(),
++        app_aux: template.app_aux.clone(),
++        op_slots: template.op_slots.clone(),
++        state: template.state.clone(),
++        declared_boolean: vec![],
++        steps,
++        geometry: geometry(g),
++        op_words: template.op_words,
++        op_fields: template.op_fields,
++        ops,
++        rom: rom.to_vec(),
++        ram: ram.to_vec(),
++        statement: Statement {
++            steps: statement.steps,
++            final_ts: statement.final_ts,
++            final_root: statement.final_root.map(|word| fq(word.as_canonical_u64())),
++        },
++    })
 +}
 +
 +fn wasm_roots(headers: &[WasmHeader], runs: &[RunClaim]) -> wasmtime::Result<TraceCommitments> {
@@ -4258,10 +4211,10 @@ index 0000000..5ba3876
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/automatic.rs b/starstream-proving-runtime/src/prove/pgl/automatic.rs
 new file mode 100644
-index 0000000..529d89e
+index 0000000..cc0a732
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/automatic.rs
-@@ -0,0 +1,471 @@
+@@ -0,0 +1,472 @@
 +use super::*;
 +use neo_wasm::nebula::WasmLimits;
 +use std::num::NonZeroUsize;
@@ -4382,17 +4335,17 @@ index 0000000..529d89e
 +    #[n(1)]
 +    rows: u16,
 +    #[n(2)]
-+    segments: u8,
++    steps: u8,
 +}
 +
 +impl Shape {
 +    pub fn select(widths: Widths, max_trace: usize) -> Option<Self> {
 +        let rows = NonZeroUsize::new(max_trace.min(WasmSize::Small.rows().get()))?.get();
-+        let segments = max_trace.div_ceil(rows);
++        let steps = max_trace.div_ceil(rows);
 +        let shape = Self {
 +            widths: widths.0,
 +            rows: rows.try_into().ok()?,
-+            segments: segments.try_into().ok()?,
++            steps: steps.try_into().ok()?,
 +        };
 +        shape.geometry().ok()?;
 +        Some(shape)
@@ -4409,11 +4362,11 @@ index 0000000..529d89e
 +            "automatic widths exceed largest supported WASM envelope"
 +        );
 +        let rows = usize::from(self.rows);
-+        let segments = usize::from(self.segments);
++        let steps = usize::from(self.steps);
 +        static CAP: std::sync::OnceLock<nebula::Geometry> = std::sync::OnceLock::new();
 +        let cap = CAP.get_or_init(|| WasmSize::Small.geometry());
 +        ensure!(
-+            (1..=WasmSize::Small.rows().get()).contains(&rows) && (1..=64).contains(&segments),
++            (1..=WasmSize::Small.rows().get()).contains(&rows) && (1..=64).contains(&steps),
 +            "automatic trace dimensions exceed the supported range"
 +        );
 +        let (_, used) = limits.regions()?;
@@ -4427,7 +4380,7 @@ index 0000000..529d89e
 +            mu,
 +            rows * (cap.b_ops / WasmSize::Small.rows().get()),
 +            1,
-+            segments,
++            steps,
 +        )
 +        .context("invalid automatic Nebula geometry")?;
 +        // ProtogaLattice.Protocols.Memory.Geometry.FitsWord
@@ -4524,24 +4477,27 @@ index 0000000..529d89e
 +        width: usize,
 +        generate: bool,
 +    ) -> wasmtime::Result<PackageDirectory> {
++        let parameters = [g.r, g.mu, usize::from(shape.rows), g.n, g.s_max];
 +        self.emit(
 +            &format!(
-+                "v1-w{width}-r{}-m{}-rows{}-s{}",
++                "run-v1-w{width}-r{}-m{}-rows{}-s{}",
 +                g.r, g.mu, shape.rows, g.s_max
 +            ),
-+            "automatic",
-+            width,
-+            &[g.r, g.mu, usize::from(shape.rows), g.n, g.s_max],
++            &[(
++                vec!["automatic".to_owned(), width.to_string()],
++                parameters.map(|p| p.to_string()).to_vec(),
++            )],
 +            generate,
 +        )
 +    }
 +
++    /// Run `pgl-memory-run` once a command, each command's arguments around the package
++    /// directory, as `step NAME WIDTH DIR STEPS`, `close NAME WIDTH DIR` or
++    /// `automatic WIDTH DIR R MU ROWS N S_MAX`.
 +    pub fn emit(
 +        &self,
 +        key: &str,
-+        profile: &str,
-+        width: usize,
-+        parameters: &[usize],
++        commands: &[(Vec<String>, Vec<String>)],
 +        persist: bool,
 +    ) -> wasmtime::Result<PackageDirectory> {
 +        let dir = self.cache.join(key);
@@ -4559,22 +4515,20 @@ index 0000000..529d89e
 +        } else {
 +            tempfile::tempdir()?
 +        };
-+        let status = std::process::Command::new(&self.emitter)
-+            .arg(profile)
-+            .arg(width.to_string())
-+            .arg(staging.path())
-+            .args(parameters.iter().map(usize::to_string))
-+            .status()
-+            .with_context(|| {
-+                format!(
-+                    "running trusted memory package emitter {}",
-+                    self.emitter.display()
-+                )
-+            })?;
-+        ensure!(
-+            status.success(),
-+            "automatic memory package emitter failed: {status}"
-+        );
++        for (before, after) in commands {
++            let status = std::process::Command::new(&self.emitter)
++                .args(before)
++                .arg(staging.path())
++                .args(after)
++                .status()
++                .with_context(|| {
++                    format!(
++                        "running trusted memory package emitter {}",
++                        self.emitter.display()
++                    )
++                })?;
++            ensure!(status.success(), "memory package emitter failed: {status}");
++        }
 +        let mut package = PackageDirectory::Temporary {
 +            staging,
 +            destination: dir,
@@ -4612,7 +4566,7 @@ index 0000000..529d89e
 +        assert_eq!(g.b_ops, 19 * 8);
 +        assert!(g.rom_size() < WasmSize::Small.geometry().rom_size());
 +        assert!(g.ram_size() < WasmSize::Small.geometry().ram_size());
-+        assert_eq!(Shape::select(widths, 513).unwrap().segments, 2);
++        assert_eq!(Shape::select(widths, 513).unwrap().steps, 2);
 +    }
 +
 +    #[test]
@@ -4620,18 +4574,18 @@ index 0000000..529d89e
 +        let shape = Shape {
 +            widths: [255; 11],
 +            rows: 1,
-+            segments: 1,
++            steps: 1,
 +        };
 +        assert!(shape.geometry().is_err());
 +        let shape = Shape {
 +            widths: [0; 11],
 +            rows: u16::MAX,
-+            segments: 1,
++            steps: 1,
 +        };
 +        assert!(shape.geometry().is_err());
 +        let shape = Shape {
 +            rows: 1,
-+            segments: 65,
++            steps: 65,
 +            ..shape
 +        };
 +        assert!(shape.geometry().is_err());
@@ -4652,7 +4606,7 @@ index 0000000..529d89e
 +        let g = one.geometry().unwrap();
 +        let directory = root
 +            .path()
-+            .join(format!("v1-w47-r{}-m{}-rows1-s1", g.r, g.mu));
++            .join(format!("run-v1-w47-r{}-m{}-rows1-s1", g.r, g.mu));
 +        std::fs::create_dir(&directory).unwrap();
 +        assert_eq!(
 +            config.directory(one, &g, 47, false).unwrap().path(),
@@ -4674,7 +4628,7 @@ index 0000000..529d89e
 +        let cache = tempfile::tempdir().unwrap();
 +        let staging = tempfile::tempdir().unwrap();
 +        std::fs::write(staging.path().join("ccs.bin"), b"verified package").unwrap();
-+        let destination = cache.path().join("packages").join("v1-small-w47");
++        let destination = cache.path().join("packages").join("run-v1-small-w47");
 +        let mut package = PackageDirectory::Temporary {
 +            staging,
 +            destination: destination.clone(),
@@ -4712,7 +4666,7 @@ index 0000000..529d89e
 +            WasmSize::Small,
 +            PackageDirectory::Temporary {
 +                staging: temporary,
-+                destination: root.path().join("first").join("v1-small-w47"),
++                destination: root.path().join("first").join("run-v1-small-w47"),
 +            },
 +        );
 +        runtime

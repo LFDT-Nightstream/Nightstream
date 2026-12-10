@@ -12,7 +12,7 @@ Contract storage and the meaning of the public output values are external to thi
 
 namespace ProtogaLattice.Exec.IVC.PieceMetadata
 
-open PieceWire PieceInner
+open PieceWire RunWire PieceInner
 
 structure Output where
   utxo : UInt32
@@ -126,7 +126,7 @@ theorem expected_consumes {q : ℕ} {skip : Skip} {expected : Metadata} {bs : By
     (e : ExpectedEnvelope q skip expected bs) :
     ∃ outer b0 b1 piece b2 b3 b4 b5 b6,
       readArray bs = some (outer, b0) ∧ readMetadata b0 = some (expected, b1) ∧
-      readArray b1 = some (piece, b2) ∧ readUInt b2 = some (1, b3) ∧
+      readArray b1 = some (piece, b2) ∧ readUInt b2 = some (2, b3) ∧
       readInner q skip b3 = some (e.envelope.inner, b4) ∧
       readMidpoints q b4 = some ((e.envelope.midpoint0, e.envelope.midpoint1), b5) ∧
       finishArray skip piece 3 b5 = some b6 ∧ finishArray skip outer 5 b6 = some [] := by

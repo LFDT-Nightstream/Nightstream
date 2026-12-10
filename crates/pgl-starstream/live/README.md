@@ -1,6 +1,6 @@
 # Prove a Starstream create from its live trace
 
-The Starstream ledger can pass a captured create directly to ProtogaLattice. The adapter uses the coordinator, UTXO and interleaving runs from one transaction. It builds the selected WASM and interleaving circuits from trusted application definitions and reuses their setup across transactions. The verifier rebuilds the WASM programs, initial states and public statement from the ledger. Both backends use the interleaving method dictionary carried in the proof. The Small profile fits each of the two WASM runs in one segment. ProtogaLattice compresses those runs and the interleaving run into one joint proof.
+The Starstream ledger can pass a captured create directly to ProtogaLattice. The adapter uses the coordinator, UTXO and interleaving runs from one transaction. It builds the selected WASM and interleaving circuits from trusted application definitions and reuses their setup across transactions. The verifier rebuilds the WASM programs, initial states and public statement from the ledger. Both backends use the interleaving method dictionary carried in the proof. ProtogaLattice checks each run's memory as one whole run ([DR-037](../../../paper/decisions/DR-037-whole-run-memory.md)): a step run, then a one-step close run. It compresses the six IVC runs of a create into one joint proof.
 
 ## Build the integration
 
@@ -17,23 +17,25 @@ The adapter pins SuperNeo to `730c07e9b15a3598a651f6dd54f21f1b6101a76c`. From th
 git -C Starstream apply ../ProtogaLattice/crates/pgl-starstream/live/starstream-live.patch
 ```
 
-The compact lane package ships with ProtogaLattice. Both modes use the interleaving memory package. The runner sizes the WASM circuit automatically by default and generates that package itself. The fixed Small benchmark, selected with `--profile small`, also uses the Small WASM memory package. Generate them from the parent directory.
+The compact lane package ships with ProtogaLattice. Both modes use the interleaving memory package. The runner sizes the WASM circuit automatically by default and generates that package itself. The fixed Small benchmark, selected with `--profile small`, also uses the Small WASM memory package. Each package holds a step block and a close block. Generate them from the parent directory.
 
 ```sh
 export PGL_LIVE_FPRIME="$PWD/ProtogaLattice/vectors/lane_package_v2"
 export PGL_LIVE_SMALL="$PWD/live-packages/small"
 export PGL_LIVE_INTERLEAVING="$PWD/live-packages/interleaving"
-(cd ProtogaLattice/formal && lake exe pgl-memory-package small 47 "$PGL_LIVE_SMALL" 1)
-(cd ProtogaLattice/formal && lake exe pgl-memory-package interleaving 32 "$PGL_LIVE_INTERLEAVING")
+(cd ProtogaLattice/formal && lake exe pgl-memory-run step small 47 "$PGL_LIVE_SMALL" 1)
+(cd ProtogaLattice/formal && lake exe pgl-memory-run close small 47 "$PGL_LIVE_SMALL")
+(cd ProtogaLattice/formal && lake exe pgl-memory-run step interleaving 32 "$PGL_LIVE_INTERLEAVING" 8)
+(cd ProtogaLattice/formal && lake exe pgl-memory-run close interleaving 32 "$PGL_LIVE_INTERLEAVING")
 ```
 
-Small has room for 128 entries in the WASM program’s host event table. Each WASM step holds 512 trace rows. Small uses one step per segment and admits up to 19 segments, or 9,728 trace rows per WASM run. Each WASM run in this create uses one segment and one IVC step. Both backends capture a fresh transaction for each measured proof. The package hashes are in [the circuit manifest](../../../vectors/memory_package/blocks.json).
+Small has room for 128 entries in the WASM program’s host event table. Each WASM step holds 512 trace rows. Small's step block holds one step, and a Small run admits up to 19 steps, or 9,728 trace rows per WASM run. Each WASM run in this create is one step. The interleaving's step block holds eight steps. Both backends capture a fresh transaction for each measured proof. The package hashes are in [the circuit manifest](../../../vectors/memory_package/blocks.json), under the `-step` and `-close` records.
 
-Small retains its existing wire tag. Provers and verifiers must use matching circuit packages and SuperNeo parameters. Keep the matching software and package when verifying proofs produced with the previous Small geometry.
+Small and automatic proofs keep their wire tags, but each run's claim changed with the whole run. Provers and verifiers must use matching software, circuit packages and SuperNeo parameters. Keep the matching software and package to verify proofs made before the switch.
 
 ## Automatic WASM memory sizing
 
-By default the runner sizes the WASM circuit from the program preloads and the active memory accesses of the captured transaction. Pass `--profile small` for the fixed Small circuit. Build the trusted package emitter once with `lake build pgl-memory-package` in `formal/`. Set `PGL_LIVE_FPRIME` and `PGL_LIVE_INTERLEAVING` as above. Automatic can generate its own WASM packages.
+By default the runner sizes the WASM circuit from the program preloads and the active memory accesses of the captured transaction. Pass `--profile small` for the fixed Small circuit. Build the trusted package emitter once with `lake build pgl-memory-run` in `formal/`. Set `PGL_LIVE_FPRIME` and `PGL_LIVE_INTERLEAVING` as above. Automatic can generate its own WASM packages.
 
 ```sh
 python3 crates/pgl-starstream/live/compare.py /tmp/create-auto
@@ -50,7 +52,7 @@ prover.configure_wasm_packages(cache, emitter);
 prover.set_wasm_profile(WasmProfile::Automatic)?;
 ```
 
-Use `prover.set_wasm_profile(WasmProfile::Small)?` to switch the same prover to Small. A named profile must fit every captured WASM run. The default, `WasmProfile::Smallest`, selects the smallest fitting named circuit for each run. With `WasmProfile::Automatic`, both WASM runs share one set of region widths, large enough for both programs and their accesses. The longer trace determines the row capacity up to 512 rows per step. Each specialized segment has one step. A run outside the supported specialized geometry uses its fitting named profile. The interleaving circuit keeps its configured geometry. The proof discloses the selected widths and row and segment capacities.
+Use `prover.set_wasm_profile(WasmProfile::Small)?` to switch the same prover to Small. A named profile must fit every captured WASM run. The default, `WasmProfile::Smallest`, selects the smallest fitting named circuit for each run. With `WasmProfile::Automatic`, both WASM runs share one set of region widths, large enough for both programs and their accesses. The longer trace determines the row capacity, up to 512 rows per step, and the step capacity. The specialized step block holds one step. A run outside the supported specialized geometry uses its fitting named profile. The interleaving circuit keeps its configured geometry. The proof discloses the selected widths and the row and step capacities.
 
 To verify automatic proofs, configure the verifier’s trusted package locations with `configure_wasm_packages`. The proof identifies the circuit to verify. The verifier reconstructs the programs from the ledger and checks the proof against its local circuit. On a package miss it can run its trusted emitter in temporary storage. To restrict a verifier to provisioned packages, call `require_installed_verifier_packages()` after configuring the package locations.
 
@@ -66,7 +68,7 @@ python3 ProtogaLattice/crates/pgl-starstream/live/compare.py /tmp/create-pgl --r
 
 The runner gives ProtogaLattice 896 MiB for prepared public-key columns. Beyond that prefix, each worker reads eight columns of a public row at a time and uses them for the independently masked WASM commitments. Use `--key-cache-mib 8192` to reproduce the previous full-cache configuration, or `--key-cache-mib 0` to retain no prepared columns between creates. The runner records the requested budget and actual prepared payload in `measurements.json`. Applications can set the budget with `CreateContext::prepare_commitment_key` in bytes.
 
-On Apple Silicon, use the M5 Ultra preset to reproduce the native benchmark. The runner checks that each capture opens one witness commitment for the three one-step runs. It loads the [M5 Ultra settings](m5-ultra.json) and selects SuperNeo’s Metal engine for paired comparisons. The fresh ledger verifier runs on the CPU.
+On Apple Silicon, use the M5 Ultra preset to reproduce the native benchmark. The runner checks that each capture opens one witness commitment for the six one-step runs. It loads the [M5 Ultra settings](m5-ultra.json) and selects SuperNeo’s Metal engine for paired comparisons. The fresh ledger verifier runs on the CPU.
 
 ```sh
 python3 ProtogaLattice/crates/pgl-starstream/live/compare.py /tmp/create-pgl-m5 --pgl-preset m5-ultra
@@ -85,17 +87,15 @@ The M5 preset checks external CPU use before releasing each backend to capture. 
 
 If the slower of two warm samples exceeds the faster by more than 10% for either backend, run one more pair with `--runs 1` in a new directory. Report all three samples and the larger lifetime peak.
 
-## Automatic create with the compact package
+## Whole-run smoke sample
 
-On the same host, the code of this repository's first commit gave the following result with Starstream `dd77197`, the default preset, the compact lane package and an 896 MiB prepared-key budget. The record names its development revision, `6d35887a`. Automatic chose 4,096 ROM words and 128 RAM words, as in the comparison below.
+One automatic create ran with `--runs 1 --key-cache-mib 896` and the default preset on the shared 30-core Apple M5 Ultra with 96 GiB, at ProtogaLattice `daab0a66`. It is a single sample, not a benchmark. Automatic sizing chose 4,096 ROM words, 128 RAM words and 204 trace rows per step. The cold create took 14.94 s with the package already on disk. The warm create took 367 ms from before capture through first verification. The lifetime peak physical footprint was 9.38 GiB. The submitted proof was 77,698 bytes and the transaction 77,947 bytes. A fresh ledger process verified the exported transaction.
 
-| Preset | Backend | Warm samples | Median | Range | Peak |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Default | PGL automatic | 2 | 341 ms | 338–345 ms | 9.50 GiB |
-
-Joint compression took 250 ms and 254 ms, against 378 ms and 435 ms in the comparison below, which ran at `2f7a0828` with v1's lane package. The submitted proof was 76,173 bytes and the transaction 76,422 bytes. A fresh ledger process verified the exported transaction. The cold create took 41.3 s. The [measurements](automatic-create/compact/measurements.json) include every timed sample, the host, the revisions and the executable digest.
+DR-038's 28-word run carry changed the proof's bytes, so the runner pins them again. At ProtogaLattice `aea2997e`, `compare.py --runs 2 --key-cache-mib 896` ran the automatic profile on the same machine, with the same geometry. Its warm creates took 358 and 349 ms, median 353 ms. The cold create took 14.92 s, 14.28 s of it setup, and the lifetime peak was 9.36 GiB. The submitted proof was 77,749 bytes and the transaction 77,998, 51 bytes more than before. A fresh ledger process verified the exported transaction (measured 2026-12-08). One Small-profile create gave a proof of 84,084 bytes and a transaction of 84,333, 17 bytes more.
 
 ## Automatic versus Small on a live create
+
+These measurements predate the whole-run switch.
 
 On a shared 30-core Apple M5 Ultra with 96 GiB and a 896 MiB prepared-key budget, automatic chose 4,096 ROM words, 128 RAM words and 204 trace rows per step. Small used 8,192 words, 1,024 words and 512 rows, respectively. Each backend captured a fresh `authorized_amount.create()` for each sample. Times run from before capture through first verification. The peak is the largest process-lifetime physical footprint across the sampled processes, including cold setup.
 

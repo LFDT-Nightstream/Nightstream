@@ -193,7 +193,6 @@ theorem VarsBelow.mono (expression : Expr) {lower upper : Nat}
   | mul left right hleft hright =>
       exact ⟨hleft hvars.1, hright hvars.2⟩
 
-
 def VarsSatisfy (allowed : Nat → Prop) : Expr → Prop
   | .var index => allowed index
   | .const _ => True
@@ -263,5 +262,17 @@ theorem eval_eq_of_agree_satisfy (expression : Expr) (allowed : Nat → Prop)
       exact congrArg₂ (· * ·) (leftIH support.1) (rightIH support.2)
 
 end Expr
+
+/-- A natural value below `q` is its field word's value. -/
+theorem natWord_val {n : ℕ} (small : n < fieldModulus) : (natWord n).val = n := by
+  simp [natWord, Poseidon2.ofNat, Nat.mod_eq_of_lt small]
+
+theorem natWord_of_val (x : F) : natWord x.val = x := by
+  apply Fin.ext
+  simp [natWord, Poseidon2.ofNat, Nat.mod_eq_of_lt x.isLt]
+
+theorem natWord_zero : natWord 0 = 0 := rfl
+
+theorem natWord_one : natWord 1 = 1 := rfl
 
 end ProtogaLattice.Exec.Memory

@@ -14,8 +14,10 @@ v1 is DR-027's stacked light step on DR-030's lane cube, in one slot
 `paper/decisions/DR-030-hybrid-encoding.md`). An accumulator takes at most 64 light folds, and a
 run of `n` steps takes `n` folds, the last in the final proof, so a run has at most 64 steps. v1
 has no refresh and no boot. v1's families are `rq/`, `lane_fs/`, `lane_run/`, `golden/poseidon2/`
-(the circuit and the setup), `lane_golden/poseidon2/`, `circuit/`, `lane_package/`,
-`memory_package/`, `ivc/`, `compressed/` and `params/`.
+(the circuit and the setup), `lane_golden/poseidon2/`, `circuit/`, `lane_package/`, `ivc/`,
+`compressed/` and `params/`.
+DR-037's whole-run memory check adds `memory_run/`
+([its section](#memory_run-the-whole-run-step-and-close-blocks-of-the-first-test-plan-dr-037)).
 DR-035's compact v2 adds `lane_package_v2/` and `lane_fs/compact_v2.json`
 ([their section](#lane_package_v2-and-lane_fscompact_v2json-the-compact-f-dr-035)).
 
@@ -24,7 +26,9 @@ DR-020's refresh and of the two-slot IVC's two step circuits: `fs/`, `run/`, `re
 `package/`, and `golden/poseidon2/`'s `run.json` and `decide_reject.json`. DR-030's unit H6e
 deleted, with their exporters and checkers, the families of DR-027's stacked step on DR-015's
 square layout, which v1 was until then: `stack_fs/`, `stack_run/`, `stack_golden/poseidon2/` and
-`stack_package/`. They are in the repository's history.
+`stack_package/`. DR-037 deleted, with its exporter and checker, DR-029's memory block of a
+segment, all of `memory_package/` but `blocks.json`, the record of DR-037's big blocks. They are in
+the repository's history.
 
 `rq/` covers the ring `R_q = F_q[X]/(X^64 + 1)` at v1's modulus, the prime
 `q = 2^64 − 59 = 18446744073709551557` (DR-022). It has ring arithmetic, norms, the byte codec,
@@ -119,16 +123,16 @@ python3 ../vectors/lane_package_check.py --pack
 ```
 
 ```bash
-lake exe pgl-memory-package
+lake exe pgl-memory-run
 ```
 
 ```bash
-python3 ../vectors/memory_package_check.py --pack
+python3 ../vectors/memory_run_check.py --pack
 ```
 
-Lean's memory blocks of Starstream's segments are not committed. `memory_package/blocks.json`
-records their hashes, and this checks them against a fresh emission
-([`memory_package/`](#memory_package-the-memory-block-of-the-first-test-plan-dr-029-unit-s3)):
+Lean's whole-run step and close blocks of Starstream's geometries are not committed.
+`memory_package/blocks.json` records their hashes, and this checks them against a fresh emission
+([`memory_run/`](#memory_run-the-whole-run-step-and-close-blocks-of-the-first-test-plan-dr-037)):
 
 ```bash
 python3 ../vectors/memory_blocks_check.py
@@ -1257,126 +1261,189 @@ the compact digest in place of the accumulator digest (`CompactLane.fsCheck_lift
 `python3 vectors/lane_fs_check.py` recomputes the tag, both digests and `c0` of each fold with
 its own implementation of the step.
 
-## `memory_package/`: the memory block of the first test plan (DR-029, unit S3)
+## `memory_run/`: the whole-run step and close blocks of the first test plan (DR-037)
 
-Lean proves Nebula's memory checking, with DR-033's three independent copies over `F` and a carry of
-42 words, as one block of rows `a · b − c + s⁷ = 0` for a state of four words, the state digest of
-the application words and the carry, that holds a segment's `N` Nebula steps in turn, so that one
-IVC step proves a segment (DR-033's item 7; `Exec.Memory.MemoryApp.block`, Lean `MemoryBlockSound`,
-`MemoryBlockComplete`, `MemoryBlockRefines`), and `V1LaneMemory` on the cells Rust attaches: the
-block's cells, which `ccs.bin` holds, for every valid plan whose block fits v1's step (Lean
-`V1LaneMemoryBlock`), and those cells joined to `N` copies of an application's cells, copy `k` on
-step `k`'s view (Lean `V1LaneMemoryJoined`). In both, the assembly on cells of `F'` alone and those
-cells is the CCS of the IVC that `V1LaneMemory` covers.
-`pgl-memory-package` emits the block of the first test plan, SuperNeo's two-word machine on a
-geometry of 2 ports, 4 scan slots, 2 steps a segment and 4 segments, the block of a segment's two
-steps with 10,878 own columns and 10,898 rows (computed, Lean `MemoryFirstPlan`). Its files, in
-`memory_v1.json`'s `files`:
+DR-037 checks memory once a run. Lean proves the check with two blocks of
+rows `a · b − c + s⁷ = 0` for a state of four words. The step block
+(`Exec.Memory.WholeRun.RunBlock.block`) holds `n` Nebula steps in turn, each with the 28-word carry
+of `WholeRun.Carry` under the run state tag, and opens the run on the step whose carry index is 0
+(Lean `RunBlock.block_sound`, `RunBlock.block_complete`, `RunBlock.block_refines`). The close block
+(`Exec.Memory.WholeRun.CloseBlock.block`) runs once, after the last step. It reads the last carry and
+the final application words through their state digest, holds the initial and final scans and the
+product comparison, and outputs the claim digest of the final words, timestamp and memory root and
+of the initial scan's chain root. The block holds no image constant: the verifier recomputes the
+claim with the plan's `D_init` (Lean `CloseBlock.block_sound`, `CloseBlock.block_complete`,
+`CloseBlock.block_refines`).
+`CloseBlock.v1Lane_sound` composes the two on v1's IVC.
+`pgl-memory-run` emits both blocks of the first test plan, SuperNeo's two-word machine on a
+geometry of 2 ports, 4 scan slots and 2 steps a block, and an honest run of its program
+`loadi 5; store 0; load 0; halt` from the start carry: four Nebula steps in two step blocks, then
+the close. The step block has 6,838 own columns and 6,836 rows, the close block 5,792 and 5,781, each
+in a CCS of 8,192 rows and columns (computed by the emitter). Its files, in `memory_run_v1.json`'s
+`files`:
 
-* `ccs.bin.xz`: `ccsWords` of the block's cells (`Exec.Memory.MemoryApp.memoryCells`), its rows
-  compiled on its local columns: column 0 is 1, 1 to 4 hold `z_i`, 5 to 8 `z_{i+1}`, from 9 the
-  1,218 witness words of the two steps, then the checks' columns. A step's 631 words are in the
-  layout of `Implementation.Nebula.Circuit.WitnessWords` (`memory_v1.json`'s `layout`), and the block's words are the
-  three carries, then each step's memory words past its carries, then the three application
-  states, then each step's private word (`Exec.Memory.Words.chained`, the layout's `block_count`): step 1's
-  input carry and state are step 0's output carry and state. Its cells, each its row, column and
-  value, are `memoryCells`' (Lean `ccs_memoryCells`), the cells Rust's joined attachment starts
-  from.
-* `witness.bin.xz`: the prover's batches of the checks, in `lane_package/`'s encoding, on the
-  block's local columns, the first after the witness words.
-* `next.bin.xz`: the four forms of `z_{i+1}` on the block's local columns, each its constant, its
-  term count, then each term's column and coefficient (`Exec.Memory.MemoryApp.nextForms`). They
-  give `z_{i+1}` on every witness whose rows hold (Lean `MemoryBlockNext`), and they read
-  neither state.
-* `step0.bin.xz`: the golden segment, the honest prover's two steps of the program
-  `loadi 5; store 0` from the start carry, the first opening the segment and the second closing
-  it, as the block's local assignment, one IVC step.
+* `step_ccs.bin.xz`, `close_ccs.bin.xz`: `ccsWords` of each block's cells, its rows compiled on its
+  local columns: column 0 is 1, 1 to 4 hold `z_i`, 5 to 8 `z_{i+1}`, from 9
+  the block's witness words, then the checks' columns. The step block's 496 words are its 3 carries,
+  then each step's memory words past its carries, then its 3 application states, then each step's
+  private word (`WholeRun.RunWords.chained`, `memory_run_v1.json`'s `step.layout`): step 1's input
+  carry and state are step 0's output carry and state. A step's 263 words
+  (`WholeRun.RunWords.count`) are laid out by region in `step.regions`. The close block's 686 words are the last carry,
+  the initial and then the final scan's slots, each copy's running products, the scan chains'
+  digests after each chunk and the final application words (`WholeRun.CloseWords.count`,
+  `close.regions`).
+* `step_witness.bin.xz`, `close_witness.bin.xz`: the prover's batches of each block's checks, in
+  `lane_package/`'s encoding, on the block's local columns, the first after the witness words.
+* `step_next.bin.xz`, `close_next.bin.xz`: the four forms of `z_{i+1}` on the block's local columns
+  (`RunBlock.nextForms`, `CloseBlock.nextForms`). They give `z_{i+1}` on every witness whose rows
+  hold (Lean `RunBlock.nextForms_eval`, `CloseBlock.nextForms_eval`).
+* `step0.bin.xz`, `step1.bin.xz`, `close.bin.xz`: the run's local assignments, one an IVC step: two
+  step blocks of two Nebula steps each, the first opening the run, then the close.
 * `joined_pad.bin.xz`, in `joined_pad.json`'s `files`: the cross-check for Rust's joined attachment
-  (DR-030's unit H7b2), the joined cells (`Exec.Memory.MemoryApp.joinCells`) of a copy a step of
-  one row `pad · pad = pad` on operation slot 0's pad (`Exec.Memory.MemoryApp.padCells`), copy `k`
-  on step `k`'s pad, local columns 163 and 705: `ccs.bin`'s cells, then the copies' three each on
-  rows 10,898 and 10,899, after the block's used rows. In each matrix it holds the cell count, then
-  each cell's row, column and value, as `lane_package/region.bin` lays out a region: 2,050, 5,878,
-  10,010 and 214,464 cells (computed by the emitter). `joined_pad.json` holds the memory block's and
-  the pad's sizes, the copies, the joined cells' 10,878 own columns and 10,900 used rows, each
-  matrix's cell count, the pad's cells and the theorems they rest on. Rust's joined attachment of
-  that row must give these cells, cell for cell. They meet Rust's assembler's invariants (Lean
-  `MemoryApp.joinCells_padCells`), and the block they define has the joined block's valid
-  witnesses (Lean `MemoryApp.joinCells_joined`).
+  (DR-030's unit H7b2). It holds the joined cells (`Exec.Memory.WholeRun.RunBlock.joinCells`) of the
+  step block and a copy a step of one row `pad · pad = pad` on operation slot 0's pad
+  (`Exec.Memory.MemoryApp.padCells`). The row reads column 9 + 112 of a full step's view, and copy
+  `k` reads step `k`'s pad, local columns 110 and 312, on rows 6,836 and 6,837, after the step
+  block's used rows. In each matrix the file holds the cell count, then each cell's row, column and
+  value, as `lane_package/region.bin` lays out a region: 998, 2,612, 6,556 and 136,322 cells
+  (computed by the emitter). `joined_pad.json` holds the step block's and the pad's sizes, the
+  copies, the joined cells' 6,838 own columns and 6,838 used rows, each matrix's cell count, the
+  pad's cells and the theorems they rest on. Rust's joined attachment of that row must give these
+  cells, cell for cell. They meet Rust's assembler's invariants (Lean
+  `RunBlock.joinCells_padCells`), the block they define is the joined block (Lean
+  `RunBlock.joinCells_joined`), and every valid step block witness, extended by zeros, is a valid
+  witness of it (Lean `RunBlock.padCells_holds`).
 
-`memory_v1.json`'s `spans` are the runs of the block's own columns by span from local column 9,
-Lean's spans of the block (`Exec.Memory.MemoryApp.spans`): a `lane` run a step, its 462 bit words
-from the first operation slot to the last segment bit, and `field` for the other 9,954 own
-columns. Every `lane` column holds a bit in every valid witness (`Exec.Memory.MemoryApp.spans_fit`),
-so Rust takes the memory block's layout from this list and does not compute it.
+`memory_run_v1.json` also holds the geometry and the images, each block's span runs, checks and
+sizes, the plan's `D_init`, the run's start words, each Nebula step's input and output state digests and
+carries, each block's states, the close's states, the statement it claims and the run's proposal.
 
-The emitter is untrusted glue. Each step's next carry is the honest model's (`Honest.finished`),
-since the model's `invoke` decides its checks classically and does not run, and the emitter checks
-that each step function gives the next state's digest, that the forms give the last one, that the
-segment closes, and every row of the block on the segment. `memory_package_check.py` runs the
-batches from the segment's `1`, `z_i` and words, with `z_{i+1}` zero, then the forms, and compares
-the result with the assignment word for word, checks every row, checks that each step's input words
-are the step before it's output words, and recomputes both states as the state digests of the first
-step's input and the last step's output words with its own Poseidon2. It checks that the span runs
-tile the own columns, that the `lane` runs are each step's bit words of `layout`, and that the
-segment holds a bit in each of them. It rebuilds the joined cells from `ccs.bin`'s cells and the
-pad's row and checks that `joined_pad.bin` holds exactly them, that they are in row order, by
-column within a row, nonzero, on the joined block's local columns and used rows, and that every
-joined row holds. Rust's `LeanBlock` loads the block and gives the segment's assignment word for
-word, on public values and on secrets (`src/tests/memory.rs`), and v1's IVC proves the golden
-segment as one step with the block attached to `F'` (`src/tests/lane_ivc.rs`'s
-`ivc_lane_memory_segment`).
+The emitter is untrusted glue except where a theorem says otherwise. The run's step words are
+`RunHonest.witness`'s on the carries of `RunHonest.carries`, the run that
+`RunBlock.run_complete` accepts. Compiled, reading entry `i` of a `![…]` vector takes time exponential
+in `i`, and a digest held as a function recomputes its chain at each read, so the proven definitions
+took 22 s for the start carry's 23 words, before DR-038 widened it to 28, and over 8 minutes for the next carry (measured 2026-12-06).
+The emitter reads the carries and the proposal into arrays and a step witness's carry words from
+lists, and Lean proves the result equal to the definitions (`Export.MemoryRun.fastCarries_eq`,
+`Export.MemoryRun.fastStepWords_eq`). It fills the checks' columns with `Export.Circuit.fillArr`,
+which is not proved equal to `fill`. Before it writes, it checks every row of each block on the run,
+that the forms give each block's next state, that each block starts at the state the one before it
+ends at, the first at the start carry's, and that `z_{i+1}`, every 64th witness word and the last of
+each assignment are those of the proven witnesses `RunBlock.blockWitness` and
+`CloseBlock.honestWitness`. It samples them because each read of a proven witness recomputes it.
 
-CI's Lean job runs the emitter with no argument and `memory_package_check.py --pack` on every
-push, and fails when a file differs from the committed one. The emitter took 72 s at a peak
-footprint of 101 MB and the check 7.5 s (measured 2026-11-23, one run under `/usr/bin/time -l`, at
-load averages of 6 to 7).
+`memory_run_check.py` shares `package_common_check.py`'s Poseidon2 and readers. It runs each block's
+batches from its assignment's `1`, `z_i` and words, with `z_{i+1}` zero, then the forms, compares
+the result with the assignment word for word, checks that the forms read neither state, and checks
+every row of each block. It reads each Nebula step's words out of its block and checks that its
+states are the run state digests of its input and output words, that each step's input words are
+the step before it's output words, that each block starts where the one before it ends, and that
+the carries count the steps and open the run on step 0 alone. It recomputes the plan digest, the
+ops chain's header and `D_init` from the geometry and the images, and checks that the run starts at
+the state digest of the initial state and the start carry, the public start words. It checks that
+the close reads the last step's output carry and application words, that its initial scan is the
+images and its chain root `D_init`, that the chain root of its final scan is the statement's final
+root and the carry's proposal, that the ops chain ends at its proposed root, and that the close's
+output is the claim digest recomputed from the statement's final state, timestamp and root and
+`D_init`. Since the close block holds no `D_init`, the claim is what binds the run to the images,
+so the check also recomputes the claim under the zero images' root and under `D_init` with its first
+word plus one, and fails if either is the close's output. It checks that each block's span runs
+tile its own columns from column 9, that the step block's `lane` runs are each step's operation
+slots and timestamp bits and the close block's its initial and final scans, by its own layout, and
+that every `lane` column holds a bit in each of the run's assignments. It rebuilds the joined cells
+from `step_ccs.bin`'s cells and the pad's row, copy `k` on step `k`'s pad by its own layout, and
+checks that `joined_pad.bin` holds exactly them, that they are in row order, by column within a
+row, nonzero, on the joined block's local columns and used rows, and that every joined row holds on
+each of the run's step blocks.
 
-The same emitter writes the block of a named geometry with the free application of some state
-words (`Exec.Memory.freeApp`), for DR-030's unit H7b2, the block of a segment's `N` steps, or of
-the step count after `DIR`. `pgl-memory-package small 47 DIR` writes Starstream's Small segment,
-one step, with its 47 state words into `DIR`, without a golden segment, and
-`pgl-memory-package interleaving 32 DIR` the interleaving segment's 8 steps.
-`pgl-memory-package medium 47 DIR 1` and `large 47 DIR 1` write the block of one Medium or Large
-step, on which those runs prove a Nebula step an IVC step, since the block of a segment's 2 or 4
-does not fit `2^19` (DR-030's unit F3b). Its
-`ccs.bin`, `witness.bin` and `next.bin` are uncompressed, in the encodings above. Its
-`memory_small.json` holds the geometry, the word layout and the word regions, the runs of the
-block's own columns by span (Lean's `MemoryApp.spans`, as above), the checks' columns and rows, and
-the block's sizes. Small has 1,723,175 own columns (1,370,134 lane and 353,041 field) and
-1,751,730 rows. With the step circuit it takes 310,123 of the 524,288 ring elements. Its CCS
-has 108,082,849 words, or 864,662,792 bytes. To check the current block's cells and layout,
-run this command with its output directory as `DIR`.
+CI's `vectors` job runs the emitter with no argument and `memory_run_check.py --pack` on every push,
+and fails when a file differs from the committed one. With the joined cells, the emitter took 88 s
+at a peak footprint of 250 MB, and the check 8.4 s at a peak footprint of 99 MB when the files were
+unchanged (measured 2026-12-07, one run each under `/usr/bin/time -l`, at a load average of about
+2.6).
+
+The same emitter writes a named geometry's blocks with the free application of some state words
+(`Exec.Memory.freeApp`), without a run. Rust loads a block's files by fixed names, so each block
+goes into its own directory under `DIR`. From `formal/`:
 
 ```sh
-PGL_MEMORY_SMALL=DIR cargo test --release -p protogalattice --test memory_small memory_small_is_leans -- --ignored
+lake exe pgl-memory-run step NAME WIDTH DIR STEPS
+lake exe pgl-memory-run close NAME WIDTH DIR
+lake exe pgl-memory-run segment-close NAME WIDTH DIR
+lake exe pgl-memory-run automatic WIDTH DIR R MU ROWS N S_MAX
 ```
 
-H7a's frozen Starstream export used 672 trace rows per Small step. The Rust test `memory_small_rows_hold()` and the Small replay and transaction tests in `crates/pgl-starstream/tests/` require the
-matching 47-word package. In a separate checkout of ProtogaLattice
-`9cc627abb026ca0fbd1f8ef9afd4ed50eaedd32a`, run `lake exe pgl-memory-package small 47 DIR`
-from `formal/`. Run those tests with `PGL_MEMORY_SMALL=DIR`. The four checksums are in `vectors/memory_package/blocks.json` at
-that revision. The 256-row live Small package is pinned at ProtogaLattice
-`bd82f72`. The current 512-row Small package requires a matching capture.
+The first writes the step block of STEPS ≥ 1 Nebula steps of the geometry NAME (`micro`,
+`small`, `medium`, `large` or `interleaving`) into `DIR/step/`, and the second its close block,
+which takes no images, into `DIR/close/`. The third writes DR-038's segment close block
+(`Exec.Memory.WholeRun.SegmentClose.block`) into `DIR/segment_close/`: the close's words, then the
+handoff chain's digests after each chunk and the bits of `idx − 1` and of `S_max · N − idx`
+(`SegmentWords.count`, `segment_close_NAME.json`'s `layout` and `regions`). Its `next.bin` holds the
+forms of the next segment's start state (`SegmentClose.nextForms_eval`). The fourth validates the trace-selected WASM geometry of
+2^R ROM and 2^MU RAM cells, ROWS trace rows of 8 ports a step, N steps a segment and S_MAX segments
+(`Export.MemoryPackage.automaticGeometry`, `Export.MemoryPackage.automaticGeometry_valid`), exits
+with status 2 if it fails, and writes the geometry's step block of one step into `DIR/step/` and
+its close block into `DIR/close/`, the cells compiled one row at a time
+(`Export.MemoryPackage.sparseBlockCells_eq`). Each block writes `ccs.bin`, `witness.bin` and
+`next.bin`, uncompressed, with `step_NAME.json`, `close_NAME.json` or `segment_close_NAME.json`,
+NAME being `automatic` in the fourth: the geometry, the word layout and regions, the runs of the block's own columns by span,
+the checks' columns and rows and the block's sizes.
 
-None of these blocks is committed, so `memory_package/blocks.json` records them: the interleaving,
-Micro, Small, and one-step Medium and Large. For each block it holds its name, its width, its
-steps when the command gives them, its emit command from `formal/` and each file the emitter
-writes into `DIR`, with the file's size in bytes and its SHA-256.
-`python3 vectors/memory_blocks_check.py` runs the built emitter, `formal/.lake/build/bin/pgl-memory-package` after `lake build pgl-memory-package`,
-for every recorded block into a temporary directory and compares the files' names, sizes and hashes
-with the record, and `memory_blocks_check.py small` checks one block. It fails on a changed, missing
-or unlisted file. The check of the former 672-row Small package took 225 s at a maximum resident set of 7.8 GB, and recording
-the interleaving block 185 s at 6.0 GB (measured 2026-11-23, one run each under `/usr/bin/time -l`,
-at 1-minute loads of 3.5 to 4.7). Three emissions of that 672-row Small package and two of the interleaving block that
-day gave the same bytes (measured). Recording Micro, Medium and Large took 184, 241 and 224 s and
-checking each once 214, 220 and 261 s, at maximum resident sets of 6.2 to 7.7 GB and 1-minute
-loads of 2.6 to 8.8 at the start (measured 2026-11-23, unit F3b, beside another user's virtual
-machine). Three emissions of each gave the same bytes (measured). CI runs it in `lean.yml`'s
-`memory-blocks` job, nightly and by hand. It does not run on a push. CI's self-hosted runners share one machine, where a concurrent Lean
-build starves the others, and an emission takes 3 to 4.5 minutes at 6 to 8 GB. After a change to a
-block that you intend, `python3 vectors/memory_blocks_check.py --write NAME WIDTH [STEPS]` emits
-it and records it, and `python3 vectors/manifest.py --write` then pins the new record.
+The span runs are those of Lean's spans of the block from local column 9 (`RunBlock.spans`,
+`CloseBlock.spans`, `SegmentClose.spans`): a `lane` run for each step's operation slots and
+timestamp bits, and one for the close's initial and final scans, each column a bit in every valid
+witness (Lean `RunBlock.spans_fit`, `CloseBlock.spans_fit`, `SegmentClose.spans_fit`). The segment
+close's index bits stay on `field` spans. Rust reads the layout of the block's columns from
+here and attaches the block to `F'` on it. The step block joined to `n` copies of an application's
+cells fits v1 on these spans and the cells' spans exactly when its rows, columns and lanes with the
+cells' fit `F'`'s room (`RunBlock.v1LaneFits_joined`), and the close and segment close blocks alone
+likewise (`CloseBlock.v1LaneFits_spans`, `SegmentClose.v1LaneFits_spans`). Small's segment close
+takes 287,632 ring elements (`SegmentClose.small_fits`), and Large's 562,104 does not fit
+(DR-038). The emitter prints the ring elements each block's spans take with
+`F'`'s, of v1's `2^19`.
+
+None of Starstream's blocks is committed, so `memory_package/blocks.json` records twelve of them,
+`NAME-step` and `NAME-close` for Micro, Small, Medium and Large with 47 state words and one step a
+block, and for the interleaving with 32 and 8 steps a block, and DR-038's `NAME-segment-close` for
+Small with 47 and the interleaving with 32. For each block it holds its run, its
+geometry, its steps when the command gives them, its emit command from `formal/` and each file the
+emitter writes into `DIR`, with the file's size in bytes and its SHA-256. Medium's and Large's
+blocks of 2 and 4 steps would not fit `2^19` joined to their application's cells, so their blocks
+take one step (DR-037's Layout). The emitter computes each block's size and the ring elements its spans take with `F'`'s;
+Small's are Lean's (`RunBlock.small_sized`, `CloseBlock.small_sized`, `RunBlock.small_fits`,
+`CloseBlock.small_fits`). Each emission's time and peak resident set are
+`memory_blocks_check.py --write`'s, one run each (measured 2026-12-08 with DR-038's 28-word carry,
+one after another, beside other builds):
+
+| Block | Own columns | Rows | Elements of `2^19` | Time | Peak |
+|---|---|---|---|---|---|
+| `micro-step` | 907,891 | 952,570 | 188,154 | 142 s | 4.83 GB |
+| `micro-close` | 294,413 | 294,357 | 107,156 | 52 s | 1.75 GB |
+| `small-step` | 583,752 | 612,303 | 144,663 | 87 s | 3.16 GB |
+| `small-close` | 1,142,153 | 1,142,097 | 229,759 | 184 s | 6.51 GB |
+| `medium-step` | 755,504 | 787,255 | 168,051 | 109 s | 4.07 GB |
+| `medium-close` | 1,269,657 | 1,269,601 | 248,721 | 218 s | 7.23 GB |
+| `large-step` | 761,866 | 793,617 | 168,807 | 118 s | 4.11 GB |
+| `large-close` | 2,536,233 | 2,536,177 | 432,922 | 429 s | 14.34 GB |
+| `interleaving-step` | 557,800 | 589,180 | 149,493 | 83 s | 3.03 GB |
+| `interleaving-close` | 529,230 | 529,189 | 145,905 | 88 s | 3.08 GB |
+| `small-segment-close` | 1,232,491 | 1,232,441 | 287,632 | 233 s | 8.41 GB |
+| `interleaving-segment-close` | 574,892 | 574,857 | 175,157 | 111 s | 3.99 GB |
+
+The step blocks' counts are of the block alone: joined to the application's cells, each takes more
+(DR-037's Layout). On the 23-word carry, emitting each block again right after gave the same bytes,
+within 7% of the times then and at the same peaks (measured 2026-12-07). `python3 vectors/memory_blocks_check.py` runs the
+built emitter, `formal/.lake/build/bin/pgl-memory-run` after `lake build pgl-memory-run`, for every
+recorded block into a temporary directory and compares the files' names, sizes and hashes with the
+record, and `memory_blocks_check.py small-step` checks one block. It fails on a changed, missing or
+unlisted file. Checking `small-step` and `small-close` again matched every file in 85 s at 3.16 GB
+and 184 s at 6.51 GB (measured 2026-12-08, one run each). The two segment closes, emitted twice,
+gave the same bytes (2026-12-08). CI runs it in `lean.yml`'s `memory-blocks` job,
+nightly and by hand. It does not run on a push. CI's self-hosted runners share one machine, where
+a concurrent Lean build starves the others. After a change to a block that you intend,
+`python3 vectors/memory_blocks_check.py --write step NAME WIDTH STEPS`,
+`--write close NAME WIDTH` or `--write segment-close NAME WIDTH` records the block again, and `python3 vectors/manifest.py --write` then
+pins the new record.
 
 ## `ivc/`: an IVC run in one slot on the lane cube (DR-018, Phase 7; DR-027; DR-030)
 

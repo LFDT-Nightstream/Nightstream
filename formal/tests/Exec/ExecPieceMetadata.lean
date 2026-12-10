@@ -33,8 +33,8 @@ private def expectedZero : Metadata := âŸ¨List.replicate 32 0, [0, 0, 0, 0], []â
 private def noSkip : Skip := fun _ => none
 private def inner := ProtogaLattice.Tests.ExecPieceInner.inner
 private def midpoint := ProtogaLattice.Tests.ExecPieceInner.midpoint
-private def extraEnvelope : Bytes := [134] ++ metadataBytes ++ [131, 1] ++ inner ++ midpoint ++ [0]
-private def indefiniteEnvelope : Bytes := [159] ++ metadataBytes ++ [159, 1] ++ inner ++ midpoint ++ [255, 255]
+private def extraEnvelope : Bytes := [134] ++ metadataBytes ++ [131, 2] ++ inner ++ midpoint ++ [0]
+private def indefiniteEnvelope : Bytes := [159] ++ metadataBytes ++ [159, 2] ++ inner ++ midpoint ++ [255, 255]
 
 #guard (decodeExpected 17 skipZero expectedZero extraEnvelope).isSome
 #guard (decodeExpected 17 noSkip expectedZero extraEnvelope).isNone

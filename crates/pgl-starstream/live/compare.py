@@ -20,13 +20,13 @@ TESTS = {
     "superneo": "benchmark_live_superneo_create",
 }
 PROOFS = {
-    "pgl": (82534, "d53c6b1bf203c937176e87cfb1d3e13e5b86ce94a02e3c4cdb62f3856a3e644b"),
+    "pgl": (84084, "4c9e81b223458b3d0f3b682e83cc83003be5df7b9c19fad3ca06e50607752a2b"),
     "superneo": (313339, "938304309bfc82d1f367603da8f47eda819f4fcfbab7387154aadd5f1da042db"),
 }
-AUTOMATIC_PROOF = (76173, "bfa9edc012ff7ddd60643ca1fd0cfee0ccba715497ef619bd3f98735cf0a3ffb")
+AUTOMATIC_PROOF = (77749, "f2ee937c0e2b0b4415e090fa2a49e37ce2f246c7483a3c26c8cc8d8084966664")
 PGL_TRANSACTIONS = {
-    "small": (82783, "682346cbe6cb4cb2eec50629808256d129d85619846c01f2ba9aa882acb2c642"),
-    "automatic": (76422, "906c5f0a325aadcf01f006c65824d7c402256fafe8e1ac1f856810762fc9fef4"),
+    "small": (84333, "c9210d8ab889eac765b0027cf54526577e6821af74ba19985b4265f5ead80695"),
+    "automatic": (77998, "5b7c321fe8cb7e2861f079d045b9f26475ed655be44046472398ed9d1b29e9aa"),
 }
 COMMITMENT = "[5384281537164676387, 11568285322027272482, 11252177859309201766, 10861613556856017902]"
 
@@ -64,7 +64,7 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
         raise ValueError(f"{log}: submitted proof differs across captures or from the pinned fixture")
     if side == "pgl":
         geometry = re.findall(r"^PGL_AUTOMATIC pass=(\w+) rom_bits=(\d+) ram_bits=(\d+) "
-                              r"slots=(\d+) max_segments=(\d+) sizing_ns=(\d+)$", raw, re.M)
+                              r"slots=(\d+) max_steps=(\d+) sizing_ns=(\d+)$", raw, re.M)
         if automatic:
             if ([row[0] for row in geometry] != names or len({row[1:5] for row in geometry}) != 1):
                 raise ValueError(f"{log}: missing or inconsistent automatic geometry")
@@ -83,7 +83,7 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
         if (tx_size, tx_hash) != PGL_TRANSACTIONS[profile]:
             raise ValueError(f"{log}: {profile} transaction differs from the pinned fixture")
         if preset == "m5-ultra":
-            receipt = f"PGL_DIRECT_OPENING runs=3 witness_vars={23 if automatic else 24}"
+            receipt = f"PGL_DIRECT_OPENING runs=6 witness_vars={23 if automatic else 24}"
             dispatches = re.findall(rf"^({receipt})$|^(PGL_JOINT_ARTIFACT pass=\w+)", raw, re.M)
             if dispatches != [event for name in names for event in ((receipt, ""), ("", f"PGL_JOINT_ARTIFACT pass={name}"))]:
                 raise ValueError(f"{log}: missing completed single-group Akita opening for a capture")
@@ -118,7 +118,7 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
         result.update(joint_bytes=int(artifacts[0][1]), prepared_key_bytes=int(artifacts[0][2]),
                       transaction_bytes=tx_size, transaction_sha256=tx_hash)
         if automatic:
-            result["geometry"] = dict(zip(("rom_bits", "ram_bits", "slots", "max_segments"), map(int, geometry[0][1:5])))
+            result["geometry"] = dict(zip(("rom_bits", "ram_bits", "slots", "max_steps"), map(int, geometry[0][1:5])))
             result["sizing_ns"] = {row[0]: int(row[5]) for row in geometry}
     return identity, result
 
@@ -188,7 +188,7 @@ def run(binary, star, directory, sides, count, key_cache_mib=None, engine="cpu",
     emitter_digest = None
     if "automatic" in profiles.values():
         cache = Path(shared_env["PGL_LIVE_INTERLEAVING"]).parent / "automatic"
-        emitter = PGL / "formal/.lake/build/bin/pgl-memory-package"
+        emitter = PGL / "formal/.lake/build/bin/pgl-memory-run"
         profile_env["automatic"]["PGL_LIVE_AUTOMATIC_DIR"] = str(Path(os.getenv("PGL_LIVE_AUTOMATIC_DIR", cache)).resolve())
         emitter = Path(os.getenv("PGL_LIVE_MEMORY_EMITTER", emitter)).resolve()
         profile_env["automatic"]["PGL_LIVE_MEMORY_EMITTER"] = str(emitter)

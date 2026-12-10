@@ -1,24 +1,25 @@
-//! # H7a's export of a run's segments, as the converter reads them (`export/FORMAT.md`)
+//! # H7a's export of a run, as the converter and the prover read it (`export/FORMAT.md`)
 //!
-//! [`Segment::read`] reads one segment's export directory: `meta.json`, the circuit's CSR matrices and
-//! constants (FORMAT.md, "The circuit"), every step's witness (FORMAT.md, "Steps"), of the
-//! application (FORMAT.md, "The application") its rows, its state and private words, the
-//! operation-slot words and which private words its column families declare `Boolean`, and the
-//! memory trace (FORMAT.md, "The memory trace"): the geometry, each step's operation and scan
-//! slots, the program's images and the run's statement, and the segment's index in its run with
-//! SuperNeo's carry and state digest in and out. A file is read plain, or through `xz` when
-//! `meta.json` stores it as `<name>.xz`. A run's export is one directory a segment, in order
-//! ([`run_segments`]), each the next one's predecessor as SuperNeo passes it
-//! ([`Segment::follows`]). [`Transaction::read`] reads a transaction's `transaction.json`
-//! (FORMAT.md, "The transaction"), which names its runs. Every other file, the native blocks and the
-//! checker's outputs among them, is not read: DR-029's memory block replaces SuperNeo's memory
-//! step, its words written by our honest prover from the trace ([`Segment::memory_words`]), and the
-//! converter classifies the columns from the rows itself.
+//! SuperNeo exports a run as its directories in order, upstream's `segment0/` to
+//! `segment<S-1>/` (FORMAT.md, "Runs"). [`Run::read`] reads each directory's `meta.json`, the
+//! circuit's CSR matrices and constants (FORMAT.md, "The circuit"), every step's witness (FORMAT.md,
+//! "Steps"), of the application (FORMAT.md, "The application") its rows, its state and private
+//! words, the operation-slot words and which private words its column families declare `Boolean`,
+//! and of the memory trace (FORMAT.md, "The memory trace") the geometry, each step's operation
+//! slots, the program's images and the run's statement. It checks that each directory follows the
+//! one before it as SuperNeo passes the run on, and concatenates their steps into one run, each
+//! step of the export a step of the run, a padding step among them. A file is read plain, or through
+//! `xz` when `meta.json` stores it as `<name>.xz`. [`Transaction::read`] reads a transaction's
+//! `transaction.json` (FORMAT.md, "The transaction"), which names its runs. Every other file, the
+//! scan slots, the native blocks and the checker's outputs among them, is not read: DR-037's step
+//! and close blocks replace SuperNeo's memory check, their words written by our honest prover
+//! from the operations ([`Run::witness`]), and the converter classifies the columns from the rows
+//! itself.
 //!
 //! The witness words are the prover's own input, as an `Assignment` is: they are read with
 //! `Fq::reduce`, which does not branch on them, and the converter copies them into the step's
-//! private inputs without reading them ([`crate::Block::private_inputs`]). The trace's records are
-//! the prover's too, and `StepRecords::encode` writes them as bits without a branch on a value.
+//! private inputs without reading them ([`crate::Block::private_inputs`]). The operations are the
+//! prover's too, and `OpRecords::encode` writes them as bits without a branch on a value.
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -26,12 +27,11 @@ use std::io::{BufReader, Read};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use protogalattice::{Fq, HonestRun, MemoryError, MemoryGeometry, MemoryPlan, MemoryStep, OpSlot, ScanSlot, StepRecords, Word};
+use protogalattice::{FinalScan, Fq, MemoryError, MemoryGeometry, MemoryPlan, OpRecords, OpSlot, RunStep, RunWitness, ScanSlot, Word};
 use serde_json::Value;
 
 use crate::transaction::{Coroutine, EntryCall, InputUtxo, OutputUtxo, TransactionStatement};
 
-/// The schema `meta.json` names.
 const SCHEMA: &str = "protogalattice-h7/nebula-step/v1";
 
 /// Why an export directory did not read.
@@ -129,24 +129,12 @@ pub struct R1csRow {
     pub c: Form,
 }
 
-/// One segment of a Starstream run, SuperNeo's step circuit cut to its `Application rows`
-/// phase, and the witness of each of its steps.
+/// One Starstream run: SuperNeo's step circuit cut to its `Application rows` phase, and the
+/// witness and memory operations of each of its steps.
 #[derive(Clone, Debug)]
-pub struct Segment {
+pub struct Run {
     /// `extra.kind`, then `extra.coroutine` when given, else the directory's name.
     pub name: String,
-    /// The segment's index in its run (`run.exported_segment`) and the run's segments
-    /// (`run.segments`).
-    pub index: usize,
-    pub segments: usize,
-    /// SuperNeo's carry (39 words) and state digest into the segment, its first step's
-    /// `carry_in` and `state_in`, and out of it, its last step's `carry_out` and `state_out`, as
-    /// SuperNeo's run passes them from segment to segment. Our carry differs (its tags and its
-    /// three copies), so the honest prover reads none of them; [`Segment::follows`] does.
-    pub carry_in: Vec<Fq>,
-    pub carry_out: Vec<Fq>,
-    pub state_in: [Fq; 4],
-    pub state_out: [Fq; 4],
     /// SuperNeo's step circuit: its rows, variables and private inputs, all phases.
     pub circuit_rows: usize,
     pub variables: usize,
@@ -174,32 +162,22 @@ pub struct Segment {
     pub geometry: MemoryGeometry,
     pub op_words: usize,
     pub op_fields: [usize; 8],
-    /// Each step's memory records (`mem_ports.bin`, `mem_scan.bin`).
-    pub trace: Vec<StepTrace>,
+    /// Each step's `b_ops` operation slots (`mem_ports.bin`), each port's access with `rt` its
+    /// cell's stamp before it. The export's `diff` is not read: the honest prover computes it.
+    pub ops: Vec<Vec<OpSlot>>,
     /// The program's images, the memory before the run (`program_images.bin`).
     pub rom: Vec<u32>,
     pub ram: Vec<u32>,
-    /// The run's statement (`run.statement`), the same in each of its segments.
+    /// The run's statement (`run.statement`).
     pub statement: Statement,
 }
 
-/// One step's memory records: its operation slots, each port's access with `rt` its cell's stamp
-/// before it (the export's `diff` is not read, since the honest prover computes it), and its
-/// initial and final scan slots.
-#[derive(Clone, Debug)]
-pub struct StepTrace {
-    pub ops: Vec<OpSlot>,
-    pub initial: Vec<ScanSlot>,
-    pub final_: Vec<ScanSlot>,
-}
-
-/// What the run claims beside its states (`run.statement`): its steps and segments, the final
-/// carry's timestamp and memory root. The root is SuperNeo's, under its tags, so ours differs;
-/// the timestamp, one an active port, is the same.
+/// What the run claims beside its states (`run.statement`): its steps, the final timestamp and
+/// SuperNeo's memory root. The root is under SuperNeo's tags, so ours differs; the timestamp,
+/// one an active port, is the same.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Statement {
     pub steps: u64,
-    pub segments: u64,
     pub final_ts: u64,
     pub final_root: [Fq; 4],
 }
@@ -274,9 +252,23 @@ fn forms(dir: &Dir, m: &str, rows: Range<usize>, constant: impl Fn(usize) -> u64
     .collect()
 }
 
-impl Segment {
+/// One of a run's export directories: its part of the run and how SuperNeo passes the run on to
+/// the next directory, its index of the run's directories and SuperNeo's carry (39 words) and
+/// state digest into its first step and out of its last. Our carry differs (its tags and its three
+/// copies), so the honest prover reads none of them; [`Part::follows`] does.
+struct Part {
+    run: Run,
+    index: usize,
+    count: usize,
+    carry_in: Vec<Fq>,
+    carry_out: Vec<Fq>,
+    state_in: [Fq; 4],
+    state_out: [Fq; 4],
+}
+
+impl Part {
     /// Read the export directory `path` (FORMAT.md).
-    pub fn read(path: &Path) -> Result<Segment, ReadError> {
+    fn read(path: &Path) -> Result<Part, ReadError> {
         let meta_path = path.join("meta.json");
         let text = std::fs::read(&meta_path).map_err(|e| ReadError::Io { path: meta_path.clone(), error: e.to_string() })?;
         let meta: Value = serde_json::from_slice(&text).map_err(|e| ReadError::Io { path: meta_path, error: e.to_string() })?;
@@ -337,16 +329,16 @@ impl Segment {
         if op_slots.len() != geometry.b_ops * op_words {
             return Err(bad("the operation slots' words are not b_ops slots of op_words"));
         }
-        let (index, segments) = (dir.num(&["run", "exported_segment"])?, dir.num(&["run", "segments"])?);
-        if index >= segments {
-            return Err(bad(format!("segment {index} of a run of {segments}")));
+        let (index, count) = (dir.num(&["run", "exported_segment"])?, dir.num(&["run", "segments"])?);
+        if index >= count {
+            return Err(bad(format!("directory {index} of a run of {count}")));
         }
         let (first, last) = (&run_steps[0], &run_steps[run_steps.len() - 1]);
         let words = |v: &Value, what: &str| -> Result<Vec<Fq>, ReadError> { v.as_array().ok_or_else(|| bad(format!("a step has no {what}")))?.iter().map(|w| w.as_u64().map(Fq::reduce).ok_or_else(|| bad(format!("a word of {what}")))).collect() };
         let digest = |v: &Value, what: &str| -> Result<[Fq; 4], ReadError> { words(v, what)?.try_into().map_err(|_| bad(format!("{what} is not 4 words"))) };
         let (carry_in, carry_out) = (words(&first["carry_in"], "carry_in")?, words(&last["carry_out"], "carry_out")?);
         let (state_in, state_out) = (digest(&first["state_in"], "state_in")?, digest(&last["state_out"], "state_out")?);
-        let trace = trace(&dir, &geometry, steps.len())?;
+        let ops = ops(&dir, &geometry, steps.len())?;
         let images = dir.words("program_images.bin")?.into_iter().map(|w| u32::try_from(w).map_err(|_| bad("an image word past 32 bits"))).collect::<Result<Vec<u32>, _>>()?;
         if images.len() != (1 << geometry.r) + (1 << geometry.mu) {
             return Err(bad("program_images.bin is not 2^r ROM and 2^mu RAM words"));
@@ -356,15 +348,9 @@ impl Segment {
         let n = |k: &str| st[k].as_u64().ok_or_else(|| bad(format!("run.statement has no {k}")));
         let root = st["final_root"].as_array().filter(|r| r.len() == 4).ok_or_else(|| bad("run.statement's final_root is not 4 words"))?;
         let root: Vec<Fq> = root.iter().map(|w| w.as_u64().ok_or_else(|| bad("a root word")).and_then(coeff)).collect::<Result<_, _>>()?;
-        let statement = Statement { steps: n("steps")?, segments: n("segments")?, final_ts: n("final_ts")?, final_root: [root[0], root[1], root[2], root[3]] };
-        Ok(Segment {
+        let statement = Statement { steps: n("steps")?, final_ts: n("final_ts")?, final_root: [root[0], root[1], root[2], root[3]] };
+        let run = Run {
             name,
-            index,
-            segments,
-            carry_in,
-            carry_out,
-            state_in,
-            state_out,
             circuit_rows,
             variables,
             rows,
@@ -378,11 +364,62 @@ impl Segment {
             geometry,
             op_words,
             op_fields,
-            trace,
+            ops,
             rom: rom.to_vec(),
             ram: ram.to_vec(),
             statement,
-        })
+        };
+        Ok(Part { run, index, count, carry_in, carry_out, state_in, state_out })
+    }
+
+
+    /// Does this directory follow `previous` in one run, as SuperNeo passes a run on? Its index
+    /// is the next, of the same run's directories, statement and images; its carry in is
+    /// `previous`'s carry out and its state digest in `previous`'s state digest out; and its first
+    /// step's `app_in` is `previous`'s last step's `app_out`. These are the export's words, the
+    /// prover's: a reader's check that it holds the run's directories in order, not a verifier's.
+    fn follows(&self, previous: &Part) -> Result<(), ReadError> {
+        let state = |r: &Run, k: usize, at: &Range<u32>| r.steps[k][at.start as usize..at.end as usize].to_vec();
+        let (run, before) = (&self.run, &previous.run);
+        let checks = [
+            (self.index == previous.index + 1, "its index is not the next"),
+            (self.count == previous.count && run.statement == before.statement, "it is of another run"),
+            (run.rom == before.rom && run.ram == before.ram && run.geometry == before.geometry, "it is of another program"),
+            (self.carry_in == previous.carry_out, "its carry in is not the carry out before it"),
+            (self.state_in == previous.state_out, "its state in is not the state out before it"),
+            (state(run, 0, &run.app_in) == state(before, before.steps.len() - 1, &before.app_out), "its app_in is not the app_out before it"),
+        ];
+        match checks.into_iter().find(|&(holds, _)| !holds) {
+            Some((_, why)) => Err(bad(format!("{}, directory {}, does not follow directory {}: {why}", run.name, self.index, previous.index))),
+            None => Ok(()),
+        }
+    }
+}
+
+impl Run {
+    /// Read the run's export at `path`: its directories `segment0/` to `segment<S-1>/`, the last
+    /// that exists (FORMAT.md, "Runs"), each following the one before it, their steps in order. The
+    /// first directory's circuit is the run's, and the statement's steps are the run's.
+    pub fn read(path: &Path) -> Result<Run, ReadError> {
+        let dirs: Vec<PathBuf> = (0..).map(|j| path.join(format!("segment{j}"))).take_while(|d| d.join("meta.json").is_file()).collect();
+        let mut parts = dirs.iter().map(|d| Part::read(d));
+        let first = parts.next().ok_or_else(|| ReadError::Io { path: path.join("segment0/meta.json"), error: "a run has no directory".into() })??;
+        if first.index != 0 || first.count != dirs.len() {
+            return Err(bad(format!("{}: {} directories of a run of {}", first.run.name, dirs.len(), first.count)));
+        }
+        let mut run = first.run.clone();
+        let mut previous = first;
+        for part in parts {
+            let part = part?;
+            part.follows(&previous)?;
+            run.steps.extend(part.run.steps.iter().cloned());
+            run.ops.extend(part.run.ops.iter().cloned());
+            previous = part;
+        }
+        if run.statement.steps != run.steps.len() as u64 {
+            return Err(bad(format!("{}: {} steps, not the statement's {}", run.name, run.steps.len(), run.statement.steps)));
+        }
+        Ok(run)
     }
 
     /// The run's memory plan: its geometry and its program's images.
@@ -390,82 +427,49 @@ impl Segment {
         MemoryPlan::new(self.geometry, self.rom.clone(), self.ram.clone())
     }
 
-    /// The memory block's words of the segment's `N` Nebula steps, on `T`, in blocks of `n` steps,
-    /// `N / n` blocks in order, an IVC step each: one block of the `N` steps (DR-033's item 7), or
-    /// at `n = 1` one a Nebula step. They are the honest prover's (`HonestRun`, Lean's
-    /// `Honest.witness`) on the trace's records and the steps' state words, from the carry `run` is
-    /// at, which the run's previous segment closed (`HonestRun::start` for segment 0). The run then
-    /// holds the next segment's start carry, and after the last segment a claim's final words
-    /// (`HonestRun::final_words` on secrets). It is the caller's to give the run its segments in
-    /// order ([`Segment::follows`]); the block's rows and the IVC's states refuse any other. The
-    /// application's own private words are not the block's: they follow its words in the joined
-    /// block's private inputs.
-    pub fn memory_words<T: Word>(&self, run: &mut HonestRun<T>, n: usize) -> Result<Vec<T::Words>, MemoryError> {
-        self.with_memory_steps(|steps| run.segment(steps, n))
+    /// The memory after the run's last step, every cell in its global order, the ROM's then the
+    /// RAM's: the images at stamp 0, then each active port's written value at its stamp, one an
+    /// active port from 1 (Lean's `honestScan`). It is refused when a port's address is past its
+    /// image ([`MemoryError::Records`]).
+    pub fn final_memory(&self) -> Result<Vec<ScanSlot>, MemoryError> {
+        let image = |words: &[u32]| words.iter().map(|&value| ScanSlot { value: u64::from(value), stamp: 0 }).collect::<Vec<_>>();
+        let mut cells = [image(&self.rom), image(&self.ram)].concat();
+        for (stamp, op) in (1..).zip(self.ops.iter().flatten().filter(|op| !op.pad)) {
+            let (base, size) = if op.is_ram { (self.rom.len(), self.ram.len()) } else { (0, self.rom.len()) };
+            if op.addr >= size as u64 {
+                return Err(MemoryError::Records);
+            }
+            cells[base + op.addr as usize] = ScanSlot { value: op.vw, stamp };
+        }
+        Ok(cells)
     }
 
-    pub(crate) fn linked_memory_words(&self, run: &mut HonestRun<protogalattice::Secret<Fq>>) -> Result<(Vec<protogalattice::SecretVec<Fq>>, [Fq; 4]), MemoryError> {
-        self.with_memory_steps(|steps| {
-            let pair = steps.try_into().map_err(|_| MemoryError::Steps { want: 2, got: steps.len() })?;
-            run.linked_pair(pair)
-        })
-    }
-
-    fn with_memory_steps<T: Word, R>(&self, f: impl FnOnce(&[MemoryStep<'_, T>]) -> Result<R, MemoryError>) -> Result<R, MemoryError> {
-        let records = self.trace.iter().map(|t| StepRecords::<T>::encode(&self.geometry, &t.ops, &t.initial, &t.final_)).collect::<Result<Vec<_>, _>>()?;
+    /// The honest prover's witness of the run under `plan` (Lean's `RunHonest.witness`,
+    /// `CloseBlock.honestWords`), on `T`, in step blocks of `n` steps: each block's words, an IVC
+    /// step each, and the close's words, its one IVC step, with the run's states and its claim. They
+    /// are written from the operations, the steps' state words and the memory after the last step
+    /// ([`Run::final_memory`]). The application's own private words are not the blocks': they
+    /// follow the step block's words in the joined block's private inputs.
+    pub fn witness<T: Word>(&self, plan: &MemoryPlan, n: usize) -> Result<RunWitness<T>, MemoryError> {
+        let records = self.ops.iter().map(|ops| OpRecords::<T>::encode(&self.geometry, ops)).collect::<Result<Vec<_>, _>>()?;
         let lift = |z: &[Fq], r: &Range<u32>| z[r.start as usize..r.end as usize].iter().map(|&x| T::from(x)).collect::<Vec<T>>();
         let states: Vec<[Vec<T>; 2]> = self.steps.iter().map(|z| [lift(z, &self.app_in), lift(z, &self.app_out)]).collect();
-        let steps: Vec<MemoryStep<'_, T>> = records.iter().zip(&states).map(|(records, [app_in, app_out])| MemoryStep { records, app_in, app_out, aux: &[] }).collect();
-        f(&steps)
-    }
-
-    /// Does this segment follow `previous` in one run, as SuperNeo passes a run from segment to
-    /// segment? Its index is the next, of the same run's segments, statement and images; its carry
-    /// in is `previous`'s carry out and its state digest in `previous`'s state digest out; and its
-    /// first step's `app_in` is `previous`'s last step's `app_out`. These are the export's words,
-    /// the prover's: a reader's check that it holds the run's segments in order, not a verifier's.
-    pub fn follows(&self, previous: &Segment) -> Result<(), ReadError> {
-        let state = |s: &Segment, k: usize, r: &Range<u32>| s.steps[k][r.start as usize..r.end as usize].to_vec();
-        let checks = [
-            (self.index == previous.index + 1, "its index is not the next"),
-            (self.segments == previous.segments && self.statement == previous.statement, "it is of another run"),
-            (self.rom == previous.rom && self.ram == previous.ram, "it is of another program"),
-            (self.carry_in == previous.carry_out, "its carry in is not the carry out before it"),
-            (self.state_in == previous.state_out, "its state in is not the state out before it"),
-            (state(self, 0, &self.app_in) == state(previous, previous.steps.len() - 1, &previous.app_out), "its app_in is not the app_out before it"),
-        ];
-        match checks.into_iter().find(|&(holds, _)| !holds) {
-            Some((_, why)) => Err(bad(format!("{}, segment {}, does not follow segment {}: {why}", self.name, self.index, previous.index))),
-            None => Ok(()),
-        }
+        let steps: Vec<RunStep<'_, T>> = records.iter().zip(&states).map(|(ops, [app_in, app_out])| RunStep { ops, app_in, app_out, aux: &[] }).collect();
+        let last = FinalScan::encode(&self.geometry, &self.final_memory()?)?;
+        RunWitness::honest(plan, &steps, &last, n)
     }
 }
 
-/// The directories of a run's export, one a segment in order: `run/segment0/` to
-/// `run/segment<S-1>/` (FORMAT.md, "Runs"), the last one that exists. A run has one segment or more.
-pub fn run_segments(run: &Path) -> Result<Vec<PathBuf>, ReadError> {
-    let dirs: Vec<PathBuf> = (0..).map(|j| run.join(format!("segment{j}"))).take_while(|d| d.join("meta.json").is_file()).collect();
-    if dirs.is_empty() {
-        return Err(ReadError::Io { path: run.join("segment0/meta.json"), error: "a run has no segment".into() });
+/// Each step's `b_ops` operation slots: `mem_ports.bin`'s pad, is_write, is_ram, addr, vr, vw, rt
+/// and diff a slot.
+fn ops(dir: &Dir, g: &MemoryGeometry, steps: usize) -> Result<Vec<Vec<OpSlot>>, ReadError> {
+    let ports = dir.words("mem_ports.bin")?;
+    if ports.len() != steps * g.b_ops * 8 {
+        return Err(bad("the memory trace is not b_ops ports a step"));
     }
-    Ok(dirs)
-}
-
-/// Each step's memory records: `mem_ports.bin`'s `b_ops` slots of pad, is_write, is_ram, addr, vr,
-/// vw, rt and diff a step, and `mem_scan.bin`'s `b_scan` slots of the initial value and stamp,
-/// then the final ones.
-fn trace(dir: &Dir, g: &MemoryGeometry, steps: usize) -> Result<Vec<StepTrace>, ReadError> {
-    let (ports, scans) = (dir.words("mem_ports.bin")?, dir.words("mem_scan.bin")?);
-    if ports.len() != steps * g.b_ops * 8 || scans.len() != steps * g.b_scan * 4 {
-        return Err(bad("the memory trace is not b_ops ports and b_scan scan slots a step"));
-    }
-    let (ports, scans) = (ports.as_chunks::<8>().0, scans.as_chunks::<4>().0);
+    let ports = ports.as_chunks::<8>().0;
     Ok((0..steps)
-        .map(|k| StepTrace {
-            ops: ports[k * g.b_ops..][..g.b_ops].iter().map(|&[pad, w, ram, addr, vr, vw, rt, _]| OpSlot { pad: pad == 1, is_write: w == 1, is_ram: ram == 1, addr, vr, vw, rt }).collect(),
-            initial: scans[k * g.b_scan..][..g.b_scan].iter().map(|s| ScanSlot { value: s[0], stamp: s[1] }).collect(),
-            final_: scans[k * g.b_scan..][..g.b_scan].iter().map(|s| ScanSlot { value: s[2], stamp: s[3] }).collect(),
-        })
+        .map(|k| ports[k * g.b_ops..][..g.b_ops].iter().map(|&[pad, w, ram, addr, vr, vw, rt, _]| OpSlot { pad: pad == 1, is_write: w == 1, is_ram: ram == 1, addr, vr, vw, rt }).collect())
         .collect())
 }
 
@@ -501,12 +505,11 @@ pub struct Transaction {
 }
 
 /// A run as `transaction.json` lists it: its directory beside `transaction.json`, which
-/// [`run_segments`] reads, its coroutine when it is a WASM run, and its segments.
+/// [`Run::read`] reads, and its coroutine when it is a WASM run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunEntry {
     pub name: String,
     pub coroutine: Option<Coroutine>,
-    pub segments: usize,
 }
 
 impl Transaction {
@@ -547,8 +550,7 @@ impl Transaction {
                     Value::Null => None,
                     v => Some(Coroutine::from_packed(v.as_u64().and_then(|p| u32::try_from(p).ok()).ok_or_else(|| bad(format!("{name}'s coroutine")))?)),
                 };
-                let segments = r["segments"].as_u64().ok_or_else(|| bad(format!("{name} has no segments")))? as usize;
-                Ok(RunEntry { name, coroutine, segments })
+                Ok(RunEntry { name, coroutine })
             })
             .collect::<Result<_, ReadError>>()?;
         Ok(Transaction { statement, roots, commitment: field(&t["commitment"], "the commitment")?, runs })

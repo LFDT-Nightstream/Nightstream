@@ -370,9 +370,9 @@ impl CreateContext {
         &self, wasm: &[Vec<Segment>], interleaving: &[Segment], format: CreateFormat,
     ) -> Result<(LiveProof, Vec<[Fq; 4]>), LiveError> {
         let linked = matches!(format, CreateFormat::Linked);
-        let mut midpoints = Vec::with_capacity(if linked { 2 } else { 0 });
+        let mut midpoints = Vec::with_capacity(if linked { wasm.len() } else { 0 });
         let mut timings = ProveTimings::default();
-        let mut runs = Vec::with_capacity(if linked { 5 } else { wasm.len() + 1 });
+        let mut runs = Vec::with_capacity(if linked { 2 * wasm.len() + 1 } else { wasm.len() + 1 });
         let mut claims = Vec::with_capacity(wasm.len() + 1);
         let inputs = wasm
             .iter()

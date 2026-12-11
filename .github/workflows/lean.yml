@@ -20,7 +20,7 @@ jobs:
   # (.github/changes.py).
   changes:
     if: github.event_name == 'push'
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     outputs:
       formal: ${{ steps.needs.outputs.formal }}
     steps:
@@ -217,7 +217,7 @@ jobs:
   formal:
     needs: [changes, proofs, vectors, golden]
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - name: Each Lean job passed, or the push changes nothing they read
         env:

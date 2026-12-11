@@ -22,7 +22,7 @@ jobs:
   # https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#handling-skipped-but-required-checks
   changes:
     if: github.event_name == 'push'
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     outputs:
       rust: ${{ steps.needs.outputs.rust }}
     steps:
@@ -178,7 +178,7 @@ jobs:
   lint:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     env:
       RUSTUP_TOOLCHAIN: 1.99.1
       CARGO_PROFILE_DEV_DEBUG: 0
@@ -248,7 +248,7 @@ jobs:
   rust:
     needs: [changes, tests, release, akita, lint]
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - name: Each Rust job passed, or the push changes nothing they read
         env:
@@ -264,7 +264,7 @@ jobs:
   msrv:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     env:
       RUSTUP_TOOLCHAIN: 1.99.1
     steps:
@@ -281,7 +281,7 @@ jobs:
   dependencies:
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'push' || needs.changes.outputs.rust != 'false') }}
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     env:
       RUSTUP_TOOLCHAIN: 1.99.1
     steps:

@@ -202,6 +202,8 @@ pub struct ProverKey {
     fresh_pair_pool: std::sync::Mutex<Vec<Vec<[E; 2]>>>,
     seed: [u8; 32],
     verification: VerificationKey,
+    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+    metal_sumcheck: Option<pgl_metal::ProductSumcheck>,
 }
 
 #[cfg(feature = "prover")]
@@ -241,7 +243,41 @@ impl ProverKey {
     }
 
     fn from_parts(seed: [u8; 32], akita: Prover, verification: VerificationKey, shared: SharedCommitmentKey, expanded: OnceLock<Result<ExpandedKey, CompressError>>) -> Self {
-        Self { akita, verification, shared, expanded, seed, folded_buffer: Default::default(), fresh_g_pool: Default::default(), fresh_pair_pool: Default::default() }
+        Self {
+            akita, verification, shared, expanded, seed,
+            folded_buffer: Default::default(),
+            fresh_g_pool: Default::default(),
+            fresh_pair_pool: Default::default(),
+            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+            metal_sumcheck: None,
+        }
+    }
+
+    /// Require Metal for compression's supported sum-check kernels on Apple Silicon. An
+    /// initialization or GPU execution failure returns an error. The CPU handles the other phases.
+    pub fn require_metal(&mut self) -> Result<(), CompressError> {
+        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+        {
+            if self.metal_sumcheck.is_none() {
+                self.metal_sumcheck = Some(pgl_metal::ProductSumcheck::new().map_err(CompressError::Metal)?);
+                self.akita.disable_metal_probes();
+            }
+            Ok(())
+        }
+        #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
+        Err(CompressError::Metal("Metal compression requires Apple Silicon macOS and the metal feature".into()))
+    }
+
+    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+    pub(crate) fn metal_sumcheck(&self) -> Option<&pgl_metal::ProductSumcheck> {
+        self.metal_sumcheck.as_ref()
+    }
+
+    pub(crate) fn requires_metal(&self) -> bool {
+        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+        return self.metal_sumcheck.is_some();
+        #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
+        false
     }
 
     pub(crate) fn expanded(&self) -> Result<&ExpandedKey, CompressError> {
@@ -281,7 +317,7 @@ impl ProverKey {
     }
 
     pub(crate) fn fold_for_proof(&self, omega: E) -> Result<FoldedRows<'_>, CompressError> {
-        if std::env::var_os("PGL_REUSE_FOLD_BUFFER").is_some()
+        if !self.requires_metal() && std::env::var_os("PGL_REUSE_FOLD_BUFFER").is_some()
             && let Some(poly) = &self.expanded()?.row_source
         {
             let clock = std::time::Instant::now();
@@ -304,7 +340,7 @@ impl ProverKey {
     pub(crate) fn fold(&self, omega: E) -> Result<Vec<[u64; 2]>, CompressError> {
         let start = std::time::Instant::now();
         let powers = powers(omega, KAPPA);
-        if let Some(poly) = &self.expanded()?.row_source {
+        if !self.requires_metal() && let Some(poly) = &self.expanded()?.row_source {
             let weights: Vec<_> = powers.iter().map(|p| [p.re.get(), p.im.get()]).collect();
             if let Some(words) = poly.metal_weighted_rows(&weights) {
                 if std::env::var_os("PGL_KEY_FOLD_TIMES").is_some() { std::eprintln!("PUBLIC_KEY_FOLD backend=metal cells={} us={}", words.len(),start.elapsed().as_micros()); }

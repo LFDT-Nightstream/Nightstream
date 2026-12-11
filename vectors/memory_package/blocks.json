@@ -3,24 +3,24 @@
   "blocks": [
     {
       "name": "interleaving",
-      "width": 32,
-      "command": "lake exe pgl-memory-package interleaving 32 DIR",
+      "width": 37,
+      "command": "lake exe pgl-memory-package interleaving 37 DIR",
       "files": {
         "ccs.bin": {
-          "bytes": 543178088,
-          "sha256": "763a95731cdcb328003a07b47de58aba9cd63941b8f0841b0912d99078ea602a"
+          "bytes": 1042359800,
+          "sha256": "c6083eb5a50824dd8060a41c3ed163369990b39a0bc26c10fe2d9d58a8413098"
         },
         "memory_interleaving.json": {
-          "bytes": 4278,
-          "sha256": "fcf7310b55245d797efc6f6e36681fce1c6b1b231f3f89f047d1f9c268bbec0c"
+          "bytes": 4349,
+          "sha256": "154bcb1854d6f752f63b90c7c525c3423a6458fc131c2ac9f2601299851001c3"
         },
         "next.bin": {
           "bytes": 1088,
-          "sha256": "e3981640c048aa0bda1dfc6aa180c817c11800643e95b796e82b9ed0cfab7924"
+          "sha256": "ea53728c1c64db7323b1df740adee3fc0d824a69f965f524dfcee7afdf706b7c"
         },
         "witness.bin": {
-          "bytes": 17771968,
-          "sha256": "64dbb82c790abd8d1e353c9065b03462db953bcac8a5e84bfcbf514b81aeef30"
+          "bytes": 33995936,
+          "sha256": "9afc9b871106551e5412dbec8ff48ac40b22bfae1a6a254b5e304a5f42972a4e"
         }
       }
     },

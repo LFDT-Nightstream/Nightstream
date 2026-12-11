@@ -32,20 +32,19 @@ Authenticate each caller-supplied digest by recomputing it from trusted inputs o
 
 ## Live Starstream benchmark
 
-Time one live Starstream `authorized_amount.create()` call per sample. ProtogaLattice compresses the coordinator WASM run, the UTXO WASM run, and the interleaving run into one joint proof. For the same call, the pinned SuperNeo adapter bundles two WASM proofs and one interleaving proof.
+Time one live Starstream `authorized_amount.create()` call per sample. ProtogaLattice compresses the coordinator WASM run, the UTXO WASM run, and the interleaving run into one joint proof.
 
-Prepare the sibling checkouts and circuit packages with the [benchmark guide](crates/pgl-starstream/live/README.md). Run these commands from the ProtogaLattice root with a new output directory for each run.
+Prepare the circuit packages with the [benchmark guide](crates/pgl-runs/live/README.md). The runner fetches Starstream at its pinned commit and builds it against this checkout. Run this command from the ProtogaLattice root with a new output directory for each run.
 
 ```sh
-python3 crates/pgl-starstream/live/compare.py /tmp/create-pgl --runs 2 --key-cache-mib 896
-python3 crates/pgl-starstream/live/compare.py /tmp/create-final --compare --runs 2 --key-cache-mib 896
+python3 crates/pgl-runs/live/compare.py /tmp/create-pgl --runs 2 --key-cache-mib 896
 ```
 
-Profile ProtogaLattice with the first command. Use the second for the final SuperNeo comparison. Both backends use the same native thin-LTO release executable. Each verifies one cold create, then reuses its setup for fresh captures. The final comparison alternates the starting backend across the two pairs.
+The runner uses a native thin-LTO release executable. It verifies one cold create, then reuses its setup for fresh captures.
 
-Stop after two warm samples if the slower time is within 10% of the faster time. Otherwise, collect one additional warm sample. In a comparison, collect a third pair if either backend exceeds that threshold. The runner takes a fixed count, so repeat the command with `--runs 1` in a new output directory. This warms a fresh process. Include its timed sample with the original two and take the larger lifetime peak for each backend.
+Stop after two warm samples if the slower time is within 10% of the faster time. Otherwise, collect one additional warm sample. The runner takes a fixed count, so repeat the command with `--runs 1` in a new output directory. This warms a fresh process. Include its timed sample with the original two and take the larger lifetime peak.
 
-Use all warm samples to report the median and range of `through_first_verify_ns`. This interval starts before trace capture and ends after first verification. Measure peak memory over the process lifetime, including cold setup. Record the host, revisions, cache budget, and sample count alongside `measurements.json`. Check that the transaction commitment, roots, and public statement match across backends. Verify the exported ProtogaLattice transaction in a fresh ledger process.
+Use all warm samples to report the median and range of `through_first_verify_ns`. This interval starts before trace capture and ends after first verification. Measure peak memory over the process lifetime, including cold setup. Report the host, revisions, cache budget, and sample count that `measurements.json` records. Check that the transaction commitment, roots, and public statement match across samples. Verify the exported ProtogaLattice transaction in a fresh ledger process.
 
 ## Commits and pull requests
 

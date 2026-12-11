@@ -46,7 +46,7 @@ below `q`, with `m_mem` of 8,704, 13,312, 20,864 and 41,728, passes SuperNeo's 1
 falls short of 120 bits with two copies over `F`, and keeps rule 6 at the 120-bit target with
 three, where the gate certifies 147, 146, 145 and 143 bits; its tuple words are below `q`, and a
 proof of a size has at most 64 steps. Starstream's interleaving step keeps rules 1 to 5 and rule
-6, its words are below `q`, and the gate certifies 149 bits. -/
+6, its words are below `q`, and the gate certifies 147 bits. -/
 def MemoryWasmBits : Prop :=
   (Params.WasmSize.micro.geometry = ⟨11, 8, 18, 6400, 2304, 1, 30⟩ ∧
     Params.WasmSize.small.geometry = ⟨13, 10, 17, 4096, 9216, 1, 19⟩ ∧
@@ -66,10 +66,10 @@ def MemoryWasmBits : Prop :=
     size.geometry.sMax * size.geometry.maxTuples ^ 3 * 2 ^ 143 ≤ Params.v1Modulus ^ 3 ∧
     size.geometry.FitsWord Params.v1Modulus ∧ size.geometry.Secure Params.v1Modulus ∧
     size.geometry.sMax * size.geometry.n ≤ 64) ∧
-  Params.interleaving = ⟨8, 12, 15, 496, 544, 8, 8⟩ ∧ Params.interleaving.Valid ∧
-    Params.interleaving.maxTuples = 8320 ∧ Params.interleaving.FitsWord Params.v1Modulus ∧
+  Params.interleaving = ⟨9, 13, 16, 896, 1088, 8, 8⟩ ∧ Params.interleaving.Valid ∧
+    Params.interleaving.maxTuples = 15872 ∧ Params.interleaving.FitsWord Params.v1Modulus ∧
     Params.interleaving.Secure Params.v1Modulus ∧
-    Params.interleaving.segmentBits Params.v1Modulus = 149
+    Params.interleaving.segmentBits Params.v1Modulus = 147
 
 theorem memoryWasmBits : MemoryWasmBits :=
   ⟨Params.WasmSize.geometry_eq, Params.WasmSize.segmentBits_eq, Params.WasmSize.maxTuples_eq,

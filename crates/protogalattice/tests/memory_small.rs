@@ -4,8 +4,8 @@
 //! columns and rows are its metadata's and the Lean census's (`formal/scripts/memory_census.lean`),
 //! and the metadata's regions tile the words and its span runs the block's own columns.
 //!
-//! Unit U5: on H7a's Small export, the one segment of the create transaction's `Utxo(0)` run
-//! (`create/<run>/segment0/`, the run named in `create/transaction.json`), with its memory trace,
+//! Unit U5: on H7a's Small export, the one segment of the create transaction's UTXO run
+//! (`create/wasm3_utxo0_small/segment0/`, a run `create/transaction.json` lists), with its memory trace,
 //! program images and states, the honest prover's words (`HonestRun`) make every row of the block
 //! hold, the block's `z_{i+1}` is the digest of the output state and the run's carry, the run's
 //! claim passes `claim_checks`, and the difference words and the final timestamp are the export's.
@@ -139,7 +139,7 @@ fn check_of(meta: &Value, row: usize) -> &'static str {
 fn memory_small_rows_hold() {
     let create = PathBuf::from(std::env::var("PGL_STARSTREAM_EXPORT").expect("PGL_STARSTREAM_EXPORT names H7a's export")).join("create");
     let tx = json(&create, "transaction.json");
-    let run = tx["runs"].as_array().expect("the transaction's runs").iter().find(|r| r["extra"]["coroutine"].as_str() == Some("Utxo(0)")).expect("the create's Utxo(0) run");
+    let run = tx["runs"].as_array().expect("the transaction's runs").iter().find(|r| r["name"].as_str() == Some("wasm3_utxo0_small")).expect("the create's UTXO run");
     assert_eq!(num(&run["segments"]), 1, "one Small segment");
     let export = create.join(run["name"].as_str().expect("the run's name")).join("segment0");
     let t = Instant::now();

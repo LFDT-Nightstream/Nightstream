@@ -290,9 +290,9 @@ release assembly covers the kernels of the step before DR-030, not the lane prov
 and the dudect test has run on those kernels only as two smoke runs on a loaded machine
 (`crates/DESIGN.md`, DR-030's unit H6f). On x86_64 it relies on `core::hint::black_box`, which
 Rust provides on a best-effort basis (`crates/DESIGN.md`, open question 8).
-The M5 Ultra preset assumes a trusted local Metal device and driver. Both masked operands and
-their masks reside on that device. GPU timings and the Akita prover's digit-dependent range
-histograms fall outside the CPU timing checks above.
+The M5 Ultra preset and required Metal compression assume a trusted local Metal device and
+driver. Both masked operands and their masks reside on that device. GPU timings and the Akita
+prover's digit-dependent range histograms fall outside the CPU timing checks above.
 
 `.github/workflows/rust.yml` runs the Rust tests, the IVC's tests at v1's `2^19` in release (the
 ignored tests that `--lib ivc_ -- --ignored` selects, such as

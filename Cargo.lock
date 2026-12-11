@@ -1118,10 +1118,11 @@ dependencies = [
  "pgl-arith",
  "pollster",
  "wgpu",
+ "zeroize",
 ]
 
 [[package]]
-name = "pgl-starstream"
+name = "pgl-runs"
 version = "0.1.0"
 dependencies = [
  "lzma-rs",

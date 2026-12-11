@@ -59,7 +59,7 @@ are unit tests under `crates/protogalattice/src/tests/`. The Rust in `fuzz/` add
 These parts are out of scope:
 
 - `crates/pgl-testvec` and `crates/pgl-conformance`, which only tests use (`publish = false`).
-- `crates/pgl-starstream`, DR-030's converter of Starstream's segments (units H7b1 and H7b2). It
+- `crates/pgl-runs`, DR-030's converter of Starstream's segments (units H7b1 and H7b2). It
   joins a segment's rows to Lean's memory block (`JoinedBlock::new`, Lean's `joinCells`) and attaches
   the joined block with `LaneAssembly::new` on its spans, which `V1LaneMemoryJoined` covers. No
   theorem states that its rewritten rows mean SuperNeo's (`crates/DESIGN.md`), and the joined

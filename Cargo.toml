@@ -3,8 +3,8 @@
 # Product crates, downward-only:  pgl-arith  <-  pgl-hash  <-  protogalattice
 # Test-only crates (publish = false): pgl-testvec (JSON -> raw words, MANIFEST.sha256 checked),
 # pgl-conformance (backend-parameterized vector runs through the public API).
-# Prototype (publish = false): pgl-starstream, a Starstream segment as a block of the lane IVC
-# (DR-030, unit H7b1).
+# Prototype (publish = false): pgl-runs, an application's captured segments as blocks of the lane
+# IVC, each run proved on its own and several runs compressed in one argument (DR-030, unit H7b1).
 #
 # Dependency policy (crates/DESIGN.md, "Dependencies"): every crate of ours is
 # `#![forbid(unsafe_code)]`, a local guarantee. The verifier alone (`--no-default-features`)
@@ -21,7 +21,7 @@ members = [
     "crates/protogalattice",
     "crates/pgl-testvec",
     "crates/pgl-conformance",
-    "crates/pgl-starstream",
+    "crates/pgl-runs",
 ]
 
 [workspace.package]
@@ -73,7 +73,7 @@ jolt-poly = { git = "https://github.com/a16z/jolt", rev = "25d87ba68bde9f4a85ac9
 serde_json = "1"
 sha2 = { version = "0.10.9", default-features = false }
 # Decompresses Lean's packages (vectors/lane_package/*.bin.xz, vectors/memory_package/*.bin.xz)
-# and the Starstream exports that crates/pgl-starstream reads; pure Rust.
+# and the Starstream exports that crates/pgl-runs reads; pure Rust.
 lzma-rs = { version = "0.3.0", default-features = false }
 
 [workspace.lints.rust]

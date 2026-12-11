@@ -40,7 +40,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: python3 .github/changes.py "$DEFAULT_BRANCH" "$GITHUB_REF_NAME" "$BEFORE" >> "$GITHUB_OUTPUT"
 
-  # The Rust checks run as four jobs at once, and `rust`, the check the branch protection requires,
+  # The Rust checks run as five jobs at once, and `rust`, the check the branch protection requires,
   # passes when each of them passed or `changes` skipped them all.
   #
   # The dev builds carry no debug information and no incremental data, which leaves the saved
@@ -245,20 +245,69 @@ jobs:
             timing/target
           key: ${{ steps.build.outputs.cache-primary-key }}
 
+  # frontend/ is a workspace of its own with its own lock file, so wasmtime's dependencies stay out
+  # of the main workspace and deny.toml (crates/DESIGN.md, "The Starstream front end without the old
+  # Nightstream crates").
+  frontend:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
+    runs-on: self-hosted
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal --component clippy --component rustfmt
+          bash "$GITHUB_WORKSPACE/.github/cc.sh"
+
+      - name: Restore main's build of the dependencies
+        id: build
+        uses: actions/cache/restore@v4
+        with:
+          path: frontend/target
+          key: rust-frontend-1.99.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('frontend/Cargo.lock') }}
+          restore-keys: rust-frontend-1.99.1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Fetch the locked dependencies
+        run: cargo fetch --locked
+
+      - name: Formatting
+        run: cargo fmt --check
+
+      - name: Clippy, warnings as errors
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked
+
+      - name: Save the build for the branches, once per lock file
+        if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: frontend/target
+          key: ${{ steps.build.outputs.cache-primary-key }}
+
   rust:
-    needs: [changes, tests, release, akita, lint]
+    needs: [changes, tests, release, akita, lint, frontend]
     if: ${{ !cancelled() && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     steps:
       - name: Each Rust job passed, or the push changes nothing they read
         env:
           RUST: ${{ needs.changes.outputs.rust }}
-          JOBS: ${{ needs.tests.result }} ${{ needs.release.result }} ${{ needs.akita.result }} ${{ needs.lint.result }}
+          JOBS: ${{ needs.tests.result }} ${{ needs.release.result }} ${{ needs.akita.result }} ${{ needs.lint.result }} ${{ needs.frontend.result }}
         run: |
           if [ "$RUST" = false ]; then
-            test "$JOBS" = 'skipped skipped skipped skipped'
+            test "$JOBS" = 'skipped skipped skipped skipped skipped'
           else
-            test "$JOBS" = 'success success success success'
+            test "$JOBS" = 'success success success success success'
           fi
 
   msrv:

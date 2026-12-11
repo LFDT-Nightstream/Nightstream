@@ -130,7 +130,7 @@ allow = [
     "memchr@2.8.3",
     "zmij@1.0.23",
     # Off the product: `pgl-testvec` decompresses Lean's packages for `F'` (vectors/*_package/*.bin.xz),
-    # and the prototype `pgl-starstream` reads Starstream's exported segments (crates/pgl-starstream/export/).
+    # and the prototype `pgl-runs` reads Starstream's exported segments (crates/pgl-runs/export/).
     "lzma-rs@0.3.0",
     "byteorder@1.5.0",
     "crc@3.2.1",

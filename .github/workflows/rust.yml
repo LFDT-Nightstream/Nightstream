@@ -9,6 +9,9 @@ on:
     - cron: '17 3 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # One run per branch and event: a newer push cancels the branch's earlier push runs, running or
 # queued, and never a nightly timing run.
 concurrency:
@@ -49,7 +52,7 @@ jobs:
   tests:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
-    runs-on: self-hosted
+    runs-on: ubuntu-24.04-arm
     env:
       RUSTUP_TOOLCHAIN: 1.99.1
       CARGO_PROFILE_DEV_DEBUG: 0
@@ -89,7 +92,7 @@ jobs:
   release:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
-    runs-on: self-hosted
+    runs-on: ubuntu-24.04-arm
     env:
       RUSTUP_TOOLCHAIN: 1.99.1
       CARGO_PROFILE_RELEASE_LTO: "off"
@@ -137,7 +140,7 @@ jobs:
   akita:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.rust != 'false' }}
-    runs-on: self-hosted
+    runs-on: ubuntu-24.04-arm
     env:
       RUSTUP_TOOLCHAIN: 1.99.1
       CARGO_PROFILE_RELEASE_LTO: "off"
@@ -331,7 +334,7 @@ jobs:
   fuzz:
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'push' || needs.changes.outputs.rust != 'false') }}
-    runs-on: self-hosted
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 120
     env:
       RUSTUP_TOOLCHAIN: nightly-2026-09-17

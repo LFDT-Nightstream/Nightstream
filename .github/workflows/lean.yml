@@ -9,6 +9,9 @@ on:
     - cron: '17 6 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # One run per branch and event: a newer push cancels the branch's earlier push runs, running or
 # queued, and never a scheduled or manual run.
 concurrency:

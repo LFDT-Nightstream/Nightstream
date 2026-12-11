@@ -125,6 +125,8 @@ pub enum CompressError {
     Challenge,
     /// Akita refused, with its message.
     Akita(String),
+    /// Required Metal compression could not run, with the backend’s reason.
+    Metal(String),
 }
 
 /// One run's public data: its circuit on the lane cube, its steps `n`, its `U_n` after `n − 1`

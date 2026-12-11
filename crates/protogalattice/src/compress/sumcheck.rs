@@ -29,6 +29,14 @@ use crate::support::sumcheck::eval;
 pub(crate) type Round = [E; 4];
 pub(crate) type KeyRound = [E; 3];
 
+#[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
+mod metal;
+#[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
+pub(crate) use metal::{prove_metal_fresh, prove_metal_product};
+
+#[cfg(feature = "prover")]
+pub(crate) type ProductProof = (Vec<KeyRound>, Vec<E>, E);
+
 #[cfg(feature = "prover")]
 const PAIRS_PER_TASK: usize = 1 << 14;
 
@@ -544,19 +552,19 @@ pub(crate) fn weighted_lanes(values: &[[u64; 2]], blocks: &[E]) -> [E; pgl_arith
 /// has just one element per supported block. The opening still evaluates the complete key.
 #[cfg(feature = "prover")]
 pub(crate) fn prove_key_product(
-    transcript: &mut impl Rounds<3>,
+    mut product: impl FnMut(Vec<E>, Vec<E>, E, usize) -> Result<ProductProof, CompressError>,
     values: impl AsRef<[[u64; 2]]>,
     lanes: &[E; pgl_arith::D],
     form: &[E; pgl_arith::D],
     mut blocks: Vec<E>,
     claim: E,
     rounds: usize,
-) -> (Vec<KeyRound>, Vec<E>, E) {
+) -> Result<ProductProof, CompressError> {
     use super::key::LANE_VARS;
     use super::ring::dot;
     use pgl_arith::D;
 
-    let (mut messages, mut point, lane_value) = prove_product(transcript, lanes.to_vec(), form.to_vec(), claim, LANE_VARS);
+    let (mut messages, mut point, lane_value) = product(lanes.to_vec(), form.to_vec(), claim, LANE_VARS)?;
     let eq = super::weights::equality(&point, D);
     let weight = dot(&eq, form);
     blocks.par_iter_mut().for_each(|block| *block *= weight);
@@ -572,10 +580,10 @@ pub(crate) fn prove_key_product(
     })
         .collect();
     drop(values);
-    let (rest, coordinates, result) = prove_product(transcript, rows, blocks, lane_value * weight, rounds - LANE_VARS);
+    let (rest, coordinates, result) = product(rows, blocks, lane_value * weight, rounds - LANE_VARS)?;
     messages.extend(rest);
     point.extend(coordinates);
-    (messages, point, result)
+    Ok((messages, point, result))
 }
 
 /// One circuit-and-point group sharing a chunk-aligned scalar weight vector `g` of exact length
@@ -915,6 +923,21 @@ mod fresh_only_tests {
 
     #[test]
     fn prove_fresh_only_matches_dense_across_partial_chunks() {
+        compare_with_dense(|t,w,g,c,r,k| prove_fresh_only(t,w,g,c,r,k,Vec::new()));
+    }
+
+    #[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
+    #[test]
+    #[ignore = "requires a hardware Metal device"]
+    fn masked_metal_fresh_rounds_match_dense_across_partial_chunks() {
+        let gpu = pgl_metal::ProductSumcheck::new().unwrap();
+        compare_with_dense(|t,w,g,c,r,k| {
+            let ((messages, point, value), weights) = prove_metal_fresh(&gpu,t,w,g,c,r,k).unwrap();
+            (messages, point, value, weights, Vec::new())
+        });
+    }
+
+    fn compare_with_dense(prove: impl FnOnce(&mut Deterministic, &super::super::prover::WitnessCells, Vec<FreshGroup>, E, usize, usize) -> FreshSumcheckOutput) {
         let chunk_vars = 8usize;
         let chunk_len = 1usize << chunk_vars;
         let rounds = 13usize;
@@ -951,7 +974,7 @@ mod fresh_only_tests {
             FreshGroup { g: g1, num_chunks: n1, members: alloc::vec![(2 * n0, mu2)] },
         ];
         let mut t2 = Deterministic(12345);
-        let (fast_msgs, fast_pt, fast_val, _, _) = prove_fresh_only(&mut t2, &witness, groups, claim, rounds, chunk_vars, Vec::new());
+        let (fast_msgs, fast_pt, fast_val, _, _) = prove(&mut t2, &witness, groups, claim, rounds, chunk_vars);
         assert_eq!(fast_msgs, dense_msgs, "round messages differ");
         assert_eq!(fast_pt, dense_pt, "challenge points differ");
         assert_eq!(fast_val, dense_val, "witness value differs");

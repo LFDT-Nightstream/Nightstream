@@ -28,6 +28,8 @@ pub(crate) struct Prover {
     setup: AkitaProverSetup<Base>,
     backend: Arc<CpuBackend<Base, Extension>>,
     empty_lookup: std::sync::Mutex<Option<(Shape, Committed)>>,
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    metal_probes: bool,
 }
 
 #[derive(Clone)]
@@ -44,8 +46,17 @@ impl Prover {
             let max_vars = schedules.rows.iter().fold(schedules.key_vars, |max, &(witness, inverse)| max.max(witness).max(inverse));
             let setup = scheme.setup_prover(max_vars, 3).map_err(failed)?;
             let backend = Arc::new(CpuBackend::new(setup.expanded.clone()).map_err(failed)?);
-            Ok(Self { scheme, setup, backend, empty_lookup: Default::default() })
+            Ok(Self {
+                scheme, setup, backend, empty_lookup: Default::default(),
+                #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+                metal_probes: true,
+            })
         })
+    }
+
+    #[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
+    pub(crate) fn disable_metal_probes(&mut self) {
+        self.metal_probes = false;
     }
 
     /// The commitment to the polynomial whose first cells are `prefix` and whose others are zero.
@@ -127,7 +138,9 @@ impl Prover {
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;
         let opening = SelectedProverOpeningData::from_committed_claims::<Config>(claims, vec![committed.handle], self.scheme.schedules()).map_err(failed)?;
         #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-        let backend = &self.backend.with_metal_kernels();
+        let metal = self.metal_probes.then(|| self.backend.with_metal_kernels());
+        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+        let backend = metal.as_ref().unwrap_or(&self.backend);
         #[cfg(not(all(target_arch = "aarch64", target_os = "macos")))]
         let backend = &*self.backend;
         on_large_stacks(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed))
@@ -240,7 +253,9 @@ impl Prover {
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;
         let opening = SelectedProverOpeningData::from_committed_claims::<Config>(claims, handles, self.scheme.schedules()).map_err(failed)?;
         #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-        let backend = &self.backend.with_metal_kernels();
+        let metal = self.metal_probes.then(|| self.backend.with_metal_kernels());
+        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+        let backend = metal.as_ref().unwrap_or(&self.backend);
         #[cfg(not(all(target_arch = "aarch64", target_os = "macos")))]
         let backend = &*self.backend;
         let prove = || self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed);

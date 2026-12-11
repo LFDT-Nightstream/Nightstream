@@ -51,6 +51,7 @@ impl std::fmt::Display for LiveError {
             Self::Metadata(field) => write!(f, "invalid package field {field}"),
             Self::Input(reason) => f.write_str(reason),
             Self::Segment(error) => error.fmt(f),
+            Self::Compression(CompressError::Metal(reason)) => write!(f, "Metal compression failed: {reason}"),
             other => write!(f, "{other:?}"),
         }
     }
@@ -317,6 +318,11 @@ impl CreateContext {
         il_template: &Segment,
     ) -> Result<Self, LiveError> {
         Self::load_sizes(fprime_dir, wasm, interleaving_dir, il_template)
+    }
+
+    /// Enable required Metal compression for subsequent proofs, or return the backend error.
+    pub fn require_metal(&mut self) -> Result<(), LiveError> {
+        self.prover.require_metal().map_err(LiveError::Compression)
     }
 
     /// Prepare the canonical CPU commitment key within one total byte budget. All WASM

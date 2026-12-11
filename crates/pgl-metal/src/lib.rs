@@ -1,5 +1,8 @@
 #![forbid(unsafe_code)]
 #![cfg(all(target_arch = "aarch64", target_os = "macos"))]
+mod product;
+pub use product::{ProductSumcheck, ProductTable};
+
 use std::sync::mpsc;
 use wgpu::{self as g, util::DeviceExt};
 
@@ -49,7 +52,7 @@ impl Batch {
         let operands = 2 * witnesses;
         let shader = device.create_shader_module(g::ShaderModuleDescriptor {
             label: Some("PGL masked commitment"),
-            source: g::ShaderSource::Wgsl(include_str!("commit.wgsl").into()),
+            source: g::ShaderSource::Wgsl(concat!(include_str!("field.wgsl"), include_str!("commit.wgsl")).into()),
         });
         let pipelines = ["evaluate", "dots", "collapse"].map(|entry| {
             device.create_compute_pipeline(&g::ComputePipelineDescriptor {

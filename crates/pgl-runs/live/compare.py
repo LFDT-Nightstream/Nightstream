@@ -14,7 +14,7 @@ from pathlib import Path
 
 PGL = Path(__file__).resolve().parents[3]
 STARSTREAM_REPO = "https://github.com/LFDT-Nightstream/Starstream.git"
-STARSTREAM_REV = "31b22d508f0d18d0441a9dd7ea9d280fe3c923ca"
+STARSTREAM_REV = "40d5ae7e9405ce114a27d1db804b9782c0de8b6b"
 WORK = PGL / "target" / "live-starstream"
 DEFAULT_KEY_CACHE_MIB = 896
 DEFAULT_PREPARED_KEY_BYTES = 939_515_472

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs a Rust toolchain on a self-hosted runner: `rustup.sh <toolchain> [rustup install flags]`.
+# Installs a Rust toolchain on a runner: `rustup.sh <toolchain> [rustup install flags]`.
 # Some runners in the pool have no rustup, so it installs rustup into ~/.cargo first, without
 # touching the shell profile, as lean.yml installs elan. Some run in a container with a memory cap.
 # One rustc on the `protogalattice` crate peaks at 5 GiB (measured), so cargo then runs only as many

@@ -19,7 +19,7 @@ jobs:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -44,7 +44,7 @@ jobs:
         run: bash scripts/check_comparator.sh
 
       - name: Check out the external lattice proofs at the audited revision
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: anthropics/formal-math
           ref: 487d55985d80f85f6b749248c513ec43eae38336

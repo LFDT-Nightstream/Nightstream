@@ -40,12 +40,11 @@ jobs:
 
   # The Lean checks run as three jobs at once, each on its runner's own Lake folder
   # (.github/lake.sh), and `formal`, the check the branch protection requires, passes when each of
-  # them passed or `changes` skipped them all. They run on the x86-64 runners, whose machine has
-  # the disk for a folder per runner.
+  # them passed or `changes` skipped them all.
   proofs:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux]
     defaults:
       run:
         working-directory: formal
@@ -126,7 +125,7 @@ jobs:
   vectors:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux]
     defaults:
       run:
         working-directory: formal
@@ -182,7 +181,7 @@ jobs:
   golden:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux]
     defaults:
       run:
         working-directory: formal
@@ -238,7 +237,7 @@ jobs:
   # share one machine, where a concurrent Lean build starves the others, so a push does not run it.
   memory-blocks:
     if: github.event_name != 'push'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux]
     defaults:
       run:
         working-directory: formal
@@ -272,7 +271,7 @@ jobs:
   akita-w24:
     needs: memory-blocks
     if: github.event_name != 'push'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux]
     defaults:
       run:
         working-directory: formal

@@ -24,7 +24,7 @@ jobs:
     outputs:
       formal: ${{ steps.needs.outputs.formal }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -49,7 +49,7 @@ jobs:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
@@ -130,7 +130,7 @@ jobs:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
@@ -186,7 +186,7 @@ jobs:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
@@ -242,7 +242,7 @@ jobs:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
@@ -276,7 +276,7 @@ jobs:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"

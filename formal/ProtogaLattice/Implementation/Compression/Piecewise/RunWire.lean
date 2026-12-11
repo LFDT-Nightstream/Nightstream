@@ -8,7 +8,7 @@ Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 2, unit
 memory claim names the step run's steps and endpoints and the final application state, timestamp
 and memory root. It carries no segment count and no final carry words: the close run's statement
 binds the final timestamp and root through the claim digest, which the verifier recomputes. The
-start carry is the 28 run carry words.
+start carry is the 23 run carry words.
 
 * `Claim`: the claim's fields.
 * `Start`: the trusted inputs of one memory run: the step and close keys, the initial state and
@@ -45,7 +45,7 @@ structure Start (Key : Type) (q : ℕ) where
   key : Key
   closeKey : Key
   initial : List (Fin q)
-  initialCarry : Fin 28 → Fin q
+  initialCarry : Fin 23 → Fin q
   width : ℕ
   blockSteps : ℕ
   segmentSteps : ℕ
@@ -55,7 +55,7 @@ structure Start (Key : Type) (q : ℕ) where
 /-- The claim check on the wire: the states have the start's width, `1 ≤ K` and
 `K · n ≤ S_max · N`, and the step run starts at the run state digest `digest` of the initial state
 and the start carry. The close statement's checks are in `statements`. -/
-def ClaimChecks {Key : Type} {q : ℕ} (digest : List (Fin q) → (Fin 28 → Fin q) → Digest q)
+def ClaimChecks {Key : Type} {q : ℕ} (digest : List (Fin q) → (Fin 23 → Fin q) → Digest q)
     (start : Start Key q) (c : Claim q) : Prop :=
   start.initial.length = start.width ∧ c.finalState.length = start.width ∧
     1 ≤ c.steps.toNat ∧ c.steps.toNat * start.blockSteps ≤ start.maxSegments * start.segmentSteps ∧
@@ -93,7 +93,7 @@ digest, the claim digest, the transaction predicate and the joint argument's ver
 structure Context (Meta Key : Type) (q : ℕ) where
   resolve : Header q → Option (Start Key q)
   interleaving : Start Key q
-  digest : List (Fin q) → (Fin 28 → Fin q) → Digest q
+  digest : List (Fin q) → (Fin 23 → Fin q) → Digest q
   claimDigest : List (Fin q) → Fin q → Digest q → Digest q → Digest q
   transaction : Meta → Header q → Header q → List (Fin 8 → UInt32) → Claim q → Claim q → Claim q → Bool
   verifyJoint : (Fin 8 → Statement Key q) → Bytes → Bool

@@ -101,8 +101,8 @@ import ProtogaLattice.Implementation.Machines.Security.Oracle.Keys.IdealKeySampl
 import ProtogaLattice.Implementation.Machines.Security.StateHash.Machine
 import ProtogaLattice.Implementation.Machines.Tapes.TapeTable
 import ProtogaLattice.Implementation.Nebula.Circuit.Field
-import ProtogaLattice.Implementation.Nebula.Circuit.SegmentField
 import ProtogaLattice.Implementation.Nebula.Circuit.FixedColumn
+import ProtogaLattice.Implementation.Nebula.Circuit.Joint
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.BlockComplete
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Claim
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Close
@@ -112,10 +112,6 @@ import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.CloseSize
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.FirstPlan
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Joined
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Next
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.SegmentClose
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.SegmentCloseComplete
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.SegmentCloseSize
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.SegmentCloseSpans
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Size
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Spans
 import ProtogaLattice.Implementation.Nebula.Circuit.WitnessEncoding

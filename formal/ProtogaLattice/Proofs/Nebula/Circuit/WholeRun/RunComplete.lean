@@ -50,14 +50,6 @@ theorem invoke_of_rows {c : RunCarry} {call : Call σ Digest} (rows : OpsRows p 
   rw [ite_eq_left opened]
   rfl
 
-theorem carries_segment (c : RunCarry) (call : ℕ → Call σ Digest) :
-    ∀ k, (carries p c call k).segment = c.segment
-  | 0 => rfl
-  | k + 1 => by
-    show (stepped p (carries p c call k) (call k)).segment = _
-    rw [stepped_segment]
-    exact carries_segment c call k
-
 /-- The calls from carry `i₀` in turn, each accepted, end at carry `i₀ + m`. -/
 theorem runCalls_carries {c : RunCarry} {call : ℕ → Call σ Digest} :
     ∀ m i₀, (∀ i, i₀ ≤ i → i < i₀ + m → OpsRows p (carries p c call i).ts (call i).ops) →
@@ -80,15 +72,13 @@ open RunHonest (carries)
 
 variable {p : Geometry} {app : PortApp p} {n : ℕ}
 
-/-- Calls that `WholeRun.invoke` accepts in turn from carries whose index and segment are below `q`,
-each with
+/-- Calls that `WholeRun.invoke` accepts in turn from carries whose index is below `q`, each with
 one application step on its ports to the next state, give `K'` block witnesses along
 `BlockHistorySearch.Path`, from the state digest of block `b`'s first state and carry to that of
 block `b + K'`'s, that read as the calls in turn. -/
 theorem honest_path (valid : p.FieldValid) (hn : 0 < n) {carry : ℕ → RunCarry}
     {state : ℕ → app.State} {call : ℕ → Call app.State Digest} {K : ℕ}
     (idx : ∀ k < K * n, (carry k).idx < fieldModulus)
-    (segment : ∀ k < K * n, (carry k).segment < fieldModulus)
     (accepts : ∀ k < K * n,
       Protocols.Memory.WholeRun.invoke (setup p) (carry k) (call k) = some (carry (k + 1)))
     (next : ∀ k < K * n, (call k).next = state (k + 1))
@@ -107,10 +97,10 @@ theorem honest_path (valid : p.FieldValid) (hn : 0 < n) {carry : ℕ → RunCarr
     obtain ⟨ω, blockValid, blockStep, read⟩ := honest_block (app := app) valid hn
       (carry := fun k => carry (b * n + k)) (state := fun k => state (b * n + k))
       (call := fun k => call (b * n + k)) (fun k hk => idx _ (below k hk))
-      (fun k hk => segment _ (below k hk)) (fun k hk => accepts _ (below k hk)) (fun k hk => next _ (below k hk))
+      (fun k hk => accepts _ (below k hk)) (fun k hk => next _ (below k hk))
       (fun k hk => step _ (below k hk))
     simp only [Nat.add_zero] at blockValid blockStep read
-    obtain ⟨ωs, length, path, calls⟩ := honest_path valid hn idx segment accepts next step K' (b + 1)
+    obtain ⟨ωs, length, path, calls⟩ := honest_path valid hn idx accepts next step K' (b + 1)
       (by omega)
     have shift : (b + 1) * n = b * n + n := Nat.succ_mul b n
     refine ⟨ω :: ωs, by rw [List.length_cons, length], ⟨blockValid, ?_⟩, ?_⟩
@@ -190,11 +180,6 @@ theorem run_complete (plan : Plan) (app : PortApp plan.toGeometry)
   obtain ⟨ωs, length, path, calls⟩ := honest_path (app := app) (K := K) fieldValid hn
     (carry := carry) (state := st) (call := call)
     (fun k hk => by rw [(fields k (by omega)).1]; omega)
-    (fun k _ => by
-      rw [RunHonest.carries_segment]
-      show 0 < fieldModulus
-      unfold fieldModulus Params.v1Modulus
-      norm_num)
     (fun k hk => RunHonest.invoke_of_rows (rowsK k hk)) (fun _ _ => rfl)
     (fun k hk => by
       show app.model.Step (st k) ((honestSlots _ _ _).map OpSlot.port) (st (k + 1))

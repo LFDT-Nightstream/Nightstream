@@ -31,8 +31,7 @@ def RunReach (p : Geometry) (c : RunCarry) : Prop := c.ts < 2 ^ p.wTs
 
 theorem run_ext {c c' : RunCarry} (idx : c.idx = c'.idx) (ts : c.ts = c'.ts)
     (eta : c.eta = c'.eta) (read : c.read = c'.read) (write : c.write = c'.write)
-    (proposed : c.proposed = c'.proposed) (seenOps : c.seenOps = c'.seenOps)
-    (segment : c.segment = c'.segment) (opening : c.opening = c'.opening) : c = c' := by
+    (proposed : c.proposed = c'.proposed) (seenOps : c.seenOps = c'.seenOps) : c = c' := by
   cases c
   cases c'
   simp_all
@@ -44,14 +43,13 @@ variable {p : Geometry} {a : AppShape} (w : StepWitness p a)
 open StepWitness (carryDigest)
 
 /-- The carry after the open arm, read from the witness: the input index and timestamp, the
-challenge that the step uses, its start products, its proposal, its chain start, and the input
-segment index and opening root. -/
+challenge that the step uses, its start products, its proposal and its chain start. -/
 def runStart : RunCarry :=
   ⟨(w.cIn 1).val, (w.cIn 2).val, w.eta, fun c => w.startProduct (6 + c.val),
     fun c => w.startProduct (9 + c.val), (carryDigest w.carryOut 18, carryDigest w.carryOut 22),
-    w.previousDigest 0, (w.cIn 0).val, carryDigest w.carryIn 38⟩
+    w.previousDigest 0⟩
 
-theorem keep_cIn {i : ℕ} (hi : i < 28) : runIn w ⟨i, hi⟩ = w.cIn (RunWords.keep i) := rfl
+theorem keep_cIn {i : ℕ} (hi : i < 23) : runIn w ⟨i, hi⟩ = w.cIn (RunWords.keep i) := rfl
 
 theorem runInCarry_idx : (runInCarry w).idx = (w.cIn 1).val := rfl
 
@@ -77,16 +75,10 @@ theorem runInCarry_seenOps : (runInCarry w).seenOps = carryDigest w.carryIn 26 :
   funext i
   fin_cases i <;> rfl
 
-theorem runInCarry_segment : (runInCarry w).segment = (w.cIn 0).val := rfl
-
-theorem runInCarry_opening : (runInCarry w).opening = carryDigest w.carryIn 38 := by
-  funext i
-  fin_cases i <;> rfl
-
 theorem runOutCarry_eq : runOutCarry w =
     ⟨(w.cOut 1).val, (w.cOut 2).val, w.eta, fun c => w.cOut (6 + c.val),
       fun c => w.cOut (9 + c.val), (carryDigest w.carryOut 18, carryDigest w.carryOut 22),
-      carryDigest w.carryOut 26, (w.cOut 0).val, carryDigest w.carryOut 38⟩ := by
+      carryDigest w.carryOut 26⟩ := by
   apply run_ext
   · rfl
   · rfl
@@ -94,8 +86,6 @@ theorem runOutCarry_eq : runOutCarry w =
   · funext c; fin_cases c <;> rfl
   · funext c; fin_cases c <;> rfl
   · refine Prod.ext (funext fun i => ?_) (funext fun i => ?_) <;> fin_cases i <;> rfl
-  · funext i; fin_cases i <;> rfl
-  · rfl
   · funext i; fin_cases i <;> rfl
 
 end RunView
@@ -156,9 +146,9 @@ theorem RunRowsHold.opened (rows : w.RunRowsHold zIn) :
     apply run_ext
     · rfl
     · rfl
-    · show etaChallenges ⟨planDigest p, (runInCarry w).segment, w.proposalDigest 0,
-        (runInCarry w).opening, w.proposalDigest 4⟩ = w.eta
-      rw [runInCarry_segment, runInCarry_opening, rows.freshEta]
+    · show etaChallenges ⟨planDigest p, (runInCarry w).ts, w.proposalDigest 0,
+        (runInCarry w).proposed.2, w.proposalDigest 4⟩ = w.eta
+      rw [runInCarry_ts, runInCarry_proposed, rows.freshEta]
       funext i
       exact (etaOut i).symm
     · funext c
@@ -179,8 +169,6 @@ theorem RunRowsHold.opened (rows : w.RunRowsHold zIn) :
       rw [seenStart, headerWords, ite_eq_left (by omega)]
       congr 1
       exact Fin.ext (by simp [Nat.mod_eq_of_lt i.isLt])
-    · rfl
-    · exact runInCarry_opening w
   · have positive : (runInCarry w).idx ≠ 0 := by rw [runInCarry_idx]; exact val_ne_zero idx
     rw [openArm, ite_eq_right positive]
     have proposedOut : ∀ i : Fin 8, carryWord w.carryOut (18 + i) = carryWord w.carryIn (18 + i) :=
@@ -213,8 +201,6 @@ theorem RunRowsHold.opened (rows : w.RunRowsHold zIn) :
     · rw [runInCarry_seenOps]
       funext i
       exact (seenStart i).symm
-    · rfl
-    · exact runInCarry_opening w
 
 /-- From the start carry, the open arm is the run's open on the step's proposal. -/
 theorem RunRowsHold.opened_start {plan : Plan} {w : StepWitness plan.toGeometry a}
@@ -264,10 +250,6 @@ theorem RunRowsHold.advanced (valid : p.FieldValid) (rows : w.RunRowsHold zIn)
   · show hash (.chain .ops (w.cIn 1).val (w.previousDigest 0) (pack (opsLane p w.records.ops))) =
       carryDigest w.carryOut 26
     rw [rows.chainOps, chainLink_eq _ _ _ (rows.opsLaneBits_bits w), opsLane_records]
-  · show (w.cIn 0).val = (w.cOut 0).val
-    rw [rows.segmentOut]
-  · funext i
-    exact (rows.openingOut i).symm
 
 /-- The rows of SuperNeo's SPEC.md section 7.3 hold on the step's slots, so `WholeRun.step`
 runs, to the decoded output carry. -/
@@ -311,12 +293,12 @@ namespace RunApp
 
 variable (p : Geometry) (app : PortApp p)
 
-/-- The state digest of the application words and the 28 carry words. -/
-def binding : Binding (Fin 3 → F) Digest (Fin app.width → F) (Fin 28 → F) (List F) :=
+/-- The state digest of the application words and the 23 carry words. -/
+def binding : Binding (Fin 3 → F) Digest (Fin app.width → F) (Fin 23 → F) (List F) :=
   ⟨fun s c => runStateWords (List.ofFn s) (List.ofFn c), decodeRunCarry⟩
 
 /-- What a witness value list reads as: one call. -/
-def read (witness : List F) : RunStep (Fin app.width → F) (Fin 28 → F) Digest :=
+def read (witness : List F) : RunStep (Fin app.width → F) (Fin 23 → F) Digest :=
   let w := decode p app witness
   ⟨w.appIn, RunView.runIn w, [⟨w.proposals, w.records.ops, w.appOut⟩], w.appOut, RunView.runOut w⟩
 
@@ -329,7 +311,7 @@ theorem appOut_eq (witness : List F) :
 
 theorem runOut_eq (witness : List F) :
     RunView.runOut (decode p app witness) =
-      fun k : Fin 28 => MemoryApp.wordOf witness (RunWords.carryOut k) := by
+      fun k : Fin 23 => MemoryApp.wordOf witness (RunWords.carryOut k) := by
   funext k
   have keep := RunWords.keep_lt k.isLt
   show StepWitness.carryWord _ (RunWords.keep k) = _
@@ -339,7 +321,7 @@ theorem runOut_eq (witness : List F) :
 
 theorem runIn_eq (witness : List F) :
     RunView.runIn (decode p app witness) =
-      fun k : Fin 28 => MemoryApp.wordOf witness (RunWords.carryIn k) := by
+      fun k : Fin 23 => MemoryApp.wordOf witness (RunWords.carryIn k) := by
   funext k
   have keep := RunWords.keep_lt k.isLt
   show StepWitness.carryWord _ (RunWords.keep k) = _

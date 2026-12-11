@@ -1,0 +1,40 @@
+import ProtogaLattice.Implementation.Nebula.Circuit.Joint
+import ProtogaLattice.Spec.Nebula.Memory.Reference
+
+/-!
+# Joint memory reference run for the native circuit
+
+DR-038. A ROM lookup selects which counter to increment. The next two loads read
+both counters, whose sum contributes to the running total.
+-/
+
+open ProtogaLattice.Protocols.Memory ProtogaLattice.Exec.Memory
+
+def geometry : Geometry := ⟨1, 1, 3, 5, 4, 1, 1⟩
+
+def main : IO Unit := do
+  let rom := [1, 0]
+  let initial := rom ++ [10, 20]
+  let mut m : Machine := ⟨fun i => ⟨initial.getD i 0, 0⟩, 0⟩
+  let mut total := 0
+  let mut roots := #[]
+  for i in [:65] do
+    let selector := i % 2
+    let app : Fin 2 → F := fun j => if j.val = 0 then natWord selector else natWord total
+    let root := List.ofFn (Joint.boundary geometry 0 (app, fun j => (m.memory j.val).value))
+    roots := roots.push (toString (root.map Fin.val))
+    if i == 64 then break
+    let index := (m.memory selector).value
+    let old := (m.memory (2 + index)).value
+    let other := (m.memory (3 - index)).value
+    let ports : List (Option PortAccess) := [
+      some ⟨false, false, selector, index, index⟩,
+      some ⟨true, true, index, old, old + 1⟩,
+      none,
+      some ⟨false, true, index, old + 1, old + 1⟩,
+      some ⟨false, true, 1 - index, other, other⟩]
+    let some next := accessAll geometry m (ports.filterMap id)
+      | throw (IO.userError s!"invalid step {i}")
+    total := total + old + 1 + other
+    m := next
+  IO.FS.writeFile "../vectors/joint_memory.json" ("[\n  " ++ String.intercalate ",\n  " roots.toList ++ "\n]\n")

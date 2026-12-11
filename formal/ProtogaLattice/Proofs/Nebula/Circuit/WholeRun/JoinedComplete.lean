@@ -205,12 +205,6 @@ theorem foldl_advance_idx {E Digest : Type} [CommRing E] (s : VerifierSetup E Di
     show c.idx + 1 + rest.length = _
     omega
 
-theorem foldl_advance_segment {E Digest : Type} [CommRing E] (s : VerifierSetup E Digest) :
-    ∀ (ops : List (List OpSlot)) (c : Protocols.Memory.WholeRun.Carry E Digest),
-      (ops.foldl (Protocols.Memory.WholeRun.advance s) c).segment = c.segment
-  | [], _ => rfl
-  | _ :: rest, _ => foldl_advance_segment s rest _
-
 /-- Completeness of DR-037's memory run with an application's cells: on a valid plan whose geometry
 fits the field, with cells that read the view and hold with some own columns wherever the
 application's rows hold on a view with well-formed slots, a reference execution of `K · n` steps,
@@ -258,12 +252,6 @@ theorem checked_complete (plan : Plan) (app : PortApp plan.toGeometry) (C : Cell
     obtain ⟨-, folded⟩ := (Protocols.Memory.WholeRun.foldlM_step _ _ _ _).mp carried
     rw [← folded, foldl_advance_idx, List.length_map, ← ports, List.length_map]
     exact Nat.zero_add _
-  have segmentBelow : c.segment < fieldModulus := by
-    obtain ⟨-, folded⟩ := (Protocols.Memory.WholeRun.foldlM_step _ _ _ _).mp carried
-    rw [← folded, foldl_advance_segment]
-    show 0 < fieldModulus
-    unfold fieldModulus Params.v1Modulus
-    norm_num
   obtain ⟨next, last, st, -, stStep, -⟩ := executes_trace exec
   have tr : Trace plan steps (machineAt plan.toGeometry (initialMachine plan) steps) := ⟨rfl, next⟩
   have width : ∀ ports ∈ steps, ports.length = plan.bOps := fun ports mem => by
@@ -282,7 +270,7 @@ theorem checked_complete (plan : Plan) (app : PortApp plan.toGeometry) (C : Cell
     rw [idxEq]
     exact lt_of_le_of_lt range.2 (runIndices_lt fieldValid.toValid)
   obtain ⟨hv, claim, -⟩ :=
-    CloseBlock.block_complete plan app fieldValid closed idxBelow (tsEq ▸ tsBelow) segmentBelow s
+    CloseBlock.block_complete plan app fieldValid closed idxBelow (tsEq ▸ tsBelow) s
   have hK : 1 ≤ K := by
     rcases Nat.eq_zero_or_pos K with h | h
     · rw [h, Nat.zero_mul] at blocks

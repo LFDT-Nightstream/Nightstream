@@ -17,11 +17,6 @@ claim digest. Each target states theorems of the library as they are.
   the program, or a collision, or a bad challenge.
 * `CloseBlockComplete`: the honest close witness is accepted.
 * `CloseBlockSmall`: the close's size on Starstream's Small geometry.
-* `SegmentCloseRefines`: DR-038's segment close block refines `Segmented.close` and hands off the
-  next segment's start carry.
-* `SegmentCloseComplete`: the honest segment close witness is accepted and hands off the next
-  segment's start carry.
-* `SegmentCloseSmall`: the segment close's size on Starstream's Small geometry.
 
 The whole-run vectors' emitter (`Export.MemoryRun`) computes the first plan's run with its carries
 and proposal read once and its step witness's carry words read from lists, each equal to what it
@@ -46,7 +41,7 @@ def CloseBlockRefines : Prop :=
     (ω : Fin (4 + (CloseBlock.block plan.toGeometry app).k) → F) (a final : Fin app.width → F)
     (c : RunCarry) (t : F) (root : Digest),
     plan.toGeometry.FieldValid → (CloseBlock.block plan.toGeometry app).valid z ω →
-    c.idx < fieldModulus → c.ts < fieldModulus → c.segment < fieldModulus →
+    c.idx < fieldModulus → c.ts < fieldModulus →
     List.ofFn z = runStateWords (List.ofFn a) (List.ofFn (runVector c)) →
     List.ofFn ((CloseBlock.block plan.toGeometry app).step z ω) =
       claimWords (List.ofFn final) t root (context plan).initRoot →
@@ -55,7 +50,7 @@ def CloseBlockRefines : Prop :=
           some (t.val, root) ∧ a = final) ∨
       RunStateCollision (List.ofFn a) (List.ofFn (runVector c))
         (List.ofFn (CloseBlock.appOf plan.toGeometry app (CloseBlock.view plan.toGeometry app ω)))
-        (List.ofFn fun i : Fin 28 => CloseBlock.view plan.toGeometry app ω i.val) ∨
+        (List.ofFn fun i : Fin 23 => CloseBlock.view plan.toGeometry app ω i.val) ∨
       ClaimCollision
         (List.ofFn (CloseBlock.appOf plan.toGeometry app (CloseBlock.view plan.toGeometry app ω)))
         (CloseBlock.view plan.toGeometry app ω 1)
@@ -64,8 +59,8 @@ def CloseBlockRefines : Prop :=
         (List.ofFn final) t root (context plan).initRoot
 
 theorem closeBlockRefines : CloseBlockRefines :=
-  fun plan app z ω _ _ _ _ _ valid hv idx ts segment input claim =>
-    Exec.Memory.WholeRun.CloseBlock.block_refines plan app valid z ω hv idx ts segment input claim
+  fun plan app z ω _ _ _ _ _ valid hv idx ts input claim =>
+    Exec.Memory.WholeRun.CloseBlock.block_refines plan app valid z ω hv idx ts input claim
 
 open Exec.Memory Exec.Memory.WholeRun in
 /-- DR-037's whole run on v1's IVC on the lane cube and its close: for every `ℓz`, seed, valid
@@ -131,7 +126,7 @@ def CloseBlockComplete : Prop :=
   ∀ (plan : Plan) (app : PortApp plan.toGeometry) (c : RunCarry)
     (scan : Protocols.Memory.WholeRun.Scan) (out : ℕ × Digest) (a : Fin app.width → F),
     plan.toGeometry.FieldValid → Protocols.Memory.WholeRun.close (context plan) c scan = some out →
-    c.idx < fieldModulus → c.ts < fieldModulus → c.segment < fieldModulus →
+    c.idx < fieldModulus → c.ts < fieldModulus →
       (CloseBlock.block plan.toGeometry app).valid
           ((RunBlock.blockBinding plan.toGeometry app).digest a (runVector c))
           (CloseBlock.honestWitness plan.toGeometry app c scan a) ∧
@@ -142,91 +137,17 @@ def CloseBlockComplete : Prop :=
         CloseBlock.scanOf plan.toGeometry (CloseBlock.view plan.toGeometry app
           (CloseBlock.honestWitness plan.toGeometry app c scan a)) = scan
 
-theorem closeBlockComplete : CloseBlockComplete :=
-  fun plan app _ _ _ a valid closes idx ts segment =>
-    Exec.Memory.WholeRun.CloseBlock.block_complete plan app valid closes idx ts segment a
+theorem closeBlockComplete : CloseBlockComplete := fun plan app _ _ _ a valid closes idx ts =>
+  Exec.Memory.WholeRun.CloseBlock.block_complete plan app valid closes idx ts a
 
 open Exec.Memory Exec.Memory.WholeRun in
 /-- DR-037's close block on Starstream's Small geometry, with the free application of 47 state
-words, has 1,142,153 own columns and 1,142,097 rows. -/
+words, has 1,141,998 own columns and 1,141,947 rows. -/
 def CloseBlockSmall : Prop :=
-  (CloseBlock.block Params.WasmSize.small.geometry RunBlock.smallApp).k = 1142153 ∧
-    (CloseBlock.block Params.WasmSize.small.geometry RunBlock.smallApp).rows.length = 1142097
+  (CloseBlock.block Params.WasmSize.small.geometry RunBlock.smallApp).k = 1141998 ∧
+    (CloseBlock.block Params.WasmSize.small.geometry RunBlock.smallApp).rows.length = 1141947
 
 theorem closeBlockSmall : CloseBlockSmall := Exec.Memory.WholeRun.CloseBlock.small_sized
-
-open Exec.Memory Exec.Memory.WholeRun in
-/-- DR-038's segment close block refines `Segmented.close`: on a plan whose geometry fits the field,
-a valid witness whose input state is the run state digest of application words `a` and a carry `c`
-whose index and timestamp are below `q` and whose segment plus one is, and whose output state is
-the run state digest of application words `a'` and the start carry of segment `k < q` from root
-`h`, closes `c` from its opening root with the decoded scan and hands off `h`, after `1` to
-`S_max · N` steps, with `k` the carry's segment plus one and `a = a'`; or one of the two state
-digests collides. -/
-def SegmentCloseRefines : Prop :=
-  ∀ (plan : Plan) (app : PortApp plan.toGeometry) (z : Fin 4 → F)
-    (ω : Fin (4 + (SegmentClose.block plan.toGeometry app).k) → F) (a a' : Fin app.width → F)
-    (c : RunCarry) (k : ℕ) (h : Digest),
-    plan.toGeometry.FieldValid → (SegmentClose.block plan.toGeometry app).valid z ω →
-    c.idx < fieldModulus → c.ts < fieldModulus → c.segment + 1 < fieldModulus → k < fieldModulus →
-    List.ofFn z = runStateWords (List.ofFn a) (List.ofFn (runVector c)) →
-    List.ofFn ((SegmentClose.block plan.toGeometry app).step z ω) =
-      runStateWords (List.ofFn a') (List.ofFn (runVector (Segmented.startCarry (context plan) k h))) →
-      (∃ t fs, Segmented.close (context plan) c.opening c
-            (CloseBlock.scanOf plan.toGeometry (SegmentClose.view plan.toGeometry app ω)) =
-              some (t, fs, h) ∧
-          1 ≤ c.idx ∧ c.idx ≤ plan.sMax * plan.n ∧ k = c.segment + 1 ∧ a = a') ∨
-        RunStateCollision (List.ofFn a) (List.ofFn (runVector c))
-          (List.ofFn (CloseBlock.appOf plan.toGeometry app (SegmentClose.view plan.toGeometry app ω)))
-          (List.ofFn fun i : Fin 28 => SegmentClose.view plan.toGeometry app ω i.val) ∨
-        RunStateCollision
-          (List.ofFn (CloseBlock.appOf plan.toGeometry app (SegmentClose.view plan.toGeometry app ω)))
-          (List.ofFn (runVector (Segmented.startCarry (context plan)
-            (SegmentClose.view plan.toGeometry app ω 23 + 1).val
-            (SegmentClose.handoffRootOf plan.toGeometry app
-              (SegmentClose.view plan.toGeometry app ω)))))
-          (List.ofFn a') (List.ofFn (runVector (Segmented.startCarry (context plan) k h)))
-
-theorem segmentCloseRefines : SegmentCloseRefines :=
-  fun plan app z ω _ _ _ _ _ valid hv idx ts segment next input output =>
-    Exec.Memory.WholeRun.SegmentClose.block_refines plan app valid z ω hv idx ts segment next input
-      output
-
-open Exec.Memory Exec.Memory.WholeRun in
-/-- DR-038's segment close block is complete: on a plan whose geometry fits the field, a carry that
-`Segmented.close` accepts from its opening root on a scan, after `1` to `S_max · N` steps and with
-its segment plus one below `q`, the honest witness, a computable function of the carry, the scan
-and application words `a`, is valid on the run state digest of `a` and the carry; its output state
-is the run state digest of `a` and the next segment's start carry from the final scan's handoff
-root, and its words decode to the scan. -/
-def SegmentCloseComplete : Prop :=
-  ∀ (plan : Plan) (app : PortApp plan.toGeometry) (c : RunCarry)
-    (scan : Protocols.Memory.WholeRun.Scan) (out : ℕ × Digest × Digest) (a : Fin app.width → F),
-    plan.toGeometry.FieldValid → Segmented.close (context plan) c.opening c scan = some out →
-    1 ≤ c.idx → c.idx ≤ plan.sMax * plan.n → c.segment + 1 < fieldModulus →
-      (SegmentClose.block plan.toGeometry app).valid
-          ((RunBlock.blockBinding plan.toGeometry app).digest a (runVector c))
-          (SegmentClose.honestWitness plan.toGeometry app c scan a) ∧
-        List.ofFn ((SegmentClose.block plan.toGeometry app).step
-            ((RunBlock.blockBinding plan.toGeometry app).digest a (runVector c))
-            (SegmentClose.honestWitness plan.toGeometry app c scan a)) =
-          runStateWords (List.ofFn a) (List.ofFn (runVector (Segmented.startCarry (context plan)
-            (c.segment + 1) (Segmented.handoffRoot (context plan) scan.final)))) ∧
-        CloseBlock.scanOf plan.toGeometry (SegmentClose.view plan.toGeometry app
-          (SegmentClose.honestWitness plan.toGeometry app c scan a)) = scan
-
-theorem segmentCloseComplete : SegmentCloseComplete :=
-  fun plan app _ _ _ a valid closes low high segment =>
-    Exec.Memory.WholeRun.SegmentClose.block_complete plan app valid closes low high segment a
-
-open Exec.Memory Exec.Memory.WholeRun in
-/-- DR-038's segment close block on Starstream's Small geometry, with the free application of 47
-state words, has 1,232,491 own columns and 1,232,441 rows. -/
-def SegmentCloseSmall : Prop :=
-  (SegmentClose.block Params.WasmSize.small.geometry RunBlock.smallApp).k = 1232491 ∧
-    (SegmentClose.block Params.WasmSize.small.geometry RunBlock.smallApp).rows.length = 1232441
-
-theorem segmentCloseSmall : SegmentCloseSmall := Exec.Memory.WholeRun.SegmentClose.small_sized
 
 /-! ### Axiom audit: the close's targets -/
 
@@ -234,9 +155,6 @@ theorem segmentCloseSmall : SegmentCloseSmall := Exec.Memory.WholeRun.SegmentClo
 #audit_axioms ProtogaLattice.Tests.ExecMemoryClose.v1LaneRunClosed
 #audit_axioms ProtogaLattice.Tests.ExecMemoryClose.closeBlockComplete
 #audit_axioms ProtogaLattice.Tests.ExecMemoryClose.closeBlockSmall
-#audit_axioms ProtogaLattice.Tests.ExecMemoryClose.segmentCloseRefines
-#audit_axioms ProtogaLattice.Tests.ExecMemoryClose.segmentCloseComplete
-#audit_axioms ProtogaLattice.Tests.ExecMemoryClose.segmentCloseSmall
 
 /-! ### The run link closed -/
 
@@ -268,7 +186,6 @@ theorem segmentCloseSmall : SegmentCloseSmall := Exec.Memory.WholeRun.SegmentClo
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.scanFactor_appendList
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.product_chunkTuples
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.chunks_shaped
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.conditions_of_rows
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.close_of_rows
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.checks_assumptions
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.program_assumptions
@@ -279,55 +196,6 @@ theorem segmentCloseSmall : SegmentCloseSmall := Exec.Memory.WholeRun.SegmentClo
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.ofFn_getD
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.closes_or_collision
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.v1Lane_sound
-
-/-! ### DR-038's segment close -/
-
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.wiresBelow
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.eval_handoffLane
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.handoffLanes_values
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.handoffBlocks_values
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.nextBlocks_values
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.nextCarry_values
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.handoffSlot_bits
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.handoffSlot_decode
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.handoff_of_links
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.handoffRoot_of_links
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.count_of_rows
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.close_of_rows
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.checks_assumptions
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.program_assumptions
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.wireValues_env
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.block_sound
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.block_refines
-
-/-! ### The honest segment close witness and its size -/
-
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honestWords_length
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honestView_tail
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honestView_handoff
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honestView_low
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honestView_high
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honest_handoffAfter
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.handoffLanes_honest
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honest_handoffs
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honest_countRows
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honest_rows
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honest_checks_pre
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.honest_valid
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.block_complete
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.linear_handoffAfter
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.handoffLanes_length
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.products_handoffLanes
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.handoffSize_eq
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.nextSize_eq
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.bilinear_openingRows
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.bilinear_countRows
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.polySize_eq
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.polyRows_length
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.tail_sized
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.program_sized
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.block_sized
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.small_sized
 
 /-! ### The honest close witness -/
 
@@ -361,7 +229,6 @@ theorem segmentCloseSmall : SegmentCloseSmall := Exec.Memory.WholeRun.SegmentClo
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.honest_seenAfter
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.initRootOf_honest
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.honest_links
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.honest_rows_of
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.honest_rows
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.honest_checks_pre
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.honest_valid

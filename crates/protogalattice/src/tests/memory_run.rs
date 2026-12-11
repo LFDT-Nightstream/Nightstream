@@ -289,7 +289,7 @@ fn reordered_cells_check_the_same_run_assignments() {
 fn memory_rows(g: &MemoryGeometry) -> usize {
     let aw = g.addr_width();
     let slot = 11 + aw.saturating_sub(g.r) + aw.saturating_sub(g.mu) + 1;
-    g.b_ops * g.op_width() + g.b_ops * g.w_ts + g.w_ts + 28 + g.b_ops * slot + 9
+    g.b_ops * g.op_width() + g.b_ops * g.w_ts + g.w_ts + 23 + g.b_ops * slot + 9
 }
 
 /// The check of the step block that holds `row` (`RunBlock.checks`, `RunBlock.stepChecks`): the
@@ -399,14 +399,14 @@ fn whole_run_digests_and_layouts_are_leans() {
     let run = &meta["run"];
     assert_eq!(plan.d_init(), digest(&meta["d_init"]), "D_init");
     let start = plan.run_start_words();
-    assert_eq!(start[..], field(&run["steps"][0]["carry_in"])[..], "the start carry: index 0, timestamp 0, η 0, the products 1, D_init proposed, the ops header, segment 0 opened at D_init");
+    assert_eq!(start[..], field(&run["steps"][0]["carry_in"])[..], "the start carry: index 0, timestamp 0, η 0, the products 1, D_init proposed, the ops header");
     assert_eq!(run_state_digest(&field(&run["initial"]), &start), digest(&run["start"]), "the start state");
 
     let a = app(&meta);
     let steps = run["steps"].as_array().expect("the steps");
     let words = RunWords::new(g);
     for (k, ws) in step_words(&meta, &plan).iter().enumerate() {
-        let (c_in, c_out) = (&ws[..28], &ws[28..56]);
+        let (c_in, c_out) = (&ws[..23], &ws[23..46]);
         let (app_in, app_out) = (&ws[words.memory_count()..][..a.width], &ws[words.memory_count() + a.width..][..a.width]);
         assert_eq!((c_in, c_out), (&field(&steps[k]["carry_in"])[..], &field(&steps[k]["carry_out"])[..]), "step {k}'s carries");
         assert_eq!(run_state_digest(app_in, c_in), digest(&steps[k]["z_in"]), "step {k}'s input state");
@@ -614,7 +614,7 @@ fn a_forged_claim_fails_with_every_hash_recomputed() {
     let honest_close = honest::<Fq>(plan, &steps, &memory, n).close;
     let mut later = honest_close.clone();
     later[1] += Fq::ONE;
-    let later_in = run_state_digest(&golden.final_state, &later[..28]);
+    let later_in = run_state_digest(&golden.final_state, &later[..23]);
     let out = block.assignment(&later_in, &later).expect("the close's rows do not read the timestamp");
     let later_claim = WholeRunClaim { final_ts: golden.final_ts + Fq::ONE, ..claim };
     assert_eq!(out[5..9], claim_digest(&golden.final_state, later_claim.final_ts, &golden.final_root, &plan.d_init()), "the close outputs the forged claim");
@@ -623,7 +623,7 @@ fn a_forged_claim_fails_with_every_hash_recomputed() {
 
     let mut moved = honest_close;
     moved[15] += Fq::ONE;
-    let moved_in = run_state_digest(&golden.final_state, &moved[..28]);
+    let moved_in = run_state_digest(&golden.final_state, &moved[..23]);
     assert!(matches!(block.assignment(&moved_in, &moved), Err(PackageError::Row { .. })), "a carry's FS proposal off its FS root fails a row");
     let mut altered = memory.clone();
     altered[0].value ^= 1;

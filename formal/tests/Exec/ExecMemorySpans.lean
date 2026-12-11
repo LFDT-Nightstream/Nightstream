@@ -17,8 +17,6 @@ target states theorems of the library as they are.
   its fit at v1 on them.
 * `RunBlockSmallFits`, `CloseBlockSmallFits`: on Starstream's Small geometry, the step block of one
   step and the close block in v1's `2^19` ring elements.
-* `SegmentCloseSmallFits`: on Starstream's Small geometry, DR-038's segment close block in v1's
-  `2^19` ring elements.
 -/
 
 namespace ProtogaLattice.Tests.ExecMemorySpans
@@ -98,18 +96,18 @@ theorem closeBlockSpans : CloseBlockSpans := fun p app =>
 
 open Exec.Memory Exec.Memory.WholeRun in
 /-- DR-037's whole-run block of one step on Starstream's Small geometry, with the free application
-of 47 state words, takes 144,663 of v1's `2^19` ring elements on its spans with `F'`'s and fits v1
-from `2^20` columns; joined to a copy of cells it fits v1 while the cells take at most 32,848,267
-rows, `2^{ℓz} − 681,387` own columns, one span each, and 24,296,046 lanes. -/
+of 47 state words, takes 144,464 of v1's `2^19` ring elements on its spans with `F'`'s and fits v1
+from `2^20` columns; joined to a copy of cells it fits v1 while the cells take at most 32,848,572
+rows, `2^{ℓz} − 681,077` own columns, one span each, and 24,308,756 lanes. -/
 def RunBlockSmallFits : Prop :=
   spanElements 64 41 Circuit.v1LaneFirstColumn
-      (RunBlock.spans Params.WasmSize.small.geometry RunBlock.smallApp 1) = 144663 ∧
+      (RunBlock.spans Params.WasmSize.small.geometry RunBlock.smallApp 1) = 144464 ∧
     ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz), 20 ≤ ℓz →
       Circuit.V1LaneFits h8 (RunBlock.block Params.WasmSize.small.geometry RunBlock.smallApp 1)
           (RunBlock.spans Params.WasmSize.small.geometry RunBlock.smallApp 1) ∧
-        ∀ (C : Circuit.CellBlock fieldModulus) (appSpans : List Span), C.used ≤ 32848267 →
-          681387 + C.k ≤ 2 ^ ℓz → appSpans.length = C.k →
-          appSpans.count .lane + 41 * appSpans.count .field ≤ 24296046 →
+        ∀ (C : Circuit.CellBlock fieldModulus) (appSpans : List Span), C.used ≤ 32848572 →
+          681077 + C.k ≤ 2 ^ ℓz → appSpans.length = C.k →
+          appSpans.count .lane + 41 * appSpans.count .field ≤ 24308756 →
           Circuit.V1LaneFits h8
             (RunBlock.joined Params.WasmSize.small.geometry RunBlock.smallApp 1 C)
             (RunBlock.spans Params.WasmSize.small.geometry RunBlock.smallApp 1 ++ appSpans)
@@ -118,30 +116,16 @@ theorem runBlockSmallFits : RunBlockSmallFits := Exec.Memory.WholeRun.RunBlock.s
 
 open Exec.Memory Exec.Memory.WholeRun in
 /-- DR-037's close block on Starstream's Small geometry, with the free application of 47 state
-words, takes 229,759 of v1's `2^19` ring elements on its spans with `F'`'s, and fits v1 from `2^21`
+words, takes 229,660 of v1's `2^19` ring elements on its spans with `F'`'s, and fits v1 from `2^21`
 columns. -/
 def CloseBlockSmallFits : Prop :=
   spanElements 64 41 Circuit.v1LaneFirstColumn
-      (CloseBlock.spans Params.WasmSize.small.geometry RunBlock.smallApp) = 229759 ∧
+      (CloseBlock.spans Params.WasmSize.small.geometry RunBlock.smallApp) = 229660 ∧
     ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz), 21 ≤ ℓz →
       Circuit.V1LaneFits h8 (CloseBlock.block Params.WasmSize.small.geometry RunBlock.smallApp)
         (CloseBlock.spans Params.WasmSize.small.geometry RunBlock.smallApp)
 
 theorem closeBlockSmallFits : CloseBlockSmallFits := Exec.Memory.WholeRun.CloseBlock.small_fits
-
-open Exec.Memory Exec.Memory.WholeRun in
-/-- DR-038's segment close block on Starstream's Small geometry, with the free application of 47
-state words, takes 287,632 of v1's `2^19` ring elements on its spans with `F'`'s, and fits v1 from
-`2^21` columns. -/
-def SegmentCloseSmallFits : Prop :=
-  spanElements 64 41 Circuit.v1LaneFirstColumn
-      (SegmentClose.spans Params.WasmSize.small.geometry RunBlock.smallApp) = 287632 ∧
-    ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz), 21 ≤ ℓz →
-      Circuit.V1LaneFits h8 (SegmentClose.block Params.WasmSize.small.geometry RunBlock.smallApp)
-        (SegmentClose.spans Params.WasmSize.small.geometry RunBlock.smallApp)
-
-theorem segmentCloseSmallFits : SegmentCloseSmallFits :=
-  Exec.Memory.WholeRun.SegmentClose.small_fits
 
 /-! ### Axiom audit: the spans' targets -/
 
@@ -150,7 +134,6 @@ theorem segmentCloseSmallFits : SegmentCloseSmallFits :=
 #audit_axioms ProtogaLattice.Tests.ExecMemorySpans.closeBlockSpans
 #audit_axioms ProtogaLattice.Tests.ExecMemorySpans.runBlockSmallFits
 #audit_axioms ProtogaLattice.Tests.ExecMemorySpans.closeBlockSmallFits
-#audit_axioms ProtogaLattice.Tests.ExecMemorySpans.segmentCloseSmallFits
 
 /-! ### Axiom audit: every theorem of the spans -/
 
@@ -176,11 +159,5 @@ theorem segmentCloseSmallFits : SegmentCloseSmallFits :=
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.v1LaneFits_spans
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.small_bitWords
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.small_fits
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.nextForms_eval
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.memoryCount_le
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.spans_counts
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.spans_fit
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.v1LaneFits_spans
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.small_fits
 
 end ProtogaLattice.Tests.ExecMemorySpans

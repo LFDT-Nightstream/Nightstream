@@ -27,7 +27,7 @@
 //!
 //! | export variable | the step's word |
 //! |---|---|
-//! | operation slot `j`'s word `k`, `op_slots.start + j·op_words + k` | `RunWords.op p j k`, `73 + j·op_words + k` |
+//! | operation slot `j`'s word `k`, `op_slots.start + j·op_words + k` | `RunWords.op p j k`, `63 + j·op_words + k` |
 //! | `app_in` word `i` | `RunWords.memoryCount + i` |
 //! | `app_out` word `i` | `RunWords.memoryCount + width + i` |
 //!

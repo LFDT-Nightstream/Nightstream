@@ -115,7 +115,7 @@ theorem checks_pre (hn : 0 < n) (z : Fin 4 → F) {ws : List F}
     rw [blockValues, wireValues_startEnv (Nat.zero_le _) z _ agree, stateBlocks_values]
     have stateIn : squeezeDigest (absorbed [textWords runTag,
         List.ofFn fun k : Fin app.width => MemoryApp.wordOf (stepOf p app n ws 0) (RunWords.appIn p k),
-        List.ofFn fun k : Fin 28 => MemoryApp.wordOf (stepOf p app n ws 0) (RunWords.carryIn k)]) =
+        List.ofFn fun k : Fin 23 => MemoryApp.wordOf (stepOf p app n ws 0) (RunWords.carryIn k)]) =
           z :=
       List.ofFn_injective (by
         have := (hv 0 hn).1.stateIn
@@ -201,27 +201,27 @@ theorem block_complete (hn : 0 < n) (z : Fin 4 → F) {ws : List F}
 /-- The step and the step word that block word `P` reads: a carry or a state from the step it
 enters, and the last from the last step; a step's memory or private word from that step. -/
 def unchain (P : ℕ) : ℕ × ℕ :=
-  if P < 56 + 28 * (n - 1) then
-    if P / 28 ≤ n - 1 then (P / 28, P % 28) else (n - 1, 28 + P % 28)
-  else if P < RunWords.memoryCount p + 28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1) then
-    ((P - (56 + 28 * (n - 1))) / (RunWords.memoryCount p - 56),
-      56 + (P - (56 + 28 * (n - 1))) % (RunWords.memoryCount p - 56))
-  else if P < RunWords.memoryCount p + 2 * app.width + 28 * (n - 1) +
-      (RunWords.memoryCount p - 56) * (n - 1) + app.width * (n - 1) then
-    if (P - (RunWords.memoryCount p + 28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1))) /
+  if P < 46 + 23 * (n - 1) then
+    if P / 23 ≤ n - 1 then (P / 23, P % 23) else (n - 1, 23 + P % 23)
+  else if P < RunWords.memoryCount p + 23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1) then
+    ((P - (46 + 23 * (n - 1))) / (RunWords.memoryCount p - 46),
+      46 + (P - (46 + 23 * (n - 1))) % (RunWords.memoryCount p - 46))
+  else if P < RunWords.memoryCount p + 2 * app.width + 23 * (n - 1) +
+      (RunWords.memoryCount p - 46) * (n - 1) + app.width * (n - 1) then
+    if (P - (RunWords.memoryCount p + 23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1))) /
         app.width ≤ n - 1 then
-      ((P - (RunWords.memoryCount p + 28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1))) /
+      ((P - (RunWords.memoryCount p + 23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1))) /
           app.width, RunWords.memoryCount p +
-        (P - (RunWords.memoryCount p + 28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1))) %
+        (P - (RunWords.memoryCount p + 23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1))) %
           app.width)
     else (n - 1, RunWords.memoryCount p + app.width +
-      (P - (RunWords.memoryCount p + 28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1))) %
+      (P - (RunWords.memoryCount p + 23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1))) %
         app.width)
   else
-    ((P - (RunWords.memoryCount p + 2 * app.width + 28 * (n - 1) +
-        (RunWords.memoryCount p - 56) * (n - 1) + app.width * (n - 1))) / app.aux,
+    ((P - (RunWords.memoryCount p + 2 * app.width + 23 * (n - 1) +
+        (RunWords.memoryCount p - 46) * (n - 1) + app.width * (n - 1))) / app.aux,
       RunWords.memoryCount p + 2 * app.width + (P - (RunWords.memoryCount p + 2 * app.width +
-        28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1) + app.width * (n - 1))) % app.aux)
+        23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1) + app.width * (n - 1))) % app.aux)
 
 /-- The block words of the step words `wit 0, …, wit (n − 1)`: each block word read from the step
 that `unchain` names. -/
@@ -237,7 +237,7 @@ theorem div_mod_add_mul {D i k : ℕ} (hi : i < D) : (i + D * k) / D = k ∧ (i 
 next step reads as its input word. -/
 theorem unchain_chained {k w : ℕ} (hk : k ≤ n - 1) (hw : w < RunWords.count p app.toAppShape) :
     unchain p app n (RunWords.chained p app.toAppShape n k w) = (k, w) ∨ k + 1 ≤ n - 1 ∧
-      ((∃ i < 28, w = RunWords.carryOut i ∧
+      ((∃ i < 23, w = RunWords.carryOut i ∧
           unchain p app n (RunWords.chained p app.toAppShape n k w) = (k + 1, RunWords.carryIn i)) ∨
         ∃ i < app.width, w = RunWords.appOut p app.toAppShape i ∧
           unchain p app n (RunWords.chained p app.toAppShape n k w) = (k + 1, RunWords.appIn p i)) := by
@@ -245,40 +245,40 @@ theorem unchain_chained {k w : ℕ} (hk : k ≤ n - 1) (hw : w < RunWords.count 
   obtain ⟨h1, h2, h3, h4, -⟩ := RunWords.chained_le p app.toAppShape hk
   simp only [RunWords.count] at hw
   simp only [RunWords.carryOut, RunWords.carryIn, RunWords.appOut, RunWords.appIn]
-  rcases (show w < 28 ∨ 28 ≤ w ∧ w < 56 ∨ 56 ≤ w ∧ w < RunWords.memoryCount p ∨
+  rcases (show w < 23 ∨ 23 ≤ w ∧ w < 46 ∨ 46 ≤ w ∧ w < RunWords.memoryCount p ∨
       RunWords.memoryCount p ≤ w ∧ w < RunWords.memoryCount p + app.width ∨
       RunWords.memoryCount p + app.width ≤ w ∧ w < RunWords.memoryCount p + 2 * app.width ∨
       RunWords.memoryCount p + 2 * app.width ≤ w by omega) with r | r | r | r | r | r
-  · rw [show RunWords.chained p app.toAppShape n k w = w + 28 * k by
+  · rw [show RunWords.chained p app.toAppShape n k w = w + 23 * k by
       unfold RunWords.chained; rw [ite_eq_left (by omega)]]
     unfold unchain
     rw [ite_eq_left (by omega), ite_eq_left (by omega)]
     exact Or.inl (Prod.ext (by omega) (by omega))
-  · rw [show RunWords.chained p app.toAppShape n k w = w + 28 * k by
+  · rw [show RunWords.chained p app.toAppShape n k w = w + 23 * k by
       unfold RunWords.chained; rw [ite_eq_left (by omega)]]
     unfold unchain
     rw [ite_eq_left (by omega)]
     by_cases last : k + 1 ≤ n - 1
     · rw [ite_eq_left (by omega)]
-      exact Or.inr ⟨last, Or.inl ⟨w - 28, by omega, by omega, Prod.ext (by omega) (by omega)⟩⟩
+      exact Or.inr ⟨last, Or.inl ⟨w - 23, by omega, by omega, Prod.ext (by omega) (by omega)⟩⟩
     · rw [ite_eq_right (by omega)]
       exact Or.inl (Prod.ext (by omega) (by omega))
   · rw [show RunWords.chained p app.toAppShape n k w =
-        w + 28 * (n - 1) + (RunWords.memoryCount p - 56) * k by
+        w + 23 * (n - 1) + (RunWords.memoryCount p - 46) * k by
       unfold RunWords.chained; rw [ite_eq_right (by omega), ite_eq_left r.2]]
     unfold unchain
     rw [ite_eq_right (by omega), ite_eq_left (by omega),
-      show w + 28 * (n - 1) + (RunWords.memoryCount p - 56) * k - (56 + 28 * (n - 1)) =
-        (w - 56) + (RunWords.memoryCount p - 56) * k by omega,
-      (div_mod_add_mul (show w - 56 < RunWords.memoryCount p - 56 by omega)).1,
-      (div_mod_add_mul (show w - 56 < RunWords.memoryCount p - 56 by omega)).2]
+      show w + 23 * (n - 1) + (RunWords.memoryCount p - 46) * k - (46 + 23 * (n - 1)) =
+        (w - 46) + (RunWords.memoryCount p - 46) * k by omega,
+      (div_mod_add_mul (show w - 46 < RunWords.memoryCount p - 46 by omega)).1,
+      (div_mod_add_mul (show w - 46 < RunWords.memoryCount p - 46 by omega)).2]
     exact Or.inl (Prod.ext rfl (by omega))
-  · have t : w + 28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1) + app.width * k -
-        (RunWords.memoryCount p + 28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1)) =
+  · have t : w + 23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1) + app.width * k -
+        (RunWords.memoryCount p + 23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1)) =
           (w - RunWords.memoryCount p) + app.width * k := by omega
     have dm := div_mod_add_mul (k := k) (show w - RunWords.memoryCount p < app.width by omega)
-    rw [show RunWords.chained p app.toAppShape n k w = w + 28 * (n - 1) +
-        (RunWords.memoryCount p - 56) * (n - 1) + app.width * k by
+    rw [show RunWords.chained p app.toAppShape n k w = w + 23 * (n - 1) +
+        (RunWords.memoryCount p - 46) * (n - 1) + app.width * k by
       unfold RunWords.chained
       rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]]
     unfold unchain
@@ -286,13 +286,13 @@ theorem unchain_chained {k w : ℕ} (hk : k ≤ n - 1) (hw : w < RunWords.count 
       ite_eq_left hk]
     exact Or.inl (Prod.ext rfl (by omega))
   · have mul : app.width * (k + 1) = app.width * k + app.width := Nat.mul_succ _ _
-    have t : w + 28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1) + app.width * k -
-        (RunWords.memoryCount p + 28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1)) =
+    have t : w + 23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1) + app.width * k -
+        (RunWords.memoryCount p + 23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1)) =
           (w - RunWords.memoryCount p - app.width) + app.width * (k + 1) := by omega
     have dm := div_mod_add_mul (k := k + 1)
       (show w - RunWords.memoryCount p - app.width < app.width by omega)
-    rw [show RunWords.chained p app.toAppShape n k w = w + 28 * (n - 1) +
-        (RunWords.memoryCount p - 56) * (n - 1) + app.width * k by
+    rw [show RunWords.chained p app.toAppShape n k w = w + 23 * (n - 1) +
+        (RunWords.memoryCount p - 46) * (n - 1) + app.width * k by
       unfold RunWords.chained
       rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]]
     unfold unchain
@@ -303,14 +303,14 @@ theorem unchain_chained {k w : ℕ} (hk : k ≤ n - 1) (hw : w < RunWords.count 
         Prod.ext rfl (by omega)⟩⟩
     · rw [ite_eq_right last]
       exact Or.inl (Prod.ext (by omega) (by omega))
-  · have t : w + 28 * (n - 1) + (RunWords.memoryCount p - 56) * (n - 1) + app.width * (n - 1) +
-        app.aux * k - (RunWords.memoryCount p + 2 * app.width + 28 * (n - 1) +
-          (RunWords.memoryCount p - 56) * (n - 1) + app.width * (n - 1)) =
+  · have t : w + 23 * (n - 1) + (RunWords.memoryCount p - 46) * (n - 1) + app.width * (n - 1) +
+        app.aux * k - (RunWords.memoryCount p + 2 * app.width + 23 * (n - 1) +
+          (RunWords.memoryCount p - 46) * (n - 1) + app.width * (n - 1)) =
           (w - RunWords.memoryCount p - 2 * app.width) + app.aux * k := by omega
     have dm := div_mod_add_mul (k := k)
       (show w - RunWords.memoryCount p - 2 * app.width < app.aux by omega)
-    rw [show RunWords.chained p app.toAppShape n k w = w + 28 * (n - 1) +
-        (RunWords.memoryCount p - 56) * (n - 1) + app.width * (n - 1) + app.aux * k by
+    rw [show RunWords.chained p app.toAppShape n k w = w + 23 * (n - 1) +
+        (RunWords.memoryCount p - 46) * (n - 1) + app.width * (n - 1) + app.aux * k by
       unfold RunWords.chained
       rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]]
     unfold unchain
@@ -322,7 +322,7 @@ words are the step before it's output words. -/
 theorem stepOf_assemble (wit : ℕ → List F)
     (lengths : ∀ k ≤ n - 1, (wit k).length = RunWords.count p app.toAppShape)
     (link : ∀ k, k + 1 ≤ n - 1 →
-      (∀ i < 28, MemoryApp.wordOf (wit (k + 1)) (RunWords.carryIn i) =
+      (∀ i < 23, MemoryApp.wordOf (wit (k + 1)) (RunWords.carryIn i) =
         MemoryApp.wordOf (wit k) (RunWords.carryOut i)) ∧
       ∀ i < app.width, MemoryApp.wordOf (wit (k + 1)) (RunWords.appIn p i) =
         MemoryApp.wordOf (wit k) (RunWords.appOut p app.toAppShape i))

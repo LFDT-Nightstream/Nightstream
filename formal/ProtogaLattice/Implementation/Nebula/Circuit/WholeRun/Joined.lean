@@ -82,7 +82,7 @@ def memoryPart (C : CellBlock Q) (ω : Fin (4 + (joined p app n C).k) → F) :
 
 /-- What a joined witness reads as: its whole-run part's reading. -/
 def joinedRead (C : CellBlock Q) (ω : Fin (4 + (joined p app n C).k) → F) :
-    RunStep (Fin app.width → F) (Fin 28 → F) Digest :=
+    RunStep (Fin app.width → F) (Fin 23 → F) Digest :=
   blockRead p app n (memoryPart p app n C ω)
 
 /-- The joined block's rows hold exactly when the whole-run block's hold on its part of the witness

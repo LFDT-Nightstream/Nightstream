@@ -332,19 +332,16 @@ theorem bilinear_boundaryChecks : ∀ e ∈ joinChecks (RunRows.boundaryChecks p
   refine bilinear_joinChecks ?_
   simp only [RunRows.boundaryChecks, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff,
     implies_true, and_true, List.mem_flatMap, List.mem_finRange, true_and,
-    forall_exists_index, List.mem_map]
+    forall_exists_index]
   refine ⟨bilinear_of_linear (linear_sub (linear_carryWord _ _)
       (linear_add (linear_carryWord _ _) (linear_cntBefore p _))),
     bilinear_of_linear (linear_sub (linear_carryWord _ _) (linear_bitsOf _)),
-    bilinear_of_linear (linear_sub (linear_carryWord _ _) (linear_add (linear_carryWord _ _) rfl)), ?_,
-    bilinear_of_linear (linear_sub (linear_carryWord _ _) (linear_carryWord _ _)), ?_⟩
-  · intro e c he
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at he
-    rcases he with rfl | rfl
-    · exact bilinear_of_linear (linear_sub (linear_carryWord _ _) (linear_opsProductAfter p _ _ _))
-    · exact bilinear_of_linear (linear_sub (linear_carryWord _ _) (linear_opsProductAfter p _ _ _))
-  · rintro e i rfl
-    exact bilinear_of_linear (linear_sub (linear_carryWord _ _) (linear_carryWord _ _))
+    bilinear_of_linear (linear_sub (linear_carryWord _ _) (linear_add (linear_carryWord _ _) rfl)), ?_⟩
+  intro e c he
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+  rcases he with rfl | rfl
+  · exact bilinear_of_linear (linear_sub (linear_carryWord _ _) (linear_opsProductAfter p _ _ _))
+  · exact bilinear_of_linear (linear_sub (linear_carryWord _ _) (linear_opsProductAfter p _ _ _))
 
 theorem bilinear_slotRows (j : Fin p.bOps) : ∀ e ∈ Rows.slotRows p j, Bilinear e := by
   refine bilinear_joinChecks ?_
@@ -509,7 +506,7 @@ theorem slotRows_length (j : Fin p.bOps) : (Rows.slotRows p j).length = slotLeng
   omega
 
 theorem memoryRows_length : (RunRows.memoryRows p).length =
-    p.bOps * p.opWidth + p.bOps * p.wTs + p.wTs + 28 + p.bOps * slotLength p + 9 := by
+    p.bOps * p.opWidth + p.bOps * p.wTs + p.wTs + 23 + p.bOps * slotLength p + 9 := by
   simp [RunRows.memoryRows, joinChecks_length, RunRows.bitChecks, RunRows.armChecks,
     RunRows.boundaryChecks, List.length_flatMap, opLane_length, slotRows_length]
   omega
@@ -538,7 +535,7 @@ theorem blockRows_eq : blockRows p app n =
     stateSize p app (RunWords.appIn p) RunWords.carryIn + 4 +
       (stateSize p app (RunWords.appOut p app.toAppShape) RunWords.carryOut + 4) +
       n * (chainSize p + 4 + (etaSize p + 3) + (((Rows.appRows p app).map zeroCols).sum +
-        (p.bOps * p.opWidth + p.bOps * p.wTs + p.wTs + 28 + p.bOps * Shape.slotLength p + 9 +
+        (p.bOps * p.opWidth + p.bOps * p.wTs + p.wTs + 23 + p.bOps * Shape.slotLength p + 9 +
           (Rows.appRows p app).length))) := by
   simp only [blockRows, checkRows, stepRows, List.sum_cons, List.sum_flatten, List.map_replicate,
     List.sum_replicate, List.sum_nil, smul_eq_mul, Shape.polySize_eq, RunRows.polyRows,
@@ -552,9 +549,9 @@ def smallApp : PortApp Params.WasmSize.small.geometry :=
   freeApp _ 47 (by decide)
 
 /-- The whole-run block of one step on Starstream's Small geometry, with the free application of
-47 state words: 583,752 own columns and 612,303 rows. -/
-theorem small_sized : (block Params.WasmSize.small.geometry smallApp 1).k = 583752 ∧
-    (block Params.WasmSize.small.geometry smallApp 1).rows.length = 612303 := by
+47 state words: 583,442 own columns and 611,998 rows. -/
+theorem small_sized : (block Params.WasmSize.small.geometry smallApp 1).k = 583442 ∧
+    (block Params.WasmSize.small.geometry smallApp 1).rows.length = 611998 := by
   rw [(block_sized _ _ 1).1, (block_sized _ _ 1).2, blockColumns_eq, blockRows_eq,
     Shape.chainSize_eq]
   decide +kernel

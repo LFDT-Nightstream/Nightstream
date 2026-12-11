@@ -1,14 +1,62 @@
-# DR-038. Incremental memory-checked IVC
+# DR-038. Fold computation and memory together
 
-**Status.** Proposed, 2026-12-08. The owner asked for this record on 2026-12-08 ("Draft a DR for incremental memory-checked IVC"), after finding that DR-037's memory-checked proof is not incremental. It compares three routes and decides nothing yet. Route A's memory check, its segments' challenge game, its chain of slots without the refresh, its refresh's front end and its segment close block now have Lean proofs, and its refresh has a size on the lane encoding ("Route A so far"). Rust builds a chain's honest witnesses on Lean's blocks. The refresh's fold and extractor, the theorem over a whole chain of blocks, and Rust's slots and refresh remain.
+**Decision, 2026-12-11.** One application step checks its own ROM reads and RAM reads
+and writes. A single v1 lane carries a four-field digest of the joint state. The prover
+can compress the current prefix and keep stepping without knowing future operations.
+The limit is 64 steps, or 65 boundaries counting the initial state. The 65th step
+returns Rust’s `IvcError::Full`. Lifting the folding limit is a separate protocol decision.
+
+## What a step proves
+
+The verifier fixes the circuit, key, count and initial image. A step opens the incoming
+digest, then applies the application relation and the memory rules to the **same ordered
+ports**. An address can depend on an earlier read. Reads preserve the value. Stores
+target RAM. Padding contributes a zero record on each side and consumes no timestamp.
+
+Each cell starts the step at local stamp zero. Number active accesses from one. An
+access consumes a record with a strictly earlier stamp and produces a record stamped
+with its ordinal. A Waksman network permutes the initial cells and produced records
+into the consumed records and final cells. At a switch with inputs `a,b`, the first
+output `x` satisfies `(x−a)(x−b) = 0` and the other is `a+b−x`. This preserves the
+exact multiplicity of every field element, including zero. With injective packing,
+the network accounts for every version of each cell. The next digest binds the new
+application state and all memory values. Timestamps have served their purpose and
+start over on the next step.
+
+This scans the whole image every step. For C cells and P ports it routes C+P records
+through O((C+P) log(C+P)) switches. The circuit and its spans must fit the v1 key.
+The integration test covers two ROM words, two RAM words and five ports. It makes
+no claim about fitting a live WASM workload. DR-037 still describes the existing
+Starstream adapter. There is no runtime selection between memory checks.
+
+## What Lean establishes
+
+- `Unified.network_sound` and `Unified.network_complete` characterize routing for
+  lists over a field, including repeated values. `Unified.wire_perm` cancels matching
+  padding. For bounded geometry, `Unified.holds_iff_rows` equates the joint relation
+  with the fixed slot count, endpoint ranges, decoded slot constraints, routing and
+  the application relation.
+- `Unified.step_sound` needs the joint constraints, matching input values and
+  `Geometry.FitsWord` at the field characteristic. `Unified.step_complete` needs
+  a sequential step with the right port count, 32-bit initial cells and timestamp room.
+- `v1JointMemorySound` starts with a valid v1 witness run for a block satisfying
+  `Unified.RefinesStep` and packing that fits. It yields sequential execution to the
+  claimed digest or two distinct openings at an actual boundary.
+  `v1JointMemoryComplete` uses `v1Lane_complete` for a fitting block and spans,
+  `Unified.RealizesStep`, a well-sized sequential trace and the 64-step bound.
+  Both use `Exec.Memory.Joint.boundary`. See `TRUST.md` for the remaining assumptions.
+
+## Alternatives considered on 2026-12-08
+
+The original comparison below asked how to extend a run indefinitely. Route A would
+let a prover extend only at segment boundaries. Route B adds a second accumulator.
+Route C needs a cheap challenge-free multiset hash. The bounded design pays for a
+per-step permutation instead. It uses neither a random memory fingerprint nor an
+incremental multiset hash. The estimates below apply only to those earlier proposals.
 
 The record marks where its claims come from. "Read" means the cited file says it. "Computed" means arithmetic on figures this record cites, which nothing checks yet. "Lean" means a target proves it. "Inferred" means this record derives it. "Guess" means an estimate with no derivation.
 
-## Goal
-
-Make the memory-checked proof of a VM execution incremental. The prover should prove while the program runs, extend a proof after a pause, and handle a trace of any length. Today none of the three holds.
-
-## Where v1 stands
+### Starting point under DR-037
 
 - **The folding is IVC.** Each step is HyperNova's augmented function on one circuit (ePrint 2023/573, §6.3). A fold reads the latest state, the accumulator and the previous step's fresh instance, and nothing else from earlier steps (read, `crates/protogalattice/src/lifecycle/run.rs`).
 - **An accumulator takes at most 64 folds.** A run therefore has at most 64 steps (DR-002, read). DR-020's refresh fold lifted the cap, and the owner dropped it on 2026-11-17: "no, 65 steps is enough, drop the refresh" (DR-027, read).
@@ -17,7 +65,7 @@ Make the memory-checked proof of a VM execution incremental. The prover should p
 
 So three things block incrementality: the 64-fold cap, a challenge that depends on the whole run, and no way to chain closed runs.
 
-## Route A. Segments as NIVC steps in one chain
+### Route A. Segments as NIVC steps in one chain
 
 Split the execution into segments of at most `S` steps. Each segment has its own proposal and its own `η`. Its close runs as a step of a second circuit inside the same chain, as HyperNova's non-uniform IVC does (§6). DR-020's slots, one accumulator per circuit, are that structure.
 
@@ -30,14 +78,14 @@ Split the execution into segments of at most `S` steps. Each segment has its own
 **What the prover gains.** It buffers one segment's trace, at most `S` steps, then proves and closes it. A proof exists at every segment boundary, and appending segments extends it. Proving lags execution by at most one segment (inferred). The proof is incremental per segment, not per VM step. A segment's first fold needs that segment's whole trace, because its `η` depends on its operations, and a proof between closes attests a carry, not consistent memory (inferred).
 
 **Cost.**
-- **Per segment.** On Small with `S = 19`, a segment is DR-037's 19-step run: 19 step blocks of 583,752 columns and one close of 1,142,153, 12,233,441 in all (computed from DR-037's table).
+- **Per segment.** On Small with `S = 19`, a segment is DR-037's 19-step run: 19 step blocks of 583,442 columns and one close of 1,141,998, 12,227,396 in all (computed from DR-037's table).
 - **Per slot.** Each slot adds one accumulator to `F'`'s input (inferred). The accumulator is 1,978 of the input's columns at v1 (Lean `laneInSlot_width_v1`). DR-020 found 1,223 more rows for a second slot at `2^18` (read).
 - **Refresh.** One step in 65 is a refresh. DR-020 measured a refresh step at 5.4 light steps on its package, so the refresh adds about 7% to proving time (inferred from that measurement, on parameters since changed by DR-027 and DR-030).
 - **Compression.** One accumulator per circuit, as DR-037's step and close runs already need.
 
 **Security.**
-- **The memory term per query.** Each segment keeps DR-037's bound, 142.8 bits on Small at 19 steps (`Claims.Nebula.wholeRun_round`), and 137.9 at 63, at least 137 (Lean `V1SegmentedMemoryRoundCap`; 137.9 computed). A union over `N` segments subtracts `log₂ N`. The 120-bit target of DR-012 holds up to `2^22.8` segments on Small and `2^19.3` on Micro (computed).
-- **The refresh raises the chain's Module-SIS bound 1.5 times, and `κ = 17` still holds.** At today's `T = 128` a refresh splits the accumulator into 14 children, since `(14 + 1 + 64) · 128 = 10,112 < 2^14`. Its node then needs `8T(2^14 − 1 + 64T) = 25,164,800`, against today's 16,777,216 (Lean, the arithmetic in `V1LaneRefreshArithmetic`; DR-024 recorded the same figure). DR-020's 145,880,448 was at `T = 336`. With `paper/checks/msis_cost.py`, the bits at `κ = 17` are as follows (computed, and reproduced by a second, independent run).
+- **The memory term per query.** Each segment keeps DR-037's bound, 142.8 bits on Small at 19 steps (`Claims.Nebula.wholeRun_round`), and 137.9 at 63 (computed). A union over `N` segments subtracts `log₂ N`. The 120-bit target of DR-012 holds up to `2^22.8` segments on Small and `2^19.3` on Micro (computed).
+- **The refresh raises the chain's Module-SIS bound 1.5 times, and `κ = 17` still holds.** At today's `T = 128` a refresh splits the accumulator into 14 children, since `(14 + 1 + 64) · 128 = 10,112 < 2^14`. Its node then needs `8T(2^14 − 1 + 64T) = 25,164,800`, against today's 16,777,216 (computed; DR-024 recorded the same figure). DR-020's 145,880,448 was at `T = 336`. With `paper/checks/msis_cost.py`, the bits at `κ = 17` are as follows (computed, and reproduced by a second, independent run).
 
   | Key, ring elements | ADPS16 quantum | ADPS16 classical | Estimator default |
   |---|---|---|---|
@@ -47,42 +95,16 @@ Split the execution into segments of at most `S` steps. Each segment has its own
   | `2^22` | 117.39 | 129.36 | 156.47 |
 
   Today's chain gives 137.27 in ADPS16 quantum on `2^19`, so the refresh costs about 6 bits. `κ = 17` meets DR-012's 120 bits up to a key of `2^21`. A key of `2^22` would need `κ = 18`.
-- **The refresh's knowledge error leaves almost no room.** Today's step spends 236 of the 255 units that the binding arithmetic allows, for an error of `2^−120.12` (computed, `paper/checks/v1_security.py`). DR-027's figures at `2^22` put the refresh at 14 units more than the light step, 253 against 239 (read). The refresh's front end spends 250 units, below `2^−120` (Lean, `V1LaneRefreshArithmetic`), about `2^−120.03` (computed). DR-027's table adds 9 units for each doubling of the size (read), so a refresh on a key of `2^20` would miss 120 bits (inferred). The 14 units are DR-020's batching of the 15 inputs' range checks by powers of one `θ`, an identity of degree 14 (DR-020, read). Weighting input `i` by `eq(θ⃗, bits(i))` with `θ⃗ ∈ E^4`, as DR-027's `λ⃗` weights stacked claims, gives an identity of degree 4 instead. The refresh would then spend 240 units at `2^19`, `2^−120.09`, and 249 at `2^20`, `2^−120.04` (inferred). The refresh circuit has to fit today's key, or `2^20` with `θ⃗`. It fits `2^19` as a circuit of its own ("Route A so far").
+- **The refresh's knowledge error leaves almost no room.** Today's step spends 236 of the 255 units that the binding arithmetic allows, for an error of `2^−120.12` (computed, `paper/checks/v1_security.py`). DR-027's figures at `2^22` put the refresh at 14 units more than the light step, 253 against 239 (read). The refresh step would then spend about 250 units, an error of about `2^−120.03` (inferred). DR-027's table adds 9 units for each doubling of the size (read), so a refresh on a key of `2^20` would miss 120 bits (inferred). The 14 units are DR-020's batching of the 15 inputs' range checks by powers of one `θ`, an identity of degree 14 (DR-020, read). Weighting input `i` by `eq(θ⃗, bits(i))` with `θ⃗ ∈ E^4`, as DR-027's `λ⃗` weights stacked claims, gives an identity of degree 4 instead. The refresh would then spend 240 units at `2^19`, `2^−120.09`, and 249 at `2^20`, `2^−120.04` (inferred). The refresh circuit has to fit today's key, or `2^20` with `θ⃗`. Nobody has sized it on the lane encoding.
 
 **What Lean must prove.**
 1. The refresh fold, its error and its extraction chain. DR-027's units A1 and F4 deleted this Lean, and commit `9425161` holds DR-020's paper checks.
 2. Soundness of a chain with one slot per circuit.
 3. Per-segment soundness with handoff roots chained between segments and timestamps restarting at 0, with `wholeRun_round` generalized from the plan's initial root to any chained root. The segmented check that PR 113 deleted proved chaining with the timestamp run on, at f109ae0, so the reset needs a new proof.
-4. Knowledge soundness at unbounded depth. TRUST.md states the IVC's extraction for runs of at most 64 folds, and HyperNova proves its knowledge soundness for a constant number of steps (ePrint 2023/573, Definition 11, read). With the refresh the depth has no bound, so DR-018's Assumption 1 has to cover every node of an unbounded chain (inferred). Route A takes this as an assumption, not a proof target (TRUST.md, "DR-038's Route A: (A1) at every node").
+4. Knowledge soundness at unbounded depth. TRUST.md states the IVC's extraction for runs of at most 64 folds, and HyperNova proves its knowledge soundness for a constant number of steps (ePrint 2023/573, Definition 11, read). With the refresh the depth has no bound, so DR-018's Assumption 1 has to cover every node of an unbounded chain (inferred).
 5. The union over segments, the close circuit's refinement, and completeness.
 
-## Route A so far
-
-**The memory check (item 3, and item 5's union and completeness), Lean.** `Spec/Nebula/Memory/Segmented.lean` states the segments. Segment `k` is DR-037's run under a derived context (`Segmented.segmentContext`): the plan's images are the values that segment `k − 1` handed off, and the challenge reads `k` in `etaInput`'s index field and the handoff root in place of `D_init`. Each segment's proofs therefore apply DR-037's audited ones under that context (`WholeRun.soundness_scan`, `WholeRun.completeness_scan`). The index separates the segments' challenge inputs: the segments of a chain carry the indices `0, 1, …` in order, and a chain of at most `q` segments absorbs pairwise different challenge transcripts (`Exec.Memory.Segmented.eta_transcripts_nodup`). No soundness proof needs that. On a valid plan:
-- **Soundness** (`SegmentedMemorySound`, `Claims.Nebula.segmented_sound`). An accepted chain is one execution over every segment's steps from the plan's images, whose final values have the statement's handoff root and whose steps split into the statement's count of segments. Otherwise one segment's own hash inputs collide, or one segment's challenge passes its product test with unbalanced multisets. A segment's inputs include the chain of the handoff scan it opened from, so the link between segments needs no other collision. With the Poseidon2 chains, such a collision is a Poseidon2 transcript collision within one segment, since its inputs are canonical below `S_max · N` (`SegmentedMemoryFraming`, `Claims.Nebula.segmented_poseidon2_sound`).
-- **Completeness** (`SegmentedMemoryComplete`, `Claims.Nebula.segmented_complete`). An execution split into segments of `1 … S_max · N` steps each has segments with its ports that the check accepts, for any hash and challenge function.
-- **The round** (`SegmentedMemoryRound`, `Claims.Nebula.segmented_round`). `wholeRun_round` generalizes to any opening root: the prover names a segment's index, opening root and run view, then its challenge is drawn (`Segmented.segmentRound`). DR-037's round is the case of index 0 from `D_init` (`Segmented.roundBad_iff`). A bad challenge of any segment of an accepted chain is a wrong outcome of this one game, so `Q` queries across all segments give `Q (m_run / |K|)^copies`. On Small that is `Q (87,040 / q)^3`, at most `2^−142` a query (`V1SegmentedMemoryRound`). A segment has at most the plan's `S_max · N` steps (`SegmentAccepts.stepsRange`), 19 on Small's geometry, so that bound is for segments of up to 19 steps. Small's geometry with `S_max = 63` is the longest whose words stay below `q`, and 64 is not. Its segments of up to 63 steps have 267,264 tuples a side and at most `2^−137` a query (`V1SegmentedMemoryRoundCap`, `Params.WasmSize.small_segmentCap`). The segment count enters only through `Q`. A query names a whole run view, as in DR-037's round, while the deployed challenge reads only the view's roots.
-
-**The refresh's front end (item 1), Lean.** `Spec/Folding/Lane/Refresh.lean` states DR-020's refresh on the lane cube with DR-027's stacked claims. The accumulator's opening splits into `K` children with parent `∑_j 2^j w_j`, and child `0` carries the slack. `Q_R` is the light step's `Q` on the parent and the fresh input plus `θ eq(X, α) ∑_j θ^j NC(w̃_j)`, with the same round degrees (`laneRefreshQ`, `degreeOf_laneRefreshQ_le`). On fixed openings that fail `LaneRefreshValid` (`LaneValid` on the parent and the fresh input, and every child's range check), every prover is accepted with exact claims on at most `(laneUnits + K + ℓ₂)/|S|` of the paths (`Protocols.laneRefresh_count`). `θ` costs `K` units, since the batched range checks are a polynomial of degree `K` in `θ` (`Protocols.laneRefresh_countQ`). At v1, with 14 children and a CCS of degree at most 7 on `2^19` positions, that is at most `250/q²` of the paths, below `2^−120`, where 256 units would not be (`V1LaneRefreshCount`, `V1LaneRefreshArithmetic`).
-
-**The segments' challenge game, Lean.** DR-037's game (`WholeRunMemoryGame`) carries over to a segment (`Segmented.ChallengeGame`). Before the segment's challenge the prover commits, from its coins alone, the segment's index, the values it opens from and the challenge's transcript input. Then the extractor returns the segment's statement, proposal, run and scan. When the opened values are words, an accepted and consistent segment passes the product test with unbalanced multisets at most `(m_run / |K|)^copies` plus the average retry-disagreement term of the time. Each retry disagreement is a collision among the chain inputs of two accepted segments for the same commitment (`SegmentedMemoryGame`, `Claims.Nebula.segmented_bad_frequency`). The game runs DR-037's under the segment's context, whose images are the opened values, so DR-037's `View.eq_or_collision` compares two retries against the opening root in place of `D_init`. At v1 on at most 87,040 tuples a side, Small's segments of up to 19 steps, that is `2^−142` plus the retry term, and each disagreement is a Poseidon2 transcript collision (`V1SegmentedMemoryGame`, `Claims.Nebula.segmented_bad_frequency_v1`). At the cap of 63 steps the general bound gives `(267,264 / q)^3` instead (computed).
-
-**The chain with one slot per circuit (item 2), Lean.** `Proofs/Folding/Lane/Slots.lean` keeps one accumulator per circuit, every circuit's CCS of `F'`'s type over one key, layout and front end. A node names the slot it folds into, and the other slots pass through it. The extractor rewinds the node's slot as DR-030's run does and takes every other slot's witness from the child at the rewinding choice. If every collision is `0`, every slot's extracted witness is in `LaneAccRel` with bound `γ_max + L_i T (b − 1)` for `L_i` folds into slot `i`, and every fresh opening is valid. Otherwise a node's collision solves `MSIS_{6Tγ}` for its slot's depth (`LaneSlotExtraction`, `SlotChain.extract`). At v1 with at most 64 folds into each slot, each slot keeps `V1LaneFoldChain`'s bound for its own depth, whatever the other slots' depths, and every collision is within the chain's `16,777,216` (`V1LaneSlotChain`). A refresh is not a node of this chain, so each slot stays within 64 folds.
-
-**The refresh fits `2^19` as a circuit of its own (open questions 2 and 3).** The key holds `2^19 = 524,288` ring elements, or `⌊2^25 / 41⌋ = 818,400` field columns on the lane encoding (Lean, from `v1LaneFits_room`'s 41 lanes a column). The light verifier is 41,696 columns: 178 Poseidon2 calls of 150 columns, four samplers of 838, 8,977 for values and checks, and 2,667 for the fold (Lean `laneVerifierCols`). DR-020's refresh with 14 children makes 1,604 calls on the same transcript model (computed with Lean's `callsFrom`). It draws 18 samplers, `3 + (K + 1)`, which is 14 more than the light step's 4 (DR-027's `StackRefreshSize.lean`, read at commit `71988cbc`). It also reads 15 inputs' values and folds 15 inputs onto the zero accumulator. Its `F'` then takes about 374,000 to 445,000 field columns, about 240,000 to 285,000 ring elements at 41 of an element's 64 lanes a column (inferred from two independent estimates and a third review's 374,700, converted by computation). DR-027's unit A9 sized the stacked refresh verifier at 358,232 columns at `κ = 18` (read, commit `71988cbc`).
-
-Whether the refresh also fits beside an application's step block depends on the estimate. DR-037's table counts each joined step block with `F'`'s 4,002,994 lanes, 62,547 ring elements. Putting the refresh's `F'` in their place gives about 480,000 to 525,000 elements on Small, 502,000 to 547,000 on Medium and Large, and 554,000 to 599,000 on Micro, against 524,288 (computed from DR-037's joined column). The refresh fits beside the step blocks of Small, Medium and Large only at the low estimate, and never beside Micro's. Beside Large's close, 432,922 elements, it never fits (computed). As a circuit of its own it fits every size. Three constraints follow. Every circuit of the chain must have `F'`'s CCS shape, since one setup serves them. The refresh's `F'` needs `ℓz ≥ 19`. Its front end's 250 units are proved (above). No 4-variable `θ⃗` is needed at `2^19`.
-
-**What remains.**
-- Item 1's fold. Lean proves the refresh's front end, not its fold of 15 inputs with one challenge in `C^15` (DR-020's "The refresh step"), its binding extractor, the fold's share of the error over `C`, or its place in the chain. DR-027 deleted DR-020's 7,240 lines (commit `fb1fe4b6`). They were written for the stacked step at `2^22` and `κ = 18`, before the lane encoding, so they cannot be restored as they were.
-- Item 2's refresh node. The chain of slots has no refresh node, since the refresh's extractor is item 1's fold.
-- Item 4 is an assumption. With the refresh, DR-018's Assumption 1 has to cover every node of an unbounded chain. TRUST.md records it as an assumption of Route A, beside v1's extraction for runs of at most 64 folds.
-- Item 5's close circuit. The close block must check its initial scan's chain against the opening root and output the handoff root. Lean proves today's block (`CloseBlockRefines`) with `D_init` and a claim digest. The close of segment `k` must see the root that segment's `η` came from. Recomputing `η` from a claimed root would bind the root only through `η`'s three field words, about 96 bits against collisions (inferred). The owner chose to carry the segment index and the opening root as 5 more carry words (2026-12-08). The run carry is now 28 words: word 23 is the index and words 24 to 27 the root, the fields SuperNeo calls seg_idx and D_mem (Lean `runVector`). The open derives `η` from them, and two boundary rows keep them through every step, so Lean's proof of the step block covers them (`RunRowsHold.freshEta`, `RunPolyRows.segmentOut`, `RunPolyRows.openingOut`). Application words would have left them to every application circuit, outside that proof. A Small step block now has 583,752 columns and 612,303 rows, and its close 1,142,153 and 1,142,097 (`RunBlock.small_sized`, `CloseBlock.small_sized`). Lean defines the segment close block (`Exec.Memory.WholeRun.SegmentClose.block`). It is DR-037's close with three changes. It checks the initial scan's chain root against the carry's opening root. It checks `1 ≤ idx ≤ S_max · N` with the bits of `idx − 1` and of `S_max · N − idx`. Its output state is the run state digest of the application words and the next segment's start carry (`Segmented.startCarry`): the segment index plus one and the handoff root, which a third chain over the final scan's values with zero stamps computes. Lean proves that a valid witness refines `Segmented.close` from the opening root and hands off that start carry, or one of its two state digests collides (`SegmentCloseRefines`). The honest witness is valid whenever `Segmented.close` accepts after `1` to `S_max · N` steps, and its output state hands off the next segment's start carry (`SegmentCloseComplete`). On Small with 47 state words the block has 1,232,491 columns and 1,232,441 rows (`SegmentCloseSmall`). That is DR-037's close and 90,338 more columns: 90,300 for the handoff chain's link and 38 words. With `F'` its lanes take 287,632 of the key's 524,288 ring elements (`SegmentCloseSmallFits`). By the same count Micro takes 122,268, Medium 313,323 and the interleaving geometry 175,157. Large takes 562,104 and does not fit `2^19` (computed with `SegmentClose.spans`). Large's segment close could split into DR-037's close and a block for the handoff chain that reads the same final scan (inferred). Lean emits the block (`pgl-memory-run segment-close`). The theorem over a whole chain of step blocks and segment closes remains. The wider carry leaves the live create's single segment as fast as before. Two warm creates took 358 and 349 ms against DR-037's 357 and 360, at a peak of 9.36 GiB against 9.41. The submitted proof grew 51 bytes to 77,749 (measured, `crates/pgl-starstream/live/README.md`).
-- Rust's slots. Rust computes a chain's honest step and segment close words, and every row of Lean's Small blocks holds on them (`SegmentWitness::honest_chain`, `protogalattice::segmented_checks`, `crates/protogalattice/tests/memory_run_small.rs`). Each segment's `η` reads its index and opening root. Lean's `F'` holds one accumulator, so the slots need Lean's `F'` with one accumulator a slot before Rust can fold a segment close into the chain of its step blocks. The refresh, the fixtures and the benchmarks remain.
-
-A shorter path would skip the refresh and the slots. Each segment would be a separate linked run, as a Starstream create links its runs today, with its close's handoff root as the next segment's opening root. The proof would grow with the segment count. The prover would gain the same incrementality.
-
-## Route B. Nebula's second layer over closed runs
+### Route B. Nebula's second layer over closed runs
 
 Keep DR-037's runs and add a second IVC. Its step folds one closed run and checks that the run's initial root equals the running final root (Nebula, ePrint 2024/1605, §4.3, item 3, its step function F_final).
 
@@ -92,7 +114,7 @@ Keep DR-037's runs and add a second IVC. Its step folds one closed run and check
 
 **Why not.** Route A gets the same result with one chain. Nebula needs a second layer because its VM proof and its memory proofs are separate IVC runs, and its challenges come after the VM's commitments (Nebula §4.3). Ours fold the VM and the memory check in one step (inferred).
 
-## Route C. A challenge-free multiset hash
+### Route C. A challenge-free multiset hash
 
 Replace DR-037's fingerprint with a collision-resistant incremental multiset hash, as the Nightstream draft's Definition 4.2 assumes. There is no challenge. The running hashes extend one step at a time, the prover needs no trace ahead, and a proof extends from any step. Finalizing still needs the scan of the initial and final memory.
 
@@ -104,20 +126,6 @@ Replace DR-037's fingerprint with a collision-resistant incremental multiset has
 
 **Status.** No known construction is cheap enough. A Poseidon2 Merkle tree over memory needs no challenge either, at about 6 to 16 calls per operation, which is still 6 to 16 times the memory step block (guess). Hashes over discrete-log or hidden-order groups are small, but a quantum computer breaks them. Only a cheaper challenge-free hash would make this route practical, and that is a question for the draft's author.
 
-## Not compared here
+### Outside that comparison
 
 Two unmerged drafts numbered DR-036 handle RV64 memory: Twist and Shout on branch `rv64-twist-shout-lean`, and recursive composition of bounded runs on branch `nico/rv64-execution-soundness` (read). They target another machine and verify child proofs rather than fold them.
-
-## Recommendation
-
-Route A, once a use case needs it. It reuses DR-037's blocks, DR-020's refresh and the per-segment challenge of the segmented check. It needs no fold of an accumulator into another. Route C stays open as research. A cheap challenge-free hash would remove both the per-segment buffering and the memory check's dependence on Fiat–Shamir.
-
-The use case is an execution longer than the largest geometry's run, or proving that must start before execution ends. No current Starstream case needs either, because the adapter captures each transaction's trace before proving (`crates/pgl-starstream/live/README.md`, as DR-037 cites).
-
-## Open questions
-
-1. Whether segments have a fixed length per geometry or any length up to the timestamp cap under Route A's open. Lean allows any length from 1 to `S_max · N` (`Segmented.PartShaped`).
-2. Whether the refresh circuit fits today's key of `2^19` ring elements on the lane encoding, which its knowledge error requires. It does, without the application's block ("Route A so far"). A refresh with 13 children and a cap of 49 light folds would also keep the Module-SIS bound below today's, at `8T(2^13 − 1 + 49T) = 14,810,112`, for a refresh every 50 folds instead of every 65 (inferred).
-3. Which circuits get slots. DR-020 had a light and a refresh circuit, and Route A adds the close. A refresh without the application's block, in a slot of its own, fits `2^19` ("Route A so far").
-4. What the statement exposes: the chain's initial and final roots, and the segment count. Lean exposes the count, the initial and final states and the last handoff root (`Segmented.Statement`).
-5. Whether to ask the draft's author for a challenge-free hash before choosing Route A.

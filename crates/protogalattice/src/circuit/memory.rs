@@ -34,11 +34,12 @@ const RATE: usize = 12;
 /// The memory check's independent copies over `F` (DR-033).
 const COPIES: usize = 3;
 
+pub(crate) mod joint;
 mod run;
 
-pub use run::{CloseWords, IvcRun, RunWords, SegmentWords, SegmentedClaim, SegmentedReject, WholeRunClaim, WholeRunReject, claim_digest, run_state_digest, segmented_checks, whole_run_checks};
+pub use run::{CloseWords, IvcRun, RunWords, WholeRunClaim, WholeRunReject, claim_digest, run_state_digest, whole_run_checks};
 #[cfg(feature = "prover")]
-pub use run::{FinalScan, OpRecords, RunPublic, RunStep, RunWitness, SegmentRun, SegmentWitness};
+pub use run::{FinalScan, OpRecords, RunPublic, RunStep, RunWitness};
 
 mod sealed {
     pub trait Sealed {}

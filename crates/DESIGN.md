@@ -3630,3 +3630,20 @@ For the registered seed and schedule, the live prover loads the pinned verificat
 Use `Package::from_protocol_bytes` with `LaneProtocol::CompactV2` and the trusted v2 CCS and witness program. The ordinary constructor selects v1. The prover, verifier, state hash and wire decoder derive their protocol from the package or verifier key. Version 2 encodes c₀ once and recovers the canonical representative for Akita. The live Starstream package loader identifies the compact package by its versioned manifest (`fprime_v2.json`). Each package's public-parameter digest binds the regenerated circuit and layout.
 
 The compact witness recipe and sparse CCS use the Karatsuba basis emitted by Lean. Applications verifying an earlier compact proof load its original trusted package.
+
+## Joint application and memory circuits (DR-038)
+
+`JointMemoryShape::circuit` compiles the application callback and the memory constraints
+into one `StepCircuit`. The callback receives the authenticated application state, its
+private inputs and the same ordered `MemoryPort` variables the memory rows constrain.
+It must constrain the operation pattern, addresses, data and next application state.
+Callers choose the circuit and key before proving. Assembly rejects layouts that do
+not fit. The circuit adds no proof format, verifier mode or fallback.
+
+Use `bit_inputs()` for the leading bit columns eligible for `Span::Lane`. The remaining
+private inputs are fields, including the first output of each Waksman switch.
+`public_witness` routes public traces using data-dependent indexing and sorting. It
+returns one step's inputs and updated RAM. Keep the same `LaneIvc` after compression.
+The verifier builds the statement from trusted values with `root` and checks the
+expected step count. The counter example and negative cases are in
+`crates/protogalattice/src/tests/lane_ivc/ivc_joint_memory.rs`.

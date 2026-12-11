@@ -21,18 +21,6 @@ the model and memory checking on the IVC.
   over `Fin copies → K`, each copy's close equation and a `(m / |K|)^copies` share.
 * `WholeRunMemoryRound`, `V1WholeRunMemoryRound`: DR-037's whole-run round under state
   restoration, and at v1 on a maximal Small run its 142 bits a query.
-* `SegmentedMemorySound`, `SegmentedMemoryComplete`, `SegmentedMemoryRound`, `V1SegmentedMemoryRound`:
-  DR-038's Route A, runs in segments chained by a handoff root with timestamps from `0` in each segment,
-  its soundness, completeness and round, where every segment's challenge is one query, and at v1 on
-  Small segments 142 bits a query.
-* `SegmentedMemoryFraming`: DR-038's chain with the Poseidon2 chains at v1, whose alternative is a
-  Poseidon2 transcript collision within one segment, and whose segments absorb pairwise different
-  challenge transcripts when there are at most `q` of them.
-* `V1SegmentedMemoryRoundCap`: the round on Small's geometry at DR-038's cap of 63 steps a segment,
-  267,264 tuples and `2^−137` a query, the most steps whose words stay below `q`.
-* `SegmentedMemoryGame`, `V1SegmentedMemoryGame`: DR-038's challenge game for one segment, DR-037's
-  game with the segment's index and opened values committed before its challenge, and at v1 on a
-  run of at most 87,040 tuples a side, `2^−142` plus the retry term.
 * `MemoryGate`, `MemorySetupCheck`: the 138 bits of every geometry that passes SuperNeo's gate
   with three copies over `F`, and rule 6 at the 120-bit target.
 * `WholeRunMemoryGame`, `V1WholeRunMemoryGame`: DR-037's whole-run challenge game, where the records
@@ -293,218 +281,6 @@ theorem v1WholeRunMemoryRound : V1WholeRunMemoryRound := by
   rw [Nat.cast_ofNat] at query
   exact ⟨bound, query⟩
 
-/-- Deterministic soundness of DR-038's segmented memory check: on a valid plan, an accepted chain of
-segments is one execution of the program over every segment's steps from its images to the statement's
-final state, whose final values have the statement's handoff root and whose steps split into the
-statement's count of segments of `1 … S_max · N` steps, or one segment's own chain inputs collide, or
-one segment's challenge passes its product test while its multisets are not balanced. -/
-def SegmentedMemorySound : Prop :=
-  ∀ (E Digest σ : Type) [CommRing E] (ctx : Context E Digest)
-    (app : Application ctx.plan.toGeometry σ) (stmt : Segmented.Statement σ Digest)
-    (segments : List (Segmented.Segment σ Digest)),
-    ctx.plan.Valid → Segmented.Accepts ctx app stmt segments →
-      Segmented.Attests ctx app stmt segments ∨
-        ∃ v ∈ Segmented.chainViews ctx segments, Segmented.Collision ctx v ∨ Segmented.BadChallenge ctx v
-
-theorem segmentedMemorySound : SegmentedMemorySound := fun _ _ _ _ _ _ _ _ valid accepted =>
-  Segmented.soundness valid accepted
-
-/-- Completeness of DR-038's segmented memory check: on a valid plan, an execution split into segments
-of `1 … S_max · N` steps of port width `B_ops` has segments with the same ports that the check
-accepts, for every hash and challenge function, handing off the root of the final values. -/
-def SegmentedMemoryComplete : Prop :=
-  ∀ (E Digest σ : Type) [CommRing E] (ctx : Context E Digest)
-    (app : Application ctx.plan.toGeometry σ) (s₀ s : σ) (final : Machine)
-    (parts : List (List (List (Option PortAccess)))),
-    ctx.plan.Valid → (∀ part ∈ parts, Segmented.PartShaped ctx.plan part) → parts ≠ [] →
-    Executes ctx.plan.toGeometry app s₀ (initialMachine ctx.plan) parts.flatten s final →
-      ∃ segments : List (Segmented.Segment σ Digest),
-        Segmented.Accepts ctx app
-            ⟨parts.length, s₀, s,
-              memoryRoot ctx.hash ctx.plan.toGeometry ctx.planDigest (Segmented.handoff final.memory)⟩
-            segments ∧
-          segments.map Segmented.Segment.ports = parts
-
-theorem segmentedMemoryComplete : SegmentedMemoryComplete :=
-  fun _ _ _ _ _ _ _ _ _ _ valid shaped nonempty exec =>
-    Segmented.completeness valid shaped nonempty exec
-
-/-- DR-038's segmented memory round with independent copies under state restoration: each bad
-challenge of a segment of an accepted chain is a wrong outcome of the round at that segment's index,
-opening root and run view, and on a valid plan whose words are below `q`, a prover that names at
-most `Q` round views across all segments gets a wrong outcome with probability at most
-`Q (m_run / |K|)^copies`. -/
-def SegmentedMemoryRound : Prop :=
-  ∀ (K Digest σ : Type) [CommRing K] [IsDomain K] [Fintype K] [DecidableEq K] [Nonempty Digest]
-    (q : ℕ) [CharP K q] (copies : ℕ) (ctx : Context (Fin copies → K) Digest), ctx.plan.Valid →
-    ctx.plan.FitsWord q →
-      (∀ (app : Application ctx.plan.toGeometry σ) (stmt : Segmented.Statement σ Digest)
-          (segments : List (Segmented.Segment σ Digest)), Segmented.Accepts ctx app stmt segments →
-          ∀ v ∈ Segmented.chainViews ctx segments, Segmented.BadChallenge ctx v →
-            Segmented.SegmentRoundBad ctx (v.round ctx) (v.eta ctx)) ∧
-      ∀ (s : Strategy (Option (Segmented.RoundView Digest × (Fin copies → K)))) (Q : ℕ),
-        prob s (restore (Segmented.segmentRound ctx) Q [])
-            (fun r => ¬ ∀ a, r = some a → ¬ Segmented.SegmentRoundBad ctx a.1 a.2) ≤
-          Q * (((ctx.plan.runMaxTuples : ℝ) / Fintype.card K) ^ copies)
-
-theorem segmentedMemoryRound : SegmentedMemoryRound := by
-  intro K Digest σ _ _ _ _ _ q _ copies ctx valid fits
-  obtain ⟨bad, bound⟩ := Segmented.chain_round (σ := σ) ctx valid fits
-  exact ⟨fun _ _ _ accepted => bad accepted, bound⟩
-
-open Fin.CommRing in
-/-- DR-038's segmented memory round at v1: over three copies of `F = F_q` with `q = 2^64 − 59`, on a
-valid plan with the geometry of the Small WASM size, a prover that asks for at most `Q` challenges
-across all segments gets a wrong outcome with probability at most `Q (87,040 / q)^3`, and each query
-at most `2^−142`. -/
-def V1SegmentedMemoryRound : Prop :=
-  ∀ (Digest : Type) [Nonempty Digest] (ctx : Context (Fin 3 → Exec.Memory.F) Digest),
-    ctx.plan.toGeometry = Params.WasmSize.small.geometry → ctx.plan.Valid →
-    ∀ (s : Strategy (Option (Segmented.RoundView Digest × (Fin 3 → Exec.Memory.F)))) (Q : ℕ),
-      prob s (restore (Segmented.segmentRound ctx) Q [])
-          (fun r => ¬ ∀ a, r = some a → ¬ Segmented.SegmentRoundBad ctx a.1 a.2) ≤
-        Q * (((87040 : ℝ) / Params.v1Modulus) ^ 3) ∧
-      ((87040 : ℝ) / Params.v1Modulus) ^ 3 ≤ 1 / 2 ^ 142
-
-open Fin.CommRing in
-theorem v1SegmentedMemoryRound : V1SegmentedMemoryRound := by
-  intro Digest _ ctx small valid s Q
-  have fits : ctx.plan.FitsWord Params.v1Modulus := by
-    show ctx.plan.toGeometry.FitsWord _
-    rw [small]
-    exact Params.WasmSize.fits .small
-  have count : ctx.plan.runMaxTuples = 87040 := by
-    show ctx.plan.toGeometry.runMaxTuples = _
-    rw [small]
-    exact Params.WasmSize.small_runMaxTuples.1
-  have bound := Segmented.segmentRound_sound (K := Exec.Memory.F) ctx valid fits s Q
-  rw [Exec.Memory.field_card, count, Nat.cast_ofNat] at bound
-  have query := Params.wholeRun_query_error (le_refl 87040)
-  rw [Nat.cast_ofNat] at query
-  exact ⟨bound, query⟩
-
-open Fin.CommRing in
-/-- DR-038's chain of segments with the Poseidon2 chains at v1: when a context uses the Poseidon2
-record chains, on a valid plan that fits the field, a chain that the check accepts is an execution of
-the program from the plan images, or a Poseidon2 transcript collision between two of one segment's
-own chain inputs, or one segment's challenge passes the product test while its multisets are not
-balanced. The chain's segments carry the indices `0, 1, …` in order, and with at most `q` segments
-they absorb pairwise different challenge transcripts. -/
-def SegmentedMemoryFraming : Prop :=
-  ∀ (σ : Type) (ctx : Context (Fin 3 → Exec.Memory.F) Exec.Memory.Digest)
-    (app : Application ctx.plan.toGeometry σ) (stmt : Segmented.Statement σ Exec.Memory.Digest)
-    (segments : List (Segmented.Segment σ Exec.Memory.Digest)),
-    ctx.hash = Exec.Memory.hash → ctx.plan.Valid → ctx.plan.FitsField Exec.Memory.fieldModulus →
-    Segmented.Accepts ctx app stmt segments →
-      (Segmented.Attests ctx app stmt segments ∨
-        ∃ v ∈ Segmented.chainViews ctx segments,
-          (∃ a ∈ v.inputs ctx, ∃ b ∈ v.inputs ctx,
-            Exec.Memory.TranscriptCollision (Exec.Memory.blocks a) (Exec.Memory.blocks b)) ∨
-          Segmented.BadChallenge ctx v) ∧
-        (Segmented.chainViews ctx segments).map Segmented.SegmentView.index =
-          List.range stmt.segments ∧
-        (stmt.segments ≤ Exec.Memory.fieldModulus →
-          ((Segmented.chainViews ctx segments).map fun v =>
-            Exec.Memory.etaInputBlocks
-              (Segmented.etaInput ctx v.index (v.root ctx) v.view.proposal)).Nodup)
-
-open Fin.CommRing in
-theorem segmentedMemoryFraming : SegmentedMemoryFraming :=
-  fun _ _ _ _ _ concrete valid fits accepted =>
-    Claims.Nebula.segmented_poseidon2_sound concrete valid fits accepted
-
-open Fin.CommRing in
-/-- DR-038's segmented memory round at v1 at its cap on Small: a segment has at most the plan's
-`S_max · N` steps, and Small's geometry with `S_max = 63` is the longest whose tuple words stay below
-`q`, where `64` is not. Over three copies of `F = F_q` with `q = 2^64 − 59`, on a valid plan with
-that geometry, a prover that asks for at most `Q` challenges across all segments gets a wrong
-outcome with probability at most `Q (267,264 / q)^3`, and each query at most `2^−137`. -/
-def V1SegmentedMemoryRoundCap : Prop :=
-  (Params.WasmSize.small.geometryWith 63).sMax * (Params.WasmSize.small.geometryWith 63).n = 63 ∧
-    (Params.WasmSize.small.geometryWith 63).FitsWord Params.v1Modulus ∧
-    ¬ (Params.WasmSize.small.geometryWith 64).FitsWord Params.v1Modulus ∧
-    ∀ (Digest : Type) [Nonempty Digest] (ctx : Context (Fin 3 → Exec.Memory.F) Digest),
-      ctx.plan.toGeometry = Params.WasmSize.small.geometryWith 63 → ctx.plan.Valid →
-      ∀ (s : Strategy (Option (Segmented.RoundView Digest × (Fin 3 → Exec.Memory.F)))) (Q : ℕ),
-        prob s (restore (Segmented.segmentRound ctx) Q [])
-            (fun r => ¬ ∀ a, r = some a → ¬ Segmented.SegmentRoundBad ctx a.1 a.2) ≤
-          Q * (((267264 : ℝ) / Params.v1Modulus) ^ 3) ∧
-        ((267264 : ℝ) / Params.v1Modulus) ^ 3 ≤ 1 / 2 ^ 137
-
-open Fin.CommRing in
-theorem v1SegmentedMemoryRoundCap : V1SegmentedMemoryRoundCap := by
-  obtain ⟨-, fits63, fits64, steps, count63, query⟩ := Params.WasmSize.small_segmentCap
-  refine ⟨steps, fits63, fits64, ?_⟩
-  intro Digest _ ctx cap valid s Q
-  have fits : ctx.plan.FitsWord Params.v1Modulus := by
-    show ctx.plan.toGeometry.FitsWord _
-    rw [cap]
-    exact fits63
-  have count : ctx.plan.runMaxTuples = 267264 := by
-    show ctx.plan.toGeometry.runMaxTuples = _
-    rw [cap]
-    exact count63
-  have bound := Segmented.segmentRound_sound (K := Exec.Memory.F) ctx valid fits s Q
-  rw [Exec.Memory.field_card, count, Nat.cast_ofNat] at bound
-  rw [count63, Nat.cast_ofNat] at query
-  exact ⟨bound, query⟩
-
-/-- DR-038's challenge game for one segment with independent copies: DR-037's whole-run game, where
-the prover also commits the segment's index and the values it opens from before the challenge. On a
-valid plan whose words are below `q`, for opened values that are words, over `copies` copies of a
-finite domain `K` of characteristic `q`, an accepted segment whose transcript input is the one
-committed before its challenge passes the product test with unbalanced multisets at most
-`(m_run / |K|)^copies` plus the average retry-disagreement term of the time, each retry
-disagreement exhibits a collision among the chain inputs of two accepted segments for the same
-committed input, and those inputs are canonical below `S_max · N`. -/
-def SegmentedMemoryGame : Prop :=
-  ∀ (K Digest σ Coins : Type) [CommRing K] [IsDomain K] [Fintype K] [DecidableEq K] [Fintype Coins]
-    (q : ℕ) [CharP K q] (copies : ℕ) (ctx : Context (Fin copies → K) Digest)
-    (app : Application ctx.plan.toGeometry σ)
-    (g : Segmented.ChallengeGame (Fin copies → K) Digest σ Coins), ctx.plan.Valid →
-    ctx.plan.FitsWord q → (∀ c, ∀ a < ctx.plan.cells, (g.opening c a).value < 2 ^ 32) →
-      Memory.freq (g.Bad ctx app) ≤
-          ((ctx.plan.runMaxTuples : ℚ≥0) / Fintype.card K) ^ copies + g.retryTerm ctx app ∧
-        (∀ c : Coins,
-          ∀ r ∈ disagreements (g.play ctx app c) (WholeRun.Unbalanced (g.context ctx c)),
-            ∃ v v', g.play ctx app c r.1 = some v ∧ g.play ctx app c r.2 = some v' ∧
-              CollisionIn ctx.hash (v.chainInputs (g.context ctx c))
-                (v'.chainInputs (g.context ctx c))) ∧
-        ∀ (c : Coins) (η : Fin copies → K) (v : WholeRun.View Digest), g.play ctx app c η = some v →
-          ∀ x ∈ v.chainInputs (g.context ctx c),
-            x.Canonical ctx.plan.laneLength (ctx.plan.sMax * ctx.plan.n)
-
-theorem segmentedMemoryGame : SegmentedMemoryGame := by
-  intro K Digest σ Coins _ _ _ _ _ q _ copies ctx app g valid fits words
-  exact ⟨g.bad_frequency ctx app valid fits words, g.disagreement_collision ctx app valid fits words,
-    g.play_canonical ctx app valid words⟩
-
-open Fin.CommRing in
-/-- DR-038's segment challenge game at v1: over three copies of `F = F_q` with `q = 2^64 − 59` and
-the Poseidon2 chains, on a valid plan whose words and lanes fit the field and whose whole run has at
-most 87,040 tuples a side, for opened values that are words, an accepted segment whose transcript
-input is the one committed before its challenge passes the product test with unbalanced multisets
-at most `2^−142` plus the average retry-disagreement term of the time, and each retry disagreement
-is a Poseidon2 transcript collision between the chain inputs of two accepted segments for the same
-committed input. -/
-def V1SegmentedMemoryGame : Prop :=
-  ∀ (σ Coins : Type) [Fintype Coins] (ctx : Context (Fin 3 → Exec.Memory.F) Exec.Memory.Digest)
-    (app : Application ctx.plan.toGeometry σ)
-    (g : Segmented.ChallengeGame (Fin 3 → Exec.Memory.F) Exec.Memory.Digest σ Coins),
-    ctx.hash = Exec.Memory.hash → ctx.plan.Valid → ctx.plan.FitsWord Exec.Memory.fieldModulus →
-    ctx.plan.FitsField Exec.Memory.fieldModulus → ctx.plan.runMaxTuples ≤ 87040 →
-    (∀ c, ∀ a < ctx.plan.cells, (g.opening c a).value < 2 ^ 32) →
-      Memory.freq (g.Bad ctx app) ≤ 1 / 2 ^ 142 + g.retryTerm ctx app ∧
-        ∀ c : Coins,
-          ∀ r ∈ disagreements (g.play ctx app c) (WholeRun.Unbalanced (g.context ctx c)),
-            ∃ v v', g.play ctx app c r.1 = some v ∧ g.play ctx app c r.2 = some v' ∧
-              ∃ a ∈ v.chainInputs (g.context ctx c), ∃ b ∈ v'.chainInputs (g.context ctx c),
-                Exec.Memory.TranscriptCollision (Exec.Memory.blocks a) (Exec.Memory.blocks b)
-
-theorem v1SegmentedMemoryGame : V1SegmentedMemoryGame :=
-  fun _ _ _ ctx app g concrete valid fitsWord fitsField small words =>
-    Claims.Nebula.segmented_bad_frequency_v1 ctx app g concrete valid fitsWord fitsField small words
-
 /-! ## Axiom audit: the targets and every theorem of the Nebula memory and fingerprint modules and `Spec/Parameters/Memory.lean` -/
 
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.wholeRunMemorySound
@@ -514,14 +290,6 @@ theorem v1SegmentedMemoryGame : V1SegmentedMemoryGame :=
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memoryGate
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.wholeRunMemoryRound
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.v1WholeRunMemoryRound
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.segmentedMemorySound
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.segmentedMemoryComplete
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.segmentedMemoryRound
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.v1SegmentedMemoryRound
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.segmentedMemoryGame
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.segmentedMemoryFraming
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.v1SegmentedMemoryRoundCap
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.v1SegmentedMemoryGame
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memorySetupCheck
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.wholeRunMemoryGame
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.v1WholeRunMemoryGame
@@ -773,67 +541,6 @@ theorem v1SegmentedMemoryGame : V1SegmentedMemoryGame :=
 #audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.View.eq_or_collision
 #audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.View.multisets_card
 #audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.View.multisets_small
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.ValuesAgree.symm
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.ValuesAgree.trans
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.accessAll_values
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.access_values
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.chainView_roundBad
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.chain_complete
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.chain_round
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.chain_sound
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.chain_steps
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.segmentContext_initRoot
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.segmentRound_avoids
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.segmentRound_density
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.segmentRound_sound
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.segment_closes
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.segment_sound
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.close_segment
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.closesAt_iff
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.completeness
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.eta_segment
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.executes_append
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.executes_split
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.finalCarry_segment
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.fits_of_scansOf
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.handoffPlan_valid
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.handoffScans_shaped
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.handoff_handoff
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.handoff_initialMemory
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.initialMachine_handoffPlan
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.initialMemory_handoffPlan
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.memoryRoot_handoff
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.memoryRoot_handoff_congr
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.openCarry_segment
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.step_relabel
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.foldlM_relabel
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.advanceAll_relabel
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.close_relabel
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.openCarry_root
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.roundBad_iff
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.runInputs_segment
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.scansOf_handoff
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.soundness
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.soundness_canonical
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.views_index
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.chainViews_index
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.step_segment
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.valuesAgree_handoff
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.values_executes
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.views_closes
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.ChallengeGame.bad_frequency
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.ChallengeGame.disagreement_collision
-#audit_axioms ProtogaLattice.Protocols.Memory.Segmented.ChallengeGame.play_canonical
-#audit_axioms ProtogaLattice.Protocols.Memory.freq_le_of_perCoins
-#audit_axioms ProtogaLattice.Exec.Memory.field_segmented_bad_frequency
-#audit_axioms ProtogaLattice.Exec.Memory.Segmented.poseidon2_soundness
-#audit_axioms ProtogaLattice.Exec.Memory.Segmented.index_eq_of_etaInputBlocks
-#audit_axioms ProtogaLattice.Exec.Memory.Segmented.eta_transcripts_nodup
-#audit_axioms ProtogaLattice.Exec.Memory.Segmented.poseidon2_framing
-#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.View.multisets_card_of
-#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.View.multisets_small_of
-#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.completeness_scan
-#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.soundness_scan
 
 #audit_axioms ProtogaLattice.Params.WasmSize.small_runMaxTuples
 #audit_axioms ProtogaLattice.Params.WasmSize.three_copies
@@ -842,8 +549,6 @@ theorem v1SegmentedMemoryGame : V1SegmentedMemoryGame :=
 #audit_axioms ProtogaLattice.Params.interleaving_segmentBits
 #audit_axioms ProtogaLattice.Params.interleaving_valid
 #audit_axioms ProtogaLattice.Params.wholeRun_query_error
-#audit_axioms ProtogaLattice.Params.segment_query_error
-#audit_axioms ProtogaLattice.Params.WasmSize.small_segmentCap
 #audit_axioms ProtogaLattice.Protocols.Memory.Multisets.withPads_add
 #audit_axioms ProtogaLattice.Protocols.Memory.Multisets.withPads_balanced
 #audit_axioms ProtogaLattice.Protocols.Memory.Tuple.low_lt

@@ -2,19 +2,17 @@ import ProtogaLattice.Implementation.Nebula.Circuit.PortApp
 import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Link
 
 /-!
-# The whole-run step's words and its 28-word carry
+# The whole-run step's words and its 23-word carry
 
-Decision records: `paper/decisions/DR-037-whole-run-memory.md`, plan item 1, and
-`paper/decisions/DR-038-incremental-memory.md`, Route A. A step of the whole-run check carries
-`WholeRun.Carry`: the index, the timestamp, the three copies of the challenge and of the read and
-write products, the proposal, the ops chain digest, and the segment index and opening root that the
-open's challenge input reads, 28 words. Its state digest has its own tag,
-`ProtogaLattice/Nebula/v1/run`. Its witness words are those of SuperNeo's full step layout
-(`Exec.Memory.Words`, the 42-word carry) without the close, the IS and FS products and chains, the
-scan slots, the segment bits and the effective index. The segment index and the opening root are
-the full carry's `seg_idx` and `D_mem`.
+Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 1. A step of the
+whole-run check carries `WholeRun.Carry`: the index, the timestamp, the three copies of the
+challenge and of the read and write products, the proposal, and the ops chain digest, 23 words. Its
+state digest has its own tag, `ProtogaLattice/Nebula/v1/run`. Its witness words are those of
+SuperNeo's full step layout (`Exec.Memory.Words`, the 42-word carry) without the segment
+counter, the close, the IS and FS products and chains, the scan slots, the segment bits and the
+effective index.
 
-* `runVector`, `decodeRunCarry`: the 28 carry words and their decoding; the decoding inverts the
+* `runVector`, `decodeRunCarry`: the 23 carry words and their decoding; the decoding inverts the
   encoding on carries whose counters are field values.
 * `runStateWords`, `runStateWords_eq_or_collision`: the state digest, which binds its words or
   gives a Poseidon2 transcript collision.
@@ -31,18 +29,16 @@ open ProtogaLattice.Protocols.Memory
 /-- The whole-run carry over three copies of `F` and four-word digests. -/
 abbrev RunCarry := Protocols.Memory.WholeRun.Carry (Fin 3 → F) Digest
 
-/-- The 28 carry words, in field order: the index, the timestamp, the three challenges, the read and
-write products a copy, the proposed ops and FS roots, the ops chain digest, the segment index and
-the opening root. -/
-def runVector (c : RunCarry) : Fin 28 → F :=
+/-- The 23 carry words, in field order: the index, the timestamp, the three challenges, the read and
+write products a copy, the proposed ops and FS roots, and the ops chain digest. -/
+def runVector (c : RunCarry) : Fin 23 → F :=
   ![natWord c.idx, natWord c.ts, c.eta 0, c.eta 1, c.eta 2, c.read 0, c.read 1, c.read 2,
     c.write 0, c.write 1, c.write 2, c.proposed.1 0, c.proposed.1 1, c.proposed.1 2,
     c.proposed.1 3, c.proposed.2 0, c.proposed.2 1, c.proposed.2 2, c.proposed.2 3,
-    c.seenOps 0, c.seenOps 1, c.seenOps 2, c.seenOps 3, natWord c.segment, c.opening 0,
-    c.opening 1, c.opening 2, c.opening 3]
+    c.seenOps 0, c.seenOps 1, c.seenOps 2, c.seenOps 3]
 
-/-- The decoding of the 28 carry words. Each counter is the canonical value of its word. -/
-def decodeRunCarry (v : Fin 28 → F) : RunCarry where
+/-- The decoding of the 23 carry words. Each counter is the canonical value of its word. -/
+def decodeRunCarry (v : Fin 23 → F) : RunCarry where
   idx := (v 0).val
   ts := (v 1).val
   eta := ![v 2, v 3, v 4]
@@ -50,8 +46,6 @@ def decodeRunCarry (v : Fin 28 → F) : RunCarry where
   write := ![v 8, v 9, v 10]
   proposed := (![v 11, v 12, v 13, v 14], ![v 15, v 16, v 17, v 18])
   seenOps := ![v 19, v 20, v 21, v 22]
-  segment := (v 23).val
-  opening := ![v 24, v 25, v 26, v 27]
 
 theorem vec3_ext (x : Fin 3 → F) : ![x 0, x 1, x 2] = x := by
   funext i
@@ -63,9 +57,8 @@ theorem vec4_ext (x : Digest) : ![x 0, x 1, x 2, x 3] = x := by
 
 /-- The decoding inverts the encoding on carries whose counters are below `q`. -/
 theorem decodeRunCarry_runVector {c : RunCarry} (idx : c.idx < fieldModulus)
-    (ts : c.ts < fieldModulus) (segment : c.segment < fieldModulus) :
-    decodeRunCarry (runVector c) = c := by
-  obtain ⟨i, t, eta, r, w, ⟨pOps, pFs⟩, seen, k, root⟩ := c
+    (ts : c.ts < fieldModulus) : decodeRunCarry (runVector c) = c := by
+  obtain ⟨i, t, eta, r, w, ⟨pOps, pFs⟩, seen⟩ := c
   simp only [decodeRunCarry, runVector]
   congr 1
   · exact natWord_val idx
@@ -75,13 +68,11 @@ theorem decodeRunCarry_runVector {c : RunCarry} (idx : c.idx < fieldModulus)
   · exact vec3_ext w
   · exact Prod.ext (vec4_ext pOps) (vec4_ext pFs)
   · exact vec4_ext seen
-  · exact natWord_val segment
-  · exact vec4_ext root
 
 /-- The tag of the whole-run state digest. -/
 def runTag : String := "ProtogaLattice/Nebula/v1/run"
 
-/-- The four state words of a whole-run step: the digest of the application words and the 28
+/-- The four state words of a whole-run step: the digest of the application words and the 23
 carry words under `runTag`. -/
 def runStateWords (app carry : List F) : List F :=
   digestWords (squeezeDigest (absorbed [textWords runTag, app, carry]))
@@ -123,17 +114,17 @@ namespace RunWords
 variable (p : Geometry)
 
 def carryIn (i : ℕ) : ℕ := i
-def carryOut (i : ℕ) : ℕ := 28 + i
-def proposal (i : ℕ) : ℕ := 56 + i
-def isOpen : ℕ := 64
-def openInverse : ℕ := 65
-def etaFresh (i : ℕ) : ℕ := 66 + i
-def seenPrev (i : ℕ) : ℕ := 69 + i
+def carryOut (i : ℕ) : ℕ := 23 + i
+def proposal (i : ℕ) : ℕ := 46 + i
+def isOpen : ℕ := 54
+def openInverse : ℕ := 55
+def etaFresh (i : ℕ) : ℕ := 56 + i
+def seenPrev (i : ℕ) : ℕ := 59 + i
 
 /-- Word `k` of operation slot `j`, laid out as in a full step. -/
-def op (j k : ℕ) : ℕ := 73 + j * Words.opWords p + k
+def op (j k : ℕ) : ℕ := 63 + j * Words.opWords p + k
 
-def tsBits (k : ℕ) : ℕ := 73 + p.bOps * Words.opWords p + k
+def tsBits (k : ℕ) : ℕ := 63 + p.bOps * Words.opWords p + k
 
 /-- Copy `c` of the running product `pair` after operation slot `j`: word `3 · pair + c` of the
 slot's six. -/
@@ -160,25 +151,22 @@ def aux (i : ℕ) : ℕ := memoryCount p + 2 * a.width + i
 /-- The number of witness words. -/
 def count : ℕ := memoryCount p + 2 * a.width + a.aux
 
-/-- The 42-word carry's word of run carry word `i`: the run carry drops the IS and FS products and
-the IS and FS seen digests, and keeps `seg_idx` and `D_mem` as its last five words. -/
-def keep (i : ℕ) : ℕ :=
-  if i < 11 then i + 1 else if i < 23 then i + 7 else if i = 23 then 0 else i + 14
+/-- The 42-word carry's word of run carry word `i`: the run carry drops `seg_idx`, the IS and FS
+products, the IS and FS seen digests and `D_mem`. -/
+def keep (i : ℕ) : ℕ := if i < 11 then i + 1 else i + 7
 
 /-- The step's word that holds a full step's word `x`. A word that the step drops reads word
 `count`, past the step's words. -/
 def pull (x : ℕ) : ℕ :=
   if x < 42 then
-    (if x = 0 then 23 else if x < 12 then x - 1 else if 18 ≤ x ∧ x < 30 then x - 7
-      else if 38 ≤ x then x - 14 else count p a)
+    (if 1 ≤ x ∧ x < 12 then x - 1 else if 18 ≤ x ∧ x < 30 then x - 7 else count p a)
   else if x < 84 then
-    (if x = 42 then 51 else if x < 54 then x - 15 else if 60 ≤ x ∧ x < 72 then x - 21
-      else if 80 ≤ x then x - 28 else count p a)
-  else if x < 94 then x - 28
+    (if 43 ≤ x ∧ x < 54 then x - 20 else if 60 ≤ x ∧ x < 72 then x - 26 else count p a)
+  else if x < 94 then x - 38
   else if x < 96 then count p a
-  else if x < 103 then x - 30
+  else if x < 103 then x - 40
   else if x < Words.op p 0 0 then count p a
-  else if x < Words.initialStart p then x - 39
+  else if x < Words.initialStart p then x - 49
   else if x < Words.tsBits p 0 then count p a
   else if x < Words.segBits p 0 then x - (Words.tsBits p 0 - tsBits p 0)
   else if x < Words.opsProducts p 0 0 then count p a
@@ -189,7 +177,7 @@ def pull (x : ℕ) : ℕ :=
   else if x < Words.count p a then x - (Words.gatedWt p 0 - gatedWt p 0)
   else count p a
 
-theorem keep_lt {i : ℕ} (hi : i < 28) : keep i < 42 := by
+theorem keep_lt {i : ℕ} (hi : i < 23) : keep i < 42 := by
   unfold keep
   split_ifs <;> omega
 
@@ -209,7 +197,7 @@ theorem full_offsets :
       Words.op] <;> omega
 
 theorem run_offsets :
-    tsBits p 0 = 73 + p.bOps * Words.opWords p ∧ opsProducts p 0 0 = tsBits p 0 + p.wTs ∧
+    tsBits p 0 = 63 + p.bOps * Words.opWords p ∧ opsProducts p 0 0 = tsBits p 0 + p.wTs ∧
       cnt p 0 = opsProducts p 0 0 + 6 * p.bOps ∧ start p 2 0 = cnt p 0 + p.bOps + 6 ∧
       gatedWt p 0 = start p 2 0 ∧ memoryCount p = gatedWt p 0 + p.bOps := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -219,21 +207,23 @@ theorem count_eq : count p a = memoryCount p + 2 * a.width + a.aux := rfl
 
 /-- `pull` on a word `x`, by the region that holds `x`, when the offsets are in order. -/
 macro "pull_region" : tactic =>
-  `(tactic| (simp (disch := omega) only [pull, ite_eq_left, ite_eq_right, ↓reduceIte] <;> omega))
+  `(tactic| (simp (disch := omega) only [pull, ite_eq_left, ite_eq_right] <;> omega))
 
-theorem keep_cases {i : ℕ} (hi : i < 28) :
-    (i < 11 ∧ keep i = i + 1) ∨ (11 ≤ i ∧ i < 23 ∧ keep i = i + 7) ∨ (i = 23 ∧ keep i = 0) ∨
-      (23 < i ∧ keep i = i + 14) := by
-  unfold keep
-  split_ifs <;> omega
-
-theorem pull_carryIn {i : ℕ} (hi : i < 28) : pull p a (Words.carryIn (keep i)) = carryIn i := by
+theorem pull_carryIn {i : ℕ} (hi : i < 23) : pull p a (Words.carryIn (keep i)) = carryIn i := by
   unfold Words.carryIn carryIn
-  rcases keep_cases hi with ⟨h, e⟩ | ⟨h, h', e⟩ | ⟨h, e⟩ | ⟨h, e⟩ <;> rw [e] <;> pull_region
+  rcases lt_or_ge i 11 with h | h
+  · rw [keep, ite_eq_left h]
+    pull_region
+  · rw [keep, ite_eq_right (by omega)]
+    pull_region
 
-theorem pull_carryOut {i : ℕ} (hi : i < 28) : pull p a (Words.carryOut (keep i)) = carryOut i := by
+theorem pull_carryOut {i : ℕ} (hi : i < 23) : pull p a (Words.carryOut (keep i)) = carryOut i := by
   unfold Words.carryOut carryOut
-  rcases keep_cases hi with ⟨h, e⟩ | ⟨h, h', e⟩ | ⟨h, e⟩ | ⟨h, e⟩ <;> rw [e] <;> pull_region
+  rcases lt_or_ge i 11 with h | h
+  · rw [keep, ite_eq_left h]
+    pull_region
+  · rw [keep, ite_eq_right (by omega)]
+    pull_region
 
 theorem pull_proposal {i : ℕ} (hi : i < 8) : pull p a (Words.proposal i) = proposal i := by
   unfold Words.proposal proposal
@@ -296,7 +286,7 @@ theorem pull_past {x : ℕ} (hx : Words.count p a ≤ x) : pull p a x = count p 
 
 /-! ### A block of `n` chained steps -/
 
-theorem memoryCount_ge : 73 ≤ memoryCount p := by
+theorem memoryCount_ge : 63 ≤ memoryCount p := by
   have := run_offsets p
   omega
 
@@ -304,14 +294,14 @@ theorem memoryCount_ge : 73 ≤ memoryCount p := by
 memory words past its two carries, then the `n + 1` application states, then each step's private
 words. -/
 def chained (n k w : ℕ) : ℕ :=
-  if w < 56 then w + 28 * k
-  else if w < memoryCount p then w + 28 * (n - 1) + (memoryCount p - 56) * k
+  if w < 46 then w + 23 * k
+  else if w < memoryCount p then w + 23 * (n - 1) + (memoryCount p - 46) * k
   else if w < memoryCount p + 2 * a.width then
-    w + 28 * (n - 1) + (memoryCount p - 56) * (n - 1) + a.width * k
-  else w + 28 * (n - 1) + (memoryCount p - 56) * (n - 1) + a.width * (n - 1) + a.aux * k
+    w + 23 * (n - 1) + (memoryCount p - 46) * (n - 1) + a.width * k
+  else w + 23 * (n - 1) + (memoryCount p - 46) * (n - 1) + a.width * (n - 1) + a.aux * k
 
 /-- The words of a block of `n` chained steps. -/
-def chainCount (n : ℕ) : ℕ := count p a + (n - 1) * (count p a - 28 - a.width)
+def chainCount (n : ℕ) : ℕ := count p a + (n - 1) * (count p a - 23 - a.width)
 
 theorem chained_one (w : ℕ) : chained p a 1 0 w = w := by
   unfold chained
@@ -321,7 +311,7 @@ theorem chainCount_one : chainCount p a 1 = count p a := by
   simp [chainCount]
 
 /-- Step `k + 1`'s input carry is step `k`'s output carry. -/
-theorem chained_carryIn (n k : ℕ) {i : ℕ} (hi : i < 28) :
+theorem chained_carryIn (n k : ℕ) {i : ℕ} (hi : i < 23) :
     chained p a n (k + 1) (carryIn i) = chained p a n k (carryOut i) := by
   unfold chained carryIn carryOut
   rw [ite_eq_left (by omega), ite_eq_left (by omega)]
@@ -332,23 +322,23 @@ theorem chained_appIn (n k : ℕ) {i : ℕ} (hi : i < a.width) :
     chained p a n (k + 1) (appIn p i) = chained p a n k (appOut p a i) := by
   have := memoryCount_ge p
   unfold chained appIn appOut
-  rw [ite_eq_right (show ¬ memoryCount p + i < 56 by omega),
+  rw [ite_eq_right (show ¬ memoryCount p + i < 46 by omega),
     ite_eq_right (show ¬ memoryCount p + i < memoryCount p by omega),
     ite_eq_left (show memoryCount p + i < memoryCount p + 2 * a.width by omega),
-    ite_eq_right (show ¬ memoryCount p + a.width + i < 56 by omega),
+    ite_eq_right (show ¬ memoryCount p + a.width + i < 46 by omega),
     ite_eq_right (show ¬ memoryCount p + a.width + i < memoryCount p by omega),
     ite_eq_left (show memoryCount p + a.width + i < memoryCount p + 2 * a.width by omega)]
   ring
 
 theorem chained_le {n k : ℕ} (hk : k ≤ n - 1) :
-    28 * k ≤ 28 * (n - 1) ∧ (memoryCount p - 56) * k ≤ (memoryCount p - 56) * (n - 1) ∧
+    23 * k ≤ 23 * (n - 1) ∧ (memoryCount p - 46) * k ≤ (memoryCount p - 46) * (n - 1) ∧
       a.width * k ≤ a.width * (n - 1) ∧ a.aux * k ≤ a.aux * (n - 1) ∧
-      (n - 1) * (count p a - 28 - a.width) =
-        28 * (n - 1) + (memoryCount p - 56) * (n - 1) + a.width * (n - 1) + a.aux * (n - 1) := by
+      (n - 1) * (count p a - 23 - a.width) =
+        23 * (n - 1) + (memoryCount p - 46) * (n - 1) + a.width * (n - 1) + a.aux * (n - 1) := by
   have := memoryCount_ge p
   refine ⟨Nat.mul_le_mul_left _ hk, Nat.mul_le_mul_left _ hk, Nat.mul_le_mul_left _ hk,
     Nat.mul_le_mul_left _ hk, ?_⟩
-  rw [show count p a - 28 - a.width = 28 + (memoryCount p - 56) + a.width + a.aux by
+  rw [show count p a - 23 - a.width = 23 + (memoryCount p - 46) + a.width + a.aux by
     simp only [count]; omega]
   ring
 
@@ -379,10 +369,10 @@ namespace RunView
 variable {p : Geometry} {a : AppShape} (w : StepWitness p a)
 
 /-- The run carry words of the input carry. -/
-def runIn : Fin 28 → F := fun i => w.cIn (RunWords.keep i)
+def runIn : Fin 23 → F := fun i => w.cIn (RunWords.keep i)
 
 /-- The run carry words of the output carry. -/
-def runOut : Fin 28 → F := fun i => w.cOut (RunWords.keep i)
+def runOut : Fin 23 → F := fun i => w.cOut (RunWords.keep i)
 
 /-- The decoded input carry. -/
 def runInCarry : RunCarry := decodeRunCarry (runIn w)

@@ -32,7 +32,7 @@ A close needs complete initial and final lists. Each step's `StepRecords` theref
 
 The scan moves out of the step block into one close block that runs once, after the last step.
 
-The step block carries the 28 words of `WholeRun.Carry` under its own state tag. Words 23 to 27, the segment index and the opening root, are DR-038's: a whole run is its segment 0, opened from `D_init`, and the step block keeps them unchanged. It keeps the operation slots, the operation chain and the products. It opens the run when the carry's index is 0, and the run starts from a fixed public carry.
+The step block carries the 23 words of `WholeRun.Carry` under its own state tag. It keeps the operation slots, the operation chain and the products. It opens the run when the carry's index is 0, and the run starts from a fixed public carry.
 
 The close block reads the final carry and the application's final words through their state digest. It holds the initial and final scans, the two scan chains and the product comparison. Its output is a claim digest of the final application words, timestamp and memory root and of the initial scan's chain root. The verifier recomputes the claim from the statement and the plan's `D_init`, which it already computes for the public start carry. Through the claim, the verifier compares the initial root with `D_init` as `WholeRun.close` does, and the block holds no constant of the program's images.
 
@@ -45,22 +45,22 @@ On Small with 47 state words and one step per block, the counts are:
 | Block | Columns | Rows | Source |
 |---|---|---|---|
 | Segment block (DR-029, deleted) | 1,723,175 | 1,751,730 | `scripts/memory_census.lean` at f109ae0 |
-| Step block | 583,752 | 612,303 | `Exec.Memory.WholeRun.RunBlock.small_sized` |
-| Close block | 1,142,153 | 1,142,097 | `Exec.Memory.WholeRun.CloseBlock.small_sized` |
+| Step block | 583,442 | 611,998 | `Exec.Memory.WholeRun.RunBlock.small_sized` |
+| Close block | 1,141,998 | 1,141,947 | `Exec.Memory.WholeRun.CloseBlock.small_sized` |
 
-A one-step run grows by 2,730 columns and one close instance. A 19-step run drops from 32,740,325 to 12,233,441 columns, 2.7 times fewer. The counts are with DR-038's 28-word carry. These are circuit sizes. The Benchmark section measures prover time.
+A one-step run grows by 2,265 columns and one close instance. A 19-step run drops from 32,740,325 to 12,227,396 columns, 2.7 times fewer. These are circuit sizes. The Benchmark section measures prover time.
 
 Rust attaches each block to `F'` on v1's lane cube on its spans. A lane span covers each step's operation slots and timestamp bits and every word of the close's two scans, each a bit in every valid witness (`Exec.Memory.WholeRun.RunBlock.spans_fit`, `Exec.Memory.WholeRun.CloseBlock.spans_fit`). Every other column is a field span. A block fits when its rows and columns fit beside `F'`'s and its spans and `F'`'s 4,002,994 lanes take at most `2^19` ring elements (`Exec.Memory.WholeRun.RunBlock.v1LaneFits_joined`, `Exec.Memory.WholeRun.CloseBlock.v1LaneFits_spans`). The step block also carries a copy of the application's cells for each step. Lean does not see those cells. The joined column below therefore adds the application's elements per step from the segment fits that Rust pinned before this record, the joined count minus the block's alone (`fits` in `crates/pgl-starstream/tests/segments.rs` at f109ae0): 188,128 on Micro, 158,029 on Small, 156,148 on Medium and Large, and 112,282 for the interleaving's eight steps. The emitter computes each block's elements alone (`vectors/memory_package/blocks.json` records the blocks), and Lean proves Small's (`Exec.Memory.WholeRun.RunBlock.small_fits`, `Exec.Memory.WholeRun.CloseBlock.small_fits`). The margins are what remains of 524,288.
 
 | Size | Steps per block (`N`) | Step block columns / rows | Step elements alone | Joined, about | Margin | Close block columns / rows | Close elements | Margin |
 |---|---|---|---|---|---|---|---|---|
-| Micro | 1 (1) | 907,891 / 952,570 | 188,154 | 376,282 | 148,006 | 294,413 / 294,357 | 107,156 | 417,132 |
-| Small | 1 (1) | 583,752 / 612,303 | 144,663 | 302,692 | 221,596 | 1,142,153 / 1,142,097 | 229,759 | 294,529 |
-| Medium | 1 (2) | 755,504 / 787,255 | 168,051 | 324,199 | 200,089 | 1,269,657 / 1,269,601 | 248,721 | 275,567 |
-| Large | 1 (4) | 761,866 / 793,617 | 168,807 | 324,955 | 199,333 | 2,536,233 / 2,536,177 | 432,922 | 91,366 |
-| Interleaving | 8 (8) | 557,800 / 589,180 | 149,493 | 261,775 | 262,513 | 529,230 / 529,189 | 145,905 | 378,383 |
+| Micro | 1 (1) | 907,581 / 952,265 | 187,955 | 376,083 | 148,205 | 294,258 / 294,207 | 107,056 | 417,232 |
+| Small | 1 (1) | 583,442 / 611,998 | 144,464 | 302,493 | 221,795 | 1,141,998 / 1,141,947 | 229,660 | 294,628 |
+| Medium | 1 (2) | 755,194 / 786,950 | 167,853 | 324,001 | 200,287 | 1,269,502 / 1,269,451 | 248,622 | 275,666 |
+| Large | 1 (4) | 761,556 / 793,312 | 168,608 | 324,756 | 199,532 | 2,536,078 / 2,536,027 | 432,822 | 91,466 |
+| Interleaving | 8 (8) | 557,455 / 588,840 | 149,272 | 261,554 | 262,734 | 529,075 / 529,039 | 145,806 | 378,482 |
 
-Medium's and Large's segments do not fit one block. A step block of two steps takes 271,586 elements alone on Medium and about 583,882 joined, and 273,097 and about 585,393 on Large, both over 524,288. At Large's `N` of 4, the application's four copies alone take 624,592. Each WASM size therefore runs one step per block, as its segment block already does (DR-033, item 7). `Exec.Memory.WholeRun.CloseBlock.v1Lane_sound` takes any step count `n ≥ 1` per block, with `runs · n ≤ sMax · N`. The close carries no application cells, and every close fits alone. Large's close has the least room.
+Medium's and Large's segments do not fit one block. A step block of two steps takes 271,384 elements alone on Medium and about 583,680 joined, and 272,895 and about 585,191 on Large, both over 524,288. At Large's `N` of 4, the application's four copies alone take 624,592. Each WASM size therefore runs one step per block, as its segment block already does (DR-033, item 7). `Exec.Memory.WholeRun.CloseBlock.v1Lane_sound` takes any step count `n ≥ 1` per block, with `runs · n ≤ sMax · N`. The close carries no application cells, and every close fits alone. Large's close has the least room.
 
 The Rust compressed verifier takes a list of run statements (`crates/protogalattice/src/lifecycle/compressed/verify.rs`). The Lean frame takes any number of registered runs (`Proofs/Compression/Heterogeneous/Frame.lean`), PR 90's generalization of the three-run frame.
 
@@ -104,7 +104,7 @@ The whole-run proofs share the step's word layout, its row lemmas and the scan m
 1. **Circuits.** Done: the step and close blocks, their refinements, completeness and sizes, and the challenge game's v1 instance. Lean emits both blocks of the first test plan with an honest run of four steps into `vectors/memory_run/`, and `vectors/memory_run_check.py` checks them independently. `vectors/memory_package/blocks.json` records the step and close blocks of every WASM size and of the interleaving.
 2. **Rust.** Done in this PR, in units that each ended in a check.
    - **R0, Lean prerequisites.** Spans for the step and close blocks, with proofs that they fit, an `automatic` emitter mode, separate step and close package directories, and named blocks for every size.
-   - **R1, Rust memory core.** A 23-word carry, 28 since DR-038, a whole-run honest run that computes both proposals before the first step, and the close witness and claim digest, tested against `vectors/memory_run/`.
+   - **R1, Rust memory core.** A 23-word carry, a whole-run honest run that computes both proposals before the first step, and the close witness and claim digest, tested against `vectors/memory_run/`.
    - **R2, Lean verifier.** A frame for any number of runs in place of `ThreeRunCreate.Frame`, the whole-run claim on the wire, extraction for the close as a one-step IVC run (the whole-run counterpart of `V1LaneMemory`), and end-to-end completeness.
    - **R3, Rust loading and verifier.** Both blocks load, the close runs as its own run, and the wire format and the Starstream adapter change.
    - **R4, deletion.** The segmented spec, blocks, vectors, Rust code and documents go, and the SPEC.md pins move to the whole-run targets.
@@ -113,7 +113,7 @@ The whole-run proofs share the step's word layout, its row lemmas and the scan m
 The switch makes three decisions:
 - **The close is its own one-step run** with its own key. Its input is the step run's output, and the verifier recomputes its output from the statement and `D_init`, as the linked create already links pieces through midpoints. A create grows from 3 runs to 6, and the linked create from 5 statements to 8.
 - **The prover captures the whole trace first.** It computes the operation and final-scan digests, derives `η` once and then folds. The SuperNeo export's segments are concatenated into one run, pad steps stay as steps without operations, and `s_max` bounds the run at `sMax · n` steps.
-- **The wire claim drops the segment count and the 42 final carry words.** It carries the final timestamp and the final root instead, and the start carry is 28 words.
+- **The wire claim drops the segment count and the 42 final carry words.** It carries the final timestamp and the final root instead, and the start carry is 23 words.
 
 ## Benchmark
 
@@ -140,4 +140,4 @@ Main's 0.840 s sample ran right after `compare.py` rebuilt, at a 1-minute load o
 | First verification | 43, 46 ms | 50, 51 ms |
 | Peak RSS | 29.7 GB | 32.5, 32.8 GB |
 
-Folding is 18% faster, and fold plus compression is even, 4.41 s against 4.47 s. The WASM step's own 2.2 million columns dominate the joined step, so a 45% smaller memory block gives 18% faster folds (inferred). Runs of several steps take the general compression path, which costs about 17.5 KB a run, so the three closes add 52,398 bytes. At today's Small geometry the memory block shrinks from 1,723,175 to 583,752 columns, so the per-step saving should be larger (inferred, not measured: no long trace exists at that geometry).
+Folding is 18% faster, and fold plus compression is even, 4.41 s against 4.47 s. The WASM step's own 2.2 million columns dominate the joined step, so a 45% smaller memory block gives 18% faster folds (inferred). Runs of several steps take the general compression path, which costs about 17.5 KB a run, so the three closes add 52,398 bytes. At today's Small geometry the memory block shrinks from 1,723,175 to 583,442 columns, so the per-step saving should be larger (inferred, not measured: no long trace exists at that geometry).

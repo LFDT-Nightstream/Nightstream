@@ -75,8 +75,6 @@ import ProtogaLattice.Proofs.Folding.Lane.Extraction.Interactive.CompactBound
 import ProtogaLattice.Proofs.Folding.Lane.Extraction.Machine.Machine
 import ProtogaLattice.Proofs.Folding.Lane.Layout
 import ProtogaLattice.Proofs.Folding.Lane.Prover.Cost
-import ProtogaLattice.Proofs.Folding.Lane.Refresh
-import ProtogaLattice.Proofs.Folding.Lane.Slots
 import ProtogaLattice.Proofs.Folding.Merged.Batch
 import ProtogaLattice.Proofs.Folding.Merged.Computation.RangeBound
 import ProtogaLattice.Proofs.Folding.Merged.Extractor
@@ -148,14 +146,10 @@ import ProtogaLattice.Proofs.Nebula.Circuit.WholeRun.JoinedComplete
 import ProtogaLattice.Proofs.Nebula.Fingerprint.Packing
 import ProtogaLattice.Proofs.Nebula.Memory.Batch
 import ProtogaLattice.Proofs.Nebula.Memory.Trace
+import ProtogaLattice.Proofs.Nebula.Memory.JointRows
 import ProtogaLattice.Proofs.Nebula.Memory.EventBinding
 import ProtogaLattice.Proofs.Nebula.Memory.Hash
 import ProtogaLattice.Proofs.Nebula.Memory.SetupCheck
-import ProtogaLattice.Proofs.Nebula.Memory.Segmented.Completeness
-import ProtogaLattice.Proofs.Nebula.Memory.Segmented.Context
-import ProtogaLattice.Proofs.Nebula.Memory.Segmented.Game
-import ProtogaLattice.Proofs.Nebula.Memory.Segmented.Round
-import ProtogaLattice.Proofs.Nebula.Memory.Segmented.Soundness
 import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Close
 import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Completeness
 import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Game

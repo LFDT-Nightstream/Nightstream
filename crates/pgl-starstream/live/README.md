@@ -91,8 +91,6 @@ If the slower of two warm samples exceeds the faster by more than 10% for either
 
 One automatic create ran with `--runs 1 --key-cache-mib 896` and the default preset on the shared 30-core Apple M5 Ultra with 96 GiB, at ProtogaLattice `daab0a66`. It is a single sample, not a benchmark. Automatic sizing chose 4,096 ROM words, 128 RAM words and 204 trace rows per step. The cold create took 14.94 s with the package already on disk. The warm create took 367 ms from before capture through first verification. The lifetime peak physical footprint was 9.38 GiB. The submitted proof was 77,698 bytes and the transaction 77,947 bytes. A fresh ledger process verified the exported transaction.
 
-DR-038's 28-word run carry changed the proof's bytes, so the runner pins them again. At ProtogaLattice `aea2997e`, `compare.py --runs 2 --key-cache-mib 896` ran the automatic profile on the same machine, with the same geometry. Its warm creates took 358 and 349 ms, median 353 ms. The cold create took 14.92 s, 14.28 s of it setup, and the lifetime peak was 9.36 GiB. The submitted proof was 77,749 bytes and the transaction 77,998, 51 bytes more than before. A fresh ledger process verified the exported transaction (measured 2026-12-08). One Small-profile create gave a proof of 84,084 bytes and a transaction of 84,333, 17 bytes more.
-
 ## Automatic versus Small on a live create
 
 These measurements predate the whole-run switch.

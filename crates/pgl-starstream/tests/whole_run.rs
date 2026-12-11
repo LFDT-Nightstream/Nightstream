@@ -80,9 +80,9 @@ use protogalattice::compress::{CompressError, ProverKey, VerificationKey};
 use protogalattice::{AppShape, Ccs, CloseWords, CompressedReject, Cpu, ExecuteError, Fq, IvcError, IvcReject, IvcRun, LaneAssembly, LaneFinalProof, LaneIvc, LaneIvcKey, LaneSetup, LeanBlock, MemoryGeometry, MemoryPlan, Package, PackageError, RunStatement, RunWords, Secret, Span, WholeRunClaim, WholeRunReject, claim_digest, compress_lane_ivc, run_state_digest, verify_lane_ivc, verify_lane_ivc_compressed, whole_run_checks};
 use serde_json::Value;
 
-/// The words of the run's carry (Lean `runVector`'s 28): a step's words hold its carry in at 0 and
+/// The words of the run's carry (Lean `runVector`'s 23): a step's words hold its carry in at 0 and
 /// its carry out at `CARRY`.
-const CARRY: usize = 28;
+const CARRY: usize = 23;
 
 /// The directory the variable `var` names. `test` runs only on request, so an unset variable fails
 /// it.

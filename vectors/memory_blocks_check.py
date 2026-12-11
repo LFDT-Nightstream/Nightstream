@@ -6,20 +6,16 @@ Usage:  python3 vectors/memory_blocks_check.py [NAME ...]    emit every recorded
                                                              named ones, and compare
         python3 vectors/memory_blocks_check.py --write step NAME WIDTH STEPS
         python3 vectors/memory_blocks_check.py --write close NAME WIDTH
-        python3 vectors/memory_blocks_check.py --write segment-close NAME WIDTH
                                                              emit one whole-run block and record
-                                                             it as NAME-step, NAME-close or
-                                                             NAME-segment-close
+                                                             it as NAME-step or NAME-close
 
-`pgl-memory-run step NAME WIDTH DIR STEPS`, `pgl-memory-run close NAME WIDTH DIR` and
-`pgl-memory-run segment-close NAME WIDTH DIR` (Implementation/Export/Circuits/MemoryRunVectors.lean)
-write DR-037's whole-run step block of STEPS Nebula steps into DIR/step/, its close block into
-DIR/close/ or DR-038's segment close block into DIR/segment_close/ of the geometry NAME, with the
-free application of WIDTH state words: `ccs.bin`, `witness.bin`, `next.bin` and `step_NAME.json`,
-`close_NAME.json` or `segment_close_NAME.json`. No block depends on a plan's images. Starstream's
-blocks are too large to commit, so the record holds, for each block, its run (`step`, `close` or
-`segment-close`), its geometry, its steps when given, its emit command and each file's size and
-SHA-256, by its path under DIR.
+`pgl-memory-run step NAME WIDTH DIR STEPS` and `pgl-memory-run close NAME WIDTH DIR`
+(Implementation/Export/Circuits/MemoryRunVectors.lean) write DR-037's whole-run step block of
+STEPS Nebula steps into DIR/step/ or close block into DIR/close/ of the geometry NAME, with the
+free application of WIDTH state words: `ccs.bin`, `witness.bin`, `next.bin` and `step_NAME.json`
+or `close_NAME.json`. Neither block depends on a plan's images. Starstream's blocks are too large
+to commit, so the record holds, for each block, its run (`step` or `close`), its geometry, its
+steps when given, its emit command and each file's size and SHA-256, by its path under DIR.
 The script runs formal/.lake/build/bin/pgl-memory-run, which `lake build pgl-memory-run` builds
 from formal/, into a temporary directory, hashes what it wrote, then deletes it, and prints the
 emitter's time and peak resident set. The check exits 1 on a changed, missing or unlisted file.
@@ -100,8 +96,8 @@ def load():
     if record.get("schema") != SCHEMA:
         fail(f"{RECORD.name}'s schema is not {SCHEMA}")
     for block in record["blocks"]:
-        if block.get("run") not in ("step", "close", "segment-close"):
-            fail(f"{block['name']} is not a whole-run step, close or segment close block")
+        if block.get("run") not in ("step", "close"):
+            fail(f"{block['name']} is not a whole-run step or close block")
         want = command(block)
         if block["name"] != f"{block['geometry']}-{block['run']}":
             fail(f"{block['name']} is not named after its geometry and block")
@@ -136,7 +132,7 @@ def write(block):
 def main(argv):
     if argv[:1] == ["--write"]:
         kind, rest = argv[1] if len(argv) > 1 else None, argv[2:]
-        sizes = {"step": (3,), "close": (2,), "segment-close": (2,)}.get(kind, ())
+        sizes = {"step": (3,), "close": (2,)}.get(kind, ())
         if len(rest) not in sizes or not all(a.isdigit() for a in rest[1:]):
             print(__doc__, file=sys.stderr)
             return 2

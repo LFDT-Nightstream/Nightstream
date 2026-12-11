@@ -8,7 +8,7 @@ Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 1. Supe
 test plan, the plan `vectors/memory_run/` emits, on the whole-run step block of its two steps.
 
 * `FirstPlan.plan_valid`: the first test plan keeps rules 1 to 5, and its images are 32-bit words.
-* `FirstPlan.runBlock_sized`: its whole-run block of two steps has 6,838 own columns and 6,836
+* `FirstPlan.runBlock_sized`: its whole-run block of two steps has 6,523 own columns and 6,526
   rows (computed).
 * `FirstPlan.runBlock_fits`, `FirstPlan.runJoined_fits`: the block, and the block joined to two
   copies of cells with no own columns and at most one row, fit v1's step from `2^17` columns on the
@@ -29,16 +29,16 @@ theorem plan_valid : plan.Valid where
   romWords := by decide
   ramWords := by decide
 
-/-- The first test plan's whole-run block of its two steps: 6,838 own columns and 6,836 rows. -/
+/-- The first test plan's whole-run block of its two steps: 6,523 own columns and 6,526 rows. -/
 theorem runBlock_sized :
-    (WholeRun.RunBlock.block geometry app 2).k = 6838 ∧
-      (WholeRun.RunBlock.block geometry app 2).rows.length = 6836 := by
+    (WholeRun.RunBlock.block geometry app 2).k = 6523 ∧
+      (WholeRun.RunBlock.block geometry app 2).rows.length = 6526 := by
   rw [(WholeRun.RunBlock.block_sized geometry app 2).1,
     (WholeRun.RunBlock.block_sized geometry app 2).2]
   exact ⟨by decide +kernel, by decide +kernel⟩
 
 /-- The first test plan's whole-run block of two steps fits v1's step from `2^17` columns on its
-spans: `97,635 + 6,838 ≤ 2^17`. -/
+spans: `97,635 + 6,523 ≤ 2^17`. -/
 theorem runBlock_fits {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (h17 : 17 ≤ ℓz) :
     Circuit.V1LaneFits h8 (WholeRun.RunBlock.block geometry app 2)
       (WholeRun.RunBlock.spans geometry app 2) := by

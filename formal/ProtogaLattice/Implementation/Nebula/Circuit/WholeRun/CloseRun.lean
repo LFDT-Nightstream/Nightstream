@@ -40,10 +40,10 @@ the witness's input words, or the claim digest of the witness's application word
 FS proposal and IS chain root collides with the claim of `final`, `ts`, `root` and the plan's
 `D_init`. -/
 def CloseCollision (ω : Fin (4 + (block plan.toGeometry app).k) → F) (final : Fin app.width → F)
-    (ts : F) (root : Digest) (x : (Fin app.width → F) × (Fin 28 → F)) : Prop :=
+    (ts : F) (root : Digest) (x : (Fin app.width → F) × (Fin 23 → F)) : Prop :=
   RunStateCollision (List.ofFn x.1) (List.ofFn x.2)
       (List.ofFn (appOf plan.toGeometry app (view plan.toGeometry app ω)))
-      (List.ofFn fun i : Fin 28 => view plan.toGeometry app ω i.val) ∨
+      (List.ofFn fun i : Fin 23 => view plan.toGeometry app ω i.val) ∨
     ClaimCollision (List.ofFn (appOf plan.toGeometry app (view plan.toGeometry app ω)))
       (view plan.toGeometry app ω 1) (carryOf (view plan.toGeometry app ω)).proposed.2
       (initRootOf plan.toGeometry (view plan.toGeometry app ω)) (List.ofFn final) ts root
@@ -61,7 +61,7 @@ theorem closes_or_collision (valid : plan.toGeometry.FieldValid) {z : Fin 4 → 
     {final : Fin app.width → F} {ts : F} {root : Digest}
     (claim : List.ofFn ((block plan.toGeometry app).step z ω) =
       claimWords (List.ofFn final) ts root (context plan).initRoot)
-    (x : (Fin app.width → F) × (Fin 28 → F))
+    (x : (Fin app.width → F) × (Fin 23 → F))
     (input : z = (RunBlock.blockBinding plan.toGeometry app).digest x.1 x.2) :
     (Protocols.Memory.WholeRun.close (context plan)
           ((RunBlock.blockBinding plan.toGeometry app).decode x.2)
@@ -73,7 +73,7 @@ theorem closes_or_collision (valid : plan.toGeometry.FieldValid) {z : Fin 4 → 
     rw [runVector_decodeRunCarry, input]
     exact ofFn_getD (runStateWords_length _ _)
   have tsBelow : (decodeRunCarry x.2).ts < fieldModulus := (x.2 1).isLt
-  rcases block_refines plan app valid z ω hv (x.2 0).isLt tsBelow (x.2 23).isLt words claim with
+  rcases block_refines plan app valid z ω hv (x.2 0).isLt tsBelow words claim with
     closed | collision | collision
   · exact Or.inl closed
   · rw [runVector_decodeRunCarry] at collision

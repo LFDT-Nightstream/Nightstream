@@ -131,12 +131,12 @@ const fn direct_lane(cols: usize, rounds: usize, has_lane: bool, chunk_offset: u
 
 /// The Small create's six compact lanes in `WholeRunCreate.Create.specs` order.
 const SMALL_CREATE: [DirectLane; 6] = [
-    direct_lane(2_369_477, 22, true, 0),
-    direct_lane(1_233_925, 21, false, 73),
-    direct_lane(2_369_477, 22, true, 111),
-    direct_lane(1_233_925, 21, false, 184),
-    direct_lane(1_189_500, 21, true, 222),
-    direct_lane(621_002, 20, false, 259),
+    direct_lane(2_369_167, 22, true, 0),
+    direct_lane(1_233_770, 21, false, 73),
+    direct_lane(2_369_167, 22, true, 111),
+    direct_lane(1_233_770, 21, false, 184),
+    direct_lane(1_189_155, 21, true, 222),
+    direct_lane(620_847, 20, false, 259),
 ];
 
 /// Rust packs the Small create's six lanes' direct columns as Lean's `smallCreate` does: chunks of

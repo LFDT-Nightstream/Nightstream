@@ -133,7 +133,7 @@ fn a_forged_claim_fails_at_the_public_verifier_with_every_hash_recomputed() {
     assert_eq!(verify(run(golden.run, IvcRun { steps: 2, ..golden.close }, golden.claim())), refused(WholeRunReject::CloseSteps), "a close of two steps");
 
     let close_words = words(&pgl_testvec::package_file(&meta, "close"));
-    let mut carry = close_words[9..9 + 28].to_vec();
+    let mut carry = close_words[9..9 + 23].to_vec();
     carry[1] += Fq::ONE;
     let later_ts = golden.final_ts + Fq::ONE;
     let later = IvcRun { steps: 1, z0: run_state_digest(&golden.final_state, &carry), zn: claim_digest(&golden.final_state, later_ts, &golden.final_root, &plan.d_init()) };

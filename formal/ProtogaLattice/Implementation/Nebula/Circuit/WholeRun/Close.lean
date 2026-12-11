@@ -7,7 +7,7 @@ import ProtogaLattice.Implementation.Nebula.Circuit.BlockProgram
 Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 1. The close circuit of
 DR-037 as one block of rows (`Circuit.Block`). It runs once, after the last step, and chains no IVC
 step. Its input state is the run state digest of the last step's output words. Its witness holds
-the 28 carry words, `N` IS and `N` FS chunks of `B_scan` scan slots in a full step's slot layout,
+the 23 carry words, `N` IS and `N` FS chunks of `B_scan` scan slots in a full step's slot layout,
 each copy's running IS and FS products under the carry's challenge, the IS and FS chain digests
 after each chunk, and the application words. Its output state is the claim digest of the final
 application words, timestamp and memory root and of the IS chain root. The verifier recomputes the
@@ -23,9 +23,8 @@ block takes only the geometry and the application, so one block serves every pro
   proposal and the product equation of each copy.
 * `CloseBlock.checks`, `CloseBlock.block`: the input state digest, the claim digest, each chunk's IS
   and FS chain links and the compiled rows.
-* `CloseBlock.conditions_of_rows`, `CloseBlock.close_of_rows`: rows and links that hold are the
-  checks of `WholeRun.close` but its IS root's, and on words whose IS chain root is the plan's
-  `D_init` they are `WholeRun.close` on the decoded carry and scan.
+* `CloseBlock.close_of_rows`: rows and links that hold, on words whose IS chain root is the plan's
+  `D_init`, are `WholeRun.close` on the decoded carry and scan.
 * `CloseBlock.block_sound`, `CloseBlock.block_refines`: on an input state that is the run state
   digest of an application state and a carry, a valid witness whose output state is the claim
   digest of a final state, timestamp and root and the plan's `D_init` closes that carry with its
@@ -94,8 +93,8 @@ theorem claimWords_eq_or_collision {app app' : List F} {ts ts' : F} {root root' 
       List.ofFn_injective blocksEq.2.2.2⟩
   · exact Or.inr ⟨chunks, List.ofFn_injective same⟩
 
-/-- The 28 carry words decode to a carry whose words they are. -/
-theorem runVector_decodeRunCarry (v : Fin 28 → F) : runVector (decodeRunCarry v) = v := by
+/-- The 23 carry words decode to a carry whose words they are. -/
+theorem runVector_decodeRunCarry (v : Fin 23 → F) : runVector (decodeRunCarry v) = v := by
   funext i
   fin_cases i <;> first | exact natWord_of_val _ | rfl
 
@@ -109,14 +108,14 @@ variable (p : Geometry)
 def slots : ℕ := p.n * p.bScan
 
 /-- The first word of slot `g` of scan `s` (`0` IS, `1` FS), in a full step's slot layout. -/
-def slot (s g : ℕ) : ℕ := 28 + (s * slots p + g) * p.scanWidth
+def slot (s g : ℕ) : ℕ := 23 + (s * slots p + g) * p.scanWidth
 
 /-- Copy `c` of the running products after slot `g`: the IS products for `c < 3`, then the FS
 products. -/
-def product (c g : ℕ) : ℕ := 28 + 2 * slots p * p.scanWidth + c * slots p + g
+def product (c g : ℕ) : ℕ := 23 + 2 * slots p * p.scanWidth + c * slots p + g
 
 /-- Word `i` of the chain digests after chunk `k`: the IS digest, then the FS digest. -/
-def seen (k i : ℕ) : ℕ := 28 + 2 * slots p * p.scanWidth + 6 * slots p + 8 * k + i
+def seen (k i : ℕ) : ℕ := 23 + 2 * slots p * p.scanWidth + 6 * slots p + 8 * k + i
 
 /-- The number of memory words. The application's words follow them. -/
 def memoryCount : ℕ := seen p p.n 0
@@ -201,7 +200,7 @@ theorem wiresBelow : WiresBelow (wire p app) (checksStart p app) := fun w => by
 /-- The blocks of the input state digest: the run tag, the application words and the carry
 words. -/
 def stateBlocks : List (List Expr) :=
-  [MemoryApp.textE runTag, MemoryApp.wordsE (CloseWords.app p) app.width, MemoryApp.wordsE id 28]
+  [MemoryApp.textE runTag, MemoryApp.wordsE (CloseWords.app p) app.width, MemoryApp.wordsE id 23]
 
 /-- The blocks of the claim digest: the claim tag, the application words, the timestamp word, the
 FS proposal and the IS chain root. -/
@@ -314,7 +313,7 @@ theorem linkBlocks_values (v : ℕ → F) (s k : ℕ) :
 
 theorem stateBlocks_values (v : ℕ → F) :
     (stateBlocks p app).map (List.map (Expr.eval v)) =
-      [textWords runTag, List.ofFn (appOf p app v), List.ofFn fun i : Fin 28 => v i.val] := by
+      [textWords runTag, List.ofFn (appOf p app v), List.ofFn fun i : Fin 23 => v i.val] := by
   simp only [stateBlocks, List.map_cons, List.map_nil, MemoryApp.textE_values,
     MemoryApp.wordsE_values]
   rfl
@@ -445,58 +444,6 @@ theorem chunks_shaped (v : ℕ → F) (s : ℕ) :
   obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hx
   exact ScanSlotBits.decode_fits _
 
-/-- Rows and chain links that hold are the checks of `WholeRun.close` on the decoded carry and scan
-but its IS root's: the scan is shaped, the ops chain and the FS root are the carry's proposals, the
-IS chain root is the words' `initRootOf`, and each copy's products balance. -/
-theorem conditions_of_rows (valid : p.FieldValid) {v : ℕ → F} (hold : ConstraintsHold v (polyRows p))
-    (links : ∀ s < 2, ∀ k < p.n,
-      squeezeDigest (absorbed ((linkBlocks p s k).map (List.map (Expr.eval v)))) =
-        fun i => v (CloseWords.seen p k (4 * s + i.val))) :
-    (scanOf p v).Shaped p ∧ (carryOf v).seenOps = (carryOf v).proposed.1 ∧
-      chainRoot hash .mem (planDigest p)
-          (Protocols.Memory.WholeRun.scanLanes p (scanOf p v).initial) = initRootOf p v ∧
-      chainRoot hash .mem (planDigest p) (Protocols.Memory.WholeRun.scanLanes p (scanOf p v).final) =
-        (carryOf v).proposed.2 ∧
-      product p (carryOf v).eta (chunkTuples p 0 (scanOf p v).initial) * (carryOf v).write =
-        (carryOf v).read * product p (carryOf v).eta (chunkTuples p 0 (scanOf p v).final) := by
-  rw [polyRows, hold_append, hold_append] at hold
-  obtain ⟨⟨hb, hpr⟩, hc⟩ := hold
-  have bits := fun s (hs : s < 2) g (hg : g < CloseWords.slots p) => bits_of_rows p hb hs hg
-  simp only [closeRows, hold_append, hold_finRange_map, eval_sub_eq_zero] at hc
-  obtain ⟨⟨ops, fsRoot⟩, eq⟩ := hc
-  have roots : ∀ s < 2, chainRoot hash .mem (planDigest p)
-      (Protocols.Memory.WholeRun.scanLanes p (List.ofFn fun k : Fin p.n => chunkOf p v s k.val)) =
-      fun i => (seenAfter p s p.n i).eval v := fun s hs => by
-    have c := chain_of_links p valid bits links hs p.n le_rfl
-    rw [List.take_of_length_le (by simp)] at c
-    rw [c]
-    simp only [Protocols.Memory.WholeRun.scanLanes, List.map_ofFn, Function.comp_def]
-  have flat : ∀ s, (List.ofFn fun k : Fin p.n => chunkOf p v s k.val).flatten =
-      (List.range (CloseWords.slots p)).map fun g => (slotOf p v s g).decode :=
-    fun s => flatten_chunks (fun g => (slotOf p v s g).decode) _ _
-  refine ⟨⟨List.length_ofFn, List.length_ofFn, chunks_shaped _ v 0, chunks_shaped _ v 1⟩, ?_,
-    roots 0 (by norm_num), ?_, ?_⟩
-  · funext i
-    have h := ops i
-    fin_cases i <;> exact h
-  · refine (roots 1 (by norm_num)).trans ?_
-    funext i
-    have h := fsRoot i
-    fin_cases i <;> exact h
-  · show product p _ (chunkTuples p 0 (List.ofFn fun k : Fin p.n => chunkOf p v 0 k.val)) * _ =
-      _ * product p _ (chunkTuples p 0 (List.ofFn fun k : Fin p.n => chunkOf p v 1 k.val))
-    rw [product_chunkTuples _ _ 0 _ fun c hc => (chunks_shaped _ v 0 c hc).1,
-      product_chunkTuples _ _ 0 _ fun c hc => (chunks_shaped _ v 1 c hc).1, Nat.zero_mul, flat, flat]
-    funext c
-    have e0 := products_of_rows p valid hpr bits (s := 0) (by norm_num) c.isLt _ le_rfl
-    have e1 := products_of_rows p valid hpr bits (s := 1) (by norm_num) c.isLt _ le_rfl
-    simp only [Nat.mul_zero, Nat.zero_add, Nat.mul_one] at e0 e1
-    have h := eq c
-    simp only [Expr.eval_hmul, Sym.word, Expr.eval_var] at h
-    rw [Pi.mul_apply, Pi.mul_apply, scanFactor_apply, scanFactor_apply, carryOf_eta, carryOf_read,
-      carryOf_write, ← e0, ← e1]
-    exact h
-
 /-- Rows and chain links that hold, on words whose IS chain root is the plan's `D_init`, are
 `WholeRun.close` on the decoded carry and scan. -/
 theorem close_of_rows (plan : Plan) (valid : plan.toGeometry.FieldValid) {v : ℕ → F}
@@ -507,8 +454,50 @@ theorem close_of_rows (plan : Plan) (valid : plan.toGeometry.FieldValid) {v : �
     (init : initRootOf plan.toGeometry v = (context plan).initRoot) :
     Protocols.Memory.WholeRun.close (context plan) (carryOf v) (scanOf plan.toGeometry v) =
       some ((carryOf v).ts, (carryOf v).proposed.2) := by
-  obtain ⟨shaped, ops, isRoot, fsRoot, eq⟩ := conditions_of_rows plan.toGeometry valid hold links
-  exact Protocols.Memory.WholeRun.close_eq_some.mpr ⟨⟨shaped, ops, isRoot.trans init, fsRoot, eq⟩, rfl⟩
+  rw [polyRows, hold_append, hold_append] at hold
+  obtain ⟨⟨hb, hpr⟩, hc⟩ := hold
+  have bits := fun s (hs : s < 2) g (hg : g < CloseWords.slots plan.toGeometry) =>
+    bits_of_rows plan.toGeometry hb hs hg
+  simp only [closeRows, hold_append, hold_finRange_map, eval_sub_eq_zero] at hc
+  obtain ⟨⟨ops, fsRoot⟩, eq⟩ := hc
+  have shaped : (scanOf plan.toGeometry v).Shaped plan.toGeometry :=
+    ⟨List.length_ofFn, List.length_ofFn, chunks_shaped _ v 0, chunks_shaped _ v 1⟩
+  have roots : ∀ s < 2, chainRoot hash .mem (planDigest plan.toGeometry)
+      (Protocols.Memory.WholeRun.scanLanes plan.toGeometry
+        (List.ofFn fun k : Fin plan.n => chunkOf plan.toGeometry v s k.val)) =
+      fun i => (seenAfter plan.toGeometry s plan.n i).eval v := fun s hs => by
+    have c := chain_of_links plan.toGeometry valid bits links hs plan.n le_rfl
+    rw [List.take_of_length_le (by simp)] at c
+    rw [c]
+    simp only [Protocols.Memory.WholeRun.scanLanes, List.map_ofFn, Function.comp_def]
+  have flat : ∀ s, (List.ofFn fun k : Fin plan.n => chunkOf plan.toGeometry v s k.val).flatten =
+      (List.range (CloseWords.slots plan.toGeometry)).map fun g =>
+        (slotOf plan.toGeometry v s g).decode :=
+    fun s => flatten_chunks (fun g => (slotOf plan.toGeometry v s g).decode) _ _
+  refine Protocols.Memory.WholeRun.close_eq_some.mpr ⟨⟨shaped, ?_, ?_, ?_, ?_⟩, rfl⟩
+  · funext i
+    have h := ops i
+    fin_cases i <;> exact h
+  · exact (roots 0 (by norm_num)).trans init
+  · refine (roots 1 (by norm_num)).trans ?_
+    funext i
+    have h := fsRoot i
+    fin_cases i <;> exact h
+  · show product plan.toGeometry _ (chunkTuples plan.toGeometry 0
+        (List.ofFn fun k : Fin plan.n => chunkOf plan.toGeometry v 0 k.val)) * _ =
+      _ * product plan.toGeometry _ (chunkTuples plan.toGeometry 0
+        (List.ofFn fun k : Fin plan.n => chunkOf plan.toGeometry v 1 k.val))
+    rw [product_chunkTuples _ _ 0 _ fun c hc => (chunks_shaped _ v 0 c hc).1,
+      product_chunkTuples _ _ 0 _ fun c hc => (chunks_shaped _ v 1 c hc).1, Nat.zero_mul, flat, flat]
+    funext c
+    have e0 := products_of_rows plan.toGeometry valid hpr bits (s := 0) (by norm_num) c.isLt _ le_rfl
+    have e1 := products_of_rows plan.toGeometry valid hpr bits (s := 1) (by norm_num) c.isLt _ le_rfl
+    simp only [Nat.mul_zero, Nat.zero_add, Nat.mul_one] at e0 e1
+    have h := eq c
+    simp only [Expr.eval_hmul, Sym.word, Expr.eval_var] at h
+    rw [Pi.mul_apply, Pi.mul_apply, scanFactor_apply, scanFactor_apply, carryOf_eta, carryOf_read,
+      carryOf_write, ← e0, ← e1]
+    exact h
 
 /-! ### Soundness -/
 
@@ -557,7 +546,7 @@ IS chain root, its polynomial rows hold and each chunk's links hold. -/
 theorem block_sound (z : Fin 4 → F) (ω : Fin (4 + (block p app).k) → F)
     (hv : (block p app).valid z ω) :
     List.ofFn z = runStateWords (List.ofFn (appOf p app (view p app ω)))
-        (List.ofFn fun i : Fin 28 => view p app ω i.val) ∧
+        (List.ofFn fun i : Fin 23 => view p app ω i.val) ∧
       List.ofFn ((block p app).step z ω) = claimWords (List.ofFn (appOf p app (view p app ω)))
         (view p app ω 1) (carryOf (view p app ω)).proposed.2 (initRootOf p (view p app ω)) ∧
       ConstraintsHold (view p app ω) (polyRows p) ∧
@@ -577,7 +566,7 @@ theorem block_sound (z : Fin 4 → F) (ω : Fin (4 + (block p app).k) → F)
   · have sIn := digestCheck_sound _ _ _ h₁
     rw [bv, stateBlocks_values] at sIn
     have sIn' : squeezeDigest (absorbed [textWords runTag, List.ofFn (appOf p app (view p app ω)),
-        List.ofFn fun i : Fin 28 => view p app ω i.val]) = z := by
+        List.ofFn fun i : Fin 23 => view p app ω i.val]) = z := by
       rw [sIn]
       funext i
       rw [Lin.eval_var, (block p app).env_state z ω i]
@@ -623,7 +612,7 @@ theorem block_refines (plan : Plan) (app : PortApp plan.toGeometry)
     (valid : plan.toGeometry.FieldValid) (z : Fin 4 → F)
     (ω : Fin (4 + (block plan.toGeometry app).k) → F) (hv : (block plan.toGeometry app).valid z ω)
     {a final : Fin app.width → F} {c : RunCarry} {t : F} {root : Digest}
-    (idx : c.idx < fieldModulus) (ts : c.ts < fieldModulus) (segment : c.segment < fieldModulus)
+    (idx : c.idx < fieldModulus) (ts : c.ts < fieldModulus)
     (input : List.ofFn z = runStateWords (List.ofFn a) (List.ofFn (runVector c)))
     (claim : List.ofFn ((block plan.toGeometry app).step z ω) =
       claimWords (List.ofFn final) t root (context plan).initRoot) :
@@ -632,7 +621,7 @@ theorem block_refines (plan : Plan) (app : PortApp plan.toGeometry)
         a = final) ∨
       RunStateCollision (List.ofFn a) (List.ofFn (runVector c))
         (List.ofFn (appOf plan.toGeometry app (view plan.toGeometry app ω)))
-        (List.ofFn fun i : Fin 28 => view plan.toGeometry app ω i.val) ∨
+        (List.ofFn fun i : Fin 23 => view plan.toGeometry app ω i.val) ∨
       ClaimCollision (List.ofFn (appOf plan.toGeometry app (view plan.toGeometry app ω)))
         (view plan.toGeometry app ω 1) (carryOf (view plan.toGeometry app ω)).proposed.2
         (initRootOf plan.toGeometry (view plan.toGeometry app ω)) (List.ofFn final) t root
@@ -643,11 +632,11 @@ theorem block_refines (plan : Plan) (app : PortApp plan.toGeometry)
   · rcases runStateWords_eq_or_collision (by simpa using app.width_lt)
         (by simpa using app.width_lt) (by simp [fieldModulus, Params.v1Modulus])
         (by simp [fieldModulus, Params.v1Modulus]) (input.symm.trans sIn) with ⟨ha, hc⟩ | collision
-    · have carry : runVector c = fun i : Fin 28 => view plan.toGeometry app ω i :=
+    · have carry : runVector c = fun i : Fin 23 => view plan.toGeometry app ω i :=
         List.ofFn_injective hc
       have decoded : carryOf (view plan.toGeometry app ω) = c := by
         show decodeRunCarry _ = c
-        rw [← carry, decodeRunCarry_runVector idx ts segment]
+        rw [← carry, decodeRunCarry_runVector idx ts]
       have tsVal : t.val = c.ts := by
         rw [← tsEq, show view plan.toGeometry app ω 1 = natWord c.ts from (congrFun carry 1).symm,
           natWord_val ts]

@@ -28,18 +28,18 @@ variable {E Digest σ W St : Type} [CommRing E]
 
 /-! ### The open arm -/
 
-/-- The carry before a run's open: index `0`, timestamp `0`, the proposal `(D_init, D_init)`, the ops
-chain at its header, and the challenge input's index `0` and root `D_init`. -/
+/-- The carry before the run's open: index `0`, timestamp `0`, the FS proposal `D_init`, and the
+ops chain at its header. -/
 def startCarry (ctx : Context E Digest) : Carry E Digest :=
-  ⟨0, 0, 0, 1, 1, (ctx.initRoot, ctx.initRoot), ctx.setup.header .ops, 0, ctx.initRoot⟩
+  ⟨0, 0, 0, 1, 1, (ctx.initRoot, ctx.initRoot), ctx.setup.header .ops⟩
 
 /-- The open arm of a step: at index `0`, the open of `openCarry`, whose challenge input takes the
-carry's segment and opening root; at any other index, the carry. -/
+carry's timestamp and FS proposal; at any other index, the carry. -/
 def openArm (s : VerifierSetup E Digest) (c : Carry E Digest) (proposal : Digest × Digest) :
     Carry E Digest :=
   if c.idx = 0 then
     { c with
-      eta := s.eta 0 ⟨s.planDigest, c.segment, proposal.1, c.opening, proposal.2⟩
+      eta := s.eta 0 ⟨s.planDigest, c.ts, proposal.1, c.proposed.2, proposal.2⟩
       read := 1
       write := 1
       proposed := proposal

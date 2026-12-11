@@ -18,7 +18,7 @@
 //!
 //! The step's private inputs are the step block's words, which our honest prover writes from the
 //! export's operations ([`Run::witness`]), then each step's application words. The IVC's state is
-//! the digest of the application's state words and the run's 28-word carry, so `z_0` is that of
+//! the digest of the application's state words and the run's 23-word carry, so `z_0` is that of
 //! `app_in` and the start carry and each block's `z_{k+1}` that of its last `app_out` and its carry
 //! out. The close is its own run of one step from the step run's last state, on the memory after the
 //! last step, and outputs the claim digest of the final state, timestamp and memory root and the

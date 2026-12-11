@@ -46,12 +46,6 @@ theorem stepCarry_seenOps (d : RunCarry) (i : Fin 4) :
     stepCarry d ⟨26 + i.val, by omega⟩ = d.seenOps i := by
   fin_cases i <;> rfl
 
-theorem stepCarry_segment (d : RunCarry) : stepCarry d ⟨0, by decide⟩ = natWord d.segment := rfl
-
-theorem stepCarry_opening (d : RunCarry) (i : Fin 4) :
-    stepCarry d ⟨38 + i.val, by omega⟩ = d.opening i := by
-  fin_cases i <;> rfl
-
 /-! ### The open arm and the step -/
 
 theorem opened_ts : (opened p c call).ts = c.ts := by
@@ -71,16 +65,6 @@ theorem stepped_idx : (stepped p c call).idx = c.idx + 1 := by
 theorem stepped_ts : (stepped p c call).ts = c.ts + activeLength call.ops := by
   show (opened p c call).ts + activeLength call.ops = _
   rw [opened_ts]
-
-theorem stepped_segment : (stepped p c call).segment = c.segment := by
-  show (opened p c call).segment = _
-  unfold opened openArm
-  split <;> rfl
-
-theorem stepped_opening : (stepped p c call).opening = c.opening := by
-  show (opened p c call).opening = _
-  unfold opened openArm
-  split <;> rfl
 
 /-! ### Operation slots -/
 

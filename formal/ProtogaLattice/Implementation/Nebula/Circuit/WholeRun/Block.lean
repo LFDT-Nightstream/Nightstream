@@ -72,20 +72,19 @@ theorem pulledBelow {k : ℕ} (hk : k ≤ n - 1) :
 
 /-! ### The blocks of the checks -/
 
-/-- The blocks of the run state digest: the tag, the application words, the 28 carry words. -/
+/-- The blocks of the run state digest: the tag, the application words, the 23 carry words. -/
 def stateBlocks (appWords carry : ℕ → ℕ) : List (List Expr) :=
-  [textE runTag, wordsE appWords app.width, wordsE carry 28]
+  [textE runTag, wordsE appWords app.width, wordsE carry 23]
 
 /-- The blocks of the ops chain link: the tag, the input index and the previous digest, the packed
 lanes. -/
 def chainBlocks : List (List Expr) :=
   [textE (chainTag .ops), Sym.cIn 1 :: wordsE Words.seenPrev 4, Expr.pack (opsLanes p)]
 
-/-- The blocks of the open's challenge transcript, with the input carry's segment index and opening
-root. -/
+/-- The blocks of the open's challenge transcript, with the input carry's FS proposal. -/
 def etaBlocks : List (List Expr) :=
-  [textE "ProtogaLattice/Nebula/v1/eta", (digestWords (planDigest p)).map .const, [Sym.cIn 0],
-    wordsE Words.proposal 4 ++ wordsE (fun k => Words.carryIn (38 + k)) 4 ++
+  [textE "ProtogaLattice/Nebula/v1/eta", (digestWords (planDigest p)).map .const, [Sym.cIn 2],
+    wordsE Words.proposal 4 ++ wordsE (fun k => Words.carryIn (22 + k)) 4 ++
       wordsE (fun k => Words.proposal (4 + k)) 4]
 
 /-- Step `k`'s checks, in order: its ops chain, its challenge transcript and its polynomial rows. -/
@@ -254,7 +253,7 @@ local notation "W" => StepWitness.ofWords p a v
 theorem stateBlocks_values (app : PortApp p) (f g : ℕ → ℕ) :
     (stateBlocks p app f g).map (List.map (Expr.eval v)) =
       [textWords runTag, List.ofFn fun k : Fin app.width => v (f k),
-        List.ofFn fun k : Fin 28 => v (g k)] := by
+        List.ofFn fun k : Fin 23 => v (g k)] := by
   simp only [stateBlocks, List.map_cons, List.map_nil, textE_values, wordsE_values]
 
 theorem chainBlocks_values :
@@ -265,10 +264,10 @@ theorem chainBlocks_values :
     Expr.eval_pack, Sym.eval_cIn p a v, opsLanes_values p a v, digestWords]
   rfl
 
-/-- The challenge transcript's input of the decoded witness: the input carry's segment index and
-opening root. -/
+/-- The challenge transcript's input of the decoded witness: the input carry's timestamp and FS
+proposal. -/
 def etaInput : EtaInput Digest :=
-  ⟨planDigest p, ((W).cIn 0).val, (W).proposalDigest 0, StepWitness.carryDigest (W).carryIn 38,
+  ⟨planDigest p, ((W).cIn 2).val, (W).proposalDigest 0, StepWitness.carryDigest (W).carryIn 22,
     (W).proposalDigest 4⟩
 
 theorem etaBlocks_values :
@@ -277,7 +276,7 @@ theorem etaBlocks_values :
     List.map_append, wordsE_values, List.map_map, Function.comp_def, Expr.eval_const, List.map_id',
     Sym.eval_cIn p a v, natWord_of_val, proposalDigest_eq p a v (show 0 + 3 < 8 by omega),
     proposalDigest_eq p a v (show 4 + 3 < 8 by omega),
-    carryIn_digest p a v (show 38 + 3 < 42 by omega), digestWords]
+    carryIn_digest p a v (show 22 + 3 < 42 by omega), digestWords]
   rfl
 
 end Values
@@ -357,7 +356,7 @@ theorem block_sound (z : Fin 4 → F) (ω : Fin (4 + (block p app n).k) → F)
       have sIn' : squeezeDigest (absorbed [textWords runTag,
           List.ofFn fun k : Fin app.width =>
             MemoryApp.wordOf (stepWords p app n ω 0) (RunWords.appIn p k),
-          List.ofFn fun k : Fin 28 =>
+          List.ofFn fun k : Fin 23 =>
             MemoryApp.wordOf (stepWords p app n ω 0) (RunWords.carryIn k)]) = z := by
         rw [sIn]
         funext i
@@ -372,7 +371,7 @@ theorem block_sound (z : Fin 4 → F) (ω : Fin (4 + (block p app n).k) → F)
     have sOut' : squeezeDigest (absorbed [textWords runTag,
         List.ofFn fun k : Fin app.width => MemoryApp.wordOf (stepWords p app n ω (n - 1))
           (RunWords.appOut p app.toAppShape k),
-        List.ofFn fun k : Fin 28 =>
+        List.ofFn fun k : Fin 23 =>
           MemoryApp.wordOf (stepWords p app n ω (n - 1)) (RunWords.carryOut k)]) =
         (block p app n).step z ω := by
       rw [sOut]
@@ -386,20 +385,20 @@ theorem block_sound (z : Fin 4 → F) (ω : Fin (4 + (block p app n).k) → F)
 /-! ### The refinement -/
 
 /-- The run state digest of the block's state: its four words. -/
-def blockBinding : Binding (Fin 3 → F) Digest (Fin app.width → F) (Fin 28 → F) (Fin 4 → F) :=
+def blockBinding : Binding (Fin 3 → F) Digest (Fin app.width → F) (Fin 23 → F) (Fin 4 → F) :=
   ⟨fun s c j => (runStateWords (List.ofFn s) (List.ofFn c)).getD j 0, decodeRunCarry⟩
 
 /-- What a block witness reads as: its `n` steps' readings in turn. -/
 def blockRead (ω : Fin (4 + (block p app n).k) → F) :
-    RunStep (Fin app.width → F) (Fin 28 → F) Digest :=
+    RunStep (Fin app.width → F) (Fin 23 → F) Digest :=
   RunStep.chain (fun k => RunApp.read p app (stepWords p app n ω k)) (n - 1)
 
 /-- A block's steps in turn hold with `n ≥ 1` calls from a carry in `Reach` whose index leaves
 room for `n` calls below `bound`, when each step holds with one call. -/
 theorem blockRead_holds {σ' : Type} {ctx : Context (Fin 3 → F) Digest}
     {model : Application ctx.plan.toGeometry σ'} {Reach : RunCarry → Prop} {bound : ℕ} (hn : 0 < n)
-    {f : ℕ → RunStep σ' (Fin 28 → F) Digest}
-    {b : Binding (Fin 3 → F) Digest σ' (Fin 28 → F) (Fin 4 → F)}
+    {f : ℕ → RunStep σ' (Fin 23 → F) Digest}
+    {b : Binding (Fin 3 → F) Digest σ' (Fin 23 → F) (Fin 4 → F)}
     (holds : ∀ j < n, Reach (b.decode (f j).carryIn) → (b.decode (f j).carryIn).idx + 1 ≤ bound →
       (f j).Holds ctx model b 1 (b.digest (f j).appOut (f j).carryOut) ∧
         Reach (b.decode (f j).carryOut))
@@ -465,17 +464,16 @@ theorem block_refines (plan : Plan) (app : PortApp plan.toGeometry)
 
 /-! ### The run's start and open -/
 
-/-- The start carry's 28 words decode to it. -/
+/-- The start carry's 23 words decode to it. -/
 theorem start_decode (plan : Plan) (app : PortApp plan.toGeometry) :
     (blockBinding plan.toGeometry app).decode
         (runVector (Protocols.Memory.WholeRun.startCarry (context plan))) =
       Protocols.Memory.WholeRun.startCarry (context plan) :=
   decodeRunCarry_runVector (show 0 < fieldModulus by unfold fieldModulus Params.v1Modulus; norm_num)
     (show 0 < fieldModulus by unfold fieldModulus Params.v1Modulus; norm_num)
-    (show 0 < fieldModulus by unfold fieldModulus Params.v1Modulus; norm_num)
 
 /-- Steps `f 0`, …, `f k` in turn make the calls of `f 0` first. -/
-theorem chain_calls_head {σ' : Type} (f : ℕ → RunStep σ' (Fin 28 → F) Digest)
+theorem chain_calls_head {σ' : Type} (f : ℕ → RunStep σ' (Fin 23 → F) Digest)
     (first : (f 0).calls ≠ []) : ∀ k, (RunStep.chain f k).calls.head? = (f 0).calls.head?
   | 0 => rfl
   | k + 1 => by

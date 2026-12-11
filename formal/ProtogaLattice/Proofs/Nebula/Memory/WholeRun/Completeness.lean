@@ -153,17 +153,15 @@ theorem honest_closes (valid : ctx.plan.Valid)
 
 end Closes
 
-/-- Completeness of the whole-run check, with the honest scan's final chunks: those of the final
-memory. -/
-theorem completeness_scan {ctx : Context E Digest} {app : Application ctx.plan.toGeometry σ}
+/-- Completeness of the whole-run check. -/
+theorem completeness {ctx : Context E Digest} {app : Application ctx.plan.toGeometry σ}
     {s₀ s : σ} {final : Machine} {steps : List (List (Option PortAccess))}
     (valid : ctx.plan.Valid) (width : ∀ ports ∈ steps, ports.length = ctx.plan.bOps)
     (range : 1 ≤ steps.length ∧ steps.length ≤ ctx.plan.sMax * ctx.plan.n)
     (exec : Executes ctx.plan.toGeometry app s₀ (initialMachine ctx.plan) steps s final) :
     ∃ (proposal : Digest × Digest) (run : List (Invocation σ)) (scan : Scan),
       Accepts ctx app (honestStatement ctx s₀ s final steps.length) proposal run scan ∧
-        run.map Invocation.ports = steps ∧
-        scan.final = scansOf ctx.plan.toGeometry final.memory := by
+        run.map Invocation.ports = steps := by
   obtain ⟨next, last, st, st0, stStep, stLast⟩ := executes_trace exec
   have tr : Trace ctx.plan steps (machineAt ctx.plan.toGeometry (initialMachine ctx.plan) steps) :=
     ⟨rfl, next⟩
@@ -177,23 +175,10 @@ theorem completeness_scan {ctx : Context E Digest} {app : Application ctx.plan.t
     rw [honestRun_ops, List.map_map, List.map_map, ← last]
     exact sum_activeCount tr _ le_rfl
   rw [ts, honestProposal, last] at closed
-  refine ⟨_, _, _, ⟨by simp [honestRun, honestStatement], range, ⟨c, carry, closed⟩, ?_⟩, honestRun_ports,
-    by rw [honestScan, last]⟩
+  refine ⟨_, _, _, ⟨by simp [honestRun, honestStatement], range, ⟨c, carry, closed⟩, ?_⟩, honestRun_ports⟩
   have thread := honestRun_app (ms := machineAt ctx.plan.toGeometry (initialMachine ctx.plan) steps)
     stStep steps.length 0 (by omega)
   rw [Nat.zero_add, ← List.range_eq_range', st0, stLast] at thread
   exact thread
-
-/-- Completeness of the whole-run check. -/
-theorem completeness {ctx : Context E Digest} {app : Application ctx.plan.toGeometry σ}
-    {s₀ s : σ} {final : Machine} {steps : List (List (Option PortAccess))}
-    (valid : ctx.plan.Valid) (width : ∀ ports ∈ steps, ports.length = ctx.plan.bOps)
-    (range : 1 ≤ steps.length ∧ steps.length ≤ ctx.plan.sMax * ctx.plan.n)
-    (exec : Executes ctx.plan.toGeometry app s₀ (initialMachine ctx.plan) steps s final) :
-    ∃ (proposal : Digest × Digest) (run : List (Invocation σ)) (scan : Scan),
-      Accepts ctx app (honestStatement ctx s₀ s final steps.length) proposal run scan ∧
-        run.map Invocation.ports = steps :=
-  let ⟨proposal, run, scan, accepts, ports, _⟩ := completeness_scan valid width range exec
-  ⟨proposal, run, scan, accepts, ports⟩
 
 end ProtogaLattice.Protocols.Memory.WholeRun

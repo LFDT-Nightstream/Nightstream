@@ -39,32 +39,6 @@ theorem ChallengeGame.card_filter_prod {α β : Type} [Fintype α] [Fintype β] 
     (Finset.univ.filter p).card = ∑ a, (Finset.univ.filter fun b => p (a, b)).card := by
   simp only [Finset.card_filter, Fintype.sum_prod_type]
 
-/-- A bound for every coins, averaged: if from every coins `c` at most `(ε + d c) |K|` of the
-challenges give the event, then its frequency is at most `ε` plus the average of `d`. -/
-theorem freq_le_of_perCoins {Coins K : Type} [Fintype Coins] [Fintype K] [Nonempty K]
-    (event : Coins × K → Prop) (ε : ℚ≥0) (d : Coins → ℚ≥0)
-    (perCoins : ∀ c, ((Finset.univ.filter fun η => event (c, η)).card : ℚ≥0) ≤
-      (ε + d c) * Fintype.card K) :
-    freq event ≤ ε + (∑ c, d c) / Fintype.card Coins := by
-  set C : ℚ≥0 := (Fintype.card K : ℚ≥0)
-  have positive : 0 < C := Nat.cast_pos.mpr Fintype.card_pos
-  have count : ((Finset.univ.filter event).card : ℚ≥0) ≤ ∑ c : Coins, (ε + d c) * C := by
-    rw [ChallengeGame.card_filter_prod]
-    push_cast
-    exact Finset.sum_le_sum fun c _ => perCoins c
-  unfold freq
-  rcases Nat.eq_zero_or_pos (Fintype.card Coins) with empty | full
-  · simp [empty]
-  have full : (0 : ℚ≥0) < Fintype.card Coins := by exact_mod_cast full
-  rw [← Finset.sum_mul, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-    nsmul_eq_mul] at count
-  rw [Fintype.card_prod, Nat.cast_mul, div_le_iff₀ (mul_pos full positive)]
-  calc ((Finset.univ.filter event).card : ℚ≥0)
-      ≤ (Fintype.card Coins * ε + ∑ c : Coins, d c) * C := count
-    _ = (ε + (∑ c : Coins, d c) / Fintype.card Coins) * (Fintype.card Coins * C) := by
-      rw [add_mul, add_mul, div_mul_eq_mul_div, mul_div_assoc, mul_div_cancel_left₀ _ full.ne']
-      ring
-
 end ProtogaLattice.Protocols.Memory
 
 namespace ProtogaLattice.Protocols.Memory.WholeRun
@@ -273,13 +247,37 @@ theorem disagreement_collision (valid : ctx.plan.Valid) (fits : ctx.plan.FitsWor
 theorem bad_frequency [Fintype Coins] (valid : ctx.plan.Valid) (fits : ctx.plan.FitsWord q) :
     freq (g.Bad ctx app) ≤
       ((ctx.plan.runMaxTuples : ℚ≥0) / Fintype.card K) ^ copies + g.retryTerm ctx app := by
-  refine freq_le_of_perCoins _ _ _ fun c => ?_
-  have errorsBound :=
-    (fingerprint_bound valid fits (g.commit c) (g.play ctx app c) (g.play_closes ctx app c)).1
-  rw [div_le_iff₀ (Nat.cast_pos.mpr Fintype.card_pos)] at errorsBound
-  refine le_trans ?_ errorsBound
-  exact_mod_cast Finset.card_le_card fun η member =>
-    g.bad_error ctx app (Finset.mem_filter.1 member).2
+  set ε := ((ctx.plan.runMaxTuples : ℚ≥0) / Fintype.card K) ^ copies
+  set C : ℚ≥0 := (Fintype.card (Fin copies → K) : ℚ≥0)
+  have positive : 0 < C := Nat.cast_pos.mpr Fintype.card_pos
+  have perCoins : ∀ c : Coins,
+      ((Finset.univ.filter fun η => g.Bad ctx app (c, η)).card : ℚ≥0) ≤
+        (ε + g.disagreement ctx app c) * C := by
+    intro c
+    have errorsBound :=
+      (fingerprint_bound valid fits (g.commit c) (g.play ctx app c) (g.play_closes ctx app c)).1
+    rw [div_le_iff₀ positive] at errorsBound
+    refine le_trans ?_ errorsBound
+    exact_mod_cast Finset.card_le_card fun η member =>
+      g.bad_error ctx app (Finset.mem_filter.1 member).2
+  have count : ((Finset.univ.filter (g.Bad ctx app)).card : ℚ≥0) ≤
+      ∑ c : Coins, (ε + g.disagreement ctx app c) * C := by
+    rw [Memory.ChallengeGame.card_filter_prod]
+    push_cast
+    exact Finset.sum_le_sum fun c _ => perCoins c
+  unfold freq retryTerm
+  rcases Nat.eq_zero_or_pos (Fintype.card Coins) with empty | full
+  · simp [empty]
+  have full : (0 : ℚ≥0) < Fintype.card Coins := by exact_mod_cast full
+  rw [← Finset.sum_mul, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul] at count
+  rw [Fintype.card_prod, Nat.cast_mul, div_le_iff₀ (mul_pos full positive)]
+  calc ((Finset.univ.filter (g.Bad ctx app)).card : ℚ≥0)
+      ≤ (Fintype.card Coins * ε + ∑ c : Coins, g.disagreement ctx app c) * C := count
+    _ = (ε + (∑ c : Coins, g.disagreement ctx app c) / Fintype.card Coins) *
+          (Fintype.card Coins * C) := by
+      rw [add_mul, add_mul, div_mul_eq_mul_div, mul_div_assoc, mul_div_cancel_left₀ _ full.ne']
+      ring
 
 end ChallengeGame
 

@@ -109,18 +109,15 @@ theorem executes_of_replay {p : Geometry} {app : Application p σ} {s s' : σ} {
     rw [List.map_cons]
     exact Executes.step step first (ih thread replay)
 
-/-- Deterministic memory soundness of the whole-run check, with the final machine. For a valid plan,
-an accepted run executes to a machine that holds the run's final scan below `R + M`, with one
-timestamp a run operation, or two of its hash inputs collide, or its challenge is bad. -/
-theorem soundness_scan {ctx : Context E Digest} {app : Application ctx.plan.toGeometry σ}
+/-- Deterministic memory soundness of the whole-run check. For a valid plan, an accepted run
+attests to its statement, or two of its hash inputs collide, or its challenge is bad. -/
+theorem soundness {ctx : Context E Digest} {app : Application ctx.plan.toGeometry σ}
     {stmt : Statement σ Digest} {proposal : Digest × Digest} {run : List (Invocation σ)}
     {scan : Scan} (valid : ctx.plan.Valid) (accepted : Accepts ctx app stmt proposal run scan) :
-    (∃ final : Machine, Executes ctx.plan.toGeometry app stmt.initial (initialMachine ctx.plan)
-        (run.map Invocation.ports) stmt.final final ∧
-      Set.EqOn final.memory (scanMemory ctx.plan.toGeometry scan.final) (Set.Iio ctx.plan.cells) ∧
-      final.ts = 0 + (runOps 0 (run.map Invocation.ops)).length) ∨
-      RunCollision ctx (view proposal run scan) ∨ BadChallenge ctx (view proposal run scan) := by
-  obtain ⟨closes, -⟩ := finalCarry_close.mp accepted.terminal
+    Attests ctx app stmt run ∨ RunCollision ctx (view proposal run scan) ∨
+      BadChallenge ctx (view proposal run scan) := by
+  obtain ⟨closes, out⟩ := finalCarry_close.mp accepted.terminal
+  obtain ⟨finalTs, finalRoot⟩ := Prod.mk.inj out
   by_cases balanced : ((view proposal run scan).multisets ctx.plan.toGeometry).Balanced
   swap
   · exact Or.inr (Or.inr ⟨balanced, closes.products⟩)
@@ -146,25 +143,11 @@ theorem soundness_scan {ctx : Context E Digest} {app : Application ctx.plan.toGe
     rw [runOps_eq_segmentOps, segmentOps_access]
     simp [Invocation.ports, List.flatMap_map, List.filterMap_map, Function.comp_def]
   rw [accesses] at replay
-  exact Or.inl ⟨final, executes_of_replay accepted.application replay, agree, ts⟩
-
-/-- Deterministic memory soundness of the whole-run check. For a valid plan, an accepted run
-attests to its statement, or two of its hash inputs collide, or its challenge is bad. -/
-theorem soundness {ctx : Context E Digest} {app : Application ctx.plan.toGeometry σ}
-    {stmt : Statement σ Digest} {proposal : Digest × Digest} {run : List (Invocation σ)}
-    {scan : Scan} (valid : ctx.plan.Valid) (accepted : Accepts ctx app stmt proposal run scan) :
-    Attests ctx app stmt run ∨ RunCollision ctx (view proposal run scan) ∨
-      BadChallenge ctx (view proposal run scan) := by
-  obtain ⟨closes, out⟩ := finalCarry_close.mp accepted.terminal
-  obtain ⟨finalTs, finalRoot⟩ := Prod.mk.inj out
-  rcases soundness_scan valid accepted with ⟨final, exec, agree, ts⟩ | hit | bad
-  · refine Or.inl ⟨final, exec, ?_, ?_⟩
-    · rw [ts, finalTs, runOps_eq_segmentOps, segmentOps_length, List.map_map, Nat.zero_add]
-      rfl
-    · rw [memoryRoot_scanMemory ctx.hash valid.toValid ctx.planDigest closes.shaped.finalLength
-        closes.shaped.final agree, finalRoot]
-      exact closes.finalRoot
-  · exact Or.inr (Or.inl hit)
-  · exact Or.inr (Or.inr bad)
+  refine Or.inl ⟨final, executes_of_replay accepted.application replay, ?_, ?_⟩
+  · rw [ts, finalTs, runOps_eq_segmentOps, segmentOps_length, List.map_map, Nat.zero_add]
+    rfl
+  · rw [memoryRoot_scanMemory ctx.hash valid.toValid ctx.planDigest closes.shaped.finalLength
+      closes.shaped.final agree, finalRoot]
+    exact closes.finalRoot
 
 end ProtogaLattice.Protocols.Memory.WholeRun

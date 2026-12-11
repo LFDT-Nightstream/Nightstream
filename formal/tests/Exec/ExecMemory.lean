@@ -20,7 +20,7 @@ composes them at v1.
   whole-run block of `n` steps refines it at v1, its size on Starstream's Small geometry, and its
   cells joined to `n` copies of an application's cells, Rust's assembly of `F'` alone with them the
   CCS of v1's IVC.
-* `RunCarryWords`, `RunRowMeaning`, `RunStepInvoke`: the whole-run carry's 28 words and its state
+* `RunCarryWords`, `RunRowMeaning`, `RunStepInvoke`: the whole-run carry's 23 words and its state
   digest, what the step's polynomial rows mean, and one step's rows as one call of
   `WholeRun.invoke`.
 * `RunBlockNext`, `RunFirstPlan`: the forms of `z_{i+1}` on the step and close blocks, and
@@ -141,10 +141,10 @@ theorem runBlockRefines : RunBlockRefines := fun plan app n valid hn =>
 
 open Exec.Memory Exec.Memory.WholeRun in
 /-- The whole-run block of one step on Starstream's Small geometry, with the free application of
-47 state words, has 583,752 own columns and 612,303 rows. -/
+47 state words, has 583,442 own columns and 611,998 rows. -/
 def RunBlockSmall : Prop :=
-  (RunBlock.block Params.WasmSize.small.geometry RunBlock.smallApp 1).k = 583752 ∧
-    (RunBlock.block Params.WasmSize.small.geometry RunBlock.smallApp 1).rows.length = 612303
+  (RunBlock.block Params.WasmSize.small.geometry RunBlock.smallApp 1).k = 583442 ∧
+    (RunBlock.block Params.WasmSize.small.geometry RunBlock.smallApp 1).rows.length = 611998
 
 theorem runBlockSmall : RunBlockSmall := Exec.Memory.WholeRun.RunBlock.small_sized
 
@@ -204,12 +204,12 @@ theorem runBlockNext : RunBlockNext :=
   ⟨fun p app n z ω hv k => Exec.Memory.WholeRun.RunBlock.nextForms_eval p app n z ω hv k,
     fun p app z ω hv k => Exec.Memory.WholeRun.CloseBlock.nextForms_eval p app z ω hv k⟩
 
-/-- The whole-run carry's 28 words at v1: decoding inverts the encoding on carries whose index,
-timestamp and segment are below `q`, and equal run state digests of application and carry words below `q` in
+/-- The whole-run carry's 23 words at v1: decoding inverts the encoding on carries whose index and
+timestamp are below `q`, and equal run state digests of application and carry words below `q` in
 number come from equal words or a Poseidon2 transcript collision of the two digests' inputs. -/
 def RunCarryWords : Prop :=
   (∀ c : Exec.Memory.WholeRun.RunCarry, c.idx < Exec.Memory.fieldModulus →
-    c.ts < Exec.Memory.fieldModulus → c.segment < Exec.Memory.fieldModulus →
+    c.ts < Exec.Memory.fieldModulus →
       Exec.Memory.WholeRun.decodeRunCarry (Exec.Memory.WholeRun.runVector c) = c) ∧
   ∀ app carry app' carry' : List Exec.Memory.F, app.length < Exec.Memory.fieldModulus →
     app'.length < Exec.Memory.fieldModulus → carry.length < Exec.Memory.fieldModulus →
@@ -218,7 +218,7 @@ def RunCarryWords : Prop :=
       (app = app' ∧ carry = carry') ∨ Exec.Memory.WholeRun.RunStateCollision app carry app' carry'
 
 theorem runCarryWords : RunCarryWords :=
-  ⟨fun _ idx ts segment => Exec.Memory.WholeRun.decodeRunCarry_runVector idx ts segment,
+  ⟨fun _ idx ts => Exec.Memory.WholeRun.decodeRunCarry_runVector idx ts,
     fun _ _ _ _ small small' carrySmall carrySmall' same =>
       Exec.Memory.WholeRun.runStateWords_eq_or_collision small small' carrySmall carrySmall' same⟩
 
@@ -255,15 +255,15 @@ theorem runStepInvoke : RunStepInvoke := fun _ _ _ _ _ next valid rows reach idx
 open Exec.Memory Exec.Memory.WholeRun Exec.Memory.FirstPlan in
 /-- SuperNeo's first test geometry, with its two-word machine as the application, fits the field,
 its words are below `q` and its whole run has at most 87,040 tuples a side, as
-`V1WholeRunMemoryGame` asks, its plan is valid, and its whole-run block of two steps, 6,838 own
-columns and 6,836 rows, fits v1's step on the lane cube from `2^17` columns. `V1LaneRunJoined`
+`V1WholeRunMemoryGame` asks, its plan is valid, and its whole-run block of two steps, 6,523 own
+columns and 6,526 rows, fits v1's step on the lane cube from `2^17` columns. `V1LaneRunJoined`
 applies to it with no cells and with one row on slot 0's pad, a copy a step: both read the view,
 their joined cells meet Rust's assembler's invariants and their joined blocks fit from `2^17`
 columns, and the pad's rows hold on every valid whole-run block witness. -/
 def RunFirstPlan : Prop :=
   geometry.FieldValid ∧ geometry.FitsWord fieldModulus ∧ geometry.runMaxTuples ≤ 87040 ∧
-    plan.Valid ∧ geometry.n = 2 ∧ (RunBlock.block geometry app 2).k = 6838 ∧
-    (RunBlock.block geometry app 2).rows.length = 6836 ∧
+    plan.Valid ∧ geometry.n = 2 ∧ (RunBlock.block geometry app 2).k = 6523 ∧
+    (RunBlock.block geometry app 2).rows.length = 6526 ∧
     MemoryApp.noCells.ReadsView geometry app ∧
     (MemoryApp.padCells geometry).ReadsView geometry app ∧
     (RunBlock.joinCells geometry app 2 MemoryApp.noCells).WellFormed 4 ∧
@@ -418,8 +418,6 @@ theorem runFirstPlan : RunFirstPlan :=
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunView.runInCarry_seenOps
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunView.runInCarry_ts
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunView.runInCarry_write
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunView.runInCarry_segment
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunView.runInCarry_opening
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunView.runOutCarry_eq
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunWords.chainCount_one
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunWords.chained_appIn
@@ -429,7 +427,6 @@ theorem runFirstPlan : RunFirstPlan :=
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunWords.chained_lt_chained
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunWords.chained_one
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunWords.count_eq
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunWords.keep_cases
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunWords.keep_lt
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunWords.memoryCount_ge
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunWords.run_offsets

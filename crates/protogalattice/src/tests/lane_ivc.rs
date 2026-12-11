@@ -885,3 +885,6 @@ fn prepared_key_preserves_the_two_step_proof_bytes() {
     assert_eq!(bytes, baseline);
     verify_lane_ivc(&LaneIvcKey::new(assembly, [1; 32]), 2, &from, &[fq(2); 4], Some(&bytes)).unwrap();
 }
+
+#[cfg(feature = "compress")]
+mod ivc_joint_memory;

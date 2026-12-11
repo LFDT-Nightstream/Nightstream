@@ -16,7 +16,7 @@ DR-018's package encodings (see lane_package_check.py):
 * `step_ccs.bin.xz`, `close_ccs.bin.xz`: `ccsWords` of the step block's and the close block's CCS
   on its local columns: column 0 is 1, columns 1 to 4 hold z_i, 5 to 8 z_{i+1}, 9 onwards the
   block's witness words and then the checks' columns. The step block's words are its N + 1
-  carries of 28 words, then each step's memory words past its carries, then its N + 1 application
+  carries of 23 words, then each step's memory words past its carries, then its N + 1 application
   states, then each step's private words (Lean's `RunWords.chained`). The close block's words are
   the last carry, the IS and then the FS slots, each copy's running IS and FS products, the IS and
   FS chain digests after each chunk, and the final application words (Lean's `CloseWords`).
@@ -38,8 +38,8 @@ and compares the result with the assignment word for word, checks that the forms
 and give z_{i+1}, and checks every row of each block on its assignment. It reads each Nebula step's
 words out of its block and checks that its input and output states are Poseidon2's run state digests
 of its input and output words, that each step's input words are the step before it's output words,
-that each block starts where the one before it ends, that the carries count the steps and open
-the run on the first, and that every carry keeps segment 0 and the opening root `D_init`. It recomputes the plan digest, the ops chain's header and `D_init` from the
+that each block starts where the one before it ends, and that the carries count the steps and open
+the run on the first. It recomputes the plan digest, the ops chain's header and `D_init` from the
 geometry and the images, and checks that the run starts at the state digest of the initial state
 and the start carry, the public start words. It checks that the close reads the last step's output
 carry and application words, that its IS slots are the images and its IS chain root is `D_init`,
@@ -197,13 +197,13 @@ def regions(block):
 def chained(lay, n, k, w):
     """Step k's word w in the block of n steps, Lean's `RunWords.chained`."""
     m, width, aux = lay["memory_count"], lay["app_width"], lay["app_aux"]
-    if w < 56:
-        return w + 28 * k
+    if w < 46:
+        return w + 23 * k
     if w < m:
-        return w + 28 * (n - 1) + (m - 56) * k
+        return w + 23 * (n - 1) + (m - 46) * k
     if w < m + 2 * width:
-        return w + 28 * (n - 1) + (m - 56) * (n - 1) + width * k
-    return w + 28 * (n - 1) + (m - 56) * (n - 1) + width * (n - 1) + aux * k
+        return w + 23 * (n - 1) + (m - 46) * (n - 1) + width * k
+    return w + 23 * (n - 1) + (m - 46) * (n - 1) + width * (n - 1) + aux * k
 
 
 def check_spans(what, block, want, zs):
@@ -286,10 +286,10 @@ def check(meta):
         fail(f"{META} names {meta['files']}")
     g, step, close, run = meta["geometry"], meta["step"], meta["close"], meta["run"]
     lay, n = step["layout"], step["layout"]["steps"]
-    if lay["carry_words"] != 28 or n != g["n"]:
-        fail("the step block does not carry 28 words, or does not hold the geometry's N steps")
+    if lay["carry_words"] != 23 or n != g["n"]:
+        fail("the step block does not carry 23 words, or does not hold the geometry's N steps")
     count, width = lay["count"], lay["app_width"]
-    if lay["block_count"] != count + (n - 1) * (count - 28 - width) or \
+    if lay["block_count"] != count + (n - 1) * (count - 23 - width) or \
             lay["checks_start"] != 9 + lay["block_count"]:
         fail("the step block's words are not a step's and each later step's but its input words, or "
              "the checks do not start after them")
@@ -310,7 +310,7 @@ def check(meta):
     d_init = memory_root(g, pd, initial)
     if meta["d_init"] != d_init:
         fail("the metadata's D_init is not the chain root of the images")
-    start_carry = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1] + d_init + d_init + header("ops", pd) + [0] + d_init
+    start_carry = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1] + d_init + d_init + header("ops", pd)
     start = run_state(pc.ints(run["initial"]), start_carry)
     if pc.ints(run["start"]) != start:
         fail("the start words are not the state digest of the initial state and the start carry")
@@ -347,8 +347,6 @@ def check(meta):
             if (c_in[0], c_out[0]) != (k, k + 1) or c_out[1] < c_in[1] or \
                     region(ws, "is_open") != [1 if k == 0 else 0]:
                 fail(f"step {k}'s carry does not count it, or the run does not open on step 0 alone")
-            if c_out[23:28] != [0] + d_init:
-                fail(f"step {k}'s carry does not keep segment 0 and the opening root D_init")
             if j == 0 and z[1:5] != z_in or j == n - 1 and z[5:9] != z_out:
                 fail(f"block {b}'s states are not its first step's input and last step's output")
             previous = (c_out, a_out, z_out)
@@ -371,7 +369,7 @@ def check(meta):
         fail("the close's FS slots do not follow its IS slots, or either is not its slots' words")
     close_lanes = check_spans("the close block", close, [(9 + scans, 2 * is_len)], [z])
     words = z[9:clay["checks_start"]]
-    carry, app = words[0:28], words[creg["app"][0]:creg["app"][0] + clay["app_width"]]
+    carry, app = words[0:23], words[creg["app"][0]:creg["app"][0] + clay["app_width"]]
     c_out, a_out, z_out = previous
     if (carry, app, z[1:5]) != (c_out, a_out, z_out):
         fail("the close does not read the last step's output carry and application words")

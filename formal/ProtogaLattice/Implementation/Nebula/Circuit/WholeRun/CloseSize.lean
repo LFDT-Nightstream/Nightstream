@@ -96,7 +96,7 @@ theorem linkSize_eq (s k : ℕ) :
 
 theorem stateSize_eq :
     digestSize (stateBlocks p app) =
-      150 * chunkCount [(textWords runTag).length, app.width, 28] := by
+      150 * chunkCount [(textWords runTag).length, app.width, 23] := by
   rw [digestSize, Shape.blockProducts_zero, Nat.zero_add]
   · simp [stateBlocks, MemoryApp.textE, MemoryApp.wordsE]
   · intro b hb e he
@@ -224,10 +224,10 @@ theorem block_sized : (block p app).k = CloseWords.count p app.width + checkColu
 /-! ### Starstream's Small geometry -/
 
 /-- The close block on Starstream's Small geometry, with the free application of 47 state words:
-1,142,153 own columns and 1,142,097 rows. -/
+1,141,998 own columns and 1,141,947 rows. -/
 theorem small_sized :
-    (block Params.WasmSize.small.geometry RunBlock.smallApp).k = 1142153 ∧
-      (block Params.WasmSize.small.geometry RunBlock.smallApp).rows.length = 1142097 := by
+    (block Params.WasmSize.small.geometry RunBlock.smallApp).k = 1141998 ∧
+      (block Params.WasmSize.small.geometry RunBlock.smallApp).rows.length = 1141947 := by
   rw [(block_sized _ _).1, (block_sized _ _).2, checkColumns, checkRows, stateSize_eq,
     claimSize_eq, polySize_eq _ (by decide), polyRows_length, linkSize]
   decide +kernel

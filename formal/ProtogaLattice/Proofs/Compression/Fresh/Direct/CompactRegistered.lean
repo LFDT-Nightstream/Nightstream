@@ -246,7 +246,7 @@ def smallCreate : SmallDirect 3 where
   wVars := 24
   chunkVars := 15
   chunkOffset := ![0, 73, 111, 184, 222, 259]
-  directCols := ![2369477, 1233925, 2369477, 1233925, 1189500, 621002]
+  directCols := ![2369167, 1233770, 2369167, 1233770, 1189155, 620847]
   degree := fun _ => rfl
   density := by decide
   bounds := by decide

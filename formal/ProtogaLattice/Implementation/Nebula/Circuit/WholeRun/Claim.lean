@@ -83,7 +83,7 @@ def closeRelations {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (spa
 
 variable {plan app} {Wit : Type}
   (model : Application plan.toGeometry (Fin app.width → F)) (n : ℕ)
-  (read : Wit → Protocols.Memory.WholeRun.RunStep (Fin app.width → F) (Fin 28 → F) Digest)
+  (read : Wit → Protocols.Memory.WholeRun.RunStep (Fin app.width → F) (Fin 23 → F) Digest)
 
 /-- What the step run's witnesses `ws` and the close's witness `ω` give for the claim `m`: an
 execution of the program from the initial to the final words in `|ws| · n` steps to the final
@@ -133,7 +133,7 @@ close claim, two claims that pass the claim check for `m`, give `RunHistories`. 
 theorem RunChecks.sound {ℓz ℓz' : ℕ} {h8 : 4 + 4 < 2 ^ ℓz} {seed : List UInt8} {B : Block Q 4}
     {spans : List Span} {R : Relations (Exec.IVC.v1LaneIVC h8 seed B spans).types}
     {read : (Fin (4 + B.k) → F) →
-      Protocols.Memory.WholeRun.RunStep (Fin app.width → F) (Fin 28 → F) Digest}
+      Protocols.Memory.WholeRun.RunStep (Fin app.width → F) (Fin 23 → F) Digest}
     {bound : ℕ} {Reach : RunCarry → Prop} (planValid : plan.Valid)
     (valid : plan.toGeometry.FieldValid)
     (ref : Protocols.Memory.WholeRun.StepRefines (context plan) model

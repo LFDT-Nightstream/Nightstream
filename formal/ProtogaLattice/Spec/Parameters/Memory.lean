@@ -33,9 +33,6 @@ bits are 143 to 147 (`WasmSize.secure`, `WasmSize.segmentBits_eq`). Starstream's
 * `wholeRun_query_error`, `WasmSize.small_runMaxTuples`: DR-037's whole run of at most 87,040
   tuples a side breaks each query with probability at most `2^−142` with three copies over `F`,
   and a maximal Small run has 87,040.
-* `segment_query_error`, `WasmSize.small_segmentCap`: DR-038's segments on Small. With `S_max = 63`
-  the geometry keeps rules 1 to 5 and its words below `q`, where `64` does not fit. A segment then
-  has at most 267,264 tuples a side and breaks each query with probability at most `2^−137`.
 -/
 
 namespace ProtogaLattice.Params
@@ -158,36 +155,6 @@ theorem WasmSize.small_runMaxTuples :
       ((small.geometry.runMaxTuples : ℝ) / v1Modulus) ^ 3 ≤ 1 / 2 ^ 142 := by
   have count : small.geometry.runMaxTuples = 87040 := by decide +kernel
   exact ⟨count, wholeRun_query_error count.le⟩
-
-/-- DR-038's per-query bound for a segment at Small's cap: with three copies over `F`, a segment of
-at most 267,264 tuples a side has `(m_run / q)^3 ≤ 2^−137`. -/
-theorem segment_query_error {m : ℕ} (le : m ≤ 267264) :
-    ((m : ℝ) / v1Modulus) ^ 3 ≤ 1 / 2 ^ 137 := by
-  have bound : m ^ 3 * 2 ^ 137 ≤ v1Modulus ^ 3 :=
-    (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left le 3)).trans (by decide +kernel)
-  have positive : 0 < v1Modulus := by decide +kernel
-  have cast : ((m ^ 3 * 2 ^ 137 : ℕ) : ℝ) ≤ ((v1Modulus ^ 3 : ℕ) : ℝ) := by exact_mod_cast bound
-  push_cast at cast
-  rw [div_pow, div_le_div_iff₀ (by positivity) (by positivity)]
-  linarith
-
-/-- DR-038's segment cap on Small. Small's geometry with `S_max = 63` keeps rules 1 to 5 and its
-tuple words below `q`, and with `S_max = 64` its words no longer fit. A segment of 63 steps has
-`m_run = 267,264` tuples a side, `R + M = 9,216` cells and `63 · 4,096` operation slots, so each query
-breaks its round with probability at most `2^−137`. -/
-theorem WasmSize.small_segmentCap :
-    (small.geometryWith 63).Valid ∧ (small.geometryWith 63).FitsWord v1Modulus ∧
-      ¬ (small.geometryWith 64).FitsWord v1Modulus ∧
-      (small.geometryWith 63).sMax * (small.geometryWith 63).n = 63 ∧
-      (small.geometryWith 63).runMaxTuples = 267264 ∧
-      (((small.geometryWith 63).runMaxTuples : ℝ) / v1Modulus) ^ 3 ≤ 1 / 2 ^ 137 := by
-  have count : (small.geometryWith 63).runMaxTuples = 267264 := by decide +kernel
-  exact ⟨{ exactCover := by decide +kernel
-           timestampRange := by decide +kernel
-           fieldEncoding := by decide +kernel
-           positive := by decide +kernel },
-    by decide +kernel, by decide +kernel, by decide +kernel, count,
-    segment_query_error count.le⟩
 
 /-- Starstream's interleaving step (DR-029, S4): `2^8` ROM and `2^12` RAM cells, 496 slots a step,
 segments of eight steps and at most eight segments. -/

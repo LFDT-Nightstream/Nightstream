@@ -1,15 +1,14 @@
-//! # DR-037's whole-run memory check and DR-038's segments
+//! # DR-037's whole-run memory check
 //!
-//! `paper/decisions/DR-037-whole-run-memory.md`, and Route A of
-//! `paper/decisions/DR-038-incremental-memory.md`. Lean emits the step, close and segment close
-//! blocks (`Implementation/Export/Circuits/MemoryRunVectors.lean`).
+//! `paper/decisions/DR-037-whole-run-memory.md`. Lean emits its step and close blocks
+//! (`Implementation/Export/Circuits/MemoryRunVectors.lean`).
 
 use pgl_arith::Fq;
 
 use super::{AppShape, COPIES, Chain, MemoryGeometry, MemoryPlan, Word, digest_of, header, nat, text};
 
-/// The run carry's words (Lean `runVector`'s 28).
-const CARRY: usize = 28;
+/// The run carry's words (Lean `runVector`'s 23).
+const CARRY: usize = 23;
 
 /// Lean `RunCarry`, `WholeRun.Carry` over DR-033's three copies of `F`.
 #[derive(Clone)]
@@ -21,28 +20,20 @@ struct RunCarry<T> {
     write: [T; COPIES],
     proposed: [T; 8],
     seen_ops: [T; 4],
-    segment: T,
-    opening: [T; 4],
 }
 
 impl<T: Word> RunCarry<T> {
-    /// `startCarry`, segment 0 opened from `D_init`.
+    /// `startCarry`.
     fn start(g: &MemoryGeometry, d_init: [Fq; 4]) -> RunCarry<T> {
-        RunCarry::start_segment(g, 0, d_init.map(T::from_fq))
-    }
-
-    /// `Segmented.startCarry`: segment `k` opened from `root`.
-    fn start_segment(g: &MemoryGeometry, k: u64, root: [T; 4]) -> RunCarry<T> {
+        let d = d_init.map(T::from_fq);
         RunCarry {
             idx: 0,
             ts: T::zero(),
             eta: [T::zero(); COPIES],
             read: [T::one(); COPIES],
             write: [T::one(); COPIES],
-            proposed: core::array::from_fn(|i| root[i % 4]),
+            proposed: core::array::from_fn(|i| d[i % 4]),
             seen_ops: header(Chain::Ops, &g.plan_digest()).map(T::from_fq),
-            segment: T::from_fq(Fq::reduce(k)),
-            opening: root,
         }
     }
 
@@ -55,9 +46,7 @@ impl<T: Word> RunCarry<T> {
         v[5..8].copy_from_slice(&self.read);
         v[8..11].copy_from_slice(&self.write);
         v[11..19].copy_from_slice(&self.proposed);
-        v[19..23].copy_from_slice(&self.seen_ops);
-        v[23] = self.segment;
-        v[24..].copy_from_slice(&self.opening);
+        v[19..].copy_from_slice(&self.seen_ops);
         v
     }
 }
@@ -70,7 +59,7 @@ impl MemoryPlan {
 }
 
 /// `runStateWords`: the IVC's state of a whole-run step, the digest of its application words and
-/// its 28 carry words.
+/// its 23 carry words.
 pub fn run_state_digest<T: Word>(app: &[T], carry: &[T]) -> [T; 4] {
     digest_of(&[&text("ProtogaLattice/Nebula/v1/run"), app, carry])
 }
@@ -82,7 +71,7 @@ pub fn claim_digest<T: Word>(app: &[T], ts: T, root: &[T; 4], init: &[T; 4]) -> 
     digest_of(&[&text("ProtogaLattice/Nebula/v1/claim"), app, &[ts], root, init])
 }
 
-/// Lean `RunWords`. The carry in is words 0 to 27 and the carry out words 28 to 55.
+/// Lean `RunWords`. The carry in is words 0 to 22 and the carry out words 23 to 45.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RunWords {
     geometry: MemoryGeometry,
@@ -96,7 +85,7 @@ impl RunWords {
     /// `RunWords.op p j 0`: operation slot `j`'s first word, its lane bits then its difference
     /// bits.
     pub fn op(&self, j: usize) -> usize {
-        73 + j * self.geometry.op_words()
+        63 + j * self.geometry.op_words()
     }
 
     /// `RunWords.tsBits p 0`.
@@ -158,7 +147,7 @@ impl RunWords {
     }
 }
 
-/// Lean `CloseWords`. The final carry is words 0 to 27. Slot `g` of a scan is slot `g mod B_scan`
+/// Lean `CloseWords`. The final carry is words 0 to 22. Slot `g` of a scan is slot `g mod B_scan`
 /// of chunk `g / B_scan`, so its global index is `g`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CloseWords {
@@ -200,39 +189,6 @@ impl CloseWords {
     /// `CloseWords.count p width`.
     pub fn count(&self, width: usize) -> usize {
         self.memory_count() + width
-    }
-}
-
-/// Lean `SegmentWords`: DR-038's segment close words. DR-037's close words come first, then the
-/// handoff chain digests after each chunk, the bits of `idx − 1` and the bits of `S_max · N − idx`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SegmentWords {
-    close: CloseWords,
-}
-
-impl SegmentWords {
-    pub fn new(geometry: MemoryGeometry) -> SegmentWords {
-        SegmentWords { close: CloseWords::new(geometry) }
-    }
-
-    /// `SegmentWords.handoff p width k i`: word `i` of the handoff chain digest after chunk `k`.
-    pub fn handoff(&self, width: usize, k: usize, i: usize) -> usize {
-        self.close.count(width) + 4 * k + i
-    }
-
-    /// `SegmentWords.low p width j`: bit `j` of `idx − 1`.
-    pub fn low(&self, width: usize, j: usize) -> usize {
-        self.handoff(width, self.close.geometry.n, 0) + j
-    }
-
-    /// `SegmentWords.high p width j`: bit `j` of `S_max · N − idx`.
-    pub fn high(&self, width: usize, j: usize) -> usize {
-        self.low(width, self.close.geometry.w_ts) + j
-    }
-
-    /// `SegmentWords.count p width`.
-    pub fn count(&self, width: usize) -> usize {
-        self.high(width, self.close.geometry.w_ts)
     }
 }
 
@@ -296,53 +252,8 @@ pub fn whole_run_checks(plan: &MemoryPlan, n: usize, run: &IvcRun, close: &IvcRu
     }
 }
 
-/// What a chain of DR-038's segments claims beside its IVC chain: the initial and final application
-/// words, the number of segments and the final handoff root, the root of the memory after the last
-/// segment with every stamp zero.
-#[derive(Clone, Copy, Debug)]
-pub struct SegmentedClaim<'a> {
-    pub initial: &'a [Fq],
-    pub final_state: &'a [Fq],
-    pub segments: u64,
-    pub final_root: [Fq; 4],
-}
-
-/// The first of [`segmented_checks`] that failed, in its order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum SegmentedReject {
-    /// The chain claims no segment, or `q` or more.
-    Segments,
-    /// The chain's `z_0` is not the run state digest of the initial state and segment 0's start
-    /// carry from `D_init`.
-    Start,
-    /// The chain's `z_n` is not the run state digest of the final state and the start carry of the
-    /// segment after the last from the final root.
-    End,
-}
-
-/// DR-038's checks on a chain of segments beside the IVC's verification of its chain: its first
-/// state opens segment 0 from the plan's `D_init`, and its last state is the start carry of segment
-/// `segments` from the claimed final root, so the chain ends on a segment close. The step block
-/// keeps the segment index and opening root of its carry, and only the segment close changes them
-/// (`SegmentClose.block_refines`). The verifier computes `D_init` and both start carries itself.
-pub fn segmented_checks(plan: &MemoryPlan, z0: &[Fq; 4], zn: &[Fq; 4], claim: &SegmentedClaim<'_>) -> Result<(), SegmentedReject> {
-    let g = &plan.geometry;
-    let start = RunCarry::<Fq>::start(g, plan.d_init()).words();
-    let end = RunCarry::<Fq>::start_segment(g, claim.segments, claim.final_root).words();
-    let checks = [
-        (claim.segments != 0 && claim.segments < pgl_arith::Q, SegmentedReject::Segments),
-        (*z0 == run_state_digest(claim.initial, &start), SegmentedReject::Start),
-        (*zn == run_state_digest(claim.final_state, &end), SegmentedReject::End),
-    ];
-    match checks.into_iter().find(|&(holds, _)| !holds) {
-        Some((_, why)) => Err(why),
-        None => Ok(()),
-    }
-}
-
 #[cfg(feature = "prover")]
-pub use prover_side::{FinalScan, OpRecords, RunPublic, RunStep, RunWitness, SegmentRun, SegmentWitness};
+pub use prover_side::{FinalScan, OpRecords, RunPublic, RunStep, RunWitness};
 
 #[cfg(feature = "prover")]
 mod prover_side {
@@ -353,12 +264,12 @@ mod prover_side {
     use super::*;
     use crate::support::backend::{Reason, Secret};
 
-    const CARRY_OUT: usize = 28;
-    const PROPOSAL: usize = 56;
-    const IS_OPEN: usize = 64;
-    const OPEN_INVERSE: usize = 65;
-    const ETA_FRESH: usize = 66;
-    const SEEN_PREV: usize = 69;
+    const CARRY_OUT: usize = 23;
+    const PROPOSAL: usize = 46;
+    const IS_OPEN: usize = 54;
+    const OPEN_INVERSE: usize = 55;
+    const ETA_FRESH: usize = 56;
+    const SEEN_PREV: usize = 59;
 
     /// One step's operation slots as the bits of their lanes (Lean `opsLane`).
     pub struct OpRecords<T: Word> {
@@ -425,116 +336,6 @@ mod prover_side {
         pub final_root: [Fq; 4],
     }
 
-    /// One segment of a chain of DR-038's segments: its steps in order and the memory after its last
-    /// step, with stamps counted from the segment's first step.
-    pub struct SegmentRun<'a, T: Word> {
-        pub steps: &'a [RunStep<'a, T>],
-        pub final_memory: &'a FinalScan<T>,
-    }
-
-    /// The honest witness of one segment of a chain (Lean `RunHonest.witness`,
-    /// `SegmentClose.honestWords`).
-    pub struct SegmentWitness<T: Word> {
-        /// Each step block's words, `n` chained steps an IVC step (`RunBlock.assemble`).
-        pub blocks: Vec<T::Words>,
-        /// The segment close's words (`SegmentClose.honestWords`), its one IVC step.
-        pub close: T::Words,
-        /// The segment's `K + 1` states: block `b` runs from `states[b]` to `states[b + 1]`, and
-        /// the segment close starts at the last.
-        pub states: Vec<[T; 4]>,
-        /// The segment close's output: the run state digest of the last application words and the
-        /// next segment's start carry (`SegmentClose.nextState`).
-        pub next_state: [T; 4],
-        /// The handoff root: the root of the memory after the segment with every stamp zero
-        /// (`Segmented.handoffRoot`).
-        pub handoff_root: [T; 4],
-    }
-
-    struct Segment<T: Word> {
-        blocks: Vec<T::Words>,
-        states: Vec<[T; 4]>,
-        carry: RunCarry<T>,
-        close: T::Words,
-        initial_root: [T; 4],
-        app: AppShape,
-    }
-
-    /// `RunHonest.witness` and `CloseBlock.honestWords` from `start` over the scan `initial`.
-    fn segment<T: Word>(plan: &MemoryPlan, start: RunCarry<T>, initial: &[T], steps: &[RunStep<'_, T>], final_memory: &FinalScan<T>, n: usize) -> Result<Segment<T>, MemoryError> {
-        let g = plan.geometry;
-        let total = steps.len();
-        if n == 0 || total == 0 || !total.is_multiple_of(n) || total > g.s_max * g.n {
-            return Err(MemoryError::RunSteps { got: total, n });
-        }
-        let app = AppShape { width: steps[0].app_in.len(), aux: steps[0].aux.len() };
-        for st in steps {
-            if st.ops.lanes.len() != g.b_ops * g.op_width() {
-                return Err(MemoryError::Records);
-            }
-            if (st.app_in.len(), st.app_out.len(), st.aux.len()) != (app.width, app.width, app.aux) {
-                return Err(MemoryError::App);
-            }
-        }
-        let close_words = CloseWords::new(g);
-        let cells = close_words.slots();
-        if final_memory.lanes.len() != cells * g.scan_width() || initial.len() != cells * g.scan_width() {
-            return Err(MemoryError::Records);
-        }
-        let pd = g.plan_digest();
-
-        let mut ops_links = T::zeros(4 * total);
-        let mut digest = start.seen_ops;
-        for (j, (st, link)) in steps.iter().zip(ops_links.as_chunks_mut::<4>().0).enumerate() {
-            digest = chain_link(Chain::Ops, j, &digest, &pack(&st.ops.lanes));
-            *link = digest;
-        }
-        let final_links = chain_links(&g, &final_memory.lanes);
-        let initial_links = chain_links(&g, initial);
-        let (ops_root, final_root) = (root(&ops_links), root(&final_links));
-        let proposal: [T; 8] = core::array::from_fn(|i| if i < 4 { ops_root[i] } else { final_root[i - 4] });
-
-        let words = RunWords::new(g);
-        let mut carry = start;
-        let mut ts_bits = T::zeros(g.w_ts);
-        let mut blocks = Vec::with_capacity(total / n);
-        let mut states = Vec::with_capacity(total / n + 1);
-        states.push(run_state_digest(steps[0].app_in, &carry.words()));
-        for (block_steps, links) in steps.chunks(n).zip(ops_links.as_chunks::<4>().0.chunks(n)) {
-            let mut block = T::zeros(words.chain_count(app, n));
-            for (k, (st, link)) in block_steps.iter().zip(links).enumerate() {
-                let (step_words, next) = step(&g, &pd, &proposal, &carry, st, link, &mut ts_bits);
-                for (w, &x) in step_words.iter().enumerate() {
-                    block[words.chained(app, n, k, w)] = x;
-                }
-                carry = next;
-            }
-            states.push(run_state_digest(block_steps[n - 1].app_out, &carry.words()));
-            blocks.push(block);
-        }
-
-        let mut close = T::zeros(close_words.count(app.width));
-        close[..CARRY].copy_from_slice(&carry.words());
-        for (s, lanes) in [initial, &final_memory.lanes[..]].into_iter().enumerate() {
-            close[close_words.slot(s, 0)..][..lanes.len()].copy_from_slice(lanes);
-            let mut products = [T::one(); COPIES];
-            for (slot, lane) in lanes.chunks(g.scan_width()).enumerate() {
-                let (value, stamp) = (bits_word(&lane[..32]), bits_word(&lane[32..]));
-                for (copy, p) in products.iter_mut().enumerate() {
-                    *p = *p * fingerprint(&g, carry.eta[copy], stamp, T::from_fq(nat(slot)), value);
-                    close[close_words.product(COPIES * s + copy, slot)] = *p;
-                }
-            }
-        }
-        for (k, (is, fs)) in initial_links.as_chunks::<4>().0.iter().zip(final_links.as_chunks::<4>().0).enumerate() {
-            for i in 0..4 {
-                close[close_words.seen(k, i)] = is[i];
-                close[close_words.seen(k, 4 + i)] = fs[i];
-            }
-        }
-        close[close_words.memory_count()..].copy_from_slice(steps[total - 1].app_out);
-        Ok(Segment { blocks, states, carry, close, initial_root: root(&initial_links), app })
-    }
-
     impl<T: Word> RunWitness<T> {
         /// The honest prover of a whole run under `plan` (Lean `RunHonest.witness`,
         /// `CloseBlock.honestWords`): its steps in order, at least one and at most `S_max · N`,
@@ -544,70 +345,93 @@ mod prover_side {
         /// geometry's, or when a step's states are not the first step's shape.
         pub fn honest(plan: &MemoryPlan, steps: &[RunStep<'_, T>], final_memory: &FinalScan<T>, n: usize) -> Result<RunWitness<T>, MemoryError> {
             let g = plan.geometry;
-            let initial = initial_lanes::<T>(plan);
-            let Segment { blocks, states, carry, close, initial_root, app: _ } = segment(plan, RunCarry::start(&g, plan.d_init()), &initial, steps, final_memory, n)?;
+            let total = steps.len();
+            if n == 0 || total == 0 || !total.is_multiple_of(n) || total > g.s_max * g.n {
+                return Err(MemoryError::RunSteps { got: total, n });
+            }
+            let app = AppShape { width: steps[0].app_in.len(), aux: steps[0].aux.len() };
+            for st in steps {
+                if st.ops.lanes.len() != g.b_ops * g.op_width() {
+                    return Err(MemoryError::Records);
+                }
+                if (st.app_in.len(), st.app_out.len(), st.aux.len()) != (app.width, app.width, app.aux) {
+                    return Err(MemoryError::App);
+                }
+            }
+            let close_words = CloseWords::new(g);
+            let cells = close_words.slots();
+            if final_memory.lanes.len() != cells * g.scan_width() {
+                return Err(MemoryError::Records);
+            }
+            let pd = g.plan_digest();
+            let start = RunCarry::<T>::start(&g, plan.d_init());
+
+            let mut ops_links = T::zeros(4 * total);
+            let mut digest = start.seen_ops;
+            for (j, (st, link)) in steps.iter().zip(ops_links.as_chunks_mut::<4>().0).enumerate() {
+                digest = chain_link(Chain::Ops, j, &digest, &pack(&st.ops.lanes));
+                *link = digest;
+            }
+            let final_links = chain_links(&g, &final_memory.lanes);
+            let initial_cells: Vec<ScanSlot> = (0..cells).map(|c| ScanSlot { value: u64::from(plan.cell(c)), stamp: 0 }).collect();
+            let initial_lanes = scan_lanes::<Fq>(&g, &initial_cells);
+            let initial_links = chain_links(&g, &initial_lanes);
+            let (ops_root, final_root) = (root(&ops_links), root(&final_links));
+            let proposal: [T; 8] = core::array::from_fn(|i| if i < 4 { ops_root[i] } else { final_root[i - 4] });
+
+            let words = RunWords::new(g);
+            let mut carry = start;
+            let mut ts_bits = T::zeros(g.w_ts);
+            let mut blocks = Vec::with_capacity(total / n);
+            let mut states = Vec::with_capacity(total / n + 1);
+            states.push(run_state_digest(steps[0].app_in, &carry.words()));
+            for (block_steps, links) in steps.chunks(n).zip(ops_links.as_chunks::<4>().0.chunks(n)) {
+                let mut block = T::zeros(words.chain_count(app, n));
+                for (k, (st, link)) in block_steps.iter().zip(links).enumerate() {
+                    let (step_words, next) = step(&g, &pd, &proposal, &carry, st, link, &mut ts_bits);
+                    for (w, &x) in step_words.iter().enumerate() {
+                        block[words.chained(app, n, k, w)] = x;
+                    }
+                    carry = next;
+                }
+                states.push(run_state_digest(block_steps[n - 1].app_out, &carry.words()));
+                blocks.push(block);
+            }
+
+            let final_state = steps[total - 1].app_out;
+            let mut close = T::zeros(close_words.count(app.width));
+            close[..CARRY].copy_from_slice(&carry.words());
+            let initial: Vec<T> = initial_lanes.iter().map(|&x| T::from_fq(x)).collect();
+            for (s, lanes) in [&initial[..], &final_memory.lanes[..]].into_iter().enumerate() {
+                close[close_words.slot(s, 0)..][..lanes.len()].copy_from_slice(lanes);
+                let mut products = [T::one(); COPIES];
+                for (slot, lane) in lanes.chunks(g.scan_width()).enumerate() {
+                    let (value, stamp) = (bits_word(&lane[..32]), bits_word(&lane[32..]));
+                    for (copy, p) in products.iter_mut().enumerate() {
+                        *p = *p * fingerprint(&g, carry.eta[copy], stamp, T::from_fq(nat(slot)), value);
+                        close[close_words.product(COPIES * s + copy, slot)] = *p;
+                    }
+                }
+            }
+            for (k, (is, fs)) in initial_links.as_chunks::<4>().0.iter().zip(final_links.as_chunks::<4>().0).enumerate() {
+                for i in 0..4 {
+                    close[close_words.seen(k, i)] = T::from_fq(is[i]);
+                    close[close_words.seen(k, 4 + i)] = fs[i];
+                }
+            }
+            close[close_words.memory_count()..].copy_from_slice(final_state);
+
+            let init_root = root(&initial_links).map(T::from_fq);
             let fs_root: [T; 4] = core::array::from_fn(|i| carry.proposed[4 + i]);
             Ok(RunWitness {
                 blocks,
                 close,
                 states,
-                claim_state: claim_digest(steps[steps.len() - 1].app_out, carry.ts, &fs_root, &initial_root),
+                claim_state: claim_digest(final_state, carry.ts, &fs_root, &init_root),
                 final_ts: carry.ts,
                 final_root: fs_root,
             })
         }
-    }
-
-    impl<T: Word> SegmentWitness<T> {
-        /// The honest prover of a chain of DR-038's segments under `plan` (Lean `RunHonest.witness`,
-        /// `SegmentClose.honestWords`). Segment 0 opens from the plan's images and `D_init`, and
-        /// segment `k + 1` from the memory after segment `k` with every stamp zero, at segment
-        /// `k`'s handoff root. Each segment is refused as [`RunWitness::honest`] refuses a run; the
-        /// next segment's first application words must be the last ones of the segment before.
-        pub fn honest_chain(plan: &MemoryPlan, segments: &[SegmentRun<'_, T>], n: usize) -> Result<Vec<SegmentWitness<T>>, MemoryError> {
-            let g = plan.geometry;
-            let seg_words = SegmentWords::new(g);
-            let mut initial = initial_lanes::<T>(plan);
-            let mut opening = plan.d_init().map(T::from_fq);
-            let mut out = Vec::with_capacity(segments.len());
-            for (k, run) in (0u64..).zip(segments) {
-                let Segment { blocks, states, carry, mut close, initial_root: _, app } = segment(plan, RunCarry::start_segment(&g, k, opening), &initial, run.steps, run.final_memory, n)?;
-                let mut handoff = run.final_memory.lanes.clone();
-                for lane in handoff.chunks_mut(g.scan_width()) {
-                    lane[32..].fill(T::zero());
-                }
-                let handoff_links = chain_links(&g, &handoff);
-                let handoff_root = root(&handoff_links);
-                let width = app.width;
-                let mut words = T::zeros(seg_words.count(width));
-                words[..close.len()].copy_from_slice(&close);
-                words[seg_words.handoff(width, 0, 0)..][..handoff_links.len()].copy_from_slice(&handoff_links);
-                let (low, high) = (carry.idx - 1, g.s_max * g.n - carry.idx);
-                for j in 0..g.w_ts {
-                    words[seg_words.low(width, j)] = bit((low >> j) & 1 == 1);
-                    words[seg_words.high(width, j)] = bit((high >> j) & 1 == 1);
-                }
-                close = words;
-                let last = run.steps[run.steps.len() - 1].app_out;
-                let next_state = run_state_digest(last, &RunCarry::start_segment(&g, k + 1, handoff_root).words());
-                out.push(SegmentWitness { blocks, close, states, next_state, handoff_root });
-                initial = handoff;
-                opening = handoff_root;
-            }
-            Ok(out)
-        }
-    }
-
-    /// The plan's images as the initial scan's lanes, every stamp zero (`Plan.initialScan`).
-    fn initial_lanes<T: Word>(plan: &MemoryPlan) -> T::Words {
-        let cells = CloseWords::new(plan.geometry).slots();
-        let initial: Vec<ScanSlot> = (0..cells).map(|c| ScanSlot { value: u64::from(plan.cell(c)), stamp: 0 }).collect();
-        let lanes = scan_lanes::<Fq>(&plan.geometry, &initial);
-        let mut out = T::zeros(lanes.len());
-        for (o, &x) in out.iter_mut().zip(lanes.iter()) {
-            *o = T::from_fq(x);
-        }
-        out
     }
 
     impl RunWitness<Secret<Fq>> {
@@ -639,7 +463,8 @@ mod prover_side {
     fn step<T: Word>(g: &MemoryGeometry, pd: &[Fq; 4], proposal: &[T; 8], c: &RunCarry<T>, st: &RunStep<'_, T>, link: &[T; 4], ts_bits: &mut [T]) -> (T::Words, RunCarry<T>) {
         let words = RunWords::new(*g);
         let (ow, aw) = (g.op_width(), g.addr_width());
-        let fresh = eta_challenges(pd, c.segment, proposal, &c.opening);
+        let final_in: [T; 4] = core::array::from_fn(|i| c.proposed[4 + i]);
+        let fresh = eta_challenges(pd, c.ts, proposal, &final_in);
         let opens = c.idx == 0;
         let mut s = c.clone();
         if opens {
@@ -673,7 +498,7 @@ mod prover_side {
                 w[words.ops_products(j) + COPIES + copy] = write[copy];
             }
         }
-        let d = RunCarry { idx: s.idx + 1, ts: c.ts + cnt, eta: s.eta, read, write, proposed: s.proposed, seen_ops: *link, segment: c.segment, opening: c.opening };
+        let d = RunCarry { idx: s.idx + 1, ts: c.ts + cnt, eta: s.eta, read, write, proposed: s.proposed, seen_ops: *link };
 
         w[..CARRY].copy_from_slice(&c.words());
         w[CARRY_OUT..][..CARRY].copy_from_slice(&d.words());

@@ -90,7 +90,7 @@ abbrev model := MemoryApp.joinedModel R.plan.toGeometry R.app R.cells
 abbrev read := RunBlock.joinedRead R.plan.toGeometry R.app R.n R.cells
 
 /-- The run state digest of state and carry words, as the wire's start check takes it. -/
-def wireDigest (state : List F) (words : Fin 28 → F) : Digest :=
+def wireDigest (state : List F) (words : Fin 23 → F) : Digest :=
   fun i => (runStateWords state (List.ofFn words)).getD i 0
 
 /-- The claim digest, as the close statement's output. -/

@@ -91,13 +91,10 @@ theorem chunkTuples_small {p : Geometry} (valid : p.Valid) :
     · exact chunkTuples_small valid (fun d hd => shaped d (List.mem_cons_of_mem _ hd)) (by omega)
         τ member
 
-omit [CommRing E] in
-/-- Each side of the padded check of a view whose rows hold and whose scan has the plan's shape, with
-at most `S_max · N` steps, has at most `R + M + S_max · N · B_ops` tuples: a slot adds one tuple to
-each of RS and WS, active or not. -/
-theorem View.multisets_card_of {ctx : Context E Digest} {v : View Digest}
-    (valid : ctx.plan.Valid) (rows : RunRows ctx.plan.toGeometry 0 v.ops)
-    (shaped : v.scan.Shaped ctx.plan.toGeometry)
+/-- Each side of the padded check of a closing view with at most `S_max · N` steps has at most
+`R + M + S_max · N · B_ops` tuples: a slot adds one tuple to each of RS and WS, active or not. -/
+theorem View.multisets_card {ctx : Context E Digest} {η : E} {v : View Digest}
+    (valid : ctx.plan.Valid) (closes : v.ClosesAt ctx η)
     (steps : v.ops.length ≤ ctx.plan.sMax * ctx.plan.n) :
     Multiset.card (((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).initial +
         ((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).write) ≤
@@ -109,10 +106,10 @@ theorem View.multisets_card_of {ctx : Context E Digest} {v : View Digest}
       (length : cs.length = ctx.plan.n) :
       Multiset.card (chunkTuples ctx.plan.toGeometry 0 cs) = ctx.plan.cells := by
     rw [chunkTuples_card _ _ _ fun c hc => (shaped c hc).1, length, valid.exactCover]
-  have initial := scans shaped.initial shaped.initialLength
-  have final := scans shaped.final shaped.finalLength
+  have initial := scans closes.shaped.initial closes.shaped.initialLength
+  have final := scans closes.shaped.final closes.shaped.finalLength
   have slots := runOps_slots (p := ctx.plan.toGeometry) 0 fun c hc =>
-    (runRows_shaped rows c hc).1
+    (runRows_shaped closes.rows c hc).1
   have more : v.ops.length * ctx.plan.bOps ≤ ctx.plan.sMax * ctx.plan.n * ctx.plan.bOps :=
     Nat.mul_le_mul_right _ steps
   unfold Geometry.runMaxTuples
@@ -120,25 +117,9 @@ theorem View.multisets_card_of {ctx : Context E Digest} {v : View Digest}
     Multiset.coe_card, List.length_map]
   omega
 
-/-- Each side of the padded check of a closing view with at most `S_max · N` steps has at most
-`R + M + S_max · N · B_ops` tuples: a slot adds one tuple to each of RS and WS, active or not. -/
-theorem View.multisets_card {ctx : Context E Digest} {η : E} {v : View Digest}
-    (valid : ctx.plan.Valid) (closes : v.ClosesAt ctx η)
-    (steps : v.ops.length ≤ ctx.plan.sMax * ctx.plan.n) :
-    Multiset.card (((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).initial +
-        ((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).write) ≤
-        ctx.plan.runMaxTuples ∧
-      Multiset.card (((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).read +
-        ((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).final) ≤
-        ctx.plan.runMaxTuples :=
-  View.multisets_card_of valid closes.rows closes.shaped steps
-
-omit [CommRing E] in
-/-- Every tuple of the padded check of a view whose rows hold and whose scan has the plan's shape is
-a tuple of the geometry. -/
-theorem View.multisets_small_of {ctx : Context E Digest} {v : View Digest}
-    (valid : ctx.plan.Valid) (rows : RunRows ctx.plan.toGeometry 0 v.ops)
-    (shaped : v.scan.Shaped ctx.plan.toGeometry) :
+/-- Every tuple of the padded check of a closing view is a tuple of the geometry. -/
+theorem View.multisets_small {ctx : Context E Digest} {η : E} {v : View Digest}
+    (valid : ctx.plan.Valid) (closes : v.ClosesAt ctx η) :
     ∀ τ ∈ (((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).initial +
         ((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).write) +
       (((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).read +
@@ -151,7 +132,7 @@ theorem View.multisets_small_of {ctx : Context E Digest} {v : View Digest}
     intro σ hσ
     rw [Multiset.eq_of_mem_replicate hσ]
     exact padTuple_small positive
-  have ops := runOps_small valid.toValid rows
+  have ops := runOps_small valid.toValid closes.rows
   have scans {cs : List (List ScanSlot)} (shaped : ScansShaped ctx.plan.toGeometry cs)
       (length : cs.length = ctx.plan.n) :
       ∀ τ ∈ chunkTuples ctx.plan.toGeometry 0 cs, τ.Small ctx.plan.toGeometry :=
@@ -160,22 +141,12 @@ theorem View.multisets_small_of {ctx : Context E Digest} {v : View Digest}
   simp only [View.multisets, Multisets.withPads, Multiset.mem_add, Multiset.mem_coe,
     List.mem_map] at member
   rcases member with (initial | ⟨o, ho, rfl⟩ | padded) | (⟨o, ho, rfl⟩ | padded) | final
-  · exact scans shaped.initial shaped.initialLength τ initial
+  · exact scans closes.shaped.initial closes.shaped.initialLength τ initial
   · exact (ops o ho).2
   · exact pad τ padded
   · exact (ops o ho).1
   · exact pad τ padded
-  · exact scans shaped.final shaped.finalLength τ final
-
-/-- Every tuple of the padded check of a closing view is a tuple of the geometry. -/
-theorem View.multisets_small {ctx : Context E Digest} {η : E} {v : View Digest}
-    (valid : ctx.plan.Valid) (closes : v.ClosesAt ctx η) :
-    ∀ τ ∈ (((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).initial +
-        ((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).write) +
-      (((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).read +
-        ((v.multisets ctx.plan.toGeometry).withPads (runPads v.ops)).final),
-      τ.Small ctx.plan.toGeometry :=
-  View.multisets_small_of valid closes.rows closes.shaped
+  · exact scans closes.shaped.final closes.shaped.finalLength τ final
 
 end Tuples
 

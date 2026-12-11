@@ -28,13 +28,13 @@ open Fin.CommRing
 
 open Exec.Memory Exec.Memory.WholeRun in
 /-- Completeness of DR-037's whole-run step relation at v1: for any geometry that fits the field, a
-call that `WholeRun.invoke` accepts from a carry whose index and segment are below `q`, with one
-application step on its ports, has witness words that satisfy the relation on the state digest of the state and the
+call that `WholeRun.invoke` accepts from a carry whose index is below `q`, with one application step
+on its ports, has witness words that satisfy the relation on the state digest of the state and the
 carry, the step function gives the state digest of the next state and the output carry, and the
 words read as the call. -/
 def RunRelationComplete : Prop :=
   ∀ (p : Geometry) (app : PortApp p), p.FieldValid →
-    ∀ {c c' : RunCarry}, c.idx < fieldModulus → c.segment < fieldModulus →
+    ∀ {c c' : RunCarry}, c.idx < fieldModulus →
     ∀ {s : app.State} {call : Protocols.Memory.WholeRun.Call app.State Digest},
       Protocols.Memory.WholeRun.invoke (setup p) c call = some c' →
       app.model.Step s call.toInvocation.ports call.next →
@@ -45,15 +45,14 @@ def RunRelationComplete : Prop :=
         RunApp.read p app witness = ⟨s, runVector c, [call], call.next, runVector c'⟩
 
 theorem runRelationComplete : RunRelationComplete :=
-  fun _ _ valid _ _ idx segment _ _ accepts step =>
-    Exec.Memory.WholeRun.RunApp.complete valid idx segment accepts step
+  fun _ _ valid _ _ idx _ _ accepts step => Exec.Memory.WholeRun.RunApp.complete valid idx accepts step
 
 open Exec.Memory Exec.Memory.WholeRun in
 /-- DR-037's whole-run block of `n ≥ 1` steps at v1, complete: block words of the relation's length
 whose steps are valid in turn, step `0` on `z_i`, are the words of a block witness whose rows hold,
 with `z_{i+1}` the last step's step function's value; and for any geometry that fits the field, `n`
-calls that `WholeRun.invoke` accepts in turn from carries whose index and segment are below `q`, each
-with one application step on its ports to the next state, have a block witness whose rows hold from the state
+calls that `WholeRun.invoke` accepts in turn from carries whose index is below `q`, each with one
+application step on its ports to the next state, have a block witness whose rows hold from the state
 digest of the first state and carry, whose next state is the state digest of the last, and which
 reads as the `n` calls. -/
 def RunBlockComplete : Prop :=
@@ -66,7 +65,7 @@ def RunBlockComplete : Prop :=
   ∀ (p : Geometry) (app : PortApp p) (n : ℕ), p.FieldValid → 0 < n →
     ∀ (carry : ℕ → RunCarry) (state : ℕ → app.State)
       (call : ℕ → Protocols.Memory.WholeRun.Call app.State Digest),
-      (∀ k < n, (carry k).idx < fieldModulus) → (∀ k < n, (carry k).segment < fieldModulus) →
+      (∀ k < n, (carry k).idx < fieldModulus) →
       (∀ k < n, Protocols.Memory.WholeRun.invoke (setup p) (carry k) (call k) =
         some (carry (k + 1))) →
       (∀ k < n, (call k).next = state (k + 1)) →
@@ -83,8 +82,8 @@ theorem runBlockComplete : RunBlockComplete :=
   ⟨fun p app n hn z _ length hv =>
     have h := Exec.Memory.WholeRun.RunBlock.block_complete p app n hn z length hv
     ⟨_, h.1, h.2.1, h.2.2⟩,
-  fun _ _ _ valid hn _ _ _ idx segment accepts next step =>
-    Exec.Memory.WholeRun.RunBlock.honest_block valid hn idx segment accepts next step⟩
+  fun _ _ _ valid hn _ _ _ idx accepts next step =>
+    Exec.Memory.WholeRun.RunBlock.honest_block valid hn idx accepts next step⟩
 
 open Exec.Memory Exec.Memory.WholeRun in
 /-- DR-037's whole-run block at v1, complete over a run, the converse of `WholeRunLink`: on a valid
@@ -214,11 +213,6 @@ theorem runBlocksComplete : RunBlocksComplete :=
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.stepCarry_ts
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.stepped_idx
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.stepped_ts
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.stepped_segment
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.stepped_opening
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.stepCarry_segment
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.stepCarry_opening
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.carries_segment
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.take_succ_ops
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.tsOut_row
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunHonest.tsRange_row

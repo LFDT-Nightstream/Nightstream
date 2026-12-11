@@ -25,9 +25,9 @@ from the emitter's metadata and attaches each block to `F'` on them.
   spans, a `lane` for each word of both scans' slots, each a bit in every valid witness, and the
   close block's fit at v1 on them.
 * `RunBlock.small_fits`, `CloseBlock.small_fits`: on Starstream's Small geometry with 47 state
-  words, the step block of one step takes 144,663 of v1's `2^19` ring elements with `F'`'s and the
-  close block 229,759; the close fits from `2^21` columns, and the step block joined to a copy of
-  cells fits from `2^20` columns while the cells take at most 32,848,267 rows and 24,296,046 lanes.
+  words, the step block of one step takes 144,464 of v1's `2^19` ring elements with `F'`'s and the
+  close block 229,660; the close fits from `2^21` columns, and the step block joined to a copy of
+  cells fits from `2^20` columns while the cells take at most 32,848,572 rows and 24,308,756 lanes.
 * `RunBlock.extend`, `RunBlock.padCells_holds`: a block witness extended by zeros on the copies'
   columns, on which every valid block witness makes the joined block of the pad's row valid.
 -/
@@ -77,37 +77,37 @@ def bitWords : ℕ := p.bOps * Words.opWords p + p.wTs
 /-- The spans of a step's memory words past its two carries: a `field` for each word before the
 first operation slot, a `lane` for each bit word, and a `field` for each later memory word. -/
 def stepSpans : List Span :=
-  List.replicate (RunWords.op p 0 0 - 56) .field ++ List.replicate (bitWords p) .lane ++
+  List.replicate (RunWords.op p 0 0 - 46) .field ++ List.replicate (bitWords p) .lane ++
     List.replicate (RunWords.memoryCount p - RunWords.op p 0 0 - bitWords p) .field
 
 /-- The spans of `k` own columns of a block of `n` steps from the first witness word: a `field`
 for each carry word, each step's memory words past its carries as `stepSpans`, and a `field` for
 every later column. -/
 def spansOf (k : ℕ) : List Span :=
-  List.replicate (28 * (n + 1)) .field ++ (List.replicate n (stepSpans p)).flatten ++
-    List.replicate (k - 28 * (n + 1) - n * (RunWords.memoryCount p - 56)) .field
+  List.replicate (23 * (n + 1)) .field ++ (List.replicate n (stepSpans p)).flatten ++
+    List.replicate (k - 23 * (n + 1) - n * (RunWords.memoryCount p - 46)) .field
 
 /-- The whole-run block's spans. -/
 def spans : List Span := spansOf p n (block p app n).k
 
-/-- The bit words start at word 73, the first operation slot's, and end within the memory words;
+/-- The bit words start at word 63, the first operation slot's, and end within the memory words;
 a step's spans have one span each of those words past the carries, a `lane` each bit word. -/
 theorem bitWords_le :
-    RunWords.op p 0 0 = 73 ∧ RunWords.op p 0 0 + bitWords p ≤ RunWords.memoryCount p ∧
-    (stepSpans p).length = RunWords.memoryCount p - 56 ∧ (stepSpans p).count .lane = bitWords p ∧
-    (stepSpans p).count .field = RunWords.memoryCount p - 56 - bitWords p := by
-  have e73 : RunWords.op p 0 0 = 73 := by simp [RunWords.op]
+    RunWords.op p 0 0 = 63 ∧ RunWords.op p 0 0 + bitWords p ≤ RunWords.memoryCount p ∧
+    (stepSpans p).length = RunWords.memoryCount p - 46 ∧ (stepSpans p).count .lane = bitWords p ∧
+    (stepSpans p).count .field = RunWords.memoryCount p - 46 - bitWords p := by
+  have e63 : RunWords.op p 0 0 = 63 := by simp [RunWords.op]
   have hm : RunWords.op p 0 0 + bitWords p ≤ RunWords.memoryCount p := by
     have := RunWords.run_offsets p
-    rw [e73]
+    rw [e63]
     unfold bitWords
     omega
   simp only [stepSpans, List.length_append, List.length_replicate, List.count_append,
     List.count_replicate]
-  refine ⟨e73, hm, by omega, by simp, by simp; omega⟩
+  refine ⟨e63, hm, by omega, by simp, by simp; omega⟩
 
 /-- A block's words hold every carry and every step's memory words past its carries. -/
-theorem chainCount_ge : 28 * (n + 1) + n * (RunWords.memoryCount p - 56) ≤ wordCount p app n := by
+theorem chainCount_ge : 23 * (n + 1) + n * (RunWords.memoryCount p - 46) ≤ wordCount p app n := by
   have := RunWords.memoryCount_ge p
   have hc : RunWords.count p app.toAppShape =
       RunWords.memoryCount p + 2 * app.toAppShape.width + app.toAppShape.aux := rfl
@@ -119,7 +119,7 @@ theorem chainCount_ge : 28 * (n + 1) + n * (RunWords.memoryCount p - 56) ≤ wor
     simp only [wordCount, RunWords.chainCount]
     rw [h5]
     simp only [Nat.add_sub_cancel]
-    rw [show (RunWords.memoryCount p - 56) * m = m * (RunWords.memoryCount p - 56) from
+    rw [show (RunWords.memoryCount p - 46) * m = m * (RunWords.memoryCount p - 46) from
       Nat.mul_comm _ _, Nat.add_mul, Nat.one_mul]
     omega
 
@@ -128,13 +128,13 @@ theorem chainCount_ge : 28 * (n + 1) + n * (RunWords.memoryCount p - 56) ≤ wor
 theorem spans_counts : (spans p app n).length = (block p app n).k ∧
     (spans p app n).count .lane = n * bitWords p ∧
     (spans p app n).count .field = (block p app n).k - n * bitWords p := by
-  obtain ⟨e73, hm, hl, hlane, hel⟩ := bitWords_le p
-  have hk : 28 * (n + 1) + n * (RunWords.memoryCount p - 56) ≤ (block p app n).k :=
+  obtain ⟨e63, hm, hl, hlane, hel⟩ := bitWords_le p
+  have hk : 23 * (n + 1) + n * (RunWords.memoryCount p - 46) ≤ (block p app n).k :=
     le_trans (chainCount_ge p app n) (Nat.le_add_right _ _)
-  have hsplit : n * (RunWords.memoryCount p - 56 - bitWords p) + n * bitWords p =
-      n * (RunWords.memoryCount p - 56) := by
+  have hsplit : n * (RunWords.memoryCount p - 46 - bitWords p) + n * bitWords p =
+      n * (RunWords.memoryCount p - 46) := by
     rw [← Nat.mul_add]; congr 1; omega
-  have hle : n * bitWords p ≤ n * (RunWords.memoryCount p - 56) := Nat.mul_le_mul_left _ (by omega)
+  have hle : n * bitWords p ≤ n * (RunWords.memoryCount p - 46) := Nat.mul_le_mul_left _ (by omega)
   simp only [spans, spansOf, List.length_append, List.length_replicate, List.count_append,
     List.count_replicate, List.length_flatten, List.count_flatten, List.map_replicate,
     List.sum_replicate, smul_eq_mul, hl, hlane, hel]
@@ -142,26 +142,26 @@ theorem spans_counts : (spans p app n).length = (block p app n).k ∧
 
 /-- A `lane` span of a block's spans is a step's bit word. -/
 theorem spansOf_lane {k j : ℕ} (h : (spansOf p n k)[j]? = some .lane) :
-    ∃ s < n, ∃ i < bitWords p, j = 28 * (n + 1) + s * (RunWords.memoryCount p - 56) + 17 + i := by
-  obtain ⟨e73, hm, hl, -, -⟩ := bitWords_le p
+    ∃ s < n, ∃ i < bitWords p, j = 23 * (n + 1) + s * (RunWords.memoryCount p - 46) + 17 + i := by
+  obtain ⟨e63, hm, hl, -, -⟩ := bitWords_le p
   unfold spansOf at h
   rw [List.append_assoc] at h
-  by_cases h1 : j < 28 * (n + 1)
+  by_cases h1 : j < 23 * (n + 1)
   · rw [List.getElem?_append_left (by simpa using h1), List.getElem?_replicate, ite_eq_left h1] at h
     cases h
   rw [List.getElem?_append_right (by simp; omega), List.length_replicate] at h
-  by_cases h2 : j - 28 * (n + 1) < ((List.replicate n (stepSpans p)).flatten).length
+  by_cases h2 : j - 23 * (n + 1) < ((List.replicate n (stepSpans p)).flatten).length
   · rw [List.getElem?_append_left h2] at h
     obtain ⟨s, hs, i, hi, heq, hx⟩ := MemoryApp.getElem?_flatten_replicate (stepSpans p) h
     rw [hl] at heq hi
     unfold stepSpans at hx
-    rw [e73, List.append_assoc] at hx
-    by_cases i1 : i < 73 - 56
+    rw [e63, List.append_assoc] at hx
+    by_cases i1 : i < 63 - 46
     · rw [List.getElem?_append_left (by simpa using i1), List.getElem?_replicate,
         ite_eq_left i1] at hx
       cases hx
     rw [List.getElem?_append_right (by simp; omega), List.length_replicate] at hx
-    by_cases i2 : i - (73 - 56) < bitWords p
+    by_cases i2 : i - (63 - 46) < bitWords p
     · exact ⟨s, hs, i - 17, by omega, by omega⟩
     · rw [List.getElem?_append_right (by simp; omega), List.length_replicate,
         List.getElem?_replicate] at hx
@@ -182,63 +182,63 @@ theorem pull_tsBits (a : AppShape) {k : ℕ} (hk : k < p.wTs) :
   simp (disch := omega) only [RunWords.pull, ite_eq_left, ite_eq_right]
   omega
 
-/-- Bit word `i` of a step, word `73 + i`, is a bit wherever the step's operation rows hold on its
+/-- Bit word `i` of a step, word `63 + i`, is a bit wherever the step's operation rows hold on its
 decoded witness. -/
 theorem bitWord_isBit {i : ℕ} (hi : i < bitWords p) (ws : List F)
     (rows : (RunApp.decode p app ws).OpRows) :
     IsBit (MemoryApp.wordOf ws (RunWords.op p 0 0 + i)) := by
-  have e73 : RunWords.op p 0 0 = 73 := by simp [RunWords.op]
+  have e63 : RunWords.op p 0 0 = 63 := by simp [RunWords.op]
   have hpos := Words.opWords_pos (p := p)
   unfold bitWords at hi
-  rw [e73]
+  rw [e63]
   by_cases r1 : i < p.bOps * Words.opWords p
   · have hj : i / Words.opWords p < p.bOps := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; omega)
     have hk : i % Words.opWords p < Words.opWords p := Nat.mod_lt _ hpos
     have bit := opWord_isBit rows hj hk
     have e : RunWords.pull p app.toAppShape
-        (Words.op p (i / Words.opWords p) (i % Words.opWords p)) = 73 + i := by
+        (Words.op p (i / Words.opWords p) (i % Words.opWords p)) = 63 + i := by
       rw [RunWords.pull_op p _ hj hk]
       unfold RunWords.op
       have := Nat.div_add_mod' i (Words.opWords p)
       omega
     rwa [show RunApp.view p app ws (Words.op p (i / Words.opWords p) (i % Words.opWords p)) =
-      MemoryApp.wordOf ws (73 + i) by rw [RunApp.view, Function.comp_apply, e]] at bit
+      MemoryApp.wordOf ws (63 + i) by rw [RunApp.view, Function.comp_apply, e]] at bit
   · have hk : i - p.bOps * Words.opWords p < p.wTs := by omega
     have bit : IsBit (RunApp.view p app ws (Words.tsBits p (i - p.bOps * Words.opWords p))) :=
       rows.tsBits ⟨_, hk⟩
     have e : RunWords.pull p app.toAppShape (Words.tsBits p (i - p.bOps * Words.opWords p)) =
-        73 + i := by
+        63 + i := by
       rw [pull_tsBits p _ hk]
       unfold RunWords.tsBits
       omega
     rwa [show RunApp.view p app ws (Words.tsBits p (i - p.bOps * Words.opWords p)) =
-      MemoryApp.wordOf ws (73 + i) by rw [RunApp.view, Function.comp_apply, e]] at bit
+      MemoryApp.wordOf ws (63 + i) by rw [RunApp.view, Function.comp_apply, e]] at bit
 
 /-- In every valid witness of the whole-run block, each own column on a `lane` span is a bit: a
 step's operation slot word or timestamp bit. -/
 theorem spans_fit : (block p app n).FitsSpans (spans p app n) := by
   intro z ω hv j hj hs
   obtain ⟨s, hs', i, hi, rfl⟩ := spansOf_lane p n hs
-  obtain ⟨e73, hm, -, -, -⟩ := bitWords_le p
-  rw [e73] at hm
-  have hw : 73 + i < RunWords.count p app.toAppShape := by simp only [RunWords.count]; omega
-  have hchain : RunWords.chained p app.toAppShape n s (73 + i) =
-      28 * (n + 1) + s * (RunWords.memoryCount p - 56) + 17 + i := by
+  obtain ⟨e63, hm, -, -, -⟩ := bitWords_le p
+  rw [e63] at hm
+  have hw : 63 + i < RunWords.count p app.toAppShape := by simp only [RunWords.count]; omega
+  have hchain : RunWords.chained p app.toAppShape n s (63 + i) =
+      23 * (n + 1) + s * (RunWords.memoryCount p - 46) + 17 + i := by
     unfold RunWords.chained
-    rw [ite_eq_right (show ¬ 73 + i < 56 by omega),
-      ite_eq_left (show 73 + i < RunWords.memoryCount p by omega)]
-    rw [Nat.mul_comm (RunWords.memoryCount p - 56) s]
+    rw [ite_eq_right (show ¬ 63 + i < 46 by omega),
+      ite_eq_left (show 63 + i < RunWords.memoryCount p by omega)]
+    rw [Nat.mul_comm (RunWords.memoryCount p - 46) s]
     omega
-  have hg : RunWords.chained p app.toAppShape n s (73 + i) < wordCount p app n :=
+  have hg : RunWords.chained p app.toAppShape n s (63 + i) < wordCount p app n :=
     RunWords.chained_lt p app.toAppShape (by omega) hw
-  have e : ω ⟨4 + (28 * (n + 1) + s * (RunWords.memoryCount p - 56) + 17 + i), by omega⟩ =
-      MemoryApp.wordOf (stepWords p app n ω s) (73 + i) := by
+  have e : ω ⟨4 + (23 * (n + 1) + s * (RunWords.memoryCount p - 46) + 17 + i), by omega⟩ =
+      MemoryApp.wordOf (stepWords p app n ω s) (63 + i) := by
     rw [wordOf_stepOf _ _ _ _ _ hw, hchain, List.getD_eq_getElem _ _ (by rw [words_length]; omega)]
     simp only [words, List.getElem_ofFn]
   rw [e]
   have bit := bitWord_isBit p app hi (stepWords p app n ω s)
     ((block_sound p app n z ω hv).1 s hs').1.toRunPolyRows.toOpRows
-  rw [e73] at bit
+  rw [e63] at bit
   rcases bit with h | h <;> rw [h] <;> decide
 
 def extend (C : CellBlock Q) (ω : Fin (4 + (block p app n).k) → F) :
@@ -262,7 +262,7 @@ theorem padCells_holds (h : 0 < p.bOps) (z : Fin 4 → F) (ω : Fin (4 + (block 
   subst r0
   have hpos := Words.opWords_pos (p := p)
   have hpull := RunWords.pull_op p app.toAppShape h hpos
-  have e73 : RunWords.op p 0 0 = 73 := by simp [RunWords.op]
+  have e63 : RunWords.op p 0 0 = 63 := by simp [RunWords.op]
   have hb : 0 < bitWords p := by
     unfold bitWords
     have := Nat.mul_pos h hpos
@@ -396,14 +396,14 @@ def bitWords : ℕ := 2 * (CloseWords.slots p * p.scanWidth)
 /-- The spans of `k` own columns of the close block: a `field` for each carry word, a `lane` for
 each bit word, and a `field` for every later column. -/
 def spansOf (k : ℕ) : List Span :=
-  List.replicate 28 .field ++ List.replicate (bitWords p) .lane ++
-    List.replicate (k - 28 - bitWords p) .field
+  List.replicate 23 .field ++ List.replicate (bitWords p) .lane ++
+    List.replicate (k - 23 - bitWords p) .field
 
 /-- The close block's spans. -/
 def spans : List Span := spansOf p (block p app).k
 
 /-- The bit words follow the carry and end within the memory words. -/
-theorem bitWords_le : 28 + bitWords p ≤ CloseWords.memoryCount p := by
+theorem bitWords_le : 23 + bitWords p ≤ CloseWords.memoryCount p := by
   unfold bitWords CloseWords.memoryCount CloseWords.seen
   rw [Nat.mul_assoc 2]
   omega
@@ -424,24 +424,24 @@ theorem spans_counts : (spans p app).length = (block p app).k ∧
 
 /-- A `lane` span of the close's spans is a bit word. -/
 theorem spansOf_lane {k j : ℕ} (h : (spansOf p k)[j]? = some .lane) :
-    ∃ i < bitWords p, j = 28 + i := by
+    ∃ i < bitWords p, j = 23 + i := by
   unfold spansOf at h
   rw [List.append_assoc] at h
-  by_cases h1 : j < 28
+  by_cases h1 : j < 23
   · rw [List.getElem?_append_left (by simpa using h1), List.getElem?_replicate, ite_eq_left h1] at h
     cases h
   rw [List.getElem?_append_right (by simp; omega), List.length_replicate] at h
-  by_cases h2 : j - 28 < bitWords p
-  · exact ⟨j - 28, h2, by omega⟩
+  by_cases h2 : j - 23 < bitWords p
+  · exact ⟨j - 23, h2, by omega⟩
   · rw [List.getElem?_append_right (by simp; omega), List.length_replicate,
       List.getElem?_replicate] at h
     split_ifs at h
     cases h
 
-/-- Bit word `i` of the close, word `28 + i`, is a word of slot `g` of scan `s`, a bit wherever
+/-- Bit word `i` of the close, word `23 + i`, is a word of slot `g` of scan `s`, a bit wherever
 row S1 holds. -/
 theorem bitWord_isBit {v : ℕ → F} (hold : ConstraintsHold v (bitRows p)) {i : ℕ}
-    (hi : i < bitWords p) : IsBit (v (28 + i)) := by
+    (hi : i < bitWords p) : IsBit (v (23 + i)) := by
   have hw : 0 < p.scanWidth := by simp [Geometry.scanWidth]
   have scanMem : ∀ base t, t < p.scanWidth →
       v (base + t) ∈ (ScanSlotBits.ofWords p v base).lane := by
@@ -462,7 +462,7 @@ theorem bitWord_isBit {v : ℕ → F} (hold : ConstraintsHold v (bitRows p)) {i 
     Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact hm)
   have hg : i / p.scanWidth % CloseWords.slots p < CloseWords.slots p := Nat.mod_lt _ hslots
   have e : CloseWords.slot p (i / p.scanWidth / CloseWords.slots p)
-      (i / p.scanWidth % CloseWords.slots p) + i % p.scanWidth = 28 + i := by
+      (i / p.scanWidth % CloseWords.slots p) + i % p.scanWidth = 23 + i := by
     unfold CloseWords.slot
     rw [Nat.div_add_mod' (i / p.scanWidth) (CloseWords.slots p)]
     have := Nat.div_add_mod' i p.scanWidth
@@ -476,11 +476,11 @@ theorem spans_fit : (block p app).FitsSpans (spans p app) := by
   intro z ω hv j hj hs
   obtain ⟨i, hi, rfl⟩ := spansOf_lane p hs
   have hm := bitWords_le p
-  have hc : 28 + i < CloseWords.count p app.width := by unfold CloseWords.count; omega
+  have hc : 23 + i < CloseWords.count p app.width := by unfold CloseWords.count; omega
   have hold := (block_sound p app z ω hv).2.2.1
   rw [polyRows, hold_append, hold_append] at hold
   have bit := bitWord_isBit p hold.1.1 hi
-  have e : view p app ω (28 + i) = ω ⟨4 + (28 + i), by omega⟩ := by
+  have e : view p app ω (23 + i) = ω ⟨4 + (23 + i), by omega⟩ := by
     unfold view MemoryApp.wordOf
     rw [List.getD_eq_getElem _ _ (by simpa [words] using hc)]
     simp only [words, List.getElem_ofFn]
@@ -502,11 +502,11 @@ theorem v1LaneFits_spans {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) :
 theorem small_bitWords : bitWords Params.WasmSize.small.geometry = 903168 := by decide +kernel
 
 /-- The close block on Starstream's Small geometry, with the free application of 47 state words,
-takes 229,759 of v1's `2^19` ring elements on its spans with `F'`'s, and fits v1 from `2^21`
+takes 229,660 of v1's `2^19` ring elements on its spans with `F'`'s, and fits v1 from `2^21`
 columns. -/
 theorem small_fits :
     spanElements 64 41 v1LaneFirstColumn (spans Params.WasmSize.small.geometry RunBlock.smallApp) =
-        229759 ∧
+        229660 ∧
       ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz), 21 ≤ ℓz →
         V1LaneFits h8 (block Params.WasmSize.small.geometry RunBlock.smallApp)
           (spans Params.WasmSize.small.geometry RunBlock.smallApp) := by
@@ -527,18 +527,18 @@ namespace RunBlock
 theorem small_bitWords : bitWords Params.WasmSize.small.geometry = 466961 := by decide +kernel
 
 /-- The whole-run block of one step on Starstream's Small geometry, with the free application of
-47 state words, takes 144,663 of v1's `2^19` ring elements on its spans with `F'`'s and fits v1
-from `2^20` columns; joined to a copy of cells it fits v1 while the cells take at most 32,848,267
-rows, `2^{ℓz} − 681,387` own columns, one span each, and 24,296,046 lanes. -/
+47 state words, takes 144,464 of v1's `2^19` ring elements on its spans with `F'`'s and fits v1
+from `2^20` columns; joined to a copy of cells it fits v1 while the cells take at most 32,848,572
+rows, `2^{ℓz} − 681,077` own columns, one span each, and 24,308,756 lanes. -/
 theorem small_fits :
     spanElements 64 41 v1LaneFirstColumn (spans Params.WasmSize.small.geometry smallApp 1) =
-        144663 ∧
+        144464 ∧
       ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz), 20 ≤ ℓz →
         V1LaneFits h8 (block Params.WasmSize.small.geometry smallApp 1)
             (spans Params.WasmSize.small.geometry smallApp 1) ∧
-          ∀ (C : CellBlock Q) (appSpans : List Span), C.used ≤ 32848267 →
-            681387 + C.k ≤ 2 ^ ℓz → appSpans.length = C.k →
-            appSpans.count .lane + 41 * appSpans.count .field ≤ 24296046 →
+          ∀ (C : CellBlock Q) (appSpans : List Span), C.used ≤ 32848572 →
+            681077 + C.k ≤ 2 ^ ℓz → appSpans.length = C.k →
+            appSpans.count .lane + 41 * appSpans.count .field ≤ 24308756 →
             V1LaneFits h8 (joined Params.WasmSize.small.geometry smallApp 1 C)
               (spans Params.WasmSize.small.geometry smallApp 1 ++ appSpans) := by
   obtain ⟨-, hlane, hel⟩ := spans_counts Params.WasmSize.small.geometry smallApp 1

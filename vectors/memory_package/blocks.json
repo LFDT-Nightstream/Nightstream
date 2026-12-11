@@ -9,45 +9,20 @@
       "command": "lake exe pgl-memory-run close interleaving 32 DIR",
       "files": {
         "close/ccs.bin": {
-          "bytes": 267810752,
-          "sha256": "3abd02a026554076ae21a85614063d9f67a1ab02ebf87f5465da368fff7dacec"
+          "bytes": 267730040,
+          "sha256": "2a46ba7830acabf9b4aa1c386f622317edfd180c23ed8673c7c4b570312e2f11"
         },
         "close/close_interleaving.json": {
           "bytes": 1653,
-          "sha256": "1589f77e63608eda7ff8fb3d790663ace925d2a82748497d784d163d5d94c3e6"
+          "sha256": "344c5fbe8b0d44f9278c8003c8660e6fd9049f4466dec1538b571e4defab959e"
         },
         "close/next.bin": {
           "bytes": 1088,
-          "sha256": "673de7701467e2cb06f7f8df88853e374f3a054c0a45a18994213c0f48d9899e"
+          "sha256": "50aa226a479289fc3ccc0f51c63ead58270d439cd171c42529f29116c7250659"
         },
         "close/witness.bin": {
-          "bytes": 9219248,
-          "sha256": "5aacdcfd0a3f25c860db6f46824b1fac26d2e022e93f266b3f79072e53c7116f"
-        }
-      }
-    },
-    {
-      "name": "interleaving-segment-close",
-      "run": "segment-close",
-      "geometry": "interleaving",
-      "width": 32,
-      "command": "lake exe pgl-memory-run segment-close interleaving 32 DIR",
-      "files": {
-        "segment_close/ccs.bin": {
-          "bytes": 345219488,
-          "sha256": "ec54c9cac37b153f195110833f2d71ad649e176068cf056d2e778216904b9acb"
-        },
-        "segment_close/next.bin": {
-          "bytes": 1088,
-          "sha256": "ed218a39d9d87d6b5357220d79fbfe9d1f86bd8ba51bb80cbaf9be6d15f1ff19"
-        },
-        "segment_close/segment_close_interleaving.json": {
-          "bytes": 1802,
-          "sha256": "b91c7a01a3922e57d019de04aa6826e054fdd590fd1e87892053c18d7968caf1"
-        },
-        "segment_close/witness.bin": {
-          "bytes": 12747952,
-          "sha256": "d3768e07ea3875f26cfd8582ef71ab2869e9ade566700683a7de838617df3809"
+          "bytes": 9214784,
+          "sha256": "b4b7954d102b51f7adfd010c042d50a4914f826e29e3a125274a3020a59c7d2a"
         }
       }
     },
@@ -60,20 +35,20 @@
       "command": "lake exe pgl-memory-run step interleaving 32 DIR 8",
       "files": {
         "step/ccs.bin": {
-          "bytes": 275973848,
-          "sha256": "37bc3fd9d99fc07c7c9f9a365d2a45beca1527e7f976b4c8dfdbd025352febdc"
+          "bytes": 275810504,
+          "sha256": "b77a0cb8d72e1254060c228faecdedcaf4c4c18bbdeb507876ec1dc122bbe681"
         },
         "step/next.bin": {
           "bytes": 1088,
-          "sha256": "145ae389253d29aff3d2a086486048a4de445e61a098b1df6b3fe2ac5d19430d"
+          "sha256": "ef8a001c324447a565ed5019c1c40ba0d8a37911c2966c43ca48a06aa8d21023"
         },
         "step/step_interleaving.json": {
           "bytes": 3465,
-          "sha256": "97dae7c46ccda8140b3308eb31a7f9a7a91d83fedfadd8a2fb40bf63818de04b"
+          "sha256": "89d6054a58aaaa0a29e8298f4d81ce1c29b78a0af7f10759d2e66f3d097f3956"
         },
         "step/witness.bin": {
-          "bytes": 8607680,
-          "sha256": "656df40130c23ae2bfd2c09b0fe586598b44b849c73c71573045f1496bdd377a"
+          "bytes": 8598752,
+          "sha256": "ddd8826bf010fe72f159b49b9aecd63964b9a01df62a19098e7d5eb8aaed5282"
         }
       }
     },
@@ -85,20 +60,20 @@
       "command": "lake exe pgl-memory-run close large 47 DIR",
       "files": {
         "close/ccs.bin": {
-          "bytes": 1284898640,
-          "sha256": "91c76e20b0854d4b8e97b089b68c25e484ad73ba3ee8166e102e7c66a12f4094"
+          "bytes": 1284817928,
+          "sha256": "ba8aaba586b92d8f2787d63403c1a835bdfc26353f97710b86584b8ea61c1797"
         },
         "close/close_large.json": {
           "bytes": 1668,
-          "sha256": "1abecd93d9da1d74eab7a92191d8ac5be3142471946a60dd0979b89ec606073e"
+          "sha256": "7e45b6d5c0b9a0c3cbb64126d91dd072e59d236b9310d3cfdb9106583040c721"
         },
         "close/next.bin": {
           "bytes": 1088,
-          "sha256": "42d2ae873f2b9d7a8fc890cc6d048c8fb65a14f2b9c64a28164f3697b8d6c539"
+          "sha256": "143d39f35006b22c4c4dd0880ab9f5df897d017243bd2f090af652d49edae189"
         },
         "close/witness.bin": {
-          "bytes": 43946704,
-          "sha256": "5dd9540c92f87aae7cd493ce753a41c820bb313e8e5036533b572aab4fd3d58d"
+          "bytes": 43942240,
+          "sha256": "8ef1d6f7cc311aeedf115d77235d47e3ab13da2f3bf4647dd0e2568639af7541"
         }
       }
     },
@@ -111,20 +86,20 @@
       "command": "lake exe pgl-memory-run step large 47 DIR 1",
       "files": {
         "step/ccs.bin": {
-          "bytes": 373874576,
-          "sha256": "724826bcf61a47985c69600effb067c5fb86f07791ba71919288f3c524bf87fe"
+          "bytes": 373712912,
+          "sha256": "009159e033e81d5735d4a4a965f49b200f34eb61a0ce3fe4adf45bea78c48bbc"
         },
         "step/next.bin": {
           "bytes": 1088,
-          "sha256": "4fb84b13b1a74697d6c53fcdd99134087093aa8165ed56df227103c8de891997"
+          "sha256": "dea91c8d21145bc4202726e3b24485854fbe1ae56a0e5351d8f0f9a14bb413b1"
         },
         "step/step_large.json": {
           "bytes": 2310,
-          "sha256": "bc6b1398c9f8141c123167d49ec01b658726b3d3e5ac22ec0f61b93050c7e9da"
+          "sha256": "33d569a0f715481bbfcec5ad493205316bcab6a8baf9a3969647a4162e6851af"
         },
         "step/witness.bin": {
-          "bytes": 11480768,
-          "sha256": "f75df630e4d41f8bc3f1493a4d888beba754b1b773d87ebefd9e0b0d192c0a06"
+          "bytes": 11471840,
+          "sha256": "91598b501d444aecc3aa8349fb026787469d65619980f56bbd0074adfa5b0fd8"
         }
       }
     },
@@ -136,20 +111,20 @@
       "command": "lake exe pgl-memory-run close medium 47 DIR",
       "files": {
         "close/ccs.bin": {
-          "bytes": 643256912,
-          "sha256": "4fc3c470c0caf29e731801d74d48337e9172641cac2b6af9d30ffe299aa2dce9"
+          "bytes": 643176200,
+          "sha256": "ab883a58a824d7fbdc6d44c3643fa08145ddc8ae44ee31cce32532cd6b8412f6"
         },
         "close/close_medium.json": {
           "bytes": 1665,
-          "sha256": "1bcaeed2a9e38bae2adf147e242407f92495e91595be992656c4d62f23d80db8"
+          "sha256": "d6cc15b256c0e35f34d149e6d7d49cde6de329c95095a8adaa0177a925b78f25"
         },
         "close/next.bin": {
           "bytes": 1088,
-          "sha256": "591212dc532a43415e6eb78047bbe6b81660ae6b3008f3a462d96e033bcdb630"
+          "sha256": "e8d2330078448492885bcbf169db4d3f80779ff9fd01124bbca107a467ae8e62"
         },
         "close/witness.bin": {
-          "bytes": 22014416,
-          "sha256": "4a4cc3fc013da5280d2dd8cc6a9a435bb6ab0b1e87f6fdaf3ee35e9cf997ec56"
+          "bytes": 22009952,
+          "sha256": "140a2203b3b12cd8ac1751eadb3c27eb4722f64a5b2245e400921f1e34b4da04"
         }
       }
     },
@@ -162,20 +137,20 @@
       "command": "lake exe pgl-memory-run step medium 47 DIR 1",
       "files": {
         "step/ccs.bin": {
-          "bytes": 370008344,
-          "sha256": "3ca0880075da8a8235f7f6b1784f0cca1451c12078e581cbf4848759006ad120"
+          "bytes": 369846680,
+          "sha256": "0c6accaf120a7f01f9d833fc1512a274e663adf7eaec4bb11292864f59fb6620"
         },
         "step/next.bin": {
           "bytes": 1088,
-          "sha256": "dea24124d3d21ac28c1ad147e842a7d66839b3f4c69093f61dd49d63731d6259"
+          "sha256": "f8a21b398ad7d947721227823740d67240b61b92f1dbedde9dfccd2b56497800"
         },
         "step/step_medium.json": {
           "bytes": 2312,
-          "sha256": "fe1411ba1503e6b25d3797fe8d666d17afdb65dd8c542fe9f2b83b3696646838"
+          "sha256": "540dfa6d82b63d531f978dd1875f8fbb1d3f6a459321b25e12351957a86bc1d3"
         },
         "step/witness.bin": {
-          "bytes": 11365088,
-          "sha256": "a6781f7ad891ce7ea6cd831126620955d125fb56cc3bebac0ddb335c30c17c2b"
+          "bytes": 11356160,
+          "sha256": "c79139b772dcbee680d95e1239cbf09ec8c5c39bda56aafaf5896d78cce25555"
         }
       }
     },
@@ -187,20 +162,20 @@
       "command": "lake exe pgl-memory-run close micro 47 DIR",
       "files": {
         "close/ccs.bin": {
-          "bytes": 149328416,
-          "sha256": "0351d2742aa35dd544868356dbf520b57e260437631e95080ee2d8a4213d4785"
+          "bytes": 149247704,
+          "sha256": "c151958deedc21d4fa5d50abb843a3325d3fa8ec0c2932cc6a8b339d8c642347"
         },
         "close/close_micro.json": {
           "bytes": 1645,
-          "sha256": "92e22d263cd79ff382f17ddfefc1cb7c3422b2107ad25baf14819804ceb1e73a"
+          "sha256": "2c5d72f6c190a21e2e4bb3d9e95d17b2cfb103fbc8e37e17928f09ca8590e31e"
         },
         "close/next.bin": {
           "bytes": 1088,
-          "sha256": "f2b524664a4a15ccb12fcf11d8f1830533a31776ac47a367ab414ab8b11898bd"
+          "sha256": "faf30c73566b7fba055b7bd35aa531649585806f60fe824e73ac4fbf54eaff9e"
         },
         "close/witness.bin": {
-          "bytes": 5137040,
-          "sha256": "7bf9d2078b24cc80c4a46e8fac7953931f2dca27a20a50ecc7005bf43da43e17"
+          "bytes": 5132576,
+          "sha256": "31ab2dfa93da534e84eaf8a5b07109aaae963935aae2f77deb115562839a7330"
         }
       }
     },
@@ -213,20 +188,20 @@
       "command": "lake exe pgl-memory-run step micro 47 DIR 1",
       "files": {
         "step/ccs.bin": {
-          "bytes": 441186512,
-          "sha256": "9a4711af5bf276fab5d4846d94e119d8a193c3a2d82df2ee25121d6a4c8922a5"
+          "bytes": 441024848,
+          "sha256": "5f26144b9c8b50826a1ff933a96086f9004e11c7b00f51193b165796d3f71069"
         },
         "step/next.bin": {
           "bytes": 1088,
-          "sha256": "3eb7633e6245c4a36da70e434419818136f4c6184a18b82963f6547a554f984d"
+          "sha256": "92fae0eeb7ee0f545912713d32cafd28232109652d2f8d0a0779b86cb1a35b94"
         },
         "step/step_micro.json": {
           "bytes": 2310,
-          "sha256": "a268287435552f450269563ea0fedaee8a28e9d9e6f91430a5addca0f42c7968"
+          "sha256": "b15d4f9431e26b5660a9d96064d612a1ea001141f0fdddd2c7c9349765c19a8a"
         },
         "step/witness.bin": {
-          "bytes": 13525568,
-          "sha256": "db849636aea4df01cfd06c90e6018368990765c255ef75a140717b6f4c09007b"
+          "bytes": 13516640,
+          "sha256": "3d722c11feca4fdb807f8c272c69f32ffdf50f63afaae36decdfaf556579e582"
         }
       }
     },
@@ -238,45 +213,20 @@
       "command": "lake exe pgl-memory-run close small 47 DIR",
       "files": {
         "close/ccs.bin": {
-          "bytes": 578656112,
-          "sha256": "34640bcb9096842ec9a618a62537619987d07ff50cc53311dcf51b7cc7d06ea4"
+          "bytes": 578575400,
+          "sha256": "fc8015dffa955e80962dd4012fd878187e9ac62873adc064882099f8f0769571"
         },
         "close/close_small.json": {
           "bytes": 1654,
-          "sha256": "f618d24bbea32df384b97e4552e9d640e085eb4c5cef32bb72271a143873ea55"
+          "sha256": "8e4b011c9ad5ef883703703822cef8e27193324ce7adddf20d82ddbc683c8f8d"
         },
         "close/next.bin": {
           "bytes": 1088,
-          "sha256": "a1b692086f4f5a0814087b93033ddbfc6304a791f18afda782c3f50705fd9c4d"
+          "sha256": "cef83094c543df1d19e543d57cf87d3bb9eff14d1d7aea9db7feebaf4ad3bc7c"
         },
         "close/witness.bin": {
-          "bytes": 19803088,
-          "sha256": "02b294bc20feeb875d32bc6edd0f02fa5c4df9e973ba0b218d2b708761a17ef7"
-        }
-      }
-    },
-    {
-      "name": "small-segment-close",
-      "run": "segment-close",
-      "geometry": "small",
-      "width": 47,
-      "command": "lake exe pgl-memory-run segment-close small 47 DIR",
-      "files": {
-        "segment_close/ccs.bin": {
-          "bytes": 739334240,
-          "sha256": "d67c6f2de6adde615f3c4aefdcb54ea188b6c8d763432d51755805487a9e0063"
-        },
-        "segment_close/next.bin": {
-          "bytes": 1088,
-          "sha256": "969b14cf0fe48cc890485157327f8cbc396b2cae31c5a0e44d3b180e7876aed7"
-        },
-        "segment_close/segment_close_small.json": {
-          "bytes": 1801,
-          "sha256": "2ad7c3f3d8ed454600a3211e1abcd609092d8fa63a940ba5056368040c96ad29"
-        },
-        "segment_close/witness.bin": {
-          "bytes": 27156816,
-          "sha256": "fcf4e3a9132e5639da918dee1838840901ecfeef32019073ad8035de678315ae"
+          "bytes": 19798624,
+          "sha256": "be779990a60e64a7575ec3b845f2162dca72a6e4ecdeab36d0b74999a702b430"
         }
       }
     },
@@ -289,20 +239,20 @@
       "command": "lake exe pgl-memory-run step small 47 DIR 1",
       "files": {
         "step/ccs.bin": {
-          "bytes": 286120760,
-          "sha256": "0bfc3140ce72cb9ac0ae55ff71afa58cae783574a5756db2a636aecf34038181"
+          "bytes": 285959096,
+          "sha256": "f55c0f135d8e071699e82c23dae9e841f0fbe0ffbb2f424db3434bc45f704765"
         },
         "step/next.bin": {
           "bytes": 1088,
-          "sha256": "bbdd26a54c9e8049a0a17fec1495f057e1c38f2660132b2639a1fbb6df1cb44e"
+          "sha256": "00360c2b10f1a5b009f0f6158be854bdac2f690b8aee65e78eade0e68161e540"
         },
         "step/step_small.json": {
           "bytes": 2309,
-          "sha256": "aa64a91ac61945d5dcc73c7d27d37e471f38fdeae29a389efdbf4c73a34de6e0"
+          "sha256": "9d9c25d108e5b0d5680896a5670abbaf6ccb043cf7b0c5c9f77a377c0edd4c10"
         },
         "step/witness.bin": {
-          "bytes": 8793952,
-          "sha256": "d7fe8dc6b2f44474e69e26bd6e1a998eb61f7131a1f71543d753c9f8a052502e"
+          "bytes": 8785024,
+          "sha256": "2fdd7cb7a6c05ecbfd1d7274f6e43ac4c6eebbad17dfc01f8c980ad045c65df9"
         }
       }
     }

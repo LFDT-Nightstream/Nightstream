@@ -29,8 +29,7 @@ structure Scan where
   final : List (List ScanSlot)
 
 /-- The memory carry of a run. `proposed` is the proposal `(ops root, FS root)`, and `seenOps` is
-the ops chain digest. `segment` and `opening` are the index and the root that the run's challenge
-input reads, which the steps keep (DR-038, Route A). -/
+the ops chain digest. -/
 structure Carry (E Digest : Type) where
   idx : ℕ
   ts : ℕ
@@ -39,8 +38,6 @@ structure Carry (E Digest : Type) where
   write : E
   proposed : Digest × Digest
   seenOps : Digest
-  segment : ℕ
-  opening : Digest
 
 /-- The public statement of a run. -/
 structure Statement (σ Digest : Type) where
@@ -96,10 +93,10 @@ variable {E Digest σ : Type} [CommRing E]
 def etaInput (ctx : Context E Digest) (proposal : Digest × Digest) : EtaInput Digest :=
   ⟨ctx.planDigest, 0, proposal.1, ctx.initRoot, proposal.2⟩
 
-/-- The carry after the open: the challenge of the proposal, empty products, the ops chain at its
-header, and the challenge input's index `0` and root `D_init`. -/
+/-- The carry after the open: the challenge of the proposal, empty products, and the ops chain at
+its header. -/
 def openCarry (ctx : Context E Digest) (proposal : Digest × Digest) : Carry E Digest :=
-  ⟨0, 0, ctx.eta 0 (etaInput ctx proposal), 1, 1, proposal, ctx.setup.header .ops, 0, ctx.initRoot⟩
+  ⟨0, 0, ctx.eta 0 (etaInput ctx proposal), 1, 1, proposal, ctx.setup.header .ops⟩
 
 /-- The carry after one step: the ops chain link, rows O8 and O9, the timestamp, and the index. -/
 def advance (s : VerifierSetup E Digest) (c : Carry E Digest) (ops : List OpSlot) :

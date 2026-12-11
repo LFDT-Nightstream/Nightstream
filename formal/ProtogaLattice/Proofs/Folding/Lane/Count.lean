@@ -46,107 +46,6 @@ variable {q : ℕ} {R : Type*} [CommRing R] [Algebra (ZMod q) R] {D : ℕ} (cr :
   (lay : Layout q ℓz m D) (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool)) [Fact q.Prime]
 
 open Classical in
-/-- DR-015's `γ`-batched sum-check, counted on fixed coefficients. Let
-`∑_x Q_γ(x) − c_γ = a_0 + γ a_1 + γ² a_2` for every `γ`, with some `a_i ≠ 0`, and let every `Q_γ`
-have degree at most `D_i` in variable `i`. Then the sum-check of `Q_γ` for the claim `c_γ` passes on
-at most `2 |S|^ℓ + |S| (∑_i D_i) |S|^{ℓ−1}` of the pairs `(γ, r') ∈ S × S^ℓ`. -/
-theorem batch_sumcheck_count (S : Finset E) {ℓ : ℕ} {Dg : Fin ℓ → ℕ}
-    {Q : E → MvPolynomial (Fin ℓ) E} (hQ : ∀ γ i, (Q γ).degreeOf i ≤ Dg i) {c : E → E}
-    {a : Fin 3 → E} (hsum : ∀ γ, cubeSum (Q γ) - c γ = ∑ i : Fin 3, γ ^ (i : ℕ) * a i)
-    {i₀ : Fin 3} (ha : a i₀ ≠ 0) (sc : E → SumcheckProver E ℓ) :
-    ∑ γ ∈ S, #{r ∈ piFinset (fun _ : Fin ℓ => S) | SumcheckPassesAt Dg (Q γ) (c γ) (sc γ) r} ≤
-      2 * #S ^ ℓ + #S * ((∑ i, Dg i) * #S ^ (ℓ - 1)) := by
-  refine (sum_le_card_filter_mul_add S (fun γ => ∑ i : Fin 3, γ ^ (i : ℕ) * a i = 0) _
-    (M := #S ^ ℓ) (m := (∑ i, Dg i) * #S ^ (ℓ - 1))
-    (fun γ _ _ => (card_filter_le _ _).trans (by simp)) fun γ _ hγ0 => ?_).trans
-    (Nat.add_le_add_right (Nat.mul_le_mul_right _ (card_batch_zeros_le (k := 3) S ha)) _)
-  refine le_trans (card_le_card fun r hr => ?_) (sumcheck_count_at (sampling_field S) (hQ γ)
-    (c := c γ) (fun h0 => hγ0 ?_) (sc γ))
-  · rw [mem_filter] at hr ⊢
-    exact hr
-  · rw [← hsum γ, h0, sub_self]
-
-open Classical in
-/-- The CCS and the accumulator's equation, counted. If the decoding of `w̄_1` with `z_P = x` fails
-the CCS or `∑_i ω_i X_i(u, w̄_0) ≠ c_0`, then `A_1(α) = ∑_y eq(α, y) F(y)` and the accumulator's
-zero-check `A_2(β_lo)` both vanish on at most `(ℓ + ℓ₀) |S|^{ℓ+ℓ₀−1}` of the pairs `(α, β_lo)`. -/
-theorem lane_ccsAcc_count (hDM : D ≤ M) (S : Finset E) (cs : FieldCCS (ZMod q) (ℓ₀ + ℓ₁) ℓz s)
-    (P : Finset (Fin ℓz → Bool)) (x : (Fin ℓz → Bool) → ZMod q)
-    (L : AccLin R E (ℓ₀ + ℓ₁) ((s + 1) * ν)) {w0 w1 : Fin m → R}
-    (hv : ¬ (cs.Sat (pubSubst P x (decodeLane cr lay w1)) ∧
-      ∑ i : Fin ((s + 1) * ν), L.ω i * laneVal bE rt pos lay (cs.priv P) L.r i L.u w0 = L.c0)) :
-    #{ab ∈ piFinset (fun _ : Fin (ℓ₀ + ℓ₁) => S) ×ˢ piFinset (fun _ : Fin ℓ₀ => S) |
-        ∑ y, eqVal ab.1 (cube y) * algebraMap (ZMod q) E (laneCCS cr lay cs P x w1 y) = 0 ∧
-        ∑ y, eqVal ab.2 (cube y) * algebraMap (ZMod q) E ((cr.rep
-          (laneAccZ bE rt pos lay (cs.priv P) L.r L.ω L.c0 L.u w0)).coeff (idx y)) = 0} * #S ≤
-      (ℓ₀ + ℓ₁ + ℓ₀) * #S ^ (ℓ₀ + ℓ₁ + ℓ₀) := by
-  set A := piFinset fun _ : Fin (ℓ₀ + ℓ₁) => S
-  set B := piFinset fun _ : Fin ℓ₀ => S
-  have hA : #A = #S ^ (ℓ₀ + ℓ₁) := by simp [A]
-  have hB : #B = #S ^ ℓ₀ := by simp [B]
-  set Z := laneAccZ bE rt pos lay (cs.priv P) L.r L.ω L.c0 L.u w0
-  set A1 : (Fin (ℓ₀ + ℓ₁) → E) → E := fun α =>
-    ∑ y, eqVal α (cube y) * algebraMap (ZMod q) E (laneCCS cr lay cs P x w1 y)
-  set A2 : (Fin ℓ₀ → E) → E := fun βlo =>
-    ∑ y, eqVal βlo (cube y) * algebraMap (ZMod q) E ((cr.rep Z).coeff (idx y))
-  by_cases hsat : cs.Sat (pubSubst P x (decodeLane cr lay w1))
-  · have hZ : Z ≠ 0 := fun h0 => hv ⟨hsat, sub_eq_zero.mp h0⟩
-    have hrep : cr.rep Z ≠ 0 := fun h0 => hZ (cr.injective (h0.trans (map_zero cr.rep).symm))
-    obtain ⟨k, hk⟩ : ∃ k, (cr.rep Z).coeff k ≠ 0 := by
-      by_contra hk
-      push Not at hk
-      exact hrep (AddMonoidAlgebra.ext <| Finsupp.ext fun k => by rw [hk k, Polynomial.coeff_zero])
-    have hkD : k < D := by
-      by_contra hkD
-      exact hk (Polynomial.coeff_eq_zero_of_natDegree_lt ((cr.natDegree_lt _).trans_le
-        (not_lt.mp hkD)))
-    have hy₀ : algebraMap (ZMod q) E ((cr.rep Z).coeff (idx (idx.symm ⟨k, hkD.trans_le hDM⟩)))
-        ≠ 0 := by
-      rw [Equiv.apply_symm_apply]
-      exact (map_ne_zero_iff _ (algebraMap (ZMod q) E).injective).mpr hk
-    have hsub : {ab ∈ A ×ˢ B | A1 ab.1 = 0 ∧ A2 ab.2 = 0} ⊆ A ×ˢ {βlo ∈ B | A2 βlo = 0} := fun ab hab => by
-      rw [mem_filter, mem_product] at hab
-      rw [mem_product, mem_filter]
-      exact ⟨hab.1.1, hab.1.2, hab.2.2⟩
-    have hzc := mul_le_mul_pow_of_le_pred (s := #S) (card_zeroCheck_zeros_le S
-      (h := fun y => algebraMap (ZMod q) E ((cr.rep Z).coeff (idx y)))
-      (x₀ := idx.symm ⟨k, hkD.trans_le hDM⟩) hy₀)
-    calc #{ab ∈ A ×ˢ B | A1 ab.1 = 0 ∧ A2 ab.2 = 0} * #S
-        ≤ #(A ×ˢ {βlo ∈ B | A2 βlo = 0}) * #S := Nat.mul_le_mul_right _ (card_le_card hsub)
-      _ = #S ^ (ℓ₀ + ℓ₁) * (#{βlo ∈ B | A2 βlo = 0} * #S) := by
-          rw [card_product, hA]
-          ring
-      _ ≤ #S ^ (ℓ₀ + ℓ₁) * (ℓ₀ * #S ^ ℓ₀) := Nat.mul_le_mul_left _ hzc
-      _ ≤ (ℓ₀ + ℓ₁ + ℓ₀) * #S ^ (ℓ₀ + ℓ₁ + ℓ₀) := by
-          rw [pow_add #S (ℓ₀ + ℓ₁) ℓ₀]
-          calc #S ^ (ℓ₀ + ℓ₁) * (ℓ₀ * #S ^ ℓ₀) = ℓ₀ * (#S ^ (ℓ₀ + ℓ₁) * #S ^ ℓ₀) := by ring
-            _ ≤ (ℓ₀ + ℓ₁ + ℓ₀) * (#S ^ (ℓ₀ + ℓ₁) * #S ^ ℓ₀) :=
-                Nat.mul_le_mul_right _ (by omega)
-  · have hinst : ¬ (cs.inst P x).Sat (decodeLane cr lay w1) := fun h =>
-      hsat ((cs.inst_sat_iff P x (decodeLane_zero cr lay w1)).mp h)
-    obtain ⟨y₀, hy₀⟩ : ∃ y, (cs.inst P x).rowVal (decodeLane cr lay w1) y ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hinst h
-    have hsub : {ab ∈ A ×ˢ B | A1 ab.1 = 0 ∧ A2 ab.2 = 0} ⊆ {α ∈ A | A1 α = 0} ×ˢ B :=
-      fun ab hab => by
-        rw [mem_filter, mem_product] at hab
-        rw [mem_product, mem_filter]
-        exact ⟨⟨hab.1.1, hab.2.1⟩, hab.1.2⟩
-    have hzc := mul_le_mul_pow_of_le_pred (s := #S) (card_zeroCheck_zeros_le S
-      (h := fun y => algebraMap (ZMod q) E (laneCCS cr lay cs P x w1 y)) (x₀ := y₀)
-      ((map_ne_zero_iff _ (algebraMap (ZMod q) E).injective).mpr hy₀))
-    calc #{ab ∈ A ×ˢ B | A1 ab.1 = 0 ∧ A2 ab.2 = 0} * #S
-        ≤ #({α ∈ A | A1 α = 0} ×ˢ B) * #S := Nat.mul_le_mul_right _ (card_le_card hsub)
-      _ = #{α ∈ A | A1 α = 0} * #S * #S ^ ℓ₀ := by
-          rw [card_product, hB]
-          ring
-      _ ≤ (ℓ₀ + ℓ₁) * #S ^ (ℓ₀ + ℓ₁) * #S ^ ℓ₀ := Nat.mul_le_mul_right _ hzc
-      _ ≤ (ℓ₀ + ℓ₁ + ℓ₀) * #S ^ (ℓ₀ + ℓ₁ + ℓ₀) := by
-          rw [pow_add #S (ℓ₀ + ℓ₁) ℓ₀, ← mul_assoc]
-          exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by omega))
-
-open Classical in
 /-- The sum-check of `Q` on fixed openings, counted. If `LaneValid` fails for `(w̄_0, w̄_1)`, the
 sum-check of `laneQ` passes for the claim `γ² v_acc` on at most `laneUnits · |S|^{2ℓ+ℓ₀}` of the
 `|S|^{2ℓ+ℓ₀+1}` paths `(α, β_lo, γ, r')`. -/
@@ -196,16 +95,23 @@ theorem lane_countQ {b : ℕ} (hb : 1 ≤ b) (hDM : D ≤ M) (S : Finset E)
       push Not at hc
       exact hbad ⟨hc 0, hc 1, hc 2⟩
     obtain ⟨i₀, hi₀⟩ := hc
-    refine batch_sumcheck_count S
-      (Q := fun γ => laneQ cr ctw idx bE rt pos lay b cs P x L α βlo γ w0 w1)
-      (c := fun γ => γ ^ 2 * vAccL cr ctw idx βlo L.c0)
-      (fun γ => degreeOf_laneQ_le cr ctw idx bE rt pos lay hb cs P x L α βlo γ w0 w1)
-      (fun γ => ?_) hi₀ (sc α βlo)
-    rw [cubeSum_laneQ]
-    simp only [Fin.sum_univ_three, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-      Matrix.tail_cons, one_mul, A0, A1]
-    linear_combination γ ^ 2 * hA2 βlo
+    have hγ := card_batch_zeros_le (k := 3) S hi₀
+    refine (sum_le_card_filter_mul_add S
+      (fun γ => ∑ i : Fin 3, γ ^ (i : ℕ) * (![A0 α, A1 α, A2 βlo] : Fin 3 → E) i = 0) _
+      (M := #S ^ (ℓ₀ + ℓ₁))
+      (m := (∑ i, laneDeg (ℓ₀ + ℓ₁) b cs.degree i) * #S ^ (ℓ₀ + ℓ₁ - 1))
+      (fun γ _ _ => (card_filter_le _ _).trans hA.le) fun γ _ hγ0 => ?_).trans
+      (Nat.add_le_add_right (Nat.mul_le_mul_right _ hγ) _)
+    refine le_trans (card_le_card fun r hr => ?_) (sumcheck_count_at (sampling_field S)
+      (degreeOf_laneQ_le cr ctw idx bE rt pos lay hb cs P x L α βlo γ w0 w1)
+      (c := γ ^ 2 * vAccL cr ctw idx βlo L.c0) (fun h0 => hγ0 ?_) (sc α βlo γ))
+    · rw [mem_filter] at hr ⊢
+      exact hr
+    · rw [cubeSum_laneQ] at h0
+      simp only [Fin.sum_univ_three, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero,
+        pow_one, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+        Matrix.head_cons, Matrix.tail_cons, one_mul, A0, A1]
+      linear_combination -h0 - γ ^ 2 * hA2 βlo
   have hbadle : ∀ ab ∈ A ×ˢ B, Bad ab → g ab ≤ #S * #S ^ (ℓ₀ + ℓ₁) := fun ab _ _ =>
     (sum_le_sum fun γ _ => (card_filter_le _ _).trans hA.le).trans (by rw [sum_const, smul_eq_mul])
   have hfresh : ∀ {f : (Fin (ℓ₀ + ℓ₁) → Bool) → E} {y₀ : Fin (ℓ₀ + ℓ₁) → Bool}, f y₀ ≠ 0 →
@@ -230,10 +136,47 @@ theorem lane_countQ {b : ℕ} (hb : 1 ≤ b) (hDM : D ≤ M) (S : Finset E)
           exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by omega))
   have hbadcount : #{ab ∈ A ×ˢ B | Bad ab} * #S ≤ (ℓ₀ + ℓ₁ + ℓ₀) * #S ^ (ℓ₀ + ℓ₁ + ℓ₀) := by
     by_cases hNC : ∀ y, freshNC cr idx pos b w1 y = 0
-    · refine (Nat.mul_le_mul_right _ (card_le_card fun ab hab => ?_)).trans
-        (lane_ccsAcc_count cr idx bE rt pos lay hDM S cs P x L fun h => hv ⟨hNC, h.1, h.2⟩)
-      rw [mem_filter] at hab ⊢
-      exact ⟨hab.1, hab.2.2.1, hab.2.2.2⟩
+    · by_cases hsat : cs.Sat (pubSubst P x (decodeLane cr lay w1))
+      · have hZ : Z ≠ 0 := fun h0 => hv ⟨hNC, hsat, sub_eq_zero.mp h0⟩
+        have hrep : cr.rep Z ≠ 0 := fun h0 => hZ (cr.injective (h0.trans (map_zero cr.rep).symm))
+        obtain ⟨k, hk⟩ : ∃ k, (cr.rep Z).coeff k ≠ 0 := by
+          by_contra hk
+          push Not at hk
+          exact hrep (AddMonoidAlgebra.ext <| Finsupp.ext fun k => by rw [hk k, Polynomial.coeff_zero])
+        have hkD : k < D := by
+          by_contra hkD
+          exact hk (Polynomial.coeff_eq_zero_of_natDegree_lt ((cr.natDegree_lt _).trans_le
+            (not_lt.mp hkD)))
+        have hy₀ : algebraMap (ZMod q) E ((cr.rep Z).coeff (idx (idx.symm ⟨k, hkD.trans_le hDM⟩)))
+            ≠ 0 := by
+          rw [Equiv.apply_symm_apply]
+          exact (map_ne_zero_iff _ (algebraMap (ZMod q) E).injective).mpr hk
+        have hsub : {ab ∈ A ×ˢ B | Bad ab} ⊆ A ×ˢ {βlo ∈ B | A2 βlo = 0} := fun ab hab => by
+          rw [mem_filter, mem_product] at hab
+          rw [mem_product, mem_filter]
+          exact ⟨hab.1.1, hab.1.2, hab.2.2.2⟩
+        have hzc := mul_le_mul_pow_of_le_pred (s := #S) (card_zeroCheck_zeros_le S
+          (h := fun y => algebraMap (ZMod q) E ((cr.rep Z).coeff (idx y)))
+          (x₀ := idx.symm ⟨k, hkD.trans_le hDM⟩) hy₀)
+        calc #{ab ∈ A ×ˢ B | Bad ab} * #S
+            ≤ #(A ×ˢ {βlo ∈ B | A2 βlo = 0}) * #S := Nat.mul_le_mul_right _ (card_le_card hsub)
+          _ = #S ^ (ℓ₀ + ℓ₁) * (#{βlo ∈ B | A2 βlo = 0} * #S) := by
+              rw [card_product, hA]
+              ring
+          _ ≤ #S ^ (ℓ₀ + ℓ₁) * (ℓ₀ * #S ^ ℓ₀) := Nat.mul_le_mul_left _ hzc
+          _ ≤ (ℓ₀ + ℓ₁ + ℓ₀) * #S ^ (ℓ₀ + ℓ₁ + ℓ₀) := by
+              rw [pow_add #S (ℓ₀ + ℓ₁) ℓ₀]
+              calc #S ^ (ℓ₀ + ℓ₁) * (ℓ₀ * #S ^ ℓ₀) = ℓ₀ * (#S ^ (ℓ₀ + ℓ₁) * #S ^ ℓ₀) := by ring
+                _ ≤ (ℓ₀ + ℓ₁ + ℓ₀) * (#S ^ (ℓ₀ + ℓ₁) * #S ^ ℓ₀) :=
+                    Nat.mul_le_mul_right _ (by omega)
+      · have hinst : ¬ (cs.inst P x).Sat (decodeLane cr lay w1) := fun h =>
+          hsat ((cs.inst_sat_iff P x (decodeLane_zero cr lay w1)).mp h)
+        obtain ⟨y₀, hy₀⟩ : ∃ y, (cs.inst P x).rowVal (decodeLane cr lay w1) y ≠ 0 := by
+          by_contra h
+          push Not at h
+          exact hinst h
+        exact hfresh (f := fun y => algebraMap (ZMod q) E (laneCCS cr lay cs P x w1 y)) (y₀ := y₀)
+          ((map_ne_zero_iff _ (algebraMap (ZMod q) E).injective).mpr hy₀) fun ab hab => hab.2.1
     · obtain ⟨y₀, hy₀⟩ := not_forall.mp hNC
       exact hfresh (f := fun y => algebraMap (ZMod q) E (freshNC cr idx pos b w1 y)) (y₀ := y₀)
         ((map_ne_zero_iff _ (algebraMap (ZMod q) E).injective).mpr hy₀) fun ab hab => hab.1

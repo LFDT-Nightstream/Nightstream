@@ -9,9 +9,9 @@ Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 1.
   running products, the input and output timestamps, the challenge and the start products.
 * `RunHonest.opRows`: the operation rows of the honest witness (`RunHonest.witness_opRows`) hold on
   its step words.
-* `RunApp.complete`: a call that `WholeRun.invoke` accepts from a carry whose index and segment are
-  below `q`, with one application step on its ports, has step words that satisfy `RunApp.valid` on
-  the input state digest, whose next state is the output state digest, and which read as the call.
+* `RunApp.complete`: a call that `WholeRun.invoke` accepts from a carry whose index is below `q`,
+  with one application step on its ports, has step words that satisfy `RunApp.valid` on the input
+  state digest, whose next state is the output state digest, and which read as the call.
 -/
 
 namespace ProtogaLattice.Exec.Memory.StepWitness
@@ -100,50 +100,48 @@ local notation "W" => witness p c call s next priv
 local notation "D" =>
   RunApp.decode p app (StepWitness.runWords (witness p c call s next priv))
 
-theorem cIn_val {k : ℕ} (kept : RunWords.CarryKept k) :
-    (D).cIn k = stepCarry c ⟨k, by unfold RunWords.CarryKept at kept; omega⟩ :=
+theorem cIn_val {k : ℕ} (kept : 1 ≤ k ∧ k < 12 ∨ 18 ≤ k ∧ k < 30) :
+    (D).cIn k = stepCarry c ⟨k, by omega⟩ :=
   (decode_cIn (W) kept).trans (StepWitness.cIn_eq _ _)
 
-theorem cOut_val {k : ℕ} (kept : RunWords.CarryKept k) :
-    (D).cOut k = stepCarry (stepped p c call) ⟨k, by unfold RunWords.CarryKept at kept; omega⟩ :=
+theorem cOut_val {k : ℕ} (kept : 1 ≤ k ∧ k < 12 ∨ 18 ≤ k ∧ k < 30) :
+    (D).cOut k = stepCarry (stepped p c call) ⟨k, by omega⟩ :=
   (decode_cOut (W) kept).trans (StepWitness.cOut_eq _ _)
 
 theorem isOpen_val : (D).isOpen = bitWord (decide (c.idx = 0)) := decode_isOpen (W)
 
-theorem startProduct_val {k : ℕ} (kept : RunWords.CarryKept k) :
+theorem startProduct_val {k : ℕ} (kept : 1 ≤ k ∧ k < 12 ∨ 18 ≤ k ∧ k < 30) :
     (D).startProduct k =
       bitWord (decide (c.idx = 0)) + (1 - bitWord (decide (c.idx = 0))) *
-        stepCarry c ⟨k, by unfold RunWords.CarryKept at kept; omega⟩ := by
+        stepCarry c ⟨k, by omega⟩ := by
   rw [StepWitness.startProduct, isOpen_val, cIn_val s next priv kept]
 
 theorem eta_val (copy : Fin 3) : (D).eta copy = (opened p c call).eta copy := by
   show (D).cOut (3 + copy.val) = _
-  rw [cOut_val s next priv (by unfold RunWords.CarryKept; omega)]
+  rw [cOut_val s next priv (by omega)]
   exact stepCarry_eta _ copy
 
 /-- The step's start products are the honest witness's. -/
 theorem start_agree : ∀ pair < 2, ∀ copy < 3,
     (D).startProduct (6 + 3 * pair + copy) = (W).startProduct (6 + 3 * pair + copy) := by
   intro pair hp copy hc
-  rw [StepWitness.startProduct, StepWitness.startProduct, decode_isOpen, decode_cIn (W) (by unfold RunWords.CarryKept; omega)]
+  rw [StepWitness.startProduct, StepWitness.startProduct, decode_isOpen, decode_cIn (W) (by omega)]
 
 /-- The operation rows hold on the step's words. -/
 theorem opRows (valid : p.FieldValid) (rows : OpsRows p c.ts call.ops) : (D).OpRows :=
   (witness_opRows s next priv valid rows).of_agree (decode_ops (W)) (decode_tsBits (W))
-    (decode_opsProducts (W)) (decode_cIn (W) (by unfold RunWords.CarryKept; omega)) (decode_cOut (W) (by unfold RunWords.CarryKept; omega))
-    (fun copy => decode_cOut (W) (by unfold RunWords.CarryKept; omega)) (start_agree s next priv)
+    (decode_opsProducts (W)) (decode_cIn (W) (by omega)) (decode_cOut (W) (by omega))
+    (fun copy => decode_cOut (W) (by omega)) (start_agree s next priv)
 
 theorem natWord_ne_zero {k : ℕ} (small : k < fieldModulus) (positive : k ≠ 0) : natWord k ≠ 0 :=
   fun zero => positive (natWord_injective small (lt_of_le_of_lt (Nat.zero_le k) small)
     (zero.trans natWord_zero.symm))
 
-set_option maxRecDepth 2000 in
 theorem runIn_val : RunView.runIn (D) = runVector c := by
   rw [decode_runIn]
   funext i
   fin_cases i <;> rfl
 
-set_option maxRecDepth 2000 in
 theorem runOut_val : RunView.runOut (D) = runVector (stepped p c call) := by
   rw [decode_runOut]
   funext i
@@ -163,20 +161,20 @@ theorem polyRows (valid : p.FieldValid) (idx : c.idx < fieldModulus)
     (rows : OpsRows p c.ts call.ops) : (D).RunPolyRows :=
   { opRows s next priv valid rows with
     openZero := by
-      rw [cIn_val s next priv (by unfold RunWords.CarryKept; omega), isOpen_val]
+      rw [cIn_val s next priv (by omega), isOpen_val]
       show natWord c.idx * bitWord (decide (c.idx = 0)) = 0
       by_cases zero : c.idx = 0
       · simp [zero, natWord_zero]
       · simp [zero, bitWord]
     openTest := by
-      rw [cIn_val s next priv (by unfold RunWords.CarryKept; omega), isOpen_val, decode_openInverse]
+      rw [cIn_val s next priv (by omega), isOpen_val, decode_openInverse]
       show natWord c.idx * fieldInverse (natWord c.idx) = 1 - bitWord (decide (c.idx = 0))
       by_cases zero : c.idx = 0
       · simp [zero, natWord_zero, bitWord]
       · rw [mul_fieldInverse (natWord_ne_zero idx zero)]
         simp [zero, bitWord]
     seenPrev := fun i => by
-      rw [decode_seenPrev (W) i.isLt, isOpen_val, cIn_val s next priv (by unfold RunWords.CarryKept; omega)]
+      rw [decode_seenPrev (W) i.isLt, isOpen_val, cIn_val s next priv (by omega)]
       show stepCarry (opened p c call) ⟨26 + i.val, by omega⟩ = _
       rw [stepCarry_seenOps, stepCarry_seenOps]
       by_cases zero : c.idx = 0
@@ -192,8 +190,8 @@ theorem polyRows (valid : p.FieldValid) (idx : c.idx < fieldModulus)
         show (opened p c call).seenOps i = c.seenOps i
         rw [opened_continue zero]
     proposed := fun i => by
-      rw [cOut_val s next priv (by unfold RunWords.CarryKept; omega), isOpen_val, decode_proposal,
-        cIn_val s next priv (by unfold RunWords.CarryKept; omega), stepCarry_proposed, stepCarry_proposed]
+      rw [cOut_val s next priv (by omega), isOpen_val, decode_proposal,
+        cIn_val s next priv (by omega), stepCarry_proposed, stepCarry_proposed]
       show (if h : i.val < 4 then (opened p c call).proposed.1 ⟨i.val, h⟩
           else (opened p c call).proposed.2 ⟨i.val - 4, by omega⟩) =
         bitWord (decide (c.idx = 0)) * (if h : i.val < 4 then call.proposal.1 ⟨i.val, h⟩
@@ -209,7 +207,7 @@ theorem polyRows (valid : p.FieldValid) (idx : c.idx < fieldModulus)
         rw [continues, sub_zero, one_mul, zero_mul, zero_add, opened_continue zero]
     eta := fun i => by
       show (D).eta i = _
-      rw [eta_val, isOpen_val, decode_etaFresh, cIn_val s next priv (by unfold RunWords.CarryKept; omega),
+      rw [eta_val, isOpen_val, decode_etaFresh, cIn_val s next priv (by omega),
         stepCarry_eta]
       by_cases zero : c.idx = 0
       · have opens : bitWord (decide (c.idx = 0)) = 1 := by simp [zero, bitWord]
@@ -220,7 +218,7 @@ theorem polyRows (valid : p.FieldValid) (idx : c.idx < fieldModulus)
       · have continues : bitWord (decide (c.idx = 0)) = 0 := by simp [zero, bitWord]
         rw [continues, sub_zero, one_mul, zero_mul, zero_add, opened_continue zero]
     idxOut := by
-      rw [cOut_val s next priv (by unfold RunWords.CarryKept; omega), cIn_val s next priv (by unfold RunWords.CarryKept; omega)]
+      rw [cOut_val s next priv (by omega), cIn_val s next priv (by omega)]
       show natWord (stepped p c call).idx = natWord c.idx + 1
       rw [stepped_idx, natWord_add, natWord_one]
     productsOut := fun copy => by
@@ -229,20 +227,11 @@ theorem polyRows (valid : p.FieldValid) (idx : c.idx < fieldModulus)
         copy.isLt p.bOps
       obtain ⟨read, write⟩ := productsOut_row s next priv rows copy
       rw [after 0 (by decide), after 1 (by decide), ← read, ← write]
-      exact ⟨decode_cOut (W) (by unfold RunWords.CarryKept; omega),
-        decode_cOut (W) (by unfold RunWords.CarryKept; omega)⟩
-    segmentOut := by
-      rw [cOut_val s next priv (by unfold RunWords.CarryKept; omega),
-        cIn_val s next priv (by unfold RunWords.CarryKept; omega), stepCarry_segment,
-        stepCarry_segment, stepped_segment]
-    openingOut := fun i => by
-      rw [cOut_val s next priv (by unfold RunWords.CarryKept; omega),
-        cIn_val s next priv (by unfold RunWords.CarryKept; omega), stepCarry_opening,
-        stepCarry_opening, stepped_opening] }
+      exact ⟨decode_cOut (W) (by omega), decode_cOut (W) (by omega)⟩ }
 
 /-- Every check of the step holds on the honest step words, from the input state digest. -/
 theorem rowsHold (valid : p.FieldValid) (idx : c.idx < fieldModulus)
-    (segment : c.segment < fieldModulus) (rows : OpsRows p c.ts call.ops) :
+    (rows : OpsRows p c.ts call.ops) :
     (D).RunRowsHold (runStateWords (List.ofFn s) (List.ofFn (runVector c))) :=
   have lanes : (D).opsLaneBits = (opsLane p call.ops).map bitWord := by
     show (List.ofFn fun j => ((D).ops j).lane).flatten = _
@@ -256,24 +245,24 @@ theorem rowsHold (valid : p.FieldValid) (idx : c.idx < fieldModulus)
       have out : StepWitness.carryDigest (D).carryOut 26 = (stepped p c call).seenOps :=
         funext fun i => by
           show (D).cOut (26 + i) = _
-          rw [cOut_val s next priv (by unfold RunWords.CarryKept; omega)]
+          rw [cOut_val s next priv (by omega)]
           exact stepCarry_seenOps _ i
       have previous : (D).previousDigest 0 = (opened p c call).seenOps := funext fun i => by
         rw [StepWitness.previousDigest_zero, decode_seenPrev (W) i.isLt]
         exact stepCarry_seenOps _ i
       have index : ((D).cIn 1).val = (opened p c call).idx := by
-        rw [cIn_val s next priv (by unfold RunWords.CarryKept; omega), opened_idx]
+        rw [cIn_val s next priv (by omega), opened_idx]
         exact natWord_val idx
       rw [out, previous, index]
       rfl
     freshEta := by
-      have ts : ((D).cIn 0).val = c.segment := by
-        rw [cIn_val s next priv (by unfold RunWords.CarryKept; omega)]
-        exact natWord_val segment
-      have root : StepWitness.carryDigest (D).carryIn 38 = c.opening := funext fun i => by
-        show (D).cIn (38 + i) = _
-        rw [cIn_val s next priv (by unfold RunWords.CarryKept; omega)]
-        exact stepCarry_opening _ i
+      have ts : ((D).cIn 2).val = c.ts := by
+        rw [cIn_val s next priv (by omega)]
+        exact natWord_val small
+      have root : StepWitness.carryDigest (D).carryIn 22 = c.proposed.2 := funext fun i => by
+        show (D).cIn (22 + i) = _
+        rw [cIn_val s next priv (by omega)]
+        exact stepCarry_proposedFinal _ i
       have proposals := proposals_val (c := c) (call := call) (app := app) s next priv
       rw [ts, root, show (D).proposalDigest 0 = call.proposal.1 from congrArg Prod.fst proposals,
         show (D).proposalDigest 4 = call.proposal.2 from congrArg Prod.snd proposals]
@@ -295,12 +284,12 @@ theorem auxHonest : RunAuxHonest p app.toAppShape (RunApp.view p app (W).runWord
       StepWitness.wordAt_start (W) ⟨s'.val, by omega⟩ copy]
     show (W).startProduct (6 + 3 * s'.val + copy.val) = (D).startProduct (6 + 3 * s'.val + copy.val)
     rw [StepWitness.startProduct, StepWitness.startProduct, decode_isOpen,
-      decode_cIn (W) (by unfold RunWords.CarryKept; omega)],
+      decode_cIn (W) (by omega)],
   fun j => by
     rw [view_runWords (W) (RunWords.kept_gatedWt p _ j.isLt), StepWitness.wordAt_gatedWt]
     show (W).gatedWt j = (D).gatedWt j
     simp only [StepWitness.gatedWt, StepWitness.wt, StepWitness.cntBefore, StepWitness.pad,
-      decode_ops, decode_cIn (W) (k := 2) (by unfold RunWords.CarryKept; omega)]⟩
+      decode_ops, decode_cIn (W) (k := 2) (by omega)]⟩
 
 /-- The honest step words read as the call. -/
 theorem read_words (rows : OpsRows p c.ts call.ops) :
@@ -322,11 +311,11 @@ open Fin.CommRing
 variable {p : Geometry} {app : PortApp p}
 
 /-- Completeness of the whole-run step relation: a call that `WholeRun.invoke` accepts from a carry
-whose index and segment are below `q`, with one application step on its ports, has step words that satisfy the
+whose index is below `q`, with one application step on its ports, has step words that satisfy the
 step relation on the input state digest; the step function gives the digest of the next state and
 the output carry, and the words read as the call. -/
 theorem complete (valid : p.FieldValid) {c c' : RunCarry} (idx : c.idx < fieldModulus)
-    (segment : c.segment < fieldModulus) {s : app.State} {call : Call app.State Digest}
+    {s : app.State} {call : Call app.State Digest}
     (accepts : Protocols.Memory.WholeRun.invoke (setup p) c call = some c')
     (step : app.model.Step s call.toInvocation.ports call.next) :
     ∃ witness : List F, witness.length = RunWords.count p app.toAppShape ∧
@@ -345,7 +334,7 @@ theorem complete (valid : p.FieldValid) {c c' : RunCarry} (idx : c.idx < fieldMo
   obtain ⟨priv, appRows⟩ := app.complete valid _ step (fun j => slots.wellFormed _ j) decoded
   have read := RunHonest.read_words (app := app) s call.next priv rows
   refine ⟨(RunHonest.witness p c call s call.next priv).runWords, RunHonest.length_runWords _,
-    ⟨RunHonest.rowsHold s call.next priv valid idx segment rows, ?_, RunHonest.auxHonest s call.next priv⟩,
+    ⟨RunHonest.rowsHold s call.next priv valid idx rows, ?_, RunHonest.auxHonest s call.next priv⟩,
     ?_, read⟩
   · show ConstraintsHold (AppView.env ⟨_, _, _, _⟩) app.rows
     rw [RunHonest.decode_appIn, RunHonest.decode_appOut, RunHonest.decode_aux,

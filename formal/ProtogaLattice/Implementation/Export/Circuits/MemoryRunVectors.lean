@@ -2,7 +2,6 @@ import ProtogaLattice.Implementation.Export.Circuits.BlockPackage
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Next
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.CloseComplete
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.CloseSize
-import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.SegmentCloseSpans
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Size
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.FirstPlan
 import ProtogaLattice.Proofs.Nebula.Circuit.WholeRun.RunComplete
@@ -20,9 +19,8 @@ its prover's recipes and the forms of its next state. Neither block takes the pl
   honest run of the plan's program `loadi 5; store 0; load 0; halt` from the start carry, two step
   blocks and the close, whose claim holds the plan's `D_init`. `vectors/memory_run_check.py`
   compresses the binary files and checks them.
-* A named geometry's step block of `n` steps, close block or DR-038's segment close block
-  (`MemoryPackage.named`), with the free application of `width` state words, into `step/`, `close/`
-  or `segment_close/` of any directory and without a run.
+* A named geometry's step block of `n` steps or close block (`MemoryPackage.named`), with the free
+  application of `width` state words, into `step/` or `close/` of any directory and without a run.
 * A trace-selected WASM geometry (`MemoryPackage.automaticGeometry`), with the free application of
   `width` state words: its step block of one step into `step/` and its close block into `close/`,
   the cells compiled by `MemoryPackage.sparseBlockCells`.
@@ -47,12 +45,12 @@ The files:
   `MemoryApp.padCells`), in `cellWords`' encoding: each matrix's cell count, then each cell's row,
   column and value. Rust's joined attachment must give them cell for cell.
 * A named or automatic block writes `ccs.bin`, `witness.bin` and `next.bin`, with
-  `step_<name>.json` into `step/`, `close_<name>.json` into `close/` or `segment_close_<name>.json`
-  into `segment_close/`, since Rust loads a block's files by these names.
+  `step_<name>.json` into `step/` or `close_<name>.json` into `close/`, since Rust loads a block's
+  files by these names.
 
 Each block's JSON gives the runs of its own columns by span, those of Lean's spans of the block
-(`RunBlock.spans`, `CloseBlock.spans`, `SegmentClose.spans`), on which every `lane` column is a bit
-in every valid witness (`RunBlock.spans_fit`, `CloseBlock.spans_fit`, `SegmentClose.spans_fit`), so Rust reads the layout of the block's
+(`RunBlock.spans`, `CloseBlock.spans`), on which every `lane` column is a bit in every valid
+witness (`RunBlock.spans_fit`, `CloseBlock.spans_fit`), so Rust reads the layout of the block's
 columns from here and does not compute it.
 
 Like the other exporters, this module is untrusted glue, except where a theorem below says
@@ -101,14 +99,6 @@ example (p : Geometry) (app : PortApp p) (n : ℕ) :
 example (p : Geometry) (app : PortApp p) :
     blockOf (CloseWords.count p app.width) (closeOps p app) = CloseBlock.block p app := rfl
 
-/-- DR-038's segment close block's operations, from where its checks start. -/
-def segmentCloseOps (p : Geometry) (app : PortApp p) : List (Op Q) :=
-  (SegmentClose.program p app).main.ops (SegmentClose.checksStart p app)
-
-example (p : Geometry) (app : PortApp p) :
-    blockOf (SegmentWords.count p app.width) (segmentCloseOps p app) = SegmentClose.block p app :=
-  rfl
-
 /-- A block's package from its operations and the forms of `z_{i+1}`, its cells compiled by
 `compile`, once every batch's Poseidon2 is `v1`. -/
 def build (t0 : ℕ) (what : String) (B : Block Q 4) (os : List (Op Q)) (next : List (Lin Q))
@@ -143,15 +133,9 @@ def buildClose (t0 : ℕ) (p : Geometry) (app : PortApp p)
   build t0 "close block" (blockOf (CloseWords.count p app.width) (closeOps p app))
     (closeOps p app) (List.ofFn (CloseBlock.nextForms p app)) compile
 
-/-- The segment close block of `p` with `app`. -/
-def buildSegmentClose (t0 : ℕ) (p : Geometry) (app : PortApp p)
-    (compile : Block Q 4 → CellBlock Q := MemoryApp.blockCells) : IO (Option Built) :=
-  build t0 "segment close block" (blockOf (SegmentWords.count p app.width) (segmentCloseOps p app))
-    (segmentCloseOps p app) (List.ofFn (SegmentClose.nextForms p app)) compile
-
 /-- The step's word regions in order, each its name, first word and length (`RunWords`). -/
 def stepRegions (p : Geometry) (a : AppShape) : List (String × ℕ × ℕ) :=
-  [("carry_in", RunWords.carryIn 0, 28), ("carry_out", RunWords.carryOut 0, 28),
+  [("carry_in", RunWords.carryIn 0, 23), ("carry_out", RunWords.carryOut 0, 23),
     ("proposal", RunWords.proposal 0, 8), ("is_open", RunWords.isOpen, 1),
     ("open_inverse", RunWords.openInverse, 1), ("eta_fresh", RunWords.etaFresh 0, 3),
     ("seen_prev", RunWords.seenPrev 0, 4), ("ops", RunWords.op p 0 0, p.bOps * Words.opWords p),
@@ -162,16 +146,10 @@ def stepRegions (p : Geometry) (a : AppShape) : List (String × ℕ × ℕ) :=
 
 /-- The close's word regions in order (`CloseWords`). -/
 def closeRegions (p : Geometry) (width : ℕ) : List (String × ℕ × ℕ) :=
-  [("carry", 0, 28), ("initial", CloseWords.slot p 0 0, CloseWords.slots p * p.scanWidth),
+  [("carry", 0, 23), ("initial", CloseWords.slot p 0 0, CloseWords.slots p * p.scanWidth),
     ("final", CloseWords.slot p 1 0, CloseWords.slots p * p.scanWidth),
     ("products", CloseWords.product p 0 0, 6 * CloseWords.slots p),
     ("seen", CloseWords.seen p 0 0, 8 * p.n), ("app", CloseWords.app p 0, width)]
-
-/-- The segment close's word regions in order: the close's, then the handoff chain digests and the
-two step-count decompositions (`SegmentWords`). -/
-def segmentCloseRegions (p : Geometry) (width : ℕ) : List (String × ℕ × ℕ) :=
-  closeRegions p width ++ [("handoff", SegmentWords.handoff p width 0 0, 4 * p.n),
-    ("idx_low", SegmentWords.low p width 0, p.wTs), ("idx_high", SegmentWords.high p width 0, p.wTs)]
 
 /-- The runs of a block's own columns by span, each its span, first local column and length. Own
 column `j` is local column `9 + j`. -/
@@ -190,10 +168,6 @@ example (p : Geometry) (app : PortApp p) (n : ℕ) :
 example (p : Geometry) (app : PortApp p) :
     CloseBlock.spansOf p (blockOf (CloseWords.count p app.width) (closeOps p app)).k =
       CloseBlock.spans p app := rfl
-
-example (p : Geometry) (app : PortApp p) :
-    CloseBlock.spansOf p (blockOf (SegmentWords.count p app.width) (segmentCloseOps p app)).k =
-      SegmentClose.spans p app := rfl
 
 /-- Says how many own columns a block's spans put on one lane and on a field value's 41, and the
 ring elements they take with `F'`'s at v1 (`spanElements` from `Circuit.v1LaneFirstColumn`), of
@@ -215,7 +189,7 @@ def stepJson (p : Geometry) (app : PortApp p) (n : ℕ) (b : Built) : Json :=
   let a := app.toAppShape
   Json.mkObj [
     ("layout", Json.mkObj [("count", toJson (RunWords.count p a)), ("steps", toJson n),
-      ("block_count", toJson (RunBlock.wordCount p app n)), ("carry_words", toJson 28),
+      ("block_count", toJson (RunBlock.wordCount p app n)), ("carry_words", toJson 23),
       ("memory_count", toJson (RunWords.memoryCount p)), ("op_words", toJson (Words.opWords p)),
       ("app_width", toJson a.width), ("app_aux", toJson a.aux), ("word_column", toJson 9),
       ("checks_start", toJson (RunBlock.checksStart p app n))]),
@@ -237,21 +211,6 @@ def closeJson (p : Geometry) (app : PortApp p) (b : Built) : Json :=
     ("spans", runsJson "span" (spanRunsOf (CloseBlock.spansOf p b.block.k))),
     ("checks", Json.mkObj [("columns", toJson (CloseBlock.checkColumns p app)),
       ("rows", toJson (CloseBlock.checkRows p app))]),
-    ("block", sizesJson b)]
-
-/-- The segment close block: its word layout, its regions, the runs of its own columns by span, its
-checks' columns and rows (`SegmentClose.checkColumns`, `SegmentClose.checkRows`) and its sizes. -/
-def segmentCloseJson (p : Geometry) (app : PortApp p) (b : Built) : Json :=
-  Json.mkObj [
-    ("layout", Json.mkObj [("count", toJson (SegmentWords.count p app.width)),
-      ("close_count", toJson (CloseWords.count p app.width)),
-      ("slots", toJson (CloseWords.slots p)), ("scan_width", toJson p.scanWidth),
-      ("memory_count", toJson (CloseWords.memoryCount p)), ("app_width", toJson app.width),
-      ("word_column", toJson 9), ("checks_start", toJson (SegmentClose.checksStart p app))]),
-    ("regions", runsJson "name" (segmentCloseRegions p app.width)),
-    ("spans", runsJson "span" (spanRunsOf (CloseBlock.spansOf p b.block.k))),
-    ("checks", Json.mkObj [("columns", toJson (SegmentClose.checkColumns p app)),
-      ("rows", toJson (SegmentClose.checkRows p app))]),
     ("block", sizesJson b)]
 
 /-- The theorems that the step block's files rest on. -/
@@ -276,16 +235,6 @@ def closeTheorems : List String :=
     "ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.block_sized",
     "ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.spans_fit",
     "ProtogaLattice.Exec.Memory.WholeRun.CloseBlock.v1LaneFits_spans"]
-
-/-- The theorems that the segment close block's files rest on. -/
-def segmentCloseTheorems : List String :=
-  ["ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.block_sound",
-    "ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.block_complete",
-    "ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.block_refines",
-    "ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.nextForms_eval",
-    "ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.block_sized",
-    "ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.spans_fit",
-    "ProtogaLattice.Exec.Memory.WholeRun.SegmentClose.v1LaneFits_spans"]
 
 /-- The theorems that an automatic geometry's blocks also rest on: the geometry's validation and
 the cells' sparse compilation. -/
@@ -347,32 +296,6 @@ def emitClose (name : String) (p : Geometry) (app : PortApp p) (dir : System.Fil
   say t0 (s!"wrote close/ccs.bin ({ccsWordCount b.ccs} words), close/witness.bin, " ++
     s!"close/next.bin and close/close_{name}.json")
   sayElements t0 "close block" (CloseBlock.spansOf p b.block.k)
-  return 0
-
-/-- Emits DR-038's segment close block of `p` with `app` into `dir/segment_close/`, with
-`segment_close_<name>.json`. -/
-def emitSegmentClose (name : String) (p : Geometry) (app : PortApp p) (dir : System.FilePath) :
-    IO UInt32 := do
-  let t0 ← IO.monoMsNow
-  unless tiles (segmentCloseRegions p app.width) (SegmentWords.count p app.width) do
-    IO.eprintln "memory run: the segment close's regions do not tile its words"
-    return 1
-  let some b ← buildSegmentClose t0 p app | return 1
-  unless b.block.k = SegmentWords.count p app.width + SegmentClose.checkColumns p app ∧
-      b.block.rows.length = SegmentClose.checkRows p app do
-    IO.eprintln "memory run: the segment close block's sizes are not SegmentClose.block_sized's"
-    return 1
-  write b (dir / "segment_close") ""
-  let info := Json.mkObj [
-    ("schema", Json.str "pgl-vectors/memory_run/segment_close/v1"), ("name", Json.str name),
-    ("files", Json.mkObj [("ccs", Json.str "ccs.bin"), ("witness", Json.str "witness.bin"),
-      ("next", Json.str "next.bin")]),
-    ("geometry", geometryJson p), ("segment_close", segmentCloseJson p app b),
-    ("theorems", toJson segmentCloseTheorems)]
-  IO.FS.writeFile (dir / "segment_close" / s!"segment_close_{name}.json") (info.pretty ++ "\n")
-  say t0 (s!"wrote segment_close/ccs.bin ({ccsWordCount b.ccs} words), segment_close/witness.bin, " ++
-    s!"segment_close/next.bin and segment_close/segment_close_{name}.json")
-  sayElements t0 "segment close block" (CloseBlock.spansOf p b.block.k)
   return 0
 
 /-! ## The joined cells' cross-check -/
@@ -471,10 +394,8 @@ def memoRunCarry (c : RunCarry) : RunCarry :=
   let ops := Array.ofFn c.proposed.1
   let fs := Array.ofFn c.proposed.2
   let seen := Array.ofFn c.seenOps
-  let opening := Array.ofFn c.opening
   ⟨c.idx, c.ts, fun k => eta.getD k 0, fun k => read.getD k 0, fun k => write.getD k 0,
-    (fun k => ops.getD k 0, fun k => fs.getD k 0), fun k => seen.getD k 0, c.segment,
-    fun k => opening.getD k 0⟩
+    (fun k => ops.getD k 0, fun k => fs.getD k 0), fun k => seen.getD k 0⟩
 
 theorem memoRunCarry_eq (c : RunCarry) : memoRunCarry c = c := by
   simp only [memoRunCarry, getD_ofFn]
@@ -499,11 +420,11 @@ theorem fastCarries_eq : ∀ k, fastCarries (memoProposal proposal) k = carry k
     rw [fastCarries, memoRunCarry_eq, fastCarries_eq k, memoProposal_eq]
     rfl
 
-/-- The run carry's 28 words as a list. -/
+/-- The run carry's 23 words as a list. -/
 def runList (c : RunCarry) : List F :=
   [natWord c.idx, natWord c.ts, c.eta 0, c.eta 1, c.eta 2, c.read 0, c.read 1, c.read 2,
     c.write 0, c.write 1, c.write 2] ++ digestList' c.proposed.1 ++ digestList' c.proposed.2 ++
-    digestList' c.seenOps ++ [natWord c.segment] ++ digestList' c.opening
+    digestList' c.seenOps
 where
   /-- A digest's four words. -/
   digestList' (d : Digest) : List F := [d 0, d 1, d 2, d 3]
@@ -513,10 +434,9 @@ theorem runList_eq (c : RunCarry) : runList c = List.ofFn (runVector c) := by
 
 /-- `RunHonest.stepCarry` as a list. -/
 def stepCarryList (c : RunCarry) : List F :=
-  [natWord c.segment, natWord c.idx, natWord c.ts, c.eta 0, c.eta 1, c.eta 2, c.read 0, c.read 1,
-    c.read 2, c.write 0, c.write 1, c.write 2, 0, 0, 0, 0, 0, 0] ++
-    runList.digestList' c.proposed.1 ++ runList.digestList' c.proposed.2 ++
-    runList.digestList' c.seenOps ++ List.replicate 8 0 ++ runList.digestList' c.opening
+  [0, natWord c.idx, natWord c.ts, c.eta 0, c.eta 1, c.eta 2, c.read 0, c.read 1, c.read 2,
+    c.write 0, c.write 1, c.write 2, 0, 0, 0, 0, 0, 0] ++ runList.digestList' c.proposed.1 ++
+    runList.digestList' c.proposed.2 ++ runList.digestList' c.seenOps ++ List.replicate 12 0
 
 theorem stepCarryList_getD (c : RunCarry) (i : Fin 42) :
     (stepCarryList c).toArray.getD i 0 = RunHonest.stepCarry c i := by
@@ -568,7 +488,7 @@ theorem fastStepWords_eq (k : ℕ) : fastStepWords (memoProposal proposal) k = s
 
 /-! ### The run's blocks -/
 
-local instance : Inhabited RunCarry := ⟨⟨0, 0, 0, 0, 0, (0, 0), 0, 0, 0⟩⟩
+local instance : Inhabited RunCarry := ⟨⟨0, 0, 0, 0, 0, (0, 0), 0⟩⟩
 
 /-- The run state of application words `s` and carry `c`: their state digest. -/
 def stateOf (s : Fin 2 → F) (c : RunCarry) : List F := runStateWords (List.ofFn s) (runList c)
@@ -576,7 +496,7 @@ def stateOf (s : Fin 2 → F) (c : RunCarry) : List F := runStateWords (List.ofF
 /-- A step's input state: the state digest of its input words. -/
 def inputState (p : Geometry) (app : PortApp p) (ws : List F) : List F :=
   runStateWords (List.ofFn fun i : Fin app.width => MemoryApp.wordOf ws (RunWords.appIn p i))
-    (List.ofFn fun i : Fin 28 => MemoryApp.wordOf ws (RunWords.carryIn i))
+    (List.ofFn fun i : Fin 23 => MemoryApp.wordOf ws (RunWords.carryIn i))
 
 /-- Words as their values. -/
 def vals (xs : List F) : List ℕ := xs.map (·.val)
@@ -611,8 +531,8 @@ def assign (what : String) (b : Built) (os : List (Op Q)) (zIn zOut ws : List F)
 def stepRecord (p : Geometry) (app : PortApp p) (k : ℕ) (ws : List F) : Json :=
   Json.mkObj [("index", toJson k), ("z_in", toJson (vals (inputState p app ws))),
     ("z_out", toJson (vals (RunApp.step p app [] ws))),
-    ("carry_in", toJson (vals (List.ofFn fun i : Fin 28 => MemoryApp.wordOf ws (RunWords.carryIn i)))),
-    ("carry_out", toJson (vals (List.ofFn fun i : Fin 28 =>
+    ("carry_in", toJson (vals (List.ofFn fun i : Fin 23 => MemoryApp.wordOf ws (RunWords.carryIn i)))),
+    ("carry_out", toJson (vals (List.ofFn fun i : Fin 23 =>
       MemoryApp.wordOf ws (RunWords.carryOut i))))]
 
 /-- Emits the first plan's step and close blocks and its honest run into `dir`, after checking the
@@ -722,8 +642,7 @@ file is written. -/
 def run' (args : List String) : IO UInt32 := do
   let usage : IO UInt32 := do
     IO.eprintln ("usage: pgl-memory-run [step PROFILE WIDTH DIR STEPS | " ++
-      "close PROFILE WIDTH DIR | segment-close PROFILE WIDTH DIR | " ++
-      "automatic WIDTH DIR R MU ROWS N S_MAX]")
+      "close PROFILE WIDTH DIR | automatic WIDTH DIR R MU ROWS N S_MAX]")
     return 2
   match args with
   | [] => emitFirstPlan "../vectors/memory_run"
@@ -735,11 +654,6 @@ def run' (args : List String) : IO UInt32 := do
   | ["close", name, width, dir] =>
     match named name, width.toNat? with
     | some p, some w => if h : w < fieldModulus then emitClose name p (freeApp p w h) dir else usage
-    | _, _ => usage
-  | ["segment-close", name, width, dir] =>
-    match named name, width.toNat? with
-    | some p, some w =>
-      if h : w < fieldModulus then emitSegmentClose name p (freeApp p w h) dir else usage
     | _, _ => usage
   | ["automatic", width, dir, r, μ, rows, n, sMax] =>
     let some [w, r, μ, rows, n, sMax] := [width, r, μ, rows, n, sMax].mapM String.toNat?

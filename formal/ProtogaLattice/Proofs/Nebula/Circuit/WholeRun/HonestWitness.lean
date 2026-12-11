@@ -34,11 +34,11 @@ variable (p : Geometry) (a : AppShape)
 
 /-- The layout word that the step's word `k` holds. -/
 def unpull (k : ℕ) : ℕ :=
-  if k < 28 then keep k
-  else if k < 56 then 42 + keep (k - 28)
-  else if k < 66 then k + 28
-  else if k < 73 then k + 30
-  else if k < tsBits p 0 then k + 39
+  if k < 23 then keep k
+  else if k < 46 then 42 + keep (k - 23)
+  else if k < 56 then k + 38
+  else if k < 63 then k + 40
+  else if k < tsBits p 0 then k + 49
   else if k < opsProducts p 0 0 then k + (Words.tsBits p 0 - tsBits p 0)
   else if k < cnt p 0 then k + (Words.opsProducts p 0 0 - opsProducts p 0 0)
   else if k < gatedWt p 0 then k + (Words.cnt p 0 - cnt p 0)
@@ -46,20 +46,19 @@ def unpull (k : ℕ) : ℕ :=
 
 /-- Evaluates `pull` and then `unpull` on a word by its region. -/
 macro "unpull_region" : tactic =>
-  `(tactic| (simp (disch := omega) only [pull, ↓ite_eq_left, ↓ite_eq_right, ↓reduceIte] at * <;>
+  `(tactic| (simp (disch := omega) only [pull, ↓ite_eq_left, ↓ite_eq_right] at * <;>
     first
       | exact absurd ‹pull _ _ _ < count _ _› (Nat.lt_irrefl _)
-      | (simp (disch := omega) only [unpull, keep, ↓ite_eq_left, ↓ite_eq_right, ↓reduceIte]
-         omega)))
+      | (simp (disch := omega) only [unpull, keep, ↓ite_eq_left, ↓ite_eq_right]; omega)))
 
 theorem unpull_pull_carry {x : ℕ} (kept : pull p a x < count p a) (hx : x < 84) :
     unpull p (pull p a x) = x := by
   have total : count p a = memoryCount p + 2 * a.width + a.aux := rfl
   have := memoryCount_ge p
   rcases (show x < 1 ∨ (1 ≤ x ∧ x < 12) ∨ (12 ≤ x ∧ x < 18) ∨ (18 ≤ x ∧ x < 30) ∨
-      (30 ≤ x ∧ x < 38) ∨ (38 ≤ x ∧ x < 42) ∨ (42 ≤ x ∧ x < 43) ∨ (43 ≤ x ∧ x < 54) ∨
-      (54 ≤ x ∧ x < 60) ∨ (60 ≤ x ∧ x < 72) ∨ (72 ≤ x ∧ x < 80) ∨ 80 ≤ x by omega) with
-    h | h | h | h | h | h | h | h | h | h | h | h <;> unpull_region
+      (30 ≤ x ∧ x < 42) ∨ (42 ≤ x ∧ x < 43) ∨ (43 ≤ x ∧ x < 54) ∨ (54 ≤ x ∧ x < 60) ∨
+      (60 ≤ x ∧ x < 72) ∨ 72 ≤ x by omega) with h | h | h | h | h | h | h | h | h | h <;>
+    unpull_region
 
 theorem unpull_pull_open {x : ℕ} (kept : pull p a x < count p a) (low : 84 ≤ x) (hx : x < 112) :
     unpull p (pull p a x) = x := by
@@ -103,32 +102,21 @@ theorem unpull_pull {x : ℕ} (kept : pull p a x < count p a) : unpull p (pull p
 
 /-- Evaluates `pull` on a word by its region, for a goal that bounds it. -/
 macro "kept_region" : tactic =>
-  `(tactic| (simp (disch := omega) only [pull, ite_eq_left, ite_eq_right, ↓reduceIte] <;> omega))
+  `(tactic| (simp (disch := omega) only [pull, ite_eq_left, ite_eq_right] <;> omega))
 
-/-- The full carry words that the run carry keeps. -/
-def CarryKept (k : ℕ) : Prop := k < 12 ∨ 18 ≤ k ∧ k < 30 ∨ 38 ≤ k ∧ k < 42
-
-theorem kept_carryIn {k : ℕ} (kept : CarryKept k) : pull p a (Words.carryIn k) < count p a := by
+theorem kept_carryIn {k : ℕ} (kept : 1 ≤ k ∧ k < 12 ∨ 18 ≤ k ∧ k < 30) :
+    pull p a (Words.carryIn k) < count p a := by
   have := memoryCount_ge p
   unfold Words.carryIn count
-  rcases kept with h | h | h
-  · rcases Nat.eq_zero_or_pos k with rfl | pos
-    · kept_region
-    · kept_region
-  · kept_region
-  · kept_region
+  rcases kept with h | h <;> kept_region
 
-theorem kept_carryOut {k : ℕ} (kept : CarryKept k) : pull p a (Words.carryOut k) < count p a := by
+theorem kept_carryOut {k : ℕ} (kept : 1 ≤ k ∧ k < 12 ∨ 18 ≤ k ∧ k < 30) :
+    pull p a (Words.carryOut k) < count p a := by
   have := memoryCount_ge p
   unfold Words.carryOut count
-  rcases kept with h | h | h
-  · rcases Nat.eq_zero_or_pos k with rfl | pos
-    · kept_region
-    · kept_region
-  · kept_region
-  · kept_region
+  rcases kept with h | h <;> kept_region
 
-theorem kept_lt {x y : ℕ} (pulled : pull p a x = y) (below : y < 73) : pull p a x < count p a := by
+theorem kept_lt {x y : ℕ} (pulled : pull p a x = y) (below : y < 63) : pull p a x < count p a := by
   have := memoryCount_ge p
   unfold count
   omega
@@ -283,20 +271,21 @@ theorem decode_aux : (D).aux = w.aux := by
   rw [view_runWords w (by rw [RunWords.pull_aux p _ i.isLt]; unfold RunWords.aux RunWords.count; omega),
     StepWitness.wordAt_aux]
 
-theorem decode_cIn {k : ℕ} (kept : RunWords.CarryKept k) : (D).cIn k = w.cIn k := by
-  have small : k < 42 := by unfold RunWords.CarryKept at kept; omega
+theorem decode_cIn {k : ℕ} (kept : 1 ≤ k ∧ k < 12 ∨ 18 ≤ k ∧ k < 30) : (D).cIn k = w.cIn k := by
+  have small : k < 42 := by omega
   rw [StepWitness.cIn_eq _ small, StepWitness.cIn_eq _ small]
   show RunApp.view p app w.runWords (Words.carryIn k) = _
   rw [view_runWords w (RunWords.kept_carryIn p _ kept), StepWitness.wordAt_carryIn w ⟨k, small⟩]
 
-theorem decode_cOut {k : ℕ} (kept : RunWords.CarryKept k) : (D).cOut k = w.cOut k := by
-  have small : k < 42 := by unfold RunWords.CarryKept at kept; omega
+theorem decode_cOut {k : ℕ} (kept : 1 ≤ k ∧ k < 12 ∨ 18 ≤ k ∧ k < 30) : (D).cOut k = w.cOut k := by
+  have small : k < 42 := by omega
   rw [StepWitness.cOut_eq _ small, StepWitness.cOut_eq _ small]
   show RunApp.view p app w.runWords (Words.carryOut k) = _
   rw [view_runWords w (RunWords.kept_carryOut p _ kept), StepWitness.wordAt_carryOut w ⟨k, small⟩]
 
-theorem keep_kept {i : ℕ} (hi : i < 28) : RunWords.CarryKept (RunWords.keep i) := by
-  unfold RunWords.CarryKept RunWords.keep
+theorem keep_kept {i : ℕ} (hi : i < 23) :
+    1 ≤ RunWords.keep i ∧ RunWords.keep i < 12 ∨ 18 ≤ RunWords.keep i ∧ RunWords.keep i < 30 := by
+  unfold RunWords.keep
   split_ifs <;> omega
 
 theorem decode_runIn : RunView.runIn (D) = RunView.runIn w :=
@@ -318,12 +307,11 @@ def stepped : RunCarry := Protocols.Memory.WholeRun.advance (setup p) (opened p 
 /-- The step layout's 42 carry words of a run carry: its words where the step keeps them
 (`RunWords.keep`), and `0` in the others. -/
 def stepCarry (d : RunCarry) : Fin 42 → F :=
-  ![natWord d.segment, natWord d.idx, natWord d.ts, d.eta 0, d.eta 1, d.eta 2, d.read 0, d.read 1,
-    d.read 2, d.write 0, d.write 1, d.write 2, 0, 0, 0, 0, 0, 0,
+  ![0, natWord d.idx, natWord d.ts, d.eta 0, d.eta 1, d.eta 2, d.read 0, d.read 1, d.read 2,
+    d.write 0, d.write 1, d.write 2, 0, 0, 0, 0, 0, 0,
     d.proposed.1 0, d.proposed.1 1, d.proposed.1 2, d.proposed.1 3,
     d.proposed.2 0, d.proposed.2 1, d.proposed.2 2, d.proposed.2 3,
-    d.seenOps 0, d.seenOps 1, d.seenOps 2, d.seenOps 3, 0, 0, 0, 0, 0, 0, 0, 0,
-    d.opening 0, d.opening 1, d.opening 2, d.opening 3]
+    d.seenOps 0, d.seenOps 1, d.seenOps 2, d.seenOps 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 /-- Operation slot `j` of the call. -/
 def opSlot (j : ℕ) : OpSlot := call.ops.getD j OpSlot.padSlot
@@ -355,7 +343,7 @@ def witness {a : AppShape} (appIn appOut : Fin a.width → F) (aux : Fin a.aux �
   openInverse := fieldInverse (natWord c.idx)
   isClose := 0
   closeInverse := 0
-  etaFresh := etaChallenges ⟨planDigest p, c.segment, call.proposal.1, c.opening, call.proposal.2⟩
+  etaFresh := etaChallenges ⟨planDigest p, c.ts, call.proposal.1, c.proposed.2, call.proposal.2⟩
   seenPrev i := stepCarry (opened p c call) ⟨26 + i.val, by omega⟩
   idxEff := 0
   ops j := encodeOp p (opSlot call j) (diff c call j)

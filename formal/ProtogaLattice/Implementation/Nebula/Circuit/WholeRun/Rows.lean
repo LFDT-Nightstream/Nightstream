@@ -7,12 +7,11 @@ import ProtogaLattice.Implementation.Nebula.Circuit.FactorWords
 /-!
 # The whole-run step's rows, its relation and what its rows mean
 
-Decision records: `paper/decisions/DR-037-whole-run-memory.md`, plan item 1, and
-`paper/decisions/DR-038-incremental-memory.md`, Route A. The rows are a full step's rows over the
-words of `StepWitness.ofWords`, which the step reads through `RunWords.pull`. They keep the
-operation rows O1 to O9, the timestamp bits, the open arm and the boundary rows of the index, the
-timestamp and the read and write products, and drop the scan rows S1 to S3, the segment bits, the IS
-and FS products and the close. Two boundary rows keep the segment index and the opening root.
+Decision record: `paper/decisions/DR-037-whole-run-memory.md`, plan item 1. The rows are a full
+step's rows over the words of `StepWitness.ofWords`, which the step reads through
+`RunWords.pull`. They keep the operation rows O1 to O9, the timestamp bits, the open arm and the
+boundary rows of the index, the timestamp and the read and write products, and drop the scan rows
+S1 to S3, the segment bits, the IS and FS products and the close.
 
 * `RunRows.polyRows`: the step's polynomial rows. The open flag is `1` exactly when the input index
   is `0` (`cIn 1 · isOpen = 0` and `cIn 1 · inv = 1 − isOpen`), the open resets the ops chain to
@@ -21,8 +20,8 @@ and FS products and the close. Two boundary rows keep the segment index and the 
   the decoded witness satisfies `RunPolyRows`, its auxiliary words are honest, and the
   application's rows hold.
 * `StepWitness.RunRowsHold`: the rows, the ops chain link at the input index, the challenge
-  transcript of the open (`WholeRun.etaInput` with the input carry's segment index and opening root)
-  and the input state digest.
+  transcript of the open (`WholeRun.etaInput` with the input carry's timestamp and FS proposal) and
+  the input state digest.
 * `RunApp.valid`, `RunApp.step`: the step relation and its next state, over the step's words.
 -/
 
@@ -67,9 +66,7 @@ def boundaryChecks : Checks :=
     ("boundary idx", [cOut 1 - (cIn 1 + 1)]),
     ("boundary products", (List.finRange 3).flatMap fun c : Fin 3 =>
       [cOut (6 + c.val) - opsProductAfter p 0 c p.bOps,
-        cOut (9 + c.val) - opsProductAfter p 1 c p.bOps]),
-    ("boundary segment", [cOut 0 - cIn 0]),
-    ("boundary opening", (List.finRange 4).map fun i : Fin 4 => cOut (38 + i.val) - cIn (38 + i.val))]
+        cOut (9 + c.val) - opsProductAfter p 1 c p.bOps])]
 
 /-- Every polynomial memory row of the step. -/
 def memoryRows : List Expr :=
@@ -96,8 +93,6 @@ structure _root_.ProtogaLattice.Exec.Memory.StepWitness.RunPolyRows {p : Geometr
   idxOut : w.cOut 1 = w.cIn 1 + 1
   productsOut : ∀ c : Fin 3,
     w.cOut (6 + c.val) = w.opsProductAfter 0 c p.bOps ∧ w.cOut (9 + c.val) = w.opsProductAfter 1 c p.bOps
-  segmentOut : w.cOut 0 = w.cIn 0
-  openingOut : ∀ i : Fin 4, w.cOut (38 + i) = w.cIn (38 + i)
 
 /-- The step's auxiliary words of a word vector are the honest words of its decoded witness: the
 counters, the read and write start products, and the gated write stamps. -/
@@ -113,8 +108,8 @@ structure _root_.ProtogaLattice.Exec.Memory.StepWitness.RunRowsHold {p : Geometr
     (w : StepWitness p a) (zIn : List F) : Prop extends w.RunPolyRows where
   chainOps : StepWitness.carryDigest w.carryOut 26 =
     chainLink .ops (w.cIn 1) (w.previousDigest 0) (packWords w.opsLaneBits)
-  freshEta : etaChallenges ⟨planDigest p, (w.cIn 0).val, w.proposalDigest 0,
-    StepWitness.carryDigest w.carryIn 38, w.proposalDigest 4⟩ = w.freshEta
+  freshEta : etaChallenges ⟨planDigest p, (w.cIn 2).val, w.proposalDigest 0,
+    StepWitness.carryDigest w.carryIn 22, w.proposalDigest 4⟩ = w.freshEta
   stateIn : runStateWords (List.ofFn w.appIn) (List.ofFn (RunView.runIn w)) = zIn
 
 /-! ### The rows' meaning -/
@@ -182,11 +177,10 @@ theorem boundaryRows_iff : ConstraintsHold v (joinChecks (boundaryChecks p)) ↔
     (W).cOut 2 = (W).cIn 2 + (cntBefore p p.bOps).eval v ∧ (W).cOut 2 = bitsWord (W).tsBits ∧
     (W).cOut 1 = (W).cIn 1 + 1 ∧
     (∀ c : Fin 3, (W).cOut (6 + c.val) = (opsProductAfter p 0 c p.bOps).eval v ∧
-      (W).cOut (9 + c.val) = (opsProductAfter p 1 c p.bOps).eval v) ∧
-    (W).cOut 0 = (W).cIn 0 ∧ (∀ i : Fin 4, (W).cOut (38 + i) = (W).cIn (38 + i)) := by
+      (W).cOut (9 + c.val) = (opsProductAfter p 1 c p.bOps).eval v) := by
   simp only [boundaryChecks, hold_joinChecks, List.forall_mem_cons, List.not_mem_nil,
     false_imp_iff, implies_true, and_true]
-  rw [hold_single, hold_single, hold_single, hold_finRange, hold_single, hold_finRange_map]
+  rw [hold_single, hold_single, hold_single, hold_finRange]
   simp only [hold_two, Expr.eval_hadd, sub_eq_zero, Expr.eval_sub, Expr.eval_one,
     Sym.eval_cIn p a v, Sym.eval_cOut p a v, Sym.eval_tsWord p a v]
 
@@ -204,7 +198,7 @@ theorem polyRows_iff (app : PortApp p) :
     obtain ⟨opsBits, diffBits, tsBits⟩ := bits
     have slots := fun j => (slotRows_iff p app.toAppShape v j (opsBits j)).mp (slots j)
     obtain ⟨⟨openZero, openTest⟩, seenPrev, proposed, eta, starts⟩ := arm
-    obtain ⟨tsOut, tsRange, idxOut, products, segmentOut, openingOut⟩ := boundary
+    obtain ⟨tsOut, tsRange, idxOut, products⟩ := boundary
     have cnt := (cnt_chain_iff p _ v).mp fun j => (slots j).1.1
     have wt : ∀ j : Fin p.bOps, (StepWitness.ofWords p app.toAppShape v).cIn 2 + v (Words.cnt p j) =
         (StepWitness.ofWords p app.toAppShape v).wt j := fun j => by rw [cnt j]; rfl
@@ -232,8 +226,7 @@ theorem polyRows_iff (app : PortApp p) :
       openZero := openZero, openTest := openTest, seenPrev := seenPrev, proposed := proposed,
       eta := eta, idxOut := idxOut,
       productsOut := fun c => ⟨(products c).1.trans (ops 0 (by decide) _ _),
-        (products c).2.trans (ops 1 (by decide) _ _)⟩,
-      segmentOut := segmentOut, openingOut := openingOut }, ⟨cnt, starts, stamp⟩, application⟩
+        (products c).2.trans (ops 1 (by decide) _ _)⟩ }, ⟨cnt, starts, stamp⟩, application⟩
   · rintro ⟨rows, ⟨cnt, starts, stamp⟩, application⟩
     have chain := (cnt_chain_iff p _ v).mpr cnt
     have wt : ∀ j : Fin p.bOps, (StepWitness.ofWords p app.toAppShape v).cIn 2 + v (Words.cnt p j) =
@@ -248,8 +241,7 @@ theorem polyRows_iff (app : PortApp p) :
       rw [ops 0 (by decide), ops 0 (by decide), ops 1 (by decide), ops 1 (by decide), stamp j]
       exact ⟨rows.readProduct j c, rows.writeProduct j c⟩
     · rw [cntBefore_eval p _ v cnt le_rfl]
-      refine ⟨rows.tsOut, rows.tsRange, rows.idxOut, fun c => ?_, rows.segmentOut,
-        rows.openingOut⟩
+      refine ⟨rows.tsOut, rows.tsRange, rows.idxOut, fun c => ?_⟩
       rw [ops 0 (by decide), ops 1 (by decide)]
       exact rows.productsOut c
 
@@ -272,7 +264,7 @@ words. -/
 def step (_input witness : List F) : List F :=
   runStateWords
     (List.ofFn fun k : Fin app.width => MemoryApp.wordOf witness (RunWords.appOut p app.toAppShape k))
-    (List.ofFn fun k : Fin 28 => MemoryApp.wordOf witness (RunWords.carryOut k))
+    (List.ofFn fun k : Fin 23 => MemoryApp.wordOf witness (RunWords.carryOut k))
 
 /-- The validity predicate: the step's rows on the input state, the application's rows, and the
 honest auxiliary words. -/

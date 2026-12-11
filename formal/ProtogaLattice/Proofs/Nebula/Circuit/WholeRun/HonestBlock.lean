@@ -42,14 +42,13 @@ theorem ofFn_getD (zs : List F) (length : zs.length = 4) :
 variable {p : Geometry} {app : PortApp p} {n : ℕ}
 
 /-- Completeness of the whole-run block: `n ≥ 1` calls that `WholeRun.invoke` accepts in turn from
-carries whose index and segment are below `q`, each with one application step on its ports to the next state,
+carries whose index is below `q`, each with one application step on its ports to the next state,
 have a block witness whose rows hold from the state digest of the first state and carry; the
 block's next state is the state digest of the last state and carry, and the witness reads as the
 `n` calls. -/
 theorem honest_block (valid : p.FieldValid) (hn : 0 < n) {carry : ℕ → RunCarry}
     {state : ℕ → app.State} {call : ℕ → Call app.State Digest}
     (idx : ∀ k < n, (carry k).idx < fieldModulus)
-    (segment : ∀ k < n, (carry k).segment < fieldModulus)
     (accepts : ∀ k < n,
       Protocols.Memory.WholeRun.invoke (setup p) (carry k) (call k) = some (carry (k + 1)))
     (next : ∀ k < n, (call k).next = state (k + 1))
@@ -70,7 +69,7 @@ theorem honest_block (valid : p.FieldValid) (hn : 0 < n) {carry : ℕ → RunCar
     · have stepped : app.model.Step (state k) (call k).toInvocation.ports (call k).next := by
         rw [next k hk]
         exact step k hk
-      obtain ⟨w, h⟩ := RunApp.complete valid (idx k hk) (segment k hk) (accepts k hk) stepped
+      obtain ⟨w, h⟩ := RunApp.complete valid (idx k hk) (accepts k hk) stepped
       rw [next k hk] at h
       exact ⟨w, fun _ => h⟩
     · exact ⟨[], fun h => absurd h hk⟩
@@ -79,7 +78,7 @@ theorem honest_block (valid : p.FieldValid) (hn : 0 < n) {carry : ℕ → RunCar
       runStateWords (List.ofFn (state (k + 1))) (List.ofFn (runVector (carry (k + 1)))) :=
     fun _ k hk => (hwit k hk).2.2.1
   have link : ∀ k, k + 1 ≤ n - 1 →
-      (∀ i < 28, MemoryApp.wordOf (wit (k + 1)) (RunWords.carryIn i) =
+      (∀ i < 23, MemoryApp.wordOf (wit (k + 1)) (RunWords.carryIn i) =
         MemoryApp.wordOf (wit k) (RunWords.carryOut i)) ∧
       ∀ i < app.width, MemoryApp.wordOf (wit (k + 1)) (RunWords.appIn p i) =
         MemoryApp.wordOf (wit k) (RunWords.appOut p app.toAppShape i) := by

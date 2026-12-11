@@ -50,7 +50,7 @@ def V1LaneRunMemoryOn {ℓz ℓz' : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UI
     (B : Circuit.Block Params.v1Modulus 4) (spans : List Span) (plan : Plan)
     (app : PortApp plan.toGeometry) (h8' : 4 + 4 < 2 ^ ℓz') (seed' : List UInt8)
     (spans' : List Span) (model : Application plan.toGeometry (Fin app.width → F)) (n : ℕ)
-    (read : (Fin (4 + B.k) → F) → WholeRun.RunStep (Fin app.width → F) (Fin 28 → F) Digest) :
+    (read : (Fin (4 + B.k) → F) → WholeRun.RunStep (Fin app.width → F) (Fin 23 → F) Digest) :
     Prop :=
   ∀ (Admitted : NifsAdversary (IVC.v1LaneIVC h8 seed B spans).types → Prop)
     (StageAdmitted : Stage (IVC.v1LaneIVC h8 seed B spans).types
@@ -112,7 +112,7 @@ def V1LaneRunMemory : Prop :=
       Circuit.V1LaneFits h8'
         (Circuit.Block.ofCells (MemoryApp.blockCells (CloseBlock.block plan.toGeometry app))) spans' →
     ∀ (model : Application plan.toGeometry (Fin app.width → F)) (n bound : ℕ)
-      (read : (Fin (4 + B.k) → F) → WholeRun.RunStep (Fin app.width → F) (Fin 28 → F) Digest)
+      (read : (Fin (4 + B.k) → F) → WholeRun.RunStep (Fin app.width → F) (Fin 23 → F) Digest)
       (Reach : RunCarry → Prop), plan.Valid → plan.toGeometry.FieldValid →
       WholeRun.StepRefines (context plan) model (RunBlock.blockBinding plan.toGeometry app) n bound
         B.valid B.step read Reach →
@@ -309,5 +309,4 @@ end ProtogaLattice.Tests.ExecMemoryRun
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunBlock.joined_path
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunBlock.joinCells_path
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunBlock.foldl_advance_idx
-#audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunBlock.foldl_advance_segment
 #audit_axioms ProtogaLattice.Exec.Memory.WholeRun.RunBlock.checked_complete

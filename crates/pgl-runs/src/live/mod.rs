@@ -628,8 +628,7 @@ fn check_claims(runs: &[Run<'_>]) -> Result<(), LiveError> {
     runs.iter().enumerate().try_for_each(|(i, run)| run.check(i))
 }
 
-/// A run's public claim that the verifier checked against the run's trusted start and the joint
-/// argument. Only [`CreateVerifier::verify`] and [`CreateVerifier::verify_pieces`] return one.
+/// A run's public claim checked against its trusted start and a proof covering that run.
 #[derive(Clone, Copy)]
 pub struct VerifiedRun<'a>(Run<'a>);
 
@@ -716,6 +715,16 @@ impl CreateVerifier {
             .zip(claims)
             .map(|((circuit, start), claim)| circuit?.run(start, claim))
             .collect()
+    }
+
+    /// Verify a standalone WASM argument against the caller's trusted start and the given claim.
+    /// The caller checks the returned state against its expected outcome and transaction rules.
+    pub fn verify_wasm<'a>(&'a self, start: &'a RunStart, claim: &'a RunClaim, proof: &[u8]) -> Result<VerifiedRun<'a>, LiveError> {
+        let circuit = &self.wasm[self.wasm_index(start.plan.geometry())?];
+        let run = circuit.run(start, claim)?;
+        run.check(0)?;
+        verify_lane_ivc_compressed(&self.pinned, &[run.statement()], proof).map_err(|reason| LiveError::Standalone { run: 0, reason })?;
+        Ok(VerifiedRun(run))
     }
 
     /// Check each run's claim against its trusted start (`ClaimChecks`), then the joint argument

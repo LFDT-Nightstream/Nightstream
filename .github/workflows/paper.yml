@@ -5,6 +5,9 @@ name: Paper errata
 on:
   push:
 
+permissions:
+  contents: read
+
 # One run per branch: a newer push cancels the branch's earlier runs, running or queued.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

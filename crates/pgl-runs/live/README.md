@@ -40,18 +40,15 @@ python3 crates/pgl-runs/live/compare.py /tmp/create-auto
 
 The runner defaults to the emitter in `formal/.lake/build/bin` and an `automatic` cache beside the interleaving package. Set `PGL_LIVE_MEMORY_EMITTER` or `PGL_LIVE_AUTOMATIC_DIR` to override those locations. Keep the emitter and cache under operator control. The first create for a new geometry includes package generation. Subsequent creates can load that package from disk. Consecutive creates with the same circuit also reuse its prepared setup in memory.
 
-Rust callers select a profile on the prover. Configure the trusted package locations once when using automatic sizing.
+Rust provers default to Automatic. The default cache is the `automatic` directory beside the interleaving package. A prover can populate it with the pinned `pgl-memory-package` emitter on its trusted `PATH`. To override those locations:
 
 ```rust
-use starstream_ledger::client::runtime::WasmProfile;
-
 prover.configure_wasm_packages(cache, emitter);
-prover.set_wasm_profile(WasmProfile::Automatic)?;
 ```
 
-Use `prover.set_wasm_profile(WasmProfile::Small)?` to switch the same prover to Small. A named profile must fit every captured WASM run. The default, `WasmProfile::Smallest`, selects the smallest fitting named circuit for each run. With `WasmProfile::Automatic`, both WASM runs share one set of region widths, large enough for both programs and their accesses. The longer trace determines the row capacity up to 512 rows per step. Each specialized segment has one step. A run outside the supported specialized geometry uses its fitting named profile. The interleaving circuit keeps its configured geometry. The proof discloses the selected widths and row and segment capacities.
+Use `prover.set_wasm_profile(WasmProfile::Small)?` to switch the same prover to Small. A named profile must fit every captured WASM run. `WasmProfile::Smallest` explicitly selects the smallest fitting named circuit for each run. With `WasmProfile::Automatic`, the transaction’s WASM runs share one set of region widths, large enough for all their programs and accesses. The longest trace determines the row capacity up to 512 rows per step. Each specialized segment has one step. If the transaction exceeds the supported specialized geometry, each WASM run uses its fitting named profile. The interleaving circuit keeps its configured geometry. The proof discloses the selected widths and row and segment capacities.
 
-To verify automatic proofs, configure the verifier’s trusted package locations with `configure_wasm_packages`. The proof identifies the circuit to verify. The verifier reconstructs the programs from the ledger and checks the proof against its local circuit. On a package miss it can run its trusted emitter in temporary storage. To restrict a verifier to provisioned packages, call `require_installed_verifier_packages()` after configuring the package locations.
+By default, the verifier requires packages installed in the trusted cache. Calling `configure_wasm_packages` explicitly allows generation on a verifier cache miss. The proof identifies the circuit to verify. The verifier reconstructs the programs from the ledger and checks the proof against its local circuit. On a package miss it can run its trusted emitter in temporary storage. To restrict a verifier to provisioned packages, call `require_installed_verifier_packages()` after configuring the package locations.
 
 To time automatic against Small, set `PGL_LIVE_SMALL` and add `--against-small`. The runner starts a second process for Small and alternates which process takes each warm create first. It compares their public statements, roots and transaction commitments, and verifies each exported transaction in a fresh ledger process. The timing records include the cold create and the time spent selecting the geometry.
 

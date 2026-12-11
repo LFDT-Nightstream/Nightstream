@@ -20,11 +20,11 @@ jobs:
   # (.github/changes.py).
   changes:
     if: github.event_name == 'push'
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     outputs:
       formal: ${{ steps.needs.outputs.formal }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -40,17 +40,16 @@ jobs:
 
   # The Lean checks run as three jobs at once, each on its runner's own Lake folder
   # (.github/lake.sh), and `formal`, the check the branch protection requires, passes when each of
-  # them passed or `changes` skipped them all. They run on the x86-64 runners, whose machine has
-  # the disk for a folder per runner.
+  # them passed or `changes` skipped them all.
   proofs:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux]
     defaults:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
@@ -126,12 +125,12 @@ jobs:
   vectors:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux]
     defaults:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
@@ -182,12 +181,12 @@ jobs:
   golden:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'push' && needs.changes.outputs.formal != 'false' }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux]
     defaults:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
@@ -218,7 +217,7 @@ jobs:
   formal:
     needs: [changes, proofs, vectors, golden]
     if: ${{ !cancelled() && github.event_name == 'push' }}
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - name: Each Lean job passed, or the push changes nothing they read
         env:
@@ -238,12 +237,12 @@ jobs:
   # share one machine, where a concurrent Lean build starves the others, so a push does not run it.
   memory-blocks:
     if: github.event_name != 'push'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux]
     defaults:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
@@ -272,12 +271,12 @@ jobs:
   akita-w24:
     needs: memory-blocks
     if: github.event_name != 'push'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux]
     defaults:
       run:
         working-directory: formal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"

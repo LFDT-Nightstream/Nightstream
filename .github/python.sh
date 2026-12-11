@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts Python 3.12 first on a self-hosted runner's PATH: `python.sh`, no arguments.
+# Puts Python 3.12 first on a runner's PATH: `python.sh`, no arguments.
 # It unpacks a pinned python-build-standalone build into the runner's tool cache, after checking
 # its SHA-256, and needs no root. `actions/setup-python` fails on the macOS runners: its macOS
 # builds only run from /Users/runner/hostedtoolcache.

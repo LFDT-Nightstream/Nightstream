@@ -45,6 +45,7 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
 
     let proof = context.prove_public(&wasm, &interleaving, true).unwrap();
     assert_eq!(proof.runs.len(), 3, "a claim a run");
+    assert!(proof.joint.starts_with(b"PGL\x0f\x01"));
     assert_eq!(proof.standalone.len(), 3, "one joint lane per run");
     assert_eq!(
         context
@@ -76,6 +77,12 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
             Err(LiveError::Transaction(TransactionReject::Proof(_)))
         ));
     };
+    let mut truncated = proof.clone();
+    truncated.runs[2].steps -= 1;
+    assert!(matches!(
+        verifier.verify(&tx.statement, &starts, &il_start, &truncated),
+        Err(LiveError::Input("invalid joint run length"))
+    ));
     let mut changed = starts.clone();
     changed[0].1.initial[0] += Fq::ONE;
     refused(&changed, &proof);

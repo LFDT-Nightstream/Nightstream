@@ -1206,7 +1206,7 @@ index edc471a..5da34ce 100644
 
  [dependencies]
 diff --git a/starstream-interleaving-prover/src/batch/proving.rs b/starstream-interleaving-prover/src/batch/proving.rs
-index a1e9eea..e3433f6 100644
+index a1e9eea..afe564b 100644
 --- a/starstream-interleaving-prover/src/batch/proving.rs
 +++ b/starstream-interleaving-prover/src/batch/proving.rs
 @@ -22,6 +22,9 @@ pub enum ProvingError {
@@ -1219,7 +1219,7 @@ index a1e9eea..e3433f6 100644
      #[error(transparent)]
      Verification(#[from] nebula::VerifyError),
      #[error(transparent)]
-@@ -403,6 +406,95 @@ pub fn method_dictionary(trace: &Trace) -> Vec<MethodHash> {
+@@ -403,6 +406,108 @@ pub fn method_dictionary(trace: &Trace) -> Vec<MethodHash> {
      crate::step::method_table(trace)
  }
 
@@ -1302,6 +1302,19 @@ index a1e9eea..e3433f6 100644
 +            statement,
 +            super::Roots::Expected(Some(roots)),
 +        )?;
++        if std::env::var_os("PGL_LIVE_INPUT_PROFILE").is_some() {
++            let active_rows = packed.origins.iter().filter(|row| row.is_some()).count();
++            let occupied = packed
++                .origins
++                .iter()
++                .rposition(Option::is_some)
++                .map_or(0, |i| i / self.batch.size + 1);
++            eprintln!(
++                "LIVE_INTERLEAVING active_rows={active_rows} rows_per_batch={} occupied_batches={occupied} padded_batches={}",
++                self.batch.size,
++                packed.rows.len() / self.batch.size
++            );
++        }
 +        let mut run = nebula::live::Run::new(self.app.clone(), &program, self.initial_words());
 +        let mut steps = Vec::with_capacity(packed.rows.len() / self.batch.size);
 +        for rows in packed.rows.chunks(geometry.n * self.batch.size) {
@@ -1315,7 +1328,7 @@ index a1e9eea..e3433f6 100644
  impl InterleavingProofContext {
      pub fn new(config: ProofConfig) -> Result<Self, ProvingError> {
          let batch = Batch::new(config.batch_size)?;
-@@ -448,16 +540,14 @@ impl InterleavingProofContext {
+@@ -448,16 +553,14 @@ impl InterleavingProofContext {
          statement: &TransactionStatement,
          roots: super::Roots<'_>,
      ) -> Result<InterleavingProof, ProvingError> {
@@ -1643,10 +1656,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..dd37ce3
+index 0000000..f879845
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,699 @@
+@@ -0,0 +1,706 @@
 +use super::*;
 +
 +use std::collections::BTreeMap;
@@ -1937,6 +1950,13 @@ index 0000000..dd37ce3
 +        ensure!(
 +            joint_bytes > 0 && standalone_bytes.is_empty(),
 +            "expected one joint proof"
++        );
++        let joint = cbor_item(&transaction.proof, &[4, 3])?;
++        ensure!(
++            minicbor::Decoder::new(&transaction.proof[joint])
++                .bytes()?
++                .starts_with(b"PGL\x0f\x01"),
++            "expected a full v1 multi-step argument"
 +        );
 +        for (run, steps) in [1, 1, 8].into_iter().enumerate() {
 +            let range = cbor_item(&transaction.proof, &[4, 2, run, 0])?;

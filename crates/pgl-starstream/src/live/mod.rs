@@ -160,6 +160,11 @@ impl<T> Circuits<T> {
         il_template: &Run,
         finish: impl Fn(LaneAssembly, JointMemoryShape, Vec<u32>, &Run) -> T,
     ) -> Result<Self, LiveError> {
+        if il_template.geometry.n < 2 {
+            return Err(LiveError::Input(
+                "the live interleaving requires multiple IVC steps",
+            ));
+        }
         let start = Instant::now();
         let package = packages::fprime(fprime_dir)?;
         let mut packages = start.elapsed();
@@ -595,7 +600,7 @@ impl VerifierCircuit {
             .n
             .saturating_mul(self.geometry.s_max)
             .min(self.key.lane_key().shape().max_folds() as usize);
-        if !(1..=limit).contains(&steps) {
+        if !(1..=limit).contains(&steps) || !steps.is_multiple_of(self.geometry.n) {
             return Err(LiveError::Input("invalid joint run length"));
         }
         Ok(())

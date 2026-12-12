@@ -103,6 +103,17 @@ import ProtogaLattice.Implementation.Machines.Tapes.TapeTable
 import ProtogaLattice.Implementation.Nebula.Circuit.Field
 import ProtogaLattice.Implementation.Nebula.Circuit.FixedColumn
 import ProtogaLattice.Implementation.Nebula.Circuit.Joint
+import ProtogaLattice.Implementation.Nebula.Circuit.JointBlock
+import ProtogaLattice.Implementation.Nebula.Circuit.JointBundle
+import ProtogaLattice.Implementation.Nebula.Circuit.JointColumns
+import ProtogaLattice.Implementation.Nebula.Circuit.JointDigest
+import ProtogaLattice.Implementation.Nebula.Circuit.JointEncoding
+import ProtogaLattice.Implementation.Nebula.Circuit.JointImage
+import ProtogaLattice.Implementation.Nebula.Circuit.JointInputs
+import ProtogaLattice.Implementation.Nebula.Circuit.JointLayout
+import ProtogaLattice.Implementation.Nebula.Circuit.JointOperations
+import ProtogaLattice.Implementation.Nebula.Circuit.JointRouting
+import ProtogaLattice.Implementation.Nebula.Circuit.JointSlots
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.BlockComplete
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Claim
 import ProtogaLattice.Implementation.Nebula.Circuit.WholeRun.Close

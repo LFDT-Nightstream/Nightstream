@@ -3,6 +3,13 @@ import ProtogaLattice.Proofs.Nebula.Memory.Routing
 import ProtogaLattice.Foundations.Ring.Rq.Ring
 import Mathlib.Algebra.Field.ZMod
 
+/-!
+# Circuit equations for recursive Waksman routing
+
+DR-038. Each switch takes its first output from one witness column. The other
+output is the sum of its inputs minus the first output.
+-/
+
 namespace ProtogaLattice.Exec.Memory.Joint
 
 open ProtogaLattice.Protocols.Memory.Unified

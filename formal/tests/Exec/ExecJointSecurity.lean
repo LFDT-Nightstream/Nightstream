@@ -9,7 +9,7 @@ open ProtogaLattice.Exec.IVC.Lane ProtogaLattice.Compression.Game
   CompressedArgument CompressedVerifiedFile JointHistory
 
 /-- DR-038. The v1 kind-15 verifier enforces the registered step count in 1 through 64 on
-every lane of an accepted file, including the three lanes of a create. -/
+every lane of an accepted registered frame. -/
 def V1JointFileSteps : Prop :=
   ∀ (e k : ℕ) (F : Frame e k) (bs : List UInt8) (f : File F.registry.statements),
     F.Registered → verify F.registry bs = some f →

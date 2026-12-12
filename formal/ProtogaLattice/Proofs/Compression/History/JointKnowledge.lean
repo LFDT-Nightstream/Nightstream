@@ -38,7 +38,6 @@ local notation "initial" => F.split submit tables c
 local notation "depth" => (Unified.Statement.steps (F.statement c) - 1)
 local notation "Extractors" => Chain schemeOf R initial depth
 
-/-- Only the final pending output of these extractors counts as evidence. -/
 def Outcome (f : File F.registry.statements) (W : Table) (pending : Pending T) : Prop :=
   ∃ result, pending = .done result ∧ Path K c f W result ∧
     match result with

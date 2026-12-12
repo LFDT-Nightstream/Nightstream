@@ -48,7 +48,7 @@ theorem RefinesStep.bounded (refines : RefinesStep S commit read K app) {z : T.S
 local notation "Q" => Params.v1Modulus
 
 /-- DR-038. The caller fixes the count, initial state and expected terminal opening.
-    Timestamps are local to a step. Only the terminal values enter the claim. -/
+    The terminal opening omits the step-local timestamps. -/
 structure Statement (a : ℕ) where
   geometry : Geometry
   aux : ℕ

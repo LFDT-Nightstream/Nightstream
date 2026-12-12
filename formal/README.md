@@ -1961,6 +1961,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Compression/History/`
 
 * [Joint.lean](ProtogaLattice/Proofs/Compression/History/Joint.lean): Registered joint statements for kind-15 proof files
+* [JointBinding.lean](ProtogaLattice/Proofs/Compression/History/JointBinding.lean): DR-038. Comparing certified extractions at a fixed registered lane prefix
 * [JointKnowledge.lean](ProtogaLattice/Proofs/Compression/History/JointKnowledge.lean): Joint extraction and soundness across the registered lanes
 * [JointRegistration.lean](ProtogaLattice/Proofs/Compression/History/JointRegistration.lean): Registration of the DR-038 circuit at the compressed verifier
 * [Loss.lean](ProtogaLattice/Proofs/Compression/History/Loss.lean): Certified evidence for a false registered history
@@ -2787,6 +2788,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/History/Extraction/Fold/`
 
+* [Binding.lean](ProtogaLattice/Proofs/History/Extraction/Fold/Binding.lean): DR-018 and DR-038. Binding across reverse extraction paths
 * [Collision.lean](ProtogaLattice/Proofs/History/Extraction/Fold/Collision.lean): Candidate openings and same-key discrepancies from accepted fold leaves
 * [Density.lean](ProtogaLattice/Proofs/History/Extraction/Fold/Density.lean): Uniform-path binding for openings recovered from accepted leaves
 * [Fork.lean](ProtogaLattice/Proofs/History/Extraction/Fold/Fork.lean): A final-query fork of an accepted clear fold with fresh field words
@@ -3160,6 +3162,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Batch.lean](ProtogaLattice/Proofs/Nebula/Memory/Batch.lean): Batched catalogs: several application rows in one step
 * [Binding.lean](ProtogaLattice/Proofs/Nebula/Memory/Binding.lean): Scan memories and the binding of the memory chains
 * [Consistency.lean](ProtogaLattice/Proofs/Nebula/Memory/Consistency.lean): Sequential consistency of one checked run and its converse
+* [Determinism.lean](ProtogaLattice/Proofs/Nebula/Memory/Determinism.lean): DR-038. Determinism of memory from ordered requests
 * [EventBinding.lean](ProtogaLattice/Proofs/Nebula/Memory/EventBinding.lean): The binding of catalog memory events to memory accesses
 * [Hash.lean](ProtogaLattice/Proofs/Nebula/Memory/Hash.lean): The record chains over an abstract hash and their binding
 * [JointRows.lean](ProtogaLattice/Proofs/Nebula/Memory/JointRows.lean): Decoded slot constraints for exact memory

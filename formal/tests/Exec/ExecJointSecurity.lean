@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Compression.History.JointKnowledge
+import ProtogaLattice.Proofs.Compression.History.JointBinding
 import tests.Meta.AxiomAudit
 
 /-! # Audit of joint knowledge and soundness for compressed proof files -/
@@ -59,6 +59,37 @@ theorem v1JointFileSound : V1JointFileSound := by
   intro e k F Ω _ _ submit tables A reg
   exact F.sound submit tables reg A
 
+open ProtogaLattice.Exec.IVC ProtogaLattice.Protocols.IVC AdaptiveFoldGame
+attribute [local instance] ProtogaLattice.Exec.Circuit.fact_nonSquare_v1
+
+/-- Two clean kind-15 submissions with the same registered lane prefix have identical
+certified witness paths and results, or their comparison gives a Module-SIS solution.
+DR-038 permits independent opening tables and reverse extraction responses. -/
+def V1JointPrefixBinding : Prop :=
+  ∀ (e k : ℕ) (F : Frame e k) (c : Fin k), F.Registered →
+    let K := F.registry
+    let Y := v1LaneIVC K.h8 K.seed (K.blocks c) (K.spans c)
+    let R := v1LaneRelations K.h8 K.seed (K.blocks c) (K.spans c)
+    ∀ (bs ds : List UInt8) (f g : File K.statements) (W V U Z : Table)
+      (xs ys : List FoldResponse) (r t : Extraction Y.types),
+      verify K bs = some f → K.OpeningsAgree f W V → K.ReplayOutside f W V →
+      verify K ds = some g → K.OpeningsAgree g U Z → K.ReplayOutside g U Z →
+      f.parts c = g.parts c →
+      Replay K c (K.outcome f W) xs r → Replay K c (K.outcome g U) ys t →
+      let left := splitPair K c (K.outcome f W) :: xs
+      let right := splitPair K c (K.outcome g U) :: ys
+      (left = right ∧ r = t) ∨ R.breaks (firstDifference left right)
+
+theorem v1JointPrefixBinding : V1JointPrefixBinding := by
+  intro e k F c reg K Y R bs ds f g W V U Z xs ys r t hf of₁ out₁ hg of₂ out₂ same hx hy
+  have clear {b : List UInt8} {file : File K.statements} {w v : Table}
+      (ok : verify K b = some file) (opens : K.OpeningsAgree file w v)
+      (outside : K.ReplayOutside file w v) : K.setup.Clear (K.outcome file w) :=
+    witnesses K.statements K.h8 K.seed K.blocks K.spans K.setup K.four K.span K.two K.key
+      K.verifyOpening _ file ok (reg c).wf (reg c).small (reg c).size w v (fun _ => opens) outside
+  apply split_binding K c (reg c).fits (clear hf of₁ out₁) (clear hg of₂ out₂) _ hx hy
+  exact congrArg (CompressedPrefix.run K.h8 K.seed K.blocks K.spans c (K.statements c)) same
+
 end ProtogaLattice.Tests.ExecJointSecurity
 
 #audit_axioms ProtogaLattice.Tests.ExecJointSecurity.v1JointFileSteps
@@ -80,3 +111,12 @@ end ProtogaLattice.Tests.ExecJointSecurity
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.Frame.missing_bound
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.Frame.chance_any
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.Frame.sound
+
+#audit_axioms ProtogaLattice.Tests.ExecJointSecurity.v1JointPrefixBinding
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.opening_difference
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.folded_binding
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.running_binding
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.fresh_binding
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.compare_openings
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.replay_binding
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.split_binding

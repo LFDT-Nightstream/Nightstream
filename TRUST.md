@@ -344,6 +344,10 @@ up to 64 steps from 32-bit memory matching the registered ROM. This completeness
 claim concerns the IVC. For a registered batch, `Batch.project_rom` identifies
 each decoded input ROM word with the corresponding initial word for any witness.
 
+`v1JointMemoryDeterministic` fixes the initial machine and the ordered active
+requests at each step of two sequential runs. This fixes every read and the
+final machine. Equality of digests alone does not supply these hypotheses.
+
 For a folded file, `v1JointRegistration` requires the geometry, packing,
 span, lane and compression bounds in `Batch.Fits`. The registered statement
 binds both openings and the count. `v1JointFileSteps` enforces 1 to 64 steps.
@@ -357,6 +361,19 @@ The bound adds the following terms.
   that its extractor produces evidence of a joint digest collision, an in-range
   IVC hash collision or a Module-SIS solution.
 
+`v1JointPrefixBinding` compares two accepted kind-15 files for one registered
+frame. Fix the lane's running instance, fresh commitment and input. Allow the
+files, tables and extractor responses to differ. Given matching openings, good
+replay draws and a certified replay for each file, the split pair, all reverse
+responses and the terminal result agree or `firstDifference` supplies a
+Module-SIS solution for the registered key. It returns an extractor's reported
+break or subtracts the first differing pair of bounded openings. Separately,
+`AdaptiveFoldGame.folded_binding` fixes the full fold statement and messages
+absorbed before the final challenge. Distinct accepted folded witnesses then
+give a Module-SIS solution by subtraction.
+
+These comparisons require valid paths. They do not construct the extractor,
+bound its failure probability or cover attempts with different commitments.
 `v1JointFileKnowledge` needs folding Assumption 1, closure and admission at the
 submitted split. Recovery uses matching openings, good replay draws and successful
 reverse extraction. Instantiating the bound requires justifying the opening

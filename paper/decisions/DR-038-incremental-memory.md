@@ -104,6 +104,13 @@ Verification rejects a different kind and never retries another encoding.
 - `Unified.step_sound` needs the joint constraints, matching input values and
   `Geometry.FitsWord` at the field characteristic. `Unified.step_complete` needs
   a sequential step with the right port count, 32-bit initial cells and timestamp room.
+- `Unified.Covered.deterministic` compares two covered steps with equal initial
+  cell values and packing that fits the field. An ordered request specifies the
+  address space, address and optional write payload. Equal requests force equal
+  reads and final cell values. `v1JointMemoryDeterministic` extends this to two
+  sequential runs starting from the same machine with the same requests per
+  step. Padding positions and application states can differ. The circuit need
+  not force a unique switch assignment.
 - `v1JointMemorySound` starts with a valid v1 witness run for a block satisfying
   `Unified.RefinesStep` and packing that fits. It yields sequential execution to the
   claimed digest or two distinct openings at an actual boundary.
@@ -121,6 +128,11 @@ Verification rejects a different kind and never retries another encoding.
   under the same assumptions for each restricted submission. The bound in
   [TRUST.md](../../TRUST.md#joint-application-and-memory-steps-dr-038) retains
   the opening, replay, hash and Module-SIS terms. Rust correspondence is tested.
+- `v1JointPrefixBinding` compares certified reverse extractions of two accepted
+  kind-15 files for the same registered frame. Each file needs matching openings
+  and good replay draws. When the lane prefixes agree, the full sequences of
+  witness pairs and the terminal results agree or `firstDifference` yields a
+  Module-SIS solution. This comparison includes the split decider's pair.
 - For the one-step base case, `v1JointDirectExecution` derives execution or
   collision evidence from cleared registered rows. `v1JointDirectFile` checks
   the encoding and replay at the automatic layout given the terminal check.

@@ -65,9 +65,23 @@ theorem v1JointMemorySound : V1JointMemorySound := by
   intro ℓz h8 seed B spans X a aux p σ commit app read s m ws fits refines run
   exact Unified.run_sound X.scheme commit read fits refines run
 
+/-- From one initial machine the same ordered requests in each step fix all active
+reads and the final machine, even if padding positions or application states differ. -/
+def V1JointMemoryDeterministic : Prop :=
+  ∀ (σ : Type) (p : Geometry) (app : Unified.Transition σ) (s t u v : σ) (m n n' : Machine)
+    (xs ys : List (List (Option PortAccess))),
+    Unified.Run p app s m xs t n → Unified.Run p app u m ys v n' →
+    xs.map (fun ps => (Unified.activePorts ps).map Unified.request) =
+      ys.map (fun ps => (Unified.activePorts ps).map Unified.request) →
+    xs.map Unified.activePorts = ys.map Unified.activePorts ∧ n = n'
+
+theorem v1JointMemoryDeterministic : V1JointMemoryDeterministic :=
+  fun _ _ _ _ _ _ _ _ _ _ _ _ => Unified.Run.deterministic
+
 end ProtogaLattice.Tests.ExecJointMemory
 
 #audit_axioms ProtogaLattice.Tests.ExecJointMemory.v1JointMemoryComplete
+#audit_axioms ProtogaLattice.Tests.ExecJointMemory.v1JointMemoryDeterministic
 #audit_axioms ProtogaLattice.Tests.ExecJointMemory.v1JointMemorySound
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.route_iff
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.layer_perm

@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 475 targets in 63 test modules.
-- 457 depend on: choice, Quot.sound, propext.
+- 477 targets in 63 test modules.
+- 459 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -296,6 +296,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V1JointMemoryComplete` | `v1JointMemoryComplete` | choice, Quot.sound, propext |  | `2813b85656eb9329` | A valid trace of up to 64 steps has an accepted v1 proof if the block realizes the joint relation, fits its layout and spans, and the initial image, timestamps and port counts fit. |
+| `V1JointMemoryDeterministic` | `v1JointMemoryDeterministic` | choice, Quot.sound, propext |  | `72852300012ed1fc` | From one initial machine the same ordered requests in each step fix all active reads and the final machine, even if padding positions or application states differ. |
 | `V1JointMemorySound` | `v1JointMemorySound` | choice, Quot.sound, propext |  | `56ef8bc1cbeff3d0` | A valid witness run from a trusted root gives a sequential execution or a boundary collision when packing fits the field and the v1 block refines the joint relation. |
 
 ## `tests.Exec.ExecJointRegistration`
@@ -313,6 +314,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V1JointFileKnowledge` | `v1JointFileKnowledge` | choice, Quot.sound, propext | A1 | `128d42b7fcc06f5d` | DR-038 and DR-018. |
 | `V1JointFileSound` | `v1JointFileSound` | choice, Quot.sound, propext | A1 | `3fdf3004172e41ea` | DR-038. |
 | `V1JointFileSteps` | `v1JointFileSteps` | choice, Quot.sound, propext |  | `6d6a0d057b37dc9a` | DR-038. |
+| `V1JointPrefixBinding` | `v1JointPrefixBinding` | choice, Quot.sound, propext |  | `5b07ba26bde785d8` | Two clean kind-15 submissions with the same registered lane prefix have identical certified witness paths and results, or their comparison gives a Module-SIS solution. |
 
 ## `tests.Exec.ExecLane`
 

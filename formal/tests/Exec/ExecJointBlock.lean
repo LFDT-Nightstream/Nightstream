@@ -1,0 +1,148 @@
+import ProtogaLattice.Proofs.Nebula.Circuit.JointLane
+import tests.Meta.AxiomAudit
+
+namespace ProtogaLattice.Tests.ExecJointBlock
+
+open ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols
+  ProtogaLattice.Protocols.IVC ProtogaLattice.Protocols.Memory
+  ProtogaLattice.Exec ProtogaLattice.Exec.Circuit ProtogaLattice.Exec.IVC
+
+local notation "Q" => Params.v1Modulus
+attribute [local instance] fact_nonSquare_v1
+
+/-- For bounded geometry, the v1 block built from a program's rows opens its input, checks
+the program and exact memory on the same ports, and commits the output. -/
+def V1JointBlockRefines : Prop :=
+  ∀ (ℓz : ℕ) (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (p : Geometry)
+    (prog : Memory.Joint.Program) (spans : List Span), Unified.GeometryBounds p →
+    Unified.RefinesStep (v1LaneIVC h8 seed (Memory.Joint.block p prog) spans).scheme
+      (Memory.Joint.boundary p prog.inputWidth) (Memory.Joint.read p prog) (ZMod Q) (prog.step p)
+
+theorem v1JointBlockRefines : V1JointBlockRefines := fun _ => Memory.Joint.refines
+
+/-- When geometry is bounded and records fit the field, every joint step has a witness
+of the compiled v1 block with the same ports and endpoint digests. -/
+def V1JointBlockRealizes : Prop :=
+  ∀ (ℓz : ℕ) (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (p : Geometry)
+    (prog : Memory.Joint.Program) (spans : List Span), Unified.GeometryBounds p → p.FitsWord Q →
+    Unified.RealizesStep (v1LaneIVC h8 seed (Memory.Joint.block p prog) spans).scheme
+      (Memory.Joint.boundary p prog.inputWidth) (Memory.Joint.read p prog) (ZMod Q) (prog.step p)
+
+theorem v1JointBlockRealizes : V1JointBlockRealizes := fun _ => Memory.Joint.realizes
+
+/-- For bounded geometry and injective packing, a sequential execution of the program
+from 32-bit memory of up to 64 steps has an accepted proof when the compiled block and spans fit. -/
+def V1JointBlockComplete : Prop :=
+  ∀ (ℓz : ℕ) (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (p : Geometry)
+    (prog : Memory.Joint.Program) (spans : List Span),
+    let B := Memory.Joint.block p prog
+    let X := v1LaneIVC h8 seed B spans
+    let σ := Fin prog.width → Fin Q
+    let commit : σ × Unified.Image p → X.types.State := Memory.Joint.boundary p prog.inputWidth
+    Unified.GeometryBounds p → p.FitsWord Q → V1LaneFits h8 B spans → B.FitsSpans spans →
+    ∀ (s t : σ) (m n : Machine) (trace : List (List (Option PortAccess))),
+      (∀ i < p.cells, (m.memory i).value < 2^32) →
+      Unified.Run p (prog.step p) s m trace t n → trace.length ≤ 64 →
+      ∃ ws : List X.types.Witness, ws.map (fun a => (Memory.Joint.read p prog a).ports) = trace ∧
+        X.scheme.Accepts X.finalCheck ⟨trace.length, commit (s, Unified.image p m),
+          commit (t, Unified.image p n),
+          X.prove (v1LaneLayout h8 seed B spans) (commit (s, Unified.image p m)) ws⟩
+
+theorem v1JointBlockComplete : V1JointBlockComplete := by
+  intro ℓz h8 seed p prog spans B X σ commit bounds fits layout sized s t m n trace initial run cap
+  exact Memory.Joint.complete h8 seed p prog spans bounds fits layout sized initial run cap
+
+/-- For bounded geometry and injective packing, a valid witness run of the compiled v1
+block from a trusted root yields sequential execution or a collision at a run boundary. -/
+def V1JointBlockSound : Prop :=
+  ∀ (ℓz : ℕ) (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (p : Geometry)
+    (prog : Memory.Joint.Program) (spans : List Span),
+    let X := v1LaneIVC h8 seed (Memory.Joint.block p prog) spans
+    let σ := Fin prog.width → Fin Q
+    let commit : σ × Unified.Image p → X.types.State := Memory.Joint.boundary p prog.inputWidth
+    Unified.GeometryBounds p → p.FitsWord Q →
+    ∀ (s : σ) (m : Machine) (ws : List X.types.Witness),
+      X.scheme.ValidRun (commit (s, Unified.image p m)) ws →
+      (∃ t n, Unified.Run p (prog.step p) s m (ws.map fun a => (Memory.Joint.read p prog a).ports) t n ∧
+        ws.foldl X.scheme.step (commit (s, Unified.image p m)) = commit (t, Unified.image p n)) ∨
+      Unified.LinkCollision commit (Memory.Joint.read p prog) (prog.step p) s m ws
+
+theorem v1JointBlockSound : V1JointBlockSound := by
+  intro ℓz h8 seed p prog spans X σ commit bounds fits
+  exact Memory.Joint.sound h8 seed p prog spans bounds fits
+
+end ProtogaLattice.Tests.ExecJointBlock
+
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1JointBlockRefines
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1JointBlockRealizes
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1JointBlockComplete
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1JointBlockSound
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.chunk_drop_div
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.chunk_high
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.bitWord_toBool
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.canonical_bits
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.lane_bits
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.ValidSlot.wellFormed
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.SlotForm.checks_equations
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.SlotForm.gate_true
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.SlotForm.gate_false
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.SlotForm.equations_iff
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.SlotForm.checks_iff
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.encode_valid
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.record_value
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.SlotForm.step_count
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.SlotForm.packed_value
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.operationRows_iff
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Checked.slotRows
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Checked.wellFormed
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.encode_slots
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.operation_values
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.slots_eq
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.ports_eq
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.image_before
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.image_after
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.after_fits
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.operations_values
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.finalValue_values
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.op_word
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.public_word
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.appWire_value
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.matrix_at
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.ordered
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.values_app
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.values_encode
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.Bits.finalValue
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Valid.holds
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.bitRows_iff
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.imageRows_iff
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.localRows_iff
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.sources_length
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.equal_length
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.firstCells_values
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.lastCells_values
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.records
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.equations_sound
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.equations_complete
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.rom_unchanged
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.cells_congr
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Encodes.last
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Encodes.ports
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Encodes.route
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.inputsFor_bits
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.inputsFor_encodes
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.encode_step
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.same_rom
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.Opens.eq
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.root_column
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.targets_below
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.imageWords_eval
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.romCheck_eval
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.stateCheck_eval
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.holds_iff
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.block_sound
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.block_complete
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.refines
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.realizes
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.trace_width
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.complete
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.sound

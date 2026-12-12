@@ -1,7 +1,10 @@
 # ProtogaLattice v1 Rust workspace: the design
 
-**The whole-run switch (DR-037, unit R3, 2026-12-07).** `crates/pgl-starstream/` proves every
-Starstream run as one whole memory run on unit R1's core (`circuit/memory/run.rs`). DR-029's check
+The [live Starstream adapter](#live-starstream-adapter) uses DR-038. The DR-037
+entry below records the earlier live implementation and the exported fixtures.
+
+**The whole-run switch (DR-037, unit R3, 2026-12-07).** For exported fixtures,
+`crates/pgl-starstream/` proves each run on unit R1's core (`circuit/memory/run.rs`). DR-029's check
 of SuperNeo's segments, its honest prover and the flow built on it are gone. `Run::read` reads
 every export directory of a run, upstream's `segment<j>/`, and concatenates their steps, pad steps
 kept, so the export's directory boundaries are no longer boundaries of our proof.
@@ -28,9 +31,9 @@ across runs and the argument (`TransactionReject::Claim { run, reject }`).
 `prove_transaction(&prover, &[(&key, &ivc), …])` takes every IVC run in one list, in the argument's
 order: each run's step run then its close, the WASM runs then the interleaving. A create is six IVC
 runs. A linked create is eight statements, each WASM step run split at its midpoint (Lean's
-`RunWire.linkedStatements`), `PiecewiseProof::VERSION` 2. The live `RunClaim` is
+`RunWire.linkedStatements`), `PiecewiseProof::VERSION` 2. The former live `RunClaim` was
 `{ steps, z0, zn, final_state, final_ts, final_root }` (Lean's `RunWire.Claim`), and the verifier
-builds the close's statement from it. `live/packages.rs` loads `pgl-memory-run`'s `DIR/step/step_<name>.json`
+built the close's statement from it. `live/packages.rs` loaded `pgl-memory-run`'s `DIR/step/step_<name>.json`
 and `DIR/close/close_<name>.json`. Every WASM size uses a step block of one step and the
 interleaving 8. `lifecycle/compressed/prove.rs`'s fast path is `prefix_batch`: 2 to 8 runs whose
 prefix shares the first run's prepared columns.
@@ -48,9 +51,7 @@ blocks `PGL_MEMORY_SMALL` names) checks Small's step and close blocks against Le
 run's step run and its close. `pgl-starstream/tests/whole_run_claim.rs` forges each of the five
 `WholeRunReject`s and `verify_transaction` refuses it, every digest the forger controls recomputed.
 `pgl-starstream/tests/whole_run.rs` is the one flow of a run and of a transaction. It is ignored,
-since it needs the H7a export fixture. The Starstream adapter patch
-(`crates/pgl-starstream/live/starstream-live.patch`) builds one `Run` from the capture's steps and
-runs `pgl-memory-run`.
+since it needs the H7a export fixture.
 
 One live `authorized_amount.create()` proved and verified end to end on the whole run, a smoke
 sample and not a benchmark (measured): ProtogaLattice `daab0a66`, Starstream `dd77197` with the
@@ -3666,6 +3667,13 @@ The trusted configuration allows 32 pairs. Each batch still takes one joint fold
 templates. Each lane uses that exponent. Padding leaves the cells and occupied
 lanes unchanged (`v1LaneAlone_eq_padCols`). Cache entries require an exact match
 on the set of templates because a larger template can change this exponent.
+
+The ledger resolves each WASM image and entry state from `PreparedVerification`.
+For the interleaving, Starstream checks that the submitted method hashes are
+strictly increasing and uses them to reconstruct ROM. The proof binds this ROM.
+The table can include internal calls and effects absent from the public transaction
+(Starstream's `step.rs::method_table`). A verifier that requires a particular
+dictionary must agree on it independently (`batch/proving.rs::method_dictionary`).
 
 A claim carries the step count, final RAM and final application state.
 `CreateVerifier` recomputes the initial and terminal digests with the same trusted

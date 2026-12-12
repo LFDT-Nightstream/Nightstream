@@ -34,6 +34,10 @@ The full v1 lane package ships with this checkout. The adapter builds the joint
 circuits in Rust. It needs no external memory packages. Keep a matching adapter
 and package to verify older proofs.
 
+The circuit keys depend on the exact padded ROM of each program and the
+interleaving dictionary. Changing an image requires fresh setup even at the
+same sizes. Warm timings measure reuse with the same registered images.
+
 ## Automatic WASM memory sizing
 
 Automatic sizing uses program preloads and the captured accesses. The verifier
@@ -65,7 +69,8 @@ The runner checks the commitment, roots, public statement, proof and transaction
 digests and writes `measurements.json`. It exports `create-transaction.cbor`
 and verifies it in a fresh ledger process. See `public-verification.log`.
 The automatic test also rejects eleven altered envelopes and the fresh process
-checks two more changes to the circuit and source.
+checks three more changes to the circuit and source, including a substituted
+ROM word with a recomputed program digest.
 
 ## Earlier adapters
 

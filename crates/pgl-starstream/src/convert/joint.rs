@@ -1,7 +1,7 @@
-use protogalattice::{Affine, Application, JointMemoryShape, MemoryPort, Span};
+use protogalattice::{Affine, Application, JointMemoryError, JointMemoryShape, MemoryPort, Span};
 
 use super::{Planned, op_fields, plan, span};
-use crate::{ConvertError, Form, Fq, MemoryGeometry, Run, live::LiveError};
+use crate::{ConvertError, Form, Fq, Run, live::LiveError};
 
 pub(crate) struct JointBlock {
     pub shape: JointMemoryShape,
@@ -13,7 +13,16 @@ pub(crate) struct JointBlock {
 impl JointBlock {
     pub(crate) fn new(run: &Run) -> Result<Self, LiveError> {
         let g = run.geometry;
-        let banks = bank_sizes(g)?;
+        if g.r > 30 || g.mu > 30 || g.w_ts > 31 {
+            return Err(LiveError::Input("memory geometry exceeds the field"));
+        }
+        if run.rom.len() != 1 << g.r {
+            return Err(LiveError::Joint(JointMemoryError::InputLength {
+                input: "ROM",
+                expected: 1 << g.r,
+                found: run.rom.len(),
+            }));
+        }
         let ranges = [&run.app_in, &run.app_out, &run.app_aux, &run.op_slots];
         if u32::try_from(run.variables).is_err()
             || run.declared_boolean.len() != run.variables
@@ -63,7 +72,7 @@ impl JointBlock {
             .take_while(|&&v| span(run, &bit, v) == Span::Lane)
             .count();
         inputs.extend(run.app_out.clone());
-        let shape = JointMemoryShape::new(banks[0], banks[1], g.b_ops, width, inputs.len())
+        let shape = JointMemoryShape::new(&run.rom, 1 << g.mu, g.b_ops, width, inputs.len())
             .map_err(LiveError::Joint)?;
         let circuit = shape
             .circuit(|b, state, aux, ports| {
@@ -104,13 +113,6 @@ impl JointBlock {
             inputs,
         })
     }
-}
-
-fn bank_sizes(g: MemoryGeometry) -> Result<[usize; 2], LiveError> {
-    if g.r > 30 || g.mu > 30 || g.w_ts > 31 {
-        return Err(LiveError::Input("memory geometry exceeds the field"));
-    }
-    Ok([1 << g.r, 1 << g.mu])
 }
 
 fn bind_slot(slot: &mut [Affine], port: &MemoryPort) {

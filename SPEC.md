@@ -622,10 +622,12 @@ The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The regis
 ## Joint memory in a v1 lane (DR-038)
 
 Fix the application circuit, key, power-of-two ROM and RAM sizes, positive slot
-count P, application state width and auxiliary input width. The four-field v1
-state is `Exec.Memory.Joint.boundary`. Hash ROM words under domain
-`0x50474c52414d02`. Under `0x50474c52414d03`, hash the five sizes in that order,
-the four ROM digest words, the RAM words and the application state. Each hash
+count P, application state width and auxiliary input width. Register the full
+padded ROM as 32-bit words. Compile these constants into both sides of the
+permutation and compute their digest once under domain `0x50474c52414d02`.
+Each step uses the same digest constant for both boundaries. The four-field v1
+state is `Exec.Memory.Joint.boundary`. Under `0x50474c52414d03`, hash the five
+sizes in that order, the four ROM digest words, RAM and application state. Each hash
 starts with twelve zero rate words followed by the domain, input length and two
 zeros. Add up to twelve input words to the rate and permute for each chunk.
 Take the first four output words.
@@ -643,28 +645,29 @@ state for the next boundary.
 `V1JointMemorySound` (`cbb89219a225b1c0`) assumes a valid witness run,
 `Geometry.FitsWord` and `Unified.RefinesStep`. It gives a sequential execution with
 the same ending digest or a boundary with two distinct openings.
-`V1JointMemoryComplete` (`4048d4467738bd71`) gives an accepted proof for a
+`V1JointMemoryComplete` (`9536cdfaffaaa01c`) gives an accepted proof for a
 sequential trace of at most 64 steps assuming `Unified.RealizesStep`, a fitting
 layout and spans, 32-bit initial values, timestamp room and exactly P slots
 per step. The caller authenticates the statement as specified in `TRUST.md`.
 
-For the block compiled from a joint program, `V1JointBlockRefines` (`485ae0ef2da0dfbd`)
-discharges refinement under the geometry bounds. `V1JointBlockRealizes` (`8102b3433f7fd8ad`)
-discharges realization with packing that fits. This gives the witness-run result
-`V1JointBlockSound` (`84217722de2cb2e7`) and, with fitting spans and lane layout,
-32-bit initial cells and a sequential run of at most 64 steps, the accepted IVC
-proof in `V1JointBlockComplete` (`59a3f4c051cf2533`).
+For the block compiled from a joint program and ROM, `V1JointBlockRefines` (`1f0b40b139218c67`) discharges refinement under the geometry bounds.
+`V1JointBlockRealizes` (`14fd390c6edf9e90`) discharges realization when packing
+fits and the step starts with the registered ROM. With bounded geometry and
+injective packing, `V1JointBlockSound` (`2d78ed2e4f90b687`) gives the witness-run
+result above. `V1JointBlockComplete` (`d2d799fc8ff6006d`) gives an accepted IVC
+proof for a sequential run of at most 64 steps with fitting spans and lane layout
+and 32-bit initial memory matching the registered ROM.
 
 For a batch, check the geometry, packing, lane layout, spans, compression parameters,
-field and key dimension bounds. `V1JointRegistration` (`02ac9a3e4f5591ca`) then
+field and key dimension bounds. `V1JointRegistration` (`c0fc7672644533e5`) then
 registers the compiled circuits and public endpoints. On a registered frame,
 `V1JointFileSteps` (`acb74a55f514343e`) shows that an accepted kind-15 v1 file has
 1 to 64 steps per lane. Under folding Assumption 1, closure and admission,
 `V1JointFileKnowledge` (`66a8666d15dbef45`) provides the reverse fold extractors
 and `V1JointFileSound` (`9acf396c834987b2`) bounds false execution claims.
-`V1JointCompiledSound` (`5ec779707149c03a`) applies the bound to the compiled batch.
+`V1JointCompiledSound` (`da77e36ceb5fcd1b`) applies the bound to the compiled batch.
 For a submission that selects a statement from a finite family of fitting batches,
-`V1JointSelectedSound` (`01267934931cf9a3`) sums the bounds assuming the same
+`V1JointSelectedSound` (`8882d03d559053de`) sums the bounds assuming the same
 hypotheses for each restricted submission. See `TRUST.md` for the loss terms.
 
 ### Live one-step compression
@@ -677,11 +680,11 @@ batch needs row padding.
 
 For the automatic three-lane create, `V1JointDirectFile` (`5d223407aa77fa3c`)
 checks canonical encoding, the W22 commitment and transcript replay with a
-supplied terminal verifier. `V1JointDirectExecution` (`9996f7b6ad855eb4`) gives
+supplied terminal verifier. `V1JointDirectExecution` (`ca521115e4573d21`) gives
 execution or collision evidence from cleared registered rows under the direct
-layout, header and support bounds. `V1JointDirectCheckpoint` (`da4fa785210a1240`)
+layout, header and support bounds. `V1JointDirectCheckpoint` (`82ce40ce46c8af25`)
 bounds false execution under the Akita checkpoint coupling. The combined
-`V1JointLiveSound` (`f359c533be4b69aa`) checks the direct terminal equations
+`V1JointLiveSound` (`1b51379f25b3bfad`) checks the direct terminal equations
 against the registered matrices, delegates the opening and combines both
 bounds for a submission selecting its statement. It requires the checkpoint
 to cover the accepted base registration and the folded assumptions above for

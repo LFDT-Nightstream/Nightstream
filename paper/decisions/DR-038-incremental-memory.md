@@ -30,6 +30,25 @@ UTXO and one for interleaving. A single v1 proof compresses all three.
 The adapter has no memory close or alternate memory path. The live test covers
 one create. Every new program and geometry must still fit the key.
 
+## Specialize the circuit to immutable ROM
+
+Register every 32-bit ROM word, including padding. The compiler uses these words
+in the initial and final records and derives the ROM digest once for both
+boundaries. RAM, timestamps, access constraints and the permutation stay in the
+same step. A different ROM requires a new circuit and matching verifier key.
+This favors repeated execution of the same programs.
+
+For R ROM words, the Rust builder omits 32R bit checks and ⌈R/12⌉ Poseidon2
+permutations of 150 rows each. At R = 8,192 that removes 364,594 logical rows
+per step. The number of switches stays the same. Actual savings depend on the
+compiled layout and the cost of registering new images.
+
+In Lean, `Layout.compactRows_iff` equates the compact constraints with the
+original equations on the expanded witness. `Layout.expand_opens` derives the
+digest from the same words. `Layout.expand_project` recovers a bounded witness
+whose bits, ROM and digest agree with the registration. Stores only target RAM,
+so `Joint.rom_unchanged` preserves the required initial match across steps.
+
 ## Compression at the first step
 
 The live adapter originally padded interleaving to pairs of batches. A create
@@ -60,7 +79,8 @@ Verification rejects a different kind and never retries another encoding.
   `Unified.RealizesStep`, a well-sized sequential trace and the 64-step bound.
   Both use `Exec.Memory.Joint.boundary`. See `TRUST.md` for the remaining assumptions.
 - For the compiled Lean block, `v1JointBlockRefines` proves refinement for bounded
-  geometry and `v1JointBlockRealizes` proves realization when packing also fits.
+  geometry and `v1JointBlockRealizes` proves realization when packing fits and
+  the input memory matches the compiled ROM.
   `v1JointBlockSound` and `v1JointBlockComplete` specialize the run results above.
 - Under the lane and compression bounds, `v1JointRegistration` registers the
   compiled programs and both endpoints. With folding Assumption 1, closure and

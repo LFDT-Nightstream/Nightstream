@@ -4,8 +4,53 @@ use super::*;
 use crate::{ExecuteError, Secret};
 
 #[test]
+fn joint_step_specializes_rom_words_and_roots_without_private_rom_bits() {
+    let mut image = [0, u32::MAX];
+    let shape = JointMemoryShape::new(&image, 1, 1, 0, 0).unwrap();
+    image[1] ^= 1 << 31;
+    let other = JointMemoryShape::new(&image, 1, 1, 0, 0).unwrap();
+    assert_eq!(shape.rom(), &[0, u32::MAX]);
+
+    let circuit = shape.circuit(|_, _, _, _| Vec::new()).unwrap();
+    let other_circuit = other.circuit(|_, _, _, _| Vec::new()).unwrap();
+    assert_ne!(circuit.ccs(), other_circuit.ccs());
+    let ram_bits = 2 * WORD_BITS;
+    let operation_bits = 3 + 1 + 2 * WORD_BITS + 2;
+    let stamp_bits = 3;
+    assert_eq!(shape.bit_inputs(), ram_bits + operation_bits + stamp_bits);
+    let switches = 5;
+    assert_eq!(shape.private_inputs(), shape.bit_inputs() + switches);
+    let boundary_gates = 2 * poseidon2::CONSTANT_COUNT;
+    let wires = 4;
+    assert_eq!(
+        circuit.columns(),
+        1 + 2 * ROOT_WIDTH + shape.private_inputs() + wires + boundary_gates
+    );
+
+    let ram = [7];
+    let trace = [MemoryOperation::Read { address: 1 }];
+    let start = shape.root(&ram, &[]).unwrap();
+    let other_start = other.root(&ram, &[]).unwrap();
+    assert_ne!(start, other_start);
+    let witness = shape.public_witness(&ram, &[], &[], &trace).unwrap();
+    let alternate = other.public_witness(&ram, &[], &[], &trace).unwrap();
+    assert!(circuit.execute(&start, &witness.private_inputs).is_ok());
+    assert!(
+        other_circuit
+            .execute(&other_start, &alternate.private_inputs)
+            .is_ok()
+    );
+    for root in [start, other_start] {
+        assert_eq!(
+            circuit.execute(&root, &alternate.private_inputs).err(),
+            Some(ExecuteError::Unsatisfied)
+        );
+    }
+}
+
+#[test]
 fn joint_step_binds_shared_ports_and_both_boundaries() {
-    let shape = JointMemoryShape::new(2, 4, 6, 1, 1).unwrap();
+    let shape = JointMemoryShape::new(&[13, 17], 4, 6, 1, 1).unwrap();
     let circuit = shape
         .circuit(|builder, state, input, ports| {
             builder.assert_eq(ports[0].address.clone(), input[0]);
@@ -20,7 +65,6 @@ fn joint_step_binds_shared_ports_and_both_boundaries() {
             vec![state[0].clone() + ports[3].read.clone() + ports[5].read.clone()]
         })
         .unwrap();
-    let rom = [13, 17];
     let initial_ram = [9, 0, 11, u32::MAX];
     let state = [Fq::reduce(20)];
     let input = [Fq::ONE];
@@ -35,15 +79,14 @@ fn joint_step_binds_shared_ports_and_both_boundaries() {
         MemoryOperation::Pad,
         MemoryOperation::Read { address: 5 },
     ];
-    let start = shape.root(&rom, &initial_ram, &state).unwrap();
+    let start = shape.root(&initial_ram, &state).unwrap();
     let witness = shape
-        .public_witness(&rom, &initial_ram, &state, &input, &operations)
+        .public_witness(&initial_ram, &state, &input, &operations)
         .unwrap();
     assert_eq!(witness.private_inputs.len(), shape.private_inputs());
     assert_eq!(witness.ram, [9, 0, 37, u32::MAX]);
     let end = shape
         .root(
-            &rom,
             &[9, 0, 37, u32::MAX],
             &[Fq::reduce(57 + u64::from(u32::MAX))],
         )
@@ -57,12 +100,15 @@ fn joint_step_binds_shared_ports_and_both_boundaries() {
     }
 
     for forged_start in [
-        shape.root(&[14, 17], &initial_ram, &state).unwrap(),
-        shape.root(&rom, &[9, 1, 11, u32::MAX], &state).unwrap(),
-        shape.root(&rom, &initial_ram, &[Fq::ZERO]).unwrap(),
-        JointMemoryShape::new(2, 4, 7, 1, 1)
+        JointMemoryShape::new(&[14, 17], 4, 6, 1, 1)
             .unwrap()
-            .root(&rom, &initial_ram, &state)
+            .root(&initial_ram, &state)
+            .unwrap(),
+        shape.root(&[9, 1, 11, u32::MAX], &state).unwrap(),
+        shape.root(&initial_ram, &[Fq::ZERO]).unwrap(),
+        JointMemoryShape::new(shape.rom(), 4, 7, 1, 1)
+            .unwrap()
+            .root(&initial_ram, &state)
             .unwrap(),
     ] {
         assert_eq!(
@@ -78,14 +124,14 @@ fn joint_step_binds_shared_ports_and_both_boundaries() {
         value: 36,
     };
     let wrong = shape
-        .public_witness(&rom, &initial_ram, &state, &input, &wrong_store)
+        .public_witness(&initial_ram, &state, &input, &wrong_store)
         .unwrap();
     assert_eq!(
         circuit.execute(&start, &wrong.private_inputs).err(),
         Some(ExecuteError::Unsatisfied)
     );
 
-    let layout = shape.cells() * WORD_BITS;
+    let layout = shape.ram_words * WORD_BITS;
     let slot_width = SLOT_FLAGS + shape.local_bits() + 2 * WORD_BITS + 2 * shape.stamp_bits;
     for (index, replacement) in [
         (0, Fq::reduce(2)),
@@ -104,12 +150,11 @@ fn joint_step_binds_shared_ports_and_both_boundaries() {
 
 #[test]
 fn joint_step_rejects_a_recomputed_permutation_that_uses_a_future_version() {
-    let shape = JointMemoryShape::new(1, 1, 2, 0, 0).unwrap();
+    let shape = JointMemoryShape::new(&[2], 1, 2, 0, 0).unwrap();
     let circuit = shape.circuit(|_, _, _, _| Vec::new()).unwrap();
-    let start = shape.root(&[2], &[11], &[]).unwrap();
+    let start = shape.root(&[11], &[]).unwrap();
     let mut witness = shape
         .public_witness(
-            &[2],
             &[11],
             &[],
             &[],
@@ -125,7 +170,7 @@ fn joint_step_rejects_a_recomputed_permutation_that_uses_a_future_version() {
         .private_inputs;
     assert!(circuit.execute(&start, &witness).is_ok());
 
-    let first = 2 * WORD_BITS;
+    let first = WORD_BITS;
     let second = first + SLOT_FLAGS + 2 * WORD_BITS + 2 * shape.stamp_bits;
     let final_ram = second + SLOT_FLAGS + 2 * WORD_BITS + 2 * shape.stamp_bits;
     let mut set_bits = |start: usize, width: usize, value: u64| {
@@ -172,15 +217,15 @@ fn joint_step_checks_geometry_and_accepts_all_padding() {
         (3, 1, 1, 0, 0),
         (1, 1, 0, 0, 0),
         (1, 1, 1, 0, usize::MAX),
-        (1 << 20, 1 << 20, 1 << 20, 0, 0),
+        (1, 1 << 20, 1 << 20, 0, 0),
         (1, 1, 1, 1 << MAX_LOG_SIZE, 0),
     ] {
         assert_eq!(
-            JointMemoryShape::new(rom, ram, slots, app, input),
+            JointMemoryShape::new(&vec![0; rom], ram, slots, app, input),
             Err(JointMemoryError::InvalidGeometry)
         );
     }
-    let shape = JointMemoryShape::new(1, 1, 3, 0, 0).unwrap();
+    let shape = JointMemoryShape::new(&[2], 1, 3, 0, 0).unwrap();
     assert_eq!(
         shape.circuit(|_, _, _, _| vec![Fq::ONE.into()]).err(),
         Some(JointMemoryError::AppOutputLength {
@@ -189,9 +234,9 @@ fn joint_step_checks_geometry_and_accepts_all_padding() {
         })
     );
     assert_eq!(
-        shape.root(&[], &[7], &[]).err(),
+        shape.root(&[], &[]).err(),
         Some(JointMemoryError::InputLength {
-            input: "ROM",
+            input: "RAM",
             expected: 1,
             found: 0
         })
@@ -206,7 +251,6 @@ fn joint_step_checks_geometry_and_accepts_all_padding() {
         assert_eq!(
             shape
                 .public_witness(
-                    &[2],
                     &[7],
                     &[],
                     &[],
@@ -217,9 +261,9 @@ fn joint_step_checks_geometry_and_accepts_all_padding() {
         );
     }
     let trace = [MemoryOperation::Pad; 3];
-    let start = shape.root(&[2], &[7], &[]).unwrap();
+    let start = shape.root(&[7], &[]).unwrap();
     let circuit = shape.circuit(|_, _, _, _| Vec::new()).unwrap();
-    let witness = shape.public_witness(&[2], &[7], &[], &[], &trace).unwrap();
+    let witness = shape.public_witness(&[7], &[], &[], &trace).unwrap();
     let assignment = circuit.execute(&start, &witness.private_inputs).unwrap();
     assert_eq!(witness.ram, [7]);
     for (actual, expected) in assignment[1 + ROOT_WIDTH..1 + 2 * ROOT_WIDTH]
@@ -232,7 +276,7 @@ fn joint_step_checks_geometry_and_accepts_all_padding() {
 
 #[test]
 fn joint_step_routes_zero_address_and_value_with_equal_padding_words() {
-    let shape = JointMemoryShape::new(1, 1, 4, 0, 0).unwrap();
+    let shape = JointMemoryShape::new(&[0], 1, 4, 0, 0).unwrap();
     let circuit = shape
         .circuit(|builder, _, _, ports| {
             for index in [0, 2, 3] {
@@ -250,8 +294,8 @@ fn joint_step_routes_zero_address_and_value_with_equal_padding_words() {
         MemoryOperation::Pad,
         MemoryOperation::Pad,
     ];
-    let start = shape.root(&[0], &[0], &[]).unwrap();
-    let witness = shape.public_witness(&[0], &[0], &[], &[], &trace).unwrap();
+    let start = shape.root(&[0], &[]).unwrap();
+    let witness = shape.public_witness(&[0], &[], &[], &trace).unwrap();
     let assignment = circuit.execute(&start, &witness.private_inputs).unwrap();
     for (actual, expected) in assignment[1 + ROOT_WIDTH..1 + 2 * ROOT_WIDTH]
         .iter()

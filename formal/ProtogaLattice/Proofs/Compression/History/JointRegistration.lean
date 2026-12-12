@@ -4,9 +4,9 @@ import ProtogaLattice.Proofs.Nebula.Circuit.JointLane
 /-!
 # Registration of the DR-038 circuit at the compressed verifier
 
-The verifier derives the circuit, witness decoder and both digests from a single
-application description and the caller's statement. Batch.Fits supplies geometry,
-packing, span and compression layout bounds.
+The verifier derives the circuit and witness decoder from the program and
+the ROM in the initial memory. Batch.Fits supplies geometry, packing, span
+and compression layout bounds.
 -/
 
 namespace ProtogaLattice.Exec.IVC.Lane.JointHistory
@@ -40,7 +40,10 @@ def statement : Unified.Statement j.program.width :=
 def publicInputs : CompressedPrefix.Statement :=
   ⟨j.steps, j.statement.start, j.statement.finish⟩
 
-def circuit := Memory.Joint.block j.geometry j.program
+def rom : Rom j.geometry := fun i =>
+  ⟨(j.memory.memory i.val).value, j.initialBound i.val (Nat.lt_add_right _ i.isLt)⟩
+
+def circuit := Memory.Joint.block j.geometry j.program j.rom
 
 end Instance
 
@@ -69,7 +72,11 @@ def frame : Frame e k where
   registry := b.registry
   width i := (b.jobs i).program.width
   statement i := (b.jobs i).statement
-  project i := Memory.Joint.read (b.jobs i).geometry (b.jobs i).program
+  project i := Memory.Joint.read (b.jobs i).geometry (b.jobs i).program (b.jobs i).rom
+
+theorem project_rom (i : Fin k) (ω) (r : Fin (b.jobs i).geometry.romSize) :
+    ((b.frame.project i ω).before.memory r.val).value = ((b.jobs i).memory.memory r.val).value :=
+  block_matches (b.jobs i).geometry (b.jobs i).program (b.jobs i).rom ω r
 
 def counts (i : Fin k) := (b.jobs i).steps
 
@@ -85,7 +92,8 @@ structure Fits : Prop where
 theorem registered (h : b.Fits) : b.frame.Registered := by
   intro i
   exact ⟨h.layout i, h.spans i, h.packing i,
-    Memory.Joint.refines b.h8 b.seed (b.jobs i).geometry (b.jobs i).program (b.spans i) (h.bounds i),
+    Memory.Joint.refines b.h8 b.seed (b.jobs i).geometry (b.jobs i).program (b.jobs i).rom
+      (b.spans i) (h.bounds i),
     rfl, rfl, rfl, h.wf, h.small, h.size⟩
 
 end Batch

@@ -513,7 +513,7 @@ mod tests {
         declared_boolean[24] = true;
         let statement = Statement { steps: 1, final_ts: 0, final_root: [Fq::ZERO; 4] };
         let (op_words, op_fields) = (GEOMETRY.op_words(), op_fields(&GEOMETRY));
-        Run { name: "test".into(), circuit_rows: 15, variables: VARIABLES, rows: rows(read_x4), app_in: 4..6, app_out: 6..8, app_aux: 8..30, op_slots: 30..100, state: vec!["s0".into(), "s1".into()], declared_boolean, steps, geometry: GEOMETRY, op_words, op_fields, ops: Vec::new(), rom: Vec::new(), ram: Vec::new(), statement }
+        Run { name: "test".into(), circuit_rows: 15, variables: VARIABLES, rows: rows(read_x4), app_in: 4..6, app_out: 6..8, app_aux: 8..30, op_slots: 30..100, state: vec!["s0".into(), "s1".into()], declared_boolean, steps, geometry: GEOMETRY, op_words, op_fields, ops: Vec::new(), rom: vec![1, 3], ram: Vec::new(), statement }
     }
 
     /// A step's words whose view words are the witness's, every other word 0.
@@ -536,7 +536,6 @@ mod tests {
         }
         let block = JointBlock::new(&template).unwrap();
         let shape = block.shape;
-        let rom = [1, 3];
         let ram = [1, 3];
         let run_step = |operation, output| {
             let mut source = witness(3, 4);
@@ -544,8 +543,8 @@ mod tests {
             source[6] = output;
             let state = &source[4..6];
             let inputs: Vec<_> = block.inputs.iter().map(|&v| source[v as usize]).collect();
-            let witness = shape.public_witness(&rom, &ram, state, &inputs, &[operation]).unwrap();
-            let root = shape.root(&rom, &ram, state).unwrap();
+            let witness = shape.public_witness(&ram, state, &inputs, &[operation]).unwrap();
+            let root = shape.root(&ram, state).unwrap();
             block.application.execute(&root, &witness.private_inputs).map(|_| ())
         };
         assert_eq!(run_step(Read { address: 1 }, k(4)), Ok(()));
@@ -553,6 +552,24 @@ mod tests {
             assert_eq!(run_step(bad, k(4)), Err(ExecuteError::Unsatisfied));
         }
         assert_eq!(run_step(Read { address: 1 }, k(5)), Err(ExecuteError::Unsatisfied));
+    }
+
+    #[test]
+    fn joint_rows_reject_a_rom_of_the_wrong_size() {
+        use super::joint::JointBlock;
+        use crate::live::LiveError;
+        use protogalattice::JointMemoryError;
+
+        let mut template = run(false, vec![]);
+        template.rom.truncate(1);
+        assert!(matches!(
+            JointBlock::new(&template),
+            Err(LiveError::Joint(JointMemoryError::InputLength {
+                input: "ROM",
+                expected: 2,
+                found: 1
+            }))
+        ));
     }
 
     #[test]

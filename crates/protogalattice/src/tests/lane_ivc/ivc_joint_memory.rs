@@ -11,7 +11,7 @@ use crate::{
 const ROM: [u32; 2] = [1, 0];
 const INITIAL: [u32; 2] = [10, 20];
 
-fn counters(shape: JointMemoryShape) -> StepCircuit {
+fn counters(shape: &JointMemoryShape) -> StepCircuit {
     shape
         .circuit(|b, state, _, ports| {
             let [lookup, inc, pad, current, other] = ports else {
@@ -44,9 +44,9 @@ fn app(n: u32) -> [Fq; 2] {
     [n % 2, 30 * n + n * (n + 1) / 2].map(|x| Fq::reduce(u64::from(x)))
 }
 
-fn witness(shape: JointMemoryShape, n: u32, ram: &[u32]) -> MemoryWitness {
+fn witness(shape: &JointMemoryShape, n: u32, ram: &[u32]) -> MemoryWitness {
     let selector = (n % 2) as usize;
-    let i = ROM[selector] as usize;
+    let i = shape.rom()[selector] as usize;
     let operations = [
         MemoryOperation::Read { address: selector },
         MemoryOperation::Store {
@@ -58,7 +58,7 @@ fn witness(shape: JointMemoryShape, n: u32, ram: &[u32]) -> MemoryWitness {
         MemoryOperation::Read { address: 3 - i },
     ];
     shape
-        .public_witness(&ROM, ram, &app(n), &[], &operations)
+        .public_witness(ram, &app(n), &[], &operations)
         .unwrap()
 }
 
@@ -77,28 +77,30 @@ fn reference() -> Vec<[Fq; 4]> {
 
 #[test]
 fn all_boundaries_match_lean() {
-    let shape = JointMemoryShape::new(2, 2, 5, 2, 0).unwrap();
-    let circuit = counters(shape);
+    let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
+    let circuit = counters(&shape);
     let roots = reference();
     let mut ram = INITIAL.to_vec();
+    assert_eq!(shape.root(&ram, &app(0)).unwrap(), roots[0]);
     for (n, pair) in roots.windows(2).enumerate() {
-        let w = witness(shape, n as u32, &ram);
+        let w = witness(&shape, n as u32, &ram);
         let assignment = circuit.execute(&pair[0], &w.private_inputs).unwrap();
         let words = assignment.declassify(super::Reason::Export);
         assert_eq!(words[5..9], pair[1]);
         ram = w.ram;
+        assert_eq!(shape.root(&ram, &app(n as u32 + 1)).unwrap(), pair[1]);
     }
 }
 
 #[test]
 #[ignore = "export the public counter fixture to formal/scripts/check_joint_witness.lean"]
 fn public_counter_witnesses() {
-    let shape = JointMemoryShape::new(2, 2, 5, 2, 0).unwrap();
-    let circuit = counters(shape);
+    let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
+    let circuit = counters(&shape);
     let mut ram = INITIAL.to_vec();
-    let mut state = shape.root(&ROM, &ram, &app(0)).unwrap();
+    let mut state = shape.root(&ram, &app(0)).unwrap();
     for n in 0..64 {
-        let w = witness(shape, n, &ram);
+        let w = witness(&shape, n, &ram);
         let assignment = circuit.execute(&state, &w.private_inputs).unwrap();
         let words = assignment.declassify(super::Reason::Export);
         let next: [Fq; 4] = words[5..9].try_into().unwrap();
@@ -121,8 +123,8 @@ fn public_counter_witnesses() {
 #[test]
 #[ignore = "compress and verify a v1 proof after every fold in release"]
 fn every_prefix_on_one_lane() {
-    let shape = JointMemoryShape::new(2, 2, 5, 2, 0).unwrap();
-    let block = Application::from(counters(shape));
+    let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
+    let block = Application::from(counters(&shape));
     let mut spans = block.fields();
     spans[..shape.bit_inputs()].fill(Span::Lane);
     let assembly = LaneAssembly::new(super::lane_v1().clone(), block, &spans).unwrap();
@@ -135,25 +137,28 @@ fn every_prefix_on_one_lane() {
     let vk = compress::VerificationKey::new(&seed, 1 << 19).unwrap();
     let roots = reference();
     let mut ram = INITIAL.to_vec();
-    let start = shape.root(&ROM, &ram, &app(0)).unwrap();
-    let wrong_start = shape.root(&ROM, &[10, 21], &app(0)).unwrap();
+    let start = shape.root(&ram, &app(0)).unwrap();
+    let wrong_start = shape.root(&[10, 21], &app(0)).unwrap();
+    let other = JointMemoryShape::new(&[0, 1], 2, 5, 2, 0).unwrap();
+    let mut other_ram = INITIAL.to_vec();
+    let other_start = other.root(&other_ram, &app(0)).unwrap();
     assert_eq!(start, roots[0]);
     let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &start).unwrap();
     for n in 0..64 {
         let mut alternate = ram.clone();
-        alternate[ROM[(n % 2) as usize] as usize] += 1;
-        let stale = witness(shape, n, &alternate);
+        alternate[shape.rom()[(n % 2) as usize] as usize] += 1;
+        let stale = witness(&shape, n, &alternate);
         assert_eq!(
             ivc.step(&stale.private_inputs),
             Err(IvcError::Execute(ExecuteError::Unsatisfied))
         );
         assert_eq!(ivc.steps(), n);
         let begin = Instant::now();
-        let w = witness(shape, n, &ram);
+        let w = witness(&shape, n, &ram);
         ivc.step(&w.private_inputs).unwrap();
         let fold_ns = begin.elapsed().as_nanos();
         ram = w.ram;
-        let end = shape.root(&ROM, &ram, &app(n + 1)).unwrap();
+        let end = shape.root(&ram, &app(n + 1)).unwrap();
         assert_eq!(end, roots[n as usize + 1]);
         assert_eq!(ivc.state(), &end);
         let begin = Instant::now();
@@ -179,13 +184,16 @@ fn every_prefix_on_one_lane() {
             n + 1,
             proof.len()
         );
-        let wrong_end = shape.root(&ROM, &stale.ram, &app(n + 1)).unwrap();
+        let wrong_end = shape.root(&stale.ram, &app(n + 1)).unwrap();
         assert_ne!(wrong_end, end);
         assert!(verify(n + 1, &start, &wrong_end).is_err());
         assert!(verify(n + 1, &wrong_start, &end).is_err());
+        other_ram = witness(&other, n, &other_ram).ram;
+        let other_end = other.root(&other_ram, &app(n + 1)).unwrap();
+        assert!(verify(n + 1, &other_start, &other_end).is_err());
         assert!(verify(if n == 0 { 2 } else { n }, &start, &end).is_err());
     }
-    let next = witness(shape, 64, &ram);
+    let next = witness(&shape, 64, &ram);
     assert_eq!(ivc.step(&next.private_inputs), Err(IvcError::Full));
     assert_eq!((ivc.steps(), ivc.state()), (64, &roots[64][..]));
 }

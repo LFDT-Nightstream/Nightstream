@@ -20,13 +20,13 @@ TESTS = {
     "superneo": "benchmark_live_superneo_create",
 }
 PROOFS = {
-    "pgl": (83429, "82f2ca4d8d3e427062a52f4521de1a35ad91fb03c77d07841db0409dda76bb0e"),
+    "pgl": (83412, "dab487a87a580957211418ce16df29fd1e20f289fd0e55aeac234620c2667b7a"),
     "superneo": (313339, "938304309bfc82d1f367603da8f47eda819f4fcfbab7387154aadd5f1da042db"),
 }
-AUTOMATIC_PROOF = (80648, "14e2102b02d3b0bd58fa6067246e360b8ce4b5cb2852e17db1d3619bc4b54519")
+AUTOMATIC_PROOF = (80593, "73bd1984e26c86c056eed32e4f9218cc21f1bf504d3eced8959439d21ea04b98")
 PGL_TRANSACTIONS = {
-    "small": (83678, "db9d54390eb9570eb94c33001f05a3609b495979a403a6031282a4fed6a1fa69"),
-    "automatic": (80897, "c5a5c9261de830f1b2f35c0c302d2d2f94a59bfc1add8412e9b1bc67133a5f82"),
+    "small": (83661, "98d308077098ca204cbd0be8abbdaeddcba73e4272a72eeebc9ceabf4d6f0669"),
+    "automatic": (80842, "eca5135068a19b3a32823e5a1f9b94432f87e1dde5a4faea22ee0de090d387b9"),
 }
 COMMITMENT = "[5384281537164676387, 11568285322027272482, 11252177859309201766, 10861613556856017902]"
 
@@ -165,7 +165,7 @@ def verify_export(binary, star, directory, count, shared_env, result):
     raw = log.read_text()
     record = (f"JOINT_INDEPENDENT_VERIFY total_bytes={tx_size} submitted_bytes={len(submitted)} "
               f"transaction_sha256={tx_hash} prepared_key_bytes=0")
-    if result["profile"] == "automatic" and "PGL_AUTOMATIC_CHECKS altered_circuit_and_source_rejected=2" not in raw.splitlines():
+    if result["profile"] == "automatic" and "PGL_AUTOMATIC_CHECKS altered_circuit_and_source_rejected=3" not in raw.splitlines():
         raise ValueError(f"{log}: missing altered automatic statement checks")
     if "test result: ok. 1 passed; 0 failed;" not in raw or record not in raw.splitlines():
         raise ValueError(f"{log}: missing independent verification of the exported transaction")

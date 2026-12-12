@@ -38,7 +38,15 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
     let il = tx.runs.iter().find(|r| r.coroutine.is_none()).unwrap();
     let interleaving = Run::read(&root.join(&il.name)).unwrap();
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
-    let templates = [&wasm[0].1];
+    let mut templates: Vec<&Run> = Vec::new();
+    for (_, run) in &wasm {
+        if !templates
+            .iter()
+            .any(|prior| prior.geometry == run.geometry && prior.rom == run.rom)
+        {
+            templates.push(run);
+        }
+    }
     let context = CreateContext::load_sizes(&fprime, &templates, &interleaving).unwrap();
     let starts: Vec<_> = wasm.iter().map(|(id, run)| (*id, start(run))).collect();
     let il_start = start(&interleaving);
@@ -97,8 +105,27 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
         }
         let mut changed = starts.clone();
         changed[0].1.plan = MemoryPlan::new(*original.geometry(), rom, ram).unwrap();
-        refused(&changed, &proof);
+        if rom_changed {
+            assert!(matches!(
+                verifier.verify(&tx.statement, &changed, &il_start, &proof),
+                Err(LiveError::Input(
+                    "the WASM program image and geometry have no trusted circuit"
+                ))
+            ));
+        } else {
+            refused(&changed, &proof);
+        }
     }
+    let mut altered_il = il_start.clone();
+    let (rom, ram) = il_start.plan.images();
+    let mut altered_rom = rom.to_vec();
+    altered_rom[rom.len() - 1] ^= 1;
+    altered_il.plan =
+        MemoryPlan::new(*il_start.plan.geometry(), altered_rom, ram.to_vec()).unwrap();
+    assert!(matches!(
+        verifier.verify(&tx.statement, &starts, &altered_il, &proof),
+        Err(LiveError::Input("program ROM differs from trusted circuit"))
+    ));
     for index in 0..proof.runs.len() {
         let mut altered = proof.clone();
         altered.runs[index].final_ram[0] ^= 1;

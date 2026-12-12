@@ -42,7 +42,8 @@ def V1JointMemoryComplete : Prop :=
 theorem v1JointMemoryComplete : V1JointMemoryComplete := by
   intro ℓz h8 seed B spans hB hS X a aux p σ commit app read s t m n trace room realizes initial width exec bound
   exact Unified.accepted_prefix X.scheme commit read
-    (v1Lane_complete h8 seed B spans hB hS).1 room realizes initial width exec bound
+    (v1Lane_complete h8 seed B spans hB hS).1 room realizes (fun _ _ => trivial) initial trivial
+    width exec bound
 
 /-- A valid witness run from a trusted root gives a sequential execution or a boundary collision
 when packing fits the field and the v1 block refines the joint relation. -/

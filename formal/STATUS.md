@@ -273,38 +273,38 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointBlockComplete` | `v1JointBlockComplete` | choice, Quot.sound, propext |  | `59a3f4c051cf2533` | For bounded geometry and injective packing, a sequential execution of the program from 32-bit memory of up to 64 steps has an accepted proof when the compiled block and spans fit. |
-| `V1JointBlockRealizes` | `v1JointBlockRealizes` | choice, Quot.sound, propext |  | `8102b3433f7fd8ad` | When geometry is bounded and records fit the field, every joint step has a witness of the compiled v1 block with the same ports and endpoint digests. |
-| `V1JointBlockRefines` | `v1JointBlockRefines` | choice, Quot.sound, propext |  | `485ae0ef2da0dfbd` | For bounded geometry, the v1 block built from a program's rows opens its input, checks the program and exact memory on the same ports, and commits the output. |
-| `V1JointBlockSound` | `v1JointBlockSound` | choice, Quot.sound, propext |  | `84217722de2cb2e7` | For bounded geometry and injective packing, a valid witness run of the compiled v1 block from a trusted root yields sequential execution or a collision at a run boundary. |
+| `V1JointBlockComplete` | `v1JointBlockComplete` | choice, Quot.sound, propext |  | `d2d799fc8ff6006d` | For bounded geometry and injective packing, a sequential execution of up to 64 steps from 32-bit memory matching the compiled ROM has an accepted proof when the block and spans fit. |
+| `V1JointBlockRealizes` | `v1JointBlockRealizes` | choice, Quot.sound, propext |  | `14fd390c6edf9e90` | When geometry is bounded and records fit the field, every joint step matching the compiled ROM has a v1 block witness with the same ports and endpoint digests. |
+| `V1JointBlockRefines` | `v1JointBlockRefines` | choice, Quot.sound, propext |  | `1f0b40b139218c67` | For bounded geometry, the v1 block built from a program and ROM opens its input, checks the program and exact memory on the same ports, and commits the output. |
+| `V1JointBlockSound` | `v1JointBlockSound` | choice, Quot.sound, propext |  | `2d78ed2e4f90b687` | For bounded geometry and injective packing, a valid witness run of the compiled v1 block from a trusted root yields sequential execution or a collision at a run boundary. |
 
 ## `tests.Exec.ExecJointDirect`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointDirectCheckpoint` | `v1JointDirectCheckpoint` | choice, Quot.sound, propext | Akita checkpoint | `da4fa785210a1240` | DR-034 and DR-038. |
-| `V1JointDirectExecution` | `v1JointDirectExecution` | choice, Quot.sound, propext |  | `9996f7b6ad855eb4` | DR-038. |
+| `V1JointDirectCheckpoint` | `v1JointDirectCheckpoint` | choice, Quot.sound, propext | Akita checkpoint | `82ce40ce46c8af25` | DR-034 and DR-038. |
+| `V1JointDirectExecution` | `v1JointDirectExecution` | choice, Quot.sound, propext |  | `ca521115e4573d21` | DR-038. |
 
 ## `tests.Exec.ExecJointLive`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `f359c533be4b69aa` | DR-038. |
+| `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `1b51379f25b3bfad` | DR-038. |
 
 ## `tests.Exec.ExecJointMemory`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointMemoryComplete` | `v1JointMemoryComplete` | choice, Quot.sound, propext |  | `4048d4467738bd71` | A valid trace of up to 64 steps has an accepted v1 proof if the block realizes the joint relation, fits its layout and spans, and the initial image, timestamps and port counts fit. |
+| `V1JointMemoryComplete` | `v1JointMemoryComplete` | choice, Quot.sound, propext |  | `9536cdfaffaaa01c` | A valid trace of up to 64 steps has an accepted v1 proof if the block realizes the joint relation, fits its layout and spans, and the initial image, timestamps and port counts fit. |
 | `V1JointMemorySound` | `v1JointMemorySound` | choice, Quot.sound, propext |  | `cbb89219a225b1c0` | A valid witness run from a trusted root gives a sequential execution or a boundary collision when packing fits the field and the v1 block refines the joint relation. |
 
 ## `tests.Exec.ExecJointRegistration`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointCompiledSound` | `v1JointCompiledSound` | choice, Quot.sound, propext | A1 | `5ec779707149c03a` | DR-038. |
-| `V1JointRegistration` | `v1JointRegistration` | choice, Quot.sound, propext |  | `02ac9a3e4f5591ca` | DR-038. |
-| `V1JointSelectedSound` | `v1JointSelectedSound` | choice, Quot.sound, propext | A1 | `01267934931cf9a3` | DR-038. |
+| `V1JointCompiledSound` | `v1JointCompiledSound` | choice, Quot.sound, propext | A1 | `da77e36ceb5fcd1b` | DR-038. |
+| `V1JointRegistration` | `v1JointRegistration` | choice, Quot.sound, propext |  | `c0fc7672644533e5` | DR-038. |
+| `V1JointSelectedSound` | `v1JointSelectedSound` | choice, Quot.sound, propext | A1 | `8882d03d559053de` | DR-038. |
 
 ## `tests.Exec.ExecJointSecurity`
 

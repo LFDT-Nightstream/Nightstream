@@ -1,3 +1,4 @@
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 use pgl_arith::{Fq, Q};
@@ -43,11 +44,12 @@ pub enum JointMemoryError {
     Build(BuildError),
 }
 
-/// Fixed geometry of a joint application and read/write-memory step for `LaneIvc`.
+/// Trusted ROM and fixed geometry of a joint application and memory step for `LaneIvc`.
 /// The IVC state has four field coordinates committing to ROM, RAM, and application state.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct JointMemoryShape {
-    rom_words: usize,
+    rom: Box<[u32]>,
+    rom_root: [Fq; ROOT_WIDTH],
     ram_words: usize,
     slots: usize,
     app_state_width: usize,
@@ -87,17 +89,20 @@ pub struct MemoryPort {
 }
 
 impl JointMemoryShape {
+    /// Copies the trusted public ROM and computes its digest. Both are circuit constants.
+    /// Build a new circuit and key for each distinct image.
     /// Both bank sizes must be nonzero powers of two, and there must be at least one slot.
     /// Rejects shapes whose packed records cannot fit injectively in `Fq` or whose memory
     /// constraints exceed a conservative bound on the v1 circuit dimensions. Assembly can
     /// impose tighter profile limits.
     pub fn new(
-        rom_words: usize,
+        rom: &[u32],
         ram_words: usize,
         slots: usize,
         app_state_width: usize,
         app_input_width: usize,
     ) -> Result<Self, JointMemoryError> {
+        let rom_words = rom.len();
         let limit = 1usize << MAX_LOG_SIZE;
         if !rom_words.is_power_of_two()
             || !ram_words.is_power_of_two()
@@ -125,13 +130,12 @@ impl JointMemoryShape {
         let switches = waksman::switch_count(wires);
         let local_bits = rom_words.max(ram_words).ilog2() as usize;
         let bits_per_slot = SLOT_FLAGS + local_bits + 2 * WORD_BITS + 2 * stamp_bits;
-        let bit_inputs = (cells as u64 + ram_words as u64) * WORD_BITS as u64
+        let bit_inputs = 2 * ram_words as u64 * WORD_BITS as u64
             + slots as u64 * bits_per_slot as u64
             + cells as u64 * stamp_bits as u64;
         let private_inputs =
             bit_inputs + app_state_width as u64 + app_input_width as u64 + switches;
-        let hash_chunks = rom_words.div_ceil(RATE)
-            + 2 * (5 + ROOT_WIDTH + ram_words + app_state_width).div_ceil(RATE);
+        let hash_chunks = 2 * (5 + ROOT_WIDTH + ram_words + app_state_width).div_ceil(RATE);
         let hash_rows = hash_chunks as u64 * poseidon2::CONSTANT_COUNT as u64;
         let rows = bit_inputs
             + 2 * switches
@@ -149,8 +153,10 @@ impl JointMemoryShape {
         if rows.max(columns) > limit as u64 {
             return Err(JointMemoryError::InvalidGeometry);
         }
+        let words: Vec<_> = rom.iter().copied().map(word).collect();
         Ok(Self {
-            rom_words,
+            rom: rom.into(),
+            rom_root: digest(ROM_DOMAIN, &words, poseidon2::permute),
             ram_words,
             slots,
             app_state_width,
@@ -163,38 +169,36 @@ impl JointMemoryShape {
         })
     }
 
+    /// The public ROM embedded in every circuit built with this shape, in address order.
+    pub fn rom(&self) -> &[u32] {
+        &self.rom
+    }
+
     /// Number of leading private input columns checked as bits, eligible for `Span::Lane`.
-    /// In order, they encode the initial ROM and RAM words, each operation slot, the final RAM
+    /// In order, they encode the initial RAM words, each operation slot, the final RAM
     /// words, and the terminal stamp of each ROM and RAM cell. Each integer is little-endian.
     /// A slot encodes `active`, `store`, `is_ram`, the local address (using the larger bank's
     /// address width), the two 32-bit values, the predecessor stamp, and the gap from that stamp
     /// to the number of preceding active slots. Stamps and gaps have the width of the slot count.
-    pub fn bit_inputs(self) -> usize {
+    pub fn bit_inputs(&self) -> usize {
         self.bit_inputs
     }
 
     /// Number of private inputs expected by the circuit. `bit_inputs()` bits come first, then
     /// the input application state, application inputs, and the chosen first output of each
     /// Waksman switch in circuit order.
-    pub fn private_inputs(self) -> usize {
+    pub fn private_inputs(&self) -> usize {
         self.private_inputs
     }
 
-    /// Builds the four-coordinate boundary digest directly from the caller's ROM, RAM, and
-    /// application state. Use trusted boundary inputs when constructing a verification statement.
-    pub fn root(
-        self,
-        rom: &[u32],
-        ram: &[u32],
-        app: &[Fq],
-    ) -> Result<[Fq; ROOT_WIDTH], JointMemoryError> {
-        self.check_boundary_lengths(rom, ram, app)?;
-        let rom_words: Vec<_> = rom.iter().copied().map(word).collect();
-        let rom_root = digest(ROM_DOMAIN, &rom_words, poseidon2::permute);
+    /// Computes the boundary digest using the fixed ROM. Rejects RAM or application state
+    /// of the wrong length. Use trusted boundary inputs for the verification statement.
+    pub fn root(&self, ram: &[u32], app: &[Fq]) -> Result<[Fq; ROOT_WIDTH], JointMemoryError> {
+        self.check_boundary_lengths(ram, app)?;
         let ram_words: Vec<_> = ram.iter().copied().map(word).collect();
         Ok(digest(
             BOUNDARY_DOMAIN,
-            &self.boundary_words(&rom_root, &ram_words, app),
+            &self.boundary_words(&ram_words, app),
             poseidon2::permute,
         ))
     }
@@ -203,9 +207,10 @@ impl JointMemoryShape {
     /// the configured private application inputs, and the ordered operation ports, then returns
     /// the next application state. The callback must enforce the application's rules on those
     /// ports, including which slots are active and how each operation affects the application.
-    /// The memory rows constrain their validity against the same ROM and RAM used in both roots.
+    /// The memory rows use the fixed ROM and the RAM at each boundary. Returns an error
+    /// if the output state has the wrong width or the combined circuit fails to build.
     pub fn circuit(
-        self,
+        &self,
         application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
     ) -> Result<StepCircuit, JointMemoryError> {
         let mut builder = StepBuilder::new(Row, ROOT_WIDTH, self.private_inputs);
@@ -216,12 +221,11 @@ impl JointMemoryShape {
         let app_input_state: Vec<_> = app_input_state.iter().copied().map(Affine::from).collect();
         let mut bits = bit_inputs.iter().copied();
 
-        let initial: Vec<_> = (0..self.cells())
+        let rom = self.rom.iter().map(|&value| Affine::from(word(value)));
+        let initial_ram: Vec<_> = (0..self.ram_words)
             .map(|_| take_word(&mut builder, &mut bits).0)
             .collect();
-        let (rom, initial_ram) = initial.split_at(self.rom_words);
-        let rom_root = circuit_digest(&mut builder, ROM_DOMAIN, rom);
-        let start = self.boundary_words(&rom_root, initial_ram, &app_input_state);
+        let start = self.boundary_words(&initial_ram, &app_input_state);
         for (public, computed) in builder.input_state().into_iter().zip(circuit_digest(
             &mut builder,
             BOUNDARY_DOMAIN,
@@ -233,10 +237,10 @@ impl JointMemoryShape {
         let mut sources = Vec::with_capacity(self.wires());
         let mut targets = Vec::with_capacity(self.wires());
         sources.extend(
-            initial
-                .iter()
+            rom.clone()
+                .chain(initial_ram)
                 .enumerate()
-                .map(|(address, value)| value.clone() + self.cell_prefix(address)),
+                .map(|(address, value)| value + self.cell_prefix(address)),
         );
         let mut ports = Vec::with_capacity(self.slots);
         let mut prior = Affine::default();
@@ -252,10 +256,9 @@ impl JointMemoryShape {
         let final_ram: Vec<_> = (0..self.ram_words)
             .map(|_| take_word(&mut builder, &mut bits).0)
             .collect();
-        for (address, value) in rom.iter().chain(&final_ram).enumerate() {
+        for (address, value) in rom.chain(final_ram.iter().cloned()).enumerate() {
             let stamp = take_packed(&mut builder, &mut bits, self.stamp_bits);
-            targets
-                .push(value.clone() + stamp * Fq::reduce(WORD_STRIDE) + self.cell_prefix(address));
+            targets.push(value + stamp * Fq::reduce(WORD_STRIDE) + self.cell_prefix(address));
         }
         assert!(bits.next().is_none(), "every declared bit input is checked");
         assert_permutation(&mut builder, &sources, targets, route_inputs);
@@ -267,13 +270,13 @@ impl JointMemoryShape {
                 found: app_output.len(),
             });
         }
-        let end = self.boundary_words(&rom_root, &final_ram, &app_output);
+        let end = self.boundary_words(&final_ram, &app_output);
         let output = circuit_digest(&mut builder, BOUNDARY_DOMAIN, &end);
         builder.finish(&output).map_err(JointMemoryError::Build)
     }
 
     fn operation(
-        self,
+        &self,
         builder: &mut StepBuilder<Row>,
         bits: &mut impl Iterator<Item = Var>,
         prior: &Affine,
@@ -300,7 +303,7 @@ impl JointMemoryShape {
         builder.assert_mul(store, is_rom.clone(), Fq::ZERO);
         builder.assert_mul(
             is_rom,
-            pack(&local_address_bits[self.rom_words.ilog2() as usize..]),
+            pack(&local_address_bits[self.rom.len().ilog2() as usize..]),
             Fq::ZERO,
         );
         builder.assert_mul(
@@ -309,7 +312,7 @@ impl JointMemoryShape {
             Fq::ZERO,
         );
         builder.assert_mul(active, prior.clone(), stamp.clone() + gap.clone());
-        let address = local_address.clone() + is_ram * Fq::reduce(self.rom_words as u64);
+        let address = local_address.clone() + is_ram * Fq::reduce(self.rom.len() as u64);
         let prefix = address.clone() * Fq::reduce(self.address_stride);
         let target = prefix.clone() + stamp.clone() * Fq::reduce(WORD_STRIDE) + read.clone();
         let source = prefix + (stamp + gap + active) * Fq::reduce(WORD_STRIDE) + write.clone();
@@ -331,36 +334,30 @@ impl JointMemoryShape {
         )
     }
 
-    fn cells(self) -> usize {
-        self.rom_words + self.ram_words
+    fn cells(&self) -> usize {
+        self.rom.len() + self.ram_words
     }
 
-    fn wires(self) -> usize {
+    fn wires(&self) -> usize {
         self.cells() + self.slots
     }
 
-    fn local_bits(self) -> usize {
-        self.rom_words.max(self.ram_words).ilog2() as usize
+    fn local_bits(&self) -> usize {
+        self.rom.len().max(self.ram_words).ilog2() as usize
     }
 
-    fn cell_prefix(self, address: usize) -> Fq {
+    fn cell_prefix(&self, address: usize) -> Fq {
         Fq::reduce(address as u64 * self.address_stride)
     }
 
-    fn check_boundary_lengths(
-        self,
-        rom: &[u32],
-        ram: &[u32],
-        app: &[Fq],
-    ) -> Result<(), JointMemoryError> {
-        check_length("ROM", self.rom_words, rom.len())?;
+    fn check_boundary_lengths(&self, ram: &[u32], app: &[Fq]) -> Result<(), JointMemoryError> {
         check_length("RAM", self.ram_words, ram.len())?;
         check_length("application state", self.app_state_width, app.len())
     }
 
-    fn boundary_words<T: Lane>(self, rom: &[T; ROOT_WIDTH], ram: &[T], app: &[T]) -> Vec<T> {
+    fn boundary_words<T: Lane>(&self, ram: &[T], app: &[T]) -> Vec<T> {
         [
-            self.rom_words,
+            self.rom.len(),
             self.ram_words,
             self.slots,
             self.app_state_width,
@@ -368,7 +365,8 @@ impl JointMemoryShape {
         ]
         .into_iter()
         .map(|width| T::from(Fq::reduce(width as u64)))
-        .chain(rom.iter().chain(ram).chain(app).cloned())
+        .chain(self.rom_root.map(T::from))
+        .chain(ram.iter().chain(app).cloned())
         .collect()
     }
 }

@@ -3639,6 +3639,11 @@ The compact witness recipe and sparse CCS use the Karatsuba basis emitted by Lea
 
 ## Joint application and memory circuits (DR-038)
 
+`JointMemoryShape` owns the padded ROM and derives its digest at construction.
+The constructor accepts 32-bit words. The circuit uses these constants in the
+record expressions and both state hashes. Neither `root` nor `public_witness`
+takes a second ROM. A changed image requires a newly assembled circuit.
+
 `JointMemoryShape::circuit` compiles the application callback and the memory constraints
 into one `StepCircuit`. The callback receives the authenticated application state, its
 private inputs and the same ordered `MemoryPort` variables the memory rows constrain.
@@ -3680,6 +3685,10 @@ encodings. The generic library decoder still reads historical proofs.
 templates. Each lane uses that exponent. Padding leaves the cells and occupied
 lanes unchanged (`v1LaneAlone_eq_padCols`). Cache entries require an exact match
 on the set of templates because a larger template can change this exponent.
+Register each distinct pair of WASM geometry and padded ROM once. The live
+adapter also compares the complete interleaving ROM. A change to either set
+rebuilds the batch, including prover key preparation. The ledger installs a
+replacement verifier only after the new submission verifies.
 
 The ledger resolves each WASM image and entry state from `PreparedVerification`.
 For the interleaving, Starstream checks that the submitted method hashes are

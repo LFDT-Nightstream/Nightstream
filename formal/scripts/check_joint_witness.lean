@@ -5,7 +5,7 @@ import Lean.Data.Json
 # DR-038 native witness cross-check
 
 Read the public counter fixture from the Rust test. Translate active flags to padding
-flags and expose the running counts and ROM digest that Rust computes internally.
+flags and expose the running counts. Both circuits specialize to the same ROM.
 -/
 
 open ProtogaLattice.Exec.Memory ProtogaLattice.Exec.Memory.Joint
@@ -28,7 +28,7 @@ def counters : Program :=
     Expr.var 2 - (1 - Expr.var 0), Expr.var 3 - (Expr.var 1 + read current + read other)]⟩
 
 def counterWords (n : ℕ) (xs : Array F) : Array F := Id.run do
-  let start := geometry.cells * 32
+  let start := geometry.ramSize * 32
   let stride := Words.opWords geometry
   let finish := start + geometry.bOps * stride
   let bits := finish + geometry.ramSize * 32 + geometry.cells * geometry.wTs
@@ -42,7 +42,7 @@ def counterWords (n : ℕ) (xs : Array F) : Array F := Id.run do
     words := (words.push (1 - active)) ++ xs.extract (col+1) (col+stride)
     count := count + active
   return words ++ counts ++ xs.extract 0 start ++ xs.extract finish bits ++
-    (digest 0x50474c52414d02 [1,0]).toArray ++ xs.extract (bits+2) xs.size
+    xs.extract (bits+2) xs.size
 
 open ProtogaLattice.Exec in
 def accepts (ops : List (Circuit.Op fieldModulus)) (inputs : Array F) : Bool := Id.run do
@@ -69,7 +69,7 @@ def verify (n : ℕ) (values : Array ℕ) (roots : Array (Array ℕ))
       values.extract 4 8 == roots[n+1]! do
     throw (IO.userError s!"invalid counter boundary at step {n+1}")
   let words := counterWords n ((values.extract 8 values.size).map natWord)
-  unless words.size == Layout.columnCount geometry counters.toAppShape do
+  unless words.size == Layout.compactCount geometry counters.toAppShape do
     throw (IO.userError s!"wrong private column count at step {n+1}")
   let columns := #[natWord 1] ++ (values.extract 0 8).map natWord ++ words
   unless accepts ops columns do
@@ -86,7 +86,7 @@ def main : IO Unit := do
   let data ← IO.FS.readFile "../vectors/joint_memory.json"
   let roots : Array (Array ℕ) ← IO.ofExcept (Lean.Json.parse data >>= Lean.fromJson?)
   unless roots.size == 65 do throw (IO.userError "expected 65 boundary digests")
-  let b := Layout.bundle geometry counters
+  let b := Layout.bundle geometry counters (fun i => if i.val == 0 then 1 else 0)
   let ops := b.program.main.ops (9 + b.count)
   for line in samples, n in [:64] do
     let values ← IO.ofExcept (Lean.Json.parse (line.drop marker.length).toString >>= Lean.fromJson?)

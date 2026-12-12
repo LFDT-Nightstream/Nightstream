@@ -253,16 +253,24 @@ theorem run_sound {q : ℕ} [CharP K q] (fits : p.FitsWord q)
       · exact .inr ⟨i+1,t,n,other,atIndex,.step block.application access exec,ne,collision⟩
     · exact .inr ⟨0,s,m,w,rfl,.nil s m,same,refines.opens _ _ ok⟩
 
-def RealizesStep (K : Type) [Field K] (app : Transition σ) : Prop :=
-  ∀ w, Holds K p app w → ∃ ω, S.valid (commit (w.input, image p w.before)) ω ∧
+def RealizesStep (K : Type) [Field K] (app : Transition σ)
+    (invariant : Machine → Prop := fun _ => True) : Prop :=
+  ∀ w, Holds K p app w → invariant w.before →
+    ∃ ω, S.valid (commit (w.input, image p w.before)) ω ∧
     S.step (commit (w.input, image p w.before)) ω = commit (w.output, image p w.after) ∧
     (read ω).ports = w.ports
 
+variable {invariant : Machine → Prop}
+
+def Preserved (p : Geometry) (invariant : Machine → Prop) : Prop :=
+  ∀ {m n : Machine} {ports : List PortAccess}, accessAll p m ports = some n →
+    invariant m → invariant n
+
 theorem run_complete (room : p.bOps < 2^p.wTs)
-    (realizes : RealizesStep S commit read K app)
+    (realizes : RealizesStep S commit read K app invariant) (preserved : Preserved p invariant)
     {s t : σ} {m n : Machine} {trace : List (List (Option PortAccess))}
     (initial : ∀ i < p.cells, (m.memory i).value < 2^32)
-    (width : ∀ row ∈ trace, row.length = p.bOps)
+    (start : invariant m) (width : ∀ row ∈ trace, row.length = p.bOps)
     (exec : Run p app s m trace t n) :
     ∃ ws, S.ValidRun (commit (s, image p m)) ws ∧
       ws.foldl S.step (commit (s, image p m)) = commit (t, image p n) ∧
@@ -274,10 +282,11 @@ theorem run_complete (room : p.bOps < 2^p.wTs)
       obtain ⟨eq, valid⟩ := accessAll_eq_some run
       rw [eq]
       exact replay_values (fun a ha => (valid a ha).2.2.1) initial
-    obtain ⟨ws, tail, last, trace⟩ := ih next (fun row h => width row (List.mem_cons_of_mem _ h))
+    obtain ⟨ws, tail, last, trace⟩ := ih next (preserved run start)
+      (fun row h => width row (List.mem_cons_of_mem _ h))
     obtain ⟨final, images, block⟩ :=
       step_complete K room initial (width ports (List.mem_cons_self ..)) application run
-    obtain ⟨ω, valid, out, same⟩ := realizes _ block
+    obtain ⟨ω, valid, out, same⟩ := realizes _ block start
     change S.step (commit (s, image p m)) ω = commit (t, image p final) at out
     rw [images] at out
     refine ⟨ω::ws, ⟨valid, by rw [out]; exact tail⟩, ?_, ?_⟩
@@ -288,16 +297,16 @@ theorem run_complete (room : p.bOps < 2^p.wTs)
 theorem accepted_prefix {P : Type} {decider : ℕ → T.Running → P → Prop}
     {prove : T.State → List T.Witness → Option (FinalProof T P)} {cap : ℕ}
     (complete : S.Complete decider prove cap) (room : p.bOps < 2^p.wTs)
-    (realizes : RealizesStep S commit read K app)
+    (realizes : RealizesStep S commit read K app invariant) (preserved : Preserved p invariant)
     {s t : σ} {m n : Machine} {trace : List (List (Option PortAccess))}
     (initial : ∀ i < p.cells, (m.memory i).value < 2^32)
-    (width : ∀ row ∈ trace, row.length = p.bOps)
+    (start : invariant m) (width : ∀ row ∈ trace, row.length = p.bOps)
     (exec : Run p app s m trace t n) (bound : trace.length ≤ cap) :
     ∃ ws, ws.map (fun a => (read a).ports) = trace ∧
       S.Accepts decider ⟨trace.length, commit (s, image p m), commit (t, image p n),
         prove (commit (s, image p m)) ws⟩ := by
   obtain ⟨ws, valid, last, ports⟩ :=
-    run_complete S commit read room realizes initial width exec
+    run_complete S commit read room realizes preserved initial start width exec
   have length := congrArg List.length ports
   rw [List.length_map] at length
   have accepted := complete _ _ valid (length.symm ▸ bound)

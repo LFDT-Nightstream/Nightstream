@@ -22,24 +22,23 @@ pub enum MemoryOperation {
 pub struct MemoryWitness {
     /// Pass these values to `LaneIvc::step` for the circuit of this shape.
     pub private_inputs: Vec<Secret<Fq>>,
-    /// The final RAM image. Use it with the same ROM and the next application state for the next step.
+    /// The final RAM image. Use it with the next application state for the next step.
     pub ram: Vec<u32>,
 }
 
 impl JointMemoryShape {
     /// Prepares assignments for a public trace with exactly the configured number of slots.
-    /// This helper performs data-dependent memory accesses and sorting. Its ROM, RAM, application
-    /// state, private application inputs and operation arguments must all be public. It checks
-    /// input geometry, then simulates memory. The joint circuit checks the application's rules.
+    /// All inputs must be public because memory accesses and sorting depend on their values.
+    /// Rejects incorrect lengths, out-of-bounds accesses and stores to the fixed ROM.
+    /// The joint circuit checks the application's rules.
     pub fn public_witness(
-        self,
-        rom: &[u32],
+        &self,
         ram: &[u32],
         app: &[Fq],
         input: &[Fq],
         operations: &[MemoryOperation],
     ) -> Result<MemoryWitness, JointMemoryError> {
-        self.check_boundary_lengths(rom, ram, app)?;
+        self.check_boundary_lengths(ram, app)?;
         check_length("application input", self.app_input_width, input.len())?;
         check_length("operations", self.slots, operations.len())?;
         let mut ram = ram.to_vec();
@@ -47,8 +46,10 @@ impl JointMemoryShape {
         let mut sources = Vec::with_capacity(self.wires());
         let mut targets = Vec::with_capacity(self.wires());
         let mut stamps = vec![0; self.cells()];
-        for (address, &value) in rom.iter().chain(&ram).enumerate() {
+        for &value in &ram {
             push_bits(&mut private, u64::from(value), WORD_BITS);
+        }
+        for (address, &value) in self.rom.iter().chain(&ram).enumerate() {
             sources.push(self.record(address, 0, value));
         }
         let mut prior = 0;
@@ -65,19 +66,19 @@ impl JointMemoryShape {
                     continue;
                 }
             };
-            let is_ram = address >= self.rom_words;
+            let is_ram = address >= self.rom.len();
             if address >= self.cells() || (write.is_some() && !is_ram) {
                 return Err(JointMemoryError::InvalidOperation { slot });
             }
             let local_address = if is_ram {
-                address - self.rom_words
+                address - self.rom.len()
             } else {
                 address
             };
             let read = if is_ram {
                 ram[local_address]
             } else {
-                rom[local_address]
+                self.rom[local_address]
             };
             let stamp = stamps[address];
             push_bits(&mut private, 1, 1);
@@ -99,7 +100,7 @@ impl JointMemoryShape {
         for &value in &ram {
             push_bits(&mut private, u64::from(value), WORD_BITS);
         }
-        for (address, (&value, stamp)) in rom.iter().chain(&ram).zip(stamps).enumerate() {
+        for (address, (&value, stamp)) in self.rom.iter().chain(&ram).zip(stamps).enumerate() {
             push_bits(&mut private, stamp, self.stamp_bits);
             targets.push(self.record(address, stamp, value));
         }
@@ -113,7 +114,7 @@ impl JointMemoryShape {
         })
     }
 
-    fn record(self, address: usize, stamp: u64, value: u32) -> u64 {
+    fn record(&self, address: usize, stamp: u64, value: u32) -> u64 {
         address as u64 * self.address_stride + stamp * WORD_STRIDE + u64::from(value)
     }
 }

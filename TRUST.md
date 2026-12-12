@@ -321,18 +321,23 @@ Compact v2 authenticates the running equation through c₀ as defined in DR-035.
 
 ## Joint application and memory steps (DR-038)
 
-The caller fixes the program, key and memory geometry. Authenticate the initial
-ROM, RAM and application state and check the claimed count and terminal state.
+The caller fixes the program, key and memory geometry. Register the full padded
+ROM from an authenticated source. Derive the circuit constants and their digest
+from those same words. Rebuild the circuit keys if any word changes. Authenticate
+the initial RAM and application state and check the claimed count and terminal state.
 The application must constrain every computation rule and every active port.
 A valid execution is relative to those constraints.
 
 For the Lean compiler, `v1JointBlockRefines` uses bounded geometry and
-`v1JointBlockRealizes` also requires injective packing. Under both conditions,
+`v1JointBlockRealizes` requires injective packing and a step whose initial
+memory matches the registered ROM. For bounded geometry and injective packing,
 `v1JointBlockSound` turns a valid witness run from the trusted opening into a
 sequential execution or a joint digest collision at a boundary. Exact permutation
 routing uses no random memory challenge. With fitting spans and layout,
 `v1JointBlockComplete` constructs an accepted IVC proof for a sequential trace of
-up to 64 steps from 32-bit memory. This completeness claim concerns the IVC.
+up to 64 steps from 32-bit memory matching the registered ROM. This completeness
+claim concerns the IVC. For a registered batch, `Batch.project_rom` identifies
+each decoded input ROM word with the corresponding initial word for any witness.
 
 For a folded file, `v1JointRegistration` requires the geometry, packing,
 span, lane and compression bounds in `Batch.Fits`. The registered statement

@@ -1659,10 +1659,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..85dae73
+index 0000000..2097521
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,717 @@
+@@ -0,0 +1,731 @@
 +use super::*;
 +
 +use std::collections::BTreeMap;
@@ -2224,7 +2224,9 @@ index 0000000..85dae73
 +    }
 +    let joint = cbor_item(wire, &[4, 3])?;
 +    for kind in [15, 16] {
-+        let mut bytes = minicbor::Decoder::new(&wire[joint.clone()]).bytes()?.to_vec();
++        let mut bytes = minicbor::Decoder::new(&wire[joint.clone()])
++            .bytes()?
++            .to_vec();
 +        bytes[3] = kind;
 +        cases.push((
 +            joint.clone(),
@@ -2319,8 +2321,8 @@ index 0000000..85dae73
 +            .is_err(),
 +            "ledger accepted a proof under another automatic circuit"
 +        );
-+        reject_reprofiled_source(&fixture, &mut verifier, &tx).await?;
-+        eprintln!("PGL_AUTOMATIC_CHECKS altered_circuit_and_source_rejected=2");
++        reject_altered_sources(&fixture, &mut verifier, &tx).await?;
++        eprintln!("PGL_AUTOMATIC_CHECKS altered_circuit_and_source_rejected=3");
 +    }
 +    eprintln!(
 +        "JOINT_INDEPENDENT_VERIFY total_bytes={} submitted_bytes={} transaction_sha256={:x} prepared_key_bytes=0",
@@ -2331,7 +2333,7 @@ index 0000000..85dae73
 +    Ok(())
 +}
 +
-+async fn reject_reprofiled_source(
++async fn reject_altered_sources(
 +    fixture: &CreateFixture,
 +    prover: &mut PglTransactionProver,
 +    transaction: &Transaction,
@@ -2352,32 +2354,44 @@ index 0000000..85dae73
 +        &artifacts.host_event_bindings,
 +        artifacts,
 +    );
-+    let app = WasmSize::Medium.application()?;
-+    let digest = app
-+        .program(&preload)?
-+        .d_init()
-+        .map(|word| word.as_canonical_u64());
-+    let mut edited = transaction.proof.to_vec();
-+    let tag_range = cbor_item(&edited, &[4, 0, 0, 3])?;
-+    let digest_range = cbor_item(&edited, &[4, 0, 0, 1])?;
-+    edited.splice(tag_range, minicbor::to_vec(2u8)?);
-+    edited.splice(digest_range, minicbor::to_vec(digest)?);
-+    let mut submitted = transaction.clone();
-+    submitted.proof = edited.into();
-+    let error = verify_pgl_transaction_proof(
-+        prover,
-+        &submitted,
-+        &fixture.client(),
-+        &fixture.engine,
-+        &fixture.wizer,
-+    )
-+    .await
-+    .err()
-+    .context("ledger accepted a reprofiled source with its recomputed program digest")?;
++    let small = WasmSize::Small.application()?.program(&preload)?;
++    let (rom, ram) = nightstream::nebula::live::program_images(&small);
++    let mut changed = rom.to_vec();
++    *changed.last_mut().context("empty WASM ROM")? ^= 1;
++    let substituted =
++        nightstream::nebula::Program::new(WasmSize::Small.geometry(), changed, ram.to_vec())?;
 +    ensure!(
-+        format!("{error:#}").contains("noncanonical source profile"),
-+        "reprofiled source rejected for an unexpected reason: {error:#}"
++        substituted.d_init() != small.d_init(),
++        "ROM mutation did not change the digest"
 +    );
++    let medium = WasmSize::Medium.application()?.program(&preload)?;
++    for (tag, program, reason) in [
++        (1u8, substituted, "unexpected program for proof coroutine"),
++        (2, medium, "noncanonical source profile"),
++    ] {
++        let digest = program.d_init().map(|word| word.as_canonical_u64());
++        let mut edited = transaction.proof.to_vec();
++        let tag_range = cbor_item(&edited, &[4, 0, 0, 3])?;
++        let digest_range = cbor_item(&edited, &[4, 0, 0, 1])?;
++        edited.splice(tag_range, minicbor::to_vec(tag)?);
++        edited.splice(digest_range, minicbor::to_vec(digest)?);
++        let mut submitted = transaction.clone();
++        submitted.proof = edited.into();
++        let error = verify_pgl_transaction_proof(
++            prover,
++            &submitted,
++            &fixture.client(),
++            &fixture.engine,
++            &fixture.wizer,
++        )
++        .await
++        .err()
++        .context("ledger accepted a substituted image with its recomputed program digest")?;
++        ensure!(
++            format!("{error:#}").contains(reason),
++            "substituted image rejected for an unexpected reason: {error:#}"
++        );
++    }
 +    Ok(())
 +}
 diff --git a/starstream-proving-runtime/Cargo.toml b/starstream-proving-runtime/Cargo.toml
@@ -2569,10 +2583,10 @@ index 41f2b8d..c1a99d5 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..a677466
+index 0000000..7cd4421
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,930 @@
+@@ -0,0 +1,945 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -2638,6 +2652,18 @@ index 0000000..a677466
 +    pub fprime: PathBuf,
 +}
 +
++#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
++struct WasmImage {
++    profile: CircuitProfile,
++    rom: Vec<u32>,
++}
++
++#[derive(PartialEq, Eq)]
++struct CircuitImages {
++    wasm: BTreeSet<WasmImage>,
++    interleaving: Vec<u32>,
++}
++
 +pub struct PglTransactionProver {
 +    packages: PglPackages,
 +    commitment_key_budget: usize,
@@ -2647,13 +2673,14 @@ index 0000000..a677466
 +    verifying_application: Option<automatic::Application>,
 +    interleaving: LiveInterleaving,
 +    prover: Option<ProverCache>,
-+    verifier: Option<(BTreeSet<CircuitProfile>, CreateVerifier)>,
++    verifier: Option<(CircuitImages, CreateVerifier)>,
 +}
 +
 +struct ProverCache {
++    images: CircuitImages,
 +    prepared_key_bytes: usize,
 +    context: CreateContext,
-+    wasm: BTreeMap<CircuitProfile, Run>,
++    wasm: BTreeMap<WasmImage, Run>,
 +    interleaving: Run,
 +}
 +
@@ -2973,51 +3000,10 @@ index 0000000..a677466
 +        }
 +        let profile =
 +            |size| automatic.map_or(CircuitProfile::Fixed(size), CircuitProfile::Automatic);
-+        let mut prepare = started.elapsed();
-+        let required = inputs
-+            .iter()
-+            .map(|(input, _)| profile(input.size))
-+            .collect::<BTreeSet<_>>();
-+        let cached = self
-+            .prover
-+            .iter()
-+            .flat_map(|cache| cache.wasm.keys().copied())
-+            .collect::<BTreeSet<_>>();
-+        let mut setup = None;
-+        let mut setup_wall = Duration::ZERO;
-+        if self.prover.is_none() || required != cached {
-+            self.prover = None;
-+            let setup_start = Instant::now();
-+            let sizes = required;
-+            let (mut wasm, mut interleaving) = self.templates(&sizes)?;
-+            let circuits = pgl_starstream::live::CreateCircuits::load(
-+                &self.packages.fprime,
-+                &wasm.values().collect::<Vec<_>>(),
-+                &interleaving,
-+            )
-+            .map_err(pgl_error)?;
-+            for template in wasm.values_mut().chain([&mut interleaving]) {
-+                template.rows = Vec::new();
-+                template.declared_boolean = Vec::new();
-+            }
-+            let mut context = circuits.into_prover().map_err(pgl_error)?;
-+            let prepared_key_bytes = context.prepare_commitment_key(self.commitment_key_budget);
-+            setup = Some(context.setup_timings().clone());
-+            setup_wall = setup_start.elapsed();
-+            self.prover = Some(ProverCache {
-+                prepared_key_bytes,
-+                context,
-+                wasm,
-+                interleaving,
-+            });
-+        }
-+        let prepare_start = Instant::now();
 +        let roots: TraceCommitments = inputs
 +            .iter()
 +            .map(|(input, coroutine)| (coroutine.encoded(), input.last.comm_chain))
 +            .collect();
-+        let context = self.prover.as_ref().expect("initialized above");
-+        let wasm_templates = &context.wasm;
 +        let prepare_wasm = |(input, coroutine): (WasmInput, CoroutineId)| -> wasmtime::Result<_> {
 +            let size = input.size;
 +            let profile = profile(size);
@@ -3046,34 +3032,22 @@ index 0000000..a677466
 +                entry: input.initial.host_callee_fref,
 +                profile: profile_tag(size),
 +            };
++            let image = WasmImage {
++                profile,
++                rom: capture::program_images(program).0.to_vec(),
++            };
 +            Ok((
 +                header,
-+                (
-+                    Coroutine::from_packed(packed),
-+                    public_run(
-+                        &wasm_templates[&profile],
-+                        &profile.geometry()?,
-+                        program,
-+                        steps,
-+                        capture.statement(),
-+                    )?,
-+                ),
++                image,
++                custom_program.unwrap_or(input.program),
++                steps,
++                capture.statement(),
 +            ))
 +        };
-+
 +        let methods = method_dictionary(&transaction.trace);
-+        let interleaving_app = &self.interleaving;
-+        let il_template = &context.interleaving;
-+        let prepare_interleaving = || -> wasmtime::Result<_> {
-+            let (program, steps, statement) =
-+                interleaving_app.prepare(&transaction.trace, &transaction.statement, &roots)?;
-+            public_run(
-+                il_template,
-+                &interleaving_app.geometry(),
-+                &program,
-+                steps,
-+                statement,
-+            )
++        let prepare_interleaving = || {
++            self.interleaving
++                .prepare(&transaction.trace, &transaction.statement, &roots)
 +        };
 +        let (wasm, interleaving) =
 +            if inputs.len() == 2 && std::env::var_os("PGL_PARALLEL_RUNS").is_some() {
@@ -3094,7 +3068,53 @@ index 0000000..a677466
 +                    .collect::<wasmtime::Result<Vec<_>>>()?;
 +                (wasm, prepare_interleaving()?)
 +            };
-+        let (headers, wasm): (Vec<_>, Vec<_>) = wasm.into_iter().unzip();
++        let (program, steps, statement) = interleaving;
++        let images = CircuitImages {
++            wasm: wasm.iter().map(|(_, key, ..)| key.clone()).collect(),
++            interleaving: capture::program_images(&program).0.to_vec(),
++        };
++        let mut prepare = started.elapsed();
++        let mut setup = None;
++        let mut setup_wall = Duration::ZERO;
++        if self.prover.as_ref().is_none_or(|c| c.images != images) {
++            self.prover = None;
++            let setup_start = Instant::now();
++            let (mut wasm, mut interleaving) = self.templates(&images)?;
++            let circuits = pgl_starstream::live::CreateCircuits::load(
++                &self.packages.fprime,
++                &wasm.values().collect::<Vec<_>>(),
++                &interleaving,
++            )
++            .map_err(pgl_error)?;
++            for template in wasm.values_mut().chain([&mut interleaving]) {
++                template.rows = Vec::new();
++                template.declared_boolean = Vec::new();
++            }
++            let mut context = circuits.into_prover().map_err(pgl_error)?;
++            let prepared_key_bytes = context.prepare_commitment_key(self.commitment_key_budget);
++            setup = Some(context.setup_timings().clone());
++            setup_wall = setup_start.elapsed();
++            self.prover = Some(ProverCache {
++                images,
++                prepared_key_bytes,
++                context,
++                wasm,
++                interleaving,
++            });
++        }
++        let prepare_start = Instant::now();
++        let context = self.prover.as_ref().expect("initialized above");
++        let (headers, wasm): (Vec<_>, Vec<_>) = wasm
++            .into_iter()
++            .map(|(header, image, program, steps, statement)| {
++                let id = Coroutine::from_packed(header.coroutine);
++                let run = public_run(&context.wasm[&image], &program, steps, statement)?;
++                Ok((header, (id, run)))
++            })
++            .collect::<wasmtime::Result<Vec<_>>>()?
++            .into_iter()
++            .unzip();
++        let interleaving = public_run(&context.interleaving, &program, steps, statement)?;
 +        prepare += prepare_start.elapsed();
 +        let proof = context
 +            .context
@@ -3212,60 +3232,70 @@ index 0000000..a677466
 +                }
 +            }
 +        }
-+        let sizes = sizes
-+            .into_iter()
-+            .map(|size| {
-+                proof
-+                    .automatic
-+                    .map_or(CircuitProfile::Fixed(size), CircuitProfile::Automatic)
-+            })
-+            .collect::<BTreeSet<_>>();
-+        let verifier = if let Some(prover) = self
-+            .prover
-+            .as_ref()
-+            .filter(|prover| prover.wasm.keys().eq(sizes.iter()))
-+        {
-+            prover.context.verifier()
-+        } else {
-+            if self
-+                .verifier
-+                .as_ref()
-+                .is_none_or(|(cached, _)| sizes != *cached)
-+            {
-+                let (wasm, interleaving) = self.templates(&sizes)?;
-+                let verifier = CreateVerifier::load_sizes(
-+                    &self.packages.fprime,
-+                    &wasm.values().collect::<Vec<_>>(),
-+                    &interleaving,
-+                )
-+                .map_err(pgl_error)?;
-+                self.verifier = Some((sizes, verifier));
-+            }
-+            &self.verifier.as_ref().expect("initialized above").1
++        let images = CircuitImages {
++            wasm: sizes
++                .into_iter()
++                .zip(&wasm)
++                .map(|(size, (_, start))| WasmImage {
++                    profile: proof
++                        .automatic
++                        .map_or(CircuitProfile::Fixed(size), CircuitProfile::Automatic),
++                    rom: start.plan.images().0.to_vec(),
++                })
++                .collect(),
++            interleaving: interleaving.plan.images().0.to_vec(),
 +        };
-+        verifier
-+            .verify(&statement, &wasm, &interleaving, &proof.proof)
-+            .map_err(pgl_error)
++        let verify = |verifier: &CreateVerifier| {
++            verifier
++                .verify(&statement, &wasm, &interleaving, &proof.proof)
++                .map_err(pgl_error)
++        };
++        if let Some(prover) = self.prover.as_ref().filter(|cache| cache.images == images) {
++            return verify(prover.context.verifier());
++        }
++        if let Some((_, verifier)) = self
++            .verifier
++            .as_ref()
++            .filter(|(cached, _)| *cached == images)
++        {
++            return verify(verifier);
++        }
++        let (templates, il_template) = self.templates(&images)?;
++        let verifier = CreateVerifier::load_sizes(
++            &self.packages.fprime,
++            &templates.values().collect::<Vec<_>>(),
++            &il_template,
++        )
++        .map_err(pgl_error)?;
++        let timings = verify(&verifier)?;
++        self.verifier = Some((images, verifier));
++        Ok(timings)
 +    }
 +
 +    fn templates(
 +        &self,
-+        sizes: &BTreeSet<CircuitProfile>,
-+    ) -> wasmtime::Result<(BTreeMap<CircuitProfile, Run>, Run)> {
++        images: &CircuitImages,
++    ) -> wasmtime::Result<(BTreeMap<WasmImage, Run>, Run)> {
 +        let columns = WasmApplication::columns();
-+        let wasm = sizes
++        let wasm = images
++            .wasm
 +            .iter()
-+            .map(|&size| {
++            .map(|key| {
++                let size = key.profile;
 +                let application = self.application(size)?;
 +                let geometry = size.geometry()?;
 +                let circuit =
 +                    capture::circuit(&geometry, application, application.r1cs(), &columns)?;
-+                Ok((size, template(&geometry, circuit)?))
++                Ok((key.clone(), template(&geometry, circuit, &key.rom)?))
 +            })
 +            .collect::<wasmtime::Result<_>>()?;
 +        Ok((
 +            wasm,
-+            template(&self.interleaving.geometry(), self.interleaving.circuit()?)?,
++            template(
++                &self.interleaving.geometry(),
++                self.interleaving.circuit()?,
++                &images.interleaving,
++            )?,
 +        ))
 +    }
 +}
@@ -3331,7 +3361,7 @@ index 0000000..a677466
 +    })
 +}
 +
-+fn template(g: &nebula::Geometry, circuit: capture::Circuit) -> wasmtime::Result<Run> {
++fn template(g: &nebula::Geometry, circuit: capture::Circuit, rom: &[u32]) -> wasmtime::Result<Run> {
 +    let width = |range: std::ops::Range<usize>| -> wasmtime::Result<std::ops::Range<u32>> {
 +        Ok(u32::try_from(range.start)?..u32::try_from(range.end)?)
 +    };
@@ -3378,7 +3408,7 @@ index 0000000..a677466
 +        op_words: circuit.op_words,
 +        op_fields: circuit.op_fields,
 +        ops: vec![],
-+        rom: vec![],
++        rom: rom.to_vec(),
 +        ram: vec![],
 +        statement: Statement {
 +            steps: 0,
@@ -3390,7 +3420,6 @@ index 0000000..a677466
 +
 +fn public_run(
 +    template: &Run,
-+    g: &nebula::Geometry,
 +    program: &nebula::Program,
 +    source: Vec<capture::Step>,
 +    statement: capture::Statement,
@@ -3428,7 +3457,7 @@ index 0000000..a677466
 +        state: template.state.clone(),
 +        declared_boolean: vec![],
 +        steps,
-+        geometry: geometry(g),
++        geometry: template.geometry,
 +        op_words: template.op_words,
 +        op_fields: template.op_fields,
 +        ops,

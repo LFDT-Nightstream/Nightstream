@@ -172,10 +172,10 @@ impl<T> Circuits<T> {
             if index < wasm.len()
                 && wasm[..index]
                     .iter()
-                    .any(|prior| prior.geometry == template.geometry)
+                    .any(|prior| prior.geometry == template.geometry && prior.rom == template.rom)
             {
                 return Err(LiveError::Input(
-                    "two WASM circuit templates have the same geometry",
+                    "duplicate WASM program image and geometry",
                 ));
             }
             let block = JointBlock::new(template)?;
@@ -221,6 +221,9 @@ impl<T> Circuits<T> {
 pub struct CreateCircuits(Circuits<(VerifierCircuit, ProverCircuit)>);
 
 impl CreateCircuits {
+    /// Compile one circuit per distinct WASM geometry and ROM and one for interleaving.
+    /// Each template must include its full padded ROM from the trusted program.
+    /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
     pub fn load(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
         let build = |assembly: LaneAssembly, shape, inputs, template: &Run| {
             let mut execution = assembly.clone_for_execution();
@@ -287,7 +290,8 @@ impl CreateCircuits {
 
 impl CreateContext {
     /// Load the lane F′ package and build joint circuits from the trusted application templates.
-    /// Each template supplies its application's static relation, variable layout, and column names.
+    /// Each template supplies its application's static relation, layout, names and padded ROM.
+    /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
     pub fn load_sizes(
         fprime_dir: &Path,
         wasm: &[&Run],
@@ -324,7 +328,7 @@ impl CreateContext {
         self.commitment_key.prepared_evaluation_bytes()
     }
 
-    /// One entry for each WASM geometry that uses the shared public polynomial, in load order.
+    /// One entry for each WASM circuit that uses the shared public polynomial, in load order.
     pub fn shared_wasm_key_coverage(&self) -> Vec<protogalattice::SharedKeyCoverage> {
         self.wasm
             .iter()
@@ -360,7 +364,7 @@ impl CreateContext {
         let inputs = wasm
             .iter()
             .map(|(_, run)| {
-                let i = self.verifier.wasm_index(&run.geometry)?;
+                let i = self.verifier.wasm_index(&run.geometry, &run.rom)?;
                 Ok((&self.wasm[i], &self.verifier.wasm[i], run))
             })
             .chain([Ok((
@@ -490,7 +494,8 @@ impl ProverCircuit {
         run: &Run,
     ) -> Result<(LaneIvc<'a>, RunClaim, RunTimings), LiveError> {
         let start = Instant::now();
-        if run.geometry != verifier.geometry
+        if run.rom != verifier.shape.rom()
+            || run.geometry != verifier.geometry
             || run.app_in != self.app_in
             || run.app_out != self.app_out
             || run.variables != self.variables
@@ -508,12 +513,12 @@ impl ProverCircuit {
                 "a run has a different step count or witness width",
             ));
         }
-        let shape = verifier.shape;
+        let shape = &verifier.shape;
         let input = self.app_in.start as usize..self.app_in.end as usize;
         let output = self.app_out.start as usize..self.app_out.end as usize;
         let mut ram = run.ram.clone();
         let z0 = shape
-            .root(&run.rom, &ram, &run.steps[0][input.clone()])
+            .root(&ram, &run.steps[0][input.clone()])
             .map_err(LiveError::Joint)?;
         let mut phases = RunTimings {
             witness: start.elapsed(),
@@ -535,7 +540,7 @@ impl ProverCircuit {
                 .map(|&v| row[v as usize])
                 .collect::<Vec<_>>();
             let witness = shape
-                .public_witness(&run.rom, &ram, &row[input.clone()], &inputs, &operations)
+                .public_witness(&ram, &row[input.clone()], &inputs, &operations)
                 .map_err(LiveError::Joint)?;
             phases.witness += start.elapsed();
             let start = Instant::now();
@@ -544,9 +549,7 @@ impl ProverCircuit {
             phases.ivc += start.elapsed();
         }
         let final_state = run.steps[run.steps.len() - 1][output].to_vec();
-        let zn = shape
-            .root(&run.rom, &ram, &final_state)
-            .map_err(LiveError::Joint)?;
+        let zn = shape.root(&ram, &final_state).map_err(LiveError::Joint)?;
         if ivc.state() != zn {
             return Err(LiveError::Input(
                 "the joint lane ended at a different boundary",
@@ -617,16 +620,19 @@ impl VerifierCircuit {
             ));
         }
         let (rom, ram) = start.plan.images();
+        if rom != self.shape.rom() {
+            return Err(LiveError::Input("program ROM differs from trusted circuit"));
+        }
         Ok(Registered {
             key: &self.key,
             steps: claim.steps,
             initial: self
                 .shape
-                .root(rom, ram, &start.initial)
+                .root(ram, &start.initial)
                 .map_err(LiveError::Joint)?,
             terminal: self
                 .shape
-                .root(rom, &claim.final_ram, &claim.final_state)
+                .root(&claim.final_ram, &claim.final_state)
                 .map_err(LiveError::Joint)?,
         })
     }
@@ -676,16 +682,18 @@ impl CreateVerifier {
         })
     }
 
-    fn wasm_index(&self, geometry: &MemoryGeometry) -> Result<usize, LiveError> {
+    fn wasm_index(&self, geometry: &MemoryGeometry, rom: &[u32]) -> Result<usize, LiveError> {
         self.wasm
             .iter()
-            .position(|c| c.geometry == *geometry)
+            .position(|c| c.geometry == *geometry && c.shape.rom() == rom)
             .ok_or(LiveError::Input(
-                "the WASM program geometry has no trusted circuit",
+                "the WASM program image and geometry have no trusted circuit",
             ))
     }
 
-    /// Build verifier keys from trusted local circuits without committing an Akita prover key.
+    /// Build verifier keys from trusted templates and their exact padded ROM images.
+    /// This does not commit an Akita prover key.
+    /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
     pub fn load_sizes(
         fprime_dir: &Path,
         wasm: &[&Run],
@@ -727,7 +735,8 @@ impl CreateVerifier {
         let mut runs = Vec::with_capacity(proof.runs.len());
         let mut boundaries = Vec::with_capacity(wasm.len());
         for ((id, start), claim) in wasm.iter().zip(claims) {
-            let circuit = &self.wasm[self.wasm_index(start.plan.geometry())?];
+            let circuit =
+                &self.wasm[self.wasm_index(start.plan.geometry(), start.plan.images().0)?];
             runs.push(circuit.register(start, claim)?);
             boundaries.push((*id, circuit.boundaries(start, claim)));
         }
@@ -768,7 +777,10 @@ mod tests {
             let expected = if lengths == [1, 1, 1] { 17 } else { 15 };
             for kind in [15, 16, 17] {
                 let header = [b'P', b'G', b'L', kind, 1];
-                assert_eq!(check_joint_kind(lengths.into_iter(), &header).is_ok(), kind == expected);
+                assert_eq!(
+                    check_joint_kind(lengths.into_iter(), &header).is_ok(),
+                    kind == expected
+                );
             }
         }
     }

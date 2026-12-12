@@ -14,8 +14,8 @@ namespace ProtogaLattice.Tests.ExecJointRegistration
 open ProtogaLattice.Exec.IVC.Lane ProtogaLattice.Compression.Game
   CompressedArgument CompressedVerifiedFile JointHistory
 
-/-- DR-038. For every fitting batch, compiling its programs and computing the public endpoints
-establishes all registration obligations of the compressed verifier. -/
+/-- DR-038. For every fitting batch, compiling each program with its initial ROM and computing
+the public endpoints establishes all registration obligations of the compressed verifier. -/
 def V1JointRegistration : Prop :=
   ∀ (e k : ℕ) (b : Batch e k), b.Fits → b.frame.Registered
 
@@ -43,7 +43,7 @@ theorem v1JointCompiledSound : V1JointCompiledSound := by
   exact b.frame.sound submit tables (b.registered fits) A
 
 
-/-- DR-038. A submitter may choose a registered profile and statement on the same tape
+/-- DR-038. A submitter may choose a registered profile, ROM and statement on the same tape
 as the proof. The finite-family bound pays the extraction loss for each possible registration.
 It assumes folding and admission for each submission restricted to that registration. -/
 def V1JointSelectedSound : Prop :=
@@ -89,6 +89,7 @@ end ProtogaLattice.Tests.ExecJointRegistration
 
 #audit_axioms ProtogaLattice.Tests.ExecJointRegistration.v1JointRegistration
 #audit_axioms ProtogaLattice.Tests.ExecJointRegistration.v1JointCompiledSound
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.Batch.project_rom
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.Batch.registered
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Waksman.gate_iff
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Waksman.other_eval

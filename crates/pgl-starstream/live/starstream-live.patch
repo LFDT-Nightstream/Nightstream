@@ -1656,7 +1656,7 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..f879845
+index 0000000..5a2e7de
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
 @@ -0,0 +1,706 @@
@@ -1958,7 +1958,7 @@ index 0000000..f879845
 +                .starts_with(b"PGL\x0f\x01"),
 +            "expected a full v1 multi-step argument"
 +        );
-+        for (run, steps) in [1, 1, 8].into_iter().enumerate() {
++        for (run, steps) in [1, 1, 2].into_iter().enumerate() {
 +            let range = cbor_item(&transaction.proof, &[4, 2, run, 0])?;
 +            ensure!(
 +                minicbor::decode::<u32>(&transaction.proof[range])? == steps,
@@ -2555,7 +2555,7 @@ index 41f2b8d..c1a99d5 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..6924e6a
+index 0000000..468fbfb
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
 @@ -0,0 +1,949 @@
@@ -2831,10 +2831,10 @@ index 0000000..6924e6a
 +            wasm_profile: WasmProfile::default(),
 +            active: None,
 +            verifying_application: None,
-+            interleaving: LiveInterleaving::new(ProofConfig::for_limits(
-+                Limits::SMALL_DEFAULTS,
-+                BATCH_SIZE,
-+            )?)?,
++            interleaving: LiveInterleaving::new(
++                ProofConfig::for_limits(Limits::SMALL_DEFAULTS, BATCH_SIZE)?
++                    .with_segment_batches(2)?,
++            )?,
 +            prover: None,
 +            verifier: None,
 +        })

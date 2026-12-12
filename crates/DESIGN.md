@@ -3658,6 +3658,10 @@ into these rows. It maps the captured pad bit to `1 - active` and rejects refere
 to the capture's global timestamps. Every step computes local stamps from zero.
 Application output words enter both the rows and the outgoing digest.
 
+The live adapter groups interleaving batches in pairs and pads the last pair.
+This keeps even a one-batch call on the multi-step v1 argument.
+The trusted configuration allows 32 pairs. Each batch still takes one joint fold.
+
 `LaneAssembly::batch` takes the maximum column exponent required by the trusted
 templates. Each lane uses that exponent. Padding leaves the cells and occupied
 lanes unchanged (`v1LaneAlone_eq_padCols`). Cache entries require an exact match

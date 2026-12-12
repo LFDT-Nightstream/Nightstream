@@ -62,7 +62,9 @@ impl std::error::Error for LiveError {}
 /// The verifier supplies this independently for each program, in transaction order.
 #[derive(Clone, Debug)]
 pub struct RunStart {
-    pub plan: MemoryPlan,
+    pub geometry: MemoryGeometry,
+    pub rom: Vec<u32>,
+    pub ram: Vec<u32>,
     pub initial: Vec<Fq>,
 }
 
@@ -614,13 +616,12 @@ impl VerifierCircuit {
 
     fn register(&self, start: &RunStart, claim: &RunClaim) -> Result<Registered<'_>, LiveError> {
         self.check_count(claim.steps as usize)?;
-        if start.plan.geometry() != &self.geometry {
+        if start.geometry != self.geometry {
             return Err(LiveError::Input(
                 "program geometry differs from trusted circuit",
             ));
         }
-        let (rom, ram) = start.plan.images();
-        if rom != self.shape.rom() {
+        if start.rom != self.shape.rom() {
             return Err(LiveError::Input("program ROM differs from trusted circuit"));
         }
         Ok(Registered {
@@ -628,7 +629,7 @@ impl VerifierCircuit {
             steps: claim.steps,
             initial: self
                 .shape
-                .root(ram, &start.initial)
+                .root(&start.ram, &start.initial)
                 .map_err(LiveError::Joint)?,
             terminal: self
                 .shape
@@ -735,8 +736,7 @@ impl CreateVerifier {
         let mut runs = Vec::with_capacity(proof.runs.len());
         let mut boundaries = Vec::with_capacity(wasm.len());
         for ((id, start), claim) in wasm.iter().zip(claims) {
-            let circuit =
-                &self.wasm[self.wasm_index(start.plan.geometry(), start.plan.images().0)?];
+            let circuit = &self.wasm[self.wasm_index(&start.geometry, &start.rom)?];
             runs.push(circuit.register(start, claim)?);
             boundaries.push((*id, circuit.boundaries(start, claim)));
         }

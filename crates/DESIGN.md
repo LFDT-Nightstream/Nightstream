@@ -3622,6 +3622,21 @@ The direct prover declassifies the evaluations of the scaled quotient at `batche
 all coroutines in the transaction. It sizes the circuit from their preloads and
 active accesses. The verifier checks the dimensions against the trusted limits
 and requires the automatic step limit to equal the longest submitted WASM run.
+Only preload widths determine the source profile used to authenticate a WASM
+program. The automatic trace uses its own row and fold counts, up to 512
+normalized rows in each of 64 folds. Fixed circuits retain their profile limits.
+
+The capture geometry describes the source columns, including run-wide stamps.
+The joint circuit reads the operations and computes its own step-local stamps.
+`Unified.automaticWasmBounds` proves the local geometry and field packing bounds
+for positive slot counts through 4,096, ROM address widths through 13 and RAM
+address widths through 10, independently of the run length. Key fit and lane
+length are separate checks. The verifier supplies the capture geometry, ROM,
+RAM and initial application state in `RunStart`. Registration checks the
+geometry and ROM against the compiled circuit and hashes the initial RAM and
+application state with the registered ROM digest. The DR-037 export path still
+requires a `MemoryPlan` with whole-run timestamp bounds.
+
 Interleaving has its own geometry. The [live adapter](#live-starstream-adapter)
 uses the same memory constraints for automatic and fixed profiles.
 

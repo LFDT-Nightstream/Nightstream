@@ -4,7 +4,7 @@ use std::{
 };
 
 use pgl_starstream::{
-    Fq, MemoryPlan, Run, Transaction, TransactionReject,
+    Fq, Run, Transaction, TransactionReject,
     live::{CreateContext, CreateVerifier, LiveError, RunStart},
 };
 
@@ -17,7 +17,9 @@ fn fixture(name: &str) -> PathBuf {
 fn start(run: &Run) -> RunStart {
     let columns = run.app_in.start as usize..run.app_in.end as usize;
     RunStart {
-        plan: run.plan().unwrap(),
+        geometry: run.geometry,
+        rom: run.rom.clone(),
+        ram: run.ram.clone(),
         initial: run.steps[0][columns].to_vec(),
     }
 }
@@ -94,34 +96,19 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
     let mut changed = starts.clone();
     changed[0].1.initial[0] += Fq::ONE;
     refused(&changed, &proof);
-    let original = &starts[0].1.plan;
-    for rom_changed in [true, false] {
-        let (rom, ram) = original.images();
-        let (mut rom, mut ram) = (rom.to_vec(), ram.to_vec());
-        if rom_changed {
-            rom[0] ^= 1
-        } else {
-            ram[0] ^= 1
-        }
-        let mut changed = starts.clone();
-        changed[0].1.plan = MemoryPlan::new(*original.geometry(), rom, ram).unwrap();
-        if rom_changed {
-            assert!(matches!(
-                verifier.verify(&tx.statement, &changed, &il_start, &proof),
-                Err(LiveError::Input(
-                    "the WASM program image and geometry have no trusted circuit"
-                ))
-            ));
-        } else {
-            refused(&changed, &proof);
-        }
-    }
+    let mut changed = starts.clone();
+    changed[0].1.rom[0] ^= 1;
+    assert!(matches!(
+        verifier.verify(&tx.statement, &changed, &il_start, &proof),
+        Err(LiveError::Input(
+            "the WASM program image and geometry have no trusted circuit"
+        ))
+    ));
+    let mut changed = starts.clone();
+    changed[0].1.ram[0] ^= 1;
+    refused(&changed, &proof);
     let mut altered_il = il_start.clone();
-    let (rom, ram) = il_start.plan.images();
-    let mut altered_rom = rom.to_vec();
-    altered_rom[rom.len() - 1] ^= 1;
-    altered_il.plan =
-        MemoryPlan::new(*il_start.plan.geometry(), altered_rom, ram.to_vec()).unwrap();
+    *altered_il.rom.last_mut().unwrap() ^= 1;
     assert!(matches!(
         verifier.verify(&tx.statement, &starts, &altered_il, &proof),
         Err(LiveError::Input("program ROM differs from trusted circuit"))

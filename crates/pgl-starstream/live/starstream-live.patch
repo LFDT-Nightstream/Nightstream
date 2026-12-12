@@ -1659,10 +1659,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..4b4e67f
+index 0000000..d948fe6
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,789 @@
+@@ -0,0 +1,793 @@
 +use super::*;
 +
 +use std::collections::BTreeMap;
@@ -2283,8 +2283,7 @@ index 0000000..4b4e67f
 +#[tokio::test]
 +#[ignore = "prove and verify 64 automatic WASM folds with a live ledger"]
 +async fn automatic_wasm_reaches_the_lane_limit() -> anyhow::Result<()> {
-+    let wasm = common::compile_contract(
-+        r#"
++    let source = r#"
 +        abi Amount {
 +            fn amount() -> u64;
 +        }
@@ -2304,19 +2303,22 @@ index 0000000..4b4e67f
 +        }
 +        script fn create() {
 +            let mut i: u64 = 0;
-+            while (i < 1555) {
++            while (i < 1527) {
 +                i = i + 1;
 +            }
++            UNROLLED_INCREMENTS
 +            let instance = StoredAmount::new(i, 42);
 +        }
-+        "#,
-+    )?;
++        "#
++    .replace("UNROLLED_INCREMENTS", &"i = i + 1;\n".repeat(40));
++    let wasm = common::compile_contract(&source)?;
 +    let fixture = CreateFixture::from_wasm(wasm).await?;
 +    let mut prover = PglTransactionProver::new(live_packages()?)?;
 +    prover.set_wasm_profile(WasmProfile::Automatic);
 +    let (store, call, mut tx) = fixture.capture().await?;
 +    let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
-+    assert_eq!(proof.automatic_geometry().unwrap().s_max, 64);
++    let geometry = proof.automatic_geometry().unwrap();
++    assert_eq!((geometry.r, geometry.b_ops, geometry.s_max), (13, 4096, 64));
 +    attach_pgl_proof(
 +        &mut tx,
 +        Sha256::digest(&fixture.wasm).into(),
@@ -2324,8 +2326,10 @@ index 0000000..4b4e67f
 +        &call.execution.transaction.statement,
 +        &proof,
 +    )?;
++    drop(prover);
++    let mut verifier = PglTransactionProver::new(live_packages()?)?;
 +    verify_pgl_transaction_proof(
-+        &mut prover,
++        &mut verifier,
 +        &tx,
 +        &fixture.client(),
 +        &fixture.engine,
@@ -2641,10 +2645,10 @@ index 41f2b8d..c1a99d5 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..7cd4421
+index 0000000..e7003d1
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,945 @@
+@@ -0,0 +1,927 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -2656,9 +2660,7 @@ index 0000000..7cd4421
 +    CreateContext, CreateVerifier, LiveProof, ProveTimings, RunClaim, RunStart, SetupTimings,
 +    VerifyTimings,
 +};
-+use pgl_starstream::{
-+    Coroutine, Form, Fq, MemoryGeometry, MemoryPlan, OpSlot, R1csRow, Run, Statement,
-+};
++use pgl_starstream::{Coroutine, Form, Fq, MemoryGeometry, OpSlot, R1csRow, Run, Statement};
 +use starstream_interleaving_prover::proving::LiveInterleaving;
 +
 +use super::*;
@@ -2991,7 +2993,7 @@ index 0000000..7cd4421
 +        let mut sizing = Duration::ZERO;
 +        let profile = self.wasm_profile;
 +        let choose_automatic = profile == WasmProfile::Automatic;
-+        let mut inputs = instances
++        let inputs = instances
 +            .into_iter()
 +            .zip(coroutines)
 +            .map(|((index, captured), coroutine)| {
@@ -3041,19 +3043,6 @@ index 0000000..7cd4421
 +            .transpose()?;
 +        sizing += selection.elapsed();
 +        if let Some(shape) = automatic {
-+            for (input, _) in &mut inputs {
-+                let source_profile = shape.source_profile(&input.preload)?;
-+                if source_profile != input.size {
-+                    input.size = source_profile;
-+                    let app = match self.applications.entry(source_profile) {
-+                        std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
-+                        std::collections::btree_map::Entry::Vacant(entry) => {
-+                            entry.insert(source_profile.application()?)
-+                        }
-+                    };
-+                    input.program = app.program(&input.preload)?;
-+                }
-+            }
 +            self.activate(shape, &shape.geometry()?)?;
 +        }
 +        let profile =
@@ -3270,7 +3259,7 @@ index 0000000..7cd4421
 +                        profile.geometry()?,
 +                        program.as_ref().unwrap_or(&source.program),
 +                        neo_wasm::nebula::state_words(*initial),
-+                    )?,
++                    ),
 +                ))
 +            })
 +            .collect::<wasmtime::Result<Vec<_>>>()?;
@@ -3279,7 +3268,7 @@ index 0000000..7cd4421
 +            self.interleaving.geometry(),
 +            &program,
 +            self.interleaving.initial_words(),
-+        )?;
++        );
 +        let statement = pgl_statement(statement);
 +        if proof.automatic.is_none() {
 +            for &size in &sizes {
@@ -3298,10 +3287,10 @@ index 0000000..7cd4421
 +                    profile: proof
 +                        .automatic
 +                        .map_or(CircuitProfile::Fixed(size), CircuitProfile::Automatic),
-+                    rom: start.plan.images().0.to_vec(),
++                    rom: start.rom.clone(),
 +                })
 +                .collect(),
-+            interleaving: interleaving.plan.images().0.to_vec(),
++            interleaving: interleaving.rom.clone(),
 +        };
 +        let verify = |verifier: &CreateVerifier| {
 +            verifier
@@ -3406,17 +3395,14 @@ index 0000000..7cd4421
 +    }
 +}
 +
-+fn run_start(
-+    g: nebula::Geometry,
-+    program: &nebula::Program,
-+    words: Vec<u64>,
-+) -> wasmtime::Result<RunStart> {
++fn run_start(g: nebula::Geometry, program: &nebula::Program, words: Vec<u64>) -> RunStart {
 +    let (rom, ram) = capture::program_images(program);
-+    Ok(RunStart {
-+        plan: MemoryPlan::new(geometry(&g), rom.to_vec(), ram.to_vec())
-+            .map_err(|error| wasmtime::format_err!("invalid PGL memory plan: {error:?}"))?,
++    RunStart {
++        geometry: geometry(&g),
++        rom: rom.to_vec(),
++        ram: ram.to_vec(),
 +        initial: words.into_iter().map(fq).collect(),
-+    })
++    }
 +}
 +
 +fn template(g: &nebula::Geometry, circuit: capture::Circuit, rom: &[u32]) -> wasmtime::Result<Run> {
@@ -3592,13 +3578,20 @@ index 0000000..7cd4421
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/automatic.rs b/starstream-proving-runtime/src/prove/pgl/automatic.rs
 new file mode 100644
-index 0000000..015e7d9
+index 0000000..0e6b95a
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/automatic.rs
-@@ -0,0 +1,312 @@
+@@ -0,0 +1,314 @@
 +use super::*;
 +use neo_wasm::nebula::WasmLimits;
 +use std::num::NonZeroUsize;
++
++fn program_size(limits: &WasmLimits) -> wasmtime::Result<WasmSize> {
++    WasmSize::ALL
++        .into_iter()
++        .find(|size| size.limits().holds(limits))
++        .context("no fixed WASM profile holds the authenticated program")
++}
 +
 +#[derive(Clone, Copy, Debug, Default)]
 +pub(super) struct Widths([u8; 11]);
@@ -3671,11 +3664,8 @@ index 0000000..015e7d9
 +        }
 +    }
 +
-+    fn measure(
-+        preload: &neo_wasm::WasmMemoryPreload,
-+        trace: &[WasmVmStep],
-+    ) -> wasmtime::Result<Self> {
-+        let mut widths = Self::from_limits(WasmLimits::of(&[preload], &[])?);
++    fn measure(preload: WasmLimits, trace: &[WasmVmStep]) -> wasmtime::Result<Self> {
++        let mut widths = Self::from_limits(preload);
 +        for row in trace {
 +            let witness = neo_wasm::batch::build_batched_witness(std::slice::from_ref(row), 1, 0)?;
 +            widths.include(Self::from_limits(WasmLimits::of(&[], &[witness])?));
@@ -3692,7 +3682,7 @@ index 0000000..015e7d9
 +            trace.len() <= size.max_rows()
 +                && size
 +                    .limits()
-+                    .holds(&Self::measure(preload, trace)?.limits()),
++                    .holds(&Self::measure(WasmLimits::of(&[preload], &[])?, trace)?.limits()),
 +            "captured WASM run exceeds the requested {size:?} profile"
 +        );
 +        Ok(size)
@@ -3702,10 +3692,9 @@ index 0000000..015e7d9
 +        preload: &neo_wasm::WasmMemoryPreload,
 +        trace: &[WasmVmStep],
 +    ) -> wasmtime::Result<(WasmSize, Self)> {
-+        let widths = Self::measure(preload, trace)?;
-+        let size = WasmSize::smallest(&widths.limits(), trace.len())
-+            .context("no fixed WASM envelope holds the captured program and run")?;
-+        Ok((size, widths))
++        let program = WasmLimits::of(&[preload], &[])?;
++        let size = program_size(&program)?;
++        Ok((size, Self::measure(program, trace)?))
 +    }
 +}
 +
@@ -3756,20 +3745,15 @@ index 0000000..015e7d9
 +            r <= cap.r && mu <= cap.mu,
 +            "automatic memory exceeds the supported geometry"
 +        );
-+        let g = nebula::Geometry::new(
++        // Unified.automaticWasmBounds applies to the local stamps in JointMemoryShape.
++        nebula::Geometry::new(
 +            r,
 +            mu,
 +            rows * (cap.b_ops / WasmSize::Small.rows().get()),
 +            1,
 +            steps,
 +        )
-+        .context("invalid automatic Nebula geometry")?;
-+        // ProtogaLattice.Protocols.Memory.Geometry.FitsWord
-+        ensure!(
-+            (g.cells() as u128) << (32 + g.w_ts) <= u128::from(nightstream::Fq::ORDER_U64),
-+            "automatic memory tuples exceed the field"
-+        );
-+        Ok(g)
++        .context("invalid automatic Nebula geometry")
 +    }
 +
 +    pub fn checked_geometry(
@@ -3803,8 +3787,7 @@ index 0000000..015e7d9
 +            Widths(self.widths).limits().holds(&needed),
 +            "automatic widths do not hold the authenticated program"
 +        );
-+        WasmSize::smallest(&needed, 1)
-+            .context("no fixed WASM profile holds the authenticated program")
++        program_size(&needed)
 +    }
 +
 +    pub fn application(self, geometry: &nebula::Geometry) -> wasmtime::Result<WasmApplication> {
@@ -3868,6 +3851,11 @@ index 0000000..015e7d9
 +                    .checked_geometry(1, [steps as u32, 1].into_iter())
 +                    .unwrap();
 +                assert_eq!((g.r, g.mu, g.b_ops, g.s_max), (13, 10, 4096, steps));
++                let program =
++                    nebula::Program::new(g, vec![0; g.rom_size()], vec![0; g.ram_size()]).unwrap();
++                let start = run_start(g, &program, vec![]);
++                assert_eq!(start.geometry.s_max, steps);
++                assert_eq!((start.rom.len(), start.ram.len()), (8192, 1024));
 +            }
 +            assert!(Shape::select(widths, 64 * 512 + 1).is_none());
 +        }

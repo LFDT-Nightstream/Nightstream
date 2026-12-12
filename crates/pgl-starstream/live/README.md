@@ -4,8 +4,9 @@ The live adapter compresses the coordinator, UTXO and interleaving into one
 v1 proof. Each fold checks the application and its memory accesses on
 the same ports ([DR-038](../../../paper/decisions/DR-038-incremental-memory.md)).
 The measured create takes one fold per WASM run and one interleaving fold.
-The 14 active interleaving rows fit in one 16-row batch. Every lane admits up
-to 64 folds. A partial batch gets padding rows only within that batch.
+The 14 active interleaving rows fit in one 16-row batch. Automatic WASM and
+interleaving lanes admit up to 64 folds each when the circuit fits the key.
+A partial batch gets padding rows only within that batch.
 
 The verifier checks the registered step counts before accepting a proof.
 When every lane has one step, the initial accumulator is fixed and kind 17
@@ -42,9 +43,26 @@ same sizes. Warm timings measure reuse with the same registered images.
 
 Automatic sizing uses program preloads and the captured accesses. The verifier
 checks the supplied dimensions against its limits and checks the maximum step
-count against the longest WASM run. Use `--profile small` to measure a fixed
-geometry or `--against-small` to alternate both profiles. They use the same
-joint memory protocol.
+count against the longest WASM run. Each automatic fold covers up to 512
+normalized trace rows, for a maximum of 32,768 per WASM lane. The named
+profile in the header identifies the authenticated source program. Its row
+limit only applies when proving with a fixed circuit. The benchmark selects
+`WasmProfile::Automatic` by default. When calling the runtime directly, use
+`set_wasm_profile(WasmProfile::Automatic)` for this mode. The runtime's
+`Smallest` default chooses among fixed profiles. Use `--profile small` to
+measure a fixed geometry or `--against-small` to alternate both profiles.
+They use the same joint memory protocol.
+
+To check the automatic boundary in the patched Starstream checkout, set
+`PGL_LIVE_FPRIME` as above and run the geometry tests and the 64-fold ledger
+test. The ledger test compiles a program with 8,192 ROM words, proves it
+with 4,096 slots per fold and checks it with a fresh verifier. The geometry
+tests also exercise 1,024 RAM words and reject a 65th fold.
+
+```sh
+cargo test --locked --release -p starstream-proving-runtime --features pgl-proving --lib prove::pgl::automatic::tests
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::automatic_wasm_reaches_the_lane_limit -- --exact --ignored
+```
 
 ## Run the comparison
 

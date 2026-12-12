@@ -41,8 +41,7 @@
 //! run has two or more steps, the rows hold up to 31 claims in total, with at most 8 such runs.
 //! Lean's `V1LaneFinalKnowledge` covers up to 64 runs and 128 claims, so the rows are the limit, and
 //! [`prove_transaction`] refuses a larger transaction before any run's work, with
-//! `CompressError::Layout`. The live create fixture uses four claims, one for each WASM
-//! lane and two for the interleaving lane.
+//! `CompressError::Layout`.
 
 use std::collections::BTreeMap;
 

@@ -666,3 +666,23 @@ and `V1JointFileSound` (`9acf396c834987b2`) bounds false execution claims.
 For a submission that selects a statement from a finite family of fitting batches,
 `V1JointSelectedSound` (`01267934931cf9a3`) sums the bounds assuming the same
 hypotheses for each restricted submission. See `TRUST.md` for the loss terms.
+
+### Live one-step compression
+
+First validate the counts. If every count is one, require kind 17, version 1.
+Otherwise require kind 15, version 1. A failed check rejects the submission.
+In either case each lane executes the same joint step relation. The live adapter
+allocates one fold per occupied interleaving batch, up to 64. Only the final
+batch needs row padding.
+
+For the automatic three-lane create, `V1JointDirectFile` (`5d223407aa77fa3c`)
+checks canonical encoding, the W22 commitment and transcript replay with a
+supplied terminal verifier. `V1JointDirectExecution` (`9996f7b6ad855eb4`) gives
+execution or collision evidence from cleared registered rows under the direct
+layout, header and support bounds. `V1JointDirectCheckpoint` (`da4fa785210a1240`)
+bounds false execution under the Akita checkpoint coupling. The combined
+`V1JointLiveSound` (`f359c533be4b69aa`) checks the direct terminal equations
+against the registered matrices, delegates the opening and combines both
+bounds for a submission selecting its statement. It requires the checkpoint
+to cover the accepted base registration and the folded assumptions above for
+each restricted folded submission.

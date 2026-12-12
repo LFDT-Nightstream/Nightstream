@@ -26,9 +26,22 @@ start over on the next step.
 This scans the whole image every step. For C cells and P ports it routes C+P records
 through O((C+P) log(C+P)) switches. The circuit and its spans must fit the v1 key.
 The live Starstream create now uses a joint lane for the coordinator, one for the
-UTXO and one for interleaving. A single kind-15 v1 proof compresses all three.
+UTXO and one for interleaving. A single v1 proof compresses all three.
 The adapter has no memory close or alternate memory path. The live test covers
 one create. Every new program and geometry must still fit the key.
+
+## Compression at the first step
+
+The live adapter originally padded interleaving to pairs of batches. A create
+with 14 active rows filled one 16-row batch. The second batch used a fold solely
+for padding. Its noninitial accumulator required opening the general argument
+for every lane. We removed that batch. A partial final batch still pads its rows.
+
+The count vector determines the encoding before verification. When every count
+is one, the running accumulator is fixed and DR-034 opens only the packed fresh
+assignments (kind 17). Otherwise at least one lane has a folded accumulator and
+the transaction uses kind 15. Both use the same joint memory circuit and key.
+Verification rejects a different kind and never retries another encoding.
 
 ## What Lean establishes
 
@@ -56,6 +69,13 @@ one create. Every new program and geometry must still fit the key.
   under the same assumptions for each restricted submission. The bound in
   [TRUST.md](../../TRUST.md#joint-application-and-memory-steps-dr-038) retains
   the opening, replay, hash and Module-SIS terms. Rust correspondence is tested.
+- For the one-step base case, `v1JointDirectExecution` derives execution or
+  collision evidence from cleared registered rows. `v1JointDirectFile` checks
+  the encoding and replay at the automatic layout given the terminal check.
+  `v1JointDirectCheckpoint` assumes a coupling to the Akita opening game.
+  `v1JointLiveSound` combines the checkpoint and reverse extraction bounds for
+  a submission that selects the counts and bytes on the same tape. It assumes
+  the checkpoint covers the accepted base registration.
 
 ## Alternatives considered on 2026-12-08
 

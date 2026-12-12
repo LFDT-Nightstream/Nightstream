@@ -1,10 +1,16 @@
 # Prove a Starstream create from its live trace
 
 The live adapter compresses the coordinator, UTXO and interleaving into one
-kind-15 v1 proof. Each fold checks the application and its memory accesses on
+v1 proof. Each fold checks the application and its memory accesses on
 the same ports ([DR-038](../../../paper/decisions/DR-038-incremental-memory.md)).
-The measured create takes one fold per WASM run and two interleaving folds.
-The interleaving pads its last pair. Each lane admits at most 64 folds.
+The measured create takes one fold per WASM run and one interleaving fold.
+The 14 active interleaving rows fit in one 16-row batch. Every lane admits up
+to 64 folds. A partial batch gets padding rows only within that batch.
+
+The verifier checks the registered step counts before accepting a proof.
+When every lane has one step, the initial accumulator is fixed and kind 17
+opens the packed assignments directly. Any additional step requires kind 15
+for the whole transaction. A format mismatch fails immediately.
 
 Use public traces and images only. The proof includes final RAM. The ledger
 rebuilds WASM programs and entry states from trusted inputs. Interleaving uses
@@ -58,7 +64,7 @@ including cold setup. macOS reports physical footprint and Linux reports RSS.
 The runner checks the commitment, roots, public statement, proof and transaction
 digests and writes `measurements.json`. It exports `create-transaction.cbor`
 and verifies it in a fresh ledger process. See `public-verification.log`.
-The automatic test also rejects nine altered envelopes and the fresh process
+The automatic test also rejects eleven altered envelopes and the fresh process
 checks two more changes to the circuit and source.
 
 ## Earlier adapters

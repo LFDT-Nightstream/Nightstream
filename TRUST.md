@@ -334,7 +334,7 @@ routing uses no random memory challenge. With fitting spans and layout,
 `v1JointBlockComplete` constructs an accepted IVC proof for a sequential trace of
 up to 64 steps from 32-bit memory. This completeness claim concerns the IVC.
 
-For the compressed file, `v1JointRegistration` requires the geometry, packing,
+For a folded file, `v1JointRegistration` requires the geometry, packing,
 span, lane and compression bounds in `Batch.Fits`. The registered statement
 binds both openings and the count. `v1JointFileSteps` enforces 1 to 64 steps.
 For a fixed fitting batch, `v1JointCompiledSound` bounds the chance that Lean's
@@ -354,6 +354,23 @@ tables, transcript model, hash binding and Module-SIS hardness. For proof-select
 statements, `v1JointSelectedSound` sums over a finite family and requires the
 hypotheses for each restricted submission. This sum can be vacuous. These
 theorems give no numerical security level for the deployed adapter.
+
+When all registered counts are one, `v1JointDirectExecution` recovers the
+one-step execution or explicit collision evidence under the layout, support,
+packing and header conditions of the registered direct assignment.
+`v1JointDirectFile` checks canonical framing at the automatic W22 profile and
+replays the transcript given a terminal checker. The combined model checks the
+input words against the registered headers, each fresh terminal equation and the
+aggregate matrix evaluation. It delegates the Akita opening with the replayed
+session, commitment, evaluation point, value and opening bytes.
+
+`v1JointDirectCheckpoint` assumes a coupling between actual submissions and the
+ideal opening game. Its bound adds the number of queries times the draw bound
+divided by the extension field size, the checkpoint miss and break probabilities,
+and the extracted hash collision probability. `v1JointLiveSound` adds that
+bound to the folded bounds above. It requires the coupling to cover the exact
+accepted direct registration. A one-step transaction requires kind 17. Any
+longer lane requires kind 15. Rejection ends verification in either case.
 
 The live verifier rebuilds the WASM images and entry states from the ledger.
 It checks the order of the proof-supplied interleaving method dictionary and binds

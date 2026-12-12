@@ -3664,9 +3664,17 @@ into these rows. It maps the captured pad bit to `1 - active` and rejects refere
 to the capture's global timestamps. Every step computes local stamps from zero.
 Application output words enter both the rows and the outgoing digest.
 
-The live adapter groups interleaving batches in pairs and pads the last pair.
-This keeps even a one-batch call on the multi-step v1 argument.
-The trusted configuration allows 32 pairs. Each batch still takes one joint fold.
+The live adapter takes one joint fold per occupied interleaving batch. It uses
+a capture geometry of one batch and 64 steps. The helper for DR-037 budgets
+fingerprint error over segments and would cap this geometry at 32. DR-038
+checks exact routing within each step. It uses the lane limit from DR-002.
+
+For the one-step base case every running accumulator is the public initial
+accumulator. The existing DR-034 prover opens the packed assignments directly.
+A longer lane requires the general opening for the entire transaction.
+The live verifier enforces kind 17 for all-one counts and kind 15 otherwise,
+including each standalone diagnostic proof. It rejects kind 16 and mismatched
+encodings. The generic library decoder still reads historical proofs.
 
 `LaneAssembly::batch` takes the maximum column exponent required by the trusted
 templates. Each lane uses that exponent. Padding leaves the cells and occupied

@@ -1,4 +1,5 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.JointColumns
+import ProtogaLattice.Implementation.Nebula.Circuit.JointPrune
 
 /-!
 # Joint memory rows and exact routing
@@ -36,15 +37,71 @@ structure Valid (prog : Program) (x : Inputs p prog.toAppShape) : Prop where
 def RoutedInputs (x : Inputs p a) : Prop :=
   Network (source K p x.before x.decode.slots) (target K p x.after x.decode.slots)
 
-theorem Valid.holds {x : Inputs p prog.toAppShape} (h : Valid prog x)
-    (bounds : GeometryBounds p) (route : RoutedInputs x) : Holds K p (prog.step p) x.decode := by
-  refine rows_hold bounds ?_ ⟨?_,x.app.aux,h.application⟩ ?_ x.after_fits h.ops.slotRows route
+theorem Valid.covered {x : Inputs p prog.toAppShape} (h : Valid prog x)
+    (bounds : GeometryBounds p) (route : Covers K p x.decode) : Covered K p (prog.step p) x.decode := by
+  refine covered_rows_hold bounds ?_ ⟨?_,x.app.aux,h.application⟩ ?_ x.after_fits h.ops.slotRows route ?_
   · simp [Inputs.decode,Inputs.slots_eq]
   · simp [Inputs.ports_eq]
   · intro i hi
     change image p x.before ⟨i,hi⟩ < _
     rw [Inputs.image_before]
     exact bitsNat_lt _
+
+  · intro i hi
+    have hcell := hi.trans_le (show p.romSize ≤ p.cells from Nat.le_add_right _ _)
+    simp [Inputs.decode, Inputs.after, Inputs.before, Inputs.finalValue, hcell, hi]
+
+def Inputs.clearRomStamps (x : Inputs p a) : Inputs p a :=
+  { x with stamp := fun i => if i.val < p.romSize then fun _ => 0 else x.stamp i }
+
+theorem Valid.clearRomStamps {x : Inputs p prog.toAppShape} (h : Valid prog x) : Valid prog x.clearRomStamps := by
+  refine ⟨⟨h.bits.initial,h.bits.ram,?_⟩,h.ops,h.application⟩
+  intro i k
+  unfold Inputs.clearRomStamps
+  dsimp only
+  split
+  · exact Or.inl rfl
+  · exact h.bits.stamp i k
+
+theorem Inputs.clear_image (x : Inputs p a) : image p x.clearRomStamps.after = image p x.after := by
+  rw [image_after,image_after]
+  rfl
+
+theorem Inputs.clear_target (x : Inputs p a) :
+    keep p.bOps p.romSize (target K p x.clearRomStamps.after x.clearRomStamps.decode.slots) =
+      keep p.bOps p.romSize (target K p x.after x.decode.slots) := by
+  let reads := wireWords K p (MemOp.read p) 0 x.decode.slots
+  have size : reads.length = p.bOps := by
+    unfold reads
+    rw [wireWords_length]
+    simp [Inputs.decode,Inputs.slots_eq]
+  have same (cs : List K) :
+      keep p.bOps p.romSize (reads ++ cs) = reads ++ cs.drop p.romSize := by
+    rw [keep,← size,List.take_left,← List.drop_drop,List.drop_left]
+  change keep _ _ (reads ++ _) = keep _ _ (reads ++ _)
+  rw [same,same]
+  congr 1
+  apply List.ext_getElem (by simp [cells])
+  intro i h h'
+  simp only [List.getElem_drop,List.getElem_map,cells,List.getElem_range]
+  have ge : ¬p.romSize + i < p.romSize := by omega
+  simp [Inputs.after, Inputs.clearRomStamps,ge, Inputs.finalValue]
+
+namespace Layout
+
+theorem clear_stamps (x : Inputs p a) {v : Env}
+    (read : ∀ i < switchBase p a, v i = encode x.clearRomStamps i)
+    (i : ℕ) (lo : stampBase p a ≤ i) (hi : i < stampBase p a + p.romSize * p.wTs) :
+    v i = 0 := by
+  obtain ⟨a₁,a₂,a₃,a₄,a₅⟩ := ordered p a
+  have limit : stampBase p a + p.romSize * p.wTs ≤ rootBase p a :=
+    Nat.add_le_add_left (Nat.mul_le_mul_right _ (Nat.le_add_right _ _)) _
+  have pos : 0 < p.wTs := Nat.pos_of_ne_zero (fun h => by rw [h,Nat.mul_zero] at hi; omega)
+  have lt : (i - stampBase p a) / p.wTs < p.romSize := (Nat.div_lt_iff_lt_mul pos).mpr (by omega)
+  rw [read _ (by omega), encode, ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
+  simp [matrix,Inputs.clearRomStamps,lt]
+end Layout
 
 namespace Layout
 
@@ -142,24 +199,27 @@ theorem records (v : Env) (bounds : GeometryBounds p)
   exact ⟨rfl,rfl⟩
 
 def equations (prog : Program) :=
-  localRows p prog ++ networkRows (switchBase p prog.toAppShape) (sources p prog.toAppShape)
+  localRows p prog ++ prunedRows (switchBase p prog.toAppShape) p.bOps p.romSize
+    (sources p prog.toAppShape)
     (targets p prog.toAppShape)
 
 theorem equations_sound (prog : Program) (v : Env) (bounds : GeometryBounds p)
     (h : ConstraintsHold v (equations p prog)) :
-    Valid prog (values p prog.toAppShape v) ∧ RoutedInputs (values p prog.toAppShape v) := by
+    Valid prog (values p prog.toAppShape v) ∧ Covers K p (values p prog.toAppShape v).decode := by
   rw [equations,hold_append,localRows_iff p prog v bounds] at h
-  have net := networkRows_sound (equal_length p _) h.2
+  have net := prunedRows_sound (start := p.bOps) (count := p.romSize) (equal_length p _) h.2
   obtain ⟨src,dst⟩ := records p _ v bounds h.1.bits h.1.ops
   rw [src,dst] at net
   exact ⟨h.1,net⟩
 
-def columnCount := switchBase p a + switchCount (p.cells+p.bOps)
+def columnCount := switchBase p a + prunedCount p.bOps p.romSize (p.cells+p.bOps)
 
 theorem equations_complete (bounds : GeometryBounds p) {x : Inputs p prog.toAppShape}
     (h : Valid prog x) (route : RoutedInputs x) :
     ∃ v, (∀ i, columnCount p prog.toAppShape ≤ i → v i = (0:F)) ∧
-      values p prog.toAppShape v = x ∧ ConstraintsHold v (equations p prog) := by
+      (∀ i, stampBase p prog.toAppShape ≤ i →
+        i < stampBase p prog.toAppShape + p.romSize * p.wTs → v i = 0) ∧
+      values p prog.toAppShape v = x.clearRomStamps ∧ ConstraintsHold v (equations p prog) := by
   let a := prog.toAppShape
   let base := switchBase p a
   have start : values p a (encode x) = x := values_encode x fun _ _ => rfl
@@ -170,22 +230,25 @@ theorem equations_complete (bounds : GeometryBounds p) {x : Inputs p prog.toAppS
     have result := records p a v bounds (eq.symm ▸ h.bits) (eq.symm ▸ h.ops)
     rwa [eq] at result
   obtain ⟨s,t⟩ := evals (encode x) start
-  obtain ⟨wiring,assign⟩ := networkRows_complete (offset := base)
+  obtain ⟨wiring,assign⟩ := prunedRows_complete (offset := base) (start := p.bOps) (count := p.romSize)
     (xs := sources p a) (ys := targets p a) (env := encode x) (by rw [s,t]; exact route)
-  let v : Env := fun i => if i < base then encode x i
+  let v : Env := fun i => if i < base then encode x.clearRomStamps i
     else if i < columnCount p a then wiring (i-base) else 0
-  have read : values p a v = x := values_encode x fun _ hi => ite_eq_left hi
-  refine ⟨v, ?_, read, (hold_append ..).mpr ⟨(localRows_iff p prog v bounds).mpr ?_, ?_⟩⟩
+  have prefixEq : ∀ i < switchBase p a, v i = encode x.clearRomStamps i := fun _ hi => ite_eq_left hi
+  have read : values p a v = x.clearRomStamps := values_encode x.clearRomStamps prefixEq
+  refine ⟨v, ?_, clear_stamps x prefixEq, read, (hold_append ..).mpr ⟨(localRows_iff p prog v bounds).mpr ?_, ?_⟩⟩
   · intro i hi
     have le : base ≤ columnCount p a := Nat.le_add_right _ _
     change columnCount p a ≤ i at hi
     simp [v,show ¬ i < base by omega,show ¬ i < columnCount p a by omega]
-  · rw [read]; exact h
-  · obtain ⟨s',t'⟩ := evals v read
-    refine assign v (fun i hi => ?_) (s'.trans s.symm) (t'.trans t.symm)
-    rw [sources_length] at hi
-    have b : columnCount p a = base + switchCount (p.cells+p.bOps) := rfl
-    simp [v,b,hi]
+  · rw [read]; exact h.clearRomStamps
+  · have recs := records p a v bounds (read.symm ▸ h.clearRomStamps.bits) (read.symm ▸ h.clearRomStamps.ops)
+    rw [read] at recs
+    refine assign v (fun i hi => ?_) (recs.1.trans s.symm) ?_
+    · rw [sources_length] at hi
+      have b : columnCount p a = base + prunedCount p.bOps p.romSize (p.cells+p.bOps) := rfl
+      simp [v,b,hi]
+    · rw [recs.2,t,x.clear_target]
 
 end Layout
 end ProtogaLattice.Exec.Memory.Joint

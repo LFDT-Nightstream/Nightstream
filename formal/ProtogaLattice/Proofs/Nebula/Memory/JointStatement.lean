@@ -22,7 +22,7 @@ theorem Run.bounded {s t : σ} {m n : Machine} {trace}
     rw [eq]
     exact replay_values (fun a ha => (valid a ha).2.2.1) initial
 
-theorem Holds.bounded {K : Type} [Field K] {w : Step σ} (h : Holds K p app w) :
+theorem StepFacts.bounded {w : Step σ} (h : StepFacts p app w) :
     Bounded p w.before := by
   intro i lt
   refine (h.ranges (0, i, (w.before.memory i).value) ?_).2.2
@@ -42,7 +42,7 @@ theorem RefinesStep.bounded (refines : RefinesStep S commit read K app) {z : T.S
   | nil => contradiction
   | cons a as ih =>
     rcases List.mem_cons.mp hw with rfl | rest
-    · exact (refines.holds z w valid.1).bounded
+    · exact (refines.holds z w valid.1).toStepFacts.bounded
     · exact ih valid.2 rest
 
 local notation "Q" => Params.v1Modulus

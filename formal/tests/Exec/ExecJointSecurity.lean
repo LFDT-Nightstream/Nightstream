@@ -66,7 +66,7 @@ end ProtogaLattice.Tests.ExecJointSecurity
 #audit_axioms ProtogaLattice.Tests.ExecJointSecurity.v1JointFileSound
 
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.Run.bounded
-#audit_axioms ProtogaLattice.Protocols.Memory.Unified.Holds.bounded
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.StepFacts.bounded
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.RefinesStep.bounded
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.Statement.sound
 #audit_axioms ProtogaLattice.Protocols.IVC.Chain.chance_root

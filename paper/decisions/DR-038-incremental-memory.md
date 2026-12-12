@@ -16,10 +16,11 @@ target RAM. Padding contributes a zero record on each side and consumes no times
 Each cell starts the step at local stamp zero. Number active accesses from one. An
 access consumes a record with a strictly earlier stamp and produces a record stamped
 with its ordinal. A Waksman network permutes the initial cells and produced records
-into the consumed records and final cells. At a switch with inputs `a,b`, the first
+and checks all consumed records and all final RAM cells. The remaining outputs
+are unconstrained. At a switch with inputs `a,b`, the first
 output `x` satisfies `(x−a)(x−b) = 0` and the other is `a+b−x`. This preserves the
 exact multiplicity of every field element, including zero. With injective packing,
-the network accounts for every version of each cell. The next digest binds the new
+every read must consume an available version of its own cell. The next digest binds the new
 application state and all memory values. Timestamps have served their purpose and
 start over on the next step.
 
@@ -33,21 +34,52 @@ one create. Every new program and geometry must still fit the key.
 ## Specialize the circuit to immutable ROM
 
 Register every 32-bit ROM word, including padding. The compiler uses these words
-in the initial and final records and derives the ROM digest once for both
+in the initial records and derives the ROM digest once for both
 boundaries. RAM, timestamps, access constraints and the permutation stay in the
 same step. A different ROM requires a new circuit and matching verifier key.
 This favors repeated execution of the same programs.
 
 For R ROM words, the Rust builder omits 32R bit checks and ⌈R/12⌉ Poseidon2
 permutations of 150 rows each. At R = 8,192 that removes 364,594 logical rows
-per step. The number of switches stays the same. Actual savings depend on the
+per step. This count excludes routing savings. Actual savings depend on the
 compiled layout and the cost of registering new images.
 
 In Lean, `Layout.compactRows_iff` equates the compact constraints with the
-original equations on the expanded witness. `Layout.expand_opens` derives the
-digest from the same words. `Layout.expand_project` recovers a bounded witness
-whose bits, ROM and digest agree with the registration. Stores only target RAM,
-so `Joint.rom_unchanged` preserves the required initial match across steps.
+pruned equations on the expanded witness. `Layout.expand_opens` derives the
+digest from the same words. `Layout.expand_project` recovers a witness with
+valid bits, matching ROM and digest, and zeroed terminal ROM stamp columns.
+For a successful execution, `Unified.rom_unchanged` preserves the initial ROM
+values across steps.
+
+## Omit terminal ROM outputs
+
+The next step needs ROM values, which registration already fixes. It never
+needs the previous step’s ROM stamps. Keep all initial ROM records and all
+produced records, including those from repeated ROM reads. Check the P consumed
+records followed, after a gap of R outputs, by every terminal RAM record.
+Remove the R terminal ROM stamp witnesses, their bit checks, the R output
+equalities and switches whose outputs cannot reach a checked position.
+
+- For equal source and target lengths, `prunedRows_sound` turns satisfying
+  rows into multiset inclusion of the checked targets in the sources.
+  `Waksman.select_sound` preserves a single permutation under the switch
+  constraints. Omitted switches can act as identities.
+- `Unified.covered_step_sound` needs `Unified.Covered`, matching initial
+  values and packing that fits the field. Cancel one zero per pad on each side.
+  With valid accesses and increasing write stamps, `Unified.partial_run` shows
+  that the earliest remaining read cannot consume any remaining write. Consume
+  its version from the current snapshot, insert its successor and repeat.
+  The remaining RAM targets must therefore agree with the final snapshot.
+- For completeness, a sequential execution supplies a full routing via
+  `Unified.step_complete` under its range and length conditions. Given that
+  network, `prunedRows_complete` constructs choices for just the retained
+  switches, with the same sources and required targets. The dropped stamps
+  can be set to zero in the expanded assignment.
+
+For the live automatic WASM shape (4,096 ROM words, 128 RAM words and 1,632
+slots), this reduces the switch count from 67,937 to 47,457. For Small
+(8,192, 1,024 and 4,096), it falls from 169,985 to 121,857. This is still one
+exact memory argument. It adds no lookup challenge or second verifier.
 
 ## Compression at the first step
 
@@ -64,7 +96,7 @@ Verification rejects a different kind and never retries another encoding.
 
 ## What Lean establishes
 
-- `Unified.network_sound` and `Unified.network_complete` characterize routing for
+- For the full routing used to construct witnesses, `Unified.network_sound` and `Unified.network_complete` characterize routing for
   lists over a field, including repeated values. `Unified.wire_perm` cancels matching
   padding. For bounded geometry, `Unified.holds_iff_rows` equates the joint relation
   with the fixed slot count, endpoint ranges, decoded slot constraints, routing and

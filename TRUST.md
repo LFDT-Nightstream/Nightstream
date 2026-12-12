@@ -332,8 +332,13 @@ For the Lean compiler, `v1JointBlockRefines` uses bounded geometry and
 `v1JointBlockRealizes` requires injective packing and a step whose initial
 memory matches the registered ROM. For bounded geometry and injective packing,
 `v1JointBlockSound` turns a valid witness run from the trusted opening into a
-sequential execution or a joint digest collision at a boundary. Exact permutation
-routing uses no random memory challenge. With fitting spans and layout,
+sequential execution or a joint digest collision at a boundary.
+`Unified.RefinesStep` now requires `Unified.Covered`. In addition to local step
+constraints, this requires unchanged ROM values and exact multiset inclusion of
+consumed records and final RAM versions in the initial and produced records.
+`Unified.covered_step_sound` uses packing that fits the field and a matching
+initial image. It makes no claim about terminal ROM stamps. Routing uses no
+random memory challenge. With fitting spans and layout,
 `v1JointBlockComplete` constructs an accepted IVC proof for a sequential trace of
 up to 64 steps from 32-bit memory matching the registered ROM. This completeness
 claim concerns the IVC. For a registered batch, `Batch.project_rom` identifies

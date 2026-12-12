@@ -1,14 +1,14 @@
 import ProtogaLattice.Proofs.Nebula.Memory.Routing
 import ProtogaLattice.Proofs.Nebula.Memory.Trace
 import ProtogaLattice.Proofs.Nebula.Memory.Scans
-import ProtogaLattice.Proofs.Nebula.Fingerprint.Fingerprint
+import ProtogaLattice.Proofs.Nebula.Memory.Partial
 import ProtogaLattice.Spec.IVC.Scheme.Construction2
 
 /-!
 # Exact memory routing in the application fold
 
-DR-038. Witnesses open one joint state, use the application's ports and route the same
-number of records on both sides. Local timestamps are forgotten at the boundary.
+DR-038. The complete trace routes all records. The compiled check requires the
+consumed records and terminal RAM. ROM values stay fixed at the boundary.
 -/
 
 namespace ProtogaLattice.Protocols.Memory.Unified
@@ -137,14 +137,85 @@ structure Step (σ : Type) where
 
 def Step.ports (w : Step σ) := w.slots.map OpSlot.port
 
-structure Holds (K : Type) [Field K] (p : Geometry) (app : Transition σ) (w : Step σ) : Prop where
+structure StepFacts (p : Geometry) (app : Transition σ) (w : Step σ) : Prop where
   width : w.slots.length = p.bOps
   application : app w.input w.ports w.output
   rows : ∀ s ∈ w.slots, s.Fits p ∧ s.Rows p
   fresh : ∀ o ∈ activeOps 0 w.slots, o.rt < o.wt
   ranges : ∀ t ∈ (inputs p w.before w.slots : Multiset Tuple) +
     (targets p w.after w.slots : Multiset Tuple), t.Small p
+
+structure Holds (K : Type) [Field K] (p : Geometry) (app : Transition σ) (w : Step σ) : Prop
+    extends StepFacts p app w where
   wiring : Network (source K p w.before w.slots) (target K p w.after w.slots)
+
+def Covers (K : Type) [Field K] (p : Geometry) (w : Step σ) : Prop :=
+  let ys := target K p w.after w.slots
+  ((ys.take p.bOps ++ ys.drop (p.bOps + p.romSize) : List K) : Multiset K) ≤
+    (source K p w.before w.slots : Multiset K)
+
+structure Covered (K : Type) [Field K] (p : Geometry) (app : Transition σ) (w : Step σ) : Prop
+    extends StepFacts p app w where
+  wiring : Covers K p w
+  rom : ∀ i < p.romSize, (w.after.memory i).value = (w.before.memory i).value
+
+theorem wireWords_length (p : Geometry) (f : MemOp → Tuple) (ts : ℕ) (slots : List OpSlot) :
+    (wireWords K p f ts slots).length = slots.length := by
+  induction slots generalizing ts with
+  | nil => rfl
+  | cons s rest ih =>
+    cases h : s.port <;> simp [wireWords, h, ih]
+
+theorem Covered.tuple_cover {q : ℕ} [CharP K q] (fits : p.FitsWord q) {w : Step σ}
+    (h : Covered K p app w) :
+    (((activeOps 0 w.slots).map (MemOp.read p) : List Tuple) : Multiset Tuple) +
+      ((cells p w.after.memory).drop p.romSize : Multiset Tuple) ≤
+      (inputs p w.before w.slots : Multiset Tuple) := by
+  have small : ∀ t ∈ (((activeOps 0 w.slots).map (MemOp.read p) : List Tuple) : Multiset Tuple) +
+      ((cells p w.after.memory).drop p.romSize : Multiset Tuple) +
+      (inputs p w.before w.slots : Multiset Tuple), t.Small p := by
+    intro t ht
+    apply h.ranges
+    rw [Multiset.mem_add] at ht ⊢
+    refine ht.elim (fun a => Or.inr ?_) Or.inl
+    rw [targets, ← Multiset.coe_add, Multiset.mem_add]
+    exact (Multiset.mem_add.mp a).imp_right
+      (Multiset.mem_of_le (Multiset.coe_le.mpr (List.drop_sublist _ _).subperm))
+  apply (padded_cover (K := K) fits _ _ (pads K w.slots) small).mp
+  have cov := h.wiring
+  have len := (wireWords_length (K := K) p (MemOp.read p) 0 w.slots).trans h.width
+  simp only [Covers, target, source] at cov
+  rw [← len, List.take_left, ← List.drop_drop, List.drop_left, ← List.map_drop,
+    ← Multiset.coe_add, ← Multiset.coe_add,
+    Multiset.coe_eq_coe.mpr (wireWords_perm (K := K) p (MemOp.read p) 0 w.slots),
+    Multiset.coe_eq_coe.mpr (wireWords_perm (K := K) p (MemOp.write p) 0 w.slots),
+    ← Multiset.coe_add, ← Multiset.coe_add] at cov
+  rw [inputs, ← Multiset.coe_add, Multiset.map_add, Multiset.map_add]
+  simpa only [Multiset.map_coe, add_comm, add_left_comm, add_assoc] using cov
+
+theorem covered_step_sound {q : ℕ} [CharP K q] (fits : p.FitsWord q)
+    {w : Step σ} (h : Covered K p app w) {real : Machine} (same : image p w.before = image p real) :
+    ∃ next, accessAll p real (w.ports.filterMap id) = some next ∧ image p next = image p w.after := by
+  have cover := h.tuple_cover fits
+  rw [inputs, ← Multiset.coe_add] at cover
+  have valid : ∀ o ∈ activeOps 0 w.slots, o.access.Valid p := by
+    intro o ho
+    obtain ⟨s,hs,port,-⟩ := mem_activeOps ho
+    exact port_valid (h.rows _ hs).2 (h.rows _ hs).1 port
+  obtain ⟨m,run,inc⟩ := partial_run p (start := reset w.before)
+    (activeOps_wt 0 w.slots) h.fresh valid cover
+  rw [activeOps_access] at run
+  obtain ⟨next,exec,values⟩ := accessAll_values (m₁ := reset w.before) (m₂ := real) same run
+  rw [Step.ports, List.filterMap_map, Function.id_comp]
+  refine ⟨next,exec,values.symm.trans (funext fun i => ?_)⟩
+  change (m.memory i.val).value = (w.after.memory i.val).value
+  by_cases rom : i.val < p.romSize
+  · exact (rom_unchanged run rom).trans (h.rom _ rom).symm
+  · refine (agree_required p inc (i := i.val) (t := (w.after.memory i.val).stamp) ?_).1
+    rw [Multiset.mem_coe, List.mem_iff_getElem]
+    refine ⟨i.val - p.romSize, by simp [cells]; omega, ?_⟩
+    simp only [List.getElem_drop, cells, List.getElem_map, List.getElem_range,
+      Nat.add_sub_of_le (Nat.le_of_not_lt rom)]
 
 theorem step_sound {q : ℕ} [CharP K q] (fits : p.FitsWord q)
     {w : Step σ} (h : Holds K p app w) {real : Machine} (same : image p w.before = image p real) :
@@ -188,8 +259,8 @@ theorem step_complete (K : Type) [Field K] (room : p.bOps < 2^p.wTs)
     rw [honest, ← Multiset.coe_add, ← Multiset.coe_add]
     exact balanced
   have valid := (accessAll_eq_some run).2
-  refine ⟨final, agree.symm, (honestSlots_length _ _ _).trans width, ?_,
-    honestSlots_fit below enough valid, ?_, ?_, ?_⟩
+  refine ⟨final, agree.symm, ⟨(honestSlots_length _ _ _).trans width, ?_,
+    honestSlots_fit below enough valid, ?_, ?_⟩, ?_⟩
   · simpa only [Step.ports, honestSlots_ports] using application
   · change ∀ o ∈ activeOps 0 slots, _
     rw [honest]
@@ -225,7 +296,7 @@ def LinkCollision (app : Transition σ) (s : σ) (m : Machine) (ws : List T.Witn
     commit (t, image p n) = commit ((read w).input, image p (read w).before)
 
 structure RefinesStep (K : Type) [Field K] (app : Transition σ) : Prop where
-  holds : ∀ z w, S.valid z w → Holds K p app (read w)
+  holds : ∀ z w, S.valid z w → Covered K p app (read w)
   opens : ∀ z w, S.valid z w → z = commit ((read w).input, image p (read w).before)
   closes : ∀ z w, S.valid z w → S.step z w = commit ((read w).output, image p (read w).after)
 
@@ -243,7 +314,7 @@ theorem run_sound {q : ℕ} [CharP K q] (fits : p.FitsWord q)
     by_cases same : (s, image p m) = ((read w).input, image p (read w).before)
     · obtain ⟨rfl, eq⟩ := Prod.mk.inj same
       have block := refines.holds _ _ ok
-      obtain ⟨mid, access, values⟩ := step_sound fits block eq.symm
+      obtain ⟨mid, access, values⟩ := covered_step_sound fits block eq.symm
       have next := refines.closes _ _ ok
       rw [← values] at next
       rw [next] at tail

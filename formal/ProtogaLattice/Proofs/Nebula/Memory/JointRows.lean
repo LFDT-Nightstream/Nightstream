@@ -104,14 +104,13 @@ theorem slotRows_iff (bounds : GeometryBounds p) {slots : List OpSlot}
     cases pad : x.pad <;> simp [activeOps, OpSlot.port, pad, and_assoc, and_left_comm,
       and_comm]
 
-theorem rows_hold {K σ : Type} [Field K] {app : Transition σ} {w : Step σ}
+theorem step_facts {σ : Type} {app : Transition σ} {w : Step σ}
     (bounds : GeometryBounds p) (width : w.slots.length = p.bOps)
     (application : app w.input w.ports w.output)
     (initial : ∀ i < p.cells, (w.before.memory i).value < 2^32)
     (final : w.after.memory.Fits p)
-    (slots : SlotRows p 0 w.slots)
-    (wiring : Network (source K p w.before w.slots) (target K p w.after w.slots)) :
-    Holds K p app w := by
+    (slots : SlotRows p 0 w.slots) :
+    StepFacts p app w := by
   have room : 0 + w.slots.length < 2^p.wTs := by rw [Nat.zero_add, width]; exact bounds.room
   obtain ⟨rows,fresh⟩ := (slotRows_iff bounds room).mp slots
   have small (o : MemOp) (ho : o ∈ activeOps 0 w.slots) :
@@ -121,7 +120,7 @@ theorem rows_hold {K σ : Type} [Field K] {app : Transition σ} {w : Step σ}
     have lt := Nat.lt_of_le_of_lt (hi.trans (Nat.add_le_add_left (List.length_filterMap_le _ _) 0)) room
     exact ⟨⟨lt, valid.globalIndex_lt, valid.2.2.1⟩,
       ⟨(fresh _ ho).trans lt, valid.globalIndex_lt, valid.2.1⟩⟩
-  refine ⟨width, application, rows, fresh, ?_, wiring⟩
+  refine ⟨width, application, rows, fresh, ?_⟩
   intro t ht
   rcases Multiset.mem_add.mp ht with h | h
   · rcases List.mem_append.mp (Multiset.mem_coe.mp h) with cell | op
@@ -136,6 +135,27 @@ theorem rows_hold {K σ : Type} [Field K] {app : Transition σ} {w : Step σ}
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp cell
       have lt := List.mem_range.mp hi
       exact ⟨(final i lt).2, lt, (final i lt).1⟩
+
+theorem rows_hold {K σ : Type} [Field K] {app : Transition σ} {w : Step σ}
+    (bounds : GeometryBounds p) (width : w.slots.length = p.bOps)
+    (application : app w.input w.ports w.output)
+    (initial : ∀ i < p.cells, (w.before.memory i).value < 2^32)
+    (final : w.after.memory.Fits p)
+    (slots : SlotRows p 0 w.slots)
+    (wiring : Network (source K p w.before w.slots) (target K p w.after w.slots)) :
+    Holds K p app w :=
+  ⟨step_facts bounds width application initial final slots, wiring⟩
+
+theorem covered_rows_hold {K σ : Type} [Field K] {app : Transition σ} {w : Step σ}
+    (bounds : GeometryBounds p) (width : w.slots.length = p.bOps)
+    (application : app w.input w.ports w.output)
+    (initial : ∀ i < p.cells, (w.before.memory i).value < 2^32)
+    (final : w.after.memory.Fits p)
+    (slots : SlotRows p 0 w.slots)
+    (wiring : Covers K p w)
+    (rom : ∀ i < p.romSize, (w.after.memory i).value = (w.before.memory i).value) :
+    Covered K p app w :=
+  ⟨step_facts bounds width application initial final slots, wiring, rom⟩
 
 theorem holds_iff_rows {K σ : Type} [Field K] {app : Transition σ} {w : Step σ}
     (bounds : GeometryBounds p) :

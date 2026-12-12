@@ -33,7 +33,7 @@ theorem realizes (bounds : Unified.GeometryBounds p) (fits : p.FitsWord Q) :
   fun _ valid same => block_complete bounds fits valid same
 
 theorem matches_preserved : Unified.Preserved p (Matches rom) :=
-  fun run same i => (rom_unchanged run i.isLt).trans (same i)
+  fun run same i => (Unified.rom_unchanged run i.isLt).trans (same i)
 
 theorem trace_width {s t : Fin prog.width → F} {m n : Machine}
     {trace : List (List (Option PortAccess))} (run : Unified.Run p (prog.step p) s m trace t n) :

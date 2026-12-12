@@ -16,6 +16,10 @@ open ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols
 local notation "Q" => Params.v1Modulus
 attribute [local instance] fact_nonSquare_v1
 
+#guard Memory.Joint.prunedCount 5 2 9 == 21
+#guard Memory.Joint.prunedCount 1632 4096 5856 == 47457
+#guard Memory.Joint.prunedCount 4096 8192 13312 == 121857
+
 /-- For bounded geometry, the v1 block built from a program and ROM opens its input, checks
 the program and exact memory on the same ports, and commits the output. -/
 def V1JointBlockRefines : Prop :=
@@ -122,7 +126,11 @@ end ProtogaLattice.Tests.ExecJointBlock
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.values_app
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.values_encode
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.Bits.finalValue
-#audit_axioms ProtogaLattice.Exec.Memory.Joint.Valid.holds
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Valid.covered
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Valid.clearRomStamps
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.clear_image
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Inputs.clear_target
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.clear_stamps
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.bitRows_iff
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.imageRows_iff
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.localRows_iff
@@ -133,7 +141,6 @@ end ProtogaLattice.Tests.ExecJointBlock
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.records
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.equations_sound
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Layout.equations_complete
-#audit_axioms ProtogaLattice.Exec.Memory.Joint.rom_unchanged
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.cells_congr
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Encodes.last
 #audit_axioms ProtogaLattice.Exec.Memory.Joint.Encodes.ports

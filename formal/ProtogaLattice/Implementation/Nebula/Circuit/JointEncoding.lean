@@ -17,35 +17,6 @@ local notation "K" => ZMod fieldModulus
 
 variable {p : Geometry} {a : AppShape} {prog : Program}
 
-theorem rom_unchanged {l : List PortAccess} {m n : Machine} (run : accessAll p m l = some n)
-    {i : ℕ} (rom : i < p.romSize) : (n.memory i).value = (m.memory i).value := by
-  induction l generalizing m with
-  | nil =>
-    rw [accessAll_nil, Option.some.injEq] at run
-    rw [run]
-  | cons op rest ih =>
-    change (access p m op).bind (fun mid => accessAll p mid rest) = some n at run
-    obtain ⟨mid,first,tail⟩ := Option.bind_eq_some_iff.mp run
-    rw [ih tail]
-    unfold access at first
-    split at first
-    · next h =>
-      cases first
-      by_cases addr : i = op.globalIndex p
-      · subst i
-        have bank : op.isRam = false := by
-          cases e : op.isRam
-          · rfl
-          · simp [PortAccess.globalIndex,e] at rom
-        have read : op.isWrite = false := by
-          cases e : op.isWrite
-          · rfl
-          · exact Bool.noConfusion (bank.symm.trans (h.1.2.2.2.2 e))
-        simp only [Machine.apply,Function.update_self]
-        exact (h.1.2.2.2.1 read).trans h.2.symm
-      · simp [Machine.apply,Function.update_of_ne addr]
-    · contradiction
-
 def romDigest (p : Geometry) (m : Machine) :=
   digest 0x50474c52414d02 (((List.ofFn (image p m)).take p.romSize).map natWord)
 

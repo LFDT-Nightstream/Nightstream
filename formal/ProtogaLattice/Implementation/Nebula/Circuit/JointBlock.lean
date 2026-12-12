@@ -173,14 +173,14 @@ variable {rom : Rom p}
 
 theorem block_sound {z : Fin 4 → F} {ω : Fin (4 + (block p prog rom).k) → F}
     (bounds : GeometryBounds p) (valid : (block p prog rom).valid z ω) :
-    Holds K p (prog.step p) (read p prog rom ω) ∧
+    Covered K p (prog.step p) (read p prog rom ω) ∧
       z = boundary p prog.inputWidth ((read p prog rom ω).input,image p (read p prog rom ω).before) ∧
       (block p prog rom).step z ω = boundary p prog.inputWidth
         ((read p prog rom ω).output,image p (read p prog rom ω).after) := by
   obtain ⟨eq,start,last⟩ := (holds_iff bounds).mp
     ((bundle p prog rom).sound (targets_below _ _ _) valid)
   obtain ⟨h,route⟩ := equations_sound p prog _ bounds eq
-  exact ⟨h.holds bounds route,start,last⟩
+  exact ⟨h.covered bounds route,start,last⟩
 
 theorem block_complete {w : Step (Fin prog.width → F)} (bounds : GeometryBounds p)
     (fits : p.FitsWord fieldModulus) (h : Holds K p (prog.step p) w) (same : Matches rom w.before) :
@@ -189,14 +189,14 @@ theorem block_complete {w : Step (Fin prog.width → F)} (bounds : GeometryBound
       (block p prog rom).step z ω = boundary p prog.inputWidth (w.output,image p w.after) ∧
       (read p prog rom ω).ports = w.ports := by
   obtain ⟨x,e,valid,route,opens⟩ := encode_step bounds fits h
-  obtain ⟨v,zero,values_eq,eq⟩ := equations_complete p bounds valid route
+  obtain ⟨v,zero,cleared,values_eq,eq⟩ := equations_complete p bounds valid route
   have fixed : Matches rom x.before := by
     intro i
     have lt : i.val < p.cells := i.isLt.trans_le (Nat.le_add_right _ _)
     exact (congrFun e.initial ⟨i,lt⟩).trans (same i)
   have recover : expand prog.toAppShape rom (project p prog.toAppShape v) = v := by
-    apply expand_project <;> rw [values_eq]
-    · exact valid.bits
+    apply expand_project _ _ _ cleared <;> rw [values_eq]
+    · exact valid.clearRomStamps.bits
     · exact opens
     · exact fixed
   have checks : (bundle p prog rom).Holds
@@ -207,7 +207,7 @@ theorem block_complete {w : Step (Fin prog.width → F)} (bounds : GeometryBound
     refine ⟨eq,?_,?_⟩
     · rw [← e.input, ← e.initial]
       rfl
-    · rw [← e.output, ← e.last]
+    · rw [← e.output, ← e.last, ← x.clear_image]
       rfl
   obtain ⟨ω,sat,last,words⟩ := (bundle p prog rom).complete (targets_below _ _ _)
     (project_zero zero) checks

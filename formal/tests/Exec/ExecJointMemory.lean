@@ -90,6 +90,13 @@ end ProtogaLattice.Tests.ExecJointMemory
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.accessAll_values
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.wireWords_perm
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.wire_perm
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.rom_unchanged
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.partial_run
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.agree_required
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.padded_cover
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.wireWords_length
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.Covered.tuple_cover
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.covered_step_sound
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.step_sound
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.step_complete
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.run_sound
@@ -98,5 +105,7 @@ end ProtogaLattice.Tests.ExecJointMemory
 
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.guards_iff
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.slotRows_iff
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.step_facts
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.covered_rows_hold
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.rows_hold
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.holds_iff_rows

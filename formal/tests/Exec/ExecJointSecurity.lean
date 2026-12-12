@@ -1,6 +1,8 @@
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge
 import tests.Meta.AxiomAudit
 
+/-! # Audit of joint knowledge and soundness for compressed proof files -/
+
 namespace ProtogaLattice.Tests.ExecJointSecurity
 
 open ProtogaLattice.Exec.IVC.Lane ProtogaLattice.Compression.Game

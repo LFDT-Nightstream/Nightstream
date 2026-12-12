@@ -1,6 +1,8 @@
 import ProtogaLattice.Proofs.Compression.History.Joint
 import ProtogaLattice.Proofs.IVC.Scheme.CertifiedChain
 
+/-! # Joint extraction and soundness across the registered lanes -/
+
 namespace ProtogaLattice.Exec.IVC.Lane.JointHistory.Frame
 
 open Circuit Protocols.IVC Protocols.Memory CompressedArgument CompressedVerifiedFile

@@ -1,6 +1,8 @@
 import ProtogaLattice.Proofs.Compression.Transfer.OneStep.Loss
 import ProtogaLattice.Proofs.Nebula.Memory.JointStatement
 
+/-! # Registered joint statements for kind-15 proof files -/
+
 namespace ProtogaLattice.Exec.IVC.Lane.JointHistory
 
 open Circuit Protocols.IVC Protocols.Memory CompressedArgument CompressedVerifiedFile

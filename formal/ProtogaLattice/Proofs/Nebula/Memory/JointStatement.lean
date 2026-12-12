@@ -1,6 +1,8 @@
 import ProtogaLattice.Proofs.Nebula.Memory.Unified
 import ProtogaLattice.Implementation.Nebula.Circuit.Joint
 
+/-! # Joint histories with bounded initial and terminal openings -/
+
 namespace ProtogaLattice.Protocols.Memory.Unified
 
 open ProtogaLattice.Protocols.IVC

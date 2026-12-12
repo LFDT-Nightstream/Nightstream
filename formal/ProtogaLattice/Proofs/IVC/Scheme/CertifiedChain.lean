@@ -2,6 +2,8 @@ import ProtogaLattice.Proofs.IVC.Scheme.Paired
 import ProtogaLattice.Proofs.IVC.Scheme.SplitExtractionPath
 import ProtogaLattice.Implementation.Compression.Game.CheckpointOpening
 
+/-! # Certified replay of the reverse fold extractors -/
+
 namespace ProtogaLattice.Protocols.IVC.Chain
 
 open Finset ProtogaLattice.Compression.Game

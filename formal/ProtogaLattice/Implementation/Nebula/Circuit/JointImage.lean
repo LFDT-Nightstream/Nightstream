@@ -1,5 +1,12 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.JointColumns
 
+/-!
+# Joint memory rows and exact routing
+
+DR-038. The initial and final scans and the operation slots supply the two lists
+of packed records for the permutation network.
+-/
+
 namespace ProtogaLattice.Exec.Memory.Joint
 
 open ProtogaLattice.Protocols.Memory Unified

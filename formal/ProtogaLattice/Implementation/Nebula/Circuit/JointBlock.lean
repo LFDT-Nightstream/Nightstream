@@ -1,6 +1,13 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.JointEncoding
 import ProtogaLattice.Implementation.Nebula.Circuit.JointBundle
 
+/-!
+# Compiled joint memory block
+
+DR-038. The routing and application equations share their assignment with the ROM
+and boundary hash circuits. The four public coordinates at each end are the joint digest.
+-/
+
 namespace ProtogaLattice.Exec.Memory.Joint
 
 open ProtogaLattice.Protocols.Memory Unified

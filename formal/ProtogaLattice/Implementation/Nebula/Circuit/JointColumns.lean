@@ -1,5 +1,12 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.JointInputs
 
+/-!
+# Encoding the joint witness prefix
+
+DR-038. Every application view, memory image, counter and stamp is recovered from
+the columns before the routing switches.
+-/
+
 namespace ProtogaLattice.Exec.Memory.Joint.Layout
 
 open ProtogaLattice.Protocols.Memory

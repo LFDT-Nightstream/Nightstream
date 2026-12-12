@@ -2,6 +2,13 @@ import ProtogaLattice.Implementation.Nebula.Circuit.BlockProgram
 import ProtogaLattice.Proofs.Nebula.Circuit.WholeRun.HonestRows
 import ProtogaLattice.Proofs.Nebula.Memory.JointRows
 
+/-!
+# Joint memory slot equations
+
+DR-038. The field equations for padding, reads, stores, bank bounds and local timestamps
+are equivalent to the decoded guards on bit inputs.
+-/
+
 namespace ProtogaLattice.Exec.Memory.Joint
 
 open ProtogaLattice.Protocols.Memory Unified

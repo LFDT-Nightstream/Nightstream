@@ -1,6 +1,13 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.JointImage
 import ProtogaLattice.Implementation.Nebula.Circuit.JointDigest
 
+/-!
+# From a joint memory step to circuit inputs
+
+DR-038. Sequential execution preserves the ROM. The input columns therefore suffice
+to open both endpoints of the step with the same program digest.
+-/
+
 namespace ProtogaLattice.Exec.Memory.Joint
 
 open ProtogaLattice.Protocols.Memory Unified

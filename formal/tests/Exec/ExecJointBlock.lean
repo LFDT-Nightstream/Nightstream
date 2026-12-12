@@ -1,6 +1,12 @@
 import ProtogaLattice.Proofs.Nebula.Circuit.JointLane
 import tests.Meta.AxiomAudit
 
+/-!
+# Audit of the compiled joint memory block
+
+DR-038. These targets specialize the v1 step and run results to the generated rows.
+-/
+
 namespace ProtogaLattice.Tests.ExecJointBlock
 
 open ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols

@@ -1,6 +1,13 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.JointBlock
 import ProtogaLattice.Proofs.IVC.Scheme.Complete
 
+/-!
+# A joint application and memory block on one v1 lane
+
+DR-038. The compiled block discharges both step obligations of the bounded run
+theorems. A valid witness run gives execution or a concrete boundary collision.
+-/
+
 namespace ProtogaLattice.Exec.Memory.Joint
 
 open ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols

@@ -1,5 +1,12 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.JointOperations
 
+/-!
+# Application inputs and memory columns
+
+DR-038. The program reads the same ports as the memory circuit. The local stamps
+and gaps are private to the memory checks. The ROM bits serve both boundaries.
+-/
+
 namespace ProtogaLattice.Exec.Memory.Joint
 
 open ProtogaLattice.Protocols.Memory Unified

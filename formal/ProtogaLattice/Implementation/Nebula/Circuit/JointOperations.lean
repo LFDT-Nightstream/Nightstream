@@ -1,6 +1,13 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.JointSlots
 import ProtogaLattice.Implementation.Nebula.Circuit.JointRouting
 
+/-!
+# Ordered ports and packed records
+
+DR-038. The counter before a slot gives the stamp of its predecessor plus the gap
+for an active slot. The two wire lists include every padding zero.
+-/
+
 namespace ProtogaLattice.Exec.Memory.Joint
 
 open ProtogaLattice.Protocols.Memory Unified

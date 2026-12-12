@@ -8,6 +8,7 @@ open Fin.CommRing
 variable {p : Geometry} {a : AppShape}
 
 structure Program extends AppShape where
+  inputWidth : ℕ
   rows : List Expr
 
 def publicSlot : Option PortAccess → OpSlot

@@ -3618,7 +3618,12 @@ Rust's `Ccs::words` does. `ccs.bin` and `fprime_v1.json` did not change, and no 
 
 The direct prover declassifies the evaluations of the scaled quotient at `batched_sumcheck`. The prior public claim and the transmitted tail recover its constant term. Multiplication by the public equality polynomial is injective over the field, including when its slope vanishes. The quotient evaluations therefore reveal the same round polynomial that the verifier absorbs. [DR-034](../paper/decisions/DR-034-direct-fresh-compression.md)
 
-**Automatic WASM memory packages.** The Starstream adapter uses one specialized WASM application for all coroutines in a transaction. It takes the maximum observed width of each address dimension across their preloads and active ports, then packs the regions with SuperNeo's `WasmLimits::regions`. The disk cache keys the Lean memory block by state width and memory geometry. The in-memory circuit cache also distinguishes region widths, which determine the application constraints even when the two memory images have the same lengths. Provers publish complete packages by renaming a temporary directory. The verifier authenticates each source and canonical entry from the ledger before constructing the specialized program.
+**Automatic WASM sizing.** The live adapter builds one joint WASM circuit for
+all coroutines in the transaction. It sizes the circuit from their preloads and
+active accesses. The verifier checks the dimensions against the trusted limits
+and requires the automatic step limit to equal the longest submitted WASM run.
+Interleaving has its own geometry. The [live adapter](#live-starstream-adapter)
+uses the same memory constraints for automatic and fixed profiles.
 
 For the registered seed and schedule, the live prover loads the pinned verification key and checks the Akita setup prefixes for general openings. A direct argument binds the pinned key bytes in its statement and opens only `W`. The prover retains the seed until an operation needs the Ajtai key words. Before a general opening, it commits the derived words under the registered schedule and checks that commitment against the pin. Lane provers share those words and can request an NTT prefix up to a byte budget. Eager preparation remains available to applications that prewarm their general prover.
 

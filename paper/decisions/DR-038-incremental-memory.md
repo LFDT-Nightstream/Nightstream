@@ -25,9 +25,10 @@ start over on the next step.
 
 This scans the whole image every step. For C cells and P ports it routes C+P records
 through O((C+P) log(C+P)) switches. The circuit and its spans must fit the v1 key.
-The integration test covers two ROM words, two RAM words and five ports. It makes
-no claim about fitting a live WASM workload. DR-037 still describes the existing
-Starstream adapter. There is no runtime selection between memory checks.
+The live Starstream create now uses a joint lane for the coordinator, one for the
+UTXO and one for interleaving. A single kind-15 v1 proof compresses all three.
+The adapter has no memory close or alternate memory path. The live test covers
+one create. Every new program and geometry must still fit the key.
 
 ## What Lean establishes
 
@@ -45,6 +46,16 @@ Starstream adapter. There is no runtime selection between memory checks.
   `v1JointMemoryComplete` uses `v1Lane_complete` for a fitting block and spans,
   `Unified.RealizesStep`, a well-sized sequential trace and the 64-step bound.
   Both use `Exec.Memory.Joint.boundary`. See `TRUST.md` for the remaining assumptions.
+- For the compiled Lean block, `v1JointBlockRefines` proves refinement for bounded
+  geometry and `v1JointBlockRealizes` proves realization when packing also fits.
+  `v1JointBlockSound` and `v1JointBlockComplete` specialize the run results above.
+- Under the lane and compression bounds, `v1JointRegistration` registers the
+  compiled programs and both endpoints. With folding Assumption 1, closure and
+  admission, `v1JointCompiledSound` bounds false execution claims accepted by
+  the compressed verifier. `v1JointSelectedSound` sums over possible selections
+  under the same assumptions for each restricted submission. The bound in
+  [TRUST.md](../../TRUST.md#joint-application-and-memory-steps-dr-038) retains
+  the opening, replay, hash and Module-SIS terms. Rust correspondence is tested.
 
 ## Alternatives considered on 2026-12-08
 

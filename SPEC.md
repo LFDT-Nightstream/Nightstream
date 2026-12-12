@@ -647,3 +647,22 @@ the same ending digest or a boundary with two distinct openings.
 sequential trace of at most 64 steps assuming `Unified.RealizesStep`, a fitting
 layout and spans, 32-bit initial values, timestamp room and exactly P slots
 per step. The caller authenticates the statement as specified in `TRUST.md`.
+
+For the block compiled from a joint program, `V1JointBlockRefines` (`485ae0ef2da0dfbd`)
+discharges refinement under the geometry bounds. `V1JointBlockRealizes` (`8102b3433f7fd8ad`)
+discharges realization with packing that fits. This gives the witness-run result
+`V1JointBlockSound` (`84217722de2cb2e7`) and, with fitting spans and lane layout,
+32-bit initial cells and a sequential run of at most 64 steps, the accepted IVC
+proof in `V1JointBlockComplete` (`59a3f4c051cf2533`).
+
+For a batch, check the geometry, packing, lane layout, spans, compression parameters,
+field and key dimension bounds. `V1JointRegistration` (`02ac9a3e4f5591ca`) then
+registers the compiled circuits and public endpoints. On a registered frame,
+`V1JointFileSteps` (`acb74a55f514343e`) shows that an accepted kind-15 v1 file has
+1 to 64 steps per lane. Under folding Assumption 1, closure and admission,
+`V1JointFileKnowledge` (`66a8666d15dbef45`) provides the reverse fold extractors
+and `V1JointFileSound` (`9acf396c834987b2`) bounds false execution claims.
+`V1JointCompiledSound` (`5ec779707149c03a`) applies the bound to the compiled batch.
+For a submission that selects a statement from a finite family of fitting batches,
+`V1JointSelectedSound` (`01267934931cf9a3`) sums the bounds assuming the same
+hypotheses for each restricted submission. See `TRUST.md` for the loss terms.

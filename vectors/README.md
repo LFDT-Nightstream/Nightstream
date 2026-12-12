@@ -1657,3 +1657,15 @@ cargo test --locked --release -p protogalattice --lib tests::lane_ivc::ivc_joint
 
 The release test compresses and verifies each nonempty prefix of one running prover.
 It also checks stale RAM, altered statements and the 65th step.
+
+To check Rust witnesses against the compiled Lean circuit, run this pipeline from
+the repository root after the Lean build. The checker translates the public
+counter fixture into Lean column order, checks both endpoints at every step and
+evaluates every compiled row. It also changes each digest and one routing word
+in separate trials. This tests one program and geometry.
+
+```sh
+set -o pipefail
+cargo test --locked -p protogalattice --lib tests::lane_ivc::ivc_joint_memory::public_counter_witnesses -- --ignored --exact --nocapture |
+  (cd formal && lake env lean --run scripts/check_joint_witness.lean)
+```

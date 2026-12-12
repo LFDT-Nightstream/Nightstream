@@ -91,6 +91,34 @@ fn all_boundaries_match_lean() {
 }
 
 #[test]
+#[ignore = "export the public counter fixture to formal/scripts/check_joint_witness.lean"]
+fn public_counter_witnesses() {
+    let shape = JointMemoryShape::new(2, 2, 5, 2, 0).unwrap();
+    let circuit = counters(shape);
+    let mut ram = INITIAL.to_vec();
+    let mut state = shape.root(&ROM, &ram, &app(0)).unwrap();
+    for n in 0..64 {
+        let w = witness(shape, n, &ram);
+        let assignment = circuit.execute(&state, &w.private_inputs).unwrap();
+        let words = assignment.declassify(super::Reason::Export);
+        let next: [Fq; 4] = words[5..9].try_into().unwrap();
+        let inputs = w
+            .private_inputs
+            .iter()
+            .map(|x| x.declassify(super::Reason::Export));
+        let row: Vec<_> = state
+            .into_iter()
+            .chain(next)
+            .chain(inputs)
+            .map(Fq::get)
+            .collect();
+        std::println!("JOINT_COUNTER {row:?}");
+        state = next;
+        ram = w.ram;
+    }
+}
+
+#[test]
 #[ignore = "compress and verify a v1 proof after every fold in release"]
 fn every_prefix_on_one_lane() {
     let shape = JointMemoryShape::new(2, 2, 5, 2, 0).unwrap();

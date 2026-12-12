@@ -1206,7 +1206,7 @@ index edc471a..5da34ce 100644
 
  [dependencies]
 diff --git a/starstream-interleaving-prover/src/batch/proving.rs b/starstream-interleaving-prover/src/batch/proving.rs
-index a1e9eea..afe564b 100644
+index a1e9eea..eeb6ddc 100644
 --- a/starstream-interleaving-prover/src/batch/proving.rs
 +++ b/starstream-interleaving-prover/src/batch/proving.rs
 @@ -22,6 +22,9 @@ pub enum ProvingError {
@@ -1219,7 +1219,7 @@ index a1e9eea..afe564b 100644
      #[error(transparent)]
      Verification(#[from] nebula::VerifyError),
      #[error(transparent)]
-@@ -403,6 +406,108 @@ pub fn method_dictionary(trace: &Trace) -> Vec<MethodHash> {
+@@ -403,6 +406,111 @@ pub fn method_dictionary(trace: &Trace) -> Vec<MethodHash> {
      crate::step::method_table(trace)
  }
 
@@ -1253,7 +1253,10 @@ index a1e9eea..afe564b 100644
 +
 +#[cfg(feature = "pgl-proving")]
 +impl LiveInterleaving {
-+    pub fn new(config: ProofConfig) -> Result<Self, ProvingError> {
++    pub fn new(mut config: ProofConfig) -> Result<Self, ProvingError> {
++        let g = config.geometry;
++        config.geometry = nebula::Geometry::new(g.r, g.mu, g.b_ops, 1, MAX_STEPS)
++            .ok_or(ProvingError::Configuration("joint interleaving exceeds the geometry limits"))?;
 +        let batch = Batch::new(config.batch_size)?;
 +        let app = application(&batch, &config)?;
 +        Ok(Self { batch, config, app })
@@ -1328,7 +1331,7 @@ index a1e9eea..afe564b 100644
  impl InterleavingProofContext {
      pub fn new(config: ProofConfig) -> Result<Self, ProvingError> {
          let batch = Batch::new(config.batch_size)?;
-@@ -448,16 +553,14 @@ impl InterleavingProofContext {
+@@ -448,16 +556,14 @@ impl InterleavingProofContext {
          statement: &TransactionStatement,
          roots: super::Roots<'_>,
      ) -> Result<InterleavingProof, ProvingError> {
@@ -1656,10 +1659,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..2cccfb0
+index 0000000..85dae73
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,708 @@
+@@ -0,0 +1,717 @@
 +use super::*;
 +
 +use std::collections::BTreeMap;
@@ -1955,13 +1958,13 @@ index 0000000..2cccfb0
 +        ensure!(
 +            minicbor::Decoder::new(&transaction.proof[joint])
 +                .bytes()?
-+                .starts_with(b"PGL\x0f\x01"),
-+            "expected a full v1 multi-step argument"
++                .starts_with(b"PGL\x11\x01"),
++            "expected the v1 one-step joint proof"
 +        );
-+        for (run, steps) in [1, 1, 2].into_iter().enumerate() {
++        for run in 0..3 {
 +            let range = cbor_item(&transaction.proof, &[4, 2, run, 0])?;
 +            ensure!(
-+                minicbor::decode::<u32>(&transaction.proof[range])? == steps,
++                minicbor::decode::<u32>(&transaction.proof[range])? == 1,
 +                "unexpected joint IVC count for run {run}"
 +            );
 +        }
@@ -2218,6 +2221,15 @@ index 0000000..2cccfb0
 +        cases.push((rows, minicbor::to_vec(0u16)?));
 +        let steps = cbor_item(wire, &[4, 5, 2])?;
 +        cases.push((steps, minicbor::to_vec(2u8)?));
++    }
++    let joint = cbor_item(wire, &[4, 3])?;
++    for kind in [15, 16] {
++        let mut bytes = minicbor::Decoder::new(&wire[joint.clone()]).bytes()?.to_vec();
++        bytes[3] = kind;
++        cases.push((
++            joint.clone(),
++            minicbor::to_vec(minicbor::bytes::ByteVec::from(bytes))?,
++        ));
 +    }
 +    let count = cases.len();
 +    for (range, replacement) in cases {
@@ -2557,7 +2569,7 @@ index 41f2b8d..c1a99d5 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..a5ffd3f
+index 0000000..a677466
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
 @@ -0,0 +1,930 @@
@@ -2823,10 +2835,10 @@ index 0000000..a5ffd3f
 +            wasm_profile: WasmProfile::default(),
 +            active: None,
 +            verifying_application: None,
-+            interleaving: LiveInterleaving::new(
-+                ProofConfig::for_limits(Limits::SMALL_DEFAULTS, BATCH_SIZE)?
-+                    .with_segment_batches(2)?,
-+            )?,
++            interleaving: LiveInterleaving::new(ProofConfig::for_limits(
++                Limits::SMALL_DEFAULTS,
++                BATCH_SIZE,
++            )?)?,
 +            prover: None,
 +            verifier: None,
 +        })

@@ -20,13 +20,13 @@ TESTS = {
     "superneo": "benchmark_live_superneo_create",
 }
 PROOFS = {
-    "pgl": (160735, "485485dbfd773a15bc538357e231643bc3fab93ee20969aa4217f48460deabb3"),
+    "pgl": (83429, "82f2ca4d8d3e427062a52f4521de1a35ad91fb03c77d07841db0409dda76bb0e"),
     "superneo": (313339, "938304309bfc82d1f367603da8f47eda819f4fcfbab7387154aadd5f1da042db"),
 }
-AUTOMATIC_PROOF = (158970, "f8ab69b97eed0565fe35b29bb1f1441a5dcb47cea571d2b9fe6141f3d6a9f522")
+AUTOMATIC_PROOF = (80648, "14e2102b02d3b0bd58fa6067246e360b8ce4b5cb2852e17db1d3619bc4b54519")
 PGL_TRANSACTIONS = {
-    "small": (160984, "3362a988703c9908d7651a9aed7000d40c28d318d594b6fcf898dc6606b0b3d4"),
-    "automatic": (159219, "4ddf1c8d4e9847de7896e1fa4e751c269cb134d9827442f230fc0c2d27cadfec"),
+    "small": (83678, "db9d54390eb9570eb94c33001f05a3609b495979a403a6031282a4fed6a1fa69"),
+    "automatic": (80897, "c5a5c9261de830f1b2f35c0c302d2d2f94a59bfc1add8412e9b1bc67133a5f82"),
 }
 COMMITMENT = "[5384281537164676387, 11568285322027272482, 11252177859309201766, 10861613556856017902]"
 
@@ -74,16 +74,18 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
             r"^PGL_JOINT_ARTIFACT pass=(\w+) profiles=\[Small, Small\] joint_bytes=([1-9]\d*) "
             r"standalone_count=0 prepared_key_bytes=(\d+) ledger_bytes=(\d+) transaction_sha256=([0-9a-f]{64})$",
             raw, re.M)
-        checks = ("PGL_AUTOMATIC_CHECKS altered_envelopes_rejected=9" if automatic
-                  else "PGL_SMALL_CHECKS altered_envelopes_rejected=7")
+        checks = ("PGL_AUTOMATIC_CHECKS altered_envelopes_rejected=11" if automatic
+                  else "PGL_SMALL_CHECKS altered_envelopes_rejected=9")
         if ([row[0] for row in artifacts] != names or len({row[1:] for row in artifacts}) != 1 or
                 checks not in raw.splitlines()):
             raise ValueError(f"{log}: joint transaction or its rejection controls changed")
         tx_size, tx_hash = int(artifacts[0][3]), artifacts[0][4]
         if (tx_size, tx_hash) != PGL_TRANSACTIONS[profile]:
             raise ValueError(f"{log}: {profile} transaction differs from the pinned fixture")
-        if "PGL_DIRECT_OPENING" in raw:
-            raise ValueError(f"{log}: expected a multi-step joint proof")
+        if preset == "m5-ultra":
+            receipt = f"PGL_DIRECT_OPENING runs=3 witness_vars={22 if automatic else 23}"
+            if [line for line in raw.splitlines() if line.startswith("PGL_DIRECT_OPENING")] != [receipt] * len(names):
+                raise ValueError(f"{log}: expected a single direct opening per capture")
     else:
         if engine is not None:
             expected_engine = {"cpu": "Optimized", "metal": "Metal"}[engine]

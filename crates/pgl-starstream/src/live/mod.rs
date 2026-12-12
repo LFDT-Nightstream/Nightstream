@@ -160,11 +160,6 @@ impl<T> Circuits<T> {
         il_template: &Run,
         finish: impl Fn(LaneAssembly, JointMemoryShape, Vec<u32>, &Run) -> T,
     ) -> Result<Self, LiveError> {
-        if il_template.geometry.n < 2 {
-            return Err(LiveError::Input(
-                "the live interleaving requires multiple IVC steps",
-            ));
-        }
         let start = Instant::now();
         let package = packages::fprime(fprime_dir)?;
         let mut packages = start.elapsed();
@@ -637,6 +632,20 @@ impl VerifierCircuit {
     }
 }
 
+fn check_joint_kind(mut steps: impl Iterator<Item = u32>, bytes: &[u8]) -> Result<(), LiveError> {
+    let header = if steps.all(|n| n == 1) {
+        b"PGL\x11\x01"
+    } else {
+        b"PGL\x0f\x01"
+    };
+    if !bytes.starts_with(header) {
+        return Err(LiveError::Input(
+            "compression kind differs from the joint step counts",
+        ));
+    }
+    Ok(())
+}
+
 impl CreateVerifier {
     fn from_keys(
         wasm: Vec<VerifierCircuit>,
@@ -731,6 +740,7 @@ impl CreateVerifier {
         )
         .map_err(LiveError::Transaction)?;
         let statements = runs.iter().map(Registered::statement).collect::<Vec<_>>();
+        check_joint_kind(statements.iter().map(|s| s.steps), &proof.joint)?;
         verify_lane_ivc_compressed(&self.pinned, &statements, &proof.joint)
             .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))?;
         let mut timings = VerifyTimings {
@@ -739,10 +749,27 @@ impl CreateVerifier {
         };
         for (i, (statement, bytes)) in statements.into_iter().zip(&proof.standalone).enumerate() {
             let time = Instant::now();
+            check_joint_kind(std::iter::once(statement.steps), bytes)?;
             verify_lane_ivc_compressed(&self.pinned, &[statement], bytes)
                 .map_err(|reason| LiveError::Standalone { run: i, reason })?;
             timings.standalone.push(time.elapsed());
         }
         Ok(timings)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_joint_kind;
+
+    #[test]
+    fn only_one_encoding_matches_the_registered_lengths() {
+        for lengths in [[1, 1, 1], [2, 1, 1], [1, 64, 1], [1, 1, 2]] {
+            let expected = if lengths == [1, 1, 1] { 17 } else { 15 };
+            for kind in [15, 16, 17] {
+                let header = [b'P', b'G', b'L', kind, 1];
+                assert_eq!(check_joint_kind(lengths.into_iter(), &header).is_ok(), kind == expected);
+            }
+        }
     }
 }

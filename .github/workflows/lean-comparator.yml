@@ -31,6 +31,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo fallocate -l 48G /swap-extra && sudo chmod 600 /swap-extra && sudo mkswap -q /swap-extra && sudo swapon /swap-extra
           bwrap --ro-bind / / true
 
       - name: Select the project Lean toolchain
@@ -65,11 +66,11 @@ jobs:
             tmp=$(df --output=avail -k /tmp | tail -1)
             mem=$(awk '/MemAvailable/{print $2}' /proc/meminfo)
             swap=$(awk '/SwapFree/{print $2}' /proc/meminfo)
-            if [ $((tick % 4)) -eq 0 ]; then
+            if [ $((tick % 8)) -eq 0 ]; then
               echo "watch $(date -u +%H:%M:%S) disk_free_mib=$((disk/1024)) tmp_free_mib=$((tmp/1024)) mem_avail_mib=$((mem/1024)) swap_free_mib=$((swap/1024)) top_rss=$(ps -eo rss=,comm= --sort=-rss | head -1 | awk '{printf "%dMiB:%s", $1/1024, $2}')"
             fi
             if [ "$disk" -lt 1048576 ] || [ "$tmp" -lt 1048576 ]; then low=disk; fi
-            if [ "$mem" -lt 524288 ]; then low=memory; fi
+            if [ $((mem + swap)) -lt 1048576 ]; then low=memory; fi
             if [ -n "$low" ]; then
               echo "::error::stopping the comparator: $low nearly exhausted"
               free -m; df -h / /mnt /tmp

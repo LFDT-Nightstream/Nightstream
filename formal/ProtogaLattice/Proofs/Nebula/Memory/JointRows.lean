@@ -19,6 +19,20 @@ structure GeometryBounds (p : Geometry) : Prop where
   address : 2^p.addrWidth ≤ 2^30
   room : p.bOps < 2^p.wTs
 
+theorem automaticWasmBounds {romBits ramBits slots : ℕ}
+    (rom : romBits ≤ 13) (ram : ramBits ≤ 10) (positive : 0 < slots) (ports : slots ≤ 4096)
+    (scan n steps : ℕ) :
+    let p : Geometry := ⟨romBits, ramBits, slots.log2 + 1, slots, scan, n, steps⟩
+    GeometryBounds p ∧ p.FitsWord v1Modulus := by
+  have width : slots.log2 + 1 ≤ 13 :=
+    (Nat.log2_lt positive.ne').mpr (by omega)
+  refine ⟨⟨Nat.pow_le_pow_right (by decide) (width.trans (by decide)), ?_, Nat.lt_log2_self⟩, ?_⟩
+  · exact Nat.pow_le_pow_right (by decide) (max_le (rom.trans (by decide)) (ram.trans (by decide)))
+  · have cells := Nat.add_le_add (Nat.pow_le_pow_right (n := 2) (by decide) rom)
+      (Nat.pow_le_pow_right (n := 2) (by decide) ram)
+    exact (Nat.mul_le_mul cells (Nat.pow_le_pow_right (n := 2) (by decide)
+      (Nat.add_le_add_left width 32))).trans (by decide)
+
 def padSum (s : OpSlot) (gap : ℕ) :=
   s.isRam.toNat + s.isWrite.toNat + s.addr + s.vr + s.rt + gap
 

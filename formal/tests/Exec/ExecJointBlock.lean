@@ -16,6 +16,8 @@ open ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols
 local notation "Q" => Params.v1Modulus
 attribute [local instance] fact_nonSquare_v1
 
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.automaticWasmBounds
+
 #guard Memory.Joint.prunedCount 5 2 9 == 21
 #guard Memory.Joint.prunedCount 1632 4096 5856 == 47457
 #guard Memory.Joint.prunedCount 4096 8192 13312 == 121857

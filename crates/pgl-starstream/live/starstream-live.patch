@@ -1659,10 +1659,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..2097521
+index 0000000..4b4e67f
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,731 @@
+@@ -0,0 +1,789 @@
 +use super::*;
 +
 +use std::collections::BTreeMap;
@@ -1684,7 +1684,10 @@ index 0000000..2097521
 +
 +impl CreateFixture {
 +    async fn new() -> anyhow::Result<Self> {
-+        let wasm = authorized_amount_contract()?;
++        Self::from_wasm(authorized_amount_contract()?).await
++    }
++
++    async fn from_wasm(wasm: Vec<u8>) -> anyhow::Result<Self> {
 +        let mut config = wasmtime::Config::default();
 +        starstream_ledger::configure_wasmtime(&mut config);
 +        let engine = Engine::new(&config)?;
@@ -2275,6 +2278,61 @@ index 0000000..2097521
 +    Ok(PglPackages {
 +        fprime: package("PGL_LIVE_FPRIME")?,
 +    })
++}
++
++#[tokio::test]
++#[ignore = "prove and verify 64 automatic WASM folds with a live ledger"]
++async fn automatic_wasm_reaches_the_lane_limit() -> anyhow::Result<()> {
++    let wasm = common::compile_contract(
++        r#"
++        abi Amount {
++            fn amount() -> u64;
++        }
++        utxo StoredAmount {
++            storage {
++                let mut balance: u64;
++                let mut owner: u64;
++            }
++            main fn new(pub value: u64, pub recipient: u64) {
++                balance = value;
++                owner = recipient;
++                yield(Amount);
++            }
++            impl Amount {
++                fn amount() -> u64 { return balance; }
++            }
++        }
++        script fn create() {
++            let mut i: u64 = 0;
++            while (i < 1555) {
++                i = i + 1;
++            }
++            let instance = StoredAmount::new(i, 42);
++        }
++        "#,
++    )?;
++    let fixture = CreateFixture::from_wasm(wasm).await?;
++    let mut prover = PglTransactionProver::new(live_packages()?)?;
++    prover.set_wasm_profile(WasmProfile::Automatic);
++    let (store, call, mut tx) = fixture.capture().await?;
++    let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
++    assert_eq!(proof.automatic_geometry().unwrap().s_max, 64);
++    attach_pgl_proof(
++        &mut tx,
++        Sha256::digest(&fixture.wasm).into(),
++        "create",
++        &call.execution.transaction.statement,
++        &proof,
++    )?;
++    verify_pgl_transaction_proof(
++        &mut prover,
++        &tx,
++        &fixture.client(),
++        &fixture.engine,
++        &fixture.wizer,
++    )
++    .await?;
++    Ok(())
 +}
 +
 +#[tokio::test]
@@ -3534,10 +3592,10 @@ index 0000000..7cd4421
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/automatic.rs b/starstream-proving-runtime/src/prove/pgl/automatic.rs
 new file mode 100644
-index 0000000..0e626e7
+index 0000000..015e7d9
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/automatic.rs
-@@ -0,0 +1,283 @@
+@@ -0,0 +1,312 @@
 +use super::*;
 +use neo_wasm::nebula::WasmLimits;
 +use std::num::NonZeroUsize;
@@ -3784,6 +3842,35 @@ index 0000000..0e626e7
 +        assert!(g.rom_size() < WasmSize::Small.geometry().rom_size());
 +        assert!(g.ram_size() < WasmSize::Small.geometry().ram_size());
 +        assert_eq!(Shape::select(widths, 513).unwrap().steps, 2);
++    }
++
++    #[test]
++    fn full_rom_admits_the_last_fold_but_not_a_65th() {
++        let small = WasmSize::Small.limits();
++        for limits in [
++            WasmLimits {
++                pc: small.pc + 1,
++                ..small
++            },
++            WasmLimits {
++                function: small.function + 1,
++                ..small
++            },
++            WasmLimits {
++                event: small.event + 1,
++                ..small
++            },
++        ] {
++            let widths = Widths::from_limits(limits);
++            for steps in [63, 64] {
++                let shape = Shape::select(widths, steps * 512).unwrap();
++                let g = shape
++                    .checked_geometry(1, [steps as u32, 1].into_iter())
++                    .unwrap();
++                assert_eq!((g.r, g.mu, g.b_ops, g.s_max), (13, 10, 4096, steps));
++            }
++            assert!(Shape::select(widths, 64 * 512 + 1).is_none());
++        }
 +    }
 +
 +    #[test]

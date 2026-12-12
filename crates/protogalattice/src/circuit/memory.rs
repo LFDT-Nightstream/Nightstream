@@ -196,6 +196,11 @@ impl MemoryPlan {
         &self.geometry
     }
 
+    /// Trusted ROM and initial RAM, in the same address order used by `JointMemoryShape`.
+    pub fn images(&self) -> (&[u32], &[u32]) {
+        (&self.rom, &self.ram)
+    }
+
     /// `initialMemory`'s value of cell `g`: the ROM's below `2^r`, the RAM's from there. Stamps
     /// are 0.
     fn cell(&self, g: usize) -> u32 {

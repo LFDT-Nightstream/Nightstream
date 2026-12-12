@@ -74,8 +74,8 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
             r"^PGL_JOINT_ARTIFACT pass=(\w+) profiles=\[Small, Small\] joint_bytes=([1-9]\d*) "
             r"standalone_count=0 prepared_key_bytes=(\d+) ledger_bytes=(\d+) transaction_sha256=([0-9a-f]{64})$",
             raw, re.M)
-        checks = ("PGL_AUTOMATIC_CHECKS altered_envelopes_rejected=6" if automatic
-                  else "PGL_SMALL_CHECKS altered_envelopes_rejected=5")
+        checks = ("PGL_AUTOMATIC_CHECKS altered_envelopes_rejected=8" if automatic
+                  else "PGL_SMALL_CHECKS altered_envelopes_rejected=7")
         if ([row[0] for row in artifacts] != names or len({row[1:] for row in artifacts}) != 1 or
                 checks not in raw.splitlines()):
             raise ValueError(f"{log}: joint transaction or its rejection controls changed")
@@ -179,22 +179,9 @@ def run(binary, star, directory, sides, count, key_cache_mib=None, engine="cpu",
     if key_budget_bytes < 0:
         raise ValueError("the prepared key budget must be nonnegative")
     profiles = {side: "small" if side == "pgl-small" else profile for side in sides if side != "superneo"}
-    if "small" in profiles.values() and (not os.environ.get("PGL_LIVE_SMALL") or "PGL_LIVE_MEDIUM" in os.environ):
-        raise ValueError("set PGL_LIVE_SMALL to the updated Small package, and unset PGL_LIVE_MEDIUM")
     shared_env = {key: value for key, value in os.environ.items() if not key.startswith(("PGL_", "NS_"))}
-    for name in ("PGL_LIVE_FPRIME", "PGL_LIVE_INTERLEAVING"):
-        shared_env[name] = str(Path(os.environ[name]).resolve())
+    shared_env["PGL_LIVE_FPRIME"] = str(Path(os.environ["PGL_LIVE_FPRIME"]).resolve())
     profile_env = {name: {"PGL_LIVE_WASM_PROFILE": name} for name in profiles.values()}
-    emitter_digest = None
-    if "automatic" in profiles.values():
-        cache = Path(shared_env["PGL_LIVE_INTERLEAVING"]).parent / "automatic"
-        emitter = PGL / "formal/.lake/build/bin/pgl-memory-run"
-        profile_env["automatic"]["PGL_LIVE_AUTOMATIC_DIR"] = str(Path(os.getenv("PGL_LIVE_AUTOMATIC_DIR", cache)).resolve())
-        emitter = Path(os.getenv("PGL_LIVE_MEMORY_EMITTER", emitter)).resolve()
-        profile_env["automatic"]["PGL_LIVE_MEMORY_EMITTER"] = str(emitter)
-        emitter_digest = hashlib.sha256(emitter.read_bytes()).hexdigest()
-    if "small" in profiles.values():
-        profile_env["small"]["PGL_LIVE_SMALL"] = str(Path(os.environ["PGL_LIVE_SMALL"]).resolve())
     if preset == "m5-ultra":
         settings = json.loads(Path(__file__).with_name("m5-ultra.json").read_text())
     else:
@@ -277,8 +264,6 @@ def run(binary, star, directory, sides, count, key_cache_mib=None, engine="cpu",
               "checkout_revisions": revisions, "warm_samples_per_backend": count, "commitment": COMMITMENT,
               "executable_sha256": executable_digest, "order": order, "backends": runs}
     result["adapter_sha256"] = hashlib.sha256(Path(__file__).with_name("starstream-live.patch").read_bytes()).hexdigest()
-    if emitter_digest is not None:
-        result["memory_emitter_sha256"] = emitter_digest
     if dispatch:
         result["dispatch"] = dispatch
     (directory / "measurements.json").write_text(json.dumps(result, indent=2) + "\n")

@@ -45,10 +45,12 @@
 //! bit and for a private word whose column family the application declares `Boolean` (a product
 //! of two bits, with no bit row); a field value's 41 lanes for any other column (DR-033, item 4).
 
+pub(crate) mod joint;
+
 use std::collections::HashMap;
 use std::ops::Range;
 
-use protogalattice::{Affine, AppShape, AssemblyError, BuildError, Fq, JoinedBlock, LeanBlock, MemoryGeometry, Row, RunWords, Span, StepBuilder, StepCircuit, Var, Word};
+use protogalattice::{Affine, AppShape, AssemblyError, BuildError, Fq, JoinedBlock, LeanBlock, MemoryGeometry, Row, RunWords, Span, StepBuilder, StepCircuit, Word};
 
 use crate::export::{Form, R1csRow, Run};
 
@@ -115,6 +117,15 @@ enum Plan<'a> {
 }
 
 impl Plan<'_> {
+    fn constrain(&self, builder: &mut StepBuilder<Row>, var: impl Fn(u32) -> Affine, affine: impl Fn(&Form) -> Affine) {
+        match self {
+            Self::Bit(x) => builder.assert_mul(var(*x), var(*x), var(*x)),
+            Self::Linear(f) => builder.assert_eq(affine(f), Fq::ZERO),
+            Self::Mul(row) => builder.assert_mul(affine(&row.a), affine(&row.b), affine(&row.c)),
+            Self::Pow7(e, y) => builder.assert_pow7(affine(e), var(*y)),
+        }
+    }
+
     fn mark_reads(&self, read: &mut [bool]) {
         let mut form = |f: &Form| {
             for &(column, _) in &f.terms {
@@ -345,14 +356,8 @@ impl Block {
         let mut b = StepBuilder::new(Row, 0, words + aux.len());
         let inputs = b.private_inputs();
         let affine = |f: &Form| -> Affine { f.terms.iter().map(|&(v, c)| (inputs[column[v as usize] as usize], c)).collect::<Affine>() + f.constant };
-        let var = |x: u32| -> Var { inputs[column[x as usize] as usize] };
         for p in &plans {
-            match p {
-                Plan::Bit(x) => b.assert_mul(var(*x), var(*x), var(*x)),
-                Plan::Linear(f) => b.assert_eq(affine(f), Fq::ZERO),
-                Plan::Mul(row) => b.assert_mul(affine(&row.a), affine(&row.b), affine(&row.c)),
-                Plan::Pow7(e, y) => b.assert_pow7(affine(e), var(*y)),
-            }
+            p.constrain(&mut b, |x| inputs[column[x as usize] as usize].into(), affine);
         }
         let circuit = b.finish(&[]).map_err(ConvertError::Build)?;
         let lane_columns = spans.iter().filter(|&&s| s == Span::Lane).count();
@@ -399,10 +404,6 @@ impl Block {
             return Err(ConvertError::Words { expected, found: memory.words() });
         }
         JoinedBlock::new(memory, &self.geometry, n, self.app(), self.circuit.clone()).map_err(ConvertError::Join)
-    }
-
-    pub(crate) fn into_input_columns(self) -> InputColumns {
-        self.application_columns
     }
 
     /// The joined block's private inputs for the run's steps `steps`, a block's: `words`, the step

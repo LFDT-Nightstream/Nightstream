@@ -201,9 +201,27 @@ pub(crate) fn check_transaction(statement: &TransactionStatement, runs: &Transac
     for (i, run) in runs.all().enumerate() {
         whole_run_checks(run.plan, run.n, &run.run, &run.close, &run.claim).map_err(|reject| TransactionReject::Claim { run: i, reject })?;
     }
+    fn boundary<'a>(r: &TransactionRun<'a>) -> Boundaries<'a> {
+        Boundaries { names: r.names, initial: r.claim.initial, terminal: r.claim.final_state }
+    }
+    check_boundaries(statement, runs.wasm.iter().map(|(id, run)| (*id, boundary(run))), boundary(&runs.interleaving))
+}
+
+pub(crate) struct Boundaries<'a> {
+    pub names: &'a [String],
+    pub initial: &'a [Fq],
+    pub terminal: &'a [Fq],
+}
+
+pub(crate) fn check_boundaries<'a>(
+    statement: &TransactionStatement,
+    wasm: impl ExactSizeIterator<Item = (Coroutine, Boundaries<'a>)>,
+    il: Boundaries<'_>,
+) -> Result<(), TransactionReject> {
+    let at = wasm.len();
     let mut roots = BTreeMap::new();
-    for (i, (coroutine, run)) in runs.wasm.iter().enumerate() {
-        let last = State::new(run, run.claim.final_state, i)?;
+    for (i, (coroutine, run)) in wasm.enumerate() {
+        let last = State::new(run.names, run.terminal, i)?;
         let zero = ["COL_HOST_FRAME_DEPTH", "COL_HOST_AWAITING", "COL_HOST_SUSPEND_PENDING", "COL_OBJECT_ACTIVE", "COL_HOST_EVENTS_REMAINING", "COL_HOST_EVENT_SLOT_CURSOR", "COL_TRAPPED"];
         let terminal = last.word("COL_ACTIVATION_FINISHED")? == Fq::ONE && zero.iter().map(|name| last.word(name)).collect::<Result<Vec<_>, _>>()?.iter().all(|&w| w == Fq::ZERO);
         if !terminal {
@@ -214,15 +232,13 @@ pub(crate) fn check_transaction(statement: &TransactionStatement, runs: &Transac
             return Err(TransactionReject::Coroutine { run: i });
         }
     }
-    let at = runs.wasm.len();
-    let il = &runs.interleaving;
-    let first = State::new(il, il.claim.initial, at)?;
+    let first = State::new(il.names, il.initial, at)?;
     for (k, name) in il.names.iter().enumerate() {
         if Some(first.state[k]) != initial_word(name) {
             return Err(TransactionReject::Start);
         }
     }
-    let last = State::new(il, il.claim.final_state, at)?;
+    let last = State::new(il.names, il.terminal, at)?;
     let curr = last.word("COL_CURR")?.get();
     let coordinator = u32::try_from(curr).is_ok_and(|packed| matches!(Coroutine::from_packed(packed), Coroutine::Coord(_)));
     let finished = last.word("COL_CALL_SP")? == Fq::ZERO && coordinator && last.word("COL_INSTANCE_DEPTH")? == Fq::ZERO && last.word("COL_TX_PHASE")? == Fq::reduce(FINISHED);
@@ -258,11 +274,11 @@ struct State<'s> {
 }
 
 impl<'s> State<'s> {
-    fn new(run: &TransactionRun<'s>, state: &'s [Fq], index: usize) -> Result<State<'s>, TransactionReject> {
-        if state.len() != run.names.len() {
+    fn new(names: &'s [String], state: &'s [Fq], index: usize) -> Result<State<'s>, TransactionReject> {
+        if state.len() != names.len() {
             return Err(TransactionReject::State { run: index });
         }
-        Ok(State { names: run.names, state, run: index })
+        Ok(State { names, state, run: index })
     }
 
     fn word(&self, name: &str) -> Result<Fq, TransactionReject> {

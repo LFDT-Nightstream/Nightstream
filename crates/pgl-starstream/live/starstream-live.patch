@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 7d1ad0f..c1f95dc 100644
+index 7d1ad0f..08f7c77 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -2,6 +2,15 @@
@@ -1009,15 +1009,7 @@ index 7d1ad0f..c1f95dc 100644
   "rayon",
   "sha2",
   "starstream-compiler",
-@@ -3904,6 +4459,7 @@ dependencies = [
-  "starstream-runtime",
-  "starstream-to-wasm",
-  "starstream-types",
-+ "tempfile",
-  "thiserror 2.0.21",
-  "tokio",
-  "wasm-encoder 0.263.0",
-@@ -4002,6 +4558,12 @@ dependencies = [
+@@ -4002,6 +4557,12 @@ dependencies = [
   "wat",
  ]
 
@@ -1030,7 +1022,7 @@ index 7d1ad0f..c1f95dc 100644
  [[package]]
  name = "str_indices"
  version = "0.4.4"
-@@ -5115,6 +5677,148 @@ dependencies = [
+@@ -5115,6 +5676,148 @@ dependencies = [
   "wasm-bindgen",
  ]
 
@@ -1180,7 +1172,7 @@ index 7d1ad0f..c1f95dc 100644
  name = "winapi-util"
  version = "0.1.11"
 diff --git a/Cargo.toml b/Cargo.toml
-index 5b4db3d..5512e54 100644
+index 5b4db3d..42e237a 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -101,11 +101,12 @@ wrpc-transport = { version = "0.30", default-features = false }
@@ -1370,18 +1362,15 @@ index a28300a..9685275 100644
  starstream-to-wasm = { workspace = true }
  starstream-types = { workspace = true }
 diff --git a/starstream-ledger/src/client/runtime/mod.rs b/starstream-ledger/src/client/runtime/mod.rs
-index 7a6c62f..4dbc7fb 100644
+index 7a6c62f..2056258 100644
 --- a/starstream-ledger/src/client/runtime/mod.rs
 +++ b/starstream-ledger/src/client/runtime/mod.rs
-@@ -32,9 +32,16 @@ use crate::{
+@@ -32,9 +32,13 @@ use crate::{
  mod proving;
  #[cfg(feature = "proving")]
  mod transaction_proof;
 +#[cfg(feature = "pgl-proving")]
-+pub use transaction_proof::{
-+    attach_pgl_piecewise_proof, attach_pgl_proof, verify_pgl_piecewise_transaction_proof,
-+    verify_pgl_transaction_proof,
-+};
++pub use transaction_proof::{attach_pgl_proof, verify_pgl_transaction_proof};
  #[cfg(feature = "proving")]
  pub use transaction_proof::{attach_proof, verify_transaction_proof};
 
@@ -1390,7 +1379,7 @@ index 7a6c62f..4dbc7fb 100644
  #[cfg(feature = "proving")]
  pub use proving::{TracedCall, VerificationSource, prepare_verification, prove};
  #[cfg(feature = "proving")]
-@@ -42,6 +49,10 @@ pub use starstream_proving_runtime::{
+@@ -42,6 +46,10 @@ pub use starstream_proving_runtime::{
      CapturedExecution, Engine as ProofEngine, PreparedVerification, ProofPhaseTimings,
      ProofTimings, TransactionProof, TransactionProver, WasmProofTimings,
  };
@@ -1423,13 +1412,13 @@ index b3c40d0..2e15ed0 100644
  pub fn prepare_verification(
      sources: &[VerificationSource],
 diff --git a/starstream-ledger/src/client/runtime/transaction_proof.rs b/starstream-ledger/src/client/runtime/transaction_proof.rs
-index 9d1c1a5..0d3015e 100644
+index 9d1c1a5..74fd1c6 100644
 --- a/starstream-ledger/src/client/runtime/transaction_proof.rs
 +++ b/starstream-ledger/src/client/runtime/transaction_proof.rs
 @@ -1,4 +1,6 @@
  use minicbor::{Decode, Encode};
 +#[cfg(feature = "pgl-proving")]
-+use starstream_proving_runtime::{EncodedPglPiecewiseProof, EncodedPglProof, PglPiecewiseProof};
++use starstream_proving_runtime::EncodedPglProof;
  use starstream_proving_runtime::{
      EncodedTransactionProof, EntryCall, InputUtxo, MethodHash, OutputUtxo, ProofSizes,
      StarstreamValue, TransactionStatement, coordination_script_identity, flat_value_root,
@@ -1467,7 +1456,7 @@ index 9d1c1a5..0d3015e 100644
  }
 
  pub fn attach_proof(
-@@ -29,22 +47,38 @@ pub fn attach_proof(
+@@ -29,22 +47,25 @@ pub fn attach_proof(
      statement: &TransactionStatement,
      proof: &TransactionProof,
  ) -> anyhow::Result<ProofSizes> {
@@ -1501,23 +1490,10 @@ index 9d1c1a5..0d3015e 100644
 +    Ok(())
 +}
 +
-+#[cfg(feature = "pgl-proving")]
-+pub fn attach_pgl_piecewise_proof(
-+    transaction: &mut Transaction,
-+    contract: [u8; 32],
-+    script: &str,
-+    statement: &TransactionStatement,
-+    proof: &PglPiecewiseProof,
-+) -> anyhow::Result<()> {
-+    let submitted = SubmittedProof::new(contract, script, statement, proof.encode_proof());
-+    transaction.proof = minicbor::to_vec(submitted)?.into();
-+    Ok(())
-+}
-+
  async fn storage_root(
      contract: &CompiledContract,
      output: &TransactionOutput,
-@@ -88,12 +122,79 @@ pub async fn verify_transaction_proof(
+@@ -88,12 +109,57 @@ pub async fn verify_transaction_proof(
      engine: &Engine,
      wizer: &Wizer,
  ) -> anyhow::Result<()> {
@@ -1552,28 +1528,6 @@ index 9d1c1a5..0d3015e 100644
 +    Ok(prover.verify(&proof, &expected, &statement)?)
 +}
 +
-+#[cfg(feature = "pgl-proving")]
-+pub async fn verify_pgl_piecewise_transaction_proof(
-+    prover: &mut PglTransactionProver,
-+    transaction: &Transaction,
-+    client: &impl Client,
-+    engine: &Engine,
-+    wizer: &Wizer,
-+) -> anyhow::Result<PglVerifyTimings> {
-+    let submitted: SubmittedProof<EncodedPglPiecewiseProof> = decode_submitted(transaction)?;
-+    let (expected, statement) = prepare_submitted(
-+        &submitted,
-+        transaction,
-+        client,
-+        engine,
-+        wizer,
-+        submitted.proof.circuit_sizes()?,
-+    )
-+    .await?;
-+    let proof = submitted.proof.decode_proof()?;
-+    Ok(prover.verify_pieces(&proof, &expected, &statement)?)
-+}
-+
 +fn decode_submitted<'b, P: Decode<'b, ()>>(
 +    transaction: &'b Transaction,
 +) -> anyhow::Result<SubmittedProof<P>> {
@@ -1598,7 +1552,7 @@ index 9d1c1a5..0d3015e 100644
      anyhow::ensure!(
          submitted.outputs.len() == transaction.outputs.len(),
          "output count mismatch"
-@@ -164,10 +265,10 @@ pub async fn verify_transaction_proof(
+@@ -164,10 +230,10 @@ pub async fn verify_transaction_proof(
      }
 
      let mut outputs = Vec::with_capacity(transaction.outputs.len());
@@ -1611,7 +1565,7 @@ index 9d1c1a5..0d3015e 100644
              anyhow::ensure!(
                  *original == digest && export == &output.instance,
                  "surviving input changed its contract or UTXO export"
-@@ -180,7 +281,7 @@ pub async fn verify_transaction_proof(
+@@ -180,7 +246,7 @@ pub async fn verify_transaction_proof(
                  .context("unknown contract of new output")?;
              get_or_insert_program(&mut sources, original, &digest)
                  .new_utxos
@@ -1620,7 +1574,7 @@ index 9d1c1a5..0d3015e 100644
          }
          let contract = storage_contracts
              .get(&digest)
-@@ -195,21 +296,18 @@ pub async fn verify_transaction_proof(
+@@ -195,21 +261,18 @@ pub async fn verify_transaction_proof(
              "output method set mismatch"
          );
          outputs.push(OutputUtxo {
@@ -1689,10 +1643,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..c051bbf
+index 0000000..dd37ce3
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,1028 @@
+@@ -0,0 +1,699 @@
 +use super::*;
 +
 +use std::collections::BTreeMap;
@@ -1700,9 +1654,8 @@ index 0000000..c051bbf
 +use std::time::Instant;
 +
 +use starstream_ledger::client::runtime::{
-+    CompiledContract, PglPackages, PglTransactionProver, ProofEngine, attach_pgl_piecewise_proof,
-+    attach_pgl_proof, attach_proof, prepare_verification, prove, prove_pgl,
-+    verify_pgl_piecewise_transaction_proof, verify_pgl_transaction_proof,
++    CompiledContract, PglPackages, PglTransactionProver, ProofEngine, attach_pgl_proof,
++    attach_proof, prepare_verification, prove, prove_pgl, verify_pgl_transaction_proof,
 +};
 +use starstream_proving_runtime::{TransactionStatement, WasmProfile, WasmSize};
 +
@@ -1864,8 +1817,7 @@ index 0000000..c051bbf
 +        "SuperNeo accepted a changed statement"
 +    );
 +
-+    if std::env::var_os("PGL_LIVE_SMALL").is_some() && std::env::var_os("PGL_LIVE_MEDIUM").is_none()
-+    {
++    if std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() == Ok("small") {
 +        ensure!(
 +            proof
 +                .instances
@@ -1966,8 +1918,6 @@ index 0000000..c051bbf
 +    let full_verify = start.elapsed();
 +    let sizes = proof.circuit_sizes()?;
 +    let (joint_bytes, standalone_bytes) = proof.component_sizes();
-+    let small_only = std::env::var_os("PGL_LIVE_SMALL").is_some()
-+        && std::env::var_os("PGL_LIVE_MEDIUM").is_none();
 +    let automatic = proof.automatic_geometry();
 +    if let Some(g) = automatic {
 +        eprintln!(
@@ -1979,7 +1929,7 @@ index 0000000..c051bbf
 +            proof.sizing.as_nanos()
 +        );
 +    }
-+    if (small_only || automatic.is_some()) && !standalone {
++    if !standalone {
 +        ensure!(
 +            automatic.is_some() || sizes == [WasmSize::Small; 2],
 +            "both WASM proofs must use Small"
@@ -1988,11 +1938,11 @@ index 0000000..c051bbf
 +            joint_bytes > 0 && standalone_bytes.is_empty(),
 +            "expected one joint proof"
 +        );
-+        for run in 0..3 {
++        for (run, steps) in [1, 1, 8].into_iter().enumerate() {
 +            let range = cbor_item(&transaction.proof, &[4, 2, run, 0])?;
 +            ensure!(
-+                minicbor::decode::<u32>(&transaction.proof[range])? == 1,
-+                "run {run} did not use one IVC step"
++                minicbor::decode::<u32>(&transaction.proof[range])? == steps,
++                "unexpected joint IVC count for run {run}"
 +            );
 +        }
 +        if pass == "cold" {
@@ -2138,16 +2088,12 @@ index 0000000..c051bbf
 +}
 +
 +#[tokio::test]
-+#[ignore = "requires live circuit packages and the trusted WASM package emitter"]
++#[ignore = "requires the trusted lane package"]
 +async fn switch_wasm_profiles_on_one_prover() -> anyhow::Result<()> {
 +    let fixture = CreateFixture::new().await?;
 +    let mut prover = PglTransactionProver::new(live_packages()?)?;
-+    prover.configure_wasm_packages(
-+        package("PGL_LIVE_AUTOMATIC_DIR")?,
-+        package("PGL_LIVE_MEMORY_EMITTER")?,
-+    );
 +    let (store, call, _) = fixture.capture().await?;
-+    prover.set_wasm_profile(WasmProfile::Micro)?;
++    prover.set_wasm_profile(WasmProfile::Micro);
 +    let too_small = prove_pgl(&store, &call.execution, &mut prover, false)
 +        .err()
 +        .context("Micro unexpectedly fit the captured transaction")?;
@@ -2159,7 +2105,7 @@ index 0000000..c051bbf
 +    );
 +
 +    for profile in [WasmProfile::Automatic, WasmProfile::Small] {
-+        prover.set_wasm_profile(profile)?;
++        prover.set_wasm_profile(profile);
 +        let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
 +        assert_eq!(
 +            proof.automatic_geometry().is_some(),
@@ -2232,9 +2178,13 @@ index 0000000..c051bbf
 +) -> anyhow::Result<()> {
 +    let wire = &transaction.proof;
 +    let endpoint = cbor_item(wire, &[4, 2, 1, 2, 0])?;
-+    let changed_word = minicbor::decode::<u64>(&wire[endpoint.clone()])? ^ 1;
++    let changed_word = minicbor::decode::<u32>(&wire[endpoint.clone()])? ^ 1;
++    let state = cbor_item(wire, &[4, 2, 0, 1, 0])?;
++    let changed_state = minicbor::decode::<u64>(&wire[state.clone()])? ^ 1;
 +    let mut cases = vec![
 +        (endpoint, minicbor::to_vec(changed_word)?),
++        (state, minicbor::to_vec(changed_state)?),
++        (cbor_item(wire, &[4, 2, 2, 0])?, minicbor::to_vec(7u32)?),
 +        (cbor_item(wire, &[4, 2, 1, 0])?, minicbor::to_vec(2u32)?),
 +        (cbor_item(wire, &[4, 0, 0, 3])?, minicbor::to_vec(2u8)?),
 +        (
@@ -2275,297 +2225,19 @@ index 0000000..c051bbf
 +    Ok(())
 +}
 +
-+#[tokio::test]
-+#[ignore = "live Medium proof and ledger verifier"]
-+async fn piecewise_live_create_rejects_changed_boundaries_and_pieces() -> anyhow::Result<()> {
-+    let fixture = CreateFixture::new().await?;
-+    let budget = std::env::var("PGL_TEST_KEY_BUDGET_BYTES")
-+        .ok()
-+        .map(|v| v.parse::<usize>())
-+        .transpose()?
-+        .unwrap_or(8usize << 30);
-+    let mut prover = PglTransactionProver::with_commitment_key_budget(linked_packages()?, budget)?;
-+    let (store, call, mut transaction) = fixture.capture().await?;
-+    let statement = &call.execution.transaction.statement;
-+    let proof = prover.prove_pieces(&store.data().traces, &call.execution)?;
-+    let bytes = prover.prepared_key_bytes();
-+    let column_bytes = 17 * 2 * 63 * 8;
-+    ensure!(
-+        bytes == budget.min(7_769_805_120) / column_bytes * column_bytes,
-+        "unexpected prepared-key coverage {bytes}"
-+    );
-+    eprintln!("PIECE_KEYS [{bytes}]");
-+    let cold_identity = identity(
-+        "cold",
-+        "pgl-piecewise",
-+        statement.clone(),
-+        proof.logical().trace_roots()?,
-+        proof.logical().commitment(statement)?,
-+    )?;
-+    let expected = prepare_verification(&call.programs, proof.logical().circuit_sizes()?)?;
-+    prover.verify_pieces(&proof, &expected, statement)?;
-+    let contract = Sha256::digest(&fixture.wasm).into();
-+    attach_pgl_piecewise_proof(&mut transaction, contract, "create", statement, &proof)?;
-+    let wire = minicbor::to_vec(&transaction)?;
-+    let decoded: Transaction = minicbor::decode(&wire)?;
-+    if let Some(directory) = std::env::var_os("PGL_TEST_EXPORT_WIRE") {
-+        let directory = std::path::Path::new(&directory);
-+        std::fs::write(directory.join("create-transaction.cbor"), &wire)?;
-+        std::fs::write(directory.join("submitted-proof.cbor"), &decoded.proof)?;
-+    }
-+    eprintln!(
-+        "PIECEWISE_FORMAT version=2 ledger_bytes={} sha256={:x}",
-+        wire.len(),
-+        Sha256::digest(&wire)
-+    );
-+    verify_pgl_piecewise_transaction_proof(
-+        &mut prover,
-+        &decoded,
-+        &fixture.client(),
-+        &fixture.engine,
-+        &fixture.wizer,
-+    )
-+    .await?;
-+    ensure!(
-+        verify_pgl_transaction_proof(
-+            &mut prover,
-+            &decoded,
-+            &fixture.client(),
-+            &fixture.engine,
-+            &fixture.wizer
-+        )
-+        .await
-+        .is_err(),
-+        "v1 accepted a piecewise envelope"
-+    );
-+    let proof_field = &decoded.proof;
-+    let boundary_range = cbor_item(proof_field, &[4, 2])?;
-+    let [first, second]: [[u64; 4]; 2] = minicbor::decode(&proof_field[boundary_range.clone()])?;
-+    ensure!(first != second, "expected distinct boundaries");
-+    let joint_range = cbor_item(proof_field, &[4, 1, 3])?;
-+    let joint = minicbor::Decoder::new(&proof_field[joint_range.clone()]).bytes()?;
-+    let size = 17 * 64 * 8 + 4 * 8;
-+    ensure!(
-+        joint.starts_with(b"PGL") && joint.len() >= 5 + 2 * size,
-+        "unexpected joint proof"
-+    );
-+    let mut swapped = joint.to_vec();
-+    let (head, rest) = swapped[5..].split_at_mut(size);
-+    head.swap_with_slice(&mut rest[..size]);
-+    let mut missing = joint.to_vec();
-+    missing.drain(5..5 + size);
-+    let mut duplicated = joint.to_vec();
-+    duplicated.splice(5..5, joint[5..5 + size].iter().copied());
-+    let interleaving_steps = cbor_item(proof_field, &[4, 1, 2, 2, 0])?;
-+    ensure!(
-+        minicbor::decode::<u32>(&proof_field[interleaving_steps.clone()])? == 1,
-+        "fixture must have one fresh interleaving step"
-+    );
-+    let interleaving_ts = cbor_item(proof_field, &[4, 1, 2, 2, 4])?;
-+    let later_ts = minicbor::decode::<u64>(&proof_field[interleaving_ts.clone()])? + 1;
-+    let cases = [
-+        (
-+            "changed boundary",
-+            boundary_range.clone(),
-+            minicbor::to_vec([second, second])?,
-+        ),
-+        (
-+            "swapped boundaries",
-+            boundary_range.clone(),
-+            minicbor::to_vec([second, first])?,
-+        ),
-+        (
-+            "omitted boundary",
-+            boundary_range.clone(),
-+            minicbor::to_vec([first])?,
-+        ),
-+        (
-+            "duplicate boundary",
-+            boundary_range,
-+            minicbor::to_vec([first, second, first])?,
-+        ),
-+        (
-+            "swapped pieces",
-+            joint_range.clone(),
-+            minicbor::to_vec(minicbor::bytes::ByteVec::from(swapped))?,
-+        ),
-+        (
-+            "omitted piece",
-+            joint_range.clone(),
-+            minicbor::to_vec(minicbor::bytes::ByteVec::from(missing))?,
-+        ),
-+        (
-+            "duplicate piece",
-+            joint_range,
-+            minicbor::to_vec(minicbor::bytes::ByteVec::from(duplicated))?,
-+        ),
-+        (
-+            "unknown version",
-+            cbor_item(proof_field, &[4, 0])?,
-+            minicbor::to_vec(3u8)?,
-+        ),
-+        (
-+            "multi-step interleaving",
-+            interleaving_steps,
-+            minicbor::to_vec(2u32)?,
-+        ),
-+        (
-+            "later interleaving final timestamp",
-+            interleaving_ts,
-+            minicbor::to_vec(later_ts)?,
-+        ),
-+        (
-+            "noncanonical midpoint",
-+            cbor_item(proof_field, &[4, 2, 0, 0])?,
-+            minicbor::to_vec(u64::MAX)?,
-+        ),
-+        (
-+            "extra standalone argument",
-+            cbor_item(proof_field, &[4, 1, 4])?,
-+            vec![0x81, 0x40],
-+        ),
-+        (
-+            "trailing proof field bytes",
-+            proof_field.len()..proof_field.len(),
-+            vec![0],
-+        ),
-+    ];
-+    for (name, range, replacement) in cases {
-+        let mut candidate = decoded.clone();
-+        let mut encoded = candidate.proof.to_vec();
-+        encoded.splice(range, replacement);
-+        candidate.proof = encoded.into();
-+        ensure!(
-+            verify_pgl_piecewise_transaction_proof(
-+                &mut prover,
-+                &candidate,
-+                &fixture.client(),
-+                &fixture.engine,
-+                &fixture.wizer
-+            )
-+            .await
-+            .is_err(),
-+            "ledger accepted {name}"
-+        );
-+    }
-+    eprintln!(
-+        "LINKED_WIRE_CHECKS original_verified=true altered_envelopes_rejected=6 altered_boundaries_and_pieces_rejected=7"
-+    );
-+    for i in 1..=warm_repeats()? {
-+        await_warm_turn(i)?;
-+        let wall = Instant::now();
-+        let started = wall;
-+        let (warm_store, warm_call, mut warm_tx) = fixture.capture().await?;
-+        let capture = started.elapsed();
-+        ensure!(
-+            call.execution.traces == warm_call.execution.traces,
-+            "cold and warm WASM traces differ"
-+        );
-+        ensure!(
-+            call.execution.transaction.trace == warm_call.execution.transaction.trace,
-+            "cold and warm interleaving traces differ"
-+        );
-+        let warm_statement = &warm_call.execution.transaction.statement;
-+        let started = Instant::now();
-+        let warm = prover.prove_pieces(&warm_store.data().traces, &warm_call.execution)?;
-+        let prove = started.elapsed();
-+        let expected = prepare_verification(&warm_call.programs, warm.logical().circuit_sizes()?)?;
-+        let started = Instant::now();
-+        prover.verify_pieces(&warm, &expected, warm_statement)?;
-+        let first_verify = started.elapsed();
-+        let through_first = wall.elapsed();
-+        let warm_identity = identity(
-+            &format!("warm{i}"),
-+            "pgl-piecewise",
-+            warm_statement.clone(),
-+            warm.logical().trace_roots()?,
-+            warm.logical().commitment(warm_statement)?,
-+        )?;
-+        ensure!(
-+            cold_identity == warm_identity,
-+            "cold and warm create identities differ"
-+        );
-+        ensure!(
-+            prover
-+                .verify_pieces(&warm, &expected, &changed_statement(warm_statement))
-+                .is_err(),
-+            "accepted altered transaction statement"
-+        );
-+        attach_pgl_piecewise_proof(&mut warm_tx, contract, "create", warm_statement, &warm)?;
-+        let wire = minicbor::to_vec(&warm_tx)?;
-+        let decoded: Transaction = minicbor::decode(&wire)?;
-+        let full = Instant::now();
-+        verify_pgl_piecewise_transaction_proof(
-+            &mut prover,
-+            &decoded,
-+            &fixture.client(),
-+            &fixture.engine,
-+            &fixture.wizer,
-+        )
-+        .await?;
-+        let full_verify = full.elapsed();
-+        eprintln!(
-+            "LIVE_CREATE totals backend=pgl-piecewise pass=warm{i} capture_ns={} prove_api_ns={} joint_compression_ns={} through_first_verify_ns={} first_verify_ns={} full_verify_ns={}",
-+            capture.as_nanos(),
-+            prove.as_nanos(),
-+            warm.logical().timings().joint.as_nanos(),
-+            through_first.as_nanos(),
-+            first_verify.as_nanos(),
-+            full_verify.as_nanos()
-+        );
-+        eprintln!(
-+            "PIECEWISE_WARM capture_ns={} prove_ns={} verify_and_ledger_ns={} joint_ns={} ledger_bytes={} sha256={:x}",
-+            capture.as_nanos(),
-+            prove.as_nanos(),
-+            started.elapsed().as_nanos(),
-+            warm.logical().timings().joint.as_nanos(),
-+            wire.len(),
-+            Sha256::digest(&wire)
-+        );
-+    }
-+    Ok(())
-+}
-+
 +fn configure_wasm_profile(prover: &mut PglTransactionProver) -> anyhow::Result<()> {
-+    let cache = std::env::var_os("PGL_LIVE_AUTOMATIC_DIR");
-+    if let Some(dir) = &cache {
-+        prover.configure_wasm_packages(dir.into(), package("PGL_LIVE_MEMORY_EMITTER")?);
-+    }
-+    match std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() {
-+        Ok("automatic") => prover.set_wasm_profile(WasmProfile::Automatic)?,
-+        Ok("small") => prover.set_wasm_profile(WasmProfile::Small)?,
-+        Err(std::env::VarError::NotPresent) if cache.is_some() => {
-+            prover.set_wasm_profile(WasmProfile::Automatic)?
-+        }
-+        Err(std::env::VarError::NotPresent) => (),
++    let profile = match std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() {
++        Ok("automatic") | Err(std::env::VarError::NotPresent) => WasmProfile::Automatic,
++        Ok("small") => WasmProfile::Small,
 +        other => anyhow::bail!("unknown live benchmark WASM profile: {other:?}"),
-+    }
++    };
++    prover.set_wasm_profile(profile);
 +    Ok(())
 +}
 +
 +fn live_packages() -> anyhow::Result<PglPackages> {
 +    Ok(PglPackages {
 +        fprime: package("PGL_LIVE_FPRIME")?,
-+        wasm: [
-+            (WasmSize::Micro, "PGL_LIVE_MICRO"),
-+            (WasmSize::Small, "PGL_LIVE_SMALL"),
-+            (WasmSize::Medium, "PGL_LIVE_MEDIUM"),
-+            (WasmSize::Large, "PGL_LIVE_LARGE"),
-+        ]
-+        .into_iter()
-+        .filter_map(|(size, var)| std::env::var_os(var).map(|path| (size, PathBuf::from(path))))
-+        .collect(),
-+        interleaving: package("PGL_LIVE_INTERLEAVING")?,
-+    })
-+}
-+
-+fn linked_packages() -> anyhow::Result<PglPackages> {
-+    Ok(PglPackages {
-+        fprime: package("PGL_LIVE_FPRIME")?,
-+        wasm: [(WasmSize::Medium, package("PGL_LIVE_MEDIUM")?)]
-+            .into_iter()
-+            .collect(),
-+        interleaving: package("PGL_LIVE_INTERLEAVING")?,
 +    })
 +}
 +
@@ -2594,7 +2266,7 @@ index 0000000..c051bbf
 +        verifier.prepared_key_bytes() == 0,
 +        "verifier retained a prover commitment key"
 +    );
-+    if std::env::var_os("PGL_LIVE_AUTOMATIC_DIR").is_some() {
++    if std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() != Ok("small") {
 +        let mut altered = tx.clone();
 +        let mut proof = altered.proof.to_vec();
 +        let table_index = cbor_item(&proof, &[4, 5, 0, 10])?;
@@ -2621,53 +2293,6 @@ index 0000000..c051bbf
 +        wire.len(),
 +        tx.proof.len(),
 +        Sha256::digest(&wire)
-+    );
-+    Ok(())
-+}
-+
-+#[tokio::test]
-+#[ignore = "verify a saved live create with a fresh ledger verifier"]
-+async fn verify_exported_linked_create() -> anyhow::Result<()> {
-+    let fixture = CreateFixture::new().await?;
-+    let mut verifier = PglTransactionProver::new(linked_packages()?)?;
-+    let wire = std::fs::read(package("PGL_TEST_TRANSACTION")?)?;
-+    let mut decoder = minicbor::Decoder::new(&wire);
-+    let tx: Transaction = decoder.decode()?;
-+    ensure!(
-+        decoder.position() == wire.len(),
-+        "trailing ledger transaction bytes"
-+    );
-+    let first = Instant::now();
-+    verify_pgl_piecewise_transaction_proof(
-+        &mut verifier,
-+        &tx,
-+        &fixture.client(),
-+        &fixture.engine,
-+        &fixture.wizer,
-+    )
-+    .await?;
-+    let cold = first.elapsed();
-+    let warm = Instant::now();
-+    verify_pgl_piecewise_transaction_proof(
-+        &mut verifier,
-+        &tx,
-+        &fixture.client(),
-+        &fixture.engine,
-+        &fixture.wizer,
-+    )
-+    .await?;
-+    let warm = warm.elapsed();
-+    ensure!(
-+        verifier.prepared_key_bytes() == 0,
-+        "verifier retained a prover commitment key"
-+    );
-+    eprintln!(
-+        "LINKED_INDEPENDENT_VERIFY total_bytes={} submitted_bytes={} transaction_sha256={:x} cold_ns={} warm_ns={} prepared_key_bytes=0",
-+        wire.len(),
-+        tx.proof.len(),
-+        Sha256::digest(&wire),
-+        cold.as_nanos(),
-+        warm.as_nanos()
 +    );
 +    Ok(())
 +}
@@ -2722,21 +2347,18 @@ index 0000000..c051bbf
 +    Ok(())
 +}
 diff --git a/starstream-proving-runtime/Cargo.toml b/starstream-proving-runtime/Cargo.toml
-index e3c6435..5f4007b 100644
+index e3c6435..1a5046a 100644
 --- a/starstream-proving-runtime/Cargo.toml
 +++ b/starstream-proving-runtime/Cargo.toml
-@@ -10,15 +10,18 @@ license.workspace = true
+@@ -10,6 +10,7 @@ license.workspace = true
  [features]
  default = []
  proof-tests = []
-+pgl-proving = ["dep:pgl-starstream", "dep:tempfile", "starstream-interleaving-prover/pgl-proving"]
++pgl-proving = ["dep:pgl-starstream", "starstream-interleaving-prover/pgl-proving"]
  metal = ["nightstream/metal", "starstream-interleaving-prover/metal"]
 
  [dependencies]
-+tempfile = { workspace = true, optional = true }
- rayon = "1.12"
- minicbor = { workspace = true, features = ["derive", "std"] }
- multibase = { workspace = true }
+@@ -19,6 +20,7 @@ multibase = { workspace = true }
  multihash = { workspace = true }
  neo-wasm = { workspace = true }
  nightstream = { workspace = true }
@@ -2745,42 +2367,36 @@ index e3c6435..5f4007b 100644
  starstream-interleaving-spec = { path = "../starstream-interleaving-spec" }
  starstream-runtime = { workspace = true }
 diff --git a/starstream-proving-runtime/src/lib.rs b/starstream-proving-runtime/src/lib.rs
-index 72b7e04..a5f4f8c 100644
+index 72b7e04..3cd7178 100644
 --- a/starstream-proving-runtime/src/lib.rs
 +++ b/starstream-proving-runtime/src/lib.rs
-@@ -17,6 +17,13 @@ pub use execution::{
+@@ -17,6 +17,10 @@ pub use execution::{
  pub use neo_wasm::nebula::WasmSize;
  pub use neo_wasm::{WasmTraceSink, WasmtimeTraceRegistry};
  pub use nightstream::Engine;
 +#[cfg(feature = "pgl-proving")]
 +pub use pgl_starstream::live::VerifyTimings as PglVerifyTimings;
 +#[cfg(feature = "pgl-proving")]
-+pub use prove::{
-+    EncodedPglPiecewiseProof, EncodedPglProof, PglPackages, PglPiecewiseProof, PglProof,
-+    PglTransactionProver, WasmProfile,
-+};
++pub use prove::{EncodedPglProof, PglPackages, PglProof, PglTransactionProver, WasmProfile};
  pub use prove::{
      EncodedTransactionProof, ProofPhaseTimings, ProofSizes, ProofTimings, TransactionProof,
      TransactionProver, WasmInstanceProof, WasmProofTimings,
 diff --git a/starstream-proving-runtime/src/prove.rs b/starstream-proving-runtime/src/prove.rs
-index 41f2b8d..52e1664 100644
+index 41f2b8d..c1a99d5 100644
 --- a/starstream-proving-runtime/src/prove.rs
 +++ b/starstream-proving-runtime/src/prove.rs
-@@ -5,6 +5,13 @@
+@@ -5,6 +5,10 @@
 
  mod wire;
  pub use wire::EncodedTransactionProof;
 +#[cfg(feature = "pgl-proving")]
 +mod pgl;
 +#[cfg(feature = "pgl-proving")]
-+pub use pgl::{
-+    EncodedPglPiecewiseProof, EncodedPglProof, PglPackages, PglPiecewiseProof, PglProof,
-+    PglTransactionProver, WasmProfile,
-+};
++pub use pgl::{EncodedPglProof, PglPackages, PglProof, PglTransactionProver, WasmProfile};
 
  use std::collections::{BTreeMap, VecDeque};
  use std::sync::Arc;
-@@ -110,6 +117,18 @@ impl ProofSizes {
+@@ -110,6 +114,18 @@ impl ProofSizes {
  }
 
  impl TransactionProof {
@@ -2799,7 +2415,7 @@ index 41f2b8d..52e1664 100644
      /// Round-trip compressed proofs through bytes and report their sizes.
      ///
      /// Programs, Wasm states, coroutine metadata, and the method dictionary
-@@ -182,6 +201,8 @@ impl ProofPhaseTimings {
+@@ -182,6 +198,8 @@ impl ProofPhaseTimings {
 
  struct WasmInput {
      index: u32,
@@ -2808,14 +2424,15 @@ index 41f2b8d..52e1664 100644
      size: WasmSize,
      program: nebula::Program,
      initial: WasmStepState,
-@@ -190,10 +211,32 @@ struct WasmInput {
+@@ -190,10 +208,32 @@ struct WasmInput {
  }
 
  impl WasmInput {
 -    fn from_capture(
 +    fn from_capture<'a>(
-+        index: u32,
-+        captured: &WasmtimeTraceState,
+         index: u32,
+         captured: &WasmtimeTraceState,
+-        circuits: &BTreeMap<WasmSize, Arc<WasmCircuit>>,
 +        cached_application: impl FnOnce(WasmSize) -> Option<&'a WasmApplication>,
 +    ) -> wasmtime::Result<Self> {
 +        Self::from_capture_with(
@@ -2832,9 +2449,8 @@ index 41f2b8d..52e1664 100644
 +    }
 +
 +    fn from_capture_with(
-         index: u32,
-         captured: &WasmtimeTraceState,
--        circuits: &BTreeMap<WasmSize, Arc<WasmCircuit>>,
++        index: u32,
++        captured: &WasmtimeTraceState,
 +        make_program: impl FnOnce(
 +            WasmSize,
 +            &neo_wasm::WasmMemoryPreload,
@@ -2843,7 +2459,7 @@ index 41f2b8d..52e1664 100644
      ) -> wasmtime::Result<Self> {
          let artifacts = captured.artifacts();
          let trace = neo_wasm::traces_from_wasmtime_steps_with_host_events(
-@@ -242,14 +285,13 @@ impl WasmInput {
+@@ -242,14 +282,13 @@ impl WasmInput {
              "instance {index} does not start at its entry function"
          );
 
@@ -2862,7 +2478,7 @@ index 41f2b8d..52e1664 100644
              size,
              program,
              initial,
-@@ -412,8 +454,10 @@ impl TransactionProver {
+@@ -412,8 +451,10 @@ impl TransactionProver {
              .interleaving
              .as_ref()
              .filter(|_| {
@@ -2875,7 +2491,7 @@ index 41f2b8d..52e1664 100644
                      && rayon::current_thread_index().is_none()
              })
              .cloned();
-@@ -433,16 +477,18 @@ impl TransactionProver {
+@@ -433,16 +474,18 @@ impl TransactionProver {
              }
              let context = cached.as_ref().filter(|_| tail && all_reused);
              let started = Instant::now();
@@ -2904,7 +2520,7 @@ index 41f2b8d..52e1664 100644
              let pools = pools.as_ref();
              scope(|workers| -> wasmtime::Result<()> {
                  let mut early = context.map(|context| {
-@@ -466,7 +512,11 @@ impl TransactionProver {
+@@ -466,7 +509,11 @@ impl TransactionProver {
                          .by_ref()
                          .take(count)
                          .try_for_each(|((index, captured), coroutine)| {
@@ -2919,10 +2535,10 @@ index 41f2b8d..52e1664 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..128f211
+index 0000000..7eee06f
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1286 @@
+@@ -0,0 +1,949 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -2931,8 +2547,8 @@ index 0000000..128f211
 +use nightstream::application::Affine;
 +use nightstream::nebula::live as capture;
 +use pgl_starstream::live::{
-+    CreateContext, CreateVerifier, LiveProof, PiecewiseProof, ProveTimings, RunClaim, RunStart,
-+    SetupTimings, VerifyTimings, WasmPackage,
++    CreateContext, CreateVerifier, LiveProof, ProveTimings, RunClaim, RunStart, SetupTimings,
++    VerifyTimings,
 +};
 +use pgl_starstream::{
 +    Coroutine, Form, Fq, MemoryGeometry, MemoryPlan, OpSlot, R1csRow, Run, Statement,
@@ -2968,7 +2584,7 @@ index 0000000..128f211
 +    Small,
 +    Medium,
 +    Large,
-+    /// Specialize the joint circuit to the capture, falling back to a fitting named size.
++    /// Specialize the joint circuit to a public capture. Reject shapes outside the supported envelope.
 +    Automatic,
 +}
 +
@@ -2986,8 +2602,6 @@ index 0000000..128f211
 +
 +pub struct PglPackages {
 +    pub fprime: PathBuf,
-+    pub wasm: BTreeMap<WasmSize, PathBuf>,
-+    pub interleaving: PathBuf,
 +}
 +
 +pub struct PglTransactionProver {
@@ -2995,7 +2609,6 @@ index 0000000..128f211
 +    commitment_key_budget: usize,
 +    applications: BTreeMap<WasmSize, WasmApplication>,
 +    wasm_profile: WasmProfile,
-+    automatic: Option<automatic::Packages>,
 +    active: Option<automatic::Application>,
 +    verifying_application: Option<automatic::Application>,
 +    interleaving: LiveInterleaving,
@@ -3022,82 +2635,6 @@ index 0000000..128f211
 +    pub setup_wall: Duration,
 +    /// The joint proof path, including its live preparation and cold setup.
 +    pub joint_wall: Duration,
-+}
-+
-+/// Experimental proof that keeps the logical run claim and links two one-step pieces.
-+#[derive(Clone)]
-+pub struct PglPiecewiseProof {
-+    proof: PglProof,
-+    midpoints: Vec<[Fq; 4]>,
-+}
-+
-+#[derive(Encode, Decode)]
-+pub struct EncodedPglPiecewiseProof {
-+    #[n(0)]
-+    version: u8,
-+    #[n(1)]
-+    proof: EncodedPglProof,
-+    #[n(2)]
-+    midpoints: Vec<[u64; 4]>,
-+}
-+
-+impl PglPiecewiseProof {
-+    pub fn encode_proof(&self) -> EncodedPglPiecewiseProof {
-+        EncodedPglPiecewiseProof {
-+            version: PiecewiseProof::VERSION,
-+            proof: self.proof.encode_proof(),
-+            midpoints: self.midpoints.iter().map(|m| m.map(Fq::get)).collect(),
-+        }
-+    }
-+    pub fn logical(&self) -> &PglProof {
-+        &self.proof
-+    }
-+}
-+
-+impl EncodedPglPiecewiseProof {
-+    pub fn circuit_sizes(&self) -> wasmtime::Result<Vec<WasmSize>> {
-+        self.validate_shape()?;
-+        self.proof.circuit_sizes()
-+    }
-+    fn validate_shape(&self) -> wasmtime::Result<()> {
-+        ensure!(
-+            self.version == PiecewiseProof::VERSION,
-+            "unknown piecewise PGL proof version"
-+        );
-+        ensure!(
-+            self.proof.standalone.is_empty(),
-+            "piecewise proof cannot contain standalone proofs"
-+        );
-+        ensure!(
-+            self.midpoints.len() == 2
-+                && self.proof.headers.len() == 2
-+                && self.proof.runs.len() == 3,
-+            "expected two WASM runs and one interleaving run"
-+        );
-+        ensure!(
-+            self.proof.runs.iter().map(|r| r.steps).eq([2, 2, 1]),
-+            "invalid linked create run lengths"
-+        );
-+        Ok(())
-+    }
-+    pub fn decode_proof(self) -> wasmtime::Result<PglPiecewiseProof> {
-+        self.validate_shape()?;
-+        let midpoints = self
-+            .midpoints
-+            .into_iter()
-+            .map(|m| {
-+                m.into_iter()
-+                    .map(|w| Fq::from_canonical(w).context("noncanonical PGL midpoint"))
-+                    .collect::<wasmtime::Result<Vec<_>>>()?
-+                    .try_into()
-+                    .map_err(|_| wasmtime::format_err!("invalid midpoint width"))
-+            })
-+            .collect::<wasmtime::Result<_>>()?;
-+        Ok(PglPiecewiseProof {
-+            proof: self.proof.decode_proof()?,
-+            midpoints,
-+        })
-+    }
 +}
 +
 +#[derive(Clone, Encode, Decode)]
@@ -3134,15 +2671,9 @@ index 0000000..128f211
 +    #[n(0)]
 +    steps: u32,
 +    #[n(1)]
-+    z0: [u64; 4],
-+    #[n(2)]
-+    zn: [u64; 4],
-+    #[n(3)]
 +    final_state: Vec<u64>,
-+    #[n(4)]
-+    final_ts: u64,
-+    #[n(5)]
-+    final_root: [u64; 4],
++    #[n(2)]
++    final_ram: Vec<u32>,
 +}
 +
 +impl PglProof {
@@ -3201,11 +2732,8 @@ index 0000000..128f211
 +    fn from(run: &RunClaim) -> Self {
 +        Self {
 +            steps: run.steps,
-+            z0: run.z0.map(Fq::get),
-+            zn: run.zn.map(Fq::get),
 +            final_state: run.final_state.iter().copied().map(Fq::get).collect(),
-+            final_ts: run.final_ts.get(),
-+            final_root: run.final_root.map(Fq::get),
++            final_ram: run.final_ram.clone(),
 +        }
 +    }
 +}
@@ -3242,12 +2770,8 @@ index 0000000..128f211
 +            .map(|run| {
 +                Ok(RunClaim {
 +                    steps: run.steps,
-+                    z0: words(run.z0.to_vec())?.try_into().unwrap(),
-+                    zn: words(run.zn.to_vec())?.try_into().unwrap(),
 +                    final_state: words(run.final_state)?,
-+                    final_ts: Fq::from_canonical(run.final_ts)
-+                        .context("noncanonical PGL final timestamp")?,
-+                    final_root: words(run.final_root.to_vec())?.try_into().unwrap(),
++                    final_ram: run.final_ram,
 +                })
 +            })
 +            .collect::<wasmtime::Result<_>>()?;
@@ -3280,17 +2804,11 @@ index 0000000..128f211
 +        packages: PglPackages,
 +        commitment_key_budget: usize,
 +    ) -> wasmtime::Result<Self> {
-+        let applications = packages
-+            .wasm
-+            .keys()
-+            .map(|&size| Ok((size, size.application()?)))
-+            .collect::<wasmtime::Result<_>>()?;
 +        Ok(Self {
 +            packages,
 +            commitment_key_budget,
-+            applications,
++            applications: BTreeMap::new(),
 +            wasm_profile: WasmProfile::default(),
-+            automatic: None,
 +            active: None,
 +            verifying_application: None,
 +            interleaving: LiveInterleaving::new(ProofConfig::for_limits(
@@ -3303,55 +2821,8 @@ index 0000000..128f211
 +    }
 +
 +    /// Select the profile for subsequent proofs. A named profile must fit every run.
-+    /// Automatic requires a configured package cache and emitter. Piecewise proofs use
-+    /// fitting named circuits when the selected profile is Automatic.
-+    pub fn set_wasm_profile(&mut self, profile: WasmProfile) -> wasmtime::Result<()> {
-+        ensure!(
-+            profile != WasmProfile::Automatic || self.automatic.is_some(),
-+            "configure the WASM package cache and emitter before selecting Automatic"
-+        );
++    pub fn set_wasm_profile(&mut self, profile: WasmProfile) {
 +        self.wasm_profile = profile;
-+        Ok(())
-+    }
-+
-+    /// Set the package locations used by the prover and verifier. The cache and
-+    /// Lean package emitter must both be controlled by the operator. A new shape requires
-+    /// circuit setup. A verifier with an empty cache can run the emitter in temporary storage
-+    /// before the final proof check. Call `require_installed_verifier_packages` to disable this.
-+    pub fn configure_wasm_packages(&mut self, cache: PathBuf, emitter: PathBuf) {
-+        self.automatic = Some(automatic::Packages {
-+            cache,
-+            emitter,
-+            installed_only: false,
-+            fixed: BTreeMap::new(),
-+        });
-+        self.active = None;
-+        self.verifying_application = None;
-+        self.prover = None;
-+        self.verifier = None;
-+    }
-+
-+    /// Configure the WASM packages and select the Automatic profile.
-+    pub fn enable_automatic(&mut self, cache: PathBuf, emitter: PathBuf) {
-+        self.configure_wasm_packages(cache, emitter);
-+        self.wasm_profile = WasmProfile::Automatic;
-+    }
-+
-+    /// Reject verifier package cache misses, including named fallback profiles. Provers may
-+    /// continue to populate the configured cache from locally captured executions.
-+    pub fn require_installed_verifier_packages(&mut self) -> wasmtime::Result<()> {
-+        let config = self
-+            .automatic
-+            .as_mut()
-+            .context("automatic circuits are disabled")?;
-+        config.installed_only = true;
-+        config
-+            .fixed
-+            .retain(|_, pkg| matches!(pkg, automatic::PackageDirectory::Installed(_)));
-+        self.active = None;
-+        self.verifying_application = None;
-+        self.verifier = None;
-+        Ok(())
 +    }
 +
 +    fn application(&self, profile: CircuitProfile) -> wasmtime::Result<&WasmApplication> {
@@ -3370,78 +2841,13 @@ index 0000000..128f211
 +    }
 +
 +    fn activate(&mut self, shape: Shape, g: &nebula::Geometry) -> wasmtime::Result<()> {
-+        ensure!(
-+            self.automatic.is_some(),
-+            "automatic WASM circuits are disabled"
-+        );
 +        if self
 +            .active
 +            .as_ref()
 +            .is_none_or(|active| active.shape != shape)
 +        {
 +            let app = shape.application(g)?;
-+            self.active = Some(automatic::Application {
-+                shape,
-+                app,
-+                package: None,
-+            });
-+        }
-+        Ok(())
-+    }
-+
-+    fn ensure_fixed_package(&mut self, size: WasmSize, prover: bool) -> wasmtime::Result<()> {
-+        if self.packages.wasm.contains_key(&size) {
-+            return Ok(());
-+        }
-+        let config = self
-+            .automatic
-+            .as_mut()
-+            .context("missing fixed WASM memory package")?;
-+        if let Some(package) = config.fixed.get_mut(&size) {
-+            if prover {
-+                package.publish()?;
-+            }
-+            return Ok(());
-+        }
-+        let app = match self.applications.entry(size) {
-+            std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
-+            std::collections::btree_map::Entry::Vacant(entry) => entry.insert(size.application()?),
-+        };
-+        let name = fixed_name(size);
-+        let width = nebula::Application::width(app).to_string();
-+        let key = format!("run-v1-{name}-w{width}");
-+        let command = |kind: &str| vec![kind.to_owned(), name.to_owned(), width.clone()];
-+        let commands = [
-+            (command("step"), vec!["1".to_owned()]),
-+            (command("close"), vec![]),
-+        ];
-+        let package = config.emit(&key, &commands, prover)?;
-+        config.fixed.insert(size, package);
-+        Ok(())
-+    }
-+
-+    fn prepare_package(&mut self, prover: bool) -> wasmtime::Result<()> {
-+        let active = self
-+            .active
-+            .as_mut()
-+            .context("missing automatic WASM application")?;
-+        if let Some(package) = &mut active.package {
-+            if prover {
-+                package.publish()?;
-+            }
-+        } else {
-+            let g = active.shape.geometry()?;
-+            active.package = Some(
-+                self.automatic
-+                    .as_ref()
-+                    .context("automatic circuits disabled")?
-+                    .directory(
-+                        active.shape,
-+                        &g,
-+                        nebula::Application::width(&active.app),
-+                        prover,
-+                    )?,
-+            );
++            self.active = Some(automatic::Application { shape, app });
 +        }
 +        Ok(())
 +    }
@@ -3452,32 +2858,14 @@ index 0000000..128f211
 +            .map_or(0, |cache| cache.prepared_key_bytes)
 +    }
 +
-+    /// Prove the captured transaction using the configured WASM profile.
++    /// Prove a public transaction. Trace preparation is data dependent, and the proof
++    /// includes each run's terminal RAM image.
 +    pub fn prove(
 +        &mut self,
 +        registry: &neo_wasm::WasmtimeTraceRegistry,
 +        execution: &CapturedExecution,
 +        standalone: bool,
 +    ) -> wasmtime::Result<PglProof> {
-+        Ok(self.prove_inner(registry, execution, standalone, false)?.0)
-+    }
-+
-+    pub fn prove_pieces(
-+        &mut self,
-+        registry: &neo_wasm::WasmtimeTraceRegistry,
-+        execution: &CapturedExecution,
-+    ) -> wasmtime::Result<PglPiecewiseProof> {
-+        let (proof, midpoints) = self.prove_inner(registry, execution, false, true)?;
-+        Ok(PglPiecewiseProof { proof, midpoints })
-+    }
-+
-+    fn prove_inner(
-+        &mut self,
-+        registry: &neo_wasm::WasmtimeTraceRegistry,
-+        execution: &CapturedExecution,
-+        standalone: bool,
-+        pieces: bool,
-+    ) -> wasmtime::Result<(PglProof, Vec<[Fq; 4]>)> {
 +        let started = Instant::now();
 +        let transaction = &execution.transaction;
 +        let coroutines = coroutine_ids(execution)?;
@@ -3493,7 +2881,7 @@ index 0000000..128f211
 +        let mut widths = automatic::Widths::default();
 +        let mut sizing = Duration::ZERO;
 +        let profile = self.wasm_profile;
-+        let choose_automatic = profile == WasmProfile::Automatic && !pieces;
++        let choose_automatic = profile == WasmProfile::Automatic;
 +        let mut inputs = instances
 +            .into_iter()
 +            .zip(coroutines)
@@ -3540,7 +2928,8 @@ index 0000000..128f211
 +                        .unwrap_or(0),
 +                )
 +            })
-+            .flatten();
++            .map(|shape| shape.context("unsupported automatic WASM geometry"))
++            .transpose()?;
 +        sizing += selection.elapsed();
 +        if let Some(shape) = automatic {
 +            for (input, _) in &mut inputs {
@@ -3557,11 +2946,6 @@ index 0000000..128f211
 +                }
 +            }
 +            self.activate(shape, &shape.geometry()?)?;
-+            self.prepare_package(true)?;
-+        } else {
-+            for (input, _) in &inputs {
-+                self.ensure_fixed_package(input.size, true)?;
-+            }
 +        }
 +        let profile =
 +            |size| automatic.map_or(CircuitProfile::Fixed(size), CircuitProfile::Automatic);
@@ -3584,8 +2968,7 @@ index 0000000..128f211
 +            let (mut wasm, mut interleaving) = self.templates(&sizes)?;
 +            let circuits = pgl_starstream::live::CreateCircuits::load(
 +                &self.packages.fprime,
-+                &self.wasm_packages(&wasm),
-+                &self.packages.interleaving,
++                &wasm.values().collect::<Vec<_>>(),
 +                &interleaving,
 +            )
 +            .map_err(pgl_error)?;
@@ -3643,7 +3026,7 @@ index 0000000..128f211
 +                header,
 +                (
 +                    Coroutine::from_packed(packed),
-+                    whole_run(
++                    public_run(
 +                        &wasm_templates[&profile],
 +                        &profile.geometry()?,
 +                        program,
@@ -3660,7 +3043,7 @@ index 0000000..128f211
 +        let prepare_interleaving = || -> wasmtime::Result<_> {
 +            let (program, steps, statement) =
 +                interleaving_app.prepare(&transaction.trace, &transaction.statement, &roots)?;
-+            whole_run(
++            public_run(
 +                il_template,
 +                &interleaving_app.geometry(),
 +                &program,
@@ -3689,72 +3072,31 @@ index 0000000..128f211
 +            };
 +        let (headers, wasm): (Vec<_>, Vec<_>) = wasm.into_iter().unzip();
 +        prepare += prepare_start.elapsed();
-+        let (proof, midpoints) = if pieces {
-+            let p = context
-+                .context
-+                .prove_pieces(&wasm, &interleaving)
-+                .map_err(pgl_error)?;
-+            (
-+                LiveProof {
-+                    joint: p.joint,
-+                    runs: p.runs,
-+                    standalone: Vec::new(),
-+                    timings: p.timings,
-+                },
-+                p.midpoints,
-+            )
-+        } else {
-+            (
-+                context
-+                    .context
-+                    .prove(&wasm, &interleaving, standalone)
-+                    .map_err(pgl_error)?,
-+                Vec::new(),
-+            )
-+        };
++        let proof = context
++            .context
++            .prove_public(&wasm, &interleaving, standalone)
++            .map_err(pgl_error)?;
 +        let joint_wall = started.elapsed() - proof.timings.standalone.iter().sum::<Duration>();
 +        ensure!(
 +            wasm_roots(&headers, &proof.runs)? == roots,
 +            "PGL proof roots differ from the captured execution"
 +        );
-+        Ok((
-+            PglProof {
-+                proof,
-+                headers,
-+                automatic,
-+                sizing,
-+                methods,
-+                prepare,
-+                setup,
-+                setup_wall,
-+                joint_wall,
-+            },
-+            midpoints,
-+        ))
++        Ok(PglProof {
++            proof,
++            headers,
++            automatic,
++            sizing,
++            methods,
++            prepare,
++            setup,
++            setup_wall,
++            joint_wall,
++        })
 +    }
 +
 +    pub fn verify(
 +        &mut self,
 +        proof: &PglProof,
-+        expected: &PreparedVerification,
-+        statement: &TransactionStatement,
-+    ) -> wasmtime::Result<VerifyTimings> {
-+        self.verify_inner(proof, None, expected, statement)
-+    }
-+
-+    pub fn verify_pieces(
-+        &mut self,
-+        proof: &PglPiecewiseProof,
-+        expected: &PreparedVerification,
-+        statement: &TransactionStatement,
-+    ) -> wasmtime::Result<VerifyTimings> {
-+        self.verify_inner(&proof.proof, Some(&proof.midpoints), expected, statement)
-+    }
-+
-+    fn verify_inner(
-+        &mut self,
-+        proof: &PglProof,
-+        midpoints: Option<&[[Fq; 4]]>,
 +        expected: &PreparedVerification,
 +        statement: &TransactionStatement,
 +    ) -> wasmtime::Result<VerifyTimings> {
@@ -3766,17 +3108,16 @@ index 0000000..128f211
 +            })
 +        {
 +            std::mem::swap(&mut self.active, &mut self.verifying_application);
-+            let result = self.verify_with_application(proof, midpoints, expected, statement);
++            let result = self.verify_with_application(proof, expected, statement);
 +            std::mem::swap(&mut self.active, &mut self.verifying_application);
 +            return result;
 +        }
-+        self.verify_with_application(proof, midpoints, expected, statement)
++        self.verify_with_application(proof, expected, statement)
 +    }
 +
 +    fn verify_with_application(
 +        &mut self,
 +        proof: &PglProof,
-+        midpoints: Option<&[[Fq; 4]]>,
 +        expected: &PreparedVerification,
 +        statement: &TransactionStatement,
 +    ) -> wasmtime::Result<VerifyTimings> {
@@ -3847,11 +3188,13 @@ index 0000000..128f211
 +            self.interleaving.initial_words(),
 +        )?;
 +        let statement = pgl_statement(statement);
-+        if proof.automatic.is_some() {
-+            self.prepare_package(false)?;
-+        } else {
++        if proof.automatic.is_none() {
 +            for &size in &sizes {
-+                self.ensure_fixed_package(size, false)?;
++                if let std::collections::btree_map::Entry::Vacant(entry) =
++                    self.applications.entry(size)
++                {
++                    entry.insert(size.application()?);
++                }
 +            }
 +        }
 +        let sizes = sizes
@@ -3877,8 +3220,7 @@ index 0000000..128f211
 +                let (wasm, interleaving) = self.templates(&sizes)?;
 +                let verifier = CreateVerifier::load_sizes(
 +                    &self.packages.fprime,
-+                    &self.wasm_packages(&wasm),
-+                    &self.packages.interleaving,
++                    &wasm.values().collect::<Vec<_>>(),
 +                    &interleaving,
 +                )
 +                .map_err(pgl_error)?;
@@ -3886,26 +3228,9 @@ index 0000000..128f211
 +            }
 +            &self.verifier.as_ref().expect("initialized above").1
 +        };
-+        if let Some(midpoints) = midpoints {
-+            let start = Instant::now();
-+            let p = PiecewiseProof {
-+                joint: proof.proof.joint.clone(),
-+                runs: proof.proof.runs.clone(),
-+                midpoints: midpoints.to_vec(),
-+                timings: ProveTimings::default(),
-+            };
-+            verifier
-+                .verify_pieces(&statement, &wasm, &interleaving, &p)
-+                .map_err(pgl_error)?;
-+            Ok(VerifyTimings {
-+                joint: start.elapsed(),
-+                standalone: Vec::new(),
-+            })
-+        } else {
-+            verifier
-+                .verify(&statement, &wasm, &interleaving, &proof.proof)
-+                .map_err(pgl_error)
-+        }
++        verifier
++            .verify(&statement, &wasm, &interleaving, &proof.proof)
++            .map_err(pgl_error)
 +    }
 +
 +    fn templates(
@@ -3928,42 +3253,6 @@ index 0000000..128f211
 +            template(&self.interleaving.geometry(), self.interleaving.circuit()?)?,
 +        ))
 +    }
-+
-+    fn wasm_packages<'a>(
-+        &'a self,
-+        templates: &'a BTreeMap<CircuitProfile, Run>,
-+    ) -> Vec<WasmPackage<'a>> {
-+        templates
-+            .iter()
-+            .map(|(&profile, template)| {
-+                let (name, dir) = match profile {
-+                    CircuitProfile::Fixed(size) => {
-+                        let dir = self
-+                            .packages
-+                            .wasm
-+                            .get(&size)
-+                            .map(|p| p.as_path())
-+                            .or_else(|| self.automatic.as_ref()?.fixed.get(&size).map(|p| p.path()))
-+                            .expect("prepared fixed package");
-+                        (fixed_name(size), dir)
-+                    }
-+                    CircuitProfile::Automatic(_) => (
-+                        "automatic",
-+                        self.active
-+                            .as_ref()
-+                            .and_then(|app| app.package.as_ref())
-+                            .expect("prepared automatic package")
-+                            .path(),
-+                    ),
-+                };
-+                WasmPackage {
-+                    name,
-+                    dir,
-+                    template,
-+                }
-+            })
-+            .collect()
-+    }
 +}
 +
 +impl WasmHeader {
@@ -3975,15 +3264,6 @@ index 0000000..128f211
 +            3 => Ok(WasmSize::Large),
 +            _ => bail!("unknown PGL Wasm profile {}", self.profile),
 +        }
-+    }
-+}
-+
-+fn fixed_name(size: WasmSize) -> &'static str {
-+    match size {
-+        WasmSize::Micro => "micro",
-+        WasmSize::Small => "small",
-+        WasmSize::Medium => "medium",
-+        WasmSize::Large => "large",
 +    }
 +}
 +
@@ -4093,8 +3373,7 @@ index 0000000..128f211
 +    })
 +}
 +
-+/// The captured steps of one run, in order, as one PGL whole run (DR-037).
-+fn whole_run(
++fn public_run(
 +    template: &Run,
 +    g: &nebula::Geometry,
 +    program: &nebula::Program,
@@ -4211,10 +3490,10 @@ index 0000000..128f211
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/automatic.rs b/starstream-proving-runtime/src/prove/pgl/automatic.rs
 new file mode 100644
-index 0000000..cc0a732
+index 0000000..31de11b
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/automatic.rs
-@@ -0,0 +1,472 @@
+@@ -0,0 +1,250 @@
 +use super::*;
 +use neo_wasm::nebula::WasmLimits;
 +use std::num::NonZeroUsize;
@@ -4373,7 +3652,7 @@ index 0000000..cc0a732
 +        let [r, mu] = used.map(|cells| cells.next_power_of_two().ilog2() as usize);
 +        ensure!(
 +            r <= cap.r && mu <= cap.mu,
-+            "automatic memory exceeds the supported single-step package envelope"
++            "automatic memory exceeds the supported geometry"
 +        );
 +        let g = nebula::Geometry::new(
 +            r,
@@ -4413,137 +3692,9 @@ index 0000000..cc0a732
 +    }
 +}
 +
-+pub(super) struct Packages {
-+    pub cache: PathBuf,
-+    pub emitter: PathBuf,
-+    pub installed_only: bool,
-+    pub fixed: BTreeMap<WasmSize, PackageDirectory>,
-+}
-+
-+pub(super) enum PackageDirectory {
-+    Installed(PathBuf),
-+    Temporary {
-+        staging: tempfile::TempDir,
-+        destination: PathBuf,
-+    },
-+}
-+
-+impl PackageDirectory {
-+    pub fn path(&self) -> &std::path::Path {
-+        match self {
-+            Self::Installed(p) => p.as_path(),
-+            Self::Temporary { staging, .. } => staging.path(),
-+        }
-+    }
-+    pub fn publish(&mut self) -> wasmtime::Result<()> {
-+        let Self::Temporary {
-+            staging,
-+            destination,
-+        } = self
-+        else {
-+            return Ok(());
-+        };
-+        let parent = destination
-+            .parent()
-+            .context("package cache has no parent")?;
-+        std::fs::create_dir_all(parent)?;
-+        match std::fs::rename(staging.path(), &*destination) {
-+            Ok(()) => (),
-+            Err(_) if destination.is_dir() => (),
-+            Err(error) if error.kind() == std::io::ErrorKind::CrossesDevices => {
-+                let local = tempfile::tempdir_in(parent)?;
-+                for entry in std::fs::read_dir(staging.path())? {
-+                    let entry = entry?;
-+                    std::fs::copy(entry.path(), local.path().join(entry.file_name()))?;
-+                }
-+                if let Err(error) = std::fs::rename(local.path(), &*destination) {
-+                    if !destination.is_dir() {
-+                        return Err(error.into());
-+                    }
-+                }
-+            }
-+            Err(error) => return Err(error.into()),
-+        }
-+        *self = Self::Installed(destination.clone());
-+        Ok(())
-+    }
-+}
-+
-+impl Packages {
-+    pub fn directory(
-+        &self,
-+        shape: Shape,
-+        g: &nebula::Geometry,
-+        width: usize,
-+        generate: bool,
-+    ) -> wasmtime::Result<PackageDirectory> {
-+        let parameters = [g.r, g.mu, usize::from(shape.rows), g.n, g.s_max];
-+        self.emit(
-+            &format!(
-+                "run-v1-w{width}-r{}-m{}-rows{}-s{}",
-+                g.r, g.mu, shape.rows, g.s_max
-+            ),
-+            &[(
-+                vec!["automatic".to_owned(), width.to_string()],
-+                parameters.map(|p| p.to_string()).to_vec(),
-+            )],
-+            generate,
-+        )
-+    }
-+
-+    /// Run `pgl-memory-run` once a command, each command's arguments around the package
-+    /// directory, as `step NAME WIDTH DIR STEPS`, `close NAME WIDTH DIR` or
-+    /// `automatic WIDTH DIR R MU ROWS N S_MAX`.
-+    pub fn emit(
-+        &self,
-+        key: &str,
-+        commands: &[(Vec<String>, Vec<String>)],
-+        persist: bool,
-+    ) -> wasmtime::Result<PackageDirectory> {
-+        let dir = self.cache.join(key);
-+        if dir.is_dir() {
-+            return Ok(PackageDirectory::Installed(dir));
-+        }
-+        ensure!(
-+            persist || !self.installed_only,
-+            "missing installed automatic memory package at {}",
-+            dir.display()
-+        );
-+        let staging = if persist {
-+            std::fs::create_dir_all(&self.cache)?;
-+            tempfile::tempdir_in(&self.cache)?
-+        } else {
-+            tempfile::tempdir()?
-+        };
-+        for (before, after) in commands {
-+            let status = std::process::Command::new(&self.emitter)
-+                .args(before)
-+                .arg(staging.path())
-+                .args(after)
-+                .status()
-+                .with_context(|| {
-+                    format!(
-+                        "running trusted memory package emitter {}",
-+                        self.emitter.display()
-+                    )
-+                })?;
-+            ensure!(status.success(), "memory package emitter failed: {status}");
-+        }
-+        let mut package = PackageDirectory::Temporary {
-+            staging,
-+            destination: dir,
-+        };
-+        if persist {
-+            package.publish()?;
-+        }
-+        Ok(package)
-+    }
-+}
-+
 +pub(super) struct Application {
 +    pub shape: Shape,
 +    pub app: WasmApplication,
-+    pub package: Option<PackageDirectory>,
 +}
 +
 +#[cfg(test)]
@@ -4570,7 +3721,7 @@ index 0000000..cc0a732
 +    }
 +
 +    #[test]
-+    fn rejects_unbounded_dimensions_before_emission() {
++    fn rejects_unbounded_dimensions_before_setup() {
 +        let shape = Shape {
 +            widths: [255; 11],
 +            rows: 1,
@@ -4591,100 +3742,6 @@ index 0000000..cc0a732
 +        assert!(shape.geometry().is_err());
 +        assert!(Shape::select(Widths::default(), 0).is_none());
 +        assert!(Shape::select(Widths::from_limits(WasmSize::Large.limits()), 1).is_none());
-+    }
-+    #[test]
-+    fn verifier_reuses_installed_geometry_and_rejects_a_different_shape_on_miss() {
-+        let root = tempfile::tempdir().unwrap();
-+        let config = Packages {
-+            cache: root.path().to_owned(),
-+            emitter: root.path().join("absent"),
-+            installed_only: true,
-+            fixed: BTreeMap::new(),
-+        };
-+        let one = Shape::select(Widths::default(), 1).unwrap();
-+        let two = Shape::select(Widths::default(), 2).unwrap();
-+        let g = one.geometry().unwrap();
-+        let directory = root
-+            .path()
-+            .join(format!("run-v1-w47-r{}-m{}-rows1-s1", g.r, g.mu));
-+        std::fs::create_dir(&directory).unwrap();
-+        assert_eq!(
-+            config.directory(one, &g, 47, false).unwrap().path(),
-+            directory
-+        );
-+        let error = config
-+            .directory(two, &two.geometry().unwrap(), 47, false)
-+            .err()
-+            .unwrap();
-+        assert!(
-+            error
-+                .to_string()
-+                .contains("missing installed automatic memory package")
-+        );
-+        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 1);
-+    }
-+    #[test]
-+    fn prover_installs_a_verifier_package_without_rerunning_the_emitter() {
-+        let cache = tempfile::tempdir().unwrap();
-+        let staging = tempfile::tempdir().unwrap();
-+        std::fs::write(staging.path().join("ccs.bin"), b"verified package").unwrap();
-+        let destination = cache.path().join("packages").join("run-v1-small-w47");
-+        let mut package = PackageDirectory::Temporary {
-+            staging,
-+            destination: destination.clone(),
-+        };
-+        assert!(!destination.exists());
-+        package.publish().unwrap();
-+        package.publish().unwrap();
-+        assert_eq!(package.path(), destination);
-+        drop(package);
-+        assert_eq!(
-+            std::fs::read(destination.join("ccs.bin")).unwrap(),
-+            b"verified package"
-+        );
-+    }
-+    #[test]
-+    fn changing_cache_drops_generated_fallbacks_and_retains_operator_packages() {
-+        let root = tempfile::tempdir().unwrap();
-+        let pinned = root.path().join("pinned");
-+        let mut runtime = PglTransactionProver::new(PglPackages {
-+            fprime: root.path().join("lane"),
-+            wasm: BTreeMap::from([(WasmSize::Micro, pinned.clone())]),
-+            interleaving: root.path().join("interleaving"),
-+        })
-+        .unwrap();
-+        let emitter = root.path().join("absent");
-+        runtime.set_wasm_profile(WasmProfile::Small).unwrap();
-+        assert!(runtime.set_wasm_profile(WasmProfile::Automatic).is_err());
-+        assert_eq!(runtime.wasm_profile, WasmProfile::Small);
-+        runtime.configure_wasm_packages(root.path().join("first"), emitter.clone());
-+        assert_eq!(runtime.wasm_profile, WasmProfile::Small);
-+        runtime.set_wasm_profile(WasmProfile::Automatic).unwrap();
-+        let temporary = tempfile::tempdir().unwrap();
-+        let scratch = temporary.path().to_owned();
-+        runtime.automatic.as_mut().unwrap().fixed.insert(
-+            WasmSize::Small,
-+            PackageDirectory::Temporary {
-+                staging: temporary,
-+                destination: root.path().join("first").join("run-v1-small-w47"),
-+            },
-+        );
-+        runtime
-+            .ensure_fixed_package(WasmSize::Small, false)
-+            .unwrap();
-+        assert!(!root.path().join("first").exists());
-+        runtime.enable_automatic(root.path().join("second"), emitter);
-+        assert!(!scratch.exists());
-+        runtime.require_installed_verifier_packages().unwrap();
-+        assert!(
-+            runtime
-+                .ensure_fixed_package(WasmSize::Small, false)
-+                .is_err()
-+        );
-+        runtime
-+            .ensure_fixed_package(WasmSize::Micro, false)
-+            .unwrap();
-+        assert_eq!(runtime.packages.wasm[&WasmSize::Micro], pinned);
 +    }
 +}
 diff --git a/starstream-proving-runtime/src/verification.rs b/starstream-proving-runtime/src/verification.rs

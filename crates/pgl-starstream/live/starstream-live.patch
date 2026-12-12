@@ -1656,10 +1656,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..5a2e7de
+index 0000000..2cccfb0
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,706 @@
+@@ -0,0 +1,708 @@
 +use super::*;
 +
 +use std::collections::BTreeMap;
@@ -2216,6 +2216,8 @@ index 0000000..5a2e7de
 +    if automatic {
 +        let rows = cbor_item(wire, &[4, 5, 1])?;
 +        cases.push((rows, minicbor::to_vec(0u16)?));
++        let steps = cbor_item(wire, &[4, 5, 2])?;
++        cases.push((steps, minicbor::to_vec(2u8)?));
 +    }
 +    let count = cases.len();
 +    for (range, replacement) in cases {
@@ -2555,10 +2557,10 @@ index 41f2b8d..c1a99d5 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..468fbfb
+index 0000000..a5ffd3f
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,949 @@
+@@ -0,0 +1,930 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -2761,17 +2763,7 @@ index 0000000..468fbfb
 +impl EncodedPglProof {
 +    pub fn circuit_sizes(&self) -> wasmtime::Result<Vec<WasmSize>> {
 +        if let Some(shape) = self.automatic {
-+            let g = shape.geometry()?;
-+            ensure!(
-+                !self.headers.is_empty() && self.runs.len() == self.headers.len() + 1,
-+                "invalid automatic run count"
-+            );
-+            for run in &self.runs[..self.headers.len()] {
-+                ensure!(
-+                    (1..=g.s_max as u64).contains(&u64::from(run.steps)),
-+                    "invalid automatic run length"
-+                );
-+            }
++            shape.checked_geometry(self.headers.len(), self.runs.iter().map(|run| run.steps))?;
 +        }
 +
 +        self.headers.iter().map(WasmHeader::size).collect()
@@ -3167,17 +3159,8 @@ index 0000000..468fbfb
 +            })
 +            .collect::<wasmtime::Result<Vec<_>>>()?;
 +        if let Some(shape) = proof.automatic {
-+            let g = shape.geometry()?;
-+            ensure!(
-+                !sizes.is_empty() && proof.proof.runs.len() == sizes.len() + 1,
-+                "wrong automatic run count"
-+            );
-+            for run in &proof.proof.runs[..sizes.len()] {
-+                ensure!(
-+                    (1..=g.s_max as u64).contains(&u64::from(run.steps)),
-+                    "wrong automatic run length"
-+                );
-+            }
++            let g = shape
++                .checked_geometry(sizes.len(), proof.proof.runs.iter().map(|run| run.steps))?;
 +            self.activate(shape, &g)?;
 +        }
 +        let wasm = sources
@@ -3510,10 +3493,10 @@ index 0000000..468fbfb
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/automatic.rs b/starstream-proving-runtime/src/prove/pgl/automatic.rs
 new file mode 100644
-index 0000000..31de11b
+index 0000000..0e626e7
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/automatic.rs
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,283 @@
 +use super::*;
 +use neo_wasm::nebula::WasmLimits;
 +use std::num::NonZeroUsize;
@@ -3690,6 +3673,28 @@ index 0000000..31de11b
 +        Ok(g)
 +    }
 +
++    pub fn checked_geometry(
++        self,
++        wasm: usize,
++        steps: impl ExactSizeIterator<Item = u32>,
++    ) -> wasmtime::Result<nebula::Geometry> {
++        ensure!(
++            wasm > 0 && steps.len() == wasm + 1,
++            "invalid automatic run count"
++        );
++        let g = self.geometry()?;
++        let mut longest = 0;
++        for count in steps.take(wasm) {
++            ensure!(count > 0, "empty automatic WASM run");
++            longest = longest.max(count);
++        }
++        ensure!(
++            longest as usize == g.s_max,
++            "incorrect maximum automatic WASM run length"
++        );
++        Ok(g)
++    }
++
 +    pub fn source_profile(
 +        self,
 +        preload: &neo_wasm::WasmMemoryPreload,
@@ -3738,6 +3743,17 @@ index 0000000..31de11b
 +        assert!(g.rom_size() < WasmSize::Small.geometry().rom_size());
 +        assert!(g.ram_size() < WasmSize::Small.geometry().ram_size());
 +        assert_eq!(Shape::select(widths, 513).unwrap().steps, 2);
++    }
++
++    #[test]
++    fn maximum_steps_is_the_longest_wasm_run() {
++        let shape = Shape::select(Widths::default(), 513).unwrap();
++        let check = |steps: &[u32]| shape.checked_geometry(2, steps.iter().copied());
++        assert!(check(&[1, 2, 8]).is_ok());
++        assert!(check(&[2, 1, 8]).is_ok());
++        for invalid in [&[1, 1, 2][..], &[0, 2, 2], &[2, 3, 2], &[1, 2]] {
++            assert!(check(invalid).is_err());
++        }
 +    }
 +
 +    #[test]

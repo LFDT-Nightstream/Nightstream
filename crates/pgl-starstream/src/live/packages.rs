@@ -1,5 +1,3 @@
-//! The verifier's trusted lane package from Lean's emitter.
-
 use std::{
     fs::File,
     io::{BufReader, Read},

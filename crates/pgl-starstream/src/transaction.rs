@@ -11,14 +11,14 @@
 //! final IO words must equal (`check_transaction_claim`). No state, memory root or timestamp of one
 //! run enters another: each run has its own program, memory and carry.
 //!
-//! Here each run is DR-037's whole memory run, two IVC runs: the step run, `K` IVC steps of the
-//! step block of `n` Nebula steps (one for every WASM size, `N` for the interleaving), and the
-//! close run, one step of the close block from the step run's last state (Lean's
-//! `RunWire.statements`). [`prove_transaction`] compresses every IVC run in one argument, each
-//! run's step run then its close, the WASM runs in the statement's order and then the
-//! interleaving (DR-033's item 6), each before its last fold whatever its steps.
-//! [`verify_transaction`] makes Starstream's checks, each run's before the links and the links
-//! before the argument:
+//! DR-038's [live verifier](crate::live::CreateVerifier) checks a single joint lane per
+//! WASM run followed by the interleaving lane. It reconstructs both digests from the
+//! trusted program, initial state and terminal opening.
+//!
+//! DR-037's [exported fixtures](verify_transaction) use two lanes per run. The step lane
+//! takes `K` blocks of `n` Nebula steps, and the close lane takes one step from the step
+//! lane's final digest (Lean's `RunWire.statements`). The following table describes those
+//! fixtures. Both verifiers check the same Starstream application conditions.
 //!
 //! | check | Starstream | whose |
 //! |---|---|---|
@@ -30,16 +30,10 @@
 //! | the interleaving's IO words are the commitment of the statement and the WASM runs' roots | `check_transaction_claim` | the application's |
 //! | each IVC run and its final check | `verify_final`, a proof a run | the proof system's: one argument, Lean's `CompressSetup.game` and `V1LaneFinalKnowledge` |
 //!
-//! The application's checks read only the states each claim gives, which the claim checks bind to
-//! the step run's `z_0` and, through the close's `z_n`, to its last state, and the argument to the
-//! runs (Lean's `CloseBlock.v1Lane_sound`, `RunChecks.sound`), so they need no statement of the
-//! proof system's. Inside a run, the steps are linked by the IVC alone: each step's `z_k` is the
-//! digest of its block's state and carry in, which the step block's rows check. A run's prefix is a
-//! valid run of fewer steps, so its claim and the argument hold; its final state is not terminal,
-//! and a WASM run's terminal check or the interleaving's finish refuses it. They read the words by
-//! Starstream's column names ([`crate::Run::state`]). As in Starstream's verifier, a WASM run's
-//! initial state and each run's program are the prover's: its module documentation says a verifier
-//! of untrusted proofs must rebuild them from the contracts and the ledger.
+//! The application checks read the boundary states by Starstream's column names
+//! ([`crate::Run::state`]). The verifier must reconstruct the initial states and programs
+//! from contracts and ledger data. For DR-037, the close binds the final state to the step
+//! run (Lean's `CloseBlock.v1Lane_sound`, `RunChecks.sound`).
 //!
 //! **The transactions one argument takes.** An IVC run of one step has one claim in the argument,
 //! its fresh claim, and a run of two steps or more two, its running and its fresh claims. Each close
@@ -47,8 +41,8 @@
 //! run has two or more steps, the rows hold up to 31 claims in total, with at most 8 such runs.
 //! Lean's `V1LaneFinalKnowledge` covers up to 64 runs and 128 claims, so the rows are the limit, and
 //! [`prove_transaction`] refuses a larger transaction before any run's work, with
-//! `CompressError::Layout`. A create of two WASM step runs of two steps, an interleaving step run of
-//! one and the three closes takes 8 claims (computed).
+//! `CompressError::Layout`. The live create fixture uses four claims, one for each WASM
+//! lane and two for the interleaving lane.
 
 use std::collections::BTreeMap;
 
@@ -178,9 +172,10 @@ pub enum TransactionReject {
     Proof(CompressedReject),
 }
 
-/// The transaction's compressed final proof: one argument for its IVC runs, each before its last
-/// fold under its key, in the order [`verify_transaction`] reads them, each run's step run then its
-/// close, the WASM runs then the interleaving (`compress_lane_ivc`, DR-033's item 6).
+/// Compress IVC runs in statement order (DR-033, item 6). Supply the WASM runs
+/// before the interleaving. The live adapter supplies one lane per run. Exported
+/// fixtures supply each step lane followed by its close. Errors from
+/// [`compress_lane_ivc`] include unsupported combinations of run sizes.
 pub fn prove_transaction(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) -> Result<Vec<u8>, CompressError> {
     Ok(compress_lane_ivc(key, runs)?.to_bytes())
 }

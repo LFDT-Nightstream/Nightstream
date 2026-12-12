@@ -2535,7 +2535,7 @@ index 41f2b8d..c1a99d5 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..7eee06f
+index 0000000..6924e6a
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
 @@ -0,0 +1,949 @@
@@ -2961,7 +2961,7 @@ index 0000000..7eee06f
 +            .collect::<BTreeSet<_>>();
 +        let mut setup = None;
 +        let mut setup_wall = Duration::ZERO;
-+        if self.prover.is_none() || !required.is_subset(&cached) {
++        if self.prover.is_none() || required != cached {
 +            self.prover = None;
 +            let setup_start = Instant::now();
 +            let sizes = required;
@@ -3208,14 +3208,14 @@ index 0000000..7eee06f
 +        let verifier = if let Some(prover) = self
 +            .prover
 +            .as_ref()
-+            .filter(|prover| sizes.iter().all(|size| prover.wasm.contains_key(size)))
++            .filter(|prover| prover.wasm.keys().eq(sizes.iter()))
 +        {
 +            prover.context.verifier()
 +        } else {
 +            if self
 +                .verifier
 +                .as_ref()
-+                .is_none_or(|(cached, _)| !sizes.is_subset(cached))
++                .is_none_or(|(cached, _)| sizes != *cached)
 +            {
 +                let (wasm, interleaving) = self.templates(&sizes)?;
 +                let verifier = CreateVerifier::load_sizes(

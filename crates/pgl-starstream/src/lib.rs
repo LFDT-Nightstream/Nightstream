@@ -1,15 +1,15 @@
-//! # A Starstream run as DR-037's whole memory run on the IVC on the lane cube, and a transaction
-//! of such runs (DR-030, units H7b1, H7b2, H7c, F1, F2, F3 and F3b; DR-033, item 7; DR-037)
+//! # Starstream transaction proving
 //!
-//! [`live::CreateContext`] proves a live transaction from typed runs. It reuses the circuit setups
-//! for each WASM size and the interleaving, and the Akita key for joint and standalone compression.
-//! [`live::CreateVerifier`] checks the proof with trusted local circuits and the ledger's program
-//! images and initial states.
+//! [`live::CreateContext::prove_public`] folds each public application and its ordered
+//! memory accesses together under DR-038. The proof includes each final RAM image.
+//! [`live::CreateVerifier`] reconstructs the lane statements from trusted circuit templates,
+//! authenticated programs, initial states and terminal openings.
 //!
-//! For exported fixtures, [`Run::read`] reads a run's export (`export/FORMAT.md`). Both input paths
-//! use [`Block::new`] to convert the application rows into rows `a·b + s^7 = c` and join one copy a
-//! step to Lean's whole-run step block of `n` steps (`JoinedBlock`, Lean's `RunBlock.joined`), so one
-//! IVC step proves `n` steps and a run's blocks are its step run's IVC steps in order. The block is
+//! ## Exported fixtures (DR-037)
+//!
+//! [`Run::read`] reads a run's export (`export/FORMAT.md`). [`Block::new`] converts its
+//! application rows into rows `a·b + s^7 = c` to join one copy per step to Lean's whole-run
+//! block of `n` steps (`JoinedBlock`, Lean's `RunBlock.joined`). The export block holds
 //! one step for every WASM size and 8 for the interleaving (DR-037, "Layout"). Its columns lie on
 //! lanes: the step block's on Lean's spans, then each bit and each value that is a bit by meaning on
 //! one lane, and every other column, a field value, on 41 lanes in balanced ternary digits, the

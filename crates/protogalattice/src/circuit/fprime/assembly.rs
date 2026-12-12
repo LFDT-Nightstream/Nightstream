@@ -634,6 +634,28 @@ impl LaneAssembly {
     pub fn new(package: Package, block: impl Into<Application>, spans: &[Span]) -> Result<LaneAssembly, AssemblyError> {
         let m = lane_elements(&package)?;
         let attached = Attached::new(package, block.into())?;
+        Self::pack(attached, m, spans)
+    }
+
+    /// Assemble one batch at the smallest column exponent that fits every block.
+    /// Each block must satisfy [`Self::new`]. Additional columns have no cells or lanes
+    /// (`v1LaneAlone_eq_padCols`). Both parties must register the same batch before setup.
+    pub fn batch(package: Package, blocks: Vec<(Application, Vec<Span>)>) -> Result<Vec<Self>, AssemblyError> {
+        let m = lane_elements(&package)?;
+        let mut batch = Vec::with_capacity(blocks.len());
+        let mut width = 0;
+        for (block, spans) in blocks {
+            let attached = Attached::new(package.clone(), block)?;
+            width = width.max(attached.log_cols);
+            batch.push((attached, spans));
+        }
+        batch.into_iter().map(|(mut attached, spans)| {
+            attached.log_cols = width;
+            Self::pack(attached, m, &spans)
+        }).collect()
+    }
+
+    fn pack(attached: Attached, m: usize, spans: &[Span]) -> Result<Self, AssemblyError> {
         let (head, own) = (attached.at.first_column, attached.block.columns() - (1 + 2 * attached.at.state_width));
         if spans.len() != own {
             return Err(AssemblyError::Spans { expected: own, found: spans.len() });

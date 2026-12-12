@@ -10,18 +10,22 @@ use std::time::{Duration, Instant};
 
 use protogalattice::compress::{CompressError, ProverKey, VerificationKey};
 use protogalattice::{
-    AssemblyError, CompressedReject, Cpu, IvcError, JointMemoryError, JointMemoryShape, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup,
-    MemoryOperation, PackageError, RunStatement, compress_lane_ivc, verify_lane_ivc_compressed,
+    AssemblyError, CompressedReject, Cpu, IvcError, JointMemoryError, JointMemoryShape,
+    LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, MemoryOperation, PackageError, RunStatement,
+    compress_lane_ivc, verify_lane_ivc_compressed,
 };
 
 pub use protogalattice::{Fq, MemoryGeometry, MemoryPlan, OpSlot, ScanSlot};
 
 use crate::convert::joint::JointBlock;
 use crate::transaction::{Boundaries, check_boundaries};
-use crate::{ConvertError, Coroutine, Run, TransactionReject, TransactionStatement, prove_transaction};
+use crate::{
+    ConvertError, Coroutine, Run, TransactionReject, TransactionStatement, prove_transaction,
+};
 
 const SEED: [u8; 32] = [
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+    26, 27, 28, 29, 30, 31,
 ];
 
 #[derive(Debug)]
@@ -36,7 +40,10 @@ pub enum LiveError {
     Ivc(IvcError),
     Compression(CompressError),
     Transaction(TransactionReject),
-    Standalone { run: usize, reason: CompressedReject },
+    Standalone {
+        run: usize,
+        reason: CompressedReject,
+    },
 }
 
 impl std::fmt::Display for LiveError {
@@ -155,25 +162,46 @@ impl<T> Circuits<T> {
     ) -> Result<Self, LiveError> {
         let start = Instant::now();
         let package = packages::fprime(fprime_dir)?;
-        let packages = start.elapsed();
-        let build = |template: &Run| -> Result<(T, Duration), LiveError> {
-            let start = Instant::now();
-            let block = JointBlock::new(template)?;
-            let assembly = LaneAssembly::new(package.clone(), block.application, &block.spans).map_err(LiveError::Assembly)?;
-            let result = finish(assembly, block.shape, block.inputs, template);
-            Ok((result, start.elapsed()))
-        };
-        let mut circuits = Vec::with_capacity(wasm.len());
+        let mut packages = start.elapsed();
+        let mut apps = Vec::with_capacity(wasm.len() + 1);
+        let mut data = Vec::with_capacity(wasm.len() + 1);
         let mut wasm_time = Duration::ZERO;
-        for (i, spec) in wasm.iter().enumerate() {
-            if wasm[..i].iter().any(|prior| prior.geometry == spec.geometry) {
-                return Err(LiveError::Input("two WASM circuit templates have the same geometry"));
+        let mut il_time = Duration::ZERO;
+        for (index, template) in wasm.iter().copied().chain([il_template]).enumerate() {
+            let start = Instant::now();
+            if index < wasm.len()
+                && wasm[..index]
+                    .iter()
+                    .any(|prior| prior.geometry == template.geometry)
+            {
+                return Err(LiveError::Input(
+                    "two WASM circuit templates have the same geometry",
+                ));
             }
-            let (circuit, time) = build(spec)?;
-            circuits.push(circuit);
-            wasm_time += time;
+            let block = JointBlock::new(template)?;
+            apps.push((block.application, block.spans));
+            data.push((block.shape, block.inputs, template));
+            if index == wasm.len() {
+                il_time = start.elapsed();
+            } else {
+                wasm_time += start.elapsed();
+            }
         }
-        let (interleaving, il_time) = build(il_template)?;
+        let start = Instant::now();
+        let assemblies = LaneAssembly::batch(package, apps).map_err(LiveError::Assembly)?;
+        packages += start.elapsed();
+        let mut entries = assemblies.into_iter().zip(data);
+        let start = Instant::now();
+        let (il, (shape, inputs, template)) = entries
+            .next_back()
+            .expect("the batch ends with the interleaving");
+        let interleaving = finish(il, shape, inputs, template);
+        il_time += start.elapsed();
+        let start = Instant::now();
+        let circuits = entries
+            .map(|(assembly, (shape, inputs, template))| finish(assembly, shape, inputs, template))
+            .collect();
+        wasm_time += start.elapsed();
         let timings = SetupTimings {
             packages,
             wasm: wasm_time,
@@ -221,14 +249,19 @@ impl CreateCircuits {
         let (keys, mut wasm): (Vec<_>, Vec<_>) = wasm.into_iter().unzip();
         let verifier = CreateVerifier::from_keys(keys, il_key)?;
         let start = Instant::now();
-        let (prover, key) = ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks()).map_err(LiveError::Compression)?;
+        let (prover, key) = ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks())
+            .map_err(LiveError::Compression)?;
         for circuit in wasm.iter_mut().chain(std::iter::once(&mut interleaving)) {
             if !circuit.setup.share_commitment_key(&key) {
-                return Err(LiveError::Input("the WASM setup differs from the compression commitment key"));
+                return Err(LiveError::Input(
+                    "the WASM setup differs from the compression commitment key",
+                ));
             }
         }
         if prover.verification_key() != &verifier.pinned {
-            return Err(LiveError::Input("the compression setup differs from the pinned verification key"));
+            return Err(LiveError::Input(
+                "the compression setup differs from the pinned verification key",
+            ));
         }
         timings.compression_key = start.elapsed();
         Ok(CreateContext {
@@ -255,7 +288,11 @@ impl CreateCircuits {
 impl CreateContext {
     /// Load the lane F′ package and build joint circuits from the trusted application templates.
     /// Each template supplies its application's static relation, variable layout, and column names.
-    pub fn load_sizes(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
+    pub fn load_sizes(
+        fprime_dir: &Path,
+        wasm: &[&Run],
+        il_template: &Run,
+    ) -> Result<Self, LiveError> {
         CreateCircuits::load(fprime_dir, wasm, il_template)?.into_prover()
     }
 
@@ -263,16 +300,23 @@ impl CreateContext {
     /// geometries and interleaving share the prefix, up to their largest live column count.
     /// Returns the retained payload bytes. Pass zero to release the prefix.
     pub fn prepare_commitment_key(&mut self, byte_budget: usize) -> usize {
-        self.commitment_key.prepare_evaluations(self.live_elements(), byte_budget)
+        self.commitment_key
+            .prepare_evaluations(self.live_elements(), byte_budget)
     }
 
     /// Reserve the budget for the first operation that needs the shared NTT evaluation prefix.
     pub fn defer_commitment_key(&mut self, byte_budget: usize) {
-        self.commitment_key.defer_evaluations(self.live_elements(), byte_budget);
+        self.commitment_key
+            .defer_evaluations(self.live_elements(), byte_budget);
     }
 
     fn live_elements(&self) -> usize {
-        self.wasm.iter().chain([&self.interleaving]).map(|c| c.setup.live_elements()).max().unwrap_or(0)
+        self.wasm
+            .iter()
+            .chain([&self.interleaving])
+            .map(|c| c.setup.live_elements())
+            .max()
+            .unwrap_or(0)
     }
 
     /// Currently retained NTT-evaluation payload bytes, shared by all attached geometries.
@@ -304,7 +348,12 @@ impl CreateContext {
     /// Prove the WASM instances and the interleaving in one compressed argument.
     /// All traces, application inputs and memory images must be public. Witness generation
     /// uses data-dependent addresses and sorting. Each claim exposes the final RAM.
-    pub fn prove_public(&self, wasm: &[(Coroutine, Run)], interleaving: &Run, standalone: bool) -> Result<LiveProof, LiveError> {
+    pub fn prove_public(
+        &self,
+        wasm: &[(Coroutine, Run)],
+        interleaving: &Run,
+        standalone: bool,
+    ) -> Result<LiveProof, LiveError> {
         let mut timings = ProveTimings::default();
         let mut runs = Vec::with_capacity(wasm.len() + 1);
         let mut claims = Vec::with_capacity(wasm.len() + 1);
@@ -354,14 +403,25 @@ impl CreateContext {
         }
         if std::env::var_os("PGL_LIVE_INPUT_PROFILE").is_some() {
             for (i, run) in timings.runs.iter().enumerate() {
-                eprintln!("LIVE_INPUT run={i} memory_and_inputs_us={} ivc_us={}", run.witness.as_micros(), run.ivc.as_micros());
+                eprintln!(
+                    "LIVE_INPUT run={i} memory_and_inputs_us={} ivc_us={}",
+                    run.witness.as_micros(),
+                    run.ivc.as_micros()
+                );
             }
         }
         if !standalone && std::env::var_os("PGL_CONSUME_RUNS").is_some() {
             let start = Instant::now();
-            let joint = protogalattice::compress_finished_runs(&self.prover, runs).map_err(LiveError::Compression)?.to_bytes();
+            let joint = protogalattice::compress_finished_runs(&self.prover, runs)
+                .map_err(LiveError::Compression)?
+                .to_bytes();
             timings.joint = start.elapsed();
-            return Ok(LiveProof { joint, runs: claims, standalone: Vec::new(), timings });
+            return Ok(LiveProof {
+                joint,
+                runs: claims,
+                standalone: Vec::new(),
+                timings,
+            });
         }
         let pairs: Vec<_> = runs.iter().map(|(key, ivc)| (*key, ivc)).collect();
         let start = Instant::now();
@@ -402,14 +462,20 @@ fn operation(g: MemoryGeometry, slot: &OpSlot) -> Result<MemoryOperation, LiveEr
     if slot.pad {
         return Ok(MemoryOperation::Pad);
     }
-    let local = usize::try_from(slot.addr).map_err(|_| LiveError::Input("invalid memory address"))?;
+    let local =
+        usize::try_from(slot.addr).map_err(|_| LiveError::Input("invalid memory address"))?;
     let limit = if slot.is_ram { g.mu } else { g.r };
     if local >= 1 << limit {
         return Err(LiveError::Input("operation address exceeds its bank"));
     }
-    let address = if slot.is_ram { (1 << g.r) + local } else { local };
+    let address = if slot.is_ram {
+        (1 << g.r) + local
+    } else {
+        local
+    };
     if slot.is_write {
-        let value = u32::try_from(slot.vw).map_err(|_| LiveError::Input("store exceeds 32 bits"))?;
+        let value =
+            u32::try_from(slot.vw).map_err(|_| LiveError::Input("store exceeds 32 bits"))?;
         Ok(MemoryOperation::Store { address, value })
     } else {
         Ok(MemoryOperation::Read { address })
@@ -417,29 +483,60 @@ fn operation(g: MemoryGeometry, slot: &OpSlot) -> Result<MemoryOperation, LiveEr
 }
 
 impl ProverCircuit {
-    fn prove<'a>(&'a self, verifier: &VerifierCircuit, cpu: &'a Cpu, run: &Run) -> Result<(LaneIvc<'a>, RunClaim, RunTimings), LiveError> {
+    fn prove<'a>(
+        &'a self,
+        verifier: &VerifierCircuit,
+        cpu: &'a Cpu,
+        run: &Run,
+    ) -> Result<(LaneIvc<'a>, RunClaim, RunTimings), LiveError> {
         let start = Instant::now();
-        if run.geometry != verifier.geometry || run.app_in != self.app_in || run.app_out != self.app_out || run.variables != self.variables {
-            return Err(LiveError::Input("the live witness layout differs from the trusted application"));
+        if run.geometry != verifier.geometry
+            || run.app_in != self.app_in
+            || run.app_out != self.app_out
+            || run.variables != self.variables
+        {
+            return Err(LiveError::Input(
+                "the live witness layout differs from the trusted application",
+            ));
         }
         verifier.check_count(run.steps.len())?;
-        if run.statement.steps != run.steps.len() as u64 || run.ops.len() != run.steps.len() || run.steps.iter().any(|z| z.len() != self.variables) {
-            return Err(LiveError::Input("a run has a different step count or witness width"));
+        if run.statement.steps != run.steps.len() as u64
+            || run.ops.len() != run.steps.len()
+            || run.steps.iter().any(|z| z.len() != self.variables)
+        {
+            return Err(LiveError::Input(
+                "a run has a different step count or witness width",
+            ));
         }
         let shape = verifier.shape;
         let input = self.app_in.start as usize..self.app_in.end as usize;
         let output = self.app_out.start as usize..self.app_out.end as usize;
         let mut ram = run.ram.clone();
-        let z0 = shape.root(&run.rom, &ram, &run.steps[0][input.clone()]).map_err(LiveError::Joint)?;
-        let mut phases = RunTimings { witness: start.elapsed(), ivc: Duration::ZERO };
+        let z0 = shape
+            .root(&run.rom, &ram, &run.steps[0][input.clone()])
+            .map_err(LiveError::Joint)?;
+        let mut phases = RunTimings {
+            witness: start.elapsed(),
+            ivc: Duration::ZERO,
+        };
         let start = Instant::now();
-        let mut ivc = LaneIvc::start(&self.assembly, &self.setup, cpu, &z0).map_err(LiveError::Ivc)?;
+        let mut ivc =
+            LaneIvc::start(&self.assembly, &self.setup, cpu, &z0).map_err(LiveError::Ivc)?;
         phases.ivc += start.elapsed();
         for (row, ops) in run.steps.iter().zip(&run.ops) {
             let start = Instant::now();
-            let operations = ops.iter().map(|slot| operation(run.geometry, slot)).collect::<Result<Vec<_>, _>>()?;
-            let inputs = self.inputs.iter().map(|&v| row[v as usize]).collect::<Vec<_>>();
-            let witness = shape.public_witness(&run.rom, &ram, &row[input.clone()], &inputs, &operations).map_err(LiveError::Joint)?;
+            let operations = ops
+                .iter()
+                .map(|slot| operation(run.geometry, slot))
+                .collect::<Result<Vec<_>, _>>()?;
+            let inputs = self
+                .inputs
+                .iter()
+                .map(|&v| row[v as usize])
+                .collect::<Vec<_>>();
+            let witness = shape
+                .public_witness(&run.rom, &ram, &row[input.clone()], &inputs, &operations)
+                .map_err(LiveError::Joint)?;
             phases.witness += start.elapsed();
             let start = Instant::now();
             ivc.step(&witness.private_inputs).map_err(LiveError::Ivc)?;
@@ -447,11 +544,19 @@ impl ProverCircuit {
             phases.ivc += start.elapsed();
         }
         let final_state = run.steps[run.steps.len() - 1][output].to_vec();
-        let zn = shape.root(&run.rom, &ram, &final_state).map_err(LiveError::Joint)?;
+        let zn = shape
+            .root(&run.rom, &ram, &final_state)
+            .map_err(LiveError::Joint)?;
         if ivc.state() != zn {
-            return Err(LiveError::Input("the joint lane ended at a different boundary"));
+            return Err(LiveError::Input(
+                "the joint lane ended at a different boundary",
+            ));
         }
-        let claim = RunClaim { steps: ivc.steps(), final_state, final_ram: ram };
+        let claim = RunClaim {
+            steps: ivc.steps(),
+            final_state,
+            final_ram: ram,
+        };
         Ok((ivc, claim, phases))
     }
 }
@@ -465,17 +570,31 @@ struct Registered<'a> {
 
 impl Registered<'_> {
     fn statement(&self) -> RunStatement<'_> {
-        RunStatement { key: self.key, steps: self.steps, z0: &self.initial, zn: &self.terminal }
+        RunStatement {
+            key: self.key,
+            steps: self.steps,
+            z0: &self.initial,
+            zn: &self.terminal,
+        }
     }
 }
 
 impl VerifierCircuit {
     fn new(assembly: LaneAssembly, shape: JointMemoryShape, template: &Run) -> Self {
-        Self { key: LaneIvcKey::new(assembly, SEED), shape, geometry: template.geometry, names: template.state.clone() }
+        Self {
+            key: LaneIvcKey::new(assembly, SEED),
+            shape,
+            geometry: template.geometry,
+            names: template.state.clone(),
+        }
     }
 
     fn check_count(&self, steps: usize) -> Result<(), LiveError> {
-        let limit = self.geometry.n.saturating_mul(self.geometry.s_max).min(self.key.lane_key().shape().max_folds() as usize);
+        let limit = self
+            .geometry
+            .n
+            .saturating_mul(self.geometry.s_max)
+            .min(self.key.lane_key().shape().max_folds() as usize);
         if !(1..=limit).contains(&steps) {
             return Err(LiveError::Input("invalid joint run length"));
         }
@@ -483,51 +602,87 @@ impl VerifierCircuit {
     }
 
     fn boundaries<'a>(&'a self, start: &'a RunStart, claim: &'a RunClaim) -> Boundaries<'a> {
-        Boundaries { names: &self.names, initial: &start.initial, terminal: &claim.final_state }
+        Boundaries {
+            names: &self.names,
+            initial: &start.initial,
+            terminal: &claim.final_state,
+        }
     }
 
     fn register(&self, start: &RunStart, claim: &RunClaim) -> Result<Registered<'_>, LiveError> {
         self.check_count(claim.steps as usize)?;
         if start.plan.geometry() != &self.geometry {
-            return Err(LiveError::Input("program geometry differs from trusted circuit"));
+            return Err(LiveError::Input(
+                "program geometry differs from trusted circuit",
+            ));
         }
         let (rom, ram) = start.plan.images();
         Ok(Registered {
             key: &self.key,
             steps: claim.steps,
-            initial: self.shape.root(rom, ram, &start.initial).map_err(LiveError::Joint)?,
-            terminal: self.shape.root(rom, &claim.final_ram, &claim.final_state).map_err(LiveError::Joint)?,
+            initial: self
+                .shape
+                .root(rom, ram, &start.initial)
+                .map_err(LiveError::Joint)?,
+            terminal: self
+                .shape
+                .root(rom, &claim.final_ram, &claim.final_state)
+                .map_err(LiveError::Joint)?,
         })
     }
 }
 
 impl CreateVerifier {
-    fn from_keys(wasm: Vec<VerifierCircuit>, interleaving: VerifierCircuit) -> Result<Self, LiveError> {
+    fn from_keys(
+        wasm: Vec<VerifierCircuit>,
+        interleaving: VerifierCircuit,
+    ) -> Result<Self, LiveError> {
         let blocks = interleaving.key.lane_key().shape().m();
         if std::env::var_os("PGL_LIVE_INPUT_PROFILE").is_some() {
             for circuit in wasm.iter().chain([&interleaving]) {
-                eprintln!("LIVE_JOINT geometry={:?} log_cols={}", circuit.geometry, circuit.key.lane_key().shape().ellz());
+                eprintln!(
+                    "LIVE_JOINT geometry={:?} log_cols={}",
+                    circuit.geometry,
+                    circuit.key.lane_key().shape().ellz()
+                );
             }
         }
-        if wasm.iter().chain([&interleaving]).any(|c| c.key.lane_key().shape().m() != blocks) {
+        if wasm
+            .iter()
+            .chain([&interleaving])
+            .any(|c| c.key.lane_key().shape().m() != blocks)
+        {
             return Err(LiveError::Input("the circuits have different key sizes"));
         }
         let pinned = VerificationKey::new(&SEED, blocks).map_err(LiveError::Compression)?;
-        Ok(Self { wasm, interleaving, pinned })
+        Ok(Self {
+            wasm,
+            interleaving,
+            pinned,
+        })
     }
 
     fn wasm_index(&self, geometry: &MemoryGeometry) -> Result<usize, LiveError> {
         self.wasm
             .iter()
             .position(|c| c.geometry == *geometry)
-            .ok_or(LiveError::Input("the WASM program geometry has no trusted circuit"))
+            .ok_or(LiveError::Input(
+                "the WASM program geometry has no trusted circuit",
+            ))
     }
 
     /// Build verifier keys from trusted local circuits without committing an Akita prover key.
-    pub fn load_sizes(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
-        let circuits = Circuits::load(fprime_dir, wasm, il_template, |assembly, shape, _, template| {
-            VerifierCircuit::new(assembly, shape, template)
-        })?;
+    pub fn load_sizes(
+        fprime_dir: &Path,
+        wasm: &[&Run],
+        il_template: &Run,
+    ) -> Result<Self, LiveError> {
+        let circuits = Circuits::load(
+            fprime_dir,
+            wasm,
+            il_template,
+            |assembly, shape, _, template| VerifierCircuit::new(assembly, shape, template),
+        )?;
         Self::from_keys(circuits.wasm, circuits.interleaving)
     }
 
@@ -542,11 +697,18 @@ impl CreateVerifier {
     ) -> Result<VerifyTimings, LiveError> {
         let time = Instant::now();
         if !proof.standalone.is_empty() && proof.standalone.len() != proof.runs.len() {
-            return Err(LiveError::Input("the proof count differs from the transaction's runs"));
+            return Err(LiveError::Input(
+                "the proof count differs from the transaction's runs",
+            ));
         }
-        let (last, claims) = proof.runs.split_last().ok_or(LiveError::Input("missing interleaving claim"))?;
+        let (last, claims) = proof
+            .runs
+            .split_last()
+            .ok_or(LiveError::Input("missing interleaving claim"))?;
         if wasm.len() != claims.len() {
-            return Err(LiveError::Input("the claim count differs from the number of WASM instances"));
+            return Err(LiveError::Input(
+                "the claim count differs from the number of WASM instances",
+            ));
         }
         let mut runs = Vec::with_capacity(proof.runs.len());
         let mut boundaries = Vec::with_capacity(wasm.len());
@@ -557,7 +719,12 @@ impl CreateVerifier {
         }
         let il = &self.interleaving;
         runs.push(il.register(interleaving, last)?);
-        check_boundaries(statement, boundaries.into_iter(), il.boundaries(interleaving, last)).map_err(LiveError::Transaction)?;
+        check_boundaries(
+            statement,
+            boundaries.into_iter(),
+            il.boundaries(interleaving, last),
+        )
+        .map_err(LiveError::Transaction)?;
         let statements = runs.iter().map(Registered::statement).collect::<Vec<_>>();
         verify_lane_ivc_compressed(&self.pinned, &statements, &proof.joint)
             .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))?;
@@ -567,7 +734,8 @@ impl CreateVerifier {
         };
         for (i, (statement, bytes)) in statements.into_iter().zip(&proof.standalone).enumerate() {
             let time = Instant::now();
-            verify_lane_ivc_compressed(&self.pinned, &[statement], bytes).map_err(|reason| LiveError::Standalone { run: i, reason })?;
+            verify_lane_ivc_compressed(&self.pinned, &[statement], bytes)
+                .map_err(|reason| LiveError::Standalone { run: i, reason })?;
             timings.standalone.push(time.elapsed());
         }
         Ok(timings)

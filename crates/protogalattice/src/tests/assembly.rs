@@ -109,6 +109,26 @@ fn assembler_rejects_a_block_that_does_not_fit() {
     assert_eq!((wide.to_ccs().summary().log_cols(), wide.layout().columns()), (8, 2 * cols), "the CCS widened to 2^8 columns");
 }
 
+#[test]
+fn batch_uses_the_widest_layout_without_allocating_lanes_for_padding() {
+    let package = lane_package(128, 4, 25);
+    let single = on_fields(package.clone(), identity(4, 7, 0)).unwrap();
+    let small = (identity(4, 7, 0).into(), vec![Span::Field; 7]);
+    let large = (identity(4, 140, 0).into(), vec![Span::Lane; 140]);
+    let batch = LaneAssembly::batch(package.clone(), vec![small, large]).unwrap();
+    assert_eq!(single.layout().columns(), 128);
+    assert_eq!(batch.len(), 2);
+    for assembly in &batch {
+        assert_eq!(assembly.layout().columns(), 256);
+        assert_eq!(assembly.to_ccs().summary().log_cols(), 8);
+    }
+    assert_eq!(batch[0].to_ccs().matrices(), single.to_ccs().matrices());
+    assert_eq!(batch[0].layout().spans(), single.layout().spans());
+    assert!((128..256).all(|c| batch[0].layout().width(c) == 0));
+    let bad = (identity(4, 140, 0).into(), vec![Span::Lane; 139]);
+    assert_eq!(LaneAssembly::batch(package, vec![bad]).err(), Some(AssemblyError::Spans { expected: 140, found: 139 }));
+}
+
 /// A package whose input slot ends before `z_{i+1}`'s last column: at `w = 1`, `z_i` is input
 /// column 8, after `h_in`, `x`, the key, `i` and `z0`, and `z_{i+1}` input column 9.
 #[test]

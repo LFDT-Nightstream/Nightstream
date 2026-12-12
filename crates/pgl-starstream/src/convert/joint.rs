@@ -20,24 +20,37 @@ impl JointBlock {
             || run.app_in.len() != run.state.len()
             || run.app_out.len() != run.state.len()
             || ranges.iter().enumerate().any(|(i, r)| {
-                r.start > r.end || r.end as usize > run.variables
-                    || ranges[..i].iter().any(|b| b.contains(&r.start) && !r.is_empty() || r.contains(&b.start) && !b.is_empty())
+                r.start > r.end
+                    || r.end as usize > run.variables
+                    || ranges[..i].iter().any(|b| {
+                        b.contains(&r.start) && !r.is_empty()
+                            || r.contains(&b.start) && !b.is_empty()
+                    })
             })
-            || run.rows.iter().flat_map(|row| [&row.a, &row.b, &row.c]).flat_map(|f| &f.terms)
+            || run
+                .rows
+                .iter()
+                .flat_map(|row| [&row.a, &row.b, &row.c])
+                .flat_map(|f| &f.terms)
                 .any(|&(v, _)| v as usize >= run.variables)
         {
             return Err(LiveError::Input("invalid trusted application layout"));
         }
-        if run.op_words != g.op_words() || run.op_fields != op_fields(&g)
+        if run.op_words != g.op_words()
+            || run.op_fields != op_fields(&g)
             || g.b_ops.checked_mul(run.op_words) != Some(run.op_slots.len())
         {
             return Err(LiveError::Convert(ConvertError::Slots));
         }
-        let Planned { plans, read, bit, .. } = plan(run).map_err(LiveError::Convert)?;
+        let Planned {
+            plans, read, bit, ..
+        } = plan(run).map_err(LiveError::Convert)?;
         let width = run.state.len();
         let offsets = |v| ((v - run.op_slots.start) as usize % run.op_words) < run.op_fields[6];
         for v in (0..run.variables as u32).filter(|&v| read[v as usize]) {
-            if !(run.app_in.contains(&v) || run.app_out.contains(&v) || run.app_aux.contains(&v)
+            if !(run.app_in.contains(&v)
+                || run.app_out.contains(&v)
+                || run.app_aux.contains(&v)
                 || run.op_slots.contains(&v) && offsets(v))
             {
                 return Err(LiveError::Convert(ConvertError::View { variable: v }));
@@ -45,35 +58,51 @@ impl JointBlock {
         }
         let mut inputs: Vec<u32> = run.app_aux.clone().filter(|&v| read[v as usize]).collect();
         inputs.sort_by_key(|&v| span(run, &bit, v) == Span::Field);
-        let lane_count = inputs.iter().take_while(|&&v| span(run, &bit, v) == Span::Lane).count();
+        let lane_count = inputs
+            .iter()
+            .take_while(|&&v| span(run, &bit, v) == Span::Lane)
+            .count();
         inputs.extend(run.app_out.clone());
-        let shape = JointMemoryShape::new(banks[0], banks[1], g.b_ops, width, inputs.len()).map_err(LiveError::Joint)?;
-        let circuit = shape.circuit(|b, state, aux, ports| {
-            let mut columns = vec![Affine::default(); run.variables];
-            for (v, value) in run.app_in.clone().zip(state) {
-                columns[v as usize] = value.clone();
-            }
-            for (&v, &value) in inputs.iter().zip(aux) {
-                columns[v as usize] = value.into();
-            }
-            for (slot, port) in columns[run.op_slots.start as usize..run.op_slots.end as usize]
-                .chunks_mut(run.op_words).zip(ports)
-            {
-                bind_slot(slot, port);
-            }
-            let var = |v: u32| columns[v as usize].clone();
-            let affine = |form: &Form| form.terms.iter().fold(Affine::from(form.constant), |f, &(v, c)| f + var(v) * c);
-            for row in &plans {
-                row.constrain(b, var, affine);
-            }
-            run.app_out.clone().map(var).collect()
-        }).map_err(LiveError::Joint)?;
+        let shape = JointMemoryShape::new(banks[0], banks[1], g.b_ops, width, inputs.len())
+            .map_err(LiveError::Joint)?;
+        let circuit = shape
+            .circuit(|b, state, aux, ports| {
+                let mut columns = vec![Affine::default(); run.variables];
+                for (v, value) in run.app_in.clone().zip(state) {
+                    columns[v as usize] = value.clone();
+                }
+                for (&v, &value) in inputs.iter().zip(aux) {
+                    columns[v as usize] = value.into();
+                }
+                for (slot, port) in columns[run.op_slots.start as usize..run.op_slots.end as usize]
+                    .chunks_mut(run.op_words)
+                    .zip(ports)
+                {
+                    bind_slot(slot, port);
+                }
+                let var = |v: u32| columns[v as usize].clone();
+                let affine = |form: &Form| {
+                    form.terms
+                        .iter()
+                        .fold(Affine::from(form.constant), |f, &(v, c)| f + var(v) * c)
+                };
+                for row in &plans {
+                    row.constrain(b, var, affine);
+                }
+                run.app_out.clone().map(var).collect()
+            })
+            .map_err(LiveError::Joint)?;
         let application = Application::from(circuit);
         let mut spans = application.fields();
         spans[..shape.bit_inputs()].fill(Span::Lane);
         let start = shape.bit_inputs() + width;
         spans[start..start + lane_count].fill(Span::Lane);
-        Ok(Self { shape, application, spans, inputs })
+        Ok(Self {
+            shape,
+            application,
+            spans,
+            inputs,
+        })
     }
 }
 
@@ -88,7 +117,11 @@ fn bind_slot(slot: &mut [Affine], port: &MemoryPort) {
     slot[0] = Affine::from(Fq::ONE) - port.active;
     slot[1] = port.store.into();
     slot[2] = port.is_ram.into();
-    let bits = port.local_address_bits.iter().chain(&port.read_bits).chain(&port.write_bits);
+    let bits = port
+        .local_address_bits
+        .iter()
+        .chain(&port.read_bits)
+        .chain(&port.write_bits);
     for (value, &bit) in slot[3..].iter_mut().zip(bits) {
         *value = bit.into();
     }

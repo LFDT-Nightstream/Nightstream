@@ -526,6 +526,49 @@ mod tests {
     }
 
     #[test]
+    fn joint_rows_read_the_actual_operation_and_open_the_application_state() {
+        use super::joint::JointBlock;
+        use protogalattice::MemoryOperation::{Pad, Read, Store};
+
+        let mut template = run(false, vec![]);
+        for i in [3, 4, 36] {
+            template.rows.push(row(Form::var(30 + i), Form::constant(Fq::ONE), Form::constant(Fq::ONE)));
+        }
+        let block = JointBlock::new(&template).unwrap();
+        let shape = block.shape;
+        let rom = [1, 3];
+        let ram = [1, 3];
+        let run_step = |operation, output| {
+            let mut source = witness(3, 4);
+            source[24] = Fq::ZERO;
+            source[6] = output;
+            let state = &source[4..6];
+            let inputs: Vec<_> = block.inputs.iter().map(|&v| source[v as usize]).collect();
+            let witness = shape.public_witness(&rom, &ram, state, &inputs, &[operation]).unwrap();
+            let root = shape.root(&rom, &ram, state).unwrap();
+            block.application.execute(&root, &witness.private_inputs).map(|_| ())
+        };
+        assert_eq!(run_step(Read { address: 1 }, k(4)), Ok(()));
+        for bad in [Pad, Read { address: 0 }, Store { address: 3, value: 2 }] {
+            assert_eq!(run_step(bad, k(4)), Err(ExecuteError::Unsatisfied));
+        }
+        assert_eq!(run_step(Read { address: 1 }, k(5)), Err(ExecuteError::Unsatisfied));
+    }
+
+    #[test]
+    fn joint_rows_cannot_read_global_stamps_or_private_memory_columns() {
+        use super::joint::JointBlock;
+        use crate::live::LiveError;
+
+        for variable in [3, 98, 99, 100] {
+            let mut template = run(false, vec![]);
+            template.rows.push(row(Form::var(variable), Form::constant(Fq::ONE), Form::default()));
+            assert!(matches!(JointBlock::new(&template),
+                Err(LiveError::Convert(ConvertError::View { variable: v })) if v == variable));
+        }
+    }
+
+    #[test]
     fn a_bit_row_is_one_in_x_alone() {
         let x = Form::var(3);
         assert_eq!(bit_row(&row(x.clone(), form(&[(3, 1)], -1), Form::default())), Some(3));

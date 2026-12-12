@@ -3627,7 +3627,7 @@ For the registered seed and schedule, the live prover loads the pinned verificat
 
 ## Compact lane packages (DR-035)
 
-Use `Package::from_protocol_bytes` with `LaneProtocol::CompactV2` and the trusted v2 CCS and witness program. The ordinary constructor selects v1. The prover, verifier, state hash and wire decoder derive their protocol from the package or verifier key. Version 2 encodes c₀ once and recovers the canonical representative for Akita. The live Starstream package loader identifies the compact package by its versioned manifest (`fprime_v2.json`). Each package's public-parameter digest binds the regenerated circuit and layout.
+Use `Package::from_protocol_bytes` with `LaneProtocol::CompactV2` and the trusted v2 CCS and witness program. The ordinary constructor selects v1. The prover, verifier, state hash and wire decoder derive their protocol from the package or verifier key. Version 2 encodes c₀ once and recovers the canonical representative for Akita. Each package's public-parameter digest binds the regenerated circuit and layout.
 
 The compact witness recipe and sparse CCS use the Karatsuba basis emitted by Lean. Applications verifying an earlier compact proof load its original trusted package.
 
@@ -3640,10 +3640,32 @@ It must constrain the operation pattern, addresses, data and next application st
 Callers choose the circuit and key before proving. Assembly rejects layouts that do
 not fit. The circuit adds no proof format, verifier mode or fallback.
 
-Use `bit_inputs()` for the leading bit columns eligible for `Span::Lane`. The remaining
-private inputs are fields, including the first output of each Waksman switch.
+Use `bit_inputs()` for the leading bit columns eligible for `Span::Lane`. The first
+output of each Waksman switch needs a field span. Application inputs use the spans
+justified by the application's own constraints.
 `public_witness` routes public traces using data-dependent indexing and sorting. It
 returns one step's inputs and updated RAM. Keep the same `LaneIvc` after compression.
 The verifier builds the statement from trusted values with `root` and checks the
 expected step count. The counter example and negative cases are in
 `crates/protogalattice/src/tests/lane_ivc/ivc_joint_memory.rs`.
+
+### Live Starstream adapter
+
+`CreateContext::prove_public` builds one joint lane per WASM instance and one for
+the interleaving. Each step uses the application rows of its trusted template.
+`JointBlock` substitutes the input state and the ordered port variables directly
+into these rows. It maps the captured pad bit to `1 - active` and rejects references
+to the capture's global timestamps. Every step computes local stamps from zero.
+Application output words enter both the rows and the outgoing digest.
+
+`LaneAssembly::batch` takes the maximum column exponent required by the trusted
+templates. Each lane uses that exponent. Padding leaves the cells and occupied
+lanes unchanged (`v1LaneAlone_eq_padCols`). Cache entries require an exact match
+on the set of templates because a larger template can change this exponent.
+
+A claim carries the step count, final RAM and final application state.
+`CreateVerifier` recomputes the initial and terminal digests with the same trusted
+ROM and checks the transaction commitment and terminal conditions before verifying
+the compressed argument. The trusted lane package is `vectors/lane_package`.
+The verifier reads no caller-provided endpoint digest. This adapter requires public
+traces and images. It publishes the entire final RAM, including unchanged cells.

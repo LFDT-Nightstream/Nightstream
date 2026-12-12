@@ -11,12 +11,12 @@ Nightstream is a project of [LF Decentralized Trust](https://www.lfdecentralized
 
 ## Architecture
 
-Nightstream has three layers. Each one reduces the claim about a program's run to a simpler claim. In the figure, the solid boxes are these layers and the dashed boxes are the components they use. [Built on](#built-on) lists the protocols that v1 uses for them.
+The live Starstream adapter uses [DR-038](paper/decisions/DR-038-incremental-memory.md).
+The [earlier architecture sketch](paper/figures/architecture.png) shows a proposed
+multiset hash. The live circuit checks an exact permutation at every step.
 
-![Nightstream's architecture. A virtual machine model reduces to uniform IVC through offline memory checking with an incremental multiset hash. A folding-based IVC compiler, built from an arithmetization, a folding scheme, a decider, a hash function and a homomorphic commitment, produces a succinct post-quantum proof that the final verification checks with the multiset-hash consistency equations.](paper/figures/architecture.png)
-
-1. **Virtual machine.** A program runs on a virtual machine, such as Starstream's WebAssembly machine. Its run is a sequence of local steps and a log of memory reads and writes.
-2. **Reduction to uniform IVC.** Nebula's offline memory checking replaces the memory log with running fingerprints of the reads and the writes. Every step then proves the same relation, at the same size, which is what incremental verifiable computation (IVC) needs.
+1. **Virtual machine.** Each execution supplies an ordered sequence of computation steps and memory accesses.
+2. **Reduction to uniform IVC.** Each step opens the previous application and memory state. The same ports feed the application constraints and a permutation network that accounts for every version of every cell. The step commits to the next state in four field elements.
 3. **Folding-based IVC.** Each step is a CCS instance. ProtogaLattice folds it into one running accumulator, and the step circuit also verifies the previous fold, following HyperNova's construction. At the end, Akita proves the last accumulator, and one compressed final proof can cover several runs.
 
 ## Built on
@@ -26,7 +26,7 @@ Nightstream has three layers. Each one reduces the claim about a program's run t
 | [ProtogaLattice](https://eprint.iacr.org/2026/1317), Balbás, Nitulescu and Plançon | The folding scheme: one sum-check per step, then an algebraic fold |
 | [Cyclo](https://eprint.iacr.org/2026/359), Garreta, Lipmaa, Luhaäär and Osadnik | The encoding of field constraints in the ring, the CCS linearization, and the fold's challenge |
 | [HyperNova](https://eprint.iacr.org/2023/573), Kothapalli and Setty | CCS and the IVC construction around the fold |
-| [Nebula](https://eprint.iacr.org/2024/1605), Arun and Setty | Offline memory checking for machine execution |
+| [Nebula](https://eprint.iacr.org/2024/1605), Arun and Setty | The memory access model adapted in DR-038 |
 | [Akita](https://eprint.iacr.org/2026/1983), Dao et al. | The polynomial commitment scheme behind the compressed final proof |
 
 The security proofs also use Attema, Fehr and Klooß's knowledge soundness from special soundness, Cramer and Kohl's [compressed Σ-protocols for lattices](https://eprint.iacr.org/2021/307), and Chiesa and Orrù's [Fiat-Shamir transformation from duplex sponges](https://eprint.iacr.org/2025/536).

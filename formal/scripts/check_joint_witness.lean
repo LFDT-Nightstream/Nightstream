@@ -5,7 +5,7 @@ import Lean.Data.Json
 # DR-038 native witness cross-check
 
 Read the public counter fixture from the Rust test. Translate active flags to padding
-flags and expose the running counts. Both circuits specialize to the same ROM.
+flags and expose the running counts. Check both the reference ROM and a wider ROM that prunes switches.
 -/
 
 open ProtogaLattice.Exec.Memory ProtogaLattice.Exec.Memory.Joint
@@ -13,8 +13,8 @@ open ProtogaLattice.Protocols.Memory
 
 def geometry : Geometry := ⟨1, 1, 3, 5, 4, 1, 1⟩
 
-def counters : Program :=
-  let port (i : Fin 5) := Layout.op geometry ⟨2,0⟩ i
+def counters (geometry : Geometry) (slots : geometry.bOps = 5) : Program :=
+  let port (i : Fin 5) := Layout.op geometry ⟨2,0⟩ (i.cast slots.symm)
   let lookup := port 0
   let inc := port 1
   let current := port 3
@@ -27,11 +27,11 @@ def counters : Program :=
     other.store, addr current - read lookup, addr other + read lookup - 1,
     Expr.var 2 - (1 - Expr.var 0), Expr.var 3 - (Expr.var 1 + read current + read other)]⟩
 
-def counterWords (n : ℕ) (xs : Array F) : Array F := Id.run do
+def counterWords (geometry : Geometry) (n : ℕ) (xs : Array F) : Array F := Id.run do
   let start := geometry.ramSize * 32
   let stride := Words.opWords geometry
   let finish := start + geometry.bOps * stride
-  let bits := finish + geometry.ramSize * 32 + geometry.cells * geometry.wTs
+  let bits := finish + geometry.ramSize * 32 + geometry.ramSize * geometry.wTs
   let mut words := xs.extract bits (bits + 2) ++ #[natWord ((n+1)%2), natWord (30*(n+1)+(n+1)*(n+2)/2)]
   let mut count : F := 0
   let mut counts := #[]
@@ -63,13 +63,13 @@ def accepts (ops : List (Circuit.Op fieldModulus)) (inputs : Array F) : Bool := 
         return false
   return true
 
-def verify (n : ℕ) (values : Array ℕ) (roots : Array (Array ℕ))
+def verify (geometry : Geometry) (n : ℕ) (values : Array ℕ) (roots : Array (Array ℕ))
     (ops : List (ProtogaLattice.Exec.Circuit.Op fieldModulus)) : IO Unit := do
   unless values.all (· < fieldModulus) && values.extract 0 4 == roots[n]! &&
       values.extract 4 8 == roots[n+1]! do
     throw (IO.userError s!"invalid counter boundary at step {n+1}")
-  let words := counterWords n ((values.extract 8 values.size).map natWord)
-  unless words.size == Layout.compactCount geometry counters.toAppShape do
+  let words := counterWords geometry n ((values.extract 8 values.size).map natWord)
+  unless words.size == Layout.compactCount geometry (⟨2, 0⟩ : AppShape) do
     throw (IO.userError s!"wrong private column count at step {n+1}")
   let columns := #[natWord 1] ++ (values.extract 0 8).map natWord ++ words
   unless accepts ops columns do
@@ -78,17 +78,31 @@ def verify (n : ℕ) (values : Array ℕ) (roots : Array (Array ℕ))
     if accepts ops (columns.modify i (· + 1)) then
       throw (IO.userError s!"altered column {i} accepted at step {n+1}")
 
-def main : IO Unit := do
-  let output ← (← IO.getStdin).readToEnd
-  let marker := "JOINT_COUNTER "
+def wide : Geometry := ⟨3, 1, 3, 5, 4, 1, 1⟩
+
+#guard prunedCount wide.bOps wide.romSize (wide.cells + wide.bOps) < switchCount 15
+
+def wideBoundary (n : ℕ) : Array ℕ :=
+  let app : Fin 2 → F := fun j =>
+    natWord (if j.val = 0 then n % 2 else 30 * n + n * (n + 1) / 2)
+  let cells := [1, 0, 0, 0, 0, 0, 0, 0, 10 + n / 2, 20 + (n + 1) / 2]
+  (List.ofFn (boundary wide 0 (app, fun j => cells.getD j.val 0))).toArray.map Fin.val
+
+def check (output marker : String) (geometry : Geometry) (slots : geometry.bOps = 5)
+    (roots : Array (Array ℕ)) : IO Unit := do
   let samples := (output.splitOn "\n").filter (·.startsWith marker)
   unless samples.length == 64 do throw (IO.userError s!"expected 64 witnesses, got {samples.length}")
-  let data ← IO.FS.readFile "../vectors/joint_memory.json"
-  let roots : Array (Array ℕ) ← IO.ofExcept (Lean.Json.parse data >>= Lean.fromJson?)
-  unless roots.size == 65 do throw (IO.userError "expected 65 boundary digests")
-  let b := Layout.bundle geometry counters (fun i => if i.val == 0 then 1 else 0)
+  let b := Layout.bundle geometry (counters geometry slots) (fun i => if i.val == 0 then 1 else 0)
   let ops := b.program.main.ops (9 + b.count)
   for line in samples, n in [:64] do
     let values ← IO.ofExcept (Lean.Json.parse (line.drop marker.length).toString >>= Lean.fromJson?)
-    verify n values roots ops
-  IO.println s!"Checked 64 native witnesses against {b.block.rows.length} compiled rows each and rejected 192 altered inputs."
+    verify geometry n values roots ops
+  IO.println s!"{marker}checked 64 native witnesses against {b.block.rows.length} compiled rows each and rejected 192 altered inputs."
+
+def main : IO Unit := do
+  let output ← (← IO.getStdin).readToEnd
+  let data ← IO.FS.readFile "../vectors/joint_memory.json"
+  let roots : Array (Array ℕ) ← IO.ofExcept (Lean.Json.parse data >>= Lean.fromJson?)
+  unless roots.size == 65 do throw (IO.userError "expected 65 boundary digests")
+  check output "JOINT_COUNTER " geometry rfl roots
+  check output "JOINT_PRUNED " wide rfl ((List.range 65).toArray.map wideBoundary)

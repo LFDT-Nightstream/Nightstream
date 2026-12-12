@@ -45,17 +45,20 @@ fn app(n: u32) -> [Fq; 2] {
 }
 
 fn witness(shape: &JointMemoryShape, n: u32, ram: &[u32]) -> MemoryWitness {
+    let base = shape.rom().len();
     let selector = (n % 2) as usize;
     let i = shape.rom()[selector] as usize;
     let operations = [
         MemoryOperation::Read { address: selector },
         MemoryOperation::Store {
-            address: 2 + i,
+            address: base + i,
             value: ram[i] + 1,
         },
         MemoryOperation::Pad,
-        MemoryOperation::Read { address: 2 + i },
-        MemoryOperation::Read { address: 3 - i },
+        MemoryOperation::Read { address: base + i },
+        MemoryOperation::Read {
+            address: base + 1 - i,
+        },
     ];
     shape
         .public_witness(ram, &app(n), &[], &operations)
@@ -95,7 +98,12 @@ fn all_boundaries_match_lean() {
 #[test]
 #[ignore = "export the public counter fixture to formal/scripts/check_joint_witness.lean"]
 fn public_counter_witnesses() {
-    let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
+    export_counter(&ROM, "JOINT_COUNTER");
+    export_counter(&[1, 0, 0, 0, 0, 0, 0, 0], "JOINT_PRUNED");
+}
+
+fn export_counter(rom: &[u32], marker: &str) {
+    let shape = JointMemoryShape::new(rom, 2, 5, 2, 0).unwrap();
     let circuit = counters(&shape);
     let mut ram = INITIAL.to_vec();
     let mut state = shape.root(&ram, &app(0)).unwrap();
@@ -114,7 +122,7 @@ fn public_counter_witnesses() {
             .chain(inputs)
             .map(Fq::get)
             .collect();
-        std::println!("JOINT_COUNTER {row:?}");
+        std::println!("{marker} {row:?}");
         state = next;
         ram = w.ram;
     }

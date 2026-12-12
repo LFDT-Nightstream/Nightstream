@@ -16,7 +16,7 @@ fn joint_step_specializes_rom_words_and_roots_without_private_rom_bits() {
     assert_ne!(circuit.ccs(), other_circuit.ccs());
     let ram_bits = 2 * WORD_BITS;
     let operation_bits = 3 + 1 + 2 * WORD_BITS + 2;
-    let stamp_bits = 3;
+    let stamp_bits = 1;
     assert_eq!(shape.bit_inputs(), ram_bits + operation_bits + stamp_bits);
     let switches = 5;
     assert_eq!(shape.private_inputs(), shape.bit_inputs() + switches);
@@ -150,7 +150,7 @@ fn joint_step_binds_shared_ports_and_both_boundaries() {
 
 #[test]
 fn joint_step_rejects_a_recomputed_permutation_that_uses_a_future_version() {
-    let shape = JointMemoryShape::new(&[2], 1, 2, 0, 0).unwrap();
+    let shape = JointMemoryShape::new(&[2; 4], 1, 2, 0, 0).unwrap();
     let circuit = shape.circuit(|_, _, _, _| Vec::new()).unwrap();
     let start = shape.root(&[11], &[]).unwrap();
     let mut witness = shape
@@ -160,10 +160,10 @@ fn joint_step_rejects_a_recomputed_permutation_that_uses_a_future_version() {
             &[],
             &[
                 MemoryOperation::Store {
-                    address: 1,
+                    address: 4,
                     value: 99,
                 },
-                MemoryOperation::Read { address: 1 },
+                MemoryOperation::Read { address: 4 },
             ],
         )
         .unwrap()
@@ -171,36 +171,33 @@ fn joint_step_rejects_a_recomputed_permutation_that_uses_a_future_version() {
     assert!(circuit.execute(&start, &witness).is_ok());
 
     let first = WORD_BITS;
-    let second = first + SLOT_FLAGS + 2 * WORD_BITS + 2 * shape.stamp_bits;
-    let final_ram = second + SLOT_FLAGS + 2 * WORD_BITS + 2 * shape.stamp_bits;
+    let header = SLOT_FLAGS + shape.local_bits();
+    let second = first + header + 2 * WORD_BITS + 2 * shape.stamp_bits;
+    let final_ram = second + header + 2 * WORD_BITS + 2 * shape.stamp_bits;
     let mut set_bits = |start: usize, width: usize, value: u64| {
         for (i, bit) in witness[start..start + width].iter_mut().enumerate() {
             *bit = Secret::new(Fq::reduce((value >> i) & 1));
         }
     };
-    set_bits(first + SLOT_FLAGS + 2 * WORD_BITS, 2 * shape.stamp_bits, 2);
-    set_bits(second + SLOT_FLAGS, WORD_BITS, 11);
-    set_bits(second + SLOT_FLAGS + WORD_BITS, WORD_BITS, 11);
-    set_bits(second + SLOT_FLAGS + 2 * WORD_BITS, shape.stamp_bits, 0);
+    set_bits(first + header + 2 * WORD_BITS, 2 * shape.stamp_bits, 2);
+    set_bits(second + header, WORD_BITS, 11);
+    set_bits(second + header + WORD_BITS, WORD_BITS, 11);
+    set_bits(second + header + 2 * WORD_BITS, shape.stamp_bits, 0);
     set_bits(
-        second + SLOT_FLAGS + 2 * WORD_BITS + shape.stamp_bits,
+        second + header + 2 * WORD_BITS + shape.stamp_bits,
         shape.stamp_bits,
         1,
     );
-    set_bits(
-        final_ram + WORD_BITS + shape.stamp_bits,
-        shape.stamp_bits,
-        3,
-    );
-    let rom = 2;
-    let initial = shape.address_stride + 11;
-    let store = shape.address_stride + 3 * WORD_STRIDE + 99;
-    let future = shape.address_stride + 2 * WORD_STRIDE + 11;
+    set_bits(final_ram + WORD_BITS, shape.stamp_bits, 3);
+    let [a, b, c, d] = [0, 1, 2, 3].map(|i| i * shape.address_stride + 2);
+    let ram = 4 * shape.address_stride;
+    let initial = ram + 11;
+    let store = ram + 3 * WORD_STRIDE + 99;
+    let future = ram + 2 * WORD_STRIDE + 11;
     witness.truncate(shape.bit_inputs());
-    public_trace::route_words(
-        &[rom, initial, store, future],
-        &[future, initial, rom, store],
-        shape.switches,
+    shape.route_words(
+        &[a, b, c, d, initial, store, future],
+        &[future, initial, a, b, c, d, store],
         &mut witness,
     );
     assert_eq!(
@@ -306,7 +303,19 @@ fn joint_step_routes_zero_address_and_value_with_equal_padding_words() {
 }
 
 #[test]
-fn waksman_routes_every_permutation_through_seven_wires() {
+fn pruned_switch_counts_match_lean() {
+    for (slots, rom, ram, count) in [
+        (5, 2, 2, 21),
+        (1632, 4096, 128, 47457),
+        (4096, 8192, 1024, 121857),
+    ] {
+        let shape = JointMemoryShape::new(&vec![1; rom], ram, slots, 0, 0).unwrap();
+        assert_eq!(shape.switches, count);
+    }
+}
+
+#[test]
+fn routing_preserves_all_required_outputs_through_seven_wires() {
     fn check(destination: &mut [usize], start: usize) {
         if start < destination.len() {
             for i in start..destination.len() {
@@ -316,22 +325,76 @@ fn waksman_routes_every_permutation_through_seven_wires() {
             }
             return;
         }
-        let mut controls = Vec::new();
-        waksman::controls(destination, &mut controls);
-        assert_eq!(
-            controls.len() as u64,
-            waksman::switch_count(destination.len())
-        );
-        let mut controls = controls.into_iter();
-        let routed = waksman::network(destination, &mut |a, b| {
-            let side = controls.next().unwrap();
-            let pair = [a, b];
-            (pair[side], pair[1 - side])
-        });
-        assert!(controls.next().is_none());
-        assert!(routed.into_iter().eq(0..destination.len()));
+        let n = destination.len();
+        for slots in 1..n - 1 {
+            for rom in 1..n - slots {
+                let outputs = waksman::OutputMask::new(slots, rom, n - slots - rom);
+                let mut controls = Vec::new();
+                waksman::controls(destination, outputs, &mut controls);
+                assert_eq!(controls.len() as u64, outputs.switch_count());
+                let mut controls = controls.into_iter();
+                let routed = waksman::network(destination, outputs, &mut |a, b, right_live| {
+                    let side = controls.next().unwrap();
+                    let pair = [a, b];
+                    (
+                        pair[side],
+                        if right_live {
+                            pair[1 - side]
+                        } else {
+                            usize::MAX
+                        },
+                    )
+                });
+                assert!(controls.next().is_none());
+                assert!(
+                    outputs
+                        .retain(&routed)
+                        .copied()
+                        .eq((0..slots).chain(slots + rom..n))
+                );
+            }
+        }
     }
-    for wires in 0..=7 {
+    for wires in 3..=7 {
         check(&mut (0..wires).collect::<Vec<_>>(), 0);
+    }
+}
+
+#[test]
+fn repeated_zero_rom_reads_cannot_hide_a_forged_read_or_terminal_ram() {
+    use MemoryOperation::{Pad, Read, Store};
+    let shape = JointMemoryShape::new(&[0; 16], 1, 6, 0, 0).unwrap();
+    let circuit = shape.circuit(|_, _, _, _| Vec::new()).unwrap();
+    let operations = [
+        Pad,
+        Read { address: 0 },
+        Store {
+            address: 16,
+            value: 2,
+        },
+        Read { address: 0 },
+        Pad,
+        Read { address: 16 },
+    ];
+    let start = shape.root(&[1], &[]).unwrap();
+    let witness = shape.public_witness(&[1], &[], &[], &operations).unwrap();
+    assert!(circuit.execute(&start, &witness.private_inputs).is_ok());
+    let slot = SLOT_FLAGS + shape.local_bits() + 2 * WORD_BITS + 2 * shape.stamp_bits;
+    let read = WORD_BITS + 3 * slot + SLOT_FLAGS + shape.local_bits();
+    let final_ram = WORD_BITS + operations.len() * slot;
+    let mut forged_read = witness.private_inputs.clone();
+    forged_read[read] = Secret::new(Fq::ONE);
+    forged_read[read + WORD_BITS] = Secret::new(Fq::ONE);
+    assert_eq!(
+        circuit.execute(&start, &forged_read).err(),
+        Some(ExecuteError::Unsatisfied)
+    );
+    for bit in [final_ram, final_ram + WORD_BITS] {
+        let mut altered = witness.private_inputs.clone();
+        altered[bit] = Secret::new(Fq::ONE);
+        assert_eq!(
+            circuit.execute(&start, &altered).err(),
+            Some(ExecuteError::Unsatisfied)
+        );
     }
 }

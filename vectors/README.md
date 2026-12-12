@@ -1662,7 +1662,10 @@ To check Rust witnesses against the compiled Lean circuit, run this pipeline fro
 the repository root after the Lean build. The checker translates the public
 counter fixture into Lean column order, checks both endpoints at every step and
 evaluates every compiled row. It also changes each digest and one routing word
-in separate trials. This tests one program and geometry.
+in separate trials. The same counter runs again with six extra zero ROM words
+so the network actually omits switches. For that geometry, Lean computes both
+counter values and the running total from the step number and checks all 65
+boundaries and all 64 witnesses independently.
 
 ```sh
 set -o pipefail

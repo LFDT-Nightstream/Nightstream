@@ -101,12 +101,14 @@ impl JointMemoryShape {
             push_bits(&mut private, u64::from(value), WORD_BITS);
         }
         for (address, (&value, stamp)) in self.rom.iter().chain(&ram).zip(stamps).enumerate() {
-            push_bits(&mut private, stamp, self.stamp_bits);
+            if address >= self.rom.len() {
+                push_bits(&mut private, stamp, self.stamp_bits);
+            }
             targets.push(self.record(address, stamp, value));
         }
         debug_assert_eq!(private.len(), self.bit_inputs());
         private.extend(app.iter().chain(input).copied().map(Secret::new));
-        route_words(&sources, &targets, self.switches, &mut private);
+        self.route_words(&sources, &targets, &mut private);
         debug_assert_eq!(private.len(), self.private_inputs);
         Ok(MemoryWitness {
             private_inputs: private,
@@ -117,36 +119,37 @@ impl JointMemoryShape {
     fn record(&self, address: usize, stamp: u64, value: u32) -> u64 {
         address as u64 * self.address_stride + stamp * WORD_STRIDE + u64::from(value)
     }
+
+    pub(super) fn route_words(
+        &self,
+        sources: &[u64],
+        targets: &[u64],
+        private: &mut Vec<Secret<Fq>>,
+    ) {
+        let mut source_order: Vec<_> = (0..sources.len()).collect();
+        let mut target_order: Vec<_> = (0..targets.len()).collect();
+        source_order.sort_unstable_by_key(|&i| sources[i]);
+        target_order.sort_unstable_by_key(|&i| targets[i]);
+        let mut destination = vec![0; sources.len()];
+        for (source, target) in source_order.into_iter().zip(target_order) {
+            debug_assert_eq!(sources[source], targets[target]);
+            destination[source] = target;
+        }
+        let mut route = Vec::with_capacity(self.switches);
+        let outputs = self.outputs();
+        waksman::controls(&destination, outputs, &mut route);
+        let mut route = route.into_iter();
+        let routed = waksman::network(sources, outputs, &mut |a, b, _| {
+            let words = [a, b];
+            let side = route.next().expect("each switch has a route");
+            private.push(Secret::new(Fq::reduce(words[side])));
+            (words[side], words[1 - side])
+        });
+        debug_assert!(outputs.retain(&routed).eq(outputs.retain(targets)));
+        debug_assert!(route.next().is_none());
+    }
 }
 
 fn push_bits(output: &mut Vec<Secret<Fq>>, value: u64, width: usize) {
     output.extend((0..width).map(|bit| Secret::new(Fq::reduce((value >> bit) & 1))));
-}
-
-pub(super) fn route_words(
-    sources: &[u64],
-    targets: &[u64],
-    switches: usize,
-    private: &mut Vec<Secret<Fq>>,
-) {
-    let mut source_order: Vec<_> = (0..sources.len()).collect();
-    let mut target_order: Vec<_> = (0..targets.len()).collect();
-    source_order.sort_unstable_by_key(|&i| sources[i]);
-    target_order.sort_unstable_by_key(|&i| targets[i]);
-    let mut destination = vec![0; sources.len()];
-    for (source, target) in source_order.into_iter().zip(target_order) {
-        debug_assert_eq!(sources[source], targets[target]);
-        destination[source] = target;
-    }
-    let mut route = Vec::with_capacity(switches);
-    waksman::controls(&destination, &mut route);
-    let mut route = route.into_iter();
-    let routed = waksman::network(sources, &mut |a, b| {
-        let words = [a, b];
-        let side = route.next().expect("each switch has a route");
-        private.push(Secret::new(Fq::reduce(words[side])));
-        (words[side], words[1 - side])
-    });
-    debug_assert_eq!(routed, targets);
-    debug_assert!(route.next().is_none());
 }

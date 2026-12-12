@@ -3651,6 +3651,15 @@ It must constrain the operation pattern, addresses, data and next application st
 Callers choose the circuit and key before proving. Assembly rejects layouts that do
 not fit. The circuit adds no proof format, verifier mode or fallback.
 
+The joint circuit orders targets by slot, terminal ROM cell, then terminal RAM
+cell. `waksman::OutputMask` tracks one omitted interval. A merge needs both
+inputs if either output matters. The child intervals omit pairs entirely inside
+the gap and account for unpaired bypass wires (`Waksman.pair_interval` and
+`Waksman.child_interval` in Lean). The same mask determines the circuit size,
+switch order and public witness. The host computes a complete matching to find
+switch settings, then emits only retained choices and RAM terminal stamps.
+The verifier never takes a full matching as input.
+
 Use `bit_inputs()` for the leading bit columns eligible for `Span::Lane`. The first
 output of each Waksman switch needs a field span. Application inputs use the spans
 justified by the application's own constraints.

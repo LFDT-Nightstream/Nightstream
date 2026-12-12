@@ -127,12 +127,12 @@ impl JointMemoryShape {
             return Err(JointMemoryError::InvalidGeometry);
         }
         let wires = cells + slots;
-        let switches = waksman::switch_count(wires);
+        let switches = waksman::OutputMask::new(slots, rom_words, ram_words).switch_count();
         let local_bits = rom_words.max(ram_words).ilog2() as usize;
         let bits_per_slot = SLOT_FLAGS + local_bits + 2 * WORD_BITS + 2 * stamp_bits;
         let bit_inputs = 2 * ram_words as u64 * WORD_BITS as u64
             + slots as u64 * bits_per_slot as u64
-            + cells as u64 * stamp_bits as u64;
+            + ram_words as u64 * stamp_bits as u64;
         let private_inputs =
             bit_inputs + app_state_width as u64 + app_input_width as u64 + switches;
         let hash_chunks = 2 * (5 + ROOT_WIDTH + ram_words + app_state_width).div_ceil(RATE);
@@ -140,7 +140,8 @@ impl JointMemoryShape {
         let rows = bit_inputs
             + 2 * switches
             + hash_rows
-            + 2 * wires as u64
+            + wires as u64
+            + (ram_words + slots) as u64
             + 7 * slots as u64
             + 2 * ROOT_WIDTH as u64
             - 1;
@@ -176,7 +177,7 @@ impl JointMemoryShape {
 
     /// Number of leading private input columns checked as bits, eligible for `Span::Lane`.
     /// In order, they encode the initial RAM words, each operation slot, the final RAM
-    /// words, and the terminal stamp of each ROM and RAM cell. Each integer is little-endian.
+    /// words, and the terminal stamp of each RAM cell. Each integer is little-endian.
     /// A slot encodes `active`, `store`, `is_ram`, the local address (using the larger bank's
     /// address width), the two 32-bit values, the predecessor stamp, and the gap from that stamp
     /// to the number of preceding active slots. Stamps and gaps have the width of the slot count.
@@ -186,7 +187,7 @@ impl JointMemoryShape {
 
     /// Number of private inputs expected by the circuit. `bit_inputs()` bits come first, then
     /// the input application state, application inputs, and the chosen first output of each
-    /// Waksman switch in circuit order.
+    /// retained Waksman switch in circuit order.
     pub fn private_inputs(&self) -> usize {
         self.private_inputs
     }
@@ -235,10 +236,9 @@ impl JointMemoryShape {
         }
 
         let mut sources = Vec::with_capacity(self.wires());
-        let mut targets = Vec::with_capacity(self.wires());
+        let mut targets = Vec::with_capacity(self.slots + self.ram_words);
         sources.extend(
-            rom.clone()
-                .chain(initial_ram)
+            rom.chain(initial_ram)
                 .enumerate()
                 .map(|(address, value)| value + self.cell_prefix(address)),
         );
@@ -256,12 +256,19 @@ impl JointMemoryShape {
         let final_ram: Vec<_> = (0..self.ram_words)
             .map(|_| take_word(&mut builder, &mut bits).0)
             .collect();
-        for (address, value) in rom.chain(final_ram.iter().cloned()).enumerate() {
+        for (index, value) in final_ram.iter().cloned().enumerate() {
+            let address = self.rom.len() + index;
             let stamp = take_packed(&mut builder, &mut bits, self.stamp_bits);
             targets.push(value + stamp * Fq::reduce(WORD_STRIDE) + self.cell_prefix(address));
         }
         assert!(bits.next().is_none(), "every declared bit input is checked");
-        assert_permutation(&mut builder, &sources, targets, route_inputs);
+        assert_routing(
+            &mut builder,
+            self.outputs(),
+            &sources,
+            targets,
+            route_inputs,
+        );
 
         let app_output = application(&mut builder, &app_input_state, app_input, &ports);
         if app_output.len() != self.app_state_width {
@@ -336,6 +343,10 @@ impl JointMemoryShape {
 
     fn cells(&self) -> usize {
         self.rom.len() + self.ram_words
+    }
+
+    fn outputs(&self) -> waksman::OutputMask {
+        waksman::OutputMask::new(self.slots, self.rom.len(), self.ram_words)
     }
 
     fn wires(&self) -> usize {
@@ -449,8 +460,9 @@ fn circuit_digest(
     })
 }
 
-fn assert_permutation(
+fn assert_routing(
     builder: &mut StepBuilder<Row>,
+    outputs: waksman::OutputMask,
     sources: &[Affine],
     targets: Vec<Affine>,
     inputs: &[Var],
@@ -462,12 +474,13 @@ fn assert_permutation(
     let mut inputs = inputs.iter().copied();
     let routed = waksman::network(
         &wires,
-        &mut |(a, a_terms): (Affine, usize), (b, b_terms)| {
+        outputs,
+        &mut |(a, a_terms): (Affine, usize), (b, b_terms), right_live| {
             let left = inputs.next().expect("shape counts each routing switch");
             builder.assert_mul(left - a.clone(), left - b.clone(), Fq::ZERO);
             let right = a + b - left;
             let right_terms = a_terms + b_terms + 1;
-            let right = if right_terms > ROUTE_TERM_CAP {
+            let right = if right_live && right_terms > ROUTE_TERM_CAP {
                 (builder.mul(right, Fq::ONE).into(), 1)
             } else {
                 (right, right_terms)
@@ -480,11 +493,11 @@ fn assert_permutation(
         "every declared routing input is checked"
     );
     assert_eq!(
-        routed.len(),
+        outputs.retain(&routed).count(),
         targets.len(),
         "every target has a routing output"
     );
-    for ((wire, _), target) in routed.into_iter().zip(targets) {
-        builder.assert_eq(wire, target);
+    for ((wire, _), target) in outputs.retain(&routed).zip(targets) {
+        builder.assert_eq(wire.clone(), target);
     }
 }

@@ -1,5 +1,6 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.Joint
 import ProtogaLattice.Proofs.IVC.Scheme.Complete
+import ProtogaLattice.Proofs.Nebula.Memory.Determinism
 import ProtogaLattice.Proofs.Nebula.Memory.JointRows
 import tests.Meta.AxiomAudit
 
@@ -102,6 +103,11 @@ end ProtogaLattice.Tests.ExecJointMemory
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.run_sound
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.run_complete
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.accepted_prefix
+
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.sameAccess
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.sameAccesses
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.Covered.deterministic
+#audit_axioms ProtogaLattice.Protocols.Memory.Unified.Run.deterministic
 
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.guards_iff
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.slotRows_iff

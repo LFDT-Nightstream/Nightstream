@@ -1,14 +1,14 @@
-//! # A segment's application rows as cells on DR-029's memory block (DR-029, "The circuits can
-//! attach to our IVC"; DR-030, sections 1, 4 and 5, unit H7b2; `Implementation/Circuits/Rows/Rows.lean`,
-//! `Implementation/Nebula/Circuit/Joined.lean`)
+//! # A run's application rows as cells on DR-037's whole-run step block (DR-029, "The circuits can
+//! attach to our IVC"; DR-030, sections 1, 4 and 5, unit H7b2; DR-037;
+//! `Implementation/Circuits/Rows/Rows.lean`, `Implementation/Nebula/Circuit/WholeRun/Joined.lean`)
 //!
-//! [`Block::new`] turns the `Application rows` of one step of a [`Segment`] into rows
+//! [`Block::new`] turns the `Application rows` of one step of a [`Run`] into rows
 //! `a·b + s^7 = c` (DR-032, SuperNeo's gate `a·b − c + s^7 = 0`) through the step builder's
 //! assertions, so the cells come out in the shapes the assembly checks: row order, increasing
 //! columns within a row, no zero value. The rows are classified from the R1CS alone.
-//! [`Block::join`] joins a copy of them a Nebula step to Lean's memory block of `n` steps, a
-//! segment's `N` or one (`JoinedBlock`, Lean's `MemoryApp.joined`), whose rows bind what each copy
-//! reads of the memory and the state words.
+//! [`Block::join`] joins a copy of them a step to Lean's step block of `n` steps, `N` for the
+//! interleaving and one for every WASM size (`JoinedBlock`, Lean's `RunBlock.joined`), whose rows
+//! bind what each copy reads of the memory and the state words.
 //!
 //! | R1CS row | our rows | Lean |
 //! |---|---|---|
@@ -21,54 +21,55 @@
 //! application's private words, so its rows are equivalent to the one row.
 //!
 //! **Columns.** The block is a circuit of state width 0: column 0 is the constant, then its private
-//! inputs, the memory block's words in Lean's order (`Words`) and then the application's private
-//! words that the kept rows read, the lanes first. The rows read the memory block's view where the
-//! memory block holds it (DR-030 H7b2's plan, section 1):
+//! inputs, a step's words in the whole-run order (`RunWords`) and then the application's private
+//! words that the kept rows read, the lanes first. The rows read the step block's view where the
+//! step block holds it (DR-030 H7b2's plan, section 1):
 //!
-//! | export variable | the memory block's word |
+//! | export variable | the step's word |
 //! |---|---|
-//! | operation slot `j`'s word `k`, `op_slots.start + j·op_words + k` | `Words.op p j k`, `112 + j·op_words + k` |
-//! | `app_in` word `i` | `Words.appIn`, `Words.memoryCount + i` |
-//! | `app_out` word `i` | `Words.appOut`, `Words.memoryCount + width + i` |
+//! | operation slot `j`'s word `k`, `op_slots.start + j·op_words + k` | `RunWords.op p j k`, `63 + j·op_words + k` |
+//! | `app_in` word `i` | `RunWords.memoryCount + i` |
+//! | `app_out` word `i` | `RunWords.memoryCount + width + i` |
 //!
 //! A slot's words map one to one, since both orders are `pad`, `is_write`, `is_ram`, the address,
 //! the read and the written value, the read stamp and the difference bits, which the converter
-//! checks against the geometry. So the memory block's rows bind the slot words the application
+//! checks against the geometry. So the step block's rows bind the slot words the application
 //! reads to the memory, and its state checks bind `app_in` and `app_out` into `z_i` and `z_{i+1}`
-//! with the memory's carry (`checks[0]`, `checks[1]`). A kept row that reads any other word of
-//! SuperNeo's memory step is refused. A variable no kept row reads is dropped: the unreferenced
-//! private words and the S-box chains' `x2`, `x4` and `x6`. The interleaving segment's 8 Nebula
-//! steps are one block here, 8 copies of the same rows, copy `k` on step `k`'s words, copy `k + 1`'s
-//! `app_in` on copy `k`'s `app_out` words (DR-033's item 7). A Medium or Large segment's 2 or 4 are
-//! blocks of one step, one copy each, an IVC step a Nebula step.
+//! with the run's carry. A kept row that reads any other word of SuperNeo's memory step is
+//! refused. A variable no kept row reads is dropped: the unreferenced private words and the S-box
+//! chains' `x2`, `x4` and `x6`. The interleaving's step block of 8 steps holds 8 copies of the same
+//! rows, copy `k` on step `k`'s words, copy `k + 1`'s `app_in` on copy `k`'s `app_out` words
+//! (DR-033's item 7). A WASM run's step block is one step, one copy, an IVC step a step.
 //!
-//! **The layout** ([`Block::spans`]), the own columns' spans after the memory block's: a lane for a
+//! **The layout** ([`Block::spans`]), the own columns' spans after the step block's: a lane for a
 //! bit and for a private word whose column family the application declares `Boolean` (a product
 //! of two bits, with no bit row); a field value's 41 lanes for any other column (DR-033, item 4).
+
+pub(crate) mod joint;
 
 use std::collections::HashMap;
 use std::ops::Range;
 
-use protogalattice::{Affine, AppShape, AssemblyError, BuildError, Fq, JoinedBlock, LeanBlock, MemoryGeometry, Row, Span, StepBuilder, StepCircuit, Var, Word};
+use protogalattice::{Affine, AppShape, AssemblyError, BuildError, Fq, JoinedBlock, LeanBlock, MemoryGeometry, Row, RunWords, Span, StepBuilder, StepCircuit, Word};
 
-use crate::export::{Form, R1csRow, Segment};
+use crate::export::{Form, R1csRow, Run};
 
-/// Why a segment did not convert or join.
+/// Why a run's rows did not convert or join.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ConvertError {
     /// Application row `row` is a nonzero constant, so no witness holds it.
     Unsatisfiable { row: usize },
-    /// The export's operation slots are not the memory block's: their words or their fields'
+    /// The export's operation slots are not the step block's: their words or their fields'
     /// first words are not the geometry's (`Words.opWords`, `encodeOp`).
     Slots,
     /// A kept row reads `variable`, a word of SuperNeo's memory step or of its state that is
-    /// not in the memory block's view.
+    /// not in the step block's view.
     View { variable: u32 },
     /// The step builder refused the block.
     Build(BuildError),
-    /// The memory block has `found` words, not the `expected` words of the block of its steps, the
-    /// segment's geometry and state width (`Words.chainCount` of the free application).
+    /// The step block has `found` words, not the `expected` words of the block of its steps, the
+    /// run's geometry and state width (`RunWords.chainCount` of the free application).
     Words { expected: usize, found: usize },
     /// `JoinedBlock::new` refused the join.
     Join(AssemblyError),
@@ -93,13 +94,12 @@ pub struct Stats {
     pub words_read: usize,
     pub unreferenced_private_words: usize,
     pub sbox_intermediates: usize,
-    /// Of the variables read, the memory block's words: the operation slots' words and the state
-    /// words.
+    /// Of the variables read, a step's words: the operation slots' words and the state words.
     pub view_words: usize,
     /// The own columns on one lane: bits, and private words declared `Boolean` without a bit row.
     pub bits: usize,
     pub declared_booleans: usize,
-    /// The block: its rows, its private inputs (the memory block's words, then the application's),
+    /// The block: its rows, its private inputs (a step's words, then the application's),
     /// and its own columns on one lane and on a field value's 41.
     pub rows: usize,
     pub private_inputs: usize,
@@ -117,6 +117,15 @@ enum Plan<'a> {
 }
 
 impl Plan<'_> {
+    fn constrain(&self, builder: &mut StepBuilder<Row>, var: impl Fn(u32) -> Affine, affine: impl Fn(&Form) -> Affine) {
+        match self {
+            Self::Bit(x) => builder.assert_mul(var(*x), var(*x), var(*x)),
+            Self::Linear(f) => builder.assert_eq(affine(f), Fq::ZERO),
+            Self::Mul(row) => builder.assert_mul(affine(&row.a), affine(&row.b), affine(&row.c)),
+            Self::Pow7(e, y) => builder.assert_pow7(affine(e), var(*y)),
+        }
+    }
+
     fn mark_reads(&self, read: &mut [bool]) {
         let mut form = |f: &Form| {
             for &(column, _) in &f.terms {
@@ -137,19 +146,16 @@ impl Plan<'_> {
     }
 }
 
-/// The application's rows of one step of a segment, as a circuit on the memory block's words: its
-/// circuit, its own columns' spans, and where each private input comes from.
+/// The application's rows of one step of a run, as a circuit on a step's words: its circuit, its own
+/// columns' spans, and where each private input comes from.
 #[derive(Clone, Debug)]
 pub struct Block {
     circuit: StepCircuit,
     spans: Vec<Span>,
     geometry: MemoryGeometry,
-    /// The memory block's words, the circuit's first private inputs.
-    words: usize,
-    /// Each view variable the rows read, with its word.
-    view: Vec<(u32, usize)>,
-    /// The application's private words that follow the memory block's, as variables.
-    aux: InputColumns,
+    step_word_count: usize,
+    view_variable_words: Vec<(u32, usize)>,
+    application_columns: InputColumns,
     stats: Stats,
 }
 
@@ -216,9 +222,9 @@ struct Planned<'a> {
     read: Vec<bool>,
 }
 
-fn plan(segment: &Segment) -> Result<Planned<'_>, ConvertError> {
-    let rows = &segment.rows;
-    let mut refs = vec![0u32; segment.variables];
+fn plan(run: &Run) -> Result<Planned<'_>, ConvertError> {
+    let rows = &run.rows;
+    let mut refs = vec![0u32; run.variables];
     for row in rows {
         for f in [&row.a, &row.b, &row.c] {
             for &(v, _) in &f.terms {
@@ -228,8 +234,8 @@ fn plan(segment: &Segment) -> Result<Planned<'_>, ConvertError> {
     }
     let mut stats = Stats { r1cs_rows: rows.len(), ..Stats::default() };
     let bits: Vec<Option<u32>> = rows.iter().map(bit_row).collect();
-    let mut bit = vec![false; segment.variables];
-    let chains = sbox_chains(rows, &refs, |v| segment.app_aux.contains(&v));
+    let mut bit = vec![false; run.variables];
+    let chains = sbox_chains(rows, &refs, |v| run.app_aux.contains(&v));
     let mut chain_of: HashMap<usize, Option<(&Form, u32)>> = HashMap::new();
     for ([r2, r4, r6, r7], e, x7) in chains {
         chain_of.extend([(r2, None), (r4, None), (r6, None)]);
@@ -239,7 +245,7 @@ fn plan(segment: &Segment) -> Result<Planned<'_>, ConvertError> {
     for x in bits.iter().flatten() {
         bit[*x as usize] = true;
     }
-    let mut seen = vec![false; segment.variables];
+    let mut seen = vec![false; run.variables];
     let mut plans = Vec::with_capacity(rows.len());
     for (r, row) in rows.iter().enumerate() {
         let (a, b, c) = (&row.a, &row.b, &row.c);
@@ -275,22 +281,22 @@ fn plan(segment: &Segment) -> Result<Planned<'_>, ConvertError> {
         plans.push(Plan::Mul(row));
         stats.products += 1;
     }
-    let mut read = vec![false; segment.variables];
+    let mut read = vec![false; run.variables];
     for p in &plans {
         p.mark_reads(&mut read);
     }
-    stats.unreferenced_private_words = segment.app_aux.clone().filter(|&v| refs[v as usize] == 0).count();
+    stats.unreferenced_private_words = run.app_aux.clone().filter(|&v| refs[v as usize] == 0).count();
     stats.words_read = read.iter().filter(|&&r| r).count();
     Ok(Planned { plans, stats, bit, read })
 }
 
 /// Private word `v`'s span: a lane for a bit and a word declared `Boolean`, a field value for any
 /// other.
-fn span(segment: &Segment, bit: &[bool], v: u32) -> Span {
-    if bit[v as usize] || segment.declared_boolean[v as usize] { Span::Lane } else { Span::Field }
+fn span(run: &Run, bit: &[bool], v: u32) -> Span {
+    if bit[v as usize] || run.declared_boolean[v as usize] { Span::Lane } else { Span::Field }
 }
 
-/// The first word of each field of an operation slot in the memory block's words (`encodeOp`,
+/// The first word of each field of an operation slot in a step's words (`encodeOp`,
 /// `OpSlotBits.word`): `pad`, `is_write`, `is_ram`, the address, the read value, the written value,
 /// the read stamp and the difference bits.
 fn op_fields(g: &MemoryGeometry) -> [usize; 8] {
@@ -299,34 +305,35 @@ fn op_fields(g: &MemoryGeometry) -> [usize; 8] {
 }
 
 impl Block {
-    /// The block of `segment`'s application rows on its geometry's memory block of the free
-    /// application of its state width, with its own columns' spans (the module documentation).
-    pub fn new(segment: &Segment) -> Result<Block, ConvertError> {
-        let g = segment.geometry;
-        if segment.op_words != g.op_words() || segment.op_fields != op_fields(&g) {
+    /// The block of `run`'s application rows on its geometry's step block of the free application
+    /// of its state width, with its own columns' spans (the module documentation).
+    pub fn new(run: &Run) -> Result<Block, ConvertError> {
+        let g = run.geometry;
+        let layout = RunWords::new(g);
+        if run.op_words != g.op_words() || run.op_fields != op_fields(&g) {
             return Err(ConvertError::Slots);
         }
-        let Planned { plans, mut stats, bit, read } = plan(segment)?;
-        let width = segment.app_in.len();
-        let words = g.memory_count() + 2 * width;
+        let Planned { plans, mut stats, bit, read } = plan(run)?;
+        let width = run.app_in.len();
+        let words = layout.memory_count() + 2 * width;
         // Each variable read: a view variable on its word, or a private word after the words,
         // the lanes first.
         let mut view = Vec::new();
         let (mut lanes, mut fields) = (Vec::new(), Vec::new());
-        for v in (0..segment.variables as u32).filter(|&v| read[v as usize]) {
+        for v in (0..run.variables as u32).filter(|&v| read[v as usize]) {
             let at = |r: &core::ops::Range<u32>| (v - r.start) as usize;
             let word = match v {
-                v if segment.op_slots.contains(&v) => g.op(0) + at(&segment.op_slots),
-                v if segment.app_in.contains(&v) => g.memory_count() + at(&segment.app_in),
-                v if segment.app_out.contains(&v) => g.memory_count() + width + at(&segment.app_out),
-                v if segment.app_aux.contains(&v) => {
-                    match span(segment, &bit, v) {
+                v if run.op_slots.contains(&v) => layout.op(0) + at(&run.op_slots),
+                v if run.app_in.contains(&v) => layout.memory_count() + at(&run.app_in),
+                v if run.app_out.contains(&v) => layout.memory_count() + width + at(&run.app_out),
+                v if run.app_aux.contains(&v) => {
+                    match span(run, &bit, v) {
                         Span::Lane => lanes.push(v),
                         Span::Field => fields.push(v),
                     }
                     if bit[v as usize] {
                         stats.bits += 1;
-                    } else if segment.declared_boolean[v as usize] {
+                    } else if run.declared_boolean[v as usize] {
                         stats.declared_booleans += 1;
                     }
                     continue;
@@ -336,7 +343,7 @@ impl Block {
             view.push((v, word));
         }
         stats.view_words = view.len();
-        let mut column = vec![u32::MAX; segment.variables];
+        let mut column = vec![u32::MAX; run.variables];
         for &(v, word) in &view {
             column[v as usize] = word as u32;
         }
@@ -349,77 +356,67 @@ impl Block {
         let mut b = StepBuilder::new(Row, 0, words + aux.len());
         let inputs = b.private_inputs();
         let affine = |f: &Form| -> Affine { f.terms.iter().map(|&(v, c)| (inputs[column[v as usize] as usize], c)).collect::<Affine>() + f.constant };
-        let var = |x: u32| -> Var { inputs[column[x as usize] as usize] };
         for p in &plans {
-            match p {
-                Plan::Bit(x) => b.assert_mul(var(*x), var(*x), var(*x)),
-                Plan::Linear(f) => b.assert_eq(affine(f), Fq::ZERO),
-                Plan::Mul(row) => b.assert_mul(affine(&row.a), affine(&row.b), affine(&row.c)),
-                Plan::Pow7(e, y) => b.assert_pow7(affine(e), var(*y)),
-            }
+            p.constrain(&mut b, |x| inputs[column[x as usize] as usize].into(), affine);
         }
         let circuit = b.finish(&[]).map_err(ConvertError::Build)?;
         let lane_columns = spans.iter().filter(|&&s| s == Span::Lane).count();
         let stats = Stats { rows: plans.len(), private_inputs: words + aux.len(), lane_columns, field_columns: spans.len() - lane_columns, ..stats };
-        Ok(Block { circuit, spans, geometry: g, words, view, aux: InputColumns(aux), stats })
+        Ok(Block { circuit, spans, geometry: g, step_word_count: words, view_variable_words: view, application_columns: InputColumns(aux), stats })
     }
 
-    /// The circuit, of state width 0 on the memory block's words, to join to the memory block.
+    /// The circuit, of state width 0 on a step's words, to join to the step block.
     pub fn circuit(&self) -> &StepCircuit {
         &self.circuit
     }
 
     /// Each of the circuit's own columns' span, the application's private words: the joined
-    /// block's spans after the memory block's ([`JoinedBlock::spans`]).
+    /// block's spans after the step block's ([`JoinedBlock::spans`]).
     pub fn spans(&self) -> &[Span] {
         &self.spans
     }
 
     /// A step's words, the circuit's first private inputs.
     pub fn words(&self) -> usize {
-        self.words
+        self.step_word_count
     }
 
-    /// Each view variable the rows read, with the memory block's word that holds it.
+    /// Each view variable the rows read, with the step's word that holds it.
     pub fn view(&self) -> &[(u32, usize)] {
-        &self.view
+        &self.view_variable_words
     }
 
     pub fn stats(&self) -> &Stats {
         &self.stats
     }
 
-    /// The application's shape: its state words, and no private word of the memory block's.
+    /// The application's shape: its state words, and no private word of the step block's.
     pub fn app(&self) -> AppShape {
-        AppShape { width: (self.words - self.geometry.memory_count()) / 2, aux: 0 }
+        AppShape { width: (self.step_word_count - RunWords::new(self.geometry).memory_count()) / 2, aux: 0 }
     }
 
-    /// A copy of the circuit's cells a Nebula step after `memory`'s, Lean's memory block of `n`
-    /// steps of the segment's geometry and state width: `JoinedBlock::new` on the segment's
-    /// geometry, once its words are the block's.
+    /// A copy of the circuit's cells a step after `memory`'s, Lean's step block of `n` steps of the
+    /// run's geometry and state width: `JoinedBlock::new` on the run's geometry, once its words are
+    /// the block's.
     pub fn join(&self, memory: LeanBlock, n: usize) -> Result<JoinedBlock, ConvertError> {
-        let expected = self.geometry.block_words(self.app(), n);
+        let expected = RunWords::new(self.geometry).chain_count(self.app(), n);
         if memory.words() != expected {
             return Err(ConvertError::Words { expected, found: memory.words() });
         }
         JoinedBlock::new(memory, &self.geometry, n, self.app(), self.circuit.clone()).map_err(ConvertError::Join)
     }
 
-    pub(crate) fn into_input_columns(self) -> InputColumns {
-        self.aux
-    }
-
-    /// The joined block's private inputs for the segment's Nebula steps `steps`, a block's: `words`,
-    /// the memory block's words of those steps ([`Segment::memory_words`]), then each step's
-    /// application private words in turn, copied from the step's witness as `T`, never read.
-    pub fn private_inputs<T: Word>(&self, segment: &Segment, steps: Range<usize>, words: &[T]) -> T::Words {
-        self.aux.collect(segment, steps, words)
+    /// The joined block's private inputs for the run's steps `steps`, a block's: `words`, the step
+    /// block's words of those steps ([`Run::witness`]), then each step's application private words
+    /// in turn, copied from the step's witness as `T`, never read.
+    pub fn private_inputs<T: Word>(&self, run: &Run, steps: Range<usize>, words: &[T]) -> T::Words {
+        self.application_columns.collect(run, steps, words)
     }
 
     /// One step's inputs of the circuit alone: `words`, the step's own words in a step's layout,
     /// then its application private words from the step's witness as `T`.
-    pub fn step_inputs<T: Word>(&self, segment: &Segment, step: usize, words: &[T]) -> T::Words {
-        self.aux.collect(segment, step..step + 1, words)
+    pub fn step_inputs<T: Word>(&self, run: &Run, step: usize, words: &[T]) -> T::Words {
+        self.application_columns.collect(run, step..step + 1, words)
     }
 }
 
@@ -428,10 +425,10 @@ impl Block {
 pub(crate) struct InputColumns(Vec<u32>);
 
 impl InputColumns {
-    pub(crate) fn collect<T: Word>(&self, segment: &Segment, steps: Range<usize>, words: &[T]) -> T::Words {
+    pub(crate) fn collect<T: Word>(&self, run: &Run, steps: Range<usize>, words: &[T]) -> T::Words {
         let mut inputs = T::zeros(words.len() + steps.len() * self.0.len());
         inputs[..words.len()].copy_from_slice(words);
-        for (z, out) in segment.steps[steps].iter().zip(inputs[words.len()..].chunks_mut(self.0.len().max(1))) {
+        for (z, out) in run.steps[steps].iter().zip(inputs[words.len()..].chunks_mut(self.0.len().max(1))) {
             for (x, &v) in out.iter_mut().zip(&self.0) {
                 *x = T::from(z[v as usize]);
             }
@@ -444,10 +441,10 @@ impl InputColumns {
 mod tests {
     use std::vec::Vec;
 
-    use protogalattice::{ExecuteError, Fq, MemoryGeometry, Secret, Span};
+    use protogalattice::{ExecuteError, Fq, MemoryGeometry, RunWords, Secret, Span};
 
     use super::{Block, ConvertError, Stats, bit_row, op_fields};
-    use crate::export::{Form, R1csRow, Segment, Statement};
+    use crate::export::{Form, R1csRow, Run, Statement};
 
     fn k(v: i64) -> Fq {
         Fq::from_i64(v)
@@ -511,21 +508,81 @@ mod tests {
         z
     }
 
-    fn segment(read_x4: bool, steps: Vec<Vec<Fq>>) -> Segment {
+    fn run(read_x4: bool, steps: Vec<Vec<Fq>>) -> Run {
         let mut declared_boolean = vec![false; VARIABLES];
         declared_boolean[24] = true;
-        let statement = Statement { steps: 1, segments: 1, final_ts: 0, final_root: [Fq::ZERO; 4] };
+        let statement = Statement { steps: 1, final_ts: 0, final_root: [Fq::ZERO; 4] };
         let (op_words, op_fields) = (GEOMETRY.op_words(), op_fields(&GEOMETRY));
-        Segment { name: "test".into(), index: 0, segments: 1, carry_in: Vec::new(), carry_out: Vec::new(), state_in: [Fq::ZERO; 4], state_out: [Fq::ZERO; 4], circuit_rows: 15, variables: VARIABLES, rows: rows(read_x4), app_in: 4..6, app_out: 6..8, app_aux: 8..30, op_slots: 30..100, state: vec!["s0".into(), "s1".into()], declared_boolean, steps, geometry: GEOMETRY, op_words, op_fields, trace: Vec::new(), rom: Vec::new(), ram: Vec::new(), statement }
+        Run { name: "test".into(), circuit_rows: 15, variables: VARIABLES, rows: rows(read_x4), app_in: 4..6, app_out: 6..8, app_aux: 8..30, op_slots: 30..100, state: vec!["s0".into(), "s1".into()], declared_boolean, steps, geometry: GEOMETRY, op_words, op_fields, ops: Vec::new(), rom: vec![1, 3], ram: Vec::new(), statement }
     }
 
-    /// The memory block's words of a step whose view words are the witness's, every other word 0.
+    /// A step's words whose view words are the witness's, every other word 0.
     fn view_words(block: &Block, z: &[Fq]) -> Vec<Secret<Fq>> {
         let mut words = vec![Fq::ZERO; block.words()];
         for &(v, word) in block.view() {
             words[word] = z[v as usize];
         }
         words.into_iter().map(Secret::new).collect()
+    }
+
+    #[test]
+    fn joint_rows_read_the_actual_operation_and_open_the_application_state() {
+        use super::joint::JointBlock;
+        use protogalattice::MemoryOperation::{Pad, Read, Store};
+
+        let mut template = run(false, vec![]);
+        for i in [3, 4, 36] {
+            template.rows.push(row(Form::var(30 + i), Form::constant(Fq::ONE), Form::constant(Fq::ONE)));
+        }
+        let block = JointBlock::new(&template).unwrap();
+        let shape = block.shape;
+        let ram = [1, 3];
+        let run_step = |operation, output| {
+            let mut source = witness(3, 4);
+            source[24] = Fq::ZERO;
+            source[6] = output;
+            let state = &source[4..6];
+            let inputs: Vec<_> = block.inputs.iter().map(|&v| source[v as usize]).collect();
+            let witness = shape.public_witness(&ram, state, &inputs, &[operation]).unwrap();
+            let root = shape.root(&ram, state).unwrap();
+            block.application.execute(&root, &witness.private_inputs).map(|_| ())
+        };
+        assert_eq!(run_step(Read { address: 1 }, k(4)), Ok(()));
+        for bad in [Pad, Read { address: 0 }, Store { address: 3, value: 2 }] {
+            assert_eq!(run_step(bad, k(4)), Err(ExecuteError::Unsatisfied));
+        }
+        assert_eq!(run_step(Read { address: 1 }, k(5)), Err(ExecuteError::Unsatisfied));
+    }
+
+    #[test]
+    fn joint_rows_reject_a_rom_of_the_wrong_size() {
+        use super::joint::JointBlock;
+        use crate::live::LiveError;
+        use protogalattice::JointMemoryError;
+
+        let mut template = run(false, vec![]);
+        template.rom.truncate(1);
+        assert!(matches!(
+            JointBlock::new(&template),
+            Err(LiveError::Joint(JointMemoryError::InputLength {
+                input: "ROM",
+                expected: 2,
+                found: 1
+            }))
+        ));
+    }
+
+    #[test]
+    fn joint_rows_cannot_read_global_stamps_or_private_memory_columns() {
+        use super::joint::JointBlock;
+        use crate::live::LiveError;
+
+        for variable in [3, 98, 99, 100] {
+            let mut template = run(false, vec![]);
+            template.rows.push(row(Form::var(variable), Form::constant(Fq::ONE), Form::default()));
+            assert!(matches!(JointBlock::new(&template),
+                Err(LiveError::Convert(ConvertError::View { variable: v })) if v == variable));
+        }
     }
 
     #[test]
@@ -542,9 +599,10 @@ mod tests {
     /// changed product.
     #[test]
     fn every_row_kind_converts() {
-        let s = segment(false, vec![witness(3, 4)]);
+        let s = run(false, vec![witness(3, 4)]);
         let block = Block::new(&s).expect("converts");
-        let words = GEOMETRY.memory_count() + 4;
+        let layout = RunWords::new(GEOMETRY);
+        let words = layout.memory_count() + 4;
         let want = Stats {
             r1cs_rows: 15,
             bit_rows: 2,
@@ -565,8 +623,8 @@ mod tests {
             field_columns: 11,
         };
         assert_eq!(block.stats(), &want);
-        assert_eq!(block.words(), words, "the memory block's words, then the application's");
-        let (m, op) = (GEOMETRY.memory_count(), GEOMETRY.op(0));
+        assert_eq!(block.words(), words, "a step's words, then the application's");
+        let (m, op) = (layout.memory_count(), layout.op(0));
         assert_eq!(block.view(), [(4, m), (5, m + 1), (6, m + 2), (7, m + 3), (30, op)], "app_in, app_out and slot 0's pad on their words");
         assert_eq!(block.spans(), [vec![Span::Lane; 3], vec![Span::Field; 11]].concat(), "the lanes first, then the field values");
         let z = witness(3, 4);
@@ -578,7 +636,7 @@ mod tests {
         assert_eq!(block.circuit().execute(&[], &block.step_inputs(&s, 0, &pad)).err(), Some(ExecuteError::Unsatisfied), "a wrong slot word");
         let mut broken = z;
         broken[12] += Fq::ONE;
-        let bad = segment(false, vec![broken]);
+        let bad = run(false, vec![broken]);
         assert_eq!(block.circuit().execute(&[], &block.step_inputs(&bad, 0, &ws)).err(), Some(ExecuteError::Unsatisfied), "a product changed");
     }
 
@@ -587,14 +645,14 @@ mod tests {
     #[test]
     fn only_the_view_converts() {
         for v in [0, 100] {
-            let mut s = segment(false, vec![witness(3, 4)]);
+            let mut s = run(false, vec![witness(3, 4)]);
             s.rows.push(row(Form::var(v), Form::constant(k(1)), Form::default()));
             assert_eq!(Block::new(&s).err(), Some(ConvertError::View { variable: v }), "variable {v}");
         }
-        let mut s = segment(false, vec![]);
+        let mut s = run(false, vec![]);
         s.op_words += 1;
         assert_eq!(Block::new(&s).err(), Some(ConvertError::Slots), "another slot width");
-        let mut s = segment(false, vec![]);
+        let mut s = run(false, vec![]);
         s.op_fields.swap(1, 2);
         assert_eq!(Block::new(&s).err(), Some(ConvertError::Slots), "another field order");
     }
@@ -603,10 +661,10 @@ mod tests {
     /// is a nonzero constant is refused.
     #[test]
     fn a_chain_read_elsewhere_stays() {
-        let s = segment(true, vec![witness(3, 4)]);
+        let s = run(true, vec![witness(3, 4)]);
         let stats = Block::new(&s).expect("converts").stats().clone();
         assert_eq!((stats.sboxes, stats.sbox_intermediates, stats.products), (0, 0, 9));
-        let mut s = segment(false, vec![witness(3, 4)]);
+        let mut s = run(false, vec![witness(3, 4)]);
         s.rows.push(row(Form::constant(k(1)), Form::constant(k(1)), Form::default()));
         assert_eq!(Block::new(&s).err(), Some(ConvertError::Unsatisfiable { row: 15 }));
     }

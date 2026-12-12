@@ -5,8 +5,8 @@
 //! Lean emits v1's step circuit `F'`, which checks the fold, without an application, and a user
 //! never runs Lean. An application is a block of rows on a state of the circuit's width, an
 //! [`Application`]: a [`StepCircuit`] that `StepBuilder<Row>` built, a [`LeanBlock`] that Lean
-//! emitted whole, such as DR-029's memory block, or a [`JoinedBlock`], that memory block and then
-//! cells Rust built on its words. [`LaneAssembly::new`] attaches it to Lean's `F'`,
+//! emitted whole, such as DR-037's whole-run step and close blocks, or a [`JoinedBlock`], the step
+//! block and then cells Rust built on its words. [`LaneAssembly::new`] attaches it to Lean's `F'`,
 //! in Rust, as Lean's `assemble` defines: the circuit's cells, then each block cell `(r, c, v)` at
 //! row
 //! `first_row + r` and column `place(c)`, where local column 0 is the constant, columns `1..=2w`
@@ -60,7 +60,7 @@ use crate::folding::{Layout, Span};
 #[cfg(feature = "prover")]
 use crate::folding::LaneSetup;
 use crate::lifecycle::slot_head;
-use crate::circuit::memory::{AppShape, MemoryGeometry};
+use crate::circuit::memory::{AppShape, MemoryGeometry, RunWords};
 use crate::circuit::fprime::package::{LeanBlock, Package};
 use crate::circuit::ccs::shape::Profile;
 
@@ -104,7 +104,7 @@ pub enum AssemblyError {
     /// `CellBlock.ReadsView`).
     View { matrix: usize, cell: usize },
     /// [`JoinedBlock::new`] was given a memory block of `found` words, not the `expected` of a
-    /// segment's block of the geometry and the application's shape (`Words.chainCount`).
+    /// whole-run step block of the geometry and the application's shape (`RunWords.chainCount`).
     Words { expected: usize, found: usize },
     /// [`JoinedBlock::new`] was given a circuit of `found` private inputs, fewer than a step's
     /// `expected` words.
@@ -260,38 +260,38 @@ impl Application {
     }
 }
 
-/// DR-029's memory block of `n ≥ 1` Nebula steps, then `n` copies of cells that read a step's
-/// view (DR-030's unit H7b2, DR-033's item 7; Lean's `MemoryApp.joined`,
-/// `MemoryApp.joinCells`, `Implementation/Nebula/Circuit/Joined.lean`): the memory block's own columns, then each
-/// copy's, and its rows, then each copy's. Lean emits the memory block whole ([`LeanBlock`]); the
-/// cells are an application's that Rust built, such as a Starstream segment's, and Lean never sees
+/// DR-037's whole-run step block of `n ≥ 1` steps, then `n` copies of cells that read a step's
+/// view (Lean's `RunBlock.joined`, `RunBlock.joinCells`,
+/// `Implementation/Nebula/Circuit/WholeRun/Joined.lean`): the step block's own columns, then each
+/// copy's, and its rows, then each copy's. Lean emits the step block whole ([`LeanBlock`]); the
+/// cells are an application's that Rust built, such as a Starstream run's, and Lean never sees
 /// them.
 ///
 /// The cells come from a `StepBuilder<Row>` circuit of state width 0 whose first private inputs
-/// are one step's words, in Lean's order (`Words`). Copy `k`'s cell `(r, c, v)` goes to row
-/// `rows + k·r_c + r` of the joined block, after the memory block's used rows and the copies
+/// are one step's words in the whole-run order ([`RunWords`]). Copy `k`'s cell `(r, c, v)` goes to
+/// row `rows + k·r_c + r` of the joined block, after the step block's used rows and the copies
 /// before it (`r_c` the circuit's rows), and to the joined block's column `0` for `c = 0`,
-/// `9 + block_word(n, k, c − 1)` for `c ≤ words` (step `k`'s word `c − 1` in the block,
-/// [`MemoryGeometry::block_word`], Lean's `cellPlace`), and `columns + k·o + (c − 1 − words)` after
-/// that, the circuit's `o` own columns after the memory block's `columns` local columns and the
-/// copies before it. Each copy's map is increasing on the columns the cells may read, so each
-/// matrix keeps the order the assembly checks. Each cell must read the view (`CellBlock.ReadsView`):
-/// column 0, a word with a view variable (`MemoryApp.viewVar`: every operation slot's words, from
-/// `Words.op p 0 0` to `Words.initialStart`, and the application's words, from
-/// `Words.memoryCount`), or the cells' own columns. On such cells and spans on which the block fits,
-/// `V1LaneMemoryJoined` gives knowledge soundness of v1's IVC with the joined model and `n` Nebula
-/// steps an IVC step: at each step a step of the application's model on the decoded view at which
-/// the copy holds, its slots bound by the memory block's rows and its first input and last output
-/// state into `z` (`checks[0]`, `checks[1]`).
+/// `9 + chained(n, k, c − 1)` for `c ≤ words` (step `k`'s word `c − 1` in the block,
+/// [`RunWords::chained`]), and `columns + k·o + (c − 1 − words)` after that, the circuit's `o` own
+/// columns after the step block's `columns` local columns and the copies before it. Each cell must
+/// read column 0, a view word (every operation slot's words, from `RunWords.op p 0 0` to
+/// `RunWords.tsBits p 0`, and the application's words, from `RunWords.memoryCount`), or the
+/// cells' own columns.
 ///
-/// Its private inputs are the memory block's words, then each copy's private inputs past a step's
-/// words, step 0's first, and `z_{i+1}` is the memory block's (its forms, `joined_next`).
+/// Lean's `RunBlock.cellPlace` takes cells on a Nebula step's words (`Words`) and pulls each view
+/// word to the whole-run word that holds it (`RunWords.pull`, `RunBlock.pull_viewVar`). Rust's
+/// cells are on the whole-run words, so they are Lean's cells with each view column renamed by
+/// `pull` and the joined CCS is the same. On such cells and spans on which the block fits,
+/// `CloseBlock.v1Lane_sound` gives knowledge soundness of v1's IVC with the joined model and `n`
+/// steps an IVC step, with the close block as its own one-step run.
+///
+/// Its private inputs are the step block's words, then each copy's private inputs past a step's
+/// words, step 0's first, and `z_{i+1}` is the step block's (its forms, `joined_next`).
 #[derive(Clone, Debug)]
 pub struct JoinedBlock {
     memory: LeanBlock,
     cells: Arc<StepCircuit>,
-    geometry: MemoryGeometry,
-    /// The block's Nebula steps, a segment's `N` or fewer.
+    words: RunWords,
     n: usize,
     app: AppShape,
     /// The joined block's CCS on its local columns: in each matrix the memory block's cells, then
@@ -304,9 +304,9 @@ pub struct JoinedBlock {
 
 impl JoinedBlock {
     /// Join `n` copies of `cells`, a circuit of state width 0 on one step's words of an application
-    /// of shape `app`, to `memory`, Lean's memory block of `n` steps of `geometry`, a segment's `N`
-    /// or fewer. It is refused when `n` is 0 ([`AssemblyError::Steps`]), the memory block's words
-    /// are not that block's ([`AssemblyError::Words`]), the circuit's rows are not the memory
+    /// of shape `app`, to `memory`, Lean's whole-run step block of `n` steps of `geometry`. It is
+    /// refused when `n` is 0 ([`AssemblyError::Steps`]), the memory block's words are not that
+    /// block's ([`AssemblyError::Words`]), the circuit's rows are not the memory
     /// block's kind ([`AssemblyError::RowKind`]), its state width is not 0
     /// ([`AssemblyError::StateWidth`]), it has fewer private inputs than a step's words
     /// ([`AssemblyError::Inputs`]), a cell breaks a rule of the assembly's ([`AssemblyError::Cell`],
@@ -318,7 +318,8 @@ impl JoinedBlock {
             return Err(AssemblyError::Steps);
         }
         let (m, c) = (memory.ccs().summary(), cells.ccs().summary());
-        let (block, words) = (geometry.block_words(app, n), geometry.step_words(app));
+        let layout = RunWords::new(*geometry);
+        let (block, words) = (layout.chain_count(app, n), layout.count(app));
         if memory.words() != block {
             return Err(AssemblyError::Words { expected: block, found: memory.words() });
         }
@@ -331,22 +332,21 @@ impl JoinedBlock {
         if cells.inputs() < words {
             return Err(AssemblyError::Inputs { expected: words, found: cells.inputs() });
         }
-        let ccs = Self::build_ccs(&memory, geometry, n, app, &cells)?;
+        let ccs = Self::build_ccs(&memory, &layout, n, app, &cells)?;
         #[cfg(feature = "std")]
         let ccs = std::sync::OnceLock::from(ccs);
-        Ok(JoinedBlock { memory, cells: Arc::new(cells), geometry: *geometry, n, app, ccs: Arc::new(ccs) })
+        Ok(JoinedBlock { memory, cells: Arc::new(cells), words: layout, n, app, ccs: Arc::new(ccs) })
     }
 
-    fn build_ccs(memory: &LeanBlock, geometry: &MemoryGeometry, n: usize, app: AppShape, cells: &StepCircuit) -> Result<Ccs, AssemblyError> {
+    fn build_ccs(memory: &LeanBlock, layout: &RunWords, n: usize, app: AppShape, cells: &StepCircuit) -> Result<Ccs, AssemblyError> {
         let m = memory.ccs().summary();
-        let words = geometry.step_words(app);
+        let words = layout.count(app);
         let first = 1 + 2 * memory.state_width();
         let own = cells.columns().saturating_sub(1 + words);
-        let (slots, view) = (geometry.op(0)..geometry.op(geometry.b_ops), geometry.memory_count()..words);
-        // `CellBlock.ReadsView` and copy `k`'s `cellPlace` of the circuit's column `col`.
+        let (slots, view) = (layout.op(0)..layout.ts_bits(), layout.memory_count()..words);
         let place = |k: usize, col: usize| match col {
             0 => Some(0),
-            col if col <= words => (slots.contains(&(col - 1)) || view.contains(&(col - 1))).then(|| first + geometry.block_word(app, n, k, col - 1)),
+            col if col <= words => (slots.contains(&(col - 1)) || view.contains(&(col - 1))).then(|| first + layout.chained(app, n, k, col - 1)),
             col => Some(memory.columns() + k * own + col - 1 - words),
         };
         let (rows, columns) = (memory.rows() + n * cells.rows(), memory.columns() + n * own);
@@ -387,11 +387,11 @@ impl JoinedBlock {
     }
 
     /// The joined block's CCS on its local columns: in each matrix the memory block's cells, then
-    /// each copy's, each on the joined block's row and column (`MemoryApp.joinCells`).
+    /// each copy's, each on the joined block's row and column (`RunBlock.joinCells`).
     pub fn ccs(&self) -> &Ccs {
         #[cfg(feature = "std")]
         return self.ccs.get_or_init(|| {
-            Self::build_ccs(&self.memory, &self.geometry, self.n, self.app, &self.cells)
+            Self::build_ccs(&self.memory, &self.words, self.n, self.app, &self.cells)
                 .expect("the joined relation was validated at construction")
         });
         #[cfg(not(feature = "std"))]
@@ -399,8 +399,8 @@ impl JoinedBlock {
     }
 
     /// The joined block's spans: the memory block's, Lean's, then `cells` for each copy, one for
-    /// each of the circuit's own columns, in order (`MemoryApp.spans p app n ++ appSpans`,
-    /// `joined_fitsSpans`).
+    /// each of the circuit's own columns, in order (`RunBlock.spans p app n ++ appSpans`,
+    /// `RunBlock.v1LaneFits_joined`).
     pub fn spans(&self, cells: &[Span]) -> Vec<Span> {
         let mut spans = self.memory.spans().to_vec();
         for _ in 0..self.n {
@@ -411,7 +411,7 @@ impl JoinedBlock {
 
     /// A copy's own columns: the circuit's past a step's words.
     fn own(&self) -> usize {
-        self.cells.columns().saturating_sub(1 + self.geometry.step_words(self.app))
+        self.cells.columns().saturating_sub(1 + self.words.count(self.app))
     }
 
     /// The rows used: the memory block's, then the copies'.
@@ -437,8 +437,8 @@ impl JoinedBlock {
     ) -> Result<crate::support::backend::Assignment, crate::circuit::ccs::builder::ExecuteError> {
         use crate::support::backend::SecretVec;
         use crate::circuit::ccs::builder::ExecuteError;
-        let (g, app, n) = (&self.geometry, self.app, self.n);
-        let (block, words) = (self.memory.words(), g.step_words(app));
+        let (layout, app, n) = (&self.words, self.app, self.n);
+        let (block, words) = (self.memory.words(), layout.count(app));
         let extra = self.cells.inputs() - words;
         let expected = block + n * extra;
         if private_inputs.len() != expected {
@@ -457,7 +457,7 @@ impl JoinedBlock {
                 }
                 let mut inputs = SecretVec::zeros(words + extra);
                 for (w, x) in inputs[..words].iter_mut().enumerate() {
-                    *x = private_inputs[g.block_word(app, n, k, w)];
+                    *x = private_inputs[layout.chained(app, n, k, w)];
                 }
                 inputs[words..].copy_from_slice(&private_inputs[block + k * extra..][..extra]);
                 self.cells.execute_joined_copy(&inputs)
@@ -634,6 +634,28 @@ impl LaneAssembly {
     pub fn new(package: Package, block: impl Into<Application>, spans: &[Span]) -> Result<LaneAssembly, AssemblyError> {
         let m = lane_elements(&package)?;
         let attached = Attached::new(package, block.into())?;
+        Self::pack(attached, m, spans)
+    }
+
+    /// Assemble one batch at the smallest column exponent that fits every block.
+    /// Each block must satisfy [`Self::new`]. Additional columns have no cells or lanes
+    /// (`v1LaneAlone_eq_padCols`). Both parties must register the same batch before setup.
+    pub fn batch(package: Package, blocks: Vec<(Application, Vec<Span>)>) -> Result<Vec<Self>, AssemblyError> {
+        let m = lane_elements(&package)?;
+        let mut batch = Vec::with_capacity(blocks.len());
+        let mut width = 0;
+        for (block, spans) in blocks {
+            let attached = Attached::new(package.clone(), block)?;
+            width = width.max(attached.log_cols);
+            batch.push((attached, spans));
+        }
+        batch.into_iter().map(|(mut attached, spans)| {
+            attached.log_cols = width;
+            Self::pack(attached, m, &spans)
+        }).collect()
+    }
+
+    fn pack(attached: Attached, m: usize, spans: &[Span]) -> Result<Self, AssemblyError> {
         let (head, own) = (attached.at.first_column, attached.block.columns() - (1 + 2 * attached.at.state_width));
         if spans.len() != own {
             return Err(AssemblyError::Spans { expected: own, found: spans.len() });

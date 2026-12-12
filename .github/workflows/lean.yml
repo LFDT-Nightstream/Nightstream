@@ -72,9 +72,6 @@ jobs:
       - name: Fetch Mathlib cache
         run: lake exe cache get
 
-      - name: Build the memory lane block
-        run: lake build --wfail +ProtogaLattice.Implementation.Nebula.Circuit.LaneBlock
-
       - name: Build the key-oracle, adaptive-stage and checkpoint modules sequentially
         run: |
           lake build --wfail +ProtogaLattice.Proofs.Security.Oracle.Keys.KeyOracleProgramming
@@ -120,9 +117,6 @@ jobs:
   # so the committed vectors are Lean's. `lane_package_check.py --pack` compresses the package
   # and checks it, both layouts' pp included, in 168 s at a 0.73 GB peak (measured 2026-11-22,
   # with one file to compress again; vectors/README.md gives the other runs).
-  # `pgl-memory-package` writes the memory block of the first test plan, `vectors/memory_package/`,
-  # in 72 s at a 101 MB peak footprint, and `memory_package_check.py --pack` compresses and
-  # checks it in 7.5 s (measured 2026-11-23, one run, at load averages of 6 to 7).
   # `golden` runs `pgl-lane-golden`, the longest of them, beside the others in `vectors`. Each
   # job compares what it regenerated with the committed files.
   vectors:
@@ -160,6 +154,8 @@ jobs:
           }
           lake exe pgl-vectors
           run_script scripts/params_vectors.lean
+          run_script scripts/joint_memory_vectors.lean
+          python3 ../vectors/joint_memory_check.py
           lake exe pgl-kind15-profiles
           run_script scripts/kind15_root_descriptors.lean
           lake exe pgl-kind15-vector
@@ -171,8 +167,8 @@ jobs:
           python3 ../vectors/lane_package_check.py --pack
           lake exe pgl-lane-package --compact
           python3 ../vectors/lane_package_check.py --compact --pack
-          lake exe pgl-memory-package
-          python3 ../vectors/memory_package_check.py --pack
+          lake exe pgl-memory-run
+          python3 ../vectors/memory_run_check.py --pack
           python3 ../vectors/lane_fs_check.py
           python3 ../vectors/lane_run_check.py
           python3 ../vectors/rq_check.py
@@ -233,11 +229,8 @@ jobs:
             test "$JOBS" = 'success success success'
           fi
 
-  # Lean's memory blocks of Starstream's segments are too large to commit, so
-  # vectors/memory_package/blocks.json records each file's SHA-256 and this job emits them again
-  # and compares. Small's took 225 s at a maximum resident set of 7.8 GB and the interleaving
-  # segment's 185 s at 6.0 GB (measured 2026-11-23, vectors/README.md). The self-hosted runners
-  # share one machine, where a concurrent Lean build starves the others, so a push does not run it.
+  # The self-hosted runners share one machine, where a concurrent Lean build starves the others,
+  # so a push does not run it.
   memory-blocks:
     if: github.event_name != 'push'
     runs-on: [self-hosted, Linux]
@@ -262,8 +255,8 @@ jobs:
       - name: Fetch Mathlib cache
         run: lake exe cache get
 
-      - name: Build the memory package's emitter
-        run: lake build pgl-memory-package
+      - name: Build the memory blocks' emitter
+        run: lake build pgl-memory-run
 
       - name: Emit each recorded memory block and compare its files with blocks.json
         run: python3 ../vectors/memory_blocks_check.py

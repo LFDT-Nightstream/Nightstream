@@ -15,17 +15,19 @@ use crate::circuit::ccs::Cell;
 use crate::folding::Span;
 use crate::support::wire::Reader;
 
-/// An application's block that Lean emits whole, DR-029's memory block among them
-/// (`vectors/memory_package/`, `Implementation/Export/Circuits/MemoryPackageVectors.lean`): its CCS on the block's local
-/// columns, `1`, `z_i`, `z_{i+1}`, the block's `words` private words and then its own columns, its
-/// prover's batches, the first after the words, the `w` forms of `z_{i+1}` on those columns
-/// (`next.bin`), and its own columns' spans (the metadata's `spans` runs, `MemoryApp.spans`, on
-/// which Lean proves every `lane` column a bit in every valid witness, `MemoryApp.spans_fit`). Lean
-/// proves the block's meaning (`MemoryBlockSound`, `MemoryBlockComplete`) and
-/// that the forms give `z_{i+1}` whenever the rows hold (`MemoryBlockNext`), and Rust builds no
-/// part of it. Its program and forms are untrusted for soundness, since the CCS's rows check every
-/// value they give, and both [`LeanBlock::assignment`] and the prover's `execute` check every row
-/// before they return.
+/// An application's block that Lean emits whole, DR-037's step and close blocks among them
+/// (`vectors/memory_run/`, `Implementation/Export/Circuits/MemoryRunVectors.lean`): its CCS on
+/// the block's local columns, `1`, `z_i`, `z_{i+1}`, the block's `words` private words and then its
+/// own columns, its prover's batches, the first after the words, the `w` forms of `z_{i+1}` on
+/// those columns (`next.bin`), and its own columns' spans (the metadata's `spans` runs,
+/// `RunBlock.spans` and `CloseBlock.spans`, on which Lean proves every `lane` column a bit in every
+/// valid witness, `RunBlock.spans_fit` and `CloseBlock.spans_fit`). Lean proves the blocks' meaning
+/// (`RunBlock.block_sound`, `RunBlock.block_complete`, `CloseBlock.block_sound`,
+/// `CloseBlock.block_complete`) and that the forms give `z_{i+1}` whenever the rows hold
+/// (`RunBlock.nextForms_eval`, `CloseBlock.nextForms_eval`), and Rust builds no part of it. Its
+/// program and forms are untrusted for soundness, since the CCS's rows check every value they
+/// give, and both [`LeanBlock::assignment`] and the prover's `execute` check every row before they
+/// return.
 ///
 /// The batches never read `z_{i+1}`, and the forms read neither state, as the loader checks, so
 /// `z_{i+1}` is read from the forms once the batches have run. The batches use the arithmetic

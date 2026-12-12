@@ -1,6 +1,70 @@
 # ProtogaLattice v1 Rust workspace: the design
 
-**Small live-create CPU kernels (2026-11-25).** The prover and verifier specialize the four-matrix gate when its public terms match the v1 row. The prover computes the signed witness’s first degree-two sum-check message while writing the column weights. Its accumulator covers the difference of any two signed bytes, including the endpoints −128 and 127. The later degree-two rounds fold groups of four entries in place. The CPU can share streamed key columns across mixed-length commitments while drawing independent witness masks and charging the scratch allocation against its memory limit.
+The [live Starstream adapter](#live-starstream-adapter) uses DR-038. The DR-037
+entry below records the earlier live implementation and the exported fixtures.
+
+**The whole-run switch (DR-037, unit R3, 2026-12-07).** For exported fixtures,
+`crates/pgl-starstream/` proves each run on unit R1's core (`circuit/memory/run.rs`). DR-029's check
+of SuperNeo's segments, its honest prover and the flow built on it are gone. `Run::read` reads
+every export directory of a run, upstream's `segment<j>/`, and concatenates their steps, pad steps
+kept, so the export's directory boundaries are no longer boundaries of our proof.
+`Run::final_memory` rebuilds the memory after the last step by replay (Lean's `honestScan`): the
+images at stamp 0, then each active port's written value at its stamp, stamps counting active
+ports from 1. `Run::witness` writes the step blocks' and the close's words from the operations, the steps' state
+words and that memory.
+
+`JoinedBlock` writes the application's cells on `RunWords` directly (`RunWords::chained`). Lean's
+join places them on a Nebula step's `Words` and pulls each view word to its `RunWords` word
+(`RunBlock.cellPlace`, `RunWords.pull`). The two are a relabeling of the same cells, so the joined
+CCS is the same (inferred, since no whole-run joined vector cross-checks it).
+
+Each run is two IVC runs under two keys. Its step run proves one step block of `n` Nebula steps
+per IVC step, from the digest of its initial state and the plan's start carry. Its close is its own one-step
+run, from the step run's last state to the claim digest of the final state, timestamp and root and
+the plan's `D_init`. `IvcRun { steps, z0: [Fq; 4], zn: [Fq; 4] }` carries a run's steps and its two
+state digests as arrays of 4, so no caller passes a digest of another width.
+`TransactionRun { key, close_key, n, plan, names, run, close, claim }` and
+`TransactionRun::statements()` give the two statements in the argument's order.
+`verify_transaction` checks each run's claim with `whole_run_checks` before Starstream's checks
+across runs and the argument (`TransactionReject::Claim { run, reject }`).
+
+`prove_transaction(&prover, &[(&key, &ivc), …])` takes every IVC run in one list, in the argument's
+order: each run's step run then its close, the WASM runs then the interleaving. A create is six IVC
+runs. A linked create is eight statements, each WASM step run split at its midpoint (Lean's
+`RunWire.linkedStatements`), `PiecewiseProof::VERSION` 2. The former live `RunClaim` was
+`{ steps, z0, zn, final_state, final_ts, final_root }` (Lean's `RunWire.Claim`), and the verifier
+built the close's statement from it. `live/packages.rs` loaded `pgl-memory-run`'s `DIR/step/step_<name>.json`
+and `DIR/close/close_<name>.json`. Every WASM size uses a step block of one step and the
+interleaving 8. `lifecycle/compressed/prove.rs`'s fast path is `prefix_batch`: 2 to 8 runs whose
+prefix shares the first run's prepared columns.
+
+`src/tests/memory_run.rs` rebuilds `vectors/memory_run/` word for word and takes each refusal of
+`whole_run_checks`. In it the golden run's store of 5 changed to 4, every word rebuilt honestly,
+fails the machine's own rows of that step (its store writes its register) and a product equation
+of the close. A load of a value never written, with the machine's register following it, fails
+only that product equation, since no step row relates a write to a later read (measured). Each
+block's cells reversed check the same assignment. `tests/memory_run_small.rs` (ignored, on the
+blocks `PGL_MEMORY_SMALL` names) checks Small's step and close blocks against Lean's
+`RunBlock.small_sized` and `CloseBlock.small_sized` and holds on an honest one-step Small run.
+`src/tests/assembly.rs` joins the cells on the golden run, and
+`src/tests/lane_ivc.rs::ivc_lane_memory_run` (ignored, in release) proves and verifies the golden
+run's step run and its close. `pgl-starstream/tests/whole_run_claim.rs` forges each of the five
+`WholeRunReject`s and `verify_transaction` refuses it, every digest the forger controls recomputed.
+`pgl-starstream/tests/whole_run.rs` is the one flow of a run and of a transaction. It is ignored,
+since it needs the H7a export fixture.
+
+One live `authorized_amount.create()` proved and verified end to end on the whole run, a smoke
+sample and not a benchmark (measured): ProtogaLattice `daab0a66`, Starstream `dd77197` with the
+patch, SuperNeo `730c07e`, the shared 30-core Apple M5 Ultra with 96 GiB at a 1-minute load of
+2.7, the default preset and an 896 MiB prepared-key budget. Automatic sizing chose 4,096 ROM words,
+128 RAM words and 204 rows a step, one step a WASM run. The cold create took 14.94 s with the
+package already on disk, 14.25 s of it setup. The warm create took 367 ms from before capture
+through first verification, 269 ms of it the joint compression. The process's peak physical
+footprint, cold setup included, was 10.07 GB. The joint argument is 76,648 bytes, the submitted
+proof 77,698 and the transaction 77,947, against the runner's pins of 76,173 and 76,422 before the
+switch. A fresh ledger process verified the exported transaction.
+
+**Small live-create CPU kernels (2026-11-25).** The prover and verifier specialize the four-matrix gate when its public terms match the v1 row. The prover computes the signed witness’s first degree-two sum-check message while writing the column weights. Its accumulator covers the difference of any two signed bytes, including the endpoints −128 and 127. The later degree-two rounds fold groups of four entries in place. The CPU can share streamed key columns across mixed-length commitments while drawing independent witness masks and charging the scratch allocation against its memory limit. [Source proposal](https://github.com/dcSpark/ProtogaLattice/pull/80)
 
 **The compression's rows for 8 runs (PR #74's review, unit R74a, 2026-11-23).** DR-033's item 5
 kept the rows of one to four runs of one claim each, two variables down: `(26, 27)`, `(27, 28)`,
@@ -48,44 +112,6 @@ During the eight runs' test, sampled every 2 s, free and inactive memory stayed 
 the compressor grew from 24.0 to 38.2 GB and swap from 3.9 to 8.6 GB, beside the virtual machine's
 21.2 GB (measured).
 
-**Medium and Large at `n = 1` (DR-030's unit F3b, 2026-11-23).** `crates/pgl-starstream/` proves
-Medium and Large runs and transactions on v1's `2^19` key, one Nebula step an IVC step, as the
-interleaving proved before DR-033's item 7. A Medium segment is 2 Nebula steps and a Large one 4,
-and the block of a segment took 768,702 and 1,475,330 elements (F3, computed). Lean's emitter now
-takes the block's `n` apart from the geometry's `N` (`pgl-memory-package medium 47 DIR 1`), its
-default still `n = N`. Lean needed no new statement. `MemoryBlockRefines`, `V1LaneMemoryJoined` and
-`MemoryRunLink` hold for every `n ≥ 1`, `ClaimChecks` states `steps · n = segments · N`, and
-`MemoryWasmBits` is of the geometry alone, its `S_max · N ≤ 64` the bound on a run's steps at
-`n = 1`. Lean emitted Medium's block of one step in 222 s at a 7.75 GB peak and Large's in 256 s
-at 7.79 GB (measured). With `F'` they take 260,752 and 261,507 elements (Lean's, computed), and
-joined to a step's rows 416,900 and 417,655 at `ℓz = 22` (the assembly's, computed), so the
-inferred 416,000 holds. Rust takes `n` wherever it took `N`: `block_words` and `block_word`
-(Lean's `Words.chainCount` and `Words.chained`), `JoinedBlock::new`, `HonestRun::segment`, which
-writes a segment's `N` steps in `N / n` blocks on the segment's one proposal, `Segment::memory_words`,
-`Block::join`, `Block::private_inputs`, and `claim_checks`, which a `TransactionRun` now gives its
-circuit's `n`. `tests/segments.rs::prove_run` is still the one flow, a step a block, and
-`runs_of` reads `n` from Lean's block. Inside a segment, its blocks swapped, a carry changed between
-them and, at Large, a block dropped are each refused by the memory block's state-in check, and a
-claim whose steps are read at another `n` by its step count. `micro_transaction`,
-`medium_transaction` and `large_transaction` share one flow. `vectors/memory_package/blocks.json`
-records Micro, and Medium and Large at one step (`memory_blocks_check.py --write NAME WIDTH
-[STEPS]`). Each transaction ran three times, one process a run in release with
-`PGL_COMPRESS_PHASES=1`, beside another user's virtual machine of 11 to 21 GB. Runs 1 and 2 of
-Medium reached 1-minute loads of 12.1 and 12.8 during their compression, and their fold and
-compression took about twice run 3's, at a load of 5.0 or less (measured). Starstream's are F3's
-of the same day.
-
-| measured | ours, Medium | ours, Large | Starstream's, Medium | Starstream's, Large |
-|---|---|---|---|---|
-| proving | 1.55 s at loads up to 5.0 (`Coord(1)` 0.24, then 1.19 for its second step with its fold), 3.05 and 3.08 s at up to 12.8 | 4.10, 4.39, 4.56 s (`Coord(1)` 3.97 to 4.43, each later step with its fold 1.19 to 1.61) | 4.44, 4.67 s (`Coord(1)` 1.92, 1.96) | 7.05, 7.18 s (`Coord(1)` 4.34, 4.45) |
-| compression | 5.2 s, and 12.4 and 9.9 s, one argument | 5.3, 6.4, 6.9 s, one argument | 6.70, 5.98 s, two | 6.73, 6.55 s, two |
-| proving and compression | 6.7 s, and 15.5 and 13.0 s | 9.4, 10.8, 11.5 s | 11.1, 10.7 s | 13.8, 13.7 s |
-| the proof | 135,544 bytes | 135,617 bytes | 232,901 bytes | 232,828 bytes |
-| verification, first and second | 0.216 to 0.243 s, and 0.39 to 0.63 s | 0.219 to 0.243 s | 32.8, 34.0 ms | 34.0, 33.4 ms |
-| the keys and their setups, once a process | 41.1 to 45.8 s, and the compression key 1.2 to 3.6 s | 40.4 to 41.6 s, and 1.2 to 2.7 s | 61.4, 60.9 s | 63.3, 61.0 s |
-| the peak memory footprint | 23.37 to 23.84 GB | 23.43 to 23.96 GB | 38.3, 45.1 GB | 38.3, 39.7 GB |
-| started at, 1-minute load and free and inactive | 2.5 to 5.1, 27.5 to 35.3 GB | 5.0 to 7.2, 24.8 to 35.3 GB | 3.7, 7.4, 42.4 and 47.6 GB | 4.9, 6.6, 43.4 and 47.5 GB |
-
 **Micro, Medium and Large (DR-030's unit F3, 2026-11-23).** `crates/pgl-starstream/` proves a
 Micro run and a Micro transaction, and Medium and Large do not fit v1's `2^19` ring elements.
 Starstream gives a run the first of Micro, Small, Medium and Large whose limits hold the address
@@ -95,28 +121,26 @@ function references, 6 of host events and 3 of globals, where Micro has 5, 3 and
 UTXO takes a program's host events to 6 bits and a second script to 4. So a Micro program is one
 script that leaves no UTXO, and the empty script, 25 trace rows, is the smallest. The patch's
 `micro_transaction_prove_and_verify` counts to 51 in a loop, 1,615 trace rows, the fewest
-iterations whose run takes three Micro segments, so the flow's refusals of a segment swapped,
-dropped or on a changed carry run at Micro too. `medium_transaction_prove_and_verify` runs the
-empty script beside a script of 116 additions that it does not run, so the program has `2^8`
-instructions or more, past Small's program counter. With 115 it is Small.
-`large_transaction_prove_and_verify` has 244, past Medium's `2^9`, and with 243 it is Medium
-(measured). Both runs are the empty script's 25 rows, one segment. Lean emitted each block with
-47 state words (`pgl-memory-package <size> 47 DIR`), one at a time, and the assembly joined each to
-its segment's rows, a copy a Nebula step. Medium's two copies and Large's four take it past
+iterations whose run Starstream splits into three Micro segments, which `Run::read` reads as one
+run, so the flow's refusals of a block swapped, dropped or on a changed carry run at Micro too.
+`medium_transaction_prove_and_verify` runs the empty script beside a script of 116 additions that
+it does not run, so the program has `2^8` instructions or more, past Small's program counter. With
+115 it is Small. `large_transaction_prove_and_verify` has 244, past Medium's `2^9`, and with 243 it
+is Medium (measured). Both runs are the empty script's 25 rows, one segment of Starstream's. Lean
+emitted each block with 47 state words, one at a time, and the assembly joined each to a step's
+rows, a copy a Nebula step. Medium's two copies and Large's four take it past
 `2^19`, and Large's memory block alone too, so the unit stopped there and the key did not change.
 `MemoryWasmBits` holds for every size, each at the 120-bit target of rule 6 with 147, 147, 145 and
-143 bits (built, standard axioms). `tests/segments.rs::runs_of` is the one flow of a geometry's
-runs, which `wasm_micro`, `wasm_small` and `interleaving` call, and `transaction_whole` takes the
-transaction's WASM size. `wasm_medium` and `wasm_large` check the assembly's refusals with their
-counts. `micro_transaction` proves the Micro transaction with the transaction API and refuses its
-root changed.
+143 bits (built, standard axioms). `wasm_medium` and `wasm_large` check the assembly's refusals
+with their counts, and `micro_transaction` proves the Micro transaction with the transaction API and
+refuses its root changed.
 
 | | Micro | Small (DR-033 item 5) | Medium | Large |
 |---|---|---|---|---|
-| a segment | 1 step of 800 rows | 1 of 672 | 2 of 664 | 4 of 664 |
+| Starstream's segment | 1 step of 800 rows | 1 of 672 | 2 of 664 | 4 of 664 |
 | Lean's emitter, time and peak (measured) | 212 s, 6.57 GB | 242 s, 7.76 GB | 450 s, 15.1 GB | 886 s, 28.0 GB |
 | the memory block with `F'`, of `2^19` (Lean's, computed) | 231,389 | 261,206 | 456,407 | 850,739 |
-| joined to the segment's rows (the assembly's, computed) | 419,517 at `ℓz = 22` | 419,235 at `ℓz = 22` | 768,702 | 1,475,330 |
+| joined to a step's rows (the assembly's, computed) | 419,517 at `ℓz = 22` | 419,235 at `ℓz = 22` | 768,702 | 1,475,330 |
 
 `micro_transaction` ran three times, one process a run in release with `PGL_COMPRESS_PHASES=1`,
 each started with no `lake build` at a 1-minute load of 3.9 to 7.2 with 31.2 to 47.8 GB free and
@@ -138,38 +162,22 @@ verified in 0.79 s (measured once).
 | the keys and their setups, once a process | 39.9 to 41.3 s, and the compression key 1.2 s | 65.9, 64.1 s | 61.4, 60.9 s | 63.3, 61.0 s |
 | the peak memory footprint | 22.97 to 23.42 GB | 31.9, 44.1 GB | 38.3, 45.1 GB | 38.3, 39.7 GB |
 
-**Runs of several segments (DR-030's unit F2, 2026-11-23).** `crates/pgl-starstream/` proves a run
-of `S` segments as `S` steps of its IVC, in order, and a transaction of such runs. Every run of
-Starstream's own test transactions is one segment (F1, read from the exports), so the export patch
+**Runs of several export directories (DR-030's unit F2, 2026-11-23).** Every run of Starstream's own
+test transactions is one segment of SuperNeo's (F1, read from the exports), so the export patch
 adds `counter_loop_transaction_prove_and_verify`, a script that creates a counter UTXO and calls its
 `add` 36 times in a loop. Its `Coord(1)` runs 1,863 trace rows and its `Utxo(0)` 1,912, three Small
-segments each, and its interleaving 160 packed rows, two segments (read from the export). The hook
-writes every segment of every run, `<run>/segment<j>/`, each with its index and SuperNeo's carry
-and state digest in and out (`export/FORMAT.md`, "Runs"). Its one-segment runs of the ledger test
-are byte for byte F1's (67 files compared, measured). `Segment::read` reads any segment,
-`Segment::follows` checks that a segment is the next of its run as SuperNeo passes them, and
-`run_segments` and `Transaction::runs` give a run's directories. `HonestRun` takes a run's segments
-in order, each from the carry the one before it closed, and `Segment::memory_words` writes a
-segment's block words from the run it is given. `tests/segments.rs::prove_run` is the one flow of a
-run of either kind. Each segment's `z_{k+1}` is the digest of its last `app_out` and the run's
-carry, the next segment's `z_k`. The claim of `S` segments passes `claim_checks` with `steps = S`,
-Lean's `ClaimChecks` at `n = N`. Lean needed no new statement. `ClaimChecks`,
-`attests_or_collision` and `memory_failures_card` take a run's whole list of steps up to `S_max`
-segments, and `MemoryBlockRefines` holds on every reachable carry. Three changes are refused at the
-IVC's step, each by the memory block's state-in check. They are segments 0 and 1 swapped, segment 1
-dropped, and a carry changed between segments (segment 1's timestamp in one more). A claim of a
-segment fewer is refused at its segment index. With their last segments dropped, `Utxo(0)` of two
-segments and the interleaving of one prove, and the argument accepts them with `Coord(1)`.
-`verify_transaction` refuses them, `Utxo(0)` not terminal and the interleaving not a finished
-transaction. The transaction API needed no change, since a run's `steps` and its claim's `segments`
-were already its own.
+segments of SuperNeo's each, and its interleaving 160 packed rows, two segments (read from the
+export). The hook writes every segment of every run, `<run>/segment<j>/`, each with its index and
+SuperNeo's carry and state digest in and out (`export/FORMAT.md`, "Runs"). Its one-segment runs
+of the ledger test are byte for byte F1's (67 files compared, measured).
 `counter_transaction` ran three times, one process a run in release with `PGL_COMPRESS_PHASES=1`,
 each started with no `lake build` at a 1-minute load of 6.3 to 8.0 with 20.6 to 31.9 GB free and
 32.2 to 40.4 GB free and inactive, beside another user's virtual machine of 32 GB (measured).
 Starstream proved the same transaction twice that day, at loads of 1.9 and 6.9 (measured at
-SuperNeo `e57744b`). Its proving is its folds and its compression three arguments. Our 8 steps
-fold 5 times. A Small fold took 0.93 to 1.16 s and the interleaving's 0.71 to 0.75 s (measured, a
-step with its fold less one without). The compression grew from F1's 5.3 to 6.7 s, since a run of
+SuperNeo `e57744b`). Its proving is its folds and its compression three arguments. Ours took 8
+IVC steps in all, which fold 5 times. A Small fold took 0.93 to 1.16 s and the interleaving's 0.71
+to 0.75 s (measured, a step with its fold less one without). The compression grew from F1's 5.3 to
+6.7 s, since a run of
 two steps or more carries its accumulator's witness into the argument (`compress_lane_ivc`,
 inferred).
 
@@ -184,26 +192,27 @@ inferred).
 | the peak memory footprint | 32.3 to 34.7 GB | 32.1, 32.6 GB |
 
 **The create transaction whole (DR-030's unit F1, 2026-11-23).** `crates/pgl-starstream/` proves
-the three segments of the create transaction of Starstream's ledger test, `Coord(1)` and `Utxo(0)`
-on one Small circuit (their rows are the same, as Starstream reuses its circuit) and the
-interleaving, each by its kind's flow in `tests/segments.rs`, and `prove_transaction` compresses
-the three runs in one argument (`compress_lane_ivc`, DR-033's item 6). Starstream links its runs
+the three runs of the create transaction of Starstream's ledger test, `Coord(1)` and `Utxo(0)` on
+one Small circuit (their rows are the same, as Starstream reuses its circuit) and the interleaving,
+and `prove_transaction` compresses them in one argument (`compress_lane_ivc`, DR-033's item 6).
+Starstream links its runs
 through one value (read, `starstream-proving-runtime/src/prove.rs` at `5f5e305`): each WASM run's
 final `comm_chain` enters, by its coroutine, the transaction commitment of the ledger's statement,
 which the interleaving's final IO words must equal. No state, memory root or timestamp passes
 between runs. `verify_transaction` (`src/transaction.rs`) makes Starstream's checks: each run's
-`claim_checks`, each WASM run terminal and untrapped, the interleaving's initial state the
+claim, each WASM run terminal and untrapped, the interleaving's initial state the
 verifier's and its final state a finished transaction, no coroutine twice, the commitment, and then
 the argument. The checks across runs are the application's and stay in Rust. The proof system's
-part is each run's `ClaimChecks` and the argument over several runs (`V1LaneFinalKnowledge`, up to
+part is each run's memory check and the argument over several runs (`V1LaneFinalKnowledge`, up to
 64), both proved in Lean already, so no Lean was added. `transaction_commitment` ports Starstream's
 records and SuperNeo's width-12 Poseidon2 (`INSTANCE_12` at `e57744b`). It gives Starstream's
 commitment on both transactions of the test and the interleaving's IO words. The export now writes
 `transaction.json` and exports both transactions (`export/FORMAT.md`). Every run of both, and of
-the first transaction of `coordination_script_transactions_prove_and_verify`, is one segment:
-`Coord(1)` has 55, 162 and 81 trace rows, `Utxo(0)` 196, 196 and 173, and the interleaving 16, 32
-and 16 packed rows, against segments of 672 and 128 (read from the exports). The spend's
-interleaving in the create's place, a WASM run's root changed, the WASM runs' coroutines swapped,
+the first transaction of `coordination_script_transactions_prove_and_verify`, is one segment of
+SuperNeo's: `Coord(1)` has 55, 162 and 81 trace rows, `Utxo(0)` 196, 196 and 173, and the
+interleaving 16, 32 and 16 packed rows, against SuperNeo's segments of 672 and 128 (read from
+the exports). The spend's interleaving in the create's place, a WASM run's root changed, the WASM
+runs' coroutines swapped,
 two runs of one coroutine and the runs in another order are each refused with their reason. The
 transaction test ran three times, one process a run in release with `PGL_COMPRESS_PHASES=1`, each
 started with no `lake build` at a 1-minute load of 2.8 to 5.1 with 39.6 to 41.9 GB free and
@@ -243,7 +252,7 @@ bits in ADPS16 quantum core-SVP and the compression's error 121.45 bits for a ru
 with item 7, the joined Small block takes 419,235 elements at `ℓz = 22` and the joined interleaving
 block of 8 Nebula steps 344,105 at `ℓz = 21` (computed by the assembly), the memory blocks alone
 261,206 and 231,823 (computed by the emitter). Lean emitted them in 242 and 184 s at peak footprints
-of 7.76 and 5.93 GB (measured, beside CI's regenerate step). The segment runs were timed three times
+of 7.76 and 5.93 GB (measured, beside CI's regenerate step). The two runs were timed three times
 each, one test a process in release with `PGL_COMPRESS_PHASES=1`, each started with no `lake build`
 at a 1-minute load of 5.9 to 7.9 with 22.8 to 26.6 GB free and inactive, beside a virtual machine of
 14 to 22 GB (measured). This item's runs before item 7, at loads of 1.5 to 4.4 with 39.8 to 40.0 GB
@@ -253,7 +262,7 @@ compression key 1.1 to 1.2 s against 4.3 to 6.6, and a peak of 16.35 GB against 
 3.2 s (inferred). `V`'s phases take 0.012 to 0.062 s of a compression (measured).
 `compressed_vectors` took 26.5 s at a peak footprint of 12.3 GB and writes 118,091 bytes, and
 `ivc_vectors` 16.2 s at 1.28 GB, both byte for byte the files before item 7 (measured, one run each,
-`git diff`). The table gives the segment runs beside Starstream's, measured at SuperNeo `e57744b`
+`git diff`). The table gives the two runs beside Starstream's, measured at SuperNeo `e57744b`
 on this machine. Starstream's steps are its folds. Ours is step 0, which does not fold, since the
 compression takes the run before its last fold.
 
@@ -272,63 +281,25 @@ compression takes the run before its last fold.
 | the peak memory footprint | 16.21 to 16.38 GB | | 12.76 to 12.87 GB | |
 | the 1-minute load, at the start and the end | 6.25 to 7.70, 5.90 to 11.54 | | 5.90 to 7.88, 6.25 to 10.33 | |
 
-**One fold for a segment's Nebula steps (DR-033's item 7, 2026-11-23).** Lean's memory block holds
-a segment's `N` Nebula steps in turn (`MemoryApp.block p app n`, `n = N`), so one IVC step proves a
-segment. Its words are the `N + 1` carries, each step's memory words past its carries, the `N + 1`
-application states and each step's private words (`Words.chained`): step `k`'s input carry and state
-are step `k − 1`'s output carry and state, on the same words, and only step `0`'s input and step
-`N − 1`'s output enter a state digest, against `z_i` and `z_{i+1}`. Each step's chains, `η` and rows
-read their own step's words, and with `n = 1` the words and the checks are one step's
-(`Words.chained_one`). Lean proves
-the block sound, complete and refining the model with `n` invocations a witness (`MemoryBlockSound`,
-`MemoryBlockComplete`, `MemoryBlockRefines`, through `MemoryStep.chain_holds`), and `V1LaneMemory`,
-`V1LaneMemoryBlock` and `V1LaneMemoryJoined` with `n`; `ClaimChecks` reads `steps · n = segments · N`,
-so Rust's `claim_checks` takes one IVC step a segment. The joined block takes `N` copies of the
-cells, copy `k` on step `k`'s view (`MemoryApp.copies`, `cellPlace`), and each copy's columns keep
-their order (`cellPlace_lt`). The first plan's block of its two steps has 10,878 own columns and
-10,898 rows (Lean `MemoryFirstPlan`), and Lean emitted it twice, in 75 and 65 s, the same files
-(measured). The interleaving block of 8 steps with 32 state words has 1,084,866 own columns and
-1,116,376 rows, the census's. On item 4's spans, 841,752 on one lane and 243,114 field values on
-41, it takes with `F'`'s 231,823 of `2^19` ring elements at `ℓz = 21` on item 5's `F'`, 10,809,426
-lanes past `F'`'s against 11,691,664 for 8 one-step blocks, whose 7 inner state digests it drops
-(computed by the emitter); Lean emitted it in 163 s at a peak footprint of 5.93 GB (measured).
-Small's block of one step is byte for byte its block before item 7, its metadata adding only `steps`
-and `block_count` (measured). `HonestRun::segment` writes the block's words, `JoinedBlock::new`
-takes the application's shape and joins a copy a step, and `tests/segments.rs::interleaving` proves
-the segment as one IVC step: 1,624,794 own columns, 344,105 of `2^19` elements at `ℓz = 21`
-(computed by the assembly), the claim of one segment of one step accepted, two Nebula steps swapped
-refused at step 1's ops chain, a changed `app_out` at step 5 refused by an application row with
-every memory row holding. With item 6 the run of one step compresses with no V and no lookup. At
-`2^21`, before item 5, V's phases took 0.074 s and the sum-check 0.48 s, against 3.81 to 4.77 s and
-2.15 to 2.47 s for 263b323's 8 steps, and the proof is 99,261 bytes against 120,541. Step 0 took
-0.159 s and the compression 14.6 s, 14.8 s in all, against 263b323's 8 steps and compression of 15.8
-to 19.2 s and Starstream's 4.94 to 5.45 s (measured, release, `PGL_COMPRESS_PHASES=1`, one run at
-1-minute loads of 6.3 to 22.4 beside a CI runner's build, with 21.8 GB free plus inactive and no
-Lean build running). Its fold (`finish`) took 1.09 s, the setup 18.5 s and the verification 1.01 s;
-the final proof is 176,572,021 bytes, its witness 344,807 elements, at a peak footprint of 37.4 GB
-(measured). On item 7's branch before items 4 and 6, the one fold took 0.92 to 1.10 s against 2.29
-to 2.47 s for 8 (measured). DR-033 computed 1.12 to 1.15 s against 2.21 to 2.36 s.
-
-**The memory check on three copies over `F` (DR-033's item 2, H9's C2, 2026-11-23).** A segment's
-challenge is three elements of `F`, one a copy, three lane-0 reads of its transcript
+**The memory check on three copies over `F` (DR-033's item 2, H9's C2, 2026-11-23).** The memory
+challenge is three elements of `F`, one a copy, three lane-0 reads of the transcript
 (`etaChallenges`). A tuple is one word `v + 2^32·t + 2^(32+W_ts)·g` (Lean `Tuple.word`), injective
 below `q` on every geometry (`Geometry.FitsWord`), and each factor is `η_c − word`, so a running
 product's step is one row `next = prod·f` with no column. A pad slot's fields and its write stamp
 `wt′ = (1 − pad)·wt` are zero, so both its factors are `η_c` and the pad tuple enters RS and WS
-alike (`Multisets.withPads`). The carry is 42 words and the step's control words 112. A slot holds 6
-running products, `cnt` and `wt′`; `K`, the second pair and the factor words are gone. A copy fails
+alike (`Multisets.withPads`). A slot holds 6 running products, `cnt` and `wt′`; `K`, the second
+pair and the factor words are gone. A copy fails
 on at most `m` challenges (Lean `badChallenges_card`), three copies on `m³` of `q³`
 (`copiesBadChallenges_card`), and Micro, Small, Medium, Large and the interleaving step get 147,
-147, 145, 143 and 149 bits for their `S_max` segments (Lean `MemoryWasmBits`; 147.83 to 149.93
-computed). Two copies give 94.72 to 98.96 (computed, Lean `two_copies_short`). The first plan's
-block is 6,661 own columns and 6,653 rows (Lean `MemoryFirstPlan`). Small with 47 state words is
+147, 145, 143 and 149 bits at their geometry's step bound (Lean `MemoryWasmBits`; 147.83 to
+149.93 computed). Two copies give 94.72 to 98.96 (computed, Lean `two_copies_short`). The first
+plan's block is 6,661 own columns and 6,653 rows (Lean `MemoryFirstPlan`). Small with 47 state words is
 1,391,725 own columns and 1,423,864 rows, 261,908 ring elements with `F'`'s at `ℓz = 21` against
 407,782 at 5df69ae, and the interleaving step 86,463 against 101,414 (computed by the emitter). The
 joined Small block takes 419,937 elements at `ℓz = 22` against 565,811, and the interleaving step
 100,498 at `ℓz = 19` against 115,449 (computed by the assembly). Lean emitted Small in 218 s at
-7.8 GB and the interleaving step in 24.5 s (measured). `memory.rs`'s `HonestRun` writes the new
-words, and its tests match Lean's two golden steps word for word. The Small fold (`finish`) took
-0.961 and 0.959 s against 1.19 s at 5df69ae, and the interleaving step's 8 folds 1.93 and 1.98 s
+7.8 GB and the interleaving step in 24.5 s (measured). The Small fold (`finish`) took 0.961 and
+0.959 s against 1.19 s at 5df69ae, and the interleaving step's 8 folds 1.93 and 1.98 s
 against 2.48 and 2.34 s (measured, release, two runs each, one process a run, no Lean build
 running, at 1-minute loads of 1.8 to 9.4 with 7.9 to 38.7 GB free). Small's final proof is
 215,038,581 bytes, 512 for each of its 419,937 elements (measured).
@@ -358,7 +329,7 @@ ring elements against 855,786 at 7ea693c, the memory block alone 407,782 against
 interleaving step 115,449 against 178,883 and its memory block 101,414 against 157,384 (computed by
 the assembly and the emitter). The reference block's final proof is 32,657,525 bytes against
 50,960,501, the witness's 63,724 elements (measured, `vectors/ivc/`). Timed on Starstream's
-segments at 1-minute loads of 3.0 to 15.1 (measured, two runs each, `tests/segments.rs`): the
+exported runs at 1-minute loads of 3.0 to 15.1 (measured, two runs each): the
 Small fold took 1.303 and 1.288 s, against 1.553 s at 7ea693c, and the interleaving's 8 folds
 2.48 and 2.34 s, against 2.72 and 2.70 s. With every element read by its block (pieces off, one
 run each at loads of 6.8 to 13.4), the Small fold took 1.603 s, about what DR-033 computed for 41
@@ -381,7 +352,7 @@ that did work, take 222 more rows a challenge. The memory block compiles a check
 into one row (`bilinearForm`, after SuperNeo's `directConstraint`): Small with 47 state words
 is 1,619,431 own columns and 1,651,562 rows, 626,816 ring elements with `F'`'s at `ℓz = 21`, and
 the interleaving step's 157,384 (computed by the emitter). The converter copies an R1CS row
-`a·b = c` as it is, so the segments' general products lose their column `s`. The joined Small
+`a·b = c` as it is, so the converted runs' general products lose their column `s`. The joined Small
 block takes 855,786 elements at `ℓz = 22`, 4,549,838 rows and 48,510,753 cells, against 1,404,171,
 5,086,714 and 55,224,483, and the interleaving step 178,883 at `ℓz = 19` against 240,756 (computed
 by the assembly). The Small fold (`finish`) took 1.553 and 1.620 s against 2.726 and 2.818 s, and
@@ -455,7 +426,7 @@ and `m = 2^21` (`ℓn = 21`), the stacked step's `F'`, IVC, compression and vect
 their targets, and the memory block composes with the lane IVC (`V1LaneMemory`,
 `V1LaneMemoryBlock`, `V1LaneFits`). Lean regenerated `params/v1.json`, `golden/poseidon2/setup.json`
 and `lane_golden/poseidon2/` at κ = 17, `lane_fs/tags.json`'s two v1 cases, and the theorem names
-of `memory_package/memory_v1.json` and `lane_package/fprime_v1.json`; `circuit/`'s stacked check
+of the memory block's package and `lane_package/fprime_v1.json`; `circuit/`'s stacked check
 and fold went. Every byte of `ivc/`, `compressed/` and `lane_package/`'s binary files is the same.
 The sections dated before this one, and the design sections after them, describe the stacked step
 as it was then, and their numbers are as measured then.
@@ -655,295 +626,6 @@ the Apple M5 Pro: `vectors/compressed/`'s run of 64 steps is 117,452 bytes, 30,8
 fold and 77,321 of Akita's opening, and its emitter took 45.8 s at a peak footprint of 39.0 GB
 (load 4 to 6).
 
-**Starstream's segments on the lane IVC, a prototype (DR-030's unit H7b1, 2026-11-22).**
-`crates/pgl-starstream/` reads one segment of a Starstream run as H7a exported it from
-SuperNeo's prover (`export/FORMAT.md`; the patches on Starstream `5f5e305` and SuperNeo
-`e57744b` are in `export/`) and makes its `Application rows` one block of our rows through
-`StepBuilder<Row>`, which gains the assertions `assert_mul_square` and `assert_pow7` and a form
-from its terms. A bit row is `Row.bit`, its repeats dropped; a linear row is `Row.output`;
-`a·b = 0` is `Row.zeroProduct`; a product with a factor `α + βx` of a bit `x` is one
-`Row.timesSquare`; an S-box chain whose `x2`, `x4` and `x6` no other row reads is one native
-`e^7 = x7`; any other product is `Row.twoSquares`, 2 rows and a new column. The words no kept row
-reads go. An interleaving segment's 8 Nebula steps are 8 copies of the rows in the one block, copy
-`k + 1`'s `app_in` on copy `k`'s `app_out` columns. The layout puts each bit, each word whose
-family the application declares `Boolean` and each operation-slot word on one lane, 64 to an
-element, and every other column on an element of its own in 41 digits.
-`LaneAssembly::with_layout(package, block, spans)` attaches it: `F'`'s columns on v1's rule, the
-block's spans (`Span`) from the next element on, and the least `2^ℓz` columns that hold the
-block's, at least the package's (`AssemblyError::{Spans, Elements}`). `LaneAssembly::new` is v1's rule, as
-before. `F'` does not read the layout, so the IVC on the lane cube runs on it unchanged.
-**Nothing here is proved.** Lean's assembly, its fit and the IVC's knowledge soundness are for
-`elemLayoutC` with `ℓz ≤ ℓ₁` (`v1LaneBase`), and here `ℓz` is 22 (H7b2's units U1 and U2 have since
-proved them on the span layout at every `ℓz`, with no change of the knowledge error, which reads the
-27 rounds and the degree, not `ℓz`); `pgl/pp` holds no layout words
-(DR-030, Open item 7); and the block has no memory: the slot words are free private inputs that
-only the application's rows read, and the IVC's 4-word state passes through, `z_{i+1} = z_i`, so it
-does not bind the application's state words. The Small WASM segment (`Utxo(0)` of the create
-transaction, 2,962,956 R1CS rows) becomes 2,931,208 rows and 2,654,048 columns: 1,961,280 bits
-with 34,944 repeated bit rows dropped, 59,136 words declared `Boolean`, 403,200 slot words, 9,912
-native S-boxes whose 29,736 intermediates go, 32,928 general products, and 258,335 unreferenced
-words dropped, H7a's counts. Its 2,423,616 lanes and 230,423 field values take 268,292 elements,
-379,123 with `F'`'s, of `2^21`, at `ℓz = 22`. The interleaving segment becomes 657,028 rows and
-819,265 columns, 8 copies of 46,722 bits, 34,576 slot words and 5,664 native S-boxes, with 224 state
-words shared: 179,035 elements, 289,866 with `F'`'s, at `ℓz = 20` (computed by the converter and the
-setup). For WASM a setup (the key and its prover setup) took 12.5 s, a step 0.166 s without a fold
-and 0.976 s with one, `finish` 0.850 to 0.885 s, the verification 0.589 to 0.610 s, and the final
-proof is 194,141,813 bytes, 194,110,976 of them the witness; the peak footprint was 6,566,892,944
-bytes. For interleaving: 5.1 s, 0.055 s and 0.584 s, 0.548 to 0.552 s, 0.481 to 0.495 s,
-148,442,229 bytes, and 4,224,929,320 bytes. All measured, on the Apple M5 Pro at 18 threads, at a
-1-minute load of 3.2 to 5.0 (`tests/segments.rs`, ignored, in release, with
-`PGL_STARSTREAM_EXPORT`, under `/usr/bin/time -l`). A second run at a load of 9.6 to 10.9 took 13 to
-24% longer. Starstream's own proof of the same transaction took 0.96 s for `Utxo(0)`, 3.06 s for
-interleaving and 5.28 s for its three segments, a setup of 87.7 s, 349,139 compressed bytes and
-57 ms to verify, with SuperNeo's memory step, at a load of 14 (H7a, measured). Ours has no
-memory, and these final proofs carry the witness, since the runs here were not compressed
-(`compress_lane_ivc` landed beside this unit). With DR-029's block, a
-Small segment takes 1,374,521 elements (DR-030, section 4, computed) against these 379,123. Unit
-H7b2 adds that memory block at Small geometry, binding the slot words and the state, the layout's
-words in `pp`, and the knowledge theorem for a per-circuit layout with `ℓz` above 21.
-
-**The memory block's honest prover (DR-030's unit H7b2 U5, 2026-11-22).**
-`crates/protogalattice/src/circuit/memory.rs` computes the words that DR-029's memory block reads, as
-Lean's honest prover writes them (`Honest.witness`). Rust still builds no row of the block.
-`HonestRun` runs one segment at a time from the start carry. Its inputs are the records Lean's
-witness takes, each slot as the bits of its lane (`StepRecords::encode` from `OpSlot`s and
-`ScanSlot`s, as `encodeOp` and `encodeScan` write them), and the application's words. From them
-it computes the segment's proposal, `η`, the three chain links, the products over `K × K`, the
-factor words, `cnt`, the start products and the difference and timestamp bits. It computes on
-`Word`s, `Secret<Fq>` for a proof and `Fq` for a test, with the ring's arithmetic alone. Poseidon2
-runs on the words, and ripple adders on bits give the differences and the timestamps. It branches
-on the geometry, a slot's index and a step's place in its segment, never on a value. The
-verifier's half builds without `prover`. It holds `MemoryPlan` with `D_init` and the start carry's
-words, `state_digest` (`stateWords`) and `claim_checks` (`ClaimChecks` of `Link.lean`). From the
-records that `vectors/memory_package/`'s two steps hold, the prover rebuilds both steps' words,
-their states and the carries word for word, on public values and on secrets
-(`src/tests/memory.rs`), and `ivc_lane_memory_segment` proves the golden segment on these words. A
-changed write, its words rebuilt honestly, fails the close's product row. On H7a's Small export
-every one of the Small block's 2,155,510 rows holds on the prover's 1,409,803 words, `z_{i+1}` is
-the digest of the output state and the run's carry, and the claim passes `claim_checks` at the
-export's final timestamp of 854. The prover took 0.015 s and the block's program with its row
-check 0.13 s, at a peak footprint of 2.11 GB with the block loaded, at a 1-minute load of 2.1
-(measured, `tests/memory_small.rs`, ignored, in release). The difference words of the 854 active
-slots are the export's. No row reads a pad slot's difference, and there Lean's witness writes
-`wt − 1` where the export has 0. So the drift that the plan's risk 2 names, Lean's port at
-SuperNeo `4630ccf` against the export from `e57744b`, fails no row at Small. Two things stay
-open. A claim's final carry words are secret on the prover's side, and making them public needs a
-`Reason` of their own (unit U7 added `Reason::FinalCarry`). dudect has not run on the prover's
-functions.
-
-**The memory block joined to an application's cells (DR-030's unit H7b2 U3, 2026-11-22).**
-`formal/ProtogaLattice/Implementation/Nebula/Circuit/Joined.lean` states the block that Starstream's segment needs,
-DR-029's memory block and then cells that Rust attaches (a `CellBlock`) and Lean never sees.
-`MemoryApp.joined` has the memory block's own columns, then the cells' own, and the memory block's
-rows, then the cells'. The cells sit on the joined block's local columns. `CellBlock.ReadsView`
-lets a cell read column 0, the column `9 + w` of a witness word `w` with a view variable
-(`MemoryApp.viewVar`, the application's words from `Words.memoryCount` and every operation slot's
-113 words from word 135), or one of the cells' own columns, from `9 + k` for the memory block's `k`
-own columns. By `joined_valid_iff` the joined rows hold exactly when the memory block's rows hold
-on its part of the witness and the cells hold, and by `joined_next` the forms of `next.bin` give
-`z_{i+1}` on the joined block too. The joined model (`joinedModel`) is a step of the application's
-model on the decoded view, its slots well formed, at which the cells hold with some values of their
-own columns, or an idle step. `joined_refines` proves that the joined block refines it, and
-`V1LaneMemoryJoined` is `V1LaneMemory` for the joined block of every valid plan, application and
-cells that read the view, on spans on which it fits. Starstream's `app_in` and `app_out` are the
-memory block's `appIn` and `appOut` words, so `checks[0]` and `checks[1]` bind them into `z`. The
-memory block's spans (`MemoryApp.spans`) put the bit words, from the first operation slot to the
-last segment bit, on lanes and every other own column on an element, and `spans_fit` proves each
-lane column a bit in every valid witness. The joined block takes the memory's spans and then the
-cells' (`joined_fitsSpans`, where the cells' fit is their hypothesis), and `v1LaneFits_spans` gives
-both fits at v1 from the geometry's bit words and the blocks' sizes. `memory_v1.json` and
-`memory_<name>.json` carry the spans as runs (`spans`), so Rust loads them and does not compute
-them. `LeanBlock::from_bytes` reads only the binary files, so the added field changes nothing it
-loads. On the first plan, no cells and one row `pad · pad · pad = pad` on slot 0's pad
-(`MemoryApp.noCells`, `MemoryApp.padCells`) read the view and fit from `2^17` columns, and that row
-holds on every valid memory witness (`FirstPlan.joined_nonvacuous`, Lean `MemoryFirstPlan`). At
-Small with 47 state words the spans are 1,109,270 lane and 1,014,109 element columns, which with
-`F'`'s take 1,142,273 of `2^21` ring elements at `ℓz = 22` (computed by the emitter). The plan's
-1,137,653 counted `cnt` as nine lane digits, as the census does. The block has one `cnt` word a
-slot, 4,620 elements more. Lean emitted Small again in 219 s at a peak memory footprint of 6.69 GB,
-at a 1-minute load of 1.8 to 2.3 (measured, one run under `/usr/bin/time -l`). Its CCS, witness and
-next files are byte-identical to U4's, and so are its span runs. The first plan's emission took
-206 s and 200 s, and both runs wrote the same files (measured). Only `memory_v1.json` changed, by
-its spans and two theorem names. Rust's joined attachment (U6) still has to place the cells' rows
-after the memory block's used rows and their own columns after its own, refuse a cell outside the
-view, and load the memory's spans from the metadata.
-
-**Rust's cells of the memory block and the joined block, in Lean (DR-030's unit H7b2 U3b,
-2026-11-22).** Rust attaches no rows, only cells, so
-`formal/ProtogaLattice/Implementation/Nebula/Circuit/JoinedCells.lean` states the cells it attaches.
-`MemoryApp.memoryCells` is the memory block's rows compiled on its own rows and local columns
-(`compileCells`), each cell as its row, column and value. The emitter now writes `ccs.bin` from
-those cells (`cellsCCS`), and `ccs_memoryCells` proves that Rust reads them back as `memoryCells`.
-`MemoryApp.joinCells` is the memory block's cells and then an application's cells `C` on the joined
-block's columns, their rows after the memory block's used rows. The blocks these cells define
-(`Block.ofCells`) have the memory block's and the joined block's own columns, used rows, valid
-witnesses and next state (`memoryCells_block`, `joinCells_joined`), through the lemmas behind
-`compile_eq` (`rowSum_formRows`, `Lin.eval_toForm`). The memory block's cells meet the assembler's
-invariants (`memoryCells_wellFormed`), and the joined cells do when `C`'s cells read the view and
-are in order, nonzero and on `C`'s used rows (`joinCells_wellFormed`). `V1LaneMemoryBlock` and
-`V1LaneMemoryJoined` now compose with `v1_laneAssembleCells`: the assembly on cells of `F'` alone
-and these cells is the CCS of v1's IVC with the block they define, and `V1LaneMemory` holds for that
-IVC. `V1LaneMemoryJoined` takes the joined cells' invariants as a hypothesis, the ones the assembler
-checks, and `MemoryFirstPlan` adds that the joined cells of no cells and of the pad's row meet them.
-`vectors/memory_package/joined_pad.bin.xz` holds the joined cells of the pad's row on the first
-plan, 2,241, 6,478, 7,903 and 154,963 by matrix (computed by the emitter), for U6's join to match
-cell for cell, and `memory_package_check.py` rebuilds them from `ccs.bin` and checks every joined
-row on both golden steps. Lean emitted the first plan twice, in 200 s and 218 s at a peak footprint
-of 114 MB, and both runs wrote the same files (measured, under `/usr/bin/time -l`). Every committed
-file is byte-identical, `ccs.bin` included: the old CCS compiled the rows on 16,384 columns and the
-new one on the block's 8,391 local columns, and no form has a term between them.
-`tests/Exec/ExecMemory.lean` was split, and the model's targets moved to
-`tests/Exec/ExecMemoryModel.lean`.
-
-**The memory block joined to a Starstream segment's cells in Rust (DR-030's unit H7b2 U6,
-2026-11-22).** `JoinedBlock::new(memory, geometry, cells)` (`assembly.rs`) builds Lean's
-`MemoryApp.joinCells` from Lean's memory block, a `LeanBlock`, and a `StepBuilder<Row>` circuit of
-state width 0 whose first private inputs are the memory block's words in Lean's order. Each matrix
-holds the memory block's cells, then the circuit's on rows after the memory block's used rows. A
-circuit column goes to 0 for the constant, to `9 + w` for word `w`, and after the memory block's
-own columns for the circuit's own, an increasing map, so the cells keep the assembly's order. A
-cell outside the view (`CellBlock.ReadsView`) is refused with `AssemblyError::View`, and so is a
-circuit of another row kind or of a state. `Application::Joined` attaches it with
-`LaneAssembly::new` on `JoinedBlock::spans`, the memory block's spans and then the circuit's. Its
-`execute` runs the memory block's program on the words and the circuit on every private input, and
-both check every row. `LeanBlock::from_bytes` now takes the metadata's span runs, and
-`LeanBlock::spans` gives them. In `crates/pgl-starstream/`, `Segment::read` also reads the memory
-trace, the program's images, the geometry and `run.statement`, and `Segment::memory_words` gives
-each step's memory words from U5's `HonestRun` on those records. `Block::new` builds the
-application's rows on the memory block's words. Slot `j`'s word `k` is word `135 + 113 j + k`,
-`app_in` and `app_out` are `Words.appIn` and `Words.appOut`, and any other word of SuperNeo's
-memory step is refused (`ConvertError::View`), after a check that the export's slots and their
-fields are the geometry's. The application's private words follow the memory block's words, the
-lanes first. H7b1's lane spans for the slot words, its copies chained in one block and its
-pass-through `z_{i+1} = z_i` went, so the interleaving segment's 8 Nebula steps are 8 steps here.
-`Block::join` checks the memory block's word count and joins. On the first plan a toy circuit holds
-on the honest words of both golden steps, a wrong slot word or a cell that disagrees with one fails
-a row, a cell on the carry, a scan word or the last factor word is refused, and the joined
-assembly is the memory block's assembly and then the cells (`tests::assembly::joined_block_*`).
-The join of Lean's pad row is Lean's cross-check `joined_pad.bin`, the `joinCells` of `padCells`
-(unit U3b), cell for cell in all 171,585 cells (`joined_block_is_leans_join_cells`). On
-H7a's Small export every one of the joined block's 5,086,714 rows holds on U5's words, 2,155,510
-the memory block's and 2,931,204 the application's. Both programs and every row took 0.33 s on
-secrets. The read took 4.9 s, the conversion 0.4 s, the join 0.3 s and the honest words 0.015 s,
-at a peak memory footprint of 5.13 GB and a 1-minute load of 2.7 (measured,
-`tests/segments.rs::wasm_small`, in release, under `/usr/bin/time -l`). No view word the
-application reads differs from SuperNeo's witness, so the drift of the plan's risk 2 fails no
-row. The joined block's 4,374,124 own columns, 3,129,686 on lanes, take 1,404,171 of `2^21` ring
-elements with `F'`'s at `ℓz = 23`, the plan's figure, and the memory block alone takes Lean's
-1,142,273 at `ℓz = 22` (computed by the assembly). The joined CCS has 55,224,483 cells,
-36,469,587 of them the memory block's (measured). The application's rows also hold on the honest
-words of each of the interleaving segment's 8 steps, at a geometry Lean has emitted no block for
-(`interleaving`). Unit U7 proves the Small step.
-
-**A Small WASM segment proved with DR-029's memory block (DR-030's unit H7b2 U7, 2026-11-22).**
-`crates/pgl-starstream/tests/segments.rs::wasm_small` proves H7a's Small segment, `Utxo(0)` of the
-create transaction, joined to Lean's Small block, as a run of one step of the lane IVC. Its `z_0`
-is `state_digest` of `app_in` and the start carry's words (`MemoryPlan::start_words`). The step's
-private inputs are `HonestRun`'s words on secrets, then the application's. A wrong slot word makes
-the step refuse with `IvcError::Execute`, and the honest step's `z_1` is the digest of `app_out`
-and the run's carry. `finish` folds the step, `verify_lane_ivc` accepts the final proof, and
-`claim_checks` accepts the claim of one segment of one step, at the export's final timestamp of
-854 and on our carry's root, not SuperNeo's, whose tags differ. The claim's final words are the
-run's carry, secret on the prover's side. `HonestRun::final_words` makes them public under a new
-`Reason::FinalCarry`, with its site in `tests/ct_boundary.rs`, which closes the need that U5 left
-open, and `Segment::memory_words` now returns the run. Another `z_1` is refused with
-`IvcReject::OutputHash`, a final timestamp of 855 with `ClaimReject::Ts`, and another `app_out`
-with `ClaimReject::Final`. In two runs the setup took 31.1 and 34.9 s, the step without a fold
-0.306 and 0.309 s, `finish`, which is the fold and the witness's export, 2.818 and 2.726 s, and the
-verification 2.243 and 2.132 s, at a peak memory footprint of 14.51 and 13.90 GB. The 1-minute
-load was 2.5 to 4.0 and 3.8 to 7.9 (measured, in release, one process each under
-`/usr/bin/time -l`). Before them `vm_stat` gave 7.15 and 5.78 GB free and 13.58 and 12.38 GB
-inactive, with the compressor holding 32.45 and 34.77 GB, and `memory_pressure` 45 and 42% free
-(measured). A third run, a gate's, without `/usr/bin/time`, took 30.7, 0.311, 3.109 and 2.261 s
-at a load of 3.7 (measured). The final proof is 718,966,389 bytes, 718,935,552 of them the
-witness's 1,404,171 live elements (measured, and computed at 512 bytes each). The plan predicted
-a fold of 2.72 to 2.90 s (computed from DR-030's rates), a setup of 25 to 40 s and a peak of 25 to
-30 GB (both guesses). The verification took 3.5 to 3.9 times H7b1's 0.589 to 0.610 s on 3.7 times
-its 379,123 live elements (computed). The joined assembly's `pp` at the seed `[0x48; 32]` is `54353634d551a4f3
-a23e587b5128da76 a18d117e62236f7b b3a2b6cbdf070160`. The compression did not run, so the plan's
-compressed proof of about 117 KB (inferred from `vectors/compressed/`) is not measured here.
-Starstream proved the same segment in 0.958 s, and the transaction's other Small segment,
-`Coord(1)`, in 1.266 s, with SuperNeo's memory step, at a 1-minute load of 13.7 (H7a, measured,
-the first of two runs). `F'` at `ℓz = 23` is Lean's package widened (`v1LaneAlone_eq_padCols`,
-unit U1b). Outside Lean's theorems stay the converter's rows (the crate's docs).
-
-**The interleaving segment proved with DR-029's memory block (DR-030's unit H7c, 2026-11-22).**
-Lean emitted its memory block at the interleaving geometry (`Geometry.ofCounts 8 12 496 8 8`)
-with 32 state words, `pgl-memory-package interleaving 32 DIR`, in 27.4 s at a peak memory
-footprint of 0.99 GB and a 1-minute load of 3.2 (measured, one run under `/usr/bin/time -l`). The
-block has 211,696 own columns and 215,569 rows, and with `F'`'s it takes 218,953 of `2^21` ring
-elements at `ℓz = 19` (computed by the emitter and by the assembly). That is 0.13 ms a row, against
-Small's 219 s for 2,155,510 rows, 0.10 ms a row (computed), so the emitter's time grew about
-linearly, not as the plan's risk 1 feared. `tests/segments.rs::interleaving` replaces U6's
-rows-only test. It joins the segment's rows to that block with `JoinedBlock` and proves the
-segment's 8 Nebula steps as one run of 8 steps of the lane IVC, one block of one Nebula step a
-step. The joined block has 297,697 rows and 279,491 own columns, 151,941 of them on lanes, and
-with `F'`'s it takes 240,756 elements at `ℓz = 19` (computed by the assembly). Each step's `z_i` is
-the digest of its `app_in` and its carry in, and its `z_{i+1}`, the digest of its `app_out` and its
-carry out, is the next step's `z_i`. Each step checks every joined row on `HonestRun`'s words, and
-the run's state after it is that digest. `finish`, `verify_lane_ivc` with 8 steps and
-`claim_checks` of one segment of 8 steps at the final timestamp of 164 accept. Steps 2 and 3
-swapped are refused at step 2, where a row of the memory block's state-in check fails. Both are
-padding steps with the same operation and scan records and the same states, so only their carries
-in differ. An `app_out` word changed at step 5 is refused too, by an application row, while every
-row of the memory block holds. Another `z_8` is refused with `IvcReject::OutputHash`. In four
-runs the setup took 5.1 to 5.3 s, step 0 without a fold 0.042 to 0.044 s, steps 1 to 7, each the
-fold of the step before and its own program, 0.470 to 0.497 s, `finish` 0.432 to 0.456 s and the
-verification 0.418 to 0.441 s, at a peak memory footprint of 2.99 GB and 1-minute loads of 2.9 to
-6.1 (measured, in release, one process each under `/usr/bin/time -l`). The first two swapped steps
-3 and 4, whose scans differ, and the last two steps 2 and 3. Before them `vm_stat` gave
-3.88 to 8.01 GB free and 11.26 to 13.52 GB inactive, with the compressor holding 34.78 to 36.17 GB,
-and `memory_pressure` 40 to 41% free (measured). A fold is a step's time less step 0's, 0.428 to
-0.456 s. The 8 folds took 3.45 to 3.55 s, and the run from step 0 to its final proof 3.78 to 3.91 s
-(computed from the measured steps). The final proof is 123,297,909 bytes, 123,267,072 of them the
-witness's 240,756 live elements (measured, and computed at 512 bytes each). The joined assembly's
-`pp` at the seed `[0x48; 32]` is `635185a0673107dc acc80f4c3473f07e 31f5ca3c97ac1a62
-b04b8c74632450f6`. Starstream proved the same segment in 3.06 s, and in 2.89 s with its circuits
-reused, with SuperNeo's memory step (H7a, measured). **Merging the 8 steps, for the owner.**
-Lean's block is one Nebula step, so the run folds 8 times. A block of the 8 steps chained would
-hold `F'`'s 110,831 elements, the census's 8 × 107,016 for the memory and 8 × 21,803 for the
-application, 1,141,383 of `2^21`, 54%, at `ℓz = 22` (computed). So it fits. Its one fold would
-take 2.06 to 2.19 s, the measured fold and 7 more steps' own parts at DR-030's rates, 0.234 to
-0.247 s each (computed), against the 8 folds' 3.45 to 3.55 s. On the one-step block the same rates
-give 0.53 to 0.57 s against the measured 0.43 to 0.46 s, so they may run high here (inferred). Lean
-has no such block, and none was built.
-
-**The two segments compressed (DR-030, Open item 8, 2026-11-23).** `tests/segments.rs` now
-compresses each run's final proof after its other checks. Each test first drops all but the run's
-key and its final proof. `ProverKey::new` commits v1's Ajtai key of `2^21` blocks, whose
-verification key must equal the pinned one, `compress_lane_ivc` proves the run's argument, and
-`verify_lane_ivc_compressed` accepts the bytes under the pinned key twice, the first time also
-deriving Akita's setup. Another `z_n` is refused with `CompressedReject::Run` and
-`IvcReject::OutputHash`. The argument's verifier takes only runs of the pinned key's seed, so the
-runs now take the seed of Lean's golden assembly in place of `[0x48; 32]`, and the joined
-assemblies' `pp` are `594652cb575073d1 d853d78460104bfb 1bfd722d7051eb92 c4ab9cacb91e9e50` for Small
-and `755d6d5e9f1dc7c9 d736960a8ec86592 984d7bb528d70ef6 bb9ff22c1ea079ac` for interleaving. Each
-test ran three times in release on the Apple M5 Pro, twice one test a process under
-`/usr/bin/time -l` and once in the gate with both in one process (measured). For Small the
-compression key took 4.8 to 5.2 s at 1-minute loads of 5.4 to 8.1, the compression 14.2 to 15.1 s at
-8.8 to 11.4, to 117,531 bytes, and the compressed verification 0.905 to 0.927 s at 8.2 to 11.6, the
-same the second time. For interleaving the key took 5.0 to 8.9 s at 7.0 to 12.3, the compression
-11.9 to 17.7 s at 8.6 to 13.1, to 117,466 bytes, and the compressed verification 0.117 to 0.131 s
-the first time and 0.100 to 0.106 s the second, at 8.6 to 13.1. The peak memory footprint of the
-runs one test a process was 41.03 GB for Small, both runs, and 38.29 and 39.28 GB for interleaving,
-with a maximum resident set of 34.4 to 37.5 GB, against the same tests' 13.9 to 14.5 GB and 2.99 GB
-without the compression (H7b2 U7, H7c). Before the first interleaving run `vm_stat` gave 4.73 GB
-free, 18.49 GB inactive and 23.29 GB in the compressor, `memory_pressure` 59% free, and another
-user's virtual machine had a resident set of 28 to 35 GB. During that run's compression `vm_stat`
-counted 1,131,628 pages swapped out, 18.5 GB, the swap in use grew from 3,844 to 21,501 MiB, and the
-virtual machine's resident set fell to 0.56 GB. That run took the key's 8.9 s and the compression's
-17.7 s. Before the other three runs one test a process the machine had 37.3 to 37.6 GB free and 70
-to 71% by `memory_pressure`, and no run after the first swapped out a page. The proving in the same
-runs, step 0 and `finish` for Small and the 8 steps and `finish` for interleaving, took 2.77 to 2.92
-s and 3.66 to 3.95 s. So a segment's proving and compression take 17.0 to 18.0 s for Small and 15.6
-to 21.6 s for interleaving (computed from the measured phases). Starstream's take 0.96 to 1.00 s and
-6.20 to 6.98 s for Small and 2.89 to 3.06 s and 2.05 to 2.39 s for interleaving, with proofs of
-about 116 KB each (measured on this machine at SuperNeo `e57744b`). Our compression takes about
-the same time for either segment and for H6d's toy runs' 15.0 to 16.2 s, since it commits and opens
-a witness of `2^21` blocks whatever the segment fills (inferred). The compressed verification grows
-with the joined CCS, 55,224,483 cells for Small against 4,175,733 for interleaving (inferred). The
-plan's compressed proof of about 117 KB (H7b2 U7) is measured.
-
 **The compression's prover and verifier, the first changes (DR-030's unit H10a, 2026-11-23).** Four
 of H10's prover-side changes, none to the protocol, a proof's bytes or Lean. V1 lists each
 matrix's private cells in column 0 in the setup with `compress` (`LaneSetup::constant_cells`),
@@ -1022,7 +704,7 @@ claim's named values and the argument; `u_n`'s output state is the verifier's st
 of two steps or more takes the pinned row `(29, 30)`, `W` twice as large as before, and one run of
 one step `(28, 29)` as before (computed, `layout.rs`). An argument takes at most 64 runs
 (`MAX_RUNS`, Lean's `k ≤ 64`). On top of DR-032's row, DR-033's packing and its C2 (`863112a`),
-the segment runs were timed three times each, one test a process in release with
+the Small and interleaving runs were timed three times each, one test a process in release with
 `PGL_COMPRESS_PHASES=1`, each started with no `lake build` (measured). The first two of each
 started at 1-minute loads of 4.3 to 14.2 with 48.1 to 54.6 GB free or inactive by `vm_stat`,
 except interleaving's first at 28.2 GB. The third of each started at 1.6 to 2.7 with 34.4 to 35.0
@@ -1882,7 +1564,7 @@ non-obvious:
 | `pgl-arith` | `Rq/Native`, `Rq/Basic`, `Rq/Crt`, `Fq2/Basic`, `Codec/Bytes` | `Fq`, `E` (with its conjugate), `Rq` (newtype; products through the two factors of `X^64 + 1`, three levels of Karatsuba on each half and CRT, as `Pieces` and the unreduced sums `Products`, Lean's `crt_kara_v1`), `Challenge`, the codec, `Wire`, and the generic `Ring` | none |
 | `pgl-hash` | `Implementation/Transcript/Hash/`, `Spec/Transcript/FiatShamir/Transcript.lean`, `Implementation/Transcript/FiatShamir/Duplex.lean`, `Spec/Transcript/Duplex/Model.lean` | SHAKE (its sponge on `keccak`'s permutation), Poseidon2 (generic over `Ring`; the constants once), `Duplex`, frames and tags, `Sample`, **the roles `Record`/`Hash`/`Check`** | `pgl-arith`, `keccak` |
 | `protogalattice` | everything above the duplex | the public API, the schedules, the protocol modules (all private), and the backend SPI with `Secret`. The `prover` feature is on by default. | `pgl-hash`; `subtle` and `zeroize` with `prover` |
-| `pgl-testvec` (test-only) | the JSON vectors and `F'`'s package | raw words, `RawApp`, the step's families (`lane_fs/`, `lane_run/`, `lane_golden/poseidon2/`, one line each), and a `MANIFEST.sha256` check on every load; the lane package's metadata, its decompressed files and its golden words (`lane_package_meta`, `package_file`, `golden_words`), and the memory package's metadata (`memory_package_meta`) | `serde_json`, `sha2`, `lzma-rs` |
+| `pgl-testvec` (test-only) | the JSON vectors and `F'`'s package | raw words, `RawApp`, the step's families (`lane_fs/`, `lane_run/`, `lane_golden/poseidon2/`, one line each), and a `MANIFEST.sha256` check on every load; the lane package's metadata, its decompressed files and its golden words (`lane_package_meta`, `package_file`, `golden_words`), and the whole-run blocks' metadata (`memory_run_meta`) | `serde_json`, `sha2`, `lzma-rs` |
 | `pgl-conformance` (test-only) | the lane run and golden families' runs and decide rejects, and `lane_fs/`'s verifier cases | `all(&dyn Backend)`, `lane_setup_of`, `lane_ccs_of`, `ccs_of`, through the public API only | `protogalattice` |
 
 Future homes:
@@ -1966,7 +1648,7 @@ Future homes:
 - **The assembly (DR-018, Phase 9c; DR-027).** `StackAssembly::new(package, block)` attaches one
   application to Lean's stacked `F'` as Lean's `assemble` does. An `Application` is a
   `StepBuilder<Row>` circuit or a `LeanBlock`, a block Lean emits whole with its program and the
-  forms of its next state, such as DR-029's memory block (`vectors/memory_package/`). Each is
+  forms of its next state, such as DR-037's whole-run step block (`vectors/memory_run/`). Each is
   attached at an interface the assembly derives from the package, after checking every invariant
   of `StepBuilder`'s cells, the row kind, the state width and the fit (`AssemblyError`, which names the light circuit, the kind of fold
   `F'` checks). Its input slot's head is two state hashes, one key and `i`, 13 columns at `w = 4`,
@@ -3853,7 +3535,7 @@ families, which no Rust test read since F2, and DR-030's unit H6e the stacked st
 | `rq/ajtai.json` | 20 | `protogalattice/src/tests/ajtai.rs::ajtai_json` (m = 3; `Secret` witness) | passes |
 | `golden/poseidon2/circuit.json` | 1 | `src/tests/golden.rs::circuit_json` (the CCS cell for cell through the builder, 10684 words, `execute` on `example_inputs`); `…::setup_json` (`ccs_words`). `lane_golden/poseidon2/` runs on this circuit | passes |
 | `golden/poseidon2/setup.json` | 7 | `src/tests/golden.rs::{setup_json, setup_json_pp_digest}` (the key elements, and the pp tag and digest under the parameter words at the golden run's lane shape, which DR-027 and DR-030 keep, with the layout's words `pp_layout`). `lane_golden/poseidon2/` runs on this setup | passes, at κ = 17 once Lean writes it again |
-| `memory_package/memory_v1.json`, `ccs.bin.xz`, `witness.bin.xz`, `next.bin.xz`, `step0.bin.xz`, `step1.bin.xz` | 4 | `src/tests/memory.rs`: `memory_package_is_leans` (DR-029's memory block loads as a `LeanBlock`, its states, words, columns, rows and size the metadata's, and its program and its forms of `z_{i+1}` give both golden steps' local assignments word for word, every row holding, on public values and on secrets; a changed carry word fails a row), `memory_block_loader_rules` (forms that are not four, have a word after them, read `z_i` or read past the block are refused), and `memory_block_attaches_to_v1`; `src/tests/lane_ivc.rs::ivc_lane_memory_segment` (ignored, run in release: v1's IVC with the block attached proves the golden segment, its states the golden ones, a changed carry word refused with the run as it was, and the final proof verifies) | passes |
+| `memory_run/memory_run_v1.json`, `step_ccs.bin.xz`, `step_witness.bin.xz`, `step_next.bin.xz`, `close_ccs.bin.xz`, `close_witness.bin.xz`, `close_next.bin.xz`, `step0.bin.xz`, `step1.bin.xz`, `close.bin.xz` | 6 | `src/tests/memory_run.rs`: `whole_run_digests_and_layouts_are_leans` (the start carry, `D_init`, each step's carries and states and the claim digest; the step's and the close's regions), `honest_run_rebuilds_the_golden_run` (from the plan, the slots and application words the blocks hold and the memory the slots leave, both step blocks, the close, the states and the claim word for word, on public values and on secrets; Lean's step and close blocks accept the rebuilt words; in blocks of one step each block is its step's words), `honest_run_refusals` (the same witness after them), `reordered_cells_check_the_same_run_assignments`, `a_changed_store_fails_its_step_and_the_close` and `a_load_of_a_value_never_written_fails_the_close` (each block and row named), `whole_run_checks_on_the_golden_run` (each check's refusal), `a_forged_claim_fails_with_every_hash_recomputed` (another initial root, final timestamp or final root, its hashes recomputed) and `a_secret_run_makes_its_states_and_claim_public`; `src/tests/assembly.rs::{joined_block_holds_on_the_golden_run, joined_block_reads_only_the_view, joined_block_attaches_to_v1}` (the step block of two steps joined to a copy of the cells a step: the joined CCS is the step block's cells and then each copy's, every row holds on the honest prover's words, a wrong slot word or a cell that disagrees with one fails a row, a cell outside the view and a circuit of another kind or state width are refused, and the join attaches to v1's `F'` on the step block's spans and then each copy's); `src/tests/lane_ivc.rs::ivc_lane_memory_run` (ignored, run in release: the step run of two IVC steps from the digest of the initial state and the start carry, then the close's own one-step run, a changed carry word refused with the run as it was, each final proof verified under its key, and both runs passing `whole_run_checks`); `pgl-starstream/tests/whole_run_claim.rs::a_forged_claim_fails_at_the_public_verifier_with_every_hash_recomputed` (each of the five `WholeRunReject`s forged at `verify_transaction`, with every digest the forger controls recomputed) | passes, the ignored test in release |
 | `ivc/ivc_v1.json` | 27 | written by `protogalattice/examples/ivc_vectors.rs` after `verify_lane_ivc` gives every case its reason, with the final proof's length and SHA-256: a run of 64 steps of the reference application on `F'` on the lane cube in one slot, a 65th refused by the prover (`IvcError::Full`), its final proof of 56,853,109 bytes, and the IVC verifier on edits of the proof or of `(n, z_0, z_n)`. The proof itself goes to `ivc/final_v1.bin`, which git ignores. CI regenerates them unchanged, and `vectors/ivc_check.py` checks the proof's length and digest, then checks every case against a second IVC verifier | passes |
 | `compressed/compressed_v1.json`, `final_v1.bin` | 51 | written by `protogalattice/examples/compressed_vectors.rs`: the reference run of 64 steps compressed alone before its last fold (`final_v1.bin`, pinned by its length and SHA-256) and 51 edits with their reasons; `src/tests/compress_final.rs::the_compressed_vectors_have_their_reasons` (the verifier on every case of the committed files, each with its reason and the argument's message); `vectors/compressed_check.py` decodes the framing strictly and checks the 30 reasons that need no transcript, treating Akita's commitments and opening as opaque; CI runs the test and the checker, not the writer, whose peak `vectors/README.md` gives | passes |
 | (no vector) | none | `src/tests/lane_ivc.rs::{ivc_lane_run_takes_at_most_l_steps, ivc_lane_every_malformed_final_proof_has_its_reason, ivc_lane_start_refuses_a_foreign_setup, an_application_may_ignore_a_state_value, the_lane_final_proof_takes_the_runs_own_witness}` (on a circuit of one row on the lane cube, `2^17` rows and `2^11` columns on `2^11` elements under κ = 2: 64 honest steps verified, the 65th refused with `Full`, one step and no steps; every malformed final proof with its reason in `IVCReject`'s order; a setup under another profile, of `F'` alone, of another circuit or application or on a layout of 40 digits refused, a wider slot, a slot without `z_{i+1}`, and a square CCS refused with `Cube`; an application that ignores `z_3`, whose proof does not verify from another `z_3`; the final proof takes the run's own buffer), `…::{ivc_lane_three_steps_at_v1, ivc_lane_cap_at_v1, ivc_lane_small_application, ivc_start_refuses_another_profile_at_v1, lane_recursive_step_time_at_v1}` (ignored, run in release), `src/tests/lane.rs::layout_and_lane_shape_rules` (`Layout::by_element` against `Layout::new` on its rule's spans), `src/tests/padding.rs` (an uploaded witness nonzero past the assignment's elements opened and folded, rows past them read by the sum-check, and a final proof one entry longer refused, on the lane cube), `src/tests/assembly.rs` (each assembler rule against `F'` and on small lane circuits), `src/tests/package.rs::{loader_rules, of_nat_follows_lean, cells_read_the_circuits_columns, row_check_reads_only_rows_with_cells, row_check_sums_a_rows_cells_out_of_order}` (a value reading its own batch, a batch that starts elsewhere, a tag, a trace's size, the nesting bound, a cut or non-canonical word, too many columns; Lean's `n / 0` and `n % 0`; a cell past the circuit's columns; a row check at `2^30` rows whose memory follows the cells; a matrix out of row order checked row by row), `protogalattice/tests/ct_boundary.rs` (4 tests), `pgl-conformance/tests/wire.rs` (on the lane bytes), `pgl-conformance/tests/cpu.rs::refuses_sizes_it_cannot_run`, `src/tests/state.rs` (`2w ≥ cols` refused, the summary's public cells, a non-square CCS padded to a square, and golden's step on the lane cube with a changed state), `src/tests/encoding.rs` (a column's digits at 0, ±1, ±(q − 1)/2, every carry `(3^k ± 1)/2` and 1000 spread values, the range and challenge kernels on them, and the row index), `protogalattice/tests/builder.rs` (4 refusal tests: an output that would cancel its column, the output count, wrong lengths, an unsatisfied row), `protogalattice/tests/usage.rs` (compiles; ignored), `src/tests/ct_timing.rs` (ignored) | pass, or ignored as noted |
@@ -3936,14 +3618,112 @@ Rust's `Ccs::words` does. `ccs.bin` and `fprime_v1.json` did not change, and no 
 
 The direct prover declassifies the evaluations of the scaled quotient at `batched_sumcheck`. The prior public claim and the transmitted tail recover its constant term. Multiplication by the public equality polynomial is injective over the field, including when its slope vanishes. The quotient evaluations therefore reveal the same round polynomial that the verifier absorbs. [DR-034](../paper/decisions/DR-034-direct-fresh-compression.md)
 
-**Automatic WASM memory packages.** The Starstream adapter uses one specialized WASM application for all coroutines in a transaction. It takes the maximum observed width of each address dimension across their preloads and active ports, then packs the regions with SuperNeo's `WasmLimits::regions`. The disk cache keys the Lean memory block by state width and memory geometry. The in-memory circuit cache also distinguishes region widths, which determine the application constraints even when the two memory images have the same lengths. Provers publish complete packages by renaming a temporary directory. The verifier authenticates each source and canonical entry from the ledger before constructing the specialized program.
+**Automatic WASM sizing.** The live adapter builds one joint WASM circuit for
+all coroutines in the transaction. It sizes the circuit from their preloads and
+active accesses. The verifier checks the dimensions against the trusted limits
+and requires the automatic step limit to equal the longest submitted WASM run.
+Only preload widths determine the source profile used to authenticate a WASM
+program. The automatic trace uses its own row and fold counts, up to 512
+normalized rows in each of 64 folds. Fixed circuits retain their profile limits.
+
+The capture geometry describes the source columns, including run-wide stamps.
+The joint circuit reads the operations and computes its own step-local stamps.
+`Unified.automaticWasmBounds` proves the local geometry and field packing bounds
+for positive slot counts through 4,096, ROM address widths through 13 and RAM
+address widths through 10, independently of the run length. Key fit and lane
+length are separate checks. The verifier supplies the capture geometry, ROM,
+RAM and initial application state in `RunStart`. Registration checks the
+geometry and ROM against the compiled circuit and hashes the initial RAM and
+application state with the registered ROM digest. The DR-037 export path still
+requires a `MemoryPlan` with whole-run timestamp bounds.
+
+Interleaving has its own geometry. The [live adapter](#live-starstream-adapter)
+uses the same memory constraints for automatic and fixed profiles.
 
 For the registered seed and schedule, the live prover loads the pinned verification key and checks the Akita setup prefixes for general openings. A direct argument binds the pinned key bytes in its statement and opens only `W`. The prover retains the seed until an operation needs the Ajtai key words. Before a general opening, it commits the derived words under the registered schedule and checks that commitment against the pin. Lane provers share those words and can request an NTT prefix up to a byte budget. Eager preparation remains available to applications that prewarm their general prover.
 
 **Concurrent final checks in the compression verifier.** After replaying the transcript, the verifier evaluates the matrices' part and checks the Akita opening at the same time. The direct-fresh verifier checks each fresh round while it replays the transcript, since a factored round is expanded from the running claim, and evaluates the batched fresh values alongside them. Each result is then examined in the original order, so a rejected proof reports the same reason as before. On the live Small create this takes first verification from 21 ms to 15 ms on a 30-core M5 Ultra (two warm samples each).
 
+**The whole-run memory core (DR-037, unit R1, 2026-12-07).** `circuit/memory/run.rs` is v1's memory check. It holds the 23-word run carry, the run state and claim digests, the step and close layouts, the verifier's `whole_run_checks` and the honest prover `RunWitness::honest`. `whole_run_checks` takes the step block's `n` and checks `1 ≤ K · n ≤ S_max · N` (`WholeRun.Accepts.stepsRange`). Lean's `CloseBlock.v1Lane_sound` covers blocks of `N` steps, so a verifier that relies on it passes `n = N`. The prover takes the memory after the last step as an input (`FinalScan`), as Lean's `honestScan` takes the machine's memory. Deriving it from the slots on secrets would write at secret addresses, or touch every cell once per slot. It computes the initial scan from the plan's images and that scan's chain on public words. `RunWitness::public` makes the IVC states public under `Reason::NextState` and the claim's final timestamp and root under `Reason::RunClaim`. `src/tests/memory_run.rs` rebuilds `vectors/memory_run/` word for word, and Lean's step and close blocks accept the rebuilt words.
+
 ## Compact lane packages (DR-035)
 
-Use `Package::from_protocol_bytes` with `LaneProtocol::CompactV2` and the trusted v2 CCS and witness program. The ordinary constructor selects v1. The prover, verifier, state hash and wire decoder derive their protocol from the package or verifier key. Version 2 encodes c₀ once and recovers the canonical representative for Akita. The live Starstream package loader identifies the compact package by its versioned manifest (`fprime_v2.json`). Each package's public-parameter digest binds the regenerated circuit and layout.
+Use `Package::from_protocol_bytes` with `LaneProtocol::CompactV2` and the trusted v2 CCS and witness program. The ordinary constructor selects v1. The prover, verifier, state hash and wire decoder derive their protocol from the package or verifier key. Version 2 encodes c₀ once and recovers the canonical representative for Akita. Each package's public-parameter digest binds the regenerated circuit and layout.
 
 The compact witness recipe and sparse CCS use the Karatsuba basis emitted by Lean. Applications verifying an earlier compact proof load its original trusted package.
+
+## Joint application and memory circuits (DR-038)
+
+`JointMemoryShape` owns the padded ROM and derives its digest at construction.
+The constructor accepts 32-bit words. The circuit uses these constants in the
+record expressions and both state hashes. Neither `root` nor `public_witness`
+takes a second ROM. A changed image requires a newly assembled circuit.
+
+`JointMemoryShape::circuit` compiles the application callback and the memory constraints
+into one `StepCircuit`. The callback receives the authenticated application state, its
+private inputs and the same ordered `MemoryPort` variables the memory rows constrain.
+It must constrain the operation pattern, addresses, data and next application state.
+Callers choose the circuit and key before proving. Assembly rejects layouts that do
+not fit. The circuit adds no proof format, verifier mode or fallback.
+
+The joint circuit orders targets by slot, terminal ROM cell, then terminal RAM
+cell. `waksman::OutputMask` tracks one omitted interval. A merge needs both
+inputs if either output matters. The child intervals omit pairs entirely inside
+the gap and account for unpaired bypass wires (`Waksman.pair_interval` and
+`Waksman.child_interval` in Lean). The same mask determines the circuit size,
+switch order and public witness. The host computes a complete matching to find
+switch settings, then emits only retained choices and RAM terminal stamps.
+The verifier never takes a full matching as input.
+
+Use `bit_inputs()` for the leading bit columns eligible for `Span::Lane`. The first
+output of each Waksman switch needs a field span. Application inputs use the spans
+justified by the application's own constraints.
+`public_witness` routes public traces using data-dependent indexing and sorting. It
+returns one step's inputs and updated RAM. Keep the same `LaneIvc` after compression.
+The verifier builds the statement from trusted values with `root` and checks the
+expected step count. The counter example and negative cases are in
+`crates/protogalattice/src/tests/lane_ivc/ivc_joint_memory.rs`.
+
+### Live Starstream adapter
+
+`CreateContext::prove_public` builds one joint lane per WASM instance and one for
+the interleaving. Each step uses the application rows of its trusted template.
+`JointBlock` substitutes the input state and the ordered port variables directly
+into these rows. It maps the captured pad bit to `1 - active` and rejects references
+to the capture's global timestamps. Every step computes local stamps from zero.
+Application output words enter both the rows and the outgoing digest.
+
+The live adapter takes one joint fold per occupied interleaving batch. It uses
+a capture geometry of one batch and 64 steps. The helper for DR-037 budgets
+fingerprint error over segments and would cap this geometry at 32. DR-038
+checks exact routing within each step. It uses the lane limit from DR-002.
+
+For the one-step base case every running accumulator is the public initial
+accumulator. The existing DR-034 prover opens the packed assignments directly.
+A longer lane requires the general opening for the entire transaction.
+The live verifier enforces kind 17 for all-one counts and kind 15 otherwise,
+including each standalone diagnostic proof. It rejects kind 16 and mismatched
+encodings. The generic library decoder still reads historical proofs.
+
+`LaneAssembly::batch` takes the maximum column exponent required by the trusted
+templates. Each lane uses that exponent. Padding leaves the cells and occupied
+lanes unchanged (`v1LaneAlone_eq_padCols`). Cache entries require an exact match
+on the set of templates because a larger template can change this exponent.
+Register each distinct pair of WASM geometry and padded ROM once. The live
+adapter also compares the complete interleaving ROM. A change to either set
+rebuilds the batch, including prover key preparation. The ledger installs a
+replacement verifier only after the new submission verifies.
+
+The ledger resolves each WASM image and entry state from `PreparedVerification`.
+For the interleaving, Starstream checks that the submitted method hashes are
+strictly increasing and uses them to reconstruct ROM. The proof binds this ROM.
+The table can include internal calls and effects absent from the public transaction
+(Starstream's `step.rs::method_table`). A verifier that requires a particular
+dictionary must agree on it independently (`batch/proving.rs::method_dictionary`).
+
+A claim carries the step count, final RAM and final application state.
+`CreateVerifier` recomputes the initial and terminal digests with the same trusted
+ROM and checks the transaction commitment and terminal conditions before verifying
+the compressed argument. The trusted lane package is `vectors/lane_package`.
+The verifier reads no caller-provided endpoint digest. This adapter requires public
+traces and images. It publishes the entire final RAM, including unchanged cells.

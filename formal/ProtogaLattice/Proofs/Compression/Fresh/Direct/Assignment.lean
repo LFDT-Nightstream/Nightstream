@@ -1,4 +1,5 @@
-import ProtogaLattice.Proofs.Compression.Heterogeneous.CreateReal
+import ProtogaLattice.Proofs.Compression.Heterogeneous.FrameCreate
+import ProtogaLattice.Implementation.Nebula.Circuit.Basic
 import ProtogaLattice.Proofs.FPrime.V1
 
 /-!
@@ -18,8 +19,8 @@ chunk-aligned slices rather than expanding into ternary digits.
   witness, with per-draw density at most `(k + eCount + 2) / |E|`.
 * `DirectProfile.clearOne` takes `FPrimeSound`, CCS satisfaction and the ternary equation on
   uncovered lanes. The layout and CCS boolean rows then give one-step clearance.
-  `ThreeRunCreate.small512_checkpoint_bound` in `DirectFreshRows.lean` composes the games for
-  the three-run Small profile under its Akita checkpoint hypotheses.
+  `WholeRun.small_checkpoint_bound` in `RunFrame.lean` composes the games for the six whole-run
+  lanes of DR-037's Small create under its Akita checkpoint hypotheses.
 -/
 
 namespace ProtogaLattice.Exec.IVC.DirectFresh
@@ -28,7 +29,7 @@ open Finset Polynomial ProtogaLattice.Math ProtogaLattice.Relations ProtogaLatti
   ProtogaLattice.Protocols.IVC ProtogaLattice.Compression ProtogaLattice.Compression.Lib
   ProtogaLattice.Compression.Game ProtogaLattice.Exec ProtogaLattice.Exec.Compress.Lane
   ProtogaLattice.Exec.IVC.Lane ProtogaLattice.Exec.IVC.HeterogeneousFresh
-  ProtogaLattice.Exec.IVC.HeterogeneousCreate ProtogaLattice.Exec.Circuit
+  ProtogaLattice.Exec.Circuit
   ProtogaLattice.Exec.Memory
 open scoped Matrix
 

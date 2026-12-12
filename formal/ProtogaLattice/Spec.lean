@@ -22,12 +22,11 @@ import ProtogaLattice.Spec.Folding.V1.Step
 import ProtogaLattice.Spec.IVC.Compiler.CCS
 import ProtogaLattice.Spec.IVC.Scheme.Experiment
 import ProtogaLattice.Spec.IVC.Scheme.Targets
-import ProtogaLattice.Spec.Nebula.Memory.Game
-import ProtogaLattice.Spec.Nebula.Memory.Lifecycle
+import ProtogaLattice.Spec.Nebula.Memory.Setup
 import ProtogaLattice.Spec.Nebula.Memory.MemoryTrace
-import ProtogaLattice.Spec.Nebula.Memory.Pieces
 import ProtogaLattice.Spec.Nebula.Memory.Records
 import ProtogaLattice.Spec.Nebula.Memory.SlotPlan
+import ProtogaLattice.Spec.Nebula.Memory.WholeRun
 import ProtogaLattice.Spec.Parameters.LaneSecurity
 import ProtogaLattice.Spec.Parameters.Memory
 import ProtogaLattice.Spec.Parameters.ModuleSISGame

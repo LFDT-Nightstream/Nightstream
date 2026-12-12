@@ -1,0 +1,400 @@
+use alloc::vec;
+
+use super::*;
+use crate::{ExecuteError, Secret};
+
+#[test]
+fn joint_step_specializes_rom_words_and_roots_without_private_rom_bits() {
+    let mut image = [0, u32::MAX];
+    let shape = JointMemoryShape::new(&image, 1, 1, 0, 0).unwrap();
+    image[1] ^= 1 << 31;
+    let other = JointMemoryShape::new(&image, 1, 1, 0, 0).unwrap();
+    assert_eq!(shape.rom(), &[0, u32::MAX]);
+
+    let circuit = shape.circuit(|_, _, _, _| Vec::new()).unwrap();
+    let other_circuit = other.circuit(|_, _, _, _| Vec::new()).unwrap();
+    assert_ne!(circuit.ccs(), other_circuit.ccs());
+    let ram_bits = 2 * WORD_BITS;
+    let operation_bits = 3 + 1 + 2 * WORD_BITS + 2;
+    let stamp_bits = 1;
+    assert_eq!(shape.bit_inputs(), ram_bits + operation_bits + stamp_bits);
+    let switches = 5;
+    assert_eq!(shape.private_inputs(), shape.bit_inputs() + switches);
+    let boundary_gates = 2 * poseidon2::CONSTANT_COUNT;
+    let wires = 4;
+    assert_eq!(
+        circuit.columns(),
+        1 + 2 * ROOT_WIDTH + shape.private_inputs() + wires + boundary_gates
+    );
+
+    let ram = [7];
+    let trace = [MemoryOperation::Read { address: 1 }];
+    let start = shape.root(&ram, &[]).unwrap();
+    let other_start = other.root(&ram, &[]).unwrap();
+    assert_ne!(start, other_start);
+    let witness = shape.public_witness(&ram, &[], &[], &trace).unwrap();
+    let alternate = other.public_witness(&ram, &[], &[], &trace).unwrap();
+    assert!(circuit.execute(&start, &witness.private_inputs).is_ok());
+    assert!(
+        other_circuit
+            .execute(&other_start, &alternate.private_inputs)
+            .is_ok()
+    );
+    for root in [start, other_start] {
+        assert_eq!(
+            circuit.execute(&root, &alternate.private_inputs).err(),
+            Some(ExecuteError::Unsatisfied)
+        );
+    }
+}
+
+#[test]
+fn joint_step_binds_shared_ports_and_both_boundaries() {
+    let shape = JointMemoryShape::new(&[13, 17], 4, 6, 1, 1).unwrap();
+    let circuit = shape
+        .circuit(|builder, state, input, ports| {
+            builder.assert_eq(ports[0].address.clone(), input[0]);
+            builder.assert_eq(ports[0].is_ram, Fq::ZERO);
+            builder.assert_eq(ports[1].active, Fq::ZERO);
+            builder.assert_eq(ports[2].store, Fq::ONE);
+            builder.assert_eq(
+                ports[2].write.clone(),
+                ports[0].read.clone() + state[0].clone(),
+            );
+            builder.assert_eq(ports[3].address.clone(), ports[2].address.clone());
+            vec![state[0].clone() + ports[3].read.clone() + ports[5].read.clone()]
+        })
+        .unwrap();
+    let initial_ram = [9, 0, 11, u32::MAX];
+    let state = [Fq::reduce(20)];
+    let input = [Fq::ONE];
+    let operations = [
+        MemoryOperation::Read { address: 1 },
+        MemoryOperation::Pad,
+        MemoryOperation::Store {
+            address: 4,
+            value: 37,
+        },
+        MemoryOperation::Read { address: 4 },
+        MemoryOperation::Pad,
+        MemoryOperation::Read { address: 5 },
+    ];
+    let start = shape.root(&initial_ram, &state).unwrap();
+    let witness = shape
+        .public_witness(&initial_ram, &state, &input, &operations)
+        .unwrap();
+    assert_eq!(witness.private_inputs.len(), shape.private_inputs());
+    assert_eq!(witness.ram, [9, 0, 37, u32::MAX]);
+    let end = shape
+        .root(
+            &[9, 0, 37, u32::MAX],
+            &[Fq::reduce(57 + u64::from(u32::MAX))],
+        )
+        .unwrap();
+    let assignment = circuit.execute(&start, &witness.private_inputs).unwrap();
+    for (actual, expected) in assignment[1 + ROOT_WIDTH..1 + 2 * ROOT_WIDTH]
+        .iter()
+        .zip(end)
+    {
+        assert!(actual.ct_eq(expected).verdict());
+    }
+
+    for forged_start in [
+        JointMemoryShape::new(&[14, 17], 4, 6, 1, 1)
+            .unwrap()
+            .root(&initial_ram, &state)
+            .unwrap(),
+        shape.root(&[9, 1, 11, u32::MAX], &state).unwrap(),
+        shape.root(&initial_ram, &[Fq::ZERO]).unwrap(),
+        JointMemoryShape::new(shape.rom(), 4, 7, 1, 1)
+            .unwrap()
+            .root(&initial_ram, &state)
+            .unwrap(),
+    ] {
+        assert_eq!(
+            circuit
+                .execute(&forged_start, &witness.private_inputs)
+                .err(),
+            Some(ExecuteError::Unsatisfied)
+        );
+    }
+    let mut wrong_store = operations;
+    wrong_store[2] = MemoryOperation::Store {
+        address: 4,
+        value: 36,
+    };
+    let wrong = shape
+        .public_witness(&initial_ram, &state, &input, &wrong_store)
+        .unwrap();
+    assert_eq!(
+        circuit.execute(&start, &wrong.private_inputs).err(),
+        Some(ExecuteError::Unsatisfied)
+    );
+
+    let layout = shape.ram_words * WORD_BITS;
+    let slot_width = SLOT_FLAGS + shape.local_bits() + 2 * WORD_BITS + 2 * shape.stamp_bits;
+    for (index, replacement) in [
+        (0, Fq::reduce(2)),
+        (layout + slot_width + 2, Fq::ONE),
+        (layout + slot_width + SLOT_FLAGS, Fq::ONE),
+        (shape.private_inputs() - 1, Fq::reduce(Q - 1)),
+    ] {
+        let mut malformed = witness.private_inputs.clone();
+        malformed[index] = Secret::new(replacement);
+        assert_eq!(
+            circuit.execute(&start, &malformed).err(),
+            Some(ExecuteError::Unsatisfied)
+        );
+    }
+}
+
+#[test]
+fn joint_step_rejects_a_recomputed_permutation_that_uses_a_future_version() {
+    let shape = JointMemoryShape::new(&[2; 4], 1, 2, 0, 0).unwrap();
+    let circuit = shape.circuit(|_, _, _, _| Vec::new()).unwrap();
+    let start = shape.root(&[11], &[]).unwrap();
+    let mut witness = shape
+        .public_witness(
+            &[11],
+            &[],
+            &[],
+            &[
+                MemoryOperation::Store {
+                    address: 4,
+                    value: 99,
+                },
+                MemoryOperation::Read { address: 4 },
+            ],
+        )
+        .unwrap()
+        .private_inputs;
+    assert!(circuit.execute(&start, &witness).is_ok());
+
+    let first = WORD_BITS;
+    let header = SLOT_FLAGS + shape.local_bits();
+    let second = first + header + 2 * WORD_BITS + 2 * shape.stamp_bits;
+    let final_ram = second + header + 2 * WORD_BITS + 2 * shape.stamp_bits;
+    let mut set_bits = |start: usize, width: usize, value: u64| {
+        for (i, bit) in witness[start..start + width].iter_mut().enumerate() {
+            *bit = Secret::new(Fq::reduce((value >> i) & 1));
+        }
+    };
+    set_bits(first + header + 2 * WORD_BITS, 2 * shape.stamp_bits, 2);
+    set_bits(second + header, WORD_BITS, 11);
+    set_bits(second + header + WORD_BITS, WORD_BITS, 11);
+    set_bits(second + header + 2 * WORD_BITS, shape.stamp_bits, 0);
+    set_bits(
+        second + header + 2 * WORD_BITS + shape.stamp_bits,
+        shape.stamp_bits,
+        1,
+    );
+    set_bits(final_ram + WORD_BITS, shape.stamp_bits, 3);
+    let [a, b, c, d] = [0, 1, 2, 3].map(|i| i * shape.address_stride + 2);
+    let ram = 4 * shape.address_stride;
+    let initial = ram + 11;
+    let store = ram + 3 * WORD_STRIDE + 99;
+    let future = ram + 2 * WORD_STRIDE + 11;
+    witness.truncate(shape.bit_inputs());
+    shape.route_words(
+        &[a, b, c, d, initial, store, future],
+        &[future, initial, a, b, c, d, store],
+        &mut witness,
+    );
+    assert_eq!(
+        circuit.execute(&start, &witness).err(),
+        Some(ExecuteError::Unsatisfied)
+    );
+}
+
+#[test]
+fn joint_step_checks_geometry_and_accepts_all_padding() {
+    for (rom, ram, slots, app, input) in [
+        (0, 1, 1, 0, 0),
+        (1, 0, 1, 0, 0),
+        (3, 1, 1, 0, 0),
+        (1, 1, 0, 0, 0),
+        (1, 1, 1, 0, usize::MAX),
+        (1, 1 << 20, 1 << 20, 0, 0),
+        (1, 1, 1, 1 << MAX_LOG_SIZE, 0),
+    ] {
+        assert_eq!(
+            JointMemoryShape::new(&vec![0; rom], ram, slots, app, input),
+            Err(JointMemoryError::InvalidGeometry)
+        );
+    }
+    let shape = JointMemoryShape::new(&[2], 1, 3, 0, 0).unwrap();
+    assert_eq!(
+        shape.circuit(|_, _, _, _| vec![Fq::ONE.into()]).err(),
+        Some(JointMemoryError::AppOutputLength {
+            expected: 0,
+            found: 1
+        })
+    );
+    assert_eq!(
+        shape.root(&[], &[]).err(),
+        Some(JointMemoryError::InputLength {
+            input: "RAM",
+            expected: 1,
+            found: 0
+        })
+    );
+    for operation in [
+        MemoryOperation::Store {
+            address: 0,
+            value: 1,
+        },
+        MemoryOperation::Read { address: 2 },
+    ] {
+        assert_eq!(
+            shape
+                .public_witness(
+                    &[7],
+                    &[],
+                    &[],
+                    &[MemoryOperation::Pad, operation, MemoryOperation::Pad]
+                )
+                .err(),
+            Some(JointMemoryError::InvalidOperation { slot: 1 })
+        );
+    }
+    let trace = [MemoryOperation::Pad; 3];
+    let start = shape.root(&[7], &[]).unwrap();
+    let circuit = shape.circuit(|_, _, _, _| Vec::new()).unwrap();
+    let witness = shape.public_witness(&[7], &[], &[], &trace).unwrap();
+    let assignment = circuit.execute(&start, &witness.private_inputs).unwrap();
+    assert_eq!(witness.ram, [7]);
+    for (actual, expected) in assignment[1 + ROOT_WIDTH..1 + 2 * ROOT_WIDTH]
+        .iter()
+        .zip(start)
+    {
+        assert!(actual.ct_eq(expected).verdict());
+    }
+}
+
+#[test]
+fn joint_step_routes_zero_address_and_value_with_equal_padding_words() {
+    let shape = JointMemoryShape::new(&[0], 1, 4, 0, 0).unwrap();
+    let circuit = shape
+        .circuit(|builder, _, _, ports| {
+            for index in [0, 2, 3] {
+                builder.assert_eq(ports[index].active, Fq::ZERO);
+            }
+            builder.assert_eq(ports[1].active, Fq::ONE);
+            builder.assert_eq(ports[1].address.clone(), Fq::ZERO);
+            builder.assert_eq(ports[1].read.clone(), Fq::ZERO);
+            Vec::new()
+        })
+        .unwrap();
+    let trace = [
+        MemoryOperation::Pad,
+        MemoryOperation::Read { address: 0 },
+        MemoryOperation::Pad,
+        MemoryOperation::Pad,
+    ];
+    let start = shape.root(&[0], &[]).unwrap();
+    let witness = shape.public_witness(&[0], &[], &[], &trace).unwrap();
+    let assignment = circuit.execute(&start, &witness.private_inputs).unwrap();
+    for (actual, expected) in assignment[1 + ROOT_WIDTH..1 + 2 * ROOT_WIDTH]
+        .iter()
+        .zip(start)
+    {
+        assert!(actual.ct_eq(expected).verdict());
+    }
+}
+
+#[test]
+fn pruned_switch_counts_match_lean() {
+    for (slots, rom, ram, count) in [
+        (5, 2, 2, 21),
+        (1632, 4096, 128, 47457),
+        (4096, 8192, 1024, 121857),
+    ] {
+        let shape = JointMemoryShape::new(&vec![1; rom], ram, slots, 0, 0).unwrap();
+        assert_eq!(shape.switches, count);
+    }
+}
+
+#[test]
+fn routing_preserves_all_required_outputs_through_seven_wires() {
+    fn check(destination: &mut [usize], start: usize) {
+        if start < destination.len() {
+            for i in start..destination.len() {
+                destination.swap(start, i);
+                check(destination, start + 1);
+                destination.swap(start, i);
+            }
+            return;
+        }
+        let n = destination.len();
+        for slots in 1..n - 1 {
+            for rom in 1..n - slots {
+                let outputs = waksman::OutputMask::new(slots, rom, n - slots - rom);
+                let mut controls = Vec::new();
+                waksman::controls(destination, outputs, &mut controls);
+                assert_eq!(controls.len() as u64, outputs.switch_count());
+                let mut controls = controls.into_iter();
+                let routed = waksman::network(destination, outputs, &mut |a, b, right_live| {
+                    let side = controls.next().unwrap();
+                    let pair = [a, b];
+                    (
+                        pair[side],
+                        if right_live {
+                            pair[1 - side]
+                        } else {
+                            usize::MAX
+                        },
+                    )
+                });
+                assert!(controls.next().is_none());
+                assert!(
+                    outputs
+                        .retain(&routed)
+                        .copied()
+                        .eq((0..slots).chain(slots + rom..n))
+                );
+            }
+        }
+    }
+    for wires in 3..=7 {
+        check(&mut (0..wires).collect::<Vec<_>>(), 0);
+    }
+}
+
+#[test]
+fn repeated_zero_rom_reads_cannot_hide_a_forged_read_or_terminal_ram() {
+    use MemoryOperation::{Pad, Read, Store};
+    let shape = JointMemoryShape::new(&[0; 16], 1, 6, 0, 0).unwrap();
+    let circuit = shape.circuit(|_, _, _, _| Vec::new()).unwrap();
+    let operations = [
+        Pad,
+        Read { address: 0 },
+        Store {
+            address: 16,
+            value: 2,
+        },
+        Read { address: 0 },
+        Pad,
+        Read { address: 16 },
+    ];
+    let start = shape.root(&[1], &[]).unwrap();
+    let witness = shape.public_witness(&[1], &[], &[], &operations).unwrap();
+    assert!(circuit.execute(&start, &witness.private_inputs).is_ok());
+    let slot = SLOT_FLAGS + shape.local_bits() + 2 * WORD_BITS + 2 * shape.stamp_bits;
+    let read = WORD_BITS + 3 * slot + SLOT_FLAGS + shape.local_bits();
+    let final_ram = WORD_BITS + operations.len() * slot;
+    let mut forged_read = witness.private_inputs.clone();
+    forged_read[read] = Secret::new(Fq::ONE);
+    forged_read[read + WORD_BITS] = Secret::new(Fq::ONE);
+    assert_eq!(
+        circuit.execute(&start, &forged_read).err(),
+        Some(ExecuteError::Unsatisfied)
+    );
+    for bit in [final_ram, final_ram + WORD_BITS] {
+        let mut altered = witness.private_inputs.clone();
+        altered[bit] = Secret::new(Fq::ONE);
+        assert_eq!(
+            circuit.execute(&start, &altered).err(),
+            Some(ExecuteError::Unsatisfied)
+        );
+    }
+}

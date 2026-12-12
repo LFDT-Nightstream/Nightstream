@@ -20,13 +20,13 @@ TESTS = {
     "superneo": "benchmark_live_superneo_create",
 }
 PROOFS = {
-    "pgl": (82534, "d53c6b1bf203c937176e87cfb1d3e13e5b86ce94a02e3c4cdb62f3856a3e644b"),
+    "pgl": (83405, "8fbd23a66245739ca53112a6b01f2c0802893ec923d44ec87bce466cc5ff3b03"),
     "superneo": (313339, "938304309bfc82d1f367603da8f47eda819f4fcfbab7387154aadd5f1da042db"),
 }
-AUTOMATIC_PROOF = (76173, "bfa9edc012ff7ddd60643ca1fd0cfee0ccba715497ef619bd3f98735cf0a3ffb")
+AUTOMATIC_PROOF = (80593, "6d46875bb54e835b1fa9d9a57fe93d9564abd140d72aa31ef326caf474d6bd89")
 PGL_TRANSACTIONS = {
-    "small": (82783, "682346cbe6cb4cb2eec50629808256d129d85619846c01f2ba9aa882acb2c642"),
-    "automatic": (76422, "906c5f0a325aadcf01f006c65824d7c402256fafe8e1ac1f856810762fc9fef4"),
+    "small": (83654, "a17edab2eefa81cb1b4f9fac6c9c1f788b4ae07e89cf92e31915402957514e75"),
+    "automatic": (80842, "6d3c0d82d65ec9df4a76238be9c3d2fe3849ead5f27a0cb43fe6b41297de1cc9"),
 }
 COMMITMENT = "[5384281537164676387, 11568285322027272482, 11252177859309201766, 10861613556856017902]"
 
@@ -64,7 +64,7 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
         raise ValueError(f"{log}: submitted proof differs across captures or from the pinned fixture")
     if side == "pgl":
         geometry = re.findall(r"^PGL_AUTOMATIC pass=(\w+) rom_bits=(\d+) ram_bits=(\d+) "
-                              r"slots=(\d+) max_segments=(\d+) sizing_ns=(\d+)$", raw, re.M)
+                              r"slots=(\d+) max_steps=(\d+) sizing_ns=(\d+)$", raw, re.M)
         if automatic:
             if ([row[0] for row in geometry] != names or len({row[1:5] for row in geometry}) != 1):
                 raise ValueError(f"{log}: missing or inconsistent automatic geometry")
@@ -74,8 +74,8 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
             r"^PGL_JOINT_ARTIFACT pass=(\w+) profiles=\[Small, Small\] joint_bytes=([1-9]\d*) "
             r"standalone_count=0 prepared_key_bytes=(\d+) ledger_bytes=(\d+) transaction_sha256=([0-9a-f]{64})$",
             raw, re.M)
-        checks = ("PGL_AUTOMATIC_CHECKS altered_envelopes_rejected=6" if automatic
-                  else "PGL_SMALL_CHECKS altered_envelopes_rejected=5")
+        checks = ("PGL_AUTOMATIC_CHECKS altered_envelopes_rejected=11" if automatic
+                  else "PGL_SMALL_CHECKS altered_envelopes_rejected=9")
         if ([row[0] for row in artifacts] != names or len({row[1:] for row in artifacts}) != 1 or
                 checks not in raw.splitlines()):
             raise ValueError(f"{log}: joint transaction or its rejection controls changed")
@@ -83,10 +83,9 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
         if (tx_size, tx_hash) != PGL_TRANSACTIONS[profile]:
             raise ValueError(f"{log}: {profile} transaction differs from the pinned fixture")
         if preset == "m5-ultra":
-            receipt = f"PGL_DIRECT_OPENING runs=3 witness_vars={23 if automatic else 24}"
-            dispatches = re.findall(rf"^({receipt})$|^(PGL_JOINT_ARTIFACT pass=\w+)", raw, re.M)
-            if dispatches != [event for name in names for event in ((receipt, ""), ("", f"PGL_JOINT_ARTIFACT pass={name}"))]:
-                raise ValueError(f"{log}: missing completed single-group Akita opening for a capture")
+            receipt = f"PGL_DIRECT_OPENING runs=3 witness_vars={22 if automatic else 23}"
+            if [line for line in raw.splitlines() if line.startswith("PGL_DIRECT_OPENING")] != [receipt] * len(names):
+                raise ValueError(f"{log}: expected a single direct opening per capture")
     else:
         if engine is not None:
             expected_engine = {"cpu": "Optimized", "metal": "Metal"}[engine]
@@ -118,7 +117,7 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
         result.update(joint_bytes=int(artifacts[0][1]), prepared_key_bytes=int(artifacts[0][2]),
                       transaction_bytes=tx_size, transaction_sha256=tx_hash)
         if automatic:
-            result["geometry"] = dict(zip(("rom_bits", "ram_bits", "slots", "max_segments"), map(int, geometry[0][1:5])))
+            result["geometry"] = dict(zip(("rom_bits", "ram_bits", "slots", "max_steps"), map(int, geometry[0][1:5])))
             result["sizing_ns"] = {row[0]: int(row[5]) for row in geometry}
     return identity, result
 
@@ -166,7 +165,7 @@ def verify_export(binary, star, directory, count, shared_env, result):
     raw = log.read_text()
     record = (f"JOINT_INDEPENDENT_VERIFY total_bytes={tx_size} submitted_bytes={len(submitted)} "
               f"transaction_sha256={tx_hash} prepared_key_bytes=0")
-    if result["profile"] == "automatic" and "PGL_AUTOMATIC_CHECKS altered_circuit_and_source_rejected=2" not in raw.splitlines():
+    if result["profile"] == "automatic" and "PGL_AUTOMATIC_CHECKS altered_circuit_and_source_rejected=3" not in raw.splitlines():
         raise ValueError(f"{log}: missing altered automatic statement checks")
     if "test result: ok. 1 passed; 0 failed;" not in raw or record not in raw.splitlines():
         raise ValueError(f"{log}: missing independent verification of the exported transaction")
@@ -179,22 +178,9 @@ def run(binary, star, directory, sides, count, key_cache_mib=None, engine="cpu",
     if key_budget_bytes < 0:
         raise ValueError("the prepared key budget must be nonnegative")
     profiles = {side: "small" if side == "pgl-small" else profile for side in sides if side != "superneo"}
-    if "small" in profiles.values() and (not os.environ.get("PGL_LIVE_SMALL") or "PGL_LIVE_MEDIUM" in os.environ):
-        raise ValueError("set PGL_LIVE_SMALL to the updated Small package, and unset PGL_LIVE_MEDIUM")
     shared_env = {key: value for key, value in os.environ.items() if not key.startswith(("PGL_", "NS_"))}
-    for name in ("PGL_LIVE_FPRIME", "PGL_LIVE_INTERLEAVING"):
-        shared_env[name] = str(Path(os.environ[name]).resolve())
+    shared_env["PGL_LIVE_FPRIME"] = str(Path(os.environ["PGL_LIVE_FPRIME"]).resolve())
     profile_env = {name: {"PGL_LIVE_WASM_PROFILE": name} for name in profiles.values()}
-    emitter_digest = None
-    if "automatic" in profiles.values():
-        cache = Path(shared_env["PGL_LIVE_INTERLEAVING"]).parent / "automatic"
-        emitter = PGL / "formal/.lake/build/bin/pgl-memory-package"
-        profile_env["automatic"]["PGL_LIVE_AUTOMATIC_DIR"] = str(Path(os.getenv("PGL_LIVE_AUTOMATIC_DIR", cache)).resolve())
-        emitter = Path(os.getenv("PGL_LIVE_MEMORY_EMITTER", emitter)).resolve()
-        profile_env["automatic"]["PGL_LIVE_MEMORY_EMITTER"] = str(emitter)
-        emitter_digest = hashlib.sha256(emitter.read_bytes()).hexdigest()
-    if "small" in profiles.values():
-        profile_env["small"]["PGL_LIVE_SMALL"] = str(Path(os.environ["PGL_LIVE_SMALL"]).resolve())
     if preset == "m5-ultra":
         settings = json.loads(Path(__file__).with_name("m5-ultra.json").read_text())
     else:
@@ -277,8 +263,6 @@ def run(binary, star, directory, sides, count, key_cache_mib=None, engine="cpu",
               "checkout_revisions": revisions, "warm_samples_per_backend": count, "commitment": COMMITMENT,
               "executable_sha256": executable_digest, "order": order, "backends": runs}
     result["adapter_sha256"] = hashlib.sha256(Path(__file__).with_name("starstream-live.patch").read_bytes()).hexdigest()
-    if emitter_digest is not None:
-        result["memory_emitter_sha256"] = emitter_digest
     if dispatch:
         result["dispatch"] = dispatch
     (directory / "measurements.json").write_text(json.dumps(result, indent=2) + "\n")

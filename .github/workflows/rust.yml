@@ -119,7 +119,12 @@ jobs:
         run: bash "$GITHUB_WORKSPACE/.github/python.sh"
 
       - name: Three-step compact recursion and v1 IVC on the lane cube in release
-        run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1
+        run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_ -- --ignored --test-threads=1 --skip tests::lane_ivc::ivc_joint_memory
+
+      - name: Compress and verify all 64 joint memory prefixes in a fresh process
+        env:
+          MALLOC_ARENA_MAX: "2"
+        run: cargo test --offline --release -p protogalattice --lib tests::lane_ivc::ivc_joint_memory -- --ignored --test-threads=1
 
       - name: Check the direct proof encoding and statement binding in release
         run: cargo test --offline --release -p protogalattice --lib factored_fresh_wire_binds_the_statement_and_coefficient_messages -- --ignored

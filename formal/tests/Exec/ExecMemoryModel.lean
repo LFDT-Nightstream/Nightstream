@@ -7,21 +7,26 @@ import tests.Meta.AxiomAudit
 DR-029 (`paper/decisions/DR-029-starstream-prover.md`, unit S3) and DR-033
 (`paper/decisions/DR-033-superneo-configuration.md`, item 2). `Spec/Nebula/Memory/` ports
 SuperNeo's Nebula memory checking at `4630ccf` and restates its bound for DR-033's three
-independent copies over `F` and the 120-bit target; `Spec.Parameters.Memory` holds the WASM sizes' numbers. Each target states theorems
+independent copies over `F` and the 120-bit target; `Spec.Parameters.Memory` holds the WASM sizes'
+numbers. Each target states theorems
 of the library as they are, or composes them at v1. `ExecMemory` states the circuit that refines
 the model and memory checking on the IVC.
 
-* `MemorySound`, `MemoryComplete`: Nebula's deterministic memory soundness and completeness, for
-  any challenge ring, digests and hash.
+* `WholeRunMemorySound`, `WholeRunMemoryComplete`: Nebula's deterministic memory soundness and
+  completeness for DR-037's whole-run check, with one proposal, one challenge and one close per
+  run, for any challenge ring, digests and hash.
+* `WholeRunMemoryFraming`: whole-run soundness with the Poseidon2 chains at v1, whose framing
+  separates chain indices up to `S_max · N`.
 * `MemoryFingerprint`: the bound for one copy, `m` challenges of `K`, and for independent copies
   over `Fin copies → K`, each copy's close equation and a `(m / |K|)^copies` share.
-* `MemoryRoundSound`, `MemoryGate`: the memory round under state restoration, and the 138 bits of
-  every geometry that passes SuperNeo's gate with three copies over `F`.
-* `V1MemoryRound`: the round at v1's `F = F_q` with three copies.
-* `MemorySetupCheck`, `MemoryGame`, `V1MemoryRetry`: rule 6 at the 120-bit target and the gate's
-  bits; SuperNeo's interactive memory game, where the records come after the challenges, with
-  its per-slot bound for independent copies; and its retry argument at v1, where a disagreeing
-  retry exhibits a chain collision.
+* `WholeRunMemoryRound`, `V1WholeRunMemoryRound`: DR-037's whole-run round under state
+  restoration, and at v1 on a maximal Small run its 142 bits a query.
+* `MemoryGate`, `MemorySetupCheck`: the 138 bits of every geometry that passes SuperNeo's gate
+  with three copies over `F`, and rule 6 at the 120-bit target.
+* `WholeRunMemoryGame`, `V1WholeRunMemoryGame`: DR-037's whole-run challenge game, where the records
+  come after the run's one challenge, with its bound for independent copies and its retry argument,
+  and at v1 on a run of at most 87,040 tuples a side, `2^−142` plus the retry term, each retry
+  disagreement a Poseidon2 transcript collision.
 * `MemoryEventBinding`, `MemoryBatchSlots`: catalog memory events bound to Nebula's accesses, and
   through batched catalogs and slot plans, replay as the WASM relation's Rocq proof assumes.
 -/
@@ -31,38 +36,63 @@ namespace ProtogaLattice.Tests.ExecMemoryModel
 open Finset ProtogaLattice.Protocols ProtogaLattice.Protocols.Memory ProtogaLattice.Protocols.IVC
   ProtogaLattice.Compression ProtogaLattice.Compression.Game ProtogaLattice.Exec
 
-/-- Deterministic memory soundness: on a valid plan, a run that the model accepts is one
-execution of the program from its images to the statement's final state, timestamp and memory
-root, or two of the run's own chain inputs collide, or a segment's challenges pass its product
-test while its multisets are not balanced. -/
-def MemorySound : Prop :=
+/-- Deterministic soundness of DR-037's whole-run memory check: on a valid plan, a run that the
+check accepts is one execution of the program from its images to the statement's final state,
+timestamp and memory root, or two of the run's own chain inputs collide, or the run's one challenge
+passes its product test while its multisets are not balanced. -/
+def WholeRunMemorySound : Prop :=
   ∀ (E Digest σ : Type) [CommRing E] (ctx : Context E Digest)
-    (app : Application ctx.plan.toGeometry σ) (stmt : Statement σ Digest)
-    (run : List (Invocation σ Digest)),
-    ctx.plan.Valid → Accepts ctx app stmt run →
-      Attests ctx app stmt run ∨ RunCollision ctx run stmt.segments ∨
-        ∃ k < stmt.segments, BadChallenge ctx (segmentView ctx run k)
+    (app : Application ctx.plan.toGeometry σ) (stmt : WholeRun.Statement σ Digest)
+    (proposal : Digest × Digest) (run : List (WholeRun.Invocation σ)) (scan : WholeRun.Scan),
+    ctx.plan.Valid → WholeRun.Accepts ctx app stmt proposal run scan →
+      WholeRun.Attests ctx app stmt run ∨
+        WholeRun.RunCollision ctx (WholeRun.view proposal run scan) ∨
+        WholeRun.BadChallenge ctx (WholeRun.view proposal run scan)
 
-theorem memorySound : MemorySound := fun _ _ _ _ _ _ _ _ valid accepted =>
-  soundness valid accepted
+theorem wholeRunMemorySound : WholeRunMemorySound := fun _ _ _ _ _ _ _ _ _ _ valid accepted =>
+  WholeRun.soundness valid accepted
 
-/-- Completeness of the memory checks: on a valid plan, every execution of `S · N` steps with
-`1 ≤ S ≤ S_max` and `B_ops` ports a step has a run over its ports that the model accepts, for
-every hash and every challenge function. -/
-def MemoryComplete : Prop :=
+/-- Completeness of DR-037's whole-run memory check: on a valid plan, every execution of
+`1 … S_max · N` steps with `B_ops` ports a step has a proposal, a run over its ports and a scan
+that the check accepts, for every hash and every challenge function. -/
+def WholeRunMemoryComplete : Prop :=
   ∀ (E Digest σ : Type) [CommRing E] (ctx : Context E Digest)
     (app : Application ctx.plan.toGeometry σ) (s₀ s : σ) (final : Machine)
-    (steps : List (List (Option PortAccess))) (segments : ℕ),
+    (steps : List (List (Option PortAccess))),
     ctx.plan.Valid → (∀ ports ∈ steps, ports.length = ctx.plan.bOps) →
-    steps.length = segments * ctx.plan.n → 1 ≤ segments ∧ segments ≤ ctx.plan.sMax →
+    1 ≤ steps.length ∧ steps.length ≤ ctx.plan.sMax * ctx.plan.n →
     Executes ctx.plan.toGeometry app s₀ (initialMachine ctx.plan) steps s final →
-      ∃ run : List (Invocation σ Digest),
-        Accepts ctx app (honestStatement ctx s₀ s final segments) run ∧
-          run.map Invocation.ports = steps
+      ∃ (proposal : Digest × Digest) (run : List (WholeRun.Invocation σ)) (scan : WholeRun.Scan),
+        WholeRun.Accepts ctx app (WholeRun.honestStatement ctx s₀ s final steps.length) proposal
+            run scan ∧
+          run.map WholeRun.Invocation.ports = steps
 
-theorem memoryComplete : MemoryComplete :=
-  fun _ _ _ _ _ _ _ _ _ _ _ valid width count range exec =>
-    completeness valid width count range exec
+theorem wholeRunMemoryComplete : WholeRunMemoryComplete :=
+  fun _ _ _ _ _ _ _ _ _ _ valid width range exec => WholeRun.completeness valid width range exec
+
+open Fin.CommRing in
+/-- DR-037's whole-run check with the Poseidon2 chains at v1: when a context uses the Poseidon2
+record chains, on a valid plan that fits the field, a run that the check accepts is an execution of
+the program, or a Poseidon2 transcript collision between two of the run's own chain inputs, whose
+indices reach `S_max · N − 1`, or the run's one challenge passes the product test while its
+multisets are not balanced. -/
+def WholeRunMemoryFraming : Prop :=
+  ∀ (σ : Type) (ctx : Context (Fin 3 → Exec.Memory.F) Exec.Memory.Digest)
+    (app : Application ctx.plan.toGeometry σ) (stmt : WholeRun.Statement σ Exec.Memory.Digest)
+    (proposal : Exec.Memory.Digest × Exec.Memory.Digest) (run : List (WholeRun.Invocation σ))
+    (scan : WholeRun.Scan),
+    ctx.hash = Exec.Memory.hash → ctx.plan.Valid → ctx.plan.FitsField Exec.Memory.fieldModulus →
+    WholeRun.Accepts ctx app stmt proposal run scan →
+      WholeRun.Attests ctx app stmt run ∨
+        (∃ a ∈ WholeRun.runInputs ctx (WholeRun.view proposal run scan),
+          ∃ b ∈ WholeRun.runInputs ctx (WholeRun.view proposal run scan),
+            Exec.Memory.TranscriptCollision (Exec.Memory.blocks a) (Exec.Memory.blocks b)) ∨
+        WholeRun.BadChallenge ctx (WholeRun.view proposal run scan)
+
+open Fin.CommRing in
+theorem wholeRunMemoryFraming : WholeRunMemoryFraming :=
+  fun _ _ _ _ _ _ _ concrete valid fits accepted =>
+    Exec.Memory.WholeRun.poseidon2_soundness concrete valid fits accepted
 
 /-- The fingerprint bound: over a finite domain `K` of characteristic `q` above every word of a
 geometry, two different multisets of at most `m` of its tuples agree at most `m` challenges; over
@@ -83,22 +113,22 @@ theorem memoryFingerprint : MemoryFingerprint := fun _ _ _ _ _ _ _ p fits _ _ _ 
   ⟨badChallenges_card fits different small sizeA sizeB, fun _ η ms => productEq_apply p η ms,
     fun _ => copiesBadChallenges_frequency fits different small sizeA sizeB⟩
 
-/-- The memory round with independent copies under state restoration: on a valid plan whose words
-are below `q`, over `copies` copies of a finite domain `K` of characteristic `q`, a prover that
-asks for at most `Q` challenges names a segment view and a challenge at which it closes while its
-multisets are not balanced with probability at most `Q (m_mem / |K|)^copies`. -/
-def MemoryRoundSound : Prop :=
+/-- DR-037's whole-run memory round with independent copies under state restoration: on a valid
+plan whose words are below `q`, over `copies` copies of a finite domain `K` of characteristic `q`, a
+prover that asks for at most `Q` challenges names a run view and a challenge at which it closes with
+at most `S_max · N` steps while its multisets are not balanced with probability at most
+`Q (m_run / |K|)^copies`. -/
+def WholeRunMemoryRound : Prop :=
   ∀ (K Digest : Type) [CommRing K] [IsDomain K] [Fintype K] [DecidableEq K] [Nonempty Digest]
     (q : ℕ) [CharP K q] (copies : ℕ) (ctx : Context (Fin copies → K) Digest), ctx.plan.Valid →
-    ctx.plan.FitsWord q → ∀ (s : Strategy (Option (SegmentView Digest × (Fin copies → K))))
-      (Q : ℕ), prob s (restore (memoryRound ctx) Q [])
-          (fun r => ¬ ∀ a, r = some a → ¬ RoundBad ctx a.1 a.2) ≤
-        Q * (((ctx.plan.maxTuples : ℝ) / Fintype.card K) ^ copies)
+    ctx.plan.FitsWord q → ∀ (s : Strategy (Option (WholeRun.View Digest × (Fin copies → K))))
+      (Q : ℕ), prob s (restore (WholeRun.memoryRound ctx) Q [])
+          (fun r => ¬ ∀ a, r = some a → ¬ WholeRun.RoundBad ctx a.1 a.2) ≤
+        Q * (((ctx.plan.runMaxTuples : ℝ) / Fintype.card K) ^ copies)
 
-theorem memoryRoundSound : MemoryRoundSound := by
+theorem wholeRunMemoryRound : WholeRunMemoryRound := by
   intro K Digest _ _ _ _ _ q _ copies ctx valid fits s Q
-  have : Nonempty K := ⟨0⟩
-  exact memoryRound_sound ctx valid fits s Q
+  exact WholeRun.memoryRound_sound ctx valid fits s Q
 
 /-- The 138 bits of every geometry that passes SuperNeo's gate: from
 `S_max · 2 m_mem · 2^109 ≤ q²` with `S_max ≥ 1` and `q ≤ 2^64`, three copies over `F` with
@@ -121,30 +151,54 @@ def MemorySetupCheck : Prop :=
 theorem memorySetupCheck : MemorySetupCheck := fun _ p positive =>
   ⟨p.secure_iff positive, p.segmentError_le⟩
 
-/-- The interactive memory game with independent copies: on a valid plan whose words are below
-`q`, over `copies` copies of a finite domain `K` of characteristic `q`, segment slot `k` of an
-accepted run, with the transcript input committed before its challenge, passes the product test
-with unbalanced multisets at most `(m_mem / |K|)^copies` plus the average retry-disagreement term
-of the time, and each retry disagreement exhibits a collision among the chain inputs of two closing
-record sets for the same committed input. -/
-def MemoryGame : Prop :=
+/-- DR-037's whole-run challenge game with independent copies: on a valid plan whose words are
+below `q`, over `copies` copies of a finite domain `K` of characteristic `q`, an accepted run whose
+transcript input is the one committed before its one challenge passes the product test with
+unbalanced multisets at most `(m_run / |K|)^copies` plus the average retry-disagreement term of the
+time, each retry disagreement exhibits a collision among the chain inputs of two accepted runs for
+the same committed input, and those inputs are canonical below `S_max · N`. -/
+def WholeRunMemoryGame : Prop :=
   ∀ (K Digest σ Coins : Type) [CommRing K] [IsDomain K] [Fintype K] [DecidableEq K] [Fintype Coins]
     (q : ℕ) [CharP K q] (copies : ℕ) (ctx : Context (Fin copies → K) Digest)
     (app : Application ctx.plan.toGeometry σ)
-    (g : ChallengeGame (Fin copies → K) Digest σ Coins ctx.plan.sMax), ctx.plan.Valid →
-    ctx.plan.FitsWord q → ∀ k : Fin ctx.plan.sMax,
-      Memory.freq (g.BadAt ctx app k) ≤
-          ((ctx.plan.maxTuples : ℚ≥0) / Fintype.card K) ^ copies + g.retryTerm ctx app k ∧
-        ∀ (c : Coins) (e : Fin ctx.plan.sMax → Fin copies → K),
-          ∀ r ∈ disagreements (g.play ctx app k c e) (g.Unbalanced ctx k c e),
-            ∃ z z', g.play ctx app k c e r.1 = some z ∧ g.play ctx app k c e r.2 = some z' ∧
-              CollisionIn ctx.hash (((g.commit c e k).view k z).chainInputs ctx)
-                (((g.commit c e k).view k z').chainInputs ctx)
+    (g : WholeRun.ChallengeGame (Fin copies → K) Digest σ Coins), ctx.plan.Valid →
+    ctx.plan.FitsWord q →
+      Memory.freq (g.Bad ctx app) ≤
+          ((ctx.plan.runMaxTuples : ℚ≥0) / Fintype.card K) ^ copies + g.retryTerm ctx app ∧
+        (∀ c : Coins, ∀ r ∈ disagreements (g.play ctx app c) (WholeRun.Unbalanced ctx),
+          ∃ v v', g.play ctx app c r.1 = some v ∧ g.play ctx app c r.2 = some v' ∧
+            CollisionIn ctx.hash (v.chainInputs ctx) (v'.chainInputs ctx)) ∧
+        ∀ (c : Coins) (η : Fin copies → K) (v : WholeRun.View Digest), g.play ctx app c η = some v →
+          ∀ x ∈ v.chainInputs ctx, x.Canonical ctx.plan.laneLength (ctx.plan.sMax * ctx.plan.n)
 
-theorem memoryGame : MemoryGame := by
-  intro K Digest σ Coins _ _ _ _ _ q _ copies ctx app g valid fits k
-  exact ⟨g.badAt_frequency ctx app valid fits k,
-    fun c e => g.disagreement_collision ctx app valid fits k c e⟩
+theorem wholeRunMemoryGame : WholeRunMemoryGame := by
+  intro K Digest σ Coins _ _ _ _ _ q _ copies ctx app g valid fits
+  exact ⟨g.bad_frequency ctx app valid fits, g.disagreement_collision ctx app valid fits,
+    g.play_canonical ctx app valid⟩
+
+open Fin.CommRing in
+/-- DR-037's whole-run challenge game at v1: over three copies of `F = F_q` with
+`q = 2^64 − 59` and the Poseidon2 chains, on a valid plan whose words and lanes fit the field and
+whose whole run has at most 87,040 tuples a side, an accepted run whose transcript input is the one
+committed before its one challenge passes the product test with unbalanced multisets at most
+`2^−142` plus the average retry-disagreement term of the time, and each retry disagreement is a
+Poseidon2 transcript collision between the chain inputs of two accepted runs for the same committed
+input. -/
+def V1WholeRunMemoryGame : Prop :=
+  ∀ (σ Coins : Type) [Fintype Coins] (ctx : Context (Fin 3 → Exec.Memory.F) Exec.Memory.Digest)
+    (app : Application ctx.plan.toGeometry σ)
+    (g : WholeRun.ChallengeGame (Fin 3 → Exec.Memory.F) Exec.Memory.Digest σ Coins),
+    ctx.hash = Exec.Memory.hash → ctx.plan.Valid → ctx.plan.FitsWord Exec.Memory.fieldModulus →
+    ctx.plan.FitsField Exec.Memory.fieldModulus → ctx.plan.runMaxTuples ≤ 87040 →
+      Memory.freq (g.Bad ctx app) ≤ 1 / 2 ^ 142 + g.retryTerm ctx app ∧
+        ∀ c : Coins, ∀ r ∈ disagreements (g.play ctx app c) (WholeRun.Unbalanced ctx),
+          ∃ v v', g.play ctx app c r.1 = some v ∧ g.play ctx app c r.2 = some v' ∧
+            ∃ a ∈ v.chainInputs ctx, ∃ b ∈ v'.chainInputs ctx,
+              Exec.Memory.TranscriptCollision (Exec.Memory.blocks a) (Exec.Memory.blocks b)
+
+theorem v1WholeRunMemoryGame : V1WholeRunMemoryGame :=
+  fun _ _ _ ctx app g concrete valid fitsWord fitsField small =>
+    Claims.Nebula.wholeRun_bad_frequency_v1 ctx app g concrete valid fitsWord fitsField small
 
 /-- Memory events bound to Nebula: when a catalog's binding gives each memory a region of its
 namespace and the regions do not overlap, every event's address lies in its region, the initial
@@ -198,60 +252,47 @@ theorem memoryBatchSlots : MemoryBatchSlots :=
       bound
 
 open Fin.CommRing in
-/-- The memory round at v1: over three copies of `F = F_q` with `q = 2^64 − 59`, on a valid plan
-whose words are below `q` and that passes SuperNeo's gate, a prover that asks for at most `Q`
-challenges breaks the round with probability at most `Q (m_mem / q)^3`, and each query at most
-`2^−138`. -/
-def V1MemoryRound : Prop :=
+/-- DR-037's whole-run memory round at v1: over three copies of `F = F_q` with `q = 2^64 − 59`, on a
+valid plan with the geometry of the Small WASM size, a prover that asks for at most `Q` challenges
+breaks the round with probability at most `Q (87,040 / q)^3`, and each query at most `2^−142`. -/
+def V1WholeRunMemoryRound : Prop :=
   ∀ (Digest : Type) [Nonempty Digest] (ctx : Context (Fin 3 → Exec.Memory.F) Digest),
-    ctx.plan.Valid → ctx.plan.FitsWord Params.v1Modulus →
-    ctx.plan.sMax * (2 * ctx.plan.maxTuples) * 2 ^ 109 ≤ Params.v1Modulus ^ 2 →
-    ∀ (s : Strategy (Option (SegmentView Digest × (Fin 3 → Exec.Memory.F)))) (Q : ℕ),
-      prob s (restore (memoryRound ctx) Q [])
-          (fun r => ¬ ∀ a, r = some a → ¬ RoundBad ctx a.1 a.2) ≤
-        Q * (((ctx.plan.maxTuples : ℝ) / Params.v1Modulus) ^ 3) ∧
-      ((ctx.plan.maxTuples : ℝ) / Params.v1Modulus) ^ 3 ≤ 1 / 2 ^ 138
-
-theorem v1MemoryRound : V1MemoryRound := by
-  intro Digest _ ctx valid fits gate s Q
-  exact ⟨Exec.Memory.field_memoryRound_sound ctx valid fits s Q,
-    (gate_round_error rfl valid.positive.2.2.2 (by decide) (by decide) gate).2⟩
+    ctx.plan.toGeometry = Params.WasmSize.small.geometry → ctx.plan.Valid →
+    ∀ (s : Strategy (Option (WholeRun.View Digest × (Fin 3 → Exec.Memory.F)))) (Q : ℕ),
+      prob s (restore (WholeRun.memoryRound ctx) Q [])
+          (fun r => ¬ ∀ a, r = some a → ¬ WholeRun.RoundBad ctx a.1 a.2) ≤
+        Q * (((87040 : ℝ) / Params.v1Modulus) ^ 3) ∧
+      ((87040 : ℝ) / Params.v1Modulus) ^ 3 ≤ 1 / 2 ^ 142
 
 open Fin.CommRing in
-/-- The retry argument at v1: over three copies of `F = F_q`, for one segment of the challenge game
-whose calls return closing records for a fixed transcript input, an erroneous call has frequency at
-most `(m_mem / q)^3` plus the frequency of an erroneous call whose retry disagrees, and every
-disagreeing pair exhibits a collision among the two calls' chain inputs. -/
-def V1MemoryRetry : Prop :=
-  ∀ (Digest Coins : Type) [Fintype Coins] (ctx : Context (Fin 3 → Exec.Memory.F) Digest),
-    ctx.plan.Valid → ctx.plan.FitsWord Params.v1Modulus → ∀ (inp : EtaInput Digest) (k : ℕ)
-    (play : (Fin 3 → Exec.Memory.F) × Coins → Option (List StepRecords)),
-    (∀ c z, play c = some z → (inp.view k z).ClosesAt ctx c.1) →
-      ((errors play fun z => ¬ ((inp.view k z).multisets ctx.plan.toGeometry).Balanced).card : ℚ≥0) /
-          Fintype.card ((Fin 3 → Exec.Memory.F) × Coins) ≤
-        ((ctx.plan.maxTuples : ℚ≥0) / Params.v1Modulus) ^ 3 +
-          ((disagreements play fun z =>
-              ¬ ((inp.view k z).multisets ctx.plan.toGeometry).Balanced).card : ℚ≥0) /
-            ((Fintype.card ((Fin 3 → Exec.Memory.F) × Coins) : ℚ≥0) * (successes play).card) ∧
-        ∀ r ∈ disagreements play
-            (fun z => ¬ ((inp.view k z).multisets ctx.plan.toGeometry).Balanced),
-          ∃ z z', play r.1 = some z ∧ play r.2 = some z' ∧
-            CollisionIn ctx.hash ((inp.view k z).chainInputs ctx) ((inp.view k z').chainInputs ctx)
-
-theorem v1MemoryRetry : V1MemoryRetry := fun _ _ _ _ valid fits inp k play closes =>
-  Exec.Memory.field_segment_fingerprint_bound valid fits inp k play closes
+theorem v1WholeRunMemoryRound : V1WholeRunMemoryRound := by
+  intro Digest _ ctx small valid s Q
+  have fits : ctx.plan.FitsWord Params.v1Modulus := by
+    show ctx.plan.toGeometry.FitsWord _
+    rw [small]
+    exact Params.WasmSize.fits .small
+  have count : ctx.plan.runMaxTuples = 87040 := by
+    show ctx.plan.toGeometry.runMaxTuples = _
+    rw [small]
+    exact Params.WasmSize.small_runMaxTuples.1
+  have bound := WholeRun.memoryRound_sound (K := Exec.Memory.F) ctx valid fits s Q
+  rw [Exec.Memory.field_card, count, Nat.cast_ofNat] at bound
+  have query := Params.wholeRun_query_error (le_refl 87040)
+  rw [Nat.cast_ofNat] at query
+  exact ⟨bound, query⟩
 
 /-! ## Axiom audit: the targets and every theorem of the Nebula memory and fingerprint modules and `Spec/Parameters/Memory.lean` -/
 
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memorySound
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memoryComplete
+#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.wholeRunMemorySound
+#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.wholeRunMemoryComplete
+#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.wholeRunMemoryFraming
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memoryFingerprint
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memoryRoundSound
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memoryGate
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.v1MemoryRound
+#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.wholeRunMemoryRound
+#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.v1WholeRunMemoryRound
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memorySetupCheck
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memoryGame
-#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.v1MemoryRetry
+#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.wholeRunMemoryGame
+#audit_axioms ProtogaLattice.Tests.ExecMemoryModel.v1WholeRunMemoryGame
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memoryEventBinding
 #audit_axioms ProtogaLattice.Tests.ExecMemoryModel.memoryBatchSlots
 #audit_axioms ProtogaLattice.Protocols.Memory.MemoryTrace.agrees_of_accessAll
@@ -260,13 +301,7 @@ theorem v1MemoryRetry : V1MemoryRetry := fun _ _ _ _ valid fits inp k play close
 #audit_axioms ProtogaLattice.Params.WasmSize.secure
 #audit_axioms ProtogaLattice.Params.WasmSize.segmentBits_eq
 #audit_axioms ProtogaLattice.Params.WasmSize.steps_le_cap
-#audit_axioms ProtogaLattice.Protocols.Memory.ChallengeGame.badAt_error
-#audit_axioms ProtogaLattice.Protocols.Memory.ChallengeGame.badAt_frequency
 #audit_axioms ProtogaLattice.Protocols.Memory.ChallengeGame.card_filter_prod
-#audit_axioms ProtogaLattice.Protocols.Memory.ChallengeGame.disagreement_collision
-#audit_axioms ProtogaLattice.Protocols.Memory.ChallengeGame.play_closes
-#audit_axioms ProtogaLattice.Protocols.Memory.ChallengeGame.view_eq
-#audit_axioms ProtogaLattice.Protocols.Memory.ChallengeGame.view_etaInput
 #audit_axioms ProtogaLattice.Protocols.Memory.Geometry.addrWidth_le
 #audit_axioms ProtogaLattice.Protocols.Memory.Geometry.laneLength_lt
 #audit_axioms ProtogaLattice.Protocols.Memory.Geometry.secure_iff
@@ -312,16 +347,6 @@ theorem v1MemoryRetry : V1MemoryRetry := fun _ _ _ _ valid fits inp k play close
 #audit_axioms ProtogaLattice.Protocols.Memory.MemoryTrace.replay_of_tagged
 #audit_axioms ProtogaLattice.Protocols.Memory.MemoryTrace.step_agrees
 #audit_axioms ProtogaLattice.Protocols.Memory.MemoryTrace.zipIdx_sorted
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.ClosesAt.chainInputs_canonical
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.ClosesAt.of_withChallenges
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.ClosesAt.openTs_lt
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.ClosesAt.openTs_lt_pow
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.badChallenge_withEta
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.closesAt_withEta
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.etaInput_withEta
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.eta_withEta
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.opsInputs_subset
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.opsLanes_eq
 #audit_axioms ProtogaLattice.Protocols.Memory.chainInputs_canonical
 #audit_axioms ProtogaLattice.Protocols.Memory.errors_subset_successes
 #audit_axioms ProtogaLattice.Protocols.Memory.initialInputs_canonical
@@ -330,37 +355,20 @@ theorem v1MemoryRetry : V1MemoryRetry := fun _ _ _ _ valid fits inp k play close
 #audit_axioms ProtogaLattice.Protocols.Memory.opsLanes_shape
 #audit_axioms ProtogaLattice.Protocols.Memory.ops_eq_or_collision
 #audit_axioms ProtogaLattice.Protocols.Memory.pack_cast_injective
-#audit_axioms ProtogaLattice.Protocols.Memory.records_eq_or_collision
-#audit_axioms ProtogaLattice.Protocols.Memory.records_ext
 #audit_axioms ProtogaLattice.Protocols.Memory.retry_count
 #audit_axioms ProtogaLattice.Protocols.Memory.retry_expected_calls
 #audit_axioms ProtogaLattice.Protocols.Memory.retry_frequency
-#audit_axioms ProtogaLattice.Protocols.Memory.runInputs_canonical
-#audit_axioms ProtogaLattice.Protocols.Memory.runInputs_withChallenges
 #audit_axioms ProtogaLattice.Protocols.Memory.scanLanes_shape
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentView_withChallenges
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentView_withEta
-#audit_axioms ProtogaLattice.Protocols.Memory.segment_fingerprint_bound
-#audit_axioms ProtogaLattice.Protocols.Memory.splice_card
-#audit_axioms ProtogaLattice.Protocols.Memory.withChallenges_plan
 #audit_axioms ProtogaLattice.Params.WasmSize.fits
 #audit_axioms ProtogaLattice.Params.WasmSize.gate
 #audit_axioms ProtogaLattice.Params.WasmSize.maxTuples_eq
 #audit_axioms ProtogaLattice.Params.WasmSize.valid
 #audit_axioms ProtogaLattice.Params.WasmSize.fieldValid
 #audit_axioms ProtogaLattice.Protocols.Memory.CollisionIn.mono
+#audit_axioms ProtogaLattice.Protocols.Memory.HashInput.Canonical.mono
 #audit_axioms ProtogaLattice.Protocols.Memory.OpSlot.bits_length
 #audit_axioms ProtogaLattice.Protocols.Memory.PortAccess.Valid.globalIndex_lt
 #audit_axioms ProtogaLattice.Protocols.Memory.ScanSlot.bits_length
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.ClosesAt.finalShaped
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.ClosesAt.initialShaped
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.ClosesAt.opsShaped
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.finalInputs_subset
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.finalLanes_eq
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.initialInputs_subset
-#audit_axioms ProtogaLattice.Protocols.Memory.SegmentView.initialLanes_eq
-#audit_axioms ProtogaLattice.Protocols.Memory.StateBinding.eq_or_collision
-#audit_axioms ProtogaLattice.Protocols.Memory.accepts_or_collision
 #audit_axioms ProtogaLattice.Protocols.Memory.accessAll_append
 #audit_axioms ProtogaLattice.Protocols.Memory.accessAll_congr
 #audit_axioms ProtogaLattice.Protocols.Memory.accessAll_eq_some
@@ -377,7 +385,6 @@ theorem v1MemoryRetry : V1MemoryRetry := fun _ _ _ _ valid fits inp k play close
 #audit_axioms ProtogaLattice.Protocols.Memory.all_add
 #audit_axioms ProtogaLattice.Protocols.Memory.apply_below
 #audit_axioms ProtogaLattice.Protocols.Memory.apply_congr
-#audit_axioms ProtogaLattice.Protocols.Memory.attests_or_collision
 #audit_axioms ProtogaLattice.Protocols.Memory.badChallenges_card
 #audit_axioms ProtogaLattice.Protocols.Memory.bitsLE_injective
 #audit_axioms ProtogaLattice.Protocols.Memory.cell_ext
@@ -393,62 +400,34 @@ theorem v1MemoryRetry : V1MemoryRetry := fun _ _ _ _ valid fits inp k play close
 #audit_axioms ProtogaLattice.Protocols.Memory.chunkTuples_scansOf
 #audit_axioms ProtogaLattice.Protocols.Memory.chunkValue_injective
 #audit_axioms ProtogaLattice.Protocols.Memory.chunkValue_lt
-#audit_axioms ProtogaLattice.Protocols.Memory.closeSegment_eq_some
 #audit_axioms ProtogaLattice.Protocols.Memory.coe_map_append
-#audit_axioms ProtogaLattice.Protocols.Memory.completeness
-#audit_axioms ProtogaLattice.Protocols.Memory.continueRun_cons
-#audit_axioms ProtogaLattice.Protocols.Memory.continueRun_cons_open
-#audit_axioms ProtogaLattice.Protocols.Memory.continueRun_reopen
-#audit_axioms ProtogaLattice.Protocols.Memory.continueRun_segment
 #audit_axioms ProtogaLattice.Protocols.Memory.div_mod_cell
 #audit_axioms ProtogaLattice.Protocols.Memory.eqOn_of_snapshot_eq
 #audit_axioms ProtogaLattice.Protocols.Memory.eq_of_map_eq
 #audit_axioms ProtogaLattice.Protocols.Memory.eq_or_collision_of_length
-#audit_axioms ProtogaLattice.Protocols.Memory.executes_of_replay
 #audit_axioms ProtogaLattice.Protocols.Memory.executes_padIdle
 #audit_axioms ProtogaLattice.Protocols.Memory.executes_trace
-#audit_axioms ProtogaLattice.Protocols.Memory.finalCarry_eq_prefix
-#audit_axioms ProtogaLattice.Protocols.Memory.finalCarry_fields
-#audit_axioms ProtogaLattice.Protocols.Memory.finalCarry_isSome_iff
-#audit_axioms ProtogaLattice.Protocols.Memory.final_add
 #audit_axioms ProtogaLattice.Protocols.Memory.flatMap_injective
 #audit_axioms ProtogaLattice.Protocols.Memory.gate_per_query
 #audit_axioms ProtogaLattice.Protocols.Memory.gate_round_error
 #audit_axioms ProtogaLattice.Protocols.Memory.getD_mem
-#audit_axioms ProtogaLattice.Protocols.Memory.good_of_valid
 #audit_axioms ProtogaLattice.Protocols.Memory.header_mem
 #audit_axioms ProtogaLattice.Protocols.Memory.honestOps_append
-#audit_axioms ProtogaLattice.Protocols.Memory.honestRecords_segment
-#audit_axioms ProtogaLattice.Protocols.Memory.honestRun_app
-#audit_axioms ProtogaLattice.Protocols.Memory.honestRun_length
-#audit_axioms ProtogaLattice.Protocols.Memory.honestRun_ports
-#audit_axioms ProtogaLattice.Protocols.Memory.honestRun_proposal
-#audit_axioms ProtogaLattice.Protocols.Memory.honestRun_segment
-#audit_axioms ProtogaLattice.Protocols.Memory.honestRun_tsBefore
 #audit_axioms ProtogaLattice.Protocols.Memory.honestSlots_filterMap
 #audit_axioms ProtogaLattice.Protocols.Memory.honestSlots_fit
 #audit_axioms ProtogaLattice.Protocols.Memory.honestSlots_length
 #audit_axioms ProtogaLattice.Protocols.Memory.honestSlots_ports
 #audit_axioms ProtogaLattice.Protocols.Memory.honest_balanced
-#audit_axioms ProtogaLattice.Protocols.Memory.honest_closes
-#audit_axioms ProtogaLattice.Protocols.Memory.honest_segmentView
-#audit_axioms ProtogaLattice.Protocols.Memory.honest_stepRows
 #audit_axioms ProtogaLattice.Protocols.Memory.initialMemory_fits
-#audit_axioms ProtogaLattice.Protocols.Memory.initial_add
-#audit_axioms ProtogaLattice.Protocols.Memory.initial_scans_or_collision
+#audit_axioms ProtogaLattice.Protocols.Memory.initialScans_eq_or_collision
 #audit_axioms ProtogaLattice.Protocols.Memory.inputs_subset
-#audit_axioms ProtogaLattice.Protocols.Memory.join_scans_or_collision
 #audit_axioms ProtogaLattice.Protocols.Memory.last_mem
 #audit_axioms ProtogaLattice.Protocols.Memory.machineAt_cons
 #audit_axioms ProtogaLattice.Protocols.Memory.mem_activeOps
 #audit_axioms ProtogaLattice.Protocols.Memory.mem_scanTuplesFrom
 #audit_axioms ProtogaLattice.Protocols.Memory.memoryLanes_eq
 #audit_axioms ProtogaLattice.Protocols.Memory.memoryRoot_congr
-#audit_axioms ProtogaLattice.Protocols.Memory.memoryRoot_finalScans
-#audit_axioms ProtogaLattice.Protocols.Memory.memoryRound_avoids
-#audit_axioms ProtogaLattice.Protocols.Memory.memoryRound_density
-#audit_axioms ProtogaLattice.Protocols.Memory.memoryRound_sound
-#audit_axioms ProtogaLattice.Protocols.Memory.memory_failures_card
+#audit_axioms ProtogaLattice.Protocols.Memory.memoryRoot_scanMemory
 #audit_axioms ProtogaLattice.Protocols.Memory.opSlot_bits_injective
 #audit_axioms ProtogaLattice.Protocols.Memory.opsFactors_append
 #audit_axioms ProtogaLattice.Protocols.Memory.opsFactors_eq
@@ -461,30 +440,13 @@ theorem v1MemoryRetry : V1MemoryRetry := fun _ _ _ _ valid fits inp k play close
 #audit_axioms ProtogaLattice.Protocols.Memory.pack_of_ne_nil
 #audit_axioms ProtogaLattice.Protocols.Memory.padSlot_fits_rows
 #audit_axioms ProtogaLattice.Protocols.Memory.port_valid
-#audit_axioms ProtogaLattice.Protocols.Memory.prefix_run
 #audit_axioms ProtogaLattice.Protocols.Memory.productEq_iff
 #audit_axioms ProtogaLattice.Protocols.Memory.productEq_of_balanced
 #audit_axioms ProtogaLattice.Protocols.Memory.product_add
 #audit_axioms ProtogaLattice.Protocols.Memory.product_coe
-#audit_axioms ProtogaLattice.Protocols.Memory.read_add
 #audit_axioms ProtogaLattice.Protocols.Memory.replay_below
-#audit_axioms ProtogaLattice.Protocols.Memory.replay_prefix
-#audit_axioms ProtogaLattice.Protocols.Memory.replay_segment
 #audit_axioms ProtogaLattice.Protocols.Memory.replay_ts
 #audit_axioms ProtogaLattice.Protocols.Memory.replay_values
-#audit_axioms ProtogaLattice.Protocols.Memory.advanceSteps_cons
-#audit_axioms ProtogaLattice.Protocols.Memory.advanceSteps_fixed
-#audit_axioms ProtogaLattice.Protocols.Memory.advanceSteps_opened
-#audit_axioms ProtogaLattice.Protocols.Memory.advanceSteps_products
-#audit_axioms ProtogaLattice.Protocols.Memory.advanceSteps_seen
-#audit_axioms ProtogaLattice.Protocols.Memory.run_or_collision
-#audit_axioms ProtogaLattice.Protocols.Memory.continueRun_append
-#audit_axioms ProtogaLattice.Protocols.Memory.appThread_append
-#audit_axioms ProtogaLattice.Protocols.Memory.runOf_cons
-#audit_axioms ProtogaLattice.Protocols.Memory.MemoryStep.Holds.append
-#audit_axioms ProtogaLattice.Protocols.Memory.MemoryStep.chain_input
-#audit_axioms ProtogaLattice.Protocols.Memory.MemoryStep.chain_output
-#audit_axioms ProtogaLattice.Protocols.Memory.MemoryStep.chain_holds
 #audit_axioms ProtogaLattice.Protocols.Memory.scanFactor_append
 #audit_axioms ProtogaLattice.Protocols.Memory.scanFactor_eq
 #audit_axioms ProtogaLattice.Protocols.Memory.scanLane_injective
@@ -498,40 +460,20 @@ theorem v1MemoryRetry : V1MemoryRetry := fun _ _ _ _ valid fits inp k play close
 #audit_axioms ProtogaLattice.Protocols.Memory.scansOf_scanMemory
 #audit_axioms ProtogaLattice.Protocols.Memory.scansOf_shaped
 #audit_axioms ProtogaLattice.Protocols.Memory.scans_eq_or_collision
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentMultisets_final
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentMultisets_initial
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentMultisets_read
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentMultisets_small
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentMultisets_write
+#audit_axioms ProtogaLattice.Protocols.Memory.scans_replay
 #audit_axioms ProtogaLattice.Protocols.Memory.segmentOps_access
 #audit_axioms ProtogaLattice.Protocols.Memory.segmentOps_length
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentOps_rows
 #audit_axioms ProtogaLattice.Protocols.Memory.segmentOps_wt
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentRows_cons
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentRows_shaped
-#audit_axioms ProtogaLattice.Protocols.Memory.segmentView_accesses
 #audit_axioms ProtogaLattice.Protocols.Memory.segment_accessAll
-#audit_axioms ProtogaLattice.Protocols.Memory.segment_inputs_subset
-#audit_axioms ProtogaLattice.Protocols.Memory.segment_lanes
-#audit_axioms ProtogaLattice.Protocols.Memory.segment_multisets_card
-#audit_axioms ProtogaLattice.Protocols.Memory.segment_multisets_small
+#audit_axioms ProtogaLattice.Protocols.Memory.segment_balanced
 #audit_axioms ProtogaLattice.Protocols.Memory.segment_ops
-#audit_axioms ProtogaLattice.Protocols.Memory.segment_replays
-#audit_axioms ProtogaLattice.Protocols.Memory.segment_rows
-#audit_axioms ProtogaLattice.Protocols.Memory.segment_scans
-#audit_axioms ProtogaLattice.Protocols.Memory.segment_sequential
+#audit_axioms ProtogaLattice.Protocols.Memory.run_sequential
 #audit_axioms ProtogaLattice.Protocols.Memory.snapshot_eq
 #audit_axioms ProtogaLattice.Protocols.Memory.snapshot_scanMemory
 #audit_axioms ProtogaLattice.Protocols.Memory.snapshot_update
-#audit_axioms ProtogaLattice.Protocols.Memory.soundness
 #audit_axioms ProtogaLattice.Protocols.Memory.stepAccesses_cons_succ
 #audit_axioms ProtogaLattice.Protocols.Memory.stepMultisets_small
-#audit_axioms ProtogaLattice.Protocols.Memory.stepProducts_eq
-#audit_axioms ProtogaLattice.Protocols.Memory.stepSegment_of_not_rows
-#audit_axioms ProtogaLattice.Protocols.Memory.stepSegment_of_rows
-#audit_axioms ProtogaLattice.Protocols.Memory.steps_eq_some
 #audit_axioms ProtogaLattice.Protocols.Memory.sum_activeCount
-#audit_axioms ProtogaLattice.Protocols.Memory.take_succ_mul
 #audit_axioms ProtogaLattice.Protocols.Memory.trace_below
 #audit_axioms ProtogaLattice.Protocols.Memory.trace_fits
 #audit_axioms ProtogaLattice.Protocols.Memory.trace_replay
@@ -540,15 +482,73 @@ theorem v1MemoryRetry : V1MemoryRetry := fun _ _ _ _ valid fits inp k play close
 #audit_axioms ProtogaLattice.Protocols.Memory.trace_ts_succ
 #audit_axioms ProtogaLattice.Protocols.Memory.trace_valid
 #audit_axioms ProtogaLattice.Protocols.Memory.trace_values
-#audit_axioms ProtogaLattice.Protocols.Memory.tsBefore_succ
-#audit_axioms ProtogaLattice.Protocols.Memory.write_add
 #audit_axioms ProtogaLattice.Protocols.Memory.zipWith_range_congr
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.advanceAll_fixed
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.advanceAll_opened
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.advanceAll_products
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.advanceAll_seenOps
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.appThread_append
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.callsOf_cons
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.calls_ops
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.chunkTuples_small
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.close_eq_some
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.completeness
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.executes_of_replay
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.finalCarry_close
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.final_or_collision
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.fingerprint_bound
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.foldlM_step
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.honestRun_app
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.honestRun_ops
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.honestRun_ports
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.honest_closes
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.honest_opsRows
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.honest_runRows
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.memoryRound_avoids
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.memoryRound_density
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.memoryRound_sound
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.openArm_idx
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.openArm_of_ne
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.openArm_start
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.roundBad_of_accepts
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.runCalls_append
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.runCalls_continue
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.runCalls_idx
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.runCalls_start
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.runInputs_canonical
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.runOps_eq_segmentOps
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.runOps_rows
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.runOps_slots
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.runOps_small
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.runRows_shaped
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.run_or_collision
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.segmentOps_eq_runOps
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.soundness
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.stepRows_iff
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.step_idx
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.Binding.eq_or_collision
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.ChallengeGame.bad_error
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.ChallengeGame.bad_frequency
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.ChallengeGame.disagreement_collision
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.ChallengeGame.play_canonical
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.ChallengeGame.play_closes
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.RunStep.Holds.append
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.RunStep.Holds.idx
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.RunStep.chain_holds
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.RunStep.chain_input
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.RunStep.chain_output
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.View.ClosesAt.of_withChallenge
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.View.eq_or_collision
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.View.multisets_card
+#audit_axioms ProtogaLattice.Protocols.Memory.WholeRun.View.multisets_small
 
+#audit_axioms ProtogaLattice.Params.WasmSize.small_runMaxTuples
 #audit_axioms ProtogaLattice.Params.WasmSize.three_copies
 #audit_axioms ProtogaLattice.Params.WasmSize.two_copies_short
 #audit_axioms ProtogaLattice.Params.interleaving_eq
 #audit_axioms ProtogaLattice.Params.interleaving_segmentBits
 #audit_axioms ProtogaLattice.Params.interleaving_valid
+#audit_axioms ProtogaLattice.Params.wholeRun_query_error
 #audit_axioms ProtogaLattice.Protocols.Memory.Multisets.withPads_add
 #audit_axioms ProtogaLattice.Protocols.Memory.Multisets.withPads_balanced
 #audit_axioms ProtogaLattice.Protocols.Memory.Tuple.low_lt
@@ -565,7 +565,6 @@ theorem v1MemoryRetry : V1MemoryRetry := fun _ _ _ _ valid fits inp k play close
 #audit_axioms ProtogaLattice.Protocols.Memory.product_apply
 #audit_axioms ProtogaLattice.Protocols.Memory.product_replicate
 #audit_axioms ProtogaLattice.Protocols.Memory.scanFactor_apply
-#audit_axioms ProtogaLattice.Protocols.Memory.segment_slots
 #audit_axioms ProtogaLattice.Protocols.Memory.words_ne
 
 end ProtogaLattice.Tests.ExecMemoryModel

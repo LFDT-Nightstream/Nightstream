@@ -4,18 +4,17 @@ import Mathlib.Data.Multiset.Range
 import ProtogaLattice.Spec.Nebula.Memory.Reference
 
 /-!
-# Sequential consistency of one segment and its converse
+# Sequential consistency of one checked run and its converse
 
 Decision record: `paper/decisions/DR-029-starstream-prover.md`, unit S3. Ported from SuperNeo at
 `4630ccf`, `formal/nightstream-fprime/NightstreamFPrime/Spec/Nebula/Consistency.lean` (Apache-2.0;
 see `NOTICE`). Only the names and the imports differ.
 
-Owns sequential consistency of one segment and its converse. If the write stamps
-are consecutive, every operation has `rt < wt` and is valid, and
-`IS ∪ WS = RS ∪ FS`, then the operations replay on the reference machine from
-the IS memory and end at the FS memory. The converse: an honest replay, with
-`rt` read from the current stamp, is balanced. No IS or FS timestamp range
-check is needed. -/
+Owns sequential consistency of one checked run of operations (a segment in SuperNeo, the whole
+run in DR-037) and its converse. If the write stamps are consecutive, every operation has `rt < wt`
+and is valid, and `IS ∪ WS = RS ∪ FS`, then the operations replay on the reference machine from the
+IS memory and end at the FS memory. The converse: an honest replay, with `rt` read from the current
+stamp, is balanced. No IS or FS timestamp range check is needed. -/
 
 namespace ProtogaLattice.Protocols.Memory
 
@@ -65,8 +64,7 @@ theorem coe_map_append (f : MemOp → Tuple) (ops : List MemOp) (o : MemOp) :
   rw [List.map_append, ← Multiset.coe_add]
   rfl
 
-/-- Sequential consistency of one segment. -/
-theorem segment_sequential (p : Geometry) {start : Machine} {final : Mem} {ops : List MemOp}
+theorem run_sequential (p : Geometry) {start : Machine} {final : Mem} {ops : List MemOp}
     (stamps : ∀ k (hk : k < ops.length), (ops.get ⟨k, hk⟩).wt = start.ts + k + 1)
     (fresh : ∀ o ∈ ops, o.rt < o.wt) (valid : ∀ o ∈ ops, o.access.Valid p)
     (balanced : snapshot p start.memory + ((ops.map (MemOp.write p) : List Tuple) : Multiset Tuple) =

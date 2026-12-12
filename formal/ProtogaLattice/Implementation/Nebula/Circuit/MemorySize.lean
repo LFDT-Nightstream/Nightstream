@@ -1,4 +1,4 @@
-import ProtogaLattice.Implementation.Nebula.Circuit.MemoryBlock
+import ProtogaLattice.Implementation.Nebula.Circuit.BlockProgram
 import ProtogaLattice.Proofs.Circuits.Gadgets.GadgetSize
 
 /-!
@@ -239,97 +239,19 @@ local notation "Q" => fieldModulus
 
 variable (p : Geometry) (app : PortApp p)
 
-/-- The columns of a state digest's check. -/
-def stateSize (appWords carry : ℕ → ℕ) : ℕ :=
-  blockProducts (stateBlocks p app appWords carry) +
-    150 * chunkCount ((stateBlocks p app appWords carry).map List.length)
-
-/-- The columns of a chain's check. -/
-def chainSize (lane : Lane) (previous : ℕ) (lanes : List Expr) : ℕ :=
-  blockProducts (chainBlocks lane previous lanes) +
-    150 * chunkCount ((chainBlocks lane previous lanes).map List.length)
-
-/-- The columns of the challenge transcript's check. -/
-def etaSize : ℕ :=
-  blockProducts (etaBlocks p) + (150 * chunkCount ((etaBlocks p).map List.length) + 300)
-
-/-- The columns of the compiled polynomial rows. -/
-def polySize : ℕ := ((Rows.polyRows p app).map zeroCols).sum
-
-/-- The columns of a step's five checks, in order. -/
-def stepColumns : List ℕ :=
-  [chainSize .ops 0 (opsLanes p), chainSize .mem 4 (scanLanes p fun j => Words.initial p j 0),
-    chainSize .mem 8 (scanLanes p fun j => Words.final p j 0), etaSize p, polySize p app]
-
-/-- The rows of a step's five checks, in order: one more row per assert. -/
-def stepRows : List ℕ :=
-  [chainSize .ops 0 (opsLanes p) + 4, chainSize .mem 4 (scanLanes p fun j => Words.initial p j 0) + 4,
-    chainSize .mem 8 (scanLanes p fun j => Words.final p j 0) + 4,
-    blockProducts (etaBlocks p) + (150 * chunkCount ((etaBlocks p).map List.length) + 303),
-    polySize p app + (Rows.polyRows p app).length]
-
 variable (n : ℕ)
-
-/-- The columns of the checks of a block of `n` steps, in order: the two state digests', then each
-step's five. -/
-def checkColumns : List ℕ :=
-  stateSize p app (Words.appIn p) Words.carryIn ::
-    stateSize p app (Words.appOut p app.toAppShape) Words.carryOut ::
-    (List.replicate n (stepColumns p app)).flatten
-
-/-- The rows of the checks of a block of `n` steps, in order. -/
-def checkRows : List ℕ :=
-  (stateSize p app (Words.appIn p) Words.carryIn + 4) ::
-    (stateSize p app (Words.appOut p app.toAppShape) Words.carryOut + 4) ::
-    (List.replicate n (stepRows p app)).flatten
 
 theorem listFC_sized_cons {α : Type} {c : FormalCircuit Q α} {cs : List (FormalCircuit Q α)}
     {w k W K : ℕ} (hc : c.Sized w k) (hcs : (listFC cs).Sized W K) :
     (listFC (c :: cs)).Sized (w + W) (k + K) :=
   hc.andThen fun _ => hcs.mapOut _
 
-theorem constraintsCheck_sized (wire : ℕ → Lin Q) :
-    ((constraintsCircuit wire (Rows.polyRows p app)).mapOut fun _ => ()).Sized
-      (polySize p app) (polySize p app + (Rows.polyRows p app).length) := by
+/-- Compiled rows take a column per product of each row that is not `x · y + z`, and one more row
+per row. -/
+theorem constraintsChecks_sized (wire : ℕ → Lin Q) (es : List Expr) :
+    ((constraintsCircuit wire es).mapOut fun _ => ()).Sized
+      (es.map zeroCols).sum ((es.map zeroCols).sum + es.length) := by
   refine ((constraintsCircuit_sized _ _).mapOut _).congr rfl ?_
-  simp [polySize, List.sum_map_add]
-
-/-- The checks of steps `j, …, j + m − 1` take `m` times a step's columns and rows. -/
-theorem stepsChecks_sized : ∀ (m j : ℕ),
-    (listFC ((List.range' j m).flatMap (stepChecks p app n))).Sized
-      (m * (stepColumns p app).sum) (m * (stepRows p app).sum)
-  | 0, _ => (pureFC_sized _).congr (by simp) (by simp)
-  | m + 1, j => by
-    rw [List.range'_succ, List.flatMap_cons]
-    simp only [stepChecks, List.cons_append, List.nil_append]
-    refine (listFC_sized_cons (digestCheck_sized _ _ _) (listFC_sized_cons (digestCheck_sized _ _ _)
-      (listFC_sized_cons (digestCheck_sized _ _ _) (listFC_sized_cons (etaCheck_sized _ _ _)
-        (listFC_sized_cons (constraintsCheck_sized p app _)
-          (stepsChecks_sized m (j + 1))))))).congr ?_ ?_
-    · simp only [stepColumns, List.sum_cons, List.sum_nil, chainSize, etaSize]
-      ring
-    · simp only [stepRows, List.sum_cons, List.sum_nil, chainSize]
-      ring
-
-theorem program_sized :
-    (program p app n).Sized (checkColumns p app n).sum (checkRows p app n).sum := by
-  rw [program, checks, List.range_eq_range']
-  refine (listFC_sized_cons (digestCheck_sized _ _ _) (listFC_sized_cons (digestCheck_sized _ _ _)
-    (stepsChecks_sized p app n n 0))).congr ?_ ?_
-  · simp only [checkColumns, List.sum_cons, List.sum_flatten, List.map_replicate,
-      List.sum_replicate, smul_eq_mul, stateSize]
-  · simp only [checkRows, List.sum_cons, List.sum_flatten, List.map_replicate,
-      List.sum_replicate, smul_eq_mul, stateSize]
-
-/-- The block's own columns: the witness words, then the checks'. -/
-def blockColumns : ℕ := wordCount p app n + (checkColumns p app n).sum
-
-/-- The block's rows. -/
-def blockRows : ℕ := (checkRows p app n).sum
-
-theorem block_sized : (block p app n).k = blockColumns p app n ∧
-    (block p app n).rows.length = blockRows p app n :=
-  ⟨congrArg (wordCount p app n + ·) ((program_sized p app n).width _),
-    (program_sized p app n).rows _⟩
+  simp [List.sum_map_add]
 
 end ProtogaLattice.Exec.Memory.MemoryApp

@@ -1,5 +1,4 @@
 import ProtogaLattice.Spec.Parameters.Modulus
-import ProtogaLattice.Proofs.Nebula.Memory.Round
 import ProtogaLattice.Proofs.Nebula.Memory.SetupCheck
 
 /-!
@@ -31,6 +30,9 @@ bits are 143 to 147 (`WasmSize.secure`, `WasmSize.segmentBits_eq`). Starstream's
 * `WasmSize.steps_le_cap`: a proof of a size has at most `S_max · N ≤ 64` steps, DR-027's cap.
 * `interleaving`: the interleaving step's geometry keeps rules 1 to 5 and rule 6, its words are
   below `q`, and the gate certifies 149 bits.
+* `wholeRun_query_error`, `WasmSize.small_runMaxTuples`: DR-037's whole run of at most 87,040
+  tuples a side breaks each query with probability at most `2^−142` with three copies over `F`,
+  and a maximal Small run has 87,040.
 -/
 
 namespace ProtogaLattice.Params
@@ -132,6 +134,27 @@ theorem steps_le_cap (size : WasmSize) : size.geometry.sMax * size.geometry.n �
   cases size <;> decide +kernel
 
 end WasmSize
+
+/-- DR-037's per-query bound at `q = 2^64 − 59`: with three copies over `F`, a whole run of at most
+87,040 tuples a side has `(m_run / q)^3 ≤ 2^−142`. -/
+theorem wholeRun_query_error {m : ℕ} (le : m ≤ 87040) :
+    ((m : ℝ) / v1Modulus) ^ 3 ≤ 1 / 2 ^ 142 := by
+  have bound : m ^ 3 * 2 ^ 142 ≤ v1Modulus ^ 3 :=
+    (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left le 3)).trans (by decide +kernel)
+  have positive : 0 < v1Modulus := by decide +kernel
+  have cast : ((m ^ 3 * 2 ^ 142 : ℕ) : ℝ) ≤ ((v1Modulus ^ 3 : ℕ) : ℝ) := by exact_mod_cast bound
+  push_cast at cast
+  rw [div_pow, div_le_div_iff₀ (by positivity) (by positivity)]
+  linarith
+
+/-- A maximal Small run has `m_run = 87,040` tuples a side, `R + M = 9,216` cells and
+`S_max · N · B_ops = 19 · 4,096` operation slots, so each query breaks its round with probability
+at most `2^−142`. -/
+theorem WasmSize.small_runMaxTuples :
+    small.geometry.runMaxTuples = 87040 ∧
+      ((small.geometry.runMaxTuples : ℝ) / v1Modulus) ^ 3 ≤ 1 / 2 ^ 142 := by
+  have count : small.geometry.runMaxTuples = 87040 := by decide +kernel
+  exact ⟨count, wholeRun_query_error count.le⟩
 
 /-- Starstream's interleaving step (DR-029, S4): `2^8` ROM and `2^12` RAM cells, 496 slots a step,
 segments of eight steps and at most eight segments. -/

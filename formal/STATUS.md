@@ -16,13 +16,13 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 444 targets in 52 test modules.
-- 426 depend on: choice, Quot.sound, propext.
+- 475 targets in 63 test modules.
+- 457 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
-- 3 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
-- 4 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
-- 8 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
+- 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
+- 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
 Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
 
@@ -56,7 +56,10 @@ Statement fingerprints and axioms for the open proposition definitions.
 
 These targets have no test theorem closing them without additional premises.
 
-- `ExecMemory.V1LaneMemoryOn` (tests.Exec.ExecMemory)
+- `ExecJointLive.Base.Passing` (tests.Exec.ExecJointLive)
+- `ExecJointLive.Base.accepts` (tests.Exec.ExecJointLive)
+- `ExecJointLive.acceptedFalseClaim` (tests.Exec.ExecJointLive)
+- `ExecMemoryRun.V1LaneRunMemoryOn` (tests.Exec.ExecMemoryRun)
 - `AuditNegative.openAxiomClaim` (tests.Meta.AuditNegative)
 - `AuditNegative.openClaim` (tests.Meta.AuditNegative)
 - `Counterexamples.LiteralBootPerDigit` (tests.Paper.Counterexamples)
@@ -99,12 +102,6 @@ These theorems state the indicated proposition under the listed binders or recor
 - `Repaired.rpSoundFor_of` states `Repaired.RPSoundFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.SoundFor)`.
 - `Schedule.scheduleRun_of` states `Schedule.ScheduleRun` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hT1 (LE.le), hT (LE.le), hdeg (LE.le), hf0 (Eq), hbudget (LE.le), hdig (ProtogaLattice.Protocols.Scheme.DigitsCorrect)`.
 - `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `inst (Nontrivial)`.
-
-## Other test theorems with named assumptions
-
-These theorems state their result directly. The target counts above exclude them.
-
-- `ExecFiveFresh.fiveV1PerRun` takes `ProtogaLattice.Protocols.IVC.Assumption1`, `ProtogaLattice.Compression.Game.OpeningKnowledge`.
 
 ## `tests.Compression.CheckpointRegression`
 
@@ -193,15 +190,22 @@ These theorems state their result directly. The target counts above exclude them
 | `CircuitBridge` | `circuitBridge` | choice, Quot.sound, propext |  | `b2f97d8525dfbfdd` | The compiled CCS of a program's rows has the terms `a · b − c + s⁷`. |
 | `Poseidon2Circuit` | `poseidon2Circuit` | choice, Quot.sound, propext |  | `ef22c00ad2fec94c` | Poseidon2's permutation as a program on input forms, with `α = 7` and a width divisible by `4`: its rows imply that its output forms evaluate to `permute` of the inputs; for inputs that depend only on the columns below its start, the prover's assignment changes only its own columns and makes every row hold; and it allocates one column per S-box. |
 
+## `tests.Exec.ExecDirectFile`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1JointDirectFile` | `v1JointDirectFile` | choice, Quot.sound, propext |  | `5d223407aa77fa3c` | DR-038. |
+
 ## `tests.Exec.ExecDirectFresh`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `CompactRegisteredSmall512Sound` | `compactRegisteredSmall512Sound` | choice, Quot.sound, propext | Akita checkpoint | `dbb082ccda56f7df` | The checkpoint coupling bounds failed extraction from three registered compact Small runs under its miss and collision hypotheses. |
+| `CompactRegisteredSmallCreateSound` | `compactRegisteredSmallCreateSound` | choice, Quot.sound, propext | Akita checkpoint | `382cee85a1bc8e73` | The checkpoint coupling bounds failed extraction from DR-037's six registered compact whole-run lanes at the Small create's direct layout, Rust's three batches of at most 32 draws and its chunks within a table of `2^24` cells, under its miss and collision hypotheses. |
+| `CompactRegisteredWholeRunSound` | `compactRegisteredWholeRunSound` | choice, Quot.sound, propext | Akita checkpoint | `55171e5f1d30617e` | The checkpoint coupling bounds failed extraction from DR-037's six registered compact whole-run lanes under its miss and collision hypotheses. |
 | `DirectFreshReconstruct` | `directFreshReconstruct` | choice, Quot.sound, propext |  | `2684bf5c0d4c539b` | A satisfying v1 direct-layout assignment encodes into a valid fresh witness when it has constant column one, agrees with the public state, vanishes on unused private columns, and is ternary on width-one private columns. |
 | `DirectFreshV1SoundnessBits` | `directFreshV1SoundnessBits` | choice, Quot.sound, propext |  | `544e5dc467500e2d` | Concrete v1 per-draw soundness density for the 5-piece direct-assignment fresh-only create (`n = 23`, `d = 8`, `m = 5`, `eCount = 5`, `q = 2^64 − 59`) is strictly below `2^(−120)`. |
-| `RegisteredSmall512Sound` | `registeredSmall512Sound` | choice, Quot.sound, propext | Akita checkpoint | `d3d2207e7373bef0` | For a prover-selected registered Small frame, the Akita checkpoint coupling bounds accepted missing or invalid extraction by queries times 32 over the field size plus the accepted-miss and returned-break probabilities. |
-| `Small512CheckpointSound` | `small512CheckpointSound` | choice, Quot.sound, propext | Akita checkpoint | `bde72ff63229bc58` | For the three-run Small profile and canonical weights, a checkpoint coupling bounds accepted missing or invalid joined extraction by queries times 32 over the challenge field size plus the accepted extractor miss and returned-break probabilities. |
+| `RegisteredWholeRunSound` | `registeredWholeRunSound` | choice, Quot.sound, propext | Akita checkpoint | `79ff8d92af4ff5a5` | For a prover-selected registered whole-run create, the Akita checkpoint coupling bounds accepted missing or invalid extraction by queries times 32 over the field size plus the accepted-miss and returned-break probabilities. |
+| `WholeRunCheckpointSound` | `wholeRunCheckpointSound` | choice, Quot.sound, propext | Akita checkpoint | `15bad2cec69dc88b` | For DR-037's six whole-run lanes under Rust's direct layout and the canonical weights, a checkpoint coupling bounds accepted missing or invalid joined extraction by queries times 32 over the challenge field size plus the accepted extractor miss and returned-break probabilities. |
 
 ## `tests.Exec.ExecFiatShamir`
 
@@ -265,11 +269,50 @@ These theorems state their result directly. The target counts above exclude them
 | `Poseidon2CircuitV1` | `poseidon2CircuitV1` | choice, Quot.sound, propext |  | `bda17a30085b2f2e` | DR-014's golden circuit, DR-008's instance on a state of width 16 with `M = n = 256`, has 150 S-boxes, its cells on its first 166 rows and an honest assignment of 183 columns; an assignment with `z_0 = 1` that satisfies it has output state `permute` of its input state; and the honest assignment of any 16 elements satisfies it, holds them as its input state, and holds their permutation as its output state. |
 | `Poseidon2PositionRounds` | `poseidon2PositionRounds` | Quot.sound, propext |  | `fc2a6a03e938d95b` | DR-014's golden circuit has degree `7`, so at `b = 2` the merged step's position rounds send `max(2b, deg + 1) = 8` elements of `E`. |
 
-## `tests.Exec.ExecHeterogeneousCreateReal`
+## `tests.Exec.ExecJointBlock`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `LinkedCreateRealSound` | `linkedCreateRealSound` | choice, Quot.sound, propext | Akita | `71df3020cb82e138` | Under Akita opening knowledge, the probability of failing to recover a joined create from a registered five-claim frame is bounded by the query budget times the per-query error plus the opening knowledge error. |
+| `V1JointBlockComplete` | `v1JointBlockComplete` | choice, Quot.sound, propext |  | `c2387215fbfca14b` | For bounded geometry and injective packing, a sequential execution of up to 64 steps from 32-bit memory matching the compiled ROM has an accepted proof when the block and spans fit. |
+| `V1JointBlockRealizes` | `v1JointBlockRealizes` | choice, Quot.sound, propext |  | `d3abd0764b744967` | When geometry is bounded and records fit the field, every joint step matching the compiled ROM has a v1 block witness with the same ports and endpoint digests. |
+| `V1JointBlockRefines` | `v1JointBlockRefines` | choice, Quot.sound, propext |  | `4fae549cfe246e77` | For bounded geometry, the v1 block built from a program and ROM opens its input, checks the program and exact memory on the same ports, and commits the output. |
+| `V1JointBlockSound` | `v1JointBlockSound` | choice, Quot.sound, propext |  | `61079e8f80cc6197` | For bounded geometry and injective packing, a valid witness run of the compiled v1 block from a trusted root yields sequential execution or a collision at a run boundary. |
+
+## `tests.Exec.ExecJointDirect`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1JointDirectCheckpoint` | `v1JointDirectCheckpoint` | choice, Quot.sound, propext | Akita checkpoint | `e11070a755fd6398` | DR-034 and DR-038. |
+| `V1JointDirectExecution` | `v1JointDirectExecution` | choice, Quot.sound, propext |  | `2ec8845d28e271ab` | DR-038. |
+
+## `tests.Exec.ExecJointLive`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `0dafe51cdc62bc26` | DR-038. |
+
+## `tests.Exec.ExecJointMemory`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1JointMemoryComplete` | `v1JointMemoryComplete` | choice, Quot.sound, propext |  | `2813b85656eb9329` | A valid trace of up to 64 steps has an accepted v1 proof if the block realizes the joint relation, fits its layout and spans, and the initial image, timestamps and port counts fit. |
+| `V1JointMemorySound` | `v1JointMemorySound` | choice, Quot.sound, propext |  | `56ef8bc1cbeff3d0` | A valid witness run from a trusted root gives a sequential execution or a boundary collision when packing fits the field and the v1 block refines the joint relation. |
+
+## `tests.Exec.ExecJointRegistration`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1JointCompiledSound` | `v1JointCompiledSound` | choice, Quot.sound, propext | A1 | `035f11c29e47d3e7` | DR-038. |
+| `V1JointRegistration` | `v1JointRegistration` | choice, Quot.sound, propext |  | `962abb44f2695acf` | DR-038. |
+| `V1JointSelectedSound` | `v1JointSelectedSound` | choice, Quot.sound, propext | A1 | `4974b75afd65766e` | DR-038. |
+
+## `tests.Exec.ExecJointSecurity`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1JointFileKnowledge` | `v1JointFileKnowledge` | choice, Quot.sound, propext | A1 | `128d42b7fcc06f5d` | DR-038 and DR-018. |
+| `V1JointFileSound` | `v1JointFileSound` | choice, Quot.sound, propext | A1 | `3fdf3004172e41ea` | DR-038. |
+| `V1JointFileSteps` | `v1JointFileSteps` | choice, Quot.sound, propext |  | `6d6a0d057b37dc9a` | DR-038. |
 
 ## `tests.Exec.ExecLane`
 
@@ -345,37 +388,69 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `MemoryBlockComplete` | `memoryBlockComplete` | choice, Quot.sound, propext |  | `df728bb1062fdb32` | `n ≥ 1` chained memory steps as a block of rows at v1, complete: block words of the relation's length whose steps are valid in turn, step `0` on `z_i`, are the words of a block witness whose rows hold, with `z_{i+1}` the last step's step function's value. |
-| `MemoryBlockNext` | `memoryBlockNext` | choice, Quot.sound, propext |  | `eb5fd76c8d505ece` | The memory block's next state at v1: on every witness whose rows hold, the four forms of `MemoryApp.nextForms` on the block's local columns give `z_{i+1}`. |
-| `MemoryBlockRefines` | `memoryBlockRefines` | choice, Quot.sound, propext |  | `ac34f0b2139d12e6` | The memory block of `n ≥ 1` steps refines the model at v1 in the form that `V1LaneMemory` takes: on a plan whose geometry fits the field, a valid block witness opens its input state, and on a reachable input carry the model's `invoke` maps it through the block's `n` invocations to its output carry, the application steps on each invocation's ports and `z_{i+1}` is the output state's digest. |
-| `MemoryBlockSound` | `memoryBlockSound` | choice, Quot.sound, propext |  | `653c39a44ff45366` | `n` chained memory steps as a block of rows `a · b − c + s⁷ = 0` at v1, sound: for any geometry, application and `n`, rows that hold make each step's words valid for the step relation, step `0` on `z_i` and each later step on the step before it's output state, with `z_{i+1}` the last step's step function's value. |
-| `MemoryCarryWords` | `memoryCarryWords` | choice, Quot.sound, propext |  | `8c9e31607b2c6800` | The memory carry's 42 words at v1: decoding inverts the encoding on carries whose counters are below `q`, and equal state digests of application and carry words below `q` in number come from equal words or a Poseidon2 transcript collision of the two digests' inputs. |
-| `MemoryFirstPlan` | `memoryFirstPlan` | choice, Quot.sound, propext |  | `160a39fd9d362925` | SuperNeo's first test geometry, with its two-word machine as the application, fits the field and passes the setup check at the 120-bit target with three copies over `F`, its plan is valid, and its memory block of its segment's two steps, 10,878 own columns and 10,898 rows, fits v1's step on the lane cube from `2^17` columns, so `V1LaneMemoryBlock` applies to it; so does `V1LaneMemoryJoined` with no cells and with one row on slot 0's pad, a copy a step, which read the view, whose joined cells meet Rust's assembler's invariants, and the pad's rows hold on every valid memory witness. |
-| `MemoryFraming` | `memoryFraming` | choice, Quot.sound, propext |  | `147f727ff1146fde` | The memory phase's Poseidon2 framing at v1: when a context uses the Poseidon2 record chains, on a valid plan that fits the field, a run that the model accepts is an execution of the program, or a Poseidon2 transcript collision between two of the run's own chain inputs, or a segment whose challenges pass the product test while its multisets are not balanced. |
-| `MemoryRelationComplete` | `memoryRelationComplete` | choice, Quot.sound, propext |  | `9b9fb9ba82cde8cb` | Completeness of the memory step relation at v1: for any geometry that fits the field, an invocation that the model accepts from a reachable carry, with one application step on its ports, has witness words that satisfy the relation, and the step function gives the state digest of the next state and the output carry. |
-| `MemoryRowMeaning` | `memoryRowMeaning` | choice, Quot.sound, propext |  | `2c22efd8126ad464` | What the memory step's polynomial rows mean at v1: for any geometry, application and word vector, the rows of `Rows.polyRows` hold exactly when the decoded witness satisfies the memory rows, with a copy of each challenge and product for each of the three copies over `F`, its auxiliary words are its honest words, and the application's rows hold on its words. |
-| `MemoryRunLink` | `memoryRunLink` | choice, Quot.sound, propext |  | `966ac1873fea8e66` | The run-level link over any IVC scheme: a valid run of a scheme whose step relation refines the memory step with `n` invocations a witness, from carries in an invariant that the start carry meets, whose claim passes the terminal checks of SuperNeo's Algorithm 8, is an execution of the claimed program, or two inputs of the state digest collide, or two chain inputs collide, or a segment's challenges pass its product test while its multisets are not balanced. |
-| `MemoryStepInvoke` | `memoryStepInvoke` | choice, Quot.sound, propext |  | `63f95c58f7edf9fc` | One memory step refines one invocation of the model at v1: for any geometry that fits the field, when a step witness's rows hold on a reachable input carry, the model's `invoke` on the decoded proposals and records maps the decoded input carry to the decoded output carry, and the output carry is reachable again. |
-| `MemoryWasmBits` | `memoryWasmBits` | choice, Quot.sound, propext |  | `16b6ffc860589b1b` | The WASM sizes at v1's `q = 2^64 − 59`: each geometry, built from its counts as Rust's `Geometry::new` builds it, fits the field as `MemoryApp.block_refines` asks, its lanes and cells below `q`, with `m_mem` of 8,704, 13,312, 20,864 and 41,728, passes SuperNeo's 109-bit gate, falls short of 120 bits with two copies over `F`, and keeps rule 6 at the 120-bit target with three, where the gate certifies 147, 146, 145 and 143 bits; its tuple words are below `q`, and a proof of a size has at most 64 steps. |
-| `V1LaneMemory` | `v1LaneMemory` | choice, Quot.sound, propext | A1 | `6f29371f0740800b` | Memory checking on v1's IVC on the lane cube: at `2^19`, for every `ℓz`, every seed and every block that fits on its spans whose rows refine the memory step of a valid plan with `n` invocations a witness, from carries in an invariant that the start carry meets, `V1LaneMemoryOn` holds for the block's IVC. |
-| `V1LaneMemoryBlock` | `v1LaneMemoryBlock` | choice, Quot.sound, propext | A1 | `7ef99990b6ab2e22` | Memory checking on v1's IVC on the lane cube with the memory block's cells of `n ≥ 1` steps, the ones `ccs.bin` holds and Rust attaches: at `2^19`, for every `ℓz`, every seed, every valid plan whose geometry fits the field, every application and spans on which its memory block fits the step, Rust's assembly of `F'` alone, the package widened (`v1LaneAlone_eq_padCols`), with the cells is the CCS of v1's IVC with the block they define, and `V1LaneMemory` holds for that IVC with `n` Nebula steps an IVC step, the state digest of the application and carry words and the start carry's words. |
-| `V1LaneMemoryJoined` | `v1LaneMemoryJoined` | choice, Quot.sound, propext | A1 | `d962de13a83b372a` | Memory checking on v1's IVC on the lane cube with the cells Rust attaches for the memory block of `n ≥ 1` steps joined to `n` copies of an application's cells: at `2^19`, for every `ℓz`, seed, valid plan whose geometry fits the field, application, cells that lie on their used rows and read only a step's view and their own columns, whose joined cells (`MemoryApp.joinCells`) meet Rust's assembler's invariants, and spans on which the joined block fits, Rust's assembly of `F'` alone, the package widened (`v1LaneAlone_eq_padCols`), with the joined cells is the CCS of v1's IVC with the block they define, and `V1LaneMemory` holds for that IVC with the joined model, `n` Nebula steps an IVC step, the state digest and the start words. |
+| `MemoryWasmBits` | `memoryWasmBits` | choice, Quot.sound, propext |  | `16b6ffc860589b1b` | The WASM sizes at v1's `q = 2^64 − 59`: each geometry, built from its counts as Rust's `Geometry::new` builds it, fits the field as `WholeRun.RunBlock.block_refines` asks, its lanes and cells below `q`, with `m_mem` of 8,704, 13,312, 20,864 and 41,728, passes SuperNeo's 109-bit gate, falls short of 120 bits with two copies over `F`, and keeps rule 6 at the 120-bit target with three, where the gate certifies 147, 146, 145 and 143 bits; its tuple words are below `q`, and a proof of a size has at most 64 steps. |
+| `RunBlockNext` | `runBlockNext` | choice, Quot.sound, propext |  | `1c68e00155401f05` | The whole-run blocks' next state at v1: on every witness whose rows hold, the four forms of `RunBlock.nextForms` and of `CloseBlock.nextForms` on the block's local columns give `z_{i+1}`. |
+| `RunBlockRefines` | `runBlockRefines` | choice, Quot.sound, propext |  | `9692b9633641e3bf` | DR-037's whole-run block of `n ≥ 1` steps refines the whole-run step at v1 in the form that `WholeRunLink` takes, with `n` calls a witness and every call's index below `q − 1`: on a plan whose geometry fits the field, a valid block witness opens its input state, and on an input carry whose timestamp fits `w_ts` bits each call is the open arm and the step on its slots, mapping it to the output carry, the application steps on each call's ports and `z_{i+1}` is the output state's digest. |
+| `RunBlockSmall` | `runBlockSmall` | choice, Quot.sound, propext |  | `7de34031568d8faf` | The whole-run block of one step on Starstream's Small geometry, with the free application of 47 state words, has 583,442 own columns and 611,998 rows. |
+| `RunCarryWords` | `runCarryWords` | choice, Quot.sound, propext |  | `d675ef92c800eb07` | The whole-run carry's 23 words at v1: decoding inverts the encoding on carries whose index and timestamp are below `q`, and equal run state digests of application and carry words below `q` in number come from equal words or a Poseidon2 transcript collision of the two digests' inputs. |
+| `RunFirstPlan` | `runFirstPlan` | choice, Quot.sound, propext |  | `7161e15a989951f5` | SuperNeo's first test geometry, with its two-word machine as the application, fits the field, its words are below `q` and its whole run has at most 87,040 tuples a side, as `V1WholeRunMemoryGame` asks, its plan is valid, and its whole-run block of two steps, 6,523 own columns and 6,526 rows, fits v1's step on the lane cube from `2^17` columns. |
+| `RunRowMeaning` | `runRowMeaning` | choice, Quot.sound, propext |  | `40fe60884889bfa6` | What the whole-run step's polynomial rows mean at v1: for any geometry, application and word vector, the rows of `RunRows.polyRows` hold exactly when the decoded witness satisfies the whole-run step's rows, with a copy of each challenge and product for each of the three copies over `F`, its auxiliary words are its honest words, and the application's rows hold on its words. |
+| `RunStepInvoke` | `runStepInvoke` | choice, Quot.sound, propext |  | `8b7ed747dae9858a` | One whole-run step refines one call of `WholeRun.invoke` at v1: for any geometry that fits the field, when a step witness's rows hold on an input carry whose timestamp is below `2 ^ W_ts` and whose index is below `q − 1`, the call on the decoded proposals and operation slots maps the decoded input carry to the decoded output carry, whose timestamp is below `2 ^ W_ts` again. |
+| `V1LaneRunJoined` | `v1LaneRunJoined` | choice, Quot.sound, propext |  | `5d83c75799f6fbd9` | The whole-run block of `n ≥ 1` steps joined to `n` copies of an application's cells on v1's IVC on the lane cube: at `2^19`, for every `ℓz`, seed, plan whose geometry fits the field, application, cells that lie on their used rows and read only a step's view and their own columns, whose joined cells (`RunBlock.joinCells`) meet Rust's assembler's invariants, and spans on which the joined block fits, Rust's assembly of `F'` alone, the package widened (`v1LaneAlone_eq_padCols`), with the joined cells is the CCS of v1's IVC with the block they define, and that block refines the whole-run step with the joined model as `WholeRunLink` takes it, `n` calls a witness. |
+| `WholeRunLink` | `wholeRunLink` | choice, Quot.sound, propext |  | `285bef9a56c976e6` | DR-037's run link over any IVC scheme: a nonempty valid run from the start words, of a scheme whose step relation refines the whole-run step with `n ≥ 1` calls a witness, from carries in an invariant that the start carry meets, with every call's index below `bound`, is the run's open on its first call's proposal and its steps (`WholeRun.finalCarry`) to the carry of the words after it, along the application thread, with its last state their digest and `n` calls a witness; or a witness opens its input state to other words with one state digest. |
+
+## `tests.Exec.ExecMemoryClose`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `CloseBlockComplete` | `closeBlockComplete` | choice, Quot.sound, propext |  | `9e96d01a40fe99f2` | DR-037's close block is complete: on a plan whose geometry fits the field, a carry whose counters are below `q` and a scan that `WholeRun.close` accepts, the honest witness, a computable function of the carry, the scan and application words `a`, is valid on the run state digest of `a` and the carry; its output state is the claim digest of `a`, the carry's timestamp, its FS proposal and the plan's `D_init`, and its words decode to the scan. |
+| `CloseBlockRefines` | `closeBlockRefines` | choice, Quot.sound, propext |  | `90a339eabc9a3908` | DR-037's close block refines `WholeRun.close`: on a plan whose geometry fits the field, a valid close witness whose input state is the run state digest of application words `a` and a carry `c` whose counters are below `q`, and whose output state is the claim digest of `final`, `t`, `root` and the plan's `D_init`, closes `c` with the scan its words decode to, to `t`'s value and `root`, and `a` is `final`; or the input state digest or the claim digest collides with the witness's words. |
+| `CloseBlockSmall` | `closeBlockSmall` | choice, Quot.sound, propext |  | `906d9a7b4d73e5e4` | DR-037's close block on Starstream's Small geometry, with the free application of 47 state words, has 1,141,998 own columns and 1,141,947 rows. |
+| `V1LaneRunClosed` | `v1LaneRunClosed` | choice, Quot.sound, propext |  | `e7e90f0cf3b01f56` | DR-037's whole run on v1's IVC on the lane cube and its close: for every `ℓz`, seed, valid plan whose geometry fits the field, application, `n ≥ 1`, cells that read the view and spans, a valid run of the whole-run block of `n` steps joined to the cells from the run state digest of `initial` and the start carry's words, with `runs ≥ 1` IVC steps and `runs · n ≤ S_max · N` as the public checks give, whose last state a valid close witness reads with the claim digest of `final`, `ts`, `root` and the plan's `D_init` as its output, is an execution of the program from `initial` to `final`, `ts`'s value and `root` in `runs · n` steps; or two of the run's chain inputs collide; or its challenge passes the product test with unbalanced multisets; or a state digest collides along the run; or the close's state or claim digest collides. |
 
 ## `tests.Exec.ExecMemoryModel`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `MemoryBatchSlots` | `memoryBatchSlots` | choice, Quot.sound, propext |  | `e39631354c66d056` | Batched catalogs and slot plans: for a catalog with distinct memory ids, application rows batched into steps, and steps whose slot plans obey rules 5, 1 and 2 with their active ports bound to an execution's accesses, the rows' events replay from the initial state. |
-| `MemoryComplete` | `memoryComplete` | choice, Quot.sound, propext |  | `a4d02cc1a9c00bfa` | Completeness of the memory checks: on a valid plan, every execution of `S · N` steps with `1 ≤ S ≤ S_max` and `B_ops` ports a step has a run over its ports that the model accepts, for every hash and every challenge function. |
 | `MemoryEventBinding` | `memoryEventBinding` | choice, Quot.sound, propext |  | `2ed09aa9426d6e4a` | Memory events bound to Nebula: when a catalog's binding gives each memory a region of its namespace and the regions do not overlap, every event's address lies in its region, the initial state is the plan's images there, and the bound accesses of an execution list the trace's events in an order that keeps each dependent pair, the trace's events replay from the initial state to a catalog state that agrees with the final machine's memory on every live mapped cell, so the trace is `MemoryConsistent`, the Rocq proof's assumption. |
 | `MemoryFingerprint` | `memoryFingerprint` | choice, Quot.sound, propext |  | `ca430a6e8e25b914` | The fingerprint bound: over a finite domain `K` of characteristic `q` above every word of a geometry, two different multisets of at most `m` of its tuples agree at most `m` challenges; over `copies` independent copies, `Fin copies → K`, the close equation is each copy's, and at most an `(m / \|K\|)^copies` share of the challenges agrees. |
-| `MemoryGame` | `memoryGame` | choice, Quot.sound, propext |  | `1f9a3922db462c2c` | The interactive memory game with independent copies: on a valid plan whose words are below `q`, over `copies` copies of a finite domain `K` of characteristic `q`, segment slot `k` of an accepted run, with the transcript input committed before its challenge, passes the product test with unbalanced multisets at most `(m_mem / \|K\|)^copies` plus the average retry-disagreement term of the time, and each retry disagreement exhibits a collision among the chain inputs of two closing record sets for the same committed input. |
 | `MemoryGate` | `memoryGate` | choice, Quot.sound, propext |  | `53706cf59b9e905c` | The 138 bits of every geometry that passes SuperNeo's gate: from `S_max · 2 m_mem · 2^109 ≤ q²` with `S_max ≥ 1` and `q ≤ 2^64`, three copies over `F` with `\|F\| = q` give `S_max (m_mem / \|F\|)^3 ≤ 2^−138` and, for each query, `(m_mem / \|F\|)^3 ≤ 2^−138`. |
-| `MemoryRoundSound` | `memoryRoundSound` | choice, Quot.sound, propext |  | `936ff5143fe746f5` | The memory round with independent copies under state restoration: on a valid plan whose words are below `q`, over `copies` copies of a finite domain `K` of characteristic `q`, a prover that asks for at most `Q` challenges names a segment view and a challenge at which it closes while its multisets are not balanced with probability at most `Q (m_mem / \|K\|)^copies`. |
 | `MemorySetupCheck` | `memorySetupCheck` | choice, Quot.sound, propext |  | `2fcd6e7a23fc2b35` | Rule 6 at the 120-bit target and the gate: a geometry keeps rule 6 exactly when its `S_max` segments' error with three copies over `F` is at most `2^−120`, and the error is at most `2^−segmentBits`. |
-| `MemorySound` | `memorySound` | choice, Quot.sound, propext |  | `bf61d4a980beb9f9` | Deterministic memory soundness: on a valid plan, a run that the model accepts is one execution of the program from its images to the statement's final state, timestamp and memory root, or two of the run's own chain inputs collide, or a segment's challenges pass its product test while its multisets are not balanced. |
-| `V1MemoryRetry` | `v1MemoryRetry` | choice, Quot.sound, propext |  | `6f268c8e00218ca7` | The retry argument at v1: over three copies of `F = F_q`, for one segment of the challenge game whose calls return closing records for a fixed transcript input, an erroneous call has frequency at most `(m_mem / q)^3` plus the frequency of an erroneous call whose retry disagrees, and every disagreeing pair exhibits a collision among the two calls' chain inputs. |
-| `V1MemoryRound` | `v1MemoryRound` | choice, Quot.sound, propext |  | `06b6c56336ffb7a6` | The memory round at v1: over three copies of `F = F_q` with `q = 2^64 − 59`, on a valid plan whose words are below `q` and that passes SuperNeo's gate, a prover that asks for at most `Q` challenges breaks the round with probability at most `Q (m_mem / q)^3`, and each query at most `2^−138`. |
+| `V1WholeRunMemoryGame` | `v1WholeRunMemoryGame` | choice, Quot.sound, propext |  | `c4de91de0e4f1681` | DR-037's whole-run challenge game at v1: over three copies of `F = F_q` with `q = 2^64 − 59` and the Poseidon2 chains, on a valid plan whose words and lanes fit the field and whose whole run has at most 87,040 tuples a side, an accepted run whose transcript input is the one committed before its one challenge passes the product test with unbalanced multisets at most `2^−142` plus the average retry-disagreement term of the time, and each retry disagreement is a Poseidon2 transcript collision between the chain inputs of two accepted runs for the same committed input. |
+| `V1WholeRunMemoryRound` | `v1WholeRunMemoryRound` | choice, Quot.sound, propext |  | `b883da6e22561fc5` | DR-037's whole-run memory round at v1: over three copies of `F = F_q` with `q = 2^64 − 59`, on a valid plan with the geometry of the Small WASM size, a prover that asks for at most `Q` challenges breaks the round with probability at most `Q (87,040 / q)^3`, and each query at most `2^−142`. |
+| `WholeRunMemoryComplete` | `wholeRunMemoryComplete` | choice, Quot.sound, propext |  | `ffbb875fd7ea8690` | Completeness of DR-037's whole-run memory check: on a valid plan, every execution of `1 … S_max · N` steps with `B_ops` ports a step has a proposal, a run over its ports and a scan that the check accepts, for every hash and every challenge function. |
+| `WholeRunMemoryFraming` | `wholeRunMemoryFraming` | choice, Quot.sound, propext |  | `88955874eadf6023` | DR-037's whole-run check with the Poseidon2 chains at v1: when a context uses the Poseidon2 record chains, on a valid plan that fits the field, a run that the check accepts is an execution of the program, or a Poseidon2 transcript collision between two of the run's own chain inputs, whose indices reach `S_max · N − 1`, or the run's one challenge passes the product test while its multisets are not balanced. |
+| `WholeRunMemoryGame` | `wholeRunMemoryGame` | choice, Quot.sound, propext |  | `ef2bda8ecd82919e` | DR-037's whole-run challenge game with independent copies: on a valid plan whose words are below `q`, over `copies` copies of a finite domain `K` of characteristic `q`, an accepted run whose transcript input is the one committed before its one challenge passes the product test with unbalanced multisets at most `(m_run / \|K\|)^copies` plus the average retry-disagreement term of the time, each retry disagreement exhibits a collision among the chain inputs of two accepted runs for the same committed input, and those inputs are canonical below `S_max · N`. |
+| `WholeRunMemoryRound` | `wholeRunMemoryRound` | choice, Quot.sound, propext |  | `3f0acd18b83309e3` | DR-037's whole-run memory round with independent copies under state restoration: on a valid plan whose words are below `q`, over `copies` copies of a finite domain `K` of characteristic `q`, a prover that asks for at most `Q` challenges names a run view and a challenge at which it closes with at most `S_max · N` steps while its multisets are not balanced with probability at most `Q (m_run / \|K\|)^copies`. |
+| `WholeRunMemorySound` | `wholeRunMemorySound` | choice, Quot.sound, propext |  | `6ea8dd78f7440bc6` | Deterministic soundness of DR-037's whole-run memory check: on a valid plan, a run that the check accepts is one execution of the program from its images to the statement's final state, timestamp and memory root, or two of the run's own chain inputs collide, or the run's one challenge passes its product test while its multisets are not balanced. |
+
+## `tests.Exec.ExecMemoryRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1LaneRunComplete` | `v1LaneRunComplete` | choice, Quot.sound, propext |  | `d7b94b0ba95a27d0` | Completeness of DR-037's memory run with the cells Rust attaches: at `2^19`, for every `ℓz`, seed and spans of the step lane and the close lane, valid plan whose geometry fits the field, application, and cells that read the view and hold with some own columns wherever the application's rows hold on a view with well-formed slots, a reference execution of `K · n` steps, `1` to `S_max · N` of them, has `K` witnesses that the step lane of the joined cells accepts in turn from the run state digest of the initial state and the start carry, and a witness that the close lane accepts on the last state. |
+| `V1LaneRunMemory` | `v1LaneRunMemory` | choice, Quot.sound, propext | A1 | `961d56b9b43bcfc3` | DR-037's memory run on v1's IVC on the lane cube: at `2^19`, for every `ℓz`, seed and step block that fits on its spans, every valid plan whose geometry fits the field, application, close lane on spans that the close block's cells fit, and step relation that refines the whole-run step of the plan with `n ≥ 1` calls a witness from carries in an invariant that the start carry meets, with room for `S_max · N` calls, `V1LaneRunMemoryOn` holds. |
+| `V1LaneRunMemoryBlock` | `v1LaneRunMemoryBlock` | choice, Quot.sound, propext | A1 | `47849899b984c597` | DR-037's memory run with the whole-run block's own cells of `n ≥ 1` steps: at `2^19`, for every `ℓz`, seed, valid plan whose geometry fits the field, application, spans on which the whole-run block fits and spans on which the close block fits, Rust's assembly of `F'` alone, the package widened, with the block's cells and with the close block's cells is the CCS of v1's IVC with the block they define, and `V1LaneRunMemoryOn` holds for the two lanes with the application's model and `n` Nebula steps an IVC step. |
+| `V1LaneRunMemoryJoined` | `v1LaneRunMemoryJoined` | choice, Quot.sound, propext | A1 | `c49a3fdabdca8770` | DR-037's memory run with the cells Rust attaches: at `2^19`, for every `ℓz`, seed, valid plan whose geometry fits the field, application, `n ≥ 1`, cells that read the view, whose joined cells (`RunBlock.joinCells`) meet Rust's assembler's invariants, spans on which the joined block fits, and spans on which the close block fits, Rust's assembly of `F'` alone, the package widened, with the joined cells and with the close block's cells is the CCS of v1's IVC with the block they define, and `V1LaneRunMemoryOn` holds for the two lanes with the joined model and `n` Nebula steps an IVC step. |
+
+## `tests.Exec.ExecMemoryRunComplete`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RunBlockComplete` | `runBlockComplete` | choice, Quot.sound, propext |  | `bdd99857de58ceb1` | DR-037's whole-run block of `n ≥ 1` steps at v1, complete: block words of the relation's length whose steps are valid in turn, step `0` on `z_i`, are the words of a block witness whose rows hold, with `z_{i+1}` the last step's step function's value; and for any geometry that fits the field, `n` calls that `WholeRun.invoke` accepts in turn from carries whose index is below `q`, each with one application step on its ports to the next state, have a block witness whose rows hold from the state digest of the first state and carry, whose next state is the state digest of the last, and which reads as the `n` calls. |
+| `RunBlocksComplete` | `runBlocksComplete` | choice, Quot.sound, propext |  | `56946540cbc89f1c` | DR-037's whole-run block at v1, complete over a run, the converse of `WholeRunLink`: on a valid plan whose geometry fits the field, a reference execution of `K · n` steps, `1` to `S_max · N` of them, as `WholeRun.completeness` takes it, has `K` witnesses of the block of `n ≥ 1` steps that it accepts in turn (`BlockHistorySearch.Path`) from the state digest of the initial state and the start carry to that of the final state and a carry `c`; the open on their first call's proposal and their steps (`WholeRun.finalCarry`) end at `c`, the check accepts their run for the honest statement with a scan, and the run has the execution's ports. |
+| `RunRelationComplete` | `runRelationComplete` | choice, Quot.sound, propext |  | `24841c5d9a1e43da` | Completeness of DR-037's whole-run step relation at v1: for any geometry that fits the field, a call that `WholeRun.invoke` accepts from a carry whose index is below `q`, with one application step on its ports, has witness words that satisfy the relation on the state digest of the state and the carry, the step function gives the state digest of the next state and the output carry, and the words read as the call. |
+
+## `tests.Exec.ExecMemorySpans`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `CloseBlockSmallFits` | `closeBlockSmallFits` | choice, Quot.sound, propext |  | `860c765caaa54256` | DR-037's close block on Starstream's Small geometry, with the free application of 47 state words, takes 229,660 of v1's `2^19` ring elements on its spans with `F'`'s, and fits v1 from `2^21` columns. |
+| `CloseBlockSpans` | `closeBlockSpans` | choice, Quot.sound, propext |  | `b35d66d3c0adf5c8` | DR-037's close block has one span an own column, `bitWords` of them `lane`s: every word of both scans' slots, each a bit in every valid witness. |
+| `RunBlockSmallFits` | `runBlockSmallFits` | choice, Quot.sound, propext |  | `5f470d6cc0cfc77d` | DR-037's whole-run block of one step on Starstream's Small geometry, with the free application of 47 state words, takes 144,464 of v1's `2^19` ring elements on its spans with `F'`'s and fits v1 from `2^20` columns; joined to a copy of cells it fits v1 while the cells take at most 32,848,572 rows, `2^{ℓz} − 681,077` own columns, one span each, and 24,308,756 lanes. |
+| `RunBlockSpans` | `runBlockSpans` | choice, Quot.sound, propext |  | `eb766313939d7258` | DR-037's whole-run block of `n` steps has one span an own column, `n · bitWords` of them `lane`s: each step's operation slots' words and timestamp bits, each a bit in every valid witness. |
+| `V1LaneRunSpans` | `v1LaneRunSpans` | choice, Quot.sound, propext |  | `25f230038e929f22` | The fit at v1 of DR-037's whole-run block of `n` steps on its spans, and of the block joined to `n` copies of an application's cells on its spans and then the cells': the rows within `F'`'s room of 33,460,570, the own columns after `F'`'s 97,635 within `2^{ℓz}`, one span each, and the lanes of the `lane` spans, one each, and of the `field` spans, 41 each, within `F'`'s room of 29,551,438. |
 
 ## `tests.Exec.ExecMerged`
 
@@ -429,6 +504,14 @@ These theorems state their result directly. The target counts above exclude them
 | `SharedKeyRead` | `sharedKeyRead` | choice, Quot.sound, propext |  | `a229d247e0443a44` | The shared row-major cache and its complete-batch fallback read the seed-derived key. |
 | `V1ChallengesC` | `v1ChallengesC` | choice, Quot.sound, propext |  | `61da6d78cc7ab003` | DR-022 at v1: `RqC (2^64 − 59) 64` has a norm model with the executable `ℓ∞` norm and a strong sampling set with `T = 128` and `5^64` elements, whose members are exactly the elements that pass `isChallenge`, those with every centred coefficient in `[−2, 2]`. |
 | `VectorParams` | `vectorParams` | propext |  | `def22fbbaea4b5b9` | The emitter's constants are v1's `q = 2^64 − 59` and `N = 64`. |
+
+## `tests.Exec.ExecRunCreate`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LinkedRunCreateRealSound` | `linkedRunCreateRealSound` | choice, Quot.sound, propext | Akita | `7fe3ea9755c4bebf` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted linked create of three checked whole-run claims and two midpoints on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
+| `LinkedRunCreateWireSound` | `linkedRunCreateWireSound` | choice, Quot.sound, propext | Akita | `5d93564767480999` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from accepted bytes of the linked create, whose verifier inputs are the create's, on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
+| `WholeRunCreateRealSound` | `wholeRunCreateRealSound` | choice, Quot.sound, propext | Akita | `d81f72cdca56e60d` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted create of three checked whole-run claims on six lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
 
 ## `tests.Meta.NonVacuity`
 

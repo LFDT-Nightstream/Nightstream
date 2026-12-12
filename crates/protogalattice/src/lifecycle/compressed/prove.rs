@@ -100,11 +100,10 @@ fn compress_final(
         groups.push((runs.len() - remaining.len(), group));
         remaining = rest;
     }
-    let shared_create_batch =
-        runs.len() == 3 && runs.iter().all(|(_, run)| runs[0].1.fresh_context().0.key().shares_prepared_columns(run.fresh_context().0.key()));
-    let linked_create_batch = groups.len() == 2 && groups[0].1.len() == 4 && groups[1].1.len() == 1;
+    let prefix_batch = (2..=crate::support::backend::MAX_COMMIT_BATCH).contains(&runs.len())
+        && runs[..runs.len() - 1].iter().all(|(_, run)| runs[0].1.fresh_context().0.key().shares_prepared_columns(run.fresh_context().0.key()));
     if std::env::var_os("PGL_OVERLAP_W").is_some()
-        && (shared_create_batch || linked_create_batch)
+        && prefix_batch
         && runs.iter().all(|(_, run)| run.steps() == 1 && run.fresh_context().1.reference_cpu().is_some())
     {
         let mut jobs = Vec::with_capacity(runs.len());
@@ -240,7 +239,7 @@ fn compress_final(
             .map(|(((ivc, run), part), state)| Run::new(ivc, run.steps(), &part.running, part.fresh.as_ref().expect("prepared fresh commitment").elements(), state))
             .collect::<Result<Vec<_>, _>>()?;
         let witnesses = instances.into_iter().map(|instance| RunWitness { instance, running: None }).collect();
-        phases.end("all five Ajtai commitments and W ready");
+        phases.end("every Ajtai commitment and W ready");
         let argument = committed.prove_prepared(&statements, witnesses, early_rows)?;
         return Ok(CompressedFinalProof { runs: parts, argument });
     }

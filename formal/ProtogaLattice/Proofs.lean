@@ -51,6 +51,7 @@ import ProtogaLattice.Proofs.Compression.Algebra.Point
 import ProtogaLattice.Proofs.Compression.Files.Budget
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactCompression
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisteredRows
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RunFrame
 import ProtogaLattice.Proofs.Compression.Heterogeneous.RunCreate

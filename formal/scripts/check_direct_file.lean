@@ -1,0 +1,66 @@
+import ProtogaLattice.Implementation.Compression.Files.DirectReplay
+import Lean.Data.Json
+
+/-!
+# Compare an automatic Starstream create's kind-17 file and replay with Rust
+
+The arguments are the extracted joint proof, the public transcript capture
+(counts, runs, key, witness_vars, session) and the three trusted endpoint pairs.
+This checks parsing, reconstruction of public inputs and the squeeze sequence.
+It does not check the terminal matrix equations or the Akita opening.
+-/
+
+open ProtogaLattice ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane
+  CompressedArgument CompressedTranscript DirectFile
+
+def asState (xs : Array ℕ) : CompressedPrefix.State :=
+  fun i => Fin.ofNat Params.v1Modulus xs[i.val]!
+
+def main (args : List String) : IO Unit := do
+  let [path,capture,endpoints] := args |
+    throw (IO.userError "expected joint.bin statement.json endpoints.json")
+  let bs := (← IO.FS.readBinFile path).data.toList
+  let json ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile capture))
+  let runs ← IO.ofExcept (json.getObjValAs? (Array (Array ℕ)) "runs")
+  let inputs : Array (Array (Array ℕ)) ← IO.ofExcept
+    (Lean.Json.parse (← IO.FS.readFile endpoints) >>= Lean.fromJson?)
+  let counts ← IO.ofExcept (json.getObjValAs? (List ℕ) "counts")
+  let witness ← IO.ofExcept (json.getObjValAs? ℕ "witness_vars")
+  let session ← IO.ofExcept (json.getObjValAs? (List ℕ) "session")
+  let keyBytes := (← IO.FS.readBinFile "../crates/protogalattice/artifacts/key30.vk").data.toList
+  let rustKey ← IO.ofExcept (json.getObjValAs? (List ℕ) "key")
+  unless keyBytes.map UInt8.toNat == rustKey do throw (IO.userError "wrong verification key")
+  let some key := Key.read keyBytes | throw (IO.userError "malformed key")
+  unless live.counts 3 == counts && witness == live.witnessVars &&
+      runs.size == 3 && runs.all (fun r => r.size == 15 && r.all (· < Params.v1Modulus)) &&
+      inputs.size == 3 && inputs.all (fun pair => pair.size == 2 &&
+        pair.all (fun words => words.size == 4 && words.all (· < Params.v1Modulus))) do
+    throw (IO.userError "wrong counts, runs or endpoint dimensions")
+  let pp := fun i : Fin 3 => asState runs[i.val]!
+  let st := fun i : Fin 3 => (⟨1,asState (inputs[i.val]!)[0]!,asState (inputs[i.val]!)[1]!⟩ :
+    CompressedPrefix.Statement)
+  let parse := read live valid22 st
+  let some f := parse bs | throw (IO.userError "rejected direct file")
+  for i in List.finRange 3 do
+    unless (runWords (pp i) (st i) (f.input i)).map Fin.val == runs[i.val]!.toList do
+      throw (IO.userError s!"statement mismatch in lane {i}")
+  let some draws := replay key pp st f | throw (IO.userError "replay failed")
+  unless draws.session.map UInt8.toNat == session do throw (IO.userError "opening session mismatch")
+  let prefixBytes := header.length + 3*4*8
+  let cmOffset := prefixBytes + (live.rounds.sum*7 + 3*5)*16
+  let countOffset := cmOffset + 8 + live.commitmentBytes
+  for altered in [bs.set 3 15, bs.set 4 2, bs.take header.length ++
+      List.replicate 8 255 ++ bs.drop (header.length+8), bs.set cmOffset 0, bs.set (cmOffset+8) 0, bs.set countOffset 0,
+      bs.dropLast, bs ++ [0]] do
+    if (parse altered).isSome then throw (IO.userError "accepted malformed direct proof")
+  let long := fun i => { st i with steps := if i == 2 then 2 else 1 }
+  if (read live valid22 long bs).isSome then throw (IO.userError "accepted a second fold")
+  for index in [header.length,prefixBytes,countOffset+8] do
+    let some changed := parse (bs.modify index (· ^^^ 1)) |
+      throw (IO.userError "mutation unexpectedly failed parsing")
+    if (replay key pp st changed).any (fun d => d.session == draws.session) then
+      throw (IO.userError "mutation preserved the opening session")
+  let different := fun i => { st i with zn := fun j => (st i).zn j + 1 }
+  if (replay key pp different f).any (fun d => d.session == draws.session) then
+    throw (IO.userError "changed endpoints preserved the session")
+  IO.println s!"Checked {bs.length} bytes, three statements, {live.rounds.sum} fresh and {witness} main rounds, Rust opening session and thirteen mutations."

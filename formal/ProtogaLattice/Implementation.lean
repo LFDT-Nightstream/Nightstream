@@ -31,6 +31,8 @@ import ProtogaLattice.Implementation.Compression.Akita.Terminal.Transcript.Suffi
 import ProtogaLattice.Implementation.Compression.Akita.Transcript.GrindingSchedule
 import ProtogaLattice.Implementation.Compression.Algebra.Key
 import ProtogaLattice.Implementation.Compression.Argument.Codec
+import ProtogaLattice.Implementation.Compression.Files.Direct
+import ProtogaLattice.Implementation.Compression.Files.DirectReplay
 import ProtogaLattice.Implementation.Compression.Game.CheckpointOpening
 import ProtogaLattice.Implementation.Compression.Piecewise.Metadata
 import ProtogaLattice.Implementation.Compression.Transcript.Draws

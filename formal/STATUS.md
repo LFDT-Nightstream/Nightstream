@@ -16,13 +16,13 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 471 targets in 60 test modules.
-- 453 depend on: choice, Quot.sound, propext.
+- 475 targets in 63 test modules.
+- 457 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
-- 4 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
+- 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
-- 12 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
+- 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
 Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
 
@@ -56,6 +56,9 @@ Statement fingerprints and axioms for the open proposition definitions.
 
 These targets have no test theorem closing them without additional premises.
 
+- `ExecJointLive.Base.Passing` (tests.Exec.ExecJointLive)
+- `ExecJointLive.Base.accepts` (tests.Exec.ExecJointLive)
+- `ExecJointLive.acceptedFalseClaim` (tests.Exec.ExecJointLive)
 - `ExecMemoryRun.V1LaneRunMemoryOn` (tests.Exec.ExecMemoryRun)
 - `AuditNegative.openAxiomClaim` (tests.Meta.AuditNegative)
 - `AuditNegative.openClaim` (tests.Meta.AuditNegative)
@@ -187,6 +190,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `CircuitBridge` | `circuitBridge` | choice, Quot.sound, propext |  | `b2f97d8525dfbfdd` | The compiled CCS of a program's rows has the terms `a · b − c + s⁷`. |
 | `Poseidon2Circuit` | `poseidon2Circuit` | choice, Quot.sound, propext |  | `ef22c00ad2fec94c` | Poseidon2's permutation as a program on input forms, with `α = 7` and a width divisible by `4`: its rows imply that its output forms evaluate to `permute` of the inputs; for inputs that depend only on the columns below its start, the prover's assignment changes only its own columns and makes every row hold; and it allocates one column per S-box. |
 
+## `tests.Exec.ExecDirectFile`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1JointDirectFile` | `v1JointDirectFile` | choice, Quot.sound, propext |  | `5d223407aa77fa3c` | DR-038. |
+
 ## `tests.Exec.ExecDirectFresh`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -268,6 +277,19 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V1JointBlockRealizes` | `v1JointBlockRealizes` | choice, Quot.sound, propext |  | `8102b3433f7fd8ad` | When geometry is bounded and records fit the field, every joint step has a witness of the compiled v1 block with the same ports and endpoint digests. |
 | `V1JointBlockRefines` | `v1JointBlockRefines` | choice, Quot.sound, propext |  | `485ae0ef2da0dfbd` | For bounded geometry, the v1 block built from a program's rows opens its input, checks the program and exact memory on the same ports, and commits the output. |
 | `V1JointBlockSound` | `v1JointBlockSound` | choice, Quot.sound, propext |  | `84217722de2cb2e7` | For bounded geometry and injective packing, a valid witness run of the compiled v1 block from a trusted root yields sequential execution or a collision at a run boundary. |
+
+## `tests.Exec.ExecJointDirect`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1JointDirectCheckpoint` | `v1JointDirectCheckpoint` | choice, Quot.sound, propext | Akita checkpoint | `da4fa785210a1240` | DR-034 and DR-038. |
+| `V1JointDirectExecution` | `v1JointDirectExecution` | choice, Quot.sound, propext |  | `9996f7b6ad855eb4` | DR-038. |
+
+## `tests.Exec.ExecJointLive`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `f359c533be4b69aa` | DR-038. |
 
 ## `tests.Exec.ExecJointMemory`
 

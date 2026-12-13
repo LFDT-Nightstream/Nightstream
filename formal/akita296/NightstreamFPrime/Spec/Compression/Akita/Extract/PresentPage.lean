@@ -517,11 +517,11 @@ theorem Tier.exists_block (reads : T.read = Page.read) (wire₀ : Page Data E sl
   obtain ⟨later, listed⟩ : ∃ later : List ((Option Coord → Slot) × Page Data E slots width cap),
       later = List.ofFn fun i : Fin T.costs.length =>
         (withWork (work i) (moves.getD i blank).1,
-          ⟨data (i + 1), (moves.getD i blank).2, nonce (i + 1)⟩) := ⟨_, rfl⟩
+          ⟨data (i + 1), (moves.getD i blank).2, nonce (i + 1), fun _ => none⟩) := ⟨_, rfl⟩
   have sized : later.length = T.costs.length := by rw [listed, List.length_ofFn]
   have entry : ∀ i (inside : i < later.length), later[i] =
       (withWork (work i) (moves.getD i blank).1,
-        ⟨data (i + 1), (moves.getD i blank).2, nonce (i + 1)⟩) := by
+        ⟨data (i + 1), (moves.getD i blank).2, nonce (i + 1), fun _ => none⟩) := by
     intro i inside
     subst listed
     rw [List.getElem_ofFn]
@@ -535,7 +535,7 @@ theorem Tier.exists_block (reads : T.read = Page.read) (wire₀ : Page Data E sl
       fun move => (move.1, move.2.cells)) := by
     rw [mapped]
     exact prefix_ofFn_getD short blank
-  let page₀ : Page Data E slots width cap := ⟨data 0, first, nonce 0⟩
+  let page₀ : Page Data E slots width cap := ⟨data 0, first, nonce 0, fun _ => none⟩
   have size : ((fold, page₀) :: later).length = T.costs.length + 1 := by
     rw [List.length_cons, sized]
   have worked : ∀ i (inside : i + 1 < ((fold, page₀) :: later).length),

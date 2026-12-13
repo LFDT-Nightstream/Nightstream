@@ -52,7 +52,7 @@ variable (x : Input cfg)
 def initialPages (u : PrefixLaw.Y) : Submission Id where
   raw := x.raw
   pages k := ⟨((x.entry, x.body.payload), CanonicalData.initial (blank K)),
-    cellsOf (x.early (PrefixLaw.decode u)) k, 0⟩
+    cellsOf (x.early (PrefixLaw.decode u)) k, 0, fun _ => none⟩
 
 theorem initial_eq (u : PrefixLaw.Y) (d : Draws) (y : Coupling.Y) (j : ℕ) (le : j < 75)
     (same : ∀ k : Fin 75, k.val < j → u k = PrefixLaw.expected d k) :
@@ -64,11 +64,12 @@ theorem initial_eq (u : PrefixLaw.Y) (d : Draws) (y : Coupling.Y) (j : ℕ) (le 
   have parts := Canonical.slices (E := K) (x.early d) pub x.proof ms
   have clear : CanonicalData.nonce32 pub x.proof ms j = 0 :=
     ite_eq_right (start_lt le)
-  change (⟨_, _, _⟩ : Starstream.Message Id) =
+  change (⟨_, _, _, _⟩ : Starstream.Message Id) =
     (⟨((x.entry, x.body.payload), _), Canonical.cells K (x.early d) pub x.proof ms j,
-      CanonicalData.nonce32 pub x.proof ms j⟩ : Starstream.Message Id)
+      CanonicalData.nonce32 pub x.proof ms j,
+        Transaction.Wire.Native.Responses.atPage pub x.proof ms j⟩ : Starstream.Message Id)
   rw [parts.prefixCells j le.le, clear]
-  simp only [CanonicalData.fromLog, ite_eq_left le]
+  simp only [CanonicalData.fromLog, Transaction.Wire.Native.Responses.atPage, ite_eq_left le]
   rw [early, early, cells]
 
 def firstKey (i : Fin 75) (u : PrefixLaw.Y) := request (x.initialPages u) i.val

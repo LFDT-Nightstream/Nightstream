@@ -219,9 +219,25 @@ The Rust kind-17 decoder continues to expect the original proof alone.
 instantiates the setup and its registered payload. The probability theorem
 uses independent random tables. A physical cost bound must include the
 cost of simulating these tables, including the auxiliary tape used in
-[the coupling](formal/akita296/W24OracleProgram.lean). Relating the deployed
-transcript, its fixed hash functions and its challenge addresses to this
-experiment remains open.
+[the coupling](formal/akita296/W24OracleProgram.lean) and the concrete replay
+used to build the challenge addresses. A transfer of the probability bound
+to the deployed hash functions remains open.
+
+For a byte submission the [challenge key](formal/akita296/W24OpeningJob.lean)
+includes the page prefix. Each of its 493 Akita stages also carries up to
+three [inputs to the native duplex](formal/akita296/W24DuplexRequests.lean).
+An auxiliary replay with SHA3-256 and the concrete sponge computes these
+inputs from the proof and public data before the ideal query. Each input
+records the 25 Keccak lanes and the cursor before a squeeze. The
+[timeline](formal/akita296/W24TimelineRecording.lean) assigns the work
+squeeze and one or two draws to that stage. No extra bytes cross the wire.
+
+The numerical theorem samples independent values at distinct keys **including
+these inputs**. Removing them or using only a finite sponge state can identify
+keys that this model separates. The fixed verifier instead computes its
+replies deterministically. Its [agreement proof](formal/akita296/W24DuplexJob.lean)
+covers shared queries across all submissions under one registration. It
+gives no randomness or indistinguishability guarantee.
 
 [AkitaSmall.linked_packet_ten](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean)
 extends the two-oracle argument to the [five-piece kind-17 verifier](formal/akita296/W24LinkedVerifier.lean).
@@ -424,9 +440,11 @@ includes the two Fresh terminal equations, weighted scalar equation
 and concrete Akita opening. For every submission,
 [`Native.falseCreate_iff`](formal/akita296/W24CreatePlayback.lean)
 identifies this false-create event with the short verifier's event
-on recorded replies and SHA3-256. The replay table is constructed
-**after** reading the submission. It cannot replace the random tables
-in the numerical theorem. Fixed-function security remains open.
+under one fixed challenge function for the registration and SHA3-256.
+[The header proof](formal/akita296/W24CreateHeaderNative.lean) uses classical
+choice to extend consistent replies on reachable prefixes to a total
+function. This proves existence. The executable checker runs the native
+transcript directly. The numerical theorem still samples random tables.
 
 ### Joint MSIS bound
 
@@ -533,9 +551,12 @@ theorem does not certify the physical cost represented by each price.
 replays the native opening and [three matrix equations](formal/akita296/W24MediumMatrixRows.lean)
 on the 82,942-byte submission. It rejects a change to either midpoint
 even with the original joint proof intact. [Native.falseCreate_iff](formal/akita296/W24MediumRecord.lean)
-reproduces the verification event with replies recorded from that
-submission. Those replies depend on the proof. The ideal probability
-bound does not transfer to fixed Poseidon2 and SHA3-256 by this identity.
+reproduces the verification event under one fixed function of the query
+and registration, with SHA3-256 for terminal digests. The
+[Medium header proof](formal/akita296/W24MediumHeaderNative.lean)
+establishes consistency across submissions and uses classical choice on
+the reachable prefixes. This identity leaves the probability transfer to
+the fixed primitives open.
 
 ### Registered W24 histories
 

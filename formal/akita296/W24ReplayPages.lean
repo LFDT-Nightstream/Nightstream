@@ -1,4 +1,5 @@
 import W24OracleVerifier
+import W24DuplexRequests
 import W24CanonicalFields
 import W24CellDecode
 
@@ -63,7 +64,8 @@ def assemble (pub : Public) (ms : Array Replay.Message) (log : Log) (z : Array �
   raw := x.raw
   pages k :=
     ⟨((x.entry, x.body.payload), CanonicalData.fromLog pub x.proof ms log z (x.row d) k),
-      Canonical.cells K (x.early d) pub x.proof ms k, CanonicalData.nonce32 pub x.proof ms k⟩
+      Canonical.cells K (x.early d) pub x.proof ms k, CanonicalData.nonce32 pub x.proof ms k,
+        Transaction.Wire.Native.Responses.atPage pub x.proof ms k⟩
 
 def completeLog (pub : Public) (proof : ByteArray) :=
   completion pub (before pub proof (messages pub proof)) (fullSetup pub)

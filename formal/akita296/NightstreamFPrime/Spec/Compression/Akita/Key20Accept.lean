@@ -378,7 +378,7 @@ theorem accepts {total : ℕ} (inside : Tier.finish fifth < total)
     (Page.carries Note.response fun target => ⟨{ base with response := target }, rfl⟩)
     rfl inside (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) table decodes decodes₁ decodes₂ decodes₃
     decodes₄ decodes₅ decodesL worked
-    (onPath_nil accept table (⟨base, fun _ => (fun _ => 0, 0), 0⟩ : Wire E)) rfl
+    (onPath_nil accept table (⟨base, fun _ => (fun _ => 0, 0), 0, fun _ => none⟩ : Wire E)) rfl
     (tables := tables) live (by rw [based]; rfl)
     (fun g => (congrArg List.length (congrFun placed g)).trans (lengths g))
     (by

@@ -1,96 +1,58 @@
 import W24MediumNativeChecks
-import W24CreatePlayback
+import W24DuplexJob
+import W24MediumHeaderNative
 
 set_option autoImplicit false
-set_option maxRecDepth 4096
-set_option maxHeartbeats 420000
+set_option maxRecDepth 16384
+set_option maxHeartbeats 850000
 
 namespace ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native
 
 open NightstreamFPrime.Spec.Compression.Akita.Replay
 open Factored.Small.Ideal
-open Pieces.V2.Linked (Draws)
-open Pieces.V2.Linked.Verifier (Oracle first second header suffix ReadsBytes)
+open Pieces.V2.Linked.Verifier (Oracle suffix ReadsBytes)
 open W24Link
 attribute [local instance] Exec.Circuit.fact_nonSquare_v1
+attribute [local irreducible] Header.oracle
 
 noncomputable section
 
-namespace Recorded
-
-variable {Id : Type} {cfg : Pieces.V2.Linked.Verifier.Protocol Id}
-variable (x : Pieces.V2.Linked.Verifier.Packet cfg) (d : Draws) (y : Coupling.Y)
-
-def oracle : Oracle Id := fun point =>
-  let i : Fin 75 := Fin.ofNat 75 point.base.rest.length
-  (Pieces.V2.Linked.Law.representative i (Pieces.V2.Linked.Law.expected d i), y)
-
-private theorem header_length (i : Fin 75) (u : Pieces.V2.Linked.Law.Y) :
-    (header x i u).base.rest.length = i.val := by
-  simp only [header, Short.masked, Short.mapKey_length]
-  exact rank _ (by omega)
-
-theorem fields : (first x).run (oracle d y) = Pieces.V2.Linked.Law.expected d := by
-  funext i
-  obtain ⟨u, _, read⟩ := Adaptive.Run.gather_reads (header x)
-    (fun i _ (v : Paired.Block) => Pieces.V2.Linked.Law.read i v.1) (fun _ _ => (0, 0))
-    (oracle d y) i
-  refine read.trans ?_
-  have index : Fin.ofNat 75 (header x i u).base.rest.length = i := by
-    rw [header_length]
-    exact Fin.ext (Nat.mod_eq_of_lt i.isLt)
-  simp only [oracle]
-  rw [index, Pieces.V2.Linked.Law.read_representative]
-
-theorem opening : (second x d).run (oracle d y) = y := by
-  funext i
-  obtain ⟨_, _, read⟩ := Adaptive.Run.gather_reads (suffix x d)
-    (fun i _ (v : Paired.Block) => v.2 i) (fun _ => Classical.arbitrary _) (oracle d y) i
-  exact read
-
-end Recorded
-
 variable {l : Ledger} (r : Registration l) (raw : ByteArray)
 
-/-- The replies depend on one decoded submission. They carry no independence or uniformity guarantee. -/
-def playback (schedule : Schedule) (l : Ledger) (raw : ByteArray) : Oracle (Entry l) :=
-  ((readOpening l raw).map fun o =>
-    Recorded.oracle o.challenges (Wire.Native.Responses.tape (publicInput schedule o.packet.entry o.body)
-      o.body.akita.payload)).getD (Classical.arbitrary _)
+def fixedOracle : Oracle (Entry l) :=
+  fun p => (Header.oracle r p, Wire.Native.Responses.response p)
 
-theorem playback_agrees (o : Opening l) (read : readOpening l raw = some o) :
-    o.Agrees r (playback r.schedule l raw) := by
-  let pub := publicInput r.schedule o.packet.entry o.body
-  let y := Wire.Native.Responses.tape pub o.body.akita.payload
-  have fs : playback r.schedule l raw = Recorded.oracle o.challenges y := by
-    unfold playback
-    rw [read]
-    rfl
-  simp only [Opening.Agrees, fs, Recorded.fields, Pieces.V2.Linked.Law.decode_expected,
-    Recorded.opening, true_and]
-  have same : ((o.typed r).job o.challenges).publicFor Keccak.sha3_256 y =
-      pub.withSponge (Timeline.sponge y) := by
-    unfold pub
-    rw [public_eq r o.packet.entry o.body y]
-    simp only [Opening.typed, Opening.challenges, Short.Job.publicFor, Public.withSponge]
-  rw [same]
-  exact Wire.Native.Responses.tape_agrees pub o.body.akita.payload
-    (zMax := r.schedule.zMax) (rice := r.schedule.rice) rfl
+private theorem suffix_agrees {Id : Type} {cfg : Pieces.V2.Linked.Verifier.Protocol Id}
+    (x : Pieces.V2.Linked.Verifier.Packet cfg) (d : Pieces.V2.Linked.Draws)
+    (fs : Oracle Id) (oracle : ∀ p, (fs p).2 = Wire.Native.Responses.response p) :
+    Wire.Native.Responses.Agree ((x.job d).publicFor Keccak.sha3_256
+      ((Pieces.V2.Linked.Verifier.second x d).run fs)) (x.job d).proof := by
+  apply Wire.Native.Responses.agrees (x.job d) Keccak.sha3_256
+  intro i
+  obtain ⟨u, _, value⟩ := Adaptive.Run.gather_reads (suffix x d)
+    (fun j _ (v : Paired.Block) => v.2 j) (fun _ => Classical.arbitrary _) fs i
+  exact ⟨u, value.trans (congrFun (oracle _) i)⟩
 
-theorem accepts_iff_recorded :
+theorem fixedOracle_agrees (o : Opening l) (read : readOpening l raw = some o) :
+    o.Agrees r (fixedOracle r) := by
+  have base := Header.fields r read (fixedOracle r) (fun _ => rfl)
+  simp only [Opening.Agrees, base, Pieces.V2.Linked.Law.decode_expected, true_and]
+  exact suffix_agrees (o.typed r) o.challenges (fixedOracle r) (fun _ => rfl)
+
+theorem accepts_iff_fixed :
     Accepts r raw ↔ ∃ p, checked l raw = some p ∧
-      ReadsBytes (bindSession r).protocol p (playback r.schedule l raw)
+      ReadsBytes (bindSession r).protocol p (fixedOracle r)
         (fun x => Short.tag (Keccak.sha3_256 x)) :=
-  accepts_iff_reads r raw _ (playback_agrees r raw)
+  accepts_iff_reads r raw _ (fixedOracle_agrees r raw)
 
 def FalseCreate : Prop :=
   Accepts r raw ∧ ∃ p : Raw.Packet (Entry l), checked l raw = some p ∧
     ¬ ExecutesCreate l.tx (endpoints l ⟨p.entry.claims, p.bytes⟩) (LinkedRuns (r.statement p.entry))
 
 theorem falseCreate_iff :
-    FalseCreate r raw ↔ Medium.Forgery (bindSession r) raw (playback r.schedule l raw)
+    FalseCreate r raw ↔ Medium.Forgery (bindSession r) raw (fixedOracle r)
       (fun x => Short.tag (Keccak.sha3_256 x)) := by
-  rw [FalseCreate, accepts_iff_recorded]
+  rw [FalseCreate, accepts_iff_fixed]
   constructor
   · rintro ⟨⟨p, hp, valid⟩, q, hq, bad⟩
     have eq := Option.some.inj (hq.symm.trans hp)
@@ -107,6 +69,6 @@ theorem falseCreate_iff :
 end
 end ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native
 
-#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.playback_agrees
-#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.accepts_iff_recorded
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.fixedOracle_agrees
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.accepts_iff_fixed
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.falseCreate_iff

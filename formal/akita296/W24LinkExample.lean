@@ -72,7 +72,7 @@ theorem suffixPath (s : Supply) (w : Table) (row : Row E 3 7 7 7)
     ∃ q, suffix E s q ∧ handle (q.wire 75) = (fun g => (commit (keys s g) w).1) ∧
       (opening (q.wire 75)).row₀.coords = row.coords := by
   let exactRow := {row with value := mle row.coords (lifted E w)}
-  let x : Message E := ⟨(fun g => (commit (keys s g) w).1, dataAt s w exactRow), fun _ => (0, 0), 0⟩
+  let x : Message E := ⟨(fun g => (commit (keys s g) w).1, dataAt s w exactRow), fun _ => (0, 0), 0, fun _ => none⟩
   let p : Path E (Message E) := ⟨x, List.replicate 75 ((legalReply E).choose, x),
     by rw [List.length_replicate]; decide⟩
   have first : p.wire 75 = x := by

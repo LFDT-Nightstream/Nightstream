@@ -52,13 +52,24 @@ instance Trace.finite (count bytes : ℕ) : Finite (Trace count bytes) :=
 /-- The trace with no string. -/
 def Trace.empty (count bytes : ℕ) : Trace count bytes := ⟨[], Nat.zero_le count⟩
 
-/-- A wire message: a value of the other data of the proof, one cell for each of `slots`
-messages of the checks after one draw, and the nonce of the response search of a fold as a
-number of 32 bits (`FoldResponse` of the Akita code). -/
+/-- Input to Keccak squeezing in Replay.Duplex.squeezed, before reading any output bytes. -/
+structure SqueezeInput where
+  lanes : Fin 25 → Fin (2 ^ 64)
+  cursor : Fin 137
+
+instance : Finite SqueezeInput :=
+  Finite.of_injective (fun s => (s.lanes, s.cursor)) (by intro a b h; cases a; cases b; simp_all)
+
+/-- W24Link.Timeline.Valid permits the work squeeze and at most two draws per stage. -/
+abbrev SqueezeInputs := Fin 3 → Option SqueezeInput
+
+/-- The reader uses the cells and response nonce. The oracle address also binds the
+public inputs to the native duplex for this stage. These labels add no proof bytes. -/
 structure Page (Data E : Type) (slots width cap : ℕ) where
   data : Data
   cells : Fin slots → Cell E width cap
   nonce : Fin (2 ^ 32)
+  requests : SqueezeInputs
 
 /-- The reader of the messages of the checks: message `index` after a draw is the message of the
 cell `index`. -/
@@ -110,7 +121,7 @@ theorem Page.carries [Zero E] {Part : Type} (view : Data → Part)
   obtain ⟨data, rfl⟩ := onto part
   refine ⟨⟨data, fun index => if inside : (index : ℕ) < sent.length then
     (each sent[index] (List.getElem_mem inside) sent[index].inhabited).choose
-    else (fun _ => 0, 0), 0⟩, rfl, (by decide : 0 < responseTries), fun index inside => ?_⟩
+    else (fun _ => 0, 0), 0, fun _ => none⟩, rfl, (by decide : 0 < responseTries), fun index inside => ?_⟩
   have chosen := (each sent[index] (List.getElem_mem inside) sent[index].inhabited).choose_spec
   refine (dite_eq_left (inside.trans_le short)).trans (Eq.trans ?_ chosen)
   exact congrArg (@Cell.message E width cap sent[index].M sent[index].inhabited)
@@ -118,7 +129,7 @@ theorem Page.carries [Zero E] {Part : Type} (view : Data → Part)
 
 instance Page.finite [Finite Data] [Finite E] : Finite (Page Data E slots width cap) :=
   Finite.of_injective (fun page : Page Data E slots width cap =>
-    (page.data, page.cells, page.nonce)) fun left right same => by
+    (page.data, page.cells, page.nonce, page.requests)) fun left right same => by
       cases left
       cases right
       simp_all

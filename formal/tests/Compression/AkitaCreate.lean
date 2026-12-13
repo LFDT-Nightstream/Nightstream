@@ -235,7 +235,7 @@ theorem measuredTen : MeasuredTen := @Claims.AkitaCreate.measured_ten
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.accepts_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.Opening.checked_iff
-#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.accepts_iff_playback
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.accepts_iff_fixed
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.falseCreate_iff
 
 def FamilyTen : Prop :=

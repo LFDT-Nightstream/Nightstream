@@ -1,3 +1,4 @@
+import W24DuplexRequests
 import W24CreateNativeChecks
 import W24EventCountReplay
 import W24TimelineWidth
@@ -46,14 +47,10 @@ private theorem squeeze_size (d : Duplex) (n : ℕ) (concrete : d.ideal = none) 
   · rw [concrete]
     exact squeezed_size d n
 
-private def requestSponge (ms : Array Message) (s : Replayer) : Op → Duplex
-  | .work .. => s.sponge.absorb (le64 (Work.nonce ms s))
-  | _ => s.sponge
-
-private def reply (ms : Array Message) (s : Replayer) (op : Op) : ByteArray :=
+def reply (ms : Array Message) (s : Replayer) (op : Op) : ByteArray :=
   ((requestSponge ms s op).squeeze (Timeline.requestSize op)).1
 
-private theorem reply_size (ms : Array Message) (s : Replayer) (op : Op)
+theorem reply_size (ms : Array Message) (s : Replayer) (op : Op)
     (concrete : s.sponge.ideal = none) : (reply ms s op).size = Timeline.requestSize op := by
   apply squeeze_size
   cases op <;> first | exact concrete | exact (Duplex.absorb_ideal _ _).trans concrete

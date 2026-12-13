@@ -627,6 +627,8 @@ The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The regis
 
 [The W24 byte verifiers](formal/tests/Compression/AkitaBytes.lean) share an ideal digest oracle with an adaptive prover. The [single-proof](formal/tests/Compression/AkitaSmall.lean) and [history](formal/tests/Compression/AkitaHistory.lean) reductions bound the joint probability of acceptance and failed recovery. The conditional ten-bit bounds require [the stated matrix and application games](TRUST.md#arbitrary-digest-inputs).
 
+The [W24 challenge addresses](formal/akita296/W24DuplexRequests.lean) in the byte model bind each Akita stage to its concrete pre-squeeze states as well as the page prefix. The registered [Small](formal/akita296/W24CreatePlayback.lean) and [Medium](formal/akita296/W24MediumRecord.lean) verifiers each admit a fixed reply function on these addresses for every submission. The addresses are internal to the proof model. The numerical bounds use independent random replies on distinct addresses. See the [trust boundary](TRUST.md#w24-direct-assignment-compression).
+
 | Target and fingerprint | Experiment |
 |---|---|
 | `MediumTen` (`a80ca59f8907d443`) | [One submitted Medium create](TRUST.md#linked-medium-create). A 2 + 2 + 1 linked proof binds both midpoints and all five pieces under a single Akita opening. The bound is 125/2¹⁸ + 2⁻²⁰⁰ with ideal challenge and digest tables and three fixed-setup assumptions. |

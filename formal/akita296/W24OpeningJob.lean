@@ -69,7 +69,8 @@ def assemble (pub : Public) (ms : Array Replay.Message) (log : Log) (z : Array �
   raw := x.raw
   pages k :=
     ⟨((x.entry, x.payload), CanonicalData.fromLog pub x.proof ms log z x.row k),
-      Canonical.cells K x.early pub x.proof ms k, CanonicalData.nonce32 pub x.proof ms k⟩
+      Canonical.cells K x.early pub x.proof ms k, CanonicalData.nonce32 pub x.proof ms k,
+        Transaction.Wire.Native.Responses.atPage pub x.proof ms k⟩
 
 def restored : Submission Id :=
   let pub := (x.publicFor digest y).sealed
@@ -78,7 +79,7 @@ def restored : Submission Id :=
 
 def initialPages : Submission Id where
   raw := x.raw
-  pages k := ⟨((x.entry, x.payload), CanonicalData.initial (blank K)), cellsOf x.early k, 0⟩
+  pages k := ⟨((x.entry, x.payload), CanonicalData.initial (blank K)), cellsOf x.early k, 0, fun _ => none⟩
 
 def pending (log : Log) : Submission Id where
   raw := x.raw
@@ -88,7 +89,8 @@ def pending (log : Log) : Submission Id where
       let pub := (x.publicFor digest y).sealed
       let ms := messages pub x.proof
       ⟨((x.entry, x.payload), CanonicalData.fromLog pub x.proof ms log #[] x.row k),
-        Raw.nextCells x.early pub x.proof ms k, CanonicalData.nonce32 pub x.proof ms k⟩
+        Raw.nextCells x.early pub x.proof ms k, CanonicalData.nonce32 pub x.proof ms k,
+        Transaction.Wire.Native.Responses.atPage pub x.proof ms k⟩
 
 def blocks :=
   let pub := (x.publicFor digest y).sealed
@@ -125,11 +127,12 @@ theorem initial_eq (j : ℕ) (lt : j < 75) :
     rintro ⟨i, rfl⟩
     fin_cases i <;> contradiction
   have clear : CanonicalData.nonce32 pub x.proof ms j = 0 := ite_eq_right none
-  change (⟨_, _, _⟩ : Starstream.Message Id) =
+  change (⟨_, _, _, _⟩ : Starstream.Message Id) =
     (⟨((x.entry, x.payload), _), Canonical.cells K x.early pub x.proof ms j,
-      CanonicalData.nonce32 pub x.proof ms j⟩ : Starstream.Message Id)
+      CanonicalData.nonce32 pub x.proof ms j,
+        Transaction.Wire.Native.Responses.atPage pub x.proof ms j⟩ : Starstream.Message Id)
   rw [parts.prefixCells j lt.le, clear]
-  simp only [CanonicalData.fromLog, ite_eq_left lt]
+  simp only [CanonicalData.fromLog, Transaction.Wire.Native.Responses.atPage, ite_eq_left lt]
 
 end Job
 

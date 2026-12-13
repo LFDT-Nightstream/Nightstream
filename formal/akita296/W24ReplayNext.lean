@@ -61,7 +61,8 @@ def pending : Submission Id where
       let pub := (x.publicFor d u).sealed
       let ms := messages pub x.proof
       ⟨((x.entry, x.body.payload), CanonicalData.fromLog pub x.proof ms log #[] (x.row d) k),
-        nextCells (x.early d) pub x.proof ms k, CanonicalData.nonce32 pub x.proof ms k⟩
+        nextCells (x.early d) pub x.proof ms k, CanonicalData.nonce32 pub x.proof ms k,
+        Transaction.Wire.Native.Responses.atPage pub x.proof ms k⟩
 
 variable (y : Coupling.Y)
 
@@ -94,7 +95,8 @@ theorem pending_eq
   have seen' : messages other x.proof = ms := seen
   change (⟨((x.entry, x.body.payload), CanonicalData.fromLog other x.proof (messages other x.proof)
       (x.finalLog d y) #[] (x.row d) k), nextCells (x.early d) other x.proof (messages other x.proof) k,
-      CanonicalData.nonce32 other x.proof (messages other x.proof) k⟩ : Starstream.Message Id) =
+      CanonicalData.nonce32 other x.proof (messages other x.proof) k,
+      Transaction.Wire.Native.Responses.atPage other x.proof (messages other x.proof) k⟩ : Starstream.Message Id) =
     (x.assemble d pub.sealed (messages pub.sealed x.proof) (x.finalLog d y)
       (response pub.sealed x.proof (messages pub.sealed x.proof))).pages k
   rw [seen', seen]

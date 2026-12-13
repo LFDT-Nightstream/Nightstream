@@ -46,7 +46,7 @@ theorem header_key (i : Fin 75) (u : Law.Y)
       (by rw [Reading.draws, Law.expected_decode, Law.expected_decode]
           exact fun k hk => prior k (hk.trans_le hj))
     refine Eq.trans ?_ (v.reading.job.initial_eq v.replies v.reading.opening j le)
-    change (⟨_, cellsOf (x.body.transcript (cfg.registry x.entry) (Law.decode u)).path j, _⟩ :
+    change (⟨_, cellsOf (x.body.transcript (cfg.registry x.entry) (Law.decode u)).path j, _, _⟩ :
       Starstream.Message Id) = _
     rw [cells]
     rfl

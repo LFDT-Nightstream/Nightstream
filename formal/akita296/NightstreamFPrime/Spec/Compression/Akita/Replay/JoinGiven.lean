@@ -189,7 +189,7 @@ noncomputable def cells20 (k : ℕ) : Fin 4 → Extract.Cell E 8 3029804899 :=
 /-- The page `k` of a proof, the wire message `k` of the model: the data `noteAt20 … k`, the
 cells `cells20 … k` and the nonce 0. -/
 noncomputable def page20 (k : ℕ) : Key20.Wire E :=
-  ⟨noteAt20 pub proof messages tLast eLast k, cells20 E pub proof messages k, 0⟩
+  ⟨noteAt20 pub proof messages tLast eLast k, cells20 E pub proof messages k, 0, fun _ => none⟩
 
 omit [Fintype E] [DecidableEq E] in
 theorem page20_cells {k : ℕ} {ℓ : Fin 6} {j : ℕ} (at_ : stage20 k = some (ℓ, j)) :

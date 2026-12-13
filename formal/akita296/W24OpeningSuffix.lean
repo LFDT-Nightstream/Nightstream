@@ -35,6 +35,7 @@ theorem pending_retag (other : ByteArray → ByteArray) (log : Log) (j : ℕ) :
   · rfl
   · rw [messages_withDigest, fromLog_withDigest layout, nextCells_withDigest layout,
       nonce32_withDigest layout]
+    rfl
 
 private theorem suffix_pages
     (ok : verifyProof (x.publicFor digest y) x.proof = .verdict .accept)
@@ -69,6 +70,7 @@ private theorem suffix_pages
     seen, assemble]
   · exact cs
   · exact ns
+  · rfl
   · exact data
   · rfl
 

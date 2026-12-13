@@ -125,12 +125,13 @@ private theorem redact_fromLog (log log' : Log) (z : Array ℤ) (row : W24Link.R
 theorem erase_fromLog (log log' : Log) (z : Array ℤ) (row : W24Link.Row K 3 7 7 7)
     {j : ℕ} (hj : j < 568) (w w' : Starstream.Message Id)
     (data : w.data.1 = w'.data.1) (cells : w.cells = w'.cells) (nonce : w.nonce = w'.nonce)
+    (requests : w.requests = w'.requests)
     (hw : w.data.2 = fromLog pub proof ms log z row j)
     (hw' : w'.data.2 = fromLog pub proof ms log' z row j) :
     erase j w = erase j w' := by
-  change (⟨(w.data.1, redact j w.data.2), w.cells, w.nonce⟩ : Starstream.Message Id) =
-    ⟨(w'.data.1, redact j w'.data.2), w'.cells, w'.nonce⟩
-  rw [hw, hw', data, cells, nonce, redact_fromLog pub proof ms log log' z row hj]
+  change (⟨(w.data.1, redact j w.data.2), w.cells, w.nonce, w.requests⟩ : Starstream.Message Id) =
+    ⟨(w'.data.1, redact j w'.data.2), w'.cells, w'.nonce, w'.requests⟩
+  rw [hw, hw', data, cells, nonce, requests, redact_fromLog pub proof ms log log' z row hj]
 
 variable {pub proof ms}
 

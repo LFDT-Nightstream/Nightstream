@@ -18,6 +18,7 @@ python3 -B scripts/emit_w24_matrices.py --check
 lake build --wfail w24-matrices
 lake build --wfail AkitaProofs W24 W24Wire
 lake env lean -DwarningAsError=true --run scripts/check_w24_registered_schedule.lean
+lake env lean -DwarningAsError=true --run scripts/check_w24_ledgers.lean
 lake env lean -DwarningAsError=true --run scripts/check_w24_create.lean
 lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
 lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean --medium

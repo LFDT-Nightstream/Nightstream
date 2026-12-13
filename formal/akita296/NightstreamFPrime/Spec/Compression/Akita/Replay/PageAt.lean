@@ -27,7 +27,7 @@ variable {E : Type} [Field E] [Algebra Zq E] [Degree2 E]
 /-- The page `k` of a proof from the state of the replay before the work of the stage `k`: the
 data `noteAt20 … k`, the cells `cellsAt20 … k` and the nonce 0. -/
 noncomputable def pageAt20 (k : ℕ) : Key20.Wire E :=
-  ⟨noteAt20 pub proof messages tLast eLast k, cellsAt20 E pub proof messages k, 0⟩
+  ⟨noteAt20 pub proof messages tLast eLast k, cellsAt20 E pub proof messages k, 0, fun _ => none⟩
 
 variable {pub proof proof' messages messages'}
 

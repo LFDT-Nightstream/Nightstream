@@ -32,13 +32,13 @@ private theorem charged_index {ops : List Op} {n : ℕ} {op : Op}
       obtain ⟨k, read, cost, count⟩ := ih found
       exact ⟨k + 1, read, cost, by simp [-List.map_take, free, count]⟩
 
-theorem recorded {pub : Public} {zMax rice : ℕ}
+theorem recorded_width {pub : Public} {zMax rice : ℕ}
     (layout : pub.layout = layout24 zMax rice)
     (scripted : script pub.layout pub.plan = .ok pub.ops)
     (bs : List ByteArray)
     (sizes : bs.map ByteArray.size =
       (pub.ops.toList.filter (fun op => decide (charge op = 1))).map requestSize) :
-    ∀ n b, bs[n]? = some b → atIndex (capture (fun i => bs[i]?.getD ByteArray.empty)) n = b := by
+    ∀ n b, bs[n]? = some b → n < 987 ∧ (atIndex (Classical.arbitrary Coupling.Y) n).size = b.size := by
   intro n b read
   have width := congrArg (fun xs => xs[n]?) sizes
   simp only [List.getElem?_map, read, Option.map_some] at width
@@ -47,9 +47,21 @@ theorem recorded {pub : Public} {zMax rice : ℕ}
   have bound := size_at layout scripted (Classical.arbitrary Coupling.Y) k op here charged
   dsimp only at bound
   rw [count] at bound
-  rw [capture_at _ n bound.1] <;> simp [read, bound.2, size]
+  exact ⟨bound.1, bound.2.trans size⟩
+
+theorem recorded {pub : Public} {zMax rice : ℕ}
+    (layout : pub.layout = layout24 zMax rice)
+    (scripted : script pub.layout pub.plan = .ok pub.ops)
+    (bs : List ByteArray)
+    (sizes : bs.map ByteArray.size =
+      (pub.ops.toList.filter (fun op => decide (charge op = 1))).map requestSize) :
+    ∀ n b, bs[n]? = some b → atIndex (capture (fun i => bs[i]?.getD ByteArray.empty)) n = b := by
+  intro n b read
+  have bound := recorded_width layout scripted bs sizes n b read
+  rw [capture_at _ n bound.1] <;> simp [read, bound.2]
 
 end ProtogaLattice.Akita.Fresh24.W24Link.Timeline
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Timeline.script_zip
+#audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Timeline.recorded_width
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Timeline.recorded

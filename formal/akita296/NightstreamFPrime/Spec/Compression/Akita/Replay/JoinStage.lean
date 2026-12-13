@@ -574,7 +574,7 @@ theorem fifth_check {w w' : Key20.Wire E} (same : o.claim₅ w = o.claim₅ w') 
 
 /-- The wire message `wire` with the data `note k`. -/
 def renote (note : ℕ → Key20.Note E) (k : ℕ) (wire : Key20.Wire E) : Key20.Wire E :=
-  ⟨note k, wire.cells, wire.nonce⟩
+  { wire with data := note k }
 
 variable (pub : Public) (proof : ByteArray) (messages : Array Message)
   (tLast : ℕ → Rq Key20.terminal.innerDegree) (eLast : Rq Key20.terminal.innerDegree)

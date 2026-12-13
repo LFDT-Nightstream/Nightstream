@@ -1,4 +1,5 @@
 import W24CreateTargets
+import W24CreateLedgers
 import W24RegisteredSchedule
 import W24MediumMatrixRows
 
@@ -17,11 +18,6 @@ local instance {n : Nat} : FromJson (Fin n) where
     let x ← j.getNat?
     if h : x < n then return ⟨x, h⟩ else throw s!"out of range: {x}"
 
-local instance : FromJson UInt32 where
-  fromJson? j := do
-    let n ← j.getNat?
-    if n < UInt32.size then return n.toUInt32 else throw s!"invalid method word: {n}"
-
 local instance {n : Nat} {α : Type} [FromJson α] : FromJson (Fin n → α) where
   fromJson? j := do
     let xs : Array α ← fromJson? j
@@ -29,17 +25,10 @@ local instance {n : Nat} {α : Type} [FromJson α] : FromJson (Fin n → α) whe
     else throw s!"expected {n} elements"
 
 private structure Start where
-  key : Root
-  initial : List F
-  carry : Fin 42 → F
   geometry : Fin 7 → Nat
   deriving FromJson
 
 private structure Fixture where
-  script : Method
-  arguments : Root
-  storage : Root
-  methods : List Method
   starts : Fin 3 → Start
   runs : Fin 3 → List Nat
   inputs : List Nat
@@ -47,23 +36,6 @@ private structure Fixture where
   utxo : Root
   io : Root
   deriving FromJson
-
-private def ledger (f : Fixture) (linked : Bool := false) : Wire.Ledger where
-  tx := ⟨f.script, f.arguments, f.storage, f.methods⟩
-  contract := (#v[45, 177, 225, 63, 69, 223, 29, 177, 107, 224, 31, 83, 198, 190, 32, 218,
-    47, 225, 66, 203, 40, 69, 57, 150, 19, 240, 75, 96, 115, 97, 166, 156] : Vector UInt8 32).get
-  headers :=
-    let program : Fin 4 → UInt64 := if linked then
-      ![3450659881796079633, 1911399133127780618, 10339737861457262849, 17521508216330842079]
-    else
-      ![10790900446047506127, 12355204981384624509, 15169313720526496775, 7498621538293050330]
-    let profile := if linked then 2 else 1
-    ![⟨2, program, 30, profile⟩, ⟨1, program, 23, profile⟩]
-  methods := f.script :: f.methods
-  start i :=
-    let s := f.starts i
-    ⟨s.key, s.initial, s.carry, if i = 2 then 32 else 47,
-      if linked && i != 2 then 1 else s.geometry 5, s.geometry 5, s.geometry 6⟩
 
 private def reject (l : Wire.Ledger) (bytes : ByteArray) (label : String) : IO Unit := do
   if (Wire.select l bytes).isSome then throw (IO.userError s!"selected {label}")
@@ -156,7 +128,7 @@ private def checkFields {n : Nat} (f : Fixture) (l : Wire.Ledger) (p : Wire.Subm
 private def small (args : List String) : IO Unit := do
   let json ← IO.FS.readFile "akita296/fixtures/w24_create.json"
   let f : Fixture ← IO.ofExcept (Lean.Json.parse json >>= fromJson?)
-  let l := ledger f
+  let l := Wire.Deployed.small
   let raw ← IO.FS.readBinFile "akita296/fixtures/w24_create.cbor"
   let some o := readOpening l raw | throw (IO.userError "submission rejected")
   let packet := o.packet
@@ -243,7 +215,7 @@ private def linked (dir : Option System.FilePath) : IO Unit := do
   let json ← IO.ofExcept (Json.parse (← IO.FS.readFile "akita296/fixtures/w24_medium_create.json"))
   let f : Fixture ← IO.ofExcept (fromJson? json)
   let mids : Fin 2 → Root ← IO.ofExcept (json.getObjValAs? _ "midpoints")
-  let l := ledger f true
+  let l := Wire.Deployed.medium
   let raw ← IO.FS.readBinFile "akita296/fixtures/w24_medium_create.cbor"
   let some o := Wire.Medium.Native.readOpening l raw | throw (IO.userError "failed to read Medium")
   let p : Wire.Submission := ⟨o.packet.entry.claims, o.packet.bytes⟩

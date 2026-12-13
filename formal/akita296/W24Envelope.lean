@@ -86,7 +86,7 @@ def Valid (fs : Source Id) : Prop :=
 
 def fallback : Submission Id where
   raw := p.body
-  pages _ := ⟨((p.entry, fun _ _ => 0), CanonicalData.initial (blank K)), fun _ => (0, 0), 0⟩
+  pages _ := ⟨((p.entry, fun _ _ => 0), CanonicalData.initial (blank K)), fun _ => (0, 0), 0, fun _ => none⟩
 
 def verify : Ideal.Strategy Id :=
   match p.parse cfg with

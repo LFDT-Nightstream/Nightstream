@@ -143,7 +143,7 @@ theorem exists_presents20 {zMax rice : ℕ} (layout : pub.layout = layout20 zMax
       (by rw [Fintype.card_fin]; omega)) (weights20 pub proof messages E) (W 0)
   obtain ⟨sL, decodesL⟩ := slots20L (E := E) layout accepted terminalSetup decoded
   obtain ⟨page, paged⟩ : ∃ page : Key20.Wire E,
-      page = ⟨note20 pub proof messages tLast eLast, fun _ => (fun _ => 0, 0), 0⟩ := ⟨_, rfl⟩
+      page = ⟨note20 pub proof messages tLast eLast, fun _ => (fun _ => 0, 0), 0, fun _ => none⟩ := ⟨_, rfl⟩
   have pageData : page.data = note20 pub proof messages tLast eLast := by rw [paged]
   have pageNonce : page.nonce = 0 := by rw [paged]
   have flat : ∀ blocks : List (List ((Option Coord → CodeSlot E) × Key20.Wire E)),

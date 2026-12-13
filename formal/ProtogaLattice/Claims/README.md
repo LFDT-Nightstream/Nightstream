@@ -10,6 +10,7 @@
 | Nebula memory | [Memory argument](Nebula/Memory.lean) and [event binding](Nebula/EventBinding.lean) |
 | Compiler and costs | [Compiler compatibility](Compiler/Compatibility.lean) and [resource bounds](Cost/Bounds.lean) |
 | Compression | [Compressed history](Compression/History.lean) and [terminal cubic](Compression/TerminalCubic.lean) |
+| W24 Akita Milestone 1 | [Standalone and application theorems](Compression/AkitaCreate.lean) · [Reading guide and basic efficiency](../../akita296/README.md#milestone-1) · [Setup and games](../../../TRUST.md#registered-w24-create) |
 | Starstream create | [Transaction recovery at the original W24 opening](Compression/AkitaCreate.lean) · [Ledger obligations](../../../TRUST.md#starstream-create) |
 | W24 byte verifiers | [Small, linked and registered histories](Compression/AkitaBytes.lean) · [Digest inputs and trust boundary](../../../TRUST.md#arbitrary-digest-inputs) |
 | Small Starstream | [W24 Akita and the kind-17 body](Compression/AkitaSmall.lean) · [Assumptions and cost limits](../../../TRUST.md#w24-direct-assignment-compression) |

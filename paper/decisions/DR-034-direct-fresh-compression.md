@@ -35,6 +35,22 @@ Akita opening is below 2⁻¹⁰. The application check changes no proof bytes.
 
 ## Security
 
+The [Milestone 1 theorems](../../formal/akita296/README.md#milestone-1) cover
+the W24 opening and one registered Small or Medium create in the classical
+random oracle model. Each single submission has a 65,535-charge producer
+ledger. The old 1,023-query ceiling fell below the work-price sum of 6,856
+for the 493 nonce searches. [The query check](../../formal/akita296/W24OracleExtension.lean)
+allows nine times that sum, 75 application draws and two digests. This
+changes the experiment and its reduction bounds. The wire format stays
+the same.
+
+The ideal challenge key binds each work nonce together with the prefix and
+the concrete state before each squeeze. The two terminal digest inputs use
+an independent oracle. The [registration and primitive hypotheses](../../TRUST.md#registered-w24-create)
+give a joint probability below 2⁻¹⁰ of acceptance and failed extraction
+for the same submission. This bound includes the finite retry, timeout,
+sampling and digest losses.
+
 The registered Small model has two batches. The two WASM runs share 22 rounds of degree 8. Interleaving takes 21 rounds of degree 8. All three runs supply five named values. The 512-row WASM registration uses a common witness with 24 variables. `ThreeRunCreate.registered_ideal_sound` bounds the restored ideal failure probability by `queries × 32 / |Fq²|` for a registered layout, supported rows, bounded degree and aligned public endpoints.
 
 `ThreeRunCreate.registered_checkpoint_bound` adds the probabilities of an accepted extraction miss and of a returned break. It requires a coupling to the real prover that fixes the same witness table before the fresh challenges and preserves the original query budget. Instantiating the returned break as a Module-SIS solution and establishing this coupling for the native verifier are separate obligations. The earlier five-piece Medium calculation is the per-draw bound in `DirectFresh.directV1_density_lt`.

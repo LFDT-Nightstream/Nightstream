@@ -185,7 +185,7 @@ takes just a registered entry and the original Small kind-17 proof.
 [The verifier](formal/akita296/W24ShortVerifier.lean) reconstructs the
 pages in order. It uses 568 challenge calls and two terminal digest calls
 on a parsed packet. The prover can interleave both types of query within
-a combined limit of 1,023. The registry, schedule and session function
+a combined limit of 65,535. The registry, schedule and session function
 are fixed in advance. The challenge oracle and the 256-bit terminal
 digest oracle are independent.
 
@@ -209,9 +209,10 @@ The Small prover supplies a registered entry, the kind-17 body and 4,672
 bytes containing the two terminal hash inputs. The verifier checks both
 inputs against the final replay. Lean proves that it can construct each
 challenge address before it reads the answer. The reductions in the
-fixed-setup assumptions now include the verifier. At most 1,023 prover
-queries plus 568 verifier queries give a [stopped sampler cap](formal/akita296/W24OracleExtension.lean)
-of 3,292,802,590,368,551,094,321,152 raw requests. The bound counts the
+fixed-setup assumptions include the verifier. This disclosed-input prover
+has at most 1,023 queries. The common [stopped sampler](formal/akita296/W24OracleExtension.lean)
+allows 66,103 queries after compilation and caps requests at
+4,219,544,172,187,962,375,958,298,624. The bound counts the
 sampler's requests at declared prices. It gives no measured running time.
 The Rust kind-17 decoder continues to expect the original proof alone.
 
@@ -224,13 +225,19 @@ used to build the challenge addresses. A transfer of the probability bound
 to the deployed hash functions remains open.
 
 For a byte submission the [challenge key](formal/akita296/W24OpeningJob.lean)
-includes the page prefix. Each of its 493 Akita stages also carries up to
-three [inputs to the native duplex](formal/akita296/W24DuplexRequests.lean).
+includes the page prefix. Each of its 493 Akita stages binds the work
+nonce and carries up to three [inputs to the native duplex](formal/akita296/W24DuplexRequests.lean).
 An auxiliary replay with SHA3-256 and the concrete sponge computes these
 inputs from the proof and public data before the ideal query. Each input
 records the 25 Keccak lanes and the cursor before a squeeze. The
 [timeline](formal/akita296/W24TimelineRecording.lean) assigns the work
 squeeze and one or two draws to that stage. No extra bytes cross the wire.
+
+[AddressBinding.encode_eq_iff](formal/akita296/W24AddressBinding.lean)
+characterizes equality by stage, the pages after masking the two terminal
+inputs, and the digest tags that are live by that stage. Equal keys bind
+all earlier keys. The 568 challenge keys and both digest calls are distinct
+in each accepted verifier trace. The query-list proof allows a permutation.
 
 The numerical theorem samples independent values at distinct keys **including
 these inputs**. Removing them or using only a finite sponge state can identify
@@ -273,21 +280,21 @@ table. The prover can choose a packet or bundle after seeing its answers.
 terminal inputs by their lengths, 544 and 4,128 bytes, and checks that
 decoding and re-encoding reproduce the entire input. Malformed inputs
 remain legal oracle queries. [The simulation](formal/akita296/W24ByteLaw.lean)
-answers all other inputs from an independent tape and a cache. It keeps
-the same tape on replays. The original ledger pays for all calls, even
+answers all other inputs by their complete byte strings. The reply stays
+fixed across private replays even when the order of distinct queries changes. The original ledger pays for all calls, even
 repeated or malformed ones. The [expectation equality](formal/akita296/W24ByteProducer.lean)
 holds for any score on the verifier output. This change adds no error.
 
 | Claim | Charged prover work plus verifier calls | Bound on accepting a false claim |
 |---|---:|---|
-| [Small](formal/akita296/W24ByteShort.lean) | ≤ 1,593 | 2⁻²⁰⁰ + 189/2¹⁸ |
-| [Linked](formal/akita296/W24ByteLinked.lean) | ≤ 1,593 | 2⁻²⁰⁰ + 189/2¹⁸ |
+| [Small](formal/akita296/W24ByteShort.lean) | ≤ 66,105 | 2⁻²⁰⁰ + 189/2¹⁸ |
+| [Linked](formal/akita296/W24ByteLinked.lean) | ≤ 66,105 | 2⁻²⁰⁰ + 189/2¹⁸ |
 | [Measured Small history](formal/akita296/W24ByteHistorySmall.lean) | ≤ 5,583 | 2⁻²⁰⁰ + 465/2²⁰ |
 
 Each row requires the corresponding fixed-setup kernel and application
 bounds for the **compiled** prover. [W24Certificate.uniqueSetup](formal/akita296/certificate/outer/PinnedW24.lean)
 establishes that exactly one setup satisfies the pin. A successful parse
-adds 570 calls per packet. The table counts verifier oracle calls only.
+adds 570 calls per packet. The table includes the prover ledger and all verifier calls.
 The pricing model still needs costs for processing input bytes, running
 the cache and computing verifier equations. The simulation does not
 establish that SHA3-256 behaves as a random oracle or that the deployed
@@ -389,26 +396,84 @@ the registered Lean matrices. The numerical theorem uses independent
 ideal tables. Its transfer to fixed hash functions and the physical
 costs remain open.
 
+### Standalone W24 opening
+
+[AkitaCreate.standalone_ten and pinned_opening_ten](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+specialize [Akita Theorem 10.46](https://eprint.iacr.asia/2026/1983.pdf#page=102)
+to one root commitment, one evaluation and unit weight. The public
+[format](formal/akita296/W24OpeningEngine.lean) interprets a finite message
+type. Its verifier checks the registered six tiers and terminal equations.
+The 75 prior positions keep the same prefix indexing as the application.
+The claim is fixed at the input to the first root fold, before its challenge.
+[Failed](formal/akita296/W24OpeningWitness.lean) means that verification
+accepted and the extractor failed to return a valid weak opening. The
+certified decommitment must open that commitment and evaluate to the original
+value at the original 24 coordinates. The standalone game assumes no
+application soundness or witness.
+
+For a finite, nonempty uniform seed type and an adaptive classical prover with
+at most Q ≤ 2²¹ queries on every tape, [the reduction](formal/akita296/W24OpeningTheorem.lean)
+uses the following hypotheses and bounds.
+
+| Setup game | Premise on the stopped solvers | Joint acceptance and recovery failure |
+|---|---|---|
+| Independent uniform expansion pages | Each of 39 ordinary MSIS solver probabilities ≤ 2⁻¹⁸ | ≤ 61/2¹⁸ + 2⁻²⁹¹⁷ |
+| One specified coefficient vector | Sum of the 39 solver probabilities on its views ≤ 39/2¹⁸ | ≤ 61/2¹⁸ |
+
+[SetupCoverage](formal/akita296/W24SetupCoverage.lean) checks all 39
+occurrences, representing 24 distinct parameter tuples and 23 shapes. The
+matrices share prefixes of a 2²⁰-coefficient vector. Each view uses its own
+specified kernel norm and bound. The [setup law](formal/akita296/W24SetupExpansion.lean)
+counts even a single short page as setup failure. Conditioned on success,
+the expansion is uniform. [ordinary_sum and fixed_sum](formal/akita296/W24OpeningReduction.lean)
+identify the exact solver sums by the index of the reported kernel.
+Averaging over successful expansions recovers the ordinary games. That
+identity gives no individual bound for the registered expansion.
+
+[The extractor](formal/akita296/W24OpeningProbability.lean) uses a 2⁴⁷ retry
+limit. Its expected calls are at most K + (Q + 1)(K − 1) with K = 226,492,858,368.
+The expected request bound R multiplies this by 129(Q + 568) + 2. The
+[stopped solver](formal/akita296/W24OpeningLimit.lean) allows 2¹⁴R requests.
+Its charge is setup + 1, plus the cap times (request price + 1), plus output
++ 1. [The MSIS solver](formal/akita296/W24ReportSolver.lean) adds the embedding
+and reporting prices and two dispatch steps for its occurrence. At Q = 2²¹
+the [sampler](formal/akita296/W24SamplerCost.lean) uses fewer than 2¹²¹ raw
+bits, 2¹¹⁰ cached payload bits and 2²⁰² charged sampler operations.
+
 ### Registered W24 create
 
-[AkitaCreate.registered_ten](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
-and [W24Certificate.registeredCreate](formal/akita296/certificate/outer/PinnedW24.lean)
-use **one unique Akita setup** for the Small and linked Medium submissions.
-The [two statements](formal/akita296/W24RegisteredCreate.lean) each cover one
-adaptive producer choosing a complete CBOR submission for the pinned
-`authorized_amount.create()` transaction. Each proof covers the coordinator,
-UTXO and interleaving together. This is a separate bound for each profile.
+[AkitaCreate.registered_knowledge](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+and [W24Certificate.knowledge](formal/akita296/certificate/outer/PinnedW24.lean)
+give **one unique setup** with [coverage, standalone knowledge and both
+application reductions](formal/akita296/W24RegisteredKnowledge.lean).
+[AkitaCreate.application_small_ten and application_medium_ten](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+specialize [Akita Theorem 10.45](https://eprint.iacr.asia/2026/1983.pdf#page=100)
+to one adaptive producer choosing the entire CBOR submission for the pinned
+`authorized_amount.create()` transaction. Each profile is a separate game.
+One proof covers the coordinator, UTXO and interleaving together.
 
 The [ledger constants](formal/akita296/W24CreateLedgers.lean) fix the transaction,
 contract, program headers, methods, keys and starts. [The schedule](formal/akita296/W24RegisteredSchedule.lean)
-fixes the descriptor, root group and plan. [Circuit evidence](formal/akita296/W24DeployedPrograms.lean)
-supplies the authenticated runs, their memory geometry, port widths, initial
-memory roots, measured shapes and assembled public parameter keys. Given
-that evidence, Lean derives the [42 carry words](formal/akita296/W24DeployedStart.lean),
-checks the three starts and installs the native session for each registration.
-The theorem quantifies over circuits with this evidence. It neither constructs
-the three full compiler outputs nor proves that a supplied circuit implements
-the named WASM program. The ledger must authenticate this association.
+fixes the descriptor, root group and plan. Each application theorem takes
+two [checked compiler packages](formal/akita296/W24CircuitEvidenceRegistration.lean),
+one WASM template reused for both runs and one interleaving template.
+The inputs are the initial memory images, sparse application cells and setup
+seed. The registration checks constrain cell access, the uncovered lane,
+the initial memory root and the assembled public key. Lean proves the
+[memory sizes](formal/akita296/W24CircuitEvidenceSizing.lean), derives the
+[42 carry words](formal/akita296/W24DeployedStart.lean), checks the three
+starts and installs the native session. Authentication of the compiler
+outputs and their correspondence to the intended WASM programs remain
+ledger obligations. The [external regeneration](formal/scripts/W24_PROFILE.md#capture-the-original-static-circuits)
+checks actual files. Lean quantifies over packages satisfying those checks
+on cells, lanes, roots and keys.
+
+The [Small](formal/akita296/W24OriginalSmall.lean) and
+[Medium](formal/akita296/W24OriginalMedium.lean) failure events refer to the
+original prover submission. Successful extraction uses **one weak opening**
+for both the [submitted 24-coordinate evaluation](formal/akita296/W24OpeningPacket.lean)
+and the authenticated execution witnesses. Medium also requires common
+midpoints for both WASM pairs. No second extraction is charged.
 
 For the independent challenge and terminal digest tables described above,
 the probability of accepting a false create is at most the probability of
@@ -422,24 +487,48 @@ give **125/2¹⁸ + 2⁻²⁰⁰ < 2⁻¹⁰**. See the [joint family](#joint-ms
 and [Medium](#linked-medium-create) sections for their exact events.
 Attack estimates alone establish none of these three inequalities.
 
-[Small](formal/akita296/W24CreateReplayCost.lean) and
-[Medium](formal/akita296/W24MediumReplayCost.lean) count work for each fixed
-setup and compiled seed. The prover ledger allows at most 1,023 charges.
-Verification adds 568 challenge queries and two digest queries after parsing.
-The Akita reduction uses at most 1,591 challenge queries before replay.
+The [producer ledger](formal/akita296/W24OracleExtension.lean) permits
+65,535 charges on every branch for a single submission. The registered
+work-price sum is 6,856. [registeredQueryRoom](formal/tests/Compression/AkitaCreate.lean)
+checks room for nine times that sum plus 75 application draws and two digest
+queries. This is a budget check. It gives no upper bound on the random
+number of trials until a work nonce passes. Verification adds 568 challenge
+and two digest calls on the checked route, for at most 66,105 total charges.
+The challenge-only reduction takes Q = 66,103.
+
+[ReplayCost](formal/akita296/W24CreateReplayCost.lean) and the
+[two resource theorems](formal/akita296/W24ApplicationResources.lean)
+give the following bounds. The checkpoint, retry and cap losses are
+included in 22/2¹⁸.
 
 | Model quantity | Upper bound |
 |---|---:|
-| Expected prover executions | 721,606,246,758,856 |
-| Expected slot requests, including repeats | 200,976,720,603,549,261,128 |
-| Stopped requests on every branch | 3,292,802,590,368,551,094,321,152 |
-| Probability the unstopped count exceeds this cap | 2⁻¹⁴ |
+| Expected prover executions | 29,944,620,804,767,176 |
+| Expected challenge slot requests with repeats | 257,540,537,853,269,187,985,736 |
+| Stopped challenge slot requests on every path | 4,219,544,172,187,962,375,958,298,624 |
+| Probability of exceeding this cap | 2⁻¹⁴ |
+| Expected fresh auxiliary draws in Small, counting the two values of a resolved slot separately | 3,958,918,427,356,658,804,608 |
+| Expected fresh auxiliary draws in Medium | 1,979,489,158,299,134,169,480 |
 
-The cap loss is already in the 22/2¹⁸ term. A slot request can involve a
-continuation of the producer and verifier. The [declared prices](formal/akita296/W24ReportFinite.lean)
-must cover this work, including address construction. The ledger constrains
-query counts and supplied charges. It does not meter arbitrary Lean functions
-or attest the cost of producing advice. No wall-clock bound follows.
+[Sampling on first read](formal/akita296/W24AuxiliarySampling.lean) preserves
+the joint law of the original transcript and extractor output. The
+[finite challenge sampler](formal/akita296/W24SamplerCost.lean) uses fewer
+than 2¹¹² raw bits, 2¹⁰¹ cached payload bits and 2¹⁸⁴ sampler units.
+[The unit count](formal/akita296/W24SamplerCostLaw.lean) covers requests,
+raw bits drawn, retained slot bits, key comparisons, limb tests and filter
+tests. It prices one key comparison as one operation. Address construction,
+key storage, auxiliary calls, prover continuations and verifier computations
+need their own prices. [The declared fees](formal/akita296/W24ReportFinite.lean)
+must cover this work for a physical interpretation. The ledger constrains
+query counts and supplied charges. A fee alone cannot establish the
+complexity of an arbitrary Lean function. [The implementation argument](formal/akita296/README.md#why-the-reduction-can-be-implemented-efficiently)
+explains how to avoid enumerating tapes or tables. Concrete operation prices,
+preprocessing, retained advice costs and work versus success are deferred
+to Milestone 2.
+
+Here **ten bits** means joint failure probability below 2⁻¹⁰ for the
+specified bounded producer and primitive games. It gives no unconditional
+work factor or guarantee conditional on a prover having succeeded.
 
 [The fixed experiment](formal/akita296/W24NativeExperiment.lean) uses one
 registration-wide challenge function and SHA3-256, even when the producer
@@ -542,7 +631,7 @@ target assumptions each remain **at most 2⁻¹³**. The result is
 
 [Charging different prices](formal/akita296/W24CreatePrices.lean) changes
 the work limits and leaves all three probabilities unchanged. The
-sampler cap is 3,292,802,590,368,551,094,321,152 requests. Each request
+sampler cap is 4,219,544,172,187,962,375,958,298,624 requests. Each request
 costs one step plus its declared charge. Setup, delivery, embedding,
 reporting and postprocessing have separate charges. The assumptions must
 be justified at those costs. The prover ledger bounds queries and declared
@@ -580,7 +669,7 @@ must reach the submitted endpoints.
 The [ideal experiment](formal/akita296/W24MediumExperiment.lean) has the
 same independent tables and prover budget as the Small experiment.
 Preprocessing, retained input, advice, queries and other declared work
-sum to less than 1,024. The verifier adds exactly 570 queries on the
+sum to less than 65,536. The verifier adds exactly 570 queries on the
 checked route and zero after early rejection. The same stopped sampler
 cap and solver prices apply. [Medium.sound](formal/akita296/W24MediumCertified.lean)
 requires the following three bounds at the stated reduction costs.

@@ -4,7 +4,7 @@ For W24, Lean replays the bytes consumed by the local [Akita verifier model](Nig
 
 The checkpoint before the first fresh challenge covers the 75 draws for the two batches and the scalar sum-check. Under the typed W24 suffix, the public transcript checks and the same public commitment at both checkpoints, rewinding gives a satisfying table or a binding break. There are 267 retry loops in the W24 suffix and 268 in the full create. With query bound `Q`, positive retry budget `b`, and sum of W24 stage errors `ε`, the full create’s accepted-miss probability is at most `(Q + 1) × (75 × 32 / |Fq²| + ε) + (Q + 1) × 268 / b`. A separate binding assumption bounds the probability of a returned break. Reindexing a classical random oracle by address and coordinate preserves the prover’s answer distribution and query count.
 
-For [Small](W24CreatePlayback.lean) and [Medium](W24MediumRecord.lean), `fixedOracle_agrees` gives one challenge function per registration for all decoded submissions. The ideal byte experiment addresses the Akita stages by the page prefix and [native pre-squeeze inputs](W24DuplexRequests.lean). Those additional inputs come from concrete replay and add no wire bytes. The [ledger pins](W24CreateLedgers.lean) and [registered plan](W24RegisteredSchedule.lean) are checked against the live fixtures. The probability theorem still uses independent ideal values at distinct addresses.
+For [Small](W24CreatePlayback.lean) and [Medium](W24MediumRecord.lean), `fixedOracle_agrees` gives one challenge function per registration for all decoded submissions. The ideal byte experiment addresses the Akita stages by the page prefix, work nonce and [native pre-squeeze inputs](W24DuplexRequests.lean). Those additional inputs come from concrete replay and add no wire bytes. The [ledger pins](W24CreateLedgers.lean) and [registered plan](W24RegisteredSchedule.lean) are checked against the live fixtures. The probability theorem still uses independent ideal values at distinct addresses.
 
 A native soundness claim still requires a refinement from Rust acceptance to the modeled transcript, including its Fiat–Shamir queries. The modeled replay relates the successive fold statements on one path. Its 493 grinding stages have the work targets charged by the extractor. Given a successful decode of an accepted W24 opening, each of the 493 stages accounts for one sponge query in the modeled verifier. The verifier makes at most two digest queries on every input. For two successful replays of the same public statement, matching proof pages through a grinding stage give the same modeled sponge state and nonce-bearing event list. In the ideal-sponge model, two accepted openings with the same proof pages through a stage query the same address there even when the reply at that address changes. This uses a fixed digest oracle and unchanged replies at other sponge addresses.
 
@@ -20,16 +20,88 @@ Applying the extractor to Rust also requires proving that every accepted native 
 
 ## Conditional W24 security
 
-Start with [RegisteredTen](W24RegisteredCreate.lean) and the
-[setup certificate](certificate/outer/PinnedW24.lean). They cover both
-[registered ledgers](W24CreateLedgers.lean) at one setup. Each profile
-requires [authenticated circuit data](W24DeployedPrograms.lean) and
-[three explicit game bounds](../../TRUST.md#registered-w24-create).
-[ReplayCost](W24CreateReplayCost.lean) counts executions, requests and the
-stopped reporter cost separately. The [fixed verifier identity](W24NativeExperiment.lean)
-preserves the adaptive producer's submission and uses the matrix equations.
-The security bound uses ideal tables.
+### Milestone 1
 
+The [five public claims](../ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+and [their independent statements](../tests/Compression/AkitaCreate.lean)
+cover the classical random oracle model for this schedule. The event is
+**acceptance and failure to extract a valid witness for that very submission**.
+False acceptance implies this event. Each line applies separately.
+
+| Claim | Inputs and bound |
+|---|---|
+| `standalone_ten` | Uniform independent setup pages. With at most 2²¹ challenge queries and success at most 2⁻¹⁸ for each ordinary MSIS solver, the failure bound is 61/2¹⁸ + 2⁻²⁹¹⁷, including setup abort. |
+| `pinned_opening_ten` | One coefficient vector and a joint MSIS success bound of 39/2¹⁸ on its 39 views give 61/2¹⁸. |
+| `application_small_ten` | A checked Small WASM package and interleaving package. One Akita opening covers the coordinator, UTXO and interleaving. |
+| `application_medium_ten` | The Medium WASM package replaces the Small package. Each WASM run consists of two pieces with a common midpoint. |
+| `registered_knowledge` | [One checked expansion](W24RegisteredKnowledge.lean) supports the pinned opening and both application statements. [W24Certificate.knowledge](certificate/outer/PinnedW24.lean) discharges the registry check. |
+
+Each application uses its own joint MSIS bound of 39/2¹⁸ and
+[two Poseidon2 bounds](../../TRUST.md#registered-w24-create) of 2⁻¹³ each.
+They concern the reductions for the given producer. For the 65,535-charge
+single-submission ledger the resulting bound is **125/2¹⁸ + 2⁻²⁰⁰ < 2⁻¹⁰**.
+The proof does not divide by the probability of acceptance. The result
+covers a single submitted proof in each profile.
+
+[Akita Theorem 10.46](https://eprint.iacr.asia/2026/1983.pdf#page=102)
+specializes here to one root claim. [The opening verifier](W24OpeningEngine.lean)
+uses six tiers, the terminal verifier and the points fixed before the first
+root fold. [Extraction](W24OpeningWitness.lean) returns a certified opening
+of that exact commitment and evaluation. For
+[Theorem 10.45](https://eprint.iacr.asia/2026/1983.pdf#page=100), the
+[application checkpoint](W24OpeningApplication.lean) preserves the
+same decommitment. The [Small](W24OriginalSmall.lean) and
+[Medium](W24OriginalMedium.lean) events tie the opening, all runs and the
+transaction to the original checked packet. The bounds explicitly charge
+finite retries, a request timeout and finite sampling. These charges
+make them looser than the idealized error in equation (210).
+
+[Package.Checked](W24CircuitEvidenceRegistration.lean) requires authenticated
+compiler inputs, allowed cell references, the uncovered lane, and matching
+initial root and assembled public key. The [memory dimensions](W24CircuitEvidenceSizing.lean)
+are proved for all three templates. The ledger must bind the authenticated
+circuits to the intended programs. [Native support](W24ReadingSupport.lean)
+proves that any accepting native reading can also occur in the ideal game.
+This implication supplies no success probability for fixed Keccak, SHA3 or
+Poseidon2. [The transcript proof](W24AddressBinding.lean) uses typed
+full-prefix addresses, with the work nonce, pre-squeeze state and live
+digest tags. The digest oracle is independent and indexed by full bytes.
+
+### Why the reduction can be implemented efficiently
+
+[The opening bounds](W24OpeningTheorem.lean) and [the application
+bounds](W24CreateReplayCost.lean) count prover invocations and oracle
+requests. They use a finite retry budget of 2⁴⁷. For a full create,
+Q ≤ 66,103, expected invocations are at most 29,944,620,804,767,176
+and expected challenge slot requests are at most 257,540,537,853,269,187,985,736.
+These are conservative upper bounds. They give no prediction of wall time.
+
+With the W24 schedule fixed and an efficiently replayable classical prover,
+the remaining work per invocation is polynomial in the explicit input,
+circuit, prover trace and query sizes.
+
+1. Keep the original statement and tape. [The checkpoint driver](W24DriverExtract.lean)
+   replays private copies. Table updates can use a parent map and a local
+   map keyed by the address and coordinate. Only touched entries need storage.
+2. [Sample auxiliary replies on demand](W24AuxiliarySampling.lean). Reuse
+   them across replays, including repeated malformed byte requests. The
+   [coupling](W24ApplicationResources.lean) preserves the joint distribution
+   of the original transcript and the extractor output. The
+   [finite sampler](W24SamplerCostLaw.lean) reads only the requested prefix
+   of its random tape. No implementation needs to enumerate the possible
+   functions in a Lean expectation.
+3. Run the finite verifier and local certificate checks on the supplied
+   vectors. Each level uses field and ring arithmetic, polynomial evaluation,
+   matrix products and norm comparisons at the declared dimensions.
+   A disagreement produces a [kernel for the indicated view](W24ReportView.lean)
+   by direct computation. The reduction never solves a search over all short
+   lattice vectors.
+
+The [trust statement](../../TRUST.md#registered-w24-create) records the
+computational and registration assumptions. Concrete operation costs,
+preprocessing, retained advice and work versus success belong to Milestone 2.
+
+### Other audited interfaces
 
 [The public claims](../ProtogaLattice/Claims/Compression/AkitaSmall.lean)
 state the hypotheses. [The audited targets](../tests/Compression/AkitaSmall.lean)

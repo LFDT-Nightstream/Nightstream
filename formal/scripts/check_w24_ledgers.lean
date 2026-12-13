@@ -9,7 +9,7 @@ open ProtogaLattice.Akita.Fresh24.Transaction
 open Wire.Deployed
 
 private def checkFixture (file : String) (l : Wire.Ledger) (size : ProtogaLattice.Params.WasmSize)
-    (checked : Wire.Ledger → ByteArray → Bool) : IO Unit := do
+    (checked : Wire.Ledger → ByteArray → Bool) (other : ByteArray → Bool) : IO Unit := do
   let path := "akita296/fixtures/" ++ file
   let f ← IO.ofExcept (Json.parse (← IO.FS.readFile (path ++ ".json")))
   let method := fun m : Method => List.ofFn fun i => (m i).toNat
@@ -32,6 +32,8 @@ private def checkFixture (file : String) (l : Wire.Ledger) (size : ProtogaLattic
       throw (IO.userError s!"{file} differs from the deployed ledger at {key}")
   let raw ← IO.FS.readBinFile (path ++ ".cbor")
   unless checked l raw do throw (IO.userError s!"{file} does not match its deployed ledger")
+  if checked l (raw.push 0) then throw (IO.userError s!"{file} accepted a trailing byte")
+  if other raw then throw (IO.userError s!"{file} passed the other profile")
   let changedContract := Function.update l.contract 0 (l.contract 0 + 1)
   if checked { l with contract := changedContract } raw then
     throw (IO.userError s!"{file} accepted a different contract")
@@ -42,5 +44,7 @@ private def checkFixture (file : String) (l : Wire.Ledger) (size : ProtogaLattic
       throw (IO.userError s!"{file} accepted a different program for header {i}")
 
 def main : IO Unit := do
-  checkFixture "w24_create" small .small fun l raw => (Wire.checked l raw).isSome
-  checkFixture "w24_medium_create" medium .medium fun l raw => (Wire.Medium.checked l raw).isSome
+  let acceptsSmall := fun l raw => (Wire.checked l raw).isSome
+  let acceptsMedium := fun l raw => (Wire.Medium.checked l raw).isSome
+  checkFixture "w24_create" small .small acceptsSmall (acceptsMedium medium)
+  checkFixture "w24_medium_create" medium .medium acceptsMedium (acceptsSmall small)

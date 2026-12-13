@@ -1,7 +1,7 @@
 import ProtogaLattice.Claims.Compression.AkitaCreate
 import W24CreatePrivateLayout
 import W24MediumPrivateLayout
-import W24NativeExperiment
+import W24ReadingSupport
 import tests.Meta.AxiomAudit
 
 /-! # Starstream create at the original W24 commitment -/
@@ -360,6 +360,7 @@ theorem registeredTen : RegisteredTen := Claims.AkitaCreate.registered_ten
 open scoped BigOperators
 open W24.Opening (standalone missed ordinary Costs solver)
 
+/-- Uniform setup pages with setup abort charged as failure. Each challenge matrix is uniform. -/
 def StandaloneTen : Prop :=
   ∀ {Wire Seed : Type} [Finite Wire] [Fintype Seed] [Nonempty Seed]
     (f : W24.Opening.Format Wire) (program : W24.Opening.ProverFamily Wire Seed)
@@ -377,6 +378,7 @@ theorem standaloneTen : StandaloneTen := @Claims.AkitaCreate.standalone_ten
 
 #audit_axioms ProtogaLattice.Tests.AkitaCreate.standaloneTen
 
+/-- For this coefficient vector, bound the sum of all stopped solver successes. -/
 def PinnedOpeningTen : Prop :=
   ∀ {Wire Seed : Type} [Finite Wire] [Fintype Seed] [Nonempty Seed]
     (f : W24.Opening.Format Wire) (program : W24.Opening.ProverFamily Wire Seed)
@@ -395,6 +397,7 @@ theorem pinnedOpeningTen : PinnedOpeningTen := @Claims.AkitaCreate.pinned_openin
 
 open Deployed.Template (Package)
 
+/-- The two registered packages share a seed. One opening supplies the evaluation and all three runs. -/
 def ApplicationSmallTen : Prop :=
   ∀ {Seed : Type} [Fintype Seed] [Nonempty Seed]
     (s : W24.SetupVector) (_pin : Factored.Small.Sealed.Pinned s)
@@ -424,6 +427,7 @@ theorem applicationSmallTen : ApplicationSmallTen := @Claims.AkitaCreate.applica
 
 #audit_axioms ProtogaLattice.Tests.AkitaCreate.applicationSmallTen
 
+/-- One opening supplies the evaluation, linked WASM pairs and the interleaving run. -/
 def ApplicationMediumTen : Prop :=
   ∀ {Seed : Type} [Fintype Seed] [Nonempty Seed]
     (s : W24.SetupVector) (_pin : Factored.Small.Sealed.Pinned s)
@@ -453,6 +457,7 @@ theorem applicationMediumTen : ApplicationMediumTen := @Claims.AkitaCreate.appli
 
 #audit_axioms ProtogaLattice.Tests.AkitaCreate.applicationMediumTen
 
+/-- One pinned expansion. The opening and each application have their own solver hypotheses. -/
 def RegisteredKnowledge : Prop :=
   SeedCommit.checkRegistry = true →
     ∃! s, Deployed.KnowledgeAt s
@@ -460,5 +465,62 @@ def RegisteredKnowledge : Prop :=
 theorem registeredKnowledge : RegisteredKnowledge := @Claims.AkitaCreate.registered_knowledge
 
 #audit_axioms ProtogaLattice.Tests.AkitaCreate.registeredKnowledge
+
+section
+
+open NightstreamFPrime.Spec.Compression.Akita
+open NightstreamFPrime.Spec.Compression.Lib (mle)
+open ProtogaLattice.Exec W24 W24.Opening
+local notation "E" => Fq2 Memory.fieldModulus 2
+noncomputable local instance : Algebra Zq E := inferInstanceAs (Algebra (ZMod Memory.fieldModulus) E)
+attribute [local irreducible] standalone
+variable {Wire : Type} (f : Format Wire) (s : SetupVector)
+  (p : W24.Prover Wire W24Link.Coord 568) (b : ℕ) (coins : W24.Coins Wire W24Link.Coord 568 b)
+
+theorem originalClaim (c : (standalone f s).Cert)
+    (h : (standalone f s).output p coins = some (.inl c)) :
+    let m := (original (f.accepts s) p coins.1).wire 75
+    f.accepts s (original (f.accepts s) p coins.1) ∧ (f.point m 0).length = 24 ∧
+    ∃ w, (standalone f s).recover p coins = some w ∧
+      (w.certified 0).toDecommitment.Opens (rootKey s 0) (f.commitment m 0)
+        ((root.shape 0).decode (w.certified 0).source) ∧
+      mle (f.point m 0) (lifted E ((root.shape 0).decode (w.certified 0).source)) = f.value m 0 := by
+  intro m
+  have ok := (standalone f s).result p coins (.inl c) h
+  have got : (standalone f s).Recovered p coins := ok.2
+  obtain ⟨w, hw, hv⟩ := got
+  dsimp only [m]
+  rw [original_wire]
+  exact ⟨ok.1, arity p coins.1 ok.1, w, hw, hv.decommit.source, hv.evaluation⟩
+
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.originalClaim
+
+end
+
+open Transaction
+variable {l : Ledger} {Seed : Type} [Fintype Seed] (s : W24.SetupVector)
+
+theorem small_exec (r : Registration l) (a : Producer l Seed)
+    (x : Original.Sample r a) (v : Short.Result r.protocol)
+    (found : Original.result r a s x = some v) (know : Original.Knowledge r a s x v) :
+    let c := (r.protocol.registry v.reading.packet.entry).registered
+    ExecutesCreate l.tx (smallEndpoints c) (SmallRuns c) := by
+  let : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+  exact Transaction.Small.executed_of_opened (fun _ => l.tx) r.protocol (compile Short.encoding (adapt r a)) s x v
+    ((Original.knowledge_iff r a s x v found).mp know)
+
+theorem medium_exec (r : Medium.Registration l) (a : Medium.Producer l Seed)
+    (x : Medium.Original.Sample r a) (v : Pieces.V2.Linked.Verifier.Result r.protocol)
+    (found : Medium.Original.result r a s x = some v) (know : Medium.Original.Knowledge r a s x v) :
+    let c := r.protocol.registry v.reading.packet.entry
+    ExecutesCreate l.tx (linkedEndpoints c) (LinkedRuns c) := by
+  let : Nonempty (Medium.Entry l) := ⟨r.ready.fallback⟩
+  exact Transaction.Linked.executed_of_opened (fun _ => l.tx) r.protocol (compile Short.encoding (Medium.adapt r a)) s x v
+    ((Medium.Original.knowledge_iff r a s x v found).mp know)
+
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.small_exec
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.medium_exec
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Original.native_support
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Original.native_support
 
 end ProtogaLattice.Tests.AkitaCreate

@@ -21,17 +21,16 @@ def PinnedAt (s : SetupVector) : Prop :=
     (fees : SolverFees),
     (∀ seed, (program s seed).QueryBound q) → q ≤ 2 ^ 21 →
     let family := standalone f
-    let success := ∑ i, fixedView family program q stream fees s i
-    missed family program s ≤ 22 / 2 ^ 18 + success ∧
-    (success ≤ 39 / 2 ^ 18 → missed family program s ≤ 61 / 2 ^ 18 ∧
+    missed family program s ≤ 22 / 2 ^ 18 + ∑ i, fixedView family program q stream fees s i ∧
+    ((∑ i, fixedView family program q stream fees s i) ≤ 39 / 2 ^ 18 →
+      missed family program s ≤ 61 / 2 ^ 18 ∧
       missed family program s < 1 / 2 ^ 10) ∧
     (∀ seed, Costs f program q s seed) ∧
     ∀ i matrix coins, (solver family program q stream fees i matrix coins).cost ≤
       fees.embed i + 1 + (fees.report i + 1 + time q stream)
 
 theorem pinned_at (s : SetupVector) : PinnedAt s := by
-  intro Wire Seed _ _ _ f program q stream fees bounded limit family success
-  dsimp only [success]
+  intro Wire Seed _ _ _ f program q stream fees bounded limit family
   rw [← fixed_sum]
   refine ⟨pinned_bound family program q stream s bounded limit, ?_,
     fun seed => costs f program q s seed (bounded seed) limit,

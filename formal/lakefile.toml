@@ -313,6 +313,8 @@ roots = [
   "W24FixedGame",
   "W24FixedSolver",
   "W24Games",
+  "W24HistoryLoss",
+  "W24HistoryLossEvent",
   "W24Invocation",
   "W24Joint",
   "W24LaneHash",

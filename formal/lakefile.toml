@@ -299,6 +299,7 @@ roots = [
   "W24ReportWords",
   "W24ReportWork",
   "W24Round",
+  "W24Security",
   "W24Statement",
   "W24Witness",
   "W24WitnessGame",

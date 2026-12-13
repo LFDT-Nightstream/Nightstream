@@ -1,4 +1,5 @@
 import W24Chain
+import W24Round
 import W24LaneHashState
 
 /-! DR-008 and DR-029. None of these four tests takes acceptance, a row
@@ -7,7 +8,6 @@ certificate or the truth of a Starstream statement as input. -/
 set_option autoImplicit false
 set_option maxRecDepth 8192
 namespace ProtogaLattice.Akita.Fresh24.Starstream
-open Fin.CommRing
 
 variable {Id : Type} (registry : Id → Statement)
 
@@ -17,11 +17,8 @@ def LaneWin (p : Packet registry) : Prop :=
 def StateWin (p : Packet registry) : Prop :=
   ∃ c : Fin 3, LaneHash.StateWin (registry p.1) c (p.2 c)
 
-def EtaWin (p : Packet registry) : Prop :=
-  ∃ c : Fin 3, Application.RoundHit (memory (registry p.1) c) (p.2 c)
-
 theorem primitive_cases (p : Packet registry) (hit : HasHit registry p) :
-    LaneWin registry p ∨ StateWin registry p ∨ ChainWin registry p ∨ EtaWin registry p := by
+    LaneWin registry p ∨ StateWin registry p ∨ ChainWin registry p ∨ Round.RoundWin registry p := by
   obtain ⟨w, cleared, same, c, failed⟩ := hit
   rcases failed with lane | state | chain | round
   · refine .inl ⟨c, ?_⟩
@@ -36,7 +33,7 @@ theorem primitive_reports (out : Option (Option (Packet registry)))
     (∃ p, out = some (some p) ∧ LaneWin registry p) ∨
     (∃ p, out = some (some p) ∧ StateWin registry p) ∨
     (∃ p, out = some (some p) ∧ ChainWin registry p) ∨
-    (∃ p, out = some (some p) ∧ EtaWin registry p) := by
+    (∃ p, out = some (some p) ∧ Round.RoundWin registry p) := by
   obtain ⟨p, hp, bad⟩ := hit
   rcases primitive_cases registry p bad with lane | state | chain | eta
   · exact .inl ⟨p, hp, lane⟩

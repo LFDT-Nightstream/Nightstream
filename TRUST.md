@@ -357,11 +357,21 @@ at those draws with the concrete Keccak duplex and SHA3-256. The
 [live regression](formal/scripts/W24_PROFILE.md#submitted-small-create)
 checks this replay, including a second submission with rebound roots.
 
-The replay omits the three terminal equations in `Argument.Checked`.
-The security theorem includes those equations and samples independent
-ideal tables. Extending its probability bound to fixed hash functions,
-matching the registered matrices to deployed circuits and bounding
-physical costs remain open.
+[The complete Small verifier](formal/akita296/W24CreateMatrixRows.lean)
+adds both Fresh terminal equations and the scalar equation to this
+opening replay. For every registration and submission,
+`Native.verify_matrices_iff` proves that the check with the registration’s
+actual sparse cells agrees with `Native.Accepts`. The [public terms](formal/akita296/W24CreatePublicValue.lean)
+use the eight state words and the constant column. [Private cells](formal/akita296/W24CreatePrivateCells.lean)
+use the direct packed locations. Repeated entries add. Lean
+[proves the known lane contribution is zero](formal/akita296/W24CreateLaneZero.lean).
+
+The regression uses [evaluations reconstructed from exported matrices](formal/scripts/W24_PROFILE.md#recompute-the-matrix-evaluations).
+Those data and the optimized evaluator are external checks. They do
+not establish that the deployed circuit generator always implements
+the registered Lean matrices. The numerical theorem uses independent
+ideal tables. Its transfer to fixed hash functions and the physical
+costs remain open.
 
 ### Measured Small create
 

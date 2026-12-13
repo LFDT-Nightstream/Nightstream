@@ -18,7 +18,8 @@ From `formal/` the following checks need only the files in this repository.
 
 ```sh
 python3 scripts/emit_w24_submission.py --check
-lake build --wfail +W24CreateReplay +W24CreateTargets +W24Plan
+python3 scripts/emit_w24_matrices.py --check
+lake build --wfail +W24CreateMatrixRows +W24CreateTargets +W24Plan w24-matrices
 lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
 ```
 
@@ -40,10 +41,18 @@ descriptor come from the [opening fixture](../akita296/native/forks/input).
 Lean verifies the original 74,107-byte Akita opening with its Keccak
 duplex and SHA3-256. A second case changes the coordinator root and
 recomputes both affected run digests and the transaction commitment.
-The transaction checks pass and Akita rejects the unchanged proof.
-This regression omits the two Fresh terminal equations and weighted
-scalar equation in [`Argument.Checked`](../akita296/W24Factored.lean).
-The Lean security theorem requires all three.
+The transaction checks pass. The first Fresh batch and the Akita opening
+each reject the unchanged proof.
+
+The [matrix fixture](../akita296/fixtures/w24_matrices.json) supplies
+the lane mask, nine constant and public column evaluations per matrix,
+and five private weights per run. Lean checks both sets of evaluation
+points against the submissions, checks each public parameter digest
+against the ledger and derives the public terms from the checked state
+words. It runs [both Fresh equations and the weighted scalar equation](../akita296/W24CreateEvaluate.lean).
+Changing a public column contribution or the lane weight of any of the
+three runs must cause rejection. No verifier verdict or sum-check
+terminal value comes from the fixture.
 
 To compare with a saved capture, set `CAPTURE` to a directory containing
 `artifact/submitted-proof.cbor`, the native benchmark's `prove.log` and
@@ -85,6 +94,26 @@ python3 formal/scripts/emit_w24_profile.py --templates "$TEMPLATES" --memory "$M
 ```
 
 The checker validates the input hashes and compares the circuit headers to the memory and registration records. The emitter verifies private template copies and the [memory manifest](../../vectors/memory_package/blocks.json). It builds a temporary PGL reader with this workspace’s frozen Cargo.lock. The native loader and LaneSetup rebuild both V1 and CompactV2 for all three circuits, including the public-parameter digests. The command compares both JSON registrations and all three memory metadata files byte for byte. Use `--write` only to regenerate those files.
+
+## Recompute the matrix evaluations
+
+After preparing the templates and memory packages above, run from the
+repository root. Choose a new directory for `MATRICES` with 1.4 GB free.
+
+```sh
+python3 formal/scripts/emit_w24_profile.py --templates "$TEMPLATES" --memory "$MEMORY" --matrix-dir "$MATRICES"
+python3 formal/scripts/emit_w24_matrices.py --check "$MATRICES"
+```
+
+The first command writes the CompactV2 Small and interleaving metadata
+and nonzero cells. The binary stores each row and column as little-endian
+32-bit words and each coefficient as a little-endian 64-bit word.
+Repeated entries contribute separately. The second command checks
+the four file hashes, reconstructs the evaluation points from the two
+submissions and runs [the sparse evaluator](W24Matrices.lean) on
+84,395,922 entries. Omit `--check` from the second command to regenerate
+the fixture. With no directory, `--check` verifies the fixture digest
+alone. The raw matrices stay outside the repository.
 
 ## Capture the original static circuits
 

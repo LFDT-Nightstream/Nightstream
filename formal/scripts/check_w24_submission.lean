@@ -1,10 +1,10 @@
-import W24CreateReplay
+import W24CreateMatrixRows
 import W24CreateTargets
 import W24Plan
 
 set_option autoImplicit false
 
-open Lean (FromJson fromJson?)
+open Lean (FromJson fromJson? Json toJson)
 open ProtogaLattice.Akita.Fresh24
 open ProtogaLattice.Akita.Fresh24.Transaction
 open Wire.Native
@@ -84,7 +84,59 @@ private def replace (raw : ByteArray) (offset : Nat) (before after : ByteArray) 
   unless raw.extract offset stop == before do throw (IO.userError s!"unexpected bytes at {offset}")
   return raw.extract 0 offset ++ after ++ raw.extract stop raw.size
 
-def main : IO Unit := do
+local notation "E" => ProtogaLattice.Exec.Fq2 ProtogaLattice.Exec.Memory.fieldModulus 2
+
+local instance : FromJson E where
+  fromJson? j := do
+    let (x, y) : F × F ← fromJson? j
+    return ⟨x, y⟩
+
+private def points (d : DirectBytes.Draws) : Json :=
+  let coords := fun x : E => [x.re.val, x.im.val]
+  Json.mkObj [
+    ("fresh", toJson (List.ofFn fun g => (List.ofFn (d.fresh g)).map coords)),
+    ("main", toJson ((List.ofFn d.main).map coords))]
+
+private def row (key : Root) (j : Json) : Except String MatrixRow := do
+  let pp : Root ← j.getObjValAs? _ "pp"
+  unless pp = key do throw "matrix registration mismatch"
+  let terms : List (F × List (Fin 4)) ← j.getObjValAs? _ "terms"
+  return {
+    terms := terms.map fun t => (⟨t.1, 0⟩, t.2)
+    mask := ← j.getObjValAs? _ "mask"
+    columns := ← j.getObjValAs? _ "public"
+    weights := ← j.getObjValAs? _ "private"
+  }
+
+private def matrices {l : Wire.Ledger} (d : DirectBytes.Draws) (e : Wire.Entry l)
+    (fixture : Json) (label : String) : Except String Evaluations := do
+  let observed ← fixture.getObjVal? label
+  unless (← observed.getObjVal? "points") == points d do throw s!"{label} matrix points differ"
+  let rows : Fin 3 → Json ← observed.getObjValAs? _ "rows"
+  let readRow := fun i => row (l.start i).key (rows i)
+  let data : Fin 3 → MatrixRow := ![← readRow 0, ← readRow 1, ← readRow 2]
+  return evaluateRows data e
+
+private def checkMatrices {l : Wire.Ledger} (o replacement : Opening l) : IO Unit := do
+  let file ← IO.FS.readFile "akita296/fixtures/w24_matrices.json"
+  let fixture ← IO.ofExcept (Json.parse file)
+  let d := o.draws
+  let v ← IO.ofExcept (matrices d o.packet.entry fixture "create")
+  unless v.check o.body d do
+    throw (IO.userError s!"terminal checks failed: {v.fresh o.body d 0}, {v.fresh o.body d 1}, {v.scalar o.body d}")
+  for i in List.finRange 3 do
+    let cols := Function.update (v.constant i) 2 (v.constant i 2 + 1)
+    let changed := { v with constant := Function.update v.constant i cols }
+    if changed.check o.body d then throw (IO.userError s!"accepted changed public column for run {i}")
+    let weights := Function.update (v.weights i) 0 (v.weights i 0 + 1)
+    let changed := { v with weights := Function.update v.weights i weights }
+    if changed.check o.body d then throw (IO.userError s!"accepted changed scalar weight for run {i}")
+  let d' := replacement.draws
+  let w ← IO.ofExcept (matrices d' replacement.packet.entry fixture "rebound")
+  if w.fresh replacement.body d' 0 then throw (IO.userError "Fresh accepted rebound roots")
+  IO.println "Both Fresh batches and the weighted scalar check passed. Rebound roots failed Fresh."
+
+def main (args : List String) : IO Unit := do
   let json ← IO.FS.readFile "akita296/fixtures/w24_create.json"
   let f : Fixture ← IO.ofExcept (Lean.Json.parse json >>= fromJson?)
   let l := ledger f
@@ -142,6 +194,14 @@ def main : IO Unit := do
   let some replacement := readOpening l rebased | throw (IO.userError "rebound statement did not parse")
   unless replacement.packet.bytes == packet.bytes && o.body.akita.payload.size == 74107 do
     throw (IO.userError "modified proof bytes")
+  match args with
+  | ["--points", dir] =>
+    IO.FS.writeFile (System.FilePath.mk dir / "create.json") (points o.draws).compress
+    IO.FS.writeFile (System.FilePath.mk dir / "rebound.json") (points replacement.draws).compress
+    return
+  | [] => pure ()
+  | _ => throw (IO.userError "usage: check_w24_submission.lean [--points DIR]")
+  checkMatrices o replacement
   let schedule ← registeredSchedule
   match replacement.replay schedule with
   | .verdict .accept => throw (IO.userError "accepted rebound roots")

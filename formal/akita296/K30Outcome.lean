@@ -28,7 +28,7 @@ def Statement (w : Wire) : Prop :=
 def Receipt : Prop :=
   let out := original p t
   let f := r.protocol s
-  ∃ cs, r.claims (input out) = some cs ∧ ∃ ok : r.Valid cs,
+  f.Openings s p t ∧ ∃ cs, r.claims (input out) = some cs ∧ ∃ ok : r.Valid cs,
     ExecutesCreate r.tx (r.endpoints cs) fun boundary =>
       ∀ c, let run := (a.atClaims (r.signals cs ok)).lane c
            let header : run.Submission :=
@@ -66,7 +66,9 @@ theorem receipt_iff (accepted : r.Accepted s p t) :
   let f := r.protocol s
   let out := original p t
   let actual := a.atClaims (r.signals cs ok)
-  have recv : (r.protocol s).Recovered s p t ↔ actual.Recovered
+  refine and_congr_right fun _ => ?_
+  have recv : (f.program out).Recovered (f.submitted out) (f.witnesses s p t) (f.transaction out) ↔
+      actual.Recovered
       (fun c => ⟨(f.headers out c).terminal, (f.headers out c).slots⟩)
       (f.witnesses s p t) r.tx := by
     let success (signals : a.Signals) := (a.atClaims signals).Recovered

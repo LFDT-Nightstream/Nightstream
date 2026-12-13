@@ -27,7 +27,8 @@ theorem claimsOK_iff (l : Ledger) (p : Submission) :
   decide_eq_true_iff
 
 variable (l : Ledger) (p : Submission) (r : Direct.Registered)
-  (starts : ∀ i, l.start i = (r.claims.run i).wireStart r.claims.seed (r.claims.initial i))
+  (starts : ∀ i, l.start i =
+    { (r.claims.run i).wireStart r.claims.seed (r.claims.initial i) with key := (l.start i).key })
   (claims : p.claims = r.claims.claim)
 
 include starts claims

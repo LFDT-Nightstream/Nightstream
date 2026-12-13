@@ -3,7 +3,7 @@
 Run with --starstream PATH --memory PATH. See crates/pgl-starstream/live/README.md. The template
 generator requires the adapter's cached Cargo dependencies and Rust 1.99.1. All
 added accessors and builds are confined to temporary copies.
-The source of both templates is PglTransactionProver::templates in the patched
+The source of the templates is PglTransactionProver::templates in the patched
 starstream-proving-runtime/src/prove/pgl.rs. The local conversion function is
 extracted verbatim except for the error type. The native loader and LaneSetup
 compute all values, including the PP digests and the direct lane ranges. No trace, proof or
@@ -24,7 +24,11 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "formal/akita296/fixtures"
 STARSTREAM = "dd771974fe9b426eacb594e5179f4c36a6775d6d"
 PATCH = ROOT / "crates/pgl-starstream/live/starstream-live.patch"
-NAMES = ("small", "interleaving")
+REGISTRATIONS = {
+    "w24_registration.json": ("small", "interleaving"),
+    "w24_medium_registration.json": ("medium",),
+}
+NAMES = tuple(name for names in REGISTRATIONS.values() for name in names)
 
 
 def verify_memory(memory):
@@ -139,13 +143,18 @@ use std::path::Path;
 fn main() {
     let args: Vec<_> = std::env::args().collect();
     let name = &args[1];
-    let t = if name == "small" {
-        let app = WasmSize::Small.application().unwrap();
-        let g = WasmSize::Small.geometry();
-        template(&g, capture::circuit(&g, &app, app.r1cs(), &WasmApplication::columns()).unwrap()).unwrap()
-    } else {
+    let t = if name == "interleaving" {
         let il = LiveInterleaving::new(ProofConfig::for_limits(Limits::SMALL_DEFAULTS,16).unwrap()).unwrap();
         template(&il.geometry(),il.circuit().unwrap()).unwrap()
+    } else {
+        let size = match name.as_str() {
+            "small" => WasmSize::Small,
+            "medium" => WasmSize::Medium,
+            _ => panic!("unknown WASM template {name}"),
+        };
+        let app = size.application().unwrap();
+        let g = size.geometry();
+        template(&g, capture::circuit(&g, &app, app.r1cs(), &WasmApplication::columns()).unwrap()).unwrap()
     };
     for path in &args[3..] {
         pgl_starstream::live::registration(Path::new(path),Path::new(&args[2]),name,&t);
@@ -163,28 +172,37 @@ def observe(program, memory):
     packages = [ROOT / "vectors" / name for name in ("lane_package_v2", "lane_package")]
     for name in NAMES:
         output = subprocess.check_output([program, name, memory / name, *packages], text=True)
-        for row in output.splitlines():
-            yield json.loads(row)
+        rows = [json.loads(line) for line in output.splitlines()]
+        if [(row["name"], row["protocol"]) for row in rows] != [(name, "CompactV2"), (name, "V1")]:
+            raise ValueError(f"Unexpected setup observations for {name}")
+        yield from rows
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--starstream", type=Path, required=True)
     parser.add_argument("--memory", type=Path, required=True,
-                        help=f"Directory containing {' and '.join(NAMES)} subdirectories")
+                        help=f"Directory with subdirectories {', '.join(NAMES)}")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     verify_memory(args.memory)
     with tempfile.TemporaryDirectory() as scratch:
         program = prepare(Path(scratch), args.starstream)
-        rows = list(observe(program, args.memory))
-    target = FIXTURES / "w24_registration.json"
-    if args.write:
-        target.write_text(json.dumps(rows, indent=2, sort_keys=True) + "\n")
-        for name in NAMES:
-            shutil.copy(args.memory / name / f"memory_{name}.json", FIXTURES)
-    if rows != json.loads(target.read_text()):
-        raise ValueError("The setup observations differ from the committed fixture.")
+        observations = list(observe(program, args.memory))
+    for filename, names in REGISTRATIONS.items():
+        rows = [row for row in observations if row["name"] in names]
+        target = FIXTURES / filename
+        if args.write:
+            target.write_text(json.dumps(rows, indent=2, sort_keys=True) + "\n")
+        if rows != json.loads(target.read_text()):
+            raise ValueError(f"The setup observations differ from {filename}")
+    for name in NAMES:
+        metadata = args.memory / name / f"memory_{name}.json"
+        target = FIXTURES / metadata.name
+        if args.write:
+            shutil.copy(metadata, target)
+        if metadata.read_bytes() != target.read_bytes():
+            raise ValueError(f"The memory metadata differs from {metadata.name}")
 
 
 if __name__ == "__main__":

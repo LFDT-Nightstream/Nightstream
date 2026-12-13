@@ -1,17 +1,20 @@
-"""Check DR-034 Small dimensions against the versioned packages and fresh Akita catalog.
+"""Check DR-034 Small and Medium dimensions against the versioned packages and fresh Akita catalog.
 
 Only emit_w24_profile.py reconstructs the public-parameter digests, sparse row
 masks and application counts from external templates. This repository-only check
-treats these observations as inputs. The Lean fixture checks the profile arithmetic.
+treats these observations as inputs. The checker derives the chunk layout for each encoding.
 """
 
 import hashlib
 import json
+from itertools import accumulate
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "formal/akita296/fixtures"
 VECTORS = ROOT / "vectors"
+CHUNK = 32768
+PACKAGES = {"CompactV2": "lane_package_v2/fprime_v2.json", "V1": "lane_package/fprime_v1.json"}
 
 
 def check(label, actual, expected):
@@ -62,6 +65,7 @@ def check_catalog(active):
     schedules = [row["schedule"] for row in json.loads(path.read_text())["rows"]]
     length = min(x["root"]["input_witness_len"] for x in schedules if x["root"]["input_witness_len"] >= active)
     check("padded W", length, 2**24)
+    check("W24 capacity", divmod(length, CHUNK), (512, 0))
     schedule, = [x for x in schedules if x["root"]["input_witness_len"] == length]
     groups = schedule["root"]["params"]["groups"]["entries"]
     check("W-only opening", [x["profile"]["group"] for x in groups], [{"num_vars": 24, "num_polynomials": 1}])
@@ -73,27 +77,40 @@ def check_catalog(active):
     check("terminal", (len(folds), length), (5, 97216))
 
 
+def observations(filename, names):
+    rows = json.loads((FIXTURES / filename).read_text())
+    check(filename, [(row["name"], row["protocol"]) for row in rows],
+          [(name, protocol) for name in names for protocol in PACKAGES])
+    return rows
+
+
+def packing(protocol, columns, order, offsets):
+    widths = [columns[name] for name in order]
+    chunks = [(width + CHUNK - 1) // CHUNK for width in widths]
+    boundaries = list(accumulate(chunks, initial=0))
+    check(f"{protocol} {order[0]} chunk boundaries", boundaries, offsets)
+    check_catalog(boundaries[-1] * CHUNK)
+    print(f"{protocol} {order[0]} direct columns {widths}, {boundaries[-1]}/512 W24 chunks.")
+
+
 def main():
-    rows = json.loads((FIXTURES / "w24_registration.json").read_text())
-    check("registration count", len(rows), 4)
-    blocks = {name: block_info(name) for name in ("small", "interleaving")}
+    rows = observations("w24_registration.json", ("small", "interleaving"))
+    rows += observations("w24_medium_registration.json", ("medium",))
+    blocks = {name: block_info(name) for name in ("small", "interleaving", "medium")}
     for name in blocks:
         compact, full = [row for row in rows if row["name"] == name]
         common = ["variables", "template_rows", "own_columns", "block_rows"]
         common.extend(key for key in compact if key.startswith("application_"))
         for key in common:
             check(f"{name} {key}", compact[key], full[key])
-    packages = (("CompactV2", "lane_package_v2/fprime_v2.json"), ("V1", "lane_package/fprime_v1.json"))
-    for protocol, path in packages:
+    for protocol, path in PACKAGES.items():
         package = json.loads((VECTORS / path).read_text())
-        selected = [x for x in rows if x["protocol"] == protocol]
-        check("trusted templates", [x["name"] for x in selected], list(blocks))
-        wasm, interleaving = [lane(x, blocks[x["name"]], package) for x in selected]
-        check("rounds", [x["rounds"] for x in selected], [22, 21])
-        chunks = [(x + 32767) // 32768 for x in (wasm, wasm, interleaving)]
-        check("chunks", chunks, [108, 108, 53])
-        check_catalog(sum(chunks) * 32768)
-        print(f"{protocol} direct columns {wasm}, {wasm}, {interleaving}. Checked W24.")
+        selected = {x["name"]: x for x in rows if x["protocol"] == protocol}
+        columns = {name: lane(row, blocks[name], package) for name, row in selected.items()}
+        check(f"{protocol} rounds", {name: row["rounds"] for name, row in selected.items()},
+              {"small": 22, "medium": 23, "interleaving": 21})
+        packing(protocol, columns, ("small", "small", "interleaving"), [0, 108, 216, 269])
+        packing(protocol, columns, ("medium",) * 4 + ("interleaving",), [0, 113, 226, 339, 452, 505])
 
 
 if __name__ == "__main__":

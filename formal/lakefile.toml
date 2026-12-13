@@ -337,6 +337,7 @@ roots = [
   "W24ProfileFixture",
   "W24ProfileRows",
   "W24Projection",
+  "W24ReadPath",
   "W24Recovery",
   "W24ReplayCount",
   "W24ReplayCountGames",

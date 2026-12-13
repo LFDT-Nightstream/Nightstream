@@ -312,6 +312,7 @@ roots = [
   "W24PieceProfileFixture",
   "W24PieceProfileSize",
   "W24PieceSecurity",
+  "W24PrefixLaw",
   "W24Profile",
   "W24ProfileFixture",
   "W24ProfileRows",

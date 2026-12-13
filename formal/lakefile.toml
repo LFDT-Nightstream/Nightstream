@@ -411,6 +411,7 @@ roots = [
   "W24TerminalReplay",
   "W24TerminalStages",
   "W24Timeline",
+  "W24TimelineSponge",
   "W24Witness",
   "W24WitnessGame",
   "W24WitnessPrefix",

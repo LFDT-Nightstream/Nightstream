@@ -276,6 +276,7 @@ roots = [
   "W24Coupling",
   "W24CouplingLaw",
   "W24CouplingReplay",
+  "W24CreateTypes",
   "W24DigestIndependence",
   "W24Envelope",
   "W24EnvelopeReduction",

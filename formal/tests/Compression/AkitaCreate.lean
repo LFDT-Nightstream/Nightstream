@@ -357,4 +357,108 @@ theorem registeredTen : RegisteredTen := Claims.AkitaCreate.registered_ten
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.replay_cost
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.replay_cost
 
+open scoped BigOperators
+open W24.Opening (standalone missed ordinary Costs solver)
+
+def StandaloneTen : Prop :=
+  ∀ {Wire Seed : Type} [Finite Wire] [Fintype Seed] [Nonempty Seed]
+    (f : W24.Opening.Format Wire) (program : W24.Opening.ProverFamily Wire Seed)
+    (q : ℕ) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees)
+    (_bounded : ∀ s seed, (program s seed).QueryBound q) (_limit : q ≤ 2 ^ 21)
+    (_msis : ∀ i, ordinary (standalone f) program q stream fees i ≤ 1 / 2 ^ 18),
+    let failure := 𝔼 b : Pages.Blocks, if Pages.Good b then
+      missed (standalone f) program (Pages.vector b) else 1
+    failure ≤ 61 / 2 ^ 18 + 1 / 2 ^ 2917 ∧ failure < 1 / 2 ^ 10 ∧
+    (∀ s seed, Costs f program q s seed) ∧
+    ∀ i matrix coins, (solver (standalone f) program q stream fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + W24.Opening.time q stream)
+
+theorem standaloneTen : StandaloneTen := @Claims.AkitaCreate.standalone_ten
+
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.standaloneTen
+
+def PinnedOpeningTen : Prop :=
+  ∀ {Wire Seed : Type} [Finite Wire] [Fintype Seed] [Nonempty Seed]
+    (f : W24.Opening.Format Wire) (program : W24.Opening.ProverFamily Wire Seed)
+    (q : ℕ) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees) (s : W24.SetupVector)
+    (_bounded : ∀ seed, (program s seed).QueryBound q) (_limit : q ≤ 2 ^ 21)
+    (_msis : (∑ i, W24.Opening.fixedView (standalone f) program q stream fees s i) ≤ 39 / 2 ^ 18),
+    missed (standalone f) program s ≤ 61 / 2 ^ 18 ∧
+    missed (standalone f) program s < 1 / 2 ^ 10 ∧
+    (∀ seed, Costs f program q s seed) ∧
+    ∀ i matrix coins, (solver (standalone f) program q stream fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + W24.Opening.time q stream)
+
+theorem pinnedOpeningTen : PinnedOpeningTen := @Claims.AkitaCreate.pinned_opening_ten
+
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.pinnedOpeningTen
+
+open Deployed.Template (Package)
+
+def ApplicationSmallTen : Prop :=
+  ∀ {Seed : Type} [Fintype Seed] [Nonempty Seed]
+    (s : W24.SetupVector) (_pin : Factored.Small.Sealed.Pinned s)
+    (seed : List UInt8) (w : Package .smallWasm) (i : Package .interleaving)
+    (hw : w.Checked seed) (hi : i.Checked seed)
+    (a : Producer Deployed.small Seed) (stream : W24.Lazy.StreamFees)
+    (fees : W24.SolverFees) (post : Primitive.Fees),
+    let r := (Deployed.Template.Package.smallCircuits hw hi).registration
+    letI : Nonempty (Entry Deployed.small) := ⟨r.ready.fallback⟩
+    let reg := r.protocol.registry
+    let p := Short.reduction r.protocol (compile encoding (adapt r a))
+    let miss := Original.missedOpening r a s
+    Starstream.AtSetup.familySuccess reg p (extended stream) fees s ≤ 39 / 2 ^ 18 →
+    Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    forgeryProbability r a s ≤ miss ∧ miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
+    miss < 1 / 2 ^ 10 ∧ forgeryProbability r a s < 1 / 2 ^ 10 ∧
+    Auxiliary.Small.Resources r.protocol (adapt r a) s stream ∧
+    (∀ coins, (Primitive.findPair r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.pair.time) ∧
+    (∀ coins, (Primitive.findSegments r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.segmentTime) ∧
+    ∀ j matrix coins, (Starstream.solver reg p (extended stream) fees j matrix coins).cost ≤
+      fees.embed j + 1 + (fees.report j + 1 + extendedTime stream)
+
+theorem applicationSmallTen : ApplicationSmallTen := @Claims.AkitaCreate.application_small_ten
+
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.applicationSmallTen
+
+def ApplicationMediumTen : Prop :=
+  ∀ {Seed : Type} [Fintype Seed] [Nonempty Seed]
+    (s : W24.SetupVector) (_pin : Factored.Small.Sealed.Pinned s)
+    (seed : List UInt8) (w : Package .mediumWasm) (i : Package .interleaving)
+    (hw : w.Checked seed) (hi : i.Checked seed)
+    (a : Medium.Producer Deployed.medium Seed) (stream : W24.Lazy.StreamFees)
+    (fees : W24.SolverFees) (post : Medium.Primitive.Fees),
+    let r := (Deployed.Template.Package.mediumCircuits hw hi).registration
+    letI : Nonempty (Medium.Entry Deployed.medium) := ⟨r.ready.fallback⟩
+    let reg := r.protocol.registry
+    let p := Pieces.V2.Linked.Verifier.reduction r.protocol (compile encoding (Medium.adapt r a))
+    let miss := Medium.Original.missedOpening r a s
+    Starstream.AtSetup.familySuccess reg p (extended stream) fees s ≤ 39 / 2 ^ 18 →
+    Medium.Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Medium.Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Medium.forgeryProbability r a s ≤ miss ∧ miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
+    miss < 1 / 2 ^ 10 ∧ Medium.forgeryProbability r a s < 1 / 2 ^ 10 ∧
+    Auxiliary.Medium.Resources r.protocol (Medium.adapt r a) s stream ∧
+    (∀ coins, (Medium.Primitive.findPair r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.pair.time) ∧
+    (∀ coins, (Medium.Primitive.findSegments r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.segmentTime) ∧
+    ∀ j matrix coins, (Starstream.solver reg p (extended stream) fees j matrix coins).cost ≤
+      fees.embed j + 1 + (fees.report j + 1 + extendedTime stream)
+
+theorem applicationMediumTen : ApplicationMediumTen := @Claims.AkitaCreate.application_medium_ten
+
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.applicationMediumTen
+
+def RegisteredKnowledge : Prop :=
+  SeedCommit.checkRegistry = true →
+    ∃! s, Deployed.KnowledgeAt s
+
+theorem registeredKnowledge : RegisteredKnowledge := @Claims.AkitaCreate.registered_knowledge
+
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.registeredKnowledge
+
 end ProtogaLattice.Tests.AkitaCreate

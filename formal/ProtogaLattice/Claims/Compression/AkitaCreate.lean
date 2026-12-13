@@ -1,4 +1,4 @@
-import W24RegisteredCreate
+import W24RegisteredKnowledge
 
 /-! # Akita opening recovery for Starstream create under DR-034 and DR-038 -/
 
@@ -246,5 +246,117 @@ solver prices and three success bounds are explicit in each profile.
 theorem registered_ten (certificate : SeedCommit.checkRegistry = true) :
     ∃! s, Factored.Small.Sealed.Pinned s ∧ Deployed.SmallAt s ∧ Deployed.MediumAt s :=
   Deployed.registered certificate
+
+open scoped BigOperators
+open W24.Opening (standalone missed ordinary Costs solver)
+
+/-- Akita Theorem 10.46 for W24 with one commitment and one evaluation. Count an
+aborted setup as failure. The per-occurrence games use uniform challenge matrices. -/
+theorem standalone_ten {Wire Seed : Type} [Finite Wire] [Fintype Seed] [Nonempty Seed]
+    (f : W24.Opening.Format Wire) (program : W24.Opening.ProverFamily Wire Seed)
+    (q : ℕ) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees)
+    (bounded : ∀ s seed, (program s seed).QueryBound q) (limit : q ≤ 2 ^ 21)
+    (msis : ∀ i, ordinary (standalone f) program q stream fees i ≤ 1 / 2 ^ 18) :
+    let failure := 𝔼 b : Pages.Blocks, if Pages.Good b then
+      missed (standalone f) program (Pages.vector b) else 1
+    failure ≤ 61 / 2 ^ 18 + 1 / 2 ^ 2917 ∧ failure < 1 / 2 ^ 10 ∧
+    (∀ s seed, Costs f program q s seed) ∧
+    ∀ i matrix coins, (solver (standalone f) program q stream fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + W24.Opening.time q stream) :=
+  W24.Opening.uniform_ten f program q stream fees bounded limit msis
+
+/-- Akita Theorem 10.46 at the specified coefficient vector, with one joint bound
+on the 39 stopped MSIS searches. No averaging over setup is used. -/
+theorem pinned_opening_ten {Wire Seed : Type} [Finite Wire] [Fintype Seed] [Nonempty Seed]
+    (f : W24.Opening.Format Wire) (program : W24.Opening.ProverFamily Wire Seed)
+    (q : ℕ) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees) (s : W24.SetupVector)
+    (bounded : ∀ seed, (program s seed).QueryBound q) (limit : q ≤ 2 ^ 21)
+    (msis : (∑ i, W24.Opening.fixedView (standalone f) program q stream fees s i) ≤ 39 / 2 ^ 18) :
+    missed (standalone f) program s ≤ 61 / 2 ^ 18 ∧
+    missed (standalone f) program s < 1 / 2 ^ 10 ∧
+    (∀ seed, Costs f program q s seed) ∧
+    ∀ i matrix coins, (solver (standalone f) program q stream fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + W24.Opening.time q stream) := by
+  obtain ⟨_, ten, resources, costs⟩ :=
+    W24.Opening.pinned_at s f program q stream fees bounded limit
+  exact ⟨(ten msis).1, (ten msis).2, resources, costs⟩
+
+open Deployed.Template (Package)
+
+/-- Akita Theorem 10.45 for the registered Small create. The recovered table
+opens the claimed evaluation and supplies the runs for the original submission.
+The compiler packages must satisfy the registration checks in Package.Checked. -/
+theorem application_small_ten {Seed : Type} [Fintype Seed] [Nonempty Seed]
+    (s : W24.SetupVector) (pin : Factored.Small.Sealed.Pinned s)
+    (seed : List UInt8) (w : Package .smallWasm) (i : Package .interleaving)
+    (hw : w.Checked seed) (hi : i.Checked seed)
+    (a : Producer Deployed.small Seed) (stream : W24.Lazy.StreamFees)
+    (fees : W24.SolverFees) (post : Primitive.Fees) :
+    let r := (Deployed.Template.Package.smallCircuits hw hi).registration
+    letI : Nonempty (Entry Deployed.small) := ⟨r.ready.fallback⟩
+    let reg := r.protocol.registry
+    let p := Short.reduction r.protocol (compile encoding (adapt r a))
+    let miss := Original.missedOpening r a s
+    Starstream.AtSetup.familySuccess reg p (extended stream) fees s ≤ 39 / 2 ^ 18 →
+    Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    forgeryProbability r a s ≤ miss ∧ miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
+    miss < 1 / 2 ^ 10 ∧ forgeryProbability r a s < 1 / 2 ^ 10 ∧
+    Auxiliary.Small.Resources r.protocol (adapt r a) s stream ∧
+    (∀ coins, (Primitive.findPair r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.pair.time) ∧
+    (∀ coins, (Primitive.findSegments r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.segmentTime) ∧
+    ∀ j matrix coins, (Starstream.solver reg p (extended stream) fees j matrix coins).cost ≤
+      fees.embed j + 1 + (fees.report j + 1 + extendedTime stream) := by
+  intro r
+  let : Nonempty (Entry Deployed.small) := ⟨r.ready.fallback⟩
+  intro reg p miss msis pair segment
+  obtain ⟨direct, _, ten, resources, _, costs⟩ := Deployed.small_at pin
+    (Deployed.Template.Package.smallCircuits hw hi) a stream fees post
+  obtain ⟨bound, secure⟩ := ten msis pair segment
+  refine ⟨direct, bound, ?_, secure, resources, costs⟩
+  exact lt_of_le_of_lt bound (by norm_num)
+
+/-- Akita Theorem 10.45 for the registered Medium create. The recovered table
+opens the claimed evaluation and supplies the runs for the original submission.
+The compiler packages must satisfy the registration checks in Package.Checked. -/
+theorem application_medium_ten {Seed : Type} [Fintype Seed] [Nonempty Seed]
+    (s : W24.SetupVector) (pin : Factored.Small.Sealed.Pinned s)
+    (seed : List UInt8) (w : Package .mediumWasm) (i : Package .interleaving)
+    (hw : w.Checked seed) (hi : i.Checked seed)
+    (a : Medium.Producer Deployed.medium Seed) (stream : W24.Lazy.StreamFees)
+    (fees : W24.SolverFees) (post : Medium.Primitive.Fees) :
+    let r := (Deployed.Template.Package.mediumCircuits hw hi).registration
+    letI : Nonempty (Medium.Entry Deployed.medium) := ⟨r.ready.fallback⟩
+    let reg := r.protocol.registry
+    let p := Pieces.V2.Linked.Verifier.reduction r.protocol (compile encoding (Medium.adapt r a))
+    let miss := Medium.Original.missedOpening r a s
+    Starstream.AtSetup.familySuccess reg p (extended stream) fees s ≤ 39 / 2 ^ 18 →
+    Medium.Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Medium.Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Medium.forgeryProbability r a s ≤ miss ∧ miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
+    miss < 1 / 2 ^ 10 ∧ Medium.forgeryProbability r a s < 1 / 2 ^ 10 ∧
+    Auxiliary.Medium.Resources r.protocol (Medium.adapt r a) s stream ∧
+    (∀ coins, (Medium.Primitive.findPair r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.pair.time) ∧
+    (∀ coins, (Medium.Primitive.findSegments r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.segmentTime) ∧
+    ∀ j matrix coins, (Starstream.solver reg p (extended stream) fees j matrix coins).cost ≤
+      fees.embed j + 1 + (fees.report j + 1 + extendedTime stream) := by
+  intro r
+  let : Nonempty (Medium.Entry Deployed.medium) := ⟨r.ready.fallback⟩
+  intro reg p miss msis pair segment
+  obtain ⟨direct, _, ten, resources, _, costs⟩ := Deployed.medium_at pin
+    (Deployed.Template.Package.mediumCircuits hw hi) a stream fees post
+  obtain ⟨bound, secure⟩ := ten msis pair segment
+  refine ⟨direct, bound, ?_, secure, resources, costs⟩
+  exact lt_of_le_of_lt bound (by norm_num)
+
+/-- Akita Theorems 10.45 and 10.46 on the single registered W24 setup.
+W24Certificate.knowledge discharges the registry check. -/
+theorem registered_knowledge (certificate : SeedCommit.checkRegistry = true) :
+    ∃! s, Deployed.KnowledgeAt s :=
+  Deployed.knowledge certificate
 
 end ProtogaLattice.Claims.AkitaCreate

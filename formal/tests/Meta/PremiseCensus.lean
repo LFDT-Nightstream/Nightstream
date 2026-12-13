@@ -1385,6 +1385,11 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.AkitaCreate.family_ten
 #audit_axioms ProtogaLattice.Claims.AkitaCreate.medium_ten
 #audit_axioms ProtogaLattice.Claims.AkitaCreate.registered_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.standalone_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.pinned_opening_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.application_small_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.application_medium_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.registered_knowledge
 #audit_axioms ProtogaLattice.Claims.AkitaHistory.history_ten
 #audit_axioms ProtogaLattice.Claims.AkitaHistory.small_history_ten
 #audit_axioms ProtogaLattice.Claims.AkitaSmall.linked_packet_ten

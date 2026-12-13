@@ -37,6 +37,40 @@ structure Fields (s : Supply) (pub : Public) (proof : ByteArray) (p : Transcript
       (terminalMessagesIn (before pub proof messages) 6).payload = some z →
     TerminalFields pub proof messages full z p
 
+theorem suffix_of_group {Id : Type} {s : Supply} {p : Transcript Id} {zMax rice : ℕ}
+    (pub : Public) (proof witness : ByteArray) (rho : List K) (v : K)
+    (layout : pub.layout = layout24 zMax rice)
+    (setup : Pages.replay pub.seed = some s)
+    (rows : selectedPayload pub.setupRows = (reg s).1)
+    (group : pub.groups = #[openingGroup witness rho v])
+    (committed : Starstream.commitment (p.wire 75) = fun i => payloadOf (root.shape i).chain _ _
+      (commitmentRows witness (payloadCoefficients (root.shape i))))
+    (point : (opening (p.wire 75)).row₀.coords = rho)
+    (value : (opening (p.wire 75)).row₀.value = v)
+    (accepted : verifyProof pub proof = .verdict .accept)
+    (fields : Fields s pub.sealed proof p) :
+    Suffix s p := by
+  obtain ⟨ms, full, z, _, _, h⟩ := ofReplay K pub proof layout accepted
+  have cp := h.checkpoints
+  have scripted := verifyProof_scripted ((verifyProof_accept_iff pub proof).mp accepted).2
+  have bound := W24Link.replayKeys s pub proof ms K setup
+  obtain ⟨opened, displayed⟩ : _ ∧ W24Link.ReplayPresentation s Extract.Page.read opening
+    Starstream.commitment p pub.sealed proof ms := fields.folds ms cp.decoded
+  have rootMatch := W24Link.rootStatement_of_group s opening Starstream.commitment (p.wire 75)
+    pub proof layout accepted cp.decoded group bound.rootKeys committed opened point value
+  have t := fields.terminal ms full z cp.decoded cp.terminalSetup cp.response
+  obtain ⟨state, last⟩ := t.checks h (Pages.terminal_match pub setup layout cp.terminalSetup)
+    (fun _ got => displayed.grind.terminal_paid layout scripted cp got)
+  have links : W24Link.FoldLinks opening p :=
+    ⟨fields.carry, fun _ got => displayed.grind.weight_paid layout scripted cp got, state⟩
+  obtain ⟨_, answered, _⟩ := t.reply
+  have shownFields := displayed.toFieldPresentation bound rows
+    layout scripted cp (W24Link.complete_of_reply answered)
+  exact W24Link.checks_of_checkpoints (E := K) (pub := pub.sealed)
+    (value := Starstream.value) (point := Starstream.point) layout scripted cp rootMatch rfl rfl
+    (shownFields.presentation layout scripted cp links) links last
+
+#audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Sealed.suffix_of_group
 variable (registry : Id → Compact.Statement) {raw : ByteArray}
   {a : Body registry raw p} {draws : Draws}
 
@@ -49,23 +83,8 @@ theorem suffix_of_replay {zMax rice : ℕ} (pub : Public)
     (accepted : verifyProof pub a.akita.payload = .verdict .accept)
     (fields : Fields s pub.sealed a.akita.payload p) :
     Suffix s p := by
-  obtain ⟨ms, full, z, _, _, h⟩ := ofReplay K pub a.akita.payload layout accepted
-  have cp := h.checkpoints
-  have t := fields.terminal ms full z cp.decoded cp.terminalSetup cp.response
-  have matchSetup := Pages.terminal_match pub setup layout cp.terminalSetup
-  have bound := W24Link.replayKeys s pub a.akita.payload ms K setup
-  obtain ⟨opened, displayed⟩ := fields.folds ms cp.decoded
-  have scripted := verifyProof_scripted ((verifyProof_accept_iff pub _).mp accepted).2
-  obtain ⟨state, last⟩ := t.checks h matchSetup
-    (fun _ got => displayed.grind.terminal_paid layout scripted cp got)
-  obtain ⟨_, answered, _⟩ := t.reply
-  have shownFields := displayed.toFieldPresentation bound rows
-    layout scripted cp (W24Link.complete_of_reply answered)
-  have link := PrefixChecks.linked registry checks
-  exact (a.verifier_iff_suffix draws registry p s link checks.equations).mp
-    (W24Link.verifier_of_fields s pub a.akita.payload layout accepted cp.decoded link
-      checks.equations group bound.rootKeys opened shownFields
-      ⟨fields.carry, fun _ got => displayed.grind.weight_paid layout scripted cp got, state⟩ last)
+  exact suffix_of_group pub a.akita.payload a.witness.payload (List.ofFn draws.main) a.value
+    layout setup rows group checks.last checks.pointAt checks.valueAt accepted fields
 
 def Accepts (s : Supply) (raw : ByteArray) (p : Transcript Id) : Prop :=
   ∃ (a : Body registry raw p) (draws : Draws) (pub : Public) (zMax rice : ℕ),

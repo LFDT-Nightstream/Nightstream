@@ -316,6 +316,8 @@ roots = [
   "W24OraclePages",
   "W24OraclePrefix",
   "W24OraclePresentation",
+  "W24OracleProgram",
+  "W24OracleSecurity",
   "W24OracleVerifier",
   "W24PageExpand",
   "W24PageLaw",

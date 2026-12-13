@@ -389,6 +389,7 @@ roots = [
   "W24ReplayFoldTrace",
   "W24ReplayNext",
   "W24ReplayPages",
+  "W24ReplayPass",
   "W24ReplayPrefix",
   "W24ReplayWorkScript",
   "W24ReplayWorkTable",

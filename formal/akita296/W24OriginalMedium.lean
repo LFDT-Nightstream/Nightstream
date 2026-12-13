@@ -1,5 +1,6 @@
 import W24MediumExperiment
 import W24CreateRecovery
+import W24OpeningPacket
 
 set_option autoImplicit false
 set_option maxRecDepth 16384
@@ -78,11 +79,39 @@ theorem selected (x : Sample r a) (v : Pieces.V2.Linked.Verifier.Result r.protoc
     rw [h.1, h.2.1]
     rfl
 
+def Knowledge (x : Sample r a) (v : Pieces.V2.Linked.Verifier.Result r.protocol) : Prop :=
+  letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+  let b := compile encoding (adapt r a)
+  let c := r.protocol.registry v.reading.packet.entry
+  ExecutesCreate l.tx (linkedEndpoints c) fun e =>
+    ∃ ω, Starstream.recover r.protocol.registry s
+        (Pieces.V2.Linked.Verifier.reduction r.protocol b s x.1) x.2 = some ω ∧
+      v.reading.job.Opens s ω ∧ Pieces.V2.Linked.Verifier.Opened r.protocol s v ω ∧
+      ∃ w : Pieces.Witnesses c.C,
+        (∀ i, c.evidence (Starstream.source ω) i = .inl (w i)) ∧ Pieces.Runs c.C c.m w ∧
+        RunEndpoints (Pieces.coord c.C c.m) [w 0, w 1] e 0 ∧
+        RunEndpoints (Pieces.utxo c.C c.m) [w 2, w 3] e 1 ∧
+        RunEndpoints (Pieces.interleaving c.C c.m) [w 4] e 2
+
+theorem knowledge_iff (x : Sample r a) (v : Pieces.V2.Linked.Verifier.Result r.protocol)
+    (found : result r a s x = some v) :
+    letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+    Knowledge r a s x v ↔
+      Transaction.Linked.OpenedCreate (fun _ => l.tx) r.protocol (compile encoding (adapt r a)) s x v := by
+  let : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+  constructor
+  · rintro ⟨⟨ω, got, _, opened, runs⟩, boundary⟩
+    exact ⟨⟨ω, got, opened, runs⟩, boundary⟩
+  · rintro ⟨⟨ω, got, opened, runs⟩, boundary⟩
+    refine ⟨⟨ω, got, ?_, opened, runs⟩, boundary⟩
+    exact Pieces.V2.Linked.Verifier.recovered_opening s ω r.protocol (compile encoding (adapt r a)) x
+      ((result_eq r a s x).symm.trans found) got
+
 def Miss (x : Sample r a) : Prop :=
   letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
   ∃ v, result r a s x = some v ∧ v.Accepted ∧
     ¬ (checked l (submission r a s x) = some ⟨v.reading.packet.entry, v.reading.packet.raw⟩ ∧
-      Transaction.Linked.OpenedCreate (fun _ => l.tx) r.protocol (compile encoding (adapt r a)) s x v)
+      Knowledge r a s x v)
 
 theorem miss_iff (x : Sample r a) :
     letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
@@ -95,7 +124,7 @@ theorem miss_iff (x : Sample r a) :
   have sel := selected r a s x v found
   have pass := ((checked_iff l _ _).mp sel).2.2
   rw [r.endpoints_eq] at pass
-  simp only [sel, pass, true_and]
+  simp only [sel, pass, knowledge_iff r a s x v found, true_and]
 
 def missedOpening : ℝ :=
   𝔼 x : Sample r a, if Miss r a s x then (1 : ℝ) else 0
@@ -113,6 +142,7 @@ end ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Original
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Original.result_eq
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Original.selected
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Original.knowledge_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Original.miss_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Original.missedOpening_eq
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Original.result_law

@@ -1,5 +1,7 @@
 import W24DeployedPrograms
 import W24MediumReplayCost
+import W24OriginalSmall
+import W24OriginalMedium
 
 set_option autoImplicit false
 set_option maxRecDepth 16384
@@ -25,7 +27,7 @@ def SmallAt (s : W24.SetupVector) : Prop :=
     let reg := r.protocol.registry
     let typed := compile Short.encoding (adapt r a)
     let p := Short.reduction r.protocol typed
-    let miss := Transaction.Small.missedOpening (fun _ => create) r.protocol typed s
+    let miss := Original.missedOpening r a s
     forgeryProbability r a s ≤ miss ∧
     miss ≤ 1 / 2 ^ 200 + (22 / 2 ^ 18 + (familySuccess reg p (extended stream) fees s +
       (Primitive.pairSuccess r post p (extended stream) s +
@@ -49,6 +51,8 @@ theorem small_at (pin : Factored.Small.Sealed.Pinned s) : SmallAt s := by
   intro circuits Seed _ _ a stream fees post r
   let : Nonempty (Entry small) := ⟨r.ready.fallback⟩
   intro reg typed p miss
+  dsimp only [miss]
+  rw [Original.missedOpening_eq]
   obtain ⟨direct, bound, ten, _⟩ :=
     forgery_bound circuits.registration circuits.measured a s stream fees post pin
   refine ⟨direct, bound, ten, replay_cost circuits.registration a s stream, ?_, ?_, ?_, ?_⟩
@@ -73,7 +77,7 @@ def MediumAt (s : W24.SetupVector) : Prop :=
     let reg := r.protocol.registry
     let typed := compile Short.encoding (Medium.adapt r a)
     let p := Pieces.V2.Linked.Verifier.reduction r.protocol typed
-    let miss := Transaction.Linked.missedOpening (fun _ => create) r.protocol typed s
+    let miss := Medium.Original.missedOpening r a s
     Medium.forgeryProbability r a s ≤ miss ∧
     miss ≤ 1 / 2 ^ 200 + (22 / 2 ^ 18 + (familySuccess reg p (extended stream) fees s +
       (Medium.Primitive.pairSuccess r post p (extended stream) s +
@@ -97,6 +101,8 @@ theorem medium_at (pin : Factored.Small.Sealed.Pinned s) : MediumAt s := by
   intro circuits Seed _ _ a stream fees post r
   let : Nonempty (Medium.Entry medium) := ⟨r.ready.fallback⟩
   intro reg typed p miss
+  dsimp only [miss]
+  rw [Medium.Original.missedOpening_eq]
   obtain ⟨direct, bound, ten, _⟩ :=
     Medium.forgery_bound circuits.registration circuits.measured a s stream fees post pin
   refine ⟨direct, bound, ten, Medium.replay_cost circuits.registration a s stream, ?_, ?_, ?_, ?_⟩

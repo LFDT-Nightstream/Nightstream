@@ -1,5 +1,6 @@
 import W24CreateExperiment
 import W24CreateRecovery
+import W24OpeningPacket
 
 set_option autoImplicit false
 set_option maxRecDepth 16384
@@ -78,11 +79,34 @@ theorem selected (x : Sample r a) (v : Short.Result r.protocol)
     rw [h.1, h.2.1]
     rfl
 
+def Knowledge (x : Sample r a) (v : Short.Result r.protocol) : Prop :=
+  letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+  let b := compile encoding (adapt r a)
+  let c := (r.protocol.registry v.reading.packet.entry).registered
+  ExecutesCreate l.tx (smallEndpoints c) fun e =>
+    ∃ ω, Starstream.recover r.protocol.registry s (Short.reduction r.protocol b s x.1) x.2 = some ω ∧
+      (Short.job v.packet v.reading.draws).Opens s ω ∧ Raw.Opened r.protocol s v.reading.packet ω ∧
+      ∀ i, ∃ w, c.evidence (Starstream.source ω) i = .inl w ∧ RunEndpoints (Compact.memory c i) [w] e i
+
+theorem knowledge_iff (x : Sample r a) (v : Short.Result r.protocol)
+    (found : result r a s x = some v) :
+    letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+    Knowledge r a s x v ↔
+      Transaction.Small.OpenedCreate (fun _ => l.tx) r.protocol (compile encoding (adapt r a)) s x v := by
+  let : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+  constructor
+  · rintro ⟨⟨ω, got, _, opened, runs⟩, boundary⟩
+    exact ⟨⟨ω, got, opened, runs⟩, boundary⟩
+  · rintro ⟨⟨ω, got, opened, runs⟩, boundary⟩
+    refine ⟨⟨ω, got, ?_, opened, runs⟩, boundary⟩
+    exact Short.recovered_opening s ω r.protocol (compile encoding (adapt r a)) x
+      ((result_eq r a s x).symm.trans found) got
+
 def Miss (x : Sample r a) : Prop :=
   letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
   ∃ v, result r a s x = some v ∧ v.Accepted ∧
     ¬ (checked l (submission r a s x) = some ⟨v.reading.packet.entry, v.reading.packet.raw⟩ ∧
-      Transaction.Small.OpenedCreate (fun _ => l.tx) r.protocol (compile encoding (adapt r a)) s x v)
+      Knowledge r a s x v)
 
 theorem miss_iff (x : Sample r a) :
     letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
@@ -95,7 +119,7 @@ theorem miss_iff (x : Sample r a) :
   have sel := selected r a s x v found
   have pass := ((checked_iff l _ _).mp sel).2.2
   rw [r.endpoints_eq] at pass
-  simp only [sel, pass, true_and]
+  simp only [sel, pass, knowledge_iff r a s x v found, true_and]
 
 def missedOpening : ℝ :=
   𝔼 x : Sample r a, if Miss r a s x then (1 : ℝ) else 0
@@ -113,6 +137,7 @@ end ProtogaLattice.Akita.Fresh24.Transaction.Wire.Original
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Original.result_eq
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Original.selected
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Original.knowledge_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Original.miss_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Original.missedOpening_eq
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Original.result_law

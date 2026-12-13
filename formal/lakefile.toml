@@ -235,6 +235,7 @@ roots = [
   "W24CanonicalDataHeld",
   "W24CanonicalDataLengths",
   "W24CanonicalDataPages",
+  "W24CanonicalFields",
   "W24CellPath",
   "W24CellPathFits",
   "W24CellPathPresentation",

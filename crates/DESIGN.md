@@ -2454,8 +2454,15 @@ let z: Assignment = step.execute(&s_in, &[])?;             // private inputs: &[
 - **The CPU's budget.** `Cpu::with_memory_limit` takes a budget (default 8 GiB, capped at the
   address space). `zero_witness` and `open_stack_step` refuse a job above it with
   `BackendError::TooLarge` before allocating.
-- **The profile.** `StepShape::new` refuses a κ or b above `Profile::V1`'s, 16 and 2, the largest
-  any profile in use has (the vectors use κ = 2 or 16 and b = 2). Until F1 it also refused an
+- **The v1 binding limits.** Setup and verifier key decoding both call `StepShape::new`.
+  When the profile equals `Profile::V1` by value, it checks
+  [`Params.LaneSecurity.V1LaneBindShape`](../formal/ProtogaLattice/Spec/Parameters/LaneSecurity.lean).
+  The padded witness must have ℓ₁ ≤ 19. The budget is
+  `laneUnits 6 ℓ₁ 2 degree + ℓ₂ ≤ 255`, using Lean's
+  [`Protocols.laneUnits`](../formal/ProtogaLattice/Proofs/Folding/Lane/Count.lean),
+  the CCS degree and the transcript's ℓ₂.
+  Other profiles retain their existing limits.
+- **The profile.** `StepShape::new` refuses κ above 17 or b above 2. Until F1 it also refused an
   `L` for which `(K + 1 + L)·T(b − 1) ≥ 2^K`, past which the refresh's 14 children could not
   hold a witness (`L ≤ 112` at b = 2). v1's `L = 64` caps the one accumulator, and a run, at 64
   folds (DR-027). Every key records an

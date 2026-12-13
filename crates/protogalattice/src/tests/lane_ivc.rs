@@ -679,6 +679,15 @@ fn ivc_lane_three_steps_at_v1() {
     assert_eq!(verify_lane_ivc(key, 3, &z0, &z3, Some(&bytes)), Ok(()), "three honest steps");
     std::println!("lane IVC verification: {:.3} s", t.elapsed().as_secs_f64());
     assert_eq!(verify_lane_ivc(key, 2, &z0, &z3, Some(&bytes)), Err(IvcReject::OutputHash), "three steps' proof as two");
+    let mut altered = z3.clone();
+    altered[0] += Fq::ONE;
+    let mut rebound = bytes.clone();
+    let output = offsets(key).output;
+    let hash = key.state_hash(3, &z0, &altered, proof.running());
+    for (word, value) in rebound[output..].as_chunks_mut::<8>().0.iter_mut().zip(hash) {
+        word.copy_from_slice(&value.get().to_le_bytes());
+    }
+    assert_eq!(verify_lane_ivc(key, 3, &z0, &altered, Some(&rebound)), Err(IvcReject::Step(Reject::FinalCheck)));
     let mut changed = bytes.clone();
     word_plus_one(&mut changed, offsets(key).witness);
     assert_eq!(verify_lane_ivc(key, 3, &z0, &z3, Some(&changed)), Err(IvcReject::FinalCheck), "a witness entry");

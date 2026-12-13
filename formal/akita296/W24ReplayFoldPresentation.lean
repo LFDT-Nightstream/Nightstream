@@ -72,7 +72,7 @@ theorem FieldPresentation.presentation {zMax rice : ℕ}
     (cp : Checkpoints E pub proof messages full z) (links : FoldLinks d p) :
     FoldPresentation s read d payload p pub proof messages where
   complete := h.complete
-  first := firstStatement_of_fields layout scripted cp h.first links h.path₀.result
+  first := firstStatement_of_fields layout scripted cp h.first links.keepPrefix links.keepWitness h.path₀.result
   second := packingStatement_of_fields cp h.second h.path₁.result
   statement₃ := traceStatement_of_fields cp .third (d (p.wire 310)).row₃ (d (p.wire 310)).scale₃
     (by decide) (by decide) (by decide) h.fields₃ h.path₂.result

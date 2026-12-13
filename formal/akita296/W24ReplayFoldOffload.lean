@@ -119,12 +119,13 @@ theorem firstStatement_of_fields {zMax rice : ℕ} (layout : pub.layout = layout
     (cp : Checkpoints E pub proof messages full z)
     {Wire : Type} {d : Wire → Data E} {p : Path E Wire}
     (fields : OffloadFields s pub proof messages (d (p.wire 150)))
-    (links : FoldLinks d p)
+    (keepPrefix : (d (p.wire 150)).prefixRow = (d (p.wire 149)).prefixRow)
+    (keepWitness : (d (p.wire 150)).witnessRow = (d (p.wire 149)).witnessRow)
     (out : ((d (p.wire 149)).witnessRow.result, (d (p.wire 149)).prefixRow.result) =
       (foldResult E (state 0) 0, prefixResult E (state 0))) :
     firstStatementIn pub proof messages E =
       (claim₁ s d (p.wire 150)).statement (keys₁ s) (Batch.OpenKey.ofSetup s offload) := by
-  rw [← links.keepPrefix, ← links.keepWitness, prefixResult_eq layout scripted cp] at out
+  rw [← keepPrefix, ← keepWitness, prefixResult_eq layout scripted cp] at out
   obtain ⟨w, r⟩ := Prod.mk.inj out
   obtain ⟨prefixPoint, witnessPoint, openings⟩ := cp.offload
   obtain ⟨_, one, single, weights⟩ := offloadFacts layout scripted cp

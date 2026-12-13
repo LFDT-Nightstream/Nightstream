@@ -31,7 +31,7 @@ def state (pub : Public) (proof : ByteArray) (messages : Array Message) (i : ℕ
 variable {pub : Public} {proof : ByteArray} {messages : Array Message} {s : Replayer}
   {i level : ℕ} {site : Site} {g : ℕ}
 
-private theorem lowResponse
+theorem lowResponse
     (ran : (((step pub proof messages i (.foldNonce level 12)).run).run s).1 = .ok ()) :
     nonce messages s < responseTries := by
   unfold nonce
@@ -138,6 +138,7 @@ end Work
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Work.splitSlot_bucket
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Work.passes_iff
+#audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Work.lowResponse
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Work.Match.response_lt
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Work.Match.paid
 

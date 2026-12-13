@@ -124,6 +124,11 @@ roots = [
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
 
 [[lean_exe]]
+name = "w24-matrices"
+srcDir = "scripts"
+root = "W24Matrices"
+
+[[lean_exe]]
 name = "pgl-vectors"
 root = "ProtogaLattice.Implementation.Export.Vectors.VectorsMain"
 
@@ -288,10 +293,12 @@ roots = [
   "W24CreateEndpoints",
   "W24CreateEntry",
   "W24CreateEnvelope",
+  "W24CreateEvaluate",
   "W24CreateEvents",
   "W24CreateExperiment",
   "W24CreateFreshValue",
   "W24CreateInputs",
+  "W24CreateLaneZero",
   "W24CreateLaw",
   "W24CreateLoss",
   "W24CreateMeasured",
@@ -300,6 +307,8 @@ roots = [
   "W24CreateOpeningInput",
   "W24CreatePlayback",
   "W24CreatePrefix",
+  "W24CreatePrivateCells",
+  "W24CreatePublicValue",
   "W24CreateRecord",
   "W24CreateRecovery",
   "W24CreateRegistry",

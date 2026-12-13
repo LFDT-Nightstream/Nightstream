@@ -43,6 +43,6 @@ theorem historyTen : HistoryTen := @Claims.AkitaHistory.history_ten
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.Registered.carry
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.Registered.attests
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.classification
-#audit_axioms ProtogaLattice.Akita.Fresh24.History.Producer.charged
+#audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.Work.Producer.charged
 
 end ProtogaLattice.Tests.AkitaHistory

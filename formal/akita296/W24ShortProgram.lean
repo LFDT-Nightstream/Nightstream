@@ -1,3 +1,4 @@
+import W24QueryLedger
 import W24ShortVerifier
 
 set_option autoImplicit false
@@ -15,39 +16,12 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-structure Producer (Id Seed : Type) where
-  run : SetupVector → Seed → Experiment Id (Raw.Packet Id)
-  ledger : SetupVector → Seed → Starstream.Work.Ledger
-  worst : ∀ s seed, (ledger s seed).W < 2 ^ 10
-  bound : ∀ s seed, ∃ q h, q + h ≤ (ledger s seed).onlineQueries ∧ (run s seed).Bound q h
+abbrev Producer (Id Seed : Type) :=
+  Starstream.Work.Producer Seed (Point Id) Padded.Block Input DigestValue (Raw.Packet Id)
 
 abbrev Coins (Id Seed : Type) := Seed × Hash × Oracle Id × Padded.Tape Id
 
 variable {Id Seed : Type} (cfg : Protocol Id) (a : Producer Id Seed) (s : SetupVector)
-
-theorem Producer.limit (seed : Seed) : (a.run s seed).Bound 1023 1023 := by
-  obtain ⟨q, h, paid, bounded⟩ := a.bound s seed
-  have le := paid.trans ((a.ledger s seed).eligible (a.worst s seed))
-  exact bounded.mono (by omega) (by omega)
-
-theorem trace_length {F Y M D O : Type} {p : Digest.Run F Y M D O} {q h : ℕ}
-    (bound : p.Bound q h) (fs : F → Y) (hash : M → D) :
-    (p.trace fs hash).length ≤ q + h := by
-  induction bound with
-  | done => exact Nat.zero_le _
-  | challenge point _ _ _ _ ih =>
-    simpa only [Digest.Run.trace, List.length_cons, Nat.succ_add] using
-      Nat.succ_le_succ (ih (fs point))
-  | digest msg _ _ _ _ ih => exact Nat.succ_le_succ (ih (hash msg))
-
-theorem Producer.charged (seed : Seed) (fs : Oracle Id) (hash : Hash) :
-    let l := a.ledger s seed
-    l.preparation + l.retainedInput + l.advice +
-      ((a.run s seed).trace fs hash).length + l.onlineOther < 2 ^ 10 := by
-  obtain ⟨q, h, paid, bounded⟩ := a.bound s seed
-  exact lt_of_le_of_lt
-    (Nat.add_le_add_right (Nat.add_le_add_left ((trace_length bounded fs hash).trans paid) _) _)
-    (a.worst s seed)
 
 def run (seed : Seed) := check cfg (a.run s seed)
 
@@ -76,12 +50,10 @@ def meter : Metered Id (Coins Id Seed) 568 where
   ledger setup c := a.ledger setup c.1
   worst setup c := a.worst setup c.1
   bound setup c := by
-    obtain ⟨q, h, paid, bounded⟩ := a.bound setup c.1
-    have lim := bounded.follow (verify_bound cfg)
+    have lim := (a.bound setup c.1).separate.follow (verify_bound cfg)
     have cost := Padded.compile_bound c.2.2.2
       (comp_bound resolve select c.2.2.1 c.2.1 lim (fun _ => none) [])
-    refine Adaptive.Run.Bound.bind (m := 0) (cost.mono ?_) (fun _ => .done _ _)
-    exact Nat.add_le_add_right ((Nat.le_add_right q h).trans paid) 568
+    exact Adaptive.Run.Bound.bind (m := 0) cost (fun _ => .done _ _)
 
 theorem observed (coins : Coins Id Seed) (fs : Source Id) :
     ((meter cfg a).run s coins).run fs =
@@ -131,9 +103,6 @@ theorem transfer :
 end
 end ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short
 
-#audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.Producer.limit
-#audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.trace_length
-#audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.Producer.charged
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.observed
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.transfer_seed
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.transfer

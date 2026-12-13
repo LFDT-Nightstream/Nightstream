@@ -1,3 +1,4 @@
+import W24QueryLedger
 import W24HistoryBundle
 import W24PairedReplay
 
@@ -27,29 +28,12 @@ noncomputable section
 open Replay.Simulate
 open W24 (SetupVector)
 
-structure Producer (Id Seed : Type) where
-  run : SetupVector → Seed → Experiment (SlotId Id) (Bundle Id)
-  ledger : SetupVector → Seed → Starstream.Work.Ledger
-  worst : ∀ s seed, (ledger s seed).W < 2 ^ 10
-  bound : ∀ s seed, ∃ q h, q + h ≤ (ledger s seed).onlineQueries ∧ (run s seed).Bound q h
+abbrev Producer (Id Seed : Type) :=
+  Starstream.Work.Producer Seed (Point (SlotId Id)) Paired.Block Input DigestValue (Bundle Id)
 
 abbrev Coins (Id Seed : Type) := Seed × Hash × Oracle (SlotId Id)
 
 variable {Id Seed : Type} (cfg : Policy Id) (a : Producer Id Seed) (s : SetupVector)
-
-theorem Producer.limit (seed : Seed) : (a.run s seed).Bound 1023 1023 := by
-  obtain ⟨q, h, paid, bounded⟩ := a.bound s seed
-  have le := paid.trans ((a.ledger s seed).eligible (a.worst s seed))
-  exact bounded.mono (by omega) (by omega)
-
-theorem Producer.charged (seed : Seed) (fs : Oracle (SlotId Id)) (hash : Hash) :
-    let l := a.ledger s seed
-    l.preparation + l.retainedInput + l.advice +
-      ((a.run s seed).trace fs hash).length + l.onlineOther < 2 ^ 10 := by
-  obtain ⟨q, h, paid, bounded⟩ := a.bound s seed
-  exact lt_of_le_of_lt
-    (Nat.add_le_add_right (Nat.add_le_add_left ((Short.trace_length bounded fs hash).trans paid) _) _)
-    (a.worst s seed)
 
 def run (seed : Seed) := check cfg (a.run s seed)
 
@@ -79,8 +63,6 @@ theorem observed (i : Fin 64) (c : Coins Id Seed) (aux : Paired.Tape (SlotId Id)
       (output i (trial cfg a s c (Paired.feed aux table))).pages :=
   Paired.replay_run (run cfg a s c.1) (output i) c.2.1 c.2.2 aux table
 
-#audit_axioms ProtogaLattice.Akita.Fresh24.History.Producer.limit
-#audit_axioms ProtogaLattice.Akita.Fresh24.History.Producer.charged
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.limited
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.observed
 end

@@ -1,3 +1,4 @@
+import ProtogaLattice.Proofs.Compression.Akita.Registered.Layout
 import ProtogaLattice.Claims.Security.Open.Security
 
 /-! # Compressed reference-verifier histories under admitted opening transfer -/
@@ -37,5 +38,194 @@ theorem compressed_history_of_admitted_transfer (seed : Fin 32 → UInt8) (B : F
                 ∃ b, ch.last.pending d = Pending.done (Extraction.broken b)).card : ℝ) /
               Fintype.card ch.last.Tape :=
   AdmittedTransfer.compressed_history_of_admitted_transfer h8 seed B spans hB S prem c reference verify hA hcl budget Q transfer within
+
+end ProtogaLattice.Claims.CompressedHistory
+
+namespace ProtogaLattice.Claims.CompressedHistory
+open Exec.IVC Exec.IVC.Lane Exec.IVC.Lane.BatchHistory
+open Finset ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols
+  ProtogaLattice.Protocols.IVC ProtogaLattice.Compression ProtogaLattice.Compression.Game
+  ProtogaLattice.Compression.Verifier ProtogaLattice.Exec.Compress
+  ProtogaLattice.Exec.Compress.Lane ProtogaLattice.Exec.Circuit
+  ProtogaLattice.Exec.IVC.AdaptiveFoldGame SeededCheckpointTransfer
+open scoped BigOperators Classical
+attribute [local instance] fact_nonSquare_v1
+set_option maxRecDepth 4096
+open AkitaRegisteredJoin CompressedTranscript
+attribute [local irreducible] v1LaneIVC chance opening verifyRegisteredBits
+  Finset.expect
+
+variable {e k : ℕ} (st : Fin k → CompressedPrefix.Statement) (h8 : 4+4 < 2^e)
+  (B : Fin k → Block Params.v1Modulus 4) (spans : Fin k → List Exec.Span)
+  (S : CompressSetup (v1Runs h8 ScheduledFile.pinnedSeed B spans))
+  (four : S.lookups = 4)
+  (span : (S.layout (CompressedPrefix.Statement.steps ∘ st)).spanVars =
+    tableSpan (List.ofFn (CompressedPrefix.Statement.steps ∘ st)))
+  (key : CompressedTranscript.Key) (invalid : Bool) (plan : List AkitaTerminalReplay.Run)
+  (offset budget : ℕ) (profile : MachineProfile) (Q : ℕ)
+
+theorem kind15_batch_curve {k Q : ℕ} (runs : k ≤ 32) (queries : Q ≤ 2^100) (w : ℕ) :
+    k * laneLoss Q (foldRate w) (eventRate w) (eventRate w) (eventRate w)
+      (eventRate w) (eventRate w) (eventRate w) ≤ ceiling w :=
+  BatchHistory.curve runs queries w
+
+theorem kind15_batch_threshold {w : ℕ} (small : w < 2^10) : ceiling w < 1/2 :=
+  BatchHistory.ten small
+
+theorem kind15_batch_loss {ε m d a s h l : ℝ}
+    (hB : ∀ c, V1LaneFits h8 (B c) (spans c)) (prem : S.Premises (1/2^120))
+    {Admitted : ∀ c, NifsAdversary (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).types → Prop}
+    {StageAdmitted : ∀ c, Stage (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).types
+      (Result (v1Runs h8 ScheduledFile.pinnedSeed B spans)) → Prop}
+    {Efficient : ∀ c, (A : NifsAdversary (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).types) →
+      NifsExtractor A → Prop}
+    (fold : ∀ c, Assumption1 (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme
+      (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c))
+      (Admitted c) (Efficient c) ε)
+    (closed : ∀ c, Closed (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme
+      (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c))
+      (Admitted c) (StageAdmitted c) (Efficient c))
+    {Cert : Type}
+    (couple : ∀ (bits : ℕ → ℕ) (A : Run bits), TabulatedControl.Admits profile bits A →
+      ∃ cp : CheckpointOpening S.game Q Cert AkitaKey30Break,
+        (∀ event : Option (Runs (v1Runs h8 ScheduledFile.pinnedSeed B spans)) → Prop,
+          chance (fun r => event (verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans S four span
+            key invalid plan offset budget (A (seedBits ScheduledFile.pinnedSeed) r))) =
+          @chance _ cp.finite (fun ω => event (statements h8 ScheduledFile.pinnedSeed B spans (cp.actual ω)))) ∧
+        @chance _ cp.finite cp.Miss ≤ m ∧
+        @chance _ cp.finite (DigestBreak cp) ≤ d ∧
+        @chance _ cp.finite (CapacityBreak cp) ≤ a ∧
+        @chance _ cp.finite (MsisBreak cp) ≤ s ∧
+        ∀ c, StageAdmitted c (opening h8 ScheduledFile.pinnedSeed B spans S Q cp c) ∧
+          ∀ ch : Chain (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme
+              (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c))
+              (opening h8 ScheduledFile.pinnedSeed B spans S Q cp c) 63,
+            ch.Efficient (Efficient c) →
+              chance (collision (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme ch.last) ≤ h ∧
+              chance (broken (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c)) ch.last) ≤ l)
+    {bits : ℕ → ℕ} {A : Run bits} (within : TabulatedControl.Admits profile bits A) :
+    chance (fun r => ∃ c, verifiedFalseHistory h8 ScheduledFile.pinnedSeed B spans
+      (verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans S four span key invalid plan offset budget)
+      c (A (seedBits ScheduledFile.pinnedSeed) r)) ≤ k * laneLoss Q ε m d a s h l :=
+  BatchHistory.registered st h8 B spans S four span key invalid plan offset budget profile Q
+    hB prem fold closed couple within
+
+theorem kind15_batch_ten (preprocessing : ℕ) (runs : k ≤ 32) (queries : Q ≤ 2^100)
+    (hB : ∀ c, V1LaneFits h8 (B c) (spans c)) (prem : S.Premises (1/2^120))
+    {Admitted : ∀ c, NifsAdversary (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).types → Prop}
+    {StageAdmitted : ∀ c, Stage (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).types
+      (Result (v1Runs h8 ScheduledFile.pinnedSeed B spans)) → Prop}
+    {Efficient : ∀ c, (A : NifsAdversary (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).types) →
+      NifsExtractor A → Prop}
+    (fold : ∀ c, Assumption1 (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme
+      (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c))
+      (Admitted c) (Efficient c) (foldRate (work profile preprocessing)))
+    (closed : ∀ c, Closed (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme
+      (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c))
+      (Admitted c) (StageAdmitted c) (Efficient c))
+    {Cert : Type}
+    (couple : ∀ (bits : ℕ → ℕ) (A : Run bits), TabulatedControl.Admits profile bits A →
+      ∃ cp : CheckpointOpening S.game Q Cert AkitaKey30Break,
+        (∀ event : Option (Runs (v1Runs h8 ScheduledFile.pinnedSeed B spans)) → Prop,
+          chance (fun r => event (verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans S four span
+            key invalid plan offset budget (A (seedBits ScheduledFile.pinnedSeed) r))) =
+          @chance _ cp.finite (fun ω => event (statements h8 ScheduledFile.pinnedSeed B spans (cp.actual ω)))) ∧
+        @chance _ cp.finite cp.Miss ≤ eventRate (work profile preprocessing) ∧
+        @chance _ cp.finite (DigestBreak cp) ≤ eventRate (work profile preprocessing) ∧
+        @chance _ cp.finite (CapacityBreak cp) ≤ eventRate (work profile preprocessing) ∧
+        @chance _ cp.finite (MsisBreak cp) ≤ eventRate (work profile preprocessing) ∧
+        ∀ c, StageAdmitted c (opening h8 ScheduledFile.pinnedSeed B spans S Q cp c) ∧
+          ∀ ch : Chain (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme
+              (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c))
+              (opening h8 ScheduledFile.pinnedSeed B spans S Q cp c) 63,
+            ch.Efficient (Efficient c) →
+              chance (collision (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme ch.last) ≤ eventRate (work profile preprocessing) ∧
+              chance (broken (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c)) ch.last) ≤ eventRate (work profile preprocessing))
+    {bits : ℕ → ℕ} {A : Run bits} (within : TabulatedControl.Admits profile bits A) :
+    let success := chance (fun r => ∃ c, verifiedFalseHistory h8 ScheduledFile.pinnedSeed B spans
+      (verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans S four span key invalid plan offset budget)
+      c (A (seedBits ScheduledFile.pinnedSeed) r))
+    success ≤ ceiling (work profile preprocessing) ∧
+      (2^18*success - 119)/111 ≤ (work profile preprocessing : ℝ) ∧
+      (work profile preprocessing < 2^10 → success < 1/2) :=
+  BatchHistory.charged st h8 B spans S four span key invalid plan offset budget profile Q
+    preprocessing runs queries hB prem fold closed couple within
+
+theorem kind15_registered_replay (bs : CompressedArgument.Bytes)
+    (runs : Runs (v1Runs h8 ScheduledFile.pinnedSeed B spans)) :
+    verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans S four span key false
+      (AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity-1)) 0 budget (seedBits bs) = some runs ↔
+      ∃ f, RegisteredReplay.read st (fun c => (v1Runs h8 ScheduledFile.pinnedSeed B spans c).ppElems)
+        key budget bs = some f ∧
+        RegisteredReplay.Remaining st h8 B spans S four span f ∧
+        f.runs st h8 ScheduledFile.pinnedSeed B spans = runs :=
+  RegisteredReplay.verified_iff st h8 B spans S four span key budget bs runs
+
+theorem kind15_recorded_submission (bs : CompressedArgument.Bytes) (size : bs.length = 118123)
+    (preprocessing : ℕ) (f : CompressedVerifiedFile.File st)
+    (replayed : RegisteredReplay.read st (fun c => (v1Runs h8 ScheduledFile.pinnedSeed B spans c).ppElems)
+        key budget bs = some f) :
+    let producer : Run (fun _ => 0) := fun _ _ => seedBits bs
+    let price := ConstantOutput.tabulated 944984
+    TabulatedControl.Admits price (fun _ => 0) producer ∧
+    work price preprocessing = preprocessing + 2835242 ∧
+    (chance (fun r => verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans S four span key false
+      (AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity-1)) 0 budget
+      (producer (seedBits ScheduledFile.pinnedSeed) r) = some (f.runs st h8 ScheduledFile.pinnedSeed B spans)) = 1 ↔
+      RegisteredReplay.Remaining st h8 B spans S four span f) :=
+  RegisteredReplay.recorded st h8 B spans S four span key budget bs size preprocessing f replayed
+
+theorem kind15_registered_setup (hk : k ≤ 64) : (RegisteredLayout.setup h8 B spans).Premises (1/2^120) :=
+  RegisteredLayout.premises h8 B spans hk
+
+theorem kind15_registered_equations (bs : CompressedArgument.Bytes)
+    (runs : Runs (v1Runs h8 ScheduledFile.pinnedSeed B spans)) :
+    verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans (RegisteredLayout.setup h8 B spans) rfl rfl key false
+      (AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity-1)) 0 budget (seedBits bs) = some runs ↔
+      ∃ f, RegisteredReplay.read st (fun c => (v1Runs h8 ScheduledFile.pinnedSeed B spans c).ppElems)
+        key budget bs = some f ∧
+        RegisteredLayout.Equations h8 B spans st f ∧
+        f.runs st h8 ScheduledFile.pinnedSeed B spans = runs :=
+  RegisteredLayout.verified_iff h8 B spans st key budget bs runs
+
+theorem kind15_registered_ten (runs : k ≤ 32) (queries : Q ≤ 2^100)
+    (hB : ∀ c, V1LaneFits h8 (B c) (spans c))
+    {Admitted : ∀ c, NifsAdversary (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).types → Prop}
+    {StageAdmitted : ∀ c, Stage (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).types
+      (Result (v1Runs h8 ScheduledFile.pinnedSeed B spans)) → Prop}
+    {Efficient : ∀ c, (A : NifsAdversary (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).types) →
+      NifsExtractor A → Prop}
+    (fold : ∀ c, Assumption1 (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme
+      (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c))
+      (Admitted c) (Efficient c) (1/2^22))
+    (closed : ∀ c, Closed (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme
+      (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c))
+      (Admitted c) (StageAdmitted c) (Efficient c))
+    {Cert : Type}
+    (couple : ∀ (bits : ℕ → ℕ) (A : Run bits), TabulatedControl.Admits profile bits A →
+      ∃ cp : CheckpointOpening (RegisteredLayout.setup h8 B spans).game Q Cert AkitaKey30Break,
+        (∀ event : Option (Runs (v1Runs h8 ScheduledFile.pinnedSeed B spans)) → Prop,
+          chance (fun r => event (verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans
+            (RegisteredLayout.setup h8 B spans) rfl rfl key false
+            (AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity-1)) 0 budget
+            (A (seedBits ScheduledFile.pinnedSeed) r))) =
+          @chance _ cp.finite (fun ω => event (statements h8 ScheduledFile.pinnedSeed B spans (cp.actual ω)))) ∧
+        @chance _ cp.finite cp.Miss ≤ 1/2^19 ∧
+        @chance _ cp.finite (DigestBreak cp) ≤ 1/2^19 ∧
+        @chance _ cp.finite (CapacityBreak cp) ≤ 1/2^19 ∧
+        @chance _ cp.finite (MsisBreak cp) ≤ 1/2^19 ∧
+        ∀ c, StageAdmitted c (opening h8 ScheduledFile.pinnedSeed B spans (RegisteredLayout.setup h8 B spans) Q cp c) ∧
+          ∀ ch : Chain (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme
+              (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c))
+              (opening h8 ScheduledFile.pinnedSeed B spans (RegisteredLayout.setup h8 B spans) Q cp c) 63,
+            ch.Efficient (Efficient c) →
+              chance (collision (v1LaneIVC h8 ScheduledFile.pinnedSeed (B c) (spans c)).scheme ch.last) ≤ 1/2^19 ∧
+              chance (broken (v1LaneRelations h8 ScheduledFile.pinnedSeed (B c) (spans c)) ch.last) ≤ 1/2^19)
+    {bits : ℕ → ℕ} {A : Run bits} (within : TabulatedControl.Admits profile bits A) :
+    chance (fun r => ∃ c, verifiedFalseHistory h8 ScheduledFile.pinnedSeed B spans
+      (verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans (RegisteredLayout.setup h8 B spans) rfl rfl key false
+        (AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity-1)) 0 budget)
+      c (A (seedBits ScheduledFile.pinnedSeed) r)) < 1/2^10 :=
+  RegisteredLayout.ten h8 B spans st key budget profile Q runs queries hB fold closed couple within
 
 end ProtogaLattice.Claims.CompressedHistory

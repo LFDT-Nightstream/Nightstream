@@ -27,6 +27,10 @@ import ProtogaLattice.Claims.Security.Reductions.PermutationConfirm
 import ProtogaLattice.Claims.Security.Reductions.PermutationConfirmSeed
 import ProtogaLattice.Claims.Security.Reductions.PermutationPrefix
 import ProtogaLattice.Claims.Security.Reductions.PermutationAnswers
+import ProtogaLattice.Claims.Security.Reductions.PermutationIndex
+import ProtogaLattice.Claims.Security.Reductions.PermutationSamplerClock
+import ProtogaLattice.Claims.Security.Reductions.PermutationReporter
+import ProtogaLattice.Claims.Security.Reductions.PermutationAdvice
 import ProtogaLattice.Proofs.IVC.Verifier.ClearFile.Accepted
 import ProtogaLattice.Proofs.History.Checkpoint.Ideal.LocalReference
 import ProtogaLattice.Claims.Security.Reductions.PermutationHistory
@@ -1066,6 +1070,171 @@ theorem answersPrice :
     (by simpa only [Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat] using (permutation_prefix_short_mean _ g).le)
     (by simpa only [Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat] using (permutation_answers_short_mean _ g).le)
 
+private abbrev PairBlock := Fin 2 × Fin 4
+
+private def indexedPairs :=
+  LocalIndex.scan (finProdFinEquiv (m := 2) (n := 4)).symm (w := 3) (by decide)
+    (Equiv.refl (Fin 4)) (v := 2) (by decide) 0 LocalIndex.empty
+
+private def firstPair : PairBlock × PairBlock := ((0,1),(1,2))
+
+theorem indexFreshness :
+    (indexedPairs [firstPair,firstPair]).2.1 = false ∧
+    (indexedPairs [firstPair,((0,3),(0,0))]).2.1 = true ∧
+    (indexedPairs [firstPair,((0,3),(0,3))]).2.1 = true ∧
+    (indexedPairs [firstPair,((0,3),(1,1))]).2.1 = true ∧
+    (indexedPairs [firstPair,((0,3),(0,2))]).2.1 = true := by decide +kernel
+
+private def pairReads (x : PairBlock) (fuel : ℕ) :=
+  LocalIndex.follow (finProdFinEquiv (m := 2) (n := 4)).symm (w := 3) (by decide)
+    (indexedPairs [firstPair]).1.replies fuel
+    (.query (0,1) fun _ => .query x fun y => .pure y)
+
+theorem indexReadCut :
+    (pairReads (0,1) 2).1 = some (1,2) ∧ (pairReads (0,1) 1).1 = none ∧
+    (pairReads (1,1) 2).1 = none := by decide +kernel
+
+theorem indexFirstVisit :
+    Restoration.prior 3 [] [(1,4),(2,5),(3,6),(3,6)] = ([(2,5),(1,4)],3) := by decide +kernel
+
+theorem indexCut (adversary : CheckpointBlockChosen.Producer a seed) (s h : ℕ) (w : World)
+    (t : Restoration.GammaWords s h) (positive : 0 < Restoration.gammaTicks a seed adversary s h w t) :
+    let price := 5389 * Restoration.gammaTicks a seed adversary s h w t
+    let run := Restoration.reservedGamma a seed adversary w s h t (fun _ left => some left)
+    run (price - 1) = none ∧ run price = some 0 ∧ run (price + 5388) = some 5388 := by
+  dsimp only
+  rw [Restoration.reserved_clock]
+  unfold Restoration.pay
+  split_ifs <;> simp only [and_self, true_and, and_true, Nat.sub_self, Nat.add_sub_cancel_left] <;> omega
+
+theorem indexLast :
+    (𝔼 w : World, 𝔼 u, (Restoration.indexedGammaTicks reference (List.ofFn salt)
+      (producer reference (List.ofFn salt) (stateAfter salt x 63)) w 16 (2^136) u:ℝ)) < 2^53 :=
+  lt_of_le_of_lt (permutation_index_mean _ _ _ _ _ _
+    (HistoryHonest.profile_budget reference (List.ofFn salt) (stateAfter salt x 63)) (by decide +kernel))
+    permutation_index_profile.2.1
+
+private def pricedProbe (cost : ℕ) : RoK.OracleComp (Fin 3) (Fin 3) (Fin 3 × ℕ) :=
+  .query 1 fun y => .pure (y,cost)
+
+private def probeTail (y : Fin 3) : Demand (Word 1) (Fin 3) Bool 1 :=
+  .ask 1 fun z => .read fun c => .pure (y == z && c 0)
+
+private def pricedTrial (L : ℕ) :=
+  let codec := Equiv.refl (Fin 3)
+  let fit : 3 ≤ 2^2 := by decide
+  let base := Cache.load codec fit [(0,0)]
+  Clock.debit base.2 fun _ =>
+    Rows.Sampler.privateSelection (Equiv.refl _) codec fit 1 Clock.stop probeTail
+      (pricedProbe 11) base.1 2 L
+
+theorem selectionFeeLimit :
+    Rows.Sampler.Funded Prod.snd (pricedProbe 5388) 0 ∧
+    ¬Rows.Sampler.Funded Prod.snd (pricedProbe 5389) 0 := by
+  simp [pricedProbe,Rows.Sampler.Funded]
+
+theorem selectionPrivateCut :
+    pricedTrial 2 3 ![false,true,true] 46 = some (some (some (true,0))) ∧
+    pricedTrial 2 3 ![false,true,true] 45 = none ∧
+    pricedTrial 2 2 ![false,true] 45 = some none ∧
+    pricedTrial 2 2 ![false,true] 44 = none := by decide +kernel
+
+theorem selectionPrivateReject :
+    pricedTrial 2 2 ![false,false] 19 = some (some none) ∧
+    pricedTrial 2 2 ![false,false] 18 = none ∧
+    pricedTrial 0 0 Fin.elim0 12 = some (some none) := by decide +kernel
+
+private def sharedSelection (L : ℕ) :=
+  let codec := Equiv.refl (Fin 3)
+  let fit : 3 ≤ 2^2 := by decide
+  let base := (Cache.load codec fit [(1,1)]).1
+  let retry := fun (_ : Fin 3) => (Demand.pure () : Demand (Word 1) (Fin 3) Unit 1)
+  let go := fun left => Rows.Sampler.privateSelection (Equiv.refl _) codec fit 1 Clock.stop
+    probeTail (pricedProbe 11) base 2 left
+  Rows.Sampler.publicSelection (Equiv.refl _) id (fun
+    | none => Clock.stop none
+    | some (_,left) => go left) retry (pricedProbe 5) L
+
+theorem selectionSharedCut :
+    sharedSelection 3 1 ![true] 24 = some (some (some (true,0))) ∧
+    sharedSelection 3 1 ![true] 23 = none ∧
+    sharedSelection 2 1 ![true] 24 = some (some none) ∧
+    sharedSelection 1 0 Fin.elim0 6 = some (some none) := by decide +kernel
+
+theorem selectionLast :
+    let F := HistoryHonest.afterSetup setupInput 63
+    Delivery.average F Delivery.acceptedMass = 1 ∧
+    1 - 3/2000 < Delivery.Confirmed.indexedOpenings F 16 (2^32) (2^32) (2^20) 2
+      (2^55) (2^64-144*2^32) 16 (2^32) (2^69) ∧
+    1 - 1/2^100 < Delivery.Confirmed.indexedOpenings F 16 (2^142) (2^142) (2^20) 3
+      (2^147) (2^158+2^151) 16 (2^136) (2^165) := by
+  obtain ⟨_,ok,both⟩ := permutation_indexed_reference setupInput 63 (by decide)
+  exact ⟨ok,both⟩
+
+theorem reporterLast :
+    let F := HistoryHonest.afterSetup setupInput 63
+    Delivery.average F Delivery.acceptedMass = 1 ∧
+    (Delivery.Confirmed.reporterCharge F 16 (2^32) (2^32) (2^20) 2 (2^55)
+      (2^64-144*2^32) 16 (2^32) (1+2^55) (1+2^54)).control = 7011 ∧
+    (Delivery.Confirmed.reporterCharge F 16 (2^142) (2^142) (2^20) 3 (2^147)
+      (2^158+2^151) 16 (2^136) (1+2^55) (1+2^55)).control = 7011 := by
+  obtain ⟨_,ok,_⟩ := permutation_indexed_reference setupInput 63 (by decide)
+  refine ⟨ok,?_,?_⟩ <;> rw [permutation_reporter_reference]
+
+theorem reporterCopy :
+    2^100 < Delivery.Confirmed.Residual.control (List.ofFn : Word 100 → List Bool) id :=
+  lt_of_lt_of_le (by decide +kernel) (permutation_reporter_copy 100)
+
+section
+open Delivery.Confirmed
+open scoped Classical
+attribute [local irreducible] Depth.depth Depth.family Delivery.average Delivery.acceptedMass Rows.Sampler.randomWidth
+
+theorem depthChanges (addr other : Block) (ne : other ≠ addr) (z : Seed) (t : Word 1) :
+    let table := fun y : Block => if y = addr then (0 : Fin 64) else 63
+    let F := Depth.family addr table setupInput
+    Delivery.ProducerBound F 65638 ∧ Delivery.Guarded F (2^20) ∧
+      Delivery.average F Delivery.acceptedMass = 1 ∧
+      Depth.depth F z t (Equiv.refl _) = some 0 ∧
+      Depth.depth F z t (Equiv.swap addr other) = some 63 := by
+  intro table F
+  refine ⟨permutation_advice_budget addr table setupInput,permutation_advice_guard addr table setupInput,
+    permutation_advice_accept addr table setupInput,?_,?_⟩
+  · rw [permutation_advice_depth]
+    simp [table]
+  · rw [permutation_advice_depth]
+    simp [table,ne]
+
+theorem depthAdviceOrder (addr : Block) (table : Block → Fin 64) :
+    Depth.agreement (Depth.family addr table setupInput)
+      (fun _ _ (_ : Unit) p => some (table (p addr)).val) = 1 :=
+  permutation_advice_informed addr table setupInput
+
+theorem depthDescription (addr : Block)
+    (predict : Word (2^100) → Seed → Word 1 → Unit → CheckpointBlockChosen.World → Option ℕ) :
+    ∃ f : Block → Fin 64, ∀ c,
+      Depth.agreement (Depth.family addr f setupInput) (predict c) < 1/40 := by
+  have size (k : ℕ) : Fintype.card (Word k) ≤ 2^k := by
+    simp [Word]
+  exact permutation_advice_limit addr setupInput predict (2^100) (size _) permutation_advice_margin
+
+private abbrev LongTrial :=
+  Delivery.Trial 1 (Rows.Sampler.randomWidth (2^158+2^151) 16 (2^136))
+
+theorem depthReplayLong (addr : Block) (wire : LongTrial → List Bool)
+    (read : LongTrial → List Bool → Option Outcome) :
+    ∃ f : Block → Fin 64,
+      let F := Depth.family addr f setupInput
+      Delivery.ProducerBound F 65638 ∧ Delivery.average F Delivery.acceptedMass = 1 ∧
+        ∀ (price : Delivery.Charge) (out : LongTrial → List Bool),
+          price.control < 2^250 → Nonempty (Delivery.ObservedMachine price wire out) →
+          Depth.replayAgreement F 16 (2^142) (2^142) (2^20) 3 (2^147)
+            (2^158+2^151) 16 (2^136) read out < 1/40 :=
+  permutation_advice_replay addr setupInput 16 (2^142) (2^142) 3 (2^147)
+    (2^158+2^151) 16 (2^136) wire read
+
+end
+
 end ProtogaLattice.Tests.CacheNonVacuity
 
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.cacheReusesFreshAnswer
@@ -1206,3 +1375,19 @@ end ProtogaLattice.Tests.CacheNonVacuity
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.answersUntrusted
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.answersLast
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.answersPrice
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.indexFreshness
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.indexReadCut
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.indexFirstVisit
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.indexLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.indexCut
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.selectionFeeLimit
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.selectionPrivateCut
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.selectionPrivateReject
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.selectionSharedCut
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.selectionLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.reporterLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.reporterCopy
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.depthChanges
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.depthAdviceOrder
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.depthDescription
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.depthReplayLong

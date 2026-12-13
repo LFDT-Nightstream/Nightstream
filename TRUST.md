@@ -921,7 +921,7 @@ The scripts in `paper/checks/` compute what Lean does not:
   ticks. The two reductions require a packed-output machine and two
   `PrefixBound` assumptions for this exact input. The three compiled
   readers only separate supplied fields. Generating the observation,
-  computing the packed report and pricing retained advice remain open.
+  computing the report efficiently and pricing retained advice remain open.
 - **Ordered replay.** [PermutationAnswers](formal/ProtogaLattice/Claims/Security/Reductions/PermutationAnswers.lean)
   projects a generated observation to one answer per forward call.
   Repeated calls retain separate copies of the same answer.
@@ -931,7 +931,72 @@ The scripts in `paper/checks/` compute what Lean does not:
   a caller-supplied stream. The `answersUntrusted` control exhibits
   inconsistent replies to a repeated query. The machine price covers
   projection and the reductions charge handoff. Producing the log,
-  running the packed reporter and bounding the two games remain open.
+  limiting reporter storage and bounding the two games remain open.
+- **Local selection.** [PermutationIndex](formal/ProtogaLattice/Claims/Security/Reductions/PermutationIndex.lean)
+  recovers the visit and preserves both observation traces for a generated
+  run under a permutation. The 5,388 units per entry count tree operations
+  and comparisons. The guarded gamma bounds include stopped probes.
+  The exact charge depends on the completed trace. The separate reserved
+  clock uses 5,389 units per gamma tick without reading future answers.
+  Both means require N < q⁵ and uniform permutations and words.
+  These prices exclude key encoding, list construction, producer work
+  and machine execution. Arbitrary logs remain unauthenticated.
+- **Timed sampling.** [PermutationSamplerClock](formal/ProtogaLattice/Claims/Security/Reductions/PermutationSamplerClock.lean)
+  charges index work on the public and private paths using one remaining
+  query count. In the ideal experiment with a guarded budget and N < q⁵,
+  `permutation_indexed_timeout` bounds a change to the original return
+  over uniform permutations and words. The 2¹⁶⁵-unit long deadline can
+  change a report. The one-fold reduction charges this difference and
+  still assumes the full packed reporter and both output game bounds.
+  These abstract units exclude producer and machine execution.
+- **Finite report production.** [PermutationReporter](formal/ProtogaLattice/Claims/Security/Reductions/PermutationReporter.lean)
+  constructs a machine on the generated observations of each fixed family.
+  Its program can encode every possible answer sequence. The model counts
+  control syntax, including terminal pushes, and TM2 transitions. It gives
+  no bound on the work to construct that program. The short and long
+  reductions require a producer budget of 978,961 and both game bounds
+  at the derived family-dependent charge. A small mean alone cannot
+  justify either bound. The input prefixes, preprocessing and transfer
+  to the deployed permutation still require separate arguments.
+- **Conditional 10-bit work factor.** [Batch](formal/ProtogaLattice/Claims/Compression/History.lean)
+  covers a fixed batch at the registered kind-15 Lean verifier. For
+  each table-priced machine profile, charge control including instruction
+  tables, random bits and expected transitions at input length 256,
+  plus supplied preprocessing work. The caller must account for the
+  latter. Lean does not verify how the retained program was found.
+  `kind15_batch_loss` gives the composition with symbolic event bounds.
+  `kind15_batch_ten` assumes the setup premises, fold extraction and
+  closure, one statement-preserving checkpoint per admitted attacker,
+  stage admission and bounds on the four checkpoint events and two
+  valid terminal reports. Its selected rates are sufficient conditions.
+  They remain unproved for deployed v1. Work below 1,024 implies
+  success below one half under those conditions. The [output control](formal/tests/Compression/CheckpointRegression.lean)
+  `tenAcceptance` proves the same threshold for *all* acceptance in a
+  nonempty batch from file size alone. The separate
+  `kind15_recorded_submission` test prices resubmission of 118,123
+  bytes at 2,835,242 units plus supplied preprocessing. Replaying
+  the opening requires the actual lane digests. For the concrete v1
+  layout, `kind15_registered_setup` proves the setup premises for
+  up to 64 runs. After replay and `RegisteredReplay.keyChecks`,
+  `kind15_registered_equations` leaves the named checks and the final
+  main equality on the same file. For at most 32 runs
+  and Q ≤ 2¹⁰⁰, `kind15_registered_ten` gives joint failure below
+  2⁻¹⁰ at any admitted profile assuming lane fit, extraction with
+  error at most 2⁻²², closure, checkpoint coupling, stage admission
+  and the six event bounds at 2⁻¹⁹ each. Those assumptions, concrete
+  reduction costs, correspondence to Rust and the 100-bit requirement
+  remain open.
+- **Producer descriptions.** [PermutationAdvice](formal/ProtogaLattice/Claims/Security/Reductions/PermutationAdvice.lean)
+  proves a limitation of the query-only producer class. Fix a trial
+  encoding and an output reader before choosing the producer. There is
+  an always-accepted reference family of mixed cost at most 65,638 for
+  which every observed machine below 2²⁵⁰ control units agrees with the
+  full original replay on fewer than 1/40 of ideal trials. This result
+  allows any mean transition budget. The family can store an arbitrary
+  depth table. A producer-dependent input stream could supply the answer.
+  The bound concerns producing the complete row from a fixed interface.
+  It leaves open the cost of producing just the two game outputs.
+  It implies no attack on the deployed verifier.
 - **Witness-only replay.** [`deployed_witness_loss` and `seeded_witness_loss`](formal/ProtogaLattice/Claims/History/PhysicalReplay.lean)
   bound failure to return a valid witness history for the original claim. The first assumes
   acceptance at a fixed setup. The second counts joint acceptance and failure over a uniform

@@ -36,12 +36,12 @@ variable [DecidableEq S]
 local notation "pc" => packetBits w d
 local notation "rate" => (w+1)
 
-theorem serve_agrees (width : w = 1024) (k : Option (α × ℕ) → Reader β)
+theorem serve_at_rate (width : w = 1024) (unit : ℕ) (covers : w+1 ≤ unit) (k : Option (α × ℕ) → Reader β)
     (s : Option (α × ℕ) → Source C (Packet w d) β)
-    (base : ℕ) (done : ∀ x r i, base + rate*r ≤ i → Agrees cc pc (k (some (x,r))) (s (some (x,r))) i)
+    (base : ℕ) (done : ∀ x r i, base + unit*r ≤ i → Agrees cc pc (k (some (x,r))) (s (some (x,r))) i)
     (fail : ∀ i, Agrees cc pc (k none) (s none) i)
     (a : Demand C S α m) (h : Hist S) (c : Cache S) (ok : Cache.Matches codec fit c h)
-    (f L i : ℕ) (room : base + rate*L ≤ i) :
+    (f L i : ℕ) (room : base + unit*L ≤ i) :
     Agrees cc pc (serve cc codec fit d k a c f L)
       ((stream (Demand.privateRows codec d a h f L)).bind s) i := by
   induction a generalizing h c f L i with
@@ -87,5 +87,15 @@ theorem serve_agrees (width : w = 1024) (k : Option (α × ℕ) → Reader β)
             refine debit_agrees _ _ (by rw [Cache.save_cost]; omega) ?_
             exact ih y.val _ _ (Cache.save_matches codec fit ok x y.val) f L _
               (by rw [Cache.save_cost]; omega)
+
+theorem serve_agrees (width : w = 1024) (k : Option (α × ℕ) → Reader β)
+    (s : Option (α × ℕ) → Source C (Packet w d) β)
+    (base : ℕ) (done : ∀ x r i, base + rate*r ≤ i → Agrees cc pc (k (some (x,r))) (s (some (x,r))) i)
+    (fail : ∀ i, Agrees cc pc (k none) (s none) i)
+    (a : Demand C S α m) (h : Hist S) (c : Cache S) (ok : Cache.Matches codec fit c h)
+    (f L i : ℕ) (room : base + rate*L ≤ i) :
+    Agrees cc pc (serve cc codec fit d k a c f L)
+      ((stream (Demand.privateRows codec d a h f L)).bind s) i :=
+  serve_at_rate cc codec fit d width (w+1) le_rfl k s base done fail a h c ok f L i room
 
 end ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Lazy.Clock

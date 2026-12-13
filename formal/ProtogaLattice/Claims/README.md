@@ -1424,9 +1424,7 @@ and keeps every answer rank. For a repeated call the same answer
 appears again. The replay plan chooses the next query from earlier
 answers. It consumes the next 1,024 bits in order. The cursor uses no
 inverse oracle and never completes the supplied global log to a
-permutation. The plan still calls `Lazy.extend` on local logs in
-`Restoration.observed` and `Restoration.selection`. The machine
-bound below excludes these computations.
+permutation. Local selection uses the index described below.
 
 Under the guarded bound and sufficient confirmation ticks, the L2
 `permutation_answers_exact` gives the original outcome precisely
@@ -1458,12 +1456,186 @@ the generated answer input. They charge the projection and another
 evidence readers. Both reporter bounds still concern the original
 prefix input at these larger budgets. The sampling allowances stay
 3/2000 and 2⁻¹⁰⁰. Observation generation, timed execution of the
-plan, packing and both hardness bounds remain open.
+plan, efficient packing and both hardness bounds remain open.
 
 The L3 `permutation_answers_reference` applies to the honest family
 at any fixed index below 64. Acceptance is one and replay returns
 a valid witness pair with probability above 1 − 3/2000 and
 1 − 2⁻¹⁰⁰ respectively for one ideal-permutation fold.
+
+### Indexed local selection
+
+[PermutationIndex](Security/Reductions/PermutationIndex.lean) is L2.
+For each checked run under a permutation, `permutation_index_observation`
+recovers the selected visit from the returned row and its forward trace.
+Selection and confirmation's initial observation have exactly that trace.
+The index maps each full query to its answer and records both capacities.
+Only a fresh reply can trigger escape. The address program has at most
+one lookup per log entry in total, counting repeated calls. A scan stops
+at the first visit and returns the earlier calls in reverse order.
+
+`permutation_index_cost` allows 5,388 units per entry on any input.
+The scan of capacities and replies costs at most 4,362 tree node reads,
+allocations and comparisons per entry. Address replay adds up to 1,025
+node reads per entry and the first-visit scan adds one address comparison.
+Correctness requires generated data. A caller can supply inconsistent
+pairs. The index does not authenticate a log.
+
+`permutation_index_clock` accounts for a completed run. Its charge
+depends on the original selection and the probes reached before stopping.
+It cannot determine a timeout in advance.
+
+`permutation_index_reserved` instead gives the existing gamma clock
+one tick per 5,389 supplied units. It returns unused ticks and the
+division remainder to the continuation. This reserves indexing work
+as each query is made, including queries inside probes. It also charges
+the same rate for setup and word bits. `permutation_index_covers` proves
+that a successful return fits the supplied units. The `indexCut` control
+checks one unit short, the exact price and a remainder of 5,388.
+
+For a guarded budget N,
+`permutation_index_worst` bounds this augmented clock by 5,389 times
+`gammaLimit`. For N < q⁵, `permutation_index_mean` gives the corresponding
+bound with `gammaMean` over uniform permutations and words.
+`permutation_index_reserve_mean` bounds the conservative charge by
+the same expression under the same hypotheses. At N = 2²⁰
+and slack 16, `permutation_index_profile` gives a mean below 2⁵³ units
+and hard bounds below 2⁶⁵ and 2¹⁶⁹ for caps 2³² and 2¹³⁶.
+The L3 control `indexLast` applies the mean bound at honest index 63.
+These units exclude key encoding, list construction, producer execution
+and machine instruction costs. The combined clock below accounts for these index operations.
+
+### Shared sampling and confirmation clock
+
+[PermutationSamplerClock](Security/Reductions/PermutationSamplerClock.lean)
+is L2 for the ideal permutation. The seed and producer tape determine
+the application and producer before drawing the permutation and the
+single word. The clock preserves the original order of bit draws.
+`permutation_indexed_sampler` gives a cutoff for each word and
+permutation under the guarded bound N. The sampler reserves
+4,100 N + n + 6,413 L + bitReserve(B) units. A public request or a
+private cache lookup consumes one of the same L slots. The reader computes the index fee from the completed selection
+and debits it before reading the rest of that row. The private loop restarts from the selected cache on a mismatch
+with only the remaining slots. The fee proof covers every possible
+answer path. Packet, random bit and cache update charges remain separate.
+
+`permutation_indexed_confirmation` reserves 5,388 N units on top of
+the confirmation allowance. `permutation_indexed_cutoff` includes
+the reserved gamma clock. It compares the full nested result with
+the previous clock at its sufficient budget. This includes timeouts,
+empty returns, openings and both collision alternatives. Under the
+guarded family bound and enough ticks for every run,
+`permutation_indexed_report` and `permutation_indexed_rate` recover
+the same packed output and opening probability as ordered answer replay.
+
+`permutation_indexed_worst` and `permutation_indexed_mean` bound the
+per-trial allowance. The mean and timeout bounds require N < q⁵ and
+uniform permutations and words. During execution the clock reserves confirmation,
+runs gamma and passes the balance to the sampler. The proof of
+`permutation_indexed_timeout` subtracts both the sampler and confirmation
+allowances to bound the gamma tail. With U positive units left in that
+calculation, the chance that the nested result changes is
+at most 5,389 gammaMean(N,s) / U. The bound holds before conditioning
+on acceptance.
+
+| Profile at N = 2²⁰ | Sufficient hard limit | Mean allowance below | Deadline used for openings |
+| --- | ---: | ---: | ---: |
+| Short | 2⁶⁹ | 2⁶⁹ | 2⁶⁹ |
+| Long | 2¹⁶⁹ | 2¹⁶² | 2¹⁶⁵ |
+
+The long deadline can truncate the computation.
+`permutation_indexed_tail` bounds the resulting change probability by
+less than 2⁻¹¹². `permutation_indexed_margin` checks that adding the
+timeout charge to the existing sampling and gamma losses fits below
+2⁻¹⁰⁰ at 2¹⁶⁵ units. The same calculation exceeds 2⁻¹⁰⁰ at 2¹⁶⁴.
+This comparison concerns the upper bound alone.
+
+`permutation_indexed_short_reduction` and
+`permutation_indexed_long_reduction` assume a producer budget of
+978,961, a machine for the full answer report and the two corresponding
+`PrefixBound` hypotheses. The one-fold opening bounds subtract the
+two game advantages in addition to 3/2000 and 2⁻¹⁰⁰ respectively.
+The long proof uses the full reporter to bound the original games
+and charges changed results separately. At the reduced deadline it
+does not assert equality of the two reports. The L3
+`permutation_indexed_reference` covers the honest family at any fixed
+index below 64. `selectionLast` instantiates index 63.
+
+### Physical report production on generated inputs
+
+[PermutationReporter](Security/Reductions/PermutationReporter.lean) gives
+an L2 construction for each fixed family. Given mean answer length at
+most V, `permutation_reporter_packed` computes the packed answer report
+in at most V + 1 mean TM2 transitions. A label reads one bit or reaches
+the end and writes its stored output. The control charge includes every
+terminal push. The machine only has to agree on generated inputs.
+
+For a guarded family, `permutation_reporter_machine` first projects the
+stopped prefix to ordered answers. It outputs the vector on a kernel
+report, the digest evidence on a collision report and nothing otherwise.
+Each game retains all its original wins. The proof allows extra wins if
+one game accepts bytes intended for the other. With mean prefix and
+answer lengths bounded by U and V, `permutation_reporter_price` charges
+U + 4V + 7 mean transitions and 3b + 6993 + C control units for tape
+width b. C counts the scanner for the shared output.
+
+`permutation_reporter_control` bounds C by
+`15 + 5 Σ(|input| + 1) + Σ|output|`.
+The sums count each distinct input with nonempty output once. Equal
+future responses share a label. `permutation_reporter_payload` bounds
+C below by the total length of distinct outputs. The toy control
+`reporterCopy` exceeds 2¹⁰⁰ for the identity on 100 bits under this
+construction. Other machines can copy with far less storage.
+
+`permutation_reporter_short` and `permutation_reporter_long` replace the
+external reporter premise at the same deadlines and losses. Each needs
+the 978,961 producer bound and both `PrefixBound` hypotheses at the
+derived charge. The long result keeps the original timeout loss.
+For the L3 reference family, `permutation_reporter_reference` gives
+C = 15 because it emits no game evidence. `reporterLast` checks both
+charges and acceptance at index 63 with one tape bit. An efficient
+general machine, generation of its input, preprocessing costs, game
+bounds, recursive composition and deployment remain open.
+
+### What the producer query budget leaves free
+
+[PermutationAdvice](Security/Reductions/PermutationAdvice.lean) gives an
+L3 limitation of the seeded ideal experiment. The oracle program can
+store a different continuation for each of the q¹⁶ possible responses
+to a single public block query. Fix one address. The four reference
+inputs may depend on setup and tape. The
+table maps responses to the number of prior folds, from 0 through 63.
+`permutation_advice_depth` reads that number from the original verified
+submission for every permutation. `permutation_advice_budget` charges
+one raw call and at most 33 × 1,989 weighted calls for the selected
+honest fold. `permutation_advice_guard` verifies the 2²⁰ guard.
+`permutation_advice_accept` gives acceptance one.
+
+The quantifiers matter in `permutation_advice_limit`. Fix the decoder
+and a set of at most 2ᵏ descriptions. When 440(k + 2) < q¹⁶, there is a
+table for which every description predicts the verified depth on fewer
+than 1/40 of trials. The description may depend on the table and must
+be fixed before sampling. The decoder sees the setup, producer bits,
+independent finite uniform coins and the entire uniform permutation.
+The bound averages over all four. A table-specific decoder or advice
+selected after the permutation can reveal the depth directly.
+
+`permutation_advice_control` applies the finite TM2 program count to
+every observed machine with control below 2²⁵⁰. The input encoding and
+reader are fixed first. They can inspect the full trial. The machine
+may then depend on the table. Its transition budget is unrestricted.
+`permutation_advice_replay` applies the same obstruction to reproducing
+the complete result of ordered answer replay. That result includes
+the original accepted row, even if no extraction evidence returns.
+
+The controls `depthChanges`, `depthAdviceOrder`, `depthDescription` and
+`depthReplayLong` exercise the two endpoint depths, informed prediction,
+2¹⁰⁰ bits of advice and the long v1 selection parameters. The number
+2²⁵⁰ is a lower bound on control for a worst-case member of the class.
+It gives no lower bound for an individual deployed producer, a machine
+given its producer-dependent observations or a machine which only
+emits kernel or digest evidence. A reduction for efficiently described
+producers must also charge any input generation, preparation and advice.
 
 ### Machine controls with application choice after setup
 
@@ -1589,6 +1761,129 @@ that the polytime accumulator bypass has probability zero on the keyed state bra
 bound on the keyed state branch. For each attacker the same admitted extractor must bound both
 missing reports and valid accumulator collisions it reports from the accepted claim.
 `PrimitiveSecurity.tagged_hash_time` gives byte-machine costs for both fixed DR-008 tags.
+
+## Conditional security of the registered compressed batch
+
+Start with [CompressedHistory](Compression/History.lean). The L2 theorem
+`kind15_batch_loss` bounds the probability that one admitted attacker
+submits bytes accepted by `verifyRegisteredBits` for which **any** run
+lacks a valid sequence of witnesses between its claimed endpoints.
+The key, schedule parameters, spans and public statements are fixed
+before the attack. The experiment uses the pinned seed. Its probability
+is over the original attacker tape. Rejections contribute zero.
+
+For k runs and Q restoration queries, the upper bound is
+
+```
+k × (63 × fold + Q / 2^120 + miss + digest + capacity + AkitaMSIS + hash + kernel)
+```
+
+The union bound uses one attacker and one returned batch. It needs no
+independence between runs. Each term has a separate obligation.
+
+- Lane shapes fit and the compression setup satisfies its premises at
+  2⁻¹²⁰. Fold extraction satisfies Assumption 1 at the stated error and
+  the admitted class stays closed under each efficient extraction.
+- For every attack meeting the tabulated profile, one checkpoint has
+  the same distribution of returned runs, including rejection, for
+  every event. The checkpoint relates its recovered result to a single
+  ideal strategy. Its miss, digest, capacity and terminal Module-SIS
+  events obey the four bounds for that same checkpoint.
+- Every lane starts admitted for that strategy. For each efficient
+  63-stage chain from this start, bound the chance of a reported
+  collision with unequal inputs and equal hashes and the chance of a
+  report satisfying the lane break relation. Malformed reports cannot
+  pay these terms. They fall under extraction failure when relevant.
+
+`kind15_batch_ten` uses the following **proposed** work-dependent
+budgets for at most 32 runs and Q ≤ 2¹⁰⁰. W is supplied preprocessing
+work plus tabulated control size, random tape allowance and expected
+transition allowance at the 256-bit seed. Fold error is at most
+(W + 1)/2²³. Each of the other six event bounds is at most (W + 1)/2²⁰.
+These assumptions give success at most (111W + 119)/2¹⁸. At success p,
+work must therefore reach (2¹⁸p − 119)/111. For W below 2¹⁰, success
+is below one half. The controls in [CheckpointRegression](../../tests/Compression/CheckpointRegression.lean)
+check the maximum batch budget, the first integer where the ceiling
+crosses one half, disjoint batch failures and an invalid break report.
+
+The proof uses the v1 compressed extraction chain and checks the
+terminal evidence before applying the two computational bounds.
+The stronger rates require independent evidence. For any nonempty
+batch, the test theorem `tenAcceptance` proves that the same work
+limit already forces *all* acceptance below one half. The mean output
+is at most 84,001 bits and each accepted file needs at least 171,352.
+This threshold alone cannot demonstrate cryptographic security.
+
+At L2, `kind15_registered_ten` applies to any admitted profile with
+at most 32 runs and Q ≤ 2¹⁰⁰. It fixes the v1 setup, terminal plan,
+zero offset and clear invalid flag. Assuming lane fit, fold extraction
+with error at most 2⁻²², closure, a checkpoint preserving the entire
+output law for each admitted producer, stage admission and six event
+bounds of 2⁻¹⁹, joint failure is below 2⁻¹⁰. The four checkpoint
+events are miss, digest, capacity and Akita Module-SIS. The other two
+are the hash and kernel reports after 63 predecessor stages. This
+probability bound also applies at profiles large enough to submit the
+recorded proof. The caps remain unproved for those profiles.
+
+The preprocessing cost is a parameter. The statement does not price the
+work of building the coupled strategy, deriving the fold extractor or
+running the primitive reductions. It leaves deployment and the 40-bit
+and 100-bit milestones open.
+
+### Recorded proof and the registered verifier
+
+The L2 equivalence `kind15_registered_replay` covers the original
+bytes at the pinned seed, with the terminal plan, offset zero and
+the invalid flag clear. [RegisteredReplay.read](../Implementation/Compression/Akita/Registered/Replay.lean)
+checks the pinned key bytes, parses the file, replays the transcript,
+checks fresh, main and key sum-check rounds, and runs Akita from root
+to terminal with the three derived opening requests. Use the actual
+parameter digest of each registered lane. The theorem identifies the
+returned runs and requires [Remaining](../Proofs/Compression/Akita/Registered/Replay.lean)
+on the very same file. Those checks cover layout dimensions, named
+values and terminal scalar equations. `RegisteredReplay.target_eq`
+proves that the executable starting sum agrees with the formal
+verifier for every such file. It uses all 17 commitment rows, the
+five named rows and the lookup contribution of running claims.
+
+For up to 64 runs, `kind15_registered_setup` proves the 2⁻¹²⁰
+component premises of [the v1 setup](../Proofs/Compression/Akita/Registered/Layout.lean).
+The ideal game needs a layout for every step profile. When no schedule
+fits, [widths](../Proofs/Compression/Akita/Setup/Placement.lean) supplies
+dimensions only for that game. `RegisteredLayout.selected` proves that
+a successful read always has a registered row and the matching round
+counts. `kind15_registered_equations` therefore reduces full acceptance
+to the read, [keyChecks](../Implementation/Compression/Akita/Registered/KeyCheck.lean),
+the named checks, the final main equality and equality of the returned
+runs on that file. `RegisteredLayout.shaped` proves the point and block
+bounds. `RegisteredLayout.key_checks_iff` identifies the executable key
+test with the verifier's lookup exclusions, nonzero row factors and
+terminal key equality. None of these lemmas proves that Rust and Lean
+compute the same layout for all inputs.
+
+[The vector checker](../../scripts/kind15_vector.lean) exercises this
+reader on the recorded 64-step proof and rejects the last-byte edit.
+It checks the key equation and separately tests an altered key value,
+a lookup hit and a zero row factor on the decoded file. It compares the starting sum with a separate calculation, the seed
+and parameter digest with the lane fixture, and the seven-level
+opening with the native trace. The test theorem `replayParameters`
+identifies the v1 emitter's digest and four decoded words with the
+formal lane for any block, spans and seed at that layout. Comparing
+the recorded bytes with the emitter is an executable check. Proving
+that comparison for the fixture in Lean, discharging the remaining
+checks and constructing the checkpoint are open.
+
+For any file of the recorded length (118,123 bytes),
+`kind15_recorded_submission` prices a deterministic machine that
+returns those bytes. Given successful replay at the formal lane
+digests, its probability of returning exactly the verified runs is
+one iff the remaining checks hold. The machine uses no random bits
+and costs 2,835,242 plus supplied preprocessing. This covers storing
+and returning the proof. Its generation cost is separate. The
+`recordedBudget` test admits that producer under a profile allowing
+2²⁰ random bits, with total work below 2²² if preprocessing costs at
+most 2¹⁸. This is a test profile. The proof neither establishes that
+preprocessing limit nor a security level of 22 bits.
 
 ## Terminal compression
 

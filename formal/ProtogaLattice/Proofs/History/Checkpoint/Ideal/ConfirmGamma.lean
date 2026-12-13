@@ -24,7 +24,7 @@ def prioritize (r z : Submission a seed) (e : ReturnProof a seed) : ReturnProof 
   if laneAccBytes r.1.running = laneAccBytes z.1.running then e else .inr (r.1,z.1)
 
 noncomputable def observed :=
-  (fun out => (out.1,selected a seed A (Lazy.extend out.2))) <$> record B
+  (fun out => (out.1,(indexed a seed out).1)) <$> record B
 
 theorem observed_run (p : World) :
     (observed a seed A).run p = (result A (environment a seed p),selected a seed A p) := by

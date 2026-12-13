@@ -42,6 +42,10 @@ import ProtogaLattice.Claims.Security.Reductions.PermutationConfirm
 import ProtogaLattice.Claims.Security.Reductions.PermutationConfirmSeed
 import ProtogaLattice.Claims.Security.Reductions.PermutationPrefix
 import ProtogaLattice.Claims.Security.Reductions.PermutationAnswers
+import ProtogaLattice.Claims.Security.Reductions.PermutationIndex
+import ProtogaLattice.Claims.Security.Reductions.PermutationSamplerClock
+import ProtogaLattice.Claims.Security.Reductions.PermutationReporter
+import ProtogaLattice.Claims.Security.Reductions.PermutationAdvice
 import ProtogaLattice.Claims.Security.Reductions.PermutationHistory
 import ProtogaLattice.Claims.Security.Reductions.PermutationObserver
 import ProtogaLattice.Claims.Security.Reductions.PermutationWitness

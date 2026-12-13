@@ -16,6 +16,16 @@ import ProtogaLattice.Implementation.IVC.Scheme.Update.Physical.Fields
 # Axiom checks for the adaptive fold and history security games
 -/
 
+#audit_axioms ProtogaLattice.Claims.Security.permutation_index_reserve_mean
+#audit_axioms ProtogaLattice.Claims.Security.permutation_index_covers
+#audit_axioms ProtogaLattice.Claims.Security.permutation_index_reserved
+#audit_axioms ProtogaLattice.Claims.Security.permutation_index_cost
+#audit_axioms ProtogaLattice.Claims.Security.permutation_index_observation
+#audit_axioms ProtogaLattice.Claims.Security.permutation_index_clock
+#audit_axioms ProtogaLattice.Claims.Security.permutation_index_budget
+#audit_axioms ProtogaLattice.Claims.Security.permutation_index_worst
+#audit_axioms ProtogaLattice.Claims.Security.permutation_index_mean
+#audit_axioms ProtogaLattice.Claims.Security.permutation_index_profile
 #audit_axioms ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Lazy.Delivery.Answers.bits_size
 #audit_axioms ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Lazy.Delivery.Answers.play_log
 #audit_axioms ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Lazy.Delivery.Answers.play_short

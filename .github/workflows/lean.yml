@@ -91,11 +91,18 @@ jobs:
           lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Physical.Outcome
           lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Limits.History
           lake build --wfail +ProtogaLattice.Claims.History.PhysicalReplay
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Ideal.FalseTransfer
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Ideal.ConstantReference
 
       - name: Build the physical history reduction and Akita frequency certificate sequentially
         run: |
           lake build --wfail +ProtogaLattice.Proofs.History.Extraction.Physical.Msis
           lake build --wfail +ProtogaLattice.Proofs.Compression.Akita.Frequency.Certificate
+
+      - name: Build the W24 verifier and extraction proofs
+        env:
+          LEAN_NUM_THREADS: 3
+        run: lake build --wfail W24
 
       - name: Build the library, the tests and the axiom audit
         run: lake build --wfail

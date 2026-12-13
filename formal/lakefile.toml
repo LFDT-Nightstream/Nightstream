@@ -226,6 +226,8 @@ roots = [
   "RootClaim",
   "RootReplay",
   "W24Application",
+  "W24BatchApplication",
+  "W24BatchPair",
   "W24Budget",
   "W24Chain",
   "W24CompactExecution",

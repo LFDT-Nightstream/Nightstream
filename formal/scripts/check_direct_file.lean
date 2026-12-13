@@ -4,8 +4,9 @@ import Lean.Data.Json
 /-!
 # Compare an automatic Starstream create's kind-17 file and replay with Rust
 
-The arguments are the extracted joint proof, the public transcript capture
-(counts, runs, key, witness_vars, session) and the three trusted endpoint pairs.
+Given the extracted joint proof, reconstruct the public transcript from three
+registered parameter and endpoint sets. Compare with a Rust capture or emit the
+golden transcript using `--emit`.
 This checks parsing, reconstruction of public inputs and the squeeze sequence.
 It does not check the terminal matrix equations or the Akita opening.
 -/
@@ -16,36 +17,24 @@ open ProtogaLattice ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane
 def asState (xs : Array ℕ) : CompressedPrefix.State :=
   fun i => Fin.ofNat Params.v1Modulus xs[i.val]!
 
-def main (args : List String) : IO Unit := do
-  let [path,capture,endpoints] := args |
-    throw (IO.userError "expected joint.bin statement.json endpoints.json")
+def transcript (path : String) (parameters : Array (Array ℕ))
+    (inputs : Array (Array (Array ℕ))) : IO Lean.Json := do
   let bs := (← IO.FS.readBinFile path).data.toList
-  let json ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile capture))
-  let runs ← IO.ofExcept (json.getObjValAs? (Array (Array ℕ)) "runs")
-  let inputs : Array (Array (Array ℕ)) ← IO.ofExcept
-    (Lean.Json.parse (← IO.FS.readFile endpoints) >>= Lean.fromJson?)
-  let counts ← IO.ofExcept (json.getObjValAs? (List ℕ) "counts")
-  let witness ← IO.ofExcept (json.getObjValAs? ℕ "witness_vars")
-  let session ← IO.ofExcept (json.getObjValAs? (List ℕ) "session")
   let keyBytes := (← IO.FS.readBinFile "../crates/protogalattice/artifacts/key30.vk").data.toList
-  let rustKey ← IO.ofExcept (json.getObjValAs? (List ℕ) "key")
-  unless keyBytes.map UInt8.toNat == rustKey do throw (IO.userError "wrong verification key")
   let some key := Key.read keyBytes | throw (IO.userError "malformed key")
-  unless live.counts 3 == counts && witness == live.witnessVars &&
-      runs.size == 3 && runs.all (fun r => r.size == 15 && r.all (· < Params.v1Modulus)) &&
-      inputs.size == 3 && inputs.all (fun pair => pair.size == 2 &&
-        pair.all (fun words => words.size == 4 && words.all (· < Params.v1Modulus))) do
-    throw (IO.userError "wrong counts, runs or endpoint dimensions")
-  let pp := fun i : Fin 3 => asState runs[i.val]!
+  let state := fun words : Array ℕ => words.size == 4 && words.all (· < Params.v1Modulus)
+  unless parameters.size == 3 && parameters.all state &&
+      inputs.size == 3 && inputs.all (fun pair => pair.size == 2 && pair.all state) do
+    throw (IO.userError "wrong parameter or endpoint dimensions")
+  let pp := fun i : Fin 3 => asState parameters[i.val]!
   let st := fun i : Fin 3 => (⟨1,asState (inputs[i.val]!)[0]!,asState (inputs[i.val]!)[1]!⟩ :
     CompressedPrefix.Statement)
   let parse := read live valid22 st
   let some f := parse bs | throw (IO.userError "rejected direct file")
-  for i in List.finRange 3 do
-    unless (runWords (pp i) (st i) (f.input i)).map Fin.val == runs[i.val]!.toList do
-      throw (IO.userError s!"statement mismatch in lane {i}")
+  let encoded := header ++ (codec 3 live valid22).encode f
+  unless encoded == bs do throw (IO.userError "canonical proof differs from the joint proof")
+  let runs := (List.finRange 3).map fun i => (runWords (pp i) (st i) (f.input i)).map Fin.val
   let some draws := replay key pp st f | throw (IO.userError "replay failed")
-  unless draws.session.map UInt8.toNat == session do throw (IO.userError "opening session mismatch")
   let prefixBytes := header.length + 3*4*8
   let cmOffset := prefixBytes + (live.rounds.sum*7 + 3*5)*16
   let countOffset := cmOffset + 8 + live.commitmentBytes
@@ -63,4 +52,26 @@ def main (args : List String) : IO Unit := do
   let different := fun i => { st i with zn := fun j => (st i).zn j + 1 }
   if (replay key pp different f).any (fun d => d.session == draws.session) then
     throw (IO.userError "changed endpoints preserved the session")
-  IO.println s!"Checked {bs.length} bytes, three statements, {live.rounds.sum} fresh and {witness} main rounds, Rust opening session and thirteen mutations."
+  IO.println s!"Checked {bs.length} bytes, three statements, {live.rounds.sum} fresh and {draws.rho.length} main rounds and thirteen mutations."
+  return Lean.Json.mkObj [("counts", Lean.toJson (live.counts 3)), ("runs", Lean.toJson runs),
+    ("key", Lean.toJson (keyBytes.map UInt8.toNat)), ("witness_vars", Lean.toJson live.witnessVars),
+    ("session", Lean.toJson (draws.session.map UInt8.toNat))]
+
+def readJson (path : String) : IO Lean.Json := do
+  IO.ofExcept (Lean.Json.parse (← IO.FS.readFile path))
+
+def main (args : List String) : IO Unit := do
+  match args with
+  | ["--emit", path, registration, output] =>
+    let json ← readJson registration
+    let pp ← IO.ofExcept (json.getObjValAs? (Array (Array ℕ)) "pp")
+    let inputs ← IO.ofExcept (json.getObjValAs? (Array (Array (Array ℕ))) "endpoints")
+    let result ← transcript path pp inputs
+    IO.FS.writeFile output (result.compress ++ "\n")
+  | [path, capture, endpoints] =>
+    let rust ← readJson capture
+    let runs ← IO.ofExcept (rust.getObjValAs? (Array (Array ℕ)) "runs")
+    let inputs ← IO.ofExcept (Lean.fromJson? (← readJson endpoints))
+    let result ← transcript path (runs.map (·.extract 0 4)) inputs
+    unless result == rust do throw (IO.userError "Rust transcript mismatch")
+  | _ => throw (IO.userError "expected joint.bin statement.json endpoints.json or --emit joint.bin registration.json output.json")

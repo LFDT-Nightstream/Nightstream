@@ -153,6 +153,8 @@ jobs:
           run_script scripts/params_vectors.lean
           run_script scripts/joint_memory_vectors.lean
           python3 ../vectors/joint_memory_check.py
+          lake build --wfail +ProtogaLattice.Implementation.Compression.Files.DirectReplay
+          python3 ../vectors/starstream_check.py --emit
           lake exe pgl-kind15-profiles
           run_script scripts/kind15_root_descriptors.lean
           lake exe pgl-kind15-vector

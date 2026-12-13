@@ -15,7 +15,7 @@ v1 is DR-027's stacked light step on DR-030's lane cube, in one slot
 run of `n` steps takes `n` folds, the last in the final proof, so a run has at most 64 steps. v1
 has no refresh and no boot. v1's families are `rq/`, `lane_fs/`, `lane_run/`, `golden/poseidon2/`
 (the circuit and the setup), `lane_golden/poseidon2/`, `circuit/`, `lane_package/`, `ivc/`,
-`compressed/` and `params/`.
+`compressed/`, `starstream/` and `params/`.
 DR-037's whole-run memory check adds `memory_run/`
 ([its section](#memory_run-the-whole-run-step-and-close-blocks-of-the-first-test-plan-dr-037)).
 DR-035's compact v2 adds `lane_package_v2/` and `lane_fs/compact_v2.json`
@@ -104,6 +104,11 @@ lake exe pgl-lane-run-vectors
 
 ```bash
 lake exe pgl-lane-golden
+```
+
+```bash
+lake build --wfail +ProtogaLattice.Implementation.Compression.Files.DirectReplay
+python3 -B ../vectors/starstream_check.py --emit
 ```
 
 ```bash
@@ -1671,4 +1676,36 @@ boundaries and all 64 witnesses independently.
 set -o pipefail
 cargo test --locked -p protogalattice --lib tests::lane_ivc::ivc_joint_memory::public_counter_witnesses -- --ignored --exact --nocapture |
   (cd formal && lake env lean --run scripts/check_joint_witness.lean)
+```
+
+## Starstream create golden transcript (DR-038)
+
+[`starstream/create.bin`](starstream/create.bin) is the public transaction from
+the [Automatic benchmark](../crates/pgl-starstream/live/README.md) at Starstream
+`dd77197`. The coordinator, UTXO and interleaving each take one step. The Python
+checker matches both the transaction and its submitted proof against the byte
+counts and SHA-256 digests in `compare.py`. It extracts the 75,437-byte kind-17
+joint proof from the ledger envelope.
+
+[`registration.json`](starstream/registration.json) supplies the registered
+public parameter words and initial and final state digests for each lane from
+the Rust verifier. Lean reads the joint proof, checks that its canonical
+encoding reproduces every byte, reconstructs the three public statements and
+replays 41 fresh and 22 main rounds. It also exercises 13 changes to the proof
+or statements. [`golden.json`](starstream/golden.json) records the counts,
+statements, verifier key, witness dimension and opening session computed by
+Lean. Python recomputes the lane boundary hashes and checks the transcript
+against the Rust capture's SHA-256 over sorted, compact JSON.
+
+Rust generates the proof and verifies the exported transaction in a fresh
+ledger process. Lean checks framing and transcript replay. This fixture leaves
+the terminal matrix equations and Akita opening to the Rust verifier. The
+three-step Poseidon2 golden run still exercises folds beyond the first step.
+
+Run from the repository root after building Lean. Omit `--emit` to check only
+the committed files.
+
+```sh
+python3 -B vectors/starstream_check.py --emit
+python3 vectors/manifest.py
 ```

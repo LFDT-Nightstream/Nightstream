@@ -1,3 +1,4 @@
+import W24SealedSubmission
 import FlatPinned
 import InnerAll
 import OuterChecked
@@ -37,6 +38,9 @@ theorem coefficients :
 theorem registry : SeedCommit.checkRegistry = true :=
   SeedCommit.checkRegistry_of_payload MatrixLink.seededWords coefficients
 
+theorem pin : ∃ s, Factored.Small.Sealed.Pinned s :=
+  Factored.Small.Sealed.pin_exists registry
+
 theorem registered :
     ∃ whole matrix, seededPrefix = some whole ∧
       Setup.expand Setup.sampleSeed (fold24 1).setupCount = some matrix ∧
@@ -47,5 +51,6 @@ theorem registered :
 
 #audit_axioms W24Certificate.coefficients
 #audit_axioms W24Certificate.registry
+#audit_axioms W24Certificate.pin
 #audit_axioms W24Certificate.registered
 end W24Certificate

@@ -1,11 +1,12 @@
-"""Regenerate from the Small live create capture with Nightstream e939e0d, or use --check offline.
+"""Regenerate the Small and linked Medium create fixtures from pinned live captures.
 
-The capture must contain artifact/submitted-proof.cbor, prove.log and start-check.log.
+Read artifact/submitted-proof.cbor, prove.log and start-check.log (Medium uses check.log).
 PGL_AUTH_START records [initial, start_words, [r, mu, w_ts, b_ops, b_scan, n, s_max]]
 from the independent ledger verification in starstream-proving-runtime/src/prove/pgl.rs.
 """
 
 import argparse
+from dataclasses import dataclass
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -14,10 +15,31 @@ import re
 from struct import unpack_from
 
 FIXTURES = Path(__file__).resolve().parents[1] / "akita296" / "fixtures"
-PROOF = "d53c6b1bf203c937176e87cfb1d3e13e5b86ce94a02e3c4cdb62f3856a3e644b"
-IDENTITY = "451e62cf1d86b1f169cddbde80b1e50e3411b24f42c168e1bf7906716c593038"
-STARTS = "6c99e62262e8efa5ba71005298b0c650829693ad3040e1b531f997170e23796b"
-EXPECTED = "99fddda282fb88dc7ad6adbace986b80bfd9e6b4e6d41bf58448b8f3efa94d93"
+
+
+@dataclass(frozen=True)
+class Capture:
+    name: str
+    proof: str
+    identity: str
+    starts: str
+    metadata: str
+
+
+SMALL = Capture(
+    "w24_create",
+    "d53c6b1bf203c937176e87cfb1d3e13e5b86ce94a02e3c4cdb62f3856a3e644b",
+    "451e62cf1d86b1f169cddbde80b1e50e3411b24f42c168e1bf7906716c593038",
+    "6c99e62262e8efa5ba71005298b0c650829693ad3040e1b531f997170e23796b",
+    "99fddda282fb88dc7ad6adbace986b80bfd9e6b4e6d41bf58448b8f3efa94d93",
+)
+MEDIUM = Capture(
+    "w24_medium_create",
+    "84430edad2fd4b0cdda31d099c2d3d784a3d619f94b5af579c92648f76532162",
+    "38551377155845e09ee77093dcc5aa0dea7d842f9b0cc1d78adb4fe66f5523da",
+    "3686dda497af4d5c79b80538dcc04f19fcb30cbf92ed13aea5b3dbdfb2c0deb6",
+    "468d7f76d69bca2be7380322e51ab23f7962b1c0473d930f25b23fb95d28ebcc",
+)
 
 
 def verify(data, digest, label):
@@ -44,45 +66,67 @@ def item(stream):
     raise ValueError("unexpected CBOR item in pinned submission")
 
 
-def expected(capture, proof):
+def expected(profile, capture, proof):
     log = capture / "prove.log"
-    if f"LIVE_CREATE proof_digest backend=pgl pass=cold sha256={PROOF}" not in log.read_text().splitlines():
+    medium = profile == MEDIUM
+    if medium:
+        tx = capture / "artifact/create-transaction.cbor"
+        full = verify(tx.read_bytes(), "5b27f0d1aa8aeca015707c960d8b6e829e0a55a540b92685c87aedbbffa232d2", tx)
+        if full.count(proof) != 1:
+            raise SystemExit("submitted proof missing or repeated in the ledger transaction")
+    elif f"LIVE_CREATE proof_digest backend=pgl pass=cold sha256={profile.proof}" not in log.read_text().splitlines():
         raise SystemExit("cold proof digest missing from prove.log")
-    identity, = records(log, "LIVE_CREATE identity backend=pgl pass=cold ", IDENTITY)
+    backend = "pgl-piecewise" if medium else "pgl"
+    identity, = records(log, f"LIVE_CREATE identity backend={backend} pass=cold ", profile.identity)
     io, utxo, coordinator, script, arguments, storage, first, second = map(
         json.loads, re.findall(r"\[[0-9, ]+\]", identity)
     )
-    pp = {r["name"]: r["pp"] for r in json.loads((FIXTURES / "w24_registration.json").read_text())
-          if r["protocol"] == "CompactV2"}
+    pp = {r["name"]: r["pp"] for name in ("w24_registration.json", "w24_medium_registration.json")
+          for r in json.loads((FIXTURES / name).read_text()) if r["protocol"] == "CompactV2"}
+    path = capture / ("check.log" if medium else "start-check.log")
+    lines = records(path, "PGL_AUTH_START ", profile.starts)
+    if len(lines) % 3 or lines != lines[:3] * (len(lines) // 3):
+        raise SystemExit("the independent ledger recorded different initial states")
     starts = []
-    for i, line in enumerate(records(capture / "start-check.log", "PGL_AUTH_START ", STARTS)):
+    wasm = "medium" if medium else "small"
+    for line, key in zip(lines[:3], [wasm, wasm, "interleaving"], strict=True):
         initial, carry, geometry = json.loads(line)
-        starts.append(dict(key=pp["interleaving" if i == 2 else "small"], initial=initial,
-                           carry=carry, geometry=geometry))
-    _, _, _, _, (_, _, runs, joint, _) = item(BytesIO(proof))
+        starts.append(dict(key=pp[key], initial=initial, carry=carry, geometry=geometry))
+    envelope = item(BytesIO(proof))[4]
+    extra = {}
+    if medium:
+        version, envelope, midpoints = envelope
+        if version != 1 or len(midpoints) != 2:
+            raise SystemExit("unexpected linked envelope")
+        extra["midpoints"] = midpoints
+    _, _, runs, joint, _ = envelope
     return dict(script=script, arguments=arguments, storage=storage, methods=[first, second],
                 coordinator=coordinator, utxo=utxo, io=io, starts=starts,
                 runs=[[n, s, *z0, *zn, *state, *words] for n, s, z0, zn, state, words in runs],
-                inputs=unpack_from("<12Q", joint, 5))
+                inputs=unpack_from("<20Q" if medium else "<12Q", joint, 5), **extra)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("capture", nargs="?", type=Path)
+    parser.add_argument("--medium", action="store_true", help="regenerate the linked Medium submission")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    cbor = FIXTURES / "w24_create.cbor"
-    metadata = FIXTURES / "w24_create.json"
     if args.capture is None:
         if not args.check:
             parser.error("provide a capture directory or --check")
-        verify(cbor.read_bytes(), PROOF, cbor)
-        verify(metadata.read_bytes(), EXPECTED, metadata)
+        for profile in (SMALL, MEDIUM):
+            for ext, digest in [("cbor", profile.proof), ("json", profile.metadata)]:
+                path = FIXTURES / f"{profile.name}.{ext}"
+                verify(path.read_bytes(), digest, path)
         return
+    profile = MEDIUM if args.medium else SMALL
+    cbor = FIXTURES / f"{profile.name}.cbor"
+    metadata = FIXTURES / f"{profile.name}.json"
     source = args.capture / "artifact" / "submitted-proof.cbor"
-    proof = verify(source.read_bytes(), PROOF, source)
-    data = (json.dumps(expected(args.capture, proof), sort_keys=True) + "\n").encode()
-    verify(data, EXPECTED, metadata)
+    proof = verify(source.read_bytes(), profile.proof, source)
+    data = (json.dumps(expected(profile, args.capture, proof), sort_keys=True) + "\n").encode()
+    verify(data, profile.metadata, metadata)
     for path, content in [(cbor, proof), (metadata, data)]:
         if args.check:
             if path.read_bytes() != content:

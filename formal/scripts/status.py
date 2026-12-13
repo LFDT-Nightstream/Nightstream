@@ -40,6 +40,8 @@ ASSUMPTIONS = {
     "ProtogaLattice.Protocols.IVC.Assumption1": "A1",
     "ProtogaLattice.Compression.Game.OpeningKnowledge": "Akita",
     "ProtogaLattice.Compression.Game.CheckpointOpening": "Akita checkpoint",
+    "ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess": "W24 MSIS",
+    "ProtogaLattice.Akita.Fresh24.Starstream.game": "W24 application games",
 }
 AXIOMS = {"propext": "propext", "Classical.choice": "choice", "Quot.sound": "Quot.sound"}
 
@@ -96,7 +98,7 @@ open Lean Elab Command in
 #eval show CommandElabM Unit from do
   let env ← getEnv
   let assumptions : List Name := [{assumptions}]
-  let inProject (n : Name) : Bool := (`ProtogaLattice).isPrefixOf n
+  let inProject (n : Name) : Bool := (`ProtogaLattice).isPrefixOf n || (`NightstreamFPrime).isPrefixOf n
   -- The named assumptions a statement takes as hypotheses. Walking the statement, the binder type
   -- of every `∀` and `→` is a hypothesis, and every assumption reachable from it counts, following
   -- project definitions and the constructors of project inductive types (not theorems, not

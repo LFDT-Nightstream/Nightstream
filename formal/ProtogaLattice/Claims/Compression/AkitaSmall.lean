@@ -1,0 +1,65 @@
+import W24SubmissionSecurity
+
+/-! # Akita Theorem 10.45 for the DR-034 Small Starstream verifier -/
+
+namespace ProtogaLattice.Claims.AkitaSmall
+
+open ProtogaLattice.Akita.Fresh24
+open Starstream (Program Budget Limited matrixSuccess game probability
+  falseAcceptance MissExecution Accept Success)
+open Starstream.Work (budget time)
+open Factored.Small (Attack chance FalseSubmission program)
+attribute [local instance] Exec.Circuit.fact_nonSquare_v1
+
+set_option maxRecDepth 16384
+
+variable {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
+    (registry : Id → Compact.Statement) (attack : Attack Id Seed)
+    (prover : Program Id Seed) (prices : Budget) (fees : W24.SolverFees)
+
+/-- DR-034 kind 17 with DR-035 compact rows and a clear typed Akita suffix.
+The submitted bytes supply the application, commitment and value. The proof
+charges the projected prover on the original oracle table. -/
+theorem factored_ten
+    (bound : ∀ s seed, (attack s seed).QueryBound prices.queries)
+    (msis : ∀ i : W24.Index, matrixSuccess registry (program attack) prices fees i ≤ 1 / 2 ^ 18)
+    (lane : game registry (program attack) prices (Compact.lane registry) ≤ 1 / 2 ^ 13)
+    (state : game registry (program attack) prices (Compact.state registry) ≤ 1 / 2 ^ 13)
+    (chain : game registry (program attack) prices (Compact.chain registry) ≤ 1 / 2 ^ 13)
+    (eta : game registry (program attack) prices (Compact.eta registry) ≤ 1 / 2 ^ 13) :
+    chance attack (FalseSubmission registry) ≤ probability (MissExecution registry (program attack)) ∧
+    probability (MissExecution registry (program attack)) ≤ 189 / 2 ^ 18 ∧
+    chance attack (FalseSubmission registry) < 1 / 2 ^ 10 :=
+  Factored.Small.ten_bit registry attack prices fees bound msis lane state chain eta
+
+/-- Original false acceptance and joint failure to recover all three compact executions.
+The matrix, hash and Nebula assumptions refer to the stopped reductions at the supplied prices. -/
+theorem compact_ten
+    (limited : Limited prover prices.queries)
+    (msis : ∀ i : W24.Index, matrixSuccess registry prover prices fees i ≤ 1 / 2 ^ 18)
+    (lane : game registry prover prices (Compact.lane registry) ≤ 1 / 2 ^ 13)
+    (state : game registry prover prices (Compact.state registry) ≤ 1 / 2 ^ 13)
+    (chain : game registry prover prices (Compact.chain registry) ≤ 1 / 2 ^ 13)
+    (eta : game registry prover prices (Compact.eta registry) ≤ 1 / 2 ^ 13) :
+    falseAcceptance registry prover ≤ probability (MissExecution registry prover) ∧
+    probability (MissExecution registry prover) ≤ 189 / 2 ^ 18 ∧
+    falseAcceptance registry prover < 1 / 2 ^ 10 :=
+  Compact.ten_bit registry prover prices fees limited msis lane state chain eta
+
+/-- The compact reduction at 1,023 queries with its reporter and solver limits.
+The work registration charges declared costs for preparation, input, advice and local computation. -/
+theorem compact_work (stream : W24.Lazy.StreamFees)
+    (work : Starstream.Work.Registration prover)
+    (msis : ∀ i : W24.Index, matrixSuccess registry prover (budget stream) fees i ≤ 1 / 2 ^ 18)
+    (lane : game registry prover (budget stream) (Compact.lane registry) ≤ 1 / 2 ^ 13)
+    (state : game registry prover (budget stream) (Compact.state registry) ≤ 1 / 2 ^ 13)
+    (chain : game registry prover (budget stream) (Compact.chain registry) ≤ 1 / 2 ^ 13)
+    (eta : game registry prover (budget stream) (Compact.eta registry) ≤ 1 / 2 ^ 13) :
+    falseAcceptance registry prover < 1 / 2 ^ 10 ∧
+    probability (Accept registry prover) - 189 / 2 ^ 18 ≤ probability (Success registry prover) ∧
+    (∀ s coins, (Starstream.reporter registry prover (budget stream) s coins).cost ≤ time stream) ∧
+    ∀ i matrix coins, (Starstream.solver registry prover (budget stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + time stream) :=
+  Compact.work_factor registry prover fees stream work msis lane state chain eta
+
+end ProtogaLattice.Claims.AkitaSmall

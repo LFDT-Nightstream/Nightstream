@@ -1,5 +1,5 @@
 import W24DeployedPrograms
-import W24MediumReplayCost
+import W24ApplicationResources
 import W24OriginalSmall
 import W24OriginalMedium
 
@@ -36,7 +36,7 @@ def SmallAt (s : W24.SetupVector) : Prop :=
       Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
       Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
       miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧ forgeryProbability r a s < 1 / 2 ^ 10) ∧
-    Starstream.ReplayCost reg p s stream ∧
+    Auxiliary.Small.Resources r.protocol (adapt r a) s stream ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
         ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
@@ -55,7 +55,8 @@ theorem small_at (pin : Factored.Small.Sealed.Pinned s) : SmallAt s := by
   rw [Original.missedOpening_eq]
   obtain ⟨direct, bound, ten, _⟩ :=
     forgery_bound circuits.registration circuits.measured a s stream fees post pin
-  refine ⟨direct, bound, ten, replay_cost circuits.registration a s stream, ?_, ?_, ?_, ?_⟩
+  refine ⟨direct, bound, ten, Auxiliary.Small.resources r.protocol (adapt r a) s stream,
+    ?_, ?_, ?_, ?_⟩
   · intro seed fs hash
     rw [← play_eq]
     exact Short.byte_counts r.protocol (adapt r a) s seed fs hash
@@ -86,7 +87,7 @@ def MediumAt (s : W24.SetupVector) : Prop :=
       Medium.Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
       Medium.Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
       miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧ Medium.forgeryProbability r a s < 1 / 2 ^ 10) ∧
-    Starstream.ReplayCost reg p s stream ∧
+    Auxiliary.Medium.Resources r.protocol (Medium.adapt r a) s stream ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
         ((play Short.encoding a (Medium.verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
@@ -105,7 +106,8 @@ theorem medium_at (pin : Factored.Small.Sealed.Pinned s) : MediumAt s := by
   rw [Medium.Original.missedOpening_eq]
   obtain ⟨direct, bound, ten, _⟩ :=
     Medium.forgery_bound circuits.registration circuits.measured a s stream fees post pin
-  refine ⟨direct, bound, ten, Medium.replay_cost circuits.registration a s stream, ?_, ?_, ?_, ?_⟩
+  refine ⟨direct, bound, ten, Auxiliary.Medium.resources r.protocol (Medium.adapt r a) s stream,
+    ?_, ?_, ?_, ?_⟩
   · intro seed fs hash
     rw [← Medium.play_eq]
     exact Pieces.V2.Linked.Verifier.byte_counts r.protocol (Medium.adapt r a) s seed fs hash

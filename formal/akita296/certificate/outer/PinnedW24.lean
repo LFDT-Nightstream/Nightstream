@@ -1,4 +1,4 @@
-import W24RegisteredCreate
+import W24RegisteredKnowledge
 import W24HistorySecurity
 import W24LinkedSecurity
 import W24ShortSecurity
@@ -64,6 +64,9 @@ theorem mediumPin :
   obtain ⟨s, valid, unique⟩ := uniqueSetup
   exact ⟨s, ⟨valid, Transaction.Wire.Medium.sound valid⟩, fun t h => unique t h.1⟩
 
+theorem knowledge : ∃! s, Transaction.Wire.Deployed.KnowledgeAt s :=
+  Transaction.Wire.Deployed.knowledge registry
+
 theorem registeredCreate :
     ∃! s, Factored.Small.Sealed.Pinned s ∧ Transaction.Wire.Deployed.SmallAt s ∧
       Transaction.Wire.Deployed.MediumAt s :=
@@ -100,6 +103,7 @@ theorem registered :
 #audit_axioms W24Certificate.idealPin
 #audit_axioms W24Certificate.measuredPin
 #audit_axioms W24Certificate.mediumPin
+#audit_axioms W24Certificate.knowledge
 #audit_axioms W24Certificate.registeredCreate
 #audit_axioms W24Certificate.historyPin
 #audit_axioms W24Certificate.linkedPacketPin

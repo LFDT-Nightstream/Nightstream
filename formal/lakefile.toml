@@ -263,6 +263,7 @@ roots = [
   "W24Coupling",
   "W24CouplingLaw",
   "W24CouplingReplay",
+  "W24Envelope",
   "W24Error",
   "W24ErrorCertificate",
   "W24ErrorFamily",

@@ -251,17 +251,31 @@ structure Frame where
   run : ∀ c, Run (cols c)
   checked : ∀ c, (run c).Checked 1
 
-structure RowFrame where
-  cols : Fin 3 → ℕ
-  lane : (c : Fin 3) → LaneIVC Q 2 64 64 17 6 19 (cols c) 4 3 1
+structure RowFrameN (k : ℕ) where
+  cols : Fin k → ℕ
+  lane : (c : Fin k) → LaneIVC Q 2 64 64 17 6 19 (cols c) 4 3 1
+
+abbrev RowFrame := RowFrameN 3
+
+abbrev RowFrame.mk := @RowFrameN.mk 3
+abbrev RowFrame.cols (C : RowFrame) := RowFrameN.cols C
+abbrev RowFrame.lane (C : RowFrame) := RowFrameN.lane C
 
 instance : Coe Frame RowFrame where
   coe C := ⟨C.cols, fun c => (C.run c).lane C.seed⟩
 
-abbrev lanes (R : RowFrame) := R.lane
+class HasRows (R : Type) (k : outParam ℕ) where
+  rows : R → RowFrameN k
 
-abbrev HeaderLink (R : RowFrame) :=
-  (c : Fin 3) → (lanes R c).types.State → (lanes R c).types.State → Fin (lanes R c).dk.cs.w → Fin Q
+attribute [reducible] HasRows.rows
+
+@[reducible] instance {k : ℕ} : HasRows (RowFrameN k) k := ⟨fun C => C⟩
+@[reducible] instance : HasRows Frame 3 := ⟨fun C => C⟩
+
+abbrev lanes {R : Type} {k : ℕ} [HasRows R k] (r : R) := (HasRows.rows r).lane
+
+abbrev HeaderLink {k : ℕ} (R : RowFrameN k) :=
+  (c : Fin k) → (lanes R c).types.State → (lanes R c).types.State → Fin (lanes R c).dk.cs.w → Fin Q
 
 variable (C : Frame)
 
@@ -315,10 +329,10 @@ private def padded {K : Type} [Zero K] (n : ℕ) (f : ℕ → K) (i : ℕ) := if
 
 /-- The polynomials on the Boolean cube must agree with the registered CCS rows and the
 uncovered width-one columns of the assignment read from the same packed table (DR-034). -/
-structure RowBinding (C : RowFrame) (P : DirectProfile (lanes C)) {link : HeaderLink C}
+structure RowBinding {k : ℕ} (C : RowFrameN k) (P : DirectProfile (lanes C)) {link : HeaderLink C}
     (hdr : ∀ c, DirectProfile.DirectHeader (lanes C c) (link c))
-    (B : Fin groups → DirectBatch E 3 eqs) (owner : Fin 3 → Fin groups)
-    (A : Fin 3 → Fin eqs → ℕ → ℕ → E) : Prop where
+    (B : Fin groups → DirectBatch E k eqs) (owner : Fin k → Fin groups)
+    (A : Fin k → Fin eqs → ℕ → ℕ → E) : Prop where
   ccs : ∀ W c (i : Fin (2 ^ (6 + 19))),
     ∃ j : Fin (B (owner c)).members, (B (owner c)).run j = c ∧
       algebraMap (ZMod Q) E (toZ ((lanes C c).dk.cs.rowValC (P.directZ W c (hdr c).state) i)) =
@@ -339,11 +353,11 @@ theorem padded_zero {f : ℕ → E} {n : ℕ} (h : ∀ i < 2 ^ n, f i = 0) (i : 
   · exact h i lt
   · rfl
 
-theorem RowBinding.assignment (C : RowFrame) (P : DirectProfile (lanes C)) {link : HeaderLink C}
+theorem RowBinding.assignment {k : ℕ} (C : RowFrameN k) (P : DirectProfile (lanes C)) {link : HeaderLink C}
     (hdr : ∀ c, DirectProfile.DirectHeader (lanes C c) (link c))
-    (B : Fin groups → DirectBatch E 3 eqs) (owner : Fin 3 → Fin groups)
-    (A : Fin 3 → Fin eqs → ℕ → ℕ → E) (rows : RowBinding C P hdr B owner A)
-    (W : ℕ → ZMod Q) (clear : Cleared B A (embedTable W) P.wVars) (c : Fin 3) :
+    (B : Fin groups → DirectBatch E k eqs) (owner : Fin k → Fin groups)
+    (A : Fin k → Fin eqs → ℕ → ℕ → E) (rows : RowBinding C P hdr B owner A)
+    (W : ℕ → ZMod Q) (clear : Cleared B A (embedTable W) P.wVars) (c : Fin k) :
     let state := (hdr c).state
     (lanes C c).dk.cs.satC (P.directZ W c state) = true ∧
     ∀ col : Fin (C.cols c) → Bool, col ∉ (lanes C c).dk.cs.pubSet →
@@ -371,9 +385,8 @@ theorem joined_of_cleared (rows : RowBinding C P hdr B owner A)
   apply join
   intro c
   rw [← (aligned c).1, ← (aligned c).2]
-  apply P.clearOne (read C) (circuitSound C) hdr W c
-  · exact (rows.assignment C P hdr B owner A W clear c).1
-  · exact (rows.assignment C P hdr B owner A W clear c).2
+  have checked := rows.assignment (C : RowFrame) P hdr B owner A W clear c
+  exact P.clearOne (read C) (circuitSound C) hdr W c checked.1 checked.2
 
 noncomputable def openingGame (C : RowFrame) (P : DirectProfile (lanes C))
     (B : Fin groups → DirectBatch E 3 eqs) (owner : Fin 3 → Fin groups)

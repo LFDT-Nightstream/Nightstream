@@ -18,13 +18,15 @@ local notation "Q" => fieldModulus
 local notation "E" => Fq2 Q 2
 private abbrev liftQ := algebraMap (ZMod Q) E
 
-variable (C : RowFrame) (P : DirectProfile (lanes C)) {link : HeaderLink C}
+section Rows
+
+variable {k : ℕ} (C : RowFrameN k) (P : DirectProfile (lanes C)) {link : HeaderLink C}
   (hdr : ∀ c, DirectProfile.DirectHeader (lanes C c) (link c))
 
-private def addr (c : Fin 3) (col : Fin (C.cols c) → Bool) :=
+private def addr (c : Fin k) (col : Fin (C.cols c) → Bool) :=
   P.chunkOffset c * 2 ^ P.chunkVars + (binEquiv _ col).val
 
-private def live (c : Fin 3) (col : Fin (C.cols c) → Bool) : Prop :=
+private def live (c : Fin k) (col : Fin (C.cols c) → Bool) : Prop :=
   col ≠ (fun _ => false) ∧ col ∉ (lanes C c).dk.cs.pubSet ∧
     (lanes C c).lay.span.width col ≠ 0 ∧ (binEquiv _ col).val < P.directCols c
 
@@ -35,14 +37,14 @@ theorem packed_of_bounds (bounds : ∀ c, P.chunkOffset c * 2 ^ P.chunkVars + P.
   rintro c col ⟨_, _, _, lt⟩
   exact (Nat.add_lt_add_left lt _).trans_le (bounds c)
 
-private noncomputable def cellWeight (c : Fin 3) (col : Fin (C.cols c) → Bool) (x : ℕ) : E := by
+private noncomputable def cellWeight (c : Fin k) (col : Fin (C.cols c) → Bool) (x : ℕ) : E := by
   classical
   exact if live C P c col ∧ x = addr C P c col then 1 else 0
 
-private noncomputable def constant (c : Fin 3) (col : Fin (C.cols c) → Bool) : E :=
+private noncomputable def constant (c : Fin k) (col : Fin (C.cols c) → Bool) : E :=
   liftQ (toZ (P.directZ (fun _ => 0) c (hdr c).state (binEquiv _ col)))
 
-theorem evalCell (fits : Packed C P) (W : ℕ → ZMod Q) (c : Fin 3) (col : Fin (C.cols c) → Bool) :
+theorem evalCell (fits : Packed C P) (W : ℕ → ZMod Q) (c : Fin k) (col : Fin (C.cols c) → Bool) :
     constant C P hdr c col + cubeSum P.wVars (fun x => liftQ (W x) * cellWeight C P c col x) =
       liftQ (toZ (P.directZ W c (hdr c).state (binEquiv _ col))) := by
   classical
@@ -59,15 +61,15 @@ theorem evalCell (fits : Packed C P) (W : ℕ → ZMod Q) (c : Fin 3) (col : Fin
     split_ifs with h0 hpub hwidth hcols
     all_goals first | rfl | exact (h ⟨h0, hpub, hwidth, hcols⟩).elim
 
-private abbrev Selector (c : Fin 3) := (Fin (C.cols c) → Bool) → E
+private abbrev Selector (c : Fin k) := (Fin (C.cols c) → Bool) → E
 
-private noncomputable def linConstant (c : Fin 3) (sel : Selector C c) : E :=
+private noncomputable def linConstant (c : Fin k) (sel : Selector C c) : E :=
   ∑ col, sel col * constant C P hdr c col
 
-private noncomputable def linWeight (c : Fin 3) (sel : Selector C c) (x : ℕ) : E :=
+private noncomputable def linWeight (c : Fin k) (sel : Selector C c) (x : ℕ) : E :=
   ∑ col, sel col * cellWeight C P c col x
 
-theorem evalForm (fits : Packed C P) (W : ℕ → ZMod Q) (c : Fin 3) (sel : Selector C c) :
+theorem evalForm (fits : Packed C P) (W : ℕ → ZMod Q) (c : Fin k) (sel : Selector C c) :
     linConstant C P hdr c sel + cubeSum P.wVars (fun x => liftQ (W x) * linWeight C P c sel x) =
       ∑ col, sel col * liftQ (toZ (P.directZ W c (hdr c).state (binEquiv _ col))) := by
   simp only [linConstant, linWeight, cubeSum_eq_sum_range, Finset.mul_sum]
@@ -78,12 +80,12 @@ theorem evalForm (fits : Packed C P) (W : ℕ → ZMod Q) (c : Fin 3) (sel : Sel
   refine Finset.sum_congr rfl fun x _ => ?_
   ring
 
-private noncomputable def matrix (c : Fin 3) (l : Fin 4) (r : ℕ) : Selector C c := fun col =>
+private noncomputable def matrix (c : Fin k) (l : Fin 4) (r : ℕ) : Selector C c := fun col =>
   if h : r < 2 ^ (6 + 19) then
     liftQ ((lanes C c).dk.cs.toSpec.M l ((binEquiv _).symm ⟨r, h⟩) col)
   else 0
 
-theorem evalMatrix (fits : Packed C P) (W : ℕ → ZMod Q) (c : Fin 3) (l : Fin 4)
+theorem evalMatrix (fits : Packed C P) (W : ℕ → ZMod Q) (c : Fin k) (l : Fin 4)
     (r : Fin (2 ^ (6 + 19))) :
     linConstant C P hdr c (matrix C c l r.val) +
       cubeSum P.wVars (fun x => liftQ (W x) * linWeight C P c (matrix C c l r.val) x) =
@@ -94,18 +96,34 @@ theorem evalMatrix (fits : Packed C P) (W : ℕ → ZMod Q) (c : Fin 3) (l : Fin
   rw [h]
   simp [matrix, FieldCCS.mulVec, map_sum]
 
-structure Grouping (groups : ℕ) where
+structure GroupingN (k groups : ℕ) where
   n : Fin groups → ℕ
   d : Fin groups → ℕ
   m : Fin groups → ℕ
-  run : ∀ g, Fin (m g) → Fin 3
-  group : Fin 3 → Fin groups
+  run : ∀ g, Fin (m g) → Fin k
+  group : Fin k → Fin groups
   localIndex : ∀ c, Fin (m (group c))
   routes : ∀ g j, group (run g j) = g
   covers : ∀ c, run (group c) (localIndex c) = c
-  hasLane : Fin 3 → Bool
+  hasLane : Fin k → Bool
 
+abbrev Grouping := GroupingN 3
+
+namespace Grouping
 variable {groups : ℕ} (S : Grouping groups)
+abbrev mk := @GroupingN.mk 3 groups
+abbrev n := GroupingN.n S
+abbrev d := GroupingN.d S
+abbrev m := GroupingN.m S
+abbrev run := GroupingN.run S
+abbrev group := GroupingN.group S
+abbrev localIndex := GroupingN.localIndex S
+abbrev routes := GroupingN.routes S
+abbrev covers := GroupingN.covers S
+abbrev hasLane := GroupingN.hasLane S
+end Grouping
+
+variable {groups : ℕ} (S : GroupingN k groups)
 
 private def slots {α : Type} [Zero α] (lane : Bool) (v : α) (matrices : Fin 4 → α) : Fin 5 → α :=
   if lane then Fin.cons v matrices else Fin.snoc matrices 0
@@ -116,30 +134,30 @@ private def matIndex (lane : Bool) (l : Fin 4) : Fin 5 :=
 theorem slots_mat {α : Type} [Zero α] (flag : Bool) (v : α) (matrix : Fin 4 → α) (l : Fin 4) :
     slots flag v matrix (matIndex flag l) = matrix l := by cases flag <;> simp [slots, matIndex]
 
-private def mask (c : Fin 3) (i : ℕ) : E := if P.isLane c i then 1 else 0
+private def mask (c : Fin k) (i : ℕ) : E := if P.isLane c i then 1 else 0
 
-private noncomputable def laneSelect (c : Fin 3) (r : ℕ) : Selector C c := fun col =>
+private noncomputable def laneSelect (c : Fin k) (r : ℕ) : Selector C c := fun col =>
   if P.isLane c r ∧ (binEquiv _ col).val = r then 1 else 0
 
-private noncomputable def selector (c : Fin 3) (e : Fin 5) (r : ℕ) : Selector C c :=
+private noncomputable def selector (c : Fin k) (e : Fin 5) (r : ℕ) : Selector C c :=
   slots (S.hasLane c) (laneSelect C P c r) (fun l => matrix C c l r) e
 
-noncomputable def weights (c : Fin 3) (e : Fin 5) (r x : ℕ) : E :=
+noncomputable def weights (c : Fin k) (e : Fin 5) (r x : ℕ) : E :=
   linWeight C P c (selector C P S c e r) x
 
-private noncomputable def ccsPoly {m : ℕ} (j : Fin m) (c : Fin 3) :
+private noncomputable def ccsPoly {m : ℕ} (j : Fin m) (c : Fin k) :
     MvPolynomial (Fin m × Option (Fin 5)) E :=
   (((lanes C c).dk.cs.terms).map fun t => MvPolynomial.C (liftQ (toZ t.1)) *
     (t.2.map fun l => MvPolynomial.X (j, some (matIndex (S.hasLane c) l))).prod).sum
 
-private noncomputable def lanePoly {m : ℕ} (j : Fin m) (c : Fin 3) :
+private noncomputable def lanePoly {m : ℕ} (j : Fin m) (c : Fin k) :
     MvPolynomial (Fin m × Option (Fin 5)) E :=
   if S.hasLane c then
     let z := MvPolynomial.X (j, some 0)
     MvPolynomial.X (j, none) * (z * (z ^ 2 - 1))
   else 0
 
-noncomputable def batch (g : Fin groups) : DirectBatch E 3 5 where
+noncomputable def batch (g : Fin groups) : DirectBatch E k 5 where
   n := S.n g
   d := S.d g
   members := S.m g
@@ -206,7 +224,7 @@ structure Supports : Prop where
   terms : ∀ c t, t ∈ (lanes C c).dk.cs.terms → t.2 ≠ []
   lane : ∀ c i, P.isLane c i = true → S.hasLane c = true ∧ i < 2 ^ S.n (S.group c)
 
-theorem rowPastEnd (support : Supports C P S) (c : Fin 3)
+theorem rowPastEnd (support : Supports C P S) (c : Fin k)
     (z : Fin (2 ^ C.cols c) → Fin Q) (r : Fin (2 ^ (6 + 19))) (past : ¬r.val < 2 ^ S.n (S.group c)) :
     (lanes C c).dk.cs.rowValC z r = 0 := by
   have empty (l : Fin 4) : ((lanes C c).dk.cs.mats l).filter (fun a => decide (a.row = r)) = [] := by
@@ -248,7 +266,7 @@ theorem rowBinding (fits : Packed C P) (support : Supports C P S) :
     change _ = if (binEquiv _ col).val < 2 ^ S.n g then (batch C P hdr S g).residual
         ((batch C P hdr S g).lane j) (colsAt C P hdr S W g) (binEquiv _ col).val else 0
     rw [ite_eq_left info.2]
-    have bridge (i : Fin 3) (id : S.run g j = i) (v : Fin (C.cols i) → Bool)
+    have bridge (i : Fin k) (id : S.run g j = i) (v : Fin (C.cols i) → Bool)
         (present : S.hasLane i = true) (on : P.isLane i (binEquiv _ v).val = true) :
         let z := toZ (P.directZ W i (hdr i).state (binEquiv _ v))
         (batch C P hdr S g).residual ((batch C P hdr S g).lane j)
@@ -274,7 +292,7 @@ theorem prod_vars_degree {σ : Type} (ls : List (Fin 4)) (x : Fin 4 → σ) :
     rw [List.map_cons, List.prod_cons, List.length_cons]
     exact (MvPolynomial.totalDegree_mul _ _).trans (by simpa [Nat.add_comm] using ih)
 
-theorem ccs_degree {m : ℕ} (j : Fin m) (c : Fin 3)
+theorem ccs_degree {m : ℕ} (j : Fin m) (c : Fin k)
     (d : ℕ) (degree : ∀ t ∈ (lanes C c).dk.cs.terms, t.2.length ≤ d) :
     (ccsPoly C S j c).totalDegree ≤ d := by
   unfold ccsPoly
@@ -285,7 +303,7 @@ theorem ccs_degree {m : ℕ} (j : Fin m) (c : Fin 3)
   simp only [MvPolynomial.totalDegree_C, zero_add]
   exact (prod_vars_degree _ _).trans (degree t ht)
 
-theorem lane_degree {m : ℕ} (j : Fin m) (c : Fin 3) :
+theorem lane_degree {m : ℕ} (j : Fin m) (c : Fin k) :
     (lanePoly S j c).totalDegree ≤ 4 := by
   unfold lanePoly
   split_ifs
@@ -321,6 +339,20 @@ theorem degree (g : Fin groups) (laneDeg : 5 ≤ S.d g)
       apply (MvPolynomial.totalDegree_rename_le _ _).trans
       exact ccs_degree C S j _ _ (fun t ht => by have := ccsDeg j t ht; omega)
 
+end Rows
+
+def linked512 : GroupingN 5 2 where
+  n := ![23, 21]
+  d := fun _ => 8
+  m := ![4, 1]
+  run := fun g => Fin.cases (fun j : Fin 4 => j.castSucc)
+    (fun i => Fin.cases (fun _ : Fin 1 => (4 : Fin 5)) (fun v => v.elim0) i) g
+  group := ![0, 0, 0, 0, 1]
+  localIndex := fun c => ⟨c.val % 4, by fin_cases c <;> decide⟩
+  routes := by intro g; fin_cases g <;> intro j <;> fin_cases j <;> rfl
+  covers := by intro c; fin_cases c <;> rfl
+  hasLane := fun _ => true
+
 def small512 : Grouping 2 where
   n := ![22, 21]
   d := fun _ => 8
@@ -341,6 +373,8 @@ theorem small512_density_lt : 32 / (Fintype.card E : ℝ) < (2 : ℝ) ^ (-120 : 
   rw [hcard, hQ]
   norm_num
 
+variable (C : RowFrame) (P : DirectProfile (lanes C))
+
 def Small512Layout : Prop :=
   P.wVars = 24 ∧ P.chunkVars = 15 ∧ P.chunkOffset = ![0, 108, 216] ∧
     P.directCols = ![3515354, 3515354, 1723020]
@@ -352,9 +386,20 @@ theorem small512_packed (layout : Small512Layout C P) : Packed C P := by
   rw [layout.2.2.2] at lt
   fin_cases c <;> simp at lt ⊢ <;> omega
 
+private theorem small512_degree {link : HeaderLink C}
+    (hdr : ∀ c, DirectProfile.DirectHeader (lanes C c) (link c))
+    (ccsDeg : ∀ c t, t ∈ (lanes C c).dk.cs.terms → t.2.length ≤ 7) (g : Fin 2) :
+    (batch C P hdr small512 g).Degree :=
+  degree C P hdr small512 g (by change 5 ≤ 8; decide)
+    (fun j t ht => Nat.lt_succ_of_le (ccsDeg (small512.run g j) t ht))
+
+noncomputable abbrev small512Batches (C : Frame) (P : DirectProfile (lanes C))
+    (hdr : ∀ c, DirectProfile.DirectHeader (lanes C c)) :=
+  batch C P hdr small512
+
 theorem small512_checkpoint_bound (C : Frame) (P : DirectProfile (lanes C))
     (hdr : ∀ c, DirectProfile.DirectHeader (lanes C c)) {Real Certificate Break : Type} (wins : Real → ℝ) (queries : ℕ)
-    (couple : Real → CheckpointOpening (openingGame C P (batch C P hdr small512)
+    (couple : Real → CheckpointOpening (openingGame C P (small512Batches C P hdr)
       small512.group (weights C P small512)) queries Certificate Break)
     (law : ∀ real, wins real = @chance _ (couple real).finite
       (fun ω => OpeningFailed C P hdr ((couple real).actual ω)))
@@ -367,11 +412,9 @@ theorem small512_checkpoint_bound (C : Frame) (P : DirectProfile (lanes C))
     (aligned : ∀ c, (hdr c).z0 = (C.checked c).start ∧ (hdr c).zn = (C.checked c).final)
     (real : Real) : wins real ≤ queries * (32 / (Fintype.card E : ℝ)) + (miss + collision) := by
   have denom : (0 : ℝ) < Fintype.card E := by exact_mod_cast Fintype.card_pos
-  apply checkpoint_sound C P hdr (batch C P hdr small512) small512.group (weights C P small512)
+  apply checkpoint_sound C P hdr (small512Batches C P hdr) small512.group (weights C P small512)
     wins queries couple law hm hc
-  · exact fun g => degree C P hdr small512 g (by change 5 ≤ 8; decide) (fun j t ht => by
-      have bound := ccsDeg _ t ht
-      exact Nat.lt_succ_of_le bound)
+  · exact small512_degree C P hdr ccsDeg
   · intro g; change 1 ≤ 8; decide
   · exact small512.routes
   · exact rowBinding C P hdr small512 (small512_packed C P layout) support
@@ -379,7 +422,7 @@ theorem small512_checkpoint_bound (C : Frame) (P : DirectProfile (lanes C))
   · positivity
   · intro g
     apply div_le_div_of_nonneg_right _ denom.le
-    fin_cases g <;> norm_num [batch, small512]
+    fin_cases g <;> norm_num [small512Batches, batch, small512]
   · exact div_le_div_of_nonneg_right (by norm_num) denom.le
 
 /-- Each registered one-segment statement has five named evaluations, one for the uncovered
@@ -398,11 +441,10 @@ namespace Registered
 
 variable (r : Registered)
 
-noncomputable abbrev batches := batch r.frame r.profile r.header small512
+noncomputable abbrev batches := small512Batches r.frame r.profile r.header
 
 theorem degrees (g : Fin 2) : (r.batches g).Degree :=
-  degree r.frame r.profile r.header small512 g (by change 5 ≤ 8; decide)
-    (fun j t ht => Nat.lt_succ_of_le (r.arity _ t ht))
+  small512_degree r.frame r.profile r.header r.arity g
 
 noncomputable abbrev game :=
   openingGame r.frame r.profile r.batches small512.group (weights r.frame r.profile small512)
@@ -417,7 +459,7 @@ theorem density : r.game.DensityLe (32 / (Fintype.card E : ℝ)) := by
   · intro; change 1 ≤ 8; decide
   · intro g
     apply div_le_div_of_nonneg_right _ denom.le
-    fin_cases g <;> norm_num [batches, batch, small512]
+    fin_cases g <;> norm_num [batches, small512Batches, batch, small512]
   · exact div_le_div_of_nonneg_right (by norm_num) denom.le
 
 end Registered

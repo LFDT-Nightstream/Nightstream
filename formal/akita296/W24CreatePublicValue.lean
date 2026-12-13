@@ -108,10 +108,15 @@ private theorem matrix_mle (ρ : List E) (cells : List (FqCell fieldModulus n k)
     funext j
     simp only [cellColumns, List.map_cons, List.sum_cons]
 
-private theorem word_at (r : Early.ApplicationRows) (c : Fin 3)
-    (hw : (lanes r.frame c).dk.cs.w = 4) (i : Fin (2 ^ r.frame.cols c)) :
-    Fq2.ofBase (r.profile.directZ (fun _ => 0) c (r.header c).state i) =
-      publicWord (List.ofFn (r.header c).state) i.val := by
+section
+variable {groups : ℕ} (frame : RowFrameN k) (profile : DirectProfile (lanes frame))
+  {link : HeaderLink frame}
+  (header : ∀ c, DirectProfile.DirectHeader (lanes frame c) (link c))
+
+private theorem word_at (c : Fin k)
+    (hw : (lanes frame c).dk.cs.w = 4) (i : Fin (2 ^ frame.cols c)) :
+    Fq2.ofBase (profile.directZ (fun _ => 0) c (header c).state i) =
+      publicWord (List.ofFn (header c).state) i.val := by
   have zero : (binEquiv _).symm i = (fun _ => false) ↔ i.val = 0 := by
     rw [← binEquiv_eq_zero_iff, Equiv.apply_symm_apply]
   simp only [DirectProfile.directZ, zero, FqCCS.pubSet, Finset.mem_filter, Finset.mem_univ,
@@ -121,24 +126,26 @@ private theorem word_at (r : Early.ApplicationRows) (c : Fin 3)
     rfl
   rw [ite_eq_right h, ite_eq_right h]
   by_cases b : i.val ≤ 8
-  · have pub : 0 < i.val ∧ i.val ≤ (lanes r.frame c).dk.cs.w + (lanes r.frame c).dk.cs.w := by omega
+  · have pub : 0 < i.val ∧ i.val ≤ (lanes frame c).dk.cs.w + (lanes frame c).dk.cs.w := by omega
     rw [ite_eq_left pub, FqCCS.pubAt, dite_eq_left pub, ite_eq_left b,
       List.getD_eq_getElem _ _ (by rw [List.length_ofFn]; omega), List.getElem_ofFn]
   · simp [hw, b]
     rfl
 
-private theorem matrix_known (r : Early.ApplicationRows) (g : Fin 2)
-    (j : Fin (small512.m g)) (m : Fin 4) :
-    let c := small512.run g j
-    (r.batches g).known (j, some m.succ) =
-      matrixRow (r.profile.directZ (fun _ => 0) c (r.header c).state)
-        ((lanes r.frame c).dk.cs.mats m) := by
+variable (S : GroupingN k groups)
+
+private theorem matrix_known (g : Fin groups)
+    (j : Fin (S.m g)) (m : Fin 4) :
+    let c := S.run g j
+    (batch frame profile header { S with hasLane := fun _ => true } g).known (j, some m.succ) =
+      matrixRow (profile.directZ (fun _ => 0) c (header c).state)
+        ((lanes frame c).dk.cs.mats m) := by
   intro c
   funext i
-  let z := r.profile.directZ (fun _ => 0) c (r.header c).state
-  let cs := (lanes r.frame c).dk.cs
+  let z := profile.directZ (fun _ => 0) c (header c).state
+  let cs := (lanes frame c).dk.cs
   let liftQ := algebraMap (ZMod fieldModulus) E
-  change (∑ col : Fin (r.frame.cols c) → Bool,
+  change (∑ col : Fin (frame.cols c) → Bool,
     (if h : i < 2 ^ (6 + 19) then liftQ (cs.toSpec.M m ((binEquiv _).symm ⟨i, h⟩) col) else 0) *
       liftQ (Exec.toZ (z (binEquiv _ col)))) = matrixRow z (cs.mats m) i
   by_cases h : i < 2 ^ (6 + 19)
@@ -150,6 +157,17 @@ private theorem matrix_known (r : Early.ApplicationRows) (g : Fin 2)
     simp only [Protocols.FieldCCS.mulVec, map_sum, map_mul]
   · simp only [matrixRow, dite_eq_right h, zero_mul, Finset.sum_const_zero]
 
+theorem matrix_public (ρ : List E) (c : Fin k) (m : Fin 4)
+    (hw : (lanes frame c).dk.cs.w = 4) :
+    mle ρ ((batch frame profile header { S with hasLane := fun _ => true } (S.group c)).known
+      (S.localIndex c, some m.succ)) =
+      publicContribution (cellColumns ρ ((lanes frame c).dk.cs.mats m))
+        (List.ofFn (header c).state) := by
+  rw [matrix_known frame profile header S (S.group c) (S.localIndex c) m, S.covers]
+  exact matrix_mle _ _ _ _ (word_at frame profile header c hw)
+
+end
+
 noncomputable def publicColumns (st : Compact.Statement) (d : DirectBytes.Draws)
     (c : Fin 3) (m : Fin 4) : Fin 9 → E :=
   cellColumns (List.ofFn (d.fresh (small512.group c))) ((lanes st.rows.frame c).dk.cs.mats m)
@@ -157,12 +175,11 @@ noncomputable def publicColumns (st : Compact.Statement) (d : DirectBytes.Draws)
 theorem freshKnown_public (st : Compact.Statement) (d : DirectBytes.Draws) (c : Fin 3) (m : Fin 4) :
     freshKnown st.rows d c (some m.succ) =
       publicContribution (publicColumns st d c m) (List.ofFn (st.rows.header c).state) := by
-  dsimp only [freshKnown, publicColumns]
-  rw [matrix_known st.rows (small512.group c) (small512.localIndex c) m]
-  rw [show small512.run (small512.group c) (small512.localIndex c) = c from small512.covers c]
-  exact matrix_mle _ _ _ _ (word_at st.rows c rfl)
+  exact matrix_public st.rows.frame st.rows.profile st.rows.header small512
+    (List.ofFn (d.fresh (small512.group c))) c m rfl
 
 end ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.cellColumns_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.matrix_public
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.freshKnown_public

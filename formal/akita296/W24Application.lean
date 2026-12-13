@@ -54,22 +54,36 @@ instance : Registration Statement where
   cleared a := Early.ClearedRows a.registered
   certified a w := Early.checkedFull a.registered w
 
+class SystemRows (A : Type) where
+  model : A → Early.ProtocolRows
+  cleared : A → Table → Prop
+  certified : ∀ a w, (model a).checked w → cleared a w
+
+instance {A : Type} [Registration A] : SystemRows A where
+  model a := Early.application (Registration.rows a)
+  cleared := Registration.cleared
+  certified := Registration.certified
+
 abbrev Payload := (g : Fin 1) → (root.shape g).Payload
 abbrev Message (Id : Type) := Page ((Id × Payload) × W24Link.Data E) E 4 33 3029804899
 abbrev Transcript (Id : Type) := W24Link.Path E (Message Id)
 abbrev Producer (Id : Type) := W24.Prover (Message Id) Coord 568
 
-variable {Id : Type} {A : Type} [Registration A] (registry : Id → A) (s : W24.SetupVector)
+variable {Id : Type} {A : Type} (registry : Id → A)
+
+def registered [Registration A] (w : Message Id) : Early.ApplicationRows := Registration.rows (registry w.data.1.1)
+
+variable [SystemRows A] (s : W24.SetupVector)
 
 def statement (p : Transcript Id) : A := registry (p.wire 0).data.1.1
-def registered (w : Message Id) : Early.ApplicationRows := Registration.rows (registry w.data.1.1)
+def encoded (w : Message Id) : Early.ProtocolRows := SystemRows.model (registry w.data.1.1)
 def commitment (w : Message Id) : Payload := w.data.1.2
 def opening (w : Message Id) := w.data.2
 def value (w : Message Id) (_ : Fin 1) := (opening w).row₀.value
 def point (w : Message Id) (_ : Fin 1) := (opening w).row₀.coords
 
 def application (p : Transcript Id) : Option Bool :=
-  let start := Early.publicGame (registered registry (p.wire 0)) (point (p.wire 75) 0)
+  let start := (encoded registry (p.wire 0)).publicGame (point (p.wire 75) 0)
     (value (p.wire 75) 0)
   W24Link.drive Page.read (p.rest.take 75) (settle Page.read (p.wire 0) (Early.game start) 0)
 
@@ -81,7 +95,7 @@ structure Accepted (p : Transcript Id) : Prop where
   suffix : W24Link.Checks s Page.read opening commitment value point p
 
 theorem prefixAccepted (p : Transcript Id) (ok : Accepted registry s p) :
-    Early.PublicRun Page.read (registered registry) value point p :=
+    Early.PublicRun Page.read (encoded registry) value point p :=
   W24Link.drive_sound Page.read ok.equations
 
 theorem rejects_changed_commitment {p : Transcript Id}
@@ -90,7 +104,7 @@ theorem rejects_changed_commitment {p : Transcript Id}
 
 def experiment : W24.Experiment (Message Id) Coord 568 s :=
   (W24Link.certified s Page.read opening commitment value point
-    (Accepted registry s) (fun _ ok => ok.suffix) (registered registry) commitment
+    (Accepted registry s) (fun _ ok => ok.suffix) (encoded registry) commitment
     (fun _ ok => ok.sameCommitment) (prefixAccepted registry s)).experiment
 
 theorem verifier (p : Transcript Id) :
@@ -100,7 +114,7 @@ theorem stages : (experiment registry s).error = towerError E Replay.CodeSlot.ke
 
 theorem originalHeader (registry : Id → Statement) (p : Transcript Id) (c : Fin 3) :
     let st := statement registry p
-    let h := ((experiment registry s).registered (p.wire 0)).header c
+    let h := (registered registry (p.wire 0)).header c
     h.z0 = (st.claims.claim c).z0 ∧ h.zn = (st.claims.claim c).zn ∧
     ∀ i, h.state (Fin.castAdd _ i) = st.inputs c i :=
   ⟨rfl, rfl, fun i => (statement registry p).claims.inputWords (statement registry p).inputs c i⟩

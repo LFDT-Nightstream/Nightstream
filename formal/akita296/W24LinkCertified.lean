@@ -22,7 +22,7 @@ local instance : Algebra Zq E := inferInstanceAs (Algebra (ZMod Memory.fieldModu
 local instance : Degree2 E := challengeDegreeTwo
 
 variable {Wire Inner CandT KeyT : Type} {s : Supply}
-  {accept : Path E Wire → Prop} {registered : Wire → Early.ApplicationRows}
+  {accept : Path E Wire → Prop} {registered : Wire → Early.ProtocolRows}
   {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload} {error : ℝ}
 
 private def withError
@@ -42,7 +42,7 @@ def certified (s : Supply) (read : Reader Wire) (d : Wire → Data E)
     (value : Wire → Fin 1 → E) (point : Wire → Fin 1 → List E)
     (accept : Path E Wire → Prop)
     (checked : ∀ p, accept p → Checks s read d payload value point p)
-    (registered : Wire → Early.ApplicationRows)
+    (registered : Wire → Early.ProtocolRows)
     (initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload)
     (bound : ∀ p, accept p → payload (p.wire 75) = initialCommit (p.wire 0))
     (prefixRun : ∀ p, accept p → Early.PublicRun read registered value point p) :=

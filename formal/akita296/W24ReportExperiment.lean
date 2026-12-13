@@ -31,7 +31,7 @@ structure Experiment (Wire Coord : Type) [Fintype Coord] [DecidableEq Coord] (to
   CandT : Type
   KeyT : Type
   accept : Prefix Wire (Option Coord → Slot) total → Prop
-  registered : Wire → Early.ApplicationRows
+  registered : Wire → Early.ProtocolRows
   initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload
   error : ℝ
   create : BoundCreate (Inner := Inner) (CandT := CandT) (KeyT := KeyT)
@@ -41,7 +41,7 @@ variable {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total budget :
   {S : SetupVector}
 
 def BoundCreate.experiment {Inner CandT KeyT : Type}
-    {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Early.ApplicationRows}
+    {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Early.ProtocolRows}
     {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload} {error : ℝ}
     (create : BoundCreate (Inner := Inner) (CandT := CandT) (KeyT := KeyT)
       S accept registered initialCommit error) : Experiment Wire Coord total S :=

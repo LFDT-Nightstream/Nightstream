@@ -14,7 +14,7 @@ attribute [local instance] Circuit.fact_nonSquare_v1
 attribute [local instance low] Classical.propDecidable
 
 noncomputable section
-variable {Id Seed A : Type} [Registration A] [Execution A] (registry : Id → A)
+variable {Id Seed A : Type} [SystemRows A] [Execution A] (registry : Id → A)
   (program : Program Id Seed) (prices : Budget) (fees : W24.SolverFees)
   (s : SetupVector) [Fintype Seed]
 

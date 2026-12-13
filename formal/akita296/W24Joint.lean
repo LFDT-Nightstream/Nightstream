@@ -18,7 +18,7 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-variable {Id Seed : Type} {A : Type} [Registration A] [Execution A] (registry : Id → A) (program : Program Id Seed)
+variable {Id Seed : Type} {A : Type} [SystemRows A] [Execution A] (registry : Id → A) (program : Program Id Seed)
   (prices : Budget) (fees : W24.SolverFees)
 
 def MissExecution (s : SetupVector) (sample : Randomness Id Seed) : Prop :=

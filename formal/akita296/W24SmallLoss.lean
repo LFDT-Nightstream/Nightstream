@@ -25,7 +25,7 @@ theorem budget_time : (budget stream).time = time stream := by
   unfold Budget.time W24.Priced.time budget time
   rw [W24.SmallLoss.cap_size.1]
 
-variable {Id Seed A : Type} [Registration A] (registry : Id → A) (program : Program Id Seed)
+variable {Id Seed A : Type} [SystemRows A] (registry : Id → A) (program : Program Id Seed)
   (fees : W24.SolverFees) (s : SetupVector)
 
 theorem solver_cost (i : Index) (matrix : W24.Challenge i) (coins : MatrixCoins Seed) :

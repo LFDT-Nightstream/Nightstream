@@ -29,7 +29,7 @@ namespace Early
 open Polynomial
 open scoped BigOperators
 
-private theorem avoids {α : Type} {g : PG α} {p : α → Prop} (h : g.Avoids p) :
+theorem avoids {α : Type} {g : PG α} {p : α → Prop} (h : g.Avoids p) :
     (game g).Avoids p := by
   induction g with
   | pure => exact h
@@ -49,7 +49,7 @@ private theorem fits_mono {α Reply : Type} [Fintype Reply] {g : PG α} {n k : �
   | draw _ _ _ ih => exact ⟨h.1.trans_le le, h.2.1,
       fun c => ih c (h.2.2 c) (Nat.sub_le_sub_right le _)⟩
 
-private theorem fits_bind {α β Reply : Type} [Fintype Reply] {g : PG α} {f : α → PG β}
+theorem fits_bind {α β Reply : Type} [Fintype Reply] {g : PG α} {f : α → PG β}
     {n k : ℕ} (h : Fits Reply g n) (after : ∀ a, Fits Reply (f a) k) :
     Fits Reply (ProtogaLattice.Compression.Game.bind g f) (n + k) := by
   induction g generalizing n with
@@ -59,7 +59,7 @@ private theorem fits_bind {α β Reply : Type} [Fintype Reply] {g : PG α} {f : 
     refine ⟨lt_of_lt_of_le h.1 (Nat.le_add_right ..), h.2.1, fun c => ?_⟩
     simpa only [Nat.sub_add_comm h.1] using ih c (h.2.2 c)
 
-private theorem staged {α Reply : Type} [Fintype Reply] {g : PG α} {n : ℕ} {ε : ℝ}
+theorem staged {α Reply : Type} [Fintype Reply] {g : PG α} {n : ℕ} {ε : ℝ}
     (h : Fits Reply g n) (density : g.DensityLe ε) :
     Staged Reply (game g) (List.replicate n ε) := by
   induction g generalizing n with
@@ -72,7 +72,7 @@ private theorem staged {α Reply : Type} [Fintype Reply] {g : PG α} {n : ℕ} {
       rw [List.replicate_succ]
       exact stagedTo_draw h.2.1 density.1 fun c => ih c (h.2.2 c) (density.2 c)
 
-private theorem sumcheck_fits {K Reply : Type} [Field K] [Fintype K] [DecidableEq K] [Fintype Reply]
+theorem sumcheck_fits {K Reply : Type} [Field K] [Fintype K] [DecidableEq K] [Fintype Reply]
     (scalar : ∃ decode : Reply → K, Fair decode) (d : ℕ) (round : List K → K[X])
     (n : ℕ) (point : List K) (claim : K) :
     Fits Reply (ProtogaLattice.Compression.Game.sumcheck d round n point claim) n := by
@@ -85,7 +85,7 @@ private theorem sumcheck_fits {K Reply : Type} [Field K] [Fintype K] [DecidableE
     · exact ⟨Nat.succ_pos _, scalar, fun _ => ih _ _⟩
     · trivial
 
-private theorem batch_fits {K Reply : Type} [Field K] [Fintype K] [DecidableEq K] [Fintype Reply]
+theorem batch_fits {K Reply : Type} [Field K] [Fintype K] [DecidableEq K] [Fintype Reply]
     {n d m : ℕ} (scalar : ∃ decode : Reply → K, Fair decode)
     (vector : ∃ decode : Reply → Fin n → K, Fair decode) (H F : Fin m → ℕ → K)
     (round : (Fin n → K) → K → K → List K → K[X]) :
@@ -93,7 +93,7 @@ private theorem batch_fits {K Reply : Type} [Field K] [Fintype K] [DecidableEq K
   refine ⟨by omega, vector, fun _ => ⟨by omega, scalar, fun _ => ⟨by omega, scalar, fun _ => ?_⟩⟩⟩
   exact fits_bind (k := 0) (sumcheck_fits scalar ..) fun _ => trivial
 
-private theorem main_fits {K Reply : Type} [Field K] [Fintype K] [DecidableEq K] [Fintype Reply]
+theorem main_fits {K Reply : Type} [Field K] [Fintype K] [DecidableEq K] [Fintype Reply]
     (scalar : ∃ decode : Reply → K, Fair decode) (w k e : ℕ) (W : ℕ → K)
     (G : Fin k → Fin e → ℕ → K) (v : Fin k → Fin e → K) :
     Fits Reply (scalarMainGame w k e W G v) (w + 2) := by
@@ -160,7 +160,7 @@ theorem joined (cleared : ClearedRows r W) :
 
 end ClearedRows
 
-private theorem pair_fits {α : Fin 2 → Type} {Reply : Type} [Fintype Reply]
+theorem pair_fits {α : Fin 2 → Type} {Reply : Type} [Fintype Reply]
     (g : (i : Fin 2) → PG (Option (α i))) {a b : ℕ}
     (left : Fits Reply (g 0) a) (right : Fits Reply (g 1) b) :
     Fits Reply (collect 2 g) (a + b) := by
@@ -200,27 +200,35 @@ private theorem fits75 (r : ApplicationRows) (W : Table) (enough : 22 ≤ Fintyp
       exact fits_bind (k := 0) (main_fits scalar ..) fun _ => trivial
     · trivial
 
+noncomputable def application (r : ApplicationRows) : ProtocolRows where
+  publicGame := publicGame r
+  prefixGame := prefixGame r
+  checked := CheckedRows r
+  aligns := public_align r
+  avoids := directAvoids r
+  staged enough W := staged (fits75 r W ((by decide : 22 ≤ 24).trans enough)) (directDensity r W)
+
 variable {total : ℕ}
 
-noncomputable def segment (read : Reader Wire) (registered : Wire → ApplicationRows) :
+noncomputable def segment (read : Reader Wire) (registered : Wire → ProtocolRows) :
     Segment Wire Coord Slot Bool Table total where
   start := 0
   costs := List.replicate 75 ε
   bits := List.replicate 75 0
   read := read
-  check point W := game (prefixGame (registered (point.wire 0)) W)
+  check point W := game ((registered (point.wire 0)).prefixGame W)
   passes _ _ ok := ok = true
-  test point W := CheckedRows (registered (point.wire 0)) W
+  test point W := (registered (point.wire 0)).checked W
 
-private theorem valid (read : Reader Wire) (registered : Wire → ApplicationRows)
-    (enough : 22 ≤ Fintype.card Coord) : (segment (Coord := Coord) (total := total) read registered).Valid where
-  sound point W failed := (directAvoids _ _).mono fun _ good passed => failed (good passed)
-  staged point W := staged (fits75 _ _ enough) (directDensity _ _)
+private theorem valid (read : Reader Wire) (registered : Wire → ProtocolRows)
+    (enough : 24 ≤ Fintype.card Coord) : (segment (Coord := Coord) (total := total) read registered).Valid where
+  sound point W failed := ((registered (point.wire 0)).avoids W).mono fun _ good passed => failed (good passed)
+  staged point W := (registered (point.wire 0)).staged enough W
   nonnegative := by intro cost h; have := List.eq_of_mem_replicate h; subst cost; positivity
   draws := List.cons_ne_nil _ _
   aligned := rfl
 
-variable {Inner BreakT CandT KeyT : Type} (read : Reader Wire) (registered : Wire → ApplicationRows)
+variable {Inner BreakT CandT KeyT : Type} (read : Reader Wire) (registered : Wire → ProtocolRows)
   {accept : (Prefix Wire (Option Coord → Slot) total) → Prop}
   {later : Structure (Address Wire total) (Prefix Wire (Option Coord → Slot) total) (Option Coord) Slot (ℕ → Wire)
     Inner BreakT CandT KeyT (Option root.Weak)}
@@ -234,12 +242,12 @@ local notation "Open" => (OpensAt 75 commit value place key (fun _ => 31))
 local notation "Bound" => (fun point : Prefix Wire (Option Coord → Slot) total => Decommits key (fun _ => 31) (fun _ => True)
     (initialCommit (Prefix.wire point 0)))
 
-def RegisteredWitness (registered : Wire → ApplicationRows)
+def RegisteredWitness (registered : Wire → ProtocolRows)
     (key : (g : Fin 1) → Key (root.shape g))
     (initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload)
     (point : Prefix Wire (Option Coord → Slot) total) (o : Option root.Weak) : Prop :=
   Decommits key (fun _ => 31) (fun _ => True) (initialCommit (point.wire 0)) o ∧
-    CheckedRows (registered (point.wire 0)) (source o)
+    (registered (point.wire 0)).checked (source o)
 
 variable (embed : root.LevelBreak key openKey
   (fun g => 2 * (2 * 31) * (root.fold g).sourceBound (root.shape g)) → BreakT)
@@ -252,7 +260,7 @@ local notation "whole" =>
 /-- A checkpoint at the wire carrying the W commitment precedes all 75 direct-verifier draws.
 An accepted transcript supplies the same payload to its Akita opening. Replaying the sum-checks
 with a table satisfying the terminal opening equation must produce acceptance. -/
-theorem suffix (enough : 22 ≤ Fintype.card Coord) (fits : 75 ≤ total)
+theorem suffix (enough : 24 ≤ Fintype.card Coord) (fits : 75 ≤ total)
     (bound : ∀ p, accept p → commit (p.wire 75) = initialCommit (p.wire 0))
     (ran : ∀ p, accept p → PublicRun read registered value place p)
     (embedded : ∀ solution, solution.isSome → later.breaks (embed solution))
@@ -268,15 +276,15 @@ theorem suffix (enough : 22 ≤ Fintype.card Coord) (fits : 75 ≤ total)
   have joined := Segment.suffix_before G (valid read registered enough) suffixW fits source
     (fun x y => embed (Batch.collide key openKey _ x y)) (RegisteredWitness registered key initialCommit)
     (fun point o pair => by
-      change Bound (point.take 0) o ∧ CheckedRows (registered ((point.take 0).wire 0)) (source o)
+      change Bound (point.take 0) o ∧ (registered ((point.take 0).wire 0)).checked (source o)
       simpa only [RegisteredWitness, Prefix.wire_take le_rfl] using pair)
     (fun point o accepted opened good => by
       refine ⟨early point o accepted opened, ?_⟩
-      change CheckedRows (registered ((point.take 0).wire 0)) (source o) at good
+      change (registered ((point.take 0).wire 0)).checked (source o) at good
       simpa only [Prefix.wire_take le_rfl] using good)
     (fun point o accepted opened => by
       refine ⟨⟨true, ?_, rfl⟩, Compose.worked_none (by rfl) point⟩
-      change position read (game (prefixGame (registered ((point.take 0).wire 0)) (source o)))
+      change position read (game ((registered ((point.take 0).wire 0)).prefixGame (source o)))
         (point.wire 0) (prefixMoves point) = .pure true
       simpa only [Prefix.wire_take le_rfl] using position_of_public (ran point accepted) opened)
     (fun point other o o' a b opened opened' same different => by
@@ -297,7 +305,7 @@ theorem suffix (enough : 22 ≤ Fintype.card Coord) (fits : 75 ≤ total)
 
 /-- Theorem 10.17 for the prefix and the W24 tower at stage 75, including the additional
 fork. The first certificate opens the initial W commitment and clears the registered rows. -/
-theorem extraction [Finite Wire] (enough : 22 ≤ Fintype.card Coord) (fits : 75 ≤ total)
+theorem extraction [Finite Wire] (enough : 24 ≤ Fintype.card Coord) (fits : 75 ≤ total)
     (bound : ∀ p, accept p → commit (p.wire 75) = initialCommit (p.wire 0))
     (ran : ∀ p, accept p → PublicRun read registered value place p)
     (embedded : ∀ solution, solution.isSome → later.breaks (embed solution))
@@ -318,6 +326,13 @@ theorem extraction [Finite Wire] (enough : 22 ≤ Fintype.card Coord) (fits : 75
   exact ⟨fun table tape out result => cert.extract_sound rfl prover budget table tape out result,
     cert.extraction_le rfl prover bounded positive⟩
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.pair_fits
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.main_fits
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.batch_fits
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.sumcheck_fits
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.staged
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.fits_bind
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.avoids
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.ClearedRows.valid
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.ClearedRows.fresh
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.ClearedRows.joined

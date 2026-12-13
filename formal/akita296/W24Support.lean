@@ -12,7 +12,7 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-variable {Id Seed : Type} {A : Type} [Registration A] [Execution A] (registry : Id → A) (program : Program Id Seed)
+variable {Id Seed : Type} {A : Type} [SystemRows A] [Execution A] (registry : Id → A) (program : Program Id Seed)
 
 def Accept (s : SetupVector) (sample : Randomness Id Seed) : Prop :=
   Accepted registry s (original registry s (program s sample.1) sample.2.1)

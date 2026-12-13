@@ -77,8 +77,8 @@ theorem inputPrefix (payload : Payload) (input : W24Link.Data E)
     have valueEq : value (p.wire 75) 0 = input.row₀.value := by
       unfold value opening
       rw [atLast.1]
-    have regEq : registered registry (p.wire 0) = Registration.rows (registry entry) := by
-      unfold registered
+    have regEq : encoded registry (p.wire 0) = SystemRows.model (registry entry) := by
+      unfold encoded
       rw [atFirst]
     have taken : p.rest.take 75 = moves := by
       change moves.take 75 = moves

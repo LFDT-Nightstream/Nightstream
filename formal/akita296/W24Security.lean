@@ -27,7 +27,7 @@ theorem union_four {a b c d e : Prop}
   rcases cases (by assumption) with _ | _ | _ | _ <;> contradiction
 
 section
-variable {Id Seed A : Type} [Registration A] [Execution A]
+variable {Id Seed A : Type} [SystemRows A] [Execution A]
   (registry : Id → A) (t : Tests registry) (program : Program Id Seed)
   (prices : Budget) (fees : W24.SolverFees) [Fintype Seed]
 

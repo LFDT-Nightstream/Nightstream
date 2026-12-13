@@ -29,7 +29,7 @@ def rootKey (S : SetupVector) (g : Fin 1) := Key.ofSetup S (root.shape g)
 
 structure BoundCreate
     (S : SetupVector) (accept : Prefix Wire (Option Coord → Slot) total → Prop)
-    (registered : Wire → Early.ApplicationRows)
+    (registered : Wire → Early.ProtocolRows)
     (initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload) (error : ℝ) where
   row : CertifiedCreate (Inner := Inner) (BreakT := Break S) (CandT := CandT) (KeyT := KeyT)
     accept registered (rootKey S) initialCommit error
@@ -47,7 +47,7 @@ def boundCreate {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord]
     {commit value place commits values places commit₁ commit₂ commit₃ commit₄ commit₅ stateOf}
     (slots : 24 ≤ Fintype.card Coord) injective injective₁ injective₂ injective₃ injective₄
     injective₅ pinned next inside injectiveL terminalDecoder linked
-    (registered : Wire → Early.ApplicationRows) initialCommit (fits : 75 ≤ total) bound
+    (registered : Wire → Early.ProtocolRows) initialCommit (fits : 75 ≤ total) bound
     (prefixRun : ∀ p, accept p → Early.PublicRun read registered value place p) =>
   let row := createExtractor (read := read) (accept := accept) (β := β)
     (key := rootKey S) (openKey := Batch.OpenKey.ofSetup S root)

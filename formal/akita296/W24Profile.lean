@@ -136,7 +136,7 @@ theorem minimal_cube (s : Size C) (c : Fin 3) :
     2 ^ (small512.n (small512.group c) - 1) < columns C c ∧
     columns C c ≤ 2 ^ small512.n (small512.group c) := by
   have h := s.placement c
-  fin_cases c <;> norm_num [chunks, small512] at h ⊢ <;> omega
+  fin_cases c <;> norm_num [chunks, small512, Grouping.n, Grouping.group] at h ⊢ <;> omega
 
 theorem packed (s : Size C) (c : Fin 3) :
     (direct C).chunkOffset c * 2 ^ (direct C).chunkVars + (direct C).directCols c ≤

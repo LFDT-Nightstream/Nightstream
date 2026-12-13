@@ -30,7 +30,7 @@ noncomputable abbrev prefixGame (r : ApplicationRows) (W : Table) :=
   jointGame r.batches small512.group (weights r.frame r.profile small512)
     (fun i => algebraMap (ZMod Memory.fieldModulus) E (W i)) r.profile.wVars
 
-private inductive Align {α β : Type} (R : α → β → Prop) : NG α → NG β → Prop
+inductive Align {α β : Type} (R : α → β → Prop) : NG α → NG β → Prop
   | done {a b} : R a b → Align R (.pure a) (.pure b)
   | read {M : Type} [Nonempty M] {f : M → NG α} {g : M → NG β} :
       (∀ m, Align R (f m) (g m)) → Align R (.recv M f) (.recv M g)
@@ -44,7 +44,7 @@ theorem game_bind {α β : Type} (p : PG α) (f : α → PG β) :
   | recv M _ ih => exact congrArg (NightstreamFPrime.Spec.Compression.Game.recv M) (funext ih)
   | draw C b _ ih => exact congrArg (NightstreamFPrime.Spec.Compression.Game.draw C b) (funext ih)
 
-private theorem Align.bind {α β γ δ : Type} {R : α → β → Prop} {S : γ → δ → Prop}
+theorem Align.bind {α β γ δ : Type} {R : α → β → Prop} {S : γ → δ → Prop}
     {p : PG α} {q : PG β} {f : α → PG γ} {g : β → PG δ}
     (h : Align R (game p) (game q)) (ends : ∀ a b, R a b → Align S (game (f a)) (game (g b))) :
     Align S (game (p.bind f)) (game (q.bind g)) := by
@@ -83,7 +83,7 @@ private theorem Align.position {α β Wire Reply : Type} [Fintype Reply] {R : α
     | cons m _ ih => exact ih _ _ ((h.advance m.1).settle read m.2 0)
   exact fold moves _ _ (h.settle read wire 0)
 
-private theorem sumcheck_align {K : Type} [Field K] [Fintype K] [DecidableEq K] (d : ℕ)
+theorem sumcheck_align {K : Type} [Field K] [Fintype K] [DecidableEq K] (d : ℕ)
     (f g : List K → K[X]) (n : ℕ) (pt : List K) (v : K) :
     Align Eq (game (ProtogaLattice.Compression.Game.sumcheck d f n pt v)) (game (ProtogaLattice.Compression.Game.sumcheck d g n pt v)) := by
   induction n generalizing pt v with
@@ -96,7 +96,7 @@ private theorem sumcheck_align {K : Type} [Field K] [Fintype K] [DecidableEq K] 
     · exact .draw fun c => ih _ _
     · exact .done rfl
 
-private theorem batch_align {K : Type} [Field K] [Fintype K] [DecidableEq K] (n d m : ℕ)
+theorem batch_align {K : Type} [Field K] [Fintype K] [DecidableEq K] (n d m : ℕ)
     (H F H' F' : Fin m → ℕ → K) (round other : (Fin n → K) → K → K → List K → K[X]) :
     Align Eq (game (batchedFreshGame n d m H F round)) (game (batchedFreshGame n d m H' F' other)) := by
   refine .draw fun α => .draw fun γ => .draw fun β => ?_
@@ -104,7 +104,7 @@ private theorem batch_align {K : Type} [Field K] [Fintype K] [DecidableEq K] (n 
   rintro r _ rfl
   exact .done rfl
 
-private theorem collect_align {k : ℕ} {α : Fin k → Type} (f g : (c : Fin k) → PG (Option (α c)))
+theorem collect_align {k : ℕ} {α : Fin k → Type} (f g : (c : Fin k) → PG (Option (α c)))
     (each : ∀ c, Align Eq (game (f c)) (game (g c))) :
     Align Eq (game (collect k f)) (game (collect k g)) := by
   induction k with
@@ -127,9 +127,9 @@ noncomputable def scalarClaim {k e : ℕ} (w : ℕ) (G : Fin k → Fin e → ℕ
         .pure (if ρ = place ∧ finalValue = value * mle ρ (combinedG G ω μ)
           then some (ω, μ, ρ, finalValue) else none)
 
-private def Includes {T : Type} (left right : Option T) := ∀ a, left = some a → right = some a
+def Includes {T : Type} (left right : Option T) := ∀ a, left = some a → right = some a
 
-private theorem scalar_align {k e : ℕ} (w : ℕ) (W : ℕ → E) (G : Fin k → Fin e → ℕ → E)
+theorem scalar_align {k e : ℕ} (w : ℕ) (W : ℕ → E) (G : Fin k → Fin e → ℕ → E)
     (v : Fin k → Fin e → E) (place : List E) (value : E) (opened : mle place W = value) :
     Align Includes (game (scalarClaim w G v place value)) (game (scalarMainGame w k e W G v)) := by
   refine .draw fun ω => .draw fun μ => ?_
@@ -156,7 +156,7 @@ noncomputable def publicGame (r : ApplicationRows) (place : List E) (value : E) 
           .pure final.isSome
       else .pure false
 
-private theorem public_align (r : ApplicationRows) (W : Table) (place : List E) (value : E)
+theorem public_align (r : ApplicationRows) (W : Table) (place : List E) (value : E)
     (opened : mle place (fun i => algebraMap (ZMod Memory.fieldModulus) E (W i)) = value) :
     Align (fun a b : Bool => a = true → b = true)
       (game (publicGame r place value)) (game (prefixGame r W)) := by
@@ -178,6 +178,19 @@ local instance : Algebra Zq E := inferInstanceAs (Algebra (ZMod Memory.fieldModu
 
 open NightstreamFPrime.Spec.Checkpoint
 
+/-- The application proof obligations of Akita Theorem 10.45 for a W24 root opening. -/
+structure ProtocolRows where
+  publicGame : List E → E → PG Bool
+  prefixGame : Table → PG Bool
+  checked : Table → Prop
+  aligns : ∀ (W : Table) (place : List E) (value : E),
+    mle place (fun i => algebraMap (ZMod Memory.fieldModulus) E (W i)) = value →
+      Align (fun a b : Bool => a = true → b = true) (game (publicGame place value)) (game (prefixGame W))
+  avoids : ∀ W, (game (prefixGame W)).Avoids fun ok => ok = true → checked W
+  staged : ∀ {Coord : Type} [Fintype Coord] [Nonempty Coord] [DecidableEq Coord],
+    24 ≤ Fintype.card Coord → ∀ W, Staged (Coord → Replay.CodeSlot E) (game (prefixGame W))
+      (List.replicate 75 (32 / (Fintype.card E : ℝ)))
+
 variable {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
 local notation "Slot" => Replay.CodeSlot E
 
@@ -186,10 +199,10 @@ def prefixMoves (p : Prefix Wire (Option Coord → Slot) total) :=
 
 /-- Replay the two batched fresh sum-checks and the scalar main sum-check using only the
 registered circuit and the claimed W24 opening point and value. -/
-def PublicRun (read : Reader Wire) (registered : Wire → ApplicationRows)
+def PublicRun (read : Reader Wire) (registered : Wire → ProtocolRows)
     (value : Wire → Fin 1 → E) (place : Wire → Fin 1 → List E)
     (p : Prefix Wire (Option Coord → Slot) total) : Prop :=
-  position read (game (publicGame (registered (p.wire 0)) (place (p.wire 75) 0) (value (p.wire 75) 0)))
+  position read (game ((registered (p.wire 0)).publicGame (place (p.wire 75) 0) (value (p.wire 75) 0)))
     (p.wire 0) (prefixMoves p) = .pure true
 
 private theorem Align.of_true {g : NG Bool} (h : Align (fun a b : Bool => a = true → b = true) (.pure true) g) :
@@ -197,13 +210,13 @@ private theorem Align.of_true {g : NG Bool} (h : Align (fun a b : Bool => a = tr
   cases h with
   | done ok => rw [ok rfl]
 
-theorem position_of_public {read : Reader Wire} {registered : Wire → ApplicationRows}
+theorem position_of_public {read : Reader Wire} {registered : Wire → ProtocolRows}
     {key : (g : Fin 1) → Key (root.shape g)} {commit : Wire → (g : Fin 1) → (root.shape g).Payload}
     {value : Wire → Fin 1 → E} {place : Wire → Fin 1 → List E}
     {p : Prefix Wire (Option Coord → Slot) total} {o : Option root.Weak}
     (ran : PublicRun read registered value place p)
     (opened : OpensAt 75 commit value place key (fun _ => 31) p o) :
-    position read (game (prefixGame (registered (p.wire 0)) (Batch.tablesOf o 0))) (p.wire 0) (prefixMoves p) =
+    position read (game ((registered (p.wire 0)).prefixGame (Batch.tablesOf o 0))) (p.wire 0) (prefixMoves p) =
       .pure true := by
   have eval := congrFun opened.2 0
   simp only [Prefix.wire_take le_rfl] at eval
@@ -212,10 +225,16 @@ theorem position_of_public {read : Reader Wire} {registered : Wire → Applicati
     unfold mle
     rw [fold_agrees]
     exact eval
-  have aligned := (public_align (registered (p.wire 0)) _ _ _ h).position read (p.wire 0) (prefixMoves p)
+  have aligned := ((registered (p.wire 0)).aligns _ _ _ h).position read (p.wire 0) (prefixMoves p)
   unfold PublicRun at ran
   rw [ran] at aligned
   exact aligned.of_true
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.public_align
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.scalar_align
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.collect_align
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.batch_align
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.sumcheck_align
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.Align.bind
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.position_of_public
 end ProtogaLattice.Akita.Fresh24.Early

@@ -30,7 +30,7 @@ abbrev Program (Id Seed : Type) := SetupVector → Seed → Producer Id
 abbrev Randomness (Id Seed : Type) := W24.Samples Seed (Message Id) Coord 568 (2 ^ 47)
 abbrev MatrixCoins (Seed : Type) := SetupVector × W24.Raw.Coins Seed
 
-variable {Id Seed : Type} {A : Type} [Registration A] (registry : Id → A) (program : Program Id Seed)
+variable {Id Seed : Type} {A : Type} [SystemRows A] (registry : Id → A) (program : Program Id Seed)
 
 def Limited (queries : ℕ) : Prop := ∀ setup seed, (program setup seed).QueryBound queries
 

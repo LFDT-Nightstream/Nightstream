@@ -13,7 +13,7 @@ open NightstreamFPrime.Spec.Compression.Akita.Extract
 
 noncomputable section
 
-variable {Id : Type} {A : Type} [Registration A] [Execution A] (registry : Id → A) (s : W24.SetupVector)
+variable {Id : Type} {A : Type} [SystemRows A] [Execution A] (registry : Id → A) (s : W24.SetupVector)
 
 abbrev Packet := (entry : Id) × Execution.Report (registry entry)
 abbrev Observation := W24.Lazy.Observation (experiment registry s)
@@ -25,11 +25,11 @@ def project (obs : Observation registry s) : Option (Packet registry) :=
   (rootOpening registry s obs.2).map (packetOf registry obs.1)
 
 def HasHit (packet : Packet registry) : Prop :=
-  ∃ w, Registration.cleared (registry packet.1) w ∧
+  ∃ w, SystemRows.cleared (registry packet.1) w ∧
     packet.2 = Execution.observe (registry packet.1) w ∧ Execution.hit (registry packet.1) packet.2
 
 theorem has_packet (p : Transcript Id) (ω : root.Weak)
-    (cleared : Registration.cleared (statement registry p) (source ω))
+    (cleared : SystemRows.cleared (statement registry p) (source ω))
     (hit : Execution.hit (statement registry p) (Execution.observe (statement registry p) (source ω))) :
     HasHit registry (packetOf registry p ω) := ⟨source ω, cleared, rfl, hit⟩
 

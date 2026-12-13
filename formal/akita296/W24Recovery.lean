@@ -22,7 +22,7 @@ noncomputable section
 abbrev Oracle (Id : Type) := Address (Message Id) 568 → Option Coord → Slot
 abbrev Coins (Id : Type) (budget : ℕ) := W24.Coins (Message Id) Coord 568 budget
 
-variable {Id : Type} {budget : ℕ} {A : Type} [Registration A] (registry : Id → A)
+variable {Id : Type} {budget : ℕ} {A : Type} [SystemRows A] (registry : Id → A)
   (s : W24.SetupVector) (prover : Producer Id)
 
 /-- Only the original challenge table is visible to this prover execution. -/
@@ -42,7 +42,7 @@ def recover (coins : Coins Id budget) : Option root.Weak :=
 structure Opens (p : Transcript Id) (ω : root.Weak) : Prop where
   binding : Decommits (W24.rootKey s) (fun _ => 31) (fun _ => True)
     (commitment (p.wire 0)) (some ω)
-  equations : Registration.cleared (statement registry p) (source ω)
+  equations : SystemRows.cleared (statement registry p) (source ω)
 
 def Recovered (coins : Coins Id budget) : Prop :=
   ∃ ω, recover registry s prover coins = some ω ∧ Opens registry s (original registry s prover coins.1) ω
@@ -78,7 +78,7 @@ theorem recovered_original (coins : Coins Id budget)
       exact valid.1
     · unfold statement
       rw [first_original]
-      exact Registration.certified _ _ valid.2
+      exact SystemRows.certified _ _ valid.2
 
 theorem freshOfRecovery (registry : Id → Statement) {p : Transcript Id} {ω : root.Weak}
     (opened : Opens registry s p ω) (c : Fin 3) :

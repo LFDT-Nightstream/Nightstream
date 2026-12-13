@@ -19,7 +19,7 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-variable {Id Seed A : Type} [Registration A]
+variable {Id Seed A : Type} [SystemRows A]
   (registry : Id → A) (program : Program Id Seed) (prices : Budget) (fees : W24.SolverFees)
   (s : SetupVector) [Fintype Seed]
 

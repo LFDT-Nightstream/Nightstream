@@ -28,7 +28,7 @@ theorem primitive_cases (p : Packet registry) (hit : HasHit registry p) :
   · exact .inr (.inr (.inl (chain_win registry p c chain)))
   · exact .inr (.inr (.inr ⟨c, round⟩))
 
-structure Tests {A : Type} [Registration A] [Execution A] (family : Id → A) where
+structure Tests {A : Type} [SystemRows A] [Execution A] (family : Id → A) where
   lane : Packet family → Prop
   state : Packet family → Prop
   chain : Packet family → Prop
@@ -42,7 +42,7 @@ def fullTests : Tests registry where
   eta := Round.RoundWin registry
   cover := primitive_cases registry
 
-theorem Tests.reports {A : Type} [Registration A] [Execution A] {registry : Id → A}
+theorem Tests.reports {A : Type} [SystemRows A] [Execution A] {registry : Id → A}
     (t : Tests registry) (out : Option (Option (Packet registry)))
     (hit : ∃ p, out = some (some p) ∧ HasHit registry p) :
     (∃ p, out = some (some p) ∧ t.lane p) ∨

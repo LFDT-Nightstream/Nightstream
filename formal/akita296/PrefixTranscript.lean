@@ -1,4 +1,4 @@
-import PrefixReplay
+import PrefixCheckpoint
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Present
 
 /-! The coefficient and challenge rows consumed by `compress::sumcheck::check` and the two
@@ -237,7 +237,7 @@ theorem publicRun_of_checked {Wire Coord : Type} [Fintype Coord] [DecidableEq Co
     (ok : t.Checked (value (p.wire 75) 0)) (placed : place (p.wire 75) 0 = t.point)
     (decoded : Presents read (p.wire 0) (prefixMoves p) t.path
       (game (publicGame (registered (p.wire 0)) t.point (value (p.wire 75) 0)))) :
-    PublicRun read registered value place p := by
+    PublicRun read (fun w => application (registered w)) value place p := by
   unfold PublicRun
   rw [placed]
   exact position_of_runs (t.runs ok) decoded
@@ -254,7 +254,7 @@ theorem PresentedPrefix.publicRun {Wire Coord : Type} [Fintype Coord] [Decidable
     {read : Reader Wire} {registered : Wire → ApplicationRows}
     {value : Wire → Fin 1 → E} {place : Wire → Fin 1 → List E}
     {p : Prefix Wire (Option Coord → Replay.CodeSlot E) total}
-    (presented : PresentedPrefix read registered value place p) : PublicRun read registered value place p :=
+    (presented : PresentedPrefix read registered value place p) : PublicRun read (fun w => application (registered w)) value place p :=
   let ⟨t, ok, placed, decoded⟩ := presented
   publicRun_of_checked t ok placed decoded
 

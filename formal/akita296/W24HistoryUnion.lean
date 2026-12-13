@@ -52,30 +52,30 @@ theorem shared_le :
   rw [← Finset.expect_sum_comm, ← Finset.expect_add_distrib, ← Finset.expect_add_distrib]
   exact Finset.expect_le_expect fun sample _ => indicator (subset sample)
 
-theorem summed (limited : ∀ i seed, (program i s seed).QueryBound 37375) :
+theorem summed (limited : ∀ i seed, (program i s seed).QueryBound (W24.HistoryCost.queries n)) :
     (𝔼 sample, if miss sample then (1 : ℝ) else 0) ≤
       (𝔼 sample, if dirty sample then (1 : ℝ) else 0) +
       (∑ i, (1 / 2 ^ 20 + (1 / 2 ^ 20 + (1 / 2 ^ 20 +
-        ((∑ j : Index, AtSetup.matrixSuccess registry (program i) (budget stream) fees s j) +
-          AtSetup.game registry (program i) (budget stream) s (HasHit registry)))))) +
+        ((∑ j : Index, AtSetup.matrixSuccess registry (program i) (budget n stream) fees s j) +
+          AtSetup.game registry (program i) (budget n stream) s (HasHit registry)))))) +
       (𝔼 sample, if global sample then (1 : ℝ) else 0) := by
   refine (shared_le registry program s miss dirty global subset).trans
     (add_le_add (add_le_add le_rfl ?_) le_rfl)
-  exact Finset.sum_le_sum fun i _ => joint_loss stream registry (program i) fees s (limited i)
+  exact Finset.sum_le_sum fun i _ => joint_loss n stream registry (program i) fees s (limited i)
 
 variable (length_le : n ≤ 64)
     (recording : (𝔼 sample, if dirty sample then (1 : ℝ) else 0) ≤ 1 / 2 ^ 200)
     (memory : (𝔼 sample, if global sample then (1 : ℝ) else 0) ≤ 2 / 2 ^ 20 + 3 / 2 ^ 13)
-    (limited : ∀ i seed, (program i s seed).QueryBound 37375)
-    (msis : ∀ i j, AtSetup.matrixSuccess registry (program i) (budget stream) fees s j ≤ 1 / 2 ^ 23)
-    (lane : ∀ i, AtSetup.game registry (program i) (budget stream) s (HasHit registry) ≤ 1 / 2 ^ 19)
+    (limited : ∀ i seed, (program i s seed).QueryBound (W24.HistoryCost.queries n))
+    (msis : ∀ i j, AtSetup.matrixSuccess registry (program i) (budget n stream) fees s j ≤ 1 / 2 ^ 23)
+    (lane : ∀ i, AtSetup.game registry (program i) (budget n stream) s (HasHit registry) ≤ 1 / 2 ^ 19)
 
 include recording memory limited msis lane
 
 theorem combine_le :
     (𝔼 sample, if miss sample then (1 : ℝ) else 0) ≤ ceiling n := by
   have losses := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
-    bounded_loss stream registry (program i) fees s (limited i) (msis i) (lane i)
+    bounded_loss n stream registry (program i) fees s (limited i) (msis i) (lane i)
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at losses
   unfold ceiling
   rw [add_assoc _ (2 / 2 ^ 20 : ℝ) _]

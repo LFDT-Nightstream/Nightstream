@@ -121,8 +121,8 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `HistoryTen` | `historyTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `35692d86502ba346` | The kind-17 packets in a nonempty bundle must open the registered coordinator, UTXO and interleaving histories with aligned memory carries. |
-| `SmallHistoryTen` | `smallHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `81d432f330b2288b` | A registered Small history has one to eight packets and a single query budget for its adaptive prover. |
+| `HistoryTen` | `historyTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `461311f5010cd28a` | The kind-17 packets in a nonempty bundle must open the registered coordinator, UTXO and interleaving histories with aligned memory carries. |
+| `SmallHistoryTen` | `smallHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `69d171c006ae4d0b` | A registered Small history has one to eight packets and a single query budget for its adaptive prover. |
 
 ## `tests.Compression.AkitaSmall`
 

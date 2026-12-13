@@ -83,7 +83,7 @@ def reporter (coins : W24.Raw.Coins Seed) : W24.Steps (Option (Packet registry))
 theorem reporter_within (coins : W24.Raw.Coins Seed) :
     (reporter registry program stream s coins).Within
       ((HistoryObserver.observed stream (Starstream.experiment (slices registry)) program s coins).bind
-        (project registry s)) (HistoryObserver.time stream) :=
+        (project registry s)) (HistoryObserver.time stream n) :=
   HistoryObserver.action_within (Output := fun _ => Packet registry) stream
     (Starstream.experiment (slices registry)) program (fun setup _ => project registry setup) s coins
 
@@ -91,7 +91,7 @@ variable [Fintype Seed]
 
 def game (win : Packet registry → Prop) : ℝ :=
   𝔼 coins : W24.Raw.Coins Seed,
-    if ∃ pkt, (reporter registry program stream s coins).runFor (HistoryObserver.time stream) =
+    if ∃ pkt, (reporter registry program stream s coins).runFor (HistoryObserver.time stream n) =
         some (some pkt) ∧ win pkt then (1 : ℝ) else 0
 
 theorem union_three {u v w z : Prop} [Decidable u] [Decidable v] [Decidable w] [Decidable z]
@@ -117,7 +117,7 @@ theorem game_le :
 variable [Finite Id] [Nonempty Seed]
 
 theorem bounded (length_le : n ≤ 64)
-    (limited : ∀ i seed, (program i s seed).QueryBound 37375)
+    (limited : ∀ i seed, (program i s seed).QueryBound (HistoryCost.queries n))
     (state : game registry program stream s (StateWin registry) ≤ 1 / 2 ^ 13)
     (chain : game registry program stream s (ChainWin registry) ≤ 1 / 2 ^ 13)
     (round : game registry program stream s (RoundWin registry) ≤ 1 / 2 ^ 13) :

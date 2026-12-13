@@ -24,18 +24,18 @@ def HistoryTen : Prop :=
     Factored.Small.Sealed.Pinned setup →
     let r := cfg.config.registry
     let p := History.reduction cfg a
-    (∀ i j, Starstream.AtSetup.kernelSuccess r (p i) (budget stream) fees setup j ≤ 1 / 2 ^ 23) →
-    (∀ i, Starstream.AtSetup.game r (p i) (budget stream) setup (Starstream.HasHit r) ≤ 1 / 2 ^ 19) →
+    (∀ i j, Starstream.AtSetup.kernelSuccess r (p i) (budget n stream) fees setup j ≤ 1 / 2 ^ 23) →
+    (∀ i, Starstream.AtSetup.game r (p i) (budget n stream) setup (Starstream.HasHit r) ≤ 1 / 2 ^ 19) →
     History.Global.game cfg.registry p stream setup (History.Global.StateWin cfg.registry) ≤ 1 / 2 ^ 13 →
     History.Global.game cfg.registry p stream setup (History.Global.ChainWin cfg.registry) ≤ 1 / 2 ^ 13 →
     History.Global.game cfg.registry p stream setup (History.Global.RoundWin cfg.registry) ≤ 1 / 2 ^ 13 →
     (History.falseAcceptance cfg a setup ≤ History.missedRecovery cfg a setup ∧
       History.missedRecovery cfg a setup ≤ Starstream.HistoryLoss.ceiling n ∧
       History.missedRecovery cfg a setup < 1 / 2 ^ 10 ∧ History.falseAcceptance cfg a setup < 1 / 2 ^ 10) ∧
-    (∀ i coins, (Starstream.reporter r (p i) (budget stream) setup coins).cost ≤ time stream) ∧
-    (∀ i j matrix coins, (Starstream.solver r (p i) (budget stream) fees j matrix coins).cost ≤
-      fees.embed j + 1 + (fees.report j + 1 + time stream)) ∧
-    ∀ coins, (History.Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream
+    (∀ i coins, (Starstream.reporter r (p i) (budget n stream) setup coins).cost ≤ time n stream) ∧
+    (∀ i j matrix coins, (Starstream.solver r (p i) (budget n stream) fees j matrix coins).cost ≤
+      fees.embed j + 1 + (fees.report j + 1 + time n stream)) ∧
+    ∀ coins, (History.Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream n
 
 theorem historyTen : HistoryTen := @Claims.AkitaHistory.history_ten
 
@@ -49,20 +49,22 @@ def SmallHistoryTen : Prop :=
     let cfg := data.policy
     let r := cfg.config.registry
     let p := History.reduction cfg a
-    (∀ i j, Starstream.AtSetup.kernelSuccess r (p i) (budget stream) fees setup j ≤ 1 / 2 ^ 23) →
-    (∀ i, Starstream.AtSetup.game r (p i) (budget stream) setup (Starstream.HasHit r) ≤ 1 / 2 ^ 19) →
+    (∀ i j, Starstream.AtSetup.kernelSuccess r (p i) (budget n stream) fees setup j ≤ 1 / 2 ^ 23) →
+    (∀ i, Starstream.AtSetup.game r (p i) (budget n stream) setup (Starstream.HasHit r) ≤ 1 / 2 ^ 19) →
     History.Global.game cfg.registry p stream setup (History.Global.StateWin cfg.registry) ≤ 1 / 2 ^ 13 →
     History.Global.game cfg.registry p stream setup (History.Global.ChainWin cfg.registry) ≤ 1 / 2 ^ 13 →
     History.Global.game cfg.registry p stream setup (History.Global.RoundWin cfg.registry) ≤ 1 / 2 ^ 13 →
     (1 ≤ n ∧ n ≤ 8) ∧
     (∀ seed, (History.run cfg a setup seed).Bound 5567 1039) ∧
+    W24.Priced.cap (W24.HistoryCost.index n) ≤ 2093548973739879191834394624 ∧
+    W24.HistoryCost.fuel n ≤ 16748391789919033534675156992 ∧
     (History.falseAcceptance cfg a setup ≤ History.missedRecovery cfg a setup ∧
       History.missedRecovery cfg a setup ≤ 1 / 2 ^ 200 + 465 / 2 ^ 20 ∧
       History.missedRecovery cfg a setup < 1 / 2 ^ 10 ∧ History.falseAcceptance cfg a setup < 1 / 2 ^ 10) ∧
-    (∀ i coins, (Starstream.reporter r (p i) (budget stream) setup coins).cost ≤ time stream) ∧
-    (∀ i j matrix coins, (Starstream.solver r (p i) (budget stream) fees j matrix coins).cost ≤
-      fees.embed j + 1 + (fees.report j + 1 + time stream)) ∧
-    ∀ coins, (History.Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream
+    (∀ i coins, (Starstream.reporter r (p i) (budget n stream) setup coins).cost ≤ time n stream) ∧
+    (∀ i j matrix coins, (Starstream.solver r (p i) (budget n stream) fees j matrix coins).cost ≤
+      fees.embed j + 1 + (fees.report j + 1 + time n stream)) ∧
+    ∀ coins, (History.Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream n
 
 theorem smallHistoryTen : SmallHistoryTen := @Claims.AkitaHistory.small_history_ten
 
@@ -79,5 +81,8 @@ theorem smallHistoryTen : SmallHistoryTen := @Claims.AkitaHistory.small_history_
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.Registered.attests
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.classification
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.Work.Producer.charged
+#audit_axioms ProtogaLattice.Akita.Fresh24.W24.HistoryCost.one
+#audit_axioms ProtogaLattice.Akita.Fresh24.W24.HistoryCost.small
+#audit_axioms ProtogaLattice.Akita.Fresh24.W24.HistoryCost.full
 
 end ProtogaLattice.Tests.AkitaHistory

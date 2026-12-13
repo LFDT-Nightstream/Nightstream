@@ -317,6 +317,7 @@ roots = [
   "W24HistoryBundle",
   "W24HistoryCalls",
   "W24HistoryComposition",
+  "W24HistoryCost",
   "W24HistoryDigest",
   "W24HistoryGlobal",
   "W24HistoryHeader",

@@ -1,3 +1,4 @@
+import W24HistoryCost
 import W24QueryLedger
 import W24HistoryBundle
 import W24PairedReplay
@@ -54,8 +55,9 @@ def output {cfg : Policy Id n} (i : Fin n) (x : Outcome cfg) : Submission (SlotI
 def reduction (i : Fin n) : Starstream.Program (SlotId Id n) (Tape Id Seed n) :=
   fun setup coins => Paired.replay (run cfg a setup coins.1.1) (output i) coins.1.2.1 coins.1.2.2 coins.2
 
-theorem limited (i : Fin n) : Starstream.Limited (reduction cfg a i) 37375 :=
-  fun setup coins => Paired.replay_bound _ _ _ _ _ (check_bound cfg _ (a.limit setup coins.1.1))
+theorem limited (i : Fin n) : Starstream.Limited (reduction cfg a i) (W24.HistoryCost.queries n) := by
+  rw [W24.HistoryCost.counted n cfg.length_le]
+  exact fun setup coins => Paired.replay_bound _ _ _ _ _ (check_counts cfg _ (a.limit setup coins.1.1))
 
 theorem observed (i : Fin n) (c : Coins Id Seed n) (aux : Paired.Tape (SlotId Id n))
     (table : Starstream.Oracle (SlotId Id n)) :

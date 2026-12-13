@@ -1,3 +1,4 @@
+import W24HistoryCost
 import W24SmallLossEvent
 
 set_option autoImplicit false
@@ -71,34 +72,27 @@ def observe (coins : Coins Wire Coord total (2 ^ 47)) : Observations x n :=
 
 def request := collect (fun i => Lazy.request x (prover i) (2 ^ 47))
 
-theorem reads (bounded : ∀ i, (prover i).QueryBound 37375)
+theorem reads (bounded : ∀ i, (prover i).QueryBound (HistoryCost.queries n))
     (σ : Lazy.CellsOf x (2 ^ 47) → CodeSlot (Fq2 Memory.fieldModulus 2)) :
     (request x prover).run σ = observe x prover (Lazy.experiments x (2 ^ 47) σ) := by
   rw [request, collect_run]
   exact funext fun i => (Lazy.reads x (prover i) (bounded i) σ).1
 
-theorem requests_le [Finite Wire] (length_le : n ≤ 64)
-    (bounded : ∀ i, (prover i).QueryBound 37375) :
+theorem requests_le [Finite Wire] (bounded : ∀ i, (prover i).QueryBound (HistoryCost.queries n)) :
     (𝔼 σ, (((request x prover).queries σ).length : ℝ)) ≤
-      64 * (Lazy.volume (Option Coord) 37375 total *
-        (452985716736 + (37375 + 1 : ℝ) * 452985716735)) := by
+      n * (Lazy.volume (Option Coord) (HistoryCost.queries n) total *
+        (452985716736 + (HistoryCost.queries n + 1 : ℝ) * 452985716735)) := by
   rw [request, collect_expected]
   refine (Finset.sum_le_sum fun i _ => Lazy.requests_le x (prover i) (bounded i) _).trans ?_
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  exact mul_le_mul_of_nonneg_right (by exact_mod_cast length_le) (by positivity)
-
-def fuel : ℕ := 5561491939173160514902401482752
-
-theorem fits : fuel = 64 * 86898311549580633045350023168 ∧ 0 < fuel ∧ fuel < 2 ^ 110 :=
-  by decide
 
 theorem overflow [Finite Wire] (length_le : n ≤ 64)
-    (bounded : ∀ i, (prover i).QueryBound 37375)
+    (bounded : ∀ i, (prover i).QueryBound (HistoryCost.queries n))
     (size : Fintype.card Coord = 128) (length : total = 568) :
-    (𝔼 σ, (((request x prover).queries σ).length : ℝ)) / fuel ≤ 1 / 2 ^ 20 := by
-  refine (div_le_div_of_nonneg_right (requests_le x prover length_le bounded) (by positivity)).trans ?_
+    (𝔼 σ, (((request x prover).queries σ).length : ℝ)) / HistoryCost.fuel n ≤ 1 / 2 ^ 20 := by
+  refine (div_le_div_of_nonneg_right (requests_le x prover bounded) (by positivity)).trans ?_
   rw [Lazy.volume, Fintype.card_option, size, length]
-  norm_num [fuel]
+  exact HistoryCost.together n length_le
 
 end
 end ProtogaLattice.Akita.Fresh24.W24.HistoryObserver
@@ -110,5 +104,4 @@ end ProtogaLattice.Akita.Fresh24.W24.HistoryObserver
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24.HistoryObserver.collect_expected
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24.HistoryObserver.reads
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24.HistoryObserver.requests_le
-#audit_axioms ProtogaLattice.Akita.Fresh24.W24.HistoryObserver.fits
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24.HistoryObserver.overflow

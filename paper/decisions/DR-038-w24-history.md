@@ -70,7 +70,8 @@ capture or ledger transaction is separate.
    Each projection must open its own commitment. When all open but memory
    fails, the [joint reporter](../../formal/akita296/W24HistoryGlobal.lean)
    extracts evidence from the n actual outputs. Its sampler uses a common
-   lookup cache and fuel allowance.
+   lookup cache. [HistoryCost.together](../../formal/akita296/W24HistoryCost.lean)
+   proves the timeout bound for n extractions at the registered length.
 4. [HistoryLoss.combine](../../formal/akita296/W24HistoryUnion.lean)
    adds the losses. The argument allows arbitrary correlation among packets.
    See the [primitive assumptions and costs](../../TRUST.md#registered-w24-histories).

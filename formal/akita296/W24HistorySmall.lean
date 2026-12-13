@@ -66,26 +66,31 @@ theorem measured_ten [NeZero n] [Finite Id] [Fintype Seed] [Nonempty Seed]
     let cfg := data.policy
     let r := cfg.config.registry
     let p := reduction cfg a
-    (∀ i j, Starstream.AtSetup.kernelSuccess r (p i) (budget stream) fees setup j ≤ 1 / 2 ^ 23) →
-    (∀ i, Starstream.AtSetup.game r (p i) (budget stream) setup (Starstream.HasHit r) ≤ 1 / 2 ^ 19) →
+    (∀ i j, Starstream.AtSetup.kernelSuccess r (p i) (budget n stream) fees setup j ≤ 1 / 2 ^ 23) →
+    (∀ i, Starstream.AtSetup.game r (p i) (budget n stream) setup (Starstream.HasHit r) ≤ 1 / 2 ^ 19) →
     Global.game cfg.registry p stream setup (Global.StateWin cfg.registry) ≤ 1 / 2 ^ 13 →
     Global.game cfg.registry p stream setup (Global.ChainWin cfg.registry) ≤ 1 / 2 ^ 13 →
     Global.game cfg.registry p stream setup (Global.RoundWin cfg.registry) ≤ 1 / 2 ^ 13 →
     (1 ≤ n ∧ n ≤ 8) ∧
     (∀ seed, (run cfg a setup seed).Bound 5567 1039) ∧
+    W24.Priced.cap (W24.HistoryCost.index n) ≤ 2093548973739879191834394624 ∧
+    W24.HistoryCost.fuel n ≤ 16748391789919033534675156992 ∧
     (falseAcceptance cfg a setup ≤ missedRecovery cfg a setup ∧
       missedRecovery cfg a setup ≤ 1 / 2 ^ 200 + 465 / 2 ^ 20 ∧
       missedRecovery cfg a setup < 1 / 2 ^ 10 ∧ falseAcceptance cfg a setup < 1 / 2 ^ 10) ∧
-    (∀ i coins, (Starstream.reporter r (p i) (budget stream) setup coins).cost ≤ time stream) ∧
-    (∀ i j matrix coins, (Starstream.solver r (p i) (budget stream) fees j matrix coins).cost ≤
-      fees.embed j + 1 + (fees.report j + 1 + time stream)) ∧
-    ∀ coins, (Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream := by
+    (∀ i coins, (Starstream.reporter r (p i) (budget n stream) setup coins).cost ≤ time n stream) ∧
+    (∀ i j matrix coins, (Starstream.solver r (p i) (budget n stream) fees j matrix coins).cost ≤
+      fees.embed j + 1 + (fees.report j + 1 + time n stream)) ∧
+    ∀ coins, (Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream n := by
   intro cfg r p msis lane state chain round
   obtain ⟨⟨cover, bound, strict, sound⟩, costs⟩ :=
     work_factor pin cfg a stream fees msis lane state chain round
   have loss := bound.trans (Starstream.HistoryLoss.ceiling_mono data.lengths.2)
   rw [Starstream.HistoryLoss.ceiling_eight] at loss
-  exact ⟨data.lengths, data.query_counts a setup, ⟨cover, loss, strict, sound⟩, costs⟩
+  have unit := W24.HistoryCost.cap_mono (W24.HistoryCost.index_mono data.lengths.2)
+  have joint := W24.HistoryCost.fuel_mono data.lengths.2
+  exact ⟨data.lengths, data.query_counts a setup, unit.trans W24.HistoryCost.small.1.le,
+    joint.trans W24.HistoryCost.small.2.le, ⟨cover, loss, strict, sound⟩, costs⟩
 
 end Small
 end

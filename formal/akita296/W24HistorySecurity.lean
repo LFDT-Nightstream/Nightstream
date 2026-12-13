@@ -42,8 +42,8 @@ variable {Id Seed : Type} {n : ℕ} [NeZero n] [Finite Id] [Fintype Seed] [Nonem
 
 theorem ten_bit (pin : Factored.Small.Sealed.Pinned s)
     (msis : ∀ i j, matrixSuccess cfg.config.registry (reduction cfg a i)
-      (budget stream) fees s j ≤ 1 / 2 ^ 23)
-    (lane : ∀ i, game cfg.config.registry (reduction cfg a i) (budget stream) s
+      (budget n stream) fees s j ≤ 1 / 2 ^ 23)
+    (lane : ∀ i, game cfg.config.registry (reduction cfg a i) (budget n stream) s
       (Starstream.HasHit cfg.config.registry) ≤ 1 / 2 ^ 19)
     (state : Global.game cfg.registry (reduction cfg a) stream s
       (Global.StateWin cfg.registry) ≤ 1 / 2 ^ 13)
@@ -68,18 +68,18 @@ def SoundAt (setup : SetupVector) : Prop :=
     (cfg : Policy Id n) (a : Producer Id Seed n) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees),
     let r := cfg.config.registry
     let p := reduction cfg a
-    (∀ i j, Starstream.AtSetup.kernelSuccess r (p i) (budget stream) fees setup j ≤ 1 / 2 ^ 23) →
-    (∀ i, game r (p i) (budget stream) setup (Starstream.HasHit r) ≤ 1 / 2 ^ 19) →
+    (∀ i j, Starstream.AtSetup.kernelSuccess r (p i) (budget n stream) fees setup j ≤ 1 / 2 ^ 23) →
+    (∀ i, game r (p i) (budget n stream) setup (Starstream.HasHit r) ≤ 1 / 2 ^ 19) →
     Global.game cfg.registry p stream setup (Global.StateWin cfg.registry) ≤ 1 / 2 ^ 13 →
     Global.game cfg.registry p stream setup (Global.ChainWin cfg.registry) ≤ 1 / 2 ^ 13 →
     Global.game cfg.registry p stream setup (Global.RoundWin cfg.registry) ≤ 1 / 2 ^ 13 →
     (falseAcceptance cfg a setup ≤ missedRecovery cfg a setup ∧
       missedRecovery cfg a setup ≤ Starstream.HistoryLoss.ceiling n ∧
       missedRecovery cfg a setup < 1 / 2 ^ 10 ∧ falseAcceptance cfg a setup < 1 / 2 ^ 10) ∧
-    (∀ i coins, (Starstream.reporter r (p i) (budget stream) setup coins).cost ≤ time stream) ∧
-    (∀ i j matrix coins, (Starstream.solver r (p i) (budget stream) fees j matrix coins).cost ≤
-      fees.embed j + 1 + (fees.report j + 1 + time stream)) ∧
-    ∀ coins, (Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream
+    (∀ i coins, (Starstream.reporter r (p i) (budget n stream) setup coins).cost ≤ time n stream) ∧
+    (∀ i j matrix coins, (Starstream.solver r (p i) (budget n stream) fees j matrix coins).cost ≤
+      fees.embed j + 1 + (fees.report j + 1 + time n stream)) ∧
+    ∀ coins, (Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream n
 
 theorem work_factor {setup : SetupVector} (pin : Factored.Small.Sealed.Pinned setup) : SoundAt setup := by
   intro Id Seed n _ _ _ _ cfg a stream fees r p msis lane state chain round
@@ -87,9 +87,9 @@ theorem work_factor {setup : SetupVector} (pin : Factored.Small.Sealed.Pinned se
   · intro i j
     rw [Starstream.AtSetup.matrix_eq_kernel]
     exact msis i j
-  · exact fun i coins => (Starstream.reporter_cost r (p i) (budget stream) setup coins).trans
-      (Starstream.HistoryLoss.budget_time stream).le
-  · exact fun i => Starstream.HistoryLoss.solver_cost stream r (p i) fees
+  · exact fun i coins => (Starstream.reporter_cost r (p i) (budget n stream) setup coins).trans
+      (Starstream.HistoryLoss.budget_time n stream).le
+  · exact fun i => Starstream.HistoryLoss.solver_cost n stream r (p i) fees
   · exact fun coins => (Global.reporter_within cfg.registry p stream setup coins).2
 
 theorem pinned_ten (certificate : SeedCommit.checkRegistry = true) :

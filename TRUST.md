@@ -291,10 +291,19 @@ joint games and one recording loss gives a bound of
 | Generic, if registered | 64 | 2⁻²⁰⁰ + 8144/2²³ < 2⁻¹⁰ |
 
 This bounds the joint probability of acceptance and missed recovery,
-hence also false acceptance. [The per-step cap](formal/akita296/W24HistoryLossEvent.lean)
-is 86,898,311,549,580,633,045,350,023,168 raw requests.
-[The joint cap](formal/akita296/W24HistoryObserverQuery.lean) is 64 times
-as large even for the shorter histories. For a cap F the reporter costs at most
+hence also false acceptance. [HistoryCost.index](formal/akita296/W24HistoryCost.lean)
+selects the smallest index in the [sampler schedule](formal/akita296/W24ReportEvent.lean)
+that covers 2²⁰ times the expected request bound at Q = 1,023 + 568n.
+The index sets the stopping limit. Q remains the actual challenge query
+bound. The joint reporter reserves n times the per-packet allowance.
+
+| Packets | Per-packet raw requests | Joint raw requests |
+|---:|---:|---:|
+| 1 | 210,739,470,162,628,722,673,909,760 | 210,739,470,162,628,722,673,909,760 |
+| 8 | 2,093,548,973,739,879,191,834,394,624 | 16,748,391,789,919,033,534,675,156,992 |
+| 64, if registered | 86,898,311,549,580,633,045,350,023,168 | 5,561,491,939,173,160,514,902,401,482,752 |
+
+For a cap F the reporter costs at most
 `setup + 1 + (request + 1) × F + output + 1` in the supplied units.
 A matrix solver adds `embed + 1 + report + 1` for its instance. These
 are conservative reduction limits. The experiment supplies no measured

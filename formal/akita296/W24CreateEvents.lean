@@ -47,7 +47,7 @@ def Wrong (i : Id) : Prop :=
     ¬ ExecutesCreate (tx i) (smallEndpoints r) (SmallRuns r)
 
 def BadCreate (o : Option (Result cfg)) : Prop :=
-  ∃ v, o = some v ∧ v.Accepted ∧ Wrong tx cfg v.packet.entry
+  ∃ v, o = some v ∧ v.Accepted ∧ Wrong tx cfg v.reading.packet.entry
 
 theorem event_iff (seed : Seed) (fs : Oracle Id) (hash : ByteArray → DigestValue) :
     let p := (a.run s seed).eval fs hash
@@ -56,9 +56,9 @@ theorem event_iff (seed : Seed) (fs : Oracle Id) (hash : ByteArray → DigestVal
   intro p
   rw [← byte_accept_iff cfg a s seed fs hash, Starstream.Work.Bytes.returned]
   have entry (v : Result cfg) (h : (verify cfg p).eval fs (hash ∘ encoding.pack) = some v) :
-      v.packet.entry = p.entry :=
+      v.reading.packet.entry = p.entry :=
     (original cfg (.done p) fs (byteHash hash) h).1
-  exact selected Result.Accepted (fun v => v.packet.entry) (Wrong tx cfg) p.entry entry
+  exact selected Result.Accepted (fun v => v.reading.packet.entry) (Wrong tx cfg) p.entry entry
 
 variable [Finite Id] [Fintype Seed]
 

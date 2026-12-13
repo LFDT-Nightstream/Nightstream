@@ -284,6 +284,8 @@ roots = [
   "W24CreateEndpoints",
   "W24CreateEvents",
   "W24CreateLaw",
+  "W24CreateOpening",
+  "W24CreateRecovery",
   "W24CreateTypes",
   "W24CreateVerifier",
   "W24DigestIndependence",

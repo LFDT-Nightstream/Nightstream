@@ -262,6 +262,8 @@ roots = [
   "W24FactoredRunPath",
   "W24FactoredRunSmall",
   "W24FactoredScan",
+  "W24FixedEvent",
+  "W24FixedSolver",
   "W24Games",
   "W24Joint",
   "W24LaneHash",

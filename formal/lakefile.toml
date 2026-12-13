@@ -309,6 +309,8 @@ roots = [
   "W24LinkTensor",
   "W24LinkTrace",
   "W24Memory",
+  "W24Offsets",
+  "W24OffsetsReplay",
   "W24OracleDraws",
   "W24OracleFields",
   "W24OraclePages",

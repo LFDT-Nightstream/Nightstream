@@ -236,6 +236,7 @@ roots = [
   "W24LinkData",
   "W24LinkLevels",
   "W24LinkRun",
+  "W24Recovery",
   "W24Report",
   "W24ReportChecks",
   "W24ReportCreate",

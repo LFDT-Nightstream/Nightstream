@@ -570,6 +570,7 @@ Claims.AkitaCreate.medium_ten	a.bound	NightstreamFPrime.Spec.Compression.Akita.D
 Claims.AkitaCreate.medium_ten	a	LE.le
 Claims.AkitaCreate.medium_ten	a	LE.le
 Claims.AkitaCreate.medium_ten	a	LE.le
+Claims.AkitaCreate.registered_ten	certificate	Eq
 Claims.AkitaCreate.submitted_ten	inst	Nonempty
 Claims.AkitaCreate.submitted_ten	r.toPrograms.ready	Akita.Fresh24.Transaction.Wire.Ready
 Claims.AkitaCreate.submitted_ten	r.toPrograms.run.app.model.idle	_

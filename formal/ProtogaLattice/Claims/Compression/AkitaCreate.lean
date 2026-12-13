@@ -1,5 +1,4 @@
-import W24CreateCertified
-import W24MediumCertified
+import W24RegisteredCreate
 
 /-! # Akita opening recovery for Starstream create under DR-034 and DR-038 -/
 
@@ -239,5 +238,13 @@ theorem medium_ten (s : W24.SetupVector) (pin : Factored.Small.Sealed.Pinned s) 
     ∀ i matrix coins, (Starstream.solver reg p (extended stream) fees i matrix coins).cost ≤
       fees.embed i + 1 + (fees.report i + 1 + extendedTime stream) :=
   Transaction.Wire.Medium.sound pin
+
+/-- DR-034 and Akita Theorem 10.45. One checked setup supports both registered
+create profiles in the ideal challenge and digest experiment. The circuit evidence,
+solver prices and three success bounds are explicit in each profile.
+`W24Certificate.registeredCreate` discharges the registry check. -/
+theorem registered_ten (certificate : SeedCommit.checkRegistry = true) :
+    ∃! s, Factored.Small.Sealed.Pinned s ∧ Deployed.SmallAt s ∧ Deployed.MediumAt s :=
+  Deployed.registered certificate
 
 end ProtogaLattice.Claims.AkitaCreate

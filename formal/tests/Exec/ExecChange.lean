@@ -200,11 +200,13 @@ structure Layout where
   rom : List ℕ
 
 structure Endpoint where
-  ram : List ℕ
+  ram : List UInt32
   app : List Memory.F
+  ramFits : ram.length < Q
+  appFits : app.length < Q
 
 def endpointRoot (g : Layout) (s : Endpoint) : Root :=
-  let out := Memory.Joint.root g.slots g.aux g.rom s.ram s.app
+  let out := Memory.Joint.root g.slots g.aux g.rom (s.ram.map UInt32.toNat) s.app
   fun i => out.getD i.val 0
 
 structure Invocation where
@@ -240,12 +242,12 @@ def PublicAccepts (g : Fin 4 → Layout) (init : Fin 4 → Coin → Endpoint)
     (check : Spend → (Fin 4 → Invocation) → Prop) (verify : (Fin 4 → Root) → Prop)
     (start : Coin) (a b c : Spend) (last : Ends) : Prop :=
   let claim := publicLanes start a b c init last
-  replay start a b c = some c.change ∧ start.tx ≠ a.change.tx ∧
-    start.tx ≠ b.change.tx ∧ a.change.tx ≠ b.change.tx ∧
+  replay start a b c = some c.change ∧
+    [start.tx, a.change.tx, b.change.tx, c.change.tx].Nodup ∧
     (∀ j, check (![a, b, c] j) (fun i => claim i j)) ∧
     verify (fun i => laneEnd (g i) (claim i))
 
-/-- DR-039. Given extraction for the accepted digest vector, the recovered
+/-- Given extraction for the accepted DR-039 digest vector, the recovered
 invocations use the registered starts, transaction IDs and opened final states
 and pass the public transaction checks, or collide on the compared histories
 or endpoints. Ledger linkage and conservation hold in either case. -/
@@ -263,7 +265,7 @@ def V1PublicChangeSound : Prop :=
 
 theorem v1PublicChangeSound : V1PublicChangeSound := by
   intro g init check verify start a b c last accepted executes extract
-  obtain ⟨ledger, _, _, _, checked, verified⟩ := accepted
+  obtain ⟨ledger, _, checked, verified⟩ := accepted
   obtain ⟨ha, hb, hc⟩ := (v1ChangeReplay start a b c).mp ledger
   obtain ⟨actual, run, ends⟩ := extract _ verified
   refine ⟨ha.1, hb.1, hc.1, ?_, actual, run, ?_⟩
@@ -289,7 +291,7 @@ theorem v1PublicChangeSound : V1PublicChangeSound := by
       · exact (bad ⟨i, .inl hit⟩).elim
     exact .inl ⟨same, same.symm ▸ checked⟩
 
-/-- DR-039. With valid ledger handoffs, distinct parents, registered starts,
+/-- With valid DR-039 handoffs, distinct transaction IDs, registered starts,
 successful statement checks and an accepted proof of the honest lane ends,
 the final endpoints alone suffice to reconstruct the accepted statement. -/
 def V1PublicChangeComplete : Prop :=
@@ -297,7 +299,7 @@ def V1PublicChangeComplete : Prop :=
     (check : Spend → (Fin 4 → Invocation) → Prop) (verify : (Fin 4 → Root) → Prop)
     (start : Coin) (a b c : Spend) (actual : Lanes),
     a.Valid start → b.Valid a.change → c.Valid b.change →
-    start.tx ≠ a.change.tx → start.tx ≠ b.change.tx → a.change.tx ≠ b.change.tx →
+    [start.tx, a.change.tx, b.change.tx, c.change.tx].Nodup →
     (∀ i j, (actual i j).tx = (![a,b,c] j).change.tx) →
     (∀ i j, (actual i j).initial = init i (![a,b,c] j).input) →
     (∀ j, check (![a,b,c] j) (fun i => actual i j)) →
@@ -305,7 +307,7 @@ def V1PublicChangeComplete : Prop :=
     PublicAccepts g init check verify start a b c (fun i j => (actual i j).terminal)
 
 theorem v1PublicChangeComplete : V1PublicChangeComplete := by
-  intro g init check verify start a b c actual va vb vc sa sb ab ids starts checks proof
+  intro g init check verify start a b c actual va vb vc distinct ids starts checks proof
   have eq : publicLanes start a b c init (fun i j => (actual i j).terminal) = actual := by
     funext i j
     have id := ids i j
@@ -314,7 +316,7 @@ theorem v1PublicChangeComplete : V1PublicChangeComplete := by
   unfold PublicAccepts
   dsimp only
   rw [eq]
-  exact ⟨(v1ChangeReplay start a b c).mpr ⟨va, vb, vc⟩, sa, sb, ab, checks, proof⟩
+  exact ⟨(v1ChangeReplay start a b c).mpr ⟨va, vb, vc⟩, distinct, checks, proof⟩
 
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1PublicChangeSound
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1PublicChangeComplete

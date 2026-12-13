@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 484 targets in 64 test modules.
-- 466 depend on: choice, Quot.sound, propext.
+- 486 targets in 64 test modules.
+- 468 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -57,6 +57,9 @@ Statement fingerprints and axioms for the open proposition definitions.
 These targets have no test theorem closing them without additional premises.
 
 - `ExecChange.CollisionAt` (tests.Exec.ExecChange)
+- `ExecChange.EndpointCollision` (tests.Exec.ExecChange)
+- `ExecChange.Mismatch` (tests.Exec.ExecChange)
+- `ExecChange.PublicAccepts` (tests.Exec.ExecChange)
 - `ExecChange.Spend.Valid` (tests.Exec.ExecChange)
 - `ExecJointLive.Base.Passing` (tests.Exec.ExecJointLive)
 - `ExecJointLive.Base.accepts` (tests.Exec.ExecJointLive)
@@ -194,6 +197,8 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V1ChangeRun` | `v1ChangeRun` | choice, Quot.sound, propext |  | `5db4f08a34f561f2` | Every valid v1 witness run for a block refining the DR-039 transition computes the same ordered history as its decoded transaction frames. |
 | `V1ChangeSound` | `v1ChangeSound` | choice, Quot.sound, propext |  | `af72ba700038d74d` | Three checked spends conserve value and consume distinct outpoints given distinct parent IDs. |
 | `V1HistoryBinding` | `v1HistoryBinding` | choice, Quot.sound, propext |  | `9a69f672bac2e809` | Equal-length histories with the same final digest agree at every position or give two different fixed-width inputs to the DR-039 history digest with equal outputs. |
+| `V1PublicChangeComplete` | `v1PublicChangeComplete` | choice, Quot.sound, propext |  | `6f0ef4569499471b` | With valid DR-039 handoffs, distinct transaction IDs, registered starts, successful statement checks and an accepted proof of the honest lane ends, the final endpoints alone suffice to reconstruct the accepted statement. |
+| `V1PublicChangeSound` | `v1PublicChangeSound` | choice, Quot.sound, propext |  | `05d8246a8b286e66` | Given extraction for the accepted DR-039 digest vector, the recovered invocations use the registered starts, transaction IDs and opened final states and pass the public transaction checks, or collide on the compared histories or endpoints. |
 
 ## `tests.Exec.ExecCircuit`
 

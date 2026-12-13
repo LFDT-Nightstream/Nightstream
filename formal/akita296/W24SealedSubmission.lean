@@ -53,17 +53,19 @@ theorem suffix_of_replay {zMax rice : ℕ} (pub : Public)
   have cp := h.checkpoints
   have t := fields.terminal ms full z cp.decoded cp.terminalSetup cp.response
   have matchSetup := Pages.terminal_match pub setup layout cp.terminalSetup
-  obtain ⟨state, last⟩ := t.checks h matchSetup
   have bound := W24Link.replayKeys s pub a.akita.payload ms K setup
   obtain ⟨opened, displayed⟩ := fields.folds ms cp.decoded
   have scripted := verifyProof_scripted ((verifyProof_accept_iff pub _).mp accepted).2
+  obtain ⟨state, last⟩ := t.checks h matchSetup
+    (fun _ got => displayed.grind.terminal_paid layout scripted cp got)
   obtain ⟨_, answered, _⟩ := t.reply
   have shownFields := displayed.toFieldPresentation bound rows
     layout scripted cp (W24Link.complete_of_reply answered)
   have link := PrefixChecks.linked registry checks
   exact (a.verifier_iff_suffix draws registry p s link checks.equations).mp
     (W24Link.verifier_of_fields s pub a.akita.payload layout accepted cp.decoded link
-      checks.equations group bound.rootKeys opened shownFields ⟨fields.carry, state⟩ last)
+      checks.equations group bound.rootKeys opened shownFields
+      ⟨fields.carry, fun _ got => displayed.grind.weight_paid layout scripted cp got, state⟩ last)
 
 def Accepts (s : Supply) (raw : ByteArray) (p : Transcript Id) : Prop :=
   ∃ (a : Body registry raw p) (draws : Draws) (pub : Public) (zMax rice : ℕ),

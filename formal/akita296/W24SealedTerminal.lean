@@ -36,13 +36,15 @@ structure TerminalFields (pub : Public) (proof : ByteArray) (messages : Array Re
   nonce : ∃ msg, messages[(prior pub proof messages 5).next]? = some msg ∧
     msg.data = .nonce (Page.read.nonce (p.wire 567)) true
   payload : (opening (p.wire 568)).response = zSource terminal z
-  reply : ∃ r, p.reply 567 = some r ∧ Answers (before pub proof messages) r
+  reply : ∃ r, p.reply 567 = some r ∧ Decodes (before pub proof messages) r
 
 theorem TerminalFields.checks {b : Last} {n : ℕ} {s : W24Link.Supply}
     (fields : TerminalFields pub proof messages full z p)
     (h : Materialized K pub proof messages full z b n
       (completion pub (before pub proof messages) full))
-    (same : Matches s full) :
+    (same : Matches s full)
+    (paid : ∀ r, p.reply 567 = some r →
+      r none ∈ Extract.workZeros (CodeSlot K) bits) :
     (opening (p.wire 567)).state = (opening (p.wire 474)).state ∧
       W24Link.terminalChecks s Page.read opening p := by
   obtain ⟨m, recorded, contents⟩ := fields.nonce
@@ -54,7 +56,7 @@ theorem TerminalFields.checks {b : Last} {n : ℕ} {s : W24Link.Supply}
     injection hn
   obtain ⟨r, got, ok⟩ := fields.reply
   exact h.matching_path (read := Page.read) (d := opening) same p
-    (opening (p.wire 567)) fields.early fields.late sent fields.payload got ok
+    (opening (p.wire 567)) fields.early fields.late sent fields.payload got ⟨paid r got, ok⟩
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Sealed.TerminalFields.checks
 

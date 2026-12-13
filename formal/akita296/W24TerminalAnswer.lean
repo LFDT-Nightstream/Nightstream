@@ -27,10 +27,13 @@ open NightstreamFPrime.Spec.Checkpoint
 
 variable {s : Replayer} {b : Last} {supply : Supply} {n : ℕ}
 
-def Answers (s : Replayer) (r : Reply (CodeSlot E)) : Prop :=
-  r none ∈ workZeros (CodeSlot E) bits ∧ ∀ i,
+def Decodes (s : Replayer) (r : Reply (CodeSlot E)) : Prop :=
+  ∀ i,
     CodeSlot.kept64 (r (some (indexL i))) =
       some (challengesOf terminal (terminalChallengesIn s 6) i)
+
+def Answers (s : Replayer) (r : Reply (CodeSlot E)) : Prop :=
+  r none ∈ workZeros (CodeSlot E) bits ∧ Decodes s r
 
 omit [DecidableEq E] in
 theorem answer (h : Record E pub s full z b) : ∃ r : Reply (CodeSlot E), Answers s r := by

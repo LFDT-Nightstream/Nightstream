@@ -69,7 +69,6 @@ structure FoldPresentation : Prop where
 structure FoldCarry : Prop where
   firstHandle : (d (p.wire 149)).commit₁ = (d (p.wire 76)).commit₁
   weightDraw : ∃ reply, p.reply 149 = some reply ∧
-    reply none ∈ workZeros (Replay.CodeSlot E) (Root.rootBits 2) ∧
     (d (p.wire 150)).weight = sample (Coord → Replay.CodeSlot E) (Fin 2 → E) (view reply)
   keepPrefix : (d (p.wire 150)).prefixRow = (d (p.wire 149)).prefixRow
   keepWitness : (d (p.wire 150)).witnessRow = (d (p.wire 149)).witnessRow
@@ -81,6 +80,8 @@ structure FoldCarry : Prop where
   fifthHandle : (d (p.wire 473)).commit₅ = (d (p.wire 396)).commit₅
 
 structure FoldLinks : Prop extends FoldCarry d p where
+  weightWork : ∀ reply, p.reply 149 = some reply →
+    reply none ∈ workZeros (Replay.CodeSlot E) (Root.rootBits 2)
   innerState : (d (p.wire 567)).state = (d (p.wire 474)).state
 
 structure FoldChecks : Prop where
@@ -148,7 +149,9 @@ theorem checks_of_checkpoints {zMax rice : ℕ}
     (lastRun : terminalChecks s read d p) :
     Checks s read d payload value point p := by
   have folds := folds_of_checkpoints layout scripted cp rootMatch h
-  exact ⟨h.complete, rootPoint, rootValue, folds.setupFold, links.firstHandle, links.weightDraw,
+  obtain ⟨reply, at149, drawn⟩ := links.weightDraw
+  exact ⟨h.complete, rootPoint, rootValue, folds.setupFold, links.firstHandle,
+    ⟨reply, at149, links.weightWork reply at149, drawn⟩,
     links.keepPrefix, links.keepWitness, links.keepCommit, links.keepOpening, folds.twoGroupFold,
     links.secondHandle, folds.packingFold, links.thirdHandle, folds.traceFold₃, links.fourthHandle,
     folds.traceFold₄, links.fifthHandle, folds.traceFold₅, links.innerState, lastRun⟩

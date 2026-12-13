@@ -1,5 +1,8 @@
 # Prove a Starstream create from its live trace
 
+For the W24 proofs in Lean, use the [Nightstream frontend capture](../../../formal/scripts/W24_PROFILE.md#rebuild-both-live-create-submissions).
+The historical two-backend comparison below uses the older patched adapter.
+
 The Starstream ledger can pass a captured create directly to ProtogaLattice. The adapter uses the coordinator, UTXO and interleaving runs from one transaction. It builds the selected WASM and interleaving circuits from trusted application definitions and reuses their setup across transactions. The verifier rebuilds the WASM programs, initial states and public statement from the ledger. Both backends use the interleaving method dictionary carried in the proof. The Small profile fits each of the two WASM runs in one segment. ProtogaLattice compresses those runs and the interleaving run into one joint proof.
 
 ## Build the integration

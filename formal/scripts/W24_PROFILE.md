@@ -24,10 +24,9 @@ lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
 ```
 
 [The fixture](../akita296/fixtures/w24_create.cbor) is the 82,534-byte
-`SubmittedProof` exported by the [live adapter](../../crates/pgl-starstream/live/README.md)
-at Starstream `dd771974fe9b426eacb594e5179f4c36a6775d6d` with the fixed
-Small profile, the CompactV2 registrations and a key cache of 896 MiB.
-The cold call and two warm calls produced identical bytes. A fresh Rust
+`SubmittedProof` exported by the [Nightstream frontend](#pinned-frontend)
+with the fixed Small profile, CompactV2 registrations and a key cache of
+896 MiB. The cold call and two warm calls produced identical bytes. A fresh Rust
 ledger process accepted the exported transaction. The Lean test checks
 all seven memory parameters per run, all three claims, the twelve proof inputs, the 80,543 original joint
 bytes, both communication roots and the transaction commitment. It
@@ -54,26 +53,9 @@ Changing a public column contribution or the lane weight of any of the
 three runs must cause rejection. No verifier verdict or sum-check
 terminal value comes from the fixture.
 
-To compare with a saved capture, set `CAPTURE` to a directory containing
-`artifact/submitted-proof.cbor`, the native benchmark's `prove.log` and
-the independent verifier's `start-check.log`. Run
-`python3 scripts/emit_w24_submission.py --check "$CAPTURE"`. Omit
-`--check` to regenerate both fixture files. The emitter pins the submitted
-bytes, public statement and all three initial states. The normal benchmark
-does not log these starts. In a disposable copy of the adapter, record
-the following data in `PglTransactionProver::verify_with_application`
-after resolving both WASM starts and the interleaving start. Redirect the
-fresh verifier's output to `start-check.log`.
-
-```rust
-for start in wasm.iter().map(|(_, x)| x).chain(std::iter::once(&interleaving)) {
-    let g = start.plan.geometry();
-    eprintln!("PGL_AUTH_START [{:?}, {:?}, {:?}]",
-        start.initial.iter().map(|v| v.get()).collect::<Vec<_>>(),
-        start.plan.start_words().map(|v| v.get()),
-        [g.r, g.mu, g.w_ts, g.b_ops, g.b_scan, g.n, g.s_max]);
-}
-```
+[Rebuild the live captures](#rebuild-both-live-create-submissions) to check the entire
+82,783-byte ledger transaction, the proof bytes, the transaction identity and
+the initial states that the ledger independently reconstructed.
 
 ## Linked Medium create
 
@@ -94,32 +76,53 @@ the joint proof fixed must fail Fresh and the opening independently. The
 test also changes one public column contribution and one scalar weight on
 each of the five pieces and checks rejection.
 
-For a fresh capture, prepare the [patched adapter](../../crates/pgl-starstream/live/README.md)
-and the Medium and interleaving packages below. Use the same start logging
-as Small. Set `CAPTURE` to a new absolute directory, `NIGHTSTREAM` to this
-checkout, and run from the patched Starstream root.
+[Rebuild the live captures](#rebuild-both-live-create-submissions) to check the entire
+83,191-byte ledger transaction. The independent verifier reconstructs
+each starting state twice, once cold and once warm.
+
+## Pinned frontend
+
+To regenerate circuits or submissions, use the [32-word Nightstream frontend](https://github.com/LFDT-Nightstream/Nightstream/tree/f0f6bc97debda73cc6fc69e878aebd662748a4fd81ad48f047b78d3a4375ba72/frontend)
+and the matching [Starstream adapter](https://github.com/LFDT-Nightstream/Starstream/blob/d29dcf367ffb0ab60ccd5a2f8f57c4c0596b9cf8/starstream-proving-runtime/src/prove/pgl.rs).
+The adapter uses `pgl-wasm`, `pgl-application` and `pgl-runs`. Its fixed
+interleaving width is part of the W24 registration. Git archives isolate
+both revisions from edits in the working directories.
+
+From the Nightstream root, point `STARSTREAM` to a local Starstream Git
+repository. If either revision is missing, fetch it with the corresponding
+command below. Both capture tools also accept `--frontend PATH` to read
+the frontend commit from a separate local Nightstream Git repository.
 
 ```sh
-export PGL_LIVE_FPRIME="$NIGHTSTREAM/vectors/lane_package_v2"
-export PGL_LIVE_MEDIUM="$MEMORY/medium" PGL_LIVE_INTERLEAVING="$MEMORY/interleaving"
-export PGL_PROFILE_REPEATS=2 PGL_TEST_KEY_BUDGET_BYTES=939515472
-export PGL_TEST_EXPORT_WIRE="$CAPTURE/artifact"
-export PGL_TEST_TRANSACTION="$PGL_TEST_EXPORT_WIRE/create-transaction.cbor"
-mkdir -p "$PGL_TEST_EXPORT_WIRE"
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving -- \
-  live_create::piecewise_live_create_rejects_changed_boundaries_and_pieces \
-  --ignored --exact --nocapture > "$CAPTURE/prove.log" 2>&1
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving -- \
-  live_create::verify_exported_linked_create \
-  --ignored --exact --nocapture > "$CAPTURE/check.log" 2>&1
-python3 "$NIGHTSTREAM/formal/scripts/emit_w24_submission.py" --medium --check "$CAPTURE"
+git fetch --no-tags https://github.com/LFDT-Nightstream/Nightstream.git f0f6bc97debda73cc6fc69e878aebd662748a4fd81ad48f047b78d3a4375ba72
+git -C "$STARSTREAM" fetch --no-tags https://github.com/LFDT-Nightstream/Starstream.git d29dcf367ffb0ab60ccd5a2f8f57c4c0596b9cf8
 ```
 
-The emitter checks the digest of the 83,191-byte transaction and locates
-the submitted proof exactly once. It also compares the two sets of
-initial states from the independent verifier. Omit `--check` to regenerate
-the Medium files. The pinned run reproduced both wire objects byte for
-byte with logging disabled.
+## Rebuild both live create submissions
+
+Prepare the [memory packages](#assemble-from-portable-templates) and the
+[pinned frontend](#pinned-frontend). Set `CAPTURES` to a new directory.
+The [capture tool](capture_w24_creates.py) builds the release ledger offline
+in temporary storage with its locked dependencies. It sets the linked test
+to Medium and logs the three starts in `verify_with_application`.
+The Small test selects the fixed Small profile. Each test proves one cold
+call and two warm calls. A separate ledger process verifies each saved
+transaction.
+
+```sh
+python3 formal/scripts/capture_w24_creates.py --starstream "$STARSTREAM" --memory "$MEMORY" "$CAPTURES"
+```
+
+Each subdirectory contains `artifact/create-transaction.cbor`,
+`artifact/submitted-proof.cbor`, `prove.log` and either `start-check.log`
+(Small) or `check.log` (Medium). The capture tool runs both checks below.
+To regenerate the corresponding Lean fixtures from an existing capture,
+omit `--check`. The emitter verifies all pins first.
+
+```sh
+python3 formal/scripts/emit_w24_submission.py --check "$CAPTURES/small"
+python3 formal/scripts/emit_w24_submission.py --check --medium "$CAPTURES/medium"
+```
 
 ## Assemble from portable templates
 
@@ -164,12 +167,17 @@ from the second command to regenerate both fixtures. With no directory,
 
 ## Capture the original static circuits
 
-This optional step requires a Starstream Git checkout containing `dd771974fe9b426eacb594e5179f4c36a6775d6d` and cached dependencies including LFDT-Nightstream/Nightstream.git at `730c07e9b15a3598a651f6dd54f21f1b6101a76c`. Choose a new output directory.
+Prepare the [pinned frontend](#pinned-frontend) and choose a new directory
+for `TEMPLATES`. This step needs no witness or ledger capture.
 
 ```sh
 python3 formal/scripts/emit_w24_profile.py --starstream "$STARSTREAM" --capture "$TEMPLATES"
 ```
 
-The producer builds the historical Small and Medium WASM applications and the interleaving application with batch size 16 in a temporary Git archive. It follows the circuit selection in [PglTransactionProver::templates and LiveInterleaving::circuit](../../crates/pgl-starstream/live/starstream-live.patch). The benchmark patch is never applied. The producer exports the files only after all three match the pins.
+The producer follows `PglTransactionProver::templates`. It builds the
+Small and Medium WASM circuits and calls `LiveInterleaving::circuit` with
+batch size 16. It exports the files only after all three match the pins.
+Supplying `--memory "$MEMORY"` also checks all six registrations against
+this checkout's Rust assembly code.
 
 Each file starts with ASCII `PGL-W24-1`. Integers are little-endian u32 except for canonical u64 field elements. The header records geometry in order `r, mu, w_ts, b_ops, b_scan, n, s_max`, operation word count, eight operation field offsets, and four half-open ranges `app_in, app_out, app_aux, op_slots`. Next come a state count and byte-length-prefixed UTF-8 names, a variable count and one boolean byte per variable, then a row count and three affine forms per row in A, B, C order. A form stores its field constant, term count and ordered pairs of variable index and field coefficient. The reader reconstructs each form with `Form::new` and requires the file to end after the last row.

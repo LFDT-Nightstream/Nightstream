@@ -6,10 +6,9 @@ portable inputs separately. Supplying --memory with --starstream also runs
 assembly. Both builds use Rust 1.99.1 with cached dependencies. Only --write
 replaces the observations and memory metadata. See W24_PROFILE.md for inputs.
 
-The producer follows PglTransactionProver::templates and LiveInterleaving::circuit
-in crates/pgl-starstream/live/starstream-live.patch, using the original Starstream
-and LFDT Nightstream revisions below. The temporary accessor exports the static
-application only. The PGL reader reconstructs Segment with the same Form::new
+The producer follows PglTransactionProver::templates in the pinned Starstream
+adapter with the 32-word Nightstream frontend. Both source archives use
+committed files only. The reader reconstructs Segment with the same Form::new
 conversion. No trace, witness or benchmark is needed.
 """
 
@@ -21,15 +20,13 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import tomllib
 
 from check_w24_profile import TEMPLATES, verify_template
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "formal/akita296/fixtures"
-STARSTREAM = "dd771974fe9b426eacb594e5179f4c36a6775d6d"
-NIGHTSTREAM_URL = "https://github.com/LFDT-Nightstream/Nightstream.git"
-NIGHTSTREAM = "730c07e9b15a3598a651f6dd54f21f1b6101a76c"
+STARSTREAM = "d29dcf367ffb0ab60ccd5a2f8f57c4c0596b9cf8"
+FRONTEND = "f0f6bc97debda73cc6fc69e878aebd662748a4fd81ad48f047b78d3a4375ba72"
 REGISTRATIONS = {
     "w24_registration.json": ("small", "interleaving"),
     "w24_medium_registration.json": ("medium",),
@@ -57,58 +54,55 @@ def build(probe):
     return probe / "target/release/w24-profile"
 
 
-def capture_program(directory, starstream):
+def archive(repository, revision, destination, *paths):
+    destination.mkdir(parents=True)
+    with tempfile.TemporaryFile() as source:
+        subprocess.run(
+            ["git", "-C", repository, "archive", revision, *paths], stdout=source, check=True,
+        )
+        source.seek(0)
+        subprocess.run(["tar", "-xf", "-"], cwd=destination, stdin=source, check=True)
+
+
+def stage_producer(directory, starstream, frontend):
+    archive(frontend, FRONTEND, directory / "ProtogaLattice",
+            "frontend", "crates", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml")
     app = directory / "Starstream"
-    app.mkdir()
-    with tempfile.TemporaryFile() as archive:
-        subprocess.run(["git", "-C", starstream, "archive", STARSTREAM], stdout=archive, check=True)
-        archive.seek(0)
-        subprocess.run(["tar", "-xf", "-"], cwd=app, stdin=archive, check=True)
-    manifest = app / "Cargo.toml"
-    old = "ff21a0b2a4f47d38dd69bb1a156b3eb4e5243dd0"
-    text = manifest.read_text().replace(old, NIGHTSTREAM)
-    deps = tomllib.loads(text)["workspace"]["dependencies"]
-    pin = {"git": NIGHTSTREAM_URL, "rev": NIGHTSTREAM}
-    for name in ("nightstream", "neo-math", "neo-ccs", "neo-application", "neo-wasm"):
-        if deps[name] != pin:
-            raise ValueError(f"Unexpected producer pin for {name}")
-    manifest.write_text(text)
+    archive(starstream, STARSTREAM, app)
     if "const BATCH_SIZE: usize = 16;" not in (app / "starstream-proving-runtime/src/prove.rs").read_text():
         raise ValueError("Unexpected interleaving batch size")
-    with (app / "starstream-interleaving-prover/src/batch/proving.rs").open("a") as target:
-        target.write("""
-pub fn static_circuit() -> (nebula::Geometry, nebula::live::Circuit) {
-    let config = ProofConfig::for_limits(Limits::SMALL_DEFAULTS, 16).unwrap();
-    let batch = Batch::new(config.batch_size).unwrap();
-    let app = application(&batch, &config).unwrap();
-    let circuit = nebula::live::circuit(&config.geometry, &app, &app, batch.relation.columns()).unwrap();
-    (config.geometry, circuit)
-}
-""")
+    return app
+
+
+def capture_program(directory, starstream, frontend):
+    app = stage_producer(directory, starstream, frontend)
     probe = directory / "Capture"
     (probe / "src").mkdir(parents=True)
     shutil.copy(app / "Cargo.lock", probe)
-    (probe / "Cargo.toml").write_text(f"""
+    (probe / "Cargo.toml").write_text("""
 [package]
 name = "w24-profile"
 version = "0.0.1"
 edition = "2024"
 [dependencies]
-nightstream = {{ git = "{NIGHTSTREAM_URL}", rev = "{NIGHTSTREAM}" }}
-neo-wasm = {{ git = "{NIGHTSTREAM_URL}", rev = "{NIGHTSTREAM}" }}
-starstream-interleaving-prover = {{ path = "../Starstream/starstream-interleaving-prover" }}
+pgl-application = { path = "../ProtogaLattice/frontend/pgl-application" }
+pgl-wasm = { path = "../ProtogaLattice/frontend/pgl-wasm" }
+starstream-interleaving-prover = { path = "../Starstream/starstream-interleaving-prover" }
 [profile.release]
 opt-level = 1
 """)
     (probe / "src/main.rs").write_text(r"""
-use neo_wasm::nebula::{WasmApplication, WasmSize};
-use nightstream::{nebula::live, PrimeField64};
+use pgl_application::{nebula::live, FieldOps};
+use pgl_wasm::nebula::{WasmApplication, WasmSize};
+use starstream_interleaving_prover::proving::{Limits, LiveInterleaving, ProofConfig};
 use std::io::{self, Write};
 
 fn main() -> io::Result<()> {
     let name = std::env::args().nth(1).unwrap();
     let (g, circuit) = if name == "interleaving" {
-        starstream_interleaving_prover::proving::static_circuit()
+        let config = ProofConfig::for_limits(Limits::SMALL_DEFAULTS, 16).unwrap();
+        let app = LiveInterleaving::new(config).unwrap();
+        (app.geometry(), app.circuit().unwrap())
     } else {
         let size = match name.as_str() {
             "small" => WasmSize::Small,
@@ -364,6 +358,7 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--templates", type=Path, help="Directory of pinned .w24 files")
     source.add_argument("--starstream", type=Path, help="Optional producer checkout for fresh capture")
+    parser.add_argument("--frontend", type=Path, help="Nightstream Git repository for --starstream (default this repo)")
     parser.add_argument("--capture", type=Path, help="New directory for --starstream template output")
     parser.add_argument("--memory", type=Path, help=f"Directory with subdirectories {', '.join(NAMES)}")
     parser.add_argument(
@@ -373,8 +368,8 @@ def main():
     )
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    if args.capture and not args.starstream:
-        parser.error("--capture requires --starstream")
+    if (args.capture or args.frontend) and not args.starstream:
+        parser.error("--capture and --frontend require --starstream")
     if not args.memory and (not args.capture or args.write or args.matrix_dir):
         parser.error("--memory is required to reproduce or write observations")
     if args.matrix_dir:
@@ -389,7 +384,8 @@ def main():
         if args.templates:
             stage_inputs(args.templates, templates)
         else:
-            capture(capture_program(directory, args.starstream), templates)
+            program = capture_program(directory / "producer", args.starstream, args.frontend or ROOT)
+            capture(program, templates)
             if args.capture:
                 shutil.copytree(templates, args.capture)
             if not args.memory:

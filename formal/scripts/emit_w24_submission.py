@@ -21,6 +21,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "akita296" / "fixtures"
 class Capture:
     name: str
     proof: str
+    transaction: str
     identity: str
     starts: str
     metadata: str
@@ -29,6 +30,7 @@ class Capture:
 SMALL = Capture(
     "w24_create",
     "d53c6b1bf203c937176e87cfb1d3e13e5b86ce94a02e3c4cdb62f3856a3e644b",
+    "682346cbe6cb4cb2eec50629808256d129d85619846c01f2ba9aa882acb2c642",
     "451e62cf1d86b1f169cddbde80b1e50e3411b24f42c168e1bf7906716c593038",
     "6c99e62262e8efa5ba71005298b0c650829693ad3040e1b531f997170e23796b",
     "99fddda282fb88dc7ad6adbace986b80bfd9e6b4e6d41bf58448b8f3efa94d93",
@@ -36,6 +38,7 @@ SMALL = Capture(
 MEDIUM = Capture(
     "w24_medium_create",
     "84430edad2fd4b0cdda31d099c2d3d784a3d619f94b5af579c92648f76532162",
+    "5b27f0d1aa8aeca015707c960d8b6e829e0a55a540b92685c87aedbbffa232d2",
     "38551377155845e09ee77093dcc5aa0dea7d842f9b0cc1d78adb4fe66f5523da",
     "3686dda497af4d5c79b80538dcc04f19fcb30cbf92ed13aea5b3dbdfb2c0deb6",
     "468d7f76d69bca2be7380322e51ab23f7962b1c0473d930f25b23fb95d28ebcc",
@@ -69,12 +72,12 @@ def item(stream):
 def expected(profile, capture, proof):
     log = capture / "prove.log"
     medium = profile == MEDIUM
-    if medium:
-        tx = capture / "artifact/create-transaction.cbor"
-        full = verify(tx.read_bytes(), "5b27f0d1aa8aeca015707c960d8b6e829e0a55a540b92685c87aedbbffa232d2", tx)
-        if full.count(proof) != 1:
-            raise SystemExit("submitted proof missing or repeated in the ledger transaction")
-    elif f"LIVE_CREATE proof_digest backend=pgl pass=cold sha256={profile.proof}" not in log.read_text().splitlines():
+    tx = capture / "artifact/create-transaction.cbor"
+    full = verify(tx.read_bytes(), profile.transaction, tx)
+    if full.count(proof) != 1:
+        raise SystemExit("submitted proof missing or repeated in the ledger transaction")
+    digest = f"LIVE_CREATE proof_digest backend=pgl pass=cold sha256={profile.proof}"
+    if not medium and digest not in log.read_text().splitlines():
         raise SystemExit("cold proof digest missing from prove.log")
     backend = "pgl-piecewise" if medium else "pgl"
     identity, = records(log, f"LIVE_CREATE identity backend={backend} pass=cold ", profile.identity)

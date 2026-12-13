@@ -51,14 +51,23 @@ def LanePair.Wins (p : LanePair) : Prop :=
 
 abbrev LaneInput := HashInput (compactTypes (r.lane c))
 
-def pair (x y : LaneInput r c) : LanePair :=
-  let a := compactStateWords (r.lane c) x
-  let b := compactStateWords (r.lane c) y
+namespace RunHash
+
+variable {cols : ℕ} (R : HeterogeneousCreate.Run cols) (seed : List UInt8)
+
+abbrev lane :=
+  Circuit.CompactLane.assembled (Circuit.CompactLane.base R.colFits seed R.block R.spans) R.colFits
+
+abbrev Input := HashInput (compactTypes (lane R seed))
+
+def pair (x y : Input R seed) : LanePair :=
+  let a := compactStateWords (lane R seed) x
+  let b := compactStateWords (lane R seed) y
   if a ≠ b ∧ Duplex.hash Duplex.v1 Domain.state.tag a 4 = Duplex.hash Duplex.v1 Domain.state.tag b 4
   then ⟨.state, a, b⟩
   else ⟨.accumulator, nativeWords x.running, nativeWords y.running⟩
 
-theorem nativeLength (x : LaneInput r c) :
+theorem nativeLength (x : Input R seed) :
     (nativeWords x.running).length = Domain.accumulator.width := by
   simp only [nativeWords, Circuit.vecElems, Circuit.eElems, Circuit.rElems, List.length_append,
     List.length_ofFn, List.length_flatMap, List.length_cons, List.length_nil, smul_eq_mul,
@@ -66,24 +75,43 @@ theorem nativeLength (x : LaneInput r c) :
     Fintype.card_fin]
   rfl
 
-theorem stateLength (x : LaneInput r c) :
-    (compactStateWords (r.lane c) x).length = Domain.state.width := by
+theorem stateLength (x : Input R seed) :
+    (compactStateWords (lane R seed) x).length = Domain.state.width := by
   simp only [compactStateWords, nativeDigest, List.length_append, List.length_ofFn, List.length_cons,
     List.length_nil, length_hash]
   rfl
 
-theorem pairWins (x y : LaneInput r c)
+theorem pairWins (x y : Input R seed)
     (hx : x.iteration < Q) (hy : y.iteration < Q) (ne : x ≠ y)
-    (hash : compactStateHash (r.lane c) x = compactStateHash (r.lane c) y) :
-    (pair r c x y).Wins := by
-  have hit := compactStateHash_binds (r.lane c) x y hx hy ne hash
+    (hash : compactStateHash (lane R seed) x = compactStateHash (lane R seed) y) :
+    (pair R seed x y).Wins := by
+  have hit := compactStateHash_binds (lane R seed) x y hx hy ne hash
   unfold pair
   dsimp only
   split
   · rename_i h
-    exact ⟨stateLength r c x, stateLength r c y, h⟩
+    exact ⟨stateLength R seed x, stateLength R seed y, h⟩
   · rename_i h
-    exact ⟨nativeLength r c x, nativeLength r c y, hit.resolve_left (fun hs => h hs)⟩
+    exact ⟨nativeLength R seed x, nativeLength R seed y, hit.resolve_left (fun hs => h hs)⟩
+
+end RunHash
+
+def pair (x y : LaneInput r c) : LanePair :=
+  RunHash.pair (r.claims.run c) r.claims.seed x y
+
+theorem nativeLength (x : LaneInput r c) :
+    (nativeWords x.running).length = Domain.accumulator.width :=
+  RunHash.nativeLength (r.claims.run c) r.claims.seed x
+
+theorem stateLength (x : LaneInput r c) :
+    (compactStateWords (r.lane c) x).length = Domain.state.width :=
+  RunHash.stateLength (r.claims.run c) r.claims.seed x
+
+theorem pairWins (x y : LaneInput r c)
+    (hx : x.iteration < Q) (hy : y.iteration < Q) (ne : x ≠ y)
+    (hash : compactStateHash (r.lane c) x = compactStateHash (r.lane c) y) :
+    (pair r c x y).Wins :=
+  RunHash.pairWins (r.claims.run c) r.claims.seed x y hx hy ne hash
 
 def Bounded : LaneReport r c → Prop
   | .lane x y => x.iteration < Q ∧ y.iteration < Q
@@ -130,13 +158,18 @@ def statePair : LaneReport r c → Option StatePair
 def StateWin (pkt : Reports r) : Prop :=
   ∃ i p, statePair r i (pkt i) = some p ∧ p.Wins
 
-theorem candidateWins
-    (x y : StateInput (r.claims.run c).app.width)
-    (collision : (memory r c).binding.Collision x y) : (candidate (x, y)).Wins := by
+theorem RunHash.candidateWins {cols : ℕ} (R : HeterogeneousCreate.Run cols)
+    (x y : StateInput R.app.width)
+    (collision : R.binding.Collision x y) : (candidate (x, y)).Wins := by
   refine ⟨fun eq => collision.1 (stateFrame_injective _ eq), funext fun j => ?_⟩
   change rawDigest (stateFrame x) j = rawDigest (stateFrame y) j
   rw [raw_eq, raw_eq]
   exact congrFun collision.2 j
+
+theorem candidateWins
+    (x y : StateInput (r.claims.run c).app.width)
+    (collision : (memory r c).binding.Collision x y) : (candidate (x, y)).Wins :=
+  RunHash.candidateWins (r.claims.run c) x y collision
 
 theorem stateHit (pkt : Reports r)
     (hit : Application.StateHit (memory r c) (pkt c)) : StateWin r pkt := by
@@ -151,9 +184,11 @@ theorem stateHit (pkt : Reports r)
     · rename_i bad
       exact candidateWins r c _ _ (Or.resolve_left hit fun h => bad (candidateWins r c _ _ h))
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Compact.RunHash.pairWins
 #audit_axioms ProtogaLattice.Akita.Fresh24.Compact.pairWins
 #audit_axioms ProtogaLattice.Akita.Fresh24.Compact.counterBound
 #audit_axioms ProtogaLattice.Akita.Fresh24.Compact.laneHit
+#audit_axioms ProtogaLattice.Akita.Fresh24.Compact.RunHash.candidateWins
 #audit_axioms ProtogaLattice.Akita.Fresh24.Compact.stateHit
 end
 end ProtogaLattice.Akita.Fresh24.Compact

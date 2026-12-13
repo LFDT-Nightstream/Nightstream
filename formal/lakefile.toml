@@ -377,6 +377,8 @@ roots = [
   "W24WitnessValid",
   "W24WitnessWalk",
   "W24Work",
+  "W24WorkLaw",
+  "W24WorkLawProduct",
 ]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
 weakLeanArgs = ["-DElab.async=false"]

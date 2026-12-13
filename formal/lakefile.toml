@@ -309,6 +309,7 @@ roots = [
   "W24CreatePlayback",
   "W24CreatePrefix",
   "W24CreatePrivateCells",
+  "W24CreatePrivateLayout",
   "W24CreatePublicValue",
   "W24CreateRecord",
   "W24CreateRecovery",

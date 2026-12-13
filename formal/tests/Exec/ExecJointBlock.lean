@@ -18,7 +18,7 @@ attribute [local instance] fact_nonSquare_v1
 
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.automaticWasmBounds
 
-/-- DR-038. Large keeps all 24 × 664 trace positions in 32 folds of 498 rows.
+/-- Large preserves all 24 × 664 trace positions in 32 steps of 498 rows (DR-038).
 Each active row has exactly one position, in order, before the final padding.
 Every step has room for its 8 ports per row and injective memory records. -/
 def V1LargeWasmSchedule : Prop :=
@@ -48,8 +48,8 @@ theorem v1LargeWasmSchedule : V1LargeWasmSchedule := by
 
 #audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1LargeWasmSchedule
 
-/-- DR-038. The row, column and span counts measured for the Large create
-are inputs to this check of the v1 key and the 22-bit column domain. -/
+/-- Given the measured rows, columns and spans of the Large create, the block
+fits v1 with 22 column bits and needs 473,593 key elements (DR-038). -/
 def V1LargeWasmKeyFit : Prop :=
   ∀ (B : Block Q 4) (spans : List Span),
     B.rows.length = 3310115 → B.k = 2775436 →

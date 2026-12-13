@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 477 targets in 63 test modules.
-- 459 depend on: choice, Quot.sound, propext.
+- 479 targets in 63 test modules.
+- 461 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -277,6 +277,8 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V1JointBlockRealizes` | `v1JointBlockRealizes` | choice, Quot.sound, propext |  | `d3abd0764b744967` | When geometry is bounded and records fit the field, every joint step matching the compiled ROM has a v1 block witness with the same ports and endpoint digests. |
 | `V1JointBlockRefines` | `v1JointBlockRefines` | choice, Quot.sound, propext |  | `4fae549cfe246e77` | For bounded geometry, the v1 block built from a program and ROM opens its input, checks the program and exact memory on the same ports, and commits the output. |
 | `V1JointBlockSound` | `v1JointBlockSound` | choice, Quot.sound, propext |  | `61079e8f80cc6197` | For bounded geometry and injective packing, a valid witness run of the compiled v1 block from a trusted root yields sequential execution or a collision at a run boundary. |
+| `V1LargeWasmKeyFit` | `v1LargeWasmKeyFit` | choice, Quot.sound, propext |  | `6ef21dc3bb3bb851` | Given the measured rows, columns and spans of the Large create, the block fits v1 with 22 column bits and needs 473,593 key elements (DR-038). |
+| `V1LargeWasmSchedule` | `v1LargeWasmSchedule` | choice, Quot.sound, propext |  | `4b741cef54f91bf8` | Large preserves all 24 × 664 trace positions in 32 steps of 498 rows (DR-038). |
 
 ## `tests.Exec.ExecJointDirect`
 

@@ -542,6 +542,43 @@ mod tests {
     }
 
     #[test]
+    fn change_rejects_incompatible_batches_before_setup() {
+        use crate::live::{ChainTransaction, ChangeVerifier, LiveError, change_histories, change_openings, prove_change_chain};
+        use crate::{Coroutine, EntryCall, TransactionStatement};
+        let missing = std::path::Path::new("missing-package");
+        let mut template = run(false, vec![]);
+        template.geometry.n = 1;
+        template.statement.steps = 0;
+        for (n, capacity) in [(4, 1), (1, 0), (0, 1)] {
+            for wasm in [true, false] {
+                let mut app = template.clone();
+                let mut interleaving = template.clone();
+                let g = if wasm { &mut app.geometry } else { &mut interleaving.geometry };
+                g.n = n;
+                g.s_max = capacity;
+                let txs = [0, 1, 2].map(|id| ChainTransaction {
+                    digest: [id; 32],
+                    statement: TransactionStatement {
+                        entry: EntryCall { script: [0; 8], arguments: [0; 4] },
+                        inputs: vec![], outputs: vec![],
+                    },
+                    wasm: [Coroutine::Coord(1), Coroutine::Utxo(0), Coroutine::Utxo(1)]
+                        .map(|role| (role, app.clone())).to_vec(),
+                    interleaving: interleaving.clone(),
+                });
+                for error in [
+                    prove_change_chain(missing, &txs).err(),
+                    change_openings(&txs).err(),
+                    change_histories(&txs).err(),
+                    ChangeVerifier::load(missing, &app, &interleaving).err(),
+                ] {
+                    assert!(matches!(error, Some(LiveError::Input("invalid joint run length"))), "{error:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn change_histories_bind_each_digest_and_both_ram_images() {
         use crate::live::{ChainTransaction, change_histories};
         use crate::{Coroutine, EntryCall, OpSlot, TransactionStatement, transaction_commitment};
@@ -549,6 +586,7 @@ mod tests {
 
         let capture = |names: &[&str], terminal: &[Fq]| {
             let mut capture = run(false, vec![vec![Fq::ZERO; VARIABLES]]);
+            capture.geometry.n = 1;
             let width = names.len() as u32;
             capture.app_in = 0..width;
             capture.app_out = width..2 * width;

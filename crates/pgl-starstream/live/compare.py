@@ -74,8 +74,8 @@ def read_run(log, side, count, engine=None, preset="default", profile="small"):
             r"^PGL_JOINT_ARTIFACT pass=(\w+) profiles=\[Small, Small\] joint_bytes=([1-9]\d*) "
             r"standalone_count=0 prepared_key_bytes=(\d+) ledger_bytes=(\d+) transaction_sha256=([0-9a-f]{64})$",
             raw, re.M)
-        checks = ("PGL_AUTOMATIC_CHECKS altered_envelopes_rejected=11" if automatic
-                  else "PGL_SMALL_CHECKS altered_envelopes_rejected=9")
+        checks = ("PGL_AUTOMATIC_CHECKS altered_envelopes_rejected=13" if automatic
+                  else "PGL_SMALL_CHECKS altered_envelopes_rejected=11")
         if ([row[0] for row in artifacts] != names or len({row[1:] for row in artifacts}) != 1 or
                 checks not in raw.splitlines()):
             raise ValueError(f"{log}: joint transaction or its rejection controls changed")

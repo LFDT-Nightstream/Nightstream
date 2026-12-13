@@ -8,7 +8,12 @@ The 14 active interleaving rows fit in one 16-row batch. Automatic WASM and
 interleaving lanes admit up to 64 steps each when the circuit fits the key.
 A partial batch gets padding rows only within that batch.
 
-The verifier checks the registered step counts before accepting a proof.
+The ledger supplies one trusted `PglSchedule` for the transaction. Register
+the ordered coroutine IDs, source sizes, automatic widths and rows when
+applicable, and all step counts including interleaving. Select it independently
+of the submitted proof. The benchmark pins these values in `create_schedule`.
+The verifier checks them before preparing programs or keys. It also rejects
+noncanonical submitted proof encodings. Standalone diagnostics stay local.
 When every lane has one step, the initial accumulator is fixed and kind 17
 opens the packed assignments directly. Any additional step requires kind 15
 for the whole transaction. A format mismatch fails immediately.
@@ -100,7 +105,7 @@ including cold setup. macOS reports physical footprint and Linux reports RSS.
 The runner checks the commitment, roots, public statement, proof and transaction
 digests and writes `measurements.json`. It exports `create-transaction.cbor`
 and verifies it in a fresh ledger process. See `public-verification.log`.
-The automatic test also rejects eleven altered envelopes and the fresh process
+The automatic test also rejects thirteen altered envelopes and the fresh process
 checks three more changes to the circuit and source, including a substituted
 ROM word with a recomputed program digest.
 

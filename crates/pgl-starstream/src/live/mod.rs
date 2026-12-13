@@ -632,12 +632,8 @@ impl VerifierCircuit {
     }
 
     fn check_count(&self, steps: usize) -> Result<u32, LiveError> {
-        let limit = self
-            .geometry
-            .n
-            .saturating_mul(self.geometry.s_max)
-            .min(self.key.lane_key().shape().max_folds() as usize);
-        if !(1..=limit).contains(&steps) || !steps.is_multiple_of(self.geometry.n) {
+        check_batch_count(self.geometry, steps)?;
+        if steps > self.key.lane_key().shape().max_folds() as usize {
             return Err(LiveError::Input("invalid joint run length"));
         }
         Ok(steps as u32)
@@ -676,7 +672,17 @@ impl VerifierCircuit {
     }
 }
 
-fn check_joint_kind(mut steps: impl Iterator<Item = u32>, bytes: &[u8]) -> Result<(), LiveError> {
+fn check_batch_count(geometry: MemoryGeometry, steps: usize) -> Result<(), LiveError> {
+    if !(1..=geometry.n.saturating_mul(geometry.s_max)).contains(&steps)
+        || !steps.is_multiple_of(geometry.n)
+    {
+        return Err(LiveError::Input("invalid joint run length"));
+    }
+    Ok(())
+}
+
+/// Reject a joint proof header inconsistent with the ledger's registered step counts.
+pub fn check_joint_kind(mut steps: impl Iterator<Item = u32>, bytes: &[u8]) -> Result<(), LiveError> {
     let header = if steps.all(|n| n == 1) {
         b"PGL\x11\x01"
     } else {

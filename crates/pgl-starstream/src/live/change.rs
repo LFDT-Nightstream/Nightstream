@@ -111,6 +111,10 @@ impl<'a> Chain<'a> {
             return Err(LiveError::Input("missing WASM roles"));
         }
         for tx in txs {
+            super::check_batch_count(tx.interleaving.geometry, 1)?;
+            for (_, run) in &tx.wasm {
+                super::check_batch_count(run.geometry, 1)?;
+            }
             if !tx
                 .wasm
                 .iter()
@@ -332,6 +336,7 @@ impl ChangeVerifier {
     /// with padded ROM. Rejects trace data and invalid packages or layouts.
     pub fn load(fprime_dir: &Path, wasm: &Run, interleaving: &Run) -> Result<Self, LiveError> {
         for template in [wasm, interleaving] {
+            super::check_batch_count(template.geometry, 1)?;
             if template.rows.is_empty()
                 || !template.steps.is_empty()
                 || !template.ops.is_empty()

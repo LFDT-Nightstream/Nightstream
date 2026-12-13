@@ -1439,13 +1439,13 @@ index b3c40d0..2e15ed0 100644
  pub fn prepare_verification(
      sources: &[VerificationSource],
 diff --git a/starstream-ledger/src/client/runtime/transaction_proof.rs b/starstream-ledger/src/client/runtime/transaction_proof.rs
-index 9d1c1a5..74fd1c6 100644
+index 9d1c1a5..f9a9785 100644
 --- a/starstream-ledger/src/client/runtime/transaction_proof.rs
 +++ b/starstream-ledger/src/client/runtime/transaction_proof.rs
 @@ -1,4 +1,6 @@
  use minicbor::{Decode, Encode};
 +#[cfg(feature = "pgl-proving")]
-+use starstream_proving_runtime::EncodedPglProof;
++use starstream_proving_runtime::{EncodedPglProof, PglSchedule};
  use starstream_proving_runtime::{
      EncodedTransactionProof, EntryCall, InputUtxo, MethodHash, OutputUtxo, ProofSizes,
      StarstreamValue, TransactionStatement, coordination_script_identity, flat_value_root,
@@ -1520,7 +1520,7 @@ index 9d1c1a5..74fd1c6 100644
  async fn storage_root(
      contract: &CompiledContract,
      output: &TransactionOutput,
-@@ -88,12 +109,57 @@ pub async fn verify_transaction_proof(
+@@ -88,12 +109,64 @@ pub async fn verify_transaction_proof(
      engine: &Engine,
      wizer: &Wizer,
  ) -> anyhow::Result<()> {
@@ -1534,14 +1534,21 @@ index 9d1c1a5..74fd1c6 100644
 +}
 +
 +#[cfg(feature = "pgl-proving")]
++/// Supply the ledger registration for this transaction independently of its proof.
 +pub async fn verify_pgl_transaction_proof(
 +    prover: &mut PglTransactionProver,
++    schedule: &PglSchedule,
 +    transaction: &Transaction,
 +    client: &impl Client,
 +    engine: &Engine,
 +    wizer: &Wizer,
 +) -> anyhow::Result<PglVerifyTimings> {
 +    let submitted: SubmittedProof<EncodedPglProof> = decode_submitted(transaction)?;
++    submitted.proof.check_schedule(schedule)?;
++    anyhow::ensure!(
++        minicbor::to_vec(&submitted)?.as_slice() == &transaction.proof[..],
++        "noncanonical PGL transaction proof"
++    );
 +    let (expected, statement) = prepare_submitted(
 +        &submitted,
 +        transaction,
@@ -1552,7 +1559,7 @@ index 9d1c1a5..74fd1c6 100644
 +    )
 +    .await?;
 +    let proof = submitted.proof.decode_proof()?;
-+    Ok(prover.verify(&proof, &expected, &statement)?)
++    Ok(prover.verify(schedule, &proof, &expected, &statement)?)
 +}
 +
 +fn decode_submitted<'b, P: Decode<'b, ()>>(
@@ -1579,7 +1586,7 @@ index 9d1c1a5..74fd1c6 100644
      anyhow::ensure!(
          submitted.outputs.len() == transaction.outputs.len(),
          "output count mismatch"
-@@ -164,10 +230,10 @@ pub async fn verify_transaction_proof(
+@@ -164,10 +237,10 @@ pub async fn verify_transaction_proof(
      }
 
      let mut outputs = Vec::with_capacity(transaction.outputs.len());
@@ -1592,7 +1599,7 @@ index 9d1c1a5..74fd1c6 100644
              anyhow::ensure!(
                  *original == digest && export == &output.instance,
                  "surviving input changed its contract or UTXO export"
-@@ -180,7 +246,7 @@ pub async fn verify_transaction_proof(
+@@ -180,7 +253,7 @@ pub async fn verify_transaction_proof(
                  .context("unknown contract of new output")?;
              get_or_insert_program(&mut sources, original, &digest)
                  .new_utxos
@@ -1601,7 +1608,7 @@ index 9d1c1a5..74fd1c6 100644
          }
          let contract = storage_contracts
              .get(&digest)
-@@ -195,21 +261,18 @@ pub async fn verify_transaction_proof(
+@@ -195,21 +268,18 @@ pub async fn verify_transaction_proof(
              "output method set mismatch"
          );
          outputs.push(OutputUtxo {
@@ -1757,10 +1764,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..e67b63d
+index 0000000..b731a7e
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,867 @@
+@@ -0,0 +1,927 @@
 +#[path = "live_create/change.rs"]
 +mod change;
 +
@@ -1774,7 +1781,7 @@ index 0000000..e67b63d
 +    CompiledContract, PglPackages, PglTransactionProver, ProofEngine, attach_pgl_proof,
 +    attach_proof, prepare_verification, prove, prove_pgl, verify_pgl_transaction_proof,
 +};
-+use starstream_proving_runtime::{TransactionStatement, WasmProfile, WasmSize};
++use starstream_proving_runtime::{PglSchedule, TransactionStatement, WasmProfile, WasmSize};
 +
 +struct CreateFixture {
 +    engine: Engine,
@@ -1990,9 +1997,23 @@ index 0000000..e67b63d
 +    )
 +}
 +
++fn create_schedule(profile: WasmProfile) -> anyhow::Result<PglSchedule> {
++    let batch = match profile {
++        WasmProfile::Automatic => Some(([8, 6, 7, 3, 6, 4, 3, 0, 0, 0, 0], 204)),
++        WasmProfile::Small => None,
++        _ => anyhow::bail!("unregistered create profile"),
++    };
++    Ok(PglSchedule::new(
++        vec![(2, WasmSize::Small, 1), (1, WasmSize::Small, 1)],
++        1,
++        batch,
++    )?)
++}
++
 +async fn pgl_pass(
 +    fixture: &CreateFixture,
 +    prover: &mut PglTransactionProver,
++    schedule: &PglSchedule,
 +    pass: &str,
 +    cold_start: Instant,
 +    standalone: bool,
@@ -2010,7 +2031,7 @@ index 0000000..e67b63d
 +    let expected = prepare_verification(&call.programs, proof.circuit_sizes()?)?;
 +    let prepare = start.elapsed();
 +    let start = Instant::now();
-+    let verify = prover.verify(&proof, &expected, statement)?;
++    let verify = prover.verify(schedule, &proof, &expected, statement)?;
 +    let first_verify = start.elapsed();
 +    let through_first_verify = cold_start.elapsed();
 +
@@ -2029,6 +2050,7 @@ index 0000000..e67b63d
 +    let start = Instant::now();
 +    let full = verify_pgl_transaction_proof(
 +        prover,
++        schedule,
 +        &decoded,
 +        &fixture.client(),
 +        &fixture.engine,
@@ -2073,7 +2095,8 @@ index 0000000..e67b63d
 +            );
 +        }
 +        if pass == "cold" {
-+            reject_changed_joint_claims(prover, &decoded, fixture, automatic.is_some()).await?;
++            reject_changed_joint_claims(prover, schedule, &decoded, fixture, automatic.is_some())
++                .await?;
 +        }
 +    }
 +    if let Some(directory) = std::env::var_os("PGL_TEST_EXPORT_WIRE") {
@@ -2097,7 +2120,7 @@ index 0000000..e67b63d
 +    );
 +    ensure!(
 +        prover
-+            .verify(&proof, &expected, &changed_statement(statement))
++            .verify(schedule, &proof, &expected, &changed_statement(statement))
 +            .is_err(),
 +        "PGL accepted a changed statement"
 +    );
@@ -2243,7 +2266,21 @@ index 0000000..e67b63d
 +            assert_eq!(sizes, [WasmSize::Small; 2]);
 +        }
 +        let expected = prepare_verification(&call.programs, sizes)?;
-+        prover.verify(&proof, &expected, &call.execution.transaction.statement)?;
++        let other = if profile == WasmProfile::Small {
++            WasmProfile::Automatic
++        } else {
++            WasmProfile::Small
++        };
++        let statement = &call.execution.transaction.statement;
++        let error = prover
++            .verify(&create_schedule(other)?, &proof, &expected, statement)
++            .err()
++            .context("accepted a proof under the other profile")?;
++        ensure!(
++            error.to_string().contains("unregistered PGL schedule"),
++            "{error}"
++        );
++        prover.verify(&create_schedule(profile)?, &proof, &expected, statement)?;
 +    }
 +    Ok(())
 +}
@@ -2260,13 +2297,14 @@ index 0000000..e67b63d
 +        .transpose()?
 +        .unwrap_or(0);
 +    let mut prover = PglTransactionProver::with_commitment_key_budget(packages, budget)?;
-+    configure_wasm_profile(&mut prover)?;
-+    let cold = pgl_pass(&fixture, &mut prover, "cold", started, false).await?;
++    let schedule = configure_wasm_profile(&mut prover)?;
++    let cold = pgl_pass(&fixture, &mut prover, &schedule, "cold", started, false).await?;
 +    for i in 1..=warm_repeats()? {
 +        await_warm_turn(i)?;
 +        let warm = pgl_pass(
 +            &fixture,
 +            &mut prover,
++            &schedule,
 +            &format!("warm{i}"),
 +            Instant::now(),
 +            false,
@@ -2275,8 +2313,15 @@ index 0000000..e67b63d
 +        ensure!(cold == warm, "cold and warm PGL create identities differ");
 +    }
 +    if std::env::var_os("PGL_LIVE_STANDALONE").is_some() {
-+        let diagnostic =
-+            pgl_pass(&fixture, &mut prover, "diagnostic", Instant::now(), true).await?;
++        let diagnostic = pgl_pass(
++            &fixture,
++            &mut prover,
++            &schedule,
++            "diagnostic",
++            Instant::now(),
++            true,
++        )
++        .await?;
 +        ensure!(cold == diagnostic, "PGL diagnostic create identity differs");
 +    }
 +    Ok(())
@@ -2299,6 +2344,7 @@ index 0000000..e67b63d
 +
 +async fn reject_changed_joint_claims(
 +    prover: &mut PglTransactionProver,
++    schedule: &PglSchedule,
 +    transaction: &Transaction,
 +    fixture: &CreateFixture,
 +    automatic: bool,
@@ -2320,6 +2366,9 @@ index 0000000..e67b63d
 +        ),
 +        (wire.len()..wire.len(), vec![0]),
 +    ];
++    ensure!(wire[0] == 0x85, "expected five submitted fields");
++    cases.push((0..1, vec![0x98, 5]));
++    cases.push((cbor_item(wire, &[4, 2, 0, 0])?, minicbor::to_vec(2u32)?));
 +    if automatic {
 +        let rows = cbor_item(wire, &[4, 5, 1])?;
 +        cases.push((rows, minicbor::to_vec(0u16)?));
@@ -2346,6 +2395,7 @@ index 0000000..e67b63d
 +        ensure!(
 +            verify_pgl_transaction_proof(
 +                prover,
++                schedule,
 +                &submitted,
 +                &fixture.client(),
 +                &fixture.engine,
@@ -2365,14 +2415,14 @@ index 0000000..e67b63d
 +    Ok(())
 +}
 +
-+fn configure_wasm_profile(prover: &mut PglTransactionProver) -> anyhow::Result<()> {
++fn configure_wasm_profile(prover: &mut PglTransactionProver) -> anyhow::Result<PglSchedule> {
 +    let profile = match std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() {
 +        Ok("automatic") | Err(std::env::VarError::NotPresent) => WasmProfile::Automatic,
 +        Ok("small") => WasmProfile::Small,
 +        other => anyhow::bail!("unknown live benchmark WASM profile: {other:?}"),
 +    };
 +    prover.set_wasm_profile(profile);
-+    Ok(())
++    create_schedule(profile)
 +}
 +
 +fn live_packages() -> anyhow::Result<PglPackages> {
@@ -2426,6 +2476,12 @@ index 0000000..e67b63d
 +        prover.set_wasm_profile(profile);
 +        let (store, call, mut tx) = fixture.capture().await?;
 +        let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
++        let schedule = PglSchedule::new(
++            vec![(2, WasmSize::Large, 4), (1, WasmSize::Large, 1)],
++            1,
++            (profile == WasmProfile::Automatic)
++                .then_some(([10, 6, 7, 3, 6, 4, 3, 0, 0, 0, 0], 512)),
++        )?;
 +        assert_eq!(proof.circuit_sizes()?[0], WasmSize::Large);
 +        if profile == WasmProfile::Automatic {
 +            let geometry = proof.automatic_geometry().unwrap();
@@ -2442,6 +2498,7 @@ index 0000000..e67b63d
 +        let mut verifier = PglTransactionProver::new(live_packages()?)?;
 +        verify_pgl_transaction_proof(
 +            &mut verifier,
++            &schedule,
 +            &tx,
 +            &fixture.client(),
 +            &fixture.engine,
@@ -2491,6 +2548,11 @@ index 0000000..e67b63d
 +    let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
 +    let geometry = proof.automatic_geometry().unwrap();
 +    assert_eq!((geometry.r, geometry.b_ops, geometry.s_max), (13, 4096, 64));
++    let schedule = PglSchedule::new(
++        vec![(2, WasmSize::Medium, 64), (1, WasmSize::Medium, 1)],
++        1,
++        Some(([9, 5, 6, 3, 6, 4, 3, 0, 0, 0, 0], 512)),
++    )?;
 +    attach_pgl_proof(
 +        &mut tx,
 +        Sha256::digest(&fixture.wasm).into(),
@@ -2502,6 +2564,7 @@ index 0000000..e67b63d
 +    let mut verifier = PglTransactionProver::new(live_packages()?)?;
 +    verify_pgl_transaction_proof(
 +        &mut verifier,
++        &schedule,
 +        &tx,
 +        &fixture.client(),
 +        &fixture.engine,
@@ -2516,7 +2579,7 @@ index 0000000..e67b63d
 +async fn verify_exported_joint_create() -> anyhow::Result<()> {
 +    let fixture = CreateFixture::new().await?;
 +    let mut verifier = PglTransactionProver::new(live_packages()?)?;
-+    configure_wasm_profile(&mut verifier)?;
++    let schedule = configure_wasm_profile(&mut verifier)?;
 +    let wire = std::fs::read(package("PGL_TEST_TRANSACTION")?)?;
 +    let mut decoder = minicbor::Decoder::new(&wire);
 +    let tx: Transaction = decoder.decode()?;
@@ -2526,6 +2589,7 @@ index 0000000..e67b63d
 +    );
 +    verify_pgl_transaction_proof(
 +        &mut verifier,
++        &schedule,
 +        &tx,
 +        &fixture.client(),
 +        &fixture.engine,
@@ -2546,6 +2610,7 @@ index 0000000..e67b63d
 +        ensure!(
 +            verify_pgl_transaction_proof(
 +                &mut verifier,
++                &schedule,
 +                &altered,
 +                &fixture.client(),
 +                &fixture.engine,
@@ -2555,7 +2620,7 @@ index 0000000..e67b63d
 +            .is_err(),
 +            "ledger accepted a proof under another automatic circuit"
 +        );
-+        reject_altered_sources(&fixture, &mut verifier, &tx).await?;
++        reject_altered_sources(&fixture, &mut verifier, &schedule, &tx).await?;
 +        eprintln!("PGL_AUTOMATIC_CHECKS altered_circuit_and_source_rejected=3");
 +    }
 +    eprintln!(
@@ -2570,6 +2635,7 @@ index 0000000..e67b63d
 +async fn reject_altered_sources(
 +    fixture: &CreateFixture,
 +    prover: &mut PglTransactionProver,
++    schedule: &PglSchedule,
 +    transaction: &Transaction,
 +) -> anyhow::Result<()> {
 +    use nightstream::PrimeField64;
@@ -2601,7 +2667,7 @@ index 0000000..e67b63d
 +    let medium = WasmSize::Medium.application()?.program(&preload)?;
 +    for (tag, program, reason) in [
 +        (1u8, substituted, "unexpected program for proof coroutine"),
-+        (2, medium, "noncanonical source profile"),
++        (2, medium, "unregistered PGL schedule"),
 +    ] {
 +        let digest = program.d_init().map(|word| word.as_canonical_u64());
 +        let mut edited = transaction.proof.to_vec();
@@ -2613,6 +2679,7 @@ index 0000000..e67b63d
 +        submitted.proof = edited.into();
 +        let error = verify_pgl_transaction_proof(
 +            prover,
++            schedule,
 +            &submitted,
 +            &fixture.client(),
 +            &fixture.engine,
@@ -3086,7 +3153,7 @@ index e3c6435..1a5046a 100644
  starstream-interleaving-spec = { path = "../starstream-interleaving-spec" }
  starstream-runtime = { workspace = true }
 diff --git a/starstream-proving-runtime/src/lib.rs b/starstream-proving-runtime/src/lib.rs
-index 72b7e04..757a37e 100644
+index 72b7e04..1d83bce 100644
 --- a/starstream-proving-runtime/src/lib.rs
 +++ b/starstream-proving-runtime/src/lib.rs
 @@ -17,6 +17,15 @@ pub use execution::{
@@ -3099,14 +3166,14 @@ index 72b7e04..757a37e 100644
 +};
 +#[cfg(feature = "pgl-proving")]
 +pub use prove::{
-+    ChangeSpend, CoinVerifier, EncodedPglProof, PglPackages, PglProof, PglTransactionProver,
-+    WasmProfile, encode_change_openings,
++    ChangeSpend, CoinVerifier, EncodedPglProof, PglPackages, PglProof, PglSchedule,
++    PglTransactionProver, WasmProfile, encode_change_openings,
 +};
  pub use prove::{
      EncodedTransactionProof, ProofPhaseTimings, ProofSizes, ProofTimings, TransactionProof,
      TransactionProver, WasmInstanceProof, WasmProofTimings,
 diff --git a/starstream-proving-runtime/src/prove.rs b/starstream-proving-runtime/src/prove.rs
-index 41f2b8d..865e0ac 100644
+index 41f2b8d..e03e904 100644
 --- a/starstream-proving-runtime/src/prove.rs
 +++ b/starstream-proving-runtime/src/prove.rs
 @@ -5,6 +5,13 @@
@@ -3117,8 +3184,8 @@ index 41f2b8d..865e0ac 100644
 +mod pgl;
 +#[cfg(feature = "pgl-proving")]
 +pub use pgl::{
-+    ChangeSpend, CoinVerifier, EncodedPglProof, PglPackages, PglProof, PglTransactionProver,
-+    WasmProfile, encode_change_openings,
++    ChangeSpend, CoinVerifier, EncodedPglProof, PglPackages, PglProof, PglSchedule,
++    PglTransactionProver, WasmProfile, encode_change_openings,
 +};
 
  use std::collections::{BTreeMap, VecDeque};
@@ -3262,10 +3329,10 @@ index 41f2b8d..865e0ac 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..528ba50
+index 0000000..167e5ca
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1046 @@
+@@ -0,0 +1,1116 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -3416,7 +3483,64 @@ index 0000000..528ba50
 +    profile: u8,
 +}
 +
-+/// Public claims and one joint proof. Standalone proofs are optional diagnostics.
++/// The ledger must select one schedule for the transaction independently of the submission.
++pub struct PglSchedule {
++    profiles: Vec<(u32, u8)>,
++    counts: Vec<u32>,
++    automatic: Option<Shape>,
++}
++
++impl PglSchedule {
++    /// Supply ordered (coroutine ID, source size, steps) entries, the interleaving
++    /// count and, for automatic sizing, registered widths and rows per step.
++    /// Rejects an empty schedule, invalid automatic geometry and counts outside v1.
++    pub fn new(
++        wasm: Vec<(u32, WasmSize, u32)>,
++        interleaving: u32,
++        automatic: Option<([u8; 11], u16)>,
++    ) -> wasmtime::Result<Self> {
++        let (profiles, mut counts): (Vec<_>, Vec<_>) = wasm
++            .into_iter()
++            .map(|(role, size, count)| ((role, profile_tag(size)), count))
++            .unzip();
++        let longest = counts.iter().copied().max().context("missing WASM lanes")?;
++        counts.push(interleaving);
++        ensure!(
++            counts.iter().all(|n| (1..=64).contains(n)),
++            "invalid PGL lane count"
++        );
++        let automatic = automatic
++            .map(|(widths, rows)| Shape::registered(widths, rows, longest as u8))
++            .transpose()?;
++        Ok(Self {
++            profiles,
++            counts,
++            automatic,
++        })
++    }
++
++    fn check(
++        &self,
++        headers: &[WasmHeader],
++        automatic: Option<Shape>,
++        counts: impl Iterator<Item = u32>,
++        joint: &[u8],
++    ) -> wasmtime::Result<()> {
++        ensure!(
++            automatic == self.automatic
++                && headers
++                    .iter()
++                    .map(|h| (h.coroutine, h.profile))
++                    .eq(self.profiles.iter().copied())
++                && counts.eq(self.counts.iter().copied()),
++            "unregistered PGL schedule"
++        );
++        pgl_starstream::live::check_joint_kind(self.counts.iter().copied(), joint)
++            .map_err(pgl_error)
++    }
++}
++
++/// Public claims and one joint proof. Diagnostics stay local to the prover.
 +#[derive(Encode, Decode)]
 +pub struct EncodedPglProof {
 +    #[n(0)]
@@ -3484,13 +3608,7 @@ index 0000000..528ba50
 +            methods: self.methods.iter().map(|method| method.0).collect(),
 +            runs: self.proof.runs.iter().map(EncodedRun::from).collect(),
 +            joint: self.proof.joint.clone(),
-+            standalone: self
-+                .proof
-+                .standalone
-+                .iter()
-+                .cloned()
-+                .map(Into::into)
-+                .collect(),
++            standalone: Vec::new(),
 +        }
 +    }
 +}
@@ -3521,6 +3639,17 @@ index 0000000..528ba50
 +}
 +
 +impl EncodedPglProof {
++    /// Check the registered profile and proof kind before preparing programs or keys.
++    pub fn check_schedule(&self, schedule: &PglSchedule) -> wasmtime::Result<()> {
++        ensure!(self.standalone.is_empty(), "unexpected diagnostic proof");
++        schedule.check(
++            &self.headers,
++            self.automatic,
++            self.runs.iter().map(|r| r.steps),
++            &self.joint,
++        )
++    }
++
 +    pub fn circuit_sizes(&self) -> wasmtime::Result<Vec<WasmSize>> {
 +        if let Some(shape) = self.automatic {
 +            shape.checked_geometry(self.headers.len(), self.runs.iter().map(|run| run.steps))?;
@@ -3928,12 +4057,20 @@ index 0000000..528ba50
 +        })
 +    }
 +
++    /// Verify against the ledger's schedule for this statement, rejecting any other layout.
 +    pub fn verify(
 +        &mut self,
++        schedule: &PglSchedule,
 +        proof: &PglProof,
 +        expected: &PreparedVerification,
 +        statement: &TransactionStatement,
 +    ) -> wasmtime::Result<VerifyTimings> {
++        schedule.check(
++            &proof.headers,
++            proof.automatic,
++            proof.proof.runs.iter().map(|r| r.steps),
++            &proof.proof.joint,
++        )?;
 +        let sizes = proof.circuit_sizes()?;
 +        let batch = sizes
 +            .iter()
@@ -4314,10 +4451,10 @@ index 0000000..528ba50
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/automatic.rs b/starstream-proving-runtime/src/prove/pgl/automatic.rs
 new file mode 100644
-index 0000000..0a21f99
+index 0000000..d153857
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/automatic.rs
-@@ -0,0 +1,342 @@
+@@ -0,0 +1,352 @@
 +use super::*;
 +use neo_wasm::nebula::WasmLimits;
 +use std::num::NonZeroUsize;
@@ -4445,6 +4582,16 @@ index 0000000..0a21f99
 +}
 +
 +impl Shape {
++    pub(super) fn registered(widths: [u8; 11], rows: u16, steps: u8) -> wasmtime::Result<Self> {
++        let shape = Self {
++            widths,
++            rows,
++            steps,
++        };
++        shape.geometry()?;
++        Ok(shape)
++    }
++
 +    // DR-039 registers one 181-row step per WASM invocation.
 +    pub const CHANGE: Self = Self {
 +        widths: [7, 5, 6, 3, 5, 4, 3, 1, 1, 0, 0],

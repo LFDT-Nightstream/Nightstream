@@ -3619,6 +3619,15 @@ Rust's `Ccs::words` does. `ccs.bin` and `fprime_v1.json` did not change, and no 
 
 The direct prover declassifies the evaluations of the scaled quotient at `batched_sumcheck`. The prior public claim and the transmitted tail recover its constant term. Multiplication by the public equality polynomial is injective over the field, including when its slope vanishes. The quotient evaluations therefore reveal the same round polynomial that the verifier absorbs. [DR-034](../paper/decisions/DR-034-direct-fresh-compression.md)
 
+**Live create registration.** The ledger supplies one trusted schedule per
+transaction. The adapter checks the ordered coroutine and source profiles,
+automatic shape, lane counts and joint header before preparing the programs.
+[ExecJointLive.v1LiveRegistration](../formal/tests/Exec/ExecJointLive.lean)
+gives one admissible schedule and kind for fixed registered descriptors and
+counts. Selecting the registration and mapping the Rust fields to those
+descriptors remain ledger and adapter obligations. The theorem leaves the
+bytes of a valid proof unconstrained beyond its kind.
+
 **Automatic WASM sizing.** The live adapter builds one joint WASM circuit for
 all coroutines in the transaction. It sizes the circuit from their preloads and
 active accesses. The verifier checks the dimensions against the trusted limits
@@ -3740,6 +3749,11 @@ into its next step. `JointTransition::History` commits to the transaction ID
 and both application and memory boundaries when the whole invocation fits
 one step. Selection happens when compiling the joint block. Both use the
 same application constraints, permutation, lane prover and compression key.
+
+[ExecChange.v1ChangeGeometry](../formal/tests/Exec/ExecChange.lean) specializes
+the batch capacity and divisibility checks to one invocation. The adapter
+requires a batch of one and positive capacity before setup, on both WASM
+and interleaving runs.
 
 The [change adapter](pgl-starstream/src/live/change.rs) separates prover
 captures from verification. The prover emits one step count, terminal state

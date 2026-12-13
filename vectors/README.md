@@ -1731,22 +1731,26 @@ the following public data.
 | `histories.json` | Lean's twelve history updates and four opening-session words |
 
 Lane order is coordinator, loaded Coin, payment Coin, interleaving. The
-Python checker hashes the full CBOR of each parent, checks the base32
-multihash and index in the next input, checks the storage and module
-snapshots, and authenticates the Coin program. Python and Lean independently
-recompute the terminal roots from the layouts and public openings. Lean
-checks the decoded ledger handoffs and all twelve history updates using
-the recorded start roots. It re-encodes the joint proof and
+[Python checker](change_check.py) and [Lean replay](../formal/scripts/change_histories.lean)
+each read the four raw transactions and the Coin program. They hash each
+parent, resolve the outpoint, check the encoded storage and module snapshots,
+and recompute terminal roots from the layouts and public openings. The Lean
+decoder accepts the specific Coin fixture format. Given successful replay,
+distinct IDs, issuance of 100 and payments of 10,
+[ExecChange.v1CoinPayments](../formal/tests/Exec/ExecChange.lean) proves
+distinct spent outpoints and remaining balances of 90, 80 and 70.
+Lean checks all twelve history updates using the recorded start roots. It re-encodes the joint proof and
 replays the transcript with the registered parameters and pinned key.
-The [Python checker](change_check.py) pins the four little-endian words following the domain
-label in `compress/verifier.rs::draws` for this proof. Rust checks the
+Both checker modes pin the complete proof against the manifest and compare
+the replay with the four Rust session words. Only `--emit` writes the replay. Rust checks the
 terminal equations and Akita opening. See the [trust boundary](../TRUST.md#starstream-change-dr-039).
 
 From the repository root, regenerate and check the Lean vector with
 
 ```sh
-(cd formal && lake build --wfail +tests.Exec.ExecChange +ProtogaLattice.Implementation.Compression.Transcript.Replay +ProtogaLattice.Implementation.Compression.Akita.Setup.Key30Bytes)
+(cd formal && lake build --wfail +tests.Exec.ExecChange +VCVio.Algorithms.Sha2 +ProtogaLattice.Implementation.Compression.Transcript.Replay +ProtogaLattice.Implementation.Compression.Akita.Setup.Key30Bytes)
 python3 -B vectors/change_check.py --emit
 python3 -B vectors/change_check.py
+python3 -B vectors/test_change_check.py
 python3 -B vectors/manifest.py
 ```

@@ -1659,10 +1659,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..d948fe6
+index 0000000..1856d83
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,793 @@
+@@ -0,0 +1,864 @@
 +use super::*;
 +
 +use std::collections::BTreeMap;
@@ -2278,6 +2278,77 @@ index 0000000..d948fe6
 +    Ok(PglPackages {
 +        fprime: package("PGL_LIVE_FPRIME")?,
 +    })
++}
++
++#[tokio::test]
++#[ignore = "prove and verify a create beyond the Small ROM with each Large-capable profile"]
++async fn large_rom_create() -> anyhow::Result<()> {
++    let mut source = String::from(
++        r#"
++        abi Amount { fn amount() -> u64; }
++        utxo StoredAmount {
++            storage {
++                let mut balance: u64;
++                let mut owner: u64;
++            }
++            main fn new(pub value: u64, pub recipient: u64) {
++                balance = value;
++                owner = recipient;
++                yield(Amount);
++            }
++            impl Amount {
++                fn amount() -> u64 { return balance; }
++            }
++        }
++        fn deep0(a: u64) -> u64 { return a + 1; }
++    "#,
++    );
++    for i in 0..10 {
++        source.push_str(&format!(
++            "script fn extra{i}() {{
++                let instance = StoredAmount::new({}, 7);
++                let c: u64 = instance.amount();
++            }}",
++            i + 1
++        ));
++    }
++    source.push_str("script fn create() { let mut i: u64 = 0; while (i < 0) { i = i + 1; }");
++    source.push_str(&"i = i + 1;\n".repeat(120));
++    source.push_str("let instance = StoredAmount::new(100, 42); }");
++    let fixture = CreateFixture::from_wasm(common::compile_contract(&source)?).await?;
++    for profile in [
++        WasmProfile::Smallest,
++        WasmProfile::Large,
++        WasmProfile::Automatic,
++    ] {
++        let mut prover = PglTransactionProver::new(live_packages()?)?;
++        prover.set_wasm_profile(profile);
++        let (store, call, mut tx) = fixture.capture().await?;
++        let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
++        assert_eq!(proof.circuit_sizes()?[0], WasmSize::Large);
++        if profile == WasmProfile::Automatic {
++            let geometry = proof.automatic_geometry().unwrap();
++            assert_eq!((geometry.r, geometry.b_ops, geometry.s_max), (14, 4096, 4));
++        }
++        attach_pgl_proof(
++            &mut tx,
++            Sha256::digest(&fixture.wasm).into(),
++            "create",
++            &call.execution.transaction.statement,
++            &proof,
++        )?;
++        drop(prover);
++        let mut verifier = PglTransactionProver::new(live_packages()?)?;
++        verify_pgl_transaction_proof(
++            &mut verifier,
++            &tx,
++            &fixture.client(),
++            &fixture.engine,
++            &fixture.wizer,
++        )
++        .await?;
++    }
++    Ok(())
 +}
 +
 +#[tokio::test]

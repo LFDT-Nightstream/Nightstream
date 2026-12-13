@@ -1,3 +1,4 @@
+import ProtogaLattice.Claims.Compression.AkitaHistory
 import ProtogaLattice.Claims.Compression.AkitaSmall
 import ProtogaLattice.Claims.Compression.History.Affine
 import ProtogaLattice.Claims.Compression.History.Curve

@@ -1,3 +1,4 @@
+import W24HistoryKernel
 import W24HistoryComposition
 import W24HistoryProbability
 import W24HistoryUnion
@@ -65,7 +66,7 @@ def SoundAt (setup : SetupVector) : Prop :=
     (cfg : Policy Id) (a : Producer Id Seed) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees),
     let r := cfg.config.registry
     let p := reduction cfg a
-    (∀ i j, matrixSuccess r (p i) (budget stream) fees setup j ≤ 1 / 2 ^ 23) →
+    (∀ i j, Starstream.AtSetup.kernelSuccess r (p i) (budget stream) fees setup j ≤ 1 / 2 ^ 23) →
     (∀ i, game r (p i) (budget stream) setup (Starstream.HasHit r) ≤ 1 / 2 ^ 19) →
     Global.game cfg.registry p stream setup (Global.StateWin cfg.registry) ≤ 1 / 2 ^ 13 →
     Global.game cfg.registry p stream setup (Global.ChainWin cfg.registry) ≤ 1 / 2 ^ 13 →
@@ -79,7 +80,10 @@ def SoundAt (setup : SetupVector) : Prop :=
 
 theorem work_factor {setup : SetupVector} (pin : Factored.Small.Sealed.Pinned setup) : SoundAt setup := by
   intro Id Seed _ _ _ cfg a stream fees r p msis lane state chain round
-  refine ⟨ten_bit cfg a setup stream fees pin msis lane state chain round, ?_, ?_, ?_⟩
+  refine ⟨ten_bit cfg a setup stream fees pin ?_ lane state chain round, ?_, ?_, ?_⟩
+  · intro i j
+    rw [Starstream.AtSetup.matrix_eq_kernel]
+    exact msis i j
   · exact fun i coins => (Starstream.reporter_cost r (p i) (budget stream) setup coins).trans
       (Starstream.HistoryLoss.budget_time stream).le
   · exact fun i => Starstream.HistoryLoss.solver_cost stream r (p i) fees

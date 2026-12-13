@@ -1374,6 +1374,7 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.PrimitiveSecurity.state_hash_zero
 #audit_axioms ProtogaLattice.Claims.Retry.capped_success
 #audit_axioms ProtogaLattice.Claims.Retry.expected_queries
+#audit_axioms ProtogaLattice.Claims.AkitaHistory.history_ten
 #audit_axioms ProtogaLattice.Claims.AkitaSmall.linked_packet_ten
 #audit_axioms ProtogaLattice.Claims.AkitaSmall.short_ten
 #audit_axioms ProtogaLattice.Claims.AkitaSmall.envelope_ten

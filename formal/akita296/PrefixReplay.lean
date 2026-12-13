@@ -1,5 +1,5 @@
 import PglEvaluation
-import ProtogaLattice.Proofs.Compression.Fresh.Direct.Rows
+import W24Rows
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Compose
 
 /-! The PGL direct-fresh verifier as a public transcript check. The table occurs only in the
@@ -26,7 +26,7 @@ def game {α : Type} : PG α → NG α
   | @ProtogaLattice.Compression.Game.draw _ C fc hc bad next => @NightstreamFPrime.Spec.Compression.Game.draw _ C fc hc bad fun c => game (next c)
 
 
-noncomputable abbrev prefixGame (r : Registered) (W : Table) :=
+noncomputable abbrev prefixGame (r : ApplicationRows) (W : Table) :=
   jointGame r.batches small512.group (weights r.frame r.profile small512)
     (fun i => algebraMap (ZMod Memory.fieldModulus) E (W i)) r.profile.wVars
 
@@ -145,7 +145,7 @@ private theorem scalar_align {k e : ℕ} (w : ℕ) (W : ℕ → E) (G : Fin k �
   · exact fun _ => id
 
 open Classical in
-noncomputable def publicGame (r : Registered) (place : List E) (value : E) : PG Bool :=
+noncomputable def publicGame (r : ApplicationRows) (place : List E) (value : E) : PG Bool :=
   let B := r.batches
   let A := weights r.frame r.profile small512
   (collect 2 (freshPart B A 0 r.profile.wVars)).bind fun
@@ -156,7 +156,7 @@ noncomputable def publicGame (r : Registered) (place : List E) (value : E) : PG 
           .pure final.isSome
       else .pure false
 
-private theorem public_align (r : Registered) (W : Table) (place : List E) (value : E)
+private theorem public_align (r : ApplicationRows) (W : Table) (place : List E) (value : E)
     (opened : mle place (fun i => algebraMap (ZMod Memory.fieldModulus) E (W i)) = value) :
     Align (fun a b : Bool => a = true → b = true)
       (game (publicGame r place value)) (game (prefixGame r W)) := by
@@ -186,7 +186,7 @@ def prefixMoves (p : Prefix Wire (Option Coord → Slot) total) :=
 
 /-- Replay the two batched fresh sum-checks and the scalar main sum-check using only the
 registered circuit and the claimed W24 opening point and value. -/
-def PublicRun (read : Reader Wire) (registered : Wire → Registered)
+def PublicRun (read : Reader Wire) (registered : Wire → ApplicationRows)
     (value : Wire → Fin 1 → E) (place : Wire → Fin 1 → List E)
     (p : Prefix Wire (Option Coord → Slot) total) : Prop :=
   position read (game (publicGame (registered (p.wire 0)) (place (p.wire 75) 0) (value (p.wire 75) 0)))
@@ -197,7 +197,7 @@ private theorem Align.of_true {g : NG Bool} (h : Align (fun a b : Bool => a = tr
   cases h with
   | done ok => rw [ok rfl]
 
-theorem position_of_public {read : Reader Wire} {registered : Wire → Registered}
+theorem position_of_public {read : Reader Wire} {registered : Wire → ApplicationRows}
     {key : (g : Fin 1) → Key (root.shape g)} {commit : Wire → (g : Fin 1) → (root.shape g).Payload}
     {value : Wire → Fin 1 → E} {place : Wire → Fin 1 → List E}
     {p : Prefix Wire (Option Coord → Slot) total} {o : Option root.Weak}

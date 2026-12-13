@@ -167,7 +167,7 @@ private theorem collect_run {k : ℕ} {α : Fin k → Type} (f : (c : Fin k) →
     change some (Fin.cons (out 0) (fun c => out c.succ)) = some out
     exact congrArg some (Fin.cons_self_tail out)
 
-structure Data (r : Registered) where
+structure Data (r : ApplicationRows) where
   fresh : (g : Fin 2) → BatchTrace (r.batches g).n (r.batches g).d
   named : Fin 3 → Fin 5 → E
   ω : E
@@ -177,7 +177,7 @@ structure Data (r : Registered) where
 
 namespace Data
 
-variable {r : Registered} (t : Data r)
+variable {r : ApplicationRows} (t : Data r)
 
 noncomputable def path : List Move :=
   (List.ofFn (fun g => (t.fresh g).path)).flatten ++
@@ -231,7 +231,7 @@ open NightstreamFPrime.Spec.Checkpoint NightstreamFPrime.Spec.Compression.Akita
 their recorded positions. The arithmetic checks then imply the public prefix required by the
 W24 extractor. -/
 theorem publicRun_of_checked {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
-    {read : Reader Wire} {registered : Wire → Registered}
+    {read : Reader Wire} {registered : Wire → ApplicationRows}
     {value : Wire → Fin 1 → E} {place : Wire → Fin 1 → List E}
     {p : Prefix Wire (Option Coord → Replay.CodeSlot E) total} (t : Data (registered (p.wire 0)))
     (ok : t.Checked (value (p.wire 75) 0)) (placed : place (p.wire 75) 0 = t.point)
@@ -243,7 +243,7 @@ theorem publicRun_of_checked {Wire Coord : Type} [Fintype Coord] [DecidableEq Co
   exact position_of_runs (t.runs ok) decoded
 
 def PresentedPrefix {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
-    (read : Reader Wire) (registered : Wire → Registered)
+    (read : Reader Wire) (registered : Wire → ApplicationRows)
     (value : Wire → Fin 1 → E) (place : Wire → Fin 1 → List E)
     (p : Prefix Wire (Option Coord → Replay.CodeSlot E) total) : Prop :=
   ∃ t : Data (registered (p.wire 0)), t.Checked (value (p.wire 75) 0) ∧
@@ -251,7 +251,7 @@ def PresentedPrefix {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {tot
       (game (publicGame (registered (p.wire 0)) t.point (value (p.wire 75) 0)))
 
 theorem PresentedPrefix.publicRun {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
-    {read : Reader Wire} {registered : Wire → Registered}
+    {read : Reader Wire} {registered : Wire → ApplicationRows}
     {value : Wire → Fin 1 → E} {place : Wire → Fin 1 → List E}
     {p : Prefix Wire (Option Coord → Replay.CodeSlot E) total}
     (presented : PresentedPrefix read registered value place p) : PublicRun read registered value place p :=

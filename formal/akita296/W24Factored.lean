@@ -17,7 +17,7 @@ local notation "E" => Fq2 Memory.fieldModulus 2
 noncomputable section
 
 variable {raw : ByteArray} {widths : Widths} {tails : Tails}
-    (a : Argument raw widths tails) (r : Registered) (draws : Draws)
+    (a : Argument raw widths tails) (r : Early.ApplicationRows) (draws : Draws)
 
 def batch (g : Fin 2) :=
   scan (fun i => freshRow (draws.alpha g i) (draws.fresh g i) (a.fresh g i)) 0

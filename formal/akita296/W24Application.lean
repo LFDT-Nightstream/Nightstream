@@ -52,7 +52,7 @@ abbrev Producer (Id : Type) := W24.Prover (Message Id) Coord 568
 variable {Id : Type} (registry : Id → Statement) (s : W24.SetupVector)
 
 def statement (p : Transcript Id) : Statement := registry (p.wire 0).data.1.1
-def registered (w : Message Id) : Registered := (registry w.data.1.1).registered
+def registered (w : Message Id) : Early.ApplicationRows := Early.full (registry w.data.1.1).registered
 def commitment (w : Message Id) : Payload := w.data.1.2
 def opening (w : Message Id) := w.data.2
 def value (w : Message Id) (_ : Fin 1) := (opening w).row₀.value
@@ -93,7 +93,7 @@ theorem originalHeader (p : Transcript Id) (c : Fin 3) :
     let h := ((experiment registry s).registered (p.wire 0)).header c
     h.z0 = (st.claims.claim c).z0 ∧ h.zn = (st.claims.claim c).zn ∧
     ∀ i, h.state (Fin.castAdd _ i) = st.inputs c i :=
-  ⟨rfl, rfl, (statement registry p).claims.inputWords _ c⟩
+  ⟨rfl, rfl, fun i => (statement registry p).claims.inputWords (statement registry p).inputs c i⟩
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.prefixAccepted
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.rejects_changed_commitment

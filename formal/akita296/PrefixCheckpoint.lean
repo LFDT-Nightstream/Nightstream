@@ -100,23 +100,32 @@ private theorem main_fits {K Reply : Type} [Field K] [Fintype K] [DecidableEq K]
   refine ⟨by omega, scalar, fun _ => ⟨by omega, scalar, fun _ => ?_⟩⟩
   exact fits_bind (k := 0) (sumcheck_fits scalar ..) fun result => by cases result <;> trivial
 
-private theorem beforeBind {α β : Type} {g : PG α} {f : α → PG β} {ε : ℝ}
-    (h : (g.bind f).DensityLe ε) : g.DensityLe ε := by
-  induction g with
-  | pure => trivial
-  | recv _ _ ih => exact fun m => ih m (h m)
-  | draw _ _ _ ih => exact ⟨h.1, fun c => ih c (h.2 c)⟩
+private theorem directDensity (r : ApplicationRows) (W : Table) :
+    (prefixGame r W).DensityLe (32 / (Fintype.card E : ℝ)) := by
+  have denom : (0 : ℝ) < Fintype.card E := by exact_mod_cast Fintype.card_pos
+  apply jointGame_densityLe _ _ _ _ r.degrees
+  · intro; change 1 ≤ 8; decide
+  · intro g
+    apply div_le_div_of_nonneg_right _ denom.le
+    fin_cases g <;> norm_num [ApplicationRows.batches, batch, small512]
+  · exact div_le_div_of_nonneg_right (by norm_num) denom.le
 
-private theorem directDensity (r : Registered) (W : Table) :
-    (prefixGame r W).DensityLe (32 / (Fintype.card E : ℝ)) :=
-  beforeBind (r.density W)
+def CheckedRows (r : ApplicationRows) (W : Table) : Prop :=
+  Cleared r.batches (weights r.frame r.profile small512)
+    (fun i => algebraMap (ZMod Memory.fieldModulus) E (W i)) r.profile.wVars
 
 def ClearedRows (r : Registered) (W : Table) : Prop :=
   Cleared r.batches (weights r.frame r.profile small512)
     (fun i => algebraMap (ZMod Memory.fieldModulus) E (W i)) r.profile.wVars
 
-private theorem directAvoids (r : Registered) (W : Table) :
-    (game (prefixGame r W)).Avoids fun ok => ok = true → ClearedRows r W :=
+theorem checkedFull (r : Registered) (W : Table) (h : CheckedRows (full r) W) :
+    ClearedRows r W := by
+  dsimp only [CheckedRows, full, ApplicationRows.batches] at h
+  unfold ClearedRows Registered.batches
+  exact h
+
+private theorem directAvoids (r : ApplicationRows) (W : Table) :
+    (game (prefixGame r W)).Avoids fun ok => ok = true → CheckedRows r W :=
   avoids (jointGame_avoids r.batches small512.group (weights r.frame r.profile small512)
     _ r.degrees small512.routes)
 
@@ -172,7 +181,7 @@ local notation "Slot" => Replay.CodeSlot E
 local notation "Reply" => Coord → Slot
 local notation "ε" => 32 / (Fintype.card E : ℝ)
 
-private theorem fits75 (r : Registered) (W : Table) (enough : 22 ≤ Fintype.card Coord) :
+private theorem fits75 (r : ApplicationRows) (W : Table) (enough : 22 ≤ Fintype.card Coord) :
     Fits Reply (prefixGame r W) 75 := by
   have scalar := exists_fair_field (Coord := Coord) («Slot» := Slot) («E» := E)
   have vector (n) (le : n ≤ 22) := exists_fair_fields (Coord := Coord) («Slot» := Slot) («E» := E) (le.trans enough)
@@ -187,13 +196,13 @@ private theorem fits75 (r : Registered) (W : Table) (enough : 22 ≤ Fintype.car
     dsimp only
     split
     · change Fits _ _ (24 + 2 + 0)
-      rw [← r.layout.1]
+      rw [← r.width]
       exact fits_bind (k := 0) (main_fits scalar ..) fun _ => trivial
     · trivial
 
 variable {total : ℕ}
 
-noncomputable def segment (read : Reader Wire) (registered : Wire → Registered) :
+noncomputable def segment (read : Reader Wire) (registered : Wire → ApplicationRows) :
     Segment Wire Coord Slot Bool Table total where
   start := 0
   costs := List.replicate 75 ε
@@ -201,9 +210,9 @@ noncomputable def segment (read : Reader Wire) (registered : Wire → Registered
   read := read
   check point W := game (prefixGame (registered (point.wire 0)) W)
   passes _ _ ok := ok = true
-  test point W := ClearedRows (registered (point.wire 0)) W
+  test point W := CheckedRows (registered (point.wire 0)) W
 
-private theorem valid (read : Reader Wire) (registered : Wire → Registered)
+private theorem valid (read : Reader Wire) (registered : Wire → ApplicationRows)
     (enough : 22 ≤ Fintype.card Coord) : (segment (Coord := Coord) (total := total) read registered).Valid where
   sound point W failed := (directAvoids _ _).mono fun _ good passed => failed (good passed)
   staged point W := staged (fits75 _ _ enough) (directDensity _ _)
@@ -211,7 +220,7 @@ private theorem valid (read : Reader Wire) (registered : Wire → Registered)
   draws := List.cons_ne_nil _ _
   aligned := rfl
 
-variable {Inner BreakT CandT KeyT : Type} (read : Reader Wire) (registered : Wire → Registered)
+variable {Inner BreakT CandT KeyT : Type} (read : Reader Wire) (registered : Wire → ApplicationRows)
   {accept : (Prefix Wire (Option Coord → Slot) total) → Prop}
   {later : Structure (Address Wire total) (Prefix Wire (Option Coord → Slot) total) (Option Coord) Slot (ℕ → Wire)
     Inner BreakT CandT KeyT (Option root.Weak)}
@@ -225,12 +234,12 @@ local notation "Open" => (OpensAt 75 commit value place key (fun _ => 31))
 local notation "Bound" => (fun point : Prefix Wire (Option Coord → Slot) total => Decommits key (fun _ => 31) (fun _ => True)
     (initialCommit (Prefix.wire point 0)))
 
-def RegisteredWitness (registered : Wire → Registered)
+def RegisteredWitness (registered : Wire → ApplicationRows)
     (key : (g : Fin 1) → Key (root.shape g))
     (initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload)
     (point : Prefix Wire (Option Coord → Slot) total) (o : Option root.Weak) : Prop :=
   Decommits key (fun _ => 31) (fun _ => True) (initialCommit (point.wire 0)) o ∧
-    ClearedRows (registered (point.wire 0)) (source o)
+    CheckedRows (registered (point.wire 0)) (source o)
 
 variable (embed : root.LevelBreak key openKey
   (fun g => 2 * (2 * 31) * (root.fold g).sourceBound (root.shape g)) → BreakT)
@@ -259,11 +268,11 @@ theorem suffix (enough : 22 ≤ Fintype.card Coord) (fits : 75 ≤ total)
   have joined := Segment.suffix_before G (valid read registered enough) suffixW fits source
     (fun x y => embed (Batch.collide key openKey _ x y)) (RegisteredWitness registered key initialCommit)
     (fun point o pair => by
-      change Bound (point.take 0) o ∧ ClearedRows (registered ((point.take 0).wire 0)) (source o)
+      change Bound (point.take 0) o ∧ CheckedRows (registered ((point.take 0).wire 0)) (source o)
       simpa only [RegisteredWitness, Prefix.wire_take le_rfl] using pair)
     (fun point o accepted opened good => by
       refine ⟨early point o accepted opened, ?_⟩
-      change ClearedRows (registered ((point.take 0).wire 0)) (source o) at good
+      change CheckedRows (registered ((point.take 0).wire 0)) (source o) at good
       simpa only [Prefix.wire_take le_rfl] using good)
     (fun point o accepted opened => by
       refine ⟨⟨true, ?_, rfl⟩, Compose.worked_none (by rfl) point⟩

@@ -130,7 +130,7 @@ def encode (a : Argument raw widths degrees) : ByteArray :=
   ⟨([80, 71, 76, 16, 1] ++ inputs ++ batches ++ names ++ withLength a.commitment ++ wordBytes 8 24 ++
     main ++ bytesOfField a.value ++ withLength a.opening).toArray⟩
 
-noncomputable def transcript (a : Argument raw widths degrees) (r : Registered) (draws : Draws) : Data r where
+noncomputable def transcript (a : Argument raw widths degrees) (r : Early.ApplicationRows) (draws : Draws) : Data r where
   fresh g :=
     { α := draws.alpha g
       γ := draws.gamma g
@@ -145,7 +145,7 @@ noncomputable def transcript (a : Argument raw widths degrees) (r : Registered) 
   ω := draws.omega
   μ := draws.mu
   main := List.ofFn fun i : Fin 24 => (a.main i, draws.main i)
-  mainLength := List.length_ofFn.trans r.layout.1.symm
+  mainLength := List.length_ofFn.trans r.width.symm
 
 def statement (a : Argument raw widths degrees) (draws : Draws) : Replay.Statement :=
   openingGroup a.commitment (List.ofFn draws.main) a.value
@@ -154,7 +154,7 @@ theorem statementShaped (a : Argument raw widths degrees) (draws : Draws) : (a.s
   ⟨rfl, by simp [statement, openingGroup]; decide, a.canonical.1, a.canonical.2.1,
     fun j below => a.canonical.2.2 ⟨j, below⟩⟩
 
-theorem scalarPoint (a : Argument raw widths degrees) (r : Registered) (draws : Draws) :
+theorem scalarPoint (a : Argument raw widths degrees) (r : Early.ApplicationRows) (draws : Draws) :
     (a.transcript r draws).point = List.ofFn draws.main := by
   simp [transcript, Data.point]
 
@@ -169,7 +169,7 @@ theorem runHeader (claims : WholeRunClaims)
 open NightstreamFPrime.Spec.Checkpoint NightstreamFPrime.Spec.Compression.Akita.Extract
 
 theorem presented {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
-    (a : Argument raw widths degrees) (draws : Draws) {read : Reader Wire} {registered : Wire → Registered}
+    (a : Argument raw widths degrees) (draws : Draws) {read : Reader Wire} {registered : Wire → Early.ApplicationRows}
     {value : Wire → Fin 1 → E} {place : Wire → Fin 1 → List E}
     {p : Prefix Wire (Option Coord → Replay.CodeSlot E) total}
     (ok : (a.transcript (registered (p.wire 0)) draws).Checked a.value)

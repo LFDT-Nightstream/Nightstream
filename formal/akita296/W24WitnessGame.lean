@@ -69,7 +69,7 @@ theorem namedFits : Send E (Fin 3 → Fin 5 → E) 0 := by
 
 open ProtogaLattice.Math
 
-theorem weightAtZero (r : Registered) (c : Fin 3) (e : Fin 5) (row : ℕ) :
+theorem weightAtZero (r : Early.ApplicationRows) (c : Fin 3) (e : Fin 5) (row : ℕ) :
     weights r.frame r.profile small512 c e row 0 = 0 := by
   classical
   unfold weights
@@ -81,7 +81,7 @@ theorem weightAtZero (r : Registered) (c : Fin 3) (e : Fin 5) (row : ℕ) :
   change 0 = r.profile.chunkOffset c * 2 ^ r.profile.chunkVars + (binEquiv _ col).val at addr
   exact nonzero ((binEquiv_eq_zero_iff _ col).mp (Nat.eq_zero_of_add_eq_zero_left addr.symm))
 
-theorem combinedZero (r : Registered) (out : BatchResults r.batches) :
+theorem combinedZero (r : Early.ApplicationRows) (out : BatchResults r.batches) :
     combinedG (scalarWeights r.batches small512.group (weights r.frame r.profile small512) out)
       0 0 0 = 0 := by
   have empty (c : Fin 3) (e : Fin 5) :
@@ -127,7 +127,7 @@ theorem walkCollect {A : Fin 2 → Type} (f : ∀ g, PG (Option (A g))) (out : �
     rw [Fin.cons_self_tail]
     exact .done _ _
 
-theorem walkPublicValue (r : Registered) (v : E) :
+theorem walkPublicValue (r : Early.ApplicationRows) (v : E) :
     Walk (Early.publicGame r (List.replicate 24 0) v) 75 0 0 true := by
   let out : BatchResults r.batches := fun g => zeroResult (r.batches g).n
   have zero : ∀ g, (out g).2.2.2.2 = IVC.DirectFresh.terminal (r.batches g) (out g) 0 :=
@@ -138,11 +138,11 @@ theorem walkPublicValue (r : Registered) (v : E) :
   · exact walkBatch 22 8 _ (by decide) (by decide) _ _ _
   · exact walkBatch 21 8 _ (by decide) (by decide) _ _ _
   · refine .recv (0 : Fin 3 → Fin 5 → E) (by decide) namedFits ?_
-    rw [ite_eq_left zero, r.layout.1]
+    rw [ite_eq_left zero, r.width]
     exact Walk.bind (m := 0) (walkScalar 24 _ v (combinedZero r out)) (.done _ _)
 
 
-theorem walkPublic (r : Registered) :
+theorem walkPublic (r : Early.ApplicationRows) :
     Walk (Early.publicGame r (List.replicate 24 0) 0) 75 0 0 true :=
   walkPublicValue r 0
 

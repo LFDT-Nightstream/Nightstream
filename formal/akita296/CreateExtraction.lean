@@ -26,7 +26,7 @@ variable {Wire Coord Inner BreakT CandT KeyT : Type} {total : ℕ}
 
 structure CertifiedCreate
     (accept : Prefix Wire (Option Coord → Slot) total → Prop)
-    (registered : Wire → Registered) (key : (g : Fin 1) → Key (root.shape g))
+    (registered : Wire → Early.ApplicationRows) (key : (g : Fin 1) → Key (root.shape g))
     (initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload) (error : ℝ) where
   checkpoint : Structure (Address Wire total) (Prefix Wire (Option Coord → Slot) total)
     (Option Coord) Slot (ℕ → Wire) Inner BreakT CandT KeyT (Option root.Weak)
@@ -39,7 +39,7 @@ attribute [local instance low] Classical.propDecidable
 tower binding break. The accepted-miss bound includes both the direct verifier and the Akita
 opening, plus 268 bounded retry loops. -/
 theorem CertifiedCreate.extraction [Finite Wire]
-    {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Registered}
+    {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Early.ApplicationRows}
     {key : (g : Fin 1) → Key (root.shape g)} {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload}
     {error : ℝ} (row : CertifiedCreate (Inner := Inner) (BreakT := BreakT) (CandT := CandT) (KeyT := KeyT)
       accept registered key initialCommit error)
@@ -64,7 +64,7 @@ theorem CertifiedCreate.extraction [Finite Wire]
     exact bound
 
 theorem CertifiedCreate.indexedMiss [Finite Wire]
-    {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Registered}
+    {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Early.ApplicationRows}
     {key : (g : Fin 1) → Key (root.shape g)} {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload}
     {error : ℝ} (row : CertifiedCreate (Inner := Inner) (BreakT := BreakT) (CandT := CandT) (KeyT := KeyT)
       accept registered key initialCommit error)
@@ -91,7 +91,7 @@ noncomputable def createExtractor {Wire Coord : Type} [Fintype Coord] [Decidable
       commit₃ commit₄ commit₅ stateOf}
     (slots : 24 ≤ Fintype.card Coord) injective injective₁ injective₂ injective₃ injective₄
     injective₅ pinned next inside injectiveL terminalDecoder linked
-    (registered : Wire → Registered) initialCommit (fits : 75 ≤ total) bound
+    (registered : Wire → Early.ApplicationRows) initialCommit (fits : 75 ≤ total) bound
     (prefixRun : ∀ p, accept p → Early.PublicRun read registered value place p) =>
   let after := tower_suffix («E» := E) (start := 75) (read := read) (accept := accept) (β := β)
     (key := key) (openKey := openKey) (claim := claim) (block := block) (flat := flat) (scan := scan)

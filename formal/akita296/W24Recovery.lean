@@ -78,7 +78,7 @@ theorem recovered_original (coins : Coins Id budget)
       exact valid.1
     · unfold statement
       rw [first_original]
-      exact valid.2
+      exact Early.checkedFull _ _ valid.2
 
 theorem freshOfRecovery {p : Transcript Id} {ω : root.Weak}
     (opened : Opens registry s p ω) (c : Fin 3) :

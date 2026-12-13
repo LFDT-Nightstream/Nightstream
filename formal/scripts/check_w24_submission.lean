@@ -1,5 +1,5 @@
 import W24CreateTargets
-import W24Plan
+import W24RegisteredSchedule
 import W24MediumMatrixRows
 
 set_option autoImplicit false
@@ -67,16 +67,6 @@ private def ledger (f : Fixture) (linked : Bool := false) : Wire.Ledger where
 
 private def reject (l : Wire.Ledger) (bytes : ByteArray) (label : String) : IO Unit := do
   if (Wire.select l bytes).isSome then throw (IO.userError s!"selected {label}")
-
-private def registeredSchedule : IO Factored.Small.Ideal.Schedule := do
-  let dir := "akita296/native/forks/input/"
-  let plan ← IO.ofExcept (parsePlan (← IO.FS.readFile (dir ++ "plan.tsv")))
-  let profile := NightstreamFPrime.Spec.Compression.Akita.Replay.Profile.ofShape (root.shape 0) (root.fold 0)
-  return { plan
-           descriptor := ← IO.FS.readBinFile (dir ++ "descriptor.bin")
-           root := #[⟨profile.vars, profile.bytes, payloadCoefficients (root.shape 0)⟩]
-           zMax := 24576
-           rice := 8 }
 
 private def cborRoot (words : Root) : ByteArray :=
   (List.ofFn words).foldl (fun out word =>
@@ -216,7 +206,7 @@ private def small (args : List String) : IO Unit := do
   | [] => pure ()
   | _ => throw (IO.userError "usage: check_w24_submission.lean [--points DIR]")
   checkMatrices o replacement
-  let schedule ← registeredSchedule
+  let schedule := registeredSchedule
   match replacement.replay schedule with
   | .verdict .accept => throw (IO.userError "accepted rebound roots")
   | .verdict v => IO.println s!"Rebound roots rejected at {repr v}"
@@ -274,7 +264,7 @@ private def linked (dir : Option System.FilePath) : IO Unit := do
       IO.FS.writeFile (path / s!"{name}.json") (coordinates d.fresh d.main).compress
     else
       linkedMatrices name v d
-      let verdict := v.replay (← registeredSchedule)
+      let verdict := v.replay registeredSchedule
       match verdict with
       | .verdict .accept => if name != "create" then throw (IO.userError s!"accepted changed {name}")
       | .verdict other => if name == "create" then throw (IO.userError s!"linked opening rejected {repr other}")

@@ -8,6 +8,7 @@ treats these observations as inputs. The checker derives the chunk layout for ea
 import argparse
 import hashlib
 import json
+import re
 import struct
 from itertools import accumulate
 from pathlib import Path
@@ -30,6 +31,37 @@ def check(label, actual, expected):
         raise ValueError(f"{label} is {actual!r}, expected {expected!r}")
 
 
+def create_columns():
+    path = ROOT / "formal/akita296/W24CreateColumns.lean"
+    source = path.read_text()
+    column = r'"COL_[A-Z0-9_]+(?:\[[0-9]+\])?"'
+    literal = rf'(\[\s*{column}(?:\s*,\s*{column})*\s*\])'
+    match = re.match(
+        r"import W24CreateTypes\s+set_option autoImplicit false\s+"
+        r"namespace ProtogaLattice\.Akita\.Fresh24\.Transaction\s+open Exec\.Memory \(F\)\s+"
+        rf"^def wasmColumns : List String :=\s*{literal}\s+"
+        rf"^def interleavingColumns : List String :=\s*{literal}\s+"
+        r"^theorem ", source, re.MULTILINE)
+    if not match:
+        raise ValueError(f"{path} must define wasmColumns and interleavingColumns as literal lists.")
+    wasm, interleaving = map(json.loads, match.groups())
+    return {"small": wasm, "medium": wasm, "interleaving": interleaving}
+
+
+def check_columns(name, columns, width):
+    check(f"{name} column count", len(columns), width)
+    check(f"{name} distinct columns", len(set(columns)), width)
+    digest = hashlib.sha256(struct.pack("<I", width))
+    for column in columns:
+        digest.update(struct.pack("<I", len(column)))
+        digest.update(column.encode("ascii"))
+    if name == "interleaving":
+        expected = "145b53fedb5163842f87861f58f66d8b6fee604bbd93c47546407eee9e235c9c"
+    else:
+        expected = "48e74ce8298b74d4dc42e7cc999c5cef53c6165690cc96deeec34eb2aafeda5f"
+    check(f"{name} ordered state columns SHA-256", digest.hexdigest(), expected)
+
+
 def verify_template(path, name):
     size, expected = TEMPLATES[name]
     check(f"{path} size", path.stat().st_size, size)
@@ -38,7 +70,7 @@ def verify_template(path, name):
     check(f"{path} SHA-256", digest, expected)
 
 
-def check_template(path, name, block, row):
+def check_template(path, name, block, row, columns):
     verify_template(path, name)
     with path.open("rb") as source:
         def word():
@@ -54,8 +86,8 @@ def check_template(path, name, block, row):
         check("state width", width, block["layout"]["app_width"])
         check("state ranges", [hi - lo for lo, hi in spans[:2]], [width, width])
         check("operation slots", spans[3][1] - spans[3][0], geometry["b_ops"] * op_words)
-        for _ in range(width):
-            source.seek(word(), 1)
+        names = [source.read(word()).decode("ascii") for _ in range(width)]
+        check(f"{name} template state columns", names, columns)
         variables = word()
         check("template variables", variables, row["variables"])
         source.seek(variables, 1)
@@ -140,10 +172,12 @@ def main(argv=None):
     rows = observations("w24_registration.json", ("small", "interleaving"))
     rows += observations("w24_medium_registration.json", ("medium",))
     blocks = {name: block_info(name) for name in ("small", "interleaving", "medium")}
+    state = create_columns()
     for name in blocks:
+        check_columns(name, state[name], blocks[name]["layout"]["app_width"])
         compact, full = [row for row in rows if row["name"] == name]
         if args.templates:
-            check_template(args.templates / f"{name}.w24", name, blocks[name], compact)
+            check_template(args.templates / f"{name}.w24", name, blocks[name], compact, state[name])
         common = ["variables", "template_rows", "own_columns", "block_rows"]
         common.extend(key for key in compact if key.startswith("application_"))
         for key in common:

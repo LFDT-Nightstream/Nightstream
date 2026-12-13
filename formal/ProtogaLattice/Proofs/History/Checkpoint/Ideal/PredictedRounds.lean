@@ -38,19 +38,25 @@ variable (N : ℕ) (budget : MixedBound (CheckpointPermutation.guard a seed (ver
     (room : N < Q^5)
 include budget room
 
-theorem marked_round (j : Fin 25) :
+theorem round_stage (j : Fin 25) :
     (𝔼 p, indicator (¬ escape a seed A p ∧ markedRound a seed A g j p)) ≤
-      N * blockFee N (8/(Q:ℝ)^2) := by
-  refine marked_rate a seed A g (roundSite a seed j) (fun s w => roundTest a seed s w j)
+      stageMean a seed A (CheckpointRoundBlock.absorbedOps a seed j) * blockFee N (8/(Q:ℝ)^2) := by
+  refine marked_stage a seed A g (roundSite a seed j) (fun s w => roundTest a seed s w j)
     ?_ _ (by positivity) (fun s w => round_rare a seed s w j) N budget room
   intro s w x site p r q t u v agree b
   unfold roundTest
   rw [round_prefix a seed A s j x site p r q t u v agree]
 
-theorem marked_mix :
+theorem marked_round (j : Fin 25) :
+    (𝔼 p, indicator (¬ escape a seed A p ∧ markedRound a seed A g j p)) ≤
+      N * blockFee N (8/(Q:ℝ)^2) :=
+  (round_stage a seed A g N budget room j).trans
+    (mul_le_mul_of_nonneg_right (stage_limit a seed A _ N budget) (by unfold blockFee; positivity))
+
+theorem mix_stage :
     (𝔼 p, indicator (¬ escape a seed A p ∧ Marked a seed A g (MixHit a seed A) p)) ≤
-      N * blockFee N (3/(Q:ℝ)^2) := by
-  refine marked_rate a seed A g (mixSite a seed) (mixTest a seed)
+      stageMean a seed A (CheckpointLambdaBlock.absorbedOps a seed) * blockFee N (3/(Q:ℝ)^2) := by
+  refine marked_stage a seed A g (mixSite a seed) (mixTest a seed)
     ?_ _ (by positivity) (mix_rare a seed) N budget room
   intro s w x site p r q t u v agree b
   have here := u.first
@@ -60,6 +66,12 @@ theorem marked_mix :
     ((original_result a seed A q).symm.trans v.original)
     u.clean v.clean here agree (u.input.trans v.input.symm)
   simp only [mixTest,mixSet,one,zero,β,ρ]
+
+theorem marked_mix :
+    (𝔼 p, indicator (¬ escape a seed A p ∧ Marked a seed A g (MixHit a seed A) p)) ≤
+      N * blockFee N (3/(Q:ℝ)^2) :=
+  (mix_stage a seed A g N budget room).trans
+    (mul_le_mul_of_nonneg_right (stage_limit a seed A _ N budget) (by unfold blockFee; positivity))
 
 theorem marked_later :
     (𝔼 p, indicator (¬escape a seed A p ∧ Marked a seed A g (LaterHit a seed A) p)) ≤ remainingFee N := by

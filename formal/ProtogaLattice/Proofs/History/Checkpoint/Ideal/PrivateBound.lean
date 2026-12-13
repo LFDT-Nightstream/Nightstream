@@ -55,9 +55,10 @@ theorem risk_predictor (key : VisitKey) (i : Sample slack m) (hit : S i = some k
 noncomputable def failure :=
   𝔼 i, (dropped a seed A slack m i + atReturn S (privateMiss a seed A slack m n N k) i)
 
-theorem private_failure (budget : MixedBound (CheckpointPermutation.guard a seed (verified a seed A)) N)
+theorem private_loss (budget : MixedBound (CheckpointPermutation.guard a seed (verified a seed A)) N)
     (room : N < Q^5) :
-    failure a seed A slack m n N k ≤ returnBound N m n slack + samplingFee N m k slack := by
+    failure a seed A slack m n N k ≤ replayLoss N m slack +
+      (N * (1/((n:ℝ)+1)) + predictedRate a seed A (guess a seed A slack m)) + samplingFee N m k slack := by
   have pos : ∀ key i v, 0 ≤ loss key i v := by
     intros
     unfold joinLoss indicator
@@ -66,12 +67,11 @@ theorem private_failure (budget : MixedBound (CheckpointPermutation.guard a seed
     (recognizes a seed A slack m) pos room
   have price := prediction_bound V S L (route_cover a seed A slack m) N
     (fun i => visit_limit a seed A N budget i.1) n
-  have read : (𝔼 i, atReturn S (forecast V S L) i) ≤ predictionFee N := by
+  have read : (𝔼 i, atReturn S (forecast V S L) i) ≤ predictedRate a seed A (guess a seed A slack m) := by
     apply le_trans (expect_le_expect fun i _ => predicted a seed A slack m i)
     rw [← univ_product_univ,expect_product]
-    simp only [Fintype.expect_const]
-    exact predicted_read a seed A _ N budget room
-  unfold failure returnBound
+    simp only [Fintype.expect_const,predictedRate,le_rfl]
+  unfold failure
   rw [expect_add_distrib,add_assoc (replayLoss N m slack)]
   refine add_le_add (drop_bound a seed A slack m N budget room) ?_
   refine le_trans ?_ (transfer.trans (add_le_add ?_ le_rfl))
@@ -88,5 +88,11 @@ theorem private_failure (budget : MixedBound (CheckpointPermutation.guard a seed
     cases h : S i with
     | none => exact le_rfl
     | some key => exact risk_predictor a seed A slack m n key i h
+
+theorem private_failure (budget : MixedBound (CheckpointPermutation.guard a seed (verified a seed A)) N)
+    (room : N < Q^5) :
+    failure a seed A slack m n N k ≤ returnBound N m n slack + samplingFee N m k slack :=
+  (private_loss a seed A slack m n N k budget room).trans
+    (add_le_add (add_le_add le_rfl (add_le_add le_rfl (predicted_read a seed A _ N budget room))) le_rfl)
 
 end ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Lazy

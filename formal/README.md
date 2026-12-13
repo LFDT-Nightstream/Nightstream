@@ -627,11 +627,18 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [InteractiveFold.lean](ProtogaLattice/Claims/Security/Reductions/InteractiveFold.lean): Rewinding and interactive fold extraction
 * [KeyedHistory.lean](ProtogaLattice/Claims/Security/Reductions/KeyedHistory.lean): Keyed extraction and history budgets
 * [Kind15.lean](ProtogaLattice/Claims/Security/Reductions/Kind15.lean): Kind-15 file budgets and history loss
+* [PermutationCache.lean](ProtogaLattice/Claims/Security/Reductions/PermutationCache.lean): Visited paths and allocated nodes for private permutation replay
 * [PermutationCheckpoint.lean](ProtogaLattice/Claims/Security/Reductions/PermutationCheckpoint.lean): Predecessor recovery with public access to a uniform permutation
+* [PermutationExtractor.lean](ProtogaLattice/Claims/Security/Reductions/PermutationExtractor.lean): A machine emitting both predecessor witnesses for the same simulated row
 * [PermutationFront.lean](ProtogaLattice/Claims/Security/Reductions/PermutationFront.lean): Fixed-candidate read errors and one-step extraction under a uniform permutation
+* [PermutationHistory.lean](ProtogaLattice/Claims/Security/Reductions/PermutationHistory.lean): Simultaneous replay for one batch of indexed submissions
+* [PermutationObserver.lean](ProtogaLattice/Claims/Security/Reductions/PermutationObserver.lean): One-step extraction from uniform bits and a bounded forward observer
 * [PermutationRetry.lean](ProtogaLattice/Claims/Security/Reductions/PermutationRetry.lean): Finite-bit replay error and expected permutation calls
 * [PermutationReturn.lean](ProtogaLattice/Claims/Security/Reductions/PermutationReturn.lean): Returning to the original initial visit under a uniform forward permutation
 * [PermutationSampling.lean](ProtogaLattice/Claims/Security/Reductions/PermutationSampling.lean): Evidence from finite private replay under a uniform forward permutation
+* [PermutationStream.lean](ProtogaLattice/Claims/Security/Reductions/PermutationStream.lean): Forward evidence recovery using a single bounded random bit tape
+* [PermutationWitness.lean](ProtogaLattice/Claims/Security/Reductions/PermutationWitness.lean): One-step witness recovery and checked reports for the original accepted row
+* [PermutationWork.lean](ProtogaLattice/Claims/Security/Reductions/PermutationWork.lean): Expected queries and bit charges for interrupted private replay
 * [QueryTransfer.lean](ProtogaLattice/Claims/Security/Reductions/QueryTransfer.lean): Sampling and query transfer
 * [RecursiveUpdate.lean](ProtogaLattice/Claims/Security/Reductions/RecursiveUpdate.lean): Recursive record updates and closure
 
@@ -2209,12 +2216,32 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Address.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Address.lean): Ideal oracle addresses for successive v1 message prefixes
 * [AlphaTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/AlphaTest.lean): The alpha test before reading the block shared with the final challenge
 * [Attempt.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Attempt.lean): Deciding when two checked byte executions supply a certificate
+* [BatchBudget.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BatchBudget.lean): The common producer pays for its prefix once and one further key per row
+* [BatchEvidence.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BatchEvidence.lean): Joint recovery of the pairs for all 64 original rows
+* [BatchMargin.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BatchMargin.lean): Concrete probability allowances for 64 projections at the v1 query budget
+* [BatchPrefix.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BatchPrefix.lean): A first visit before the batch returns, or a common batch result
+* [BatchProjection.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BatchProjection.lean): Separate guarded row verifiers after a single adaptive submission
+* [BatchStage.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BatchStage.lean): At most one extra stage key per projection after the batch has returned
+* [BitCursor.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BitCursor.lean): Serving a bounded request stream from consecutive pieces of one uniform bit vector
+* [BitRecovery.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BitRecovery.lean): The evidence algorithm on a single capped bit vector
+* [BitTree.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BitTree.lean): Persistent binary paths with one inspection per level and one allocation per rebuilt node
+* [BlockCache.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BlockCache.lean): Indexing both directions of a saved forward permutation history
 * [BlockDraw.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/BlockDraw.lean): Uniform unused outputs from bounded packets of independent bits
 * [Bounds.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Bounds.lean): Loss and execution allowance for the two stopped byte searches
+* [CacheBound.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CacheBound.lean): Joint evidence loss and separate cache and bit thresholds on the same replay
+* [CacheExample.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CacheExample.lean): Example simultaneous path and random-bit limits for evidence recovery
+* [CachedPlan.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CachedPlan.lean): Path visits and allocations on every interrupted query plan
+* [CachedReturn.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CachedReturn.lean): Loading a reached prefix once and discarding each private trial's updates
+* [CachedSample.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CachedSample.lean): Checking proposals by their raw bit path, including packets with no usable output
+* [CachedSearch.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CachedSearch.lean): Stopping on the same private trial with a shared immutable starting cache
 * [Charges.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Charges.lean): The v1 verifier makes thirty-three challenge queries
+* [CoinDemand.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CoinDemand.lean): A retry consumes one coin and leaves fewer requests on every continuation
+* [CoinLedger.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CoinLedger.lean): The consumed inner coins of a successful replay are recoverable from its log
+* [CoinPrefix.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CoinPrefix.lean): Changing unread final-challenge coins preserves the retained pair
 * [CompleteLog.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CompleteLog.lean): Reconstructing a representative permutation by swapping recorded outputs
 * [Conditional.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Conditional.lean): Conditional loss and work after observing the first checked pair
 * [Coverage.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Coverage.lean): The challenge path and its coverage in the verifier trace
+* [CriticalData.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/CriticalData.lean): Akita Definition 10.16(vi) on the two recorded challenges and responses
 * [Deferred.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Deferred.lean): Conditional distribution after revealing a fresh permutation input
 * [Distribution.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Distribution.lean): Selecting the predecessor after the first mixed execution
 * [Encoding.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Encoding.lean): Recovering the encoded v1 proof from the messages before the opening
@@ -2223,20 +2250,48 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Extraction.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Extraction.lean): Extracting evidence from accepting v1 ideal-verifier runs
 * [Fallback.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Fallback.lean): Locating failed candidates in the original checked byte execution
 * [FixedTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/FixedTest.lean): A fixed test for all accepted submissions at the same first query
+* [ForwardObserver.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ForwardObserver.lean): A bounded public program for the same seeded submission and private tape
 * [FreshOutput.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/FreshOutput.lean): One block test after any history of distinct or repeated forward queries
 * [Front.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Front.lean): Joint error in the first three challenges decoded from six rate vectors
 * [FrontLoss.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/FrontLoss.lean): Charging the three initial errors to the first visit of their shared input
 * [Full.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Full.lean): Checkpoint recovery on the prover's full message space
+* [HistoryAllowance.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/HistoryAllowance.lean): Necessary query budget when charging the same return allowance 64 times
+* [InitialCoins.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/InitialCoins.lean): Reading the initial coin prefix without advancing over unrequested coins
+* [InitialCursor.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/InitialCursor.lean): Resuming the private continuation after precisely the used initial coins
 * [InitialPrefix.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/InitialPrefix.lean): The first challenge input precedes every later test
 * [InitialVisit.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/InitialVisit.lean): The exposed initial input and its prior permutation replies
+* [JointOutput.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/JointOutput.lean): A single bounded output with physical readers for evidence and witness bits
 * [LaterVisit.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/LaterVisit.lean): A prediction is fixed across clean files at the same later visit
 * [LazyRun.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/LazyRun.lean): A forward permutation cache with one bounded bit packet per new input
+* [LogDecode.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/LogDecode.lean): Decoding the 1,024-bit block ranks and the ordered public log
+* [LogRecovery.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/LogRecovery.lean): Reconstructing a representative execution from the observer input alone
+* [LogWitness.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/LogWitness.lean): The observer bits determine both the checked original row and the extractor output
+* [LoggedFork.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/LoggedFork.lean): Returning exactly the original evidence using the recorded files and endpoints
+* [LoggedReading.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/LoggedReading.lean): Determining the original fork data from the forward pair trace
+* [LoggedReturn.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/LoggedReturn.lean): The entire private continuation is invariant under changing unseen public answers
+* [LoggedTape.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/LoggedTape.lean): Agreement on one bounded forward trace fixes the original row and the capped return
+* [MeasuredPool.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/MeasuredPool.lean): Comparing continuation and spent work at the same visited key
+* [MeasuredStop.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/MeasuredStop.lean): Running each reached private trial once and carrying its cost on abort
+* [Meter.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Meter.lean): Forward queries and inner retry draws charged before continuing
+* [MeterBound.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/MeterBound.lean): Expected price across the original execution and both stopped searches
+* [MeterExample.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/MeterExample.lean): Example mean budgets and the price of an explicit tail event
+* [MeterMean.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/MeterMean.lean): Spent prices on interrupted and completed runs under a consistent prefix
+* [MeterTail.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/MeterTail.lean): Joint loss when over-budget recoveries are counted as failures
 * [MixTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/MixTest.lean): The stacked reading error at the first visit to the mixing input
 * [Observed.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Observed.lean): Bad reads at a verifier input chosen after the public permutation queries
 * [ObservedLabel.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ObservedLabel.lean): Computing the invalid opening label from the two recorded responses
+* [ObservedMachine.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ObservedMachine.lean): Charging one machine over trials that can produce identical observed input bits
 * [ObservedPrefix.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ObservedPrefix.lean): The initial replay prefix is determined by the ordered forward log
 * [ObservedRoute.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ObservedRoute.lean): Recognizing the original route from a sampled trace
+* [ObserverMean.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ObserverMean.lean): Mean public query count on the actual replay tape
+* [ObserverPrice.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ObserverPrice.lean): Data written by the public observer for a seeded predecessor recovery
 * [Pair.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Pair.lean): Constructing the binary checkpoint certificate from two byte executions
+* [PairCharge.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PairCharge.lean): Joint value and price of one private replay
+* [PairDemand.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PairDemand.lean): The forward pair search requests a coin only when starting a retry
+* [PairGame.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PairGame.lean): Winning by emitting the canonical running and fresh witnesses for the simulated row
+* [PairMachine.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PairMachine.lean): From a joint machine on uniform bits to an extractor with a checked output game
+* [PairMeter.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PairMeter.lean): The metered forward program has the same reads and retry count as the pair search
+* [PairProfiles.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PairProfiles.lean): Conditional witness machines at the two finite replay profiles
 * [PairVisit.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PairVisit.lean): Selecting the initial visit of a checked two-response fork
 * [Permutation.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Permutation.lean): The byte certificate at a shared first permutation query
 * [PoolLaw.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PoolLaw.lean): Loss at a selected replay prefix under the actual mixed query bound
@@ -2252,13 +2307,36 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [PrivateExample.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PrivateExample.lean): The concrete margin after replacing private permutations with finite replay
 * [PrivatePair.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PrivatePair.lean): Replaying the pair program from a visited prefix with private bits
 * [PrivateSearch.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PrivateSearch.lean): Loss for a stopped private search averaged over adaptive return keys
+* [ProbeMeter.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ProbeMeter.lean): Charging one coin when a final challenge probe starts
 * [Profile.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Profile.lean): Initial error conditional on the permutation replies before the first squeeze
 * [Proposals.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Proposals.lean): Replay cost and failure for a fixed completion of the permutation
+* [PublicBudget.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PublicBudget.lean): Combined public and private probability budgets on both tape profiles
+* [PublicDraw.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PublicDraw.lean): Finite public packets for the observer with no permutation as input
+* [PublicEvidence.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PublicEvidence.lean): Charging both sources of abort against acceptance in the original experiment
+* [PublicLaw.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PublicLaw.lean): A bit-only sampler for the observer input and evidence for the same public run
+* [PublicMachines.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PublicMachines.lean): Charging reporters on uniform input bits without a supplied query transcript
+* [PublicScore.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PublicScore.lean): Disjoint witness, kernel and digest scores on finite public and private bits
+* [PublicTape.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PublicTape.lean): The finite input to the machine contains only the seed and three uniform bit strings
+* [PublicWitness.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/PublicWitness.lean): Bit-level wins and genuine predecessor pairs on the sampled trial
 * [Rate.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Rate.lean): Fixed-candidate error on the original byte distribution and the cost of a timeout
 * [ReadBudget.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReadBudget.lean): Numerical limits of the fixed-candidate read allowance in the v1 field
 * [ReadLoss.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReadLoss.lean): The permutation read loss per reached outer trial
 * [Realization.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Realization.lean): Reconstructing the deployed challenges from one address-indexed answer function
 * [Relative.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Relative.lean): Relative probability bounds for finite-bit draws and stopped searches
+* [ReplayPrefix.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReplayPrefix.lean): Returning to the selected key and joining forks needs only reached retry coins
+* [ReportMachine.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReportMachine.lean): Physical projections of the seeded kernel and accumulator collision from a tagged report
+* [ReportProfile.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReportProfile.lean): Composing the two report projections with a machine producing framed reports
+* [ReportSize.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReportSize.lean): Canonical bit lengths and tag bits of reports from the one-step return
+* [RequestedBound.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RequestedBound.lean): Joint evidence loss for the source that enforces a hard limit on requested bits
+* [RequestedCost.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RequestedCost.lean): Price of the two random sources, including a packet that aborts the run
+* [RequestedEvidence.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RequestedEvidence.lean): Every reachable nonempty return proves the original accepted statement
+* [RequestedLaw.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RequestedLaw.lean): One request stream for the original search and all private returns
+* [RequestedLog.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RequestedLog.lean): Deciding to stop and joining evidence using only requested coins
+* [RequestedPair.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RequestedPair.lean): Price and recorded prefix of a private pair requested from independent sources
+* [RequestedPlan.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RequestedPlan.lean): Request a packet only for an uncached input with remaining fuel
+* [RequestedReturn.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RequestedReturn.lean): Stopping immediately on original evidence and restarting from one saved cache
+* [RequestedSearch.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RequestedSearch.lean): Fresh independent requests until the first matching return or packet failure
+* [RequestedStart.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RequestedStart.lean): Original forward calls use the public permutation and request only retry coins
 * [Requests.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Requests.lean): Ordered byte requests and the final checkpoint shared by two v1 files
 * [Residual.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Residual.lean): Separating the six-block initial read from the remaining verifier requests
 * [RetryBudget.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RetryBudget.lean): A numerical replay budget and the remaining read allowance
@@ -2266,8 +2344,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RetryWork.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RetryWork.lean): Expected draws and permutation calls of the stopped replay
 * [ReturnBudget.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnBudget.lean): Joint evidence and pair-trace budgets in the ideal forward permutation experiment
 * [ReturnCost.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnCost.lean): Total reached pair-program calls across both stopped searches
+* [ReturnDigest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnDigest.lean): The accumulator branch of DR-018 with the original running accumulator on the left
 * [ReturnEvidence.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnEvidence.lean): Evidence from two checked forks at a common initial visit
 * [ReturnLoss.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnLoss.lean): Joint recovery loss for a predictor fixed at the initial visit
+* [ReturnMeter.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnMeter.lean): Stopped evidence recovery with the original execution and all reached private prices
+* [ReturnOpening.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnOpening.lean): Exact alternatives for the two canonical report tags and for opening both inputs
+* [ReturnPartition.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnPartition.lean): Disjoint loss events on a single accepted row and a single replay
+* [ReturnReport.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnReport.lean): Projecting a capped return into witnesses or canonical checked break reports
 * [ReturnSearch.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnSearch.lean): Cost of returning to a selected visit on private completions
 * [ReturnTrial.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReturnTrial.lean): Stopping at the first pair with the original initial visit
 * [RingTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RingTest.lean): Ring challenges read from the first five words of a shared block
@@ -2276,20 +2359,38 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RoundTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RoundTest.lean): The degree-eight error at an adaptively selected sum-check address
 * [SamplingBudget.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/SamplingBudget.lean): Four attempts per fresh permutation input at the example budget
 * [SamplingLoss.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/SamplingLoss.lean): Expected loss of an aborted private run
+* [ScanMeter.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ScanMeter.lean): Metering each decoded probe up to the first returned row
 * [Search.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Search.lean): Searching private copies of one original byte execution
+* [SeededReports.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/SeededReports.lean): Bit-level success games for the two machines on the same sampled run
 * [Selection.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Selection.lean): A successful first-query search supplies a typed byte fork
 * [Shared.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Shared.lean): The earlier byte replies determine every message before the opening
+* [SharedFold.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/SharedFold.lean): The same first query and prior replies determine the accepted fold count across producers
+* [SharedReads.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/SharedReads.lean): One read allowance for the sum over 64 separately predicted predecessor rows
+* [SharedTape.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/SharedTape.lean): Joint failure over all accepted projections on one permutation and one private tape
+* [ShortBudget.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ShortBudget.lean): A shorter tape for fixed-success analysis of one predecessor
 * [SigmaTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/SigmaTest.lean): The sigma test at the shared sigma and delta block
+* [StageCount.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/StageCount.lean): Disjoint stage keys for accepted rows with different fold counts
+* [StageKeys.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/StageKeys.lean): First queries which could serve a clean accepted row at a specified stage
+* [StageMean.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/StageMean.lean): Counting possible first queries before their replies are sampled
 * [Stopped.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Stopped.lean): Charging the second search only on an invalid interpolated candidate
 * [StoppedDraw.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/StoppedDraw.lean): Charging sampler failure only until the first selected trial
 * [Submission.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Submission.lean): Reconstructing a byte submission under the oracle that checked it
+* [Supply.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Supply.lean): Interleaved coin and packet requests with separate remaining capacities
+* [SupplyCap.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/SupplyCap.lean): One shared limit on independent random requests across adaptive continuations
 * [Support.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Support.lean): A finite domain containing all prover and verifier queries
 * [Table.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Table.lean): Restriction of the message-prefix oracle to a finite address set
 * [Trace.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Trace.lean): Deriving the extraction hypotheses from the verifier's own queries
 * [TraceLaw.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/TraceLaw.lean): Exact joint law of the returned value and ordered log under finite sampling
 * [Transfer.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Transfer.lean): Adaptive predecessor recovery with a uniform permutation and finite first-query retries
+* [TrialLog.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/TrialLog.lean): Public observations indexed by the original seed, tapes and shared forward permutation
 * [Verdict.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Verdict.lean): Acceptance and final-address binding for the ideal message verifier
 * [VisitSum.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/VisitSum.lean): Averaging over the histories at a selected query
+* [WitnessBudget.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/WitnessBudget.lean): Joint loss when the extraction goal is a pair of openings
+* [WitnessExample.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/WitnessExample.lean): Seed-averaged guarantees for a producer with fixed acceptance probability
+* [WitnessMass.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/WitnessMass.lean): Exact witness and reporter probabilities for the original guarded submission
+* [WitnessProducer.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/WitnessProducer.lean): Producer budget and necessary breadth of the accepted support for the short example
+* [WitnessReduction.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/WitnessReduction.lean): Witness recovery under two output bounds at the derived reader profiles
+* [WitnessSeed.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/WitnessSeed.lean): One producer family sampled over the public setup seed and private prover bits
 
 `ProtogaLattice/Proofs/History/Checkpoint/Limits/`
 
@@ -3668,6 +3769,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AdaptiveSecurityStageAxioms.lean](tests/Meta/AdaptiveSecurityStageAxioms.lean): Axiom checks for adaptive fold and history lemmas, part 2
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
+* [CacheNonVacuity.lean](tests/Meta/CacheNonVacuity.lean): A three-element permutation with one private packet and an occupied output
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
 * [HistoryPhysicalAxioms.lean](tests/Meta/HistoryPhysicalAxioms.lean): Axiom checks for one-fold extraction on the physical permutation

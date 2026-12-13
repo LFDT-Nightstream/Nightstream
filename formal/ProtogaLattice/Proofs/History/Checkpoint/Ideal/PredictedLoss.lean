@@ -26,7 +26,10 @@ variable (a : Application) (seed : List UInt8) (A : Producer a seed) (g : Predic
     (room : N < Q^5)
 include budget room
 
-theorem predicted_read : predictedRate a seed A g ≤ predictionFee N := by
+omit budget room in
+theorem prediction_stages : predictedRate a seed A g ≤
+    (𝔼 p, indicator (¬ escape a seed A p ∧ Marked a seed A g (FrontHit a seed A) p)) +
+    (𝔼 p, indicator (¬ escape a seed A p ∧ Marked a seed A g (LaterHit a seed A) p)) := by
   have point (p : World) : indicator (¬escape a seed A p ∧ PredictedRead a seed A g p) ≤
       indicator (¬escape a seed A p ∧ Marked a seed A g (FrontHit a seed A) p) +
       indicator (¬escape a seed A p ∧ Marked a seed A g (LaterHit a seed A) p) := by
@@ -45,6 +48,9 @@ theorem predicted_read : predictedRate a seed A g ≤ predictionFee N := by
     exact add_nonneg (pos _) (pos _)
   apply le_trans (expect_le_expect fun p _ => point p)
   rw [expect_add_distrib]
+
+theorem predicted_read : predictedRate a seed A g ≤ predictionFee N := by
+  refine (prediction_stages a seed A g).trans ?_
   exact add_le_add (marked_front a seed A g N budget room) (marked_later a seed A g N budget room)
 
 theorem joint_failure :

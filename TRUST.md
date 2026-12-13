@@ -549,10 +549,125 @@ The scripts in `paper/checks/` compute what Lean does not:
   `permutation_sampling_example` keeps the combined bound below 2⁻¹⁰⁰
   even after adding 2⁻¹⁰⁴. The original forward permutation remains uniform.
 
-  Physical bounds for sampling, log reconstruction, locating visits, prover
-  time and extractor control remain open. A witness-only claim must also
-  charge binding and digest collisions. Fixed Poseidon2 and 64-step
-  composition remain open.
+  [`permutation_work_mean`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationWork.lean)
+  bounds four charges on that same experiment. Each reached pair pays a
+  start charge. Every forward query counts, including cache hits and a
+  query interrupted by packet exhaustion. A fresh private input with fuel
+  costs one packet. Each inner probe costs one coin. At the example
+  parameters, `permutation_work_example` bounds the means by 2²⁰ + 1
+  starts, fewer than 2⁶² queries, fewer than 2⁴¹ probes and fewer than
+  2⁷⁴ charged bits. The bit price counts 4,096 bits per private packet
+  and 336 per inner coin. It excludes the original public permutation.
+
+  `permutation_work_example_tail` counts an accepted execution as a
+  failure if evidence is missing or the bit charge exceeds 2¹⁷⁸. The
+  probability stays below 2⁻¹⁰⁰. This threshold comes from a mean bound.
+
+  [`permutation_cache_recovery`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationCache.lean)
+  indexes the saved prefix once by input and used output. Every private
+  trial starts with those two trees. A cache unit counts one visited
+  path level or one allocated node. Under the same guarded bound,
+  `permutation_cache_example` gives a mean below 2⁷⁵ units. With the bit
+  threshold raised to 2¹⁷⁹, the joint probability of acceptance with
+  missing evidence, more than 2¹⁸⁰ cache units or too many charged bits
+  stays below 2⁻¹⁰⁰. Both thresholds apply to one recovery.
+
+  [`permutation_stream_law`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationStream.lean)
+  uses one uniform tape for all retry coins and private packets, with the
+  public forward permutation fixed. The source stops before a request
+  that would exceed the remaining bits. For every tape, any evidence
+  returned is for the original statement. With a uniform permutation and
+  the example guarded budget, `permutation_stream_example` bounds joint
+  acceptance and missing evidence, including exhaustion at 2¹⁷⁸ bits,
+  by 2⁻¹⁰⁰. The limit covers randomness only. At a 2¹⁰⁰-bit cap,
+  `permutation_stream_small_cap` places the mean-to-tail term alone
+  above 2⁻²⁸. This lower bound on a proof term leaves actual failure
+  at that cap undetermined.
+
+  [`permutation_witness_seeded`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationWitness.lean)
+  partitions acceptance into a valid pair of predecessor openings,
+  missing evidence, a seeded Module-SIS solution and a collision with
+  the original submitted running accumulator. The producer can choose
+  the application from the uniform 32-byte setup seed and its private
+  bits. The four terms share that choice, the original uniform forward
+  permutation and the private replay experiment.
+
+  `permutation_witness_guard` charges at most 69,615 additional calls
+  for checking the row and its guard. `permutation_witness_fixed` assumes
+  at least half acceptance and a producer bound of 978,961 calls for
+  every seed and prover tape. This fits 2²⁰ total calls. At m = n = 2³²,
+  s = 16, k = 4 and a 2⁸³-bit replay cap, the probability of two valid
+  openings is at least 997/2000 − ε − δ. This requires a machine producing
+  the framed key and report from the observed inputs, plus bounds
+  ε and δ for the two output games at the respective composed machine
+  profiles. The digest game requires the original left accumulator.
+  An unrestricted unkeyed collision assumption would fail under DR-018.
+
+  `permutation_witness_observed` bounds the machine input by 256 + b +
+  cap + 2048J bits for b prover bits, cap replay bits and J forward
+  queries. Machine costs average over the original trials, including
+  trials with identical observations. The observer may use both tapes
+  to choose its queries.
+
+  [`permutation_observer_reconstruct`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationObserver.lean)
+  fixes a forward observer for the guarded producer. Its log, the seed,
+  the prover tape and the replay tape together determine the original
+  row and delivered result. The finite simulation samples
+  fresh answers from uniform bits and charges exhaustion as a loss.
+  With the same producer bound, `permutation_observer_short` bounds
+  ideal acceptance by the three finite probabilities of openings, a
+  kernel and a digest collision, plus 3/2000. `permutation_observer_long`
+  gives the same comparison with 2⁻¹⁰⁰ at m = n = 2¹⁴² and cap = 2¹⁷⁸.
+
+  `permutation_observer_witness` gives the short lower bound on the
+  finite experiment at half ideal acceptance. The supplied machine now
+  receives only uniform bits. It must produce the same framed report
+  within its control and mean step budgets. No log is supplied to it.
+  The two hardness bounds must hold on these inputs at the derived
+  reader costs. That machine, the hardness estimates, a reached 64-step
+  history and transfer to fixed Poseidon2 remain open.
+
+  **What must the extractor emit?** The framed report alone omits
+  witnesses. [`reportOmitsPair`](formal/tests/Meta/CacheNonVacuity.lean)
+  proves that a supplied pair and no evidence yield identical report bits
+  for a fixed application and seed. The preceding probability statement
+  counts simulated pairs even though the reporter need not return them.
+
+  [`permutation_extractor_machine`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationExtractor.lean)
+  strengthens the machine premise. On the same uniform input it must
+  produce a frame containing the report and the canonical pair bits
+  when the simulation returns a pair. Under the 978,961 producer bound and the two
+  hardness bounds at the new reader costs, Lean constructs a machine
+  projecting the witness bits. Its success is at least ideal acceptance
+  minus the profile loss and both hardness bounds. The [game](formal/ProtogaLattice/Proofs/History/Checkpoint/Ideal/PairGame.lean)
+  decodes those bits and checks both relations on the same simulated
+  row. A missing simulated row loses. The premise still requires a
+  costed joint machine.
+  These internal frames have no effect on the deployed wire format.
+
+  `permutation_observer_history_limit` gives a necessary condition for
+  charging the same `returnBound` 64 times. At N < q⁵, a sum at most
+  2⁻¹⁰⁰ requires N ≤ 17,772. `permutation_observer_guard_limit` shows
+  that using N = S + 69,615 exceeds this allowance for every producer
+  budget S in that range, regardless of retry counts. This limits the
+  additive proof. It gives no lower bound on actual failure or work.
+- **One batch of 64 indexed submissions.** Fix the application and seed.
+  A producer with `MixedBound B 978961` can query a uniform forward
+  permutation directly and through the duplex before returning 64
+  optional rows. Projection i keeps a row only if its fold count equals i.
+  Each projection runs the guarded verifier. On the same permutation and
+  a shared uniform private bit tape, [`permutation_history_long`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationHistory.lean)
+  bounds the probability that any accepted projection lacks matching
+  replay evidence by 2⁻¹⁰⁰. Both retry limits are 2¹⁴², with sampling
+  parameters 16 and 4 and a tape of 2¹⁸⁴ bits. The short profile uses
+  2³² retries at both levels and 2⁸³ bits for a bound of 47/500.
+  These are joint probabilities. Evidence includes a valid witness pair,
+  a seeded Module-SIS solution or a digest collision at the accepted row.
+  [`permutation_history_account`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationHistory.lean)
+  charges the two report events separately when asking for every pair.
+  The producer fixes all submissions before private replay. An adaptive
+  chain of recovered predecessors still needs its own justification, as
+  do positive acceptance, physical costs, hardness and fixed Poseidon2.
 - **Witness-only replay.** [`deployed_witness_loss` and `seeded_witness_loss`](formal/ProtogaLattice/Claims/History/PhysicalReplay.lean)
   bound failure to return a valid witness history for the original claim. The first assumes
   acceptance at a fixed setup. The second counts joint acceptance and failure over a uniform

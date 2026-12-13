@@ -1,3 +1,4 @@
+import ProtogaLattice.Proofs.History.Checkpoint.Ideal.StageMean
 import ProtogaLattice.Proofs.History.Checkpoint.Ideal.LaterVisit
 
 /-! # A test selected at the initial visit is frozen at each later query -/
@@ -47,16 +48,16 @@ theorem marked_at (event : Statement seed → Openings → World → Prop)
 
 variable {ops tail : File a seed → Exec.Transcript}
 
-theorem marked_rate (site : LaterSite a seed ops tail)
+theorem marked_stage (site : LaterSite a seed ops tail)
     (test : Statement seed → Openings → World → Submission a seed → Block → Prop)
     (fixed : ∀ s w, Frozen a seed A s ops (test s w)) (δ : ℝ) (pos : 0 ≤ δ)
     (rare : ∀ s w p r, (𝔼 b, indicator (test s w p r b)) ≤ δ)
     (N : ℕ) (budget : MixedBound (CheckpointPermutation.guard a seed (verified a seed A)) N)
     (room : N < Q^5) :
     (𝔼 p, indicator (¬ escape a seed A p ∧
-      Marked a seed A g (fun s w => Fires a seed A s ops (test s w)) p)) ≤ N*blockFee N δ := by
+      Marked a seed A g (fun s w => Fires a seed A s ops (test s w)) p)) ≤ stageMean a seed A ops * blockFee N δ := by
   let event := fun s w => Fires a seed A s ops (test s w)
-  refine observed a seed A _ ops ?_ site.2.2.2 N budget room _ (by unfold blockFee; positivity) ?_
+  refine stage_observed a seed A _ ops ?_ site.2.2.2 N budget room _ ?_
   · rintro p ⟨r,_,_,ok,_⟩
     exact ⟨r,ok⟩
   intro x k h fresh fits live size
@@ -81,5 +82,16 @@ theorem marked_rate (site : LaterSite a seed ops tail)
     rw [yes,indicator,fixed s w x _ _ _ _ _ left right q.property _,ite_eq_left bad]
   · push Not at existsHit
     exact expect_le univ_nonempty fun p _ => (existsHit p).le.trans (by unfold blockFee; positivity)
+
+theorem marked_rate (site : LaterSite a seed ops tail)
+    (test : Statement seed → Openings → World → Submission a seed → Block → Prop)
+    (fixed : ∀ s w, Frozen a seed A s ops (test s w)) (δ : ℝ) (pos : 0 ≤ δ)
+    (rare : ∀ s w p r, (𝔼 b, indicator (test s w p r b)) ≤ δ)
+    (N : ℕ) (budget : MixedBound (CheckpointPermutation.guard a seed (verified a seed A)) N)
+    (room : N < Q^5) :
+    (𝔼 p, indicator (¬ escape a seed A p ∧
+      Marked a seed A g (fun s w => Fires a seed A s ops (test s w)) p)) ≤ N*blockFee N δ :=
+  (marked_stage a seed A g site test fixed δ pos rare N budget room).trans
+    (mul_le_mul_of_nonneg_right (stage_limit a seed A ops N budget) (by unfold blockFee; positivity))
 
 end ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte

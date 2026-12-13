@@ -32,6 +32,7 @@ name = "ProtogaLatticeTests"
 roots = [
   "tests.Meta.AxiomAudit",
   "tests.Meta.AuditNegative",
+  "tests.Meta.CacheNonVacuity",
   "tests.Meta.PremiseAudit",
   "tests.Meta.PremiseCensus",
   "tests.Meta.KeyAndFoldCostAxioms",

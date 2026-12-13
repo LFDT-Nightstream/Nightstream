@@ -23,11 +23,11 @@ variable (N : ℕ) (budget : MixedBound (CheckpointPermutation.guard a seed (ver
     (room : N < Q^5)
 include budget room
 
-theorem marked_front :
+theorem front_stage :
     (𝔼 p, indicator (¬escape a seed A p ∧ Marked a seed A g (FrontHit a seed A) p)) ≤
-      N * frontFee N := by
-  refine observed a seed A _ (absorbedOps a seed) ?_ (CheckpointInitialBlock.query a seed)
-    N budget room _ (by unfold frontFee CheckpointInitialAverage.capLoss; positivity) ?_
+      stageMean a seed A (absorbedOps a seed) * frontFee N := by
+  refine stage_observed a seed A _ (absorbedOps a seed) ?_ (CheckpointInitialBlock.query a seed)
+    N budget room _ ?_
   · rintro p ⟨r,_,_,ok,_⟩
     exact ⟨r,ok⟩
   intro x k h fresh fits live size
@@ -61,5 +61,12 @@ theorem marked_front :
     have eq : rawInput a seed r.1 p.val = x := seen.input
     rw [eq] at bad
     exact yes.le.trans bad.symm.le
+
+theorem marked_front :
+    (𝔼 p, indicator (¬escape a seed A p ∧ Marked a seed A g (FrontHit a seed A) p)) ≤
+      N * frontFee N :=
+  (front_stage a seed A g N budget room).trans
+    (mul_le_mul_of_nonneg_right (stage_limit a seed A _ N budget)
+      (by unfold frontFee CheckpointInitialAverage.capLoss; positivity))
 
 end ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte

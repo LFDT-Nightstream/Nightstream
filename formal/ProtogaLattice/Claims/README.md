@@ -298,6 +298,265 @@ this extra term by 2⁻¹⁵⁴. `Security.permutation_sampling_example` retains
 the 2⁻¹⁰⁴ margin against 2⁻¹⁰⁰. The cost of replaying a recorded log and
 the physical resources needed for the finite tapes remain open.
 
+### Work on finite replay tapes
+
+[`Security.permutation_work_plan`](Security/Reductions/PermutationWork.lean)
+bounds the expected price of the metered interpreter for a consistent
+prefix and M ≤ 2ʷ. It pays for the query that fails, so no completed
+trace is required to charge an interrupted run. The allowance charges a
+packet on every query, while the interpreter charges one only on a fresh
+private input with fuel. A retry coin is charged before its probe begins.
+For a successful draw at a reached key, `Security.permutation_work_prefix`
+allows any replacement of the unread inner coins without changing the
+return decision or the result of joining the two pairs.
+
+`Security.permutation_work_original` ties each metered output to the
+accepted statement. `Security.permutation_work_loss` preserves the joint
+failure probability for any prices. With guarded mixed bound N,
+`Security.permutation_work_stopped` charges at most N+1 times the
+single-program mean allowance. When N < q⁵,
+`Security.permutation_work_mean` substitutes the call and retry bounds.
+For an integer cap B, `Security.permutation_work_tail` adds the mean
+allowance divided by B+1 for accepted runs exceeding B.
+
+At N = 2²⁰, m = n = 2¹⁴², s = 16 and k = 4,
+`Security.permutation_work_example` bounds expected pair starts by
+2²⁰ + 1, queries by 2⁶², inner probes by 2⁴¹ and charged bits by 2⁷⁴.
+Each private packet costs 4,096 bits even on first-proposal success.
+Each probe costs 336 bits on original and private runs.
+`Security.permutation_work_example_tail` bounds joint acceptance and
+either missing evidence or more than 2¹⁷⁸ charged bits by 2⁻¹⁰⁰. This
+accounts for a tail event.
+
+### Private cache work (L2)
+
+[`Security.permutation_cache_plan`](Security/Reductions/PermutationCache.lean)
+proves the same value, including the log or an abort, for every plan and
+tape with M ≤ 2ʷ. One unit counts a visited path level or an allocated
+node. A lookup visits at most w+1 levels. Updating both trees costs
+4(w+1) units. A packet checks at most k paths and saves at most one
+entry. An out-of-range proposal skips the tree. The range comparison
+and the conversion between a block and its bit path still need pricing.
+
+Under guarded mixed bound N, `Security.permutation_cache_recovery`
+charges at most 4,100N units to load the reached prefix once. Each
+private trial reuses the starting trees, so a trial cannot inherit new
+entries from another trial. `Security.permutation_cache_original`
+binds returned evidence to the original statement. For N < q⁵,
+`Security.permutation_cache_mean` bounds the expected units and
+`Security.permutation_cache_tail` charges separate tails on the same
+sample, counting missing evidence once.
+
+At the preceding parameters, `Security.permutation_cache_example` gives
+a mean below 2⁷⁵ units. The probability of acceptance with missing
+evidence, more than 2¹⁸⁰ units or more than 2¹⁷⁹ charged bits is below
+2⁻¹⁰⁰. These are thresholds for counting failures. A physical cutoff
+and tape transition costs remain open. The [three-element cache
+tests](../../tests/Meta/CacheNonVacuity.lean) exercise repeated
+queries with exhausted fuel and rejection of used and out-of-range
+words. A production accepted run and a witness-only bound remain open.
+
+### One random tape for forward recovery (L2)
+
+[`Security.permutation_stream_pair`](Security/Reductions/PermutationStream.lean)
+reconstructs the metered pair plan on every supplied retry tape. The
+new plan requests a coin before a probe. On a private cache miss with
+fuel, it requests one whole packet. Unused coin positions in a returned
+log receive zeros. The stopping and joining decisions agree with the
+original for every reached key.
+
+For a fixed application, seed, producer and public forward permutation,
+`Security.permutation_stream_limit` bounds every branch before it
+requests randomness. A retry consumes 320+s bits. A packet consumes
+1,024k bits. Both sources share the same remaining budget across all
+trials. `Security.permutation_stream_law` compares the distribution on
+a single uniform bit vector to the original independent tapes, with
+runs exceeding the cap counted as exhaustion. The output distinguishes
+exhaustion (`none`), a completed miss (`some none`) and returned
+evidence (`some (some e)`). `Security.permutation_stream_original`
+binds that evidence to the accepted statement for every tape.
+
+With a uniform public permutation and guarded mixed bound N < q⁵,
+`Security.permutation_stream_bound` charges joint acceptance and
+either kind of miss. At N = 2²⁰, m = n = 2¹⁴², s = 16 and k = 4,
+`Security.permutation_stream_example` stays below 2⁻¹⁰⁰ with 2¹⁷⁸
+bits. `Security.permutation_stream_small_cap` shows why this particular
+estimate cannot certify the same target at a 2¹⁰⁰-bit cap. Its tail
+term exceeds 2⁻²⁸. The [small stream tests](../../tests/Meta/CacheNonVacuity.lean)
+check read order, exact exhaustion, early return and rejection one bit
+short.
+
+### Same-run predecessor witnesses (L2)
+
+[`Security.permutation_witness_partition`](Security/Reductions/PermutationWitness.lean)
+splits acceptance exactly for one application, seed and producer.
+`Security.permutation_witness_pair` gives both openings for the original
+file. `Security.permutation_witness_digest` ties a checked collision to its
+running accumulator. The other report must solve the seeded Module-SIS
+instance. `Security.permutation_witness_sizes` gives 253,192 bits for a
+tagged accumulator pair and 2³¹ + 8 bits for a tagged kernel. The reader
+input also includes the framed key. Only canonical reports produced
+from returned evidence satisfy the reader contract.
+
+`Security.permutation_witness_seeded` averages over a uniform 32-byte
+seed and uniform prover bits before the forward permutation and replay.
+With the guarded bound 2²⁰ for every seed and tape, s = 16 and k = 4,
+`Security.permutation_witness_short` bounds joint acceptance and missing
+evidence by 3/2000 at m = n = 2³² and cap 2⁸³.
+`Security.permutation_witness_long` bounds the same event by 2⁻¹⁰⁰
+at m = n = 2¹⁴² and cap 2¹⁷⁸.
+
+`Security.permutation_witness_reports` composes two readers with a
+supplied machine for the framed reports. Under bounds ε and δ on the
+respective output games at those profiles, at least half acceptance
+and a producer bound of 978,961 calls on every seed and prover tape,
+`Security.permutation_witness_fixed` gives a joint witness probability
+of at least 997/2000 − ε − δ for the short parameters.
+
+`Security.permutation_witness_observed` bounds input length by
+256 + b + cap + 2048J bits. These encode the seed, b prover bits,
+the replay tape and at most J forward input-output pairs. The observer
+can choose queries using both tapes and earlier replies. Trials with
+identical observations retain their original weights in the machine
+cost. The [width test](../../tests/Meta/CacheNonVacuity.lean) shows
+that encoding the entire ideal permutation would require more than
+2¹⁰²⁰ bits on some input.
+
+`Security.permutation_witness_guard` charges 69,615 additional calls for
+verification and the guard. At the same producer bound and half acceptance,
+`Security.permutation_witness_breadth` rules out a small catalogue on at
+least 8/33 of seed and prover tape pairs. For each such pair, either some
+accepted row has a zero fresh commitment or the set of possible accepted
+rows as the permutation varies has more than 2¹²⁷ elements. The catalogue
+can depend on both the seed and the prover tape.
+
+### One-step replay from uniform bits · L2 verified
+
+[`Security.permutation_observer_reconstruct`](Security/Reductions/PermutationObserver.lean)
+recovers the original row and the exact private replay result from the
+observer's input under `Guarded F N`. Its log has at most J = 3N + 1 + 2Nm
+pairs. For `ProducerBound F 978961`, `Security.permutation_observer_short_price`
+and `Security.permutation_observer_long_price` bound the mean by 2⁴²
+forward calls and 2⁵³ log bits under the ideal permutation.
+
+`Security.permutation_observer_length` and `Security.permutation_observer_read`
+give the exact length and round trip for the uniform input. It has
+256 + b + cap + 1024hJ bits. For a guarded producer,
+`Security.permutation_observer_real` ties each successful simulation
+to one compatible permutation and its original row.
+`Security.permutation_observer_transfer` charges exhaustion of h proposals
+for a fresh answer, in addition to the private replay loss.
+
+For the same producer bound and h = 4, `Security.permutation_observer_short`
+and `Security.permutation_observer_long` bound ideal acceptance by the sum
+of finite witness, kernel and digest probabilities plus 3/2000 and 2⁻¹⁰⁰
+respectively. At half ideal acceptance, `Security.permutation_observer_witness`
+gives at least 997/2000 − ε − δ finite witness probability for the short
+profile. This requires a report machine on uniform input and output game
+bounds ε and δ at its two derived profiles. The [decoder tests](../../tests/Meta/CacheNonVacuity.lean)
+use three ranks. An accepted production instance, a priced implementation,
+hardness estimates and full history transfer remain open.
+
+[`Security.permutation_observer_history_limit`](Security/Reductions/PermutationObserver.lean)
+checks the cost of repeating the same probability allowance. For
+N < q⁵, 64 times `returnBound` can fit 2⁻¹⁰⁰ only if N ≤ 17,772.
+`Security.permutation_observer_guard_limit` rules out the current
+N = S + 69,615 allowance in this calculation for all retry counts.
+The [proof](../Proofs/History/Checkpoint/Ideal/HistoryAllowance.lean)
+uses the read term alone. A joint history analysis could count shared
+events once. The result does not establish a history attack.
+
+### Emitting both predecessor witnesses · L2 verified
+
+[`Security.permutation_extractor_machine`](Security/Reductions/PermutationExtractor.lean)
+compares two games. In both, a family F sees the sampled 32-byte seed
+and its b private bits and chooses the application and adaptive producer.
+Its mixed query budget is at most 978,961 on every such input.
+
+1. `Security.permutation_extractor_acceptance` averages acceptance over
+   the seed, producer bits and a uniform permutation shared by the
+   producer and verifier.
+2. `Security.permutation_extractor_game` averages over the seed, producer
+   bits, private replay bits and public sampling bits. The extractor
+   receives exactly these bits. [`pairWin`](../Proofs/History/Checkpoint/Ideal/PairGame.lean)
+   requires a simulated row and canonical output decoding to a running
+   witness at its fold count and a fresh witness for that row.
+   If `finiteRun` returns `none`, the trial scores zero. If a row exists,
+   any output valid for it wins. The projected machine emits empty bits
+   when replay supplies no pair. The game never conditions on acceptance.
+3. `Security.permutation_extractor_original` gives an accepted row and
+   decoded witnesses in a compatible ideal execution when success is
+   positive and the producer bound holds. This is an existence result.
+   It supplies no accepted production instance.
+
+The hypothesis [`ReplaySize.output`](../Proofs/History/Checkpoint/Ideal/PairProfiles.lean)
+requires a machine at budget p for the **joint** output on every trial.
+The earlier report machine alone cannot supply this premise. The
+[regression tests](../../tests/Meta/CacheNonVacuity.lean) check that its
+report erases the pair, that the new frame preserves it and that an empty
+output loses. The new frame holds at most 4,294,968,339 bits. The machine
+step budget is a mean over all trials, separate from that width.
+
+[`project_pair` and `project_report`](../Proofs/History/Checkpoint/Ideal/JointOutput.lean)
+charge each physical reader. At the resulting report cost followed
+by the kernel or digest reader, assume uniform-input success bounds ε
+for seeded Module-SIS and δ for a digest collision tied to the original
+running accumulator. At `pairCost p`, the projected machine then wins
+with probability at least ideal acceptance minus ε, δ and the selected
+loss of 3/2000 or 2⁻¹⁰⁰. The bound is useful only when positive. The
+joint machine, hardness estimates, reached history and fixed-permutation
+transfer remain open.
+
+### Sharing reads across 64 submitted rows · L2 verified
+
+[`Security.permutation_history_stage_count`](Security/Reductions/PermutationHistory.lean)
+covers one producer with a fixed application and seed and mixed query
+budget S. The producer may adapt its queries to earlier replies. It
+returns 64 optional submissions before replay. Projection i filters for
+fold count i and runs the guarded verifier. The projections need no
+assumption that adjacent rows form a chain.
+
+At each eligible stage, a key records the next query and the complete
+earlier log. [`CanUse`](../Proofs/History/Checkpoint/Ideal/StageKeys.lean)
+asks whether *some* completion of the prefix yields a clean accepted row
+using that key. This keeps the charge independent of the current reply.
+[`shared_fold`](../Proofs/History/Checkpoint/Ideal/SharedFold.lean)
+forces the same fold count across such completions. Distinct projections
+therefore pay for disjoint keys. At most S keys come from the common log
+and at most one more per projection comes from verification.
+`Security.permutation_history_reads` bounds the sum over all predictors,
+one per index, by one read allowance at N = S + 69,615 < q⁵.
+`Security.permutation_history_shared` also applies to separate producers
+given clean row indexing, guarded budgets N, N < q⁵ and mean union size
+at most N at every eligible stage.
+
+[`Security.permutation_history_long`](Security/Reductions/PermutationHistory.lean)
+and `Security.permutation_history_short` take S = 978,961. Draw one
+uniform permutation and one independent uniform private tape. Reuse
+both across all 64 replays. A miss occurs if some accepted projection
+lacks evidence for its original statement. The read term is shared.
+Each row still pays for replay, retries, sampling and tape exhaustion.
+
+| Both retry limits | Tape bits | Joint miss probability |
+| --- | --- | --- |
+| 2³² | 2⁸³ | < 47/500 |
+| 2¹⁴² | 2¹⁸⁴ | < 2⁻¹⁰⁰ |
+
+`Security.permutation_history_account` bounds full acceptance by the
+sum of four probabilities. They count recovery of every valid pair,
+any successful seeded Module-SIS report, any digest collision report
+tied to its row, and any miss. Outcomes on different rows can overlap.
+With full acceptance at least 1/2, `Security.permutation_history_pairs`
+gives a short-profile lower bound of 203/500 on the sum of the first
+three probabilities. To bound pair recovery alone, subtract both report
+probabilities. Empty batches have zero misses and zero full acceptance.
+
+The [tests](../../tests/Meta/CacheNonVacuity.lean) compare the shared
+calculation with repeating the old bound and check missing and misindexed
+rows. Positive acceptance for a production instance remains open. So do
+rows chosen using earlier private replays, physical runtime, hardness
+estimates and transfer from the ideal permutation to Poseidon2.
+
 ## Extraction cost
 
 `HistoryExtraction.fixed_root_mean` exposes the cost of passing from mean transitions on

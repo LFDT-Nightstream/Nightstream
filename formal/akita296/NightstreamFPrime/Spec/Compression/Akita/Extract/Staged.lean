@@ -1,6 +1,7 @@
 -- SuperNeo #296, 68b0b0d, formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita/Extract/Staged.lean.
 import NightstreamFPrime.Spec.Compression.Game.Game
 import NightstreamFPrime.Spec.RandomOracle
+import NightstreamFPrime.Spec.Compression.Akita.Extract.Projection
 
 /-! A public-coin game as the stages of a Fiat–Shamir transcript (Akita, ePrint 2026/1983,
 revision of 2026-11-23, Definition 10.16 (vii): the bad sets `Bad_j(ξ; w)` of the stages of a
@@ -65,18 +66,26 @@ of `bad`. -/
 def Fair (decode : Reply → C) : Prop :=
   ∀ bad : Finset C, mass {reply | decode reply ∈ bad} ≤ (bad.card : ℝ) / Fintype.card C
 
-/-- The challenge of type `C` that an answer of the oracle gives: a fixed function with the
-property `Fair`, when one exists. -/
+/-- Registered field, vector and lookup draws select a projection once per reply and
+challenge type. Other games may supply only an abstract uniform decoder. -/
 noncomputable def sample (Reply : Type) [Fintype Reply] (C : Type) [Fintype C] [Nonempty C] :
     Reply → C :=
-  if fair : ∃ decode : Reply → C, Fair decode then fair.choose
+  if fast : ∃ d : Projection Reply C, Fair d.decode then fast.choose.decode
+  else if fair : ∃ decode : Reply → C, Fair decode then fair.choose
   else fun _ => Classical.arbitrary C
+
+theorem sample_projection [Nonempty C] (d : Projection Reply C) (fair : Fair d.decode) :
+    ∃ selected : Projection Reply C, Fair selected.decode ∧ sample Reply C = selected.decode := by
+  have fast : ∃ d : Projection Reply C, Fair d.decode := ⟨d, fair⟩
+  exact ⟨fast.choose, fast.choose_spec, by rw [sample, dite_eq_left fast]⟩
 
 theorem sample_fair [Nonempty C] (fair : ∃ decode : Reply → C, Fair decode) :
     Fair (sample Reply C) := by
   unfold sample
-  rw [dite_eq_left fair]
-  exact fair.choose_spec
+  split
+  · rename_i h
+    exact h.choose_spec
+  · exact fair.choose_spec
 
 /-- One slot of an answer is a uniform field element. -/
 theorem fair_slot {Coord Slot : Type} [Fintype Coord] [DecidableEq Coord] [Fintype Slot]

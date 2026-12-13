@@ -623,4 +623,6 @@ DR-027's unit F4 deleted the families of DR-015's step, DR-020's refresh and the
 
 DR-035 defines an alternative encoding for the recursive lane verifier. The words are the v1 sequence with both Y rows removed and e replaced by c₀ = e + Y₀ + β₀Y₁. The digest domains are `ProtogaLattice/v2/acc-c0/poseidon2` and `ProtogaLattice/v2/state-c0/poseidon2`. The package has 3,715 input columns, 88,048 own columns and 88,119 rows. An attached application starts at column 91,772 and row 88,127. The verifier selects wire version 2 using its trusted key. A compressed batch uses one lane protocol for all runs. General compression uses the canonical lift with both Y rows zero and e = c₀ in the Akita statement.
 
-The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The registered direct checkpoint target for Small is `CompactRegisteredSmall512Sound` (`dbb082ccda56f7df`).
+The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The registered direct checkpoint target for Small is `CompactRegisteredSmall512Sound` (`764f8d8e895a336d`).
+
+The conditional Small target `CompactTen` (`971f5e86ce05cd27`) checks the kind-17 body with a typed clear Akita suffix at 1,023 queries. [The W24 trust boundary](TRUST.md#w24-direct-assignment-compression) gives the setup and challenge model, the four application games, the 39 matrix bounds and the remaining obligations for a native verifier.

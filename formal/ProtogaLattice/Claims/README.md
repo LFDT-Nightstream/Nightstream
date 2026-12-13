@@ -10,6 +10,7 @@
 | Nebula memory | [Memory argument](Nebula/Memory.lean) and [event binding](Nebula/EventBinding.lean) |
 | Compiler and costs | [Compiler compatibility](Compiler/Compatibility.lean) and [resource bounds](Cost/Bounds.lean) |
 | Compression | [Compressed history](Compression/History.lean) and [terminal cubic](Compression/TerminalCubic.lean) |
+| Small Starstream | [W24 Akita and the kind-17 body](Compression/AkitaSmall.lean) · [Assumptions and cost limits](../../../TRUST.md#w24-direct-assignment-compression) |
 | Research protocol | [Affine batch experiment](#affine-batch-experiment) and [joint ten-bit bound](Compression/History/Affine.lean) |
 | Security | [Deployed verifier](Security/Deployed/Verifier.lean), [reductions](Security/Reductions/) and [open obligations](Security/Open/) |
 

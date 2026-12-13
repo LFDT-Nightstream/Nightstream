@@ -100,7 +100,57 @@ a collision of the state hash. What makes them security claims lies outside Lean
 | DR-008 models the Poseidon2 permutation as ideal, and DR-011 models SHAKE128 as a random oracle. For the IVC, the state hash is collision resistant, DR-018's (A2) | The transcript, the key and the IVC's state hash | For a public v1 gamma address, comparing one oracle reply to the locally computed duplex value succeeds with probability one on deployment and exactly 1/q² for an independent uniform entry (`HistoryExtraction.gamma_public_comparison`). The ideal gamma retry bound therefore needs a transfer specific to protocol success. Lean's Fiat–Shamir theorems hold for every hash (`LaneHash`). A collision of the state hash is an output of `V1LaneKnowledge`'s extraction, and `V1LaneStateHashBinds` (in `LaneIVCTargets`) makes it a collision of DR-008's sponge on two different inputs or of the accumulator digest on two different accumulators. On the framed A2 wire, one collision evidence string exists for every seed, with both counters and hash-key fields zero (`PrimitiveSecurity.state_hash_profile_limit`). Because `laneAccDigest` is unkeyed across seeds, a non-uniform affine-time TM2 wins even the keyed structured state-hash game with probability one across all 256-bit seeds without a per-seed lookup table (`PrimitiveSecurity.keyed_structured_polytime_limit`, `PrimitiveSecurity.keyed_hash_polytime_limit`, `PrimitiveSecurity.keyed_structured_branch_split`). For the checked kind-14 reporter’s canonical collision encoding, 1,554,732 control units and a time allowance of `n + 2` suffice for success one in the primitive game (`ClearFile.accumulator_report_limit`). These counting proofs neither compute colliding inputs nor show they arise in an accepted history. `PrimitiveSecurity.keyed_break_zero_on_state_branch` proves that this bypass has probability zero on the seed-keyed state branch, and `PrimitiveSecurity.compact_split_keyed_history` assumes a budgeted keyed-state bound. For each admitted attacker, a single admitted extractor must bound its probability of missing a report and its probability of returning a valid, reached accumulator collision from that attacker’s accepted statement. For the checked kind-14 extractor, `ClearFile.seeded_reached_accumulator` charges only reached collisions at iteration two or later, and `ClearFile.reached_accumulator_fold` recovers its checked fold openings. `ClearFile.seeded_prefix_descent` follows each accepted shorter file and charges the frequency at which a reached collision emits a rejected child. Quantitative bounds on that rejection frequency, replay loss and the deployed primitive advantages remain open. [A2 resource limit](formal/ProtogaLattice/Claims/Security/Primitives.lean) |
 | The statement digest `pgl/pp` binds the key and the CCS | Strong Fiat–Shamir (DR-007 item 1): the challenges depend on the relation through `pp` | Proved up to a collision of DR-008's sponge, for setups of any shapes whose CCS words lie below `q`: the CCS's encoding is injective and begins with its shape, so two seeded setups with the same digest are the same seed, `κ`, `m`, shape and CCS, or the sponge collides (`PPBindsSetup`). For the golden circuit the word bound is a compiled `#guard`, not a theorem: the kernel does not reduce the circuit's generator (`decide +kernel` gets stuck after 154 s, measured 2026-10-25). The IVC's verifier derives `pp` itself from `F'`'s decider key (`LaneIVC.pp`; DR-011, accepted), as Rust's seeded setup does (`LaneSetup::new`). The `lane_fs/` vectors and the `lane_run/` runs use explicit keys and carry fixed bytes for `pp`. The golden run of `lane_golden/` derives its key and `pp` from a seed, as `F'`'s package does. Since DR-014 the CCS's words end with its state width, so `pp` binds the public columns too |
 
-The 512-row direct-assignment verifier uses the single-group W24 Akita opening. The three-run compression bound assumes that the opening binds the same witness table before the fresh challenges and preserves the query budget. Applying it to the pinned Rust verifier requires establishing that assumption for this row. [Compression bound and hypotheses](paper/decisions/DR-034-direct-fresh-compression.md#security)
+### W24 direct-assignment compression
+
+The 512-row Small proof joins one coordinator run, one UTXO run and one
+interleaving run under DR-034. [The original checkpoint bound](paper/decisions/DR-034-direct-fresh-compression.md#security)
+takes an application coupling as a premise. [AkitaSmall.factored_ten](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean)
+instead constructs the extractor for a decoded kind-17 application with
+typed clear opening messages. It uses [Akita Theorem 10.45](https://eprint.iacr.asia/2026/1983.pdf#page=100).
+Its conclusions apply to the original commitment and the statement selected
+by the first page.
+
+The experiment fixes the registry and the prover before drawing a uniform
+flat setup, an independent prover tape and an ideal challenge table. The
+prover can inspect the setup, query adaptively and choose any registered
+statement. For [the compact application](formal/akita296/W24CompactSecurity.lean),
+the registry supplies three well-formed claims, the application relations,
+public inputs, valid memory plans and the Small layout. Lean derives the
+compact profile from their dimensions and the presence of uncovered lanes.
+[The fixture](formal/akita296/W24ProfileFixture.lean) checks the measured
+dimensions and where the first uncovered lanes occur. Matching individual
+matrix entries, the public parameters and the intended application remains
+a registration obligation.
+
+The following bounds concern the concrete reductions of that prover.
+
+| Premise | Required bound |
+|---|---|
+| [W24 MSIS](formal/akita296/W24Budget.lean) | Each of the 39 stopped solvers succeeds with probability at most 2⁻¹⁸ on its uniform matrix at its own cost limit. |
+| [W24 application games](formal/akita296/W24CompactExecution.lean) | Each of three reported preimage collisions (lane, state and chain) and the closing inconsistent Nebula round has probability at most 2⁻¹³ for the stopped reporter. |
+
+The matrix bounds total 39/2¹⁸. The four games cost at most 128/2¹⁸.
+Checkpoint extraction costs at most 2⁻¹⁷, the request limit 2⁻¹⁴ and finite
+sampling 2⁻¹⁶. The sum is 189/2¹⁸. This bounds **joint** acceptance
+and failed recovery, hence also acceptance of a false claim. It does not
+bound failure conditioned on acceptance.
+
+The query theorem permits at most 2²¹ challenge queries and uses a retry
+limit of 2⁴⁷. [The work corollary](formal/akita296/W24Work.lean) uses a
+worst-case ledger below 2¹⁰, hence at most 1,023 queries. Its sampler caps
+raw requests at 1,561,321,841,059,734,218,604,544. The ledger enforces query
+charges. Preparation, retained input, advice, local work and the cost per
+sampler or solver action are supplied prices. A physical work claim needs
+bounds for those entries, including the cost of generating advice. No
+universal hardness claim for arbitrary programs with those prices follows.
+
+[Successful bounded setup expansion](formal/akita296/W24SetupLaw.lean)
+has exactly the flat distribution under independent uniform page words.
+This says nothing about the distribution of one fixed SHAKE256 output.
+[Sealed replay](formal/akita296/W24Terminal.lean) recovers the last two
+messages on an accepted path. A native claim still needs to link the opening
+bytes, hash queries and private replays to that same experiment, and charge
+any change of distribution. The theorem covers one joint Small proof.
 
 ### Affine batch assumption
 

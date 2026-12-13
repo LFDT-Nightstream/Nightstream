@@ -406,3 +406,27 @@ The adapter discloses final RAM and uses data-dependent access and routing.
 Use only public traces and images. The counter fixture checks Rust witnesses
 against Lean rows. Equivalence of the Rust compiler, Starstream templates and
 ledger verifier to the Lean definitions remains unproved.
+
+## Starstream change (DR-039)
+
+The [three-spend fixture](paper/decisions/DR-039-starstream-change.md)
+starts from a trusted unspent output. The ledger must authenticate that
+output, prevent competing spends, check authorization and enforce its
+asset rules. The example Coin models a balance. It has no owner signature.
+
+[The Rust chain verifier](crates/pgl-starstream/src/live/change.rs) requires independently authenticated captures of the
+three transactions. The fixture verifier executes the scripts again from
+the trusted program and previous output, checks the complete transaction
+bytes including the module snapshots, and reconstructs the expected public
+histories. A caller who accepts capture data from the prover would delegate
+selection of the statement and circuit to that prover. The proof alone does
+not validate a ledger batch.
+
+The [Lean results](formal/tests/Exec/ExecChange.lean) start after decoding
+and resolving outpoints. They use the previous output, index, transaction
+digest and balance supplied by the ledger. They assume valid witnesses for
+the lane statements or recovered frames whose final histories agree.
+They do not establish the Rust compiler correspondence, SHA-256 binding,
+or an extraction theorem for the entire ledger adapter. The history
+collision alternative is specific to the two compared traces. The v1
+folding, compression and Akita assumptions still apply.

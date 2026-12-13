@@ -1,0 +1,76 @@
+# DR-039. Spend Starstream change in three consecutive IVC steps
+
+The [public fixture](../../vectors/starstream/change/) starts with an issued
+Coin holding 100. The issuance supplies the trusted starting output. Each
+subsequent call to the same coordination script debits 10 from the loaded Coin
+and creates a separate Coin holding 10. The loaded instance yields again with
+its updated storage. Its continuation is change at output 0.
+
+| Step | Consumed | Payment at index 1 | Change at index 0 | Recursive folds per lane so far |
+| --- | --- | ---: | ---: | ---: |
+| 1 | tx0, index 0 | 10 | 90 | 0 |
+| 2 | tx1, index 0 | 10 | 80 | 1 |
+| 3 | tx2, index 0 | 10 | 70 | 2 |
+
+## Ledger identity
+
+At Starstream `dd77197`, `Transaction::digest` in
+`starstream-ledger/src/lib.rs` hashes the complete CBOR transaction with
+SHA-256. `TransactionInput::new` uses the encoded digest and the output
+index. A spend resolves that pair against the previous transaction, including
+the contract, instance, methods, storage and module snapshot. Checking just
+the amount would let a different coin with the same value take its place.
+
+The proof field participates in that hash. We keep it empty in all four
+records and store one detached proof beside them. Inserting it into a parent
+would invalidate the next reference. This fixture requires a verifier that
+knows the ordered group. It makes no change to Starstream's standalone
+submission format.
+
+## State carried by a lane
+
+The spend has four roles. The coordinator, loaded Coin and new payment Coin
+run WASM. The interleaving lane checks their interactions. Each transaction
+fits one step in each role. All three spends use the same registered program
+and geometry per role. The application and memory open fresh transaction-local
+boundaries. DR-038's exact joint memory constraints still check the ports and
+the start and end digests of that step.
+
+Every role starts at four zero words. For each transaction it advances to
+
+```
+digest(0x50474c52414d04, previous ++ id ++ initial ++ terminal)
+```
+
+The domain and the length use the DR-038 sponge convention. The input has
+20 field elements. The transaction ID contributes eight little-endian u32
+words. Each of the other components contributes four field elements. The
+verifier recomputes these histories from trusted captures, using the same
+ordered IDs for every lane. It checks each transaction's statement and the
+interleaving commitment against the WASM terminal states.
+
+The first assignment stays fresh. Each later step folds the previous one.
+After three steps the ordinary kind-15 compressor opens the four running
+and four fresh claims together. The verifier requires three steps per lane
+and rejects a different kind. This uses the v1 key, sampler and fold limit.
+
+## Claims and limits
+
+[ExecChange.lean](../../formal/tests/Exec/ExecChange.lean) defines the checks.
+
+- `v1ChangeReplay` characterizes successful replay by three positive,
+  value-conserving spends of each entire preceding coin.
+- `v1ChangeSound` requires successful replay, distinct parent transaction
+  IDs, three frames per recovered lane and matching final history digests.
+  The chain consumes different outpoints and conserves value. For each lane,
+  `v1HistoryBinding` gives the registered frames or two different updates
+  at a common position of the compared histories with equal output.
+- `v1ChangeRun` links valid v1 runs to the history update when the block
+  implements that update on valid witnesses. Under that hypothesis,
+  `v1ChangeComplete` also needs a fitting block and spans and three valid
+  witnesses. It yields acceptance by the v1 lane verifier.
+
+The [trust boundary](../../TRUST.md#starstream-change-dr-039) includes the
+ledger replay, the statement-to-trace checks and the Rust compiler. The
+fixture does not maintain a global UTXO set or rule out a conflicting spend
+in a different batch.

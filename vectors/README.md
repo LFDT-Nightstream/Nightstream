@@ -1711,3 +1711,37 @@ the committed files.
 python3 -B vectors/starstream_check.py --emit
 python3 vectors/manifest.py
 ```
+
+## Three Starstream change spends (DR-039)
+
+[The live emitter and verifier](../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)
+use Starstream `dd77197`. The [change directory](starstream/change/) contains
+the following public data.
+
+| File | Meaning |
+| --- | --- |
+| `tx0.bin` | Trusted starting issuance of 100, outside the proof |
+| `tx1.bin` through `tx3.bin` | Canonical CBOR. Each consumes output 0 of its predecessor. Output 0 carries 90, 80 and 70 in sequence. Output 1 pays 10 each time. |
+| `joint.bin` | One 234,176-byte kind-15 proof for the three spends |
+| `frames.json` | For each lane and spend, initial root, terminal root and updated history |
+| `pp.json` | Registered parameter digests from the Rust verifier, in lane order |
+| `histories.json` | Lean's twelve history updates and four opening-session words |
+
+Lane order is coordinator, loaded Coin, payment Coin, interleaving. The
+Python checker hashes the full CBOR of each parent, checks the base32
+multihash and index in the next input, checks the storage and module
+snapshots, and recomputes each Poseidon2 history. Lean runs the decoded
+ledger handoffs, checks all twelve updates, re-encodes the joint proof and
+replays the transcript with the registered parameters and pinned key.
+The [Python checker](change_check.py) pins the four little-endian words following the domain
+label in `compress/verifier.rs::draws` for this proof. Rust checks the
+terminal equations and Akita opening. See the [trust boundary](../TRUST.md#starstream-change-dr-039).
+
+From the repository root, regenerate and check the Lean vector with
+
+```sh
+(cd formal && lake build --wfail +tests.Exec.ExecChange +ProtogaLattice.Implementation.Compression.Transcript.Replay +ProtogaLattice.Implementation.Compression.Akita.Setup.Key30Bytes)
+python3 -B vectors/change_check.py --emit
+python3 -B vectors/change_check.py
+python3 -B vectors/manifest.py
+```

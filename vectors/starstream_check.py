@@ -18,11 +18,12 @@ FIXTURE = ROOT / "vectors/starstream"
 RUST_TRANSCRIPT = "f7cd46f9b0d2e643e7105f92898df049480aab1f43fce6ae0f73cccb1353c689"
 
 
-def decode(data):
+def decode(data, *, arrays=None):
     """The pinned transaction uses definite CBOR arrays, strings and unsigned integers."""
     source = io.BytesIO(data)
 
-    def item():
+    def item(path=()):
+        start = source.tell()
         major, tag = divmod(source.read(1)[0], 32)
         if tag > 27:
             raise ValueError("expected definite CBOR")
@@ -32,7 +33,10 @@ def decode(data):
         if major in (2, 3):
             return source.read(size)
         if major == 4:
-            return [item() for _ in range(size)]
+            values = [item((*path, i)) for i in range(size)]
+            if arrays is not None:
+                arrays[path] = data[start:source.tell()]
+            return values
         raise ValueError(f"unexpected CBOR type {major}")
 
     result = item()

@@ -157,3 +157,35 @@ At ProtogaLattice `1982a5b5`, the default 896 MiB cache and 1 MiB main sum-check
 | --- | ---: | ---: | ---: | ---: |
 | ProtogaLattice | 1.964 s | 1.883–2.186 s | 6/8 | 15.854 GiB |
 | SuperNeo | 3.672 s | 3.645–3.765 s | 0/8 | 16.534 GiB |
+
+## Prove three spends of change
+
+The [DR-039 fixture](../../../paper/decisions/DR-039-starstream-change.md)
+starts with a trusted output of 100. Each spend pays 10 and consumes the
+preceding change. The three WASM roles and interleaving each take three
+steps. The single joint proof stays outside the transaction bodies because
+Starstream hashes the proof field into each outpoint.
+
+After applying the patch and setting `PGL_LIVE_FPRIME` above, run these
+commands from the parent of both checkouts. The first test validates the
+ledger captures, including reordered spends and altered storage. The second
+reconstructs them from scratch, compares every transaction and history
+against the fixture and verifies the joint proof. It also checks rejection
+of a substituted second transaction ID and a kind-17 header.
+
+```sh
+export PGL_CHANGE_VECTOR="$PWD/ProtogaLattice/vectors/starstream/change"
+cd Starstream
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::spends_change -- --exact
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::verify_change_golden -- --exact --ignored
+```
+
+To generate a fresh proof, run the emitter from Starstream. Choose a new
+output directory for each run. Compare the emitted files with the committed
+fixture before updating it. Lean generates `histories.json` separately.
+
+```sh
+export PGL_CHANGE_OUT="$(mktemp -d)/change"
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::emit_change_golden -- --exact --ignored --nocapture
+diff -r -x histories.json "$PGL_CHANGE_OUT" "$PGL_CHANGE_VECTOR"
+```

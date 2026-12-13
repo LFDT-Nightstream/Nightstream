@@ -607,13 +607,12 @@ impl LaneAssembly {
         assembly
     }
 
-    /// Check a Lean block's rows, or a joined block's memory rows, against their placed cells in
-    /// `setup` when executing, and release the block's own copy of those cells. The assembled CCS
-    /// holds each of them once, after the circuit's rows. A prover that keeps this assembly for
-    /// [`LaneIvc::start`](crate::LaneIvc::start) after building its key then holds the block's
-    /// matrices once, unless the block's rows are out of row order: its check then rebuilds a
-    /// local copy on first use. It does nothing unless `setup` shares this assembly's layout,
-    /// since an independently constructed layout cannot identify the placement of those rows.
+    /// Use the cells in `setup` to check a Lean block or the memory part of a joined block.
+    /// Call this on the result of [`Self::clone_for_execution`] after building the key from the original assembly.
+    /// A setup built with an independent layout leaves this assembly unchanged, even if the layouts compare equal.
+    ///
+    /// This drops the block's reference to the local matrices. Subsequent steps check rows directly in the setup.
+    /// Requesting the local CCS through [`LeanBlock::ccs`] or [`LeanBlock::assignment`] rebuilds and caches it.
     #[cfg(feature = "prover")]
     pub fn share_execution_rows(&mut self, setup: &LaneSetup) {
         if !core::ptr::eq(self.layout(), setup.layout()) {

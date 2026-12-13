@@ -55,9 +55,6 @@ pub(super) enum BlockMatrices {
     Placed(Arc<PlacedBlock>),
 }
 
-/// A Lean block's cells, a whole application's or a joined block's memory prefix, use only
-/// private assembled columns, including column zero. Keep their range in the setup instead of a
-/// second matrix in local coordinates.
 #[cfg(feature = "prover")]
 #[derive(Debug)]
 pub(super) struct PlacedBlock {
@@ -84,7 +81,7 @@ impl PlacedBlock {
             }).collect()).collect();
             let terms = self.setup.verifier_key().summary().terms().to_vec();
             Ccs::unpadded(1 << self.log_rows, 1 << self.log_cols, matrices, terms, at.state_width)
-                .expect("the placed cells came from this validated memory block")
+                .expect("the placed cells came from this validated Lean block")
         })
     }
 }
@@ -190,7 +187,13 @@ impl LeanBlock {
         }));
     }
 
+    #[cfg(all(test, feature = "prover"))]
+    pub(crate) fn uses_only_placed_rows(&self) -> bool {
+        matches!(&self.ccs, BlockMatrices::Placed(placed) if placed.local.get().is_none())
+    }
+
     /// The block's CCS on its local columns.
+    /// If the block shares its rows with a prover setup, the first call reconstructs and caches the local matrices.
     pub fn ccs(&self) -> &Ccs {
         match &self.ccs {
             BlockMatrices::Local(local) => local,

@@ -307,6 +307,7 @@ fn joined_block_attaches_to_v1() {
     let key = crate::LaneIvcKey::new(together.clone(), [0; 32]);
     execution.share_execution_rows(&key.prover_setup());
     let crate::circuit::fprime::assembly::Application::Joined(placed) = execution.block() else { unreachable!() };
+    assert!(placed.memory().uses_only_placed_rows());
     let zi = memory_run::golden_witness::<Fq>(&meta).states[0];
     let mut words = memory_run::golden_witness::<Secret<Fq>>(&meta).blocks.swap_remove(0);
     assert_eq!(placed.memory().execute(&zi, &words).unwrap().declassify(Reason::Export),
@@ -314,6 +315,8 @@ fn joined_block_attaches_to_v1() {
     let slot = w.chained(app, n, 0, w.op(0) + 1);
     words[slot] = Secret::new(Fq::ONE) - words[slot];
     assert_eq!(placed.memory().execute(&zi, &words).err(), Some(ExecuteError::Unsatisfied));
+    assert_eq!(block.execute(&zi, &words).err(), Some(ExecuteError::Unsatisfied));
+    assert!(placed.memory().uses_only_placed_rows());
     assert_eq!(placed.memory().ccs(), block.ccs());
     assert_eq!(execution.block().ccs(), together.block().ccs());
     assert!(core::ptr::eq(execution.block().ccs(), execution.block().ccs()));
@@ -331,7 +334,7 @@ fn joined_block_attaches_to_v1() {
 }
 
 #[test]
-fn a_lean_block_executes_on_its_rows_in_the_setup() {
+fn a_lean_block_shares_rows_only_with_its_own_setup() {
     let meta = pgl_testvec::memory_run_meta();
     let public = memory_run::golden_witness::<Fq>(&meta);
     let secrets = memory_run::golden_witness::<Secret<Fq>>(&meta);
@@ -340,13 +343,19 @@ fn a_lean_block_executes_on_its_rows_in_the_setup() {
         ("close", public.states.last().unwrap(), &secrets.close),
     ] {
         let block = memory_run::lean_block(&meta, name);
-        let assembly = LaneAssembly::new(lane_v1().clone(), block.clone(), block.spans()).unwrap();
+        let attach = || LaneAssembly::new(lane_v1().clone(), block.clone(), block.spans()).unwrap();
+        let assembly = attach();
         let mut execution = assembly.clone_for_execution();
         let setup = crate::LaneIvcKey::new(assembly, [0; 32]).prover_setup();
 
+        let mut independent = attach();
+        assert_eq!(independent.layout(), setup.layout());
+        independent.share_execution_rows(&setup);
+        assert!(core::ptr::eq(independent.block().ccs(), block.ccs()));
+
         execution.share_execution_rows(&setup);
         let crate::Application::Lean(placed) = execution.block() else { unreachable!() };
-        assert!(!core::ptr::eq(placed.ccs(), block.ccs()));
+        assert!(placed.uses_only_placed_rows());
         assert_eq!(
             placed.execute(zi, words).unwrap().declassify(Reason::Export),
             block.execute(zi, words).unwrap().declassify(Reason::Export),
@@ -355,6 +364,7 @@ fn a_lean_block_executes_on_its_rows_in_the_setup() {
         wrong[1] = wrong[1] + Fq::ONE;
         assert_eq!(placed.execute(zi, &wrong).err(), Some(ExecuteError::Unsatisfied));
         assert_eq!(block.execute(zi, &wrong).err(), Some(ExecuteError::Unsatisfied));
+        assert!(placed.uses_only_placed_rows());
         assert_eq!(placed.ccs(), block.ccs());
     }
 }

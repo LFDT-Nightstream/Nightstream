@@ -434,8 +434,8 @@ identity gives no individual bound for the registered expansion.
 limit. Its expected calls are at most K + (Q + 1)(K − 1) with K = 226,492,858,368.
 The expected request bound R multiplies this by 129(Q + 568) + 2. The
 [stopped solver](formal/akita296/W24OpeningLimit.lean) allows 2¹⁴R requests.
-Its charge is setup + 1, plus the cap times (request price + 1), plus output
-+ 1. [The MSIS solver](formal/akita296/W24ReportSolver.lean) adds the embedding
+Its declared charge is `setup + 1 + cap × (request price + 1) + output + 1`.
+[The MSIS solver](formal/akita296/W24ReportSolver.lean) adds the embedding
 and reporting prices and two dispatch steps for its occurrence. At Q = 2²¹
 the [sampler](formal/akita296/W24SamplerCost.lean) uses fewer than 2¹²¹ raw
 bits, 2¹¹⁰ cached payload bits and 2²⁰² charged sampler operations.

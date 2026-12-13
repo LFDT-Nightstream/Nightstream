@@ -1764,6 +1764,147 @@ missing reports and valid accumulator collisions it reports from the accepted cl
 
 ## Conditional security of the registered compressed batch
 
+### Ten-bit conditional bound on the executable verifier
+
+[The direct theorem](Compression/History/Direct.lean) is **L2**.
+`kind15_direct_ten` bounds the probability that the producer's original
+output passes `RegisteredReplay.verify` and at least one lane has no valid
+witness sequence of the claimed length between its two endpoints.
+Rejections count as zero. The probability is over the producer's tapes.
+It is a joint probability, with no division by the acceptance rate.
+
+Fix the lane count k, fitting circuits, spans, verifier key and page
+budget, public input and program control limits before the experiment.
+The seed is pinned. The [two-stage producer](../Proofs/Compression/Transfer/ReportMachine.lean)
+prepares advice on that seed, then runs on the public bits followed by
+the advice. Mean work u includes both finite control tables, the lengths
+of both random tapes, the public bits and the certified transition counts.
+The theorem applies for u ≤ 2²². Control limits are separate parameters.
+It does not account for how the programs or public bits were obtained.
+
+[ClaimSource](../Proofs/Compression/Transfer/Direct/ClaimSource.lean)
+offers two experiments. With fixed statements the producer returns the
+proof. With supplied statements it returns the step count and both
+four-word states for each lane, then the proof. Each of the nine words
+is a canonical eight-byte field element. These 72 bytes per lane are
+part of the producer's output. The verifier receives the original proof
+and separate public statements. `kind15_supplied_complete` covers every
+accepted pair, including its exact length. `kind15_assembled_inputs`
+identifies the executable lane assembly and parameter digest with
+the inputs used here. The [file equivalence](../Proofs/Compression/Transfer/Direct/Endpoint.lean)
+preserves the actual file. Acceptance enforces key30 and 1 ≤ k ≤ 32.
+
+#### Reduction before numerical assumptions
+
+`kind15_direct_reduction` holds for **any** candidate reconstruction
+program, opening reports, comparison, fold routes and paired solvers of
+the stated types. The circuits must fit. The comparison slots must be
+uniform given their bad sets, and each ideal fold prover must meet Q.
+No upper bound on transfer errors, program costs or solver success is
+assumed. Poor choices can give a bound above one.
+
+The [inequality](../Proofs/Compression/Transfer/Direct/Reduction.lean)
+charges one cutoff term u/(H+1), the shared replay and opening losses
+and the sum of the lane losses. Each lane contributes 63 ideal checkpoint
+losses, the sum of mismatch probabilities at the reached stages, hash
+collision reports and a folding solver term. Each
+[solver term](../Proofs/Compression/Transfer/Direct/SolverLoss.lean)
+adds the probability of a valid solution on the solver's own tapes to
+the probability of a report without a valid solution on the paired
+tapes. Any solution for that target counts as a win here. The numerical
+theorem requires emission of the exact reported vector, which makes the
+second probability zero.
+
+#### Assumptions for the ten-bit bound
+
+1. **Open the same submission.** Assume an admitted reconstruction
+   program for each eligible producer. It gets the original preparation
+   and online randomness as prefixes and extra private bits. [Readback](../Proofs/Compression/Transfer/Direct/Readback.lean)
+   proves that the exchange preserves the uniform joint tapes. One output
+   encodes alternating witness and inverse entries for every lane.
+   [wrongEvaluation](../Proofs/Compression/Transfer/Direct/OpeningGame.lean)
+   requires a parsed file, transcript replay and a passing Akita opening.
+   This test applies even if the key pin or round checks fail.
+   Assume the joint probability of disagreement with at least one of
+   the three requested evaluations and no report is at most 2⁻²⁰. Bound reported
+   digest and capacity collisions separately by 2⁻¹⁹ each. The remaining
+   reports must produce the actual registered Module-SIS vectors.
+2. **Check the replay.** [preliminary](../Proofs/Compression/Transfer/Direct/Preliminary.lean)
+   requires the round and opening checks and agreement with the recovered
+   tables. It precedes the final key, named-value and matrix checks.
+   `kind15_preliminary_density` proves a bad set has uniform mass at most
+   2⁻¹²⁰ for each recorded challenge. Assume a [comparison](../Proofs/Compression/Transfer/Direct/DrawComparison.lean)
+   with Q = 2²¹ slots, each sampling uniformly after its bad set is fixed.
+   The probability of an actual hit missing from all slots must be at
+   most 2⁻²⁰. Slots can be correlated. The fresh and aggregate checks
+   together cost at most Q/2¹²⁰ plus this gap, once for the batch.
+3. **Recover the histories.** [split_submission](../Proofs/Compression/Transfer/Direct/Submission.lean)
+   reduces any remaining false acceptance to a false history with
+   valid final witnesses. For each lane assume a [route](../Proofs/Compression/Transfer/Direct/FoldChain.lean)
+   through the 63 predecessor stages. At each stage, couple the pending
+   claims to a message prover with at most Q queries. Charge the joint
+   probability of a pending accepted fold and no matching ideal acceptance
+   on that stage's full tapes. Assume the sum over the lane is at most
+   63/2²³. No individual cap or independence between stages is required.
+   The application, count, running instance and fresh instance
+   must match. Proof bytes and transcripts may differ. Lean uses the
+   checkpoint extractor, appends its private tapes and proves the
+   additive error over all stages. Per lane assume probability at most
+   2⁻¹⁹ of reaching a report of two distinct inputs with the same scheme
+   hash. A machine must emit any resulting folding kernel. The invalid
+   lane can depend on the producer's tape.
+4. **Price the reductions.** Assume the folding solver's success is at
+   most mean work times 2⁻¹³⁷. For Akita assume nonnegative per-target
+   rates summing to at most 2⁻¹¹⁸. These are fixed-input hardness
+   assumptions for all admitted solvers. The [joint cost proof](../Proofs/Compression/Transfer/Direct/JointPrice.lean)
+   adds the mean of reconstruction to that of each reporting program,
+   preserving the original tape distribution. The required reporting
+   programs, couplings and work ceilings remain assumptions.
+
+#### Numerical check and scope
+
+With H = 2³⁴, K = 1,879,013,896,224,768 and a = (Q+3)KH, the assumed
+joint work ceiling is 2a per Akita target and F = a + H + 63(3Q+4)H
+for folding. Let d be `adaptiveRate Q`, the ideal checkpoint loss with
+both retry limits 2¹²⁸−1. The theorem proves the following upper bound.
+
+```
+u/(H+1) + Q/2^120 + 3/2^19 + 2a/2^118
++ k (63 (d + 1/2^23) + 1/2^19 + F/2^137)
+```
+
+The first term restores the original execution after truncation. Two
+2⁻²⁰ allowances and two 2⁻¹⁹ allowances make up 3/2¹⁹.
+`kind15_direct_ten_budget` proves the bound below 2⁻¹⁰ for every
+supported k at u = 2²². The [regressions](../../tests/Compression/DirectRegression.lean)
+place the 32-lane value strictly between 0.00095868 and 0.00095869.
+They also check a short header, the original proof suffix, table
+decoding and a bad set chosen after seeing the draw. With a one-bit
+kernel output, `malformedKernel` proves that the solver never wins
+and the full probability of a report remains in the loss.
+
+`kind15_direct_reference` assumes that Lean's `RegisteredReplay.verify`
+returns a file for a 118,123-byte proof of the 64-step reference chain
+at the page-size budget. With the statement and proof published, the
+copy program has control 128 and cost 2,837,068. It reaches the same file with probability one.
+Lean constructs the history and identifies the exact table disagreement
+event for every reconstruction program. Separately, the
+[native test](../../scripts/kind15_vector.lean) checks the fixture's
+trace, accepts its proof and rejects a changed final byte. This exercises
+the submission budget. The table extractor and the computational
+assumptions remain to be justified.
+
+Independent statement review checked the verifier inputs, statement
+choice, original-tape event, solver output failure, the sums across
+reached stages and lanes, and the reference submission.
+The query limits on the ideal experiments have no proven derivation
+from deployed work. Bounding the fixed-transcript comparisons, proving
+the expected reporting costs including replay, justifying the control
+limits and hardness rates, and linking all Rust executions remain open.
+See [the trust boundary](../../../TRUST.md).
+
+### Earlier fixed-statement batch bounds
+
 Start with [CompressedHistory](Compression/History.lean). The L2 theorem
 `kind15_batch_loss` bounds the probability that one admitted attacker
 submits bytes accepted by `verifyRegisteredBits` for which **any** run
@@ -1772,14 +1913,20 @@ The key, schedule parameters, spans and public statements are fixed
 before the attack. The experiment uses the pinned seed. Its probability
 is over the original attacker tape. Rejections contribute zero.
 
-For k runs and Q restoration queries, the upper bound is
+For k runs and Q restoration queries the bound is the smaller of the
+following two expressions. The first also covers an empty batch.
 
 ```
-k × (63 × fold + Q / 2^120 + miss + digest + capacity + AkitaMSIS + hash + kernel)
+common = Q / 2^120 + miss + digest + capacity + AkitaMSIS
+lane   = 63 × fold + hash + kernel
+min (k × (common + lane)) (common + k × lane)
 ```
 
-The union bound uses one attacker and one returned batch. It needs no
-independence between runs. Each term has a separate obligation.
+The attacker returns one batch. On the event that every opening is
+clear, each decider already has both witnesses. Bound each lane on
+this event. Pay the probability of any unclear opening and the
+transfer errors once for the entire batch. This needs no independence
+between lanes. Each term has a separate obligation.
 
 - Lane shapes fit and the compression setup satisfies its premises at
   2⁻¹²⁰. Fold extraction satisfies Assumption 1 at the stated error and
@@ -1823,12 +1970,273 @@ bounds of 2⁻¹⁹, joint failure is below 2⁻¹⁰. The four checkpoint
 events are miss, digest, capacity and Akita Module-SIS. The other two
 are the hash and kernel reports after 63 predecessor stages. This
 probability bound also applies at profiles large enough to submit the
-recorded proof. The caps remain unproved for those profiles.
+recorded proof. At the caps the shared expression is 641/2²⁰ for
+32 lanes and 273/2²² for three. The caps remain unproved for those profiles.
 
 The preprocessing cost is a parameter. The statement does not price the
 work of building the coupled strategy, deriving the fold extractor or
 running the primitive reductions. It leaves deployment and the 40-bit
 and 100-bit milestones open.
+
+### Work and success for a selected extraction chain
+
+At L2, `kind15_registered_work` bounds the **joint probability of
+acceptance and any false history** at the same pinned verifier. Fix the
+application, statements, key, public bit string, control limits, rates
+and W before choosing the attacker. Keep the lane fit assumptions
+and at most 32 lanes. W ≤ 2¹⁰⁰ caps expected attacker work. The proof
+also uses W as a hard restoration budget. Expected work alone does
+not give this cap. Cover every cutoff in the coupling or step losses.
+
+1. [Solver](../Proofs/Compression/Transfer/ReportMachine.lean) runs
+   preparation on the pinned seed. A separate online program reads
+   the public bits followed by generated advice. Each tape length is fixed before
+   either run. Charge the binary length of each tape size in control.
+   Both programs pay for tabulated control, random bits and certified TM2 transitions. Also
+   charge the public length once. Control includes hardwired constants.
+   A control limit restricts the nonuniform class. There is no certificate
+   of the earlier work used to design those two programs.
+2. For each admitted machine, supply a strategy for the restoration game.
+   [JointOpening](../Proofs/Compression/Transfer/JointOpening.lean) takes
+   the product of the attack tape and the ideal draws, then permutes it
+   before replay. Both marginals follow. An accepted submission whose
+   full returned statement differs from replay counts as unmatched.
+   Charge unmatched with no report, digest reports and capacity reports
+   at most 2⁻¹⁹ each. Rejection contributes zero to false acceptance.
+3. For each lane supply **one** chain of 63 extractors starting at that
+   strategy. On its actual stage tape and independent extractor coins,
+   the mass of accepted fold claims yielding neither openings nor a
+   valid break is at most `adaptiveRate W + 2⁻²³` per step.
+   [Selected](../Proofs/IVC/Scheme/Selected.lean) sums the failures
+   on this chain. Bound valid hash collisions on the same final tape
+   by 2⁻¹⁹. This version requires no statement about unrelated chains.
+4. [KernelOutput](../Proofs/Compression/Transfer/KernelOutput.lean)
+   requires an admitted solver emitting the canonical bytes of the actual
+   reported vector. One solver handles a selected fold chain and one
+   per registered tuple handles the Akita reports. [Family](../Proofs/Compression/Akita/Registered/Family.lean)
+   checks nonzero kernels and the stated norms against coefficients
+   loaded from the fixed setup. Successful page loads agree across
+   budgets. It remains necessary to prove loading and to derive these
+   reports at all levels. Each solver uses the same public input.
+5. The solver tape is paired with its source tape by a permutation of
+   their product. Every solver cost must fit the account on that pair.
+   The account reserves at least W. Its reserve plus mean overhead
+   fits one run budget. The charge covers total solver work pointwise.
+   It imposes no separate ceiling on the solver's initial program. [ReplayWork](../Proofs/Compression/Transfer/ReplayWork.lean)
+   prices attempt j by its expected cost weighted by reach, capped at
+   the run budget times its reach probability. Bound mean attempts by
+   3W+4 per predecessor and K+(W+1)(K−1) for compression. These limits
+   are hypotheses. For each admitted solver assume success at most mean
+   work times a rate. The folding rate is 2^(-hf). The fixed Akita rates
+   are nonnegative and sum to at most 2^(-ha). The target events partition
+   one report. Apply the separate solver bound to each target.
+
+With tf and ta the respective per-run budgets and K the maximum registered
+tree factor, the theorem gives the following sufficient conditions.
+
+```
+F = tf + 63 (3W + 4) tf
+A = (W + 3) K ta
+P[accept and false] ≤ 575/2^20 + 32 F/2^hf + A/2^ha
+2^18 F ≤ 2^hf and 2^13 A ≤ 2^ha  imply  P ≤ 831/2^20 < 2^-10
+```
+
+The arithmetic in `kind15_work_small` and `kind15_work_forty` satisfies
+these tests at the following **hypothetical** parameters.
+
+| W | tf and ta | hf | ha | What Lean checks |
+|---|---|---|---|---|
+| 2²² | 2³² | 137 | 118 | Both inequalities |
+| 2⁴⁰ | 2⁶⁴ | 137 | 190 | Both inequalities. Substituting 118 fails. |
+
+The exponents are assumptions for sensitivity analysis. Attack estimates
+supply no expected-work hardness guarantee. For the first row,
+`kind15_published_acceptance` takes an already accepted 118,123-byte file
+as the fixed public input. A program with 128 control units resubmits it
+with probability one for 2,835,340 units. This prices copying, including
+the public input. It excludes generating the file. The input must be
+identical in the hardness assumptions. The native check below supplies
+evidence of acceptance, separate from this conditional Lean theorem.
+
+Nonuniform fixed-key hardness has a necessary control restriction.
+`kind15_fold_control` and `kind15_akita_control` use [counting](../Proofs/Compression/Akita/Registered/SmallKernel.lean)
+and [literal output](../Proofs/Compression/Transfer/CodeLimit.lean).
+For public length L and a valid vector of n bits there exists a program
+of control 3n+64 and work 3n+2L+324 that outputs it with certainty.
+If this work is below the assumed hardness scale, exclude such control
+sizes. For folding, n = 2³¹ given a fitting application. For Akita,
+n = 315,392 provided the rank-two width-77 matrix loads. This consistency
+test gives no algorithm to find those vectors. The same restriction
+matters when choosing attacker control for submission of a fixed file.
+
+### Mean work and hard cutoffs
+
+At L2, [`kind15_registered_curve`](Compression/History/Curve.lean) bounds the
+same joint event for k ≤ 64. It separates three inputs fixed before
+the attacker runs. W caps **mean** work, H caps the work on each
+retained tape and Q limits queries in the restoration game. Couple
+only the verifier run on tapes costing at most H. Return rejection on
+the rest. The conclusion concerns the original verifier on **all**
+tapes. [`Solver.cutoff_sharp`](../Proofs/Compression/Transfer/Cutoff.lean)
+charges only successful overruns. The curve pays the coarser bound
+u/(H+1) for u equal to actual mean work. Costs are integers.
+
+Use the same public input, solver classes, rates and report obligations
+as above. Replace W with Q in the stage loss. For this theorem, supply
+a direct mean cost bound on each paired solver selected for that attacker.
+F(u) and A(u) are affine with nonnegative integer coefficients, fixed
+before the attacker. The result for u ≤ W is
+
+```
+D(Q) = (236 + 25 Q) / q² + 3/5^64 + 2 (Q+1)/2^128 + 2^-23
+P[accept and any false history] ≤
+    k (63 D(Q) + 2^-19 + F(u)/2^hf)
+  + Q/2^120 + 3/2^19 + A(u)/2^ha + u/(H+1)
+```
+
+Write this bound as B + s u. Success at least p requires work at least
+min(W, (p−B)/s). If B + s W < p, it requires **more** than W.
+[`fold_charge` and `akita_charge`](../Proofs/Compression/Transfer/RegisteredCurve.lean)
+give the constant prices above with Q replacing W, conditional on the
+same accounting certificates. No bound on mean work supplies a query
+bound for the coupled strategy.
+
+Here are exact tests of the expression for 32 lanes under full replay.
+The run price t applies to both reductions. The first two rows test
+both the half-success criterion and the stronger probability target.
+They do not establish the stated rates, coupling or solver costs.
+
+| W | t | hf | ha | Result with H = Q |
+|---|---|---|---|---|
+| 2²² | 2³² | 137 | 118 | Below 1/32 at 2²⁹. No cutoff reaches below 2⁻¹⁰. |
+| 2⁴⁰ | 2⁶⁴ | 137 | 190 | Below 1/256 at 2⁵⁰. No cutoff reaches below 2⁻¹⁰. |
+| 2¹⁰⁰ | 2¹⁰⁰ | 177 | 214 | At least one for every cutoff. |
+
+In the first row, `kind15_small_exponent` requires ha ≥ 128 to get
+below 2⁻¹⁰ with equal cutoffs. At 128, `kind15_small_range` gives
+exactly 9,385,652,786 through 18,842,781,519 inclusive.
+`kind15_small_queries` keeps ha = 118 and meets that target with
+H = 2³⁴ and Q = 2²⁴. This needs separate evidence for the smaller Q.
+The cutoff merely filters the result by certified cost. It implements
+no clock and exceeds the 2³² mean price per reached attempt. The price
+therefore needs a separate proof even on the retained tapes.
+
+For H+1 = g (Q+1), the three ratio theorems in [Curve](Compression/History/Curve.lean)
+give the exact smallest positive integers g. The first two rows need
+910 and 7 respectively to get below 2⁻¹⁰. The last needs 2,649,977,380,797
+just to get below 1/2. [`queries_within`](../Proofs/Compression/Transfer/Thresholds.lean)
+shows how a pointwise charge of at least g per counted query would
+imply the count bound. The correspondence with actual queries and
+restoration remains open. The results concern this upper bound alone.
+
+At W = 2¹⁰⁰ a hypothetical F(u) = 2²⁹ u, A(u) = 2¹⁵ u with hf = 137
+and ha = 118 gets below 0.28 at H = Q = 2¹⁰⁶. If ha = 107 instead,
+`kind15_hundred_maximum` shows that some equal cutoff gets below 1/2
+for A(u) = a u exactly when the natural number a ≤ 44. At zero,
+`Solver.control_le` rules out this price for any paired solver with
+nonempty public input. No such linear reduction is known here. [The independent calculation](../../../paper/checks/registered_curve.py)
+checks the thresholds with rational arithmetic. [Regression tests](../../tests/Compression/CheckpointRegression.lean)
+check the copy cost cutoff, toy query counting, both ends of the
+interval and failed neighboring parameters.
+
+### Replay factors and the registered schedules
+
+[`kind15_checkpoint_table`](Compression/History.lean) applies
+[Akita equation (197)](https://eprint.iacr.org/2026/1983.pdf#page=94)
+with one application checkpoint, seven nonterminal folds and a terminal
+factor of six. The [independent check](../../../paper/checks/akita_checkpoint.py)
+counts active blocks from the four pinned artifacts.
+
+| W variables | V variables | K |
+|---|---|---|
+| 26 | 27 | 503,858,794,070,016 |
+| 27 | 28 | 362,308,310,138,880 |
+| 28 | 29 | 529,556,299,776,000 |
+| 29 | 29 | 563,749,373,214,720 |
+| 29 | 30 | 1,879,013,896,224,768 |
+| 30 | 30 | 1,129,570,674,278,400 |
+
+`kind15_checkpoint_scale` evaluates the replay expressions under
+[Theorem 10.17](https://eprint.iacr.org/2026/1983.pdf#page=78) and
+[Remark 10.50](https://eprint.iacr.org/2026/1983.pdf#page=104). At equal
+query and per-run budgets of 2^b with b ≥ 10, the compression work
+expression is strictly between 2^(2b+48) and 2^(2b+51).
+`kind15_replay_forty` places the low end above 2¹²⁸ at b = 40.
+`kind15_replay_hundred` puts the 63-step folding replay expression
+between 2²⁰⁷ and 2²⁰⁸ and the compression expression between 2²⁴⁸
+and 2²⁵¹. These are conservative upper-bound calculations. Cheaper
+reductions could change them. No attack follows.
+
+The tables leave the deployed reduction open. In particular, instantiate
+the application checkpoint and address resampling, bound the actual grinding
+and transcript losses, construct the selected chains and the costed solvers,
+justify the fixed-key rates and link the executable checks to Rust. The
+ideal adaptive rate alone establishes no claim about fixed Poseidon2.
+
+### Which accepted runs can the ideal prover reproduce?
+
+[The reference chain](Compression/History/Honest.lean) reaches L3 for
+**honest ideal restoration**. For any starting state, Lean constructs
+one 64-step run of `chainApp` on the 2¹⁷-column circuit, with the pinned
+seed and final state given by 64 applications of `chainF`.
+`kind15_reference_restoration` supplies an ideal strategy whose probability
+of returning those runs and passing `CompressSetup.Clear` is at least
+1−2⁻⁴⁷ at exactly 82 draws. The table slices returned on that event
+satisfy both the running decider and the fresh relation. No cryptographic
+hardness assumption enters this example.
+
+1. [The honest prover state](../Proofs/Compression/Akita/Registered/HonestState.lean)
+   retains both witnesses before the final fold. [The registered layout](../Proofs/Compression/Akita/Registered/HonestTables.lean)
+   holds the witness cells and lookup counts on disjoint slices.
+2. [The honest strategy](../Proofs/Compression/Verifier/HonestGame.lean)
+   constructs the inverse table after the lookup challenges. The
+   [parameter bounds](../Proofs/Compression/Akita/Registered/HonestParameters.lean)
+   charge at most 2⁻⁴⁸ for a lookup denominator and 2⁻⁴⁸ for a key
+   denominator. These are honest rejection events.
+3. [Restoration](../Proofs/Compression/Game/ReachRestoration.lean)
+   queries the draw at the current position, records its answer and
+   continues along that edge. It may spend extra queries at a leaf.
+   [`Reach.select`](../Proofs/Compression/Game/Reach.lean) uses classical
+   choice over messages. It minimizes the rejection allowance. The
+   restoration game itself enforces Q. The strategy has no bound on
+   computation time or program size.
+
+For a **fixed** tuple r of at most 64 runs and Q ≤ 2¹⁰⁰,
+`kind15_restoration_threshold` characterizes when some ideal strategy
+returns precisely r with probability at least 1−2⁻⁴⁷. Each run must pass
+`RunProof.Pre` and have witnesses of its running and fresh claims. The
+[draw count](../Proofs/Compression/Akita/Registered/HonestGame.lean) must fit Q.
+Each lane uses 27 fresh draws. Add the witness variables of the common
+layout, 25 key rounds and three other argument draws. Below that count
+the probability is zero for every strategy. If the witnesses are absent,
+`no_opening` bounds the match probability by Q/2¹²⁰.
+
+| Step counts | Witness variables | Draws |
+|---|---|---|
+| One lane of 64 | 27 | 82 |
+| Three lanes of 64 | 28 | 137 |
+| 32 lanes of one | 30 | 922 |
+
+For the registered byte verifier, `kind15_registered_draws` proves
+acceptance implies the preliminary checks, 1 through 32 lanes and at most
+922 draws for this layout. From 922 through 2¹⁰⁰ queries,
+`kind15_submitted_iff` leaves exactly the existence of the two witness
+types per lane. `kind15_published_opening` starts with an accepted
+118,123-byte file, a copy cutoff of at least 2,835,340 and Q ≤ 2¹⁰⁰.
+A coupling with total mismatch at most 2⁻⁴⁷ exists exactly when both
+witnesses exist in each lane and the file's draw count is at most Q.
+The [boundary tests](../../tests/Compression/CheckpointRegression.lean)
+include 81 versus 82 draws and the vacuous zero mismatch when the cost
+cutoff rejects the copy.
+
+The statements about submitted bytes are L2. The native test checks
+file acceptance separately from the Lean proof of ideal restoration.
+It remains open to exhibit the witnesses of the recorded commitments.
+The strategy above may depend on r. A reduction for randomized
+submissions must account for their whole distribution, including
+rejection. It must also recover witnesses efficiently and charge the
+actual query count, retries and computation. The draw count for one
+honest path cannot replace that budget.
 
 ### Recorded proof and the registered verifier
 

@@ -60,13 +60,31 @@ theorem registered {ε m d a s h l : ℝ}
     {bits : ℕ → ℕ} {A : Run bits} (within : TabulatedControl.Admits profile bits A) :
     chance (fun r => ∃ c, verifiedFalseHistory h8 ScheduledFile.pinnedSeed B spans
       (verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans S four span key invalid plan offset budget)
-      c (A (seedBits ScheduledFile.pinnedSeed) r)) ≤ k * laneLoss Q ε m d a s h l := by
+      c (A (seedBits ScheduledFile.pinnedSeed) r)) ≤
+      min (k * laneLoss Q ε m d a s h l) (sharedLoss k Q ε m d a s h l) := by
   obtain ⟨cp,law,miss,digest,cap,msis,chains⟩ := couple bits A within
-  apply whole
-  intro c
-  obtain ⟨initial,reports⟩ := chains c
-  exact lane h8 ScheduledFile.pinnedSeed B spans S Q cp c hB prem _ law (fold c) (closed c)
-    initial miss digest cap msis reports
+  apply le_min
+  · apply whole
+    intro c
+    obtain ⟨initial,reports⟩ := chains c
+    exact lane h8 ScheduledFile.pinnedSeed B spans S Q cp c hB prem _ law (fold c) (closed c)
+      initial miss digest cap msis reports
+  let bad := fun res : Result (v1Runs h8 ScheduledFile.pinnedSeed B spans) => ∃ c, FalseHistory c res
+  let good := allClear h8 ScheduledFile.pinnedSeed B spans S
+  have joint : prob cp.strategy (restore S.game Q []) bad ≤
+      k * (63 * ε + h + l) + Q * (1/2^120) := by
+    refine prob_batch cp.strategy _ FalseHistory good (S.sound prem cp.strategy Q) ?_
+    intro c
+    obtain ⟨initial,reports⟩ := chains c
+    unfold opening at initial reports
+    exact clear_lane h8 ScheduledFile.pinnedSeed B spans S Q c cp.strategy hB (fold c) (closed c)
+      initial reports
+  have transfer := win_le_split cp bad (by
+    rintro ⟨c,hit⟩
+    exact falseHistory_reject c hit)
+  refine (law (fun view => ∃ c, falseAt h8 ScheduledFile.pinnedSeed B spans c view)).le.trans ?_
+  simp only [same_event]
+  exact transfer.trans (add_le_add joint (add_le_add (add_le_add (add_le_add miss digest) cap) msis))
 
 def work (profile : MachineProfile) (preprocessing : ℕ) : ℕ :=
   preprocessing + profile.control + profile.tape.eval 256 + profile.time.eval 256
@@ -111,7 +129,7 @@ theorem charged (preprocessing : ℕ) (runs : k ≤ 32) (queries : Q ≤ 2^100)
       (work profile preprocessing < 2^10 → success < 1/2) := by
   have raw := registered st h8 B spans S four span key invalid plan offset budget profile Q
     hB prem fold closed couple within
-  have bound := raw.trans (curve runs queries (work profile preprocessing))
+  have bound := (raw.trans (min_le_left _ _)).trans (curve runs queries (work profile preprocessing))
   exact ⟨bound,inverse bound,fun small => bound.trans_lt (ten small)⟩
 
 end ProtogaLattice.Exec.IVC.Lane.BatchHistory

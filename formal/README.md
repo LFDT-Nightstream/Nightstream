@@ -505,6 +505,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [History.lean](ProtogaLattice/Claims/Compression/History.lean): Compressed reference-verifier histories under admitted opening transfer
 * [TerminalCubic.lean](ProtogaLattice/Claims/Compression/TerminalCubic.lean): Raw terminal cubic guarantees for the deployed kind-15 verifier
 
+`ProtogaLattice/Claims/Compression/History/`
+
+* [Curve.lean](ProtogaLattice/Claims/Compression/History/Curve.lean): Registered verifier success and the inverse work factor
+* [Direct.lean](ProtogaLattice/Claims/Compression/History/Direct.lean): Ten-bit conditional success bound on the submitted file
+* [Honest.lean](ProtogaLattice/Claims/Compression/History/Honest.lean): Which verified statements can be restored in the ideal game?
+
 `ProtogaLattice/Claims/Cost/`
 
 * [Bounds.lean](ProtogaLattice/Claims/Cost/Bounds.lean): HyperNova Definitions 7–8 and preprocessing the serialized v1 key
@@ -1063,6 +1069,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [MemoryPackageVectors.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryPackageVectors.lean): `vectors/memory_package/`: the memory block of a geometry, and the first plan's golden segment
 * [MemoryPackageVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryPackageVectorsMain.lean): `lake exe pgl-memory-package`
 * [PackageCommon.lean](ProtogaLattice/Implementation/Export/Circuits/PackageCommon.lean): The package exporter's generic parts: the golden seed and start, words, `pp` folded and the rendering
+* [RegisteredAssembly.lean](ProtogaLattice/Implementation/Export/Circuits/RegisteredAssembly.lean): The exported lane and the verifier inputs for the same assembled circuit
 * [RegisteredLane.lean](ProtogaLattice/Implementation/Export/Circuits/RegisteredLane.lean): Registered kind-15 verifier inputs from the noncompact v1 lane assembly
 
 `ProtogaLattice/Implementation/Export/Parameters/`
@@ -1562,6 +1569,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [PhysicalTapeFanout.lean](ProtogaLattice/Implementation/Machines/Tapes/PhysicalTapeFanout.lean): Running two machines on one tape and framing their outputs
 * [PhysicalTapeLoop.lean](ProtogaLattice/Implementation/Machines/Tapes/PhysicalTapeLoop.lean): Repeating a bit-tape subroutine until its output tag signals completion
 * [PhysicalTapeSequence.lean](ProtogaLattice/Implementation/Machines/Tapes/PhysicalTapeSequence.lean): Running a second machine on the first output
+* [PublicCopy.lean](ProtogaLattice/Implementation/Machines/Tapes/PublicCopy.lean): Copying the public binary input on a zero-bit random tape
 * [TapeTable.lean](ProtogaLattice/Implementation/Machines/Tapes/TapeTable.lean): A bounded table over binary inputs and fixed-width random tapes
 
 `ProtogaLattice/Implementation/Nebula/Circuit/`
@@ -1825,13 +1833,26 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Compression/Akita/Registered/`
 
+* [CheckpointCost.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/CheckpointCost.lean): Akita equation (197) applied to the registered fold widths
 * [Equations.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Equations.lean): Executable rejection and acceptance on the registered verifier's own file
+* [ExactRestoration.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/ExactRestoration.lean): Exact restoration threshold for one registered tuple of runs
+* [Family.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Family.lean): Registered short kernel witnesses on the fixed key30 setup prefix
+* [HonestFresh.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/HonestFresh.lean): Honest fresh sum-checks on the witnesses in the shared table
+* [HonestGame.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/HonestGame.lean): An honest restoration strategy for a fixed registered tuple of runs
+* [HonestParameters.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/HonestParameters.lean): Rejection mass for the registered lookup and key challenges
+* [HonestState.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/HonestState.lean): Recovering the honest prover state before the final fold
+* [HonestTables.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/HonestTables.lean): Placing the honest witness and lookup counts on the registered layout
 * [Join.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Join.lean): Join of six-row Akita registered verification, terminal break witnesses, and checkpoint transfer
 * [Layout.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Layout.lean): Shape and component error for the registered kind-15 layout
 * [Matrix.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Matrix.lean): Exact matrix contribution of each registered claim
 * [Named.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Named.lean): The executable kind-15 named checks on the registered verifier's own statement
 * [Radius.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Radius.lean): Comparison under the registered Akita terminal collision radius
+* [ReferenceRestoration.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/ReferenceRestoration.lean): Clear witnesses for the reference hash chain at the exact draw count
+* [ReferenceRun.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/ReferenceRun.lean): Witnesses for every length of the reference hash chain
 * [Replay.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Replay.lean): From executable opening replay to acceptance of the original registered bytes
+* [ReplayCost.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/ReplayCost.lean): Execution counts and full-replay budgets under Akita's checkpoint hypotheses
+* [SmallKernel.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/SmallKernel.lean): Counting short inputs for the key30 degree-64, rank-two entry
+* [Submission.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Submission.lean): Restoration of a statement returned by the registered byte verifier
 
 `ProtogaLattice/Proofs/Compression/Akita/Relation/`
 
@@ -1984,6 +2005,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Completeness.lean](ProtogaLattice/Proofs/Compression/Game/Completeness.lean): Perfect completeness of finite public-coin verifier games
 * [OpeningKnowledge.lean](ProtogaLattice/Proofs/Compression/Game/OpeningKnowledge.lean): Transfer of event probabilities under opening knowledge
+* [Reach.lean](ProtogaLattice/Proofs/Compression/Game/Reach.lean): A strategy reaching a specified outcome within a draw and rejection budget
+* [ReachRestoration.lean](ProtogaLattice/Proofs/Compression/Game/ReachRestoration.lean): Lifting an honest path to the state-restoration game
+* [ReachSumcheck.lean](ProtogaLattice/Proofs/Compression/Game/ReachSumcheck.lean): Honest sum-check with a draw budget
 * [RestorationDrawBudget.lean](ProtogaLattice/Proofs/Compression/Game/RestorationDrawBudget.lean): Minimum oracle queries for an accepted restoration path
 * [SumCheck.lean](ProtogaLattice/Proofs/Compression/Game/SumCheck.lean): A sum-check as a game
 
@@ -2020,10 +2044,56 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AdmittedTransfer.lean](ProtogaLattice/Proofs/Compression/Transfer/AdmittedTransfer.lean): Admitted strategies for compressed opening transfer (DR-028 §7)
 * [BatchHistory.lean](ProtogaLattice/Proofs/Compression/Transfer/BatchHistory.lean): Transport of verified statements to the recursive fold chain
 * [BatchLoss.lean](ProtogaLattice/Proofs/Compression/Transfer/BatchLoss.lean): Accumulated loss for false histories in one compressed batch
+* [Calibrated.lean](ProtogaLattice/Proofs/Compression/Transfer/Calibrated.lean): Conditional numerical thresholds for the same false-history experiment
+* [CodeLimit.lean](ProtogaLattice/Proofs/Compression/Transfer/CodeLimit.lean): Necessary description limits for hardness at a fixed key
+* [Controlled.lean](ProtogaLattice/Proofs/Compression/Transfer/Controlled.lean): Costs of the solvers that emit the actual reports
+* [Cutoff.lean](ProtogaLattice/Proofs/Compression/Transfer/Cutoff.lean): Probability lost by capping a solver's cost
+* [CutoffRange.lean](ProtogaLattice/Proofs/Compression/Transfer/CutoffRange.lean): Exact integer cutoffs when work and query limits coincide
+* [FamilyWork.lean](ProtogaLattice/Proofs/Compression/Transfer/FamilyWork.lean): Charging the reported matrix once in a family of registered reductions
+* [JointOpening.lean](ProtogaLattice/Proofs/Compression/Transfer/JointOpening.lean): Pairing a real submission with a state-restoration play
+* [KernelOutput.lean](ProtogaLattice/Proofs/Compression/Transfer/KernelOutput.lean): Reduction outputs for the registered setup and the v1 folding key
 * [OpeningTransfer.lean](ProtogaLattice/Proofs/Compression/Transfer/OpeningTransfer.lean): Transferring a verified run statement through coupled opening tapes (DR-028 §7)
+* [Published.lean](ProtogaLattice/Proofs/Compression/Transfer/Published.lean): A published kind-15 file under the two-stage admission rule
 * [RegisteredBatch.lean](ProtogaLattice/Proofs/Compression/Transfer/RegisteredBatch.lean): One checkpoint for every run of the registered compressed verifier
+* [RegisteredCurve.lean](ProtogaLattice/Proofs/Compression/Transfer/RegisteredCurve.lean): Success against the original verifier and work required at every target probability
+* [RegisteredWork.lean](ProtogaLattice/Proofs/Compression/Transfer/RegisteredWork.lean): Conditional work and success for one registered output and all its histories
+* [ReplayWork.lean](ProtogaLattice/Proofs/Compression/Transfer/ReplayWork.lean): Expected work of adaptively reached replay attempts
+* [ReportMachine.lean](ProtogaLattice/Proofs/Compression/Transfer/ReportMachine.lean): Coupling a report with a finite machine on the public seed
+* [Resubmission.lean](ProtogaLattice/Proofs/Compression/Transfer/Resubmission.lean): The exact opening obligation on a resubmitted registered file
 * [SeededCheckpoint.lean](ProtogaLattice/Proofs/Compression/Transfer/SeededCheckpoint.lean): Checkpoint-coupling transfer and AkitaKnowledge discharge over key30 breaks
+* [SharedOpening.lean](ProtogaLattice/Proofs/Compression/Transfer/SharedOpening.lean): One shared opening and compression error for a batch of histories
+* [SuccessCurve.lean](ProtogaLattice/Proofs/Compression/Transfer/SuccessCurve.lean): Success curves for a work cutoff distinct from the restoration query limit
 * [Support.lean](ProtogaLattice/Proofs/Compression/Transfer/Support.lean): Pointwise consequences of compressed opening transfer at a registered setup
+* [Thresholds.lean](ProtogaLattice/Proofs/Compression/Transfer/Thresholds.lean): Relative sizes of the two cutoffs in the full-replay budget
+* [WorkCurve.lean](ProtogaLattice/Proofs/Compression/Transfer/WorkCurve.lean): Common loss and per-lane work in a compressed batch
+
+`ProtogaLattice/Proofs/Compression/Transfer/Direct/`
+
+* [AggregateObservation.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/AggregateObservation.lean): Lookup, batching, columns and the two aggregate sum-checks
+* [ClaimSource.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/ClaimSource.lean): Fixed and producer-selected statements for the submitted kind-15 proof
+* [Coverage.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Coverage.lean): Every accepted statement and proof pair has an exact producer output
+* [Curve.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Curve.lean): False acceptance under fixed or producer-selected public statements
+* [DrawComparison.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/DrawComparison.lean): A one-sided comparison with uniform challenges
+* [Endpoint.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Endpoint.lean): The same parsed file on both sides of the verifier equivalence
+* [FoldChain.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/FoldChain.lean): Building every reached stage from a message prover and an input comparison
+* [FoldInput.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/FoldInput.lean): Comparing one pending fold with a query-limited message prover
+* [FoldPair.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/FoldPair.lean): Keeping the original tape separate from the checkpoint retries
+* [FoldStep.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/FoldStep.lean): The checkpoint extractor at a single reached fold
+* [FreshObservation.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/FreshObservation.lean): The 27 fresh draws on a checked lane
+* [JointPrice.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/JointPrice.lean): Joint work of opening the tables and producing a reduction output
+* [Lane.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Lane.lean): Lane extraction on the original attacker tape
+* [Observation.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Observation.lean): Individual challenges of the checked kind-15 transcript
+* [ObservedFile.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/ObservedFile.lean): Replay observations on a parsed file and both opening tables
+* [OpeningGame.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/OpeningGame.lean): Akita evaluation recovery before the final verification checks
+* [Preliminary.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Preliminary.lean): Bounding replay draws before the final named-value and aggregate checks
+* [Prices.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Prices.lean): The ten-bit budget with table recovery charged to each report
+* [Readback.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Readback.lean): Supplying both original tapes to a table reconstruction program
+* [Reduction.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Reduction.lean): False acceptance charged to observable losses and solver wins
+* [Reference.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Reference.lean): An admitted submission, from the reference lane to the opening requests
+* [Registry.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Registry.lean): The pinned registry and the final witnesses on a decoded file
+* [SolverLoss.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/SolverLoss.lean): Solver wins and failures to deliver a solution on the coupled tapes
+* [Submission.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Submission.lean): One shared opening across the lanes of the submitted statements
+* [Tables.lean](ProtogaLattice/Proofs/Compression/Transfer/Direct/Tables.lean): Decoding the witness and inverse tables from the reconstruction program
 
 `ProtogaLattice/Proofs/Compression/Transfer/OneStep/`
 
@@ -2039,6 +2109,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Bad.lean](ProtogaLattice/Proofs/Compression/Verifier/Bad.lean): The bad sets of the verifier's draws and their densities
 * [Bound.lean](ProtogaLattice/Proofs/Compression/Verifier/Bound.lean): The soundness bound of the verifier game
 * [Complete.lean](ProtogaLattice/Proofs/Compression/Verifier/Complete.lean): Completeness of the verifier at the level of the claims
+* [HonestGame.lean](ProtogaLattice/Proofs/Compression/Verifier/HonestGame.lean): Honest play in the compressed verifier after the witness table
+* [Regular.lean](ProtogaLattice/Proofs/Compression/Verifier/Regular.lean): Rejection probabilities for lookup and row denominators
 * [Run.lean](ProtogaLattice/Proofs/Compression/Verifier/Run.lean): The bound of one interactive run of the verifier game
 * [Sound.lean](ProtogaLattice/Proofs/Compression/Verifier/Sound.lean): Soundness of the verifier game on the paths that avoid the bad sets
 * [Sum.lean](ProtogaLattice/Proofs/Compression/Verifier/Sum.lean): The sum of the first sum-check against the claimed sum
@@ -3461,6 +3533,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Knowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/Knowledge.lean): DR-018's knowledge soundness over the step on the lane cube in one slot
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
+* [Selected.lean](ProtogaLattice/Proofs/IVC/Scheme/Selected.lean): Lemma 17 for a supplied extraction chain
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
@@ -4024,6 +4097,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressionLane.lean](tests/Compression/CompressionLane.lean): The claims of the compression argument on the lane cube: soundness, completeness and the error at v1
 * [CompressionLib.lean](tests/Compression/CompressionLib.lean): The compression libraries: cubes, roots, densities, sum-check rounds and logUp
 * [CompressionVerifier.lean](tests/Compression/CompressionVerifier.lean): The compression verifier: its game and its soundness bound with ideal openings
+* [DirectRegression.lean](tests/Compression/DirectRegression.lean): Original tapes, table decoding and challenge-dependent bad sets
 
 `tests/Exec/`
 
@@ -4067,7 +4141,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
 * [CacheNonVacuity.lean](tests/Meta/CacheNonVacuity.lean): A three-element permutation with one private packet and an occupied output
+* [CompressedDirectAxioms.lean](tests/Meta/CompressedDirectAxioms.lean): Axiom checks for direct table recovery and the ten-bit bound
+* [CompressedGameAxioms.lean](tests/Meta/CompressedGameAxioms.lean): Axiom checks for the honest restoration threshold
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
+* [CompressedWorkAxioms.lean](tests/Meta/CompressedWorkAxioms.lean): Axiom checks for the shared batch loss and registered work bounds
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
 * [HistoryPhysicalAxioms.lean](tests/Meta/HistoryPhysicalAxioms.lean): Axiom checks for one-fold extraction on the physical permutation
 * [HistoryReplayReductionAxioms.lean](tests/Meta/HistoryReplayReductionAxioms.lean): Axiom checks for clear-file history replay and recovery

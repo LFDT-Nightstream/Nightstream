@@ -1,3 +1,6 @@
+import ProtogaLattice.Claims.Compression.History.Curve
+import ProtogaLattice.Claims.Compression.History.Direct
+import ProtogaLattice.Claims.Compression.History.Honest
 import ProtogaLattice.Claims.Compression.History
 import ProtogaLattice.Claims.Compression.TerminalCubic
 

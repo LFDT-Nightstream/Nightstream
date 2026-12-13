@@ -36,13 +36,13 @@ theorem table_size (bs : List Bool) : size (machine bs) = 3 * bs.length + 32 := 
 
 noncomputable def tabulated (n : ℕ) : MachineProfile := ⟨3*n+32,0,Polynomial.X+2⟩
 
-theorem preset_admitted (bs : List Bool) :
-    TabulatedControl.Admits (tabulated bs.length) (fun _ => 0) (fun _ _ => bs) := by
-  refine ⟨fun _ => Nat.zero_le _,⟨{ machine := ⟨machine bs,Equiv.refl _,Equiv.refl _⟩
-                                    finiteAlphabet := fun k => ?_
-                                    steps := fun x _ => x.length+2
-                                    computes := fun x r => ?_
-                                    expected := fun x => ?_ },(table_size bs).le⟩⟩
+noncomputable def certificate (bs : List Bool) :
+    ExpectedTime (Polynomial.X+2) (fun _ => 0) (fun _ _ => bs) := by
+  refine { machine := ⟨machine bs,Equiv.refl _,Equiv.refl _⟩
+           finiteAlphabet := fun k => ?_
+           steps := fun x _ => x.length+2
+           computes := fun x r => ?_
+           expected := fun x => ?_ }
   · cases k
     · exact (inferInstance : Finite (Option Bool))
     · exact (inferInstance : Finite Bool)
@@ -57,6 +57,10 @@ theorem preset_admitted (bs : List Bool) :
       some (haltList (machine bs) (bs.map id))
     erw [List.map_id,List.map_id,start]
     exact steps bs s false
-  · simp [tabulated,Polynomial.eval_add]
+  · simp [Polynomial.eval_add]
+
+theorem preset_admitted (bs : List Bool) :
+    TabulatedControl.Admits (tabulated bs.length) (fun _ => 0) (fun _ _ => bs) :=
+  ⟨fun _ => Nat.zero_le _,certificate bs,(table_size bs).le⟩
 
 end ProtogaLattice.Exec.IVC.AdaptiveFoldGame.ConstantOutput

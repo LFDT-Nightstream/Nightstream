@@ -157,7 +157,7 @@ The scripts in `paper/checks/` compute what Lean does not:
   lattice reduction and does not establish a concrete 100-bit worst-case SIVP bound.
 - **Akita key30 MSIS security in bits** (`paper/checks/akita_msis.py`, `paper/checks/akita_msis_estimates.json`,
   run in CI by `.github/workflows/paper.yml`). `TerminalCubic.kind15_akita_msis_instances` pins the
-  75 unique Akita commitment matrices across all six registered key30 schedules and their 24
+  75 distinct Module-SIS parameter tuples across the six registered key30 schedules and their 24
   Pareto-dominating instances, cross-checked against all four pinned schedule files by
   `formal/scripts/kind15_profiles.lean`. Using `msis_cost.py`'s 60-digit formulas, all five L2
   instances score at least 173.57 bits in ADPS16 quantum core-SVP (175.43 bits at Lean's proved
@@ -167,6 +167,12 @@ The scripts in `paper/checks/` compute what Lean does not:
   For the separate kind-16 direct-fresh key30 schedules, widths 26 and 27 give 106.27
   ADPS16 quantum bits and 142.81 MATZOV bits under the full-width relaxation. These are
   single-matrix estimates. The protocol security claim also depends on reduction losses.
+  The [checkpoint check](paper/checks/akita_checkpoint.py) counts 168 labeled uses
+  and 69 distinct triples of degree, rows and columns. Different bounds can share a matrix
+  shape. Summing the rounded ADPS16 classical rates once per tuple gives 190.21 bits
+  under the active-sublattice model and 118.25 under the full-width relaxation.
+  Summing once per labeled use gives 187.44 and 117.87. These are sensitivity checks
+  on the attack models. They establish neither hardness nor the applicable multiplicity.
   A reported Module-SIS break carries a short nonzero kernel vector for the loaded terminal
   matrix. The catalog compares parameters across schedules. Using a hardness bound for
   a different matrix requires a reduction for the two key distributions.
@@ -958,13 +964,34 @@ The scripts in `paper/checks/` compute what Lean does not:
   at the derived family-dependent charge. A small mean alone cannot
   justify either bound. The input prefixes, preprocessing and transfer
   to the deployed permutation still require separate arguments.
+- **Ten-bit joint error for kind 15.** At L2, [`kind15_direct_ten`](formal/ProtogaLattice/Claims/Compression/History/Direct.lean)
+  bounds false acceptance below 2⁻¹⁰ at mean work up to 2²². The fixed
+  lane count and circuits are public. The producer can choose every
+  step count and endpoint pair. `kind15_direct_reduction` first bounds
+  the original event for arbitrary candidate reductions. It charges
+  mismatches, collision reports, solver wins and missing outputs
+  without assuming these probabilities are small. The [assumptions](formal/ProtogaLattice/Claims/README.md#ten-bit-conditional-bound-on-the-executable-verifier)
+  include an efficient two-table recovery program, a 2⁻²⁰ unreported
+  opening error, a 2⁻²⁰ replay gap and a total mismatch allowance of
+  63/2²³ over the predecessor stages in each lane. Digest reports,
+  capacity reports and reached collisions of the lane scheme hash each
+  need a 2⁻¹⁹ bound in their own experiment. Assume admitted
+  machines emit the actual kernel evidence within the joint mean work
+  ceilings. The fixed-input Module-SIS success rates per unit of work
+  are at most 2⁻¹³⁷ for folding and 2⁻¹¹⁸ summed across Akita targets.
+  These are hypotheses, independent of lattice attack estimates.
+  The finite program limits, public input, ideal comparisons, query
+  caps and reporting costs need justification for deployment.
+  `kind15_direct_reference` checks the budget for resubmitting a
+  published valid file. The native vector test covers one execution.
 - **Conditional 10-bit work factor.** [Batch](formal/ProtogaLattice/Claims/Compression/History.lean)
   covers a fixed batch at the registered kind-15 Lean verifier. For
   each table-priced machine profile, charge control including instruction
   tables, random bits and expected transitions at input length 256,
   plus supplied preprocessing work. The caller must account for the
   latter. Lean does not verify how the retained program was found.
-  `kind15_batch_loss` gives the composition with symbolic event bounds.
+  `kind15_batch_loss` pays for the shared compression error and opening events
+  once, even with correlated histories. At the caps below its joint bound is 641/2²⁰.
   `kind15_batch_ten` assumes the setup premises, fold extraction and
   closure, one statement-preserving checkpoint per admitted attacker,
   stage admission and bounds on the four checkpoint events and two
@@ -990,6 +1017,58 @@ The scripts in `paper/checks/` compute what Lean does not:
   and the six event bounds at 2⁻¹⁹ each. Those assumptions, concrete
   reduction costs, correspondence to Rust and the 100-bit requirement
   remain open.
+- **Priced reductions for kind 15.** At L2, [`kind15_registered_work`](formal/ProtogaLattice/Claims/Compression/History.lean)
+  uses two finite programs. Preparation reads the pinned seed. The online stage
+  sees the fixed public bits followed by generated advice. Each machine pays for
+  both instruction tables, both random tapes, the public bits and the certified
+  transition counts. W caps the attacker's mean work. Reduction solvers have
+  separate replay budgets. `Solver.Hard` covers every solver within its control
+  cap, with no mean-work cap. The experiment fixes public data and primitive rates before choosing
+  the attack. Supplying a different public input requires rechecking the assumptions.
+  A reduction must emit the same kernel bytes on coupled tapes. Its certified cost
+  must fit the replay account pointwise. Hardness bounds success by mean cost
+  times a rate for every admitted solver on this input. The folding rate is
+  2⁻ʰᶠ. The Akita rates sum to at most 2⁻ʰᵃ. These are expected-work assumptions
+  at the deployed keys. Estimated attack costs cannot discharge them.
+  For an application, `kind15_fold_control` requires less than 6,442,451,008
+  control units when 6,442,451,268 plus twice the public length is below 2^hf.
+  For the loaded degree-64, rank-two, width-77 matrix, `kind15_akita_control`
+  requires less than 946,240 units when 946,500 plus twice that length is
+  below 2^ha. Otherwise a nonuniform program could store a guaranteed solution.
+  Smaller limits alone give no security proof. The [claims guide](formal/ProtogaLattice/Claims/README.md)
+  gives the full experiment, conditional profile calculations and missing reductions.
+- **Mean work and cutoffs.** [`kind15_registered_curve`](formal/ProtogaLattice/Claims/Compression/History/Curve.lean)
+  separates mean attacker work u ≤ W, a per-tape cutoff H and an
+  independent restoration limit Q. It assumes a coupling of the
+  truncated submission to the ideal game, one selected extraction chain
+  per lane, bounds on the remaining events and affine mean work bounds
+  for the admitted kernel solvers. It charges u/(H+1) once for restoring
+  the original experiment. At 32 lanes, even hf = 177 and ha = 214 give
+  a full-replay expression at least one for every H = Q when u = W and
+  both run prices equal 2¹⁰⁰. This rules out certifying the target by
+  that calculation. The cheaper linear prices in `kind15_hundred_linear`
+  remain hypothetical. The [claims guide](formal/ProtogaLattice/Claims/README.md)
+  distinguishes the half-success work target from a 2⁻¹⁰ error target.
+- **Ideal restoration.** [`kind15_reference_restoration`](formal/ProtogaLattice/Claims/Compression/History/Honest.lean)
+  constructs a 64-step hash-chain run with the registered setup. The
+  ideal verifier returns the matching run with valid witness slices
+  with probability at least 1−2⁻⁴⁷ in 82 draws. Its prover uses
+  unpriced classical choice. For a fixed tuple returned by the byte
+  verifier and 922 ≤ Q ≤ 2¹⁰⁰, `kind15_submitted_iff` equates an ideal
+  match at this probability with existence of the running and fresh
+  witnesses. File acceptance alone has yet to provide those witnesses.
+  Extracting them from a computational prover, handling a distribution
+  of statements and pricing the reductions remain open.
+- **Replay costs.** Applying [Akita (197)](https://eprint.iacr.org/2026/1983.pdf#page=94)
+  with one application checkpoint gives K between 362,308,310,138,880 and
+  1,879,013,896,224,768 on the six registered schedules. [Remark 10.50](https://eprint.iacr.org/2026/1983.pdf#page=104)
+  charges the query count and attached work in addition to this factor.
+  At 2¹⁰⁰ queries and 2¹⁰⁰ work per replay, `kind15_replay_hundred` puts
+  the full-replay expressions between 2²⁰⁷ and 2²⁰⁸ per history for folding
+  and between 2²⁴⁸ and 2²⁵¹ for compression. These are values of proposed
+  upper bounds. They establish no lower bound on extraction or attack cost.
+  The actual schedules, adaptive resampling and deployed hash computations
+  still require a proof of the checkpoint hypotheses.
 - **Producer descriptions.** [PermutationAdvice](formal/ProtogaLattice/Claims/Security/Reductions/PermutationAdvice.lean)
   proves a limitation of the query-only producer class. Fix a trial
   encoding and an output reader before choosing the producer. There is

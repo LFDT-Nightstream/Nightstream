@@ -192,10 +192,6 @@ theorem ten (runs : k ≤ 32) (queries : Q ≤ 2^100)
       c (A (seedBits ScheduledFile.pinnedSeed) r)) < 1/2^10 := by
   have loss := BatchHistory.registered st h8 B spans v1Setup rfl rfl key false terminalPlan 0 budget
     profile Q hB (premises h8 B spans (by omega)) fold closed couple within
-  have bound := curve runs queries 1
-  norm_num [foldRate,eventRate,ceiling] at bound
-  apply loss.trans_lt
-  norm_num
-  linarith
+  exact ((loss.trans (min_le_right _ _)).trans (shared_ten runs queries)).trans_lt (by norm_num)
 
 end ProtogaLattice.Exec.IVC.Lane.RegisteredLayout

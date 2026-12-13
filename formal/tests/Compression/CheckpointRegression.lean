@@ -2,6 +2,8 @@ import ProtogaLattice.Implementation.Export.Circuits.RegisteredLane
 import ProtogaLattice.Proofs.Compression.Akita.Registered.Equations
 import ProtogaLattice.Proofs.Compression.Files.Budget
 import ProtogaLattice.Proofs.Cost.TabulatedOutput
+import ProtogaLattice.Claims.Compression.History.Curve
+import ProtogaLattice.Claims.Compression.History.Honest
 import ProtogaLattice.Claims.Compression.History
 import ProtogaLattice.Claims.Compression.TerminalCubic
 import tests.Meta.AxiomAudit
@@ -126,6 +128,75 @@ theorem tenFixedErrors {k Q : ℕ} (runs : k ≤ 32) (queries : Q ≤ 2^100) :
   norm_num [foldRate,eventRate,ceiling] at h
   norm_num
   linarith
+
+theorem sharedBoundary :
+    let f : ℝ := 1/2^22
+    let b : ℝ := 1/2^19
+    sharedLoss 32 (2^100) f b b b b b b = 641/2^20 ∧
+    32 * laneLoss (2^100) f b b b b b b = 115/2^17 ∧
+    sharedLoss 3 (2^100) f b b b b b b = 273/2^22 ∧
+    sharedLoss 1 (2^100) f b b b b b b = laneLoss (2^100) f b b b b b b := by
+  norm_num [sharedLoss,laneLoss]
+
+theorem sharedCorrelated :
+    let E : Fin 32 → Bool → Prop := fun _ b => b = true
+    let C : Bool → Prop := fun b => b = false
+    chance (fun b => ∃ i, E i b) = 1/2 ∧
+    chance (fun b => ¬ C b) = 1/2 ∧
+    ∀ i, chance (fun b => E i b ∧ C b) = 0 := by
+  have constant : ∀ b : Bool, (∃ _ : Fin 32, b = true) ↔ b = true := by simp
+  simp only [constant,chance,Fintype.expect_eq_sum_div_card,Fintype.sum_bool,Fintype.card_bool]
+  norm_num
+
+theorem adaptivePrice : (ReplayWork.Trace.mk (fun b : Bool => if b then 2 else 1)
+    (fun b j => if j = 0 then if b then 3 else 1 else 2)).Priced 2 2 := by
+  constructor
+  · rw [Fintype.expect_eq_sum_div_card, Fintype.sum_bool]
+    norm_num
+  · intro j
+    rw [chance, Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card,
+      Fintype.sum_bool, Fintype.sum_bool]
+    match j with
+    | 0 | 1 | _ + 2 => norm_num
+
+theorem priceRequiresReach :
+    ¬ (ReplayWork.Trace.mk (fun b : Bool => if b then 2 else 1)
+      (fun b j => if b && j == 1 then 4 else 0)).Priced 2 2 := by
+  intro paid
+  have h := paid.2 1
+  rw [chance, Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card,
+    Fintype.sum_bool, Fintype.sum_bool] at h
+  norm_num at h
+
+theorem priceRequiresPreparation {Ω : Type} [Fintype Ω] {levels n t : ℕ}
+    (a : ReplayWork.Account Ω levels) :
+    ¬ a.Priced (a.preparation+1) n t :=
+  fun h => Nat.not_succ_le_self _ h.1
+
+theorem pricedBoundaries :
+    let K := 1879013896224768
+    Fits (2^32 + AkitaCheckpoint.foldWork (2^22) (2^32)) 137
+      (AkitaCheckpoint.bindingWork K (2^22) (2^32)) 118 ∧
+    ¬ Fits (2^64 + AkitaCheckpoint.foldWork (2^40) (2^64)) 137
+      (AkitaCheckpoint.bindingWork K (2^40) (2^64)) 118 ∧
+    Fits (2^64 + AkitaCheckpoint.foldWork (2^40) (2^64)) 137
+      (AkitaCheckpoint.bindingWork K (2^40) (2^64)) 190 ∧
+    ¬ Fits (2^100 + AkitaCheckpoint.foldWork (2^100) (2^100)) 177
+      (AkitaCheckpoint.bindingWork K (2^100) (2^100)) 214 := by
+  decide +kernel
+
+theorem rejectUnmatched {Ω α β : Type} {g : Game α} {q : ℕ} (p : JointOpening Ω g q)
+    (view : Option α → Option β) (t : p.Tape) :
+    ¬ p.unmatched (fun _ => none) view t := by
+  simp [JointOpening.unmatched]
+
+theorem alteredView {Ω α β : Type} {g : Game α} {q : ℕ} (p : JointOpening Ω g q)
+    (view : Option α → Option β) (t : p.Tape) {x y : β} (neq : x ≠ y)
+    (other : view (p.replay t) = some y) : p.unmatched (fun _ => some x) view t := by
+  simp [JointOpening.unmatched,other,Ne.symm neq]
+
+theorem zeroIsNotKernel (w : AkitaFamily.Witness) : w.solution.z ≠ 0 :=
+  w.solution.nz
 
 open Protocols.IVC Exec.IVC.AdaptiveFoldGame CompressedFileBudget
 open Exec.Circuit Exec.Compress Exec.Compress.Lane AkitaRegisteredJoin
@@ -304,6 +375,94 @@ theorem tooManyTables {k : ℕ} (st : Fin k → CompressedPrefix.Statement)
     rw [ite_eq_right (by omega)] at cap
     exact False.elim ((Nat.not_le_of_lt large) cap.2.2)
 
+open ReplayWork
+
+theorem publishedCut (bs : CompressedArgument.Bytes) (size : bs.length = 118123)
+    {α : Type} (verify : List Bool → Option α) (r : (resubmit (seedBits bs)).Coins) :
+    let A := resubmit (seedBits bs)
+    A.cut 2835340 verify r = verify (seedBits bs) ∧ A.cut 2835339 verify r = none := by
+  simp only [Solver.cut,resubmit_cost,resubmit_output,seedBits_length,size]
+  norm_num
+
+theorem chargeToy (A : Solver) (r : A.Coins) (Q : ℕ)
+    (within : A.cost r ≤ workCut 910 Q) : A.cost r / 910 ≤ Q :=
+  queries_within (by decide : 0 < 910) Q A (fun t => A.cost t / 910)
+    (fun t => Nat.mul_div_le (A.cost t) 910) r within
+
+theorem cutoffEndpoints (H : ℕ)
+    (boundary : H = 9385652786 ∨ H = 18842781519) :
+    let loss := fun J => successBound 32 J J 137 128 (replayFold J (2^32)) (replayAkita J (2^32)) (2^22)
+    loss H < 1/2^10 ∧ 1/2^10 ≤ loss 9385652785 ∧ 1/2^10 ≤ loss 18842781520 := by
+  dsimp only
+  refine ⟨?_,?_,?_⟩
+  · rw [kind15_small_range]; omega
+  all_goals rw [← not_lt,kind15_small_range]; omega
+
+theorem cutoffControls :
+    (¬ ∃ H, successBound 32 H H 137 127 (replayFold H (2^32)) (replayAkita H (2^32)) (2^22) < 1/2^10) ∧
+    (∃ H, successBound 32 H H 137 107 ⟨0,2^29⟩ ⟨0,44⟩ (2^100) < 1/2) ∧
+    (¬ ∃ H, successBound 32 H H 137 107 ⟨0,2^29⟩ ⟨0,45⟩ (2^100) < 1/2) := by
+  rw [kind15_small_exponent,kind15_hundred_maximum,kind15_hundred_maximum]
+  decide
+
+theorem toyRestoration :
+    let g : Game Bool := .draw Bool ∅ fun c => .recv Bool fun m => .pure (m == c)
+    ∃ strategy, prob strategy (restore g 1 []) (fun out => out ≠ some true) = 0 := by
+  intro g
+  have h : Reach 0 g (· = true) 1 0 := by
+    apply Reach.draw
+    intro c
+    exact ⟨c,beq_self_eq_true c⟩
+  have hit := (h.restored le_rfl le_rfl).mono (S:=fun out => out = some true)
+    (by rintro _ ⟨_,rfl,rfl⟩; rfl)
+  refine ⟨_,le_antisymm (hit.failure le_rfl |>.trans (by norm_num)) ?_⟩
+  rw [prob_draws]
+  exact Finset.expect_nonneg fun _ _ => by split <;> norm_num
+
+section
+attribute [local instance] fact_nonSquare_v1
+attribute [local irreducible] v1LaneIVC verifyRegisteredBits
+set_option maxRecDepth 4096
+
+variable {e : ℕ} (h8 : 4+4 < 2^e) (B : Fin 1 → Block Params.v1Modulus 4)
+  (spans : Fin 1 → List Exec.Span) (st : Fin 1 → CompressedPrefix.Statement)
+  (key : CompressedTranscript.Key) (budget : ℕ)
+
+local notation "seed" => ScheduledFile.pinnedSeed
+local notation "lanes" => v1Runs h8 seed B spans
+local notation "cfg" => (setup h8 B spans)
+local notation "view" => statements h8 seed B spans
+local notation "verify" => verifyRegisteredBits st h8 seed B spans cfg rfl rfl key false
+  (AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity-1)) 0 budget
+
+theorem recordedDrawBoundary (bs : CompressedArgument.Bytes) (size : bs.length = 118123)
+    (f : CompressedVerifiedFile.File st) (step : (st 0).steps = 64)
+    (accepted : RegisteredReplay.verify st (inputs h8 B spans) key budget bs = some f) :
+    let A := resubmit (seedBits bs)
+    let close := fun Q => ∃ p : JointOpening A.Coins (cfg).game Q,
+      chance (p.unmatched (A.cut 2835340 verify) view) ≤ 1/2^47
+    ¬ close 81 ∧ (close 82 ↔ HasWitnesses h8 B spans (f.runs st h8 seed B spans)) := by
+  have eq : CompressedPrefix.Statement.steps ∘ st = fun _ => 64 := by
+    funext i
+    fin_cases i
+    exact step
+  have lower := kind15_published_opening h8 B spans st key budget bs size f accepted
+    le_rfl (show 81 ≤ 2^100 by decide)
+  have upper := kind15_published_opening h8 B spans st key budget bs size f accepted
+    le_rfl (show 82 ≤ 2^100 by decide)
+  dsimp only at lower upper ⊢
+  rw [lower,upper,eq,kind15_draw_examples.1]
+  simp
+
+theorem droppedFile (bs : CompressedArgument.Bytes) (size : bs.length = 118123)
+    (Q : ℕ) (p : JointOpening (resubmit (seedBits bs)).Coins (cfg).game Q) :
+    chance (p.unmatched ((resubmit (seedBits bs)).cut 2835339 verify) view) = 0 := by
+  have dropped := fun t => (publishedCut bs size verify t).2
+  simp only [chance,JointOpening.unmatched,dropped]
+  simp
+
+end
+
 end ProtogaLattice.Tests.CheckpointRegression
 
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.checkpointMissMass
@@ -312,6 +471,15 @@ end ProtogaLattice.Tests.CheckpointRegression
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.tenDisjoint
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.tenInvalidReport
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.tenFixedErrors
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.sharedBoundary
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.sharedCorrelated
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.adaptivePrice
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.priceRequiresReach
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.priceRequiresPreparation
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.pricedBoundaries
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.rejectUnmatched
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.alteredView
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.zeroIsNotKernel
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.tenOutputBudget
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.tenMinimum
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.tenAcceptance
@@ -322,3 +490,10 @@ end ProtogaLattice.Tests.CheckpointRegression
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.recordedPlacement
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.mixedPlacement
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.tooManyTables
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.publishedCut
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.chargeToy
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.cutoffEndpoints
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.cutoffControls
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.toyRestoration
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.recordedDrawBoundary
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.droppedFile

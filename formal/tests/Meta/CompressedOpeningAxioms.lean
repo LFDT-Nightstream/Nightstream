@@ -1,3 +1,6 @@
+import tests.Meta.CompressedDirectAxioms
+import tests.Meta.CompressedGameAxioms
+import tests.Meta.CompressedWorkAxioms
 import ProtogaLattice.Claims.Compression.History
 import ProtogaLattice.Claims.Compression.TerminalCubic
 import tests.Meta.AxiomAudit

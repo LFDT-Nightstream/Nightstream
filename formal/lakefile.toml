@@ -301,6 +301,8 @@ roots = [
   "W24PageLaw",
   "W24PageModel",
   "W24PageRead",
+  "W24PieceHistory",
+  "W24PieceHistoryBase",
   "W24Profile",
   "W24ProfileFixture",
   "W24ProfileRows",

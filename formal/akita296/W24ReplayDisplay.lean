@@ -26,7 +26,7 @@ variable {Id : Type} {cfg : Protocol Id} {s : Supply}
     {full : Array Fq} {z : Array ℤ} {n : ℕ} {b : Last}
     {row : W24Link.Row K 3 7 7 7} {log : Log} {zMax rice : ℕ}
 
-private theorem matched {v w : ℕ → W24Link.Data K}
+theorem matched {v w : ℕ → W24Link.Data K}
     (h : CanonicalData.Matches pub proof ms log z n row v) (eq : ∀ k ≤ 568, w k = v k) :
     CanonicalData.Matches pub proof ms log z n row w := by
   have carry : PageCarry id w := by
@@ -103,6 +103,7 @@ theorem display (pin : Sealed.Pinned s)
   · rw [← frame_pages sub table]; exact data.response
 
 end Input
+#audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Raw.matched
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Raw.Input.display
 end
 end ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Raw

@@ -1,5 +1,4 @@
-import W24ShortVerifier
-import W24MaskedPages
+import W24OpeningResolution
 
 set_option autoImplicit false
 set_option maxRecDepth 16384
@@ -60,45 +59,17 @@ theorem blocks_eq {ms : Array Replay.Message} {full : Array Fq} {z : Array ℤ} 
     (h : let pub := (v.packet.publicFor v.reading.draws v.reading.opening).sealed
          Materialized K pub v.packet.proof ms full z b n
            (completion pub (before pub v.packet.proof ms) full)) :
-    v.reading.blocks = (b.e, fun i : Fin terminal.innerRank => b.t i) := by
-  let pub := v.reading.pub
-  let plan := cfg.schedule v.reading.packet.entry
-  have layout : pub.layout = layout24 plan.zMax plan.rice := by
-    simp only [pub, Reading.pub, Raw.Input.publicFor, statementInput, Public.sealed, plan]
-  have seen : messages (pub.withDigest v.replies) v.packet.proof = ms := by
-    unfold messages
-    rw [show Replay.decode (pub.withDigest v.replies).ops v.packet.proof = .ok (ms, 0) from
-      h.checkpoints.decoded]
-  have setup : fullSetup pub = full := by
-    have present : pub.setupFor pub.layout.terminal.setupCount = some full := h.checkpoints.terminalSetup
-    rw [fullSetup, present]
-    rfl
-  rw [messages_withDigest] at seen
-  change inputs pub (before pub v.packet.proof (messages pub v.packet.proof)) (fullSetup pub) = _
-  rw [seen, setup, ← before_withDigest layout v.replies v.packet.proof ms]
-  exact inputs_eq h.record.reconstructed
+    v.reading.blocks = (b.e, fun i : Fin terminal.innerRank => b.t i) :=
+  (job v.reading.packet v.reading.draws).blocks_eq cfg.digest v.reading.opening v.e v.t h
 
 theorem resolved (ok : v.Accepted) (hash : Hash) (queried : v.queried hash)
     (k : ℕ) (hk : k < 568) (record : List (Input × DigestValue))
     (hasE : 567 ≤ k → Unique record (.inl v.reading.blocks.1) v.e)
     (hasT : 474 ≤ k → Unique record (.inr v.reading.blocks.2) v.t) :
-    resolve record (v.address k) = some (request v.submission k) := by
-  let pub := v.packet.publicFor v.reading.draws v.reading.opening
-  let plan := cfg.schedule v.packet.entry
-  have layout : pub.layout = layout24 plan.zMax plan.rice := by
-    simp only [pub, Raw.Input.publicFor, statementInput, Result.mode, plan]
-  obtain ⟨ms, full, z, b, n, h⟩ := ofReplay K pub v.packet.proof layout ok.2.2
-  have blocks := v.blocks_eq h
-  have data (j : ℕ) (_ : j ≤ k) :
-      (v.submission.pages j).data.2 =
-        CanonicalData.pages pub.sealed v.packet.proof ms full z (v.packet.row v.reading.draws) j := by
-    rw [submission, v.packet.restore_eq v.reading.draws v.reading.opening h.checkpoints]
-    rfl
-  rw [address, queried.1, queried.2, blocks]
-  rw [queried.1, blocks] at hasE
-  rw [queried.2, blocks] at hasT
-  exact complete_pages h hash record (v.packet.row v.reading.draws) v.submission.pages k hk
-    data hasE hasT
+    resolve record (v.address k) = some (request v.submission k) :=
+  (job v.reading.packet v.reading.draws).resolved cfg.digest v.reading.opening v.e v.t
+    ok.2.2 hash queried k hk record hasE hasT
+
 end Result
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.Result.header_key

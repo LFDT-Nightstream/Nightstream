@@ -26,11 +26,15 @@ variable {Wire Inner CandT KeyT : Type} {s : Supply}
   {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload} {error : ℝ}
 
 private def withError
-    (row : W24.BoundCreate (Inner := Inner) (CandT := CandT) (KeyT := KeyT)
-      s accept registered initialCommit error)
+    {commit : Wire → (g : Fin 1) → (root.shape g).Payload}
+    {value : Wire → Fin 1 → E} {point : Wire → Fin 1 → List E}
+    (row : {r : W24.BoundCreate (Inner := Inner) (CandT := CandT) (KeyT := KeyT)
+      s accept registered initialCommit error //
+      Early.CarriesOpening r.row.checkpoint (OpensAt 75 commit value point (W24.rootKey s) (fun _ => 31))})
     (eq : error = towerError E Replay.CodeSlot.kept64) :
-    W24.BoundCreate (Inner := Inner) (CandT := CandT) (KeyT := KeyT)
-      s accept registered initialCommit (towerError E Replay.CodeSlot.kept64) := by
+    {r : W24.BoundCreate (Inner := Inner) (CandT := CandT) (KeyT := KeyT)
+      s accept registered initialCommit (towerError E Replay.CodeSlot.kept64) //
+      Early.CarriesOpening r.row.checkpoint (OpensAt 75 commit value point (W24.rootKey s) (fun _ => 31))} := by
   subst error
   exact row
 

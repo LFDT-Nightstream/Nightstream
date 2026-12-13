@@ -257,6 +257,23 @@ local notation "whole" =>
     (fun x y => embed (Batch.collide key openKey _ (Structure.witness later x) (Structure.witness later y)))
     (RegisteredWitness registered key initialCommit)
 
+/-- Akita Theorem 10.45. The certificate selected by the application checkpoint
+also opens the claim at the end of the original application segment. -/
+structure CarriesOpening
+    (c : Structure (Address Wire total) (Prefix Wire (Option Coord → Slot) total) (Option Coord) Slot
+      (ℕ → Wire) Inner BreakT CandT KeyT (Option root.Weak))
+    (opens : Prefix Wire (Option Coord → Slot) total → Option root.Weak → Prop) : Prop where
+  prefixKind : ∀ l, l < 75 → c.kind l = if l = 0 then .checkpoint 74 else .plain
+  claim : ∀ y, c.holds 0 y → opens (c.point y) (c.witness y)
+
+omit [Nonempty Coord] in
+theorem carries (tail : Tier.Suffix accept 75 Open later error loops tree) :
+    CarriesOpening whole Open where
+  prefixKind l lt := by
+    change (if l < 75 then (if l = 0 then .checkpoint 74 else .plain) else later.kind l) = _
+    rw [ite_eq_left lt]
+  claim y h := (tail.opened y h.1).2
+
 /-- A checkpoint at the wire carrying the W commitment precedes all 75 direct-verifier draws.
 An accepted transcript supplies the same payload to its Akita opening. Replaying the sum-checks
 with a table satisfying the terminal opening equation must produce acceptance. -/
@@ -337,6 +354,7 @@ theorem extraction [Finite Wire] (enough : 24 ≤ Fintype.card Coord) (fits : 75
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.ClearedRows.fresh
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.ClearedRows.joined
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.suffix
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.carries
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.extraction
 end Early
 end ProtogaLattice.Akita.Fresh24

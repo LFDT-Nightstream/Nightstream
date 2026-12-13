@@ -69,7 +69,7 @@ def boundCreate {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord]
     (commit₃ := commit₃) (commit₄ := commit₄) (commit₅ := commit₅) (stateOf := stateOf)
     slots injective injective₁ injective₂ injective₃ injective₄ injective₅ pinned next inside
     injectiveL terminalDecoder linked registered initialCommit fits bound prefixRun
-  BoundCreate.mk row rfl (by
+  let result := BoundCreate.mk row.val rfl (by
     dsimp only [row, createExtractor]
     apply Meter.segment_local
     unfold FreshTower.directRoot
@@ -81,6 +81,8 @@ def boundCreate {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord]
     apply Meter.tier_local
     apply Meter.tier_local
     exact Meter.terminal_local)
+  Subtype.mk result (p := fun r => Early.CarriesOpening r.row.checkpoint
+    (OpensAt 75 commit value place (rootKey S) (fun _ => 31))) row.property
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24.boundCreate
 

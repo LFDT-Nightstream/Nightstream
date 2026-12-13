@@ -102,10 +102,28 @@ theorem rejects_changed_commitment {p : Transcript Id}
     (altered : commitment (p.wire 75) ≠ commitment (p.wire 0)) :
     ¬ Accepted registry s p := fun ok => altered ok.sameCommitment
 
-def experiment : W24.Experiment (Message Id) Coord 568 s :=
-  (W24Link.certified s Page.read opening commitment value point
+private def package {Inner CandT KeyT : Type} {accept : Transcript Id → Prop}
+    {inputs : Message Id → Early.ProtocolRows} {error : ℝ}
+    (c : {a : W24.BoundCreate (Inner := Inner) (CandT := CandT) (KeyT := KeyT)
+       s accept inputs commitment error // Early.CarriesOpening a.row.checkpoint
+         (OpensAt 75 commitment value point (W24.rootKey s) (fun _ => 31))}) :
+    {e : W24.Experiment (Message Id) Coord 568 s // Early.CarriesOpening e.create.row.checkpoint
+      (OpensAt 75 commitment value point (W24.rootKey s) (fun _ => 31))} :=
+  ⟨c.val.experiment, c.property⟩
+
+def applicationCertificate :=
+  package s (W24Link.certified s Page.read opening commitment value point
     (Accepted registry s) (fun _ ok => ok.suffix) (encoded registry) commitment
-    (fun _ ok => ok.sameCommitment) (prefixAccepted registry s)).experiment
+    (fun _ ok => ok.sameCommitment) (prefixAccepted registry s))
+
+def experiment : W24.Experiment (Message Id) Coord 568 s :=
+  (applicationCertificate registry s).val
+
+theorem retained :
+    Early.CarriesOpening (experiment registry s).create.row.checkpoint
+      (OpensAt 75 commitment value point (W24.rootKey s) (fun _ => 31)) := by
+  unfold experiment
+  exact (applicationCertificate registry s).property
 
 theorem verifier (p : Transcript Id) :
     (experiment registry s).accept p ↔ Accepted registry s p := Iff.rfl
@@ -119,6 +137,7 @@ theorem originalHeader (registry : Id → Statement) (p : Transcript Id) (c : Fi
     ∀ i, h.state (Fin.castAdd _ i) = st.inputs c i :=
   ⟨rfl, rfl, fun i => (statement registry p).claims.inputWords (statement registry p).inputs c i⟩
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.retained
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.prefixAccepted
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.rejects_changed_commitment
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.verifier

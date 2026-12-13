@@ -105,9 +105,12 @@ noncomputable def createExtractor {Wire Coord : Type} [Fintype Coord] [Decidable
     (commit₃ := commit₃) (commit₄ := commit₄) (commit₅ := commit₅) (stateOf := stateOf)
     slots injective injective₁ injective₂ injective₃ injective₄ injective₅ pinned next inside
     injectiveL terminalDecoder linked
-  CertifiedCreate.mk _ (Early.suffix read registered openKey (initialCommit := initialCommit)
+  let row := CertifiedCreate.mk _ (Early.suffix read registered openKey (initialCommit := initialCommit)
     Sum.inl slots fits bound prefixRun
     (fun _ isSome => isSome) after)
+  Subtype.mk row (p := fun r => Early.CarriesOpening r.checkpoint
+    (OpensAt 75 commit value place key (fun _ => 31)))
+    (Early.carries read registered openKey Sum.inl after)
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.CertifiedCreate.indexedMiss
 #audit_axioms ProtogaLattice.Akita.Fresh24.CertifiedCreate.extraction

@@ -255,6 +255,7 @@ roots = [
   "W24ErrorTight",
   "W24ErrorWeights",
   "W24EventCount",
+  "W24EventCountReplay",
   "W24Execution",
   "W24Factored",
   "W24FactoredBytes",

@@ -88,10 +88,19 @@ def Accepted (w : ℕ → Wire) (table : Address Wire total → Word E) : Prop :
 def Good (coins : Coins Wire E total b) : Prop :=
   x.track.layer.good (p.run coins.1 0) (x.recover s p coins)
 
-theorem result (coins : Coins Wire E total b) (out)
+def openingOf (coins : Coins Wire E total b) : Option r.root.Weak :=
+  (x.output s p coins).bind fun z => z.getLeft?.bind (x.body s).witness
+
+def Original (coins : Coins Wire E total b) : Prop :=
+  let initial := ((transcript total (x.Accept s)).final p coins.1).take 0
+  Decommits ((view r).keys (supply r s)) (fun _ => 31) (· ≠ 2) (x.track.bound initial)
+    (x.openingOf s p coins) ∧
+    Batch.tablesOf (x.openingOf s p coins) 0 = x.track.layer.key
+
+theorem certified (coins : Coins Wire E total b) (out)
     (got : x.output s p coins = some out) :
     x.Accepted s (p.run coins.1) coins.1 ∧
-    (x.Good s p coins ∨ (x.solve s p coins).isSome) := by
+    (x.Good s p coins ∧ x.Original s p coins ∨ (x.solve s p coins).isSome) := by
   obtain ⟨passed, certified⟩ := opens_original (x.suffix s) (Nat.zero_le _) p b coins.1
     (x.tape s b coins.2) out got
   rw [(x.suffix s).protocol] at passed certified
@@ -118,14 +127,25 @@ theorem result (coins : Coins Wire E total b) (out)
       have wire : (protocol.final p coins.1).wire 0 = p.run coins.1 0 :=
         finalWire (x.Accept s) (p.run coins.1) coins.1 0 (Nat.zero_le _)
       rw [wire] at raw
-      simpa only [Good, recover, got, Option.bind_some, Sum.getLeft?] using raw
+      constructor
+      · simpa only [Good, recover, got, Option.bind_some, Sum.getLeft?] using raw
+      · simp only [Original, openingOf, got, Option.bind_some, Sum.getLeft?]
+        exact ⟨certified.1, key⟩
   · right
     have held := (congrFun (x.engine s).binding z).mp certified
     simpa only [solve, got, Option.bind_some] using (report_iff r s z).mpr held
+
+theorem result (coins : Coins Wire E total b) (out)
+    (got : x.output s p coins = some out) :
+    x.Accepted s (p.run coins.1) coins.1 ∧
+    (x.Good s p coins ∨ (x.solve s p coins).isSome) := by
+  obtain ⟨accepted, result⟩ := x.certified s p coins out got
+  exact ⟨accepted, result.imp_left And.left⟩
 
 end Packet
 end
 end ProtogaLattice.Akita.K30
 
 #audit_axioms ProtogaLattice.Akita.K30.Packet.suffix
+#audit_axioms ProtogaLattice.Akita.K30.Packet.certified
 #audit_axioms ProtogaLattice.Akita.K30.Packet.result

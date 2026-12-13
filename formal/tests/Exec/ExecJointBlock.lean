@@ -18,6 +18,36 @@ attribute [local instance] fact_nonSquare_v1
 
 #audit_axioms ProtogaLattice.Protocols.Memory.Unified.automaticWasmBounds
 
+/-- DR-038. Large keeps all 24 × 664 trace positions in 32 folds of 498 rows.
+Each active row has exactly one position, in order, before the final padding.
+Every step has room for its 8 ports per row and injective memory records. -/
+def V1LargeWasmSchedule : Prop :=
+  let p : Geometry := ⟨14, 12, 12, 498 * 8, 20480, 1, 32⟩
+  Unified.GeometryBounds p ∧ p.FitsWord Q ∧
+  p.sMax * 498 = 24 * 664 ∧ p.sMax ≤ 64 ∧
+  ∀ n : ℕ, 0 < n → n ≤ 24 * 664 →
+    let folds := (n + 497) / 498
+    0 < folds ∧ folds ≤ p.sMax ∧ (folds - 1) * 498 < n ∧ n ≤ folds * 498 ∧
+    ∀ i < n, i / 498 < folds ∧
+      ∀ step row : ℕ, row < 498 →
+        (step * 498 + row = i ↔ step = i / 498 ∧ row = i % 498)
+
+set_option maxRecDepth 4096 in
+theorem v1LargeWasmSchedule : V1LargeWasmSchedule := by
+  have bounds := Unified.automaticWasmBounds (romBits := 14) (ramBits := 12)
+    (slots := 498 * 8) le_rfl le_rfl (by decide) (by decide) 20480 1 32
+  refine ⟨bounds.1, bounds.2, rfl, by decide, ?_⟩
+  intro n hn cap folds
+  change 0 < folds ∧ folds ≤ 32 ∧ _
+  dsimp [folds]
+  refine ⟨by omega, by omega, by omega, by omega, ?_⟩
+  intro i hi
+  refine ⟨by omega, ?_⟩
+  intro step row hrow
+  omega
+
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1LargeWasmSchedule
+
 #guard Memory.Joint.prunedCount 5 2 9 == 21
 #guard Memory.Joint.prunedCount 1632 4096 5856 == 47457
 #guard Memory.Joint.prunedCount 4096 8192 13312 == 121857

@@ -20,7 +20,7 @@ structure GeometryBounds (p : Geometry) : Prop where
   room : p.bOps < 2^p.wTs
 
 theorem automaticWasmBounds {romBits ramBits slots : ℕ}
-    (rom : romBits ≤ 13) (ram : ramBits ≤ 10) (positive : 0 < slots) (ports : slots ≤ 4096)
+    (rom : romBits ≤ 14) (ram : ramBits ≤ 12) (positive : 0 < slots) (ports : slots ≤ 4096)
     (scan n steps : ℕ) :
     let p : Geometry := ⟨romBits, ramBits, slots.log2 + 1, slots, scan, n, steps⟩
     GeometryBounds p ∧ p.FitsWord v1Modulus := by

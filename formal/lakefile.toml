@@ -306,6 +306,7 @@ roots = [
   "W24PieceEvidence",
   "W24PieceHistory",
   "W24PieceHistoryBase",
+  "W24PieceSecurity",
   "W24Profile",
   "W24ProfileFixture",
   "W24ProfileRows",

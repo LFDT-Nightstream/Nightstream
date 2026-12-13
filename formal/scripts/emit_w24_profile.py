@@ -168,6 +168,10 @@ def prepare(directory):
 
     append('protogalattice/src/circuit/fprime/assembly.rs','''
 impl LaneAssembly {
+    pub fn joined_matrices(&self) -> impl Iterator<Item = impl Iterator<Item = crate::Cell>> + '_ {
+        self.attached.matrices()
+    }
+
     pub fn joined_size(&self) -> [usize; 4] {
         [self.attached.at.first_column, self.attached.at.first_row,
          self.block().columns()-9, self.block().rows()]
@@ -176,6 +180,10 @@ impl LaneAssembly {
 ''')
     append('protogalattice/src/folding/setup.rs','''
 impl LaneSetup {
+    pub fn direct_lanes(&self) -> &[(usize, usize)] {
+        self.lane_ranges()
+    }
+
     pub fn direct_profile(&self) -> [usize; 8] {
         assert!(self.is_direct_fresh());
         let ranges = self.lane_ranges();
@@ -186,15 +194,43 @@ impl LaneSetup {
 }
 ''')
     append('pgl-starstream/src/live/mod.rs','''
-pub fn registration(fprime: &Path, dir: &Path, name: &str, template: &Segment) {
+fn write_matrices(assembly: &LaneAssembly, path: &Path) -> std::io::Result<Vec<usize>> {
+    use std::io::{BufWriter, Write};
+    let mut out = BufWriter::new(std::fs::File::create_new(path)?);
+    let mut counts = Vec::new();
+    for matrix in assembly.joined_matrices() {
+        let mut count = 0usize;
+        for cell in matrix.filter(|cell| cell.val != Fq::ZERO) {
+            out.write_all(&cell.row.to_le_bytes())?;
+            out.write_all(&cell.col.to_le_bytes())?;
+            out.write_all(&cell.val.get().to_le_bytes())?;
+            count += 1;
+        }
+        counts.push(count);
+    }
+    out.flush()?;
+    Ok(counts)
+}
+
+pub fn registration(fprime: &Path, dir: &Path, name: &str, template: &Segment, matrices: Option<&Path>) {
     let memory = packages::memory(dir, name).unwrap();
     let n = memory.n;
     let (block, assembly) = circuit(packages::fprime(fprime).unwrap(),memory,template).unwrap();
     let stats=block.stats();
     let [first_column, first_row, own, rows] = assembly.joined_size();
+    let export = matrices.filter(|_| assembly.package().protocol() == protogalattice::LaneProtocol::CompactV2)
+        .map(|dir| (dir, write_matrices(&assembly, &dir.join(format!("{name}.bin"))).unwrap()));
     let setup = VerifierCircuit::new(assembly, template, n).key.prover_setup();
     let [assignment, direct, used, rounds, degree, named, first_lane, uncovered] = setup.direct_profile();
     let key = setup.verifier_key();
+    if let Some((dir, counts)) = export {
+        let terms: Vec<_> = key.summary().terms().iter().map(|t| (t.coeff.get(), &t.mats)).collect();
+        let file = std::fs::File::create_new(dir.join(format!("{name}.json"))).unwrap();
+        serde_json::to_writer(file, &serde_json::json!({
+            "pp": key.pp().words().map(|f| f.get()), "direct_cols": direct, "used_rows": used,
+            "rounds": rounds, "lanes": setup.direct_lanes(), "terms": terms, "counts": counts,
+        })).unwrap();
+    }
     println!("{}",serde_json::json!({
         "name": name, "protocol": format!("{:?}",key.protocol()), "steps": n,
         "first_column": first_column, "first_row": first_row, "own_columns": own,
@@ -276,8 +312,9 @@ impl<'a> Template<'a> {
 fn main() {
     let args: Vec<_> = std::env::args_os().collect();
     let t = Template(&std::fs::read(&args[1]).unwrap()).read();
-    for path in &args[4..] {
-        pgl_starstream::live::registration(Path::new(path), Path::new(&args[2]), args[3].to_str().unwrap(), &t);
+    let matrices = args.get(6).map(Path::new);
+    for path in &args[4..6] {
+        pgl_starstream::live::registration(Path::new(path), Path::new(&args[2]), args[3].to_str().unwrap(), &t, matrices);
     }
 }
 """)
@@ -308,11 +345,14 @@ def stage_inputs(source, scratch):
         verify_template(target, name)
 
 
-def observe(program, templates, memory):
+def observe(program, templates, memory, matrix_dir):
     packages = [ROOT / "vectors" / name for name in ("lane_package_v2", "lane_package")]
     for name in NAMES:
         template = templates / f"{name}.w24"
-        output = subprocess.check_output([program, template, memory / name, name, *packages], text=True)
+        command = [program, template, memory / name, name, *packages]
+        if matrix_dir and name in REGISTRATIONS["w24_registration.json"]:
+            command.append(matrix_dir)
+        output = subprocess.check_output(command, text=True)
         rows = [json.loads(line) for line in output.splitlines()]
         if [(row["name"], row["protocol"]) for row in rows] != [(name, "CompactV2"), (name, "V1")]:
             raise ValueError(f"Unexpected setup observations for {name}")
@@ -326,12 +366,22 @@ def main():
     source.add_argument("--starstream", type=Path, help="Optional producer checkout for fresh capture")
     parser.add_argument("--capture", type=Path, help="New directory for --starstream template output")
     parser.add_argument("--memory", type=Path, help=f"Directory with subdirectories {', '.join(NAMES)}")
+    parser.add_argument(
+        "--matrix-dir", type=Path, metavar="DIR",
+        help="New directory for CompactV2 small and interleaving JSON metadata and matrix-major "
+             "nonzero cells (little-endian u32 row, u32 column, u64 value)",
+    )
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     if args.capture and not args.starstream:
         parser.error("--capture requires --starstream")
-    if not args.memory and (not args.capture or args.write):
+    if not args.memory and (not args.capture or args.write or args.matrix_dir):
         parser.error("--memory is required to reproduce or write observations")
+    if args.matrix_dir:
+        try:
+            args.matrix_dir.mkdir()
+        except FileExistsError:
+            parser.error(f"--matrix-dir must not exist: {args.matrix_dir}")
     with tempfile.TemporaryDirectory() as scratch:
         directory = Path(scratch)
         templates = directory / "templates"
@@ -345,7 +395,7 @@ def main():
             if not args.memory:
                 return
         verify_memory(args.memory)
-        observations = list(observe(prepare(directory), templates, args.memory))
+        observations = list(observe(prepare(directory), templates, args.memory, args.matrix_dir))
     for filename, names in REGISTRATIONS.items():
         rows = [row for row in observations if row["name"] in names]
         target = FIXTURES / filename

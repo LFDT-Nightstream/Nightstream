@@ -283,6 +283,7 @@ roots = [
   "W24CreateCommitment",
   "W24CreateEndpoints",
   "W24CreateEvents",
+  "W24CreateLaw",
   "W24CreateTypes",
   "W24CreateVerifier",
   "W24DigestIndependence",

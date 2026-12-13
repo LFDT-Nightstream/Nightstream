@@ -631,22 +631,22 @@ The [W24 challenge addresses](formal/akita296/W24DuplexRequests.lean) in the byt
 
 | Target and fingerprint | Experiment |
 |---|---|
-| `MediumTen` (`a80ca59f8907d443`) | [One submitted Medium create](TRUST.md#linked-medium-create). A 2 + 2 + 1 linked proof binds both midpoints and all five pieces under a single Akita opening. The bound is 125/2¹⁸ + 2⁻²⁰⁰ with ideal challenge and digest tables and three fixed-setup assumptions. |
-| `FamilyTen` (`c3bd5f30079f3dfd`) | [One submitted Small create](TRUST.md#joint-msis-bound) with a joint bound for the fixed MSIS family and two Poseidon2 bounds. The [setup certificate](formal/akita296/certificate/outer/PinnedW24.lean) identifies the unique setup that this statement covers. |
-| `MeasuredTen` (`8b2aac927627902b`) | The [measured Small create](TRUST.md#measured-small-create) uses the native session and ideal tables. The bound charges each fixed MSIS solver, one collision search and one memory record producer at their declared work limits. |
-| `SubmittedTen` (`8fa75e54e5004d32`) | [Small submitted create](TRUST.md#submitted-small-create). The prover chooses the whole CBOR envelope, including the three final claims and twelve input words. The ledger fixes the transaction and the programs. |
-| `CreateSmallTen` (`ff53e658300abcad`) | The [registered create](TRUST.md#starstream-create) checks both WASM terminal states and interleaving IO against the trusted transaction. Recovery uses the original Small opening. |
-| `CreateLinkedTen` (`fcfae8c8b90baba4`) | One opening for the five linked pieces supplies the witnesses for the same transaction check. |
-| `CreateHistoryTen` (`36a3925e32578c58`) | The one to eight recovered packet openings supply one create across the full registered history. |
-| `ByteShortTen` (`6f8f9ca9abd3efb8`) | The Small kind-17 packet with arbitrary digest queries. The verifier uses the two canonical terminal encodings. |
-| `ByteLinkedTen` (`d09ff2bd6df8f537`) | The five-piece packet with arbitrary digest queries and one Akita proof. |
-| `ByteHistoryTen` (`46d6808789582de9`) | One to eight Small packets with a shared byte-string oracle. The prover ledger plus verifier calls is at most 5,583. |
-| `CompactTen` (`9155dc22b9588c76`) | Small kind 17 with a typed clear suffix, a uniform setup and at most 1,023 queries. |
-| `SealedTen` (`7456dc0af9958571`) | A sealed Small opening on matching ideal pages, with the same setup throughout. |
-| `ShortTen` (`d71acbef833ee959`) | The original Small kind-17 proof at the pinned setup. The verifier reconstructs its pages with independent challenge and terminal digest oracles. |
-| `EnvelopeTen` (`4b3253bffa901a7d`) | The [DR-037 experiment](paper/decisions/DR-037-w24-terminal-inputs.md) reconstructs the pages from the Small proof and two terminal hash inputs at the pinned setup. |
-| `IdealTen` (`d21a8fcb9d886b84`) | A Small proof and its pages submitted by one adaptive prover. Independent field and byte replies drive the verifier at the pinned setup. |
-| `LinkedPacketTen` (`1e4bbfaeea431533`) | The five-piece kind-17 proof at the pinned setup. The verifier derives all 568 challenges from the packet and independent ideal replies. Recovery covers both WASM midpoints and the interleaving run. |
-| `HistoryTen` (`461311f5010cd28a`) | [DR-038](paper/decisions/DR-038-w24-history.md) covers a registered bundle of 1–64 kind-17 packets, subject to the layout’s segment caps. All openings and three aligned memory histories must be recovered under one prover budget and two shared ideal tables. |
-| `SmallHistoryTen` (`69d171c006ae4d0b`) | The measured Small layout admits 1–8 packets. The bound for acceptance with failed recovery is at most 2⁻²⁰⁰ + 465/2²⁰ under the [stated reductions](TRUST.md#registered-w24-histories). |
-| `LinkedTen` (`a277017c9cbdc308`) | A typed proof for two coordinator pieces, two UTXO pieces and one interleaving piece at one fixed setup. |
+| `MediumTen` (`81478844e539525c`) | [One submitted Medium create](TRUST.md#linked-medium-create). A 2 + 2 + 1 linked proof binds both midpoints and all five pieces under a single Akita opening. The bound is 125/2¹⁸ + 2⁻²⁰⁰ with ideal challenge and digest tables and three fixed-setup assumptions. |
+| `FamilyTen` (`f883bf737652c1be`) | [One submitted Small create](TRUST.md#joint-msis-bound) with a joint bound for the fixed MSIS family and two Poseidon2 bounds. The [setup certificate](formal/akita296/certificate/outer/PinnedW24.lean) identifies the unique setup that this statement covers. |
+| `MeasuredTen` (`bc24624f801afa82`) | The [measured Small create](TRUST.md#measured-small-create) uses the native session and ideal tables. The bound charges each fixed MSIS solver, one collision search and one memory record producer at their declared work limits. |
+| `SubmittedTen` (`1bedb0c29e718bb4`) | [Small submitted create](TRUST.md#submitted-small-create). The prover chooses the whole CBOR envelope, including the three final claims and twelve input words. The ledger fixes the transaction and the programs. |
+| `CreateSmallTen` (`249ab2c864369d8f`) | The [registered create](TRUST.md#starstream-create) checks both WASM terminal states and interleaving IO against the trusted transaction. Recovery uses the original Small opening. |
+| `CreateLinkedTen` (`5e3b8d8979c3216d`) | One opening for the five linked pieces supplies the witnesses for the same transaction check. |
+| `CreateHistoryTen` (`bb8597cde3a61f6c`) | The one to eight recovered packet openings supply one create across the full registered history. |
+| `ByteShortTen` (`64769666ad48dc1b`) | The Small kind-17 packet with arbitrary digest queries. The verifier uses the two canonical terminal encodings. |
+| `ByteLinkedTen` (`3d2b02777bf33e52`) | The five-piece packet with arbitrary digest queries and one Akita proof. |
+| `ByteHistoryTen` (`10975ec2987393af`) | One to eight Small packets with a shared byte-string oracle. The prover ledger plus verifier calls is at most 5,583. |
+| `CompactTen` (`80eae7b2b98d9850`) | Small kind 17 with a typed clear suffix, a uniform setup and at most 1,023 queries. |
+| `SealedTen` (`f37e3e84c7def3ff`) | A sealed Small opening on matching ideal pages, with the same setup throughout. |
+| `ShortTen` (`57876c6a8fb274fd`) | The original Small kind-17 proof at the pinned setup. The verifier reconstructs its pages with independent challenge and terminal digest oracles. |
+| `EnvelopeTen` (`b8cd258dbdad7dfa`) | The [DR-037 experiment](paper/decisions/DR-037-w24-terminal-inputs.md) reconstructs the pages from the Small proof and two terminal hash inputs at the pinned setup. |
+| `IdealTen` (`4e14724b87d8217a`) | A Small proof and its pages submitted by one adaptive prover. Independent field and byte replies drive the verifier at the pinned setup. |
+| `LinkedPacketTen` (`77e2bd3893f9ca0f`) | The five-piece kind-17 proof at the pinned setup. The verifier derives all 568 challenges from the packet and independent ideal replies. Recovery covers both WASM midpoints and the interleaving run. |
+| `HistoryTen` (`add9245c5658d2bb`) | [DR-038](paper/decisions/DR-038-w24-history.md) covers a registered bundle of 1–64 kind-17 packets, subject to the layout’s segment caps. All openings and three aligned memory histories must be recovered under one prover budget and two shared ideal tables. |
+| `SmallHistoryTen` (`8d42b521aa3a93cf`) | The measured Small layout admits 1–8 packets. The bound for acceptance with failed recovery is at most 2⁻²⁰⁰ + 465/2²⁰ under the [stated reductions](TRUST.md#registered-w24-histories). |
+| `LinkedTen` (`1842250e595bc38e`) | A typed proof for two coordinator pieces, two UTXO pieces and one interleaving piece at one fixed setup. |

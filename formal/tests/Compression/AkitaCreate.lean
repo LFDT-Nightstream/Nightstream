@@ -1,10 +1,7 @@
 import ProtogaLattice.Claims.Compression.AkitaCreate
-import W24CreatePlayback
-import W24CreateMatrixRows
 import W24CreatePrivateLayout
-import W24MediumRecord
-import W24MediumMatrixRows
 import W24MediumPrivateLayout
+import W24NativeExperiment
 import tests.Meta.AxiomAudit
 
 /-! # Starstream create at the original W24 commitment -/
@@ -236,6 +233,9 @@ theorem measuredTen : MeasuredTen := @Claims.AkitaCreate.measured_ten
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.accepts_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.Opening.checked_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.accepts_iff_fixed
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.fixed_event
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.fixed_queries
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.fixedSuccess_eq
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.falseCreate_iff
 
 def FamilyTen : Prop :=
@@ -318,6 +318,10 @@ theorem mediumTen : MediumTen := @Claims.AkitaCreate.medium_ten
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Registration.links
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.solve_or_eta
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.search_within
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.accepts_iff_fixed
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.fixed_event
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.fixed_queries
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.fixedSuccess_eq
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.falseCreate_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.verify_matrices_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.PrivateCells.matrixCells_eq

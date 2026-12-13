@@ -503,6 +503,7 @@ roots = [
   "W24MediumTranscript",
   "W24Memory",
   "W24MemoryTarget",
+  "W24NativeExperiment",
   "W24Offsets",
   "W24OffsetsReplay",
   "W24OpeningDisplay",

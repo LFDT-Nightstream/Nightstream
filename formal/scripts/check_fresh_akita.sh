@@ -16,15 +16,16 @@ python3 -B scripts/check_w24_profile.py
 python3 -B scripts/emit_w24_submission.py --check
 python3 -B scripts/emit_w24_matrices.py --check
 lake build --wfail w24-matrices
-lake build --wfail AkitaProofs W24 W24Wire
+lake build --wfail AkitaProofs W24 W24Wire K30
 lake env lean -DwarningAsError=true --run scripts/check_w24_registered_schedule.lean
 lake env lean -DwarningAsError=true --run scripts/check_w24_ledgers.lean
 lake env lean -DwarningAsError=true --run scripts/check_w24_create.lean
 lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
 lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean --medium
-# Lake does not track the Rust schedule and registry read by these two modules.
+# Lake does not track the Rust schedules and registry read by include_str.
 # Lean v4.36.0, src/lean/lake/Lake/Build/Module.lean, Module.recFetchPreSetup.
-for unit in Fresh24 Fresh24Registry; do
+for unit in Fresh24 Fresh24Registry K30ScheduleV27 K30ScheduleV28 \
+    K30ScheduleV29W28 K30ScheduleV29W29 K30ScheduleV30W29 K30ScheduleV30W30; do
     lake env lean -DElab.async=false -DwarningAsError=true -R akita296 "akita296/$unit.lean"
 done
 bash "$native/terminal-queries/check.sh"

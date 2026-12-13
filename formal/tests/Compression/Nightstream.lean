@@ -1,0 +1,107 @@
+import K30Create
+import ProtogaLattice.Claims.Compression.Nightstream
+import tests.Meta.AxiomAudit
+
+/-! # DR-039 joint recovery, public claims and boundary checks -/
+
+namespace ProtogaLattice.Tests.Nightstream
+
+open Akita.K30
+open Akita.K30.Registry (risk)
+open Akita.K30.Mixed (input original)
+open Exec Exec.IVC Exec.IVC.Lane Exec.IVC.Lane.RecursiveFold
+open NightstreamFPrime.Spec.Compression.Akita
+open scoped BigOperators
+attribute [local instance] Circuit.fact_nonSquare_v1 fieldAlgebra quadratic
+attribute [local instance low] Classical.propDecidable
+set_option maxRecDepth 16384
+set_option synthInstance.maxSize 512
+set_option maxHeartbeats 1600000
+
+def EndToEndTen : Prop :=
+  ∀ (d : Deployment) {Msg : Type} (parse : Typed.Parsing d Msg) [Finite Msg]
+    {Tape : Type} [Fintype Tape] [Nonempty Tape]
+    (p : Supply → Tape → Mixed.Prover d.program (Typed.Word d Msg)),
+    let reader := Typed.readers d parse
+    let r := d.registration reader
+    (∀ s z, (p s z).QueryBound 2097152) →
+    (∑ i, r.advantage p i) ≤ 1 / 2^12 →
+    risk p r.collision ≤ 1 / 2^12 →
+    risk p r.target ≤ 1 / 2^12 →
+    let failure := risk p (fun s v t => r.Accepted s v t ∧ ¬ r.Receipt s v t)
+    risk p (fun s v t => r.Accepted s v t ∧ ¬ r.Statement (input (original v t))) ≤ failure ∧
+    failure ≤ 777 / 2^20 ∧ failure < 1 / 2^10 ∧
+      ∀ s z, let f := r.protocol s
+             let v := p s z
+             (∀ c, Fintype.card (d.program.lane c).Index ≤ 3) ∧
+             (∀ c i, 2 + ((d.program.admitted c).row i).loops ≤ 4096 ∧
+               4 * ((d.program.admitted c).row i).tree ≤ 4 * 3758027792449536 ∧
+               ((f.route c).packet i).track.root + stages ((d.program.admitted c).row i) ≤ 2048) ∧
+             retries = 2^64 ∧
+             (𝔼 t, (f.calls s v t : ℝ)) ≤ 283721868613681693065208 ∧
+             (𝔼 t, (f.slots s v t (2^21) : ℝ)) ≤ 2439532906878201796945323541641198 ∧
+             (∀ t, (f.targets s v t).length ≤ 68)
+
+theorem endToEndTen : EndToEndTen := @Claims.Nightstream.registered_ten
+
+theorem packetRows :
+    CompressedSchedule.pick [] = none ∧
+    CompressedSchedule.pick [1] = some (26, 27) ∧
+    CompressedSchedule.pick [64] = some (27, 28) ∧
+    CompressedSchedule.pick (List.replicate 32 1) = some (30, 30) ∧
+    CompressedSchedule.pick (List.replicate 33 1) = none := by
+  decide +kernel
+
+theorem fullLane (d : Deployment) (c : Fin 3) (depth : d.prior c = 63) :
+    let lane := d.program.lane c
+    lane.packets = 2 ∧ ∀ i : Fin lane.packets, lane.size i = if i.val = 0 then 32 else 31 := by
+  dsimp only
+  have total : (d.program.lane c).total = 63 := by
+    simp [Registration.total, Program.lane, Deployment.program, depth]
+  have count : (d.program.lane c).packets = 2 := by rw [Registration.packets, total]
+  refine ⟨count, fun i => ?_⟩
+  have lt : i.val < 2 := lt_of_lt_of_eq i.isLt count
+  rw [Registration.size, total]
+  split <;> omega
+
+theorem present (d : Deployment) {Msg : Type} [Nonempty Msg] (parse : Typed.Parsing d Msg) :
+    ∃ w, ((d.registration (Typed.readers d parse)).read w).isSome := by
+  obtain ⟨v, ok, _⟩ := Typed.live d parse (Classical.arbitrary _)
+  exact ⟨v, ok⟩
+
+theorem rejectChangedBoundary (d : Deployment) {Msg : Type} (parse : Typed.Parsing d Msg)
+    (s : Supply) (p : Mixed.Prover d.program (Typed.Word d Msg))
+    (t : Mixed.Coins d.program (Typed.Word d Msg)) (cs : Akita.K30.Claims)
+    (submitted : (Typed.readers d parse).claims (input (original p t)) = some cs)
+    (different : Akita.Fresh24.Transaction.check d.tx
+      ((d.registration (Typed.readers d parse)).endpoints cs) = false) :
+    ¬ (d.registration (Typed.readers d parse)).Accepted s p t :=
+  Registry.malformed _ s p t 0 cs submitted (.inr (.inr (.inr (.inr different))))
+
+end ProtogaLattice.Tests.Nightstream
+
+#audit_axioms ProtogaLattice.Tests.Nightstream.endToEndTen
+#audit_axioms ProtogaLattice.Tests.Nightstream.packetRows
+#audit_axioms ProtogaLattice.Tests.Nightstream.fullLane
+#audit_axioms ProtogaLattice.Tests.Nightstream.present
+#audit_axioms ProtogaLattice.Tests.Nightstream.rejectChangedBoundary
+#audit_axioms ProtogaLattice.Akita.K30.Deployment.no_default
+#audit_axioms ProtogaLattice.Akita.K30.Registry.malformed
+#audit_axioms ProtogaLattice.Akita.K30.Typed.submitted
+#audit_axioms ProtogaLattice.Akita.K30.Typed.representation
+#audit_axioms ProtogaLattice.Akita.K30.Typed.live
+#audit_axioms ProtogaLattice.Akita.K30.Profiles.small_profile
+#audit_axioms ProtogaLattice.Akita.K30.Profiles.medium_profile
+#audit_axioms ProtogaLattice.Akita.K30.Packet.certified
+#audit_axioms ProtogaLattice.Akita.K30.Packet.request_output
+#audit_axioms ProtogaLattice.Akita.K30.Packet.skipped_le
+#audit_axioms ProtogaLattice.Akita.K30.Mixed.replay
+#audit_axioms ProtogaLattice.Akita.K30.Deployment.draws
+#audit_axioms ProtogaLattice.Akita.K30.Expansion.matrices
+#audit_axioms ProtogaLattice.Akita.K30.Expansion.tail
+#audit_axioms ProtogaLattice.Akita.K30.Uniform.card
+#audit_axioms ProtogaLattice.Akita.K30.Uniform.shared_eq
+#audit_axioms ProtogaLattice.Akita.K30.Program.limits
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.RecursiveFold.Registration.execution_or_hit
+#audit_axioms ProtogaLattice.Akita.K30.Route.history
+#audit_axioms ProtogaLattice.Akita.K30.Route.create

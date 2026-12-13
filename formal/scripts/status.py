@@ -35,6 +35,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STATUS = ROOT / "STATUS.md"
 ASSUMPTIONS = {
+    "ProtogaLattice.Akita.K30.Deployment": "DR-039 program registration",
+    "ProtogaLattice.Akita.K30.Typed.Parsing": "DR-039 message registration",
+    "ProtogaLattice.Akita.K30.Registry.advantage": "key30 ordinary MSIS",
+    "ProtogaLattice.Akita.K30.Mixed.solve": "key30 pinned MSIS",
+    "ProtogaLattice.Akita.K30.Registry.collision": "DR-039 Poseidon2 collision",
+    "ProtogaLattice.Akita.K30.Registry.target": "DR-039 Poseidon2 memory target",
     "ProtogaLattice.Params.MSISHardFor": "MSIS",
     "ProtogaLattice.RoK.Batch.MatrixMSIS": "Affine MSIS",
     "ProtogaLattice.Protocols.IVC.Assumption1": "A1",

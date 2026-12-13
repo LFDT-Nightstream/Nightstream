@@ -12,6 +12,7 @@ open Exec Exec.IVC Exec.IVC.Lane Exec.IVC.Lane.RecursiveFold
 open NightstreamFPrime.Spec.Compression.Akita
 open NightstreamFPrime.Spec.Compression.Akita.Extract (Reader)
 open Registry (risk)
+open Bundle.Application (probability)
 open scoped BigOperators
 attribute [local instance] Circuit.fact_nonSquare_v1 fieldAlgebra quadratic
 attribute [local instance low] Classical.propDecidable
@@ -74,8 +75,36 @@ theorem live (w : Word d Msg) :
   obtain ⟨v, found, rest⟩ := representation d parse w _ (d.live _)
   exact ⟨v, ((d.registration (readers d parse)).read_iff v).mpr ⟨_, found, d.live _⟩, rest⟩
 
-variable [Finite Msg] {Tape : Type} [Fintype Tape] [Nonempty Tape]
+variable [Finite Msg]
+
+private theorem joint {x y : ℝ} {work : Prop}
+    (proof : x ≤ y ∧ y ≤ 777 / 2^20 ∧ (777 : ℝ) / 2^20 < 1 / 2^10 ∧ work) :
+    x ≤ y ∧ y ≤ 777 / 2^20 ∧ y < 1 / 2^10 ∧ work :=
+  ⟨proof.1, proof.2.1, lt_of_le_of_lt proof.2.1 proof.2.2.1, proof.2.2.2⟩
+
+theorem pinned (s : Supply) (v : Mixed.Prover d.program (Word d Msg))
+    (bounded : v.QueryBound (2^21))
+    (msis : probability (fun t =>
+      (((d.registration (readers d parse)).protocol s).solve s v t).isSome) ≤ 1 / 2^12)
+    (hash : probability ((d.registration (readers d parse)).collision s v) ≤ 1 / 2^12)
+    (memory : probability ((d.registration (readers d parse)).target s v) ≤ 1 / 2^12) :
+    let r := d.registration (readers d parse)
+    probability (r.Forgery s v) ≤ probability (r.Failure s v) ∧
+      probability (r.Failure s v) ≤ 777 / 2^20 ∧
+      probability (r.Failure s v) < 1 / 2^10 ∧ d.Resources (readers d parse) s v :=
+  joint (d.pinned (readers d parse) s v bounded msis hash memory)
+
+variable {Tape : Type} [Fintype Tape] [Nonempty Tape]
   (p : Supply → Tape → Mixed.Prover d.program (Word d Msg))
+
+theorem reduction (bounded : ∀ s z, (p s z).QueryBound (2^21)) :
+    let r := d.registration (readers d parse)
+    risk p r.Forgery ≤ risk p r.Failure ∧
+      risk p r.Failure ≤ 9 / 2^20 +
+        ((∑ i, r.advantage p i) + risk p r.collision + risk p r.target) ∧
+      (∀ s z, d.Resources (readers d parse) s (p s z)) := by
+  obtain ⟨first, loss⟩ := (d.registration (readers d parse)).reduction p d.standard bounded
+  exact ⟨first, loss, fun s z => d.resources _ s _ (bounded s z)⟩
 
 theorem security (bounded : ∀ s z, (p s z).QueryBound (2^21))
     (msis : (∑ i, (d.registration (readers d parse)).advantage p i) ≤ 1 / 2^12)
@@ -83,13 +112,15 @@ theorem security (bounded : ∀ s z, (p s z).QueryBound (2^21))
     (memory : risk p (d.registration (readers d parse)).target ≤ 1 / 2^12) :
     let r := d.registration (readers d parse)
     risk p r.Forgery ≤ risk p r.Failure ∧ risk p r.Failure ≤ 777 / 2^20 ∧
-      (777 : ℝ) / 2^20 < 1 / 2^10 ∧
+      risk p r.Failure < 1 / 2^10 ∧
       (∀ s z, d.Resources (readers d parse) s (p s z)) :=
-  d.security (readers d parse) p bounded msis hash memory
+  joint (d.security (readers d parse) p bounded msis hash memory)
 
 end ProtogaLattice.Akita.K30.Typed
 
 #audit_axioms ProtogaLattice.Akita.K30.Typed.submitted
 #audit_axioms ProtogaLattice.Akita.K30.Typed.representation
 #audit_axioms ProtogaLattice.Akita.K30.Typed.live
+#audit_axioms ProtogaLattice.Akita.K30.Typed.pinned
+#audit_axioms ProtogaLattice.Akita.K30.Typed.reduction
 #audit_axioms ProtogaLattice.Akita.K30.Typed.security

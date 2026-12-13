@@ -23,7 +23,9 @@ namespace ProtogaLattice.Tests.PremiseCensus
 open Lean Meta Elab Command
 
 private def akitaName (name : Name) : Bool :=
-  (`NightstreamFPrime).isPrefixOf name || (`ProtogaLattice.Akita.Fresh24).isPrefixOf name
+  (`NightstreamFPrime).isPrefixOf name || (`ProtogaLattice.Akita.Fresh24).isPrefixOf name ||
+    (`ProtogaLattice.Akita.K30).isPrefixOf name || (`ProtogaLattice.Akita.K30Challenges).isPrefixOf name ||
+    (`ProtogaLattice.Exec.IVC.Lane.RecursiveFold).isPrefixOf name
 
 private def isLibraryRecord (env : Environment) (record : Name) : Bool :=
   isStructure env record &&
@@ -175,6 +177,7 @@ private def claimNamespace (home : Name) : Option Name := do
     (`Compression.AkitaBytes, `AkitaBytes),
     (`Compression.AkitaCreate, `AkitaCreate),
     (`Compression.AkitaHistory, `AkitaHistory),
+    (`Compression.Nightstream, `Nightstream),
     (`Compression.AkitaSmall, `AkitaSmall),
     (`Compression.History, `CompressedHistory),
     (`Compression.TerminalCubic, `TerminalCubic),

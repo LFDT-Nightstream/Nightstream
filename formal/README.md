@@ -508,6 +508,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AkitaHistory.lean](ProtogaLattice/Claims/Compression/AkitaHistory.lean): Akita extraction for registered DR-038 histories
 * [AkitaSmall.lean](ProtogaLattice/Claims/Compression/AkitaSmall.lean): Akita Theorem 10.45 for the DR-034 Small Starstream verifier
 * [History.lean](ProtogaLattice/Claims/Compression/History.lean): Compressed reference-verifier histories under admitted opening transfer
+* [Nightstream.lean](ProtogaLattice/Claims/Compression/Nightstream.lean): DR-039 authenticated Nightstream histories in the classical random oracle model
 * [TerminalCubic.lean](ProtogaLattice/Claims/Compression/TerminalCubic.lean): Raw terminal cubic guarantees for the deployed kind-15 verifier
 
 `ProtogaLattice/Claims/Compression/History/`
@@ -4180,6 +4181,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressionLib.lean](tests/Compression/CompressionLib.lean): The compression libraries: cubes, roots, densities, sum-check rounds and logUp
 * [CompressionVerifier.lean](tests/Compression/CompressionVerifier.lean): The compression verifier: its game and its soundness bound with ideal openings
 * [DirectRegression.lean](tests/Compression/DirectRegression.lean): Original tapes, table decoding and challenge-dependent bad sets
+* [Nightstream.lean](tests/Compression/Nightstream.lean): DR-039 joint recovery, public claims and boundary checks
 
 `tests/Exec/`
 

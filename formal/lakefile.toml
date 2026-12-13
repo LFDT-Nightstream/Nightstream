@@ -80,6 +80,7 @@ roots = [
   "tests.Compression.AkitaBytes",
   "tests.Compression.AkitaCreate",
   "tests.Compression.AkitaHistory",
+  "tests.Compression.Nightstream",
   "tests.Compression.AkitaSmall",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",

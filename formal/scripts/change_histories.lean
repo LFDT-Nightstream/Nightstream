@@ -26,6 +26,23 @@ def spend (j : Lean.Json) : IO Spend := do
   let paid ← IO.ofExcept (j.getObjValAs? ℕ "paid")
   return ⟨input, change, paid⟩
 
+def terminalRoots (source : Lean.Json) : IO (Array Root) := do
+  let slots ← IO.ofExcept (source.getObjValAs? ℕ "slots")
+  let aux ← IO.ofExcept (source.getObjValAs? ℕ "aux")
+  let rom ← IO.ofExcept (source.getObjValAs? (List ℕ) "rom")
+  let ends ← IO.ofExcept (source.getObjValAs? (Array Lean.Json) "ends")
+  unless ends.size == 3 && rom.all (· < 2^32) do throw (IO.userError "invalid registered layout")
+  let layout : Layout := ⟨slots, aux, rom⟩
+  ends.mapM fun opening => do
+    let ram ← IO.ofExcept (opening.getObjValAs? (List ℕ) "ram")
+    let app ← IO.ofExcept (opening.getObjValAs? (Array ℕ) "app")
+    unless ram.all (· < 2^32) do throw (IO.userError "invalid RAM word")
+    let cells := ram.map UInt32.ofNat
+    let state := List.ofFn (← words app.size app)
+    if h : cells.length < Params.v1Modulus ∧ state.length < Params.v1Modulus then
+      return endpointRoot layout ⟨cells, state, h.1, h.2⟩
+    else throw (IO.userError "noncanonical boundary length")
+
 def checkFile (path : String) (params ends : Array Root) : IO (List ℕ) := do
   let wire := (← IO.FS.readBinFile path).data.toList
   let steps := fun _ : Fin 4 => 3
@@ -59,15 +76,19 @@ def main (args : List String) : IO Unit := do
   let pp ← IO.ofExcept (data.getObjValAs? (Array (Array ℕ)) "pp")
   unless pp.size == lanes.size do throw (IO.userError "missing lane parameters")
   let params ← pp.mapM (words 4)
+  let sources ← IO.ofExcept (data.getObjValAs? (Array Lean.Json) "public")
+  unless sources.size == lanes.size do throw (IO.userError "missing public openings")
   let mut ends := #[]
   let mut result := #[]
-  for entries in lanes do
+  for entries in lanes, source in sources do
+    let terminals ← terminalRoots source
     unless entries.size == 3 do throw (IO.userError "wrong lane length")
     let mut history : Root := 0
     let mut states := #[]
-    for id in ids, entry in entries do
+    for id in ids, entry in entries, terminal in terminals do
       unless entry.size == 3 do throw (IO.userError "wrong frame")
-      history := advance history ⟨id, ← words 4 entry[0]!, ← words 4 entry[1]!⟩
+      unless terminal == (← words 4 entry[1]!) do throw (IO.userError "wrong terminal opening")
+      history := advance history ⟨id, ← words 4 entry[0]!, terminal⟩
       unless history == (← words 4 entry[2]!) do throw (IO.userError "Rust history mismatch")
       states := states.push ((List.ofFn history).map Fin.val)
     result := result.push states

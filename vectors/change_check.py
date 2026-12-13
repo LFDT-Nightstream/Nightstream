@@ -53,6 +53,9 @@ def transactions():
             if inputs:
                 raise ValueError("issuance consumed an input")
             script = outputs[0][:3]
+            source = (FIXTURE / "coin.wasm").read_bytes()
+            if script[0] != outpoint(hashlib.sha256(source).digest()):
+                raise ValueError("wrong registered Coin")
         else:
             if inputs != [[outpoint(previous), 0]]:
                 raise ValueError(f"spend {i} did not consume the preceding change")
@@ -87,6 +90,34 @@ def histories(lanes, spends):
     return result
 
 
+def public_endpoints(lanes):
+    wasm, interleaving = decode((FIXTURE / "layouts.cbor").read_bytes())
+    spends = decode((FIXTURE / "openings.cbor").read_bytes())
+    if len(spends) != 3 or any(len(row) != 4 for row in spends):
+        raise ValueError("wrong public opening dimensions")
+    checked = []
+    for i, lane in enumerate(lanes):
+        slots, aux, rom = wasm if i < 3 else interleaving
+        if (slots, len(rom)) != ((1448, 2048) if i < 3 else (992, 256)):
+            raise ValueError("wrong change geometry")
+        if any(not 0 <= word < 2**32 for word in rom):
+            raise ValueError("invalid ROM")
+        program = digest(0x50474C52414D02, rom)
+        ends = []
+        for tx, (_, terminal, _) in zip(spends, lane, strict=True):
+            count, app, ram = tx[i]
+            if count != 1 or (len(app), len(ram)) != ((47, 128) if i < 3 else (32, 4096)):
+                raise ValueError("invalid one-step opening")
+            if any(not 0 <= word < Q for word in app) or any(not 0 <= word < 2**32 for word in ram):
+                raise ValueError("noncanonical public word")
+            prefix = [len(rom), len(ram), slots, len(app), aux]
+            if digest(0x50474C52414D03, prefix + program + ram + app) != terminal:
+                raise ValueError("public opening differs from folded terminal root")
+            ends.append(dict(ram=ram, app=app))
+        checked.append(dict(slots=slots, aux=aux, rom=rom, ends=ends))
+    return checked
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--emit", action="store_true", help="regenerate the Lean histories")
@@ -95,6 +126,7 @@ def main():
     lanes = json.loads((FIXTURE / "frames.json").read_text())
     pp = json.loads((FIXTURE / "pp.json").read_text())
     expected = dict(histories=histories(lanes, spends), session=RUST_SESSION)
+    public = public_endpoints(lanes)
     proof = (FIXTURE / "joint.bin").read_bytes()
     if not proof.startswith(b"PGL\x0f\x01"):
         raise ValueError("expected a single kind-15 proof")
@@ -103,7 +135,7 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / "captures.json"
             result = Path(tmp) / "histories.json"
-            data.write_text(json.dumps(dict(start=start, spends=spends, lanes=lanes, pp=pp)))
+            data.write_text(json.dumps(dict(start=start, spends=spends, lanes=lanes, pp=pp, public=public)))
             subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "--run",
                             "scripts/change_histories.lean", data, FIXTURE / "joint.bin", result], cwd=ROOT / "formal", check=True)
             if json.loads(result.read_text()) != expected:

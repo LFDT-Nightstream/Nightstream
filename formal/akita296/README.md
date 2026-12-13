@@ -50,6 +50,11 @@ separate the fresh-setup, fixed-setup and linked experiments.
 
 ## Building and checking W24
 
+[Reproduce the Small and Medium registrations](../scripts/W24_PROFILE.md)
+from portable circuit templates and the memory packages. Registration
+uses this checkout and its locked Rust dependencies. Capturing the original
+templates is a separate offline operation.
+
 Run `lake build --wfail` in `formal/`. The default build includes `AkitaProofs`, `W24` and `W24Wire`. The proofs use Nightstream’s Mathlib revision and the project’s qualified axiom and compiled-body audit. No other repository is required for W24.
 
 Run `bash scripts/check_fresh_akita.sh` in the same directory to regenerate the stored control-flow and suffix projections, read the schedule and prefix registry from the Rust artifacts, check the wire and terminal lemmas, and verify the [setup certificate](certificate/README.md). Nightly and manual CI run this longer check.

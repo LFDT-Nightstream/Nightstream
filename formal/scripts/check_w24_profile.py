@@ -5,8 +5,10 @@ masks and application counts from external templates. This repository-only check
 treats these observations as inputs. The checker derives the chunk layout for each encoding.
 """
 
+import argparse
 import hashlib
 import json
+import struct
 from itertools import accumulate
 from pathlib import Path
 
@@ -16,10 +18,48 @@ VECTORS = ROOT / "vectors"
 CHUNK = 32768
 PACKAGES = {"CompactV2": "lane_package_v2/fprime_v2.json", "V1": "lane_package/fprime_v1.json"}
 
+TEMPLATES = {
+    "small": (231863250, "2525d9683f63a962af596b43ae2ed9a4cc397c31074821de61ecf0ae375a469e"),
+    "interleaving": (10188825, "f40175fee11f8db4f612fc83e0ede80bd787a9279b7133747adb3baed09af8bb"),
+    "medium": (299936493, "3e1215514b1eb246accc4be7c069d7b54b7680966b994065be8b9ba21ac759fb"),
+}
+
 
 def check(label, actual, expected):
     if actual != expected:
         raise ValueError(f"{label} is {actual!r}, expected {expected!r}")
+
+
+def verify_template(path, name):
+    size, expected = TEMPLATES[name]
+    check(f"{path} size", path.stat().st_size, size)
+    with path.open("rb") as source:
+        digest = hashlib.file_digest(source, "sha256").hexdigest()
+    check(f"{path} SHA-256", digest, expected)
+
+
+def check_template(path, name, block, row):
+    verify_template(path, name)
+    with path.open("rb") as source:
+        def word():
+            return struct.unpack("<I", source.read(4))[0]
+
+        check("template version", source.read(9), b"PGL-W24-1")
+        geometry = {key: word() for key in ("r", "mu", "w_ts", "b_ops", "b_scan", "n", "s_max")}
+        check("template geometry", geometry, block["geometry"])
+        op_words = word()
+        source.seek(8 * 4, 1)
+        spans = [(word(), word()) for _ in range(4)]
+        width = word()
+        check("state width", width, block["layout"]["app_width"])
+        check("state ranges", [hi - lo for lo, hi in spans[:2]], [width, width])
+        check("operation slots", spans[3][1] - spans[3][0], geometry["b_ops"] * op_words)
+        for _ in range(width):
+            source.seek(word(), 1)
+        variables = word()
+        check("template variables", variables, row["variables"])
+        source.seek(variables, 1)
+        check("template rows", word(), row["template_rows"])
 
 
 def block_info(name):
@@ -93,12 +133,17 @@ def packing(protocol, columns, order, offsets):
     print(f"{protocol} {order[0]} direct columns {widths}, {boundaries[-1]}/512 W24 chunks.")
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--templates", type=Path, help="Also verify the pinned static circuit files")
+    args = parser.parse_args(argv)
     rows = observations("w24_registration.json", ("small", "interleaving"))
     rows += observations("w24_medium_registration.json", ("medium",))
     blocks = {name: block_info(name) for name in ("small", "interleaving", "medium")}
     for name in blocks:
         compact, full = [row for row in rows if row["name"] == name]
+        if args.templates:
+            check_template(args.templates / f"{name}.w24", name, blocks[name], compact)
         common = ["variables", "template_rows", "own_columns", "block_rows"]
         common.extend(key for key in compact if key.startswith("application_"))
         for key in common:

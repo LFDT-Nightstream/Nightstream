@@ -1,0 +1,35 @@
+# Reproduce the DR-034 W24 registrations
+
+Run from the repository root with Python 3.11 or later, Rust 1.99.1 and cached Cargo dependencies. The checked-in dimensions can be tested with `python3 formal/scripts/check_w24_profile.py` alone.
+
+## Assemble from portable templates
+
+Set `TEMPLATES` to the directory containing `small.w24`, `medium.w24` and `interleaving.w24`. Their byte lengths and SHA-256 digests are pinned in `check_w24_profile.py`. Keep these 542 MB of static circuit data outside the repository.
+
+Set `MEMORY` to an absolute directory containing the three corresponding memory packages. To generate them, follow the [memory package guide](../../vectors/README.md) with these arguments.
+
+```sh
+mkdir -p "$MEMORY/small" "$MEMORY/medium" "$MEMORY/interleaving"
+(cd formal && lake exe pgl-memory-package small 47 "$MEMORY/small")
+(cd formal && lake exe pgl-memory-package medium 47 "$MEMORY/medium" 1)
+(cd formal && lake exe pgl-memory-package interleaving 32 "$MEMORY/interleaving")
+```
+
+```sh
+python3 formal/scripts/check_w24_profile.py --templates "$TEMPLATES"
+python3 formal/scripts/emit_w24_profile.py --templates "$TEMPLATES" --memory "$MEMORY"
+```
+
+The checker validates the input hashes and compares the circuit headers to the memory and registration records. The emitter verifies private template copies and the [memory manifest](../../vectors/memory_package/blocks.json). It builds a temporary PGL reader with this workspace’s frozen Cargo.lock. The native loader and LaneSetup rebuild both V1 and CompactV2 for all three circuits, including the public-parameter digests. The command compares both JSON registrations and all three memory metadata files byte for byte. Use `--write` only to regenerate those files.
+
+## Capture the original static circuits
+
+This optional step requires a Starstream Git checkout containing `dd771974fe9b426eacb594e5179f4c36a6775d6d` and cached dependencies including LFDT-Nightstream/Nightstream.git at `730c07e9b15a3598a651f6dd54f21f1b6101a76c`. Choose a new output directory.
+
+```sh
+python3 formal/scripts/emit_w24_profile.py --starstream "$STARSTREAM" --capture "$TEMPLATES"
+```
+
+The producer builds the historical Small and Medium WASM applications and the interleaving application with batch size 16 in a temporary Git archive. It follows the circuit selection in [PglTransactionProver::templates and LiveInterleaving::circuit](../../crates/pgl-starstream/live/starstream-live.patch). The benchmark patch is never applied. The producer exports the files only after all three match the pins.
+
+Each file starts with ASCII `PGL-W24-1`. Integers are little-endian u32 except for canonical u64 field elements. The header records geometry in order `r, mu, w_ts, b_ops, b_scan, n, s_max`, operation word count, eight operation field offsets, and four half-open ranges `app_in, app_out, app_aux, op_slots`. Next come a state count and byte-length-prefixed UTF-8 names, a variable count and one boolean byte per variable, then a row count and three affine forms per row in A, B, C order. A form stores its field constant, term count and ordered pairs of variable index and field coefficient. The reader reconstructs each form with `Form::new` and requires the file to end after the last row.

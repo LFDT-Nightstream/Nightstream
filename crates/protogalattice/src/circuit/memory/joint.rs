@@ -185,6 +185,11 @@ impl JointMemoryShape {
         &self.rom
     }
 
+    /// Application input width bound into both boundary digests (DR-038).
+    pub fn application_input_width(&self) -> usize {
+        self.app_input_width
+    }
+
     /// Number of leading private input columns checked as bits, eligible for `Span::Lane`.
     /// In order, they encode the initial RAM words, each operation slot, the final RAM
     /// words, and the terminal stamp of each RAM cell. Each integer is little-endian.

@@ -349,6 +349,18 @@ impl ChangeVerifier {
         .map(Self)
     }
 
+    /// The registered slot count, application input width and ROM for the WASM and
+    /// interleaving layouts, in that order, for independent DR-039 boundary checks.
+    pub fn layouts(&self) -> [(usize, usize, &[u32]); 2] {
+        [&self.0.wasm[0], &self.0.interleaving].map(|c| {
+            (
+                c.geometry.b_ops,
+                c.shape.application_input_width(),
+                c.shape.rom(),
+            )
+        })
+    }
+
     /// Check a kind-15 proof against ledger-authenticated spends and untrusted openings
     /// in [`change_openings`] order. The ledger checks outpoints and amounts.
     /// Rejects invalid boundaries, openings or proofs. Returns parameter digests in lane order.

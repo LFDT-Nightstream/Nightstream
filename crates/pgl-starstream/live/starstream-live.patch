@@ -1357,10 +1357,21 @@ index a1e9eea..eeb6ddc 100644
          let segment_rows = self.config.geometry.n * self.batch.size;
          for segment in packed.rows.chunks(segment_rows) {
 diff --git a/starstream-ledger/Cargo.toml b/starstream-ledger/Cargo.toml
-index a28300a..9685275 100644
+index a28300a..28cbad0 100644
 --- a/starstream-ledger/Cargo.toml
 +++ b/starstream-ledger/Cargo.toml
-@@ -26,6 +26,7 @@ http = [
+@@ -11,6 +11,10 @@ license.workspace = true
+ name = "proving"
+ required-features = ["proving"]
+
++[[test]]
++name = "change_verify"
++required-features = ["pgl-proving"]
++
+ [[test]]
+ name = "ledger"
+ required-features = ["client", "http", "server", "tcp"]
+@@ -26,6 +30,7 @@ http = [
  ]
  genesis = ["client", "dep:wasm-wave", "wasmtime/wave"]
  proving = ["client", "dep:starstream-proving-runtime"]
@@ -1368,7 +1379,7 @@ index a28300a..9685275 100644
  server = [
      "dep:anyhow",
      "dep:wit-component",
-@@ -101,6 +102,8 @@ wit-component = { workspace = true, optional = true }
+@@ -101,6 +106,8 @@ wit-component = { workspace = true, optional = true }
  wit-parser = { workspace = true, optional = true }
 
  [dev-dependencies]
@@ -1619,6 +1630,93 @@ index 9d1c1a5..74fd1c6 100644
 -    Ok(())
 +    ))
  }
+diff --git a/starstream-ledger/tests/change_verify.rs b/starstream-ledger/tests/change_verify.rs
+new file mode 100644
+index 0000000..2b54909
+--- /dev/null
++++ b/starstream-ledger/tests/change_verify.rs
+@@ -0,0 +1,81 @@
++use anyhow::{Context as _, ensure};
++use starstream_ledger::TransactionInput;
++use starstream_proving_runtime::PglPackages;
++use std::path::PathBuf;
++#[path = "proving/live_create/change/public.rs"]
++mod public;
++use public::{RegisteredCoin, decode_transactions};
++
++#[test]
++#[ignore = "verify the DR-039 batch from the registered Coin and public files"]
++fn verify_change_golden() -> anyhow::Result<()> {
++    let directory = PathBuf::from(
++        std::env::var_os("PGL_CHANGE_VECTOR").context("missing public change files")?,
++    );
++    let read = |name: &str| std::fs::read(directory.join(name));
++    let [issuance, a, b, c] = decode_transactions(&[
++        read("tx0.bin")?,
++        read("tx1.bin")?,
++        read("tx2.bin")?,
++        read("tx3.bin")?,
++    ])?;
++    ensure!(
++        hex::encode(issuance.digest()?)
++            == "1105434a2ac29685faf8807ebcd57cb25959a7a41c82f3861f5813365b594d15",
++        "untrusted issuance"
++    );
++    let wasm = read("coin.wasm")?;
++    let packages = PglPackages {
++        fprime: PathBuf::from(std::env::var_os("PGL_LIVE_FPRIME").context("missing lane package")?),
++    };
++    let coin = RegisteredCoin::new(packages, &wasm, &issuance)?;
++    let mut transactions = [a, b, c];
++    let mut spends = coin.resolve(&transactions)?;
++    let mut openings = read("openings.cbor")?;
++    let mut proof = read("joint.bin")?;
++    coin.verifier.verify(&spends, &openings, &proof)?;
++    let mut trailing = openings.clone();
++    trailing.push(0);
++    ensure!(
++        coin.verifier.verify(&spends, &trailing, &proof).is_err(),
++        "accepted trailing opening bytes"
++    );
++    transactions[1].outputs[0].state[0].data[1].data[0] ^= 1;
++    transactions[2].inputs[0] = TransactionInput::new(transactions[1].digest()?, 0);
++    ensure!(
++        coin.resolve(&transactions).is_err(),
++        "accepted a different linked snapshot"
++    );
++    spends[1].digest[0] ^= 1;
++    ensure!(
++        coin.verifier.verify(&spends, &openings, &proof).is_err(),
++        "accepted different second transaction"
++    );
++    spends[1].digest[0] ^= 1;
++    let stale = spends[0].snapshot.clone();
++    let actual = std::mem::replace(&mut spends[1].snapshot, stale);
++    ensure!(
++        coin.verifier.verify(&spends, &openings, &proof).is_err(),
++        "accepted the original balance as the second input"
++    );
++    spends[1].snapshot = actual;
++    spends[1].statement.outputs[0].storage.0[0] ^= 1;
++    ensure!(
++        coin.verifier.verify(&spends, &openings, &proof).is_err(),
++        "accepted changed output storage"
++    );
++    spends[1].statement.outputs[0].storage.0[0] ^= 1;
++    let end = openings.len() - 1;
++    openings[end] ^= 1;
++    ensure!(
++        coin.verifier.verify(&spends, &openings, &proof).is_err(),
++        "accepted altered terminal RAM"
++    );
++    openings[end] ^= 1;
++    proof[3] = 17;
++    ensure!(
++        coin.verifier.verify(&spends, &openings, &proof).is_err(),
++        "accepted kind 17"
++    );
++    Ok(())
++}
 diff --git a/starstream-ledger/tests/proving.rs b/starstream-ledger/tests/proving.rs
 index 8562f4c..ab0cca1 100644
 --- a/starstream-ledger/tests/proving.rs
@@ -2532,17 +2630,18 @@ index 0000000..e67b63d
 +}
 diff --git a/starstream-ledger/tests/proving/live_create/change.rs b/starstream-ledger/tests/proving/live_create/change.rs
 new file mode 100644
-index 0000000..736edd4
+index 0000000..d6d3a18
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create/change.rs
-@@ -0,0 +1,326 @@
+@@ -0,0 +1,225 @@
 +use super::*;
 +use starstream_proving_runtime::{
 +    ChainTransaction, MethodHash, StarstreamValue, change_histories, coordination_script_identity,
-+    flat_value_root, prove_change_chain, verify_change_chain,
++    encode_change_openings, prove_change_chain,
 +};
-+use wasm_encoder::Encode;
-+use wasmparser::ValType::{I32, I64};
++#[path = "change/public.rs"]
++mod public;
++use public::{RegisteredCoin, decode_transactions, storage, validate_chain};
 +
 +const SOURCE: &str = r#"
 +    abi Balance {
@@ -2647,83 +2746,6 @@ index 0000000..736edd4
 +    Ok((issuance, chain))
 +}
 +
-+fn storage(coin: &TransactionOutput, initial: u64) -> anyhow::Result<(u64, StarstreamValue)> {
-+    let mut reader = wasmparser::BinaryReader::new(&coin.storage, 0);
-+    ensure!(reader.read_var_i32()? == 1, "expected yielded coin");
-+    let amount = reader.read_var_i64()?;
-+    let amount = u64::try_from(amount)?;
-+    let fields = [1, amount, 1, initial, 2];
-+    let mut canonical = Vec::new();
-+    for word in fields {
-+        i64::try_from(word)?.encode(&mut canonical);
-+    }
-+    ensure!(
-+        coin.storage.as_ref() == canonical,
-+        "noncanonical coin storage"
-+    );
-+    Ok((amount, flat_value_root(&[I32, I64, I32, I64, I32], &fields)))
-+}
-+
-+fn validate_chain<'a>(
-+    issuance: &Transaction,
-+    spends: impl ExactSizeIterator<Item = &'a Transaction>,
-+) -> anyhow::Result<()> {
-+    let [start] = issuance.outputs.as_slice() else {
-+        anyhow::bail!("expected one issued coin")
-+    };
-+    ensure!(
-+        issuance.inputs.is_empty() && issuance.proof.is_empty() && issuance.events.is_empty(),
-+        "unexpected issuance"
-+    );
-+    ensure!(
-+        start.instance.as_ref() == "coin"
-+            && start
-+                .methods
-+                .iter()
-+                .copied()
-+                .eq([common::method_hash("debit")]),
-+        "wrong coin script"
-+    );
-+    let mut available = storage(start, 100)?.0;
-+    ensure!(
-+        available == 100 && spends.len() == 3,
-+        "expected three spends from 100"
-+    );
-+    let mut prior = issuance.digest()?;
-+    let mut seen = std::collections::BTreeSet::from([prior]);
-+    for spend in spends {
-+        ensure!(
-+            spend.inputs == [TransactionInput::new(prior, 0)],
-+            "wrong change outpoint"
-+        );
-+        ensure!(
-+            spend.proof.is_empty() && spend.events.is_empty(),
-+            "unexpected spend payload"
-+        );
-+        let [change, payment] = spend.outputs.as_slice() else {
-+            anyhow::bail!("expected change and payment")
-+        };
-+        for coin in &spend.outputs {
-+            ensure!(
-+                coin.contract == start.contract
-+                    && coin.instance == start.instance
-+                    && coin.methods == start.methods,
-+                "changed coin script"
-+            );
-+        }
-+        let paid = storage(payment, 10)?.0;
-+        let remaining = storage(change, 100)?.0;
-+        ensure!(
-+            paid == 10 && remaining + paid == available,
-+            "unbalanced spend"
-+        );
-+        available = remaining;
-+        prior = spend.digest()?;
-+        ensure!(seen.insert(prior), "duplicate transaction");
-+    }
-+    Ok(())
-+}
-+
 +#[tokio::test]
 +async fn spends_change() -> anyhow::Result<()> {
 +    let (issuance, chain) = captures().await?;
@@ -2816,8 +2838,16 @@ index 0000000..736edd4
 +    let files = golden.artifacts()?;
 +    let package = live_packages()?.fprime;
 +    let proof = prove_change_chain(&package, &golden.lanes)?;
-+    let pp = verify_change_chain(&package, &golden.lanes, &proof)?;
++    let openings = encode_change_openings(&golden.lanes)?;
++    let wasm = common::compile_contract(SOURCE)?;
++    let [issuance, a, b, c] = decode_transactions(&golden.wires)?;
++    let coin = RegisteredCoin::new(live_packages()?, &wasm, &issuance)?;
++    let spends = coin.resolve(&[a, b, c])?;
++    let pp = coin.verifier.verify(&spends, &openings, &proof)?;
 +    std::fs::create_dir(&directory)?;
++    std::fs::write(directory.join("layouts.cbor"), coin.verifier.layouts()?)?;
++    std::fs::write(directory.join("coin.wasm"), wasm)?;
++    std::fs::write(directory.join("openings.cbor"), openings)?;
 +    std::fs::write(directory.join("pp.json"), format!("{pp:?}\n"))?;
 +    for (name, bytes) in files {
 +        std::fs::write(directory.join(name), bytes)?;
@@ -2829,38 +2859,211 @@ index 0000000..736edd4
 +    );
 +    Ok(())
 +}
+diff --git a/starstream-ledger/tests/proving/live_create/change/public.rs b/starstream-ledger/tests/proving/live_create/change/public.rs
+new file mode 100644
+index 0000000..41c79f6
+--- /dev/null
++++ b/starstream-ledger/tests/proving/live_create/change/public.rs
+@@ -0,0 +1,200 @@
++use anyhow::{Context as _, ensure};
++use sha2::{Digest as _, Sha256};
++use starstream_ledger::runtime::{DataState, GlobalValue, ModuleState, apply_state};
++use starstream_ledger::{Transaction, TransactionInput, TransactionOutput, encode_digest};
++use starstream_proving_runtime::{
++    ChangeSpend, CoinVerifier, EntryCall, InputUtxo, MethodHash, OutputUtxo, PglPackages,
++    StarstreamValue, TransactionStatement, coordination_script_identity, flat_value_root,
++    method_hash_from_name,
++};
++use wasm_encoder::Encode;
++use wasmparser::ValType::{I32, I64};
++use wasmtime_wizer::Wizer;
 +
-+#[tokio::test]
-+#[ignore = "replay the DR-039 ledger fixture and verify its one compressed proof"]
-+async fn verify_change_golden() -> anyhow::Result<()> {
-+    let directory = package("PGL_CHANGE_VECTOR")?;
-+    let mut golden = Golden::replay().await?;
-+    for (name, expected) in golden.artifacts()? {
-+        ensure!(
-+            std::fs::read(directory.join(&name))? == expected,
-+            "different {name}"
-+        );
++pub(super) fn storage(
++    coin: &TransactionOutput,
++    initial: u64,
++) -> anyhow::Result<(u64, StarstreamValue)> {
++    let mut reader = wasmparser::BinaryReader::new(&coin.storage, 0);
++    ensure!(reader.read_var_i32()? == 1, "expected yielded coin");
++    let amount = reader.read_var_i64()?;
++    let amount = u64::try_from(amount)?;
++    ensure!(amount > 0 && amount <= initial, "invalid coin balance");
++    let fields = [1, amount, 1, initial, 2];
++    let mut canonical = Vec::new();
++    for word in fields {
++        i64::try_from(word)?.encode(&mut canonical);
 +    }
-+    let package = live_packages()?.fprime;
-+    let mut proof = std::fs::read(directory.join("joint.bin"))?;
-+    let pp = verify_change_chain(&package, &golden.lanes, &proof)?;
 +    ensure!(
-+        std::fs::read_to_string(directory.join("pp.json"))? == format!("{pp:?}\n"),
-+        "different registered parameters"
++        coin.storage.as_ref() == canonical,
++        "noncanonical coin storage"
 +    );
-+    ensure!(proof.starts_with(b"PGL\x0f\x01"), "expected kind 15");
-+    golden.lanes[1].digest[0] ^= 1;
++    let snapshot = ModuleState {
++        memories: vec![1],
++        globals: vec![
++            GlobalValue::I32(1),
++            GlobalValue::I32(1),
++            GlobalValue::I64(i64::try_from(amount)?),
++            GlobalValue::I32(1),
++            GlobalValue::I64(i64::try_from(initial)?),
++            GlobalValue::I32(2),
++        ],
++        data: fields
++            .into_iter()
++            .zip(1..)
++            .map(|(word, i)| DataState {
++                memory_index: 0,
++                offset: i * 8,
++                data: vec![word as u8],
++            })
++            .collect(),
++    };
 +    ensure!(
-+        verify_change_chain(&package, &golden.lanes, &proof).is_err(),
-+        "accepted different second transaction"
++        coin.state == [snapshot],
++        "snapshot differs from coin storage"
 +    );
-+    golden.lanes[1].digest[0] ^= 1;
-+    proof[3] = 17;
++    Ok((amount, flat_value_root(&[I32, I64, I32, I64, I32], &fields)))
++}
++
++pub(super) fn validate_chain<'a>(
++    issuance: &Transaction,
++    spends: impl ExactSizeIterator<Item = &'a Transaction>,
++) -> anyhow::Result<()> {
++    let [start] = issuance.outputs.as_slice() else {
++        anyhow::bail!("expected one issued coin")
++    };
 +    ensure!(
-+        verify_change_chain(&package, &golden.lanes, &proof).is_err(),
-+        "accepted kind 17"
++        issuance.inputs.is_empty() && issuance.proof.is_empty() && issuance.events.is_empty(),
++        "unexpected issuance"
 +    );
++    let methods = start
++        .methods
++        .iter()
++        .map(|&(a, b, c, d)| MethodHash::from_u64_words([a, b, c, d]));
++    ensure!(
++        start.instance.as_ref() == "coin" && methods.eq([method_hash_from_name("debit")]),
++        "wrong coin script"
++    );
++    let mut available = storage(start, 100)?.0;
++    ensure!(
++        available == 100 && spends.len() == 3,
++        "expected three spends from 100"
++    );
++    let mut prior = issuance.digest()?;
++    let mut seen = std::collections::BTreeSet::from([prior]);
++    for spend in spends {
++        ensure!(
++            spend.inputs == [TransactionInput::new(prior, 0)],
++            "wrong change outpoint"
++        );
++        ensure!(
++            spend.proof.is_empty() && spend.events.is_empty(),
++            "unexpected spend payload"
++        );
++        let [change, payment] = spend.outputs.as_slice() else {
++            anyhow::bail!("expected change and payment")
++        };
++        for coin in &spend.outputs {
++            ensure!(
++                coin.contract == start.contract
++                    && coin.instance == start.instance
++                    && coin.methods == start.methods,
++                "changed coin script"
++            );
++        }
++        let paid = storage(payment, 10)?.0;
++        let remaining = storage(change, 100)?.0;
++        ensure!(
++            paid == 10 && remaining + paid == available,
++            "unbalanced spend"
++        );
++        available = remaining;
++        prior = spend.digest()?;
++        ensure!(seen.insert(prior), "duplicate transaction");
++    }
 +    Ok(())
++}
++
++pub(super) struct RegisteredCoin<'a> {
++    wasm: &'a [u8],
++    issuance: &'a Transaction,
++    entry: EntryCall,
++    pub verifier: CoinVerifier,
++}
++
++impl<'a> RegisteredCoin<'a> {
++    pub fn new(
++        packages: PglPackages,
++        wasm: &'a [u8],
++        issuance: &'a Transaction,
++    ) -> anyhow::Result<Self> {
++        let digest = Sha256::digest(wasm).into();
++        ensure!(
++            issuance
++                .outputs
++                .first()
++                .context("missing issued coin")?
++                .contract
++                .as_ref()
++                == encode_digest(&digest),
++            "unregistered contract"
++        );
++        let (_, component) = Wizer::new().instrument_component(wasm)?;
++        let entry = EntryCall {
++            script: coordination_script_identity(&component, &digest, "spend")?,
++            arguments: StarstreamValue([1, 0, 0, 0]),
++        };
++        Ok(Self {
++            wasm,
++            issuance,
++            entry,
++            verifier: CoinVerifier::new(packages, &component, digest)?,
++        })
++    }
++
++    pub fn resolve(&self, spends: &[Transaction; 3]) -> anyhow::Result<[ChangeSpend; 3]> {
++        validate_chain(self.issuance, spends.iter())?;
++        let mut previous = &self.issuance.outputs[0];
++        let methods = vec![method_hash_from_name("debit")];
++        let mut statements = Vec::new();
++        for tx in spends {
++            let loaded = apply_state(self.wasm, &previous.state)?;
++            let (_, snapshot) = Wizer::new().instrument_component(&loaded)?;
++            let output = |utxo, initial| -> anyhow::Result<OutputUtxo> {
++                Ok(OutputUtxo {
++                    utxo,
++                    storage: storage(&tx.outputs[utxo as usize], initial)?.1,
++                    methods: methods.clone(),
++                })
++            };
++            let statement = TransactionStatement {
++                entry: self.entry.clone(),
++                inputs: vec![InputUtxo {
++                    storage: storage(previous, 100)?.1,
++                    methods: methods.clone(),
++                }],
++                outputs: vec![output(0, 100)?, output(1, 10)?],
++            };
++            statements.push(ChangeSpend {
++                digest: tx.digest()?,
++                snapshot,
++                statement,
++            });
++            previous = &tx.outputs[0];
++        }
++        statements
++            .try_into()
++            .map_err(|_| anyhow::anyhow!("expected three spends"))
++    }
++}
++
++pub(super) fn decode_transactions(wires: &[Vec<u8>]) -> anyhow::Result<[Transaction; 4]> {
++    let mut txs = Vec::new();
++    for wire in wires {
++        let tx: Transaction = minicbor::decode(wire)?;
++        ensure!(minicbor::to_vec(&tx)? == *wire, "noncanonical transaction");
++        txs.push(tx);
++    }
++    txs.try_into()
++        .map_err(|_| anyhow::anyhow!("wrong transaction count"))
 +}
 diff --git a/starstream-proving-runtime/Cargo.toml b/starstream-proving-runtime/Cargo.toml
 index e3c6435..1a5046a 100644
@@ -2883,39 +3086,44 @@ index e3c6435..1a5046a 100644
  starstream-interleaving-spec = { path = "../starstream-interleaving-spec" }
  starstream-runtime = { workspace = true }
 diff --git a/starstream-proving-runtime/src/lib.rs b/starstream-proving-runtime/src/lib.rs
-index 72b7e04..fdd5773 100644
+index 72b7e04..757a37e 100644
 --- a/starstream-proving-runtime/src/lib.rs
 +++ b/starstream-proving-runtime/src/lib.rs
-@@ -17,6 +17,13 @@ pub use execution::{
+@@ -17,6 +17,15 @@ pub use execution::{
  pub use neo_wasm::nebula::WasmSize;
  pub use neo_wasm::{WasmTraceSink, WasmtimeTraceRegistry};
  pub use nightstream::Engine;
 +#[cfg(feature = "pgl-proving")]
 +pub use pgl_starstream::live::{
 +    ChainTransaction, VerifyTimings as PglVerifyTimings, change_histories, prove_change_chain,
-+    verify_change_chain,
 +};
 +#[cfg(feature = "pgl-proving")]
-+pub use prove::{EncodedPglProof, PglPackages, PglProof, PglTransactionProver, WasmProfile};
++pub use prove::{
++    ChangeSpend, CoinVerifier, EncodedPglProof, PglPackages, PglProof, PglTransactionProver,
++    WasmProfile, encode_change_openings,
++};
  pub use prove::{
      EncodedTransactionProof, ProofPhaseTimings, ProofSizes, ProofTimings, TransactionProof,
      TransactionProver, WasmInstanceProof, WasmProofTimings,
 diff --git a/starstream-proving-runtime/src/prove.rs b/starstream-proving-runtime/src/prove.rs
-index 41f2b8d..c1a99d5 100644
+index 41f2b8d..865e0ac 100644
 --- a/starstream-proving-runtime/src/prove.rs
 +++ b/starstream-proving-runtime/src/prove.rs
-@@ -5,6 +5,10 @@
+@@ -5,6 +5,13 @@
 
  mod wire;
  pub use wire::EncodedTransactionProof;
 +#[cfg(feature = "pgl-proving")]
 +mod pgl;
 +#[cfg(feature = "pgl-proving")]
-+pub use pgl::{EncodedPglProof, PglPackages, PglProof, PglTransactionProver, WasmProfile};
++pub use pgl::{
++    ChangeSpend, CoinVerifier, EncodedPglProof, PglPackages, PglProof, PglTransactionProver,
++    WasmProfile, encode_change_openings,
++};
 
  use std::collections::{BTreeMap, VecDeque};
  use std::sync::Arc;
-@@ -110,6 +114,18 @@ impl ProofSizes {
+@@ -110,6 +117,18 @@ impl ProofSizes {
  }
 
  impl TransactionProof {
@@ -2934,7 +3142,7 @@ index 41f2b8d..c1a99d5 100644
      /// Round-trip compressed proofs through bytes and report their sizes.
      ///
      /// Programs, Wasm states, coroutine metadata, and the method dictionary
-@@ -182,6 +198,8 @@ impl ProofPhaseTimings {
+@@ -182,6 +201,8 @@ impl ProofPhaseTimings {
 
  struct WasmInput {
      index: u32,
@@ -2943,15 +3151,14 @@ index 41f2b8d..c1a99d5 100644
      size: WasmSize,
      program: nebula::Program,
      initial: WasmStepState,
-@@ -190,10 +208,32 @@ struct WasmInput {
+@@ -190,10 +211,32 @@ struct WasmInput {
  }
 
  impl WasmInput {
 -    fn from_capture(
 +    fn from_capture<'a>(
-         index: u32,
-         captured: &WasmtimeTraceState,
--        circuits: &BTreeMap<WasmSize, Arc<WasmCircuit>>,
++        index: u32,
++        captured: &WasmtimeTraceState,
 +        cached_application: impl FnOnce(WasmSize) -> Option<&'a WasmApplication>,
 +    ) -> wasmtime::Result<Self> {
 +        Self::from_capture_with(
@@ -2968,8 +3175,9 @@ index 41f2b8d..c1a99d5 100644
 +    }
 +
 +    fn from_capture_with(
-+        index: u32,
-+        captured: &WasmtimeTraceState,
+         index: u32,
+         captured: &WasmtimeTraceState,
+-        circuits: &BTreeMap<WasmSize, Arc<WasmCircuit>>,
 +        make_program: impl FnOnce(
 +            WasmSize,
 +            &neo_wasm::WasmMemoryPreload,
@@ -2978,7 +3186,7 @@ index 41f2b8d..c1a99d5 100644
      ) -> wasmtime::Result<Self> {
          let artifacts = captured.artifacts();
          let trace = neo_wasm::traces_from_wasmtime_steps_with_host_events(
-@@ -242,14 +282,13 @@ impl WasmInput {
+@@ -242,14 +285,13 @@ impl WasmInput {
              "instance {index} does not start at its entry function"
          );
 
@@ -2997,7 +3205,7 @@ index 41f2b8d..c1a99d5 100644
              size,
              program,
              initial,
-@@ -412,8 +451,10 @@ impl TransactionProver {
+@@ -412,8 +454,10 @@ impl TransactionProver {
              .interleaving
              .as_ref()
              .filter(|_| {
@@ -3010,7 +3218,7 @@ index 41f2b8d..c1a99d5 100644
                      && rayon::current_thread_index().is_none()
              })
              .cloned();
-@@ -433,16 +474,18 @@ impl TransactionProver {
+@@ -433,16 +477,18 @@ impl TransactionProver {
              }
              let context = cached.as_ref().filter(|_| tail && all_reused);
              let started = Instant::now();
@@ -3039,7 +3247,7 @@ index 41f2b8d..c1a99d5 100644
              let pools = pools.as_ref();
              scope(|workers| -> wasmtime::Result<()> {
                  let mut early = context.map(|context| {
-@@ -466,7 +509,11 @@ impl TransactionProver {
+@@ -466,7 +512,11 @@ impl TransactionProver {
                          .by_ref()
                          .take(count)
                          .try_for_each(|((index, captured), coroutine)| {
@@ -3054,10 +3262,10 @@ index 41f2b8d..c1a99d5 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..4cd7079
+index 0000000..528ba50
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1038 @@
+@@ -0,0 +1,1046 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -3074,7 +3282,9 @@ index 0000000..4cd7079
 +
 +use super::*;
 +mod automatic;
++mod change;
 +use automatic::Shape;
++pub use change::{ChangeSpend, CoinVerifier, encode_change_openings};
 +
 +#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 +enum CircuitProfile {
@@ -3295,6 +3505,21 @@ index 0000000..4cd7079
 +    }
 +}
 +
++impl EncodedRun {
++    fn decode_claim(self) -> wasmtime::Result<RunClaim> {
++        let final_state = self
++            .final_state
++            .into_iter()
++            .map(|word| Fq::from_canonical(word).context("noncanonical PGL field word"))
++            .collect::<wasmtime::Result<_>>()?;
++        Ok(RunClaim {
++            steps: self.steps,
++            final_state,
++            final_ram: self.final_ram,
++        })
++    }
++}
++
 +impl EncodedPglProof {
 +    pub fn circuit_sizes(&self) -> wasmtime::Result<Vec<WasmSize>> {
 +        if let Some(shape) = self.automatic {
@@ -3305,22 +3530,10 @@ index 0000000..4cd7079
 +    }
 +
 +    pub fn decode_proof(self) -> wasmtime::Result<PglProof> {
-+        let words = |words: Vec<u64>| {
-+            words
-+                .into_iter()
-+                .map(|word| Fq::from_canonical(word).context("noncanonical PGL field word"))
-+                .collect::<wasmtime::Result<Vec<_>>>()
-+        };
 +        let runs = self
 +            .runs
 +            .into_iter()
-+            .map(|run| {
-+                Ok(RunClaim {
-+                    steps: run.steps,
-+                    final_state: words(run.final_state)?,
-+                    final_ram: run.final_ram,
-+                })
-+            })
++            .map(EncodedRun::decode_claim)
 +            .collect::<wasmtime::Result<_>>()?;
 +        Ok(PglProof {
 +            headers: self.headers,
@@ -3589,8 +3802,7 @@ index 0000000..4cd7079
 +        })
 +    }
 +
-+    /// Build one trusted public transaction from the ledger replay. The caller must
-+    /// authenticate the consumed output and supply the canonical ledger digest.
++    /// Capture one prover witness for a canonical ledger transaction.
 +    pub fn capture_change(
 +        &mut self,
 +        registry: &neo_wasm::WasmtimeTraceRegistry,
@@ -3598,6 +3810,10 @@ index 0000000..4cd7079
 +        digest: [u8; 32],
 +    ) -> wasmtime::Result<pgl_starstream::live::ChainTransaction> {
 +        let captured = self.capture_transaction(registry, execution)?;
++        ensure!(
++            captured.automatic == Some(Shape::CHANGE),
++            "unregistered change geometry"
++        );
 +        let (templates, interleaving) = self.templates(&captured.images)?;
 +        let complete =
 +            |template: &Run, (program, steps, statement): CapturedRun| -> wasmtime::Result<Run> {
@@ -4098,10 +4314,10 @@ index 0000000..4cd7079
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/automatic.rs b/starstream-proving-runtime/src/prove/pgl/automatic.rs
 new file mode 100644
-index 0000000..3218af0
+index 0000000..0a21f99
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/automatic.rs
-@@ -0,0 +1,335 @@
+@@ -0,0 +1,342 @@
 +use super::*;
 +use neo_wasm::nebula::WasmLimits;
 +use std::num::NonZeroUsize;
@@ -4229,6 +4445,13 @@ index 0000000..3218af0
 +}
 +
 +impl Shape {
++    // DR-039 registers one 181-row step per WASM invocation.
++    pub const CHANGE: Self = Self {
++        widths: [7, 5, 6, 3, 5, 4, 3, 1, 1, 0, 0],
++        rows: 181,
++        steps: 1,
++    };
++
 +    // DR-038, v1LargeWasmSchedule. 32 × 498 preserves the named Large row limit.
 +    pub fn large() -> Self {
 +        Self {
@@ -4437,8 +4660,172 @@ index 0000000..3218af0
 +        assert!(Shape::select(widths, 32769).is_none());
 +    }
 +}
+diff --git a/starstream-proving-runtime/src/prove/pgl/change.rs b/starstream-proving-runtime/src/prove/pgl/change.rs
+new file mode 100644
+index 0000000..6162d30
+--- /dev/null
++++ b/starstream-proving-runtime/src/prove/pgl/change.rs
+@@ -0,0 +1,158 @@
++use super::*;
++use pgl_starstream::live::{ChainTransaction, ChangeStatement, ChangeVerifier, change_openings};
++
++/// Public fields derived from one canonical spend and the previous ledger output.
++/// The snapshot is the instrumented contract with the authenticated input state applied.
++pub struct ChangeSpend {
++    pub digest: [u8; 32],
++    pub snapshot: Vec<u8>,
++    pub statement: TransactionStatement,
++}
++
++/// Encode each step count, final application state and terminal RAM in transaction order.
++pub fn encode_change_openings(txs: &[ChainTransaction; 3]) -> wasmtime::Result<Vec<u8>> {
++    let ends = change_openings(txs).map_err(pgl_error)?;
++    Ok(minicbor::to_vec(
++        ends.each_ref()
++            .map(|tx| tx.each_ref().map(EncodedRun::from)),
++    )?)
++}
++
++/// DR-039 verifier for the registered Coin program and its three fixed exports.
++pub struct CoinVerifier {
++    verifier: ChangeVerifier,
++    application: WasmApplication,
++    digest: [u8; 32],
++    coordinator: RunStart,
++    payment: RunStart,
++    interleaving: RunStart,
++}
++
++fn starts<const N: usize>(
++    application: &WasmApplication,
++    component: &[u8],
++    digest: &[u8; 32],
++    exports: [&str; N],
++) -> wasmtime::Result<[RunStart; N]> {
++    let templates = crate::build_component_templates(component, &["create", "spend"], digest)?;
++    let entries = exports.map(|name| templates.export_fref(name));
++    let (preload, states) = crate::verification::static_image(component, templates)?;
++    Shape::CHANGE.source_profile(&preload)?;
++    let program = application.program(&preload)?;
++    let geometry = Shape::CHANGE.geometry()?;
++    let starts = entries
++        .into_iter()
++        .map(|entry| {
++            let fref = entry.context("missing change export")?;
++            let state = states
++                .iter()
++                .find(|state| state.host_callee_fref == fref)
++                .context("invalid change entry state")?;
++            Ok(run_start(
++                geometry,
++                &program,
++                neo_wasm::nebula::state_words(*state),
++            ))
++        })
++        .collect::<wasmtime::Result<Vec<_>>>()?;
++    starts
++        .try_into()
++        .map_err(|_| wasmtime::format_err!("wrong change entry count"))
++}
++
++impl CoinVerifier {
++    /// Register the statically instrumented component for the authenticated contract digest.
++    /// Fails if the exports, image or circuit package do not fit DR-039.
++    pub fn new(
++        packages: PglPackages,
++        component: &[u8],
++        digest: [u8; 32],
++    ) -> wasmtime::Result<Self> {
++        let g = Shape::CHANGE.geometry()?;
++        let application = Shape::CHANGE.application(&g)?;
++        let [coordinator, payment] = starts(
++            &application,
++            component,
++            &digest,
++            ["spend", "coin#[static]utxo.new"],
++        )?;
++        let mut methods = [
++            crate::method_hash_from_name("debit"),
++            crate::coordination_script_identity(component, &digest, "spend")?,
++        ];
++        methods.sort_unstable_by_key(|m| m.0);
++        let il = LiveInterleaving::new(ProofConfig::for_limits(Limits::SMALL_DEFAULTS, 32)?)?;
++        let interleaving = run_start(il.geometry(), &il.program(&methods)?, il.initial_words());
++        let wasm = template(
++            &g,
++            capture::circuit(
++                &g,
++                &application,
++                application.r1cs(),
++                &WasmApplication::columns(),
++            )?,
++            &coordinator.rom,
++        )?;
++        let interleave = template(&il.geometry(), il.circuit()?, &interleaving.rom)?;
++        let verifier =
++            ChangeVerifier::load(&packages.fprime, &wasm, &interleave).map_err(pgl_error)?;
++        Ok(Self {
++            verifier,
++            application,
++            digest,
++            coordinator,
++            payment,
++            interleaving,
++        })
++    }
++
++    /// Encode the static WASM and interleaving layouts for the DR-039 Lean checker.
++    pub fn layouts(&self) -> wasmtime::Result<Vec<u8>> {
++        Ok(minicbor::to_vec(self.verifier.layouts())?)
++    }
++
++    /// Verify one kind-15 proof against three ledger-resolved spends and canonical terminal
++    /// openings. The caller checks ledger linkage and authenticates each consumed snapshot.
++    pub fn verify(
++        &self,
++        spends: &[ChangeSpend; 3],
++        openings: &[u8],
++        proof: &[u8],
++    ) -> wasmtime::Result<Vec<[u64; 4]>> {
++        let wire: [[EncodedRun; 4]; 3] = minicbor::decode(openings)?;
++        ensure!(
++            minicbor::to_vec(&wire)? == openings,
++            "noncanonical change openings"
++        );
++        let mut transactions = Vec::new();
++        let mut claims = Vec::new();
++        for (spend, row) in spends.iter().zip(wire) {
++            let [loaded] = starts(
++                &self.application,
++                &spend.snapshot,
++                &self.digest,
++                ["coin#set-storage"],
++            )?;
++            transactions.push(ChangeStatement {
++                digest: spend.digest,
++                statement: pgl_statement(&spend.statement),
++                wasm: [self.coordinator.clone(), loaded, self.payment.clone()],
++                interleaving: self.interleaving.clone(),
++            });
++            let [a, b, c, d] = row;
++            claims.push([
++                a.decode_claim()?,
++                b.decode_claim()?,
++                c.decode_claim()?,
++                d.decode_claim()?,
++            ]);
++        }
++        self.verifier
++            .verify(
++                transactions.as_slice().try_into()?,
++                claims.as_slice().try_into()?,
++                proof,
++            )
++            .map_err(pgl_error)
++    }
++}
 diff --git a/starstream-proving-runtime/src/verification.rs b/starstream-proving-runtime/src/verification.rs
-index daa853a..183d680 100644
+index daa853a..5edad7c 100644
 --- a/starstream-proving-runtime/src/verification.rs
 +++ b/starstream-proving-runtime/src/verification.rs
 @@ -26,6 +26,8 @@ pub struct VerificationProgram<'a> {
@@ -4477,9 +4864,36 @@ index daa853a..183d680 100644
      }
 
      pub(crate) fn instance(
-@@ -196,12 +209,16 @@ pub fn prepare_verification(
-             )?);
+@@ -170,38 +183,18 @@ pub fn prepare_verification(
+             );
+             bind(*utxo, source_index, constructors)?;
          }
+-        let module = crate::templates::first_core_module(source.wasm)?;
+-        let mut artifacts = neo_wasm::extract_wasm_program_artifacts(module)?;
+-        artifacts.host_event_bindings = templates.bindings;
+-        let mut preload = neo_wasm::preload_from_program_artifacts(&artifacts);
+-        neo_wasm::memory_semantics::preload_host_event_tables(
+-            &mut preload,
+-            &artifacts.host_event_bindings,
+-            &artifacts,
+-        );
+-        let mut allowed_initial_states = Vec::new();
+-        for fref in &templates.initial_exports {
+-            let pc = artifacts
+-                .tables
+-                .function_entries
+-                .iter()
+-                .find_map(|&(function, pc)| (function == u64::from(*fref)).then_some(pc))
+-                .context("export has no program entry")?;
+-            allowed_initial_states.push(neo_wasm::host_event_top_level_initial_state(
+-                &artifacts.tables,
+-                pc,
+-                &artifacts.host_event_bindings,
+-                *fref,
+-                CommChainState::default(),
+-            )?);
+-        }
++        let (preload, allowed_initial_states) = static_image(source.wasm, templates)?;
          let limits = WasmLimits::of(&[&preload], &[])?;
 +        #[cfg(feature = "pgl-proving")]
 +        let preload = std::sync::Arc::new(preload);
@@ -4494,3 +4908,42 @@ index daa853a..183d680 100644
                          source_index,
                          is_original_image: source.is_original_image,
                          program: app.program(&preload)?,
+@@ -232,6 +225,38 @@ pub fn prepare_verification(
+     })
+ }
+
++pub(crate) fn static_image(
++    wasm: &[u8],
++    templates: crate::ComponentTemplates,
++) -> wasmtime::Result<(neo_wasm::WasmMemoryPreload, Vec<WasmStepState>)> {
++    let module = crate::templates::first_core_module(wasm)?;
++    let mut artifacts = neo_wasm::extract_wasm_program_artifacts(module)?;
++    artifacts.host_event_bindings = templates.bindings;
++    let mut preload = neo_wasm::preload_from_program_artifacts(&artifacts);
++    neo_wasm::memory_semantics::preload_host_event_tables(
++        &mut preload,
++        &artifacts.host_event_bindings,
++        &artifacts,
++    );
++    let mut allowed_initial_states = Vec::new();
++    for fref in &templates.initial_exports {
++        let pc = artifacts
++            .tables
++            .function_entries
++            .iter()
++            .find_map(|&(function, pc)| (function == u64::from(*fref)).then_some(pc))
++            .context("export has no program entry")?;
++        allowed_initial_states.push(neo_wasm::host_event_top_level_initial_state(
++            &artifacts.tables,
++            pc,
++            &artifacts.host_event_bindings,
++            *fref,
++            CommChainState::default(),
++        )?);
++    }
++    Ok((preload, allowed_initial_states))
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;

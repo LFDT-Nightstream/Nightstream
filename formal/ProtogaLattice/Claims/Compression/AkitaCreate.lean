@@ -1,4 +1,4 @@
-import W24CreateMeasured
+import W24CreateCertified
 
 /-! # Akita opening recovery for Starstream create under DR-034 and DR-038 -/
 
@@ -171,5 +171,38 @@ theorem measured_ten {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
     ∀ i matrix coins, (Starstream.solver reg p (extended stream) fees i matrix coins).cost ≤
       fees.embed i + 1 + (fees.report i + 1 + extendedTime stream) :=
   Transaction.Wire.measured_ten base measured a s stream fees post pin
+
+/-- DR-034 with the original digest queries, one stopped MSIS family event and two
+Poseidon2 games. The setup certificate discharges the pin in `W24Certificate.measuredPin`. -/
+theorem family_ten (s : W24.SetupVector) (pin : Factored.Small.Sealed.Pinned s) :
+  ∀ {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
+    (base : Registration l), base.toPrograms.Measured →
+    ∀ (a : Producer l Seed) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees)
+      (post : Primitive.Fees),
+    let r := Native.bindSession base
+    letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+    let reg := r.protocol.registry
+    let typed := compile Short.encoding (adapt r a)
+    let p := Short.reduction r.protocol typed
+    let miss := Transaction.Small.missedOpening (fun _ => l.tx) r.protocol typed s
+    Starstream.AtSetup.familySuccess reg p (extended stream) fees s ≤ 39 / 2 ^ 18 →
+    Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    forgeryProbability r a s ≤ miss ∧ miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
+    forgeryProbability r a s < 1 / 2 ^ 10 ∧
+    (∀ seed fs hash, let c := a.ledger s seed
+      c.preparation + c.retainedInput + c.advice +
+        ((a.run s seed).trace fs hash).length + c.onlineOther < 1024) ∧
+    (∀ seed fs hash, let c := a.ledger s seed
+      c.preparation + c.retainedInput + c.advice +
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
+    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+    (∀ coins, (Primitive.findPair r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.pair.time) ∧
+    (∀ coins, (Primitive.findSegments r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.segmentTime) ∧
+    ∀ i matrix coins, (Starstream.solver reg p (extended stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + extendedTime stream) :=
+  Transaction.Wire.sound pin
 
 end ProtogaLattice.Claims.AkitaCreate

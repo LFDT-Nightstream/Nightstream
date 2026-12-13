@@ -428,6 +428,48 @@ on recorded replies and SHA3-256. The replay table is constructed
 **after** reading the submission. It cannot replace the random tables
 in the numerical theorem. Fixed-function security remains open.
 
+### Joint MSIS bound
+
+[AkitaCreate.family_ten](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+uses the same measured Small registration, without assigning an equal
+probability budget to every matrix. [W24Certificate.measuredPin](formal/akita296/certificate/outer/PinnedW24.lean)
+proves that exactly one setup passes the seed
+and payload checks. On that setup the theorem applies to every registered
+Small create and every eligible adaptive prover under the three bounds below.
+
+The [experiment](formal/akita296/W24CreateRawExperiment.lean) draws the
+prover tape, a full-prefix challenge table and independent 256-bit answers
+for the digest inputs. For each fixed tape and challenge table, the
+digest domain contains every byte string that any possible sequence
+of replies could cause either party to query. Sampling that finite
+table has the same effect as answering new inputs on demand. The
+prover chooses the original CBOR submission. Success means that it
+passes and no [registered execution of the create](formal/akita296/W24CreateRoute.lean)
+exists for the submitted claims.
+
+[The reduction](formal/akita296/W24CreateCertified.lean) bounds that
+probability by acceptance with missed recovery. Before imposing any
+primitive bounds, the latter is at most
+
+> 2⁻²⁰⁰ + 22/2¹⁸ + Pr[MSIS] + Pr[collision] + Pr[segment target].
+
+The [MSIS event](formal/akita296/W24CreateKernelFamily.lean) is a single
+stopped extraction output giving a nonzero short kernel for any one of
+the 39 views. Its probability equals the sum of the individual solver
+probabilities because each returned break has a single index. The
+assumption is **at most 39/2¹⁸ jointly**. The collision and segment
+target assumptions each remain **at most 2⁻¹³**. The result is
+125/2¹⁸ + 2⁻²⁰⁰, strictly below 2⁻¹⁰.
+
+[Charging different prices](formal/akita296/W24CreatePrices.lean) changes
+the work limits and leaves all three probabilities unchanged. The
+sampler cap is 3,292,802,590,368,551,094,321,152 requests. Each request
+costs one step plus its declared charge. Setup, delivery, embedding,
+reporting and postprocessing have separate charges. The assumptions must
+be justified at those costs. The prover ledger bounds queries and declared
+work including preparation and retained advice. The theorem supplies no
+physical cost for executing an arbitrary prover function.
+
 ### Registered W24 histories
 
 [AkitaHistory.small_history_ten](formal/ProtogaLattice/Claims/Compression/AkitaHistory.lean)

@@ -43,6 +43,7 @@ ASSUMPTIONS = {
     "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess": "W24 Poseidon2 collision",
     "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess": "W24 Poseidon2 segment target",
     "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess": "W24 fixed MSIS",
+    "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess": "W24 joint fixed MSIS",
     "ProtogaLattice.Akita.Fresh24.History.Global.game": "W24 joint memory games",
     "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess": "W24 fixed MSIS",
     "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game": "W24 fixed application games",

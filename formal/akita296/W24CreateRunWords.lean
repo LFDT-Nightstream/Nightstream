@@ -9,12 +9,12 @@ open Exec Exec.IVC
 open Exec.Memory (F)
 open Exec.IVC.DirectFresh.ThreeRunCreate (lanes)
 
-private def initialDigest : List F :=
+def initialDigest : List F :=
   let acc : LaneAccC (RqC Params.v1Modulus 64) (Fq2 Params.v1Modulus 2) 17 6 19 4 3 1 64 :=
     laneInitAcc
   Circuit.CompactLane.nativeDigest Params.v1.words (Exec.CompactLane.project acc)
 
-private def stateHash (key z0 zn : Root) : Root :=
+def stateHash (key z0 zn : Root) : Root :=
   let tag := Duplex.tag "ProtogaLattice/v2/state-c0/poseidon2" Params.v1.words
     (StackIVC.statePattern 4 4)
   let words := List.ofFn key ++ [Fin.ofNat Params.v1Modulus 1] ++

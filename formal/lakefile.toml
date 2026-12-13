@@ -225,6 +225,7 @@ roots = [
   "RootClaim",
   "RootReplay",
   "W24Application",
+  "W24Budget",
   "W24Error",
   "W24ErrorCertificate",
   "W24ErrorFamily",

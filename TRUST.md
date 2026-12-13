@@ -100,6 +100,81 @@ a collision of the state hash. What makes them security claims lies outside Lean
 | DR-008 models the Poseidon2 permutation as ideal, and DR-011 models SHAKE128 as a random oracle. For the IVC, the state hash is collision resistant, DR-018's (A2) | The transcript, the key and the IVC's state hash | For a public v1 gamma address, comparing one oracle reply to the locally computed duplex value succeeds with probability one on deployment and exactly 1/q² for an independent uniform entry (`HistoryExtraction.gamma_public_comparison`). The ideal gamma retry bound therefore needs a transfer specific to protocol success. Lean's Fiat–Shamir theorems hold for every hash (`LaneHash`). A collision of the state hash is an output of `V1LaneKnowledge`'s extraction, and `V1LaneStateHashBinds` (in `LaneIVCTargets`) makes it a collision of DR-008's sponge on two different inputs or of the accumulator digest on two different accumulators. On the framed A2 wire, one collision evidence string exists for every seed, with both counters and hash-key fields zero (`PrimitiveSecurity.state_hash_profile_limit`). Because `laneAccDigest` is unkeyed across seeds, a non-uniform affine-time TM2 wins even the keyed structured state-hash game with probability one across all 256-bit seeds without a per-seed lookup table (`PrimitiveSecurity.keyed_structured_polytime_limit`, `PrimitiveSecurity.keyed_hash_polytime_limit`, `PrimitiveSecurity.keyed_structured_branch_split`). For the checked kind-14 reporter’s canonical collision encoding, 1,554,732 control units and a time allowance of `n + 2` suffice for success one in the primitive game (`ClearFile.accumulator_report_limit`). These counting proofs neither compute colliding inputs nor show they arise in an accepted history. `PrimitiveSecurity.keyed_break_zero_on_state_branch` proves that this bypass has probability zero on the seed-keyed state branch, and `PrimitiveSecurity.compact_split_keyed_history` assumes a budgeted keyed-state bound. For each admitted attacker, a single admitted extractor must bound its probability of missing a report and its probability of returning a valid, reached accumulator collision from that attacker’s accepted statement. For the checked kind-14 extractor, `ClearFile.seeded_reached_accumulator` charges only reached collisions at iteration two or later, and `ClearFile.reached_accumulator_fold` recovers its checked fold openings. `ClearFile.seeded_prefix_descent` follows each accepted shorter file and charges the frequency at which a reached collision emits a rejected child. Quantitative bounds on that rejection frequency, replay loss and the deployed primitive advantages remain open. [A2 resource limit](formal/ProtogaLattice/Claims/Security/Primitives.lean) |
 | The statement digest `pgl/pp` binds the key and the CCS | Strong Fiat–Shamir (DR-007 item 1): the challenges depend on the relation through `pp` | Proved up to a collision of DR-008's sponge, for setups of any shapes whose CCS words lie below `q`: the CCS's encoding is injective and begins with its shape, so two seeded setups with the same digest are the same seed, `κ`, `m`, shape and CCS, or the sponge collides (`PPBindsSetup`). For the golden circuit the word bound is a compiled `#guard`, not a theorem: the kernel does not reduce the circuit's generator (`decide +kernel` gets stuck after 154 s, measured 2026-10-25). The IVC's verifier derives `pp` itself from `F'`'s decider key (`LaneIVC.pp`; DR-011, accepted), as Rust's seeded setup does (`LaneSetup::new`). The `lane_fs/` vectors and the `lane_run/` runs use explicit keys and carry fixed bytes for `pp`. The golden run of `lane_golden/` derives its key and `pp` from a seed, as `F'`'s package does. Since DR-014 the CCS's words end with its state width, so `pp` binds the public columns too |
 
+### Registered Nightstream histories
+
+[DR-039](paper/decisions/DR-039-registered-history.md) specifies the
+Milestone 1 verifier. It requires additional ordered Akita openings for
+the prior assignments. Earlier sections on A1 and assumed Akita opening
+knowledge describe other verification routes. The new
+[registered_reduction](formal/ProtogaLattice/Claims/Compression/Nightstream.lean)
+derives its loss with neither premise. Select the registration and verifier
+before drawing the setup and oracle. An implementation accepting the union
+of formats would need to account for all of them.
+
+**Trusted inputs.** [Deployment](formal/akita296/K30Deployment.lean) takes
+the ledger transaction, initial states, seed and the three compiled runs.
+Their application interface must faithfully model the intended program.
+It contains the local step soundness and completeness proofs, geometry and
+field constraints, cell reads, layout fit, the segment counts and the
+positive number of application steps per slot. The
+[exact premise list](formal/artifacts/claims-premises.tsv) includes
+`Claims.Nightstream.registered_ten`. The [Small and Medium constructors](formal/akita296/K30Profiles.lean)
+use the checked compiler packages, including the registered root and key
+equalities. Registration must authenticate these inputs and match the
+intended ledger. The prover supplies the final claims. A fallback claim
+serves only to type the program. [Deployment.no_default](formal/akita296/K30Deployment.lean)
+rejects missing claims.
+
+**Idealization.** [Typed.readers](formal/akita296/K30Typed.lean) fixes
+the finite body format and projections for inner messages and nonces.
+The registered word fields determine the claims, headers, commitments and
+tower data. The verifier consumes typed full-prefix oracle replies. Use
+efficient fixed readers and a replayable classical prover with at most
+2²¹ oracle queries on every tape and setup, including private replays.
+The query bound applies to one joint adaptive prover. The setup in
+`registered_ten` is a single uniform field vector shared across all rows.
+The theorem makes no assertion that a fixed SHAKE stream is uniform,
+that a deployed duplex realizes these replies, or that Rust parses the
+typed protocol. Challenge independence leaves the following two
+Poseidon2 assumptions in force.
+
+**Primitive budgets.** [The three games](formal/akita296/K30Ten.lean)
+measure the success of the indicated reductions, with all setup, replay
+and producer randomness. Each row below is a hypothesis for
+`registered_ten`. The first row is a sum across the whole family.
+
+| Bound | What the reduction must produce |
+|---|---|
+| Σᵢ AdvMSISᵢ ≤ 2⁻¹² | [Uniform.solver](formal/akita296/K30Uniform.lean) supplies a nonzero kernel with the specified norm for one ordinary uniform matrix. Its shape, norm rule and bound come from the [registered view](formal/akita296/K30Report.lean). |
+| Pr[collision] ≤ 2⁻¹² | [Mixed.pair](formal/akita296/K30MixedBound.lean) returns distinct inputs with the same Poseidon2 output from the recursive lane or the Nebula state or memory chain. |
+| Pr[target] ≤ 2⁻¹² | [Mixed.targets](formal/akita296/K30MixedBound.lean) returns at most 68 records. At least one satisfies the bad-round relation at its actual Poseidon2-derived memory challenges. |
+
+[Uniform.shared_eq](formal/akita296/K30Uniform.lean) embeds a challenge
+matrix in the common coefficient stream and supplies independent remaining
+coordinates. Selection of a single report gives the sum over 6 × 54
+occurrences. The 324 views may overlap. A sufficient individual assumption
+is 1/(324 · 2¹²) per solver. Estimator outputs by themselves imply none of
+these advantage bounds. [Round.Target.densityAt](formal/akita296/W24MemoryTarget.lean)
+bounds the density for an independent uniform draw by 2⁻¹⁴⁵ at the checked
+geometry. The adversary can influence the record used as input to the
+fixed hash. The third assumption charges exactly that event.
+
+**Fixed setup.** For a specified supply and producer,
+[registered_pinned_ten](formal/ProtogaLattice/Claims/Compression/Nightstream.lean)
+charges the probability of a successful joint kernel report at that
+supply directly, again at most 2⁻¹², along with both Poseidon2 bounds.
+Applying it to a concrete key requires authenticating the full coefficient
+stream. [Expansion.matrices](formal/akita296/K30Pages.lean) checks all
+prefixes given a successful full page derivation. No average-case to
+fixed-key transfer is assumed in the proof.
+
+Both numerical results give joint probability at most 777/2²⁰ for
+acceptance without recovery of the original registered execution. That
+includes false acceptance. This is a conditional experiment bound. It
+does not imply a computational work factor. See the
+[efficiency argument](paper/decisions/DR-039-registered-history.md#basic-efficiency)
+for the expected calls, retries, requests and the implementation boundary.
+
 ### W24 direct-assignment compression
 
 The 512-row Small proof joins one coordinator run, one UTXO run and one

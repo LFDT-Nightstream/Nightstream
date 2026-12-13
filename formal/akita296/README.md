@@ -1,4 +1,37 @@
-# W24 Akita opening verification
+# Akita opening verification
+
+## Registered Nightstream histories
+
+Start at [the three public claims](../ProtogaLattice/Claims/Compression/Nightstream.lean).
+[DR-039](../../paper/decisions/DR-039-registered-history.md) keeps the
+ProtogaLattice terminal check and adds ordered key30 Akita packets for
+the prior assignments. This changes the proof format. The W24 work
+below is the separate direct route.
+
+1. [Deployment](K30Deployment.lean) fixes the trusted application,
+   lengths and memory geometry. [Typed](K30Typed.lean) gives the word
+   format and the exact accepted and recovered fields. The reader is
+   static and must be efficient for the implementation argument.
+2. [The six rows](K30ScheduleAll.lean) and [matrix views](K30SetupAll.lean)
+   share one supply. [Expansion](K30Pages.lean) relates successful prefix
+   derivations. [Uniform](K30Uniform.lean) reduces a kernel report to
+   ordinary uniform-matrix solvers.
+3. [The opening certificate](K30Certificate.lean) and
+   [original roots](K30Issued.lean) yield [fresh assignments](K30Fresh.lean).
+   [Recursive recovery](RecursiveFoldMemory.lean) and [the application
+   check](K30Program.lean) give all three execution histories.
+4. [The joint experiment](K30Ten.lean) gives the loss before and after
+   the [three assumptions](../../TRUST.md#registered-nightstream-histories).
+   [Resource bounds](K30MixedResources.lean) and the
+   [efficiency argument](../../paper/decisions/DR-039-registered-history.md#basic-efficiency)
+   explain which work is counted. [The tests](../tests/Compression/Nightstream.lean)
+   restate the probability and work targets separately from their proofs.
+
+Run `lake build --wfail K30 +tests.Compression.Nightstream` in `formal/`
+for these claims. Run `bash scripts/check_fresh_akita.sh` to recheck
+the external key30 schedules and the W24 certificate.
+
+## W24 Akita opening verification
 
 For W24, Lean replays the bytes consumed by the local [Akita verifier model](NightstreamFPrime/Spec/Compression/Akita/Replay/VerifierRun.lean). Acceptance with the W24 layout implies complete decoding, successful expansion of the terminal setup from its seed, six successful fold checks, and the terminal equations and norm bound. All checks use the same decoded messages. The single root group uses coefficient one. Its extractor starts at the first fold challenge and adds no batching draw for that root. The later fold still batches the setup-prefix and witness claims. Its decoded table evaluates to PGL’s claimed scalar at the 24 coordinates supplied to Akita. On the Studio create, the Lean decoder reproduced all 82,268 bytes of the kind-16 argument. Its 471-byte witness commitment, claimed scalar and 74,072-byte Akita opening matched the native verifier’s inputs. The Rust ledger accepted the transaction. The sealed Lean replay derived its setup from the seed and consumed the entire opening.
 

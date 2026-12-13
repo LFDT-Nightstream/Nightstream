@@ -240,6 +240,7 @@ roots = [
   "W24ByteHistorySmall",
   "W24ByteLaw",
   "W24ByteLinked",
+  "W24ByteMonotone",
   "W24ByteOracle",
   "W24ByteProducer",
   "W24ByteProgram",

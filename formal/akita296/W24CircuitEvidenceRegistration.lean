@@ -1,4 +1,4 @@
-import W24CircuitEvidence
+import W24CircuitEvidenceSizing
 import W24DeployedPrograms
 
 set_option autoImplicit false
@@ -60,7 +60,6 @@ variable {t : Template} (p : Package t) (seed : List UInt8)
 /-- The application matrices and initial images must come from the authenticated
 compiler output for the ledger. The two digests are checked on these inputs. -/
 structure Checked : Prop where
-  size : t.Sizing
   reads : p.cells.ReadsView t.geometry t.ports
   unmasked : p.Unmasked seed
   root : (context p.plan).initRoot = pinnedRoot t.ledger t.index
@@ -69,15 +68,15 @@ structure Checked : Prop where
 variable {p seed}
 
 theorem evidence (h : p.Checked seed) :
-    RunEvidence t.ledger t.index t.geometry seed (p.run h.size h.reads) t.entry :=
+    RunEvidence t.ledger t.index t.geometry seed (p.run t.sizing h.reads) t.entry :=
   ⟨rfl, by change t.width = _; cases t <;> rfl,
-    h.root, p.shape seed h.size h.reads h.unmasked, h.key⟩
+    h.root, p.shape seed t.sizing h.reads h.unmasked, h.key⟩
 
 attribute [local irreducible] run
 
 def smallCircuits {w : Package .smallWasm} {i : Package .interleaving}
     (hw : w.Checked seed) (hi : i.Checked seed) : SmallCircuits :=
-  @smallOfTemplates seed (w.run hw.size hw.reads) (i.run hi.size hi.reads)
+  @smallOfTemplates seed (w.run (sizing _) hw.reads) (i.run (sizing _) hi.reads)
     (@evidence .smallWasm w seed hw) (@evidence .interleaving i seed hi)
 
 private theorem interleaving_medium {i : Run 21}
@@ -91,8 +90,8 @@ private theorem interleaving_medium {i : Run 21}
 
 def mediumCircuits {w : Package .mediumWasm} {i : Package .interleaving}
     (hw : w.Checked seed) (hi : i.Checked seed) : MediumCircuits :=
-  @mediumOfTemplates seed (w.run hw.size hw.reads) (i.run hi.size hi.reads)
-    (@evidence .mediumWasm w seed hw) (@interleaving_medium seed (i.run hi.size hi.reads)
+  @mediumOfTemplates seed (w.run (sizing _) hw.reads) (i.run (sizing _) hi.reads)
+    (@evidence .mediumWasm w seed hw) (@interleaving_medium seed (i.run (sizing _) hi.reads)
       (@evidence .interleaving i seed hi))
 
 end Package

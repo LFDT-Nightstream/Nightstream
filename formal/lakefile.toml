@@ -266,6 +266,7 @@ roots = [
   "W24FixedGame",
   "W24FixedSolver",
   "W24Games",
+  "W24Invocation",
   "W24Joint",
   "W24LaneHash",
   "W24LaneHashState",

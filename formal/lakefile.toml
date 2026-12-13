@@ -313,6 +313,7 @@ roots = [
   "W24FixedGame",
   "W24FixedSolver",
   "W24Games",
+  "W24HistoryBundle",
   "W24HistoryCalls",
   "W24HistoryHeader",
   "W24HistoryLoss",

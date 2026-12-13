@@ -1,4 +1,4 @@
-import W24CreateSecurity
+import W24CreateSubmitted
 
 /-! # Akita opening recovery for Starstream create under DR-034 and DR-038 -/
 
@@ -99,5 +99,41 @@ theorem create_history_ten {Id Seed : Type} {n : ℕ} [Nonempty Id] [NeZero n] [
       fees.embed j + 1 + (fees.report j + 1 + time n stream)) ∧
     ∀ coins, (History.Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream n :=
   Transaction.history_ten tx data a setup stream fees pin
+
+open Factored.Small.Ideal
+open Transaction.Wire
+
+/-- DR-034 Small submitted create, Akita Theorem 10.45 and Lemma 10.47.
+The prover chooses the entire submission. The ledger authenticates programs,
+starts and the expected create before the two ideal tables are sampled. -/
+theorem submitted_ten {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
+    (r : Registration l) (a : Producer l Seed)
+    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees)
+    (pin : Factored.Small.Sealed.Pinned s) :
+    letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+    let reg := r.protocol.registry
+    let typed := compile Short.encoding (adapt r a)
+    let p := Short.reduction r.protocol typed
+    let miss := Transaction.Small.missedOpening (fun _ => l.tx) r.protocol typed s
+    (∀ i : W24.Index, Starstream.AtSetup.kernelSuccess reg p (extended stream) fees s i ≤ 1 / 2 ^ 18) →
+    Starstream.AtSetup.game reg p (extended stream) s (Compact.lane reg) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game reg p (extended stream) s (Compact.state reg) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game reg p (extended stream) s (Compact.chain reg) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game reg p (extended stream) s (Compact.eta reg) ≤ 1 / 2 ^ 13 →
+    (∀ seed fs hash,
+      Transaction.Small.BadCreate (fun _ => l.tx) r.protocol ((play Short.encoding a (verify r) s seed).eval fs hash) ↔
+        Forgery r ((a.run s seed).eval fs hash) fs hash) ∧
+    (∀ seed fs hash, let c := a.ledger s seed
+      c.preparation + c.retainedInput + c.advice +
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
+    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+    falseAcceptance r a s ≤ miss ∧
+    miss ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
+    miss < 1 / 2 ^ 10 ∧
+    falseAcceptance r a s < 1 / 2 ^ 10 ∧
+    (∀ coins, (Starstream.reporter reg p (extended stream) s coins).cost ≤ extendedTime stream) ∧
+    ∀ i matrix coins, (Starstream.solver reg p (extended stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + extendedTime stream) :=
+  Transaction.Wire.submitted_ten r a s stream fees pin
 
 end ProtogaLattice.Claims.AkitaCreate

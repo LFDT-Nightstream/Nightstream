@@ -317,6 +317,40 @@ justify replacing the ideal oracles by the deployed hashes. The work
 bound counts verifier queries. It excludes local transaction hashing and
 other verifier arithmetic.
 
+### Submitted Small create
+
+[AkitaCreate.submitted_ten](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+starts with one ledger and an adaptive prover returning a single byte
+string. It covers a pinned subset of Starstream’s submitted proof format for a
+Small `create`. [The decoder](formal/akita296/W24CreateEnvelope.lean)
+checks the contract, literal call name, field arguments, output methods,
+two ordered program headers, method registry and three run claims. It
+requires the five-field joint format, no standalone proofs and no
+trailing bytes. [The run checks](formal/akita296/W24CreateClaims.lean)
+bind the starts, lengths, carries, final states and their digests.
+
+[Registration](formal/akita296/W24CreateRegistry.lean) fixes the circuits,
+Small dimensions, CompactV2 keys, seed, schedule and session function.
+The ledger supplies authenticated initial states, program identities and
+the create statement. It must resolve each header to the intended program
+and each statement to the intended contract. The prover may choose every
+final state and the four input words per run after its queries. The other
+four public words per run bind the key and both digests. The finite
+[entry type](formal/akita296/W24CreateEntry.lean) covers all checked claims
+of the required widths. Its fallback can only be used with the empty
+proof, which [the verifier rejects](formal/akita296/W24CreateRoute.lean).
+
+[Wire.event_iff and Wire.queries](formal/akita296/W24CreateExperiment.lean)
+identify the original submission and preserve every prover query and
+charge. The verifier makes 570 calls exactly when the envelope, run,
+joint decoding and transaction checks pass. The same pinned setup,
+independent ideal tables and 39 MSIS and four application bounds as
+`create_small_ten` give the joint failure bound 2⁻²⁰⁰ + 189/2¹⁸.
+The [live regression](formal/scripts/W24_PROFILE.md#submitted-small-create)
+checks the parsed fields and transaction. The formal claim still relies
+on the registered application and the ideal oracle model. Native
+equivalence and physical costs remain outside it.
+
 ### Registered W24 histories
 
 [AkitaHistory.small_history_ten](formal/ProtogaLattice/Claims/Compression/AkitaHistory.lean)

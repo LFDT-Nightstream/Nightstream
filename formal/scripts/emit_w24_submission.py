@@ -1,4 +1,4 @@
-"""Regenerate from the Small live create capture at ProtogaLattice 2dc1c65, or use --check offline.
+"""Regenerate from the Small live create capture with Nightstream e939e0d, or use --check offline.
 
 The capture must contain artifact/submitted-proof.cbor, prove.log and start-check.log.
 PGL_AUTH_START records [initial, start_words, [r, mu, w_ts, b_ops, b_scan, n, s_max]]

@@ -13,8 +13,10 @@ project suffix/project_suffix suffix/suffix Fresh24SuffixMoves
 project suffix/project_loop suffix/suffix Fresh24SuffixIteration
 
 python3 -B scripts/check_w24_profile.py
+python3 -B scripts/emit_w24_submission.py --check
 lake build --wfail AkitaProofs W24 W24Wire
 lake env lean -DwarningAsError=true --run scripts/check_w24_create.lean
+lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
 # Lake does not track the Rust schedule and registry read by these two modules.
 # Lean v4.36.0, src/lean/lake/Lake/Build/Module.lean, Module.recFetchPreSetup.
 for unit in Fresh24 Fresh24Registry; do

@@ -629,6 +629,7 @@ The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The regis
 
 | Target and fingerprint | Experiment |
 |---|---|
+| `SubmittedTen` (`e4e7d55e7e44dbe0`) | [Small submitted create](TRUST.md#submitted-small-create). The prover chooses the whole CBOR envelope, including the three final claims and twelve input words. The ledger fixes the transaction and the programs. |
 | `CreateSmallTen` (`53d3c3e084c0fc1f`) | The [registered create](TRUST.md#starstream-create) checks both WASM terminal states and interleaving IO against the trusted transaction. Recovery uses the original Small opening. |
 | `CreateLinkedTen` (`fcfae8c8b90baba4`) | One opening for the five linked pieces supplies the witnesses for the same transaction check. |
 | `CreateHistoryTen` (`36a3925e32578c58`) | The one to eight recovered packet openings supply one create across the full registered history. |

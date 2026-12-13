@@ -19,13 +19,13 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 469 targets in 57 test modules.
-- 451 depend on: choice, Quot.sound, propext.
+- 470 targets in 57 test modules.
+- 452 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
 - 4 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
-- 14 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
-- 8 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess` as a hypothesis.
+- 15 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
+- 9 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess` as a hypothesis.
 - 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
@@ -132,6 +132,7 @@ These theorems state their result directly. The target counts above exclude them
 | `CreateHistoryTen` | `createHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `36a3925e32578c58` | One to eight kind-17 proofs. |
 | `CreateLinkedTen` | `createLinkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `fcfae8c8b90baba4` | One kind-17 proof. |
 | `CreateSmallTen` | `createSmallTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `53d3c3e084c0fc1f` | One kind-17 proof. |
+| `SubmittedTen` | `submittedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `e4e7d55e7e44dbe0` | DR-034 Small submitted create, Akita Theorem 10.45 and Lemma 10.47. |
 
 ## `tests.Compression.AkitaHistory`
 

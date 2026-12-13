@@ -22,6 +22,11 @@ Applying the extractor to Rust also requires proving that every accepted native 
 state the hypotheses. [The audited targets](../tests/Compression/AkitaSmall.lean)
 separate the fresh-setup, fixed-setup and linked experiments.
 
+- [`SubmittedTen`](../tests/Compression/AkitaCreate.lean) starts from the
+  entire Small Starstream submission. [The route into the verifier](W24CreateRoute.lean)
+  checks the ledger, run claims and transaction before forwarding the
+  original kind-17 bytes. [The experiment](W24CreateExperiment.lean)
+  preserves the prover's choices, charges and oracle queries.
 - [`CreateSmallTen`, `CreateLinkedTen`, and `CreateHistoryTen`](../tests/Compression/AkitaCreate.lean)
   start with the ledger's create statement. The [application check](W24CreateVerifier.lean)
   reads the two communication roots and compares the recomputed commitment

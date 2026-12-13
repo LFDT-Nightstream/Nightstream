@@ -12,6 +12,49 @@ roots and IO from [Rust's create vector](../../crates/pgl-starstream/src/transac
 with synthetic rows for the other cells. It exercises the application
 check in isolation.
 
+## Submitted Small create
+
+From `formal/` the following checks need only the files in this repository.
+
+```sh
+python3 scripts/emit_w24_submission.py --check
+lake build --wfail +W24CreateSelection
+lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
+```
+
+[The fixture](../akita296/fixtures/w24_create.cbor) is the 82,534-byte
+`SubmittedProof` exported by the [live adapter](../../crates/pgl-starstream/live/README.md)
+at Starstream `dd771974fe9b426eacb594e5179f4c36a6775d6d` with the fixed
+Small profile, the CompactV2 registrations and a key cache of 896 MiB.
+The cold call and two warm calls produced identical bytes. A fresh Rust
+ledger process accepted the exported transaction. The Lean test checks
+all three claims, the twelve proof inputs, the 80,543 original joint
+bytes, both communication roots and the transaction commitment. It
+rejects altered headers, starts, carries, trailing bytes and a changed
+root even after the final run digest is recomputed. Its scope ends at
+the input to the cryptographic verifier.
+
+To compare with a saved capture, set `CAPTURE` to a directory containing
+`artifact/submitted-proof.cbor`, the native benchmark's `prove.log` and
+the independent verifier's `start-check.log`. Run
+`python3 scripts/emit_w24_submission.py --check "$CAPTURE"`. Omit
+`--check` to regenerate both fixture files. The emitter pins the submitted
+bytes, public statement and all three initial states. The normal benchmark
+does not log these starts. In a disposable copy of the adapter, record
+the following data in `PglTransactionProver::verify_with_application`
+after resolving both WASM starts and the interleaving start. Redirect the
+fresh verifier's output to `start-check.log`.
+
+```rust
+for start in wasm.iter().map(|(_, x)| x).chain(std::iter::once(&interleaving)) {
+    let g = start.plan.geometry();
+    eprintln!("PGL_AUTH_START [{:?}, {:?}, {:?}]",
+        start.initial.iter().map(|v| v.get()).collect::<Vec<_>>(),
+        start.plan.start_words().map(|v| v.get()),
+        [g.r, g.mu, g.w_ts, g.b_ops, g.b_scan, g.n, g.s_max]);
+}
+```
+
 ## Assemble from portable templates
 
 Set `TEMPLATES` to the directory containing `small.w24`, `medium.w24` and `interleaving.w24`. Their byte lengths and SHA-256 digests are pinned in `check_w24_profile.py`. Keep these 542 MB of static circuit data outside the repository.

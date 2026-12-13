@@ -16,6 +16,25 @@ For a well-shaped W24 statement, the projected reader and field-draw interpreter
 
 Applying the extractor to Rust also requires proving that every accepted native execution presents the modeled transcript and makes the modeled Fiat–Shamir queries, including under rewinding. Transferring the classical random-oracle bound to deployed Poseidon2 and Keccak requires a cryptographic assumption and an account of its loss.
 
+## Kind-17 Small security
+
+[The two audited targets](../tests/Compression/AkitaSmall.lean) distinguish
+the typed opening on a fresh setup from the sealed opening with matching
+ideal pages on a fixed setup. [The public claims](../ProtogaLattice/Claims/Compression/AkitaSmall.lean)
+list the hypotheses of each bound. The sealed target fixes the same tape
+and setup for the submission, private extraction, solver and packet games.
+
+- [Setup keys](W24SetupKeys.lean) recover six slices of the same expansion.
+  The 32,768-word root prefix supplies the compression maps. The offloaded
+  matrices use the full key. `rootPrefix_is_insufficient` checks this distinction.
+- [Replay](W24SealedSubmission.lean) derives the typed suffix from the
+  accepted opening, replayed fields and corresponding pages. The [work
+  schedule](W24ReplayWorkTiers.lean) covers all 493 suffix challenges.
+- [Recovery](W24SealedRecovery.lean) refers to the original commitment and all
+  three executions. [The cost bound](W24SealedSecurity.lean) counts the stopped
+  solver and reporter operations. [The trust boundary](../../TRUST.md#w24-direct-assignment-compression)
+  explains the remaining native and computational assumptions.
+
 ## Building and checking W24
 
 Run `lake build --wfail` in `formal/`. The default build includes `AkitaProofs`, `W24` and `W24Wire`. The proofs use Nightstream’s Mathlib revision and the project’s qualified axiom and compiled-body audit. No other repository is required for W24.

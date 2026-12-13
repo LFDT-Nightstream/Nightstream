@@ -19,10 +19,12 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 455 targets in 54 test modules.
-- 437 depend on: choice, Quot.sound, propext.
+- 456 targets in 54 test modules.
+- 438 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
+- 1 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
 - 3 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -30,7 +32,7 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 8 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 - 6 take `ProtogaLattice.RoK.Batch.MatrixMSIS` as a hypothesis.
 
-Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
+Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
 
 ## Open public claims
 
@@ -120,6 +122,7 @@ These theorems state their result directly. The target counts above exclude them
 | `CompactTen` | `compactTen` | choice, Quot.sound, propext | W24 MSIS, W24 application games | `971f5e86ce05cd27` | The same setup, tape and oracle fix the kind-17 body and the typed Akita suffix. |
 | `PageLaw` | `pageLaw` | choice, Quot.sound, propext |  | `28d3f75ebf75c37b` | Under independent uniform words, every successful flat setup has the same weight. |
 | `Projection` | `projection` | choice, Quot.sound, propext |  | `b87fa59a8af65b55` | Removing the side output preserves every query and the original proof pages for any oracle. |
+| `SealedTen` | `sealedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `25687c12e748ed55` | Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. |
 
 ## `tests.Compression.CheckpointRegression`
 

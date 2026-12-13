@@ -147,10 +147,33 @@ universal hardness claim for arbitrary programs with those prices follows.
 [Successful bounded setup expansion](formal/akita296/W24SetupLaw.lean)
 has exactly the flat distribution under independent uniform page words.
 This says nothing about the distribution of one fixed SHAKE256 output.
-[Sealed replay](formal/akita296/W24Terminal.lean) recovers the last two
-messages on an accepted path. A native claim still needs to link the opening
-bytes, hash queries and private replays to that same experiment, and charge
-any change of distribution. The theorem covers one joint Small proof.
+
+[AkitaSmall.sealed_ten](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean)
+fixes one setup throughout the experiment. It assumes the same numerical
+limits for the 39 solvers and four packet games **on this setup**. Each
+solver sees its actual [matrix view](formal/akita296/W24FixedSolver.lean)
+with all other coordinates drawn from the same fixed vector. Averaging
+these games gives the uniform games. The converse inference for an
+individual seed requires independent evidence. A previously computed
+kernel encoded in the program is a reason to account for preparation
+and advice.
+
+[The sealed check](formal/akita296/W24SealedSubmission.lean) reads the
+kind-17 application and calls the Lean Akita verifier on its attached
+opening. It requires the original pages to carry the replayed commitments,
+rows, responses and challenges. From those field correspondences Lean
+derives the root statement, all six fold checks, the 493 work checks,
+the terminal norm check and the link to the original application.
+[Missed recovery](formal/akita296/W24SealedRecovery.lean) means acceptance
+without extracting an opening of the submitted commitment that satisfies
+the compact rows and all three execution relations.
+
+[The setup certificate](formal/akita296/certificate/outer/PinnedW24.lean)
+instantiates the setup and its registered payload. A deployment claim still
+needs to relate native bytes and oracle addresses to the ideal pages and
+to justify the primitive bounds and the work charges. The typed and sealed
+theorems cover one joint Small proof. They do not establish a bound for
+the kind-15 history protocol.
 
 ### Affine batch assumption
 

@@ -1,4 +1,4 @@
-import W24SubmissionSecurity
+import W24SealedSecurity
 
 /-! # Akita Theorem 10.45 for the DR-034 Small Starstream verifier -/
 
@@ -16,6 +16,20 @@ set_option maxRecDepth 16384
 variable {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
     (registry : Id → Compact.Statement) (attack : Attack Id Seed)
     (prover : Program Id Seed) (prices : Budget) (fees : W24.SolverFees)
+
+/-- DR-034 kind 17 with sealed replay and matching ideal transcript fields.
+The solver and packet hypotheses concern this setup, including its other matrix views. -/
+theorem sealed_ten (s : W24.SetupVector) (stream : W24.Lazy.StreamFees)
+    (work : Starstream.Work.Registration (program attack))
+    (msis : ∀ i : W24.Index, Starstream.AtSetup.matrixSuccess registry (program attack) (budget stream) fees s i ≤ 1 / 2 ^ 18)
+    (lane : Starstream.AtSetup.game registry (program attack) (budget stream) s (Compact.lane registry) ≤ 1 / 2 ^ 13)
+    (state : Starstream.AtSetup.game registry (program attack) (budget stream) s (Compact.state registry) ≤ 1 / 2 ^ 13)
+    (chain : Starstream.AtSetup.game registry (program attack) (budget stream) s (Compact.chain registry) ≤ 1 / 2 ^ 13)
+    (eta : Starstream.AtSetup.game registry (program attack) (budget stream) s (Compact.eta registry) ≤ 1 / 2 ^ 13) :
+    Factored.Small.Sealed.falseAcceptance registry attack s ≤ Factored.Small.Sealed.missedRecovery registry attack s ∧
+    Factored.Small.Sealed.missedRecovery registry attack s ≤ 189 / 2 ^ 18 ∧
+    Factored.Small.Sealed.falseAcceptance registry attack s < 1 / 2 ^ 10 :=
+  Factored.Small.Sealed.ten_bit registry attack s stream fees work msis lane state chain eta
 
 /-- DR-034 kind 17 with DR-035 compact rows and a clear typed Akita suffix.
 The submitted bytes supply the application, commitment and value. The proof

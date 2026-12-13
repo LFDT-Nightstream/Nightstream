@@ -35,6 +35,24 @@ theorem compactTen : CompactTen :=
   fun registry attack stream fees =>
     Claims.AkitaSmall.factored_ten registry attack (budget stream) fees
 
+/-- Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. -/
+def SealedTen : Prop :=
+  ∀ {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed] (registry : Id → Compact.Statement)
+    (attack : Attack Id Seed) (fees : W24.SolverFees) (s : W24.SetupVector) (stream : W24.Lazy.StreamFees),
+    Starstream.Work.Registration (program attack) →
+    (∀ i : W24.Index, Starstream.AtSetup.matrixSuccess registry (program attack)
+      (budget stream) fees s i ≤ 1 / 2 ^ 18) →
+    Starstream.AtSetup.game registry (program attack) (budget stream) s (Compact.lane registry) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game registry (program attack) (budget stream) s (Compact.state registry) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game registry (program attack) (budget stream) s (Compact.chain registry) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game registry (program attack) (budget stream) s (Compact.eta registry) ≤ 1 / 2 ^ 13 →
+    Factored.Small.Sealed.falseAcceptance registry attack s ≤ Factored.Small.Sealed.missedRecovery registry attack s ∧
+    Factored.Small.Sealed.missedRecovery registry attack s ≤ 189 / 2 ^ 18 ∧
+    Factored.Small.Sealed.falseAcceptance registry attack s < 1 / 2 ^ 10
+
+theorem sealedTen : SealedTen :=
+  fun registry attack fees s stream => Claims.AkitaSmall.sealed_ten registry attack fees s stream
+
 /-- Removing the side output preserves every query and the original proof pages for any oracle. -/
 def Projection : Prop :=
   ∀ {Id : Type} (p : Factored.Small.Prover Id) (t : Oracle Id),
@@ -55,6 +73,7 @@ theorem pageLaw : PageLaw := ⟨Pages.success_range, Pages.law⟩
 
 end ProtogaLattice.Tests.AkitaSmall
 
+#audit_axioms ProtogaLattice.Tests.AkitaSmall.sealedTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.compactTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.projection
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.pageLaw

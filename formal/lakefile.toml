@@ -347,6 +347,8 @@ roots = [
   "W24ReportWork",
   "W24Round",
   "W24Rows",
+  "W24SealedRecovery",
+  "W24SealedSecurity",
   "W24SealedSubmission",
   "W24SealedTerminal",
   "W24Security",

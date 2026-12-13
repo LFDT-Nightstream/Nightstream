@@ -625,4 +625,4 @@ DR-035 defines an alternative encoding for the recursive lane verifier. The word
 
 The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The registered direct checkpoint target for Small is `CompactRegisteredSmall512Sound` (`764f8d8e895a336d`).
 
-The conditional Small target `CompactTen` (`971f5e86ce05cd27`) checks the kind-17 body with a typed clear Akita suffix at 1,023 queries. [The W24 trust boundary](TRUST.md#w24-direct-assignment-compression) gives the setup and challenge model, the four application games, the 39 matrix bounds and the remaining obligations for a native verifier.
+The conditional Small target `CompactTen` (`971f5e86ce05cd27`) checks the kind-17 body with a typed clear Akita suffix at 1,023 queries. The `SealedTen` target (`25687c12e748ed55`) checks the sealed Akita bytes on a matching ideal transcript. Its primitive games use the actual matrix views of the chosen setup. [The W24 trust boundary](TRUST.md#w24-direct-assignment-compression) gives the setup and challenge model, the four application games, the 39 matrix bounds and the remaining obligations for a native verifier.

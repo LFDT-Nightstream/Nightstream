@@ -40,6 +40,8 @@ ASSUMPTIONS = {
     "ProtogaLattice.Protocols.IVC.Assumption1": "A1",
     "ProtogaLattice.Compression.Game.OpeningKnowledge": "Akita",
     "ProtogaLattice.Compression.Game.CheckpointOpening": "Akita checkpoint",
+    "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess": "W24 fixed MSIS",
+    "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game": "W24 fixed application games",
     "ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess": "W24 MSIS",
     "ProtogaLattice.Akita.Fresh24.Starstream.game": "W24 application games",
 }

@@ -1,4 +1,4 @@
-import W24SealedSubmission
+import W24SealedSecurity
 import FlatPinned
 import InnerAll
 import OuterChecked
@@ -38,8 +38,9 @@ theorem coefficients :
 theorem registry : SeedCommit.checkRegistry = true :=
   SeedCommit.checkRegistry_of_payload MatrixLink.seededWords coefficients
 
-theorem pin : ∃ s, Factored.Small.Sealed.Pinned s :=
-  Factored.Small.Sealed.pin_exists registry
+theorem pin :
+    ∃ s, Factored.Small.Sealed.Pinned s ∧ Factored.Small.Sealed.SoundAt s :=
+  Factored.Small.Sealed.pinned_ten registry
 
 theorem registered :
     ∃ whole matrix, seededPrefix = some whole ∧

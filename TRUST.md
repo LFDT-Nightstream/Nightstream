@@ -363,6 +363,61 @@ ideal tables. Extending its probability bound to fixed hash functions,
 matching the registered matrices to deployed circuits and bounding
 physical costs remain open.
 
+### Measured Small create
+
+[AkitaCreate.measured_ten](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+uses the submitted proof and pins the session to the native transcript.
+The two WASM runs must have the Small memory geometry. The third must
+have the interleaving geometry. The ledger and circuit registration
+obligations above still apply. The prover and verifier use independent
+ideal challenge and terminal digest tables shared across calls.
+
+The proof assumes a bound on each of the following stopped reductions
+for the given prover, fixed setup and supplied prices.
+
+| Output | Success condition | Bound |
+|---|---|---|
+| [One vector per MSIS game](formal/akita296/W24HistoryKernel.lean) | The vector is a nonzero short kernel for that registered matrix. | 2⁻¹⁸ for each of 39 games |
+| [One Poseidon2 pair](formal/akita296/W24PoseidonPair.lean) | Distinct inputs agree under the same tagged compact hash or the same Nebula digest on padded chunks. | 2⁻¹³ jointly across lane, state and chain |
+| [Up to three segment inputs](formal/akita296/W24CreateTargets.lean) | The challenge recomputed from at least one input hides an unbalanced memory multiset with valid rows and matching products. | 2⁻¹³ jointly across the three runs |
+
+The last game outputs only geometry, opening timestamp and records.
+[The target](formal/akita296/W24MemoryTarget.lean) recomputes the plan
+digest, all three chains and the three Poseidon2 challenge words.
+For **each fixed input**, `Round.Target.density` bounds the fraction
+of uniform challenge triples satisfying this relation by 2⁻¹⁵⁰.
+The fixed function and the ability to choose the input adaptively
+require the separate bound above. Collision resistance alone does
+not imply it.
+
+[The stopped programs](formal/akita296/W24CreateCost.lean) include
+recovery and output preparation. The [collision search](formal/akita296/W24PoseidonSearch.lean)
+pays for each comparison it performs. The [ordered chain pair lists](formal/akita296/W24CreateChainCount.lean)
+have at most 8² + 8² + 36² = 1,424 entries in total. The final search
+inspects at most nine candidates. The segment program pays to copy
+one optional input per lane and deliver the three outputs. The fees
+must cover each indicated operation, including hashing and allocation.
+They are parameters of the cost model. The proof gives no conversion
+to CPU time.
+
+[The loss calculation](formal/akita296/W24CreateLoss.lean) charges the
+three collision sources once. In units of 2⁻¹⁸, the budget is 39 for
+MSIS, 32 for collisions, 32 for memory, 2 for checkpoint extraction,
+16 for the query cap and 4 for finite sampling. Including digest
+collisions and guesses, the probability of acceptance with missed
+recovery is at most **125/2¹⁸ + 2⁻²⁰⁰**, below 2⁻¹⁰. False acceptance
+is a subset of this event. The guarantee is for one Small create under
+the stated assumptions.
+
+[The native acceptance relation](formal/akita296/W24CreateNativeChecks.lean)
+includes the two Fresh terminal equations, weighted scalar equation
+and concrete Akita opening. For every submission,
+[`Native.falseCreate_iff`](formal/akita296/W24CreatePlayback.lean)
+identifies this false-create event with the short verifier's event
+on recorded replies and SHA3-256. The replay table is constructed
+**after** reading the submission. It cannot replace the random tables
+in the numerical theorem. Fixed-function security remains open.
+
 ### Registered W24 histories
 
 [AkitaHistory.small_history_ten](formal/ProtogaLattice/Claims/Compression/AkitaHistory.lean)

@@ -1,5 +1,5 @@
 import W24CreateSubmitted
-import W24CreateTargets
+import W24CreateLoss
 import W24CreateReplay
 
 set_option autoImplicit false
@@ -25,7 +25,7 @@ tables. The two Poseidon2 bounds concern outputs of the stopped reduction. -/
 theorem measured_ten {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
     (base : Registration l) (measured : base.toPrograms.Measured) (a : Producer l Seed)
     (s : W24.SetupVector) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees)
-    (pin : Factored.Small.Sealed.Pinned s) :
+    (post : Primitive.Fees) (pin : Factored.Small.Sealed.Pinned s) :
     let r := Native.bindSession base
     letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
     let reg := r.protocol.registry
@@ -33,9 +33,8 @@ theorem measured_ten {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
     let p := Short.reduction r.protocol typed
     let miss := Small.missedOpening (fun _ => l.tx) r.protocol typed s
     (∀ i : W24.Index, Starstream.AtSetup.kernelSuccess reg p (extended stream) fees s i ≤ 1 / 2 ^ 18) →
-    Primitive.success (Primitive.collision r p (extended stream) s)
-      Compact.Collision.Pair.Wins ≤ 1 / 2 ^ 13 →
-    Primitive.success (Primitive.segments r p (extended stream) s) Primitive.Hit ≤ 1 / 2 ^ 13 →
+    Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
     (∀ seed fs hash,
       Small.BadCreate (fun _ => l.tx) r.protocol ((play Short.encoding a (verify r) s seed).eval fs hash) ↔
         Forgery r ((a.run s seed).eval fs hash) fs hash) ∧
@@ -44,23 +43,44 @@ theorem measured_ten {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
         ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
     W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
     falseAcceptance r a s ≤ miss ∧
-    miss ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
+    miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
     miss < 1 / 2 ^ 10 ∧
     falseAcceptance r a s < 1 / 2 ^ 10 ∧
     (∀ coins, (Starstream.reporter reg p (extended stream) s coins).cost ≤ extendedTime stream) ∧
+    (∀ coins, (Primitive.findPair r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.pair.time) ∧
+    (∀ coins, (Primitive.findSegments r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.segmentTime) ∧
     ∀ i matrix coins, (Starstream.solver reg p (extended stream) fees i matrix coins).cost ≤
       fees.embed i + 1 + (fees.report i + 1 + extendedTime stream) := by
   intro r
   let : Nonempty (Entry l) := ⟨r.ready.fallback⟩
   intro reg typed p miss msis collision sparse
-  apply submitted_ten r a s stream fees pin msis
-  · exact (Primitive.collision_le r p (extended stream) s (Compact.lane reg)
-      (fun _ h => Or.inl h)).trans collision
-  · exact (Primitive.collision_le r p (extended stream) s (Compact.state reg)
-      (fun _ h => Or.inr (Or.inl h))).trans collision
-  · exact (Primitive.collision_le r p (extended stream) s (Compact.chain reg)
-      (fun _ h => Or.inr (Or.inr h))).trans collision
-  · exact (Primitive.eta_le r p (extended stream) s (measured_session base measured)).trans sparse
+  have profile := measured_session base measured
+  have charged := Primitive.loss r post p (extended stream) s fees profile
+    ((Short.meter r.protocol typed).limited s) msis collision sparse
+  have sealed := (Factored.Small.Sealed.recovery_le_execution reg
+    (compiled (Short.meter r.protocol typed)) s).trans charged
+  have bound := (Short.miss_le_sealed r.protocol typed s pin).trans (add_le_add_right sealed _)
+  obtain ⟨cover, subset⟩ := Small.extraction (fun _ => l.tx) r.protocol s (adapt r a)
+  have risk := subset.trans bound
+  have ten := lt_of_le_of_lt risk (show (1 : ℝ) / 2 ^ 200 + 125 / 2 ^ 18 < 1 / 2 ^ 10 by norm_num)
+  rw [probability_eq]
+  refine ⟨event_iff r a s, ?_, (extendedCap stream).1, cover, risk, ten,
+    lt_of_le_of_lt cover ten, ?_, ?_, ?_, ?_⟩
+  · intro seed fs hash
+    rw [← play_eq]
+    exact Short.byte_counts r.protocol (adapt r a) s seed fs hash
+  · rw [← extended_time]
+    exact Starstream.reporter_cost reg p (extended stream) s
+  · intro coins
+    rw [← extended_time]
+    exact (Primitive.findPair_within r post p (extended stream) s coins profile).2
+  · intro coins
+    rw [← extended_time]
+    exact (Primitive.findSegments_within r post p (extended stream) s coins).2
+  · rw [← extended_time]
+    exact Starstream.solver_cost reg p (extended stream) fees
 
 end ProtogaLattice.Akita.Fresh24.Transaction.Wire
 

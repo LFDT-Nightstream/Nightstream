@@ -1,4 +1,5 @@
 import ProtogaLattice.Claims.Compression.AkitaCreate
+import W24CreatePlayback
 import tests.Meta.AxiomAudit
 
 /-! # Starstream create at the original W24 commitment -/
@@ -180,7 +181,8 @@ theorem submittedTen : SubmittedTen := @Claims.AkitaCreate.submitted_ten
 def MeasuredTen : Prop :=
   ∀ {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
     (base : Registration l) (_measured : base.toPrograms.Measured) (a : Producer l Seed)
-    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees),
+    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees)
+    (post : Primitive.Fees),
     Factored.Small.Sealed.Pinned s →
     let r := Native.bindSession base
     letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
@@ -189,9 +191,8 @@ def MeasuredTen : Prop :=
     let p := Short.reduction r.protocol typed
     let miss := Transaction.Small.missedOpening (fun _ => l.tx) r.protocol typed s
     (∀ i : W24.Index, Starstream.AtSetup.kernelSuccess reg p (extended stream) fees s i ≤ 1 / 2 ^ 18) →
-    Primitive.success (Primitive.collision r p (extended stream) s)
-      Compact.Collision.Pair.Wins ≤ 1 / 2 ^ 13 →
-    Primitive.success (Primitive.segments r p (extended stream) s) Primitive.Hit ≤ 1 / 2 ^ 13 →
+    Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
     (∀ seed fs hash,
       Transaction.Small.BadCreate (fun _ => l.tx) r.protocol ((play Short.encoding a (verify r) s seed).eval fs hash) ↔
         Forgery r ((a.run s seed).eval fs hash) fs hash) ∧
@@ -200,10 +201,14 @@ def MeasuredTen : Prop :=
         ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
     W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
     falseAcceptance r a s ≤ miss ∧
-    miss ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
+    miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
     miss < 1 / 2 ^ 10 ∧
     falseAcceptance r a s < 1 / 2 ^ 10 ∧
     (∀ coins, (Starstream.reporter reg p (extended stream) s coins).cost ≤ extendedTime stream) ∧
+    (∀ coins, (Primitive.findPair r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.pair.time) ∧
+    (∀ coins, (Primitive.findSegments r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.segmentTime) ∧
     ∀ i matrix coins, (Starstream.solver reg p (extended stream) fees i matrix coins).cost ≤
       fees.embed i + 1 + (fees.report i + 1 + extendedTime stream)
 
@@ -217,5 +222,15 @@ theorem measuredTen : MeasuredTen := @Claims.AkitaCreate.measured_ten
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.eta_le
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.collision_le
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.openingVerdict_iff
+
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.stopped_pair
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.stopped_segments
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Registration.reporter_chain_pairs
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.loss
+
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.accepts_iff
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.Opening.checked_iff
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.accepts_iff_playback
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.falseCreate_iff
 
 end ProtogaLattice.Tests.AkitaCreate

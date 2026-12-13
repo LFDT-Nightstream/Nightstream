@@ -345,9 +345,13 @@ private theorem statement_eq (p : Programs l) (a b : Registration l)
   cases hb
   rfl
 
+theorem same_statement (e : Entry l) :
+    (bindSession r).statement e = r.statement e :=
+  statement_eq r.toPrograms (bindSession r) r (by cases r; rfl) rfl e
+
 private theorem registry_eq (e : Entry l) :
     (bindSession r).protocol.registry e = r.statement e :=
-  statement_eq r.toPrograms (bindSession r) r (by cases r; rfl) rfl e
+  same_statement r e
 
 attribute [local irreducible] Factored.Small.compact Bytes.array Raw.Input.publicFor
 attribute [local irreducible] Factored.Argument.Checked verifyProof Opening.challenges

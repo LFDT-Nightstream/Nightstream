@@ -518,6 +518,7 @@ structure DirectProfile
   isLane : Fin k → ℕ → Bool
   boolCovered_sound : ∀ (c : Fin k) (z : Fin (2 ^ columnVars c) → Fin Q),
     (L c).dk.cs.satC z = true →
+    z (binEquiv (columnVars c) (fun _ => false)) = 1 →
     ∀ col, col ∉ (L c).dk.cs.pubSet → (L c).lay.span.width col = 1 →
       isLane c (binEquiv (columnVars c) col).val = false →
       toZ (z (binEquiv (columnVars c) col)) * (toZ (z (binEquiv (columnVars c) col)) - 1) = 0
@@ -604,7 +605,7 @@ theorem freshOfAssignment (W : ℕ → ZMod Q) (c : Fin k)
           (toZ (P.directZ W c state (binEquiv (columnVars c) col)) ^ 2 - 1) = 0 := by
     intro col hp hw1
     cases hl : P.isLane c (binEquiv (columnVars c) col).val
-    · exact bool_row_nc (P.boolCovered_sound c _ hSat col hp hw1 hl)
+    · exact bool_row_nc (P.boolCovered_sound c _ hSat hZero col hp hw1 hl)
     · exact hLane col hp hw1 hl
   exact freshOK_of_direct (ℓ₀ := 6) (L c) (P.direct c) state
     (P.directZ W c state) hZero hPub hUnused hWidth1 hSat

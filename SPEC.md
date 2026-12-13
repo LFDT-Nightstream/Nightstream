@@ -171,7 +171,7 @@ The values are `V1Words` (`65561515739d42f7`), `V1LaneSizes` (`e538f00985e16d81`
 - `/knowledge_errors/` is v1's step's, DR-030's on the lane cube. It spends 236 units over `E`, the lane front end's 233 and 3 for `λ⃗`, and 4 over `C`. Its knowledge error `Er` is between `235/2^128` and `237/2^128`, at most `236/q² + 4/5^64`, and its tree has `2^38·3·9^25` leaves, between `2^118` and `2^119` (`V1LaneKnowledgeErrors` (`23b1d42ec5b493e6`)). `Er` is about `2^−120.12` (computed).
 - `/binding/error` is `ε_bind = 236/q² + 23/5^64`, which bounds the binding route's count `3/5^64 + 236/q²`. Its threshold `ε_bind + 2^−121` is below `3/2^121`, and with the cap `/binding/cap` the extractor makes fewer than 365 expected prover calls (`V1LaneBindArithmetic` (`be31d227992291e1`)). The threshold is about `2^−119.49`, and `2 + τM` about 346.09 (computed).
 - `/sizes/` is the step's proof, 5,952 bytes, and its accumulator, 1,978 elements of `F_q` with the multipliers by their generators (`V1LaneSizes` (`e538f00985e16d81`), `V1LaneProofLen` (`913775763561885e`)).
-- `/msis/chain/beta`, 16,777,216, is v1's largest Module-SIS bound. It bounds every node of the extraction of a run's folds from the zero accumulator: a run of 64 folds needs at most 12,484,608 at its first node and extracts its witness at 16,384 (`V1LaneFoldChain` (`7d7a2d05d6a4d706`)). The chain's instance `(17, 2^19, 64, q, 16777216)` (`V1MSIS` (`410b6d4adacd257a`)) is the IVC's knowledge soundness's (`V1LaneKnowledge` (`557dc938da5634d6`)).
+- `/msis/chain/beta`, 16,777,216, is v1's largest Module-SIS bound. For an accepted tree of `L` folds at depth `d` with `d + L ≤ 64`, a valid strategy and the field and grid hypotheses of `V1LaneFoldChain` (`7d7a2d05d6a4d706`), `LaneChain.CollOK` bounds a node's nonzero collisions when every child subtree satisfies `AllZero`. A deepest node with a nonzero collision meets this condition. With `j` folds below it the bound is `6T(8192 + 128 j) ≤ 12,484,608`. If all collisions vanish, every fresh opening is valid and the extracted witness has bound `8192 + (64 − d) · 128`, or 16,384 at depth zero. The chain's instance `(17, 2^19, 64, q, 16777216)` (`V1MSIS` (`410b6d4adacd257a`)) is the IVC's knowledge soundness's (`V1LaneKnowledge` (`557dc938da5634d6`)).
 
 Each parameter comes from a stated bit-security target in DR-012 and DR-022 (the field, the ring, `E`, `C` and `κ`, at 120 bits), DR-008, DR-022, DR-025 and DR-026 (the hash), DR-015 sections 4 and 5 (the step's words), DR-027 section 8 and "Dropping the refresh" (the step's knowledge error, `L` and the chain's bound), DR-030 section 4 (`κ`) and DR-033 item 5 (the size). `paper/checks/v1_security.py` and `paper/checks/merged_costs.py` compute the step's figures on the lane cube and assert that they equal `vectors/params/v1.json`. `v1_security.py` checks the size against the step's knowledge error: `2^21` is the largest key of a CCS of degree 7 on the lane cube at 120 bits, with `2^−120.01`, `2^22` gives `2^−119.96`, and v1's `2^19` gives `2^−120.12` (computed). It checks κ against the chain's bound, `/msis/chain/beta`: κ = 17 was the smallest rank at 120 bits on a key of `2^21`, where κ = 16 gave 116.60. On v1's key of `2^19` κ = 17 gives 137.27 bits in ADPS16's quantum model, and κ = 16 gives 126.14 and meets 120 on every bound, in the lattice estimator's three cost models (computed). v1 keeps κ = 17.
 
@@ -377,7 +377,7 @@ The step's transcript starts from the step's tag and runs these operations in or
 | 17 | request, kind 1 | `fold/alpha` | 1 | 1 | 5 | `α_f` |
 | 18 | request, kind 1 | `fold/c` | 1 | 1 | 5 | `c` |
 
-At v1 with `w = 0` the pattern has 65 operations, 4 absorbs and 3 requests, 25 rounds of 2 operations and 8 more, and a transcript with it makes at most 177 permutation calls (`V1LaneSpongeCalls` (`7243f66bd9c84d01`)). The values come after `r'` and before `λ⃗`, the claims after `λ⃗` and before `σ`, so the prover fixes its values before `λ⃗` and its claims before `σ` (`LaneFSVerifyStep` (`0f65f1f4af072d62`); DR-027, The review, risk 1). `laneChallenges` derives the challenges from the statement and the proof. Compiled code runs `laneChallengesS`, which hashes the transcript as it grows and gives the same challenges (`TabulateSound` (`740677f3982709c9`)).
+At v1 with `w = 0` the pattern has 65 operations, 4 absorbs and 3 requests, 25 rounds of 2 operations and 8 more, and a transcript with it makes at most 177 permutation calls (`V1LaneSpongeCalls` (`7243f66bd9c84d01`)). The values come after `r'` and before `λ⃗`, the claims after `λ⃗` and before `σ`, so the prover fixes its values before `λ⃗` and its claims before `σ` (`laneChallenges_order`, `LaneFSVerifyStep` (`0f65f1f4af072d62`), DR-027, The review, risk 1). `laneChallenges` derives the challenges from the statement and the proof. Compiled code runs `laneChallengesS`, which hashes the transcript as it grows and gives the same challenges (`laneChallenges_eq_laneChallengesS`).
 
 ### 5.5 Samplers
 
@@ -517,7 +517,7 @@ The check accepts exactly the accumulators in section 2.6's relation (`LaneDecid
 
 **Steps.**
 
-1. If `z_0` and `z_n` do not have the same number of elements, reject.
+1. Reject if either `z_0` or `z_n` has a length other than the IVC key's state width `zw`.
 2. If `n = 0`, accept when there is no proof and `z_n = z_0`, and reject otherwise.
 3. If there is no proof, reject.
 4. Decode the final proof (section 4.6). If it does not decode, reject.
@@ -535,7 +535,7 @@ For every block of cells `C` that meets these invariants and fits, Lean proves t
 
 **Rejects.** The verifier checks these reasons in this order (`StackIVC.IVCReject`, and Rust's `lane_ivc::IvcReject`):
 
-1. Two widths, at step 1 (`IvcReject::StateWidth` in Rust).
+1. Wrong endpoint width, at step 1 (`IvcReject::StateWidth` in Rust).
 2. `steps`, at steps 2 and 3.
 3. `encoding`, at step 4.
 4. `outputHash` (`output_hash`), at step 6.
@@ -554,7 +554,7 @@ Lean's `verify` takes the final proof's parts, so it has no `encoding`. Its type
 
 **Steps.**
 
-1. For each run in order, if `z_0` and `z_n` do not have the same number of elements, reject. If `n = 0` or `n > L`, reject. A run of no steps has no final proof to compress.
+1. For each run in order, read the state width `zw` from its IVC key. Reject unless both `z_0` and `z_n` have exactly `zw` elements. If `n = 0` or `n > L`, reject. A run of no steps has no final proof to compress.
 2. Decode the compressed final proof (section 4.7) under the runs' keys and steps. If it does not decode, reject. Each run's `U_n` is the decoded one at fold index `n − 1`, or `u_⊥` after one step, and its `u_n` is the decoded commitment with the public state of the decoded input state and the state hash of `(pp, n, z_0, z_n, U_n)`.
 3. Run DR-028's argument verifier on the runs. It requires the verification key and every run to have `2^19` blocks, κ = 17 and the key's seed, and at most 64 runs. The pinned Akita rows must also hold the claims (section 4.7). Its claims are each run's running claim at `U_n`'s point with the table `[−(n − 1)·T·(b − 1), (n − 1)·T·(b − 1)]` and its run's private CCS, after two steps or more, then each run's fresh claim at its fresh sum-check's end point `ρ_c`, with no table. It checks each count of the proof against the claims' layout, then replays the transcript on DR-008's sponge: the statement, `W`'s commitment, then for each run `α ∈ E^ℓ`, `γ ∈ E` and each fresh round, then the named values and the rest as before. It checks each run's fresh sum-check from the claimed sum `0` and its final value against `eq(α, ρ_c)·(NC(v_0) + γ·Σ_j c_j·Π_{l ∈ S_j} (v_{l+1} + μ_l(0) + P_l(ρ_c)))` on lane 0 of the fresh claim's `Eval_K` and `Eval_A` (`FreshCheck`), each running claim's named values against its `U_n` (`ClaimCheck`), then the two sum-checks, the weights at `ρ` and Akita's batched opening. If it rejects, reject.
 4. Accept.
@@ -563,12 +563,16 @@ Step 3 replaces Algorithm 5's last fold and final check for every run at once. `
 
 **Rejects.** The verifier checks these reasons in this order, each but the last with its run (Rust's `CompressedReject`):
 
-1. Two widths, at step 1 (`Run` with `StateWidth`).
+1. Wrong endpoint width, at step 1 (`Run` with `StateWidth`).
 2. `steps`, at step 1 (`Run` with `Steps`).
 3. `encoding`, at step 2, with section 4.7's reason (`Encoding`).
 4. The argument's reason, at step 3 (`Argument`).
 
-Lean states the verifier as one public-coin game. The prover names the runs, and the verifier checks `RunProof.Pre`: `1` to `L` steps, `u_n`'s output state the state hash, and `U_1 = u_⊥`. The prover names `W`, each run's fresh sum-check runs, the prover names the claims' values, the argument runs, and each claim is checked (`Checks`). With ideal Akita openings, a prover with `Q` queries makes it accept a run that the verifier in the clear rejects with the witnesses of its slices of `W` with probability at most `Q · ε` (`LaneFinalSound` (`f2d6e739bf206a8c`)). With Akita's openings the bound is `Q · ε + εAkita` under `AkitaKnowledge` (`LaneFinalRealSound` (`ec1a3e5ee25243db`)). Runs whose `U_n` passes the final check and whose `u_n` is in its relation have fresh sum-checks of true sum `0`, and their witnesses and the honest values satisfy the argument's relation and every claim's check (`LaneFinalComplete` (`f085ee605a89e6e4`)). That Rust's argument verifier computes Lean's `Accepts` and `FreshCheck` is tested, not proved.
+Lean states the verifier as one public-coin game. The prover names the runs, and the verifier checks `RunProof.Pre`: `1` to `L` steps, `u_n`'s output state the state hash, and `U_1 = u_⊥`. The prover names `W`, each run's fresh sum-check runs, the prover names the claims' values, the argument runs, and each claim is checked (`Checks`).
+
+Both soundness bounds assume `CompressSetup.Premises ε`, which requires `ε ≥ 0` and `Fits ε` for every allowed choice of run lengths. With ideal Akita openings and `Q` queries, the probability of accepting an outcome that fails `Clear` is at most `Q · ε`. This checks each run in the clear with the specific witnesses from its slices of `W` (`CompressSetup.sound`, `LaneFinalSound` (`f2d6e739bf206a8c`)). With real Akita openings, `Wins` means accepting an outcome with a run for which **no pair of witnesses** for `U_n` and `u_n` makes the verifier in the clear accept (failure of `Witnessed`). Under `AkitaKnowledge` for `Wins`, the supplied win probability is at most `Q · ε + εAkita` (`CompressSetup.real_sound`, `LaneFinalRealSound` (`ec1a3e5ee25243db`)). The transfer uses `witnessed_of_clear` and gives no guarantee about the particular slices of `W`.
+
+Runs whose `U_n` passes the final check and whose `u_n` is in its relation have fresh sum-checks of true sum `0`, and their witnesses and the honest values satisfy the argument's relation and every claim's check (`LaneFinalComplete` (`f085ee605a89e6e4`)). That Rust's argument verifier computes Lean's `Accepts` and `FreshCheck` is tested, not proved.
 
 **Source.** Lean `CompressSetup.game`, `RunProof.Pre`, `Checks`, `ClaimCheck`, `FreshCheck` and `Accepts` (`Implementation/IVC/Verifier/Final.lean`, `Implementation/Folding/Lane/Computation/Compress.lean`, `Implementation/Folding/Lane/Computation/Fresh.lean`, `Spec/Compression/Verifier/Game.lean`). Targets `LaneFinalSound` (`f2d6e739bf206a8c`), `LaneFinalRealSound` (`ec1a3e5ee25243db`), `LaneFinalComplete` (`f085ee605a89e6e4`) and `CompressLaneError` (`77a93e643a1320e8`). DR-028 sections 1, 4 to 7 and unit C8, amended by DR-033's item 6. Vectors `vectors/compressed/compressed_v1.json`.
 

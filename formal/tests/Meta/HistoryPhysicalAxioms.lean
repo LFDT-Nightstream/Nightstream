@@ -422,7 +422,6 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointRescuedFiles.nonneg
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointRescuedFiles.seeded
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointRescuedFiles.calls
-#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSeedBinding.input_ne
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointSeedBinding.pp_collision
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointSeedBinding.accepted_hash
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointSeedBinding.state_collision
@@ -449,7 +448,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.SeedLabelMass.split_score
 #audit_axioms ProtogaLattice.Exec.IVC.SeedLabelMass.matched
 #audit_axioms ProtogaLattice.Exec.IVC.SeedLabelMass.concentration
-#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSeedBinding.pp_input_ne
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointSeedBinding.seed_prefix
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointSeedBinding.pp_hash
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointOutputMass.same_output
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointChosenTape.input_length
@@ -776,6 +775,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.collision_machine
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.witness_machine
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.witness_read
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.parameter_collision
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.parameter_witness_machine
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.missing_file
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.unavailable_witness
@@ -791,7 +791,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.prefix_persists
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.different_blocks
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.separated_heads private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ArgumentStateRecord
-#audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.parameter_prefix private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ArgumentStateRecord
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.words_width private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ArgumentStateRecord
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.report_prefix private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.ArgumentStateRecord
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.validation_bound
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointArgumentStateRecord.validation_value
@@ -822,6 +822,10 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointWitnessPrefix.take_encode
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointWitnessPrefix.short_eval
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointWitnessPrefix.prefix_eval
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointParameterRequest.gate private_in ProtogaLattice.Proofs.History.Checkpoint.Reference.ParameterRequest
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointWitnessPrefix.stateWidth_eval private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Witness.Prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointWitnessPrefix.state_eval private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Witness.Prefix
+#audit_axioms ProtogaLattice.Exec.IVC.CheckpointWitnessPrefix.prefix_machine
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointWitnessPrefix.branch_eval
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointWitnessPrefix.physical_prefix
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointWitnessHash.replace private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.Witness.Hash
@@ -882,3 +886,11 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointGeneratedSearch.entries
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointGeneratedSearch.transfer private_in ProtogaLattice.Proofs.History.Checkpoint.Replay.GeneratedSearch
 #audit_axioms ProtogaLattice.Exec.IVC.CheckpointGeneratedSearch.matched
+
+open ProtogaLattice.Exec.IVC ProtogaLattice.Exec.IVC.AdaptiveFoldGame.Kind14History in
+example (s : Submission) (z : Seed) :
+    CheckpointCheckedReference.check s z (.inl ([0], [0, 0])) = false ∧
+    CheckpointCheckedReference.check s z (.inl (List.replicate 8 0, List.replicate 9 0)) = false ∧
+    CheckpointCheckedReference.check s z (.inr ⟨.state, [0], [0, 0]⟩) = false ∧
+    CheckpointCheckedReference.check s z (.inr ⟨.accumulator, [0], [0, 0]⟩) = false :=
+  ⟨rfl, rfl, rfl, rfl⟩

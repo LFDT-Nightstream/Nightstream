@@ -15,7 +15,8 @@ states one claim, and the `theorem` after it proves it from the library.
   a solution of `MSIS_{6Tγ}` for the children's bound; if every collision is `0`, the extracted
   witness is in `LaneAccRel` with bound `γ_max + LT(b − 1)`, and every fresh opening is valid.
 * `V1LaneFoldChain`: `LaneChain.extract` at v1, `T = 128`, `b = 2`, `ν = 2` rows and `t = 1`. A
-  node with `j` folds below it needs `MSIS_{6T(8192 + 128 j)}`, at most `12484608`, within the
+  node with `j` folds below it and only zero collisions in its child subtrees needs
+  `MSIS_{6T(8192 + 128 j)}`, at most `12484608`, within the
   chain's bound `16LT²B = 16777216`, DR-027's, unchanged by the encoding. The chain's instance is
   `(κ, m, N, q, β) = (17, 2^19, 64, q, 16777216)`, with `2β < q`.
 * `LaneHonestChainAccepts`, `LaneScheduleComplete`: the honest tree is accepted, and every honest
@@ -81,9 +82,10 @@ coefficient slots, `b = 2`, `ν = 2` rows and `t = 1`, `γ_max = v1.foldOut = 81
 set with `T = 128`, over any extension `E` with a basis of size `2`, a CCS on the lane cube with
 `s` matrices, public columns `P` and key `A`, a grid inside `C`, at least `5` and `deg + 2`
 elements of `S`, and a valid strategy. For every accepted tree of `L` folds from an accumulator at
-depth `d`, with `d + L ≤ 64`: every node with `j` folds below it has every collision `0` or a
-solution of `MSIS` with bound `6T(8192 + 128 j)`, and so with bound `16LT²B = 16777216`; and if
-every collision is `0`, the extracted witness is in `LaneAccRel` with bound
+depth `d`, with `d + L ≤ 64`, `CollOK` applies at each node whose child subtrees satisfy `AllZero`.
+With `j` folds below that node, each local collision is `0` or an `MSIS` solution with bound
+`6T(8192 + 128 j)`, hence also with bound `16777216`. If every collision in the tree is `0`,
+the extracted witness is in `LaneAccRel` with bound
 `γ(d) = 8192 + (64 − d) · 128`, with every fresh opening valid. The chain's instance at DR-030's
 step is `(κ, m, N, q, β) = (17, 2^19, 64, 2^64 − 59, 16777216)`, with `2β < q`. -/
 def V1LaneFoldChain : Prop :=

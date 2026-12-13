@@ -153,6 +153,10 @@ theorem record_machine : PhysicalPolynomial.Computes src record := by
   exact (hashed.frame readTail).follow ((funext combine) ▸ PhysicalPolynomial.affine join.compileAtCost bytes)
 
 def words (x : Loaded) := FramedStateHash.words (data x)
+private theorem words_width (x : Loaded) : (words x).length = HashDomain.state.words := by
+  simp only [words,FramedStateHash.words,List.length_append,List.length_ofFn,List.length_singleton,Circuit.laneAccDigest,length_hash]
+  rfl
+
 def digest (x : Loaded) := Duplex.hash Duplex.v1 HashDomain.state.tag (words x) 4
 
 theorem reported_words (x : Loaded) : CheckpointCrossApplication.stateWords x.request.1.submission x.request.2 = some (words x) := by
@@ -200,7 +204,9 @@ theorem checker : PhysicalPolynomial.Computes both checked := by
         decide (words p.1 ≠ words p.2 ∧ digest p.1 = digest p.2) := by
       apply Bool.eq_iff_iff.mpr
       rw [CheckpointCheckedReference.check_iff,decide_eq_true_iff]
-      unfold digest; rfl
+      rw [evidence,CheckpointSeedBinding.wins,and_iff_right
+        (show (SpongePair.mk .state (words p.1) (words p.2)).AtDomainWidth from ⟨words_width _,words_width _⟩)]
+      simp only [SpongePair.Wins,digest]
     simp only [select,tape,Expr.eval,Split.fst_frame,Split.snd_frame,List.headD_cons,decide_eq_true_eq,checked,eqn]
     by_cases same : words p.1 = words p.2 <;> simp [same]
   exact (msgs.frame hashes).follow ((funext value) ▸ PhysicalPolynomial.affine select.compileAtCost tape)
@@ -236,8 +242,13 @@ theorem report_checker : PhysicalPolynomial.Computes both reportedCheck := by
     simp only [choose,flags,Expr.eval,Split.fst_frame,Split.snd_frame,List.headD_cons,decide_eq_true_eq,
       parameters,List.ofFn_inj,reportedCheck]
     by_cases same : (p.1.request.1.submission.key p.1.request.2).lane.ppElems = (p.2.request.1.submission.key p.2.request.2).lane.ppElems
-    · rw [ite_eq_left same,CheckpointCrossApplication.report,ite_eq_left same]; rfl
-    · rw [ite_eq_right same,report_state p same]; rfl
+    · rw [ite_eq_left same,CheckpointCrossApplication.report,ite_eq_left same,Option.map_some,Option.getD_some]
+      unfold checkedEvidence
+      apply congrArg (fun b : Bool => [b])
+      apply congrArg (CheckpointCheckedReference.check _ _)
+      rfl
+    · rw [ite_eq_right same,report_state p same,Option.map_some,Option.getD_some]
+      exact Eq.refl (checked p)
   exact (equal.frame ((computes_evidence.on args).frame checker)).follow
     ((funext form) ▸ PhysicalPolynomial.affine choose.compileAtCost flags)
 
@@ -339,6 +350,37 @@ theorem witness_machine : PhysicalPolynomial.Computes both collisionWitness := b
       split <;> rfl
   exact (collision_machine.frame (equal.frame (pp.frame state))).follow
     ((funext form) ▸ PhysicalPolynomial.affine select.compileAtCost parts)
+
+open CheckpointSeedBinding in
+theorem parameter_collision (s t : Submission) (z w : Seed) (bytes refs : List Bool) (x y : List F)
+    (left : Kind14Arguments.decode bytes = some s) (right : Kind14Arguments.decode refs = some t)
+    (hit : CheckpointCheckedReference.collision z w bytes refs = some (.inl (s,z,.inl (x,y)))) :
+    x = input s z ∧ y = input t w ∧ z ≠ w ∧ prefixDiff 8 x y ∧
+      Duplex.hash Duplex.v1 (tag s z) x 4 = Duplex.hash Duplex.v1 (tag t w) y 4 := by
+  simp only [CheckpointCheckedReference.collision,left,right,Option.bind_eq_bind,Option.bind_some,
+    Option.bind_eq_some_iff] at hit
+  obtain ⟨e,report,checked⟩ := hit
+  split at checked
+  next ok =>
+    cases Option.some.inj checked
+    have valid := (CheckpointCheckedReference.check_iff ..).mp ok
+    have diff : prefixDiff 8 x y := valid.1
+    rw [CheckpointCrossApplication.report] at report
+    split at report
+    next same =>
+      cases Option.some.inj report
+      refine ⟨rfl,rfl,?_,diff,pp_hash s z w t same⟩
+      intro eqn
+      subst w
+      apply (of_decide_eq_true diff).2.2
+      have size : ((seedWords (List.ofFn z)).map (Fin.ofNat Params.v1Modulus)).length = 8 := by
+        simp [seedWords]
+      simp only [input,ppInput,List.append_assoc,List.map_append,List.take_left' size]
+    next =>
+      simp only [Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at report
+      obtain ⟨_,_,_,_,bad⟩ := report
+      cases bad
+  next => cases checked
 
 abbrev SeededPair := CheckpointArgumentKeyRequest.Comparison
 
@@ -453,12 +495,11 @@ private theorem loaded_label (z : Seed) (bytes : List Bool) (v : CheckpointCross
     exact ⟨⟨(⟨a,s,checked⟩,z),c,p,hc,hp⟩,rfl,wire,ok,valid⟩
   next => cases valid
 
-def prefixDiff (n : ℕ) (x y : List F) : Bool :=
-  decide (n ≤ x.length ∧ n ≤ y.length ∧ x.take n ≠ y.take n)
+open CheckpointSeedBinding (prefixDiff)
 
 def distinctPrefix : CheckpointSeedBinding.Evidence → Bool
   | .inl (x,y) => prefixDiff 8 x y
-  | .inr ⟨.state,x,y⟩ => prefixDiff 4 x y
+  | .inr ⟨.state,x,y⟩ => decide (x.length = HashDomain.state.words ∧ y.length = HashDomain.state.words) && prefixDiff 4 x y
   | .inr ⟨.accumulator,_,_⟩ => false
 
 theorem prefix_persists (n : ℕ) (x y u v : List F) (distinct : prefixDiff n x y) :
@@ -481,7 +522,7 @@ theorem different_blocks (e : CheckpointSeedBinding.Evidence) (valid : distinctP
   | inr p =>
     cases p with
     | mk domain x y => cases domain with
-      | state => exact kept (by decide : 4 ≤ 12) valid
+      | state => exact kept (by decide : 4 ≤ 12) (Bool.and_eq_true_iff.mp valid).2
       | accumulator => cases valid
 
 private theorem separated_heads (n : ℕ) (x y u v : List F) (left : x.length = n)
@@ -490,18 +531,6 @@ private theorem separated_heads (n : ℕ) (x y u v : List F) (left : x.length = 
   simp only [List.length_append,left,right,List.take_left' left,List.take_left' right]
   exact ⟨by omega,by omega,ne⟩
 
-private theorem parameter_prefix (p : Comparison) (different : p.1.request.2 ≠ p.2.request.2) :
-    prefixDiff 8 (CheckpointSeedBinding.input p.1.request.1.submission p.1.request.2)
-      (CheckpointSeedBinding.input p.2.request.1.submission p.2.request.2) := by
-  simp only [CheckpointSeedBinding.input,ppInput,List.append_assoc,List.map_append]
-  apply separated_heads
-  · simp only [List.length_map,seedWords,List.length_range]
-  · simp only [List.length_map,seedWords,List.length_range]
-  intro same
-  have raw := map_ofNat_injective (fun x hx => (seedWords_lt _ x hx).trans_le (by decide : 2^32 ≤ Params.v1Modulus))
-    (fun x hx => (seedWords_lt _ x hx).trans_le (by decide : 2^32 ≤ Params.v1Modulus)) same
-  exact different (List.ofFn_injective (seedWords_injective (List.length_ofFn ..) (List.length_ofFn ..) raw))
-
 private theorem report_prefix (p : Comparison) (different : p.1.request.2 ≠ p.2.request.2)
     (e : CheckpointSeedBinding.Evidence) (report : CheckpointCrossApplication.report p.1.request.1.submission
       p.2.request.1.submission p.1.request.2 p.2.request.2 = some e) : distinctPrefix e := by
@@ -509,10 +538,11 @@ private theorem report_prefix (p : Comparison) (different : p.1.request.2 ≠ p.
       (p.2.request.1.submission.key p.2.request.2).lane.ppElems
   · rw [CheckpointCrossApplication.report,ite_eq_left same] at report
     cases Option.some.inj report
-    exact parameter_prefix p different
+    exact CheckpointSeedBinding.seed_prefix _ _ _ _ different
   · rw [report_state p same] at report
     cases Option.some.inj report
-    change prefixDiff 4 (words p.1) (words p.2)
+    simp only [evidence,distinctPrefix,Bool.and_eq_true_iff]
+    refine ⟨decide_eq_true ⟨words_width p.1,words_width p.2⟩,?_⟩
     have shape (x : Loaded) : words x = (x.request.1.submission.key x.request.2).lane.stateElems
         (CheckpointSeedBinding.expected _ _ x.claim x.proof) := by
       have h := reported_words x

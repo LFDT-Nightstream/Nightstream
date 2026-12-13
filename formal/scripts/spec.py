@@ -36,7 +36,8 @@ PARAMS = REPO / "vectors" / "params" / "v1.json"
 BEGIN, END = "<!-- params -->", "<!-- /params -->"
 
 MODULE = re.compile(r"^## `(tests\.[A-Za-z0-9_.]+)`$")
-ROW = re.compile(r"^\| `([^`]+)` \| (?:refuted by )?`[^`]+`(?:, at an instance|, for (?:every instance|its parameters))? "
+ROW = re.compile(r"^\| `([^`]+)` \| (?:refuted by )?`[^`]+`"
+                 r"(?:, (?:at an instance|for (?:every instance|its parameters)) \(type `[0-9a-f]{16}`\))? "
                  r"\| [^|]* \| [^|]* \| `([0-9a-f]{16})` \| .* \|$")
 SUMMARY = re.compile(r"^- (\d+) targets in (\d+) test modules\.$", re.M)
 PIN = re.compile(r"`([^`\n]+)` \(`([0-9a-f]{16})`\)")

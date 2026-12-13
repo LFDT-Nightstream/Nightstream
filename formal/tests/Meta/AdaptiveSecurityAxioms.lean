@@ -705,3 +705,33 @@ import ProtogaLattice.Implementation.IVC.Scheme.Update.Physical.Fields
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.PhysicalAffineProgram.ReadBits.updateSaved
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.PhysicalAffineProgram.compose
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.PhysicalAffineProgram.first
+
+namespace ProtogaLattice.Tests.SpongeEvidence
+
+open Exec Exec.IVC.AdaptiveFoldGame
+
+def shortPair (d : HashDomain) : SpongePair := ⟨d, [0], [0, 0]⟩
+
+theorem zero_extension {q : Nat} [NeZero q] (S : Duplex.Sponge q) (tag : Fin q × Fin q) :
+    Duplex.hash S tag [0] 4 = Duplex.hash S tag [0, 0] 4 := by
+  let a := RoK.Duplex.addAt (Duplex.init tag) 0
+  let b := RoK.Duplex.addAt a 0
+  have eq : a.block = b.block := by
+    change a.block = (Function.update a.block.1 (1 : Fin 12) (a.block.1 1 + 0), a.block.2)
+    simp
+  let squeeze := fun x : Duplex.Block q =>
+    ((RoK.Duplex.squeeze (F := Fin q) (r := 12) (c := 4) ⟨x, 0, 0⟩ 4).run S.permute).1
+  exact congrArg (fun x => squeeze (S.permute x)) eq
+
+theorem short_pair_rejected (enc : Encoding SpongePair) (seed : List UInt8) (d : HashDomain) :
+    (shortPair d).Wins ∧ ¬ spongeWins enc seed (enc.encode (shortPair d)) := by
+  refine ⟨⟨by simp [shortPair], zero_extension Duplex.v1 d.tag⟩, ?_⟩
+  rintro ⟨p, decoded, width, _⟩
+  have read := (enc.canonical _ (shortPair d)).mpr rfl
+  cases Option.some.inj (read.symm.trans decoded)
+  cases d <;> simp [shortPair, SpongePair.AtDomainWidth, HashDomain.words] at width
+
+end ProtogaLattice.Tests.SpongeEvidence
+
+#audit_axioms ProtogaLattice.Tests.SpongeEvidence.zero_extension
+#audit_axioms ProtogaLattice.Tests.SpongeEvidence.short_pair_rejected

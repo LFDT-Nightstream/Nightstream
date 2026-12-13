@@ -47,7 +47,7 @@ theorem reports (different : z ≠ w) (dig : Fin 4 → Fin Q)
   let s := submission app x
   let t := submission app y
   by_cases equal : (s.key z).lane.ppElems = (t.key w).lane.ppElems
-  · exact ⟨.inl _,ite_eq_left equal,CheckpointSeedBinding.input_ne s z w different,CheckpointSeedBinding.pp_collision s z w equal⟩
+  · exact ⟨.inl _,ite_eq_left equal,CheckpointSeedBinding.seed_prefix s z w s different,CheckpointSeedBinding.pp_collision s z w equal⟩
   obtain ⟨c,hc,p,hp,hd⟩ := digest_read s z dig lx
   obtain ⟨d,hk,q,hq,he⟩ := digest_read t w dig ly
   obtain ⟨ha,hr⟩ := CheckpointSeedBinding.accepted_hash s z c p hc hp left
@@ -55,7 +55,7 @@ theorem reports (different : z ≠ w) (dig : Fin 4 → Fin Q)
   let a := CheckpointSeedBinding.expected s z c p
   let b := CheckpointSeedBinding.expected t w d q
   have neq : a ≠ b := fun same => equal (congrArg HashInput.key same)
-  refine ⟨.inr (spongePair (s.key z).lane a b),?_,spongePair_wins (s.key z).lane rfl rfl rfl rfl a b hr hs neq
+  refine ⟨.inr (spongePair (s.key z).lane a b),?_,spongePair_width (List.ofFn z) app a b,spongePair_wins (s.key z).lane rfl rfl rfl rfl a b hr hs neq
     (ha.symm.trans (hd.trans (he.symm.trans hb)))⟩
   have get₁ : projected app z x = some a := by
     change (s.read z >>= fun c => c.proof >>= fun p => some (CheckpointSeedBinding.expected s z c p)) = _

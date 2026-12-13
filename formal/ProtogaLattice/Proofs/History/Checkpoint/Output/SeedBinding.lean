@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.History.Checkpoint.Recovery.Clear.FileProducer
 import ProtogaLattice.Implementation.Transcript.FiatShamir.Seeded
+import ProtogaLattice.Spec.Security.StateHash.Domains
 
 /-! # Collision evidence for a clear file accepted at two distinct setup seeds -/
 
@@ -12,15 +13,20 @@ variable (s : Submission) (z w : Seed)
 def input := ppInput (List.ofFn z) 17 (2^19) (s.key z).lane.dk.cs (s.key z).lane.layWords
 def tag := Duplex.tag (q := Q) ppDomainLabel Params.v1.words (ppPattern (s.key z).lane.dk.cs (s.key z).lane.layWords)
 
-theorem pp_input_ne (t : Submission) (ne : z ≠ w) :
-    input s z ≠ input t w := by
-  intro eqn
-  change ((seedWords (List.ofFn z) ++ _) ++ _ ++ _).map (Fin.ofNat Q) =
-    ((seedWords (List.ofFn w) ++ _) ++ _ ++ _).map (Fin.ofNat Q) at eqn
-  simp only [List.append_assoc,List.map_append] at eqn
-  have first := (List.append_inj eqn (by simp [seedWords])).1
+def prefixDiff (n : ℕ) (x y : List (Fin Q)) : Bool :=
+  decide (n ≤ x.length ∧ n ≤ y.length ∧ x.take n ≠ y.take n)
+
+theorem seed_prefix (t : Submission) (ne : z ≠ w) :
+    prefixDiff 8 (input s z) (input t w) := by
+  apply decide_eq_true
+  simp only [input,ppInput,List.append_assoc,List.map_append]
+  have size (u : Seed) : ((seedWords (List.ofFn u)).map (Fin.ofNat Q)).length = 8 := by
+    simp [seedWords]
+  rw [List.take_left' (size z),List.take_left' (size w)]
+  simp only [List.length_append,size]
+  refine ⟨Nat.le_add_right ..,Nat.le_add_right ..,fun same => ?_⟩
   have raw := map_ofNat_injective (fun x hx => (seedWords_lt _ x hx).trans_le (by decide : 2^32 ≤ Q))
-    (fun x hx => (seedWords_lt _ x hx).trans_le (by decide : 2^32 ≤ Q)) first
+    (fun x hx => (seedWords_lt _ x hx).trans_le (by decide : 2^32 ≤ Q)) same
   exact ne (List.ofFn_injective (seedWords_injective (List.length_ofFn ..) (List.length_ofFn ..) raw))
 
 theorem pp_hash (t : Submission)
@@ -33,8 +39,6 @@ theorem pp_hash (t : Submission)
     Duplex.bytesOfElems (Duplex.hash Duplex.v1 (tag t w) (input t w) 4) at h
   have words := congrArg (Duplex.elemsOfBytes (q := Q)) h
   simpa only [Circuit.elemsOfBytes_bytesOfElems (by decide : Q ≤ 2^64)] using words
-
-theorem input_ne (ne : z ≠ w) : input s z ≠ input s w := pp_input_ne s z w s ne
 
 theorem pp_collision (equal : (s.key z).lane.ppElems = (s.key w).lane.ppElems) :
     Duplex.hash Duplex.v1 (tag s z) (input s z) 4 = Duplex.hash Duplex.v1 (tag s z) (input s w) 4 :=
@@ -77,8 +81,8 @@ theorem state_collision (eqn : (s.key z).lane.ppElems ≠ (s.key w).lane.ppElems
 abbrev Evidence := (List (Fin Q) × List (Fin Q)) ⊕ SpongePair
 
 def wins : Evidence → Prop
-  | .inl (x,y) => x ≠ y ∧ Duplex.hash Duplex.v1 (tag s z) x 4 = Duplex.hash Duplex.v1 (tag s z) y 4
-  | .inr pair => pair.Wins
+  | .inl (x,y) => prefixDiff 8 x y ∧ Duplex.hash Duplex.v1 (tag s z) x 4 = Duplex.hash Duplex.v1 (tag s z) y 4
+  | .inr pair => pair.AtDomainWidth ∧ pair.Wins
 
 def report : Option Evidence :=
   if (s.key z).lane.ppElems = (s.key w).lane.ppElems then some (.inl (input s z,input s w)) else do
@@ -93,9 +97,9 @@ theorem reports (different : z ≠ w) (present : s.file.isSome)
     (right : Kind14Verifier.verifyV1 (s.key w) s.steps s.start s.finish s.file = some ()) :
     reported s z w := by
   by_cases equal : (s.key z).lane.ppElems = (s.key w).lane.ppElems
-  · exact ⟨.inl (input s z,input s w),ite_eq_left equal,input_ne s z w different,pp_collision s z w equal⟩
+  · exact ⟨.inl (input s z,input s w),ite_eq_left equal,seed_prefix s z w s different,pp_collision s z w equal⟩
   obtain ⟨c,p,read,proof,collision⟩ := state_collision s z w equal present left right
-  refine ⟨.inr _,?_,collision⟩
+  refine ⟨.inr (spongePair (s.key z).lane (expected s z c p) (expected s w c p)),?_,spongePair_width (List.ofFn z) s.app _ _,collision⟩
   simp only [report,ite_eq_right equal,read,Option.bind_eq_bind,Option.bind_some,proof,Option.pure_def]
 
 open scoped BigOperators Classical in

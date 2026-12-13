@@ -184,6 +184,7 @@ open Lean Elab Command in
   let headOf (e : Expr) : Option (Name × Bool) := match e.getAppFn with
     | .const c _ => some (c, e.isApp)
     | _ => none
+  let mut typeMemo : PglStatus.Memo := ({{}}, {{}})
   let mut proved : NameSet := {{}}
   for (n, ci) in env.constants.toList do
     unless (`ProtogaLattice.Tests).isPrefixOf n do continue
@@ -210,15 +211,23 @@ open Lean Elab Command in
           let dom ← Lean.Meta.inferType x
           let name := (← x.fvarId!.getUserName).eraseMacroScopes.toString
           let fields ← ProtogaLattice.Tests.PremiseCensus.premisesOf name dom
+          if neg && fields.isEmpty then
+            let domain := (← Lean.Meta.ppExpr dom).pretty.replace "\\n" " "
+            conditions := conditions.push s!"{{name}} : {{domain}}"
           for (label, head) in fields do
             conditions := conditions.push (if head == "_" then label else s!"{{label}} ({{head}})")
         return (!xs.isEmpty, conditions)
+    let mut typePin := ""
+    if applied || bound then
+      let (content, next) := (PglStatus.exprHash env inProj t.type).run typeMemo
+      typeMemo := next
+      typePin := toString (mixHash t.type.hash content)
     unless conditions.isEmpty do
       let statement := if neg then s!"¬ {{c}}" else toString c
-      IO.println s!"C\\t{{statement}}\\t{{n}}\\t{{String.intercalate ", " conditions.toList}}"
+      IO.println s!"C\\t{{statement}}\\t{{n}}\\t{{String.intercalate ", " conditions.toList}}\\t{{typePin}}"
       continue
     let kind := (if neg then "refutes" else "proves") ++
-      (if neg && (applied || bound) then "_at" else if bound then "_all" else if applied then "_at" else "")
+      (if bound then "_all" else if applied then "_at" else "")
     proved := proved.insert c
     let axs ← liftCoreM (Lean.collectAxioms n)
     let axs := (axs.map toString).qsort (· < ·)
@@ -229,7 +238,7 @@ open Lean Elab Command in
     let asm := ((assumptionsOf d.type ++ assumptionsOf d.value).eraseDups).map toString
     let (fp, memo') := fingerprint c memo
     memo := memo'
-    IO.println s!"T\\t{{mod}}\\t{{c}}\\t{{kind}} {{n}}\\t{{String.intercalate "," axs.toList}}\\t{{String.intercalate "," asm}}\\t{{fp}}\\t{{doc}}"
+    IO.println s!"T\\t{{mod}}\\t{{c}}\\t{{kind}} {{n}}\\t{{String.intercalate "," axs.toList}}\\t{{String.intercalate "," asm}}\\t{{fp}}\\t{{typePin}}\\t{{doc}}"
   for (publicName, decls) in (getAliasState env).toList do
     unless [`ProtogaLattice.Claims.OpenCompiler, `ProtogaLattice.Claims.OpenCost,
         `ProtogaLattice.Claims.OpenSecurity].contains publicName.getPrefix do continue
@@ -288,7 +297,13 @@ def InConcl : Prop := Wrap
 theorem inConcl : InConcl := ⟨Params.MSISHardFor.of_largest (fun _ _ _ h => h) trivial⟩
 def Plain : Prop := 1 = 1
 theorem plain [Fact (Params.MSISHardFor (fun _ => True) Params.v1)] : Plain := rfl
+def OnlyZero (n : Nat) : Prop := n = 0
+theorem instanceTest : ¬ OnlyZero 1 := by unfold OnlyZero; decide
 def Parameterized (n : Nat) : Prop := n = 7
+theorem emptyDomain (i : Fin 0) : ¬ Parameterized 7 := Fin.elim0 i
+theorem impossible (h : False) : ¬ Parameterized 7 := h.elim
+def Reflexive (n : Nat) : Prop := n = n
+theorem quantified (i : Fin 1) : Reflexive i.val := rfl
 structure Certificate where
   n : Nat
   holds : n = 7
@@ -341,13 +356,13 @@ def collect(imports=None):
     targets, unproved, open_claims, conditional, exceptions = [], [], [], [], []
     for line in r.stdout.splitlines():
         parts = line.split("\t")
-        if parts[0] == "T" and len(parts) == 8:
+        if parts[0] == "T" and len(parts) == 9:
             targets.append(parts[1:])
         elif parts[0] == "U" and len(parts) == 3:
             unproved.append(parts[1:])
         elif parts[0] == "O" and len(parts) == 4:
             open_claims.append(parts[1:])
-        elif parts[0] == "C" and len(parts) == 4:
+        elif parts[0] == "C" and len(parts) == 5:
             conditional.append(parts[1:])
         elif parts[0] == "E" and len(parts) == 3:
             exceptions.append(parts[1:])
@@ -356,9 +371,9 @@ def collect(imports=None):
 
 def render(targets, unproved, open_claims, conditional, exceptions):
     by_mod = defaultdict(list)
-    for mod, target, thm, axs, asm, fp, doc in targets:
-        by_mod[mod].append((target, thm, axs, asm, fp, doc))
-    ax_count = Counter(axs for _, _, _, axs, _, _, _ in targets)
+    for mod, target, thm, axs, asm, fp, type_pin, doc in targets:
+        by_mod[mod].append((target, thm, axs, asm, fp, type_pin, doc))
+    ax_count = Counter(axs for _, _, _, axs, _, _, _, _ in targets)
     asm_count = Counter(a for t in targets for a in t[4].split(",") if a)
     short = lambda n: n.replace("ProtogaLattice.Tests.", "", 1)
     out = [
@@ -377,6 +392,9 @@ def render(targets, unproved, open_claims, conditional, exceptions):
         "in the public project namespaces and the types of reachable inductives and their constructors.",
         "Theorem references are erased. References to private constants retain their kernel names,",
         "which include their module paths. Moving those constants can change a fingerprint.",
+        "",
+        "Applied and quantified theorems also carry a separate fingerprint of the full Lean type.",
+        "A refutation with any remaining binder requires an instantiation and is listed as conditional.",
         "",
         "## Summary",
         "",
@@ -404,8 +422,8 @@ def render(targets, unproved, open_claims, conditional, exceptions):
     if conditional:
         out += ["", "## Test theorems with premise binders", "",
                 "These theorems state the indicated proposition under the listed binders or record fields.", ""]
-        out += [f"- `{short(thm)}` states `{short(target)}` given `{fields}`."
-                for target, thm, fields in sorted(conditional)]
+        out += [f"- `{short(thm)}` states `{short(target)}` given `{fields}` (type `{int(type_pin):016x}`)."
+                for target, thm, fields, type_pin in sorted(conditional)]
     if exceptions:
         out += ["", "## Other test theorems with named assumptions", "",
                 "These theorems state their result directly. The target counts above exclude them.", ""]
@@ -415,7 +433,7 @@ def render(targets, unproved, open_claims, conditional, exceptions):
         out += ["", f"## `{mod}`", "",
                 "| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |",
                 "|---|---|---|---|---|---|"]
-        for target, thm, axs, asm, fp, doc in sorted(by_mod[mod]):
+        for target, thm, axs, asm, fp, type_pin, doc in sorted(by_mod[mod]):
             ax = ", ".join(AXIOMS.get(a, a) for a in axs.split(",") if a) or "none"
             asms = ", ".join(ASSUMPTIONS.get(a, a) for a in asm.split(",") if a) or ""
             kind, name = thm.split(" ", 1)
@@ -424,6 +442,8 @@ def render(targets, unproved, open_claims, conditional, exceptions):
                      "proves_at": f"{short_thm}, at an instance",
                      "proves_all": f"{short_thm}, for its parameters",
                      "refutes_at": f"refuted by {short_thm}, at an instance"}[kind]
+            if type_pin:
+                shown += f" (type `{int(type_pin):016x}`)"
             out.append(f"| `{short(target).split('.')[-1]}` | {shown} | {ax} | {asms} | "
                        f"`{int(fp):016x}` | {first_sentence(doc)} |")
     return "\n".join(out) + "\n"
@@ -433,23 +453,38 @@ def self_test():
     targets, unproved, open_claims, conditional, exceptions = collect(PROBE)
     asm = {t[1].rsplit(".", 1)[-1]: t[4] for t in targets}
     fp = {t[1].rsplit(".", 1)[-1]: t[5] for t in targets}
-    want = {"HiddenHyp": "ProtogaLattice.Params.MSISHardFor", "InConcl": "", "ProofA": "",
+    want = {"OnlyZero": "", "Reflexive": "",
+            "HiddenHyp": "ProtogaLattice.Params.MSISHardFor", "InConcl": "", "ProofA": "",
             "ProofB": "", "ProofC": "", "UsesBase1": "", "UsesBase2": "", "KeyWitness": "",
             "KeyPremise": "ProtogaLattice.Params.MSISHardFor"}
     if asm != want or {u[1].rsplit(".", 1)[-1] for u in unproved} != {"Plain", "Parameterized", "FromCertificate"}:
         sys.exit(f"status: self-test fails: assumptions {asm}, unproved {unproved}")
-    # The same statement with another proof, or through a definition of the same content under
-    # another name, has the same fingerprint; another statement has another.
     if not (fp["ProofA"] == fp["ProofB"] != fp["ProofC"] and fp["UsesBase1"] == fp["UsesBase2"]):
         sys.exit(f"status: self-test fails: fingerprints {fp}")
-    (_, _, changed, _, _) = collect(PROBE.replace("def probeBound : Nat := 3", "def probeBound : Nat := 4"))
+    mutated = PROBE.replace("OnlyZero 1", "OnlyZero 2").replace("Fin 1", "Fin 2")
+    other, _, changed, _, _ = collect(mutated.replace("def probeBound : Nat := 3", "def probeBound : Nat := 4"))
+
+    def instances(rows, target):
+        return [row for row in rows if row[1].endswith("." + target)]
+
+    for target, kind in [("OnlyZero", "refutes_at"), ("Reflexive", "proves_all")]:
+        before, after = instances(targets, target), instances(other, target)
+        if (len(before) != 1 or len(after) != 1 or not before[0][2].startswith(kind + " ")
+                or before[0][5] != after[0][5] or before[0][6] == after[0][6]
+                or render(before, [], [], [], []) == render(after, [], [], [], [])):
+            sys.exit(f"status: self-test failed to pin theorem types: {before} and {after}")
+    for name, binder in [("emptyDomain", "Fin 0"), ("impossible", "False")]:
+        if not any(thm.endswith("." + name) and binder in fields and pin
+                   for _, thm, fields, pin in conditional):
+            sys.exit(f"status: self-test missed a conditional refutation over {binder}: {conditional}")
+
     def pins(rows):
         return {n.rsplit(".", 1)[-1]: (axs, fp) for n, axs, fp in rows}
     before, after = pins(open_claims), pins(changed)
     if (before.keys() != {"probe", "publicProbe"} or before["probe"][0] or
             before["publicProbe"] != after["publicProbe"] or before["probe"] == after["probe"]):
         sys.exit(f"status: self-test fails: open claim fingerprints {before} and {after}")
-    if not any(thm.endswith(".fromCertificate") and "_record" in fields for _, thm, fields in conditional):
+    if not any(thm.endswith(".fromCertificate") and "_record" in fields for _, thm, fields, _ in conditional):
         sys.exit(f"status: self-test missed a record with proof fields: {conditional}")
     if not any(thm.endswith(".conditionalDirect") and "MSISHardFor" in names for thm, names in exceptions):
         sys.exit(f"status: self-test missed a test-only assumption: {exceptions}")

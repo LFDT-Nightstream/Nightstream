@@ -30,7 +30,8 @@ theorem result (accepted : verifyV1 key 1 start finish (some bytes) = some ()) :
         ∃ p, claim.proof = some p ∧ CheckpointBaseCircuit.satisfies key.app seed p = true) ∧
       (∀ e, read key start finish bytes = some e →
         e.Valid key.lane.scheme (key.app.relation seed) claim ∧ counterSafe (.done e)) ∧
-      (∀ x y, read key start finish bytes = some (.collision x y) → (spongePair key.lane x y).Wins) := by
+      (∀ x y, read key start finish bytes = some (.collision x y) →
+        (spongePair key.lane x y).AtDomainWidth ∧ (spongePair key.lane x y).Wins) := by
   obtain ⟨claim,wire,one,startEq,finishEq,ok⟩ := decoded key start finish bytes accepted
   have eqn : read key start finish bytes = CheckpointBaseCircuit.read key.app seed claim := by
     rw [read,wire,Option.bind_some]

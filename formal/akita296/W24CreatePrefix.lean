@@ -54,39 +54,59 @@ private theorem rows_unique {n m : ℕ} {a b : Fin n → Fin m → E}
   have row := chunks same (fun _ => by simp only [length_encodeFn _ 16 field_width]) i
   exact field_unique (chunks row (fun _ => (field_width _).trans (field_width _).symm) j)
 
-variable {raw other : ByteArray} (a : Body raw) (b : Body other)
+section
 
-private def batches (a : Body raw) :=
+variable {counts : Fin 2 → ℕ} (a b : (g : Fin 2) → Fin (counts g) → Fin 7 → E)
+
+def freshBatchBytes (a : (g : Fin 2) → Fin (counts g) → Fin 7 → E) :=
   (List.ofFn fun g : Fin 2 =>
-    (List.ofFn fun i : Fin (roundCounts g) => encodeFn bytesOfField 7 (a.fresh g i)).flatten).flatten
+    (List.ofFn fun i : Fin (counts g) => encodeFn bytesOfField 7 (a g i)).flatten).flatten
 
-private theorem batch_width : (batches a).length = (batches b).length := by
-  simp only [batches, List.length_flatten, List.map_ofFn, Function.comp_def,
+private theorem batch_width : (freshBatchBytes a).length = (freshBatchBytes b).length := by
+  simp only [freshBatchBytes, List.length_flatten, List.map_ofFn, Function.comp_def,
     length_encodeFn _ 16 field_width]
 
-private theorem batch_unique (same : batches a = batches b) : a.fresh = b.fresh := by
+private theorem batch_unique (same : freshBatchBytes a = freshBatchBytes b) : a = b := by
   funext g
   exact rows_unique (chunks same (fun _ => (rows_width _).trans (rows_width _).symm) g)
+
+theorem transcript_fields {n : ℕ} {p q : List UInt8}
+    {freshA freshB : (g : Fin 2) → Fin (counts g) → Fin 7 → E}
+    {namedA namedB : Fin n → Fin 5 → E} {wa wb : ByteArray}
+    {mainA mainB : Fin 24 → Fin 2 → E} {va vb : E}
+    (size : wa.size = wb.size)
+    (same : p ++ freshBatchBytes freshA ++ (List.ofFn fun i => encodeFn bytesOfField 5 (namedA i)).flatten ++
+        withLength wa ++ wordBytes 8 24 ++
+        (List.ofFn fun i => encodeFn bytesOfField 2 (mainA i)).flatten ++ bytesOfField va =
+      q ++ freshBatchBytes freshB ++ (List.ofFn fun i => encodeFn bytesOfField 5 (namedB i)).flatten ++
+        withLength wb ++ wordBytes 8 24 ++
+        (List.ofFn fun i => encodeFn bytesOfField 2 (mainB i)).flatten ++ bytesOfField vb) :
+    freshA = freshB ∧ namedA = namedB ∧ wa = wb ∧ mainA = mainB ∧ va = vb := by
+  obtain ⟨headPart, value⟩ := List.append_inj' same ((field_width _).trans (field_width _).symm)
+  obtain ⟨headPart, main⟩ := List.append_inj' headPart ((rows_width _).trans (rows_width _).symm)
+  have headPart := (List.append_inj' headPart rfl).1
+  obtain ⟨headPart, witness⟩ := List.append_inj' headPart (by
+    simp only [withLength, List.length_append, length_wordBytes, Array.length_toList,
+      ByteArray.size_data, size])
+  obtain ⟨headPart, named⟩ := List.append_inj' headPart ((rows_width _).trans (rows_width _).symm)
+  have fresh := (List.append_inj' headPart (batch_width freshA freshB)).2
+  unfold withLength at witness
+  rw [size] at witness
+  exact ⟨batch_unique freshA freshB fresh, rows_unique named,
+    ByteArray.ext (Array.toList_inj.mp (List.append_cancel_left witness)),
+    rows_unique main, field_unique value⟩
+
+end
+
+variable {raw other : ByteArray} (a : Body raw) (b : Body other)
 
 theorem prefix_fields (same : a.beforeOpening .compact = b.beforeOpening .compact) :
     a.fresh = b.fresh ∧ a.named = b.named ∧ a.witness.payload = b.witness.payload ∧
       a.main = b.main ∧ a.value = b.value := by
   unfold Factored.Argument.beforeOpening at same
-  obtain ⟨headPart, value⟩ := List.append_inj' same ((field_width _).trans (field_width _).symm)
-  obtain ⟨headPart, main⟩ := List.append_inj' headPart ((rows_width _).trans (rows_width _).symm)
-  have headPart := (List.append_inj' headPart rfl).1
-  have size : a.witness.payload.size = b.witness.payload.size := a.canonical.1.trans b.canonical.1.symm
-  obtain ⟨headPart, witness⟩ := List.append_inj' headPart (by
-    simp only [withLength, List.length_append, length_wordBytes, Array.length_toList,
-      ByteArray.size_data, size])
-  obtain ⟨headPart, named⟩ := List.append_inj' headPart ((rows_width _).trans (rows_width _).symm)
-  have fresh := (List.append_inj' headPart (batch_width a b)).2
-  unfold withLength at witness
-  rw [size] at witness
-  exact ⟨batch_unique a b fresh, rows_unique named,
-    ByteArray.ext (Array.toList_inj.mp (List.append_cancel_left witness)),
-    rows_unique main, field_unique value⟩
+  exact transcript_fields (counts := roundCounts) (a.canonical.1.trans b.canonical.1.symm) same
 
 end ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.transcript_fields
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.prefix_fields

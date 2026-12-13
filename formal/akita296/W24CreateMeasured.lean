@@ -19,6 +19,33 @@ private theorem measured_session {l : Ledger} (r : Registration l) (h : r.toProg
   cases r
   exact h
 
+theorem measured_bound {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
+    (base : Registration l) (measured : base.toPrograms.Measured) (a : Producer l Seed)
+    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees)
+    (post : Primitive.Fees) (pin : Factored.Small.Sealed.Pinned s) :
+    let r := Native.bindSession base
+    letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+    let typed := compile Short.encoding (adapt r a)
+    let p := Short.reduction r.protocol typed
+    let miss := Small.missedOpening (fun _ => l.tx) r.protocol typed s
+    falseAcceptance r a s ≤ miss ∧
+      miss ≤ 1 / 2 ^ 200 + (22 / 2 ^ 18 +
+        (Starstream.AtSetup.familySuccess r.protocol.registry p (extended stream) fees s +
+          (Primitive.pairSuccess r post p (extended stream) s +
+            Primitive.segmentSuccess r post p (extended stream) s))) := by
+  intro r
+  let : Nonempty (Entry l) := ⟨r.ready.fallback⟩
+  intro typed p miss
+  have profile := measured_session base measured
+  have charged := Primitive.decomposition r post p (extended stream) s fees profile
+    ((Short.meter r.protocol typed).limited s)
+  have sealed := (Factored.Small.Sealed.recovery_le_execution r.protocol.registry
+    (compiled (Short.meter r.protocol typed)) s).trans charged
+  have bound := (Short.miss_le_sealed r.protocol typed s pin).trans (add_le_add_right sealed _)
+  obtain ⟨cover, subset⟩ := Small.extraction (fun _ => l.tx) r.protocol s (adapt r a)
+  rw [probability_eq]
+  exact ⟨cover, subset.trans bound⟩
+
 /-- DR-034, Akita Theorem 10.45 and Lemma 10.47. The Small registration uses
 the replayed session. The prover and verifier share ideal challenge and digest
 tables. The two Poseidon2 bounds concern outputs of the stopped reduction. -/
@@ -57,15 +84,12 @@ theorem measured_ten {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
   let : Nonempty (Entry l) := ⟨r.ready.fallback⟩
   intro reg typed p miss msis collision sparse
   have profile := measured_session base measured
-  have charged := Primitive.loss r post p (extended stream) s fees profile
-    ((Short.meter r.protocol typed).limited s) msis collision sparse
-  have sealed := (Factored.Small.Sealed.recovery_le_execution reg
-    (compiled (Short.meter r.protocol typed)) s).trans charged
-  have bound := (Short.miss_le_sealed r.protocol typed s pin).trans (add_le_add_right sealed _)
-  obtain ⟨cover, subset⟩ := Small.extraction (fun _ => l.tx) r.protocol s (adapt r a)
-  have risk := subset.trans bound
+  obtain ⟨cover, bound⟩ := measured_bound base measured a s stream fees post pin
+  have paid := Primitive.allowance r post p (extended stream) s fees msis collision sparse
+  have risk := bound.trans (add_le_add le_rfl
+    ((add_le_add (le_refl ((22 : ℝ) / 2 ^ 18)) paid).trans
+      (show (22 : ℝ) / 2 ^ 18 + 103 / 2 ^ 18 ≤ 125 / 2 ^ 18 by norm_num)))
   have ten := lt_of_le_of_lt risk (show (1 : ℝ) / 2 ^ 200 + 125 / 2 ^ 18 < 1 / 2 ^ 10 by norm_num)
-  rw [probability_eq]
   refine ⟨event_iff r a s, ?_, (extendedCap stream).1, cover, risk, ten,
     lt_of_le_of_lt cover ten, ?_, ?_, ?_, ?_⟩
   · intro seed fs hash
@@ -84,4 +108,5 @@ theorem measured_ten {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
 
 end ProtogaLattice.Akita.Fresh24.Transaction.Wire
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.measured_bound
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.measured_ten

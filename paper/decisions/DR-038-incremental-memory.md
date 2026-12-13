@@ -81,6 +81,26 @@ slots), this reduces the switch count from 67,937 to 47,457. For Small
 (8,192, 1,024 and 4,096), it falls from 169,985 to 121,857. This is still one
 exact memory argument. It adds no lookup challenge or second verifier.
 
+## Large WASM traces
+
+The old Large batch of 664 rows required 539,508 key elements for the
+8,640-word regression program. The v1 key holds 524,288. Large now groups
+498 rows per fold under the same key, with eight operation slots per row.
+The source program retains its registered Large profile. Both prover and
+verifier derive the circuit from that profile before processing the proof.
+
+For nonempty traces of at most 15,936 rows, `v1LargeWasmSchedule` proves
+that each row keeps its position in order, only the last fold can need
+padding, and at most 32 folds suffice. `Unified.automaticWasmBounds` proves
+joint packing for up to 14 ROM address bits, 12 RAM address bits and
+1 to 4,096 slots per fold, using local timestamps.
+
+Given the compiled regression block's 3,310,115 rows and 2,775,436 own
+columns, one span per column with 2,187,148 lane spans and 588,288 field
+spans, `v1LargeWasmKeyFit` proves it fits the 22-bit column domain and uses
+473,593 key elements. These counts come from Rust assembly. The ledger
+test checks the actual circuit by proving and verifying the transaction.
+
 ## Compression at the first step
 
 The live adapter originally padded interleaving to pairs of batches. A create

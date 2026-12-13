@@ -3625,13 +3625,17 @@ active accesses. The verifier checks the dimensions against the trusted limits
 and requires the automatic step limit to equal the longest submitted WASM run.
 Only preload widths determine the source profile used to authenticate a WASM
 program. The automatic trace uses its own row and fold counts, up to 512
-normalized rows in each of 64 folds. Fixed circuits retain their profile limits.
+normalized rows in each of 64 folds. The fixed Large profile authenticates
+the original Large source and uses 498 rows per joint fold. Its 32 folds
+cover the same 15,936 rows as the source's 24 batches of 664. Both sides
+derive that schedule from the Large tag. No proof selects a second layout
+after a failed attempt.
 
 The capture geometry describes the source columns, including run-wide stamps.
 The joint circuit reads the operations and computes its own step-local stamps.
 `Unified.automaticWasmBounds` proves the local geometry and field packing bounds
-for positive slot counts through 4,096, ROM address widths through 13 and RAM
-address widths through 10, independently of the run length. Key fit and lane
+for positive slot counts through 4,096, ROM address widths through 14 and RAM
+address widths through 12, independently of the run length. Key fit and lane
 length are separate checks. The verifier supplies the capture geometry, ROM,
 RAM and initial application state in `RunStart`. Registration checks the
 geometry and ROM against the compiled circuit and hashes the initial RAM and

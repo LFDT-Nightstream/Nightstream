@@ -48,6 +48,22 @@ theorem v1LargeWasmSchedule : V1LargeWasmSchedule := by
 
 #audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1LargeWasmSchedule
 
+/-- DR-038. The row, column and span counts measured for the Large create
+are inputs to this check of the v1 key and the 22-bit column domain. -/
+def V1LargeWasmKeyFit : Prop :=
+  ∀ (B : Block Q 4) (spans : List Span),
+    B.rows.length = 3310115 → B.k = 2775436 →
+    spans.length = B.k → spans.count .lane = 2187148 → spans.count .field = 588288 →
+    V1LaneFits (ℓz := 22) (by decide) B spans ∧
+      spanElements 64 41 v1LaneFirstColumn spans = 473593
+
+theorem v1LargeWasmKeyFit : V1LargeWasmKeyFit := by
+  intro B spans rows columns width lanes fields
+  rw [v1LaneFits_room, spanElements, spanLanes, lanes, fields, width, rows, columns]
+  decide
+
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1LargeWasmKeyFit
+
 #guard Memory.Joint.prunedCount 5 2 9 == 21
 #guard Memory.Joint.prunedCount 1632 4096 5856 == 47457
 #guard Memory.Joint.prunedCount 4096 8192 13312 == 121857

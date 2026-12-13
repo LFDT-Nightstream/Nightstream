@@ -53,15 +53,23 @@ limit only applies when proving with a fixed circuit. The benchmark selects
 measure a fixed geometry or `--against-small` to alternate both profiles.
 They use the same joint memory protocol.
 
+Large keeps its 15,936-row trace limit with 32 folds of 498 rows. Selecting
+Large explicitly or via Smallest gives the same circuit for that lane.
+Automatic admits memory dimensions up to 16,384 ROM words and 4,096 RAM
+words. The compiled circuit must also fit the key. The `large_rom_create`
+regression proves the same 8,640-word program under Smallest, Large and
+Automatic, each with a fresh ledger verifier.
+
 To check the automatic boundary in the patched Starstream checkout, set
 `PGL_LIVE_FPRIME` as above and run the geometry tests and the 64-fold ledger
 test. The ledger test compiles a program with 8,192 ROM words, proves it
 with 4,096 slots per fold and checks it with a fresh verifier. The geometry
-tests also exercise 1,024 RAM words and reject a 65th fold.
+tests cover the maximum memory dimensions and reject a 65th fold.
 
 ```sh
 cargo test --locked --release -p starstream-proving-runtime --features pgl-proving --lib prove::pgl::automatic::tests
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::automatic_wasm_reaches_the_lane_limit -- --exact --ignored
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::large_rom_create -- --exact --ignored
 ```
 
 ## Run the comparison

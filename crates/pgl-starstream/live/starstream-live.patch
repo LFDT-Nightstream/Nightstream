@@ -2716,10 +2716,10 @@ index 41f2b8d..c1a99d5 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..e7003d1
+index 0000000..3fbeeeb
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,927 @@
+@@ -0,0 +1,944 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -2741,14 +2741,29 @@ index 0000000..e7003d1
 +#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 +enum CircuitProfile {
 +    Fixed(WasmSize),
-+    Automatic(Shape),
++    Batched(Shape),
 +}
 +
 +impl CircuitProfile {
++    fn for_run(size: WasmSize, automatic: Option<Shape>) -> Self {
++        match (automatic, size) {
++            (Some(shape), _) => Self::Batched(shape),
++            (None, WasmSize::Large) => Self::Batched(Shape::large()),
++            (None, _) => Self::Fixed(size),
++        }
++    }
++
++    fn batch(self) -> Option<Shape> {
++        match self {
++            Self::Batched(shape) => Some(shape),
++            Self::Fixed(_) => None,
++        }
++    }
++
 +    fn geometry(self) -> wasmtime::Result<nebula::Geometry> {
 +        match self {
 +            Self::Fixed(size) => Ok(size.geometry()),
-+            Self::Automatic(shape) => shape.geometry(),
++            Self::Batched(shape) => shape.geometry(),
 +        }
 +    }
 +}
@@ -3013,23 +3028,34 @@ index 0000000..e7003d1
 +                .applications
 +                .get(&size)
 +                .context("missing fixed WASM application"),
-+            CircuitProfile::Automatic(shape) => self
++            CircuitProfile::Batched(shape) => self
 +                .active
 +                .as_ref()
 +                .filter(|active| active.shape == shape)
 +                .map(|active| &active.app)
-+                .context("missing automatic WASM application"),
++                .context("missing batched WASM application"),
 +        }
 +    }
 +
-+    fn activate(&mut self, shape: Shape, g: &nebula::Geometry) -> wasmtime::Result<()> {
-+        if self
-+            .active
-+            .as_ref()
-+            .is_none_or(|active| active.shape != shape)
-+        {
-+            let app = shape.application(g)?;
-+            self.active = Some(automatic::Application { shape, app });
++    fn prepare_application(&mut self, profile: CircuitProfile) -> wasmtime::Result<()> {
++        match profile {
++            CircuitProfile::Fixed(size) => {
++                if let std::collections::btree_map::Entry::Vacant(entry) =
++                    self.applications.entry(size)
++                {
++                    entry.insert(size.application()?);
++                }
++            }
++            CircuitProfile::Batched(shape) => {
++                if self
++                    .active
++                    .as_ref()
++                    .is_none_or(|active| active.shape != shape)
++                {
++                    let app = shape.application(&shape.geometry()?)?;
++                    self.active = Some(automatic::Application { shape, app });
++                }
++            }
 +        }
 +        Ok(())
 +    }
@@ -3072,13 +3098,9 @@ index 0000000..e7003d1
 +                    index,
 +                    captured,
 +                    |size, preload| {
-+                        let app = match self.applications.entry(size) {
-+                            std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
-+                            std::collections::btree_map::Entry::Vacant(entry) => {
-+                                entry.insert(size.application()?)
-+                            }
-+                        };
-+                        Ok(app.program(preload)?)
++                        let source = CircuitProfile::Fixed(size);
++                        self.prepare_application(source)?;
++                        Ok(self.application(source)?.program(preload)?)
 +                    },
 +                    |preload, trace| {
 +                        let selection = Instant::now();
@@ -3113,11 +3135,10 @@ index 0000000..e7003d1
 +            .map(|shape| shape.context("unsupported automatic WASM geometry"))
 +            .transpose()?;
 +        sizing += selection.elapsed();
-+        if let Some(shape) = automatic {
-+            self.activate(shape, &shape.geometry()?)?;
++        let profile = |size| CircuitProfile::for_run(size, automatic);
++        for (input, _) in &inputs {
++            self.prepare_application(profile(input.size))?;
 +        }
-+        let profile =
-+            |size| automatic.map_or(CircuitProfile::Fixed(size), CircuitProfile::Automatic);
 +        let roots: TraceCommitments = inputs
 +            .iter()
 +            .map(|(input, coroutine)| (coroutine.encoded(), input.last.comm_chain))
@@ -3126,11 +3147,14 @@ index 0000000..e7003d1
 +            let size = input.size;
 +            let profile = profile(size);
 +            let app = self.application(profile)?;
-+            let custom_program = automatic.map(|_| app.program(&input.preload)).transpose()?;
++            let custom_program = profile
++                .batch()
++                .map(|_| app.program(&input.preload))
++                .transpose()?;
 +            let program = custom_program.as_ref().unwrap_or(&input.program);
 +            let mut capture = capture::Run::new(app.clone(), program, input.initial);
 +            let mut steps = Vec::with_capacity(input.trace.len());
-+            if let Some(shape) = automatic {
++            if let Some(shape) = profile.batch() {
 +                for part in input.trace.chunks(shape.rows().get()) {
 +                    steps.extend(capture.segment(&neo_wasm::nebula::step_inputs(
 +                        part,
@@ -3262,19 +3286,23 @@ index 0000000..e7003d1
 +        expected: &PreparedVerification,
 +        statement: &TransactionStatement,
 +    ) -> wasmtime::Result<VerifyTimings> {
++        let sizes = proof.circuit_sizes()?;
++        let batch = sizes
++            .iter()
++            .find_map(|&size| CircuitProfile::for_run(size, proof.automatic).batch());
 +        if self.prover.is_some()
-+            && proof.automatic.is_some_and(|shape| {
++            && batch.is_some_and(|shape| {
 +                self.active
 +                    .as_ref()
 +                    .is_none_or(|active| active.shape != shape)
 +            })
 +        {
 +            std::mem::swap(&mut self.active, &mut self.verifying_application);
-+            let result = self.verify_with_application(proof, expected, statement);
++            let result = self.verify_with_application(proof, expected, statement, sizes);
 +            std::mem::swap(&mut self.active, &mut self.verifying_application);
 +            return result;
 +        }
-+        self.verify_with_application(proof, expected, statement)
++        self.verify_with_application(proof, expected, statement, sizes)
 +    }
 +
 +    fn verify_with_application(
@@ -3282,12 +3310,12 @@ index 0000000..e7003d1
 +        proof: &PglProof,
 +        expected: &PreparedVerification,
 +        statement: &TransactionStatement,
++        sizes: Vec<WasmSize>,
 +    ) -> wasmtime::Result<VerifyTimings> {
 +        ensure!(
 +            expected.input_count() == statement.inputs.len(),
 +            "missing verification program for a transaction input"
 +        );
-+        let sizes = proof.circuit_sizes()?;
 +        let sources = proof
 +            .headers
 +            .iter()
@@ -3309,17 +3337,17 @@ index 0000000..e7003d1
 +            })
 +            .collect::<wasmtime::Result<Vec<_>>>()?;
 +        if let Some(shape) = proof.automatic {
-+            let g = shape
-+                .checked_geometry(sizes.len(), proof.proof.runs.iter().map(|run| run.steps))?;
-+            self.activate(shape, &g)?;
++            shape.checked_geometry(sizes.len(), proof.proof.runs.iter().map(|run| run.steps))?;
++        }
++        let profile = |size| CircuitProfile::for_run(size, proof.automatic);
++        for &size in &sizes {
++            self.prepare_application(profile(size))?;
 +        }
 +        let wasm = sources
 +            .into_iter()
 +            .map(|(header, size, source, initial)| {
-+                let profile = proof
-+                    .automatic
-+                    .map_or(CircuitProfile::Fixed(size), CircuitProfile::Automatic);
-+                let program = if proof.automatic.is_some() {
++                let profile = profile(size);
++                let program = if profile.batch().is_some() {
 +                    Some(self.application(profile)?.program(&source.preload)?)
 +                } else {
 +                    None
@@ -3341,23 +3369,12 @@ index 0000000..e7003d1
 +            self.interleaving.initial_words(),
 +        );
 +        let statement = pgl_statement(statement);
-+        if proof.automatic.is_none() {
-+            for &size in &sizes {
-+                if let std::collections::btree_map::Entry::Vacant(entry) =
-+                    self.applications.entry(size)
-+                {
-+                    entry.insert(size.application()?);
-+                }
-+            }
-+        }
 +        let images = CircuitImages {
 +            wasm: sizes
 +                .into_iter()
 +                .zip(&wasm)
 +                .map(|(size, (_, start))| WasmImage {
-+                    profile: proof
-+                        .automatic
-+                        .map_or(CircuitProfile::Fixed(size), CircuitProfile::Automatic),
++                    profile: profile(size),
 +                    rom: start.rom.clone(),
 +                })
 +                .collect(),
@@ -3649,10 +3666,10 @@ index 0000000..e7003d1
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/automatic.rs b/starstream-proving-runtime/src/prove/pgl/automatic.rs
 new file mode 100644
-index 0000000..0e6b95a
+index 0000000..3218af0
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/automatic.rs
-@@ -0,0 +1,314 @@
+@@ -0,0 +1,335 @@
 +use super::*;
 +use neo_wasm::nebula::WasmLimits;
 +use std::num::NonZeroUsize;
@@ -3780,6 +3797,15 @@ index 0000000..0e6b95a
 +}
 +
 +impl Shape {
++    // DR-038, v1LargeWasmSchedule. 32 × 498 preserves the named Large row limit.
++    pub fn large() -> Self {
++        Self {
++            widths: Widths::from_limits(WasmSize::Large.limits()).0,
++            rows: 498,
++            steps: 32,
++        }
++    }
++
 +    pub fn select(widths: Widths, max_trace: usize) -> Option<Self> {
 +        let rows = NonZeroUsize::new(max_trace.min(WasmSize::Small.rows().get()))?.get();
 +        let steps = max_trace.div_ceil(rows);
@@ -3805,7 +3831,7 @@ index 0000000..0e6b95a
 +        let rows = usize::from(self.rows);
 +        let steps = usize::from(self.steps);
 +        static CAP: std::sync::OnceLock<nebula::Geometry> = std::sync::OnceLock::new();
-+        let cap = CAP.get_or_init(|| WasmSize::Small.geometry());
++        let cap = CAP.get_or_init(|| WasmSize::Large.geometry());
 +        ensure!(
 +            (1..=WasmSize::Small.rows().get()).contains(&rows) && (1..=64).contains(&steps),
 +            "automatic trace dimensions exceed the supported range"
@@ -3820,7 +3846,7 @@ index 0000000..0e6b95a
 +        nebula::Geometry::new(
 +            r,
 +            mu,
-+            rows * (cap.b_ops / WasmSize::Small.rows().get()),
++            rows * (cap.b_ops / WasmSize::Large.rows().get()),
 +            1,
 +            steps,
 +        )
@@ -3964,7 +3990,19 @@ index 0000000..0e6b95a
 +        };
 +        assert!(shape.geometry().is_err());
 +        assert!(Shape::select(Widths::default(), 0).is_none());
-+        assert!(Shape::select(Widths::from_limits(WasmSize::Large.limits()), 1).is_none());
++    }
++
++    #[test]
++    fn large_keeps_its_trace_capacity_and_automatic_allows_64_folds() {
++        let large = Shape::large();
++        let g = large.geometry().unwrap();
++        assert_eq!((g.r, g.mu, g.b_ops, g.n, g.s_max), (14, 12, 3984, 1, 32));
++        assert_eq!(large.rows().get() * g.s_max, WasmSize::Large.max_rows());
++        let widths = Widths::from_limits(WasmSize::Large.limits());
++        let full = Shape::select(widths, 32768).unwrap();
++        let g = full.checked_geometry(1, [64, 1].into_iter()).unwrap();
++        assert_eq!((g.r, g.mu, g.b_ops, g.s_max), (14, 12, 4096, 64));
++        assert!(Shape::select(widths, 32769).is_none());
 +    }
 +}
 diff --git a/starstream-proving-runtime/src/verification.rs b/starstream-proving-runtime/src/verification.rs

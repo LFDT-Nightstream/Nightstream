@@ -623,6 +623,13 @@ DR-027's unit F4 deleted the families of DR-015's step, DR-020's refresh and the
 
 DR-035 defines an alternative encoding for the recursive lane verifier. The words are the v1 sequence with both Y rows removed and e replaced by c₀ = e + Y₀ + β₀Y₁. The digest domains are `ProtogaLattice/v2/acc-c0/poseidon2` and `ProtogaLattice/v2/state-c0/poseidon2`. The package has 3,715 input columns, 88,048 own columns and 88,119 rows. An attached application starts at column 91,772 and row 88,127. The verifier selects wire version 2 using its trusted key. A compressed batch uses one lane protocol for all runs. General compression uses the canonical lift with both Y rows zero and e = c₀ in the Akita statement.
 
-The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The registered direct checkpoint target for Small is `CompactRegisteredSmall512Sound` (`764f8d8e895a336d`).
+The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The registered direct checkpoint target for Small is `CompactRegisteredSmall512Sound` (`c6271f446e9f9fce`).
 
-The conditional Small target `CompactTen` (`971f5e86ce05cd27`) checks the kind-17 body with a typed clear Akita suffix at 1,023 queries. The target `SealedTen` (`25687c12e748ed55`) checks the sealed Akita bytes on a matching ideal transcript. Its primitive games use the actual matrix views of the chosen setup. [The W24 trust boundary](TRUST.md#w24-direct-assignment-compression) gives the setup and challenge model, the four application games, the 39 matrix bounds and the remaining obligations for a native verifier.
+[The W24 targets](formal/tests/Compression/AkitaSmall.lean) give conditional ten-bit bounds. Each charges the joint probability of acceptance and missed recovery. See [the trust boundary](TRUST.md#w24-direct-assignment-compression) for the 39 matrix bounds, four application games and remaining deployment obligations.
+
+| Target and fingerprint | Experiment |
+|---|---|
+| `CompactTen` (`b7d2ee932fe05776`) | Small kind 17 with a typed clear suffix, a uniform setup and at most 1,023 queries. |
+| `SealedTen` (`59861a974624e86f`) | A sealed Small opening on matching ideal pages, with the same setup throughout. |
+| `IdealTen` (`8be38319f4d6fc37`) | A Small proof and its pages submitted by one adaptive prover. Independent field and byte replies drive the verifier at the pinned setup. |
+| `LinkedTen` (`a277017c9cbdc308`) | A typed proof for two coordinator pieces, two UTXO pieces and one interleaving piece at one fixed setup. |

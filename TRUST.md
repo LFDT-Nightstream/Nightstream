@@ -168,12 +168,34 @@ the terminal norm check and the link to the original application.
 without extracting an opening of the submitted commitment that satisfies
 the compact rows and all three execution relations.
 
+[AkitaSmall.ideal_ten](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean)
+uses a single adaptive prover for the Small proof bytes and the public pages.
+Its challenge address contains every page up through the current request.
+The first 75 replies are field inputs. For the remaining 493 replies Lean
+[places the bytes](formal/akita296/W24TimelineSponge.lean) at 987 squeeze
+positions and [checks the submitted fields](formal/akita296/W24OracleVerifier.lean)
+against the successful execution of the Lean verifier. The proof couples
+the independent uniform replies to the ideal Akita extractor, preserving
+the original queries, including repeats. The attacker's output may depend
+on all its answers. The registry fixes a schedule and a session function
+for each statement before the run.
+
 [The setup certificate](formal/akita296/certificate/outer/PinnedW24.lean)
-instantiates the setup and its registered payload. A deployment claim still
-needs to relate native bytes and oracle addresses to the ideal pages and
-to justify the primitive bounds and the work charges. The typed and sealed
-theorems cover one joint Small proof. They do not establish a bound for
-the kind-15 history protocol.
+instantiates the setup and its registered payload. The probability theorem
+uses independent random tables. A physical cost bound must include the
+cost of simulating these tables, including the auxiliary tape used in
+[the coupling](formal/akita296/W24OracleProgram.lean). Relating the deployed
+transcript, its fixed hash functions and its challenge addresses to this
+experiment remains open.
+
+[AkitaSmall.linked_ten](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean)
+uses a typed W24 opening and the fixed-setup bounds for the corresponding
+five-piece reductions. The first batch draws γ and β together, with no
+intervening message. Its error accounts for the bad β set for each γ.
+The [recovered history](formal/akita296/W24PieceHistory.lean) links each
+WASM pair at the midpoint and checks the carries. The [Medium registration](formal/akita296/W24PieceProfileFixture.lean)
+requires matching circuits and inputs. This claim covers five fresh pieces
+in a single proof. The general kind-15 history protocol remains open.
 
 ### Affine batch assumption
 

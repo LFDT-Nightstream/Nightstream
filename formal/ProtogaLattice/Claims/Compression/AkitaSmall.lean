@@ -1,4 +1,5 @@
-import W24SealedSecurity
+import W24OracleCosts
+import W24PieceSecurity
 
 /-! # Akita Theorem 10.45 for the DR-034 Small Starstream verifier -/
 
@@ -11,11 +12,49 @@ open Starstream.Work (budget time)
 open Factored.Small (Attack chance FalseSubmission program)
 attribute [local instance] Exec.Circuit.fact_nonSquare_v1
 
+attribute [local instance low] Classical.propDecidable
 set_option maxRecDepth 16384
+set_option maxHeartbeats 1200000
 
 variable {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
     (registry : Id → Compact.Statement) (attack : Attack Id Seed)
     (prover : Program Id Seed) (prices : Budget) (fees : W24.SolverFees)
+
+/-- Under Akita Theorem 10.45's independent full-prefix challenges, the original
+adversary submits the sealed proof and the public pages used to address it.
+The fixed setup and the declared work charges apply to all reductions. -/
+theorem ideal_ten (cfg : Factored.Small.Ideal.Protocol Id)
+    (a : Factored.Small.Ideal.Adversary Id Seed)
+    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees)
+    (pin : Factored.Small.Sealed.Pinned s) :
+    let r := cfg.registry
+    let p := program (Factored.Small.Ideal.compiled a)
+    (∀ i : W24.Index, Starstream.AtSetup.matrixSuccess r p (budget stream) fees s i ≤ 1 / 2 ^ 18) →
+    Starstream.AtSetup.game r p (budget stream) s (Compact.lane r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (budget stream) s (Compact.state r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (budget stream) s (Compact.chain r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (budget stream) s (Compact.eta r) ≤ 1 / 2 ^ 13 →
+    Factored.Small.Ideal.falseAcceptance cfg a s ≤ Factored.Small.Ideal.missedRecovery cfg a s ∧
+    Factored.Small.Ideal.missedRecovery cfg a s ≤ 189 / 2 ^ 18 ∧
+    Factored.Small.Ideal.falseAcceptance cfg a s < 1 / 2 ^ 10 ∧
+    (∀ coins, (Starstream.reporter r p (budget stream) s coins).cost ≤ time stream) ∧
+    ∀ i matrix coins, (Starstream.solver r p (budget stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + time stream) :=
+  Factored.Small.Ideal.work_factor pin cfg a stream fees
+
+/-- One typed W24 opening covers two consecutive coordinator pieces,
+two consecutive UTXO pieces and one interleaving piece (DR-034). -/
+theorem linked_ten (r : Id → Pieces.V2.Registered) (s : W24.SetupVector) (stream : W24.Lazy.StreamFees)
+    (work : Starstream.Work.Registration prover)
+    (msis : ∀ i : W24.Index, Starstream.AtSetup.matrixSuccess r prover (budget stream) fees s i ≤ 1 / 2 ^ 18)
+    (lane : Starstream.AtSetup.game r prover (budget stream) s (Pieces.V2.lane r) ≤ 1 / 2 ^ 13)
+    (state : Starstream.AtSetup.game r prover (budget stream) s (Pieces.V2.state r) ≤ 1 / 2 ^ 13)
+    (chain : Starstream.AtSetup.game r prover (budget stream) s (Pieces.V2.chain r) ≤ 1 / 2 ^ 13)
+    (eta : Starstream.AtSetup.game r prover (budget stream) s (Pieces.V2.eta r) ≤ 1 / 2 ^ 13) :
+    Starstream.AtSetup.falseAcceptance r prover s ≤ Starstream.AtSetup.miss r prover s ∧
+    Starstream.AtSetup.miss r prover s ≤ 189 / 2 ^ 18 ∧
+    Starstream.AtSetup.falseAcceptance r prover s < 1 / 2 ^ 10 :=
+  Pieces.V2.ten_bit r prover s stream fees work msis lane state chain eta
 
 /-- DR-034 kind 17 with sealed replay and matching ideal transcript fields.
 The solver and packet hypotheses concern this setup, including its other matrix views. -/

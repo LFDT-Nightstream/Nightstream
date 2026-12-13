@@ -24,4 +24,8 @@ The registered Small model has two batches. The two WASM runs share 22 rounds of
 
 `CompactLane.Direct.registered_checkpoint_bound` gives the same bound for three registered runs of the compact circuit. Its hypotheses include the compact circuit fit, packed column bounds, row support, degree bound and the real-prover checkpoint coupling. It retains the `queries × 32 / |Fq²|` term. [Compact registered profile](../../formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean)
 
+[AkitaSmall.ideal_ten](../../formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean) instantiates the Small application and extraction for an independent full-prefix oracle. It uses the pinned W24 setup and a ledger below 1,024 work units. The [primitive hypotheses](../../TRUST.md#w24-direct-assignment-compression) bound acceptance with missed recovery by 189/2¹⁸.
+
+[AkitaSmall.linked_ten](../../formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean) covers a typed five-piece statement. The first batch has 23 rounds. Grouping its consecutive γ and β draws keeps the prefix at 75 challenge addresses. [The paired draw proof](../../formal/akita296/W24BatchPair.lean) counts bad β choices separately for each γ. The [linked profile](../../formal/akita296/W24PieceProfileFixture.lean) fits four Medium WASM pieces and one interleaving piece in the 512 chunks of a single W24 opening.
+
 [Three-run bound](../../formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/Rows.lean) · [Opening assumption](../../formal/ProtogaLattice/Implementation/Compression/Game/CheckpointOpening.lean)

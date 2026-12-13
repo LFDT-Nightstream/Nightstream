@@ -16,14 +16,22 @@ For a well-shaped W24 statement, the projected reader and field-draw interpreter
 
 Applying the extractor to Rust also requires proving that every accepted native execution presents the modeled transcript and makes the modeled Fiat–Shamir queries, including under rewinding. Transferring the classical random-oracle bound to deployed Poseidon2 and Keccak requires a cryptographic assumption and an account of its loss.
 
-## Kind-17 Small security
+## Conditional W24 security
 
-[The two audited targets](../tests/Compression/AkitaSmall.lean) distinguish
-the typed opening on a fresh setup from the sealed opening with matching
-ideal pages on a fixed setup. [The public claims](../ProtogaLattice/Claims/Compression/AkitaSmall.lean)
-list the hypotheses of each bound. The sealed target fixes the same tape
-and setup for the submission, private extraction, solver and packet games.
+[The public claims](../ProtogaLattice/Claims/Compression/AkitaSmall.lean)
+state the hypotheses. [The audited targets](../tests/Compression/AkitaSmall.lean)
+separate the fresh-setup, fixed-setup and linked experiments.
 
+- `CompactTen` takes a typed opening at a uniform setup. `SealedTen` runs
+  the sealed verifier with matching pages at the chosen setup.
+- [`IdealTen`](W24OracleSecurity.lean) fixes the certified setup. A single
+  adaptive prover submits the Small proof and its pages. The verifier uses
+  independent field and byte replies indexed by the page prefix. Lean
+  checks the [squeeze offsets](W24OffsetsReplay.lean), [original query
+  trace](W24OracleProgram.lean) and [stopped costs](W24OracleCosts.lean).
+- [`LinkedTen`](W24PieceSecurity.lean) proves the typed five-piece bound
+  at one setup. The [Medium profile](W24PieceProfileFixture.lean) uses
+  505 of 512 chunks in the same W24 table.
 - [Setup keys](W24SetupKeys.lean) recover six slices of the same expansion.
   The 32,768-word root prefix supplies the compression maps. The offloaded
   matrices use the full key. `rootPrefix_is_insufficient` checks this distinction.

@@ -19,12 +19,12 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 456 targets in 54 test modules.
-- 438 depend on: choice, Quot.sound, propext.
+- 458 targets in 54 test modules.
+- 440 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
-- 1 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
 - 3 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -119,10 +119,12 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `CompactTen` | `compactTen` | choice, Quot.sound, propext | W24 MSIS, W24 application games | `971f5e86ce05cd27` | The same setup, tape and oracle fix the kind-17 body and the typed Akita suffix. |
+| `CompactTen` | `compactTen` | choice, Quot.sound, propext | W24 MSIS, W24 application games | `b7d2ee932fe05776` | The same setup, tape and oracle fix the kind-17 body and the typed Akita suffix. |
+| `IdealTen` | `idealTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `8be38319f4d6fc37` | One adaptive program submits the kind-17 proof and pages to the ideal W24 verifier at the certified setup. |
+| `LinkedTen` | `linkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `a277017c9cbdc308` | Two linked pairs of WASM pieces and one interleaving piece use one typed W24 opening. |
 | `PageLaw` | `pageLaw` | choice, Quot.sound, propext |  | `28d3f75ebf75c37b` | Under independent uniform words, every successful flat setup has the same weight. |
 | `Projection` | `projection` | choice, Quot.sound, propext |  | `b87fa59a8af65b55` | Removing the side output preserves every query and the original proof pages for any oracle. |
-| `SealedTen` | `sealedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `25687c12e748ed55` | Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. |
+| `SealedTen` | `sealedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `59861a974624e86f` | Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. |
 
 ## `tests.Compression.CheckpointRegression`
 
@@ -215,11 +217,11 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `CompactRegisteredSmall512Sound` | `compactRegisteredSmall512Sound` | choice, Quot.sound, propext | Akita checkpoint | `764f8d8e895a336d` | The checkpoint coupling bounds failed extraction from three registered compact Small runs under its miss and collision hypotheses. |
+| `CompactRegisteredSmall512Sound` | `compactRegisteredSmall512Sound` | choice, Quot.sound, propext | Akita checkpoint | `c6271f446e9f9fce` | The checkpoint coupling bounds failed extraction from three registered compact Small runs under its miss and collision hypotheses. |
 | `DirectFreshReconstruct` | `directFreshReconstruct` | choice, Quot.sound, propext |  | `2684bf5c0d4c539b` | A satisfying v1 direct-layout assignment encodes into a valid fresh witness when it has constant column one, agrees with the public state, vanishes on unused private columns, and is ternary on width-one private columns. |
 | `DirectFreshV1SoundnessBits` | `directFreshV1SoundnessBits` | choice, Quot.sound, propext |  | `544e5dc467500e2d` | Concrete v1 per-draw soundness density for the 5-piece direct-assignment fresh-only create (`n = 23`, `d = 8`, `m = 5`, `eCount = 5`, `q = 2^64 − 59`) is strictly below `2^(−120)`. |
-| `RegisteredSmall512Sound` | `registeredSmall512Sound` | choice, Quot.sound, propext | Akita checkpoint | `b7b19a235fd4c606` | For a prover-selected registered Small frame, the Akita checkpoint coupling bounds accepted missing or invalid extraction by queries times 32 over the field size plus the accepted-miss and returned-break probabilities. |
-| `Small512CheckpointSound` | `small512CheckpointSound` | choice, Quot.sound, propext | Akita checkpoint | `40f8d5638e1798f6` | For the three-run Small profile and canonical weights, a checkpoint coupling bounds accepted missing or invalid joined extraction by queries times 32 over the challenge field size plus the accepted extractor miss and returned-break probabilities. |
+| `RegisteredSmall512Sound` | `registeredSmall512Sound` | choice, Quot.sound, propext | Akita checkpoint | `073bd362774894e3` | For a prover-selected registered Small frame, the Akita checkpoint coupling bounds accepted missing or invalid extraction by queries times 32 over the field size plus the accepted-miss and returned-break probabilities. |
+| `Small512CheckpointSound` | `small512CheckpointSound` | choice, Quot.sound, propext | Akita checkpoint | `0189cfffee12f5a9` | For the three-run Small profile and canonical weights, a checkpoint coupling bounds accepted missing or invalid joined extraction by queries times 32 over the challenge field size plus the accepted extractor miss and returned-break probabilities. |
 
 ## `tests.Exec.ExecFiatShamir`
 

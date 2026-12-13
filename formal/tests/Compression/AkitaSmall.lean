@@ -10,12 +10,53 @@ namespace ProtogaLattice.Tests.AkitaSmall
 
 open ProtogaLattice.Akita.Fresh24
 open Starstream (Oracle matrixSuccess game probability MissExecution)
-open Starstream.Work (budget)
+open Starstream.Work (budget time)
 open Factored.Small (Attack chance program FalseSubmission)
 open scoped BigOperators
 attribute [local instance] Exec.Circuit.fact_nonSquare_v1
 attribute [local instance low] Classical.propDecidable
 set_option maxRecDepth 16384
+set_option maxHeartbeats 1200000
+
+/-- One adaptive program submits the kind-17 proof and pages to the ideal W24 verifier at the certified setup. -/
+def IdealTen : Prop :=
+  ∀ {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed] (fees : W24.SolverFees)
+    (cfg : Factored.Small.Ideal.Protocol Id) (a : Factored.Small.Ideal.Adversary Id Seed)
+    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees),
+    Factored.Small.Sealed.Pinned s →
+    let r := cfg.registry
+    let p := program (Factored.Small.Ideal.compiled a)
+    (∀ i : W24.Index, Starstream.AtSetup.matrixSuccess r p (budget stream) fees s i ≤ 1 / 2 ^ 18) →
+    Starstream.AtSetup.game r p (budget stream) s (Compact.lane r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (budget stream) s (Compact.state r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (budget stream) s (Compact.chain r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (budget stream) s (Compact.eta r) ≤ 1 / 2 ^ 13 →
+    Factored.Small.Ideal.falseAcceptance cfg a s ≤ Factored.Small.Ideal.missedRecovery cfg a s ∧
+    Factored.Small.Ideal.missedRecovery cfg a s ≤ 189 / 2 ^ 18 ∧
+    Factored.Small.Ideal.falseAcceptance cfg a s < 1 / 2 ^ 10 ∧
+    (∀ coins, (Starstream.reporter r p (budget stream) s coins).cost ≤ time stream) ∧
+    ∀ i matrix coins, (Starstream.solver r p (budget stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + time stream)
+
+theorem idealTen : IdealTen :=
+  fun fees cfg a s stream => Claims.AkitaSmall.ideal_ten fees cfg a s stream
+
+/-- Two linked pairs of WASM pieces and one interleaving piece use one typed W24 opening. -/
+def LinkedTen : Prop :=
+  ∀ {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed] (prover : Starstream.Program Id Seed)
+    (fees : W24.SolverFees) (r : Id → Pieces.V2.Registered) (s : W24.SetupVector) (stream : W24.Lazy.StreamFees),
+    Starstream.Work.Registration prover →
+    (∀ i : W24.Index, Starstream.AtSetup.matrixSuccess r prover (budget stream) fees s i ≤ 1 / 2 ^ 18) →
+    Starstream.AtSetup.game r prover (budget stream) s (Pieces.V2.lane r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r prover (budget stream) s (Pieces.V2.state r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r prover (budget stream) s (Pieces.V2.chain r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r prover (budget stream) s (Pieces.V2.eta r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.falseAcceptance r prover s ≤ Starstream.AtSetup.miss r prover s ∧
+    Starstream.AtSetup.miss r prover s ≤ 189 / 2 ^ 18 ∧
+    Starstream.AtSetup.falseAcceptance r prover s < 1 / 2 ^ 10
+
+theorem linkedTen : LinkedTen :=
+  fun prover fees r s stream => Claims.AkitaSmall.linked_ten prover fees r s stream
 
 /-- The same setup, tape and oracle fix the kind-17 body and the typed Akita suffix. -/
 def CompactTen : Prop :=
@@ -73,6 +114,8 @@ theorem pageLaw : PageLaw := ⟨Pages.success_range, Pages.law⟩
 
 end ProtogaLattice.Tests.AkitaSmall
 
+#audit_axioms ProtogaLattice.Tests.AkitaSmall.idealTen
+#audit_axioms ProtogaLattice.Tests.AkitaSmall.linkedTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.sealedTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.compactTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.projection

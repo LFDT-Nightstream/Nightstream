@@ -59,16 +59,22 @@ theorem joint_union : anyMiss a seed A slack m n N k cap ≤
   · rw [indicator,ite_eq_right miss]
     exact sum_nonneg fun _ _ => pos _
 
-theorem shared_miss (indexed : IndexedRows a seed A)
+theorem shared_sum (indexed : IndexedRows a seed A)
     (budget : ∀ i, MixedBound (CheckpointPermutation.guard a seed (verified a seed (A i))) N)
     (room : N < Q^5) (cover : StageBudget a seed A N) :
-    anyMiss a seed A slack m n N k cap ≤ sharedLoss slack m n N k cap := by
-  refine (joint_union a seed A slack m n N k cap).trans ?_
+    (∑ i, tapeMiss a seed (A i) slack m n N k cap) ≤ sharedLoss slack m n N k cap := by
   refine (sum_le_sum (s := univ) fun i _ =>
     split_tape a seed (A i) slack m n N k cap (budget i) room).trans ?_
   rw [sum_add_distrib,sum_const,nsmul_eq_mul,card_univ,Fintype.card_fin]
   exact add_le_add (shared_reads a seed A indexed N budget room cover
     (fun i => guess a seed (A i) slack m)) (by norm_num)
+
+theorem shared_miss (indexed : IndexedRows a seed A)
+    (budget : ∀ i, MixedBound (CheckpointPermutation.guard a seed (verified a seed (A i))) N)
+    (room : N < Q^5) (cover : StageBudget a seed A N) :
+    anyMiss a seed A slack m n N k cap ≤ sharedLoss slack m n N k cap :=
+  (joint_union a seed A slack m n N k cap).trans
+    (shared_sum a seed A slack m n N k cap indexed budget room cover)
 
 variable (B : Batch a seed) (S : ℕ)
 local notation "rows" => projection a seed B

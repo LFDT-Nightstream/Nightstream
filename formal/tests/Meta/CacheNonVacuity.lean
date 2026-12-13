@@ -1,6 +1,16 @@
 import tests.Meta.AxiomAudit
 import ProtogaLattice.Claims.Security.Reductions.PermutationCache
 import ProtogaLattice.Claims.Security.Reductions.PermutationExtractor
+import ProtogaLattice.Claims.Security.Reductions.PermutationChain
+import ProtogaLattice.Claims.Security.Reductions.PermutationPrivate
+import ProtogaLattice.Claims.Security.Reductions.PermutationConstant
+import ProtogaLattice.Claims.Security.Reductions.PermutationFalse
+import ProtogaLattice.Claims.Security.Reductions.PermutationPrice
+import ProtogaLattice.Claims.Security.Reductions.PermutationSeeded
+import ProtogaLattice.Claims.Security.Reductions.PermutationProducer
+import ProtogaLattice.Claims.Security.Reductions.PermutationResponsive
+import ProtogaLattice.Proofs.IVC.Verifier.ClearFile.Accepted
+import ProtogaLattice.Proofs.History.Checkpoint.Ideal.LocalReference
 import ProtogaLattice.Claims.Security.Reductions.PermutationHistory
 import ProtogaLattice.Claims.Security.Reductions.PermutationObserver
 import ProtogaLattice.Claims.Security.Reductions.PermutationWitness
@@ -191,6 +201,232 @@ theorem sharedVersusRepeated (bound : MixedBound B 978961) :
   ⟨Claims.Security.permutation_history_long a seed B bound,
     Claims.Security.permutation_observer_guard_limit (m := 2^142) (n := 2^142) (slack := 16) 978961 (by decide +kernel)⟩
 
+open Recursive LaneCost CheckpointReachedPair
+attribute [local instance] Circuit.fact_nonSquare_v1
+open scoped BigOperators
+
+theorem noExtraQuery : ¬ (0 + 63 * 15540 ≤ 978961) := by decide
+
+theorem reverseIndex (i : Fin 64) : Recursive.index (63 - i.val) = i := by
+  apply Fin.ext
+  simp only [Recursive.index]
+  omega
+
+theorem unusedCoordinateMatters :
+    ∃ (t : Tapes 1) (u : Word 1), (Function.update t 0 u) 0 ≠ t 0 := by
+  refine ⟨fun _ _ => false,fun _ => true,?_⟩
+  rw [Function.update_self]
+  exact fun eq => Bool.false_ne_true (congrFun eq.symm 0)
+
+variable (key : KeyInput) (z : Fin key.lane.zw → Fin Params.v1Modulus)
+private def emptyFile : Recursive.Submit :=
+  pure ⟨0,List.ofFn z,List.ofFn z,none⟩
+
+theorem emptyAccepted (p : World) : Recursive.Accepted key (emptyFile key z) p := by
+  apply (Kind14Verifier.acceptsV1 ..).mpr
+  exact ⟨z,z,none,rfl,rfl,trivial,rfl,rfl⟩
+
+theorem emptyBudget : MixedBound (emptyFile key z) 0 := by
+  exact OracleComp.isQueryBound_pure ..
+
+variable (c : Recursive.Limits) (t : Tapes c.cap) (p : World)
+local notation "first" => Recursive.root key (emptyFile key z)
+
+theorem doneUnchanged (r : CheckpointReachedPair.State key) (i : Fin 64)
+    (e : Option (ReturnProof key.app (List.ofFn key.seed))) (h : r.2 = .done (.history [])) :
+    (Recursive.update key i r e).2 = .done (.history []) := by
+  have off : Recursive.active key i r ≠ true := by
+    obtain ⟨claim,state⟩ := r
+    change state = .done (.history []) at h
+    rw [h]
+    exact Bool.false_ne_true
+  have eq : Recursive.update key i r e = r := by
+    unfold Recursive.update
+    exact ite_eq_right off
+  exact (congrArg Prod.snd eq).trans h
+
+theorem emptyStart : (stateAt key (first) p).2.2 = .done (.history []) := by
+  rw [Recursive.root,CheckpointClearHistory.start_value,input_claim]
+  let args : CheckpointClearFileProducer.Arguments := ⟨0,List.ofFn z,List.ofFn z,none⟩
+  let decoded : Claim key.lane.types key.lane.types.RunningWitness := ⟨0,z,z,none⟩
+  have read := (Kind14History.read_iff (CheckpointClearFileProducer.submission key.app args)
+    key.seed decoded).mpr ⟨rfl,rfl,rfl,trivial⟩
+  change Pending.start key.lane.scheme (fun _ _ w => w) (CheckpointClearFileProducer.claim key args) = _
+  unfold CheckpointClearFileProducer.claim Kind14History.Submission.root
+  rw [read]
+  rfl
+
+theorem emptyWalk (d : ℕ) : (stateAt key (walk key c (first) t d) p).2.2 = .done (.history []) := by
+  induction d with
+  | zero => exact emptyStart key z p
+  | succ d ih =>
+    rw [walk,step_value]
+    exact doneUnchanged key _ _ _ ih
+
+theorem emptyRecovered : Returns key c (emptyFile key z) t p := by
+  exact ⟨[],z,emptyWalk key z c t p 64,rfl,rfl,trivial,rfl⟩
+
+attribute [local irreducible] idealRate walk
+set_option maxRecDepth 4096 in
+theorem emptyLongProfile :
+    idealRate (Lost key (longLimits 15539) (first)) < 1/2^100 :=
+  Claims.Security.permutation_chain_long key (emptyFile key z) 0 15539 (emptyBudget key z) (by decide +kernel)
+
+
+variable (profile : Private.Profile) (bits : Tapes profile.width)
+local notation "emptyRoot" => Recursive.root key (emptyFile key z)
+
+theorem privateEmptyWalk (d : ℕ) :
+    (stateAt key (Private.drive key profile (emptyRoot) bits d) p).2.2 = .done (.history []) := by
+  induction d with
+  | zero => exact emptyStart key z p
+  | succ d ih =>
+    rw [Private.drive,Private.next_value]
+    exact doneUnchanged key _ _ _ ih
+
+theorem privateEmptyRecovered : Private.Returns key profile (emptyFile key z) bits p :=
+  ⟨[],z,privateEmptyWalk key z p profile bits 64,rfl,rfl,trivial,rfl⟩
+
+variable (salt : Fin 32 → UInt8) (x : Fin 4 → Fin Params.v1Modulus)
+local notation "K" => Private.exampleKey salt
+local notation "A" => Private.exampleFile salt x
+local notation "pinned" => CheckpointDeployedWorld.world
+
+attribute [local irreducible] Private.drive result
+set_option maxRecDepth 4096
+
+theorem oneAccepted : (𝔼 q : World, indicator (Recursive.Accepted K A q)) = 1 := by
+  simp only [indicator,Private.example_accept,ite_true,Fintype.expect_const]
+
+theorem oneLong :
+    idealRate (Private.Lost K Private.long (Recursive.root K A)) < 1/2^100 :=
+  Claims.Security.permutation_private_long K A
+    (CheckpointVerifierBudget.monoBudget _ (Private.example_bound salt x) (by decide +kernel))
+
+theorem onePending :
+    (result (atFold K (Private.stages K profile (Recursive.root K A) bits 0) 0)
+      (environment (K).app (List.ofFn (K).seed) pinned)).isSome = true :=
+  Private.one_checked K A profile bits (Private.example_accept salt x pinned) rfl
+
+attribute [local irreducible] pinnedRate Private.Failed Private.Reports Private.Lost Private.Disagree
+
+theorem honestButMissed :
+    (∃ out, Kind14Arguments.returnsHistory (Kind14Verifier.firstSubmission salt x) salt out) ∧
+    pinnedRate (Private.Failed K Private.long A) = 1 ∧
+    pinnedRate (Private.Reports K Private.long A) = 0 ∧
+    pinnedRate (Private.Lost K Private.long (Recursive.root K A)) = 1 :=
+  (Claims.Security.permutation_constant_example Private.long salt x).2.2
+
+theorem largeDisagreement :
+    1 - 1/2^100 < idealRate (Private.Disagree K Private.long (Recursive.root K A)) :=
+  Claims.Security.permutation_constant_disagreement K A (Private.example_constant salt x)
+    (Private.example_accept salt x pinned) (Private.example_positive salt x) (Private.example_budget salt x)
+
+theorem noHalfTransfer :
+    ¬ pinnedRate (Private.Lost K Private.long (Recursive.root K A)) ≤
+      idealRate (Private.Lost K Private.long (Recursive.root K A)) + 1/2 := by
+  intro bound
+  have small := Claims.Security.permutation_constant_transfer K A (Private.example_constant salt x)
+    (Private.example_accept salt x pinned) (Private.example_positive salt x)
+    (Private.example_budget salt x) (1/2) bound
+  norm_num at small
+
+theorem referenceIsTrue :
+    ¬ Private.FalseSubmission K (Recursive.input K A pinned) := by
+  rintro ⟨_,absent⟩
+  obtain ⟨_,ws,start,_,hz,len,valid,last⟩ := Private.honest_history salt x
+  have run : Kind14Work.hasRun (Kind14Verifier.firstSubmission salt x) salt :=
+    ⟨ws,start,hz,len,valid,last⟩
+  exact absent run
+
+theorem honestFalseLossZero :
+    pinnedRate (Private.FalseLoss K profile A) = 0 := by
+  have off (t : Tapes profile.width) : ¬ Private.FalseLoss K profile A t pinned :=
+    fun h => referenceIsTrue salt x h.1
+  simp only [pinnedRate,indicator,ite_eq_right (off _),Fintype.expect_const]
+
+open Kind14Work
+open Claims.Security
+
+attribute [local irreducible] Private.Seeded.gap Private.Seeded.pinnedMiss Private.Seeded.idealMiss
+  Private.Seeded.Miss Kind14Verifier.positiveBytes evidenceChance
+
+theorem stationaryGapZero : Private.Seeded.gap stationaryRun = 0 := by
+  have bounds := permutation_seeded_gap stationaryRun
+  rw [stationary_false_rate, Rat.cast_zero, mul_zero] at bounds
+  exact le_antisymm bounds.2 bounds.1
+
+theorem honestLookupGap :
+    ∃ (p : MachineProfile) (B : Run (fun _ => 0)),
+      fitsPrice (tablePrice 8205993688) p ∧ TabulatedControl.Admits p (fun _ => 0) B ∧
+      Private.Seeded.pinnedMiss B Private.long = 1 ∧
+      Private.Seeded.idealMiss B < 1/2 ∧ Private.Seeded.gap B = 0 := by
+  obtain ⟨p,B,fit,adm,_,miss,small,honest⟩ := permutation_seeded_example
+  have bounds := permutation_seeded_gap B
+  rw [honest, Rat.cast_zero, mul_zero] at bounds
+  exact ⟨p,B,fit,adm,miss Private.long,lt_of_le_of_lt small (by norm_num : (1:ℝ)/2^100 < 1/2),le_antisymm bounds.2 bounds.1⟩
+
+theorem gapPriceHalf : (221911 : ℕ∞) ≤ Private.Seeded.gapWork (1/2 : ℚ) :=
+  permutation_price_half.trans (permutation_seeded_upper (1/2))
+
+theorem presetBelowBudget (z : Kind14History.Seed) :
+    price (ConstantOutput.tabulated 8205993688) < 2^35 ∧
+    ∀ t : CheckpointChosenTape.Tape (fun _ => 0), ∀ u : Tapes Private.long.width,
+      Private.Seeded.Miss z (CheckpointChosenTape.bytes (preset (Kind14Verifier.positiveBytes z)) t z)
+        Private.long u pinned := by
+  refine ⟨(permutation_price_preset_honest z).2.1.trans_lt (by decide),?_⟩
+  intro t u
+  rw [CheckpointChosenTape.bytes,preset]
+  exact Private.Seeded.positive_miss z Private.long u
+
+theorem priceBoundary :
+    (221910 - 19 : ℚ)^2 < 12 * 8205993688 * (1/2) ∧
+    12 * 8205993688 * (1/2 : ℚ) ≤ (221911 - 19)^2 := by
+  norm_num
+
+open Kind14History (Seed)
+open Kind14Verifier (positiveSubmission positiveBytes emptyArguments verifyV1)
+open CheckpointChosenTape (Tape)
+open CheckpointPermutation (Block)
+open Private.Responsive (Inert Fork blocked mean gap)
+open Kind14Work.Producer (bitProfile original)
+
+theorem honestResponsive (z : Seed) (ask : Block) :
+    ∃ B : Run (fun _ => 0), TabulatedControl.Admits bitProfile (fun _ => 0) B ∧
+      Kind14Work.Producer.cost bitProfile 1 < 2^100 ∧
+      (1:ℝ)/2^256 ≤ 𝔼 w : Seed, if (∀ t : Tape (fun _ => 0),
+        let D := original B 1 w t
+        let s := positiveSubmission w
+        D.trace pinned = [(ask,pinned ask)] ∧ Kind14Arguments.decode (D.run pinned) = some s ∧
+        0 < s.steps.toNat ∧ verifyV1 (s.key w) s.steps s.start s.finish s.file = some () ∧
+        hasRun s w ∧ Fork D (emptyArguments w (fun _ => 0))) then (1:ℝ) else 0 := by
+  obtain ⟨B,_,adm,run⟩ := permutation_responsive_change z ask
+  refine ⟨B,adm,permutation_responsive_cost,?_⟩
+  rw [← CheckpointSeedBinding.seed_atom z]
+  apply Finset.expect_le_expect
+  intro w _
+  by_cases eq : z = w
+  · subst w
+    rw [ite_eq_left rfl,ite_eq_left]
+    intro t
+    obtain ⟨tr,out,_,_,fork⟩ := run t
+    obtain ⟨read,pos,ok,valid⟩ := permutation_seeded_accepted z
+    exact ⟨tr,out.symm ▸ read,pos,ok,valid,fork⟩
+  · rw [ite_eq_right eq]
+    split <;> norm_num
+
+theorem honestInert (z : Seed) (ask : Block) :
+    ∃ B : Run (fun _ => 0), TabulatedControl.Admits bitProfile (fun _ => 0) B ∧
+      ∀ t : Tape (fun _ => 0), let D := original B 1 z t;
+        D.trace pinned = [(ask,pinned ask)] ∧ D.run pinned = positiveBytes z ∧ Inert D :=
+  permutation_responsive_ignore z ask
+
+theorem zeroQueryGap {bits : ℕ → ℕ} (B : Run bits) :
+    (1 - 1/2^100) * (evidenceChance 32 B falseFile : ℝ) ≤ gap B 0 := by
+  have bound := (permutation_responsive_loss B 0 (by decide)).2
+  rw [permutation_responsive_zero,Kind14Work.Producer.no_queries] at bound
+  rwa [sub_mul,one_mul]
+
 end ProtogaLattice.Tests.CacheNonVacuity
 
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.cacheReusesFreshAnswer
@@ -219,3 +455,31 @@ end ProtogaLattice.Tests.CacheNonVacuity
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.wrongIndex
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.missingRow
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.sharedVersusRepeated
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.noExtraQuery
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.reverseIndex
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.unusedCoordinateMatters
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.emptyAccepted
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.emptyBudget
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.emptyWalk
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.emptyRecovered
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.emptyLongProfile
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.doneUnchanged
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.privateEmptyWalk
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.privateEmptyRecovered
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.oneAccepted
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.oneLong
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.onePending
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.emptyStart
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestButMissed
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.largeDisagreement
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.noHalfTransfer
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.referenceIsTrue
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestFalseLossZero
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.stationaryGapZero
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestLookupGap
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.gapPriceHalf
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.priceBoundary
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.presetBelowBudget
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestResponsive
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestInert
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.zeroQueryGap

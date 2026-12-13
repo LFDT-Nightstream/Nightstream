@@ -1468,6 +1468,8 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.RoK.mean_extractCost_le
 
 attribute [local irreducible] ProtogaLattice.Params.ModuleSISWire.basisSuccess ProtogaLattice.Exec.IVC.InteractiveGame.paths
+  ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Lazy.Recursive.Private.Seeded.pinned
+  ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Lazy.Recursive.Private.Seeded.ideal
   ProtogaLattice.Exec.IVC.InteractiveGame.fieldChallenges ProtogaLattice.Params.nega64ChallengeSet
   ProtogaLattice.Exec.IVC.CheckpointBlockFamily.available ProtogaLattice.Exec.IVC.CheckpointHistoryReplay.Tapes
   ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.Coins in

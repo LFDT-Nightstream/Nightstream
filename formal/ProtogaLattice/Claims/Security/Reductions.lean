@@ -16,6 +16,14 @@ import ProtogaLattice.Claims.Security.Reductions.PermutationReturn
 import ProtogaLattice.Claims.Security.Reductions.PermutationSampling
 import ProtogaLattice.Claims.Security.Reductions.PermutationStream
 import ProtogaLattice.Claims.Security.Reductions.PermutationExtractor
+import ProtogaLattice.Claims.Security.Reductions.PermutationChain
+import ProtogaLattice.Claims.Security.Reductions.PermutationPrivate
+import ProtogaLattice.Claims.Security.Reductions.PermutationConstant
+import ProtogaLattice.Claims.Security.Reductions.PermutationFalse
+import ProtogaLattice.Claims.Security.Reductions.PermutationPrice
+import ProtogaLattice.Claims.Security.Reductions.PermutationSeeded
+import ProtogaLattice.Claims.Security.Reductions.PermutationProducer
+import ProtogaLattice.Claims.Security.Reductions.PermutationResponsive
 import ProtogaLattice.Claims.Security.Reductions.PermutationHistory
 import ProtogaLattice.Claims.Security.Reductions.PermutationObserver
 import ProtogaLattice.Claims.Security.Reductions.PermutationWitness

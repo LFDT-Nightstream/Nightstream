@@ -553,9 +553,213 @@ probabilities. Empty batches have zero misses and zero full acceptance.
 
 The [tests](../../tests/Meta/CacheNonVacuity.lean) compare the shared
 calculation with repeating the old bound and check missing and misindexed
-rows. Positive acceptance for a production instance remains open. So do
-rows chosen using earlier private replays, physical runtime, hardness
-estimates and transfer from the ideal permutation to Poseidon2.
+rows. The next experiment allows rows chosen using earlier private
+replays. Full acceptance for a production batch, physical runtime,
+hardness estimates and transfer to Poseidon2 remain open.
+
+### Adaptive kind-14 history · L2 verified
+
+[`Security.permutation_chain_failure`](Security/Reductions/PermutationChain.lean)
+starts with one fixed application and seed. A bounded producer queries
+the forward permutation and the duplex, then supplies the step count,
+endpoints and optional file. [`Accepted` and `Returns`](../Proofs/History/Checkpoint/Ideal/ChainBytes.lean)
+use the kind-14 v1 verifier and require the final history to witness a
+valid run with the submitted length and endpoints. The verifier uses
+its fixed v1 hash even in the experiment with a uniform oracle. Failure
+is joint acceptance and absence of such a history.
+
+The [walk](../Proofs/History/Checkpoint/Ideal/ChainWalk.lean) visits fold
+counts 63 through 0 on one common permutation, with a separate uniform
+private tape per index. Earlier replay outputs choose later pending
+files. A stage only advances at its own fold count. At each index, the
+prior log supplies cached replies and an additional L forward calls
+are available. [Prefix inclusion](../Proofs/History/Checkpoint/Ideal/ChainPrefix.lean)
+lets the final pre-update log cover earlier queries. [Resampling](../Proofs/History/Checkpoint/Ideal/ChainRisk.lean)
+replaces the current unused tape coordinate, preserving the distribution
+of the selected producer. This justifies sharing the read allowance
+without conditioning the uniform permutation on a reached row.
+
+For a producer with mixed query bound S and S + 63L ≤ 978,961,
+`Security.permutation_chain_short` bounds the ideal probability of
+`Lost` by 47/500 and `Security.permutation_chain_long` by 2⁻¹⁰⁰.
+The retry, sampling and per-index tape parameters match the batch
+profiles above. `Lost` means an accepted projected row lacks evidence
+on the full replay at its own tape. The capped update may stop sooner.
+
+| Additional event | Why it matters |
+| --- | --- |
+| `Disagree` | A pending fold accepted by the fixed scheme does not pass the projected oracle check. Impossible at the pinned permutation by [`pinned_check`](../Proofs/History/Checkpoint/Ideal/ChainVerify.lean). |
+| `Timeout` | An accepted row needs more than L additional queries after caching. |
+| `Reports` | The path produces a digest collision at an accepted row or ends with a valid state-hash collision or seeded Module-SIS break. |
+
+`Security.permutation_chain_ideal` adds all three probabilities to the
+long loss. `Security.permutation_chain_deployed` charges the pinned
+timeout, report and lost probabilities directly. To substitute the ideal
+loss, `Security.permutation_chain_transfer` requires an explicit bound δ
+on the increase in `Lost` at fixed Poseidon2. All other probabilities
+in that conclusion remain pinned.
+
+`Security.permutation_chain_budget` charges S + 64L in mixed query cost for
+the final state. The last update is outside every pre-update producer.
+`Security.permutation_chain_limit` gives L ≤ 15,539 even at S = 0.
+The standalone public-plan ceiling exceeds this allowance. It cannot
+exclude timeouts. Their actual rate, physical costs for local replay,
+hardness bounds and δ remain open. The [test](../../tests/Meta/CacheNonVacuity.lean)
+checks an accepted zero-step input, its recovered empty history and
+the long bound. Positive-length recovery remains uninstantiated.
+
+### Private replay of the original file (L2)
+
+[The private walk](Security/Reductions/PermutationPrivate.lean) fixes a v1 key
+and a producer. Sample one uniform forward permutation and 64 independent
+uniform private bit strings. The producer can query that permutation directly
+and through the duplex. It submits the step count, both endpoints and optional
+kind-14 bytes. Acceptance uses the fixed v1 verifier even in the ideal experiment.
+[Failure](../Proofs/History/Checkpoint/Ideal/LocalFile.lean)
+means that verifier accepts and the walk fails to return a valid witness list
+of exactly the submitted length connecting those endpoints.
+
+At indices 63 down to 0 the extractor observes the current stage and the
+matching row transcript. It keeps the public replies, then fills unanswered
+queries from that index's private tape. Only a recovered opening advances the
+pending fold. [Averaging over compatible permutations](../Proofs/History/Checkpoint/Ideal/Posterior.lean)
+preserves the ideal mean. Six 1024-bit attempts per fresh answer limit sampling.
+Exhaustion counts against the evidence bound. For retry count m and inner bit
+budget b the tape width is b + 6144 × (3N + 1 + 2Nm) with N = 2²⁰.
+
+- `permutation_private_budget` gives S + 64 × 1989 public weighted calls at
+  producer budget S. The numerical loss bounds require S ≤ 853654.
+- `permutation_private_short` and `permutation_private_long` bound the probability
+  that any reached row checks under the sampled permutation and yields no
+  evidence. The bounds are 47/500 for (m, b) = (2³², 2⁸³) and 2⁻¹⁰⁰ for
+  (2¹⁴², 2¹⁸⁴). Both are joint bounds before conditioning on acceptance.
+- `permutation_private_ideal` adds verifier disagreement and reports of digest
+  collisions, state collisions or relation breaks. For the pinned permutation
+  disagreement is impossible. `permutation_private_transfer` assumes that the
+  pinned miss rate is at most the ideal rate plus δ. The report rate and δ,
+  setup sampling, preprocessing and local computation still need bounds.
+
+[The reference test](../../tests/Meta/CacheNonVacuity.lean) checks a zero-query
+one-step submission for every seed and starting state. It accepts with
+probability one and reaches a checked pinned row on every tape. The empty
+file test returns the empty history. The positive-length reference case
+exhibits an obstruction to this extractor.
+
+### Constant submissions (L3 counterexample)
+
+Fix a key and any producer whose output arguments are the same for every
+permutation. The producer may query the permutation. If the fixed v1 verifier
+accepts and the submitted length is positive, [permutation_constant_failure](Security/Reductions/PermutationConstant.lean)
+holds for every profile, tape and permutation. The proof uses three facts.
+
+1. Two copies of the same opening interpolate to a zero fresh witness.
+   [The fresh relation rejects it](../Proofs/History/Checkpoint/Ideal/ConstantOpening.lean),
+   even when the commitment is zero. Both comparisons yield the same invalid
+   candidate, so the fallback cannot expose a discrepancy.
+2. [The walk stays in its initial state](../Proofs/History/Checkpoint/Ideal/ConstantFile.lean).
+   It returns no positive-length history and emits no collision or break report.
+3. Pinned checks agree, so the missing-evidence event has probability one.
+   At S ≤ 853654 the long ideal miss rate is below 2⁻¹⁰⁰ and ideal disagreement
+   exceeds 1 − 2⁻¹⁰⁰. Any δ satisfying the transfer premise exceeds 1 − 2⁻¹⁰⁰.
+
+For every seed and start, `permutation_constant_example` supplies a precomputed
+one-step submission and a valid encoded history. The producer uses zero
+mixed queries. It is free to precompute the file. The [tests](../../tests/Meta/CacheNonVacuity.lean)
+check failure, zero reports and rejection of a transfer allowance of 1/2.
+They also check that restricting loss to accepted false files excludes this
+honest example.
+
+[permutation_false_iff](Security/Reductions/PermutationFalse.lean) concerns
+the joint event of accepting a statement with no valid run and missing replay
+evidence. For fixed key and 0 ≤ δ ≤ 1 − 2⁻¹⁰⁰, the transfer inequality for
+every producer of mixed cost at most 853654 is equivalent to the absence of
+any false accepted argument tuple for the key. A hypothetical false tuple
+itself gives a zero-query producer. Applying this premise to every application
+at a given seed excludes every raw false file at that seed by
+`permutation_false_raw`. This is a conditional implication. The theorem
+does not rule out a work-bounded reduction averaged over sampled setup.
+The positive security claim remains at L2.
+
+## Replay after submission and the price of writing a file
+
+[PermutationSeeded](Security/Reductions/PermutationSeeded.lean) fixes one machine before
+sampling a uniform 32-byte seed and independent uniform machine tape. The machine sees
+the seed and writes the application, endpoints, step count and optional proof. Both
+experiments decode those bits once. They replay a constant submission using fresh private
+tapes. The ideal experiment samples a uniform permutation for replay. The pinned experiment
+uses the fixed v1 permutation. Both check **false acceptance** with the original v1 verifier,
+including absence of a valid run for those endpoints. The ideal experiment never reruns
+the machine on its sampled permutation.
+
+Let p be false acceptance over seed and tape. Count a loss only when that same false file
+also loses replay evidence. A decoding failure contributes zero. For every replay profile
+`permutation_seeded_pinned` gives pinned loss p. For the long profile,
+`permutation_seeded_gap` bounds pinned minus ideal loss between (1 − 2⁻¹⁰⁰)p and p.
+These are joint probabilities. With the same admissible machines and price on both sides,
+the minimum price for gap at least (1 − 2⁻¹⁰⁰)t is at most the price for false acceptance
+at least t, which in turn is at most the price for gap at least t
+(`permutation_seeded_lower`, `permutation_seeded_upper`). The transfer premise in
+`permutation_seeded_transfer` thus demands almost the whole desired bound. This is L2.
+It gives no transfer theorem for a producer that changes its answers during replay.
+
+[PermutationPrice](Security/Reductions/PermutationPrice.lean) counts retained advice in
+tabulated control, tape bits and expected transitions at input length 256. It leaves
+offline preparation time free. A total machine must clear arbitrarily long input.
+With one internal state it would follow the same control flow until halting for every
+input length. With at least two states, each output push costs one instruction and at
+least two table bits. Every false file needs at least 8,205,993,688 bits in the framed
+argument encoding. At price w and false acceptance at least t, `permutation_price_output`
+gives 12 × 8,205,993,688 × t ≤ max(w − 19, 0)². At t = 1/2 the price is at least
+221,911. `permutation_price_replay` only requires coverage above this output constraint.
+It still needs one covered source per machine and a combined loss below t.
+
+[PermutationProducer](Security/Reductions/PermutationProducer.lean) fixes one machine and
+a query cap before drawing the uniform seed and independent tape. A canonical 1,024-bit
+request below the cap appends the forward reply to the input. The same machine restarts
+on this longer input with the tape truncated or padded with zeros. Otherwise its output
+is final. The meter charges control, initial tape, transitions and one unit plus the
+new tape width per reply. The price reserves all slots, even after an early stop.
+It excludes offline work, encoding, copying and verifier time. `permutation_producer_half`
+retains the 221,911 floor at success 1/2. The stronger `permutation_producer_floor` requires a retry guarantee
+and primitive bounds on the derived capped replay for every eligible machine.
+For a fixed seed, `permutation_producer_timeout` allows correlated tapes and rerun counts
+on a finite uniform space. It assumes a mean count bound and covers producer steps only.
+
+[PermutationResponsive](Security/Reductions/PermutationResponsive.lean) uses a separate
+private replay. In `permutation_responsive_loss`, the producer has at most 853,654 queries.
+Let p be joint pinned false acceptance.
+The original pinned false-file test selects both worlds. Each replay retains the selected
+application and can change the other arguments. A changed application yields rejection.
+The signed difference in missed evidence plus pinned report mass covers (1 − 2⁻¹⁰⁰)p.
+The difference alone covers the mass of false files whose projected output cannot change,
+less 2⁻¹⁰⁰p. At zero queries this mass equals p (`permutation_responsive_zero`).
+The test `zeroQueryGap` proves the resulting lower bound. These are L2 results. Bounding the
+difference and the reports for deployed machines remains open.
+
+The one-query controls `honestResponsive` and `honestInert` are L3 for honest acceptance
+and response sensitivity. At the same price below 2¹⁰⁰ (`permutation_responsive_cost`), two machines query the same address and emit the same valid file for
+a preselected seed. One ignores the answer. The other can change a decider opening while
+retaining the statement. The first execution of the responsive machine accepts and admits
+such a change with probability at least 2⁻²⁵⁶ over setup. The changed file decodes (`permutation_responsive_decode`).
+No second acceptance or successful extraction follows.
+
+The [controls](../../tests/Meta/CacheNonVacuity.lean) exercise the decoder, verifier
+and missed evidence on a one-step empty constraint block with zero endpoints. This is L3
+for these examples. The valid file attains the minimum framed width for a present file.
+No false file is exhibited.
+
+* A machine can store the file for one chosen seed for 24,617,981,354 units. It passes
+  at that seed and never wins the false-file game. Matching the chosen seed has probability
+  2⁻²⁵⁶. More generally, **if** any n-bit false file exists at one seed, storing it
+  gives success at least 2⁻²⁵⁶ at price 3n + 290 (`permutation_price_preset_target`).
+* A full lookup table passes for every seed. Its pinned replay misses evidence with
+  probability one for every profile, yet its false-file loss is zero. The certified
+  lookup budget exceeds 2¹⁰⁰. That budget is an upper bound for this construction.
+  It gives no lower bound on the cost of alternative generators.
+
+The experiment permits the machine to choose a checked application after setup.
+The Rust verifier uses a caller-built key. Linking those interfaces, charging actual
+oracle access before submission and deriving a small loss for adaptive replay remain open.
 
 ## Extraction cost
 

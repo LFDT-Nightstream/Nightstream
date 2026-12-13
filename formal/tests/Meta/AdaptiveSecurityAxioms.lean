@@ -645,6 +645,7 @@ import ProtogaLattice.Implementation.IVC.Scheme.Update.Physical.Fields
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.applicationMSIS_of_seededKey
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.clearWitnessBound
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.collisionCounters
+#audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.evidence_of_output_capacity
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.evidence_of_output_length
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.extractorInput_injective
 #audit_axioms ProtogaLattice.Exec.IVC.AdaptiveFoldGame.extractorInput_length

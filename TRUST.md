@@ -216,9 +216,11 @@ The scripts in `paper/checks/` compute what Lean does not:
   use a sampled 32-byte seed. The [price](formal/ProtogaLattice/Proofs/IVC/Verifier/ClearFile/Price.lean)
   sums the finite control budget (including instruction tables), random tape bits and expected
   transitions at 256 input bits. Preprocessing before setup is free except for advice retained in
-  the machine. `half_success_price` proves a lower bound of 128,110 model units for false
-  acceptance with probability at least one half from the length of a false submission alone.
-  This gives no estimate of the cost of finding one. The zero-step control in `accepted_machine`,
+  the machine. For false acceptance with probability at least one half,
+  [`permutation_price_half`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationPrice.lean)
+  raises the output lower bound from 128,110 to 221,911 units for total machines with tabulated
+  control. The 8,205,993,688 bits include the machine encoding of the entire submission.
+  The bound gives no estimate of the cost of finding a false file or the Rust proof size. The zero-step control in `accepted_machine`,
   `accepted_on_every_seed` and `accepted_false_rate` checks admission, acceptance and an actual
   history for every seed.
 - **Conditional replay on submitted bytes.** `seeded_submission_bound` requires a producer
@@ -665,9 +667,75 @@ The scripts in `paper/checks/` compute what Lean does not:
   a seeded Module-SIS solution or a digest collision at the accepted row.
   [`permutation_history_account`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationHistory.lean)
   charges the two report events separately when asking for every pair.
-  The producer fixes all submissions before private replay. An adaptive
-  chain of recovered predecessors still needs its own justification, as
-  do positive acceptance, physical costs, hardness and fixed Poseidon2.
+  The producer fixes all submissions before private replay. The next
+  result covers a separate adaptive walk. Full batch acceptance,
+  physical costs, hardness and fixed Poseidon2 remain open.
+- **Adaptive kind-14 replay.** [`permutation_chain_failure`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationChain.lean)
+  uses an oracle-dependent producer of the original kind-14 arguments.
+  The 64 stages may depend on earlier private replays. Each uses a fresh
+  uniform tape and the same forward permutation. The cached update
+  charges at most L new calls. With mixed producer budget S and
+  S + 63L ≤ 978,961, `permutation_chain_long` bounds the probability of
+  missing full replay evidence at any accepted projected row by 2⁻¹⁰⁰
+  under a uniform permutation. Both retry limits are 2¹⁴² with 2¹⁸⁴
+  bits per index. The fixed kind-14 verifier may disagree with that
+  oracle. [`permutation_chain_ideal`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationChain.lean)
+  separately charges this event, query timeouts and successful reports
+  when bounding joint acceptance and failure to recover a valid history
+  for the submitted endpoints and length. At pinned Poseidon2 the
+  verification disagreement disappears.
+  `permutation_chain_transfer` assumes the pinned evidence loss exceeds
+  the ideal one by at most δ. Pinned timeout and report rates remain
+  separate obligations. L is at most 15,539. Neither the timeout rate
+  nor a physical runtime follows from this mixed query ceiling.
+- **Private completion of a kind-14 replay.** [The private extractor](formal/ProtogaLattice/Claims/Security/Reductions/PermutationPrivate.lean)
+  keeps public queries to the original producer and one observation per index.
+  After observing the row it samples compatible answers in private. This changes
+  the extractor. The cached extractor's timeout obligation remains open.
+  For fixed key and producer of weighted mixed cost at most 853654,
+  `permutation_private_long` bounds the joint ideal probability of any checked
+  row missing evidence by 2⁻¹⁰⁰. The event includes finite sampling failures.
+  `permutation_private_ideal` also charges row disagreement and reports.
+  `permutation_private_transfer` requires an explicit bound on the increase
+  in that miss probability for the pinned permutation. A producer may submit
+  precomputed accepted bytes with zero oracle calls. Neither the transfer nor
+  the cost of such preprocessing follows from this query bound. Report
+  probabilities, private runtime and setup security remain open.
+- **Precomputed valid files.** [The constant submission counterexample](formal/ProtogaLattice/Claims/Security/Reductions/PermutationConstant.lean)
+  rules out small uniform transfer loss for this private extractor. Its
+  producer returns a valid one-step reference file without querying the
+  public oracle. For every seed, start and replay profile, pinned failure
+  and missing evidence each have probability one. The report rate is zero.
+  For the long profile, the pinned miss rate exceeds the ideal rate by more
+  than 1 − 2⁻¹⁰⁰. The honest witness exists. This example gives no forgery.
+- **Transfer restricted to false files.** [The fixed-key equivalence](formal/ProtogaLattice/Claims/Security/Reductions/PermutationFalse.lean)
+  applies when the producer class is limited only by mixed query count.
+  Requiring a loss of at most 1 − 2⁻¹⁰⁰ on the joint event of false acceptance
+  and missing evidence for all such producers would require perfect soundness
+  for that key. Any false file could be hard-coded too. A computational
+  reduction must account for the attacker's description, work and access to
+  setup, including preprocessing. The seeded work-factor goal remains open.
+- **Replay after the machine finishes.** [`permutation_seeded_gap`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationSeeded.lean)
+  fixes a machine before a uniform 32-byte seed and independent tape. It can choose checked
+  application arguments after seeing the seed. Replay takes the same decoded output in both
+  worlds. The false-file check always uses the pinned verifier. With the long profile the
+  increase from ideal to pinned joint false-file loss lies between (1 − 2⁻¹⁰⁰) times false
+  acceptance and false acceptance itself. At any admitted price, assuming small transfer
+  here would therefore assume almost the desired result. This experiment discards the
+  machine's query history. A reduction that rewinds the producer must preserve those queries
+  and charge for producing the original output and its alternatives.
+- **Queries before submission.** [The adaptive machine](formal/ProtogaLattice/Claims/Security/Reductions/PermutationProducer.lean)
+  uses the same tape on every rerun and sees only forward answers. Its price covers
+  tabulated control, tape and machine steps, with one unit per query. Offline preparation,
+  framing, replay scheduling and verifier work have no time charge here.
+  [`permutation_responsive_loss`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationResponsive.lean)
+  compares missed evidence under the pinned and uniform permutations for at most 853,654
+  producer queries. Both terms select false files using the original pinned run.
+  Changing an answer can change the projected submission or force rejection. This alone
+  supplies neither a second acceptance nor an opening. A machine may ignore every answer.
+  [`zeroQueryGap`](formal/tests/Meta/CacheNonVacuity.lean) shows the gap covers at least
+  1 − 2⁻¹⁰⁰ of pinned false acceptance at zero queries.
+  A general transfer bound would need to cover these machines too.
 - **Witness-only replay.** [`deployed_witness_loss` and `seeded_witness_loss`](formal/ProtogaLattice/Claims/History/PhysicalReplay.lean)
   bound failure to return a valid witness history for the original claim. The first assumes
   acceptance at a fixed setup. The second counts joint acceptance and failure over a uniform

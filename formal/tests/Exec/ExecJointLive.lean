@@ -27,6 +27,28 @@ theorem kind_iff {k : ℕ} (counts : Fin k → ℕ) (tag : UInt8) :
   unfold kind
   split <;> simp_all [eq_comm, not_forall]
 
+def admits {k : ℕ} (registered supplied : List ℕ) (expected counts : Fin k → ℕ)
+    (tag : UInt8) : Bool :=
+  decide (registered = supplied ∧ expected = counts ∧ kind counts = tag)
+
+/-- At a fixed ledger registration (ordered profile descriptors and counts)
+there is exactly one admissible schedule and tag. This does not assert
+uniqueness of a compressed proof. -/
+def V1LiveRegistration : Prop :=
+  ∀ (k : ℕ) (registered supplied : List ℕ) (expected counts : Fin k → ℕ) (tag : UInt8),
+    admits registered supplied expected counts tag = true ↔
+    supplied = registered ∧ counts = expected ∧
+    ((tag = 17 ∧ ∀ i, expected i = 1) ∨ (tag = 15 ∧ ∃ i, expected i ≠ 1))
+
+theorem v1LiveRegistration : V1LiveRegistration := by
+  intro k registered supplied expected counts tag
+  rw [admits, decide_eq_true_eq, ← kind_iff]
+  constructor
+  · rintro ⟨rfl, rfl, h⟩
+    exact ⟨rfl, rfl, h⟩
+  · rintro ⟨rfl, rfl, h⟩
+    exact ⟨rfl, rfl, h⟩
+
 structure Base (draws : ℕ) where
   reg : DirectFresh.Joint.Registered draws
   commitmentBytes : ℕ
@@ -141,6 +163,7 @@ theorem v1JointLiveSound : V1JointLiveSound := by
 
 end ProtogaLattice.Tests.ExecJointLive
 
+#audit_axioms ProtogaLattice.Tests.ExecJointLive.v1LiveRegistration
 #audit_axioms ProtogaLattice.Tests.ExecJointLive.kind_iff
 #audit_axioms ProtogaLattice.Tests.ExecJointLive.Base.tag
 #audit_axioms ProtogaLattice.Tests.ExecJointLive.Base.checked

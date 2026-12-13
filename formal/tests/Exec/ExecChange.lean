@@ -65,6 +65,42 @@ theorem v1ChangeReplay : V1ChangeReplay := by
     · simp [replay, spend?, ha, hb]
   · simp [replay, spend?, ha]
 
+/-- The joint lane count test admits a single invocation precisely for a
+one-step batch with positive capacity. -/
+def V1ChangeGeometry : Prop :=
+  ∀ n capacity : ℕ, (1 ≤ n * capacity ∧ n ∣ 1) ↔ n = 1 ∧ 0 < capacity
+
+theorem v1ChangeGeometry : V1ChangeGeometry := by
+  intro n capacity
+  constructor
+  · rintro ⟨fits, divides⟩
+    have one := Nat.dvd_one.mp divides
+    exact ⟨one, by rw [one, one_mul] at fits; omega⟩
+  · rintro ⟨rfl, positive⟩
+    exact ⟨by rw [one_mul]; omega, dvd_refl _⟩
+
+/-- For the registered issuance and payments, replay forces each change
+amount. Distinct transaction IDs give distinct spent outpoints. -/
+def V1CoinPayments : Prop :=
+  ∀ (start : Coin) (a b c : Spend), replay start a b c = some c.change →
+    [start.tx, a.change.tx, b.change.tx, c.change.tx].Nodup →
+    start.amount = 100 → a.paid = 10 → b.paid = 10 → c.paid = 10 →
+    a.change.amount = 90 ∧ b.change.amount = 80 ∧ c.change.amount = 70 ∧
+    [(a.input.tx, a.input.index), (b.input.tx, b.input.index), (c.input.tx, c.input.index)].Nodup
+
+theorem v1CoinPayments : V1CoinPayments := by
+  intro start a b c replayed ids issued first second third
+  obtain ⟨va, vb, vc⟩ := (v1ChangeReplay start a b c).mp replayed
+  have ha := va.2.2.2
+  have hb := vb.2.2.2
+  have hc := vc.2.2.2
+  rw [va.1] at ha ⊢
+  rw [vb.1] at hb ⊢
+  rw [vc.1] at hc ⊢
+  refine ⟨by omega, by omega, by omega, ?_⟩
+  simp at ids
+  simp [ids.1.1, ids.1.2.1, ids.2.1.1]
+
 structure Frame where
   tx : Id
   initial : Root
@@ -320,6 +356,8 @@ theorem v1PublicChangeComplete : V1PublicChangeComplete := by
 
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1PublicChangeSound
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1PublicChangeComplete
+#audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeGeometry
+#audit_axioms ProtogaLattice.Tests.ExecChange.v1CoinPayments
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeReplay
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1HistoryBinding
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeSound

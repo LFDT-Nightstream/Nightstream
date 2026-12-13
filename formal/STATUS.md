@@ -16,10 +16,10 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 486 targets in 64 test modules.
-- 468 depend on: choice, Quot.sound, propext.
+- 489 targets in 64 test modules.
+- 470 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
-- 8 depend on: Quot.sound, propext.
+- 9 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
@@ -193,9 +193,11 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V1ChangeComplete` | `v1ChangeComplete` | choice, Quot.sound, propext |  | `6789d0f7e5d1b07b` | For a fitting v1 block whose transition realizes the history update, three valid transaction witnesses give an accepted lane proof at the registered digest. |
+| `V1ChangeGeometry` | `v1ChangeGeometry` | Quot.sound, propext |  | `2f181f53b83fce72` | The joint lane count test admits a single invocation precisely for a one-step batch with positive capacity. |
 | `V1ChangeReplay` | `v1ChangeReplay` | choice, Quot.sound, propext |  | `c0a4b22eb08af784` | Sequential replay succeeds exactly for three positive, conserving spends of the entire preceding output, including its outpoint and snapshot. |
 | `V1ChangeRun` | `v1ChangeRun` | choice, Quot.sound, propext |  | `5db4f08a34f561f2` | Every valid v1 witness run for a block refining the DR-039 transition computes the same ordered history as its decoded transaction frames. |
 | `V1ChangeSound` | `v1ChangeSound` | choice, Quot.sound, propext |  | `af72ba700038d74d` | Three checked spends conserve value and consume distinct outpoints given distinct parent IDs. |
+| `V1CoinPayments` | `v1CoinPayments` | choice, Quot.sound, propext |  | `13370a03f362cafc` | For the registered issuance and payments, replay forces each change amount. |
 | `V1HistoryBinding` | `v1HistoryBinding` | choice, Quot.sound, propext |  | `9a69f672bac2e809` | Equal-length histories with the same final digest agree at every position or give two different fixed-width inputs to the DR-039 history digest with equal outputs. |
 | `V1PublicChangeComplete` | `v1PublicChangeComplete` | choice, Quot.sound, propext |  | `6f0ef4569499471b` | With valid DR-039 handoffs, distinct transaction IDs, registered starts, successful statement checks and an accepted proof of the honest lane ends, the final endpoints alone suffice to reconstruct the accepted statement. |
 | `V1PublicChangeSound` | `v1PublicChangeSound` | choice, Quot.sound, propext |  | `05d8246a8b286e66` | Given extraction for the accepted DR-039 digest vector, the recovered invocations use the registered starts, transaction IDs and opened final states and pass the public transaction checks, or collide on the compared histories or endpoints. |
@@ -309,6 +311,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `0dafe51cdc62bc26` | DR-038. |
+| `V1LiveRegistration` | `v1LiveRegistration` | choice, Quot.sound, propext |  | `798ef43ed34b4694` | At a fixed ledger registration (ordered profile descriptors and counts) there is exactly one admissible schedule and tag. |
 
 ## `tests.Exec.ExecJointMemory`
 

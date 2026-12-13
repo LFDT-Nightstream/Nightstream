@@ -8,6 +8,7 @@ import struct
 import subprocess
 import tempfile
 
+import manifest
 from joint_memory_check import Q, digest
 from starstream_check import decode
 
@@ -38,14 +39,13 @@ def coin(script, origin, output, amount, initial):
         raise ValueError(f"wrong storage or module snapshot at {origin}")
 
 
-def transactions():
-    spends = []
+def transaction_ids():
+    ids = []
     seen = set()
     for i in range(4):
         wire = (FIXTURE / f"tx{i}.bin").read_bytes()
         tx = hashlib.sha256(wire).digest()
-        arrays = {}
-        inputs, outputs, events, proof = decode(wire, arrays=arrays)
+        inputs, outputs, events, proof = decode(wire)
         if events or proof or tx in seen or len(outputs) != (2 if i else 1):
             raise ValueError(f"unexpected transaction {i}")
         seen.add(tx)
@@ -62,27 +62,24 @@ def transactions():
             coin(script, (i, 1), outputs[1], 10, 10)
         amount = 100 - 10 * i
         coin(script, (i, 0), outputs[0], amount, 100)
-        change = dict(tx=struct.unpack("<8I", tx), index=0, amount=amount, output=list(arrays[1, 0]))
         if i:
-            spends.append(dict(input=available, change=change, paid=10))
-        else:
-            start = change
-        available, previous = change, tx
-    return start, spends
+            ids.append(list(struct.unpack("<8I", tx)))
+        previous = tx
+    return ids
 
 
-def histories(lanes, spends):
+def histories(lanes, ids):
     if len(lanes) != 4:
         raise ValueError("expected four lanes")
     result = []
     for lane in lanes:
         state = [0] * 4
         states = []
-        for (initial, terminal, recorded), spend in zip(lane, spends, strict=True):
+        for (initial, terminal, recorded), tx in zip(lane, ids, strict=True):
             for root in (initial, terminal, recorded):
                 if len(root) != 4 or any(type(x) is not int or not 0 <= x < Q for x in root):
                     raise ValueError("invalid field coordinates")
-            state = digest(DOMAIN, state + list(spend["change"]["tx"]) + initial + terminal)
+            state = digest(DOMAIN, state + tx + initial + terminal)
             if state != recorded:
                 raise ValueError("wrong transaction history")
             states.append(state)
@@ -118,32 +115,36 @@ def public_endpoints(lanes):
     return checked
 
 
+def check(emit=False):
+    proof = (FIXTURE / "joint.bin").read_bytes()
+    pinned = manifest.parse(manifest.MANIFEST.read_text())["starstream/change/joint.bin"]
+    if hashlib.sha256(proof).hexdigest() != pinned:
+        raise ValueError("joint proof differs from the manifest")
+    lanes = json.loads((FIXTURE / "frames.json").read_text())
+    pp = json.loads((FIXTURE / "pp.json").read_text())
+    expected = dict(histories=histories(lanes, transaction_ids()), session=RUST_SESSION)
+    public = public_endpoints(lanes)
+    with tempfile.TemporaryDirectory() as tmp:
+        data = Path(tmp) / "captures.json"
+        result = Path(tmp) / "histories.json"
+        data.write_text(json.dumps(dict(lanes=lanes, pp=pp, public=public)))
+        subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "--run",
+                        "scripts/change_histories.lean", data, FIXTURE, result], cwd=ROOT / "formal", check=True)
+        replay = result.read_bytes()
+    if json.loads(replay) != expected:
+        raise ValueError("Lean replay disagrees with Python histories or Rust session")
+    golden = FIXTURE / "histories.json"
+    if emit:
+        golden.write_bytes(replay)
+    elif golden.read_bytes() != replay:
+        raise ValueError("stale change histories")
+    print(f"Three change spends, four lanes and twelve histories match ({len(proof)} proof bytes)")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--emit", action="store_true", help="regenerate the Lean histories")
-    args = parser.parse_args()
-    start, spends = transactions()
-    lanes = json.loads((FIXTURE / "frames.json").read_text())
-    pp = json.loads((FIXTURE / "pp.json").read_text())
-    expected = dict(histories=histories(lanes, spends), session=RUST_SESSION)
-    public = public_endpoints(lanes)
-    proof = (FIXTURE / "joint.bin").read_bytes()
-    if not proof.startswith(b"PGL\x0f\x01"):
-        raise ValueError("expected a single kind-15 proof")
-    golden = FIXTURE / "histories.json"
-    if args.emit:
-        with tempfile.TemporaryDirectory() as tmp:
-            data = Path(tmp) / "captures.json"
-            result = Path(tmp) / "histories.json"
-            data.write_text(json.dumps(dict(start=start, spends=spends, lanes=lanes, pp=pp, public=public)))
-            subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "--run",
-                            "scripts/change_histories.lean", data, FIXTURE / "joint.bin", result], cwd=ROOT / "formal", check=True)
-            if json.loads(result.read_text()) != expected:
-                raise ValueError("Lean disagrees with independent replay")
-            golden.write_bytes(result.read_bytes())
-    if json.loads(golden.read_text()) != expected:
-        raise ValueError("stale change histories")
-    print(f"Three change spends, four lanes and twelve histories match ({len(proof)} proof bytes)")
+    check(emit=parser.parse_args().emit)
 
 
 if __name__ == "__main__":

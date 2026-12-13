@@ -13,8 +13,9 @@ use crate::lifecycle::{LaneIvc, LaneIvcKey};
 
 impl ProverKey {
     /// Check whether the planned lane keys and step counts can share a compression row.
-    /// Supply the same runs in the same order to [`compress_lane_ivc`]. Incompatible
-    /// protocols or step counts give `Statement`; insufficient capacity gives `Layout`.
+    /// Supply a nonempty batch in the same order as [`compress_lane_ivc`]. Incompatible
+    /// protocols or step counts give `Statement`. An empty batch or insufficient capacity
+    /// gives `Layout`.
     pub fn check_lane_layout(&self, runs: &[(&LaneIvcKey, u32)]) -> Result<(), CompressError> {
         self.lane_layout(runs).map(drop)
     }

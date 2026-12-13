@@ -1659,10 +1659,13 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..1856d83
+index 0000000..e67b63d
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,864 @@
+@@ -0,0 +1,867 @@
++#[path = "live_create/change.rs"]
++mod change;
++
 +use super::*;
 +
 +use std::collections::BTreeMap;
@@ -2527,6 +2530,338 @@ index 0000000..1856d83
 +    }
 +    Ok(())
 +}
+diff --git a/starstream-ledger/tests/proving/live_create/change.rs b/starstream-ledger/tests/proving/live_create/change.rs
+new file mode 100644
+index 0000000..736edd4
+--- /dev/null
++++ b/starstream-ledger/tests/proving/live_create/change.rs
+@@ -0,0 +1,326 @@
++use super::*;
++use starstream_proving_runtime::{
++    ChainTransaction, MethodHash, StarstreamValue, change_histories, coordination_script_identity,
++    flat_value_root, prove_change_chain, verify_change_chain,
++};
++use wasm_encoder::Encode;
++use wasmparser::ValType::{I32, I64};
++
++const SOURCE: &str = r#"
++    abi Balance {
++        fn debit();
++    }
++    utxo Coin {
++        storage {
++            let mut amount: u64;
++        }
++        main fn new(pub value: u64) {
++            amount = value;
++            yield(Balance);
++        }
++        impl Balance {
++            fn debit() {
++                amount = amount - 10;
++            }
++        }
++    }
++    script fn create() {
++        let start = Coin::new(100);
++    }
++    script fn spend(coin: Coin) {
++        coin.debit();
++        let payment = Coin::new(10);
++    }
++"#;
++
++type Capture = (Store<Ctx>, TracedCall, Transaction);
++
++async fn captures() -> anyhow::Result<(Transaction, Vec<Capture>)> {
++    let fixture = CreateFixture::from_wasm(common::compile_contract(SOURCE)?).await?;
++    let (_, _, issuance) = fixture.capture().await?;
++    let digest = Sha256::digest(&fixture.wasm).into();
++    let script = coordination_script_identity(&fixture.contract.instrumented, &digest, "spend")?;
++    ensure!(
++        issuance.outputs[0].contract.as_ref() == encode_digest(&digest),
++        "wrong issuance contract"
++    );
++    let (a, b, c, d) = common::method_hash("debit");
++    let methods = [MethodHash::from_u64_words([a, b, c, d])];
++    let spend = fixture.contract.get_coordination_script("spend")?;
++    let mut chain: Vec<Capture> = Vec::new();
++    for _ in 0..3 {
++        let previous = chain.last().map_or(&issuance, |(_, _, tx)| tx);
++        let client = ProofFixture {
++            wasm: &fixture.wasm,
++            previous: Some(previous),
++        };
++        let input = TransactionInput::new(previous.digest()?, 0);
++        let mut store = Store::new(&fixture.engine, Ctx::default());
++        let (tx, call) = call_coordination_script(
++            &mut store,
++            &client,
++            &fixture.wizer,
++            &fixture.contract,
++            &fixture.wasm,
++            &spend,
++            &mut HashMap::new(),
++            vec![CoordinationScriptArg::Utxo(input)],
++            &mut [],
++            &mut Vec::new(),
++            None,
++        )
++        .await?;
++        let call = call?;
++        let execution = &call.execution.transaction;
++        ensure!(
++            call.execution.traces.len() == 3
++                && execution.coordinators.iter().map(|p| p.0).eq([0])
++                && execution.utxos.iter().map(|p| p.0).eq([1, 2]),
++            "unexpected coroutine order"
++        );
++        let statement = &execution.statement;
++        ensure!(
++            statement.entry.script == script
++                && statement.entry.arguments == StarstreamValue([1, 0, 0, 0]),
++            "unexpected spend entry"
++        );
++        let [input] = statement.inputs.as_slice() else {
++            anyhow::bail!("expected one input")
++        };
++        ensure!(
++            input.storage == storage(&previous.outputs[0], 100)?.1 && input.methods == methods,
++            "input statement mismatch"
++        );
++        ensure!(
++            statement.outputs.len() == 2 && tx.outputs.len() == 2,
++            "output count mismatch"
++        );
++        for (i, (claim, coin)) in statement.outputs.iter().zip(&tx.outputs).enumerate() {
++            ensure!(
++                claim.utxo as usize == i
++                    && claim.storage == storage(coin, [100, 10][i])?.1
++                    && claim.methods == methods,
++                "output statement mismatch"
++            );
++        }
++        chain.push((store, call, tx));
++    }
++    validate_chain(&issuance, chain.iter().map(|(_, _, tx)| tx))?;
++    Ok((issuance, chain))
++}
++
++fn storage(coin: &TransactionOutput, initial: u64) -> anyhow::Result<(u64, StarstreamValue)> {
++    let mut reader = wasmparser::BinaryReader::new(&coin.storage, 0);
++    ensure!(reader.read_var_i32()? == 1, "expected yielded coin");
++    let amount = reader.read_var_i64()?;
++    let amount = u64::try_from(amount)?;
++    let fields = [1, amount, 1, initial, 2];
++    let mut canonical = Vec::new();
++    for word in fields {
++        i64::try_from(word)?.encode(&mut canonical);
++    }
++    ensure!(
++        coin.storage.as_ref() == canonical,
++        "noncanonical coin storage"
++    );
++    Ok((amount, flat_value_root(&[I32, I64, I32, I64, I32], &fields)))
++}
++
++fn validate_chain<'a>(
++    issuance: &Transaction,
++    spends: impl ExactSizeIterator<Item = &'a Transaction>,
++) -> anyhow::Result<()> {
++    let [start] = issuance.outputs.as_slice() else {
++        anyhow::bail!("expected one issued coin")
++    };
++    ensure!(
++        issuance.inputs.is_empty() && issuance.proof.is_empty() && issuance.events.is_empty(),
++        "unexpected issuance"
++    );
++    ensure!(
++        start.instance.as_ref() == "coin"
++            && start
++                .methods
++                .iter()
++                .copied()
++                .eq([common::method_hash("debit")]),
++        "wrong coin script"
++    );
++    let mut available = storage(start, 100)?.0;
++    ensure!(
++        available == 100 && spends.len() == 3,
++        "expected three spends from 100"
++    );
++    let mut prior = issuance.digest()?;
++    let mut seen = std::collections::BTreeSet::from([prior]);
++    for spend in spends {
++        ensure!(
++            spend.inputs == [TransactionInput::new(prior, 0)],
++            "wrong change outpoint"
++        );
++        ensure!(
++            spend.proof.is_empty() && spend.events.is_empty(),
++            "unexpected spend payload"
++        );
++        let [change, payment] = spend.outputs.as_slice() else {
++            anyhow::bail!("expected change and payment")
++        };
++        for coin in &spend.outputs {
++            ensure!(
++                coin.contract == start.contract
++                    && coin.instance == start.instance
++                    && coin.methods == start.methods,
++                "changed coin script"
++            );
++        }
++        let paid = storage(payment, 10)?.0;
++        let remaining = storage(change, 100)?.0;
++        ensure!(
++            paid == 10 && remaining + paid == available,
++            "unbalanced spend"
++        );
++        available = remaining;
++        prior = spend.digest()?;
++        ensure!(seen.insert(prior), "duplicate transaction");
++    }
++    Ok(())
++}
++
++#[tokio::test]
++async fn spends_change() -> anyhow::Result<()> {
++    let (issuance, chain) = captures().await?;
++    let mut first = None;
++    for (store, _, _) in &chain {
++        let mut roms = Vec::new();
++        for (_, captured) in store.data().traces.instances()? {
++            let artifacts = captured.artifacts();
++            let mut preload = neo_wasm::preload_from_program_artifacts(artifacts);
++            neo_wasm::memory_semantics::preload_host_event_tables(
++                &mut preload,
++                &artifacts.host_event_bindings,
++                artifacts,
++            );
++            let program = WasmSize::Small.application()?.program(&preload)?;
++            let (rom, _) = nightstream::nebula::live::program_images(&program);
++            roms.push(rom.to_vec());
++        }
++        assert_eq!(roms.len(), 3);
++        assert!(first.get_or_insert_with(|| roms.clone()) == &roms);
++    }
++    let spends = chain.into_iter().map(|(_, _, tx)| tx).collect::<Vec<_>>();
++    assert!(validate_chain(&issuance, spends.iter().rev()).is_err());
++    assert!(validate_chain(&issuance, spends[..2].iter()).is_err());
++    let mutations: &[fn(&mut Transaction)] = &[
++        |tx| tx.inputs[0].index = 1,
++        |tx| tx.inputs[0].transaction = "other".into(),
++        |tx| tx.outputs[0].storage[1] += 1,
++        |tx| tx.outputs[1].storage[1] -= 1,
++        |tx| tx.outputs[0].storage = Box::new([1, 0xc6, 0x80, 0, 1, 228, 0, 2]),
++        |tx| tx.outputs[1].methods.clear(),
++        |tx| tx.proof = Box::new([1]),
++    ];
++    for mutate in mutations {
++        let mut changed = spends.clone();
++        mutate(&mut changed[2]);
++        assert!(validate_chain(&issuance, changed.iter()).is_err());
++    }
++    Ok(())
++}
++
++struct Golden {
++    wires: Vec<Vec<u8>>,
++    lanes: [ChainTransaction; 3],
++}
++
++impl Golden {
++    async fn replay() -> anyhow::Result<Self> {
++        let (issuance, chain) = captures().await?;
++        let mut adapter = PglTransactionProver::for_change_chain(live_packages()?)?;
++        let mut wires = vec![minicbor::to_vec(&issuance)?];
++        let mut lanes = Vec::new();
++        for (store, call, tx) in chain {
++            wires.push(minicbor::to_vec(&tx)?);
++            let captured =
++                adapter.capture_change(&store.data().traces, &call.execution, tx.digest()?)?;
++            lanes.push(captured);
++        }
++        Ok(Self {
++            wires,
++            lanes: lanes
++                .try_into()
++                .map_err(|_| anyhow::anyhow!("wrong spend count"))?,
++        })
++    }
++
++    fn artifacts(&self) -> anyhow::Result<Vec<(String, Vec<u8>)>> {
++        let mut files = self
++            .wires
++            .iter()
++            .enumerate()
++            .map(|(i, bytes)| (format!("tx{i}.bin"), bytes.clone()))
++            .collect::<Vec<_>>();
++        let histories = change_histories(&self.lanes)?;
++        ensure!(histories.len() == 4, "expected four lanes");
++        files.push((
++            "frames.json".into(),
++            format!("{histories:?}\n").into_bytes(),
++        ));
++        Ok(files)
++    }
++}
++
++#[tokio::test]
++#[ignore = "emit the DR-039 public fixture into a new directory"]
++async fn emit_change_golden() -> anyhow::Result<()> {
++    let directory = package("PGL_CHANGE_OUT")?;
++    ensure!(!directory.exists(), "choose a new output directory");
++    let golden = Golden::replay().await?;
++    let files = golden.artifacts()?;
++    let package = live_packages()?.fprime;
++    let proof = prove_change_chain(&package, &golden.lanes)?;
++    let pp = verify_change_chain(&package, &golden.lanes, &proof)?;
++    std::fs::create_dir(&directory)?;
++    std::fs::write(directory.join("pp.json"), format!("{pp:?}\n"))?;
++    for (name, bytes) in files {
++        std::fs::write(directory.join(name), bytes)?;
++    }
++    std::fs::write(directory.join("joint.bin"), &proof)?;
++    eprintln!(
++        "change spends=3 lanes=4 steps=3 kind=15 joint_bytes={}",
++        proof.len()
++    );
++    Ok(())
++}
++
++#[tokio::test]
++#[ignore = "replay the DR-039 ledger fixture and verify its one compressed proof"]
++async fn verify_change_golden() -> anyhow::Result<()> {
++    let directory = package("PGL_CHANGE_VECTOR")?;
++    let mut golden = Golden::replay().await?;
++    for (name, expected) in golden.artifacts()? {
++        ensure!(
++            std::fs::read(directory.join(&name))? == expected,
++            "different {name}"
++        );
++    }
++    let package = live_packages()?.fprime;
++    let mut proof = std::fs::read(directory.join("joint.bin"))?;
++    let pp = verify_change_chain(&package, &golden.lanes, &proof)?;
++    ensure!(
++        std::fs::read_to_string(directory.join("pp.json"))? == format!("{pp:?}\n"),
++        "different registered parameters"
++    );
++    ensure!(proof.starts_with(b"PGL\x0f\x01"), "expected kind 15");
++    golden.lanes[1].digest[0] ^= 1;
++    ensure!(
++        verify_change_chain(&package, &golden.lanes, &proof).is_err(),
++        "accepted different second transaction"
++    );
++    golden.lanes[1].digest[0] ^= 1;
++    proof[3] = 17;
++    ensure!(
++        verify_change_chain(&package, &golden.lanes, &proof).is_err(),
++        "accepted kind 17"
++    );
++    Ok(())
++}
 diff --git a/starstream-proving-runtime/Cargo.toml b/starstream-proving-runtime/Cargo.toml
 index e3c6435..1a5046a 100644
 --- a/starstream-proving-runtime/Cargo.toml
@@ -2548,15 +2883,18 @@ index e3c6435..1a5046a 100644
  starstream-interleaving-spec = { path = "../starstream-interleaving-spec" }
  starstream-runtime = { workspace = true }
 diff --git a/starstream-proving-runtime/src/lib.rs b/starstream-proving-runtime/src/lib.rs
-index 72b7e04..3cd7178 100644
+index 72b7e04..fdd5773 100644
 --- a/starstream-proving-runtime/src/lib.rs
 +++ b/starstream-proving-runtime/src/lib.rs
-@@ -17,6 +17,10 @@ pub use execution::{
+@@ -17,6 +17,13 @@ pub use execution::{
  pub use neo_wasm::nebula::WasmSize;
  pub use neo_wasm::{WasmTraceSink, WasmtimeTraceRegistry};
  pub use nightstream::Engine;
 +#[cfg(feature = "pgl-proving")]
-+pub use pgl_starstream::live::VerifyTimings as PglVerifyTimings;
++pub use pgl_starstream::live::{
++    ChainTransaction, VerifyTimings as PglVerifyTimings, change_histories, prove_change_chain,
++    verify_change_chain,
++};
 +#[cfg(feature = "pgl-proving")]
 +pub use prove::{EncodedPglProof, PglPackages, PglProof, PglTransactionProver, WasmProfile};
  pub use prove::{
@@ -2716,10 +3054,10 @@ index 41f2b8d..c1a99d5 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..3fbeeeb
+index 0000000..4cd7079
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,944 @@
+@@ -0,0 +1,1038 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -2820,6 +3158,18 @@ index 0000000..3fbeeeb
 +    interleaving: LiveInterleaving,
 +    prover: Option<ProverCache>,
 +    verifier: Option<(CircuitImages, CreateVerifier)>,
++}
++
++type CapturedRun = (nebula::Program, Vec<capture::Step>, capture::Statement);
++
++struct CapturedTransaction {
++    wasm: Vec<(WasmHeader, WasmImage, CapturedRun)>,
++    interleaving: CapturedRun,
++    images: CircuitImages,
++    automatic: Option<Shape>,
++    sizing: Duration,
++    methods: Vec<MethodHash>,
++    roots: TraceCommitments,
 +}
 +
 +struct ProverCache {
@@ -3001,6 +3351,21 @@ index 0000000..3fbeeeb
 +        packages: PglPackages,
 +        commitment_key_budget: usize,
 +    ) -> wasmtime::Result<Self> {
++        Self::configured(packages, commitment_key_budget, BATCH_SIZE)
++    }
++
++    /// DR-039 uses a single interleaving step for the full change spend.
++    pub fn for_change_chain(packages: PglPackages) -> wasmtime::Result<Self> {
++        let mut context = Self::configured(packages, 0, 32)?;
++        context.set_wasm_profile(WasmProfile::Automatic);
++        Ok(context)
++    }
++
++    fn configured(
++        packages: PglPackages,
++        commitment_key_budget: usize,
++        batch_size: usize,
++    ) -> wasmtime::Result<Self> {
 +        Ok(Self {
 +            packages,
 +            commitment_key_budget,
@@ -3010,7 +3375,7 @@ index 0000000..3fbeeeb
 +            verifying_application: None,
 +            interleaving: LiveInterleaving::new(ProofConfig::for_limits(
 +                Limits::SMALL_DEFAULTS,
-+                BATCH_SIZE,
++                batch_size,
 +            )?)?,
 +            prover: None,
 +            verifier: None,
@@ -3066,15 +3431,11 @@ index 0000000..3fbeeeb
 +            .map_or(0, |cache| cache.prepared_key_bytes)
 +    }
 +
-+    /// Prove a public transaction. Trace preparation is data dependent, and the proof
-+    /// includes each run's terminal RAM image.
-+    pub fn prove(
++    fn capture_transaction(
 +        &mut self,
 +        registry: &neo_wasm::WasmtimeTraceRegistry,
 +        execution: &CapturedExecution,
-+        standalone: bool,
-+    ) -> wasmtime::Result<PglProof> {
-+        let started = Instant::now();
++    ) -> wasmtime::Result<CapturedTransaction> {
 +        let transaction = &execution.transaction;
 +        let coroutines = coroutine_ids(execution)?;
 +        let instances = registry
@@ -3181,9 +3542,11 @@ index 0000000..3fbeeeb
 +            Ok((
 +                header,
 +                image,
-+                custom_program.unwrap_or(input.program),
-+                steps,
-+                capture.statement(),
++                (
++                    custom_program.unwrap_or(input.program),
++                    steps,
++                    capture.statement(),
++                ),
 +            ))
 +        };
 +        let methods = method_dictionary(&transaction.trace);
@@ -3215,6 +3578,75 @@ index 0000000..3fbeeeb
 +            wasm: wasm.iter().map(|(_, key, ..)| key.clone()).collect(),
 +            interleaving: capture::program_images(&program).0.to_vec(),
 +        };
++        Ok(CapturedTransaction {
++            wasm,
++            interleaving: (program, steps, statement),
++            images,
++            automatic,
++            sizing,
++            methods,
++            roots,
++        })
++    }
++
++    /// Build one trusted public transaction from the ledger replay. The caller must
++    /// authenticate the consumed output and supply the canonical ledger digest.
++    pub fn capture_change(
++        &mut self,
++        registry: &neo_wasm::WasmtimeTraceRegistry,
++        execution: &CapturedExecution,
++        digest: [u8; 32],
++    ) -> wasmtime::Result<pgl_starstream::live::ChainTransaction> {
++        let captured = self.capture_transaction(registry, execution)?;
++        let (templates, interleaving) = self.templates(&captured.images)?;
++        let complete =
++            |template: &Run, (program, steps, statement): CapturedRun| -> wasmtime::Result<Run> {
++                ensure!(
++                    steps.len() == 1,
++                    "expected one change lane step, got {}",
++                    steps.len()
++                );
++                let mut run = public_run(template, &program, steps, statement)?;
++                run.rows.clone_from(&template.rows);
++                run.declared_boolean.clone_from(&template.declared_boolean);
++                Ok(run)
++            };
++        let wasm = captured
++            .wasm
++            .into_iter()
++            .map(|(header, image, data)| {
++                Ok((
++                    Coroutine::from_packed(header.coroutine),
++                    complete(&templates[&image], data)?,
++                ))
++            })
++            .collect::<wasmtime::Result<_>>()?;
++        Ok(pgl_starstream::live::ChainTransaction {
++            digest,
++            statement: pgl_statement(&execution.transaction.statement),
++            wasm,
++            interleaving: complete(&interleaving, captured.interleaving)?,
++        })
++    }
++
++    /// Prove a public transaction. Trace preparation is data dependent, and the proof
++    /// includes each run's terminal RAM image.
++    pub fn prove(
++        &mut self,
++        registry: &neo_wasm::WasmtimeTraceRegistry,
++        execution: &CapturedExecution,
++        standalone: bool,
++    ) -> wasmtime::Result<PglProof> {
++        let started = Instant::now();
++        let CapturedTransaction {
++            wasm,
++            interleaving: (program, steps, statement),
++            images,
++            automatic,
++            sizing,
++            methods,
++            roots,
++        } = self.capture_transaction(registry, execution)?;
 +        let mut prepare = started.elapsed();
 +        let mut setup = None;
 +        let mut setup_wall = Duration::ZERO;
@@ -3248,7 +3680,7 @@ index 0000000..3fbeeeb
 +        let context = self.prover.as_ref().expect("initialized above");
 +        let (headers, wasm): (Vec<_>, Vec<_>) = wasm
 +            .into_iter()
-+            .map(|(header, image, program, steps, statement)| {
++            .map(|(header, image, (program, steps, statement))| {
 +                let id = Coroutine::from_packed(header.coroutine);
 +                let run = public_run(&context.wasm[&image], &program, steps, statement)?;
 +                Ok((header, (id, run)))

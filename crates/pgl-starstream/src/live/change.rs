@@ -269,11 +269,12 @@ pub fn prove_change_chain(
 /// Checks one kind-15 proof against three independently recaptured public transactions.
 /// Supply authenticated transaction IDs, statements, programs and traces. Rejects any
 /// inconsistent capture, invalid transaction boundary or failed compressed proof.
+/// Returns the registered parameter digests in lane order for transcript replay.
 pub fn verify_change_chain(
     fprime_dir: &Path,
     txs: &[ChainTransaction; 3],
     proof: &[u8],
-) -> Result<(), LiveError> {
+) -> Result<Vec<[u64; 4]>, LiveError> {
     check_joint_kind([STEPS].into_iter(), proof)?;
     let chain = Chain::check(txs)?;
     let verifier = CreateVerifier::load_with_transition(
@@ -303,7 +304,11 @@ pub fn verify_change_chain(
         .map(Registered::statement)
         .collect::<Vec<_>>();
     verify_lane_ivc_compressed(&verifier.pinned, &statements, proof)
-        .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))
+        .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))?;
+    Ok(registered
+        .iter()
+        .map(|lane| lane.key.lane_key().pp().words().map(Fq::get))
+        .collect())
 }
 
 #[cfg(test)]

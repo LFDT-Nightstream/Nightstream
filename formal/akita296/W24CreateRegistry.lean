@@ -18,8 +18,8 @@ attribute [local irreducible] Exec.Circuit.CompactLane.slotFC
 
 noncomputable section
 
-/-- Ledger programs determine all starting state and memory fields. The CompactV2
-key used for the right half of the public state is checked at registration. -/
+/-- The ledger supplies initial states. Each program determines the memory carry
+and geometry. Registration checks the CompactV2 key used for the public state. -/
 structure Programs (l : Ledger) where
   ready : Ready l
   seed : List UInt8

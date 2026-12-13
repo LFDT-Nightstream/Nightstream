@@ -31,11 +31,12 @@ theorem reading_bound (b : Bits slack m) (p : World) (N : ℕ)
 
 variable (N : ℕ) (budget : MixedBound (CheckpointPermutation.guard a seed (verified a seed A)) N)
   (room : N < Params.v1Modulus^5)
-include budget room
+include budget
 
-theorem reading_mean :
+theorem reading_cost (R : ℝ)
+    (limit : (𝔼 p : World, (CheckpointBlockChosen.selected a seed A p m).2) ≤ R) :
     (𝔼 p : World, if escape a seed A p then 0 else
-      𝔼 b, (((reading a seed A slack m b).trace p).length:ℝ)) ≤ replayCalls N 0 slack := by
+      𝔼 b, (((reading a seed A slack m b).trace p).length:ℝ)) ≤ 3*(N:ℝ)+1 + inflation slack * R * (2*N) := by
   have point (p : World) :
       (if escape a seed A p then 0 else 𝔼 b, (((reading a seed A slack m b).trace p).length:ℝ)) ≤
         3*(N:ℝ)+1 + inflation slack * (CheckpointBlockChosen.selected a seed A p m).2 * (2*N) := by
@@ -59,10 +60,16 @@ theorem reading_mean :
     rw [expect_add_distrib,Fintype.expect_const,← Finset.expect_mul]
     exact add_le_add le_rfl (mul_le_mul_of_nonneg_right draws (by positivity))
   apply le_trans (expect_le_expect fun p _ => point p)
-  simp only [expect_add_distrib,Fintype.expect_const,← Finset.expect_mul,← Finset.mul_expect,
-    replayCalls,replayDraws,Nat.cast_zero,zero_mul,add_zero]
+  simp only [expect_add_distrib,Fintype.expect_const,← Finset.expect_mul,← Finset.mul_expect]
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left (CheckpointBlockChosen.selected_retry a seed A N m budget room).2
+    (mul_le_mul_of_nonneg_left limit
       (zero_le_one.trans (unit_le_inflation _))) (by positivity))
+
+include room in
+theorem reading_mean :
+    (𝔼 p : World, if escape a seed A p then 0 else
+      𝔼 b, (((reading a seed A slack m b).trace p).length:ℝ)) ≤ replayCalls N 0 slack := by
+  simpa only [replayCalls,replayDraws,Nat.cast_zero,zero_mul,add_zero] using
+    reading_cost a seed A slack m N budget N (CheckpointBlockChosen.selected_retry a seed A N m budget room).2
 
 end ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Restoration

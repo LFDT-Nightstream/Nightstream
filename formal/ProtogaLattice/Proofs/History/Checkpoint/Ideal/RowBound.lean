@@ -85,14 +85,20 @@ noncomputable def total (N slack m n d L : ℕ) := charge N slack m n L + fee N 
 
 include room
 
-theorem success_bound :
-    (𝔼 p : World, indicator (result A (environment a seed p)).isSome) - total N slack m n d L ≤
+theorem success_with_cost (C : ℝ) (work : (𝔼 j, meanCalls a seed A slack m n j) ≤ C) :
+    (𝔼 p : World, indicator (result A (environment a seed p)).isSome) -
+      (loss N slack m n + C / ((L:ℝ)+1) + fee N m d * C) ≤
       𝔼 j : Sample slack m, 𝔼 t, indicator (((driver) j.2 t).run j.1).isSome := by
   have avg := expect_le_expect (s := univ) fun j _ => transfer a seed A slack m n N d j L budget
   rw [expect_add_distrib,← Finset.mul_expect] at avg
-  rw [total,← sub_sub,sub_le_iff_le_add]
-  exact (Rows.success_bound a seed A slack m n L N budget room).trans
+  rw [← sub_sub,sub_le_iff_le_add]
+  exact (Rows.success_with_cost a seed A slack m n L N budget room C work).trans
     (avg.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left
-      (expected a seed A slack m n N budget room) (fee_nonneg m N d))))
+      work (fee_nonneg m N d))))
+
+theorem success_bound :
+    (𝔼 p : World, indicator (result A (environment a seed p)).isSome) - total N slack m n d L ≤
+      𝔼 j : Sample slack m, 𝔼 t, indicator (((driver) j.2 t).run j.1).isSome :=
+  success_with_cost a seed A slack m n N d L budget room _ (expected a seed A slack m n N budget room)
 
 end ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Rows.Sampler

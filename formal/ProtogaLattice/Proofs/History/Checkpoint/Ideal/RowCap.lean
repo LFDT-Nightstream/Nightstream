@@ -77,17 +77,22 @@ variable (N : ℕ) (budget : MixedBound (CheckpointPermutation.guard a seed (ver
   (room : N < Params.v1Modulus^5)
 include budget room
 
-theorem success_bound :
-    (𝔼 p : World, indicator (result A (environment a seed p)).isSome) - charge N slack m n L ≤
+theorem success_with_cost (C : ℝ) (work : (𝔼 j, meanCalls a seed A slack m n j) ≤ C) :
+    (𝔼 p : World, indicator (result A (environment a seed p)).isSome) - (loss N slack m n + C / ((L:ℝ)+1)) ≤
       𝔼 j, success a seed A slack m n j L := by
   have bound := expect_le_expect (s := univ) fun j _ => accounting a seed A slack m n j L
   simp_rw [div_eq_mul_inv] at bound
   rw [expect_add_distrib,expect_add_distrib,← Finset.expect_mul,← div_eq_mul_inv] at bound
-  rw [sub_le_iff_le_add,charge,← add_assoc]
+  rw [sub_le_iff_le_add,← add_assoc]
   refine le_trans ?_ (add_le_add (add_le_add le_rfl (failure_bound a seed A slack m n N budget room))
-    (div_le_div_of_nonneg_right (expected a seed A slack m n N budget room) (by positivity)))
+    (div_le_div_of_nonneg_right work (by positivity)))
   refine le_trans (le_of_eq ?_) bound
   rw [← univ_product_univ,expect_product]
   simp only [Fintype.expect_const]
+
+theorem success_bound :
+    (𝔼 p : World, indicator (result A (environment a seed p)).isSome) - charge N slack m n L ≤
+      𝔼 j, success a seed A slack m n j L :=
+  success_with_cost a seed A slack m n L N budget room _ (expected a seed A slack m n N budget room)
 
 end ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Rows

@@ -802,8 +802,136 @@ The scripts in `paper/checks/` compute what Lean does not:
   and simulated forward queries against the same L, including failed requests and
   cache hits. This leaves the time to manage the cache, evaluate the producer and
   generate randomness unpriced. The fixed encoding reserves more than 2³¹⁶ bits
-  at the example parameters. A practical randomness budget, recursive composition
-  and transfer to deployed Poseidon2 remain open.
+  at the example parameters. The following construction reduces that reserve.
+- **On-demand randomness.** [PermutationRowBits](formal/ProtogaLattice/Claims/Security/Reductions/PermutationRowBits.lean)
+  draws one packet for a fresh private input when query and packet capacity remain.
+  Each reached ring retry draws one coin.
+  For every fixed permutation, `permutation_bits_law` preserves the report distribution
+  using one independent uniform word of (320 + slack) × 2m + 1024d × L bits. With
+  fewer bits, `permutation_bits_cutoff` accounts for exhaustion separately.
+  Under the same guarded bound N < q⁵, `permutation_bits_witnesses` retains the
+  previous charge and both collision terms. The example reserve still exceeds
+  2¹⁵⁸ bits. The timed implementation, recursive composition and transfer to
+  deployed Poseidon2 remain open.
+- **Honest reference control.** [PermutationHonest](formal/ProtogaLattice/Claims/Security/Reductions/PermutationHonest.lean)
+  fixes the first reference state from the salt and input. The producer computes
+  each new proof with the current oracle. `permutation_honest_first` gives
+  acceptance for every permutation. At the example limits above, with a uniform
+  permutation and independent uniform word, `permutation_honest_exact` recovers
+  both original witnesses with probability above 1 − 2⁻¹⁰⁰. A separate restoration
+  program changes gamma on success. The two procedures share the original
+  permutation and use independent tapes (`permutation_honest_joint`). This L3
+  control leaves both collision terms in place for arbitrary producers. It
+  supplies no timed, recursive or fixed-permutation guarantee. The initial running
+  witness is zero. `permutation_honest_depth` also covers a single selected fold
+  after up to 63 fixed prior folds. Only the selected step transcript uses the
+  sampled permutation. The accumulator digest stays fixed and the separate gamma
+  experiment has its own query budget.
+- **Bit exhaustion.** [PermutationBitTail](formal/ProtogaLattice/Claims/Security/Reductions/PermutationBitTail.lean)
+  uses a uniform permutation and an independent B-bit word. With the same
+  guarded N < q⁵, `permutation_tail_exhaustion` bounds the probability of
+  requesting more bits than available by `bitMean` divided by B + 1.
+  `permutation_tail_witnesses` measures the probabilities of a checked
+  Module-SIS solution and a digest collision at the original running
+  accumulator at this same bit limit.
+  For one fixed reference fold, `permutation_tail_selected_short` reduces
+  the sampler tape to 2¹⁴⁸ bits with N = 135,252. The independent gamma tape
+  and its query budget are separate. These are ideal-model resource bounds.
+  Generating randomness, cache operations and machine time remain unpriced.
+- **Private cache reuse.** [PermutationFresh](formal/ProtogaLattice/Claims/Security/Reductions/PermutationFresh.lean)
+  charges distinct new inputs per private attempt in `permutation_fresh_mean`.
+  Each attempt starts from the selected history. Hits still count toward
+  the query cutoff. The simpler `permutation_fresh_success` bound needs a
+  uniform limit on how many visits in one run can be selected across all
+  completions, along with the guarded query bound N < q⁵. For the fixed
+  honest producer this count is at most one (`permutation_fresh_unique`).
+  The 2¹⁴⁷-bit control `permutation_fresh_selected_short` covers a single
+  chosen reference fold and retains the independent gamma experiment.
+  The generic mean covers adaptive queries. A tighter visit count for
+  arbitrary adaptive producers and a timed implementation remain open.
+- **Final retries.** [PermutationSites](formal/ProtogaLattice/Claims/Security/Reductions/PermutationSites.lean)
+  proves `permutation_sites_final` for the fixed honest state under
+  the guarded bound N < q⁵. The expected ideal final retry charge is at
+  most one over all original permutations. A single run can cost more.
+  The generic `permutation_sites_success` requires a separate bound
+  on that mean and on the number of selectable initial visits.
+  For one reference fold `permutation_sites_single` allows a 2 GiB
+  sampler word and 2²⁶ queries with joint success above 90%. The
+  separate gamma restoration, setup and machine costs remain outside
+  these sampler limits. The controls use an ideal permutation.
+- **Sampler clock.** [PermutationClock](formal/ProtogaLattice/Claims/Security/Reductions/PermutationClock.lean)
+  proves `permutation_clock_cutoff` under the guarded mixed query bound
+  N for each fixed original permutation and finite sampler word. The
+  clock charges bit consumption, original oracle calls, attempts and
+  atomic cache operations. At 172,537,774,416 ticks the 2 GiB control
+  `permutation_clock_single` retains joint success above 90% for one
+  fixed reference fold i < 64 in the ideal model. Independent gamma
+  restoration, producer work, encoding, logs, report construction and
+  machine costs still need separate bounds.
+- **Deterministic gamma replay.** [PermutationShift](formal/ProtogaLattice/Claims/Security/Reductions/PermutationShift.lean)
+  uses a single gamma increment with no independent gamma draws.
+  `permutation_shift_success` assumes a fixed honest state accepted
+  under every permutation and a guarded mixed bound N < q⁵.
+  `permutation_shift_single` recovers the exact pair and a distinct
+  gamma with probability above 91.5% for one chosen reference fold
+  at 172,538,044,926 abstract ticks. The replay pays one tick per
+  forward call. Relabeling and other machine costs remain unpriced.
+  The shift is an extractor control in the ideal model. It gives no
+  general replay guarantee for selective producers.
+- **Randomized gamma clock.** [PermutationRandom](formal/ProtogaLattice/Claims/Security/Reductions/PermutationRandom.lean)
+  reserves disjoint gamma and sampler bits on a single uniform word.
+  For a fixed producer with guarded mixed bound 2²⁰,
+  `permutation_random_guarded` gives joint gamma and report probability
+  at least original acceptance minus 2⁻¹⁰⁰ under a uniform ideal
+  permutation at 2¹⁶¹ ticks and fewer than 2¹⁵⁹ bits. A report may
+  expose a collision. This bound does not imply witness-only recovery.
+  For one chosen honest reference fold, `permutation_random_small`
+  gives joint gamma and exact pair probability above 91% at 2 GiB of
+  total random bits. Decoding, relabeling and machine costs remain
+  outside the clock. No fixed-permutation transfer follows.
+- **Confirmed gamma replay.** [PermutationConfirm](formal/ProtogaLattice/Claims/Security/Reductions/PermutationConfirm.lean)
+  repeats verification under the original ideal permutation and its
+  deterministic edit. Both executions use the fixed v1 accumulator
+  digest as shown by [`digest_deployed`](formal/ProtogaLattice/Proofs/History/Checkpoint/Physical/Report.lean).
+  Under the guarded mixed bound, `permutation_confirm_opening`
+  ties a returned pair to both accepted submissions and proves equal
+  statements. `permutation_confirm_guarded` fixes the application,
+  seed and producer with bound 2²⁰. It deducts 2⁻¹⁰⁰ and the actual
+  probabilities of reported short kernels and digest collisions from
+  original acceptance. The digest event includes any edited statement
+  disagreement on a joint hit. The checker reserves at most 2N + 6
+  further calls and charges comparison and output bits. Bounding
+  collision probabilities, pricing machine work and transferring to
+  the fixed permutation remain open.
+- **Seeded confirmed reports.** [PermutationConfirmSeed](formal/ProtogaLattice/Claims/Security/Reductions/PermutationConfirmSeed.lean)
+  fixes the family before sampling the seed and producer tape.
+  `permutation_seeded_confirm_scores` binds both bit games to the
+  same original trial under the guarded query bound. The short and
+  long reductions assume an observed machine for the packed output
+  and separate bounds for each reporter at the composed budgets.
+  The seed, both complete words and forward log are supplied as input.
+  Query and log bounds exclude the work of generating that input,
+  preprocessing and retained advice. The honest single-fold control
+  does not discharge these assumptions or transfer to fixed Poseidon2.
+- **Consumed randomness.** [PermutationPrefix](formal/ProtogaLattice/Claims/Security/Reductions/PermutationPrefix.lean)
+  gives the reporter the tested gamma proposals, consumed sampler
+  bits, seed, producer tape and ordered log. Prefix lengths depend on
+  the execution. The same full uniform words determine their weights.
+  `permutation_prefix_recover` assumes a guarded family and sufficient
+  ticks. The two reductions require a packed-output machine and two
+  `PrefixBound` assumptions for this exact input. The three compiled
+  readers only separate supplied fields. Generating the observation,
+  computing the packed report and pricing retained advice remain open.
+- **Ordered replay.** [PermutationAnswers](formal/ProtogaLattice/Claims/Security/Reductions/PermutationAnswers.lean)
+  projects a generated observation to one answer per forward call.
+  Repeated calls retain separate copies of the same answer.
+  `permutation_answers_complete` assumes the guarded family and
+  sufficient confirmation ticks. It uses the order of calls to
+  recover the original result. Never use this reader to authenticate
+  a caller-supplied stream. The `answersUntrusted` control exhibits
+  inconsistent replies to a repeated query. The machine price covers
+  projection and the reductions charge handoff. Producing the log,
+  running the packed reporter and bounding the two games remain open.
 - **Witness-only replay.** [`deployed_witness_loss` and `seeded_witness_loss`](formal/ProtogaLattice/Claims/History/PhysicalReplay.lean)
   bound failure to return a valid witness history for the original claim. The first assumes
   acceptance at a fixed setup. The second counts joint acceptance and failure over a uniform

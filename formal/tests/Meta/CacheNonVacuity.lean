@@ -15,6 +15,18 @@ import ProtogaLattice.Claims.Security.Reductions.PermutationGamma
 import ProtogaLattice.Claims.Security.Reductions.PermutationForks
 import ProtogaLattice.Claims.Security.Reductions.PermutationRows
 import ProtogaLattice.Claims.Security.Reductions.PermutationRowSampler
+import ProtogaLattice.Claims.Security.Reductions.PermutationRowBits
+import ProtogaLattice.Claims.Security.Reductions.PermutationHonest
+import ProtogaLattice.Claims.Security.Reductions.PermutationBitTail
+import ProtogaLattice.Claims.Security.Reductions.PermutationFresh
+import ProtogaLattice.Claims.Security.Reductions.PermutationSites
+import ProtogaLattice.Claims.Security.Reductions.PermutationClock
+import ProtogaLattice.Claims.Security.Reductions.PermutationShift
+import ProtogaLattice.Claims.Security.Reductions.PermutationRandom
+import ProtogaLattice.Claims.Security.Reductions.PermutationConfirm
+import ProtogaLattice.Claims.Security.Reductions.PermutationConfirmSeed
+import ProtogaLattice.Claims.Security.Reductions.PermutationPrefix
+import ProtogaLattice.Claims.Security.Reductions.PermutationAnswers
 import ProtogaLattice.Proofs.IVC.Verifier.ClearFile.Accepted
 import ProtogaLattice.Proofs.History.Checkpoint.Ideal.LocalReference
 import ProtogaLattice.Claims.Security.Reductions.PermutationHistory
@@ -600,6 +612,460 @@ theorem samplerAbort :
     walkRows (fun b : Bool => if b then some (some true,1) else none)
       2 (false,true,()) 6 = none := by decide +kernel
 
+theorem bitsOneStep :
+    (𝔼 w : World, indicator (result rowProducer (environment app₀ seed₀ w)).isSome) -
+      Rows.Sampler.total (2^20) 16 (2^142) (2^142) 3 (2^147) ≤
+      𝔼 w : World, 𝔼 t, indicator
+        (Rows.Sampler.compact app₀ seed₀ rowProducer 16 (2^142) (2^142) (2^20) 3 (2^147)
+          w (Rows.Sampler.reserve 16 (2^142) 3 (2^147)) t).join.isSome :=
+  permutation_bits_success app₀ seed₀ rowProducer 16 (2^142) (2^142) (2^20) 3 (2^147)
+    (gammaGuarded profile bits salt x) (by decide +kernel)
+
+theorem bitsFrozen (m n L : ℕ) (p : World) (t : Word (Rows.Sampler.reserve 16 m 3 L)) :
+    Rows.Sampler.compact app₀ seed₀ rowProducer 16 m n (2^20) 3 L p
+      (Rows.Sampler.reserve 16 m 3 L) t = some none := by
+  obtain ⟨y,ok⟩ := permutation_bits_enough app₀ seed₀ rowProducer 16 m n (2^20) 3 L p t
+  obtain ⟨b,z,eq⟩ := Rows.Sampler.compact_support app₀ seed₀ rowProducer 16 m n (2^20) 3 L p _ t y ok
+  rw [ok,← eq,samplerFrozen profile bits salt x m n L (p,b) z]
+
+private def bitAttempt (L B : ℕ) (t : Word B) :=
+  let trial : Demand (Word 1) (Fin 3) (Option Bool) 1 :=
+    .ask 1 fun y => .ask 1 fun z =>
+      if y = z ∧ y = 2 then .read fun c => .pure (some (c 0)) else .pure none
+  let src := Source.stream (Demand.privateRows (w := 2) (Equiv.refl (Fin 3)) 1 trial [(0,0)] 1 L)
+  src.consume (Equiv.refl _) (Source.packetBits 2 1) B t
+
+theorem bitsExact : bitAttempt 2 3 ![false,true,true] = some (some (some true,0)) := by decide +kernel
+theorem bitsMissingCoin : bitAttempt 2 2 ![false,true] = none := by decide +kernel
+theorem bitsMiss : bitAttempt 2 2 ![true,false] = some (some (none,0)) := by decide +kernel
+theorem bitsBadPacket : bitAttempt 2 2 ![false,false] = some none := by decide +kernel
+theorem bitsAtLimit : bitAttempt 1 2 ![false,true] = some none := by decide +kernel
+theorem bitsNoRequest : bitAttempt 0 0 Fin.elim0 = some none := by decide +kernel
+
+open HistoryHonest (initialState referenceProducer)
+open Kind14Verifier (reference)
+open Rows.Sampler (compact reserve)
+attribute [local irreducible] compact reserve Finset.expect Restoration.program
+
+theorem honestGuard :
+    MixedBound (CheckpointPermutation.guard reference (List.ofFn salt)
+      (verified reference (List.ofFn salt) (referenceProducer salt x))) 135252 ∧
+      ∀ w : World, (result (referenceProducer salt x) (environment reference (List.ofFn salt) w)).isSome :=
+  ⟨permutation_honest_calls reference (List.ofFn salt) (initialState salt x),
+    permutation_honest_first salt x⟩
+
+theorem positiveChoice {X Y Z : Type} [Fintype X] [Nonempty X] [Fintype Y] [Nonempty Y]
+    [Fintype Z] [Nonempty Z] (f : X → Y → Z → Prop)
+    (h : 1 - (1:ℝ)/2^100 < 𝔼 i, 𝔼 j, 𝔼 k, indicator (f i j k)) : ∃ i j k, f i j k := by
+  by_contra! never
+  simp only [indicator,never,ite_false,Fintype.expect_const] at h
+  norm_num at h
+
+theorem honestSimultaneous :
+    ∃ w : World, ∃ b t,
+      compact reference (List.ofFn salt) (referenceProducer salt x) 16 (2^142) (2^142)
+        (2^20) 3 (2^147) w (reserve 16 (2^142) 3 (2^147)) b =
+          some (some (.inl (.inl ((initialState salt x).run.w,(initialState salt x).w)))) ∧
+        (((Restoration.program reference (List.ofFn salt) (referenceProducer salt x) (2^142)) t).run w).1.isSome :=
+  positiveChoice _ (permutation_honest_joint salt x)
+
+theorem noPrivateAttempt (P : CheckpointBlockChosen.Producer a seed)
+    (m N L : ℕ) (w : World) (b : Word (reserve 16 m 3 L)) :
+    compact a seed P 16 m 0 N 3 L w (reserve 16 m 3 L) b = some none := by
+  obtain ⟨y,ok⟩ := permutation_bits_enough a seed P 16 m 0 N 3 L w b
+  rw [ok]
+  cases y with
+  | none => rfl
+  | some e =>
+    obtain ⟨v,z,out⟩ := Rows.Sampler.compact_support a seed P 16 m 0 N 3 L w _ b _ ok
+    obtain ⟨k,hit,t,h⟩ := Rows.Sampler.lift_report a seed P 16 m 0 N 3 (w,v) L z e out
+    unfold Rows.within at h
+    split at h
+    · rw [Rows.run_eq a seed P 16 m 0 k (w,v) t hit] at h
+      obtain ⟨_,falseHit,_⟩ := Option.bind_eq_some_iff.mp h
+      simp only [seek,Retry.search] at falseHit
+      cases falseHit
+    · cases h
+
+theorem honestNoPrivateAttempt (w : World) (b : Word (reserve 16 (2^142) 3 (2^147))) :
+    compact reference (List.ofFn salt) (referenceProducer salt x) 16 (2^142) 0 (2^20) 3 (2^147)
+      w (reserve 16 (2^142) 3 (2^147)) b = some none :=
+  noPrivateAttempt reference (List.ofFn salt) (referenceProducer salt x) (2^142) (2^20) (2^147) w b
+
+open HistoryHonest (producer stateAfter)
+
+theorem honestLast :
+    (stateAfter salt x 63).run.index = 63 ∧
+    (1 - (1:ℝ)/2^100 < 𝔼 w : World, 𝔼 b,
+      indicator (compact reference (List.ofFn salt) (producer reference (List.ofFn salt) (stateAfter salt x 63))
+        16 (2^142) (2^142) (2^20) 3 (2^147) w (reserve 16 (2^142) 3 (2^147)) b =
+          some (some (.inl (.inl ((stateAfter salt x 63).run.w,(stateAfter salt x 63).w)))))) :=
+  ⟨(HistoryHonest.after_honest salt x 63 (by decide)).index, permutation_honest_depth salt x 63 (by decide)⟩
+
+private def variableLength : Source Bool Bool Bool :=
+  .coin fun choice => if choice then .packet fun bit => .finish bit else .finish false
+
+theorem tailTwoBits :
+    variableLength.mean 1 1 = 3/2 ∧
+    variableLength.law 1 1 (fun _ i => indicator (1 < i)) = 1/2 ∧
+    variableLength.law 1 1 (fun _ i => indicator (2 < i)) = 0 := by
+  have avg (f : Bool → ℝ) : (𝔼 c, f c) = (f true + f false) / 2 := by
+    rw [Fintype.expect_eq_sum_div_card,Fintype.sum_bool]
+    norm_num
+  simp only [variableLength,Source.mean,Source.law,avg]
+  norm_num [Source.law,avg,indicator]
+
+theorem tailSaturates :
+    1 < Rows.Sampler.bitLoss 135252 (2^142) 16 1 (2^45) :=
+  permutation_tail_obstruction (2^142) 16 1 (2^45) le_rfl le_rfl
+
+theorem tailOneStep :
+    (𝔼 w : World, 𝔼 t, indicator
+      (compact app₀ seed₀ rowProducer 16 (2^142) (2^142) (2^20) 3 (2^147) w (2^60) t = none)) < 1/100 :=
+  lt_of_le_of_lt (permutation_tail_exhaustion app₀ seed₀ rowProducer 16 (2^142) (2^142) (2^20) 3 (2^147)
+    (2^60) (gammaGuarded profile bits salt x) (by decide +kernel)) permutation_tail_profile.2.1
+
+theorem tailLast :
+    ∃ w : World, ∃ b t,
+      compact reference (List.ofFn salt) (producer reference (List.ofFn salt) (stateAfter salt x 63))
+        16 (2^142) (2^142) 135252 3 (2^147) w (2^148) b =
+          some (some (.inl (.inl ((stateAfter salt x 63).run.w,(stateAfter salt x 63).w)))) ∧
+        ((Restoration.program reference (List.ofFn salt)
+          (producer reference (List.ofFn salt) (stateAfter salt x 63)) (2^142) t).run w).1.isSome :=
+  positiveChoice _ (permutation_tail_selected_short salt x 63 (by decide))
+
+theorem tailReserveSavings :
+    1024 * 2^148 < reserve 16 (2^142) 3 (2^147) ∧
+    16 * 2^51 < reserve 16 (2^25) 3 (2^44) := by decide +kernel
+
+theorem freshRepeated :
+    Source.fresh ({0} : Finset (Fin 3)) [0,1,0,1] = 1 ∧
+    Source.fresh ({0,1} : Finset (Fin 3)) [0,1,0,1] = 0 ∧
+    Source.fresh (∅ : Finset (Fin 3)) [0,1,0,1] = 2 := by decide
+
+theorem freshTwoChoices (i : Bool) :
+    supported (fun _ : Bool => Finset.univ) (fun j => some j) i = Finset.univ ∧
+    supported (fun _ : Bool => Finset.univ) (fun _ => some true) i = {true} ∧
+    supported (fun _ : Bool => (Finset.univ : Finset Bool)) (fun _ => none) i = ∅ := by
+  refine ⟨?_,?_,?_⟩ <;> ext k <;> simp [supported_mem,eq_comm]
+
+set_option exponentiation.threshold 1024 in
+theorem freshOldCharge :
+    1/2^100 < Rows.Sampler.bitLoss 135252 (2^142) 16 3 (2^147) ∧
+    1/10 < Rows.Sampler.bitLoss 135252 (2^36) 16 3 (2^50) := by
+  norm_num [Rows.Sampler.bitLoss,Rows.Sampler.bitMean,Rows.Sampler.widthMean,Rows.Sampler.pricedMean,replayCalls,
+    replayDraws,inflation,CheckpointBlockChosen.capacityLoss,Params.v1Modulus_eq]
+
+theorem freshLast :
+    ∃ w : World, ∃ b t,
+      compact reference (List.ofFn salt) (producer reference (List.ofFn salt) (stateAfter salt x 63))
+        16 (2^142) (2^142) 135252 3 (2^147) w (2^147) b =
+          some (some (.inl (.inl ((stateAfter salt x 63).run.w,(stateAfter salt x 63).w)))) ∧
+        ((Restoration.program reference (List.ofFn salt)
+          (producer reference (List.ofFn salt) (stateAfter salt x 63)) (2^142) t).run w).1.isSome :=
+  positiveChoice _ (permutation_fresh_selected_short salt x 63 (by decide))
+
+theorem sitesNotPointwise :
+    (Retry.search id 2 (false,true,())).2 = 2 ∧
+    (Retry.search id 2 (true,false,())).2 = 1 ∧
+    Retry.calls (1/2) 2 = 3/2 := by
+  refine ⟨rfl,rfl,?_⟩
+  norm_num [Retry.calls]
+
+set_option exponentiation.threshold 1024 in
+theorem sitesCost :
+    Rows.siteQueries 1 135252 16 1 < 1623035 ∧
+    2^26 < Rows.cost 135252 16 ∧
+    Rows.Sampler.siteBits 1 135252 (2^25) 16 1 1 < 831000000 ∧
+    2^34 < Rows.Sampler.widthMean 1 135252 (2^25) 16 1 := by
+  norm_num [Rows.siteQueries,Rows.siteReads,Rows.cost,Rows.Sampler.siteBits,Rows.Sampler.widthMean,
+    Rows.Sampler.pricedMean,replayCalls,replayDraws,inflation,CheckpointBlockChosen.capacityLoss,
+    Params.v1Modulus_eq]
+
+theorem sitesLast :
+    ∃ w : World, ∃ b t,
+      compact reference (List.ofFn salt) (producer reference (List.ofFn salt) (stateAfter salt x 63))
+        16 (2^142) (2^142) 135252 3 (2^124) w (2^132) b =
+          some (some (.inl (.inl ((stateAfter salt x 63).run.w,(stateAfter salt x 63).w)))) ∧
+        ((Restoration.program reference (List.ofFn salt)
+          (producer reference (List.ofFn salt) (stateAfter salt x 63)) (2^142) t).run w).1.isSome :=
+  positiveChoice _ (permutation_sites_short salt x 63 (by decide))
+
+private def clockTrial (repeatInput : Bool) (L : ℕ) :=
+  let codec := Equiv.refl (Fin 3)
+  let fit : 3 ≤ 2^2 := by decide
+  let base := Cache.load codec fit [(0,0)]
+  let trial : Demand (Word 1) (Fin 3) Bool 1 :=
+    .ask 1 fun y => .ask (if repeatInput then 1 else 2) fun z =>
+      .read fun c => .pure (y == z && c 0)
+  Clock.debit base.2 fun _ =>
+    Clock.serve (Equiv.refl _) codec fit 1 Clock.stop trial base.1 2 L
+
+theorem clockExact :
+    clockTrial true 2 3 ![false,true,true] 35 = some (some (some (true,0))) ∧
+    clockTrial true 2 3 ![false,true,true] 34 = none := by decide +kernel
+
+theorem clockWordShort :
+    clockTrial true 2 2 ![false,true] 34 = some none ∧
+    clockTrial true 2 2 ![false,true] 33 = none := by decide +kernel
+
+theorem clockReject :
+    clockTrial true 2 2 ![false,false] 19 = some (some none) ∧
+    clockTrial true 2 2 ![false,false] 18 = none ∧
+    clockTrial true 2 2 ![true,true] 16 = some (some none) ∧
+    clockTrial true 2 2 ![true,true] 15 = none := by decide +kernel
+
+theorem clockOwned :
+    clockTrial false 2 5 ![false,true,false,true,true] 100 = some (some none) ∧
+    clockTrial false 2 5 ![false,true,true,false,true] 100 = some (some (some (false,0))) := by
+  decide +kernel
+
+theorem clockNoRequest :
+    clockTrial true 0 0 Fin.elim0 12 = some (some none) ∧
+    clockTrial true 0 0 Fin.elim0 11 = none := by decide +kernel
+
+theorem clockLast :
+    ∃ w : World, ∃ b t,
+      Rows.Sampler.timed reference (List.ofFn salt) (producer reference (List.ofFn salt) (stateAfter salt x 63))
+        16 (2^25) (2^25) 135252 1 (2^26) w (2^34) b 172537774416 =
+          some (some (some (.inl (.inl ((stateAfter salt x 63).run.w,(stateAfter salt x 63).w))))) ∧
+        ((Restoration.program reference (List.ofFn salt)
+          (producer reference (List.ofFn salt) (stateAfter salt x 63)) (2^25) t).run w).1.isSome := by
+  have pos := permutation_clock_single salt x 63 (by decide)
+  by_contra never
+  simp only [not_exists] at never
+  simp only [indicator,never,ite_false,Fintype.expect_const] at pos
+  norm_num at pos
+
+private def sharedClock (ticks : ℕ) :=
+  let calls : RoK.OracleComp Bool Bool Bool := .query true fun y => .query y .pure
+  Clock.beforeSampler (!·) (fun b left => if b then some left else none) calls ticks
+
+theorem shiftClock :
+    sharedClock 1 = none ∧ sharedClock 2 = some 0 ∧ sharedClock 7 = some 5 := by decide +kernel
+
+theorem shiftSelective :
+    let accepts := fun g : E => decide (g ≠ 1)
+    accepts 0 = true ∧
+    Restoration.distinctReturn 0 (Retry.search accepts 1 ((0:E)+1,())) = (none,1) ∧
+    Restoration.distinctReturn 0 (Retry.search accepts 1 ((2:E),())) = (some 2,1) := by
+  decide +kernel
+
+theorem shiftLast :
+    ∃ p : World, ∃ b g,
+      Rows.Sampler.jointRun reference (List.ofFn salt)
+        (producer reference (List.ofFn salt) (stateAfter salt x 63)) 16 (2^25) (2^25) 135252 1 (2^26) p (2^34) b
+        172538044926 =
+          some (some g,some (some (.inl (.inl ((stateAfter salt x 63).run.w,(stateAfter salt x 63).w))))) := by
+  have pos := permutation_shift_single salt x 63 (by decide)
+  by_contra never
+  simp only [not_exists] at never
+  have no (p : World) (b : Word (2^34)) := not_exists.mpr (never p b)
+  simp only [indicator,no,ite_false,Fintype.expect_const] at pos
+  norm_num at pos
+
+private def gammaWord (i : Fin (2^144)) := (Exec.IVC.InteractiveGame.bitIndex 144).symm i
+
+private def gammaScan (i j : Fin (2^144)) (ticks : ℕ) :=
+  let probe : E → RoK.OracleComp Block Block Bool :=
+    fun g => .query 0 fun _ => .pure (decide (g ≠ 0))
+  Restoration.clockScan 16 probe id 2 (gammaWord i,gammaWord j,())
+    (fun out left => some (out.1.isSome,out.2,left)) ticks
+
+theorem randomSecond :
+    gammaScan 0 1 290 = some (true,2,0) ∧ gammaScan 0 1 289 = none := by decide +kernel
+
+theorem randomStops :
+    gammaScan 1 0 145 = some (true,1,0) ∧ gammaScan 1 1 151 = some (true,1,6) ∧
+    gammaScan 1 0 144 = none ∧ gammaScan 1 0 143 = none := by decide +kernel
+
+theorem randomRejected :
+    gammaScan 0 0 290 = some (false,2,0) ∧ gammaScan 0 0 289 = none := by decide +kernel
+
+theorem randomWrap :
+    Restoration.drawGamma 16 (gammaWord ⟨Params.v1Modulus^2,by decide +kernel⟩) =
+      Restoration.drawGamma 16 (gammaWord 0) := by
+  simp [Restoration.drawGamma,gammaWord,Exec.IVC.InteractiveGame.modSample]
+
+theorem randomPairGate :
+    Rows.Sampler.pairedReport (some ((none : Option E),some (some true))) = none ∧
+    Rows.Sampler.pairedReport (some (some (0:E),some (some true))) = some true ∧
+    Rows.Sampler.pairedReport (some (some (0:E),some (none : Option Bool))) = none := by
+  decide +kernel
+
+theorem randomLast :
+    ∃ p : World, ∃ w g,
+      Rows.Sampler.randomRun reference (List.ofFn salt)
+        (producer reference (List.ofFn salt) (stateAfter salt x 63)) 16 (2^30) (2^30) 135252
+        1 (2^28) 16575889408 16 (2^22) p w 944203010474 =
+          some (some g,some (some (.inl (.inl ((stateAfter salt x 63).run.w,(stateAfter salt x 63).w))))) := by
+  have pos := permutation_random_small salt x 63 (by decide)
+  by_contra never
+  simp only [not_exists] at never
+  have no (p : World) (w : Word (Rows.Sampler.randomWidth 16575889408 16 (2^22))) :=
+    not_exists.mpr (never p w)
+  simp only [indicator,no,ite_false,Fintype.expect_const] at pos
+  norm_num at pos
+
+theorem confirmPreserves (r : Submission a seed) (e : ReturnProof a seed) :
+    Restoration.prioritize a seed r r e = e :=
+  Rows.Sampler.keep_report a seed r r e rfl
+
+theorem confirmChanged (r : Submission a seed) (pair : Delivery.Pair) :
+    ∃ z : Submission a seed, r.1.running ≠ z.1.running ∧
+      Restoration.prioritize a seed r z (.inl (.inl pair)) = .inr (r.1,z.1) := by
+  let acc : Acc := r.1.running
+  let other : Acc := {acc with μ0 := acc.μ0 + 1}
+  let z : Submission a seed := ({r.1 with running := other},r.2)
+  have ne : r.1.running ≠ z.1.running := by
+    intro same
+    have eq : acc.μ0 = acc.μ0 + 1 := congrArg (fun x : Acc => x.μ0) same
+    simp at eq
+  exact ⟨z,ne,Rows.Sampler.replace_report a seed r z _ ne⟩
+
+theorem confirmOutputCut (e : ReturnProof a seed) (g : E) :
+    let cost := 128 + (Restoration.evidenceBits e).length
+    Restoration.emit a seed g (some e) cost = some (g,e) ∧
+      Restoration.emit a seed g (some e) (cost-1) = none := by
+  intro cost
+  simp only [Restoration.emit,Restoration.pay,cost,le_refl,ite_true]
+  rw [ite_eq_right (by omega)]
+  exact ⟨trivial,rfl⟩
+
+theorem confirmReserve (p : World) (w : Word (Rows.Sampler.randomWidth 16575889408 16 (2^22))) :
+    Rows.Sampler.confirmedRun reference (List.ofFn salt)
+      (producer reference (List.ofFn salt) (stateAfter salt x 63)) 16 (2^30) (2^30) 135252
+      1 (2^28) 16575889408 16 (2^22) p w (Restoration.confirmLimit 135252 - 1) = none := by
+  rw [Rows.Sampler.confirmedRun,Restoration.pay,ite_eq_right (by decide +kernel)]
+
+theorem confirmLast :
+    ∃ p : World, ∃ w g,
+      Rows.Sampler.confirmedRun reference (List.ofFn salt)
+        (producer reference (List.ofFn salt) (stateAfter salt x 63)) 16 (2^30) (2^30) 135252
+        1 (2^28) 16575889408 16 (2^22) p w 948498501601 =
+          some (some (g,.inl (.inl ((stateAfter salt x 63).run.w,(stateAfter salt x 63).w)))) := by
+  have pos := permutation_confirm_small salt x 63 (by decide)
+  by_contra never
+  simp only [not_exists] at never
+  have no (p : World) (w : Word (Rows.Sampler.randomWidth 16575889408 16 (2^22))) :=
+    not_exists.mpr (never p w)
+  simp only [indicator,no,ite_false,Fintype.expect_const] at pos
+  norm_num at pos
+
+private def forwardTest {b : ℕ} (w : Word b) (L : ℕ) :=
+  let plan : Demand (Word 1) Bool Bool 1 := .read fun c => .ask (c 0) .pure
+  let k : Option (Bool × ℕ) → Source (Word 1) (Word 1) (Option (Bool × Bool)) := fun
+    | none => .finish none
+    | some (y,_) => .packet fun u => .finish (some (y,u 0))
+  Demand.forwardBits (Equiv.refl _) (Equiv.refl _) k plan L b w
+
+theorem forwardWord :
+    (forwardTest ![true,false] 1).trace (!·) = [(true,false)] ∧
+    (forwardTest ![true,false] 1).run (!·) = some (some (false,false)) ∧
+    (forwardTest ![false,true] 1).run (!·) = some (some (true,true)) := by decide +kernel
+
+theorem forwardShort :
+    (forwardTest (b := 0) Fin.elim0 1).trace (!·) = [] ∧
+    (forwardTest ![true] 1).trace (!·) = [(true,false)] ∧
+    (forwardTest ![true] 1).run (!·) = none ∧
+    (forwardTest ![true,false] 0).trace (!·) = [] ∧
+    (forwardTest ![true,false] 0).run (!·) = some none := by decide +kernel
+
+theorem forwardGap :
+    (forwardTest ![true,false] 1).run (!·) ≠ (forwardTest ![true,false] 1).run id ∧
+    ((forwardTest ![true,false] 1).trace (!·)).take 0 =
+      ((forwardTest ![true,false] 1).trace id).take 0 := by decide +kernel
+
+private def setupInput (z : Fin 32 → UInt8) (t : Word 1) : Fin 4 → Fin Params.v1Modulus :=
+  fun _ => if t 0 && z 0 == 0 then 1 else 0
+
+theorem setupLast :
+    let F := HistoryHonest.afterSetup setupInput 63
+    Delivery.ProducerBound F 978961 ∧ Delivery.average F Delivery.acceptedMass = 1 ∧
+      1 - 3/2000 < Delivery.Confirmed.openings F 16 (2^32) (2^32) (2^20) 2 (2^55)
+        (2^64-144*2^32) 16 (2^32) (2^68) := by
+  obtain ⟨budget,ok,short,_⟩ := permutation_seeded_confirm_reference setupInput 63 (by decide)
+  exact ⟨budget,ok,short⟩
+
+private def twoRequests : Source (Word 1) (Word 1) Bool :=
+  .coin fun c => if c 0 then .packet fun r => .finish (r 0) else .finish false
+
+theorem prefixIgnored :
+    twoRequests.consumed (Equiv.refl _) (Equiv.refl _) 3 ![false,true,true] = [false] ∧
+    twoRequests.consumed (Equiv.refl _) (Equiv.refl _) 3 ![true,true,false] = [true,true] ∧
+    twoRequests.consumed (Equiv.refl _) (Equiv.refl _) 3 ![true,true,true] = [true,true] ∧
+    twoRequests.consume (Equiv.refl _) (Equiv.refl _) 3 (Source.pad 3 [true,true]) = some true ∧
+    twoRequests.consume (Equiv.refl _) (Equiv.refl _) 3 (Source.pad 3 [true]) = some false := by
+  decide +kernel
+
+theorem prefixExhausted :
+    twoRequests.consumed (Equiv.refl _) (Equiv.refl _) 1 ![true] = [true] ∧
+    twoRequests.consume (Equiv.refl _) (Equiv.refl _) 1 (Source.pad 1 [true]) = none ∧
+    twoRequests.consume (Equiv.refl _) (Equiv.refl _) 2 (Source.pad 2 [true]) = some false := by
+  decide +kernel
+
+theorem prefixGamma :
+    Restoration.gammaBits 16 2 (gammaWord 1,gammaWord 0,()) 1 =
+      Restoration.gammaBits 16 2 (gammaWord 1,gammaWord 1,()) 1 ∧
+    Restoration.drawGamma 16 (Restoration.fillGamma 16 2
+      (Restoration.gammaBits 16 2 (gammaWord 0,gammaWord 1,()) 2)).2.1 ≠ 0 ∧
+    Restoration.drawGamma 16 (Restoration.fillGamma 16 2
+      (Restoration.gammaBits 16 2 (gammaWord 0,gammaWord 1,()) 1)).2.1 = 0 := by
+  decide +kernel
+
+theorem prefixLast :
+    let F := HistoryHonest.afterSetup setupInput 63
+    Delivery.average F Delivery.acceptedMass = 1 ∧
+    1 - 1/2^100 < Delivery.Confirmed.openings F 16 (2^142) (2^142) (2^20) 3
+      (2^147) (2^158+2^151) 16 (2^136) (2^161) ∧
+    Delivery.Confirmed.prefixMean F 16 (2^32) (2^32) (2^20) 2 (2^55) (2^64-144*2^32) 16 (2^32) < 1 + 2^55 ∧
+    Delivery.Confirmed.prefixMean F 16 (2^142) (2^142) (2^20) 3 (2^147) (2^158+2^151) 16 (2^136) < 1 + 2^55 := by
+  obtain ⟨budget,ok,_,hit⟩ := permutation_seeded_confirm_reference setupInput 63 (by decide)
+  exact ⟨ok,hit,by simpa only [Nat.cast_one] using permutation_prefix_short_mean _ budget,
+    by simpa only [Nat.cast_one] using permutation_prefix_long_mean _ budget⟩
+
+private def rankTwo (j : Fin 4) := List.ofFn ((Exec.IVC.InteractiveGame.bitIndex 2).symm j)
+
+private def replayTwice (fuel : ℕ) (xs : List Bool) :=
+  let plan : RoK.OracleComp (Fin 3) (Fin 3) (Fin 3 × Fin 3) :=
+    .query 1 fun x => .query 1 fun y => .pure (x,y)
+  Delivery.Answers.play 2 (Equiv.refl (Fin 3)) fuel plan xs
+
+theorem answersCut :
+    let xs := rankTwo 2 ++ rankTwo 2
+    replayTwice 2 xs = some (2,2) ∧ replayTwice 1 xs = none ∧
+      replayTwice 2 (xs.take 3) = none ∧ replayTwice 2 (xs.take 2) = none ∧
+      replayTwice 3 (xs ++ [true]) = none ∧ replayTwice 2 (rankTwo 2 ++ rankTwo 3) = none := by
+  decide +kernel
+
+theorem answersUntrusted :
+    replayTwice 2 (rankTwo 0 ++ rankTwo 2) = some (0,2) ∧
+      ¬∃ p : Equiv.Perm (Fin 3), (p 1,p 1) = ((0,2) : Fin 3 × Fin 3) := by
+  refine ⟨by decide +kernel,?_⟩
+  rintro ⟨p,h⟩
+  have e := Prod.mk.inj h
+  exact (by decide : (0 : Fin 3) ≠ 2) (e.1.symm.trans e.2)
+
+theorem answersLast :
+    let F := HistoryHonest.afterSetup setupInput 63
+    Delivery.average F Delivery.acceptedMass = 1 ∧
+    1 - 3/2000 < Delivery.Confirmed.answerOpenings F 16 (2^32) (2^32) (2^20) 2
+      (2^55) (2^64-144*2^32) 16 (2^32) ∧
+    1 - 1/2^100 < Delivery.Confirmed.answerOpenings F 16 (2^142) (2^142) (2^20) 3
+      (2^147) (2^158+2^151) 16 (2^136) := by
+  obtain ⟨_,ok,both⟩ := permutation_answers_reference setupInput 63 (by decide)
+  exact ⟨ok,both⟩
+
+theorem answersPrice :
+    let F := HistoryHonest.afterSetup setupInput 63
+    Nonempty (Delivery.ObservedMachine ⟨6953,(1+2^55)+(1+2^54)+2⟩
+      (Delivery.Confirmed.prefixInput F 16 (2^32) (2^32) (2^20) 2 (2^55) (2^64-144*2^32) 16 (2^32))
+      (Delivery.Confirmed.answerInput F 16 (2^32) (2^32) (2^20) 2 (2^55) (2^64-144*2^32) 16 (2^32))) := by
+  obtain ⟨g,_⟩ := permutation_answers_reference setupInput 63 (by decide)
+  exact permutation_answers_machine _ _ _ _ _ _ _ _ _ _ (U := 1+2^55) (V := 1+2^54)
+    (by simpa only [Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat] using (permutation_prefix_short_mean _ g).le)
+    (by simpa only [Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat] using (permutation_answers_short_mean _ g).le)
+
 end ProtogaLattice.Tests.CacheNonVacuity
 
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.cacheReusesFreshAnswer
@@ -682,3 +1148,61 @@ end ProtogaLattice.Tests.CacheNonVacuity
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerExact
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerShort
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerAbort
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.bitsOneStep
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.bitsFrozen
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.bitsExact
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.bitsMissingCoin
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.bitsMiss
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.bitsBadPacket
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.bitsAtLimit
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.bitsNoRequest
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestGuard
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.positiveChoice
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestSimultaneous
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.noPrivateAttempt
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestNoPrivateAttempt
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.tailTwoBits
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.tailSaturates
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.tailOneStep
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.tailLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.tailReserveSavings
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.freshRepeated
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.freshTwoChoices
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.freshOldCharge
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.freshLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.sitesNotPointwise
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.sitesCost
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.sitesLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.clockExact
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.clockWordShort
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.clockReject
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.clockOwned
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.clockNoRequest
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.clockLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.shiftClock
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.shiftSelective
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.shiftLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.randomSecond
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.randomStops
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.randomRejected
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.randomWrap
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.randomLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.randomPairGate
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.confirmPreserves
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.confirmChanged
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.confirmOutputCut
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.confirmReserve
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.confirmLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.forwardWord
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.forwardShort
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.forwardGap
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.setupLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.prefixIgnored
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.prefixExhausted
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.prefixGamma
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.prefixLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.answersCut
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.answersUntrusted
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.answersLast
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.answersPrice

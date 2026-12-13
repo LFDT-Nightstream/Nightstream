@@ -918,8 +918,552 @@ are rejected. A failed packet stops the entire search.
 
 The [tests](../../tests/Meta/CacheNonVacuity.lean) instantiate the success bound,
 check the frozen producer (`permutation_sampler_frozen`) and exercise cache hits,
-packet failure and exact exhaustion. A positive responsive instance, on-demand
-randomness, local runtime, collision reductions and deployment transfer remain open.
+packet failure and exact exhaustion. The next experiment draws coins and
+packets only when needed.
+
+### Replay on one consecutive bit stream
+
+[PermutationRowBits](Security/Reductions/PermutationRowBits.lean) gives L2 bounds.
+Fix the application, seed and producer. The public scan and replay query the original
+permutation first. Private attempts share the remaining query allowance L across
+their separate caches. A cache hit costs one query and zero bits. A fresh private
+input costs 1,024d bits when query and packet capacity remain, even if the first
+proposal works.
+A ring retry costs 320 + slack bits. No private ring retry starts before a match.
+A failed packet ends the search.
+
+* `permutation_bits_fit` and `permutation_bits_enough` give a sufficient word
+  length of 2m × (320 + slack) + L × 1,024d, for every permutation and word.
+  The public replay uses at most m ring coins. Every private miss preserves all m
+  private coins (`miss_keeps_coins`). Only the first match can spend them.
+* For a fixed permutation and an independent uniform word of B bits,
+  `permutation_bits_cutoff` gives the exact report law with the bit limit.
+  Outer `none` means a request would exceed B. The value `some none` means the
+  computation completed without evidence, including query or packet exhaustion.
+  `permutation_bits_original` binds any returned evidence to the original
+  acceptance even for smaller B.
+* At the sufficient length, `permutation_bits_law` preserves every report score
+  for each fixed permutation. For a uniform permutation and a guarded mixed bound
+  N < q⁵, `permutation_bits_success` and `permutation_bits_witnesses` retain the
+  finite sampler's charge and separate collision probabilities.
+* At slack 16, m = 2¹⁴², d = 3 and L = 2¹⁴⁷, `permutation_bits_width` puts the
+  reserve between 2¹⁵⁸ and 2¹⁵⁹ bits. With n = 2¹⁴² and N = 2²⁰, the earlier
+  encoding reserves over 2¹⁵⁷ times as many bits.
+
+The [tests](../../tests/Meta/CacheNonVacuity.lean) instantiate the example bound
+and show the frozen producer always completes without evidence at this reserve.
+A small three-element example exercises a cache hit followed by a coin request,
+a nonmatching scan, bit exhaustion, packet failure and the query cutoff. The following
+control exercises an oracle-dependent producer. Execution time, adversarial
+collision reductions and deployment transfer remain open.
+
+### One honest fold with an oracle-dependent proof
+
+[PermutationHonest](Security/Reductions/PermutationHonest.lean) reaches L3 for
+a positive control. Fix any 32-byte salt and four field elements. The reference
+application takes its first honest step before sampling a uniform permutation.
+The producer holds this state fixed, queries for each new challenge and recomputes
+the fold proof and folded witness on every replay. The initial running witness
+is zero at fold index 0 (`LaneIVC.proveStep`, `laneInitState`). The step transcript
+uses the sampled permutation. `LaneReplyFork.withOracle` retains the existing
+accumulator digest. `checkedUnder` runs `laneFsVerify` on the encoded proof and
+checks the running relation.
+
+* `permutation_honest_calls` bounds a guarded verified run by 135,252 forward
+  calls. `permutation_honest_accept` requires an honest lane state at index
+  1 through 64. `permutation_honest_first` discharges acceptance for every
+  permutation on the reference state.
+* `permutation_honest_report` identifies any completed report for this producer
+  as the original running and fresh witnesses. This holds for arbitrary bit
+  limits. `permutation_bits_original` binds the report to original acceptance.
+  Interpolation uses invertibility of the difference of distinct final ring
+  challenges. Changing the earlier gamma is a separate experiment.
+* Use an independent uniform word of the sufficient length, slack 16 and three
+  proposals. `permutation_honest_exact` gives probability above 1 − 2⁻¹⁰⁰ at
+  N = 2²⁰, m = n = 2¹⁴² and L = 2¹⁴⁷. `permutation_honest_smaller` gives
+  probability above 90% at N = 135,252, m = n = 2²³ and L = 2⁴¹. Even the
+  smaller word reserves more than 2⁵² bits.
+* `permutation_honest_depth` gives the same large-profile exact recovery bound
+  for any one index i < 64 fixed before sampling. `stateAfter` constructs i prior
+  folds with the reference lane and its own hash. `after_honest` proves the
+  needed invariant by induction. Prior folds do not use the new permutation.
+* `permutation_honest_joint` also samples an independent gamma tape with 2¹⁴²
+  trials. On the same original permutation, the large sampler returns the pair
+  and the separate restoration program returns a value with joint probability
+  above 1 − 2⁻¹⁰⁰. `permutation_honest_changed` gives two accepted runs with the
+  same predecessor statement, alpha and low beta, and distinct gamma. The
+  sampler may use a different private continuation. The restoration program
+  has a separate allowance of N + 6 + nN calls (`Restoration.worst_queries`)
+  beyond the sampler's L.
+
+[CacheNonVacuity](../../tests/Meta/CacheNonVacuity.lean) exhibits simultaneous
+success at index 0 and checks exact recovery at index 63. With zero private attempts the same producer accepts and the sampler
+always returns no evidence. These results cover one fold with fixed input
+witnesses. They leave adversarial extraction across a history open.
+
+### How often a shorter replay tape runs out
+
+[PermutationBitTail](Security/Reductions/PermutationBitTail.lean) gives L2
+bounds for any fixed application, seed and producer with guarded query bound
+N < q⁵. Choose the public permutation uniformly, then an independent uniform
+B-bit word. The sampler still stops at the shared forward-query limit L.
+Exhaustion means the next coin or packet does not fit. It produces outer
+`none`. A packet with no usable image consumes its bits and ends the search
+without evidence.
+
+* `permutation_tail_mean` bounds the expected number of requested bits before
+  imposing B. The bound `bitMean` charges both endpoints for ring draws,
+  every reached private scan for packets and only the first matching private
+  row for a final replay. Charging a packet even for a private cache hit gives
+  an upper bound. Public forward calls consume no packets. The bound is uniform
+  in n and L.
+* `permutation_tail_exhaustion` divides that mean bound by B + 1. For each
+  fixed permutation, `permutation_tail_change` bounds the loss of any event
+  requiring a report by the exhaustion probability on that permutation.
+  `permutation_tail_success` subtracts the mean-based charge and the previous
+  sampler losses from original acceptance. `permutation_tail_witnesses` also
+  subtracts two probabilities measured on the B-bit experiment. They cover
+  a checked Module-SIS solution and a digest collision at the original
+  running accumulator.
+* At N = 2²⁰, m = n = 2¹⁴², slack 16, d = 3 and L = 2¹⁴⁷,
+  `permutation_tail_profile` gives an expected length below 2⁵⁴ bits and
+  exhaustion below 1% at B = 2⁶⁰. At B = 2¹⁵⁸ the report loss bound is below
+  2⁻¹⁰⁰. Adding the separate gamma charge puts the sum above 2⁻¹⁰⁰.
+  B = 2¹⁵⁸ + 2¹⁴⁵ puts that sum below the target
+  (`permutation_tail_joint_threshold`). These comparisons concern upper bounds.
+
+The L3 reference control fixes one index below 64 before sampling, as above.
+It uses the proved N = 135,252, slack 16 and d = 3. The separate restoration
+program uses an independent tape of n gamma draws and its own N + 6 + nN
+query allowance. The following probabilities concern exact recovery and
+successful restoration together on the same original permutation.
+
+| Claim | m = n | L | Sampler bits B | Joint probability |
+| --- | --- | --- | --- | --- |
+| `permutation_tail_selected_short` | 2¹⁴² | 2¹⁴⁷ | 2¹⁴⁸ | > 1 − 2⁻¹⁰⁰ |
+| `permutation_tail_selected_small` | 2²⁵ | 2⁴⁴ | 2⁵¹ | > 90% |
+
+With N = 135,252, the estimate exceeds one for every B up to 2⁴⁵ bits
+when d ≥ 1, regardless of m and slack (`permutation_tail_obstruction`).
+The bound charges all private queries as fresh. This limitation of the
+estimate leaves actual bit requirements and timed execution open.
+[CacheNonVacuity](../../tests/Meta/CacheNonVacuity.lean) checks that limit,
+the last fold and a two-bit example with unequal stopping times.
+
+### Distinct private inputs
+
+[PermutationFresh](Security/Reductions/PermutationFresh.lean) keeps the sampler
+and changes how we count its bits. Fix the application, seed and producer
+before sampling the uniform public permutation and independent sampler word.
+A visit records the first query at an input and the replies before it.
+A visit in a run counts toward J if some run can select that same input
+and saved history. Several such visits can occur even when the current
+run returns only one or none.
+
+- `permutation_fresh_mean` bounds the expected bits requested under L.
+  For each private trial `trialBits` charges a packet once per distinct
+  input outside the saved history and charges each reached ring draw.
+  The next attempt starts from the saved history again. Packet failure
+  can stop a run early. The averaging bound `work_mean` prices the
+  whole retry loop by averaging the sum of one trial cost per selectable
+  visit over the original sample. A single run can make many attempts.
+- `permutation_fresh_exhaustion` bounds the probability of outer `none`
+  by this mean bound divided by B + 1. Neither result needs a query
+  bound on the producer. Both concern the finite sampler with its own
+  cutoffs. The query cutoff still counts cache hits.
+- `permutation_fresh_cap` and `permutation_fresh_success` require the
+  guarded query bound N < q⁵ and at most J selectable visits in every
+  sample. The simpler bound `widthMean` charges up to JN scan packets
+  and retains the previous replay allowance. Setting J = N recovers
+  `bitMean`. The success event includes witnesses and collision reports.
+
+For `HistoryHonest.producer` at a fixed state, the initial statement is
+independent of the permutation. The saved replies determine its first
+exposure even on a completion that fails verification. This gives J = 1
+(`permutation_fresh_unique`). The following joint controls use the same
+single chosen reference index, separate gamma experiment, slack, d and N as
+above. They concern the pair at that index and a successful distinct gamma
+return on the same original permutation. The two continuations can differ.
+
+| Claim | m = n | L | Sampler bits B | Joint probability |
+| --- | --- | --- | --- | --- |
+| `permutation_fresh_selected_short` | 2¹⁴² | 2¹⁴⁷ | 2¹⁴⁷ | > 1 − 2⁻¹⁰⁰ |
+| `permutation_fresh_selected_small` | 2³⁶ | 2⁵⁰ | 2⁵⁰ | > 90% |
+
+The second row allows more retries and queries than the earlier 90%
+control. The reduction in these numerical bounds comes from J = 1.
+The estimate for replay still includes repeated inputs. The smaller tape
+alone allows 128 TiB. Machine time and deployment security remain open.
+
+### Expected final retries
+
+[PermutationSites](Security/Reductions/PermutationSites.lean) also prices
+the final replay. Fix the application, seed and producer before drawing
+the uniform original permutation. Keep the same independent B-bit word,
+query cutoff L and retry limits m and n as in the preceding experiment.
+
+The general statements take two bounds. J limits the number of selectable
+initial visits in each sample. R bounds the mean of the second component
+of `CheckpointBlockChosen.selected` over original permutations. This
+counts ideal final attempts on clean, accepted originals, with zero
+charge on the others. The physical bit estimate also covers draws on
+originals with a capacity escape.
+
+- `permutation_sites_queries` requires the guarded query bound N and
+  both J and R. It bounds the mean calls in the ideal stopped row search
+  used to charge the cutoff and packet failures. Hits consume query budget.
+- `permutation_sites_bits` also requires N < q⁵. It bounds `freshMean`,
+  hence the expected bits requested with L enforced. The calculation
+  allows up to one packet per query on the private replay.
+- `permutation_sites_success` uses the same hypotheses. It subtracts
+  the ideal search loss, the allowances for query timeout and packet
+  rejection, and the bit exhaustion bound from original acceptance.
+  Successful reports include collision evidence.
+
+For a fixed state of `HistoryHonest.producer`, use J = 1 from
+`permutation_fresh_unique`. Under the guarded bound N < q⁵,
+`permutation_sites_final` proves R = 1 is an upper bound. The first 31
+byte queries determine the proof. Both remaining replies may change
+without changing the final input when the saved history is preserved.
+The proof averages over all compatible completions, including rejected
+ones. The bound need not hold conditional on acceptance or for a fixed
+permutation.
+
+For the same single reference index i < 64, N = 135,252 and slack 16,
+the following controls recover the exact pair and obtain a separate
+successful gamma restoration. The independent gamma tape and its
+N + 6 + nN query allowance are additional. At i = 0 the running witness
+is zero. The continuations need not coincide.
+
+| Claim | m = n | d | L | Sampler bits B | Joint probability |
+| --- | --- | --- | --- | --- | --- |
+| `permutation_sites_short` | 2¹⁴² | 3 | 2¹²⁴ | 2¹³² | > 1 − 2⁻¹⁰⁰ |
+| `permutation_sites_small` | 2²⁵ | 3 | 2²⁸ | 2³⁵ | > 90% |
+| `permutation_sites_single` | 2²⁵ | 1 | 2²⁶ | 2³⁴ | > 90% |
+| `permutation_sites_gib` | 2³⁰ | 1 | 2³⁰ | 2³³ | > 90% |
+
+The last row allows 1 GiB for the sampler word. These L3 controls leave
+runtime, memory needed to execute the sampler, and security of the
+deployed hash open. No bound R = 1 is assumed for arbitrary producers.
+
+### Sampler clock
+
+[PermutationClock](Security/Reductions/PermutationClock.lean) gives a
+cutoff for every original permutation and every B-bit sampler word.
+Under the guarded mixed query bound N, `permutation_clock_cutoff`
+proves that the run returns the exact finite-word result once it has
+enough ticks. Below that threshold it returns a clock timeout. This
+distinguishes a timeout from a short word and from a completed search
+with no report. `permutation_clock_exact` gives a sufficient allowance
+
+    4100 N + n + 1025 L + B + 5125 floor(B / 1024).
+
+The clock charges one tick per original oracle query, private attempt
+entered and bit consumed. It charges the tree operations in
+`Cache.load`, `Cache.scan`, `Cache.save` and the forward lookup at
+their returned costs. Each private attempt starts at the same saved
+cache. One 1024-bit proposal can pay for a used-image lookup and
+both writes. The sampler consumes the full packet even when
+the first proposal succeeds.
+
+At this allowance, `permutation_clock_success` retains the report
+bound under the same N < q⁵, J and R hypotheses as
+`permutation_sites_success`. Fix the reference salt, input and one
+index i < 64 before sampling. `permutation_clock_single` retains joint
+success above 90% at 172,537,774,416 ticks for the 2 GiB profile.
+`permutation_clock_short` retains joint failure below 2⁻¹⁰⁰ at 2¹⁴³
+ticks for the larger profile. Both L3 controls use independent gamma
+randomness on the same original permutation. The gamma work, producer
+computation, address encoding, log processing and report generation
+remain outside the clock. Cache transactions are atomic. A machine
+implementation must also bound the cost of determining their charges.
+
+### Deterministic gamma replay
+
+[PermutationShift](Security/Reductions/PermutationShift.lean) changes
+the replay experiment. After selecting the original visit, the
+extractor reads the six-block walk and adds one to the decoded gamma.
+It tries that value once. This removes the extra gamma tape in this
+experiment. The protocol and the randomized extractor are unchanged.
+
+For any guarded producer with mixed query bound N,
+`permutation_shift_queries` limits the replay to 2N + 6 forward calls.
+`permutation_shift_cutoff` charges those calls first, one tick each,
+and gives the remaining ticks to the finite sampler on the original
+permutation. The sufficient clock increases by 2N + 6. Neither the
+cutoff nor the query bound guarantees a successful replay.
+
+For a fixed honest state accepted under every permutation with the
+guarded bound N < q⁵, `permutation_shift_success` bounds the probability
+of no gamma return by twice the capacity escape bound plus N times the
+six-block profile failure bound. The edited world determines the
+original even if the edit causes escape. At N = 135,252 this loss is
+below 2⁻²¹⁸ by `permutation_shift_scale`. For this honest producer,
+`permutation_shift_changed` gives two accepted submissions with equal
+statements, the same alpha and beta-low, and distinct gammas on a
+gamma return from the joint clock.
+
+Fix the salt, input and one reference index i < 64 before drawing
+the original permutation and sampler word independently.
+`permutation_shift_single` gives joint success above 91.5% at
+172,538,044,926 ticks with 2 GiB of sampler bits.
+`permutation_shift_short` gives joint failure below 2⁻¹⁰⁰ at 2¹⁴³ ticks
+with 2¹³² bits. Both L3 controls require the exact original pair and a
+gamma return. The joint run can use different private continuations.
+A selective producer can reject the shifted challenge. Neither control
+covers adversarial extraction or the cost of implementing relabeling,
+log processing, producer computation or report generation.
+
+### Randomized gamma and the shared sampler clock
+
+[PermutationRandom](Security/Reductions/PermutationRandom.lean)
+allows a producer to reject particular gamma values. Fix the
+application, seed, producer and limits before drawing the uniform
+original permutation and an independent uniform word. Reserve the
+first (128 + s)h bits for up to h gamma proposals. The search starts
+only if the original execution selects a clean visit and its six-block
+walk passes the freshness test. Each reached trial takes 128 + s bits,
+reduces their integer value modulo q² and decodes the two field
+coordinates. The first accepted replay with no escape and the same
+visit key stops the search. A replay selecting a different key is
+skipped. Repeating the original gamma on return counts as failure.
+The remaining B bits start at the fixed partition even if the search stops early.
+The sampler runs on the original permutation.
+
+For a guarded mixed query bound N, `permutation_random_worst` gives
+a gamma allowance of N + 6 + (N + 128 + s)h ticks.
+`permutation_random_cutoff` proves an exact threshold per permutation
+and word at most this allowance plus the sampler limit. Each reached
+gamma bit and forward call costs one tick. With N < q⁵,
+`permutation_random_mean` replaces h in the gamma estimate by
+(1 + 2⁻ˢ)N in expectation over the entire experiment.
+`permutation_random_failure` bounds the joint mass of original
+acceptance and gamma failure, including decoding bias.
+
+At sufficient clock, `permutation_random_success` lower-bounds the
+probability of returning both gamma and a report by original
+acceptance minus the sampler and gamma losses. With N = 2²⁰,
+`permutation_random_guarded` obtains an additive loss at most 2⁻¹⁰⁰
+with fewer than 2¹⁵⁹ bits and 2¹⁶¹ ticks. This L2 result permits
+collision evidence. `permutation_random_return` ties the report and
+the gamma replay to the same original submission. The edited run
+agrees with the saved prefix and changes gamma while retaining alpha
+and beta-low. Equal statements or a digest collision are possible.
+`permutation_random_witnesses` deducts the lattice and digest report
+probabilities on the same joint execution. Only reports paired with a
+gamma return enter these probabilities. The remaining event gives a
+valid pair for the original statement. This experiment allows the edited statement to differ even on a
+witness return. The confirmation step below addresses that case.
+
+For one fixed reference salt, input and index i < 64,
+`permutation_random_small` gives probability above 91% of the exact
+original pair and gamma at 944,203,010,474 ticks. The 2 GiB word
+includes 72 MiB for gamma. `permutation_random_short` gives failure
+below 2⁻¹⁰⁰ at 2¹³² bits and 2¹⁴³ ticks. Both are L3 controls under
+the ideal permutation. Gamma and the sampler can use different
+private continuations. The clock omits integer decoding, relabeling,
+producer and verifier work, log processing and report construction.
+The word length alone gives no machine memory bound.
+
+### Confirming the original and edited statements
+
+[PermutationConfirm](Security/Reductions/PermutationConfirm.lean)
+adds a deterministic check to the randomized gamma experiment.
+Fix the application, seed and producer before drawing the uniform
+ideal permutation and independent uniform word. Assume a mixed
+query bound N for the guarded verified producer. After gamma and a
+sampler report return together, the checker rereads the original
+submission and recovers its visit from the forward log. It reads the
+six outputs there and repeats the verified producer with the returned
+gamma under the same permutation edit. Neither step draws new coins.
+
+The checker compares the canonical bytes of the running accumulators.
+A difference replaces any sampler output with a digest report on
+these two accumulators, original first. On agreement the checker
+retains the sampler output, which may itself report a collision.
+`permutation_confirm_return` proves that both runs accepted with the
+same prefix, alpha and beta-low and distinct gammas. Any statement
+difference gives a checked digest report and the accumulator break
+in `DigestAt`. By `permutation_confirm_opening`, any returned witness
+pair is valid for both submissions, which have equal statements.
+
+The checker reserves 2N + 6 forward calls, 253,184 bits to compare,
+128 bits for gamma and up to 4,294,967,305 evidence bits. The latter
+allowance covers a branch bit and either the encoded witness pair
+or a canonical collision report together with its kernel or digest
+projection. These are bit and call counts. They omit the execution
+cost of constructing and checking those strings, producer and verifier
+work, decoding, log processing and permutation relabeling.
+`permutation_confirm_iff` preserves joint success pointwise after
+adding the reserve to the original clock. An outer none means a
+timeout. A completed run without a paired result returns some none.
+
+For N < q⁵ and sufficient ticks, `permutation_confirm_success`
+preserves the original additive loss bound. The L2
+`permutation_confirm_guarded` uses N = 2²⁰, 2¹⁶¹ ticks and fewer
+than 2¹⁵⁹ random bits. Witness probability is at least original
+acceptance minus 2⁻¹⁰⁰ and the two collision report probabilities
+on this same confirmed run. These probabilities include the edited
+disagreement branch exactly once. Both hardness bounds remain open.
+
+The L3 controls fix one honest reference salt, input and index i < 64
+with its prior state before sampling. `permutation_confirm_small`
+returns gamma and the exact pair with probability above 91% using a
+2 GiB word and 948,498,501,601 ticks. `permutation_confirm_short`
+gives failure below 2⁻¹⁰⁰ with 2¹³² bits and 2¹⁴³ ticks. Neither
+control establishes a 64-fold history guarantee.
+
+### Confirmed recovery over setup and producer randomness
+
+[PermutationConfirmSeed](Security/Reductions/PermutationConfirmSeed.lean)
+uses one family F fixed before sampling. Draw a uniform 32-byte seed
+and independent b-bit producer tape. F chooses the application and
+producer from these inputs. Draw an independent uniform ideal
+permutation and a separate uniform extractor word. Every rerun uses
+the same family choice. Both report games use the same
+trial. Only the digest game requires the original running accumulator.
+
+The observer runs the forward gamma search, public sampler calls
+and confirmation calls. It keeps the original submission from the
+gamma pass. Its trace includes calls made before a word runs out.
+Private sampler continuations use the remaining bits and their
+saved prefixes. The observer cannot read the inverse permutation.
+Under the guarded bound and sufficient ticks,
+`permutation_seeded_confirm_recover` reconstructs the original row
+and optional gamma and report from the seed, both full words and the
+encoded query log. Completing this log to a permutation is a
+mathematical reconstruction. No time bound for this computation
+follows from the query limit.
+
+`permutation_seeded_confirm_scores` identifies the two report
+probabilities with the exact bit games. The kernel game checks only the
+seeded key and the candidate chain Module-SIS vector. The digest game checks the accumulator
+branch against the original running accumulator. On a joint hit,
+disagreement with the edited statement takes priority. The L2
+`permutation_seeded_confirm_bound` deducts the two probabilities and
+the sampler and gamma losses from original acceptance, averaged over
+all four draws. It requires the guarded mixed bound N for each family
+choice, N < q⁵ and sufficient ticks.
+
+For the following L2 profiles the producer has mixed budget 978,961
+for every seed and producer tape. Verification and guarding add 69,615,
+so N = 2²⁰. The observer bounds hold without hardness assumptions.
+
+| Seeded profile | Extractor bits | Abstract ticks | Maximum forward queries | Total observed input bits |
+| --- | ---: | ---: | ---: | ---: |
+| Short | 2⁶⁴ | 2⁶⁸ | < 2⁵⁶ | < b + 2⁶⁷ |
+| Long | < 2¹⁵⁹ | 2¹⁶¹ | < 2¹⁵⁷ | < b + 2¹⁶⁸ |
+
+`permutation_seeded_confirm_short_observer` and
+`permutation_seeded_confirm_long_observer` give fewer than 2⁴²
+forward calls and 2⁵³ log bits in expectation. The full extractor
+word precedes the log even when few bits are consumed. The short
+profile uses two candidates per packet. At the same word length,
+`permutation_seeded_confirm_packet_margin` puts the loss expression
+above 3/2000 with one candidate and below it with two.
+
+`permutation_seeded_confirm_short_reduction` and
+`permutation_seeded_confirm_long_reduction` assume one machine
+producing the packed report from the specified observation within
+its control and mean-step budgets. Each applies two reporter bounds
+at the derived reader budgets. The resulting witness lower bound
+is original acceptance minus the two reporter bounds and respectively
+3/2000 or 2⁻¹⁰⁰. The observer's own computation, preparation of the
+input, retained advice and preprocessing need separate cost bounds.
+Neither the packed machine nor the hardness bounds are supplied here.
+
+The L3 control `permutation_seeded_confirm_reference` fixes one
+index i < 64 and lets the four honest inputs depend on the seed and
+producer tape. Acceptance has probability one. At the same budgets
+the witness probability exceeds 1 − 3/2000 or 1 − 2⁻¹⁰⁰ respectively.
+This direct proof uses the honest state and its fixed prior hash.
+It does not instantiate the two general hardness assumptions.
+
+### Replay from consumed bits
+
+[PermutationPrefix](Security/Reductions/PermutationPrefix.lean) keeps
+the seeded experiment above. The input frames the raw gamma proposals
+tested up to stopping, then the complete sampler requests served
+before exhaustion. The rest contains the seed, the full producer tape
+and the ordered forward log. The lengths reveal both stopping points.
+A partial final request contributes no bits. Unread suffixes still
+count in the probability of every trial.
+
+At L2, `permutation_prefix_recover` preserves the original submission
+and optional gamma and report under the guarded bound and sufficient
+ticks. Replay pads both prefixes with zeros at the original limits.
+`permutation_prefix_report` gives the resulting packed bit string.
+Completing a log and padding a word are mathematical operations here.
+
+`permutation_prefix_limit` charges two bits per retained bit, two
+frame terminators, 256 seed bits, b producer bits and up to 2,048 bits
+per allowed forward query. For producer budget 978,961,
+`permutation_prefix_short_mean` and `permutation_prefix_long_mean`
+bound the mean input length by b + 2⁵⁵ bits at the profiles above.
+The worst case can be larger than sending the full word.
+`permutation_prefix_readers` compiles three separate machines for the
+two prefixes and the remaining fields. Each takes the entire observation
+as input. Its mean step allowance is its compiler slope times a supplied
+mean length bound plus its fixed cost.
+
+The L2 claims `permutation_prefix_short_reduction` and
+`permutation_prefix_long_reduction` deduct the same sampler and gamma
+allowances as above and two reporter losses. Each assumes a machine
+for the packed report and two output bounds for machines on these
+exact observations at the composed reader budgets. Generating the
+observation and implementing the full report remain open. The L3
+`prefixLast` control combines the honest index 63 opening probability
+with both mean bounds. It covers a single fold under the ideal permutation.
+
+### Ordered replay from generated answers
+
+[PermutationAnswers](Security/Reductions/PermutationAnswers.lean)
+keeps the full seeded trial distribution above. The machine copies
+both frames, the seed and the producer tape, skips every query rank
+and keeps every answer rank. For a repeated call the same answer
+appears again. The replay plan chooses the next query from earlier
+answers. It consumes the next 1,024 bits in order. The cursor uses no
+inverse oracle and never completes the supplied global log to a
+permutation. The plan still calls `Lazy.extend` on local logs in
+`Restoration.observed` and `Restoration.selection`. The machine
+bound below excludes these computations.
+
+Under the guarded bound and sufficient confirmation ticks, the L2
+`permutation_answers_exact` gives the original outcome precisely
+when the call allowance covers the generated trace. The outer
+option records replay success even when the original run returned
+no evidence. `permutation_answers_complete` uses the forward limit.
+`permutation_answers_truncated` rejects any strict prefix of the
+answer payload with the other fields unchanged. This last claim
+only needs the guard. Invalid ranks and trailing data also stop
+the cursor. The `answersUntrusted` test shows why callers must
+authenticate the source. Different answers to the same query can
+pass the cursor's format checks.
+
+`permutation_answers_saved` saves exactly 1,024 bits per call.
+At producer budget 978,961, `permutation_answers_short_mean` and
+`permutation_answers_long_mean` give mean lengths below b + 2⁵⁴
+and b + 2⁵⁵ bits respectively. Given mean length bounds U for the
+original observation and V for the projected one, the L2
+`permutation_answers_machine` constructs a machine with control
+3b + 6,950 and mean step allowance U + V + 2. Each trial is charged
+for scanning its input and writing its output.
+
+`permutation_answers_rate` equates the probability of replay returning
+a valid witness pair to the original confirmed opening probability.
+The L2 claims `permutation_answers_short_reduction` and
+`permutation_answers_long_reduction` assume a packed reporter on
+the generated answer input. They charge the projection and another
+43 control units and 2V + 4 mean steps for handoff before the two
+evidence readers. Both reporter bounds still concern the original
+prefix input at these larger budgets. The sampling allowances stay
+3/2000 and 2⁻¹⁰⁰. Observation generation, timed execution of the
+plan, packing and both hardness bounds remain open.
+
+The L3 `permutation_answers_reference` applies to the honest family
+at any fixed index below 64. Acceptance is one and replay returns
+a valid witness pair with probability above 1 − 3/2000 and
+1 − 2⁻¹⁰⁰ respectively for one ideal-permutation fold.
 
 ### Machine controls with application choice after setup
 

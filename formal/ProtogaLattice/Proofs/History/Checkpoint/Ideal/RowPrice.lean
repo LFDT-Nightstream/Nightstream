@@ -38,8 +38,9 @@ theorem rowCalls_le (k : K) (i : Ω) (t : Retry.Tape ↥(pool visits k) n)
   specialize hreplay i
   omega
 
-theorem row_price_with_scan (cover : ∀ i k, pick i = some k → k ∈ visits i)
-    (N : ℕ) (limit : ∀ i, (visits i).card ≤ N) :
+theorem row_price_given (cover : ∀ i k, pick i = some k → k ∈ visits i)
+    (N : ℕ) (limit : (𝔼 i, atReturn pick (searchPrice visits pick scan n) i) ≤
+      N * 𝔼 i, (scan i:ℝ)) :
     (𝔼 i, ((if pick i = none then (scan i : ℝ) else 0) +
       atReturn pick (fun k j => 𝔼 t, (rowCalls visits pick scan replay n k j t : ℝ)) i)) ≤
       ((N:ℝ)+1) * (𝔼 i, (scan i:ℝ)) + (𝔼 i, (replay i:ℝ)) +
@@ -47,7 +48,7 @@ theorem row_price_with_scan (cover : ∀ i k, pick i = some k → k ∈ visits i
           𝔼 t, ((seek visits pick n k t).1.map fun j => (replay j.val:ℝ)).getD 0) i := by
   rw [add_mul,one_mul,add_comm ((N:ℝ) * _)]
   refine le_trans ?_ (add_le_add (add_le_add
-    (add_le_add le_rfl (search_price visits pick cover N limit scan n)) le_rfl) le_rfl)
+    (add_le_add le_rfl limit) le_rfl) le_rfl)
   simp only [← expect_add_distrib]
   apply expect_le_expect
   intro i _
@@ -60,5 +61,14 @@ theorem row_price_with_scan (cover : ∀ i k, pick i = some k → k ∈ visits i
     apply expect_le_expect
     intro t _
     cases (seek visits pick n k t).1 <;> simp
+
+theorem row_price_with_scan (cover : ∀ i k, pick i = some k → k ∈ visits i)
+    (N : ℕ) (limit : ∀ i, (visits i).card ≤ N) :
+    (𝔼 i, ((if pick i = none then (scan i : ℝ) else 0) +
+      atReturn pick (fun k j => 𝔼 t, (rowCalls visits pick scan replay n k j t : ℝ)) i)) ≤
+      ((N:ℝ)+1) * (𝔼 i, (scan i:ℝ)) + (𝔼 i, (replay i:ℝ)) +
+        𝔼 i, atReturn pick (fun k _ =>
+          𝔼 t, ((seek visits pick n k t).1.map fun j => (replay j.val:ℝ)).getD 0) i :=
+  row_price_given visits pick scan replay n cover N (search_price visits pick cover N limit scan n)
 
 end ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte

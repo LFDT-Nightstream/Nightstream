@@ -55,7 +55,7 @@ theorem execute_run (driver : OracleComp T U Z) :
     rw [execute, Adaptive.Run.run_bind, exact_call]
     exact ih (reply t)
 
-private theorem length_le {p : Run K V U} {m : ℕ} (h : p.Bound m) :
+theorem length_le {p : Run K V U} {m : ℕ} (h : p.Bound m) :
     (p.queries seed).length ≤ m := by
   induction h with
   | done => exact Nat.zero_le _

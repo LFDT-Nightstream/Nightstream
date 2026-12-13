@@ -85,12 +85,16 @@ def main (args : List String) : IO Unit := do
     unless entries.size == 3 do throw (IO.userError "wrong lane length")
     let mut history : Root := 0
     let mut states := #[]
-    for id in ids, entry in entries, terminal in terminals do
+    for id in ids, entry in entries, computed in terminals do
       unless entry.size == 3 do throw (IO.userError "wrong frame")
-      unless terminal == (← words 4 entry[1]!) do throw (IO.userError "wrong terminal opening")
-      history := advance history ⟨id, ← words 4 entry[0]!, terminal⟩
-      unless history == (← words 4 entry[2]!) do throw (IO.userError "Rust history mismatch")
-      states := states.push ((List.ofFn history).map Fin.val)
+      let terminal ← words 4 entry[1]!
+      unless computed == terminal do throw (IO.userError "wrong terminal opening")
+      let updated := List.ofFn (advance history ⟨id, ← words 4 entry[0]!, terminal⟩)
+      let recorded ← words 4 entry[2]!
+      unless updated == List.ofFn recorded do
+        throw (IO.userError "Rust history mismatch")
+      history := recorded
+      states := states.push (updated.map Fin.val)
     result := result.push states
     ends := ends.push history
   let session ← checkFile proof params ends

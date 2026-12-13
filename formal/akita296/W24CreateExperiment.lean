@@ -17,7 +17,7 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-private theorem total_return {K R M D A B : Type} (f : A → B)
+theorem total_return {K R M D A B : Type} (f : A → B)
     {p : Run K R M D A} {n : ℕ} (h : p.Total n) :
     (p.follow (fun x => .done (f x))).Total n := by
   induction h with
@@ -25,7 +25,7 @@ private theorem total_return {K R M D A B : Type} (f : A → B)
   | challenge _ _ _ _ ih => exact .challenge _ _ _ ih
   | digest _ _ _ _ ih => exact .digest _ _ _ ih
 
-private theorem follow_return {K R M D A B C : Type} (p : Run K R M D A) (f : A → B)
+theorem follow_return {K R M D A B C : Type} (p : Run K R M D A) (f : A → B)
     (g : B → Run K R M D C) :
     (p.follow (fun x => .done (f x))).follow g = p.follow (fun x => g (f x)) := by
   induction p with

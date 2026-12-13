@@ -1,4 +1,4 @@
-import W24SealedSecurity
+import W24OracleCosts
 import FlatPinned
 import InnerAll
 import OuterChecked
@@ -42,6 +42,10 @@ theorem pin :
     ∃ s, Factored.Small.Sealed.Pinned s ∧ Factored.Small.Sealed.SoundAt s :=
   Factored.Small.Sealed.pinned_ten registry
 
+theorem idealPin :
+    ∃ s, Factored.Small.Sealed.Pinned s ∧ Factored.Small.Ideal.SoundAt s :=
+  Factored.Small.Ideal.pinned_ten registry
+
 theorem registered :
     ∃ whole matrix, seededPrefix = some whole ∧
       Setup.expand Setup.sampleSeed (fold24 1).setupCount = some matrix ∧
@@ -53,5 +57,6 @@ theorem registered :
 #audit_axioms W24Certificate.coefficients
 #audit_axioms W24Certificate.registry
 #audit_axioms W24Certificate.pin
+#audit_axioms W24Certificate.idealPin
 #audit_axioms W24Certificate.registered
 end W24Certificate

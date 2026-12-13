@@ -311,6 +311,7 @@ roots = [
   "W24Memory",
   "W24Offsets",
   "W24OffsetsReplay",
+  "W24OracleCosts",
   "W24OracleDraws",
   "W24OracleFields",
   "W24OraclePages",

@@ -1693,10 +1693,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..7fd2502
+index 0000000..b7d3cb0
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,1028 @@
+@@ -0,0 +1,1029 @@
 +use super::*;
 +
 +use std::collections::BTreeMap;
@@ -2291,6 +2291,7 @@ index 0000000..7fd2502
 +        .transpose()?
 +        .unwrap_or(8usize << 30);
 +    let mut prover = PglTransactionProver::with_commitment_key_budget(linked_packages()?, budget)?;
++    prover.set_wasm_profile(WasmProfile::Medium)?;
 +    let (store, call, mut transaction) = fixture.capture().await?;
 +    let statement = &call.execution.transaction.statement;
 +    let proof = prover.prove_pieces(&store.data().traces, &call.execution)?;

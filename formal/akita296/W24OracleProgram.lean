@@ -22,18 +22,26 @@ abbrev Strategy (Id : Type) := Adaptive.Run (Key Id) Values (Submission Id)
 
 /-- A worst-case ledger for each setup and random tape. The query bound
 covers every branch, including branches that do not produce an accepted proof. -/
-structure Adversary (Id Seed : Type) where
+structure Metered (Id Seed : Type) (extra : ℕ) where
   run : SetupVector → Seed → Strategy Id
   ledger : SetupVector → Seed → Starstream.Work.Ledger
   worst : ∀ s seed, (ledger s seed).W < 2 ^ 10
-  bound : ∀ s seed, (run s seed).Bound (ledger s seed).onlineQueries
+  bound : ∀ s seed, (run s seed).Bound ((ledger s seed).onlineQueries + extra)
 
-variable {Id Seed : Type} (cfg : Protocol Id) (a : Adversary Id Seed) (s : SetupVector)
+abbrev Adversary (Id Seed : Type) := Metered Id Seed 0
+
+variable {Id Seed : Type} (cfg : Protocol Id) {extra : ℕ} (a : Metered Id Seed extra) (s : SetupVector)
 
 def compiled : Attack Id (Seed × Source Id) :=
   fun setup x => (a.run setup x.1).compile emit x.2
 
-def registered : Starstream.Work.Registration (program (compiled a)) where
+theorem Metered.limited : Starstream.Limited (program (compiled a)) (1023 + extra) := by
+  intro setup x
+  exact Starstream.Work.query_mono
+    (project_bound (Adaptive.Run.compile_bound emit x.2 (a.bound setup x.1)))
+    (Nat.add_le_add_right ((a.ledger setup x.1).eligible (a.worst setup x.1)) extra)
+
+def registered (a : Adversary Id Seed) : Starstream.Work.Registration (program (compiled a)) where
   ledger setup x := a.ledger setup x.1
   worst setup x := a.worst setup x.1
   charged setup x := project_bound (Adaptive.Run.compile_bound emit x.2 (a.bound setup x.1))
@@ -80,6 +88,7 @@ theorem false_le_sealed (pin : Sealed.Pinned s) :
     exact (ite_eq_left (wrong_original cfg a s pin seed aux table bad)).symm.le
   · split <;> norm_num
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Metered.limited
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.registered
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.trace
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.wrong_original

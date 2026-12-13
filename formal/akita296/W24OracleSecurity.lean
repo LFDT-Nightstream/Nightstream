@@ -18,7 +18,9 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-variable {Id Seed : Type} (cfg : Protocol Id) (a : Adversary Id Seed) (s : SetupVector)
+section
+
+variable {Id Seed : Type} (cfg : Protocol Id) {extra : ℕ} (a : Metered Id Seed extra) (s : SetupVector)
 
 def Miss (sample : Randomness Id (Seed × Source Id)) : Prop :=
   let sub := (compiled a s sample.1).run sample.2.1
@@ -68,7 +70,10 @@ theorem miss_le_sealed (pin : Sealed.Pinned s) :
     exact (ite_eq_left (miss_sealed cfg a s pin sample bad)).symm.le
   · split <;> norm_num
 
-variable [Nonempty Seed] (streamFees : W24.Lazy.StreamFees) (fees : W24.SolverFees)
+end
+
+variable {Id Seed : Type} (cfg : Protocol Id) (a : Adversary Id Seed) (s : SetupVector)
+  [Finite Id] [Fintype Seed] [Nonempty Seed] (streamFees : W24.Lazy.StreamFees) (fees : W24.SolverFees)
 
 theorem ten_bit (pin : Sealed.Pinned s)
     (msis : ∀ i : Index, matrixSuccess cfg.registry (program (compiled a)) (budget streamFees) fees s i ≤

@@ -1,3 +1,4 @@
+import W24OpeningLookup
 import W24ShortResolution
 import W24ShortSuffix
 import W24ShortCalls
@@ -30,18 +31,6 @@ variable {Id : Type} {cfg : Protocol Id}
 variable (cfg : Protocol Id) (p : Experiment Id (Raw.Packet Id)) (table : Padded.Tape Id)
     (aux : Oracle Id) (hash : Hash) (v : Result cfg)
 
-private theorem recorded {A : Type} {alg : Experiment Id A} {fs : Oracle Id}
-    (clean : Clean alg fs hash) (point : Point Id) (record : List (Input × DigestValue))
-    (honest : ∀ e ∈ record, e.2 = hash e.1 ∧ Sum.inr e.1 ∈ alg.trace fs hash)
-    (logged : ∀ m, Sum.inr m ∈ alg.trace fs hash → hash m ∈ positions (.inl point) →
-      (m, hash m) ∈ record)
-    (m : Input) (d : DigestValue) (asked : Sum.inr m ∈ alg.trace fs hash)
-    (eq : d = hash m) (visible : d ∈ positions (.inl point)) : Unique record m d := by
-  subst d
-  refine ⟨logged m asked visible, fun y member => ?_⟩
-  have other := honest (y, hash m) member
-  exact (Digest.Run.preimage fs positions clean.1 clean.2 asked).1 y other.2 other.1.symm
-
 theorem answered (k : ℕ) (hk : k < 568) (accepted : v.Accepted) :
     let alg := check cfg p
     let fs := oracle resolve select table aux hash alg []
@@ -51,15 +40,8 @@ theorem answered (k : ℕ) (hk : k < 568) (accepted : v.Accepted) :
   intro alg fs clean found asked
   have q := (original cfg p fs hash found).2.2.2
   have t := calls cfg p fs hash found
-  have tags := v.tags k hk
-  refine oracle_lookup resolve select table aux hash alg positions (v.address k)
-    (request v.submission k) asked clean.2 ?_
-  intro record honest logged
-  apply v.resolved accepted hash q k hk record
-  · intro late
-    exact recorded hash clean _ record honest logged _ _ t.1 q.1 (tags.1 late)
-  · intro late
-    exact recorded hash clean _ record honest logged _ _ t.2.1 q.2 (tags.2 late)
+  exact Job.lookup hash (job v.reading.packet v.reading.draws) cfg.digest v.reading.opening
+    v.e v.t accepted.2.2 q k hk alg table aux clean t.1 t.2.1 asked
 
 theorem readout (accepted : v.Accepted) :
     let alg := check cfg p

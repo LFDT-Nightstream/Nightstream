@@ -356,6 +356,7 @@ roots = [
   "W24OffsetsReplay",
   "W24OpeningDisplay",
   "W24OpeningJob",
+  "W24OpeningLookup",
   "W24OpeningResolution",
   "W24OpeningSuffix",
   "W24OracleCosts",

@@ -31,11 +31,13 @@ def original (table : Oracle Id) : Transcript Id :=
 
 def source (ω : root.Weak) : Table := Batch.tablesOf (some ω) 0
 
-def recover (coins : Coins Id budget) : Option root.Weak :=
-  let x := experiment registry s
-  match x.output prover coins with
-  | some (.inl c) => x.create.row.checkpoint.witness c
+def rootOpening (out : Option ((experiment registry s).Inner ⊕ W24.Break s)) : Option root.Weak :=
+  match out with
+  | some (.inl c) => (experiment registry s).create.row.checkpoint.witness c
   | _ => none
+
+def recover (coins : Coins Id budget) : Option root.Weak :=
+  rootOpening registry s ((experiment registry s).output prover coins)
 
 structure Opens (p : Transcript Id) (ω : root.Weak) : Prop where
   binding : Decommits (W24.rootKey s) (fun _ => 31) (fun _ => True)
@@ -70,7 +72,7 @@ theorem recovered_original (coins : Coins Id budget)
   rw [found] at valid
   refine ⟨ω, ?_, ?_⟩
   · unfold recover
-    simp only [result, found]
+    simp only [result, rootOpening, found]
   · constructor
     · rw [first_original]
       exact valid.1

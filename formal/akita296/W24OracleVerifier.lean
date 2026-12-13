@@ -46,19 +46,24 @@ def sessionBytes (words : Fin 4 → Zq) : ByteArray :=
 
 variable {Id : Type} (cfg : Protocol Id) (s : Supply) (sub : Submission Id)
 
-def publicInput (fs : Source Id) (a : ArgumentOf cfg.registry sub) (draws : Draws) : Public :=
-  let plan := cfg.schedule (idOf sub)
+def statementInput (entry : Id) {raw : ByteArray}
+    (a : Argument raw (widths (cfg.registry entry).rows) tails) (draws : Draws)
+    (y : W24Link.Coupling.Y) : Public :=
+  let plan := cfg.schedule entry
   { layout := layout24 plan.zMax plan.rice
     plan := plan.plan
-    session := sessionBytes (cfg.session (idOf sub) (a.beforeOpening .compact) draws)
+    session := sessionBytes (cfg.session entry (a.beforeOpening .compact) draws)
     descriptor := plan.descriptor
     groups := #[(a.expand draws).statement draws]
     slot := offloadSlot
     setupRows := verifierRows
     seed := Replay.Setup.sampleSeed
     root := plan.root
-    sponge := W24Link.Timeline.sponge (stream fs sub)
+    sponge := W24Link.Timeline.sponge y
     digest := Keccak.sha3_256 }
+
+def publicInput (fs : Source Id) (a : ArgumentOf cfg.registry sub) (draws : Draws) : Public :=
+  statementInput cfg (idOf sub) a draws (stream fs sub)
 
 def Consistent (pub : Public) (proof : ByteArray) : Prop :=
   ∀ messages full z, Replay.decode pub.ops proof = .ok (messages, 0) →

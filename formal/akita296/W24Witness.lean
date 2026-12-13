@@ -57,7 +57,7 @@ theorem finalWire {Wire Answer : Type} [Nonempty Answer] {n : ℕ}
           (before := p.rest) (after := []) (move := move) rfl eq).trans (congrArg proof eq.symm)
   exact (step n le_rfl).2 i le
 
-variable {Id : Type} (registry : Id → Statement) (entry : Id)
+variable {Id : Type} {A : Type} [Registration A] (registry : Id → A) (entry : Id)
 
 abbrev Responses (Id : Type) := Address (Message Id) 568 → Reply Slot
 

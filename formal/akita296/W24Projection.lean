@@ -13,24 +13,24 @@ open NightstreamFPrime.Spec.Compression.Akita.Extract
 
 noncomputable section
 
-variable {Id : Type} (registry : Id → Statement) (s : W24.SetupVector)
+variable {Id : Type} {A : Type} [Registration A] [Execution A] (registry : Id → A) (s : W24.SetupVector)
 
-abbrev Packet := (entry : Id) × Reports (registry entry)
+abbrev Packet := (entry : Id) × Execution.Report (registry entry)
 abbrev Observation := W24.Lazy.Observation (experiment registry s)
 
 def packetOf (p : Transcript Id) (ω : root.Weak) : Packet registry :=
-  ⟨(p.wire 0).data.1.1, reports (statement registry p) (source ω)⟩
+  ⟨(p.wire 0).data.1.1, Execution.observe (statement registry p) (source ω)⟩
 
 def project (obs : Observation registry s) : Option (Packet registry) :=
   (rootOpening registry s obs.2).map (packetOf registry obs.1)
 
 def HasHit (packet : Packet registry) : Prop :=
-  ∃ w, Early.ClearedRows (registry packet.1).registered w ∧
-    packet.2 = reports (registry packet.1) w ∧ Hit (registry packet.1) packet.2
+  ∃ w, Registration.cleared (registry packet.1) w ∧
+    packet.2 = Execution.observe (registry packet.1) w ∧ Execution.hit (registry packet.1) packet.2
 
 theorem has_packet (p : Transcript Id) (ω : root.Weak)
-    (cleared : Early.ClearedRows (statement registry p).registered (source ω))
-    (hit : Hit (statement registry p) (reports (statement registry p) (source ω))) :
+    (cleared : Registration.cleared (statement registry p) (source ω))
+    (hit : Execution.hit (statement registry p) (Execution.observe (statement registry p) (source ω))) :
     HasHit registry (packetOf registry p ω) := ⟨source ω, cleared, rfl, hit⟩
 
 def Reported (obs : Observation registry s) : Prop :=
@@ -49,6 +49,7 @@ theorem disjoint (obs : Observation registry s) (hit : Reported registry s obs) 
 
 variable {budget : ℕ} (prover : Producer Id) (coins : Coins Id budget)
 
+omit [Execution A] in
 theorem observed :
     W24.Lazy.observe (experiment registry s) prover coins =
       (original registry s prover coins.1, (experiment registry s).output prover coins) := by

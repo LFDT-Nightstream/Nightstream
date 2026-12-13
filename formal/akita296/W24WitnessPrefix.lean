@@ -39,7 +39,7 @@ theorem zeroValue :
   change (0 : E) = algebraMap Zq E 0
   exact (map_zero _).symm
 
-variable {Id : Type} (registry : Id → Statement) (entry : Id)
+variable {Id : Type} {A : Type} [Registration A] (registry : Id → A) (entry : Id)
 
 theorem inputPrefix (payload : Payload) (input : W24Link.Data E)
     (query : input.row₀.coords = List.replicate 24 0) :
@@ -51,7 +51,7 @@ theorem inputPrefix (payload : Payload) (input : W24Link.Data E)
   have car : Carries (Send E) 4 Page.read (fun w : Message Id => w.data) :=
     Page.carries id Function.surjective_id
   obtain ⟨sent, moves, size, fits, length, held, realize⟩ :=
-    (walkPublicValue (Early.full (registry entry).registered) input.row₀.value).bundle car data
+    (walkPublicValue (Registration.rows (registry entry)) input.row₀.value).bundle car data
   obtain ⟨first, firstEq, _, reads⟩ := car data sent size fits
   let p : Transcript Id := ⟨first, moves, by rw [length]; decide⟩
   have h : 74 < moves.length := by omega
@@ -77,7 +77,7 @@ theorem inputPrefix (payload : Payload) (input : W24Link.Data E)
     have valueEq : value (p.wire 75) 0 = input.row₀.value := by
       unfold value opening
       rw [atLast.1]
-    have regEq : registered registry (p.wire 0) = Early.full (registry entry).registered := by
+    have regEq : registered registry (p.wire 0) = Registration.rows (registry entry) := by
       unfold registered
       rw [atFirst]
     have taken : p.rest.take 75 = moves := by

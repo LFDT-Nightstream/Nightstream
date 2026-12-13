@@ -17,7 +17,7 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-variable {Id Seed : Type} (registry : Id → Statement) (program : Program Id Seed)
+variable {Id Seed : Type} {A : Type} [Registration A] [Execution A] (registry : Id → A) (program : Program Id Seed)
 
 /-- The entry is the one chosen by the first wire of the original execution. -/
 def FalseExecution (s : SetupVector) (seed : Seed) (oracle : Oracle Id) : Prop :=

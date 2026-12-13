@@ -31,11 +31,6 @@ def evidence (w : Table) (c : Fin 3) :=
 def Executes (w : Table) : Prop :=
   ∀ c, Application.Executes (memory st c) (evidence st w c)
 
-/-- The public claim has one packed assignment which satisfies the three
-registered row systems and yields all three executions with memory attestations. -/
-def TrueStatement : Prop :=
-  ∃ w : Table, Early.ClearedRows st.registered w ∧ Executes st w
-
 abbrev Reports := (c : Fin 3) →
   Application.Report (lanes st.registered.frame c).types Memory.Digest
     (Fin (st.registered.frame.run c).app.width → Memory.F) (Fin 42 → Memory.F)
@@ -53,12 +48,30 @@ theorem executes_or_hit {w : Table} (cleared : Early.ClearedRows st.registered w
     exact (Application.executes_or_hit (memory st c) (st.registered.frame.checked c).checks
       (evidence st w c) (cleared.valid c)).resolve_right fun hit => h ⟨c, hit⟩
 
-variable {Id : Type} (registry : Id → Statement) (s : W24.SetupVector)
+class Execution (A : Type) [Registration A] where
+  runs : A → Table → Prop
+  Report : A → Type
+  observe : ∀ a, Table → Report a
+  hit : ∀ a, Report a → Prop
+  account : ∀ a w, Registration.cleared a w → runs a w ∨ hit a (observe a w)
+
+instance : Execution Statement where
+  runs := Executes
+  Report := Reports
+  observe := reports
+  hit := Hit
+  account a _ := executes_or_hit a
+
+/-- One extracted assignment satisfies the registered rows and the executions. -/
+def TrueStatement {A : Type} [Registration A] [Execution A] (a : A) : Prop :=
+  ∃ w : Table, Registration.cleared a w ∧ Execution.runs a w
+
+variable {Id : Type} {A : Type} [Registration A] [Execution A] (registry : Id → A) (s : W24.SetupVector)
 
 def ExecutionRecovered {budget : ℕ} (prover : Producer Id) (coins : Coins Id budget) : Prop :=
   let p := original registry s prover coins.1
   ∃ ω, recover registry s prover coins = some ω ∧ Opens registry s p ω ∧
-    Executes (statement registry p) (source ω)
+    Execution.runs (statement registry p) (source ω)
 
 theorem recovered_true {budget : ℕ} {prover : Producer Id} {coins : Coins Id budget}
     (ok : ExecutionRecovered registry s prover coins) :
@@ -71,9 +84,9 @@ theorem execution_or_report {budget : ℕ} {prover : Producer Id} {coins : Coins
     ExecutionRecovered registry s prover coins ∨
       ∃ ω, recover registry s prover coins = some ω ∧
         let st := statement registry (original registry s prover coins.1)
-        Early.ClearedRows st.registered (source ω) ∧ Hit st (reports st (source ω)) := by
+        Registration.cleared st (source ω) ∧ Execution.hit st (Execution.observe st (source ω)) := by
   obtain ⟨ω, found, opened⟩ := ok
-  rcases executes_or_hit _ opened.equations with runs | hit
+  rcases Execution.account _ _ opened.equations with runs | hit
   · exact .inl ⟨ω, found, opened, runs⟩
   · exact .inr ⟨ω, found, opened.equations, hit⟩
 

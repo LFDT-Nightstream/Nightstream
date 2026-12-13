@@ -63,7 +63,7 @@ theorem actualBinding :
   rw [h.source.decodes] at h
   exact h
 
-variable {Id : Type} (registry : Id → Statement) (entry : Id)
+variable {Id : Type} {A : Type} [Registration A] [Execution A] (registry : Id → A) (entry : Id)
 
 /-- This event checks the actual 568-stage proof and an opening of its root
 commitment to the supplied table. It places no condition on a rewind tape. -/
@@ -74,11 +74,11 @@ structure ValidPath (p : Transcript Id) : Prop where
   queried : opening (p.wire 75) = W24Link.dataAt s w (queriedRow w)
   decoded : source (actualOpening s w) = w
   opened : Opens registry s p (actualOpening s w)
-  executes : Executes (statement registry p) (source (actualOpening s w))
+  executes : Execution.runs (statement registry p) (source (actualOpening s w))
 
 theorem acceptedOpening (live : ∀ i, 2 ^ 24 ≤ i → w i = 0) (fits : W24Link.Fits E s w)
-    (cleared : Early.ClearedRows (registry entry).registered w)
-    (runs : Executes (registry entry) w) :
+    (cleared : Registration.cleared (registry entry) w)
+    (runs : Execution.runs (registry entry) w) :
     ∃ p, ValidPath s w registry entry p := by
   obtain ⟨p, selected, committed, queried, ok⟩ := acceptedAt registry entry s w live fits
   have chosen : statement registry p = registry entry := congrArg registry selected
@@ -96,8 +96,8 @@ three-run witness. This only asserts support. It neither lower bounds the
 honest acceptance rate nor asserts that the extractor outputs the opening. -/
 theorem positiveOpening [Finite Id]
     (live : ∀ i, 2 ^ 24 ≤ i → w i = 0) (fits : W24Link.Fits E s w)
-    (cleared : Early.ClearedRows (registry entry).registered w)
-    (runs : Executes (registry entry) w) :
+    (cleared : Registration.cleared (registry entry) w)
+    (runs : Execution.runs (registry entry) w) :
     ∃ prover : Producer Id, prover.QueryBound 0 ∧
       0 < uniformMass (fun setup table =>
         ValidPath setup w registry entry (original registry setup prover table)) := by

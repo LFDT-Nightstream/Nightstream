@@ -26,19 +26,21 @@ private theorem union_four {a b c d e : Prop}
   split_ifs <;> norm_num
   rcases cases (by assumption) with _ | _ | _ | _ <;> contradiction
 
-variable {Id Seed : Type} (registry : Id → Statement) (program : Program Id Seed)
+section
+variable {Id Seed A : Type} [Registration A] [Execution A]
+  (registry : Id → A) (t : Tests registry) (program : Program Id Seed)
   (prices : Budget) (fees : W24.SolverFees) [Fintype Seed]
 
 theorem report_games :
     game registry program prices (HasHit registry) ≤
-      game registry program prices (LaneWin registry) +
-      game registry program prices (StateWin registry) +
-      game registry program prices (ChainWin registry) +
-      game registry program prices (Round.RoundWin registry) := by
+      game registry program prices t.lane +
+      game registry program prices t.state +
+      game registry program prices t.chain +
+      game registry program prices t.eta := by
   unfold game
   simp only [← Finset.expect_add_distrib]
   refine Finset.expect_le_expect fun s _ => Finset.expect_le_expect fun coins _ => ?_
-  exact union_four (primitive_reports registry ((reporter registry program prices s coins).runFor prices.time))
+  exact union_four (t.reports ((reporter registry program prices s coins).runFor prices.time))
 
 variable [Finite Id] [Nonempty Seed]
 
@@ -47,30 +49,35 @@ theorem security_curve (limited : Limited program prices.queries) :
     probability (MissExecution registry program) ≤
       1 / 2 ^ 17 + 1 / 2 ^ 14 + 1 / 2 ^ 16 +
       (∑ i : Index, matrixSuccess registry program prices fees i) +
-      game registry program prices (LaneWin registry) +
-      game registry program prices (StateWin registry) +
-      game registry program prices (ChainWin registry) +
-      game registry program prices (Round.RoundWin registry) := by
+      game registry program prices t.lane +
+      game registry program prices t.state +
+      game registry program prices t.chain +
+      game registry program prices t.eta := by
   refine ⟨false_le_execution registry program, (joint_loss registry program prices fees limited).trans ?_⟩
   refine (add_le_add le_rfl (add_le_add le_rfl (add_le_add le_rfl (add_le_add le_rfl
-    (report_games registry program prices))))).trans ?_
+    (report_games registry t program prices))))).trans ?_
   simp only [add_assoc, le_refl]
 
 theorem bounded_loss (limited : Limited program prices.queries)
     (msis : ∀ i : Index, matrixSuccess registry program prices fees i ≤ 1 / 2 ^ 18)
-    (lane : game registry program prices (LaneWin registry) ≤ 1 / 2 ^ 13)
-    (state : game registry program prices (StateWin registry) ≤ 1 / 2 ^ 13)
-    (chain : game registry program prices (ChainWin registry) ≤ 1 / 2 ^ 13)
-    (eta : game registry program prices (Round.RoundWin registry) ≤ 1 / 2 ^ 13) :
+    (lane : game registry program prices t.lane ≤ 1 / 2 ^ 13)
+    (state : game registry program prices t.state ≤ 1 / 2 ^ 13)
+    (chain : game registry program prices t.chain ≤ 1 / 2 ^ 13)
+    (eta : game registry program prices t.eta ≤ 1 / 2 ^ 13) :
     probability (MissExecution registry program) ≤ 189 / 2 ^ 18 := by
   refine (with_msis registry program prices fees limited msis).trans ?_
   have hashes := add_le_add (add_le_add (add_le_add lane state) chain) eta
-  refine (add_le_add le_rfl ((report_games registry program prices).trans hashes)).trans ?_
+  refine (add_le_add le_rfl ((report_games registry t program prices).trans hashes)).trans ?_
   norm_num
 
-private theorem close_ten (x y : ℝ) (cover : x ≤ y) (bound : y ≤ 189 / 2 ^ 18) :
+end
+
+theorem close_ten (x y : ℝ) (cover : x ≤ y) (bound : y ≤ 189 / 2 ^ 18) :
     x ≤ y ∧ y ≤ 189 / 2 ^ 18 ∧ x < 1 / 2 ^ 10 :=
   ⟨cover, bound, lt_of_le_of_lt (le_trans cover bound) (by norm_num)⟩
+
+variable {Id Seed : Type} (registry : Id → Statement) (program : Program Id Seed)
+  (prices : Budget) (fees : W24.SolverFees) [Fintype Seed] [Finite Id] [Nonempty Seed]
 
 /-- The program may select the registered claim adaptively. Its seed, the
 fresh setup and the ideal challenge table are independent. All four application
@@ -86,7 +93,7 @@ theorem ten_bit (limited : Limited program prices.queries)
     falseAcceptance registry program < 1 / 2 ^ 10 :=
   close_ten (falseAcceptance registry program) (probability (MissExecution registry program))
     (false_le_execution registry program)
-    (bounded_loss registry program prices fees limited msis lane state chain eta)
+    (bounded_loss registry (fullTests registry) program prices fees limited msis lane state chain eta)
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.report_games
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.security_curve

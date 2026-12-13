@@ -22,7 +22,7 @@ noncomputable section
 abbrev Oracle (Id : Type) := Address (Message Id) 568 → Option Coord → Slot
 abbrev Coins (Id : Type) (budget : ℕ) := W24.Coins (Message Id) Coord 568 budget
 
-variable {Id : Type} {budget : ℕ} (registry : Id → Statement)
+variable {Id : Type} {budget : ℕ} {A : Type} [Registration A] (registry : Id → A)
   (s : W24.SetupVector) (prover : Producer Id)
 
 /-- Only the original challenge table is visible to this prover execution. -/
@@ -42,7 +42,7 @@ def recover (coins : Coins Id budget) : Option root.Weak :=
 structure Opens (p : Transcript Id) (ω : root.Weak) : Prop where
   binding : Decommits (W24.rootKey s) (fun _ => 31) (fun _ => True)
     (commitment (p.wire 0)) (some ω)
-  equations : Early.ClearedRows (statement registry p).registered (source ω)
+  equations : Registration.cleared (statement registry p) (source ω)
 
 def Recovered (coins : Coins Id budget) : Prop :=
   ∃ ω, recover registry s prover coins = some ω ∧ Opens registry s (original registry s prover coins.1) ω
@@ -78,9 +78,9 @@ theorem recovered_original (coins : Coins Id budget)
       exact valid.1
     · unfold statement
       rw [first_original]
-      exact Early.checkedFull _ _ valid.2
+      exact Registration.certified _ _ valid.2
 
-theorem freshOfRecovery {p : Transcript Id} {ω : root.Weak}
+theorem freshOfRecovery (registry : Id → Statement) {p : Transcript Id} {ω : root.Weak}
     (opened : Opens registry s p ω) (c : Fin 3) :
     let r := (statement registry p).registered
     let state := (r.header c).state
@@ -88,7 +88,7 @@ theorem freshOfRecovery {p : Transcript Id} {ω : root.Weak}
     IVC.Lane.FreshOK (ℓ₀ := 6) (lanes r.frame c) ((lanes r.frame c).key *ᵥ witness, state) witness :=
   opened.equations.fresh c
 
-theorem joinedOfRecovery {p : Transcript Id} {ω : root.Weak}
+theorem joinedOfRecovery (registry : Id → Statement) {p : Transcript Id} {ω : root.Weak}
     (opened : Opens registry s p ω) :
     let r := (statement registry p).registered
     Joined r.frame (r.profile.evidence (IVC.DirectFresh.ThreeRunCreate.read r.frame) r.header (source ω)) :=

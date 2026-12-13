@@ -44,15 +44,25 @@ def Statement.registered (st : Statement) : Registered :=
   st.claims.register st.inputs st.policy.profile st.policy.layout st.policy.support
     st.policy.uncovered st.policy.arity
 
+class Registration (A : Type) where
+  rows : A → Early.ApplicationRows
+  cleared : A → Table → Prop
+  certified : ∀ a w, Early.CheckedRows (rows a) w → cleared a w
+
+instance : Registration Statement where
+  rows a := Early.full a.registered
+  cleared a := Early.ClearedRows a.registered
+  certified a w := Early.checkedFull a.registered w
+
 abbrev Payload := (g : Fin 1) → (root.shape g).Payload
 abbrev Message (Id : Type) := Page ((Id × Payload) × W24Link.Data E) E 4 33 3029804899
 abbrev Transcript (Id : Type) := W24Link.Path E (Message Id)
 abbrev Producer (Id : Type) := W24.Prover (Message Id) Coord 568
 
-variable {Id : Type} (registry : Id → Statement) (s : W24.SetupVector)
+variable {Id : Type} {A : Type} [Registration A] (registry : Id → A) (s : W24.SetupVector)
 
-def statement (p : Transcript Id) : Statement := registry (p.wire 0).data.1.1
-def registered (w : Message Id) : Early.ApplicationRows := Early.full (registry w.data.1.1).registered
+def statement (p : Transcript Id) : A := registry (p.wire 0).data.1.1
+def registered (w : Message Id) : Early.ApplicationRows := Registration.rows (registry w.data.1.1)
 def commitment (w : Message Id) : Payload := w.data.1.2
 def opening (w : Message Id) := w.data.2
 def value (w : Message Id) (_ : Fin 1) := (opening w).row₀.value
@@ -88,7 +98,7 @@ theorem verifier (p : Transcript Id) :
 
 theorem stages : (experiment registry s).error = towerError E Replay.CodeSlot.kept64 := rfl
 
-theorem originalHeader (p : Transcript Id) (c : Fin 3) :
+theorem originalHeader (registry : Id → Statement) (p : Transcript Id) (c : Fin 3) :
     let st := statement registry p
     let h := ((experiment registry s).registered (p.wire 0)).header c
     h.z0 = (st.claims.claim c).z0 ∧ h.zn = (st.claims.claim c).zn ∧

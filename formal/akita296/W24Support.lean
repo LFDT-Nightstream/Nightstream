@@ -15,7 +15,7 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-variable {Id Seed : Type} (registry : Id → Statement) (program : Program Id Seed)
+variable {Id Seed : Type} {A : Type} [Registration A] [Execution A] (registry : Id → A) (program : Program Id Seed)
 
 def Accept (s : SetupVector) (sample : Randomness Id Seed) : Prop :=
   Accepted registry s (original registry s (program s sample.1) sample.2.1)
@@ -50,7 +50,11 @@ theorem positive_recovery (accepted recovered ε : ℝ)
     (mass : accepted - ε ≤ recovered) (exceeds : ε < accepted) : 0 < recovered :=
   lt_of_lt_of_le (sub_pos.mpr exceeds) mass
 
-variable [Nonempty Seed] (prices : Budget) (fees : W24.SolverFees)
+end
+
+noncomputable section
+variable {Id Seed : Type} (registry : Id → Statement) (program : Program Id Seed)
+  [Finite Id] [Fintype Seed] [Nonempty Seed] (prices : Budget) (fees : W24.SolverFees)
 
 theorem success_branch (limited : Limited program prices.queries)
     (msis : ∀ i : Index, matrixSuccess registry program prices fees i ≤ 1 / 2 ^ 18)
@@ -60,7 +64,7 @@ theorem success_branch (limited : Limited program prices.queries)
     (eta : game registry program prices (Round.RoundWin registry) ≤ 1 / 2 ^ 13) :
     probability (Accept registry program) - 189 / 2 ^ 18 ≤ probability (Success registry program) :=
   recovered_mass registry program (ε := 189 / 2 ^ 18)
-    (bounded_loss registry program prices fees limited msis lane state chain eta)
+    (bounded_loss registry (fullTests registry) program prices fees limited msis lane state chain eta)
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.acceptance_partition
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.recovered_mass

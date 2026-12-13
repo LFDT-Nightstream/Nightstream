@@ -78,6 +78,31 @@ private theorem payload_pack (t : ℕ → ByteArray) (c : Coupling.Kind) (u : c.
 def capture (t : ℕ → ByteArray) : Coupling.Y :=
   fun i => pack (fun d => t (offset i + d)) (Coupling.route i)
 
+private theorem pack_eq_at (t u : ℕ → ByteArray) (i : Work.Law.Stage) (c : Coupling.Kind)
+    (pos : c.position = Work.Law.stage i) (same : ∀ d, Valid i d → t d = u d) :
+    pack t c = pack u c := by
+  have work := same 0 (Or.inl (by decide))
+  have draw := same 1 (Or.inl le_rfl)
+  cases c with
+  | field => rw [pack, pack, work, draw]
+  | sparse j =>
+    rw [pack, pack, work]
+    apply congrArg (Prod.mk _)
+    fin_cases j
+    · funext g
+      fin_cases g
+      exact congrArg padded draw
+    · funext g
+      fin_cases g
+      · exact congrArg padded draw
+      · exact congrArg padded (same 2 (Or.inr ⟨pos.symm, rfl⟩))
+    all_goals exact congrArg padded draw
+
+theorem capture_eq_at (t u : ℕ → ByteArray) (i : Work.Law.Stage)
+    (same : ∀ d, Valid i d → t (offset i + d) = u (offset i + d)) :
+    capture t i = capture u i :=
+  pack_eq_at (fun d => t (offset i + d)) (fun d => u (offset i + d)) i _ (Coupling.position i) same
+
 theorem capture_at_of_size (t : ℕ → ByteArray) (y : Coupling.Y) (n : ℕ) (hn : n < 987)
     (h : (t n).size = (atIndex y n).size) : atIndex (capture t) n = t n := by
   obtain ⟨⟨i, d⟩, ⟨valid, eq⟩, _⟩ := offset_coverage ⟨n, hn⟩
@@ -101,6 +126,7 @@ theorem capture_answer (t : ℕ → ByteArray) (y : Coupling.Y) (events : List D
 end
 end ProtogaLattice.Akita.Fresh24.W24Link.Timeline
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Timeline.capture_eq_at
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Timeline.capture_at_of_size
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Timeline.capture_at
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.Timeline.capture_answer

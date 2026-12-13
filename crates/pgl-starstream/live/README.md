@@ -166,26 +166,29 @@ preceding change. The three WASM roles and interleaving each take three
 steps. The single joint proof stays outside the transaction bodies because
 Starstream hashes the proof field into each outpoint.
 
-After applying the patch and setting `PGL_LIVE_FPRIME` above, run these
-commands from the parent of both checkouts. The first test validates the
-ledger captures, including reordered spends and altered storage. The second
-reconstructs them from scratch, compares every transaction and history
-against the fixture and verifies the joint proof. It also checks rejection
-of a substituted second transaction ID and a kind-17 header.
+After applying the patch and setting `PGL_LIVE_FPRIME` above, run from
+the parent of both checkouts. The separate verifier test needs only the
+trusted lane package and seven public files. It derives the initial states
+from the registered Coin program and resolved input snapshots without
+executing WASM. It rejects a modified snapshot even after the next input
+is relinked, a stale initial balance, changed output storage, altered RAM,
+a substituted transaction ID, trailing opening bytes and a kind-17 header.
 
 ```sh
 export PGL_CHANGE_VECTOR="$PWD/ProtogaLattice/vectors/starstream/change"
+public=$(mktemp -d)
+cp "$PGL_CHANGE_VECTOR"/{tx0.bin,tx1.bin,tx2.bin,tx3.bin,coin.wasm,openings.cbor,joint.bin} "$public"
 cd Starstream
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::spends_change -- --exact
-cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::verify_change_golden -- --exact --ignored
+PGL_CHANGE_VECTOR="$public" cargo test --locked --release -p starstream-ledger --features pgl-proving --test change_verify verify_change_golden -- --exact --ignored
 ```
 
-To generate a fresh proof, run the emitter from Starstream. Choose a new
-output directory for each run. Compare the emitted files with the committed
-fixture before updating it. Lean generates `histories.json` separately.
+The prover tests execute the three spends, check ledger mutations and
+regenerate the proof. Run them from Starstream. The Lean emitter generates
+`histories.json` separately as described in the [vector guide](../../../vectors/README.md#three-starstream-change-spends-dr-039).
 
 ```sh
 export PGL_CHANGE_OUT="$(mktemp -d)/change"
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::spends_change -- --exact
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::emit_change_golden -- --exact --ignored --nocapture
 diff -r -x histories.json "$PGL_CHANGE_OUT" "$PGL_CHANGE_VECTOR"
 ```

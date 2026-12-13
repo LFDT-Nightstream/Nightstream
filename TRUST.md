@@ -414,19 +414,28 @@ starts from a trusted unspent output. The ledger must authenticate that
 output, prevent competing spends, check authorization and enforce its
 asset rules. The example Coin models a balance. It has no owner signature.
 
-[The Rust chain verifier](crates/pgl-starstream/src/live/change.rs) requires independently authenticated captures of the
-three transactions. The fixture verifier executes the scripts again from
-the trusted program and previous output, checks the complete transaction
-bytes including the module snapshots, and reconstructs the expected public
-histories. A caller who accepts capture data from the prover would delegate
-selection of the statement and circuit to that prover. The proof alone does
-not validate a ledger batch.
+The ledger fixture pins the issuance digest, checks each canonical CBOR
+transaction and resolves its input by digest and index. It checks the Coin
+storage against the globals and memory segments of the module snapshot,
+including the final outputs. It hashes the supplied program and checks the
+contract ID against the trusted issuance. Starstream statically instruments
+the program and the three input images to derive the registered entry states
+and initial RAM. These steps require no WASM execution or execution traces.
+
+The [Rust verifier](crates/pgl-starstream/src/live/change.rs) accepts
+untrusted terminal RAM and application states as public openings. It checks
+the terminal conditions and transaction commitment and hashes both boundaries
+into each lane history before verifying the joint proof. The lower-level API
+requires independently authenticated lane templates, starts and transaction
+statements. Do not let the prover choose them. The openings disclose all
+terminal RAM, including unchanged cells.
 
 The [Lean results](formal/tests/Exec/ExecChange.lean) start after decoding
-and resolving outpoints. They use the previous output, index, transaction
-digest and balance supplied by the ledger. They assume valid witnesses for
-the lane statements or recovered frames whose final histories agree.
-They do not establish the Rust compiler correspondence, SHA-256 binding,
-or an extraction theorem for the entire ledger adapter. The history
-collision alternative is specific to the two compared traces. The v1
-folding, compression and Akita assumptions still apply.
+and resolving outpoints. The public soundness theorem assumes extraction
+of executions for accepted histories and treats static initialization and
+public statement checks as parameters. It transfers those checks to the
+recovered executions unless the compared histories or endpoints collide.
+Public completeness assumes successful statement checks and a proof accepted
+for the honest lane ends. The results leave the Starstream compiler, CBOR,
+SHA-256, snapshot mapping and Rust circuit correspondence in the trusted
+base. The v1 folding, compression and Akita assumptions still apply.

@@ -1722,7 +1722,10 @@ the following public data.
 | --- | --- |
 | `tx0.bin` | Trusted starting issuance of 100, outside the proof |
 | `tx1.bin` through `tx3.bin` | Canonical CBOR. Each consumes output 0 of its predecessor. Output 0 carries 90, 80 and 70 in sequence. Output 1 pays 10 each time. |
+| [coin.wasm](starstream/change/coin.wasm) | Registered program authenticated against the issuance |
 | `joint.bin` | One 234,176-byte kind-15 proof for the three spends |
+| [openings.cbor](starstream/change/openings.cbor) | 15,118 bytes of public step counts, terminal application states and terminal RAM, ordered by transaction then lane |
+| [layouts.cbor](starstream/change/layouts.cbor) | WASM and interleaving slot counts, application widths and ROM images for independent replay |
 | `frames.json` | For each lane and spend, initial root, terminal root and updated history |
 | `pp.json` | Registered parameter digests from the Rust verifier, in lane order |
 | `histories.json` | Lean's twelve history updates and four opening-session words |
@@ -1730,8 +1733,10 @@ the following public data.
 Lane order is coordinator, loaded Coin, payment Coin, interleaving. The
 Python checker hashes the full CBOR of each parent, checks the base32
 multihash and index in the next input, checks the storage and module
-snapshots, and recomputes each Poseidon2 history. Lean runs the decoded
-ledger handoffs, checks all twelve updates, re-encodes the joint proof and
+snapshots, and authenticates the Coin program. Python and Lean independently
+recompute the terminal roots from the layouts and public openings. Lean
+checks the decoded ledger handoffs and all twelve history updates using
+the recorded start roots. It re-encodes the joint proof and
 replays the transcript with the registered parameters and pinned key.
 The [Python checker](change_check.py) pins the four little-endian words following the domain
 label in `compress/verifier.rs::draws` for this proof. Rust checks the

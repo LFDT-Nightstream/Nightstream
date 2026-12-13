@@ -31,7 +31,9 @@ submission format.
 
 The spend has four roles. The coordinator, loaded Coin and new payment Coin
 run WASM. The interleaving lane checks their interactions. Each transaction
-fits one step in each role. All three spends use the same registered program
+fits one step in each role. Registration fixes 181 rows, 2,048 ROM words,
+128 RAM words and 1,448 operation slots for WASM. The interleaving step
+has 32 rows. All three spends use the same registered program
 and geometry per role. The application and memory open fresh transaction-local
 boundaries. DR-038's exact joint memory constraints still check the ports and
 the start and end digests of that step.
@@ -45,9 +47,25 @@ digest(0x50474c52414d04, previous ++ id ++ initial ++ terminal)
 The domain and the length use the DR-038 sponge convention. The input has
 20 field elements. The transaction ID contributes eight little-endian u32
 words. Each of the other components contributes four field elements. The
-verifier recomputes these histories from trusted captures, using the same
-ordered IDs for every lane. It checks each transaction's statement and the
-interleaving commitment against the WASM terminal states.
+verifier uses the same ordered IDs for every lane.
+
+## Public verification
+
+The ledger pins the issuance and authenticates the program by its SHA-256
+digest. It checks the three outpoints, balances, methods and canonical Coin
+snapshots against the storage fields. Static analysis of the registered
+component supplies the start states for the spend coordinator and the new
+Coin. Applying the authenticated input snapshot supplies the loaded Coin's
+storage setter. Interleaving starts with the script and debit method IDs
+in sorted order. No step requires WASM execution.
+
+The prover supplies each terminal RAM image and application state, with a
+step count of one. The verifier recomputes the boundary digests and the
+ordered histories. It also checks the transaction commitment against the
+WASM communication roots in the terminal states. Substituting a different
+opening changes the history proved by the joint proof unless there is a
+collision. Opening full terminal RAM adds 15,118 bytes across the twelve
+invocations, including application states, counts and CBOR framing.
 
 The first assignment stays fresh. Each later step folds the previous one.
 After three steps the ordinary kind-15 compressor opens the four running
@@ -69,8 +87,17 @@ and rejects a different kind. This uses the v1 key, sampler and fold limit.
   implements that update on valid witnesses. Under that hypothesis,
   `v1ChangeComplete` also needs a fitting block and spans and three valid
   witnesses. It yields acceptance by the v1 lane verifier.
+- `v1PublicChangeSound` assumes extraction of executions for the accepted
+  history vector, successful ledger checks, distinct IDs and the public
+  transaction checks. It binds the recovered invocations to the ledger
+  starts, transaction IDs and terminal openings, or identifies a collision
+  on the compared histories or endpoints. RAM words are 32 bits and
+  endpoint lengths fit the field.
+- `v1PublicChangeComplete` reconstructs the accepted public statement from
+  honest terminal openings, given correct starts, IDs, valid handoffs,
+  passing transaction checks and an accepted proof of those lane ends.
 
 The [trust boundary](../../TRUST.md#starstream-change-dr-039) includes the
-ledger replay, the statement-to-trace checks and the Rust compiler. The
+ledger decoder, static program mapping and Rust compiler. The
 fixture does not maintain a global UTXO set or rule out a conflicting spend
 in a different batch.

@@ -3741,11 +3741,16 @@ and both application and memory boundaries when the whole invocation fits
 one step. Selection happens when compiling the joint block. Both use the
 same application constraints, permutation, lane prover and compression key.
 
-The [change adapter](pgl-starstream/src/live/change.rs) registers a fixed
-role order and checks geometry, ROM and application rows across all three
-transactions. Each WASM role uses the same program image in this fixture.
-The verifier replays public stores to compute terminal RAM. All four lanes
-advance once before the next spend. The 20 active interleaving rows fit one
-32-row batch. The original create benchmark keeps its 16-row batch.
-`verify_change_chain` returns the registered parameter digests for independent
-transcript replay only after verifying the proof.
+The [change adapter](pgl-starstream/src/live/change.rs) separates prover
+captures from verification. The prover emits one step count, terminal state
+and RAM per invocation. The verifier registers one static WASM template
+and one interleaving template and rejects templates containing trace rows
+or operation logs. It uses the same boundary and transaction checks as
+the live create verifier. Each of four histories receives the same three
+transaction IDs, in order.
+
+The Starstream adapter resolves the coordinator and payment constructor
+from the original program. It applies the consumed Coin snapshot before
+resolving the storage setter. Each WASM role uses the registered 181-row
+geometry. The 20 active interleaving rows fit one 32-row batch. The original
+create benchmark keeps its 16-row batch.

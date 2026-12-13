@@ -277,6 +277,46 @@ the cache and computing verifier equations. The simulation does not
 establish that SHA3-256 behaves as a random oracle or that the deployed
 sponge realizes the full-prefix challenge table.
 
+### Starstream create
+
+[AkitaCreate.create_small_ten, create_linked_ten and create_history_ten](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+apply the respective byte experiments above to a create with no inputs,
+one output at UTXO 0 and one coordinator at Coord(1). Each theorem requires
+the pinned setup and the same MSIS, lane, state, chain and closing-round
+bounds as the underlying proof or history. The order of quantifiers matters.
+The ledger fixes a [create statement](formal/akita296/W24CreateTypes.lean)
+and the registered program, starting state and public claims for every
+entry. The prover may select the entry adaptively.
+
+The [failure event](formal/akita296/W24CreateEvents.lean) requires the
+original proof bytes to pass replay and the [transaction check](formal/akita296/W24CreateVerifier.lean)
+to pass for that entry. Both WASM runs must finish. The interleaving must
+start in the prescribed state and finish with the coordinator in control.
+The check reads the four-word communication roots from the two WASM final
+states and [recomputes the width-12 Poseidon2 commitment](formal/akita296/W24CreateCommitment.lean)
+to the entry call, output, methods and roots. It compares that value with
+the final interleaving IO. The prover supplies no separate root or expected
+digest for this comparison.
+
+[OpenedCreate](formal/akita296/W24CreateOpening.lean) requires the very
+tables returned by Akita recovery to supply the three runs. The endpoints,
+timestamps and memory roots belong to [those executions](formal/akita296/W24CreateEndpoints.lean).
+[The reduction](formal/akita296/W24CreateRecovery.lean) bounds false
+acceptance by acceptance with missed create recovery, then by the original
+opening failure. There is no extra probability term and no assumption of
+an Akita extractor. The bounds are joint probabilities over the ideal
+experiment. They do not describe the conditional probability of failure
+given an accepted proof.
+
+The [column checks and tx0 regression](formal/scripts/W24_PROFILE.md)
+test the pinned layouts and commitment. The ledger still has to identify
+the intended program, load the right circuits and authenticate its inputs.
+This result covers the registered application relations. It does not prove
+the WASM compiler correct, establish equivalence of all native parses or
+justify replacing the ideal oracles by the deployed hashes. The work
+bound counts verifier queries. It excludes local transaction hashing and
+other verifier arithmetic.
+
 ### Registered W24 histories
 
 [AkitaHistory.small_history_ten](formal/ProtogaLattice/Claims/Compression/AkitaHistory.lean)

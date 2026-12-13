@@ -83,6 +83,14 @@ the same digest answers. Each accepted packet contributes exactly 570
 oracle calls. With eight packets the prover ledger and these calls total
 at most 5,583.
 
+[AkitaCreate.create_history_ten](../../formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+checks one create across the whole registered history. It reads initial
+states before the first packet and final states after the last. The
+[recovered openings](../../formal/akita296/W24CreateOpening.lean) supply
+the same run witnesses that carry the transaction endpoints. Under the
+[history assumptions](../../TRUST.md#registered-w24-histories), the
+transaction check adds no probability loss.
+
 [History.acceptance_pos](../../formal/akita296/W24HistorySupport.lean)
 constructs a shared challenge table from matching accepted readings and
 consistent digest replies. It does not construct those readings.

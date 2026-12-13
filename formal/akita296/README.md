@@ -22,6 +22,11 @@ Applying the extractor to Rust also requires proving that every accepted native 
 state the hypotheses. [The audited targets](../tests/Compression/AkitaSmall.lean)
 separate the fresh-setup, fixed-setup and linked experiments.
 
+- [`CreateSmallTen`, `CreateLinkedTen`, and `CreateHistoryTen`](../tests/Compression/AkitaCreate.lean)
+  start with the ledger's create statement. The [application check](W24CreateVerifier.lean)
+  reads the two communication roots and compares the recomputed commitment
+  with interleaving IO. [Recovery](W24CreateOpening.lean) uses witnesses
+  from the same Akita openings. See [the ledger and oracle assumptions](../../TRUST.md#starstream-create).
 - `CompactTen` takes a typed opening at a uniform setup. `SealedTen` runs
   the sealed verifier with matching pages at the chosen setup.
 - [`ByteShortTen`](W24ByteShort.lean), [`ByteLinkedTen`](W24ByteLinked.lean)

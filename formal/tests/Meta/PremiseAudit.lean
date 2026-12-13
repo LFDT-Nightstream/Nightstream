@@ -173,6 +173,7 @@ private def claimNamespace (home : Name) : Option Name := do
     (`CCS, `CCS),
     (`Compiler, `Compiler),
     (`Compression.AkitaBytes, `AkitaBytes),
+    (`Compression.AkitaCreate, `AkitaCreate),
     (`Compression.AkitaHistory, `AkitaHistory),
     (`Compression.AkitaSmall, `AkitaSmall),
     (`Compression.History, `CompressedHistory),

@@ -2,6 +2,16 @@
 
 Run from the repository root with Python 3.11 or later, Rust 1.99.1 and cached Cargo dependencies. The checked-in dimensions can be tested with `python3 formal/scripts/check_w24_profile.py` alone.
 
+The checker also pins the order of the 47 WASM and 32 interleaving
+[create columns](../akita296/W24CreateColumns.lean). With `--templates`
+it checks every name in the three circuit headers. From `formal/`, run
+`lake build --wfail +W24CreateVerifier` and
+`lake env lean -DwarningAsError=true --run scripts/check_w24_create.lean`
+to check Starstream tx0 and altered endpoints. The test uses the statement,
+roots and IO from [Rust's create vector](../../crates/pgl-starstream/src/transaction.rs)
+with synthetic rows for the other cells. It exercises the application
+check in isolation.
+
 ## Assemble from portable templates
 
 Set `TEMPLATES` to the directory containing `small.w24`, `medium.w24` and `interleaving.w24`. Their byte lengths and SHA-256 digests are pinned in `check_w24_profile.py`. Keep these 542 MB of static circuit data outside the repository.

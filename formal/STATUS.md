@@ -19,13 +19,13 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 466 targets in 56 test modules.
-- 448 depend on: choice, Quot.sound, propext.
+- 469 targets in 57 test modules.
+- 451 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
-- 3 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
-- 11 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
-- 5 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
+- 14 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
+- 8 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess` as a hypothesis.
 - 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
@@ -124,6 +124,14 @@ These theorems state their result directly. The target counts above exclude them
 | `ByteHistoryTen` | `byteHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `46d6808789582de9` | The Small history uses one shared byte oracle, one ledger and at most eight packets. |
 | `ByteLinkedTen` | `byteLinkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `d09ff2bd6df8f537` | The five-piece verifier shares its byte-string digest oracle with the adaptive prover. |
 | `ByteShortTen` | `byteShortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `1e7bcfd2b1fab2af` | The Small verifier and prover can query one ideal digest oracle on arbitrary byte strings. |
+
+## `tests.Compression.AkitaCreate`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `CreateHistoryTen` | `createHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `36a3925e32578c58` | One to eight kind-17 proofs. |
+| `CreateLinkedTen` | `createLinkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `fcfae8c8b90baba4` | One kind-17 proof. |
+| `CreateSmallTen` | `createSmallTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `53d3c3e084c0fc1f` | One kind-17 proof. |
 
 ## `tests.Compression.AkitaHistory`
 

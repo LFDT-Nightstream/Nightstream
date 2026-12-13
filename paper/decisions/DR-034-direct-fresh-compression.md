@@ -16,6 +16,23 @@ When every run in a joint compressed proof has one step and `LaneSetup::is_direc
 4. **Degree-2 scalar main sum-check and single-group Akita opening.** The scalar named values (`z_lane~(ρ_fresh)` when uncovered lane spans exist, plus `(M_l z)~(ρ_fresh)` for each matrix) are batched by `(ω, μ)` and reduced via one degree-2 sum-check `∑_x W(x) G(x) = claimed` (`DirectFresh.scalarMainGame`) to a single-group Akita opening of `W` alone using deterministic schedules (`crates/protogalattice/artifacts/key20_fresh.aks` and `crates/protogalattice/artifacts/key30_fresh.aks`).
 5. **Transmit the fresh quotient tail and two main coefficients (kind 17).** At fresh coordinate `a`, write the existing round polynomial as `p(X) = ((1 − a) + (2a − 1)X) h(X)`, with the previously bound equality factors included in `h`. For incoming Boolean sum `s = p(0) + p(1)`, the verifier recovers `h₀ = s − a Σᵢ₌₁ᵈ⁻¹ hᵢ`. Multiplying by the linear factor restores the full degree-at-most-`d` round before the Fiat–Shamir draw. This formula also applies at `a = 0, 1, 1/2` and when a previous equality factor vanishes. In the main sum-check, transmit `c₀, c₂` and recover `c₁ = s − 2c₀ − c₂`. For a direct batch whose equality-point prefix has the same length as the bound challenge prefix, `DirectBatch.equalityFactor_dvd_rounds` proves that the current factor divides the modeled round. Over a field, given the Boolean-sum identity, `Compression.Lib.factoredRound_restore` proves equality with the original polynomial. `Compression.Lib.factoredRound_degree` bounds the degree by the encoded tail length plus one. The original transcript schedule, degree bounds, terminal checks and Akita opening apply to the reconstructed polynomials. Kind 16 carries the full polynomials for both sum-checks. [Equality factorization, Section 1.1](https://eprint.iacr.org/2024/1210.pdf#page=3)
 
+## Create transaction
+
+The [create verifier](../../formal/akita296/W24CreateVerifier.lean) takes
+a trusted statement per registry entry. It specializes
+[the Rust transaction checks](../../crates/pgl-starstream/src/transaction.rs) to
+the no-input transaction with one output, packed UTXO 1 and packed
+coordinator 2. The public endpoints use the pinned Small or Medium WASM
+column order and the interleaving column order. The verifier reads all
+three roots from those states. It recomputes the commitment from the two
+WASM roots and the statement and compares it with the interleaving IO.
+
+[`create_small_ten` and `create_linked_ten`](../../formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+require both the application check and the original kind-17 verifier.
+For the [same primitive bounds and ideal oracles](../../TRUST.md#starstream-create),
+the probability of accepting without recovering the create from the original
+Akita opening is below 2⁻¹⁰. The application check changes no proof bytes.
+
 ## Security
 
 The registered Small model has two batches. The two WASM runs share 22 rounds of degree 8. Interleaving takes 21 rounds of degree 8. All three runs supply five named values. The 512-row WASM registration uses a common witness with 24 variables. `ThreeRunCreate.registered_ideal_sound` bounds the restored ideal failure probability by `queries × 32 / |Fq²|` for a registered layout, supported rows, bounded degree and aligned public endpoints.

@@ -1,4 +1,5 @@
 import ProtogaLattice.Claims.Compression.AkitaBytes
+import ProtogaLattice.Claims.Compression.AkitaCreate
 import ProtogaLattice.Claims.Compression.AkitaHistory
 import ProtogaLattice.Claims.Compression.AkitaSmall
 import ProtogaLattice.Claims.Compression.History.Affine

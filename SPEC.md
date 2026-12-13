@@ -629,6 +629,9 @@ The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The regis
 
 | Target and fingerprint | Experiment |
 |---|---|
+| `CreateSmallTen` (`53d3c3e084c0fc1f`) | The [registered create](TRUST.md#starstream-create) checks both WASM terminal states and interleaving IO against the trusted transaction. Recovery uses the original Small opening. |
+| `CreateLinkedTen` (`fcfae8c8b90baba4`) | One opening for the five linked pieces supplies the witnesses for the same transaction check. |
+| `CreateHistoryTen` (`36a3925e32578c58`) | The one to eight recovered packet openings supply one create across the full registered history. |
 | `ByteShortTen` (`1e7bcfd2b1fab2af`) | The Small kind-17 packet with arbitrary digest queries. The verifier uses the two canonical terminal encodings. |
 | `ByteLinkedTen` (`d09ff2bd6df8f537`) | The five-piece packet with arbitrary digest queries and one Akita proof. |
 | `ByteHistoryTen` (`46d6808789582de9`) | One to eight Small packets with a shared byte-string oracle. The prover ledger plus verifier calls is at most 5,583. |

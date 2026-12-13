@@ -290,6 +290,7 @@ roots = [
   "W24CreateSecurity",
   "W24CreateTypes",
   "W24CreateVerifier",
+  "W24CreateWire",
   "W24DigestIndependence",
   "W24Envelope",
   "W24EnvelopeReduction",

@@ -14,12 +14,12 @@ open scoped BigOperators
 
 noncomputable section
 
-abbrev Coord := Fin 1280
+abbrev Coord := Fin 2048
 
 theorem occurrences : schedule.views.length = 54 := by decide
 
-def index := coordinates (size := 1280) root (by rw [Fin.sum_univ_succ, Fin.sum_univ_two]; decide)
-def index₁ := coordinates (size := 1280) level₁ (by rw [Fin.sum_univ_two]; decide)
+def index := coordinates (size := 2048) root (by rw [Fin.sum_univ_succ, Fin.sum_univ_two]; decide)
+def index₁ := coordinates (size := 2048) level₁ (by rw [Fin.sum_univ_two]; decide)
 def index₂ : Fin level₂.shape.blocks ↪ Coord := Fin.castLEEmb (by decide)
 def index₃ : Fin level₃.shape.blocks ↪ Coord := Fin.castLEEmb (by decide)
 def index₄ : Fin level₄.shape.blocks ↪ Coord := Fin.castLEEmb (by decide)

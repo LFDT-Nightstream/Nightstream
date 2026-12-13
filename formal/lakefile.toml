@@ -341,6 +341,7 @@ roots = [
   "W24Round",
   "W24Rows",
   "W24Security",
+  "W24SetupKeys",
   "W24SetupLaw",
   "W24SetupSlices",
   "W24Statement",

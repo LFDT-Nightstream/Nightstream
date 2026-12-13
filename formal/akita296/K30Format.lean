@@ -22,8 +22,8 @@ local notation "E" => Fq2 Memory.fieldModulus 2
 local notation "Slot" => Replay.CodeSlot E
 local instance : Fact (Nat.Prime NightstreamFPrime.Spec.fieldModulus) :=
   ⟨NightstreamFPrime.Spec.FieldPrime.fieldModulus_natPrime⟩
-local instance : Algebra Zq E := inferInstanceAs (Algebra (ZMod Memory.fieldModulus) E)
-local instance : Degree2 E := Fresh24.challengeDegreeTwo
+local instance fieldAlgebra : Algebra Zq E := inferInstanceAs (Algebra (ZMod Memory.fieldModulus) E)
+local instance quadratic : Degree2 E := Fresh24.challengeDegreeTwo
 
 noncomputable section
 

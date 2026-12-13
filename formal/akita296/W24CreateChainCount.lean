@@ -8,7 +8,7 @@ open Fin.CommRing
 open Protocols.Memory
 open Starstream (Program Budget Packet reporter chains)
 
-private theorem one_segment_inputs {E Digest σ : Type} [CommRing E]
+theorem one_segment_inputs {E Digest σ : Type} [CommRing E]
     (ctx : Context E Digest) (run : List (Invocation σ Digest)) :
     (runInputs ctx run 1).length ≤ 4 * (ctx.plan.n + 1) := by
   simp [runInputs, show List.range 1 = [0] from rfl, SegmentView.chainInputs, chainInputs,

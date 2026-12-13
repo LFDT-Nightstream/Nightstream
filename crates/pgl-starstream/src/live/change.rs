@@ -4,12 +4,13 @@ use protogalattice::{JointTransition, Secret, compress_finished_runs};
 
 use super::{
     Boundaries, Coroutine, CreateCircuits, CreateVerifier, Fq, JointMemoryShape, LaneIvc,
-    LiveError, MemoryOperation, Registered, Run, TransactionReject, TransactionStatement,
-    check_boundaries, check_joint_kind, operation, verify_lane_ivc_compressed,
+    LiveError, MemoryOperation, Registered, Run, RunClaim, RunStart, TransactionReject,
+    TransactionStatement, check_boundaries, check_joint_kind, operation,
+    verify_lane_ivc_compressed,
 };
 use crate::convert::joint::JointLayout;
 
-/// One trusted public recapture. Supply the canonical ledger digest and statement,
+/// One public prover capture. Supply the canonical ledger digest and statement,
 /// the same ordered WASM roles in each spend, and full one-step application templates.
 /// The ledger is responsible for checking the spent outpoints and amounts.
 #[derive(Clone, Debug)]
@@ -19,6 +20,18 @@ pub struct ChainTransaction {
     pub wasm: Vec<(Coroutine, Run)>,
     pub interleaving: Run,
 }
+
+/// The ledger supplies the canonical digest, statement and initial images independently
+/// of the proof. WASM starts are ordered Coord(1), Utxo(0), Utxo(1).
+#[derive(Clone, Debug)]
+pub struct ChangeStatement {
+    pub digest: [u8; 32],
+    pub statement: TransactionStatement,
+    pub wasm: [RunStart; 3],
+    pub interleaving: RunStart,
+}
+
+const WASM_ROLES: [Coroutine; 3] = [Coroutine::Coord(1), Coroutine::Utxo(0), Coroutine::Utxo(1)];
 
 type Root = [Fq; 4];
 const ZERO: Root = [Fq::ZERO; 4];
@@ -81,6 +94,17 @@ fn digest_words(digest: &[u8; 32]) -> [Fq; 8] {
 }
 
 impl<'a> Chain<'a> {
+    fn check_change(txs: &'a [ChainTransaction; 3]) -> Result<Self, LiveError> {
+        if !txs[0].wasm.iter().map(|r| r.0).eq(WASM_ROLES) {
+            return Err(LiveError::Input("unexpected change WASM roles"));
+        }
+        let chain = Self::check(txs)?;
+        if chain.wasm.len() != 1 {
+            return Err(LiveError::Input("expected one shared change WASM program"));
+        }
+        Ok(chain)
+    }
+
     fn check(txs: &'a [ChainTransaction; 3]) -> Result<Self, LiveError> {
         let first = &txs[0];
         if first.wasm.is_empty() {
@@ -147,6 +171,46 @@ impl<'a> Chain<'a> {
     }
 }
 
+fn opening(run: &Run, state: Boundaries<'_>) -> Result<RunClaim, LiveError> {
+    if run.geometry.r > 30
+        || run.geometry.mu > 30
+        || run.rom.len() != 1 << run.geometry.r
+        || run.ram.len() != 1 << run.geometry.mu
+    {
+        return Err(LiveError::Input("invalid change memory images"));
+    }
+    let mut ram = run.ram.clone();
+    for slot in &run.ops[0] {
+        if let MemoryOperation::Store { address, value } = operation(run.geometry, slot)? {
+            let index = address
+                .checked_sub(run.rom.len())
+                .ok_or(LiveError::Input("store to ROM"))?;
+            ram[index] = value;
+        }
+    }
+    Ok(RunClaim {
+        steps: 1,
+        final_state: state.terminal.to_vec(),
+        final_ram: ram,
+    })
+}
+
+/// Exposes final state and RAM for each spend in Coord(1), Utxo(0), Utxo(1),
+/// interleaving order. Rejects inconsistent captures, roles or transaction boundaries.
+pub fn change_openings(txs: &[ChainTransaction; 3]) -> Result<[[RunClaim; 4]; 3], LiveError> {
+    Chain::check_change(txs)?;
+    let claims = |tx: &ChainTransaction| {
+        let claim = |run: &Run| opening(run, boundaries(run)?);
+        Ok([
+            claim(&tx.wasm[0].1)?,
+            claim(&tx.wasm[1].1)?,
+            claim(&tx.wasm[2].1)?,
+            claim(&tx.interleaving)?,
+        ])
+    };
+    Ok([claims(&txs[0])?, claims(&txs[1])?, claims(&txs[2])?])
+}
+
 impl Lane<'_> {
     fn history(
         &self,
@@ -160,16 +224,10 @@ impl Lane<'_> {
             let initial = shape
                 .root(&run.ram, state.initial)
                 .map_err(LiveError::Joint)?;
-            let mut ram = run.ram.clone();
-            for slot in &run.ops[0] {
-                if let MemoryOperation::Store { address, value } = operation(run.geometry, slot)? {
-                    let index = address
-                        .checked_sub(run.rom.len())
-                        .ok_or(LiveError::Input("store to ROM"))?;
-                    ram[index] = value;
-                }
-            }
-            let terminal = shape.root(&ram, state.terminal).map_err(LiveError::Joint)?;
+            let claim = opening(run, state)?;
+            let terminal = shape
+                .root(&claim.final_ram, &claim.final_state)
+                .map_err(LiveError::Joint)?;
             history = JointMemoryShape::advance_history(history, id, initial, terminal);
             *frame = [initial, terminal, history];
         }
@@ -201,13 +259,13 @@ pub fn change_histories(txs: &[ChainTransaction; 3]) -> Result<Vec<Vec<[[u64; 4]
         .collect()
 }
 
-/// Advances every lane once per spend, then compresses all lanes together.
+/// Advance the four lanes in [`change_openings`] order once per spend, then compress them together.
 /// Returns an error for inconsistent captures, unsupported layouts or proving failures.
 pub fn prove_change_chain(
     fprime_dir: &Path,
     txs: &[ChainTransaction; 3],
 ) -> Result<Vec<u8>, LiveError> {
-    let chain = Chain::check(txs)?;
+    let chain = Chain::check_change(txs)?;
     let context = CreateCircuits::load_with_transition(
         fprime_dir,
         &chain.wasm,
@@ -266,49 +324,82 @@ pub fn prove_change_chain(
     Ok(proof)
 }
 
-/// Checks one kind-15 proof against three independently recaptured public transactions.
-/// Supply authenticated transaction IDs, statements, programs and traces. Rejects any
-/// inconsistent capture, invalid transaction boundary or failed compressed proof.
-/// Returns the registered parameter digests in lane order for transcript replay.
-pub fn verify_change_chain(
-    fprime_dir: &Path,
-    txs: &[ChainTransaction; 3],
-    proof: &[u8],
-) -> Result<Vec<[u64; 4]>, LiveError> {
-    check_joint_kind([STEPS].into_iter(), proof)?;
-    let chain = Chain::check(txs)?;
-    let verifier = CreateVerifier::load_with_transition(
-        fprime_dir,
-        &chain.wasm,
-        chain.interleaving,
-        JointTransition::History,
-    )?;
-    let circuits = verifier
-        .wasm
-        .iter()
-        .chain([&verifier.interleaving])
-        .collect::<Vec<_>>();
-    let mut registered = Vec::new();
-    for lane in &chain.lanes {
-        let circuit = circuits[lane.program];
-        let frames = lane.history(&circuit.shape, &chain.ids)?;
-        registered.push(Registered {
+/// Verification keys for three change spends sharing one WASM program.
+pub struct ChangeVerifier(CreateVerifier);
+
+impl ChangeVerifier {
+    /// Build history keys from the trusted lane package and static application templates
+    /// with padded ROM. Rejects trace data and invalid packages or layouts.
+    pub fn load(fprime_dir: &Path, wasm: &Run, interleaving: &Run) -> Result<Self, LiveError> {
+        for template in [wasm, interleaving] {
+            if template.rows.is_empty()
+                || !template.steps.is_empty()
+                || !template.ops.is_empty()
+                || template.statement.steps != 0
+            {
+                return Err(LiveError::Input("expected a static change template"));
+            }
+        }
+        CreateVerifier::load_with_transition(
+            fprime_dir,
+            &[wasm],
+            interleaving,
+            JointTransition::History,
+        )
+        .map(Self)
+    }
+
+    /// Check a kind-15 proof against ledger-authenticated spends and untrusted openings
+    /// in [`change_openings`] order. The ledger checks outpoints and amounts.
+    /// Rejects invalid boundaries, openings or proofs. Returns parameter digests in lane order.
+    pub fn verify(
+        &self,
+        txs: &[ChangeStatement; 3],
+        openings: &[[RunClaim; 4]; 3],
+        proof: &[u8],
+    ) -> Result<Vec<[u64; 4]>, LiveError> {
+        check_joint_kind([STEPS].into_iter(), proof)?;
+        let wasm = &self.0.wasm[0];
+        let il = &self.0.interleaving;
+        let circuits = [wasm, wasm, wasm, il];
+        let mut histories = circuits.map(|circuit| Registered {
             key: &circuit.key,
             steps: STEPS,
             initial: ZERO,
-            terminal: frames[2][2],
+            terminal: ZERO,
         });
+        for (tx, claims) in txs.iter().zip(openings) {
+            let id = digest_words(&tx.digest);
+            for (i, start) in tx.wasm.iter().chain([&tx.interleaving]).enumerate() {
+                if claims[i].steps != 1 {
+                    return Err(LiveError::Input("expected a one-step change opening"));
+                }
+                let run = circuits[i].register(start, &claims[i])?;
+                histories[i].terminal = JointMemoryShape::advance_history(
+                    histories[i].terminal,
+                    id,
+                    run.initial,
+                    run.terminal,
+                );
+            }
+            check_boundaries(
+                &tx.statement,
+                WASM_ROLES
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, role)| (role, wasm.boundaries(&tx.wasm[i], &claims[i]))),
+                il.boundaries(&tx.interleaving, &claims[3]),
+            )
+            .map_err(LiveError::Transaction)?;
+        }
+        let statements = histories.each_ref().map(Registered::statement);
+        verify_lane_ivc_compressed(&self.0.pinned, &statements, proof)
+            .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))?;
+        Ok(histories
+            .iter()
+            .map(|lane| lane.key.lane_key().pp().words().map(Fq::get))
+            .collect())
     }
-    let statements = registered
-        .iter()
-        .map(Registered::statement)
-        .collect::<Vec<_>>();
-    verify_lane_ivc_compressed(&verifier.pinned, &statements, proof)
-        .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))?;
-    Ok(registered
-        .iter()
-        .map(|lane| lane.key.lane_key().pp().words().map(Fq::get))
-        .collect())
 }
 
 #[cfg(test)]

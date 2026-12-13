@@ -1,11 +1,14 @@
-//! Prove and verify live Starstream transactions on public traces (DR-038).
-//! Each application step constrains the memory ports on the same lane. The create proof
-//! discloses final RAM. For DR-039 the verifier replays public stores from trusted captures.
+//! Prove live Starstream transactions from public traces and verify their public boundaries.
+//! Each application step constrains the memory ports on the same lane. Create
+//! and change proofs disclose final RAM. Verifiers recompute roots from public boundaries.
 
 mod change;
 mod packages;
 
-pub use change::{ChainTransaction, change_histories, prove_change_chain, verify_change_chain};
+pub use change::{
+    ChainTransaction, ChangeStatement, ChangeVerifier, change_histories, change_openings,
+    prove_change_chain,
+};
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};

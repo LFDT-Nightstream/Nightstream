@@ -367,6 +367,7 @@ roots = [
   "W24ReplayCountGames",
   "W24ReplayCountLevels",
   "W24ReplayCountPresentation",
+  "W24ReplayDisplay",
   "W24ReplayFold",
   "W24ReplayFoldChecks",
   "W24ReplayFoldFields",

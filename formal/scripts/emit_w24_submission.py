@@ -17,7 +17,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "akita296" / "fixtures"
 PROOF = "d53c6b1bf203c937176e87cfb1d3e13e5b86ce94a02e3c4cdb62f3856a3e644b"
 IDENTITY = "451e62cf1d86b1f169cddbde80b1e50e3411b24f42c168e1bf7906716c593038"
 STARTS = "6c99e62262e8efa5ba71005298b0c650829693ad3040e1b531f997170e23796b"
-EXPECTED = "ade536e688be7dff7fdd031f9859cfe537fb6f4d6f723cd6d4353f3b4e372b67"
+EXPECTED = "99fddda282fb88dc7ad6adbace986b80bfd9e6b4e6d41bf58448b8f3efa94d93"
 
 
 def verify(data, digest, label):
@@ -58,7 +58,7 @@ def expected(capture, proof):
     for i, line in enumerate(records(capture / "start-check.log", "PGL_AUTH_START ", STARTS)):
         initial, carry, geometry = json.loads(line)
         starts.append(dict(key=pp["interleaving" if i == 2 else "small"], initial=initial,
-                           carry=carry, steps=geometry[5], cap=geometry[6]))
+                           carry=carry, geometry=geometry))
     _, _, _, _, (_, _, runs, joint, _) = item(BytesIO(proof))
     return dict(script=script, arguments=arguments, storage=storage, methods=[first, second],
                 coordinator=coordinator, utxo=utxo, io=io, starts=starts,

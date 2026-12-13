@@ -1,4 +1,5 @@
 import W24CreateReplay
+import W24CreateTargets
 import W24Plan
 
 set_option autoImplicit false
@@ -31,8 +32,7 @@ private structure Start where
   key : Root
   initial : List F
   carry : Fin 42 → F
-  steps : Nat
-  cap : Nat
+  geometry : Fin 7 → Nat
   deriving FromJson
 
 private structure Fixture where
@@ -59,7 +59,7 @@ private def ledger (f : Fixture) : Wire.Ledger where
   methods := f.script :: f.methods
   start i :=
     let s := f.starts i
-    ⟨s.key, s.initial, s.carry, if i = 2 then 32 else 47, s.steps, s.steps, s.cap⟩
+    ⟨s.key, s.initial, s.carry, if i = 2 then 32 else 47, s.geometry 5, s.geometry 5, s.geometry 6⟩
 
 private def reject (l : Wire.Ledger) (bytes : ByteArray) (label : String) : IO Unit := do
   if (Wire.select l bytes).isSome then throw (IO.userError s!"selected {label}")
@@ -95,6 +95,9 @@ def main : IO Unit := do
   unless raw.size == 82534 && p.joint.size == 80543 && p.joint == raw.extract 1990 82533 do
     throw (IO.userError "joint bytes differ")
   for i in List.finRange 3 do
+    let g := Wire.measuredGeometry i
+    unless List.ofFn (f.starts i).geometry == [g.r, g.μ, g.wTs, g.bOps, g.bScan, g.n, g.sMax] do
+      throw (IO.userError s!"memory geometry {i} differs")
     let c := p.claims i
     let fields := List.ofFn c.z0 ++ List.ofFn c.zn ++ c.finalState ++ List.ofFn c.finalWords
     unless c.steps.toNat :: c.segments.toNat :: fields.map Fin.val == f.runs i do

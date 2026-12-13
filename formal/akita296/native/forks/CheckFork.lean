@@ -78,7 +78,7 @@ private def sharedOracles (original changed : CapturedAnswers) (index : Nat)
 private def readPublic : IO Public := do
   let txt ← IO.FS.readFile "fixture/terminal.txt"
   let [zMax, rice] := txt.trimAscii.toString.splitOn " " | throw (IO.userError "terminal")
-  let layout := layout24 (← IO.ofExcept (natural zMax)) (← IO.ofExcept (natural rice))
+  let layout := layout24 (← IO.ofExcept (parseNatural zMax)) (← IO.ofExcept (parseNatural rice))
   let commitment ← readFixture "commitment.bin"
   let words ← readWords "point-value.bin"
   unless words.size == 50 do throw (IO.userError "point and value must be 25 extension words")
@@ -169,10 +169,10 @@ private def checkReads (run : String) (index level count : Nat) : IO Unit := do
 
 def main (args : List String) : IO Unit := do
   if let ["reads", run, index, level, count] := args then
-    return ← checkReads run (← IO.ofExcept (natural index)) (← IO.ofExcept (natural level))
-      (← IO.ofExcept (natural count))
+    return ← checkReads run (← IO.ofExcept (parseNatural index)) (← IO.ofExcept (parseNatural level))
+      (← IO.ofExcept (parseNatural count))
   let [value] := args | throw (IO.userError "expected the zero-based native event index")
-  let index ← IO.ofExcept (natural value)
+  let index ← IO.ofExcept (parseNatural value)
   let original ← readTable (← IO.FS.readBinFile "../native.trace")
   let changed ← readTable (← IO.FS.readBinFile "fork.trace")
   let (baseline, fork) ← sharedOracles original changed index fun a b =>

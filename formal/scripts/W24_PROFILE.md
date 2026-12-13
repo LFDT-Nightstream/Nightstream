@@ -18,7 +18,7 @@ From `formal/` the following checks need only the files in this repository.
 
 ```sh
 python3 scripts/emit_w24_submission.py --check
-lake build --wfail +W24CreateReplay +W24Plan
+lake build --wfail +W24CreateReplay +W24CreateTargets +W24Plan
 lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
 ```
 
@@ -28,7 +28,7 @@ at Starstream `dd771974fe9b426eacb594e5179f4c36a6775d6d` with the fixed
 Small profile, the CompactV2 registrations and a key cache of 896 MiB.
 The cold call and two warm calls produced identical bytes. A fresh Rust
 ledger process accepted the exported transaction. The Lean test checks
-all three claims, the twelve proof inputs, the 80,543 original joint
+all seven memory parameters per run, all three claims, the twelve proof inputs, the 80,543 original joint
 bytes, both communication roots and the transaction commitment. It
 rejects altered headers, starts, carries, trailing bytes and a changed
 root even after the final run digest is recomputed.

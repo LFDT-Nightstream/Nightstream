@@ -12,8 +12,8 @@ open NightstreamFPrime.Spec.Compression.Akita.Extract (SqueezeInput SqueezeInput
 open NightstreamFPrime.Spec.Compression.Akita.Replay
 open Replayer W24Link Work.Law
 
-def snapshot (s : Duplex) : SqueezeInput :=
-  ⟨fun j => (s.lanes[j.val]?.getD 0).toFin, Fin.ofNat 137 s.squeezePos⟩
+def snapshot (s : Duplex) (nonce : Option (Fin (2 ^ 64))) : SqueezeInput :=
+  ⟨fun j => (s.lanes[j.val]?.getD 0).toFin, Fin.ofNat 137 s.squeezePos, nonce⟩
 
 def readInput (q : SqueezeInput) (n : ℕ) : ByteArray :=
   let d : Duplex := { lanes := Array.ofFn fun j => UInt64.ofFin (q.lanes j)
@@ -21,15 +21,16 @@ def readInput (q : SqueezeInput) (n : ℕ) : ByteArray :=
                       absorbPos := 0 }
   (d.squeeze n).1
 
-theorem read_snapshot (s : Duplex) (bound : DuplexBound s) (concrete : s.ideal = none) (n : ℕ) :
-    readInput (snapshot s) n = (s.squeeze n).1 := by
-  have same : (Array.ofFn fun j => UInt64.ofFin ((snapshot s).lanes j)) = s.lanes := by
+theorem read_snapshot (s : Duplex) (nonce : Option (Fin (2 ^ 64)))
+    (bound : DuplexBound s) (concrete : s.ideal = none) (n : ℕ) :
+    readInput (snapshot s nonce) n = (s.squeeze n).1 := by
+  have same : (Array.ofFn fun j => UInt64.ofFin ((snapshot s nonce).lanes j)) = s.lanes := by
     apply Array.ext
     · rw [Array.size_ofFn, bound.1]
     · intro i hi hi'
       rw [Array.getElem_ofFn]
       simp [snapshot, getElem?_pos s.lanes i hi']
-  have pos : (snapshot s).cursor.val = s.squeezePos := by
+  have pos : (snapshot s nonce).cursor.val = s.squeezePos := by
     exact Nat.mod_eq_of_lt (Nat.lt_succ_of_le bound.2.2)
   rw [readInput, same, pos]
   simp only [Duplex.squeeze, concrete]
@@ -39,13 +40,23 @@ def requestSponge (ms : Array Message) (s : Replayer) : Op → Duplex
   | .work .. => s.sponge.absorb (le64 (Work.nonce ms s))
   | _ => s.sponge
 
+/-- Akita (ePrint 2026/1983), Proposition 10.3, and Replay.Replayer.runFrom_next. -/
+def workLabel (pub : Public) (ms : Array Message) (x : Op × ℕ) : Option (Fin (2 ^ 64)) :=
+  match x.1 with
+  | .work .. =>
+    let next := ((pub.ops.zipIdx.toList.take x.2).filter (·.1.reads)).length
+    some (Fin.ofNat _ (Work.nonce ms {channelStart pub with next}))
+  | _ => none
+
 def recordInputs (pub : Public) (proof : ByteArray) (ms : Array Message) :
     List (Op × ℕ) → Replayer → List SqueezeInput
   | [], _ => []
   | x :: xs, s =>
     let next := ((step pub proof ms x.2 x.1).run.run s).2
     let rest := recordInputs pub proof ms xs next
-    if Timeline.charge x.1 = 1 then snapshot (requestSponge ms s x.1) :: rest else rest
+    if Timeline.charge x.1 = 1 then
+      snapshot (requestSponge ms s x.1) (workLabel pub ms x) :: rest
+    else rest
 
 def concreteChannel (pub : Public) : Public :=
   {pub with sponge := Duplex.empty, digest := Keccak.sha3_256}

@@ -56,9 +56,10 @@ def Trace.empty (count bytes : ℕ) : Trace count bytes := ⟨[], Nat.zero_le co
 structure SqueezeInput where
   lanes : Fin 25 → Fin (2 ^ 64)
   cursor : Fin 137
+  workNonce : Option (Fin (2 ^ 64))
 
 instance : Finite SqueezeInput :=
-  Finite.of_injective (fun s => (s.lanes, s.cursor)) (by intro a b h; cases a; cases b; simp_all)
+  Finite.of_injective (fun s => (s.lanes, s.cursor, s.workNonce)) (by intro a b h; cases a; cases b; simp_all)
 
 /-- W24Link.Timeline.Valid permits the work squeeze and at most two draws per stage. -/
 abbrev SqueezeInputs := Fin 3 → Option SqueezeInput

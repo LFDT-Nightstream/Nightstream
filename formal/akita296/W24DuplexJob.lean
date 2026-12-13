@@ -80,6 +80,52 @@ end
 
 variable {Id : Type}
 
+def nonceAt (p : Point Id) := workNonce (current p.base).requests
+
+def replayNonce (x : Job Id) (digest : ByteArray → ByteArray) (y : Coupling.Y) (i : Stage) :=
+  let pub := (x.publicFor digest y).sealed
+  let ms := Raw.Input.messages pub x.proof
+  Work.nonce ms (Work.state pub x.proof ms (Work.index (stage i)))
+
+section
+local instance : Algebra Zq PrefixLaw.K :=
+  inferInstanceAs (Algebra (ZMod Exec.Memory.fieldModulus) PrefixLaw.K)
+local instance : Degree2 PrefixLaw.K := challengeDegreeTwo
+
+theorem suffix_workNonce (x : Job Id) (digest : ByteArray → ByteArray) (y : Coupling.Y)
+    (ok : verifyProof (x.publicFor digest y) x.proof = .verdict .accept)
+    (i : Stage) (u : Coupling.Y) (queryDigest : ByteArray → ByteArray) :
+    nonceAt (x.suffix queryDigest i u) = some (replayNonce x digest y i) := by
+  have high : stage i ≤ 568 := by unfold stage; omega
+  have lower : ¬stage i < 75 := by unfold stage; omega
+  let pub := x.publicFor digest y
+  have layout : pub.layout = layout24 x.plan.zMax x.plan.rice := rfl
+  have checked := verifyProof_scripted ((verifyProof_accept_iff pub _).mp ok).2
+  obtain ⟨ms, _, _, _, _, h⟩ := W24Terminal.ofReplay PrefixLaw.K pub x.proof layout ok
+  have seen : Raw.Input.messages pub.sealed x.proof = ms := by
+    rw [Raw.Input.messages, h.checkpoints.decoded]
+  simp only [nonceAt, Job.suffix, masked, current, Short.mapKey_length,
+    Short.page_mapKey _ _ le_rfl]
+  change workNonce (current (Pages.request 568 (x.pending queryDigest u []).pages (stage i))).requests = _
+  rw [Short.current_request _ high]
+  simp only [Job.pending, ite_eq_right lower]
+  change workNonce (atPage pub.sealed x.proof (Raw.Input.messages pub.sealed x.proof) (stage i)) =
+    some (Work.nonce (Raw.Input.messages pub.sealed x.proof)
+      (Work.state pub.sealed x.proof (Raw.Input.messages pub.sealed x.proof) (Work.index (stage i))))
+  rw [seen]
+  exact workNonce_at pub.sealed x.proof ms layout checked h.checkpoints.replayed i
+
+theorem same_suffix_nonce {x x' : Job Id} {d d' : ByteArray → ByteArray} {y y' : Coupling.Y}
+    (ok : verifyProof (x.publicFor d y) x.proof = .verdict .accept)
+    (ok' : verifyProof (x'.publicFor d' y') x'.proof = .verdict .accept)
+    {i : Stage} {u u' : Coupling.Y} {q q' : ByteArray → ByteArray}
+    (same : x.suffix q i u = x'.suffix q' i u') :
+    replayNonce x d y i = replayNonce x' d' y' i := by
+  apply Option.some.inj
+  rw [← suffix_workNonce x d y ok i u q, ← suffix_workNonce x' d' y' ok' i u' q', same]
+
+end
+
 def response (p : Point Id) : Coupling.Y := answers (current p.base).requests
 
 theorem response_masked (sub : Factored.Small.Submission Id) (i : Stage) (e t : Short.DigestValue) :
@@ -125,3 +171,5 @@ end ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.Responses
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.Responses.response_masked
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.Responses.response_suffix
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.Responses.agrees
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.Responses.suffix_workNonce
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.Responses.same_suffix_nonce

@@ -615,15 +615,20 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [AdaptiveCheckpoint.lean](ProtogaLattice/Claims/Security/Reductions/AdaptiveCheckpoint.lean): An ideal oracle with adaptively selected predecessor statements
 * [AdaptiveFold.lean](ProtogaLattice/Claims/Security/Reductions/AdaptiveFold.lean): From stage extraction to adaptive folding
+* [ByteCheckpoint.lean](ProtogaLattice/Claims/Security/Reductions/ByteCheckpoint.lean): Predecessor recovery from checked byte submissions
 * [ChainMachines.lean](ProtogaLattice/Claims/Security/Reductions/ChainMachines.lean): Recursive closure and physical chain machines
 * [CheckpointTable.lean](ProtogaLattice/Claims/Security/Reductions/CheckpointTable.lean): Single-checkpoint losses for a finite ideal table
 * [ClearHistory.lean](ProtogaLattice/Claims/Security/Reductions/ClearHistory.lean): Clear history and fixed-setup evidence
 * [CompressedTransfer.lean](ProtogaLattice/Claims/Security/Reductions/CompressedTransfer.lean): Transfer to compressed verification
 * [Evidence.lean](ProtogaLattice/Claims/Security/Reductions/Evidence.lean): Adaptive extraction and its evidence
 * [FoldCheckpoint.lean](ProtogaLattice/Claims/Security/Reductions/FoldCheckpoint.lean): A single checkpoint for the public-coin v1 fold
+* [IdealCheckpoint.lean](ProtogaLattice/Claims/Security/Reductions/IdealCheckpoint.lean): Adaptive checkpoint extraction for the ideal message verifier
+* [IdealEncoding.lean](ProtogaLattice/Claims/Security/Reductions/IdealEncoding.lean): Pointwise agreement between typed checkpoints and v1 transcript requests
 * [InteractiveFold.lean](ProtogaLattice/Claims/Security/Reductions/InteractiveFold.lean): Rewinding and interactive fold extraction
 * [KeyedHistory.lean](ProtogaLattice/Claims/Security/Reductions/KeyedHistory.lean): Keyed extraction and history budgets
 * [Kind15.lean](ProtogaLattice/Claims/Security/Reductions/Kind15.lean): Kind-15 file budgets and history loss
+* [PermutationCheckpoint.lean](ProtogaLattice/Claims/Security/Reductions/PermutationCheckpoint.lean): Predecessor recovery with public access to a uniform permutation
+* [PermutationFront.lean](ProtogaLattice/Claims/Security/Reductions/PermutationFront.lean): Fixed-candidate read errors and one-step extraction under a uniform permutation
 * [QueryTransfer.lean](ProtogaLattice/Claims/Security/Reductions/QueryTransfer.lean): Sampling and query transfer
 * [RecursiveUpdate.lean](ProtogaLattice/Claims/Security/Reductions/RecursiveUpdate.lean): Recursive record updates and closure
 
@@ -2193,6 +2198,55 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Residual.lean](ProtogaLattice/Proofs/History/Checkpoint/Fold/Residual.lean): Ring residuals at a returned pair of final fold replies
 * [Tree.lean](ProtogaLattice/Proofs/History/Checkpoint/Fold/Tree.lean): Sum-check trees with three checked final rows at each leaf
+
+`ProtogaLattice/Proofs/History/Checkpoint/Ideal/`
+
+* [AcceptedBudget.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/AcceptedBudget.lean): A nonempty accepted experiment forces the v1 sum-check query budget
+* [Accounting.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Accounting.lean): Charging only the trials reached by the outer search
+* [Address.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Address.lean): Ideal oracle addresses for successive v1 message prefixes
+* [AlphaTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/AlphaTest.lean): The alpha test before reading the block shared with the final challenge
+* [Attempt.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Attempt.lean): Deciding when two checked byte executions supply a certificate
+* [Bounds.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Bounds.lean): Loss and execution allowance for the two stopped byte searches
+* [Charges.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Charges.lean): The v1 verifier makes thirty-three challenge queries
+* [Conditional.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Conditional.lean): Conditional loss and work after observing the first checked pair
+* [Coverage.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Coverage.lean): The challenge path and its coverage in the verifier trace
+* [Distribution.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Distribution.lean): Selecting the predecessor after the first mixed execution
+* [Encoding.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Encoding.lean): Recovering the encoded v1 proof from the messages before the opening
+* [Experiment.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Experiment.lean): Repeated byte forks for one predecessor statement
+* [Extraction.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Extraction.lean): Extracting evidence from accepting v1 ideal-verifier runs
+* [Fallback.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Fallback.lean): Locating failed candidates in the original checked byte execution
+* [FixedTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/FixedTest.lean): A fixed test for all accepted submissions at the same first query
+* [FreshOutput.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/FreshOutput.lean): One block test after any history of distinct or repeated forward queries
+* [Front.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Front.lean): Joint error in the first three challenges decoded from six rate vectors
+* [FrontLoss.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/FrontLoss.lean): Charging the three initial errors to the first visit of their shared input
+* [Full.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Full.lean): Checkpoint recovery on the prover's full message space
+* [MixTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/MixTest.lean): The stacked reading error at the first visit to the mixing input
+* [Observed.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Observed.lean): Bad reads at a verifier input chosen after the public permutation queries
+* [Pair.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Pair.lean): Constructing the binary checkpoint certificate from two byte executions
+* [Permutation.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Permutation.lean): The byte certificate at a shared first permutation query
+* [Prefixes.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Prefixes.lean): Mapping the typed keys to the v1 absorb and squeeze operations
+* [Profile.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Profile.lean): Initial error conditional on the permutation replies before the first squeeze
+* [Rate.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Rate.lean): Fixed-candidate error on the original byte distribution and the cost of a timeout
+* [ReadBudget.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReadBudget.lean): Numerical limits of the fixed-candidate read allowance in the v1 field
+* [ReadLoss.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/ReadLoss.lean): The permutation read loss per reached outer trial
+* [Realization.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Realization.lean): Reconstructing the deployed challenges from one address-indexed answer function
+* [Requests.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Requests.lean): Ordered byte requests and the final checkpoint shared by two v1 files
+* [Residual.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Residual.lean): Separating the six-block initial read from the remaining verifier requests
+* [RingTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RingTest.lean): Ring challenges read from the first five words of a shared block
+* [RoundLoss.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RoundLoss.lean): All fixed-candidate challenge errors on the original permutation
+* [RoundPrefix.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RoundPrefix.lean): The sum-check input at the first visit to each round block
+* [RoundTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/RoundTest.lean): The degree-eight error at an adaptively selected sum-check address
+* [Search.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Search.lean): Searching private copies of one original byte execution
+* [Selection.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Selection.lean): A successful first-query search supplies a typed byte fork
+* [Shared.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Shared.lean): The earlier byte replies determine every message before the opening
+* [SigmaTest.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/SigmaTest.lean): The sigma test at the shared sigma and delta block
+* [Stopped.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Stopped.lean): Charging the second search only on an invalid interpolated candidate
+* [Submission.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Submission.lean): Reconstructing a byte submission under the oracle that checked it
+* [Support.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Support.lean): A finite domain containing all prover and verifier queries
+* [Table.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Table.lean): Restriction of the message-prefix oracle to a finite address set
+* [Trace.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Trace.lean): Deriving the extraction hypotheses from the verifier's own queries
+* [Transfer.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Transfer.lean): Adaptive predecessor recovery with a uniform permutation and finite first-query retries
+* [Verdict.lean](ProtogaLattice/Proofs/History/Checkpoint/Ideal/Verdict.lean): Acceptance and final-address binding for the ideal message verifier
 
 `ProtogaLattice/Proofs/History/Checkpoint/Limits/`
 

@@ -424,11 +424,93 @@ The scripts in `paper/checks/` compute what Lean does not:
   `adaptive_checkpoint_scale` shows this bound exceeds one for Q = 8 and m = n = 7.
   For Q = 2¹⁰⁰ and m = n = 2¹²⁸ − 1 it lies between 2⁻²⁴ and 2⁻²³.
 
-  Applying this experiment to the deployed verifier requires an encoding of
-  message prefixes into disjoint rows, selection on every accepting run, and
-  proofs of the schedule, logging and agreement conditions. The distribution and
-  replay coupling for the duplex transcript, fixed Poseidon2 and physical work
-  across the history remain open.
+- **Ideal message verifier.** [The ideal checkpoint claims](formal/ProtogaLattice/Claims/Security/Reductions/IdealCheckpoint.lean)
+  fix a seed and a family of predecessor statements. A prover decision tree queries
+  pairs of statement indices and typed message prefixes, then proposes an index
+  and a transcript. The final key contains every prover message through the fold
+  polynomial. It excludes the opening. Earlier challenges are reconstructed from
+  replies to earlier keys. The verifier derives the schedule, coverage and agreement
+  required by the adaptive claims.
+
+  For every reply function, `ideal_checkpoint_acceptance` identifies selection
+  with the v1 public-coin checks on the reconstructed path. By
+  `ideal_checkpoint_length` the verifier reads 33 keys. If recovery returns
+  evidence, `ideal_checkpoint_original` gives acceptance and valid predecessor
+  openings or a short nonzero kernel for the original statement.
+  `ideal_checkpoint_support` proves that changing replies outside the finite
+  set reachable by the tree and its verifier leaves the submission, acceptance
+  and recovery result unchanged.
+
+  For a finite index type, independent uniform words at each reachable address,
+  independent retry tapes and at most Q prover queries, `ideal_checkpoint_loss`
+  bounds joint acceptance and missing evidence by the separated expression above.
+  `ideal_checkpoint_executions` bounds mean source evaluations by 3Q + 4.
+  `ideal_checkpoint_queries` charges Q + 33 per evaluation for a mean allowance of
+  (3Q + 4)(Q + 33). Computing the finite set and running the extractor have no
+  physical cost bound here.
+
+- **From a fold file to typed queries.** [The encoding claims](formal/ProtogaLattice/Claims/Security/Reductions/IdealEncoding.lean)
+  fix the application and seed. For every decoded file, `ideal_encoding_proof`
+  recovers the original proof from the interactive messages by retaining the
+  eight transmitted coefficients per round and dropping the reconstructed linear
+  term. The fold polynomial is zero by `ideal_encoding_zero`.
+  `ideal_encoding_requests` gives the ordered transcript operations and byte
+  counts of all 33 reads. `ideal_encoding_final` identifies the last address
+  with the deployed checkpoint. If two files below 64 folds share that address,
+  `ideal_encoding_shared` gives equal indices, fresh inputs and proofs. Either
+  their running accumulators and typed final keys agree or the two different
+  accumulators have the same digest.
+
+  `ideal_encoding_path` recovers the deployed path. `ideal_encoding_programmed`
+  also derives the path for any replacement byte oracle with the same digest
+  function. `ideal_encoding_checked` sends an accepted fold claim to the
+  public-coin checks. If a decision tree on the deployed answers submits that
+  transcript at an index for its statement, `ideal_encoding_accepts` proves
+  acceptance in the typed model.
+
+  These equalities concern individual executions. The independent words and
+  source evaluation bounds of the typed experiment apply only to its table.
+- **One predecessor under a uniform permutation.** The
+  [byte claims](formal/ProtogaLattice/Claims/Security/Reductions/ByteCheckpoint.lean)
+  reconstruct the checked transcript from the submitted opening and the replies
+  in that run. With a shared final checkpoint, equal earlier replies, distinct
+  decoded final challenges and no running digest collision,
+  `byte_checkpoint_endpoints` identifies both checked openings on the extracted
+  line. The prover and verifier may use the same permutation.
+  [`permutation_checkpoint_original`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationCheckpoint.lean)
+  ties each output to the original verified submission for a fixed application
+  and seed. The output can be valid running and fresh openings or evidence of
+  a binding failure. Witness recovery still requires bounding the latter event.
+
+  Assume the guarded mixed computation has bound N with N < q⁵. The original
+  permutation is uniform and public through forward queries. The first replay
+  uses m finite bit samples with the configured slack. If interpolation gives an
+  invalid candidate, the outer search tries at most n fresh permutation and
+  bit samples for the same statement.
+  `permutation_checkpoint_stopped_loss` bounds joint acceptance and missing
+  evidence by the first replay charge, the probability of a reached running
+  digest collision and the mean allowance on invalid candidates. That allowance
+  pays for timeout and an earlier challenge error for the candidate fixed before
+  the fresh search. `permutation_checkpoint_identity` counts the reached pair
+  program traces.
+
+  [`permutation_read_fixed`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationFront.lean)
+  bounds the earlier challenge error for every fixed statement and candidate.
+  It counts the first visit to each selected input, even if the prover queried
+  it before the verifier. It handles the first three challenges jointly and
+  permits the last two folding challenges to share a permutation output.
+  `permutation_read_loss` multiplies that allowance by the expected number
+  of extra trials. `permutation_read_threshold` puts the allowance for one
+  trial below 2⁻¹⁰⁰ exactly for N ≤ 1,137,438. N includes the guarded verifier
+  and the direct and transcript calls of the prover.
+
+  If any original execution accepts, `permutation_read_minimum` gives N ≥ 25
+  from the sum-check queries alone. Then `permutation_read_seven` puts the
+  first replay allowance at or above 25/8 for seven retries.
+  `permutation_read_target` requires m + 1 > 25·2¹⁰⁰ for that allowance to
+  fall below 2⁻¹⁰⁰. These are limits on the upper bound. Actual failure can be
+  smaller. A useful timeout estimate, physical execution costs, binding and
+  digest collision bounds, fixed Poseidon2 and 64-step composition remain open.
 - **Witness-only replay.** [`deployed_witness_loss` and `seeded_witness_loss`](formal/ProtogaLattice/Claims/History/PhysicalReplay.lean)
   bound failure to return a valid witness history for the original claim. The first assumes
   acceptance at a fixed setup. The second counts joint acceptance and failure over a uniform

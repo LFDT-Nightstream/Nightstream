@@ -5,6 +5,11 @@ import ProtogaLattice.Claims.Security.Reductions.InteractiveFold
 import ProtogaLattice.Claims.Security.Reductions.FoldCheckpoint
 import ProtogaLattice.Claims.Security.Reductions.CheckpointTable
 import ProtogaLattice.Claims.Security.Reductions.AdaptiveCheckpoint
+import ProtogaLattice.Claims.Security.Reductions.IdealCheckpoint
+import ProtogaLattice.Claims.Security.Reductions.IdealEncoding
+import ProtogaLattice.Claims.Security.Reductions.ByteCheckpoint
+import ProtogaLattice.Claims.Security.Reductions.PermutationCheckpoint
+import ProtogaLattice.Claims.Security.Reductions.PermutationFront
 import ProtogaLattice.Claims.Security.Reductions.AdaptiveFold
 import ProtogaLattice.Claims.Security.Reductions.KeyedHistory
 import ProtogaLattice.Claims.Security.Reductions.ChainMachines

@@ -157,7 +157,75 @@ verifier schedule, the selected row's query log covering the transcript, and
 distinct roles for final and earlier addresses. With m final retries and n retries
 of the whole row, the joint loss is at most
 (236 + 25Q)/q² + 3/5⁶⁴ + (Q + 1)·(1/(m+1) + 1/(n+1)).
-The model needs a separate proof relating this verdict to deployed acceptance.
+
+[Security.ideal_checkpoint_acceptance](Security/Reductions/IdealCheckpoint.lean)
+instantiates the verdict with v1 checks on a path reconstructed from typed
+message keys. The decision tree can choose any key. `Security.ideal_checkpoint_support`
+proves that replies outside the tree and verifier's finite support have no effect.
+`Security.ideal_checkpoint_original` binds any returned evidence to the original
+accepted statement at the fixed seed.
+
+For a finite statement index type, uniform independent table entries and retry
+tapes, and at most Q prover queries, `Security.ideal_checkpoint_loss` gives the
+same joint bound for acceptance and missing evidence. `Security.ideal_checkpoint_length`
+counts 33 verifier queries. `Security.ideal_checkpoint_executions` and
+`Security.ideal_checkpoint_queries` bound mean source evaluations by 3Q + 4 and
+their query allowance by (3Q + 4)(Q + 33).
+
+[Security.ideal_encoding_requests](Security/Reductions/IdealEncoding.lean)
+maps all 33 typed queries to the deployed transcript operations and byte counts
+for a decoded fold file. `Security.ideal_encoding_programmed` reproduces the
+challenge path under any replacement byte oracle. For two files with fewer than
+64 prior folds at the same application, seed and final checkpoint,
+`Security.ideal_encoding_shared` identifies the inputs and final key or gives
+distinct running accumulators with one digest. For an accepted fold claim,
+`Security.ideal_encoding_accepts` requires that the tree on the deployed table
+submits the file transcript at its statement index.
+
+[Security.byte_checkpoint_returned](Security/Reductions/ByteCheckpoint.lean)
+uses the opening submitted by the prover and derives the round messages under
+the byte replies of that execution. `Security.byte_checkpoint_log` gives the
+checked run's byte requests after fixing the direct permutation replies.
+`Security.byte_checkpoint_located` puts a fixed candidate's bad challenge
+before the last request in the checked log of the original run.
+
+[Security.permutation_checkpoint_original](Security/Reductions/PermutationCheckpoint.lean)
+binds the recovered openings or binding failure to the original accepted
+statement. Fix the application and seed. Each permutation answers both the
+duplex reads and direct forward calls. With a guarded mixed bound N < q⁵,
+`Security.permutation_checkpoint_pairs` pays for the first replay using m
+finite bit samples. `Security.permutation_checkpoint_loss` adds the reached
+digest collision probability and a worst fixed-candidate read error plus
+1/(n+1) for each reachable statement.
+
+`Security.permutation_checkpoint_stopped_loss` gives a second bound. Only an
+invalid candidate triggers the outer search. Let r be the probability that a
+fresh trial fails to give a usable pair for that statement. Let b be the
+probability of an earlier bad read for the fixed statement and candidate
+in a fresh execution. Charge rⁿ + b·(1 + r + … + rⁿ⁻¹) on that branch, with
+an empty sum for n = 0. `Security.permutation_checkpoint_identity` multiplies
+the mean pair trace length by one plus the expected number of extra trials.
+`Security.permutation_checkpoint_range` bounds that expectation between zero
+and n.
+
+[Security.permutation_read_fixed](Security/Reductions/PermutationFront.lean)
+bounds b for every fixed statement and candidate when N < q⁵ and the guarded
+mixed computation satisfies its query budget. The first three field challenges
+use six jointly sampled rate vectors. For each of 25 sum-check rounds, the
+mixing challenge and both ring tests, the test is fixed across clean accepted
+runs sharing the statement and first visit. The proof accounts for previously
+used outputs and ring decoding bias. No independent delta error is charged.
+`Security.permutation_read_loss` pays the bound per expected extra trial.
+`Security.permutation_read_support` gives the alternative allowance summed
+over reachable statements.
+
+`Security.permutation_read_threshold` calculates when the read allowance
+alone falls below 2⁻¹⁰⁰ or 2⁻¹²⁰. Any original accepted submission under the
+same query bound forces N ≥ 25. Hence `Security.permutation_read_component`
+rules out a per-trial allowance below 2⁻¹²⁰ in that case. The first replay
+charge with seven retries already exceeds one by `Security.permutation_read_seven`.
+This leaves open the actual failure probability, tighter timeout accounting,
+digest hardness, fixed permutation transfer and physical execution costs.
 
 ## Extraction cost
 

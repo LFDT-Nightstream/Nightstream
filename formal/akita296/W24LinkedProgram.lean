@@ -18,7 +18,7 @@ attribute [local instance low] Classical.propDecidable
 noncomputable section
 
 abbrev Producer (Id Seed : Type) :=
-  Starstream.Work.Producer Seed (Short.Point Id) Paired.Block Short.Input Short.DigestValue (Raw.Packet Id)
+  Starstream.Work.Producer Seed (Short.Point Id) Paired.Block Short.Input Short.DigestValue (Raw.Packet Id) submittedQueries
 
 abbrev Coins (Id Seed : Type) := Seed × Hash × Oracle Id
 
@@ -41,7 +41,7 @@ def output {cfg : Protocol Id} : Option (Result cfg) → Submission Id
 def reduction : Starstream.Program Id (Coins Id Seed × Paired.Tape Id) :=
   fun setup coins => Paired.replay (run cfg a setup coins.1.1) output coins.1.2.1 coins.1.2.2 coins.2
 
-theorem limited : Starstream.Limited (reduction cfg a) 1591 :=
+theorem limited : Starstream.Limited (reduction cfg a) 66103 :=
   fun setup coins => Paired.replay_bound _ _ _ _ _ (check_bound cfg (a.limit setup coins.1.1))
 
 theorem observed (c : Coins Id Seed) (aux : Paired.Tape Id) (table : Starstream.Oracle Id) :

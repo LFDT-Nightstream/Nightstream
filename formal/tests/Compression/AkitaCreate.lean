@@ -19,6 +19,24 @@ set_option maxRecDepth 16384
 set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1800000
 
+open Factored.Small.Ideal (submittedQueries work_prices query_room)
+
+open NightstreamFPrime.Spec.Compression.Akita.Replay in
+theorem registeredQueryRoom (stream : W24.Lazy.StreamFees) :
+    let prices := ((Registered.ops.toList.flatMap Op.bits).map (fun g => 2 ^ g)).sum
+    prices = 6856 ∧ 75 + 9 * prices + 2 ≤ 65535 ∧
+      (extended stream).queries = 66103 ∧ (extended stream).queries ≤ 2 ^ 21 := by
+  dsimp only
+  rw [work_prices Registered.scripted]
+  exact ⟨rfl, query_room stream⟩
+
+theorem preserveProducer {Seed K R D A : Type} (p : Starstream.Work.Producer Seed K R ByteArray D A) :
+    let wider := p.widen (by decide : 1023 ≤ submittedQueries)
+    wider.run = p.run ∧ wider.ledger = p.ledger := p.widen_exact _
+
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.registeredQueryRoom
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.preserveProducer
+
 /-- One kind-17 proof. The same recovered table must open the commitment and execute the registered create. -/
 def CreateSmallTen : Prop :=
   ∀ {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Id] [Nonempty Seed]
@@ -35,8 +53,8 @@ def CreateSmallTen : Prop :=
     Starstream.AtSetup.game r p (extended stream) s (Compact.eta r) ≤ 1 / 2 ^ 13 →
     (∀ seed fs hash, let l := a.ledger s seed
       l.preparation + l.retainedInput + l.advice +
-        ((play encoding a (Factored.Small.Ideal.Short.verify cfg) s seed).trace fs hash).length + l.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play encoding a (Factored.Small.Ideal.Short.verify cfg) s seed).trace fs hash).length + l.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     Transaction.Small.falseAcceptance tx cfg a s ≤ Transaction.Small.missedOpening tx cfg typed s ∧
     Transaction.Small.missedOpening tx cfg typed s ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
     Transaction.Small.missedOpening tx cfg typed s < 1 / 2 ^ 10 ∧
@@ -63,8 +81,8 @@ def CreateLinkedTen : Prop :=
     Starstream.AtSetup.game r p (extended stream) s (Pieces.V2.eta r) ≤ 1 / 2 ^ 13 →
     (∀ seed fs hash, let l := a.ledger s seed
       l.preparation + l.retainedInput + l.advice +
-        ((play encoding a (Pieces.V2.Linked.Verifier.verify cfg) s seed).trace fs hash).length + l.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play encoding a (Pieces.V2.Linked.Verifier.verify cfg) s seed).trace fs hash).length + l.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     Transaction.Linked.falseAcceptance tx cfg a s ≤ Transaction.Linked.missedOpening tx cfg typed s ∧
     Transaction.Linked.missedOpening tx cfg typed s ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
     Transaction.Linked.missedOpening tx cfg typed s < 1 / 2 ^ 10 ∧
@@ -150,8 +168,8 @@ def SubmittedTen : Prop :=
         Forgery r ((a.run s seed).eval fs hash) fs hash) ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     falseAcceptance r a s ≤ miss ∧
     miss ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
     miss < 1 / 2 ^ 10 ∧
@@ -200,8 +218,8 @@ def MeasuredTen : Prop :=
         Forgery r ((a.run s seed).eval fs hash) fs hash) ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     falseAcceptance r a s ≤ miss ∧
     miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
     miss < 1 / 2 ^ 10 ∧
@@ -257,11 +275,11 @@ def FamilyTen : Prop :=
     forgeryProbability r a s < 1 / 2 ^ 10 ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((a.run s seed).trace fs hash).length + c.onlineOther < 1024) ∧
+        ((a.run s seed).trace fs hash).length + c.onlineOther < 65536) ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     (∀ coins, (Primitive.findPair r post p (extended stream) s coins).cost ≤
       extendedTime stream + post.pair.time) ∧
     (∀ coins, (Primitive.findSegments r post p (extended stream) s coins).cost ≤
@@ -298,11 +316,11 @@ def MediumTen : Prop :=
     Medium.forgeryProbability r a s < 1 / 2 ^ 10 ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((a.run s seed).trace fs hash).length + c.onlineOther < 1024) ∧
+        ((a.run s seed).trace fs hash).length + c.onlineOther < 65536) ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (Medium.verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play Short.encoding a (Medium.verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     (∀ coins, (Medium.Primitive.findPair r post p (extended stream) s coins).cost ≤
       extendedTime stream + post.pair.time) ∧
     (∀ coins, (Medium.Primitive.findSegments r post p (extended stream) s coins).cost ≤

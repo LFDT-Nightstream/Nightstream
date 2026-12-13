@@ -17,7 +17,7 @@ attribute [local instance low] Classical.propDecidable
 noncomputable section
 
 abbrev Producer (Id Seed : Type) :=
-  Starstream.Work.Producer Seed (Point Id) Padded.Block Input DigestValue (Raw.Packet Id)
+  Starstream.Work.Producer Seed (Point Id) Padded.Block Input DigestValue (Raw.Packet Id) submittedQueries
 
 abbrev Coins (Id Seed : Type) := Seed × Hash × Oracle Id × Padded.Tape Id
 
@@ -43,7 +43,7 @@ def output {cfg : Protocol Id} : Option (Result cfg) → Submission Id
   | some v => v.submission
   | none => Raw.Packet.fallback ⟨Classical.arbitrary Id, ByteArray.empty⟩
 
-def meter : Metered Id (Coins Id Seed) 568 where
+def meter : Metered Id (Coins Id Seed) 568 submittedQueries where
   run setup c :=
     (Padded.compile (comp resolve select c.2.2.1 c.2.1 (run cfg a setup c.1) (fun _ => none) [])
       c.2.2.2).bind (fun result => .done (output result.1))

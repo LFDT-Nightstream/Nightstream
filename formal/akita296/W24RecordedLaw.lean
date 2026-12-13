@@ -39,7 +39,7 @@ theorem select_fibres [Fintype B] (point : Point Id) (value : B) :
 theorem positions_le (p : Point Id) : (positions (.inl p)).length ≤ 2 := by
   rcases p with ⟨key, _ | e, _ | t⟩ <;> simp [positions]
 
-theorem bad_le (run : Digest.Run (Point Id) B Input DigestValue A) (bounded : run.Bound 1591 1025)
+theorem bad_le (run : Digest.Run (Point Id) B Input DigestValue A) (bounded : run.Bound 66103 65537)
     (fs : Point Id → B) :
     (𝔼 hash : Hash, if Digest.Run.Collided fs hash run ∨
         Digest.Run.Guessed fs positions hash run then (1 : ℝ) else 0) ≤ 1 / 2 ^ 200 := by
@@ -65,7 +65,7 @@ theorem clean_law (run : Digest.Run (Point Id) B Input DigestValue A) (hash : Ha
       (not_congr (Digest.Run.guessed_congr positions same))
   rw [clean, Digest.Run.eval_congr same]
 
-theorem simulation (run : Digest.Run (Point Id) B Input DigestValue A) (bounded : run.Bound 1591 1025)
+theorem simulation (run : Digest.Run (Point Id) B Input DigestValue A) (bounded : run.Bound 66103 65537)
     (score : Hash → A → Prop) :
     (𝔼 hash : Hash, 𝔼 fs : Point Id → B,
       if score hash (run.eval fs hash) then (1 : ℝ) else 0) ≤

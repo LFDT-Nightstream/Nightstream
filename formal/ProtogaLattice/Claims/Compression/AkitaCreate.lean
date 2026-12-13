@@ -31,8 +31,8 @@ theorem create_small_ten {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty I
     Starstream.AtSetup.game r p (extended stream) s (Compact.eta r) ≤ 1 / 2 ^ 13 →
     (∀ seed fs hash, let l := a.ledger s seed
       l.preparation + l.retainedInput + l.advice +
-        ((play encoding a (Factored.Small.Ideal.Short.verify cfg) s seed).trace fs hash).length + l.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play encoding a (Factored.Small.Ideal.Short.verify cfg) s seed).trace fs hash).length + l.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     Transaction.Small.falseAcceptance tx cfg a s ≤ Transaction.Small.missedOpening tx cfg typed s ∧
     Transaction.Small.missedOpening tx cfg typed s ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
     Transaction.Small.missedOpening tx cfg typed s < 1 / 2 ^ 10 ∧
@@ -58,8 +58,8 @@ theorem create_linked_ten {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty 
     Starstream.AtSetup.game r p (extended stream) s (Pieces.V2.eta r) ≤ 1 / 2 ^ 13 →
     (∀ seed fs hash, let l := a.ledger s seed
       l.preparation + l.retainedInput + l.advice +
-        ((play encoding a (Pieces.V2.Linked.Verifier.verify cfg) s seed).trace fs hash).length + l.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play encoding a (Pieces.V2.Linked.Verifier.verify cfg) s seed).trace fs hash).length + l.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     Transaction.Linked.falseAcceptance tx cfg a s ≤ Transaction.Linked.missedOpening tx cfg typed s ∧
     Transaction.Linked.missedOpening tx cfg typed s ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
     Transaction.Linked.missedOpening tx cfg typed s < 1 / 2 ^ 10 ∧
@@ -125,8 +125,8 @@ theorem submitted_ten {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
         Forgery r ((a.run s seed).eval fs hash) fs hash) ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     falseAcceptance r a s ≤ miss ∧
     miss ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
     miss < 1 / 2 ^ 10 ∧
@@ -157,8 +157,8 @@ theorem measured_ten {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
         Forgery r ((a.run s seed).eval fs hash) fs hash) ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     falseAcceptance r a s ≤ miss ∧
     miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
     miss < 1 / 2 ^ 10 ∧
@@ -192,11 +192,11 @@ theorem family_ten (s : W24.SetupVector) (pin : Factored.Small.Sealed.Pinned s) 
     forgeryProbability r a s < 1 / 2 ^ 10 ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((a.run s seed).trace fs hash).length + c.onlineOther < 1024) ∧
+        ((a.run s seed).trace fs hash).length + c.onlineOther < 65536) ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     (∀ coins, (Primitive.findPair r post p (extended stream) s coins).cost ≤
       extendedTime stream + post.pair.time) ∧
     (∀ coins, (Primitive.findSegments r post p (extended stream) s coins).cost ≤
@@ -226,11 +226,11 @@ theorem medium_ten (s : W24.SetupVector) (pin : Factored.Small.Sealed.Pinned s) 
     Medium.forgeryProbability r a s < 1 / 2 ^ 10 ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((a.run s seed).trace fs hash).length + c.onlineOther < 1024) ∧
+        ((a.run s seed).trace fs hash).length + c.onlineOther < 65536) ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (Medium.verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play Short.encoding a (Medium.verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     (∀ coins, (Medium.Primitive.findPair r post p (extended stream) s coins).cost ≤
       extendedTime stream + post.pair.time) ∧
     (∀ coins, (Medium.Primitive.findSegments r post p (extended stream) s coins).cost ≤

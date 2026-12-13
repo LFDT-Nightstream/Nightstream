@@ -23,14 +23,14 @@ attribute [local irreducible] compact Bytes.array
 noncomputable section
 
 abbrev ByteProducer (Id Seed : Type) :=
-  Starstream.Work.Producer Seed (Point Id) Padded.Block ByteArray DigestValue (Raw.Packet Id)
+  Starstream.Work.Producer Seed (Point Id) Padded.Block ByteArray DigestValue (Raw.Packet Id) submittedQueries
 
 variable {Id Seed : Type} (cfg : Protocol Id) (a : ByteProducer Id Seed) (s : SetupVector)
 
 theorem byte_counts (seed : Seed) (fs : Oracle Id) (hash : ByteArray → DigestValue) :
     let l := a.ledger s seed
     l.preparation + l.retainedInput + l.advice +
-      ((play encoding a (verify cfg) s seed).trace fs hash).length + l.onlineOther < 1594 :=
+      ((play encoding a (verify cfg) s seed).trace fs hash).length + l.onlineOther < 66106 :=
   Starstream.Work.Bytes.total encoding a (verify cfg) s seed fs hash (verify_bound cfg)
 
 theorem byte_count_exact (seed : Seed) (fs : Oracle Id) (hash : ByteArray → DigestValue) :

@@ -31,7 +31,7 @@ theorem recorded_law (score : Seed → Short.Hash → Oracle Id → ℝ)
     (p seed) [] (by simp) (score seed hash) (factors seed hash)]
   rw [Finset.expect_comm]
 
-theorem unclean_bound (lim : ∀ seed, (p seed).Bound 1591 1025) :
+theorem unclean_bound (lim : ∀ seed, (p seed).Bound 66103 65537) :
     (𝔼 c : Seed × Short.Hash × Oracle Id, 𝔼 fs : Paired.Tape Id,
       if ¬ Clean (p c.1) (oracle resolve select fs c.2.2 c.2.1 (p c.1) []) c.2.1
       then (1 : ℝ) else 0) ≤ 1 / 2 ^ 200 := by

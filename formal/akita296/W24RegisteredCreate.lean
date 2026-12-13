@@ -37,7 +37,7 @@ def SmallAt (s : W24.SetupVector) : Prop :=
     Starstream.ReplayCost reg p s stream ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
     (∀ coins, (Primitive.findPair r post p (extended stream) s coins).cost ≤
       extendedTime stream + post.pair.time) ∧
     (∀ coins, (Primitive.findSegments r post p (extended stream) s coins).cost ≤
@@ -85,7 +85,7 @@ def MediumAt (s : W24.SetupVector) : Prop :=
     Starstream.ReplayCost reg p s stream ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (Medium.verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
+        ((play Short.encoding a (Medium.verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
     (∀ coins, (Medium.Primitive.findPair r post p (extended stream) s coins).cost ≤
       extendedTime stream + post.pair.time) ∧
     (∀ coins, (Medium.Primitive.findSegments r post p (extended stream) s coins).cost ≤

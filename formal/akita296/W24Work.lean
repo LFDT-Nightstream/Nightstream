@@ -25,8 +25,8 @@ structure Ledger where
 def Ledger.W (l : Ledger) : ℕ :=
   l.preparation + l.retainedInput + l.advice + l.onlineQueries + l.onlineOther
 
-theorem Ledger.eligible (l : Ledger) (ten : l.W < 2 ^ 10) : l.onlineQueries ≤ 1023 := by
-  unfold Ledger.W at ten
+theorem Ledger.eligible (l : Ledger) {limit : ℕ} (h : l.W < limit + 1) : l.onlineQueries ≤ limit := by
+  unfold Ledger.W at h
   omega
 
 theorem query_mono {Point Answer Output : Type} {p : OracleComp Point Answer Output}

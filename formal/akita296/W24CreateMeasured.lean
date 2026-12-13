@@ -67,8 +67,8 @@ theorem measured_ten {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
         Forgery r ((a.run s seed).eval fs hash) fs hash) ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     falseAcceptance r a s ≤ miss ∧
     miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
     miss < 1 / 2 ^ 10 ∧

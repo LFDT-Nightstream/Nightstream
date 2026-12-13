@@ -22,20 +22,20 @@ abbrev Strategy (Id : Type) := Adaptive.Run (Key Id) Values (Submission Id)
 
 /-- A worst-case ledger for each setup and random tape. The query bound
 covers every branch, including branches that do not produce an accepted proof. -/
-structure Metered (Id Seed : Type) (extra : ℕ) where
+structure Metered (Id Seed : Type) (extra : ℕ) (limit : ℕ := 1023) where
   run : SetupVector → Seed → Strategy Id
   ledger : SetupVector → Seed → Starstream.Work.Ledger
-  worst : ∀ s seed, (ledger s seed).W < 2 ^ 10
+  worst : ∀ s seed, (ledger s seed).W < limit + 1
   bound : ∀ s seed, (run s seed).Bound ((ledger s seed).onlineQueries + extra)
 
 abbrev Adversary (Id Seed : Type) := Metered Id Seed 0
 
-variable {Id Seed : Type} (cfg : Protocol Id) {extra : ℕ} (a : Metered Id Seed extra) (s : SetupVector)
+variable {Id Seed : Type} (cfg : Protocol Id) {extra limit : ℕ} (a : Metered Id Seed extra limit) (s : SetupVector)
 
 def compiled : Attack Id (Seed × Source Id) :=
   fun setup x => (a.run setup x.1).compile emit x.2
 
-theorem Metered.limited : Starstream.Limited (program (compiled a)) (1023 + extra) := by
+theorem Metered.limited : Starstream.Limited (program (compiled a)) (limit + extra) := by
   intro setup x
   exact Starstream.Work.query_mono
     (project_bound (Adaptive.Run.compile_bound emit x.2 (a.bound setup x.1)))

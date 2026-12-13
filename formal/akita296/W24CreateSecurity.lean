@@ -31,8 +31,8 @@ theorem small_ten {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Id] [Non
     Starstream.AtSetup.game r p (extended stream) s (Compact.eta r) ≤ 1 / 2 ^ 13 →
     (∀ seed fs hash, let l := a.ledger s seed
       l.preparation + l.retainedInput + l.advice +
-        ((play encoding a (Factored.Small.Ideal.Short.verify cfg) s seed).trace fs hash).length + l.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play encoding a (Factored.Small.Ideal.Short.verify cfg) s seed).trace fs hash).length + l.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     Small.falseAcceptance tx cfg a s ≤ Small.missedOpening tx cfg typed s ∧
     Small.missedOpening tx cfg typed s ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
     Small.missedOpening tx cfg typed s < 1 / 2 ^ 10 ∧
@@ -64,8 +64,8 @@ theorem linked_ten {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Id] [No
     Starstream.AtSetup.game r p (extended stream) s (Pieces.V2.eta r) ≤ 1 / 2 ^ 13 →
     (∀ seed fs hash, let l := a.ledger s seed
       l.preparation + l.retainedInput + l.advice +
-        ((play encoding a (Pieces.V2.Linked.Verifier.verify cfg) s seed).trace fs hash).length + l.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play encoding a (Pieces.V2.Linked.Verifier.verify cfg) s seed).trace fs hash).length + l.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     Linked.falseAcceptance tx cfg a s ≤ Linked.missedOpening tx cfg typed s ∧
     Linked.missedOpening tx cfg typed s ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
     Linked.missedOpening tx cfg typed s < 1 / 2 ^ 10 ∧

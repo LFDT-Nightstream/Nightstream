@@ -27,35 +27,35 @@ experiment counts prover executions and slot requests, including repeat reads.
 The stopped reporter charges the supplied transition fees on every raw tape.
 These are model bounds and give no physical runtime guarantee. -/
 structure ReplayCost : Prop where
-  queries : ∀ seed, (p s seed).QueryBound 1591
+  queries : ∀ seed, (p s seed).QueryBound 66103
   expected_runs : ∀ seed,
     (𝔼 coins : W24.Coins (Message Id) W24Link.Coord 568 (2 ^ 47),
-      ((X).runs (p s seed) coins : ℝ)) ≤ 721606246758856
+      ((X).runs (p s seed) coins : ℝ)) ≤ 29944620804767176
   expected_requests : ∀ seed,
     (𝔼 σ : Cells → Slot,
-      (((W24.Lazy.request X (p s seed) (2 ^ 47)).queries σ).length : ℝ)) ≤ 200976720603549261128
+      (((W24.Lazy.request X (p s seed) (2 ^ 47)).queries σ).length : ℝ)) ≤ 257540537853269187985736
   request_tail : ∀ seed,
     (𝔼 σ : Cells → Slot,
-      if W24.Priced.cap 1591 < ((W24.Lazy.request X (p s seed) (2 ^ 47)).queries σ).length
+      if W24.Priced.cap 66103 < ((W24.Lazy.request X (p s seed) (2 ^ 47)).queries σ).length
       then (1 : ℝ) else 0) ≤ 1 / 2 ^ 14
-  cap : W24.Priced.cap (extended stream).queries = 3292802590368551094321152
+  cap : W24.Priced.cap (extended stream).queries = 4219544172187962375958298624
   fits_tape : W24.Priced.cap (extended stream).queries ≤ 2 ^ 110
   stopped_requests : ∀ seed, (W24.Priced.query (extended stream).queries (experiment registry)
-    p s seed).QueryBound 3292802590368551094321152
+    p s seed).QueryBound 4219544172187962375958298624
   truncation : ∀ seed (σ : Cells → Slot),
     (W24.Priced.query (extended stream).queries (experiment registry) p s seed).run σ =
-      if ((W24.Lazy.request X (p s seed) (2 ^ 47)).queries σ).length ≤ 3292802590368551094321152
+      if ((W24.Lazy.request X (p s seed) (2 ^ 47)).queries σ).length ≤ 4219544172187962375958298624
       then some (W24.Lazy.observe X (p s seed) (W24.Lazy.experiments X (2 ^ 47) σ))
       else none
   reporter_cost : ∀ coins, (reporter registry p (extended stream) s coins).cost ≤ extendedTime stream
 
 private theorem tail {Ω : Type} [Fintype Ω] (count : Ω → ℕ)
-    (h : (𝔼 σ, (count σ : ℝ)) ≤ 200976720603549261128) :
-    (𝔼 σ, if W24.Priced.cap 1591 < count σ then (1 : ℝ) else 0) ≤ 1 / 2 ^ 14 := by
-  have cap : W24.Priced.cap 1591 = 3292802590368551094321152 := by decide
+    (h : (𝔼 σ, (count σ : ℝ)) ≤ 257540537853269187985736) :
+    (𝔼 σ, if W24.Priced.cap 66103 < count σ then (1 : ℝ) else 0) ≤ 1 / 2 ^ 14 := by
+  have cap : W24.Priced.cap 66103 = 4219544172187962375958298624 := by decide
   rw [cap]
   refine le_trans ?_ ((div_le_div_of_nonneg_right h
-    (by norm_num : (0 : ℝ) ≤ 3292802590368551094321152)).trans (by norm_num))
+    (by norm_num : (0 : ℝ) ≤ 4219544172187962375958298624)).trans (by norm_num))
   rw [Finset.expect_div]
   refine Finset.expect_le_expect fun σ _ => ?_
   split
@@ -64,11 +64,11 @@ private theorem tail {Ω : Type} [Fintype Ω] (count : Ω → ℕ)
     exact_mod_cast late.le
   · positivity
 
-theorem replay_cost (bounded : ∀ seed, (p s seed).QueryBound 1591) :
+theorem replay_cost (bounded : ∀ seed, (p s seed).QueryBound 66103) :
     ReplayCost registry p s stream := by
   have requests (seed : Seed) :
       (𝔼 σ : Cells → Slot,
-        (((W24.Lazy.request X (p s seed) (2 ^ 47)).queries σ).length : ℝ)) ≤ 200976720603549261128 := by
+        (((W24.Lazy.request X (p s seed) (2 ^ 47)).queries σ).length : ℝ)) ≤ 257540537853269187985736 := by
     refine (W24.Lazy.requests_le X _ (bounded seed) _).trans ?_
     norm_num [W24.Lazy.volume, Fintype.card_option, W24Link.Coord]
   refine ⟨bounded, ?_, requests, fun seed => tail _ (requests seed), (extendedCap stream).1,

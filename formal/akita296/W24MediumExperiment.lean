@@ -22,7 +22,7 @@ attribute [local instance low] Classical.propDecidable
 noncomputable section
 
 abbrev Producer (l : Ledger) (Seed : Type) :=
-  Starstream.Work.Producer Seed (Point (Entry l)) Paired.Block ByteArray DigestValue ByteArray
+  Starstream.Work.Producer Seed (Point (Entry l)) Paired.Block ByteArray DigestValue ByteArray submittedQueries
 
 variable {l : Ledger} {Seed : Type} (r : Registration l) (a : Producer l Seed) (s : SetupVector)
 

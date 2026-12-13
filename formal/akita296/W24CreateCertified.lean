@@ -76,11 +76,11 @@ def SoundAt (s : W24.SetupVector) : Prop :=
     forgeryProbability r a s < 1 / 2 ^ 10 ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((a.run s seed).trace fs hash).length + c.onlineOther < 1024) ∧
+        ((a.run s seed).trace fs hash).length + c.onlineOther < 65536) ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
-        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
-    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+        ((play Short.encoding a (verify r) s seed).trace fs hash).length + c.onlineOther < 66106) ∧
+    W24.Priced.cap (extended stream).queries = 4219544172187962375958298624 ∧
     (∀ coins, (Primitive.findPair r post p (extended stream) s coins).cost ≤
       extendedTime stream + post.pair.time) ∧
     (∀ coins, (Primitive.findSegments r post p (extended stream) s coins).cost ≤

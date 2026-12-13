@@ -14,7 +14,7 @@ attribute [local instance low] Classical.propDecidable
 noncomputable section
 
 variable {M K R D A B Seed : Type} (e : Encoding M)
-  (a : Producer Seed K R ByteArray D A) (verify : A → Run K R M D B)
+  {limit : ℕ} (a : Producer Seed K R ByteArray D A limit) (verify : A → Run K R M D B)
 
 section
 variable [Fintype R] [Fintype D] [Fintype Seed]
@@ -49,7 +49,7 @@ theorem total {q d : ℕ} (s : SetupVector) (seed : Seed) (fs : K → R) (hash :
     (bound : ∀ x, (verify x).Bound q d) :
     let l := a.ledger s seed
     l.preparation + l.retainedInput + l.advice +
-      ((play e a verify s seed).trace fs hash).length + l.onlineOther < 2 ^ 10 + q + d := by
+      ((play e a verify s seed).trace fs hash).length + l.onlineOther < limit + 1 + q + d := by
   have cap := a.charged s seed fs hash
   have calls := (bound ((a.run s seed).eval fs hash)).total.length_le fs (hash ∘ e.pack)
   rw [queries, List.length_append, List.length_map]

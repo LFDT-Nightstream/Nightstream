@@ -26,7 +26,7 @@ open NightstreamFPrime.Spec.Compression.Akita.Digest
 attribute [local instance low] Classical.propDecidable
 
 theorem probability_mono {M K R D A B Seed : Type} [Fintype Seed] [Fintype (K → R)] [Fintype D]
-    (e : ByteOracle.Encoding M) (a : Producer Seed K R ByteArray D A) (verify : A → Run K R M D B)
+    (e : ByteOracle.Encoding M) {limit : ℕ} (a : Producer Seed K R ByteArray D A limit) (verify : A → Run K R M D B)
     (s : W24.SetupVector) {f g : B → Prop} (subset : ∀ b, f b → g b) :
     probability e a verify f s ≤ probability e a verify g s := by
   unfold probability

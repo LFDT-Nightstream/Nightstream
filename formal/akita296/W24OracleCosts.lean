@@ -25,11 +25,11 @@ private theorem query_count {A B : Type} {V : A → Type}
   | done => exact Nat.zero_le _
   | query k _ _ _ ih => exact Nat.succ_le_succ (ih (fs k))
 
-theorem Metered.charged {extra : ℕ} (a : Metered Id Seed extra) (s : SetupVector)
+theorem Metered.charged {extra limit : ℕ} (a : Metered Id Seed extra limit) (s : SetupVector)
     (seed : Seed) (fs : Source Id) :
     let l := a.ledger s seed
     l.preparation + l.retainedInput + l.advice + ((a.run s seed).queries fs).length +
-      l.onlineOther < 2 ^ 10 + extra := by
+      l.onlineOther < limit + 1 + extra := by
   have worst := a.worst s seed
   have bound := query_count (a.bound s seed) fs
   unfold Starstream.Work.Ledger.W at worst

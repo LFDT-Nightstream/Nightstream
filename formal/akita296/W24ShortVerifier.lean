@@ -130,7 +130,7 @@ theorem verify_bound (cfg : Protocol Id) (p : Raw.Packet Id) : (verify cfg p).Bo
       fun _ => .digest _ _ _ _ fun _ => .digest _ _ _ _ fun _ => .done _ _ _
 
 theorem check_bound (cfg : Protocol Id) {p : Experiment Id (Raw.Packet Id)}
-    (lim : p.Bound 1023 1023) : (check cfg p).Bound 1591 1025 :=
+    (lim : p.Bound submittedQueries submittedQueries) : (check cfg p).Bound 66103 65537 :=
   lim.follow (verify_bound cfg)
 
 theorem original (cfg : Protocol Id) (p : Experiment Id (Raw.Packet Id)) (fs : Oracle Id) (hash : Hash)

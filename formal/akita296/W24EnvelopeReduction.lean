@@ -28,10 +28,10 @@ structure Producer (Id Seed : Type) where
 
 variable {Id Seed : Type} (cfg : Protocol Id) (a : Producer Id Seed) (s : SetupVector)
 
-def attach : Metered Id Seed 568 where
+def attach : Metered Id Seed 568 submittedQueries where
   run setup seed := (a.run setup seed).bind (Packet.verify cfg)
   ledger := a.ledger
-  worst := a.worst
+  worst s seed := (a.worst s seed).trans_le (by decide)
   bound setup seed := (a.bound setup seed).bind (Packet.budget cfg)
 
 theorem query_cost (seed : Seed) (fs : Source Id) :

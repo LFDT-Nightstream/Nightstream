@@ -24,7 +24,7 @@ attribute [local irreducible] compact Bytes.array
 noncomputable section
 
 abbrev ByteProducer (Id Seed : Type) :=
-  Starstream.Work.Producer Seed (Short.Point Id) Paired.Block ByteArray Short.DigestValue (Raw.Packet Id)
+  Starstream.Work.Producer Seed (Short.Point Id) Paired.Block ByteArray Short.DigestValue (Raw.Packet Id) submittedQueries
 
 variable {Id Seed : Type} (cfg : Protocol Id) (a : ByteProducer Id Seed) (s : SetupVector)
 
@@ -36,7 +36,7 @@ theorem byte_counts :
     let l := a.ledger s seed
     l.preparation + l.retainedInput + l.advice +
       ((play Short.encoding a (verify cfg) s seed).trace fs hash).length +
-        l.onlineOther < 2 ^ 10 + 568 + 2 :=
+        l.onlineOther < 2 ^ 16 + 568 + 2 :=
   Starstream.Work.Bytes.total Short.encoding a (verify cfg) s seed fs hash (verify_bound cfg)
 
 theorem byte_count_exact :

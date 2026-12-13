@@ -16,9 +16,9 @@ attribute [local instance low] Classical.propDecidable
 noncomputable section
 
 variable {M K R D A B Seed : Type} [Nonempty D] [Fintype Seed] [Fintype D] [Fintype R] (e : Encoding M)
-  (a : Producer Seed K R ByteArray D A) (verify : A → Run K R M D B)
+  {limit : ℕ} (a : Producer Seed K R ByteArray D A limit) (verify : A → Run K R M D B)
 
-def compile : Producer (Coins e a) K R M D A where
+def compile : Producer (Coins e a) K R M D A limit where
   run s c := supply e (frozen c.2) (a.run s c.1)
   ledger s c := a.ledger s c.1
   worst s c := a.worst s c.1

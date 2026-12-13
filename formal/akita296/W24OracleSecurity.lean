@@ -20,7 +20,7 @@ noncomputable section
 
 section
 
-variable {Id Seed : Type} (cfg : Protocol Id) {extra : ℕ} (a : Metered Id Seed extra) (s : SetupVector)
+variable {Id Seed : Type} (cfg : Protocol Id) {extra limit : ℕ} (a : Metered Id Seed extra limit) (s : SetupVector)
 
 def Miss (sample : Randomness Id (Seed × Source Id)) : Prop :=
   let sub := (compiled a s sample.1).run sample.2.1

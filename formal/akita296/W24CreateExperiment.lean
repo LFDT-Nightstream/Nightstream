@@ -36,7 +36,7 @@ theorem follow_return {K R M D A B C : Type} (p : Run K R M D A) (f : A → B)
 /-- The adversary returns one untrusted Starstream submission. It need not name a
 registry slot, provide a well-formed proof or announce its final claims in advance. -/
 abbrev Producer (l : Ledger) (Seed : Type) :=
-  Starstream.Work.Producer Seed (Point (Entry l)) Padded.Block ByteArray DigestValue ByteArray
+  Starstream.Work.Producer Seed (Point (Entry l)) Padded.Block ByteArray DigestValue ByteArray submittedQueries
 
 variable {l : Ledger} {Seed : Type} (r : Registration l) (a : Producer l Seed) (s : SetupVector)
 

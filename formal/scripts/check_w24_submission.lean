@@ -1,0 +1,104 @@
+import W24CreateSelection
+
+set_option autoImplicit false
+
+open Lean (FromJson fromJson?)
+open ProtogaLattice.Akita.Fresh24.Transaction
+open ProtogaLattice.Exec.IVC.HeterogeneousCreate (Run)
+open ProtogaLattice.Exec.Memory (F)
+
+local instance {n : Nat} : FromJson (Fin n) where
+  fromJson? j := do
+    let x ← j.getNat?
+    if h : x < n then return ⟨x, h⟩ else throw s!"out of range: {x}"
+
+local instance : FromJson UInt32 where
+  fromJson? j := do
+    let n ← j.getNat?
+    if n < UInt32.size then return n.toUInt32 else throw s!"invalid method word: {n}"
+
+local instance {n : Nat} {α : Type} [FromJson α] : FromJson (Fin n → α) where
+  fromJson? j := do
+    let xs : Array α ← fromJson? j
+    if h : xs.size = n then return fun i => xs[i.val]'(h.symm ▸ i.isLt)
+    else throw s!"expected {n} elements"
+
+private structure Start where
+  key : Root
+  initial : List F
+  carry : Fin 42 → F
+  steps : Nat
+  cap : Nat
+  deriving FromJson
+
+private structure Fixture where
+  script : Method
+  arguments : Root
+  storage : Root
+  methods : List Method
+  starts : Fin 3 → Start
+  runs : Fin 3 → List Nat
+  inputs : List Nat
+  coordinator : Root
+  utxo : Root
+  io : Root
+  deriving FromJson
+
+private def ledger (f : Fixture) : Wire.Ledger where
+  tx := ⟨f.script, f.arguments, f.storage, f.methods⟩
+  contract := (#v[45, 177, 225, 63, 69, 223, 29, 177, 107, 224, 31, 83, 198, 190, 32, 218,
+    47, 225, 66, 203, 40, 69, 57, 150, 19, 240, 75, 96, 115, 97, 166, 156] : Vector UInt8 32).get
+  headers :=
+    let program : Fin 4 → UInt64 := ![10790900446047506127, 12355204981384624509,
+      15169313720526496775, 7498621538293050330]
+    ![⟨2, program, 30, 1⟩, ⟨1, program, 23, 1⟩]
+  methods := f.script :: f.methods
+  start i :=
+    let s := f.starts i
+    ⟨s.key, s.initial, s.carry, if i = 2 then 32 else 47, s.steps, s.steps, s.cap⟩
+
+private def reject (l : Wire.Ledger) (bytes : ByteArray) (label : String) : IO Unit := do
+  if (Wire.select l bytes).isSome then throw (IO.userError s!"selected {label}")
+
+def main : IO Unit := do
+  let json ← IO.FS.readFile "akita296/fixtures/w24_create.json"
+  let f : Fixture ← IO.ofExcept (Lean.Json.parse json >>= fromJson?)
+  let l := ledger f
+  let raw ← IO.FS.readBinFile "akita296/fixtures/w24_create.cbor"
+  let some packet := Wire.select l raw | throw (IO.userError "submission rejected")
+  let p : Wire.Submission := ⟨packet.entry.claims, packet.bytes⟩
+  unless raw.size == 82534 && p.joint.size == 80543 && p.joint == raw.extract 1990 82533 do
+    throw (IO.userError "joint bytes differ")
+  for i in List.finRange 3 do
+    let c := p.claims i
+    let fields := List.ofFn c.z0 ++ List.ofFn c.zn ++ c.finalState ++ List.ofFn c.finalWords
+    unless c.steps.toNat :: c.segments.toNat :: fields.map Fin.val == f.runs i do
+      throw (IO.userError s!"run {i} differs")
+  let inputs := (List.ofFn fun i => List.ofFn (packet.entry.inputs i)).flatten
+  unless inputs.map Fin.val == f.inputs do throw (IO.userError "proof inputs differ")
+  let e := Wire.endpoints l p
+  let some (roots, io) := read e | throw (IO.userError "invalid endpoints")
+  unless decide (roots.coordinator = f.coordinator ∧ roots.utxo = f.utxo ∧ io = f.io) do
+    throw (IO.userError "native roots or IO differ")
+  unless check l.tx e do throw (IO.userError "create commitment mismatch")
+  reject l (raw.set! 67 0) "changed create label"
+  reject l (raw.set! 167 1) "changed coordinator header"
+  reject l (raw.push 0) "trailing byte"
+  reject l (raw.set! 1993 16) "wrong joint kind"
+  let changed := { l.start 0 with initial := (l.start 0).initial.set 0 1 }
+  reject { l with start := Function.update l.start 0 changed } raw "changed initial state"
+  let carry := { l.start 2 with initialCarry := Function.update (l.start 2).initialCarry 0 1 }
+  reject { l with start := Function.update l.start 2 carry } raw "changed interleaving carry"
+  if check { l.tx with script := Function.update l.tx.script 0 0 } e then
+    throw (IO.userError "accepted changed script")
+  let c := p.claims 0
+  let state := c.finalState.set 22 0
+  let stale := { c with finalState := state }
+  if Wire.claimsOK l { p with claims := Function.update p.claims 0 stale } then
+    throw (IO.userError "accepted stale final digest")
+  let forged := { c with finalState := state, zn := Run.wireDigest state c.finalWords }
+  let altered := { p with claims := Function.update p.claims 0 forged }
+  unless Wire.claimsOK l altered do throw (IO.userError "failed to rebind forged claim")
+  let forgedEndpoints := Wire.endpoints l altered
+  unless (read forgedEndpoints).isSome do throw (IO.userError "invalid forged endpoints")
+  if check l.tx forgedEndpoints then throw (IO.userError "accepted forged root")

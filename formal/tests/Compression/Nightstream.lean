@@ -18,6 +18,37 @@ set_option maxRecDepth 16384
 set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1600000
 
+def FamilyReduction : Prop :=
+  ∀ (d : Deployment) {Msg : Type} (parse : Typed.Parsing d Msg) [Finite Msg]
+    {Tape : Type} [Fintype Tape] [Nonempty Tape]
+    (p : Supply → Tape → Mixed.Prover d.program (Typed.Word d Msg)),
+    let reader := Typed.readers d parse
+    let r := d.registration reader
+    (∀ s z, (p s z).QueryBound (2^21)) →
+    risk p r.Forgery ≤ risk p r.Failure ∧
+      risk p r.Failure ≤ 9 / 2^20 +
+        ((∑ i, r.advantage p i) + risk p r.collision + risk p r.target) ∧
+      (∀ s z, d.Resources reader s (p s z))
+
+theorem familyReduction : FamilyReduction := @Claims.Nightstream.registered_reduction
+
+open Akita.K30.Bundle.Application (probability)
+
+def FixedSupplyTen : Prop :=
+  ∀ (d : Deployment) {Msg : Type} (parse : Typed.Parsing d Msg) [Finite Msg]
+    (s : Supply) (v : Mixed.Prover d.program (Typed.Word d Msg)),
+    let reader := Typed.readers d parse
+    let r := d.registration reader
+    v.QueryBound (2^21) →
+    probability (fun t => ((r.protocol s).solve s v t).isSome) ≤ 1 / 2^12 →
+    probability (r.collision s v) ≤ 1 / 2^12 →
+    probability (r.target s v) ≤ 1 / 2^12 →
+    probability (r.Forgery s v) ≤ probability (r.Failure s v) ∧
+      probability (r.Failure s v) ≤ 777 / 2^20 ∧
+      probability (r.Failure s v) < 1 / 2^10 ∧ d.Resources reader s v
+
+theorem fixedSupplyTen : FixedSupplyTen := @Claims.Nightstream.registered_pinned_ten
+
 def EndToEndTen : Prop :=
   ∀ (d : Deployment) {Msg : Type} (parse : Typed.Parsing d Msg) [Finite Msg]
     {Tape : Type} [Fintype Tape] [Nonempty Tape]
@@ -105,3 +136,8 @@ end ProtogaLattice.Tests.Nightstream
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.RecursiveFold.Registration.execution_or_hit
 #audit_axioms ProtogaLattice.Akita.K30.Route.history
 #audit_axioms ProtogaLattice.Akita.K30.Route.create
+#audit_axioms ProtogaLattice.Akita.K30.Typed.original_packet
+#audit_axioms ProtogaLattice.Akita.K30.Typed.boundary
+#audit_axioms ProtogaLattice.Akita.K30.Typed.histories
+#audit_axioms ProtogaLattice.Tests.Nightstream.familyReduction
+#audit_axioms ProtogaLattice.Tests.Nightstream.fixedSupplyTen

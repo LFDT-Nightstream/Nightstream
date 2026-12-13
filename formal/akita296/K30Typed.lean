@@ -75,6 +75,60 @@ theorem live (w : Word d Msg) :
   obtain ⟨v, found, rest⟩ := representation d parse w _ (d.live _)
   exact ⟨v, ((d.registration (readers d parse)).read_iff v).mpr ⟨_, found, d.live _⟩, rest⟩
 
+section Original
+
+open Fin.CommRing Fresh24 Fresh24.Transaction
+
+variable (s : Supply) (p : Mixed.Prover d.program (Word d Msg))
+  (t : Mixed.Coins d.program (Word d Msg))
+
+theorem original_packet (c : Fin 3) (i : d.program.Channels c) :
+    (Bundle.project (Families.project p c t) i (t c)).run (t c i).1 = Mixed.original p t c i := by
+  rw [Bundle.run_project, Families.run_project]
+  rfl
+
+local notation "registry" => d.registration (readers d parse)
+
+theorem boundary (accepted : (registry).Accepted s p t) :
+    let out := Mixed.original p t
+    let f := (registry).protocol s
+    ∃ xs, (Mixed.input out).claims = some xs ∧
+      (∀ c, (xs c).steps.toNat = d.prior c + 1 ∧
+        (xs c).initial = HeterogeneousCreate.Run.wireDigest (d.initial c) (d.run c).startWords ∧
+        (xs c).final = HeterogeneousCreate.Run.wireDigest (List.ofFn (xs c).state) (xs c).carry ∧
+        ((f.headers out c).terminal 0).z0 = (xs c).initial ∧
+        ((f.headers out c).terminal 0).zn = (xs c).final) ∧
+      ∃ roots io, Boundary ⟨d.initial, fun c => List.ofFn (xs c).state⟩ roots io ∧
+        io = commitment d.tx roots := by
+  obtain ⟨cs, submitted, valid, _, start, finish, checked⟩ := (registry).boundary s _ accepted.1
+  change Option.map (fun (x : ClaimsOf d) c => (x c).claim)
+    (Mixed.input (Mixed.original p t)).claims = some cs at submitted
+  obtain ⟨xs, eq, rfl⟩ := Option.map_eq_some_iff.mp submitted
+  exact ⟨xs, eq, fun c => ⟨(valid c).1, (valid c).2.2.2.1, (valid c).2.2.2.2.1,
+    (start c).trans (valid c).2.2.2.1.symm, finish c⟩, (check_iff ..).mp checked⟩
+
+theorem histories (receipt : (registry).Receipt s p t) :
+    let out := Mixed.original p t
+    let f := (registry).protocol s
+    f.Openings s p t ∧ ∃ xs, (Mixed.input out).claims = some xs ∧
+      ∃ h : (registry).Valid (fun c => (xs c).claim),
+        ExecutesCreate d.tx ((registry).endpoints (fun c => (xs c).claim)) fun b =>
+          ∀ c, let r := (d.program.atClaims ((registry).signals _ h)).lane c
+               let ws := r.history (f.witnesses s p t c) 0
+               ws.length = (xs c).steps.toNat ∧
+               Pieces.Execution (r.data 0) ws ∧
+               RunEndpoints (r.data 0) ws b c ∧
+               b.initial c = d.initial c ∧ b.final c = List.ofFn (xs c).state ∧
+               (r.data 0).claim.finalWords = (xs c).carry := by
+  obtain ⟨opened, cs, submitted, h, runs, checked⟩ := receipt
+  change Option.map (fun (x : ClaimsOf d) c => (x c).claim)
+    (Mixed.input (Mixed.original p t)).claims = some cs at submitted
+  obtain ⟨xs, eq, rfl⟩ := Option.map_eq_some_iff.mp submitted
+  exact ⟨opened, xs, eq, h, fun c => ⟨(runs c).2.2.1.trans (h c).1.symm,
+    (runs c).2.2.2.1, (runs c).2.2.2.2, rfl, rfl, rfl⟩, checked⟩
+
+end Original
+
 variable [Finite Msg]
 
 private theorem joint {x y : ℝ} {work : Prop}
@@ -124,3 +178,6 @@ end ProtogaLattice.Akita.K30.Typed
 #audit_axioms ProtogaLattice.Akita.K30.Typed.pinned
 #audit_axioms ProtogaLattice.Akita.K30.Typed.reduction
 #audit_axioms ProtogaLattice.Akita.K30.Typed.security
+#audit_axioms ProtogaLattice.Akita.K30.Typed.original_packet
+#audit_axioms ProtogaLattice.Akita.K30.Typed.boundary
+#audit_axioms ProtogaLattice.Akita.K30.Typed.histories

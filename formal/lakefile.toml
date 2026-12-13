@@ -226,6 +226,7 @@ roots = [
   "RootClaim",
   "RootReplay",
   "W24AdaptiveOracle",
+  "W24AdaptivePass",
   "W24Application",
   "W24BatchApplication",
   "W24BatchPair",

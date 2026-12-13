@@ -4,6 +4,8 @@ import W24PageExpand
 import W24FactoredCompleteSupport
 import tests.Meta.AxiomAudit
 
+/-! # Akita Theorem 10.45 and DR-034 Small proof boundaries -/
+
 namespace ProtogaLattice.Tests.AkitaSmall
 
 open ProtogaLattice.Akita.Fresh24

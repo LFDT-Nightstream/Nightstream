@@ -301,6 +301,7 @@ roots = [
   "W24CreateLaneZero",
   "W24CreateLaw",
   "W24CreateLoss",
+  "W24CreateMatrixRows",
   "W24CreateMeasured",
   "W24CreateNativeChecks",
   "W24CreateOpening",

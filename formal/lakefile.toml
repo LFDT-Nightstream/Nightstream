@@ -276,6 +276,7 @@ roots = [
   "W24LinkTrace",
   "W24Memory",
   "W24Profile",
+  "W24ProfileFixture",
   "W24ProfileRows",
   "W24Projection",
   "W24Recovery",

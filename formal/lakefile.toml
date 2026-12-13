@@ -561,6 +561,7 @@ roots = [
   "W24OracleVerifier",
   "W24OriginalMedium",
   "W24OriginalSmall",
+  "W24PackageSecurity",
   "W24Padded",
   "W24PageExpand",
   "W24PageLaw",

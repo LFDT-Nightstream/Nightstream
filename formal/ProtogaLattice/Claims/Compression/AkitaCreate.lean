@@ -1,4 +1,4 @@
-import W24RegisteredKnowledge
+import W24PackageSecurity
 
 /-! # Akita opening recovery for Starstream create under DR-034 and DR-038 -/
 
@@ -276,10 +276,8 @@ theorem pinned_opening_ten {Wire Seed : Type} [Finite Wire] [Fintype Seed] [None
     missed (standalone f) program s < 1 / 2 ^ 10 ∧
     (∀ seed, Costs f program q s seed) ∧
     ∀ i matrix coins, (solver (standalone f) program q stream fees i matrix coins).cost ≤
-      fees.embed i + 1 + (fees.report i + 1 + W24.Opening.time q stream) := by
-  obtain ⟨_, ten, resources, costs⟩ :=
-    W24.Opening.pinned_at s f program q stream fees bounded limit
-  exact ⟨(ten msis).1, (ten msis).2, resources, costs⟩
+      fees.embed i + 1 + (fees.report i + 1 + W24.Opening.time q stream) :=
+  Deployed.pinned_opening_ten f program q stream fees s bounded limit msis
 
 open Deployed.Template (Package)
 
@@ -308,15 +306,8 @@ theorem application_small_ten {Seed : Type} [Fintype Seed] [Nonempty Seed]
     (∀ coins, (Primitive.findSegments r post p (extended stream) s coins).cost ≤
       extendedTime stream + post.segmentTime) ∧
     ∀ j matrix coins, (Starstream.solver reg p (extended stream) fees j matrix coins).cost ≤
-      fees.embed j + 1 + (fees.report j + 1 + extendedTime stream) := by
-  intro r
-  let : Nonempty (Entry Deployed.small) := ⟨r.ready.fallback⟩
-  intro reg p miss msis pair segment
-  obtain ⟨direct, _, ten, resources, _, costs⟩ := Deployed.small_at pin
-    (Deployed.Template.Package.smallCircuits hw hi) a stream fees post
-  obtain ⟨bound, secure⟩ := ten msis pair segment
-  refine ⟨direct, bound, ?_, secure, resources, costs⟩
-  exact lt_of_le_of_lt bound (by norm_num)
+      fees.embed j + 1 + (fees.report j + 1 + extendedTime stream) :=
+  Deployed.application_small_ten s pin seed w i hw hi a stream fees post
 
 /-- Akita Theorem 10.45 for the registered Medium create. The recovered table
 opens the claimed evaluation and supplies the runs for the original submission.
@@ -343,15 +334,8 @@ theorem application_medium_ten {Seed : Type} [Fintype Seed] [Nonempty Seed]
     (∀ coins, (Medium.Primitive.findSegments r post p (extended stream) s coins).cost ≤
       extendedTime stream + post.segmentTime) ∧
     ∀ j matrix coins, (Starstream.solver reg p (extended stream) fees j matrix coins).cost ≤
-      fees.embed j + 1 + (fees.report j + 1 + extendedTime stream) := by
-  intro r
-  let : Nonempty (Medium.Entry Deployed.medium) := ⟨r.ready.fallback⟩
-  intro reg p miss msis pair segment
-  obtain ⟨direct, _, ten, resources, _, costs⟩ := Deployed.medium_at pin
-    (Deployed.Template.Package.mediumCircuits hw hi) a stream fees post
-  obtain ⟨bound, secure⟩ := ten msis pair segment
-  refine ⟨direct, bound, ?_, secure, resources, costs⟩
-  exact lt_of_le_of_lt bound (by norm_num)
+      fees.embed j + 1 + (fees.report j + 1 + extendedTime stream) :=
+  Deployed.application_medium_ten s pin seed w i hw hi a stream fees post
 
 /-- Akita Theorems 10.45 and 10.46 on the single registered W24 setup.
 W24Certificate.knowledge discharges the registry check. -/

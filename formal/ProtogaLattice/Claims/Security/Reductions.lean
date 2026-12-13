@@ -10,6 +10,9 @@ import ProtogaLattice.Claims.Security.Reductions.IdealEncoding
 import ProtogaLattice.Claims.Security.Reductions.ByteCheckpoint
 import ProtogaLattice.Claims.Security.Reductions.PermutationCheckpoint
 import ProtogaLattice.Claims.Security.Reductions.PermutationFront
+import ProtogaLattice.Claims.Security.Reductions.PermutationRetry
+import ProtogaLattice.Claims.Security.Reductions.PermutationReturn
+import ProtogaLattice.Claims.Security.Reductions.PermutationSampling
 import ProtogaLattice.Claims.Security.Reductions.AdaptiveFold
 import ProtogaLattice.Claims.Security.Reductions.KeyedHistory
 import ProtogaLattice.Claims.Security.Reductions.ChainMachines

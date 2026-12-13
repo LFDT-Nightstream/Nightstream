@@ -509,8 +509,50 @@ The scripts in `paper/checks/` compute what Lean does not:
   first replay allowance at or above 25/8 for seven retries.
   `permutation_read_target` requires m + 1 > 25·2¹⁰⁰ for that allowance to
   fall below 2⁻¹⁰⁰. These are limits on the upper bound. Actual failure can be
-  smaller. A useful timeout estimate, physical execution costs, binding and
-  digest collision bounds, fixed Poseidon2 and 64-step composition remain open.
+  smaller.
+
+  [`permutation_retry_loss`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationRetry.lean)
+  gives a second first-replay estimate under the same hypotheses. Write
+  d = 1 + 2⁻ˢ for s extra bits per draw and C = (N² + N)/(q⁴ − 1).
+  The joint probability of acceptance and a missing pair is at most
+  C + Nd/(m+1) + Nd²(1 + 2⁻¹⁷¹)q⁵/(5⁶⁴(q⁵ − N)). The first accepted
+  replay ends the search even if its decoded challenge repeats.
+  `permutation_retry_draws` bounds the mean number of replay draws by
+  dN + mC, charging the full cutoff on traces that escape the capacity check.
+  `permutation_retry_work` counts permutation calls across the reached pair
+  programs. Neither bound gives a physical runtime or tape allocation.
+
+  [`permutation_return_pool`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationReturn.lean)
+  gives a different outer search. After a clean first pair, keep every
+  answer preceding the first visit to the initial challenge input. A private
+  trial draws a uniform permutation consistent with these answers and fresh
+  retry bits. Stop at the first clean pair selecting that input and history.
+  `permutation_return_original` ties each output to the original accepted
+  statement. The output can be openings, a binding failure, or a digest
+  collision whose first file has that statement.
+
+  Under the same mixed query bound, `permutation_return_loss` adds n-trial
+  timeout N/(n+1) and one prediction allowance to the first replay bound.
+  `permutation_return_prediction` lets the prediction depend on the exposed
+  input and history. Its allowance equals the earlier read bound less C,
+  since the first replay already charged capacity escapes.
+  `permutation_return_example` puts joint acceptance and missing evidence
+  below 2⁻¹⁰⁰ for N = 2²⁰, m = n = 2¹⁴² and s = 16. The mean trace charge
+  for the reached pair programs is below 2⁶² permutation calls.
+
+  [`permutation_sampling_loss`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationSampling.lean)
+  replaces the private completions with finite bit tapes under the same
+  guarded mixed bound N < q⁵. Each fresh input gets k attempts to sample an
+  unused block. A cache hit uses its saved reply. Exhausting the attempts
+  counts as failure. With k = 4 and the example parameters above,
+  `permutation_sampling_fee` bounds the additional loss by 2⁻¹⁵⁴ and
+  `permutation_sampling_example` keeps the combined bound below 2⁻¹⁰⁰
+  even after adding 2⁻¹⁰⁴. The original forward permutation remains uniform.
+
+  Physical bounds for sampling, log reconstruction, locating visits, prover
+  time and extractor control remain open. A witness-only claim must also
+  charge binding and digest collisions. Fixed Poseidon2 and 64-step
+  composition remain open.
 - **Witness-only replay.** [`deployed_witness_loss` and `seeded_witness_loss`](formal/ProtogaLattice/Claims/History/PhysicalReplay.lean)
   bound failure to return a valid witness history for the original claim. The first assumes
   acceptance at a fixed setup. The second counts joint acceptance and failure over a uniform

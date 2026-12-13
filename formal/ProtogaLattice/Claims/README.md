@@ -224,8 +224,79 @@ alone falls below 2⁻¹⁰⁰ or 2⁻¹²⁰. Any original accepted submission 
 same query bound forces N ≥ 25. Hence `Security.permutation_read_component`
 rules out a per-trial allowance below 2⁻¹²⁰ in that case. The first replay
 charge with seven retries already exceeds one by `Security.permutation_read_seven`.
-This leaves open the actual failure probability, tighter timeout accounting,
-digest hardness, fixed permutation transfer and physical execution costs.
+
+[Security.permutation_retry_miss](Security/Reductions/PermutationRetry.lean)
+bounds the first replay under the same mixed query bound. With s extra bits,
+both ratios between the actual draw probability and uniform probability
+are at most d = 1 + 2⁻ˢ. Thus the expected search length at a fixed site is
+at most d times the uniform mean. The timeout charge uses that comparison
+at m+1 draws. The chance of repeating the original decoded challenge costs
+one more factor of d. `Security.permutation_retry_loss` retains the outer
+timeout, reached digest collision and read charge per expected extra trial.
+
+`Security.permutation_retry_example` checks the formulas at N = 2²⁰,
+m = 2¹⁴² and s = 16. The first replay allowance is below 2⁻¹²¹ and the
+mean draw bound is below 1,048,593. `Security.permutation_retry_margin`
+adds one read allowance and 2⁻¹⁰⁴ and checks that the sum is below 2⁻¹⁰⁰.
+The example leaves the actual extra trial count and residual probabilities
+unconstrained. `Security.permutation_retry_work` counts primitive calls in
+reached pair traces. Physical execution costs, digest and binding hardness,
+and transfer to the fixed permutation remain open.
+
+### Returning to the initial query
+
+[Security.permutation_return_pool](Security/Reductions/PermutationReturn.lean)
+characterizes the private draws for a clean first pair. Each draw uses a
+uniform completion of the original query history and independent first
+replay bits. The outer search stops on the first clean pair that selects
+the same initial input and history. It skips the search when the original
+pair already gives evidence. `Security.permutation_return_original`
+certifies the output for the original statement. A digest collision must
+involve a file with that statement.
+
+For a guarded mixed bound N < q⁵, `Security.permutation_return_loss`
+bounds the joint probability of acceptance and missing evidence by the
+first replay allowance, N/(n+1) and one prediction allowance. For each
+initial input and history the proof selects the most frequent invalid
+statement and opening pair. Repeating an invalid pair costs at most the
+probability of that prediction. `Security.permutation_return_prediction`
+bounds its bad reads even when earlier forward queries came from the
+producer. The extractor does not need to compute a most frequent pair.
+
+`Security.permutation_return_work` bounds the expected total price by
+N+1 times the mean price of one pair program, for any nonnegative integer
+price on its permutation and bits. `Security.permutation_return_example`
+checks N = 2²⁰, m = n = 2¹⁴² and s = 16. Adding 2⁻¹⁰⁴ to the missing
+evidence probability still gives less than 2⁻¹⁰⁰. The mean pair trace
+charge is below 2⁶². The example leaves physical costs, witness-only
+failure and deployment security open.
+
+### Finite private replay
+
+[`Security.permutation_sampling_trace`](Security/Reductions/PermutationSampling.lean)
+fixes a consistent forward history and a codec for M outputs with M ≤ 2ʷ.
+It equates the mean score on finite tapes, counting aborts as zero, with
+the mean over uniform completions weighted by the probability that the
+ordered trace survives. Each new input uses a packet of k independent
+w-bit proposals. Repeated inputs keep their answers. Survival can depend
+on the trace, so conditioning on success can change the distribution.
+
+`Security.permutation_sampling_route` recognizes the selected return key
+from the bits, result and ordered log. `Security.permutation_sampling_label`
+shows that equal observations give the same invalid candidate label.
+For a reached key, `Security.permutation_sampling_original` ties every
+output to the original accepted statement, including the two collision
+alternatives.
+
+For a guarded mixed bound N < q⁵, `Security.permutation_sampling_loss`
+adds at most gᵏ times N times the mean pair-call bound to the joint loss.
+Here L = N + 3N + 1 + 2Nm covers the saved prefix and the private program,
+and g = 1 − max(q¹⁶ − L, 0)/2¹⁰²⁴. The proof charges the private trials
+reached before stopping, including the selected trial. At the preceding
+example parameters and k = 4, `Security.permutation_sampling_fee` bounds
+this extra term by 2⁻¹⁵⁴. `Security.permutation_sampling_example` retains
+the 2⁻¹⁰⁴ margin against 2⁻¹⁰⁰. The cost of replaying a recorded log and
+the physical resources needed for the finite tapes remain open.
 
 ## Extraction cost
 

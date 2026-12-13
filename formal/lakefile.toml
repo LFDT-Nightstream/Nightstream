@@ -297,6 +297,7 @@ roots = [
   "W24Witness",
   "W24WitnessGame",
   "W24WitnessPrefix",
+  "W24WitnessValid",
   "W24WitnessWalk",
 ]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }

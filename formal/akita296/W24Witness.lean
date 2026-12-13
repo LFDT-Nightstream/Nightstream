@@ -109,7 +109,7 @@ def chosenAndAccepted (s : W24.SetupVector) (p : Transcript Id) :=
 def uniformMass {A B : Type} [Fintype A] [Fintype B] (event : A → B → Prop) : ℝ :=
   𝔼 x, 𝔼 y, if event x y then (1 : ℝ) else 0
 
-private theorem eventPositive {A B : Type} [Fintype A] [Fintype B] (event : A → B → Prop)
+theorem eventPositive {A B : Type} [Fintype A] [Fintype B] (event : A → B → Prop)
     (witness : ∃ a b, event a b) :
     0 < uniformMass event := by
   obtain ⟨a, b, ok⟩ := witness

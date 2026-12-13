@@ -17,42 +17,42 @@ noncomputable section
 
 abbrev Experiment (Id A : Type) := Digest.Run (Point Id) Padded.Block Input DigestValue A
 
-variable {Id A : Type}
+variable {Id A B : Type}
 
-def select (_ : Point Id) (x : Padded.Block × Padded.Block) : Padded.Block := x.1
+def select (_ : Point Id) (x : B × B) : B := x.1
 
 def positions : Point Id ⊕ Input → List DigestValue
   | .inl p => p.tagE.toList ++ p.tagT.toList
   | .inr _ => []
 
-def Clean (run : Experiment Id A) (fs : Point Id → Padded.Block) (hash : Hash) : Prop :=
+def Clean (run : Digest.Run (Point Id) B Input DigestValue A) (fs : Point Id → B) (hash : Hash) : Prop :=
   ¬ Digest.Run.Collided fs hash run ∧ ¬ Digest.Run.Guessed fs positions hash run
 
-theorem select_fibres (point : Point Id) (value : Padded.Block) :
-    Nat.card {x // select point x = value} = Fintype.card Padded.Block :=
+theorem select_fibres [Fintype B] (point : Point Id) (value : B) :
+    Nat.card {x // select point x = value} = Fintype.card B :=
   (Nat.card_congr
     { toFun := fun x => ⟨x.1.swap, x.2⟩
       invFun := fun x => ⟨x.1.swap, x.2⟩
       left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }).trans (card_snd_fibre Padded.Block value)
+      right_inv := fun _ => rfl }).trans (card_snd_fibre B value)
 
 theorem positions_le (p : Point Id) : (positions (.inl p)).length ≤ 2 := by
   rcases p with ⟨key, _ | e, _ | t⟩ <;> simp [positions]
 
-theorem bad_le (run : Experiment Id A) (bounded : run.Bound 1591 1025)
-    (fs : Point Id → Padded.Block) :
+theorem bad_le (run : Digest.Run (Point Id) B Input DigestValue A) (bounded : run.Bound 1591 1025)
+    (fs : Point Id → B) :
     (𝔼 hash : Hash, if Digest.Run.Collided fs hash run ∨
         Digest.Run.Guessed fs positions hash run then (1 : ℝ) else 0) ≤ 1 / 2 ^ 200 := by
   refine (Digest.Run.terminal_le fs positions positions_le (fun _ => rfl) bounded).trans ?_
   rw [Replay.Bytes.card_bytes, Nat.choose_two_right]
   norm_num
 
-variable [Finite Id]
+variable [Finite Id] [Fintype B] [Nonempty B]
 
-theorem clean_law (run : Experiment Id A) (hash : Hash) (score : Hash → A → Prop) :
-    (𝔼 fs : Point Id → Padded.Block,
+theorem clean_law (run : Digest.Run (Point Id) B Input DigestValue A) (hash : Hash) (score : Hash → A → Prop) :
+    (𝔼 fs : Point Id → B,
       if Clean run fs hash ∧ score hash (run.eval fs hash) then (1 : ℝ) else 0) =
-    𝔼 table : Padded.Tape Id, 𝔼 aux : Point Id → Padded.Block,
+    𝔼 table : Key Id → B, 𝔼 aux : Point Id → B,
       let fs := oracle resolve select table aux hash run []
       if Clean run fs hash ∧ score hash (run.eval fs hash) then (1 : ℝ) else 0 := by
   symm
@@ -65,15 +65,15 @@ theorem clean_law (run : Experiment Id A) (hash : Hash) (score : Hash → A → 
       (not_congr (Digest.Run.guessed_congr positions same))
   rw [clean, Digest.Run.eval_congr same]
 
-theorem simulation (run : Experiment Id A) (bounded : run.Bound 1591 1025)
+theorem simulation (run : Digest.Run (Point Id) B Input DigestValue A) (bounded : run.Bound 1591 1025)
     (score : Hash → A → Prop) :
-    (𝔼 hash : Hash, 𝔼 fs : Point Id → Padded.Block,
+    (𝔼 hash : Hash, 𝔼 fs : Point Id → B,
       if score hash (run.eval fs hash) then (1 : ℝ) else 0) ≤
-    1 / 2 ^ 200 + 𝔼 hash : Hash, 𝔼 table : Padded.Tape Id, 𝔼 aux : Point Id → Padded.Block,
+    1 / 2 ^ 200 + 𝔼 hash : Hash, 𝔼 table : Key Id → B, 𝔼 aux : Point Id → B,
       let fs := oracle resolve select table aux hash run []
       if Clean run fs hash ∧ score hash (run.eval fs hash) then (1 : ℝ) else 0 := by
   calc
-    _ ≤ 𝔼 hash : Hash, 𝔼 fs : Point Id → Padded.Block,
+    _ ≤ 𝔼 hash : Hash, 𝔼 fs : Point Id → B,
           ((if Digest.Run.Collided fs hash run ∨ Digest.Run.Guessed fs positions hash run
             then (1 : ℝ) else 0) +
           (if Clean run fs hash ∧ score hash (run.eval fs hash) then (1 : ℝ) else 0)) := by
@@ -83,10 +83,10 @@ theorem simulation (run : Experiment Id A) (bounded : run.Bound 1591 1025)
         split <;> split <;> norm_num
       · have clean : Clean run fs hash := not_or.mp bad
         simp only [ite_eq_right bad, clean, true_and, zero_add, le_refl]
-    _ = (𝔼 hash : Hash, 𝔼 fs : Point Id → Padded.Block,
+    _ = (𝔼 hash : Hash, 𝔼 fs : Point Id → B,
           if Digest.Run.Collided fs hash run ∨ Digest.Run.Guessed fs positions hash run
             then (1 : ℝ) else 0) +
-        (𝔼 hash : Hash, 𝔼 fs : Point Id → Padded.Block,
+        (𝔼 hash : Hash, 𝔼 fs : Point Id → B,
           if Clean run fs hash ∧ score hash (run.eval fs hash) then (1 : ℝ) else 0) := by
       simp only [Finset.expect_add_distrib]
     _ ≤ _ := by

@@ -11,7 +11,9 @@ open Compression.Lib Math
 attribute [local instance] Circuit.fact_nonSquare_v1
 local notation "E" => Fq2 fieldModulus 2
 
-private def runValue (terms : List (E × List (Fin 4))) (known : Option (Fin 5) → E)
+/-- Evaluate one run with the lane mask at `none`, the lane at index zero and
+the four matrix evaluations at successor indices. -/
+def runValue (terms : List (E × List (Fin 4))) (known : Option (Fin 5) → E)
     (named : Fin 5 → E) (γ : E) : E :=
   let z := known (some 0) + named 0
   let matrix := fun l : Fin 4 => known (some l.succ) + named l.succ

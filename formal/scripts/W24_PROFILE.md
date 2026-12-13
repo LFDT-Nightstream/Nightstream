@@ -19,7 +19,7 @@ From `formal/` the following checks need only the files in this repository.
 ```sh
 python3 scripts/emit_w24_submission.py --check
 python3 scripts/emit_w24_matrices.py --check
-lake build --wfail +W24CreateMatrixRows +W24CreateTargets +W24Plan w24-matrices
+lake build --wfail +W24MediumMatrixRows +W24CreateTargets +W24Plan w24-matrices
 lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
 ```
 
@@ -75,6 +75,52 @@ for start in wasm.iter().map(|(_, x)| x).chain(std::iter::once(&interleaving)) {
 }
 ```
 
+## Linked Medium create
+
+The [linked fixture](../akita296/fixtures/w24_medium_create.cbor) is an
+82,942-byte submission. Its 80,874-byte joint proof covers two coordinator
+pieces, two UTXO pieces and one interleaving piece. The two submitted
+midpoints must be shared by the adjacent pieces. Run the same build as
+for Small, followed by this command from `formal/`.
+
+```sh
+lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean --medium
+```
+
+The test checks the three ledger starts, the expected transaction, the
+20 proof input words and both midpoints. It recomputes both Fresh equations,
+the scalar equation and the Akita opening. Changing either midpoint with
+the joint proof fixed must fail Fresh and the opening independently. The
+test also changes one public column contribution and one scalar weight on
+each of the five pieces and checks rejection.
+
+For a fresh capture, prepare the [patched adapter](../../crates/pgl-starstream/live/README.md)
+and the Medium and interleaving packages below. Use the same start logging
+as Small. Set `CAPTURE` to a new absolute directory, `NIGHTSTREAM` to this
+checkout, and run from the patched Starstream root.
+
+```sh
+export PGL_LIVE_FPRIME="$NIGHTSTREAM/vectors/lane_package_v2"
+export PGL_LIVE_MEDIUM="$MEMORY/medium" PGL_LIVE_INTERLEAVING="$MEMORY/interleaving"
+export PGL_PROFILE_REPEATS=2 PGL_TEST_KEY_BUDGET_BYTES=939515472
+export PGL_TEST_EXPORT_WIRE="$CAPTURE/artifact"
+export PGL_TEST_TRANSACTION="$PGL_TEST_EXPORT_WIRE/create-transaction.cbor"
+mkdir -p "$PGL_TEST_EXPORT_WIRE"
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving -- \
+  live_create::piecewise_live_create_rejects_changed_boundaries_and_pieces \
+  --ignored --exact --nocapture > "$CAPTURE/prove.log" 2>&1
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving -- \
+  live_create::verify_exported_linked_create \
+  --ignored --exact --nocapture > "$CAPTURE/check.log" 2>&1
+python3 "$NIGHTSTREAM/formal/scripts/emit_w24_submission.py" --medium --check "$CAPTURE"
+```
+
+The emitter checks the digest of the 83,191-byte transaction and locates
+the submitted proof exactly once. It also compares the two sets of
+initial states from the independent verifier. Omit `--check` to regenerate
+the Medium files. The pinned run reproduced both wire objects byte for
+byte with logging disabled.
+
 ## Assemble from portable templates
 
 Set `TEMPLATES` to the directory containing `small.w24`, `medium.w24` and `interleaving.w24`. Their byte lengths and SHA-256 digests are pinned in `check_w24_profile.py`. Keep these 542 MB of static circuit data outside the repository.
@@ -105,15 +151,16 @@ python3 formal/scripts/emit_w24_profile.py --templates "$TEMPLATES" --memory "$M
 python3 formal/scripts/emit_w24_matrices.py --check "$MATRICES"
 ```
 
-The first command writes the CompactV2 Small and interleaving metadata
+The first command writes the CompactV2 Small, Medium and interleaving metadata
 and nonzero cells. The binary stores each row and column as little-endian
 32-bit words and each coefficient as a little-endian 64-bit word.
 Repeated entries contribute separately. The second command checks
-the four file hashes, reconstructs the evaluation points from the two
-submissions and runs [the sparse evaluator](W24Matrices.lean) on
-84,395,922 entries. Omit `--check` from the second command to regenerate
-the fixture. With no directory, `--check` verifies the fixture digest
-alone. The raw matrices stay outside the repository.
+the six file hashes and reconstructs the evaluation points for both
+original submissions, the rebound Small root and both changed Medium
+midpoints. [The sparse evaluator](W24Matrices.lean) reads 84,395,922
+entries per Small case and 81,277,437 per Medium case. Omit `--check`
+from the second command to regenerate both fixtures. With no directory,
+`--check` verifies their digests alone. The raw matrices stay outside the repository.
 
 ## Capture the original static circuits
 

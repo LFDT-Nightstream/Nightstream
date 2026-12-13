@@ -1,6 +1,7 @@
 import tests.Meta.CompressedDirectAxioms
 import tests.Meta.CompressedGameAxioms
 import tests.Meta.CompressedWorkAxioms
+import ProtogaLattice.Claims.Compression.AkitaCreate
 import ProtogaLattice.Claims.Compression.History
 import ProtogaLattice.Claims.Compression.TerminalCubic
 import tests.Meta.AxiomAudit
@@ -1431,3 +1432,16 @@ import ProtogaLattice.Claims.Security.Reductions
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.RegisteredLayout.recorded_acceptance
 #audit_axioms ProtogaLattice.Claims.CompressedHistory.kind15_registered_verify
 #audit_axioms ProtogaLattice.Claims.CompressedHistory.kind15_recorded_acceptance
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.create_small_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.create_linked_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.create_history_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.submitted_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.measured_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.family_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.medium_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.registered_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.standalone_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.pinned_opening_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.application_small_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.application_medium_ten
+#audit_axioms ProtogaLattice.Claims.AkitaCreate.registered_knowledge

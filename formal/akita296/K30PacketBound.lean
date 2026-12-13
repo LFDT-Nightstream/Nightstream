@@ -61,22 +61,28 @@ theorem expected (bounded : p.QueryBound q) (b : ℕ) :
         Nat.cast_one]
     exact add_le_add h (mul_le_mul_of_nonneg_left (sub_le_sub_right h _) (by positivity))
 
-theorem failure_le (bounded : p.QueryBound q) (limit : q ≤ queries) :
-    probability (x.Failed s p) ≤ 1 / 2 ^ 20 + probability (x.Hit s p) := by
+def Skipped (coin : Coins Wire E total retries) : Prop :=
+  x.Accepted s (p.run coin.1) coin.1 ∧ x.output s p coin = none
+
+theorem skipped_le (bounded : p.QueryBound q) (limit : q ≤ queries) :
+    probability (x.Skipped s p) ≤ 1 / 2^20 := by
   have miss := miss_le (x.suffix s) (Nat.zero_le _) p bounded (by decide : 0 < retries)
   have loops : 2 + r.loops ≤ 4096 := by have := loops_le r; omega
-  have missed : (𝔼 coins : Coins Wire E total retries, if
-        x.Accepted s (p.run coins.1) coins.1 ∧ x.output s p coins = none then (1 : ℝ) else 0) ≤
-      1 / 2^20 := by
-    rw [← Finset.univ_product_univ, Finset.expect_product]
-    refine le_of_eq_of_le ?_ (miss.trans ?_)
-    · refine Finset.expect_congr rfl fun table _ =>
-        Fintype.expect_equiv (x.tape s retries) _ _ fun _ => ?_
-      have final : (x.body s).protocol.final p table = (transcript total (x.Accept s)).final p table := by
-        rw [(x.suffix s).protocol]
-      rw [final]
-      rfl
-    · simpa only [retries, Nat.cast_pow, Nat.cast_ofNat] using statistical limit loops (x.small s)
+  unfold probability Skipped
+  rw [← Finset.univ_product_univ, Finset.expect_product]
+  refine le_of_eq_of_le ?_ (miss.trans ?_)
+  · refine Finset.expect_congr rfl fun table _ =>
+      Fintype.expect_equiv (x.tape s retries) _ _ fun _ => ?_
+    have final : (x.body s).protocol.final p table = (transcript total (x.Accept s)).final p table := by
+      rw [(x.suffix s).protocol]
+    rw [final]
+    exact ite_congr rfl (fun _ => rfl) (fun _ => rfl)
+  · simpa only [retries, Nat.cast_pow, Nat.cast_ofNat] using statistical limit loops (x.small s)
+
+theorem failure_le (bounded : p.QueryBound q) (limit : q ≤ queries) :
+    probability (x.Failed s p) ≤ 1 / 2 ^ 20 + probability (x.Hit s p) := by
+  have missed := x.skipped_le s p bounded limit
+  unfold probability Skipped at missed
   refine le_trans ?_ (add_le_add_left missed _)
   unfold probability Failed
   rw [← Finset.expect_add_distrib]
@@ -97,4 +103,5 @@ end ProtogaLattice.Akita.K30
 
 #audit_axioms ProtogaLattice.Akita.K30.Packet.small
 #audit_axioms ProtogaLattice.Akita.K30.Packet.expected
+#audit_axioms ProtogaLattice.Akita.K30.Packet.skipped_le
 #audit_axioms ProtogaLattice.Akita.K30.Packet.failure_le

@@ -21,6 +21,8 @@ const WORD_STRIDE: u64 = 1 << WORD_BITS;
 const ROOT_WIDTH: usize = 4;
 const ROM_DOMAIN: u64 = 0x50474c52414d02;
 const BOUNDARY_DOMAIN: u64 = 0x50474c52414d03;
+const HISTORY_DOMAIN: u64 = 0x50474c52414d04;
+const TX_WORDS: usize = 8;
 const ROUTE_TERM_CAP: usize = 9;
 const SLOT_FLAGS: usize = 3;
 
@@ -44,8 +46,16 @@ pub enum JointMemoryError {
     Build(BuildError),
 }
 
+/// The four public coordinates carried between joint steps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JointTransition {
+    /// Carry the memory and application boundary into the next step.
+    Boundary,
+    /// Carry the ordered transaction history. Each step opens its own starting boundary.
+    History,
+}
+
 /// Trusted ROM and fixed geometry of a joint application and memory step for `LaneIvc`.
-/// The IVC state has four field coordinates committing to ROM, RAM, and application state.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct JointMemoryShape {
     rom: Box<[u32]>,
@@ -185,7 +195,7 @@ impl JointMemoryShape {
         self.bit_inputs
     }
 
-    /// Number of private inputs expected by the circuit. `bit_inputs()` bits come first, then
+    /// Number of private inputs before any transaction ID. `bit_inputs()` bits come first, then
     /// the input application state, application inputs, and the chosen first output of each
     /// retained Waksman switch in circuit order.
     pub fn private_inputs(&self) -> usize {
@@ -214,8 +224,25 @@ impl JointMemoryShape {
         &self,
         application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
     ) -> Result<StepCircuit, JointMemoryError> {
-        let mut builder = StepBuilder::new(Row, ROOT_WIDTH, self.private_inputs);
+        self.circuit_with_transition(JointTransition::Boundary, application)
+    }
+
+    /// Builds the same joint relation as [`Self::circuit`] with the selected state transition.
+    /// For history, append the transaction digest as eight little-endian u32 fields to the
+    /// private inputs. Verify from zero against [`Self::advance_history`] folded over trusted
+    /// transaction IDs and both boundary roots in order, with the same count.
+    pub fn circuit_with_transition(
+        &self,
+        transition: JointTransition,
+        application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
+    ) -> Result<StepCircuit, JointMemoryError> {
+        let extra = match transition {
+            JointTransition::Boundary => 0,
+            JointTransition::History => TX_WORDS,
+        };
+        let mut builder = StepBuilder::new(Row, ROOT_WIDTH, self.private_inputs + extra);
         let private = builder.private_inputs();
+        let (private, tx) = private.split_at(self.private_inputs);
         let (bit_inputs, fields) = private.split_at(self.bit_inputs);
         let (app_input_state, fields) = fields.split_at(self.app_state_width);
         let (app_input, route_inputs) = fields.split_at(self.app_input_width);
@@ -227,12 +254,11 @@ impl JointMemoryShape {
             .map(|_| take_word(&mut builder, &mut bits).0)
             .collect();
         let start = self.boundary_words(&initial_ram, &app_input_state);
-        for (public, computed) in builder.input_state().into_iter().zip(circuit_digest(
-            &mut builder,
-            BOUNDARY_DOMAIN,
-            &start,
-        )) {
-            builder.assert_eq(public, computed);
+        let initial = circuit_digest(&mut builder, BOUNDARY_DOMAIN, &start);
+        if transition == JointTransition::Boundary {
+            for (public, computed) in builder.input_state().into_iter().zip(&initial) {
+                builder.assert_eq(public, computed.clone());
+            }
         }
 
         let mut sources = Vec::with_capacity(self.wires());
@@ -278,8 +304,39 @@ impl JointMemoryShape {
             });
         }
         let end = self.boundary_words(&final_ram, &app_output);
-        let output = circuit_digest(&mut builder, BOUNDARY_DOMAIN, &end);
+        let terminal = circuit_digest(&mut builder, BOUNDARY_DOMAIN, &end);
+        let output = match transition {
+            JointTransition::Boundary => terminal,
+            JointTransition::History => {
+                let words = builder
+                    .input_state()
+                    .into_iter()
+                    .chain(tx.iter().copied())
+                    .map(Affine::from)
+                    .chain(initial)
+                    .chain(terminal)
+                    .collect::<Vec<_>>();
+                circuit_digest(&mut builder, HISTORY_DOMAIN, &words)
+            }
+        };
         builder.finish(&output).map_err(JointMemoryError::Build)
+    }
+
+    /// Computes Lean `ProtogaLattice.Tests.ExecChange.advance` on the previous history,
+    /// the eight transaction words, and the two roots from [`Self::root`].
+    pub fn advance_history(
+        prior: [Fq; ROOT_WIDTH],
+        tx: [Fq; TX_WORDS],
+        initial: [Fq; ROOT_WIDTH],
+        terminal: [Fq; ROOT_WIDTH],
+    ) -> [Fq; ROOT_WIDTH] {
+        let words = prior
+            .into_iter()
+            .chain(tx)
+            .chain(initial)
+            .chain(terminal)
+            .collect::<Vec<_>>();
+        digest(HISTORY_DOMAIN, &words, poseidon2::permute)
     }
 
     fn operation(

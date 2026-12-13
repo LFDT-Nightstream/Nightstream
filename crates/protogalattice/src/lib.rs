@@ -113,7 +113,7 @@ pub use lifecycle::{CompressedFinalProof, CompressedReject, RunStatement, verify
 pub use lifecycle::{IvcReject, LaneFinalProof, LaneIvcKey, verify_lane_ivc};
 #[cfg(all(feature = "compress", feature = "prover"))]
 pub use lifecycle::{compress_finished_runs, compress_lane_ivc};
-pub use circuit::memory::joint::{JointMemoryError, JointMemoryShape, MemoryPort};
+pub use circuit::memory::joint::{JointMemoryError, JointMemoryShape, JointTransition, MemoryPort};
 #[cfg(feature = "prover")]
 pub use circuit::memory::joint::{MemoryOperation, MemoryWitness};
 pub use circuit::memory::{AppShape, CloseWords, IvcRun, MemoryError, MemoryGeometry, MemoryPlan, RunWords, WholeRunClaim, WholeRunReject, Word, claim_digest, run_state_digest, whole_run_checks};

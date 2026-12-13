@@ -550,7 +550,7 @@ mod tests {
         for i in [3, 4, 36] {
             template.rows.push(row(Form::var(30 + i), Form::constant(Fq::ONE), Form::constant(Fq::ONE)));
         }
-        let block = JointBlock::new(&template).unwrap();
+        let block = JointBlock::new(&template, protogalattice::JointTransition::Boundary).unwrap();
         let shape = block.shape;
         let ram = [1, 3];
         let run_step = |operation, output| {
@@ -579,7 +579,7 @@ mod tests {
         let mut template = run(false, vec![]);
         template.rom.truncate(1);
         assert!(matches!(
-            JointBlock::new(&template),
+            JointBlock::new(&template, protogalattice::JointTransition::Boundary),
             Err(LiveError::Joint(JointMemoryError::InputLength {
                 input: "ROM",
                 expected: 2,
@@ -596,7 +596,7 @@ mod tests {
         for variable in [3, 98, 99, 100] {
             let mut template = run(false, vec![]);
             template.rows.push(row(Form::var(variable), Form::constant(Fq::ONE), Form::default()));
-            assert!(matches!(JointBlock::new(&template),
+            assert!(matches!(JointBlock::new(&template, protogalattice::JointTransition::Boundary),
                 Err(LiveError::Convert(ConvertError::View { variable: v })) if v == variable));
         }
     }

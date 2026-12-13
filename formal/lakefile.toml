@@ -284,6 +284,7 @@ roots = [
   "W24CouplingLaw",
   "W24CouplingReplay",
   "W24CreateApplication",
+  "W24CreateCertified",
   "W24CreateChainCount",
   "W24CreateChecks",
   "W24CreateClaims",

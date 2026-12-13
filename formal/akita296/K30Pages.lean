@@ -11,14 +11,6 @@ open Exec.IVC.Lane AkitaStageThree AkitaSetupPrefixTable AkitaSetupPage
 open NightstreamFPrime.Spec.Compression.Akita
 open K30Schedule (Registered)
 
-def slot : Registered → Slot
-  | .v27 => .v27
-  | .v28 => .v28
-  | .v29w28 | .v29w29 => .v29
-  | .v30w29 | .v30w30 => .v30
-
-theorem rounds (r : Registered) : (slot r).rounds = r.setupVars := by cases r <;> rfl
-
 theorem page_le (j : Slot) : pageCount j ≤ pageCount .v30 := by cases j <;> decide
 
 def restrict (ps : Pages .v30) (j : Slot) : Pages j :=
@@ -34,11 +26,11 @@ theorem derived {ps : Pages .v30} {budget : ℕ} (full : derive .v30 budget = so
 
 def words (ps : Pages .v30) : Supply := fun i => coefficient ps i
 
-def inputs (r : Registered) (ps : Pages (slot r)) : Fin (2^r.setupVars) → Zq :=
-  fun i => coefficient ps (Fin.cast (congrArg (2 ^ ·) (rounds r).symm) i)
+def inputs (r : Registered) (ps : Pages r.slot) : Fin (2^r.setupVars) → Zq :=
+  fun i => coefficient ps (i)
 
 theorem same (r : Registered) (ps : Pages .v30) :
-    inputs r (restrict ps (slot r)) = supply r (words ps) := by
+    inputs r (restrict ps r.slot) = supply r (words ps) := by
   funext i
   have picked (j : Slot) (k : Fin (pageCount j)) :
       (restrict ps j).get k = ps.get (Fin.castLE (page_le j) k) := by
@@ -50,9 +42,9 @@ theorem same (r : Registered) (ps : Pages .v30) :
 
 theorem matrices {ps : Pages .v30} {budget : ℕ} (full : derive .v30 budget = some ps)
     (r : Registered) :
-    ∃ part : Pages (slot r), derive (slot r) budget = some part ∧
+    ∃ part : Pages r.slot, derive r.slot budget = some part ∧
       ∀ i ∈ (view r).views, Setup.view i (inputs r part) = Setup.view i (words ps) := by
-  refine ⟨restrict ps (slot r), derived full _, fun i mem => ?_⟩
+  refine ⟨restrict ps r.slot, derived full _, fun i mem => ?_⟩
   rw [same]
   exact same_view _ _ _ mem
 
@@ -64,7 +56,6 @@ theorem tail (ps : Pages .v30) :
 
 end ProtogaLattice.Akita.K30.Expansion
 
-#audit_axioms ProtogaLattice.Akita.K30.Expansion.rounds
 #audit_axioms ProtogaLattice.Akita.K30.Expansion.page_le
 #audit_axioms ProtogaLattice.Akita.K30.Expansion.derived
 #audit_axioms ProtogaLattice.Akita.K30.Expansion.same

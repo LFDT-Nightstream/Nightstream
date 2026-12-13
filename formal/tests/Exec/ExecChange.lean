@@ -118,6 +118,27 @@ theorem v1ChangeSound : V1ChangeSound := by
   · intro i
     exact (v1HistoryBinding _ _ 0 (lengths i) (ends i)).resolve_right hit
 
+/-- Every valid v1 witness run for a block refining the DR-039 transition
+computes the same ordered history as its decoded transaction frames. -/
+def V1ChangeRun : Prop :=
+  ∀ (ℓz : ℕ) (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
+    let X := v1LaneIVC h8 seed B spans
+    ∀ (read : X.types.Witness → Frame),
+      (∀ z w, X.scheme.valid z w → X.scheme.step z w = advance z (read w)) →
+      ∀ (ws : List X.types.Witness) (z : Root), X.scheme.ValidRun z ws →
+        ws.foldl X.scheme.step z = (ws.map read).foldl advance z
+
+theorem v1ChangeRun : V1ChangeRun := by
+  intro ℓz h8 seed B spans X read step ws
+  induction ws with
+  | nil => exact fun _ _ => rfl
+  | cons w ws ih =>
+    intro z valid
+    have next := ih (X.scheme.step z w) valid.2
+    change ws.foldl X.scheme.step (X.scheme.step z w) = (ws.map read).foldl advance (advance z (read w))
+    erw [step z w valid.1] at next ⊢
+    exact next
+
 /-- For a fitting v1 block whose transition realizes the history update, three
 valid transaction witnesses give an accepted lane proof at the registered digest. -/
 def V1ChangeComplete : Prop :=
@@ -125,7 +146,7 @@ def V1ChangeComplete : Prop :=
     V1LaneFits h8 B spans → B.FitsSpans spans →
     let X := v1LaneIVC h8 seed B spans
     ∀ (read : X.types.Witness → Frame) (ws : List X.types.Witness),
-      (∀ z w, X.scheme.step z w = advance z (read w)) →
+      (∀ z w, X.scheme.valid z w → X.scheme.step z w = advance z (read w)) →
       X.scheme.ValidRun 0 ws → ws.length = 3 →
       X.scheme.Accepts X.finalCheck ⟨3, 0, (ws.map read).foldl advance 0,
         X.prove (v1LaneLayout h8 seed B spans) 0 ws⟩
@@ -134,15 +155,14 @@ theorem v1ChangeComplete : V1ChangeComplete := by
   intro ℓz h8 seed B spans fit widths X read ws step valid count
   have run := (v1Lane_complete h8 seed B spans fit widths).1 0 ws valid
     (by change ws.length ≤ 64; omega)
-  have same : ws.foldl X.scheme.step 0 = (ws.map read).foldl advance 0 := by
-    rw [List.foldl_map]
-    exact congrArg (fun f => ws.foldl f (0 : Root)) (funext fun z => funext (step z))
+  have same := v1ChangeRun ℓz h8 seed B spans read step ws 0 valid
   erw [← same]
   rw [count] at run
   exact run
 
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1HistoryBinding
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeSound
+#audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeRun
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeComplete
 
 end ProtogaLattice.Tests.ExecChange

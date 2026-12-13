@@ -26,8 +26,8 @@ def matrix_evaluations(directory):
                 digest.update(block)
         if digest.hexdigest() != expected:
             raise SystemExit(f"{name} differs from the registered Small circuit")
-    subprocess.run(["lake", "build", "--wfail", "w24-matrices", "+W24CreateMatrixRows:olean"],
-                   cwd=ROOT, check=True)
+    subprocess.run(["lake", "build", "--wfail", "w24-matrices", "+W24CreateMatrixRows:olean",
+                    "+W24CreateTargets:olean", "+W24Plan:olean"], cwd=ROOT, check=True)
     data = {}
     with tempfile.TemporaryDirectory() as work:
         subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "--run",

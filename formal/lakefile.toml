@@ -387,6 +387,7 @@ roots = [
   "W24ReplayFoldRoot",
   "W24ReplayFoldTensor",
   "W24ReplayFoldTrace",
+  "W24ReplayNext",
   "W24ReplayPages",
   "W24ReplayPrefix",
   "W24ReplayWorkScript",

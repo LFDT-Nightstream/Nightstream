@@ -53,16 +53,16 @@ theorem extra_call (fs : K → R) (hash : M → D) (n : ℕ) :
   rw [switch_length] at calls
   exact Nat.not_succ_le_self _ calls
 
-variable {Id : Type} (points : ℕ → Point (SlotId Id)) (inputs : ℕ → Input)
-  (b : Bundle Id) (branch : Block → Bool)
+variable {Id : Type} {n : ℕ} (points : ℕ → Point (SlotId Id n)) (inputs : ℕ → Input)
+  (b : Bundle Id n) (branch : Block → Bool)
 
-def registered : Producer Id Unit where
+def registered : Producer Id Unit n where
   run _ _ := switchAfterFirst points inputs b branch 1022
   ledger _ _ := ⟨0, 0, 0, 1023, 0⟩
   worst _ _ := by decide
   bound _ _ := switch_total ..
 
-theorem at_limit (setup : W24.SetupVector) (fs : Point (SlotId Id) → Block) (hash : Input → DigestValue) :
+theorem at_limit (setup : W24.SetupVector) (fs : Point (SlotId Id n) → Block) (hash : Input → DigestValue) :
     let p := registered points inputs b branch
     (p.ledger setup ()).W = 1023 ∧
       ((p.run setup ()).trace fs hash).length = 1023 :=

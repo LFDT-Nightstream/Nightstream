@@ -30,19 +30,19 @@ open scoped BigOperators
 set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1800000
 
-variable {Id Seed : Type} [Finite Id] [Fintype Seed] (cfg : Policy Id) (a : Producer Id Seed)
+variable {Id Seed : Type} {n : ℕ} [Finite Id] [Fintype Seed] (cfg : Policy Id n) (a : Producer Id Seed n)
   (s : SetupVector)
 
 def falseAcceptance : ℝ :=
-  𝔼 seed : Seed, 𝔼 hash : Hash, 𝔼 fs : Oracle (SlotId Id),
+  𝔼 seed : Seed, 𝔼 hash : Hash, 𝔼 fs : Oracle (SlotId Id n),
     if Bad cfg ((run cfg a s seed).eval fs hash) then (1 : ℝ) else 0
 
 def missedRecovery : ℝ :=
-  𝔼 sample : Sample Id Seed, if Miss cfg a s sample then (1 : ℝ) else 0
+  𝔼 sample : Sample Id Seed n, if Miss cfg a s sample then (1 : ℝ) else 0
 
 theorem marginal :
     falseAcceptance cfg a s =
-      𝔼 c : Coins Id Seed, 𝔼 fs : Paired.Tape (SlotId Id),
+      𝔼 c : Coins Id Seed n, 𝔼 fs : Paired.Tape (SlotId Id n),
         if Bad cfg (trial cfg a s c fs) then (1 : ℝ) else 0 := by
   refine recorded_law (run cfg a s) (fun seed hash fs =>
     if Bad cfg ((run cfg a s seed).eval fs hash) then (1 : ℝ) else 0) ?_
@@ -60,8 +60,8 @@ theorem false_le_miss : falseAcceptance cfg a s ≤ missedRecovery cfg a s := by
   · split <;> norm_num
 
 theorem recording_loss :
-    (𝔼 sample : Sample Id Seed, if Unclean cfg a s sample then (1 : ℝ) else 0) ≤ 1 / 2 ^ 200 := by
-  let cost := fun (c : Coins Id Seed) (fs : Paired.Tape (SlotId Id)) =>
+    (𝔼 sample : Sample Id Seed n, if Unclean cfg a s sample then (1 : ℝ) else 0) ≤ 1 / 2 ^ 200 := by
+  let cost := fun (c : Coins Id Seed n) (fs : Paired.Tape (SlotId Id n)) =>
     if ¬ Clean (run cfg a s c.1) (channel cfg a s c fs) c.2.1 then (1 : ℝ) else 0
   refine le_trans ?_ ((lift cost).symm.le.trans
     (unclean_bound (run cfg a s) (fun seed => check_bound cfg _ (a.limit s seed))))

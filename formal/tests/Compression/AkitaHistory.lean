@@ -13,11 +13,11 @@ set_option maxRecDepth 16384
 set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1300000
 
-/-- The 64 kind-17 packets must open the registered coordinator, UTXO and
+/-- The kind-17 packets in a nonempty bundle must open the registered coordinator, UTXO and
 interleaving histories with aligned memory carries. -/
 def HistoryTen : Prop :=
-  ∀ {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
-    (cfg : History.Policy Id) (a : History.Producer Id Seed)
+  ∀ {Id Seed : Type} {n : ℕ} [NeZero n] [Finite Id] [Fintype Seed] [Nonempty Seed]
+    (cfg : History.Policy Id n) (a : History.Producer Id Seed n)
     (setup : W24.SetupVector) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees),
     Factored.Small.Sealed.Pinned setup →
     let r := cfg.config.registry
@@ -28,6 +28,7 @@ def HistoryTen : Prop :=
     History.Global.game cfg.registry p stream setup (History.Global.ChainWin cfg.registry) ≤ 1 / 2 ^ 13 →
     History.Global.game cfg.registry p stream setup (History.Global.RoundWin cfg.registry) ≤ 1 / 2 ^ 13 →
     (History.falseAcceptance cfg a setup ≤ History.missedRecovery cfg a setup ∧
+      History.missedRecovery cfg a setup ≤ Starstream.HistoryLoss.ceiling n ∧
       History.missedRecovery cfg a setup < 1 / 2 ^ 10 ∧ History.falseAcceptance cfg a setup < 1 / 2 ^ 10) ∧
     (∀ i coins, (Starstream.reporter r (p i) (budget stream) setup coins).cost ≤ time stream) ∧
     (∀ i j matrix coins, (Starstream.solver r (p i) (budget stream) fees j matrix coins).cost ≤

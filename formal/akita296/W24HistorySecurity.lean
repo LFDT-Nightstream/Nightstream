@@ -36,8 +36,8 @@ set_option maxHeartbeats 1600000
 attribute [local irreducible] Starstream.original Starstream.recover reduction result trial check
 attribute [local irreducible] Global.Hit Global.game game matrixSuccess Starstream.MissExecution
 
-variable {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
-  (cfg : Policy Id) (a : Producer Id Seed) (s : SetupVector)
+variable {Id Seed : Type} {n : ℕ} [NeZero n] [Finite Id] [Fintype Seed] [Nonempty Seed]
+  (cfg : Policy Id n) (a : Producer Id Seed n) (s : SetupVector)
   (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees)
 
 theorem ten_bit (pin : Factored.Small.Sealed.Pinned s)
@@ -52,18 +52,20 @@ theorem ten_bit (pin : Factored.Small.Sealed.Pinned s)
     (round : Global.game cfg.registry (reduction cfg a) stream s
       (Global.RoundWin cfg.registry) ≤ 1 / 2 ^ 13) :
     falseAcceptance cfg a s ≤ missedRecovery cfg a s ∧
+    missedRecovery cfg a s ≤ Starstream.HistoryLoss.ceiling n ∧
     missedRecovery cfg a s < 1 / 2 ^ 10 ∧ falseAcceptance cfg a s < 1 / 2 ^ 10 := by
   have bound := fun i => limited cfg a i s
-  have whole := Global.bounded cfg.registry (reduction cfg a) stream s bound state chain round
-  have total := Starstream.HistoryLoss.combine cfg.config.registry (reduction cfg a) stream fees s
+  have whole := Global.bounded cfg.registry (reduction cfg a) stream s cfg.length_le bound state chain round
+  have total := Starstream.HistoryLoss.combine_le cfg.config.registry (reduction cfg a) stream fees s
     (Miss cfg a s) (Unclean cfg a s) (Global.Hit cfg.registry (reduction cfg a) s)
     (fun sample => classification cfg a s sample pin) (recording_loss cfg a s) whole bound msis lane
   have cover := false_le_miss cfg a s
-  exact ⟨cover, total, lt_of_le_of_lt cover total⟩
+  have strict := lt_of_le_of_lt total (Starstream.HistoryLoss.ceiling_lt n cfg.length_le)
+  exact ⟨cover, total, strict, lt_of_le_of_lt cover strict⟩
 
 def SoundAt (setup : SetupVector) : Prop :=
-  ∀ {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
-    (cfg : Policy Id) (a : Producer Id Seed) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees),
+  ∀ {Id Seed : Type} {n : ℕ} [NeZero n] [Finite Id] [Fintype Seed] [Nonempty Seed]
+    (cfg : Policy Id n) (a : Producer Id Seed n) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees),
     let r := cfg.config.registry
     let p := reduction cfg a
     (∀ i j, Starstream.AtSetup.kernelSuccess r (p i) (budget stream) fees setup j ≤ 1 / 2 ^ 23) →
@@ -72,6 +74,7 @@ def SoundAt (setup : SetupVector) : Prop :=
     Global.game cfg.registry p stream setup (Global.ChainWin cfg.registry) ≤ 1 / 2 ^ 13 →
     Global.game cfg.registry p stream setup (Global.RoundWin cfg.registry) ≤ 1 / 2 ^ 13 →
     (falseAcceptance cfg a setup ≤ missedRecovery cfg a setup ∧
+      missedRecovery cfg a setup ≤ Starstream.HistoryLoss.ceiling n ∧
       missedRecovery cfg a setup < 1 / 2 ^ 10 ∧ falseAcceptance cfg a setup < 1 / 2 ^ 10) ∧
     (∀ i coins, (Starstream.reporter r (p i) (budget stream) setup coins).cost ≤ time stream) ∧
     (∀ i j matrix coins, (Starstream.solver r (p i) (budget stream) fees j matrix coins).cost ≤
@@ -79,7 +82,7 @@ def SoundAt (setup : SetupVector) : Prop :=
     ∀ coins, (Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream
 
 theorem work_factor {setup : SetupVector} (pin : Factored.Small.Sealed.Pinned setup) : SoundAt setup := by
-  intro Id Seed _ _ _ cfg a stream fees r p msis lane state chain round
+  intro Id Seed n _ _ _ _ cfg a stream fees r p msis lane state chain round
   refine ⟨ten_bit cfg a setup stream fees pin ?_ lane state chain round, ?_, ?_, ?_⟩
   · intro i j
     rw [Starstream.AtSetup.matrix_eq_kernel]

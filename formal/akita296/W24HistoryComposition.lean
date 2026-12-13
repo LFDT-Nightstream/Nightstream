@@ -31,12 +31,12 @@ open W24 (SetupVector)
 local instance : Algebra Zq K := inferInstanceAs (Algebra (ZMod Memory.fieldModulus) K)
 local instance : Degree2 K := challengeDegreeTwo
 
-variable {Id Seed : Type} (cfg : Policy Id) (a : Producer Id Seed) (s : SetupVector)
+variable {Id Seed : Type} {n : ℕ} (cfg : Policy Id n) (a : Producer Id Seed n) (s : SetupVector)
 
 attribute [local irreducible] Starstream.original Starstream.recover reduction result trial check
-variable (sample : Sample Id Seed)
+variable (sample : Sample Id Seed n)
 
-theorem original_id (i : Fin 64) {v : Result cfg.config}
+theorem original_id (i : Fin n) {v : Result cfg.config}
     (found : (result cfg a s sample).readings i = some v) :
     ((Starstream.original cfg.config.registry s (reduction cfg a i s sample.1) sample.2.1).wire 0).data.1.1 =
       ((result cfg a s sample).bundle.entry, i) := by
@@ -45,7 +45,7 @@ theorem original_id (i : Fin 64) {v : Result cfg.config}
 
 theorem open_slot (pin : Factored.Small.Sealed.Pinned s)
     (clean : ¬ Unclean cfg a s sample) (ok : (result cfg a s sample).Accepted)
-    (i : Fin 64) (safe : ¬ Starstream.MissExecution cfg.config.registry (reduction cfg a i) s sample) :
+    (i : Fin n) (safe : ¬ Starstream.MissExecution cfg.config.registry (reduction cfg a i) s sample) :
     ∃ ω, Opened cfg a s sample (result cfg a s sample) i ω ∧
       Starstream.Execution.runs (cfg.registry (result cfg a s sample).bundle.entry, i) (Starstream.source ω) := by
   obtain ⟨v, found, accepted⟩ := ok i
@@ -63,7 +63,7 @@ theorem open_slot (pin : Factored.Small.Sealed.Pinned s)
   obtain ⟨name, bytes⟩ := recorded cfg a s sample i found
   exact ⟨ω, ⟨extracted, rows, v, found, accepted, name, bytes, binding⟩, runs⟩
 
-theorem classification (pin : Factored.Small.Sealed.Pinned s)
+theorem classification [NeZero n] (pin : Factored.Small.Sealed.Pinned s)
     (miss : Miss cfg a s sample) :
     Unclean cfg a s sample ∨
       (∃ i, Starstream.MissExecution cfg.config.registry (reduction cfg a i) s sample) ∨

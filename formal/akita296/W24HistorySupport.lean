@@ -20,11 +20,11 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-variable {Id : Type} {cfg : Policy Id}
+variable {Id : Type} {n : ℕ} {cfg : Policy Id n}
 
-def slot (p : Point (SlotId Id)) : Fin 64 := p.base.first.data.1.1.2
+def slot (p : Point (SlotId Id n)) : Fin n := p.base.first.data.1.1.2
 
-def supportTable (v : Fin 64 → Result cfg.config) : Oracle (SlotId Id) := fun p =>
+def supportTable (v : Fin n → Result cfg.config) : Oracle (SlotId Id n) := fun p =>
   let k := Fin.ofNat 75 p.base.rest.length
   let r := (v (slot p)).reading
   (PrefixLaw.representative k (r.fields k), r.opening)
@@ -39,7 +39,7 @@ theorem header_rank (x : Packet cfg.config) (k : Fin 75) (u : PrefixLaw.Y) :
     (header x k u).base.rest.length = k.val := by
   simp only [header, masked, mapKey_length, rank _ (show k.val ≤ 568 by omega)]
 
-theorem inspect_table (v : Fin 64 → Result cfg.config) (i : Fin 64)
+theorem inspect_table (v : Fin n → Result cfg.config) (i : Fin n)
     (entry : (v i).reading.packet.entry.2 = i) :
     (inspect (v i).reading.packet).run (supportTable v) = (v i).reading := by
   let x := (v i).reading.packet
@@ -65,14 +65,14 @@ theorem inspect_table (v : Fin 64 → Result cfg.config) (i : Fin 64)
   rw [inspected x fs, first_eq]
   exact congrArg (fun y => Reading.mk x (v i).reading.fields y) second_eq
 
-variable (cfg : Policy Id) (b : Bundle Id) (v : Fin 64 → Result cfg.config)
+variable (cfg : Policy Id n) (b : Bundle Id n) (v : Fin n → Result cfg.config)
   (entry : ∀ i, (v i).reading.packet.entry = (b.entry, i))
   (raw : ∀ i, (v i).reading.packet.raw = b.proof i)
   (accepted : ∀ i, (v i).Accepted) (hash : Hash) (queried : ∀ i, (v i).queried hash)
 
 include entry raw accepted queried
 
-theorem verify_table (i : Fin 64) :
+theorem verify_table (i : Fin n) :
     (verify cfg.config (b.piece i)).eval (supportTable v) hash = some (v i) := by
   let x := (v i).reading.packet
   have parsed : parse cfg.config ⟨x.entry, x.raw⟩ = some x := by
@@ -92,13 +92,13 @@ theorem check_table :
   exact congrArg (Outcome.mk b) (funext (verify_table cfg b v entry raw accepted hash queried))
 
 theorem check_support :
-    ∃ fs : Oracle (SlotId Id), (check cfg (.done b)).eval fs hash = ⟨b, fun i => some (v i)⟩ :=
+    ∃ fs : Oracle (SlotId Id n), (check cfg (.done b)).eval fs hash = ⟨b, fun i => some (v i)⟩ :=
   ⟨_, check_table cfg b v entry raw accepted hash queried⟩
 
 variable [Finite Id]
 
 theorem result_pos :
-    0 < 𝔼 h : Hash, 𝔼 fs : Oracle (SlotId Id),
+    0 < 𝔼 h : Hash, 𝔼 fs : Oracle (SlotId Id n),
       if (check cfg (.done b)).eval fs h = ⟨b, fun i => some (v i)⟩ then (1 : ℝ) else 0 := by
   refine expect_pos (item := hash) (fun _ => Finset.expect_nonneg fun _ _ => by split <;> norm_num) ?_
   refine expect_pos (item := supportTable v) (fun _ => by split <;> norm_num) ?_
@@ -106,7 +106,7 @@ theorem result_pos :
   exact zero_lt_one
 
 theorem acceptance_pos_at :
-    0 < 𝔼 fs : Oracle (SlotId Id),
+    0 < 𝔼 fs : Oracle (SlotId Id n),
       if ((check cfg (.done b)).eval fs hash).Accepted then (1 : ℝ) else 0 := by
   refine expect_pos (item := supportTable v) (fun _ => by split <;> norm_num) ?_
   rw [check_table cfg b v entry raw accepted hash queried,
@@ -115,7 +115,7 @@ theorem acceptance_pos_at :
   exact zero_lt_one
 
 theorem acceptance_pos :
-    0 < 𝔼 h : Hash, 𝔼 fs : Oracle (SlotId Id),
+    0 < 𝔼 h : Hash, 𝔼 fs : Oracle (SlotId Id n),
       if ((check cfg (.done b)).eval fs h).Accepted then (1 : ℝ) else 0 :=
   expect_pos (item := hash) (fun _ => Finset.expect_nonneg fun _ _ => by split <;> norm_num)
     (acceptance_pos_at cfg b v entry raw accepted hash queried)

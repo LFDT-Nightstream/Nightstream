@@ -10,10 +10,10 @@ set_option maxRecDepth 16384
 set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1300000
 
-/-- DR-038 uses one registered 64-step history, a shared ideal challenge
+/-- DR-038 uses one registered history of up to 64 steps, a shared ideal challenge
 and digest experiment, and a single prover ledger below 1,024 units. -/
-theorem history_ten {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
-    (cfg : History.Policy Id) (a : History.Producer Id Seed)
+theorem history_ten {Id Seed : Type} {n : ℕ} [NeZero n] [Finite Id] [Fintype Seed] [Nonempty Seed]
+    (cfg : History.Policy Id n) (a : History.Producer Id Seed n)
     (setup : W24.SetupVector) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees)
     (pin : Factored.Small.Sealed.Pinned setup) :
     let r := cfg.config.registry
@@ -24,6 +24,7 @@ theorem history_ten {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
     History.Global.game cfg.registry p stream setup (History.Global.ChainWin cfg.registry) ≤ 1 / 2 ^ 13 →
     History.Global.game cfg.registry p stream setup (History.Global.RoundWin cfg.registry) ≤ 1 / 2 ^ 13 →
     (History.falseAcceptance cfg a setup ≤ History.missedRecovery cfg a setup ∧
+      History.missedRecovery cfg a setup ≤ Starstream.HistoryLoss.ceiling n ∧
       History.missedRecovery cfg a setup < 1 / 2 ^ 10 ∧ History.falseAcceptance cfg a setup < 1 / 2 ^ 10) ∧
     (∀ i coins, (Starstream.reporter r (p i) (budget stream) setup coins).cost ≤ time stream) ∧
     (∀ i j matrix coins, (Starstream.solver r (p i) (budget stream) fees j matrix coins).cost ≤

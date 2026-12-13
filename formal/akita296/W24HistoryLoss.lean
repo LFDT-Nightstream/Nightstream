@@ -59,14 +59,32 @@ theorem bounded_loss
   norm_num at kernels
   linarith only [h, kernels, lane]
 
+def ceiling (n : ℕ) : ℝ :=
+  1 / 2 ^ 200 + n * (79 / 2 ^ 23) + 2 / 2 ^ 20 + 3 / 2 ^ 13
+
+theorem ceiling_mono : Monotone ceiling := by
+  intro m n le
+  unfold ceiling
+  gcongr
+
+theorem ceiling_eight : ceiling 8 = 1 / 2 ^ 200 + 465 / 2 ^ 20 := by
+  norm_num [ceiling]
+
 theorem margin : (1 : ℝ) / 2 ^ 200 + 64 * (79 / 2 ^ 23) + 2 / 2 ^ 20 + 3 / 2 ^ 13 <
     1 / 2 ^ 10 := by norm_num
+
+theorem ceiling_lt (n : ℕ) (le : n ≤ 64) : ceiling n < 1 / 2 ^ 10 := by
+  refine lt_of_le_of_lt (ceiling_mono le) ?_
+  simpa only [ceiling, Nat.cast_ofNat] using margin
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.HistoryLoss.budget_time
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.HistoryLoss.solver_cost
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.HistoryLoss.joint_loss
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.HistoryLoss.bounded_loss
+#audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.HistoryLoss.ceiling_mono
+#audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.HistoryLoss.ceiling_eight
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.HistoryLoss.margin
+#audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.HistoryLoss.ceiling_lt
 
 end
 end ProtogaLattice.Akita.Fresh24.Starstream.HistoryLoss

@@ -19,13 +19,13 @@ attribute [local irreducible] Circuit.CompactLane.slotFC
 
 noncomputable section
 
-variable {Id Seed : Type} (registry : Id → Registered)
-  (program : Fin 64 → Starstream.Program (Id × Fin 64) Seed)
+variable {Id Seed : Type} {n : ℕ} (registry : Id → Registered n)
+  (program : Fin n → Starstream.Program (Id × Fin n) Seed)
   (stream : W24.Lazy.StreamFees) (s : SetupVector)
 
-abbrev slices (p : Id × Fin 64) : Slice := (registry p.1, p.2)
+abbrev slices (p : Id × Fin n) : Slice n := (registry p.1, p.2)
 abbrev Packet := (entry : Id) × (registry entry).Report
-abbrev Observations := HistoryObserver.Observations (Starstream.experiment (slices registry) s)
+abbrev Observations := HistoryObserver.Observations (Starstream.experiment (slices registry) s) n
 
 def StateWin (pkt : Packet registry) := (registry pkt.1).StateWin pkt.2
 def ChainWin (pkt : Packet registry) := (registry pkt.1).ChainWin pkt.2
@@ -33,10 +33,10 @@ def RoundWin (pkt : Packet registry) := (registry pkt.1).RoundWin pkt.2
 def Win (pkt : Packet registry) :=
   StateWin registry pkt ∨ ChainWin registry pkt ∨ RoundWin registry pkt
 
-def collect (f : Fin 64 → Option root.Weak) : Option (Fin 64 → root.Weak) :=
+def collect (f : Fin n → Option root.Weak) : Option (Fin n → root.Weak) :=
   if h : ∀ i, (f i).isSome then some (fun i => (f i).get (h i)) else none
 
-theorem collect_eq (f : Fin 64 → Option root.Weak) (ω : Fin 64 → root.Weak)
+theorem collect_eq (f : Fin n → Option root.Weak) (ω : Fin n → root.Weak)
     (found : ∀ i, f i = some (ω i)) : collect f = some ω := by
   have same : f = fun i => some (ω i) := funext found
   subst f
@@ -44,8 +44,10 @@ theorem collect_eq (f : Fin 64 → Option root.Weak) (ω : Fin 64 → root.Weak)
   rw [dite_eq_left (by intro i; rfl)]
   rfl
 
-def packet (entry : Id) (ω : Fin 64 → root.Weak) : Packet registry :=
+def packet (entry : Id) (ω : Fin n → root.Weak) : Packet registry :=
   ⟨entry, (registry entry).report (fun i => Starstream.source (ω i))⟩
+
+variable [NeZero n]
 
 def project (obs : Observations registry s) : Option (Packet registry) :=
   (collect (fun i => Starstream.rootOpening (slices registry) s (obs i).2)).map
@@ -54,12 +56,12 @@ def project (obs : Observations registry s) : Option (Packet registry) :=
 def Reported (obs : Observations registry s) : Prop :=
   ∃ pkt, project registry s obs = some pkt ∧ Win registry pkt
 
-def Hit (sample : Starstream.Randomness (Id × Fin 64) Seed) : Prop :=
+def Hit (sample : Starstream.Randomness (Id × Fin n) Seed) : Prop :=
   Reported registry s (HistoryObserver.observe (Starstream.experiment (slices registry) s)
     (fun i => program i s sample.1) sample.2)
 
-theorem hit_of_report (sample : Starstream.Randomness (Id × Fin 64) Seed)
-    (entry : Id) (ω : Fin 64 → root.Weak)
+theorem hit_of_report (sample : Starstream.Randomness (Id × Fin n) Seed)
+    (entry : Id) (ω : Fin n → root.Weak)
     (first : ((Starstream.original (slices registry) s (program 0 s sample.1) sample.2.1).wire 0).data.1.1 =
       (entry, 0))
     (found : ∀ i, Starstream.recover (slices registry) s (program i s sample.1) sample.2 = some (ω i))
@@ -114,17 +116,17 @@ theorem game_le :
 
 variable [Finite Id] [Nonempty Seed]
 
-theorem bounded
+theorem bounded (length_le : n ≤ 64)
     (limited : ∀ i seed, (program i s seed).QueryBound 37375)
     (state : game registry program stream s (StateWin registry) ≤ 1 / 2 ^ 13)
     (chain : game registry program stream s (ChainWin registry) ≤ 1 / 2 ^ 13)
     (round : game registry program stream s (RoundWin registry) ≤ 1 / 2 ^ 13) :
-    (𝔼 sample : Starstream.Randomness (Id × Fin 64) Seed,
+    (𝔼 sample : Starstream.Randomness (Id × Fin n) Seed,
       if Hit registry program s sample then (1 : ℝ) else 0) ≤ 2 / 2 ^ 20 + 3 / 2 ^ 13 := by
   have transfer := HistoryObserver.transfer_action (Output := fun _ => Packet registry) stream
     (Starstream.experiment (slices registry)) program (fun setup _ => Reported registry setup)
     (fun setup _ => project registry setup) s (fun _ _ => Win registry) (fun _ _ => id)
-    limited (Fintype.card_fin _) rfl
+    length_le limited (Fintype.card_fin _) rfl
   have hashes := (game_le registry program stream s).trans (add_le_add (add_le_add state chain) round)
   refine transfer.trans ((add_le_add le_rfl (add_le_add le_rfl hashes)).trans ?_)
   norm_num

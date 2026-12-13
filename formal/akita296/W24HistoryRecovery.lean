@@ -31,15 +31,15 @@ open W24 (SetupVector)
 local instance : Algebra Zq K := inferInstanceAs (Algebra (ZMod Memory.fieldModulus) K)
 local instance : Degree2 K := challengeDegreeTwo
 
-variable {Id Seed : Type} (cfg : Policy Id) (a : Producer Id Seed) (s : SetupVector)
+variable {Id Seed : Type} {n : ℕ} (cfg : Policy Id n) (a : Producer Id Seed n) (s : SetupVector)
 
 def Valid (entry : Id) : Prop :=
-  ∃ ws : Fin 64 → Table, (∀ i, Slice.ClearedRows (cfg.registry entry, i) (ws i)) ∧
+  ∃ ws : Fin n → Table, (∀ i, Slice.ClearedRows (cfg.registry entry, i) (ws i)) ∧
     (cfg.registry entry).Executed ws
 
 def Bad (x : Outcome cfg) : Prop := x.Accepted ∧ ¬ Valid cfg x.bundle.entry
 
-variable (sample : Sample Id Seed)
+variable (sample : Sample Id Seed n)
 
 def result := trial cfg a s sample.1.1 (Paired.feed sample.1.2 sample.2.1)
 
@@ -47,7 +47,7 @@ def Unclean : Prop :=
   ¬ Clean (run cfg a s sample.1.1.1)
     (channel cfg a s sample.1.1 (Paired.feed sample.1.2 sample.2.1)) sample.1.1.2.1
 
-def Opened (x : Outcome cfg) (i : Fin 64) (ω : root.Weak) : Prop :=
+def Opened (x : Outcome cfg) (i : Fin n) (ω : root.Weak) : Prop :=
   Starstream.recover cfg.config.registry s (reduction cfg a i s sample.1) sample.2 = some ω ∧
     Slice.ClearedRows (cfg.registry x.bundle.entry, i) (Starstream.source ω) ∧
     ∃ v, x.readings i = some v ∧ v.Accepted ∧
@@ -55,7 +55,7 @@ def Opened (x : Outcome cfg) (i : Fin 64) (ω : root.Weak) : Prop :=
       Decommits (W24.rootKey s) (fun _ => 31) (fun _ => True) v.reading.job.payload (some ω)
 
 def Recovered (x : Outcome cfg) : Prop :=
-  ∃ ω : Fin 64 → root.Weak, (∀ i, Opened cfg a s sample x i (ω i)) ∧
+  ∃ ω : Fin n → root.Weak, (∀ i, Opened cfg a s sample x i (ω i)) ∧
     (cfg.registry x.bundle.entry).Executed (fun i => Starstream.source (ω i))
 
 def Miss : Prop :=
@@ -67,7 +67,7 @@ theorem false_misses (bad : Bad cfg (result cfg a s sample)) : Miss cfg a s samp
   rintro ⟨ω, openings, executed⟩
   exact bad.2 ⟨_, fun i => (openings i).2.1, executed⟩
 
-variable (i : Fin 64) {v : Result cfg.config}
+variable (i : Fin n) {v : Result cfg.config}
 
 theorem submitted
     (found : (result cfg a s sample).readings i = some v) :

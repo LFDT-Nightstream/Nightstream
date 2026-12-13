@@ -16,15 +16,15 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-variable {Wire Coord Seed : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
+variable {Wire Coord Seed : Type} [Fintype Coord] [DecidableEq Coord] {total n : ℕ}
   (p : Lazy.StreamFees) (family : ∀ s, Experiment Wire Coord total s)
-  (program : Fin 64 → SetupVector → Seed → Prover Wire Coord total)
-  (event : ∀ s, Seed → Observations (family s) → Prop)
+  (program : Fin n → SetupVector → Seed → Prover Wire Coord total)
+  (event : ∀ s, Seed → Observations (family s) n → Prop)
   {Output : SetupVector → Type}
-  (project : ∀ s, Seed → Observations (family s) → Option (Output s))
+  (project : ∀ s, Seed → Observations (family s) n → Option (Output s))
   (s : SetupVector)
 
-/-- Setup covers the common challenge and initialization of the 64 runs. Each
+/-- Setup covers the common challenge and initialization of all runs. Each
 request covers the cache lookup, any sampling and the continuation through
 the next request, including run boundaries. Output covers the joint projection. -/
 def time := p.setup + 1 + ((p.request + 1) * fuel + (p.output + 1))
@@ -32,7 +32,7 @@ def time := p.setup + 1 + ((p.request + 1) * fuel + (p.output + 1))
 def query (seed : Seed) :=
   Lazy.limit fuel (request (family s) (fun i => program i s seed))
 
-def observed (coins : Raw.Coins Seed) : Option (Observations (family s)) :=
+def observed (coins : Raw.Coins Seed) : Option (Observations (family s) n) :=
   (Raw.lookup Raw.slot p.request (query family program s coins.1) (fun _ => none)
     (2 ^ 110) coins.2).result.join
 
@@ -53,7 +53,7 @@ theorem action_within (coins : Raw.Coins Seed) :
   refine Steps.Within.bind (a := _) ⟨rfl, price⟩ ?_
   exact Steps.paid_within _ _
 
-def occurs (seed : Seed) (out : Option (Observations (family s))) : Prop :=
+def occurs (seed : Seed) (out : Option (Observations (family s) n)) : Prop :=
   ∃ obs, out = some obs ∧ event s seed obs
 
 variable [Fintype Seed]
@@ -85,7 +85,7 @@ def chance : ℝ :=
       then (1 : ℝ) else 0
 
 theorem transfer_event [Nonempty Seed]
-    (bounded : ∀ i seed, (program i s seed).QueryBound 37375)
+    (length_le : n ≤ 64) (bounded : ∀ i seed, (program i s seed).QueryBound 37375)
     (size : Fintype.card Coord = 128) (length : total = 568) :
     chance family program event s ≤
       1 / 2 ^ 20 + (1 / 2 ^ 20 + rawChance p family program event s) := by
@@ -99,7 +99,7 @@ theorem transfer_event [Nonempty Seed]
   have limited : ∀ i, (batch i).QueryBound 37375 := fun i => bounded i seed
   have ideal := Lazy.ideal_le_stream (request (family s) batch) fits.2.2.le fits.2.1 test valid
   rw [add_assoc]
-  refine le_of_eq_of_le ?_ (ideal.trans (add_le_add (overflow (family s) batch limited size length) ?_))
+  refine le_of_eq_of_le ?_ (ideal.trans (add_le_add (overflow (family s) batch length_le limited size length) ?_))
   · refine (Fintype.expect_equiv (Lazy.experiments (family s) (2 ^ 47)) _ _ fun σ => ?_).symm
     rw [reads _ _ limited σ]
     simp only [batch, test, occurs, Option.some.injEq, exists_eq_left']
@@ -108,12 +108,12 @@ theorem transfer_event [Nonempty Seed]
 
 theorem transfer_action [Nonempty Seed] (success : ∀ s, Seed → Output s → Prop)
     (checked : ∀ seed obs, event s seed obs → ∃ z, project s seed obs = some z ∧ success s seed z)
-    (bounded : ∀ i seed, (program i s seed).QueryBound 37375)
+    (length_le : n ≤ 64) (bounded : ∀ i seed, (program i s seed).QueryBound 37375)
     (size : Fintype.card Coord = 128) (length : total = 568) :
     chance family program event s ≤ 1 / 2 ^ 20 + (1 / 2 ^ 20 + 𝔼 coins : Raw.Coins Seed,
       if ∃ z, (action p family program project s coins).runFor (time p) = some (some z) ∧
         success s coins.1 z then (1 : ℝ) else 0) :=
-  (transfer_event p family program event s bounded size length).trans
+  (transfer_event p family program event s length_le bounded size length).trans
     (add_le_add le_rfl (add_le_add le_rfl
       (rawChance_le_action p family program event project s success checked)))
 

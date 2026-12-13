@@ -28,37 +28,37 @@ noncomputable section
 open Replay.Simulate
 open W24 (SetupVector)
 
-abbrev Producer (Id Seed : Type) :=
-  Starstream.Work.Producer Seed (Point (SlotId Id)) Paired.Block Input DigestValue (Bundle Id)
+abbrev Producer (Id Seed : Type) (n : ℕ) :=
+  Starstream.Work.Producer Seed (Point (SlotId Id n)) Paired.Block Input DigestValue (Bundle Id n)
 
-abbrev Coins (Id Seed : Type) := Seed × Hash × Oracle (SlotId Id)
+abbrev Coins (Id Seed : Type) (n : ℕ) := Seed × Hash × Oracle (SlotId Id n)
 
-variable {Id Seed : Type} (cfg : Policy Id) (a : Producer Id Seed) (s : SetupVector)
+variable {Id Seed : Type} {n : ℕ} (cfg : Policy Id n) (a : Producer Id Seed n) (s : SetupVector)
 
 def run (seed : Seed) := check cfg (a.run s seed)
 
-def channel (c : Coins Id Seed) (fs : Paired.Tape (SlotId Id)) : Oracle (SlotId Id) :=
+def channel (c : Coins Id Seed n) (fs : Paired.Tape (SlotId Id n)) : Oracle (SlotId Id n) :=
   oracle resolve select fs c.2.2 c.2.1 (run cfg a s c.1) []
 
-def trial (c : Coins Id Seed) (fs : Paired.Tape (SlotId Id)) :=
+def trial (c : Coins Id Seed n) (fs : Paired.Tape (SlotId Id n)) :=
   (run cfg a s c.1).eval (channel cfg a s c fs) c.2.1
 
-abbrev Tape (Id Seed : Type) := Coins Id Seed × Paired.Tape (SlotId Id)
-abbrev Sample (Id Seed : Type) := Starstream.Randomness (SlotId Id) (Tape Id Seed)
+abbrev Tape (Id Seed : Type) (n : ℕ) := Coins Id Seed n × Paired.Tape (SlotId Id n)
+abbrev Sample (Id Seed : Type) (n : ℕ) := Starstream.Randomness (SlotId Id n) (Tape Id Seed n)
 
-def output {cfg : Policy Id} (i : Fin 64) (x : Outcome cfg) : Submission (SlotId Id) :=
+def output {cfg : Policy Id n} (i : Fin n) (x : Outcome cfg) : Submission (SlotId Id n) :=
   match x.readings i with
   | some v => v.submission
   | none => Raw.Packet.fallback (x.bundle.piece i)
 
-def reduction (i : Fin 64) : Starstream.Program (SlotId Id) (Tape Id Seed) :=
+def reduction (i : Fin n) : Starstream.Program (SlotId Id n) (Tape Id Seed n) :=
   fun setup coins => Paired.replay (run cfg a setup coins.1.1) (output i) coins.1.2.1 coins.1.2.2 coins.2
 
-theorem limited (i : Fin 64) : Starstream.Limited (reduction cfg a i) 37375 :=
+theorem limited (i : Fin n) : Starstream.Limited (reduction cfg a i) 37375 :=
   fun setup coins => Paired.replay_bound _ _ _ _ _ (check_bound cfg _ (a.limit setup coins.1.1))
 
-theorem observed (i : Fin 64) (c : Coins Id Seed) (aux : Paired.Tape (SlotId Id))
-    (table : Starstream.Oracle (SlotId Id)) :
+theorem observed (i : Fin n) (c : Coins Id Seed n) (aux : Paired.Tape (SlotId Id n))
+    (table : Starstream.Oracle (SlotId Id n)) :
     (reduction cfg a i s (c, aux)).run table =
       (output i (trial cfg a s c (Paired.feed aux table))).pages :=
   Paired.replay_run (run cfg a s c.1) (output i) c.2.1 c.2.2 aux table

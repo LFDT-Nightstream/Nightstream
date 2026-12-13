@@ -115,9 +115,9 @@ theorem verify_sha_iff (cfg : Config Id A) (p : Raw.Packet Id) (fs : Oracle Id) 
 
 section
 
-variable (cfg : Policy Id) (p : Experiment (SlotId Id) (Bundle Id)) (fs : Oracle (SlotId Id))
+variable {n : ℕ} (cfg : Policy Id n) (p : Experiment (SlotId Id n) (Bundle Id n)) (fs : Oracle (SlotId Id n))
 
-theorem slot_sha_iff (i : Fin 64) {v : Result cfg.config}
+theorem slot_sha_iff (i : Fin n) {v : Result cfg.config}
     (found : ((check cfg p).eval fs shaHash).readings i = some v) :
     v.reading.packet.entry = ((p.eval fs shaHash).entry, i) ∧
     v.reading.packet.raw = (p.eval fs shaHash).proof i ∧

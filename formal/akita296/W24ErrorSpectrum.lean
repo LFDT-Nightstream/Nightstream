@@ -71,7 +71,8 @@ theorem close (hn : 0 < n) (small : n ≤ 128) {f : ℕ → ℤ} (short : Short 
       rw [eps, Nat.cast_one] at hc hs
       refine (mul_le_mul hf ((Complex.norm_le_abs_re_add_abs_im _).trans ?_) (norm_nonneg _)
         (by norm_num)).trans (show (2 : ℝ) * 2 ≤ 4 by norm_num)
-      simpa [pair, -Complex.ofReal_div, -Complex.ofReal_mul, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im] using
+      simpa [pair, -Complex.ofReal_div, -Complex.ofReal_mul,
+        Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im] using
         (show _ ≤ (2 : ℝ) from (add_le_add hc hs).trans (by norm_num))
     _ ≤ 512 := by
       rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
@@ -124,12 +125,13 @@ private theorem upper_bound {x y r t : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 256)
   nlinarith [mul_le_mul (add_le_add hx hy) hr' hr (by linarith : 0 ≤ t - 512 + (t - 512)),
     mul_self_le_mul_self hr hr']
 
-theorem code_accepts [NeZero n] (small : n ≤ 128) (even : 2 ∣ n)
+theorem code_accepts_at [NeZero n] (small : n ≤ 128) (even : 2 ∣ n)
     (eps : (TrigTable.code n 48).error = 1) {f : ℕ → ℤ} (short : Short n f)
-    {b threshold : ℕ} (peak : Peak n f b) (slack : b + 1 ≤ 1000 * threshold)
+    {b threshold : ℕ} (peak : ∀ k < n/2, ‖polynomial n f (root n ^ (2*k+1))‖ ≤ (b : ℝ) / 1000)
+    (slack : b + 1 ≤ 1000 * threshold)
     {c : Rq n} (centred : ∀ i < n, (coeff c i).valMinAbs = f i) :
     TrigTable.codeAccepts n threshold c := by
-  intro k _
+  intro k hk
   let table := TrigTable.code n 48
   have mass : normOne c ≤ 256 := by
     refine (Finset.sum_le_card_nsmul (Finset.range n) _ 2 ?_).trans ?_
@@ -149,7 +151,7 @@ theorem code_accepts [NeZero n] (small : n ≤ 128) (even : 2 ∣ n)
   let x := dot n f (2*k+1) table.cos n
   let y := dot n f (2*k+1) table.sin n
   have step : ‖pair x y‖ ≤ (threshold : ℝ) * table.scale - 512 := by
-    have hp := peak _ (odd_two_mul_add_one k)
+    have hp := peak k hk
     have sb : (b : ℝ) + 1 ≤ 1000 * threshold := by exact_mod_cast slack
     change ‖pair x y‖ - table.scale * ‖polynomial n f (root n ^ (2 * k + 1))‖ ≤ 512 at hu
     rw [show table.scale = 2 ^ 48 from rfl] at hu ⊢
@@ -163,5 +165,12 @@ theorem code_accepts [NeZero n] (small : n ≤ 128) (even : 2 ∣ n)
   unfold TrigTable.upper TrigTable.real TrigTable.imaginary
   rw [exactDot, exactDot, eps, Nat.mul_one]
   exact_mod_cast h
+
+theorem code_accepts [NeZero n] (small : n ≤ 128) (even : 2 ∣ n)
+    (eps : (TrigTable.code n 48).error = 1) {f : ℕ → ℤ} (short : Short n f)
+    {b threshold : ℕ} (peak : Peak n f b) (slack : b + 1 ≤ 1000 * threshold)
+    {c : Rq n} (centred : ∀ i < n, (coeff c i).valMinAbs = f i) :
+    TrigTable.codeAccepts n threshold c :=
+  code_accepts_at small even eps short (fun k _ => peak _ (odd_two_mul_add_one k)) slack centred
 
 end ProtogaLattice.Akita.Fresh24.Filter

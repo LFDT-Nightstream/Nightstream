@@ -155,19 +155,45 @@ end Stages
 variable {E : Type} [Field E] [Fintype E] [Algebra Zq E] [Degree2 E]
   {decode : Replay.CodeSlot E → Option (Rq 64)}
 
+/-- The open challenges and scalar checks cost at most 686389/(2048·q²).
+The filtered draws use the supplied positive support floors and their own work credits. -/
+theorem towerError_of_counts (terminalDecoder : decode = Replay.CodeSlot.kept64)
+    {low high : ℕ} (lowPos : 0 < low) (highPos : 0 < high)
+    (lowCount : low ≤ Nat.card (Replay.Kept Replay.filtered64))
+    (highCount : high ≤ Nat.card (Replay.Kept Replay.filtered128)) :
+    towerError E decode ≤ 686389 / 2048 / (fieldModulus : ℝ)^2 + 11 / 8 * (1 / low) +
+      13 / 16 * (1 / high) := by
+  have p₆₄ := Replay.slotChance_open_field (E := E) Key20.open64 Key20.open64_fits (by decide)
+  have p₁₂₈ := Replay.slotChance_open_field (E := E) Key20.open128 Key20.open128_fits (by decide)
+  have k₆₄ : slotChance (Replay.CodeSlot.kept64 (E := E)) ≤ 1 / low :=
+    Replay.slotChance_kept64.trans (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast lowCount))
+  have k₁₂₈ : slotChance (Replay.CodeSlot.kept128 (E := E)) ≤ 1 / high :=
+    Replay.slotChance_kept128.trans (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast highCount))
+  rw [terminalDecoder, towerError_eq, Key20.card_field]
+  norm_num [fieldModulus] at p₆₄ p₁₂₈ k₆₄ k₁₂₈ ⊢
+  linarith only [p₆₄, p₁₂₈, k₆₄, k₁₂₈]
+
 /-- All tower draws in the W24 suffix, under the uniform code-slot law. The final
 decoder must agree with the filtered degree-64 decoder on every slot. -/
 theorem towerError_le (terminalDecoder : decode = Replay.CodeSlot.kept64) :
     towerError E decode ≤ 1 / 2 ^ 37 := by
-  have p₆₄ := Replay.slotChance_open_field (E := E) Key20.open64 Key20.open64_fits (by decide)
-  have p₁₂₈ := Replay.slotChance_open_field (E := E) Key20.open128 Key20.open128_fits (by decide)
-  have k₆₄ : slotChance (Replay.CodeSlot.kept64 (E := E)) ≤ 1 / 2 ^ 38 :=
-    Replay.slotChance_kept64.trans (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Filter.filtered64))
-  have k₁₂₈ : slotChance (Replay.CodeSlot.kept128 (E := E)) ≤ 1 / 2 ^ 42 :=
-    Replay.slotChance_kept128.trans (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Filter.filtered128))
-  rw [terminalDecoder, towerError_eq, Key20.card_field]
-  norm_num [fieldModulus] at p₆₄ p₁₂₈ ⊢
-  linarith only [p₆₄, p₁₂₈, k₆₄, k₁₂₈]
+  exact (towerError_of_counts terminalDecoder (by positivity) (by positivity)
+    Filter.filtered64 Filter.filtered128).trans (by norm_num [fieldModulus])
+
+theorem checkpointError_of_tower {queries budget : ℕ} {loss : ℝ}
+    (error : towerError E decode ≤ loss) (nonneg : 0 ≤ loss)
+    (queries_le : queries ≤ 2 ^ 21) (budget_le : 2 ^ 47 ≤ budget) :
+    (queries + 1) * (75 * (32 / (Fintype.card E : ℝ)) + towerError E decode) +
+      (queries + 1) * 268 / budget ≤
+    (2 ^ 21 + 1) * (75 * (32 / (fieldModulus : ℝ)^2) + loss) + (2 ^ 21 + 1) * 268 / 2 ^ 47 := by
+  have q : (queries : ℝ) + 1 ≤ 2 ^ 21 + 1 := by exact_mod_cast Nat.add_le_add_right queries_le 1
+  have b : (2 : ℝ) ^ 47 ≤ budget := by exact_mod_cast budget_le
+  refine (add_le_add (mul_le_mul_of_nonneg_left (add_le_add_right error _) (by positivity))
+    (div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_right q (by positivity)) (by positivity) b)).trans ?_
+  refine (add_le_add (mul_le_mul_of_nonneg_right q (by positivity)) le_rfl).trans ?_
+  rw [Key20.card_field]
+  push_cast
+  exact le_rfl
 
 /-- The direct verifier, tower and bounded retries in `CertifiedCreate.extraction`.
 This bound applies to joint acceptance and checkpoint failure before charging binding breaks. -/
@@ -176,13 +202,8 @@ theorem checkpointError_le {queries budget : ℕ}
     (queries_le : queries ≤ 2 ^ 21) (budget_le : 2 ^ 47 ≤ budget) :
     (queries + 1) * (75 * (32 / (Fintype.card E : ℝ)) + towerError E decode) +
       (queries + 1) * 268 / budget ≤ 1 / 2 ^ 14 := by
-  have q : (queries : ℝ) + 1 ≤ 2 ^ 21 + 1 := by exact_mod_cast Nat.add_le_add_right queries_le 1
-  have b : (2 : ℝ) ^ 47 ≤ budget := by exact_mod_cast budget_le
-  refine (add_le_add (mul_le_mul_of_nonneg_left (add_le_add_right (towerError_le terminalDecoder) _) (by positivity))
-    (div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_right q (by positivity)) (by positivity) b)).trans ?_
-  refine (add_le_add (mul_le_mul_of_nonneg_right q (by positivity)) le_rfl).trans ?_
-  rw [Key20.card_field]
-  norm_num [fieldModulus]
+  exact (checkpointError_of_tower (towerError_le terminalDecoder) (by positivity)
+    queries_le budget_le).trans (by norm_num [fieldModulus])
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.towerError_le
 #audit_axioms ProtogaLattice.Akita.Fresh24.checkpointError_le

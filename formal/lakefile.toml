@@ -232,6 +232,7 @@ roots = [
   "W24BatchApplication",
   "W24BatchPair",
   "W24Budget",
+  "W24ByteOracle",
   "W24CanonicalCells",
   "W24CanonicalData",
   "W24CanonicalDataHeld",

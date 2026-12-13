@@ -28,6 +28,7 @@ structure Coin where
   index : ℕ
   output : List UInt8
   amount : ℕ
+  deriving DecidableEq
 
 structure Spend where
   input : Coin
@@ -37,6 +38,32 @@ structure Spend where
 def Spend.Valid (s : Spend) (available : Coin) : Prop :=
   s.input = available ∧ 0 < s.paid ∧ 0 < s.change.amount ∧
     s.input.amount = s.paid + s.change.amount
+
+instance (s : Spend) (available : Coin) : Decidable (s.Valid available) := by
+  unfold Spend.Valid
+  infer_instance
+
+def spend? (available : Coin) (s : Spend) : Option Coin :=
+  if s.Valid available then some s.change else none
+
+def replay (start : Coin) (a b c : Spend) : Option Coin := do
+  let first ← spend? start a
+  let second ← spend? first b
+  spend? second c
+
+/-- Sequential replay succeeds exactly for three positive, conserving spends of
+the entire preceding output, including its outpoint and snapshot. -/
+def V1ChangeReplay : Prop :=
+  ∀ (start : Coin) (a b c : Spend),
+    replay start a b c = some c.change ↔ a.Valid start ∧ b.Valid a.change ∧ c.Valid b.change
+
+theorem v1ChangeReplay : V1ChangeReplay := by
+  intro start a b c
+  by_cases ha : a.Valid start
+  · by_cases hb : b.Valid a.change
+    · simp [replay, spend?, ha, hb]
+    · simp [replay, spend?, ha, hb]
+  · simp [replay, spend?, ha]
 
 structure Frame where
   tx : Id
@@ -48,14 +75,17 @@ def advance (prior : Root) (f : Frame) : Root :=
   let out := Memory.Joint.digest 0x50474c52414d04 words
   fun i => out.getD i.val 0
 
-def Collision : Prop :=
-  ∃ (z z' : Root) (f f' : Frame), advance z f = advance z' f' ∧ ¬ (z = z' ∧ f = f')
+def CollisionAt (xs ys : List Frame) (z : Root) : Prop :=
+  ∃ (left right : List Frame) (x y : Frame) (suffix : List Frame),
+    xs = left ++ x :: suffix ∧ ys = right ++ y :: suffix ∧ left.length = right.length ∧
+    advance (left.foldl advance z) x = advance (right.foldl advance z) y ∧
+    ¬ (left.foldl advance z = right.foldl advance z ∧ x = y)
 
 /-- Equal-length histories with the same final digest agree at every position or
 give two different fixed-width inputs to the DR-039 history digest with equal outputs. -/
 def V1HistoryBinding : Prop :=
   ∀ (xs ys : List Frame) (z : Root), xs.length = ys.length →
-    xs.foldl advance z = ys.foldl advance z → xs = ys ∨ Collision
+    xs.foldl advance z = ys.foldl advance z → xs = ys ∨ CollisionAt xs ys z
 
 theorem v1HistoryBinding : V1HistoryBinding := by
   intro xs
@@ -72,36 +102,40 @@ theorem v1HistoryBinding : V1HistoryBinding := by
       simp only [List.length_append, List.length_singleton, Nat.add_right_cancel_iff] at size
       simp only [List.foldl_append, List.foldl_cons, List.foldl_nil] at same
       by_cases eq : xs.foldl advance z = ys.foldl advance z ∧ x = y
-      · exact (ih ys z size eq.1).imp_left (fun h => by rw [h, eq.2])
-      · exact .inr ⟨_, _, _, _, same, eq⟩
+      · rcases ih ys z size eq.1 with equal | ⟨l,r,u,v,tail,hx,hy,len,hit,diff⟩
+        · exact .inl (by rw [equal, eq.2])
+        · refine .inr ⟨l,r,u,v,tail ++ [x],?_,?_,len,hit,diff⟩
+          · simp [hx]
+          · simp [hy, eq.2]
+      · exact .inr ⟨xs,ys,x,y,[],rfl,rfl,size,same,eq⟩
 
 def Frames (a b c : Spend) (openings : Fin 3 → Root × Root) : List Frame :=
   [⟨a.change.tx, (openings 0).1, (openings 0).2⟩,
    ⟨b.change.tx, (openings 1).1, (openings 1).2⟩,
    ⟨c.change.tx, (openings 2).1, (openings 2).2⟩]
 
-/-- Three checked spends from a trusted unspent output conserve value, consume
-distinct outpoints and agree with every extracted three-step lane, or yield a
-history collision. The verifier supplies the ordered openings for each lane. -/
+/-- Three checked spends conserve value and consume distinct outpoints given
+distinct parent IDs. Each recovered lane agrees with the registered frames or
+exhibits a collision at the same step of those two histories. -/
 def V1ChangeSound : Prop :=
   ∀ (start : Coin) (a b c : Spend) (n : ℕ)
     (openings : Fin n → Fin 3 → Root × Root) (actual : Fin n → List Frame),
-    a.Valid start → b.Valid a.change → c.Valid b.change →
+    replay start a b c = some c.change →
     start.tx ≠ a.change.tx → start.tx ≠ b.change.tx → a.change.tx ≠ b.change.tx →
     (∀ i, (actual i).length = 3) →
     (∀ i, (actual i).foldl advance 0 = (Frames a b c (openings i)).foldl advance 0) →
-    (b.input = a.change ∧ c.input = b.change ∧
+    b.input = a.change ∧ c.input = b.change ∧
       (a.input.tx, a.input.index) ≠ (b.input.tx, b.input.index) ∧
       (a.input.tx, a.input.index) ≠ (c.input.tx, c.input.index) ∧
       (b.input.tx, b.input.index) ≠ (c.input.tx, c.input.index) ∧
       start.amount = a.paid + b.paid + c.paid + c.change.amount ∧
-      ∀ i, actual i = Frames a b c (openings i)) ∨ Collision
+      ∀ i, actual i = Frames a b c (openings i) ∨
+        CollisionAt (actual i) (Frames a b c (openings i)) 0
 
 theorem v1ChangeSound : V1ChangeSound := by
-  intro start a b c n openings actual va vb vc sa sb ab lengths ends
-  by_cases hit : Collision
-  · exact .inr hit
-  refine .inl ⟨vb.1, vc.1, ?_, ?_, ?_, ?_, ?_⟩
+  intro start a b c n openings actual accepted sa sb ab lengths ends
+  obtain ⟨va, vb, vc⟩ := (v1ChangeReplay start a b c).mp accepted
+  refine ⟨vb.1, vc.1, ?_, ?_, ?_, ?_, ?_⟩
   · rw [va.1, vb.1]
     exact fun h => sa (congrArg Prod.fst h)
   · rw [va.1, vc.1]
@@ -116,7 +150,7 @@ theorem v1ChangeSound : V1ChangeSound := by
     rw [vc.1] at hc
     omega
   · intro i
-    exact (v1HistoryBinding _ _ 0 (lengths i) (ends i)).resolve_right hit
+    exact v1HistoryBinding _ _ 0 (lengths i) (ends i)
 
 /-- Every valid v1 witness run for a block refining the DR-039 transition
 computes the same ordered history as its decoded transaction frames. -/
@@ -160,6 +194,7 @@ theorem v1ChangeComplete : V1ChangeComplete := by
   rw [count] at run
   exact run
 
+#audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeReplay
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1HistoryBinding
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeSound
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeRun

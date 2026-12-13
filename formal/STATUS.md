@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 479 targets in 63 test modules.
-- 461 depend on: choice, Quot.sound, propext.
+- 484 targets in 64 test modules.
+- 466 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -56,6 +56,8 @@ Statement fingerprints and axioms for the open proposition definitions.
 
 These targets have no test theorem closing them without additional premises.
 
+- `ExecChange.CollisionAt` (tests.Exec.ExecChange)
+- `ExecChange.Spend.Valid` (tests.Exec.ExecChange)
 - `ExecJointLive.Base.Passing` (tests.Exec.ExecJointLive)
 - `ExecJointLive.Base.accepts` (tests.Exec.ExecJointLive)
 - `ExecJointLive.acceptedFalseClaim` (tests.Exec.ExecJointLive)
@@ -182,6 +184,16 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `DrawInC` | `drawInC` | choice, Quot.sound, propext |  | `8bdd1e6edee38bad` | The challenge of five canonical elements lies in `C = [−2, 2]^N`, and its coefficient `h` is digit `h` of `(Σ_k x_k q^k) mod 5^N` in base 5, minus 2. |
 | `V1DrawLaw` | `v1DrawLaw` | choice, Quot.sound, propext |  | `cfd66e1ced39b320` | At v1, the challenge of the digit vector `d` has `⌊q^5/5^64⌋` draws, one more when `d`'s index `Σ_h d_h 5^h` is below `q^5 mod 5^64`, and the challenge of index `0`, whose coefficients are all `−2`, has the one more. |
+
+## `tests.Exec.ExecChange`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1ChangeComplete` | `v1ChangeComplete` | choice, Quot.sound, propext |  | `6789d0f7e5d1b07b` | For a fitting v1 block whose transition realizes the history update, three valid transaction witnesses give an accepted lane proof at the registered digest. |
+| `V1ChangeReplay` | `v1ChangeReplay` | choice, Quot.sound, propext |  | `c0a4b22eb08af784` | Sequential replay succeeds exactly for three positive, conserving spends of the entire preceding output, including its outpoint and snapshot. |
+| `V1ChangeRun` | `v1ChangeRun` | choice, Quot.sound, propext |  | `5db4f08a34f561f2` | Every valid v1 witness run for a block refining the DR-039 transition computes the same ordered history as its decoded transaction frames. |
+| `V1ChangeSound` | `v1ChangeSound` | choice, Quot.sound, propext |  | `af72ba700038d74d` | Three checked spends conserve value and consume distinct outpoints given distinct parent IDs. |
+| `V1HistoryBinding` | `v1HistoryBinding` | choice, Quot.sound, propext |  | `9a69f672bac2e809` | Equal-length histories with the same final digest agree at every position or give two different fixed-width inputs to the DR-039 history digest with equal outputs. |
 
 ## `tests.Exec.ExecCircuit`
 

@@ -233,6 +233,7 @@ roots = [
   "W24BatchApplication",
   "W24BatchPair",
   "W24Budget",
+  "W24ByteChecks",
   "W24ByteEncoding",
   "W24ByteGame",
   "W24ByteHistory",

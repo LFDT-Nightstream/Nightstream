@@ -25,11 +25,13 @@ def project (obs : Observation registry s) : Option (Packet registry) :=
   (rootOpening registry s obs.2).map (packetOf registry obs.1)
 
 def HasHit (packet : Packet registry) : Prop :=
-  Hit (registry packet.1) packet.2
+  ∃ w, Early.ClearedRows (registry packet.1).registered w ∧
+    packet.2 = reports (registry packet.1) w ∧ Hit (registry packet.1) packet.2
 
 theorem has_packet (p : Transcript Id) (ω : root.Weak)
+    (cleared : Early.ClearedRows (statement registry p).registered (source ω))
     (hit : Hit (statement registry p) (reports (statement registry p) (source ω))) :
-    HasHit registry (packetOf registry p ω) := hit
+    HasHit registry (packetOf registry p ω) := ⟨source ω, cleared, rfl, hit⟩
 
 def Reported (obs : Observation registry s) : Prop :=
   ∃ packet, project registry s obs = some packet ∧ HasHit registry packet
@@ -74,10 +76,10 @@ theorem classification
       Reported registry s (W24.Lazy.observe (experiment registry s) prover coins) := by
   by_cases ok : (experiment registry s).recovered prover coins
   · have got := recovered_original registry s prover coins ok
-    obtain ⟨ω, found, hit⟩ := (execution_or_report registry s got).resolve_left failed
+    obtain ⟨ω, found, cleared, hit⟩ := (execution_or_report registry s got).resolve_left failed
     refine .inr ⟨packetOf registry (original registry s prover coins.1) ω, ?_, ?_⟩
     · exact reports_original registry s prover coins found
-    · exact has_packet registry (original registry s prover coins.1) ω hit
+    · exact has_packet registry (original registry s prover coins.1) ω cleared hit
   · exact .inl ⟨(accepted_original registry s prover coins).mpr accepted, ok⟩
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.disjoint

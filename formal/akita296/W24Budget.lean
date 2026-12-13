@@ -1,6 +1,6 @@
 import W24Recovery
 import W24ReportSolver
-import W24ReportRaw
+import W24ReportEvent
 import W24ErrorTight
 
 /-! Akita (198)–(200) and Theorem 10.45, specialized to DR-034.
@@ -32,23 +32,31 @@ abbrev MatrixCoins (Seed : Type) := SetupVector × W24.Raw.Coins Seed
 
 variable {Id Seed : Type} (registry : Id → Statement) (program : Program Id Seed)
 
-def Limited : Prop := ∀ setup seed, (program setup seed).QueryBound (2 ^ 21)
+def Limited (queries : ℕ) : Prop := ∀ setup seed, (program setup seed).QueryBound queries
+
+structure Budget where
+  queries : ℕ
+  upper : queries ≤ 2 ^ 21
+  work : W24.Lazy.StreamFees
+
+def Budget.time (p : Budget) := W24.Priced.time p.queries p.work
 
 def Miss (setup : SetupVector) (sample : Randomness Id Seed) : Prop :=
   Accepted registry setup (original registry setup (program setup sample.1) sample.2.1) ∧
     ¬ Recovered registry setup (program setup sample.1) sample.2
 
-variable (prices : W24.Lazy.StreamFees) (fees : W24.SolverFees)
+variable (prices : Budget) (fees : W24.SolverFees)
 
 def limit (i : Index) := fees.limit prices.time i
 
-noncomputable def solver (i : Index) (matrix : Challenge i) (coins : MatrixCoins Seed) :=
-  W24.strictSolver fees (W24.Raw.run prices (experiment registry) program)
-    prices.time i matrix coins
+def solver (i : Index) :=
+  W24.strictSolver fees (W24.Priced.run prices.queries prices.work (experiment registry) program)
+    prices.time i
 
 theorem solver_cost (i : Index) (matrix : Challenge i) (coins : MatrixCoins Seed) :
     (solver registry program prices fees i matrix coins).cost ≤ limit prices fees i :=
-  (W24.strictSolver_within fees _ _ i matrix coins).2
+  (W24.strictSolver_within fees (W24.Priced.run prices.queries prices.work (experiment registry) program)
+    prices.time i matrix coins).2
 
 variable [Finite Id] [Fintype Seed]
 
@@ -75,7 +83,7 @@ def matrixSuccess (i : Index) : ℝ :=
 omit [Finite Id] in
 theorem matrix_exact (i : Index) :
     matrixSuccess registry program prices fees i =
-      W24.advantage (W24.stopped (W24.Raw.run prices (experiment registry) program)
+      W24.advantage (W24.stopped (W24.Priced.run prices.queries prices.work (experiment registry) program)
         prices.time) i := by
   rw [← W24.strictSolver_chance fees]
   refine Finset.expect_congr rfl fun M _ => Finset.expect_congr rfl fun coins _ => ?_
@@ -98,24 +106,27 @@ theorem miss_le_failure :
     fun ok => bad.2 (recovered_original registry s (program s sample.1) sample.2 ok)⟩
 
 theorem numerical_checkpoint :
-    W24.extractionError (2 ^ 21) (2 ^ 47) (towerError E Replay.CodeSlot.kept64) ≤ 1 / 2 ^ 17 :=
-  Moments.checkpointError_le («E» := Fq2 Memory.fieldModulus 2) (queries := 2 ^ 21) (budget := 2 ^ 47) rfl le_rfl le_rfl
+    W24.extractionError prices.queries (2 ^ 47) (towerError E Replay.CodeSlot.kept64) ≤ 1 / 2 ^ 17 :=
+  Moments.checkpointError_le («E» := Fq2 Memory.fieldModulus 2) (budget := 2 ^ 47) rfl prices.upper le_rfl
 
 variable [Nonempty Seed]
 
-theorem reduction (limited : Limited program) :
+theorem reduction (limited : Limited program prices.queries) :
     probability (Miss registry program) ≤ 1 / 2 ^ 17 + 1 / 2 ^ 14 + 1 / 2 ^ 16 +
       ∑ i : Index, matrixSuccess registry program prices fees i := by
-  have h := W24.Raw.failure_le prices (experiment registry) program limited (Fintype.card_fin _) rfl
+  have h := W24.Priced.failure_add_event prices.queries prices.work (experiment registry) program
+    (fun _ _ _ => False) (fun _ _ _ impossible => impossible.elim) prices.upper limited (Fintype.card_fin _) rfl
     (fun s => (stages registry s).le) Moments.filtered64 Moments.filtered128
+  simp only [W24.Raw.chance, W24.Priced.rawChance, W24.Raw.occurs, and_false, exists_false,
+    ite_false, Finset.expect_const_zero, add_zero] at h
   refine (miss_le_failure registry program).trans (h.trans ?_)
   rw [add_assoc, add_assoc]
-  apply add_le_add numerical_checkpoint
+  apply add_le_add (numerical_checkpoint prices)
   apply add_le_add le_rfl
   apply le_of_eq
   exact congrArg (_ + ·) (Finset.sum_congr rfl fun i _ => (matrix_exact registry program prices fees i).symm)
 
-theorem opening_loss (limited : Limited program)
+theorem opening_loss (limited : Limited program prices.queries)
     (msis : ∀ i : Index, matrixSuccess registry program prices fees i ≤ 1 / 2 ^ 18) :
     probability (Miss registry program) ≤ 61 / 2 ^ 18 := by
   refine (reduction registry program prices fees limited).trans ?_

@@ -71,11 +71,11 @@ theorem execution_or_report {budget : ℕ} {prover : Producer Id} {coins : Coins
     ExecutionRecovered registry s prover coins ∨
       ∃ ω, recover registry s prover coins = some ω ∧
         let st := statement registry (original registry s prover coins.1)
-        Hit st (reports st (source ω)) := by
+        Early.ClearedRows st.registered (source ω) ∧ Hit st (reports st (source ω)) := by
   obtain ⟨ω, found, opened⟩ := ok
   rcases executes_or_hit _ opened.equations with runs | hit
   · exact .inl ⟨ω, found, opened, runs⟩
-  · exact .inr ⟨ω, found, hit⟩
+  · exact .inr ⟨ω, found, opened.equations, hit⟩
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.executes_or_hit
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.recovered_true

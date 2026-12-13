@@ -19,19 +19,19 @@ attribute [local instance low] Classical.propDecidable
 noncomputable section
 
 variable {Id Seed : Type} (registry : Id → Statement) (program : Program Id Seed)
-  (prices : W24.Lazy.StreamFees) (fees : W24.SolverFees)
+  (prices : Budget) (fees : W24.SolverFees)
 
 def MissExecution (s : SetupVector) (sample : Randomness Id Seed) : Prop :=
   Accepted registry s (original registry s (program s sample.1) sample.2.1) ∧
     ¬ ExecutionRecovered registry s (program s sample.1) sample.2
 
 def reporter :=
-  W24.Raw.action (Output := fun _ => Packet registry) prices (experiment registry) program
+  W24.Priced.action (Output := fun _ => Packet registry) prices.queries prices.work (experiment registry) program
     (fun s _ => project registry s)
 
 theorem reporter_cost (s : SetupVector) (coins : W24.Raw.Coins Seed) :
     (reporter registry program prices s coins).cost ≤ prices.time :=
-  (W24.Raw.action_within (Output := fun _ => Packet registry) prices (experiment registry)
+  (W24.Priced.action_within (Output := fun _ => Packet registry) prices.queries prices.work (experiment registry)
     program (fun t _ => project registry t) s coins).2
 
 variable [Fintype Seed]
@@ -42,9 +42,9 @@ def game (win : Packet registry → Prop) : ℝ :=
       then (1 : ℝ) else 0
 
 theorem hit_le_game :
-    W24.Raw.rawChance prices (experiment registry) program (fun s _ => Reported registry s) ≤
+    W24.Priced.rawChance prices.queries prices.work (experiment registry) program (fun s _ => Reported registry s) ≤
       game registry program prices (HasHit registry) :=
-  W24.Raw.rawChance_le_action (Output := fun _ => Packet registry) prices
+  W24.Priced.rawChance_le_action (Output := fun _ => Packet registry) prices.queries prices.work
     (experiment registry) program (fun s _ => Reported registry s)
     (fun s _ => project registry s) (fun _ _ => HasHit registry) (fun _ _ _ => id)
 
@@ -67,19 +67,19 @@ theorem first_loss :
   refine Finset.expect_le_expect fun sample _ => indicator_union fun bad => ?_
   exact classification registry s (program s sample.1) sample.2 bad.1 bad.2
 
-theorem joint_loss (limited : Limited program) :
+theorem joint_loss (limited : Limited program prices.queries) :
     probability (MissExecution registry program) ≤ 1 / 2 ^ 17 + (1 / 2 ^ 14 + (1 / 2 ^ 16 +
       ((∑ i : Index, matrixSuccess registry program prices fees i) +
         game registry program prices (HasHit registry)))) := by
-  have h := W24.Raw.failure_add_event prices (experiment registry) program
-    (fun s _ => Reported registry s) (fun s _ => disjoint registry s) limited
+  have h := W24.Priced.failure_add_event prices.queries prices.work (experiment registry) program
+    (fun s _ => Reported registry s) (fun s _ => disjoint registry s) prices.upper limited
     (Fintype.card_fin _) rfl (fun s => (stages registry s).le) Moments.filtered64 Moments.filtered128
   refine (first_loss registry program).trans (h.trans ?_)
-  refine add_le_add numerical_checkpoint (add_le_add le_rfl (add_le_add le_rfl ?_))
+  refine add_le_add (numerical_checkpoint prices) (add_le_add le_rfl (add_le_add le_rfl ?_))
   refine add_le_add ?_ (hit_le_game registry program prices)
   exact Finset.sum_le_sum fun i _ => (matrix_exact registry program prices fees i).ge
 
-theorem with_msis (limited : Limited program)
+theorem with_msis (limited : Limited program prices.queries)
     (msis : ∀ i : Index, matrixSuccess registry program prices fees i ≤ 1 / 2 ^ 18) :
     probability (MissExecution registry program) ≤ 61 / 2 ^ 18 +
       game registry program prices (HasHit registry) := by

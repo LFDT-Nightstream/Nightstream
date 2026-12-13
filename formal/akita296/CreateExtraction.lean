@@ -109,7 +109,7 @@ noncomputable def createExtractor {Wire Coord : Type} [Fintype Coord] [Decidable
     Sum.inl ((by decide : 22 ≤ 24).trans slots) fits bound (fun p accepted => (presented p accepted).publicRun)
     (fun _ isSome => isSome) after)
 
-#audit_axioms CertifiedCreate.indexedMiss
-#audit_axioms CertifiedCreate.extraction
-#audit_axioms createExtractor
+#audit_axioms ProtogaLattice.Akita.Fresh24.CertifiedCreate.indexedMiss
+#audit_axioms ProtogaLattice.Akita.Fresh24.CertifiedCreate.extraction
+#audit_axioms ProtogaLattice.Akita.Fresh24.createExtractor
 end ProtogaLattice.Akita.Fresh24

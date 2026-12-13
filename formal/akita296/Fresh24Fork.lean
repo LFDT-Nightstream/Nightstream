@@ -77,6 +77,6 @@ theorem forkAtQuery (layout : pub.layout = layout24 zMax rice) (k : Fin 493)
   obtain rfl := Sponge.Base.events_injective (first.trans address.symm)
   exact ⟨second, asks, asks'⟩
 
-#audit_axioms forkQuery
-#audit_axioms forkAtQuery
+#audit_axioms ProtogaLattice.Akita.Fresh24.forkQuery
+#audit_axioms ProtogaLattice.Akita.Fresh24.forkAtQuery
 end ProtogaLattice.Akita.Fresh24

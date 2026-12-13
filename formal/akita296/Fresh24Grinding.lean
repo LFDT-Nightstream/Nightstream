@@ -42,7 +42,7 @@ theorem grindingMatchesTierWork {zMax rice : ℕ} {plan : Array Run} {ops : Arra
 
 theorem workCounts : tierWork.map List.length = [74, 1, 73, 87, 85, 78, 94, 1] := by decide +kernel
 
-#audit_axioms grindingMatchesTierWork
-#audit_axioms workCounts
+#audit_axioms ProtogaLattice.Akita.Fresh24.grindingMatchesTierWork
+#audit_axioms ProtogaLattice.Akita.Fresh24.workCounts
 
 end ProtogaLattice.Akita.Fresh24

@@ -170,7 +170,7 @@ theorem schedule_decode {zMax rice : Nat} {plan : Array Run} {ops : Array Op}
       if bytes.size = poolBytes (2*count) then decodePool bytes count else none := by
   rw [decode, NativeWidths.all_field_widths generated present]
   simp [compiledLoop_eq]
-#audit_axioms schedule_decode
-#audit_axioms compiledLoop_eq
-#audit_axioms decode_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativePool.schedule_decode
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativePool.compiledLoop_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativePool.decode_eq
 end ProtogaLattice.Akita.Fresh24.NativePool

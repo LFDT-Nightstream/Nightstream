@@ -122,8 +122,8 @@ theorem offloadInput (pub : Public) {whole : Array Fq} (expanded : seededPrefix 
   · simp [withPinnedPrefix, offloadSlot_rows.1, pinned]
   · rwa [sealedSetup pinned rfl _ (by decide +kernel)]
 
-#audit_axioms offloadSlot_rows
-#audit_axioms foldSetupPrefix
-#audit_axioms offloadInput
+#audit_axioms ProtogaLattice.Akita.Fresh24.offloadSlot_rows
+#audit_axioms ProtogaLattice.Akita.Fresh24.foldSetupPrefix
+#audit_axioms ProtogaLattice.Akita.Fresh24.offloadInput
 
 end ProtogaLattice.Akita.Fresh24

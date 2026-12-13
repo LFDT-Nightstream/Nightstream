@@ -1,6 +1,6 @@
 import NightstreamFPrime.Spec.Compression.Akita.Replay.SpongeModel
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Recursion
-import tests.AxiomAudit
+import tests.Meta.AxiomAudit
 
 /-! Coordinate queries in the classical random-oracle model of SuperNeo #296,
 `Replay.expect_curry`. The root address and coordinate are separate inputs. -/
@@ -85,9 +85,9 @@ theorem acceptedMiss {Wire Coord Slot Inner BreakT CandT KeyT Wit : Type} {total
       rw [congrArg Protocol.accept suffix.protocol] at bound
       exact bound
 
-#audit_axioms acceptedMiss
-#audit_axioms queryBound
-#audit_axioms queries
-#audit_axioms uniformRun
+#audit_axioms ProtogaLattice.Akita.IndexedQueries.acceptedMiss
+#audit_axioms ProtogaLattice.Akita.IndexedQueries.queryBound
+#audit_axioms ProtogaLattice.Akita.IndexedQueries.queries
+#audit_axioms ProtogaLattice.Akita.IndexedQueries.uniformRun
 
 end ProtogaLattice.Akita.IndexedQueries

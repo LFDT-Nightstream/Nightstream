@@ -1,5 +1,5 @@
 import NativeWire
-import tests.AxiomAudit
+import tests.Meta.AxiomAudit
 
 namespace W24.NativeWire
 open NightstreamFPrime.Spec NightstreamFPrime.Spec.Compression.Akita.Replay
@@ -49,9 +49,9 @@ theorem acceptedExtension {proof : ByteArray} {offset cursor left : Nat} {alive 
   rw [← extRead_agrees]
   simp_all [extRead]
 
-#audit_axioms acceptedField
-#audit_axioms acceptedExtension
-#audit_axioms fieldRead_agrees
-#audit_axioms extRead_agrees
+#audit_axioms W24.NativeWire.acceptedField
+#audit_axioms W24.NativeWire.acceptedExtension
+#audit_axioms W24.NativeWire.fieldRead_agrees
+#audit_axioms W24.NativeWire.extRead_agrees
 
 end W24.NativeWire

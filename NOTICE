@@ -6,8 +6,9 @@ in its header or module docstring.
 
 SuperNeo (https://github.com/LFDT-Nightstream/SuperNeo-deprecated), Apache License 2.0
   formal/akita296/
-      checkpoint extraction stages and the schedule comparison adapted from SuperNeo #296 at 68b0b0d,
-      formal/nightstream-fprime/NightstreamFPrime/Spec/Compression/Akita
+      W24 extraction, schedule and verifier proofs from SuperNeo #296 at 68b0b0d,
+      formal/nightstream-fprime/NightstreamFPrime/Spec and tests/AkitaSchedules.lean,
+      with local bounded schedule traversals and Nightstream axiom audits
   formal/ProtogaLattice/Implementation/Folding/Lane/Computation/Layout.lean
       the span layout's packing at 2e4818e: one coordinate a bit or a centred value and 41 a field
       value, each column starting where the widths before it end, 64 coordinates to a ring element

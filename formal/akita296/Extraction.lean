@@ -294,7 +294,7 @@ theorem indexedCheckpointMiss [Finite Wire] (slots : 24 ≤ Fintype.card Coord)
     registered next inside injectiveL terminalDecoder linked
   exact IndexedQueries.acceptedMiss suffix initial prover bounded positive
 
-#audit_axioms indexedCheckpointMiss
-#audit_axioms tower_suffix
-#audit_axioms checkpointExtraction
+#audit_axioms ProtogaLattice.Akita.Fresh24.indexedCheckpointMiss
+#audit_axioms ProtogaLattice.Akita.Fresh24.tower_suffix
+#audit_axioms ProtogaLattice.Akita.Fresh24.checkpointExtraction
 end ProtogaLattice.Akita.Fresh24

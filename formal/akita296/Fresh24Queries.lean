@@ -254,8 +254,8 @@ theorem acceptedQueryTrace (layout : pub.layout = layout24 zMax rice)
 
 end Queries
 
-#audit_axioms acceptedQueryTrace
-#audit_axioms stageEventsDistinct
-#audit_axioms stageWasQueried
-#audit_axioms verifierQueryBound
+#audit_axioms ProtogaLattice.Akita.Fresh24.acceptedQueryTrace
+#audit_axioms ProtogaLattice.Akita.Fresh24.stageEventsDistinct
+#audit_axioms ProtogaLattice.Akita.Fresh24.stageWasQueried
+#audit_axioms ProtogaLattice.Akita.Fresh24.verifierQueryBound
 end ProtogaLattice.Akita.Fresh24

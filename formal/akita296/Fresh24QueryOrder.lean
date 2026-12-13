@@ -228,6 +228,6 @@ theorem verifier_trace_eq
   · rw [← runFrom_spongeOf]
     exact ran
 
-#audit_axioms go_trace_eq
-#audit_axioms verifier_trace_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.QueryOrder.go_trace_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.QueryOrder.verifier_trace_eq
 end ProtogaLattice.Akita.Fresh24.QueryOrder

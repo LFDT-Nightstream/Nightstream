@@ -97,6 +97,6 @@ theorem checkpointsOfAccept (E : Type) [Field E] [Fintype E] [DecidableEq E] [Al
     rw [setupEq expanded]
     exact linked
 
-#audit_axioms checkpointsOfAccept
+#audit_axioms ProtogaLattice.Akita.Fresh24.checkpointsOfAccept
 
 end ProtogaLattice.Akita.Fresh24

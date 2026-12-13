@@ -259,7 +259,7 @@ theorem registered (passed : checkRegistry = true) :
   rw [same]
   exact Batch.registered_commit prefixHonest _ _
 
-#audit_axioms payload_eq
-#audit_axioms registered
+#audit_axioms ProtogaLattice.Akita.Fresh24.SeedCommit.payload_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.SeedCommit.registered
 
 end ProtogaLattice.Akita.Fresh24.SeedCommit

@@ -280,7 +280,7 @@ theorem extraction [Finite Wire] (enough : 22 ≤ Fintype.card Coord) (fits : 75
   exact ⟨fun table tape out result => cert.extract_sound rfl prover budget table tape out result,
     cert.extraction_le rfl prover bounded positive⟩
 
-#audit_axioms suffix
-#audit_axioms extraction
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.suffix
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.extraction
 end Early
 end ProtogaLattice.Akita.Fresh24

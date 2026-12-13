@@ -57,6 +57,6 @@ theorem pinnedExpansion : seededPrefix = some whole := by
   rw [he]
   exact page ⟨j,hj⟩
 
-#audit_axioms page
-#audit_axioms pinnedExpansion
+#audit_axioms VerifiedSeed.page
+#audit_axioms VerifiedSeed.pinnedExpansion
 end VerifiedSeed

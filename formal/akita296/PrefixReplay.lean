@@ -217,5 +217,5 @@ theorem position_of_public {read : Reader Wire} {registered : Wire → Registere
   rw [ran] at aligned
   exact aligned.of_true
 
-#audit_axioms position_of_public
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.position_of_public
 end ProtogaLattice.Akita.Fresh24.Early

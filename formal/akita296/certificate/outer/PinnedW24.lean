@@ -45,7 +45,7 @@ theorem registered :
         (commit (Key.ofSetup (flatOf matrix) prefixShape) (prefixTable whole)).2 :=
   SeedCommit.registered registry
 
-#audit_axioms coefficients
-#audit_axioms registry
-#audit_axioms registered
+#audit_axioms W24Certificate.coefficients
+#audit_axioms W24Certificate.registry
+#audit_axioms W24Certificate.registered
 end W24Certificate

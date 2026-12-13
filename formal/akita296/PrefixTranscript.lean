@@ -258,7 +258,7 @@ theorem PresentedPrefix.publicRun {Wire Coord : Type} [Fintype Coord] [Decidable
   let ⟨t, ok, placed, decoded⟩ := presented
   publicRun_of_checked t ok placed decoded
 
-#audit_axioms publicRun_of_checked
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.Transcript.publicRun_of_checked
 
 end Transcript
 end ProtogaLattice.Akita.Fresh24.Early

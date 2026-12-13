@@ -296,8 +296,8 @@ jobs:
       - name: Fetch Mathlib cache
         run: lake exe cache get
 
-      - name: Check the W24 Akita proof against pinned SuperNeo
+      - name: Check W24 projection fixtures and the Akita setup certificate
         env:
           LEAN_NUM_THREADS: 1
           MIMALLOC_PURGE_DELAY: 0
-        run: bash scripts/check_fresh_akita.sh --bounded-memory
+        run: bash scripts/check_fresh_akita.sh

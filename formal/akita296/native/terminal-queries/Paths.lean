@@ -1,4 +1,4 @@
-import tests.AxiomAudit
+import tests.Meta.AxiomAudit
 namespace W24.NativeQueries
 inductive Guard | hasE | hasT | digestE | digestT deriving DecidableEq
 inductive Query | e | t deriving DecidableEq

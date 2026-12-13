@@ -1,5 +1,5 @@
 import NightstreamFPrime.Spec.Compression.Akita.Extract.OffTower
-import tests.AxiomAudit
+import tests.Meta.AxiomAudit
 
 /-! W24's Akita extraction tower, adapted from SuperNeo #296 at
 `68b0b0d553297d83f1b6fbdd4216a032ce5f9e89` (Apache-2.0).
@@ -308,6 +308,6 @@ theorem singletonTower_suffix {blocks blocks₁ : ℕ} (card : Fintype.card B.Bl
     cases lawful
     constructor <;> assumption
 
-#audit_axioms singletonTower_suffix
+#audit_axioms NightstreamFPrime.Spec.Compression.Akita.Extract.FreshTower.singletonTower_suffix
 
 end NightstreamFPrime.Spec.Compression.Akita.Extract.FreshTower

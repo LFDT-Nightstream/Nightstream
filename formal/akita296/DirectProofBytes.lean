@@ -189,9 +189,9 @@ theorem initialPayload (a : Argument raw widths degrees) (draws : Draws) (openin
 
 end Argument
 
-#audit_axioms Argument.presented
-#audit_axioms Argument.runHeader
-#audit_axioms Argument.initialPayload
-#audit_axioms Argument.statementShaped
-#audit_axioms Argument.scalarPoint
+#audit_axioms ProtogaLattice.Akita.Fresh24.DirectBytes.Argument.presented
+#audit_axioms ProtogaLattice.Akita.Fresh24.DirectBytes.Argument.runHeader
+#audit_axioms ProtogaLattice.Akita.Fresh24.DirectBytes.Argument.initialPayload
+#audit_axioms ProtogaLattice.Akita.Fresh24.DirectBytes.Argument.statementShaped
+#audit_axioms ProtogaLattice.Akita.Fresh24.DirectBytes.Argument.scalarPoint
 end ProtogaLattice.Akita.Fresh24.DirectBytes

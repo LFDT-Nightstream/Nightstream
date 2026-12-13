@@ -306,6 +306,6 @@ theorem finish_order {i s} (h : Reaches closure entry i s)
     s.source = .finish ∧ (s.calls = [.finish, .suffix, .root, .bind] ∨
       s.calls = [.finish, .suffix, .root, .outer, .bind]) :=
   ((return_paths h ret).resolve_left he).resolve_left hr
-#audit_axioms return_paths
-#audit_axioms finish_order
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeControl.Pinned.return_paths
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeControl.Pinned.finish_order
 end ProtogaLattice.Akita.Fresh24.NativeControl.Pinned

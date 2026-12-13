@@ -1,6 +1,6 @@
 name = "protogalattice"
 version = "0.1.0"
-defaultTargets = ["PGLToMathlib", "ProtogaLattice", "ProtogaLatticeTests", "pgl-vectors"]
+defaultTargets = ["AkitaProofs", "W24", "W24Wire", "PGLToMathlib", "ProtogaLattice", "ProtogaLatticeTests", "pgl-vectors"]
 # Mathlib uses Lean's module system; our files do not yet. This silences the warning Lake emits
 # for every non-module file that imports Mathlib, until the layers move to `module` headers.
 allowNonModules = true
@@ -168,3 +168,79 @@ name = "V1Comparator"
 srcDir = "comparator"
 roots = ["Trusted.V1", "Challenge.V1", "Solution.V1"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "AkitaProofs"
+srcDir = "akita296"
+roots = ["NightstreamFPrime", "PglScheduleChecks", "W24Schedules"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+weakLeanArgs = ["-DElab.async=false"]
+
+[[lean_lib]]
+name = "W24"
+srcDir = "akita296"
+roots = [
+  "CreateExtraction",
+  "DirectProofBytes",
+  "Extraction",
+  "Fresh24",
+  "Fresh24Accepted",
+  "Fresh24Causal",
+  "Fresh24Checkpoints",
+  "Fresh24Fork",
+  "Fresh24Framing",
+  "Fresh24Grinding",
+  "Fresh24NativeControl",
+  "Fresh24NativeDrawRun",
+  "Fresh24NativeOracle",
+  "Fresh24NativeOrder",
+  "Fresh24NativePool",
+  "Fresh24NativeWidths",
+  "Fresh24PackingLinks",
+  "Fresh24PackingRuns",
+  "Fresh24Queries",
+  "Fresh24QueryOrder",
+  "Fresh24Registry",
+  "Fresh24Replay",
+  "Fresh24RootRun",
+  "Fresh24Sealed",
+  "Fresh24Setup",
+  "Fresh24SetupCommit",
+  "Fresh24SetupProduct",
+  "Fresh24SuffixCarry",
+  "Fresh24SuffixIteration",
+  "Fresh24SuffixLoop",
+  "Fresh24SuffixLoopDispatch",
+  "Fresh24SuffixMoves",
+  "Fresh24SuffixProjection",
+  "Fresh24Tensor",
+  "Fresh24Terminal",
+  "Fresh24TraceRuns",
+  "IndexedQueries",
+  "OffTower",
+  "PglEvaluation",
+  "PrefixCheckpoint",
+  "PrefixReplay",
+  "PrefixTranscript",
+  "RootClaim",
+  "RootReplay",
+]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+weakLeanArgs = ["-DElab.async=false"]
+
+[[lean_lib]]
+name = "W24Wire"
+srcDir = "akita296/native/wire-atoms"
+roots = [
+  "AcceptedReplay",
+  "Decoder",
+  "GroupWidths",
+  "Groups",
+  "NativeWire",
+  "PinnedGroups",
+  "ReadStream",
+  "RegisteredGroups",
+  "WordBytes",
+]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+weakLeanArgs = ["-DElab.async=false"]

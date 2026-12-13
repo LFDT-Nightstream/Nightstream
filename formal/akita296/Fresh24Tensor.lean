@@ -99,6 +99,6 @@ theorem traceLinks (E : Type) [Field E] [Fintype E] [DecidableEq E] [Algebra Zq 
     rounds after kept (F := fold24 stage.level) ?_ ?_ L.opening q ?_ ?_ ?_ ?_ setup⟩
   all_goals cases stage <;> decide
 
-#audit_axioms traceLinks
+#audit_axioms ProtogaLattice.Akita.Fresh24.traceLinks
 
 end ProtogaLattice.Akita.Fresh24

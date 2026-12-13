@@ -226,6 +226,7 @@ roots = [
   "RootReplay",
   "W24Application",
   "W24Budget",
+  "W24Chain",
   "W24Error",
   "W24ErrorCertificate",
   "W24ErrorFamily",

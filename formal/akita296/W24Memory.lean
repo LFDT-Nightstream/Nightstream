@@ -39,7 +39,9 @@ def StateHit : Report T Digest σ W → Prop
   | _ => False
 
 def ChainHit : Report T Digest σ W → Prop
-  | .memory _ _ chain _ => CollisionIn d.ctx.hash chain chain
+  | .memory _ _ chain _ =>
+    (∀ x ∈ chain, x.Canonical d.ctx.plan.laneLength d.ctx.plan.n) ∧
+      CollisionIn d.ctx.hash chain chain
   | _ => False
 
 def RoundHit : Report T Digest σ W → Prop
@@ -63,7 +65,7 @@ theorem executes_or_hit
       ⟨valid.1, trivial⟩ valid.2 checks with accepted | state
     · rcases soundness d.planValid accepted with ran | chain | ⟨k, hk, bad⟩
       · exact .inl ⟨w, rfl, valid.1, valid.2, by simpa only [List.length_singleton, one_mul] using ran⟩
-      · exact .inr (.inr (.inr (.inl chain)))
+      · exact .inr (.inr (.inr (.inl ⟨runInputs_canonical d.planValid accepted, chain⟩)))
       · have count := accepted.steps.trans accepted.stepCount
         obtain ⟨c, final, _⟩ := accepted.terminal
         have closes := ((finalCarry_isSome_iff d.planValid count).mp ⟨c, final⟩).2

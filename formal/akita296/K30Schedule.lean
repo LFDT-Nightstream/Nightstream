@@ -24,7 +24,8 @@ def traceLevel (L : Key20.Level) (family : ℕ × ℕ) (norm : Option Key20.Squa
     L.opening.cells L.fold, L.vars, L.opening.traceRowCount, L.batch])
 
 def check (file : String) (index count setupVars : ℕ) (expected : Row)
-    (tower : List Numbers) (term : List ℕ) : IO Unit := do
+    (tower : List Numbers) (term : List ℕ) (natural : ℕ := 2 ^ setupVars) : IO Unit := do
+  unless Nat.clog 2 natural == setupVars do throw <| IO.userError "KEY30 setup extent changed"
   let catalog ← IO.ofExcept (Lean.Json.parse file)
   let rows ← IO.ofExcept <| (catalog.getObjVal? "rows") >>= Lean.Json.getArr?
   unless rows.size == count do throw <| IO.userError "KEY30 row count changed"
@@ -49,7 +50,7 @@ def check (file : String) (index count setupVars : ℕ) (expected : Row)
     let groups ← IO.ofExcept <| field params ["groups", "entries"] >>= Lean.Json.getArr?
     for (g, desc) in groups.toList.zip model.groups do
       let setup ← IO.ofExcept <| g.getObjVal? "setup_natural_len"
-      let length := if desc.setup then Lean.toJson (2 ^ setupVars) else Lean.Json.null
+      let length := if desc.setup then Lean.toJson natural else Lean.Json.null
       unless setup == length do throw <| IO.userError "KEY30 setup prefix changed"
       let polys ← IO.ofExcept <| nat g ["profile", "group", "num_polynomials"]
       unless polys == 1 do throw <| IO.userError "KEY30 group multiplicity changed"

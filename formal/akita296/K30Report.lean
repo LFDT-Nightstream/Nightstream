@@ -9,7 +9,7 @@ open NightstreamFPrime.Spec.Compression.Akita
 open NightstreamFPrime.Spec.Compression.Akita.Extract
 open Setup (Instance)
 open Fresh24.W24 (Located before after first inner outer opening batchOpening reorder
-  groupViews groupBound levelViews squaredBound coefficientBound)
+  levelViews squaredBound coefficientBound)
 
 noncomputable section
 
@@ -30,6 +30,19 @@ structure Schedule where
   levels : List Level
   terminal : Shape
   norm : Key20.Squared
+
+def batchBound {n : ℕ} (B : Batch (Fin n)) (mass : ℕ) (g : Fin n) :=
+  2 * (2 * mass) * (B.fold g).sourceBound (B.shape g)
+
+def groupViews {n : ℕ} (B : Batch (Fin n)) (mass : ℕ) (g : Fin n) :=
+  (B.shape g).instances false (batchBound B mass g)
+
+def rootViews (B : Batch (Fin 3)) :=
+  (groupViews B 31 0 ++ (groupViews B 31 1 ++ groupViews B 31 2)) ++ B.openInstances
+
+def offloadViews (B : Batch (Fin 2)) :=
+  let mass := (B.fold 0).challengeMass
+  (groupViews B mass 0 ++ groupViews B mass 1) ++ B.openInstances
 
 variable {N : ℕ} (s : Fin N → Zq)
 
@@ -57,10 +70,10 @@ def append (a : Report s left) (b : Report s right) : Report s (left ++ right) w
     | inl x => simpa only [Sum.elim_inl, Option.isSome_map] using a.checked x
     | inr y => simpa only [Sum.elim_inr, Option.isSome_map] using b.checked y
 
-def batch {n : ℕ} (B : Batch (Fin n)) {groups : List Instance}
-    (place : ∀ g, Located s (groupViews B g) → Located s groups) :
+def batch {n : ℕ} (B : Batch (Fin n)) (mass : ℕ) {groups : List Instance}
+    (place : ∀ g, Located s (groupViews B mass g) → Located s groups) :
     Report s (groups ++ B.openInstances) :=
-  single s (B := (Σ g, ShortKernel (Key.ofSetup s (B.shape g)).inner (groupBound B g)) ⊕
+  single s (B := (Σ g, ShortKernel (Key.ofSetup s (B.shape g)).inner (batchBound B mass g)) ⊕
       (Σ g, OuterBreak (Key.ofSetup s (B.shape g))) ⊕ B.OpenBreak (Batch.OpenKey.ofSetup s B))
     fun
     | .inl ⟨g, v⟩ => before (place g (inner s _ false _ v))
@@ -68,13 +81,13 @@ def batch {n : ℕ} (B : Batch (Fin n)) {groups : List Instance}
     | .inr (.inr v) => after (batchOpening s B v)
 
 def root (B : Batch (Fin 3)) :
-    Report s ((groupViews B 0 ++ (groupViews B 1 ++ groupViews B 2)) ++ B.openInstances) :=
-  batch s B (Fin.cases before (Fin.cases (after ∘ before)
+    Report s (rootViews B) :=
+  batch s B 31 (Fin.cases before (Fin.cases (after ∘ before)
     (Fin.cases (after ∘ after) (fun i => Fin.elim0 i))))
 
 def offload (B : Batch (Fin 2)) :
-    Report s ((groupViews B 0 ++ groupViews B 1) ++ B.openInstances) :=
-  batch s B (Fin.cases before (Fin.cases after (fun i => Fin.elim0 i)))
+    Report s (offloadViews B) :=
+  batch s B (B.fold 0).challengeMass (Fin.cases before (Fin.cases after (fun i => Fin.elim0 i)))
 
 def level (l : Level) : Report s (levelViews l.data l.squared l.bound) :=
   let key := Key.ofSetup s l.data.shape
@@ -105,9 +118,7 @@ namespace Schedule
 variable (a : Schedule)
 
 def views : List Instance :=
-  ((groupViews a.root 0 ++ (groupViews a.root 1 ++ groupViews a.root 2)) ++ a.root.openInstances) ++
-  (((groupViews a.offload 0 ++ groupViews a.offload 1) ++ a.offload.openInstances) ++
-    Report.tailViews a.terminal a.norm a.levels)
+  rootViews a.root ++ (offloadViews a.offload ++ Report.tailViews a.terminal a.norm a.levels)
 
 def binding : Report s a.views :=
   Report.append s (Report.root s a.root) (Report.append s (Report.offload s a.offload)

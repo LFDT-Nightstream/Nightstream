@@ -111,16 +111,45 @@ private theorem directDensity (r : Registered) (W : Table) :
     (prefixGame r W).DensityLe (32 / (Fintype.card E : ℝ)) :=
   beforeBind (r.density W)
 
-def ClearedRows (r : Registered) (W : Table) :=
-  Joined r.frame (r.profile.evidence (ThreeRunCreate.read r.frame) r.header W)
+def ClearedRows (r : Registered) (W : Table) : Prop :=
+  Cleared r.batches (weights r.frame r.profile small512)
+    (fun i => algebraMap (ZMod Memory.fieldModulus) E (W i)) r.profile.wVars
 
 private theorem directAvoids (r : Registered) (W : Table) :
-    (game (prefixGame r W)).Avoids fun ok => ok = true → ClearedRows r W := by
-  have h := r.avoids W
-  rw [ProtogaLattice.Compression.Game.avoids_bind] at h
-  exact avoids (h.mono fun ok hok accepted => by
-    subst ok
-    exact Classical.byContradiction fun failed => hok (.inr ⟨W, rfl, failed⟩))
+    (game (prefixGame r W)).Avoids fun ok => ok = true → ClearedRows r W :=
+  avoids (jointGame_avoids r.batches small512.group (weights r.frame r.profile small512)
+    _ r.degrees small512.routes)
+
+namespace ClearedRows
+
+variable {r : Registered} {W : Table}
+
+private theorem rows (r : Registered) :
+    RowBinding r.frame r.profile r.header r.batches small512.group (weights r.frame r.profile small512) :=
+  rowBinding _ _ _ _ (small512_packed _ _ r.layout) r.support
+
+theorem valid (cleared : ClearedRows r W) (c : Fin 3) :
+    IVC.HeterogeneousFresh.evidenceValid (lanes r.frame c).scheme
+      (r.frame.checked c).start (r.frame.checked c).final
+      (r.profile.evidence (ThreeRunCreate.read r.frame) r.header W c) := by
+  have checked := (rows r).assignment _ _ _ _ _ _ W cleared c
+  rw [← (r.aligned c).1, ← (r.aligned c).2]
+  exact r.profile.clearOne _ (circuitSound r.frame) r.header W c checked.1 checked.2
+
+open scoped Matrix in
+theorem fresh (cleared : ClearedRows r W) (c : Fin 3) :
+    let state := (r.header c).state
+    let witness := r.profile.directW W c state
+    IVC.Lane.FreshOK (ℓ₀ := 6) (lanes r.frame c)
+      ((lanes r.frame c).key *ᵥ witness, state) witness := by
+  have checked := (rows r).assignment _ _ _ _ _ _ W cleared c
+  exact r.profile.freshOfAssignment W c _ checked.1 checked.2
+
+theorem joined (cleared : ClearedRows r W) :
+    Joined r.frame (r.profile.evidence (ThreeRunCreate.read r.frame) r.header W) :=
+  ThreeRunCreate.join r.frame _ cleared.valid
+
+end ClearedRows
 
 private theorem pair_fits {α : Fin 2 → Type} {Reply : Type} [Fintype Reply]
     (g : (i : Fin 2) → PG (Option (α i))) {a b : ℕ}
@@ -280,6 +309,9 @@ theorem extraction [Finite Wire] (enough : 22 ≤ Fintype.card Coord) (fits : 75
   exact ⟨fun table tape out result => cert.extract_sound rfl prover budget table tape out result,
     cert.extraction_le rfl prover bounded positive⟩
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.ClearedRows.valid
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.ClearedRows.fresh
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.ClearedRows.joined
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.suffix
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.extraction
 end Early

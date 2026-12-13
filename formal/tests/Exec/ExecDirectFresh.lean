@@ -142,6 +142,7 @@ end ProtogaLattice.Tests.ExecDirectFresh
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.join
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.degree
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.rowBinding
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.small512_degree private_in ProtogaLattice.Proofs.Compression.Fresh.Direct.Rows
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.small512_packed
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate.small512_checkpoint_bound
 #audit_axioms ProtogaLattice.Compression.Game.CheckpointOpening.win_le

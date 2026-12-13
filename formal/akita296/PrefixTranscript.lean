@@ -28,7 +28,7 @@ abbrev Round (K : Type) (d : ℕ) := (Fin (d + 1) → K) × K
 def horner (xs : List K) (x : K) := xs.foldr (fun a v => v * x + a) 0
 
 omit [Fintype K] [DecidableEq K] in
-private theorem horner_eval {m : ℕ} (f : Fin m → K) (x : K) :
+theorem horner_eval {m : ℕ} (f : Fin m → K) (x : K) :
     horner (List.ofFn f) x = (coeffPoly f).eval x := by
   rw [coeffPoly_eval]
   induction m with

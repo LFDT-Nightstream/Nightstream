@@ -20,21 +20,21 @@ abbrev Widths := Fin 3 → ℕ
 abbrev Degrees := Fin 2 → Fin 9
 abbrev roundCounts : Fin 2 → ℕ := ![22, 21]
 
-private abbrev Get := StateT ℕ Option
+abbrev Get := StateT ℕ Option
 
-private def take (bytes : ByteArray) (n : ℕ) : Get ByteArray := fun pos =>
+def take (bytes : ByteArray) (n : ℕ) : Get ByteArray := fun pos =>
   if pos + n ≤ bytes.size then some (bytes.extract pos (pos + n), pos + n) else none
 
-private def word (bytes : ByteArray) : Get (Fin Q) := fun pos =>
+def word (bytes : ByteArray) : Get (Fin Q) := fun pos =>
   if pos + 8 ≤ bytes.size then
     let a := (Replay.Wire.word bytes pos).toNat
     if h : a < Q then some (⟨a, h⟩, pos + 8) else none
   else none
 
-private def field (bytes : ByteArray) : Get E := do
+def field (bytes : ByteArray) : Get E := do
   return ⟨← word bytes, ← word bytes⟩
 
-private def items : (n : ℕ) → {A : Fin n → Type} → ((i : Fin n) → Get (A i)) → Get ((i : Fin n) → A i)
+def items : (n : ℕ) → {A : Fin n → Type} → ((i : Fin n) → Get (A i)) → Get ((i : Fin n) → A i)
   | 0, _, _ => pure fun i => i.elim0
   | n + 1, _, f => do
     let first ← f 0
@@ -51,7 +51,7 @@ def Blob.stop {bytes : ByteArray} (span : Blob bytes) :=
 
 def Blob.payload {bytes : ByteArray} (span : Blob bytes) := bytes.extract (span.offset + 8) span.stop
 
-private def blob (bytes : ByteArray) : Get (Blob bytes) := fun pos =>
+def blob (bytes : ByteArray) : Get (Blob bytes) := fun pos =>
   if canonical : (Replay.Wire.word bytes pos).toNat < Q then
     if fits : pos + 8 + (Replay.Wire.word bytes pos).toNat ≤ bytes.size then
       let span : Blob bytes := ⟨pos, canonical, fits⟩
@@ -115,9 +115,9 @@ def commitment (a : Argument raw widths degrees) := a.witness.payload
 
 def opening (a : Argument raw widths degrees) := a.akita.payload
 
-private def bytesOfField (a : E) := wordBytes 8 a.re.val ++ wordBytes 8 a.im.val
+def bytesOfField (a : E) := wordBytes 8 a.re.val ++ wordBytes 8 a.im.val
 
-private def withLength (bytes : ByteArray) :=
+def withLength (bytes : ByteArray) :=
   wordBytes 8 bytes.size ++ bytes.data.toList
 
 def encode (a : Argument raw widths degrees) : ByteArray :=

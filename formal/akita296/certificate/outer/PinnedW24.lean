@@ -1,3 +1,4 @@
+import W24HistorySecurity
 import W24LinkedSecurity
 import W24ShortSecurity
 import W24EnvelopeSecurity
@@ -48,6 +49,10 @@ theorem idealPin :
     ∃ s, Factored.Small.Sealed.Pinned s ∧ Factored.Small.Ideal.SoundAt s :=
   Factored.Small.Ideal.pinned_ten registry
 
+theorem historyPin :
+    ∃ s, Factored.Small.Sealed.Pinned s ∧ History.SoundAt s :=
+  History.pinned_ten registry
+
 theorem linkedPacketPin :
     ∃ s, Factored.Small.Sealed.Pinned s ∧ Pieces.V2.Linked.Verifier.SoundAt s :=
   Pieces.V2.Linked.Verifier.pinned_ten registry
@@ -72,6 +77,7 @@ theorem registered :
 #audit_axioms W24Certificate.registry
 #audit_axioms W24Certificate.pin
 #audit_axioms W24Certificate.idealPin
+#audit_axioms W24Certificate.historyPin
 #audit_axioms W24Certificate.linkedPacketPin
 #audit_axioms W24Certificate.shortPin
 #audit_axioms W24Certificate.envelopePin

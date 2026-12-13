@@ -91,7 +91,8 @@ namespace Transaction.Wire
 
 open Starstream.Work.Bytes (compile)
 
-theorem replay_cost {l : Ledger} {Seed : Type} (base : Registration l) (a : Producer l Seed)
+theorem replay_cost {l : Ledger} {Seed : Type} [Fintype Seed]
+    (base : Registration l) (a : Producer l Seed)
     (s : W24.SetupVector) (stream : W24.Lazy.StreamFees) :
     let r := Native.bindSession base
     letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩

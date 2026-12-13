@@ -13,7 +13,8 @@ open Starstream.Work.Bytes (compile)
 attribute [local instance] Exec.Circuit.fact_nonSquare_v1
 attribute [local instance low] Classical.propDecidable
 
-theorem replay_cost {l : Ledger} {Seed : Type} (base : Registration l) (a : Producer l Seed)
+theorem replay_cost {l : Ledger} {Seed : Type} [Fintype Seed]
+    (base : Registration l) (a : Producer l Seed)
     (s : W24.SetupVector) (stream : W24.Lazy.StreamFees) :
     let r := Native.bindSession base
     letI : Nonempty (Entry l) := ⟨r.ready.fallback⟩

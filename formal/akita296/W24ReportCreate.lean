@@ -1,5 +1,6 @@
 import W24ReportReduction
 import CreateExtraction
+import W24ReportLocal
 
 set_option autoImplicit false
 set_option maxRecDepth 8192
@@ -33,6 +34,7 @@ structure BoundCreate
   row : CertifiedCreate (Inner := Inner) (BreakT := Break S) (CandT := CandT) (KeyT := KeyT)
     accept registered (rootKey S) initialCommit error
   holds : row.checkpoint.breaks = Held S
+  locality : Meter.Local row.checkpoint
 
 /-- Specialize all seven matrix families of the create extractor to one setup.
 The terminal reader supplies the non-matrix fields of the terminal. -/
@@ -67,7 +69,18 @@ def boundCreate {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord]
     (commit₃ := commit₃) (commit₄ := commit₄) (commit₅ := commit₅) (stateOf := stateOf)
     slots injective injective₁ injective₂ injective₃ injective₄ injective₅ pinned next inside
     injectiveL terminalDecoder linked registered initialCommit fits bound presented
-  BoundCreate.mk row rfl
+  BoundCreate.mk row rfl (by
+    dsimp only [row, createExtractor]
+    apply Meter.segment_local
+    unfold FreshTower.directRoot
+    apply Meter.tier_local
+    apply Meter.segment_local
+    apply Meter.tier_local
+    apply Meter.tier_local
+    apply Meter.tier_local
+    apply Meter.tier_local
+    apply Meter.tier_local
+    exact Meter.terminal_local)
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24.boundCreate
 

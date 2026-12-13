@@ -238,8 +238,14 @@ roots = [
   "W24Report",
   "W24ReportCreate",
   "W24ReportExperiment",
+  "W24ReportGuard",
+  "W24ReportIndexed",
+  "W24ReportLocal",
+  "W24ReportMeter",
+  "W24ReportNode",
   "W24ReportReduction",
   "W24ReportView",
+  "W24ReportWork",
 ]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
 weakLeanArgs = ["-DElab.async=false"]

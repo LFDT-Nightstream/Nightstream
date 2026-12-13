@@ -1,3 +1,4 @@
+import W24Plan
 import AcceptedReplay
 import Fresh24NativeOracle
 import Fresh24Replay
@@ -11,17 +12,8 @@ open ProtogaLattice.Akita.Fresh24
 def readFixture (name : String) : IO ByteArray :=
   IO.FS.readBinFile ("fixture" ++ "/" ++ name)
 
-def natural (s : String) : Except String Nat :=
-  match s.toNat? with | some n => .ok n | none => .error ("invalid integer: " ++ s)
-
 def readPlan : IO (Array Run) := do
-  let text ← IO.FS.readFile "fixture/plan.tsv"
-  IO.ofExcept do
-    (text.splitOn "\n").filter (· != "") |>.toArray.mapM fun line => do
-      match line.splitOn "\t" with
-      | [site, loss, bits, nonceBits, count, setBits] =>
-        return ⟨site, ← natural loss, ← natural bits, ← natural nonceBits, ← natural count, ← natural setBits⟩
-      | _ => throw ("invalid plan line: " ++ line)
+  IO.ofExcept (parsePlan (← IO.FS.readFile "fixture/plan.tsv"))
 
 def readWords (name : String) : IO (Array Fq) := do
   let bytes ← readFixture name

@@ -346,10 +346,22 @@ charge. The verifier makes 570 calls exactly when the envelope, run,
 joint decoding and transaction checks pass. The same pinned setup,
 independent ideal tables and 39 MSIS and four application bounds as
 `create_small_ten` give the joint failure bound 2⁻²⁰⁰ + 189/2¹⁸.
-The [live regression](formal/scripts/W24_PROFILE.md#submitted-small-create)
-checks the parsed fields and transaction. The formal claim still relies
-on the registered application and the ideal oracle model. Native
-equivalence and physical costs remain outside it.
+
+[The native session](formal/akita296/W24CreateSession.lean) derives
+the public words and Poseidon2 transcript from the ledger, checked
+entry and compact argument. `transcript_eq` proves that the opening
+suffix cannot affect the draws or session. For a registration using
+`bindSession`, [`openingVerdict_iff`](formal/akita296/W24CreateReplay.lean)
+identifies the ledger checks, original compact proof and Akita verifier
+at those draws with the concrete Keccak duplex and SHA3-256. The
+[live regression](formal/scripts/W24_PROFILE.md#submitted-small-create)
+checks this replay, including a second submission with rebound roots.
+
+The replay omits the three terminal equations in `Argument.Checked`.
+The security theorem includes those equations and samples independent
+ideal tables. Extending its probability bound to fixed hash functions,
+matching the registered matrices to deployed circuits and bounding
+physical costs remain open.
 
 ### Registered W24 histories
 

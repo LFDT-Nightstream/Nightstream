@@ -1,9 +1,13 @@
-import W24CreateSelection
+import W24CreateReplay
+import W24Plan
 
 set_option autoImplicit false
 
 open Lean (FromJson fromJson?)
+open ProtogaLattice.Akita.Fresh24
 open ProtogaLattice.Akita.Fresh24.Transaction
+open Wire.Native
+open NightstreamFPrime.Spec.Compression.Akita.Replay (payloadCoefficients)
 open ProtogaLattice.Exec.IVC.HeterogeneousCreate (Run)
 open ProtogaLattice.Exec.Memory (F)
 
@@ -60,12 +64,33 @@ private def ledger (f : Fixture) : Wire.Ledger where
 private def reject (l : Wire.Ledger) (bytes : ByteArray) (label : String) : IO Unit := do
   if (Wire.select l bytes).isSome then throw (IO.userError s!"selected {label}")
 
+private def registeredSchedule : IO Factored.Small.Ideal.Schedule := do
+  let dir := "akita296/native/forks/input/"
+  let plan ← IO.ofExcept (parsePlan (← IO.FS.readFile (dir ++ "plan.tsv")))
+  let profile := NightstreamFPrime.Spec.Compression.Akita.Replay.Profile.ofShape (root.shape 0) (root.fold 0)
+  return { plan
+           descriptor := ← IO.FS.readBinFile (dir ++ "descriptor.bin")
+           root := #[⟨profile.vars, profile.bytes, payloadCoefficients (root.shape 0)⟩]
+           zMax := 24576
+           rice := 8 }
+
+private def cborRoot (words : Root) : ByteArray :=
+  (List.ofFn words).foldl (fun out word =>
+    (List.range 8).foldl (fun b i => b.push (word.val >>> (8 * (7 - i))).toUInt8) (out.push 27))
+    ByteArray.empty
+
+private def replace (raw : ByteArray) (offset : Nat) (before after : ByteArray) : IO ByteArray := do
+  let stop := offset + before.size
+  unless raw.extract offset stop == before do throw (IO.userError s!"unexpected bytes at {offset}")
+  return raw.extract 0 offset ++ after ++ raw.extract stop raw.size
+
 def main : IO Unit := do
   let json ← IO.FS.readFile "akita296/fixtures/w24_create.json"
   let f : Fixture ← IO.ofExcept (Lean.Json.parse json >>= fromJson?)
   let l := ledger f
   let raw ← IO.FS.readBinFile "akita296/fixtures/w24_create.cbor"
-  let some packet := Wire.select l raw | throw (IO.userError "submission rejected")
+  let some o := readOpening l raw | throw (IO.userError "submission rejected")
+  let packet := o.packet
   let p : Wire.Submission := ⟨packet.entry.claims, packet.bytes⟩
   unless raw.size == 82534 && p.joint.size == 80543 && p.joint == raw.extract 1990 82533 do
     throw (IO.userError "joint bytes differ")
@@ -102,3 +127,22 @@ def main : IO Unit := do
   let forgedEndpoints := Wire.endpoints l altered
   unless (read forgedEndpoints).isSome do throw (IO.userError "invalid forged endpoints")
   if check l.tx forgedEndpoints then throw (IO.userError "accepted forged root")
+  let some (newRoots, _) := read forgedEndpoints | throw (IO.userError "missing altered roots")
+  let nextCommitment := commitment l.tx newRoots
+  let inter := p.claims 2
+  let newState := List.ofFn nextCommitment ++ inter.finalState.drop 4
+  let lastDigest := Run.wireDigest newState inter.finalWords
+  let rebased ← replace raw 1532 (cborRoot io) (cborRoot nextCommitment)
+  let rebased ← replace rebased 1494 (cborRoot inter.zn) (cborRoot lastDigest)
+  let rebased ← replace rebased 482 ((cborRoot roots.coordinator).extract 0 9) ⟨#[0]⟩
+  let rebased ← replace rebased 415 (cborRoot c.zn) (cborRoot forged.zn)
+  let some replacement := readOpening l rebased | throw (IO.userError "rebound statement did not parse")
+  unless replacement.packet.bytes == packet.bytes && o.body.akita.payload.size == 74107 do
+    throw (IO.userError "modified proof bytes")
+  let schedule ← registeredSchedule
+  match replacement.replay schedule with
+  | .verdict .accept => throw (IO.userError "accepted rebound roots")
+  | .verdict v => IO.println s!"Rebound roots rejected at {repr v}"
+  | v => throw (IO.userError s!"rebound proof was malformed {repr v}")
+  unless o.replay schedule = .verdict .accept do throw (IO.userError "Akita opening rejected")
+  IO.println "Verified the original Small create Akita opening"

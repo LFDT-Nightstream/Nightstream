@@ -18,7 +18,7 @@ From `formal/` the following checks need only the files in this repository.
 
 ```sh
 python3 scripts/emit_w24_submission.py --check
-lake build --wfail +W24CreateSelection
+lake build --wfail +W24CreateReplay +W24Plan
 lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
 ```
 
@@ -31,8 +31,19 @@ ledger process accepted the exported transaction. The Lean test checks
 all three claims, the twelve proof inputs, the 80,543 original joint
 bytes, both communication roots and the transaction commitment. It
 rejects altered headers, starts, carries, trailing bytes and a changed
-root even after the final run digest is recomputed. Its scope ends at
-the input to the cryptographic verifier.
+root even after the final run digest is recomputed.
+
+[The opening replay](../akita296/W24CreateReplay.lean) builds the 45
+public words from that ledger and submission. It derives the Fresh
+challenges, point and session with Poseidon2. Only the schedule and
+descriptor come from the [opening fixture](../akita296/native/forks/input).
+Lean verifies the original 74,107-byte Akita opening with its Keccak
+duplex and SHA3-256. A second case changes the coordinator root and
+recomputes both affected run digests and the transaction commitment.
+The transaction checks pass and Akita rejects the unchanged proof.
+This regression omits the two Fresh terminal equations and weighted
+scalar equation in [`Argument.Checked`](../akita296/W24Factored.lean).
+The Lean security theorem requires all three.
 
 To compare with a saved capture, set `CAPTURE` to a directory containing
 `artifact/submitted-proof.cbor`, the native benchmark's `prove.log` and

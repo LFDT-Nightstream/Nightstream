@@ -736,6 +736,74 @@ The scripts in `paper/checks/` compute what Lean does not:
   [`zeroQueryGap`](formal/tests/Meta/CacheNonVacuity.lean) shows the gap covers at least
   1 − 2⁻¹⁰⁰ of pinned false acceptance at zero queries.
   A general transfer bound would need to cover these machines too.
+- **Hard deadline for the producer.** [`permutation_deadline_half`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationDeadline.lean)
+  fixes one tape before the seed. At least half false acceptance at expected producer price w
+  implies over one quarter false acceptance at a hard bill of at most 4w. This counts finite
+  control, tape bits, restart widths, query slots and TM2 transitions. It omits physical I/O,
+  oracle evaluation and extractor work. The stronger device hardness premise in
+  `permutation_deadline_transfer` remains open.
+- **Initial duplex challenges.** [`permutation_restoration_distance`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationRestoration.lean)
+  fixes a clean accepted file and the history before its first challenge input. It measures
+  that file on uniform permutation completions of the history. Conditioning those completions
+  on acceptance would change the experiment. Under a fresh capacity profile,
+  `permutation_restoration_gamma` keeps the earlier challenges and charges exactly q⁻² for
+  excluding the original gamma. A different clean accepted return to the same input may
+  still have probability zero. A digest collision remains an alternative to statement equality.
+- **Returning to the same visit.** [`permutation_gamma_joint_miss`](formal/ProtogaLattice/Claims/Security/Reductions/PermutationGamma.lean)
+  fixes the application, seed and producer before sampling a uniform permutation and an
+  independent tape of n uniform extension-field elements. For a guarded run bounded by
+  N queries with N < q⁵, original acceptance and failure to obtain a distinct gamma
+  together have probability at most (N² + N)/(q⁴ − 1) + N(1/(n + 1) + 1/q² +
+  (36 + 12N)/(q⁴ − 1)). The first clean return to the same input and prior log ends
+  the search, even if gamma repeats. A successful return preserves alpha and beta.
+  The statements agree or the two files expose a digest collision. The bound includes
+  failures on stale capacity profiles. It gives no guarantee conditional on any one
+  accepted file. The forward query bound excludes local computation, random-bit sampling
+  and extraction of witnesses from later rounds. The permutation is ideal throughout.
+- **Two final forks.** [The capped report](formal/ProtogaLattice/Claims/Security/Reductions/PermutationForks.lean)
+  uses a single independent bit tape for both ring replays. Each fork needs two accepted
+  responses at distinct final ring challenges. A report certifies openings for the
+  original statement, a lattice collision or a digest collision. For a fixed producer
+  with guarded bound N < q⁵ in the uniform permutation experiment,
+  `permutation_forks_capped_loss` bounds acceptance together with no report by
+  `cappedLoss + residualMass`. The residual counts matching invalid labels that the
+  predictor missed at the first visit. It remains unbounded beyond the trivial probability
+  bound. The query limit counts forward permutation calls only.
+  The [honest one-step file](formal/ProtogaLattice/Proofs/History/Checkpoint/Ideal/LocalReference.lean)
+  passes the fixed verifier in every world (`example_accept`). Its projected checkpoint
+  row passes at the deployed permutation and with probability below 2⁻¹⁰⁰ under a
+  uniform permutation (`permutation_forks_reference`). This extractor never reports
+  on that row (`permutation_forks_reference_empty`). The file proves a true statement,
+  so the example gives no lower bound on false acceptance.
+- **Resampling after the first visit.** [PermutationRows](formal/ProtogaLattice/Claims/Security/Reductions/PermutationRows.lean)
+  fixes the producer, application and seed before sampling a uniform forward permutation
+  and independent ring replay bits. Each private retry draws a new uniform completion
+  of the original pre-visit log and fresh replay bits. It stops on the first clean
+  accepted row selecting the original input and log, before testing either ring replay.
+  The producer stays fixed. Unlogged permutation answers can change, including answers
+  outside the verifier's transcript. For a guarded mixed bound N < q⁵,
+  `permutation_rows_miss` charges two replay losses, N/(n + 1) and one prediction fee.
+  This law accounts for matching invalid labels. The preceding gamma-only law still
+  keeps alpha and beta and can reuse replay bits.
+  `permutation_rows_witnesses` deducts timeout and both collision probabilities on
+  the same experiment. The allowance counts forward calls including calls on private
+  permutations. The implementation below accounts for finite private draws and a
+  shared query limit. Physical runtime and fixed-permutation transfer remain open.
+- **Finite private draws.** [PermutationRowSampler](formal/ProtogaLattice/Claims/Security/Reductions/PermutationRowSampler.lean)
+  keeps the original permutation uniform. The public scan and replay spend their
+  share of L first. Each private attempt starts from the pre-visit log with independent
+  bits. Its scan and conditional final replay share one cache. Each
+  fresh input gets up to d proposals of 1,024 bits. Packet failure aborts the search.
+  Under the same guarded bound N < q⁵, `permutation_sampler_success` subtracts the
+  ideal row charge and a sampling fee from original acceptance. At the example
+  parameters, three proposals keep their sum below 2⁻¹⁰⁰. Recovering both
+  witnesses further subtracts the two checked collision probabilities
+  (`permutation_sampler_witnesses`). `permutation_sampler_limit` counts public
+  and simulated forward queries against the same L, including failed requests and
+  cache hits. This leaves the time to manage the cache, evaluate the producer and
+  generate randomness unpriced. The fixed encoding reserves more than 2³¹⁶ bits
+  at the example parameters. A practical randomness budget, recursive composition
+  and transfer to deployed Poseidon2 remain open.
 - **Witness-only replay.** [`deployed_witness_loss` and `seeded_witness_loss`](formal/ProtogaLattice/Claims/History/PhysicalReplay.lean)
   bound failure to return a valid witness history for the original claim. The first assumes
   acceptance at a fixed setup. The second counts joint acceptance and failure over a uniform

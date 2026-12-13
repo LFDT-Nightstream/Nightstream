@@ -743,6 +743,186 @@ retaining the statement. The first execution of the responsive machine accepts a
 such a change with probability at least 2⁻²⁵⁶ over setup. The changed file decodes (`permutation_responsive_decode`).
 No second acceptance or successful extraction follows.
 
+[PermutationDeadline](Security/Reductions/PermutationDeadline.lean) gives a timed test
+of the same producer. It stores one initial tape and a finite list of restart widths,
+charging one query slot and the tape width per entry. All restarts in a session share
+a transition clock. A timeout emits the empty list. The bill also includes finite
+control and all reserved transitions. The first call gets a threshold T in the proof.
+Later calls have a reserve of time(m) × 2^tape(m) at each possible input length m.
+This reserve can be exponential. A fresh session gets its own clock.
+
+For any fixed setup seed, `permutation_deadline_tree` bounds the probability over the
+uniform tape of changing any branch by time(256)/(T+1). This covers every alternative
+permutation on the same seed and tape. With T = 4 × time(256), `permutation_deadline_half`
+takes false acceptance at least 1/2 to a single tape with density above 1/4 over setup
+and a bill at most four times the original price. The tape is fixed before the uniform
+seed. `permutation_deadline_law` allows an arbitrary independent distribution for an
+already timed device. No clock guarantee for that distribution follows from uniform
+expected time. The L2 reduction in `deadlineTarget` needs hardness below 2¹⁰² for those
+devices to obtain the 2¹⁰⁰ floor at success 1/2. The L3 test `clockControl` checks
+honest acceptance at a preselected seed, a changed opening and a zero-fuel timeout.
+
+[PermutationRestoration](Security/Reductions/PermutationRestoration.lean) studies the
+first three verifier draws under the actual additive duplex. Start with a clean accepted
+file and retain the permutation log before its initial challenge input. Uniform completions
+of that log revisit the same input for the original file. Given any realizable fresh
+six-capacity profile, `permutation_restoration_joint` gives the independent uniform law
+for the 25, 6 and 1 extension-field coordinates. Without fixing a profile, the error for
+any [0,1]-valued test is at most (36 + 12N)/(q⁴ − 1) for a log of length at most N
+with N + 6 ≤ q¹² (`permutation_restoration_distance`). At N = 2¹⁰⁰ this component
+is below 2⁻¹⁵² (`permutation_restoration_cap_at_target`). The average includes completions
+where the producer aborts.
+
+For an original fresh profile, `permutation_restoration_gamma` keeps the first five
+permutation outputs, alpha and beta. A uniform new gamma gives a clean accepted return
+at the retained input with a different challenge with probability equal to the clean
+return rate less q⁻². This can be zero. On return the fold statement agrees or there
+is a digest collision. This is an L2 statement for each eligible input.
+
+[PermutationGamma](Security/Reductions/PermutationGamma.lean) gives the L2 bound over
+adaptive visits. Fix the application, seed and producer. Sample one uniform permutation
+and n independent uniform elements of the quadratic field. The forward program records
+the first run and caches the six outputs at the selected input. Each trial derives its
+edited permutation from that same cache. The search stops at the first clean accepted
+return with the same input and prior log. A repeated gamma at that point counts as a miss.
+
+* Under a guarded query bound N < q⁵, `permutation_gamma_joint_miss` bounds original
+  acceptance together with a miss by (N² + N)/(q⁴ − 1) + N(1/(n + 1) + 1/q² +
+  (36 + 12N)/(q⁴ − 1)). The last term covers stale capacity profiles.
+  `permutation_gamma_success_mass` lower-bounds the return probability by the original
+  acceptance probability less this loss.
+* `permutation_gamma_return` relates both verified submissions. They share the first
+  input, alpha and beta, with distinct gamma. Statement equality is subject to the
+  explicit digest collision alternative. No later challenge is held fixed.
+* `permutation_gamma_expected_queries` gives N + 6 + N² forward calls on average.
+  `permutation_gamma_worst_queries` gives N + 6 + nN even without the room condition.
+  For N = 2²⁰ and n = 2¹⁴² the joint loss is below 2⁻¹⁰⁰ and the expected bound is
+  below 2⁴¹. At N = 2¹⁰⁰ the term N/q² alone exceeds 2⁻²⁸
+  (`permutation_gamma_profile`). These are component bounds for the ideal permutation.
+
+The [one-step test](../../tests/Meta/CacheNonVacuity.lean) instantiates the guard and
+checks positive acceptance under the uniform law using the pinned permutation as a
+witness. Positive acceptance alone can fall below the loss. The scan controls distinguish
+a repeat from a rejection followed by a distinct return. A successful gamma return
+on a concrete fixture remains open.
+
+[PermutationForks](Security/Reductions/PermutationForks.lean) gives L2 bounds for a
+fixed application, seed and producer. Sample the permutation, gamma tape and replay
+bits independently and uniformly. Both final replays use the same bits.
+
+* Under the guarded bound N < q⁵, `permutation_forks_transport` bounds every
+  nonnegative cost of the returned permutation by its uniform average, assigning zero
+  to a miss. Conditioning on success would change the bound.
+* `permutation_forks_saved` identifies two saved forks. Each has a common prefix and
+  distinct final ring challenges internally. Across the two roots alpha and beta agree,
+  gamma differs and the statements agree or expose a digest collision.
+  `permutation_forks_sound` binds any capped report to the original accepted statement.
+  The alternatives are valid openings, a lattice collision and a digest collision.
+* Under the same guard and room conditions, `permutation_forks_joint_miss` charges
+  the gamma loss and two final replay losses for acceptance with no saved pair.
+  `permutation_forks_capped_loss` adds the prediction fee, the expected call bound
+  divided by L + 1 and the probability of matching invalid labels missed by a fixed
+  first-visit predictor. Changing gamma preserves earlier challenges, so agreement
+  alone gives no such predictor.
+* `permutation_forks_cap` enforces L forward calls. For the uncapped pair program,
+  `permutation_forks_worst` assumes the guard and `permutation_forks_expected`
+  also requires N < q⁵. With N = 2²⁰, 2¹⁴² retries of each type and slack 16,
+  `permutation_forks_profile` puts the expected bound below 2⁴³. At L = 2¹⁴⁷ the
+  charges excluding the residual sum to less than 2⁻¹⁰⁰. At L = 2¹⁰⁰ the timeout
+  term alone exceeds 2⁻⁵⁸. These bounds omit local runtime and tape generation.
+
+The L3 [one-step control](../../tests/Meta/CacheNonVacuity.lean) uses an honest file
+that passes the fixed verifier in every world
+([`example_accept`](../Proofs/History/Checkpoint/Ideal/LocalReference.lean)).
+Its projected row passes the checkpoint at the deployed permutation. The row's
+uniform acceptance probability lies strictly between zero and 2⁻¹⁰⁰
+(`gammaAccepted`, `permutation_forks_reference`). The producer repeats that row.
+For every permutation, tape and cap the report is empty
+(`permutation_forks_reference_empty`).
+
+### Selecting a row before final replay
+
+[PermutationRows](Security/Reductions/PermutationRows.lean) gives an L2 alternative
+to the gamma edit. Fix the application, seed and producer. Draw a uniform permutation
+and independent bits for the original replay. The verifier and producer share the
+permutation. A clean accepted row selects its initial input and pre-visit log.
+`permutation_rows_draws` identifies the private sample space with all permutations
+consistent with that log, paired with all replay tapes. Draw independently and
+uniformly up to n times. Stop at the first clean accepted row selecting the same
+input and log. This can change alpha and beta. Only then attempt the final replays.
+
+* Under the guarded mixed bound N < q⁵, `permutation_rows_miss` charges two
+  replay losses, N/(n + 1) and one prediction fee for acceptance with no evidence.
+  The stopped selection sends at most the uniform mass to each destination,
+  counting a miss as zero. This pays for the second replay. A most frequent
+  invalid label at each visit bounds repeated labels without giving the extractor
+  access to the predictor.
+* `permutation_rows_expected` bounds the mean number of forward calls by
+  (N + 1)N + 2 × `replayCalls N 0 slack`. `permutation_rows_worst` needs only
+  the guard. It charges (n + 1)N + 2(3N + 1 + 2mN). The accounting includes the
+  original scan on a miss. It reserves the original replay even after retry exhaustion
+  on a selected visit. It reserves both replays on a hit even if the first fails.
+* `permutation_rows_delivered` links each report within L calls to the original
+  accepted statement. `permutation_rows_success` deducts the joint miss bound
+  and the expected cost bound divided by L + 1 from acceptance. Under the same
+  hypotheses `permutation_rows_witnesses` also deducts the probabilities of a
+  checked Module-SIS solution and a digest collision involving the original row.
+  The remainder lower-bounds recovery of both predecessor openings.
+* `permutation_rows_profile` checks N = 2²⁰, m = n = 2¹⁴² and slack 16. The
+  expected bound is below 2⁴³ and improves the earlier full-pair bound by a factor
+  above 2¹⁸. Before the two collision probabilities, the charge falls below
+  2⁻¹⁰⁰ at L = 2¹⁴⁷. With N = 2²⁰, `permutation_rows_floor` proves that every
+  L ≤ 2¹⁴⁶ exceeds the target for this bound, for all retry counts and slack.
+  The allowance filters outcomes by reserved calls. It does not implement a deadline
+  on a physical machine.
+
+The [tests](../../tests/Meta/CacheNonVacuity.lean) instantiate the success bound at
+this profile and check early stopping and skipped replays. The honest frozen row
+has zero success for all allowances (`permutation_rows_fixed`, `rowsFrozen`).
+The finite implementation preserves the row selection rule and changes the order
+of the original replay.
+
+### Finite packets and a shared query limit
+
+[PermutationRowSampler](Security/Reductions/PermutationRowSampler.lean) gives L2
+bounds with an independent uniform bit vector and the original uniform permutation.
+The application, seed and producer stay fixed. The original scan and replay run
+against the public permutation before private retries begin. Only the remaining
+allowance is available for retries. Each private attempt starts with the original
+pre-visit log. Only a matching clean accepted row triggers the private final replay.
+That replay uses the same cache as the scan. Each fresh
+input gets up to d independent 1,024-bit proposals. Used or out-of-range outputs
+are rejected. A failed packet stops the entire search.
+
+* `permutation_sampler_meter` equates the measured result and public trace with
+  those of the finite program. `permutation_sampler_limit` bounds the public trace
+  length plus the private query count by L, including cache hits, rejected scans and
+  the query that exhausts a packet. The cutoff prevents the next request at zero.
+* `permutation_sampler_completion` lifts a report to a valid ideal completion tape
+  within the same allowance. `permutation_sampler_original` binds the evidence
+  to the original accepted row. Both hold for every supplied permutation and tape.
+* `permutation_sampler_word` preserves the joint law of the public permutation
+  and report when the replay tapes and private packets are unpacked from one uniform
+  word. The original permutation is still sampled separately.
+* With a guarded mixed bound N < q⁵, set F = N + 3N + 1 + 2mN and
+  g = 1 − max(q¹⁶ − N − F, 0)/2¹⁰²⁴. `permutation_sampler_success` adds at
+  most gᵈ × `Rows.cost N slack` to the previous charge. It pays for reached
+  private queries using the ideal reservation bound. `permutation_sampler_witnesses`
+  subtracts the checked kernel and digest collision probabilities in that same
+  finite experiment to lower-bound recovery of both predecessor openings.
+* At N = 2²⁰, m = n = 2¹⁴², slack 16 and L = 2¹⁴⁷,
+  `permutation_sampler_profile` puts the added fee below 2⁻¹²⁰ with d = 3 and
+  below 2⁻¹⁷⁴ with d = 4. For d = 2 the fee exceeds 2⁻⁶⁶. For d = 3 the whole
+  charge before collision terms is below 2⁻¹⁰⁰. `permutation_sampler_width` places
+  the fixed word between 2³¹⁶ and 2³¹⁷ bits, including all unused suffixes.
+
+The [tests](../../tests/Meta/CacheNonVacuity.lean) instantiate the success bound,
+check the frozen producer (`permutation_sampler_frozen`) and exercise cache hits,
+packet failure and exact exhaustion. A positive responsive instance, on-demand
+randomness, local runtime, collision reductions and deployment transfer remain open.
+
+### Machine controls with application choice after setup
+
 The [controls](../../tests/Meta/CacheNonVacuity.lean) exercise the decoder, verifier
 and missed evidence on a one-step empty constraint block with zero endpoints. This is L3
 for these examples. The valid file attains the minimum framed width for a present file.

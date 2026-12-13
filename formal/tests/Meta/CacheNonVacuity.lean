@@ -9,6 +9,12 @@ import ProtogaLattice.Claims.Security.Reductions.PermutationPrice
 import ProtogaLattice.Claims.Security.Reductions.PermutationSeeded
 import ProtogaLattice.Claims.Security.Reductions.PermutationProducer
 import ProtogaLattice.Claims.Security.Reductions.PermutationResponsive
+import ProtogaLattice.Claims.Security.Reductions.PermutationDeadline
+import ProtogaLattice.Claims.Security.Reductions.PermutationRestoration
+import ProtogaLattice.Claims.Security.Reductions.PermutationGamma
+import ProtogaLattice.Claims.Security.Reductions.PermutationForks
+import ProtogaLattice.Claims.Security.Reductions.PermutationRows
+import ProtogaLattice.Claims.Security.Reductions.PermutationRowSampler
 import ProtogaLattice.Proofs.IVC.Verifier.ClearFile.Accepted
 import ProtogaLattice.Proofs.History.Checkpoint.Ideal.LocalReference
 import ProtogaLattice.Claims.Security.Reductions.PermutationHistory
@@ -427,6 +433,173 @@ theorem zeroQueryGap {bits : ℕ → ℕ} (B : Run bits) :
   rw [permutation_responsive_zero,Kind14Work.Producer.no_queries] at bound
   rwa [sub_mul,one_mul]
 
+open Kind14Work.Deadline (Device density win)
+
+theorem deadlineTarget (hard : ∀ D : Device, D.bill < 2^102 → ∀ t, density D t win ≤ 1/4) :
+    (2^100 : ℕ∞) ≤ Kind14Work.Producer.minimum (1/2) := by
+  have h := permutation_deadline_transfer (2^100) (fun D cheap => hard D (cheap.trans_eq (by decide)))
+  simpa only [Nat.cast_pow,Nat.cast_ofNat] using h
+
+theorem clockControl (z : Seed) (ask : Block) :
+    ∃ (D : Device) (t : Fin D.width → Bool) (P : World),
+      D.bill < 2^100 ∧ D.fuel = 1538 ∧
+      (D.tree t z).trace pinned = [(ask,pinned ask)] ∧
+      (D.tree t z).run pinned ≠ (D.tree t z).run P ∧
+      (let s := positiveSubmission z
+       Kind14Arguments.decode ((D.tree t z).run pinned) = some s ∧
+       verifyV1 (s.key z) s.steps s.start s.finish s.file = some () ∧ hasRun s z) ∧
+      ({D with fuel := 0} : Device).tree t z = .pure [] := by
+  obtain ⟨D,t,P,fit,_,_,fuel,tr,out,_,changed⟩ := permutation_deadline_example z ask
+  refine ⟨D,t,P,fit,fuel,tr,?_,?_,permutation_deadline_zero D t z⟩
+  · rw [out,changed]
+    exact (Kind14Verifier.changed_ne z).symm
+  · obtain ⟨read,_,ok,valid⟩ := permutation_seeded_accepted z
+    exact ⟨out.symm ▸ read,ok,valid⟩
+
+theorem restorationScale :
+    CheckpointInitialAverage.capLoss (2^100) < 1/2^152 ∧
+      1/(Params.v1Modulus:ℝ)^2 < 1/2^127 := by
+  refine ⟨permutation_restoration_cap_at_target,?_⟩
+  rw [Params.v1Modulus_eq]
+  norm_num
+
+open CheckpointGamma (E)
+open CheckpointBlockExposure (verified)
+open Restoration (distinctReturn gammaLoss)
+local notation "checkpointStage" => Private.stages K profile (Recursive.root K A) bits 0
+local notation "rowProducer" => atFold K (checkpointStage) 0
+local notation "app₀" => KeyInput.app K
+local notation "seed₀" => List.ofFn (KeyInput.seed K)
+
+theorem gammaGuarded :
+    MixedBound (CheckpointPermutation.guard app₀ seed₀ (verified app₀ seed₀ rowProducer)) (2^20) :=
+  Restoration.reference_guard salt x profile bits
+
+theorem positiveAt {Ω : Type} [Fintype Ω] (f : Ω → Bool) (w : Ω) (ok : f w = true) :
+    0 < 𝔼 v, indicator (f v) := by
+  apply Finset.expect_pos'
+  · intro v _
+    unfold indicator
+    split <;> norm_num
+  · exact ⟨w,Finset.mem_univ _,by simp [indicator,ok]⟩
+
+theorem gammaAccepted (space : Fintype World) :
+    letI := space
+    0 < 𝔼 w : World, indicator (result rowProducer (environment app₀ seed₀ w)).isSome :=
+  @positiveAt World space (fun w => (result rowProducer (environment app₀ seed₀ w)).isSome) pinned (onePending profile bits salt x)
+
+theorem gammaOneStep (n : ℕ) :
+    (𝔼 w : World, 𝔼 t, indicator ((result rowProducer (environment app₀ seed₀ w)).isSome ∧
+      ((Restoration.program app₀ seed₀ rowProducer n t).run w).1 = none)) ≤ gammaLoss (2^20) n :=
+  permutation_gamma_joint_miss app₀ seed₀ rowProducer n (2^20)
+    (gammaGuarded profile bits salt x) (by decide +kernel)
+
+theorem gammaStopsOnRepeat (g y : E) :
+    distinctReturn g ((Restoration.scan (fun _ => .pure true) 2 (g,y,())).run p) = (none,1) := by
+  simp only [Restoration.scan,RoK.OracleComp.run_bind,RoK.OracleComp.run]
+  simp [distinctReturn]
+
+theorem gammaReturnsSecond (g y : E) (ne : g ≠ y) :
+    distinctReturn g ((Restoration.scan (fun z => .pure (decide (z = y))) 2 (g,y,())).run p) = (some y,2) := by
+  simp only [Restoration.scan,RoK.OracleComp.run_bind,RoK.OracleComp.run]
+  simp [distinctReturn,ne]
+
+theorem forksOneStep (m n : ℕ) :
+    (𝔼 w : World, 𝔼 ys, 𝔼 b, indicator ((result rowProducer (environment app₀ seed₀ w)).isSome ∧
+      (Restoration.forkProgram app₀ seed₀ rowProducer 16 m n ys b).run w = none)) ≤
+        Restoration.pairLoss (2^20) m n 16 :=
+  permutation_forks_joint_miss app₀ seed₀ rowProducer 16 m n (2^20)
+    (gammaGuarded profile bits salt x) (by decide +kernel)
+
+theorem forksFrozen (m n L : ℕ) (ys : Retry.Tape E n) (b : Bits 16 m) :
+    (result rowProducer (environment app₀ seed₀ pinned)).isSome ∧
+    (Restoration.capped app₀ seed₀ rowProducer 16 m n L ys b).run pinned = none :=
+  ⟨(permutation_forks_reference salt x profile bits).1,
+    permutation_forks_reference_empty 16 m n L salt x profile bits ys b pinned⟩
+
+theorem forksNoRetries (P : CheckpointBlockChosen.Producer a seed) (m : ℕ) (ys : Retry.Tape E 0) (b : Bits 16 m) :
+    (Restoration.forkProgram a seed P 16 m 0 ys b).run p = none := by
+  have no : Restoration.landing a seed P 0 p ys = none := by
+    rw [Restoration.landing_none,Restoration.attempt]
+    cases Restoration.selected a seed P p with
+    | none => rfl
+    | some k =>
+      simp only [Restoration.retryAt]
+      split <;> rfl
+  rw [Restoration.fork_run,Restoration.paired,no]
+  rfl
+
+theorem rowsOneStep :
+    (𝔼 w : World, indicator (result rowProducer (environment app₀ seed₀ w)).isSome) -
+      Rows.charge (2^20) 16 (2^142) (2^142) (2^147) ≤
+      𝔼 j, Rows.success app₀ seed₀ rowProducer 16 (2^142) (2^142) j (2^147) :=
+  permutation_rows_success app₀ seed₀ rowProducer 16 (2^142) (2^142) (2^147)
+    (2^20) (gammaGuarded profile bits salt x) (by decide +kernel)
+
+theorem rowsFrozen (m n L : ℕ) (j : Sample 16 m) :
+    Rows.success app₀ seed₀ rowProducer 16 m n j L = 0 := by
+  obtain ⟨r,fixed⟩ := Restoration.reference_fixed salt x profile bits
+  unfold Rows.success atReturn
+  cases hit : Rows.pick app₀ seed₀ rowProducer 16 m j with
+  | none => rfl
+  | some h =>
+    simp only [Option.map_some,Option.getD_some]
+    apply Finset.expect_eq_zero
+    intro tape _
+    have empty := permutation_rows_fixed app₀ seed₀ rowProducer 16 m n h j r fixed hit tape
+    simp [Rows.within,empty,indicator]
+
+theorem rowsStopAtFirst {Ω κ : Type} [Fintype Ω] (visits : Ω → Finset κ) (choose : Ω → Option κ)
+    (k : κ) (x y z : pool visits k) (miss : choose x.val ≠ some k) (found : choose y.val = some k) :
+    seek visits choose 3 k (x,y,z,()) = (some y,2) := by
+  simp [seek,Retry.search,returns,reached,miss,found]
+
+theorem rowsSkipUnselected {Ω κ : Type} [Fintype Ω] (visits : Ω → Finset κ) (choose : Ω → Option κ)
+    (k : κ) (i : Ω) (x y z : pool visits k) (miss : choose x.val ≠ some k)
+    (found : choose y.val = some k) (scan replay : Ω → ℕ) :
+    rowCalls visits choose scan replay 3 k i (x,y,z,()) =
+      scan i + (scan x.val + scan y.val) + replay i + replay y.val := by
+  unfold rowCalls
+  simp only [rowsStopAtFirst visits choose k x y z miss found,Option.map_some,Option.getD_some]
+  simp [Exec.IVC.InteractiveGame.Checkpoint.FinalResponse.prefixCost]
+
+theorem samplerOneStep :
+    (𝔼 w : World, indicator (result rowProducer (environment app₀ seed₀ w)).isSome) -
+      Rows.Sampler.total (2^20) 16 (2^142) (2^142) 3 (2^147) ≤
+      𝔼 w : World, 𝔼 ys, indicator
+        ((Rows.Sampler.fixedTape app₀ seed₀ rowProducer 16 (2^142) (2^142) (2^20) 3 (2^147) ys).run w).isSome :=
+  permutation_sampler_success app₀ seed₀ rowProducer 16 (2^142) (2^142) (2^20) 3 (2^147)
+    (gammaGuarded profile bits salt x) (by decide +kernel)
+
+theorem samplerFrozen (m n L : ℕ) (j : Sample 16 m)
+    (u : Retry.Tape (Rows.Sampler.Coins 16 m (2^20) 3) n) :
+    (Rows.Sampler.program app₀ seed₀ rowProducer 16 m n (2^20) 3 L j.2 u).run j.1 = none := by
+  obtain ⟨r,fixed⟩ := Restoration.reference_fixed salt x profile bits
+  exact permutation_sampler_frozen app₀ seed₀ rowProducer 16 m n (2^20) 3 j r fixed L u
+
+private def samplerProbe (value : Fin 4) (L : ℕ) :=
+  let word := (Exec.IVC.InteractiveGame.bitIndex 2).symm value
+  let query : RoK.OracleComp (Fin 3) (Fin 3) (Fin 3 × Fin 3) :=
+    .query 1 fun y => .query 1 fun z => .pure (y,z)
+  meterRows (Equiv.refl (Fin 3)) 1 query [(0,0)] 1 ((word,()),()) L
+
+theorem samplerReusesAnswer : samplerProbe 2 2 = (some (2,2),2) := by decide +kernel
+theorem samplerCacheCut : samplerProbe 2 1 = (none,1) := by decide +kernel
+theorem samplerUsed : samplerProbe 0 2 = (none,1) := by decide +kernel
+theorem samplerOversize : samplerProbe 3 2 = (none,1) := by decide +kernel
+theorem samplerNoCall : samplerProbe 2 0 = (none,0) := by decide +kernel
+
+private def samplerScan (L : ℕ) :=
+  walkRows (fun b : Bool => if b then some (some true,3) else some (none,2))
+    2 (false,true,()) L
+
+theorem samplerExact : samplerScan 5 = some true := by decide +kernel
+theorem samplerShort : samplerScan 4 = none := by decide +kernel
+
+theorem samplerAbort :
+    walkRows (fun b : Bool => if b then some (some true,1) else none)
+      2 (false,true,()) 6 = none := by decide +kernel
+
 end ProtogaLattice.Tests.CacheNonVacuity
 
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.cacheReusesFreshAnswer
@@ -483,3 +656,29 @@ end ProtogaLattice.Tests.CacheNonVacuity
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestResponsive
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.honestInert
 #audit_axioms ProtogaLattice.Tests.CacheNonVacuity.zeroQueryGap
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.deadlineTarget
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.clockControl
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.restorationScale
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.gammaGuarded
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.positiveAt
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.gammaAccepted
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.gammaOneStep
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.gammaStopsOnRepeat
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.gammaReturnsSecond
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.forksOneStep
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.forksFrozen
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.forksNoRetries
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.rowsOneStep
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.rowsFrozen
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.rowsStopAtFirst
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.rowsSkipUnselected
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerOneStep
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerFrozen
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerReusesAnswer
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerCacheCut
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerUsed
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerOversize
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerNoCall
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerExact
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerShort
+#audit_axioms ProtogaLattice.Tests.CacheNonVacuity.samplerAbort

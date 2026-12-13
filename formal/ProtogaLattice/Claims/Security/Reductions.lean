@@ -24,6 +24,12 @@ import ProtogaLattice.Claims.Security.Reductions.PermutationPrice
 import ProtogaLattice.Claims.Security.Reductions.PermutationSeeded
 import ProtogaLattice.Claims.Security.Reductions.PermutationProducer
 import ProtogaLattice.Claims.Security.Reductions.PermutationResponsive
+import ProtogaLattice.Claims.Security.Reductions.PermutationDeadline
+import ProtogaLattice.Claims.Security.Reductions.PermutationRestoration
+import ProtogaLattice.Claims.Security.Reductions.PermutationGamma
+import ProtogaLattice.Claims.Security.Reductions.PermutationForks
+import ProtogaLattice.Claims.Security.Reductions.PermutationRows
+import ProtogaLattice.Claims.Security.Reductions.PermutationRowSampler
 import ProtogaLattice.Claims.Security.Reductions.PermutationHistory
 import ProtogaLattice.Claims.Security.Reductions.PermutationObserver
 import ProtogaLattice.Claims.Security.Reductions.PermutationWitness

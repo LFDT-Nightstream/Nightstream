@@ -245,6 +245,55 @@ WASM pair at the midpoint and checks the carries. The [Medium registration](form
 requires matching circuits and inputs. This claim covers five fresh pieces
 in a single proof. The general kind-15 history protocol remains open.
 
+### 64-step W24 history
+
+[AkitaHistory.history_ten](formal/ProtogaLattice/Claims/Compression/AkitaHistory.lean)
+covers [DR-038](paper/decisions/DR-038-w24-history.md). One adaptive prover
+submits 64 kind-17 packets for the same registry entry. All three runs
+must have aligned memory from beginning to end. The registry supplies
+checked claims, the compact layout, public inputs and the boundary digests.
+The [ledger](formal/akita296/W24HistoryProgram.lean) allows at most 1,023
+prover queries in total across both ideal oracles. Work other than oracle
+queries, including preprocessing and advice, uses supplied charges.
+
+The setup is fixed. The hypotheses are bounds on the stopped reductions of
+this prover for these particular parameters. The [kernel game](formal/akita296/W24HistoryKernel.lean)
+tests a nonzero vector in the kernel of the actual matrix view. It checks
+the inventory bound on the squared Euclidean norm or the infinity norm,
+as selected by that instance. Averaging this probability over setups gives
+the uniform challenge experiment. A hardness estimate for a random matrix
+alone gives no such bound at the pinned key.
+
+| Required bound | Events charged |
+|---|---|
+| 2⁻²³ each | 39 MSIS solvers for each of 64 projected steps |
+| 2⁻¹⁹ each | One [compact lane collision game](formal/akita296/W24HistoryRows.lean) per step across its three lanes |
+| 2⁻¹³ each | Three [joint games](formal/akita296/W24HistoryGlobal.lean) for a state collision, a canonical chain collision or a bad closing Nebula round |
+
+[The loss calculation](formal/akita296/W24HistoryLoss.lean) adds three
+2⁻²⁰ terms per step for checkpoint extraction, timeout and finite sampling.
+Including MSIS and lane games gives 79/2²³ per step. The joint reporter
+adds two 2⁻²⁰ terms for timeout and finite sampling. Including all three
+joint games and one recording loss gives
+
+```text
+2⁻²⁰⁰ + 64 × 79/2²³ + 2/2²⁰ + 3/2¹³ = 2⁻²⁰⁰ + 8144/2²³ < 2⁻¹⁰.
+```
+
+This bounds the joint probability of acceptance and missed recovery,
+hence also false acceptance. [The per-step cap](formal/akita296/W24HistoryLossEvent.lean)
+is 86,898,311,549,580,633,045,350,023,168 raw requests.
+[The joint cap](formal/akita296/W24HistoryObserverQuery.lean) is 64 times
+as large. For a cap F the reporter costs at most
+`setup + 1 + (request + 1) × F + output + 1` in the supplied units.
+A matrix solver adds `embed + 1 + report + 1` for its instance. These
+are conservative reduction limits. The experiment supplies no measured
+cost for the continuations or for auxiliary oracle simulation, and makes
+no claim that a particular machine realizes the supplied prices.
+The [setup certificate](formal/akita296/certificate/outer/PinnedW24.lean)
+checks the pin. The computational bounds and the ideal-oracle model
+remain assumptions for deployment.
+
 ### Affine batch assumption
 
 [DR-036](paper/decisions/DR-036-affine-batch.md) uses a fresh **outer**

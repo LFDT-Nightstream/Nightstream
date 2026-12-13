@@ -625,10 +625,13 @@ DR-035 defines an alternative encoding for the recursive lane verifier. The word
 
 The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The registered direct checkpoint target for Small is `CompactRegisteredSmall512Sound` (`c6271f446e9f9fce`).
 
-[The W24 targets](formal/tests/Compression/AkitaSmall.lean) and [the history experiment](formal/tests/Compression/AkitaHistory.lean) give conditional ten-bit bounds. Each charges the joint probability of acceptance and missed recovery. See [the trust boundary](TRUST.md#w24-direct-assignment-compression) for the 39 matrix bounds, four application games and remaining deployment obligations.
+[The W24 byte verifiers](formal/tests/Compression/AkitaBytes.lean) share an ideal digest oracle with an adaptive prover. The [single-proof](formal/tests/Compression/AkitaSmall.lean) and [history](formal/tests/Compression/AkitaHistory.lean) reductions bound the joint probability of acceptance and failed recovery. The conditional ten-bit bounds require [the stated matrix and application games](TRUST.md#arbitrary-digest-inputs).
 
 | Target and fingerprint | Experiment |
 |---|---|
+| `ByteShortTen` (`1e7bcfd2b1fab2af`) | The Small kind-17 packet with arbitrary digest queries. The verifier uses the two canonical terminal encodings. |
+| `ByteLinkedTen` (`d09ff2bd6df8f537`) | The five-piece packet with arbitrary digest queries and one Akita proof. |
+| `ByteHistoryTen` (`46d6808789582de9`) | One to eight Small packets with a shared byte-string oracle. The prover ledger plus verifier calls is at most 5,583. |
 | `CompactTen` (`b7d2ee932fe05776`) | Small kind 17 with a typed clear suffix, a uniform setup and at most 1,023 queries. |
 | `SealedTen` (`59861a974624e86f`) | A sealed Small opening on matching ideal pages, with the same setup throughout. |
 | `ShortTen` (`8228d0ebc0816f28`) | The original Small kind-17 proof at the pinned setup. The verifier reconstructs its pages with independent challenge and terminal digest oracles. |

@@ -76,6 +76,13 @@ capture or ledger transaction is separate.
    adds the losses. The argument allows arbitrary correlation among packets.
    See the [primitive assumptions and costs](../../TRUST.md#registered-w24-histories).
 
+[AkitaBytes.byte_history_ten](../../formal/ProtogaLattice/Claims/Compression/AkitaBytes.lean)
+also covers arbitrary digest queries. [History.byte_bad_iff](../../formal/akita296/W24ByteHistory.lean)
+relates false acceptance to replay of the original submitted bytes with
+the same digest answers. Each accepted packet contributes exactly 570
+oracle calls. With eight packets the prover ledger and these calls total
+at most 5,583.
+
 [History.acceptance_pos](../../formal/akita296/W24HistorySupport.lean)
 constructs a shared challenge table from matching accepted readings and
 consistent digest replies. It does not construct those readings.

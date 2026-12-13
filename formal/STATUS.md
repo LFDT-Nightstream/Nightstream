@@ -19,13 +19,13 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 463 targets in 55 test modules.
-- 445 depend on: choice, Quot.sound, propext.
+- 466 targets in 56 test modules.
+- 448 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
-- 2 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
-- 8 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
-- 2 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
+- 11 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
+- 5 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess` as a hypothesis.
 - 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
@@ -116,6 +116,14 @@ These theorems state their result directly. The target counts above exclude them
 
 - `AffineBatch.reference_joint` takes `ProtogaLattice.RoK.Batch.MatrixMSIS`.
 - `ExecFiveFresh.fiveV1PerRun` takes `ProtogaLattice.Protocols.IVC.Assumption1`, `ProtogaLattice.Compression.Game.OpeningKnowledge`.
+
+## `tests.Compression.AkitaBytes`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `ByteHistoryTen` | `byteHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `46d6808789582de9` | The Small history uses one shared byte oracle, one ledger and at most eight packets. |
+| `ByteLinkedTen` | `byteLinkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `d09ff2bd6df8f537` | The five-piece verifier shares its byte-string digest oracle with the adaptive prover. |
+| `ByteShortTen` | `byteShortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `1e7bcfd2b1fab2af` | The Small verifier and prover can query one ideal digest oracle on arbitrary byte strings. |
 
 ## `tests.Compression.AkitaHistory`
 

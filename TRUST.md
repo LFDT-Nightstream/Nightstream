@@ -245,6 +245,38 @@ WASM pair at the midpoint and checks the carries. The [Medium registration](form
 requires matching circuits and inputs. This claim covers five fresh pieces
 in a single proof. The general kind-15 history protocol remains open.
 
+### Arbitrary digest inputs
+
+[AkitaBytes](formal/ProtogaLattice/Claims/Compression/AkitaBytes.lean)
+lets the prover query **any byte string** on the same ideal digest oracle
+used by the verifier. It samples one 256-bit reply on first use and reuses
+it for repeats. This oracle is independent of the full-prefix challenge
+table. The prover can choose a packet or bundle after seeing its answers.
+
+[The encoding proof](formal/akita296/W24ByteEncoding.lean) identifies the
+terminal inputs by their lengths, 544 and 4,128 bytes, and checks that
+decoding and re-encoding reproduce the entire input. Malformed inputs
+remain legal oracle queries. [The simulation](formal/akita296/W24ByteLaw.lean)
+answers all other inputs from an independent tape and a cache. It keeps
+the same tape on replays. The original ledger pays for all calls, even
+repeated or malformed ones. The [expectation equality](formal/akita296/W24ByteProducer.lean)
+holds for any score on the verifier output. This change adds no error.
+
+| Claim | Charged prover work plus verifier calls | Bound on accepting a false claim |
+|---|---:|---|
+| [Small](formal/akita296/W24ByteShort.lean) | ≤ 1,593 | 2⁻²⁰⁰ + 189/2¹⁸ |
+| [Linked](formal/akita296/W24ByteLinked.lean) | ≤ 1,593 | 2⁻²⁰⁰ + 189/2¹⁸ |
+| [Measured Small history](formal/akita296/W24ByteHistorySmall.lean) | ≤ 5,583 | 2⁻²⁰⁰ + 465/2²⁰ |
+
+Each row requires the corresponding fixed-setup kernel and application
+bounds for the **compiled** prover. [W24Certificate.uniqueSetup](formal/akita296/certificate/outer/PinnedW24.lean)
+establishes that exactly one setup satisfies the pin. A successful parse
+adds 570 calls per packet. The table counts verifier oracle calls only.
+The pricing model still needs costs for processing input bytes, running
+the cache and computing verifier equations. The simulation does not
+establish that SHA3-256 behaves as a random oracle or that the deployed
+sponge realizes the full-prefix challenge table.
+
 ### Registered W24 histories
 
 [AkitaHistory.small_history_ten](formal/ProtogaLattice/Claims/Compression/AkitaHistory.lean)

@@ -24,6 +24,12 @@ separate the fresh-setup, fixed-setup and linked experiments.
 
 - `CompactTen` takes a typed opening at a uniform setup. `SealedTen` runs
   the sealed verifier with matching pages at the chosen setup.
+- [`ByteShortTen`](W24ByteShort.lean), [`ByteLinkedTen`](W24ByteLinked.lean)
+  and [`ByteHistoryTen`](W24ByteHistorySmall.lean) allow arbitrary byte
+  strings on a shared ideal digest oracle. [The recognition proof](W24ByteEncoding.lean)
+  separates the two terminal encodings from other inputs. [The simulation](W24ByteProducer.lean)
+  preserves the output distribution and the original ledger. See the
+  [assumptions and counts](../../TRUST.md#arbitrary-digest-inputs).
 - [`ShortTen`](W24ShortSecurity.lean) takes the original Small kind-17
   proof and a registered entry. [The verifier](W24ShortVerifier.lean)
   queries independent challenge and terminal digest tables. The

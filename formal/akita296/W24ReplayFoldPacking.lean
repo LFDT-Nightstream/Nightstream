@@ -88,16 +88,24 @@ private theorem transport {A : Type} {B : Type 1} (C : A → Type) (f : ∀ a, C
     {a b : A} (eq : a = b) (x : C b) :
     f a (Eq.mpr (congrArg C eq) x) = f b x := by cases eq; rfl
 
+private def rootCheck (st : root.Statement E) (c : root.Challenge) :=
+    offloadCheck (Batch.liftedReduction (B := root) (fun _ => basis20 E)
+      (st.over fun i : Fin (2^20) => flat s i) c 24 (by decide) 8 22 (by decide) 4 (by decide))
+      8 (root.gaps 22).support root.compressed (fun _ => 0) 20 (flat s)
+      (Batch.codeScan (B := root) (fun _ => basis20 E) st c 24 (by decide) 8 22 (by decide) 4
+        (by decide) 20 (flat s) 7 (by decide) (by decide))
+
+/-- Akita (35) and Batch.codeScan. Matrix reads in the offloaded root
+come from the shared setup. Only the chain maps use the local prefix. -/
+theorem rootCheck_over (st : root.Statement E) (c : root.Challenge) :
+    rootCheck s st c = rootCheck s (st.over s) c := rfl
+
 private theorem rootGame (st : root.Statement E) (h : st.over s = st)
     (c : root.Challenge) :
     offloadCheck (Batch.liftedReduction (B := root) (fun _ => basis20 E) st c 24 (by decide) 8 22
       (by decide) 4 (by decide)) 8 (root.gaps 22).support root.compressed (fun _ => 0) 20
       (flat s) (scanFor s st h c) =
-    offloadCheck (Batch.liftedReduction (B := root) (fun _ => basis20 E)
-      (st.over fun i : Fin (2^20) => flat s i) c 24 (by decide) 8 22 (by decide) 4 (by decide))
-      8 (root.gaps 22).support root.compressed (fun _ => 0) 20 (flat s)
-      (Batch.codeScan (B := root) (fun _ => basis20 E) st c 24 (by decide) 8 22 (by decide) 4
-        (by decide) 20 (flat s) 7 (by decide) (by decide)) := by
+    rootCheck s st c := by
   let red := fun a : root.Statement E => Batch.liftedReduction (B := root) (fun _ => basis20 E)
     a c 24 (by decide) 8 22 (by decide) 4 (by decide)
   have eq : (fun i : Fin (2^20) => flat s i) = s := funext fun i => dite_eq_left i.isLt
@@ -111,14 +119,15 @@ private theorem rootGame (st : root.Statement E) (h : st.over s = st)
   exact gameEq
 
 theorem rootRun (cp : Checkpoints E pub proof messages full z)
-    (st : rootStatementIn pub proof messages E =
+    (st : (rootStatementIn pub proof messages E).over s =
       (claim₀ d payload (p.wire 75)).statement (keys s) (Batch.OpenKey.ofSetup s root)) :
     ((tier₀ s read d payload).check (p.wire 75)
       (fun b => batchChallenge root (state 0) 0 b.1 b.2) (fun _ => 0)).Runs
       (rootMoves pub proof messages E) (some (foldResult E (state 0) 0, prefixResult E (state 0))) := by
   obtain ⟨o, found, run⟩ := cp.root (fun _ => 0) (flat s)
-  unfold rootStatementIn at st
-  rw [st] at run
+  let c := batchChallenge root (state 0) 0
+  have sound := (rootCheck_over s (rootStatementIn pub proof messages E) c).trans
+    (congrArg (fun t => rootCheck s t c) st)
   have result : prefixResult E (state 0) = (o.1.map Ext.into, o.2.into) := by
     unfold prefixResult
     rw [found]
@@ -127,11 +136,12 @@ theorem rootRun (cp : Checkpoints E pub proof messages full z)
     (Batch.OpenKey.ofSetup s root)) rfl (batchChallenge root (state 0) 0)
   have ran := (congrArg (fun game : Game (Option ((List E × E) × (List E × E))) =>
     game.Runs (rootMoves pub proof messages E)
-      (some (foldResult E (state 0) 0, (o.1.map Ext.into, o.2.into)))) eq).mpr run
+      (some (foldResult E (state 0) 0, (o.1.map Ext.into, o.2.into)))) (eq.trans sound.symm)).mpr run
   dsimp only [tier₀, offBatch, scan]
   rw [result]
   exact ran
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.rootCheck_over
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.rootRun
 
 end

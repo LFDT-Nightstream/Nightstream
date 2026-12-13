@@ -57,8 +57,13 @@ def rootOpening (pub : Public) (proof : ByteArray) (messages : Array Message) : 
     ⟨0, "opening_payload", none⟩).getD #[])
 
 structure RootKeys (pub : Public) (proof : ByteArray) (messages : Array Message) : Prop where
-  key : (rootStatementIn pub proof messages K).key = keys s
-  openKey : (rootStatementIn pub proof messages K).openKey = Batch.OpenKey.ofSetup s root
+  key : ((rootStatementIn pub proof messages K).over s).key = keys s
+  openKey : ((rootStatementIn pub proof messages K).over s).openKey = Batch.OpenKey.ofSetup s root
+
+private theorem fromClaim (st : root.Statement K) (c : root.Claim K)
+    (eq : st = c.statement st.key st.openKey) :
+    st.over s = c.statement (st.over s).key (st.over s).openKey :=
+  congrArg (fun t : root.Statement K => t.over s) eq
 
 theorem rootStatement_of_group {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
     (layout : pub.layout = layout24 zMax rice)
@@ -71,13 +76,14 @@ theorem rootStatement_of_group {zMax rice : ℕ} (pub : Public) (proof : ByteArr
       (commitmentRows commitment (payloadCoefficients (root.shape i))))
     (opened : (d w).opening₀ = rootOpening pub.sealed proof messages)
     (point : (d w).row₀.coords = rho) (value : (d w).row₀.value = v) :
-    rootStatementIn pub.sealed proof messages K =
+    (rootStatementIn pub.sealed proof messages K).over s =
       (claim₀ d payload w).statement (keys s) (Batch.OpenKey.ofSetup s root) := by
   have eq := rootClaim_eq d payload w committed
     (openingPayload := ((foldState pub.sealed proof messages 0).fields.get?
       ⟨0, "opening_payload", none⟩).getD #[]) opened point value
   rw [← eq, ← key.key, ← key.openKey]
-  exact rootStatement pub proof layout accepted decoded group (foldSetup pub.sealed 0)
+  exact fromClaim s (rootStatementIn pub.sealed proof messages K) _
+    (rootStatement pub proof layout accepted decoded group (foldSetup pub.sealed 0))
 
 open DirectBytes (Widths Draws)
 open Starstream (Registration Transcript opening)
@@ -93,7 +99,7 @@ theorem rootStatement_of_linked {zMax rice : ℕ} (pub : Public) (proof : ByteAr
     (group : pub.groups = #[(a.expand draws).statement draws])
     (key : RootKeys s pub.sealed proof messages)
     (opened : (opening (p.wire 75)).opening₀ = rootOpening pub.sealed proof messages) :
-    rootStatementIn pub.sealed proof messages K =
+    (rootStatementIn pub.sealed proof messages K).over s =
       (claim₀ opening Starstream.commitment (p.wire 75)).statement (keys s) (Batch.OpenKey.ofSetup s root) :=
   rootStatement_of_group s opening Starstream.commitment (p.wire 75) pub proof layout accepted decoded
     (commitment := a.witness.payload) (rho := List.ofFn draws.main) (v := a.value)

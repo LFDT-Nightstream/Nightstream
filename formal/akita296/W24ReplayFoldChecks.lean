@@ -66,7 +66,7 @@ structure FoldPresentation : Prop where
   result₅ : ((d (p.wire 567)).rowL.tensor (d (p.wire 567)).scaleL) =
     tensorResult E (tailState none) 5
 
-structure FoldLinks : Prop where
+structure FoldCarry : Prop where
   firstHandle : (d (p.wire 149)).commit₁ = (d (p.wire 76)).commit₁
   weightDraw : ∃ reply, p.reply 149 = some reply ∧
     reply none ∈ workZeros (Replay.CodeSlot E) (Root.rootBits 2) ∧
@@ -79,6 +79,8 @@ structure FoldLinks : Prop where
   thirdHandle : (d (p.wire 310)).commit₃ = (d (p.wire 224)).commit₃
   fourthHandle : (d (p.wire 395)).commit₄ = (d (p.wire 311)).commit₄
   fifthHandle : (d (p.wire 473)).commit₅ = (d (p.wire 396)).commit₅
+
+structure FoldLinks : Prop extends FoldCarry d p where
   innerState : (d (p.wire 567)).state = (d (p.wire 474)).state
 
 structure FoldChecks : Prop where
@@ -101,7 +103,7 @@ theorem folds_of_checkpoints {zMax rice : ℕ}
     (layout : pub.layout = layout24 zMax rice)
     (scripted : script pub.layout pub.plan = .ok pub.ops)
     (cp : Checkpoints E pub proof messages full z)
-    (rootMatch : rootStatementIn pub proof messages E =
+    (rootMatch : (rootStatementIn pub proof messages E).over s =
       (claim₀ d payload (p.wire 75)).statement (keys s) (Batch.OpenKey.ofSetup s root))
     (h : FoldPresentation s read d payload p pub proof messages) :
     FoldChecks s read d payload p where
@@ -137,7 +139,7 @@ theorem checks_of_checkpoints {zMax rice : ℕ}
     (layout : pub.layout = layout24 zMax rice)
     (scripted : script pub.layout pub.plan = .ok pub.ops)
     (cp : Checkpoints E pub proof messages full z)
-    (rootMatch : rootStatementIn pub proof messages E =
+    (rootMatch : (rootStatementIn pub proof messages E).over s =
       (claim₀ d payload (p.wire 75)).statement (keys s) (Batch.OpenKey.ofSetup s root))
     (rootPoint : point (p.wire 75) 0 = (d (p.wire 75)).row₀.coords)
     (rootValue : value (p.wire 75) 0 = (d (p.wire 75)).row₀.value)

@@ -39,12 +39,15 @@ separate the fresh-setup, fixed-setup and linked experiments.
   independent field and byte replies indexed by the page prefix. Lean
   checks the [squeeze offsets](W24OffsetsReplay.lean), [original query
   trace](W24OracleProgram.lean) and [stopped costs](W24OracleCosts.lean).
-- [`HistoryTen`](W24HistorySecurity.lean) covers a [bundle of 64 proofs](W24HistoryBundle.lean)
+- [`HistoryTen`](W24HistorySecurity.lean) covers a [bundle of up to 64 proofs](W24HistoryBundle.lean)
   with one chosen registration, one prover ledger and shared ideal oracles.
   [Recovery](W24HistoryRecovery.lean) opens the original commitments and
   checks all three [memory histories](W24HistoryMemory.lean).
+  [`SmallHistoryTen`](W24HistorySmall.lean) specializes the bound to the
+  measured circuits. Their [segment caps](W24HistoryLength.lean) admit
+  one to eight packets.
   [DR-038](../../paper/decisions/DR-038-w24-history.md) and the
-  [trust boundary](../../TRUST.md#64-step-w24-history) describe the variant,
+  [trust boundary](../../TRUST.md#registered-w24-histories) describe the variant,
   primitive bounds and reduction costs.
 - [`LinkedPacketTen`](W24LinkedSecurity.lean) takes the original five-piece
   kind-17 proof. [Recovery](W24LinkedRecovery.lean) opens its commitment

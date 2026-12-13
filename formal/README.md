@@ -503,6 +503,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/Compression/`
 
+* [AkitaHistory.lean](ProtogaLattice/Claims/Compression/AkitaHistory.lean): Akita extraction for registered DR-038 histories
 * [AkitaSmall.lean](ProtogaLattice/Claims/Compression/AkitaSmall.lean): Akita Theorem 10.45 for the DR-034 Small Starstream verifier
 * [History.lean](ProtogaLattice/Claims/Compression/History.lean): Compressed reference-verifier histories under admitted opening transfer
 * [TerminalCubic.lean](ProtogaLattice/Claims/Compression/TerminalCubic.lean): Raw terminal cubic guarantees for the deployed kind-15 verifier
@@ -4166,6 +4167,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `tests/Compression/`
 
+* [AkitaHistory.lean](tests/Compression/AkitaHistory.lean): DR-038 history bounds and proof audits
 * [AkitaSmall.lean](tests/Compression/AkitaSmall.lean): Akita Theorem 10.45 and DR-034 Small proof boundaries
 * [CheckpointRegression.lean](tests/Compression/CheckpointRegression.lean): Checkpoint loss and rejection boundaries of the registered kind-15 verifier
 * [CompressionAlgebra.lean](tests/Compression/CompressionAlgebra.lean): The compression algebra: ring equations at a point, batching and the committed key

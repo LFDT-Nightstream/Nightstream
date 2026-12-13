@@ -19,11 +19,13 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 461 targets in 54 test modules.
-- 443 depend on: choice, Quot.sound, propext.
+- 463 targets in 55 test modules.
+- 445 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
-- 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
+- 8 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess` as a hypothesis.
 - 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
@@ -32,7 +34,7 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 8 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 - 6 take `ProtogaLattice.RoK.Batch.MatrixMSIS` as a hypothesis.
 
-Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
+Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess`, `W24 joint memory games` = `ProtogaLattice.Akita.Fresh24.History.Global.game`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
 
 ## Open public claims
 
@@ -115,6 +117,13 @@ These theorems state their result directly. The target counts above exclude them
 - `AffineBatch.reference_joint` takes `ProtogaLattice.RoK.Batch.MatrixMSIS`.
 - `ExecFiveFresh.fiveV1PerRun` takes `ProtogaLattice.Protocols.IVC.Assumption1`, `ProtogaLattice.Compression.Game.OpeningKnowledge`.
 
+## `tests.Compression.AkitaHistory`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `HistoryTen` | `historyTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `35692d86502ba346` | The kind-17 packets in a nonempty bundle must open the registered coordinator, UTXO and interleaving histories with aligned memory carries. |
+| `SmallHistoryTen` | `smallHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `81d432f330b2288b` | A registered Small history has one to eight packets and a single query budget for its adaptive prover. |
+
 ## `tests.Compression.AkitaSmall`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -122,12 +131,12 @@ These theorems state their result directly. The target counts above exclude them
 | `CompactTen` | `compactTen` | choice, Quot.sound, propext | W24 MSIS, W24 application games | `b7d2ee932fe05776` | The same setup, tape and oracle fix the kind-17 body and the typed Akita suffix. |
 | `EnvelopeTen` | `envelopeTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `017ebc2cf1ecd36a` | The verifier reconstructs the pages from a kind-17 body and two disclosed terminal hash inputs using 568 ideal queries (DR-037). |
 | `IdealTen` | `idealTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `86fbf5357fde56ad` | One adaptive program submits the kind-17 proof and pages to the ideal W24 verifier at the certified setup. |
-| `LinkedPacketTen` | `linkedPacketTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `98358451f25a44c4` | Two linked WASM pairs and an interleaving run share one kind-17 opening. |
+| `LinkedPacketTen` | `linkedPacketTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `1e4bbfaeea431533` | Two linked WASM pairs and an interleaving run share one kind-17 opening. |
 | `LinkedTen` | `linkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `a277017c9cbdc308` | Two linked pairs of WASM pieces and one interleaving piece use one typed W24 opening. |
 | `PageLaw` | `pageLaw` | choice, Quot.sound, propext |  | `28d3f75ebf75c37b` | Under independent uniform words, every successful flat setup has the same weight. |
 | `Projection` | `projection` | choice, Quot.sound, propext |  | `b87fa59a8af65b55` | Removing the side output preserves every query and the original proof pages for any oracle. |
 | `SealedTen` | `sealedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `59861a974624e86f` | Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. |
-| `ShortTen` | `shortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `119f0a49e939ff34` | The original kind-17 verifier uses independent challenge and terminal digest oracles. |
+| `ShortTen` | `shortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `8228d0ebc0816f28` | The original kind-17 verifier uses independent challenge and terminal digest oracles. |
 
 ## `tests.Compression.CheckpointRegression`
 

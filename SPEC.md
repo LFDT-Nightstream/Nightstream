@@ -625,14 +625,16 @@ DR-035 defines an alternative encoding for the recursive lane verifier. The word
 
 The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The registered direct checkpoint target for Small is `CompactRegisteredSmall512Sound` (`c6271f446e9f9fce`).
 
-[The W24 targets](formal/tests/Compression/AkitaSmall.lean) give conditional ten-bit bounds. Each charges the joint probability of acceptance and missed recovery. See [the trust boundary](TRUST.md#w24-direct-assignment-compression) for the 39 matrix bounds, four application games and remaining deployment obligations.
+[The W24 targets](formal/tests/Compression/AkitaSmall.lean) and [the history experiment](formal/tests/Compression/AkitaHistory.lean) give conditional ten-bit bounds. Each charges the joint probability of acceptance and missed recovery. See [the trust boundary](TRUST.md#w24-direct-assignment-compression) for the 39 matrix bounds, four application games and remaining deployment obligations.
 
 | Target and fingerprint | Experiment |
 |---|---|
 | `CompactTen` (`b7d2ee932fe05776`) | Small kind 17 with a typed clear suffix, a uniform setup and at most 1,023 queries. |
 | `SealedTen` (`59861a974624e86f`) | A sealed Small opening on matching ideal pages, with the same setup throughout. |
-| `ShortTen` (`119f0a49e939ff34`) | The original Small kind-17 proof at the pinned setup. The verifier reconstructs its pages with independent challenge and terminal digest oracles. |
+| `ShortTen` (`8228d0ebc0816f28`) | The original Small kind-17 proof at the pinned setup. The verifier reconstructs its pages with independent challenge and terminal digest oracles. |
 | `EnvelopeTen` (`017ebc2cf1ecd36a`) | The [DR-037 experiment](paper/decisions/DR-037-w24-terminal-inputs.md) reconstructs the pages from the Small proof and two terminal hash inputs at the pinned setup. |
 | `IdealTen` (`86fbf5357fde56ad`) | A Small proof and its pages submitted by one adaptive prover. Independent field and byte replies drive the verifier at the pinned setup. |
-| `LinkedPacketTen` (`98358451f25a44c4`) | The five-piece kind-17 proof at the pinned setup. The verifier derives all 568 challenges from the packet and independent ideal replies. Recovery covers both WASM midpoints and the interleaving run. |
+| `LinkedPacketTen` (`1e4bbfaeea431533`) | The five-piece kind-17 proof at the pinned setup. The verifier derives all 568 challenges from the packet and independent ideal replies. Recovery covers both WASM midpoints and the interleaving run. |
+| `HistoryTen` (`35692d86502ba346`) | [DR-038](paper/decisions/DR-038-w24-history.md) covers a registered bundle of 1–64 kind-17 packets, subject to the layout’s segment caps. All openings and three aligned memory histories must be recovered under one prover budget and two shared ideal tables. |
+| `SmallHistoryTen` (`81d432f330b2288b`) | The measured Small layout admits 1–8 packets. The bound for acceptance with failed recovery is at most 2⁻²⁰⁰ + 465/2²⁰ under the [stated reductions](TRUST.md#registered-w24-histories). |
 | `LinkedTen` (`a277017c9cbdc308`) | A typed proof for two coordinator pieces, two UTXO pieces and one interleaving piece at one fixed setup. |

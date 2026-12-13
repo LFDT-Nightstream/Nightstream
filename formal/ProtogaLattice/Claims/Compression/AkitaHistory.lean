@@ -1,5 +1,7 @@
 import W24HistorySmall
 
+/-! # Akita extraction for registered DR-038 histories -/
+
 namespace ProtogaLattice.Claims.AkitaHistory
 
 open ProtogaLattice.Akita.Fresh24

@@ -43,7 +43,8 @@ You can also write your own application in Rust, as a block of constraint rows t
 
 - Lean proves the interactive folding step complete and knowledge sound. The non-interactive step that Fiat-Shamir produces rests on an assumption ([TRUST.md](TRUST.md) section 4).
 - Lean proves the IVC complete and knowledge sound at v1's parameters, for runs of up to 64 steps. Knowledge soundness takes Assumption 1 of [DR-018](paper/decisions/DR-018-recursive-verifier.md) as a hypothesis.
-- Lean proves the compressed final proof knowledge sound under Assumption 1 and a knowledge assumption for Akita.
+- The general kind-15 compressed final proof uses Assumption 1 and a knowledge assumption for Akita.
+- For [direct W24 compression](formal/akita296/README.md), Lean proves Akita extraction for [one kind-17 proof](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean) and [registered histories](formal/ProtogaLattice/Claims/Compression/AkitaHistory.lean). The Small history covers one to eight packets. Its bound below 2⁻¹⁰ uses ideal challenge and digest tables, [fixed-setup MSIS and application games](TRUST.md#registered-w24-histories), and a prover budget below 1,024 declared work units.
 - No proof covers the Rust code. It must reproduce every test vector, and a Python checker reimplements each vector family independently of Lean.
 - A run has at most 64 steps. Each fold raises the norm bound on the accumulator, and v1 has no protocol that lowers it.
 - Proofs are not zero-knowledge.

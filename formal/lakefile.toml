@@ -350,6 +350,7 @@ roots = [
   "W24LinkedLawPresent",
   "W24LinkedProgram",
   "W24LinkedReads",
+  "W24LinkedRecovery",
   "W24LinkedVerifier",
   "W24MaskedAddress",
   "W24MaskedAddressComplete",

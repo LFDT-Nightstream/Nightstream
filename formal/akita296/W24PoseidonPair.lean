@@ -62,7 +62,7 @@ def firstWinner (xs : List Pair) : Option Pair := xs.find? fun p => decide p.Win
 
 noncomputable def solve : Option Pair := firstWinner (candidates reg z)
 
-private theorem found (xs : List Pair) :
+theorem found (xs : List Pair) :
     (∃ p, xs.find? (fun q => decide q.Wins) = some p ∧ p.Wins) ↔ ∃ p ∈ xs, p.Wins := by
   constructor
   · rintro ⟨p, eq, win⟩
@@ -72,7 +72,7 @@ private theorem found (xs : List Pair) :
       ((List.find?_isSome (p := fun q : Pair => decide q.Wins)).mpr ⟨p, mem, decide_eq_true win⟩)
     exact ⟨q, eq, of_decide_eq_true (List.find?_some (p := fun r : Pair => decide r.Wins) eq)⟩
 
-private theorem append_iff (xs ys : List Pair) :
+theorem append_iff (xs ys : List Pair) :
     (∃ p ∈ xs ++ ys, p.Wins) ↔ (∃ p ∈ xs, p.Wins) ∨ (∃ p ∈ ys, p.Wins) := by
   simp only [List.mem_append, or_and_right, exists_or]
 

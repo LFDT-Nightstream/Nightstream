@@ -30,12 +30,12 @@ def Fee.time (f : Fee) : ℕ :=
   3 * (f.lane + 1 + (f.state + 1) + (f.chainList + 1) + 1) + 1424 * (f.chainTest + 1) +
     (f.pack + 1) + 9 * (f.winnerTest + 1) + (f.output + 1)
 
-private def scan {α : Type} (fee : ℕ) (test : α → Bool) : List α → Steps (Option α)
+def scan {α : Type} (fee : ℕ) (test : α → Bool) : List α → Steps (Option α)
   | [] => .done none
   | x :: xs => (Steps.paid fee (fun _ => test x)).bind fun ok =>
     if ok then .done (some x) else scan fee test xs
 
-private theorem scan_within {α : Type} (fee : ℕ) (test : α → Bool) (xs : List α) :
+theorem scan_within {α : Type} (fee : ℕ) (test : α → Bool) (xs : List α) :
     (scan fee test xs).Within (xs.find? test) (xs.length * (fee + 1)) := by
   induction xs with
   | nil => exact Steps.done_within _ _

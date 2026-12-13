@@ -92,7 +92,7 @@ theorem findSegments_within :
 def stopped {α : Type} (work : W24.Raw.Coins Seed → Steps (Option α)) (t : ℕ)
     (coins : W24.Raw.Coins Seed) := ((work coins).runFor t).join
 
-private theorem stopped_eq {α : Type} {work : W24.Raw.Coins Seed → Steps (Option α)}
+theorem stopped_eq {α : Type} {work : W24.Raw.Coins Seed → Steps (Option α)}
     {t : ℕ} {out : W24.Raw.Coins Seed → Option α}
     (bound : ∀ c, (work c).Within (out c) t) : stopped work t = out := by
   funext c

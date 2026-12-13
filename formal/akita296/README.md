@@ -22,6 +22,12 @@ Applying the extractor to Rust also requires proving that every accepted native 
 state the hypotheses. [The audited targets](../tests/Compression/AkitaSmall.lean)
 separate the fresh-setup, fixed-setup and linked experiments.
 
+- [`FamilyTen` and `MediumTen`](../tests/Compression/AkitaCreate.lean) bound
+  false acceptance on the original Small and linked Medium submissions.
+  Both use a joint fixed MSIS bound, two Poseidon2 bounds, and independent
+  ideal challenge and digest tables. [The Medium proof](W24MediumCertified.lean)
+  covers five pieces with one Akita opening. See [the exact assumptions](../../TRUST.md#linked-medium-create)
+  and [the native regression](../scripts/W24_PROFILE.md#linked-medium-create).
 - [`SubmittedTen`](../tests/Compression/AkitaCreate.lean) starts from the
   entire Small Starstream submission. [The route into the verifier](W24CreateRoute.lean)
   checks the ledger, run claims and transaction before forwarding the

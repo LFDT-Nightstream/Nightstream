@@ -144,7 +144,7 @@ The checker validates the input hashes and compares the circuit headers to the m
 ## Recompute the matrix evaluations
 
 After preparing the templates and memory packages above, run from the
-repository root. Choose a new directory for `MATRICES` with 1.4 GB free.
+repository root. Choose a new directory for `MATRICES` with at least 2.5 GB free.
 
 ```sh
 python3 formal/scripts/emit_w24_profile.py --templates "$TEMPLATES" --memory "$MEMORY" --matrix-dir "$MATRICES"

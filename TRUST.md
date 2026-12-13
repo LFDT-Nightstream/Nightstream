@@ -470,6 +470,73 @@ be justified at those costs. The prover ledger bounds queries and declared
 work including preparation and retained advice. The theorem supplies no
 physical cost for executing an arbitrary prover function.
 
+### Linked Medium create
+
+[AkitaCreate.medium_ten](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+bounds false acceptance of **one submitted create** with a single Akita
+opening. The coordinator and UTXO each run two pieces. Interleaving runs
+one. The prover can query both ideal tables adaptively before choosing
+the entire CBOR submission, including the final claims and both midpoints.
+
+The ledger must authenticate the transaction, program identities and
+initial states and supply a [registration](formal/akita296/W24MediumRegistration.lean)
+with the [measured geometry](formal/akita296/W24MediumTargets.lean).
+This includes the circuit and port interpretation, seed, CompactV2 keys,
+the schedule and the three initial carries. The setup certificate
+[W24Certificate.mediumPin](formal/akita296/certificate/outer/PinnedW24.lean)
+discharges the Akita setup pin. The live test checks an instance against
+the native wire data. The theorem still requires the registration and
+its connection to the intended programs.
+
+The [selector](formal/akita296/W24MediumSelection.lean) checks a version 1
+piecewise envelope, two ordered Medium headers, three run claims and the
+create commitment. The five input vectors and the joint kind-17 proof
+come from the submitted bytes. The [transcript](formal/akita296/W24MediumRunWords.lean)
+uses the same midpoint as the end of one piece and the start of the next.
+[Successful recovery](formal/akita296/W24CreateEndpoints.lean) requires
+one table opening for all five witnesses. Consecutive WASM pieces must
+agree on the full intermediate state and carry. All three executions
+must reach the submitted endpoints.
+
+The [ideal experiment](formal/akita296/W24MediumExperiment.lean) has the
+same independent tables and prover budget as the Small experiment.
+Preprocessing, retained input, advice, queries and other declared work
+sum to less than 1,024. The verifier adds exactly 570 queries on the
+checked route and zero after early rejection. The same stopped sampler
+cap and solver prices apply. [Medium.sound](formal/akita296/W24MediumCertified.lean)
+requires the following three bounds at the stated reduction costs.
+
+| Search at the pinned setup | Required success bound |
+|---|---|
+| [One reported kernel](formal/akita296/W24CreateKernelFamily.lean) across 39 MSIS views | 39/2¹⁸ |
+| [One tagged Poseidon2 collision](formal/akita296/W24MediumSearch.lean) across lane, state and chain inputs | 2⁻¹³ |
+| [One successful set of segment targets](formal/akita296/W24MediumTargets.lean) from the recovered table | 2⁻¹³ |
+
+For the lane search, the cleared rows bound the iteration counters
+before the verifier compares their field encodings. The
+[chain count](formal/akita296/W24MediumChains.lean) is at most
+12² + 12² + 36². Adding five lane and eight state pairs gives at most
+1,597 tests. The [stopped search](formal/akita296/W24MediumCost.lean)
+charges for constructing the candidates, each test and output.
+There are at most [three segment targets](formal/akita296/W24MediumSegments.lean).
+At 20,864 tuples, the [single independent draw](formal/akita296/W24MemoryTarget.lean)
+bound uses 148 bits. It gives no adaptive estimate for Poseidon2.
+The third assumption is a separate bound on that adaptive search.
+
+[The loss calculation](formal/akita296/W24MediumLoss.lean) adds 22/2¹⁸
+and a terminal digest error of at most 2⁻²⁰⁰ to the three bounds.
+The total is **125/2¹⁸ + 2⁻²⁰⁰ < 2⁻¹⁰**. [Repricing](formal/akita296/W24MediumPrices.lean)
+preserves success when the cost limits change with the prices. The
+theorem does not certify the physical cost represented by each price.
+
+[The live test](formal/scripts/W24_PROFILE.md#linked-medium-create)
+replays the native opening and [three matrix equations](formal/akita296/W24MediumMatrixRows.lean)
+on the 82,942-byte submission. It rejects a change to either midpoint
+even with the original joint proof intact. [Native.falseCreate_iff](formal/akita296/W24MediumRecord.lean)
+reproduces the verification event with replies recorded from that
+submission. Those replies depend on the proof. The ideal probability
+bound does not transfer to fixed Poseidon2 and SHA3-256 by this identity.
+
 ### Registered W24 histories
 
 [AkitaHistory.small_history_ten](formal/ProtogaLattice/Claims/Compression/AkitaHistory.lean)

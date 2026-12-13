@@ -19,17 +19,19 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 472 targets in 57 test modules.
-- 454 depend on: choice, Quot.sound, propext.
+- 473 targets in 57 test modules.
+- 455 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
 - 4 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess` as a hypothesis.
 - 15 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
 - 10 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess` as a hypothesis.
 - 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.pairSuccess` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.segmentSuccess` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess` as a hypothesis.
 - 3 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -37,7 +39,7 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 8 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 - 6 take `ProtogaLattice.RoK.Batch.MatrixMSIS` as a hypothesis.
 
-Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess`, `W24 Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess`, `W24 joint fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess`, `W24 joint memory games` = `ProtogaLattice.Akita.Fresh24.History.Global.game`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
+Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess`, `W24 Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess`, `W24 Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.pairSuccess`, `W24 Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.segmentSuccess`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess`, `W24 joint fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess`, `W24 joint memory games` = `ProtogaLattice.Akita.Fresh24.History.Global.game`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
 
 ## Open public claims
 
@@ -126,7 +128,7 @@ These theorems state their result directly. The target counts above exclude them
 |---|---|---|---|---|---|
 | `ByteHistoryTen` | `byteHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `46d6808789582de9` | The Small history uses one shared byte oracle, one ledger and at most eight packets. |
 | `ByteLinkedTen` | `byteLinkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `d09ff2bd6df8f537` | The five-piece verifier shares its byte-string digest oracle with the adaptive prover. |
-| `ByteShortTen` | `byteShortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `1e7bcfd2b1fab2af` | The Small verifier and prover can query one ideal digest oracle on arbitrary byte strings. |
+| `ByteShortTen` | `byteShortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `6f8f9ca9abd3efb8` | The Small verifier and prover can query one ideal digest oracle on arbitrary byte strings. |
 
 ## `tests.Compression.AkitaCreate`
 
@@ -134,10 +136,11 @@ These theorems state their result directly. The target counts above exclude them
 |---|---|---|---|---|---|
 | `CreateHistoryTen` | `createHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `36a3925e32578c58` | One to eight kind-17 proofs. |
 | `CreateLinkedTen` | `createLinkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `fcfae8c8b90baba4` | One kind-17 proof. |
-| `CreateSmallTen` | `createSmallTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `53d3c3e084c0fc1f` | One kind-17 proof. |
-| `FamilyTen` | `familyTen` | choice, Quot.sound, propext | W24 Poseidon2 collision, W24 Poseidon2 segment target, W24 joint fixed MSIS | `619ab9a7c1302358` |  |
-| `MeasuredTen` | `measuredTen` | choice, Quot.sound, propext | W24 Poseidon2 collision, W24 Poseidon2 segment target, W24 fixed MSIS | `38d0cd5553f84c3c` |  |
-| `SubmittedTen` | `submittedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `e4e7d55e7e44dbe0` | DR-034 Small submitted create, Akita Theorem 10.45 and Lemma 10.47. |
+| `CreateSmallTen` | `createSmallTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `ff53e658300abcad` | One kind-17 proof. |
+| `FamilyTen` | `familyTen` | choice, Quot.sound, propext | W24 Poseidon2 collision, W24 Poseidon2 segment target, W24 joint fixed MSIS | `c3bd5f30079f3dfd` |  |
+| `MeasuredTen` | `measuredTen` | choice, Quot.sound, propext | W24 Poseidon2 collision, W24 Poseidon2 segment target, W24 fixed MSIS | `8b2aac927627902b` |  |
+| `MediumTen` | `mediumTen` | choice, Quot.sound, propext | W24 Poseidon2 collision, W24 Poseidon2 segment target, W24 joint fixed MSIS | `a80ca59f8907d443` |  |
+| `SubmittedTen` | `submittedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `8fa75e54e5004d32` | DR-034 Small submitted create, Akita Theorem 10.45 and Lemma 10.47. |
 
 ## `tests.Compression.AkitaHistory`
 
@@ -150,15 +153,15 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `CompactTen` | `compactTen` | choice, Quot.sound, propext | W24 MSIS, W24 application games | `b7d2ee932fe05776` | The same setup, tape and oracle fix the kind-17 body and the typed Akita suffix. |
-| `EnvelopeTen` | `envelopeTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `017ebc2cf1ecd36a` | The verifier reconstructs the pages from a kind-17 body and two disclosed terminal hash inputs using 568 ideal queries (DR-037). |
-| `IdealTen` | `idealTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `86fbf5357fde56ad` | One adaptive program submits the kind-17 proof and pages to the ideal W24 verifier at the certified setup. |
+| `CompactTen` | `compactTen` | choice, Quot.sound, propext | W24 MSIS, W24 application games | `9155dc22b9588c76` | The same setup, tape and oracle fix the kind-17 body and the typed Akita suffix. |
+| `EnvelopeTen` | `envelopeTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `4b3253bffa901a7d` | The verifier reconstructs the pages from a kind-17 body and two disclosed terminal hash inputs using 568 ideal queries (DR-037). |
+| `IdealTen` | `idealTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `d21a8fcb9d886b84` | One adaptive program submits the kind-17 proof and pages to the ideal W24 verifier at the certified setup. |
 | `LinkedPacketTen` | `linkedPacketTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `1e4bbfaeea431533` | Two linked WASM pairs and an interleaving run share one kind-17 opening. |
 | `LinkedTen` | `linkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `a277017c9cbdc308` | Two linked pairs of WASM pieces and one interleaving piece use one typed W24 opening. |
 | `PageLaw` | `pageLaw` | choice, Quot.sound, propext |  | `28d3f75ebf75c37b` | Under independent uniform words, every successful flat setup has the same weight. |
 | `Projection` | `projection` | choice, Quot.sound, propext |  | `b87fa59a8af65b55` | Removing the side output preserves every query and the original proof pages for any oracle. |
-| `SealedTen` | `sealedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `59861a974624e86f` | Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. |
-| `ShortTen` | `shortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `8228d0ebc0816f28` | The original kind-17 verifier uses independent challenge and terminal digest oracles. |
+| `SealedTen` | `sealedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `7456dc0af9958571` | Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. |
+| `ShortTen` | `shortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `d71acbef833ee959` | The original kind-17 verifier uses independent challenge and terminal digest oracles. |
 
 ## `tests.Compression.CheckpointRegression`
 

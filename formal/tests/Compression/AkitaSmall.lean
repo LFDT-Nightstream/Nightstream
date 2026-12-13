@@ -1,3 +1,6 @@
+import W24LinkedDigest
+import W24LinkedSupport
+import W24ShortSupport
 import ProtogaLattice.Claims.Compression.AkitaSmall
 import W24SetupLaw
 import W24PageExpand
@@ -18,6 +21,30 @@ attribute [local instance low] Classical.propDecidable
 set_option maxRecDepth 16384
 set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1200000
+
+/-- Two linked WASM pairs and an interleaving run share one kind-17
+opening. The reduction uses independent challenge and digest oracles. -/
+def LinkedPacketTen : Prop :=
+  ∀ {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Id] [Nonempty Seed] (fees : W24.SolverFees)
+    (cfg : Pieces.V2.Linked.Verifier.Protocol Id) (a : Pieces.V2.Linked.Verifier.Producer Id Seed)
+    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees),
+    Factored.Small.Sealed.Pinned s →
+    let r := cfg.registry
+    let p := Pieces.V2.Linked.Verifier.reduction cfg a
+    (∀ i : W24.Index, Starstream.AtSetup.matrixSuccess r p (Factored.Small.Ideal.extended stream) fees s i ≤ 1 / 2 ^ 18) →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Pieces.V2.lane r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Pieces.V2.state r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Pieces.V2.chain r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Pieces.V2.eta r) ≤ 1 / 2 ^ 13 →
+    Pieces.V2.Linked.Verifier.falseAcceptance cfg a s ≤ Pieces.V2.Linked.Verifier.missedRecovery cfg a s ∧
+    Pieces.V2.Linked.Verifier.missedRecovery cfg a s ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
+    Pieces.V2.Linked.Verifier.falseAcceptance cfg a s < 1 / 2 ^ 10 ∧
+    (∀ coins, (Starstream.reporter r p (Factored.Small.Ideal.extended stream) s coins).cost ≤ Factored.Small.Ideal.extendedTime stream) ∧
+    ∀ i matrix coins, (Starstream.solver r p (Factored.Small.Ideal.extended stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + Factored.Small.Ideal.extendedTime stream)
+
+theorem linkedPacketTen : LinkedPacketTen :=
+  fun fees cfg a s stream => Claims.AkitaSmall.linked_packet_ten fees cfg a s stream
 
 /-- The original kind-17 verifier uses independent challenge and terminal
 digest oracles. The loss includes collisions and unrecorded inputs from
@@ -164,6 +191,13 @@ theorem pageLaw : PageLaw := ⟨Pages.success_range, Pages.law⟩
 
 end ProtogaLattice.Tests.AkitaSmall
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.acceptance_pos
+#audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.verify_sha_iff
+#audit_axioms ProtogaLattice.Akita.Fresh24.Pieces.V2.Linked.Verifier.acceptance_pos
+#audit_axioms ProtogaLattice.Akita.Fresh24.Pieces.V2.Linked.Verifier.Result.verify_sha_iff
+#audit_axioms ProtogaLattice.Akita.Fresh24.Pieces.V2.Linked.Verifier.Result.original_header
+
+#audit_axioms ProtogaLattice.Tests.AkitaSmall.linkedPacketTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.shortTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.envelopeTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.idealTen

@@ -1,3 +1,4 @@
+import W24LinkedSecurity
 import W24ShortSecurity
 import W24EnvelopeSecurity
 import W24PieceSecurity
@@ -21,6 +22,27 @@ set_option maxHeartbeats 1200000
 variable {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
     (registry : Id → Compact.Statement) (attack : Attack Id Seed)
     (prover : Program Id Seed) (prices : Budget) (fees : W24.SolverFees)
+
+/-- Two linked WASM pairs and an interleaving run share one kind-17
+opening. The reduction uses independent challenge and digest oracles. -/
+theorem linked_packet_ten [Nonempty Id] (cfg : Pieces.V2.Linked.Verifier.Protocol Id)
+    (a : Pieces.V2.Linked.Verifier.Producer Id Seed)
+    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees)
+    (pin : Factored.Small.Sealed.Pinned s) :
+    let r := cfg.registry
+    let p := Pieces.V2.Linked.Verifier.reduction cfg a
+    (∀ i : W24.Index, Starstream.AtSetup.matrixSuccess r p (Factored.Small.Ideal.extended stream) fees s i ≤ 1 / 2 ^ 18) →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Pieces.V2.lane r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Pieces.V2.state r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Pieces.V2.chain r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Pieces.V2.eta r) ≤ 1 / 2 ^ 13 →
+    Pieces.V2.Linked.Verifier.falseAcceptance cfg a s ≤ Pieces.V2.Linked.Verifier.missedRecovery cfg a s ∧
+    Pieces.V2.Linked.Verifier.missedRecovery cfg a s ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
+    Pieces.V2.Linked.Verifier.falseAcceptance cfg a s < 1 / 2 ^ 10 ∧
+    (∀ coins, (Starstream.reporter r p (Factored.Small.Ideal.extended stream) s coins).cost ≤ Factored.Small.Ideal.extendedTime stream) ∧
+    ∀ i matrix coins, (Starstream.solver r p (Factored.Small.Ideal.extended stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + Factored.Small.Ideal.extendedTime stream) :=
+  Pieces.V2.Linked.Verifier.work_factor pin cfg a stream fees
 
 /-- The original kind-17 verifier uses independent challenge and terminal
 digest oracles. The loss includes collisions and unrecorded inputs from

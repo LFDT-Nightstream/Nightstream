@@ -19,12 +19,12 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 460 targets in 54 test modules.
-- 442 depend on: choice, Quot.sound, propext.
+- 461 targets in 54 test modules.
+- 443 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
-- 5 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
-- 5 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
+- 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
+- 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
 - 3 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -122,11 +122,12 @@ These theorems state their result directly. The target counts above exclude them
 | `CompactTen` | `compactTen` | choice, Quot.sound, propext | W24 MSIS, W24 application games | `b7d2ee932fe05776` | The same setup, tape and oracle fix the kind-17 body and the typed Akita suffix. |
 | `EnvelopeTen` | `envelopeTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `017ebc2cf1ecd36a` | The verifier reconstructs the pages from a kind-17 body and two disclosed terminal hash inputs using 568 ideal queries (DR-037). |
 | `IdealTen` | `idealTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `86fbf5357fde56ad` | One adaptive program submits the kind-17 proof and pages to the ideal W24 verifier at the certified setup. |
+| `LinkedPacketTen` | `linkedPacketTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `98358451f25a44c4` | Two linked WASM pairs and an interleaving run share one kind-17 opening. |
 | `LinkedTen` | `linkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `a277017c9cbdc308` | Two linked pairs of WASM pieces and one interleaving piece use one typed W24 opening. |
 | `PageLaw` | `pageLaw` | choice, Quot.sound, propext |  | `28d3f75ebf75c37b` | Under independent uniform words, every successful flat setup has the same weight. |
 | `Projection` | `projection` | choice, Quot.sound, propext |  | `b87fa59a8af65b55` | Removing the side output preserves every query and the original proof pages for any oracle. |
 | `SealedTen` | `sealedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `59861a974624e86f` | Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. |
-| `ShortTen` | `shortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `a331d4adf1541846` | The original kind-17 verifier uses independent challenge and terminal digest oracles. |
+| `ShortTen` | `shortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `119f0a49e939ff34` | The original kind-17 verifier uses independent challenge and terminal digest oracles. |
 
 ## `tests.Compression.CheckpointRegression`
 

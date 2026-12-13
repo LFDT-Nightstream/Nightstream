@@ -223,6 +223,19 @@ cost of simulating these tables, including the auxiliary tape used in
 transcript, its fixed hash functions and its challenge addresses to this
 experiment remains open.
 
+[AkitaSmall.linked_packet_ten](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean)
+extends the two-oracle argument to the [five-piece kind-17 verifier](formal/akita296/W24LinkedVerifier.lean).
+It uses one commitment and one Akita proof. The [recovered
+witnesses](formal/akita296/W24LinkedRecovery.lean) must give the registered
+coordinator and UTXO midpoints and verify both linked executions and
+interleaving. Each of the 39 fixed-setup solvers and four application
+games must satisfy the same bounds for the five-piece reductions. This
+gives the same joint error bound of 2⁻²⁰⁰ + 189/2¹⁸. The [query
+trace](formal/akita296/W24LinkedCalls.lean) includes all prover calls
+and both verifier passes. [Positive support](formal/akita296/W24LinkedSupport.lean)
+means that any accepted reading can occur in the ideal experiment.
+It requires a reading that already passes the equations.
+
 [AkitaSmall.linked_ten](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean)
 uses a typed W24 opening and the fixed-setup bounds for the corresponding
 five-piece reductions. The first batch draws γ and β together, with no

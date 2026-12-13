@@ -39,6 +39,10 @@ separate the fresh-setup, fixed-setup and linked experiments.
   independent field and byte replies indexed by the page prefix. Lean
   checks the [squeeze offsets](W24OffsetsReplay.lean), [original query
   trace](W24OracleProgram.lean) and [stopped costs](W24OracleCosts.lean).
+- [`LinkedPacketTen`](W24LinkedSecurity.lean) takes the original five-piece
+  kind-17 proof. [Recovery](W24LinkedRecovery.lean) opens its commitment
+  and produces witnesses for both WASM pairs and interleaving. The prover
+  and verifier share both ideal tables, as in the Small experiment.
 - [`LinkedTen`](W24PieceSecurity.lean) proves the typed five-piece bound
   at one setup. The [Medium profile](W24PieceProfileFixture.lean) uses
   505 of 512 chunks in the same W24 table.

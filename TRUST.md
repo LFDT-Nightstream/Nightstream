@@ -199,15 +199,250 @@ The scripts in `paper/checks/` compute what Lean does not:
   attacker’s encoded application cells, spans, count, endpoint slices and optional file. Malformed
   requests contribute no accepted claim. Application admission checks the sparse cells and layout geometry.
   Honest proving separately requires one-lane columns to fit in every valid witness.
-  At each reached prefix, `OneStage` requires a budgeted machine with canonical opening
-  outputs and a bound on its failure for accepted pending folds. Deriving that assumption
-  for the deployed noninteractive fold remains open.
+  The [kind-14 replay reduction](formal/ProtogaLattice/Claims/History/Extraction/Kind14.lean)
+  derives `OneStage` from [`ReplayStages`](formal/ProtogaLattice/Proofs/History/Checkpoint/Recovery/Stage.lean).
+  At each reached prefix a machine within the stated budget must emit the canonical opening
+  from predecessor replay on the deployed oracle. Its loss is bounded by the sum of two rates
+  on the same tapes. One counts checked submissions with zero recovery credit. The other
+  counts reported collisions in the running accumulator digest. Both are charged before
+  adding the terminal losses. Instantiating that machine and bounding those rates remain open.
   δstate and δsis are primitive success bounds at the computed reporter budgets.
   δacc bounds a reached accumulator collision of the same selected chain.
   The physical reader pays for the initial finite lookup and the conversion of a joint expected
   running time into a bound for each input, which can introduce a factor of 2^(256 + a(256))
   in transitions. To assess the 100-bit target, compose the primitive advantage bounds at the derived
   reporter costs, then lower-bound the attacker work required for a stated forgery probability. [Public history reduction](formal/ProtogaLattice/Claims/History/Extraction.lean)
+- **Clear-file work at a stated success probability.** The [kind-14 work claims](formal/ProtogaLattice/Claims/History/ClearFile/Work.lean)
+  use a sampled 32-byte seed. The [price](formal/ProtogaLattice/Proofs/IVC/Verifier/ClearFile/Price.lean)
+  sums the finite control budget (including instruction tables), random tape bits and expected
+  transitions at 256 input bits. Preprocessing before setup is free except for advice retained in
+  the machine. `half_success_price` proves a lower bound of 128,110 model units for false
+  acceptance with probability at least one half from the length of a false submission alone.
+  This gives no estimate of the cost of finding one. The zero-step control in `accepted_machine`,
+  `accepted_on_every_seed` and `accepted_false_rate` checks admission, acceptance and an actual
+  history for every seed.
+- **Conditional replay on submitted bytes.** `seeded_submission_bound` requires a producer
+  that agrees with the machine on each seed and tape under the deployed permutation.
+  `mean_query_cutoff` charges the probability of exceeding the query cap. With the
+  [coverage hypotheses](formal/ProtogaLattice/Proofs/IVC/Verifier/ClearFile/ReplayWork.lean)
+  and retry ceiling δ below one, `conditional_false_file` gives that cutoff loss plus
+  (state collision + reached accumulator collision + seeded kernel success) / (1 − δ).
+  Only a false submission that returns no report counts toward the retry term.
+  `table_work_floor` requires coverage at each relevant lower price and a total below
+  the target probability. The three primitive bounds must hold for the selected producer.
+  Its agreement on the original permutation supplies no cost bound on other replies.
+- **Seven attempts per stage.** Under `HalfAttempts` and a producer trace of at most Q calls,
+  `seven_attempt_bound` gives twice the sum of the three primitive rates. This requires
+  a single-attempt rejection rate at most one half at every reached pending stage on false
+  submissions. With cutoff Q per attempt, `reporter_query_caps` and `seven_query_caps`
+  give at most 450Q forward calls for the reached accumulator and 450Q + 330 for each
+  other reporter. These are oracle calls. The physical cost, adaptive producer, primitive
+  rates and 100-bit comparison remain open. `fixed_retry_obstruction` rules out a batch
+  loss below one for a fixed accepted pending row with a nonzero fresh commitment.
+- **One proposal per attempt.** [The site calculation](formal/ProtogaLattice/Proofs/History/Checkpoint/Replay/SingleProposal.lean)
+  uses the actual selected address on the pinned permutation. With at least 128 padding bits
+  and at most q⁵/2 earlier queries, `repeated_challenge_ceiling` bounds the probability of
+  repeating the decoded challenge by 2⁻¹²⁷. `reached_site_bound` takes the [site hypotheses](formal/ProtogaLattice/Proofs/IVC/Verifier/ClearFile/Sites.lean)
+  and an upper bound on producer queries. At every reached pending checkpoint of a false
+  submission, the checked trace must fit q⁵/2 and rejection, invalid recovery, the repeat
+  allowance and the probability of exceeding the cutoff must sum to at most one half.
+  This proposal schedule is an analysis choice. The theorem does not show that an attacker
+  admits a producer meeting those conditions.
+- **Average replay loss.** [The sampling claims](formal/ProtogaLattice/Claims/History/ClearFile/Sampling.lean)
+  keep the starting permutation fixed. At a fresh address with h < q⁵ prior queries,
+  `replacement_preserves_prefix` keeps every earlier reply and the other coordinates
+  of the selected block for each available replacement. For any score in [0,1],
+  `uniform_word_transfer` compares the bit sampler to a uniform five-word draw with
+  error at most 2⁻ˢ + h/q⁵ for s padding bits. The comparison includes draws that
+  would overwrite an earlier reply. Their mass is charged in h/q⁵. With 128 padding
+  bits and h ≤ 2¹⁰⁹, `sampling_allowance` bounds 448 times this error by 2⁻¹¹⁹.
+  [The checked trace](formal/ProtogaLattice/Proofs/IVC/Verifier/ClearFile/Prefix.lean)
+  has at most w + 7dw + 69,615 queries after d batches with producer and attempt
+  caps w. For w ≤ 2¹⁰⁰ and d ≤ 64, `reached_sampling_error` applies the allowance
+  to opening credit at an accepted pending fold on every replay tape.
+  [The hit test](formal/ProtogaLattice/Proofs/History/Checkpoint/Replay/UniformCredit.lean)
+  requires a distinct decoded challenge and a validated opening from the actual continuation.
+  Its probability under uniform replacement words still depends on the producer.
+  [The average bound](formal/ProtogaLattice/Proofs/IVC/Verifier/ClearFile/Average.lean)
+  charges the amount by which the batch rejection upper bound exceeds 1/128. It
+  counts only prefixes reached through successful batches on capped false submissions.
+  With seven attempts at each of 64 stages, `average_replay_bound` gives producer
+  overflow plus 5/3 times the sum of average excess and the three reporter rates.
+  `average_replay_work` requires a producer and priced reporters for every admitted
+  machine priced at most w. The allowance for overflow plus 5/3 times average excess,
+  together with 5/3 times the three hardness bounds, must fall strictly below the
+  target probability. These assumptions remain open. The fixed permutation comparison
+  supplies no random-oracle or adaptive extraction guarantee.
+- **Replay cutoff.** [The growth proof](formal/ProtogaLattice/Proofs/History/Checkpoint/Replay/Growth.lean)
+  counts forward permutation queries in the current search. Each pending batch runs
+  the previous stage and starts another copy inside its first probe. The copy spends
+  at least the smaller of the stage cost and the attempt cap. Let t be the original
+  producer's pinned query count capped at w. After d consecutive pending batches,
+  `pending_replay_cutoff` gives rejection probability one for the next seven attempts
+  if 2ᵈt > w and the next pending row has a nonzero fresh commitment. For example,
+  at w = 2¹⁰⁰ and d = 63 this happens when t > 2³⁷. This limits the modeled replay
+  procedure. It establishes no lower bound on a different extractor or on proving.
+- **Reusing physical replies.** [The cached batch](formal/ProtogaLattice/Proofs/History/Checkpoint/Replay/SharedProbe.lean)
+  records the current stage's forward queries. It reuses an answer only from the
+  same permutation run. For each starting permutation, `cached_batch` matches the
+  checked transition on the same stage and tape with its logical cutoff raised by
+  that stage's trace length. Each probe has at most L new queries. Repeated local
+  computation and lookups still need a time and memory bound.
+  [The cached history](formal/ProtogaLattice/Proofs/History/Checkpoint/Replay/CachedHistory.lean)
+  starts with an accepted original and producer query bound S. On every tape of
+  64 seven-attempt batches, `cached_history` preserves the original claim and uses
+  at most S + 448L queries. If the run reaches a terminal result, that result is valid
+  and reached for the original claim. It can still end with a pending fold.
+  With one proposal per attempt, [`cached_history_loss`](formal/ProtogaLattice/Proofs/History/Checkpoint/Replay/CachedLoss.lean)
+  bounds the probability of ending with a pending fold by 2/5 plus the weighted excess
+  on the cached search's own prefixes. That excess still needs an estimate for the
+  producer. `average_replay_work` applies to the uncached search.
+- **Cached seeded reports.** [The seeded submission claims](formal/ProtogaLattice/Claims/History/ClearFile/Cached.lean)
+  use one producer read per reporter. Assume `raw.QueryBound Q` across all replies
+  and a cap of L new queries per attempt. Then `cached_program_calls` allows at most
+  Q + 448L calls for the accumulator and kernel reporters and Q + 448L + 330 for the
+  state reporter. Under the same producer bound, `cached_false_outcome` gives a pending
+  fold or a winning report on the same tape for every false accepted file.
+  The accumulator report carries the accepted bytes that started the replay.
+  For any replay source matching the attacker on the deployed permutation,
+  `cached_seeded_bound` charges producer overrun plus 5/3 times the sum of mean
+  excess and the three report success rates. Mean excess averages over all seeds and
+  tapes, counting zero outside capped false submissions. Report events can overlap.
+  With an admitted implementation for each tape pair and enough budget B for an
+  empty output, `cached_tape_cap` charges byte disagreement and the fraction of tape
+  pairs priced above B. `cached_average_price` can replace that fraction by mean
+  price divided by B + 1. Each price covers all seeds after both tapes are fixed.
+  `cached_half_success_target` requires `Cached.Sources` through 2¹⁰⁰ − 1 and
+  `Hard` for each test at its derived machine budget. If δ covers overrun plus
+  5/3 times mean excess and T sums machine errors and hardness allowances, it
+  requires 3δ + 5T < 3/2. The query counts alone supply none of these premises.
+- **Reporter machines.** [The conditional work theorem](formal/ProtogaLattice/Proofs/IVC/Verifier/ClearFile/Machines.lean)
+  fixes the attacker and replay tapes before averaging over seeds. For each fixed pair
+  of tapes the reporter must compute its output for every seed within the quoted price.
+  `reached_report` binds a reported accumulator collision to the original accepted header.
+  The accumulator hardness premise tests a valid collision with an accepted header.
+  `conditional_hundred_bit_floor` requires `SevenMachines` at 2¹⁰⁰ − 1 and three hardness
+  bounds whose sum is below 1/4. Only under those hypotheses does the model give at least
+  2¹⁰⁰ work at success probability 1/2. [Full-seed tables](formal/ProtogaLattice/Proofs/IVC/Verifier/ClearFile/TableLimit.lean)
+  suffice to implement the reporters, but `lookup_hardness_limit` forces the kernel
+  allowance at that price to be at least one. A useful proof needs cheaper machines.
+- **The critical pair.** [The public-coin lane theorem](formal/ProtogaLattice/Claims/Security/Reductions/InteractiveFold.lean)
+  `critical_pair_evidence` accepts any two distinct allowed final challenges with the
+  same prefix and strategy, both passing the checks at a fold count below 64.
+  It gives valid openings or a lower bound on the fraction of public paths exposing
+  a short kernel vector. If the pair is invalid and acceptance reaches `v1BindThreshold 236`,
+  `critical_pair_fallback` bounds the miss rate of the short-tape sampler by 2⁻¹²¹ + 2⁻¹²⁸.
+  The public path experiment and its replay access are hypotheses. The arithmetic in
+  `scaled_fold_threshold` supplies no Fiat–Shamir transfer.
+- **One public-coin checkpoint.** [The checkpoint claims](formal/ProtogaLattice/Claims/Security/Reductions/FoldCheckpoint.lean)
+  follow [Akita, Definition 10.16](https://eprint.iacr.asia/2026/1983.pdf#page=77).
+  `checkpoint_from_transcripts` takes two checked transcripts with one seed, statement
+  and prefix. The messages before the final opening must agree, the first path must
+  belong to the public challenge space and the final challenges must be distinct
+  members of the allowed set. It gives recovered predecessor evidence or a hit
+  on a bad set for the interpolated candidate. `checkpoint_binding` compares two
+  such certificates at the same seed and statement. Their strategies and prefixes
+  may differ. Unequal candidates give a nonzero kernel within the chain norm limit.
+  `checkpoint_witness` requires the candidate test and fewer than 64 prior folds.
+  `checkpoint_failure` traces a failed test on an allowed path to one of the sets.
+  The sizes in `checkpoint_field_sets`, `checkpoint_rounds` and `checkpoint_ring_sets`
+  apply for any fixed candidate. Applying these as probabilities requires the
+  corresponding conditional challenge laws. In particular, the hit alternative
+  for a candidate chosen from the responses still requires an extraction argument.
+  For uniform field and ring challenges, the proposed one-checkpoint schedule
+  counts 236 field units and three ring units including binary extraction.
+  `checkpoint_arithmetic` and `checkpoint_scale` evaluate the challenge-error term
+  in [Theorem 10.17](https://eprint.iacr.asia/2026/1983.pdf#page=78). The probability
+  of a bad auxiliary environment enters separately. Under the full checkpoint and
+  conditional answer sampling hypotheses, the expected run allowance would be
+  3Q + 7 for Q challenge queries. Lean checks this arithmetic. The finite-table
+  experiment below has its own sampling procedure and costs. The seven-attempt search is a separate procedure.
+- **Independent retries for one checkpoint.** [The finite retry experiment](formal/ProtogaLattice/Proofs/History/Checkpoint/Replay/CertificateRetry.lean)
+  takes one deterministic draw function on a nonempty finite space. A draw returns
+  a certificate for the same seed and statement or nothing. If the initial candidate
+  fails, the search tries up to n fresh draws and stops at the first certificate.
+  A different candidate supplies a kernel. With fewer than 64 prior folds,
+  `checkpoint_retry_evidence` verifies any returned evidence. Over a uniform first
+  draw and independent uniform retries, `checkpoint_retry_cost` gives at most one
+  extra draw in expectation, counting zero when no retry starts.
+  `checkpoint_retry_loss` bounds the joint probability of an initial certificate
+  and no output by ε + 1/(n+1). It requires allowed paths and, for each fixed
+  candidate, probability at most ε that a draw returns a certificate whose path
+  hits that candidate's bad sets.
+- **Ideal table for a fixed checkpoint.** [The finite-table claims](formal/ProtogaLattice/Claims/Security/Reductions/CheckpointTable.lean)
+  use independent uniform words at finitely many addresses. Each word supplies
+  uniform field vectors, a scalar and a ring challenge. Each address reconstructs
+  its stage input from the other words. For a prover with at most Q queries and
+  a verifier following the v1 schedule, `checkpoint_table_rate` bounds the
+  fixed-candidate probability by (236 + 25Q)/q² + 2/5⁶⁴. Each certificate must
+  record the required stage inputs and replies in that execution's query log.
+  Repeated addresses count once. The prover may query them in any order.
+
+  `checkpoint_table_extraction` starts from a source selecting a visited final
+  address on success. Its transcript must pass the checks for the same fixed seed
+  and statement on an allowed path. Two successes at the same address that differ
+  only there must agree on the prefix and all messages before the opening. The
+  verifier visits at most one final address. Under these hypotheses, the schedule
+  and log conditions, and fresh independent tapes, the joint probability of
+  selection and no evidence is at most
+
+  (Q + 1)·(1/5⁶⁴ + 1/(m+1)) + (236 + 25Q)/q² + 2/5⁶⁴ + 1/(n+1).
+
+  Each draw tries at most m replacements of the selected word. An invalid
+  candidate triggers at most n new draws. `checkpoint_preserves` proves that a
+  successful replacement keeps the selected address and every other reply while
+  changing the decoded challenge. `checkpoint_table_evidence` verifies any returned
+  predecessor openings or short kernel under the source conditions. With the
+  same source, query and final-address bounds, `checkpoint_table_executions`
+  charges at most 2(Q + 2) prover executions in expectation, including the original.
+  This counts one execution per evaluation of the source. It omits the cost of
+  evaluating that source and processing the transcripts.
+
+- **Adaptive checkpoint selection.** [The adaptive claims](formal/ProtogaLattice/Claims/Security/Reductions/AdaptiveCheckpoint.lean)
+  partition an independent finite table into disjoint rows of addresses. Each row
+  identifies a predecessor statement at a fixed seed. The prover may query entries
+  in any order. A successful verdict selects a row and a final address. The first
+  search resamples the final address. The second can change the selected row's
+  contents and holds every other row fixed. Each retry must select the original
+  row to contribute a certificate.
+
+  `adaptive_checkpoint_evidence` assumes checked transcripts on allowed paths
+  and agreement on the prefix and messages before the opening for two successes
+  that differ only at the selected final address. Returned evidence satisfies
+  recovery for the statement identified by the original verdict. With at most Q
+  prover queries, at most one verifier row and one final verifier address, and
+  every success selecting a visited final address, `adaptive_checkpoint_executions`
+  counts at most 3Q + 4 source evaluations on average, including the original run.
+
+  `adaptive_checkpoint_loss` also requires the v1 verifier schedule and coverage
+  of each selected transcript by its row's query log. With the two independent
+  retry tapes, the joint probability of selection and no evidence is bounded by
+  (236 + 25Q)/q² + 2/5⁶⁴ + (Q + 1)·(1/5⁶⁴ + 1/(m+1) + 1/(n+1)).
+  If final addresses are reserved for extraction, `adaptive_checkpoint_separate`
+  removes Q/5⁶⁴. By `adaptive_checkpoint_charge`, the resulting expression equals
+  the earlier challenge charge plus (Q + 1)·(1/(m+1) + 1/(n+1)).
+  `adaptive_checkpoint_scale` shows this bound exceeds one for Q = 8 and m = n = 7.
+  For Q = 2¹⁰⁰ and m = n = 2¹²⁸ − 1 it lies between 2⁻²⁴ and 2⁻²³.
+
+  Applying this experiment to the deployed verifier requires an encoding of
+  message prefixes into disjoint rows, selection on every accepting run, and
+  proofs of the schedule, logging and agreement conditions. The distribution and
+  replay coupling for the duplex transcript, fixed Poseidon2 and physical work
+  across the history remain open.
+- **Witness-only replay.** [`deployed_witness_loss` and `seeded_witness_loss`](formal/ProtogaLattice/Claims/History/PhysicalReplay.lean)
+  bound failure to return a valid witness history for the original claim. The first assumes
+  acceptance at a fixed setup. The second counts joint acceptance and failure over a uniform
+  32-byte seed, the original prover tape and capped replay coins. The application may depend
+  on the seed and prover tape. Both charge missed openings, valid collision outputs and
+  valid Module-SIS outputs. [The exact partition](formal/ProtogaLattice/Proofs/History/Checkpoint/Deployed/Witness.lean)
+  counts only valid histories as success. These probabilities describe the capped permutation
+  replay. They supply no machine budget for the separate kind-14 reduction. In particular,
+  `fixed_record` proves that replaying a fixed accepted record with nonzero fresh commitment
+  can miss on every tape. A small numerical witness-loss bound needs additional evidence.
+- **Key eligibility.** Rust checks [`V1LaneBindShape`](formal/ProtogaLattice/Spec/Parameters/LaneSecurity.lean)
+  when the profile equals `Profile::V1`. The limits are 19 position bits and 255 front-end
+  units. The caller still has to bind the profile, package, application and public parameters
+  to the intended statement. A custom profile carries no v1 security claim.
 - **v1's parameters from the target** (`v1_security.py`). The script derives them from the 120-bit
   target, DR-002's scope choices (`L = 64` folds per accumulator, fresh bound `B = 1`, `k = 1`),
   the CCS's shape (degree 7, 4 matrices, its rows the `2^25` lanes of `2^19` ring elements) and

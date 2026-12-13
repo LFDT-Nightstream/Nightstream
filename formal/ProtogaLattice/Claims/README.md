@@ -40,6 +40,125 @@ primitive-report terms in the deployed false-file game. `HistoryExtraction.from_
 and `HistoryExtraction.from_selected_chain` state the budgeted composition once the
 one-stage contract holds.
 
+For clear-file work, start with [ClearFile.table_work_floor](History/ClearFile/Work.lean).
+It compares a target success probability with the covered loss at every relevant lower
+price. `ClearFile.half_success_price` supplies a separate output-length floor.
+`ClearFile.accepted_on_every_seed` checks a zero-step control. It exercises no pending fold.
+
+`ClearFile.seven_attempt_bound` specializes the retry calculation. When each reached attempt
+rejects with probability at most one half, seven attempts exhaust with probability at most
+1/128. A k-step false submission must exhaust at least 65 − k batches to return no report.
+[The tail proof](../Proofs/History/Checkpoint/Replay/ExhaustionTail.lean) conditions on the
+actual earlier retry tapes. Its bound is at most 1/2 for k ≤ 64. Moving this fraction of
+false acceptance to the left leaves a factor of two on the primitive rates.
+`ClearFile.fixed_retry_obstruction` shows why the premise needs a producer that can
+change its answer. See [the trust boundary](../../../TRUST.md) for the remaining costs.
+
+For one deployed proposal per attempt, `ClearFile.reached_site_bound` reduces the
+half-rejection condition to [the reached site budget](../Proofs/History/Checkpoint/Replay/SingleProposal.lean).
+`ClearFile.repeated_challenge_ceiling` bounds the repetition term by 2⁻¹²⁷ with 128
+padding bits and at most q⁵/2 prior queries. Rejection, invalid openings and long traces
+need separate estimates on the selected producer.
+
+[ClearFile.uniform_word_transfer](History/ClearFile/Sampling.lean) compares the actual
+sampler at a fresh address after fewer than q⁵ queries to uniform replacement words on
+the same reference permutation. For producer and attempt caps w ≤ 2¹⁰⁰, `ClearFile.capped_replay_trace`
+and `ClearFile.reached_sampling_error` bound 448 times the sampling error by 2⁻¹¹⁹ at
+each accepted pending fold through 64 batches.
+The bound includes the cost of excluding previously used replies. The comparison leaves
+the success of the continuation open. `ClearFile.average_replay_bound` charges difficult
+prefixes according to how often replay reaches them. `ClearFile.average_replay_work`
+takes a bound on that average loss and producer overflow, plus the machine and hardness
+premises at the reporter budgets. `ClearFile.pending_replay_cutoff` shows why the
+attempt cap matters. While each batch starts with a pending row, the current search
+repeats the previous stage. Once the doubled costs exceed the cap, a pending row with
+a nonzero fresh commitment cannot pass the next batch.
+
+`ClearFile.cached_batch` proves that a batch with saved physical replies makes the
+same transition as a checked batch with the stage trace length added to its cutoff.
+For an accepted original with producer bound S, `ClearFile.cached_history` preserves
+the claim through 64 batches and bounds calls by S + 448L with L new calls per probe.
+Terminal validity is conditional on reaching a terminal result. With one proposal
+per attempt, `ClearFile.cached_history_loss` bounds pending probability by 2/5 plus
+the weighted excess for this search.
+
+[ClearFile.cached_false_outcome](History/ClearFile/Cached.lean) follows a false
+accepted submission through the same taped run under a producer query bound for
+all replies. It gives a pending fold or a
+state, accumulator or kernel report. The accumulator report binds the original
+accepted bytes. With equal producer and probe caps w, `cached_program_calls` and
+`cached_equal_caps` allow at most 449w queries per reporter plus 330 for the state branch.
+For a source matching the attacker on the deployed permutation, `cached_seeded_bound`
+charges producer overrun and 5/3 times the sum of mean excess and three success rates.
+Mean excess counts zero outside capped false submissions and averages over all seeds and tapes.
+`cached_work` needs such a source for each admitted attacker, bounds on overrun and
+excess, priced implementations with bounded disagreement, and three hardness bounds.
+`cached_tape_cap` and `cached_average_price` let the machine price depend on the tapes
+fixed before setup. The excess, physical machine costs and hardness remain open.
+
+[ClearFile.conditional_hundred_bit_floor](History/ClearFile/Work.lean) lists the missing
+machine and hardness premises for a half-success work comparison. For each fixed pair
+of attacker and replay tapes, a reporter must realize its output on every seed.
+`ClearFile.lookup_reporters` meets the machine condition alone. At its price,
+`ClearFile.lookup_hardness_limit` forces the seeded kernel allowance to be at least one.
+
+[Security.critical_pair_evidence](Security/Reductions/InteractiveFold.lean) and
+`Security.critical_pair_fallback` use an arbitrary pair of accepted last challenges at
+one prefix of a single public-coin strategy. The first gives a density bound when the
+candidate fails. The second needs the acceptance threshold and yields short Module-SIS
+evidence on a hit. A deployed retry still needs a proof of its conditional distribution.
+
+[Security.checkpoint_from_transcripts](Security/Reductions/FoldCheckpoint.lean)
+uses the same seed, statement, public prefix and pre-opening messages, with two
+checked responses at distinct allowed final challenges and the first path in the
+public space. It returns predecessor evidence or identifies a bad challenge for
+the interpolated candidate. `Security.checkpoint_binding` turns unequal interpolated
+candidates for the same seed and statement into a short nonzero kernel.
+`Security.checkpoint_failure` covers the field checks, 25 sum-check rounds, stacked
+reads and the ring checks. The three size theorems bound sets for a fixed candidate.
+The work and error calculations are conditional arithmetic. The adaptive rewinding
+argument and the connection to the deployed permutation remain open.
+
+`Security.checkpoint_retry_loss` assumes allowed paths and a fixed-candidate hit
+rate at most ε for each candidate. With independent uniform draws from the same
+finite source, the chance of an initial certificate and no evidence after at most
+n additional draws is at most ε + 1/(n+1). `Security.checkpoint_retry_cost` averages
+over the initial draw too and charges at most one extra draw in expectation.
+`Security.checkpoint_retry_evidence` checks returned evidence below the fold cap.
+The source may fail to produce the first certificate. The joint loss excludes that case.
+
+[Security.checkpoint_table_extraction](Security/Reductions/CheckpointTable.lean)
+includes the chance of missing the second response. It fixes the seed and statement
+and uses an independent uniform finite oracle. The source selects a visited final
+address and supplies a checked transcript on an allowed path. Two successes at
+that address with identical other replies must preserve the prefix and messages
+through the last challenge. Each stage input excludes its own reply. The proof
+requires the stage log, the verifier schedule, at most one final verifier address
+and at most Q prover queries. With m retries at the final address and n further
+certificate draws, the joint probability of selection and no evidence is bounded by
+(Q + 1)·(1/5⁶⁴ + 1/(m+1)) + (236 + 25Q)/q² + 2/5⁶⁴ + 1/(n+1).
+`Security.checkpoint_table_evidence` verifies the output under the source
+conditions. `Security.checkpoint_table_executions` bounds the expected number of
+source evaluations by 2(Q + 2) under the source and query limits. Identifying
+selection with actual verifier acceptance and pricing each evaluation remain open.
+
+[Security.adaptive_checkpoint_evidence](Security/Reductions/AdaptiveCheckpoint.lean)
+allows the verdict to select the statement after seeing the oracle replies. Each
+statement index has its own row in the finite uniform table. A success must pass
+the checks on an allowed path. Two successes at one final key with all other
+replies fixed must agree through the messages before the opening. Evidence
+belongs to the statement in the original verdict.
+
+With at most Q prover queries, at most one verifier row and one final verifier
+address, and selection of a visited final address on success,
+`Security.adaptive_checkpoint_executions` bounds the expected number of source
+evaluations by 3Q + 4. `Security.adaptive_checkpoint_separate` also requires the
+verifier schedule, the selected row's query log covering the transcript, and
+distinct roles for final and earlier addresses. With m final retries and n retries
+of the whole row, the joint loss is at most
+(236 + 25Q)/q² + 3/5⁶⁴ + (Q + 1)·(1/(m+1) + 1/(n+1)).
+The model needs a separate proof relating this verdict to deployed acceptance.
+
 ## Extraction cost
 
 `HistoryExtraction.fixed_root_mean` exposes the cost of passing from mean transitions on

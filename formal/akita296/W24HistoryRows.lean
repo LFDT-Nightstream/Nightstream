@@ -31,14 +31,14 @@ def geometry (seed : List UInt8) (cols : Fin 3 → ℕ) (run : ∀ c, Run (cols 
 
 section
 attribute [local irreducible] geometry
-structure Registered where
+structure Registered (n : ℕ) where
   seed : List UInt8
   cols : Fin 3 → ℕ
   run : ∀ c, Run (cols c)
-  checked : ∀ c, (run c).Checked 64
-  z : Fin 65 → Fin 3 → Digest
+  checked : ∀ c, (run c).Checked n
+  z : Fin (n + 1) → Fin 3 → Digest
   start : ∀ c, z 0 c = (checked c).start
-  final : ∀ c, z 64 c = (checked c).final
+  final : ∀ c, z (Fin.last n) c = (checked c).final
   fits : ∀ c, Circuit.CompactLane.Fits (ℓz := cols c) (run c).block (run c).spans
   profile : DirectProfile (ThreeRunCreate.lanes (geometry seed cols run))
   width : profile.wVars = 24
@@ -46,14 +46,14 @@ structure Registered where
   support : Supports (geometry seed cols run) profile small512
   hasUncovered : ∀ c, ∃ col, profile.isLane c col = true
   arity : ∀ c t, t ∈ ((geometry seed cols run).lane c).dk.cs.terms → t.2.length ≤ 7
-  input : Fin 64 → (c : Fin 3) → Fin ((geometry seed cols run).lane c).dk.cs.w → Fin Q
+  input : Fin n → (c : Fin 3) → Fin ((geometry seed cols run).lane c).dk.cs.w → Fin Q
 end
 
-abbrev Slice := Registered × Fin 64
+abbrev Slice (n : ℕ) := Registered n × Fin n
 
 namespace Slice
 
-variable (r : Slice)
+variable {n : ℕ} (r : Slice n)
 
 abbrev geom := geometry r.1.seed r.1.cols r.1.run
 abbrev lane := ThreeRunCreate.lanes r.geom
@@ -84,7 +84,7 @@ def rows : Early.ApplicationRows where
 
 def ClearedRows (w : Table) : Prop := Early.CheckedRows r.rows w
 
-instance : Starstream.Registration Slice where
+instance : Starstream.Registration (Slice n) where
   rows := rows
   cleared := ClearedRows
   certified _ _ h := h
@@ -148,7 +148,7 @@ theorem account (w : Table) (cleared : r.ClearedRows w) :
   · exact ⟨a, rfl, ok⟩
   · exact (h ⟨c, x, y, congrArg Sum.getRight? eq, ok⟩).elim
 
-instance : Starstream.Execution Slice where
+instance : Starstream.Execution (Slice n) where
   runs := Runs
   Report := Report
   observe := observe

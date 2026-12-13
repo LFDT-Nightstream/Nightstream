@@ -48,11 +48,11 @@ private theorem adjacent {K D σ W : Type} [CommRing K] {T : Types}
 
 namespace Registered
 
-variable (r : Registered) (ws : Fin 64 → Table)
+variable {n : ℕ} (r : Registered n) (ws : Fin n → Table)
 
 abbrev data (c : Fin 3) := (r.run c).memoryData r.seed (r.checked c)
 
-def stepWitness (c : Fin 3) (i : Fin 64) : Fin (4 + (r.run c).block.k) → F :=
+def stepWitness (c : Fin 3) (i : Fin n) : Fin (4 + (r.run c).block.k) → F :=
   ((Slice.evidence (r, i) (ws i) c).getLeft?).getD (fun _ => 0)
 
 def witnesses (c : Fin 3) := List.ofFn (r.stepWitness ws c)
@@ -69,7 +69,7 @@ def Executed : Prop :=
   (∀ i, Starstream.Execution.runs (r, i) (ws i)) ∧
   ∀ c, Pieces.Execution (r.data c) (r.witnesses ws c)
 
-theorem steps (all : ∀ i, Starstream.Execution.runs (r, i) (ws i)) (c : Fin 3) (i : Fin 64) :
+theorem steps (all : ∀ i, Starstream.Execution.runs (r, i) (ws i)) (c : Fin 3) (i : Fin n) :
     Slice.evidence (r, i) (ws i) c = .inl (r.stepWitness ws c i) ∧
     (r.run c).block.valid (r.z i.castSucc c) (r.stepWitness ws c i) ∧
     (r.run c).block.step (r.z i.castSucc c) (r.stepWitness ws c i) = r.z i.succ c := by
@@ -82,7 +82,7 @@ theorem validRun (all : ∀ i, Starstream.Execution.runs (r, i) (ws i)) (c : Fin
     (r.data c).scheme.ValidRun (r.checked c).start (r.witnesses ws c) ∧
     (r.witnesses ws c).foldl (r.data c).scheme.step (r.checked c).start = (r.checked c).final := by
   rw [← r.start c, ← r.final c]
-  exact validRun_of_steps (r.data c).scheme (n := 64) (fun i => r.z i c)
+  exact validRun_of_steps (r.data c).scheme (n := n) (fun i => r.z i c)
     (r.stepWitness ws c) (fun i => (r.steps ws all c i).2)
 
 theorem execution_or_hit (all : ∀ i, Starstream.Execution.runs (r, i) (ws i)) :
@@ -100,7 +100,7 @@ theorem execution_or_hit (all : ∀ i, Starstream.Execution.runs (r, i) (ws i)) 
   erw [witnesses, List.length_ofFn]
   exact (r.checked c).checks
 
-theorem carry (ok : r.Executed ws) (c : Fin 3) (i : Fin 63) :
+theorem carry (r : Registered (n + 1)) (ws : Fin (n + 1) → Table) (ok : r.Executed ws) (c : Fin 3) (i : Fin n) :
     ((r.run c).read (r.stepWitness ws c i.castSucc)).output =
       ((r.run c).read (r.stepWitness ws c i.succ)).input :=
   adjacent (r.data c) (r.stepWitness ws c) _ (ok.2 c).2.2.1 i
@@ -108,10 +108,10 @@ theorem carry (ok : r.Executed ws) (c : Fin 3) (i : Fin 63) :
 theorem attests (ok : r.Executed ws) (c : Fin 3) :
     let d := r.data c
     let run := Protocols.Memory.runOf d.read (r.witnesses ws c)
-    run.length = 64 * (r.run c).n ∧
-    Protocols.Memory.Attests d.ctx d.app (d.claim.statement (64 * (r.run c).n)) run := by
+    run.length = n * (r.run c).n ∧
+    Protocols.Memory.Attests d.ctx d.app (d.claim.statement (n * (r.run c).n)) run := by
   have att := (ok.2 c).2.2.2
-  have size : List.length (α := ((r.run c).lane r.seed).types.Witness) (r.witnesses ws c) = 64 :=
+  have size : List.length (α := ((r.run c).lane r.seed).types.Witness) (r.witnesses ws c) = n :=
     List.length_ofFn
   rw [size] at att
   exact att

@@ -1,6 +1,7 @@
 import W24ByteProducer
 import W24ByteEncoding
 import W24ShortSecurity
+import W24ShortCalls
 import W24HistoryKernel
 
 set_option autoImplicit false
@@ -31,6 +32,18 @@ theorem byte_counts (seed : Seed) (fs : Oracle Id) (hash : ByteArray → DigestV
     l.preparation + l.retainedInput + l.advice +
       ((play encoding a (verify cfg) s seed).trace fs hash).length + l.onlineOther < 1594 :=
   Starstream.Work.Bytes.total encoding a (verify cfg) s seed fs hash (verify_bound cfg)
+
+theorem byte_count_exact (seed : Seed) (fs : Oracle Id) (hash : ByteArray → DigestValue) :
+    ((play encoding a (verify cfg) s seed).trace fs hash).length =
+      ((a.run s seed).trace fs hash).length +
+        (if (parse cfg ((a.run s seed).eval fs hash)).isSome then 568 + 2 else 0) := by
+  rw [Starstream.Work.Bytes.queries, List.length_append, List.length_map, verify]
+  cases parse cfg ((a.run s seed).eval fs hash) with
+  | none => rfl
+  | some x =>
+    simp only [Digest.Run.trace_follow, Adaptive.Run.trace_challenges, List.length_append,
+      List.length_map, inspect_queries, ask, Digest.Run.trace]
+    rfl
 
 def ReadsBytes (p : Raw.Packet Id) (fs : Oracle Id) (hash : ByteArray → DigestValue) : Prop :=
   ∃ body, compact (cfg.registry p.entry) p.bytes = some body ∧
@@ -120,6 +133,7 @@ theorem byte_ten (pin : Sealed.Pinned s)
   rw [matrix_eq_kernel]
   exact msis i
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.byte_count_exact
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.byte_counts
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.verify_byte_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.byte_accept_iff

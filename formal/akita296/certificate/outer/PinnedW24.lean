@@ -41,6 +41,10 @@ theorem coefficients :
 theorem registry : SeedCommit.checkRegistry = true :=
   SeedCommit.checkRegistry_of_payload MatrixLink.seededWords coefficients
 
+theorem uniqueSetup : ∃! s, Factored.Small.Sealed.Pinned s := by
+  obtain ⟨s, pin⟩ := Factored.Small.Sealed.pin_exists registry
+  exact ⟨s, pin, fun t other => Option.some.inj (other.1.symm.trans pin.1)⟩
+
 theorem pin :
     ∃ s, Factored.Small.Sealed.Pinned s ∧ Factored.Small.Sealed.SoundAt s :=
   Factored.Small.Sealed.pinned_ten registry
@@ -75,6 +79,7 @@ theorem registered :
 
 #audit_axioms W24Certificate.coefficients
 #audit_axioms W24Certificate.registry
+#audit_axioms W24Certificate.uniqueSetup
 #audit_axioms W24Certificate.pin
 #audit_axioms W24Certificate.idealPin
 #audit_axioms W24Certificate.historyPin

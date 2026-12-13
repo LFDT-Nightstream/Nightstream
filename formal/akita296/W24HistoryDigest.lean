@@ -84,34 +84,52 @@ theorem verify_sha_iff (h : v.queried shaHash) :
 
 end Result
 
-def ReadsSHA (cfg : Config Id A) (p : Raw.Packet Id) (fs : Oracle Id) : Prop :=
+def ReadsWith (cfg : Config Id A) (p : Raw.Packet Id) (fs : Oracle Id)
+    (f : ByteArray → ByteArray) : Prop :=
   ∃ body, Factored.Small.read .compact (cfg.rows p.entry) p.bytes = some body ∧
     let x : Packet cfg := ⟨p.entry, p.bytes, body⟩
     let d := W24Link.PrefixLaw.decode ((first x).run fs)
     let y := (second x d).run fs
     body.Checked (cfg.rows p.entry) d ∧
-      verifyProof ((x.job d).publicFor Keccak.sha3_256 y) (x.job d).proof = .verdict .accept
+      verifyProof ((x.job d).publicFor f y) (x.job d).proof = .verdict .accept
 
-theorem verify_sha_iff (cfg : Config Id A) (p : Raw.Packet Id) (fs : Oracle Id) :
-    (∃ v, (verify cfg p).eval fs shaHash = some v ∧ v.Accepted) ↔ ReadsSHA cfg p fs := by
-  unfold ReadsSHA verify parse
+def ReadsBytes (cfg : Config Id A) (p : Raw.Packet Id) (fs : Oracle Id)
+    (hash : ByteArray → DigestValue) : Prop :=
+  ReadsWith cfg p fs (fun x => Bytes.array (hash x))
+
+def ReadsSHA (cfg : Config Id A) (p : Raw.Packet Id) (fs : Oracle Id) : Prop :=
+  ReadsWith cfg p fs Keccak.sha3_256
+
+theorem verify_bytes_iff (cfg : Config Id A) (p : Raw.Packet Id) (fs : Oracle Id)
+    (hash : ByteArray → DigestValue) :
+    (∃ v, (verify cfg p).eval fs (byteHash hash) = some v ∧ v.Accepted) ↔ ReadsBytes cfg p fs hash := by
+  unfold ReadsBytes ReadsWith verify parse
   cases parsed : Factored.Small.read .compact (cfg.rows p.entry) p.bytes with
   | none => simp [Digest.Run.eval]
   | some body =>
     let x : Packet cfg := ⟨p.entry, p.bytes, body⟩
     let d := W24Link.PrefixLaw.decode ((first x).run fs)
     let r : Reading cfg := ⟨x, (first x).run fs, (second x d).run fs⟩
-    let v : Result cfg := ⟨r, shaHash (.inl r.blocks.1), shaHash (.inr r.blocks.2)⟩
-    have queried : v.queried shaHash := ⟨rfl, rfl⟩
-    change (∃ w, ((inspect x).challenges.follow ask).eval fs shaHash = some w ∧ w.Accepted) ↔ _
+    let v : Result cfg := ⟨r, (byteHash hash) (.inl r.blocks.1), (byteHash hash) (.inr r.blocks.2)⟩
+    have queried : v.queried (byteHash hash) := ⟨rfl, rfl⟩
+    change (∃ w, ((inspect x).challenges.follow ask).eval fs (byteHash hash) = some w ∧ w.Accepted) ↔ _
     rw [Digest.Run.eval_follow, Adaptive.Run.eval_challenges, inspected]
     change (∃ w, some v = some w ∧ w.Accepted) ↔ _
     simp only [Option.some.injEq, exists_eq_left']
     unfold Result.Accepted
-    have terminal := v.verify_sha_iff queried
+    have terminal := v.verify_bytes_iff hash queried
     dsimp only at terminal ⊢
     rw [terminal]
     exact and_iff_right_of_imp (fun _ => parsed)
+
+theorem verify_sha_iff (cfg : Config Id A) (p : Raw.Packet Id) (fs : Oracle Id) :
+    (∃ v, (verify cfg p).eval fs shaHash = some v ∧ v.Accepted) ↔ ReadsSHA cfg p fs := by
+  have eq : (fun x => Bytes.array (tag (Keccak.sha3_256 x))) = Keccak.sha3_256 :=
+    funext fun x => array_tag _ (sha_size x)
+  have ok := verify_bytes_iff cfg p fs (fun x => tag (Keccak.sha3_256 x))
+  unfold ReadsBytes at ok
+  rw [eq] at ok
+  exact ok
 
 section
 
@@ -144,6 +162,7 @@ end ProtogaLattice.Akita.Fresh24.History
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.Result.verify_digest_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.Result.verify_bytes_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.Result.verify_sha_iff
+#audit_axioms ProtogaLattice.Akita.Fresh24.History.verify_bytes_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.verify_sha_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.slot_sha_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.History.check_sha_iff

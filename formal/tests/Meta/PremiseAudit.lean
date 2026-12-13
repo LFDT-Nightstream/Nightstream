@@ -172,6 +172,7 @@ private def claimNamespace (home : Name) : Option Name := do
   let owners : List (Name × Name) := [
     (`CCS, `CCS),
     (`Compiler, `Compiler),
+    (`Compression.AkitaBytes, `AkitaBytes),
     (`Compression.AkitaHistory, `AkitaHistory),
     (`Compression.AkitaSmall, `AkitaSmall),
     (`Compression.History, `CompressedHistory),

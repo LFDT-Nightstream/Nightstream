@@ -2,6 +2,11 @@
 
 The review target is at least 100 bits for the whole protocol. The bounds below track attacker and extractor resources through individual reductions. The end-to-end result must lower-bound the work required for a given probability of false acceptance. Each row identifies a choice that changes how a paper theorem or an experimental measurement applies to v1.
 
+[The affine batch experiment](ProtogaLattice/Claims/README.md#affine-batch-experiment)
+uses a different proof, an independent uniform matrix and a public ideal
+oracle. It checks all v1 steps together and loses succinctness. Its
+joint error bound gives no transfer to the deployed formats below.
+
 | Boundary | What the formal claim covers | What a concrete estimate still needs |
 |---|---|---|
 | HyperNova history extraction | At each reached prefix, DR-018 assumes fold knowledge for the actual induced tapes. Given those bounds and a width-bounded machine producing the canonical root claim, `HistoryExtraction.from_stage_openings` constructs one admitted history extractor and sums the individual stage losses. | The submitted-byte reduction instantiates the root and final history selector with finite tables. A practical decoder and stage machines at usable budgets are still needed. Account for state binding, reached accumulator collisions and seeded Module-SIS in the same total. [History theorem](ProtogaLattice/Claims/History/TerminalRecovery.lean) · [DR-018](../paper/decisions/DR-018-recursive-verifier.md) |

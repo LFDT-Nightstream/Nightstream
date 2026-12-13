@@ -102,6 +102,70 @@ a collision of the state hash. What makes them security claims lies outside Lean
 
 The 512-row direct-assignment verifier uses the single-group W24 Akita opening. The three-run compression bound assumes that the opening binds the same witness table before the fresh challenges and preserves the query budget. Applying it to the pinned Rust verifier requires establishing that assumption for this row. [Compression bound and hypotheses](paper/decisions/DR-034-direct-fresh-compression.md#security)
 
+### Affine batch assumption
+
+[DR-036](paper/decisions/DR-036-affine-batch.md) uses a fresh **outer**
+Ajtai key. The inner v1 key and fold verifier stay pinned.
+[MatrixMSIS](formal/ProtogaLattice/Proofs/Compression/Batch/MatrixGame.lean)
+is the sole hardness premise of the [affine security bounds](formal/ProtogaLattice/Claims/Compression/History/Affine.lean).
+It concerns deterministic circuits fixed before a single random draw.
+M is uniform over 17 by 2¹⁹ matrices over F_q[X]/(X⁶⁴ + 1),
+with q = 2⁶⁴ − 59. For each such circuit of size at most 2¹¹⁶,
+assume that the probability of outputting a nonzero kernel vector
+of coefficient norm at most 2²⁴ is at most 2⁻¹². The solver receives only M. No lattice
+estimate establishes this numerical advantage assumption.
+
+The [solver](formal/ProtogaLattice/Proofs/Compression/Batch/Memory.lean)
+has initially empty write-once memory. An access at a computed address
+reads its contents or installs the gate's constant word on the first
+read. An address has [width](formal/ProtogaLattice/Proofs/Compression/Batch/Words.lean)
+at most 2⁵². A word holds nine indices in 0,…,127. An access costs 2⁵³.
+[Local.solver_space](formal/ProtogaLattice/Proofs/Compression/Batch/Space.lean)
+bounds the number of occupied cells by 2⁶³. This bounds the number of
+stored words in the abstract memory, with no estimate of the physical
+cost of indexing by such long addresses.
+
+The proof experiment uses an independent ideal public function with
+nine uniform indices per address. The verifier adds one to each index.
+[Build.local_law](formal/ProtogaLattice/Proofs/Compression/Batch/Compile.lean)
+simulates any charged oracle solver by a finite mixture of deterministic
+circuits of the same size. Independent defaults supply first reads.
+Repeated addresses return the stored word. The equality holds for each M
+and every score of the output. [MatrixMSIS.simulated](formal/ProtogaLattice/Proofs/Compression/Batch/MatrixGame.lean)
+averages the deterministic hardness bound over these circuits. This
+removes the oracle from the lattice assumption. Replacing the ideal
+function or fresh setup in the protocol still needs a separate argument.
+
+[Meter](formal/ProtogaLattice/Proofs/Compression/Batch/Meter.lean) counts
+local gate units and oracle calls separately. Constants fixed before
+the fresh draws, including advice about the inner key, are free.
+Preprocessing against M or O must fit in the circuit on each tape.
+A field addition or multiplication costs one local unit, a matrix
+product 2³⁹ and a norm test 2³⁰. A query costs one call. The producer
+gets no advice from the caller selecting the public header and length.
+Every file's [projected body](formal/ProtogaLattice/Proofs/Compression/Batch/Packet.lean)
+must be computable within the stated limits. Verification, packing
+bits into lists and the caller's choice are unpriced.
+
+The [simulation](formal/ProtogaLattice/Proofs/Compression/Batch/Circuit.lean)
+uses n = local units + 2⁵³ × calls. It pays for the original circuit
+and at most 2n per private copy. Reading a copy's responses costs
+at most another 2⁵³. There are 2⁴² copies for n ≤ 2⁷² and 2³⁸ for
+2⁷² < n ≤ 2⁷⁶. The [file loss](formal/ProtogaLattice/Proofs/Compression/Batch/WholeFile.lean)
+counts n > 2⁷⁶ as a failure. These prices have no calibration to CPU
+time or a specific hash implementation.
+
+The reduction also pays for [reading tags](formal/ProtogaLattice/Proofs/Compression/Batch/WordCost.lean),
+scanning the tables, testing kernels, recovering mask openings and
+projecting application witnesses. [reduction_bound](formal/ProtogaLattice/Proofs/Compression/Batch/Reduction.lean)
+and [Profile.extract_cost](formal/ProtogaLattice/Proofs/Compression/Batch/Delivery.lean)
+prove the 2¹¹⁶ limit for each private replay tape on both schedules.
+The circuit emits arrays. Reconstructing running openings and placing
+their cells in the [ideal registered tables](formal/ProtogaLattice/Proofs/Compression/Batch/LinkedTables.lean)
+are mathematical consequences with no execution-cost claim. The
+[claims guide](formal/ProtogaLattice/Claims/README.md#affine-batch-experiment)
+gives the probability bound, tape averages and reference cases.
+
 ## 5. Numbers computed outside Lean
 
 The scripts in `paper/checks/` compute what Lean does not:

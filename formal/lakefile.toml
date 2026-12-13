@@ -44,6 +44,8 @@ roots = [
   "tests.Meta.RecursiveUpdateAxioms",
   "tests.Meta.HistoryStackingAxioms",
   "tests.Meta.HistoryPhysicalAxioms",
+  "tests.Meta.AffineBatch",
+  "tests.Meta.AffineBatchAxioms",
   "tests.Meta.CompressedDirectAxioms",
   "tests.Meta.CompressedGameAxioms",
   "tests.Meta.CompressedOpeningAxioms",

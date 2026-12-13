@@ -10,6 +10,7 @@
 | Nebula memory | [Memory argument](Nebula/Memory.lean) and [event binding](Nebula/EventBinding.lean) |
 | Compiler and costs | [Compiler compatibility](Compiler/Compatibility.lean) and [resource bounds](Cost/Bounds.lean) |
 | Compression | [Compressed history](Compression/History.lean) and [terminal cubic](Compression/TerminalCubic.lean) |
+| Research protocol | [Affine batch experiment](#affine-batch-experiment) and [joint ten-bit bound](Compression/History/Affine.lean) |
 | Security | [Deployed verifier](Security/Deployed/Verifier.lean), [reductions](Security/Reductions/) and [open obligations](Security/Open/) |
 
 ## Kind-14 history extraction
@@ -1761,6 +1762,150 @@ that the polytime accumulator bypass has probability zero on the keyed state bra
 bound on the keyed state branch. For each attacker the same admitted extractor must bound both
 missing reports and valid accumulator collisions it reports from the accepted claim.
 `PrimitiveSecurity.tagged_hash_time` gives byte-machine costs for both fixed DR-008 tags.
+
+## Affine batch experiment
+
+**L4, quantified for DR-036.** [affine_file](Compression/History/Affine.lean)
+bounds the probability of accepting even one false history in a batch.
+The same bound covers failure to recover the original openings and
+application witnesses. Under the [matrix assumption](../../../TRUST.md#affine-batch-assumption),
+both probabilities fall below **0.000628** at a mean of at most 2⁶³
+local gate units and 1,024 oracle calls. The target is 2⁻¹⁰, about
+0.000977. The result uses an ideal public oracle and a fresh uniform
+matrix. The model has no calibration to hardware.
+
+[DR-036](../../../paper/decisions/DR-036-affine-batch.md) retains the v1
+fold, pinned inner key, augmented circuit and terminal relations. Its
+outer proof covers every step and loses succinctness. The full 32-lane
+file would occupy about 75 TB. The executable kind-15 result below
+remains L2.
+
+### Which producer and which file
+
+1. Fix a [profile](../Proofs/Compression/Batch/Profile.lean) before
+   setup. It has 1–32 lanes, a block and spans per lane, proofs of
+   v1 layout fit and 8 < 2ᵉ. Choose the producer and any nonuniform
+   advice before seeing the fresh draws.
+2. Draw a uniform private tape from a finite nonempty set, a uniform
+   matrix M and a uniform random function O, all independently. The
+   tape chooses a circuit and two upper bounds that must hold for
+   every M and O. The circuit sees M. It may query O adaptively,
+   including at repeated or malformed addresses.
+3. Submit any byte string. [Packet.body](../Proofs/Compression/Batch/File.lean)
+   projects the body after 72 bytes per lane. The circuit must produce
+   those bits, including all setup-dependent preprocessing. For this
+   cost test [Packet.byteRead](../Proofs/Compression/Batch/Packet.lean)
+   fills missing bits with zero and ignores excess bits. An unpriced
+   caller may choose the header and length from the tape, M and all
+   of O, subject to that projection. It cannot feed advice to the circuit.
+4. [verifyFile](../Proofs/Compression/Batch/File.lean) checks the entire
+   file. The header uses the registered count and two four-word endpoints
+   per lane. The body must match its exact encoding. Truncation,
+   trailing bytes, noncanonical words and mismatched endpoints fail.
+   [file_exact and file_iff](../Proofs/Compression/Batch/File.lean)
+   connect the single string to the checked bit arrays and original request.
+
+A lane is false when **no** valid list of application witnesses of the
+submitted length takes its initial state to its final state. Each length
+can range from 1 to 64. One bad lane suffices. Rejections contribute
+zero to false acceptance. [fileLoss](../Proofs/Compression/Batch/WholeFile.lean)
+counts an extraction budget overrun in full, even on rejection. Otherwise
+it counts an accepted file without [Recovered](../Proofs/Compression/Batch/Result.lean).
+Neither probability conditions on acceptance.
+
+### How the four reductions change
+
+| Obligation in kind 15 | Result for DR-036 |
+| --- | --- |
+| Recover the original tables | [The reader](../Proofs/Compression/Batch/Protocol.lean) reruns the same producer on the same tape and matrix. [The charged extractor](../Proofs/Compression/Batch/Delivery.lean) returns the original proof bits, raw rows, a kernel candidate, application coordinates and mask openings. Inactive rows must be zero. |
+| Bind the terminal opening | [Eight distinct accepted evaluations](../Proofs/Compression/Batch/Check.lean) force the equations at zero or yield a short kernel. [Secant comparisons](../Proofs/Compression/Batch/Secant.lean) bind the same witness across masks. [The terminal proof](../Proofs/Compression/Batch/Terminal.lean) establishes the v1 precondition, running decision and fresh check. |
+| Account for adaptive replay | [Replay](../Proofs/Compression/Batch/Replay.lean) changes only the original payload and tag address. It includes the verifier query. [Retries](../Proofs/Compression/Batch/Retry.lean) bound failure to see eight distinct replies in one common coordinate. The deterministic inner transcript is checked directly. |
+| Recover predecessor histories | [The lane proof](../Proofs/Compression/Batch/Lane.lean) recovers every active opening in one batch. [Shared boundaries](../Proofs/Compression/Batch/Trace.lean) give consecutive v1 transitions. [The profile proof](../Proofs/Compression/Batch/Profile.lean) recovers valid histories for the original endpoints. |
+
+[RegisteredTables](../Proofs/Compression/Batch/LinkedTables.lean) places
+the recovered final witnesses in one registered witness table W with
+honest lookup counts, common to all fresh challenge points. For each
+safe lookup challenge τ there is a corresponding inverse table V(τ).
+[IdealOpenings](../Proofs/Compression/Batch/IdealOpenings.lean) proves
+the key, witness and inverse evaluations and terminal equations for
+regular key challenges. Both challenge conditions are inhabited. These
+tables are mathematical consequences of the recovered rows. The circuit
+has no claimed cost for constructing them or for proving an Akita file.
+
+### Accounting
+
+[Meter](../Proofs/Compression/Batch/Meter.lean) counts local gates g
+and oracle calls q separately. A query adds one call and zero extra
+local units. [The reduction](../Proofs/Compression/Batch/Reduction.lean)
+uses n = g + 2⁵³q to cover the simulation, with a 2¹¹⁶ solver cap on
+each replay tape. The only hardness premise is
+[MatrixMSIS](../Proofs/Compression/Batch/MatrixGame.lean) at this cap
+and advantage at most 2⁻¹². [Build.local_law](../Proofs/Compression/Batch/Compile.lean)
+eliminates the oracle from the solver experiment.
+
+| n on the private tape | Maximum producer queries in the reduction | Private replay vectors | Replay term |
+| --- | ---: | ---: | ---: |
+| n ≤ 2⁷² | 2¹⁹ | 2⁴² | 0.000139624 or less |
+| 2⁷² < n ≤ 2⁷⁶ | 2²³ | 2³⁸ | 0.035193 or less |
+| n > 2⁷⁶ | No extraction | 0 | Charge one |
+
+For each schedule with cap Q and m replays,
+[original_replay](../Proofs/Compression/Batch/Probability.lean) gives
+(Q + 1) × ((7/128)⁹ + 9 × 128 / (m + 1)). The second schedule alone
+exceeds the target. It is used only when n/2⁷⁶ exceeds 1/16, enough
+to cover its full replay term. [plan_rate](../Proofs/Compression/Batch/Allowance.lean)
+and [separate_numerical](../Proofs/Compression/Batch/Separate.lean) give
+
+    p(false acceptance) ≤ loss
+        ≤ first replay term + 2⁻¹² + (mean g + 2⁵³ × mean q) / 2⁷⁶.
+
+At half success, mean g + mean q must be at least 1,024 counting each
+call as one. All means are over private tapes. The other
+[public theorems](Compression/History/Affine.lean) expose the intermediate
+experiments. The query theorem uses separate header and body inputs.
+The byte-header and mean-size theorems charge 2⁵³ per call and allow
+mean size 2⁶¹. The fixed-cap soundness and recovery theorems allow
+size 2⁷² on each tape and any payload encoding with a proved left inverse.
+
+### Instantiation and review
+
+[Profile.acceptance_one](../Proofs/Compression/Batch/Realization.lean)
+covers valid programs, matching spans and bounded masks.
+[The tests](../../tests/Meta/AffineBatch.lean) instantiate e = 17 with
+Poseidon chain blocks and arbitrary starts fixed before setup. They
+prove acceptance on every matrix and oracle and exact recovery on an
+explicit sequence cycling through 128 challenges. Each reference
+producer uses at most 2⁵⁵ local units and one call.
+
+- The 32 lanes of 64 steps exercise the maximum affine profile.
+  [affine_reference](Compression/History/Affine.lean) also bounds
+  failure on random replays by the first replay term. No kind-15 row
+  fits. The ideal tables use [fallback dimensions](../Proofs/Compression/Akita/Setup/Placement.lean).
+- The mixed 1-, 2- and 64-step batch selects registered row (28, 29)
+  and checks the single-step case with no running slice. It verifies
+  under the affine protocol. Selection alone says nothing about the
+  validity of a kind-15 file.
+
+Controls reject an altered endpoint with the original body and after
+rebuilding the tags and responses with centered polynomials
+P(H,W + tR) − P(H,W). Other controls check truncation, extra bytes,
+noncanonical field words, repeated oracle reads, insufficient challenge
+diversity, the two transition points between budgets and an overrun.
+A deliberately degenerate matrix exercises the kernel report.
+
+Independent reviews covered the game, equation-to-history proof,
+simulation of the oracle, byte encoding, budget arithmetic, table
+placement and both instances. They led to checks for mask openings,
+padding, projection cost and the caller's role. The reviewers supported
+conditional L4. The [premise inventory](../../artifacts/claims-premises.tsv)
+adds seven public theorems and 47 rows. The [target inventory](../../STATUS.md)
+adds eight targets, six with the new hardness premise. The 21 open
+propositions are unchanged.
+
+L5 still needs an implementation tied to these codecs and verifier, a
+setup and hash model for that implementation, and evidence that the
+application blocks express the intended external semantics. All four
+original kind-15 obligations remain open.
 
 ## Conditional security of the registered compressed batch
 

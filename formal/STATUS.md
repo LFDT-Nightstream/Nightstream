@@ -19,15 +19,16 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 444 targets in 52 test modules.
-- 426 depend on: choice, Quot.sound, propext.
+- 452 targets in 53 test modules.
+- 434 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
 - 3 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
+- 6 take `ProtogaLattice.RoK.Batch.MatrixMSIS` as a hypothesis.
 
-Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
+Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
 
 ## Open public claims
 
@@ -107,6 +108,7 @@ These theorems state the indicated proposition under the listed binders or recor
 
 These theorems state their result directly. The target counts above exclude them.
 
+- `AffineBatch.reference_joint` takes `ProtogaLattice.RoK.Batch.MatrixMSIS`.
 - `ExecFiveFresh.fiveV1PerRun` takes `ProtogaLattice.Protocols.IVC.Assumption1`, `ProtogaLattice.Compression.Game.OpeningKnowledge`.
 
 ## `tests.Compression.CheckpointRegression`
@@ -432,6 +434,19 @@ These theorems state their result directly. The target counts above exclude them
 | `SharedKeyRead` | `sharedKeyRead` | choice, Quot.sound, propext |  | `a229d247e0443a44` | The shared row-major cache and its complete-batch fallback read the seed-derived key. |
 | `V1ChallengesC` | `v1ChallengesC` | choice, Quot.sound, propext |  | `61da6d78cc7ab003` | DR-022 at v1: `RqC (2^64 − 59) 64` has a norm model with the executable `ℓ∞` norm and a strong sampling set with `T = 128` and `5^64` elements, whose members are exactly the elements that pass `isChallenge`, those with every centred coefficient in `[−2, 2]`. |
 | `VectorParams` | `vectorParams` | propext |  | `def22fbbaea4b5b9` | The emitter's constants are v1's `q = 2^64 − 59` and `N = 64`. |
+
+## `tests.Meta.AffineBatch`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AffineBatchFile` | `file_limit` | choice, Quot.sound, propext | Affine MSIS | `5deb7358cbfb0141` | With a mean allowance of 1,024 oracle calls and 2⁶³ local gate units, the complete byte verifier has joint false-acceptance and recovery loss below 2⁻¹⁰. |
+| `AffineBatchHeaders` | `registered` | choice, Quot.sound, propext | Affine MSIS | `56eb15fc56a395c0` | If joint false acceptance reaches ½, mean circuit size is at least 2¹⁰ weighted units. |
+| `AffineBatchMean` | `mean` | choice, Quot.sound, propext | Affine MSIS | `89f65bcc6a97b692` | With mean circuit size at most 2⁶¹ over the private tapes, joint error stays below 2⁻¹⁰. |
+| `AffineBatchQueries` | `queries` | choice, Quot.sound, propext | Affine MSIS | `63298eca5f7a1b01` | With mean local cost at most 2⁶³ and at most 1,024 mean oracle calls, joint error and the loss including all overruns are below 2⁻¹⁰. |
+| `AffineBatchReadback` | `reads` | choice, Quot.sound, propext | Affine MSIS | `0df49f0546e7ec9a` | The affine batch extractor returns source coordinates and has joint loss below 2⁻¹⁰. |
+| `AffineBatchReference` | `instantiated` | choice, Quot.sound, propext |  | `5dc3d077caba094a` | The reference circuit fits, always verifies, recovers its tables and rejects a false endpoint. |
+| `AffineBatchTen` | `bounded` | choice, Quot.sound, propext | Affine MSIS | `71eb57c464c27f29` | Joint acceptance of any false application history falls below 2⁻¹⁰ in the affine batch experiment. |
+| `AffineBatchSchedule` | `scheduled` | choice, Quot.sound, propext |  | `bb64005f457bbf6d` | Registered lengths 1, 2 and 64 share one batch, fit row (28,29) and open the registered terminal tables. |
 
 ## `tests.Meta.NonVacuity`
 

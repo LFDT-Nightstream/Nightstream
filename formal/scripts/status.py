@@ -3,9 +3,8 @@
 
 A target is a `def X : Prop` in `ProtogaLattice.Tests` that a theorem of the test library states.
 For each one, STATUS.md records the closing theorem, the axioms `#print axioms` reports for it, the
-named assumptions its statement takes as hypotheses (`MSISHardFor`, `Assumption1` and
-`AkitaKnowledge`, found in the statement or in
-the project definitions it unfolds to), a fingerprint of the project definitions its statement
+named assumptions its statement takes as hypotheses (the entries of ASSUMPTIONS, found
+in the statement or in the project definitions it unfolds to), a fingerprint of the project definitions its statement
 reaches, and the first sentence of its docstring. The fingerprint follows definitions in the public project namespaces.
 It replaces theorem references with a placeholder. Lean includes the module path in private
 constant names, so moving a private definition can change a pin that refers to it.
@@ -37,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATUS = ROOT / "STATUS.md"
 ASSUMPTIONS = {
     "ProtogaLattice.Params.MSISHardFor": "MSIS",
+    "ProtogaLattice.RoK.Batch.MatrixMSIS": "Affine MSIS",
     "ProtogaLattice.Protocols.IVC.Assumption1": "A1",
     "ProtogaLattice.Compression.Game.OpeningKnowledge": "Akita",
     "ProtogaLattice.Compression.Game.CheckpointOpening": "Akita checkpoint",

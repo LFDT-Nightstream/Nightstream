@@ -1,3 +1,4 @@
+import ProtogaLattice.Claims.Compression.History.Affine
 import ProtogaLattice.Claims.Compression.History.Curve
 import ProtogaLattice.Claims.Compression.History.Direct
 import ProtogaLattice.Claims.Compression.History.Honest

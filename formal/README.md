@@ -25,6 +25,7 @@ specialize it to a block and its layout.
 | How is a CCS instance encoded and linearized? | [CCS](ProtogaLattice/Claims/CCS/) | [CCS specification](ProtogaLattice/Spec/CCS/) |
 | How are memory events bound to an execution? | [Nebula](ProtogaLattice/Claims/Nebula/) | [Memory specification](ProtogaLattice/Spec/Nebula/) |
 | How does a replay recover a checkpoint reply? | [History](ProtogaLattice/Claims/History/) | [Lookup programs](ProtogaLattice/Implementation/IVC/History/Checkpoint/Lookup/) · [Lookup proofs](ProtogaLattice/Proofs/History/Checkpoint/Lookup/) |
+| What does the affine protocol prove for a full batch? | [Ten-bit joint bound](ProtogaLattice/Claims/Compression/History/Affine.lean) | [Experiment and evidence](ProtogaLattice/Claims/README.md#affine-batch-experiment) |
 
 For the deployed verifier, [DEVIATIONS.md](DEVIATIONS.md) traces the reductions and the
 remaining obligations. The [premise inventory](artifacts/claims-premises.tsv) lists the
@@ -507,6 +508,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/Compression/History/`
 
+* [Affine.lean](ProtogaLattice/Claims/Compression/History/Affine.lean): Ten-bit joint error for the affine batch protocol
 * [Curve.lean](ProtogaLattice/Claims/Compression/History/Curve.lean): Registered verifier success and the inverse work factor
 * [Direct.lean](ProtogaLattice/Claims/Compression/History/Direct.lean): Ten-bit conditional success bound on the submitted file
 * [Honest.lean](ProtogaLattice/Claims/Compression/History/Honest.lean): Which verified statements can be restored in the ideal game?
@@ -1984,6 +1986,78 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Compression/Argument/`
 
 * [Rounds.lean](ProtogaLattice/Proofs/Compression/Argument/Rounds.lean): Sum-checks on the decoded kind-15 argument
+
+`ProtogaLattice/Proofs/Compression/Batch/`
+
+* [Advice.lean](ProtogaLattice/Proofs/Compression/Batch/Advice.lean): Recovering all application witnesses as a bounded array of field elements
+* [Affine.lean](ProtogaLattice/Proofs/Compression/Batch/Affine.lean): Interpolation and a denominator-cleared Module-SIS witness
+* [Allowance.lean](ProtogaLattice/Proofs/Compression/Batch/Allowance.lean): Retry schedules chosen before setup, with overruns charged in full
+* [Average.lean](ProtogaLattice/Proofs/Compression/Batch/Average.lean): Charging circuit size across the producer's private tapes
+* [Boundaries.lean](ProtogaLattice/Proofs/Compression/Batch/Boundaries.lean): Row-major enumeration and canonical header at the registered dimensions
+* [Capacity.lean](ProtogaLattice/Proofs/Compression/Batch/Capacity.lean): Fixed-width fields, products and indexed arrays for the affine batch header
+* [Carry.lean](ProtogaLattice/Proofs/Compression/Batch/Carry.lean): The public transcript recomputes the prover's actual running witness
+* [Check.lean](ProtogaLattice/Proofs/Compression/Batch/Check.lean): One address for a batch of masked Ajtai openings and degree-seven checks
+* [Circuit.lean](ProtogaLattice/Proofs/Compression/Batch/Circuit.lean): Nonuniform circuits over a fresh matrix and an independent public oracle
+* [Coefficients.lean](ProtogaLattice/Proofs/Compression/Batch/Coefficients.lean): Seven little-endian coefficients per check with an implicit zero constant
+* [Commitments.lean](ProtogaLattice/Proofs/Compression/Batch/Commitments.lean): Exact openings for the original witness and mask commitments
+* [Compile.lean](ProtogaLattice/Proofs/Compression/Batch/Compile.lean): Equal-size local simulations for arbitrary adaptive circuits
+* [Complete.lean](ProtogaLattice/Proofs/Compression/Batch/Complete.lean): A certificate for every valid run of a registered block
+* [Coordinates.lean](ProtogaLattice/Proofs/Compression/Batch/Coordinates.lean): The existing prover writes every boundary coordinate checked by the batch
+* [Deferred.lean](ProtogaLattice/Proofs/Compression/Batch/Deferred.lean): Replacing a uniform table by independent defaults at first reads
+* [Degree.lean](ProtogaLattice/Proofs/Compression/Batch/Degree.lean): Scalar checks restricted to lines
+* [Delivery.lean](ProtogaLattice/Proofs/Compression/Batch/Delivery.lean): The charged circuit returns every application witness and every outer mask
+* [EndToEnd.lean](ProtogaLattice/Proofs/Compression/Batch/EndToEnd.lean): Numeric security bounds and the admitted reference producer
+* [Execution.lean](ProtogaLattice/Proofs/Compression/Batch/Execution.lean): Deriving adaptive oracle access from the circuit alone
+* [File.lean](ProtogaLattice/Proofs/Compression/Batch/File.lean): Acceptance of one complete sequence of bytes
+* [Fold.lean](ProtogaLattice/Proofs/Compression/Batch/Fold.lean): Running witnesses reconstructed by the public affine fold
+* [Fresh.lean](ProtogaLattice/Proofs/Compression/Batch/Fresh.lean): Exact fresh-instance equations for the existing lane verifier
+* [Honest.lean](ProtogaLattice/Proofs/Compression/Batch/Honest.lean): Honest masked prover for an existing assignment
+* [IdealOpenings.lean](ProtogaLattice/Proofs/Compression/Batch/IdealOpenings.lean): Key, witness and inverse evaluations for an honest terminal table
+* [Lane.lean](ProtogaLattice/Proofs/Compression/Batch/Lane.lean): A single set of equations for all augmented steps and all carried openings
+* [Link.lean](ProtogaLattice/Proofs/Compression/Batch/Link.lean): Binding a fresh witness to all public inputs of the augmented step
+* [LinkedTables.lean](ProtogaLattice/Proofs/Compression/Batch/LinkedTables.lean): Placing the recovered terminal openings in the registered verifier's tables
+* [MatrixGame.lean](ProtogaLattice/Proofs/Compression/Batch/MatrixGame.lean): Module-SIS for a uniform matrix with no external oracle
+* [Memory.lean](ProtogaLattice/Proofs/Compression/Batch/Memory.lean): Deterministic matrix circuits with an initially empty write-once memory
+* [Meter.lean](ProtogaLattice/Proofs/Compression/Batch/Meter.lean): Separate budgets for local gates and adaptive oracle calls
+* [Packet.lean](ProtogaLattice/Proofs/Compression/Batch/Packet.lean): The fixed order and exact byte length of the affine proof body
+* [Patch.lean](ProtogaLattice/Proofs/Compression/Batch/Patch.lean): Cost of a private copy with one programmed oracle address
+* [PathCodec.lean](ProtogaLattice/Proofs/Compression/Batch/PathCodec.lean): Explicit order of the boundary, running, fresh and fold proof fields
+* [Posted.lean](ProtogaLattice/Proofs/Compression/Batch/Posted.lean): A work bound for the public header and original proof bits together
+* [Probability.lean](ProtogaLattice/Proofs/Compression/Batch/Probability.lean): Acceptance and extraction failure on the same matrix, oracle and original output
+* [Producer.lean](ProtogaLattice/Proofs/Compression/Batch/Producer.lean): A single-query producer within the same matrix-dependent budget
+* [Profile.lean](ProtogaLattice/Proofs/Compression/Batch/Profile.lean): Registered v1 applications with adversarial endpoints and lengths
+* [Projection.lean](ProtogaLattice/Proofs/Compression/Batch/Projection.lean): Gate count for decoding an application witness coordinate
+* [Protocol.lean](ProtogaLattice/Proofs/Compression/Batch/Protocol.lean): Arbitrary header strings, public commitment tags and short responses
+* [ReadCost.lean](ProtogaLattice/Proofs/Compression/Batch/ReadCost.lean): Cost of choosing two short readings without running the verifier
+* [Reader.lean](ProtogaLattice/Proofs/Compression/Batch/Reader.lean): Reading a row and testing for both kinds of disagreement
+* [Realization.lean](ProtogaLattice/Proofs/Compression/Batch/Realization.lean): Nonvacuity of the sampled experiment and its success branch
+* [Recover.lean](ProtogaLattice/Proofs/Compression/Batch/Recover.lean): Exact recovery of the original honest tables
+* [Reduction.lean](ProtogaLattice/Proofs/Compression/Batch/Reduction.lean): Preserving the original output, recovering the tables and reporting one kernel
+* [Reference.lean](ProtogaLattice/Proofs/Compression/Batch/Reference.lean): Full-size reference execution with independently specified starts
+* [Replay.lean](ProtogaLattice/Proofs/Compression/Batch/Replay.lean): Replaying just the original Fiat–Shamir address, including the verifier query
+* [ResponseBits.lean](ProtogaLattice/Proofs/Compression/Batch/ResponseBits.lean): Canonical bit responses and the cost of reading a full replay
+* [Result.lean](ProtogaLattice/Proofs/Compression/Batch/Result.lean): Knowledge of the original terminal openings and complete application histories
+* [Retry.lean](ProtogaLattice/Proofs/Compression/Batch/Retry.lean): Acceptance-weighted retries of a parallel scalar challenge
+* [Rows.lean](ProtogaLattice/Proofs/Compression/Batch/Rows.lean): Degree of the CCS, ternary and Ajtai equations on a line
+* [Running.lean](ProtogaLattice/Proofs/Compression/Batch/Running.lean): Exact carried-point and commitment equations for each folded accumulator
+* [Satisfied.lean](ProtogaLattice/Proofs/Compression/Batch/Satisfied.lean): Honest witnesses satisfy the batch equations
+* [Scan.lean](ProtogaLattice/Proofs/Compression/Batch/Scan.lean): Finding a short collision using only the matrix and the sampled openings
+* [Search.lean](ProtogaLattice/Proofs/Compression/Batch/Search.lean): Three linear scans with shared wires for the selected samples
+* [Secant.lean](ProtogaLattice/Proofs/Compression/Batch/Secant.lean): Agreement across different masks of the same committed row
+* [Security.lean](ProtogaLattice/Proofs/Compression/Batch/Security.lean): Joint false-acceptance and extraction error for the registered batch verifier
+* [Separate.lean](ProtogaLattice/Proofs/Compression/Batch/Separate.lean): Ten-bit soundness and extraction with a separate oracle query budget
+* [Sequence.lean](ProtogaLattice/Proofs/Compression/Batch/Sequence.lean): Composition of deterministic simulations with shared memory
+* [Simulation.lean](ProtogaLattice/Proofs/Compression/Batch/Simulation.lean): A finite mixture of deterministic circuits preserving every completion of memory
+* [Space.lean](ProtogaLattice/Proofs/Compression/Batch/Space.lean): Each populated word of the solver's scratch memory has a charged access
+* [Stages.lean](ProtogaLattice/Proofs/Compression/Batch/Stages.lean): Recording the public boundaries of an honest v1 proof
+* [StatementBytes.lean](ProtogaLattice/Proofs/Compression/Batch/StatementBytes.lean): The registered 72-byte public statement for each affine lane
+* [Terminal.lean](ProtogaLattice/Proofs/Compression/Batch/Terminal.lean): Both terminal openings against the existing v1 verifier relations
+* [Tests.lean](ProtogaLattice/Proofs/Compression/Batch/Tests.lean): Gate counts for the reduction's deterministic tests
+* [Trace.lean](ProtogaLattice/Proofs/Compression/Batch/Trace.lean): Consecutive Construction 2 transitions with shared running and fresh instances
+* [WholeFile.lean](ProtogaLattice/Proofs/Compression/Batch/WholeFile.lean): Reducing complete files to the charged body and its validated header
+* [WireWords.lean](ProtogaLattice/Proofs/Compression/Batch/WireWords.lean): Little-endian coefficient bits for the outer tags and responses
+* [WordCost.lean](ProtogaLattice/Proofs/Compression/Batch/WordCost.lean): Circuits for every outer coefficient using field and bit operations
+* [Words.lean](ProtogaLattice/Proofs/Compression/Batch/Words.lean): Word and array operations in the independent Module-SIS experiment
 
 `ProtogaLattice/Proofs/Compression/Files/`
 
@@ -4138,6 +4212,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [AdaptiveSecurityAxioms.lean](tests/Meta/AdaptiveSecurityAxioms.lean): Axiom checks for the adaptive fold and history security games
 * [AdaptiveSecurityStageAxioms.lean](tests/Meta/AdaptiveSecurityStageAxioms.lean): Axiom checks for adaptive fold and history lemmas, part 2
+* [AffineBatch.lean](tests/Meta/AffineBatch.lean): Positive and negative controls on the 32 by 64 reference profile
+* [AffineBatchAxioms.lean](tests/Meta/AffineBatchAxioms.lean): Axiom checks for the affine batch verifier and both reductions
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
 * [CacheNonVacuity.lean](tests/Meta/CacheNonVacuity.lean): A three-element permutation with one private packet and an occupied output

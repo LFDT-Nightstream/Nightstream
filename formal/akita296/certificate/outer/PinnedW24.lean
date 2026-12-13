@@ -1,4 +1,5 @@
 import W24CreateCertified
+import W24MediumCertified
 import W24HistorySecurity
 import W24LinkedSecurity
 import W24ShortSecurity
@@ -59,6 +60,11 @@ theorem measuredPin :
   obtain ⟨s, valid, unique⟩ := uniqueSetup
   exact ⟨s, ⟨valid, Transaction.Wire.sound valid⟩, fun t h => unique t h.1⟩
 
+theorem mediumPin :
+    ∃! s, Factored.Small.Sealed.Pinned s ∧ Transaction.Wire.Medium.SoundAt s := by
+  obtain ⟨s, valid, unique⟩ := uniqueSetup
+  exact ⟨s, ⟨valid, Transaction.Wire.Medium.sound valid⟩, fun t h => unique t h.1⟩
+
 theorem historyPin :
     ∃ s, Factored.Small.Sealed.Pinned s ∧ History.SoundAt s :=
   History.pinned_ten registry
@@ -89,6 +95,7 @@ theorem registered :
 #audit_axioms W24Certificate.pin
 #audit_axioms W24Certificate.idealPin
 #audit_axioms W24Certificate.measuredPin
+#audit_axioms W24Certificate.mediumPin
 #audit_axioms W24Certificate.historyPin
 #audit_axioms W24Certificate.linkedPacketPin
 #audit_axioms W24Certificate.shortPin

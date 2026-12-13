@@ -2,6 +2,9 @@ import ProtogaLattice.Claims.Compression.AkitaCreate
 import W24CreatePlayback
 import W24CreateMatrixRows
 import W24CreatePrivateLayout
+import W24MediumRecord
+import W24MediumMatrixRows
+import W24MediumPrivateLayout
 import tests.Meta.AxiomAudit
 
 /-! # Starstream create at the original W24 commitment -/
@@ -275,5 +278,48 @@ theorem familyTen : FamilyTen := @Claims.AkitaCreate.family_ten
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familyHit_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.verify_matrices_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Native.PrivateCells.matrixCells_eq
+
+def MediumTen : Prop :=
+  ∀ (s : W24.SetupVector), Factored.Small.Sealed.Pinned s →
+  ∀ {l : Ledger} {Seed : Type} [Fintype Seed] [Nonempty Seed]
+    (base : Medium.Registration l), base.Measured →
+    ∀ (a : Medium.Producer l Seed) (stream : W24.Lazy.StreamFees) (fees : W24.SolverFees)
+      (post : Medium.Primitive.Fees),
+    let r := Medium.Native.bindSession base
+    letI : Nonempty (Medium.Entry l) := ⟨r.ready.fallback⟩
+    let reg := r.protocol.registry
+    let typed := compile Short.encoding (Medium.adapt r a)
+    let p := Pieces.V2.Linked.Verifier.reduction r.protocol typed
+    let miss := Transaction.Linked.missedOpening (fun _ => l.tx) r.protocol typed s
+    Starstream.AtSetup.familySuccess reg p (extended stream) fees s ≤ 39 / 2 ^ 18 →
+    Medium.Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Medium.Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+    Medium.forgeryProbability r a s ≤ miss ∧ miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧
+    Medium.forgeryProbability r a s < 1 / 2 ^ 10 ∧
+    (∀ seed fs hash, let c := a.ledger s seed
+      c.preparation + c.retainedInput + c.advice +
+        ((a.run s seed).trace fs hash).length + c.onlineOther < 1024) ∧
+    (∀ seed fs hash, let c := a.ledger s seed
+      c.preparation + c.retainedInput + c.advice +
+        ((play Short.encoding a (Medium.verify r) s seed).trace fs hash).length + c.onlineOther < 1594) ∧
+    W24.Priced.cap (extended stream).queries = 3292802590368551094321152 ∧
+    (∀ coins, (Medium.Primitive.findPair r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.pair.time) ∧
+    (∀ coins, (Medium.Primitive.findSegments r post p (extended stream) s coins).cost ≤
+      extendedTime stream + post.segmentTime) ∧
+    ∀ i matrix coins, (Starstream.solver reg p (extended stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + extendedTime stream)
+
+theorem mediumTen : MediumTen := @Claims.AkitaCreate.medium_ten
+
+#audit_axioms ProtogaLattice.Tests.AkitaCreate.mediumTen
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.forgeryProbability_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.forgery_bound
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Registration.links
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.solve_or_eta
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.search_within
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.falseCreate_iff
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.verify_matrices_iff
+#audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.PrivateCells.matrixCells_eq
 
 end ProtogaLattice.Tests.AkitaCreate

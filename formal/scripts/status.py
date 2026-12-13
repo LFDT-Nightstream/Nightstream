@@ -42,6 +42,8 @@ ASSUMPTIONS = {
     "ProtogaLattice.Compression.Game.CheckpointOpening": "Akita checkpoint",
     "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess": "W24 Poseidon2 collision",
     "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess": "W24 Poseidon2 segment target",
+    "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.pairSuccess": "W24 Poseidon2 collision",
+    "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.segmentSuccess": "W24 Poseidon2 segment target",
     "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess": "W24 fixed MSIS",
     "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess": "W24 joint fixed MSIS",
     "ProtogaLattice.Akita.Fresh24.History.Global.game": "W24 joint memory games",

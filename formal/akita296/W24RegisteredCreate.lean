@@ -14,14 +14,6 @@ open Starstream.AtSetup (familySuccess)
 attribute [local instance] Exec.Circuit.fact_nonSquare_v1
 attribute [local instance low] Classical.propDecidable
 
-/-- DR-034 and Akita Theorem 10.45. The first two inequalities hold at any
-primitive success rates. The last one uses the three indicated bounds. -/
-def Risk (falseAccept missed msis collision memory : ℝ) : Prop :=
-  falseAccept ≤ missed ∧
-  missed ≤ 1 / 2 ^ 200 + (22 / 2 ^ 18 + (msis + (collision + memory))) ∧
-  (msis ≤ 39 / 2 ^ 18 → collision ≤ 1 / 2 ^ 13 → memory ≤ 1 / 2 ^ 13 →
-    missed ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧ falseAccept < 1 / 2 ^ 10)
-
 variable {s : W24.SetupVector}
 
 def SmallAt (s : W24.SetupVector) : Prop :=
@@ -34,9 +26,14 @@ def SmallAt (s : W24.SetupVector) : Prop :=
     let typed := compile Short.encoding (adapt r a)
     let p := Short.reduction r.protocol typed
     let miss := Transaction.Small.missedOpening (fun _ => create) r.protocol typed s
-    Risk (forgeryProbability r a s) miss (familySuccess reg p (extended stream) fees s)
-      (Primitive.pairSuccess r post p (extended stream) s)
-      (Primitive.segmentSuccess r post p (extended stream) s) ∧
+    forgeryProbability r a s ≤ miss ∧
+    miss ≤ 1 / 2 ^ 200 + (22 / 2 ^ 18 + (familySuccess reg p (extended stream) fees s +
+      (Primitive.pairSuccess r post p (extended stream) s +
+       Primitive.segmentSuccess r post p (extended stream) s))) ∧
+    (familySuccess reg p (extended stream) fees s ≤ 39 / 2 ^ 18 →
+      Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+      Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+      miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧ forgeryProbability r a s < 1 / 2 ^ 10) ∧
     Starstream.ReplayCost reg p s stream ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
@@ -54,7 +51,7 @@ theorem small_at (pin : Factored.Small.Sealed.Pinned s) : SmallAt s := by
   intro reg typed p miss
   obtain ⟨direct, bound, ten, _⟩ :=
     forgery_bound circuits.registration circuits.measured a s stream fees post pin
-  refine ⟨⟨direct, bound, ten⟩, replay_cost circuits.registration a s stream, ?_, ?_, ?_, ?_⟩
+  refine ⟨direct, bound, ten, replay_cost circuits.registration a s stream, ?_, ?_, ?_, ?_⟩
   · intro seed fs hash
     rw [← play_eq]
     exact Short.byte_counts r.protocol (adapt r a) s seed fs hash
@@ -77,9 +74,14 @@ def MediumAt (s : W24.SetupVector) : Prop :=
     let typed := compile Short.encoding (Medium.adapt r a)
     let p := Pieces.V2.Linked.Verifier.reduction r.protocol typed
     let miss := Transaction.Linked.missedOpening (fun _ => create) r.protocol typed s
-    Risk (Medium.forgeryProbability r a s) miss (familySuccess reg p (extended stream) fees s)
-      (Medium.Primitive.pairSuccess r post p (extended stream) s)
-      (Medium.Primitive.segmentSuccess r post p (extended stream) s) ∧
+    Medium.forgeryProbability r a s ≤ miss ∧
+    miss ≤ 1 / 2 ^ 200 + (22 / 2 ^ 18 + (familySuccess reg p (extended stream) fees s +
+      (Medium.Primitive.pairSuccess r post p (extended stream) s +
+       Medium.Primitive.segmentSuccess r post p (extended stream) s))) ∧
+    (familySuccess reg p (extended stream) fees s ≤ 39 / 2 ^ 18 →
+      Medium.Primitive.pairSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+      Medium.Primitive.segmentSuccess r post p (extended stream) s ≤ 1 / 2 ^ 13 →
+      miss ≤ 1 / 2 ^ 200 + 125 / 2 ^ 18 ∧ Medium.forgeryProbability r a s < 1 / 2 ^ 10) ∧
     Starstream.ReplayCost reg p s stream ∧
     (∀ seed fs hash, let c := a.ledger s seed
       c.preparation + c.retainedInput + c.advice +
@@ -97,7 +99,7 @@ theorem medium_at (pin : Factored.Small.Sealed.Pinned s) : MediumAt s := by
   intro reg typed p miss
   obtain ⟨direct, bound, ten, _⟩ :=
     Medium.forgery_bound circuits.registration circuits.measured a s stream fees post pin
-  refine ⟨⟨direct, bound, ten⟩, Medium.replay_cost circuits.registration a s stream, ?_, ?_, ?_, ?_⟩
+  refine ⟨direct, bound, ten, Medium.replay_cost circuits.registration a s stream, ?_, ?_, ?_, ?_⟩
   · intro seed fs hash
     rw [← Medium.play_eq]
     exact Pieces.V2.Linked.Verifier.byte_counts r.protocol (Medium.adapt r a) s seed fs hash

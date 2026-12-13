@@ -631,6 +631,7 @@ The [W24 challenge addresses](formal/akita296/W24DuplexRequests.lean) in the byt
 
 | Target and fingerprint | Experiment |
 |---|---|
+| `RegisteredTen` (`f81dd5c9be798465`) | [Both pinned create ledgers](TRUST.md#registered-w24-create) use one Akita setup and the registered schedule. For each profile, Lean bounds false acceptance and recovery failure in the ideal game with explicit MSIS and Poseidon2 terms, expected executions and stopped request counts. |
 | `MediumTen` (`81478844e539525c`) | [One submitted Medium create](TRUST.md#linked-medium-create). A 2 + 2 + 1 linked proof binds both midpoints and all five pieces under a single Akita opening. The bound is 125/2¹⁸ + 2⁻²⁰⁰ with ideal challenge and digest tables and three fixed-setup assumptions. |
 | `FamilyTen` (`f883bf737652c1be`) | [One submitted Small create](TRUST.md#joint-msis-bound) with a joint bound for the fixed MSIS family and two Poseidon2 bounds. The [setup certificate](formal/akita296/certificate/outer/PinnedW24.lean) identifies the unique setup that this statement covers. |
 | `MeasuredTen` (`bc24624f801afa82`) | The [measured Small create](TRUST.md#measured-small-create) uses the native session and ideal tables. The bound charges each fixed MSIS solver, one collision search and one memory record producer at their declared work limits. |

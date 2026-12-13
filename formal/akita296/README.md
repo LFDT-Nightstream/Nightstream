@@ -20,6 +20,17 @@ Applying the extractor to Rust also requires proving that every accepted native 
 
 ## Conditional W24 security
 
+Start with [RegisteredTen](W24RegisteredCreate.lean) and the
+[setup certificate](certificate/outer/PinnedW24.lean). They cover both
+[registered ledgers](W24CreateLedgers.lean) at one setup. Each profile
+requires [authenticated circuit data](W24DeployedPrograms.lean) and
+[three explicit game bounds](../../TRUST.md#registered-w24-create).
+[ReplayCost](W24CreateReplayCost.lean) counts executions, requests and the
+stopped reporter cost separately. The [fixed verifier identity](W24NativeExperiment.lean)
+preserves the adaptive producer's submission and uses the matrix equations.
+The security bound uses ideal tables.
+
+
 [The public claims](../ProtogaLattice/Claims/Compression/AkitaSmall.lean)
 state the hypotheses. [The audited targets](../tests/Compression/AkitaSmall.lean)
 separate the fresh-setup, fixed-setup and linked experiments.

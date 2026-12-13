@@ -326,8 +326,7 @@ theorem mediumTen : MediumTen := @Claims.AkitaCreate.medium_ten
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.verify_matrices_iff
 #audit_axioms ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Native.PrivateCells.matrixCells_eq
 
-/-- Both fixed W24 ledgers use the same Akita setup. Each ideal game charges one
-MSIS family, a Poseidon2 collision search and a segment target search. -/
+/-- Callers supply authenticated circuits for a game with independent ideal challenge and digest tables. -/
 def RegisteredTen : Prop :=
   SeedCommit.checkRegistry = true →
     ∃! s, Factored.Small.Sealed.Pinned s ∧ Deployed.SmallAt s ∧ Deployed.MediumAt s

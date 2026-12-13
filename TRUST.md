@@ -389,6 +389,67 @@ the registered Lean matrices. The numerical theorem uses independent
 ideal tables. Its transfer to fixed hash functions and the physical
 costs remain open.
 
+### Registered W24 create
+
+[AkitaCreate.registered_ten](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)
+and [W24Certificate.registeredCreate](formal/akita296/certificate/outer/PinnedW24.lean)
+use **one unique Akita setup** for the Small and linked Medium submissions.
+The [two statements](formal/akita296/W24RegisteredCreate.lean) each cover one
+adaptive producer choosing a complete CBOR submission for the pinned
+`authorized_amount.create()` transaction. Each proof covers the coordinator,
+UTXO and interleaving together. This is a separate bound for each profile.
+
+The [ledger constants](formal/akita296/W24CreateLedgers.lean) fix the transaction,
+contract, program headers, methods, keys and starts. [The schedule](formal/akita296/W24RegisteredSchedule.lean)
+fixes the descriptor, root group and plan. [Circuit evidence](formal/akita296/W24DeployedPrograms.lean)
+supplies the authenticated runs, their memory geometry, port widths, initial
+memory roots, measured shapes and assembled public parameter keys. Given
+that evidence, Lean derives the [42 carry words](formal/akita296/W24DeployedStart.lean),
+checks the three starts and installs the native session for each registration.
+The theorem quantifies over circuits with this evidence. It neither constructs
+the three full compiler outputs nor proves that a supplied circuit implements
+the named WASM program. The ledger must authenticate this association.
+
+For the independent challenge and terminal digest tables described above,
+the probability of accepting a false create is at most the probability of
+acceptance with missed recovery. Lean bounds the latter by
+
+`2⁻²⁰⁰ + 22/2¹⁸ + MSIS family success + collision success + segment success`.
+
+The three stopped primitive searches use the same setup, adapted producer
+and prices as recovery. Bounds of **39/2¹⁸, 2⁻¹³ and 2⁻¹³**, respectively,
+give **125/2¹⁸ + 2⁻²⁰⁰ < 2⁻¹⁰**. See the [joint family](#joint-msis-bound)
+and [Medium](#linked-medium-create) sections for their exact events.
+Attack estimates alone establish none of these three inequalities.
+
+[Small](formal/akita296/W24CreateReplayCost.lean) and
+[Medium](formal/akita296/W24MediumReplayCost.lean) count work for each fixed
+setup and compiled seed. The prover ledger allows at most 1,023 charges.
+Verification adds 568 challenge queries and two digest queries after parsing.
+The Akita reduction uses at most 1,591 challenge queries before replay.
+
+| Model quantity | Upper bound |
+|---|---:|
+| Expected prover executions | 721,606,246,758,856 |
+| Expected slot requests, including repeats | 200,976,720,603,549,261,128 |
+| Stopped requests on every branch | 3,292,802,590,368,551,094,321,152 |
+| Probability the unstopped count exceeds this cap | 2⁻¹⁴ |
+
+The cap loss is already in the 22/2¹⁸ term. A slot request can involve a
+continuation of the producer and verifier. The [declared prices](formal/akita296/W24ReportFinite.lean)
+must cover this work, including address construction. The ledger constrains
+query counts and supplied charges. It does not meter arbitrary Lean functions
+or attest the cost of producing advice. No wall-clock bound follows.
+
+[The fixed experiment](formal/akita296/W24NativeExperiment.lean) uses one
+registration-wide challenge function and SHA3-256, even when the producer
+chooses its submission after seeing replies. For every seed, `fixed_event`
+relates the matrix verifier on that exact submission to the corresponding
+game event. `fixed_queries` proves the extra query count, and
+`fixedSuccess_eq` averages over the producer tape only. The ideal
+probability bound above samples the oracle tables as well. Relating these
+probabilities for deployed hash functions is an open obligation.
+
 ### Measured Small create
 
 [AkitaCreate.measured_ten](formal/ProtogaLattice/Claims/Compression/AkitaCreate.lean)

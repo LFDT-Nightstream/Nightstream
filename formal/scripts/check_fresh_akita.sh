@@ -14,6 +14,7 @@ project suffix/project_loop suffix/suffix Fresh24SuffixIteration
 
 lake build --wfail AkitaProofs W24 W24Wire
 # Lake does not track the Rust schedule and registry read by these two modules.
+# Lean v4.36.0, src/lean/lake/Lake/Build/Module.lean, Module.recFetchPreSetup.
 for unit in Fresh24 Fresh24Registry; do
     lake env lean -DElab.async=false -DwarningAsError=true -R akita296 "akita296/$unit.lean"
 done

@@ -46,7 +46,7 @@ EXTERNAL = {
     "MATRIX_DIAG_16_GOLDILOCKS", "MDSMat4", "default_goldilocks_poseidon2_16",
     "test_default_goldilocks_poseidon2_width_16", "hashlib.shake_128", "check_table5",
     "commit_blinded", "key_element", "setup_json",
-    "param_words", "F_changed", "MANIFEST.sha256", "Init", "Lean.Data.Json", "VerifierKey", "Setup",
+    "param_words", "F_changed", "MANIFEST.sha256", "Init", "Lean.Data.Json", "VerifierKey",
     "FiatShamirModel", "escapesDuringC_measure_le", "ApplicationBuilder", "verify_run",
     "StepBuilder", "R1cs", "Pow7", "balanced_ternary_41",
     "golden_assembly", "reference_block_is_leans", "assembler_rejects_a_block_that_does_not_fit",
@@ -116,7 +116,7 @@ REMOVED = {
     "v1Stack_knowledgeSound", "v1_error_129",
 
     "RunPackage", "encodeRunPackage", "decodeRunPackage", "runSteps", "honestPackage", "RunReject",
-    "verifyRun", "Linked", "Poseidon2ChainRun", "RunPackageRoundTrip", "V1VerifyRunComplete",
+    "verifyRun", "Poseidon2ChainRun", "RunPackageRoundTrip", "V1VerifyRunComplete",
     "VerifyRunAccepts", "VerifyRunComplete", "VerifyRunEmpty", "VerifyRunRejectReason",
     "encoding_check", "package_len",
     "posApp", "posF", "iterApp", "sizedKind", "posIter", "base_v1",
@@ -228,9 +228,12 @@ def known_names():
         parts = n.split(".")
         suffixes.update(".".join(parts[i:]) for i in range(len(parts)))
     modules = set()
-    for p in [*(p for d in ("ProtogaLattice", "PGLToMathlib", "tests", "scripts")
+    for p in [*(p for d in ("ProtogaLattice", "PGLToMathlib", "tests", "scripts", "akita296")
                 for p in (ROOT / d).rglob("*.lean")), *ROOT.glob("*.lean")]:
-        parts = p.relative_to(ROOT).with_suffix("").parts
+        module = p.relative_to(ROOT)
+        if module.parts[0] == "akita296":
+            module = module.relative_to("akita296")
+        parts = module.with_suffix("").parts
         modules.update(".".join(parts[i:]) for i in range(len(parts) - 1))
         if len(parts) == 1 or parts[0] == "tests" or (len(parts) == 2 and parts[0] == "ProtogaLattice"):
             modules.add(parts[-1])
@@ -278,7 +281,9 @@ def self_test(suffixes, modules):
     cases = {"V1LaneBindKnowledge": True, "Params.v1.laneRoundList": True,
              "Security.Oracle.Collision": True,
              "Transcript.FiatShamir.Seeded": True, "Claims": True, "ExecHash": True,
-             "Params.v1.noSuchField": False, "Setup": False,
+             "NightstreamFPrime.Spec.AjtaiSetupV1.Setup": True, "Setup": True,
+             "W24Security": True, "Starstream.ten_bit": True,
+             "Params.v1.noSuchField": False, "NoSuchSetup": False,
              "Seeded": False, "Security.Oracle.NoSuchModule": False, "noSuchTheorem_eq": False}
     wrong = {t: want for t, want in cases.items() if known(t, suffixes, modules) != want}
     if wrong:

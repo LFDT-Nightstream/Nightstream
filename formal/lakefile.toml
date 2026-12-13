@@ -224,6 +224,11 @@ roots = [
   "PrefixTranscript",
   "RootClaim",
   "RootReplay",
+  "W24Report",
+  "W24ReportCreate",
+  "W24ReportExperiment",
+  "W24ReportReduction",
+  "W24ReportView",
 ]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
 weakLeanArgs = ["-DElab.async=false"]

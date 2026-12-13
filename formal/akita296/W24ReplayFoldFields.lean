@@ -41,15 +41,20 @@ theorem rowPointOf {a b c f : ℕ} {S : Shape} (O : OpeningShape S) (r : Row E a
   obtain ⟨block, position, packed, last⟩ := segments r h
   simp only [pointOf, pack, tail, pos, block, position, packed, last, Row.segment]
 
-structure FoldFields (s : Supply) (pub : Public) (proof : ByteArray) (messages : Array Message)
+structure FoldPayload (pub : Public) (proof : ByteArray) (messages : Array Message)
     {S : Shape} (O : OpeningShape S) (level : Fin 6) (commitment : S.Payload)
     (opening : O.Payload) : Prop where
-  key : Key.ofSetup (flatOf (foldSetup pub level)) S = Key.ofSetup s S
-  openKey : OpeningKey.ofSetup (flatOf (foldSetup pub level)) O = OpeningKey.ofSetup s O
   committed : payloadOf S.chain _ _ (((foldState pub proof messages level).fields.get?
     ⟨level.val - 1, "next_witness", none⟩).getD #[]) = commitment
   opened : payloadOf O.chain _ _ (((foldState pub proof messages level).fields.get?
     ⟨level, "opening_payload", none⟩).getD #[]) = opening
+
+structure FoldFields (s : Supply) (pub : Public) (proof : ByteArray) (messages : Array Message)
+    {S : Shape} (O : OpeningShape S) (level : Fin 6) (commitment : S.Payload)
+    (opening : O.Payload) : Prop extends
+    FoldPayload pub proof messages O level commitment opening where
+  key : Key.ofSetup (flatOf (foldSetup pub level)) S = Key.ofSetup s S
+  openKey : OpeningKey.ofSetup (flatOf (foldSetup pub level)) O = OpeningKey.ofSetup s O
 
 variable [Fintype E] [DecidableEq E]
 

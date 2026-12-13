@@ -1,3 +1,4 @@
+import W24SetupKeys
 import W24ReplayCountLevels
 
 set_option autoImplicit false
@@ -32,14 +33,14 @@ local notation "state" => foldState pub proof messages
 local notation "tailState" => tensorState pub proof messages
 
 structure ReplayPresentation : Prop where
-  first : OffloadFields s pub proof messages (d (p.wire 150))
-  second : FoldFields s pub proof messages packing.opening 2
+  first : OffloadPayload pub proof messages (d (p.wire 150))
+  second : FoldPayload pub proof messages packing.opening 2
     (d (p.wire 223)).commit₂ (d (p.wire 223)).opening₂
-  fields₃ : FoldFields s pub proof messages trace₃.opening 3
+  fields₃ : FoldPayload pub proof messages trace₃.opening 3
     (d (p.wire 310)).commit₃ (d (p.wire 310)).opening₃
-  fields₄ : FoldFields s pub proof messages trace₄.opening 4
+  fields₄ : FoldPayload pub proof messages trace₄.opening 4
     (d (p.wire 395)).commit₄ (d (p.wire 395)).opening₄
-  fields₅ : FoldFields s pub proof messages trace₅.opening 5
+  fields₅ : FoldPayload pub proof messages trace₅.opening 5
     (d (p.wire 473)).commit₅ (d (p.wire 473)).opening₅
   path₀ : MatchedPath (tier₀ s read d payload) p 75 149
     (fun b => batchChallenge root (state 0) 0 b.1 b.2) (rootMoves pub proof messages E)
@@ -77,13 +78,19 @@ theorem complete_of_terminal (lastRun : terminalChecks s read d p) : p.rest.leng
 
 theorem ReplayPresentation.toFieldPresentation {zMax rice : ℕ}
     (h : ReplayPresentation s read d payload p pub proof messages)
+    (bound : ReplayKeys s pub proof messages E)
+    (rows : selectedPayload pub.setupRows = (reg s).1)
     (layout : pub.layout = layout24 zMax rice)
     (scripted : script pub.layout pub.plan = .ok pub.ops)
     (cp : Checkpoints E pub proof messages full z)
     (complete : p.rest.length = 568) :
     FieldPresentation s read d payload p pub proof messages := by
   have n := drawCounts_of_checkpoints layout scripted cp
-  exact ⟨complete, h.first, h.second, h.fields₃, h.fields₄, h.fields₅,
+  exact ⟨complete, ⟨h.first, bound.first.1, bound.first.2, rows⟩,
+    ⟨h.second, bound.second.1, bound.second.2⟩,
+    ⟨h.fields₃, (bound.traces .third).1, (bound.traces .third).2⟩,
+    ⟨h.fields₄, (bound.traces .fourth).1, (bound.traces .fourth).2⟩,
+    ⟨h.fields₅, (bound.traces .fifth).1, (bound.traces .fifth).2⟩,
     ⟨h.path₀.slice, n.draws₀, h.path₀.result⟩,
     ⟨h.path₁.slice, n.draws₁, h.path₁.result⟩,
     ⟨h.path₂.slice, n.draws₂, h.path₂.result⟩,
@@ -93,6 +100,8 @@ theorem ReplayPresentation.toFieldPresentation {zMax rice : ℕ}
 
 theorem ReplayPresentation.of_accept {zMax rice : ℕ}
     (h : ReplayPresentation s read d payload p pub.sealed proof messages)
+    (output : Pages.replay pub.seed = some s)
+    (rows : selectedPayload pub.setupRows = (reg s).1)
     (layout : pub.layout = layout24 zMax rice)
     (accepted : verifyProof pub proof = .verdict .accept)
     (decoded : decode pub.ops proof = .ok (messages, 0))
@@ -102,7 +111,8 @@ theorem ReplayPresentation.of_accept {zMax rice : ℕ}
   have same : ms = messages := congrArg Prod.fst (Except.ok.inj (cp.decoded.symm.trans decoded))
   subst ms
   have scripted := verifyProof_scripted ((verifyProof_accept_iff pub proof).mp accepted).2
-  exact h.toFieldPresentation layout scripted cp (complete_of_terminal lastRun)
+  exact h.toFieldPresentation (replayKeys s pub proof messages E output) rows
+    layout scripted cp (complete_of_terminal lastRun)
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.complete_of_reply
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.complete_of_terminal

@@ -96,17 +96,21 @@ theorem prefixResult_eq {zMax rice : ℕ} (layout : pub.layout = layout24 zMax r
     simp only [Option.getD_some, plainRun_point, point]
   · cases found
 
-structure OffloadFields (s : Supply) (pub : Public) (proof : ByteArray) (messages : Array Message)
+structure OffloadPayload (pub : Public) (proof : ByteArray) (messages : Array Message)
     (data : Data E) : Prop where
-  key : (fun i => Key.ofSetup (flatOf (foldSetup pub 1)) (offload.shape i)) = keys₁ s
-  openKey : Batch.OpenKey.ofSetup (flatOf (foldSetup pub 1)) offload = Batch.OpenKey.ofSetup s offload
-  pinned : payloadOf (offload.shape 0).chain _ _ pub.setupRows = (reg s).1
   committed : payloadOf (offload.shape 1).chain _ _ (((foldState pub proof messages 1).fields.get?
     ⟨0, "next_witness", none⟩).getD #[]) = data.commit₁
   opened : payloadOf offload.chain _ _ (((foldState pub proof messages 1).fields.get?
     ⟨1, "opening_payload", none⟩).getD #[]) = data.opening₁
   weight : ∀ g, ((recordedIn (foldState pub proof messages 1)
     ⟨1, "row_coefficients", none⟩).getD g.val Ext.zero).into = data.weight g
+
+structure OffloadFields (s : Supply) (pub : Public) (proof : ByteArray) (messages : Array Message)
+    (data : Data E) : Prop extends
+    OffloadPayload pub proof messages data where
+  key : (fun i => Key.ofSetup (flatOf (foldSetup pub 1)) (offload.shape i)) = keys₁ s
+  openKey : Batch.OpenKey.ofSetup (flatOf (foldSetup pub 1)) offload = Batch.OpenKey.ofSetup s offload
+  pinned : payloadOf (offload.shape 0).chain _ _ pub.setupRows = (reg s).1
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.prefixResult_eq
 

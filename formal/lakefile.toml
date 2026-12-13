@@ -340,6 +340,7 @@ roots = [
   "W24ReportWork",
   "W24Round",
   "W24Rows",
+  "W24SealedTerminal",
   "W24Security",
   "W24SetupKeys",
   "W24SetupLaw",

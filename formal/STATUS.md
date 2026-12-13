@@ -29,12 +29,14 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess` as a hypothesis.
 - 3 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 - 6 take `ProtogaLattice.RoK.Batch.MatrixMSIS` as a hypothesis.
 
-Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess`, `W24 joint memory games` = `ProtogaLattice.Akita.Fresh24.History.Global.game`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
+Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess`, `W24 Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess`, `W24 joint memory games` = `ProtogaLattice.Akita.Fresh24.History.Global.game`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
 
 ## Open public claims
 
@@ -132,7 +134,7 @@ These theorems state their result directly. The target counts above exclude them
 | `CreateHistoryTen` | `createHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `36a3925e32578c58` | One to eight kind-17 proofs. |
 | `CreateLinkedTen` | `createLinkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `fcfae8c8b90baba4` | One kind-17 proof. |
 | `CreateSmallTen` | `createSmallTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `53d3c3e084c0fc1f` | One kind-17 proof. |
-| `MeasuredTen` | `measuredTen` | choice, Quot.sound, propext | W24 fixed MSIS | `38d0cd5553f84c3c` |  |
+| `MeasuredTen` | `measuredTen` | choice, Quot.sound, propext | W24 Poseidon2 collision, W24 Poseidon2 segment target, W24 fixed MSIS | `38d0cd5553f84c3c` |  |
 | `SubmittedTen` | `submittedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `e4e7d55e7e44dbe0` | DR-034 Small submitted create, Akita Theorem 10.45 and Lemma 10.47. |
 
 ## `tests.Compression.AkitaHistory`

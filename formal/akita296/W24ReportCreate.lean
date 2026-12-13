@@ -48,7 +48,7 @@ def boundCreate {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord]
     (slots : 24 ≤ Fintype.card Coord) injective injective₁ injective₂ injective₃ injective₄
     injective₅ pinned next inside injectiveL terminalDecoder linked
     (registered : Wire → Registered) initialCommit (fits : 75 ≤ total) bound
-    (presented : ∀ p, accept p → Early.Transcript.PresentedPrefix read registered value place p) =>
+    (prefixRun : ∀ p, accept p → Early.PublicRun read registered value place p) =>
   let row := createExtractor (read := read) (accept := accept) (β := β)
     (key := rootKey S) (openKey := Batch.OpenKey.ofSetup S root)
     (claim := claim) (block := block) (flat := flat) (scan := scan)
@@ -68,7 +68,7 @@ def boundCreate {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord]
     (values := values) (places := places) (commit₁ := commit₁) (commit₂ := commit₂)
     (commit₃ := commit₃) (commit₄ := commit₄) (commit₅ := commit₅) (stateOf := stateOf)
     slots injective injective₁ injective₂ injective₃ injective₄ injective₅ pinned next inside
-    injectiveL terminalDecoder linked registered initialCommit fits bound presented
+    injectiveL terminalDecoder linked registered initialCommit fits bound prefixRun
   BoundCreate.mk row rfl (by
     dsimp only [row, createExtractor]
     apply Meter.segment_local

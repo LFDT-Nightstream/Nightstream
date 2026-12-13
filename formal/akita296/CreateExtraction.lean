@@ -92,7 +92,7 @@ noncomputable def createExtractor {Wire Coord : Type} [Fintype Coord] [Decidable
     (slots : 24 ≤ Fintype.card Coord) injective injective₁ injective₂ injective₃ injective₄
     injective₅ pinned next inside injectiveL terminalDecoder linked
     (registered : Wire → Registered) initialCommit (fits : 75 ≤ total) bound
-    (presented : ∀ p, accept p → Early.Transcript.PresentedPrefix read registered value place p) =>
+    (prefixRun : ∀ p, accept p → Early.PublicRun read registered value place p) =>
   let after := tower_suffix («E» := E) (start := 75) (read := read) (accept := accept) (β := β)
     (key := key) (openKey := openKey) (claim := claim) (block := block) (flat := flat) (scan := scan)
     (β₁ := β₁) (key₁ := key₁) (openKey₁ := openKey₁) (claim₁ := claim₁) (block₁ := block₁)
@@ -106,7 +106,7 @@ noncomputable def createExtractor {Wire Coord : Type} [Fintype Coord] [Decidable
     slots injective injective₁ injective₂ injective₃ injective₄ injective₅ pinned next inside
     injectiveL terminalDecoder linked
   CertifiedCreate.mk _ (Early.suffix read registered openKey (initialCommit := initialCommit)
-    Sum.inl ((by decide : 22 ≤ 24).trans slots) fits bound (fun p accepted => (presented p accepted).publicRun)
+    Sum.inl ((by decide : 22 ≤ 24).trans slots) fits bound prefixRun
     (fun _ isSome => isSome) after)
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.CertifiedCreate.indexedMiss

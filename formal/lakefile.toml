@@ -224,6 +224,7 @@ roots = [
   "PrefixTranscript",
   "RootClaim",
   "RootReplay",
+  "W24Application",
   "W24Error",
   "W24ErrorFamily",
   "W24ErrorOrbit",

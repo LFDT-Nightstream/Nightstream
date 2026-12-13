@@ -26,7 +26,7 @@ def drive : List (Reply Slot × Wire) → Game Result → Option Result
     drive rest (settle read w (next (@sample (Coord → Slot) _ C finite nonempty (view reply))) 0)
   | _, _ => none
 
-private theorem drive_sound {moves : List (Reply Slot × Wire)} {g : Game Result} {x : Result}
+theorem drive_sound {moves : List (Reply Slot × Wire)} {g : Game Result} {x : Result}
     (ok : drive read moves g = some x) :
     (moves.map fun m => (view m.1, m.2)).foldl
       (fun game move => settle read move.2 (advance move.1 game) 0) g = .pure x := by
@@ -78,6 +78,7 @@ theorem verifyFold_sound {start stop : ℕ} {output : Result} (a : start = T.sta
     rw [challenge, List.drop_take]
     exact drive_sound T.read run
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.drive_sound
 #audit_axioms ProtogaLattice.Akita.Fresh24.W24Link.verifyFold_sound
 end
 end ProtogaLattice.Akita.Fresh24.W24Link

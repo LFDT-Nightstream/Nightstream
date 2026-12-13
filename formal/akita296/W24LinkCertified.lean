@@ -45,7 +45,7 @@ def certified (s : Supply) (read : Reader Wire) (d : Wire → Data E)
     (registered : Wire → Registered)
     (initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload)
     (bound : ∀ p, accept p → payload (p.wire 75) = initialCommit (p.wire 0))
-    (presented : ∀ p, accept p → Early.Transcript.PresentedPrefix read registered value point p) :=
+    (prefixRun : ∀ p, accept p → Early.PublicRun read registered value point p) :=
   let c₃ := claim₃ d
   let c₄ := claim₄ d
   let c₅ := claim₅ d
@@ -69,7 +69,7 @@ def certified (s : Supply) (read : Reader Wire) (d : Wire → Data E)
       (by rw [Fintype.card_fin]; decide) index₀.injective index₁.injective index₂.injective
       index₃.injective index₄.injective index₅.injective (pinned s) rfl
       (by change 567 < 568; decide) indexL.injective rfl
-      links registered initialCommit (by decide) bound presented)
+      links registered initialCommit (by decide) bound prefixRun)
     (by
       dsimp only [Tier.levelError, Tier.chance, offBatch, Tier.pinned, liftBatch, Tier.tensored,
         liftFold, committedTraceSq, committedTrace, towerError, Terminal.termError]

@@ -326,6 +326,7 @@ roots = [
   "W24HistoryReads",
   "W24HistoryRecording",
   "W24HistoryRows",
+  "W24HistoryUnion",
   "W24Invocation",
   "W24Joint",
   "W24LaneHash",

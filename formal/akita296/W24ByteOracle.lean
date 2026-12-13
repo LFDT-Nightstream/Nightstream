@@ -24,34 +24,33 @@ def empty : Cache D := fun _ => none
 def store (c : Cache D) (x : ByteArray) (d : D) : Cache D :=
   fun y => if y = x then some d else c y
 
-def overlay (c : Cache D) (h : M → D) (m : M) : D :=
-  (c (e.pack m)).getD (h m)
-
 def encode : Run K R M D A → Run K R ByteArray D A
   | .done a => .done a
   | .challenge k next => .challenge k fun r => encode (next r)
   | .digest m next => .digest (e.pack m) fun d => encode (next d)
 
-def supply : Run K R ByteArray D A → Cache D → (ℕ → D) → Run K R M D A
-  | .done a, _, _ => .done a
-  | .challenge k next, c, t => .challenge k fun r => supply (next r) c t
-  | .digest x next, c, t =>
-    match e.read x with
-    | some m => .digest m fun d => supply (next d) (store c x d) t
-    | none =>
-      let d := (c x).getD (t 0)
-      supply (next d) (store c x d) (fun i => t (i + 1))
+def combined (outside : ByteArray → D) (hash : M → D) (x : ByteArray) : D :=
+  match e.read x with
+  | some m => hash m
+  | none => outside x
 
-def covered : Run K R ByteArray D A → ℕ → Prop
-  | .done _, _ => True
-  | .challenge _ next, n => ∀ r, covered (next r) n
-  | .digest x next, n =>
+def supply (outside : ByteArray → D) : Run K R ByteArray D A → Run K R M D A
+  | .done a => .done a
+  | .challenge k next => .challenge k fun r => supply outside (next r)
+  | .digest x next =>
     match e.read x with
-    | some _ => ∀ d, covered (next d) n
-    | none => 0 < n ∧ ∀ d, covered (next d) (n - 1)
+    | some m => .digest m fun d => supply outside (next d)
+    | none => supply outside (next (outside x))
 
-def tape [Nonempty D] {n : ℕ} (t : Fin n → D) (i : ℕ) : D :=
-  if h : i < n then t ⟨i, h⟩ else Classical.arbitrary D
+def reachable [Fintype R] [Fintype D] : Run K R ByteArray D A → Finset ByteArray
+  | .done _ => ∅
+  | .challenge _ next => Finset.univ.biUnion fun r => reachable (next r)
+  | .digest x next =>
+    let rest := Finset.univ.biUnion fun d => reachable (next d)
+    if e.read x = none then insert x rest else rest
+
+def frozen [Nonempty D] {xs : Finset ByteArray} (t : ↥xs → D) (x : ByteArray) : D :=
+  if h : x ∈ xs then t ⟨x, h⟩ else Classical.arbitrary D
 
 variable [Fintype D] (fs : K → R) (score : A → ℝ)
 

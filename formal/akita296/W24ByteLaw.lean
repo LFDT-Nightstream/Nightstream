@@ -4,96 +4,95 @@ set_option autoImplicit false
 
 namespace NightstreamFPrime.Spec.Compression.Akita.Digest.ByteOracle
 
-open NightstreamFPrime.Spec.Checkpoint (expect_cons)
 open NightstreamFPrime.Spec.RandomOracle (expect_update)
 open scoped BigOperators
 
 noncomputable section
 
-variable {M K R D A : Type} (e : Encoding M)
+variable {M K R D A : Type} (e : Encoding M) {xs : Finset ByteArray} [Nonempty D]
 
-private theorem outside {x : ByteArray} (miss : e.read x = none)
-    (c : Cache D) (d : D) (h : M → D) :
-    overlay e (store c x d) h = overlay e c h := by
-  funext m
-  have ne : e.pack m ≠ x := by
-    rintro rfl
-    rw [e.left] at miss
-    contradiction
-  simp only [overlay, store, ite_eq_right ne]
+def answers (c : Cache D) (t : ↥xs → D) (h : M → D) (x : ByteArray) : D :=
+  (c x).getD (combined e (frozen t) h x)
 
-private theorem inside [DecidableEq M] {x : ByteArray} {m : M} (seen : e.read x = some m)
-    (c : Cache D) (d : D) (h : M → D) :
-    overlay e c (Function.update h m d) =
-      overlay e (store c x ((c x).getD d)) h := by
-  funext j
-  by_cases eq : j = m
-  · subst j
-    simp [overlay, store, e.sound x m seen]
-  · have ne : e.pack j ≠ x := by
-      rintro rfl
-      rw [e.left] at seen
-      exact eq (Option.some.inj seen)
-    simp only [overlay, store, ite_eq_right ne, Function.update_of_ne eq]
+private theorem update_outside (c : Cache D) (t : ↥xs → D) (h : M → D) (d : D)
+    (x : ↥xs) (miss : e.read x.val = none) :
+    answers e c (Function.update t x d) h =
+      answers e (store c x.val ((c x.val).getD d)) t h := by
+  funext y
+  by_cases he : y = x.val
+  · subst y
+    simp [answers, combined, miss, store, frozen, x.property]
+  · simp only [answers, store, ite_eq_right he, combined, frozen]
+    split
+    · rfl
+    · split
+      · rw [Function.update_of_ne (fun eq => he (congrArg Subtype.val eq))]
+      · rfl
 
-section
-variable [Nonempty D]
+private theorem update_inside [DecidableEq M] (c : Cache D) (t : ↥xs → D) (h : M → D) (d : D)
+    {x : ByteArray} {m : M} (seen : e.read x = some m) :
+    answers e c t (Function.update h m d) =
+      answers e (store c x ((c x).getD d)) t h := by
+  funext y
+  by_cases he : y = x
+  · subst y
+    simp [answers, combined, seen, store]
+  · simp only [answers, store, ite_eq_right he, combined]
+    split
+    · rename_i j hj
+      have ne : j ≠ m := by
+        rintro rfl
+        exact he ((e.sound _ _ hj).symm.trans (e.sound _ _ seen))
+      rw [Function.update_of_ne ne]
+    · rfl
 
-private theorem tape_head {n : ℕ} (d : D) (t : Fin n → D) :
-    tape (Fin.cons d t) 0 = d := by
-  simp [tape]
+variable [Fintype D] [Fintype M] [DecidableEq M]
 
-private theorem tape_tail {n : ℕ} (d : D) (t : Fin n → D) :
-    (fun i => tape (Fin.cons d t) (i + 1)) = tape t := by
-  funext i
-  by_cases lt : i < n
-  · simp only [tape, dite_eq_left (Nat.succ_lt_succ lt), dite_eq_left lt]
+private theorem refresh (x : ByteArray) (hx : e.read x = none → x ∈ xs)
+    (c : Cache D) (score : (ByteArray → D) → ℝ) :
+    (𝔼 t : ↥xs → D, 𝔼 h : M → D, score (answers e c t h)) =
+      𝔼 d : D, 𝔼 t : ↥xs → D, 𝔼 h : M → D, score (answers e (store c x ((c x).getD d)) t h) := by
+  cases seen : e.read x with
+  | some m =>
+    rw [Finset.expect_comm (s := Finset.univ (α := D))]
+    refine Finset.expect_congr rfl fun t _ => ?_
+    rw [expect_update m, Finset.expect_comm (s := Finset.univ (α := M → D))]
+    simp_rw [update_inside e _ _ _ _ seen]
+  | none =>
+    let i : ↥xs := ⟨x, hx seen⟩
+    rw [expect_update i, Finset.expect_comm (s := Finset.univ (α := ↥xs → D))]
+    simp_rw [update_outside e _ _ _ _ i seen]
     rfl
-  · simp [tape, lt]
 
-variable [Fintype D]
-
-private theorem mean_digest (fs : K → R) (score : A → ℝ) (x : ByteArray)
-    (next : D → Run K R ByteArray D A) (c : Cache D) :
-    mean fs score (.digest x next) c =
-      𝔼 d : D, mean fs score (next ((c x).getD d)) (store c x ((c x).getD d)) := by
-  cases hd : c x <;> simp [mean, hd, Finset.expect_const]
-
-end
-
-theorem simulation [Fintype M] [DecidableEq M] [Fintype D] [Nonempty D]
-    (p : Run K R ByteArray D A) (fs : K → R)
-    (score : A → ℝ) (c : Cache D) {n : ℕ} (h : covered e p n) :
-    mean fs score p c = 𝔼 t : Fin n → D, 𝔼 hash : M → D,
-      score ((supply e p c (tape t)).eval fs (overlay e c hash)) := by
-  induction p generalizing c n with
-  | done => simp [mean, supply, Run.eval, Finset.expect_const]
+theorem simulation [Fintype R] (p : Run K R ByteArray D A) (fs : K → R)
+    (score : A → ℝ) (c : Cache D) (h : reachable e p ⊆ xs) :
+    mean fs score p c = 𝔼 t : ↥xs → D, 𝔼 hash : M → D,
+      score (p.eval fs (answers e c t hash)) := by
+  induction p generalizing c with
+  | done => simp [mean, Run.eval, Finset.expect_const]
   | challenge k next ih =>
-    simp only [mean, supply, Run.eval]
-    exact ih (fs k) c (h (fs k))
+    exact ih (fs k) c (fun _ hit => h (by
+      rw [reachable]
+      exact Finset.mem_biUnion.mpr ⟨_, Finset.mem_univ _, hit⟩))
   | digest x next ih =>
-    rw [mean_digest]
-    cases seen : e.read x with
-    | some m =>
-      simp only [covered, seen] at h
-      simp only [supply, seen, Run.eval]
-      simp_rw [fun d => ih d (store c x d) (h d)]
-      rw [Finset.expect_comm (s := Finset.univ (α := D))]
-      refine Finset.expect_congr rfl fun t _ => ?_
-      rw [expect_update m, Finset.expect_comm (s := Finset.univ (α := M → D))]
-      refine Finset.expect_congr rfl fun d _ => Finset.expect_congr rfl fun hash _ => ?_
-      have value : overlay e c (Function.update hash m d) m = (c x).getD d := by
-        simp only [overlay, e.sound x m seen, Function.update_self]
-      rw [value, inside e seen]
-    | none =>
-      simp only [covered, seen] at h
-      cases n with
-      | zero => exact (Nat.lt_irrefl _ h.1).elim
-      | succ n =>
-        rw [expect_cons]
-        refine Finset.expect_congr rfl fun d _ => ?_
-        rw [ih (n := n) _ _ (h.2 ((c x).getD d))]
-        simp only [supply, seen, tape_head, tape_tail, outside e seen]
+    rw [reachable] at h
+    have hx : e.read x = none → x ∈ xs := fun miss => h (by simp [miss])
+    have tail (d : D) : reachable e (next d) ⊆ xs := by
+      intro y hy
+      apply h
+      have hit : y ∈ Finset.univ.biUnion (fun d => reachable e (next d)) :=
+        Finset.mem_biUnion.mpr ⟨d, Finset.mem_univ _, hy⟩
+      split <;> simp [hit]
+    have step : mean fs score (.digest x next) c =
+        𝔼 d : D, mean fs score (next ((c x).getD d)) (store c x ((c x).getD d)) := by
+      cases hd : c x <;> simp [mean, hd, Finset.expect_const]
+    rw [step, refresh e x hx c (fun hash => score ((Run.digest x next).eval fs hash))]
+    refine Finset.expect_congr rfl fun d _ => ?_
+    rw [ih _ _ (tail _)]
+    refine Finset.expect_congr rfl fun t _ => Finset.expect_congr rfl fun hash _ => ?_
+    have hit : answers e (store c x ((c x).getD d)) t hash x = (c x).getD d := by
+      simp [answers, store]
+    rw [Run.eval, hit]
 
 end
 end NightstreamFPrime.Spec.Compression.Akita.Digest.ByteOracle

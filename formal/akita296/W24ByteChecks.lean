@@ -55,6 +55,15 @@ theorem empty_bytes :
       𝔼 a : DigestValue, 𝔼 b : DigestValue, score (a, b, a, b) :=
   malformed _ choose fs score (encoding_read_bad_length _ (by decide) (by decide))
 
+def extraQuery : Run Unit Bool ByteArray DigestValue DigestValue :=
+  .challenge () fun b =>
+    if b then .digest ⟨#[1]⟩ fun _ => .digest ByteArray.empty .done
+    else .digest ByteArray.empty .done
+
+theorem rewind (outside : ByteArray → DigestValue) (hash : Input → DigestValue) (b : Bool) :
+    (supply encoding outside extraQuery).eval (fun _ => b) hash = outside ByteArray.empty := by
+  cases b <;> rfl
+
 theorem repeated (m : Input) :
     mean fs score (experiment (encodeInput m) (fun _ => m)) empty =
       𝔼 d : DigestValue, score (d, d, d, d) := by
@@ -67,3 +76,4 @@ end ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.ByteChecks
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.ByteChecks.malformed
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.ByteChecks.empty_bytes
 #audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.ByteChecks.repeated
+#audit_axioms ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Short.ByteChecks.rewind

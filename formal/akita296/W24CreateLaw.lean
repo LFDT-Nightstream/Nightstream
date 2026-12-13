@@ -8,7 +8,7 @@ set_option maxHeartbeats 680000
 namespace ProtogaLattice.Akita.Fresh24.Transaction
 
 open NightstreamFPrime.Spec.Compression.Akita.Digest.Run (eval_congr)
-open Factored.Small.Ideal.Short (encoding DigestValue)
+open Factored.Small.Ideal.Short (encoding)
 open Starstream.Work.Bytes (compile probability_eq)
 open W24 (SetupVector)
 open scoped BigOperators
@@ -17,8 +17,6 @@ attribute [local instance] Exec.Circuit.fact_nonSquare_v1
 attribute [local irreducible] Factored.Small.compact NightstreamFPrime.Spec.Compression.Akita.Replay.Bytes.array
 
 noncomputable section
-
-abbrev Tapes (Seed : Type) := Starstream.Work.Bytes.Coins Seed DigestValue
 
 variable {Id Seed : Type} {n : ℕ} [Finite Id] [Fintype Seed] (tx : Id → Create)
 
@@ -29,7 +27,7 @@ open Factored.Small.Ideal.Short
 
 theorem sampled (cfg : Protocol Id) (a : ByteProducer Id Seed) (s : SetupVector) :
     falseAcceptance tx cfg a s =
-      𝔼 x : Sample Id (Tapes Seed),
+      𝔼 x : Sample Id (Starstream.Work.Bytes.Coins encoding a),
         if BadCreate tx cfg (trial cfg (compile encoding a) s x.1.1 (feed x.1.2 x.2.1))
         then (1 : ℝ) else 0 := by
   refine (probability_eq encoding a (verify cfg) (BadCreate tx cfg) s).trans ?_
@@ -49,7 +47,7 @@ open Factored.Small.Ideal.Paired (feed)
 
 theorem sampled (cfg : Protocol Id) (a : ByteProducer Id Seed) (s : SetupVector) :
     falseAcceptance tx cfg a s =
-      𝔼 x : Sample Id (Tapes Seed),
+      𝔼 x : Sample Id (Starstream.Work.Bytes.Coins encoding a),
         if BadCreate tx cfg (trial cfg (compile encoding a) s x.1.1 (feed x.1.2 x.2.1))
         then (1 : ℝ) else 0 := by
   refine (probability_eq encoding a (verify cfg) (BadCreate tx cfg) s).trans ?_
@@ -69,7 +67,7 @@ open Pieces.V2.Linked.Verifier (lift recorded_law)
 
 theorem sampled (cfg : Policy Id n) (a : ByteProducer Id Seed n) (s : SetupVector) :
     falseAcceptance tx cfg a s =
-      𝔼 x : Sample Id (Tapes Seed) n,
+      𝔼 x : Sample Id (Starstream.Work.Bytes.Coins encoding a) n,
         if BadCreate tx cfg (result cfg (compile encoding a) s x) then (1 : ℝ) else 0 := by
   refine (probability_eq encoding a (verifyBundle cfg) (BadCreate tx cfg) s).trans ?_
   let b := compile encoding a

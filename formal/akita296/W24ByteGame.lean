@@ -13,10 +13,24 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-abbrev Coins (Seed D : Type) := Seed × (Fin 1023 → D)
-
 variable {M K R D A B Seed : Type} (e : Encoding M)
   (a : Producer Seed K R ByteArray D A) (verify : A → Run K R M D B)
+
+section
+variable [Fintype R] [Fintype D] [Fintype Seed]
+
+def support : Finset ByteArray :=
+  Finset.univ.biUnion fun s => Finset.univ.biUnion fun seed =>
+    Digest.ByteOracle.reachable e (a.run s seed)
+
+abbrev Coins := Seed × (↥(support e a) → D)
+
+theorem covers (s : SetupVector) (seed : Seed) :
+    Digest.ByteOracle.reachable e (a.run s seed) ⊆ support e a := by
+  intro x hx
+  simp only [support, Finset.mem_biUnion, Finset.mem_univ, true_and]
+  exact ⟨s, seed, hx⟩
+end
 
 def play (s : SetupVector) (seed : Seed) : Run K R ByteArray D B :=
   (a.run s seed).follow fun x => encode e (verify x)
@@ -51,6 +65,7 @@ def probability (bad : B → Prop) (s : SetupVector) : ℝ :=
 end
 end ProtogaLattice.Akita.Fresh24.Starstream.Work.Bytes
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.Work.Bytes.covers
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.Work.Bytes.returned
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.Work.Bytes.queries
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.Work.Bytes.total

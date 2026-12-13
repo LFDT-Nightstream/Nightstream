@@ -972,14 +972,18 @@ The scripts in `paper/checks/` compute what Lean does not:
   They remain unproved for deployed v1. Work below 1,024 implies
   success below one half under those conditions. The [output control](formal/tests/Compression/CheckpointRegression.lean)
   `tenAcceptance` proves the same threshold for *all* acceptance in a
-  nonempty batch from file size alone. The separate
-  `kind15_recorded_submission` test prices resubmission of 118,123
-  bytes at 2,835,242 units plus supplied preprocessing. Replaying
-  the opening requires the actual lane digests. For the concrete v1
-  layout, `kind15_registered_setup` proves the setup premises for
-  up to 64 runs. After replay and `RegisteredReplay.keyChecks`,
-  `kind15_registered_equations` leaves the named checks and the final
-  main equality on the same file. For at most 32 runs
+  nonempty batch from file size alone. For the concrete v1 layout,
+  `kind15_registered_setup` proves the setup premises for up to 64 runs.
+  With the pinned seed, invalid flag clear, terminal plan and offset zero,
+  `kind15_registered_verify` equates acceptance of byte-aligned output
+  to the [executable verifier](formal/ProtogaLattice/Implementation/Compression/Akita/Registered/Main.lean)
+  returning a file with the same runs, given the circuit-derived inputs.
+  The [vector check](formal/scripts/kind15_vector.lean) runs it on the 64-step proof.
+  Given acceptance of 118,123 bytes, `kind15_recorded_acceptance`
+  gives a deterministic resubmission with acceptance probability one
+  at 2,835,242 units plus supplied preprocessing. The byte comparison
+  is a native test. Proof generation and preprocessing remain unpriced.
+  For at most 32 runs
   and Q ≤ 2¹⁰⁰, `kind15_registered_ten` gives joint failure below
   2⁻¹⁰ at any admitted profile assuming lane fit, extraction with
   error at most 2⁻²², closure, checkpoint coupling, stage admission

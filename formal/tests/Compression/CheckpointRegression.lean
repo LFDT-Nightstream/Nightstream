@@ -1,4 +1,5 @@
-import ProtogaLattice.Implementation.Export.Circuits.LanePackageVectors
+import ProtogaLattice.Implementation.Export.Circuits.RegisteredLane
+import ProtogaLattice.Proofs.Compression.Akita.Registered.Equations
 import ProtogaLattice.Proofs.Compression.Files.Budget
 import ProtogaLattice.Proofs.Cost.TabulatedOutput
 import ProtogaLattice.Claims.Compression.History
@@ -250,6 +251,25 @@ theorem replayParameters {e : ℕ} (h8 : 4+4 < 2^e) (B : Block Params.v1Modulus 
     exact congrArg LaneIVC.pp (xc_eq h8 B spans seed)
   exact ⟨same,by rw [same]; rfl⟩
 
+theorem registeredLane_eq {e k : ℕ} (h8 : 4 + 4 < 2^e) (B : Fin k → Block Params.v1Modulus 4)
+    (spans : Fin k → List Span) (c : Fin k) :
+    registeredLane h8 (B c) (spans c) = RegisteredLayout.inputs h8 B spans c := by
+  have ext {x y : RegisteredReplay.LaneData e}
+      (cs : x.cs = y.cs) (fields : x.spans = y.spans) (pp : x.pp = y.pp) : x = y := by
+    cases x
+    cases y
+    simp_all
+  refine ext ?_ rfl ?_
+  · change (xc h8 (B c) (spans c) ScheduledFile.pinnedSeed _).dk.cs = _
+    exact congrArg (fun x => x.dk.cs) (xc_eq h8 (B c) (spans c) ScheduledFile.pinnedSeed)
+  · let X := xc h8 (B c) (spans c) ScheduledFile.pinnedSeed
+      (assemble (rows (lfOps h8 (B c) (spans c))) (laneZiColumn (laneShape h8 (B c) (spans c)))
+        (lfEnd h8 (B c) (spans c)) (B c))
+    change (fun j : Fin 4 => (Duplex.elemsOfBytes (q:=Params.v1Modulus)
+      (Export.Package.ppDigestS X.sponge X.params X.dk.seed 17 (2^19) X.dk.cs X.layWords)).getD j.val 0) = _
+    rw [ppDigestS_pp]
+    exact congrArg LaneIVC.ppElems (xc_eq h8 (B c) (spans c) ScheduledFile.pinnedSeed)
+
 open RegisteredLayout CompressedSchedule
 
 theorem recordedPlacement :
@@ -298,6 +318,7 @@ end ProtogaLattice.Tests.CheckpointRegression
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.recordedBudget
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.wrongMainClaim
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.replayParameters
+#audit_axioms ProtogaLattice.Tests.CheckpointRegression.registeredLane_eq
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.recordedPlacement
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.mixedPlacement
 #audit_axioms ProtogaLattice.Tests.CheckpointRegression.tooManyTables

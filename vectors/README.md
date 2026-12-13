@@ -1494,7 +1494,17 @@ and truncated segment.
 
 Regenerate `terminal_v1.json` and `kind15_native_v1.json` with `python3 vectors/akita_terminal_emit.py` from the repository root. Add `--check` to compare both captures with the committed files. From `formal/`, run `lake exe pgl-akita-terminal-vector` to compare the parsed T fields and ring-switch exit with the native trace, derive the raw relation and trace target from the preceding fold, then replay the physical L2 range check, last cubic and terminal suffix. The linked verifier starts at the supplied fourth-level signed fold and cubic result and rejects a change to that predecessor witness. The check compares the structured matrix, setup matrix, trace and physical contributions separately against native Akita. It derives the matrix from the fixed setup pages for the full replay and rejects changing its value by one. It compares the predecessor point, opening, cursor, and remaining bytes, then checks both digests, the norm and the proof’s end.
 
-From `formal/`, run `lake exe pgl-kind15-vector` to replay the recorded opening from its root through terminal verification on row (27,28). The checker uses `RegisteredReplay.read` on the original bytes and rejects the last-byte edit. It compares the seed and parameter digest with the lane package and checks the starting sum computed from the public claims. It runs `RegisteredReplay.keyChecks` and tests the effect of changing the decoded key evaluation, forcing a lookup hit and forcing a zero row factor. The Lean theorem `kind15_registered_equations` states the remaining conditions for full verifier acceptance with the concrete v1 setup. The checker reads every expected native value from `kind15_native_v1.json`. It adds the native relation, packing and compression weights, and the native relation and opening claims, where Akita uses those sums without naming them. The checker derives the third and fourth cubic outputs from the fixed setup and challenges. It replaces the final witness bytes of each middle cubic in turn and checks that the corresponding fold rejects them.
+From `formal/`, run `lake exe pgl-kind15-vector` to check the 64-step proof on row (27,28).
+The checker assembles the reference circuit and recomputes its parameter digest. It runs
+`RegisteredReplay.verify` on the original bytes, including all three sum-checks, the
+root-to-terminal opening, the running and fresh claims and the final key and matrix equations.
+`kind15_registered_verify` relates this executable check at the formal inputs to the
+registered bit verifier with the pinned seed, invalid flag clear, terminal plan and offset zero. The test theorem
+`registeredLane_eq` identifies the assembled data with those inputs. The checker rejects
+a last-byte edit and separately checks changes to the decoded key evaluation, lookup
+challenge, row factor, running and fresh evaluations and matrix contribution.
+
+The checker reads every expected native value from `kind15_native_v1.json`. It adds the native relation, packing and compression weights, and the native relation and opening claims, where Akita uses those sums without naming them. The checker derives the third and fourth cubic outputs from the fixed setup and challenges. It replaces the final witness bytes of each middle cubic in turn and checks that the corresponding fold rejects them.
 
 The offsets in `compressed_v1.json` give these sizes for the 64-step proof.
 

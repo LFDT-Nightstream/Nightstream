@@ -712,6 +712,16 @@ Claims.CompressedHistory.kind15_batch_ten	closed.next	_
 Claims.CompressedHistory.kind15_batch_ten	couple	Exists
 Claims.CompressedHistory.kind15_batch_ten	within	Protocols.IVC.TabulatedControl.Admits
 Claims.CompressedHistory.kind15_batch_threshold	small	LT.lt
+Claims.CompressedHistory.kind15_recorded_acceptance	h8	LT.lt
+Claims.CompressedHistory.kind15_recorded_acceptance	key.commitment.snd.property	Eq
+Claims.CompressedHistory.kind15_recorded_acceptance	key.setupPrefixes.snd.property	Eq
+Claims.CompressedHistory.kind15_recorded_acceptance	size	Eq
+Claims.CompressedHistory.kind15_recorded_acceptance	f.arg.witnessCommitment.val.snd.property	Eq
+Claims.CompressedHistory.kind15_recorded_acceptance	f.arg.witnessCommitment.property	Eq
+Claims.CompressedHistory.kind15_recorded_acceptance	f.arg.inverseCommitment.val.snd.property	Eq
+Claims.CompressedHistory.kind15_recorded_acceptance	f.arg.inverseCommitment.property	Eq
+Claims.CompressedHistory.kind15_recorded_acceptance	f.arg.opening.snd.property	Eq
+Claims.CompressedHistory.kind15_recorded_acceptance	accepted	Eq
 Claims.CompressedHistory.kind15_recorded_submission	h8	LT.lt
 Claims.CompressedHistory.kind15_recorded_submission	S.key	Eq
 Claims.CompressedHistory.kind15_recorded_submission	S.idx	Eq
@@ -749,6 +759,9 @@ Claims.CompressedHistory.kind15_registered_ten	closed.nifs	_
 Claims.CompressedHistory.kind15_registered_ten	closed.next	_
 Claims.CompressedHistory.kind15_registered_ten	couple	Exists
 Claims.CompressedHistory.kind15_registered_ten	within	Protocols.IVC.TabulatedControl.Admits
+Claims.CompressedHistory.kind15_registered_verify	h8	LT.lt
+Claims.CompressedHistory.kind15_registered_verify	key.commitment.snd.property	Eq
+Claims.CompressedHistory.kind15_registered_verify	key.setupPrefixes.snd.property	Eq
 Claims.Cost.bounded_dimension_conversion	-	-
 Claims.Cost.bounded_key_of_cell_writers	write	Exec.IVC.LaneCost.BytePolynomial.Computes
 Claims.Cost.bounded_key_preparation	-	-

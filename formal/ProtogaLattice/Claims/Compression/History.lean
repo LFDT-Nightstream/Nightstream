@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Compression.Akita.Registered.Layout
+import ProtogaLattice.Proofs.Compression.Akita.Registered.Equations
 import ProtogaLattice.Claims.Security.Open.Security
 
 /-! # Compressed reference-verifier histories under admitted opening transfer -/
@@ -187,6 +187,27 @@ theorem kind15_registered_equations (bs : CompressedArgument.Bytes)
         RegisteredLayout.Equations h8 B spans st f ∧
         f.runs st h8 ScheduledFile.pinnedSeed B spans = runs :=
   RegisteredLayout.verified_iff h8 B spans st key budget bs runs
+
+theorem kind15_registered_verify (bs : CompressedArgument.Bytes)
+    (runs : Runs (v1Runs h8 ScheduledFile.pinnedSeed B spans)) :
+    verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans (RegisteredLayout.setup h8 B spans) rfl rfl key false
+      (AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity-1)) 0 budget (seedBits bs) = some runs ↔
+      ∃ f, RegisteredReplay.verify st (RegisteredLayout.inputs h8 B spans) key budget bs = some f ∧
+        f.runs st h8 ScheduledFile.pinnedSeed B spans = runs :=
+  RegisteredLayout.verify_iff h8 B spans st key budget bs runs
+
+theorem kind15_recorded_acceptance (bs : CompressedArgument.Bytes) (size : bs.length = 118123)
+    (preprocessing : ℕ) (f : CompressedVerifiedFile.File st)
+    (accepted : RegisteredReplay.verify st (RegisteredLayout.inputs h8 B spans) key budget bs = some f) :
+    let producer : Run (fun _ => 0) := fun _ _ => seedBits bs
+    let price := ConstantOutput.tabulated 944984
+    TabulatedControl.Admits price (fun _ => 0) producer ∧
+    BatchHistory.work price preprocessing = preprocessing + 2835242 ∧
+    chance (fun r => AkitaRegisteredJoin.verifyRegisteredBits st h8 ScheduledFile.pinnedSeed B spans
+      (RegisteredLayout.setup h8 B spans) rfl rfl key false
+      (AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity-1)) 0 budget
+      (producer (seedBits ScheduledFile.pinnedSeed) r) = some (f.runs st h8 ScheduledFile.pinnedSeed B spans)) = 1 :=
+  RegisteredLayout.recorded_acceptance h8 B spans st key budget bs size preprocessing f accepted
 
 theorem kind15_registered_ten (runs : k ≤ 32) (queries : Q ≤ 2^100)
     (hB : ∀ c, V1LaneFits h8 (B c) (spans c))

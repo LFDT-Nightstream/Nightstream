@@ -883,9 +883,16 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Implementation/Compression/Akita/Registered/`
 
+* [Columns.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/Columns.lean): Sparse constant and public column contributions to the registered kind-15 claims
 * [Cubic.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/Cubic.lean): Complete kind-15 opening replay for the six registered key30 schedules
 * [KeyCheck.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/KeyCheck.lean): Registered lookup and row denominators and the terminal key equality
+* [Main.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/Main.lean): Registered main sum-check equality from sparse matrices and the decoded file
+* [Named.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/Named.lean): Registered kind-15 named checks for the running and fresh claims
 * [Replay.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/Replay.lean): Executable checks of a registered kind-15 file and its joint opening
+* [RowWeights.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/RowWeights.lean): Tabulating the registered 25-variable row weights
+* [Running.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/Running.lean): Running claims against the registered accumulator
+* [Slots.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/Slots.lean): Registered span columns and the exact digit sums of the lane matrix
+* [Sparse.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/Sparse.lean): Evaluating the registered matrix weights by sparse cells
 * [Weights.lean](ProtogaLattice/Implementation/Compression/Akita/Registered/Weights.lean): Registered compression and packing weights at Akita's root endpoint
 
 `ProtogaLattice/Implementation/Compression/Akita/Relation/`
@@ -1056,6 +1063,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [MemoryPackageVectors.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryPackageVectors.lean): `vectors/memory_package/`: the memory block of a geometry, and the first plan's golden segment
 * [MemoryPackageVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryPackageVectorsMain.lean): `lake exe pgl-memory-package`
 * [PackageCommon.lean](ProtogaLattice/Implementation/Export/Circuits/PackageCommon.lean): The package exporter's generic parts: the golden seed and start, words, `pp` folded and the rendering
+* [RegisteredLane.lean](ProtogaLattice/Implementation/Export/Circuits/RegisteredLane.lean): Registered kind-15 verifier inputs from the noncompact v1 lane assembly
 
 `ProtogaLattice/Implementation/Export/Parameters/`
 
@@ -1817,8 +1825,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Compression/Akita/Registered/`
 
+* [Equations.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Equations.lean): Executable rejection and acceptance on the registered verifier's own file
 * [Join.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Join.lean): Join of six-row Akita registered verification, terminal break witnesses, and checkpoint transfer
 * [Layout.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Layout.lean): Shape and component error for the registered kind-15 layout
+* [Matrix.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Matrix.lean): Exact matrix contribution of each registered claim
+* [Named.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Named.lean): The executable kind-15 named checks on the registered verifier's own statement
 * [Radius.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Radius.lean): Comparison under the registered Akita terminal collision radius
 * [Replay.lean](ProtogaLattice/Proofs/Compression/Akita/Registered/Replay.lean): From executable opening replay to acceptance of the original registered bytes
 

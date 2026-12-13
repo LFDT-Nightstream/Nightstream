@@ -1861,24 +1861,38 @@ test with the verifier's lookup exclusions, nonzero row factors and
 terminal key equality. None of these lemmas proves that Rust and Lean
 compute the same layout for all inputs.
 
-[The vector checker](../../scripts/kind15_vector.lean) exercises this
-reader on the recorded 64-step proof and rejects the last-byte edit.
-It checks the key equation and separately tests an altered key value,
-a lookup hit and a zero row factor on the decoded file. It compares the starting sum with a separate calculation, the seed
-and parameter digest with the lane fixture, and the seven-level
-opening with the native trace. The test theorem `replayParameters`
-identifies the v1 emitter's digest and four decoded words with the
-formal lane for any block, spans and seed at that layout. Comparing
-the recorded bytes with the emitter is an executable check. Proving
-that comparison for the fixture in Lean, discharging the remaining
-checks and constructing the checkpoint are open.
+With this setup, the pinned seed, the invalid flag clear, the terminal
+plan and offset zero,
+`kind15_registered_verify` proves that the bit verifier returns the
+specified runs on `seedBits bs` exactly when
+[verify](../Implementation/Compression/Akita/Registered/Main.lean) returns
+a file on those bytes whose runs are the specified ones. The input is
+`RegisteredLayout.inputs`, derived from each v1 lane. The
+[named checks](../Proofs/Compression/Akita/Registered/Named.lean)
+use the public state and its recomputed digest for each fresh claim.
+The [matrix proof](../Proofs/Compression/Akita/Registered/Matrix.lean)
+expands the factored rows into sparse column contributions. The
+[final equality](../Proofs/Compression/Akita/Registered/Equations.lean)
+uses the same points, challenges and file as the key and named checks.
+
+[The vector checker](../../scripts/kind15_vector.lean) runs this verifier
+on the recorded 64-step proof. The test theorem `registeredLane_eq`
+identifies the assembled lane data, including its four parameter words,
+with `RegisteredLayout.inputs`. The checker also compares the public
+starting sum, pinned seed, parameter digest and seven-level opening with
+independent calculations or the fixtures. It flips the last opening
+byte and separately alters the decoded key evaluation, lookup challenge,
+row factor, running and fresh evaluations and matrix contribution.
+The recorded byte comparisons are native tests. The universal
+checkpoint construction remains open.
 
 For any file of the recorded length (118,123 bytes),
 `kind15_recorded_submission` prices a deterministic machine that
 returns those bytes. Given successful replay at the formal lane
 digests, its probability of returning exactly the verified runs is
-one iff the remaining checks hold. The machine uses no random bits
-and costs 2,835,242 plus supplied preprocessing. This covers storing
+one iff the remaining checks hold. `kind15_recorded_acceptance` gives
+that probability directly given successful `verify` at the formal
+inputs. The machine uses no random bits and costs 2,835,242 plus supplied preprocessing. This covers storing
 and returning the proof. Its generation cost is separate. The
 `recordedBudget` test admits that producer under a profile allowing
 2²⁰ random bits, with total work below 2²² if preprocessing costs at

@@ -1,4 +1,5 @@
-import ProtogaLattice.Implementation.Compression.Akita.Registered.KeyCheck
+import ProtogaLattice.Implementation.Export.Circuits.RegisteredLane
+import ProtogaLattice.Implementation.Compression.Akita.Registered.Main
 import ProtogaLattice.Implementation.Compression.Akita.Recursive.SecondStage.Switch
 import ProtogaLattice.Implementation.Compression.Akita.Recursive.Extension
 import ProtogaLattice.Implementation.Compression.Akita.RingSwitch.Verifier
@@ -8,9 +9,8 @@ import Lean.Data.Json.Parser
 /-!
 # Read and re-encode the committed Rust kind-15 proof with the v1 Lean codecs
 
-The fixture checks field offsets, the fixed transcript, its three sum-checks, and the Akita
-opening from root to terminal verification. The signed support digests use block and ascending
-position order from Akita d50f700 `akita_types::draw_group_fold_challenges`. The terminal
+The signed support digests use block and ascending position order from Akita d50f700
+`akita_types::draw_group_fold_challenges`. The terminal
 weights come from `AkitaStage2Verifier::expected_output_claim` on the same proof.
 The native values are read from `vectors/compressed/kind15_native_v1.json`, which
 `vectors/akita_terminal_emit.py` writes from that verifier's run on the same proof.
@@ -650,6 +650,7 @@ private def checkFoldResponse (native : Native) (key : CompressedTranscript.Key)
       (blocks.flatMap fun c => supportBytes (c.ambient profile.inner.dimension)) (ambient.getD i.val "")
   checkSuccessor native key session row root d decoded
 
+set_option compiler.extract_closed false in
 def main : IO Unit := do
   IO.ofExcept checkBinaryWeights
   let dir : System.FilePath := "../vectors/compressed"
@@ -688,17 +689,26 @@ def main : IO Unit := do
       throw <| IO.userError s!"Reference application disagrees with the registered trace at step {i+1}"
   let st : CompressedPrefix.Statement := ⟨count,← IO.ofExcept (endpoint states 0),← IO.ofExcept (endpoint states count)⟩
   let statements := fun _ : Fin 1 => st
-  let parameters := fun _ : Fin 1 => pp
-  let read := RegisteredReplay.read statements parameters key AkitaSetupPage.pageSize
-  let some file := read original
-    | throw <| IO.userError "Registered kind-15 replay or root-to-terminal opening verification failed"
+  let registered := ProtogaLattice.Export.LanePackage.registeredLane
+    ProtogaLattice.Export.LanePackage.lane_h8 Circuit.chainApp.block Circuit.chainApp.block.fields
+  unless List.ofFn registered.pp == List.ofFn pp do
+    throw <| IO.userError "The assembled reference circuit disagrees with the recorded parameter digest"
+  let data := fun _ : Fin 1 => registered
+  let verify := RegisteredReplay.verify statements data key AkitaSetupPage.pageSize
+  let some file := verify original
+    | throw <| IO.userError "Registered kind-15 verification failed on the assembled circuit"
   let steps := fun _ : Fin 1 => count
   let parts := file.parts
   let arg := file.arg
   let row := file.row
   let draws := file.draws
-  unless RegisteredReplay.keyChecks file do
-    throw <| IO.userError "The lookup denominators, row factors or final key equality failed"
+  if RegisteredReplay.mainWith file (RegisteredReplay.matrixValue data file + 1) then
+    throw <| IO.userError "An altered matrix contribution passed the final main equation"
+  for running in [true,false] do
+    let altered : Argument steps (fun _ => true) := { arg with named := fun i m h =>
+      if (claimAt steps i).2 == running && m == 0 && h == 0 then arg.named i m h + 1 else arg.named i m h }
+    if RegisteredReplay.namedChecks (st := statements) data { file with arg := altered } then
+      throw <| IO.userError s!"The altered named claim passed with running={running}"
   let wrongKey := { file with arg := { arg with keyValue := arg.keyValue + 1 } }
   let tableHit := { file with draws := { draws with tau := fun _ => 0 } }
   let zeroRow := { file with draws := { draws with omega := -1 } }
@@ -764,5 +774,5 @@ def main : IO Unit := do
       (checkRounds (changed.fresh 0) (changedDraws.fresh 0).rho 0).isNone do
     throw <| IO.userError "Changed fresh coefficient failed to change the session and invalidate the sum-check"
   let changedOpening := original.modify (size - 1) (· ^^^ 1)
-  unless (read changedOpening).isNone do
+  unless (verify changedOpening).isNone do
     throw <| IO.userError "Registered replay accepted the flipped final opening byte"

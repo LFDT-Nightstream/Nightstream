@@ -1,4 +1,4 @@
-import W24OracleCosts
+import W24EnvelopeSecurity
 import W24PieceSecurity
 
 /-! # Akita Theorem 10.45 for the DR-034 Small Starstream verifier -/
@@ -19,6 +19,27 @@ set_option maxHeartbeats 1200000
 variable {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
     (registry : Id → Compact.Statement) (attack : Attack Id Seed)
     (prover : Program Id Seed) (prices : Budget) (fees : W24.SolverFees)
+
+/-- The verifier reconstructs the pages from a kind-17 body and two disclosed
+terminal hash inputs using 568 ideal queries (DR-037). -/
+theorem envelope_ten (cfg : Factored.Small.Ideal.Protocol Id)
+    (a : Factored.Small.Ideal.Raw.Producer Id Seed)
+    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees)
+    (pin : Factored.Small.Sealed.Pinned s) :
+    let r := cfg.registry
+    let p := Factored.Small.Ideal.Raw.reduction cfg a
+    (∀ i : W24.Index, Starstream.AtSetup.matrixSuccess r p (Factored.Small.Ideal.extended stream) fees s i ≤ 1 / 2 ^ 18) →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.lane r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.state r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.chain r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.eta r) ≤ 1 / 2 ^ 13 →
+    Factored.Small.Ideal.Raw.falseAcceptance cfg a s ≤ Factored.Small.Ideal.Raw.missedRecovery cfg a s ∧
+    Factored.Small.Ideal.Raw.missedRecovery cfg a s ≤ 189 / 2 ^ 18 ∧
+    Factored.Small.Ideal.Raw.falseAcceptance cfg a s < 1 / 2 ^ 10 ∧
+    (∀ coins, (Starstream.reporter r p (Factored.Small.Ideal.extended stream) s coins).cost ≤ Factored.Small.Ideal.extendedTime stream) ∧
+    ∀ i matrix coins, (Starstream.solver r p (Factored.Small.Ideal.extended stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + Factored.Small.Ideal.extendedTime stream) :=
+  Factored.Small.Ideal.Raw.work_factor pin cfg a stream fees
 
 /-- Under Akita Theorem 10.45's independent full-prefix challenges, the original
 adversary submits the sealed proof and the public pages used to address it.

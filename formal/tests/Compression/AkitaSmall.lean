@@ -18,6 +18,30 @@ attribute [local instance low] Classical.propDecidable
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1200000
 
+/-- The verifier reconstructs the pages from a kind-17 body and two disclosed
+terminal hash inputs using 568 ideal queries (DR-037). -/
+def EnvelopeTen : Prop :=
+  ∀ {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed] (fees : W24.SolverFees)
+    (cfg : Factored.Small.Ideal.Protocol Id) (a : Factored.Small.Ideal.Raw.Producer Id Seed)
+    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees),
+    Factored.Small.Sealed.Pinned s →
+    let r := cfg.registry
+    let p := Factored.Small.Ideal.Raw.reduction cfg a
+    (∀ i : W24.Index, Starstream.AtSetup.matrixSuccess r p (Factored.Small.Ideal.extended stream) fees s i ≤ 1 / 2 ^ 18) →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.lane r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.state r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.chain r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.eta r) ≤ 1 / 2 ^ 13 →
+    Factored.Small.Ideal.Raw.falseAcceptance cfg a s ≤ Factored.Small.Ideal.Raw.missedRecovery cfg a s ∧
+    Factored.Small.Ideal.Raw.missedRecovery cfg a s ≤ 189 / 2 ^ 18 ∧
+    Factored.Small.Ideal.Raw.falseAcceptance cfg a s < 1 / 2 ^ 10 ∧
+    (∀ coins, (Starstream.reporter r p (Factored.Small.Ideal.extended stream) s coins).cost ≤ Factored.Small.Ideal.extendedTime stream) ∧
+    ∀ i matrix coins, (Starstream.solver r p (Factored.Small.Ideal.extended stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + Factored.Small.Ideal.extendedTime stream)
+
+theorem envelopeTen : EnvelopeTen :=
+  fun fees cfg a s stream => Claims.AkitaSmall.envelope_ten fees cfg a s stream
+
 /-- One adaptive program submits the kind-17 proof and pages to the ideal W24 verifier at the certified setup. -/
 def IdealTen : Prop :=
   ∀ {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed] (fees : W24.SolverFees)
@@ -114,6 +138,7 @@ theorem pageLaw : PageLaw := ⟨Pages.success_range, Pages.law⟩
 
 end ProtogaLattice.Tests.AkitaSmall
 
+#audit_axioms ProtogaLattice.Tests.AkitaSmall.envelopeTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.idealTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.linkedTen
 #audit_axioms ProtogaLattice.Tests.AkitaSmall.sealedTen

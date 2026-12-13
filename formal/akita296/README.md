@@ -24,6 +24,11 @@ separate the fresh-setup, fixed-setup and linked experiments.
 
 - `CompactTen` takes a typed opening at a uniform setup. `SealedTen` runs
   the sealed verifier with matching pages at the chosen setup.
+- [`EnvelopeTen`](W24EnvelopeSecurity.lean) uses an entry and bytes only.
+  The [DR-037 experiment](../../paper/decisions/DR-037-w24-terminal-inputs.md)
+  appends 4,672 bytes to the Small proof. [The verifier](W24ReplayPass.lean)
+  builds the pages using 75 application queries and 493 Akita queries.
+  [The reduction](W24EnvelopeReduction.lean) preserves the original packet.
 - [`IdealTen`](W24OracleSecurity.lean) fixes the certified setup. A single
   adaptive prover submits the Small proof and its pages. The verifier uses
   independent field and byte replies indexed by the page prefix. Lean

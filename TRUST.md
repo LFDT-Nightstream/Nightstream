@@ -180,6 +180,18 @@ the original queries, including repeats. The attacker's output may depend
 on all its answers. The registry fixes a schedule and a session function
 for each statement before the run.
 
+[AkitaSmall.envelope_ten](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean)
+removes the supplied pages in the [DR-037 experiment](paper/decisions/DR-037-w24-terminal-inputs.md).
+The Small prover supplies a registered entry, the kind-17 body and 4,672
+bytes containing the two terminal hash inputs. The verifier checks both
+inputs against the final replay. Lean proves that it can construct each
+challenge address before it reads the answer. The reductions in the
+fixed-setup assumptions now include the verifier. At most 1,023 prover
+queries plus 568 verifier queries give a [stopped sampler cap](formal/akita296/W24OracleExtension.lean)
+of 3,292,802,590,368,551,094,321,152 raw requests. The bound counts the
+sampler's requests at declared prices. It gives no measured running time.
+The Rust kind-17 decoder continues to expect the original proof alone.
+
 [The setup certificate](formal/akita296/certificate/outer/PinnedW24.lean)
 instantiates the setup and its registered payload. The probability theorem
 uses independent random tables. A physical cost bound must include the

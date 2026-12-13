@@ -315,6 +315,7 @@ roots = [
   "W24Games",
   "W24HistoryLoss",
   "W24HistoryLossEvent",
+  "W24HistoryReader",
   "W24Invocation",
   "W24Joint",
   "W24LaneHash",

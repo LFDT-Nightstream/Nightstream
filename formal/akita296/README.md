@@ -24,6 +24,11 @@ separate the fresh-setup, fixed-setup and linked experiments.
 
 - `CompactTen` takes a typed opening at a uniform setup. `SealedTen` runs
   the sealed verifier with matching pages at the chosen setup.
+- [`ShortTen`](W24ShortSecurity.lean) takes the original Small kind-17
+  proof and a registered entry. [The verifier](W24ShortVerifier.lean)
+  queries independent challenge and terminal digest tables. The
+  [recording argument](W24ShortReads.lean) accounts for collisions and
+  guesses when recovering the two hidden inputs from past queries.
 - [`EnvelopeTen`](W24EnvelopeSecurity.lean) uses an entry and bytes only.
   The [DR-037 experiment](../../paper/decisions/DR-037-w24-terminal-inputs.md)
   appends 4,672 bytes to the Small proof. [The verifier](W24ReplayPass.lean)

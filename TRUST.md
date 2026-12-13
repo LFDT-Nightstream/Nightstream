@@ -180,6 +180,29 @@ the original queries, including repeats. The attacker's output may depend
 on all its answers. The registry fixes a schedule and a session function
 for each statement before the run.
 
+[AkitaSmall.short_ten](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean)
+takes just a registered entry and the original Small kind-17 proof.
+[The verifier](formal/akita296/W24ShortVerifier.lean) reconstructs the
+pages in order. It uses 568 challenge calls and two terminal digest calls
+on a parsed packet. The prover can interleave both types of query within
+a combined limit of 1,023. The registry, schedule and session function
+are fixed in advance. The challenge oracle and the 256-bit terminal
+digest oracle are independent.
+
+Following [Akita Lemma 10.47](https://eprint.iacr.asia/2026/1983.pdf#page=103),
+[the reduction](formal/akita296/W24ShortReads.lean) recovers the hidden
+terminal inputs from earlier digest queries. It charges [collisions and
+guesses](formal/akita296/W24RecordedLaw.lean) at most 2⁻²⁰⁰, including
+the verifier's queries. The [original attack](formal/akita296/W24ShortMarginal.lean)
+has exactly the same false-acceptance probability in the simulation.
+Under the 39 matrix and four application bounds for these reductions,
+the joint probability of acceptance and missed recovery is at most
+2⁻²⁰⁰ + 189/2¹⁸, below 2⁻¹⁰. The reductions use the same stopped sampler
+cap as the disclosed-input experiment below. [The SHA3-256
+equivalence](formal/akita296/W24ShortDigestSHA.lean) checks verifier
+behavior given the corresponding digest replies. It gives no security
+bound for replacing the random table by SHA3-256.
+
 [AkitaSmall.envelope_ten](formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean)
 removes the supplied pages in the [DR-037 experiment](paper/decisions/DR-037-w24-terminal-inputs.md).
 The Small prover supplies a registered entry, the kind-17 body and 4,672

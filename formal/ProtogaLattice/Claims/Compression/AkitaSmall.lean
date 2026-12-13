@@ -1,3 +1,4 @@
+import W24ShortSecurity
 import W24EnvelopeSecurity
 import W24PieceSecurity
 
@@ -14,11 +15,34 @@ attribute [local instance] Exec.Circuit.fact_nonSquare_v1
 
 attribute [local instance low] Classical.propDecidable
 set_option maxRecDepth 16384
+set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1200000
 
 variable {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed]
     (registry : Id → Compact.Statement) (attack : Attack Id Seed)
     (prover : Program Id Seed) (prices : Budget) (fees : W24.SolverFees)
+
+/-- The original kind-17 verifier uses independent challenge and terminal
+digest oracles. The loss includes collisions and unrecorded inputs from
+Akita Lemma 10.47. -/
+theorem short_ten [Nonempty Id] (cfg : Factored.Small.Ideal.Protocol Id)
+    (a : Factored.Small.Ideal.Short.Producer Id Seed)
+    (s : W24.SetupVector) (stream : W24.Lazy.StreamFees)
+    (pin : Factored.Small.Sealed.Pinned s) :
+    let r := cfg.registry
+    let p := Factored.Small.Ideal.Short.reduction cfg a
+    (∀ i : W24.Index, Starstream.AtSetup.matrixSuccess r p (Factored.Small.Ideal.extended stream) fees s i ≤ 1 / 2 ^ 18) →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.lane r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.state r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.chain r) ≤ 1 / 2 ^ 13 →
+    Starstream.AtSetup.game r p (Factored.Small.Ideal.extended stream) s (Compact.eta r) ≤ 1 / 2 ^ 13 →
+    Factored.Small.Ideal.Short.falseAcceptance cfg a s ≤ Factored.Small.Ideal.Short.missedRecovery cfg a s ∧
+    Factored.Small.Ideal.Short.missedRecovery cfg a s ≤ 1 / 2 ^ 200 + 189 / 2 ^ 18 ∧
+    Factored.Small.Ideal.Short.falseAcceptance cfg a s < 1 / 2 ^ 10 ∧
+    (∀ coins, (Starstream.reporter r p (Factored.Small.Ideal.extended stream) s coins).cost ≤ Factored.Small.Ideal.extendedTime stream) ∧
+    ∀ i matrix coins, (Starstream.solver r p (Factored.Small.Ideal.extended stream) fees i matrix coins).cost ≤
+      fees.embed i + 1 + (fees.report i + 1 + Factored.Small.Ideal.extendedTime stream) :=
+  Factored.Small.Ideal.Short.work_factor pin cfg a stream fees
 
 /-- The verifier reconstructs the pages from a kind-17 body and two disclosed
 terminal hash inputs using 568 ideal queries (DR-037). -/

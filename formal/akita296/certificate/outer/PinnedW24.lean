@@ -1,3 +1,4 @@
+import W24ShortSecurity
 import W24EnvelopeSecurity
 import FlatPinned
 import InnerAll
@@ -46,6 +47,10 @@ theorem idealPin :
     ∃ s, Factored.Small.Sealed.Pinned s ∧ Factored.Small.Ideal.SoundAt s :=
   Factored.Small.Ideal.pinned_ten registry
 
+theorem shortPin :
+    ∃ s, Factored.Small.Sealed.Pinned s ∧ Factored.Small.Ideal.Short.SoundAt s :=
+  Factored.Small.Ideal.Short.pinned_ten registry
+
 theorem envelopePin :
     ∃ s, Factored.Small.Sealed.Pinned s ∧ Factored.Small.Ideal.Raw.SoundAt s :=
   Factored.Small.Ideal.Raw.pinned_ten registry
@@ -62,6 +67,7 @@ theorem registered :
 #audit_axioms W24Certificate.registry
 #audit_axioms W24Certificate.pin
 #audit_axioms W24Certificate.idealPin
+#audit_axioms W24Certificate.shortPin
 #audit_axioms W24Certificate.envelopePin
 #audit_axioms W24Certificate.registered
 end W24Certificate

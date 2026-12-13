@@ -37,7 +37,12 @@ an opening and the three execution witnesses. It uses the [fixed-setup
 assumptions and prices](../../TRUST.md#w24-direct-assignment-compression),
 including verifier work in the stopped reductions. The numerical bound
 is 189/2¹⁸. The theorem uses the [Akita extraction argument](https://eprint.iacr.asia/2026/1983.pdf#page=100)
-in an independent challenge model. A proof for the original short wire
-must explain where the preimages become available. A deployment claim
-also needs a reduction for the actual challenge function and an accounting
+in an independent challenge model.
+
+[The original Small proof](../../formal/akita296/W24ShortSecurity.lean)
+can also be analyzed without the trailer. It uses a separate random
+digest oracle and charges at most 2⁻²⁰⁰ for collisions and guesses
+when the extractor looks up the two inputs. DR-037 avoids this extra
+assumption by supplying the inputs directly. Both experiments still
+need a reduction for the deployed challenge function and an accounting
 of implementation costs.

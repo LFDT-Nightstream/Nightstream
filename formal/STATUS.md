@@ -19,12 +19,12 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 459 targets in 54 test modules.
-- 441 depend on: choice, Quot.sound, propext.
+- 460 targets in 54 test modules.
+- 442 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
-- 4 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
-- 4 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
+- 5 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
+- 5 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
 - 3 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -126,6 +126,7 @@ These theorems state their result directly. The target counts above exclude them
 | `PageLaw` | `pageLaw` | choice, Quot.sound, propext |  | `28d3f75ebf75c37b` | Under independent uniform words, every successful flat setup has the same weight. |
 | `Projection` | `projection` | choice, Quot.sound, propext |  | `b87fa59a8af65b55` | Removing the side output preserves every query and the original proof pages for any oracle. |
 | `SealedTen` | `sealedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `59861a974624e86f` | Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. |
+| `ShortTen` | `shortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `a331d4adf1541846` | The original kind-17 verifier uses independent challenge and terminal digest oracles. |
 
 ## `tests.Compression.CheckpointRegression`
 

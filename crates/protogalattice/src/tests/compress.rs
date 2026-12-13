@@ -117,6 +117,17 @@ fn v1s_rows_hold_up_to_eight_runs_of_two_steps_at_the_packages_size_and_seed() {
     assert_eq!(seed, SEED.iter().map(|b| format!("{b:02x}")).collect::<String>(), "the seed of v1's vectors");
 }
 
+#[test]
+fn direct_fresh_capacity_depends_on_packed_width_and_run_count() {
+    use crate::compress::place_direct_fresh_runs;
+
+    for runs in [33, 64] {
+        assert!(place_direct_fresh_runs(&vec![1 << 24; runs], V1_BLOCKS).is_ok());
+    }
+    assert_eq!(place_direct_fresh_runs(&[1 << 25; 33], V1_BLOCKS), Err(CompressError::Layout(CAPACITY)));
+    assert_eq!(place_direct_fresh_runs(&[1; 65], V1_BLOCKS), Err(CompressError::Layout("more than 64 runs")));
+}
+
 /// One lane of Lean's `CompactLane.Direct.smallCreate` and `smallCreateSplit`.
 struct DirectLane {
     cols: usize,

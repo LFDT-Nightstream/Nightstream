@@ -19,13 +19,13 @@ noncomputable section
 variable {e k : ℕ} {r : Registration e k} {h : Admitted r} {Wire : Type}
   (f : Route h Wire) (s : Supply) (p : Prover r Wire) (coins : Coins r Wire) {q : ℕ}
 
-def invocations : ℕ := ∑ i, (f.packet i).runs s (project p i coins) (coins i)
+noncomputable def invocations : ℕ := ∑ i, (f.packet i).runs s (project p i coins) (coins i)
 
-def slotReads : ℕ := ∑ i, (f.packet i).requests s (project p i coins) (coins i)
+noncomputable def slotReads : ℕ := ∑ i, (f.packet i).requests s (project p i coins) (coins i)
 
 /-- Local replay reads and an allowance for all other packet domains on every full invocation.
 Bundle.fork_queries bounds the latter by q whole answers per invocation. -/
-def requests (q : ℕ) : ℕ :=
+noncomputable def requests (q : ℕ) : ℕ :=
   f.slotReads s p coins + 2049 * q * f.invocations s p coins
 
 def perRun (q : ℕ) := 2049 * (q + maxStages) + 2 + 2049 * q

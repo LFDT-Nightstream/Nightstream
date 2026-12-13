@@ -103,11 +103,13 @@ def packet : Packet r E Wire (PrefixGame.Middle m.setup m.steps) maxStages where
 
 variable (s : Supply) (p : Packet.Prover Wire E maxStages)
 
-def witnesses (coin : Packet.Coins Wire E maxStages retries) (j : Fin k) :
+def slice (runs : Runs (ℓ₀ := 6) X) (W : Table) (j : Fin k) : (X j).types.FreshWitness :=
+  sliceWitnessC (q := Params.v1Modulus) (lv := 6) (ℓ₁ := 19) W
+    ((m.setup.layout (stepsOf runs)).witness (claimIndex (stepsOf runs) (j, false) (mem_fresh _ j)))
+
+noncomputable def witnesses (coin : Packet.Coins Wire E maxStages retries) (j : Fin k) :
     (X j).types.FreshWitness :=
-  let runs := f.names (p.run coin.1 0)
-  sliceWitnessC (q := Memory.fieldModulus) (lv := 6) (ℓ₁ := 19) ((f.packet m).recover s p coin) ((m.setup.layout (stepsOf runs)).witness
-    (claimIndex (stepsOf runs) (j, false) (mem_fresh _ j)))
+  slice m (f.names (p.run coin.1 0)) ((f.packet m).recover s p coin) j
 
 def Failed (coin : Packet.Coins Wire E maxStages retries) : Prop :=
   (f.packet m).Accepted s (p.run coin.1) coin.1 ∧

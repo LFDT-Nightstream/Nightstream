@@ -1,4 +1,4 @@
-import Extraction
+import W24ErrorSeeds
 
 set_option autoImplicit false
 set_option maxRecDepth 8192
@@ -31,7 +31,7 @@ private noncomputable def offloadError : ℝ :=
     ((foldLosses (2 * offload.innerMax - 1) 22 5 16 offload.compressed).map workBits)).sum
 
 private noncomputable def packingError : ℝ :=
-  1 / 2 ^ foldWorkBits 26 (setBits false packing.opening.carrierDegree) *
+  1 / 2 ^ foldWorkBits packing.shape.blocks (setBits false packing.opening.carrierDegree) *
     (∑ _ : Fin packing.shape.blocks, slotChance open64) +
   (credit (foldCosts E (2 * packing.opening.largestDegree - 1) packing.vars packing.batch
       packing.shape.certifiedBase (packing.opening.compressed packing.fold) ++ tensorCosts E packing.tail)
@@ -57,7 +57,7 @@ noncomputable def towerError (decode : Replay.CodeSlot E → Option (Rq 64)) : �
     (packingError E + (traceError E trace₃ true (slotChance kept128) +
       (traceError E trace₄ false (slotChance open128) +
         (traceError E trace₅ true (slotChance kept64) +
-          1 / 2 ^ foldWorkBits 6 (setBits true terminal.innerDegree) *
+          1 / 2 ^ foldWorkBits terminal.blocks (setBits true terminal.innerDegree) *
             (terminal.blocks * slotChance decode)))))))
 
 omit [Nonempty E] in
@@ -155,28 +155,30 @@ end Stages
 variable {E : Type} [Field E] [Fintype E] [Algebra Zq E] [Degree2 E]
   {decode : Replay.CodeSlot E → Option (Rq 64)}
 
-theorem towerError_le (terminalDecoder : decode = Replay.CodeSlot.kept64)
-    (low : 2 ^ 37 ≤ Nat.card (Replay.Kept Replay.filtered64))
-    (high : 2 ^ 37 ≤ Nat.card (Replay.Kept Replay.filtered128)) :
-    towerError E decode ≤ 5 / 2 ^ 38 := by
+/-- All tower draws in the W24 suffix, under the uniform code-slot law. The final
+decoder must agree with the filtered degree-64 decoder on every slot. -/
+theorem towerError_le (terminalDecoder : decode = Replay.CodeSlot.kept64) :
+    towerError E decode ≤ 1 / 2 ^ 37 := by
   have p₆₄ := Replay.slotChance_open_field (E := E) Key20.open64 Key20.open64_fits (by decide)
   have p₁₂₈ := Replay.slotChance_open_field (E := E) Key20.open128 Key20.open128_fits (by decide)
-  have k₆₄ : slotChance (Replay.CodeSlot.kept64 (E := E)) ≤ 1 / 2 ^ 37 :=
-    Replay.slotChance_kept64.trans (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast low))
-  have k₁₂₈ : slotChance (Replay.CodeSlot.kept128 (E := E)) ≤ 1 / 2 ^ 37 :=
-    Replay.slotChance_kept128.trans (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast high))
+  have k₆₄ : slotChance (Replay.CodeSlot.kept64 (E := E)) ≤ 1 / 2 ^ 38 :=
+    Replay.slotChance_kept64.trans (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Filter.filtered64))
+  have k₁₂₈ : slotChance (Replay.CodeSlot.kept128 (E := E)) ≤ 1 / 2 ^ 42 :=
+    Replay.slotChance_kept128.trans (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Filter.filtered128))
   rw [terminalDecoder, towerError_eq, Key20.card_field]
   norm_num [fieldModulus] at p₆₄ p₁₂₈ ⊢
   linarith only [p₆₄, p₁₂₈, k₆₄, k₁₂₈]
 
+/-- The direct verifier, tower and bounded retries in `CertifiedCreate.extraction`.
+This bound applies to joint acceptance and checkpoint failure before charging binding breaks. -/
 theorem checkpointError_le {queries budget : ℕ}
-    (error : towerError E decode ≤ 5 / 2 ^ 38)
+    (terminalDecoder : decode = Replay.CodeSlot.kept64)
     (queries_le : queries ≤ 2 ^ 21) (budget_le : 2 ^ 47 ≤ budget) :
     (queries + 1) * (75 * (32 / (Fintype.card E : ℝ)) + towerError E decode) +
       (queries + 1) * 268 / budget ≤ 1 / 2 ^ 14 := by
   have q : (queries : ℝ) + 1 ≤ 2 ^ 21 + 1 := by exact_mod_cast Nat.add_le_add_right queries_le 1
   have b : (2 : ℝ) ^ 47 ≤ budget := by exact_mod_cast budget_le
-  refine (add_le_add (mul_le_mul_of_nonneg_left (add_le_add_right error _) (by positivity))
+  refine (add_le_add (mul_le_mul_of_nonneg_left (add_le_add_right (towerError_le terminalDecoder) _) (by positivity))
     (div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_right q (by positivity)) (by positivity) b)).trans ?_
   refine (add_le_add (mul_le_mul_of_nonneg_right q (by positivity)) le_rfl).trans ?_
   rw [Key20.card_field]

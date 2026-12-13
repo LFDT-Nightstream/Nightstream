@@ -76,7 +76,7 @@ private theorem pass_reads (k : ℕ) (h : k ≤ n) :
     let y := (pass addr decode k h initial).run fs
     (∀ i : Fin n, i.val < n - k → y i = initial i) ∧
     ∀ i : Fin n, n - k ≤ i.val → ∃ u, (∀ j : Fin n, j.val < i.val → u j = y j) ∧
-      y i = decode i u (fs (addr i u)) := by
+      y i = decode i u (fs (addr i u)) ∧ addr i u ∈ (pass addr decode k h initial).queries fs := by
   induction k generalizing initial with
   | zero => exact ⟨fun _ _ => rfl, fun i hi => by omega⟩
   | succ k ih =>
@@ -90,20 +90,33 @@ private theorem pass_reads (k : ℕ) (h : k ≤ n) :
     by_cases eq : i = t
     · subst i
       exact ⟨initial, fun j lt => (prior j lt).symm,
-        (keep t (by dsimp [t]; omega)).trans (Function.update_self _ _ _)⟩
-    · exact read i (by have ne : i.val ≠ t.val := fun e => eq (Fin.ext e); dsimp [t] at ne; omega)
+        (keep t (by dsimp [t]; omega)).trans (Function.update_self _ _ _), List.mem_cons_self⟩
+    · obtain ⟨u, agree, value, member⟩ := read i (by
+        have ne : i.val ≠ t.val := fun e => eq (Fin.ext e)
+        dsimp [t] at ne
+        omega)
+      exact ⟨u, agree, value, List.mem_cons_of_mem _ member⟩
+
+theorem gather_asked :
+    let y := (gather addr decode initial).run fs
+    ∀ i : Fin n, ∃ u, (∀ j : Fin n, j.val < i.val → u j = y j) ∧
+      y i = decode i u (fs (addr i u)) ∧ addr i u ∈ (gather addr decode initial).queries fs :=
+  fun i => (pass_reads addr decode initial fs n le_rfl).2 i (by omega)
 
 theorem gather_reads :
     let y := (gather addr decode initial).run fs
     ∀ i : Fin n, ∃ u, (∀ j : Fin n, j.val < i.val → u j = y j) ∧
-      y i = decode i u (fs (addr i u)) :=
-  fun i => (pass_reads addr decode initial fs n le_rfl).2 i (by omega)
+      y i = decode i u (fs (addr i u)) := by
+  intro y i
+  obtain ⟨u, agree, value, _⟩ := gather_asked addr decode initial fs i
+  exact ⟨u, agree, value⟩
 
 #audit_axioms ProtogaLattice.Akita.Fresh24.Adaptive.Run.run_bind
 #audit_axioms ProtogaLattice.Akita.Fresh24.Adaptive.Run.Bound.mono
 #audit_axioms ProtogaLattice.Akita.Fresh24.Adaptive.Run.Bound.bind
 #audit_axioms ProtogaLattice.Akita.Fresh24.Adaptive.Run.gather_bound
 #audit_axioms ProtogaLattice.Akita.Fresh24.Adaptive.Run.gather_queries
+#audit_axioms ProtogaLattice.Akita.Fresh24.Adaptive.Run.gather_asked
 #audit_axioms ProtogaLattice.Akita.Fresh24.Adaptive.Run.gather_reads
 
 end ProtogaLattice.Akita.Fresh24.Adaptive.Run

@@ -10,7 +10,6 @@ set_option maxHeartbeats 1800000
 namespace ProtogaLattice.Akita.Fresh24.Factored.Small.Ideal.Raw
 
 open NightstreamFPrime.Spec.Compression.Akita.Extract (Decommits)
-open NightstreamFPrime.Spec.Compression.Akita.Replay.Keccak (sha3_256)
 open ProtogaLattice.Exec
 open Starstream (Oracle Randomness)
 open W24 (SetupVector)
@@ -60,7 +59,7 @@ def Recovered (sample : Randomness Id (Seed × Source Id)) (x : Input cfg) : Pro
 def Miss (sample : Randomness Id (Seed × Source Id)) : Prop :=
   let p := original a s sample
   ∃ (x : Input cfg) (pair : Pair), p.parse cfg = some (x, pair) ∧
-    x.Verified (pair.log sha3_256) (feed sample.1.2 sample.2.1) ∧ ¬ Recovered cfg a s sample x
+    x.Verified (pair.log cfg.digest) (feed sample.1.2 sample.2.1) ∧ ¬ Recovered cfg a s sample x
 
 variable (sample : Randomness Id (Seed × Source Id))
 
@@ -82,14 +81,14 @@ theorem issued :
 
 theorem recovery {x : Input cfg} {pair : Pair}
     (parsed : (original a s sample).parse cfg = some (x, pair))
-    (ok : x.Verified (pair.log sha3_256) (feed sample.1.2 sample.2.1))
+    (ok : x.Verified (pair.log cfg.digest) (feed sample.1.2 sample.2.1))
     (found : Sealed.Extracted cfg.registry (compiled (attach cfg a)) s sample.1 sample.2) :
     Recovered cfg a s sample x := by
   let fs := feed sample.1.2 sample.2.1
-  let y := x.answers (pair.log sha3_256) fs
+  let y := x.answers (pair.log cfg.digest) fs
   let sub := x.restored (x.draws fs) y
   have eq : (compiled (attach cfg a) s sample.1).run sample.2.1 = sub := by
-    have obs : (original a s sample).verify cfg = x.collect (pair.log sha3_256) := by
+    have obs : (original a s sample).verify cfg = x.collect (pair.log cfg.digest) := by
       unfold Packet.verify
       rw [parsed]
     rw [issued, obs]

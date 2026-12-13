@@ -457,6 +457,7 @@ roots = [
   "W24SetupSlices",
   "W24ShortHash",
   "W24ShortRun",
+  "W24ShortVerifier",
   "W24SmallLoss",
   "W24SmallLossEvent",
   "W24SmallLossSampler",

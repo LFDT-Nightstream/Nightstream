@@ -82,7 +82,7 @@ theorem parse_wrap (x : Input cfg) {pair : Pair} (valid : pair.Valid)
 
 def Valid (fs : Source Id) : Prop :=
   ∃ (x : Input cfg) (pair : Pair), p.parse cfg = some (x, pair) ∧
-    x.Verified (pair.log Keccak.sha3_256) fs
+    x.Verified (pair.log cfg.digest) fs
 
 def fallback : Submission Id where
   raw := p.body
@@ -91,7 +91,7 @@ def fallback : Submission Id where
 def verify : Ideal.Strategy Id :=
   match p.parse cfg with
   | none => .done p.fallback
-  | some (x, pair) => x.collect (pair.log Keccak.sha3_256)
+  | some (x, pair) => x.collect (pair.log cfg.digest)
 
 attribute [local irreducible] verify Input.collect
 
@@ -111,7 +111,7 @@ theorem query_count (fs : Source Id) : ((p.verify cfg).queries fs).length =
 theorem accepted {s : Supply} (pin : Sealed.Pinned s) {fs : Source Id} (ok : p.Valid cfg fs) :
     Ideal.Accepts cfg s ((p.verify cfg).run fs) fs ∧ idOf ((p.verify cfg).run fs) = p.entry := by
   obtain ⟨x, pair, parsed, checked⟩ := ok
-  have obs : p.verify cfg = x.collect (pair.log Keccak.sha3_256) := by
+  have obs : p.verify cfg = x.collect (pair.log cfg.digest) := by
     unfold verify
     rw [parsed]
   rw [obs]

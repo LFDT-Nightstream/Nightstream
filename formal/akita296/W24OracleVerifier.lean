@@ -37,6 +37,7 @@ structure Protocol (Id : Type) where
   registry : Id → Compact.Statement
   schedule : Id → Schedule
   session : Id → List UInt8 → Draws → Fin 4 → Zq
+  digest : ByteArray → ByteArray := Keccak.sha3_256
 
 def idOf {Id : Type} (sub : Submission Id) := (sub.pages 0).data.1.1
 
@@ -60,7 +61,7 @@ def statementInput (entry : Id) {raw : ByteArray}
     seed := Replay.Setup.sampleSeed
     root := plan.root
     sponge := W24Link.Timeline.sponge y
-    digest := Keccak.sha3_256 }
+    digest := cfg.digest }
 
 def publicInput (fs : Source Id) (a : ArgumentOf cfg.registry sub) (draws : Draws) : Public :=
   statementInput cfg (idOf sub) a draws (stream fs sub)

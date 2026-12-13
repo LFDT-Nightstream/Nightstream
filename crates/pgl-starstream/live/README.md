@@ -1,17 +1,23 @@
 # Prove a Starstream create from its live trace
 
 The live adapter compresses the coordinator, UTXO and interleaving into one
-v1 proof. Each fold checks the application and its memory accesses on
+v1 proof. Each step checks the application and its memory accesses on
 the same ports ([DR-038](../../../paper/decisions/DR-038-incremental-memory.md)).
-The measured create takes one fold per WASM run and one interleaving fold.
+The measured create takes one step in each of three lanes.
 The 14 active interleaving rows fit in one 16-row batch. Automatic WASM and
-interleaving lanes admit up to 64 folds each when the circuit fits the key.
+interleaving lanes admit up to 64 steps each when the circuit fits the key.
 A partial batch gets padding rows only within that batch.
 
 The verifier checks the registered step counts before accepting a proof.
 When every lane has one step, the initial accumulator is fixed and kind 17
 opens the packed assignments directly. Any additional step requires kind 15
 for the whole transaction. A format mismatch fails immediately.
+
+The [IVC prover](../../protogalattice/src/lifecycle/run.rs) keeps the latest
+assignment fresh. A continuous three-step lane has two folds before
+compression. Each benchmark capture starts a new transaction and new lanes.
+The cold create and two warm creates check the same [golden transaction](../../../vectors/README.md#starstream-create-golden-transcript-dr-038)
+independently.
 
 Use public traces and images only. The proof includes final RAM. The ledger
 rebuilds WASM programs and entry states from trusted inputs. Interleaving uses
@@ -43,7 +49,7 @@ same sizes. Warm timings measure reuse with the same registered images.
 
 Automatic sizing uses program preloads and the captured accesses. The verifier
 checks the supplied dimensions against its limits and checks the maximum step
-count against the longest WASM run. Each automatic fold covers up to 512
+count against the longest WASM run. Each automatic step covers up to 512
 normalized trace rows, for a maximum of 32,768 per WASM lane. The named
 profile in the header identifies the authenticated source program. Its row
 limit only applies when proving with a fixed circuit. The benchmark selects
@@ -53,7 +59,7 @@ limit only applies when proving with a fixed circuit. The benchmark selects
 measure a fixed geometry or `--against-small` to alternate both profiles.
 They use the same joint memory protocol.
 
-Large keeps its 15,936-row trace limit with 32 folds of 498 rows. Selecting
+Large keeps its 15,936-row trace limit with 32 steps of 498 rows. Selecting
 Large explicitly or via Smallest gives the same circuit for that lane.
 Automatic admits memory dimensions up to 16,384 ROM words and 4,096 RAM
 words. The compiled circuit must also fit the key. The `large_rom_create`
@@ -61,10 +67,10 @@ regression proves the same 8,640-word program under Smallest, Large and
 Automatic, each with a fresh ledger verifier.
 
 To check the automatic boundary in the patched Starstream checkout, set
-`PGL_LIVE_FPRIME` as above and run the geometry tests and the 64-fold ledger
+`PGL_LIVE_FPRIME` as above and run the geometry tests and the 64-step ledger
 test. The ledger test compiles a program with 8,192 ROM words, proves it
-with 4,096 slots per fold and checks it with a fresh verifier. The geometry
-tests cover the maximum memory dimensions and reject a 65th fold.
+with 4,096 slots per step and checks it with a fresh verifier. The geometry
+tests cover the maximum memory dimensions and reject a 65th step.
 
 ```sh
 cargo test --locked --release -p starstream-proving-runtime --features pgl-proving --lib prove::pgl::automatic::tests

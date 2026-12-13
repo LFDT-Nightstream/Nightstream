@@ -1682,7 +1682,9 @@ cargo test --locked -p protogalattice --lib tests::lane_ivc::ivc_joint_memory::p
 
 [`starstream/create.bin`](starstream/create.bin) is the public transaction from
 the [Automatic benchmark](../crates/pgl-starstream/live/README.md) at Starstream
-`dd77197`. The coordinator, UTXO and interleaving each take one step. The Python
+`dd77197`. The coordinator, UTXO and interleaving each take one step.
+Each starts with the zero accumulator. Repeated benchmark calls produce
+independent proofs of this transaction. The Python
 checker matches both the transaction and its submitted proof against the byte
 counts and SHA-256 digests in `compare.py`. It extracts the 75,437-byte kind-17
 joint proof from the ledger envelope.

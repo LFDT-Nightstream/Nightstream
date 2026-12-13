@@ -120,8 +120,8 @@ These theorems state their result directly. The target counts above exclude them
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `CompactTen` | `compactTen` | choice, Quot.sound, propext | W24 MSIS, W24 application games | `b7d2ee932fe05776` | The same setup, tape and oracle fix the kind-17 body and the typed Akita suffix. |
-| `EnvelopeTen` | `envelopeTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `e714f76308caf294` | The verifier reconstructs the pages from a kind-17 body and two disclosed terminal hash inputs using 568 ideal queries (DR-037). |
-| `IdealTen` | `idealTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `3f97cb7d1cf308de` | One adaptive program submits the kind-17 proof and pages to the ideal W24 verifier at the certified setup. |
+| `EnvelopeTen` | `envelopeTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `017ebc2cf1ecd36a` | The verifier reconstructs the pages from a kind-17 body and two disclosed terminal hash inputs using 568 ideal queries (DR-037). |
+| `IdealTen` | `idealTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `86fbf5357fde56ad` | One adaptive program submits the kind-17 proof and pages to the ideal W24 verifier at the certified setup. |
 | `LinkedTen` | `linkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `a277017c9cbdc308` | Two linked pairs of WASM pieces and one interleaving piece use one typed W24 opening. |
 | `PageLaw` | `pageLaw` | choice, Quot.sound, propext |  | `28d3f75ebf75c37b` | Under independent uniform words, every successful flat setup has the same weight. |
 | `Projection` | `projection` | choice, Quot.sound, propext |  | `b87fa59a8af65b55` | Removing the side output preserves every query and the original proof pages for any oracle. |

@@ -7,19 +7,53 @@ use pgl_arith::D;
 
 use super::{CompressedFinalProof, RunPart};
 use crate::compress::{self, CompressError, Phases, ProverKey, Run, RunWitness};
+use crate::compress::layout::Layout;
 use crate::folding::LaneFresh;
 use crate::lifecycle::{LaneIvc, LaneIvcKey};
+
+impl ProverKey {
+    /// Check whether the planned lane keys and step counts can share a compression row.
+    /// Supply the same runs in the same order to [`compress_lane_ivc`]. Incompatible
+    /// protocols or step counts give `Statement`; insufficient capacity gives `Layout`.
+    pub fn check_lane_layout(&self, runs: &[(&LaneIvcKey, u32)]) -> Result<(), CompressError> {
+        self.lane_layout(runs).map(drop)
+    }
+
+    fn lane_layout(&self, runs: &[(&LaneIvcKey, u32)]) -> Result<Layout, CompressError> {
+        if let Some((first, _)) = runs.first()
+            && runs.iter().any(|(ivc, _)| ivc.lane_key().protocol() != first.lane_key().protocol())
+        {
+            return Err(CompressError::Statement("all runs must use the same lane protocol"));
+        }
+        for &(ivc, steps) in runs {
+            if steps == 0 {
+                return Err(CompressError::Statement("a run of no steps has no final proof"));
+            }
+            if steps > ivc.lane_key().shape().max_folds() {
+                return Err(CompressError::Statement("a run exceeds the fold limit"));
+            }
+        }
+        let blocks = self.verification_key().blocks();
+        if !runs.is_empty() && runs.iter().all(|(ivc, steps)| *steps == 1 && ivc.setup().is_direct_fresh()) {
+            let direct_cols: Vec<_> = runs.iter().map(|(ivc, _)| ivc.setup().direct_cols()).collect();
+            return compress::place_direct_fresh_runs(&direct_cols, blocks);
+        }
+        let cells: Vec<_> = runs.iter().map(|&(ivc, steps)| {
+            (blocks, (steps >= 2).then(|| ivc.lane_key().shape().norm_bound(steps - 1)))
+        }).collect();
+        compress::place_runs(&cells, blocks)
+    }
+}
 
 /// The compressed final proof of `runs`, each its key and the run before its last fold, under
 /// `key`. The runs share one argument (DR-028, section 1), which commits each run's `U_n`'s witness
 /// as its backend holds it and its last assignment's `w₁`, runs each fresh sum-check after `W`'s
 /// commitment, and names the running claims' values from the claims each run carried. The runs are
 /// as they were: each can go on, `finish`, or be compressed again. At v1 a key and every run have
-/// `2^19` blocks, and the error is at most `2^−120` for up to 64 runs (`v1_error_128`). The pinned
-/// Akita rows hold up to 32 runs if all have one step. If any run has two or more steps, the rows
-/// hold up to 31 claims in total, with at most 8 such runs. A one-step run contributes one claim
-/// and a longer run contributes two. The prover returns `CompressError::Layout` before processing
-/// the runs if they exceed these limits.
+/// `2^19` blocks, and the error is at most `2^−120` for up to 64 runs (`v1_error_128`). Direct
+/// one-step batches must fit a pinned row after packing. The general layout holds 32 fresh
+/// claims alone or 31 claims including up to 8 running claims. Use [`ProverKey::check_lane_layout`]
+/// to check capacity before generating any witnesses.
 pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) -> Result<CompressedFinalProof, CompressError> {
     compress_final(key, runs, None)
 }
@@ -35,17 +69,10 @@ fn compress_final(
     runs: &[(&LaneIvcKey, &LaneIvc<'_>)],
     mut detached: Option<&mut [Option<crate::support::backend::Assignment>]>,
 ) -> Result<CompressedFinalProof, CompressError> {
-    if let Some((first, _)) = runs.first()
-        && runs.iter().any(|(ivc, _)| ivc.lane_key().protocol() != first.lane_key().protocol())
-    {
-        return Err(CompressError::Statement("all runs must use the same lane protocol"));
-    }
     let mut phases = Phases::start("prover");
-    let blocks = key.verification_key().blocks();
-    let all_direct_fresh = !runs.is_empty() && runs.iter().all(|(ivc, run)| run.steps() == 1 && ivc.setup().is_direct_fresh());
-    if all_direct_fresh {
-        let direct_cols: Vec<usize> = runs.iter().map(|(ivc, _)| ivc.setup().direct_cols()).collect();
-        let layout = compress::place_direct_fresh_runs(&direct_cols, blocks)?;
+    let counts: Vec<_> = runs.iter().map(|&(ivc, run)| (ivc, run.steps())).collect();
+    let layout = key.lane_layout(&counts)?;
+    if layout.chunk_vars > 0 {
         let failed = |_| CompressError::Statement("the backend failed on a run's last fresh instance");
         let mut prepared_inputs = Vec::with_capacity(runs.len());
         let mut states = Vec::with_capacity(runs.len());
@@ -84,8 +111,6 @@ fn compress_final(
         let argument = compress::prover::commit(key, layout, &sources)?.prove_fresh_only(&statements, instances)?;
         return Ok(CompressedFinalProof { runs: parts, argument });
     }
-    let cells: Vec<(usize, Option<u64>)> = runs.iter().map(|(ivc, run)| (blocks, (run.steps() >= 2).then(|| ivc.lane_key().shape().norm_bound(run.steps() - 1)))).collect();
-    let layout = compress::place_runs(&cells, blocks)?;
     let mut groups = Vec::new();
     let mut remaining = runs;
     while let Some((_, first)) = remaining.first() {

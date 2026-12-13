@@ -23,11 +23,10 @@
 //! except with the error of `error_params`, each draw's density at most `2^−120` for up to 64 runs,
 //! 128 claims (`v1_error_128`, [`MAX_RUNS`]), 121.45 bits for one run of one step
 //! ([`layout::error_bits`]), and a fresh sum-check's draws at most `33 / q²`
-//! ([`layout::fresh_bits`]). Lean's `V1LaneFinalKnowledge` takes the same 64 runs. The pinned
-//! Akita rows hold up to 32 runs if all have one step. If any run has two or more steps, the rows
-//! hold up to 31 claims in total, with at most 8 such runs. A one-step run contributes one claim
-//! and a longer run contributes two. Exceeding either limit gives `CompressError::Layout`
-//! ([`layout::CAPACITY`]).
+//! ([`layout::fresh_bits`]). Lean's `V1LaneFinalKnowledge` takes the same 64 runs. Direct
+//! assignments for one-step runs must fit a pinned row after packing. The general layout
+//! holds 32 fresh claims alone or 31 claims including up to eight running claims. Each run
+//! has one fresh claim, and a run of two or more steps also has a running claim.
 //!
 //! ```text
 //! prover: commit W ─► each run's fresh sum-check ─► named values ─► τ ─► commit V ─► challenges ─► sum-check ─► key sum-check ─► Akita opening

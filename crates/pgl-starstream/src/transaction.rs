@@ -35,13 +35,11 @@
 //! from contracts and ledger data. For DR-037, the close binds the final state to the step
 //! run (Lean's `CloseBlock.v1Lane_sound`, `RunChecks.sound`).
 //!
-//! **The transactions one argument takes.** An IVC run of one step has one claim in the argument,
-//! its fresh claim, and a run of two steps or more two, its running and its fresh claims. Each close
-//! run has one step. If all IVC runs have one step, the pinned Akita rows hold up to 32 runs. If any
-//! run has two or more steps, the rows hold up to 31 claims in total, with at most 8 such runs.
-//! Lean's `V1LaneFinalKnowledge` covers up to 64 runs and 128 claims, so the rows are the limit, and
-//! [`prove_transaction`] refuses a larger transaction before any run's work, with
-//! `CompressError::Layout`.
+//! **Transaction capacity.** For one-step runs with direct assignments, up to 64 runs fit
+//! if their packed columns fit a pinned Akita row. Otherwise each run has a fresh claim
+//! and each longer run also has a running claim. At v1 the general layout holds 32 fresh
+//! claims alone or 31 claims including up to 8 running claims. The live prover checks the
+//! layout before folding. [`prove_transaction`] checks it again on the completed runs.
 
 use std::collections::BTreeMap;
 

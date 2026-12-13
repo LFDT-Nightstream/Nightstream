@@ -375,6 +375,16 @@ impl CreateContext {
                 interleaving,
             ))])
             .collect::<Result<Vec<_>, LiveError>>()?;
+        let lanes = inputs
+            .iter()
+            .map(|(_, verifier, run)| {
+                let steps = verifier.check_count(run.steps.len())?;
+                Ok((&verifier.key, steps))
+            })
+            .collect::<Result<Vec<_>, LiveError>>()?;
+        self.prover
+            .check_lane_layout(&lanes)
+            .map_err(LiveError::Compression)?;
         let completed = if let (Some(cpus), [_, _, _]) = (&self.create_cpus, inputs.as_slice()) {
             std::thread::scope(|scope| {
                 let handles: Vec<_> = inputs
@@ -506,7 +516,6 @@ impl ProverCircuit {
                 "the live witness layout differs from the trusted application",
             ));
         }
-        verifier.check_count(run.steps.len())?;
         if run.statement.steps != run.steps.len() as u64
             || run.ops.len() != run.steps.len()
             || run.steps.iter().any(|z| z.len() != self.variables)
@@ -594,7 +603,7 @@ impl VerifierCircuit {
         }
     }
 
-    fn check_count(&self, steps: usize) -> Result<(), LiveError> {
+    fn check_count(&self, steps: usize) -> Result<u32, LiveError> {
         let limit = self
             .geometry
             .n
@@ -603,7 +612,7 @@ impl VerifierCircuit {
         if !(1..=limit).contains(&steps) || !steps.is_multiple_of(self.geometry.n) {
             return Err(LiveError::Input("invalid joint run length"));
         }
-        Ok(())
+        Ok(steps as u32)
     }
 
     fn boundaries<'a>(&'a self, start: &'a RunStart, claim: &'a RunClaim) -> Boundaries<'a> {

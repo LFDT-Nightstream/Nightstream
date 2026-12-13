@@ -77,12 +77,13 @@ in 177 s, `key30_v30.aks` (30, `29..=30`, 30) in 393 s and a `key30_v31.aks` (30
 `(27, 29)` is gone, since `V = 29` needs three or four tables and so `W ≥ 28` (computed). The
 pinned rows are `(26, 27)`, `(27, 28)`, `(28, 29)`, `(29, 29)`, `(29, 30)` and `(30, 30)`, each the
 first fit of some layout. Four runs of two steps take `(29, 29)`, five to seven `(29, 30)` and eight
-`(30, 30)`. If all runs have one step, the rows hold up to 32 runs. If any run has two or more
-steps, the rows hold up to 31 claims in total, with at most 8 such runs. For example, 8 two-step
-runs and 15 one-step runs use all 31 claims (computed). Lean's `V1LaneFinalKnowledge` covers 64
-runs and 128 claims, so the rows are the limit. `Layout::new` refuses more with that capacity in
-its message (`layout::CAPACITY`), and `compress_lane_ivc` refuses it before any run's work
-(`compress::place_runs`). `v1s_rows_hold_up_to_eight_runs_of_two_steps_at_the_packages_size_and_seed`
+`(30, 30)`. These general rows hold up to 32 fresh claims alone, or 31 claims including
+at most 8 running claims. For example, 8 two-step runs and 15 one-step runs use all
+31 claims. Direct one-step batches instead pack the assignments into a single witness.
+Up to 64 runs fit when the packed width fits a pinned row. The live prover checks
+`ProverKey::check_lane_layout` on the trusted lane keys and planned counts before
+folding any run. Compression repeats the same placement on the actual counts.
+`v1s_rows_hold_up_to_eight_runs_of_two_steps_at_the_packages_size_and_seed`
 checks the rows and the refusals in `cargo test`. Akita's setup grows with the rows: the
 commitments of the setup in `key30.vk` are 2,069 bytes against 1,562, the key's commitment the same
 471, so `key30.vk` is 2,580 bytes. The transcript absorbs it, so `compressed_vectors` wrote

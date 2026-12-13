@@ -194,6 +194,130 @@ theorem v1ChangeComplete : V1ChangeComplete := by
   rw [count] at run
   exact run
 
+structure Layout where
+  slots : ℕ
+  aux : ℕ
+  rom : List ℕ
+
+structure Endpoint where
+  ram : List ℕ
+  app : List Memory.F
+
+def endpointRoot (g : Layout) (s : Endpoint) : Root :=
+  let out := Memory.Joint.root g.slots g.aux g.rom s.ram s.app
+  fun i => out.getD i.val 0
+
+structure Invocation where
+  tx : Id
+  initial : Endpoint
+  terminal : Endpoint
+
+def Invocation.frame (g : Layout) (s : Invocation) : Frame :=
+  ⟨s.tx, endpointRoot g s.initial, endpointRoot g s.terminal⟩
+
+abbrev Lanes := Fin 4 → Fin 3 → Invocation
+abbrev Ends := Fin 4 → Fin 3 → Endpoint
+
+def publicLanes (start : Coin) (a b c : Spend)
+    (init : Fin 4 → Coin → Endpoint) (last : Ends) : Lanes :=
+  fun i j => ⟨![a.change.tx, b.change.tx, c.change.tx] j,
+    init i (![start, a.change, b.change] j), last i j⟩
+
+def laneFrames (g : Layout) (xs : Fin 3 → Invocation) : List Frame :=
+  List.ofFn fun j => (xs j).frame g
+
+def laneEnd (g : Layout) (xs : Fin 3 → Invocation) : Root :=
+  (laneFrames g xs).foldl advance 0
+
+def EndpointCollision (g : Layout) (xs ys : Fin 3 → Invocation) : Prop :=
+  ∃ j, (xs j).frame g = (ys j).frame g ∧ xs j ≠ ys j
+
+def Mismatch (g : Fin 4 → Layout) (xs ys : Lanes) : Prop :=
+  ∃ i, CollisionAt (laneFrames (g i) (xs i)) (laneFrames (g i) (ys i)) 0 ∨
+    EndpointCollision (g i) (xs i) (ys i)
+
+def PublicAccepts (g : Fin 4 → Layout) (init : Fin 4 → Coin → Endpoint)
+    (check : Spend → (Fin 4 → Invocation) → Prop) (verify : (Fin 4 → Root) → Prop)
+    (start : Coin) (a b c : Spend) (last : Ends) : Prop :=
+  let claim := publicLanes start a b c init last
+  replay start a b c = some c.change ∧ start.tx ≠ a.change.tx ∧
+    start.tx ≠ b.change.tx ∧ a.change.tx ≠ b.change.tx ∧
+    (∀ j, check (![a, b, c] j) (fun i => claim i j)) ∧
+    verify (fun i => laneEnd (g i) (claim i))
+
+/-- DR-039. Given extraction for the accepted digest vector, the recovered
+invocations use the registered starts, transaction IDs and opened final states
+and pass the public transaction checks, or collide on the compared histories
+or endpoints. Ledger linkage and conservation hold in either case. -/
+def V1PublicChangeSound : Prop :=
+  ∀ g init check verify start a b c last,
+    PublicAccepts g init check verify start a b c last →
+    ∀ (executes : Lanes → Prop),
+    (∀ ends, verify ends → ∃ actual, executes actual ∧ ∀ i, laneEnd (g i) (actual i) = ends i) →
+    a.input = start ∧ b.input = a.change ∧ c.input = b.change ∧
+    start.amount = a.paid + b.paid + c.paid + c.change.amount ∧
+    ∃ actual, executes actual ∧
+    ((actual = publicLanes start a b c init last ∧
+      ∀ j, check (![a, b, c] j) (fun i => actual i j)) ∨
+      Mismatch g actual (publicLanes start a b c init last))
+
+theorem v1PublicChangeSound : V1PublicChangeSound := by
+  intro g init check verify start a b c last accepted executes extract
+  obtain ⟨ledger, _, _, _, checked, verified⟩ := accepted
+  obtain ⟨ha, hb, hc⟩ := (v1ChangeReplay start a b c).mp ledger
+  obtain ⟨actual, run, ends⟩ := extract _ verified
+  refine ⟨ha.1, hb.1, hc.1, ?_, actual, run, ?_⟩
+  · have ea := ha.2.2.2
+    have eb := hb.2.2.2
+    have ec := hc.2.2.2
+    rw [ha.1] at ea
+    rw [hb.1] at eb
+    rw [hc.1] at ec
+    omega
+  · let claim := publicLanes start a b c init last
+    by_cases bad : Mismatch g actual claim
+    · exact .inr bad
+    have same : actual = claim := by
+      funext i
+      have sameEnd := ends i
+      rcases v1HistoryBinding (laneFrames (g i) (actual i)) (laneFrames (g i) (claim i))
+        0 (by simp [laneFrames]) sameEnd with eq | hit
+      · have frames := List.ofFn_injective eq
+        funext j
+        by_contra diff
+        exact bad ⟨i, .inr ⟨j, congrFun frames j, diff⟩⟩
+      · exact (bad ⟨i, .inl hit⟩).elim
+    exact .inl ⟨same, same.symm ▸ checked⟩
+
+/-- DR-039. With valid ledger handoffs, distinct parents, registered starts,
+successful statement checks and an accepted proof of the honest lane ends,
+the final endpoints alone suffice to reconstruct the accepted statement. -/
+def V1PublicChangeComplete : Prop :=
+  ∀ (g : Fin 4 → Layout) (init : Fin 4 → Coin → Endpoint)
+    (check : Spend → (Fin 4 → Invocation) → Prop) (verify : (Fin 4 → Root) → Prop)
+    (start : Coin) (a b c : Spend) (actual : Lanes),
+    a.Valid start → b.Valid a.change → c.Valid b.change →
+    start.tx ≠ a.change.tx → start.tx ≠ b.change.tx → a.change.tx ≠ b.change.tx →
+    (∀ i j, (actual i j).tx = (![a,b,c] j).change.tx) →
+    (∀ i j, (actual i j).initial = init i (![a,b,c] j).input) →
+    (∀ j, check (![a,b,c] j) (fun i => actual i j)) →
+    verify (fun i => laneEnd (g i) (actual i)) →
+    PublicAccepts g init check verify start a b c (fun i j => (actual i j).terminal)
+
+theorem v1PublicChangeComplete : V1PublicChangeComplete := by
+  intro g init check verify start a b c actual va vb vc sa sb ab ids starts checks proof
+  have eq : publicLanes start a b c init (fun i j => (actual i j).terminal) = actual := by
+    funext i j
+    have id := ids i j
+    have first := starts i j
+    fin_cases j <;> simp [publicLanes, va.1, vb.1, vc.1] at id first ⊢ <;> rw [← id, ← first]
+  unfold PublicAccepts
+  dsimp only
+  rw [eq]
+  exact ⟨(v1ChangeReplay start a b c).mpr ⟨va, vb, vc⟩, sa, sb, ab, checks, proof⟩
+
+#audit_axioms ProtogaLattice.Tests.ExecChange.v1PublicChangeSound
+#audit_axioms ProtogaLattice.Tests.ExecChange.v1PublicChangeComplete
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeReplay
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1HistoryBinding
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeSound

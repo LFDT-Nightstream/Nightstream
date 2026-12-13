@@ -263,6 +263,7 @@ roots = [
   "W24FactoredRunSmall",
   "W24FactoredScan",
   "W24FixedEvent",
+  "W24FixedGame",
   "W24FixedSolver",
   "W24Games",
   "W24Joint",

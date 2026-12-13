@@ -48,7 +48,7 @@ theorem hit_le_game :
     (experiment registry) program (fun s _ => Reported registry s)
     (fun s _ => project registry s) (fun _ _ => HasHit registry) (fun _ _ _ => id)
 
-private theorem indicator_union {a b c : Prop} [Decidable a] [Decidable b] [Decidable c]
+theorem indicator_union {a b c : Prop} [Decidable a] [Decidable b] [Decidable c]
     (included : a → b ∨ c) :
     (if a then (1 : ℝ) else 0) ≤ (if b then 1 else 0) + (if c then 1 else 0) := by
   split_ifs <;> norm_num
@@ -90,6 +90,7 @@ theorem with_msis (limited : Limited program prices.queries)
   norm_num at bound
   linarith only [bound]
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.indicator_union
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.reporter_cost
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.hit_le_game
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.first_loss

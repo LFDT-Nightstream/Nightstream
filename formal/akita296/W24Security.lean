@@ -18,7 +18,7 @@ attribute [local instance low] Classical.propDecidable
 
 noncomputable section
 
-private theorem union_four {a b c d e : Prop}
+theorem union_four {a b c d e : Prop}
     [Decidable a] [Decidable b] [Decidable c] [Decidable d] [Decidable e]
     (cases : a → b ∨ c ∨ d ∨ e) :
     (if a then (1 : ℝ) else 0) ≤
@@ -95,6 +95,7 @@ theorem ten_bit (limited : Limited program prices.queries)
     (false_le_execution registry program)
     (bounded_loss registry (fullTests registry) program prices fees limited msis lane state chain eta)
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.union_four
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.report_games
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.security_curve
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.bounded_loss

@@ -30,7 +30,7 @@ def falseAcceptance : ℝ :=
   𝔼 s : SetupVector, 𝔼 seed : Seed, 𝔼 table : Oracle Id,
     if FalseExecution registry program s seed table then (1 : ℝ) else 0
 
-private theorem lift_probability {A B C : Type} [Fintype A] [Fintype B] [Fintype C] [Nonempty C]
+theorem lift_probability {A B C : Type} [Fintype A] [Fintype B] [Fintype C] [Nonempty C]
     (value : A → B → ℝ) :
     (𝔼 a : A, 𝔼 b : B, value a b) =
       𝔼 sample : A × B × C, value sample.1 sample.2.1 := by
@@ -51,6 +51,7 @@ theorem false_le_execution :
   refine probability_mono fun s sample bad => ⟨bad.1, ?_⟩
   exact fun ok => bad.2 (recovered_true registry s ok)
 
+#audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.lift_probability
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.marginal
 #audit_axioms ProtogaLattice.Akita.Fresh24.Starstream.false_le_execution
 

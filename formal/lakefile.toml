@@ -290,6 +290,10 @@ roots = [
   "W24ReportView",
   "W24ReportWords",
   "W24ReportWork",
+  "W24Witness",
+  "W24WitnessGame",
+  "W24WitnessPrefix",
+  "W24WitnessWalk",
 ]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
 weakLeanArgs = ["-DElab.async=false"]

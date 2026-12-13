@@ -205,6 +205,10 @@ SuperNeo (https://github.com/LFDT-Nightstream/SuperNeo-deprecated), Apache Licen
       catalog binding and R1CS application in `nebula`, and `application::Affine`; with their
       tests and fixtures (crates/neo-application, crates/neo-ccs,
       crates/nightstream/src/{nebula,application}, scripts/poseidon2/vectors.json)
+  frontend/pgl-application/src/lean.rs, frontend/pgl-application/tests/lean_export.rs,
+  frontend/pgl-application/tests/fixtures/lean_export/, frontend/lean/PGLApplication.lean
+      the Lean circuit export and its consumer test, adapted from SuperNeo-deprecated at a9c34147d
+      (crates/neo-application, formal/nightstream-fprime/NightstreamFPrime/Application.lean)
   frontend/pgl-wasm/
       the WASM circuit without the Rocq exporter, ported from SuperNeo-deprecated at 730c07e9:
       the wasmtime trace capture and normalization, the host-event bindings and commitment

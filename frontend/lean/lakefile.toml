@@ -1,0 +1,12 @@
+name = "pgl_application"
+version = "0.1.0"
+defaultTargets = ["PGLApplication"]
+packagesDir = "../../formal/.lake/packages"
+
+[[require]]
+name = "protogalattice"
+path = "../../formal"
+
+[[lean_lib]]
+name = "PGLApplication"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }

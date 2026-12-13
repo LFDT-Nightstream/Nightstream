@@ -345,6 +345,7 @@ roots = [
   "W24LinkedLawMatch",
   "W24LinkedLawPath",
   "W24LinkedLawPresent",
+  "W24LinkedVerifier",
   "W24MaskedAddress",
   "W24MaskedAddressComplete",
   "W24MaskedPages",

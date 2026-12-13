@@ -361,6 +361,7 @@ roots = [
   "W24SmallLossEvent",
   "W24SmallLossSampler",
   "W24SparseCoupling",
+  "W24SparseCouplingScript",
   "W24SparseCouplingStage",
   "W24Statement",
   "W24Submission",

@@ -225,6 +225,7 @@ roots = [
   "PrefixTranscript",
   "RootClaim",
   "RootReplay",
+  "W24AdaptiveOracle",
   "W24Application",
   "W24BatchApplication",
   "W24BatchPair",

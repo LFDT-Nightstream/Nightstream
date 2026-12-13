@@ -303,6 +303,7 @@ roots = [
   "W24PageLaw",
   "W24PageModel",
   "W24PageRead",
+  "W24PieceEvidence",
   "W24PieceHistory",
   "W24PieceHistoryBase",
   "W24Profile",

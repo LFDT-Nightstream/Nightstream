@@ -542,6 +542,76 @@ mod tests {
     }
 
     #[test]
+    fn change_histories_bind_each_digest_and_both_ram_images() {
+        use crate::live::{ChainTransaction, change_histories};
+        use crate::{Coroutine, EntryCall, OpSlot, TransactionStatement, transaction_commitment};
+        use std::collections::BTreeMap;
+
+        let capture = |names: &[&str], terminal: &[Fq]| {
+            let mut capture = run(false, vec![vec![Fq::ZERO; VARIABLES]]);
+            let width = names.len() as u32;
+            capture.app_in = 0..width;
+            capture.app_out = width..2 * width;
+            capture.app_aux = 2 * width..30;
+            capture.state = names.iter().map(|name| name.to_string()).collect();
+            capture.rows = vec![row(Form::var(width), Form::var(width), Form::var(width))];
+            capture.steps[0][width as usize..2 * width as usize].copy_from_slice(terminal);
+            capture.ram = vec![5, 6];
+            capture.ops = vec![vec![OpSlot { is_write: true, is_ram: true, vw: 9, ..OpSlot::default() }]];
+            capture
+        };
+        let statement = TransactionStatement {
+            entry: EntryCall { script: [0; 8], arguments: [0; 4] },
+            inputs: vec![], outputs: vec![],
+        };
+        let wasm = capture(&[
+            "COL_ACTIVATION_FINISHED", "COL_HOST_FRAME_DEPTH", "COL_HOST_AWAITING",
+            "COL_HOST_SUSPEND_PENDING", "COL_OBJECT_ACTIVE", "COL_HOST_EVENTS_REMAINING",
+            "COL_HOST_EVENT_SLOT_CURSOR", "COL_TRAPPED", "COL_COMM_CHAIN[0]",
+            "COL_COMM_CHAIN[1]", "COL_COMM_CHAIN[2]", "COL_COMM_CHAIN[3]",
+        ], &[k(1), k(0), k(0), k(0), k(0), k(0), k(0), k(0), k(0), k(0), k(0), k(0)]);
+        let roots = BTreeMap::from([(2, [k(0); 4]), (1, [k(0); 4])]);
+        let io = transaction_commitment(&statement, &roots).unwrap();
+        let interleaving = capture(&[
+            "COL_CURR", "COL_CALL_SP", "COL_INSTANCE_DEPTH", "COL_TX_PHASE",
+            "COL_IO[0]", "COL_IO[1]", "COL_IO[2]", "COL_IO[3]",
+        ], &[k(0), k(0), k(0), k(2), io[0], io[1], io[2], io[3]]);
+        let txs = [0, 1, 2].map(|id| ChainTransaction {
+            digest: [id; 32], statement: statement.clone(),
+            wasm: vec![(Coroutine::Coord(1), wasm.clone()), (Coroutine::Utxo(0), wasm.clone())],
+            interleaving: interleaving.clone(),
+        });
+        let expected = change_histories(&txs).unwrap();
+        assert_eq!(expected.len(), 3);
+        assert_eq!(expected[0], expected[1]);
+        let mut altered = txs.clone();
+        altered[1].digest[31] ^= 1;
+        let changed = change_histories(&altered).unwrap();
+        for lane in 0..3 {
+            assert_eq!(changed[lane][0], expected[lane][0]);
+            assert_ne!(changed[lane][2][2], expected[lane][2][2]);
+        }
+        let mut altered = txs.clone();
+        altered[1].wasm[0].1.ram[0] ^= 1;
+        let changed = change_histories(&altered).unwrap();
+        assert_ne!(changed[0][1][0], expected[0][1][0]);
+        assert_eq!(changed[0][1][1], expected[0][1][1]);
+        assert_ne!(changed[0][2][2], expected[0][2][2]);
+        let mut altered = txs.clone();
+        altered[1].interleaving.ops[0][0].vw ^= 1;
+        let changed = change_histories(&altered).unwrap();
+        assert_eq!(changed[2][1][0], expected[2][1][0]);
+        assert_ne!(changed[2][1][1], expected[2][1][1]);
+        assert_ne!(changed[2][2][2], expected[2][2][2]);
+        let mut altered = txs.clone();
+        altered[1].wasm[0].1.rom[0] ^= 1;
+        assert!(change_histories(&altered).is_err());
+        let mut altered = txs;
+        altered[1].statement.entry.arguments[0] ^= 1;
+        assert!(change_histories(&altered).is_err());
+    }
+
+    #[test]
     fn joint_rows_read_the_actual_operation_and_open_the_application_state() {
         use super::joint::JointBlock;
         use protogalattice::MemoryOperation::{Pad, Read, Store};

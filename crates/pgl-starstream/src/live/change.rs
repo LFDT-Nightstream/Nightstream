@@ -201,7 +201,7 @@ pub fn change_histories(txs: &[ChainTransaction; 3]) -> Result<Vec<Vec<[[u64; 4]
         .collect()
 }
 
-/// Folds three public spends per lane and compresses all lanes together.
+/// Advances every lane once per spend, then compresses all lanes together.
 /// Returns an error for inconsistent captures, unsupported layouts or proving failures.
 pub fn prove_change_chain(
     fprime_dir: &Path,
@@ -236,25 +236,30 @@ pub fn prove_change_chain(
         .prover
         .check_lane_layout(&counts)
         .map_err(LiveError::Compression)?;
-    let mut finished = Vec::new();
+    let mut runs = Vec::with_capacity(chain.lanes.len());
+    let mut histories = Vec::with_capacity(chain.lanes.len());
     for lane in &chain.lanes {
         let (circuit, verifier) = circuits[lane.program];
-        let mut ivc = LaneIvc::start(&circuit.assembly, &circuit.setup, &context.cpu, &ZERO)
+        let ivc = LaneIvc::start(&circuit.assembly, &circuit.setup, &context.cpu, &ZERO)
             .map_err(LiveError::Ivc)?;
-        let frames = lane.history(&verifier.shape, &chain.ids)?;
-        for ((run, id), frame) in lane.runs.into_iter().zip(chain.ids).zip(frames) {
+        runs.push((&verifier.key, ivc));
+        histories.push(lane.history(&verifier.shape, &chain.ids)?);
+    }
+    for (step, id) in chain.ids.into_iter().enumerate() {
+        for ((lane, (_, ivc)), frames) in chain.lanes.iter().zip(&mut runs).zip(&histories) {
+            let (circuit, verifier) = circuits[lane.program];
+            let run = lane.runs[step];
             let mut witness = circuit.witness(verifier, &run.ram, &run.steps[0], &run.ops[0])?;
             witness.private_inputs.extend(id.map(Secret::new));
             ivc.step(&witness.private_inputs).map_err(LiveError::Ivc)?;
-            if ivc.state() != frame[2] {
+            if ivc.state() != frames[step][2] {
                 return Err(LiveError::Input(
                     "joint step disagrees with the public history",
                 ));
             }
         }
-        finished.push((&verifier.key, ivc));
     }
-    let proof = compress_finished_runs(&context.prover, finished)
+    let proof = compress_finished_runs(&context.prover, runs)
         .map_err(LiveError::Compression)?
         .to_bytes();
     check_joint_kind([STEPS].into_iter(), &proof)?;
@@ -299,4 +304,17 @@ pub fn verify_change_chain(
         .collect::<Vec<_>>();
     verify_lane_ivc_compressed(&verifier.pinned, &statements, proof)
         .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::digest_words;
+
+    #[test]
+    fn transaction_digest_uses_little_endian_words_in_ledger_order() {
+        let bytes = std::array::from_fn(|i| i as u8);
+        let words = digest_words(&bytes);
+        assert_eq!(words[0].get(), 0x03020100);
+        assert_eq!(words[7].get(), 0x1f1e1d1c);
+    }
 }

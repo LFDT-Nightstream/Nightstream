@@ -19,7 +19,10 @@ From `formal/` the following checks need only the files in this repository.
 ```sh
 python3 scripts/emit_w24_submission.py --check
 python3 scripts/emit_w24_matrices.py --check
-lake build --wfail +W24MediumMatrixRows +W24CreateTargets +W24Plan w24-matrices
+lake build --wfail w24-matrices +W24MediumMatrixRows:olean +W24CreateTargets:olean \
+  +W24CreateLedgers:olean +W24RegisteredSchedule:olean +W24CreateRoute:olean +W24MediumSelection:olean
+lake env lean -DwarningAsError=true --run scripts/check_w24_ledgers.lean
+lake env lean -DwarningAsError=true --run scripts/check_w24_registered_schedule.lean
 lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
 ```
 
@@ -35,8 +38,11 @@ root even after the final run digest is recomputed.
 
 [The opening replay](../akita296/W24CreateReplay.lean) builds the 45
 public words from that ledger and submission. It derives the Fresh
-challenges, point and session with Poseidon2. Only the schedule and
-descriptor come from the [opening fixture](../akita296/native/forks/input).
+challenges, point and session with Poseidon2. The [Lean schedule](../akita296/W24RegisteredSchedule.lean)
+constructs the plan and descriptor. An independent check compares both
+with the [opening fixture](../akita296/native/forks/input). The
+[ledger check](check_w24_ledgers.lean) compares the pinned inputs with
+the JSON exports before running the two CBOR readers.
 Lean verifies the original 74,107-byte Akita opening with its Keccak
 duplex and SHA3-256. A second case changes the coordinator root and
 recomputes both affected run digests and the transaction commitment.

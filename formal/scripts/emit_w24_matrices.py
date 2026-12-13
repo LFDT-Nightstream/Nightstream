@@ -30,7 +30,7 @@ def verify_sources(directory):
         if digest.hexdigest() != expected:
             raise SystemExit(f"{name} differs from the registered circuit")
     subprocess.run(["lake", "build", "--wfail", "w24-matrices", "+W24MediumMatrixRows:olean",
-                    "+W24CreateTargets:olean", "+W24Plan:olean"], cwd=ROOT, check=True)
+                    "+W24CreateTargets:olean", "+W24CreateLedgers:olean", "+W24RegisteredSchedule:olean"], cwd=ROOT, check=True)
 
 
 def matrix_evaluations(directory, option, cases):

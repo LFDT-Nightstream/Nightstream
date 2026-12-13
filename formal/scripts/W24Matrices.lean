@@ -116,11 +116,15 @@ def main (args : List String) : IO Unit := do
   let points ← IO.ofExcept (Json.parse (← IO.FS.readFile file))
   let fresh : Array (Array E) ← IO.ofExcept (points.getObjValAs? _ "fresh")
   let point : Array E ← IO.ofExcept (points.getObjValAs? _ "main")
-  unless fresh.map Array.size == #[22, 21] && point.size = 24 do
-    throw (IO.userError "expected 22 and 21 fresh coordinates and 24 main coordinates")
+  let (wasm, chunks, runs) ← match fresh.map Array.size with
+    | #[22, 21] => pure ("small", 108, 2)
+    | #[23, 21] => pure ("medium", 113, 4)
+    | _ => throw (IO.userError "expected 22 or 23 WASM and 21 interleaving coordinates")
+  unless point.size = 24 do throw (IO.userError "expected 24 main coordinates")
   let low := equality (point.extract 0 15)
   let high := equality (point.extract 15 24)
   let root : System.FilePath := dir
-  let small ← evaluate (root / "small") fresh[0]! low high 108 #[0, 108]
-  let interleaving ← evaluate (root / "interleaving") fresh[1]! low high 53 #[216]
-  IO.println (Json.arr (small ++ interleaving)).compress
+  let offsets := (Array.range runs).map (· * chunks)
+  let pieces ← evaluate (root / wasm) fresh[0]! low high chunks offsets
+  let interleaving ← evaluate (root / "interleaving") fresh[1]! low high 53 #[runs * chunks]
+  IO.println (Json.arr (pieces ++ interleaving)).compress

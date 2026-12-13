@@ -350,7 +350,7 @@ def observe(program, templates, memory, matrix_dir):
     for name in NAMES:
         template = templates / f"{name}.w24"
         command = [program, template, memory / name, name, *packages]
-        if matrix_dir and name in REGISTRATIONS["w24_registration.json"]:
+        if matrix_dir:
             command.append(matrix_dir)
         output = subprocess.check_output(command, text=True)
         rows = [json.loads(line) for line in output.splitlines()]
@@ -368,7 +368,7 @@ def main():
     parser.add_argument("--memory", type=Path, help=f"Directory with subdirectories {', '.join(NAMES)}")
     parser.add_argument(
         "--matrix-dir", type=Path, metavar="DIR",
-        help="New directory for CompactV2 small and interleaving JSON metadata and matrix-major "
+        help="New directory for CompactV2 small, medium and interleaving JSON metadata and matrix-major "
              "nonzero cells (little-endian u32 row, u32 column, u64 value)",
     )
     parser.add_argument("--write", action="store_true")

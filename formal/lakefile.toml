@@ -541,6 +541,7 @@ roots = [
   "W24OpeningSampler",
   "W24OpeningSuffix",
   "W24OpeningSuffixCost",
+  "W24OpeningTheorem",
   "W24OpeningWitness",
   "W24OracleCosts",
   "W24OracleDraws",

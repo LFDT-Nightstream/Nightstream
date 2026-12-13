@@ -8,6 +8,6 @@ This file records notable changes. It follows [Keep a Changelog](https://keepach
 
 - Moved the ProtogaLattice v1 implementation, its Lean specification, and its test vectors into this repository. The earlier Nightstream code base is now called SuperNeo and lives in `LFDT-Nightstream/SuperNeo-deprecated`.
 - Added the LF Decentralized Trust governance documents.
-- Changed `PackageError::Batch` to carry the batch's first column and a new `BatchError` that names the loader rule it breaks.
+- Added the expected first column `start` and the failing loader rule `rule: BatchError` to `PackageError::Batch`. Callers matching only the index must now use `PackageError::Batch { batch, .. }`.
 
 Tagged releases will appear on the [GitHub releases page](https://github.com/LFDT-Nightstream/Nightstream/releases).

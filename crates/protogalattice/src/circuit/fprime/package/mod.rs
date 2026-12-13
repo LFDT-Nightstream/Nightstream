@@ -62,8 +62,8 @@ pub use block::LeanBlock;
 pub enum PackageError {
     /// The CCS's or the program's bytes do not decode.
     Format(FormatError),
-    /// Batch `batch` of the witness program, counted from 0, breaks the loader rule `rule`.
-    /// `start` is the batch's first column by the loader's count: the column after the inputs for batch 0, and the column after the batch before it for any other.
+    /// The witness batch at zero-based index `batch` violates `rule`.
+    /// `start` is its expected first column, just past the inputs or the preceding batch.
     /// [`Package::from_bytes`] counts circuit columns.
     /// [`LeanBlock::from_bytes`] counts the block's local columns, where `1`, `z_i`, `z_{i+1}` and the private words come first.
     Batch { batch: usize, start: usize, rule: BatchError },
@@ -85,11 +85,9 @@ pub enum PackageError {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum BatchError {
-    /// The batch states `found` as its first column, not the `start` the error names.
+    /// The encoded first column `found` differs from the expected `start`.
     Start { found: usize },
-    /// A form reads column `column`, which is not before the batch's `start`.
-    /// A batch's values are computed from the columns before the batch (`Implementation/Circuits/Rows/Basic.lean`, `Op.fill`), so a value cannot read a column of its own batch or of a later one.
-    /// A value that needs another value of the same batch belongs in a later batch.
+    /// A form reads `column >= start`. Move the dependent value to a batch after the one that writes `column`.
     Reads { column: usize },
     /// The recipe's tag is `tag`, neither `0` (expressions) nor `1` (a Poseidon2 trace).
     RecipeTag { tag: u64 },

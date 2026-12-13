@@ -15,15 +15,15 @@ def gateTerms : List (F × List (Fin 4)) :=
 def cells (cs : FqCCS fieldModulus n (2 ^ k) 4) (r : Fin n) (l : Fin 4) :=
   (cs.mats l).filter fun cell => cell.row = r
 
-/-- The four sparse rows recognized by LaneSetup::build in
-crates/protogalattice/src/folding/setup.rs, in canonical column order. -/
-def BooleanRow (cs : FqCCS fieldModulus n (2 ^ k) 4) (i : Fin (2 ^ k)) : Prop :=
+/-- DR-034, the per-row test in LaneSetup::build (folding/setup.rs,
+`bool_covered`), with the constant column first in sparse order. -/
+def BooleanRowPattern (cs : FqCCS fieldModulus n (2 ^ k) 4) (i : Fin (2 ^ k)) : Prop :=
   ∃ r, cells cs r 0 = [⟨r, i, 1⟩] ∧
     cells cs r 1 = [⟨r, 0, -1⟩, ⟨r, i, 1⟩] ∧
     cells cs r 2 = [] ∧ cells cs r 3 = []
 
 theorem boolean_row {cs : FqCCS fieldModulus n (2 ^ k) 4} {i : Fin (2 ^ k)}
-    (terms : cs.terms = gateTerms) (row : BooleanRow cs i) (z : Fin (2 ^ k) → F)
+    (terms : cs.terms = gateTerms) (row : BooleanRowPattern cs i) (z : Fin (2 ^ k) → F)
     (sat : cs.satC z = true) (normalized : z (binEquiv k (fun _ => false)) = 1) :
     toZ (z i) * (toZ (z i) - 1) = 0 := by
   obtain ⟨r, a, b, c, d⟩ := row
@@ -47,7 +47,7 @@ private def tiny : FqCCS fieldModulus 1 (2 ^ 1) 4 where
 
 theorem constant_column_required :
     ∃ (cs : FqCCS fieldModulus 1 (2 ^ 1) 4) (z : Fin (2 ^ 1) → F),
-      cs.terms = gateTerms ∧ BooleanRow cs 1 ∧ cs.satC z = true ∧ z 0 ≠ 1 ∧
+      cs.terms = gateTerms ∧ BooleanRowPattern cs 1 ∧ cs.satC z = true ∧ z 0 ≠ 1 ∧
       toZ (z 1) * (toZ (z 1) - 1) ≠ 0 := by
   refine ⟨tiny, fun _ => 2, rfl, ⟨0, rfl, rfl, rfl, rfl⟩, ?_, by decide +kernel, ?_⟩
   · simp [tiny, FqCCS.satC, FqCCS.rowValC, gateTerms, FqCCS.mulVecC]

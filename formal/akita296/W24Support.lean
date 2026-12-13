@@ -1,8 +1,5 @@
 import W24Security
 
-/-! Recovery here uses the extractor's own output on the same probability
-space as the original proof. A satisfying table is never supplied as a premise. -/
-
 set_option autoImplicit false
 set_option maxRecDepth 8192
 namespace ProtogaLattice.Akita.Fresh24.Starstream

@@ -1,7 +1,6 @@
 """Reproduce the DR-034 setup observations from the pinned Starstream circuit templates.
 
-Run with --starstream PATH --memory PATH. The memory directory must have Small and
-interleaving subdirectories as in crates/pgl-starstream/live/README.md. The template
+Run with --starstream PATH --memory PATH. See crates/pgl-starstream/live/README.md. The template
 generator requires the adapter's cached Cargo dependencies and Rust 1.99.1. All
 added accessors and builds are confined to temporary copies.
 The source of both templates is PglTransactionProver::templates in the patched
@@ -171,7 +170,8 @@ def observe(program, memory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--starstream", type=Path, required=True)
-    parser.add_argument("--memory", type=Path, required=True)
+    parser.add_argument("--memory", type=Path, required=True,
+                        help=f"Directory containing {' and '.join(NAMES)} subdirectories")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     verify_memory(args.memory)

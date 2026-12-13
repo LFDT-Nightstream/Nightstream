@@ -38,7 +38,7 @@ structure Matches (x : Entry) : Prop where
   appRows : (C.run c).cells.used = x.appRows
   firstLane : (C.run c).spans[x.memoryColumns]? = some .lane
   unmasked : ∀ i : Fin (2 ^ C.cols c), i.val = x.firstBit →
-    ¬ BooleanRow (lanes (rows C) c).dk.cs i
+    ¬ BooleanRowPattern (lanes (rows C) c).dk.cs i
 
 variable {C c} {x : Entry}
 

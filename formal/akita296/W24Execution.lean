@@ -62,7 +62,6 @@ instance : Execution Statement where
   hit := Hit
   account a _ := executes_or_hit a
 
-/-- One extracted assignment satisfies the registered rows and the executions. -/
 def TrueStatement {A : Type} [Registration A] [Execution A] (a : A) : Prop :=
   ∃ w : Table, Registration.cleared a w ∧ Execution.runs a w
 

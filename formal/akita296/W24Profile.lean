@@ -100,7 +100,7 @@ noncomputable section
 
 def Uncovered (c : Fin 3) (col : Fin (C.cols c) → Bool) : Prop :=
   (lanes (rows C) c).lay.span.width col = 1 ∧
-    ¬ BooleanRow (lanes (rows C) c).dk.cs (binEquiv _ col)
+    ¬ BooleanRowPattern (lanes (rows C) c).dk.cs (binEquiv _ col)
 
 def keep (c : Fin 3) (i : ℕ) : Bool :=
   decide (∃ col, (binEquiv (C.cols c) col).val = i ∧ Uncovered C c col)
@@ -119,7 +119,7 @@ def direct : DirectProfile (lanes (rows C)) where
   isLane := keep C
   boolCovered_sound := by
     intro c z sat one col _ lane off
-    have row : BooleanRow (lanes (rows C) c).dk.cs (binEquiv _ col) := by
+    have row : BooleanRowPattern (lanes (rows C) c).dk.cs (binEquiv _ col) := by
       by_contra no
       exact Bool.false_ne_true (off.symm.trans ((keep_iff C c col).mpr ⟨lane, no⟩))
     exact boolean_row rfl row z sat one

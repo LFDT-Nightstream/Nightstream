@@ -814,6 +814,7 @@ roots = [
   "K30FreshDeferred",
   "K30FreshGrid",
   "K30FreshLinear",
+  "K30FreshProtocol",
   "K30FreshSearch",
   "K30FreshTicket",
   "K30Headers",

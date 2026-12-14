@@ -1764,10 +1764,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..8503343
+index 0000000..b0e6c95
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,997 @@
+@@ -0,0 +1,1077 @@
 +#[path = "live_create/change.rs"]
 +mod change;
 +
@@ -1821,6 +1821,13 @@ index 0000000..8503343
 +    }
 +
 +    async fn capture(&self) -> anyhow::Result<(Store<Ctx>, TracedCall, Transaction)> {
++        self.capture_outputs(1).await
++    }
++
++    async fn capture_outputs(
++        &self,
++        outputs: usize,
++    ) -> anyhow::Result<(Store<Ctx>, TracedCall, Transaction)> {
 +        let mut store = Store::new(&self.engine, Ctx::default());
 +        let create = self.contract.get_coordination_script("create")?;
 +        let (transaction, call) = call_coordination_script(
@@ -1839,11 +1846,11 @@ index 0000000..8503343
 +        .await?;
 +        let call = call?;
 +        ensure!(
-+            call.programs.len() == 1 && call.execution.traces.len() == 2,
++            call.programs.len() == 1 && call.execution.traces.len() == outputs + 1,
 +            "unexpected create capture"
 +        );
 +        ensure!(
-+            transaction.inputs.is_empty() && transaction.outputs.len() == 1,
++            transaction.inputs.is_empty() && transaction.outputs.len() == outputs,
 +            "unexpected create ledger effects"
 +        );
 +        Ok((store, call, transaction))
@@ -2453,6 +2460,79 @@ index 0000000..8503343
 +    Ok(PglPackages {
 +        fprime: package("PGL_LIVE_FPRIME")?,
 +    })
++}
++
++#[tokio::test]
++#[ignore = "prove eight multi-step constructors and verify with a fresh ledger"]
++async fn eight_multistep_utxos() -> anyhow::Result<()> {
++    let mut source = String::from(
++        r#"
++        abi Amount { fn amount() -> u64; }
++        utxo StoredAmount {
++            storage { let mut balance: u64; let mut owner: u64; }
++            main fn new(pub value: u64, pub recipient: u64) {
++                let mut k: u64 = 0;
++                while (k < 50) { k = k + 1; }
++                balance = value; owner = recipient; yield(Amount);
++            }
++            impl Amount { fn amount() -> u64 { return balance; } }
++        }
++        script fn create() {
++            let mut i: u64 = 0;
++            while (i < 0) { i = i + 1; }
++    "#,
++    );
++    for i in 0..8 {
++        source.push_str(&format!(
++            "let instance{i} = StoredAmount::new({}, 42);\n",
++            100 + i
++        ));
++    }
++    source.push('}');
++    let fixture = CreateFixture::from_wasm(common::compile_contract(&source)?).await?;
++    for (profile, size) in [
++        (WasmProfile::Smallest, WasmSize::Small),
++        (WasmProfile::Automatic, WasmSize::Small),
++        (WasmProfile::Small, WasmSize::Small),
++        (WasmProfile::Medium, WasmSize::Medium),
++        (WasmProfile::Large, WasmSize::Large),
++    ] {
++        let schedule = PglSchedule::new(
++            std::iter::once((2, size, 1))
++                .chain((0..8).map(|i| (2 * i + 1, size, 3)))
++                .collect(),
++            1,
++            (profile == WasmProfile::Automatic).then_some(([8, 5, 6, 3, 6, 5, 4, 0, 0, 0, 0], 512)),
++            fixture.create_methods(&["amount"])?,
++        )?;
++        let (store, call, mut tx) = fixture.capture_outputs(8).await?;
++        let mut prover = PglTransactionProver::new(live_packages()?)?;
++        prover.set_wasm_profile(profile);
++        let proof = prove_pgl(&store, &call.execution, &mut prover, false)?;
++        attach_pgl_proof(
++            &mut tx,
++            Sha256::digest(&fixture.wasm).into(),
++            "create",
++            &call.execution.transaction.statement,
++            &proof,
++        )?;
++        drop(prover);
++        for (lane, count) in [1, 3, 3, 3, 3, 3, 3, 3, 3, 1].into_iter().enumerate() {
++            let range = cbor_item(&tx.proof, &[4, 2, lane, 0])?;
++            assert_eq!(minicbor::decode::<u32>(&tx.proof[range])?, count);
++        }
++        let mut ledger = PglTransactionProver::new(live_packages()?)?;
++        verify_pgl_transaction_proof(
++            &mut ledger,
++            &schedule,
++            &tx,
++            &fixture.client(),
++            &fixture.engine,
++            &fixture.wizer,
++        )
++        .await?;
++    }
++    Ok(())
 +}
 +
 +#[tokio::test]
@@ -3399,10 +3479,10 @@ index 41f2b8d..e03e904 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..c11c0f7
+index 0000000..4d337fb
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1130 @@
+@@ -0,0 +1,1166 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -3426,29 +3506,46 @@ index 0000000..c11c0f7
 +#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 +enum CircuitProfile {
 +    Fixed(WasmSize),
-+    Batched(Shape),
++    Rebatched(Shape),
++    Automatic(Shape),
 +}
 +
 +impl CircuitProfile {
 +    fn for_run(size: WasmSize, automatic: Option<Shape>) -> Self {
 +        match (automatic, size) {
-+            (Some(shape), _) => Self::Batched(shape),
-+            (None, WasmSize::Large) => Self::Batched(Shape::large()),
++            (Some(shape), _) => Self::Automatic(shape),
++            (None, WasmSize::Medium | WasmSize::Large) => Self::Rebatched(Shape::named(size)),
 +            (None, _) => Self::Fixed(size),
 +        }
 +    }
 +
 +    fn batch(self) -> Option<Shape> {
 +        match self {
-+            Self::Batched(shape) => Some(shape),
++            Self::Rebatched(shape) | Self::Automatic(shape) => Some(shape),
 +            Self::Fixed(_) => None,
++        }
++    }
++
++    fn rows(self) -> usize {
++        match self {
++            Self::Fixed(size) => size.rows().get(),
++            Self::Rebatched(shape) | Self::Automatic(shape) => shape.rows().get(),
++        }
++    }
++
++    fn build(self) -> wasmtime::Result<WasmApplication> {
++        match self {
++            Self::Fixed(size) => Ok(size.application()?),
++            Self::Rebatched(shape) | Self::Automatic(shape) => {
++                shape.application(&shape.geometry()?)
++            }
 +        }
 +    }
 +
 +    fn geometry(self) -> wasmtime::Result<nebula::Geometry> {
 +        match self {
 +            Self::Fixed(size) => Ok(size.geometry()),
-+            Self::Batched(shape) => shape.geometry(),
++            Self::Rebatched(shape) | Self::Automatic(shape) => shape.geometry(),
 +        }
 +    }
 +}
@@ -3493,21 +3590,29 @@ index 0000000..c11c0f7
 +struct CircuitImages {
 +    wasm: BTreeSet<WasmImage>,
 +    interleaving: Vec<u32>,
++    interleaving_rows: usize,
 +}
 +
 +pub struct PglTransactionProver {
 +    packages: PglPackages,
 +    commitment_key_budget: usize,
-+    applications: BTreeMap<WasmSize, WasmApplication>,
++    applications: BTreeMap<CircuitProfile, WasmApplication>,
 +    wasm_profile: WasmProfile,
 +    active: Option<automatic::Application>,
 +    verifying_application: Option<automatic::Application>,
-+    interleaving: LiveInterleaving,
++    interleaving: BTreeMap<usize, LiveInterleaving>,
 +    prover: Option<ProverCache>,
 +    verifier: Option<(CircuitImages, CreateVerifier)>,
 +}
 +
 +type CapturedRun = (nebula::Program, Vec<capture::Step>, capture::Statement);
++
++const CHANGE_INTERLEAVING_ROWS: usize = 32;
++
++// DR-038, ExecJointBlock.v1InterleavingSchedule.
++fn create_interleaving_rows(running_wasm: usize) -> usize {
++    if running_wasm == 8 { 64 } else { BATCH_SIZE }
++}
 +
 +struct CapturedTransaction {
 +    wasm: Vec<(WasmHeader, WasmImage, CapturedRun)>,
@@ -3775,21 +3880,6 @@ index 0000000..c11c0f7
 +        packages: PglPackages,
 +        commitment_key_budget: usize,
 +    ) -> wasmtime::Result<Self> {
-+        Self::configured(packages, commitment_key_budget, BATCH_SIZE)
-+    }
-+
-+    /// DR-039 uses a single interleaving step for the full change spend.
-+    pub fn for_change_chain(packages: PglPackages) -> wasmtime::Result<Self> {
-+        let mut context = Self::configured(packages, 0, 32)?;
-+        context.set_wasm_profile(WasmProfile::Automatic);
-+        Ok(context)
-+    }
-+
-+    fn configured(
-+        packages: PglPackages,
-+        commitment_key_budget: usize,
-+        batch_size: usize,
-+    ) -> wasmtime::Result<Self> {
 +        Ok(Self {
 +            packages,
 +            commitment_key_budget,
@@ -3797,13 +3887,17 @@ index 0000000..c11c0f7
 +            wasm_profile: WasmProfile::default(),
 +            active: None,
 +            verifying_application: None,
-+            interleaving: LiveInterleaving::new(ProofConfig::for_limits(
-+                Limits::SMALL_DEFAULTS,
-+                batch_size,
-+            )?)?,
++            interleaving: BTreeMap::new(),
 +            prover: None,
 +            verifier: None,
 +        })
++    }
++
++    /// Configure automatic WASM sizing for the DR-039 change chain.
++    pub fn for_change_chain(packages: PglPackages) -> wasmtime::Result<Self> {
++        let mut context = Self::new(packages)?;
++        context.set_wasm_profile(WasmProfile::Automatic);
++        Ok(context)
 +    }
 +
 +    /// Select the profile for subsequent proofs. A named profile must fit every run.
@@ -3813,11 +3907,11 @@ index 0000000..c11c0f7
 +
 +    fn application(&self, profile: CircuitProfile) -> wasmtime::Result<&WasmApplication> {
 +        match profile {
-+            CircuitProfile::Fixed(size) => self
++            CircuitProfile::Fixed(_) | CircuitProfile::Rebatched(_) => self
 +                .applications
-+                .get(&size)
++                .get(&profile)
 +                .context("missing fixed WASM application"),
-+            CircuitProfile::Batched(shape) => self
++            CircuitProfile::Automatic(shape) => self
 +                .active
 +                .as_ref()
 +                .filter(|active| active.shape == shape)
@@ -3828,23 +3922,33 @@ index 0000000..c11c0f7
 +
 +    fn prepare_application(&mut self, profile: CircuitProfile) -> wasmtime::Result<()> {
 +        match profile {
-+            CircuitProfile::Fixed(size) => {
++            CircuitProfile::Fixed(_) | CircuitProfile::Rebatched(_) => {
 +                if let std::collections::btree_map::Entry::Vacant(entry) =
-+                    self.applications.entry(size)
++                    self.applications.entry(profile)
 +                {
-+                    entry.insert(size.application()?);
++                    entry.insert(profile.build()?);
 +                }
 +            }
-+            CircuitProfile::Batched(shape) => {
++            CircuitProfile::Automatic(shape) => {
 +                if self
 +                    .active
 +                    .as_ref()
 +                    .is_none_or(|active| active.shape != shape)
 +                {
-+                    let app = shape.application(&shape.geometry()?)?;
++                    let app = profile.build()?;
 +                    self.active = Some(automatic::Application { shape, app });
 +                }
 +            }
++        }
++        Ok(())
++    }
++
++    fn prepare_interleaving(&mut self, rows: usize) -> wasmtime::Result<()> {
++        if let std::collections::btree_map::Entry::Vacant(entry) = self.interleaving.entry(rows) {
++            entry.insert(LiveInterleaving::new(ProofConfig::for_limits(
++                Limits::SMALL_DEFAULTS,
++                rows,
++            )?)?);
 +        }
 +        Ok(())
 +    }
@@ -3859,6 +3963,7 @@ index 0000000..c11c0f7
 +        &mut self,
 +        registry: &neo_wasm::WasmtimeTraceRegistry,
 +        execution: &CapturedExecution,
++        interleaving_width: fn(usize) -> usize,
 +    ) -> wasmtime::Result<CapturedTransaction> {
 +        let transaction = &execution.transaction;
 +        let coroutines = coroutine_ids(execution)?;
@@ -3924,6 +4029,12 @@ index 0000000..c11c0f7
 +        for (input, _) in &inputs {
 +            self.prepare_application(profile(input.size))?;
 +        }
++        let running_wasm = inputs
++            .iter()
++            .filter(|(input, _)| input.trace.len() > profile(input.size).rows())
++            .count();
++        let interleaving_rows = interleaving_width(running_wasm);
++        self.prepare_interleaving(interleaving_rows)?;
 +        let roots: TraceCommitments = inputs
 +            .iter()
 +            .map(|(input, coroutine)| (coroutine.encoded(), input.last.comm_chain))
@@ -3975,8 +4086,11 @@ index 0000000..c11c0f7
 +        };
 +        let methods = method_dictionary(&transaction.trace);
 +        let prepare_interleaving = || {
-+            self.interleaving
-+                .prepare(&transaction.trace, &transaction.statement, &roots)
++            self.interleaving[&interleaving_rows].prepare(
++                &transaction.trace,
++                &transaction.statement,
++                &roots,
++            )
 +        };
 +        let (wasm, interleaving) =
 +            if inputs.len() == 2 && std::env::var_os("PGL_PARALLEL_RUNS").is_some() {
@@ -4001,6 +4115,7 @@ index 0000000..c11c0f7
 +        let images = CircuitImages {
 +            wasm: wasm.iter().map(|(_, key, ..)| key.clone()).collect(),
 +            interleaving: capture::program_images(&program).0.to_vec(),
++            interleaving_rows,
 +        };
 +        Ok(CapturedTransaction {
 +            wasm,
@@ -4020,7 +4135,8 @@ index 0000000..c11c0f7
 +        execution: &CapturedExecution,
 +        digest: [u8; 32],
 +    ) -> wasmtime::Result<pgl_starstream::live::ChainTransaction> {
-+        let captured = self.capture_transaction(registry, execution)?;
++        let captured =
++            self.capture_transaction(registry, execution, |_| CHANGE_INTERLEAVING_ROWS)?;
 +        ensure!(
 +            captured.automatic == Some(Shape::CHANGE),
 +            "unregistered change geometry"
@@ -4073,7 +4189,7 @@ index 0000000..c11c0f7
 +            sizing,
 +            methods,
 +            roots,
-+        } = self.capture_transaction(registry, execution)?;
++        } = self.capture_transaction(registry, execution, create_interleaving_rows)?;
 +        let mut prepare = started.elapsed();
 +        let mut setup = None;
 +        let mut setup_wall = Duration::ZERO;
@@ -4155,11 +4271,8 @@ index 0000000..c11c0f7
 +            &proof.proof.joint,
 +        )?;
 +        let sizes = proof.circuit_sizes()?;
-+        let batch = sizes
-+            .iter()
-+            .find_map(|&size| CircuitProfile::for_run(size, proof.automatic).batch());
 +        if self.prover.is_some()
-+            && batch.is_some_and(|shape| {
++            && proof.automatic.is_some_and(|shape| {
 +                self.active
 +                    .as_ref()
 +                    .is_none_or(|active| active.shape != shape)
@@ -4231,12 +4344,17 @@ index 0000000..c11c0f7
 +                ))
 +            })
 +            .collect::<wasmtime::Result<Vec<_>>>()?;
-+        let program = self.interleaving.program(&schedule.methods)?;
-+        let interleaving = run_start(
-+            self.interleaving.geometry(),
-+            &program,
-+            self.interleaving.initial_words(),
-+        );
++        let running_wasm = schedule
++            .counts
++            .iter()
++            .take(sizes.len())
++            .filter(|&&steps| steps > 1)
++            .count();
++        let interleaving_rows = create_interleaving_rows(running_wasm);
++        self.prepare_interleaving(interleaving_rows)?;
++        let app = &self.interleaving[&interleaving_rows];
++        let program = app.program(&schedule.methods)?;
++        let interleaving = run_start(app.geometry(), &program, app.initial_words());
 +        let statement = pgl_statement(statement);
 +        let images = CircuitImages {
 +            wasm: sizes
@@ -4248,6 +4366,7 @@ index 0000000..c11c0f7
 +                })
 +                .collect(),
 +            interleaving: interleaving.rom.clone(),
++            interleaving_rows,
 +        };
 +        let verify = |verifier: &CreateVerifier| {
 +            verifier
@@ -4293,13 +4412,10 @@ index 0000000..c11c0f7
 +                Ok((key.clone(), template(&geometry, circuit, &key.rom)?))
 +            })
 +            .collect::<wasmtime::Result<_>>()?;
++        let app = &self.interleaving[&images.interleaving_rows];
 +        Ok((
 +            wasm,
-+            template(
-+                &self.interleaving.geometry(),
-+                self.interleaving.circuit()?,
-+                &images.interleaving,
-+            )?,
++            template(&app.geometry(), app.circuit()?, &images.interleaving)?,
 +        ))
 +    }
 +}
@@ -4535,10 +4651,10 @@ index 0000000..c11c0f7
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/automatic.rs b/starstream-proving-runtime/src/prove/pgl/automatic.rs
 new file mode 100644
-index 0000000..d153857
+index 0000000..3c34a2a
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/automatic.rs
-@@ -0,0 +1,352 @@
+@@ -0,0 +1,359 @@
 +use super::*;
 +use neo_wasm::nebula::WasmLimits;
 +use std::num::NonZeroUsize;
@@ -4683,10 +4799,10 @@ index 0000000..d153857
 +        steps: 1,
 +    };
 +
-+    // DR-038, v1LargeWasmSchedule. 32 × 498 preserves the named Large row limit.
-+    pub fn large() -> Self {
++    // DR-038, v1LargeWasmSchedule and v1EightUtxoSchedule.
++    pub fn named(size: WasmSize) -> Self {
 +        Self {
-+            widths: Widths::from_limits(WasmSize::Large.limits()).0,
++            widths: Widths::from_limits(size.limits()).0,
 +            rows: 498,
 +            steps: 32,
 +        }
@@ -4879,11 +4995,18 @@ index 0000000..d153857
 +    }
 +
 +    #[test]
-+    fn large_keeps_its_trace_capacity_and_automatic_allows_64_folds() {
-+        let large = Shape::large();
-+        let g = large.geometry().unwrap();
-+        assert_eq!((g.r, g.mu, g.b_ops, g.n, g.s_max), (14, 12, 3984, 1, 32));
-+        assert_eq!(large.rows().get() * g.s_max, WasmSize::Large.max_rows());
++    fn rebatched_profiles_keep_their_row_limits() {
++        for (size, bits) in [(WasmSize::Medium, (13, 11)), (WasmSize::Large, (14, 12))] {
++            let shape = Shape::named(size);
++            let g = shape.geometry().unwrap();
++            assert_eq!((g.r, g.mu), bits);
++            assert_eq!((g.b_ops, g.n, g.s_max), (3984, 1, 32));
++            assert_eq!(shape.rows().get() * g.s_max, size.max_rows());
++        }
++    }
++
++    #[test]
++    fn automatic_allows_64_folds() {
 +        let widths = Widths::from_limits(WasmSize::Large.limits());
 +        let full = Shape::select(widths, 32768).unwrap();
 +        let g = full.checked_geometry(1, [64, 1].into_iter()).unwrap();
@@ -4893,10 +5016,10 @@ index 0000000..d153857
 +}
 diff --git a/starstream-proving-runtime/src/prove/pgl/change.rs b/starstream-proving-runtime/src/prove/pgl/change.rs
 new file mode 100644
-index 0000000..6162d30
+index 0000000..450bb99
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl/change.rs
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,161 @@
 +use super::*;
 +use pgl_starstream::live::{ChainTransaction, ChangeStatement, ChangeVerifier, change_openings};
 +
@@ -4980,7 +5103,10 @@ index 0000000..6162d30
 +            crate::coordination_script_identity(component, &digest, "spend")?,
 +        ];
 +        methods.sort_unstable_by_key(|m| m.0);
-+        let il = LiveInterleaving::new(ProofConfig::for_limits(Limits::SMALL_DEFAULTS, 32)?)?;
++        let il = LiveInterleaving::new(ProofConfig::for_limits(
++            Limits::SMALL_DEFAULTS,
++            CHANGE_INTERLEAVING_ROWS,
++        )?)?;
 +        let interleaving = run_start(il.geometry(), &il.program(&methods)?, il.initial_words());
 +        let wasm = template(
 +            &g,

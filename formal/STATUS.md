@@ -16,10 +16,10 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 490 targets in 64 test modules.
-- 471 depend on: choice, Quot.sound, propext.
+- 493 targets in 64 test modules.
+- 473 depend on: choice, Quot.sound, propext.
+- 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
-- 9 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
@@ -292,12 +292,15 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
+| `V1EightUtxoSchedule` | `v1EightUtxoSchedule` | Quot.sound, propext |  | `3af93d05c65304ab` | The named Medium circuit preserves 24 × 664 positions with the same 498-row schedule as Large. |
+| `V1InterleavingSchedule` | `v1InterleavingSchedule` | choice, Quot.sound, propext |  | `9dfeb0db06c6405b` | For at most eight running WASM claims and one to 64 occupied interleaving rows, the chosen width keeps the running count within eight. |
 | `V1JointBlockComplete` | `v1JointBlockComplete` | choice, Quot.sound, propext |  | `c2387215fbfca14b` | For bounded geometry and injective packing, a sequential execution of up to 64 steps from 32-bit memory matching the compiled ROM has an accepted proof when the block and spans fit. |
 | `V1JointBlockRealizes` | `v1JointBlockRealizes` | choice, Quot.sound, propext |  | `d3abd0764b744967` | When geometry is bounded and records fit the field, every joint step matching the compiled ROM has a v1 block witness with the same ports and endpoint digests. |
 | `V1JointBlockRefines` | `v1JointBlockRefines` | choice, Quot.sound, propext |  | `4fae549cfe246e77` | For bounded geometry, the v1 block built from a program and ROM opens its input, checks the program and exact memory on the same ports, and commits the output. |
 | `V1JointBlockSound` | `v1JointBlockSound` | choice, Quot.sound, propext |  | `61079e8f80cc6197` | For bounded geometry and injective packing, a valid witness run of the compiled v1 block from a trusted root yields sequential execution or a collision at a run boundary. |
 | `V1LargeWasmKeyFit` | `v1LargeWasmKeyFit` | choice, Quot.sound, propext |  | `6ef21dc3bb3bb851` | Given the measured rows, columns and spans of the Large create, the block fits v1 with 22 column bits and needs 473,593 key elements (DR-038). |
 | `V1LargeWasmSchedule` | `v1LargeWasmSchedule` | choice, Quot.sound, propext |  | `4b741cef54f91bf8` | Large preserves all 24 × 664 trace positions in 32 steps of 498 rows (DR-038). |
+| `V1RunningWasmCount` | `v1RunningWasmCount` | choice, Quot.sound, propext |  | `a3bf40a11c6c1c77` | Counting traces that exceed a step width gives exactly the number of multi-step runs, assuming the prover uses minimal final padding. |
 
 ## `tests.Exec.ExecJointDirect`
 

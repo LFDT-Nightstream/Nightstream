@@ -101,6 +101,32 @@ spans, `v1LargeWasmKeyFit` proves it fits the 22-bit column domain and uses
 473,593 key elements. These counts come from Rust assembly. The ledger
 test checks the actual circuit by proving and verifying the transaction.
 
+## Keeping eight running WASM claims
+
+The pinned general compression rows admit at most eight running claims.
+Every lane contributes a fresh claim, and each lane with more than one
+step contributes one running claim. The prover counts WASM traces longer
+than one step. The verifier counts registered WASM lanes with more than
+one step after checking the submitted schedule. Given positive widths and minimal final padding,
+`v1RunningWasmCount` proves the counts agree.
+
+For creates with eight such lanes, the interleaving step holds 64 rows. Otherwise
+it holds 16. This choice precedes key selection and compression. For
+one to 64 occupied rows and at most eight running WASM claims,
+`v1InterleavingSchedule` proves ordered placement, local memory packing
+bounds and at most eight running claims in total. A ninth running claim
+still fails the existing layout check. The limit on total claims and key
+fit also still apply.
+
+Medium previously padded every run to a multiple of two steps. A short
+coordinator could therefore use a running claim for padding alone.
+Medium now shares Large's 32 steps of 498 rows while retaining the
+Medium source image and memory widths. For the measured 338-row
+coordinator, eight 1,260-row constructors and 61 interleaving rows,
+`v1EightUtxoSchedule` proves the step counts and the claim budget for
+WASM widths from 498 to 512. The release test checks the compiled circuit
+and verifies the resulting joint proof with a fresh ledger.
+
 ## Compression at the first step
 
 The live adapter originally padded interleaving to pairs of batches. A create

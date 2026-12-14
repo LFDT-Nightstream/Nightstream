@@ -48,6 +48,92 @@ theorem v1LargeWasmSchedule : V1LargeWasmSchedule := by
 
 #audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1LargeWasmSchedule
 
+def interleavingRows (running : ℕ) : ℕ :=
+  if running = 8 then 64 else 16
+
+/-- For at most eight running WASM claims and one to 64 occupied interleaving
+rows, the chosen width keeps the running count within eight. Each occupied
+row has exactly one ordered slot. Both widths fit the local record bounds. -/
+def V1InterleavingSchedule : Prop :=
+  ∀ running active : ℕ, running ≤ 8 → 0 < active → active ≤ 64 →
+    let width := interleavingRows running
+    let steps := (active + width - 1) / width
+    let slots := 31 * width
+    let p : Geometry := ⟨8, 12, slots.log2 + 1, slots, 4352, 1, 64⟩
+    Unified.GeometryBounds p ∧ p.FitsWord Q ∧
+    0 < steps ∧ steps ≤ 64 ∧ running + (if steps > 1 then 1 else 0) ≤ 8 ∧
+    (running = 8 → steps = 1) ∧ (steps - 1) * width < active ∧ active ≤ steps * width ∧
+    ∀ i < active, i / width < steps ∧
+      ∀ step row : ℕ, row < width →
+        (step * width + row = i ↔ step = i / width ∧ row = i % width)
+
+theorem v1InterleavingSchedule : V1InterleavingSchedule := by
+  intro running active cap pos bound width steps slots p
+  have widths : width = 16 ∨ width = 64 := by unfold width interleavingRows; split <;> simp
+  have bounds := Unified.automaticWasmBounds (romBits := 8) (ramBits := 12)
+    (slots := slots) (by decide) le_rfl (by unfold slots; omega)
+    (by unfold slots; omega) 4352 1 64
+  refine ⟨bounds.1, bounds.2, ?_⟩
+  dsimp [steps, width, interleavingRows]
+  split <;> (refine ⟨by omega, by omega, by split <;> omega, by omega, by omega, by omega, ?_⟩
+             intro i hi
+             refine ⟨by omega, ?_⟩
+             intro step row hrow
+             omega)
+
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1InterleavingSchedule
+
+/-- Counting traces that exceed a step width gives exactly the number of
+multi-step runs, assuming the prover uses minimal final padding. -/
+def V1RunningWasmCount : Prop :=
+  ∀ lanes : List (ℕ × ℕ), (∀ lane ∈ lanes, 0 < lane.2) →
+    lanes.countP (fun lane => decide (lane.2 < lane.1)) =
+    (lanes.map (fun lane => (lane.1 + lane.2 - 1) / lane.2)).countP (fun n => decide (1 < n))
+
+theorem v1RunningWasmCount : V1RunningWasmCount := by
+  intro lanes
+  induction lanes with
+  | nil => simp
+  | cons lane lanes ih =>
+    intro positive
+    have width := positive lane (by simp)
+    have more : lane.2 < lane.1 ↔ 1 < (lane.1 + lane.2 - 1) / lane.2 := by
+      change _ ↔ 2 ≤ _
+      rw [Nat.le_div_iff_mul_le width]
+      omega
+    have tail := ih (fun x hx => positive x (by simp [hx]))
+    simp only [List.map_cons, List.countP_cons, tail, more]
+
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1RunningWasmCount
+
+/-- The named Medium circuit preserves 24 × 664 positions with the same
+498-row schedule as Large. The 338-row coordinator fits one step and the
+eight 1,260-row constructors take three each. The 61-row interleaving lane
+takes one, giving ten fresh and eight running claims. -/
+def V1EightUtxoSchedule : Prop :=
+  let p : Geometry := ⟨13, 11, 12, 498 * 8, 10240, 1, 32⟩
+  Unified.GeometryBounds p ∧ p.FitsWord Q ∧
+  p.sMax * 498 = 24 * 664 ∧
+  (14 + interleavingRows 0 - 1) / interleavingRows 0 = 1 ∧
+  ∀ rows : ℕ, 498 ≤ rows → rows ≤ 512 →
+    let wasm := (338 + rows - 1) / rows :: List.replicate 8 ((1260 + rows - 1) / rows)
+    let width := interleavingRows (wasm.countP (fun n => decide (1 < n)))
+    let steps := wasm ++ [(61 + width - 1) / width]
+    let running := steps.countP (fun n => decide (1 < n))
+    steps = [1,3,3,3,3,3,3,3,3,1] ∧ running = 8 ∧ steps.length + running ≤ 31
+
+theorem v1EightUtxoSchedule : V1EightUtxoSchedule := by
+  have bounds := Unified.automaticWasmBounds (romBits := 13) (ramBits := 11)
+    (slots := 498 * 8) (by decide) (by decide) (by decide) (by decide) 10240 1 32
+  refine ⟨bounds.1, bounds.2, rfl, by decide, ?_⟩
+  intro rows lo hi
+  have counts : (338 + rows - 1) / rows = 1 ∧ (1260 + rows - 1) / rows = 3 := by
+    interval_cases rows <;> decide
+  rw [counts.1, counts.2]
+  decide
+
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.v1EightUtxoSchedule
+
 /-- Given the measured rows, columns and spans of the Large create, the block
 fits v1 with 22 column bits and needs 473,593 key elements (DR-038). -/
 def V1LargeWasmKeyFit : Prop :=

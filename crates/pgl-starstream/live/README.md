@@ -8,6 +8,14 @@ The 14 active interleaving rows fit in one 16-row batch. Automatic WASM and
 interleaving lanes admit up to 64 steps each when the circuit fits the key.
 A partial batch gets padding rows only within that batch.
 
+For creates the adapter selects the interleaving width once. With eight multi-step WASM
+lanes, it packs up to 64 interleaving rows into one step. Otherwise it uses
+16 rows per step. This preserves the eight running claims for the constructors
+in the eight-UTXO regression. More than 64 occupied interleaving rows in
+that case still require a ninth running claim and exceed the pinned limit.
+The verifier derives this width from the registered WASM counts. The
+DR-039 change chain keeps its registered 32-row interleaving step.
+
 The ledger supplies one trusted `PglSchedule` for the transaction. Register
 the ordered coroutine IDs, source sizes, automatic widths and rows when
 applicable, all step counts including interleaving, and the exact sorted
@@ -15,6 +23,7 @@ interleaving method dictionary. Select them independently of the submitted
 proof. The benchmark pins these values in `create_schedule`.
 The verifier checks them before preparing programs or keys. It also rejects
 noncanonical submitted proof encodings. Standalone diagnostics stay local.
+
 When every lane has one step, the initial accumulator is fixed and kind 17
 opens the packed assignments directly. Any additional step requires kind 15
 for the whole transaction. A format mismatch fails immediately.
@@ -66,12 +75,18 @@ limit only applies when proving with a fixed circuit. The benchmark selects
 measure a fixed geometry or `--against-small` to alternate both profiles.
 They use the same joint memory protocol.
 
-Large keeps its 15,936-row trace limit with 32 steps of 498 rows. Selecting
-Large explicitly or via Smallest gives the same circuit for that lane.
+Medium and Large keep their 15,936-row trace limits with 32 steps of 498
+rows. The original source profile still authenticates each program. A short
+coordinator can occupy one step even when Medium is explicitly selected.
 Automatic admits memory dimensions up to 16,384 ROM words and 4,096 RAM
 words. The compiled circuit must also fit the key. The `large_rom_create`
 regression proves the same 8,640-word program under Smallest, Large and
 Automatic, each with a fresh ledger verifier.
+
+The eight-UTXO regression verifies a fresh ledger proof for each of Smallest,
+Automatic, Small, Medium and Large. It registers the coordinator, eight
+three-step constructors, one interleaving step and the contract methods
+independently of the proof.
 
 To check the automatic boundary in the patched Starstream checkout, set
 `PGL_LIVE_FPRIME` as above and run the geometry tests and the 64-step ledger
@@ -83,6 +98,7 @@ tests cover the maximum memory dimensions and reject a 65th step.
 cargo test --locked --release -p starstream-proving-runtime --features pgl-proving --lib prove::pgl::automatic::tests
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::automatic_wasm_reaches_the_lane_limit -- --exact --ignored
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::large_rom_create -- --exact --ignored
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::eight_multistep_utxos -- --exact --ignored
 ```
 
 ## Run the comparison

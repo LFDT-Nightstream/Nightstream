@@ -44,7 +44,7 @@ private def fold (t : Front) (u : Tail) (i : Fin 5) :
   | ⟨4,_⟩ => exact ⟨rings u.sixth.commitment, rings u.sixth.opening,
       tensor (S := K30V29W29.level₆.shape) u.sixth.reduction⟩
 
-private def ring (x : AkitaTerminalCheck.Ring) : Rq 64 :=
+def ring (x : AkitaTerminalCheck.Ring) : Rq 64 :=
   ofCoeffs fun i => if h : i < 64 then (x.coeffs[i]'h).val else 0
 
 open AkitaTerminalCheck in
@@ -86,4 +86,5 @@ end
 
 end ProtogaLattice.Akita.K30.Change.Wire.Opening
 
+#audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Opening.ring
 #audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Opening.message

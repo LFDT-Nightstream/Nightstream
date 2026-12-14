@@ -36,16 +36,18 @@ open Akita.K30.Bundle.Application (probability)
 
 def FixedSupplyTen : Prop :=
   ∀ (d : Deployment) {Msg : Type} (parse : Typed.Parsing d Msg) [Finite Msg]
-    (s : Supply) (v : Mixed.Prover d.program (Typed.Word d Msg)),
+    {Tape : Type} [Fintype Tape] [Nonempty Tape]
+    (s : Supply) (v : Tape → Mixed.Prover d.program (Typed.Word d Msg)),
     let reader := Typed.readers d parse
     let r := d.registration reader
-    v.QueryBound (2^21) →
-    probability (fun t => ((r.protocol s).solve s v t).isSome) ≤ 1 / 2^12 →
-    probability (r.collision s v) ≤ 1 / 2^12 →
-    probability (r.target s v) ≤ 1 / 2^12 →
-    probability (r.Forgery s v) ≤ probability (r.Failure s v) ∧
-      probability (r.Failure s v) ≤ 777 / 2^20 ∧
-      probability (r.Failure s v) < 1 / 2^10 ∧ d.Resources reader s v
+    (∀ z, (v z).QueryBound (2^21)) →
+    (𝔼 z, probability (fun t => ((r.protocol s).solve s (v z) t).isSome)) ≤ 1 / 2^12 →
+    (𝔼 z, probability (r.collision s (v z))) ≤ 1 / 2^12 →
+    (𝔼 z, probability (r.target s (v z))) ≤ 1 / 2^12 →
+    let failure := 𝔼 z, probability (fun t => r.Accepted s (v z) t ∧ ¬ r.Receipt s (v z) t)
+    (𝔼 z, probability (r.Forgery s (v z))) ≤ failure ∧
+      failure ≤ 777 / 2^20 ∧ failure < 1 / 2^10 ∧
+      (∀ z, d.Resources reader s (v z))
 
 theorem fixedSupplyTen : FixedSupplyTen := @Claims.Nightstream.registered_pinned_ten
 
@@ -141,3 +143,5 @@ end ProtogaLattice.Tests.Nightstream
 #audit_axioms ProtogaLattice.Akita.K30.Typed.histories
 #audit_axioms ProtogaLattice.Tests.Nightstream.familyReduction
 #audit_axioms ProtogaLattice.Tests.Nightstream.fixedSupplyTen
+#audit_axioms ProtogaLattice.Akita.K30.Registry.reduction_at
+#audit_axioms ProtogaLattice.Akita.K30.Registry.unit

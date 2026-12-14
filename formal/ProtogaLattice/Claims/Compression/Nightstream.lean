@@ -1,4 +1,4 @@
-import K30Typed
+import K30Fixed
 import K30Profiles
 
 /-! # DR-039 authenticated Nightstream histories in the classical random oracle model -/
@@ -7,8 +7,7 @@ namespace ProtogaLattice.Claims.Nightstream
 
 open Akita.K30
 open Akita.K30.Typed (Parsing Word readers)
-open Akita.K30.Registry (risk)
-open Akita.K30.Bundle.Application (probability)
+open Akita.K30.Registry (risk riskAt)
 open scoped BigOperators
 attribute [local instance] Exec.Circuit.fact_nonSquare_v1
 attribute [local instance low] Classical.propDecidable
@@ -20,18 +19,18 @@ variable (d : Deployment) {Msg : Type} (parse : Parsing d Msg)
 
 variable [Finite Msg]
 
-/-- For one fixed setup and producer, charge the joint registered kernel game directly. -/
-theorem registered_pinned_ten (s : Supply) (v : Mixed.Prover d.program (Word d Msg))
-    (bounded : v.QueryBound (2^21))
-    (msis : probability (fun t =>
-      (((d.registration (readers d parse)).protocol s).solve s v t).isSome) ≤ 1 / 2^12)
-    (hash : probability ((d.registration (readers d parse)).collision s v) ≤ 1 / 2^12)
-    (memory : probability ((d.registration (readers d parse)).target s v) ≤ 1 / 2^12) :
+/-- At one fixed setup, all three primitive bounds average over the same private prover tape. -/
+theorem registered_pinned_ten {Tape : Type} [Fintype Tape] [Nonempty Tape]
+    (s : Supply) (v : Tape → Mixed.Prover d.program (Word d Msg))
+    (bounded : ∀ z, (v z).QueryBound (2^21))
+    (msis : riskAt s v (d.registration (readers d parse)).kernel ≤ 1 / 2^12)
+    (hash : riskAt s v (d.registration (readers d parse)).collision ≤ 1 / 2^12)
+    (memory : riskAt s v (d.registration (readers d parse)).target ≤ 1 / 2^12) :
     let r := d.registration (readers d parse)
-    probability (r.Forgery s v) ≤ probability (r.Failure s v) ∧
-      probability (r.Failure s v) ≤ 777 / 2^20 ∧
-      probability (r.Failure s v) < 1 / 2^10 ∧ d.Resources (readers d parse) s v :=
-  Typed.pinned d parse s v bounded msis hash memory
+    riskAt s v r.Forgery ≤ riskAt s v r.Failure ∧ riskAt s v r.Failure ≤ 777 / 2^20 ∧
+      riskAt s v r.Failure < 1 / 2^10 ∧
+      (∀ z, d.Resources (readers d parse) s (v z)) :=
+  Typed.fixed d parse s v bounded msis hash memory
 
 variable {Tape : Type} [Fintype Tape] [Nonempty Tape]
   (p : Supply → Tape → Mixed.Prover d.program (Word d Msg))

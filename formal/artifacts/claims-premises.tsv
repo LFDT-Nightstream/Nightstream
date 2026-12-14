@@ -4817,6 +4817,7 @@ Claims.Nightstream.registered_pinned_ten	d.first	Eq
 Claims.Nightstream.registered_pinned_ten	d.second	Eq
 Claims.Nightstream.registered_pinned_ten	d.third	Eq
 Claims.Nightstream.registered_pinned_ten	inst	Finite
+Claims.Nightstream.registered_pinned_ten	inst	Nonempty
 Claims.Nightstream.registered_pinned_ten	v.*	NightstreamFPrime.Spec.RandomOracle.OracleComp
 Claims.Nightstream.registered_pinned_ten	bounded	NightstreamFPrime.Spec.RandomOracle.OracleComp.QueryBound
 Claims.Nightstream.registered_pinned_ten	msis	LE.le

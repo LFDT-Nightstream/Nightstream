@@ -1029,6 +1029,7 @@ roots = [
   "W22NativeRowsGate",
   "W22NativeRowsPolynomial",
   "W22Opening",
+  "W22OracleBlock",
   "W22Packet",
   "W22Prefix",
   "W22PrefixRegistration",

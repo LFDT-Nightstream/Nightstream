@@ -19,8 +19,8 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 483 targets in 58 test modules.
-- 465 depend on: choice, Quot.sound, propext.
+- 484 targets in 58 test modules.
+- 466 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
 - 4 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
@@ -37,12 +37,12 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 5 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary` as a hypothesis.
-- 4 take `ProtogaLattice.Akita.K30.Deployment` as a hypothesis.
+- 5 take `ProtogaLattice.Akita.K30.Deployment` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Mixed.solve` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.K30.Registry.advantage` as a hypothesis.
-- 2 take `ProtogaLattice.Akita.K30.Registry.collision` as a hypothesis.
-- 2 take `ProtogaLattice.Akita.K30.Registry.target` as a hypothesis.
-- 4 take `ProtogaLattice.Akita.K30.Typed.Parsing` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Registry.advantage` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.K30.Registry.collision` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.K30.Registry.target` as a hypothesis.
+- 5 take `ProtogaLattice.Akita.K30.Typed.Parsing` as a hypothesis.
 - 3 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
@@ -231,6 +231,7 @@ These theorems state their result directly. The target counts above exclude them
 | `FamilyReduction` | `familyReduction` | choice, Quot.sound, propext | DR-039 program registration, DR-039 message registration | `6bcffe6958399ba0` |  |
 | `FiniteVerification` | `finiteVerification` | choice, Quot.sound, propext | DR-039 program registration, DR-039 message registration | `34a167c90f620516` |  |
 | `FixedSupplyTen` | `fixedSupplyTen` | choice, Quot.sound, propext | DR-039 program registration, DR-039 message registration, key30 pinned MSIS, DR-039 Poseidon2 collision, DR-039 Poseidon2 memory target | `3190097d3dded109` |  |
+| `SubmittedHistoryTen` | `submittedHistoryTen` | choice, Quot.sound, propext | DR-039 program registration, DR-039 message registration, key30 ordinary MSIS, DR-039 Poseidon2 collision, DR-039 Poseidon2 memory target | `143f0090a9a76cd8` |  |
 
 ## `tests.Exec.ExecBoot`
 

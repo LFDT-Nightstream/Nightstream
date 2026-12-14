@@ -89,6 +89,59 @@ def EndToEndTen : Prop :=
 
 theorem endToEndTen : EndToEndTen := @Claims.Nightstream.registered_ten
 
+section Submitted
+
+open Fin.CommRing Akita.Fresh24 Akita.Fresh24.Transaction
+
+def SubmittedHistoryTen : Prop :=
+  ∀ (d : Deployment) {Msg : Type} (parse : Typed.Parsing d Msg) [Finite Msg]
+    {Tape : Type} [Fintype Tape] [Nonempty Tape]
+    (p : Supply → Tape → Mixed.Prover d.program (Typed.Word d Msg)),
+    let r := d.registration (Typed.readers d parse)
+    (∀ s z, (p s z).QueryBound (2^21)) →
+    (∑ i, r.advantage p i) ≤ 1 / 2^12 →
+    risk p r.collision ≤ 1 / 2^12 →
+    risk p r.target ≤ 1 / 2^12 →
+    risk p (fun s v t =>
+      let f := r.protocol s
+      let packet := Mixed.capture (original v t)
+      f.checkSubmission s packet (Mixed.publicOracle t) ∧ ¬ (
+        f.Openings s v t ∧ ∃ claims, (packet 0 none 0).claims = some claims ∧
+        ∃ h : r.Valid (fun c => (claims c).claim),
+          ExecutesCreate d.tx (r.endpoints (fun c => (claims c).claim)) fun boundary =>
+            ∀ c, let run := (d.program.atClaims (r.signals _ h)).lane c
+                 let history := run.history (f.witnesses s v t c) 0
+                 history.length = (claims c).steps.toNat ∧ history.length = d.prior c + 1 ∧
+                 Pieces.Execution (run.data 0) history ∧
+                 RunEndpoints (run.data 0) history boundary c ∧
+                 boundary.initial c = d.initial c ∧
+                 boundary.final c = List.ofFn (claims c).state ∧
+                 (run.data 0).claim.finalWords = (claims c).carry)) < 1 / 2^10
+
+private theorem risk_mono {a : Program} {W T : Type} [Finite W] [Fintype T]
+    (p : Supply → T → Mixed.Prover a W) (e g : Registry.Event a W)
+    (h : ∀ s v t, e s v t → g s v t) : risk p e ≤ risk p g := by
+  refine Finset.expect_le_expect fun s _ => Finset.expect_le_expect fun z _ =>
+    Finset.expect_le_expect fun t _ => ?_
+  split
+  · rename_i hx
+    rw [ite_eq_left (h _ _ _ hx)]
+  · split <;> norm_num
+
+attribute [local irreducible] Registry.risk in
+theorem submittedHistoryTen : SubmittedHistoryTen := by
+  intro d Msg parse _ Tape _ _ p r cap kernels pairs targets
+  have bound := Claims.Nightstream.registered_ten d parse p cap kernels pairs targets
+  refine lt_of_le_of_lt (risk_mono p _ r.Failure ?_) bound.2.2.1
+  intro s v t bad
+  refine ⟨(Typed.accepted_iff d parse s v t).mpr bad.1, fun h => bad.2 ?_⟩
+  obtain ⟨opened, claims, submitted, ok, runs, tx⟩ := Typed.histories d parse s v t h
+  refine ⟨opened, claims, submitted, ok, ?_, tx⟩
+  intro c
+  exact ⟨(runs c).1, (runs c).1.trans (ok c).1, (runs c).2⟩
+
+end Submitted
+
 theorem packetRows :
     CompressedSchedule.pick [] = none ∧
     CompressedSchedule.pick [1] = some (26, 27) ∧
@@ -126,6 +179,7 @@ theorem rejectChangedBoundary (d : Deployment) {Msg : Type} (parse : Typed.Parsi
 end ProtogaLattice.Tests.Nightstream
 
 #audit_axioms ProtogaLattice.Tests.Nightstream.endToEndTen
+#audit_axioms ProtogaLattice.Tests.Nightstream.submittedHistoryTen
 #audit_axioms ProtogaLattice.Tests.Nightstream.packetRows
 #audit_axioms ProtogaLattice.Tests.Nightstream.fullLane
 #audit_axioms ProtogaLattice.Tests.Nightstream.present

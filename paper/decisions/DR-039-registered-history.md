@@ -254,9 +254,11 @@ bash scripts/check.sh
 bash scripts/check_fresh_akita.sh
 ```
 
-[The independent targets](../../formal/tests/Compression/Nightstream.lean)
-are `FiniteVerification`, `FamilyReduction`, `EndToEndTen` and
-`FixedSupplyTen`. The
+Start with [SubmittedHistoryTen](../../formal/tests/Compression/Nightstream.lean).
+It states the joint bound directly for finite packet acceptance and
+recovery of the original openings, step counts, executions, final states
+and memory carries. The same file checks `FiniteVerification`,
+`FamilyReduction`, `EndToEndTen` and `FixedSupplyTen`. The
 [premise census](../../formal/artifacts/claims-premises.tsv) expands the
 registration fields. [STATUS.md](../../formal/STATUS.md) records each
 target's fingerprint, axioms and assumption keys.

@@ -223,6 +223,7 @@ theorem v1JointLiveSound : V1JointLiveSound := by
 
 end ProtogaLattice.Tests.ExecJointLive
 
+#audit_axioms ProtogaLattice.Tests.ExecJointLive.methodWord private_in tests.Exec.ExecJointLive
 #audit_axioms ProtogaLattice.Tests.ExecJointLive.v1LiveMethodROM
 #audit_axioms ProtogaLattice.Tests.ExecJointLive.v1LiveRegistration
 #audit_axioms ProtogaLattice.Tests.ExecJointLive.kind_iff

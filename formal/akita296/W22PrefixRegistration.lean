@@ -13,8 +13,9 @@ noncomputable def ofBatch {e k : ℕ} (b : Batch e k) (fits : b.Fits) (c : Fin k
         ((b.jobs c).memory.memory i.val).value) : RegisteredProgram b.frame.registry c where
   program := (b.jobs c).program
   claim := (b.jobs c).statement
-  registered := ⟨b.frame.project c, b.registered fits c⟩
+  data := (b.registered fits c).toRegistrationData
   bounds := fits.bounds c
+  presentation := (b.jobs c).presentation
   compiled := rfl
   width := rfl
   transition := rfl

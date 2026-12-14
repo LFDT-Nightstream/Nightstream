@@ -39,7 +39,7 @@ def batch : Exec.IVC.Lane.JointHistory.Batch r.e r.k :=
   { r.batch with jobs := job r o }
 
 theorem fits : (batch r o).Fits :=
-  ⟨r.fits.bounds, r.fits.packing, r.fits.layout, r.fits.spans, r.fits.wf,
+  ⟨r.fits.bounds, r.fits.packing, r.fits.layout, r.fits.wf,
     r.fits.small, r.fits.size⟩
 
 def header (c : Fin r.k) : DirectFresh.DirectProfile.DirectHeader (r.circuits.lane c) where

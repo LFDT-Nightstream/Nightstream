@@ -24,8 +24,9 @@ structure RunSpec (e : ℕ) where
   packing : geometry.FitsWord Q
   spans : List Span
   room : 4 + 4 < 2 ^ e
-  fits : V1LaneFits room (Memory.Joint.block geometry program (initialRom geometry memory bounded)) spans
-  sized : (Memory.Joint.block geometry program (initialRom geometry memory bounded)).FitsSpans spans
+  presentation : Presentation geometry program (initialRom geometry memory bounded) :=
+    Presentation.reference _ _ _
+  fits : V1LaneFits room presentation.block spans
 
 namespace RunSpec
 
@@ -33,7 +34,7 @@ variable {e : ℕ} (r : RunSpec e)
 
 def rom := initialRom r.geometry r.memory r.bounded
 
-def block := Memory.Joint.block r.geometry r.program r.rom
+def block := r.presentation.block
 
 def app : AdaptiveFoldGame.Application := ⟨e, r.room, r.block, r.spans, r.fits⟩
 
@@ -57,7 +58,7 @@ def statement (n : ℕ) (o : r.Output) : Unified.Statement r.program.width :=
 
 abbrev Witness := Fin (4 + r.block.k) → Fin Q
 
-def project := Memory.Joint.read r.geometry r.program r.rom
+def project := r.presentation.read
 
 def trace (ws : List r.Witness) := ws.map fun w => (r.project w).ports
 
@@ -110,7 +111,7 @@ theorem scan_sound (seed : List UInt8) (o : r.Output) (s : Fin r.program.width �
     obtain ⟨ok, tail⟩ := valid
     have refined : Unified.RefinesStep (r.app.scheme seed)
         (boundary r.geometry r.program.inputWidth) r.project (ZMod Q) (r.program.step r.geometry) :=
-      refines r.room seed r.geometry r.program r.rom r.spans r.bounds
+      r.presentation.refines r.room seed r.spans r.bounds
     have covered := refined.holds _ _ ok
     have closes := refined.closes _ _ ok
     rw [scan]
@@ -138,7 +139,7 @@ theorem sound (seed : List UInt8) (n : ℕ) (o : r.Output) (ws : List r.Witness)
   exact (r.scan_sound seed o r.initial r.memory ws r.bounded valid last).imp_left
     (fun run => ⟨(List.length_map ..).trans length, run⟩)
 
-theorem complete (seed : List UInt8) (n : ℕ) (o : r.Output)
+theorem complete (complete : r.presentation.Complete) (seed : List UInt8) (n : ℕ) (o : r.Output)
     (trace : List (List (Option PortAccess))) (exec : (r.statement n o).Executes trace) :
     ∃ ws : List r.Witness, r.trace ws = trace ∧ ws.length = n ∧
       (r.app.scheme seed).ValidRun (r.statement n o).start ws ∧
@@ -146,7 +147,7 @@ theorem complete (seed : List UInt8) (n : ℕ) (o : r.Output)
   obtain ⟨length, m, run, values⟩ := exec
   obtain ⟨ws, valid, last, ports⟩ := Unified.run_complete (r.app.scheme seed)
     (boundary r.geometry r.program.inputWidth) r.project r.bounds.room
-    (realizes r.room seed r.geometry r.program r.rom r.spans r.bounds r.packing)
+    (r.presentation.realizes r.room seed r.spans complete r.bounds r.packing)
     (matches_preserved r.geometry r.rom) r.bounded (fun _ => rfl)
     (trace_width r.geometry r.program run) run
   have len := congrArg List.length ports

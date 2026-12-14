@@ -25,7 +25,7 @@ def FixedROM : Prop :=
 noncomputable def run (c : Fin r.k) : RunSpec r.e :=
   let j := r.batch.jobs c
   ⟨j.geometry, j.program, j.initial, j.memory, j.initialBound, r.fits.bounds c, r.fits.packing c,
-    r.batch.spans c, r.batch.h8, r.fits.layout c, r.fits.spans c⟩
+    r.batch.spans c, r.batch.h8, j.presentation, r.fits.layout c⟩
 
 noncomputable def output (c : Fin r.k) : (run r c).Output :=
   let j := r.batch.jobs c

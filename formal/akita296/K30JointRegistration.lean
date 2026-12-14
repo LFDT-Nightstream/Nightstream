@@ -17,10 +17,11 @@ variable {e k : ℕ}
 structure RegisteredProgram (K : CompressedOneStepLoss.Registry e k) (c : Fin k) where
   program : Memory.Joint.Program
   claim : Unified.Statement program.width
-  registered : ∃ project, JointHistory.Registration K c claim project
+  data : JointHistory.RegistrationData K c claim
   bounds : Unified.GeometryBounds claim.geometry
-  compiled : K.blocks c = Memory.Joint.block claim.geometry program
-    (initialRom claim.geometry claim.memory claim.initialBound)
+  presentation : Memory.Joint.Presentation claim.geometry program
+    (initialRom claim.geometry claim.memory claim.initialBound) := Memory.Joint.Presentation.reference _ _ _
+  compiled : K.blocks c = presentation.block
   width : claim.aux = program.inputWidth
   transition : claim.app = program.step claim.geometry
   rom : ∀ i : Fin claim.geometry.romSize,
@@ -30,6 +31,16 @@ namespace RegisteredProgram
 
 variable {K : CompressedOneStepLoss.Registry e k} {c : Fin k} (x : RegisteredProgram K c)
 
+theorem registered : ∃ project, JointHistory.Registration K c x.claim project := by
+  have refinement : ∃ project, Unified.RefinesStep
+      (v1LaneIVC K.h8 K.seed (K.blocks c) (K.spans c)).scheme
+      (Memory.Joint.boundary x.claim.geometry x.claim.aux) project
+      (ZMod Params.v1Modulus) x.claim.app := by
+    rw [x.compiled, x.width, x.transition]
+    exact ⟨x.presentation.read, x.presentation.refines K.h8 K.seed (K.spans c) x.bounds⟩
+  obtain ⟨project, refines⟩ := refinement
+  exact ⟨project, x.data, refines⟩
+
 noncomputable def run : RunSpec e where
   geometry := x.claim.geometry
   program := x.program
@@ -37,11 +48,11 @@ noncomputable def run : RunSpec e where
   memory := x.claim.memory
   bounded := x.claim.initialBound
   bounds := x.bounds
-  packing := x.registered.choose_spec.packing
+  packing := x.data.packing
   spans := K.spans c
   room := K.h8
-  fits := x.compiled ▸ x.registered.choose_spec.fits
-  sized := x.compiled ▸ x.registered.choose_spec.spans
+  presentation := x.presentation
+  fits := x.compiled ▸ x.data.fits
 
 noncomputable def output : x.run.Output :=
   ⟨x.claim.final, fun i => ⟨x.claim.values (Fin.natAdd x.claim.geometry.romSize i),
@@ -62,7 +73,7 @@ theorem values : (fun i => (x.run.values x.output i).val) = x.claim.values := by
 
 theorem statement : x.run.statement (K.statements c).steps x.output = x.claim := by
   unfold RunSpec.statement
-  rw [x.registered.choose_spec.steps]
+  rw [x.data.steps]
   have eq := x.values
   have width := x.width
   have app := x.transition
@@ -104,6 +115,7 @@ theorem ofRegistry_spec (c : Fin 3) :
 end Deployment
 end ProtogaLattice.Akita.K30.Joint
 
+#audit_axioms ProtogaLattice.Akita.K30.Joint.RegisteredProgram.registered
 #audit_axioms ProtogaLattice.Akita.K30.Joint.RegisteredProgram.run
 #audit_axioms ProtogaLattice.Akita.K30.Joint.RegisteredProgram.output
 #audit_axioms ProtogaLattice.Akita.K30.Joint.RegisteredProgram.values

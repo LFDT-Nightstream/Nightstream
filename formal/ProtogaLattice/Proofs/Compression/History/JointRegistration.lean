@@ -1,12 +1,11 @@
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge
-import ProtogaLattice.Proofs.Nebula.Circuit.JointLane
+import ProtogaLattice.Proofs.Compression.History.JointRun
 
 /-!
 # Registration of the DR-038 circuit at the compressed verifier
 
-The verifier derives the circuit and witness decoder from the program and
-the ROM in the initial memory. Batch.Fits supplies geometry, packing, span
-and compression layout bounds.
+Each registered presentation decodes its own rows against the program and
+the ROM in the initial memory.
 -/
 
 namespace ProtogaLattice.Exec.IVC.Lane.JointHistory
@@ -28,6 +27,8 @@ structure Instance where
   values : Unified.Image geometry
   initialBound : Unified.Bounded geometry memory
   finalBound : ∀ i, values i < 2^32
+  presentation : Presentation geometry program (initialRom geometry memory initialBound) :=
+    Presentation.reference _ _ _
 
 namespace Instance
 
@@ -40,10 +41,9 @@ def statement : Unified.Statement j.program.width :=
 def publicInputs : CompressedPrefix.Statement :=
   ⟨j.steps, j.statement.start, j.statement.finish⟩
 
-def rom : Rom j.geometry := fun i =>
-  ⟨(j.memory.memory i.val).value, j.initialBound i.val (Nat.lt_add_right _ i.isLt)⟩
+def rom : Rom j.geometry := initialRom j.geometry j.memory j.initialBound
 
-def circuit := Memory.Joint.block j.geometry j.program j.rom
+def circuit := j.presentation.block
 
 end Instance
 
@@ -72,11 +72,11 @@ def frame : Frame e k where
   registry := b.registry
   width i := (b.jobs i).program.width
   statement i := (b.jobs i).statement
-  project i := Memory.Joint.read (b.jobs i).geometry (b.jobs i).program (b.jobs i).rom
+  project i := (b.jobs i).presentation.read
 
 theorem project_rom (i : Fin k) (ω) (r : Fin (b.jobs i).geometry.romSize) :
     ((b.frame.project i ω).before.memory r.val).value = ((b.jobs i).memory.memory r.val).value :=
-  block_matches (b.jobs i).geometry (b.jobs i).program (b.jobs i).rom ω r
+  (b.jobs i).presentation.block_matches ω r
 
 def counts (i : Fin k) := (b.jobs i).steps
 
@@ -84,17 +84,14 @@ structure Fits : Prop where
   bounds : ∀ i, Unified.GeometryBounds (b.jobs i).geometry
   packing : ∀ i, (b.jobs i).geometry.FitsWord Q
   layout : ∀ i, V1LaneFits b.h8 (b.jobs i).circuit (b.spans i)
-  spans : ∀ i, (b.jobs i).circuit.FitsSpans (b.spans i)
   wf : Compression.Verifier.WellFormed (b.setup.argParams b.counts)
   small : ∀ i, 2 ^ ((b.setup.layout b.counts).witness i).vars < Q
   size : ∀ i, ((b.setup.layout b.counts).witness i).vars - 6 ≤ (b.setup.layout b.counts).keyBlockVars
 
 theorem registered (h : b.Fits) : b.frame.Registered := by
   intro i
-  exact ⟨h.layout i, h.spans i, h.packing i,
-    Memory.Joint.refines b.h8 b.seed (b.jobs i).geometry (b.jobs i).program (b.jobs i).rom
-      (b.spans i) (h.bounds i),
-    rfl, rfl, rfl, h.wf, h.small, h.size⟩
+  exact ⟨⟨h.layout i, h.packing i, rfl, rfl, rfl, h.wf, h.small, h.size⟩,
+    (b.jobs i).presentation.refines b.h8 b.seed (b.spans i) (h.bounds i)⟩
 
 end Batch
 

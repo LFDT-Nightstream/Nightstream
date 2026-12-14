@@ -1021,6 +1021,7 @@ roots = [
   "W22MaskedAddress",
   "W22LastBlocks",
   "W22BytePacket",
+  "W22MaskedPages",
   "W22MaskedAddressComplete",
   "W22MaskedRecordedLaw",
   "W22MaskedCompiler",

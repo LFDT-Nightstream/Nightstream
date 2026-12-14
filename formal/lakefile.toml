@@ -842,6 +842,7 @@ roots = [
   "K30ChangeFile",
   "K30ChangePrefixRequests",
   "K30ChangePrefixLocal",
+  "K30ChangeSetupKey",
   "K30ChangeSetup",
   "K30ChangePrefixOracle",
   "K30ChangePrefixRaw",

@@ -29,11 +29,11 @@ def program (rows : List Expr) : Program := ⟨s.appShape, s.inputs, rows⟩
 
 def wordBits : ℕ := s.geometry.ramSize * 32
 def stride : ℕ := Words.opWords s.geometry
-def lastRamRow : ℕ := s.phases.operations + s.geometry.bOps * (s.stride + 7) - 1
-def sourceRow : ℕ := s.lastRamRow + s.wordBits + s.geometry.ramSize * s.geometry.wTs
+def lastRamRow (cursor : Phases := s.phases) : ℕ := cursor.operations + s.geometry.bOps * (s.stride + 7) - 1
+def sourceRow (cursor : Phases := s.phases) : ℕ := (s.lastRamRow cursor) + s.wordBits + s.geometry.ramSize * s.geometry.wTs
 def switchColumn : ℕ := 9 + s.bits + s.width + s.inputs
 
-def compactColumn (i : ℕ) : Expr :=
+def compactColumn (i : ℕ) (cursor : Phases := s.phases) : Expr :=
   let base := 9 + s.bits
   let ports := AppView.slotStart s.appShape
   let prior := ports + s.geometry.bOps * s.stride
@@ -48,27 +48,27 @@ def compactColumn (i : ℕ) : Expr :=
     let bit := Expr.var (9 + s.wordBits + pos)
     if pos % s.stride = 0 then 1 - bit else bit
   else if i < first then
-    if i = prior then 0 else .var (s.phases.firstPrior + (i - prior - 1))
+    if i = prior then 0 else .var (cursor.firstPrior + (i - prior - 1))
   else if i < last then .var (9 + (i - first))
   else if i < network then .var (9 + s.wordBits + s.geometry.bOps * s.stride + (i - last))
   else .var (s.switchColumn + (i - network))
 
-def columns : Array Expr := Array.ofFn fun i : Fin (s.phases.firstPrivateEnd - 9 +
-    s.geometry.bOps) => s.compactColumn i
+def columns (cursor : Phases := s.phases) : Array Expr := Array.ofFn fun i : Fin (cursor.firstPrivateEnd - 9 +
+    s.geometry.bOps) => s.compactColumn i cursor
 
-def localEquations : Array Combination := Id.run do
-  let mut out := Array.emptyWithCapacity (s.sourceRow + s.phases.appRows)
+def localEquations (cursor : Phases := s.phases) : Array Combination := Id.run do
+  let mut out := Array.emptyWithCapacity ((s.sourceRow cursor) + cursor.appRows)
   for j in [:s.wordBits] do
     out := out.push [(j, 1)]
-  for j in [s.lastRamRow:s.sourceRow] do
+  for j in [(s.lastRamRow cursor):(s.sourceRow cursor)] do
     out := out.push [(j, 1)]
   for slot in [:s.geometry.bOps] do
-    let row := s.phases.operations + slot * (s.stride + 7)
+    let row := cursor.operations + slot * (s.stride + 7)
     out := out.push (if slot = 0 then [] else [(row - 1, 0 - 1)])
     for j in [row:row + s.stride + 6] do
       out := out.push [(j, 1)]
-  for j in [:s.phases.appRows] do
-    out := out.push [(s.phases.firstAppRow + j, 1)]
+  for j in [:cursor.appRows] do
+    out := out.push [(cursor.firstAppRow + j, 1)]
   return out
 
 end Shape

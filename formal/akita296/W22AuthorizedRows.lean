@@ -79,10 +79,13 @@ def decodeApp (columns rows : ℕ) (bytes : ByteArray) : Except String (List Mem
 
 deriving instance DecidableEq for Shape
 
+def decodeAppRows (s : Shape) (rows : ℕ) (bytes : ByteArray) : Except String (List Memory.Expr) :=
+  let columns := 1 + s.inputs + s.width + s.source.bOps * Memory.Words.opWords s.source
+  readRows (appRow (appWord s)) columns rows bytes
+
 def decodeAppFor (s : Shape) (bytes : ByteArray) : Except String (List Memory.Expr) := do
   let rows ← if s = wasm then pure 881344 else if s = interleaver then pure 81824
     else throw "unrecognized authorized application"
-  let columns := 1 + s.inputs + s.width + s.source.bOps * Memory.Words.opWords s.source
-  readRows (appRow (appWord s)) columns rows bytes
+  decodeAppRows s rows bytes
 
 end ProtogaLattice.Akita.Automatic.Authorized

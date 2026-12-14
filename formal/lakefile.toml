@@ -966,6 +966,8 @@ roots = [
   "K30ChangeCircuitOpening",
   "K30ChangeCircuit",
   "K30ChangeNative",
+  "K30ChangeNativePlan",
+  "K30ChangeNativeCertificate",
   "RecursiveFold",
   "RecursiveFoldBatch",
   "RecursiveFoldClear",

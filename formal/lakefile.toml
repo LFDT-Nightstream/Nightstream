@@ -882,6 +882,7 @@ roots = [
   "K30ChangeOpeningCarries",
   "K30ChangeOpeningTrace",
   "K30ChangeOpeningLinks",
+  "K30ChangeReadLayout",
   "K30ChangeVisible",
   "K30JointEndToEnd",
   "K30JointGames",

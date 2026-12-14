@@ -813,6 +813,7 @@ roots = [
   "K30FreshCode",
   "K30FreshDeferred",
   "K30FreshGrid",
+  "K30FreshHonest",
   "K30FreshLinear",
   "K30FreshProtocol",
   "K30FreshSearch",

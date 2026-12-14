@@ -44,7 +44,7 @@ theorem terminalSetup (session : ByteArray) (claim : Statement) {whole : Array F
       rows.size = 131072 ∧ rows.toList = whole.toList.take 131072 :=
   seeded session claim expanded 32 (by decide)
 
-private theorem setupOfLast (pub : Public) (proof : ByteArray) {operations : Array Op}
+theorem setupOfLast (pub : Public) (proof : ByteArray) {operations : Array Op}
     (generated : script pub.layout pub.plan = .ok operations)
     (last : operations[operations.size - 1]? = some (.terminal 6))
     (passed : runProof pub proof = .verdict .accept) :

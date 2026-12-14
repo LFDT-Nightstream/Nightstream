@@ -2,7 +2,8 @@ import K30JointResults
 import K30JointRegistration
 import K30JointSkipped
 import W22EndToEnd
-import W22LedgerBound
+import W22FoldBound
+import W22FoldGame
 
 /-! # Joint terminal recovery for registered three-lane creates -/
 
@@ -146,5 +147,57 @@ theorem joint_ledger_ten (budget : ∀ r s z, (p r s z).QueryBound (2^21))
   Ledger.ten R parse p pad P budget akita raw msis hash roots
 
 end Adaptive
+
+section FoldedLedger
+
+open Automatic
+open scoped BigOperators
+
+variable {Coin : Type} [Fintype Coin] [Nonempty Coin]
+  (R : Registry) (v : Folded) (parse : Reader (Body bytes))
+  (p : Family R bytes Tape) (pad : Padding R bytes) (pool : Ledger.Fold.Extractors R bytes Tape Coin)
+
+/-- DR-043. The loss counts failures in the single-fold game on the requests generated
+by the walk. The same code serves all seeds. -/
+theorem joint_ledger_fold_game (ε : ℝ) :
+    Ledger.Fold.Knowledge R v parse p pad pool ε ↔
+      ∀ x : Ledger.Fold.Plan v pool, ∀ j l, ∃ code,
+        (𝔼 t, Ledger.Fold.fraction R j t v parse p pad pool x l code) ≤ ε :=
+  Ledger.Fold.knowledge_iff R v parse p pad pool ε
+
+/-- DR-043. One plan serves the registered count triple across all seeds. -/
+theorem joint_ledger_fold_reduction (budget : ∀ a s z, (p a s z).QueryBound (2^21)) {ε : ℝ}
+    (knowledge : Ledger.Fold.Knowledge R v parse p pad pool ε) :
+    ∃ y : Ledger.Fold.Plan v pool, ∀ r, Ledger.Registered R r (some v) →
+      chance R (Ledger.forgery R r parse p) ≤
+        (𝔼 d, chance R (Ledger.Fold.failure R v parse p pad pool y d r)) ∧
+      (𝔼 d, chance R (Ledger.Fold.failure R v parse p pad pool y d r)) ≤
+        1 / 2^32 + (foldedAdvantage R parse p pad +
+        ((𝔼 d, chance R (Ledger.Fold.collision R v parse p pad pool y d)) +
+        ((𝔼 d, chance R (Ledger.Fold.binding R v parse p pad pool y d)) +
+          Ledger.Fold.count v * ε))) :=
+  Ledger.Fold.reduction R v parse p pad pool budget knowledge
+
+/-- DR-043. Conditional joint failure for one registered ledger in the classical Akita ROM.
+The fixed recursive fold needs a separate knowledge assumption. The caller supplies
+efficient local programs, a reader and padding. Histories are outputs of extraction. -/
+theorem joint_ledger_fold_ten (r : IVC.Lane.Live.LiveSchedule)
+    (registered : Ledger.Registered R r (some v))
+    (budget : ∀ a s z, (p a s z).QueryBound (2^21))
+    (akita : foldedAdvantage R parse p pad ≤ 1 / 2^12)
+    (knowledge : Ledger.Fold.Knowledge R v parse p pad pool (1 / 2^19))
+    (msis : ∀ y, (𝔼 d, chance R (Ledger.Fold.binding R v parse p pad pool y d)) ≤ 1 / 2^13)
+    (hash : ∀ y, (𝔼 d, chance R (Ledger.Fold.collision R v parse p pad pool y d)) ≤ 1 / 2^13) :
+    ∃ y : Ledger.Fold.Plan v pool,
+      chance R (Ledger.forgery R r parse p) ≤
+        (𝔼 d, chance R (Ledger.Fold.failure R v parse p pad pool y d r)) ∧
+      (𝔼 d, chance R (Ledger.Fold.failure R v parse p pad pool y d r)) ≤ Ledger.Fold.allowance v ∧
+      Ledger.Fold.allowance v ≤ 1 / 2^32 + 890 / 2^20 ∧
+      (1 : ℝ) / 2^32 + 890 / 2^20 < 1 / 2^10 ∧ Ledger.Work R parse p pad (some v) ∧
+      (∀ d a s z b, (∑ c, (Ledger.Fold.measured R v parse p pad pool y d a s z b c).2) ≤
+        Ledger.Fold.count v) ∧ Ledger.Fold.count v ≤ 189 :=
+  Ledger.Fold.ten R v parse p pad pool r registered budget akita knowledge msis hash
+
+end FoldedLedger
 
 end ProtogaLattice.Claims.Nightstream

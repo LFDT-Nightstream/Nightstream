@@ -947,6 +947,8 @@ srcDir = "akita296"
 roots = [
   "W22Address",
   "W22Admission",
+  "W22Authorized",
+  "W22AuthorizedLayout",
   "W22Application",
   "W22Automatic",
   "W22Bound",

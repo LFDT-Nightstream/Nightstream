@@ -870,6 +870,7 @@ roots = [
   "K30ChangeCompactVerifier",
   "K30ChangeCompactAnswers",
   "K30ChangeSubmittedPages",
+  "K30ChangeSubmittedChecks",
   "K30ChangeOpeningTerminal",
   "K30ChangeOpeningRange",
   "K30ChangeOpeningRecovered",

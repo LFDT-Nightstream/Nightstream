@@ -822,6 +822,7 @@ roots = [
   "K30FreshOpening",
   "K30FreshPCS",
   "K30FreshProtocol",
+  "K30FreshReduction",
   "K30FreshRisk",
   "K30FreshRoute",
   "K30FreshRun",

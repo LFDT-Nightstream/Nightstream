@@ -25,6 +25,7 @@ def initial (c : Fin 3) : JointHistory.Instance where
   values i := ((run c).memory.memory i.val).value
   initialBound := (run c).bounded
   finalBound i := (run c).bounded _ i.isLt
+  presentation := (run c).presentation
 
 variable (a : Seed)
 
@@ -49,7 +50,6 @@ theorem fits : (batch run a).Fits where
   bounds c := (run c).bounds
   packing c := (run c).packing
   layout c := (run c).fits
-  spans c := (run c).sized
   wf := K30.Layout.well_formed (run 0).room (List.ofFn a) (fun c => (run c).block)
     (fun c => (run c).spans) (fun _ => 1)
   small _ := by change 2^25 < Params.v1Modulus; decide

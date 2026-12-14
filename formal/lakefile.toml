@@ -1063,6 +1063,7 @@ roots = [
   "W22NativeLinks",
   "W22NativeTerminal",
   "W22NativeCheckpoints",
+  "W22NativeSetup",
   "W22Signals",
   "W22Tower",
   "W22Uniform",

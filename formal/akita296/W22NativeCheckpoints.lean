@@ -49,27 +49,32 @@ structure Checkpoints (pub : Public) (proof : ByteArray) (messages : Array Messa
   work : works pub pub.ops proof messages = true
   replayed : (replay pub pub.ops proof messages).1 = none
 
-theorem checkpointsOfAccept (pub : Public) (proof : ByteArray) (layout : pub.layout = Registered.layout)
-    (accepted : verifyProof pub proof = .verdict .accept) :
-    pub.shaped = true ∧ ∃ messages full z, Checkpoints E pub.sealed proof messages full z := by
-  obtain ⟨shaped, ran⟩ := (verifyProof_accept_iff pub proof).mp accepted
-  have scripted : script pub.layout pub.plan = .ok pub.ops := verifyProof_scripted (pub := pub.sealed) ran
+theorem checkpointsOfRun (pub : Public) (proof : ByteArray) (layout : pub.layout = Registered.layout)
+    (ran : runProof pub proof = .verdict .accept) :
+    ∃ messages full z, Checkpoints E pub proof messages full z := by
+  have scripted : script pub.layout pub.plan = .ok pub.ops := verifyProof_scripted (pub := pub) ran
   obtain ⟨ends, last, _⟩ := script22 (layout ▸ scripted)
-  obtain ⟨full, setup⟩ := Registered.setupOfLast pub.sealed proof scripted last ran
+  obtain ⟨full, setup⟩ := Registered.setupOfLast pub proof scripted last ran
   obtain ⟨messages, decoded, work, replayed, _, _, _, _, term⟩ :=
-    verifyProof_accept pub.sealed proof scripted ends setup ran
+    verifyProof_accept pub proof scripted ends setup ran
   obtain ⟨out, checked⟩ := term _ _ last
-  have h : Accepted pub.sealed proof messages full := ⟨layout, ran, setup, decoded⟩
-  cases payload : Golomb.decode pub.sealed.layout.terminal.params
-      (terminalMessagesIn (lastState pub.sealed proof messages) 6).payload with
+  have h : Accepted pub proof messages full := ⟨layout, ran, setup, decoded⟩
+  cases payload : Golomb.decode pub.layout.terminal.params
+      (terminalMessagesIn (lastState pub proof messages) 6).payload with
   | none =>
     unfold lastState at payload
     erw [terminalRun_decode _ _ payload] at checked
     cases checked
   | some z =>
-    exact ⟨shaped, messages, full, z, ⟨⟨layout, setup, h.expanded, h.rootPassed E, h.packingPassed E,
+    exact ⟨messages, full, z, ⟨⟨layout, setup, h.expanded, h.rootPassed E, h.packingPassed E,
       h.tracePassed E, h.packingLinked E, h.traceLinked E, payload, h.terminalPassed payload⟩,
       scripted, decoded, work, replayed⟩⟩
+
+theorem checkpointsOfAccept (pub : Public) (proof : ByteArray) (layout : pub.layout = Registered.layout)
+    (accepted : verifyProof pub proof = .verdict .accept) :
+    pub.shaped = true ∧ ∃ messages full z, Checkpoints E pub.sealed proof messages full z := by
+  obtain ⟨shaped, ran⟩ := (verifyProof_accept_iff pub proof).mp accepted
+  exact ⟨shaped, checkpointsOfRun E pub.sealed proof layout ran⟩
 
 theorem registeredCheckpoints (session : ByteArray) (claim : Statement) (proof : ByteArray)
     (accepted : verifyProof (Registered.publicInput session claim) proof = .verdict .accept) :
@@ -81,5 +86,6 @@ theorem registeredCheckpoints (session : ByteArray) (claim : Statement) (proof :
 end ProtogaLattice.Akita.W22.Native
 
 #audit_axioms ProtogaLattice.Akita.W22.Native.rowGroups
+#audit_axioms ProtogaLattice.Akita.W22.Native.checkpointsOfRun
 #audit_axioms ProtogaLattice.Akita.W22.Native.checkpointsOfAccept
 #audit_axioms ProtogaLattice.Akita.W22.Native.registeredCheckpoints

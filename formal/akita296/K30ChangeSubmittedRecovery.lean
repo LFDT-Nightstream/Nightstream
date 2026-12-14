@@ -68,12 +68,16 @@ theorem receipt (ok : recovered b p P x test d a s r t) :
       v.answers = (Compact.inspect (config b a s) v.packet).run fs ∧
       Verifies b a s v ∧ test a s v ∧
       Fold.calls (R) (reader b) (family b p) P.typed x d a s r t = 8 ∧
-      b.registration.Receipt a v.packet.last ws := by
+      b.registration.Receipt a v.packet.last ws ∧
+      (∀ c, (ws c).length = 3) ∧ ∀ j, let runs := fun i => b.registration.read ws i j
+        ∃ widths : Register.Widths runs,
+          Register.Matches (![Register.a, Register.b, Register.c] j) runs widths := by
   obtain ⟨v, parseOk, replay, valid, filtered, eq⟩ := verified b p test a s ok.1
   obtain ⟨evidence, file, _⟩ := parsed parseOk
   have spec := ok.2.2.2
   rw [eq] at spec
-  exact ⟨v, original_eq parseOk, evidence, file, replay, valid, filtered, ok.2.2.1, spec⟩
+  exact ⟨v, original_eq parseOk, evidence, file, replay, valid, filtered, ok.2.2.1, spec,
+    fun c => (spec.traces c).size, Live.transactions spec⟩
 
 theorem transactions (ok : recovered b p P x test d a s r t) (j : Fin 3) :
     let ws := histories b p P x d a s r t
@@ -83,7 +87,7 @@ theorem transactions (ok : recovered b p P x test d a s r t) (j : Fin 3) :
   Live.transactions ok.2.2.2 j
 
 theorem no_false_recovery (ok : recovered b p P x (falseOutput b) d a s r t) : False := by
-  obtain ⟨_, _, _, _, _, _, bad, _, h⟩ := receipt b p P x (falseOutput b) d ok
+  obtain ⟨_, _, _, _, _, _, bad, _, h, _, _⟩ := receipt b p P x (falseOutput b) d ok
   exact bad ⟨_, h⟩
 
 theorem failure (miss : missing b p P x test d a s r t) :

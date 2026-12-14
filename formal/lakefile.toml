@@ -1031,6 +1031,7 @@ roots = [
   "W22ByteReceipt",
   "W22ByteSuffix",
   "W22ByteChecked",
+  "W22BytePadding",
   "W22MaskedPages",
   "W22MaskedAddressComplete",
   "W22MaskedRecordedLaw",

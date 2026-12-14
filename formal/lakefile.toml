@@ -815,6 +815,7 @@ roots = [
   "K30Projections",
   "K30Public",
   "K30Raw",
+  "K30RawDirect",
   "K30RawSolver",
   "K30Readers",
   "K30Receipt",

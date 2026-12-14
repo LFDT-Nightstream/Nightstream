@@ -54,8 +54,14 @@ variable (f : FoldClaim (a.lane seed).types)
 
 theorem ready_of_accepted (accepted : f.Accepted (a.scheme seed) (a.relation seed)) :
     Ready a seed (input a seed f) := by
-  obtain ⟨eqn, norm⟩ := bounded_leaf a seed f accepted
-  exact ⟨challenge_mem a seed f, norm, eqn⟩
+  obtain ⟨eqn, small⟩ := accepted_leaf a seed f accepted
+  have norm : (negaNorm Params.v1Modulus 64).vecNorm (input a seed f).z ≤ 16256 := by
+    refine small.trans ?_
+    change 8192 + (64 - (f.folds + 1)) * 128 ≤ 16256
+    omega
+  refine ⟨⟨challenge_mem a seed f, norm.trans (by decide), ?_⟩, norm⟩
+  simp only [Fin.sum_univ_one, Fin.cons_zero, Fin.cons_succ] at eqn
+  exact eqn
 
 noncomputable def solve (pull : Project a seed) : Walk.Solver (a.lane seed).types := by
   classical
@@ -78,7 +84,7 @@ theorem classify (pull : Project a seed) (accepted : f.Accepted (a.scheme seed) 
   let i := input a seed f
   by_cases success : ∃ r, pull i = some r ∧ Good a seed i.pre r
   · obtain ⟨pair, reply, good⟩ := success
-    rcases line_or_kernel a seed i.pre pair (actual a seed i) good ready with zero | ker
+    rcases line_or_kernel a seed i.pre pair (actual a seed i) good ready.1 with zero | ker
     · have opens : Unmix.Opens a seed f (openings pair).2 :=
         (interpolate_open _ (unit a seed i.pre pair good) good.1.2.2 good.2.1.2.2).2
       have eqn := line a seed i.pre pair (actual a seed i) good zero

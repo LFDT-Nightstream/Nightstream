@@ -56,7 +56,9 @@ def Valid (pre : Prefix a seed) (point : Point) : Prop :=
 def Good (pre : Prefix a seed) (r : Pair) : Prop :=
   Valid a seed pre r.1 ∧ Valid a seed pre r.2 ∧ r.1.c ≠ r.2.c
 
-def Ready (i : Input a seed) : Prop := Valid a seed i.pre (actual a seed i)
+def Ready (i : Input a seed) : Prop :=
+  Valid a seed i.pre (actual a seed i) ∧
+  (negaNorm Params.v1Modulus 64).vecNorm i.z ≤ 16256
 
 def Gap (i : Input a seed) (reply : Option Pair) : Prop :=
   Ready a seed i ∧ ¬ ∃ r, reply = some r ∧ Good a seed i.pre r

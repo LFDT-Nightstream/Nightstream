@@ -69,6 +69,39 @@ with respect to which valid trace the prover used. The theorem fixes the
 statement and original commitments, without assuming uniqueness of the
 private execution.
 
+## Ledger checks
+
+The live adapter pins a schedule independently of the submission. Its
+[count check](../../crates/pgl-starstream/src/live/mod.rs) requires
+complete batches, at most the configured number of segments and at most
+the lane capacity. For each v1 lane, [completeBatches](../../formal/ProtogaLattice/Implementation/Compression/Files/LiveSchedule.lean)
+checks that its step count lies in 1–64, is a multiple of the segment
+length n and is at most n times the configured number of segments.
+`count_saturation` shows that saturating this product at any machine
+maximum of at least 64 preserves the check.
+
+[Ledger.Registered and Ledger.Admits](../../formal/akita296/W22Ledger.lean)
+tie the triple and all supplied schedule fields to the ledger. They check
+the five-byte prefix for this triple, sort the create script and ABI method
+hashes by their eight limbs and compare the resulting words with the start
+of the registered interleaving ROM. `method_word` locates limb j of entry
+i at 8i + j. The rest of the image is fixed by registration.
+
+[Ledger.verify](../../formal/akita296/W22LedgerDelivery.lean) still
+requires the typed packet to pass. We bound the event that **any**
+metadata would allow that packet to pass. The [original packet test](../../formal/tests/Compression/JointLedger.lean)
+proves this is equivalent to selecting the registered triple and passing
+the original typed verifier. It also shows that an eligible registration
+can supply accepted metadata. This says nothing about which typed packets
+an honest prover can produce.
+
+[Ledger.Realizes](../../formal/akita296/W22LedgerExecution.lean) uses the
+same ledger programs, trusted initial memories, submitted outputs and
+exact trace lengths for both proof modes. In particular, a W22 witness
+transfers to the original program by equality of the registered run
+specifications. The ledger remains responsible for choosing the intended
+programs, profiles, transaction and trusted starts.
+
 ## Choosing the lengths after oracle queries
 
 The [adaptive prover](../../formal/akita296/K30Choice.lean) knows the public
@@ -152,6 +185,19 @@ neither a success probability conditioned on acceptance nor a work factor
 for attacking v1. The [fixed-key reduction](../../formal/akita296/K30JointResults.lean)
 leaves the key-specific probabilities explicit.
 
+For a fixed eligible ledger, [Ledger.chosen_eq](../../formal/akita296/W22LedgerCost.lean)
+forces the tag of every accepted packet. The marginal distribution for
+that tag lets us charge just one missed-answer term while still allowing
+queries to every tag. [Ledger.ten](../../formal/akita296/W22LedgerBound.lean)
+gives at most 829/2²⁰ + 2⁻³², rounded up in the theorem to **830/2²⁰**.
+The same schedule of projection programs works for every fixed eligible
+ledger, with the probability evaluated separately for each one.
+
+If all three counts are one, [Ledger.direct_ten](../../formal/akita296/W22LedgerDirect.lean)
+uses the W22 miss bound, direct Akita MSIS bound and direct collision
+bound alone. Their sum is **2⁻³⁵ + 2⁻¹² + 2⁻¹³ < 2⁻¹⁰**. This theorem
+has no raw projection, folding MSIS or fixed-challenge target premise.
+
 ## Basic efficiency
 
 Set Q = 2²¹. The retry cap is 2⁶⁴. For a fixed seed, setup and tape, let
@@ -166,6 +212,12 @@ the original calls.
 | [Direct](../../formal/akita296/W22Bound.lean) | 1 + D | 129Q + (129(Q + 507) + 2)D |
 | [Folded](../../formal/akita296/K30JointSkipped.lean) | 1 + F | 2,049Q + S |
 | [Adaptive selection](../../formal/akita296/W22SelectedResources.lean) | 2¹⁸(1 + F) | 2¹⁸(2,049Q + S) |
+
+For a fixed ledger, [Ledger.resources](../../formal/akita296/W22LedgerCost.lean)
+uses the corresponding direct or folded row of the table. The cost
+averages over the full bank of tables with the other domains held fixed
+during each local replay. The adaptive prover still has the same global
+query limit, even when it returns a packet for another schedule.
 
 The factor 2¹⁸ is a conservative bound on the cost **after selection**.
 An implementation runs only the selected extractor. Each restarted
@@ -199,9 +251,12 @@ each prove `¬schedule.Methods`. The [paper's schedule predicate](../../formal/a
 allows two initial packing stages. The registered rows use three. The
 Lean reductions verify their own row-specific obligations.
 
-[The regression statements](../../formal/tests/Compression/JointCreate.lean)
+[The branch tests](../../formal/tests/Compression/JointCreate.lean)
 pin the thresholds, mode selection, transaction and count checks, common
-programs and terminal array lengths. [The live file decoder](../../formal/ProtogaLattice/Implementation/Compression/Files/Direct.lean)
+programs and terminal array lengths. [The ledger tests](../../formal/tests/Compression/JointLedger.lean)
+also check the create dictionary, partial batches, altered methods,
+headers, profiles and the exact execution conclusion.
+[The live file decoder](../../formal/ProtogaLattice/Implementation/Compression/Files/Direct.lean)
 checks a separate byte format. A deployment claim still requires a
 concrete registration, a faithful connection from accepted live packets
 to the typed messages and setup, and a justification for instantiating

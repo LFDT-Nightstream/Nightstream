@@ -19,18 +19,20 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 563 targets in 75 test modules.
-- 543 depend on: choice, Quot.sound, propext.
+- 565 targets in 76 test modules.
+- 545 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
-- 1 take `ProtogaLattice.Akita.Automatic.Programs` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.Automatic.Projectable` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.Automatic.Registry` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.Automatic.binding` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.Automatic.collision` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.Automatic.directAdvantage` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.Automatic.foldedAdvantage` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.Automatic.target` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.Ledger.Registered` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Automatic.Ledger.directCollision` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.Programs` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.Projectable` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.Automatic.Registry` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.binding` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.collision` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.Automatic.directAdvantage` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.foldedAdvantage` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.target` as a hypothesis.
 - 4 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
 - 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess` as a hypothesis.
 - 15 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
@@ -46,7 +48,7 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 2 take `ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary` as a hypothesis.
 - 20 take `ProtogaLattice.Akita.K30.Deployment` as a hypothesis.
-- 2 take `ProtogaLattice.Akita.K30.Joint.Deployment` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.K30.Joint.Deployment` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Programs` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Projectable` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.advantage` as a hypothesis.
@@ -68,7 +70,7 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 11 take `ProtogaLattice.Akita.K30.Terminal.Parsing` as a hypothesis.
 - 4 take `ProtogaLattice.Akita.K30.Terminal.advantage` as a hypothesis.
 - 5 take `ProtogaLattice.Akita.K30.Typed.Parsing` as a hypothesis.
-- 2 take `ProtogaLattice.Akita.W22.Early.Registered` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.W22.Early.Registered` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.W22.Format.advantage` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.W22.Public.collision` as a hypothesis.
 - 9 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -76,7 +78,7 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 - 6 take `ProtogaLattice.RoK.Batch.MatrixMSIS` as a hypothesis.
 
-Assumption keys: `DR-043 program and seed registration` = `ProtogaLattice.Akita.Automatic.Registry`, `DR-043 uniform program class` = `ProtogaLattice.Akita.Automatic.Programs`, `DR-043 direct Akita MSIS` = `ProtogaLattice.Akita.Automatic.directAdvantage`, `DR-043 folded Akita MSIS` = `ProtogaLattice.Akita.Automatic.foldedAdvantage`, `DR-043 raw Ajtai projection` = `ProtogaLattice.Akita.Automatic.Projectable`, `DR-043 fold MSIS` = `ProtogaLattice.Akita.Automatic.binding`, `DR-043 bounded hash collision` = `ProtogaLattice.Akita.Automatic.collision`, `DR-043 Poseidon2 fold target` = `ProtogaLattice.Akita.Automatic.target`, `W22 direct registration` = `ProtogaLattice.Akita.W22.Early.Registered`, `W22 Akita MSIS` = `ProtogaLattice.Akita.W22.Format.advantage`, `W22 boundary collision` = `ProtogaLattice.Akita.W22.Public.collision`, `DR-043 fixed run registration` = `ProtogaLattice.Akita.K30.Joint.Deployment`, `DR-043 fixed run program class` = `ProtogaLattice.Akita.K30.Joint.Seeded.Programs`, `DR-043 fixed run raw projection` = `ProtogaLattice.Akita.K30.Joint.Seeded.Projectable`, `DR-043 fixed run Akita MSIS` = `ProtogaLattice.Akita.K30.Joint.Seeded.advantage`, `DR-043 fixed run fold MSIS` = `ProtogaLattice.Akita.K30.Joint.Seeded.binding`, `DR-043 fixed run collision` = `ProtogaLattice.Akita.K30.Joint.Seeded.digest`, `DR-043 fixed run fold target` = `ProtogaLattice.Akita.K30.Joint.Seeded.root`, `Nightstream program registration` = `ProtogaLattice.Akita.K30.Deployment`, `DR-040 message registration` = `ProtogaLattice.Akita.K30.Terminal.Parsing`, `terminal Akita MSIS` = `ProtogaLattice.Akita.K30.Terminal.advantage`, `fixed-seed tool class` = `ProtogaLattice.Akita.K30.Stage.Allowed`, `seed-independent program class` = `ProtogaLattice.Akita.K30.Seeded.Programs`, `raw Ajtai projection` = `ProtogaLattice.Akita.K30.Stage.queryGap`, `fixed-seed fold MSIS report` = `ProtogaLattice.Akita.K30.Recursive.kernel`, `sampled-seed fold MSIS report` = `ProtogaLattice.Akita.K30.Primitive.report`, `DR-040 Poseidon2 collision` = `ProtogaLattice.Akita.K30.Recursive.collision`, `DR-040 closing memory target` = `ProtogaLattice.Akita.K30.Recursive.memory`, `DR-040 Poseidon2 fold target` = `ProtogaLattice.Akita.K30.Recursive.root`, `DR-044 message registration` = `ProtogaLattice.Akita.K30.Typed.Parsing`, `key30 ordinary MSIS` = `ProtogaLattice.Akita.K30.Registry.advantage`, `key30 pinned MSIS` = `ProtogaLattice.Akita.K30.Mixed.solve`, `DR-044 Poseidon2 collision` = `ProtogaLattice.Akita.K30.Registry.collision`, `DR-044 Poseidon2 memory target` = `ProtogaLattice.Akita.K30.Registry.target`, `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 opening MSIS` = `ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary`, `W24 pinned opening MSIS` = `ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView`, `W24 compiler registration` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Deployed.Template.Package.Checked`, `W24 Small Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess`, `W24 Small Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess`, `W24 Medium Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.pairSuccess`, `W24 Medium Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.segmentSuccess`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess`, `W24 joint fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess`, `W24 joint memory games` = `ProtogaLattice.Akita.Fresh24.History.Global.game`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
+Assumption keys: `DR-043 program and seed registration` = `ProtogaLattice.Akita.Automatic.Registry`, `DR-043 ledger schedule and ROM` = `ProtogaLattice.Akita.Automatic.Ledger.Registered`, `DR-043 direct collision report` = `ProtogaLattice.Akita.Automatic.Ledger.directCollision`, `DR-043 uniform program class` = `ProtogaLattice.Akita.Automatic.Programs`, `DR-043 direct Akita MSIS` = `ProtogaLattice.Akita.Automatic.directAdvantage`, `DR-043 folded Akita MSIS` = `ProtogaLattice.Akita.Automatic.foldedAdvantage`, `DR-043 raw Ajtai projection` = `ProtogaLattice.Akita.Automatic.Projectable`, `DR-043 fold MSIS` = `ProtogaLattice.Akita.Automatic.binding`, `DR-043 bounded hash collision` = `ProtogaLattice.Akita.Automatic.collision`, `DR-043 Poseidon2 fold target` = `ProtogaLattice.Akita.Automatic.target`, `W22 direct registration` = `ProtogaLattice.Akita.W22.Early.Registered`, `W22 Akita MSIS` = `ProtogaLattice.Akita.W22.Format.advantage`, `W22 boundary collision` = `ProtogaLattice.Akita.W22.Public.collision`, `DR-043 fixed run registration` = `ProtogaLattice.Akita.K30.Joint.Deployment`, `DR-043 fixed run program class` = `ProtogaLattice.Akita.K30.Joint.Seeded.Programs`, `DR-043 fixed run raw projection` = `ProtogaLattice.Akita.K30.Joint.Seeded.Projectable`, `DR-043 fixed run Akita MSIS` = `ProtogaLattice.Akita.K30.Joint.Seeded.advantage`, `DR-043 fixed run fold MSIS` = `ProtogaLattice.Akita.K30.Joint.Seeded.binding`, `DR-043 fixed run collision` = `ProtogaLattice.Akita.K30.Joint.Seeded.digest`, `DR-043 fixed run fold target` = `ProtogaLattice.Akita.K30.Joint.Seeded.root`, `Nightstream program registration` = `ProtogaLattice.Akita.K30.Deployment`, `DR-040 message registration` = `ProtogaLattice.Akita.K30.Terminal.Parsing`, `terminal Akita MSIS` = `ProtogaLattice.Akita.K30.Terminal.advantage`, `fixed-seed tool class` = `ProtogaLattice.Akita.K30.Stage.Allowed`, `seed-independent program class` = `ProtogaLattice.Akita.K30.Seeded.Programs`, `raw Ajtai projection` = `ProtogaLattice.Akita.K30.Stage.queryGap`, `fixed-seed fold MSIS report` = `ProtogaLattice.Akita.K30.Recursive.kernel`, `sampled-seed fold MSIS report` = `ProtogaLattice.Akita.K30.Primitive.report`, `DR-040 Poseidon2 collision` = `ProtogaLattice.Akita.K30.Recursive.collision`, `DR-040 closing memory target` = `ProtogaLattice.Akita.K30.Recursive.memory`, `DR-040 Poseidon2 fold target` = `ProtogaLattice.Akita.K30.Recursive.root`, `DR-044 message registration` = `ProtogaLattice.Akita.K30.Typed.Parsing`, `key30 ordinary MSIS` = `ProtogaLattice.Akita.K30.Registry.advantage`, `key30 pinned MSIS` = `ProtogaLattice.Akita.K30.Mixed.solve`, `DR-044 Poseidon2 collision` = `ProtogaLattice.Akita.K30.Registry.collision`, `DR-044 Poseidon2 memory target` = `ProtogaLattice.Akita.K30.Registry.target`, `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 opening MSIS` = `ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary`, `W24 pinned opening MSIS` = `ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView`, `W24 compiler registration` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Deployed.Template.Package.Checked`, `W24 Small Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess`, `W24 Small Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess`, `W24 Medium Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.pairSuccess`, `W24 Medium Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.segmentSuccess`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess`, `W24 joint fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess`, `W24 joint memory games` = `ProtogaLattice.Akita.Fresh24.History.Global.game`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
 
 ## Open public claims
 
@@ -172,6 +174,14 @@ These theorems state their result directly. The target counts above exclude them
 - `JointCreate.same_programs` takes `ProtogaLattice.Akita.Automatic.Registry`.
 - `JointCreate.separated` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
 - `JointCreate.terminal_only` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.positive` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Registered`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.recovered_lengths` takes `ProtogaLattice.Akita.Automatic.Registry`.
+- `JointLedger.rejects_counts` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.rejects_dictionary` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.rejects_header` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.rejects_partial` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.rejects_profile` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.rejects_word` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
 - `Nightstream.fullLane` takes `ProtogaLattice.Akita.K30.Deployment`.
 - `Nightstream.present` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Typed.Parsing`.
 - `Nightstream.rejectChangedBoundary` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Typed.Parsing`.
@@ -278,6 +288,13 @@ These theorems state their result directly. The target counts above exclude them
 | `AutomaticTen` | `automaticTen` | choice, Quot.sound, propext | DR-043 program and seed registration, DR-043 uniform program class, DR-043 direct Akita MSIS, DR-043 folded Akita MSIS, DR-043 raw Ajtai projection, DR-043 fold MSIS, DR-043 bounded hash collision, DR-043 Poseidon2 fold target, W22 direct registration, DR-043 fixed run registration | `1244097ce57eb2a0` |  |
 | `DirectTen` | `directTen` | choice, Quot.sound, propext | W22 direct registration, W22 Akita MSIS, W22 boundary collision | `4e9274c30ee511a8` |  |
 | `FoldedTen` | `foldedTen` | choice, Quot.sound, propext | DR-043 fixed run registration, DR-043 fixed run program class, DR-043 fixed run raw projection, DR-043 fixed run Akita MSIS, DR-043 fixed run fold MSIS, DR-043 fixed run collision, DR-043 fixed run fold target | `e0063b9d21a6de27` |  |
+
+## `tests.Compression.JointLedger`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LedgerDirectTen` | `ledgerDirectTen` | choice, Quot.sound, propext | DR-043 program and seed registration, DR-043 ledger schedule and ROM, DR-043 direct collision report, DR-043 direct Akita MSIS, W22 direct registration, DR-043 fixed run registration | `31e09f6899b29b8e` |  |
+| `LedgerTen` | `ledgerTen` | choice, Quot.sound, propext | DR-043 program and seed registration, DR-043 ledger schedule and ROM, DR-043 uniform program class, DR-043 direct Akita MSIS, DR-043 folded Akita MSIS, DR-043 raw Ajtai projection, DR-043 fold MSIS, DR-043 bounded hash collision, DR-043 Poseidon2 fold target, W22 direct registration, DR-043 fixed run registration | `7a77ee8027154b99` |  |
 
 ## `tests.Compression.Nightstream`
 
@@ -500,8 +517,8 @@ These theorems state their result directly. The target counts above exclude them
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `0ed258019f936d90` | DR-038. |
-| `V1LiveMethodROM` | `v1LiveMethodROM` | choice, Quot.sound, propext |  | `e00aeace444b7599` | With a fixed ledger registration, every admitted dictionary gives exactly eight ROM words per registered method, with each limb at the registered address. |
-| `V1LiveRegistration` | `v1LiveRegistration` | choice, Quot.sound, propext |  | `20832b4ff9843165` | After decoding, the field checks accept exactly the registered schedule and the v1 file prefix selected by its step counts. |
+| `V1LiveMethodROM` | `v1LiveMethodROM` | choice, Quot.sound, propext |  | `1e4c3d706d45f48f` | With a fixed ledger registration, every admitted dictionary gives exactly eight ROM words per registered method, with each limb at the registered address. |
+| `V1LiveRegistration` | `v1LiveRegistration` | choice, Quot.sound, propext |  | `3e59ec23ed5a0f18` | After decoding, the field checks accept exactly the registered schedule and the v1 file prefix selected by its step counts. |
 
 ## `tests.Exec.ExecJointMemory`
 

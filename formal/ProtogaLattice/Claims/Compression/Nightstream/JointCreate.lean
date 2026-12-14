@@ -2,7 +2,7 @@ import K30JointResults
 import K30JointRegistration
 import K30JointSkipped
 import W22EndToEnd
-import W22Automatic
+import W22LedgerBound
 
 /-! # Joint terminal recovery for registered three-lane creates -/
 
@@ -116,6 +116,34 @@ theorem joint_automatic_ten (budget : ∀ r s z, (p r s z).QueryBound (2^21))
       chance R (failure R parse p pad P x) ≤ 893 / 2^20 ∧
       (893 : ℝ) / 2^20 < 1 / 2^10 ∧ Work R parse p pad P x :=
   Automatic.ten R parse p pad P budget akita raw msis hash roots
+
+/-- DR-043 for a one-step ledger. Cross-domain queries are allowed. The registered
+schedule fixes the mode, so only the direct matrix and collision bounds are required. -/
+theorem joint_ledger_direct_ten (r : IVC.Lane.Live.LiveSchedule)
+    (registered : Ledger.Registered R r none)
+    (budget : ∀ a s z, (p a s z).QueryBound (2^21))
+    (akita : directAdvantage R parse p pad ≤ 1 / 2^12)
+    (hash : chance R (Ledger.directCollision R parse p pad) ≤ 1 / 2^13) :
+    chance R (Ledger.forgery R r parse p) ≤ chance R (Ledger.directFailure R r parse p pad) ∧
+    chance R (Ledger.directFailure R r parse p pad) ≤ 1 / 2^35 + 1 / 2^12 + 1 / 2^13 ∧
+    (1 : ℝ) / 2^35 + 1 / 2^12 + 1 / 2^13 < 1 / 2^10 ∧ Ledger.Work R parse p pad none :=
+  Ledger.direct_ten R parse p pad r registered budget akita hash
+
+/-- DR-043 with a fixed ledger schedule and dictionary. Each recovered trace uses the
+registered program and its exact step count. The five-byte prefix and typed messages
+must pass verification. The two additional inner-fold assumptions remain explicit. -/
+theorem joint_ledger_ten (budget : ∀ r s z, (p r s z).QueryBound (2^21))
+    (akita : directAdvantage R parse p pad + foldedAdvantage R parse p pad ≤ 1 / 2^12)
+    (raw : Projectable R parse p pad P (1 / 2^20))
+    (msis : ∀ x, chance R (binding R parse p pad P x) ≤ 1 / 2^13)
+    (hash : ∀ x, chance R (collision R parse p pad P x) ≤ 1 / 2^13)
+    (roots : ∀ x, chance R (target R parse p pad P x) ≤ 1 / 2^13) :
+    ∃ x : Schedule R P, ∀ r i, Ledger.Registered R r i →
+      chance R (Ledger.forgery R r parse p) ≤ chance R (Ledger.failure R r parse p pad P x) ∧
+      chance R (Ledger.failure R r parse p pad P x) ≤ 830 / 2^20 ∧
+      (830 : ℝ) / 2^20 < 1 / 2^10 ∧ Ledger.Work R parse p pad i ∧
+      ∀ a s z b, visits R parse p pad P x a s z b i ≤ 189 :=
+  Ledger.ten R parse p pad P budget akita raw msis hash roots
 
 end Adaptive
 

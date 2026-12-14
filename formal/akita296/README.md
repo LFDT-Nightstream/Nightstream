@@ -3,7 +3,7 @@
 ## Joint terminal recovery
 
 For a three-lane create with DR-038 joint memory, start with
-[`joint_automatic_reduction` and `joint_automatic_ten`](../ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
+[`joint_ledger_ten` and `joint_ledger_direct_ten`](../ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
 The terminal verifier accepts a single typed packet. The extractor
 recovers earlier transitions in private. [DR-043](../../paper/decisions/DR-043-joint-terminal-recovery.md)
 gives the experiment and call counts. Two [additional inner-fold hypotheses](../../TRUST.md#joint-terminal-recovery)
@@ -21,6 +21,14 @@ remain unvalidated.
    [Automatic.ten](W22Automatic.lean) gives 893/2²⁰ under the stated bounds.
 4. Check [the public theorem signatures and endpoint tests](../tests/Compression/JointCreate.lean).
    [The direct-only result](W22EndToEnd.lean) needs no inner-fold assumptions.
+5. For a fixed schedule, check [registration and ROM](W22Ledger.lean),
+   [trace lengths and original outputs](W22LedgerExecution.lean) and
+   [the conditional ledger bound](W22LedgerBound.lean). The
+   [fixed-tag cost proof](W22LedgerCost.lean) removes the factor of 64³
+   for each registered ledger. [The direct ledger theorem](W22LedgerDirect.lean)
+   allows cross-domain queries without assuming any folding security.
+   [The ledger tests](../tests/Compression/JointLedger.lean) pin both
+   theorem signatures and the execution conclusion.
 
 ## Recursive Nightstream
 

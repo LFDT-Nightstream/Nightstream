@@ -134,6 +134,28 @@ The [selected experiment](formal/akita296/W22Selection.lean) preserves that
 packet. Only Akita uses a classical random oracle. The challenge inside
 F′ is the deterministic Poseidon2 computation.
 
+**Fixed ledger.** For the intended ledger policy, use
+[`joint_ledger_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
+The [registration check](formal/akita296/W22Ledger.lean) ties the allowed
+count triple to complete batches, checks the entire supplied schedule and
+five-byte header, and compares the sorted method dictionary with the
+interleaving ROM. The trusted profiles and program image must still
+correspond to the intended application. [Ledger.Realizes](formal/akita296/W22LedgerExecution.lean)
+states execution directly in terms of these programs and ledger counts.
+An accepted submission selects a unique tag. [Ledger.miss_at](formal/akita296/W22LedgerCost.lean)
+then charges at most 2⁻³² for missed answers in place of 64/2²⁰. The
+[result](formal/akita296/W22LedgerBound.lean) rounds the total up to
+**830/2²⁰**. The theorem covers each fixed ledger. The 893/2²⁰ result
+also covers selection across length triples after seeing the oracle.
+
+For a ledger with three single steps, [`joint_ledger_direct_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
+requires just the direct Akita MSIS and direct collision bounds in addition
+to registration, the oracle model and the query limit. The
+[direct loss](formal/akita296/W22LedgerDirect.lean) is at most
+**2⁻³⁵ + 2⁻¹² + 2⁻¹³**, even with queries to other length triples.
+
+The following table gives the budget for unrestricted length selection.
+
 | Term in the joint bound | Required justification | Units of 2⁻²⁰ |
 |---|---|---:|
 | [Missed Akita answers](formal/akita296/W22SelectedMiss.lean) | Proved from the query cap and the registered schedules, including adaptive selection. | 64 |

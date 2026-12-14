@@ -1,4 +1,4 @@
-import tests.Exec.ExecJointLive
+import ProtogaLattice.Implementation.Compression.Files.LiveSchedule
 import VCVio.Algorithms.Sha2
 import ProtogaLattice.Implementation.Compression.Files.DirectReplay
 import Lean.Data.Json
@@ -68,7 +68,7 @@ private abbrev unsigned {α : Type} (bits : ℕ) (convert : ℕ → α) : Lean.F
     unless n < 2 ^ bits do throw s!"value outside {bits}-bit range"
     return convert n
 
-open ProtogaLattice.Tests.ExecJointLive in
+open ProtogaLattice.Exec.IVC.Lane.Live in
 private def methodHash (input : ByteArray) : Method :=
   let digest := VCVio.Algorithms.Sha2.sha256 input
   fun i =>
@@ -76,7 +76,7 @@ private def methodHash (input : ByteArray) : Method :=
     let bytes := (digest.extract start (start + 4)).data
     bytes.foldr (fun b n => b.toUInt32 + 256 * n) 0
 
-open ProtogaLattice.Tests.ExecJointLive in
+open ProtogaLattice.Exec.IVC.Lane.Live in
 private def checkCreate (path joint : String) : IO Unit := do
   let _ : Lean.FromJson UInt8 := unsigned 8 UInt8.ofNat
   let _ : Lean.FromJson UInt16 := unsigned 16 UInt16.ofNat
@@ -98,7 +98,7 @@ private def checkCreate (path joint : String) : IO Unit := do
     profiles := [(2,1), (1,1)]
     automatic := some (![8,6,7,3,6,4,3,0,0,0,0], 204, 1)
     counts := [1,1,1]
-    methods := [script, methodHash "amount".toUTF8, methodHash "spend".toUTF8]
+    methods := createDictionary script [methodHash "amount".toUTF8, methodHash "spend".toUTF8]
   }
   let supplied : LiveSchedule := {
     profiles, counts

@@ -36,6 +36,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STATUS = ROOT / "STATUS.md"
 ASSUMPTIONS = {
     "ProtogaLattice.Akita.Automatic.Registry": "DR-043 program and seed registration",
+    "ProtogaLattice.Akita.Automatic.Ledger.Registered": "DR-043 ledger schedule and ROM",
+    "ProtogaLattice.Akita.Automatic.Ledger.directCollision": "DR-043 direct collision report",
     "ProtogaLattice.Akita.Automatic.Programs": "DR-043 uniform program class",
     "ProtogaLattice.Akita.Automatic.directAdvantage": "DR-043 direct Akita MSIS",
     "ProtogaLattice.Akita.Automatic.foldedAdvantage": "DR-043 folded Akita MSIS",

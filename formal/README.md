@@ -1049,6 +1049,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Direct.lean](ProtogaLattice/Implementation/Compression/Files/Direct.lean): Canonical kind-17 v1 files for one-step joint lanes
 * [DirectReplay.lean](ProtogaLattice/Implementation/Compression/Files/DirectReplay.lean): Poseidon2 replay of the DR-034 factored one-step sum-checks
+* [LiveSchedule.lean](ProtogaLattice/Implementation/Compression/Files/LiveSchedule.lean): Live Starstream registration, proof kinds and method words
 * [ScheduledFile.lean](ProtogaLattice/Implementation/Compression/Files/ScheduledFile.lean): Kind-15 files under the registered v1 key30 schedule
 * [VerifiedFile.lean](ProtogaLattice/Implementation/Compression/Files/VerifiedFile.lean): From the registered kind-15 file to its running and fresh witnesses
 
@@ -4276,6 +4277,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressionVerifier.lean](tests/Compression/CompressionVerifier.lean): The compression verifier: its game and its soundness bound with ideal openings
 * [DirectRegression.lean](tests/Compression/DirectRegression.lean): Original tapes, table decoding and challenge-dependent bad sets
 * [JointCreate.lean](tests/Compression/JointCreate.lean): DR-043 adaptive branch, statement binding and terminal proof checks
+* [JointLedger.lean](tests/Compression/JointLedger.lean): DR-043 ledger execution, complete batches and method-table binding
 * [Nightstream.lean](tests/Compression/Nightstream.lean): DR-044 joint recovery, public claims and boundary checks
 * [RecursiveCreate.lean](tests/Compression/RecursiveCreate.lean): Public recursive creation contracts and terminal packet boundaries
 * [RecursiveFoldTargets.lean](tests/Compression/RecursiveFoldTargets.lean): Recursive fold replies, residual projection failures and fixed-line tests

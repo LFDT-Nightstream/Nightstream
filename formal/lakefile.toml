@@ -897,6 +897,8 @@ roots = [
   "K30ChangeReadTier",
   "K30ChangeReadCells",
   "K30ChangeReadLayout",
+  "K30ChangeSerializedPages",
+  "K30ChangeSerializedInput",
   "K30ChangeVisible",
   "K30JointEndToEnd",
   "K30JointGames",

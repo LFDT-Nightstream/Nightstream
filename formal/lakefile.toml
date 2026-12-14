@@ -1090,6 +1090,7 @@ roots = [
   "W22NativeReadsSites",
   "W22CausalCells",
   "W22CausalCellsAll",
+  "W22PartialReplay",
   "W22CausalCellsChecks",
   "W22CausalCellsFold",
   "W22CausalCellsNeeds",

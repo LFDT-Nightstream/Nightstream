@@ -841,6 +841,8 @@ roots = [
   "K30ChangeResources",
   "K30ChangeFile",
   "K30ChangePrefixRequests",
+  "K30ChangePrefixRun",
+  "K30ChangePrefixSegment",
   "K30ChangePrefixReads",
   "K30ChangePrefixPage",
   "K30ChangePrefixFront",

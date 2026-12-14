@@ -35,6 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STATUS = ROOT / "STATUS.md"
 ASSUMPTIONS = {
+    "ProtogaLattice.Akita.Automatic.Authorized.Setup": "DR-043 checked create matrices",
     "ProtogaLattice.Akita.Automatic.Registry": "DR-043 program and seed registration",
     "ProtogaLattice.Akita.Automatic.Ledger.Registered": "DR-043 ledger schedule and ROM",
     "ProtogaLattice.Akita.Automatic.Ledger.directCollision": "DR-043 direct collision report",

@@ -4821,6 +4821,13 @@ Claims.Nebula.wholeRun_sound	accepted.steps	Eq
 Claims.Nebula.wholeRun_sound	accepted.stepsRange	And
 Claims.Nebula.wholeRun_sound	accepted.terminal	Exists
 Claims.Nebula.wholeRun_sound	accepted.application	Protocols.Memory.WholeRun.AppThread
+Claims.Nightstream.authorized_create_ten	inst	Nonempty
+Claims.Nightstream.authorized_create_ten	d.*	Akita.Automatic.Authorized.Setup
+Claims.Nightstream.authorized_create_ten	p.*	Akita.Choice.Producer
+Claims.Nightstream.authorized_create_ten	pad.*	_
+Claims.Nightstream.authorized_create_ten	budget	Akita.Choice.Producer.QueryBound
+Claims.Nightstream.authorized_create_ten	akita	LE.le
+Claims.Nightstream.authorized_create_ten	hash	LE.le
 Claims.Nightstream.ivc_medium_ten	inst	Nonempty
 Claims.Nightstream.ivc_medium_ten	circuits.C.coord.app.model.idle	_
 Claims.Nightstream.ivc_medium_ten	circuits.C.coord.app.width_lt	LT.lt
@@ -5117,6 +5124,7 @@ Claims.Nightstream.joint_direct_ten	inst	Nonempty
 Claims.Nightstream.joint_direct_ten	r.batch.h8	LT.lt
 Claims.Nightstream.joint_direct_ten	r.batch.jobs.initialBound	Protocols.Memory.Unified.Bounded
 Claims.Nightstream.joint_direct_ten	r.batch.jobs.finalBound	LT.lt
+Claims.Nightstream.joint_direct_ten	r.batch.jobs.presentation.sound	Exec.Memory.Joint.Bundle.Holds
 Claims.Nightstream.joint_direct_ten	r.batch.setup.key	Eq
 Claims.Nightstream.joint_direct_ten	r.batch.setup.idx	Eq
 Claims.Nightstream.joint_direct_ten	r.batch.four	Eq
@@ -5129,7 +5137,6 @@ Claims.Nightstream.joint_direct_ten	r.fits.bounds.address	LE.le
 Claims.Nightstream.joint_direct_ten	r.fits.bounds.room	LT.lt
 Claims.Nightstream.joint_direct_ten	r.fits.packing	Protocols.Memory.Geometry.FitsWord
 Claims.Nightstream.joint_direct_ten	r.fits.layout	Exec.Circuit.V1LaneFits
-Claims.Nightstream.joint_direct_ten	r.fits.spans	Exec.Circuit.Block.FitsSpans
 Claims.Nightstream.joint_direct_ten	r.fits.wf.witness_fits	Compression.Verifier.Slice.Fits
 Claims.Nightstream.joint_direct_ten	r.fits.wf.counts_fits	Compression.Verifier.Slice.Fits
 Claims.Nightstream.joint_direct_ten	r.fits.wf.blocks_fit	LE.le
@@ -5167,8 +5174,8 @@ Claims.Nightstream.joint_folded_ten	d.run.bounds.address	LE.le
 Claims.Nightstream.joint_folded_ten	d.run.bounds.room	LT.lt
 Claims.Nightstream.joint_folded_ten	d.run.packing	Protocols.Memory.Geometry.FitsWord
 Claims.Nightstream.joint_folded_ten	d.run.room	LT.lt
+Claims.Nightstream.joint_folded_ten	d.run.presentation.sound	Exec.Memory.Joint.Bundle.Holds
 Claims.Nightstream.joint_folded_ten	d.run.fits	Exec.Circuit.V1LaneFits
-Claims.Nightstream.joint_folded_ten	d.run.sized	Exec.Circuit.Block.FitsSpans
 Claims.Nightstream.joint_folded_ten	d.depth	LE.le
 Claims.Nightstream.joint_folded_ten	folded	Exists
 Claims.Nightstream.joint_folded_ten	p.*	NightstreamFPrime.Spec.RandomOracle.OracleComp
@@ -5232,8 +5239,8 @@ Claims.Nightstream.joint_reduction	d.run.bounds.address	LE.le
 Claims.Nightstream.joint_reduction	d.run.bounds.room	LT.lt
 Claims.Nightstream.joint_reduction	d.run.packing	Protocols.Memory.Geometry.FitsWord
 Claims.Nightstream.joint_reduction	d.run.room	LT.lt
+Claims.Nightstream.joint_reduction	d.run.presentation.sound	Exec.Memory.Joint.Bundle.Holds
 Claims.Nightstream.joint_reduction	d.run.fits	Exec.Circuit.V1LaneFits
-Claims.Nightstream.joint_reduction	d.run.sized	Exec.Circuit.Block.FitsSpans
 Claims.Nightstream.joint_reduction	d.depth	LE.le
 Claims.Nightstream.joint_reduction	p.*	NightstreamFPrime.Spec.RandomOracle.OracleComp
 Claims.Nightstream.joint_reduction	bounded	NightstreamFPrime.Spec.RandomOracle.OracleComp.QueryBound

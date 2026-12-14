@@ -2,6 +2,7 @@ import K30JointResults
 import K30JointRegistration
 import K30JointSkipped
 import W22EndToEnd
+import W22AuthorizedLedger
 import W22FoldBound
 import W22FoldGame
 
@@ -81,6 +82,29 @@ theorem joint_folded_ten (folded : ∃ c, 0 < d.prior c)
   K30.Joint.folded_ten d parse folded p P bounded akita raw msis hash roots
 
 end Folded
+
+section Authorized
+
+open Automatic
+
+variable (d : Authorized.Setup)
+
+/-- DR-043. The authenticated local matrices must be the ledger's create circuits.
+The public checks derive the schedule, programs and geometry. The experiment samples
+the seed and oracle tables and uses the supplied efficient Akita reader and padding. -/
+theorem authorized_create_ten (parse : Reader (Body bytes)) (p : Family (Authorized.registry d) bytes Tape)
+    (pad : Padding (Authorized.registry d) bytes)
+    (budget : ∀ a s z, (p a s z).QueryBound (2^21))
+    (akita : directAdvantage (Authorized.registry d) parse p pad ≤ 1 / 2^12)
+    (hash : chance (Authorized.registry d) (Ledger.directCollision (Authorized.registry d) parse p pad) ≤ 1 / 2^13) :
+    chance (Authorized.registry d) (Ledger.forgery (Authorized.registry d) Authorized.schedule parse p) ≤
+      chance (Authorized.registry d) (Ledger.directFailure (Authorized.registry d) Authorized.schedule parse p pad) ∧
+    chance (Authorized.registry d) (Ledger.directFailure (Authorized.registry d) Authorized.schedule parse p pad) ≤
+      1 / 2^35 + 1 / 2^12 + 1 / 2^13 ∧
+    (1 : ℝ) / 2^35 + 1 / 2^12 + 1 / 2^13 < 1 / 2^10 ∧ Ledger.Work (Authorized.registry d) parse p pad none :=
+  Authorized.ledger_ten d parse p pad budget akita hash
+
+end Authorized
 
 section Adaptive
 

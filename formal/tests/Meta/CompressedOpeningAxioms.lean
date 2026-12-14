@@ -32,6 +32,7 @@ import ProtogaLattice.Claims.Security.Reductions
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_automatic_reduction
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_automatic_ten
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.authorized_create_ten
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_direct_ten
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_fold_game
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_fold_reduction

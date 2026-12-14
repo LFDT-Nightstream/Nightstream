@@ -1,0 +1,185 @@
+diff --git a/crates/pgl-starstream/src/live/mod.rs b/crates/pgl-starstream/src/live/mod.rs
+index 343696a..1f203a4 100644
+--- a/crates/pgl-starstream/src/live/mod.rs
++++ b/crates/pgl-starstream/src/live/mod.rs
+@@ -122,4 +122,5 @@ pub struct LiveProof {
+
+ struct VerifierCircuit {
++    block: serde_json::Value,
+     key: LaneIvcKey,
+     shape: JointMemoryShape,
+@@ -624,5 +625,21 @@ impl Registered<'_> {
+ impl VerifierCircuit {
+     fn new(assembly: LaneAssembly, shape: JointMemoryShape, template: &Run) -> Self {
++        let (rows, columns, first_row, first_column) = assembly.block_dimensions();
++        let own = columns - 1 - 2 * assembly.state_width();
++        let mut spans = Vec::new();
++        let mut start = None;
++        for i in 0..=own {
++            if i < own && assembly.layout().width(first_column + i) == 1 {
++                start.get_or_insert(i);
++            } else if let Some(lo) = start.take() {
++                spans.push((lo, i));
++            }
++        }
+         Self {
++            block: serde_json::json!({
++                "rows": rows, "columns": own, "local_columns": columns,
++                "first_row": first_row, "first_column": first_column,
++                "lane_spans": spans,
++            }),
+             key: LaneIvcKey::new(assembly, SEED),
+             shape,
+@@ -806,4 +823,65 @@ impl CreateVerifier {
+         verify_lane_ivc_compressed(&self.pinned, &statements, &proof.joint)
+             .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))?;
++        if let Some(dir) = std::env::var_os("PGL_PIN_CAPTURE") {
++            use serde_json::json;
++            assert!(statement.inputs.is_empty());
++            let [output] = statement.outputs.as_slice() else { panic!("expected create") };
++            let pins: serde_json::Value = serde_json::from_str(include_str!("../../../../vectors/starstream/registration.json")).unwrap();
++            let mut cols = Vec::new();
++            let mut records = Vec::new();
++            let mut roots = std::collections::BTreeMap::new();
++            let mut entries = Vec::new();
++            for (i, (run, claim)) in runs.iter().zip(&proof.runs).enumerate() {
++                let (circuit, start, prefix) = if let Some((_, start)) = wasm.get(i) {
++                    let index = self.wasm_index(&start.geometry, &start.rom)?;
++                    let circuit = &self.wasm[index];
++                    let entry = circuit.names.iter().position(|s| s == "COL_HOST_CALLEE_FREF").unwrap();
++                    entries.push(start.initial[entry].get());
++                    (circuit, start, "COL_COMM_CHAIN")
++                } else {
++                    (il, interleaving, "COL_IO")
++                };
++                let indices: [usize; 4] = std::array::from_fn(|j| {
++                    let name = format!("{prefix}[{j}]");
++                    circuit.names.iter().position(|n| n == &name).unwrap()
++                });
++                let words = indices.map(|k| claim.final_state[k]);
++                if let Some((id, _)) = wasm.get(i) {
++                    roots.insert(id.packed().unwrap(), words);
++                }
++                let g = start.geometry;
++                let (rom_root, stamp_bits) = circuit.shape.capture_rom_and_stamp();
++                let setup = run.key.prover_setup();
++                cols.push(setup.direct_cols());
++                let pp = run.key.lane_key().pp().words().map(Fq::get);
++                let endpoints = [run.initial, run.terminal].map(|z| z.map(Fq::get));
++                assert_eq!(pins["pp"][i], json!(pp));
++                assert_eq!(pins["endpoints"][i], json!(endpoints));
++                records.push(json!({
++                    "geometry": {"r":g.r,"mu":g.mu,"w_ts":g.w_ts,"b_ops":g.b_ops,"b_scan":g.b_scan,"n":g.n,"s_max":g.s_max},
++                    "stamp_bits": stamp_bits, "rom_root": rom_root.map(Fq::get),
++                    "rom":start.rom, "ram":start.ram, "initial":start.initial.iter().copied().map(Fq::get).collect::<Vec<_>>(),
++                    "state_width":start.initial.len(), "input_width":circuit.shape.application_input_width(),
++                    "bit_inputs":circuit.shape.bit_inputs(), "private_inputs":circuit.shape.private_inputs(),
++                    "block":circuit.block, "direct_cols":setup.direct_cols(), "used_rows":setup.direct_used_rows(),
++                    "direct_rounds":setup.direct_fresh_rounds(), "direct_degree":setup.direct_fresh_degree(),
++                    "named_len":setup.direct_named_len(), "lane_ranges":setup.lane_ranges(),
++                    "pp":pp, "endpoints":endpoints, "steps":run.steps, "root_indices":indices, "root":words.map(Fq::get),
++                }));
++            }
++            let commitment = crate::transaction::transaction_commitment(statement, &roots).unwrap();
++            let blocks = self.pinned.blocks();
++            let (key_vars, witness_vars, witness_len, chunk_vars, slices) =
++                protogalattice::compress::capture_direct_layout(&cols, blocks);
++            let capture = json!({
++                "entries": entries, "runs":records, "seed":SEED, "commitment":commitment.map(Fq::get),
++                "statement":{"script":statement.entry.script, "arguments":statement.entry.arguments,
++                    "utxo":output.utxo, "storage":output.storage, "methods":output.methods},
++                "coroutines":wasm.iter().map(|(id,_)| id.packed().unwrap()).collect::<Vec<_>>(),
++                "schedule":{"key_blocks":blocks, "key_vars":key_vars, "witness_vars":witness_vars,
++                    "witness_len":witness_len, "chunk_vars":chunk_vars, "slices":slices},
++            });
++            std::fs::write(Path::new(&dir).join("start.json"), format!("{capture}\n")).unwrap();
++        }
+         let mut timings = VerifyTimings {
+             joint: time.elapsed(),
+diff --git a/crates/protogalattice/src/circuit/fprime/assembly.rs b/crates/protogalattice/src/circuit/fprime/assembly.rs
+index 2ff9e76..d4181bd 100644
+--- a/crates/protogalattice/src/circuit/fprime/assembly.rs
++++ b/crates/protogalattice/src/circuit/fprime/assembly.rs
+@@ -596,4 +596,9 @@ pub struct LaneAssembly {
+
+ impl LaneAssembly {
++    pub fn block_dimensions(&self) -> (usize, usize, usize, usize) {
++        let at = self.attached.at;
++        (self.block().rows(), self.block().columns(), at.first_row, at.first_column)
++    }
++
+     /// Share the executable circuit and layout with a prover that also holds its setup.
+     /// A joined block can reconstruct its local CCS on demand from its immutable component
+diff --git a/crates/protogalattice/src/circuit/memory/joint.rs b/crates/protogalattice/src/circuit/memory/joint.rs
+index e63f664..90f354b 100644
+--- a/crates/protogalattice/src/circuit/memory/joint.rs
++++ b/crates/protogalattice/src/circuit/memory/joint.rs
+@@ -181,4 +181,8 @@ impl JointMemoryShape {
+     }
+
++    pub fn capture_rom_and_stamp(&self) -> ([Fq; ROOT_WIDTH], usize) {
++        (self.rom_root, self.stamp_bits)
++    }
++
+     /// The public ROM embedded in every circuit built with this shape, in address order.
+     pub fn rom(&self) -> &[u32] {
+diff --git a/crates/protogalattice/src/compress/mod.rs b/crates/protogalattice/src/compress/mod.rs
+index dec421e..7112c67 100644
+--- a/crates/protogalattice/src/compress/mod.rs
++++ b/crates/protogalattice/src/compress/mod.rs
+@@ -401,4 +401,11 @@ pub(crate) fn layout_fresh(runs: &[Run<'_>], key_blocks: usize) -> Result<Layout
+ }
+
++#[cfg(feature = "prover")]
++pub fn capture_direct_layout(cols: &[usize], blocks: usize) -> (usize, usize, usize, usize, Vec<(usize, usize)>) {
++    let layout = place_direct_fresh_runs(cols, blocks).unwrap();
++    let slices = layout.cells.iter().map(|c| (c.witness.offset, c.blocks)).collect();
++    (layout.key_vars, layout.witness_vars, layout.witness_len, layout.chunk_vars, slices)
++}
++
+ #[cfg(feature = "prover")]
+ pub(crate) fn place_direct_fresh_runs(direct_cols: &[usize], key_blocks: usize) -> Result<Layout, CompressError> {
+diff --git a/crates/protogalattice/src/folding/setup.rs b/crates/protogalattice/src/folding/setup.rs
+index 18bcf3d..188c764 100644
+--- a/crates/protogalattice/src/folding/setup.rs
++++ b/crates/protogalattice/src/folding/setup.rs
+@@ -305,5 +305,5 @@ impl LaneSetup {
+
+     #[cfg(feature = "compress")]
+-    pub(crate) fn direct_cols(&self) -> usize {
++    pub fn direct_cols(&self) -> usize {
+         self.relation.direct_cols
+     }
+@@ -320,5 +320,5 @@ impl LaneSetup {
+
+     #[cfg(feature = "compress")]
+-    pub(crate) fn direct_fresh_rounds(&self) -> usize {
++    pub fn direct_fresh_rounds(&self) -> usize {
+         if self.relation.lane_ranges.is_empty() {
+             self.direct_row_vars()
+@@ -329,10 +329,10 @@ impl LaneSetup {
+
+     #[cfg(feature = "compress")]
+-    pub(crate) fn direct_named_len(&self) -> usize {
++    pub fn direct_named_len(&self) -> usize {
+         self.relation.vk.shape().s() + usize::from(!self.relation.lane_ranges.is_empty())
+     }
+
+     #[cfg(feature = "compress")]
+-    pub(crate) fn direct_fresh_degree(&self) -> usize {
++    pub fn direct_fresh_degree(&self) -> usize {
+         let base = self.relation.vk.shape().degree();
+         1 + if self.relation.lane_ranges.is_empty() { base } else { base.max(4) }
+@@ -340,10 +340,10 @@ impl LaneSetup {
+
+     #[cfg(feature = "compress")]
+-    pub(crate) fn lane_ranges(&self) -> &[(usize, usize)] {
++    pub fn lane_ranges(&self) -> &[(usize, usize)] {
+         &self.relation.lane_ranges
+     }
+
+     #[cfg(all(feature = "prover", feature = "compress"))]
+-    pub(crate) fn direct_used_rows(&self) -> usize {
++    pub fn direct_used_rows(&self) -> usize {
+         self.relation.used_rows
+     }

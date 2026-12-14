@@ -132,6 +132,65 @@ ROM word with a recomputed program digest. It also checks rejection at
 registration for an empty dictionary, a prepended method and a change to
 each of the 24 words in the three registered entries.
 
+### Reproduce the public create registration
+
+Use the pinned, patched Starstream checkout above. From the Nightstream root,
+run this in a clean checkout. The temporary patch exports public inputs and
+dimensions after joint verification. It checks the native circuit digests
+(`pp`) and both endpoints against `vectors/starstream/registration.json`.
+The comparison below leaves the pinned fixture unchanged.
+
+```sh
+(
+  set -eu
+  patch=crates/pgl-starstream/live/capture-create.patch
+  git apply "$patch"
+  trap 'git apply -R "$patch"' EXIT
+  export PGL_LIVE_FPRIME="$PWD/vectors/lane_package" PGL_LIVE_WASM_PROFILE=automatic
+  export PGL_TEST_TRANSACTION="$PWD/vectors/starstream/create.bin"
+  export PGL_PIN_CAPTURE="$(mktemp -d)"
+  (cd ../Starstream && cargo test --locked --release -p starstream-ledger \
+    --features pgl-proving --test proving live_create::verify_exported_joint_create \
+    -- --exact --ignored --nocapture)
+  cmp "$PGL_PIN_CAPTURE/start.json" vectors/starstream/start.json
+  python3 -B vectors/manifest.py
+  python3 -B vectors/starstream_check.py
+)
+```
+
+The runs are coordinator, UTXO and interleaving. `block.columns` counts the
+block's own columns. `local_columns` includes the constant and both four-word
+states. Half-open `lane_spans` start at zero relative to `first_column`.
+`lane_ranges` use absolute column indices after Boolean row elimination.
+Each schedule slice gives the starting cell and the number of chunks.
+`stamp_bits` comes from the joint memory circuit and `geometry.w_ts` from
+the source geometry.
+
+Recompute all six endpoints independently with the public claims in the wire
+transaction and the starts in the fixture.
+
+```sh
+PYTHONPATH=vectors python3 -B - <<'PY'
+import json
+from joint_memory_check import digest
+from starstream_check import FIXTURE, decode
+
+capture = json.loads((FIXTURE / 'start.json').read_text())
+pins = json.loads((FIXTURE / 'registration.json').read_text())
+headers, _, claims, *_ = decode(decode((FIXTURE / 'create.bin').read_bytes())[3])[4]
+assert capture['entries'] == [header[2] for header in headers]
+for i, (run, (steps, final, ram)) in enumerate(zip(capture['runs'], claims, strict=True)):
+    assert run['pp'] == pins['pp'][i] and run['steps'] == steps == 1
+    assert run['root'] == [final[k] for k in run['root_indices']]
+    assert run['rom_root'] == digest(0x50474C52414D02, run['rom'])
+    shape = [len(run['rom']), len(ram), run['geometry']['b_ops'], len(final), run['input_width']]
+    ends = [run['ram'] + run['initial'], ram + final]
+    roots = [digest(0x50474C52414D03, shape + run['rom_root'] + end) for end in ends]
+    assert roots == run['endpoints'] == pins['endpoints'][i]
+assert capture['runs'][-1]['root'] == capture['commitment']
+PY
+```
+
 ## Earlier adapters
 
 The following results predate joint application and memory folding. Their

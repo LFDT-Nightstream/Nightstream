@@ -1,5 +1,7 @@
 import W22ReplayKeyAcceptance
 
+/-! # Pinned W22 opening layout, work plan and setup slices -/
+
 namespace ProtogaLattice.Tests.ReplayKey22
 
 open Akita.W22.Registered

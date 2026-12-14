@@ -35,6 +35,22 @@ def LedgerTen : Prop :=
 
 theorem ledgerTen : LedgerTen := @Claims.Nightstream.joint_ledger_ten
 
+def AuthorizedCreateTen : Prop :=
+  ∀ {bytes : ℕ} {Tape : Type} [Fintype Tape] [Nonempty Tape] (d : Authorized.Setup)
+    (parse : Reader (Body bytes)) (p : Family (Authorized.registry d) bytes Tape)
+    (pad : Padding (Authorized.registry d) bytes),
+    let R := Authorized.registry d
+    (∀ a s z, (p a s z).QueryBound 2097152) →
+    directAdvantage R parse p pad ≤ 1 / 2^12 →
+    chance R (Ledger.directCollision R parse p pad) ≤ 1 / 2^13 →
+    chance R (Ledger.forgery R Authorized.schedule parse p) ≤
+      chance R (Ledger.directFailure R Authorized.schedule parse p pad) ∧
+    chance R (Ledger.directFailure R Authorized.schedule parse p pad) ≤
+      1 / 2^35 + 1 / 2^12 + 1 / 2^13 ∧
+    (1 : ℝ) / 2^35 + 1 / 2^12 + 1 / 2^13 < 1 / 2^10 ∧ Ledger.Work R parse p pad none
+
+theorem authorizedCreateTen : AuthorizedCreateTen := @Claims.Nightstream.authorized_create_ten
+
 def LedgerDirectTen : Prop :=
   ∀ {bytes : ℕ} {Tape : Type} [Fintype Tape] [Nonempty Tape]
     (R : Registry) (parse : Reader (Body bytes))
@@ -239,6 +255,7 @@ end Reached
 end ProtogaLattice.Tests.JointLedger
 
 #audit_axioms ProtogaLattice.Tests.JointLedger.ledgerTen
+#audit_axioms ProtogaLattice.Tests.JointLedger.authorizedCreateTen
 #audit_axioms ProtogaLattice.Tests.JointLedger.ledgerDirectTen
 #audit_axioms ProtogaLattice.Tests.JointLedger.ledgerFoldTen
 #audit_axioms ProtogaLattice.Tests.JointLedger.create_methods

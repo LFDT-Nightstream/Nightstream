@@ -1,5 +1,7 @@
 import W22AuthorizedRouting
 
+/-! # Registered switch counts and routing certificates -/
+
 namespace ProtogaLattice.Tests.AuthorizedRouting
 
 open Exec Exec.Memory Exec.Memory.Joint Exec.Memory.Joint.NativeRows Akita.Automatic.Authorized

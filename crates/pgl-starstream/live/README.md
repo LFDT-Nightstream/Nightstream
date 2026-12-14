@@ -242,6 +242,21 @@ address, read and write. The logical stride includes two source
 timestamp widths. The native stride uses two local stamp widths.
 For interleaving these strides differ.
 
+From `formal/`, use the directory printed by the capture command in place of
+`$capture`. Check the manifest before using either pair of public matrices.
+
+```sh
+lake build --wfail +W22AuthorizedSetup +W22AuthorizedParams
+lake env lean -s 262144 --run scripts/check_authorized_rows.lean "$capture"
+lake env lean -s 262144 --run scripts/check_authorized_params.lean "$capture"
+```
+
+The first script runs [the row and extent checks](../../../formal/akita296/W22AuthorizedSetup.lean)
+on both pairs. The second recomputes the two public parameter digests.
+Hashing the full matrices in the Lean interpreter is expensive. To export
+the assembled CCS and layout bytes for a separate digest calculation, pass
+a second argument naming an existing output directory to the second script.
+
 ## Earlier adapters
 
 The following results predate joint application and memory folding. Their

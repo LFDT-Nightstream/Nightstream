@@ -355,9 +355,41 @@ pin the thresholds, mode selection, transaction and count checks, common
 programs and terminal array lengths. [The ledger tests](../../formal/tests/Compression/JointLedger.lean)
 also check the create dictionary, partial batches, altered methods,
 headers, profiles and the exact execution conclusion.
-[The live file decoder](../../formal/ProtogaLattice/Implementation/Compression/Files/Direct.lean)
-checks a separate byte format. A deployment claim still requires a
-concrete registration, a faithful connection from accepted live packets
-to the typed messages and setup, and a justification for instantiating
-the ideal Akita challenge tables. This decision adds no wire tag and
-requires no additional history from the prover.
+## Registering the one-step create
+
+For the [captured create](../../vectors/starstream/start.json), the coordinator and
+UTXO use the same WASM program with entries 30 and 23. The interleaver's ROM
+starts with the sorted method dictionary. [The initial memory](../../formal/akita296/W22AuthorizedLayout.lean)
+contains the registered ROM and zero RAM. Every submitted terminal state
+and RAM enters [the endpoint digest](../../formal/akita296/W22AuthorizedOutput.lean).
+
+The ledger authenticates two pairs of matrices using the
+[registration procedure](../../crates/pgl-starstream/live/README.md).
+Each pair contains the logical application rows and the native joint block.
+The WASM block has 1,132,258 local rows and the interleaver has 606,748.
+[The checker](../../formal/akita296/W22NativeRows.lean) substitutes private
+native columns into the reference equations and verifies a polynomial identity
+for each equation, including routing and both boundary hashes. Input digest
+columns are masked when decoding the private witness. The logical operation
+stride of 109 in the interleaver becomes 97 after replacing global timestamps
+with local ones. The logical padding bit equals one minus the active bit.
+
+[`Plan.sound`](../../formal/akita296/W22NativeRows.lean) turns successful checks
+and a valid native block assignment into the corresponding logical constraints.
+This implication suffices for recovery. Honest witness production on a different
+layout has its own completeness obligation. All certificate data is independent
+of the prover and of the number of past folds.
+
+[The compiler](../../formal/akita296/W22CompiledRegistry.lean) places the
+registered native blocks after F′ and derives the direct and folded programs
+at every seed. The native extent checks give fresh round counts 21, 21 and 20.
+The two WASM lanes share a sum-check. The three table slices occupy 31, 31 and
+21 chunks of 2¹⁵ field elements. [The parameter calculation](../../formal/akita296/W22AuthorizedParams.lean)
+uses the assembled CCS, placement and public seed. The resulting W22
+[typed ledger bound](../../formal/akita296/W22AuthorizedLedger.lean) applies to
+one step per lane. It exercises no predecessor calls.
+
+A deployment claim still requires a faithful connection from accepted live
+packets to the typed messages and setup, and a justification for instantiating
+the ideal Akita challenge tables. The proof contains no new tag, matrix
+certificate or earlier witness.

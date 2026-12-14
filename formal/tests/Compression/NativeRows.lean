@@ -1,6 +1,8 @@
 import W22NativeRows
 import tests.Meta.AxiomAudit
 
+/-! # Joint circuit identities and rejected projection certificates -/
+
 namespace ProtogaLattice.Tests.NativeRows
 
 open Exec Exec.Memory Exec.Memory.Joint Exec.Memory.Joint.NativeRows

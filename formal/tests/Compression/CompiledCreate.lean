@@ -1,5 +1,7 @@
 import W22CompiledRegistry
 
+/-! # Seeded three-lane layout and W22 witness packing -/
+
 set_option autoImplicit false
 set_option maxRecDepth 8192
 set_option synthInstance.maxSize 512

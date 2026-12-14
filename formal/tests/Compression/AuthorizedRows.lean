@@ -1,5 +1,7 @@
 import W22AuthorizedRows
 
+/-! # Canonical native and application row decoding -/
+
 namespace ProtogaLattice.Tests.AuthorizedRows
 
 open Akita.Automatic.Authorized Exec

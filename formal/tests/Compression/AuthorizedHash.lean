@@ -1,5 +1,7 @@
 import W22AuthorizedHash
 
+/-! # Native start and end digest allocations for the registered create -/
+
 namespace ProtogaLattice.Tests.AuthorizedHash
 
 open Akita.Automatic.Authorized Exec.Memory.Joint

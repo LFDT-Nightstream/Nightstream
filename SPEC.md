@@ -6,7 +6,7 @@ This document describes ProtogaLattice v1 as of DR-030's unit H6e, on 2026-11-22
 
 **End-to-end security requirement (open).** The deployed v1 protocol must provide at least 100 bits of computational soundness against acceptance of a false execution claim. Establishing this requires a bound on adversary success as a function of resources for the full verifier, covering setup, all folds, Fiat–Shamir and the final compressed opening. For each success probability, the security analysis must derive a lower bound on the work required to achieve it. State the units of work and the attacker model, include preprocessing against public parameters, and charge the losses and costs of the reductions under explicit primitive hardness assumptions. Compare the resulting work factor with the 100-bit requirement. DR-012 and DR-033 use 120 bits to select component parameters. DR-035 sets a separate target of one in 100,000 for the standalone c17 RISC-V receipt bound. [Open v1 obligations](formal/ProtogaLattice/Claims/Security/Open/Security.lean)
 
-**Milestone 1, recursive Nightstream.** [DR-043](paper/decisions/DR-043-joint-terminal-recovery.md) covers one registered three-lane create with joint memory and a single terminal Akita packet. For a fixed ledger with at least one fold, Lean bounds the joint probability of acceptance and failed recovery by **2⁻³² + 890/2²⁰ < 2⁻¹⁰** under [explicit assumptions](TRUST.md#joint-terminal-recovery). Akita uses a classical random oracle. The fixed Poseidon2 fold inside F′ needs a separate single-fold knowledge assumption. A ledger with three single steps needs no folding assumption. Live registration, correspondence with deployed bytes and the computational work requirement remain open.
+**Milestone 1, recursive Nightstream.** [DR-043](paper/decisions/DR-043-joint-terminal-recovery.md) covers one registered three-lane create with joint memory and a single terminal Akita packet. For a fixed ledger with at least one fold, Lean bounds the joint probability of acceptance and failed recovery by **2⁻³² + 890/2²⁰ < 2⁻¹⁰** under [explicit assumptions](TRUST.md#joint-terminal-recovery). Akita uses a classical random oracle. The fixed Poseidon2 fold inside F′ needs a separate single-fold knowledge assumption. A ledger with three single steps needs no folding assumption. The [registered one-step create](paper/decisions/DR-043-joint-terminal-recovery.md#registering-the-one-step-create) uses checked native matrices. End-to-end correspondence with deployed bytes and a computational work bound remain open.
 
 [DR-044](paper/decisions/DR-044-registered-history.md) adds openings of prior assignments. Its 777/2²⁰ bound applies to the [batch verifier](#registered-nightstream-histories).
 
@@ -681,12 +681,13 @@ The [public claims](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCr
 
 | Target and fingerprint | Experiment and joint failure bound |
 |---|---|
-| `LedgerFoldTen` (`2919b0f4af01ba0f`) | At least one fold. For N registered predecessors across the lanes, joint failure is at most 2⁻³² + (512 + 2N)/2²⁰ using single-fold knowledge. |
-| `LedgerDirectTen` (`31e09f6899b29b8e`) | All ledger counts are one. Only the direct Akita MSIS and collision bounds enter the loss of at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
-| `LedgerTen` (`7a77ee8027154b99`) | Alternative raw-response argument for a fixed ledger, at most 830/2²⁰ with projection and fixed-target assumptions. |
-| `DirectTen` (`4e9274c30ee511a8`) | One registered W22 instance, one transition in each lane, at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
-| `FoldedTen` (`e0063b9d21a6de27`) | A registered triple with at least one fold, averaged over public fold seeds, at most 830/2²⁰. |
-| `AutomaticTen` (`1244097ce57eb2a0`) | One adaptive prover choosing from all 64³ triples after seeing the seed, Akita setup and oracle replies, at most 893/2²⁰. |
+| `LedgerFoldTen` (`7007858de1ed2f86`) | At least one fold. For N registered predecessors across the lanes, joint failure is at most 2⁻³² + (512 + 2N)/2²⁰ using single-fold knowledge. |
+| `AuthorizedCreateTen` (`5bff8d99a130e760`) | One-step authorized create with two checked native packages, authenticated registration, an efficient reader and public padding. Under the direct MSIS and collision budgets, joint failure is at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
+| `LedgerDirectTen` (`eb08076e76efb247`) | All ledger counts are one. Only the direct Akita MSIS and collision bounds enter the loss of at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
+| `LedgerTen` (`d3ad9a6caf838cdf`) | Alternative raw-response argument for a fixed ledger, at most 830/2²⁰ with projection and fixed-target assumptions. |
+| `DirectTen` (`17dff85a1a1a8cde`) | One registered W22 instance, one transition in each lane, at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
+| `FoldedTen` (`8298671b56754225`) | A registered triple with at least one fold, averaged over public fold seeds, at most 830/2²⁰. |
+| `AutomaticTen` (`2d2ed20eeab522ed`) | One adaptive prover choosing from all 64³ triples after seeing the seed, Akita setup and oracle replies, at most 893/2²⁰. |
 
 [Automatic.Receipt](formal/akita296/W22SelectedReceipt.lean) requires recovery for the original packet and its original outputs. Successful recovery gives openings of the initial Akita commitments and three private traces satisfying the submitted lengths, the transaction and the joint state and memory transitions. The [verifier](formal/akita296/W22Selection.lean) consumes typed oracle messages. These claims leave the byte parser, concrete hash instantiation and live registration to a separate conformance argument.
 
@@ -747,24 +748,27 @@ sequential trace of at most 64 steps assuming `Unified.RealizesStep`, a fitting
 layout and spans, 32-bit initial values, timestamp room and exactly P slots
 per step. The caller authenticates the statement as specified in `TRUST.md`.
 
-For the block compiled from a joint program and ROM, `V1JointBlockRefines` (`4fae549cfe246e77`) discharges refinement under the geometry bounds.
-`V1JointBlockRealizes` (`d3abd0764b744967`) discharges realization when packing
+For the block compiled from a joint program and ROM, `V1JointBlockRefines` (`637c93c7670cf98f`) discharges refinement under the geometry bounds.
+`V1JointBlockRealizes` (`5fb78d62d0b68383`) discharges realization when packing
 fits and the step starts with the registered ROM. With bounded geometry and
-injective packing, `V1JointBlockSound` (`61079e8f80cc6197`) gives the witness-run
-result above. `V1JointBlockComplete` (`c2387215fbfca14b`) gives an accepted IVC
+injective packing, `V1JointBlockSound` (`513b6e31a469c340`) gives the witness-run
+result above. `V1JointBlockComplete` (`5a6df0f771a09591`) gives an accepted IVC
 proof for a sequential run of at most 64 steps with fitting spans and lane layout
 and 32-bit initial memory matching the registered ROM.
 
-For a batch, check the geometry, packing, lane layout, spans, compression parameters,
-field and key dimension bounds. `V1JointRegistration` (`962abb44f2695acf`) then
+For soundness, each registered block must project valid assignments to the joint
+constraints. The reference block supplies this projection directly. Native blocks
+can instead use [checked polynomial identities](formal/akita296/W22NativeRows.lean).
+For a batch, check the geometry, packing, lane layout, compression parameters,
+field and key dimension bounds. `V1JointRegistration` (`16c20ece560b4464`) then
 registers the compiled circuits and public endpoints. On a registered frame,
-`V1JointFileSteps` (`6d6a0d057b37dc9a`) shows that an accepted kind-15 v1 file has
+`V1JointFileSteps` (`42e3c7b3fcf36f5f`) shows that an accepted kind-15 v1 file has
 1 to 64 steps per lane. Under folding Assumption 1, closure and admission,
-`V1JointFileKnowledge` (`128d42b7fcc06f5d`) provides the reverse fold extractors
-and `V1JointFileSound` (`3fdf3004172e41ea`) bounds false execution claims.
-`V1JointCompiledSound` (`035f11c29e47d3e7`) applies the bound to the compiled batch.
+`V1JointFileKnowledge` (`6f2c22fb1129345f`) provides the reverse fold extractors
+and `V1JointFileSound` (`fed7634bda8a47a4`) bounds false execution claims.
+`V1JointCompiledSound` (`fd349bd32b3dfea6`) applies the bound to the compiled batch.
 For a submission that selects a statement from a finite family of fitting batches,
-`V1JointSelectedSound` (`4974b75afd65766e`) sums the bounds assuming the same
+`V1JointSelectedSound` (`6b70e9b186eff85a`) sums the bounds assuming the same
 hypotheses for each restricted submission. See `TRUST.md` for the loss terms.
 
 ### Live one-step compression
@@ -777,11 +781,11 @@ batch needs row padding.
 
 For the automatic three-lane create, `V1JointDirectFile` (`5d223407aa77fa3c`)
 checks canonical encoding, the W22 commitment and transcript replay with a
-supplied terminal verifier. `V1JointDirectExecution` (`070c82aec285a0ed`) gives
+supplied terminal verifier. `V1JointDirectExecution` (`62731fe341a94556`) gives
 execution or collision evidence from cleared registered rows under the direct
-layout, header and support bounds. `V1JointDirectCheckpoint` (`d53e51e665d119f2`)
+layout, header and support bounds. `V1JointDirectCheckpoint` (`f71962907192259c`)
 bounds false execution under the Akita checkpoint coupling. The combined
-`V1JointLiveSound` (`0ed258019f936d90`) checks the direct terminal equations
+`V1JointLiveSound` (`c8b44c2184727684`) checks the direct terminal equations
 against the registered matrices, delegates the opening and combines both
 bounds for a submission selecting its statement. It requires the checkpoint
 to cover the accepted base registration and the folded assumptions above for

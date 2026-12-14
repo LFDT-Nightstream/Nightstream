@@ -1,5 +1,7 @@
 import W22CompiledExtent
 
+/-! # Occupied last rows and uncovered private columns -/
+
 namespace ProtogaLattice.Tests.CompiledExtent
 open Akita.Automatic.Compiled Exec Circuit
 

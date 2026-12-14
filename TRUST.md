@@ -125,7 +125,24 @@ The caller must supply this registration, the intended typed reader, a
 fixed per-message body width and public retry padding. A live instantiation
 must also check the count policy and allowed outputs against the application,
 authenticate the chosen registry and relate actual bytes to the typed proof.
-The Lean theorem by itself supplies no such live registration.
+For the fixed one-step Starstream create, use
+[`authorized_create_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
+[The two public checks](formal/akita296/W22AuthorizedSetup.lean)
+derive the schedule, layout and native-to-logical row implication.
+The ledger must authenticate the [matrix inputs](crates/pgl-starstream/live/rows.json),
+the registered program and the chosen initial states. An arbitrary checked pair
+of matrices can describe a different application. The security claim concerns
+execution of those registered rows. It assumes the compiler implements the
+intended WASM and interleaving semantics.
+
+The direct bound averages over the setup, fold seed, classical oracle tables
+and prover randomness. It uses at most 2²¹ queries, Akita MSIS advantage at
+most 2⁻¹² and direct hash collision probability at most 2⁻¹³. The measured
+create uses a fixed seed and deterministic hashes. Matching that replay tests
+registration and interoperability. The probability claim remains in the
+ideal experiment. The two WASM runs share a program and differ at the entry
+and initial state. The ledger must resolve those before applying the bound.
+The proof does not aggregate over a choice of different authorized starts.
 
 **Experiment.** Sample a public 32-byte fold seed, a shared array of 2²⁴
 independent uniform base-field elements for Akita, a finite prover tape

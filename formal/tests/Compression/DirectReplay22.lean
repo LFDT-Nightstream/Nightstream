@@ -1,5 +1,7 @@
 import W22DirectReplay
 
+/-! # The 71 application stages and their ordered reads -/
+
 set_option autoImplicit false
 set_option maxRecDepth 8192
 namespace ProtogaLattice.Tests.DirectReplay22

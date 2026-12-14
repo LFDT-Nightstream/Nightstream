@@ -887,6 +887,8 @@ roots = [
   "K30ChangeReadPages",
   "K30ChangeReadTier",
   "K30ChangeReadCells",
+  "K30ChangeOpeningRows",
+  "K30ChangeOpeningSemantic",
   "K30ChangeReadLayout",
   "K30ChangeVisible",
   "K30JointEndToEnd",

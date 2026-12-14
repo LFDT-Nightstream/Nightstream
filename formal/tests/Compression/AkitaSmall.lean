@@ -72,7 +72,7 @@ theorem shortTen : ShortTen :=
   fun fees cfg a s stream => Claims.AkitaSmall.short_ten fees cfg a s stream
 
 /-- The verifier reconstructs the pages from a kind-17 body and two disclosed
-terminal hash inputs using 568 ideal queries (DR-037). -/
+terminal hash inputs using 568 ideal queries (DR-041). -/
 def EnvelopeTen : Prop :=
   ∀ {Id Seed : Type} [Finite Id] [Fintype Seed] [Nonempty Seed] (fees : W24.SolverFees)
     (cfg : Factored.Small.Ideal.Protocol Id) (a : Factored.Small.Ideal.Raw.Producer Id Seed)

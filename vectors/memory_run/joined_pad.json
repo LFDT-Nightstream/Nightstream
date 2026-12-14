@@ -1,0 +1,20 @@
+{"used_rows": 6528,
+ "theorems":
+ ["ProtogaLattice.Exec.Memory.WholeRun.RunBlock.joinCells_joined",
+  "ProtogaLattice.Exec.Memory.WholeRun.RunBlock.joinCells_padCells",
+  "ProtogaLattice.Exec.Memory.MemoryApp.padCells_reads",
+  "ProtogaLattice.Exec.Memory.WholeRun.RunBlock.padCells_holds",
+  "ProtogaLattice.Tests.ExecMemory.v1LaneRunJoined",
+  "ProtogaLattice.Tests.ExecMemory.runFirstPlan"],
+ "schema": "pgl-vectors/memory_run/joined/v1",
+ "rule":
+ "the step block's cells as step_ccs.bin holds them, then a copy a step of one row pad * pad = pad on operation slot 0's pad, in matrices 0, 1 and 2: the row reads column 9 + 112 of a full step's view (Words.op), copy k reads that pad's word step.layout ops of step k in the block (RunWords.pull, then RunWords.chained), local column 9 + that word, on row k after the step block's used rows",
+ "own_columns": 6523,
+ "memory": {"used_rows": 6526, "own_columns": 6523},
+ "files": {"cells": "joined_pad.bin.xz"},
+ "cell_counts": [998, 2612, 6236, 129896],
+ "app":
+ {"used_rows": 1,
+  "own_columns": 0,
+  "copies": 2,
+  "cells": [[[0, 121, 1]], [[0, 121, 1]], [[0, 121, 1]], []]}}

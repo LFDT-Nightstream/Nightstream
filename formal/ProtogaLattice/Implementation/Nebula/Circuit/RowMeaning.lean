@@ -13,10 +13,10 @@ product and close rows hold for each copy `c` of DR-033's three copies over `F`
 is one row (`selectRow_iff`), and each lemma's conjunction is nested to the right, as
 `hold_joinChecks` reads a row list's groups; the proofs follow that order.
 
-Owns the meaning of the polynomial row list: on a word vector, the rows of `Rows.polyRows` evaluate
-to zero exactly when the decoded witness satisfies `PolyRows`, the auxiliary words are its honest
-words (`AuxHonest`), and the application's rows hold on its words. It does not own the hash rows or
-the circuit. -/
+Owns the meaning of a step's row groups: on a word vector, the start, product, selection and slot
+rows hold exactly when the decoded witness's field equations do (`startRow_iff`, `productRow_iff`,
+`selectRow_iff`, `slotRows_iff`), and the application's rows hold exactly when its own rows hold on
+its words (`appRows_iff`). It does not own the hash rows or the circuit. -/
 
 namespace ProtogaLattice.Exec.Memory
 
@@ -316,8 +316,9 @@ theorem cntBefore_eval
     show k - 1 + 1 = k
     omega
 
-/-- With honest start words, the symbolic operation products are the witness's. -/
-theorem opsProduct_eval (starts : ∀ (s : Fin 4) (c : Fin 3),
+/-- With honest read and write start words, the symbolic operation products are the
+witness's. -/
+theorem opsProduct_eval_of_starts (starts : ∀ (s : Fin 2) (c : Fin 3),
       v (Words.start p s c) = (W).startProduct (6 + 3 * s.val + c.val))
     (pair : ℕ) (small : pair < 2) (copy : Fin 3) (k : ℕ) :
     (opsProductAfter p pair copy k).eval v = (W).opsProductAfter pair copy k := by
@@ -326,8 +327,15 @@ theorem opsProduct_eval (starts : ∀ (s : Fin 4) (c : Fin 3),
     rw [Sym.eval_opsProductAfter_zero]
     unfold StepWitness.opsProductAfter
     rw [ite_eq_left rfl]
-    exact starts ⟨pair, by omega⟩ copy
+    exact starts ⟨pair, small⟩ copy
   | succ k => exact Sym.eval_opsProductAfter_succ p a v pair copy k
+
+/-- With honest start words, the symbolic operation products are the witness's. -/
+theorem opsProduct_eval (starts : ∀ (s : Fin 4) (c : Fin 3),
+      v (Words.start p s c) = (W).startProduct (6 + 3 * s.val + c.val))
+    (pair : ℕ) (small : pair < 2) (copy : Fin 3) (k : ℕ) :
+    (opsProductAfter p pair copy k).eval v = (W).opsProductAfter pair copy k :=
+  opsProduct_eval_of_starts p a v (fun s => starts ⟨s.val, by omega⟩) pair small copy k
 
 /-- With honest start words, the symbolic scan products are the witness's. -/
 theorem scanProduct_eval (starts : ∀ (s : Fin 4) (c : Fin 3),

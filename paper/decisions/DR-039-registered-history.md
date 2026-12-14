@@ -16,7 +16,7 @@ apply to this new typed verifier in the classical random oracle model. The
 choice of verifier is part of registration. An existing kind-15 proof
 omits the extra packets. The Rust byte verifier and the direct W24 protocols
 in [DR-034](DR-034-direct-fresh-compression.md) and
-[DR-038](DR-038-w24-history.md) keep their existing formats and guarantees.
+[DR-042](DR-042-w24-history.md) keep their existing formats and guarantees.
 DR-039 allocates no Rust wire tag.
 
 ## Experiment

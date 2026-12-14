@@ -4,7 +4,7 @@ set_option autoImplicit false
 namespace ProtogaLattice.Akita.Fresh24.Profile.Fixture
 open ProtogaLattice.Exec ProtogaLattice.Exec.Memory
 open ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate
-open ProtogaLattice.Exec.IVC.CompactLane.Direct
+open ProtogaLattice.Exec.IVC.CompactLane.Direct.ThreeRun
 open ProtogaLattice.Math
 attribute [local instance] Circuit.fact_nonSquare_v1
 attribute [local irreducible] Circuit.CompactLane.rowsOf Circuit.CompactLane.slotOn

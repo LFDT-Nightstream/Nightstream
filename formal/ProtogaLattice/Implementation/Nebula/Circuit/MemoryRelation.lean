@@ -23,9 +23,6 @@ open ProtogaLattice.Protocols.Memory
 
 variable (p : Geometry) (app : PortApp p)
 
-/-- Witness word `k` of a witness value list. -/
-def wordOf (witness : List F) (k : ℕ) : F := witness.getD k 0
-
 /-- The decoded step witness of a witness value list. -/
 def decode (witness : List F) : StepWitness p app.toAppShape :=
   StepWitness.ofWords p app.toAppShape (wordOf witness)

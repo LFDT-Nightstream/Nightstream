@@ -1,6 +1,6 @@
 name = "protogalattice"
 version = "0.1.0"
-defaultTargets = ["AkitaProofs", "W24", "W24Wire", "K30", "PGLToMathlib", "ProtogaLattice", "ProtogaLatticeTests", "pgl-vectors"]
+defaultTargets = ["AkitaProofs", "W24", "W24Wire", "K30", "W22", "PGLToMathlib", "ProtogaLattice", "ProtogaLatticeTests", "pgl-vectors"]
 # Mathlib uses Lean's module system; our files do not yet. This silences the warning Lake emits
 # for every non-module file that imports Mathlib, until the layers move to `module` headers.
 allowNonModules = true
@@ -109,19 +109,28 @@ roots = [
   "tests.Exec.ExecGolden",
   "tests.Exec.ExecCircuit",
   "tests.Exec.ExecGadgets",
+  "tests.Exec.ExecJointBlock",
+  "tests.Exec.ExecJointDirect",
+  "tests.Exec.ExecJointLive",
+  "tests.Exec.ExecJointMemory",
+  "tests.Exec.ExecJointRegistration",
+  "tests.Exec.ExecJointSecurity",
   "tests.Exec.ExecMemory",
   "tests.Exec.ExecMemoryModel",
+  "tests.Exec.ExecMemoryRunComplete",
+  "tests.Exec.ExecMemoryClose",
+  "tests.Exec.ExecMemoryRun",
+  "tests.Exec.ExecMemorySpans",
   "tests.Exec.ExecBlockHistory",
   "tests.Exec.ExecLane",
   "tests.Exec.ExecLaneCircuit",
   "tests.Exec.ExecLaneFPrime",
   "tests.Exec.ExecLaneFinal",
-  "tests.Exec.ExecFiveFresh",
   "tests.Exec.ExecPieceWire",
   "tests.Exec.ExecHeterogeneousFresh",
-  "tests.Exec.ExecHeterogeneousCreate",
-  "tests.Exec.ExecHeterogeneousCreateReal",
+  "tests.Exec.ExecDirectFile",
   "tests.Exec.ExecDirectFresh",
+  "tests.Exec.ExecRunCreate",
   "tests.Exec.ExecPieceInner",
   "tests.Exec.ExecPieceMetadata",
   "tests.Exec.ExecLaneKernels",
@@ -158,8 +167,8 @@ name = "pgl-lane-package"
 root = "ProtogaLattice.Implementation.Export.Circuits.LanePackageVectorsMain"
 
 [[lean_exe]]
-name = "pgl-memory-package"
-root = "ProtogaLattice.Implementation.Export.Circuits.MemoryPackageVectorsMain"
+name = "pgl-memory-run"
+root = "ProtogaLattice.Implementation.Export.Circuits.MemoryRunVectorsMain"
 
 [[lean_exe]]
 name = "pgl-piece-check"
@@ -787,6 +796,31 @@ roots = [
   "K30IVCReports",
   "K30Issued",
   "K30Joint",
+  "K30JointBase",
+  "K30JointBinding",
+  "K30JointCut",
+  "K30JointDelivery",
+  "K30JointDeployment",
+  "K30JointEndToEnd",
+  "K30JointGames",
+  "K30JointHash",
+  "K30JointKnowledge",
+  "K30JointLoss",
+  "K30JointPacket",
+  "K30JointPresentation",
+  "K30JointPrograms",
+  "K30JointPublic",
+  "K30JointRecovery",
+  "K30JointRegistration",
+  "K30JointReports",
+  "K30JointResources",
+  "K30JointSchedule",
+  "K30JointSeeded",
+  "K30JointShape",
+  "K30JointStage",
+  "K30JointTiming",
+  "K30JointWalk",
+  "K30JointWork",
   "K30Layer",
   "K30Layout",
   "K30LayoutTensor",
@@ -893,6 +927,30 @@ roots = [
   "RecursiveFoldPrimitive",
   "RecursiveFoldProfile",
   "RecursiveFoldV1",
+]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
+weakLeanArgs = ["-DElab.async=false"]
+
+[[lean_lib]]
+name = "W22"
+srcDir = "akita296"
+roots = [
+  "W22Application",
+  "W22Checkpoint",
+  "W22Checks",
+  "W22Error",
+  "W22History",
+  "W22Levels",
+  "W22Loss",
+  "W22Opening",
+  "W22Packet",
+  "W22Prefix",
+  "W22PrefixRegistration",
+  "W22Report",
+  "W22Requests",
+  "W22Shapes",
+  "W22Tower",
+  "W22Uniform",
 ]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
 weakLeanArgs = ["-DElab.async=false"]

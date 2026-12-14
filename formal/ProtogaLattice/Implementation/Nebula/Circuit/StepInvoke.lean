@@ -22,13 +22,6 @@ namespace ProtogaLattice.Exec.Memory
 open ProtogaLattice.Protocols.Memory
 open Fin.CommRing
 
-/-- A chain row over field bits is the model's chain hash over their packing. -/
-theorem chainLink_eq (lane : Lane) (index : F) (previous : Digest) {bits : List F}
-    (allBits : ∀ x ∈ bits, IsBit x) :
-    chainLink lane index previous (packWords bits) =
-      hash (.chain lane index.val previous (pack (bits.map toBool))) := by
-  rw [packWords_eq allBits, chainLink, digestOfBlocks, hash, blocks, natWord_of_val]
-
 namespace StepWitness
 
 variable {p : Geometry} {a : AppShape} (w : StepWitness p a)
@@ -76,20 +69,6 @@ theorem inSeg : w.cIn 0 = natWord w.inCarry.segIdx := by
 
 theorem inMemRoot : w.inCarry.memRoot = carryDigest w.carryIn 38 := readDigest_eq _ _ (by decide)
 
-theorem opsLaneBits_bits {zIn : List F} (rows : w.RowsHold zIn) :
-    ∀ x ∈ w.opsLaneBits, IsBit x := by
-  intro x member
-  simp only [opsLaneBits, List.mem_flatten, List.mem_ofFn] at member
-  obtain ⟨_, ⟨j, rfl⟩, inLane⟩ := member
-  exact rows.opsBits j x inLane
-
-theorem scanLaneBits_bits {slots : Fin p.bScan → ScanSlotBits p}
-    (bits : ∀ j, ∀ x ∈ (slots j).lane, IsBit x) : ∀ x ∈ scanLaneBits slots, IsBit x := by
-  intro x member
-  simp only [scanLaneBits, List.mem_flatten, List.mem_ofFn] at member
-  obtain ⟨_, ⟨j, rfl⟩, inLane⟩ := member
-  exact bits j x inLane
-
 variable {w} {zIn : List F}
 
 theorem inTs_lt (reach : Reach p w.inCarry) : (w.cIn 2).val < 2 ^ p.wTs := by
@@ -111,7 +90,7 @@ theorem RowsHold.tsOut_val (valid : p.FieldValid) (rows : w.RowsHold zIn)
     (reach : Reach p w.inCarry) :
     (w.cOut 2).val = (w.cIn 2).val + activeCount w.records ∧
       (w.cIn 2).val + activeCount w.records < 2 ^ p.wTs := by
-  have boundary := rows.boundary w valid (inTs_lt reach)
+  have boundary := rows.toPolyRows.toOpRows.boundary w valid (inTs_lt reach)
   refine ⟨?_, boundary.1⟩
   rw [boundary.2, natWord_val (lt_of_lt_of_le boundary.1
     (le_trans (Geometry.wTs_small valid) (two_pow_lt_modulus (by norm_num)).le))]
@@ -123,7 +102,7 @@ theorem RowsHold.stepped (valid : p.FieldValid) (rows : w.RowsHold zIn) (reach :
   have holds : StepRows (setup p).geometry w.stepStart.ts w.records := by
     show StepRows p w.inCarry.ts w.records
     rw [inTs]
-    exact rows.stepRows w valid (inTs_lt reach)
+    exact rows.toPolyRows.toOpRows.stepRows w valid (inTs_lt reach)
   rw [stepSegment, ite_eq_left holds]
 
 /-- SuperNeo's SPEC.md section 7.5 `step`: the chain rows, the product rows, and the boundary rows
@@ -148,9 +127,9 @@ theorem RowsHold.advanced (valid : p.FieldValid) (rows : w.RowsHold zIn)
     congr 1 <;> funext c <;>
       simp only [Pi.mul_apply, (opsFactors_apply _ _ _ _ c).1, (opsFactors_apply _ _ _ _ c).2,
         scanFactor_apply]
-    · rw [(out c).1, rows.readProducts w valid c p.bOps le_rfl,
+    · rw [(out c).1, rows.toPolyRows.toOpRows.readProducts w valid c p.bOps le_rfl,
         List.take_of_length_le opsLength.le]
-    · rw [(out c).2.1, rows.writeProducts w valid tsRange c p.bOps le_rfl,
+    · rw [(out c).2.1, rows.toPolyRows.toOpRows.writeProducts w valid tsRange c p.bOps le_rfl,
         List.take_of_length_le opsLength.le]
     · rw [(out c).2.2.1, rows.initialProducts w valid reach c p.bScan le_rfl,
         List.take_of_length_le initialLength.le]
@@ -163,7 +142,7 @@ theorem RowsHold.advanced (valid : p.FieldValid) (rows : w.RowsHold zIn)
           Roots Digest) =
       ⟨carryDigest w.carryOut 26, carryDigest w.carryOut 30, carryDigest w.carryOut 34⟩
     rw [rows.chainOps, rows.chainInitial, rows.chainFinal,
-      chainLink_eq _ _ _ (opsLaneBits_bits w rows),
+      chainLink_eq _ _ _ (rows.toPolyRows.toOpRows.opsLaneBits_bits w),
       chainLink_eq _ _ _ (scanLaneBits_bits rows.initialBits),
       chainLink_eq _ _ _ (scanLaneBits_bits rows.finalBits),
       opsPacked, initialPacked, finalPacked, opsLane_records,

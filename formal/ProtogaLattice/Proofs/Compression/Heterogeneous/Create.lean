@@ -1,17 +1,8 @@
+import ProtogaLattice.Spec.Nebula.Memory.Pieces
 import ProtogaLattice.Proofs.Compression.Heterogeneous.Fresh
-import ProtogaLattice.Implementation.Compression.Piecewise.Wire
+import ProtogaLattice.Implementation.Compression.Piecewise.CarryWire
 import ProtogaLattice.Implementation.Nebula.Circuit.JoinedCells
 import ProtogaLattice.Implementation.Nebula.Circuit.LaneBlock
-
-/-!
-# Joint extraction of the linked create runs
-
-The two Medium circuits supply adjacent pieces. The interleaving supplies one piece.
-The joined-cell application refines memory on each piece's native geometry.
-The wire theorem compares the ideal outcome with the five decoded public statements.
-Concrete package and codec registration and the real Akita reduction are separate premises
-of a theorem about the production verifier.
--/
 
 namespace ProtogaLattice.Exec.IVC.HeterogeneousCreate
 

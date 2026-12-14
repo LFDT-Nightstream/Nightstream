@@ -35,7 +35,7 @@ theorem runWords_length (e : Entry l) (i : Fin 3) : (runWords l e i).length = 15
 
 theorem runWords_eq (r : Registration l) (e : Entry l) (i : Fin 3) :
     let st := r.protocol.registry e
-    runWords l e i = List.ofFn (lanes (IVC.CompactLane.Direct.rows st.claims) i).ppElems ++
+    runWords l e i = List.ofFn (lanes (IVC.CompactLane.Direct.ThreeRun.rows st.claims) i).ppElems ++
       [1, 524288, 4] ++ List.ofFn (st.rows.header i).state := by
   obtain ⟨input, key, output⟩ := r.header e i
   dsimp only [runWords]
@@ -47,7 +47,7 @@ theorem runWords_eq (r : Registration l) (e : Entry l) (i : Fin 3) :
   · exact congrArg List.ofFn (funext input).symm
   · apply congrArg List.ofFn
     refine Eq.trans ?_ output.symm
-    dsimp only [Compact.Statement.rows, IVC.CompactLane.Direct.link, stateHash,
+    dsimp only [Compact.Statement.rows, IVC.CompactLane.Direct.ThreeRun.link, stateHash,
       IVC.CompactLane.compactStateHash, IVC.CompactLane.compactStateWords,
       IVC.CompactLane.compactStateTag, initialDigest]
     rfl

@@ -1,10 +1,11 @@
 """Reproduce DR-034 setup observations from the pinned static PGL circuits.
 
-Use --templates DIR --memory DIR for offline assembly with this workspace's
-Cargo.lock. Use --starstream PATH --capture NEW_DIR to produce the three
-portable inputs separately. Supplying --memory with --starstream also runs
-assembly. Both builds use Rust 1.99.1 with cached dependencies. Only --write
-replaces the observations and memory metadata. See W24_PROFILE.md for inputs.
+Use --templates DIR --memory DIR for offline assembly with the historical
+42-word reader and its Cargo.lock. Use --starstream PATH --capture NEW_DIR
+to produce the three portable inputs separately. Supplying --memory with
+--starstream also runs assembly. Both builds use Rust 1.99.1 with cached
+dependencies. Only --write replaces the observations and memory metadata.
+See W24_PROFILE.md for inputs.
 
 The producer follows PglTransactionProver::templates in the pinned Starstream
 adapter with the 32-word Nightstream frontend. Both source archives use
@@ -21,10 +22,11 @@ import shutil
 import subprocess
 import tempfile
 
-from check_w24_profile import TEMPLATES, verify_template
+from check_w24_profile import TEMPLATES, memory_blocks, verify_template
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "formal/akita296/fixtures"
+READER = "d589af7da4f7f4bf1cb3fc7c76ce6235f95a81188704001fb8eba4d5c46991e3"
 STARSTREAM = "d29dcf367ffb0ab60ccd5a2f8f57c4c0596b9cf8"
 FRONTEND = "f0f6bc97debda73cc6fc69e878aebd662748a4fd81ad48f047b78d3a4375ba72"
 REGISTRATIONS = {
@@ -35,10 +37,9 @@ NAMES = tuple(name for names in REGISTRATIONS.values() for name in names)
 
 
 def verify_memory(memory):
-    manifest = json.loads((ROOT / "vectors/memory_package/blocks.json").read_text())
+    manifest = memory_blocks()
     for name in NAMES:
-        block = next(b for b in manifest["blocks"] if b["name"] == name)
-        for filename, expected in block["files"].items():
+        for filename, expected in manifest[name]["files"].items():
             path = memory / name / filename
             with path.open("rb") as source:
                 digest = hashlib.file_digest(source, "sha256").hexdigest()
@@ -152,9 +153,7 @@ fn main() -> io::Result<()> {
 
 def prepare(directory):
     project = directory / "ProtogaLattice"
-    shutil.copytree(ROOT / "crates", project / "crates", ignore=shutil.ignore_patterns("target"))
-    for filename in ("Cargo.toml", "Cargo.lock"):
-        shutil.copy(ROOT / filename, project)
+    archive(ROOT, READER, project, "crates", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml")
 
     def append(name, text):
         with (project / "crates" / name).open("a") as target:

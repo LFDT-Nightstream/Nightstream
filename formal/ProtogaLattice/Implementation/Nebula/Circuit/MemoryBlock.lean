@@ -1,7 +1,5 @@
-import ProtogaLattice.Implementation.Nebula.Circuit.HashChecks
+import ProtogaLattice.Implementation.Nebula.Circuit.BlockProgram
 import ProtogaLattice.Implementation.Nebula.Circuit.RelationSound
-import ProtogaLattice.Implementation.Nebula.Circuit.RowMeaning
-import ProtogaLattice.Implementation.Circuits.Assembly.Block
 
 /-!
 # The memory step as a block of rows, for `n` chained Nebula steps
@@ -155,12 +153,6 @@ theorem wiresBelow {k : ℕ} (hk : k ≤ n - 1) : WiresBelow (wire p app n k) (c
 
 /-! ### The blocks of the checks -/
 
-/-- A text's words as constant polynomials. -/
-def textE (text : String) : List Expr := (textWords text).map .const
-
-/-- `n` witness words, word `f k` for the `k`-th. -/
-def wordsE (f : ℕ → ℕ) (n : ℕ) : List Expr := List.ofFn fun k : Fin n => Sym.word (f k)
-
 /-- The blocks of a state digest: the tag, the application words, the carry words. -/
 def stateBlocks (appWords carry : ℕ → ℕ) : List (List Expr) :=
   [textE "ProtogaLattice/Nebula/v1/state", wordsE appWords app.width, wordsE carry 42]
@@ -169,13 +161,6 @@ def stateBlocks (appWords carry : ℕ → ℕ) : List (List Expr) :=
 def chainBlocks (lane : Lane) (previous : ℕ) (lanes : List Expr) : List (List Expr) :=
   [textE (chainTag lane), Sym.idxEff :: wordsE (fun k => Words.seenPrev (previous + k)) 4,
     Expr.pack lanes]
-
-/-- The ops lane bits of all slots. -/
-def opsLanes : List Expr := (List.ofFn fun j : Fin p.bOps => Sym.opLane p j.val).flatten
-
-/-- The IS or FS lane bits of all scan slots, slot `j` from word `start j`. -/
-def scanLanes (start : ℕ → ℕ) : List Expr :=
-  (List.ofFn fun j : Fin p.bScan => Sym.scanLane p (start j.val)).flatten
 
 /-- The blocks of the challenge transcript. -/
 def etaBlocks : List (List Expr) :=
@@ -327,14 +312,6 @@ theorem wireValues_env {k : ℕ} (hk : k ≤ n - 1) (z : Fin 4 → F) (ω : Fin 
     rw [Lin.eval_zero]
     exact (List.getD_eq_default _ _ (by rw [stepOf_length]; omega)).symm
 
-theorem textE_values (v : Memory.Env) (text : String) :
-    (textE text).map (Expr.eval v) = textWords text := by
-  simp [textE, List.map_map, Function.comp_def]
-
-theorem wordsE_values (v : Memory.Env) (f : ℕ → ℕ) (n : ℕ) :
-    (wordsE f n).map (Expr.eval v) = List.ofFn fun k : Fin n => v (f k) := by
-  simp [wordsE, List.map_ofFn, Function.comp_def, Sym.word]
-
 /-! ### The blocks' values -/
 
 section Values
@@ -357,10 +334,6 @@ theorem chainBlocks_values (lane : Lane) (previous : ℕ) (lanes : List Expr) :
     Expr.eval_pack]
   rfl
 
-theorem opsLanes_values : (opsLanes p).map (Expr.eval v) = (W).opsLaneBits := by
-  simp only [opsLanes, List.map_flatten, List.map_ofFn, Function.comp_def, StepWitness.opsLaneBits]
-  exact congrArg List.flatten (congrArg List.ofFn (funext fun j => Sym.eval_opLane p a v j))
-
 theorem initialLanes_values :
     (scanLanes p fun j => Words.initial p j 0).map (Expr.eval v) =
       StepWitness.scanLaneBits (W).initial := by
@@ -375,32 +348,11 @@ theorem finalLanes_values :
     StepWitness.scanLaneBits]
   exact congrArg List.flatten (congrArg List.ofFn (funext fun j => Sym.eval_finalLane p a v j))
 
-theorem carryOut_digest {start : ℕ} (h : start + 3 < 42) :
-    StepWitness.carryDigest (W).carryOut start = fun k : Fin 4 => v (Words.carryOut (start + k)) := by
-  funext k
-  have := k.isLt
-  simp only [StepWitness.carryDigest, StepWitness.carryWord, dite_eq_left (show start + k.val < 42 by omega)]
-  rfl
-
-theorem carryIn_digest {start : ℕ} (h : start + 3 < 42) :
-    StepWitness.carryDigest (W).carryIn start = fun k : Fin 4 => v (Words.carryIn (start + k)) := by
-  funext k
-  have := k.isLt
-  simp only [StepWitness.carryDigest, StepWitness.carryWord, dite_eq_left (show start + k.val < 42 by omega)]
-  rfl
-
 theorem previousDigest_eq {start : ℕ} (h : start + 3 < 12) :
     (W).previousDigest start = fun k : Fin 4 => v (Words.seenPrev (start + k)) := by
   funext k
   have := k.isLt
   simp only [StepWitness.previousDigest, dite_eq_left (show start + k.val < 12 by omega)]
-  rfl
-
-theorem proposalDigest_eq {start : ℕ} (h : start + 3 < 8) :
-    (W).proposalDigest start = fun k : Fin 4 => v (Words.proposal (start + k)) := by
-  funext k
-  have := k.isLt
-  simp only [StepWitness.proposalDigest, dite_eq_left (show start + k.val < 8 by omega)]
   rfl
 
 /-- The challenge transcript's input of the decoded witness. -/
@@ -417,40 +369,6 @@ theorem etaBlocks_values : (etaBlocks p).map (List.map (Expr.eval v)) = etaInput
   rfl
 
 end Values
-
-theorem laneReads_succ_succ (s : Poseidon2.State) (k : ℕ) :
-    laneReads s (k + 2) = s.getD 0 0 :: laneReads (Poseidon2.permute s) (k + 1) := rfl
-
-/-- The challenges squeezed from a transcript state, as `etaChallenges` squeezes them. -/
-def etaOf (s : Poseidon2.State) : Fin 3 → F :=
-  let (η0, s) := squeezeF s
-  let (η1, s) := squeezeF s
-  let (η2, _) := squeezeF s
-  ![η0, η1, η2]
-
-theorem etaChallenges_eq (inp : EtaInput Digest) :
-    etaChallenges inp = etaOf (absorbed (etaInputBlocks inp)) := rfl
-
-/-- The challenges from a state as its three lane-0 reads. -/
-theorem etaOf_reads (s : Poseidon2.State) :
-    etaOf s = ![(laneReads s 3).getD 0 0, (laneReads s 3).getD 1 0, (laneReads s 3).getD 2 0] := by
-  unfold etaOf squeezeF
-  rw [laneReads_succ_succ, laneReads_succ_succ]
-  generalize Poseidon2.permute = P
-  rfl
-
-/-- Three lane-0 reads as a vector. -/
-theorem reads_vec (reads : List F) (k : Fin 3) :
-    ![reads.getD 0 0, reads.getD 1 0, reads.getD 2 0] k = reads.getD k 0 := by
-  fin_cases k <;> rfl
-
-/-! ### Soundness -/
-
-theorem mapOut_spec {α β : Type} {c : FormalCircuit Q α} {f : α → β} {n : ℕ} {env : Circuit.Env Q} :
-    (c.mapOut f).Spec n env ↔ c.Spec n env := Iff.rfl
-
-theorem wordOf_past (ws : List F) {k : ℕ} (hk : ws.length ≤ k) : wordOf ws k = 0 :=
-  List.getD_eq_default _ _ hk
 
 variable (p app n)
 
@@ -574,16 +492,6 @@ theorem block_sound (z : Fin 4 → F) (ω : Fin (4 + (block p app n).k) → F)
 
 /-! ### The next state's forms -/
 
-/-- A list's second circuit holds where the first ends. -/
-theorem listFC_second {α : Type} (c₁ c₂ : FormalCircuit Q α) (cs : List (FormalCircuit Q α))
-    {n : ℕ} {env : Circuit.Env Q} (h : (listFC (c₁ :: c₂ :: cs)).Spec n env) :
-    c₂.Spec (c₁.main.next n) env := by
-  rw [listFC] at h
-  obtain ⟨-, rest⟩ := (FormalCircuit.andThen_spec _ _ n env).mp h
-  have rest' := mapOut_spec.mp rest
-  rw [listFC] at rest'
-  exact ((FormalCircuit.andThen_spec _ _ _ env).mp rest').1
-
 /-- Where the second check, `z_{i+1}`'s digest, starts: after the first, `z_i`'s. -/
 def nextStart : ℕ :=
   (digestCheck (wire p app n 0) (stateBlocks p app (Words.appIn p) Words.carryIn)
@@ -684,35 +592,6 @@ theorem block_refines (plan : Plan) (app : PortApp plan.toGeometry)
 
 /-! ### Completeness -/
 
-/-- A list of circuits' precondition, when each circuit's holds at every later start on every
-assignment that agrees below `n` with the one it starts from. -/
-theorem listFC_pre_agree {α : Type} : ∀ (cs : List (FormalCircuit Q α)) (n : ℕ) (env : Circuit.Env Q),
-    (∀ c ∈ cs, ∀ m, n ≤ m → c.Assumptions m) →
-    (∀ c ∈ cs, ∀ m, n ≤ m → ∀ env' : Circuit.Env Q, (∀ i < n, env' i = env i) → c.Pre m env') →
-      (listFC cs).Pre n env
-  | [], _, _, _, _ => trivial
-  | c :: cs, n, env, hA, hP => by
-    have hc := hP c (List.mem_cons_self ..) n le_rfl env fun _ _ => rfl
-    have agree := (c.complete n env (hA c (List.mem_cons_self ..) n le_rfl) hc).1
-    refine ⟨hc, listFC_pre_agree cs _ _ (fun c' hc' m hm => hA c' (List.mem_cons_of_mem _ hc') m
-      (le_trans (c.le_next n) hm)) fun c' hc' m hm env' agree' => hP c' (List.mem_cons_of_mem _ hc') m
-        (le_trans (c.le_next n) hm) env' fun i hi => ?_⟩
-    rw [agree' i (lt_of_lt_of_le hi (c.le_next n)), agree i (Or.inl hi)]
-
-/-- The assignment the prover starts from: `1`, `z_i`, `z_{i+1}`, the witness words, `0` past
-them. -/
-def startEnv (z z' : Fin 4 → F) (ws : List F) : Circuit.Env Q := fun c =>
-  if c = 0 then 1
-  else if h : c - 1 < 4 then z ⟨c - 1, h⟩
-  else if h : c - 5 < 4 then z' ⟨c - 5, h⟩
-  else ws.getD (c - 9) 0
-
-theorem startEnv_word (z z' : Fin 4 → F) (ws : List F) (k : ℕ) :
-    startEnv z z' ws (9 + k) = ws.getD k 0 := by
-  unfold startEnv
-  rw [ite_eq_right (show ¬ 9 + k = 0 by omega), dite_eq_right (show ¬ 9 + k - 1 < 4 by omega),
-    dite_eq_right (show ¬ 9 + k - 5 < 4 by omega), show 9 + k - 9 = k by omega]
-
 variable {p app n} in
 theorem wireValues_startEnv {k : ℕ} (hk : k ≤ n - 1) (z z' : Fin 4 → F) {ws : List F}
     {env : Circuit.Env Q} (agree : ∀ i < checksStart p app n, env i = startEnv z z' ws i) :
@@ -726,27 +605,9 @@ theorem wireValues_startEnv {k : ℕ} (hk : k ≤ n - 1) (z z' : Fin 4 → F) {w
     rw [Lin.eval_zero]
     exact (List.getD_eq_default _ _ (by rw [stepOf_length]; omega)).symm
 
-theorem startEnv_state (z z' : Fin 4 → F) (ws : List F) (k : Fin 4) :
-    startEnv z z' ws (1 + k.val) = z k := by
-  unfold startEnv
-  rw [ite_eq_right (show ¬ 1 + k.val = 0 by omega), dite_eq_left (show 1 + k.val - 1 < 4 by omega)]
-  congr 1
-  exact Fin.ext (by simp)
-
-theorem startEnv_next (z z' : Fin 4 → F) (ws : List F) (k : Fin 4) :
-    startEnv z z' ws (5 + k.val) = z' k := by
-  unfold startEnv
-  rw [ite_eq_right (show ¬ 5 + k.val = 0 by omega), dite_eq_right (show ¬ 5 + k.val - 1 < 4 by omega),
-    dite_eq_left (show 5 + k.val - 5 < 4 by omega)]
-  congr 1
-  exact Fin.ext (by simp)
-
 /-- The four words of the last step's step function's value. -/
 def stepState (ws : List F) : Fin 4 → F :=
   fun j => (MemoryApp.step p app [] (stepOf p app n ws (n - 1))).getD j 0
-
-theorem mapOut_pre {α β : Type} {c : FormalCircuit Q α} {f : α → β} {n : ℕ} {env : Circuit.Env Q} :
-    (c.mapOut f).Pre n env ↔ c.Pre n env := Iff.rfl
 
 /-- Step `k`'s checks' preconditions, at every start from the checks', on every assignment that
 agrees below it with the one the prover starts from, when its words are valid. -/

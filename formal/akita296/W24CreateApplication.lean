@@ -7,7 +7,7 @@ set_option maxHeartbeats 800000
 
 namespace ProtogaLattice.Akita.Fresh24.Transaction
 
-open Exec.IVC.CompactLane.Direct (Registered)
+open Exec.IVC.CompactLane.Direct.ThreeRun (Registered)
 open Fin.CommRing
 
 theorem small_iff (tx : Create) (r : Registered) :

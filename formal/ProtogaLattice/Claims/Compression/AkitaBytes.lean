@@ -2,7 +2,7 @@ import W24ByteHistorySmall
 import W24ByteLinked
 import W24ByteShort
 
-/-! # Akita Lemma 10.47 for the DR-034 and DR-038 byte verifiers -/
+/-! # Akita Lemma 10.47 for the DR-034 and DR-042 byte verifiers -/
 
 namespace ProtogaLattice.Claims.AkitaBytes
 

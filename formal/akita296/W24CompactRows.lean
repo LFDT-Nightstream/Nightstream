@@ -14,14 +14,14 @@ namespace ProtogaLattice.Akita.Fresh24.Compact
 open NightstreamFPrime.Spec.Compression.Akita (Table)
 open ProtogaLattice.Exec
 open ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate (WholeRunClaims)
-open ProtogaLattice.Exec.IVC.CompactLane.Direct (Registered)
+open ProtogaLattice.Exec.IVC.CompactLane.Direct.ThreeRun (Registered)
 attribute [local instance] Circuit.fact_nonSquare_v1
 attribute [local irreducible] Circuit.CompactLane.rowsOf Circuit.CompactLane.slotOn
 attribute [local irreducible] Circuit.CompactLane.slotFC
 
 noncomputable section
 
-def Statement := (st : {C : WholeRunClaims // Profile.Size C}) × IVC.CompactLane.Direct.Input st.val
+def Statement := (st : {C : WholeRunClaims // Profile.Size C}) × IVC.CompactLane.Direct.ThreeRun.Input st.val
 
 namespace Statement
 variable (st : Statement)
@@ -35,7 +35,7 @@ def registered := Profile.register st.claims st.size st.input
 def rows : Early.ApplicationRows where
   frame := st.registered.geom
   profile := st.registered.profile
-  link := IVC.CompactLane.Direct.link st.claims
+  link := IVC.CompactLane.Direct.ThreeRun.link st.claims
   header := st.registered.hdr
   width := rfl
   arity := st.registered.geometry.arity

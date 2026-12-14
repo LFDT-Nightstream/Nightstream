@@ -1,6 +1,6 @@
 import W24Memory
 import NightstreamFPrime.Spec.Compression.Akita.Commitment
-import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactThreeRun
 
 set_option autoImplicit false
 set_option maxRecDepth 16000
@@ -12,7 +12,7 @@ open NightstreamFPrime.Spec.Compression.Akita (Table)
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh
 open ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate (weights small512 rowBinding packed_of_bounds)
 open ProtogaLattice.Exec.IVC.CompactLane
-open ProtogaLattice.Exec.IVC.CompactLane.Direct (Registered)
+open ProtogaLattice.Exec.IVC.CompactLane.Direct.ThreeRun (Registered)
 open ProtogaLattice.Exec.IVC.HeterogeneousFresh
 open ProtogaLattice.Protocols.Memory (PieceMemoryData Attests runOf)
 open ProtogaLattice.Exec.Memory
@@ -61,7 +61,7 @@ theorem originalHeader :
     (memory r c).initial = (r.claims.claim c).z0 ∧ (memory r c).final = (r.claims.claim c).zn ∧
     ∀ j, (r.hdr c).state (Fin.castAdd _ j) = r.input c j :=
   ⟨rfl, rfl, rfl, rfl, fun j => by
-    dsimp only [IVC.CompactLane.Direct.Registered.hdr, IVC.CompactLane.Direct.header, directPublicState]
+    dsimp only [IVC.CompactLane.Direct.ThreeRun.Registered.hdr, IVC.CompactLane.Direct.ThreeRun.header, directPublicState]
     rw [Fin.addCases_left]⟩
 
 theorem fresh (cleared : ClearedRows r w) :

@@ -9,7 +9,7 @@ namespace ProtogaLattice.Akita.Fresh24.Compact
 
 open ProtogaLattice.Exec
 open ProtogaLattice.Exec.IVC.CompactLane
-open ProtogaLattice.Exec.IVC.CompactLane.Direct (Registered)
+open ProtogaLattice.Exec.IVC.CompactLane.Direct.ThreeRun (Registered)
 open ProtogaLattice.Exec.IVC.HeterogeneousFresh
 open Fin.CommRing
 
@@ -127,7 +127,7 @@ theorem counterBound (cleared : ClearedRows r w) : Bounded r c (reports r w c) :
       change X.dk.cs.isPub col = false at hc
       simp only [z, pubZC, hc, Bool.false_eq_true, ↓reduceIte]
   rw [read] at cap
-  unfold reports IVC.CompactLane.Direct.Registered.evidence oneStepEvidence
+  unfold reports IVC.CompactLane.Direct.ThreeRun.Registered.evidence oneStepEvidence
   dsimp only
   split
   · exact trivial

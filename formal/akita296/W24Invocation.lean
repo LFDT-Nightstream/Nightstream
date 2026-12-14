@@ -6,7 +6,7 @@ namespace ProtogaLattice.Akita.Fresh24.Compact
 
 open NightstreamFPrime.Spec.Compression.Akita (Table)
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.CompactLane
-open ProtogaLattice.Exec.IVC.CompactLane.Direct (Registered)
+open ProtogaLattice.Exec.IVC.CompactLane.Direct.ThreeRun (Registered)
 open ProtogaLattice.Protocols.Memory
 open ProtogaLattice.Exec.Memory
 open Fin.CommRing

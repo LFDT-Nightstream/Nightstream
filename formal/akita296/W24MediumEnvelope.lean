@@ -1,14 +1,15 @@
 import W24CreateWire
-import ProtogaLattice.Implementation.Compression.Piecewise.Metadata
+import ProtogaLattice.Implementation.Compression.Piecewise.CarryMetadata
 
 set_option autoImplicit false
 
 namespace ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium
 
-open Exec.IVC.PieceMetadata (Metadata decodeExpected expected_consumes readMetadata)
+open Exec.IVC.PieceMetadata (Metadata readMetadata)
+open Exec.IVC.CarryMetadata (decodeExpected expected_consumes)
 open Exec.IVC.PieceWire (Header InnerProof readArray readUInt readMidpoints finishArray)
-open Exec.IVC.PieceInner (readVec readFixed readU32 readHeader readClaim readByteString
-  readInner_fields readInnerRaw_fields)
+open Exec.IVC.PieceInner (readVec readFixed readU32 readHeader readByteString)
+open Exec.IVC.CarryInner (readClaim readInner_fields readInnerRaw_fields)
 open Exec.Memory (fieldModulus)
 
 structure Packet extends Submission where

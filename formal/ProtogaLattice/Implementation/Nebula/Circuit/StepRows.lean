@@ -13,7 +13,7 @@ close and fresh-challenge equations hold for each copy. A factor is `η − word
 word `v + 2^32 · t + 2^(32 + W_ts) · g` (`fingerprintF`), so a product row is one product of two
 linear forms. A pad slot is not gated: O7 zeroes its bits, and its write stamp is
 `(1 − pad) · wt` (`gatedWt`), so both of its factors are `η`. The carry's offsets are the 42-word
-layout's (`carryVector`).
+layout's (`carryWord`).
 
 Owns the witness of one invocation of a Nebula memory application and the
 field equations that the memory rows check: the rows of SuperNeo's SPEC.md section 7.3, the carry
@@ -210,7 +210,6 @@ def headerWords (p : Geometry) (i : ℕ) : F :=
 rows of SuperNeo's SPEC.md section 7.3 and the carry actions with the arms of section 7.5. Indices
 follow the 42-word carry order. -/
 structure StepWitness.PolyRows {p : Geometry} {a : AppShape} (w : StepWitness p a) : Prop where
-  -- O1, S1, and the auxiliary bits
   opsBits : ∀ j, ∀ x ∈ (w.ops j).lane, IsBit x
   diffBits : ∀ j k, IsBit ((w.ops j).diff k)
   initialBits : ∀ j, ∀ x ∈ (w.initial j).lane, IsBit x
@@ -219,17 +218,14 @@ structure StepWitness.PolyRows {p : Geometry} {a : AppShape} (w : StepWitness p 
   segBits : ∀ k, IsBit (w.segBits k)
   openBit : IsBit w.isOpen
   closeBit : IsBit w.isClose
-  -- arm: reopen exactly when the input carry is closed
   openZero : (w.cIn 1 - natWord p.n) * w.isOpen = 0
   openTest : (w.cIn 1 - natWord p.n) * w.openInverse = 1 - w.isOpen
-  -- open: S_max, then reset to the proposals, fresh challenges, headers
   segRange : w.isOpen * (natWord (p.sMax - 1) - w.cIn 0 - bitsWord w.segBits) = 0
   idxEff : w.idxEff = (1 - w.isOpen) * w.cIn 1
   seenPrev : ∀ i : Fin 12,
     w.seenPrev i = w.isOpen * headerWords p i + (1 - w.isOpen) * w.cIn (26 + i)
   proposed : ∀ i : Fin 8, w.cOut (18 + i) = w.isOpen * w.proposal i + (1 - w.isOpen) * w.cIn (18 + i)
   eta : ∀ i : Fin 3, w.cOut (3 + i) = w.isOpen * w.etaFresh i + (1 - w.isOpen) * w.cIn (3 + i)
-  -- operation rows
   readKeeps : ∀ j, (1 - w.isWrite j) * (w.vw j - w.vr j) = 0
   fresh : ∀ j, (1 - w.pad j) * (w.wt j - w.rt j - 1 - w.diff j) = 0
   noRomWrite : ∀ j, w.isWrite j * (1 - w.isRam j) = 0
@@ -240,14 +236,12 @@ structure StepWitness.PolyRows {p : Geometry} {a : AppShape} (w : StepWitness p 
     w.opsProductAfter 0 c j.val * fingerprintF p (w.eta c) (w.rt j) (w.globalIndex j) (w.vr j)
   writeProduct : ∀ j (c : Fin 3), w.opsProductAfter 1 c (j.val + 1) =
     w.opsProductAfter 1 c j.val * fingerprintF p (w.eta c) (w.gatedWt j) (w.globalIndex j) (w.vw j)
-  -- scan rows
   initialProduct : ∀ j (c : Fin 3), w.scanProductAfter 0 c (j.val + 1) =
     w.scanProductAfter 0 c j.val * fingerprintF p (w.eta c) (bitsWord (w.initial j).stamp)
       (w.scanIndex j) (bitsWord (w.initial j).value)
   finalProduct : ∀ j (c : Fin 3), w.scanProductAfter 1 c (j.val + 1) =
     w.scanProductAfter 1 c j.val * fingerprintF p (w.eta c) (bitsWord (w.final j).stamp)
       (w.scanIndex j) (bitsWord (w.final j).value)
-  -- boundary rows
   tsOut : w.cOut 2 = w.cIn 2 + w.cntBefore p.bOps
   tsRange : w.cOut 2 = bitsWord w.tsBits
   idxOut : w.cOut 1 = w.idxEff + 1
@@ -256,7 +250,6 @@ structure StepWitness.PolyRows {p : Geometry} {a : AppShape} (w : StepWitness p 
     w.cOut (9 + c.val) = w.opsProductAfter 1 c p.bOps ∧
     w.cOut (12 + c.val) = w.scanProductAfter 0 c p.bScan ∧
     w.cOut (15 + c.val) = w.scanProductAfter 1 c p.bScan
-  -- close, exactly when the step sets idx = N
   closeZero : (w.cOut 1 - natWord p.n) * w.isClose = 0
   closeTest : (w.cOut 1 - natWord p.n) * w.closeInverse = 1 - w.isClose
   closeOps : ∀ i : Fin 4, w.isClose * (w.cOut (26 + i) - w.cOut (18 + i)) = 0

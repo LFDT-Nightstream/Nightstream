@@ -2,6 +2,8 @@
 
 ## Recursive Nightstream
 
+This section concerns the earlier 42-word carry registration.
+
 [DR-040](../../paper/decisions/DR-040-terminal-recursive-recovery.md)
 uses one terminal packet per run. The outer Akita proof uses a classical
 random oracle. Read the [additional inner-fold assumptions](../../TRUST.md#recursive-nightstream)
@@ -208,7 +210,7 @@ separate the fresh-setup, fixed-setup and linked experiments.
   [recording argument](W24ShortReads.lean) accounts for collisions and
   guesses when recovering the two hidden inputs from past queries.
 - [`EnvelopeTen`](W24EnvelopeSecurity.lean) uses an entry and bytes only.
-  The [DR-037 experiment](../../paper/decisions/DR-037-w24-terminal-inputs.md)
+  The [DR-041 experiment](../../paper/decisions/DR-041-w24-terminal-inputs.md)
   appends 4,672 bytes to the Small proof. [The verifier](W24ReplayPass.lean)
   builds the pages using 75 application queries and 493 Akita queries.
   [The reduction](W24EnvelopeReduction.lean) preserves the original packet.
@@ -224,7 +226,7 @@ separate the fresh-setup, fixed-setup and linked experiments.
   [`SmallHistoryTen`](W24HistorySmall.lean) specializes the bound to the
   measured circuits. Their [segment caps](W24HistoryLength.lean) admit
   one to eight packets.
-  [DR-038](../../paper/decisions/DR-038-w24-history.md) and the
+  [DR-042](../../paper/decisions/DR-042-w24-history.md) and the
   [trust boundary](../../TRUST.md#registered-w24-histories) describe the variant,
   primitive bounds and reduction costs.
 - [`LinkedPacketTen`](W24LinkedSecurity.lean) takes the original five-piece
@@ -259,3 +261,5 @@ Run `bash scripts/check_fresh_akita.sh` in the same directory to regenerate the 
 The [source inventory](../../NOTICE) identifies the code brought over from SuperNeo #296 at `68b0b0d`. The local import graph keeps the original declaration names. It uses [bounded traversals](PglScheduleChecks.lean) for the W20 and W24 schedule checks. Lean proves that the intervals cover the original ranges and the traversal implies the original end-marker test.
 
 [Three-run bound](../ProtogaLattice/Proofs/Compression/Fresh/Direct/Rows.lean) · [W24 extractor](Extraction.lean) · [Public scalar opening](RootReplay.lean) · [Direct argument decoder](DirectProofBytes.lean) · [W24 query theorems](Fresh24Queries.lean) · [Sealed byte replay](Fresh24Checkpoints.lean) · [Early witness checkpoint](CreateExtraction.lean) · [Projection and setup checks](../scripts/check_fresh_akita.sh)
+
+[Six-lane bound](../ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean) · [W24 extractor](Extraction.lean) · [Public scalar opening](RootReplay.lean) · [Direct argument decoder](DirectProofBytes.lean) · [W24 query theorems](Fresh24Queries.lean) · [Sealed byte replay](Fresh24Checkpoints.lean) · [Early witness checkpoint](CreateExtraction.lean) · [Pinned proof check](../scripts/check_fresh_akita.sh)

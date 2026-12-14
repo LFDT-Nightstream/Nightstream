@@ -1,17 +1,16 @@
 import ProtogaLattice.Spec.Nebula.Memory.Lifecycle
 
 /-!
-# Scan memories and the binding of a segment's chains
+# Scan memories and the binding of the memory chains
 
 Decision record: `paper/decisions/DR-029-starstream-prover.md`, unit S3. Ported from SuperNeo at
 `4630ccf`, `formal/nightstream-fprime/NightstreamFPrime/Spec/Nebula/Binding.lean` (Apache-2.0; see
 `NOTICE`). Only the names and the imports differ, except as follows. A lane
 has fewer than `q` elements on a geometry that fits the field (`Geometry.FitsField`).
 
-Owns packing and chain binding at the segment level: equal chain roots
-over shaped records give equal records, or a collision between the two chain
-computations. It also owns the scan memory, the memory that the IS or FS
-chunks of a segment describe. -/
+Owns packing and chain binding: equal chain roots over shaped records give equal records, or a
+collision between the two chain computations. It also owns the scan memory, the memory that IS or
+FS chunks describe: a segment's in SuperNeo, the whole run's in DR-037. -/
 
 namespace ProtogaLattice.Protocols.Memory
 
@@ -447,6 +446,25 @@ theorem initialInputs_canonical {p : Plan} (valid : p.Valid) (H : HashInput Dige
   exact chainInputs_canonical _ _ _ (by simp [scansOf])
     (scanLanes_shape (scansOf_shaped valid.toValid (initialMemory_fits valid)))
 
+omit [CommRing E] in
+/-- IS chunks of the plan's shape whose chain root is `D_init` are the chunks of the plan images,
+or their chain and the `D_init` chain collide. -/
+theorem initialScans_eq_or_collision {ctx : Context E Digest} (valid : ctx.plan.Valid)
+    {scans : List (List ScanSlot)} (shaped : ScansShaped ctx.plan.toGeometry scans)
+    (root : chainRoot ctx.hash .mem ctx.planDigest
+      (scans.map fun c => pack (scanLane ctx.plan.toGeometry c)) = ctx.initRoot) :
+    scans = scansOf ctx.plan.toGeometry (initialMemory ctx.plan) ∨
+      CollisionIn ctx.hash
+        (chainInputs ctx.hash .mem ctx.planDigest
+          (scans.map fun c => pack (scanLane ctx.plan.toGeometry c)))
+        (chainInputs ctx.hash .mem ctx.planDigest
+          (memoryLanes ctx.plan.toGeometry (initialMemory ctx.plan))) := by
+  rw [memoryLanes_eq]
+  refine scans_eq_or_collision ctx.hash ctx.plan.toGeometry ctx.planDigest shaped
+    (scansOf_shaped valid.toValid (initialMemory_fits valid)) ?_
+  rw [root, ← memoryLanes_eq]
+  rfl
+
 /-- Segment 0 reads the plan images, or the IS chain and the `D_init` chain
 collide. -/
 theorem initial_scans_or_collision {ctx : Context E Digest} {run : List (Invocation σ Digest)}
@@ -457,13 +475,10 @@ theorem initial_scans_or_collision {ctx : Context E Digest} {run : List (Invocat
           (memoryLanes ctx.plan.toGeometry (initialMemory ctx.plan))) := by
   have root := closes.initialRoot
   rw [SegmentView.initialLanes_eq] at root
-  rw [memoryLanes_eq]
-  refine (scans_eq_or_collision ctx.hash ctx.plan.toGeometry ctx.planDigest closes.initialShaped
-    (scansOf_shaped valid.toValid (initialMemory_fits valid)) ?_).imp_right fun collision => ?_
-  · rw [root, ← memoryLanes_eq]
-    rfl
-  · rw [← SegmentView.initialLanes_eq] at collision
-    exact collision.mono (SegmentView.initialInputs_subset _) (List.Subset.refl _)
+  refine (initialScans_eq_or_collision (ctx := ctx) valid closes.initialShaped root).imp_right
+    fun collision => ?_
+  rw [← SegmentView.initialLanes_eq] at collision
+  exact collision.mono (SegmentView.initialInputs_subset _) (List.Subset.refl _)
 
 /-- Segment `k + 1` starts from the final snapshot of segment `k`, or their
 chains collide. -/

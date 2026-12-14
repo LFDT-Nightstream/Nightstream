@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactThreeRun
 import tests.Meta.AxiomAudit
 
 set_option autoImplicit false

@@ -9,7 +9,7 @@ set_option maxHeartbeats 500000
 namespace ProtogaLattice.Akita.Fresh24.Compact
 
 open ProtogaLattice.Exec
-open ProtogaLattice.Exec.IVC.CompactLane.Direct (Registered)
+open ProtogaLattice.Exec.IVC.CompactLane.Direct.ThreeRun (Registered)
 open Fin.CommRing
 
 attribute [local instance] Circuit.fact_nonSquare_v1

@@ -13,10 +13,11 @@ products, each running product is stated for its copy `c` against the model's `o
 SuperNeo's. A pad slot's factors are the pad tuple's (`fingerprintF_pad`), since its fields and
 its gated write stamp are zero. SuperNeo's `Geometry.Valid` is `Geometry.FieldValid`.
 
-Owns the step's rows in values: the opening rows give the model's `open`, the step rows give its
-`StepRows`, the boundary rows give the timestamp and index, and each copy's running products are the
-model's `opsFactors` and `scanFactor` on that copy's challenges. `StepInvoke` assembles them into
-one invocation. It does not own the machine rows or the circuit. -/
+Owns the step's slot rows in values (`StepWitness.OpRows`): they give the model's `StepRows`
+(`OpRows.stepRows`), the boundary's timestamp (`OpRows.boundary`), the slots' field values, and
+each copy's running products as the model's `opsFactors` on that copy's challenge
+(`OpRows.readProducts`, `OpRows.writeProducts`). It does not own the machine rows or the circuit.
+-/
 
 namespace ProtogaLattice.Exec.Memory
 
@@ -71,6 +72,25 @@ theorem Geometry.bOps_small {p : Geometry} (valid : p.FieldValid) : p.bOps < 2 ^
     (Nat.mul_pos positive.2.2.2 positive.2.2.1)
   exact lt_of_le_of_lt this (lt_of_lt_of_le range (Geometry.wTs_small valid))
 
+/-- The rows of a step's operation slots and its timestamp boundary, which the slots' refinement
+reads, whatever the carry's other words hold. -/
+structure StepWitness.OpRows {p : Geometry} {a : AppShape} (w : StepWitness p a) : Prop where
+  opsBits : ∀ j, ∀ x ∈ (w.ops j).lane, IsBit x
+  diffBits : ∀ j k, IsBit ((w.ops j).diff k)
+  tsBits : ∀ k, IsBit (w.tsBits k)
+  readKeeps : ∀ j, (1 - w.isWrite j) * (w.vw j - w.vr j) = 0
+  fresh : ∀ j, (1 - w.pad j) * (w.wt j - w.rt j - 1 - w.diff j) = 0
+  noRomWrite : ∀ j, w.isWrite j * (1 - w.isRam j) = 0
+  romRange : ∀ j (k : Fin p.addrWidth), p.r ≤ k.val → (1 - w.isRam j) * (w.ops j).addr k = 0
+  ramRange : ∀ j (k : Fin p.addrWidth), p.μ ≤ k.val → w.isRam j * (w.ops j).addr k = 0
+  padZero : ∀ j, ∀ x ∈ ((w.ops j).lane).tail, w.pad j * x = 0
+  readProduct : ∀ j (c : Fin 3), w.opsProductAfter 0 c (j.val + 1) =
+    w.opsProductAfter 0 c j.val * fingerprintF p (w.eta c) (w.rt j) (w.globalIndex j) (w.vr j)
+  writeProduct : ∀ j (c : Fin 3), w.opsProductAfter 1 c (j.val + 1) =
+    w.opsProductAfter 1 c j.val * fingerprintF p (w.eta c) (w.gatedWt j) (w.globalIndex j) (w.vw j)
+  tsOut : w.cOut 2 = w.cIn 2 + w.cntBefore p.bOps
+  tsRange : w.cOut 2 = bitsWord w.tsBits
+
 namespace StepWitness
 
 variable {p : Geometry} {a : AppShape} (w : StepWitness p a)
@@ -109,6 +129,11 @@ theorem RowsHold.arm (valid : p.FieldValid) (rows : w.RowsHold zIn) :
     have zero := rows.openZero
     rw [one, mul_one, sub_eq_zero] at zero
     rw [word, zero, natWord_val (Geometry.n_lt valid)]
+
+theorem PolyRows.toOpRows (rows : w.PolyRows) : w.OpRows :=
+  ⟨rows.opsBits, rows.diffBits, rows.tsBits, rows.readKeeps, rows.fresh, rows.noRomWrite,
+    rows.romRange, rows.ramRange, rows.padZero, rows.readProduct, rows.writeProduct,
+    rows.tsOut, rows.tsRange⟩
 
 /-! ### Bits -/
 
@@ -169,7 +194,7 @@ theorem bitsWord_inj {n : ℕ} {a b : Fin n → F} (small : n ≤ 63)
 variable (w)
 
 /-- The lane bits of slot `j` are bits. -/
-theorem RowsHold.slotBits (rows : w.RowsHold zIn) (j : Fin p.bOps) :
+theorem OpRows.slotBits (rows : w.OpRows) (j : Fin p.bOps) :
     IsBit (w.ops j).pad ∧ IsBit (w.ops j).isWrite ∧ IsBit (w.ops j).isRam ∧
       (∀ k, IsBit ((w.ops j).addr k)) ∧ (∀ k, IsBit ((w.ops j).vr k)) ∧
       (∀ k, IsBit ((w.ops j).vw k)) ∧ (∀ k, IsBit ((w.ops j).rt k)) := by
@@ -179,7 +204,7 @@ theorem RowsHold.slotBits (rows : w.RowsHold zIn) (j : Fin p.bOps) :
     fun k => all _ ?_, fun k => all _ ?_⟩ <;> simp
 
 /-- The other lane bits of slot `j` are zero when it is a pad slot (O7). -/
-theorem RowsHold.padTail (rows : w.RowsHold zIn) (j : Fin p.bOps) (pad : (w.ops j).pad = 1) :
+theorem OpRows.padTail (rows : w.OpRows) (j : Fin p.bOps) (pad : (w.ops j).pad = 1) :
     (w.ops j).isWrite = 0 ∧ (w.ops j).isRam = 0 ∧ (∀ k, (w.ops j).addr k = 0) ∧
       (∀ k, (w.ops j).vr k = 0) ∧ (∀ k, (w.ops j).vw k = 0) ∧ (∀ k, (w.ops j).rt k = 0) := by
   have zero : ∀ x ∈ ((w.ops j).lane).tail, x = 0 := fun x hx => by
@@ -190,17 +215,20 @@ theorem RowsHold.padTail (rows : w.RowsHold zIn) (j : Fin p.bOps) (pad : (w.ops 
   exact ⟨zero _ (by simp), zero _ (by simp), fun k => zero _ (by simp), fun k => zero _ (by simp),
     fun k => zero _ (by simp), fun k => zero _ (by simp)⟩
 
-/-- The memory rows make every operation slot well formed for the
-application (rows O1, O3, O7). -/
-theorem PolyRows.wellFormed (rows : w.PolyRows) (j : Fin p.bOps) : (w.ops j).WellFormed where
+/-- The slot rows make every operation slot well formed for the application (rows O1, O3,
+O7). -/
+theorem OpRows.wellFormed (rows : w.OpRows) (j : Fin p.bOps) : (w.ops j).WellFormed where
   bits := rows.opsBits j
   padTail := fun pad x member => by
     have := rows.padZero j x member
     rwa [StepWitness.pad, pad, one_mul] at this
   readKeeps := rows.readKeeps j
 
+theorem PolyRows.wellFormed (rows : w.PolyRows) (j : Fin p.bOps) : (w.ops j).WellFormed :=
+  rows.toOpRows.wellFormed w j
+
 /-- Rows O3, O5, O6, O7 give the typed slot rows. -/
-theorem RowsHold.slotRows (rows : w.RowsHold zIn) (j : Fin p.bOps) :
+theorem OpRows.slotRows (rows : w.OpRows) (j : Fin p.bOps) :
     (w.ops j).decode.Rows p := by
   obtain ⟨padBit, writeBit, ramBit, addrBits, vrBits, vwBits, rtBits⟩ := rows.slotBits w j
   refine ⟨fun readSlot => ?_, fun writeSlot => ?_, fun romSlot => ?_, fun ramSlot => ?_,
@@ -262,11 +290,11 @@ theorem take_succ_ofFn {α : Type} {n : ℕ} (f : Fin n → α) {k : ℕ} (hk : 
 theorem records_ops : w.records.ops = List.ofFn fun j => (w.ops j).decode := rfl
 
 /-- Row O2: the active count is the number of active slots. -/
-theorem RowsHold.cntBefore_eq (rows : w.RowsHold zIn) :
+theorem OpRows.cntBefore_eq (rows : w.OpRows) :
     ∀ k ≤ p.bOps, w.cntBefore k = natWord (activeLength (w.records.ops.take k))
   | 0, _ => by simp [cntBefore, activeLength, natWord_zero]
   | k + 1, hk => by
-    have previous := RowsHold.cntBefore_eq rows k (by omega)
+    have previous := OpRows.cntBefore_eq rows k (by omega)
     have padBit := (rows.slotBits w ⟨k, hk⟩).1
     unfold cntBefore at previous ⊢
     rw [take_succ_ofFn _ hk, List.sum_append, previous, records_ops, take_succ_ofFn _ hk,
@@ -280,7 +308,7 @@ theorem activeLength_le (l : List OpSlot) : activeLength l ≤ l.length :=
   List.length_filterMap_le _ _
 
 /-- Row O4: every active operation reads a stamp below its write stamp. -/
-theorem RowsHold.activeFresh (valid : p.FieldValid) (rows : w.RowsHold zIn)
+theorem OpRows.activeFresh (valid : p.FieldValid) (rows : w.OpRows)
     (tsRange : (w.cIn 2).val < 2 ^ p.wTs) :
     ∀ o ∈ activeOps (w.cIn 2).val w.records.ops, o.rt < o.wt := by
   intro o member
@@ -328,7 +356,7 @@ theorem RowsHold.activeFresh (valid : p.FieldValid) (rows : w.RowsHold zIn)
 theorem activeCount_records : activeCount w.records = activeLength w.records.ops := rfl
 
 /-- The boundary row: the output timestamp is `ts + cnt`, below `2 ^ W_ts`. -/
-theorem RowsHold.boundary (valid : p.FieldValid) (rows : w.RowsHold zIn)
+theorem OpRows.boundary (valid : p.FieldValid) (rows : w.OpRows)
     (tsRange : (w.cIn 2).val < 2 ^ p.wTs) :
     (w.cIn 2).val + activeCount w.records < 2 ^ p.wTs ∧
       w.cOut 2 = natWord ((w.cIn 2).val + activeCount w.records) := by
@@ -350,8 +378,9 @@ theorem RowsHold.boundary (valid : p.FieldValid) (rows : w.RowsHold zIn)
     (by unfold fieldModulus Params.v1Modulus; omega) range
   omega
 
-/-- The rows give the typed step rows of SuperNeo's SPEC.md section 7.3 (the premise of the row products). -/
-theorem RowsHold.stepRows (valid : p.FieldValid) (rows : w.RowsHold zIn)
+/-- The slot rows give the typed step rows of SuperNeo's SPEC.md section 7.3 (the premise of
+the row products). -/
+theorem OpRows.stepRows (valid : p.FieldValid) (rows : w.OpRows)
     (tsRange : (w.cIn 2).val < 2 ^ p.wTs) : StepRows p (w.cIn 2).val w.records where
   shaped := w.records_shaped
   slots := by
@@ -551,15 +580,15 @@ theorem bitsWord_val {n : ℕ} {bits : Fin n → F} (allBits : ∀ k, IsBit (bit
     (bitsWord bits).val = bitsNat bits := by
   rw [bitsWord_eq allBits, natWord_val (lt_trans (bitsNat_lt bits) (two_pow_lt_modulus small))]
 
-theorem RowsHold.rt_val (valid : p.FieldValid) (rows : w.RowsHold zIn) (j : Fin p.bOps) :
+theorem OpRows.rt_val (valid : p.FieldValid) (rows : w.OpRows) (j : Fin p.bOps) :
     (w.rt j).val = (w.ops j).decode.rt :=
   bitsWord_val (rows.slotBits w j).2.2.2.2.2.2 (by have := valid.fieldEncoding; omega)
 
-theorem RowsHold.vr_val (rows : w.RowsHold zIn) (j : Fin p.bOps) :
+theorem OpRows.vr_val (rows : w.OpRows) (j : Fin p.bOps) :
     (w.vr j).val = (w.ops j).decode.vr :=
   bitsWord_val (rows.slotBits w j).2.2.2.2.1 (by norm_num)
 
-theorem RowsHold.vw_val (rows : w.RowsHold zIn) (j : Fin p.bOps) :
+theorem OpRows.vw_val (rows : w.OpRows) (j : Fin p.bOps) :
     (w.vw j).val = (w.ops j).decode.vw :=
   bitsWord_val (rows.slotBits w j).2.2.2.2.2.1 (by norm_num)
 
@@ -568,7 +597,7 @@ def slotIndex (j : Fin p.bOps) : ℕ :=
   PortAccess.globalIndex p ⟨(w.ops j).decode.isWrite, (w.ops j).decode.isRam,
     (w.ops j).decode.addr, (w.ops j).decode.vr, (w.ops j).decode.vw⟩
 
-theorem RowsHold.globalIndex_val (valid : p.FieldValid) (rows : w.RowsHold zIn) (j : Fin p.bOps) :
+theorem OpRows.globalIndex_val (valid : p.FieldValid) (rows : w.OpRows) (j : Fin p.bOps) :
     (w.globalIndex j).val = w.slotIndex j := by
   obtain ⟨-, -, ramBit, addrBits, -⟩ := rows.slotBits w j
   have μSmall : p.addrWidth ≤ 63 := Geometry.addrWidth_le valid.toFitsField (by decide)
@@ -596,7 +625,7 @@ theorem RowsHold.globalIndex_val (valid : p.FieldValid) (rows : w.RowsHold zIn) 
     omega
 
 /-- The write stamp of an active slot (row O2 and `wt_j = ts + cnt_j`). -/
-theorem RowsHold.wt_val (valid : p.FieldValid) (rows : w.RowsHold zIn) (j : Fin p.bOps)
+theorem OpRows.wt_val (valid : p.FieldValid) (rows : w.OpRows) (j : Fin p.bOps)
     (active : (w.ops j).pad = 0) (tsRange : (w.cIn 2).val < 2 ^ p.wTs) :
     (w.wt j).val = (w.cIn 2).val + activeLength (w.records.ops.take j.val) + 1 := by
   have count := rows.cntBefore_eq w (j.val + 1) j.isLt
@@ -634,7 +663,7 @@ theorem RowsHold.idxEff_lt (valid : p.FieldValid) (rows : w.RowsHold zIn) (reach
     exact lt_of_le_of_ne reach.idx notClosed
 
 /-- The fields of a pad slot are zero (O7), and so is its gated write stamp. -/
-theorem RowsHold.padFields (rows : w.RowsHold zIn) (j : Fin p.bOps) (pad : (w.ops j).pad = 1) :
+theorem OpRows.padFields (rows : w.OpRows) (j : Fin p.bOps) (pad : (w.ops j).pad = 1) :
     w.rt j = 0 ∧ w.globalIndex j = 0 ∧ w.vr j = 0 ∧ w.vw j = 0 ∧ w.gatedWt j = 0 := by
   obtain ⟨-, ram, addr, vr, vw, rt⟩ := rows.padTail w j pad
   have zeroWord {n : ℕ} {bits : Fin n → F} (zero : ∀ k, bits k = 0) : bitsWord bits = 0 := by
@@ -646,13 +675,13 @@ theorem RowsHold.padFields (rows : w.RowsHold zIn) (j : Fin p.bOps) (pad : (w.op
   · simp only [gatedWt, StepWitness.pad, pad, sub_self, zero_mul]
 
 /-- Rows O8, copy `c`: the running read product after the first `k` slots. -/
-theorem RowsHold.readProducts (valid : p.FieldValid) (rows : w.RowsHold zIn) (c : Fin 3) :
+theorem OpRows.readProducts (valid : p.FieldValid) (rows : w.OpRows) (c : Fin 3) :
     ∀ k ≤ p.bOps, w.opsProductAfter 0 c k = w.startProduct (6 + c.val) *
       (opsFactors p (w.eta c) (w.cIn 2).val (w.records.ops.take k)).1
   | 0, _ => by simp [opsProductAfter, opsFactors]
   | k + 1, hk => by
     have hk' : k < p.bOps := hk
-    have previous := RowsHold.readProducts valid rows c k (by omega)
+    have previous := OpRows.readProducts valid rows c k (by omega)
     have split : w.records.ops.take (k + 1) =
         w.records.ops.take k ++ [(w.ops ⟨k, hk'⟩).decode] := by
       rw [records_ops, take_succ_ofFn _ hk']
@@ -669,14 +698,14 @@ theorem RowsHold.readProducts (valid : p.FieldValid) (rows : w.RowsHold zIn) (c 
       rw [padded, ite_eq_left rfl, rt, g, vr, fingerprintF_pad]
 
 /-- Rows O9, copy `c`: the running write product after the first `k` slots. -/
-theorem RowsHold.writeProducts (valid : p.FieldValid) (rows : w.RowsHold zIn)
+theorem OpRows.writeProducts (valid : p.FieldValid) (rows : w.OpRows)
     (tsRange : (w.cIn 2).val < 2 ^ p.wTs) (c : Fin 3) :
     ∀ k ≤ p.bOps, w.opsProductAfter 1 c k = w.startProduct (9 + c.val) *
       (opsFactors p (w.eta c) (w.cIn 2).val (w.records.ops.take k)).2
   | 0, _ => by simp [opsProductAfter, opsFactors]
   | k + 1, hk => by
     have hk' : k < p.bOps := hk
-    have previous := RowsHold.writeProducts valid rows tsRange c k (by omega)
+    have previous := OpRows.writeProducts valid rows tsRange c k (by omega)
     have split : w.records.ops.take (k + 1) =
         w.records.ops.take k ++ [(w.ops ⟨k, hk'⟩).decode] := by
       rw [records_ops, take_succ_ofFn _ hk']
@@ -762,6 +791,32 @@ theorem RowsHold.finalProducts (valid : p.FieldValid) (rows : w.RowsHold zIn)
     rw [take_scans _ hk', scanFactor_append, take_scans_length _ (by omega), mul_assoc,
       fingerprintF_eq, scanStamp_val valid all, scanValue_val all,
       rows.scanIndex_val w valid reach]
+
+end StepWitness
+
+/-- A chain row over field bits is the model's chain hash over their packing. -/
+theorem chainLink_eq (lane : Lane) (index : F) (previous : Digest) {bits : List F}
+    (allBits : ∀ x ∈ bits, IsBit x) :
+    chainLink lane index previous (packWords bits) =
+      hash (.chain lane index.val previous (pack (bits.map toBool))) := by
+  rw [packWords_eq allBits, chainLink, digestOfBlocks, hash, blocks, natWord_of_val]
+
+namespace StepWitness
+
+variable {p : Geometry} {a : AppShape} (w : StepWitness p a)
+
+theorem OpRows.opsLaneBits_bits (rows : w.OpRows) : ∀ x ∈ w.opsLaneBits, IsBit x := by
+  intro x member
+  simp only [opsLaneBits, List.mem_flatten, List.mem_ofFn] at member
+  obtain ⟨_, ⟨j, rfl⟩, inLane⟩ := member
+  exact rows.opsBits j x inLane
+
+theorem scanLaneBits_bits {slots : Fin p.bScan → ScanSlotBits p}
+    (bits : ∀ j, ∀ x ∈ (slots j).lane, IsBit x) : ∀ x ∈ scanLaneBits slots, IsBit x := by
+  intro x member
+  simp only [scanLaneBits, List.mem_flatten, List.mem_ofFn] at member
+  obtain ⟨_, ⟨j, rfl⟩, inLane⟩ := member
+  exact bits j x inLane
 
 end StepWitness
 

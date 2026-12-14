@@ -22,7 +22,7 @@ attribute [local instance] Circuit.fact_nonSquare_v1
 noncomputable section
 
 def Statement.small (c : WholeRunClaims) (shape : Profile.Fixture.RegisteredShape c)
-    (input : IVC.CompactLane.Direct.Input c) : Statement :=
+    (input : IVC.CompactLane.Direct.ThreeRun.Input c) : Statement :=
   ⟨⟨c, Profile.Fixture.size shape⟩, input⟩
 
 variable {Id Seed : Type} (registry : Id → Statement)

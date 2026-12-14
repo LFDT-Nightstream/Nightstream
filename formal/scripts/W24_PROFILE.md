@@ -1,4 +1,11 @@
-# Reproduce the DR-034 W24 registrations
+# Reproduce the historical DR-034 W24 registrations
+
+These Small and linked Medium certificates use a 42-word memory carry.
+They predate the whole-run and joint memory packages. Their checks cover
+the earlier registrations only. The [W24 memory manifest](../akita296/fixtures/w24_memory_blocks.json)
+is a byte-for-byte copy of `vectors/memory_package/blocks.json` at the
+Nightstream revision pinned below. Both the checker and the emitter
+verify its SHA-256 before reading the package hashes.
 
 Run from the repository root with Python 3.11 or later, Rust 1.99.1 and cached Cargo dependencies. The checked-in dimensions can be tested with `python3 formal/scripts/check_w24_profile.py` alone.
 
@@ -134,13 +141,26 @@ python3 formal/scripts/emit_w24_submission.py --check --medium "$CAPTURES/medium
 
 Set `TEMPLATES` to the directory containing `small.w24`, `medium.w24` and `interleaving.w24`. Their byte lengths and SHA-256 digests are pinned in `check_w24_profile.py`. Keep these 542 MB of static circuit data outside the repository.
 
-Set `MEMORY` to an absolute directory containing the three corresponding memory packages. To generate them, follow the [memory package guide](../../vectors/README.md) with these arguments.
+Set `MEMORY` to an absolute directory for the three historical memory
+packages. Both the Lean package generator and the Rust registration reader
+require the following commit in the local Nightstream repository. For a
+shallow checkout missing it, fetch the commit first.
 
 ```sh
+W24=d589af7da4f7f4bf1cb3fc7c76ce6235f95a81188704001fb8eba4d5c46991e3
+git cat-file -e "$W24^{commit}" || git fetch --no-tags https://github.com/LFDT-Nightstream/Nightstream.git "$W24"
+```
+
+Generate the packages in a temporary copy of the pinned Lean sources.
+If you already have the matching packages, skip this step.
+
+```sh
+W24_SOURCE=$(mktemp -d)
+git archive "$W24" formal | tar -x -C "$W24_SOURCE"
 mkdir -p "$MEMORY/small" "$MEMORY/medium" "$MEMORY/interleaving"
-(cd formal && lake exe pgl-memory-package small 47 "$MEMORY/small")
-(cd formal && lake exe pgl-memory-package medium 47 "$MEMORY/medium" 1)
-(cd formal && lake exe pgl-memory-package interleaving 32 "$MEMORY/interleaving")
+(cd "$W24_SOURCE/formal" && lake exe pgl-memory-package small 47 "$MEMORY/small")
+(cd "$W24_SOURCE/formal" && lake exe pgl-memory-package medium 47 "$MEMORY/medium" 1)
+(cd "$W24_SOURCE/formal" && lake exe pgl-memory-package interleaving 32 "$MEMORY/interleaving")
 ```
 
 ```sh
@@ -148,7 +168,7 @@ python3 formal/scripts/check_w24_profile.py --templates "$TEMPLATES"
 python3 formal/scripts/emit_w24_profile.py --templates "$TEMPLATES" --memory "$MEMORY"
 ```
 
-The checker validates the input hashes and compares the circuit headers to the memory and registration records. The emitter verifies private template copies and the [memory manifest](../../vectors/memory_package/blocks.json). It builds a temporary PGL reader with this workspace’s frozen Cargo.lock. The native loader and LaneSetup rebuild both V1 and CompactV2 for all three circuits, including the public-parameter digests. The command compares both JSON registrations and all three memory metadata files byte for byte. Use `--write` only to regenerate those files.
+The checker validates the input hashes and compares the circuit headers to the memory and registration records. The emitter verifies private template copies and checks each memory file against the W24 manifest. It uses `git archive` to build a temporary PGL reader from the pinned revision’s crates and frozen Cargo.lock. The native loader and LaneSetup rebuild both V1 and CompactV2 for all three circuits, including the public-parameter digests. The command compares both JSON registrations and all three memory metadata files byte for byte. Use `--write` only to regenerate those files.
 
 ## Recompute the matrix evaluations
 
@@ -184,6 +204,6 @@ The producer follows `PglTransactionProver::templates`. It builds the
 Small and Medium WASM circuits and calls `LiveInterleaving::circuit` with
 batch size 16. It exports the files only after all three match the pins.
 Supplying `--memory "$MEMORY"` also checks all six registrations against
-this checkout's Rust assembly code.
+the historical Rust reader from the [pinned revision](#assemble-from-portable-templates).
 
 Each file starts with ASCII `PGL-W24-1`. Integers are little-endian u32 except for canonical u64 field elements. The header records geometry in order `r, mu, w_ts, b_ops, b_scan, n, s_max`, operation word count, eight operation field offsets, and four half-open ranges `app_in, app_out, app_aux, op_slots`. Next come a state count and byte-length-prefixed UTF-8 names, a variable count and one boolean byte per variable, then a row count and three affine forms per row in A, B, C order. A form stores its field constant, term count and ordered pairs of variable index and field coefficient. The reader reconstructs each form with `Form::new` and requires the file to end after the last row.

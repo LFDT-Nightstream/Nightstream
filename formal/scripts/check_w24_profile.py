@@ -1,4 +1,4 @@
-"""Check DR-034 Small and Medium dimensions against the versioned packages and fresh Akita catalog.
+"""Check historical DR-034 Small and Medium dimensions against the 42-word memory packages and fresh Akita catalog.
 
 Only emit_w24_profile.py reconstructs the public-parameter digests, sparse row
 masks and application counts from external templates. This repository-only check
@@ -94,9 +94,15 @@ def check_template(path, name, block, row, columns):
         check("template rows", word(), row["template_rows"])
 
 
-def block_info(name):
-    blocks = json.loads((VECTORS / "memory_package/blocks.json").read_text())["blocks"]
-    block = next(b for b in blocks if b["name"] == name)
+def memory_blocks():
+    manifest = FIXTURES / "w24_memory_blocks.json"
+    data = manifest.read_bytes()
+    check(manifest.name, hashlib.sha256(data).hexdigest(),
+          "6c3827a0b3ccff45c961cd8423230e8403f3bf5f99ae63ca64b4894450c9b7f5")
+    return {block["name"]: block for block in json.loads(data)["blocks"]}
+
+
+def block_info(name, block):
     metadata = f"memory_{name}.json"
     data = (FIXTURES / metadata).read_bytes()
     check(metadata, hashlib.sha256(data).hexdigest(), block["files"][metadata]["sha256"])
@@ -171,7 +177,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     rows = observations("w24_registration.json", ("small", "interleaving"))
     rows += observations("w24_medium_registration.json", ("medium",))
-    blocks = {name: block_info(name) for name in ("small", "interleaving", "medium")}
+    manifest = memory_blocks()
+    blocks = {name: block_info(name, manifest[name]) for name in TEMPLATES}
     state = create_columns()
     for name in blocks:
         check_columns(name, state[name], blocks[name]["layout"]["app_width"])

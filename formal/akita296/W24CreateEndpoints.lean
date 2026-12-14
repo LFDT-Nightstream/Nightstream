@@ -36,7 +36,7 @@ private theorem runEndpoints_of_attests {e : Endpoints} {i : Fin 3} {steps : ℕ
 
 section Small
 
-variable (r : Exec.IVC.CompactLane.Direct.Registered)
+variable (r : Exec.IVC.CompactLane.Direct.ThreeRun.Registered)
 
 def smallEndpoints : Endpoints where
   initial i := List.ofFn (r.claims.frame.checked i).claim.initial

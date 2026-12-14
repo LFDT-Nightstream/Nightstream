@@ -19,7 +19,7 @@ attribute [local irreducible] Circuit.CompactLane.rowsOf Circuit.CompactLane.slo
 
 noncomputable section
 
-def PublicInputs (fixture : WholeRunClaims) (n : ℕ) := Fin n → IVC.CompactLane.Direct.Input fixture
+def PublicInputs (fixture : WholeRunClaims) (n : ℕ) := Fin n → IVC.CompactLane.Direct.ThreeRun.Input fixture
 
 section
 attribute [local irreducible] PublicInputs

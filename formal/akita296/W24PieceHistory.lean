@@ -1,5 +1,5 @@
 import W24PieceHistoryBase
-import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactThreeRun
 
 set_option autoImplicit false
 

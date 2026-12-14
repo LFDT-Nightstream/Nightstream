@@ -5,7 +5,8 @@ set_option autoImplicit false
 namespace ProtogaLattice.Akita.Fresh24.Transaction.Wire
 
 open Exec.IVC.PieceWire (Bytes Header InnerProof fixedArrayStart fixedArrayEnd readDigest)
-open Exec.IVC.PieceInner (Decoder readFixed readU8 readU32 readVec readInner)
+open Exec.IVC.PieceInner (Decoder readFixed readU8 readU32 readVec)
+open Exec.IVC.CarryInner (readInner)
 open Exec.Memory (fieldModulus)
 
 def readOutput : Decoder (UInt32 × List Method) := fun bs => do

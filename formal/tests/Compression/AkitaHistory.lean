@@ -3,7 +3,7 @@ import W24HistoryDigest
 import ProtogaLattice.Claims.Compression.AkitaHistory
 import tests.Meta.AxiomAudit
 
-/-! # DR-038 history bounds and proof audits -/
+/-! # DR-042 history bounds and proof audits -/
 
 namespace ProtogaLattice.Tests.AkitaHistory
 

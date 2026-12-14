@@ -1,5 +1,4 @@
-import ProtogaLattice.Spec.Nebula.Memory.Rows
-import ProtogaLattice.Spec.Nebula.Memory.Reference
+import ProtogaLattice.Spec.Nebula.Memory.Setup
 
 /-!
 # The memory carry, its segments and the run's acceptance
@@ -46,31 +45,6 @@ structure Carry (E Digest : Type) where
   seen : Roots Digest
   memRoot : Digest
 
-/-- The verifier setup of a geometry: the geometry, the abstract hash, the
-challenges of each segment, and the package constant `plan_digest`. `eta k inp`
-is the challenge of segment `k` with transcript input `inp`: the
-Fiat–Shamir context reads only `inp`; the game that motivates the memory round samples
-one challenge per segment. The carry transitions read only a setup, so they read no
-image. -/
-structure VerifierSetup (E Digest : Type) where
-  geometry : Geometry
-  hash : HashInput Digest → Digest
-  eta : ℕ → EtaInput Digest → E
-  planDigest : Digest
-
-/-- The verifier context of a program: its plan, and the setup fields of its
-geometry. `D_init` is derived from the plan images (`Context.initRoot`), never
-supplied. -/
-structure Context (E Digest : Type) where
-  plan : Plan
-  hash : HashInput Digest → Digest
-  eta : ℕ → EtaInput Digest → E
-  planDigest : Digest
-
-/-- The setup of a context's geometry. -/
-abbrev Context.setup {E Digest : Type} (ctx : Context E Digest) : VerifierSetup E Digest :=
-  ⟨ctx.plan.toGeometry, ctx.hash, ctx.eta, ctx.planDigest⟩
-
 /-- One invocation of an extracted run: the proposals that an opening arm
 reads, the records of the step, and the application state after the step. -/
 structure Invocation (σ Digest : Type) where
@@ -101,14 +75,6 @@ def initialPacked (p : Geometry) (z : StepRecords) : List ℕ := pack (scanLane 
 def finalPacked (p : Geometry) (z : StepRecords) : List ℕ := pack (scanLane p z.finalScan)
 
 variable {E Digest σ : Type} [CommRing E]
-
-/-- `D_init`: the IS root over the initial snapshot (SuperNeo's SPEC.md section 7.4). -/
-def Context.initRoot (ctx : Context E Digest) : Digest :=
-  memoryRoot ctx.hash ctx.plan.toGeometry ctx.planDigest (initialMemory ctx.plan)
-
-/-- `header_l` of SuperNeo's SPEC.md section 7.4. -/
-def VerifierSetup.header (s : VerifierSetup E Digest) (lane : Lane) : Digest :=
-  s.hash (.header lane s.planDigest)
 
 /-- The start carry of SuperNeo's SPEC.md section 7.5: `seg_idx = 0`, `ts = 0`, `D_mem = D_init`,
 and closed (`idx = N`), so the first invocation reopens it. -/

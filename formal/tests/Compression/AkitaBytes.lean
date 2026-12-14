@@ -1,7 +1,7 @@
 import ProtogaLattice.Claims.Compression.AkitaBytes
 import tests.Meta.AxiomAudit
 
-/-! # DR-034 and DR-038 bounds against arbitrary digest inputs -/
+/-! # DR-034 and DR-042 bounds against arbitrary digest inputs -/
 
 namespace ProtogaLattice.Tests.AkitaBytes
 

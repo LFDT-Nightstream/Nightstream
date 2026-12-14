@@ -1,17 +1,18 @@
-import ProtogaLattice.Implementation.Compression.Piecewise.Wire
+import ProtogaLattice.Implementation.Compression.Piecewise.RunWire
 
 /-!
 # Concrete inner fields of the experimental piecewise envelope
 
-The five-fresh specialization decodes two headers, three run claims, method hashes, the joint byte
-string, and an empty standalone array. It validates the field words and the 42-word carry. The
-ledger decoder, unknown CBOR value skipping, trusted-program resolution and proof verification
+The linked create decodes two headers, three whole-run claims, method hashes, the joint byte
+string, and an empty standalone array. It validates the field words of each claim's endpoints,
+final state, timestamp and root (`EncodedRun` in `crates/pgl-starstream/live/starstream-live.patch`).
+The ledger decoder, unknown CBOR value skipping, trusted-program resolution and proof verification
 remain external interfaces. This parser models acceptance, not minicbor's allocation or errors.
 -/
 
 namespace ProtogaLattice.Exec.IVC.PieceInner
 
-open PieceWire
+open PieceWire RunWire
 
 abbrev Decoder (α : Type) := Bytes → Option (α × Bytes)
 
@@ -82,13 +83,13 @@ def readHeader (q : ℕ) (skip : Skip) : Decoder (Header q) := fun bs => do
 def readClaim (q : ℕ) (skip : Skip) : Decoder (Claim q) := fun bs => do
   let (len, bs) ← readArray bs
   let (steps, bs) ← readU32 bs
-  let (segments, bs) ← readU64 bs
   let (z0, bs) ← readDigest q bs
   let (zn, bs) ← readDigest q bs
   let (finalState, bs) ← readVec (readFq q) bs
-  let (finalWords, bs) ← readFixed 42 (readFq q) bs
+  let (finalTs, bs) ← readFq q bs
+  let (finalRoot, bs) ← readDigest q bs
   let bs ← finishArray skip len 6 bs
-  pure (⟨steps, segments, z0, zn, finalState, finalWords⟩, bs)
+  pure (⟨steps, z0, zn, finalState, finalTs, finalRoot⟩, bs)
 
 def readInnerRaw (q : ℕ) (skip : Skip) : Decoder (InnerProof q) := fun bs => do
   let (len, bs) ← readArray bs
@@ -218,9 +219,9 @@ theorem readClaim_fields (q : ℕ) (skip : Skip) (bs rest : Bytes) (c : Claim q)
     (h : readClaim q skip bs = some (c, rest)) :
     ∃ len b0 b1 b2 b3 b4 b5 b6,
       readArray bs = some (len, b0) ∧ readU32 b0 = some (c.steps, b1) ∧
-      readU64 b1 = some (c.segments, b2) ∧ readDigest q b2 = some (c.z0, b3) ∧
-      readDigest q b3 = some (c.zn, b4) ∧ readVec (readFq q) b4 = some (c.finalState, b5) ∧
-      readFixed 42 (readFq q) b5 = some (c.finalWords, b6) ∧ finishArray skip len 6 b6 = some rest := by
+      readDigest q b1 = some (c.z0, b2) ∧ readDigest q b2 = some (c.zn, b3) ∧
+      readVec (readFq q) b3 = some (c.finalState, b4) ∧ readFq q b4 = some (c.finalTs, b5) ∧
+      readDigest q b5 = some (c.finalRoot, b6) ∧ finishArray skip len 6 b6 = some rest := by
   unfold readClaim at h
   cases h0 : readArray bs with
   | none => simp [h0] at h
@@ -230,26 +231,26 @@ theorem readClaim_fields (q : ℕ) (skip : Skip) (bs rest : Bytes) (c : Claim q)
     | none => simp [h0, h1] at h
     | some r1 =>
       rcases r1 with ⟨steps, b1⟩
-      cases h2 : readU64 b1 with
+      cases h2 : readDigest q b1 with
       | none => simp [h0, h1, h2] at h
       | some r2 =>
-        rcases r2 with ⟨segments, b2⟩
+        rcases r2 with ⟨z0, b2⟩
         cases h3 : readDigest q b2 with
         | none => simp [h0, h1, h2, h3] at h
         | some r3 =>
-          rcases r3 with ⟨z0, b3⟩
-          cases h4 : readDigest q b3 with
+          rcases r3 with ⟨zn, b3⟩
+          cases h4 : readVec (readFq q) b3 with
           | none => simp [h0, h1, h2, h3, h4] at h
           | some r4 =>
-            rcases r4 with ⟨zn, b4⟩
-            cases h5 : readVec (readFq q) b4 with
+            rcases r4 with ⟨finalState, b4⟩
+            cases h5 : readFq q b4 with
             | none => simp [h0, h1, h2, h3, h4, h5] at h
             | some r5 =>
-              rcases r5 with ⟨finalState, b5⟩
-              cases h6 : readFixed 42 (readFq q) b5 with
+              rcases r5 with ⟨finalTs, b5⟩
+              cases h6 : readDigest q b5 with
               | none => simp [h0, h1, h2, h3, h4, h5, h6] at h
               | some r6 =>
-                rcases r6 with ⟨finalWords, b6⟩
+                rcases r6 with ⟨finalRoot, b6⟩
                 cases h7 : finishArray skip len 6 b6 with
                 | none => simp [h0, h1, h2, h3, h4, h5, h6, h7] at h
                 | some b7 =>
@@ -330,7 +331,7 @@ theorem accepted_inner_and_statements {Meta Key : Type} {q : ℕ} {ledger : Deco
     {ctx : Context Meta Key q} {bs : Bytes} (v : VerifiedBytes (codec q ledger skip) ctx bs) :
     (∃ outer b₀ b₁ piece b₂ b₃ b₄ b₅ b₆,
       readArray bs = some (outer, b₀) ∧ ledger b₀ = some (v.envelope.ledger, b₁) ∧
-      readArray b₁ = some (piece, b₂) ∧ readUInt b₂ = some (1, b₃) ∧
+      readArray b₁ = some (piece, b₂) ∧ readUInt b₂ = some (2, b₃) ∧
       readInner q skip b₃ = some (v.envelope.inner, b₄) ∧
       readMidpoints q b₄ = some ((v.envelope.midpoint0, v.envelope.midpoint1), b₅) ∧
       finishArray skip piece 3 b₅ = some b₆ ∧ finishArray skip outer 5 b₆ = some []) ∧

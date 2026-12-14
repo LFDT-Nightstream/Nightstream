@@ -1,5 +1,6 @@
 import PglEvaluation
 import W24Rows
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.RunFrame
 import NightstreamFPrime.Spec.Compression.Akita.Extract.Compose
 
 /-! The PGL direct-fresh verifier as a public transcript check. The table occurs only in the
@@ -238,3 +239,95 @@ theorem position_of_public {read : Reader Wire} {registered : Wire → ProtocolR
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.Align.bind
 #audit_axioms ProtogaLattice.Akita.Fresh24.Early.position_of_public
 end ProtogaLattice.Akita.Fresh24.Early
+
+namespace ProtogaLattice.Akita.Fresh24.Early.SixLane
+
+open NightstreamFPrime.Spec.Compression.Akita
+open NightstreamFPrime.Spec.Compression.Akita.Extract
+open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh
+open ProtogaLattice.Exec.IVC.DirectFresh.WholeRun
+open ProtogaLattice.Exec.IVC.HeterogeneousFresh (collect)
+open ProtogaLattice.Compression.Lib Polynomial
+attribute [local instance] Circuit.fact_nonSquare_v1
+local notation "E" => Fq2 Memory.fieldModulus 2
+local notation "PG" => ProtogaLattice.Compression.Game
+local notation "NG" => NightstreamFPrime.Spec.Compression.Game
+
+noncomputable abbrev prefixGame (r : Registered) (W : Table) :=
+  jointGame r.batches r.small.split.group r.weights
+    (fun i => algebraMap (ZMod Memory.fieldModulus) E (W i)) r.profile.wVars
+
+open Classical in
+noncomputable def publicGame (r : Registered) (place : List E) (value : E) : PG Bool :=
+  let B := r.batches
+  let A := r.weights
+  (collect r.groups (freshPart B A 0 r.profile.wVars)).bind fun
+    | none => .pure false
+    | some results => .recv _ fun named =>
+      if ∀ g, (results g).2.2.2.2 = IVC.DirectFresh.terminal (B g) (results g) named then
+        (scalarClaim r.profile.wVars (scalarWeights B r.small.split.group A results) named place value).bind fun final =>
+          .pure final.isSome
+      else .pure false
+
+private theorem public_align (r : Registered) (W : Table) (place : List E) (value : E)
+    (opened : mle place (fun i => algebraMap (ZMod Memory.fieldModulus) E (W i)) = value) :
+    Align (fun a b : Bool => a = true → b = true)
+      (game (publicGame r place value)) (game (prefixGame r W)) := by
+  unfold publicGame prefixGame jointGame
+  apply Align.bind (collect_align _ _ (fun g => batch_align ..))
+  rintro (_ | results) _ rfl
+  · exact .done id
+  apply Align.read
+  intro named
+  dsimp only
+  split
+  · apply Align.bind (scalar_align _ _ _ _ _ _ opened)
+    rintro (_ | result) tail incl
+    · exact .done fun h => nomatch h
+    · exact .done fun _ => by rw [incl result rfl]; rfl
+  · exact .done id
+
+local instance : Algebra Zq E := inferInstanceAs (Algebra (ZMod Memory.fieldModulus) E)
+
+open NightstreamFPrime.Spec.Checkpoint
+
+variable {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
+local notation "Slot" => Replay.CodeSlot E
+
+def prefixMoves (draws : ℕ) (p : Prefix Wire (Option Coord → Slot) total) :=
+  (p.rest.take draws).map fun move => (view move.1, move.2)
+
+/-- Replay the two batched fresh sum-checks and the scalar main sum-check using only the
+registered circuit and the claimed W24 opening point and value. -/
+def PublicRun (draws : ℕ) (read : Reader Wire) (registered : Wire → Registered)
+    (value : Wire → Fin 1 → E) (place : Wire → Fin 1 → List E)
+    (p : Prefix Wire (Option Coord → Slot) total) : Prop :=
+  position read
+      (game (publicGame (registered (p.wire 0)) (place (p.wire draws) 0) (value (p.wire draws) 0)))
+    (p.wire 0) (prefixMoves draws p) = .pure true
+
+theorem position_of_public {draws : ℕ} {read : Reader Wire} {registered : Wire → Registered}
+    {key : (g : Fin 1) → Key (root.shape g)} {commit : Wire → (g : Fin 1) → (root.shape g).Payload}
+    {value : Wire → Fin 1 → E} {place : Wire → Fin 1 → List E}
+    {p : Prefix Wire (Option Coord → Slot) total} {o : Option root.Weak}
+    (ran : PublicRun draws read registered value place p)
+    (opened : OpensAt draws commit value place key (fun _ => 31) p o) :
+    position read (game (prefixGame (registered (p.wire 0)) (Batch.tablesOf o 0))) (p.wire 0)
+        (prefixMoves draws p) = .pure true := by
+  have eval := congrFun opened.2 0
+  simp only [Prefix.wire_take le_rfl] at eval
+  have h : mle (place (p.wire draws) 0)
+      (fun i => algebraMap (ZMod Memory.fieldModulus) E (Batch.tablesOf o 0 i)) =
+      value (p.wire draws) 0 := by
+    unfold mle
+    rw [fold_agrees]
+    exact eval
+  have aligned := (public_align (registered (p.wire 0)) _ _ _ h).position read (p.wire 0)
+    (prefixMoves draws p)
+  unfold PublicRun at ran
+  rw [ran] at aligned
+  exact aligned.of_true
+
+#audit_axioms ProtogaLattice.Akita.Fresh24.Early.SixLane.position_of_public
+
+end ProtogaLattice.Akita.Fresh24.Early.SixLane

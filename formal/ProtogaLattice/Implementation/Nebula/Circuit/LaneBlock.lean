@@ -39,12 +39,6 @@ end MemoryApp
 
 namespace FirstPlan
 
-/-- The first test plan keeps rules 1 to 5, and its images are 32-bit words. -/
-theorem plan_valid : plan.Valid where
-  toValid := valid.toValid
-  romWords := by decide
-  ramWords := by decide
-
 /-- The first test plan's memory block of its segment's two steps: 10,878 own columns and 10,898
 rows. -/
 theorem block_sized :

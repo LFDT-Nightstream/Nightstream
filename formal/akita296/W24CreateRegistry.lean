@@ -45,7 +45,7 @@ def Programs.whole (p : Programs l) (e : Entry l) : WholeRunClaims where
 structure Registration (l : Ledger) extends Programs l where
   shape : Profile.Fixture.RegisteredShape (toPrograms.whole ready.fallback)
   key : ∀ i, (l.start i).key =
-    (lanes (CompactLane.Direct.rows (toPrograms.whole ready.fallback)) i).ppElems
+    (lanes (CompactLane.Direct.ThreeRun.rows (toPrograms.whole ready.fallback)) i).ppElems
   schedule : Schedule
   session : Entry l → List UInt8 → DirectBytes.Draws → Fin 4 → Zq
 
@@ -75,7 +75,7 @@ theorem header (i : Fin 3) :
     let st := r.protocol.registry e
     let h := st.rows.header i
     (∀ j : Fin 4, h.state (Fin.castAdd 4 j) = e.inputs i j) ∧
-      (l.start i).key = (lanes (CompactLane.Direct.rows st.claims) i).ppElems ∧
+      (l.start i).key = (lanes (CompactLane.Direct.ThreeRun.rows st.claims) i).ppElems ∧
       (fun j : Fin 4 => h.state (Fin.natAdd 4 j)) =
         st.rows.link i (e.claims i).z0 (e.claims i).zn :=
   ⟨((r.statement e).header i).2.2, r.key i, ((r.statement e).rows.header i).binds⟩

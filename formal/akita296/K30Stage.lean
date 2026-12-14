@@ -58,8 +58,9 @@ def Deep (x y : Plan d Msg Tape) (c : Fin 3) (k : Fin (d.prior c)) : Prop :=
 
 abbrev PlanBy (d : Deployment) (Code : Fin 3 → Type) := ∀ c, Fin (d.prior c) → Code c
 
-theorem assembleBy (d : Deployment) (Code : Fin 3 → Type) (idle : ∀ c, Code c)
-    (meets : PlanBy d Code → ∀ c, Fin (d.prior c) → Code c → Prop)
+theorem assembleFor (prior : Fin 3 → ℕ) (depth : ∀ c, prior c + 1 ≤ 64)
+    (Code : Fin 3 → Type) (idle : ∀ c, Code c)
+    (meets : (∀ c, Fin (prior c) → Code c) → ∀ c, Fin (prior c) → Code c → Prop)
     (causal : ∀ x y c k u, (∀ j, k < j → x c j = y c j) → (meets x c k u ↔ meets y c k u))
     (step : ∀ x c k, ∃ u, meets x c k u) :
     ∃ x, ∀ c k, meets x c k (x c k) := by
@@ -68,12 +69,12 @@ theorem assembleBy (d : Deployment) (Code : Fin 3 → Type) (idle : ∀ c, Code 
     induction hn using Nat.decreasingInduction with
     | self =>
       refine ⟨fun c _ => idle c, fun c k hk => ?_⟩
-      have := d.depth c
+      have := depth c
       omega
     | of_succ n _ ih =>
       obtain ⟨x, solved⟩ := ih
       choose u good using step x
-      let y : PlanBy d Code := fun c k => if k.val = n then u c k else x c k
+      let y : (∀ c, Fin (prior c) → Code c) := fun c k => if k.val = n then u c k else x c k
       refine ⟨y, fun c k hk => ?_⟩
       have deep : ∀ j, k < j → x c j = y c j := by
         intro j hj
@@ -84,6 +85,13 @@ theorem assembleBy (d : Deployment) (Code : Fin 3 → Type) (idle : ∀ c, Code 
       · simpa only [y, ite_eq_right eq] using solved c k (by omega)
   obtain ⟨x, solved⟩ := suffix 0 (Nat.zero_le _)
   exact ⟨x, fun c k => solved c k (Nat.zero_le _)⟩
+
+theorem assembleBy (d : Deployment) (Code : Fin 3 → Type) (idle : ∀ c, Code c)
+    (meets : PlanBy d Code → ∀ c, Fin (d.prior c) → Code c → Prop)
+    (causal : ∀ x y c k u, (∀ j, k < j → x c j = y c j) → (meets x c k u ↔ meets y c k u))
+    (step : ∀ x c k, ∃ u, meets x c k u) :
+    ∃ x, ∀ c k, meets x c k (x c k) :=
+  assembleFor d.prior d.depth Code idle meets causal step
 
 theorem assemble (allow : Allowed d Msg Tape) (safe : ∀ c, ∃ u, allow c u)
     (meets : Plan d Msg Tape → ∀ c, Fin (d.prior c) → Tool d Msg Tape c → Prop)
@@ -119,5 +127,6 @@ end ProtogaLattice.Akita.K30.Stage
 #audit_axioms ProtogaLattice.Akita.K30.Stage.Admitted
 #audit_axioms ProtogaLattice.Akita.K30.Stage.Deep
 #audit_axioms ProtogaLattice.Akita.K30.Stage.PlanBy
+#audit_axioms ProtogaLattice.Akita.K30.Stage.assembleFor
 #audit_axioms ProtogaLattice.Akita.K30.Stage.assembleBy
 #audit_axioms ProtogaLattice.Akita.K30.Stage.assemble

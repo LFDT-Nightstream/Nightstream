@@ -1,6 +1,6 @@
 import W24CreateRecovery
 
-/-! # Akita opening recovery for Starstream create under DR-034 and DR-038 -/
+/-! # Akita opening recovery for Starstream create under DR-034 and DR-042 -/
 
 namespace ProtogaLattice.Akita.Fresh24.Transaction
 

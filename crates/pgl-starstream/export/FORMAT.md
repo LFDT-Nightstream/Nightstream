@@ -107,11 +107,11 @@ layer; for each of 22 partial rounds, 4 for lane 0's S-box and 16 for the intern
 (V words: state in, private inputs, state out, locals). It also gives `state_in`, `state_out`
 (the 4 words of SuperNeo's state digest), `carry_in`, `carry_out` (39 words each), `app_in`,
 `app_out` and `active_ports`. Step k's `state_out` is step k + 1's `state_in`, and its
-`carry_out` step k + 1's `carry_in`. The interleaving segment's 8 steps are one step of ours, on
-DR-029's memory block of the segment's 8 Nebula steps (DR-030, units H7b2 U6 and H7c; DR-033,
-item 7), and a run's segments are our IVC's steps in order (unit F2). A Medium or Large
-segment's 2 or 4 steps are each one step of ours, on the memory block of one Nebula step, since
-the block of the segment's steps does not fit `2^19` (unit F3b).
+`carry_out` step k + 1's `carry_in`. `pgl-starstream` reads a run's directories in order as one
+run of all their steps, pad steps included (`Run::read`), and proves it as DR-037's whole memory
+run: an IVC step a step block of 8 steps for the interleaving and of one step for every WASM size
+(DR-033, item 7), then the run's close. SuperNeo's carries and state digests only check that
+each directory follows the one before it; the honest prover reads none of them.
 
 ## The memory trace (what Nebula's memory check consumes)
 
@@ -189,7 +189,7 @@ H7_EXPORT_DIR=<h7>/export_raw_<size> H7_EXPORT_ONLY=1 <test binary> \
 with `<size>` each of `micro`, `medium` and `large`,
 
 then copy each transaction's directory whole, its `transaction.json` and every run and segment
-directory, to the name the tests read (`crates/pgl-starstream/tests/segments.rs`):
+directory, to the name the tests read (`crates/pgl-starstream/tests/whole_run.rs`):
 
 ```
 mkdir <h7>/export

@@ -35,6 +35,8 @@ Akita opening is below 2⁻¹⁰. The application check changes no proof bytes.
 
 ## Security
 
+### Original three-run W24 registration
+
 The [Milestone 1 theorems](../../formal/akita296/README.md#milestone-1) cover
 the W24 opening and one registered Small or Medium create in the classical
 random oracle model. Each single submission has a 65,535-charge producer
@@ -55,7 +57,7 @@ The registered Small model has two batches. The two WASM runs share 22 rounds of
 
 `ThreeRunCreate.registered_checkpoint_bound` adds the probabilities of an accepted extraction miss and of a returned break. It requires a coupling to the real prover that fixes the same witness table before the fresh challenges and preserves the original query budget. Instantiating the returned break as a Module-SIS solution and establishing this coupling for the native verifier are separate obligations. The earlier five-piece Medium calculation is the per-draw bound in `DirectFresh.directV1_density_lt`.
 
-`CompactLane.Direct.registered_checkpoint_bound` gives the same bound for three registered runs of the compact circuit. Its hypotheses include the compact circuit fit, packed column bounds, row support, degree bound and the real-prover checkpoint coupling. It retains the `queries × 32 / |Fq²|` term. [Compact registered profile](../../formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean)
+`CompactLane.Direct.ThreeRun.registered_checkpoint_bound` gives the same bound for three registered runs of the compact circuit. Its hypotheses include the compact circuit fit, packed column bounds, row support, degree bound and the real-prover checkpoint coupling. It retains the `queries × 32 / |Fq²|` term. [Compact registered profile](../../formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean)
 
 [AkitaSmall.short_ten](../../formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean) uses the original kind-17 Small proof. The verifier constructs its challenge addresses from the bytes and earlier replies. [The recording proof](../../formal/akita296/W24ShortReads.lean) uses a separate ideal terminal digest oracle to find the two inputs needed by the extractor. The [trust boundary](../../TRUST.md#w24-direct-assignment-compression) lists the conditional loss and fixed-setup assumptions.
 
@@ -66,3 +68,15 @@ The registered Small model has two batches. The two WASM runs share 22 rounds of
 [AkitaSmall.linked_ten](../../formal/ProtogaLattice/Claims/Compression/AkitaSmall.lean) covers a typed five-piece statement. The first batch has 23 rounds. Grouping its consecutive γ and β draws keeps the prefix at 75 challenge addresses. [The paired draw proof](../../formal/akita296/W24BatchPair.lean) counts bad β choices separately for each γ. The [linked profile](../../formal/akita296/W24PieceProfileFixture.lean) fits four Medium WASM pieces and one interleaving piece in the 512 chunks of a single W24 opening.
 
 [Three-run bound](../../formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/Rows.lean) · [Opening assumption](../../formal/ProtogaLattice/Implementation/Compression/Game/CheckpointOpening.lean)
+
+### Six-lane whole-run registration
+
+The DR-037 Small fixture compresses six one-step lanes. Each memory run, for the coordinator, UTXO and interleaving, has a step lane and a close lane. On the compact circuit Rust groups the lanes into three batches by rounds and degree. The two WASM step lanes share 22 rounds. The two WASM close lanes and the interleaving step lane share 21 rounds. The interleaving close lane takes 20 rounds. Every batch has degree 8, so the batches cost 32, 32 and 29 draws. The step lanes supply five named values and the close lanes four. The six lanes' direct columns fill 278 chunks of `2^15` cells in a common witness with 24 variables.
+
+`CompactLane.Direct.smallCreate` records this layout. Lean checks that each batch costs at most 32 draws and that each lane's chunks end within the table. `crates/protogalattice/src/tests/compress.rs` checks Rust's chunk placement and the three close lanes' setups against it. The step lanes' numbers and the grouping of all six lanes were measured on one live Small create. No committed test reads them. The step circuits need Starstream's WASM and interleaving circuits, and Rust's layout is private to `protogalattice`.
+
+`WholeRun.registered_ideal_sound` bounds the restored ideal failure probability by `queries × 32 / |Fq²|`. It holds for a registered layout of at most 32 draws a batch, supported rows, bounded degree and aligned public endpoints. `WholeRun.registered_checkpoint_bound` adds the probabilities of an accepted extraction miss and of a returned break. It requires a coupling to the real prover that fixes the same witness table before the fresh challenges and preserves the original query budget. Instantiating the returned break as a Module-SIS solution and establishing this coupling for the native verifier are separate obligations. The earlier five-piece Medium calculation is the per-draw bound in `DirectFresh.directV1_density_lt`.
+
+`CompactLane.Direct.registered_checkpoint_bound` gives the same bound for the six registered lanes of the compact circuit. Its hypotheses include the compact circuit fit, packed column bounds, row support, degree bound and the real-prover checkpoint coupling. It retains the `queries × 32 / |Fq²|` term. `CompactLane.Direct.smallCreate_checkpoint_bound` gives it at the Small create's layout. Rust's own check, `layout::batched_fresh_bits` against `2^−120`, accepts a batch of up to 256 draws. A layout of another create can therefore exceed 32 draws and fall outside both bounds. [Compact registered profile](../../formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean)
+
+[Six-lane bound](../../formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean) · [Opening assumption](../../formal/ProtogaLattice/Implementation/Compression/Game/CheckpointOpening.lean)

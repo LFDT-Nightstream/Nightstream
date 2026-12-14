@@ -13,7 +13,7 @@ open ProtogaLattice.Exec.IVC.HeterogeneousCreate
 open ProtogaLattice.Exec.IVC.DirectFresh
 open ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate
   (WholeRunClaims small512 batch weights)
-open ProtogaLattice.Exec.IVC.CompactLane.Direct (SmallProfile)
+open ProtogaLattice.Exec.IVC.CompactLane.Direct.ThreeRun (SmallProfile)
 open Fin.CommRing
 open scoped Matrix
 
@@ -174,11 +174,11 @@ end Wire
 variable (C : WholeRunClaims) (shape : Profile.Fixture.RegisteredShape C) {n : ℕ}
 
 def registerFixture (x : Wire (Template.ofFixture C shape) n)
-    (input : Fin n → IVC.CompactLane.Direct.Input C) : Registered n :=
+    (input : Fin n → IVC.CompactLane.Direct.ThreeRun.Input C) : Registered n :=
   x.register input
 
 theorem fixture_layout (x : Wire (Template.ofFixture C shape) n)
-    (input : Fin n → IVC.CompactLane.Direct.Input C) :
+    (input : Fin n → IVC.CompactLane.Direct.ThreeRun.Input C) :
     let r := registerFixture C shape x input
     r.seed = C.seed ∧ r.cols = C.cols ∧ r.run = C.run ∧ r.profile = Profile.direct C ∧
     r.z = x.z ∧ r.input = input :=

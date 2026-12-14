@@ -81,7 +81,9 @@ EXTERNAL = {
 # compression (`compress_stack_ivc`, `verify_stack_ivc_compressed`) went with DR-030's unit H6d, and
 # DR-027's stacked step on the position cube, its `F'`, its IVC, its compression and their targets
 # with DR-030's unit H6e. DR-032 replaced the row's two squares, `Row.timesSquare` and H8's gated
-# rows (`gate_sq`), and the bit premise of the selection (`oneSub_bit`), on 2026-11-23. A name here
+# rows (`gate_sq`), and the bit premise of the selection (`oneSub_bit`), on 2026-11-23. DR-037
+# deleted DR-029's segmented memory check, its blocks and their targets, and the three-run create
+# frame (`ThreeRunCreate`) that DR-037's six whole-run lanes replaced, on 2026-12-07. A name here
 # that exists again, or that no such record cites,
 # fails, so the list only shrinks.
 REMOVED = {
@@ -189,6 +191,14 @@ REMOVED = {
     "merged_step_tree_extract", "refreshRowPolyOf", "refreshValidL_of_rel", "refresh_completeL",
     "refresh_sound_treeL", "refresh_step_tree_extract", "rowRefreshFold_complete",
     "rowRefreshFold_out", "rowRefreshFold_star_tree", "starExtract_spec", "v1_treeSize",
+    "MemoryBlockComplete", "MemoryBlockNext", "MemoryBlockRefines", "MemoryBlockSound",
+    "MemoryCarryWords", "MemoryComplete", "MemoryFirstPlan", "MemoryFraming", "MemoryGame",
+    "MemoryRelationComplete", "MemoryRoundSound", "MemoryRowMeaning", "MemoryRunLink",
+    "MemorySound", "MemoryStepInvoke", "Refines", "V1MemoryRetry", "V1MemoryRound",
+    "FirstPlan.block_sized", "V1LaneMemory", "V1LaneMemoryJoined", "Claims.Nebula.sound",
+    "closeSegment", "openedCarry", "ThreeRunCreate.Frame",
+    "V1LaneMemoryBlock", "LinkedCreateRealSound", "CompactRegisteredSmall512Sound",
+    "RegisteredSmall512Sound", "Small512CheckpointSound",
 }
 HISTORY = [*sorted((REPO / "paper" / "decisions").glob("*.md")), REPO / "paper" / "recursion-costs.md"]
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*[A-Za-z0-9_']")

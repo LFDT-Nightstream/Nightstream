@@ -1,5 +1,4 @@
-import ProtogaLattice.Proofs.Nebula.Memory.Binding
-import ProtogaLattice.Proofs.Nebula.Memory.Consistency
+import ProtogaLattice.Proofs.Nebula.Memory.Scans
 
 /-!
 # Deterministic memory soundness
@@ -53,18 +52,6 @@ def SegmentView.accesses (v : SegmentView Digest) : List PortAccess :=
 
 /-! ### One segment -/
 
-theorem port_valid {p : Geometry} {s : OpSlot} {a : PortAccess} (rows : s.Rows p)
-    (fits : s.Fits p) (port : s.port = some a) : a.Valid p := by
-  unfold OpSlot.port at port
-  split_ifs at port
-  cases port
-  obtain ⟨addr, vr, vw, -⟩ := fits
-  unfold PortAccess.Valid
-  refine ⟨?_, vr, vw, rows.readKeeps, rows.noRomWrite⟩
-  cases ram : s.isRam
-  · simpa [ram] using rows.romRange ram
-  · simpa [ram] using rows.ramRange ram
-
 /-- The active operations of rows that hold are fresh and valid. -/
 theorem segmentOps_rows {p : Geometry} {ts : ℕ} {rs : List StepRecords}
     (rows : SegmentRows p ts rs) : ∀ o ∈ segmentOps ts rs, o.rt < o.wt ∧ o.access.Valid p := by
@@ -79,11 +66,6 @@ theorem segmentOps_rows {p : Geometry} {ts : ℕ} {rs : List StepRecords}
       exact ⟨step.fresh o member,
         port_valid (step.slots s slot) (step.shaped.opsFit s slot) port⟩
     · exact ih rows o member
-
-theorem snapshot_scanMemory {p : Geometry} (valid : p.Valid) {scans : List (List ScanSlot)}
-    (length : scans.length = p.n) (shaped : ScansShaped p scans) :
-    snapshot p (scanMemory p scans) = chunkTuples p 0 scans := by
-  rw [← chunkTuples_scansOf valid, scansOf_scanMemory valid length shaped fun _ _ => rfl]
 
 /-- Sequential consistency on one closing, balanced segment: from a machine that holds the IS
 snapshot, the segment's accesses replay and end at the FS snapshot. -/
@@ -103,31 +85,12 @@ theorem segment_replays {ctx : Context E Digest} {η : E} {v : SegmentView Diges
   unfold Multisets.Balanced SegmentView.multisets at tuples
   rw [segmentMultisets_initial, segmentMultisets_write, segmentMultisets_read,
     segmentMultisets_final] at tuples
-  have snapshots : snapshot ctx.plan.toGeometry (scanMemory ctx.plan.toGeometry v.initialScans) +
-      (((segmentOps v.openTs v.records).map (MemOp.write ctx.plan.toGeometry) : List Tuple) :
-        Multiset Tuple) =
-      (((segmentOps v.openTs v.records).map (MemOp.read ctx.plan.toGeometry) : List Tuple) :
-        Multiset Tuple) + snapshot ctx.plan.toGeometry (scanMemory ctx.plan.toGeometry v.finalScans) := by
-    rw [snapshot_scanMemory valid.toValid lengthIS closes.initialShaped,
-      snapshot_scanMemory valid.toValid lengthFS closes.finalShaped]
-    exact tuples
-  obtain ⟨mem, replay, agree⟩ := segment_sequential ctx.plan.toGeometry
-    (start := ⟨scanMemory ctx.plan.toGeometry v.initialScans, v.openTs⟩)
-    (final := scanMemory ctx.plan.toGeometry v.finalScans) (ops := segmentOps v.openTs v.records)
+  have replay := scans_replay valid.toValid lengthIS closes.initialShaped lengthFS closes.finalShaped
     (segmentOps_wt v.openTs v.records) (fun o member => (segmentOps_rows closes.rows o member).1)
-    (fun o member => (segmentOps_rows closes.rows o member).2) snapshots
+    (fun o member => (segmentOps_rows closes.rows o member).2) tuples start ts
   have accesses : (segmentOps v.openTs v.records).map MemOp.access = v.accesses :=
     segmentOps_access _ _
-  rw [accesses] at replay
-  obtain ⟨sameTs, sameMem⟩ := accessAll_congr (p := ctx.plan.toGeometry) (m₁ := m)
-    (m₂ := ⟨scanMemory ctx.plan.toGeometry v.initialScans, v.openTs⟩) ts start v.accesses
-  have tsEq : (accessAll ctx.plan.toGeometry m v.accesses).map Machine.ts =
-      some (v.openTs + (segmentOps v.openTs v.records).length) := by
-    rw [sameTs, replay]
-    rfl
-  obtain ⟨m', replay', ts'⟩ := Option.map_eq_some_iff.1 tsEq
-  refine ⟨m', replay', (sameMem m' _ replay' replay).trans agree, ?_⟩
-  rw [ts', segmentOps_length]
+  rwa [accesses, segmentOps_length] at replay
 
 /-- A replay of a run's accesses along its application thread is an
 execution. -/
@@ -200,10 +163,8 @@ theorem memoryRoot_finalScans {ctx : Context E Digest} {η : E}
     memoryRoot ctx.hash ctx.plan.toGeometry ctx.planDigest mem = v.proposal.2 := by
   have length : v.finalScans.length = ctx.plan.n := by
     simp [SegmentView.finalScans, closes.length]
-  rw [memoryRoot_congr ctx.hash valid.toValid ctx.planDigest agree, memoryRoot, memoryLanes_eq,
-    scansOf_scanMemory valid.toValid length closes.finalShaped fun _ _ => rfl, ← closes.finalRoot,
-    SegmentView.finalScans, List.map_map]
-  rfl
+  rw [memoryRoot_scanMemory ctx.hash valid.toValid ctx.planDigest length closes.finalShaped agree,
+    ← closes.finalRoot, SegmentView.finalLanes_eq]
 
 /-- Segment `k` replays after the first `k` segments. -/
 theorem replay_segment {ctx : Context E Digest} {run : List (Invocation σ Digest)}

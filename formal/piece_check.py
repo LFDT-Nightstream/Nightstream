@@ -112,7 +112,7 @@ def main():
     if result.returncode:
         return result.returncode
     if args.selftest:
-        variants = [('version', change_uint(data, version, 2)),
+        variants = [('version', change_uint(data, version, 1)),
                     ('trailing', data + b'\x00'),
                     ('first_wasm_steps', change_uint(data, step, 3)),
                     ('interleaving_steps', change_uint(data, interleaving_step, 2)),

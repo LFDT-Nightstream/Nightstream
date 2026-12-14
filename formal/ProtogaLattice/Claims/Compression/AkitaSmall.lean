@@ -67,7 +67,7 @@ theorem short_ten [Nonempty Id] (cfg : Factored.Small.Ideal.Protocol Id)
   Factored.Small.Ideal.Short.work_factor pin cfg a stream fees
 
 /-- The verifier reconstructs the pages from a kind-17 body and two disclosed
-terminal hash inputs using 568 ideal queries (DR-037). -/
+terminal hash inputs using 568 ideal queries (DR-041). -/
 theorem envelope_ten (cfg : Factored.Small.Ideal.Protocol Id)
     (a : Factored.Small.Ideal.Raw.Producer Id Seed)
     (s : W24.SetupVector) (stream : W24.Lazy.StreamFees)

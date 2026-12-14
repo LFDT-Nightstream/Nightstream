@@ -55,4 +55,11 @@ witness. -/
 def AuxHonest (p : Geometry) (a : AppShape) (v : ℕ → F) : Prop :=
   AuxWords.ofWords p v = (StepWitness.ofWords p a v).auxWords
 
+namespace MemoryApp
+
+/-- Witness word `k` of a witness value list. -/
+def wordOf (witness : List F) (k : ℕ) : F := witness.getD k 0
+
+end MemoryApp
+
 end ProtogaLattice.Exec.Memory

@@ -288,11 +288,18 @@ theorem listFC_sized_cons {α : Type} {c : FormalCircuit Q α} {cs : List (Forma
     (listFC (c :: cs)).Sized (w + W) (k + K) :=
   hc.andThen fun _ => hcs.mapOut _
 
+/-- Compiled rows take a column per product of each row that is not `x · y + z`, and one more row
+per row. -/
+theorem constraintsChecks_sized (wire : ℕ → Lin Q) (es : List Expr) :
+    ((constraintsCircuit wire es).mapOut fun _ => ()).Sized
+      (es.map zeroCols).sum ((es.map zeroCols).sum + es.length) := by
+  refine ((constraintsCircuit_sized _ _).mapOut _).congr rfl ?_
+  simp [List.sum_map_add]
+
 theorem constraintsCheck_sized (wire : ℕ → Lin Q) :
     ((constraintsCircuit wire (Rows.polyRows p app)).mapOut fun _ => ()).Sized
-      (polySize p app) (polySize p app + (Rows.polyRows p app).length) := by
-  refine ((constraintsCircuit_sized _ _).mapOut _).congr rfl ?_
-  simp [polySize, List.sum_map_add]
+      (polySize p app) (polySize p app + (Rows.polyRows p app).length) :=
+  constraintsChecks_sized wire _
 
 /-- The checks of steps `j, …, j + m − 1` take `m` times a step's columns and rows. -/
 theorem stepsChecks_sized : ∀ (m j : ℕ),

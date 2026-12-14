@@ -1,5 +1,5 @@
 import W24CreateTypes
-import ProtogaLattice.Implementation.Compression.Piecewise.Inner
+import ProtogaLattice.Implementation.Compression.Piecewise.CarryInner
 
 set_option autoImplicit false
 

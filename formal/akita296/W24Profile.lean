@@ -4,7 +4,7 @@ set_option autoImplicit false
 namespace ProtogaLattice.Akita.Fresh24.Profile
 open ProtogaLattice.Exec ProtogaLattice.Exec.Circuit
 open ProtogaLattice.Exec.IVC.DirectFresh ThreeRunCreate
-open ProtogaLattice.Exec.IVC.CompactLane.Direct
+open ProtogaLattice.Exec.IVC.CompactLane.Direct.ThreeRun
 open ProtogaLattice.Exec.Memory
 open ProtogaLattice.Math
 attribute [local instance] Circuit.fact_nonSquare_v1
@@ -164,8 +164,8 @@ def profile (s : Size C) : SmallProfile (rows C) where
     exact ⟨_, (keep_iff C c col).mpr h⟩
   arity := fun c t h => (compact_terms C c t h).2
 
-def register (s : Size C) (input : IVC.CompactLane.Direct.Input C) :
-    IVC.CompactLane.Direct.Registered :=
+def register (s : Size C) (input : IVC.CompactLane.Direct.ThreeRun.Input C) :
+    IVC.CompactLane.Direct.ThreeRun.Registered :=
   ⟨⟨C, compact_fits C⟩, profile C s, input⟩
 
 private theorem placed (k : ℕ) (r : Row fieldModulus) :
@@ -232,7 +232,7 @@ theorem mapped (c : Fin 3) (l : Fin 4) (cell) (h : cell ∈ (lanes (rows C) c).d
 
 theorem degree (c : Fin 3) : (lanes (rows C) c).dk.cs.degree = 7 := rfl
 
-theorem fresh_dimensions (s : Size C) (input : IVC.CompactLane.Direct.Input C) :
+theorem fresh_dimensions (s : Size C) (input : IVC.CompactLane.Direct.ThreeRun.Input C) :
     let r := register C s input
     ((r.batches 0).members, (r.batches 0).n, (r.batches 0).d) = (2, 22, 8) ∧
     ((r.batches 1).members, (r.batches 1).n, (r.batches 1).d) = (1, 21, 8) ∧

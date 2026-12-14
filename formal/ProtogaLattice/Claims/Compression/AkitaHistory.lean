@@ -1,6 +1,6 @@
 import W24HistorySmall
 
-/-! # Akita extraction for registered DR-038 histories -/
+/-! # Akita extraction for registered DR-042 histories -/
 
 namespace ProtogaLattice.Claims.AkitaHistory
 
@@ -12,7 +12,7 @@ set_option maxRecDepth 16384
 set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1300000
 
-/-- DR-038 uses one registered history of up to 64 steps, a shared ideal challenge
+/-- DR-042 uses one registered history of up to 64 steps, a shared ideal challenge
 and digest experiment, and a single prover ledger below 1,024 units. -/
 theorem history_ten {Id Seed : Type} {n : ℕ} [NeZero n] [Finite Id] [Fintype Seed] [Nonempty Seed]
     (cfg : History.Policy Id n) (a : History.Producer Id Seed n)
@@ -34,7 +34,7 @@ theorem history_ten {Id Seed : Type} {n : ℕ} [NeZero n] [Finite Id] [Fintype S
     ∀ coins, (History.Global.reporter cfg.registry p stream setup coins).cost ≤ W24.HistoryObserver.time stream n :=
   History.work_factor pin cfg a stream fees
 
-/-- DR-038 with the measured Small layout and the registered WASM and
+/-- DR-042 with the measured Small layout and the registered WASM and
 interleaving segment caps. -/
 theorem small_history_ten {Id Seed : Type} {n : ℕ} [Nonempty Id] [NeZero n] [Finite Id]
     [Fintype Seed] [Nonempty Seed] (data : History.Small Id n) (a : History.Producer Id Seed n)

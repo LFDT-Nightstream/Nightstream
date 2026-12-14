@@ -1,5 +1,5 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.LaneBlock
-import ProtogaLattice.Implementation.Circuits.Assembly.Assembly
+import ProtogaLattice.Implementation.Nebula.Circuit.CellJoin
 
 /-!
 # The memory block of `n` steps joined to `n` copies of an application's cells
@@ -52,137 +52,10 @@ namespace MemoryApp
 
 variable (p : Geometry) (app : PortApp p)
 
-/-! ### The view -/
-
-/-- The view variable of a step's witness word `w`, as `AppView.env` numbers them: the
-application's words from `Words.memoryCount`, then the operation slots' words from
-`Words.op p 0 0`; none for any other word. -/
-def viewVar (w : ℕ) : Option ℕ :=
-  if Words.memoryCount p ≤ w ∧ w < Words.count p app.toAppShape then some (w - Words.memoryCount p)
-  else if Words.op p 0 0 ≤ w ∧ w < Words.initialStart p then
-    some (AppView.slotStart app.toAppShape + (w - Words.op p 0 0))
-  else none
-
-/-- A view variable's witness word is one of a step's words, and the view reads it. -/
-theorem viewVar_spec {w k : ℕ} (h : viewVar p app w = some k) :
-    w < Words.count p app.toAppShape ∧ Words.appVar p app.toAppShape k = w := by
-  have e112 : Words.op p 0 0 = 112 := by simp [Words.op]
-  have hinit : Words.initialStart p ≤ Words.memoryCount p := by
-    simp only [Words.initialStart, Words.memoryCount, Words.gatedWt,
-      Words.start, Words.cnt, Words.scanProducts, Words.opsProducts, Words.segBits,
-      Words.tsBits, Words.finalStart]
-    omega
-  have hcount : Words.count p app.toAppShape =
-      Words.memoryCount p + AppView.slotStart app.toAppShape := by
-    simp only [Words.count, AppView.slotStart]
-    omega
-  unfold viewVar at h
-  rw [e112] at h
-  by_cases h1 : Words.memoryCount p ≤ w ∧ w < Words.count p app.toAppShape
-  · rw [ite_eq_left h1] at h
-    cases h
-    refine ⟨h1.2, ?_⟩
-    unfold Words.appVar
-    rw [ite_eq_left (show w - Words.memoryCount p < AppView.slotStart app.toAppShape by omega)]
-    omega
-  rw [ite_eq_right h1] at h
-  by_cases h2 : 112 ≤ w ∧ w < Words.initialStart p
-  · rw [ite_eq_left h2] at h
-    obtain rfl := Option.some.inj h
-    have hpos := Words.opWords_pos (p := p)
-    have hlt : w - 112 < Words.opWords p * p.bOps := by
-      have := h2.2
-      unfold Words.initialStart at this
-      rw [Nat.mul_comm]
-      omega
-    have hdm := Nat.div_add_mod' (w - 112) (Words.opWords p)
-    have hslot := slotAt_slot (start := AppView.slotStart app.toAppShape)
-      (Nat.div_lt_of_lt_mul hlt) (Nat.mod_lt (w - 112) hpos)
-    rw [show AppView.slotStart app.toAppShape + (w - 112) / Words.opWords p * Words.opWords p +
-        (w - 112) % Words.opWords p = AppView.slotStart app.toAppShape + (w - 112) by omega] at hslot
-    refine ⟨show w < Words.count p app.toAppShape by omega, ?_⟩
-    unfold Words.appVar
-    rw [ite_eq_right (show ¬ AppView.slotStart app.toAppShape + (w - 112) <
-      AppView.slotStart app.toAppShape by omega), hslot]
-    simp only [Words.op]
-    omega
-  · rw [ite_eq_right h2] at h
-    cases h
-
 /-- A view variable's witness word is one of a step's words. -/
 theorem viewVar_lt {w : ℕ} (h : (viewVar p app w).isSome) : w < Words.count p app.toAppShape := by
   obtain ⟨k, hk⟩ := Option.isSome_iff_exists.mp h
   exact (viewVar_spec p app hk).1
-
-/-- The cells lie on their used rows and read only a step's view: each cell's column is the
-constant's, `0`, the column `9 + w` of a step's witness word `w` with a view variable, or one of the
-cells' own columns, which follow the step's words from `9 + Words.count`. -/
-def _root_.ProtogaLattice.Exec.Circuit.CellBlock.ReadsView (C : CellBlock Q) : Prop :=
-  ∀ l, ∀ t ∈ C.mats l, t.1 < C.used ∧ (t.2.1 = 0 ∨ (9 ≤ t.2.1 ∧ (viewVar p app (t.2.1 - 9)).isSome) ∨
-    (9 + Words.count p app.toAppShape ≤ t.2.1 ∧ t.2.1 < 9 + Words.count p app.toAppShape + C.k))
-
-/-! ### Cells in turn -/
-
-/-- Cells `M`, then cells `C` with their rows after `M`'s used rows: `M`'s own columns and then
-`C`'s, `M`'s used rows and then `C`'s. -/
-def joinOf (M C : CellBlock Q) : CellBlock Q :=
-  ⟨M.k + C.k, M.used + C.used, fun l => M.mats l ++ (C.mats l).map fun t => (t.1 + M.used, t.2)⟩
-
-/-- Matrix `l` of the joined cells on row `r`: `M`'s on its used rows, and `C`'s on row `r − u`
-after them, when every cell of `M` lies on one of its `u` used rows. -/
-theorem joinOf_rowValue (M C : CellBlock Q) (hM : ∀ l, ∀ t ∈ M.mats l, t.1 < M.used) (l : Fin 4)
-    (r : ℕ) (E : Circuit.Env Q) :
-    (joinOf M C).rowValue l r E = if r < M.used then M.rowValue l r E else C.rowValue l (r - M.used) E := by
-  unfold CellBlock.rowValue
-  show (((M.mats l ++ (C.mats l).map fun t => (t.1 + M.used, t.2)).filter fun t => decide (t.1 = r)).map
-    fun t => t.2.2 * E t.2.1).sum = _
-  rw [List.filter_append, List.map_append, List.sum_append, List.filter_map, List.map_map]
-  split_ifs with h
-  · have hC : (C.mats l).filter ((fun t : ℕ × ℕ × Fin Q => decide (t.1 = r)) ∘
-        fun t => (t.1 + M.used, t.2)) = [] :=
-      List.filter_eq_nil_iff.mpr fun t _ => by simp only [Function.comp_apply, decide_eq_true_eq]; omega
-    rw [hC, List.map_nil, List.sum_nil, add_zero]
-  · have hM' : (M.mats l).filter (fun t => decide (t.1 = r)) = [] :=
-      List.filter_eq_nil_iff.mpr fun t ht => by have := hM l t ht; simp only [decide_eq_true_eq]; omega
-    rw [hM', List.map_nil, List.sum_nil, zero_add]
-    congr 1
-    rw [List.filter_congr fun t _ => show ((fun t : ℕ × ℕ × Fin Q => decide (t.1 = r)) ∘
-        fun t : ℕ × ℕ × Fin Q => (t.1 + M.used, t.2)) t = decide (t.1 = r - M.used) by
-      simp only [Function.comp_apply, decide_eq_decide]; omega]
-    rfl
-
-/-- The joined cells hold exactly when `M`'s and `C`'s do, when every cell of `M` lies on one of
-its used rows. -/
-theorem joinOf_holds (M C : CellBlock Q) (hM : ∀ l, ∀ t ∈ M.mats l, t.1 < M.used) (E : Circuit.Env Q) :
-    (joinOf M C).Holds E ↔ M.Holds E ∧ C.Holds E := by
-  unfold CellBlock.Holds
-  simp only [joinOf_rowValue M C hM]
-  constructor
-  · intro h
-    refine ⟨fun r hr => ?_, fun r hr => ?_⟩
-    · have := h r (show r < M.used + C.used by omega)
-      simp only [ite_eq_left hr] at this
-      exact this
-    · have := h (M.used + r) (show M.used + r < M.used + C.used by omega)
-      simp only [ite_eq_right (show ¬ M.used + r < M.used by omega), Nat.add_sub_cancel_left] at this
-      exact this
-  · rintro ⟨h1, h2⟩ r hr
-    split_ifs with h
-    · exact h1 r h
-    · exact h2 (r - M.used) (show r - M.used < C.used by change r < M.used + C.used at hr; omega)
-
-/-- Cells on their used rows, then others on theirs, lie on the joined cells' used rows. -/
-theorem joinOf_rows (M C : CellBlock Q) (hM : ∀ l, ∀ t ∈ M.mats l, t.1 < M.used)
-    (hC : ∀ l, ∀ t ∈ C.mats l, t.1 < C.used) : ∀ l, ∀ t ∈ (joinOf M C).mats l, t.1 < (joinOf M C).used := by
-  intro l t ht
-  rcases List.mem_append.mp ht with ht | ht
-  · have := hM l t ht
-    show t.1 < M.used + C.used
-    omega
-  · obtain ⟨s, hs, rfl⟩ := List.mem_map.mp ht
-    have := hC l s hs
-    show s.1 + M.used < M.used + C.used
-    omega
 
 /-! ### The copies -/
 
@@ -199,26 +72,18 @@ def cellPlace (C : CellBlock Q) (k c : ℕ) : ℕ :=
 /-- Copy `k` of the cells: their cells on the columns `cellPlace k`, their own columns and their
 used rows. -/
 def placed (C : CellBlock Q) (k : ℕ) : CellBlock Q :=
-  ⟨C.k, C.used, fun l => (C.mats l).map fun t => (t.1, cellPlace p app n C k t.2.1, t.2.2)⟩
+  placedBy (cellPlace p app n C k) C
 
 /-- Copies `0, …, m − 1` of the cells, each after the one before it. -/
-def copiesUpTo (C : CellBlock Q) : ℕ → CellBlock Q
-  | 0 => ⟨0, 0, fun _ => []⟩
-  | m + 1 => joinOf (copiesUpTo C m) (placed p app n C m)
+def copiesUpTo (C : CellBlock Q) : ℕ → CellBlock Q :=
+  copiesBy (cellPlace p app n C) C
 
 /-- The `n` copies of the cells, copy `k` on step `k`'s view. -/
 def copies (C : CellBlock Q) : CellBlock Q := copiesUpTo p app n C n
 
 theorem copiesUpTo_sizes (C : CellBlock Q) : ∀ m,
-    (copiesUpTo p app n C m).k = m * C.k ∧ (copiesUpTo p app n C m).used = m * C.used
-  | 0 => ⟨by simp [copiesUpTo], by simp [copiesUpTo]⟩
-  | m + 1 => by
-    obtain ⟨hk, hu⟩ := copiesUpTo_sizes C m
-    refine ⟨?_, ?_⟩
-    · show (copiesUpTo p app n C m).k + C.k = _
-      rw [hk]; ring
-    · show (copiesUpTo p app n C m).used + C.used = _
-      rw [hu]; ring
+    (copiesUpTo p app n C m).k = m * C.k ∧ (copiesUpTo p app n C m).used = m * C.used :=
+  copiesBy_sizes _ _
 
 theorem copies_sizes (C : CellBlock Q) :
     (copies p app n C).k = n * C.k ∧ (copies p app n C).used = n * C.used :=
@@ -226,39 +91,16 @@ theorem copies_sizes (C : CellBlock Q) :
 
 /-- Matrix `l` of copy `k` on row `r` is the cells' on the copy's columns. -/
 theorem placed_rowValue (C : CellBlock Q) (k : ℕ) (l : Fin 4) (r : ℕ) (E : Circuit.Env Q) :
-    (placed p app n C k).rowValue l r E = C.rowValue l r fun c => E (cellPlace p app n C k c) := by
-  unfold CellBlock.rowValue placed
-  rw [List.filter_map, List.map_map]
-  rfl
+    (placed p app n C k).rowValue l r E = C.rowValue l r fun c => E (cellPlace p app n C k c) :=
+  placedBy_rowValue _ _ _ _ _
 
 /-- Cells that lie on their used rows hold as copies `0, …, m − 1` exactly when each copy holds,
 and the copies' cells lie on their used rows. -/
 theorem copiesUpTo_holds (C : CellBlock Q) (hC : ∀ l, ∀ t ∈ C.mats l, t.1 < C.used)
     (E : Circuit.Env Q) : ∀ m, ((copiesUpTo p app n C m).Holds E ↔
       ∀ k < m, C.Holds fun c => E (cellPlace p app n C k c)) ∧
-      ∀ l, ∀ t ∈ (copiesUpTo p app n C m).mats l, t.1 < (copiesUpTo p app n C m).used
-  | 0 => ⟨⟨fun _ k hk => absurd hk (Nat.not_lt_zero k), fun _ r hr => absurd hr (Nat.not_lt_zero r)⟩,
-      fun l t ht => by simp [copiesUpTo] at ht⟩
-  | m + 1 => by
-    obtain ⟨ih, rows⟩ := copiesUpTo_holds C hC E m
-    have hP : ∀ l, ∀ t ∈ (placed p app n C m).mats l, t.1 < (placed p app n C m).used := by
-      intro l t ht
-      obtain ⟨s, hs, rfl⟩ := List.mem_map.mp ht
-      exact hC l s hs
-    have placedHolds : (placed p app n C m).Holds E ↔ C.Holds fun c => E (cellPlace p app n C m c) := by
-      unfold CellBlock.Holds
-      simp only [placed_rowValue]
-      rfl
-    refine ⟨?_, joinOf_rows _ _ rows hP⟩
-    show (joinOf _ _).Holds E ↔ _
-    rw [joinOf_holds _ _ rows, ih, placedHolds]
-    constructor
-    · rintro ⟨h, h'⟩ k hk
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | rfl
-      · exact h k hk
-      · exact h'
-    · intro h
-      exact ⟨fun k hk => h k (by omega), h m (by omega)⟩
+      ∀ l, ∀ t ∈ (copiesUpTo p app n C m).mats l, t.1 < (copiesUpTo p app n C m).used :=
+  copiesBy_holds _ _ hC E
 
 /-! ### The joined block -/
 
@@ -283,29 +125,6 @@ def extend (C : CellBlock Q) (ω : Fin (4 + (block p app n).k) → F) :
 def joinedRead (C : CellBlock Q) (ω : Fin (4 + (joined p app n C).k) → F) :
     MemoryStep (Fin app.width → F) (Fin 42 → F) Digest :=
   blockRead p app n (memoryPart p app n C ω)
-
-/-- The local assignment of a view and the cells' own columns, on the cells' columns: `1` on
-column `0`, view variable `k` on the column `9 + w` of its witness word `w`, own column `j` on
-`9 + Words.count + j`, and `0` elsewhere. -/
-def viewEnv (v : AppView p app.toAppShape) (own : ℕ → F) : Circuit.Env Q := fun c =>
-  if c = 0 then 1
-  else if 9 + Words.count p app.toAppShape ≤ c then own (c - (9 + Words.count p app.toAppShape))
-  else if 9 ≤ c then
-    match viewVar p app (c - 9) with
-    | some k => v.env k
-    | none => 0
-  else 0
-
-/-- The joined application: a step of the application's model on the ports of a view whose input
-and output words are the states and whose slots are well formed, at which the cells hold with some
-values of their own columns; or an idle step, which keeps the state. -/
-def joinedModel (C : CellBlock Q) : Application p (Fin app.width → F) where
-  Step s ports s' :=
-    (∃ v : AppView p app.toAppShape, v.appIn = s ∧ v.appOut = s' ∧ (∀ j, (v.ops j).WellFormed) ∧
-      List.ofFn (fun j => (v.ops j).decode.port) = ports ∧ app.model.Step s ports s' ∧
-      ∃ own : ℕ → F, C.Holds (viewEnv p app v own)) ∨
-    (ports = idlePorts p ∧ s' = s)
-  idle _ := Or.inr ⟨rfl, rfl⟩
 
 /-! ### The joined block's rows -/
 
@@ -355,17 +174,6 @@ theorem joined_next (C : CellBlock Q) (z : Fin 4 → F) (ω : Fin (4 + (joined p
     show 5 + k.val = 1 + 4 + (Fin.castAdd (joined p app n C).k k).val from by simp,
     (joined p app n C).env_witness z ω]
   rfl
-
-/-- Cells read the same values at two assignments that agree on their columns. -/
-theorem holds_congr (C : CellBlock Q) {E E' : Circuit.Env Q}
-    (h : ∀ l, ∀ t ∈ C.mats l, E t.2.1 = E' t.2.1) (hE : C.Holds E) : C.Holds E' := by
-  intro r hr
-  have hv : ∀ l, C.rowValue l r E = C.rowValue l r E' := fun l => by
-    unfold CellBlock.rowValue
-    congr 1
-    exact List.map_congr_left fun t ht => by rw [h l t (List.mem_of_mem_filter ht)]
-  rw [← hv 0, ← hv 1, ← hv 2, ← hv 3]
-  exact hE r hr
 
 /-- Copy `k` of cells that read the view holds at the joined assignment exactly where the cells
 hold at step `k`'s view and the copy's own columns. -/
@@ -516,20 +324,6 @@ theorem spans_counts : (spans p app n).length = (block p app n).k ∧
     List.count_replicate, List.length_flatten, List.count_flatten, List.map_replicate,
     List.sum_replicate, smul_eq_mul, hl, hlane, hel]
   refine ⟨by omega, by simp, by simp; omega⟩
-
-/-- A `lane` span of a block's spans is a step's bit word. -/
-theorem getElem?_flatten_replicate {α : Type} (S : List α) {x : α} : ∀ {m j : ℕ},
-    ((List.replicate m S).flatten)[j]? = some x →
-      ∃ s < m, ∃ i < S.length, j = s * S.length + i ∧ S[i]? = some x
-  | 0, j, h => by simp at h
-  | m + 1, j, h => by
-    rw [List.replicate_succ, List.flatten_cons] at h
-    by_cases hj : j < S.length
-    · rw [List.getElem?_append_left hj] at h
-      exact ⟨0, by omega, j, hj, by simp, h⟩
-    · rw [List.getElem?_append_right (by omega)] at h
-      obtain ⟨s, hs, i, hi, heq, hx⟩ := getElem?_flatten_replicate S h
-      exact ⟨s + 1, by omega, i, hi, by rw [Nat.add_mul, Nat.one_mul]; omega, hx⟩
 
 theorem spansOf_lane {k j : ℕ} (h : (spansOf p n k)[j]? = some .lane) :
     ∃ s < n, ∃ i < bitWords p, j = 42 * (n + 1) + s * (Words.memoryCount p - 84) + 28 + i := by
@@ -716,15 +510,6 @@ theorem v1LaneFits_spans {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (C : CellBlock Q) 
     · rintro ⟨a, b, c, d⟩
       exact ⟨a, by omega, by omega, by omega⟩
 
-/-! ### Two blocks of cells -/
-
-/-- No cells. -/
-def noCells : CellBlock Q := ⟨0, 0, fun _ => []⟩
-
-/-- One row on operation slot 0's pad, on its column `9 + Words.op p 0 0`: `pad · pad = pad`,
-in matrices 0, 1 and 2. -/
-def padCells : CellBlock Q := ⟨0, 1, fun l => if l = 3 then [] else [(0, 9 + Words.op p 0 0, 1)]⟩
-
 /-- With a slot, the pad row reads the view, and each step's copy holds on every valid memory
 witness: the step's pad is a bit, and a bit is its own square. -/
 theorem padCells_valid (h : 0 < p.bOps) : (padCells p).ReadsView p app ∧
@@ -744,22 +529,7 @@ theorem padCells_valid (h : 0 < p.bOps) : (padCells p).ReadsView p app ∧
     by_cases hl : l = 3
     · simp [padCells, hl] at ht
     · simpa [padCells, hl] using ht
-  refine ⟨fun l t ht => ?_, fun z ω hv => ?_⟩
-  · obtain rfl := hpad l t ht
-    refine ⟨show 0 < 1 by omega, Or.inr (Or.inl ⟨Nat.le_add_right _ _, ?_⟩)⟩
-    show (viewVar p app (9 + Words.op p 0 0 - 9)).isSome = true
-    have hpos := Words.opWords_pos (p := p)
-    have hinit : Words.op p 0 0 < Words.initialStart p := by
-      rw [e112]
-      unfold Words.initialStart
-      have : 0 < p.bOps * Words.opWords p := Nat.mul_pos h hpos
-      omega
-    unfold viewVar
-    rw [ite_eq_right (show ¬ (Words.memoryCount p ≤ 9 + Words.op p 0 0 - 9 ∧
-        9 + Words.op p 0 0 - 9 < Words.count p app.toAppShape) by omega),
-      ite_eq_left (show Words.op p 0 0 ≤ 9 + Words.op p 0 0 - 9 ∧
-        9 + Words.op p 0 0 - 9 < Words.initialStart p by omega)]
-    rfl
+  refine ⟨padCells_reads p app h, fun z ω hv => ?_⟩
   · have mp : memoryPart p app n (padCells p) (extend p app n (padCells p) ω) = ω := by
       funext i
       show (if h : i.val < 4 + (block p app n).k then ω ⟨i.val, h⟩ else 0) = ω i

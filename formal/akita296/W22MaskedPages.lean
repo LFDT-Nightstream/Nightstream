@@ -1,8 +1,6 @@
 import W22MaskedAddress
 import W22VisibleDigest
 
-/-! # W22 terminal masking on the public wire before the response -/
-
 set_option autoImplicit false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 400000

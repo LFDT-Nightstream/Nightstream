@@ -1,8 +1,6 @@
 import W22ByteAcceptance
 import W22SubmittedRecovery
 
-/-! # W22 recovered histories and the endpoints of the submitted transaction bytes -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 400000

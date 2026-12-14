@@ -1,7 +1,5 @@
 import W22ByteProof
 
-/-! # Public W22 verification of an accepted byte replay with matching oracle replies -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 300000

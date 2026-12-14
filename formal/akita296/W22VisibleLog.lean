@@ -1,8 +1,6 @@
 import W22Visible
 import W22StageTerminal
 
-/-! # W22 hidden terminal rows from digest queries visible before each draw -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 500000

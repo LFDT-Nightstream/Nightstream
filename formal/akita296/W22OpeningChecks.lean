@@ -7,8 +7,6 @@ import W22DriveChecks
 import W22VisibleCuts
 import W22SparseAnswers
 
-/-! # W22 public opening checks from the replay checkpoints and coupled replies -/
-
 set_option autoImplicit false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 300000

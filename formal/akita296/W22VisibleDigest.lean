@@ -1,7 +1,5 @@
 import W22VisibleLog
 
-/-! # W22 visible terminal blocks and their authenticated digests -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 500000

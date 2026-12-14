@@ -4834,6 +4834,17 @@ Claims.Nightstream.authorized_create_ten	pad.*	_
 Claims.Nightstream.authorized_create_ten	budget	Akita.Choice.Producer.QueryBound
 Claims.Nightstream.authorized_create_ten	akita	LE.le
 Claims.Nightstream.authorized_create_ten	hash	LE.le
+Claims.Nightstream.change_bytes_ten	inst	Nonempty
+Claims.Nightstream.change_bytes_ten	inst	Nonempty
+Claims.Nightstream.change_bytes_ten	b.wasm.checked	Eq
+Claims.Nightstream.change_bytes_ten	b.interleaving.checked	Eq
+Claims.Nightstream.change_bytes_ten	p.*	NightstreamFPrime.Spec.Compression.Akita.Digest.Run
+Claims.Nightstream.change_bytes_ten	budget	Akita.K30.Change.Live.Serialized.Budget
+Claims.Nightstream.change_bytes_ten	akita	LE.le
+Claims.Nightstream.change_bytes_ten	localFold	Akita.K30.Change.Fold.Knowledge
+Claims.Nightstream.change_bytes_ten	msis	LE.le
+Claims.Nightstream.change_bytes_ten	state	LE.le
+Claims.Nightstream.change_bytes_ten	roots	LE.le
 Claims.Nightstream.ivc_medium_ten	inst	Nonempty
 Claims.Nightstream.ivc_medium_ten	circuits.C.coord.app.model.idle	_
 Claims.Nightstream.ivc_medium_ten	circuits.C.coord.app.width_lt	LT.lt

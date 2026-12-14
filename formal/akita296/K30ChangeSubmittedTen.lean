@@ -67,11 +67,12 @@ theorem ten
       (1 : ℝ) / 2^200 + 657 / 2^20 < 1 / 2^10 ∧
       (∀ f : Test, probability b p f = recoveredMass b p P y f + jointFailure b p P y f ∧
         0 ≤ jointFailure b p P y f ∧ jointFailure b p P y f ≤ jointFailure b p P y all) ∧
+      Recovers b p P y ∧
       (∀ a, Work (b.programs.deploy a) (reader b) (family b p a)) ∧
       ∀ d a s r t, Fold.calls b.programs (reader b) (family b p) P.typed y d a s r t ≤ 8 := by
   obtain ⟨y, _, bound, _, work, calls⟩ :=
     Live.ten b (reader b) (family b p) P.typed (bounded b p budget) akita localFold msis state roots
-  refine ⟨y, ?_, ?_, scale.1 ▸ scale.2, ?_, work, calls⟩
+  refine ⟨y, ?_, ?_, scale.1 ▸ scale.2, ?_, recovers b p P y, work, calls⟩
   · rw [false_eq b p P y]
     exact subset b p P y (falseOutput b)
   · rw [← scale.1]

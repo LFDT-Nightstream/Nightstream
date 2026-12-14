@@ -376,7 +376,7 @@ setup words and parameter digests. It contains no private assignment.
   python3 -B "$live/change_manifest.py" "$PGL_PIN_CAPTURE" | cmp - "$live/change-rows.json"
   cd "$root/formal"
   lake build --wfail +K30ChangeRegisterWire +K30ChangeNativeParams
-  for script in check_change_register change_file; do
+  for script in check_change_register change_file change_wire; do
     lake env lean -DwarningAsError=true -s 262144 --run "scripts/$script.lean"
   done
   for script in rows params; do

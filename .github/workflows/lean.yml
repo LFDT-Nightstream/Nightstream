@@ -116,6 +116,7 @@ jobs:
         run: |
           lake env lean -s 262144 -DwarningAsError=true --run scripts/check_change_register.lean
           lake env lean -s 262144 -DwarningAsError=true --run scripts/change_file.lean
+          lake env lean -s 262144 -DwarningAsError=true --run scripts/change_wire.lean
 
       - name: Check public claim premises against the committed list
         run: lake env lean tests/Meta/PremiseCensus.lean

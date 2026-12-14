@@ -55,6 +55,7 @@ ASSUMPTIONS = {
     "ProtogaLattice.Akita.W22.Format.advantage": "W22 Akita MSIS",
     "ProtogaLattice.Akita.W22.Public.collision": "W22 boundary collision",
     "ProtogaLattice.Akita.K30.Change.Live.Setup": "DR-039 checked program and circuit registration",
+    "ProtogaLattice.Akita.K30.Change.Live.Serialized.Pool": "DR-039 reached-fold programs with local randomness",
     "ProtogaLattice.Akita.K30.Change.Fold.Extractors": "DR-039 local fold programs",
     "ProtogaLattice.Akita.K30.Change.Fold.Knowledge": "DR-039 reached fold knowledge",
     "ProtogaLattice.Akita.K30.Change.Fold.fraction": "DR-039 single-fold failure fraction",

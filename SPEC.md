@@ -775,11 +775,19 @@ hypotheses for each restricted submission. See `TRUST.md` for the loss terms.
 
 The four DR-039 lanes each carry three steps. The ledger checks the public
 openings for the twelve calls and verifies one kind 15 terminal proof.
-`V1JointChangeTen` (`0256dc8bb5fe6667`) covers the
-[typed experiment](formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean).
-Under the [registration, oracle, primitive and fold assumptions](TRUST.md#three-registered-change-spends),
-acceptance and a failure to recover those calls together have probability
-at most 657/2²⁰. The extractor makes at most eight predecessor calls.
+`V1ChangeBytesTen` (`bb793cc6194faad2`) covers the
+[submitted proof and evidence](formal/tests/Compression/ChangeBytes.lean).
+The producer can issue 2²⁰ challenge requests and 2²⁰ compact digest
+requests before returning bytes. Under the
+[registration, oracle, primitive and single-fold assumptions](TRUST.md#three-registered-change-spends),
+joint failure has probability at most 2⁻²⁰⁰ + 657/2²⁰ < 2⁻¹⁰.
+This includes acceptance of a false execution. The denominator includes
+rejected submissions.
+
+`V1JointChangeTen` (`0256dc8bb5fe6667`) gives the underlying
+[typed bound](formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean)
+of 657/2²⁰. The extractor makes at most eight predecessor calls. Successful
+recovery matches all three registered transactions and all twelve invocations.
 The verifier never receives predecessor proofs or private witness histories.
 
 ### Live one-step compression

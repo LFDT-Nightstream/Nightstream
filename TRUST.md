@@ -2429,9 +2429,29 @@ The three report bounds hold for every selection of programs. Ordinary MSIS
 hardness alone does not establish local knowledge. No independence across
 positions or between the reports is required.
 
-[The sum](formal/akita296/K30ChangeBound.lean) is 657/2²⁰, below 2⁻¹⁰.
-It bounds acceptance together with failed recovery, hence also acceptance
-of a false execution. The result covers typed packets. Parsing the
-[registered file](formal/akita296/K30ChangeFile.lean) and checking the
-public headers separately does not prove the same bound on arbitrary bytes.
-It gives no work factor for the deployed permutation.
+[The typed bound](formal/akita296/K30ChangeBound.lean) is 657/2²⁰.
+
+[`change_bytes_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean)
+also covers a producer that submits bytes. It may make up to 2²⁰ challenge
+queries and 2²⁰ compact digest queries. The verifier adds at most 735 and
+two respectively. The classical random oracle model gives a fresh
+independent reply at each new address. A challenge address includes the
+visible transcript prefix, work and response nonces and any compact tags
+already sent. The reply is the full 2,049-slot word. The two 32-byte
+digests use separate input types. The argument requires these oracle
+semantics even where the native code uses deterministic functions.
+
+[The transfer](formal/akita296/K30ChangeSubmittedMass.lean) charges at most
+2⁻²⁰⁰ for accepted trials with a digest collision or a premature digest
+guess. It counts them even if recovery might succeed. On the remaining
+trials, the typed analysis bounds the probability of accepting without
+[recovering a receipt](formal/akita296/K30ChangeSubmittedRecovery.lean).
+The same choice of local programs works for every filter on accepted
+results. Hence the joint failure probability, including any acceptance
+of a false execution, is at most 2⁻²⁰⁰ + 657/2²⁰ < 2⁻¹⁰.
+
+The registration checks bind the module and layout by SHA-256 and compare
+the transactions to the registered bytes. The result assumes trustworthy
+registration and efficient local programs for the efficiency claim. It
+does not prove that fixed hashes implement random oracles, that Rust refines
+the Lean verifier or that a particular work factor follows.

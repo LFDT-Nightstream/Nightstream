@@ -40,6 +40,7 @@ import ProtogaLattice.Claims.Security.Reductions
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_fold_reduction
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_fold_ten
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_change_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.change_bytes_ten
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.RunSpec.scan_sound
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.RunSpec.sound
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.RunSpec.complete

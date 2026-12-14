@@ -4276,6 +4276,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AuthorizedRouting.lean](tests/Compression/AuthorizedRouting.lean): Registered switch counts and routing certificates
 * [AuthorizedRows.lean](tests/Compression/AuthorizedRows.lean): Canonical native and application row decoding
 * [AuthorizedWire.lean](tests/Compression/AuthorizedWire.lean): Registered W22 transaction, setup and challenge boundaries
+* [ChangeBytes.lean](tests/Compression/ChangeBytes.lean): DR-039. Serialized change, explicit security budgets and original proof bytes
 * [CheckpointRegression.lean](tests/Compression/CheckpointRegression.lean): Checkpoint loss and rejection boundaries of the registered kind-15 verifier
 * [CompiledCreate.lean](tests/Compression/CompiledCreate.lean): Seeded three-lane layout and W22 witness packing
 * [CompiledExtent.lean](tests/Compression/CompiledExtent.lean): Occupied last rows and uncovered private columns

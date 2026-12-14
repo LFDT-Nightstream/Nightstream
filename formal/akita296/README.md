@@ -30,8 +30,16 @@ The [raw-response ledger theorem](W22LedgerBound.lean) and
 
 ## Three consecutive change spends
 
-Start with [the independent statement](../tests/Compression/JointChange.lean)
-and [the trust boundary](../../TRUST.md#three-registered-change-spends).
+Start with [the submitted bytes](../tests/Compression/ChangeBytes.lean),
+[the typed statement](../tests/Compression/JointChange.lean) and
+[the trust boundary](../../TRUST.md#three-registered-change-spends).
+[The serialized theorem](K30ChangeSubmittedTen.lean) adds the digest
+loss to the typed bound. Check [the order of challenges](K30ChangeVisible.lean),
+[the oracle simulation](K30ChangeSubmittedTransfer.lean) and
+[the receipt](K30ChangeSubmittedRecovery.lean) for the original submission.
+[The parser test](../scripts/change_wire.lean) replays the registered fixture
+and rejects changes to framing, counters and evidence.
+
 [Registration](K30ChangeLive.lean) supplies two checked circuits for four
 roles. [Selection](K30ChangeSelection.lean) chooses local extractors in
 reverse order. [Delivery](K30ChangeDelivery.lean) checks all twelve recovered

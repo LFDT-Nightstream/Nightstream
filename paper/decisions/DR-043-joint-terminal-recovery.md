@@ -479,3 +479,71 @@ without certifying per-operation costs or a concrete work factor.
 Moving from that model to fixed hashes and a fixed key requires a separate
 instantiation argument. The proof contains no new tag, matrix certificate
 or earlier witness.
+
+## Three registered change spends
+
+[DR-039](DR-039-starstream-change.md) fixes three transactions and four
+roles. Each role has three invocations. The ledger sees their public
+boundaries and one kind 15 proof. The first three roles share a WASM
+circuit. The fourth checks interleaving. The
+[registration](../../formal/akita296/K30ChangeLive.lean) checks both
+circuit certificates. The module and layout digests, program mapping and
+transaction list come from the registration. The ledger must also establish
+authorization and unspentness.
+
+### Reading one proof
+
+[Parsing](../../formal/akita296/K30ChangeSerializedInput.lean) checks the
+evidence, reads the key and the kind 15 proof, and decodes the W29 opening.
+It retains the original submission. The
+[challenge addresses](../../formal/akita296/K30ChangeSubmittedPages.lean)
+use indices 0 through 734. The first 165 belong to the joint prefix.
+Each address records the messages visible so far. This includes the work
+and response nonces. The final response is still hidden at index 734.
+Causality means that agreement on replies before an index forces agreement
+on the address at that index.
+
+The prover supplies two 32-byte tags. The T tag is visible starting at
+641 and the E tag starting at 734. The challenge addresses hide the last
+T stripe and E entry. [The verifier](../../formal/akita296/K30ChangeSubmittedChecks.lean)
+checks the opening and both tags. It reconstructs the omitted inputs using
+the final challenge and the bounded response, with the supplied matrices
+for T. The two inputs occupy distinct domains of the digest oracle.
+[The independent statement and checks](../../formal/tests/Compression/ChangeBytes.lean)
+pin the tag thresholds, nonce fields and both preimages. They check
+that all 735 answers refer to those same addresses.
+
+### Recovering the transactions
+
+A producer may ask 2²⁰ challenge queries and 2²⁰ digest queries, in any
+order. Verification adds at most 735 challenges and two digests.
+[Simulation](../../formal/akita296/K30ChangeSubmittedTransfer.lean)
+runs both parts within the typed budget of 2²¹ challenge requests.
+The [mass identity](../../formal/akita296/K30ChangeSubmittedMass.lean)
+charges accepted trials with a digest collision or a premature guess at
+most 2⁻²⁰⁰. On all other accepted trials the simulated experiment preserves
+the distribution of the observed submission and replies.
+
+[The typed reduction](../../formal/akita296/K30ChangeBound.lean) uses
+the W29 Akita opening to start the four walks. Each walk has two
+predecessors. A local program sees the randomness for the selected seed.
+It has no access to the private retry tables. The
+[local knowledge assumption](../../formal/akita296/K30ChangeGame.lean)
+applies to a single reached fold, including its fixed recursive challenge.
+It supplies neither earlier histories nor a bound on the entire walk.
+The same plan serves all filters on the original accepted result.
+[Successful recovery](../../formal/akita296/K30ChangeSubmittedRecovery.lean)
+makes exactly eight calls and gives a checked receipt for all twelve
+invocations. A failed walk can stop earlier.
+
+Under the [stated assumptions](../../TRUST.md#three-registered-change-spends),
+[`change_bytes_ten`](../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean)
+bounds joint failure by 2⁻²⁰⁰ + 657/2²⁰ < 2⁻¹⁰. The
+[W29 resource theorem](../../formal/akita296/K30ChangeResources.lean)
+bounds expected prover runs and oracle slots, with at most 2⁶⁴ retries
+per checkpoint. A sparse table can store the queried prefixes and digest
+inputs and replay the producer with the same tape. The remaining checks
+traverse the submitted frames, registered rows, matrix entries and public
+openings. This requires efficient sampling, field arithmetic and local
+programs. The bounds do not imply practical extraction time or a security
+guarantee for the native hash functions.

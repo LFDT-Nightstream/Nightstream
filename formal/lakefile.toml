@@ -1055,6 +1055,7 @@ roots = [
   "W22VisibleCuts",
   "W22VisibleFields",
   "W22Visible",
+  "W22VisibleLog",
   "W22NativeMoves",
   "W22NativeMovesFits",
   "W22NativeMovesCount",

@@ -850,6 +850,8 @@ roots = [
   "K30ChangeOpeningFront",
   "K30ChangeOpeningTail",
   "K30ChangeOpeningDecode",
+  "K30ChangeOpeningMessage",
+  "K30ChangeOpeningPage",
   "K30JointEndToEnd",
   "K30JointGames",
   "K30JointHash",

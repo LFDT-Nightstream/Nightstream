@@ -872,6 +872,7 @@ roots = [
   "K30ChangeSubmittedPages",
   "K30ChangeSubmittedChecks",
   "K30ChangeSubmittedTransfer",
+  "K30ChangeSubmittedTrial",
   "K30ChangeOpeningTerminal",
   "K30ChangeOpeningRange",
   "K30ChangeOpeningRecovered",

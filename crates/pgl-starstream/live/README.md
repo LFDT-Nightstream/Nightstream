@@ -191,6 +191,57 @@ assert capture['runs'][-1]['root'] == capture['commitment']
 PY
 ```
 
+### Reproduce the public create rows
+
+Use the same patched Starstream checkout and a clean Nightstream tree.
+Apply this temporary patch by itself. It exports the local circuit from
+`JointBlock::new` before lane assembly and replays the same optimized
+`Plan::constrain` on logical variables with no output gates. It checks the
+column substitution against all four native matrices, including empty
+forms and cancellations. The verifier checks the ordered coroutine IDs,
+key digests and endpoints. Use the files only after the test and manifest
+comparison both pass. These are public coefficients and column indices.
+No assignment values are exported.
+
+```sh
+(
+  set -eu
+  live=crates/pgl-starstream/live
+  patch="$live/capture-rows.patch"
+  git apply "$patch"
+  trap 'git apply -R "$patch"' EXIT
+  export PGL_LIVE_FPRIME="$PWD/vectors/lane_package" PGL_LIVE_WASM_PROFILE=automatic
+  export PGL_TEST_TRANSACTION="$PWD/vectors/starstream/create.bin"
+  PGL_PIN_CAPTURE=$(mktemp -d)
+  export PGL_PIN_CAPTURE
+  (cd ../Starstream && cargo test --locked --release -p starstream-ledger \
+    --features pgl-proving --test proving live_create::verify_exported_joint_create \
+    -- --exact --ignored --nocapture)
+  python3 -B "$live/row_manifest.py" "$PGL_PIN_CAPTURE" > "$PGL_PIN_CAPTURE/rows.json"
+  cmp "$PGL_PIN_CAPTURE/rows.json" "$live/rows.json"
+  echo "$PGL_PIN_CAPTURE"
+)
+```
+
+The coordinator and UTXO use `wasm`. The third run uses `interleaving`.
+Each `.native.bin` and `.app.bin` contains only the unpadded rows. Read
+four forms per row in A, B, C, S order for `A·B + S^7 = C`. Each form
+begins with a little-endian u32 count followed by that many pairs of
+little-endian u32 column and u64 canonical nonzero coefficient, in
+strictly increasing column order. Column zero always denotes one.
+The last row ends at EOF. The native phase cursors in `rows.json` are
+zero-based. Each gives the next row and next free column before the
+phase. The last four rows define the reserved outputs in columns 5–8.
+
+Logical column `i + 1` denotes `AppView.env i` in
+[PortApp.lean](../../../formal/ProtogaLattice/Implementation/Nebula/Circuit/PortApp.lean).
+Input state, output state and optimized auxiliaries precede the slots.
+Each slot reserves `slot_words` columns. Only the first `public_words`
+may occur. They encode pad (one minus native active), store, RAM,
+address, read and write. The logical stride includes two source
+timestamp widths. The native stride uses two local stamp widths.
+For interleaving these strides differ.
+
 ## Earlier adapters
 
 The following results predate joint application and memory folding. Their

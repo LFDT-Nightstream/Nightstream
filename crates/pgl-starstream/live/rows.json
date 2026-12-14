@@ -1,0 +1,179 @@
+{
+  "format": "A B C S, each u32 count then count * (u32 column, u64 coefficient), little endian",
+  "cursor": [
+    "phase",
+    "next_row",
+    "next_column"
+  ],
+  "keys": [
+    "wasm",
+    "wasm",
+    "interleaving"
+  ],
+  "start_sha256": "6bf45ba31645f3e4415f76816e219baf28718c47b48a314fdb850fb01b2a89aa",
+  "create_sha256": "6d3c0d82d65ec9df4a76238be9c3d2fe3849ead5f27a0cb43fe6b41297de1cc9",
+  "sha256": {
+    "wasm.app.bin": "bada1cf297462f93954cf35299b389f846a65df5875820c725e8beda2ecb21bd",
+    "wasm.native.bin": "b62335964603316835dc6a00b01ee9b07d92b9a89a3765d4235078788795c50e",
+    "interleaving.app.bin": "051c2cb1cc00ea373a2449a083b42b09970b44834a09332acbd409f710d4d682",
+    "interleaving.native.bin": "a1601351a8abde20a454dccc09ab4cee257f33cb786be37d37b8f5cd49101741"
+  },
+  "wasm": {
+    "app": {
+      "aux": 675353,
+      "columns": 840280,
+      "public_words": 79,
+      "rows": 881344,
+      "slot_words": 101,
+      "slots": 1632,
+      "width": 47
+    },
+    "native": [
+      [
+        "initial_ram",
+        0,
+        897345
+      ],
+      [
+        "initial_hash",
+        4096,
+        897345
+      ],
+      [
+        "initial_check",
+        6496,
+        899745
+      ],
+      [
+        "operations",
+        6500,
+        899745
+      ],
+      [
+        "final_ram",
+        182755,
+        901376
+      ],
+      [
+        "final_stamps",
+        186851,
+        901376
+      ],
+      [
+        "routing_sources",
+        188259,
+        901376
+      ],
+      [
+        "routing_gates",
+        194115,
+        907232
+      ],
+      [
+        "routing_targets",
+        246750,
+        912410
+      ],
+      [
+        "application",
+        248510,
+        912410
+      ],
+      [
+        "final_hash",
+        1129854,
+        912410
+      ],
+      [
+        "outputs",
+        1132254,
+        914810
+      ],
+      [
+        "end",
+        1132258,
+        914810
+      ]
+    ],
+    "native_slot_words": 101
+  },
+  "interleaving": {
+    "app": {
+      "aux": 67491,
+      "columns": 121620,
+      "public_words": 79,
+      "rows": 81824,
+      "slot_words": 109,
+      "slots": 496,
+      "width": 32
+    },
+    "native": [
+      [
+        "initial_ram",
+        0,
+        468733
+      ],
+      [
+        "initial_hash",
+        131072,
+        468733
+      ],
+      [
+        "initial_check",
+        182822,
+        520483
+      ],
+      [
+        "operations",
+        182826,
+        520483
+      ],
+      [
+        "final_ram",
+        234409,
+        520978
+      ],
+      [
+        "final_stamps",
+        365481,
+        520978
+      ],
+      [
+        "routing_sources",
+        402345,
+        520978
+      ],
+      [
+        "routing_gates",
+        407193,
+        525826
+      ],
+      [
+        "routing_targets",
+        468578,
+        533162
+      ],
+      [
+        "application",
+        473170,
+        533162
+      ],
+      [
+        "final_hash",
+        554994,
+        533162
+      ],
+      [
+        "outputs",
+        606744,
+        584912
+      ],
+      [
+        "end",
+        606748,
+        584912
+      ]
+    ],
+    "native_slot_words": 97
+  }
+}

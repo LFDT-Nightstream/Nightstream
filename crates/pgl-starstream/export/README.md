@@ -15,9 +15,9 @@ every segment of every run and `<dir>/tx<k>/transaction.json` for each transacti
 F1, F2 and F3): the ledger test `tx0` the create and `tx1` the spend, the patch's
 `counter_loop_transaction_prove_and_verify` its one transaction, whose runs are of three, three
 and two segments, and the patch's `micro_transaction_prove_and_verify`,
-`medium_transaction_prove_and_verify` and `large_transaction_prove_and_verify` theirs. The
-converter reads a segment's directory as the hook writes it, so "Reproduce" copies each
-transaction's directory to the name the tests read. The measurements in `crates/DESIGN.md` read
+`medium_transaction_prove_and_verify` and `large_transaction_prove_and_verify` theirs.
+`Run::read` reads a run's directories as the hook writes them, as one run, so "Reproduce" copies
+each transaction's directory to the name the tests read. The measurements in `crates/DESIGN.md` read
 H7a's packaged export, whose files over 1 MB are `xz`-compressed, which the converter reads too.
 The packaging is not in this repository. The measurements' runs are the create
 transaction's three, `wasm1_coord1_small` (`Coord(1)`), `wasm3_utxo0_small` (`Utxo(0)`) and

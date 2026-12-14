@@ -60,10 +60,11 @@ These parts are out of scope:
 
 - `crates/pgl-testvec` and `crates/pgl-conformance`, which only tests use (`publish = false`).
 - `crates/pgl-starstream`, DR-030's converter of Starstream's segments (units H7b1 and H7b2). It
-  joins a segment's rows to Lean's memory block (`JoinedBlock::new`, Lean's `joinCells`) and attaches
-  the joined block with `LaneAssembly::new` on its spans, which `V1LaneMemoryJoined` covers. No
-  theorem states that its rewritten rows mean SuperNeo's (`crates/DESIGN.md`), and the joined
-  Small block is at `ℓz = 22`, where `F'` alone is the package widened (`v1LaneAlone_eq_padCols`).
+  joins a segment's rows to Lean's whole-run step block (`JoinedBlock::new`, Lean's
+  `RunBlock.joinCells`) and attaches the joined block with `LaneAssembly::new` on its spans, which
+  `V1LaneRunMemoryJoined` covers. No theorem states that its rewritten rows mean SuperNeo's
+  (`crates/DESIGN.md`), and the joined Small block is at `ℓz = 22`, where `F'` alone is the package
+  widened (`v1LaneAlone_eq_padCols`).
 - The paper's protocol as printed. v1 differs from it in the places that `SPEC.md` section 7
   lists, and `paper/errata.md` records 18 errata.
 - The paper's boot and DR-004's repair of it, which DR-020's refresh superseded. Their Lean
@@ -241,10 +242,15 @@ builds a key has to stay inside the rest of the envelope.
 
 Every target depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. Eight
 targets take DR-018's Assumption 1 (`Assumption1`), `IVCLemma17`, `V1LaneKnowledge`,
-`V1LaneMemory`, `V1LaneMemoryBlock`, `V1LaneMemoryJoined`, `LaneFinalKnowledge`, `LaneFinalRealKnowledge` and
-`V1LaneFinalKnowledge`. Three take Akita's knowledge soundness (`AkitaKnowledge`),
-`LaneFinalRealSound`, `LaneFinalRealKnowledge` and `V1LaneFinalKnowledge`. No target takes
-another (`formal/STATUS.md`, Summary). Fifteen of the twenty-nine decision records state that
+`V1LaneRunMemory`, `V1LaneRunMemoryBlock`, `V1LaneRunMemoryJoined`, `LaneFinalKnowledge`,
+`LaneFinalRealKnowledge` and `V1LaneFinalKnowledge`. Three take Akita's knowledge soundness
+(`AkitaKnowledge`), `LaneFinalRealSound`, `LaneFinalRealKnowledge` and `V1LaneFinalKnowledge`.
+Three take Akita's opening knowledge for DR-037's create (`OpeningKnowledge`),
+`WholeRunCreateRealSound`, `LinkedRunCreateRealSound` and `LinkedRunCreateWireSound`, and four
+take its checkpoint coupling (`CheckpointOpening`), `CompactRegisteredSmallCreateSound`,
+`CompactRegisteredWholeRunSound`, `RegisteredWholeRunSound` and `WholeRunCheckpointSound`. No
+target takes another
+(`formal/STATUS.md`, Summary). Fifteen of the twenty-nine decision records state that
 their choices were not confirmed with the paper's authors, and none states that they were.
 
 v1 targets 120 bits (DR-012, "Security target"). The owner counts the interactive step's 120 bits

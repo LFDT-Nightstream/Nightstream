@@ -1,7 +1,7 @@
 //! # Test vectors as raw values, with provenance
 //!
 //! Reads `vectors/<family>/<file>.json` (schemas: `vectors/README.md`), and the step circuit's
-//! and the memory block's packages (`vectors/lane_package/`, `vectors/memory_package/`) as their
+//! and the whole-run memory blocks (`vectors/lane_package/`, `vectors/memory_run/`) as their
 //! metadata and their decompressed files. It hands back
 //! decimal strings as `u64` words, ring elements as `[u64; 64]`, E elements as `[u64; 2]`, C
 //! challenges and centred values as `[i64; 64]`, a layout's lanes as `(k, t)`, and hex as bytes. It checks nothing about canonicity:
@@ -145,10 +145,10 @@ pub fn lane_package_meta() -> Value {
     serde_json::from_slice(&read_pinned("lane_package/fprime_v1.json")).expect("lane_package/fprime_v1.json is JSON")
 }
 
-/// DR-029's memory block of the first test plan and its golden segment, `memory_package/memory_v1.json`.
-/// Its files are read with [`package_file`].
-pub fn memory_package_meta() -> Value {
-    serde_json::from_slice(&read_pinned("memory_package/memory_v1.json")).expect("memory_package/memory_v1.json is JSON")
+/// DR-037's whole-run step and close blocks of the first test plan and its honest run,
+/// `memory_run/memory_run_v1.json`. Its files are read with [`package_file`].
+pub fn memory_run_meta() -> Value {
+    serde_json::from_slice(&read_pinned("memory_run/memory_run_v1.json")).expect("memory_run/memory_run_v1.json is JSON")
 }
 
 /// A list of decimal words in the metadata's golden assembly (`z0`, `z1`, `h_in`, `x`, `key`).
@@ -156,10 +156,8 @@ pub fn golden_words(meta: &Value, key: &str) -> Vec<u64> {
     meta["golden"][key].as_array().unwrap_or_else(|| panic!("the golden assembly has no `{key}` list")).iter().map(word).collect()
 }
 
-/// The package file the metadata names `name` (`"ccs"`, `"witness"`, `"reference"` or
-/// `"assignment"`), decompressed: 8-byte little-endian words. It is in the directory the
-/// metadata's schema names, `pgl-vectors/<dir>/…`: `lane_package` or
-/// `memory_package`.
+/// The package file the metadata names `name`, decompressed: 8-byte little-endian words. It is in
+/// the directory the metadata's schema names, `pgl-vectors/<dir>/…`.
 pub fn package_file(meta: &Value, name: &str) -> Vec<u8> {
     let file = meta["files"][name].as_str().unwrap_or_else(|| panic!("the metadata names no `{name}` file"));
     let dir = meta["schema"].as_str().and_then(|s| s.split('/').nth(1)).expect("the metadata's schema names its directory");

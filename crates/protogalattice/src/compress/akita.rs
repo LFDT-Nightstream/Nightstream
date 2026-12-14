@@ -23,8 +23,10 @@
 //! | 5 to 7 | 10 to 14 | 29 | 28 | 30 | `(29, 30)` |
 //! | 8 | 16 | 30 | 28 | 30 | `(30, 30)` |
 //!
-//! **The capacity.** If all runs have one step, the rows hold up to 32 runs. If any run has two
-//! or more steps, the rows hold up to 31 claims in total, with at most 8 such runs. For example,
+//! **The capacity.** A direct one-step batch packs the assignment columns into a single
+//! witness and can fit up to 64 runs, subject to the packed width (`Layout::new_direct_fresh`).
+//! The general rows above hold up to 32 fresh claims alone, or 31 claims including
+//! at most eight running claims. For example,
 //! 8 two-step runs and 15 one-step runs use all 31 claims (computed). A ninth run of two steps
 //! or more needs `V = 31`, and 32 claims with a table among them `W = 31`. Lean's
 //! `V1LaneFinalKnowledge` covers up to 64 runs and 128 claims, so the rows, not the proof, are the

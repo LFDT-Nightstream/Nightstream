@@ -496,10 +496,13 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.IVC.split_knowledge_sound
 #audit_axioms ProtogaLattice.Claims.IVC.v1_knowledge_sound
 #audit_axioms ProtogaLattice.Claims.IVC.v1_lane_complete
-#audit_axioms ProtogaLattice.Claims.Nebula.bad_slot_frequency
-#audit_axioms ProtogaLattice.Claims.Nebula.complete
 #audit_axioms ProtogaLattice.Claims.Nebula.event_binding
-#audit_axioms ProtogaLattice.Claims.Nebula.sound
+#audit_axioms ProtogaLattice.Claims.Nebula.wholeRun_bad_frequency
+#audit_axioms ProtogaLattice.Claims.Nebula.wholeRun_bad_frequency_v1
+#audit_axioms ProtogaLattice.Claims.Nebula.wholeRun_complete
+#audit_axioms ProtogaLattice.Claims.Nebula.wholeRun_poseidon2_sound
+#audit_axioms ProtogaLattice.Claims.Nebula.wholeRun_round
+#audit_axioms ProtogaLattice.Claims.Nebula.wholeRun_sound
 #audit_axioms ProtogaLattice.Claims.PrimitiveSecurity.framed_msis
 #audit_axioms ProtogaLattice.Claims.PrimitiveSecurity.framed_state_hash_seed
 #audit_axioms ProtogaLattice.Claims.PrimitiveSecurity.history_reporter_msis_limit

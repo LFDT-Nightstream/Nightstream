@@ -1,6 +1,6 @@
 [package]
 name = "pgl-starstream"
-description = "Prove and verify Starstream transactions from live or exported segments with ProtogaLattice"
+description = "Prove and verify Starstream transactions from live or exported runs with ProtogaLattice"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -86,11 +86,10 @@ pub(crate) enum Reason {
     /// `execute`: the run's public state, which `F'`'s input slot holds, the state
     /// hash absorbs, and the IVC verifier is given as `zn` after the last step (DR-018).
     NextState,
-    /// A memory run's carry after its last segment, the 51 final words of its claim
-    /// (`HonestRun::final_words`, Lean `MemoryClaim`): the verifier checks `z_n` against their
-    /// digest with the final state, and the segments, the final timestamp and the memory root
-    /// against the claim's (`claim_checks`, `ClaimChecks`).
-    FinalCarry,
+    /// A whole memory run's claim, its final timestamp's word and its final memory root
+    /// (`RunWitness::public`, Lean `WholeRun.Statement`): the verifier hashes them with the final
+    /// state and `D_init` into the close's output (`whole_run_checks`, `claimWords`).
+    RunClaim,
 }
 
 impl<T> Secret<T> {

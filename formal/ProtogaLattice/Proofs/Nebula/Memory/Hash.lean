@@ -179,6 +179,13 @@ def HashInput.Canonical {Digest : Type} (laneLength : Lane → ℕ) (indexBound 
   | .chain lane index _ packed =>
     index < indexBound ∧ packed.length = laneLength lane ∧ ∀ x ∈ packed, x < 2 ^ 63
 
+/-- An input that is canonical below an index bound is canonical below every larger one. -/
+theorem HashInput.Canonical.mono {Digest : Type} {laneLength : Lane → ℕ} {small large : ℕ}
+    (le : small ≤ large) :
+    ∀ {x : HashInput Digest}, x.Canonical laneLength small → x.Canonical laneLength large
+  | .header _ _, _ => trivial
+  | .chain _ _ _ _, ⟨index, rest⟩ => ⟨Nat.lt_of_lt_of_le index le, rest⟩
+
 /-- Every input of a chain over at most `indexBound` lanes of canonical shape
 is canonical. -/
 theorem chainInputs_canonical {Digest : Type} (H : HashInput Digest → Digest) (lane : Lane)

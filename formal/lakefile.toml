@@ -93,19 +93,28 @@ roots = [
   "tests.Exec.ExecGolden",
   "tests.Exec.ExecCircuit",
   "tests.Exec.ExecGadgets",
+  "tests.Exec.ExecJointBlock",
+  "tests.Exec.ExecJointDirect",
+  "tests.Exec.ExecJointLive",
+  "tests.Exec.ExecJointMemory",
+  "tests.Exec.ExecJointRegistration",
+  "tests.Exec.ExecJointSecurity",
   "tests.Exec.ExecMemory",
   "tests.Exec.ExecMemoryModel",
+  "tests.Exec.ExecMemoryRunComplete",
+  "tests.Exec.ExecMemoryClose",
+  "tests.Exec.ExecMemoryRun",
+  "tests.Exec.ExecMemorySpans",
   "tests.Exec.ExecBlockHistory",
   "tests.Exec.ExecLane",
   "tests.Exec.ExecLaneCircuit",
   "tests.Exec.ExecLaneFPrime",
   "tests.Exec.ExecLaneFinal",
-  "tests.Exec.ExecFiveFresh",
   "tests.Exec.ExecPieceWire",
   "tests.Exec.ExecHeterogeneousFresh",
-  "tests.Exec.ExecHeterogeneousCreate",
-  "tests.Exec.ExecHeterogeneousCreateReal",
+  "tests.Exec.ExecDirectFile",
   "tests.Exec.ExecDirectFresh",
+  "tests.Exec.ExecRunCreate",
   "tests.Exec.ExecPieceInner",
   "tests.Exec.ExecPieceMetadata",
   "tests.Exec.ExecLaneKernels",
@@ -137,8 +146,8 @@ name = "pgl-lane-package"
 root = "ProtogaLattice.Implementation.Export.Circuits.LanePackageVectorsMain"
 
 [[lean_exe]]
-name = "pgl-memory-package"
-root = "ProtogaLattice.Implementation.Export.Circuits.MemoryPackageVectorsMain"
+name = "pgl-memory-run"
+root = "ProtogaLattice.Implementation.Export.Circuits.MemoryRunVectorsMain"
 
 [[lean_exe]]
 name = "pgl-piece-check"

@@ -23,7 +23,7 @@ variable {B : Type} {R : B → Type} {Stmt Brk Wit Weak W Result Source : Type}
   (T : Tier B R Stmt Brk Wit Weak W Coord (Replay.CodeSlot E) Result Source)
   [∀ b, Zero (R b)]
 
-def checkLevel (x : Front × Tail) (answers : Replies) (w : W) (source : Source) (result : Result) :
+def checkLevel (x : ℕ → Page) (answers : Replies) (w : W) (source : Source) (result : Result) :
     Prop :=
   let reply := answers T.start
   reply none ∈ workZeros (Replay.CodeSlot E) T.foldBits ∧
@@ -35,7 +35,7 @@ def checkLevel (x : Front × Tail) (answers : Replies) (w : W) (source : Source)
       (T.start+1) 0 = some result
 
 theorem checkLevel_sound {p : Path E W maxStages} {data : W → Msg}
-    {x : Front × Tail} {m : Msg} {answers : Replies} {source : Source} {result : Result}
+    {x : ℕ → Page} {m : Msg} {answers : Replies} {source : Source} {result : Result}
     (a : PresentedAt T.read data p x m answers) (lo : 166 ≤ T.start) (hi : T.finish ≤ 734)
     (ok : checkLevel T x answers (p.wire T.start) source result) :
     T.finish ≤ p.rest.length ∧ T.Decodes p ∧ T.game source p = .pure result := by

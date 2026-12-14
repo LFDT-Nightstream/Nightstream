@@ -877,6 +877,7 @@ roots = [
   "K30ChangeOpeningLevel",
   "K30ChangeOpeningTiers",
   "K30ChangeOpeningReplay",
+  "K30ChangeOpeningReplays",
   "K30ChangeVisible",
   "K30JointEndToEnd",
   "K30JointGames",

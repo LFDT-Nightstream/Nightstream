@@ -23,25 +23,25 @@ abbrev Replies := ℕ → Packet.Word E
 
 variable {α W : Type}
 
-def run (x : Front × Tail) (answers : Replies) (stop : ℕ) : Game α → ℕ → ℕ → Option α
+def run (x : ℕ → Page) (answers : Replies) (stop : ℕ) : Game α → ℕ → ℕ → Option α
   | .pure a, k, _ => if k = stop then some a else none
   | @Game.recv _ M _ next, k, j =>
-    run x answers stop (next (reader.message M (page x k) j)) k (j+1)
+    run x answers stop (next (reader.message M (x k) j)) k (j+1)
   | @Game.draw _ C _ _ _ next, k, _ =>
     if k < stop then
       run x answers stop (next (sample (Coord → Replay.CodeSlot E) C (Extract.view (answers k)))) (k+1) 0
     else none
 
 structure PresentedAt (read : Reader W) (data : W → Msg) (p : Path E W maxStages)
-    (x : Front × Tail) (m : Msg) (answers : Replies) : Prop where
+    (x : ℕ → Page) (m : Msg) (answers : Replies) : Prop where
   recorded : ∀ k, k < 735 → p.reply k = some (answers k)
   released : ∀ k, k ≤ 735 → data (p.wire k) = visible m k
-  counts : ∀ k, 166 ≤ k → k ≤ 734 → read.nonce (p.wire k) = reader.nonce (page x k)
+  counts : ∀ k, 166 ≤ k → k ≤ 734 → read.nonce (p.wire k) = reader.nonce (x k)
   messages : ∀ k, 167 ≤ k → k ≤ 734 → ∀ (M : Type) [Nonempty M] (j : ℕ),
-    read.message M (p.wire k) j = reader.message M (page x k) j
+    read.message M (p.wire k) j = reader.message M (x k) j
 
 variable {read : Reader W} {data : W → Msg} {p : Path E W maxStages}
-  {x : Front × Tail} {m : Msg} {answers : Replies}
+  {x : ℕ → Page} {m : Msg} {answers : Replies}
 
 theorem PresentedAt.length (a : PresentedAt read data p x m answers) : 735 ≤ p.rest.length := by
   have h := a.recorded 734 (by decide)

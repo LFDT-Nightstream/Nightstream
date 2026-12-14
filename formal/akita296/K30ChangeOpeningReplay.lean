@@ -27,7 +27,7 @@ def weights (answers : Replies) (k n : ℕ) (w : Fin n → E) : Prop :=
   answers k none ∈ workZeros (Replay.CodeSlot E) (Root.rootBits n) ∧
     w = sample (Coord → Replay.CodeSlot E) (Fin n → E) (Extract.view (answers k))
 
-structure Controlled (s : Supply) (x : Front × Tail) (m : Msg) (answers : Replies) : Prop where
+structure Controlled (s : Supply) (x : ℕ → Page) (m : Msg) (answers : Replies) : Prop where
   root : weights answers 165 3 m.weight
   offload : weights answers 251 2 m.weight₁
   level₀ : checkLevel (tier₀ s claims id) x answers (visible m 166) (fun _ => 0)
@@ -46,7 +46,7 @@ structure Controlled (s : Supply) (x : Front × Tail) (m : Msg) (answers : Repli
     (some (m.last.tensor m.scale))
 
 variable {W : Type} (s : Supply) (read : Reader W) (data : W → Msg)
-    {x : Front × Tail} {m : Msg} {answers : Replies} {p : Path E W maxStages}
+    {x : ℕ → Page} {m : Msg} {answers : Replies} {p : Path E W maxStages}
 
 theorem replay₀ (a : PresentedAt read data p x m answers) (ok : Controlled s x m answers) :
     251 ≤ p.rest.length ∧ (tier₀ s read data).Decodes p ∧

@@ -978,6 +978,7 @@ roots = [
   "W22Bound",
   "W22Checkpoint",
   "W22Checks",
+  "W22DriveStatements",
   "W22Compiled",
   "W22CompiledColumns",
   "W22CompiledExtent",

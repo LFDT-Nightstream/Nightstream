@@ -1,3 +1,4 @@
+import K30ChangeReadLayout
 import K30ChangePrefixRaw
 import Lean.Data.Json
 
@@ -31,4 +32,12 @@ def main : IO Unit := do
   for wrong in [bs.set 3 17, bs ++ [0], bs.dropLast] do
     unless (parse wrong).isNone && (parseRaw key wrong).isNone do
       throw (IO.userError "accepted wrong kind, trailing byte or truncated change proof")
+  let opening := ByteArray.mk file.arg.opening.2.val.toArray
+  let some written := Opening.readOpening opening | throw (IO.userError "invalid W29 opening frames")
+  unless written.frames.size == 571 && (written.atStage 641).fields.size == 2048 &&
+      (written.atStage 734).fields.size == 256 && (written.atStage 735).payload.size > 0 do
+    throw (IO.userError "inconsistent opening or terminal dimensions")
+  unless (Opening.readOpening (opening.push 0)).isNone &&
+      (Opening.readOpening (opening.extract 0 (opening.size - 1))).isNone do
+    throw (IO.userError "accepted trailing byte or truncated opening")
   IO.println s!"Kind 15, four lanes, row {file.row}, {bs.length} bytes, {file.arg.opening.2.val.length} opening bytes"

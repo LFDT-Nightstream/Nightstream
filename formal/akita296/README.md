@@ -1,5 +1,27 @@
 # Akita opening verification
 
+## Joint terminal recovery
+
+For a three-lane create with DR-038 joint memory, start with
+[`joint_automatic_reduction` and `joint_automatic_ten`](../ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
+The terminal verifier accepts a single typed packet. The extractor
+recovers earlier transitions in private. [DR-043](../../paper/decisions/DR-043-joint-terminal-recovery.md)
+gives the experiment and call counts. Two [additional inner-fold hypotheses](../../TRUST.md#joint-terminal-recovery)
+remain unvalidated.
+
+1. Compare [Registry](W22Dispatch.lean), [the direct verifier](W22Verifier.lean)
+   and [the folded verifier](K30JointPublic.lean). The direct shape is
+   W22 with [21, 20] groups. [The folded schedule](K30JointSchedule.lean)
+   covers every other legal triple with the V29/W28 row.
+2. Read [the adaptive prover](K30Choice.lean) and [selected proof](W22Selection.lean).
+   [Receipt](W22SelectedReceipt.lean) refers to the original proof.
+   [The raw programs](W22SelectedTools.lean) see the original log.
+3. Inspect [the missed-answer loss](W22SelectedMiss.lean), [MSIS reports](W22SelectedMSIS.lean),
+   [projection schedule](W22SelectedProjection.lean) and [resource bounds](W22SelectedResources.lean).
+   [Automatic.ten](W22Automatic.lean) gives 893/2²⁰ under the stated bounds.
+4. Check [the public theorem signatures and endpoint tests](../tests/Compression/JointCreate.lean).
+   [The direct-only result](W22EndToEnd.lean) needs no inner-fold assumptions.
+
 ## Recursive Nightstream
 
 This section concerns the earlier 42-word carry registration.
@@ -39,7 +61,7 @@ lake env lean tests/Meta/PremiseCensus.lean
 
 The [three batch claims](../ProtogaLattice/Claims/Compression/Nightstream.lean)
 refer to a separate verifier.
-[DR-039](../../paper/decisions/DR-039-registered-history.md) keeps the
+[DR-044](../../paper/decisions/DR-044-registered-history.md) keeps the
 ProtogaLattice terminal check and adds ordered key30 Akita packets for
 the prior assignments. This changes the proof format. The W24 work
 below is the separate direct route.
@@ -63,7 +85,7 @@ below is the separate direct route.
    [The fixed-supply result](K30Fixed.lean) keeps the private tape random
    and charges the joint kernel report at the chosen supply.
    [Resource bounds](K30MixedResources.lean) and the
-   [efficiency argument](../../paper/decisions/DR-039-registered-history.md#basic-efficiency)
+   [efficiency argument](../../paper/decisions/DR-044-registered-history.md#basic-efficiency)
    explain which work is counted. [The tests](../tests/Compression/Nightstream.lean)
    restate the probability and work targets separately from their proofs.
 

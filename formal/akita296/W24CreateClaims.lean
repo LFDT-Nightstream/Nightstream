@@ -26,7 +26,7 @@ theorem claimsOK_iff (l : Ledger) (p : Submission) :
       PieceWire.ClaimChecks Run.wireDigest (l.start i) (p.claims i) :=
   decide_eq_true_iff
 
-variable (l : Ledger) (p : Submission) (r : Direct.Registered)
+variable (l : Ledger) (p : Submission) (r : Direct.ThreeRun.Registered)
   (starts : ∀ i, l.start i =
     { (r.claims.run i).wireStart r.claims.seed (r.claims.initial i) with key := (l.start i).key })
   (claims : p.claims = r.claims.claim)

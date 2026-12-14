@@ -507,12 +507,12 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/Compression/`
 
-* [AkitaBytes.lean](ProtogaLattice/Claims/Compression/AkitaBytes.lean): Akita Lemma 10.47 for the DR-034 and DR-038 byte verifiers
-* [AkitaCreate.lean](ProtogaLattice/Claims/Compression/AkitaCreate.lean): Akita opening recovery for Starstream create under DR-034 and DR-038
-* [AkitaHistory.lean](ProtogaLattice/Claims/Compression/AkitaHistory.lean): Akita extraction for registered DR-038 histories
+* [AkitaBytes.lean](ProtogaLattice/Claims/Compression/AkitaBytes.lean): Akita Lemma 10.47 for the DR-034 and DR-042 byte verifiers
+* [AkitaCreate.lean](ProtogaLattice/Claims/Compression/AkitaCreate.lean): Akita opening recovery for Starstream create under DR-034 and DR-042
+* [AkitaHistory.lean](ProtogaLattice/Claims/Compression/AkitaHistory.lean): Akita extraction for registered DR-042 histories
 * [AkitaSmall.lean](ProtogaLattice/Claims/Compression/AkitaSmall.lean): Akita Theorem 10.45 for the DR-034 Small Starstream verifier
 * [History.lean](ProtogaLattice/Claims/Compression/History.lean): Compressed reference-verifier histories under admitted opening transfer
-* [Nightstream.lean](ProtogaLattice/Claims/Compression/Nightstream.lean): DR-039 authenticated Nightstream histories in the classical random oracle model
+* [Nightstream.lean](ProtogaLattice/Claims/Compression/Nightstream.lean): DR-044 authenticated Nightstream histories in the classical random oracle model
 * [TerminalCubic.lean](ProtogaLattice/Claims/Compression/TerminalCubic.lean): Raw terminal cubic guarantees for the deployed kind-15 verifier
 
 `ProtogaLattice/Claims/Compression/History/`
@@ -524,6 +524,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/Compression/Nightstream/`
 
+* [JointCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean): Joint terminal recovery for registered three-lane creates
 * [RecursiveCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean): Terminal Akita and conditional recursive extraction for a fixed Nightstream fold seed
 * [SeededCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/SeededCreate.lean): Conditional Nightstream create recovery under sampled registration
 
@@ -1057,6 +1058,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Implementation/Compression/Piecewise/`
 
+* [CarryInner.lean](ProtogaLattice/Implementation/Compression/Piecewise/CarryInner.lean): Decoding inner proofs with a terminal memory carry
+* [CarryMetadata.lean](ProtogaLattice/Implementation/Compression/Piecewise/CarryMetadata.lean): Binding create metadata to the terminal carry
+* [CarryWire.lean](ProtogaLattice/Implementation/Compression/Piecewise/CarryWire.lean): Encoding the 42-word terminal memory claim
 * [Inner.lean](ProtogaLattice/Implementation/Compression/Piecewise/Inner.lean): Concrete inner fields of the experimental piecewise envelope
 * [Metadata.lean](ProtogaLattice/Implementation/Compression/Piecewise/Metadata.lean): Canonical create metadata for the piecewise envelope
 * [RunWire.lean](ProtogaLattice/Implementation/Compression/Piecewise/RunWire.lean): The whole-run claim on the wire
@@ -1597,6 +1601,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Basic.lean](ProtogaLattice/Implementation/Nebula/Circuit/Basic.lean): The memory circuit's field, sponge and constraint language
 * [BlockCells.lean](ProtogaLattice/Implementation/Nebula/Circuit/BlockCells.lean): The cells of a block
 * [BlockProgram.lean](ProtogaLattice/Implementation/Nebula/Circuit/BlockProgram.lean): The memory blocks' word expressions and their checks' lemmas
+* [Carry.lean](ProtogaLattice/Implementation/Nebula/Circuit/Carry.lean): The memory carry's 42 words and the state digest
 * [CellJoin.lean](ProtogaLattice/Implementation/Nebula/Circuit/CellJoin.lean): Cells joined to a block, and copies of an application's cells
 * [Compile.lean](ProtogaLattice/Implementation/Nebula/Circuit/Compile.lean): The memory rows on rows `a · b + s⁷ = c`
 * [FactorWords.lean](ProtogaLattice/Implementation/Nebula/Circuit/FactorWords.lean): The auxiliary words of a memory step
@@ -1606,6 +1611,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Framing.lean](ProtogaLattice/Implementation/Nebula/Circuit/Framing.lean): The memory phase's Poseidon2 framing
 * [FreeApp.lean](ProtogaLattice/Implementation/Nebula/Circuit/FreeApp.lean): The application with no rows
 * [HashChecks.lean](ProtogaLattice/Implementation/Nebula/Circuit/HashChecks.lean): The memory circuit's hash checks
+* [Joined.lean](ProtogaLattice/Implementation/Nebula/Circuit/Joined.lean): The memory block of `n` steps joined to `n` copies of an application's cells
+* [JoinedCells.lean](ProtogaLattice/Implementation/Nebula/Circuit/JoinedCells.lean): The cells Rust attaches: the memory block's and the joined block's
 * [Joint.lean](ProtogaLattice/Implementation/Nebula/Circuit/Joint.lean): Joint application and memory state digest
 * [JointBlock.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointBlock.lean): Compiled joint memory block
 * [JointBundle.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointBundle.lean): A block of joint memory equations and authenticated openings
@@ -1621,16 +1628,21 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [JointRom.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointRom.lean): Compiling a fixed ROM into the joint witness layout
 * [JointRouting.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointRouting.lean): Circuit equations for recursive Waksman routing
 * [JointSlots.lean](ProtogaLattice/Implementation/Nebula/Circuit/JointSlots.lean): Joint memory slot equations
+* [LaneBlock.lean](ProtogaLattice/Implementation/Nebula/Circuit/LaneBlock.lean): The memory block on v1's step
 * [Machine.lean](ProtogaLattice/Implementation/Nebula/Circuit/Machine.lean): A two-word machine as a memory application
 * [MachineApp.lean](ProtogaLattice/Implementation/Nebula/Circuit/MachineApp.lean): The two-word machine as a port application
+* [MemoryBlock.lean](ProtogaLattice/Implementation/Nebula/Circuit/MemoryBlock.lean): The memory step as a block of rows, for `n` chained Nebula steps
+* [MemoryRelation.lean](ProtogaLattice/Implementation/Nebula/Circuit/MemoryRelation.lean): The step relation of a memory application
 * [MemorySize.lean](ProtogaLattice/Implementation/Nebula/Circuit/MemorySize.lean): The memory block's size
 * [PaddingZero.lean](ProtogaLattice/Implementation/Nebula/Circuit/PaddingZero.lean): Row O7: the padding rows of an inactive slot
 * [PortApp.lean](ProtogaLattice/Implementation/Nebula/Circuit/PortApp.lean): A memory application's rows and what they must mean
+* [RelationSound.lean](ProtogaLattice/Implementation/Nebula/Circuit/RelationSound.lean): The memory step relation refines the model
 * [RowExprs.lean](ProtogaLattice/Implementation/Nebula/Circuit/RowExprs.lean): The symbolic step witness over the witness words
 * [RowList.lean](ProtogaLattice/Implementation/Nebula/Circuit/RowList.lean): The memory application's polynomial rows
 * [RowMeaning.lean](ProtogaLattice/Implementation/Nebula/Circuit/RowMeaning.lean): What the polynomial rows of a memory step mean
 * [SpongeCircuit.lean](ProtogaLattice/Implementation/Nebula/Circuit/SpongeCircuit.lean): The memory transcript as a formal circuit
 * [StepDecode.lean](ProtogaLattice/Implementation/Nebula/Circuit/StepDecode.lean): Decoding a step's field bits into the model's records
+* [StepInvoke.lean](ProtogaLattice/Implementation/Nebula/Circuit/StepInvoke.lean): One memory step's rows give one invocation of the model
 * [StepRefinement.lean](ProtogaLattice/Implementation/Nebula/Circuit/StepRefinement.lean): The refinement of one memory step's rows to the model
 * [StepRows.lean](ProtogaLattice/Implementation/Nebula/Circuit/StepRows.lean): One memory step's witness and the field equations its rows check
 * [WitnessEncoding.lean](ProtogaLattice/Implementation/Nebula/Circuit/WitnessEncoding.lean): The word vector of a memory step witness
@@ -2117,11 +2129,15 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompactDirect.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactDirect.lean): Direct one-step witnesses bound to the compact public state
 * [CompactLane.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactLane.lean): Recursive verification and history extraction with the compact accumulator
 * [CompactRegistered.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean): Registered whole-run direct proofs with the compact circuit
+* [CompactThreeRun.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactThreeRun.lean): Compact three-run layouts for the carry registration
 * [Composition.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Composition.lean): Joint extraction from batched direct-assignment sum-checks
 * [Joint.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Joint.lean): Joint application and memory at the direct one-step checkpoint
 * [RegisteredLanes.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredLanes.lean): Joint direct-assignment extraction for any number of registered lanes
 * [RegisteredRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredRows.lean): Direct-assignment rows for any number of registered lanes
+* [Rows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Rows.lean): Direct-assignment rows for the 512-row Small create
 * [RunFrame.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean): The registered direct assignment of DR-037's six whole-run lanes
+* [ThreeRun.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/ThreeRun.lean): Three-run direct assignments for the carry registration
+* [Wire.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Wire.lean): One-step direct headers from registered whole-run claims
 
 `ProtogaLattice/Proofs/Compression/Game/`
 
@@ -2135,6 +2151,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Compression/Heterogeneous/`
 
+* [Create.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/Create.lean): Three registered create runs with carried memory
+* [CreateReal.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/CreateReal.lean): Akita transfer for the linked create proof
 * [Frame.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/Frame.lean): A frame of any number of lane circuits and their joint one-step evidence
 * [FrameCreate.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/FrameCreate.lean): Akita transfer for a create proof on any lane frame
 * [Fresh.lean](ProtogaLattice/Proofs/Compression/Heterogeneous/Fresh.lean): Joint one-step extraction on heterogeneous lane circuits
@@ -2146,6 +2164,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [JointBinding.lean](ProtogaLattice/Proofs/Compression/History/JointBinding.lean): DR-038. Comparing certified extractions at a fixed registered lane prefix
 * [JointKnowledge.lean](ProtogaLattice/Proofs/Compression/History/JointKnowledge.lean): Joint extraction and soundness across the registered lanes
 * [JointRegistration.lean](ProtogaLattice/Proofs/Compression/History/JointRegistration.lean): Registration of the DR-038 circuit at the compressed verifier
+* [JointRun.lean](ProtogaLattice/Proofs/Compression/History/JointRun.lean): Joint application and memory traces from lane histories
 * [Loss.lean](ProtogaLattice/Proofs/Compression/History/Loss.lean): Certified evidence for a false registered history
 * [Search.lean](ProtogaLattice/Proofs/Compression/History/Search.lean): Computing the real false-history event for a registered compressed verifier
 * [Transfer.lean](ProtogaLattice/Proofs/Compression/History/Transfer.lean): Transferring multistep compressed history bounds to a reference verifier
@@ -3888,10 +3907,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Hash.lean](ProtogaLattice/Proofs/Nebula/Memory/Hash.lean): The record chains over an abstract hash and their binding
 * [JointRows.lean](ProtogaLattice/Proofs/Nebula/Memory/JointRows.lean): Decoded slot constraints for exact memory
 * [JointStatement.lean](ProtogaLattice/Proofs/Nebula/Memory/JointStatement.lean): Joint histories with bounded initial and terminal openings
+* [Link.lean](ProtogaLattice/Proofs/Nebula/Memory/Link.lean): The memory application on the IVC: its state digest and the extracted run
 * [Partial.lean](ProtogaLattice/Proofs/Nebula/Memory/Partial.lean): Replay with a partial terminal snapshot
+* [Round.lean](ProtogaLattice/Proofs/Nebula/Memory/Round.lean): The memory round with independent copies, and its 120 bits
 * [Routing.lean](ProtogaLattice/Proofs/Nebula/Memory/Routing.lean): Waksman routing for exact memory
 * [Scans.lean](ProtogaLattice/Proofs/Nebula/Memory/Scans.lean): Sequential consistency of the scans
 * [SetupCheck.lean](ProtogaLattice/Proofs/Nebula/Memory/SetupCheck.lean): The memory setup check at the 120-bit target, and the gate's bits
+* [Soundness.lean](ProtogaLattice/Proofs/Nebula/Memory/Soundness.lean): Deterministic memory soundness
 * [Trace.lean](ProtogaLattice/Proofs/Nebula/Memory/Trace.lean): The reference execution's trace
 * [Unified.lean](ProtogaLattice/Proofs/Nebula/Memory/Unified.lean): Exact memory routing in the application fold
 
@@ -4163,7 +4185,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Spec/Nebula/Memory/`
 
+* [Lifecycle.lean](ProtogaLattice/Spec/Nebula/Memory/Lifecycle.lean): The memory carry, its segments and the run's acceptance
 * [MemoryTrace.lean](ProtogaLattice/Spec/Nebula/Memory/MemoryTrace.lean): The memory-event model of the WASM relation's Rocq proof
+* [Pieces.lean](ProtogaLattice/Spec/Nebula/Memory/Pieces.lean): Memory boundaries between linked execution pieces
 * [Plan.lean](ProtogaLattice/Spec/Nebula/Memory/Plan.lean): The memory plan: its geometry, its images and their rules
 * [Records.lean](ProtogaLattice/Spec/Nebula/Memory/Records.lean): The memory records: accesses, slots, tuples and multisets
 * [Reference.lean](ProtogaLattice/Spec/Nebula/Memory/Reference.lean): The reference memory: cells, accesses, executions and snapshots
@@ -4240,9 +4264,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `tests/Compression/`
 
-* [AkitaBytes.lean](tests/Compression/AkitaBytes.lean): DR-034 and DR-038 bounds against arbitrary digest inputs
+* [AkitaBytes.lean](tests/Compression/AkitaBytes.lean): DR-034 and DR-042 bounds against arbitrary digest inputs
 * [AkitaCreate.lean](tests/Compression/AkitaCreate.lean): Starstream create at the original W24 commitment
-* [AkitaHistory.lean](tests/Compression/AkitaHistory.lean): DR-038 history bounds and proof audits
+* [AkitaHistory.lean](tests/Compression/AkitaHistory.lean): DR-042 history bounds and proof audits
 * [AkitaSmall.lean](tests/Compression/AkitaSmall.lean): Akita Theorem 10.45 and DR-034 Small proof boundaries
 * [CheckpointRegression.lean](tests/Compression/CheckpointRegression.lean): Checkpoint loss and rejection boundaries of the registered kind-15 verifier
 * [CompressionAlgebra.lean](tests/Compression/CompressionAlgebra.lean): The compression algebra: ring equations at a point, batching and the committed key
@@ -4251,7 +4275,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressionLib.lean](tests/Compression/CompressionLib.lean): The compression libraries: cubes, roots, densities, sum-check rounds and logUp
 * [CompressionVerifier.lean](tests/Compression/CompressionVerifier.lean): The compression verifier: its game and its soundness bound with ideal openings
 * [DirectRegression.lean](tests/Compression/DirectRegression.lean): Original tapes, table decoding and challenge-dependent bad sets
-* [Nightstream.lean](tests/Compression/Nightstream.lean): DR-039 joint recovery, public claims and boundary checks
+* [JointCreate.lean](tests/Compression/JointCreate.lean): DR-043 adaptive branch, statement binding and terminal proof checks
+* [Nightstream.lean](tests/Compression/Nightstream.lean): DR-044 joint recovery, public claims and boundary checks
 * [RecursiveCreate.lean](tests/Compression/RecursiveCreate.lean): Public recursive creation contracts and terminal packet boundaries
 * [RecursiveFoldTargets.lean](tests/Compression/RecursiveFoldTargets.lean): Recursive fold replies, residual projection failures and fixed-line tests
 * [SeededCreate.lean](tests/Compression/SeededCreate.lean): Sampled registration, public create recovery and primitive premises
@@ -4264,6 +4289,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecBoot.lean](tests/Exec/ExecBoot.lean): PGL-Boot and DR-004's repaired boot as an executable reference
 * [ExecCCS.lean](tests/Exec/ExecCCS.lean): A CCS over `ℤ_q` as an executable reference: satisfaction, θ, the encoding and the public state
 * [ExecChallenge.lean](tests/Exec/ExecChallenge.lean): DR-023's challenge decoder: known answers and its law
+* [ExecChange.lean](tests/Exec/ExecChange.lean): DR-039. Three Starstream spends under the v1 lane protocol
 * [ExecCircuit.lean](tests/Exec/ExecCircuit.lean): The circuit framework: rows `a · b + s⁷ = c`, the bridge to v1's CCS, and Poseidon2 re-proved in it
 * [ExecDirectFile.lean](tests/Exec/ExecDirectFile.lean): DR-038 direct file framing and replay on registered v1 one-step lanes
 * [ExecDirectFresh.lean](tests/Exec/ExecDirectFresh.lean): Direct-assignment fresh-only compression targets and axiom audit
@@ -4310,6 +4336,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
 * [CacheNonVacuity.lean](tests/Meta/CacheNonVacuity.lean): A three-element permutation with one private packet and an occupied output
+* [CarriedMemoryAxioms.lean](tests/Meta/CarriedMemoryAxioms.lean): DR-040 carried memory and segmented create proof dependencies
 * [CompressedDirectAxioms.lean](tests/Meta/CompressedDirectAxioms.lean): Axiom checks for direct table recovery and the ten-bit bound
 * [CompressedGameAxioms.lean](tests/Meta/CompressedGameAxioms.lean): Axiom checks for the honest restoration threshold
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs

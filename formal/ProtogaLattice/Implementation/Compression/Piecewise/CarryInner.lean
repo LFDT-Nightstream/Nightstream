@@ -1,6 +1,8 @@
 import ProtogaLattice.Implementation.Compression.Piecewise.CarryWire
 import ProtogaLattice.Implementation.Compression.Piecewise.Inner
 
+/-! # Decoding inner proofs with a terminal memory carry -/
+
 namespace ProtogaLattice.Exec.IVC.CarryInner
 
 open PieceWire PieceInner

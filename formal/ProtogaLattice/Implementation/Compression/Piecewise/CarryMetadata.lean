@@ -1,6 +1,8 @@
 import ProtogaLattice.Implementation.Compression.Piecewise.CarryInner
 import ProtogaLattice.Implementation.Compression.Piecewise.Metadata
 
+/-! # Binding create metadata to the terminal carry -/
+
 namespace ProtogaLattice.Exec.IVC.CarryMetadata
 
 open PieceWire CarryInner

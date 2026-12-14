@@ -142,7 +142,7 @@ attribute [local instance low] Classical.propDecidable
 variable [Fintype ι] [∀ j, Fintype (I j)] [∀ j, DecidableEq (I j)]
   [Finite Wire] [Fintype Coord] [DecidableEq Coord] [Fintype Slot] [Nonempty Slot]
 
-private theorem resample {A : ι → Type} [∀ j, Fintype (A j)] [∀ j, Nonempty (A j)]
+theorem resample {A : ι → Type} [∀ j, Fintype (A j)] [∀ j, Nonempty (A j)]
     (value : (∀ j, A j) → ℝ) :
     (𝔼 t, value t) = 𝔼 t, 𝔼 coin, value (Function.update t i coin) := by
   let swap : ((∀ j, A j) × A i) ≃ ((∀ j, A j) × A i) :=
@@ -177,7 +177,7 @@ theorem sum_le (h : p.QueryBound q)
   exact Finset.sum_le_sum fun j _ => mean_le p j h (f j) (localBound j)
 
 omit [DecidableEq ι] in
-private theorem indicator_le (bad : ι → Prop) :
+theorem indicator_le (bad : ι → Prop) :
     (if ∃ j, bad j then (1 : ℝ) else 0) ≤ ∑ j, if bad j then (1 : ℝ) else 0 := by
   split
   next yes =>
@@ -229,6 +229,8 @@ end ProtogaLattice.Akita.K30.Families
 #audit_axioms ProtogaLattice.Akita.K30.Families.run_fork
 #audit_axioms ProtogaLattice.Akita.K30.Families.bound_project
 #audit_axioms ProtogaLattice.Akita.K30.Families.fork_queries
+#audit_axioms ProtogaLattice.Akita.K30.Families.resample
+#audit_axioms ProtogaLattice.Akita.K30.Families.indicator_le
 #audit_axioms ProtogaLattice.Akita.K30.Families.marginal
 #audit_axioms ProtogaLattice.Akita.K30.Families.mean_le
 #audit_axioms ProtogaLattice.Akita.K30.Families.sum_le

@@ -1,9 +1,11 @@
+import ProtogaLattice.Proofs.Compression.History.JointRun
 import tests.Meta.CompressedDirectAxioms
 import tests.Meta.CompressedGameAxioms
 import tests.Meta.CompressedWorkAxioms
 import ProtogaLattice.Claims.Compression.AkitaCreate
 import ProtogaLattice.Claims.Compression.History
 import ProtogaLattice.Claims.Compression.Nightstream
+import ProtogaLattice.Claims.Compression.Nightstream.JointCreate
 import ProtogaLattice.Claims.Compression.Nightstream.RecursiveCreate
 import ProtogaLattice.Claims.Compression.Nightstream.SeededCreate
 import ProtogaLattice.Claims.Compression.TerminalCubic
@@ -24,6 +26,14 @@ import ProtogaLattice.Claims.Security.Reductions
 #audit_axioms ProtogaLattice.Claims.Nightstream.ivc_small_ten
 #audit_axioms ProtogaLattice.Claims.Nightstream.ivc_medium_ten
 #audit_axioms ProtogaLattice.Claims.Nightstream.seeded_ivc_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.joint_direct_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.joint_reduction
+#audit_axioms ProtogaLattice.Claims.Nightstream.joint_folded_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.joint_automatic_reduction
+#audit_axioms ProtogaLattice.Claims.Nightstream.joint_automatic_ten
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.RunSpec.scan_sound
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.RunSpec.sound
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.RunSpec.complete
 
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaBinaryWeight.Support.eval_eq
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaBinaryWeight.checked_endpoint

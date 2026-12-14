@@ -2,6 +2,8 @@ import ProtogaLattice.Proofs.History.Extraction.Adaptive.Fold.Game
 import ProtogaLattice.Proofs.Nebula.Circuit.JointLane
 import ProtogaLattice.Proofs.Nebula.Memory.JointStatement
 
+/-! # Joint application and memory traces from lane histories -/
+
 namespace ProtogaLattice.Exec.IVC.Lane.JointHistory
 
 open Circuit Protocols.IVC Protocols.Memory Memory.Joint

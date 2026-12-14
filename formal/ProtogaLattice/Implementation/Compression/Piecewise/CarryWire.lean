@@ -1,5 +1,7 @@
 import ProtogaLattice.Implementation.Compression.Piecewise.Wire
 
+/-! # Encoding the 42-word terminal memory claim -/
+
 namespace ProtogaLattice.Exec.IVC.PieceWire
 
 /-- A version 1 claim carries all 42 words used by the final state digest. -/

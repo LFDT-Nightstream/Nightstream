@@ -4,6 +4,8 @@ import ProtogaLattice.Implementation.Compression.Piecewise.CarryWire
 import ProtogaLattice.Implementation.Nebula.Circuit.JoinedCells
 import ProtogaLattice.Implementation.Nebula.Circuit.LaneBlock
 
+/-! # Three registered create runs with carried memory -/
+
 namespace ProtogaLattice.Exec.IVC.HeterogeneousCreate
 
 open ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols

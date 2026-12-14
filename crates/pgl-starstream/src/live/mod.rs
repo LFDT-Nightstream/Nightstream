@@ -1,8 +1,14 @@
-//! Prove and verify live Starstream transactions on public traces (DR-038).
-//! Each application step constrains the memory ports on the same lane. The public proof
-//! discloses the final RAM image so the verifier can reconstruct each terminal digest.
+//! Prove live Starstream transactions from public traces and verify their public boundaries.
+//! Each application step constrains the memory ports on the same lane. Create
+//! and change proofs disclose final RAM. Verifiers recompute roots from public boundaries.
 
+mod change;
 mod packages;
+
+pub use change::{
+    ChainTransaction, ChangeStatement, ChangeVerifier, change_histories, change_openings,
+    prove_change_chain,
+};
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -11,8 +17,8 @@ use std::time::{Duration, Instant};
 use protogalattice::compress::{CompressError, ProverKey, VerificationKey};
 use protogalattice::{
     AssemblyError, CompressedReject, Cpu, IvcError, JointMemoryError, JointMemoryShape,
-    LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, MemoryOperation, PackageError, RunStatement,
-    compress_lane_ivc, verify_lane_ivc_compressed,
+    JointTransition, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, MemoryOperation, PackageError,
+    RunStatement, compress_lane_ivc, verify_lane_ivc_compressed,
 };
 
 pub use protogalattice::{Fq, MemoryGeometry, MemoryPlan, OpSlot, ScanSlot};
@@ -160,6 +166,7 @@ impl<T> Circuits<T> {
         fprime_dir: &Path,
         wasm: &[&Run],
         il_template: &Run,
+        transition: JointTransition,
         finish: impl Fn(LaneAssembly, JointMemoryShape, Vec<u32>, &Run) -> T,
     ) -> Result<Self, LiveError> {
         let start = Instant::now();
@@ -180,7 +187,7 @@ impl<T> Circuits<T> {
                     "duplicate WASM program image and geometry",
                 ));
             }
-            let block = JointBlock::new(template)?;
+            let block = JointBlock::new(template, transition)?;
             apps.push((block.application, block.spans));
             data.push((block.shape, block.inputs, template));
             if index == wasm.len() {
@@ -227,6 +234,15 @@ impl CreateCircuits {
     /// Each template must include its full padded ROM from the trusted program.
     /// Supply each WASM geometry and padded ROM pair exactly once. Duplicates return an error.
     pub fn load(fprime_dir: &Path, wasm: &[&Run], il_template: &Run) -> Result<Self, LiveError> {
+        Self::load_with_transition(fprime_dir, wasm, il_template, JointTransition::Boundary)
+    }
+
+    fn load_with_transition(
+        fprime_dir: &Path,
+        wasm: &[&Run],
+        il_template: &Run,
+        transition: JointTransition,
+    ) -> Result<Self, LiveError> {
         let build = |assembly: LaneAssembly, shape, inputs, template: &Run| {
             let mut execution = assembly.clone_for_execution();
             let verifier = VerifierCircuit::new(assembly, shape, template);
@@ -242,7 +258,7 @@ impl CreateCircuits {
             };
             (verifier, prover)
         };
-        Circuits::load(fprime_dir, wasm, il_template, build).map(Self)
+        Circuits::load(fprime_dir, wasm, il_template, transition, build).map(Self)
     }
 
     pub fn into_prover(self) -> Result<CreateContext, LiveError> {
@@ -499,6 +515,29 @@ fn operation(g: MemoryGeometry, slot: &OpSlot) -> Result<MemoryOperation, LiveEr
 }
 
 impl ProverCircuit {
+    fn witness(
+        &self,
+        verifier: &VerifierCircuit,
+        ram: &[u32],
+        row: &[Fq],
+        ops: &[OpSlot],
+    ) -> Result<protogalattice::MemoryWitness, LiveError> {
+        let operations = ops
+            .iter()
+            .map(|slot| operation(verifier.geometry, slot))
+            .collect::<Result<Vec<_>, _>>()?;
+        let inputs = self
+            .inputs
+            .iter()
+            .map(|&v| row[v as usize])
+            .collect::<Vec<_>>();
+        let input = self.app_in.start as usize..self.app_in.end as usize;
+        verifier
+            .shape
+            .public_witness(ram, &row[input], &inputs, &operations)
+            .map_err(LiveError::Joint)
+    }
+
     fn prove<'a>(
         &'a self,
         verifier: &VerifierCircuit,
@@ -529,7 +568,7 @@ impl ProverCircuit {
         let output = self.app_out.start as usize..self.app_out.end as usize;
         let mut ram = run.ram.clone();
         let z0 = shape
-            .root(&ram, &run.steps[0][input.clone()])
+            .root(&ram, &run.steps[0][input])
             .map_err(LiveError::Joint)?;
         let mut phases = RunTimings {
             witness: start.elapsed(),
@@ -541,18 +580,7 @@ impl ProverCircuit {
         phases.ivc += start.elapsed();
         for (row, ops) in run.steps.iter().zip(&run.ops) {
             let start = Instant::now();
-            let operations = ops
-                .iter()
-                .map(|slot| operation(run.geometry, slot))
-                .collect::<Result<Vec<_>, _>>()?;
-            let inputs = self
-                .inputs
-                .iter()
-                .map(|&v| row[v as usize])
-                .collect::<Vec<_>>();
-            let witness = shape
-                .public_witness(&ram, &row[input.clone()], &inputs, &operations)
-                .map_err(LiveError::Joint)?;
+            let witness = self.witness(verifier, &ram, row, ops)?;
             phases.witness += start.elapsed();
             let start = Instant::now();
             ivc.step(&witness.private_inputs).map_err(LiveError::Ivc)?;
@@ -604,12 +632,8 @@ impl VerifierCircuit {
     }
 
     fn check_count(&self, steps: usize) -> Result<u32, LiveError> {
-        let limit = self
-            .geometry
-            .n
-            .saturating_mul(self.geometry.s_max)
-            .min(self.key.lane_key().shape().max_folds() as usize);
-        if !(1..=limit).contains(&steps) || !steps.is_multiple_of(self.geometry.n) {
+        check_batch_count(self.geometry, steps)?;
+        if steps > self.key.lane_key().shape().max_folds() as usize {
             return Err(LiveError::Input("invalid joint run length"));
         }
         Ok(steps as u32)
@@ -648,7 +672,17 @@ impl VerifierCircuit {
     }
 }
 
-fn check_joint_kind(mut steps: impl Iterator<Item = u32>, bytes: &[u8]) -> Result<(), LiveError> {
+fn check_batch_count(geometry: MemoryGeometry, steps: usize) -> Result<(), LiveError> {
+    if !(1..=geometry.n.saturating_mul(geometry.s_max)).contains(&steps)
+        || !steps.is_multiple_of(geometry.n)
+    {
+        return Err(LiveError::Input("invalid joint run length"));
+    }
+    Ok(())
+}
+
+/// Reject a joint proof header inconsistent with the ledger's registered step counts.
+pub fn check_joint_kind(mut steps: impl Iterator<Item = u32>, bytes: &[u8]) -> Result<(), LiveError> {
     let header = if steps.all(|n| n == 1) {
         b"PGL\x11\x01"
     } else {
@@ -709,10 +743,20 @@ impl CreateVerifier {
         wasm: &[&Run],
         il_template: &Run,
     ) -> Result<Self, LiveError> {
+        Self::load_with_transition(fprime_dir, wasm, il_template, JointTransition::Boundary)
+    }
+
+    fn load_with_transition(
+        fprime_dir: &Path,
+        wasm: &[&Run],
+        il_template: &Run,
+        transition: JointTransition,
+    ) -> Result<Self, LiveError> {
         let circuits = Circuits::load(
             fprime_dir,
             wasm,
             il_template,
+            transition,
             |assembly, shape, _, template| VerifierCircuit::new(assembly, shape, template),
         )?;
         Self::from_keys(circuits.wasm, circuits.interleaving)

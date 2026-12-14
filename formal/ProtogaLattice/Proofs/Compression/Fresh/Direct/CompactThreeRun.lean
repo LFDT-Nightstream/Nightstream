@@ -3,6 +3,8 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactDirect
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Wire
 import ProtogaLattice.Implementation.Circuits.Gadgets.CompactAssembly
 
+/-! # Compact three-run layouts for the carry registration -/
+
 namespace ProtogaLattice.Exec.IVC.CompactLane.Direct.ThreeRun
 
 open ProtogaLattice.Exec.IVC.DirectFresh ThreeRunCreate ProtogaLattice.Exec.IVC.HeterogeneousFresh

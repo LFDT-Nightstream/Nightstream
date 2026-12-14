@@ -2,7 +2,7 @@ import K30Create
 import ProtogaLattice.Claims.Compression.Nightstream
 import tests.Meta.AxiomAudit
 
-/-! # DR-039 joint recovery, public claims and boundary checks -/
+/-! # DR-044 joint recovery, public claims and boundary checks -/
 
 namespace ProtogaLattice.Tests.Nightstream
 

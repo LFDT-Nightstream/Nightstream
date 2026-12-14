@@ -46,6 +46,13 @@ theorem QueryBound.queries_length_le {p : Producer Key Reply Out} {q : ℕ}
   | done => exact Nat.zero_le _
   | query i key _ _ _ ih => exact Nat.succ_le_succ (ih (tables i key))
 
+theorem QueryBound.observed_length_le {p : Producer Key Reply Out} {q : ℕ}
+    (bounded : p.QueryBound q) (tables : Tables Key Reply) :
+    (p.observed tables).length ≤ q := by
+  induction bounded with
+  | done => exact Nat.zero_le _
+  | query i key _ _ _ ih => exact Nat.succ_le_succ (ih (tables i key))
+
 private theorem increase {K R : Type} {p : OracleComp K R B} {q : ℕ}
     (bounded : p.QueryBound q) : p.QueryBound (q + 1) := by
   induction bounded with
@@ -91,6 +98,16 @@ theorem QueryBound.project {p : Producer Key Reply Out} {q : ℕ} (bounded : p.Q
       exact increase (ih (side j key))
 
 variable (decode : Out → B) (table : Key i → Reply i)
+
+theorem project_update :
+    p.project i (Function.update side i table) decode = p.project i side decode := by
+  induction p with
+  | done => rfl
+  | query j key next ih =>
+    by_cases h : j = i
+    · subst j
+      simp [project, ih]
+    · simp [project, h, ih]
 
 theorem run_project :
     (p.project i side decode).run table = decode (p.run (Function.update side i table)) := by
@@ -140,7 +157,9 @@ end Producer
 end ProtogaLattice.Akita.Choice
 
 #audit_axioms ProtogaLattice.Akita.Choice.Producer.QueryBound.queries_length_le
+#audit_axioms ProtogaLattice.Akita.Choice.Producer.QueryBound.observed_length_le
 #audit_axioms ProtogaLattice.Akita.Choice.Producer.QueryBound.project
+#audit_axioms ProtogaLattice.Akita.Choice.Producer.project_update
 #audit_axioms ProtogaLattice.Akita.Choice.Producer.run_project
 #audit_axioms ProtogaLattice.Akita.Choice.Producer.queries_project
 #audit_axioms ProtogaLattice.Akita.Choice.Producer.observeFrom_project

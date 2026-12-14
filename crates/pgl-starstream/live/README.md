@@ -8,22 +8,25 @@ The 14 active interleaving rows fit in one 16-row batch. Automatic WASM and
 interleaving lanes admit up to 64 steps each when the circuit fits the key.
 A partial batch gets padding rows only within that batch.
 
-The adapter selects the interleaving width once. With eight multi-step WASM
+For creates the adapter selects the interleaving width once. With eight multi-step WASM
 lanes, it packs up to 64 interleaving rows into one step. Otherwise it uses
 16 rows per step. This preserves the eight running claims for the constructors
 in the eight-UTXO regression. More than 64 occupied interleaving rows in
 that case still require a ninth running claim and exceed the pinned limit.
+The verifier derives this width from the registered WASM counts. The
+DR-039 change chain keeps its registered 32-row interleaving step.
 
-The verifier checks the encoding against the submitted step counts.
+The ledger supplies one trusted `PglSchedule` for the transaction. Register
+the ordered coroutine IDs, source sizes, automatic widths and rows when
+applicable, all step counts including interleaving, and the exact sorted
+interleaving method dictionary. Select them independently of the submitted
+proof. The benchmark pins these values in `create_schedule`.
+The verifier checks them before preparing programs or keys. It also rejects
+noncanonical submitted proof encodings. Standalone diagnostics stay local.
+
 When every lane has one step, the initial accumulator is fixed and kind 17
 opens the packed assignments directly. Any additional step requires kind 15
 for the whole transaction. A format mismatch fails immediately.
-
-This adapter does not independently register a unique schedule for each
-transaction. Different counts, profiles and method dictionaries can require
-different keys for the same transaction body. A proof binds the chosen ROM.
-See [PR #8](https://github.com/LFDT-Nightstream/Nightstream/pull/8) for
-ledger-side registration before program and key preparation.
 
 The [IVC prover](../../protogalattice/src/lifecycle/run.rs) keeps the latest
 assignment fresh. A continuous three-step lane has two folds before
@@ -32,9 +35,10 @@ The cold create and two warm creates check the same [golden transaction](../../.
 independently.
 
 Use public traces and images only. The proof includes final RAM. The ledger
-rebuilds WASM programs and entry states from trusted inputs. Interleaving uses
-a strictly ordered method dictionary from the proof. If the exact dictionary
-matters, authenticate it independently. See [TRUST.md](../../../TRUST.md#joint-application-and-memory-steps-dr-038).
+rebuilds WASM programs and entry states from trusted inputs. The benchmark derives
+the interleaving dictionary from the registered contract's `create` identity
+and the ABI names `amount` and `spend`. The verifier checks every submitted
+word against the registration and builds the ROM from that registration. See [TRUST.md](../../../TRUST.md#joint-application-and-memory-steps-dr-038).
 
 The earlier 42-word carry adapter has separate
 [W24 Lean fixtures](../../../formal/scripts/W24_PROFILE.md#rebuild-both-live-create-submissions).
@@ -82,6 +86,11 @@ words. The compiled circuit must also fit the key. The `large_rom_create`
 regression proves the same 8,640-word program under Smallest, Large and
 Automatic, each with a fresh ledger verifier.
 
+The eight-UTXO regression verifies a fresh ledger proof for each of Smallest,
+Automatic, Small, Medium and Large. It registers the coordinator, eight
+three-step constructors, one interleaving step and the contract methods
+independently of the proof.
+
 To check the automatic boundary in the patched Starstream checkout, set
 `PGL_LIVE_FPRIME` as above and run the geometry tests and the 64-step ledger
 test. The ledger test compiles a program with 8,192 ROM words, proves it
@@ -117,9 +126,11 @@ including cold setup. macOS reports physical footprint and Linux reports RSS.
 The runner checks the commitment, roots, public statement, proof and transaction
 digests and writes `measurements.json`. It exports `create-transaction.cbor`
 and verifies it in a fresh ledger process. See `public-verification.log`.
-The automatic test also rejects eleven altered envelopes and the fresh process
+The automatic test also rejects thirteen altered envelopes and the fresh process
 checks three more changes to the circuit and source, including a substituted
-ROM word with a recomputed program digest.
+ROM word with a recomputed program digest. It also checks rejection at
+registration for an empty dictionary, a prepended method and a change to
+each of the 24 words in the three registered entries.
 
 ## Earlier adapters
 
@@ -174,3 +185,38 @@ At ProtogaLattice `1982a5b5`, the default 896 MiB cache and 1 MiB main sum-check
 | --- | ---: | ---: | ---: | ---: |
 | ProtogaLattice | 1.964 s | 1.883–2.186 s | 6/8 | 15.854 GiB |
 | SuperNeo | 3.672 s | 3.645–3.765 s | 0/8 | 16.534 GiB |
+
+## Prove three spends of change
+
+The [DR-039 fixture](../../../paper/decisions/DR-039-starstream-change.md)
+starts with a trusted output of 100. Each spend pays 10 and consumes the
+preceding change. The three WASM roles and interleaving each take three
+steps. The single joint proof stays outside the transaction bodies because
+Starstream hashes the proof field into each outpoint.
+
+After applying the patch and setting `PGL_LIVE_FPRIME` above, run from
+the parent of both checkouts. The separate verifier test needs only the
+trusted lane package and seven public files. It derives the initial states
+from the registered Coin program and resolved input snapshots without
+executing WASM. It rejects a modified snapshot even after the next input
+is relinked, a stale initial balance, changed output storage, altered RAM,
+a substituted transaction ID, trailing opening bytes and a kind-17 header.
+
+```sh
+export PGL_CHANGE_VECTOR="$PWD/ProtogaLattice/vectors/starstream/change"
+public=$(mktemp -d)
+cp "$PGL_CHANGE_VECTOR"/{tx0.bin,tx1.bin,tx2.bin,tx3.bin,coin.wasm,openings.cbor,joint.bin} "$public"
+cd Starstream
+PGL_CHANGE_VECTOR="$public" cargo test --locked --release -p starstream-ledger --features pgl-proving --test change_verify verify_change_golden -- --exact --ignored
+```
+
+The prover tests execute the three spends, check ledger mutations and
+regenerate the proof. Run them from Starstream. The Lean emitter generates
+`histories.json` separately as described in the [vector guide](../../../vectors/README.md#three-starstream-change-spends-dr-039).
+
+```sh
+export PGL_CHANGE_OUT="$(mktemp -d)/change"
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::spends_change -- --exact
+cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::emit_change_golden -- --exact --ignored --nocapture
+diff -r -x histories.json "$PGL_CHANGE_OUT" "$PGL_CHANGE_VECTOR"
+```

@@ -18,11 +18,12 @@ FIXTURE = ROOT / "vectors/starstream"
 RUST_TRANSCRIPT = "f7cd46f9b0d2e643e7105f92898df049480aab1f43fce6ae0f73cccb1353c689"
 
 
-def decode(data):
+def decode(data, *, arrays=None):
     """The pinned transaction uses definite CBOR arrays, strings and unsigned integers."""
     source = io.BytesIO(data)
 
-    def item():
+    def item(path=()):
+        start = source.tell()
         major, tag = divmod(source.read(1)[0], 32)
         if tag > 27:
             raise ValueError("expected definite CBOR")
@@ -32,7 +33,10 @@ def decode(data):
         if major in (2, 3):
             return source.read(size)
         if major == 4:
-            return [item() for _ in range(size)]
+            values = [item((*path, i)) for i in range(size)]
+            if arrays is not None:
+                arrays[path] = data[start:source.tell()]
+            return values
         raise ValueError(f"unexpected CBOR type {major}")
 
     result = item()
@@ -49,11 +53,13 @@ def joint_proof():
     _, _, _, proof = decode(tx)
     if (len(proof), hashlib.sha256(proof).hexdigest()) != benchmark["AUTOMATIC_PROOF"]:
         raise ValueError("submitted proof differs from the benchmark")
-    _, script, _, _, lanes = decode(proof)
-    _, _, runs, joint, _, _ = lanes
+    contract, script, _, _, lanes = decode(proof)
+    headers, methods, runs, joint, _, (widths, rows, steps) = lanes
     if script != b"create" or [run[0] for run in runs] != [1, 1, 1]:
         raise ValueError("expected three one-step create lanes")
-    return joint
+    return joint, dict(contract=contract, profiles=[[h[0], h[3]] for h in headers],
+                       methods=methods, counts=[run[0] for run in runs],
+                       widths=widths, rows=rows, steps=steps)
 
 
 def check_transcript(joint, transcript):
@@ -78,16 +84,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--emit", action="store_true", help="regenerate the transcript with Lean")
     args = parser.parse_args()
-    joint = joint_proof()
+    joint, schedule = joint_proof()
     golden = FIXTURE / "golden.json"
     if args.emit:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "joint.bin"
             path.write_bytes(joint)
+            metadata = Path(directory) / "schedule.json"
+            metadata.write_text(json.dumps(schedule))
             result = Path(directory) / "golden.json"
             subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "--run",
                             "scripts/check_direct_file.lean", "--emit", path,
-                            FIXTURE / "registration.json", result], check=True, cwd=ROOT / "formal")
+                            FIXTURE / "registration.json", metadata, result], check=True, cwd=ROOT / "formal")
             check_transcript(joint, json.loads(result.read_text()))
             golden.write_bytes(result.read_bytes())
     else:

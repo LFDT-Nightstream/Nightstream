@@ -16,7 +16,7 @@ alone remains open for recursive runs.
 
 ## Why the verifier changed
 
-[DR-039](DR-039-registered-history.md) authenticates every earlier assignment
+[DR-044](DR-044-registered-history.md) authenticates every earlier assignment
 in batches. A longer history can require more packets. That result still
 applies to its batch verifier. It cannot establish security for a verifier
 that receives only the terminal proof.

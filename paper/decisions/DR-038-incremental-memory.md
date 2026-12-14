@@ -106,11 +106,11 @@ test checks the actual circuit by proving and verifying the transaction.
 The pinned general compression rows admit at most eight running claims.
 Every lane contributes a fresh claim, and each lane with more than one
 step contributes one running claim. The prover counts WASM traces longer
-than one step. The verifier counts submitted WASM lanes with more than
-one step. Given positive widths and minimal final padding,
+than one step. The verifier counts registered WASM lanes with more than
+one step after checking the submitted schedule. Given positive widths and minimal final padding,
 `v1RunningWasmCount` proves the counts agree.
 
-When that count is eight, the interleaving step holds 64 rows. Otherwise
+For creates with eight such lanes, the interleaving step holds 64 rows. Otherwise
 it holds 16. This choice precedes key selection and compression. For
 one to 64 occupied rows and at most eight running WASM claims,
 `v1InterleavingSchedule` proves ordered placement, local memory packing
@@ -133,6 +133,11 @@ The live adapter originally padded interleaving to pairs of batches. A create
 with 14 active rows filled one 16-row batch. The second batch used a fold solely
 for padding. Its noninitial accumulator required opening the general argument
 for every lane. We removed that batch. A partial final batch still pads its rows.
+
+The ledger registers the lane order, profiles, automatic geometry when used,
+step counts and complete ordered method dictionary independently of the proof.
+The dictionary determines the interleaving ROM. Registration fixes its words
+even for methods the execution never reads.
 
 The count vector determines the encoding before verification. When every count
 is one, the running accumulator is fixed and DR-034 opens only the packed fresh

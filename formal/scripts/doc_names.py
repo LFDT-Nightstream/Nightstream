@@ -194,11 +194,9 @@ REMOVED = {
     "MemoryBlockComplete", "MemoryBlockNext", "MemoryBlockRefines", "MemoryBlockSound",
     "MemoryCarryWords", "MemoryComplete", "MemoryFirstPlan", "MemoryFraming", "MemoryGame",
     "MemoryRelationComplete", "MemoryRoundSound", "MemoryRowMeaning", "MemoryRunLink",
-    "MemorySound", "MemoryStepInvoke", "Refines", "V1MemoryRetry", "V1MemoryRound",
-    "FirstPlan.block_sized", "V1LaneMemory", "V1LaneMemoryJoined", "Claims.Nebula.sound",
-    "closeSegment", "openedCarry", "ThreeRunCreate.Frame",
-    "V1LaneMemoryBlock", "LinkedCreateRealSound", "CompactRegisteredSmall512Sound",
-    "RegisteredSmall512Sound", "Small512CheckpointSound",
+    "MemorySound", "MemoryStepInvoke", "V1MemoryRetry", "V1MemoryRound",
+    "V1LaneMemory", "V1LaneMemoryJoined", "Claims.Nebula.sound",
+    "V1LaneMemoryBlock", "LinkedCreateRealSound",
 }
 HISTORY = [*sorted((REPO / "paper" / "decisions").glob("*.md")), REPO / "paper" / "recursion-costs.md"]
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*[A-Za-z0-9_']")

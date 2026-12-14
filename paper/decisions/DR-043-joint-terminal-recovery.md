@@ -1,0 +1,209 @@
+# DR-043. One terminal proof for three joint-memory lanes
+
+**Research decision, 2026-12-14.** Keep the ProtogaLattice augmented step
+F′, Ajtai commitments and Akita compression. For a registered create, accept
+one terminal packet. Use the [joint memory relation](DR-038-incremental-memory.md)
+in the coordinator, UTXO and interleaving lanes. Each lane may run for
+1–64 steps. Only the extractor walks back through earlier steps.
+
+The [public Lean claims](../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
+give a conditional joint failure bound below 2⁻¹⁰ in the classical random
+oracle model for Akita. The recursive case still needs **two unvalidated
+assumptions** for the fixed challenge computation inside F′. The
+[assumption table](../../TRUST.md#joint-terminal-recovery) gives each
+numerical premise. Whether the usual primitive assumptions suffice for
+this verifier remains open.
+
+## What changes at the verifier
+
+[DR-044](DR-044-registered-history.md) authenticates earlier assignments
+in batches. [DR-040](DR-040-terminal-recursive-recovery.md) recovers the
+earlier 42-word histories from three terminal packets. DR-043 uses one
+packet for all three lanes and keeps working memory in the same step as
+the application. The public proof contains no sequence of previous
+assignments, packets or openings. The proof types bound message slots at
+a fixed body width. They do not give a serialized byte count or an
+unbounded-depth IVC theorem.
+
+| Submitted counts | Typed terminal verifier | Compression schedule |
+|---|---|---|
+| (1, 1, 1) | [W22.Public.verify](../../formal/akita296/W22Verifier.lean) | Direct kind-17 profile, 508 slots and 507 challenge stages |
+| Any other legal triple | [K30.Joint.Public.verify](../../formal/akita296/K30JointPublic.lean) | Folded kind-15 profile, 2,049 slots and 707 active stages |
+
+[Automatic.all_one, legal and unique_tag](../../formal/akita296/K30RunCounts.lean)
+determine the mode from the counts. In folded mode, a lane with one
+step has no predecessor to extract. [Deployment.folded_row and folded_timing](../../formal/akita296/K30JointSchedule.lean)
+select the registered V29/W28 row even for mixed counts. The auxiliary
+commitment V arrives at slot 82 after K and W at slot zero. The recovery
+claim opens K and W. In direct mode [W22.Public.Receipt](../../formal/akita296/W22Recovery.lean)
+opens W at slot zero.
+
+## Registration and execution
+
+Fix [Automatic.Registry](../../formal/akita296/W22Dispatch.lean) before
+sampling. Its `programs` field equates the entire dependent run
+specification across direct and folded modes for every 32-byte seed.
+The [W22 shape](../../formal/akita296/W22Descriptor.lean) requires three
+lanes, group widths [21, 20] and 22 witness variables. The registration
+also supplies the profile, packing, layout and circuit evidence. Matching
+these three dimensions alone is insufficient.
+
+For each lane, [RunSpec](../../formal/ProtogaLattice/Proofs/Compression/History/JointRun.lean)
+fixes the code, step relation, bounds, start state and starting memory.
+It builds the read-only image from trusted memory. The prover supplies
+the final state and RAM. [Deployment.ofRegistry_spec](../../formal/akita296/K30JointRegistration.lean)
+connects a matching compiled registration to the corresponding folded lane.
+The [direct](../../formal/akita296/W22Address.lean) and
+[folded](../../formal/akita296/K30JointHash.lean) address-binding lemmas
+turn unequal outputs behind a common accepted address into state or
+boundary collision evidence. The public transaction check binds the
+three endpoints to the registered create.
+
+[Automatic.Receipt](../../formal/akita296/W22SelectedReceipt.lean)
+refers to the packet returned by the original execution. In addition to
+the opening check it requires [direct](../../formal/akita296/W22Recovery.lean)
+or [folded](../../formal/akita296/K30JointRecovery.lean) witnesses. Their
+projected traces must satisfy the unified application and memory relation
+for exactly the claimed lengths, starts and ends. Recovery is existential
+with respect to which valid trace the prover used. The theorem fixes the
+statement and original commitments, without assuming uniqueness of the
+private execution.
+
+## Choosing the lengths after oracle queries
+
+The [adaptive prover](../../formal/akita296/K30Choice.lean) knows the public
+seed and the shared uniform Akita setup. It may interleave queries across
+all 64³ count triples, then submit one answer. Every query path has length
+at most 2²¹. The typed random oracle separates length triples and uses the
+full Akita message prefix within each triple. It does not supply fresh
+random challenges inside the recursive circuit.
+
+1. Run the prover on the original tables. [Automatic.result](../../formal/akita296/W22Selection.lean)
+   identifies its answer with the selected local prover's answer. Retries
+   freeze all other tables. A retry ending in another domain returns a
+   fixed public padding packet there. This substitution cannot change
+   the original selected answer.
+2. [The averaging argument](../../formal/akita296/K30ChoiceMean.lean)
+   bounds nonnegative selected costs by summing over candidate domains
+   under the original table distribution. Conditioning on the final
+   choice could bias the challenge distribution.
+3. [Automatic.direct_matrix and folded_matrix](../../formal/akita296/W22SelectedMSIS.lean)
+   count only the selected matrix report. [W22.occurrences](../../formal/akita296/W22Report.lean)
+   gives 35 direct occurrences. [K30.Uniform.card](../../formal/akita296/K30Uniform.lean)
+   gives 324 indices across the six folded rows. Repeated occurrences keep
+   separate indices. The hypothesis bounds the sum of the two advantages.
+4. [Automatic.original_view](../../formal/akita296/W22SelectedTools.lean)
+   gives the projection program the original observed query log. The
+   private retry tapes and unseen table entries stay outside this input.
+   [Automatic.same_trial and select](../../formal/akita296/W22SelectedProjection.lean)
+   choose one schedule from the deepest positions back to the start.
+   Each trial depends only on the choices already made deeper in that lane.
+   The schedule is fixed across seeds, tapes and chosen lengths.
+
+## What the inner fold still needs
+
+For a reached raw input, let U and V denote the running and fresh Ajtai
+commitments and A the registered matrix. Here V denotes the fresh fold
+commitment, independent of the later Akita auxiliary commitment.
+[Raw.Ready](../../formal/akita296/K30Raw.lean) checks an opening z of
+U + cV at the actual challenge c with norm at most 16,256.
+[Raw.Good](../../formal/akita296/K30Raw.lean) asks only for two openings
+of U + cᵢV at distinct admissible cᵢ, each of norm at most 16,384.
+Neither response has to include an accepting earlier execution.
+
+[Stage.queryGap](../../formal/akita296/K30JointCut.lean) counts a reached
+ready input for which the program fails to give such a pair. It excludes
+the two solved cases of zero fresh commitment and zero running commitment
+with nonzero challenge. The assumption bounds each remaining joint event,
+including the chance of reaching that position. It does not divide by the
+probability of reaching it.
+
+The [interpolation argument](../../formal/akita296/K30Unmix.lean) tests the
+result at the actual challenge. An inconsistency can yield a short
+[MSIS solution](../../formal/akita296/K30Primitive.lean). A bad interpolated
+candidate can also hit an algebraic exceptional set. Its probability for
+the actual deterministic Poseidon2 transcript is a separate hypothesis.
+[The interactive count](../../formal/akita296/K30Sparse.lean) concerns a
+fixed candidate under fresh random challenges. It cannot justify this
+adaptive fixed-hash bound. The recursive theorem therefore makes the
+extra knowledge and target assumptions visible to reviewers.
+
+## Conditional probability
+
+[Automatic.false_implies_failure](../../formal/akita296/W22SelectedReceipt.lean)
+shows that an accepted false statement cannot have a receipt. For one
+registered transaction the experiment averages over the seed, setup,
+prover tape, oracle tables and retries. [Automatic.reduction](../../formal/akita296/W22Automatic.lean)
+bounds the probability of acceptance together with a missing receipt.
+
+* [The direct missed-answer bound](../../formal/akita296/W22Bound.lean)
+  is 2⁻³⁵. [The folded bound](../../formal/akita296/K30JointSkipped.lean)
+  is 2⁻³². Allowing 2⁻³² for each of 2¹⁸ choices gives 64/2²⁰.
+* Assume at most 256/2²⁰ for the combined Akita MSIS advantage and
+  128/2²⁰ each for fold MSIS, bounded collision reports and the fixed
+  challenge target. The last three estimates must hold for every
+  schedule in the caller's class.
+* Assume at most 1/2²⁰ for each residual projection trial. The union over
+  three lanes and 63 positions costs at most 189/2²⁰.
+
+[Automatic.ten](../../formal/akita296/W22Automatic.lean) sums these
+terms to **893/2²⁰ < 2⁻¹⁰**. This is a joint probability bound. It gives
+neither a success probability conditioned on acceptance nor a work factor
+for attacking v1. The [fixed-key reduction](../../formal/akita296/K30JointResults.lean)
+leaves the key-specific probabilities explicit.
+
+## Basic efficiency
+
+Set Q = 2²¹. The retry cap is 2⁶⁴. For a fixed seed, setup and tape, let
+D = 71,217,709,056 + (Q + 1) × (71,217,709,056 − 1). Let
+F = 8,884,488,898,403,497,934,847 and
+S = 38,214,503,844,507,126,046,845,350,967,294.
+The [proved limits](../../formal/akita296/W22SelectedWork.lean) include
+the original calls.
+
+| Experiment | Expected prover executions | Expected local requests |
+|---|---:|---:|
+| [Direct](../../formal/akita296/W22Bound.lean) | 1 + D | 129Q + (129(Q + 507) + 2)D |
+| [Folded](../../formal/akita296/K30JointSkipped.lean) | 1 + F | 2,049Q + S |
+| [Adaptive selection](../../formal/akita296/W22SelectedResources.lean) | 2¹⁸(1 + F) | 2¹⁸(2,049Q + S) |
+
+The factor 2¹⁸ is a conservative bound on the cost **after selection**.
+An implementation runs only the selected extractor. Each restarted
+prover still has the global Q-query cap. The request column counts the
+local Akita requests. Cross-domain lookups use the other tables from the
+same run. The [resource theorem](../../formal/akita296/W22SelectedResources.lean)
+also bounds the original observation log by Q and the number of predecessor
+visits by 189.
+
+A classical implementation can store only queried prefixes and generate
+independent replies on demand. Replays keep the tape, unchanged table
+entries and public registration, and draw fresh entries for the prescribed
+retry subtree. The remaining work consists of bounded message decoding,
+finite field and ring arithmetic, evaluation of the registered rows,
+matrix products, interpolation and a backward traversal bounded by the
+submitted lengths. It requires efficient implementations of the
+registration, reader, restartable prover and allowed projection programs.
+The finite Lean functions alone do not enforce this efficiency. These are
+large upper bounds, with no claim that running the extractor is practical.
+
+## Correspondence and review
+
+[HyperNova, Assumption 1](https://www.andrew.cmu.edu/user/bparno/papers/hypernova.pdf#page=22)
+makes the noninteractive folding assumption explicit. The extra premises
+here concern the actual rank-17 Ajtai instance and the fixed computation
+inside F′. [Akita, Theorems 10.45–10.46](https://eprint.iacr.org/2026/1983.pdf#page=100)
+motivate the terminal reduction. Its checkpoint and adaptive schedule
+arguments motivate the choice of experiment. [W22.scheduleConditions](../../formal/akita296/W22Shapes.lean)
+and [the folded schedule check](../../formal/akita296/K30ScheduleV29W28.lean)
+each prove `¬schedule.Methods`. The [paper's schedule predicate](../../formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Rows.lean)
+allows two initial packing stages. The registered rows use three. The
+Lean reductions verify their own row-specific obligations.
+
+[The regression statements](../../formal/tests/Compression/JointCreate.lean)
+pin the thresholds, mode selection, transaction and count checks, common
+programs and terminal array lengths. [The live file decoder](../../formal/ProtogaLattice/Implementation/Compression/Files/Direct.lean)
+checks a separate byte format. A deployment claim still requires a
+concrete registration, a faithful connection from accepted live packets
+to the typed messages and setup, and a justification for instantiating
+the ideal Akita challenge tables. This decision adds no wire tag and
+requires no additional history from the prover.

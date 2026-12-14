@@ -107,7 +107,7 @@ lake exe pgl-lane-golden
 ```
 
 ```bash
-lake build --wfail +ProtogaLattice.Implementation.Compression.Files.DirectReplay
+lake build --wfail +tests.Exec.ExecJointLive +VCVio.Algorithms.Sha2
 python3 -B ../vectors/starstream_check.py --emit
 ```
 
@@ -1701,7 +1701,13 @@ joint proof from the ledger envelope.
 
 [`registration.json`](starstream/registration.json) supplies the registered
 public parameter words and initial and final state digests for each lane from
-the Rust verifier. Lean reads the joint proof, checks that its canonical
+the Rust verifier. For `--emit`, Python passes the decoded schedule fields
+from the pinned transaction to Lean. Lean derives the zero-argument `create`
+identity from the contract digest, hashes `amount` and `spend`, and checks the
+three method hashes, profiles, shape, counts and file prefix with
+[ExecJointLive.admits](../formal/tests/Exec/ExecJointLive.lean).
+This exercises the decoded fixture, leaving general CBOR decoding and the
+Rust mapping outside the proof. Lean reads the joint proof, checks that its canonical
 encoding reproduces every byte, reconstructs the three public statements and
 replays 41 fresh and 22 main rounds. It also exercises 13 changes to the proof
 or statements. [`golden.json`](starstream/golden.json) records the counts,
@@ -1720,4 +1726,47 @@ the committed files.
 ```sh
 python3 -B vectors/starstream_check.py --emit
 python3 vectors/manifest.py
+```
+
+## Three Starstream change spends (DR-039)
+
+[The live emitter and verifier](../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)
+use Starstream `dd77197`. The [change directory](starstream/change/) contains
+the following public data.
+
+| File | Meaning |
+| --- | --- |
+| `tx0.bin` | Trusted starting issuance of 100, outside the proof |
+| `tx1.bin` through `tx3.bin` | Canonical CBOR. Each consumes output 0 of its predecessor. Output 0 carries 90, 80 and 70 in sequence. Output 1 pays 10 each time. |
+| [coin.wasm](starstream/change/coin.wasm) | Registered program authenticated against the issuance |
+| `joint.bin` | One 234,176-byte kind-15 proof for the three spends |
+| [openings.cbor](starstream/change/openings.cbor) | 15,118 bytes of public step counts, terminal application states and terminal RAM, ordered by transaction then lane |
+| [layouts.cbor](starstream/change/layouts.cbor) | WASM and interleaving slot counts, application widths and ROM images for independent replay |
+| `frames.json` | For each lane and spend, initial root, terminal root and updated history |
+| `pp.json` | Registered parameter digests from the Rust verifier, in lane order |
+| `histories.json` | Lean's twelve history updates and four opening-session words |
+
+Lane order is coordinator, loaded Coin, payment Coin, interleaving. The
+[Python checker](change_check.py) and [Lean replay](../formal/scripts/change_histories.lean)
+each read the four raw transactions and the Coin program. They hash each
+parent, resolve the outpoint, check the encoded storage and module snapshots,
+and recompute terminal roots from the layouts and public openings. The Lean
+decoder accepts the specific Coin fixture format. Given successful replay,
+distinct IDs, issuance of 100 and payments of 10,
+[ExecChange.v1CoinPayments](../formal/tests/Exec/ExecChange.lean) proves
+distinct spent outpoints and remaining balances of 90, 80 and 70.
+Lean checks all twelve history updates using the recorded start roots. It re-encodes the joint proof and
+replays the transcript with the registered parameters and pinned key.
+Both checker modes pin the complete proof against the manifest and compare
+the replay with the four Rust session words. Only `--emit` writes the replay. Rust checks the
+terminal equations and Akita opening. See the [trust boundary](../TRUST.md#starstream-change-dr-039).
+
+From the repository root, regenerate and check the Lean vector with
+
+```sh
+(cd formal && lake build --wfail +tests.Exec.ExecChange +VCVio.Algorithms.Sha2 +ProtogaLattice.Implementation.Compression.Transcript.Replay +ProtogaLattice.Implementation.Compression.Akita.Setup.Key30Bytes)
+python3 -B vectors/change_check.py --emit
+python3 -B vectors/change_check.py
+python3 -B vectors/test_change_check.py
+python3 -B vectors/manifest.py
 ```

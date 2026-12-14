@@ -103,6 +103,69 @@ a collision of the state hash. What makes them security claims lies outside Lean
 
 The six-lane whole-run Small fixture uses the single-group W24 Akita opening. The six-lane compression bound assumes that the opening binds the same witness table before the fresh challenges and preserves the query budget. Applying it to the pinned Rust verifier requires establishing that assumption for this row. [Compression bound and hypotheses](paper/decisions/DR-034-direct-fresh-compression.md#security)
 
+### Joint terminal recovery
+
+[DR-043](paper/decisions/DR-043-joint-terminal-recovery.md) gives a
+conditional theorem for **one registered three-lane create**. Start with
+[`joint_automatic_reduction` and `joint_automatic_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
+The former keeps each loss symbolic. The latter assumes the bounds below.
+Lean proves that false acceptance implies acceptance with failed recovery
+of the original execution, and bounds that joint event by 893/2²⁰ < 2⁻¹⁰.
+The probability includes rejected trials in the denominator. The ten bits
+describe a probability threshold. Computational security remains open.
+
+**Register before sampling.** [Automatic.Registry](formal/akita296/W22Dispatch.lean)
+fixes the transaction, programs and trusted starts for the coordinator,
+UTXO and interleaving lanes. It requires a matching W22 layout at every
+seed. The folded mode uses the same three programs. Registration covers
+the joint circuit and layout constraints, the initial memory and ROM.
+The caller must supply this registration, the intended typed reader, a
+fixed per-message body width and public retry padding. A live instantiation
+must also check the count policy and allowed outputs against the application,
+authenticate the chosen registry and relate actual bytes to the typed proof.
+The Lean theorem by itself supplies no such live registration.
+
+**Experiment.** Sample a public 32-byte fold seed, a shared array of 2²⁴
+independent uniform base-field elements for Akita, a finite prover tape
+and independent ideal Akita tables with extractor coins. The prover sees
+the seed and setup. It can query across all 64³ count triples, with at
+most 2²¹ queries along every path, then submit one tagged terminal packet.
+The [selected experiment](formal/akita296/W22Selection.lean) preserves that
+packet. Only Akita uses a classical random oracle. The challenge inside
+F′ is the deterministic Poseidon2 computation.
+
+| Term in the joint bound | Required justification | Units of 2⁻²⁰ |
+|---|---|---:|
+| [Missed Akita answers](formal/akita296/W22SelectedMiss.lean) | Proved from the query cap and the registered schedules, including adaptive selection. | 64 |
+| [Akita MSIS](formal/akita296/W22SelectedMSIS.lean) | Assume the **sum** of selected direct and folded matrix-solver advantages is at most 2⁻¹². Repeated matrix occurrences are charged separately. | 256 |
+| [Fold MSIS](formal/akita296/K30Primitive.lean) | Assume the probability of reporting a nonzero kernel vector of norm at most 2²⁴ for the sampled rank-17 key is at most 2⁻¹³. | 128 |
+| [State and memory binding](formal/akita296/W22SelectedReceipt.lean) | Assume the selected report of a valid bounded state or memory collision succeeds with probability at most 2⁻¹³. | 128 |
+| [Fixed-challenge target](formal/akita296/K30JointCut.lean) | **Unvalidated.** Assume probability at most 2⁻¹³ for the selected fold to report a good pair whose interpolated openings hit the algebraic bad set under the actual challenge. | 128 |
+| [Raw Ajtai projection](formal/akita296/W22SelectedProjection.lean) | **Unvalidated.** For every suffix schedule and position there must be one allowed program with joint residual gap probability at most 2⁻²⁰. Lean sums over 3 × 63 positions. | 189 |
+
+The fold MSIS, collision and target bounds must hold for **every** schedule
+in the supplied program class. One schedule is chosen before the random
+trial. The [program interface](formal/akita296/W22SelectedTools.lean)
+exposes the original observed queries and replies, seed, selected counts,
+setup, tape and reached raw input. It supplies no previous witness or
+private retry transcript. [Raw.Good](formal/akita296/K30Raw.lean)
+requires two distinct short responses to the same pair of commitments.
+Lean derives the predecessor check, the MSIS alternative and the algebraic
+target from these responses. Ordinary binding gives no second response.
+An interactive bad-set count gives no probability bound for Poseidon2 on
+adaptively selected inputs. These two extra hypotheses require independent
+analysis before attributing the recursive result to standard primitives.
+
+The [direct-only theorem](formal/akita296/W22EndToEnd.lean) needs neither
+inner-fold hypothesis. The [fixed-seed reduction](formal/akita296/K30JointResults.lean)
+retains the actual report probabilities. The sampled-seed corollary gives
+no bound for an arbitrary pinned seed. The [resource statement](formal/akita296/W22SelectedResources.lean)
+counts retries, expected prover executions, local requests, original
+queries and fold visits. It requires efficient implementations of the
+supplied algorithms for a computational interpretation. See the
+[efficiency argument](paper/decisions/DR-043-joint-terminal-recovery.md#basic-efficiency)
+for its limits.
+
 ### Recursive Nightstream
 
 The following registration uses the earlier 42-word carry. The joint memory
@@ -177,7 +240,7 @@ It gives no hardness guarantee for a particular deployed seed.
 
 ### Registered Nightstream histories
 
-[DR-039](paper/decisions/DR-039-registered-history.md) specifies a
+[DR-044](paper/decisions/DR-044-registered-history.md) specifies a
 separate batch verifier. It requires additional ordered Akita openings for
 the prior assignments. Earlier sections on A1 and assumed Akita opening
 knowledge describe other verification routes. The
@@ -255,7 +318,7 @@ does not imply a computational work factor. Each primitive budget
 concerns the reduction for the producer under analysis. A query cap
 alone puts no limit on local computation and cannot justify these
 budgets for all producers. See the
-[efficiency argument](paper/decisions/DR-039-registered-history.md#basic-efficiency)
+[efficiency argument](paper/decisions/DR-044-registered-history.md#basic-efficiency)
 for the expected calls, retries, requests and the implementation boundary.
 
 ### W24 direct-assignment compression
@@ -2181,9 +2244,46 @@ accepted direct registration. A one-step transaction requires kind 17. Any
 longer lane requires kind 15. Rejection ends verification in either case.
 
 The live verifier rebuilds the WASM images and entry states from the ledger.
-It checks the order of the proof-supplied interleaving method dictionary and binds
-that ROM. Authenticate the dictionary independently if its exact contents matter.
+The ledger must choose one schedule per transaction independently of the
+proof. This includes every interleaving method, even internal calls or effects
+absent from public outputs. The verifier compares the complete submitted table
+to the registration before program or key setup and builds interleaving ROM
+from the registered table. The create fixture derives this table from its
+trusted contract and ABI. Other programs need their own trusted registration.
 The adapter discloses final RAM and uses data-dependent access and routing.
 Use only public traces and images. The counter fixture checks Rust witnesses
 against Lean rows. Equivalence of the Rust compiler, Starstream templates and
 ledger verifier to the Lean definitions remains unproved.
+
+## Starstream change (DR-039)
+
+The [three-spend fixture](paper/decisions/DR-039-starstream-change.md)
+starts from a trusted unspent output. The ledger must authenticate that
+output, prevent competing spends, check authorization and enforce its
+asset rules. The example Coin models a balance. It has no owner signature.
+
+The ledger fixture pins the issuance digest, checks each canonical CBOR
+transaction and resolves its input by digest and index. It checks the Coin
+storage against the globals and memory segments of the module snapshot,
+including the final outputs. It hashes the supplied program and checks the
+contract ID against the trusted issuance. Starstream statically instruments
+the program and the three input images to derive the registered entry states
+and initial RAM. These steps require no WASM execution or execution traces.
+
+The [Rust verifier](crates/pgl-starstream/src/live/change.rs) accepts
+untrusted terminal RAM and application states as public openings. It checks
+the terminal conditions and transaction commitment and hashes both boundaries
+into each lane history before verifying the joint proof. The lower-level API
+requires independently authenticated lane templates, starts and transaction
+statements. Do not let the prover choose them. The openings disclose all
+terminal RAM, including unchanged cells.
+
+The [Lean results](formal/tests/Exec/ExecChange.lean) start after decoding
+and resolving outpoints. The public soundness theorem assumes extraction
+of executions for accepted histories and treats static initialization and
+public statement checks as parameters. It transfers those checks to the
+recovered executions unless the compared histories or endpoints collide.
+Public completeness assumes successful statement checks and a proof accepted
+for the honest lane ends. The results leave the Starstream compiler, CBOR,
+SHA-256, snapshot mapping and Rust circuit correspondence in the trusted
+base. The v1 folding, compression and Akita assumptions still apply.

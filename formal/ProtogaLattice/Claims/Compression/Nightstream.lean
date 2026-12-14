@@ -2,7 +2,7 @@ import K30Fixed
 import K30Profiles
 import K30Submission
 
-/-! # DR-039 authenticated Nightstream histories in the classical random oracle model -/
+/-! # DR-044 authenticated Nightstream histories in the classical random oracle model -/
 
 namespace ProtogaLattice.Claims.Nightstream
 
@@ -45,7 +45,7 @@ theorem registered_reduction (bounded : ∀ s z, (p s z).QueryBound (2^21)) :
       (∀ s z, d.Resources (readers d parse) s (p s z)) :=
   Typed.reduction d parse p bounded
 
-/-- DR-039 for registered runs of 1–64 steps with a common query cap and three separate primitive budgets. -/
+/-- DR-044 for registered runs of 1–64 steps with a common query cap and three separate primitive budgets. -/
 theorem registered_ten (bounded : ∀ s z, (p s z).QueryBound (2^21))
     (msis : (∑ i, (d.registration (readers d parse)).advantage p i) ≤ 1 / 2^12)
     (hash : risk p (d.registration (readers d parse)).collision ≤ 1 / 2^12)

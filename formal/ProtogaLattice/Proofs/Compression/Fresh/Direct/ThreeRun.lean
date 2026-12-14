@@ -1,6 +1,8 @@
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisteredLanes
 import ProtogaLattice.Proofs.Compression.Heterogeneous.CreateReal
 
+/-! # Three-run direct assignments for the carry registration -/
+
 namespace ProtogaLattice.Exec.IVC.DirectFresh
 
 open Finset Polynomial ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols

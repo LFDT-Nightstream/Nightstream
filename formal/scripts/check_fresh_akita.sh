@@ -24,7 +24,7 @@ lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean
 lake env lean -DwarningAsError=true --run scripts/check_w24_submission.lean --medium
 # Lake does not track the Rust schedules and registry read by include_str.
 # Lean v4.36.0, src/lean/lake/Lake/Build/Module.lean, Module.recFetchPreSetup.
-for unit in Fresh24 Fresh24Registry K30ScheduleV27 K30ScheduleV28 \
+for unit in Fresh24 Fresh24Registry W22Shapes K30ScheduleV27 K30ScheduleV28 \
     K30ScheduleV29W28 K30ScheduleV29W29 K30ScheduleV30W29 K30ScheduleV30W30; do
     lake env lean -DElab.async=false -DwarningAsError=true -R akita296 "akita296/$unit.lean"
 done

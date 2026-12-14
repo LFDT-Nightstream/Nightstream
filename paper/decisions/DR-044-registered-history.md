@@ -1,4 +1,4 @@
-# DR-039. Authenticate prior steps with additional Akita openings
+# DR-044. Authenticate prior steps with additional Akita openings
 
 **Batch experiment, 2026-12-13.** [DR-040](DR-040-terminal-recursive-recovery.md)
 uses a separate terminal verifier for recursive IVC. The result below applies
@@ -17,7 +17,7 @@ choice of verifier is part of registration. An existing kind-15 proof
 omits the extra packets. The Rust byte verifier and the direct W24 protocols
 in [DR-034](DR-034-direct-fresh-compression.md) and
 [DR-042](DR-042-w24-history.md) keep their existing formats and guarantees.
-DR-039 allocates no Rust wire tag.
+DR-044 allocates no Rust wire tag.
 
 ## Experiment
 
@@ -99,7 +99,7 @@ that every package admits that length.
 construct the registrations from the corresponding [checked compiler
 packages](../../formal/akita296/W24CircuitEvidenceRegistration.lean).
 They preserve the existing starts, transaction and column widths 22, 22,
-21. These counts refer to the DR-039 protocol. The direct W24 verifier
+21. These counts refer to the DR-044 protocol. The direct W24 verifier
 can pack all pieces into one opening.
 
 ## Why recovery works

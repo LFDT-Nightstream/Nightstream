@@ -14,27 +14,37 @@ attribute [local instance] fact_nonSquare_v1
 
 variable (c : Fin 3) (native : NativeRows.Block) (seed : Seed)
 
+section
+variable (s : Shape)
+
 /-- The service supplies the trusted native block and setup seed. No proof field selects either. -/
-def parameterLane :=
-  let spans := (shape c).spans
+def Shape.parameterLane :=
+  let spans := s.spans
   let ops := lfOps room native spans
   let base := laneShape room native spans
   xc room native spans (List.ofFn seed)
-    (assemble (rows ops) (laneZiColumn base) ((laneInSlot base).width + width ops) native)
+    (assemble (Circuit.rows ops) (laneZiColumn base) ((laneInSlot base).width + Circuit.width ops) native)
 
-def parameterBytes : ByteArray × ByteArray :=
-  let X := parameterLane c native seed
+def Shape.parameterBytes : ByteArray × ByteArray :=
+  let X := s.parameterLane native seed
   withTab X.dk.cs.mats fun mats =>
     (ccsBytes { X.dk.cs with mats := mats }, wordBytes X.layWords)
 
-def parameterDigest : List UInt8 :=
-  let X := parameterLane c native seed
+def Shape.parameterDigest : List UInt8 :=
+  let X := s.parameterLane native seed
   withTab X.dk.cs.mats fun mats =>
     ppDigestS Duplex.v1 Params.v1.words (List.ofFn seed) 17 (2^19)
       { X.dk.cs with mats := mats } X.layWords
 
-def parameterWords : Fin 4 → Fin Params.v1Modulus :=
-  fun j => (Duplex.elemsOfBytes (q := Params.v1Modulus) (parameterDigest c native seed)).getD j.val 0
+def Shape.parameterWords : Fin 4 → Fin Params.v1Modulus :=
+  fun j => (Duplex.elemsOfBytes (q := Params.v1Modulus) (s.parameterDigest native seed)).getD j.val 0
+
+end
+
+def parameterLane := (shape c).parameterLane native seed
+def parameterBytes := (shape c).parameterBytes native seed
+def parameterDigest := (shape c).parameterDigest native seed
+def parameterWords := (shape c).parameterWords native seed
 
 variable {c} (d : Certificate c)
 

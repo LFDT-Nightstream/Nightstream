@@ -969,6 +969,7 @@ roots = [
   "K30ChangeNative",
   "K30ChangeNativePlan",
   "K30ChangeNativeCertificate",
+  "K30ChangeNativeParams",
   "RecursiveFold",
   "RecursiveFoldBatch",
   "RecursiveFoldClear",

@@ -1016,6 +1016,8 @@ roots = [
   "W22LedgerExecution",
   "W22Levels",
   "W22Loss",
+  "W22MaskedAddress",
+  "W22MaskedAddressComplete",
   "W22NativeRows",
   "W22NativeRowsEquation",
   "W22NativeRowsGate",

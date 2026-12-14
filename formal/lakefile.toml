@@ -871,6 +871,8 @@ roots = [
   "K30ChangeOpeningRecovered",
   "K30ChangeOpeningSchedule",
   "K30ChangeOpening",
+  "K30ChangeOpeningTower",
+  "K30ChangeVisible",
   "K30JointEndToEnd",
   "K30JointGames",
   "K30JointHash",

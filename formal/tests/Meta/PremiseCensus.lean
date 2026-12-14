@@ -1382,6 +1382,12 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.Nightstream.registered_pinned_ten
 #audit_axioms ProtogaLattice.Claims.Nightstream.registered_reduction
 #audit_axioms ProtogaLattice.Claims.Nightstream.registered_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.terminal_akita
+#audit_axioms ProtogaLattice.Claims.Nightstream.ivc_reduction
+#audit_axioms ProtogaLattice.Claims.Nightstream.ivc_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.ivc_small_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.ivc_medium_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.seeded_ivc_ten
 #audit_axioms ProtogaLattice.Claims.AkitaSmall.linked_packet_ten
 #audit_axioms ProtogaLattice.Claims.AkitaSmall.short_ten
 #audit_axioms ProtogaLattice.Claims.AkitaSmall.envelope_ten
@@ -1489,6 +1495,7 @@ attribute [local irreducible] ProtogaLattice.Params.ModuleSISWire.basisSuccess P
   ProtogaLattice.Exec.IVC.InteractiveGame.Checkpoint.Ideal.Byte.Lazy.Recursive.Private.Seeded.ideal
   ProtogaLattice.Exec.IVC.InteractiveGame.fieldChallenges ProtogaLattice.Params.nega64ChallengeSet
   ProtogaLattice.Exec.IVC.CheckpointBlockFamily.available ProtogaLattice.Exec.IVC.CheckpointHistoryReplay.Tapes
-  ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.Coins in
+  ProtogaLattice.Exec.IVC.CheckpointCheckedHistory.Coins
+  ProtogaLattice.Akita.K30.Profiles.one ProtogaLattice.Akita.K30.Profiles.two in
 set_option maxRecDepth 5000 in
 #premise_census

@@ -16,7 +16,7 @@ variable (d : Deployment) {bytes : ℕ} {Tape : Type}
   (p : ∀ r, Public.Family (register d r) bytes Tape)
   (P : Programs d (Public.Body bytes) Tape) [Fintype Tape] [Nonempty Tape]
 
-/-- Milestone 1 samples a fresh uniform 32-byte registration seed. The prover sees the seed.
+/-- This experiment samples a fresh uniform 32-byte registration seed. The prover sees the seed.
 The caller fixes one interpreter across seeds and supplies the query cap and six average
 bounds below. MSIS success counts every winning report, regardless of acceptance.
 One schedule works across the seed distribution. Interpreter efficiency is an external
@@ -40,5 +40,3 @@ theorem seeded_ivc_ten (bounded : ∀ r s z, (p r s z).QueryBound (2^21))
   delivery_ten d parse p P bounded akita raw binding hash closing roots
 
 end ProtogaLattice.Claims.Nightstream
-
-#audit_axioms ProtogaLattice.Claims.Nightstream.seeded_ivc_ten

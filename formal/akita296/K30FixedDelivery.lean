@@ -3,9 +3,9 @@ import K30RecursiveBase
 import K30RecursiveTen
 import K30RecursiveWork
 
-/-! # Terminal Akita and conditional recursive extraction for a fixed Nightstream fold seed -/
+set_option autoImplicit false
 
-namespace ProtogaLattice.Claims.Nightstream
+namespace ProtogaLattice.Akita.K30.FixedDelivery
 
 open Akita.K30
 open Akita.K30.Public (Body family)
@@ -20,7 +20,6 @@ set_option maxHeartbeats 1300000
 variable (d : Deployment) {bytes : ℕ} (parse : Terminal.Parsing (Body bytes))
   {Tape : Type} [Fintype Tape] [Nonempty Tape] (p : Public.Family d bytes Tape)
 
-/-- Terminal knowledge concerns the three packets produced on the original shared oracle table. -/
 theorem terminal_akita (bounded : ∀ s z, (p s z).QueryBound (2^21)) :
     chance d (fun s z t =>
       Public.verify d parse s ((p s z).run (Bundle.table t)) (Terminal.publicOracle d t) ∧
@@ -33,7 +32,6 @@ theorem terminal_akita (bounded : ∀ s z, (p s z).QueryBound (2^21)) :
   exact Terminal.mono d fun s z t h =>
     ⟨(Public.accepted_iff d parse s (p s z) t).mpr h.1, h.2⟩
 
-/-- For any fold extraction plan, charge every unrecovered accepted proof to the listed events. -/
 theorem ivc_reduction (plan : Stage.Plan d (Body bytes) Tape)
     (cap : ∀ s z, (p s z).QueryBound (2^21)) :
     let v := family d p
@@ -49,7 +47,6 @@ theorem ivc_reduction (plan : Stage.Plan d (Body bytes) Tape)
   exact ⟨Recursive.false_le d parse _ plan, Recursive.loss d parse _ plan h,
     Recursive.resources d parse _ plan h⟩
 
-/-- The affine-response and fixed-seed root bounds are additional hypotheses on internal folds. -/
 theorem ivc_ten (allow : Stage.Allowed d (Body bytes) Tape)
     (empty : ∀ c, allow c (fun _ _ _ _ => none))
     (cap : ∀ s z, (p s z).QueryBound (2^21))
@@ -79,7 +76,6 @@ theorem ivc_ten (allow : Stage.Allowed d (Body bytes) Tape)
   · rw [Public.failure_eq]
     exact loss
 
-/-- One step in each lane needs no recursive extraction hypotheses. -/
 theorem ivc_small_ten (circuits : SmallCircuits) :
     let d := Profiles.one circuits
     let plan := Recursive.noTools d (Body bytes) Tape (Recursive.small_prior circuits)
@@ -98,7 +94,6 @@ theorem ivc_small_ten (circuits : SmallCircuits) :
   rw [Public.forgery_eq, Public.failure_eq]
   exact ⟨le, loss, strict, Recursive.resources d parse _ plan h⟩
 
-/-- Two preceding folds contribute two affine-response terms on the medium profile. -/
 theorem ivc_medium_ten (circuits : MediumCircuits) :
     let d := Profiles.two circuits
     ∀ (p : Public.Family d bytes Tape) (allow : Stage.Allowed d (Body bytes) Tape),
@@ -127,4 +122,10 @@ theorem ivc_medium_ten (circuits : MediumCircuits) :
   rw [folds]
   norm_num
 
-end ProtogaLattice.Claims.Nightstream
+end ProtogaLattice.Akita.K30.FixedDelivery
+
+#audit_axioms ProtogaLattice.Akita.K30.FixedDelivery.terminal_akita
+#audit_axioms ProtogaLattice.Akita.K30.FixedDelivery.ivc_reduction
+#audit_axioms ProtogaLattice.Akita.K30.FixedDelivery.ivc_ten
+#audit_axioms ProtogaLattice.Akita.K30.FixedDelivery.ivc_small_ten
+#audit_axioms ProtogaLattice.Akita.K30.FixedDelivery.ivc_medium_ten

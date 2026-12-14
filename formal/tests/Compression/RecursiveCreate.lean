@@ -1,4 +1,4 @@
-import ProtogaLattice.Claims.Compression.RecursiveCreate
+import ProtogaLattice.Claims.Compression.Nightstream.RecursiveCreate
 import tests.Meta.AxiomAudit
 
 /-! # Public recursive creation contracts and terminal packet boundaries -/

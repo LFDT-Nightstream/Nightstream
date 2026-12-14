@@ -1,4 +1,4 @@
-import ProtogaLattice.Claims.Compression.SeededCreate
+import ProtogaLattice.Claims.Compression.Nightstream.SeededCreate
 import tests.Meta.AxiomAudit
 
 /-! # Sampled registration, public create recovery and primitive premises -/

@@ -966,6 +966,7 @@ roots = [
   "W22AuthorizedMapping",
   "W22AuthorizedOutput",
   "W22AuthorizedPacket",
+  "W22AuthorizedReplay",
   "W22AuthorizedTransaction",
   "W22AuthorizedParams",
   "W22AuthorizedRows",

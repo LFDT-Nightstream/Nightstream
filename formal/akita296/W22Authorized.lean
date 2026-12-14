@@ -13,9 +13,9 @@ namespace ProtogaLattice.Akita.Automatic.Authorized
 open Exec Exec.IVC.Lane.Live Protocols.Memory
 open Fresh24.Transaction (Create Root interleavingStart)
 
-def contract : Fin 32 → UInt8 :=
-  ![45, 177, 225, 63, 69, 223, 29, 177, 107, 224, 31, 83, 198, 190, 32, 218,
-    47, 225, 66, 203, 40, 69, 57, 150, 19, 240, 75, 96, 115, 97, 166, 156]
+def contract (i : Fin 32) : UInt8 :=
+  (#[45, 177, 225, 63, 69, 223, 29, 177, 107, 224, 31, 83, 198, 190, 32, 218,
+    47, 225, 66, 203, 40, 69, 57, 150, 19, 240, 75, 96, 115, 97, 166, 156] : Array UInt8)[i.val]'i.isLt
 
 def programID : Fin 4 → UInt64 :=
   ![10790900446047506127, 12355204981384624509, 15169313720526496775, 7498621538293050330]

@@ -79,6 +79,7 @@ roots = [
   "tests.V1.LaneRun",
   "tests.V1.SpongeTrace",
   "tests.Compression.AkitaBytes",
+  "tests.Compression.W22Body",
   "tests.Compression.AkitaCreate",
   "tests.Compression.AkitaHistory",
   "tests.Compression.Nightstream",
@@ -954,6 +955,7 @@ name = "W22"
 srcDir = "akita296"
 roots = [
   "W22Address",
+  "W22Body",
   "W22Admission",
   "W22Authorized",
   "W22AuthorizedBlock",

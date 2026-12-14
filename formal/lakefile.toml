@@ -822,6 +822,7 @@ roots = [
   "K30FreshSearch",
   "K30FreshStep",
   "K30FreshTicket",
+  "K30FreshTrace",
   "K30Headers",
   "K30History",
   "K30IVC",

@@ -1024,6 +1024,7 @@ roots = [
   "W22ByteProof",
   "W22ByteHeader",
   "W22ByteExperiment",
+  "W22ByteSuffix",
   "W22MaskedPages",
   "W22MaskedAddressComplete",
   "W22MaskedRecordedLaw",

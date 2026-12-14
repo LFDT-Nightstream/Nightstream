@@ -1,0 +1,219 @@
+{
+  "keys": [
+    "wasm",
+    "wasm",
+    "wasm",
+    "interleaving"
+  ],
+  "fixture_sha256": {
+    "coin.wasm": "1bc03d188c6e5e4a953dbe6cd22a59e16e2d18b7d3602b7b2628365d1f4560a8",
+    "layouts.cbor": "6f179e7b0c0df562dd73f5176914ed0f97be99206095c467e6bcefe93d373c79",
+    "pp.json": "68b050471e8b086f369c48e412afb166b7bf84bad2dddc3fd4787bcf9148a24c"
+  },
+  "sha256": {
+    "wasm.native.bin": "72bba5b300dc20312486e422ffd08e770e8d7dc0dcd4b73f0df3f9aff11e8137",
+    "wasm.app.bin": "8cadada88a7e22dbacc1b854daad5eb1539faf37ceee9633a6c3339e85473fd4",
+    "14565712819467107900.ccs": "871dc411d6c37fae1b0610472b5e6a442eb58b6f459373f04a27faa46ffc427d",
+    "14565712819467107900.layout": "4f908e3f358d38a91ea474216b0f09b7c27ac2aefc85e16897199637a0c61e98",
+    "interleaving.native.bin": "022d5c0a60f07bda8335894493318f886b8dbcaba78d2d86a134267afbb4d85f",
+    "interleaving.app.bin": "bc78e29b7b0849d85ff11803212873ee285ef36bb5312bb8b842cc3a07f4d9bf",
+    "18354360479437591258.ccs": "5bb6288d29831f9409ffceb1b71ec752e2a71b46670f23407e59cf49eed15322",
+    "18354360479437591258.layout": "170c06a5632adfcb96f73c6b092f6d5dba8011b3ff6112b0b8510380a170726a"
+  },
+  "wasm": {
+    "app": {
+      "aux": 599228,
+      "columns": 744123,
+      "public_words": 78,
+      "rows": 782002,
+      "slot_words": 100,
+      "slots": 1448,
+      "width": 47
+    },
+    "native": [
+      [
+        "initial_ram",
+        0,
+        783908
+      ],
+      [
+        "initial_hash",
+        4096,
+        783908
+      ],
+      [
+        "initial_check",
+        6496,
+        786308
+      ],
+      [
+        "operations",
+        6496,
+        786308
+      ],
+      [
+        "final_ram",
+        161431,
+        787755
+      ],
+      [
+        "final_stamps",
+        165527,
+        787755
+      ],
+      [
+        "routing_sources",
+        166935,
+        787755
+      ],
+      [
+        "routing_gates",
+        170559,
+        791379
+      ],
+      [
+        "routing_targets",
+        204100,
+        794751
+      ],
+      [
+        "application",
+        205676,
+        794751
+      ],
+      [
+        "final_hash",
+        987678,
+        794751
+      ],
+      [
+        "outputs",
+        990378,
+        797451
+      ],
+      [
+        "end",
+        990382,
+        797451
+      ]
+    ],
+    "native_slot_words": 100,
+    "bit_aux": 529990,
+    "pp": [
+      14565712819467107900,
+      7549729970797022676,
+      3139890892453687026,
+      14321568485888410844
+    ],
+    "setup": [
+      50462976,
+      117835012,
+      185207048,
+      252579084,
+      319951120,
+      387323156,
+      454695192,
+      522067228,
+      17,
+      524288
+    ]
+  },
+  "interleaving": {
+    "app": {
+      "aux": 134643,
+      "columns": 244820,
+      "public_words": 79,
+      "rows": 163264,
+      "slot_words": 111,
+      "slots": 992,
+      "width": 32
+    },
+    "native": [
+      [
+        "initial_ram",
+        0,
+        596517
+      ],
+      [
+        "initial_hash",
+        131072,
+        596517
+      ],
+      [
+        "initial_check",
+        182822,
+        648267
+      ],
+      [
+        "operations",
+        182822,
+        648267
+      ],
+      [
+        "final_ram",
+        287973,
+        649258
+      ],
+      [
+        "final_stamps",
+        419045,
+        649258
+      ],
+      [
+        "routing_sources",
+        460005,
+        649258
+      ],
+      [
+        "routing_gates",
+        465349,
+        654602
+      ],
+      [
+        "routing_targets",
+        534121,
+        662893
+      ],
+      [
+        "application",
+        539209,
+        662893
+      ],
+      [
+        "final_hash",
+        702473,
+        662893
+      ],
+      [
+        "outputs",
+        754523,
+        714943
+      ],
+      [
+        "end",
+        754527,
+        714943
+      ]
+    ],
+    "native_slot_words": 99,
+    "bit_aux": 93106,
+    "pp": [
+      18354360479437591258,
+      787575421578485055,
+      11269801241885812365,
+      17419465833991901959
+    ],
+    "setup": [
+      50462976,
+      117835012,
+      185207048,
+      252579084,
+      319951120,
+      387323156,
+      454695192,
+      522067228,
+      17,
+      524288
+    ]
+  }
+}

@@ -2,8 +2,6 @@ import K30Delivery
 import K30Primitive
 import K30SeededProgram
 
-/-! # Public recovery under sampled registration -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1200000

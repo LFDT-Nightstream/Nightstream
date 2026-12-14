@@ -35,7 +35,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STATUS = ROOT / "STATUS.md"
 ASSUMPTIONS = {
-    "ProtogaLattice.Akita.K30.Deployment": "DR-039 program registration",
+    "ProtogaLattice.Akita.K30.Deployment": "Nightstream program registration",
+    "ProtogaLattice.Akita.K30.Terminal.Parsing": "DR-040 message registration",
+    "ProtogaLattice.Akita.K30.Terminal.advantage": "terminal Akita MSIS",
+    "ProtogaLattice.Akita.K30.Stage.Allowed": "fixed-seed tool class",
+    "ProtogaLattice.Akita.K30.Seeded.Programs": "seed-independent program class",
+    "ProtogaLattice.Akita.K30.Stage.queryGap": "raw Ajtai projection",
+    "ProtogaLattice.Akita.K30.Recursive.kernel": "fixed-seed fold MSIS report",
+    "ProtogaLattice.Akita.K30.Primitive.report": "sampled-seed fold MSIS report",
+    "ProtogaLattice.Akita.K30.Recursive.collision": "DR-040 Poseidon2 collision",
+    "ProtogaLattice.Akita.K30.Recursive.memory": "DR-040 closing memory target",
+    "ProtogaLattice.Akita.K30.Recursive.root": "DR-040 Poseidon2 fold target",
     "ProtogaLattice.Akita.K30.Typed.Parsing": "DR-039 message registration",
     "ProtogaLattice.Akita.K30.Registry.advantage": "key30 ordinary MSIS",
     "ProtogaLattice.Akita.K30.Mixed.solve": "key30 pinned MSIS",

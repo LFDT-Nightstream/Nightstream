@@ -1,4 +1,5 @@
 import ProtogaLattice.Claims.Compression.Nightstream.SeededCreate
+import ProtogaLattice.Proofs.Security.ModuleSIS.FixedSetupKernel
 import tests.Meta.AxiomAudit
 
 /-! # Sampled registration, public create recovery and primitive premises -/
@@ -15,6 +16,7 @@ set_option maxHeartbeats 1600000
 
 local notation "Q" => Params.v1Modulus
 
+/-- One program schedule covers all public seeds with conditional joint failure below 2⁻¹⁰ on average. -/
 def PublicTen : Prop :=
   ∀ (d : Deployment) {bytes : ℕ} {Tape : Type}
     (parse : Terminal.Parsing (Fin bytes → UInt8))
@@ -57,6 +59,7 @@ theorem registrationKey (d : Deployment) (r : Fin 32 → UInt8) (c : Fin 3) :
     ((Stage.App (register d r) c).lane (register d r).seed).key =
       deriveKey Q 64 17 (2^19) (List.ofFn r) := rfl
 
+/-- The executable check tests an admissible challenge, a short response and the registered Ajtai equation. -/
 def RawChecker : Prop :=
   ∀ (a : Application) (seed : List UInt8) (pre : Raw.Prefix a seed)
     (c : RqC Q 64) (w : Fin (2^19) → RqC Q 64),
@@ -67,8 +70,22 @@ def RawChecker : Prop :=
 
 theorem rawChecker : RawChecker := @Primitive.check_iff
 
+/-- For each fixed matrix there exists a constant winning vector independent of all game coins. -/
+def FixedKeyConstant : Prop :=
+  ∀ (d : Deployment) {Msg Tape : Type} [Finite Msg] [Fintype Tape] [Nonempty Tape],
+    ∃ v : Unmix.Vector, Terminal.chance d (Msg := Msg) (Tape := Tape)
+      (fun _ _ _ => Primitive.Winning d.seed v) = 1
+
+theorem fixedKeyConstant : FixedKeyConstant := by
+  intro d Msg Tape _ _ _
+  obtain ⟨v, nz, ker, bnd⟩ := IVC.FixedSetupKernel.exists_unit_kernel
+    ((Primitive.key d.seed).map RqC.toRq)
+  have win : Primitive.Winning d.seed v := ⟨nz, ker, bnd.trans (by decide)⟩
+  exact ⟨v, by simp [Terminal.chance, Bundle.Application.probability, win]⟩
+
 end ProtogaLattice.Tests.SeededCreate
 
 #audit_axioms ProtogaLattice.Tests.SeededCreate.publicTen
 #audit_axioms ProtogaLattice.Tests.SeededCreate.registrationKey
 #audit_axioms ProtogaLattice.Tests.SeededCreate.rawChecker
+#audit_axioms ProtogaLattice.Tests.SeededCreate.fixedKeyConstant

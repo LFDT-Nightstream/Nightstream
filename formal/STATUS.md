@@ -19,8 +19,8 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 484 targets in 58 test modules.
-- 466 depend on: choice, Quot.sound, propext.
+- 508 targets in 62 test modules.
+- 490 depend on: choice, Quot.sound, propext.
 - 10 depend on: propext.
 - 8 depend on: Quot.sound, propext.
 - 4 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
@@ -37,18 +37,28 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 5 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary` as a hypothesis.
-- 5 take `ProtogaLattice.Akita.K30.Deployment` as a hypothesis.
+- 20 take `ProtogaLattice.Akita.K30.Deployment` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Mixed.solve` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Primitive.report` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.K30.Recursive.collision` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Recursive.kernel` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.K30.Recursive.memory` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.K30.Recursive.root` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.K30.Registry.advantage` as a hypothesis.
 - 3 take `ProtogaLattice.Akita.K30.Registry.collision` as a hypothesis.
 - 3 take `ProtogaLattice.Akita.K30.Registry.target` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Seeded.Programs` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Stage.Allowed` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.K30.Stage.queryGap` as a hypothesis.
+- 11 take `ProtogaLattice.Akita.K30.Terminal.Parsing` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.K30.Terminal.advantage` as a hypothesis.
 - 5 take `ProtogaLattice.Akita.K30.Typed.Parsing` as a hypothesis.
 - 3 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 4 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 8 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 - 6 take `ProtogaLattice.RoK.Batch.MatrixMSIS` as a hypothesis.
 
-Assumption keys: `DR-039 program registration` = `ProtogaLattice.Akita.K30.Deployment`, `DR-039 message registration` = `ProtogaLattice.Akita.K30.Typed.Parsing`, `key30 ordinary MSIS` = `ProtogaLattice.Akita.K30.Registry.advantage`, `key30 pinned MSIS` = `ProtogaLattice.Akita.K30.Mixed.solve`, `DR-039 Poseidon2 collision` = `ProtogaLattice.Akita.K30.Registry.collision`, `DR-039 Poseidon2 memory target` = `ProtogaLattice.Akita.K30.Registry.target`, `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 opening MSIS` = `ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary`, `W24 pinned opening MSIS` = `ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView`, `W24 compiler registration` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Deployed.Template.Package.Checked`, `W24 Small Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess`, `W24 Small Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess`, `W24 Medium Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.pairSuccess`, `W24 Medium Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.segmentSuccess`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess`, `W24 joint fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess`, `W24 joint memory games` = `ProtogaLattice.Akita.Fresh24.History.Global.game`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
+Assumption keys: `Nightstream program registration` = `ProtogaLattice.Akita.K30.Deployment`, `DR-040 message registration` = `ProtogaLattice.Akita.K30.Terminal.Parsing`, `terminal Akita MSIS` = `ProtogaLattice.Akita.K30.Terminal.advantage`, `fixed-seed tool class` = `ProtogaLattice.Akita.K30.Stage.Allowed`, `seed-independent program class` = `ProtogaLattice.Akita.K30.Seeded.Programs`, `raw Ajtai projection` = `ProtogaLattice.Akita.K30.Stage.queryGap`, `fixed-seed fold MSIS report` = `ProtogaLattice.Akita.K30.Recursive.kernel`, `sampled-seed fold MSIS report` = `ProtogaLattice.Akita.K30.Primitive.report`, `DR-040 Poseidon2 collision` = `ProtogaLattice.Akita.K30.Recursive.collision`, `DR-040 closing memory target` = `ProtogaLattice.Akita.K30.Recursive.memory`, `DR-040 Poseidon2 fold target` = `ProtogaLattice.Akita.K30.Recursive.root`, `DR-039 message registration` = `ProtogaLattice.Akita.K30.Typed.Parsing`, `key30 ordinary MSIS` = `ProtogaLattice.Akita.K30.Registry.advantage`, `key30 pinned MSIS` = `ProtogaLattice.Akita.K30.Mixed.solve`, `DR-039 Poseidon2 collision` = `ProtogaLattice.Akita.K30.Registry.collision`, `DR-039 Poseidon2 memory target` = `ProtogaLattice.Akita.K30.Registry.target`, `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 opening MSIS` = `ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary`, `W24 pinned opening MSIS` = `ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView`, `W24 compiler registration` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Deployed.Template.Package.Checked`, `W24 Small Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess`, `W24 Small Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess`, `W24 Medium Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.pairSuccess`, `W24 Medium Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.segmentSuccess`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess`, `W24 joint fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess`, `W24 joint memory games` = `ProtogaLattice.Akita.Fresh24.History.Global.game`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
 
 ## Open public claims
 
@@ -133,6 +143,12 @@ These theorems state their result directly. The target counts above exclude them
 - `Nightstream.fullLane` takes `ProtogaLattice.Akita.K30.Deployment`.
 - `Nightstream.present` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Typed.Parsing`.
 - `Nightstream.rejectChangedBoundary` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Typed.Parsing`.
+- `RecursiveCreate.histories` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Terminal.Parsing`.
+- `RecursiveCreate.rejectHeader` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Terminal.Parsing`.
+- `RecursiveCreate.rejectTransaction` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Terminal.Parsing`.
+- `RecursiveCreate.shape` takes `ProtogaLattice.Akita.K30.Deployment`.
+- `RecursiveCreate.slots` takes `ProtogaLattice.Akita.K30.Deployment`.
+- `SeededCreate.registrationKey` takes `ProtogaLattice.Akita.K30.Deployment`.
 
 ## `tests.Compression.AkitaBytes`
 
@@ -227,11 +243,55 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `EndToEndTen` | `endToEndTen` | choice, Quot.sound, propext | DR-039 program registration, DR-039 message registration, key30 ordinary MSIS, DR-039 Poseidon2 collision, DR-039 Poseidon2 memory target | `c211a3f68246bae2` |  |
-| `FamilyReduction` | `familyReduction` | choice, Quot.sound, propext | DR-039 program registration, DR-039 message registration | `6bcffe6958399ba0` |  |
-| `FiniteVerification` | `finiteVerification` | choice, Quot.sound, propext | DR-039 program registration, DR-039 message registration | `34a167c90f620516` |  |
-| `FixedSupplyTen` | `fixedSupplyTen` | choice, Quot.sound, propext | DR-039 program registration, DR-039 message registration, key30 pinned MSIS, DR-039 Poseidon2 collision, DR-039 Poseidon2 memory target | `3190097d3dded109` |  |
-| `SubmittedHistoryTen` | `submittedHistoryTen` | choice, Quot.sound, propext | DR-039 program registration, DR-039 message registration, key30 ordinary MSIS, DR-039 Poseidon2 collision, DR-039 Poseidon2 memory target | `143f0090a9a76cd8` |  |
+| `EndToEndTen` | `endToEndTen` | choice, Quot.sound, propext | Nightstream program registration, DR-039 message registration, key30 ordinary MSIS, DR-039 Poseidon2 collision, DR-039 Poseidon2 memory target | `c211a3f68246bae2` |  |
+| `FamilyReduction` | `familyReduction` | choice, Quot.sound, propext | Nightstream program registration, DR-039 message registration | `6bcffe6958399ba0` |  |
+| `FiniteVerification` | `finiteVerification` | choice, Quot.sound, propext | Nightstream program registration, DR-039 message registration | `34a167c90f620516` |  |
+| `FixedSupplyTen` | `fixedSupplyTen` | choice, Quot.sound, propext | Nightstream program registration, DR-039 message registration, key30 pinned MSIS, DR-039 Poseidon2 collision, DR-039 Poseidon2 memory target | `3190097d3dded109` |  |
+| `SubmittedHistoryTen` | `submittedHistoryTen` | choice, Quot.sound, propext | Nightstream program registration, DR-039 message registration, key30 ordinary MSIS, DR-039 Poseidon2 collision, DR-039 Poseidon2 memory target | `143f0090a9a76cd8` |  |
+
+## `tests.Compression.RecursiveCreate`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `IvcReduction` | `ivcReduction` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `269ede0a0463beb8` | For any plan, seven terms bound acceptance with failed recovery of the submitted execution. |
+| `IvcTen` | `ivcTen` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration, terminal Akita MSIS, fixed-seed tool class, raw Ajtai projection, fixed-seed fold MSIS report, DR-040 Poseidon2 collision, DR-040 closing memory target, DR-040 Poseidon2 fold target | `294de41f27ab7212` | The fixed-seed hypotheses bound the joint failure probability by (771 + N)/2²⁰ for N predecessor folds. |
+| `OriginalRootGroups` | `originalRootGroups` | choice, Quot.sound, propext |  | `4de628b2cfbebaab` | The original message binds the key and W roots. |
+| `RecursiveMediumTen` | `mediumTen` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration, terminal Akita MSIS, fixed-seed tool class, raw Ajtai projection, fixed-seed fold MSIS report, DR-040 Poseidon2 collision, DR-040 closing memory target, DR-040 Poseidon2 fold target | `c3276d7c42497434` | The registered Medium runs need two predecessor folds and have conditional joint failure at most 773/2²⁰. |
+| `RecursiveSmallTen` | `smallTen` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration, terminal Akita MSIS, DR-040 Poseidon2 collision, DR-040 closing memory target | `a85c3061fcac261b` | The registered Small runs need no predecessor tools and have conditional joint failure at most 515/2²⁰. |
+| `TerminalAkita` | `terminalAkita` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `2f74e2c656fc3926` | One adaptive prover has three terminal packets and a joint cap of 2²¹ queries. |
+
+## `tests.Compression.RecursiveFoldTargets`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AcceptedResponse` | `acceptedResponse` | choice, Quot.sound, propext |  | `1fdd4a53bb36bcbe` | An accepted fold opens the combined commitment with norm at most 16,256. |
+| `Binding` | `binding` | choice, Quot.sound, propext |  | `d682335536f3f067` | Disagreeing lines for the same commitments yield a nonzero kernel vector of norm at most 2²⁴. |
+| `DirectReplies` | `directReplies` | choice, Quot.sound, propext |  | `3e626d3dd38ce649` | A zero fresh commitment suffices for direct recovery of two responses. |
+| `FreshOpeningReply` | `freshOpeningReply` | choice, Quot.sound, propext |  | `85e00127c7f6c508` | One ternary opening of the fresh commitment suffices for the raw response pair. |
+| `ResidualGap` | `residualGap` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `d465f6d3a6b2811b` | Only generated inputs outside the two direct cases can count toward a projection miss. |
+| `ResponseEquations` | `responseEquations` | choice, Quot.sound, propext |  | `e127b19556d97f49` | The two raw answers each open the same commitment line at distinct challenges with norm at most 16,384. |
+| `RootTest` | `rootTest` | choice, Quot.sound, propext |  | `b0968c0a46b5a9a7` | The deterministic transcript uses the same algebraic tests whose density is bounded under uniform interactive draws. |
+| `UniformPathBound` | `uniformPathBound` | choice, Quot.sound, propext |  | `1bf4023fe2a44ea1` | For fixed openings, uniform interactive challenges hit a local algebraic target with probability at most 236/q² + 3/5⁶⁴. |
+
+## `tests.Compression.SeededCreate`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `FixedKeyConstant` | `fixedKeyConstant` | choice, Quot.sound, propext | Nightstream program registration | `4d38ba7b0c8a2c13` | For each fixed matrix there exists a constant winning vector independent of all game coins. |
+| `PublicTen` | `publicTen` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration, terminal Akita MSIS, seed-independent program class, raw Ajtai projection, sampled-seed fold MSIS report, DR-040 Poseidon2 collision, DR-040 closing memory target, DR-040 Poseidon2 fold target | `c980b5fc552e27ef` | One program schedule covers all public seeds with conditional joint failure below 2⁻¹⁰ on average. |
+| `RawChecker` | `rawChecker` | choice, Quot.sound, propext |  | `cefa05298472780f` | The executable check tests an admissible challenge, a short response and the registered Ajtai equation. |
+
+## `tests.Compression.TerminalFormat`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AddressBinding` | `addressBinding` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `7b89bf0ef09214a7` | Changing any header or the public claims changes the typed oracle address at every stage. |
+| `Live` | `live` | choice, Quot.sound, propext | Nightstream program registration | `e03f8dd681a7837f` | Every deployment has padding that fits the registered widths, lengths and headers. |
+| `PacketChecks` | `packetChecks` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `b67c137722baa8a7` | For valid claims and transaction data, three terminal Akita checks decide acceptance. |
+| `RejectChangedInitial` | `rejectChangedInitial` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `2a8b5d5313e0bda3` | A wrong initial digest fails even when the prover changes the matching header. |
+| `RejectWrongSteps` | `rejectWrongSteps` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `5119af45631209da` | A wrong step count fails even with recomputed digests. |
+| `Representable` | `representable` | choice, Quot.sound, propext | Nightstream program registration | `e31c64c6df385d91` | The canonical proof can encode exactly the claims that pass the registered public checks. |
+| `RepresentableEndpoints` | `representableEndpoints` | choice, Quot.sound, propext | Nightstream program registration | `f14e34d340680da3` | The public checks accept exactly the final states with the registered widths and a valid transaction. |
 
 ## `tests.Exec.ExecBoot`
 

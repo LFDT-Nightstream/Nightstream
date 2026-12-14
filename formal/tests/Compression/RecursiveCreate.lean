@@ -17,6 +17,7 @@ set_option maxRecDepth 16384
 set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1600000
 
+/-- One adaptive prover has three terminal packets and a joint cap of 2²¹ queries. The knowledge loss is at most 3/2²⁰ plus the Akita MSIS terms. -/
 def TerminalAkita : Prop :=
   ∀ (d : Deployment) {bytes : ℕ} (parse : Terminal.Parsing (Body bytes))
     {Tape : Type} [Fintype Tape] [Nonempty Tape] (p : Public.Family d bytes Tape),
@@ -31,6 +32,32 @@ def TerminalAkita : Prop :=
 
 theorem terminalAkita : TerminalAkita := @Claims.Nightstream.terminal_akita
 
+section
+
+open NightstreamFPrime.Spec.Compression.Akita
+open NightstreamFPrime.Spec.Compression.Akita.Extract
+open Exec.IVC.AdaptiveFoldGame (V1Lane)
+
+/-- The original message binds the key and W roots. Group 2 is a later commitment. -/
+def OriginalRootGroups : Prop :=
+  ∀ {e k : ℕ} {X : Fin k → V1Lane e} {r : K30Schedule.Registered} {Wire : Type}
+    (f : Akita.K30.Format X r Wire) (m : Manifest X r) (s : Supply)
+    (p : Packet.Prover Wire (Fq2 Memory.fieldModulus 2) maxStages)
+    (coin : Packet.Coins Wire (Fq2 Memory.fieldModulus 2) maxStages retries) (first : Wire),
+    let opened := (f.packet m).openingOf s p coin
+    f.Issued m s p coin first ↔
+      Decommits ((view r).keys (supply r s)) (fun _ => 31) (fun g => g ≠ (2 : Fin 3))
+        (fun g => f.payload g first) opened ∧
+      Batch.tablesOf opened 0 = (f.track m).layer.key ∧
+      Batch.tablesOf opened 1 = (f.packet m).recover s p coin
+
+theorem originalRootGroups : OriginalRootGroups := by
+  intro e k X r Wire f m s p coin first
+  rfl
+
+end
+
+/-- For any plan, seven terms bound acceptance with failed recovery of the submitted execution. -/
 def IvcReduction : Prop :=
   ∀ (d : Deployment) {bytes : ℕ} (parse : Terminal.Parsing (Body bytes))
     {Tape : Type} [Fintype Tape] [Nonempty Tape] (p : Public.Family d bytes Tape)
@@ -48,50 +75,62 @@ def IvcReduction : Prop :=
 
 theorem ivcReduction : IvcReduction := @Claims.Nightstream.ivc_reduction
 
-def ConditionalBound (d : Deployment) {bytes : ℕ} (parse : Terminal.Parsing (Body bytes))
-    {Tape : Type} [Fintype Tape] (p : Public.Family d bytes Tape)
-    (allow : Stage.Allowed d (Body bytes) Tape) (limit : ℝ)
-    (conclusion : Stage.Plan d (Body bytes) Tape → Prop) : Prop :=
-  let v := family d p
-  (∀ c, allow c (fun _ _ _ _ => none)) →
-  (∀ s z, (p s z).QueryBound 2097152) →
-  (∑ i, Terminal.advantage d parse v i) ≤ 1 / 2^12 →
-  (∀ x, Stage.Admitted allow x → ∀ c k, ∃ u, allow c u ∧
-    chance d (Stage.queryGap d parse v x c k u) ≤ 1 / 2^20) →
-  (∀ x, Stage.Admitted allow x → chance d (Recursive.kernel d parse v x) ≤ 1 / 2^13) →
-  (∀ x, Stage.Admitted allow x → chance d (Recursive.collision d parse v x) ≤ 1 / 2^13) →
-  (∀ x, Stage.Admitted allow x → chance d (Recursive.memory d parse v x) ≤ 1 / 2^13) →
-  (∀ x, Stage.Admitted allow x → chance d (Recursive.root d parse v x) ≤ 1 / 2^13) →
-  ∃ x, Stage.Admitted allow x ∧
-    chance d (fun s z t =>
-      let proof := (p s z).run (Bundle.table t)
-      Public.verify d parse s proof (Terminal.publicOracle d t) ∧ ¬ Public.Statement d proof) ≤
-      chance d (Public.failure d parse p x) ∧
-    chance d (Public.failure d parse p x) ≤ limit ∧ conclusion x
-
+/-- The fixed-seed hypotheses bound the joint failure probability by (771 + N)/2²⁰ for N predecessor folds. -/
 def IvcTen : Prop :=
   ∀ (d : Deployment) {bytes : ℕ} (parse : Terminal.Parsing (Body bytes))
     {Tape : Type} [Fintype Tape] [Nonempty Tape] (p : Public.Family d bytes Tape)
     (allow : Stage.Allowed d (Body bytes) Tape),
     let limit := (771 + ((∑ c, d.prior c : ℕ) : ℝ)) / 2^20
-    ConditionalBound d parse p allow limit fun x =>
+    let v := family d p
+    (∀ c, allow c (fun _ _ _ _ => none)) →
+    (∀ s z, (p s z).QueryBound 2097152) →
+    (∑ i, Terminal.advantage d parse v i) ≤ 1 / 2^12 →
+    (∀ x, Stage.Admitted allow x → ∀ c k, ∃ u, allow c u ∧
+      chance d (Stage.queryGap d parse v x c k u) ≤ 1 / 2^20) →
+    (∀ x, Stage.Admitted allow x → chance d (Recursive.kernel d parse v x) ≤ 1 / 2^13) →
+    (∀ x, Stage.Admitted allow x → chance d (Recursive.collision d parse v x) ≤ 1 / 2^13) →
+    (∀ x, Stage.Admitted allow x → chance d (Recursive.memory d parse v x) ≤ 1 / 2^13) →
+    (∀ x, Stage.Admitted allow x → chance d (Recursive.root d parse v x) ≤ 1 / 2^13) →
+    ∃ x, Stage.Admitted allow x ∧
+      chance d (fun s z t =>
+        let proof := (p s z).run (Bundle.table t)
+        Public.verify d parse s proof (Terminal.publicOracle d t) ∧ ¬ Public.Statement d proof) ≤
+        chance d (Public.failure d parse p x) ∧
+      chance d (Public.failure d parse p x) ≤ limit ∧
       limit ≤ 960 / 2^20 ∧ (960 : ℝ) / 2^20 < 1 / 2^10 ∧
       Recursive.Resources d parse (family d p) x
 
 theorem ivcTen : IvcTen := @Claims.Nightstream.ivc_ten
 
-def MediumTen : Prop :=
+/-- The registered Medium runs need two predecessor folds and have conditional joint failure at most 773/2²⁰. -/
+def RecursiveMediumTen : Prop :=
   ∀ {bytes : ℕ} (parse : Terminal.Parsing (Body bytes))
     {Tape : Type} [Fintype Tape] [Nonempty Tape] (a : MediumCircuits),
     let d := Profiles.two a
     ∀ (p : Public.Family d bytes Tape) (allow : Stage.Allowed d (Body bytes) Tape),
-    ConditionalBound d parse p allow (773 / 2^20) fun x =>
+    let v := family d p
+    (∀ c, allow c (fun _ _ _ _ => none)) →
+    (∀ s z, (p s z).QueryBound 2097152) →
+    (∑ i, Terminal.advantage d parse v i) ≤ 1 / 2^12 →
+    (∀ x, Stage.Admitted allow x → ∀ c k, ∃ u, allow c u ∧
+      chance d (Stage.queryGap d parse v x c k u) ≤ 1 / 2^20) →
+    (∀ x, Stage.Admitted allow x → chance d (Recursive.kernel d parse v x) ≤ 1 / 2^13) →
+    (∀ x, Stage.Admitted allow x → chance d (Recursive.collision d parse v x) ≤ 1 / 2^13) →
+    (∀ x, Stage.Admitted allow x → chance d (Recursive.memory d parse v x) ≤ 1 / 2^13) →
+    (∀ x, Stage.Admitted allow x → chance d (Recursive.root d parse v x) ≤ 1 / 2^13) →
+    ∃ x, Stage.Admitted allow x ∧
+      chance d (fun s z t =>
+        let proof := (p s z).run (Bundle.table t)
+        Public.verify d parse s proof (Terminal.publicOracle d t) ∧ ¬ Public.Statement d proof) ≤
+        chance d (Public.failure d parse p x) ∧
+      chance d (Public.failure d parse p x) ≤ (773 / 2^20) ∧
       (773 : ℝ) / 2^20 < 1 / 2^10 ∧
       Recursive.Resources d parse (family d p) x
 
-theorem mediumTen : MediumTen := @Claims.Nightstream.ivc_medium_ten
+theorem mediumTen : RecursiveMediumTen := @Claims.Nightstream.ivc_medium_ten
 
-def SmallTen : Prop :=
+/-- The registered Small runs need no predecessor tools and have conditional joint failure at most 515/2²⁰. -/
+def RecursiveSmallTen : Prop :=
   ∀ {bytes : ℕ} (parse : Terminal.Parsing (Body bytes))
     {Tape : Type} [Fintype Tape] [Nonempty Tape] (a : SmallCircuits),
     let d := Profiles.one a
@@ -106,7 +145,7 @@ def SmallTen : Prop :=
     chance d (Public.failure d parse p x) ≤ 515 / 2^20 ∧
     (515 : ℝ) / 2^20 < 1 / 2^10 ∧ Recursive.Resources d parse v x
 
-theorem smallTen : SmallTen := @Claims.Nightstream.ivc_small_ten
+theorem smallTen : RecursiveSmallTen := @Claims.Nightstream.ivc_small_ten
 
 variable (d : Deployment) {bytes : ℕ} (parse : Terminal.Parsing (Body bytes))
   (s : Supply) (proof : Public.Proof d bytes) (oracle : Terminal.Oracle d (Body bytes))
@@ -174,6 +213,7 @@ theorem histories {Tape : Type} (p : Public.Family d bytes Tape)
 end ProtogaLattice.Tests.RecursiveCreate
 
 #audit_axioms ProtogaLattice.Tests.RecursiveCreate.terminalAkita
+#audit_axioms ProtogaLattice.Tests.RecursiveCreate.originalRootGroups
 #audit_axioms ProtogaLattice.Tests.RecursiveCreate.ivcReduction
 #audit_axioms ProtogaLattice.Tests.RecursiveCreate.ivcTen
 #audit_axioms ProtogaLattice.Tests.RecursiveCreate.smallTen

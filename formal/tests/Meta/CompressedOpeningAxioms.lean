@@ -3,6 +3,9 @@ import tests.Meta.CompressedGameAxioms
 import tests.Meta.CompressedWorkAxioms
 import ProtogaLattice.Claims.Compression.AkitaCreate
 import ProtogaLattice.Claims.Compression.History
+import ProtogaLattice.Claims.Compression.Nightstream
+import ProtogaLattice.Claims.Compression.Nightstream.RecursiveCreate
+import ProtogaLattice.Claims.Compression.Nightstream.SeededCreate
 import ProtogaLattice.Claims.Compression.TerminalCubic
 import tests.Meta.AxiomAudit
 import ProtogaLattice.Claims.Security.Deployed
@@ -11,6 +14,16 @@ import ProtogaLattice.Claims.Security.Reductions
 /-!
 # Axiom checks for the Akita compressed opening verifier and soundness proofs
 -/
+
+#audit_axioms ProtogaLattice.Claims.Nightstream.registered_pinned_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.registered_reduction
+#audit_axioms ProtogaLattice.Claims.Nightstream.registered_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.terminal_akita
+#audit_axioms ProtogaLattice.Claims.Nightstream.ivc_reduction
+#audit_axioms ProtogaLattice.Claims.Nightstream.ivc_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.ivc_small_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.ivc_medium_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.seeded_ivc_ten
 
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaBinaryWeight.Support.eval_eq
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.AkitaBinaryWeight.checked_endpoint

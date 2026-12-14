@@ -15,6 +15,7 @@ set_option maxRecDepth 8192
 set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1000000
 
+/-- The canonical proof can encode exactly the claims that pass the registered public checks. -/
 def Representable : Prop :=
   ∀ (d : Deployment) {bytes : ℕ} (cs : Claims) (a : Parts d bytes),
     (∃ p : Public.Proof d bytes, (fun c => (p.claims c).claim) = cs ∧
@@ -24,6 +25,7 @@ def Representable : Prop :=
 
 theorem representable : Representable := @Public.representation
 
+/-- Every deployment has padding that fits the registered widths, lengths and headers. -/
 def Live : Prop :=
   ∀ (d : Deployment) (bytes : ℕ), ∃ p : Public.Proof d bytes,
     (fun c => (p.claims c).claim) = d.padding ∧
@@ -32,6 +34,7 @@ def Live : Prop :=
 
 theorem live : Live := Public.live
 
+/-- The public checks accept exactly the final states with the registered widths and a valid transaction. -/
 def RepresentableEndpoints : Prop :=
   ∀ (d : Deployment) (bytes : ℕ) (final : Fin 3 → List Memory.F),
     (∃ p : Public.Proof d bytes, (∀ c, List.ofFn (p.claims c).state = final c) ∧
@@ -43,6 +46,7 @@ theorem representableEndpoints : RepresentableEndpoints := by
   intro d bytes final
   rw [Public.pre_exists_iff, check_iff]
 
+/-- For valid claims and transaction data, three terminal Akita checks decide acceptance. -/
 def PacketChecks : Prop :=
   ∀ (d : Deployment) {bytes : ℕ} (cs : Claims) (a : Parts d bytes),
     Terminal.Valid d cs → check d.tx (Terminal.endpoints d cs) = true →
@@ -53,6 +57,7 @@ def PacketChecks : Prop :=
 
 theorem packetChecks : PacketChecks := @Public.verify_present
 
+/-- Changing any header or the public claims changes the typed oracle address at every stage. -/
 def AddressBinding : Prop :=
   ∀ (d : Deployment) {bytes : ℕ} (parse : Terminal.Parsing (Body bytes)) (s : Supply)
     (p q : Public.Proof d bytes) (left right : Terminal.Oracle d (Body bytes))
@@ -61,6 +66,7 @@ def AddressBinding : Prop :=
 
 theorem addressBinding : AddressBinding := @Public.address_ne
 
+/-- A wrong initial digest fails even when the prover changes the matching header. -/
 def RejectChangedInitial : Prop :=
   ∀ (d : Deployment) {bytes : ℕ} (parse : Terminal.Parsing (Body bytes)) (s : Supply)
     (oracle : Terminal.Oracle d (Body bytes)) (xs : Typed.ClaimsOf d) (a : Parts d bytes)
@@ -82,6 +88,7 @@ def rehash (d : Deployment) (xs : Typed.ClaimsOf d) : Typed.ClaimsOf d :=
     initial := Run.wireDigest (d.initial c) (d.run c).startWords
     final := Run.wireDigest (List.ofFn (xs c).state) (xs c).carry }
 
+/-- A wrong step count fails even with recomputed digests. -/
 def RejectWrongSteps : Prop :=
   ∀ (d : Deployment) {bytes : ℕ} (parse : Terminal.Parsing (Body bytes)) (s : Supply)
     (oracle : Terminal.Oracle d (Body bytes)) (xs : Typed.ClaimsOf d) (a : Parts d bytes)

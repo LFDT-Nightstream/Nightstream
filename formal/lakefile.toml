@@ -859,6 +859,8 @@ roots = [
   "K30ChangeOpeningMessage",
   "K30ChangeOpeningPage",
   "K30ChangeVisible",
+  "K30ChangeCompact",
+  "K30ChangeCompactResolve",
   "K30ChangeOpeningTerminal",
   "K30ChangeOpeningRange",
   "K30ChangeOpeningRecovered",

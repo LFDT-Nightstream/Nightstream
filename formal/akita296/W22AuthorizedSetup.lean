@@ -1,5 +1,6 @@
 import W22AuthorizedOutput
 import W22CompiledRegistry
+import W22CompiledExtent
 import W22LedgerDirect
 
 set_option autoImplicit false
@@ -20,21 +21,24 @@ structure Source where
 def Source.rows (x : Source) (c : Fin 3) : LocalData :=
   if c = 2 then x.interleaving else x.shared
 
-def Source.check (x : Source) : Bool := accepts 0 x.shared && accepts 2 x.interleaving
+def approved (c : Fin 3) (input : LocalData) : Bool :=
+  Compiled.checkExtent input.native && accepts c input
+
+def Source.check (x : Source) : Bool := approved 0 x.shared && approved 2 x.interleaving
 
 structure Setup extends Source where
   checked : toSource.check = true
 
 variable (d : Setup)
 
-theorem checked (c : Fin 3) : accepts c (d.rows c) = true := by
+theorem checked (c : Fin 3) : approved c (d.rows c) = true := by
   obtain ⟨a, b⟩ := Bool.and_eq_true_iff.mp d.checked
   fin_cases c
   · exact a
   · exact a
   · exact b
 
-def job (c : Fin 3) : Certificate c := ⟨d.rows c, checked d c⟩
+def job (c : Fin 3) : Certificate c := ⟨d.rows c, (Bool.and_eq_true_iff.mp (checked d c)).2⟩
 
 def run (c : Fin 3) : RunSpec 20 := (job d c).run
 
@@ -80,11 +84,16 @@ theorem rom_words (c : Fin 3) :
     List.ofFn (fun j => ((run d c).rom j).val) = (image c).map UInt32.toNat :=
   input_image c
 
-variable (size : Compiled.Size (run d))
+theorem extent (c : Fin 3) : Compiled.checkExtent (run d c).block = true :=
+  (Bool.and_eq_true_iff.mp (checked d c)).1
 
-noncomputable def fromSize := Compiled.registry (run d) size tx
+theorem size : Compiled.Size (run d) :=
+  ⟨dimensions d, fun c => Compiled.checked_last (run d) c (extent d c),
+    fun c => Compiled.checked_live (run d) c (extent d c) (first d c)⟩
 
-theorem scheduled : Ledger.Registered (fromSize d size) schedule none := by
+noncomputable def registry := Compiled.registry (run d) (size d) tx
+
+theorem schedule_registered : Ledger.Registered (registry d) schedule none := by
   refine ⟨rfl, fun c => batch c, rfl, ?_⟩
   change List.take _ (List.ofFn (fun j => ((run d 2).rom j).val)) = _
   rw [rom_words]
@@ -92,7 +101,7 @@ theorem scheduled : Ledger.Registered (fromSize d size) schedule none := by
   rw [methodImage, List.map_append, List.take_left' (by rw [List.length_map, methodROM_length])]
 
 theorem original_outputs (o : Outputs) :
-    Ledger.endpoints (fromSize d size) (fun c => asRun c (job d c) (o c)) = endpoints o :=
+    Ledger.endpoints (registry d) (fun c => asRun c (job d c) (o c)) = endpoints o :=
   congrArg₂ Endpoints.mk (funext initial_words) rfl
 
 end ProtogaLattice.Akita.Automatic.Authorized
@@ -105,5 +114,8 @@ end ProtogaLattice.Akita.Automatic.Authorized
 #audit_axioms ProtogaLattice.Akita.Automatic.Authorized.dimensions
 #audit_axioms ProtogaLattice.Akita.Automatic.Authorized.first
 #audit_axioms ProtogaLattice.Akita.Automatic.Authorized.rom_words
-#audit_axioms ProtogaLattice.Akita.Automatic.Authorized.scheduled
+#audit_axioms ProtogaLattice.Akita.Automatic.Authorized.extent
+#audit_axioms ProtogaLattice.Akita.Automatic.Authorized.size
+#audit_axioms ProtogaLattice.Akita.Automatic.Authorized.registry
+#audit_axioms ProtogaLattice.Akita.Automatic.Authorized.schedule_registered
 #audit_axioms ProtogaLattice.Akita.Automatic.Authorized.original_outputs

@@ -1,19 +1,20 @@
-import W22AuthorizedRows
+import W22AuthorizedSetup
 
 open ProtogaLattice.Akita.Automatic.Authorized
 
-private def check (dir : System.FilePath) (name : String) (s : Shape) (appRows : Nat) :
-    IO Unit := do
-  let app ← IO.ofExcept <| decodeAppFor s (← IO.FS.readBinFile (dir / s!"{name}.app.bin"))
-  let n := app.length
-  unless n = appRows do throw <| IO.userError s!"unexpected application height {n}"
-  IO.println s!"{name} application: {n} rows"
-  let block ← IO.ofExcept <| decodeNative s (← IO.FS.readBinFile (dir / s!"{name}.native.bin"))
-  let m := block.rows.length
-  unless m = s.rows ∧ block.k = s.own do throw <| IO.userError "unexpected native shape"
-  IO.println s!"{name} native: {m} rows, {block.width} columns"
+def check (dir : System.FilePath) (name : String) (c : Fin 3) : IO Unit := do
+  let item ← IO.ofExcept <| readLocal (shape c)
+    (← IO.FS.readBinFile (dir / s!"{name}.native.bin"))
+    (← IO.FS.readBinFile (dir / s!"{name}.app.bin"))
+  IO.eprintln s!"{name} has {item.application.length} application and {item.native.rows.length} native rows"
+  unless approved c item do throw <| IO.userError s!"{name} failed its registration check"
+  IO.eprintln s!"{name} passed"
 
 def main (args : List String) : IO Unit := do
-  let [dir] := args | throw <| IO.userError "expected capture directory"
-  check dir "interleaving" interleaver 81824
-  check dir "wasm" wasm 881344
+  match args with
+  | [dir, "wasm"] => check dir "wasm" 0
+  | [dir, "interleaving"] => check dir "interleaving" 2
+  | [dir] =>
+    check dir "wasm" 0
+    check dir "interleaving" 2
+  | _ => throw <| IO.userError "expected capture directory and optional wasm or interleaving"

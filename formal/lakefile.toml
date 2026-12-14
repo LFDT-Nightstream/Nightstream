@@ -965,6 +965,7 @@ roots = [
   "K30ChangeCircuitBlock",
   "K30ChangeCircuitOpening",
   "K30ChangeCircuit",
+  "K30ChangeNative",
   "RecursiveFold",
   "RecursiveFoldBatch",
   "RecursiveFoldClear",

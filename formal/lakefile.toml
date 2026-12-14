@@ -1050,6 +1050,8 @@ roots = [
   "W22NativeReadsPaths",
   "W22NativeReadsLevel",
   "W22NativeReadsSites",
+  "W22Receive",
+  "W22ReceivePresentation",
   "W22ReplayLayout",
   "W22ReplayKey",
   "W22ReplayKeyAcceptance",

@@ -4821,6 +4821,12 @@ Claims.Nebula.wholeRun_sound	accepted.steps	Eq
 Claims.Nebula.wholeRun_sound	accepted.stepsRange	And
 Claims.Nebula.wholeRun_sound	accepted.terminal	Exists
 Claims.Nebula.wholeRun_sound	accepted.application	Protocols.Memory.WholeRun.AppThread
+Claims.Nightstream.authorized_bytes_ten	inst	Nonempty
+Claims.Nightstream.authorized_bytes_ten	d.*	Akita.Automatic.Authorized.Setup
+Claims.Nightstream.authorized_bytes_ten	p.*	NightstreamFPrime.Spec.Compression.Akita.Digest.Run
+Claims.Nightstream.authorized_bytes_ten	budget	NightstreamFPrime.Spec.Compression.Akita.Digest.Run.Bound
+Claims.Nightstream.authorized_bytes_ten	akita	LE.le
+Claims.Nightstream.authorized_bytes_ten	hash	LE.le
 Claims.Nightstream.authorized_create_ten	inst	Nonempty
 Claims.Nightstream.authorized_create_ten	d.*	Akita.Automatic.Authorized.Setup
 Claims.Nightstream.authorized_create_ten	p.*	Akita.Choice.Producer

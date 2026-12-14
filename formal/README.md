@@ -4269,6 +4269,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AkitaCreate.lean](tests/Compression/AkitaCreate.lean): Starstream create at the original W24 commitment
 * [AkitaHistory.lean](tests/Compression/AkitaHistory.lean): DR-042 history bounds and proof audits
 * [AkitaSmall.lean](tests/Compression/AkitaSmall.lean): Akita Theorem 10.45 and DR-034 Small proof boundaries
+* [AuthorizedBytes.lean](tests/Compression/AuthorizedBytes.lean): DR-043 serialized create controls, release times and failure bound
 * [AuthorizedHash.lean](tests/Compression/AuthorizedHash.lean): Native start and end digest allocations for the registered create
 * [AuthorizedRouting.lean](tests/Compression/AuthorizedRouting.lean): Registered switch counts and routing certificates
 * [AuthorizedRows.lean](tests/Compression/AuthorizedRows.lean): Canonical native and application row decoding

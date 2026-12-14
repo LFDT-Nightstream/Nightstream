@@ -19,23 +19,23 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 567 targets in 76 test modules.
-- 547 depend on: choice, Quot.sound, propext.
+- 568 targets in 77 test modules.
+- 548 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
-- 1 take `ProtogaLattice.Akita.Automatic.Authorized.Setup` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.Authorized.Setup` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Automatic.Ledger.Fold.Extractors` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Automatic.Ledger.Fold.Knowledge` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Automatic.Ledger.Fold.binding` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Automatic.Ledger.Fold.collision` as a hypothesis.
 - 3 take `ProtogaLattice.Akita.Automatic.Ledger.Registered` as a hypothesis.
-- 2 take `ProtogaLattice.Akita.Automatic.Ledger.directCollision` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.Automatic.Ledger.directCollision` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.Automatic.Programs` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.Automatic.Projectable` as a hypothesis.
-- 5 take `ProtogaLattice.Akita.Automatic.Registry` as a hypothesis.
+- 6 take `ProtogaLattice.Akita.Automatic.Registry` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.Automatic.binding` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.Automatic.collision` as a hypothesis.
-- 4 take `ProtogaLattice.Akita.Automatic.directAdvantage` as a hypothesis.
+- 5 take `ProtogaLattice.Akita.Automatic.directAdvantage` as a hypothesis.
 - 3 take `ProtogaLattice.Akita.Automatic.foldedAdvantage` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.Automatic.target` as a hypothesis.
 - 4 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
@@ -53,7 +53,7 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 2 take `ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary` as a hypothesis.
 - 20 take `ProtogaLattice.Akita.K30.Deployment` as a hypothesis.
-- 6 take `ProtogaLattice.Akita.K30.Joint.Deployment` as a hypothesis.
+- 7 take `ProtogaLattice.Akita.K30.Joint.Deployment` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Programs` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Projectable` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.advantage` as a hypothesis.
@@ -75,7 +75,7 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 11 take `ProtogaLattice.Akita.K30.Terminal.Parsing` as a hypothesis.
 - 4 take `ProtogaLattice.Akita.K30.Terminal.advantage` as a hypothesis.
 - 5 take `ProtogaLattice.Akita.K30.Typed.Parsing` as a hypothesis.
-- 6 take `ProtogaLattice.Akita.W22.Early.Registered` as a hypothesis.
+- 7 take `ProtogaLattice.Akita.W22.Early.Registered` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.W22.Format.advantage` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.W22.Public.collision` as a hypothesis.
 - 9 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -251,6 +251,12 @@ These theorems state their result directly. The target counts above exclude them
 | `Projection` | `projection` | choice, Quot.sound, propext |  | `ab03eb1d6c8766dd` | Removing the side output preserves every query and the original proof pages for any oracle. |
 | `SealedTen` | `sealedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `8dc67d30bcbc738d` | Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. |
 | `ShortTen` | `shortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `49c5b758f6f79de0` | The original kind-17 verifier uses independent challenge and terminal digest oracles. |
+
+## `tests.Compression.AuthorizedBytes`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1AuthorizedBytesTen` | `v1AuthorizedBytesTen` | choice, Quot.sound, propext | DR-043 checked create matrices, DR-043 program and seed registration, DR-043 direct collision report, DR-043 direct Akita MSIS, W22 direct registration, DR-043 fixed run registration | `fd40a1b279a6fe8a` | DR-043. |
 
 ## `tests.Compression.CheckpointRegression`
 

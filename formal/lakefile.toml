@@ -104,6 +104,7 @@ roots = [
   "tests.Compression.DirectReplay22",
   "tests.Compression.DirectPath22",
   "tests.Compression.AuthorizedWire",
+  "tests.Compression.AuthorizedBytes",
   "tests.Compression.CompressionAlgebra",
   "tests.Compression.CompressionVerifier",
   "tests.Compression.CompressionLane",

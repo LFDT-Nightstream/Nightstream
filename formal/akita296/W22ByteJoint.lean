@@ -1,3 +1,4 @@
+import W22BytePadding
 import W22ByteReceipt
 import W22ByteRecovery
 import W22ByteModes
@@ -53,15 +54,15 @@ theorem failure_le (test : Test) :
     exact ⟨⟨bad.1.1, widen d test bad.1.2⟩, bad.2⟩
 
 theorem joint (lim : Bounded d p)
-    (akita : directAdvantage reg reader (family d p pad) pad ≤ 1 / 2 ^ 12)
-    (hash : chance reg (directCollision reg reader (family d p pad) pad) ≤ 1 / 2 ^ 13) :
-    (∀ test, probability d p test = chance reg (recovered d p pad test) + failure d p pad test) ∧
-    probability d p (falseOutput d) ≤ failure d p pad allResults ∧
-    failure d p pad allResults ≤ 1 / 2 ^ 200 + 1 / 2 ^ 35 + 1 / 2 ^ 12 + 1 / 2 ^ 13 ∧
+    (akita : directAdvantage reg reader (family d p (padding d)) (padding d) ≤ 1 / 2 ^ 12)
+    (hash : chance reg (directCollision reg reader (family d p (padding d)) (padding d)) ≤ 1 / 2 ^ 13) :
+    (∀ test, probability d p test = chance reg (recovered d p (padding d) test) + failure d p (padding d) test) ∧
+    probability d p (falseOutput d) ≤ failure d p (padding d) allResults ∧
+    failure d p (padding d) allResults ≤ 1 / 2 ^ 200 + 1 / 2 ^ 35 + 1 / 2 ^ 12 + 1 / 2 ^ 13 ∧
     (1 : ℝ) / 2 ^ 200 + 1 / 2 ^ 35 + 1 / 2 ^ 12 + 1 / 2 ^ 13 < 1 / 2 ^ 10 ∧
-    Ledger.Work reg reader (family d p pad) pad none := by
-  obtain ⟨_, _, bound, num, work⟩ := recovery_ten d p pad allResults lim akita hash
-  exact ⟨fun t => split_probability d p pad t, (false_eq d p pad).le.trans (failure_le d p pad _),
+    Ledger.Work reg reader (family d p (padding d)) (padding d) none := by
+  obtain ⟨_, _, bound, num, work⟩ := recovery_ten d p (padding d) allResults lim akita hash
+  exact ⟨fun t => split_probability d p (padding d) t, (false_eq d p (padding d)).le.trans (failure_le d p (padding d) _),
     bound, num, work⟩
 
 end

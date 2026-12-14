@@ -409,9 +409,72 @@ matrix use [prefixes of one sampled setup](../../formal/akita296/W22NativeSetup.
 [436 work and challenge pairs](../../formal/akita296/W22Offsets.lean).
 [The coupling](../../formal/akita296/W22Coupling.lean) proves uniformity
 and [the replay lemma](../../formal/akita296/W22CausalState.lean) preserves
-the state up to a query when earlier answers agree. The terminal messages
-hide two values behind digests. The verifier must keep those values hidden
-until it checks them.
+the state up to a query when earlier answers agree. The registered session comes from the decoded transaction and the
+ledger's parameter words. [Both modes](../../formal/akita296/W22ByteModes.lean)
+check the same weighted prefix equations, statement shape and Akita
+opening. The native mode uses transcript draws, the sealed setup,
+the native duplex and SHA3-256. The ROM replaces those four inputs.
+It does not equate the distributions.
+
+### What an oracle query reveals
+
+[The byte experiment](../../formal/akita296/W22ByteExperiment.lean)
+takes a producer returning a byte string. It fixes the public
+registration before sampling, then gives the producer the seed, shared
+setup, a finite tape and adaptive challenge and digest access. The two
+query budgets are 2²⁰ each. The verifier adds at most 507 challenge
+requests and two digest requests. It uses one joint proof.
+
+[Each challenge address](../../formal/akita296/W22ByteProof.lean)
+contains a sequence of typed message pages, indexed by stage. It
+represents the public signals, root commitment and messages up to the
+request. The prefix has 71 stages. The [prefix](../../formal/akita296/W22ByteHeader.lean)
+and [opening](../../formal/akita296/W22ByteSuffix.lean) proofs permit
+arbitrary later replies when constructing an earlier request. The
+opening point and value first appear at stage 71. The final stripe digest
+appears at 413 and the partial digest at 506. The final response is
+absent from all challenge requests.
+
+[The verifier](../../formal/akita296/W22ShortVerifier.lean) reconstructs
+the two inputs from the submitted response and queries the digest
+oracle. [The equality proof](../../formal/akita296/W22LastBlocks.lean)
+identifies these inputs with the blocks in the terminal equations. The
+compiler uses recorded preimages for the two visible tags. It never
+requests the missing blocks from the prover. The [simulation](../../formal/akita296/W22MaskedRecordedLaw.lean)
+charges an accepted digest collision or guess at most 2⁻²⁰⁰.
+
+### Counting failures
+
+[The public theorem](../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
+adds 2⁻³⁵ for Akita errors, 2⁻¹² for the assumed total MSIS advantage and
+2⁻¹³ for the assumed direct collision probability. The [probability identity](../../formal/akita296/W22SubmittedSubprobability.lean)
+splits the mass of each accepted event into recovery and failure. Failure
+is real unclean acceptance plus clean simulated acceptance without a
+receipt. It is nonnegative and less than 2⁻¹⁰, including all trials in
+the denominator. This is a distributional equality for any filter on
+the seed, setup and observed result.
+
+[A receipt](../../formal/akita296/W22ByteReceipt.lean) identifies the
+original byte string and all three initial and final endpoint pairs,
+checks the registered transaction and delivers one step in each lane.
+A false execution admits no such receipt. The
+[independent type check](../../formal/tests/Compression/AuthorizedBytes.lean)
+pins the budgets and the two primitive premises and checks the native
+and ROM controls separately.
+
+The direct row of the efficiency table applies. A replay can keep a map of
+the prefixes it actually requests and the two types of digest inputs.
+A stage has a fixed message type. The [cell law](../../formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/PresentGiven.lean)
+gives a left inverse on sendable messages, so implementations can index
+those entries by the typed values. The [body codec](../../formal/akita296/W22Body.lean)
+provides fixed-width field, vector, named-claim and nonce representations.
+The schedule determines the seven sparse positions and all field draws.
+The remaining operations are bounded parsing, matrix and polynomial
+evaluation, norm checks and table updates. This argument assumes an
+efficient restartable producer and implementations of the registered
+operations. Lean uses mathematical choices for abstract labels and
+finite probability spaces. The theorem counts requests and prover runs,
+without certifying per-operation costs or a concrete work factor.
 
 Moving from that model to fixed hashes and a fixed key requires a separate
 instantiation argument. The proof contains no new tag, matrix certificate

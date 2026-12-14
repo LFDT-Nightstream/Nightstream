@@ -121,12 +121,15 @@ fixes the transaction, programs and trusted starts for the coordinator,
 UTXO and interleaving lanes. It requires a matching W22 layout at every
 seed. The folded mode uses the same three programs. Registration covers
 the joint circuit and layout constraints, the initial memory and ROM.
-The caller must supply this registration, the intended typed reader, a
-fixed per-message body width and public retry padding. A live instantiation
-must also check the count policy and allowed outputs against the application,
-authenticate the chosen registry and relate actual bytes to the typed proof.
-For the fixed one-step Starstream create, use
-[`authorized_create_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
+For a generic typed deployment the caller supplies that registration, a
+reader, the message width and public retry padding. It must authenticate
+the ledger policy and relate the submitted bytes to the typed proof.
+
+**Serialized one-step create.** Use
+[`authorized_bytes_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
+for the fixed authorized-amount transaction. Lean supplies the
+[reader](formal/akita296/W22Body.lean), [padding](formal/akita296/W22BytePadding.lean)
+and [transfer from the byte verifier](formal/akita296/W22ByteAcceptance.lean).
 [The two public checks](formal/akita296/W22AuthorizedSetup.lean)
 derive the schedule, layout and native-to-logical row implication.
 The ledger must authenticate the [matrix inputs](crates/pgl-starstream/live/rows.json),
@@ -135,16 +138,32 @@ of matrices can describe a different application. The security claim concerns
 execution of those registered rows. It assumes the compiler implements the
 intended WASM and interleaving semantics.
 
-The direct bound averages over the setup, fold seed, classical oracle tables
-and prover randomness. It uses at most 2²¹ queries, Akita MSIS advantage at
-most 2⁻¹² and direct hash collision probability at most 2⁻¹³. The measured
-create uses a fixed seed and deterministic hashes. Matching that replay tests
-registration and interoperability. The probability claim remains in the
-ideal experiment. The two WASM runs share a program and differ at the entry
-and initial state. The ledger must resolve those before applying the bound.
-The proof does not aggregate over a choice of different authorized starts.
+The byte producer sees the sampled public seed and setup. Each run can
+make up to 2²⁰ challenge requests and 2²⁰ digest requests. The verifier
+adds at most 507 and two respectively. For this producer's compiled
+reductions, assume the **sum** of [Akita matrix advantages](formal/akita296/W22SelectedMSIS.lean)
+is at most 2⁻¹² and the [direct collision report](formal/akita296/W22LedgerDirect.lean)
+has probability at most 2⁻¹³. These are probability assumptions at the
+[extractor's resources](formal/akita296/W22LedgerCost.lean).
 
-**Experiment.** Sample a public 32-byte fold seed, a shared array of 2²⁴
+The [joint failure bound](formal/akita296/W22ByteJoint.lean) is
+**2⁻²⁰⁰ + 2⁻³⁵ + 2⁻¹² + 2⁻¹³ < 2⁻¹⁰**. It counts accepted runs with a
+digest collision or guess and clean accepted simulations missing a
+receipt. The [exact split](formal/akita296/W22SubmittedSubprobability.lean)
+holds for every filter on the seed, setup and observed result. Each
+[receipt](formal/akita296/W22ByteReceipt.lean) preserves the producer's
+transaction bytes and supplies one execution for each of the three lanes.
+Both WASM roles share a program. Registration fixes their separate entry
+points and initial states before sampling.
+
+The [two modes](formal/akita296/W22ByteModes.lean) use the same registered
+session, prefix equations, statement shape and opening checks. The ROM
+uses ideal prefix draws, setup coefficients, opening challenges and
+terminal digests. The measured create uses a fixed setup and concrete
+hashes. Its replay checks interoperability. Applying the bound to those
+fixed choices requires an additional instantiation argument.
+
+**Typed experiment.** Sample a public 32-byte fold seed, a shared array of 2²⁴
 independent uniform base-field elements for Akita, a finite prover tape
 and independent ideal Akita tables with extractor coins. The prover sees
 the seed and setup. It can query across all 64³ count triples, with at

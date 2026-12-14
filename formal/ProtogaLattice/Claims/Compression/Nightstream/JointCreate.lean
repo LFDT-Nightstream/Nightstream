@@ -3,6 +3,7 @@ import K30JointRegistration
 import K30JointSkipped
 import W22EndToEnd
 import W22AuthorizedLedger
+import W22ByteJoint
 import W22FoldBound
 import W22FoldGame
 
@@ -103,6 +104,28 @@ theorem authorized_create_ten (parse : Reader (Body bytes)) (p : Family (Authori
       1 / 2^35 + 1 / 2^12 + 1 / 2^13 ∧
     (1 : ℝ) / 2^35 + 1 / 2^12 + 1 / 2^13 < 1 / 2^10 ∧ Ledger.Work (Authorized.registry d) parse p pad none :=
   Authorized.ledger_ten d parse p pad budget akita hash
+
+attribute [local instance low] Classical.propDecidable
+attribute [local instance] K30.fieldAlgebra K30.quadratic
+open W22.BodyCodec (reader)
+open Authorized (registry)
+open Authorized.ROM (Producers probability recovered failure falseOutput allResults padding)
+
+/-- DR-043. For one serialized create, each accepted observation contributes either
+a recovered execution of that same packet or a charged failure. The bound assumes
+registered circuit packages, the stated oracle budgets and the two primitive bounds
+in the classical random oracle model for the Akita verifier. -/
+theorem authorized_bytes_ten (p : Producers d Tape)
+    (budget : ∀ a s z, (p a s z).Bound (2^20) (2^20))
+    (akita : directAdvantage (registry d) reader (Authorized.ROM.family d p (padding d)) (padding d) ≤ 1 / 2^12)
+    (hash : chance (registry d)
+      (Ledger.directCollision (registry d) reader (Authorized.ROM.family d p (padding d)) (padding d)) ≤ 1 / 2^13) :
+    (∀ test, probability d p test = chance (registry d) (recovered d p (padding d) test) + failure d p (padding d) test) ∧
+    probability d p (falseOutput d) ≤ failure d p (padding d) allResults ∧
+    failure d p (padding d) allResults ≤ 1 / 2^200 + 1 / 2^35 + 1 / 2^12 + 1 / 2^13 ∧
+    (1 : ℝ) / 2^200 + 1 / 2^35 + 1 / 2^12 + 1 / 2^13 < 1 / 2^10 ∧
+    Ledger.Work (registry d) reader (Authorized.ROM.family d p (padding d)) (padding d) none :=
+  Authorized.ROM.joint d p budget akita hash
 
 end Authorized
 

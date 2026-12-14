@@ -779,6 +779,16 @@ In either case each lane executes the same joint step relation. The live adapter
 allocates one fold per occupied interleaving batch, up to 64. Only the final
 batch needs row padding.
 
+The registered create claim `V1AuthorizedBytesTen` (`fd40a1b279a6fe8a`) pins
+the [serialized security theorem](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
+It uses one canonical transaction, a kind-17 packet and three one-step
+lanes. [The verifier](formal/akita296/W22ByteModes.lean) checks the
+registered session, prefix equations, statement shape and opening.
+[DR-043](paper/decisions/DR-043-joint-terminal-recovery.md#what-an-oracle-query-reveals)
+specifies the ideal challenge addresses and digest visibility. The
+[trust record](TRUST.md#joint-terminal-recovery) gives the primitive
+assumptions and the boundary between that model and the native verifier.
+
 For the automatic three-lane create, `V1JointDirectFile` (`5d223407aa77fa3c`)
 checks canonical encoding, the W22 commitment and transcript replay with a
 supplied terminal verifier. `V1JointDirectExecution` (`62731fe341a94556`) gives

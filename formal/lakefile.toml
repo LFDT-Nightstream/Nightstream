@@ -1054,6 +1054,7 @@ roots = [
   "W22StageRoot",
   "W22StageSetup",
   "W22StageTerminal",
+  "W22SubmittedLoss",
   "W22VisibleCuts",
   "W22VisibleFields",
   "W22Visible",

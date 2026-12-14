@@ -1,4 +1,4 @@
-import K30ChangePrefixPage
+import K30ChangePrefixGamma
 
 set_option autoImplicit false
 set_option maxRecDepth 8192
@@ -27,7 +27,7 @@ structure Answers (r : ℕ → Reply) : Prop where
   fresh : ∀ c : Fin 4, ∀ i : Fin 25,
     sample Reply E (r (27*c.val+2+i.val)) = ((path d f).fresh c).rho i
   tau : sample Reply (Fin 4 → Base) (r 108) = (path d f).aggregate.tau
-  weights : sample Reply (Challenges (d.plan.setup.argParams d.steps)) (r 109) =
+  weights : zeroGamma (weights d r) =
     (path d f).aggregate.challenges
   rho : ∀ i : Fin f.arg.rounds.1.val, sample Reply E (r (110+i.val)) = (path d f).aggregate.rho i
   column : sample Reply (Fin 2 → E) (r 139) = (path d f).aggregate.column
@@ -58,8 +58,8 @@ theorem frontReads (r : Answers d f a.reply) (m : Messages d f a) : FrontReads d
 
 theorem postReads (r : Answers d f a.reply) (m : Messages d f a)
     (w : f.arg.rounds.1.val = 29) (t : f.arg.keyRounds.1.val = 25) :
-    PostReads f.arg (path d f).aggregate a where
-  weights := r.weights
+    PostReads f.arg (withWeights (path d f).aggregate (weights d a.reply)) a where
+  weights := rfl
   rho := r.rho
   column := r.column
   zeta := r.zeta

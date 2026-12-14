@@ -72,8 +72,9 @@ theorem nativeAnswers (ok : Checks d f) : Answers d f (nativeReplies d f) := by
       (Fin.ext (by simp only; omega)) (Fin.ext (by simp only; omega))
   · unfold nativeReplies
     erw [dite_eq_right (by omega), ite_eq_left rfl, preimage_eq]
-  · unfold nativeReplies
+  · unfold weights nativeReplies
     erw [dite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl, preimage_eq]
+    rfl
   · intro i
     unfold nativeReplies
     rw [dite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),

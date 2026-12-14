@@ -79,6 +79,14 @@ theorem led (ok : Checks d f) (answers : Answers d f replies) (recorded : Record
 def result : Requests E :=
   claims f.arg (path d f).aggregate (d.plan.setup.vf d.steps) rfl
 
+theorem result_weights (answers : Answers d f replies) :
+    claims f.arg (withWeights (path d f).aggregate (weights d replies))
+      (d.plan.setup.vf d.steps) rfl = result d f := by
+  unfold result claims Split.request withWeights
+  dsimp only
+  rw [← answers.weights]
+  rfl
+
 theorem ended (ok : Checks d f) (answers : Answers d f replies) (recorded : Recorded point replies)
     (pages : acceptsPages d f parse point)
     (first : (point.wire 0).state = signals d (state d () f)) :
@@ -86,8 +94,9 @@ theorem ended (ok : Checks d f) (answers : Answers d f replies) (recorded : Reco
   let read := (decoder d parse).read
   have w : f.arg.rounds.1.val = 29 := ok.aggregate.witnessCount.trans d.plan.witness
   have t : f.arg.keyRounds.1.val = 25 := ok.aggregate.keyCount.trans d.plan.rounds
-  have run := post _ _ _ rfl _ _ _ rfl ok.aggregate w t
+  have run := post _ _ _ rfl _ _ _ rfl (aggregate d f ok _ answers.weights) w t
     (postReads (a := input read point.wire replies) answers pages w t) 0 0
+  rw [result_weights d f replies answers] at run
   let C := track d parse s
   have h : C.ran (point.take C.front.finish) = some (middle d f) := by
     rw [Track.ran_take, Track.ran, led d f parse s point replies ok answers recorded pages first]
@@ -106,4 +115,5 @@ end ProtogaLattice.Akita.K30.Change.Wire.Prefix
 #audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Prefix.finish
 #audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Prefix.root
 #audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Prefix.led
+#audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Prefix.result_weights
 #audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Prefix.ended

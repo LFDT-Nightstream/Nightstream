@@ -56,39 +56,53 @@ def Admitted (allow : Allowed d Msg Tape) (plan : Plan d Msg Tape) : Prop :=
 def Deep (x y : Plan d Msg Tape) (c : Fin 3) (k : Fin (d.prior c)) : Prop :=
   ∀ j, k < j → x c j = y c j
 
+abbrev PlanBy (d : Deployment) (Code : Fin 3 → Type) := ∀ c, Fin (d.prior c) → Code c
+
+theorem assembleBy (d : Deployment) (Code : Fin 3 → Type) (idle : ∀ c, Code c)
+    (meets : PlanBy d Code → ∀ c, Fin (d.prior c) → Code c → Prop)
+    (causal : ∀ x y c k u, (∀ j, k < j → x c j = y c j) → (meets x c k u ↔ meets y c k u))
+    (step : ∀ x c k, ∃ u, meets x c k u) :
+    ∃ x, ∀ c k, meets x c k (x c k) := by
+  have suffix (n : ℕ) (hn : n ≤ 64) :
+      ∃ x, ∀ c k, n ≤ k.val → meets x c k (x c k) := by
+    induction hn using Nat.decreasingInduction with
+    | self =>
+      refine ⟨fun c _ => idle c, fun c k hk => ?_⟩
+      have := d.depth c
+      omega
+    | of_succ n _ ih =>
+      obtain ⟨x, solved⟩ := ih
+      choose u good using step x
+      let y : PlanBy d Code := fun c k => if k.val = n then u c k else x c k
+      refine ⟨y, fun c k hk => ?_⟩
+      have deep : ∀ j, k < j → x c j = y c j := by
+        intro j hj
+        exact (ite_eq_right (show j.val ≠ n by omega)).symm
+      apply (causal x y c k _ deep).mp
+      by_cases eq : k.val = n
+      · simpa only [y, ite_eq_left eq] using good c k
+      · simpa only [y, ite_eq_right eq] using solved c k (by omega)
+  obtain ⟨x, solved⟩ := suffix 0 (Nat.zero_le _)
+  exact ⟨x, fun c k => solved c k (Nat.zero_le _)⟩
+
 theorem assemble (allow : Allowed d Msg Tape) (safe : ∀ c, ∃ u, allow c u)
     (meets : Plan d Msg Tape → ∀ c, Fin (d.prior c) → Tool d Msg Tape c → Prop)
     (causal : ∀ x y c k u, Deep x y c k → (meets x c k u ↔ meets y c k u))
     (step : ∀ x, Admitted allow x → ∀ c k, ∃ u, allow c u ∧ meets x c k u) :
     ∃ x, Admitted allow x ∧ ∀ c k, meets x c k (x c k) := by
-  have suffix (n : ℕ) (hn : n ≤ 64) :
-      ∃ x, Admitted allow x ∧ ∀ c k, n ≤ k.val → meets x c k (x c k) := by
-    induction hn using Nat.decreasingInduction with
-    | self =>
-      choose u hu using safe
-      refine ⟨fun c _ => u c, fun c _ => hu c, fun c k hk => ?_⟩
-      have := d.depth c
-      omega
-    | of_succ n _ ih =>
-      obtain ⟨x, hx, solved⟩ := ih
-      choose u hu good using step x hx
-      let y : Plan d Msg Tape := fun c k => if k.val = n then u c k else x c k
-      refine ⟨y, ?_, ?_⟩
-      · intro c k
-        unfold y
-        split
-        · exact hu c k
-        · exact hx c k
-      · intro c k hk
-        have deep : Deep x y c k := by
-          intro j hj
-          exact (ite_eq_right (show j.val ≠ n by omega)).symm
-        apply (causal x y c k _ deep).mp
-        by_cases eq : k.val = n
-        · simpa only [y, ite_eq_left eq] using good c k
-        · simpa only [y, ite_eq_right eq] using solved c k (by omega)
-  obtain ⟨x, hx, solved⟩ := suffix 0 (Nat.zero_le _)
-  exact ⟨x, hx, fun c k => solved c k (Nat.zero_le _)⟩
+  let Code := fun c => {u // allow c u}
+  let plan : PlanBy d Code → Plan d Msg Tape := fun x c k => (x c k).val
+  choose idle ok using safe
+  suffices ∃ x : PlanBy d Code, ∀ c k, meets (plan x) c k (plan x c k) by
+    obtain ⟨x, solved⟩ := this
+    exact ⟨plan x, fun c k => (x c k).property, solved⟩
+  refine assembleBy d Code (fun c => ⟨idle c, ok c⟩)
+    (fun x c k u => meets (plan x) c k u.val) ?_ ?_
+  · intro x y c k u deep
+    exact causal _ _ c k _ fun j hj => congrArg Subtype.val (deep j hj)
+  · intro x c k
+    obtain ⟨u, hu, good⟩ := step (plan x) (fun i j => (x i j).property) c k
+    exact ⟨⟨u, hu⟩, good⟩
 
 end
 end ProtogaLattice.Akita.K30.Stage
@@ -104,4 +118,6 @@ end ProtogaLattice.Akita.K30.Stage
 #audit_axioms ProtogaLattice.Akita.K30.Stage.original_eq
 #audit_axioms ProtogaLattice.Akita.K30.Stage.Admitted
 #audit_axioms ProtogaLattice.Akita.K30.Stage.Deep
+#audit_axioms ProtogaLattice.Akita.K30.Stage.PlanBy
+#audit_axioms ProtogaLattice.Akita.K30.Stage.assembleBy
 #audit_axioms ProtogaLattice.Akita.K30.Stage.assemble

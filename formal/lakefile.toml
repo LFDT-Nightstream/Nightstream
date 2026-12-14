@@ -1045,6 +1045,8 @@ roots = [
   "W22StageSetup",
   "W22StageTerminal",
   "W22VisibleCuts",
+  "W22VisibleFields",
+  "W22Visible",
   "W22NativeMoves",
   "W22NativeMovesFits",
   "W22NativeMovesCount",

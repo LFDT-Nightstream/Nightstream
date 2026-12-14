@@ -18,6 +18,18 @@ set_option maxRecDepth 16384
 set_option synthInstance.maxSize 512
 set_option maxHeartbeats 1600000
 
+def FiniteVerification : Prop :=
+  ∀ (d : Deployment) {Msg : Type} (parse : Typed.Parsing d Msg) [Finite Msg],
+    let r := d.registration (Typed.readers d parse)
+    Finite (∀ c, d.program.Channels c → Fin 2049 → Typed.Word d Msg) ∧
+    ∀ s (p : Mixed.Prover d.program (Typed.Word d Msg)) t,
+      r.Accepted s p t ↔ (r.protocol s).checkSubmission s
+        (fun c i k => original p t c i k) (fun c i => (t c i).1)
+
+theorem finiteVerification : FiniteVerification := by
+  intro d Msg parse finite
+  exact ⟨Typed.finite d, Typed.accepted_iff d parse⟩
+
 def FamilyReduction : Prop :=
   ∀ (d : Deployment) {Msg : Type} (parse : Typed.Parsing d Msg) [Finite Msg]
     {Tape : Type} [Fintype Tape] [Nonempty Tape]
@@ -145,3 +157,6 @@ end ProtogaLattice.Tests.Nightstream
 #audit_axioms ProtogaLattice.Tests.Nightstream.fixedSupplyTen
 #audit_axioms ProtogaLattice.Akita.K30.Registry.reduction_at
 #audit_axioms ProtogaLattice.Akita.K30.Registry.unit
+#audit_axioms ProtogaLattice.Tests.Nightstream.finiteVerification
+#audit_axioms ProtogaLattice.Akita.K30.Mixed.roundtrip
+#audit_axioms ProtogaLattice.Akita.K30.Typed.accepted_iff

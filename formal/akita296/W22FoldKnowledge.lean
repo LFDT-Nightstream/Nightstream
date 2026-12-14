@@ -63,7 +63,7 @@ theorem fresh_risk [Nonempty Coin] (i : Slot v) :
 
 theorem select [Nonempty Coin] {ε : ℝ} (knowledge : Knowledge R v parse p pad P ε) :
     ∃ y : Plan v P, ∀ i, (𝔼 d, chance R (failureAt R v parse p pad P y i d)) ≤ ε := by
-  obtain ⟨y, each⟩ := K30.Stage.assembleFor (fun j => (v.val j).val) (fun j => (v.val j).isLt)
+  obtain ⟨y, each⟩ := K30.Stage.assembleFor (ι := Fin 3) (fun j => (v.val j).val) (fun j => (v.val j).isLt)
     P.Code P.idle (fun a j l code => risk R v parse p pad P a j l code ≤ ε)
     (fun a b j l code agree => by rw [risk_congr R v parse p pad P a j l code b agree]) knowledge
   exact ⟨y, fun i => (fresh_risk R v parse p pad P y i).trans_le (each i.1 i.2)⟩

@@ -58,8 +58,8 @@ def Deep (x y : Plan d Msg Tape) (c : Fin 3) (k : Fin (d.prior c)) : Prop :=
 
 abbrev PlanBy (d : Deployment) (Code : Fin 3 → Type) := ∀ c, Fin (d.prior c) → Code c
 
-theorem assembleFor (prior : Fin 3 → ℕ) (depth : ∀ c, prior c + 1 ≤ 64)
-    (Code : Fin 3 → Type) (idle : ∀ c, Code c)
+theorem assembleFor {ι : Type} (prior : ι → ℕ) (depth : ∀ c, prior c + 1 ≤ 64)
+    (Code : ι → Type) (idle : ∀ c, Code c)
     (meets : (∀ c, Fin (prior c) → Code c) → ∀ c, Fin (prior c) → Code c → Prop)
     (causal : ∀ x y c k u, (∀ j, k < j → x c j = y c j) → (meets x c k u ↔ meets y c k u))
     (step : ∀ x c k, ∃ u, meets x c k u) :

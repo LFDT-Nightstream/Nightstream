@@ -70,7 +70,7 @@ def Projectable (ε : ℝ) : Prop :=
 
 theorem select {ε : ℝ} (raw : Projectable R parse p pad P ε) :
     ∃ x, ∀ i, chance R (gap R parse p pad P x i) ≤ ε := by
-  obtain ⟨x, each⟩ := K30.Stage.assembleFor (fun _ => 63) (fun _ => le_rfl) P.Code P.idle
+  obtain ⟨x, each⟩ := K30.Stage.assembleFor (ι := Fin 3) (fun _ => 63) (fun _ => le_rfl) P.Code P.idle
     (fun a c k u => chance R (trial R parse p pad P a c k u) ≤ ε)
     (fun a b c k u deep => by rw [same_trial R parse p pad P a b c k u deep]) raw
   exact ⟨x, fun i => each i.1 i.2⟩

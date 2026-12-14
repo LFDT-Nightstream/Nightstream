@@ -1,5 +1,5 @@
 import K30IVC
-import K30RawSolver
+import K30RawDirect
 import K30Stage
 
 set_option autoImplicit false
@@ -15,10 +15,15 @@ noncomputable section
 variable (d : Deployment) {Msg Tape : Type} (parse : Terminal.Parsing Msg)
   (p : Terminal.Family d Msg Tape) (plan : Plan d Msg Tape)
 
+noncomputable def project (c : Fin 3) (pull : Raw.Project (App d c) d.seed) :
+    Raw.Project (App d c) d.seed :=
+  fun i => Raw.direct (App d c) d.seed i (pull i)
+
 noncomputable def solver (s : Supply) (z : Tape) (t : Terminal.Coins d Msg) : IVC.Solver d :=
   fun c f =>
     if h : f.folds < d.prior c then
-      Raw.solve (App d c) d.seed (plan c ⟨f.folds, h⟩ s z (trace d (p s z) t)) f
+      Raw.solve (App d c) d.seed
+        (project d c (plan c ⟨f.folds, h⟩ s z (trace d (p s z) t))) f
     else none
 
 def cut (k : ℕ) (full : IVC.Solver d) : IVC.Solver d :=
@@ -49,7 +54,15 @@ theorem generate_congr (x y : Plan d Msg Tape) (c : Fin 3) (k : Fin (d.prior c))
 def queryGap (c : Fin 3) (k : Fin (d.prior c)) (tool : Tool d Msg Tape c) :
     Terminal.Event d Msg Tape :=
   fun s z t => ∃ i, generate d parse p plan c k s z t = some i ∧
-    Raw.Gap (App d c) d.seed i (tool s z (trace d (p s z) t) i)
+    Raw.Gap (App d c) d.seed i (tool s z (trace d (p s z) t) i) ∧
+    ¬ (i.pre.running.cm = 0 ∧ (Raw.actual (App d c) d.seed i).c ≠ 0) ∧ i.pre.fresh.1 ≠ 0
+
+theorem queryGap_iff_project (c : Fin 3) (k : Fin (d.prior c)) (tool : Tool d Msg Tape c)
+    (s : Supply) (z : Tape) (t : Terminal.Coins d Msg) :
+    queryGap d parse p plan c k tool s z t ↔
+      ∃ i, generate d parse p plan c k s z t = some i ∧
+        Raw.Gap (App d c) d.seed i (project d c (tool s z (trace d (p s z) t)) i) := by
+  simp only [queryGap, project, Raw.direct_gap_iff]
 
 noncomputable def emit (c : Fin 3) (s : Supply) (z : Tape) (t : Terminal.Coins d Msg) :
     Option (Raw.Prefix (App d c) d.seed × Raw.Pair) :=
@@ -57,7 +70,7 @@ noncomputable def emit (c : Fin 3) (s : Supply) (z : Tape) (t : Terminal.Coins d
   | .inl f =>
     if h : f.folds < d.prior c then
       let i := Raw.input (App d c) d.seed f
-      (plan c ⟨f.folds, h⟩ s z (trace d (p s z) t) i).map (fun r => (i.pre, r))
+      (project d c (plan c ⟨f.folds, h⟩ s z (trace d (p s z) t)) i).map fun r => (i.pre, r)
     else none
   | .inr _ => none
 
@@ -71,12 +84,13 @@ theorem stopped (s : Supply) (z : Tape) (t : Terminal.Coins d Msg) (c : Fin 3)
     root d parse p plan c s z t ∨ ∃ k, queryGap d parse p plan c k (plan c k) s z t := by
   obtain ⟨f, result, lt, _, accepted, miss⟩ := stopped
   let k : Fin (d.prior c) := ⟨f.folds, lt⟩
-  let pull := plan c k s z (trace d (p s z) t)
+  let pull := project d c (plan c k s z (trace d (p s z) t))
   have at_f : solver d p plan s z t c f = Raw.solve (App d c) d.seed pull f :=
     dite_eq_left lt
   rw [at_f] at miss
   rcases Raw.classify (App d c) d.seed f pull accepted miss with gap | ⟨r, reply, hit⟩
-  · refine .inr ⟨k, Raw.input (App d c) d.seed f, ?_, gap⟩
+  · refine .inr ⟨k, (queryGap_iff_project d parse p plan c k _ s z t).mpr
+      ⟨Raw.input (App d c) d.seed f, ?_, gap⟩⟩
     have replay : IVC.outcome d parse s (p s z) t (cut d k.val (solver d p plan s z t)) c =
         .inl f :=
       Walk.replay (d.program.lane c) ((Terminal.header d (p s z) t c).statement (d.prior c + 1))
@@ -87,18 +101,20 @@ theorem stopped (s : Supply) (z : Tape) (t : Terminal.Coins d Msg) (c : Fin 3)
     rw [generate, replay]
     exact ite_eq_left rfl
   · refine .inl ⟨_, r, ?_, hit⟩
-    simp only [emit, result, dite_eq_left lt, show plan c ⟨f.folds, lt⟩ s z (trace d (p s z) t) =
-      pull from rfl, reply, Option.map_some]
-    rfl
+    rw [emit, result]
+    simp only [dite_eq_left lt]
+    exact congrArg (Option.map fun r => ((Raw.input (App d c) d.seed f).pre, r)) reply
 
 end
 end ProtogaLattice.Akita.K30.Stage
 
+#audit_axioms ProtogaLattice.Akita.K30.Stage.project
 #audit_axioms ProtogaLattice.Akita.K30.Stage.solver
 #audit_axioms ProtogaLattice.Akita.K30.Stage.cut
 #audit_axioms ProtogaLattice.Akita.K30.Stage.generate
 #audit_axioms ProtogaLattice.Akita.K30.Stage.generate_congr
 #audit_axioms ProtogaLattice.Akita.K30.Stage.queryGap
+#audit_axioms ProtogaLattice.Akita.K30.Stage.queryGap_iff_project
 #audit_axioms ProtogaLattice.Akita.K30.Stage.emit
 #audit_axioms ProtogaLattice.Akita.K30.Stage.root
 #audit_axioms ProtogaLattice.Akita.K30.Stage.stopped

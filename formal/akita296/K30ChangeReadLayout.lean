@@ -53,7 +53,9 @@ private def push (p : Array Frame × Frame) (entry : Op × Message) :
   let (done, f) := p
   match entry.1, entry.2.data with
   | .exts key _, .exts a => return (done, { f with exts := f.exts ++ [(key.site, a)] })
-  | .integer _, .integer e => return (done, { f with energy := some e })
+  | .integer _, .integer e =>
+    guard (e ≤ 3050574770)
+    return (done, { f with energy := some e })
   | .fields _ _, .fields a => return (done, { f with fields := a })
   | .digest _, .bytes v => return (done, { f with digest := v })
   | .bounded _ _, .bytes v => return (done, { f with payload := v })

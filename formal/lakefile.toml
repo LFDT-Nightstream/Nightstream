@@ -884,6 +884,7 @@ roots = [
   "K30ChangeOpeningTrace",
   "K30ChangeOpeningLinks",
   "K30ChangeFinalChecks",
+  "K30ChangeReadCells",
   "K30ChangeReadLayout",
   "K30ChangeVisible",
   "K30JointEndToEnd",

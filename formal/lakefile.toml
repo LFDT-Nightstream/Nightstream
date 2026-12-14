@@ -1046,6 +1046,7 @@ roots = [
   "W22NativeTraceRuns",
   "W22NativeLinks",
   "W22NativeTerminal",
+  "W22NativeCheckpoints",
   "W22Signals",
   "W22Tower",
   "W22Uniform",

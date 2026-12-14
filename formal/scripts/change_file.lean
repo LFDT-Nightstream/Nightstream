@@ -1,0 +1,32 @@
+import K30ChangeFile
+import Lean.Data.Json
+
+open ProtogaLattice ProtogaLattice.Exec.IVC.Lane
+open ProtogaLattice.Akita.K30.Change.Wire
+
+private def root (words : Array ℕ) : IO CompressedPrefix.State := do
+  unless words.size == 4 && words.all (· < Params.v1Modulus) do
+    throw (IO.userError "invalid change root")
+  return fun i => Fin.ofNat Params.v1Modulus words[i.val]!
+
+def main : IO Unit := do
+  let dir : System.FilePath := "../vectors/starstream/change"
+  let digests ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile (dir / "pp.json")))
+  let expected ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile (dir / "histories.json")))
+  let pp ← (← IO.ofExcept (Lean.fromJson? (α := Array (Array ℕ)) digests)).mapM root
+  let histories ← IO.ofExcept (expected.getObjValAs? (Array (Array (Array ℕ))) "histories")
+  let session ← IO.ofExcept (expected.getObjValAs? (List ℕ) "session")
+  unless pp.size == 4 && histories.size == 4 && histories.all (·.size == 3) do
+    throw (IO.userError "expected four lanes of three steps")
+  let ends ← histories.mapM fun h => root h[2]!
+  let keyBytes := (← IO.FS.readBinFile "../crates/protogalattice/artifacts/key30.vk").data.toList
+  let some key := CompressedTranscript.Key.read keyBytes | throw (IO.userError "invalid verification key")
+  let bs := (← IO.FS.readBinFile (dir / "joint.bin")).data.toList
+  let parse := read key (fun c => pp[c.val]!) (fun c => ends[c.val]!)
+  let some file := parse bs | throw (IO.userError "rejected change proof")
+  unless encode file == bs && file.row == (29, 29) && file.arg.rounds.1.val == 29 &&
+      file.arg.keyRounds.1.val == 25 && (List.ofFn file.draws.session).map Fin.val == session do
+    throw (IO.userError "change file or transcript mismatch")
+  unless (parse (bs.set 3 17)).isNone && (parse (bs ++ [0])).isNone && (parse bs.dropLast).isNone do
+    throw (IO.userError "accepted wrong kind, trailing byte or truncated change proof")
+  IO.println s!"Kind 15, four lanes, row {file.row}, {bs.length} bytes, {file.arg.opening.2.val.length} opening bytes"

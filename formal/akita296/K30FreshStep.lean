@@ -25,7 +25,7 @@ structure Accumulator (Root Proof : Type) where
   accepts : Oracle Root Proof → State → Prop
   init : ∀ h, accepts h empty
   advance : Oracle Root Proof → State → List (Point Root Proof) → Hint × State
-  complete : ∀ h a qs, accepts h a → (∀ p ∈ qs, h p = 0) →
+  complete : ∀ h a qs, qs.length = 16 → accepts h a → (∀ p ∈ qs, h p = 0) →
     update h a qs (advance h a qs).1 = some (advance h a qs).2 ∧
     accepts h (advance h a qs).2
 
@@ -39,7 +39,7 @@ def direct (Root Proof : Type) : Accumulator Root Proof where
   accepts _ _ := True
   init _ := trivial
   advance _ _ _ := ((), ())
-  complete _ _ _ _ ok := ⟨ite_eq_left ok, trivial⟩
+  complete _ _ _ _ _ ok := ⟨ite_eq_left ok, trivial⟩
 
 variable (B : Accumulator Root Proof)
 

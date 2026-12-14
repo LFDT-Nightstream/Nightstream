@@ -37,7 +37,7 @@ theorem attach_accepted (prev : B.State) (r : Receipt Root Proof) (h : Oracle Ro
     (hit : paid h (target a seed old.fresh) r) :
     accepted B C a seed digest parse (attach B C a seed old prev r h) h := by
   apply (accepted_iff ..).mpr
-  exact ⟨ok, adm, B.complete h prev _ prior ((paid_iff ..).mp hit)⟩
+  exact ⟨ok, adm, B.complete h prev _ (keys_length _ _) prior ((paid_iff ..).mp hit)⟩
 
 theorem reject_wrong_key (h : Oracle Root Proof)
     (k : (a.lane seed).types.Key) (ne : k ≠ (a.scheme seed).key) (i : ℕ)

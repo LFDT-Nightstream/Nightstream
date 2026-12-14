@@ -10,9 +10,9 @@ The project pins Lean and Mathlib to `v4.36.0`.
 
 ## Where to start
 
-For recursive Nightstream, start with the [terminal verifier and extraction results](akita296/README.md#recursive-nightstream).
-The [trust record](../TRUST.md#recursive-nightstream) separates the Akita random oracle
-from the additional hypotheses on folds inside the recursive circuit.
+For recursive Nightstream, start with [joint terminal recovery](akita296/README.md#joint-terminal-recovery).
+The [trust record](../TRUST.md#joint-terminal-recovery) separates the Akita random oracle
+from the knowledge assumption for the fixed fold inside the recursive circuit.
 
 The [claims guide](ProtogaLattice/Claims/README.md) groups the public theorems by the question they answer.
 Import [ProtogaLattice.Claims](ProtogaLattice/Claims.lean) for the full collection.

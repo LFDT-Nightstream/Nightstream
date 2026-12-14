@@ -8,11 +8,12 @@ in the coordinator, UTXO and interleaving lanes. Each lane may run for
 
 The [public Lean claims](../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
 give a conditional joint failure bound below 2⁻¹⁰ in the classical random
-oracle model for Akita. The recursive case still needs **two unvalidated
-assumptions** for the fixed challenge computation inside F′. The
-[assumption table](../../TRUST.md#joint-terminal-recovery) gives each
-numerical premise. Whether the usual primitive assumptions suffice for
-this verifier remains open.
+oracle model for Akita. For a fixed ledger, use
+[`joint_ledger_fold_ten`](../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
+when any lane has a predecessor. Its central [open assumption](../../TRUST.md#joint-terminal-recovery)
+is knowledge soundness of a single fold with the fixed Poseidon2
+computation in F′. Deriving that property from primitive assumptions
+remains open.
 
 ## What changes at the verifier
 
@@ -124,8 +125,11 @@ random challenges inside the recursive circuit.
    count only the selected matrix report. [W22.occurrences](../../formal/akita296/W22Report.lean)
    gives 35 direct occurrences. [K30.Uniform.card](../../formal/akita296/K30Uniform.lean)
    gives 324 indices across the six folded rows. Repeated occurrences keep
-   separate indices. The hypothesis bounds the sum of the two advantages.
-4. [Automatic.original_view](../../formal/akita296/W22SelectedTools.lean)
+   separate indices. The registered single-fold argument charges only
+   the folded advantage. Unrestricted length selection charges the sum
+   of the two advantages.
+4. In the alternative raw-response argument,
+   [Automatic.original_view](../../formal/akita296/W22SelectedTools.lean)
    gives the projection program the original observed query log. The
    private retry tapes and unseen table entries stay outside this input.
    [Automatic.same_trial and select](../../formal/akita296/W22SelectedProjection.lean)
@@ -133,7 +137,94 @@ random challenges inside the recursive circuit.
    Each trial depends only on the choices already made deeper in that lane.
    The schedule is fixed across seeds, tapes and chosen lengths.
 
-## What the inner fold still needs
+## Recovering a registered execution one fold at a time
+
+The [single-fold theorem](../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
+uses the existing typed ledger verifier. The prover supplies one terminal
+packet. The private extraction algorithm proceeds as follows.
+
+1. [Identify the selected packet](../../formal/akita296/W22FoldRun.lean)
+   with the original submission. The folded Akita extractor attempts
+   to open K and W. Its running and fresh witnesses start a separate
+   backward walk for each lane.
+2. [Read the augmented step](../../formal/akita296/K30JointWalk.lean).
+   The fresh witness supplies the application transition. A valid base
+   step ends the walk. Otherwise the input to F′ contains the previous
+   fold. The running witness opens its folded output.
+3. Pass that [fold claim](../../formal/ProtogaLattice/Spec/IVC/Scheme/Construction2.lean)
+   to a local extractor. The claim includes the running and fresh inputs,
+   the fold proof, the folded output and its witness. The extractor
+   [checks both predecessor witnesses or a claimed MSIS solution](../../formal/akita296/K30WalkCore.lean).
+   A missing or invalid answer stops the walk. A checked pair of witnesses
+   advances it by one step.
+4. [Classify a failed recovery](../../formal/akita296/W22FoldReduction.lean).
+   After successful Akita extraction the remaining cases give a
+   [checked collision or short kernel](../../formal/akita296/W22FoldEvidence.lean)
+   or a specific accepted fold with a failed local extractor. The
+   [delivery predicate](../../formal/akita296/W22FoldRun.lean) requires
+   the openings and three traces realizing the submitted outputs in the
+   original ledger experiment.
+
+### Which fold is sampled
+
+Fix the registered length triple. In a lane of length n, the first
+request has index n − 2 when n ≥ 2. The last has index zero. An index
+counts the folds already represented by the input accumulator. The
+[reached request](../../formal/akita296/K30JointReached.lean) stops the
+walk just before answering that index. An unselected triple, a rejected
+packet or a walk that ends earlier generates no request there.
+
+A [local program](../../formal/akita296/W22FoldSampler.lean) gets the
+public seed and setup, original tape, observed original query log, reached
+claim and one independent private draw. It has no input for unseen oracle
+entries, retry transcripts or later answers. The program family and the
+reader must be efficient. A plan assigns one program to each position.
+The [knowledge premise](../../formal/akita296/W22FoldKnowledge.lean) says
+that for every choice of programs at higher indices, there is a program
+at the current index whose joint probability of an accepted fold and a
+missing or invalid answer is at most ε. A checked break counts as a
+local success and is charged separately in the final reduction.
+
+[`joint_ledger_fold_game`](../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
+identifies this loss with the seed average of the fraction of bad tapes
+and coins in [the existing NIFS game](../../formal/akita296/W22FoldGame.lean).
+The same code must work across the seed distribution. The game counts
+all tapes in the denominator. It assigns an invalid zero kernel to an
+absent answer, so abstaining on an accepted fold costs a failure.
+
+[Request independence](../../formal/akita296/W22FoldSampler.lean)
+allows the proof to change the current code and draw without changing
+the request. [Selection and resampling](../../formal/akita296/W22FoldKnowledge.lean)
+then give one plan for all positions, fixed before the seed, setup, tape
+and draws. The union bound does not require independent failure events.
+
+### Three steps and the general bound
+
+For a registration with counts (3, 1, 1), a successful walk in the
+first lane requests the fold at index one before any local answer.
+Its request at zero can depend on the answer at one.
+[The ledger tests](../../formal/tests/Compression/JointLedger.lean)
+check both dependencies. The other lanes need only their terminal
+witnesses. [Fold.three_ten](../../formal/akita296/W22FoldBound.lean)
+gives **2⁻³² + 516/2²⁰** under the same assumptions as the general theorem.
+This example requires a matching registration, including complete batches.
+
+Let N be the sum of the three lengths minus three.
+[`joint_ledger_fold_reduction`](../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
+bounds the joint failure probability by 2⁻³² for missed Akita answers,
+plus folded Akita MSIS advantage, hash collision and fold MSIS report
+probabilities, plus Nε. [Fold.ten](../../formal/akita296/W22FoldBound.lean)
+uses the [numerical assumptions](../../TRUST.md#joint-terminal-recovery)
+to give **2⁻³² + (512 + 2N)/2²⁰ ≤ 2⁻³² + 890/2²⁰ < 2⁻¹⁰**.
+[Fold.successful_calls](../../formal/akita296/W22FoldWork.lean) shows
+that a recovered n-step lane uses exactly n − 1 predecessor calls.
+Early termination can use fewer. This count describes the private walk.
+The verifier never runs it.
+
+## Alternative reduction using two raw responses
+
+The following argument uses different assumptions. It also covers an
+experiment where the ledger permits the prover to choose the final lengths.
 
 For a reached raw input, let U and V denote the running and fresh Ajtai
 commitments and A the registered matrix. Here V denotes the fresh fold
@@ -161,7 +252,7 @@ fixed candidate under fresh random challenges. It cannot justify this
 adaptive fixed-hash bound. The recursive theorem therefore makes the
 extra knowledge and target assumptions visible to reviewers.
 
-## Conditional probability
+### Conditional probability for the raw response argument
 
 [Automatic.false_implies_failure](../../formal/akita296/W22SelectedReceipt.lean)
 shows that an accepted false statement cannot have a receipt. For one
@@ -234,16 +325,24 @@ retry subtree. The remaining work consists of bounded message decoding,
 finite field and ring arithmetic, evaluation of the registered rows,
 matrix products, interpolation and a backward traversal bounded by the
 submitted lengths. It requires efficient implementations of the
-registration, reader, restartable prover and allowed projection programs.
+registration, reader, restartable prover and allowed local extractors
+or projection programs. A single-fold implementation can retain the
+current pair of openings and run the next program once. The truncated
+walks define the distributions for the proof.
 The finite Lean functions alone do not enforce this efficiency. These are
 large upper bounds, with no claim that running the extractor is practical.
 
 ## Correspondence and review
 
-[HyperNova, Assumption 1](https://www.andrew.cmu.edu/user/bparno/papers/hypernova.pdf#page=22)
-makes the noninteractive folding assumption explicit. The extra premises
-here concern the actual rank-17 Ajtai instance and the fixed computation
-inside F′. [Akita, Theorems 10.45–10.46](https://eprint.iacr.org/2026/1983.pdf#page=100)
+[HyperNova, Assumption 1](https://www.andrew.cmu.edu/user/bparno/papers/hypernova.pdf#page=20)
+assumes noninteractive folding in the plain model. Its
+[knowledge definition](https://www.andrew.cmu.edu/user/bparno/papers/hypernova.pdf#page=14)
+compares success probabilities. Nightstream explicitly bounds the joint
+failure event on the same sampled claim and allows a checked MSIS break.
+The local input restrictions and numerical error are additional choices.
+The paper supplies no such theorem for this rank-17 Ajtai instance or
+the fixed computation inside F′.
+[Akita, Theorems 10.45–10.46](https://eprint.iacr.org/2026/1983.pdf#page=100)
 motivate the terminal reduction. Its checkpoint and adaptive schedule
 arguments motivate the choice of experiment. [W22.scheduleConditions](../../formal/akita296/W22Shapes.lean)
 and [the folded schedule check](../../formal/akita296/K30ScheduleV29W28.lean)

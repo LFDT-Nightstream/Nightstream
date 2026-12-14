@@ -3,11 +3,11 @@
 ## Joint terminal recovery
 
 For a three-lane create with DR-038 joint memory, start with
-[`joint_ledger_ten` and `joint_ledger_direct_ten`](../ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
+[`joint_ledger_fold_ten` and `joint_ledger_direct_ten`](../ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
 The terminal verifier accepts a single typed packet. The extractor
 recovers earlier transitions in private. [DR-043](../../paper/decisions/DR-043-joint-terminal-recovery.md)
-gives the experiment and call counts. Two [additional inner-fold hypotheses](../../TRUST.md#joint-terminal-recovery)
-remain unvalidated.
+gives the experiment and call counts. The [single-fold knowledge assumption](../../TRUST.md#joint-terminal-recovery)
+for the fixed recursive challenge remains open.
 
 1. Compare [Registry](W22Dispatch.lean), [the direct verifier](W22Verifier.lean)
    and [the folded verifier](K30JointPublic.lean). The direct shape is
@@ -15,20 +15,18 @@ remain unvalidated.
    covers every other legal triple with the V29/W28 row.
 2. Read [the adaptive prover](K30Choice.lean) and [selected proof](W22Selection.lean).
    [Receipt](W22SelectedReceipt.lean) refers to the original proof.
-   [The raw programs](W22SelectedTools.lean) see the original log.
-3. Inspect [the missed-answer loss](W22SelectedMiss.lean), [MSIS reports](W22SelectedMSIS.lean),
-   [projection schedule](W22SelectedProjection.lean) and [resource bounds](W22SelectedResources.lean).
-   [Automatic.ten](W22Automatic.lean) gives 893/2²⁰ under the stated bounds.
-4. Check [the public theorem signatures and endpoint tests](../tests/Compression/JointCreate.lean).
-   [The direct-only result](W22EndToEnd.lean) needs no inner-fold assumptions.
-5. For a fixed schedule, check [registration and ROM](W22Ledger.lean),
-   [trace lengths and original outputs](W22LedgerExecution.lean) and
-   [the conditional ledger bound](W22LedgerBound.lean). The
-   [fixed-tag cost proof](W22LedgerCost.lean) removes the factor of 64³
-   for each registered ledger. [The direct ledger theorem](W22LedgerDirect.lean)
-   allows cross-domain queries without assuming any folding security.
-   [The ledger tests](../tests/Compression/JointLedger.lean) pin both
-   theorem signatures and the execution conclusion.
+   Check [registration and ROM](W22Ledger.lean) and [trace lengths and original outputs](W22LedgerExecution.lean).
+3. Inspect the [reached request](W22FoldSampler.lean), [NIFS game](W22FoldGame.lean)
+   and [selection with fresh draws](W22FoldKnowledge.lean). Read
+   [the recovery algorithm](W22FoldRun.lean), [checked reports](W22FoldEvidence.lean)
+   and [failure cases](W22FoldReduction.lean) before the [bound](W22FoldBound.lean).
+4. Check [Akita costs](W22LedgerCost.lean), [successful walk lengths](W22FoldWork.lean)
+   and [ledger tests](../tests/Compression/JointLedger.lean). The
+   [direct ledger theorem](W22LedgerDirect.lean) needs no fold assumption.
+
+The [raw-response ledger theorem](W22LedgerBound.lean) and
+[unrestricted length selection](W22Automatic.lean) use separate
+[projection](W22SelectedProjection.lean) and fixed-challenge hypotheses.
 
 ## Recursive Nightstream
 

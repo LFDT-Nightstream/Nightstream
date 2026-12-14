@@ -106,11 +106,13 @@ The six-lane whole-run Small fixture uses the single-group W24 Akita opening. Th
 ### Joint terminal recovery
 
 [DR-043](paper/decisions/DR-043-joint-terminal-recovery.md) gives a
-conditional theorem for **one registered three-lane create**. Start with
-[`joint_automatic_reduction` and `joint_automatic_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
-The former keeps each loss symbolic. The latter assumes the bounds below.
-Lean proves that false acceptance implies acceptance with failed recovery
-of the original execution, and bounds that joint event by 893/2²⁰ < 2⁻¹⁰.
+conditional theorem for **one registered three-lane create**. For any
+folded schedule, start with
+[`joint_ledger_fold_reduction` and `joint_ledger_fold_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
+The former keeps the primitive advantages and local error symbolic.
+The latter bounds acceptance together with failed recovery of the
+original packet by **2⁻³² + 890/2²⁰ < 2⁻¹⁰** under the assumptions below.
+False acceptance implies this event.
 The probability includes rejected trials in the denominator. The ten bits
 describe a probability threshold. Computational security remains open.
 
@@ -134,19 +136,58 @@ The [selected experiment](formal/akita296/W22Selection.lean) preserves that
 packet. Only Akita uses a classical random oracle. The challenge inside
 F′ is the deterministic Poseidon2 computation.
 
-**Fixed ledger.** For the intended ledger policy, use
-[`joint_ledger_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
-The [registration check](formal/akita296/W22Ledger.lean) ties the allowed
+**Fixed ledger.** The [registration check](formal/akita296/W22Ledger.lean) ties the allowed
 count triple to complete batches, checks the entire supplied schedule and
 five-byte header, and compares the sorted method dictionary with the
 interleaving ROM. The trusted profiles and program image must still
 correspond to the intended application. [Ledger.Realizes](formal/akita296/W22LedgerExecution.lean)
 states execution directly in terms of these programs and ledger counts.
 An accepted submission selects a unique tag. [Ledger.miss_at](formal/akita296/W22LedgerCost.lean)
-then charges at most 2⁻³² for missed answers in place of 64/2²⁰. The
-[result](formal/akita296/W22LedgerBound.lean) rounds the total up to
-**830/2²⁰**. The theorem covers each fixed ledger. The 893/2²⁰ result
-also covers selection across length triples after seeing the oracle.
+then charges at most 2⁻³² for missed answers, even if the prover also
+queried other tags.
+
+**Recursive knowledge assumption.** Let N be the total number of
+predecessors in the three lanes. For each lane and position, fix the
+extractors already chosen for larger indices. Roll the original experiment
+forward, extract the Akita openings and walk backward until the requested
+position. If the walk stops earlier, that trial contributes no loss at
+this position. [Fold.Knowledge](formal/akita296/W22FoldKnowledge.lean)
+requires a single program chosen before sampling that fails on an accepted
+fold with joint probability at most 2⁻¹⁹. This applies to every such choice
+of programs at larger indices. The [game equivalence](formal/akita296/W22FoldGame.lean)
+counts failures over the same sampled tapes, including all rejections in
+the denominator. It gives no pointwise guarantee for an individual claim.
+
+Each program in the [supplied family](formal/akita296/W22FoldSampler.lean)
+receives a seed, setup, original prover tape, observed query log, one fresh
+private draw and the reached fold claim with its output witness. It must
+produce openings of both inputs or a valid short kernel. The caller must
+justify the efficiency of this family and of the supplied prover, reader,
+padding and registration. Lean proves the finite probability calculation
+and call bounds. It does not certify the runtime of arbitrary Lean functions.
+
+| Term for a registered folded ledger | Required bound |
+|---|---:|
+| [Missed Akita answers](formal/akita296/W22LedgerCost.lean) under the 2²¹ query cap | 2⁻³², proved |
+| [Selected folded Akita MSIS advantage](formal/akita296/W22SelectedMSIS.lean), summed over matrix indices | 2⁻¹², assumed |
+| [Reported folding MSIS solution](formal/akita296/K30Primitive.lean) for the derived rank-17 key with norm at most 2²⁴ | 2⁻¹³, assumed |
+| [Reported hash collision](formal/akita296/W22FoldEvidence.lean) at the fold domain width or between distinct bounded joint state and memory openings | 2⁻¹³, assumed |
+| [Failed single-fold extractions](formal/akita296/W22FoldKnowledge.lean) | N × 2⁻¹⁹, from the knowledge premise |
+
+The folding MSIS and hash bounds each cover the first valid report
+across the three lanes for every plan from the supplied family, averaged
+over the full experiment. These events are counted even when the ledger
+would reject. No independence between reports is assumed. The fixed
+Poseidon2 fold needs independent knowledge-soundness justification.
+Binding alone and the outer Akita random oracle do not supply it.
+
+The [resulting bound](formal/akita296/W22FoldBound.lean) is
+**2⁻³² + (512 + 2N)/2²⁰**. N is at most 189. The numbers are an explicit
+allocation of error, with no hardness estimate inferred from a lattice
+estimator. For the sample lengths (3, 1, 1) the bound is
+**2⁻³² + 516/2²⁰** if that registration is available. The
+[work proof](formal/akita296/W22FoldWork.lean) gives exactly n − 1
+predecessor calls for successful delivery of an n-step lane.
 
 For a ledger with three single steps, [`joint_ledger_direct_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
 requires just the direct Akita MSIS and direct collision bounds in addition
@@ -154,7 +195,13 @@ to registration, the oracle model and the query limit. The
 [direct loss](formal/akita296/W22LedgerDirect.lean) is at most
 **2⁻³⁵ + 2⁻¹² + 2⁻¹³**, even with queries to other length triples.
 
-The following table gives the budget for unrestricted length selection.
+**Separate raw-response reduction.** The earlier
+[`joint_ledger_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean) gives 830/2²⁰
+for a fixed ledger under raw projection and fixed-target assumptions.
+[`joint_automatic_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean)
+allows selection across length triples after seeing the oracle and
+gives 893/2²⁰. These estimates use the following separate budget for
+unrestricted length selection.
 
 | Term in the joint bound | Required justification | Units of 2⁻²⁰ |
 |---|---|---:|

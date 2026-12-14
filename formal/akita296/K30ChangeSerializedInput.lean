@@ -22,6 +22,7 @@ structure Submission where
   proof : ByteArray
 
 structure Parsed where
+  original : Submission
   last : Lane.Change.Ends
   x : Raw
   opening : Opening.Written
@@ -32,25 +33,25 @@ private theorem tag_injective : Function.Injective tag := by
   rintro ⟨a,b,c⟩ ⟨x,y,z⟩ h
   simpa only [tag, Prod.mk.injEq, Lane.Change.Layout.mk.injEq] using h
 
-private def pinned (b : Setup) (c : Fin 4) :=
-  tag (if c = 3 then b.interleavingLayout else b.wasmLayout)
-
-def parse (b : Setup) (raw : Submission) : Option Parsed := do
+def parseAgainst (layouts : Fin 4 → Lane.Change.Layout) (raw : Submission) : Option Parsed := do
   let e := raw.evidence
   let (g, last) ← Register.read e.moduleBytes e.transactions e.layouts e.openings
-  if (fun c => tag (g c)) = pinned b then
+  if (fun c => tag (g c)) = (fun c => tag (layouts c)) then
     let key ← CompressedTranscript.Key.read CompressedTranscript.key30Bytes
     let x ← parseRaw key raw.proof.data.toList
     let opening ← Opening.readOpening ⟨x.arg.opening.2.val.toArray⟩
-    return ⟨last, x, opening⟩
+    return ⟨raw, last, x, opening⟩
   else none
 
-theorem parsed {b : Setup} {raw : Submission} {p : Parsed} (ok : parse b raw = some p) :
-    raw.evidence.Checked b p.last ∧ raw.proof.data.toList = p.x.bytes ∧
+def parse (b : Setup) (raw : Submission) : Option Parsed :=
+  parseAgainst (fun c => if c = 3 then b.interleavingLayout else b.wasmLayout) raw
+
+private theorem parse_spec {b : Setup} {raw : Submission} {p : Parsed} (ok : parse b raw = some p) :
+    p.original = raw ∧ raw.evidence.Checked b p.last ∧ raw.proof.data.toList = p.x.bytes ∧
     Opening.readOpening ⟨p.x.arg.opening.2.val.toArray⟩ = some p.opening ∧
     ∃ key, CompressedTranscript.Key.read CompressedTranscript.key30Bytes = some key ∧
       parseRaw key raw.proof.data.toList = some p.x := by
-  unfold parse at ok
+  unfold parse parseAgainst at ok
   obtain ⟨⟨g,last⟩, read, next⟩ := Option.bind_eq_some_iff.mp ok
   dsimp only at next
   split at next
@@ -63,10 +64,21 @@ theorem parsed {b : Setup} {raw : Submission} {p : Parsed} (ok : parse b raw = s
     obtain ⟨opening, decoded, result⟩ := Option.bind_eq_some_iff.mp tail
     cases result
     subst g
-    exact ⟨read, rawCanonical found, decoded, key, pin, found⟩
+    exact ⟨rfl, read, rawCanonical found, decoded, key, pin, found⟩
   · cases next
+
+theorem original_eq {b : Setup} {raw : Submission} {p : Parsed} (ok : parse b raw = some p) :
+    p.original = raw := (parse_spec ok).1
+
+theorem parsed {b : Setup} {raw : Submission} {p : Parsed} (ok : parse b raw = some p) :
+    raw.evidence.Checked b p.last ∧ raw.proof.data.toList = p.x.bytes ∧
+    Opening.readOpening ⟨p.x.arg.opening.2.val.toArray⟩ = some p.opening ∧
+    ∃ key, CompressedTranscript.Key.read CompressedTranscript.key30Bytes = some key ∧
+      parseRaw key raw.proof.data.toList = some p.x :=
+  (parse_spec ok).2
 
 end
 end ProtogaLattice.Akita.K30.Change.Live.Serialized
 
+#audit_axioms ProtogaLattice.Akita.K30.Change.Live.Serialized.original_eq
 #audit_axioms ProtogaLattice.Akita.K30.Change.Live.Serialized.parsed

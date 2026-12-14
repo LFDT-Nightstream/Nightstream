@@ -109,6 +109,9 @@ jobs:
           LEAN_NUM_THREADS: 3
         run: lake build --wfail
 
+      - name: Replay the registered create and reject altered transactions
+        run: lake env lean -s 262144 -DwarningAsError=true --run scripts/check_w22_prefix.lean
+
       - name: Check public claim premises against the committed list
         run: lake env lean tests/Meta/PremiseCensus.lean
 

@@ -4272,6 +4272,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AuthorizedHash.lean](tests/Compression/AuthorizedHash.lean): Native start and end digest allocations for the registered create
 * [AuthorizedRouting.lean](tests/Compression/AuthorizedRouting.lean): Registered switch counts and routing certificates
 * [AuthorizedRows.lean](tests/Compression/AuthorizedRows.lean): Canonical native and application row decoding
+* [AuthorizedWire.lean](tests/Compression/AuthorizedWire.lean): Registered W22 transaction, setup and challenge boundaries
 * [CheckpointRegression.lean](tests/Compression/CheckpointRegression.lean): Checkpoint loss and rejection boundaries of the registered kind-15 verifier
 * [CompiledCreate.lean](tests/Compression/CompiledCreate.lean): Seeded three-lane layout and W22 witness packing
 * [CompiledExtent.lean](tests/Compression/CompiledExtent.lean): Occupied last rows and uncovered private columns
@@ -4280,6 +4281,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressionLane.lean](tests/Compression/CompressionLane.lean): The claims of the compression argument on the lane cube: soundness, completeness and the error at v1
 * [CompressionLib.lean](tests/Compression/CompressionLib.lean): The compression libraries: cubes, roots, densities, sum-check rounds and logUp
 * [CompressionVerifier.lean](tests/Compression/CompressionVerifier.lean): The compression verifier: its game and its soundness bound with ideal openings
+* [DirectPath22.lean](tests/Compression/DirectPath22.lean): Direct prefix reply and cell boundaries
 * [DirectRegression.lean](tests/Compression/DirectRegression.lean): Original tapes, table decoding and challenge-dependent bad sets
 * [DirectReplay22.lean](tests/Compression/DirectReplay22.lean): The 71 application stages and their ordered reads
 * [JointCreate.lean](tests/Compression/JointCreate.lean): DR-043 adaptive branch, statement binding and terminal proof checks
@@ -4291,6 +4293,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ReplayKey22.lean](tests/Compression/ReplayKey22.lean): Pinned W22 opening layout, work plan and setup slices
 * [SeededCreate.lean](tests/Compression/SeededCreate.lean): Sampled registration, public create recovery and primitive premises
 * [TerminalFormat.lean](tests/Compression/TerminalFormat.lean): Terminal claim presentation and verifier bindings
+* [W22Body.lean](tests/Compression/W22Body.lean): W22 body round trips and nonce boundaries
 
 `tests/Exec/`
 

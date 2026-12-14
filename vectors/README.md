@@ -1728,6 +1728,22 @@ python3 -B vectors/starstream_check.py --emit
 python3 vectors/manifest.py
 ```
 
+The [Lean replay check](../formal/scripts/check_w22_prefix.lean) reads the
+complete transaction. From `formal/`, run
+
+```sh
+lake build --wfail +tests.Compression.AuthorizedWire
+lake env lean -s 262144 -DwarningAsError=true --run scripts/check_w22_prefix.lean
+```
+
+The test rejects twelve changes to the transaction, proof framing and
+registration. It derives all six endpoints, checks the three statement
+word lists and replays the 41 fresh and 22 scalar sum-check rounds.
+It compares the session to the golden vector and runs the Akita verifier
+on the opening inside the proof. The full matrix evaluations in
+[the verifier specification](../formal/akita296/W22AuthorizedReplay.lean)
+are outside this fixture test. Use the release ledger replay for those.
+
 ## Three Starstream change spends (DR-039)
 
 [The live emitter and verifier](../crates/pgl-starstream/live/README.md#prove-three-spends-of-change)

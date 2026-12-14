@@ -389,7 +389,30 @@ uses the assembled CCS, placement and public seed. The resulting W22
 [typed ledger bound](../../formal/akita296/W22AuthorizedLedger.lean) applies to
 one step per lane. It exercises no predecessor calls.
 
-A deployment claim still requires a faithful connection from accepted live
-packets to the typed messages and setup, and a justification for instantiating
-the ideal Akita challenge tables. The proof contains no new tag, matrix
-certificate or earlier witness.
+### From transaction bytes to Akita
+
+The [canonical decoder](../../formal/akita296/W22AuthorizedTransaction.lean)
+checks one resolved authorized-amount output. The ledger authenticates its
+contract identifier, script, storage and starts. Lean requires the exact
+registered output bytes and checks the submitted contract, headers, methods
+and schedule. [Transaction.checkpoints](../../formal/akita296/W22AuthorizedReplay.lean)
+starts with a successful Lean verification of those bytes. It recovers
+the registered key, transaction check, prefix equations and opening
+checkpoints. The prefix equations include the final weighted evaluation.
+[The fixture test](../../formal/scripts/check_w22_prefix.lean) runs a subset
+of these checks and the complete opening verifier.
+
+In the classical random oracle experiment, all six folds and the terminal
+matrix use [prefixes of one sampled setup](../../formal/akita296/W22NativeSetup.lean).
+[The prefix draws](../../formal/akita296/W22PrefixLaw.lean) include vectors of
+21 and 20 field elements. The opening uses
+[436 work and challenge pairs](../../formal/akita296/W22Offsets.lean).
+[The coupling](../../formal/akita296/W22Coupling.lean) proves uniformity
+and [the replay lemma](../../formal/akita296/W22CausalState.lean) preserves
+the state up to a query when earlier answers agree. The terminal messages
+hide two values behind digests. The verifier must keep those values hidden
+until it checks them.
+
+Moving from that model to fixed hashes and a fixed key requires a separate
+instantiation argument. The proof contains no new tag, matrix certificate
+or earlier witness.

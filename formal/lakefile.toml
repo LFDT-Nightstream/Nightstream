@@ -1041,6 +1041,8 @@ roots = [
   "W22StageLengths",
   "W22StagePages",
   "W22StageClaims",
+  "W22StageSetup",
+  "W22StageTerminal",
   "W22NativeMoves",
   "W22NativeMovesFits",
   "W22NativeMovesCount",

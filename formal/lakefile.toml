@@ -1049,6 +1049,7 @@ roots = [
   "W22NativeReadsAll",
   "W22NativeReadsSlots",
   "W22NativeReads",
+  "W22SparseWork",
   "W22NativeReadsPaths",
   "W22NativeReadsLevel",
   "W22NativeReadsSites",

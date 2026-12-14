@@ -3619,6 +3619,16 @@ Rust's `Ccs::words` does. `ccs.bin` and `fprime_v1.json` did not change, and no 
 
 The direct prover declassifies the evaluations of the scaled quotient at `batched_sumcheck`. The prior public claim and the transmitted tail recover its constant term. Multiplication by the public equality polynomial is injective over the field, including when its slope vanishes. The quotient evaluations therefore reveal the same round polynomial that the verifier absorbs. [DR-034](../paper/decisions/DR-034-direct-fresh-compression.md)
 
+**Live create registration.** The ledger supplies one trusted schedule per
+transaction. The adapter checks the ordered coroutine and source profiles,
+automatic shape, lane counts, method dictionary and joint header before
+preparing the programs.
+[ExecJointLive.v1LiveRegistration](../formal/tests/Exec/ExecJointLive.lean)
+gives one admissible schedule and kind for fixed registered descriptors and
+counts. Selecting the registration and mapping the Rust fields to those
+descriptors remain ledger and adapter obligations. The theorem leaves the
+bytes of a valid proof unconstrained beyond its kind.
+
 **Automatic WASM sizing.** The live adapter builds one joint WASM circuit for
 all coroutines in the transaction. It sizes the circuit from their preloads and
 active accesses. The verifier checks the dimensions against the trusted limits
@@ -3699,10 +3709,10 @@ into these rows. It maps the captured pad bit to `1 - active` and rejects refere
 to the capture's global timestamps. Every step computes local stamps from zero.
 Application output words enter both the rows and the outgoing digest.
 
-One interleaving batch occupies one joint step. At eight multi-step WASM
+For creates, one interleaving batch occupies one joint step. At eight multi-step WASM
 lanes, the adapter selects 64 interleaving rows per step. Below that limit
 it uses 16. The prover counts traces longer than one step and the verifier
-counts multi-step WASM claims, excluding interleaving itself. The cache key
+counts registered multi-step WASM lanes, excluding interleaving itself. The cache key
 includes the selected width because the same ROM can occur at both widths.
 [ExecJointBlock.v1RunningWasmCount](../formal/tests/Exec/ExecJointBlock.lean)
 proves these counts agree for positive widths and minimal final padding.
@@ -3727,11 +3737,15 @@ rebuilds the batch, including prover key preparation. The ledger installs a
 replacement verifier only after the new submission verifies.
 
 The ledger resolves each WASM image and entry state from `PreparedVerification`.
-For the interleaving, Starstream checks that the submitted method hashes are
-strictly increasing and uses them to reconstruct ROM. The proof binds this ROM.
-The table can include internal calls and effects absent from the public transaction
-(Starstream's `step.rs::method_table`). A verifier that requires a particular
-dictionary must agree on it independently (`batch/proving.rs::method_dictionary`).
+For interleaving, the ledger registers a strictly increasing list of method
+hashes. The table can include internal calls and effects absent from the public
+transaction (Starstream's `step.rs::method_table`). Both verification entry points
+compare the submitted table to the registration. Only registered words feed
+Starstream's `memory.rs::preload_tables`.
+[ExecJointLive.v1LiveMethodROM](../formal/tests/Exec/ExecJointLive.lean)
+proves that after schedule admission, the modeled preload contains exactly
+eight words per method and address `8 * i + j` holds registered limb `j` of
+method `i` for all valid indices.
 
 A claim carries the step count, final RAM and final application state.
 `CreateVerifier` recomputes the initial and terminal digests with the same trusted
@@ -3739,3 +3753,30 @@ ROM and checks the transaction commitment and terminal conditions before verifyi
 the compressed argument. The trusted lane package is `vectors/lane_package`.
 The verifier reads no caller-provided endpoint digest. This adapter requires public
 traces and images. It publishes the entire final RAM, including unchanged cells.
+
+## Fold three Starstream change spends (DR-039)
+
+`JointTransition::Boundary` carries the state of an unfinished application
+into its next step. `JointTransition::History` commits to the transaction ID
+and both application and memory boundaries when the whole invocation fits
+one step. Selection happens when compiling the joint block. Both use the
+same application constraints, permutation, lane prover and compression key.
+
+[ExecChange.v1ChangeGeometry](../formal/tests/Exec/ExecChange.lean) specializes
+the batch capacity and divisibility checks to one invocation. The adapter
+requires a batch of one and positive capacity before setup, on both WASM
+and interleaving runs.
+
+The [change adapter](pgl-starstream/src/live/change.rs) separates prover
+captures from verification. The prover emits one step count, terminal state
+and RAM per invocation. The verifier registers one static WASM template
+and one interleaving template and rejects templates containing trace rows
+or operation logs. It uses the same boundary and transaction checks as
+the live create verifier. Each of four histories receives the same three
+transaction IDs, in order.
+
+The Starstream adapter resolves the coordinator and payment constructor
+from the original program. It applies the consumed Coin snapshot before
+resolving the storage setter. Each WASM role uses the registered 181-row
+geometry. The 20 active interleaving rows fit one 32-row batch. The original
+create benchmark keeps its 16-row batch.

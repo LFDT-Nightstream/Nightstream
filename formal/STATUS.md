@@ -16,10 +16,10 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 482 targets in 63 test modules.
-- 463 depend on: choice, Quot.sound, propext.
+- 493 targets in 64 test modules.
+- 473 depend on: choice, Quot.sound, propext.
+- 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
-- 9 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
@@ -56,6 +56,11 @@ Statement fingerprints and axioms for the open proposition definitions.
 
 These targets have no test theorem closing them without additional premises.
 
+- `ExecChange.CollisionAt` (tests.Exec.ExecChange)
+- `ExecChange.EndpointCollision` (tests.Exec.ExecChange)
+- `ExecChange.Mismatch` (tests.Exec.ExecChange)
+- `ExecChange.PublicAccepts` (tests.Exec.ExecChange)
+- `ExecChange.Spend.Valid` (tests.Exec.ExecChange)
 - `ExecJointLive.Base.Passing` (tests.Exec.ExecJointLive)
 - `ExecJointLive.Base.accepts` (tests.Exec.ExecJointLive)
 - `ExecJointLive.acceptedFalseClaim` (tests.Exec.ExecJointLive)
@@ -183,6 +188,20 @@ These theorems state the indicated proposition under the listed binders or recor
 | `DrawInC` | `drawInC` | choice, Quot.sound, propext |  | `8bdd1e6edee38bad` | The challenge of five canonical elements lies in `C = [−2, 2]^N`, and its coefficient `h` is digit `h` of `(Σ_k x_k q^k) mod 5^N` in base 5, minus 2. |
 | `V1DrawLaw` | `v1DrawLaw` | choice, Quot.sound, propext |  | `cfd66e1ced39b320` | At v1, the challenge of the digit vector `d` has `⌊q^5/5^64⌋` draws, one more when `d`'s index `Σ_h d_h 5^h` is below `q^5 mod 5^64`, and the challenge of index `0`, whose coefficients are all `−2`, has the one more. |
 
+## `tests.Exec.ExecChange`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1ChangeComplete` | `v1ChangeComplete` | choice, Quot.sound, propext |  | `6789d0f7e5d1b07b` | For a fitting v1 block whose transition realizes the history update, three valid transaction witnesses give an accepted lane proof at the registered digest. |
+| `V1ChangeGeometry` | `v1ChangeGeometry` | Quot.sound, propext |  | `2f181f53b83fce72` | The joint lane count test admits a single invocation precisely for a one-step batch with positive capacity. |
+| `V1ChangeReplay` | `v1ChangeReplay` | choice, Quot.sound, propext |  | `c0a4b22eb08af784` | Sequential replay succeeds exactly for three positive, conserving spends of the entire preceding output, including its outpoint and snapshot. |
+| `V1ChangeRun` | `v1ChangeRun` | choice, Quot.sound, propext |  | `5db4f08a34f561f2` | Every valid v1 witness run for a block refining the DR-039 transition computes the same ordered history as its decoded transaction frames. |
+| `V1ChangeSound` | `v1ChangeSound` | choice, Quot.sound, propext |  | `af72ba700038d74d` | Three checked spends conserve value and consume distinct outpoints given distinct parent IDs. |
+| `V1CoinPayments` | `v1CoinPayments` | choice, Quot.sound, propext |  | `13370a03f362cafc` | For the registered issuance and payments, replay forces each change amount. |
+| `V1HistoryBinding` | `v1HistoryBinding` | choice, Quot.sound, propext |  | `9a69f672bac2e809` | Equal-length histories with the same final digest agree at every position or give two different fixed-width inputs to the DR-039 history digest with equal outputs. |
+| `V1PublicChangeComplete` | `v1PublicChangeComplete` | choice, Quot.sound, propext |  | `6f0ef4569499471b` | With valid DR-039 handoffs, distinct transaction IDs, registered starts, successful statement checks and an accepted proof of the honest lane ends, the final endpoints alone suffice to reconstruct the accepted statement. |
+| `V1PublicChangeSound` | `v1PublicChangeSound` | choice, Quot.sound, propext |  | `05d8246a8b286e66` | Given extraction for the accepted DR-039 digest vector, the recovered invocations use the registered starts, transaction IDs and opened final states and pass the public transaction checks, or collide on the compared histories or endpoints. |
+
 ## `tests.Exec.ExecCircuit`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -295,6 +314,8 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `0dafe51cdc62bc26` | DR-038. |
+| `V1LiveMethodROM` | `v1LiveMethodROM` | choice, Quot.sound, propext |  | `e00aeace444b7599` | With a fixed ledger registration, every admitted dictionary gives exactly eight ROM words per registered method, with each limb at the registered address. |
+| `V1LiveRegistration` | `v1LiveRegistration` | choice, Quot.sound, propext |  | `20832b4ff9843165` | After decoding, the field checks accept exactly the registered schedule and the v1 file prefix selected by its step counts. |
 
 ## `tests.Exec.ExecJointMemory`
 

@@ -398,3 +398,40 @@ fn repeated_zero_rom_reads_cannot_hide_a_forged_read_or_terminal_ram() {
         );
     }
 }
+
+#[test]
+fn transaction_history_folds_independent_memory_images_and_checks_the_application() {
+    let shape = JointMemoryShape::new(&[17], 1, 1, 1, 0).unwrap();
+    let circuit = shape
+        .circuit_with_transition(JointTransition::History, |b, state, _, ports| {
+            b.assert_eq(ports[0].store, Fq::ONE);
+            b.assert_eq(
+                ports[0].write.clone(),
+                state[0].clone() + ports[0].read.clone(),
+            );
+            vec![ports[0].write.clone()]
+        })
+        .unwrap();
+    let mut prior = [Fq::ZERO; 4];
+    for n in 1..=3 {
+        let ram = [n * 10];
+        let state = [word(n)];
+        let tx = core::array::from_fn(|i| word(n * 8 + i as u32));
+        let value = ram[0] + n;
+        let initial = shape.root(&ram, &state).unwrap();
+        let terminal = shape.root(&[value], &[word(value)]).unwrap();
+        let expected = JointMemoryShape::advance_history(prior, tx, initial, terminal);
+        let execute = |value| {
+            let op = MemoryOperation::Store { address: 1, value };
+            let mut w = shape.public_witness(&ram, &state, &[], &[op]).unwrap();
+            w.private_inputs.extend(tx.map(Secret::new));
+            circuit.execute(&prior, &w.private_inputs)
+        };
+        assert_eq!(execute(value + 1).err(), Some(ExecuteError::Unsatisfied));
+        let assignment = execute(value).unwrap();
+        for (actual, expected) in assignment[5..9].iter().zip(expected) {
+            assert!(actual.ct_eq(expected).verdict());
+        }
+        prior = expected;
+    }
+}

@@ -1,4 +1,6 @@
-use protogalattice::{Affine, Application, JointMemoryError, JointMemoryShape, MemoryPort, Span};
+use protogalattice::{
+    Affine, Application, JointMemoryError, JointMemoryShape, JointTransition, MemoryPort, Span,
+};
 
 use super::{Planned, op_fields, plan, span};
 use crate::{ConvertError, Form, Fq, Run, live::LiveError};
@@ -10,8 +12,15 @@ pub(crate) struct JointBlock {
     pub inputs: Vec<u32>,
 }
 
-impl JointBlock {
-    pub(crate) fn new(run: &Run) -> Result<Self, LiveError> {
+pub(crate) struct JointLayout<'a> {
+    pub shape: JointMemoryShape,
+    plans: Vec<super::Plan<'a>>,
+    inputs: Vec<u32>,
+    lane_count: usize,
+}
+
+impl<'a> JointLayout<'a> {
+    pub(crate) fn new(run: &'a Run) -> Result<Self, LiveError> {
         let g = run.geometry;
         if g.r > 30 || g.mu > 30 || g.w_ts > 31 {
             return Err(LiveError::Input("memory geometry exceeds the field"));
@@ -74,8 +83,25 @@ impl JointBlock {
         inputs.extend(run.app_out.clone());
         let shape = JointMemoryShape::new(&run.rom, 1 << g.mu, g.b_ops, width, inputs.len())
             .map_err(LiveError::Joint)?;
+        Ok(Self {
+            shape,
+            plans,
+            inputs,
+            lane_count,
+        })
+    }
+}
+
+impl JointBlock {
+    pub(crate) fn new(run: &Run, transition: JointTransition) -> Result<Self, LiveError> {
+        let JointLayout {
+            shape,
+            plans,
+            inputs,
+            lane_count,
+        } = JointLayout::new(run)?;
         let circuit = shape
-            .circuit(|b, state, aux, ports| {
+            .circuit_with_transition(transition, |b, state, aux, ports| {
                 let mut columns = vec![Affine::default(); run.variables];
                 for (v, value) in run.app_in.clone().zip(state) {
                     columns[v as usize] = value.clone();
@@ -104,7 +130,7 @@ impl JointBlock {
         let application = Application::from(circuit);
         let mut spans = application.fields();
         spans[..shape.bit_inputs()].fill(Span::Lane);
-        let start = shape.bit_inputs() + width;
+        let start = shape.bit_inputs() + run.state.len();
         spans[start..start + lane_count].fill(Span::Lane);
         Ok(Self {
             shape,

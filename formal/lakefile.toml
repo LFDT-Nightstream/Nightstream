@@ -94,6 +94,7 @@ roots = [
   "tests.Exec.ExecCircuit",
   "tests.Exec.ExecGadgets",
   "tests.Exec.ExecJointBlock",
+  "tests.Exec.ExecChange",
   "tests.Exec.ExecJointDirect",
   "tests.Exec.ExecJointLive",
   "tests.Exec.ExecJointMemory",

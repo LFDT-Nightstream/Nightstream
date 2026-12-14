@@ -400,9 +400,46 @@ accepted direct registration. A one-step transaction requires kind 17. Any
 longer lane requires kind 15. Rejection ends verification in either case.
 
 The live verifier rebuilds the WASM images and entry states from the ledger.
-It checks the order of the proof-supplied interleaving method dictionary and binds
-that ROM. Authenticate the dictionary independently if its exact contents matter.
+The ledger must choose one schedule per transaction independently of the
+proof. This includes every interleaving method, even internal calls or effects
+absent from public outputs. The verifier compares the complete submitted table
+to the registration before program or key setup and builds interleaving ROM
+from the registered table. The create fixture derives this table from its
+trusted contract and ABI. Other programs need their own trusted registration.
 The adapter discloses final RAM and uses data-dependent access and routing.
 Use only public traces and images. The counter fixture checks Rust witnesses
 against Lean rows. Equivalence of the Rust compiler, Starstream templates and
 ledger verifier to the Lean definitions remains unproved.
+
+## Starstream change (DR-039)
+
+The [three-spend fixture](paper/decisions/DR-039-starstream-change.md)
+starts from a trusted unspent output. The ledger must authenticate that
+output, prevent competing spends, check authorization and enforce its
+asset rules. The example Coin models a balance. It has no owner signature.
+
+The ledger fixture pins the issuance digest, checks each canonical CBOR
+transaction and resolves its input by digest and index. It checks the Coin
+storage against the globals and memory segments of the module snapshot,
+including the final outputs. It hashes the supplied program and checks the
+contract ID against the trusted issuance. Starstream statically instruments
+the program and the three input images to derive the registered entry states
+and initial RAM. These steps require no WASM execution or execution traces.
+
+The [Rust verifier](crates/pgl-starstream/src/live/change.rs) accepts
+untrusted terminal RAM and application states as public openings. It checks
+the terminal conditions and transaction commitment and hashes both boundaries
+into each lane history before verifying the joint proof. The lower-level API
+requires independently authenticated lane templates, starts and transaction
+statements. Do not let the prover choose them. The openings disclose all
+terminal RAM, including unchanged cells.
+
+The [Lean results](formal/tests/Exec/ExecChange.lean) start after decoding
+and resolving outpoints. The public soundness theorem assumes extraction
+of executions for accepted histories and treats static initialization and
+public statement checks as parameters. It transfers those checks to the
+recovered executions unless the compared histories or endpoints collide.
+Public completeness assumes successful statement checks and a proof accepted
+for the honest lane ends. The results leave the Starstream compiler, CBOR,
+SHA-256, snapshot mapping and Rust circuit correspondence in the trusted
+base. The v1 folding, compression and Akita assumptions still apply.

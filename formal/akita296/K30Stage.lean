@@ -26,7 +26,7 @@ abbrev Allowed := ∀ c, Tool d Msg Tape c → Prop
 
 variable {Msg Tape} (p : Terminal.Prover d Msg) (t t' : Terminal.Coins d Msg)
 
-def trace : Trace d Msg :=
+noncomputable def trace : Trace d Msg :=
   (p.queries (Bundle.table t)).map fun x => (x, Bundle.table t x)
 
 theorem trace_length {q : ℕ} (h : p.QueryBound q) : (trace d p t).length ≤ q := by

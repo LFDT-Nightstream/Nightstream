@@ -21,12 +21,12 @@ abbrev Event (d : Deployment) (Msg Tape : Type) := Supply → Tape → Coins d M
 
 variable (d : Deployment) {Msg Tape : Type} (parse : Parsing Msg) (p : Family d Msg Tape)
 
-def report : Uniform.Report (Tape × Coins d Msg) :=
+noncomputable def report : Uniform.Report (Tape × Coins d Msg) :=
   fun s aux => solve d parse s (p s aux.1) aux.2
 
 variable [Finite Msg] [Fintype Tape]
 
-def chance (event : Event d Msg Tape) : ℝ :=
+noncomputable def chance (event : Event d Msg Tape) : ℝ :=
   𝔼 s : Supply, 𝔼 z : Tape, probability (event s z)
 
 theorem mono {a b : Event d Msg Tape} (h : ∀ s z t, a s z t → b s z t) :
@@ -77,7 +77,7 @@ theorem skips [Nonempty Tape] (bounded : ∀ s z, (p s z).QueryBound queries) :
       skipped_le d parse s (p s z) (bounded s z)
   · simp only [Finset.expect_const, Finset.univ_nonempty, le_refl]
 
-def advantage (i : Uniform.Index) : ℝ := Uniform.advantage (report d parse p) i
+noncomputable def advantage (i : Uniform.Index) : ℝ := Uniform.advantage (report d parse p) i
 
 theorem matrix :
     chance d (fun s z t => MSIS d parse s (p s z) t) = ∑ i, advantage d parse p i := by

@@ -60,7 +60,7 @@ variable (d : Deployment) {Msg Tape : Type} (parse : Parsing Msg)
   (p : Family d Msg Tape) (plan : Stage.Plan d Msg Tape)
   (s : Supply) (z : Tape) (t : Coins d Msg)
 
-def measured (c : Fin 3) :=
+noncomputable def measured (c : Fin 3) :=
   let a := Stage.App d c
   let statement := (Terminal.header d (p s z) t c).statement (d.prior c + 1)
   let witnesses := (Terminal.W d parse s (p s z) t c, Terminal.w d parse s (p s z) t c)

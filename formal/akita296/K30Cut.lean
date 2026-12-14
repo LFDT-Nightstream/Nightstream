@@ -15,7 +15,7 @@ noncomputable section
 variable (d : Deployment) {Msg Tape : Type} (parse : Terminal.Parsing Msg)
   (p : Terminal.Family d Msg Tape) (plan : Plan d Msg Tape)
 
-def solver (s : Supply) (z : Tape) (t : Terminal.Coins d Msg) : IVC.Solver d :=
+noncomputable def solver (s : Supply) (z : Tape) (t : Terminal.Coins d Msg) : IVC.Solver d :=
   fun c f =>
     if h : f.folds < d.prior c then
       Raw.solve (App d c) d.seed (plan c ⟨f.folds, h⟩ s z (trace d (p s z) t)) f
@@ -24,7 +24,7 @@ def solver (s : Supply) (z : Tape) (t : Terminal.Coins d Msg) : IVC.Solver d :=
 def cut (k : ℕ) (full : IVC.Solver d) : IVC.Solver d :=
   fun c f => if k < f.folds then full c f else none
 
-def generate (c : Fin 3) (k : Fin (d.prior c)) (s : Supply) (z : Tape)
+noncomputable def generate (c : Fin 3) (k : Fin (d.prior c)) (s : Supply) (z : Tape)
     (t : Terminal.Coins d Msg) : Option (Raw.Input (App d c) d.seed) :=
   match IVC.outcome d parse s (p s z) t (cut d k.val (solver d p plan s z t)) c with
   | .inl f => if f.folds = k.val then some (Raw.input (App d c) d.seed f) else none
@@ -51,7 +51,7 @@ def queryGap (c : Fin 3) (k : Fin (d.prior c)) (tool : Tool d Msg Tape c) :
   fun s z t => ∃ i, generate d parse p plan c k s z t = some i ∧
     Raw.Gap (App d c) d.seed i (tool s z (trace d (p s z) t) i)
 
-def emit (c : Fin 3) (s : Supply) (z : Tape) (t : Terminal.Coins d Msg) :
+noncomputable def emit (c : Fin 3) (s : Supply) (z : Tape) (t : Terminal.Coins d Msg) :
     Option (Raw.Prefix (App d c) d.seed × Raw.Pair) :=
   match IVC.outcome d parse s (p s z) t (solver d p plan s z t) c with
   | .inl f =>

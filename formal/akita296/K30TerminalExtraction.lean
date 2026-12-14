@@ -30,13 +30,13 @@ def runningSlice {e k : ℕ} {X : Fin k → V1Lane e} {r : K30Schedule.Registere
 variable (d : Deployment) {Msg : Type} (parse : Parsing Msg) (s : Supply)
   (p : Prover d Msg) (t : Coins d Msg)
 
-def recovered (c : Fin 3) := (packet d parse s c).recover s (project p c t) (t c)
+noncomputable def recovered (c : Fin 3) := (packet d parse s c).recover s (project p c t) (t c)
 
-def W (c : Fin 3) : ((d.program.lane c).lane 0).types.RunningWitness :=
+noncomputable def W (c : Fin 3) : ((d.program.lane c).lane 0).types.RunningWitness :=
   runningSlice ((d.program.admitted c).plan none)
     ((decoder d parse c).names (original d p t c 0)) (recovered d parse s p t c) (0 : Fin 1)
 
-def w (c : Fin 3) : ((d.program.lane c).lane 0).types.FreshWitness :=
+noncomputable def w (c : Fin 3) : ((d.program.lane c).lane 0).types.FreshWitness :=
   Format.slice ((d.program.admitted c).plan none)
     ((decoder d parse c).names (original d p t c 0)) (recovered d parse s p t c) (0 : Fin 1)
 
@@ -59,7 +59,7 @@ def Skipped : Prop := ∃ c, (packet d parse s c).Skipped s (project p c t) (t c
 
 def MSIS : Prop := ∃ c, (packet d parse s c).Hit s (project p c t) (t c)
 
-def solve : Option (Mixed.Kernel s) :=
+noncomputable def solve : Option (Mixed.Kernel s) :=
   (List.finRange 3).findSome? fun c =>
     ((packet d parse s c).solve s (project p c t) (t c)).map
       fun hit => ⟨(d.program.admitted c).row none, hit⟩

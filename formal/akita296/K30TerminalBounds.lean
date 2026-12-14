@@ -23,15 +23,15 @@ variable (d : Deployment) {Msg : Type} (parse : Parsing Msg) (s : Supply)
   (p : Prover d Msg) (t : Coins d Msg)
   {q : ℕ}
 
-def invocations : ℕ := ∑ c, (packet d parse s c).runs s (project p c t) (t c)
+noncomputable def invocations : ℕ := ∑ c, (packet d parse s c).runs s (project p c t) (t c)
 
-def calls : ℕ := 1 + invocations d parse s p t
+noncomputable def calls : ℕ := 1 + invocations d parse s p t
 
-def requests (q : ℕ) : ℕ :=
+noncomputable def requests (q : ℕ) : ℕ :=
   (∑ c, (packet d parse s c).requests s (project p c t) (t c)) +
     2049 * q * invocations d parse s p t
 
-def slots (q : ℕ) : ℕ := 2049 * q + requests d parse s p t q
+noncomputable def slots (q : ℕ) : ℕ := 2049 * q + requests d parse s p t q
 
 theorem replay (bounded : p.QueryBound q) (c : Fin 3)
     (coin : Packet.Coins (Word d Msg) E maxStages retries) :

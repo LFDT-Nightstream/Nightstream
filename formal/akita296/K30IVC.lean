@@ -22,17 +22,17 @@ abbrev Solver (d : Deployment) := ∀ c : Fin 3, Walk.Solver ((d.program.lane c)
 variable (d : Deployment) {Msg : Type} (parse : Terminal.Parsing Msg) (s : Supply)
   (p : Terminal.Prover d Msg) (t : Terminal.Coins d Msg) (solver : Solver d)
 
-def outcome (c : Fin 3) :=
+noncomputable def outcome (c : Fin 3) :=
   Walk.run (d.program.lane c) ((Terminal.header d p t c).statement (d.prior c + 1))
     (Terminal.W d parse s p t c) (Terminal.w d parse s p t c) (solver c)
 
-def read : d.program.Signals := by
+noncomputable def read : d.program.Signals := by
   classical
   exact match Terminal.claims d (Terminal.original d p t 0 0) with
     | none => d.program.checked
     | some cs => if ok : Terminal.Valid d cs then Terminal.signals d cs ok else d.program.checked
 
-def program := d.program.atClaims (read d p t)
+noncomputable def program := d.program.atClaims (read d p t)
 
 theorem read_eq (cs : Claims) (found : Terminal.claims d (Terminal.original d p t 0 0) = some cs)
     (ok : Terminal.Valid d cs) : read d p t = Terminal.signals d cs ok := by

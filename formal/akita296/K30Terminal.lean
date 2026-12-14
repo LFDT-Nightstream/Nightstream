@@ -72,7 +72,7 @@ theorem submitted (a : Word d Msg) (c : Fin 3) :
       ((packet d parse s c).root s).commit a = (a.packet c).opening.commit :=
   ⟨rfl, rfl, rfl, ((decoder d parse c).submitted s ((d.program.admitted c).plan none) a).1⟩
 
-def original : Output d Msg := p.run (Bundle.table t)
+noncomputable def original : Output d Msg := p.run (Bundle.table t)
 
 def headerOf (out : Output d Msg) (c : Fin 3) := ((out c 0).packet c).header
 
@@ -123,7 +123,7 @@ theorem roundtrip (proof : Submission d Msg) : capture d (stream d proof) = proo
   funext c k
   simp only [capture, stream, dite_eq_left (Nat.le_of_lt_succ k.isLt)]
 
-def publicOracle : Oracle d Msg := fun c => (t c).1
+noncomputable def publicOracle : Oracle d Msg := fun c => (t c).1
 
 def checkSubmission (proof : Submission d Msg) (oracle : Oracle d Msg) : Prop :=
   Pre d (stream d proof) ∧ ∀ c, (packet d parse s c).Accepted s (stream d proof c) (oracle c)

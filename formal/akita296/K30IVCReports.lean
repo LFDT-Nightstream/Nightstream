@@ -44,12 +44,12 @@ open ProtogaLattice.Akita.K30.IVC.Report
 variable (d : Deployment) {Msg : Type} (parse : Terminal.Parsing Msg) (s : Supply)
   (p : Terminal.Prover d Msg) (t : Terminal.Coins d Msg) (solver : Solver d)
 
-private def emitted (c : Fin 3) : Option (Fin 3 × Unmix.Vector) :=
+private noncomputable def emitted (c : Fin 3) : Option (Fin 3 × Unmix.Vector) :=
   match outcome d parse s p t solver c with
   | .inr (.broken b) => some (c, fun j => RqC.toRq (b j))
   | _ => none
 
-def kernel : Option (Fin 3 × Unmix.Vector) := by
+noncomputable def kernel : Option (Fin 3 × Unmix.Vector) := by
   classical
   exact firstValid (emitted d parse s p t solver) fun v =>
     Raw.Kernel ((d.program.lane v.1).app 0) d.seed v.2
@@ -68,7 +68,7 @@ theorem kernel_valid {c : Fin 3} {v : Unmix.Vector}
   classical
   exact firstValid_spec (x := (c, v)) _ _ found
 
-def collision : Option Collision :=
+noncomputable def collision : Option Collision :=
   firstValid (fun c => Walk.collision ((program d p t).lane c) (outcome d parse s p t solver c))
     Collision.Wins
 
@@ -79,7 +79,7 @@ theorem collision_valid {pair : Collision}
     (found : collision d parse s p t solver = some pair) : pair.Wins :=
   firstValid_spec _ _ found
 
-def requests : List Round.Target.Input :=
+noncomputable def requests : List Round.Target.Input :=
   (List.finRange 3).flatMap fun c =>
     Walk.requests ((program d p t).lane c) (outcome d parse s p t solver c)
 

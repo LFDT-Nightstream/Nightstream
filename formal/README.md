@@ -10,6 +10,10 @@ The project pins Lean and Mathlib to `v4.36.0`.
 
 ## Where to start
 
+For recursive Nightstream, start with the [terminal verifier and extraction results](akita296/README.md#recursive-nightstream).
+The [trust record](../TRUST.md#recursive-nightstream) separates the Akita random oracle
+from the additional hypotheses on folds inside the recursive circuit.
+
 The [claims guide](ProtogaLattice/Claims/README.md) groups the public theorems by the question they answer.
 Import [ProtogaLattice.Claims](ProtogaLattice/Claims.lean) for the full collection.
 Open a theorem to see its hypotheses and the implementation result it applies.
@@ -517,6 +521,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Curve.lean](ProtogaLattice/Claims/Compression/History/Curve.lean): Registered verifier success and the inverse work factor
 * [Direct.lean](ProtogaLattice/Claims/Compression/History/Direct.lean): Ten-bit conditional success bound on the submitted file
 * [Honest.lean](ProtogaLattice/Claims/Compression/History/Honest.lean): Which verified statements can be restored in the ideal game?
+
+`ProtogaLattice/Claims/Compression/Nightstream/`
+
+* [RecursiveCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean): Terminal Akita and conditional recursive extraction for a fixed Nightstream fold seed
+* [SeededCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/SeededCreate.lean): Conditional Nightstream create recovery under sampled registration
 
 `ProtogaLattice/Claims/Cost/`
 
@@ -4182,6 +4191,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompressionVerifier.lean](tests/Compression/CompressionVerifier.lean): The compression verifier: its game and its soundness bound with ideal openings
 * [DirectRegression.lean](tests/Compression/DirectRegression.lean): Original tapes, table decoding and challenge-dependent bad sets
 * [Nightstream.lean](tests/Compression/Nightstream.lean): DR-039 joint recovery, public claims and boundary checks
+* [RecursiveCreate.lean](tests/Compression/RecursiveCreate.lean): Public recursive creation contracts and terminal packet boundaries
+* [RecursiveFoldTargets.lean](tests/Compression/RecursiveFoldTargets.lean): Recursive fold replies, residual projection failures and fixed-line tests
+* [SeededCreate.lean](tests/Compression/SeededCreate.lean): Sampled registration, public create recovery and primitive premises
+* [TerminalFormat.lean](tests/Compression/TerminalFormat.lean): Terminal claim presentation and verifier bindings
 
 `tests/Exec/`
 

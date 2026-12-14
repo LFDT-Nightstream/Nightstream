@@ -1,8 +1,42 @@
 # Akita opening verification
 
+## Recursive Nightstream
+
+[DR-040](../../paper/decisions/DR-040-terminal-recursive-recovery.md)
+uses one terminal packet per run. The outer Akita proof uses a classical
+random oracle. Read the [additional inner-fold assumptions](../../TRUST.md#recursive-nightstream)
+before using the ten-bit corollaries.
+
+1. [Public.verify](K30Public.lean) reads the three public claims, three
+   headers and three fixed arrays of messages. [Public.pre_exists_iff](K30Presentation.lean)
+   characterizes the representable endpoints. [Public.Recovered](K30Delivery.lean)
+   states what the extractor must recover from the original submission.
+2. [terminal_akita and ivc_reduction](../ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean)
+   need a joint query cap. The first concerns just the terminal packets.
+   The second charges the private backward walk to explicit events.
+3. [Raw.direct_gap_iff](K30RawDirect.lean) identifies the cases that
+   need no extra tool. [Stage.queryGap](K30Cut.lean) states the remaining
+   knowledge requirement. [Primitive.check_iff](K30Primitive.lean)
+   specifies the raw response test. [Line.hit_rate](K30Sparse.lean)
+   gives the density of bad challenges under uniform interactive draws.
+4. [ivc_ten](../ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean)
+   fixes the fold seed. [seeded_ivc_ten](../ProtogaLattice/Claims/Compression/Nightstream/SeededCreate.lean)
+   chooses a program schedule that works across fresh public seeds.
+   Both retain the [Akita request bounds](K30TerminalBounds.lean) and
+   [the count of private solver calls](K30RecursiveWork.lean).
+
+Run these checks in `formal/`.
+
+```sh
+lake build --wfail K30 +tests.Compression.RecursiveCreate +tests.Compression.SeededCreate
+lake build --wfail +tests.Compression.TerminalFormat +tests.Compression.RecursiveFoldTargets
+lake env lean tests/Meta/PremiseCensus.lean
+```
+
 ## Registered Nightstream histories
 
-Start at [the three public claims](../ProtogaLattice/Claims/Compression/Nightstream.lean).
+The [three batch claims](../ProtogaLattice/Claims/Compression/Nightstream.lean)
+refer to a separate verifier.
 [DR-039](../../paper/decisions/DR-039-registered-history.md) keeps the
 ProtogaLattice terminal check and adds ordered key30 Akita packets for
 the prior assignments. This changes the proof format. The W24 work

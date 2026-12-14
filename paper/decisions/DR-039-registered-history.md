@@ -1,6 +1,10 @@
 # DR-039. Authenticate prior steps with additional Akita openings
 
-**Decision for Milestone 1, 2026-12-13.** The registered three-run protocol
+**Batch experiment, 2026-12-13.** [DR-040](DR-040-terminal-recursive-recovery.md)
+uses a separate terminal verifier for recursive IVC. The result below applies
+only to the batch verifier.
+
+The registered three-run protocol
 keeps ProtogaLattice's augmented step F′, the Ajtai assignments, the running
 accumulator and the terminal proof. Each lane also sends Akita openings for
 the earlier fresh assignments. Each extra packet covers at most 32 ordered

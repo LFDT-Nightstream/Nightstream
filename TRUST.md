@@ -100,12 +100,80 @@ a collision of the state hash. What makes them security claims lies outside Lean
 | DR-008 models the Poseidon2 permutation as ideal, and DR-011 models SHAKE128 as a random oracle. For the IVC, the state hash is collision resistant, DR-018's (A2) | The transcript, the key and the IVC's state hash | For a public v1 gamma address, comparing one oracle reply to the locally computed duplex value succeeds with probability one on deployment and exactly 1/q² for an independent uniform entry (`HistoryExtraction.gamma_public_comparison`). The ideal gamma retry bound therefore needs a transfer specific to protocol success. Lean's Fiat–Shamir theorems hold for every hash (`LaneHash`). A collision of the state hash is an output of `V1LaneKnowledge`'s extraction, and `V1LaneStateHashBinds` (in `LaneIVCTargets`) makes it a collision of DR-008's sponge on two different inputs or of the accumulator digest on two different accumulators. On the framed A2 wire, one collision evidence string exists for every seed, with both counters and hash-key fields zero (`PrimitiveSecurity.state_hash_profile_limit`). Because `laneAccDigest` is unkeyed across seeds, a non-uniform affine-time TM2 wins even the keyed structured state-hash game with probability one across all 256-bit seeds without a per-seed lookup table (`PrimitiveSecurity.keyed_structured_polytime_limit`, `PrimitiveSecurity.keyed_hash_polytime_limit`, `PrimitiveSecurity.keyed_structured_branch_split`). For the checked kind-14 reporter’s canonical collision encoding, 1,554,732 control units and a time allowance of `n + 2` suffice for success one in the primitive game (`ClearFile.accumulator_report_limit`). These counting proofs neither compute colliding inputs nor show they arise in an accepted history. `PrimitiveSecurity.keyed_break_zero_on_state_branch` proves that this bypass has probability zero on the seed-keyed state branch, and `PrimitiveSecurity.compact_split_keyed_history` assumes a budgeted keyed-state bound. For each admitted attacker, a single admitted extractor must bound its probability of missing a report and its probability of returning a valid, reached accumulator collision from that attacker’s accepted statement. For the checked kind-14 extractor, `ClearFile.seeded_reached_accumulator` charges only reached collisions at iteration two or later, and `ClearFile.reached_accumulator_fold` recovers its checked fold openings. `ClearFile.seeded_prefix_descent` follows each accepted shorter file and charges the frequency at which a reached collision emits a rejected child. Quantitative bounds on that rejection frequency, replay loss and the deployed primitive advantages remain open. [A2 resource limit](formal/ProtogaLattice/Claims/Security/Primitives.lean) |
 | The statement digest `pgl/pp` binds the key and the CCS | Strong Fiat–Shamir (DR-007 item 1): the challenges depend on the relation through `pp` | Proved up to a collision of DR-008's sponge, for setups of any shapes whose CCS words lie below `q`: the CCS's encoding is injective and begins with its shape, so two seeded setups with the same digest are the same seed, `κ`, `m`, shape and CCS, or the sponge collides (`PPBindsSetup`). For the golden circuit the word bound is a compiled `#guard`, not a theorem: the kernel does not reduce the circuit's generator (`decide +kernel` gets stuck after 154 s, measured 2026-10-25). The IVC's verifier derives `pp` itself from `F'`'s decider key (`LaneIVC.pp`; DR-011, accepted), as Rust's seeded setup does (`LaneSetup::new`). The `lane_fs/` vectors and the `lane_run/` runs use explicit keys and carry fixed bytes for `pp`. The golden run of `lane_golden/` derives its key and `pp` from a seed, as `F'`'s package does. Since DR-014 the CCS's words end with its state width, so `pp` binds the public columns too |
 
+### Recursive Nightstream
+
+[DR-040](paper/decisions/DR-040-terminal-recursive-recovery.md) uses a
+typed terminal proof and a classical random oracle for Akita. F′ still
+evaluates the fixed Poseidon2 fold transcript. Two additional assumptions
+about this internal fold need independent cryptographic justification.
+Neither follows here from Module-SIS or collision resistance.
+
+**Registration.** Fix the trusted transaction, starts, compiled programs,
+segment geometry, lengths, message width and deterministic readers. Each
+run has between one and 64 steps. Bind the selected registration and
+oracle domains to the verifier. [Public.verify](formal/akita296/K30Public.lean)
+takes exactly one terminal packet per run. Its finite layout and
+[address separation](formal/akita296/K30Presentation.lean) are statements
+about typed messages. A deployment must justify the correspondence to
+its byte parser, transcript and setup. An efficient reader must support
+honest messages. A reader that rejects every proof would yield a vacuous
+soundness guarantee.
+
+**Experiment.** A joint adaptive classical prover sees the setup. It
+may make at most 2²¹ prefix queries on every path across all three runs.
+The public Akita setup is a shared uniform supply. The experiment samples
+the prover tape, public oracle and private replay coins. The
+[fixed-seed theorems](formal/ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean)
+fix the separate fold seed. [seeded_ivc_ten](formal/ProtogaLattice/Claims/Compression/Nightstream/SeededCreate.lean)
+instead samples that seed uniformly from 32 bytes and rebuilds the
+registration. The latter averages the bounds below over that seed.
+The prover sees the seed in either experiment.
+
+**Numerical hypotheses.** The joint failure event is acceptance with
+unsuccessful recovery of the original registered execution. The
+[general reduction](formal/akita296/K30Recursive.lean) charges six
+events in addition to the proved Akita error of 3/2²⁰.
+
+| Hypothesis | Required upper bound |
+| --- | ---: |
+| Sum of the [Akita MSIS advantages](formal/akita296/K30TerminalGame.lean) over the 324 matrix positions in the shared setup | 2⁻¹² |
+| A [collision report](formal/akita296/K30IVCReports.lean) for authenticated state or memory data | 2⁻¹³ |
+| A [memory closing target](formal/akita296/W24MemoryTarget.lean) at the actual challenge | 2⁻¹³ |
+| A [short nonzero fold kernel](formal/akita296/K30Primitive.lean) for the shared seed-derived key at radius 2²⁴ | 2⁻¹³ |
+| A [fold prefix and two short responses](formal/akita296/K30Raw.lean) that hit a local algebraic target on the Poseidon2 path | 2⁻¹³ |
+| A [residual projection miss](formal/akita296/K30Cut.lean) at any one specified predecessor position | 2⁻²⁰ |
+
+The four joint report bounds apply to every admitted extraction plan.
+For the last row, each choice of later tools and each position must
+admit a tool meeting that position's bound. The tool gets the raw
+input, public setup, tape and observed query log. It must produce two
+short responses to distinct challenges on the same commitment line.
+[Raw.direct_gap_iff](formal/akita296/K30RawDirect.lean) removes the two
+cases that the extractor can answer directly. The actual target bound
+and this remaining knowledge requirement are the two new assumptions.
+The [interactive density](formal/akita296/K30Sparse.lean) only covers an
+opening pair fixed before uniform interactive challenges.
+
+**Scope of the claim.** Under these premises the joint probability is
+at most 960/2²⁰ < 2⁻¹⁰. For Small, no predecessor positions exist and
+the first three hypotheses suffice for 515/2²⁰. Medium needs the
+remaining hypotheses and gives 773/2²⁰. Lean counts
+[oracle requests and prover executions](formal/akita296/K30TerminalBounds.lean)
+and [private solver calls](formal/akita296/K30RecursiveWork.lean).
+The caller must choose efficient readers, a restartable prover and an
+efficient program class. An unrestricted Lean function may encode a
+lookup table or use classical choice. A solver specialized to a fixed
+matrix may already contain a short kernel vector. The fixed-seed result
+requires bounds on the stated reporters. The sampled result uses one
+[program schedule](formal/akita296/K30SeededProgram.lean) across seeds.
+It gives no hardness guarantee for a particular deployed seed.
+
 ### Registered Nightstream histories
 
-[DR-039](paper/decisions/DR-039-registered-history.md) specifies the
-Milestone 1 verifier. It requires additional ordered Akita openings for
+[DR-039](paper/decisions/DR-039-registered-history.md) specifies a
+separate batch verifier. It requires additional ordered Akita openings for
 the prior assignments. Earlier sections on A1 and assumed Akita opening
-knowledge describe other verification routes. The new
+knowledge describe other verification routes. The
 [registered_reduction](formal/ProtogaLattice/Claims/Compression/Nightstream.lean)
 derives its loss with neither premise. Select the registration and verifier
 before drawing the setup and oracle. An implementation accepting the union

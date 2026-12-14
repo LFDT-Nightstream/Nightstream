@@ -6,7 +6,9 @@ This document describes ProtogaLattice v1 as of DR-030's unit H6e, on 2026-11-22
 
 **End-to-end security requirement (open).** The deployed v1 protocol must provide at least 100 bits of computational soundness against acceptance of a false execution claim. Establishing this requires a bound on adversary success as a function of resources for the full verifier, covering setup, all folds, Fiat–Shamir and the final compressed opening. For each success probability, the security analysis must derive a lower bound on the work required to achieve it. State the units of work and the attacker model, include preprocessing against public parameters, and charge the losses and costs of the reductions under explicit primitive hardness assumptions. Compare the resulting work factor with the 100-bit requirement. DR-012 and DR-033 use 120 bits to select component parameters. DR-035 sets a separate target of one in 100,000 for the standalone c17 RISC-V receipt bound. [Open v1 obligations](formal/ProtogaLattice/Claims/Security/Open/Security.lean)
 
-**Milestone 1, registered Nightstream.** [DR-039](paper/decisions/DR-039-registered-history.md) extends the terminal verifier with Akita openings of the preceding fresh assignments. In the [typed classical random oracle model](#registered-nightstream-histories), the joint probability of acceptance and failure to recover the original three-run execution is at most 777/2²⁰ under the listed registration, query and primitive hypotheses. This experiment changes the proof format. Existing Rust verification and the computational requirement above remain separate.
+**Milestone 1, recursive Nightstream.** [DR-040](paper/decisions/DR-040-terminal-recursive-recovery.md) uses one terminal Akita packet per run. Lean bounds the joint probability of acceptance and failed recovery of the original create execution by 960/2²⁰ < 2⁻¹⁰ under the [stated hypotheses](TRUST.md#recursive-nightstream). Two hypotheses for the internal folds still need cryptographic justification. The classical random oracle covers terminal Akita. F′ computes its own Poseidon2 challenges. The result leaves the deployed Rust verifier and the computational work requirement open.
+
+[DR-039](paper/decisions/DR-039-registered-history.md) adds openings of prior assignments. Its 777/2²⁰ bound applies to the [batch verifier](#registered-nightstream-histories).
 
 [DR-036](paper/decisions/DR-036-affine-batch.md) studies a separate affine batch verifier for the same registered application histories. It has no v1 wire kind. Its [conditional bound](formal/ProtogaLattice/Claims/README.md#affine-batch-experiment) leaves the deployed requirement open.
 
@@ -660,6 +662,12 @@ The shared [staged sampler](formal/akita296/NightstreamFPrime/Spec/Compression/A
 | `HistoryTen` (`dbbb0035f324aae8`) | [DR-038](paper/decisions/DR-038-w24-history.md) covers a registered bundle of 1–64 kind-17 packets, subject to the layout’s segment caps. All openings and three aligned memory histories must be recovered under one prover budget and two shared ideal tables. |
 | `SmallHistoryTen` (`19afcaedd4de4768`) | The measured Small layout admits 1–8 packets. The bound for acceptance with failed recovery is at most 2⁻²⁰⁰ + 465/2²⁰ under the [stated reductions](TRUST.md#registered-w24-histories). |
 | `LinkedTen` (`e6fa0806f1a985fc`) | A typed proof for two coordinator pieces, two UTXO pieces and one interleaving piece at one fixed setup. |
+
+## Recursive Nightstream
+
+The [typed proof](formal/akita296/K30Public.lean) contains three claims, one header per run and 2,049 message slots per run. Registration fixes the application state widths and the body width. `Public.card_le` proves a common size bound independent of the run lengths at these widths. The verifier checks the trusted transaction, start states, lengths, carry fields and endpoint digests. For each run it checks a single Akita packet for the running and fresh instances. It accepts no separate predecessor packets.
+
+[Public.Recovered](formal/akita296/K30Delivery.lean) requires openings of the original commitments and three privately extracted histories. Each history must satisfy the execution relation at the submitted step count and endpoints. The [fixed-seed results](formal/ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean) give 515/2²⁰ for Small and 773/2²⁰ for Medium under their respective premises. The [sampled-registration result](formal/ProtogaLattice/Claims/Compression/Nightstream/SeededCreate.lean) draws a new public fold seed and averages over it. See [the reduction and resource bounds](paper/decisions/DR-040-terminal-recursive-recovery.md) for the exact games.
 
 ## Registered Nightstream histories
 

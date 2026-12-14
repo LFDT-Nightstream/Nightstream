@@ -1040,6 +1040,7 @@ roots = [
   "W22Shapes",
   "W22StageLengths",
   "W22StagePages",
+  "W22StageClaims",
   "W22NativeMoves",
   "W22NativeMovesFits",
   "W22NativeMovesCount",

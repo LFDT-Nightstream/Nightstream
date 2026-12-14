@@ -841,6 +841,8 @@ roots = [
   "K30ChangeResources",
   "K30ChangeFile",
   "K30ChangePrefixRequests",
+  "K30ChangePrefixRounds",
+  "K30ChangePrefixDrive",
   "K30JointEndToEnd",
   "K30JointGames",
   "K30JointHash",

@@ -1764,10 +1764,10 @@ index 8562f4c..ab0cca1 100644
 +mod live_create;
 diff --git a/starstream-ledger/tests/proving/live_create.rs b/starstream-ledger/tests/proving/live_create.rs
 new file mode 100644
-index 0000000..b731a7e
+index 0000000..8503343
 --- /dev/null
 +++ b/starstream-ledger/tests/proving/live_create.rs
-@@ -0,0 +1,927 @@
+@@ -0,0 +1,997 @@
 +#[path = "live_create/change.rs"]
 +mod change;
 +
@@ -1781,7 +1781,10 @@ index 0000000..b731a7e
 +    CompiledContract, PglPackages, PglTransactionProver, ProofEngine, attach_pgl_proof,
 +    attach_proof, prepare_verification, prove, prove_pgl, verify_pgl_transaction_proof,
 +};
-+use starstream_proving_runtime::{PglSchedule, TransactionStatement, WasmProfile, WasmSize};
++use starstream_proving_runtime::{
++    MethodHash, PglSchedule, TransactionStatement, WasmProfile, WasmSize,
++    coordination_script_identity, method_hash_from_name,
++};
 +
 +struct CreateFixture {
 +    engine: Engine,
@@ -1844,6 +1847,15 @@ index 0000000..b731a7e
 +            "unexpected create ledger effects"
 +        );
 +        Ok((store, call, transaction))
++    }
++
++    fn create_methods(&self, abi: &[&str]) -> anyhow::Result<Vec<MethodHash>> {
++        let digest = Sha256::digest(&self.wasm).into();
++        let script = coordination_script_identity(&self.wasm, &digest, "create")?;
++        let mut methods = vec![script];
++        methods.extend(abi.iter().map(|name| method_hash_from_name(name)));
++        methods.sort_unstable_by_key(|m| m.0);
++        Ok(methods)
 +    }
 +
 +    fn client(&self) -> ProofFixture<'_> {
@@ -1997,7 +2009,11 @@ index 0000000..b731a7e
 +    )
 +}
 +
-+fn create_schedule(profile: WasmProfile) -> anyhow::Result<PglSchedule> {
++fn create_schedule(
++    fixture: &CreateFixture,
++    profile: WasmProfile,
++    abi: &[&str],
++) -> anyhow::Result<PglSchedule> {
 +    let batch = match profile {
 +        WasmProfile::Automatic => Some(([8, 6, 7, 3, 6, 4, 3, 0, 0, 0, 0], 204)),
 +        WasmProfile::Small => None,
@@ -2007,6 +2023,7 @@ index 0000000..b731a7e
 +        vec![(2, WasmSize::Small, 1), (1, WasmSize::Small, 1)],
 +        1,
 +        batch,
++        fixture.create_methods(abi)?,
 +    )?)
 +}
 +
@@ -2272,15 +2289,19 @@ index 0000000..b731a7e
 +            WasmProfile::Small
 +        };
 +        let statement = &call.execution.transaction.statement;
-+        let error = prover
-+            .verify(&create_schedule(other)?, &proof, &expected, statement)
-+            .err()
-+            .context("accepted a proof under the other profile")?;
-+        ensure!(
-+            error.to_string().contains("unregistered PGL schedule"),
-+            "{error}"
-+        );
-+        prover.verify(&create_schedule(profile)?, &proof, &expected, statement)?;
++        let abi = &["amount", "spend"];
++        for wrong in [
++            create_schedule(&fixture, profile, &["amount"])?,
++            create_schedule(&fixture, other, abi)?,
++        ] {
++            let err = prover
++                .verify(&wrong, &proof, &expected, statement)
++                .err()
++                .context("accepted proof under a different registration")?;
++            ensure!(err.to_string() == "unregistered PGL schedule", "{err}");
++        }
++        let schedule = create_schedule(&fixture, profile, abi)?;
++        prover.verify(&schedule, &proof, &expected, statement)?;
 +    }
 +    Ok(())
 +}
@@ -2297,7 +2318,7 @@ index 0000000..b731a7e
 +        .transpose()?
 +        .unwrap_or(0);
 +    let mut prover = PglTransactionProver::with_commitment_key_budget(packages, budget)?;
-+    let schedule = configure_wasm_profile(&mut prover)?;
++    let schedule = configure_wasm_profile(&fixture, &mut prover)?;
 +    let cold = pgl_pass(&fixture, &mut prover, &schedule, "cold", started, false).await?;
 +    for i in 1..=warm_repeats()? {
 +        await_warm_turn(i)?;
@@ -2415,14 +2436,17 @@ index 0000000..b731a7e
 +    Ok(())
 +}
 +
-+fn configure_wasm_profile(prover: &mut PglTransactionProver) -> anyhow::Result<PglSchedule> {
++fn configure_wasm_profile(
++    fixture: &CreateFixture,
++    prover: &mut PglTransactionProver,
++) -> anyhow::Result<PglSchedule> {
 +    let profile = match std::env::var("PGL_LIVE_WASM_PROFILE").as_deref() {
 +        Ok("automatic") | Err(std::env::VarError::NotPresent) => WasmProfile::Automatic,
 +        Ok("small") => WasmProfile::Small,
 +        other => anyhow::bail!("unknown live benchmark WASM profile: {other:?}"),
 +    };
 +    prover.set_wasm_profile(profile);
-+    create_schedule(profile)
++    create_schedule(fixture, profile, &["amount", "spend"])
 +}
 +
 +fn live_packages() -> anyhow::Result<PglPackages> {
@@ -2481,6 +2505,7 @@ index 0000000..b731a7e
 +            1,
 +            (profile == WasmProfile::Automatic)
 +                .then_some(([10, 6, 7, 3, 6, 4, 3, 0, 0, 0, 0], 512)),
++            fixture.create_methods(&["amount"])?,
 +        )?;
 +        assert_eq!(proof.circuit_sizes()?[0], WasmSize::Large);
 +        if profile == WasmProfile::Automatic {
@@ -2552,6 +2577,7 @@ index 0000000..b731a7e
 +        vec![(2, WasmSize::Medium, 64), (1, WasmSize::Medium, 1)],
 +        1,
 +        Some(([9, 5, 6, 3, 6, 4, 3, 0, 0, 0, 0], 512)),
++        fixture.create_methods(&["amount"])?,
 +    )?;
 +    attach_pgl_proof(
 +        &mut tx,
@@ -2579,7 +2605,7 @@ index 0000000..b731a7e
 +async fn verify_exported_joint_create() -> anyhow::Result<()> {
 +    let fixture = CreateFixture::new().await?;
 +    let mut verifier = PglTransactionProver::new(live_packages()?)?;
-+    let schedule = configure_wasm_profile(&mut verifier)?;
++    let schedule = configure_wasm_profile(&fixture, &mut verifier)?;
 +    let wire = std::fs::read(package("PGL_TEST_TRANSACTION")?)?;
 +    let mut decoder = minicbor::Decoder::new(&wire);
 +    let tx: Transaction = decoder.decode()?;
@@ -2587,6 +2613,7 @@ index 0000000..b731a7e
 +        decoder.position() == wire.len(),
 +        "trailing ledger transaction bytes"
 +    );
++    reject_unregistered_methods(&fixture, &mut verifier, &schedule, &tx).await?;
 +    verify_pgl_transaction_proof(
 +        &mut verifier,
 +        &schedule,
@@ -2629,6 +2656,49 @@ index 0000000..b731a7e
 +        tx.proof.len(),
 +        Sha256::digest(&wire)
 +    );
++    Ok(())
++}
++
++async fn reject_unregistered_methods(
++    fixture: &CreateFixture,
++    verifier: &mut PglTransactionProver,
++    schedule: &PglSchedule,
++    tx: &Transaction,
++) -> anyhow::Result<()> {
++    let range = cbor_item(&tx.proof, &[4, 1])?;
++    let methods: Vec<[u32; 8]> = minicbor::decode(&tx.proof[range.clone()])?;
++    ensure!(methods.len() == 3, "expected create and two ABI methods");
++    let mut extra = methods.clone();
++    extra.insert(0, [0; 8]);
++    let mut cases = vec![Vec::new(), extra];
++    for index in 0..methods.len() {
++        for limb in 0..8 {
++            let mut changed = methods.clone();
++            changed[index][limb] ^= 1;
++            cases.push(changed);
++        }
++    }
++    for dictionary in cases {
++        let mut submitted = tx.clone();
++        let mut wire = tx.proof.to_vec();
++        wire.splice(range.clone(), minicbor::to_vec(dictionary)?);
++        submitted.proof = wire.into();
++        let err = verify_pgl_transaction_proof(
++            verifier,
++            schedule,
++            &submitted,
++            &fixture.client(),
++            &fixture.engine,
++            &fixture.wizer,
++        )
++        .await
++        .err()
++        .context("accepted an unregistered method table")?;
++        ensure!(
++            err.to_string() == "unregistered PGL schedule",
++            "unexpected method check: {err:#}"
++        );
++    }
 +    Ok(())
 +}
 +
@@ -3329,10 +3399,10 @@ index 41f2b8d..e03e904 100644
                                  .is_ok_and(|input| self.wasm.contains_key(&input.size));
 diff --git a/starstream-proving-runtime/src/prove/pgl.rs b/starstream-proving-runtime/src/prove/pgl.rs
 new file mode 100644
-index 0000000..167e5ca
+index 0000000..c11c0f7
 --- /dev/null
 +++ b/starstream-proving-runtime/src/prove/pgl.rs
-@@ -0,0 +1,1116 @@
+@@ -0,0 +1,1130 @@
 +use std::collections::BTreeSet;
 +use std::path::PathBuf;
 +
@@ -3487,18 +3557,26 @@ index 0000000..167e5ca
 +pub struct PglSchedule {
 +    profiles: Vec<(u32, u8)>,
 +    counts: Vec<u32>,
++    methods: Vec<MethodHash>,
 +    automatic: Option<Shape>,
 +}
 +
 +impl PglSchedule {
 +    /// Supply ordered (coroutine ID, source size, steps) entries, the interleaving
-+    /// count and, for automatic sizing, registered widths and rows per step.
-+    /// Rejects an empty schedule, invalid automatic geometry and counts outside v1.
++    /// count, optional automatic widths and rows, and the ledger's complete
++    /// interleaving dictionary in strictly increasing order (including internal
++    /// calls and effects). Rejects unordered or duplicate methods, missing WASM
++    /// lanes, invalid automatic geometry and counts outside v1.
 +    pub fn new(
 +        wasm: Vec<(u32, WasmSize, u32)>,
 +        interleaving: u32,
 +        automatic: Option<([u8; 11], u16)>,
++        methods: Vec<MethodHash>,
 +    ) -> wasmtime::Result<Self> {
++        ensure!(
++            methods.windows(2).all(|pair| pair[0].0 < pair[1].0),
++            "invalid registered method order"
++        );
 +        let (profiles, mut counts): (Vec<_>, Vec<_>) = wasm
 +            .into_iter()
 +            .map(|(role, size, count)| ((role, profile_tag(size)), count))
@@ -3515,6 +3593,7 @@ index 0000000..167e5ca
 +        Ok(Self {
 +            profiles,
 +            counts,
++            methods,
 +            automatic,
 +        })
 +    }
@@ -3524,6 +3603,7 @@ index 0000000..167e5ca
 +        headers: &[WasmHeader],
 +        automatic: Option<Shape>,
 +        counts: impl Iterator<Item = u32>,
++        methods: impl Iterator<Item = [u32; 8]>,
 +        joint: &[u8],
 +    ) -> wasmtime::Result<()> {
 +        ensure!(
@@ -3532,7 +3612,8 @@ index 0000000..167e5ca
 +                    .iter()
 +                    .map(|h| (h.coroutine, h.profile))
 +                    .eq(self.profiles.iter().copied())
-+                && counts.eq(self.counts.iter().copied()),
++                && counts.eq(self.counts.iter().copied())
++                && methods.eq(self.methods.iter().map(|method| method.0)),
 +            "unregistered PGL schedule"
 +        );
 +        pgl_starstream::live::check_joint_kind(self.counts.iter().copied(), joint)
@@ -3646,6 +3727,7 @@ index 0000000..167e5ca
 +            &self.headers,
 +            self.automatic,
 +            self.runs.iter().map(|r| r.steps),
++            self.methods.iter().copied(),
 +            &self.joint,
 +        )
 +    }
@@ -4069,6 +4151,7 @@ index 0000000..167e5ca
 +            &proof.headers,
 +            proof.automatic,
 +            proof.proof.runs.iter().map(|r| r.steps),
++            proof.methods.iter().map(|method| method.0),
 +            &proof.proof.joint,
 +        )?;
 +        let sizes = proof.circuit_sizes()?;
@@ -4083,15 +4166,16 @@ index 0000000..167e5ca
 +            })
 +        {
 +            std::mem::swap(&mut self.active, &mut self.verifying_application);
-+            let result = self.verify_with_application(proof, expected, statement, sizes);
++            let result = self.verify_with_application(schedule, proof, expected, statement, sizes);
 +            std::mem::swap(&mut self.active, &mut self.verifying_application);
 +            return result;
 +        }
-+        self.verify_with_application(proof, expected, statement, sizes)
++        self.verify_with_application(schedule, proof, expected, statement, sizes)
 +    }
 +
 +    fn verify_with_application(
 +        &mut self,
++        schedule: &PglSchedule,
 +        proof: &PglProof,
 +        expected: &PreparedVerification,
 +        statement: &TransactionStatement,
@@ -4147,7 +4231,7 @@ index 0000000..167e5ca
 +                ))
 +            })
 +            .collect::<wasmtime::Result<Vec<_>>>()?;
-+        let program = self.interleaving.program(&proof.methods)?;
++        let program = self.interleaving.program(&schedule.methods)?;
 +        let interleaving = run_start(
 +            self.interleaving.geometry(),
 +            &program,

@@ -10,8 +10,9 @@ A partial batch gets padding rows only within that batch.
 
 The ledger supplies one trusted `PglSchedule` for the transaction. Register
 the ordered coroutine IDs, source sizes, automatic widths and rows when
-applicable, and all step counts including interleaving. Select it independently
-of the submitted proof. The benchmark pins these values in `create_schedule`.
+applicable, all step counts including interleaving, and the exact sorted
+interleaving method dictionary. Select them independently of the submitted
+proof. The benchmark pins these values in `create_schedule`.
 The verifier checks them before preparing programs or keys. It also rejects
 noncanonical submitted proof encodings. Standalone diagnostics stay local.
 When every lane has one step, the initial accumulator is fixed and kind 17
@@ -25,9 +26,10 @@ The cold create and two warm creates check the same [golden transaction](../../.
 independently.
 
 Use public traces and images only. The proof includes final RAM. The ledger
-rebuilds WASM programs and entry states from trusted inputs. Interleaving uses
-a strictly ordered method dictionary from the proof. If the exact dictionary
-matters, authenticate it independently. See [TRUST.md](../../../TRUST.md#joint-application-and-memory-steps-dr-038).
+rebuilds WASM programs and entry states from trusted inputs. The benchmark derives
+the interleaving dictionary from the registered contract's `create` identity
+and the ABI names `amount` and `spend`. The verifier checks every submitted
+word against the registration and builds the ROM from that registration. See [TRUST.md](../../../TRUST.md#joint-application-and-memory-steps-dr-038).
 
 ## Build the integration
 
@@ -107,7 +109,9 @@ digests and writes `measurements.json`. It exports `create-transaction.cbor`
 and verifies it in a fresh ledger process. See `public-verification.log`.
 The automatic test also rejects thirteen altered envelopes and the fresh process
 checks three more changes to the circuit and source, including a substituted
-ROM word with a recomputed program digest.
+ROM word with a recomputed program digest. It also checks rejection at
+registration for an empty dictionary, a prepended method and a change to
+each of the 24 words in the three registered entries.
 
 ## Earlier adapters
 

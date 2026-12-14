@@ -3621,7 +3621,8 @@ The direct prover declassifies the evaluations of the scaled quotient at `batche
 
 **Live create registration.** The ledger supplies one trusted schedule per
 transaction. The adapter checks the ordered coroutine and source profiles,
-automatic shape, lane counts and joint header before preparing the programs.
+automatic shape, lane counts, method dictionary and joint header before
+preparing the programs.
 [ExecJointLive.v1LiveRegistration](../formal/tests/Exec/ExecJointLive.lean)
 gives one admissible schedule and kind for fixed registered descriptors and
 counts. Selecting the registration and mapping the Rust fields to those
@@ -3729,11 +3730,15 @@ rebuilds the batch, including prover key preparation. The ledger installs a
 replacement verifier only after the new submission verifies.
 
 The ledger resolves each WASM image and entry state from `PreparedVerification`.
-For the interleaving, Starstream checks that the submitted method hashes are
-strictly increasing and uses them to reconstruct ROM. The proof binds this ROM.
-The table can include internal calls and effects absent from the public transaction
-(Starstream's `step.rs::method_table`). A verifier that requires a particular
-dictionary must agree on it independently (`batch/proving.rs::method_dictionary`).
+For interleaving, the ledger registers a strictly increasing list of method
+hashes. The table can include internal calls and effects absent from the public
+transaction (Starstream's `step.rs::method_table`). Both verification entry points
+compare the submitted table to the registration. Only registered words feed
+Starstream's `memory.rs::preload_tables`.
+[ExecJointLive.v1LiveMethodROM](../formal/tests/Exec/ExecJointLive.lean)
+proves that after schedule admission, the modeled preload contains exactly
+eight words per method and address `8 * i + j` holds registered limb `j` of
+method `i` for all valid indices.
 
 A claim carries the step count, final RAM and final application state.
 `CreateVerifier` recomputes the initial and terminal digests with the same trusted

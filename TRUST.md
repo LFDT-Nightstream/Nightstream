@@ -400,8 +400,12 @@ accepted direct registration. A one-step transaction requires kind 17. Any
 longer lane requires kind 15. Rejection ends verification in either case.
 
 The live verifier rebuilds the WASM images and entry states from the ledger.
-It checks the order of the proof-supplied interleaving method dictionary and binds
-that ROM. Authenticate the dictionary independently if its exact contents matter.
+The ledger must choose one schedule per transaction independently of the
+proof. This includes every interleaving method, even internal calls or effects
+absent from public outputs. The verifier compares the complete submitted table
+to the registration before program or key setup and builds interleaving ROM
+from the registered table. The create fixture derives this table from its
+trusted contract and ABI. Other programs need their own trusted registration.
 The adapter discloses final RAM and uses data-dependent access and routing.
 Use only public traces and images. The counter fixture checks Rust witnesses
 against Lean rows. Equivalence of the Rust compiler, Starstream templates and

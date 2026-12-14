@@ -108,6 +108,11 @@ with 14 active rows filled one 16-row batch. The second batch used a fold solely
 for padding. Its noninitial accumulator required opening the general argument
 for every lane. We removed that batch. A partial final batch still pads its rows.
 
+The ledger registers the lane order, profiles, automatic geometry when used,
+step counts and complete ordered method dictionary independently of the proof.
+The dictionary determines the interleaving ROM. Registration fixes its words
+even for methods the execution never reads.
+
 The count vector determines the encoding before verification. When every count
 is one, the running accumulator is fixed and DR-034 opens only the packed fresh
 assignments (kind 17). Otherwise at least one lane has a folded accumulator and

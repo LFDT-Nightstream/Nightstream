@@ -821,6 +821,7 @@ roots = [
   "K30JointDeployment",
   "K30ChangeDeployment",
   "K30ChangePacket",
+  "K30ChangeKnowledge",
   "K30JointEndToEnd",
   "K30JointGames",
   "K30JointHash",

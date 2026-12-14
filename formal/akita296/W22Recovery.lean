@@ -40,9 +40,9 @@ def original := p.run t.1
 
 def bound := register r (original r p t).output (original r p t).input
 
-def table := (format r h parse).recover s (compile r p) t
+noncomputable def table := (format r h parse).recover s (compile r p) t
 
-def histories : Histories r :=
+noncomputable def histories : Histories r :=
   fun c => Application.history (bound r p t) (table r h parse s p t) c
 
 def Receipt : Prop :=
@@ -74,7 +74,6 @@ theorem classify (accepted : verify r h tx parse s (original r p t) t.1)
     intro i
     let c := lane r h i
     obtain ⟨one, exec⟩ := ran c
-    unfold bound at exec
     rw [statement] at exec
     exact ⟨rfl, rfl, one, exec⟩
   · exact .inr report

@@ -33,15 +33,18 @@ abbrev Witness (a : Application) := Fin (4 + a.block.k) → Memory.F
 
 def atStep {a : Application} (ws : List (Witness a)) (j : Fin 3) := ws.getD j.val 0
 
+def prior (a : Application) (ws : List (Witness a)) (j : Fin 3) : Root :=
+  (ws.take j.val).foldl a.block.step 0
+
 structure Trace (a : Application) (seed : List UInt8) (ws : List (Witness a)) (last : Root) : Prop where
   size : ws.length = 3
   valid : (a.scheme seed).ValidRun 0 ws
   final : ws.foldl (a.scheme seed).step 0 = last
 
 def Applied {a : Application} (r : HistoryBlock.Registration a)
-    (w : Witness a) (x : Invocation) : Prop :=
-  let t := r.jointStep w
-  r.read w = x ∧
+    (z : Root) (w : Witness a) (x : Invocation) : Prop :=
+  let t := r.jointStep z w
+  r.read z w = x ∧
   r.prog.step r.p t.input t.ports t.output ∧
   x.initial.app = List.ofFn t.input ∧ x.terminal.app = List.ofFn t.output ∧
   List.ofFn (image r.p t.before) = r.layout.rom ++ x.initial.ram.map UInt32.toNat ∧
@@ -63,26 +66,44 @@ theorem three :
   | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ => simp at len
 
 theorem local_valid (j : Fin 3) :
-    ∃ z, (a.scheme seed).valid z (atStep (a := a) ws j) := by
+    (a.scheme seed).valid (prior a ws j) (atStep (a := a) ws j) := by
   have valid := h.valid
   rw [h.three] at valid
+  unfold prior
+  rw [h.three]
   fin_cases j
-  · exact ⟨_, valid.1⟩
-  · exact ⟨_, valid.2.1⟩
-  · exact ⟨_, valid.2.2.1⟩
+  · exact valid.1
+  · exact valid.2.1
+  · exact valid.2.2.1
 
 theorem applied (fits : reg.p.FitsWord Params.v1Modulus) (j : Fin 3) :
-    Applied reg (atStep (a := a) ws j) (reg.read (atStep (a := a) ws j)) := by
-  obtain ⟨z, valid⟩ := h.local_valid j
-  exact ⟨rfl, reg.transition seed z _ valid fits⟩
+    Applied reg (prior a ws j) (atStep (a := a) ws j)
+      (reg.read (prior a ws j) (atStep (a := a) ws j)) :=
+  ⟨rfl, reg.transition seed _ _ (h.local_valid j) fits⟩
 
 theorem root :
-    laneEnd reg.layout (fun j => reg.read (atStep (a := a) ws j)) = last := by
-  have linked := Exec.IVC.Lane.Change.change_run a.logCols a.room seed a.block a.spans
-    (fun w => (reg.read w).frame reg.layout) (reg.step seed) ws 0 h.valid
-  refine Eq.trans ?_ (linked.symm.trans h.final)
-  conv => rhs; rw [h.three]
-  rfl
+    laneEnd reg.layout (fun j => reg.read (prior a ws j) (atStep (a := a) ws j)) = last := by
+  let S := a.scheme seed
+  let w := fun j => atStep (a := a) ws j
+  let f := fun j => (reg.read (prior a ws j) (w j)).frame reg.layout
+  have update (j : Fin 3) : S.step (prior a ws j) (w j) = advance (prior a ws j) (f j) :=
+    reg.step seed _ _ (h.local_valid j)
+  have one : advance 0 (f 0) = prior a ws 1 := by
+    unfold prior
+    rw [h.three]
+    exact (update 0).symm
+  have two : advance (prior a ws 1) (f 1) = prior a ws 2 := by
+    rw [← update]
+    unfold prior
+    rw [h.three]
+    rfl
+  change advance (advance (advance 0 (f 0)) (f 1)) (f 2) = last
+  rw [one, two, ← update]
+  have eq := h.final
+  rw [h.three] at eq
+  unfold prior
+  rw [h.three]
+  exact eq
 
 end Trace
 
@@ -91,6 +112,7 @@ end ProtogaLattice.Akita.K30.Change
 
 #audit_axioms ProtogaLattice.Akita.K30.Change.Programs.app
 #audit_axioms ProtogaLattice.Akita.K30.Change.atStep
+#audit_axioms ProtogaLattice.Akita.K30.Change.prior
 #audit_axioms ProtogaLattice.Akita.K30.Change.Trace
 #audit_axioms ProtogaLattice.Akita.K30.Change.Applied
 #audit_axioms ProtogaLattice.Akita.K30.Change.Trace.three

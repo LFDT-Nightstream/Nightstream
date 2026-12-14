@@ -79,14 +79,15 @@ structure Registration (a : Application) where
   rom : Rom p
   bounds : GeometryBounds p
   appFits : prog.width < Q
-  decode : (Fin (4 + a.block.k) → F) → Memory.Env
+  decode : Root → (Fin (4 + a.block.k) → F) → Memory.Env
   correspondence : ColumnCorrespondence p prog rom a.block decode
 
 def reference {n : ℕ} (room : 4 + 4 < 2 ^ n) (spans : List Span)
     (fits : V1LaneFits room (block p prog rom) spans)
     (bounds : GeometryBounds p) (appFits : prog.width < Q) :
     Registration ⟨n, room, block p prog rom, spans, fits⟩ :=
-  ⟨p, prog, rom, bounds, appFits, (bundle p prog rom).values, reference_columns p prog rom⟩
+  ⟨p, prog, rom, bounds, appFits, (fun _ => (bundle p prog rom).values),
+    reference_columns p prog rom⟩
 
 namespace Registration
 
@@ -99,11 +100,11 @@ theorem ramFits : r.p.ramSize < Q := by
 
 def layout := HistoryBlock.layout r.p r.prog r.rom
 
-def read (w : Fin (4 + a.block.k) → F) : Invocation :=
-  invocation r.p r.prog r.rom r.ramFits r.appFits (r.decode w)
+def read (z : Root) (w : Fin (4 + a.block.k) → F) : Invocation :=
+  invocation r.p r.prog r.rom r.ramFits r.appFits (r.decode z w)
 
-def jointStep (w : Fin (4 + a.block.k) → F) :=
-  (inputs r.p r.prog r.rom (r.decode w)).decode
+def jointStep (z : Root) (w : Fin (4 + a.block.k) → F) :=
+  (inputs r.p r.prog r.rom (r.decode z w)).decode
 
 variable (seed : List UInt8) (z : Root) (w : (a.lane seed).types.Witness)
     (valid : (a.scheme seed).valid z w)
@@ -111,37 +112,37 @@ variable (seed : List UInt8) (z : Root) (w : (a.lane seed).types.Witness)
 include valid
 
 theorem step :
-    (a.scheme seed).step z w = advance z ((r.read w).frame r.layout) :=
+    (a.scheme seed).step z w = advance z ((r.read z w).frame r.layout) :=
   (refine_step r.p r.prog r.rom r.bounds r.ramFits r.appFits
     (r.correspondence z w valid).1 (r.correspondence z w valid).2).1
 
-theorem covered : Covered (ZMod Q) r.p (r.prog.step r.p) (r.jointStep w) :=
+theorem covered : Covered (ZMod Q) r.p (r.prog.step r.p) (r.jointStep z w) :=
   (refine_step r.p r.prog r.rom r.bounds r.ramFits r.appFits
     (r.correspondence z w valid).1 (r.correspondence z w valid).2).2
 
 theorem transition (fits : r.p.FitsWord Q) :
-    let t := r.jointStep w
-    let x := r.read w
+    let t := r.jointStep z w
+    let x := r.read z w
     r.prog.step r.p t.input t.ports t.output ∧
     x.initial.app = List.ofFn t.input ∧ x.terminal.app = List.ofFn t.output ∧
     List.ofFn (image r.p t.before) = r.layout.rom ++ x.initial.ram.map UInt32.toNat ∧
     ∃ next, accessAll r.p t.before (t.ports.filterMap id) = some next ∧
       List.ofFn (image r.p next) = r.layout.rom ++ x.terminal.ram.map UInt32.toNat := by
-  let t := r.jointStep w
+  let t := r.jointStep z w
   have cov := r.covered seed z w valid
-  have same : Matches r.rom t.before := Joint.Layout.expand_matches r.prog.toAppShape r.rom (r.decode w)
+  have same : Matches r.rom t.before := Joint.Layout.expand_matches r.prog.toAppShape r.rom (r.decode z w)
   have last : Matches r.rom t.after := fun i => (cov.rom i i.isLt).trans (same i)
   obtain ⟨next, ran, eq⟩ := covered_step_sound fits cov (real := t.before) rfl
   refine ⟨cov.application, rfl, rfl, ?_, next, ran, ?_⟩
   · have bound : ∀ i, image r.p t.before i < 2^32 := by
-      change ∀ i, image r.p (inputs r.p r.prog r.rom (r.decode w)).before i < 2^32
+      change ∀ i, image r.p (inputs r.p r.prog r.rom (r.decode z w)).before i < 2^32
       rw [Inputs.image_before]
       exact fun _ => bitsNat_lt _
     exact ((List.take_append_drop r.p.romSize (List.ofFn (image r.p t.before))).symm.trans
       (congrArg₂ List.append (rom_words _ _ _ same)
         (ram_words _ _ r.ramFits r.appFits t.input t.before bound).symm))
   · have bound : ∀ i, image r.p t.after i < 2^32 := by
-      change ∀ i, image r.p (inputs r.p r.prog r.rom (r.decode w)).after i < 2^32
+      change ∀ i, image r.p (inputs r.p r.prog r.rom (r.decode z w)).after i < 2^32
       rw [Inputs.image_after]
       exact fun _ => bitsNat_lt _
     exact (congrArg List.ofFn eq).trans

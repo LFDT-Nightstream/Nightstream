@@ -51,12 +51,12 @@ def block : Block Q 4 :=
 
 def words (v : Memory.Env) (base n : ℕ) : Fin n → F := fun i => v (base + i.val)
 
-def ColumnCorrespondence (B : Block Q 4) (decode : (Fin (4 + B.k) → F) → Memory.Env) : Prop :=
-  ∀ z w, B.valid z w → (bundle p prog rom).Holds z (B.step z w) (decode w) ∧
-    z = words (decode w) (priorBase p prog) 4
+def ColumnCorrespondence (B : Block Q 4) (decode : Root → (Fin (4 + B.k) → F) → Memory.Env) : Prop :=
+  ∀ z w, B.valid z w → (bundle p prog rom).Holds z (B.step z w) (decode z w) ∧
+    z = words (decode z w) (priorBase p prog) 4
 
 theorem reference_columns :
-    ColumnCorrespondence p prog rom (block p prog rom) (bundle p prog rom).values := by
+    ColumnCorrespondence p prog rom (block p prog rom) (fun _ => (bundle p prog rom).values) := by
   intro z w valid
   obtain ⟨rows, copies⟩ := (rowsHold_append _ _ _).mp valid
   let b := bundle p prog rom

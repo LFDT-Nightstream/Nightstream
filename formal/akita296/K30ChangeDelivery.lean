@@ -27,7 +27,7 @@ def guard : Filter r Ends := fun _ state =>
     (state.header c).final = Ledger.finish u.ledger state.output c
 
 def read (ws : Histories r) : Lanes :=
-  fun c j => (u.role c).read (atStep (a := r.app c) (ws c) j)
+  fun c j => (u.role c).read (prior (r.app c) (ws c) j) (atStep (a := r.app c) (ws c) j)
 
 def Traces (a : Seed) (last : Ends) (ws : Histories r) : Prop :=
   ∀ c, Trace (r.app c) (List.ofFn a) (ws c) (Ledger.finish u.ledger last c)
@@ -35,7 +35,7 @@ def Traces (a : Seed) (last : Ends) (ws : Histories r) : Prop :=
 structure Receipt (a : Seed) (last : Ends) (ws : Histories r) : Prop where
   ledger : Ledger.Effects u.ledger last
   traces : u.Traces a last ws
-  executed : ∀ c j, Applied (u.role c) (atStep (a := r.app c) (ws c) j)
+  executed : ∀ c j, Applied (u.role c) (prior (r.app c) (ws c) j) (atStep (a := r.app c) (ws c) j)
     (Ledger.lanes u.ledger last c j)
 
 def Hit (last : Ends) (ws : Histories r) : Prop :=

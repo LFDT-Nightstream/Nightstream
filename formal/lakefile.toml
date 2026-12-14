@@ -811,6 +811,7 @@ roots = [
   "K30Format",
   "K30Fresh",
   "K30FreshCode",
+  "K30FreshComplete",
   "K30FreshDeferred",
   "K30FreshGrid",
   "K30FreshHonest",

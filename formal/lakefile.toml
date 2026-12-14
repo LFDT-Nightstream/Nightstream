@@ -834,6 +834,7 @@ roots = [
   "K30ChangeDelivery",
   "K30ChangeBound",
   "K30ChangeResources",
+  "K30ChangeFile",
   "K30JointEndToEnd",
   "K30JointGames",
   "K30JointHash",

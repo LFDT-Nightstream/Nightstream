@@ -21,7 +21,7 @@ noncomputable section
 
 abbrev Msg := Readers.Message .v29w29 E
 
-private def rings {n d r : ℕ} (words : Fin n → CompressedPrefix.Field) : Fin r → Rq d :=
+def rings {n d r : ℕ} (words : Fin n → CompressedPrefix.Field) : Fin r → Rq d :=
   fun i => ofCoeffs fun j => if h : i.val * d + j < n then (words ⟨_,h⟩).val else 0
 
 private def rootPayload (p : AkitaRecursiveExtension.Prefix) : AkitaRootPayload.Payload :=
@@ -86,5 +86,6 @@ end
 
 end ProtogaLattice.Akita.K30.Change.Wire.Opening
 
+#audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Opening.rings
 #audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Opening.ring
 #audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Opening.message

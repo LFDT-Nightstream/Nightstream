@@ -179,6 +179,7 @@ theorem rejectChangedBoundary (d : Deployment) {Msg : Type} (parse : Typed.Parsi
 end ProtogaLattice.Tests.Nightstream
 
 #audit_axioms ProtogaLattice.Tests.Nightstream.endToEndTen
+#audit_axioms ProtogaLattice.Tests.Nightstream.risk_mono private_in tests.Compression.Nightstream
 #audit_axioms ProtogaLattice.Tests.Nightstream.submittedHistoryTen
 #audit_axioms ProtogaLattice.Tests.Nightstream.packetRows
 #audit_axioms ProtogaLattice.Tests.Nightstream.fullLane

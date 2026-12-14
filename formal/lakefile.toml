@@ -820,6 +820,7 @@ roots = [
   "K30FreshCurve",
   "K30FreshDeferred",
   "K30FreshDistribution",
+  "K30FreshDomain",
   "K30FreshEvidence",
   "K30FreshFirst",
   "K30FreshGrid",

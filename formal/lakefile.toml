@@ -894,6 +894,7 @@ roots = [
   "K30ChangeOpeningCausality",
   "K30ChangeOpeningHandoff",
   "K30ChangeOpeningRaw",
+  "K30ChangeOpeningErasure",
   "K30ChangeReadPages",
   "K30ChangeReadTier",
   "K30ChangeReadCells",

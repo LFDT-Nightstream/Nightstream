@@ -959,6 +959,7 @@ roots = [
   "W22AuthorizedLedger",
   "W22AuthorizedMapping",
   "W22AuthorizedOutput",
+  "W22AuthorizedParams",
   "W22AuthorizedRows",
   "W22AuthorizedSetup",
   "W22AuthorizedRouting",

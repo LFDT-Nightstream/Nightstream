@@ -1,3 +1,5 @@
+import tests.Exec.ExecJointLive
+import VCVio.Algorithms.Sha2
 import ProtogaLattice.Implementation.Compression.Files.DirectReplay
 import Lean.Data.Json
 
@@ -60,9 +62,56 @@ def transcript (path : String) (parameters : Array (Array ℕ))
 def readJson (path : String) : IO Lean.Json := do
   IO.ofExcept (Lean.Json.parse (← IO.FS.readFile path))
 
+private abbrev unsigned {α : Type} (bits : ℕ) (convert : ℕ → α) : Lean.FromJson α where
+  fromJson? json := do
+    let n ← json.getNat?
+    unless n < 2 ^ bits do throw s!"value outside {bits}-bit range"
+    return convert n
+
+open ProtogaLattice.Tests.ExecJointLive in
+private def methodHash (input : ByteArray) : Method :=
+  let digest := VCVio.Algorithms.Sha2.sha256 input
+  fun i =>
+    let start := 4 * i.val
+    let bytes := (digest.extract start (start + 4)).data
+    bytes.foldr (fun b n => b.toUInt32 + 256 * n) 0
+
+open ProtogaLattice.Tests.ExecJointLive in
+private def checkCreate (path joint : String) : IO Unit := do
+  let _ : Lean.FromJson UInt8 := unsigned 8 UInt8.ofNat
+  let _ : Lean.FromJson UInt16 := unsigned 16 UInt16.ofNat
+  let _ : Lean.FromJson UInt32 := unsigned 32 UInt32.ofNat
+  let fields ← readJson path
+  let contract ← IO.ofExcept (fields.getObjValAs? (Array UInt8) "contract")
+  let profiles ← IO.ofExcept (fields.getObjValAs? (List (UInt32 × UInt8)) "profiles")
+  let counts ← IO.ofExcept (fields.getObjValAs? (List ℕ) "counts")
+  let methods ← IO.ofExcept (fields.getObjValAs? (List (Array UInt32)) "methods")
+  let widths ← IO.ofExcept (fields.getObjValAs? (Array UInt8) "widths")
+  let rows ← IO.ofExcept (fields.getObjValAs? UInt16 "rows")
+  let steps ← IO.ofExcept (fields.getObjValAs? UInt8 "steps")
+  unless contract.size == 32 && widths.size == 11 && methods.all (·.size == 8) do
+    throw (IO.userError "malformed create metadata")
+  -- Starstream coordinator_abi.rs, identity for create() with no arguments or result.
+  let script := methodHash ("starstream:coordinator:v1".toUTF8 ++ ⟨#[0] ++ contract ++
+    #[6,0,0,0,0,0,0,0]⟩ ++ "create".toUTF8 ++ ⟨Array.replicate 9 0⟩)
+  let registered : LiveSchedule := {
+    profiles := [(2,1), (1,1)]
+    automatic := some (![8,6,7,3,6,4,3,0,0,0,0], 204, 1)
+    counts := [1,1,1]
+    methods := [script, methodHash "amount".toUTF8, methodHash "spend".toUTF8]
+  }
+  let supplied : LiveSchedule := {
+    profiles, counts
+    automatic := some ((fun i => widths[i.val]!), rows, steps)
+    methods := methods.map fun words i => words[i.val]!
+  }
+  let file := (← IO.FS.readBinFile joint).data.toList
+  unless admits registered supplied file do throw (IO.userError "unregistered create schedule")
+
 def main (args : List String) : IO Unit := do
   match args with
-  | ["--emit", path, registration, output] =>
+  | ["--emit", path, registration, schedule, output] =>
+    checkCreate schedule path
     let json ← readJson registration
     let pp ← IO.ofExcept (json.getObjValAs? (Array (Array ℕ)) "pp")
     let inputs ← IO.ofExcept (json.getObjValAs? (Array (Array (Array ℕ))) "endpoints")
@@ -74,4 +123,4 @@ def main (args : List String) : IO Unit := do
     let inputs ← IO.ofExcept (Lean.fromJson? (← readJson endpoints))
     let result ← transcript path (runs.map (·.extract 0 4)) inputs
     unless result == rust do throw (IO.userError "Rust transcript mismatch")
-  | _ => throw (IO.userError "expected joint.bin statement.json endpoints.json or --emit joint.bin registration.json output.json")
+  | _ => throw (IO.userError "expected joint.bin statement.json endpoints.json or --emit joint.bin registration.json schedule.json output.json")

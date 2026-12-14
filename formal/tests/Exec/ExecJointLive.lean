@@ -27,27 +27,87 @@ theorem kind_iff {k : ℕ} (counts : Fin k → ℕ) (tag : UInt8) :
   unfold kind
   split <;> simp_all [eq_comm, not_forall]
 
-def admits {k : ℕ} (registered supplied : List ℕ) (expected counts : Fin k → ℕ)
-    (tag : UInt8) : Bool :=
-  decide (registered = supplied ∧ expected = counts ∧ kind counts = tag)
+abbrev Method := Fin 8 → UInt32
 
-/-- At a fixed ledger registration (ordered profile descriptors and counts)
-there is exactly one admissible schedule and tag. This does not assert
-uniqueness of a compressed proof. -/
+structure LiveSchedule where
+  profiles : List (UInt32 × UInt8)
+  automatic : Option ((Fin 11 → UInt8) × UInt16 × UInt8)
+  counts : List ℕ
+  methods : List Method
+
+def LiveSchedule.header (s : LiveSchedule) : List UInt8 :=
+  [80, 71, 76, kind s.counts.get, 1]
+
+def admits (registered supplied : LiveSchedule) (file : List UInt8) : Bool :=
+  decide (supplied.automatic = registered.automatic) &&
+  decide (supplied.profiles = registered.profiles) &&
+  decide (supplied.counts = registered.counts) &&
+  decide (supplied.methods = registered.methods) &&
+  file.take 5 == registered.header
+
+/-- After decoding, the field checks accept exactly the registered schedule
+and the v1 file prefix selected by its step counts. -/
 def V1LiveRegistration : Prop :=
-  ∀ (k : ℕ) (registered supplied : List ℕ) (expected counts : Fin k → ℕ) (tag : UInt8),
-    admits registered supplied expected counts tag = true ↔
-    supplied = registered ∧ counts = expected ∧
-    ((tag = 17 ∧ ∀ i, expected i = 1) ∨ (tag = 15 ∧ ∃ i, expected i ≠ 1))
+  ∀ (r s : LiveSchedule) (file : List UInt8), admits r s file = true ↔
+    s = r ∧ ((file.take 5 = [80, 71, 76, 17, 1] ∧ ∀ i, r.counts.get i = 1) ∨
+      (file.take 5 = [80, 71, 76, 15, 1] ∧ ∃ i, r.counts.get i ≠ 1))
 
 theorem v1LiveRegistration : V1LiveRegistration := by
-  intro k registered supplied expected counts tag
-  rw [admits, decide_eq_true_eq, ← kind_iff]
-  constructor
-  · rintro ⟨rfl, rfl, h⟩
-    exact ⟨rfl, rfl, h⟩
-  · rintro ⟨rfl, rfl, h⟩
-    exact ⟨rfl, rfl, h⟩
+  intro r s file
+  have fields : admits r s file = true ↔ s = r ∧ file.take 5 = r.header := by
+    cases r
+    cases s
+    simp only [admits, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, LiveSchedule.mk.injEq]
+    tauto
+  rw [fields]
+  by_cases single : ∀ i, r.counts.get i = 1
+  · have tag := (kind_iff r.counts.get 17).mpr (.inl ⟨rfl, single⟩)
+    have noLonger : ¬ ∃ i, r.counts.get i ≠ 1 := fun ⟨i, h⟩ => h (single i)
+    rw [LiveSchedule.header, tag]
+    tauto
+  · have longer := not_forall.mp single
+    have tag := (kind_iff r.counts.get 15).mpr (.inr ⟨rfl, longer⟩)
+    rw [LiveSchedule.header, tag]
+    tauto
+
+/-- Starstream's interleaving preload, in address order (memory.rs, preload_tables). -/
+def methodROM (ms : List Method) : List UInt32 :=
+  ms.flatMap List.ofFn
+
+private theorem methodWord (ms : List Method) (i : Fin ms.length) (j : Fin 8) :
+    (methodROM ms)[8 * i.val + j.val]? = some (ms.get i j) := by
+  induction ms with
+  | nil => exact Fin.elim0 i
+  | cons m ms ih =>
+    rcases i with ⟨_ | i, hi⟩
+    · change (List.ofFn m ++ methodROM ms)[8 * 0 + j.val]? = some (m j)
+      rw [Nat.mul_zero, Nat.zero_add, List.getElem?_append_left (by simp),
+        List.getElem?_eq_getElem (by simp), List.getElem_ofFn]
+    · have h : i < ms.length := by simpa using hi
+      change (List.ofFn m ++ methodROM ms)[8 * (i + 1) + j.val]? = some (ms.get ⟨i,h⟩ j)
+      rw [List.getElem?_append_right (by simp; omega), List.length_ofFn,
+        show 8 * (i + 1) + j.val - 8 = 8 * i + j.val by omega]
+      exact ih ⟨i,h⟩
+
+/-- With a fixed ledger registration, every admitted dictionary gives exactly
+eight ROM words per registered method, with each limb at the registered address. -/
+def V1LiveMethodROM : Prop :=
+  ∀ (r s : LiveSchedule) (file : List UInt8), admits r s file = true →
+    (methodROM s.methods).length = 8 * r.methods.length ∧
+    ∀ (i : Fin r.methods.length) (j : Fin 8),
+      (methodROM s.methods)[8 * i.val + j.val]? = some (r.methods.get i j)
+
+theorem v1LiveMethodROM : V1LiveMethodROM := by
+  intro r s file accepted
+  obtain ⟨rfl, _⟩ := (v1LiveRegistration r s file).mp accepted
+  refine ⟨?_, methodWord _⟩
+  generalize s.methods = ms
+  induction ms with
+  | nil => rfl
+  | cons m ms ih =>
+    change (List.ofFn m ++ methodROM ms).length = _
+    rw [List.length_append, List.length_ofFn, ih, List.length_cons]
+    omega
 
 structure Base (draws : ℕ) where
   reg : DirectFresh.Joint.Registered draws
@@ -163,6 +223,7 @@ theorem v1JointLiveSound : V1JointLiveSound := by
 
 end ProtogaLattice.Tests.ExecJointLive
 
+#audit_axioms ProtogaLattice.Tests.ExecJointLive.v1LiveMethodROM
 #audit_axioms ProtogaLattice.Tests.ExecJointLive.v1LiveRegistration
 #audit_axioms ProtogaLattice.Tests.ExecJointLive.kind_iff
 #audit_axioms ProtogaLattice.Tests.ExecJointLive.Base.tag

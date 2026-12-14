@@ -107,7 +107,7 @@ lake exe pgl-lane-golden
 ```
 
 ```bash
-lake build --wfail +ProtogaLattice.Implementation.Compression.Files.DirectReplay
+lake build --wfail +tests.Exec.ExecJointLive +VCVio.Algorithms.Sha2
 python3 -B ../vectors/starstream_check.py --emit
 ```
 
@@ -1691,7 +1691,13 @@ joint proof from the ledger envelope.
 
 [`registration.json`](starstream/registration.json) supplies the registered
 public parameter words and initial and final state digests for each lane from
-the Rust verifier. Lean reads the joint proof, checks that its canonical
+the Rust verifier. For `--emit`, Python passes the decoded schedule fields
+from the pinned transaction to Lean. Lean derives the zero-argument `create`
+identity from the contract digest, hashes `amount` and `spend`, and checks the
+three method hashes, profiles, shape, counts and file prefix with
+[ExecJointLive.admits](../formal/tests/Exec/ExecJointLive.lean).
+This exercises the decoded fixture, leaving general CBOR decoding and the
+Rust mapping outside the proof. Lean reads the joint proof, checks that its canonical
 encoding reproduces every byte, reconstructs the three public statements and
 replays 41 fresh and 22 main rounds. It also exercises 13 changes to the proof
 or statements. [`golden.json`](starstream/golden.json) records the counts,

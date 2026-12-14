@@ -81,7 +81,7 @@ def front (key : CompressedTranscript.Key) (session : Bytes)
 attribute [local irreducible] AkitaRegisteredCubic.verify AkitaRecursiveMatrixSetup.derive
   AkitaRecursiveSecondCubic.checkedPacked AkitaV29MiddleCubic.terminal
 
-private theorem bind_eq {α β : Type} {x : Option α} {a : α} {f : α → Option β} {y : Option β}
+theorem bind_some_result {α β : Type} {x : Option α} {a : α} {f : α → Option β} {y : Option β}
     (h : x = some a) (next : f a = y) : (x >>= f) = y := by rw [h]; exact next
 
 theorem front_of_verify (key : CompressedTranscript.Key) (session : Bytes)
@@ -101,28 +101,28 @@ theorem front_of_verify (key : CompressedTranscript.Key) (session : Bytes)
     refine ⟨⟨root,draw,decoded,succ,points,leaf,mix,two,three,first,response,sw,one,mix₁,c,
       batch,second,points₂,range₂,draws₂,out⟩, result, ?_, done, eof⟩
     unfold front
-    refine bind_eq hroot ?_
-    refine bind_eq hdraw ?_
-    refine bind_eq hdecoded ?_
-    refine bind_eq hsucc ?_
-    refine bind_eq hpoints ?_
-    refine bind_eq hleaf ?_
-    refine bind_eq hmix ?_
-    refine bind_eq htwo ?_
-    refine bind_eq hthree ?_
-    refine bind_eq hfirst ?_
-    refine bind_eq hresponse ?_
-    refine bind_eq hsw ?_
-    refine bind_eq hone ?_
-    refine bind_eq hbase ?_
-    refine bind_eq hmix₁ ?_
-    refine bind_eq hc ?_
-    refine bind_eq hbatch ?_
-    refine bind_eq hsigned ?_
-    refine bind_eq hp₂ ?_
-    refine bind_eq hr₂ ?_
-    refine bind_eq hm ?_
-    refine bind_eq check ?_
+    refine bind_some_result hroot ?_
+    refine bind_some_result hdraw ?_
+    refine bind_some_result hdecoded ?_
+    refine bind_some_result hsucc ?_
+    refine bind_some_result hpoints ?_
+    refine bind_some_result hleaf ?_
+    refine bind_some_result hmix ?_
+    refine bind_some_result htwo ?_
+    refine bind_some_result hthree ?_
+    refine bind_some_result hfirst ?_
+    refine bind_some_result hresponse ?_
+    refine bind_some_result hsw ?_
+    refine bind_some_result hone ?_
+    refine bind_some_result hbase ?_
+    refine bind_some_result hmix₁ ?_
+    refine bind_some_result hc ?_
+    refine bind_some_result hbatch ?_
+    refine bind_some_result hsigned ?_
+    refine bind_some_result hp₂ ?_
+    refine bind_some_result hr₂ ?_
+    refine bind_some_result hm ?_
+    refine bind_some_result check ?_
     rfl
   · exact False.elim ((by decide : row ≠ (30,30)) bad)
 
@@ -132,3 +132,5 @@ end ProtogaLattice.Akita.K30.Change.Wire.Opening
 #audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Opening.Front
 #audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Opening.front
 #audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Opening.front_of_verify
+
+#audit_axioms ProtogaLattice.Akita.K30.Change.Wire.Opening.bind_some_result

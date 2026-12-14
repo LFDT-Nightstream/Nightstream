@@ -57,9 +57,6 @@ def tail (t : Front) (budget : ℕ) : Option Tail := do
   let zs ← AkitaTerminalCheck.payload response.zPayload
   return ⟨third,fourth,p,s,sw,range,c,q,s₆,sw₆,range₆,c₆,ext,prepared,response,A,zs⟩
 
-private theorem bind_eq {α β : Type} {x : Option α} {a : α} {f : α → Option β} {y : Option β}
-    (h : x = some a) (next : f a = y) : (x >>= f) = y := by rw [h]; exact next
-
 private theorem read_switch {n : ℕ} {s : AkitaRecursiveFold.Checkpoint} {g : AkitaRecursiveSwitch.Shape}
     {sw : AkitaRecursiveSwitch.Checkpoint g}
     (h : AkitaRecursiveSwitch.readAt row n s = some ⟨g,sw⟩) :
@@ -100,25 +97,25 @@ theorem tail_of_terminal (t : Front) (budget : ℕ) (result : AkitaTerminalCheck
   refine ⟨⟨t3,t4,p,s,sw,range,c,q,s₆,sw₆,range₆,c₆,ext,prepared,result,A',zs⟩, ?_, rfl,
     eof,norm,eDigest,tDigest,trace⟩
   unfold tail
-  refine bind_eq hm ?_
-  refine bind_eq h3 ?_
-  refine bind_eq h4 ?_
-  refine bind_eq hcm ?_
-  refine bind_eq hp ?_
-  refine bind_eq hs ?_
-  refine bind_eq hw ?_
-  refine bind_eq hr ?_
-  refine bind_eq hc ?_
-  refine bind_eq hq ?_
-  refine bind_eq hs₆ ?_
-  refine bind_eq h₆ ?_
-  refine bind_eq hr₆ ?_
-  refine bind_eq hc₆ ?_
-  refine bind_eq hext ?_
-  refine bind_eq hprepared ?_
-  refine bind_eq hresponse ?_
-  refine bind_eq hA ?_
-  refine bind_eq hz ?_
+  refine bind_some_result hm ?_
+  refine bind_some_result h3 ?_
+  refine bind_some_result h4 ?_
+  refine bind_some_result hcm ?_
+  refine bind_some_result hp ?_
+  refine bind_some_result hs ?_
+  refine bind_some_result hw ?_
+  refine bind_some_result hr ?_
+  refine bind_some_result hc ?_
+  refine bind_some_result hq ?_
+  refine bind_some_result hs₆ ?_
+  refine bind_some_result h₆ ?_
+  refine bind_some_result hr₆ ?_
+  refine bind_some_result hc₆ ?_
+  refine bind_some_result hext ?_
+  refine bind_some_result hprepared ?_
+  refine bind_some_result hresponse ?_
+  refine bind_some_result hA ?_
+  refine bind_some_result hz ?_
   rfl
 
 end ProtogaLattice.Akita.K30.Change.Wire.Opening

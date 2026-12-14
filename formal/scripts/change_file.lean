@@ -1,4 +1,4 @@
-import K30ChangeFile
+import K30ChangePrefixRaw
 import Lean.Data.Json
 
 open ProtogaLattice ProtogaLattice.Exec.IVC.Lane
@@ -24,9 +24,11 @@ def main : IO Unit := do
   let bs := (← IO.FS.readBinFile (dir / "joint.bin")).data.toList
   let parse := read key (fun c => pp[c.val]!) (fun c => ends[c.val]!)
   let some file := parse bs | throw (IO.userError "rejected change proof")
-  unless encode file == bs && file.row == (29, 29) && file.arg.rounds.1.val == 29 &&
+  let some raw := parseRaw key bs | throw (IO.userError "raw decoder rejected change proof")
+  unless raw.bytes == bs && encode file == bs && file.row == (29, 29) && file.arg.rounds.1.val == 29 &&
       file.arg.keyRounds.1.val == 25 && (List.ofFn file.draws.session).map Fin.val == session do
     throw (IO.userError "change file or transcript mismatch")
-  unless (parse (bs.set 3 17)).isNone && (parse (bs ++ [0])).isNone && (parse bs.dropLast).isNone do
-    throw (IO.userError "accepted wrong kind, trailing byte or truncated change proof")
+  for wrong in [bs.set 3 17, bs ++ [0], bs.dropLast] do
+    unless (parse wrong).isNone && (parseRaw key wrong).isNone do
+      throw (IO.userError "accepted wrong kind, trailing byte or truncated change proof")
   IO.println s!"Kind 15, four lanes, row {file.row}, {bs.length} bytes, {file.arg.opening.2.val.length} opening bytes"

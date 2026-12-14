@@ -52,7 +52,14 @@ DR-039 allocates no Rust wire tag.
 
 A [typed word](../../formal/akita296/K30Typed.lean) contains the optional
 claim fields, packet headers, the registered Akita data and a finite
-inner-message body. The per-packet reader selects the inner messages and
+inner-message body. [Typed.accepted_iff](../../formal/akita296/K30Submission.lean)
+proves exactly the same acceptance predicate on an array of 2,049 words
+per packet, consisting of the initial word and up to 2,048 further words
+with padding. The verifier cannot observe any later word in the producer
+stream. Capturing a submitted array after padding recovers the entire
+array. The word count is separate from the slot count of an oracle reply.
+
+The per-packet reader selects the inner messages and
 nonce from that body. Registration must fix an efficient representation
 for these projections. The bound holds for every such choice. A reader
 that rejects all submissions would be useless. The [tests](../../formal/tests/Compression/Nightstream.lean)
@@ -157,7 +164,10 @@ derivation of the full v30 page vector. Under that premise the shorter
 derivations succeed and agree at every matrix occurrence. The coefficient
 immediately after the natural v30 extent is the first word of page 3840.
 The uniform-setup experiment samples the whole padded stream. The
-fixed-supply corollary makes its own hardness assumption.
+[fixed-supply corollary](../../formal/akita296/K30Fixed.lean) makes
+its own hardness assumption. It keeps the prover tape random and
+averages the primitive budgets over it. In both experiments the query
+limit and expected resource ceilings hold for each tape separately.
 
 ## Reduction and numerical bound
 
@@ -245,7 +255,8 @@ bash scripts/check_fresh_akita.sh
 ```
 
 [The independent targets](../../formal/tests/Compression/Nightstream.lean)
-are `FamilyReduction`, `EndToEndTen` and `FixedSupplyTen`. The
+are `FiniteVerification`, `FamilyReduction`, `EndToEndTen` and
+`FixedSupplyTen`. The
 [premise census](../../formal/artifacts/claims-premises.tsv) expands the
 registration fields. [STATUS.md](../../formal/STATUS.md) records each
 target's fingerprint, axioms and assumption keys.

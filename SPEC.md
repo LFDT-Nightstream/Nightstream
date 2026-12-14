@@ -669,8 +669,9 @@ A single adaptive classical prover submits the three claims and all typed proof 
 
 | Target and fingerprint | Experiment |
 |---|---|
+| `FiniteVerification` (`34a167c90f620516`) | [The finite submission](formal/akita296/K30Submission.lean) uses 2,049 typed words per packet. For every prover output and oracle table it has exactly the stream verifier's acceptance predicate. |
 | `FamilyReduction` (`6bcffe6958399ba0`) | One shared uniform setup. The joint failure bound is 9/2²⁰ plus the sum of 324 ordinary MSIS advantages and two Poseidon2 game probabilities. |
 | `EndToEndTen` (`c211a3f68246bae2`) | With the [three primitive budgets](TRUST.md#registered-nightstream-histories) each at most 2⁻¹², joint failure is at most 777/2²⁰, strictly below 2⁻¹⁰. |
-| `FixedSupplyTen` (`4f8e8f4830d0124b`) | A specified supply and producer use a joint fixed-matrix MSIS budget in place of the average over uniform setup. Both Poseidon2 budgets remain. |
+| `FixedSupplyTen` (`3190097d3dded109`) | At a specified supply, average the joint fixed-matrix MSIS and both Poseidon2 games over the independent private tape and oracle randomness. The query cap holds on every tape. |
 
 The [claims](formal/ProtogaLattice/Claims/Compression/Nightstream.lean) also include the [expected invocation and request bounds](paper/decisions/DR-039-registered-history.md#basic-efficiency). A deployment must authenticate registration, provide efficient message readers and justify its concrete hash and encoding choices. An older compressed packet alone cannot supply the prior openings.

@@ -12,6 +12,8 @@ below is the separate direct route.
    lengths and memory geometry. [Typed](K30Typed.lean) gives the word
    format and the exact accepted and recovered fields. The reader is
    static and must be efficient for the implementation argument.
+   [Finite submissions](K30Submission.lean) use 2,049 words per packet
+   and give the same acceptance decision as the stream interface.
 2. [The six rows](K30ScheduleAll.lean) and [matrix views](K30SetupAll.lean)
    share one supply. [Expansion](K30Pages.lean) relates successful prefix
    derivations. [Uniform](K30Uniform.lean) reduces a kernel report to
@@ -22,6 +24,8 @@ below is the separate direct route.
    check](K30Program.lean) give all three execution histories.
 4. [The joint experiment](K30Ten.lean) gives the loss before and after
    the [three assumptions](../../TRUST.md#registered-nightstream-histories).
+   [The fixed-supply result](K30Fixed.lean) keeps the private tape random
+   and charges the joint kernel report at the chosen supply.
    [Resource bounds](K30MixedResources.lean) and the
    [efficiency argument](../../paper/decisions/DR-039-registered-history.md#basic-efficiency)
    explain which work is counted. [The tests](../tests/Compression/Nightstream.lean)

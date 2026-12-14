@@ -159,10 +159,15 @@ bounds the density for an independent uniform draw by 2⁻¹⁴⁵ at the checke
 geometry. The adversary can influence the record used as input to the
 fixed hash. The third assumption charges exactly that event.
 
-**Fixed setup.** For a specified supply and producer,
+**Fixed setup.** For a specified supply and a randomized producer,
 [registered_pinned_ten](formal/ProtogaLattice/Claims/Compression/Nightstream.lean)
 charges the probability of a successful joint kernel report at that
 supply directly, again at most 2⁻¹², along with both Poseidon2 bounds.
+[Registry.reduction_at](formal/akita296/K30Fixed.lean) averages each
+event over the same independent uniform private tape and oracle
+experiment. Individual tapes may have higher success. The query cap
+and resource bounds still apply on every tape. The one-element tape
+recovers the deterministic case by `Registry.unit`.
 Applying it to a concrete key requires authenticating the full coefficient
 stream. [Expansion.matrices](formal/akita296/K30Pages.lean) checks all
 prefixes given a successful full page derivation. No average-case to
@@ -171,7 +176,10 @@ fixed-key transfer is assumed in the proof.
 Both numerical results give joint probability at most 777/2²⁰ for
 acceptance without recovery of the original registered execution. That
 includes false acceptance. This is a conditional experiment bound. It
-does not imply a computational work factor. See the
+does not imply a computational work factor. Each primitive budget
+concerns the reduction for the producer under analysis. A query cap
+alone puts no limit on local computation and cannot justify these
+budgets for all producers. See the
 [efficiency argument](paper/decisions/DR-039-registered-history.md#basic-efficiency)
 for the expected calls, retries, requests and the implementation boundary.
 

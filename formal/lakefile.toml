@@ -957,6 +957,7 @@ roots = [
   "W22Admission",
   "W22Authorized",
   "W22AuthorizedBlock",
+  "W22AuthorizedEnvelope",
   "W22AuthorizedLayout",
   "W22AuthorizedLedger",
   "W22AuthorizedMapping",

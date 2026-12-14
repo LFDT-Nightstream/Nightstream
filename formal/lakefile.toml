@@ -826,6 +826,7 @@ roots = [
   "K30ChangeExperiment",
   "K30ChangeSampler",
   "K30ChangeSelection",
+  "K30ChangeGame",
   "K30JointEndToEnd",
   "K30JointGames",
   "K30JointHash",

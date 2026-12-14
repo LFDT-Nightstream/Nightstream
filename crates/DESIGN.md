@@ -3625,10 +3625,11 @@ active accesses. The verifier checks the dimensions against the trusted limits
 and requires the automatic step limit to equal the longest submitted WASM run.
 Only preload widths determine the source profile used to authenticate a WASM
 program. The automatic trace uses its own row and fold counts, up to 512
-normalized rows in each of 64 folds. The fixed Large profile authenticates
-the original Large source and uses 498 rows per joint fold. Its 32 folds
-cover the same 15,936 rows as the source's 24 batches of 664. Both sides
-derive that schedule from the Large tag. No proof selects a second layout
+normalized rows in each of 64 folds. The fixed Medium and Large profiles
+authenticate the original source and use 498 rows per joint step. Their 32
+steps cover the same 15,936 rows as the source's 24 batches of 664. Both
+sides derive that schedule from the source tag and keep each named
+application separate from the active automatic application. No proof selects a second layout
 after a failed attempt.
 
 The capture geometry describes the source columns, including run-wide stamps.
@@ -3698,8 +3699,14 @@ into these rows. It maps the captured pad bit to `1 - active` and rejects refere
 to the capture's global timestamps. Every step computes local stamps from zero.
 Application output words enter both the rows and the outgoing digest.
 
-The live adapter takes one joint fold per occupied interleaving batch. It uses
-a capture geometry of one batch and 64 steps. The helper for DR-037 budgets
+One interleaving batch occupies one joint step. At eight multi-step WASM
+lanes, the adapter selects 64 interleaving rows per step. Below that limit
+it uses 16. The prover counts traces longer than one step and the verifier
+counts multi-step WASM claims, excluding interleaving itself. The cache key
+includes the selected width because the same ROM can occur at both widths.
+[ExecJointBlock.v1RunningWasmCount](../formal/tests/Exec/ExecJointBlock.lean)
+proves these counts agree for positive widths and minimal final padding.
+The capture geometry allows 64 steps. The helper for DR-037 budgets
 fingerprint error over segments and would cap this geometry at 32. DR-038
 checks exact routing within each step. It uses the lane limit from DR-002.
 

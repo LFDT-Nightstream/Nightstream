@@ -69,10 +69,11 @@ def pack : Grid ≃ₗ[F] Unmix.Vector where
     simp only [Pi.smul_apply, flatten, map_smul, LinearEquiv.apply_symm_apply, RingHom.id_apply]
     rfl
 
-def project (A : Key) : Grid →ₗ[F] Image where
-  toFun t := A *ᵥ pack t
-  map_add' _ _ := by rw [map_add, Matrix.mulVec_add]
-  map_smul' _ _ := by rw [map_smul, Matrix.mulVec_smul, RingHom.id_apply]
+def project (A : Key) (t : Grid) : Image := A *ᵥ pack t
+
+theorem project_linear (A : Key) : IsLinearMap F (project A) where
+  map_add _ _ := by unfold project; rw [map_add, Matrix.mulVec_add]
+  map_smul _ _ := by unfold project; rw [map_smul, Matrix.mulVec_smul]
 
 theorem ternary_iff (x : F) : Code.ternary x ↔ cabs x ≤ 1 := by
   constructor
@@ -130,6 +131,7 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.grid_flatten
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.pack
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.project
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.project_linear
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.key
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.target
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Short

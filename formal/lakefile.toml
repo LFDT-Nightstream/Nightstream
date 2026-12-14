@@ -830,6 +830,8 @@ roots = [
   "K30ChangeReportsAll",
   "K30ChangeCalls",
   "K30ChangeClassification",
+  "K30ChangeApplied",
+  "K30ChangeDelivery",
   "K30ChangeResources",
   "K30JointEndToEnd",
   "K30JointGames",

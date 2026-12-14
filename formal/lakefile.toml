@@ -995,6 +995,8 @@ roots = [
   "W22DirectPath",
   "W22PrefixLaw",
   "W22Dispatch",
+  "W22Embedded",
+  "W22EmbeddedLoss",
   "W22EndToEnd",
   "W22Error",
   "W22Finite",

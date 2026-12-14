@@ -816,6 +816,7 @@ roots = [
   "K30FreshHonest",
   "K30FreshLinear",
   "K30FreshProtocol",
+  "K30FreshRisk",
   "K30FreshSearch",
   "K30FreshTicket",
   "K30Headers",

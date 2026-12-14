@@ -4,8 +4,6 @@ import W22StageLengths
 import W22DriveStatements
 import W24ReplayFoldFields
 
-/-! # W22 claims and handle links from staged replay data -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 400000

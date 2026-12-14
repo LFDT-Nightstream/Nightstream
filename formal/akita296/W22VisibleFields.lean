@@ -1,8 +1,6 @@
 import W22VisibleCuts
 import W22StagePages
 
-/-! # Opening fields retained between the W22 work cuts and replay checkpoints -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1800000

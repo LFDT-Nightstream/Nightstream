@@ -1,7 +1,5 @@
 import W22VisibleFields
 
-/-! # Local W22 pages before the response draw -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 300000

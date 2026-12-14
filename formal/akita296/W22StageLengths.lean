@@ -1,8 +1,6 @@
 import W22NativeCheckpoints
 import W24CanonicalDataLengths
 
-/-! # W22 point lengths from checked replay -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1500000

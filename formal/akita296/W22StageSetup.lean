@@ -1,7 +1,5 @@
 import W22StageClaims
 
-/-! # W22 opening keys from replay setup coefficients -/
-
 set_option autoImplicit false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 800000

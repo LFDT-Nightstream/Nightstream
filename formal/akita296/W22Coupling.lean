@@ -106,7 +106,7 @@ theorem uniformAll (f : Y → ℝ) :
     (𝔼 x : (i : Stage) → Answer E × BytesFor i, f (fun i => emit E i (x i))) = 𝔼 y, f y :=
   expect_coupled (emit E) (fibres E) f
 
-/-- Fixed response space for Replay.simulate_law_hash. Only the selected stage is replaced. -/
+/-- Fixed response space for `Replay.Simulate.simulate_law_hash`. Only the selected stage is replaced. -/
 def update (i : Stage) (x : Answer E × Y) : Y :=
   Function.update x.2 i (emit E i (x.1, x.2 i))
 

@@ -1,8 +1,6 @@
 import W22SparseWork
 import NightstreamFPrime.Spec.Compression.Akita.Replay.DigestFree
 
-/-! # W22 replay cuts and response nonces -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1500000

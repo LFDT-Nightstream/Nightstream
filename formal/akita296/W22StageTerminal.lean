@@ -1,7 +1,5 @@
 import W22StageClaims
 
-/-! # Terminal statement and response on the W22 wire -/
-
 set_option autoImplicit false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 800000

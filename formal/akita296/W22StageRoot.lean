@@ -1,7 +1,5 @@
 import W22StageClaims
 
-/-! # W22 root claim from the opening group absorbed by replay -/
-
 set_option autoImplicit false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1200000

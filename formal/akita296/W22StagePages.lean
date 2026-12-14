@@ -2,8 +2,6 @@ import W22NativeCheckpoints
 import W22Levels
 import W24CanonicalDataPages
 
-/-! # W22 opening data at each public stage -/
-
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1800000

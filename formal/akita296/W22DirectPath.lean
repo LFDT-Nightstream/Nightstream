@@ -3,8 +3,6 @@ import W22Body
 import W24CellPrefixWords
 import NightstreamFPrime.Spec.Compression.Akita.Extract.PresentGiven
 
-/-! # Direct W22 replay on the public wire -/
-
 set_option autoImplicit false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1000000

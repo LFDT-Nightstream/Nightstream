@@ -85,11 +85,16 @@ every stage.
 
 The extractor can replay private copies. A replay changes the designated
 oracle domain while retaining the other domains. [Terminal.replay](../../formal/akita296/K30TerminalBounds.lean)
-tracks the joint prover and its filtered queries. The replay cannot replace
-the original public claims or commitments.
+tracks the joint prover and its filtered queries. A replay cannot replace
+the original public claims or the key and witness root commitments.
 
 [Public.Recovered](../../formal/akita296/K30Delivery.lean) requires openings
-at the submitted commitments. It also requires three execution histories
+of the original root commitments to the key and the witness table W.
+[Format.Issued](../../formal/akita296/K30Issued.lean) excludes the auxiliary
+group V, which [Format.track](../../formal/akita296/K30Format.lean) reads
+at a later checkpoint. [OriginalRootGroups](../../formal/tests/Compression/RecursiveCreate.lean)
+pins the group selection and both table equalities in the audit.
+The receipt also requires three execution histories
 returned by the extractor. Each has the submitted and registered length,
 satisfies the execution relation, and has the submitted endpoints and carry.
 All three satisfy the same create transaction. The event of interest is
@@ -250,11 +255,14 @@ omits all three inner-fold terms and gives 515/2²⁰.
 ## Two setup experiments
 
 The [fixed-seed claims](../../formal/ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean)
-fix the fold seed. The Akita setup is still random. A fixed public
-matrix admits a constant nonuniform solver whenever a short kernel
-vector exists. A generic bound against arbitrary programs for that
-one matrix would be unsound. The fixed-seed claim assumes bounds on
-the specific reports generated for the chosen prover and allowed tools.
+fix the fold seed. The Akita setup is still random.
+[FixedKeyConstant](../../formal/tests/Compression/SeededCreate.lean)
+proves that for each such matrix there exists a constant vector that
+passes the fold MSIS test with probability one. The counting argument
+gives no efficient way to find it. A generic bound against arbitrary
+programs for that one matrix would be unsound. The fixed-seed claim
+assumes bounds on the specific reports generated for the chosen prover
+and allowed tools.
 
 The [sampled-registration theorem](../../formal/ProtogaLattice/Claims/Compression/Nightstream/SeededCreate.lean)
 samples a uniform 32-byte fold seed. It rebuilds the deployment with

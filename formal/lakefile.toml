@@ -1060,6 +1060,7 @@ roots = [
   "W22SparseCouplingScript",
   "W22SparseRecorded",
   "W22SparseReadout",
+  "W22SparseAnswers",
   "W22NativeReadsPaths",
   "W22NativeReadsLevel",
   "W22NativeReadsSites",

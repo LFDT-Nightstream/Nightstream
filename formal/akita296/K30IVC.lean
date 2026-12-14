@@ -97,12 +97,9 @@ theorem classify_lane (c : Fin 3) (pre : Terminal.Pre d (Terminal.original d p t
     (by rw [checked]; exact (linked c).1) (by rw [checked]; exact (linked c).2)
     relations.1 relations.2.1 relations.2.2
 
-theorem classify (bad : Failure d parse s p t solver) :
-    Terminal.Skipped d parse s p t ∨ Terminal.MSIS d parse s p t ∨
-      (∃ c, Hash d parse s p t solver c) ∨ (∃ c, Memory d parse s p t solver c) ∨
+theorem classify (bad : Failure d parse s p t solver) (success : Terminal.Success d parse s p t) :
+    (∃ c, Hash d parse s p t solver c) ∨ (∃ c, Memory d parse s p t solver c) ∨
       (∃ c, Broken d parse s p t solver c) ∨ (∃ c, Stopped d parse s p t solver c) := by
-  refine or_iff_not_imp_left.mpr fun clean => or_iff_not_imp_left.mpr fun safe => ?_
-  have success := Terminal.extract d parse s p t bad.1 clean safe
   refine or_iff_not_imp_left.mpr fun hash => or_iff_not_imp_left.mpr fun memory =>
     or_iff_not_imp_left.mpr fun broken => ?_
   by_contra stopped

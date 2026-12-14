@@ -36,6 +36,10 @@ def main : IO Unit := do
   let layouts ← IO.FS.readBinFile (dir / "layouts.cbor")
   let claims ← IO.FS.readBinFile (dir / "openings.cbor")
   let some (g, last) := read wasm wires layouts claims | throw (IO.userError "rejected DR-039 registration")
+  let alteredFirst := child issue 91
+  let relinked := child alteredFirst 81
+  if (read wasm [issue, alteredFirst, relinked, child relinked 71] layouts claims).isSome then
+    throw (IO.userError "accepted extra change after recomputing all input IDs")
   if authentic wasm wires.reverse || authentic (wasm.push 0) wires then
     throw (IO.userError "accepted reordered transactions or an altered program")
   if (openings (claims.push 0)).isSome || (openings (claims.set! 3 2)).isSome then

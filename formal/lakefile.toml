@@ -1052,6 +1052,7 @@ roots = [
   "W22Selection",
   "W22Shapes",
   "W22ShortVerifier",
+  "W22ShortCalls",
   "W22StageLengths",
   "W22StagePages",
   "W22StageClaims",

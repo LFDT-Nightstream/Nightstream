@@ -145,3 +145,12 @@ theorem v1PublicChangeComplete : V1PublicChangeComplete := public_complete
 #audit_axioms ProtogaLattice.Tests.ExecChange.v1ChangeComplete
 
 end ProtogaLattice.Tests.ExecChange
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Change.change_complete
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Change.change_run
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Change.change_sound
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Change.coin_payments
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Change.geometry
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Change.history_binding
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Change.public_complete
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Change.public_sound
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Change.replay_iff

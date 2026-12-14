@@ -524,6 +524,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/Compression/Nightstream/`
 
+* [JointChange.lean](ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean): Three registered Starstream spends with one joint terminal proof
 * [JointCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean): Joint terminal recovery for registered three-lane creates
 * [RecursiveCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean): Terminal Akita and conditional recursive extraction for a fixed Nightstream fold seed
 * [SeededCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/SeededCreate.lean): Conditional Nightstream create recovery under sampled registration
@@ -2161,6 +2162,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Compression/History/`
 
+* [Change.lean](ProtogaLattice/Proofs/Compression/History/Change.lean): DR-039. Three Starstream spends under the v1 lane protocol
 * [Joint.lean](ProtogaLattice/Proofs/Compression/History/Joint.lean): Registered joint statements for kind-15 proof files
 * [JointBinding.lean](ProtogaLattice/Proofs/Compression/History/JointBinding.lean): DR-038. Comparing certified extractions at a fixed registered lane prefix
 * [JointKnowledge.lean](ProtogaLattice/Proofs/Compression/History/JointKnowledge.lean): Joint extraction and soundness across the registered lanes
@@ -4285,6 +4287,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [DirectPath22.lean](tests/Compression/DirectPath22.lean): Direct prefix reply and cell boundaries
 * [DirectRegression.lean](tests/Compression/DirectRegression.lean): Original tapes, table decoding and challenge-dependent bad sets
 * [DirectReplay22.lean](tests/Compression/DirectReplay22.lean): The 71 application stages and their ordered reads
+* [JointChange.lean](tests/Compression/JointChange.lean): DR-039. Four authenticated three-step histories from the typed terminal proof
 * [JointCreate.lean](tests/Compression/JointCreate.lean): DR-043 adaptive branch, statement binding and terminal proof checks
 * [JointLedger.lean](tests/Compression/JointLedger.lean): DR-043 ledger execution, complete batches and method-table binding
 * [NativeRows.lean](tests/Compression/NativeRows.lean): Joint circuit identities and rejected projection certificates

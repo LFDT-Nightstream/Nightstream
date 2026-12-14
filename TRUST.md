@@ -2383,7 +2383,7 @@ requires independently authenticated lane templates, starts and transaction
 statements. Do not let the prover choose them. The openings disclose all
 terminal RAM, including unchanged cells.
 
-The [Lean results](formal/tests/Exec/ExecChange.lean) start after decoding
+The [public ledger lemmas](formal/tests/Exec/ExecChange.lean) start after decoding
 and resolving outpoints. The public soundness theorem assumes extraction
 of executions for accepted histories and treats static initialization and
 public statement checks as parameters. It transfers those checks to the
@@ -2392,3 +2392,46 @@ Public completeness assumes successful statement checks and a proof accepted
 for the honest lane ends. The results leave the Starstream compiler, CBOR,
 SHA-256, snapshot mapping and Rust circuit correspondence in the trusted
 base. The v1 folding, compression and Akita assumptions still apply.
+
+### Three registered change spends
+
+[`joint_change_ten`](formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean)
+uses a [checked registration](formal/akita296/K30ChangeLive.lean). The ledger fixes
+the issuance, contract, three transactions and layout. It checks the starts,
+public RAM and application openings. A certificate for each of the WASM and
+interleaving circuits connects the registered rows to the lane relation.
+Trust the source of these rows, the static program mapping and the registration
+digests. This is a claim about the registered relation. It does not verify
+the WASM compiler, enforce external unspentness or authenticate a signer.
+
+The experiment samples the seed, Akita matrix supply, prover tape, classical
+random oracle and extraction coins. A producer may choose its output adaptively
+using up to 2²¹ oracle requests. The typed verifier keeps one terminal packet
+and the public boundaries. Predecessors are recovered privately. On success
+[the ledger proof](formal/akita296/K30ChangeDelivery.lean) links the recovered
+invocations to the three spends. The probability below includes rejected
+trials in its denominator.
+
+| Contribution | Bound | Basis |
+| --- | ---: | --- |
+| Akita extraction miss | 2⁻²⁰ | Lean checkpoint and retry analysis |
+| Akita matrix reports | 2⁻¹² | Assumed sum over the registered family, averaged over the seed |
+| Folding Ajtai binding | 2⁻¹³ | Assumed probability of the extracted short nonzero kernel |
+| Recursive state binding | 2⁻¹³ | Assumed probability of a reported Poseidon2 collision |
+| History or endpoint binding | 2⁻¹³ | Assumed probability of a reported collision on these domains |
+| Four lanes, two predecessors each | 8 × 2⁻¹⁹ | Assumed single-fold knowledge on each reached request |
+
+The [local knowledge game](formal/akita296/K30ChangeGame.lean) concerns the
+fixed recursive challenge. For each continuation and position a program must
+be selectable before the fresh seed and extraction coins. The assumption
+bounds the fraction of trials reaching that request and failing extraction.
+The three report bounds hold for every selection of programs. Ordinary MSIS
+hardness alone does not establish local knowledge. No independence across
+positions or between the reports is required.
+
+[The sum](formal/akita296/K30ChangeBound.lean) is 657/2²⁰, below 2⁻¹⁰.
+It bounds acceptance together with failed recovery, hence also acceptance
+of a false execution. The result covers typed packets. Parsing the
+[registered file](formal/akita296/K30ChangeFile.lean) and checking the
+public headers separately does not prove the same bound on arbitrary bytes.
+It gives no work factor for the deployed permutation.

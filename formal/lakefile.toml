@@ -88,6 +88,7 @@ roots = [
   "tests.Compression.ReplayKey22",
   "tests.Compression.JointCreate",
   "tests.Compression.JointLedger",
+  "tests.Compression.JointChange",
   "tests.Compression.AuthorizedRouting",
   "tests.Compression.AuthorizedHash",
   "tests.Compression.NativeRows",

@@ -28,6 +28,25 @@ The [raw-response ledger theorem](W22LedgerBound.lean) and
 [unrestricted length selection](W22Automatic.lean) use separate
 [projection](W22SelectedProjection.lean) and fixed-challenge hypotheses.
 
+## Three consecutive change spends
+
+Start with [the independent statement](../tests/Compression/JointChange.lean)
+and [the trust boundary](../../TRUST.md#three-registered-change-spends).
+[Registration](K30ChangeLive.lean) supplies two checked circuits for four
+roles. [Selection](K30ChangeSelection.lean) chooses local extractors in
+reverse order. [Delivery](K30ChangeDelivery.lean) checks all twelve recovered
+invocations against the ledger. [The sum](K30ChangeBound.lean) counts eight
+predecessor positions even if a failure stops a walk earlier.
+
+[The cost theorem](K30ChangeResources.lean) retains the 2⁶⁴ retry limit.
+For Q = 2²¹, put R = 9,458,154,024,277,941,157,887. Expected executions are
+at most 1 + R, including the original. The expected oracle slot bound is
+2049 Q + (2049 (Q + 2048) + 2) R. A run can store just the queried entries
+and replay the selected prefixes. Matrix scans, field and ring operations,
+row checks and public boundary hashes use the finite registered dimensions.
+These are large upper bounds. They give no practical extraction time.
+Efficiency also requires efficient local extraction programs.
+
 ## Recursive Nightstream
 
 This section concerns the earlier 42-word carry registration.

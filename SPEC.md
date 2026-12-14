@@ -682,7 +682,7 @@ The [public claims](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCr
 | Target and fingerprint | Experiment and joint failure bound |
 |---|---|
 | `LedgerFoldTen` (`7007858de1ed2f86`) | At least one fold. For N registered predecessors across the lanes, joint failure is at most 2⁻³² + (512 + 2N)/2²⁰ using single-fold knowledge. |
-| `AuthorizedCreateTen` (`5bff8d99a130e760`) | One-step authorized create with two checked native packages, authenticated registration, an efficient reader and public padding. Under the direct MSIS and collision budgets, joint failure is at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
+| `AuthorizedCreateTen` (`352d3cf6f8196d4f`) | One-step authorized create with two checked native packages, authenticated registration, an efficient reader and public padding. Under the direct MSIS and collision budgets, joint failure is at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
 | `LedgerDirectTen` (`eb08076e76efb247`) | All ledger counts are one. Only the direct Akita MSIS and collision bounds enter the loss of at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
 | `LedgerTen` (`d3ad9a6caf838cdf`) | Alternative raw-response argument for a fixed ledger, at most 830/2²⁰ with projection and fixed-target assumptions. |
 | `DirectTen` (`17dff85a1a1a8cde`) | One registered W22 instance, one transition in each lane, at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
@@ -771,6 +771,17 @@ For a submission that selects a statement from a finite family of fitting batche
 `V1JointSelectedSound` (`6b70e9b186eff85a`) sums the bounds assuming the same
 hypotheses for each restricted submission. See `TRUST.md` for the loss terms.
 
+### Registered three-spend change
+
+The four DR-039 lanes each carry three steps. The ledger checks the public
+openings for the twelve calls and verifies one kind 15 terminal proof.
+`V1JointChangeTen` (`0256dc8bb5fe6667`) covers the
+[typed experiment](formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean).
+Under the [registration, oracle, primitive and fold assumptions](TRUST.md#three-registered-change-spends),
+acceptance and a failure to recover those calls together have probability
+at most 657/2²⁰. The extractor makes at most eight predecessor calls.
+The verifier never receives predecessor proofs or private witness histories.
+
 ### Live one-step compression
 
 First validate the counts. If every count is one, require kind 17, version 1.
@@ -779,7 +790,7 @@ In either case each lane executes the same joint step relation. The live adapter
 allocates one fold per occupied interleaving batch, up to 64. Only the final
 batch needs row padding.
 
-The registered create claim `V1AuthorizedBytesTen` (`fd40a1b279a6fe8a`) pins
+The registered create claim `V1AuthorizedBytesTen` (`97b627bba2c76202`) pins
 the [serialized security theorem](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
 It uses one canonical transaction, a kind-17 packet and three one-step
 lanes. [The verifier](formal/akita296/W22ByteModes.lean) checks the

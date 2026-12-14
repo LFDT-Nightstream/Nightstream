@@ -174,6 +174,8 @@ These theorems state their result directly. The target counts above exclude them
 - `JointCreate.same_programs` takes `ProtogaLattice.Akita.Automatic.Registry`.
 - `JointCreate.separated` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
 - `JointCreate.terminal_only` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.exact_execution` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Registered`, `ProtogaLattice.Akita.Automatic.Programs`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.original_packet` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Registered`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
 - `JointLedger.positive` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Registered`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
 - `JointLedger.recovered_lengths` takes `ProtogaLattice.Akita.Automatic.Registry`.
 - `JointLedger.rejects_counts` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.

@@ -1045,6 +1045,7 @@ roots = [
   "K30ChangeTerminalRingTrace",
   "K30ChangeTerminalRingResponse",
   "K30ChangeTerminalRingInverse",
+  "K30ChangeTerminalRingSemantic",
   "RecursiveFold",
   "RecursiveFoldBatch",
   "RecursiveFoldClear",

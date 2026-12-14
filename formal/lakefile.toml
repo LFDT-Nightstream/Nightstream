@@ -1052,6 +1052,8 @@ roots = [
   "W22NativeReads",
   "W22SparseWork",
   "W22Offsets",
+  "W22Coupling",
+  "W22CouplingReplay",
   "W22SparseCoupling",
   "W22SparseCouplingScript",
   "W22NativeReadsPaths",

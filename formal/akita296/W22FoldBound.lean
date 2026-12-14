@@ -56,12 +56,12 @@ theorem allowance_le : allowance v ≤ 1 / 2^32 + 890 / 2^20 := by
   unfold allowance
   linarith
 
-theorem ten (budget : Budget R p)
+theorem ten (r : LiveSchedule) (registered : Registered R r (some v)) (budget : Budget R p)
     (akita : foldedAdvantage R parse p pad ≤ 1 / 2^12)
     (knowledge : Knowledge R v parse p pad P (1 / 2^19))
     (msis : ∀ y, (𝔼 d, chance R (binding R v parse p pad P y d)) ≤ 1 / 2^13)
     (hash : ∀ y, (𝔼 d, chance R (collision R v parse p pad P y d)) ≤ 1 / 2^13) :
-    ∃ y : Plan v P, ∀ r, Registered R r (some v) →
+    ∃ y : Plan v P,
       chance R (forgery R r parse p) ≤ (𝔼 d, chance R (failure R v parse p pad P y d r)) ∧
       (𝔼 d, chance R (failure R v parse p pad P y d r)) ≤ allowance v ∧
       allowance v ≤ 1 / 2^32 + 890 / 2^20 ∧ (1 : ℝ) / 2^32 + 890 / 2^20 < 1 / 2^10 ∧
@@ -69,9 +69,9 @@ theorem ten (budget : Budget R p)
       (∀ d a s z b, (∑ c, (measured R v parse p pad P y d a s z b c).2) ≤ count v) ∧
       count v ≤ 189 := by
   obtain ⟨y, all⟩ := reduction R v parse p pad P budget knowledge
-  refine ⟨y, fun r registered => ⟨(all r registered).1, ?_, allowance_le v, by norm_num,
+  refine ⟨y, (all r registered).1, ?_, allowance_le v, by norm_num,
     resources R parse p pad (some v) budget,
-    fun d a s z b => calls_le R v parse p pad P y d a s z b, count_le v⟩⟩
+    fun d a s z b => calls_le R v parse p pad P y d a s z b, count_le v⟩
   refine ((all r registered).2.trans (add_le_add le_rfl
     (add_le_add akita (add_le_add (hash y) (add_le_add (msis y) le_rfl))))).trans ?_
   unfold allowance
@@ -82,20 +82,19 @@ def three : Folded := ⟨![2, 0, 0], ⟨0, by decide⟩⟩
 theorem three_counts : List.ofFn (steps (some three)) = [3, 1, 1] ∧ count three = 2 := by
   decide
 
-theorem three_ten (budget : Budget R p)
+theorem three_ten (r : LiveSchedule) (registered : Registered R r (some three)) (budget : Budget R p)
     (akita : foldedAdvantage R parse p pad ≤ 1 / 2^12)
     (knowledge : Knowledge R three parse p pad P (1 / 2^19))
     (msis : ∀ y, (𝔼 d, chance R (binding R three parse p pad P y d)) ≤ 1 / 2^13)
     (hash : ∀ y, (𝔼 d, chance R (collision R three parse p pad P y d)) ≤ 1 / 2^13) :
-    ∃ y : Plan three P, ∀ r, Registered R r (some three) →
+    ∃ y : Plan three P,
       chance R (forgery R r parse p) ≤ (𝔼 d, chance R (failure R three parse p pad P y d r)) ∧
       (𝔼 d, chance R (failure R three parse p pad P y d r)) ≤ 1 / 2^32 + 516 / 2^20 ∧
       (1 : ℝ) / 2^32 + 516 / 2^20 < 1 / 2^10 ∧ Work R parse p pad (some three) ∧
       ∀ d a s z b, (∑ c, (measured R three parse p pad P y d a s z b c).2) ≤ 2 := by
-  obtain ⟨y, all⟩ := ten R three parse p pad P budget akita knowledge msis hash
-  refine ⟨y, fun r registered => ?_⟩
-  obtain ⟨original, bound, _, _, work, calls, _⟩ := all r registered
-  refine ⟨original, ?_, by norm_num, work, ?_⟩
+  obtain ⟨y, original, bound, _, _, work, calls, _⟩ :=
+    ten R three parse p pad P r registered budget akita knowledge msis hash
+  refine ⟨y, original, ?_, by norm_num, work, ?_⟩
   · simpa only [allowance, three_counts.2, Nat.cast_ofNat, show (512 : ℝ) + 2 * 2 = 516 by norm_num] using bound
   · simpa only [three_counts.2] using calls
 

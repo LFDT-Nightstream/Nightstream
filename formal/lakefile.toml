@@ -847,6 +847,7 @@ roots = [
   "K30ShapesV29W29",
   "K30ShapesV30W29",
   "K30ShapesV30W30",
+  "K30Sparse",
   "K30Split",
   "K30Stage",
   "K30Submission",

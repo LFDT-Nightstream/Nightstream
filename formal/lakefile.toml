@@ -876,6 +876,7 @@ roots = [
   "K30ChangeSubmittedProbability",
   "K30ChangeSubmittedRecovery",
   "K30ChangeSubmittedMass",
+  "K30ChangeSubmittedTen",
   "K30ChangeOpeningTerminal",
   "K30ChangeOpeningRange",
   "K30ChangeOpeningRecovered",

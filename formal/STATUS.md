@@ -258,7 +258,7 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1AuthorizedBytesTen` | `v1AuthorizedBytesTen` | choice, Quot.sound, propext | DR-043 checked create matrices, DR-043 program and seed registration, DR-043 direct collision report, DR-043 direct Akita MSIS, W22 direct registration, DR-043 fixed run registration | `97b627bba2c76202` | DR-043. |
+| `V1AuthorizedBytesTen` | `v1AuthorizedBytesTen` | choice, Quot.sound, propext | DR-043 checked create matrices, DR-043 program and seed registration, DR-043 direct collision report, DR-043 direct Akita MSIS, W22 direct registration, DR-043 fixed run registration | `925e5b9db59fa063` | DR-043. |
 
 ## `tests.Compression.CheckpointRegression`
 

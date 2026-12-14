@@ -1,7 +1,5 @@
 import K30ChangeNativeParams
 
-/-! # Compare the Lean CCS and layout encodings with the native pp_digest inputs -/
-
 open ProtogaLattice.Akita.K30.Change
 open ProtogaLattice.Akita.Automatic.Authorized (decodeNative)
 

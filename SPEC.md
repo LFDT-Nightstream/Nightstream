@@ -790,7 +790,7 @@ In either case each lane executes the same joint step relation. The live adapter
 allocates one fold per occupied interleaving batch, up to 64. Only the final
 batch needs row padding.
 
-The registered create claim `V1AuthorizedBytesTen` (`97b627bba2c76202`) pins
+The registered create claim `V1AuthorizedBytesTen` (`925e5b9db59fa063`) pins
 the [serialized security theorem](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
 It uses one canonical transaction, a kind-17 packet and three one-step
 lanes. [The verifier](formal/akita296/W22ByteModes.lean) checks the

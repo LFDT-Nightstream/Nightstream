@@ -345,3 +345,50 @@ cargo test --locked --release -p starstream-ledger --features pgl-proving --test
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::emit_change_golden -- --exact --ignored --nocapture
 diff -r -x histories.json "$PGL_CHANGE_OUT" "$PGL_CHANGE_VECTOR"
 ```
+
+### Reproduce the DR-039 registration
+
+Start in the Nightstream root with a sibling Starstream clone. Use isolated
+copies because capture changes the circuit builder. The change patch runs
+after the create patch and selects the history transition. The ledger test
+checks the existing public proof. The export contains public rows, layouts,
+setup words and parameter digests. It contains no private assignment.
+
+```sh
+(
+  set -eu
+  root=$PWD
+  scratch=$(mktemp -d)
+  mkdir "$scratch/ProtogaLattice" "$scratch/Starstream"
+  git archive HEAD Cargo.toml Cargo.lock crates vectors | tar -x -C "$scratch/ProtogaLattice"
+  git -C ../Starstream archive dd771974fe9b426eacb594e5179f4c36a6775d6d | tar -x -C "$scratch/Starstream"
+  live="$scratch/ProtogaLattice/crates/pgl-starstream/live"
+  git -C "$scratch/Starstream" apply "$live/starstream-live.patch"
+  git -C "$scratch/ProtogaLattice" apply "$live/capture-rows.patch"
+  git -C "$scratch/ProtogaLattice" apply "$live/capture-change.patch"
+  export PGL_LIVE_FPRIME="$root/vectors/lane_package"
+  export PGL_CHANGE_VECTOR="$root/vectors/starstream/change"
+  export PGL_PIN_CAPTURE="$scratch/capture"
+  mkdir "$PGL_PIN_CAPTURE"
+  (cd "$scratch/Starstream" &&
+    cargo test --locked --release -p starstream-ledger --features pgl-proving \
+      --test change_verify verify_change_golden -- --exact --ignored)
+  python3 -B "$live/change_manifest.py" "$PGL_PIN_CAPTURE" | cmp - "$live/change-rows.json"
+  cd "$root/formal"
+  lake build --wfail +K30ChangeRegisterWire +K30ChangeNativeParams
+  for script in check_change_register change_file; do
+    lake env lean -DwarningAsError=true -s 262144 --run "scripts/$script.lean"
+  done
+  for script in rows params; do
+    lake env lean -DwarningAsError=true -s 262144 --run "scripts/check_change_$script.lean" "$PGL_PIN_CAPTURE"
+  done
+  echo "$scratch"
+)
+```
+
+The row checker compares the registered equations for WASM and interleaving.
+The parameter checker compares the byte encodings of the matrices, layouts
+and setup before checking the digest words. Both accept an optional final
+argument, `wasm` or `interleaving`, to run one circuit at a time. The
+[Lean claim](../../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean)
+still requires the [registration and security assumptions](../../../TRUST.md#three-registered-change-spends).

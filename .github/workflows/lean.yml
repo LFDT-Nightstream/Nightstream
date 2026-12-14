@@ -112,6 +112,11 @@ jobs:
       - name: Replay the registered create and reject altered transactions
         run: lake env lean -s 262144 -DwarningAsError=true --run scripts/check_w22_prefix.lean
 
+      - name: Check four registered change lanes and replay their kind 15 packet
+        run: |
+          lake env lean -s 262144 -DwarningAsError=true --run scripts/check_change_register.lean
+          lake env lean -s 262144 -DwarningAsError=true --run scripts/change_file.lean
+
       - name: Check public claim premises against the committed list
         run: lake env lean tests/Meta/PremiseCensus.lean
 

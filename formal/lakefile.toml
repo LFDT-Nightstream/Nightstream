@@ -1086,6 +1086,7 @@ roots = [
   "K30RomAjtaiBounds",
   "K30RomAjtaiCost",
   "K30RomAjtaiExtract",
+  "K30RomAjtaiFrame",
   "K30RomAjtaiHonest",
   "K30RomAjtaiLayer",
   "K30RomAjtaiLayout",

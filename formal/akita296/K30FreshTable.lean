@@ -119,6 +119,15 @@ theorem gather_queries (other : Z → K) :
     (gather C A v f g).queries h view = (gather C A v f g).queries h other :=
   (gather_eval C A v f g h view).2.trans (gather_eval C A v f g h other).2.symm
 
+theorem gather_direct :
+    ((gather C A v f g).queries h view).filterMap Sum.getLeft? =
+      (List.ofFn fun i => (Search.scan (trial C A v i)).queries h).flatten := by
+  rw [(gather_eval C A v f g h view).2, List.filterMap_append, List.filterMap_flatten,
+    List.filterMap_flatten, List.map_ofFn, List.map_ofFn]
+  simp only [Function.comp_def, List.filterMap_map, Sum.getLeft?, List.filterMap_some,
+    List.filterMap_cons, List.filterMap_nil]
+  simp
+
 theorem gather_length :
     ((gather C A v f g).queries h view).length = Search.probes (trial C A v) h + n := by
   rw [(gather_eval C A v f g h view).2, List.length_append]
@@ -147,3 +156,4 @@ end ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree.gather_length
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree.gather_ticket
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree.gather_queries
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree.gather_direct

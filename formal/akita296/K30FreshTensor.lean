@@ -6,7 +6,7 @@ open Polynomial
 
 variable {K : Type} [Field K] {m : ℕ} (M : Mask (Cube m) K) (d : Cube m → K)
 
-private theorem feature_embed (b i : Cube m) :
+theorem feature_embed (b i : Cube m) :
     feature (embed K b) i = if i = b then (1 : K) else 0 := by
   split
   · subst i
@@ -56,5 +56,6 @@ theorem evaluate_along : AlongCurves m (evaluate M d) := by
 
 end ProtogaLattice.Akita.K30.Fresh.Arithmetic
 
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.feature_embed
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.evaluate_embed
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.evaluate_along

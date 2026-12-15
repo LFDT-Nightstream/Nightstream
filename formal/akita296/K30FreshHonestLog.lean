@@ -80,17 +80,62 @@ theorem ticket_log (prior : Curve.State K m) (M : Randomness K m) :
   rw [ticketRun, Tree.fixedView_queries, packetLog, prove, prove, Tree.gather_direct,
     Tree.gather_direct]
 
+def enough : Prop :=
+  let C := scopedTest (PCS.test P) id
+  ¬ Search.Failure (Fresh.trial C A v) h ∧
+    ¬ Fresh.rare C A (ticketRun D P id A v) (request D) h
+
+theorem enough_le [Finite Root] [Finite Proof] [Finite Link] (small : m ≤ 3 * 2 ^ 16) :
+    chance (fun a => ¬ enough D P id A v a) ≤ 5 / 2 ^ 28 := by
+  let C := scopedTest (PCS.test P) id
+  let unpaid := Search.Failure (Fresh.trial C A v)
+  let few := Fresh.rare C A (ticketRun D P id A v) (request D)
+  have sub : ∀ a, ¬ enough D P id A v a → unpaid a ∨ few a := by
+    intro a miss
+    by_contra! no
+    exact miss no
+  have first : chance unpaid ≤ 1 / 2 ^ 28 := by
+    refine le_trans (le_of_eq ?_) (Search.failure_le _ (trial_injective C A v))
+    exact Finset.expect_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ => rfl
+  have second : chance few ≤ 1 / 2 ^ 26 :=
+    Fresh.rare_le C A (ticketRun D P id A v) (request D)
+      (Tree.fixedView_bound _ (bounded D P id A v none)) (fits small)
+  exact (chance_mono sub).trans ((chance_union _ _).trans
+    ((add_le_add first second).trans (by norm_num)))
+
+def sameTickets (xs : Transcript Root Proof Link K m) : Prop :=
+  ∀ p : PCS.Input Root Proof Link, p.1.1 = A *ᵥ v →
+    (p ∈ xs.filterMap Sum.getLeft? ↔ p ∈ (ticketRun D P id A v).queries h)
+
+theorem shared_read [DecidableEq K] (xs : Transcript Root Proof Link K m)
+    (short : (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1)
+    (many : enough D P id A v h) (same : sameTickets D P id A v h xs) :
+    recover D P id A xs (A *ᵥ v) (receipt P id A v h) = v := by
+  let C := scopedTest (PCS.test P) id
+  let V := A *ᵥ v
+  let r := receipt P id A v h
+  have eq : (Fresh.record C A (xs.filterMap Sum.getLeft?) V r).2 =
+      (Fresh.record C A ((ticketRun D P id A v).queries h) V r).2 := by
+    ext p
+    simp only [Fresh.record, mem_collect, List.mem_append]
+    by_cases key : p.1 = (V, r.root)
+    · have head : p.1.1 = V := by rw [key]
+      rw [same p head]
+    · simp only [key, and_false]
+  apply use_candidate D P id A v _ _ _ ⟨short, rfl⟩
+  rw [candidate, Direct.read, eq]
+  exact Direct.chosen C A v short _ _ h (ticket_output D P id A v h)
+    (ticket_entries D P id A v h) many.1 many.2
+
 theorem recover_honest [DecidableEq K] (short : (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1)
     (hits : ¬ Search.Failure (Fresh.trial (scopedTest (PCS.test P) id) A v) h)
     (enough : ¬ Fresh.rare (scopedTest (PCS.test P) id) A (ticketRun D P id A v) (request D) h)
     (prior : Curve.State K m) (M : Randomness K m) :
     let t := prove D P id A v prior
     recover D P id A (packetLog D t h M) (A *ᵥ v) (receipt P id A v h) = v := by
-  have eq := Direct.chosen _ A v short _ _ h (ticket_output D P id A v h)
-    (ticket_entries D P id A v h) hits enough
-  refine use_candidate D P id A v _ _ _ ⟨short, rfl⟩ ?_
-  rw [candidate, ticket_log]
-  exact eq
+  apply shared_read D P id A v h _ short ⟨hits, enough⟩
+  intro p _
+  rw [ticket_log]
 
 end Local
 
@@ -108,3 +153,7 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.ticket_log
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.recover_honest
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.use_candidate
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.enough
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.enough_le
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.sameTickets
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.shared_read

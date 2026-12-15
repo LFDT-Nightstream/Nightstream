@@ -873,6 +873,7 @@ roots = [
   "K30FreshScarce",
   "K30FreshScope",
   "K30FreshSearch",
+  "K30FreshSharedLog",
   "K30FreshSimulation",
   "K30FreshStep",
   "K30FreshStorage",

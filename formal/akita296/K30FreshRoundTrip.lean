@@ -55,21 +55,9 @@ variable [Finite Root] [Finite Proof] [Finite Link]
 theorem round_trip (small : m ≤ 3 * 2 ^ 16)
     (short : (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1) :
     chance (fun h => ¬ roundTrip D P id A v h) ≤ 5 / 2 ^ 28 := by
-  let C := scopedTest (PCS.test P) id
-  let failed := Search.Failure (Fresh.trial C A v)
-  let few := Fresh.rare C A (ticketRun D P id A v) (request D)
-  have sub : ∀ h, ¬ roundTrip D P id A v h → failed h ∨ few h := by
-    intro h miss
-    by_contra! both
-    exact miss (exact_on_log D P id A v h short both.1 both.2)
-  have unpaid : chance failed ≤ 1 / 2 ^ 28 := by
-    refine le_trans (le_of_eq ?_) (Search.failure_le _ (trial_injective C A v))
-    exact Finset.expect_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ => rfl
-  have scarce : chance few ≤ 1 / 2 ^ 26 :=
-    Fresh.rare_le C A (ticketRun D P id A v) (request D)
-      (Tree.fixedView_bound _ (bounded D P id A v none)) (fits small)
-  exact (chance_mono sub).trans ((chance_union _ _).trans
-    ((add_le_add unpaid scarce).trans (by norm_num)))
+  refine le_trans (chance_mono ?_) (enough_le D P id A v small)
+  intro h failed both
+  exact failed (exact_on_log D P id A v h short both.1 both.2)
 
 end Local
 

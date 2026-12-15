@@ -862,6 +862,8 @@ roots = [
   "K30FreshNonceAdaptive",
   "K30FreshNonceLink",
   "K30FreshNonceLog",
+  "K30FreshNoncePair",
+  "K30FreshNonceRate",
   "K30FreshNonceTape",
   "K30FreshObserved",
   "K30FreshObstruction",

@@ -106,13 +106,22 @@ private def samples : Codec Samples 32768 := vector Height scalar
 
 variable {Root Proof Link : Type}
 
+private noncomputable def ticketWith {width : ℕ} (root : Codec Root 4096)
+    (proof : Codec Proof 16384) (link : Codec Link width) (unused : ℕ) :=
+  let header := pair image (pair scope (pair root (pair root link)))
+  let reply := pair scalar (pair (pair samples samples) (pair proof proof))
+  let padded := pair (pair header reply) (padding unused)
+  reindex (Equiv.prodPUnit _).symm padded
+
 noncomputable def ticket (root : Codec Root 4096) (proof : Codec Proof 16384)
     (link : Codec Link 16384) :
     Codec (PCS.Input Root Proof Link) (3 * 2 ^ 16) :=
-  let header := pair image (pair scope (pair root (pair root link)))
-  let reply := pair scalar (pair (pair samples samples) (pair proof proof))
-  let padded := pair (pair header reply) (padding 3774)
-  reindex (Equiv.prodPUnit _).symm padded
+  ticketWith root proof link 3774
+
+noncomputable def nonceTicket (root : Codec Root 4096) (proof : Codec Proof 16384)
+    (link : Codec Link 16384) :
+    Codec (PCS.Input Root Proof (Fin (2 ^ 64) × Link)) (3 * 2 ^ 16) :=
+  ticketWith root proof (pair (bounded (m := 2 ^ 64) (n := 64) le_rfl) link) 3710
 
 end ProtogaLattice.Akita.K30.Fresh.Arithmetic.Address
 
@@ -122,3 +131,4 @@ end ProtogaLattice.Akita.K30.Fresh.Arithmetic.Address
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Address.Codec.decode_iff
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Address.fieldBits
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Address.ticket
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Address.nonceTicket

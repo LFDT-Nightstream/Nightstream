@@ -57,6 +57,16 @@ def Parameters.setup : Lane.Setup Root Proof Link E Bits :=
 def Parameters.space : p.setup.Space :=
   ⟨Address.fieldBits, p.rootBits, p.linkBits, le_rfl⟩
 
+variable (challenge : Curve.State E Bits →
+  (Fin 16 → PCS.Input Root Proof (Fin (2 ^ 64) × Link)) → p.CurveRoot → E)
+
+def Parameters.nonceSetup : Lane.Setup Root Proof (Fin (2 ^ 64) × Link) E Bits :=
+  let a := Address.nonceTicket p.root p.proof p.link
+  ⟨a.encode, a.decode, a.decode_iff, interpolation, samples, p.seal, challenge⟩
+
+def Parameters.nonceSpace : (p.nonceSetup challenge).Space :=
+  ⟨Address.fieldBits, p.rootBits, p.linkBits, le_rfl⟩
+
 end Profile
 
 end Arithmetic
@@ -73,3 +83,5 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Profile.Parameters.seal
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Profile.Parameters.setup
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Profile.Parameters.space
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Profile.Parameters.nonceSetup
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Profile.Parameters.nonceSpace

@@ -158,15 +158,43 @@ key30 cost models. Their minimum ADPS16 quantum estimates are 205.64
 bits on the active sublattice and 124.55 bits at full width. These are
 heuristic estimates. The original MSIS hardness assumption remains.
 
-This registers the setup commitment in Lean. The deployed kind 15 and
-maskedChangeV1 verifiers still use their original schedule. The new
+This registers the setup commitment in Lean. The kind 15 and
+maskedChangeV1 Lean verifiers still use their original schedule. The new
 opening transcript needs a distinct profile and a proof of its costs.
+
+### Honest witnesses through the coefficient fold
+
+[Repack.stages_bound](../../formal/akita296/K30RomSealRepackStages.lean)
+bounds failure of the conjunction Repack.Stages below 2⁻¹⁹ in the
+classical ROM. The root tables and root and coefficient points are
+fixed. The starting messages may depend on answers before stage 57,
+the setup page inputs on answers before 143, and the setup point and
+coefficient page inputs on answers before 200. The theorem allows a
+shared oracle across searches.
+
+[Repack.produced_range](../../formal/akita296/K30RomSealRepackRoot.lean)
+derives the root quotient table's range from the selected challenge.
+[Repack.generated](../../formal/akita296/K30RomSealRepackHonest.lean)
+checks all 250 challenges and constructs an honest witness satisfying
+the batch equations. Repack.carried derives the next table's range and
+zero padding. [Repack.Lift.bound](../../formal/akita296/K30RomSealRepackLift.lean)
+bounds the joint event of a suitable table and generation failure below
+2⁻⁴³. A successful branch satisfies the coefficient equations and yields
+a table with the required digit range.
 
 ### Remaining generation obligations
 
-Full completeness needs a generator
-for the registered v29w29 opening sequence, bounds for short responses and
-norm checks, and a proof that its sampled transcript passes Ajtai.checked.
+The stages theorem connects the tables but accepts separate page inputs
+and points. It does not prove that their commitments, evaluations and
+intervening sum-check messages are the ones read from one certificate.
+The final transcript predicate is a parameter, and its truth is not a
+conclusion. Full completeness needs the revised packet reader, one
+causal generator, and a proof of Ajtai.checked for its output. Levels
+3 through 6 and the terminal use filtered challenges. The proof must
+bound response encoding and Euclidean norm rejection under those
+distributions. The sign symmetry used for the first folds has only
+been established for the unfiltered decoders.
+
 The existing [offTower_complete](../../formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/OffComplete.lean)
 uses a different packing and trace schedule and assumes fit and work
 conditions. It cannot supply this conclusion directly.

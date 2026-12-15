@@ -117,8 +117,8 @@ theorem honestProfile : HonestProfile := by
   intro Root Proof Link _ _ _ params P id A v prior M short
   exact Local.honest_cost params P id A v prior M short
 
-/-- DR-045. The same reader is exact on the honest program for any accepted prior
-and any mask, with only the size bound, shortness and the registration data. -/
+/-- DR-045. For a fixed short input, one exceptional set of ticket tables covers
+all masks and accepted prior states for both acceptance and exact recovery. -/
 def HonestRead : Prop :=
   ∀ {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
     [Finite Root] [Finite Proof] [Finite Link]
@@ -139,8 +139,8 @@ theorem honestRead : HonestRead := by
   rw [show (2 : ℝ)^28 = 268435456 by norm_num] at h
   simpa only [Local.roundTrip, Local.output, Local.packetLog] using h
 
-/-- DR-045. Only the two receipts and images differ between calls to the reader.
-Both calls use all addresses from both local updates. -/
+/-- DR-045. Each read uses its own image and receipt with the full concatenated log.
+Distinct short inputs with the same image yield a nonzero short kernel vector. -/
 def SharedRead : Prop :=
   ∀ {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
     [Finite Root] [Finite Proof] [Finite Link] (D : Setup Root Proof Link K m)

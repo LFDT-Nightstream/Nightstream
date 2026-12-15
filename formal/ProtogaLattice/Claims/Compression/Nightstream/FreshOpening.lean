@@ -15,9 +15,10 @@ open Akita.K30.Fresh.Arithmetic.Lane
 attribute [local instance] Circuit.fact_nonSquare_v1 cubeOrder pointSpace
 
 /-- DR-045. One opening program per lane serves all continuation choices and both
-positions. It takes the seed, observed addresses and reached claim. The probability
-includes rejections. The experiment has a ticket oracle and a masked polynomial
-oracle, and the five report bounds are hypotheses on the selected producer. -/
+positions. It takes the seed, observed addresses and reached claim. Rejections
+and unreached positions contribute zero to failure. The selected producer has
+a query limit and five report bounds in the model with a ticket oracle and
+an ideal masked polynomial oracle. -/
 theorem fresh_opening {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
     [Finite Root] [Finite Proof] [Finite Link] [Fintype K] {r : Change.Programs}
     (D : Setup Root Proof Link K m) (b : ChangeLane.Model r Root Proof Link (D.acc 0)) :
@@ -51,9 +52,9 @@ theorem fresh_gate {Root Proof Link K Tape : Type} {m : ℕ} [Field K] [Decidabl
     probability (Local.fails D C A c p (Local.read D C A c)) < 1 / 2 ^ 20 :=
   Local.read_bound D C A c p count budget curve challenge point interpolation image
 
-/-- DR-045. For a fixed short vector, the same reader recovers that exact vector
-from an honest local run for every mask and every accepted prior state outside
-a set of ticket tables of mass at most 5 / 2²⁸. No report bounds are needed. -/
+/-- DR-045. Fix a short vector and m ≤ 196,608. Except on a set of ticket tables
+of probability at most 5 / 2²⁸, the honest update passes and the reader recovers
+the input for every mask and accepted prior state. No report bounds are needed. -/
 theorem fresh_honest {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
     [Finite Root] [Finite Proof] [Finite Link]
     (D : Setup Root Proof Link K m) (P : Local.Pcs Root Proof Link) (id : Scope)

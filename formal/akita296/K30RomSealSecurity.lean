@@ -39,22 +39,31 @@ def responds : Serialized.Trial b tape := fun a s r t =>
       Fold.call b.programs prover G a s r t c () () f =
         Raw.solve app seed (fun j => some (answer app seed u j)) f
 
-theorem correct (a : Seed) (s : Supply) (r : Serialized.Bank b tape)
+theorem responds_of_clean (a : Seed) (s : Supply) (r : Serialized.Bank b tape)
     (t : Coins (b.programs.deploy a) (Serialized.Body b))
-    (ok : delivered b strict p test a s r t) :
-    Accepted (b.programs.deploy a) (Serialized.reader b) (b.registration.guard a) s
-      (prover a s r) t ∧ responds b strict p a s r t := by
-  refine ⟨Serialized.typed b (projected b strict p) test a s r t ok.1, ?_⟩
+    (ok : ¬ bad b strict p a s r t) : responds b strict p a s r t := by
   intro c k f
   dsimp only
   intro reached valid
-  have good := opens b strict p test a s r t ok c k f reached valid
+  have good : Raw.Good (b.programs.app c) (List.ofFn a)
+      (Raw.input (b.programs.app c) (List.ofFn a) f).pre
+      (answer (b.programs.app c) (List.ofFn a) (opening b p a s (r a)
+        (seen b strict p a s r t) c) (Raw.input (b.programs.app c) (List.ofFn a) f)) :=
+    Classical.byContradiction fun miss => ok (.inr ⟨c, k, f, reached, valid, miss⟩)
   refine ⟨good, ?_⟩
   simp only [Fold.call, Serialized.Pool.typed, guarded, valid, ↓reduceIte, pool]
   split
   · rfl
   · rename_i later
     exact (reply _ _ _ _ later good).symm
+
+theorem correct (a : Seed) (s : Supply) (r : Serialized.Bank b tape)
+    (t : Coins (b.programs.deploy a) (Serialized.Body b))
+    (ok : delivered b strict p test a s r t) :
+    Accepted (b.programs.deploy a) (Serialized.reader b) (b.registration.guard a) s
+      (prover a s r) t ∧ responds b strict p a s r t := by
+  exact ⟨Serialized.typed b (projected b strict p) test a s r t ok.1,
+    responds_of_clean b strict p a s r t ok.2⟩
 
 variable [Fintype Tape] [Nonempty Tape]
 
@@ -96,6 +105,7 @@ end
 end ProtogaLattice.Akita.K30.Change.Rom.Seal
 
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.responds
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.responds_of_clean
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.correct
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.jointFailure
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.joint_split

@@ -16,7 +16,7 @@ It gets the seed, the ordered query addresses and the claim. It needs
 no second execution. The proof places no restriction that V be zero
 or that the running commitment be zero.
 
-The [public theorems](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
+The first two [public theorems](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
 bound **joint** failure by **41/2²⁶ < 2⁻²⁰** under the five report
 bounds and query limit below. Rejections and unreached positions
 contribute zero. Conditioning on acceptance can increase the risk.
@@ -25,8 +25,9 @@ contribute zero. Conditioning on acceptance can increase the risk.
 | --- | --- |
 | `fresh_gate` | The local verifier accepts the proposed image, receipt, prior state, certificate and next state, yet recovery misses. The producer supplies no predecessor or terminal witness to this check. |
 | `fresh_opening` | The three-step terminal experiment reaches the selected fold and the program misses its actual fresh commitment. One choice of program per lane works for every producer, continuation and position. |
+| `fresh_honest` | For a fixed short input, an honest local update fails to pass or to return that exact vector for some accepted prior and mask. This separate probability is at most 5/2²⁸ with m ≤ 196,608 and no report hypotheses. |
 
-Neither theorem returns the full predecessor pair. In particular, a short
+These results cover only one opening. In particular, a short
 opening does not exclude the exceptional algebraic challenges in
 [the line argument](../../formal/akita296/K30Line.lean). P0.1b and
 the connection to the registered single-fold game remain open.
@@ -36,21 +37,28 @@ the connection to the registered single-fold game remain open.
 Choose the registration and the adaptive producer before sampling. Draw a
 uniform seed and a uniform tape from a finite nonempty space, a uniform
 20-bit ticket function and an independent uniform mask. A classical
-[query tree](../../formal/akita296/K30FreshSimulation.lean) sees answers
+[query tree](../../formal/akita296/K30FreshCoupling.lean) sees answers
 to its own requests. Each path makes at most Q requests across both
 oracles, where Q + 16 ≤ 2⁴⁰. Each distinct ticket address has one stable
 answer. The 16 submitted addresses count even if the producer never
 queried them. The producer can choose its claim after the replies.
 
-The [registration](../../formal/akita296/K30FreshCertificate.lean)
-fixes a polynomial commitment scheme (PCS) per seed and lane, a digest
+For the reached-fold game [the Change programs](../../formal/akita296/K30ChangeExperiment.lean)
+require the registered power-of-two column count to exceed eight and
+require a v1 lane fit for every block and its spans. The
+[registration](../../formal/akita296/K30FreshCertificate.lean) fixes a
+polynomial commitment scheme (PCS) per seed and lane, a digest
 on the extended state, and a decoder. The
 [domain](../../formal/akita296/K30FreshDomain.lean) fixes a canonical
 address codec, interpolation nodes, sample points, a second commitment
 scheme for curves, and the function deriving a challenge from the prior
 state, the 16 addresses and the curve root. Both schemes supply
 [deterministic algorithms and completeness equations](../../formal/akita296/K30FreshPCS.lean).
-Registration alone gives no security bound on any of these choices.
+The [linear readings](../../formal/akita296/K30FreshReadings.lean)
+require injective representations, two evaluation identities and a bound
+on agreement between distinct tables. [`v1Readings`](../../formal/akita296/K30FreshQuadratic.lean)
+proves these properties for the quadratic-field profile below.
+Registration alone gives no security bound on the commitments or challenge.
 
 The [terminal experiment](../../formal/akita296/K30FreshObserved.lean)
 takes a terminal witness pair and a continuation as the **producer's
@@ -89,6 +97,14 @@ address logs give the same result on the same claim.
    recover the rows by interpolation or produce a commitment report.
    The resulting vector comes from the recorded addresses and receipt.
    There is no signing key, opening service or hardware attestation.
+
+The [reader](../../formal/akita296/K30FreshHonestLog.lean) first takes
+only direct ticket addresses and the submitted receipt. It interpolates
+from at most k distinct points, checks the norm and the Ajtai equation,
+and uses the result if both checks pass. Otherwise it uses the full
+log analysis above, including the polynomial queries described below.
+[`Local.preserves` and `Lane.preserves`](../../formal/akita296/K30FreshRead.lean)
+prove that this choice preserves every successful opening, on every run.
 
 The ticket argument uses the idea of recovering data from verified
 oracle queries in [Deo and Tremblay Thibault, §§4.1–4.2](https://eprint.iacr.org/2026/1127.pdf#page=17).
@@ -187,8 +203,18 @@ For a fixed short vector, fixed prior and mask, [`Local.honest_cost`](../../form
 bounds the joint probability of an accepted prior and a failed local
 update by 2⁻²⁸ over the ticket table. [`Local.two_steps`](../../formal/akita296/K30FreshRepeat.lean)
 bounds failure of two consecutive updates on **two fixed vectors** under
-one ticket table by 2⁻²⁷. Neither result establishes completeness of an
-adaptive compiled application.
+one ticket table by 2⁻²⁷.
+
+The stronger [honest recovery theorem](../../formal/akita296/K30FreshRoundTrip.lean)
+uses the fact that the prover completes its ticket searches first. For a
+fixed input v, [`Local.ticket_log`](../../formal/akita296/K30FreshHonestLog.lean)
+gives the same direct addresses for all priors and masks. Every one
+carries a sample of v. [`Direct.chosen`](../../formal/akita296/K30FreshDirect.lean)
+recovers v exactly when all searches succeed and the log is large enough.
+The two losses sum to 2⁻²⁸ + 2⁻²⁶ = 5/2²⁸. Outside this one set of
+ticket tables the result holds simultaneously for every mask and every
+accepted prior. The vector must be fixed before the table is sampled.
+Completeness for an adaptive compiled application remains open.
 
 | Honest work for one local packet | Expected requests at most | Hard cap |
 | --- | ---: | ---: |
@@ -226,6 +252,8 @@ two openings. An arbitrary image need not encode a valid transition.
 
 The [independent Lean targets](../../formal/tests/Compression/FreshOpening.lean)
 pin the opening equation, report tests, query bounds and honest costs.
+They also check equality with the input vector using the actual honest
+query sequence, uniformly over the prior state and mask.
 The [generated audit](../../formal/STATUS.md) records their dependencies.
 
 - The first review identified possible reuse across seeds. The ticket

@@ -2466,6 +2466,13 @@ Ajtai opening by **41/2²⁶ < 2⁻²⁰** for one position or one local check.
 The reached-fold event also requires reaching the specified position.
 The probability includes rejections.
 
+The same reader also has [an honest recovery guarantee](formal/akita296/K30FreshRoundTrip.lean).
+For a fixed short input and at most 196,608 address bits,
+`fresh_honest` bounds failure of the local update or exact recovery
+by 5/2²⁸ over the ticket table. It covers every mask and accepted prior
+at once. It requires the registration data and completeness equations.
+It uses none of the five report assumptions.
+
 The producer has Q requests with Q + 16 ≤ 2⁴⁰. It sees a classical
 ticket oracle **and a masked polynomial oracle**. This second ideal
 primitive lets the verifier check one pending point outside the fixed

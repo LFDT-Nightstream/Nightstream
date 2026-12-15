@@ -3683,7 +3683,7 @@ The adapter at `f7743762` built the WASM and interleaving circuits and their wit
 | `neo_math::{F, Fq}` | `pgl_arith::Fq`, the same field `q = 2^64 − 59` |
 | `neo_math::K` | `pgl_arith::E`, the same field `F_q[u]/(u² − 2)` |
 | p3's `PrimeCharacteristicRing`, `PrimeField64` and `Field` methods (`from_u64`, `from_bool`, `as_canonical_u64`, `try_inverse`, `NEG_ONE`, `ORDER_U64`) | one trait, `pgl_application::FieldOps`, implemented for `pgl_arith::Fq` |
-| `neo-params` (`Q`, the geometry's security error) | `pgl_arith::Q` and a local error |
+| `neo-params` (`Q`) | `pgl_arith::Q` |
 | `neo_ccs`: sparse R1CS, `check_ccs_rowwise_zero`, `CcsError` | ported to `pgl_application::ccs` |
 | `neo_ccs::crypto::poseidon2`, width 12 | ported for the frontend. Starstream's `transaction_commitment` hashes with it, and Starstream's tests check that commitment against the create and spend commitments exported at Nightstream `e57744b`. |
 | `neo_application`: `R1csBuilder`, `TaggedR1csBuilder`, the column registry, memory catalog, memory check, continuity, range checks, `event_commitment`, `MemoryPreload`, `MemoryPortActivation` | ported to `pgl_application` |

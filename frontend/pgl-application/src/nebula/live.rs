@@ -112,8 +112,6 @@ pub fn circuit<A: Application, Id: Clone + Eq>(
     })
 }
 
-/// The rows of `app`, one rank-one row each, over the variables of one
-/// invocation: variable `k` is witness word `k`.
 pub(super) fn application_rows<A: Application>(geometry: &Geometry, app: &A) -> Result<Vec<[Affine; 3]>, crate::Error> {
     let layout = Layout::new(geometry, app.width(), app.aux());
     let wires = private_variables(layout.count());

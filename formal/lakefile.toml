@@ -1083,6 +1083,7 @@ roots = [
   "K30ReportKey",
   "K30Resources",
   "K30RomAcceptance",
+  "K30RomAjtaiAverage",
   "K30RomAjtaiBounds",
   "K30RomAjtaiCost",
   "K30RomAjtaiExtract",

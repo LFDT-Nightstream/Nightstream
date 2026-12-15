@@ -2466,12 +2466,20 @@ Ajtai opening by **41/2²⁶ < 2⁻²⁰** for one position or one local check.
 The reached-fold event also requires reaching the specified position.
 The probability includes rejections.
 
+[`fresh_fold`](formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
+gives the same bound for a single adaptively submitted fold under an aggregate
+5/2²³ report cap. The event requires successful verification and
+a valid folded witness. No terminal history is needed.
+
 The same reader also has [an honest recovery guarantee](formal/akita296/K30FreshRoundTrip.lean).
 For a fixed short input and at most 196,608 address bits,
 `fresh_honest` bounds failure of the local update or exact recovery
 by 5/2²⁸ over the ticket table. It covers every mask and accepted prior
 at once. It requires the registration data and completeness equations.
-It uses none of the five report assumptions.
+It uses none of the five report assumptions. Under the same size limit,
+[`fresh_attach`](formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
+carries this guarantee to a fixed accepted base fold with a supplied
+short opening of its fresh commitment.
 
 The producer has Q requests with Q + 16 ≤ 2⁴⁰. It sees a classical
 ticket oracle **and a masked polynomial oracle**. This second ideal
@@ -2487,7 +2495,7 @@ reproduces the original output and full query log using Q independent
 field elements and at most Q ticket lookups. The sampler has private
 state. It cannot supply a common public verifier oracle.
 
-The public theorems assume a cap of 2⁻²³ for each of
+The reached-fold and local theorems assume a cap of 2⁻²³ for each of
 [five report probabilities](paper/decisions/DR-045-fresh-opening.md#the-five-computational-assumptions)
 for the selected producer. [`Lane.joint_bound`](formal/akita296/K30FreshJointRate.lean)
 also suffices with a single 5/2²³ cap on their union. Two reports cover

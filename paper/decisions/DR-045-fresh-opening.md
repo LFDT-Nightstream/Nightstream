@@ -8,24 +8,38 @@ single-fold knowledge assumption.
 
 ## What the extractor returns
 
-Fix one of the four Change lanes and one of its two predecessor positions.
+Fix one of the four Change lanes. For the terminal experiment also fix
+one of its two predecessor positions.
 Let A be the lane's seed-derived rank-17 Ajtai matrix and V the fresh
-commitment of the reached claim. The program must return a vector v of
+commitment of the submitted or reached claim. The program must return a vector v of
 2¹⁹ ring elements with **Av = V and coefficient norm at most one**.
 It gets the seed, the ordered query addresses and the claim. It needs
 no second execution. The proof places no restriction that V be zero
 or that the running commitment be zero.
 
-The first two [public theorems](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
-bound **joint** failure by **41/2²⁶ < 2⁻²⁰** under the five report
-bounds and query limit below. Rejections and unreached positions
-contribute zero. Conditioning on acceptance can increase the risk.
+The [public recovery theorems](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
+bound **joint** failure by **41/2²⁶ < 2⁻²⁰** under the query limit
+and report bounds below. Rejections and unreached positions contribute
+zero. Conditioning on acceptance can increase the risk.
 
 | Lean theorem | When failure counts |
 | --- | --- |
+| `fresh_fold` | The revised verifier accepts the submitted fold, the folded witness satisfies its running relation, and the reader misses the fresh opening. The producer may choose the fold after observing replies. |
 | `fresh_gate` | The local verifier accepts the proposed image, receipt, prior state, certificate and next state, yet recovery misses. The producer supplies no predecessor or terminal witness to this check. |
 | `fresh_opening` | The three-step terminal experiment reaches the selected fold and the program misses its actual fresh commitment. One choice of program per lane works for every producer, continuation and position. |
+| `fresh_attach` | For a fixed accepted base fold with a known short opening, the extension fails to preserve the fold, produce an accepted update with nonempty pending state or recover the supplied vector. The bound is 5/2²⁸ for m ≤ 196,608 without report assumptions. |
 | `fresh_honest` | For a fixed short input, an honest local update fails to pass or to return that exact vector for some accepted prior and mask. This separate probability is at most 5/2²⁸ with m ≤ 196,608 and no report hypotheses. |
+
+For the single-fold theorem the producer returns a fold claim or
+nothing. [`Lane.packet_run`](../../formal/akita296/K30FreshAccepted.lean)
+projects a claim to its local presentation while preserving the
+original query sequence. [`Local.accepted`](../../formal/akita296/K30FreshLocal.lean)
+derives the local verifier checks from
+[`FoldClaim.Accepted`](../../formal/ProtogaLattice/Spec/IVC/Scheme/Construction2.lean).
+No terminal execution, prior extraction result or honest opening is an
+input to this reduction. The reader is the same
+[`Lane.read`](../../formal/akita296/K30FreshRead.lean) used in the
+terminal experiment.
 
 The public target is one opening per request. A short opening does
 not exclude the exceptional algebraic challenges in
@@ -103,6 +117,10 @@ only direct ticket addresses and the submitted receipt. It interpolates
 from at most k distinct points, checks the norm and the Ajtai equation,
 and uses the result if both checks pass. Otherwise it uses the full
 log analysis above, including the polynomial queries described below.
+Both passes interpolate at most 65,536 distinct points.
+[`reconstruct_subset`](../../formal/akita296/K30FreshProtocol.lean)
+proves that any k distinct samples recover the same vector once the
+full set fits the rows. The range argument still uses 3k distinct points.
 [`Local.preserves` and `Lane.preserves`](../../formal/akita296/K30FreshRead.lean)
 prove that this choice preserves every successful opening, on every run.
 
@@ -227,6 +245,9 @@ give a joint failure bound of **2⁻²⁶ + R** per lane and position. A run
 that triggers several tests contributes once. The five separate caps
 imply R ≤ 5/2²³, giving **41/2²⁶**. Proving that aggregate cap directly
 would suffice as well. The sampling result supplies no such cap.
+For a directly submitted fold, [`Lane.fold_reduction`](../../formal/akita296/K30FreshAccepted.lean)
+uses the same monitor on the projected packet. The `fresh_fold` theorem
+assumes the aggregate cap for that experiment.
 
 ## Size, completeness and registration
 
@@ -252,6 +273,15 @@ recovers v exactly when all searches succeed and the log is large enough.
 The two losses sum to 2⁻²⁸ + 2⁻²⁶ = 5/2²⁸. Outside this one set of
 ticket tables the result holds simultaneously for every mask and every
 accepted prior. The vector must be fixed before the table is sampled.
+
+[`Lane.attach`](../../formal/akita296/K30FreshAttach.lean) runs this
+construction on the supplied opening and adds the receipt, certificate
+and pending state to the base fold. Projecting the result recovers the
+whole input claim, including its original proof and folded witness.
+[`Lane.lift_bound`](../../formal/akita296/K30FreshLift.lean) carries the
+same 5/2²⁸ loss through this update. It requires a valid base fold and
+the correct short preimage of its fresh commitment. It supplies no
+proof of the underlying circuit's registration or reachability.
 
 For two fixed short inputs v and w with the same key and scope,
 [`Local.both_read`](../../formal/akita296/K30FreshSharedLog.lean)
@@ -307,6 +337,10 @@ They pin the distribution for every fixed ticket table and the single
 monitor's five tests, input tape and query limit.
 The [generated audit](../../formal/STATUS.md) records their dependencies.
 
+- The single-fold audit expands the verifier equation, folded witness
+  relation, norm and image checks. The honest attachment audit checks
+  the full projection back to the base claim. The monitor audit uses
+  the public reader including its direct pass.
 - The first review identified possible reuse across seeds. The ticket
   now includes the seed and lane. `rekey_disjoint` checks separation.
 - A sizing review found that carrying every curve sample could not fit.

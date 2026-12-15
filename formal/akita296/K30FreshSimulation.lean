@@ -23,7 +23,7 @@ open NightstreamFPrime.Spec.RandomOracle
 variable {I K Addr Z Out : Type} [Field K] [LinearOrder I]
   (decode : I → Option Addr)
 
-private def probe (j : Option I) (known : I → K)
+def probe (j : Option I) (known : I → K)
     (cont : (I → K) → OracleComp Addr Ticket Out) : OracleComp Addr Ticket Out :=
   match j with
   | none => cont known
@@ -38,7 +38,7 @@ private theorem increment {e : OracleComp Addr Ticket Out} {q : ℕ}
   | done => exact .done _ _
   | query _ _ _ _ ih => exact .query _ _ _ ih
 
-private theorem probe_bound (j : Option I) (known : I → K)
+theorem probe_bound (j : Option I) (known : I → K)
     (cont : (I → K) → OracleComp Addr Ticket Out) {q : ℕ}
     (bounded : ∀ d, (cont d).QueryBound q) :
     (probe decode j known cont).QueryBound (q + 1) := by
@@ -49,7 +49,7 @@ private theorem probe_bound (j : Option I) (known : I → K)
     | none => rw [probe, h]; exact increment (bounded _)
     | some p => rw [probe, h]; exact .query _ _ q fun _ => bounded _
 
-private theorem probe_visible (j : Option I) (s : Finset I) (h : Addr → Ticket)
+theorem probe_visible (j : Option I) (s : Finset I) (h : Addr → Ticket)
     (cont : (I → K) → OracleComp Addr Ticket Out) :
     let d := diagonal K decode h
     let e := probe decode j (visible s d) cont
@@ -138,6 +138,9 @@ end Arithmetic
 end
 end ProtogaLattice.Akita.K30.Fresh
 
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.probe
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.probe_bound
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.probe_visible
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree.simulate
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree.simulate_bound
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.view

@@ -446,7 +446,7 @@ fn prove_run<'a>(tx: &str, kind: Kind, first: Segment, rest: &[PathBuf], c: &'a 
 
         let t = Instant::now();
         let secret_blocks = segment.memory_words(&mut secret, n).expect("the segment's records");
-        println!("{name}: segment {k}: the honest prover's words on secrets, {} blocks of {n} steps: {:.3} s (measured)", secret_blocks.len(), secs(t));
+        println!("{name}: segment {k}: the honest prover's words on secrets, {} blocks of {n} steps: {:.3} s (measured)", per_segment / n, secs(t));
         for (b, words) in blocks.iter().enumerate() {
             let at = b * n..(b + 1) * n;
             if k == 0 && b == 0 && kind == Kind::Wasm {

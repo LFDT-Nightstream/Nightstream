@@ -27,8 +27,8 @@ contribute zero. Conditioning on acceptance can increase the risk.
 | `fresh_opening` | The three-step terminal experiment reaches the selected fold and the program misses its actual fresh commitment. One choice of program per lane works for every producer, continuation and position. |
 | `fresh_honest` | For a fixed short input, an honest local update fails to pass or to return that exact vector for some accepted prior and mask. This separate probability is at most 5/2²⁸ with m ≤ 196,608 and no report hypotheses. |
 
-These results cover only one opening. In particular, a short
-opening does not exclude the exceptional algebraic challenges in
+The public target is one opening per request. A short opening does
+not exclude the exceptional algebraic challenges in
 [the line argument](../../formal/akita296/K30Line.lean). P0.1b and
 the connection to the registered single-fold game remain open.
 
@@ -214,7 +214,18 @@ recovers v exactly when all searches succeed and the log is large enough.
 The two losses sum to 2⁻²⁸ + 2⁻²⁶ = 5/2²⁸. Outside this one set of
 ticket tables the result holds simultaneously for every mask and every
 accepted prior. The vector must be fixed before the table is sampled.
-Completeness for an adaptive compiled application remains open.
+
+For two fixed short inputs v and w with the same key and scope,
+[`Local.both_read`](../../formal/akita296/K30FreshSharedLog.lean)
+handles **one concatenated query log**. Both reads receive the full log.
+The second update starts at the first update's nonempty output. If the
+inputs are equal or their images differ, the probability that either
+local check or either exact reading fails is at most 5/2²⁷
+over the ticket table, uniformly in the common mask. If different inputs
+have the same image, v − w is a nonzero kernel vector of norm at most two.
+The result follows by grouping direct queries by image, removing repeats
+and adding the two single-input losses. Completeness for an adaptive
+compiled application remains open.
 
 | Honest work for one local packet | Expected requests at most | Hard cap |
 | --- | ---: | ---: |

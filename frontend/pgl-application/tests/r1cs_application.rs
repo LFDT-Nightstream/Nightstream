@@ -274,7 +274,7 @@ fn live_circuit_rejects_invalid_geometry() {
         Geometry {
             r: 16,
             mu: 16,
-            w_ts: 18,
+            w_ts: 17,
             b_ops: 1,
             b_scan: 1,
             n: 1 << 17,

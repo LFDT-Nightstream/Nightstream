@@ -835,6 +835,7 @@ roots = [
   "K30FreshHonest",
   "K30FreshLinear",
   "K30FreshLocal",
+  "K30FreshLocalReports",
   "K30FreshLoss",
   "K30FreshMask",
   "K30FreshObserved",

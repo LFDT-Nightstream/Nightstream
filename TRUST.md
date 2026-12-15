@@ -2569,6 +2569,12 @@ uses the root and setup generators to bound the first low-rate event by
 and the generated inputs. Their smallness remains unproved. The supplied
 writers see the earlier oracle table. A concrete honest prover still has
 to implement them and satisfy the round checks on the same path.
+[Tensor.accepted](formal/akita296/K30RomSealRepackTensor.lean) verifies
+the five tensor reductions on supplied replies and nonces.
+[Filtered.generated_failure](formal/akita296/K30RomSealRepackFiltered.lean)
+bounds each filtered search under Key20.Kept by its source-limit violation
+probability plus 2⁻¹⁸⁷, 2⁻³⁸¹, 2⁻⁷⁸⁹ or 2⁻⁷⁸⁹ respectively. Those violation
+probabilities remain open.
 The abstract
 [unpack](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Wire.lean)
 chooses a surjection and [workZeros](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Work.lean)

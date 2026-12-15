@@ -332,11 +332,41 @@ explains the need for input distribution bounds beyond the preceding
 round's norm cap. The moments here still require numerical bounds for
 the chosen writers and points.
 
+### Tensor pages and filtered response searches
+
+[Tensor.accepted](../../formal/akita296/K30RomSealRepackTensor.lean) generates
+the two column evaluations, quadratic sum-check messages and final product
+for each of the five tensor reductions. Given the replies, nonces, starting
+certificate and coefficient table, the generated pages pass the tensor game
+for any verifier placeholder table and give the row read from Tensor.opening.
+Tensor.read_first supplies the preceding scalar. Tensor.schedule places the
+final products at absolute stages 380, 465, 546, 640 and 734. Tensor.final_fixed
+shows that replies at or after each stage cannot affect its product message.
+
+[Filtered.generated_failure](../../formal/akita296/K30RomSealRepackFiltered.lean)
+takes a function of the earlier oracle table that supplies the certificate,
+coefficient table and earlier replies for one filtered stage. It generates
+the tensor final message and searches 4096 nonces. Under Key20.Kept, the
+failure probability is at most the probability of exceeding Retry.bounded
+plus the corresponding allowance from Filtered.limits.
+
+| Absolute stage | Work bits | Maximum column energy | Maximum total energy | Retry allowance |
+| --- | ---: | ---: | ---: | ---: |
+| 380 | 5 | 396 | 178666 | 2⁻¹⁸⁷ |
+| 465 | 4 | 239440 | 663689 | 2⁻³⁸¹ |
+| 546 | 3 | 7741 | 704649 | 2⁻⁷⁸⁹ |
+| 640 | 3 | 7741 | 1345050 | 2⁻⁷⁸⁹ |
+
+The allowances cover exhaustion on inputs within those sufficient limits.
+An input outside the limits may still produce a fitting response. Neither
+the probability of such inputs nor the four moments in Seal.adaptive_failure
+have numerical bounds here.
+
 ### Remaining generation obligations
 
-The starting data still includes the root tables, evaluation points,
-scales, earlier messages and work nonces. A full prover must
-derive these on the same path as the five fold replies. Repack.stages_bound
+The tensor generator consumes a reply sequence. A full prover must derive
+that sequence from the same oracle path as the root, setup, non-tensor
+rounds and work searches. Repack.stages_bound
 uses separate page inputs and points. Its witnesses alone do not imply
 Carry.Rounds. A causal choice for the terminal stage may still inspect
 replies that were unavailable at an earlier stage. A proof must account

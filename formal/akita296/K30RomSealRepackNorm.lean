@@ -150,6 +150,115 @@ theorem encode₆ (kept : Key20.Kept) (v : Fin level₆.shape.blocks → level�
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
   decide
 
+private theorem rotated {d : ℕ} [NeZero d] (v : Rq d) {k : ℕ} (hk : k < d) :
+    ∑ i ∈ Finset.range d, magnitude (coeff (AdjoinRoot.root (modulus d) ^ i * v) k)^2 =
+      normSq v := by
+  apply Finset.sum_bij (fun i _ => if k < i then d + k - i else k - i)
+  · simp only [Finset.mem_range]
+    intro i hi
+    split <;> omega
+  · simp only [Finset.mem_range]
+    intro i hi j hj eq
+    split_ifs at eq <;> omega
+  · simp only [Finset.mem_range]
+    intro j hj
+    by_cases h : k < j
+    · refine ⟨d+k-j,by omega,?_⟩
+      rw [ite_eq_left (by omega)]
+      omega
+    · refine ⟨k-j,by omega,?_⟩
+      rw [ite_eq_right (by omega)]
+      omega
+  · intro i hi
+    rw [coeff_root_pow_mul (Finset.mem_range.mp hi).le _ hk]
+    split <;> simp [magnitude_neg]
+
+theorem product {d : ℕ} [NeZero d] (c v : Rq d) {k : ℕ} (hk : k < d) :
+    magnitude (coeff (c * v) k)^2 ≤ normSq c * normSq v := by
+  refine (Nat.pow_le_pow_left (magnitude_coeff_mul_le c v k) 2).trans ?_
+  exact (Finset.sum_mul_sq_le_sq_mul_sq (Finset.range d)
+    (fun i => magnitude (coeff c i)) (fun i =>
+      magnitude (coeff (AdjoinRoot.root (modulus d) ^ i * v) k))).trans_eq
+        (congrArg (normSq c * ·) (rotated v hk))
+
+def column {S : Shape} (v : Fin S.blocks → S.Source)
+    (j : Fin S.blockLength × Fin S.sourceDigits) := ∑ i, normSq (v i j)
+
+theorem column_encode {S : Shape} (v : Fin S.blocks → S.Source)
+    (c : Fin S.blocks → Rq S.innerDegree) {b δ w : ℕ}
+    (weight : ∀ i, normSq (c i) = w) (two : 2 ≤ b)
+    (low : ∀ j, S.blocks * (w * column v j) < ((b / 2 - 1) * ∑ u ∈ Finset.range δ, b^u + 1)^2) :
+    Encodable b δ (traceResponse c v) := by
+  apply encodable_of_magnitude two
+  intro j k hk
+  apply Nat.le_of_lt_succ
+  apply (Nat.pow_lt_pow_iff_left (by decide : 2 ≠ 0)).mp
+  rw [traceResponse,Finset.sum_apply,coeff_sum]
+  refine lt_of_le_of_lt ((squares _).trans ?_) (low j)
+  rw [Fintype.card_fin,column,Finset.mul_sum (a := w)]
+  apply Nat.mul_le_mul_left
+  apply Finset.sum_le_sum
+  intro i _
+  rw [← weight i]
+  exact product (c i) (v i j) hk
+
+
+theorem byColumn₃ (kept : Key20.Kept) (v : Fin level₃.shape.blocks → level₃.shape.Source)
+    (slots : Fin level₃.shape.blocks → Replay.CodeSlot E) (low : ∀ j, column v j ≤ 396) :
+    Encodable level₃.fold.responseBase level₃.fold.responseDigits
+      (traceResponse (S := level₃.shape) (fun i => (Replay.CodeSlot.kept128 (slots i)).getD 0) v) := by
+  apply column_encode _ _ (w := 31) _ (by decide)
+  · intro j
+    refine lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (low j))) ?_
+    change _ < ((32 / 2 - 1) * ∑ u ∈ Finset.range 2, 32 ^ u + 1 : ℕ)^2
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    decide
+  · intro i
+    exact normSq_of_mem (Replay.kept128_mem
+      (Extract.decoded (Replay.kept128_isSome kept (slots i)))).1
+
+theorem byColumn₄ (kept : Key20.Kept) (v : Fin level₄.shape.blocks → level₄.shape.Source)
+    (slots : Fin level₄.shape.blocks → Replay.CodeSlot E) (low : ∀ j, column v j ≤ 239440) :
+    Encodable level₄.fold.responseBase level₄.fold.responseDigits
+      (traceResponse (S := level₄.shape) (fun i => (Replay.CodeSlot.kept64 (slots i)).getD 0) v) := by
+  apply column_encode _ _ (w := 75) _ (by decide)
+  · intro j
+    refine lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (low j))) ?_
+    change _ < ((32 / 2 - 1) * ∑ u ∈ Finset.range 3, 32 ^ u + 1 : ℕ)^2
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    decide
+  · intro i
+    exact normSq_of_mem (Replay.kept64_mem
+      (Extract.decoded (Replay.kept64_isSome kept (slots i)))).1
+
+theorem byColumn₅ (kept : Key20.Kept) (v : Fin level₅.shape.blocks → level₅.shape.Source)
+    (slots : Fin level₅.shape.blocks → Replay.CodeSlot E) (low : ∀ j, column v j ≤ 7741) :
+    Encodable level₅.fold.responseBase level₅.fold.responseDigits
+      (traceResponse (S := level₅.shape) (fun i => (Replay.CodeSlot.kept64 (slots i)).getD 0) v) := by
+  apply column_encode _ _ (w := 75) _ (by decide)
+  · intro j
+    refine lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (low j))) ?_
+    change _ < ((64 / 2 - 1) * ∑ u ∈ Finset.range 2, 64 ^ u + 1 : ℕ)^2
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    decide
+  · intro i
+    exact normSq_of_mem (Replay.kept64_mem
+      (Extract.decoded (Replay.kept64_isSome kept (slots i)))).1
+
+theorem byColumn₆ (kept : Key20.Kept) (v : Fin level₆.shape.blocks → level₆.shape.Source)
+    (slots : Fin level₆.shape.blocks → Replay.CodeSlot E) (low : ∀ j, column v j ≤ 7741) :
+    Encodable level₆.fold.responseBase level₆.fold.responseDigits
+      (traceResponse (S := level₆.shape) (fun i => (Replay.CodeSlot.kept64 (slots i)).getD 0) v) := by
+  apply column_encode _ _ (w := 75) _ (by decide)
+  · intro j
+    refine lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (low j))) ?_
+    change _ < ((64 / 2 - 1) * ∑ u ∈ Finset.range 2, 64 ^ u + 1 : ℕ)^2
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    decide
+  · intro i
+    exact normSq_of_mem (Replay.kept64_mem
+      (Extract.decoded (Replay.kept64_isSome kept (slots i)))).1
+
 end
 end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.vec_sum
@@ -167,3 +276,10 @@ end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.encode₄
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.encode₅
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.encode₆
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.product
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.column
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.column_encode
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.byColumn₃
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.byColumn₄
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.byColumn₅
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Norm.byColumn₆

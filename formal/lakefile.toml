@@ -1147,6 +1147,7 @@ roots = [
   "K30RomSealRepackNorm",
   "K30RomSealRepackPacket",
   "K30RomSealRepackRoot",
+  "K30RomSealRepackSearch",
   "K30RomSealRepackStages",
   "K30RomSealRepackTerminal",
   "K30RomSealReplay",

@@ -10,9 +10,9 @@ use crate::F;
 
 use super::expr::Row;
 use super::geometry::Geometry;
+use super::live::Cell;
 use super::records::PortAccess;
 use super::rows::View;
-use super::segment::Cell;
 
 /// An application of the memory phase. Lean proves the
 /// memory rows for any `PortApp`; an application's own rows need their own

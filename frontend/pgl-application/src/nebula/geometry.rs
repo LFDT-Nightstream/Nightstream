@@ -150,8 +150,4 @@ impl Geometry {
     pub(crate) fn scan_width(&self) -> usize {
         32 + self.w_ts
     }
-
-    pub(crate) fn seg_width(&self) -> usize {
-        (usize::BITS - self.s_max.leading_zeros()) as usize
-    }
 }

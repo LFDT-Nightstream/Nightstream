@@ -1,4 +1,4 @@
-//! Ported from SuperNeo-deprecated at commit `730c07e9`, `crates/nightstream/src/nebula/live.rs`
+//! Ported from SuperNeo-deprecated at commit `730c07e9`, `crates/nightstream/src/nebula/{live,segment}.rs`
 //! (Apache-2.0; see `NOTICE`).
 //! SPEC.md sections, Lean names and paths in this file are that repository's at that commit.
 
@@ -8,10 +8,10 @@ use crate::FieldOps;
 use crate::F;
 use crate::{ColumnRegistry, ColumnWidth};
 
-use super::app::Application;
+use super::app::{Application, Memory};
 use super::rows::{Sym, View};
 use super::words::Layout;
-use super::{Geometry, Program, R1csApplication, SegmentError};
+use super::{Geometry, Program, R1csApplication};
 use crate::application::{private_variables, Affine};
 
 /// Application rows and their positions in a Nebula invocation.
@@ -48,8 +48,8 @@ pub fn circuit<A: Application, Id: Clone + Eq>(
     }
     let rows = application_rows(geometry, app)?;
     let layout = Layout::new(geometry, app.width(), app.aux());
-    let variables = 4 + layout.count() + 4;
-    let range = |start, len| 4 + start..4 + start + len;
+    let variables = layout.count();
+    let range = |start, len| start..start + len;
     let app_in = range(layout.app_in(0), app.width());
     let app_out = range(layout.app_out(0), app.width());
     let app_aux = range(layout.aux(0), app.aux());
@@ -113,7 +113,7 @@ pub fn circuit<A: Application, Id: Clone + Eq>(
 }
 
 /// The rows of `app`, one rank-one row each, over the variables of one
-/// invocation: variable `4 + k` is witness word `k`.
+/// invocation: variable `k` is witness word `k`.
 pub(super) fn application_rows<A: Application>(geometry: &Geometry, app: &A) -> Result<Vec<[Affine; 3]>, crate::Error> {
     let layout = Layout::new(geometry, app.width(), app.aux());
     let wires = private_variables(layout.count());
@@ -134,109 +134,170 @@ pub fn program_images(program: &Program) -> (&[u32], &[u32]) {
     (&program.rom, &program.ram)
 }
 
-/// One invocation and its decoded memory records.
+/// Application witness indexed by `Circuit` and one decoded record per port.
+/// Each record holds pad, write, RAM, address, read value, written value,
+/// previous timestamp and the number of intervening accesses.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Step {
     pub values: Vec<F>,
     pub ops: Vec<[u64; 8]>,
-    pub initial: Vec<[u64; 2]>,
-    pub final_: Vec<[u64; 2]>,
-    pub state_in: [F; 4],
-    pub state_out: [F; 4],
-    pub carry_in: Vec<F>,
-    pub carry_out: Vec<F>,
 }
 
-/// The current run statement.
-pub struct Statement {
-    pub steps: u64,
-    pub segments: u64,
-    pub final_ts: u64,
-    pub final_root: [F; 4],
+#[derive(Debug, thiserror::Error)]
+pub enum RunError {
+    #[error("the run exceeds the geometry's step capacity")]
+    StepCount,
+    #[error("the application has no step: {0}")]
+    Application(Box<dyn std::error::Error + Send + Sync>),
+    #[error("an application step needs B_ops ports, `width` state words, and `aux` private words")]
+    Shape,
+    #[error("a port access is not valid or reads another value than its cell holds")]
+    Access,
+    #[error("a timestamp reaches 2^W_ts")]
+    Timestamp,
 }
 
-/// An incremental native memory run.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Cell {
+    pub value: u64,
+    pub stamp: u64,
+}
+
+/// SPEC.md section 7.2.
+pub(crate) fn initial_memory(rom: &[u32], ram: &[u32]) -> Vec<Cell> {
+    rom.iter()
+        .chain(ram)
+        .map(|word| Cell {
+            value: u64::from(*word),
+            stamp: 0,
+        })
+        .collect()
+}
+
+/// An incremental native run over one program's memory.
+#[derive(Clone, Debug)]
 pub struct Run<A: Application> {
-    inner: super::Run<A>,
+    app: A,
     geometry: Geometry,
     layout: Layout,
+    state: A::State,
+    memory: Vec<Cell>,
+    timestamp: u64,
+    remaining: usize,
 }
 
 impl<A: Application> Run<A> {
     /// Start a run from the program images and initial state.
     pub fn new(app: A, program: &Program, initial: A::State) -> Self {
-        let layout = Layout::new(&program.geometry, app.width(), app.aux());
+        let geometry = program.geometry;
         Self {
-            geometry: program.geometry,
-            layout,
-            inner: super::Run::new(app, program, initial),
+            layout: Layout::new(&geometry, app.width(), app.aux()),
+            geometry,
+            app,
+            state: initial,
+            memory: initial_memory(&program.rom, &program.ram),
+            timestamp: 0,
+            remaining: geometry.n * geometry.s_max,
         }
     }
 
-    /// The statement after the segments run so far.
-    pub fn statement(&self) -> Statement {
-        Statement {
-            steps: self.inner.steps,
-            segments: self.inner.carry.seg_idx,
-            final_ts: self.inner.carry.ts,
-            final_root: self.inner.carry.mem_root,
-        }
+    /// Application state after the last successful batch.
+    pub fn state(&self) -> &A::State {
+        &self.state
     }
 
-    /// Execute the next segment once and return its records.
-    pub fn segment(&mut self, inputs: &[A::Input]) -> Result<Vec<Step>, SegmentError> {
-        let mut state = self
-            .inner
-            .context
-            .state(&self.inner.state, &self.inner.carry);
-        let mut carry = self.inner.carry;
-        let invocations = self.inner.segment(inputs)?;
-        let g = &self.geometry;
-        let l = &self.layout;
-        Ok(invocations
-            .into_iter()
-            .map(|inv| {
-                let bits = |start: usize, len: usize| {
-                    (0..len).fold(0, |v, k| v | (inv.words[start + k].as_canonical_u64() << k))
+    /// Number of active memory accesses so far.
+    pub fn timestamp(&self) -> u64 {
+        self.timestamp
+    }
+
+    /// Execute consecutive inputs in order. On a capacity, application, shape
+    /// or memory error, leave the run at the start of this batch.
+    pub fn steps(&mut self, inputs: &[A::Input]) -> Result<Vec<Step>, RunError> {
+        if inputs.len() > self.remaining {
+            return Err(RunError::StepCount);
+        }
+        let mut memory = self.memory.clone();
+        let mut state = self.state.clone();
+        let mut timestamp = self.timestamp;
+        let mut steps = Vec::with_capacity(inputs.len());
+        for input in inputs {
+            let (step, next) = self.execute(&state, &mut memory, &mut timestamp, input)?;
+            steps.push(step);
+            state = next;
+        }
+        self.memory = memory;
+        self.state = state;
+        self.timestamp = timestamp;
+        self.remaining -= inputs.len();
+        Ok(steps)
+    }
+
+    /// Lean `access`.
+    fn execute(
+        &self,
+        state: &A::State,
+        memory: &mut [Cell],
+        ts: &mut u64,
+        input: &A::Input,
+    ) -> Result<(Step, A::State), RunError> {
+        let geometry = &self.geometry;
+        let transition = self
+            .app
+            .step(state, input, &Memory::new(geometry, memory))
+            .map_err(|error| RunError::Application(Box::new(error)))?;
+        let (words_in, words_out) = (self.app.words(state), self.app.words(&transition.next));
+        let width = self.layout.width();
+        if transition.ports.len() != geometry.b_ops
+            || words_in.len() != width
+            || words_out.len() != width
+            || transition.aux.len() != self.app.aux()
+        {
+            return Err(RunError::Shape);
+        }
+
+        let mut values = Vec::with_capacity(self.layout.count());
+        let mut ops = Vec::with_capacity(geometry.b_ops);
+        for port in transition.ports {
+            let record = if let Some(access) = port {
+                if !access.valid(geometry) {
+                    return Err(RunError::Access);
+                }
+                let cell = &mut memory[access.global_index(geometry)];
+                if cell.value != access.vr {
+                    return Err(RunError::Access);
+                }
+                let previous = cell.stamp;
+                let intervening = *ts - previous;
+                *ts += 1;
+                if *ts >= 1 << geometry.w_ts {
+                    return Err(RunError::Timestamp);
+                }
+                *cell = Cell {
+                    value: access.vw,
+                    stamp: *ts,
                 };
-                let ops = (0..g.b_ops)
-                    .map(|j| {
-                        let base = l.op(j, 0);
-                        [
-                            inv.words[base].as_canonical_u64(),
-                            inv.words[base + 1].as_canonical_u64(),
-                            inv.words[base + 2].as_canonical_u64(),
-                            bits(base + l.op_addr(0), g.addr_width()),
-                            bits(base + l.op_vr(0), 32),
-                            bits(base + l.op_vw(0), 32),
-                            bits(base + l.op_rt(0), g.w_ts),
-                            bits(base + l.op_diff(0), g.w_ts),
-                        ]
-                    })
-                    .collect();
-                let initial = (0..g.b_scan)
-                    .map(|j| [bits(l.initial(j, 0), 32), bits(l.initial(j, 32), g.w_ts)])
-                    .collect();
-                let final_ = (0..g.b_scan)
-                    .map(|j| [bits(l.final_(j, 0), 32), bits(l.final_(j, 32), g.w_ts)])
-                    .collect();
-                let mut values = Vec::with_capacity(8 + inv.words.len());
-                values.extend(state);
-                values.extend_from_slice(&inv.words);
-                values.extend(inv.output);
-                let step = Step {
-                    values,
-                    ops,
-                    initial,
-                    final_,
-                    state_in: state,
-                    state_out: inv.output,
-                    carry_in: carry.words().to_vec(),
-                    carry_out: inv.carry.words().to_vec(),
-                };
-                state = inv.output;
-                carry = inv.carry;
-                step
-            })
-            .collect())
+                [
+                    0,
+                    u64::from(access.is_write),
+                    u64::from(access.is_ram),
+                    access.addr,
+                    access.vr,
+                    access.vw,
+                    previous,
+                    intervening,
+                ]
+            } else {
+                [1, 0, 0, 0, 0, 0, 0, 0]
+            };
+            let widths = [1, 1, 1, geometry.addr_width(), 32, 32, geometry.w_ts, geometry.w_ts];
+            for (value, width) in record.into_iter().zip(widths) {
+                values.extend((0..width).map(|k| F::from_u64((value >> k) & 1)));
+            }
+            ops.push(record);
+        }
+        values.extend(words_in.into_iter().chain(words_out).map(F::from_u64));
+        values.extend(transition.aux);
+        Ok((Step { values, ops }, transition.next))
     }
 }

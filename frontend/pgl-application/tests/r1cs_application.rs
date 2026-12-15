@@ -8,7 +8,7 @@ use std::num::NonZeroUsize;
 
 use pgl_application::nebula::{
     batched_slots, live, pack_regions, CatalogBindingError, Geometry, R1csApplication, R1csApplicationError,
-    RowRelation, Run, SegmentError, Size,
+    RowRelation, Run, RunError, Size,
 };
 use pgl_application::{
     ColumnFamilySpec, ColumnRegistry, ColumnWidth, ConstraintTag, ContinuityCatalog, ContinuityGroup, ContinuityLink,
@@ -254,14 +254,14 @@ fn a_relation_of_the_builders_runs_through_nebula() {
         let app = application(rows);
         let program = app.program(&preload(TABLE)).unwrap();
         let mut run = Run::new(app.clone(), &program, vec![0]);
-        run.segment(&inputs(rows)).unwrap();
+        run.steps(&inputs(rows)).unwrap();
         assert_eq!(run.state(), &vec![4]);
         assert_eq!(run.timestamp(), 8, "four reads and four writes");
 
         let mut wrong = inputs(rows);
         wrong[1][VALUE] = F::from_u64(9);
         let mut run = Run::new(app, &program, vec![0]);
-        assert!(matches!(run.segment(&wrong), Err(SegmentError::Access)));
+        assert!(matches!(run.steps(&wrong), Err(RunError::Access)));
     }
 }
 

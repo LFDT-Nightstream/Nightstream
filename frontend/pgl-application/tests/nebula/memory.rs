@@ -1,30 +1,13 @@
-//! SPEC.md Algorithm 8 and section 9, for the native run. The old repository's
-//! terminal checks, memory circuit and proofs are not ported (see `nebula`).
-//!
 //! Ported from SuperNeo-deprecated at commit `730c07e9`, `crates/nightstream/tests/nebula/memory.rs`
 //! (Apache-2.0; see `NOTICE`).
 //! SPEC.md sections, Lean names and paths in this file are that repository's at that commit.
 
-use pgl_arith::E as K;
-
-use super::carry::{Carry, Products};
-use super::segment::state_digest;
-use super::transcript::state_words;
 use super::{
     check_port_count, Application, Machine, MachineError, MachineState, Memory, Package, Program, ProgramError, Row,
-    Run, SegmentError, Step, Transition, View,
+    Run, RunError, Step, Transition, View,
 };
 use crate::FieldOps;
 use crate::F;
-
-fn input_state(words: &[F]) -> [F; 4] {
-    let app_in = words.len() - 5;
-    state_words(&words[app_in..app_in + 2], &words[0..39])
-}
-
-fn initial_state<A: Application>(run: &Run<A>, initial: &A::State) -> super::Digest {
-    run.context.state(initial, &run.context.start_carry())
-}
 
 fn program_run() -> Run<Machine> {
     Run::new(Machine, &Package::V1.program(), MachineState::default())
@@ -34,33 +17,44 @@ fn other_program() -> Program {
     Program::new(Package::V1.geometry(), vec![31, 6, 5, 0], vec![0, 0, 0, 9]).unwrap()
 }
 
-const SEGMENTS: [[Step; 2]; 4] = [
-    [Step::Execute, Step::Execute],
-    [Step::Execute, Step::Execute],
-    [Step::Idle, Step::Idle],
-    [Step::Idle, Step::Idle],
+const INPUTS: [Step; 8] = [
+    Step::Execute,
+    Step::Execute,
+    Step::Execute,
+    Step::Execute,
+    Step::Idle,
+    Step::Idle,
+    Step::Idle,
+    Step::Idle,
 ];
 
 #[test]
-fn native_run_closes_every_segment() {
+fn capture_is_independent_of_batch_boundaries() {
     let mut run = program_run();
-    assert_eq!(run.context.witness_word_count(), 664);
-    let mut previous = initial_state(&run, &MachineState::default());
-    for steps in SEGMENTS {
-        let invocations = run.segment(&steps).expect("segment runs");
-        assert_eq!(invocations.len(), 2);
-        for invocation in invocations {
-            assert_eq!(invocation.words.len(), 664);
-            assert_eq!(input_state(&invocation.words), previous, "state link");
-            previous = invocation.output;
-        }
-        assert_eq!(run.carry.idx, 2, "every segment closes");
-    }
-    assert_eq!(run.steps, 8);
-    assert_eq!(run.carry.seg_idx, 4);
+    let steps = run.steps(&INPUTS).unwrap();
+    assert_eq!(steps[0].ops[1], [1, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(steps[1].ops[1], [0, 1, 1, 0, 0, 5, 0, 2]);
+    assert_eq!(steps[2].ops[1], [0, 0, 1, 0, 5, 5, 3, 1]);
     assert_eq!(run.state(), &MachineState { pc: 3, acc: 5 });
-    assert_eq!(run.timestamp(), 6, "loadi 1, store 2, load 2, halt 1 accesses");
-    assert_eq!(run.context.state(run.state(), &run.carry), previous);
+    assert_eq!(run.timestamp(), 6);
+    for split in 0..=INPUTS.len() {
+        let mut batched = program_run();
+        assert_eq!(batched.steps(&INPUTS[..split]).unwrap(), steps[..split]);
+        assert_eq!(batched.steps(&INPUTS[split..]).unwrap(), steps[split..]);
+        assert_eq!(batched.state(), run.state());
+        assert_eq!(batched.timestamp(), run.timestamp());
+        assert!(matches!(batched.steps(&[Step::Idle]), Err(RunError::StepCount)));
+    }
+}
+
+#[test]
+fn failed_batch_rolls_back_state_memory_and_timestamps() {
+    let program = Program::new(Package::V1.geometry(), vec![23, 2, 1, 3], vec![0; 4]).unwrap();
+    let mut run = Run::new(Machine, &program, MachineState::default());
+    assert!(matches!(run.steps(&[Step::Execute; 5]), Err(RunError::Application(_))));
+    assert_eq!(run.timestamp(), 0);
+    assert_eq!(run.state(), &MachineState::default());
+    assert_eq!(run.steps(&INPUTS).unwrap()[1].ops[1], [0, 1, 1, 0, 0, 5, 0, 2]);
 }
 
 #[test]
@@ -81,149 +75,11 @@ fn programs_of_one_package_have_their_own_initial_state() {
     let programs = [Package::V1.program(), other_program()];
     let runs = programs.each_ref().map(|program| {
         let mut run = Run::new(Machine, program, MachineState::default());
-        for steps in SEGMENTS {
-            run.segment(&steps).expect("segment runs");
-        }
+        run.steps(&INPUTS).unwrap();
         run
     });
     assert_eq!(runs[0].state().acc, 5);
     assert_eq!(runs[1].state().acc, 7, "the second program loads 7");
-    assert_ne!(programs[0].d_init(), programs[1].d_init());
-    assert_ne!(
-        initial_state(&runs[0], &MachineState::default()),
-        initial_state(&runs[1], &MachineState::default())
-    );
-}
-
-/// SPEC.md section 7.4; Lean `FirstPlan.otherPlan`.
-#[test]
-fn d_init_matches_lean() {
-    let other = Program::new(
-        Package::V1.geometry(),
-        vec![4294967295, 2147483649, 305419896, 1],
-        vec![2, 3735928559, 2147483647, 3405691582],
-    )
-    .unwrap();
-    for (program, fixture) in [
-        (
-            Package::V1.program(),
-            include_str!("../fixtures/nebula-memory-v1-start.json"),
-        ),
-        (
-            Package::N1.program(),
-            include_str!("../fixtures/nebula-memory-n1-start.json"),
-        ),
-        (other, include_str!("../fixtures/nebula-memory-v1-other-start.json")),
-    ] {
-        let lean: serde_json::Value = serde_json::from_str(fixture).unwrap();
-        let lean: Vec<u64> = serde_json::from_value(lean["d_init"].clone()).unwrap();
-        assert_eq!(
-            program
-                .d_init()
-                .map(|word| word.as_canonical_u64())
-                .to_vec(),
-            lean
-        );
-    }
-}
-
-#[derive(serde::Deserialize)]
-struct TerminalFixture {
-    cases: Vec<TerminalCase>,
-}
-
-#[derive(serde::Deserialize)]
-struct TerminalCase {
-    name: String,
-    statement: FixtureStatement,
-    carry: Vec<u64>,
-    canonical: bool,
-    checks: TerminalChecks,
-    final_state: Vec<u64>,
-}
-
-#[derive(serde::Deserialize)]
-struct FixtureStatement {
-    #[serde(rename = "final")]
-    final_: [u64; 2],
-}
-
-/// Lean `TerminalChecks`.
-#[derive(serde::Deserialize)]
-struct TerminalChecks {
-    closed: bool,
-    segments_range: bool,
-    step_count: bool,
-    seg_idx: bool,
-    ts: bool,
-    root: bool,
-}
-
-/// SPEC.md section 7.5; Lean `decodeCarry`.
-fn decode_carry(words: &[u64]) -> Carry {
-    let f = |i: usize| F::from_u64(words[i]);
-    let k = |i: usize| K { re: f(i), im: f(i + 1) };
-    let digest = |i: usize| [f(i), f(i + 1), f(i + 2), f(i + 3)];
-    Carry {
-        seg_idx: words[0],
-        idx: words[1],
-        ts: words[2],
-        eta: (k(3), k(5)),
-        products: Products {
-            read: k(7),
-            write: k(9),
-            initial: k(11),
-            final_: k(13),
-        },
-        proposed: (digest(15), digest(19)),
-        seen: [digest(23), digest(27), digest(31)],
-        mem_root: digest(35),
-    }
-}
-
-fn canonical_words(words: &[F]) -> Vec<u64> {
-    words.iter().map(|word| word.as_canonical_u64()).collect()
-}
-
-/// SPEC.md section 7.5 and Algorithm 8: the carry words and the final state
-/// digest of each accepted Lean terminal case.
-#[test]
-fn carry_words_and_state_digests_match_lean() {
-    for (package, fixture) in [
-        (Package::V1, include_str!("../fixtures/nebula-memory-v1-terminal.json")),
-        (Package::N1, include_str!("../fixtures/nebula-memory-n1-terminal.json")),
-    ] {
-        let fixture: TerminalFixture = serde_json::from_str(fixture).unwrap();
-        let mut accepted = 0;
-        for case in fixture.cases {
-            let carry = decode_carry(&case.carry);
-            assert_eq!(
-                canonical_words(&carry.words()),
-                case.carry,
-                "{package:?} {}: carry words",
-                case.name
-            );
-            let checks = &case.checks;
-            if case.canonical
-                && checks.closed
-                && checks.segments_range
-                && checks.step_count
-                && checks.seg_idx
-                && checks.ts
-                && checks.root
-            {
-                let state = &case.statement.final_;
-                assert_eq!(
-                    canonical_words(&state_digest(state, &carry)),
-                    case.final_state,
-                    "{package:?} {}",
-                    case.name
-                );
-                accepted += 1;
-            }
-        }
-        assert_eq!(accepted, 2, "{package:?}");
-    }
 }
 
 /// SPEC.md section 7.1.
@@ -267,12 +123,10 @@ fn n1_run() -> Run<Machine> {
 #[test]
 fn n1_native_run_reaches_every_counter_maximum() {
     let mut run = n1_run();
-    let geometry = run.context.geometry();
+    let geometry = Package::N1.geometry();
     for _ in 0..geometry.s_max {
-        assert_eq!(run.segment(&[Step::Execute]).unwrap().len(), 1);
-        assert_eq!(run.carry.idx, 1, "every invocation closes its segment");
+        assert_eq!(run.steps(&[Step::Execute]).unwrap().len(), 1);
     }
-    assert_eq!(run.carry.seg_idx, geometry.s_max as u64);
     assert_eq!(run.timestamp(), (geometry.s_max * geometry.n * geometry.b_ops) as u64);
     assert_eq!(run.state(), &MachineState { pc: 4, acc: 7 });
 }
@@ -334,10 +188,10 @@ impl Application for Changed {
 fn runner_rejects_a_misread_port_and_a_short_port_list() {
     for (app, expected) in [(Changed::Read, "Access"), (Changed::Ports, "Shape")] {
         let mut run = Run::new(app, &Package::V1.program(), MachineState::default());
-        let error = run.segment(&[Step::Execute, Step::Execute]).unwrap_err();
+        let error = run.steps(&[Step::Execute, Step::Execute]).unwrap_err();
         let name = match error {
-            SegmentError::Access => "Access",
-            SegmentError::Shape => "Shape",
+            RunError::Access => "Access",
+            RunError::Shape => "Shape",
             _ => "other",
         };
         assert_eq!(name, expected, "{app:?}: {error}");

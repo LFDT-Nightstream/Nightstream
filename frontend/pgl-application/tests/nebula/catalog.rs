@@ -7,10 +7,10 @@ use crate::F;
 
 use crate::application::Affine;
 use crate::nebula::live::application_rows;
-use crate::nebula::segment::initial_memory;
+use crate::nebula::live::{initial_memory, Cell, Step};
 use crate::nebula::{
-    Application, CatalogBinding, CatalogBindingError, CatalogRowError, Expr, Geometry, Invocation, Memory, PortAccess,
-    Program, Region, Row, Run, Transition, View,
+    Application, CatalogBinding, CatalogBindingError, CatalogRowError, Expr, Geometry, Memory, PortAccess, Program,
+    Region, Row, Run, Transition, View,
 };
 use crate::{
     ColumnFamilySpec, ColumnRegistry, ColumnWidth, MemoryCatalog, MemoryKind, MemoryPortActivation, MemoryPortKind,
@@ -240,17 +240,17 @@ impl Setup {
         application_rows(&self.geometry, &self.app(true, None)).unwrap()
     }
 
-    fn run(&self, forge: Option<Forge>, rows: &[Vec<F>]) -> Vec<Invocation> {
+    fn run(&self, forge: Option<Forge>, rows: &[Vec<F>]) -> Vec<Step> {
         let mut run = Run::new(self.app(true, forge), &self.program, ());
-        run.segment(rows).unwrap()
+        run.steps(rows).unwrap()
     }
 
-    fn memory(&self) -> Vec<crate::nebula::Cell> {
+    fn memory(&self) -> Vec<Cell> {
         initial_memory(&self.program.rom, &self.program.ram)
     }
 
     fn reject(&self, name: &str, forge: Option<Forge>, rows: &[Vec<F>], step: usize, change: &[(usize, u64)]) {
-        let mut words = self.run(forge, rows)[step].words.clone();
+        let mut words = self.run(forge, rows)[step].values.clone();
         for (column, value) in change {
             *aux_word(&mut words, self.columns, *column) = F::from_u64(*value);
         }
@@ -264,7 +264,7 @@ fn first_failing_row(rows: &[[Affine; 3]], words: &[F]) -> Option<usize> {
         form.terms()
             .iter()
             .fold(form.constant_term(), |sum, (variable, coefficient)| {
-                sum + *coefficient * words[variable.index() - 4]
+                sum + *coefficient * words[variable.index()]
             })
     };
     rows.iter()
@@ -530,7 +530,7 @@ fn honest_rows_bind_the_lean_events_in_order_and_hold() {
     let rows = setup.rows();
     assert!(!rows.is_empty());
     for invocation in &invocations {
-        assert_eq!(first_failing_row(&rows, &invocation.words), None);
+        assert_eq!(first_failing_row(&rows, &invocation.values), None);
     }
 }
 
@@ -630,7 +630,7 @@ fn independent_ports_may_leave_catalog_order() {
 
     let rows = setup.rows();
     for invocation in &invocations {
-        assert_eq!(first_failing_row(&rows, &invocation.words), None);
+        assert_eq!(first_failing_row(&rows, &invocation.values), None);
     }
 }
 

@@ -104,6 +104,19 @@ fn each_size_is_a_secure_geometry_whose_regions_fit_its_spaces() {
 }
 
 #[test]
+fn medium_and_large_fit_the_joint_step_schedule() {
+    for (size, bits) in [(WasmSize::Medium, (13, 11)), (WasmSize::Large, (14, 12))] {
+        let geometry = size.geometry();
+        assert_eq!((geometry.r, geometry.mu), bits);
+        assert_eq!((geometry.b_ops, geometry.n, geometry.s_max), (3984, 1, 32));
+        assert_eq!(size.rows().get(), 498);
+        assert_eq!(size.max_rows(), 15_936);
+        assert_eq!(WasmSize::smallest(&size.limits(), 15_936), Some(size));
+        assert_eq!(WasmSize::smallest(&size.limits(), 15_937), None);
+    }
+}
+
+#[test]
 fn small_holds_128_blocks_of_distinct_u32_literals() {
     use pgl_wasm::host_event_bindings::{EventBlock, ExportTemplate, SlotBinding};
     let checked = common::checked_main(FIB);
@@ -186,7 +199,8 @@ fn a_run_steps_natively_through_the_segments_of_its_size() {
     for (wat, size, segments) in [
         (FIB.to_string(), WasmSize::Micro, 1),
         (fib(80), WasmSize::Micro, 2),
-        (nops(600), WasmSize::Large, 1),
+        (nops(300), WasmSize::Medium, 1),
+        (nops(600), WasmSize::Large, 2),
     ] {
         let (preload, initial, trace) = run_of(&wat);
         assert_eq!(WasmSize::for_run(&preload, &trace).unwrap(), size);
@@ -206,7 +220,7 @@ fn a_run_steps_natively_through_the_segments_of_its_size() {
             "{size:?}"
         );
         for segment in &inputs {
-            run.segment(segment).unwrap();
+            run.steps(segment).unwrap();
         }
         assert_eq!(*run.state(), trace.last().unwrap().state_after);
     }

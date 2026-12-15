@@ -12,10 +12,10 @@ use std::num::NonZeroUsize;
 use std::rc::Rc;
 
 use pgl_application::nebula::{
-    Application, CatalogRowError, Expr, Geometry, Memory, Program, R1csStepError, Region, Row, Run, SegmentError,
+    Application, CatalogRowError, Expr, Geometry, Memory, Program, R1csStepError, Region, Row, Run, RunError,
     Transition, View,
 };
-use pgl_application::F;
+use pgl_application::{FieldOps, F};
 use pgl_application::{MemoryPortActivation, MemoryPortKind};
 use pgl_wasm::host_event_bindings::HostEventBindings;
 use pgl_wasm::memory_semantics::preload_host_event_tables;
@@ -251,7 +251,7 @@ fn application_rows(app: &WasmApplication, geometry: &Geometry) -> Vec<Row> {
 /// Lean `Circuit.Expr.eval`.
 fn eval(expr: &Expr, words: &[F]) -> F {
     match expr {
-        Expr::Var(variable) => words[variable.index() - 4],
+        Expr::Var(variable) => words[variable.index()],
         Expr::Const(value) => *value,
         Expr::Add(left, right) => eval(left, words) + eval(right, words),
         Expr::Mul(left, right) => eval(left, words) * eval(right, words),
@@ -275,10 +275,10 @@ fn honest_padded_traces_run_through_nebula() {
         eprintln!("{rows} rows per step: geometry {geometry:?}");
         for traced in &setup.programs {
             let (_, mut run) = setup.run(&app, traced);
-            let invocations = run.segment(&traced.inputs).expect("the honest trace runs");
+            let invocations = run.steps(&traced.inputs).expect("the honest trace runs");
             for (step, invocation) in invocations.iter().enumerate() {
                 assert_eq!(
-                    failing(&relation, &invocation.words),
+                    failing(&relation, &invocation.values),
                     Vec::<usize>::new(),
                     "step {step} holds"
                 );
@@ -312,7 +312,7 @@ fn honest_padded_traces_run_through_nebula() {
             eprintln!(
                 "rows={} events={events} witness words per step={}",
                 traced.real,
-                invocations[0].words.len()
+                invocations[0].values.len()
             );
         }
         if rows == 4 {
@@ -343,12 +343,12 @@ fn a_load_reads_a_store_of_an_earlier_row_of_its_step() {
         );
 
         let (_, mut run) = setup.run(&app, traced);
-        let invocations = run.segment(&traced.inputs).expect("the honest trace runs");
+        let invocations = run.steps(&traced.inputs).expect("the honest trace runs");
         for invocation in &invocations {
-            assert_eq!(failing(&relation, &invocation.words), Vec::<usize>::new());
+            assert_eq!(failing(&relation, &invocation.values), Vec::<usize>::new());
         }
 
-        let mut words = invocations[step].words.clone();
+        let mut words = invocations[step].values.clone();
         let start = words.len() - app.aux();
         words[start + position] += F::ONE;
         assert!(!failing(&relation, &words).is_empty(), "a row fails");
@@ -356,7 +356,7 @@ fn a_load_reads_a_store_of_an_earlier_row_of_its_step() {
         let mut inputs = traced.inputs.clone();
         inputs[step].z[position] += F::ONE;
         let (_, mut run) = setup.run(&app, traced);
-        assert!(matches!(run.segment(&inputs), Err(SegmentError::Access)));
+        assert!(matches!(run.steps(&inputs), Err(RunError::Access)));
     }
 }
 
@@ -373,21 +373,21 @@ fn a_step_of_rows_that_are_not_neighbors_fails_only_its_link_rows() {
     assert_eq!(inputs[0].next, traced.states[2]);
 
     let (_, mut run) = setup.run(&app, traced);
-    let invocations = run.segment(&inputs).expect("the runner accepts the steps");
+    let invocations = run.steps(&inputs).expect("the runner accepts the steps");
     let link_count = build_wasm_relation_layout()
         .auxiliary
         .continuity
         .links()
         .count();
     let links = app.relation_rows() - link_count..app.relation_rows();
-    let failed = failing(&relation, &invocations[0].words);
+    let failed = failing(&relation, &invocations[0].values);
     assert!(!failed.is_empty(), "the skipped row breaks a link");
     assert!(
         failed.iter().all(|row| links.contains(row)),
         "only link rows fail: {failed:?}"
     );
     for invocation in &invocations[1..] {
-        assert_eq!(failing(&relation, &invocation.words), Vec::<usize>::new());
+        assert_eq!(failing(&relation, &invocation.values), Vec::<usize>::new());
     }
 }
 
@@ -399,7 +399,7 @@ fn reversed_slot_plan_rejects_a_dependent_pair_on_an_honest_row() {
     let (app, _) = setup.app(&slots);
     let call = &setup.programs[1];
     let (_, mut run) = setup.run(&app, call);
-    let Err(SegmentError::Application(error)) = run.segment(&call.inputs) else {
+    let Err(RunError::Application(error)) = run.steps(&call.inputs) else {
         panic!("the honest call trace fails");
     };
     assert!(matches!(
@@ -418,7 +418,7 @@ fn a_step_input_of_another_row_count_is_rejected() {
         let mut inputs = step_inputs(&checked.trace, N, per_step(input_rows)).unwrap();
         inputs.truncate(setup.n);
         let (_, mut run) = setup.run(&app, linear);
-        let Err(SegmentError::Application(error)) = run.segment(&inputs) else {
+        let Err(RunError::Application(error)) = run.steps(&inputs) else {
             panic!("a step input of {input_rows} rows fails an application of {app_rows} rows");
         };
         assert!(matches!(
@@ -437,7 +437,7 @@ fn runner_rejects_a_load_of_another_value() {
     let mut inputs = traced.inputs.clone();
     inputs[row].z[column] += F::ONE;
     let (_, mut run) = setup.run(&app, traced);
-    assert!(matches!(run.segment(&inputs), Err(SegmentError::Access)));
+    assert!(matches!(run.steps(&inputs), Err(RunError::Access)));
 }
 
 #[test]
@@ -638,7 +638,6 @@ fn absent_memory_and_zero_page_memory_have_different_state_words() {
 /// `SPEC.md` Algorithm 8.
 #[test]
 fn a_state_field_of_q_or_more_has_no_canonical_word() {
-    use pgl_application::FieldOps;
     let q = F::ORDER_U64;
     let setup = setup(NonZeroUsize::MIN);
     let traced = &setup.programs[0];
@@ -665,7 +664,7 @@ fn a_state_field_of_q_or_more_has_no_canonical_word() {
     let (_, mut run) = setup.run(&app, traced);
     let mut inputs = traced.inputs.clone();
     inputs.last_mut().unwrap().next.pc += q;
-    let Err(SegmentError::Application(error)) = run.segment(&inputs) else {
+    let Err(RunError::Application(error)) = run.steps(&inputs) else {
         panic!("a next state raised by q has a step");
     };
     assert!(matches!(
@@ -690,10 +689,10 @@ fn a_trace_runs_in_two_segments() {
         let program = app.program(&traced.preload).unwrap();
         let mut run = Run::new(app.clone(), &program, traced.initial);
         let (first, second) = traced.inputs.split_at(geometry.n);
-        run.segment(first).expect("the first segment runs");
-        run.segment(second).expect("the second segment runs");
+        run.steps(first).expect("the first segment runs");
+        run.steps(second).expect("the second segment runs");
         assert_eq!(*run.state(), traced.last);
-        assert!(matches!(run.segment(second), Err(SegmentError::Carry)));
+        assert!(matches!(run.steps(second), Err(RunError::StepCount)));
     }
 }
 
@@ -741,8 +740,8 @@ fn stack_replacements_bind_prior_values_in_nebula() {
         let relation = application_rows(&app, &geometry);
         let traced = &setup.programs[0];
         let (_, mut run) = setup.run(&app, traced);
-        for invocation in run.segment(&traced.inputs).unwrap() {
-            assert!(failing(&relation, &invocation.words).is_empty());
+        for invocation in run.steps(&traced.inputs).unwrap() {
+            assert!(failing(&relation, &invocation.values).is_empty());
         }
         let replacements: Vec<_> = traced
             .rows
@@ -762,38 +761,52 @@ fn stack_replacements_bind_prior_values_in_nebula() {
                 assert_eq!(inputs[step].z[column], traced.rows[index][prior]);
                 inputs[step].z[column] += F::ONE;
                 let (_, mut run) = setup.run(&app, traced);
-                assert!(run.segment(&inputs).is_err(), "RMW must check both prior limbs");
+                assert!(run.steps(&inputs).is_err(), "RMW must check both prior limbs");
             }
         }
     }
 }
 
 #[test]
-fn live_application_rows_hold_on_honest_wasm_segment() {
+fn live_application_rows_and_port_bits_match_wasm_capture() {
     let setup = setup(per_step(1));
     let (app, geometry) = setup.complete();
     let traced = &setup.programs[0];
-    let (program, mut native) = setup.run(&app, traced);
+    let (program, _) = setup.run(&app, traced);
     let columns = WasmApplication::columns();
     let wrong_ports = Geometry::new(2, 2, 2, 2, 1).unwrap();
     assert_ne!(geometry.b_ops, wrong_ports.b_ops);
     assert!(pgl_application::nebula::live::circuit(&wrong_ports, &app, app.r1cs(), &columns).is_err());
     let shape = pgl_application::nebula::live::circuit(&geometry, &app, app.r1cs(), &columns).unwrap();
     let mut run = pgl_application::nebula::live::Run::new(app, &program, traced.initial);
-    assert!(matches!(run.segment(&[]), Err(SegmentError::StepCount)));
-    let steps = run.segment(&traced.inputs).unwrap();
-    let invocations = native.segment(&traced.inputs).unwrap();
-    assert_eq!(steps.len(), invocations.len());
+    let steps = run.steps(&traced.inputs).unwrap();
+    assert_eq!(steps.len(), traced.inputs.len());
     for pair in steps.windows(2) {
-        assert_eq!(pair[0].state_out, pair[1].state_in);
-        assert_eq!(pair[0].carry_out, pair[1].carry_in);
+        assert_eq!(
+            pair[0].values[shape.app_out.clone()],
+            pair[1].values[shape.app_in.clone()]
+        );
     }
-    for (step, invocation) in steps.iter().zip(invocations) {
+    for step in &steps {
         assert_eq!(step.values.len(), shape.variables);
-        assert_eq!(&step.values[4..shape.variables - 4], &invocation.words);
         assert_eq!(step.ops.len(), geometry.b_ops);
-        assert_eq!(step.initial.len(), geometry.b_scan);
-        assert_eq!(step.final_.len(), geometry.b_scan);
+        for (slot, record) in step.values[shape.op_slots.clone()]
+            .chunks_exact(shape.op_words)
+            .zip(&step.ops)
+        {
+            for (field, &start) in shape.op_fields.iter().enumerate() {
+                let end = shape
+                    .op_fields
+                    .get(field + 1)
+                    .copied()
+                    .unwrap_or(shape.op_words);
+                let value = slot[start..end]
+                    .iter()
+                    .rev()
+                    .fold(0, |acc, bit| (acc << 1) | bit.as_canonical_u64());
+                assert_eq!(value, record[field]);
+            }
+        }
         let eval = |side: &pgl_application::application::Affine| {
             side.terms()
                 .iter()
@@ -803,8 +816,4 @@ fn live_application_rows_hold_on_honest_wasm_segment() {
             assert_eq!(eval(&row[0]) * eval(&row[1]), eval(&row[2]), "application row {i}");
         }
     }
-    let statement = run.statement();
-    assert_eq!(statement.steps, traced.inputs.len() as u64);
-    assert_eq!(statement.segments, 1);
-    assert_eq!(statement.final_ts, native.timestamp());
 }

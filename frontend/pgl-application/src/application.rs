@@ -14,7 +14,7 @@ use crate::Fq;
 pub struct Variable(pub(super) usize);
 
 pub(crate) fn private_variables(count: usize) -> Vec<Variable> {
-    (4..4 + count).map(Variable).collect()
+    (0..count).map(Variable).collect()
 }
 
 impl Variable {

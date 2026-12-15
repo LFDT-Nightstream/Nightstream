@@ -2471,6 +2471,12 @@ gives the same bound for a single adaptively submitted fold under an aggregate
 5/2²³ report cap. The event requires successful verification and
 a valid folded witness. No terminal history is needed.
 
+For a [shared run across four lanes](paper/decisions/DR-045-fresh-opening.md#choosing-a-position-after-the-run),
+`fresh_batch` bounds a miss anywhere by 2⁻²³ plus the probability of
+any report. The per-position caps yield 41/2²³ for the eight positions
+together. A single 5/2²³ cap on all reports together would give
+6/2²³ < 2⁻²⁰. The individual caps alone do not imply the single cap.
+
 The same reader also has [an honest recovery guarantee](formal/akita296/K30FreshRoundTrip.lean).
 For a fixed short input and at most 196,608 address bits,
 `fresh_honest` bounds failure of the local update or exact recovery

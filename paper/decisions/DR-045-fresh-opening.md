@@ -17,7 +17,7 @@ It gets the seed, the ordered query addresses and the claim. It needs
 no second execution. The proof places no restriction that V be zero
 or that the running commitment be zero.
 
-The [public recovery theorems](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
+The [per-position recovery theorems](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
 bound **joint** failure by **41/2²⁶ < 2⁻²⁰** under the query limit
 and report bounds below. Rejections and unreached positions contribute
 zero. Conditioning on acceptance can increase the risk.
@@ -262,6 +262,40 @@ assumes the aggregate cap for that experiment.
 probabilities directly. These are two experiments with the same
 producer. The extra lookups serve different checks.
 
+## Choosing a position after the run
+
+A [single producer](../../formal/akita296/K30FreshBatch.lean) now
+returns four optional terminal results on one tape. They share the seed,
+ticket table, polynomial oracle and query budget. Each result includes
+a continuation. `Batch.lane_run` proves that each projection has the
+original ordered log. A miss counts if **any** of the two positions in
+any of the four lanes is reached and the same reader fails. An observer
+may choose which miss to exhibit after the run.
+
+The [shared monitor](../../formal/akita296/K30FreshBatchMonitor.lean)
+records the original log before making eight batches of 32m + 1
+reference queries. It pads absent packets with queries at zero and
+discards those replies. `Batch.record_at` proves equality with every
+individual monitor's record, including its original log. As in the
+individual tests, a predicted packet can trigger a report even when
+extraction never reaches it. `Batch.draw_bound` allows Q + 8(32m + 1)
+field elements and at most that many ticket lookups for the whole run.
+
+Let R be the probability of at least one report in those records.
+[`fresh_batch`](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
+gives **Pr[any miss] ≤ R + 2⁻²³**. The ticket term is eight times
+2⁻²⁶. No independence or numerical report cap enters this reduction.
+
+| Assumption on the same execution | Lean bound on a miss anywhere |
+| --- | --- |
+| At each position, the union of its five reports has probability at most 5/2²³. | `Batch.per_position` gives 41/2²³ < 2⁻¹⁷. |
+| The union of reports across **all eight** positions has probability at most 5/2²³. | `Batch.bound` gives 6/2²³ < 2⁻²⁰. |
+
+The second assumption is stronger. The first allows the reports for
+different positions to occur on disjoint runs. The theorem concerns
+the typed opening experiment. It supplies no registration or reduction
+for the current compressed byte verifier.
+
 ## Size, completeness and registration
 
 The [quadratic-field profile](../../formal/akita296/K30FreshProfile.lean)
@@ -347,7 +381,9 @@ pin the opening equation, report tests, query bounds and honest costs.
 They also check equality with the input vector using the actual honest
 query sequence, uniformly over the prior state and mask.
 They pin the distribution for every fixed ticket table and the single
-monitor's five tests, input tape and query limit.
+monitor's five tests, input tape and query limit. `SharedPositions`
+also checks that the eight records agree with their per-position
+counterparts and tests both aggregate bounds.
 The [generated audit](../../formal/STATUS.md) records their dependencies.
 
 - The single-fold audit expands the verifier equation, folded witness

@@ -1,3 +1,4 @@
+import K30RomSealRepackPacket
 import K30RomSealSecurity
 import K30RomSealComplete
 
@@ -20,6 +21,7 @@ noncomputable section
 inductive Profile
   | kind15
   | maskedChangeV1
+  | maskedChangeV2
   deriving DecidableEq
 
 variable (b : Setup) (i : Seed)
@@ -29,10 +31,21 @@ abbrev Envelope := Serialized.Submission ⊕ Submission b i
 variable (s : Supply) (h : Oracle) (test : Serialized.Test) (fs : Serialized.Oracle b i)
   (hash : Compact.Hash)
 
+def revisedCheck (x : Submission b i) :=
+  Ajtai.Repack.Packet.checked s (Origin.key (matrix b i)) h (get b i x)
+
+def revisedFields (x : Submission b i) (v : Serialized.Parsed) : Prop :=
+  ∀ c, let u := x.2.1 c
+       let U := ((Filter.state b i v).names c).running
+       Math.negaInfNorm u.edge ≤ 1 ∧ U.r 0 = value (b.programs.app c) (List.ofFn i) u
+
 def registered : Profile → Envelope b i → Prop
   | .kind15, .inl raw => Serialized.observed b test i s
       ((Compact.verify (Serialized.config b i s) raw).eval fs hash)
   | .maskedChangeV1, .inr sealedPacket => verifier b i false s h sealedPacket test fs hash
+  | .maskedChangeV2, .inr x =>
+    Serialized.observed b (fun a u v => test a u v ∧ revisedFields b i x v.packet) i s
+      ((Compact.verify (Serialized.config b i s) x.1).eval fs hash) ∧ revisedCheck b i s h x
   | _, _ => False
 
 theorem legacy (raw : Serialized.Submission) :
@@ -74,6 +87,36 @@ theorem registered_honest (w : Inputs b i) (raw : Serialized.Submission)
   rw [legacy, registered, read]
   exact honest_verifier_iff b i w s h raw cert test fs hash v read run
 
+theorem revised_required (x : Submission b i)
+    (ok : registered b i s h test fs hash .maskedChangeV2 (.inr x)) :
+    registered b i s h test fs hash .kind15 (.inl x.1) ∧ revisedCheck b i s h x := by
+  rw [registered] at ok
+  refine ⟨?_,ok.2⟩
+  rw [legacy]
+  obtain ⟨observed,_⟩ := ok
+  cases e : (Compact.verify (Serialized.config b i s) x.1).eval fs hash with
+  | none => rw [e] at observed; exact False.elim observed
+  | some v =>
+    rw [e] at observed
+    exact ⟨observed.1,observed.2.1⟩
+
+theorem revised_honest (w : Inputs b i) (raw : Serialized.Submission)
+    (cert : Ajtai.Certificate) (v : Compact.Reading Serialized.Parsed)
+    (read : (Compact.verify (Serialized.config b i s) raw).eval fs hash = some v)
+    (run : matchesRun b i w v.packet) :
+    let x := (raw, headers b i w, cert)
+    registered b i s h test fs hash .maskedChangeV2 (.inr x) ↔
+      registered b i s h test fs hash .kind15 (.inl raw) ∧ revisedCheck b i s h x := by
+  dsimp only
+  refine ⟨revised_required b i s h test fs hash _,?_⟩
+  rintro ⟨base,checked⟩
+  rw [legacy, read] at base
+  rw [registered]
+  refine ⟨?_,checked⟩
+  dsimp only
+  rw [read]
+  exact ⟨base.1,base.2,fields b i w v.packet run⟩
+
 variable {Tape : Type} [Fintype Tape] [Nonempty Tape] (p : Source b Tape)
 
 def registeredMass : ℝ :=
@@ -113,3 +156,7 @@ end ProtogaLattice.Akita.K30.Change.Rom.Seal
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.registeredMass
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.registered_eq
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.registered_p01a
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.revisedCheck
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.revisedFields
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.revised_required
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.revised_honest

@@ -1,4 +1,5 @@
 import ProtogaLattice.Claims.Compression.Nightstream.FreshOpening
+import K30FreshDecision
 import K30FreshObstruction
 import K30FreshJointRate
 import K30FreshRepeat
@@ -255,6 +256,49 @@ theorem samplingLaw : SamplingLaw := by
     Sampling.sampler_bound decode (Sampling.logged_bound bound),
     fun coins h => Sampling.access decode h t coins, fun h => Sampling.original decode h bound⟩
 
+/-- DR-045 keeps the original transcript and fold when checking the pending point.
+The loss experiment needs at most one more ticket lookup. -/
+def FoldInspection : Prop :=
+  ∀ {Root Proof Link K : Type} {m q : ℕ} [Field K] [DecidableEq K] [Fintype K]
+    {r : Change.Programs} (D : Setup Root Proof Link K m)
+    (b : ChangeLane.Model r Root Proof Link (D.acc 0)) (c : Fin 4) (s : Seed)
+    (p : FoldProgram D b c s), p.Bounded q →
+    let test := inspectFold D b c s p
+    let draw : (Fin (q + 1) → K) →
+        OracleComp (PCS.Input Root Proof Link) Ticket (Option (Inspection D b c s)) :=
+      finiteFold D b c s p q
+    (∀ coins, (draw coins).QueryBound (q + 1)) ∧
+    (∀ (h : H Root Proof Link) (M : Randomness K m),
+      let V := D.oracle M h
+      ((test.run h V).map fun o => (o.claim, o.transcript)) =
+        (p.run h V).map (fun f => (f, p.queries h V))) ∧
+    ∀ (h : H Root Proof Link),
+      (𝔼 coins, if inspectionMiss D b c s ((draw coins).run h) then (1 : ℝ) else 0) =
+      𝔼 M : Randomness K m,
+        let V := D.oracle M h
+        if ∃ f, p.run h V = some f ∧ f.Accepted (verifier D b c s) (relationsAt D b c s h M) ∧
+            ¬ validOpening D b c s f (Lane.read D b c s (p.queries h V) f)
+          then (1 : ℝ) else 0
+
+theorem foldInspection : FoldInspection := by
+  intro Root Proof Link K m q _ _ _ r D b c s p count
+  refine ⟨finiteFold_bound D b c s p count, ?_, ?_⟩
+  · intro h M
+    simp only [inspectFold, Tree.observe_run, List.reverse_nil, List.nil_append]
+    cases p.run h (D.oracle M h) with
+    | none => rfl
+    | some f =>
+      rw [Lane.finish]
+      split <;> rfl
+  · intro h
+    refine (inspection_law D b c s p h count (fun o =>
+      if inspectionMiss D b c s o then (1 : ℝ) else 0)).symm.trans ?_
+    refine Finset.expect_congr rfl fun M _ => ?_
+    simp only [inspectFold, Tree.observe_run, List.reverse_nil, List.nil_append]
+    cases p.run h (D.oracle M h) with
+    | none => simp [Lane.finish, Tree.run, inspectionMiss]
+    | some f => simp only [Lane.finish_iff, Option.some.injEq, exists_eq_left']
+
 /-- The DR-045 monitor counts a run once if any of the five tests fires. It uses
 a field tape and ticket replies without receiving the polynomial table. -/
 def OneMonitor : Prop :=
@@ -296,6 +340,9 @@ theorem oneMonitor : OneMonitor := by
 
 end ProtogaLattice.Tests.FreshOpening
 
+#audit_axioms ProtogaLattice.Tests.FreshOpening.foldInspection
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.finiteLoss_eq
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.finite_reduction
 #audit_axioms ProtogaLattice.Tests.FreshOpening.acceptedFold
 #audit_axioms ProtogaLattice.Tests.FreshOpening.attachedFold
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.reconstruct_subset

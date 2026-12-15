@@ -20,6 +20,22 @@ private def suffix : (k : ℕ) → k ≤ n → OracleComp Point (Fin (2 ^ 20)) (
 
 def scan : OracleComp Point (Fin (2 ^ 20)) (Option (Fin n)) := suffix row n le_rfl
 
+theorem scan_mem (h : Point → Fin (2 ^ 20)) {p : Point}
+    (seen : p ∈ (scan row).queries h) : ∃ j, p = row j := by
+  suffices ∀ (k : ℕ) (hk : k ≤ n), p ∈ (suffix row k hk).queries h → ∃ j, p = row j from
+    this n le_rfl seen
+  intro k hk
+  induction k with
+  | zero => simp [suffix, OracleComp.queries]
+  | succ k ih =>
+    rw [suffix, OracleComp.queries]
+    intro member
+    rcases List.mem_cons.mp member with front | tail
+    · exact ⟨_, front⟩
+    · split at tail
+      · simp [OracleComp.queries] at tail
+      · exact ih (by omega) tail
+
 theorem scan_bound : (scan row).QueryBound n := by
   suffices ∀ (k : ℕ) (hk : k ≤ n), (suffix row k hk).QueryBound k from this n le_rfl
   intro k hk
@@ -221,6 +237,7 @@ theorem probes_le (inj : ∀ i, Function.Injective (trial i)) :
 end
 
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Search.scan
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Search.scan_mem
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Search.scan_bound
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Search.first
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Search.first_eq_none_iff

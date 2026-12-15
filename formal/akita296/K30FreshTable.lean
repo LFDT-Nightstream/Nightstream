@@ -115,6 +115,10 @@ theorem gather_run :
     (gather C A v f g).run h view = g (honest C A v h) (fun i => view (f (honest C A v h) i)) :=
   (gather_eval C A v f g h view).1
 
+theorem gather_queries (other : Z → K) :
+    (gather C A v f g).queries h view = (gather C A v f g).queries h other :=
+  (gather_eval C A v f g h view).2.trans (gather_eval C A v f g h other).2.symm
+
 theorem gather_length :
     ((gather C A v f g).queries h view).length = Search.probes (trial C A v) h + n := by
   rw [(gather_eval C A v f g h view).2, List.length_append]
@@ -142,3 +146,4 @@ end ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree.gather_run
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree.gather_length
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree.gather_ticket
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Tree.gather_queries

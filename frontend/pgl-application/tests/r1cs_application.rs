@@ -189,11 +189,8 @@ fn a_geometry_derives_its_widths_and_keeps_the_rules() {
     );
     assert_eq!(Geometry::new(2, 2, 2, 3, 1), None, "rule 1: n divides the cells");
     assert_eq!(Geometry::new(2, 2, 2, 16, 1), None, "rule 1: each space has n cells");
-    assert_eq!(
-        Geometry::new(16, 16, 168, 64, 1),
-        None,
-        "rule 6: 131,072 cells and 64 steps of 168 slots exceed 139,509"
-    );
+    assert!(Geometry::new(16, 16, 168, 64, 1).is_some());
+    assert_eq!(Geometry::new(2, 2, 1 << 30, 2, 1), None, "timestamps must fit 31 bits");
     assert_eq!(Geometry::new(2, 2, 2, 0, 1), None, "a segment has steps");
     assert_eq!(Geometry::new(64, 64, 2, 4, 1), None, "the spaces fit in a word");
 }

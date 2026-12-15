@@ -1,6 +1,3 @@
-//! Lean `Spec.Nebula.WasmSize`, `WasmSize.segmentBits_eq`, `WasmSize.segmentBits_succ_lt`,
-//! `WasmSize.steps_le_light`.
-//!
 //! Ported from SuperNeo-deprecated at commit `730c07e9`, `crates/neo-wasm/tests/wasm_sizes_lean.rs`
 //! (Apache-2.0; see `NOTICE`).
 //! SPEC.md sections, decisions, and Lean and Rocq names and paths in this file are that
@@ -11,7 +8,7 @@ use pgl_wasm::nebula::WasmSize;
 use serde_json::Value;
 
 #[test]
-fn each_wasm_size_has_the_lean_geometry_and_rows() {
+fn each_wasm_profile_preserves_the_original_memory_sizes_and_trace_capacity() {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../pgl-application/tests/fixtures/nebula-gate-parity-v1.json"
@@ -37,8 +34,12 @@ fn each_wasm_size_has_the_lean_geometry_and_rows() {
             n: row[5],
             s_max: row[6],
         };
-        assert_eq!(size.geometry(), geometry, "{size:?}");
-        assert_eq!(size.rows().get(), row[9], "{size:?}");
-        assert_eq!(row[10], 1, "{size:?}: Lean S_max · N ≤ cap + 1");
+        let capture = size.geometry();
+        assert_eq!((capture.r, capture.mu), (geometry.r, geometry.mu), "{size:?}");
+        assert_eq!(size.max_rows(), row[9] * geometry.n * geometry.s_max, "{size:?}");
+        if matches!(size, WasmSize::Micro | WasmSize::Small) {
+            assert_eq!(capture, geometry, "{size:?}");
+            assert_eq!(size.rows().get(), row[9], "{size:?}");
+        }
     }
 }

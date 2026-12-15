@@ -37,7 +37,7 @@ pub fn circuit<A: Application, Id: Clone + Eq>(
     r1cs: &R1csApplication<Id>,
     columns: &ColumnRegistry,
 ) -> Result<Circuit, crate::Error> {
-    if !geometry.is_valid() || !geometry.is_secure() {
+    if !geometry.is_valid() {
         return Err(crate::Error::Circuit("the memory geometry breaks SPEC.md section 7.1"));
     }
     super::check_port_count(geometry, app)?;

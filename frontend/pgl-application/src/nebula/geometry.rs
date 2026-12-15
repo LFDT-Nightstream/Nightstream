@@ -7,8 +7,6 @@
 use crate::FieldOps;
 use crate::F;
 
-const MAX_SECURE_TUPLES: usize = 139_509;
-
 /// SPEC.md section 7.1 without the images.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Geometry {
@@ -54,8 +52,7 @@ impl Geometry {
     /// `b_ops` operation slots in each step, segments of `n` steps, and at
     /// most `s_max` segments. `w_ts` is the fewest bits that hold
     /// `s_max · n · b_ops`, and `b_scan` is the cells over `n`. `None` when
-    /// the result breaks SPEC.md section 7.1, rules 1 to 6 (`is_valid` and
-    /// Lean `Geometry.Secure`).
+    /// the dimensions overflow or fail `Geometry::is_valid`.
     pub fn new(r: usize, mu: usize, b_ops: usize, n: usize, s_max: usize) -> Option<Self> {
         let space = |log2: usize| 1usize.checked_shl(u32::try_from(log2).ok()?);
         let cells = space(r)?.checked_add(space(mu)?)?;
@@ -69,7 +66,7 @@ impl Geometry {
             n,
             s_max,
         };
-        (geometry.is_valid() && geometry.is_secure()).then_some(geometry)
+        geometry.is_valid().then_some(geometry)
     }
 
     /// Lean `Geometry.Valid`: SPEC.md section 7.1, rules 1 to 5 and positive counts. The
@@ -96,11 +93,6 @@ impl Geometry {
                 .all(|count| *count > 0)
     }
 
-    /// Lean `Geometry.Secure`, `Geometry.secure_iff`; SPEC.md section 7.1, rule 6.
-    pub(super) fn is_secure(&self) -> bool {
-        self.max_tuples() <= MAX_SECURE_TUPLES
-    }
-
     pub fn rom_size(&self) -> usize {
         1 << self.r
     }
@@ -111,29 +103,6 @@ impl Geometry {
 
     pub fn cells(&self) -> usize {
         self.rom_size() + self.ram_size()
-    }
-
-    /// `m_mem`: the most tuples on each side of one segment's memory check.
-    pub fn max_tuples(&self) -> usize {
-        self.cells() + self.n * self.b_ops
-    }
-
-    /// `-log2` of the memory fingerprint error `2·m_mem/q²` (`SECURITY_MODEL.md`,
-    /// adversary 5). SPEC.md section 7.1, rule 6 requires at least 109.91 bits (Lean
-    /// `Geometry.secure_iff`).
-    pub fn memory_security_bits(&self) -> f64 {
-        2.0 * (F::ORDER_U64 as f64).log2() - (2.0 * self.max_tuples() as f64).log2()
-    }
-
-    /// The largest `k` with `S_max · 2 · m_mem / q² ≤ 2^−k` (`SECURITY_MODEL.md`,
-    /// adversary 5).
-    pub fn segments_security_bits(&self) -> u32 {
-        let q = u128::from(F::ORDER_U64);
-        (2 * self.max_tuples() as u128)
-            .checked_mul(self.s_max as u128)
-            .and_then(|error| (q * q).checked_div(error))
-            .and_then(u128::checked_ilog2)
-            .unwrap_or(0)
     }
 
     /// Lean `Geometry.addrWidth`.

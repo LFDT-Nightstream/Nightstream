@@ -113,7 +113,7 @@ fn smallest_geometry(log2: [usize; 2], b_ops: usize, n: usize, s_max: usize) -> 
     let low = n.trailing_zeros() as usize;
     let r = log2[0].max(low);
     let mu = log2[1].max(r);
-    Geometry::new(r, mu, b_ops, n, s_max).expect("a valid, secure test geometry")
+    Geometry::new(r, mu, b_ops, n, s_max).expect("a valid test geometry")
 }
 
 struct Setup {

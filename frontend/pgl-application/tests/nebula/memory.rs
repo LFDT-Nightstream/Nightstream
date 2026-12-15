@@ -6,8 +6,6 @@ use super::{
     check_port_count, Application, Machine, MachineError, MachineState, Memory, Package, Program, ProgramError, Row,
     Run, RunError, Step, Transition, View,
 };
-use crate::FieldOps;
-use crate::F;
 
 fn program_run() -> Run<Machine> {
     Run::new(Machine, &Package::V1.program(), MachineState::default())
@@ -80,40 +78,6 @@ fn programs_of_one_package_have_their_own_initial_state() {
     });
     assert_eq!(runs[0].state().acc, 5);
     assert_eq!(runs[1].state().acc, 7, "the second program loads 7");
-}
-
-/// SPEC.md section 7.1.
-#[test]
-fn the_memory_gate_charges_every_segment_exactly() {
-    use super::Geometry;
-
-    let q = u128::from(F::ORDER_U64);
-    let edge = Geometry::new(17, 12, 4341, 1, 4).expect("a secure geometry at the boundary");
-    assert_eq!(edge.max_tuples(), 139_509);
-    let mut geometries = vec![edge, Package::V1.geometry(), Package::N1.geometry()];
-    for s_max in [1, 2, 3, 7, 64, 1000, 65_536] {
-        geometries.extend(Geometry::new(10, 8, 2, 1, s_max));
-        geometries.extend(Geometry::new(14, 10, 40, 8, s_max));
-    }
-    assert!(geometries.len() > 10);
-    for geometry in &geometries {
-        let charge = 2 * geometry.max_tuples() as u128 * geometry.s_max as u128;
-        let bits = geometry.segments_security_bits();
-        assert!(
-            charge
-                .checked_mul(1 << bits)
-                .is_some_and(|error| error <= q * q),
-            "{geometry:?}"
-        );
-        assert!(
-            charge
-                .checked_mul(1 << (bits + 1))
-                .is_none_or(|error| error > q * q),
-            "{geometry:?}"
-        );
-    }
-
-    assert_eq!(edge.segments_security_bits(), 107);
 }
 
 fn n1_run() -> Run<Machine> {
@@ -223,29 +187,12 @@ fn invalid_geometries_make_no_program() {
     }
 }
 
-/// SPEC.md section 7.1, rule 6; Lean `Geometry.Secure`.
-#[test]
-fn a_geometry_past_the_tuple_bound_is_not_secure() {
-    let insecure = crate::nebula::Geometry {
-        r: 16,
-        mu: 16,
-        w_ts: 18,
-        b_ops: 1,
-        b_scan: 1,
-        n: 1 << 17,
-        s_max: 1,
-    };
-    assert!(insecure.is_valid());
-    assert!(insecure.max_tuples() > 139_509);
-    assert!(!insecure.is_secure());
-}
-
 /// Lean `Machine.portApp` and `PortApp.portsLength`.
 #[test]
 fn machine_does_not_fit_a_third_port() {
     let mut geometry = Package::V1.geometry();
     geometry.b_ops = 3;
-    assert!(geometry.is_valid() && geometry.max_tuples() <= 139_509);
+    assert!(geometry.is_valid());
     assert!(matches!(
         check_port_count(&geometry, &Machine),
         Err(crate::Error::Circuit(

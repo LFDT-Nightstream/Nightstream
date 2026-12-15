@@ -217,7 +217,7 @@ def OneMonitor : Prop :=
       let A := key (ChangeLane.app r w.1 c) (List.ofFn w.1)
       if Local.notice D P (w.1, c) A ((check w.1 w.2 coins).run h)
         then (1 : ℝ) else 0
-    probability (miss D b c k p (opener D b c)) ≤ rate + 1 / 2 ^ 26 ∧
+    probability (miss D b c k p (Lane.read D b c)) ≤ rate + 1 / 2 ^ 26 ∧
       rate ≤ probability (curveConflict D b c k p) +
         (probability (agreement D b c k p) + (probability (doubleAnswer D b c k p) +
         (probability (rebind D b c k p) + probability (linear D b c k p))))

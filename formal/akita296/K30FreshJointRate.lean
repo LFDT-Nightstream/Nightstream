@@ -68,8 +68,11 @@ theorem jointRate_le {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q) :
 variable [Nonempty Ω]
 
 theorem single_run {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q) (budget : q + 16 ≤ 2 ^ 40) :
-    probability (miss D b c k p (opener D b c)) ≤ jointRate D b c k p q + 1 / 2 ^ 26 := by
-  refine le_trans ?_ (Local.single_run D (fun s => b.pcs s c)
+    probability (miss D b c k p (read D b c)) ≤ jointRate D b c k p q + 1 / 2 ^ 26 := by
+  have le := read_le D b c k p
+  rw [← observed D b c k p] at le
+  refine le.trans ?_
+  refine le_trans ?_ (Local.ticket_run D (fun s => b.pcs s c)
     (fun s => key (app r s c) (List.ofFn s)) c (presentations D b c k p)
     (fun s ω => local_bound D b c s k _ (count s ω)) budget)
   refine Finset.expect_le_expect fun w _ => Finset.expect_le_expect fun a _ =>
@@ -85,8 +88,8 @@ theorem single_run {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q) (budget : q 
 
 theorem joint_bound {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q) (budget : q + 16 ≤ 2 ^ 40)
     (cap : jointRate D b c k p q ≤ 5 / 2 ^ 23) :
-    probability (miss D b c k p (opener D b c)) ≤ 41 / 2 ^ 26 ∧
-    probability (miss D b c k p (opener D b c)) < 1 / 2 ^ 20 := by
+    probability (miss D b c k p (read D b c)) ≤ 41 / 2 ^ 26 ∧
+    probability (miss D b c k p (read D b c)) < 1 / 2 ^ 20 := by
   have h := (single_run D b c k p count budget).trans (add_le_add cap le_rfl)
   exact ⟨h.trans (by norm_num), h.trans_lt (by norm_num)⟩
 

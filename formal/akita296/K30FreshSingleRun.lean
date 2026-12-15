@@ -1,5 +1,5 @@
 import K30FreshReporter
-import K30FreshLocalBound
+import K30FreshRead
 
 set_option autoImplicit false
 set_option maxRecDepth 8192
@@ -86,7 +86,7 @@ theorem rate_eq {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q) :
   exact (monitor_law D (p w.1 w.2) a (count w.1 w.2) (fun o =>
     if notice D (C w.1) (w.1, c) (B w.1) o then (1 : ℝ) else 0)).symm
 
-theorem single_run [Nonempty Ω] {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q)
+theorem ticket_run [Nonempty Ω] {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q)
     (budget : q + 16 ≤ 2 ^ 40) :
     probability (fails D C B c p (find D C B c)) ≤ rate D C B c p q + 1 / 2 ^ 26 := by
   rw [rate_eq D C B c p count]
@@ -103,6 +103,11 @@ theorem single_run [Nonempty Ω] {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q
     · rw [ite_eq_left ticket]
       exact le_add_of_nonneg_left (by positivity)
   next => positivity
+
+theorem single_run [Nonempty Ω] {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q)
+    (budget : q + 16 ≤ 2 ^ 40) :
+    probability (fails D C B c p (read D C B c)) ≤ rate D C B c p q + 1 / 2 ^ 26 :=
+  (read_le D C B c p).trans (ticket_run D C B c p count budget)
 
 end Local
 
@@ -121,4 +126,5 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.either
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.rate
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.rate_eq
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.ticket_run
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.single_run

@@ -145,16 +145,45 @@ path. This model draws on the accumulation idea in
 Their oracle interface differs. No theorem transfers their result to
 these tickets.
 
-The producer can query arbitrary off-grid points. Counting only direct
-ticket queries would omit information. [`Tree.distribution`](../../formal/akita296/K30FreshDistribution.lean)
-couples the adaptive replies by translating the mask for each fixed
-ticket table. [`Basis.trace_eq`](../../formal/akita296/K30FreshPrefix.lean)
-recovers at most one ticket address per query from the address prefix.
-[`Tree.rare_le`](../../formal/akita296/K30FreshScarce.lean) then carries
-the ticket charge through the simulation. The simulation proves a
-probability bound. It supplies no public implementation of the polynomial
-oracle from a hash function. This is a stronger ideal model than the
-classical random oracle model for the registered bytes.
+## Sampling the proof experiment
+
+The producer can query arbitrary off-grid points. A log of direct
+ticket requests alone would miss some of the information it received.
+[The original coupling](../../formal/akita296/K30FreshDistribution.lean)
+uses a full random matrix. The opening proofs now use
+[`Sampling.rare_le`](../../formal/akita296/K30FreshTicketSampling.lean)
+with a **finite tape** instead.
+
+Fix the ticket table and a program with at most Q queries. Give
+[the sampler](../../formal/akita296/K30FreshSampler.lean) Q independent
+uniform field elements. It makes at most Q ticket lookups.
+[`Sampling.original` and `Sampling.access`](../../formal/akita296/K30FreshTape.lean)
+give the same joint law of output and ordered queries as the full matrix.
+The sampler's ticket lookups are exactly the ones the reader reconstructs
+from that log, in order. This covers repeated and adaptive requests.
+
+For each point, elimination on the Boolean basis selects at most one
+new ticket address. A second elimination tests the off-diagonal
+coefficients of the quadratic form. It suffices to
+[search the selected rows](../../formal/akita296/K30FreshMoments.lean)
+because the basis expresses all other rows as linear combinations.
+If the residual has no off-diagonal coefficient, the
+[earlier replies and visible diagonal](../../formal/akita296/K30FreshFrame.lean)
+determine the value. Otherwise a translation fixes every earlier
+reply and gives [equal mass](../../formal/akita296/K30FreshSlices.lean)
+to each possible new value. This step consumes one fresh field element.
+
+Both bases grow by at most one row per query. The
+[prefix search](../../formal/akita296/K30FreshSupport.lean) eliminates
+rows at each bit and keeps at most the row width. A sparse cache of
+ticket replies and stored elimination coefficients suffice. Neither the
+Boolean cube nor the mask needs to be materialized. This is an efficiency
+argument for the experiment, with no concrete performance estimate.
+
+The sampler holds private state for **one joint run**. Two independent
+verifiers cannot use fresh tapes to recover a common reply. A public
+implementation of this oracle remains open. The proposed model is
+stronger than the classical random oracle model used for registered bytes.
 
 ## The five computational assumptions
 
@@ -186,9 +215,18 @@ bounds for that class, including any retained information about public
 parameters. Quantifying over arbitrary programs with hardcoded evidence
 for a fixed registration would require separate justification.
 
-[`Lane.reduction`](../../formal/akita296/K30FreshLoss.lean) adds the
-five report probabilities and the ticket loss. The budget is
-2⁻²⁶ + 5 × 2⁻²³ = 41/2²⁶ **per lane and position**.
+The five tests can share a single run. Let R be the probability that
+**any** test fires. For a producer bounded by Q, the
+[reporting program](../../formal/akita296/K30FreshSingleRun.lean)
+uses Q + 32m + 1 field elements and at most that many ticket lookups.
+It samples the reference curve itself. The producer cannot choose
+the reference or inspect the field tape.
+
+[`Lane.single_run` and `Lane.jointRate_le`](../../formal/akita296/K30FreshJointRate.lean)
+give a joint failure bound of **2⁻²⁶ + R** per lane and position. A run
+that triggers several tests contributes once. The five separate caps
+imply R ≤ 5/2²³, giving **41/2²⁶**. Proving that aggregate cap directly
+would suffice as well. The sampling result supplies no such cap.
 
 ## Size, completeness and registration
 
@@ -265,6 +303,8 @@ The [independent Lean targets](../../formal/tests/Compression/FreshOpening.lean)
 pin the opening equation, report tests, query bounds and honest costs.
 They also check equality with the input vector using the actual honest
 query sequence, uniformly over the prior state and mask.
+They pin the distribution for every fixed ticket table and the single
+monitor's five tests, input tape and query limit.
 The [generated audit](../../formal/STATUS.md) records their dependencies.
 
 - The first review identified possible reuse across seeds. The ticket

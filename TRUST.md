@@ -2481,9 +2481,17 @@ random oracles is known here. The registration supplies the codecs,
 two commitment schemes, a challenge function, and for recursive use
 the extended digest and decoder.
 
-Each of [five report probabilities](paper/decisions/DR-045-fresh-opening.md#the-five-computational-assumptions)
-must be at most 2⁻²³ for the selected producer. Two cover curve checks
-and three cover the row commitments. In particular, agreement at the
+For one joint proof experiment, the
+[finite sampler](paper/decisions/DR-045-fresh-opening.md#sampling-the-proof-experiment)
+reproduces the original output and full query log using Q independent
+field elements and at most Q ticket lookups. The sampler has private
+state. It cannot supply a common public verifier oracle.
+
+The public theorems assume a cap of 2⁻²³ for each of
+[five report probabilities](paper/decisions/DR-045-fresh-opening.md#the-five-computational-assumptions)
+for the selected producer. [`Lane.joint_bound`](formal/akita296/K30FreshJointRate.lean)
+also suffices with a single 5/2²³ cap on their union. Two reports cover
+curve checks and three cover the row commitments. In particular, agreement at the
 actual derived challenge needs its own bound. Ordinary MSIS hardness
 does not establish those assumptions. The argument gives one opening.
 The exceptional-challenge bound, full predecessor extraction and

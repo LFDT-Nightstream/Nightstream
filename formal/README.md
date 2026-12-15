@@ -524,6 +524,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/Compression/Nightstream/`
 
+* [FreshOpening.lean](ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean): DR-045. Short openings at a reached recursive fold
 * [JointChange.lean](ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean): Three registered Starstream spends with one joint terminal proof
 * [JointCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean): Joint terminal recovery for registered three-lane creates
 * [RecursiveCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean): Terminal Akita and conditional recursive extraction for a fixed Nightstream fold seed
@@ -4288,6 +4289,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [DirectPath22.lean](tests/Compression/DirectPath22.lean): Direct prefix reply and cell boundaries
 * [DirectRegression.lean](tests/Compression/DirectRegression.lean): Original tapes, table decoding and challenge-dependent bad sets
 * [DirectReplay22.lean](tests/Compression/DirectReplay22.lean): The 71 application stages and their ordered reads
+* [FreshOpening.lean](tests/Compression/FreshOpening.lean): DR-045. Joint risk for the original adaptive transcript
 * [JointChange.lean](tests/Compression/JointChange.lean): DR-039. Four authenticated three-step histories from the typed terminal proof
 * [JointCreate.lean](tests/Compression/JointCreate.lean): DR-043 adaptive branch, statement binding and terminal proof checks
 * [JointLedger.lean](tests/Compression/JointLedger.lean): DR-043 ledger execution, complete batches and method-table binding

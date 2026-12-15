@@ -1085,6 +1085,7 @@ roots = [
   "K30RomFilter",
   "K30RomGate",
   "K30RomLaw",
+  "K30RomMass",
   "K30RomObserve",
   "K30RomPacket",
   "K30RomPoint",

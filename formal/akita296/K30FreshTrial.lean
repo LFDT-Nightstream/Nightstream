@@ -1,4 +1,5 @@
 import K30FreshPath
+import K30FreshTicketSampling
 
 set_option autoImplicit false
 set_option maxRecDepth 8192
@@ -93,8 +94,8 @@ theorem rare_le {q : ℕ} (bounded : p.Bounded q) (budget : q + 16 ≤ 2 ^ 40) :
         1 / 2 ^ 26 := by
   dsimp only
   simp_rw [rare_iff]
-  have test := Tree.rare_le (scopedTest (PCS.test (b.pcs s c)) (s, c))
-    (key (app r s c) (List.ofFn s)) (select D b c s k) D.decode feature p bounded budget
+  have test := Sampling.rare_le (scopedTest (PCS.test (b.pcs s c)) (s, c))
+    (key (app r s c) (List.ofFn s)) (select D b c s k) D.decode p bounded budget
   refine le_trans (le_of_eq ?_) test
   refine Finset.expect_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ => ?_
   exact Finset.expect_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ => rfl

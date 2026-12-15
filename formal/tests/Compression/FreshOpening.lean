@@ -3,6 +3,7 @@ import K30FreshObstruction
 import K30FreshProjectedReports
 import K30FreshRepeat
 import K30FreshSharedLog
+import K30FreshTicketSampling
 import K30FreshAuthenticated
 import tests.Meta.AxiomAudit
 
@@ -167,6 +168,29 @@ theorem sharedRead : SharedRead := by
   rw [show (2 : ℝ)^27 = 134217728 by norm_num] at h
   simpa only [Relations.IsMSISSolution, Local.joint, Local.output, Local.packetLog] using h
 
+open NightstreamFPrime.Spec.RandomOracle
+
+/-- DR-045 reproduces the output and full ordered log for every fixed ticket table
+with one uniform field value and at most one ticket lookup per request. -/
+def SamplingLaw : Prop :=
+  ∀ {Addr K Out : Type} {m q : ℕ} [Field K] [DecidableEq K] [Fintype K]
+    (decode : Cube m → Option Addr) (t : Tree Addr (Wire K m) K Out), t.Bounded q →
+    ∃ draw : (Fin q → K) → OracleComp Addr Ticket (Out × List (Addr ⊕ Wire K m)),
+      (∀ coins, (draw coins).QueryBound q) ∧
+      (∀ coins h, (draw coins).queries h =
+        (Basis.empty K m).access decode ((draw coins).run h).2) ∧
+      ∀ (h : Addr → Ticket) (f : Out → List (Addr ⊕ Wire K m) → ℝ),
+        (𝔼 M : Mask (Cube m) K,
+          let V := evaluate M (diagonal K decode h)
+          f (t.run h V) (t.queries h V)) =
+        𝔼 coins, f ((draw coins).run h).1 ((draw coins).run h).2
+
+theorem samplingLaw : SamplingLaw := by
+  intro Addr K Out m q _ _ _ decode t bound
+  exact ⟨Sampling.sampler decode (Sampling.logged t []),
+    Sampling.sampler_bound decode (Sampling.logged_bound bound),
+    fun coins h => Sampling.access decode h t coins, fun h => Sampling.original decode h bound⟩
+
 end ProtogaLattice.Tests.FreshOpening
 
 #audit_axioms ProtogaLattice.Tests.FreshOpening.publicGate
@@ -174,6 +198,7 @@ end ProtogaLattice.Tests.FreshOpening
 #audit_axioms ProtogaLattice.Tests.FreshOpening.honestProfile
 #audit_axioms ProtogaLattice.Tests.FreshOpening.honestRead
 #audit_axioms ProtogaLattice.Tests.FreshOpening.sharedRead
+#audit_axioms ProtogaLattice.Tests.FreshOpening.samplingLaw
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.preserves
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.preserves
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.five_reports

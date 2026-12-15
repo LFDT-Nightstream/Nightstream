@@ -51,8 +51,8 @@ omit [DecidableEq K] in
 theorem rare_le {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q) (budget : q + 16 ≤ 2 ^ 40) :
     risk D C A c p (rare D) ≤ 1 / 2 ^ 26 := by
   refine Finset.expect_le Finset.univ_nonempty fun w _ => ?_
-  have h := Tree.rare_le (scopedTest (PCS.test (C w.1)) (w.1, c)) (A w.1)
-    (request D) D.decode feature (p w.1 w.2) (count w.1 w.2) budget
+  have h := Sampling.rare_le (scopedTest (PCS.test (C w.1)) (w.1, c)) (A w.1)
+    (request D) D.decode (p w.1 w.2) (count w.1 w.2) budget
   refine le_trans (le_of_eq ?_) h
   refine Finset.expect_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ => ?_
   exact Finset.expect_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ => rfl

@@ -60,6 +60,23 @@ def missing (h : Oracle Root Proof) : Prop :=
 def rare (h : Oracle Root Proof) : Prop :=
   Ticket.Rare (eligible C A) Prod.fst (p.thenQueries (submitted ∘ select)) h
 
+theorem rare_of_small (h : Oracle Root Proof) (V : Image) (r : Receipt Root Proof)
+    (chosen : select (p.run h) = some (V, r)) (adm : admissible C A V r) (ok : paid h V r)
+    (small : (record C A (p.queries h) V r).2.card < 3 * Width) :
+    rare C A p select h := by
+  let log := p.queries h ++ keys V r
+  let g : Header Root := (V, r.root)
+  have eq : Ticket.queried (eligible C A) Prod.fst
+      (p.thenQueries (submitted ∘ select)) h g = collect C A log g := by
+    rw [Ticket.queried, OracleComp.queries_thenQueries, Function.comp_apply, chosen]
+    ext p
+    simp only [Finset.mem_filter, List.mem_toFinset, mem_collect, log, submitted]
+  refine ⟨g, ?_, ?_⟩
+  · rw [eq]
+    exact small
+  · rw [eq]
+    exact paid_count C A log h V r adm ok fun i => List.mem_append_right _ (point_mem V r i)
+
 theorem classify (h : Oracle Root Proof) (bad : missing C A p select h) :
     rare C A p select h ∨ reported C A p select (ambiguous C A) h ∨
       reported C A p select (inconsistent C A) h := by
@@ -75,17 +92,7 @@ theorem classify (h : Oracle Root Proof) (bad : missing C A p select h) :
     · exact Or.inl ⟨_, rep, amb⟩
     · exact Or.inr ⟨_, rep, inc⟩
     · exact (miss success).elim
-  · left
-    have eq : Ticket.queried (eligible C A) Prod.fst
-        (p.thenQueries (submitted ∘ select)) h g = collect C A log g := by
-      rw [Ticket.queried, OracleComp.queries_thenQueries, Function.comp_apply, chosen]
-      ext p
-      simp only [Finset.mem_filter, List.mem_toFinset, mem_collect, log, submitted]
-    refine ⟨g, ?_, ?_⟩
-    · rw [eq]
-      exact Nat.lt_of_not_ge large
-    · rw [eq]
-      exact paid_count C A log h V r adm ok fun i => List.mem_append_right _ (point_mem V r i)
+  · exact Or.inl (rare_of_small C A p select h V r chosen adm ok (Nat.lt_of_not_ge large))
 
 variable [Finite Root] [Finite Proof]
 
@@ -132,6 +139,7 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.reported
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.missing
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.rare
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.rare_of_small
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.classify
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.chance
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.chance_mono

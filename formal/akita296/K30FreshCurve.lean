@@ -18,7 +18,7 @@ def batch (queries : List (Point Root Proof)) (len : queries.length = 16) :
     Fin 16 → Point Root Proof :=
   fun i => queries.get (Fin.cast len.symm i)
 
-private theorem batch_all (queries : List (Point Root Proof)) (len : queries.length = 16)
+theorem batch_all (queries : List (Point Root Proof)) (len : queries.length = 16)
     (P : Point Root Proof → Prop) :
     (∀ p ∈ queries, P p) ↔ ∀ i, P (batch queries len i) := by
   constructor
@@ -68,7 +68,7 @@ def accepts (V : Wire K m → K) : State K m → Prop
   | some (z, y) => V z = y
 
 include valid in
-private theorem claims_iff (h : Oracle Root Proof) :
+theorem claims_iff (h : Oracle Root Proof) :
     (∀ i, view h (claims address a qs i).1 = (claims address a qs i).2) ↔
       accepts (view h) a ∧ ∀ i, h (qs i) = 0 := by
   constructor
@@ -230,11 +230,13 @@ end ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.State
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.Hint
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.batch
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.batch_all
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.fit
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.claims
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.path
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.path_node
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.accepts
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.claims_iff
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.honest
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.honest_eval
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Curve.checks

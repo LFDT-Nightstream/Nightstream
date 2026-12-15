@@ -70,7 +70,7 @@ theorem released (k : ℕ) (le : k ≤ 627) :
   rw [finalWire _ _ _ _ (by change k ≤ 2048; omega), staged _ _ _ le]
 
 
-private theorem of_record (x : Path E (Word Body) maxStages) (m : Data) (r : Reply)
+theorem of_record (x : Path E (Word Body) maxStages) (m : Data) (r : Reply)
     (recd : x.reply 57 = some r)
     (work : r none ∈ workZeros (Replay.CodeSlot E) (Root.rootBits 3))
     (matched : m.weight = Restart.weights r)
@@ -154,5 +154,6 @@ end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Registered
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Registered.first
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Registered.point
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Registered.released
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Registered.of_record
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Registered.linked
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Registered.decoded

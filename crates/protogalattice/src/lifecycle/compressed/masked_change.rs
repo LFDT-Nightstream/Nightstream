@@ -16,7 +16,7 @@ const MAX_ENERGY: u32 = 3_050_574_770;
 pub const OPENING_WORDS: usize =
     96 + 32 + 182 + 6 + 32 + 32 + 106 + 4 + 116 + 110 + 104 + 358 + 356 + 2560 + 34 + 2 + 320 + 16384;
 const HEADER_BYTES: usize = 32 + (17 * 64 + 8 + 2 * 8) * 8 + 64;
-const PREFIX_BYTES: usize = (4 * 64 + 29 * 4 + 6 + 25 * 3 + 1) * 16;
+const PREFIX_BYTES: usize = (4 * 64 + 29 * 4 + 6 + 25 * 3 + 1) * 16 + 4;
 const PAGE_BYTES: usize = 3 * (8 * 16 + 4) + 4;
 pub const OVERHEAD: usize = 5 + 4 + 4 * HEADER_BYTES + PREFIX_BYTES + OPENING_WORDS * 8 + PAGES * PAGE_BYTES;
 
@@ -48,6 +48,7 @@ pub struct Certificate {
     pub parts: [E; 6],
     pub key_rounds: [[E; 3]; 25],
     pub key_value: E,
+    pub root_nonce: u32,
     pub opening: Vec<Fq>,
     pub pages: Vec<Page>,
 }
@@ -112,6 +113,10 @@ impl Certificate {
         let parts = read_array(r)?;
         let key_rounds = rows(r)?;
         let [key_value] = read_array(r)?;
+        let root_nonce = r.u32()?;
+        if root_nonce >= 4096 {
+            return Err(FormatError::NonCanonical);
+        }
         let opening = r.words(OPENING_WORDS)?;
         let mut pages = Vec::with_capacity(PAGES);
         for _ in 0..PAGES {
@@ -122,7 +127,7 @@ impl Certificate {
             }
             pages.push(Page { cells, nonce });
         }
-        Ok(Self { values, rounds, parts, key_rounds, key_value, opening, pages })
+        Ok(Self { values, rounds, parts, key_rounds, key_value, root_nonce, opening, pages })
     }
 
     fn write(&self, w: &mut Writer) -> Result<(), FormatError> {
@@ -140,7 +145,10 @@ impl Certificate {
             write_es(w, row);
         }
         write_es(w, &[self.key_value]);
-        w.words(&self.opening);
+        if self.root_nonce >= 4096 {
+            return Err(FormatError::NonCanonical);
+        }
+        w.u32(self.root_nonce).words(&self.opening);
         for page in &self.pages {
             for cell in &page.cells {
                 if cell.energy > MAX_ENERGY {
@@ -245,6 +253,7 @@ mod tests {
             parts: [E::ONE; 6],
             key_rounds: [[E::ZERO; 3]; 25],
             key_value: E::ONE,
+            root_nonce: 4095,
             opening: (0..OPENING_WORDS).map(|i| Fq::reduce(i as u64)).collect(),
             pages: alloc::vec![page; PAGES],
         };
@@ -256,7 +265,7 @@ mod tests {
         let (headers, cert) = example();
         let bytes = encode(JOINT, &headers, &cert).unwrap();
         assert_eq!(&bytes[..5], b"PGL\x12\x01");
-        assert_eq!(bytes.len(), JOINT.len() + 437_513);
+        assert_eq!(bytes.len(), JOINT.len() + 437_517);
         let (inner, r) = split(&bytes).unwrap();
         assert_eq!(inner, JOINT);
         let (read, certificate) = extension(r).unwrap();
@@ -288,6 +297,7 @@ mod tests {
             (start + 32, &u64::MAX.to_le_bytes()),
             (start + HEADER_BYTES - 1, &[3]),
             (start + 4 * HEADER_BYTES, &u64::MAX.to_le_bytes()),
+            (start + 4 * HEADER_BYTES + PREFIX_BYTES - 4, &4096u32.to_le_bytes()),
             (start + 4 * HEADER_BYTES + PREFIX_BYTES, &u64::MAX.to_le_bytes()),
             (bytes.len() - 8, &(MAX_ENERGY + 1).to_le_bytes()),
             (bytes.len() - 4, &4096u32.to_le_bytes()),
@@ -304,6 +314,9 @@ mod tests {
         headers[0].edge[0] = -2;
         assert_eq!(encode(JOINT, &headers, &cert), Err(FormatError::NonCanonical));
         headers[0].edge[0] = 0;
+        cert.root_nonce = 4096;
+        assert_eq!(encode(JOINT, &headers, &cert), Err(FormatError::NonCanonical));
+        cert.root_nonce = 0;
         cert.pages[0].nonce = 4096;
         assert_eq!(encode(JOINT, &headers, &cert), Err(FormatError::NonCanonical));
         cert.pages[0].nonce = 0;

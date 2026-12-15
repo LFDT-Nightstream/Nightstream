@@ -21,7 +21,7 @@ inductive Body where
   | witness (v : Fin 4 → E)
   | parts (p : Wire.Prefix.Parts)
   | key (v : Fin 3 → E)
-  | final (x : E)
+  | final (x : E) (nonce : Fin 4096)
   | tower (p : Wire.Opening.Page)
   deriving Inhabited, Fintype
 
@@ -31,14 +31,16 @@ def reader : Extract.Reader Body where
     | .witness v => Wire.Prefix.message v M
     | .parts p => Wire.Prefix.message (Wire.Prefix.parts p) M
     | .key v => Wire.Prefix.message v M
-    | .final x => Wire.Prefix.message x M
+    | .final x _ => Wire.Prefix.message x M
     | .tower p => Wire.Opening.reader.message M p j
   nonce b := match b with
+    | .final _ n => n.val
     | .tower p => Wire.Opening.reader.nonce p
     | _ => 0
 
 theorem nonce_bound (b : Body) : reader.nonce b < 4096 := by
   cases b with
+  | final _ n => exact n.isLt
   | tower p => exact Wire.Opening.nonce_bound p
   | _ => exact Nat.zero_lt_succ _
 
@@ -48,6 +50,7 @@ structure Certificate where
   parts : Wire.Prefix.Parts
   keyRounds : Fin 25 → Fin 3 → E
   keyValue : E
+  rootNonce : Fin 4096
   opening : Data
   pages : Fin 569 → Wire.Opening.Page
 
@@ -57,7 +60,7 @@ def Certificate.body (k : ℕ) : Body :=
   if h : 2 ≤ k ∧ k < 31 then .witness (c.rounds ⟨k-2, by omega⟩)
   else if k = 31 then .parts c.parts
   else if h : 32 ≤ k ∧ k < 57 then .key (c.keyRounds ⟨k-32, by omega⟩)
-  else if k = 57 then .final c.keyValue
+  else if k = 57 then .final c.keyValue c.rootNonce
   else if h : 58 ≤ k ∧ k < 627 then .tower (c.pages ⟨k-58, by omega⟩)
   else .blank
 
@@ -154,7 +157,7 @@ theorem presented_unique {d : Certificate}
     have h := bodies (32+i.val) (by omega)
     rw [key_body, key_body] at h
     exact Body.key.inj h
-  have final : c.keyValue = d.keyValue := Body.final.inj (bodies 57 (by decide))
+  have final : c.keyValue = d.keyValue ∧ c.rootNonce = d.rootNonce := Body.final.inj (bodies 57 (by decide))
   have opening : c.opening = d.opening := by
     rw [← terminal V c, ← terminal V d, eq 627 le_rfl]
   have pages : c.pages = d.pages := by
@@ -165,7 +168,7 @@ theorem presented_unique {d : Certificate}
   cases c
   cases d
   simp only [Certificate.mk.injEq]
-  exact ⟨values, rounds, parts, keys, final, opening, pages⟩
+  exact ⟨values, rounds, parts, keys, final.1, final.2, opening, pages⟩
 
 theorem prefix_stable {d : Certificate} {k : ℕ} (early : k < 57)
     (values : c.values = d.values)

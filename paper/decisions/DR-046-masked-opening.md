@@ -284,6 +284,29 @@ earlier fold addresses. Draws.prefix_stable handles the terminal page.
 Seal.assembled_failure specializes the registered bound to this generator
 when its starting data depends only on answers before stage 626.
 
+### Searching the five fold pages
+
+[Retry.run](../../formal/akita296/K30RomSealRepackRetry.lean) tests up to
+4096 nonces per page. It checks the registered work bits and the actual
+response encoding, including the norm at the four filtered stages.
+Retry.recorded_fit proves that successful searches survive on the final
+path for every terminal nonce. Retry.coefficient_ok and Retry.trace₃_ok
+through Retry.trace₆_ok establish the local response checks on success.
+
+For a seed determined by replies before stage 200, Retry.exact_failure
+averages (1 − p)⁴⁰⁹⁶ over prefixes, where p is the fraction of fitting
+views divided by 2 raised to the page's work bits. Retry.joint charges
+5/2⁴³ plus the sum of the five probabilities that p falls below 1/137.
+This allows dependencies between successive pages. Under Key20.Kept,
+Retry.joint_bounded replaces those probabilities by failures of table
+suitability or the sufficient column and energy bounds. Neither inequality
+establishes a small probability for those input events.
+
+Seal.registered_retry_failure combines the first bound with the terminal
+search under the matching kind 15 reading and registration assumptions
+of Seal.registered_failure. It retains the probability of unsuccessful
+earlier rounds even after all five searches and the terminal search succeed.
+
 ### Remaining generation obligations
 
 The starting data still includes the coefficient input table, evaluation

@@ -2557,7 +2557,14 @@ charges terminal search failure to the probability of source energy above
 uses the actual terminal norm acceptance rate for the sixth trace output.
 Given a matching accepted kind 15 reading, Key20.Kept and a causal handoff,
 it charges failed earlier rounds, terminal fit rates below 1/16 and 2⁻⁴⁶.
-The first two probabilities remain open. The abstract
+The first two probabilities remain open.
+[Seal.registered_retry_failure](formal/akita296/K30RomSealRepackRetry.lean)
+requires the initial branch and five work slots to depend only on replies
+before stage 200. It charges 5/2⁴³ plus five low acceptance rate events
+for the fold searches and retains the remaining round and terminal risks.
+Retry.filtered proves full fit under Key20.Kept and the stated column and
+energy limits. The distribution of those inputs remains unproved.
+The abstract
 [unpack](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Wire.lean)
 chooses a surjection and [workZeros](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Work.lean)
 uses a finite ordering. Rust verification would require explicit compatible

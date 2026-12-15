@@ -25,13 +25,13 @@ def update (j : Fin 5) (r : Reply) : Branch :=
   {z with answers := Function.update z.answers j r}
 
 
-private theorem fixed₂ (j : Fin 5) (le : 1 ≤ j.val) (r : Reply) :
+theorem fixed₂ (j : Fin 5) (le : 1 ≤ j.val) (r : Reply) :
     output₂ s A (update z j r) = output₂ s A z := by
   have ne : (0 : Fin 5) ≠ j := by omega
   unfold output₂ update
   simp only [Function.update_of_ne ne]
 
-private theorem fixed₃ (j : Fin 5) (le : 2 ≤ j.val) (r : Reply) :
+theorem fixed₃ (j : Fin 5) (le : 2 ≤ j.val) (r : Reply) :
     output₃ s A (update z j r) = output₃ s A z := by
   have ne : (1 : Fin 5) ≠ j := by omega
   have eq : challenge₃ s A (update z j r) = challenge₃ s A z := by
@@ -42,7 +42,7 @@ private theorem fixed₃ (j : Fin 5) (le : 2 ≤ j.val) (r : Reply) :
   rw [eq,fixed₂ s A z j (by omega)]
   rfl
 
-private theorem fixed₄ (j : Fin 5) (le : 3 ≤ j.val) (r : Reply) :
+theorem fixed₄ (j : Fin 5) (le : 3 ≤ j.val) (r : Reply) :
     output₄ s A (update z j r) = output₄ s A z := by
   have ne : (2 : Fin 5) ≠ j := by omega
   have eq : challenge₄ s A (update z j r) = challenge₄ s A z := by
@@ -53,7 +53,7 @@ private theorem fixed₄ (j : Fin 5) (le : 3 ≤ j.val) (r : Reply) :
   rw [eq,fixed₃ s A z j (by omega)]
   rfl
 
-private theorem fixed₅ (j : Fin 5) (le : 4 ≤ j.val) (r : Reply) :
+theorem fixed₅ (j : Fin 5) (le : 4 ≤ j.val) (r : Reply) :
     output₅ s A (update z j r) = output₅ s A z := by
   have ne : (3 : Fin 5) ≠ j := by omega
   have eq : challenge₅ s A (update z j r) = challenge₅ s A z := by
@@ -288,3 +288,7 @@ end ProtogaLattice.Akita.K30.Change.Rom.Seal
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.assemble
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.assembled_replies
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Seal.assembled_failure
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Draws.fixed₂
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Draws.fixed₃
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Draws.fixed₄
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Draws.fixed₅

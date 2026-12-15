@@ -124,6 +124,24 @@ def Accepted {S : Shape} {O : OpeningShape S} {m : ℕ} (quarter : 4*m = S.inner
 
 def source₃ := traceSource quarter₃ (packed (E := E) (output₂ s A z))
 
+theorem accepted₃
+    (enc : Encodable level₃.fold.responseBase level₃.fold.responseDigits
+      (traceResponse (challenge₃ s A z) (source₃ s A z)))
+    (short : vecNormSq (traceResponse (challenge₃ s A z) (source₃ s A z)) ≤ norm₃.limit) :
+    let row := (z.cert.opening.fold 1).row
+    Accepted quarter₃ (Registered.tower s A).key₃ (Registered.tower s A).openKey₃ level₃.fold
+      (packed (E := E) (output₂ s A z)) (List.ofFn row.1.block) (List.ofFn row.1.position)
+      (List.ofFn row.1.pack) row.2 (challenge₃ s A z) norm₃.limit := by
+  dsimp only
+  refine ⟨?_,short⟩
+  exact honestTraceClaim_satisfies (fold := level₃.fold) quarter₃
+    ⟨⟨by decide,by decide,by decide,by decide⟩,by decide,by decide,by decide,
+      by unfold PathFits; exact ⟨by decide,by decide⟩⟩ Key20.units.1
+    (by constructor <;> decide) (by decide) (by unfold PathFits; exact ⟨by decide,by decide⟩) (by decide)
+    (by rw [List.length_ofFn]; decide) (by rw [List.length_ofFn]; decide)
+    (by rw [List.length_ofFn]; decide) (live₃ s A z) _ _ _ _
+    enc
+
 theorem honest₃ (kept : Key20.Kept)
     (low : ∀ j, Norm.column (source₃ s A z) j ≤ 396)
     (total : Norm.energy (source₃ s A z) ≤ 178666) :
@@ -131,17 +149,28 @@ theorem honest₃ (kept : Key20.Kept)
     Accepted quarter₃ (Registered.tower s A).key₃ (Registered.tower s A).openKey₃ level₃.fold
       (packed (E := E) (output₂ s A z)) (List.ofFn row.1.block) (List.ofFn row.1.position)
       (List.ofFn row.1.pack) row.2 (challenge₃ s A z) norm₃.limit := by
-  dsimp only
-  refine ⟨?_,Norm.trace₃ kept _ (slots₃ s A z) total⟩
-  exact honestTraceClaim_satisfies (fold := level₃.fold) quarter₃
-    ⟨⟨by decide,by decide,by decide,by decide⟩,by decide,by decide,by decide,
-      by unfold PathFits; exact ⟨by decide,by decide⟩⟩ Key20.units.1
-    (by constructor <;> decide) (by decide) (by unfold PathFits; exact ⟨by decide,by decide⟩) (by decide)
-    (by rw [List.length_ofFn]; decide) (by rw [List.length_ofFn]; decide)
-    (by rw [List.length_ofFn]; decide) (live₃ s A z) _ _ _ _
-    (Norm.byColumn₃ kept _ (slots₃ s A z) low)
+  exact accepted₃ s A z (Norm.byColumn₃ kept _ (slots₃ s A z) low)
+    (Norm.trace₃ kept _ (slots₃ s A z) total)
 
 def source₄ := traceSource quarter₄ (packed (E := E) (output₃ s A z))
+
+theorem accepted₄
+    (enc : Encodable level₄.fold.responseBase level₄.fold.responseDigits
+      (traceResponse (challenge₄ s A z) (source₄ s A z)))
+    (short : vecNormSq (traceResponse (challenge₄ s A z) (source₄ s A z)) ≤ norm₄.limit) :
+    let row := (z.cert.opening.fold 2).row
+    Accepted quarter₄ (Registered.tower s A).key₄ (Registered.tower s A).openKey₄ level₄.fold
+      (packed (E := E) (output₃ s A z)) (List.ofFn row.1.block) (List.ofFn row.1.position)
+      (List.ofFn row.1.pack) row.2 (challenge₄ s A z) norm₄.limit := by
+  dsimp only
+  refine ⟨?_,short⟩
+  exact honestTraceClaim_satisfies (fold := level₄.fold) quarter₄
+    ⟨⟨by decide,by decide,by decide,by decide⟩,by decide,by decide,by decide,
+      by unfold PathFits; exact ⟨by decide,by decide⟩⟩ Key20.units.2
+    (by constructor <;> decide) (by decide) (by unfold PathFits; exact ⟨by decide,by decide⟩) (by decide)
+    (by rw [List.length_ofFn]; decide) (by rw [List.length_ofFn]; decide)
+    (by rw [List.length_ofFn]; decide) (live₄ s A z) _ _ _ _
+    enc
 
 theorem honest₄ (kept : Key20.Kept)
     (low : ∀ j, Norm.column (source₄ s A z) j ≤ 239440)
@@ -150,17 +179,27 @@ theorem honest₄ (kept : Key20.Kept)
     Accepted quarter₄ (Registered.tower s A).key₄ (Registered.tower s A).openKey₄ level₄.fold
       (packed (E := E) (output₃ s A z)) (List.ofFn row.1.block) (List.ofFn row.1.position)
       (List.ofFn row.1.pack) row.2 (challenge₄ s A z) norm₄.limit := by
-  dsimp only
-  refine ⟨?_,Norm.trace₄ kept _ (slots₄ s A z) total⟩
-  exact honestTraceClaim_satisfies (fold := level₄.fold) quarter₄
-    ⟨⟨by decide,by decide,by decide,by decide⟩,by decide,by decide,by decide,
-      by unfold PathFits; exact ⟨by decide,by decide⟩⟩ Key20.units.2
-    (by constructor <;> decide) (by decide) (by unfold PathFits; exact ⟨by decide,by decide⟩) (by decide)
-    (by rw [List.length_ofFn]; decide) (by rw [List.length_ofFn]; decide)
-    (by rw [List.length_ofFn]; decide) (live₄ s A z) _ _ _ _
-    (Norm.byColumn₄ kept _ (slots₄ s A z) low)
+  exact accepted₄ s A z (Norm.byColumn₄ kept _ (slots₄ s A z) low)
+    (Norm.trace₄ kept _ (slots₄ s A z) total)
 
 def source₅ := traceSource quarter₅ (packed (E := E) (output₄ s A z))
+
+theorem accepted₅
+    (enc : Encodable level₅.fold.responseBase level₅.fold.responseDigits
+      (traceResponse (challenge₅ s A z) (source₅ s A z)))
+    (short : vecNormSq (traceResponse (challenge₅ s A z) (source₅ s A z)) ≤ norm₅.limit) :
+    let row := (z.cert.opening.fold 3).row
+    Accepted quarter₅ (Registered.tower s A).key₅ (Registered.tower s A).openKey₅ level₅.fold
+      (packed (E := E) (output₄ s A z)) (List.ofFn row.1.block) (List.ofFn row.1.position)
+      (List.ofFn row.1.pack) row.2 (challenge₅ s A z) norm₅.limit := by
+  dsimp only
+  refine ⟨?_,short⟩
+  exact honestTraceClaim_satisfies (fold := level₅.fold) quarter₅
+    Key20.bounded.2.2.1 Key20.units.2
+    (by constructor <;> decide) (by decide) (by trivial) (by decide)
+    (by rw [List.length_ofFn]; decide) (by rw [List.length_ofFn]; decide)
+    (by rw [List.length_ofFn]; decide) (live₅ s A z) _ _ _ _
+    enc
 
 theorem honest₅ (kept : Key20.Kept)
     (low : ∀ j, Norm.column (source₅ s A z) j ≤ 7741)
@@ -169,16 +208,27 @@ theorem honest₅ (kept : Key20.Kept)
     Accepted quarter₅ (Registered.tower s A).key₅ (Registered.tower s A).openKey₅ level₅.fold
       (packed (E := E) (output₄ s A z)) (List.ofFn row.1.block) (List.ofFn row.1.position)
       (List.ofFn row.1.pack) row.2 (challenge₅ s A z) norm₅.limit := by
-  dsimp only
-  refine ⟨?_,Norm.trace₅ kept _ (slots₅ s A z) total⟩
-  exact honestTraceClaim_satisfies (fold := level₅.fold) quarter₅
-    Key20.bounded.2.2.1 Key20.units.2
-    (by constructor <;> decide) (by decide) (by trivial) (by decide)
-    (by rw [List.length_ofFn]; decide) (by rw [List.length_ofFn]; decide)
-    (by rw [List.length_ofFn]; decide) (live₅ s A z) _ _ _ _
-    (Norm.byColumn₅ kept _ (slots₅ s A z) low)
+  exact accepted₅ s A z (Norm.byColumn₅ kept _ (slots₅ s A z) low)
+    (Norm.trace₅ kept _ (slots₅ s A z) total)
 
 def source₆ := traceSource quarter₆ (packed (E := E) (output₅ s A z))
+
+theorem accepted₆
+    (enc : Encodable level₆.fold.responseBase level₆.fold.responseDigits
+      (traceResponse (challenge₆ s A z) (source₆ s A z)))
+    (short : vecNormSq (traceResponse (challenge₆ s A z) (source₆ s A z)) ≤ norm₆.limit) :
+    let row := (z.cert.opening.fold 4).row
+    Accepted quarter₆ (Registered.tower s A).key₆ (Registered.tower s A).openKey₆ level₆.fold
+      (packed (E := E) (output₅ s A z)) (List.ofFn row.1.block) (List.ofFn row.1.position)
+      (List.ofFn row.1.pack) row.2 (challenge₆ s A z) norm₆.limit := by
+  dsimp only
+  refine ⟨?_,short⟩
+  exact honestTraceClaim_satisfies (fold := level₆.fold) quarter₆
+    Key20.bounded.2.2.2.1 Key20.units.2
+    (by constructor <;> decide) (by decide) (by trivial) (by decide)
+    (by rw [List.length_ofFn]; decide) (by rw [List.length_ofFn]; decide)
+    (by rw [List.length_ofFn]; decide) (live₆ s A z) _ _ _ _
+    enc
 
 theorem honest₆ (kept : Key20.Kept)
     (low : ∀ j, Norm.column (source₆ s A z) j ≤ 7741)
@@ -187,14 +237,8 @@ theorem honest₆ (kept : Key20.Kept)
     Accepted quarter₆ (Registered.tower s A).key₆ (Registered.tower s A).openKey₆ level₆.fold
       (packed (E := E) (output₅ s A z)) (List.ofFn row.1.block) (List.ofFn row.1.position)
       (List.ofFn row.1.pack) row.2 (challenge₆ s A z) norm₆.limit := by
-  dsimp only
-  refine ⟨?_,Norm.trace₆ kept _ (slots₆ s A z) total⟩
-  exact honestTraceClaim_satisfies (fold := level₆.fold) quarter₆
-    Key20.bounded.2.2.2.1 Key20.units.2
-    (by constructor <;> decide) (by decide) (by trivial) (by decide)
-    (by rw [List.length_ofFn]; decide) (by rw [List.length_ofFn]; decide)
-    (by rw [List.length_ofFn]; decide) (live₆ s A z) _ _ _ _
-    (Norm.byColumn₆ kept _ (slots₆ s A z) low)
+  exact accepted₆ s A z (Norm.byColumn₆ kept _ (slots₆ s A z) low)
+    (Norm.trace₆ kept _ (slots₆ s A z) total)
 
 def emit {l : Key20.Level} {m : ℕ} (quarter : 4 * m = l.shape.innerDegree)
     (key : NightstreamFPrime.Spec.Compression.Akita.Key l.shape) (op : OpeningKey l.opening)
@@ -373,3 +417,7 @@ end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Layers
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Layers.read₆
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Layers.read₂
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Layers.sent
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Layers.accepted₃
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Layers.accepted₄
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Layers.accepted₅
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Layers.accepted₆

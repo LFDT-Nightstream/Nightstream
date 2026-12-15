@@ -1083,6 +1083,7 @@ roots = [
   "K30ReportKey",
   "K30Resources",
   "K30RomAcceptance",
+  "K30RomAjtaiBounds",
   "K30RomAjtaiLayout",
   "K30RomBound",
   "K30RomDelivery",

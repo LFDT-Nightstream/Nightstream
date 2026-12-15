@@ -84,6 +84,52 @@ theorem read_le {Ω : Type} [Fintype Ω] [Finite Root] [Finite Proof] [Finite Li
 
 end Local
 
+namespace Lane
+
+theorem read_uniform {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] {r : Change.Programs}
+    (D : Setup Root Proof Link K m) (b : ChangeLane.Model r Root Proof Link (D.acc 0)) :
+    ∃ extract : ∀ c, Opener D b c,
+      ∀ {Tape : Type} [Fintype Tape] [Nonempty Tape] (c : Fin 4) (k : Fin 2)
+        (p : Source D b c Tape) {q : ℕ},
+        (∀ s ω, (p s ω).Bounded q) → q + 16 ≤ 2 ^ 40 →
+        probability (curveConflict D b c k p) ≤ 1 / 2 ^ 23 →
+        probability (agreement D b c k p) ≤ 1 / 2 ^ 23 →
+        probability (doubleAnswer D b c k p) ≤ 1 / 2 ^ 23 →
+        probability (rebind D b c k p) ≤ 1 / 2 ^ 23 →
+        probability (linear D b c k p) ≤ 1 / 2 ^ 23 →
+        probability (miss D b c k p (extract c)) ≤ 41 / 2 ^ 26 ∧
+        probability (miss D b c k p (extract c)) < 1 / 2 ^ 20 := by
+  refine ⟨Lane.read D b, ?_⟩
+  intro Tape _ _ c k p q count budget curve challenge point interpolation image
+  have h := Lane.bound D b c k p count budget curve challenge point interpolation image
+  have le := Lane.read_le D b c k p
+  exact ⟨le.trans h.1, le.trans_lt h.2⟩
+
+end Lane
+
+open Lane
+
+namespace Local
+
+theorem read_bound {Root Proof Link K Tape : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]
+    (D : Setup Root Proof Link K m) (C : Seed → Local.Pcs Root Proof Link)
+    (A : Seed → Key) (c : Fin 4) (p : Seed → Tape → Local.Algorithm D)
+    {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q) (budget : q + 16 ≤ 2 ^ 40)
+    (curve : probability (Local.curveConflict D p) ≤ 1 / 2 ^ 23)
+    (challenge : probability (Local.curveAgreement D p) ≤ 1 / 2 ^ 23)
+    (point : Local.risk D C A c p (Local.doubleAnswer D) ≤ 1 / 2 ^ 23)
+    (interpolation : Local.risk D C A c p (Local.rebind D) ≤ 1 / 2 ^ 23)
+    (image : Local.risk D C A c p (Local.linear D) ≤ 1 / 2 ^ 23) :
+    probability (Local.fails D C A c p (Local.read D C A c)) ≤ 41 / 2 ^ 26 ∧
+    probability (Local.fails D C A c p (Local.read D C A c)) < 1 / 2 ^ 20 := by
+  have h := Local.bound D C A c p count budget curve challenge point interpolation image
+  have le := Local.read_le D C A c p
+  exact ⟨le.trans h.1, le.trans_lt h.2⟩
+
+end Local
+
 end Arithmetic
 
 end
@@ -95,3 +141,5 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.read_le
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.read
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.read_le
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.read_uniform
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.read_bound

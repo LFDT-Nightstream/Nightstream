@@ -31,12 +31,8 @@ theorem fresh_opening {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableE
         probability (rebind D b c k p) ≤ 1 / 2 ^ 23 →
         probability (linear D b c k p) ≤ 1 / 2 ^ 23 →
         probability (miss D b c k p (extract c)) ≤ 41 / 2 ^ 26 ∧
-        probability (miss D b c k p (extract c)) < 1 / 2 ^ 20 := by
-  refine ⟨Lane.read D b, ?_⟩
-  intro Tape _ _ c k p q count budget curve challenge point interpolation image
-  have h := Lane.bound D b c k p count budget curve challenge point interpolation image
-  have le := Lane.read_le D b c k p
-  exact ⟨le.trans h.1, le.trans_lt h.2⟩
+        probability (miss D b c k p (extract c)) < 1 / 2 ^ 20 :=
+  Lane.read_uniform D b
 
 /-- DR-045. Even a producer that supplies no terminal proof or predecessor
 witness must pass the local receipt check and the final accumulator equality.
@@ -52,10 +48,8 @@ theorem fresh_gate {Root Proof Link K Tape : Type} {m : ℕ} [Field K] [Decidabl
     (interpolation : Local.risk D C A c p (Local.rebind D) ≤ 1 / 2 ^ 23)
     (image : Local.risk D C A c p (Local.linear D) ≤ 1 / 2 ^ 23) :
     probability (Local.fails D C A c p (Local.read D C A c)) ≤ 41 / 2 ^ 26 ∧
-    probability (Local.fails D C A c p (Local.read D C A c)) < 1 / 2 ^ 20 := by
-  have h := Local.bound D C A c p count budget curve challenge point interpolation image
-  have le := Local.read_le D C A c p
-  exact ⟨le.trans h.1, le.trans_lt h.2⟩
+    probability (Local.fails D C A c p (Local.read D C A c)) < 1 / 2 ^ 20 :=
+  Local.read_bound D C A c p count budget curve challenge point interpolation image
 
 /-- DR-045. For a fixed short vector, the same reader recovers that exact vector
 from an honest local run for every mask and every accepted prior state outside

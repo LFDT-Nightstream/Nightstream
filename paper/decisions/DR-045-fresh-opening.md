@@ -180,6 +180,16 @@ give the same joint law of output and ordered queries as the full matrix.
 The sampler's ticket lookups are exactly the ones the reader reconstructs
 from that log, in order. This covers repeated and adaptive requests.
 
+For a submitted fold, [the inspection](../../formal/akita296/K30FreshDecision.lean)
+saves the claim and original transcript before it checks the pending
+point. It makes no further query on an empty state and one on a
+nonempty state. The reader sees only the saved transcript.
+`Lane.finiteFold_bound` and `Lane.finiteLoss_eq` show that Q + 1
+field elements and at most Q + 1 ticket lookups reproduce the same
+joint failure probability. [The independent test](../../formal/tests/Compression/FreshOpening.lean)
+checks this equality for every fixed ticket table. Neither the final
+query nor the monitor's reference samples supply evidence to the reader.
+
 For each point, elimination on the Boolean basis selects at most one
 new ticket address. A second elimination tests the off-diagonal
 coefficients of the quadratic form. It suffices to
@@ -248,6 +258,9 @@ would suffice as well. The sampling result supplies no such cap.
 For a directly submitted fold, [`Lane.fold_reduction`](../../formal/akita296/K30FreshAccepted.lean)
 uses the same monitor on the projected packet. The `fresh_fold` theorem
 assumes the aggregate cap for that experiment.
+`Lane.finite_reduction` compares the finite inspection and monitor
+probabilities directly. These are two experiments with the same
+producer. The extra lookups serve different checks.
 
 ## Size, completeness and registration
 

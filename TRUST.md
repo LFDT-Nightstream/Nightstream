@@ -2492,8 +2492,10 @@ the extended digest and decoder.
 For one joint proof experiment, the
 [finite sampler](paper/decisions/DR-045-fresh-opening.md#sampling-the-proof-experiment)
 reproduces the original output and full query log using Q independent
-field elements and at most Q ticket lookups. The sampler has private
-state. It cannot supply a common public verifier oracle.
+field elements and at most Q ticket lookups. [Checking the pending
+point](formal/akita296/K30FreshDecision.lean) costs at most one more
+lookup and preserves the log used by the reader. The sampler has
+private state. It cannot supply a common public verifier oracle.
 
 The reached-fold and local theorems assume a cap of 2⁻²³ for each of
 [five report probabilities](paper/decisions/DR-045-fresh-opening.md#the-five-computational-assumptions)

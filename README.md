@@ -55,7 +55,7 @@ You can also write your own application in Rust, as a block of constraint rows t
 | Path | Contents |
 | --- | --- |
 | [`formal/`](formal/) | The Lean 4 specification and proofs. It also generates the recursion circuit and emits the test vectors. |
-| [`crates/`](crates/) | The Rust prover and verifier, `protogalattice`, and its supporting crates. `pgl-starstream` implements the joint public-trace and registered change adapters. [`pgl-runs`](crates/pgl-runs/live/README.md) supports segmented proofs using the [WASM and application frontends](frontend/). |
+| [`crates/`](crates/) | The Rust prover and verifier, `protogalattice`, and its supporting crates. `pgl-starstream` proves independent runs and joint transactions from the [WASM and application frontends](frontend/), and verifies registered change chains. |
 | [`vectors/`](vectors/) | Test vectors. Each family has a Python checker that implements v1 a second time, independently of Lean. |
 | [`paper/`](paper/) | Decision records, errata, and the numeric checks behind the parameters. |
 | [`fuzz/`](fuzz/) | Fuzz targets for the verifier's decoders. |

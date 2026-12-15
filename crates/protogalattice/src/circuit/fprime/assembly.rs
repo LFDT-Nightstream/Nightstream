@@ -260,42 +260,6 @@ impl Application {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-enum JoinedWords {
-    Whole(RunWords),
-    Segment(MemoryGeometry),
-}
-
-impl JoinedWords {
-    fn count(&self, app: AppShape) -> usize {
-        match self {
-            Self::Whole(words) => words.count(app),
-            Self::Segment(geometry) => geometry.step_words(app),
-        }
-    }
-
-    fn chain_count(&self, app: AppShape, n: usize) -> usize {
-        match self {
-            Self::Whole(words) => words.chain_count(app, n),
-            Self::Segment(geometry) => geometry.block_words(app, n),
-        }
-    }
-
-    fn chained(&self, app: AppShape, n: usize, step: usize, word: usize) -> usize {
-        match self {
-            Self::Whole(words) => words.chained(app, n, step, word),
-            Self::Segment(geometry) => geometry.block_word(app, n, step, word),
-        }
-    }
-
-    fn view(&self) -> (core::ops::Range<usize>, usize) {
-        match self {
-            Self::Whole(words) => (words.op(0)..words.ts_bits(), words.memory_count()),
-            Self::Segment(geometry) => (geometry.op(0)..geometry.op(geometry.b_ops), geometry.memory_count()),
-        }
-    }
-}
-
 /// DR-037's whole-run step block of `n ≥ 1` steps, then `n` copies of cells that read a step's
 /// view (Lean's `RunBlock.joined`, `RunBlock.joinCells`,
 /// `Implementation/Nebula/Circuit/WholeRun/Joined.lean`): the step block's own columns, then each
@@ -327,7 +291,7 @@ impl JoinedWords {
 pub struct JoinedBlock {
     memory: LeanBlock,
     cells: Arc<StepCircuit>,
-    words: JoinedWords,
+    words: RunWords,
     n: usize,
     app: AppShape,
     /// The joined block's CCS on its local columns: in each matrix the memory block's cells, then
@@ -350,21 +314,11 @@ impl JoinedBlock {
     /// ([`AssemblyError::View`]), or the joined block has more than `2^MAX_LOG_SIZE` rows or
     /// columns.
     pub fn new(memory: LeanBlock, geometry: &MemoryGeometry, n: usize, app: AppShape, cells: StepCircuit) -> Result<JoinedBlock, AssemblyError> {
-        Self::join(memory, JoinedWords::Whole(RunWords::new(*geometry)), n, app, cells)
-    }
-
-    /// Join an application to a DR-029 segmented memory package using its 42-word carry.
-    /// The caller supplies the trusted segmented geometry. The same shape and view
-    /// checks as [`Self::new`] apply using the segmented word layout.
-    pub fn segmented(memory: LeanBlock, geometry: &MemoryGeometry, n: usize, app: AppShape, cells: StepCircuit) -> Result<JoinedBlock, AssemblyError> {
-        Self::join(memory, JoinedWords::Segment(*geometry), n, app, cells)
-    }
-
-    fn join(memory: LeanBlock, layout: JoinedWords, n: usize, app: AppShape, cells: StepCircuit) -> Result<JoinedBlock, AssemblyError> {
         if n == 0 {
             return Err(AssemblyError::Steps);
         }
         let (m, c) = (memory.ccs().summary(), cells.ccs().summary());
+        let layout = RunWords::new(*geometry);
         let (block, words) = (layout.chain_count(app, n), layout.count(app));
         if memory.words() != block {
             return Err(AssemblyError::Words { expected: block, found: memory.words() });
@@ -384,13 +338,12 @@ impl JoinedBlock {
         Ok(JoinedBlock { memory, cells: Arc::new(cells), words: layout, n, app, ccs: Arc::new(ccs) })
     }
 
-    fn build_ccs(memory: &LeanBlock, layout: &JoinedWords, n: usize, app: AppShape, cells: &StepCircuit) -> Result<Ccs, AssemblyError> {
+    fn build_ccs(memory: &LeanBlock, layout: &RunWords, n: usize, app: AppShape, cells: &StepCircuit) -> Result<Ccs, AssemblyError> {
         let m = memory.ccs().summary();
         let words = layout.count(app);
         let first = 1 + 2 * memory.state_width();
         let own = cells.columns().saturating_sub(1 + words);
-        let (slots, start) = layout.view();
-        let view = start..words;
+        let (slots, view) = (layout.op(0)..layout.ts_bits(), layout.memory_count()..words);
         let place = |k: usize, col: usize| match col {
             0 => Some(0),
             col if col <= words => (slots.contains(&(col - 1)) || view.contains(&(col - 1))).then(|| first + layout.chained(app, n, k, col - 1)),

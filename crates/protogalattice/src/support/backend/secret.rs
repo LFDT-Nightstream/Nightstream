@@ -90,8 +90,6 @@ pub(crate) enum Reason {
     /// (`RunWitness::public`, Lean `WholeRun.Statement`): the verifier hashes them with the final
     /// state and `D_init` into the close's output (`whole_run_checks`, `claimWords`).
     RunClaim,
-    /// The 42 public carry words in a segmented claim, bound to the final state by `claim_checks`.
-    FinalCarry,
 }
 
 impl<T> Secret<T> {

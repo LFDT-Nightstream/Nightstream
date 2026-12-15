@@ -36,11 +36,6 @@ const COPIES: usize = 3;
 
 pub(crate) mod joint;
 mod run;
-mod segment;
-
-pub use segment::{ClaimReject, MemoryClaim, claim_checks, state_digest};
-#[cfg(feature = "prover")]
-pub use segment::{HonestRun, MemoryStep, StepRecords};
 
 pub use run::{CloseWords, IvcRun, RunWords, WholeRunClaim, WholeRunReject, claim_digest, run_state_digest, whole_run_checks};
 #[cfg(feature = "prover")]
@@ -163,18 +158,12 @@ pub enum MemoryError {
     Geometry,
     /// An image does not have `2^r` (ROM) or `2^μ` (RAM) words (`Plan`).
     Images,
-    /// The geometry requires `b_ops` operations per step, `b_scan` cells per segmented scan,
-    /// and `2^r + 2^μ` cells for a whole-run final scan.
+    /// A step's records are not the geometry's `b_ops` operation slots, or a whole run's final
+    /// memory is not the geometry's `2^r + 2^μ` cells.
     Records,
     /// A step's input and output application states differ in width, or two steps' application
     /// shapes differ (`AppShape`).
     App,
-    /// A segment's steps are not its `N` (`segmentRun`).
-    Steps { want: usize, got: usize },
-    /// Blocks of `n` steps do not tile a segment's `N`: `n` is 0 or does not divide `N`.
-    Block { n: usize },
-    /// The run has closed `s_max` segments, so no segment opens (`Honest.Accepted.segBelow`).
-    Segments,
     /// A whole run of `got` steps is not 1 to `S_max · N` steps (Lean `WholeRun.Accepts`'s
     /// `stepsRange`), or blocks of `n` steps do not tile it.
     RunSteps { got: usize, n: usize },
@@ -477,7 +466,6 @@ mod initial_image_tests {
     #[test]
     fn packed_root_matches_bit_lanes_at_scan_boundaries() {
         let image = [0, 1, u32::MAX, 0xaaaa_aaaa, 0xdead_beef, 0, 0x8000_0000, 43, u32::MAX, 7, 0, 0x5555_5555];
-        let input = [Fq::ONE, Fq::reduce(42)];
         for w_ts in [4, 10, 17, 28] {
             for b_scan in [1, 2, 3, 4, 6, 12] {
                 let g = MemoryGeometry { r: 3, mu: 2, w_ts, b_ops: 1, b_scan, n: image.len() / b_scan, s_max: 1 };
@@ -491,10 +479,6 @@ mod initial_image_tests {
                     root = chain_link(Chain::Mem, step, &root, &pack(&lane));
                 }
                 assert_eq!(plan.d_init(), root);
-                let (run, state) = HonestRun::<Fq>::start_with_state(&plan, &input);
-                let start = plan.start_words();
-                assert_eq!(run.carry(), start);
-                assert_eq!(state, state_digest(&input, &start));
             }
         }
     }

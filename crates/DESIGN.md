@@ -3658,7 +3658,7 @@ uses the same memory constraints for automatic and fixed profiles.
 
 For the registered seed and schedule, the live prover loads the pinned verification key and checks the Akita setup prefixes for general openings. A direct argument binds the pinned key bytes in its statement and opens only `W`. The prover retains the seed until an operation needs the Ajtai key words. Before a general opening, it commits the derived words under the registered schedule and checks that commitment against the pin. Lane provers share those words and can request an NTT prefix up to a byte budget. Eager preparation remains available to applications that prewarm their general prover.
 
-**Required Metal compression.** On Apple Silicon macOS, `ProverKey::require_metal` initializes the Metal sum-check pipeline. The live prover exposes the same option through `CreateContext::require_metal`. The selected kernels return an error if Metal initialization or execution fails. Akita openings, lane commitments, and the public key fold use their CPU implementations in this mode. The verifier uses the same proof format and verification key for both modes.
+**Required Metal compression.** On Apple Silicon macOS, `ProverKey::require_metal` initializes the Metal sum-check pipeline. The live prover exposes the same option through the `metal` argument to `RunProver::load`. The selected kernels return an error if Metal initialization or execution fails. Akita openings, lane commitments, and the public key fold use their CPU implementations in this mode. The verifier uses the same proof format and verification key for both modes.
 
 **Concurrent final checks in the compression verifier.** After replaying the transcript, the verifier evaluates the matrices' part and checks the Akita opening at the same time. The direct-fresh verifier checks each fresh round while it replays the transcript, since a factored round is expanded from the running claim, and evaluates the batched fresh values alongside them. Each result is then examined in the original order, so a rejected proof reports the same reason as before. On the live Small create this takes first verification from 21 ms to 15 ms on a 30-core M5 Ultra (two warm samples each).
 
@@ -3674,7 +3674,7 @@ The compact witness recipe and sparse CCS use the Karatsuba basis emitted by Lea
 
 Status: accepted by the owner, 2026-12-09.
 
-The adapter at `f7743762` built the WASM and interleaving circuits and their witnesses with crates from `LFDT-Nightstream/SuperNeo-deprecated` at `730c07e9`. This section moves that code here and removes the old prover from the adapter. The circuits do not change. They are application circuits outside the Lean specification, as they are today (`pgl-runs`'s crate documentation, "The rows are not proved").
+The adapter at `f7743762` built the WASM and interleaving circuits and their witnesses with crates from `LFDT-Nightstream/SuperNeo-deprecated` at `730c07e9`. The port retains the application rows and witness generation. The application circuits remain outside the Lean specification (see the `pgl-starstream` crate documentation).
 
 ### What moves and what replaces it
 
@@ -3692,7 +3692,7 @@ The adapter at `f7743762` built the WASM and interleaving circuits and their wit
 | `neo_wasm`, all of it except the Rocq exporter `bin/export_wasm_rocq.rs` | ported to `pgl_wasm` |
 | `nightstream::{Engine, CpuProverPool, CompressionSetup, CompressionKey}`, `nebula::proving`, folding, lifecycle, `ns-compress`, `neo-ajtai`, `neo-reductions`, `neo-transcript`, `nightstream-fprime` | deleted with the old prover backend |
 
-The old sources hold about 36,000 lines in these modules, counted with `wc -l` on the crates at `730c07e9`. The port keeps roughly 33,000 of them (inferred). This repository has no Rust counterpart for the WASM circuit, the R1CS builder or the Nebula witness runner, so they are ported, not rewritten. The live path keeps Nightstream's memory-check witness words because the template's variable layout (`Layout`) includes them. Removing them is a follow-up that changes the layout.
+The frontend supplies the WASM circuit, R1CS builder and application witnesses. The trusted application layout selects the state, auxiliary and memory port columns consumed by the joint circuit.
 
 ### Where the code lives
 
@@ -3705,11 +3705,11 @@ They stay out of the main workspace because `wasmtime` brings hundreds of crates
 
 Each ported file names its source file and revision in its module docstring, and `NOTICE` lists the two crates.
 
-### Choosing the memory layout
+### Independent runs
 
-The registered change chain and incremental public traces use `pgl-starstream` (DR-038 and DR-039). Its exported whole-run fixtures use `JoinedBlock::new` with DR-037's step and close blocks. The separate `pgl-runs` adapter uses `JoinedBlock::segmented` with DR-029's 42-word carry. Each constructor selects its own word offsets and checks the trusted block size and application view. Both use the same column placement for building the relation and executing its witness.
+`pgl-starstream::live::RunVerifier` builds a DR-038 lane from a trusted application template and its padded ROM. The caller authenticates the initial state and images and checks transaction rules across verified runs. Each proof opens the final application words and a RAM commitment. The verifier computes the terminal root from both. The proof omits the final RAM image. This interface makes no zero-knowledge claim.
 
-Starstream's independent transaction proofs use the segmented adapter. The [package instructions](pgl-runs/live/README.md) pin the corresponding Lean sources and package hashes. The current whole-run emitter uses a different layout. The caller must select the trusted packages before processing a proof.
+`RunProver` streams the captured steps into the lane, retaining the current RAM between batches. Different ROMs require separate circuits. Circuits using the same compression backend share a deferred pinned prover key and its commitment key. Required Metal initialization precedes sharing. The public-trace and registered change adapters keep their DR-038 and DR-039 statements. Exported whole-run fixtures still use DR-037.
 
 ## Joint application and memory circuits (DR-038)
 

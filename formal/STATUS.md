@@ -19,8 +19,8 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 582 targets in 80 test modules.
-- 562 depend on: choice, Quot.sound, propext.
+- 584 targets in 80 test modules.
+- 564 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 2 take `ProtogaLattice.Akita.Automatic.Authorized.Setup` as a hypothesis.
@@ -61,20 +61,20 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 2 take `ProtogaLattice.Akita.K30.Change.Live.Setup` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.K30.Change.advantage` as a hypothesis.
 - 20 take `ProtogaLattice.Akita.K30.Deployment` as a hypothesis.
-- 10 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Setup` as a hypothesis.
+- 12 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Setup` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.agreement` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.curveConflict` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.doubleAnswer` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.foldRate` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.linear` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.rebind` as a hypothesis.
-- 5 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.Pcs` as a hypothesis.
+- 7 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.Pcs` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveAgreement` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveConflict` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.doubleAnswer` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.linear` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.rebind` as a hypothesis.
-- 7 take `ProtogaLattice.Akita.K30.Fresh.ChangeLane.Model` as a hypothesis.
+- 8 take `ProtogaLattice.Akita.K30.Fresh.ChangeLane.Model` as a hypothesis.
 - 7 take `ProtogaLattice.Akita.K30.Joint.Deployment` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Programs` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Projectable` as a hypothesis.
@@ -331,9 +331,11 @@ These theorems state their result directly. The target counts above exclude them
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `AcceptedFold` | `acceptedFold` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup, DR-045 joint report cap | `116178d51c96f61b` | Under the DR-045 query limit and joint report cap, this test bounds the probability that the verifier and folded witness checks pass and the reader misses a short opening. |
+| `AdaptiveAttachment` | `adaptiveAttachment` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `8318f0451166132b` | DR-045 accounts for prior requests and attachment in one budget. |
+| `AdaptivePair` | `adaptivePair` | choice, Quot.sound, propext | DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `7c0016828fb17b1c` | DR-045 uses the same verifier, reader and oracle tables for two consecutive local updates. |
 | `AttachedFold` | `attachedFold` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup | `a8bd2fb0d7c3fb65` | This DR-045 test bounds the probability that honest attachment fails to preserve the base fold, produce an accepted fold with a nonempty pending state or recover the supplied opening. |
 | `FoldInspection` | `foldInspection` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup | `9307c53ec42f8298` | DR-045 keeps the original transcript and fold when checking the pending point. |
-| `HonestProfile` | `honestProfile` | choice, Quot.sound, propext | DR-045 local polynomial commitment | `b5a7a3378136fe50` | DR-045 bounds joint rejection for the supplied image and counts both kinds of query. |
+| `HonestProfile` | `honestProfile` | choice, Quot.sound, propext | DR-045 local polynomial commitment | `bacf1679c5444365` | DR-045 bounds joint rejection for the supplied image and counts both kinds of query. |
 | `HonestRead` | `honestRead` | choice, Quot.sound, propext | DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `15353da108081078` | DR-045 bounds failure of acceptance or exact recovery for a fixed short input uniformly over masks and accepted prior states. |
 | `OneMonitor` | `oneMonitor` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup | `ff8b9d660350af02` | The DR-045 monitor counts a run once if any of the five tests fires. |
 | `OriginalLogBound` | `originalLogBound` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup, DR-045 curve projection binding, DR-045 adaptive curve agreement, DR-045 evaluation proof injectivity, DR-045 interpolation binding, DR-045 Ajtai image binding | `3065fe7508ae1b4e` | DR-045 fixes the opener before the tape, producer, lane position and oracle tables. |

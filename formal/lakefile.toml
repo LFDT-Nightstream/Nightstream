@@ -835,6 +835,7 @@ roots = [
   "K30FreshPivots",
   "K30FreshPrefix",
   "K30FreshProtocol",
+  "K30FreshReadings",
   "K30FreshReduction",
   "K30FreshRisk",
   "K30FreshRoute",

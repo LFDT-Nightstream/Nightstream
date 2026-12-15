@@ -2544,8 +2544,10 @@ generator that reads only earlier oracle answers.
 [SetupFold.bound](formal/akita296/K30RomSealOffload.lean) bounds a joint
 event involving a separate independent setup screen. The pinned vector's
 pass probability remains unknown. The [alternative packing](paper/decisions/DR-046-masked-opening.md#alternative-setup-packing)
-removes that screen from the stage 144 estimate but changes the MSIS
-instances and has no registered security theorem. The full probability
+removes that screen from the stage 144 estimate.
+[Repack.original](formal/akita296/K30RomSealRepackBinding.lean) transfers
+its MSIS solutions to the existing matrices on the same setup vector.
+The revised setup registration does not switch the packet verifier. The full probability
 of honest certificate acceptance remains open. The abstract
 [unpack](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Wire.lean)
 chooses a surjection and [workZeros](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Work.lean)

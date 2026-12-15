@@ -125,24 +125,42 @@ seven work bits, 75 decoded challenges and an encodable response has
 probability below 2⁻⁴⁴. This leaves the table's relation to earlier
 claims to prove.
 
-### Alternative setup packing
+### Revised setup registration
 
-[Repack.sizes and Repack.pad](../../formal/akita296/K30RomSealRepack.lean)
-check a candidate schedule with 103 blocks of length 80 and seven
-base-8 response digits. It preserves the padded setup vector, fits all
-54 matrix views within that vector and leaves 54,080 coefficients free
-at the next tier. For every fixed vector, Repack.setup bounds the
-probability of an unencodable setup response by 2⁻²⁰⁸. Repack.chance
-includes the other group and five work bits, giving per-attempt success
-at least 1/33. Repack.bound gives exhaustion below 2⁻¹⁸⁰ for 4,096
-nonces when only replies before stage 144 determine the search input.
-This calculation needs no independent screen.
+The seven-response-digit proposal raises the setup MSIS bound from
+24,117,156 to 192,937,892. Its active-sublattice ADPS16 quantum estimate
+is 160.06 bits, below the repository's 177-bit regression threshold.
+Length 80 also fails the power-of-two condition of
+[LinkPack](../../formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Replay/LinkPack.lean).
 
-Repack.report_bounds shows that the setup group's MSIS bound changes
-from 24,117,156 to 192,937,892. The candidate needs a distinct registry,
-matching transcript and key definitions, and hardness assumptions for
-its changed instances. Neither kind 15 nor maskedChangeV1 selects it.
-No registered security bound includes this candidate.
+[Repack.sizes and Repack.parameters](../../formal/akita296/K30RomSealRepack.lean)
+use 128 blocks of length 64, seven **source** digits of base 576 and
+six response digits of base 8. The next tier has 76 blocks. The
+quotient tables leave 159,552 and 20,608 coefficients free, respectively.
+Repack.setup bounds the probability of an unencodable setup response
+by 2⁻¹⁵ for each fixed setup. Repack.chance includes the other group
+and five work bits. Its per-attempt success is at least 1/33.
+Repack.bound gives exhaustion below 2⁻¹⁸⁰ for 4,096 nonces when only
+replies before stage 144 determine the search input. No screen is needed.
+
+[Repack.registered](../../formal/akita296/K30RomSealRepackBinding.lean)
+checks the reference commitment against the entire setup vector.
+Repack.pinned proves that a weak opening of the batch with the registered
+payload decodes to that vector unless the reduction reports a kernel.
+Repack.original transports solutions of all 54 views to the original
+v29w29 schedule on the same vector. The five changed matrices each
+have one row. Their columns are prefixes of the destination matrices,
+so zero padding preserves the nonzero kernel and its bound.
+
+Run `python3 -B paper/checks/repack_msis.py` after the Lean build to
+compare the schedules and evaluate the five changed matrices with the
+key30 cost models. Their minimum ADPS16 quantum estimates are 205.64
+bits on the active sublattice and 124.55 bits at full width. These are
+heuristic estimates. The original MSIS hardness assumption remains.
+
+This registers the setup commitment in Lean. The deployed kind 15 and
+maskedChangeV1 verifiers still use their original schedule. The new
+opening transcript needs a distinct profile and a proof of its costs.
 
 ### Remaining generation obligations
 

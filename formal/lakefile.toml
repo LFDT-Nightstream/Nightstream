@@ -1141,6 +1141,7 @@ roots = [
   "K30RomSealPool",
   "K30RomSealProfile",
   "K30RomSealRepack",
+  "K30RomSealRepackBinding",
   "K30RomSealReplay",
   "K30RomSealReports",
   "K30RomSealRestart",

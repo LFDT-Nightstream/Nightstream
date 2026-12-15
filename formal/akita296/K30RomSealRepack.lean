@@ -19,35 +19,72 @@ open NightstreamFPrime.Spec.RandomOracle (mass mass_mono)
 open K30V29W29 hiding mass
 
 def batch : Batch (Fin 2) where
-  shape := ![{shapeS with blockLength := 80, blocks := 103}, shapeW₁]
+  shape := ![{shapeS with blockLength := 64, blocks := 128, sourceBase := 576, sourceDigits := 7}, shapeW₁]
   carrierDegree _ := 256
   carrierPositive _ := ⟨by decide⟩
   planes _ := 2
   packing := ![2, 2]
   tower g := by fin_cases g <;> rfl
-  fold := ![⟨23, 8, 7⟩, ⟨23, 8, 4⟩]
+  fold := ![⟨23, 8, 6⟩, ⟨23, 8, 4⟩]
   openDegree := 256
   openDivides _ := ⟨2, rfl⟩
   openRank := 1
   chain := level₁.chain
 
-def schedule : Schedule := {V29W29.schedule with offload := batch}
+def coefficient : Key20.Level where
+  shape :=
+  { innerDegree := 128, outerDegree := 128, divides := ⟨1, rfl⟩
+    blocks := 76, blockLength := 2048, sourceBase := 8, sourceDigits := 1
+    innerRank := 6, openingBase := 8, openingDigits := 22, certifiedBase := 8
+    outerRank := 1, slices := 1, chain := some (Key20.maps 128) }
+  opening := {
+    carrierDegree := 64, planes := 2, packing := 1, tower := rfl, openDegree := 128
+    openDivides := ⟨1, rfl⟩, openRank := 1, chain := some (Key20.maps 128) }
+  fold := ⟨51, 8, 4⟩
+  vars := 22
+  batch := 4
+
+def schedule : Schedule := {V29W29.schedule with
+  offload := batch
+  levels := .coefficient coefficient 51 :: V29W29.schedule.levels.tail}
+
+theorem honest : (batch.shape 0).Honest := by
+  constructor
+  · constructor <;> decide
+  · constructor <;> decide
+  · decide
+  · decide
+  · unfold PathFits
+    exact ⟨by decide,by decide⟩
 
 theorem report_bounds : batchBound level₁ 23 0 = 24117156 ∧
-    batchBound batch 23 0 = 192937892 := by decide
+    batchBound batch 23 0 = 24117156 := by decide
 
-theorem sizes : batch.quotientRoom quotientDigits + 54080 =
-    level₂.shape.blocks * level₂.shape.blockLength * level₂.shape.innerDegree ∧
+theorem sizes : batch.quotientRoom quotientDigits + 159552 =
+    coefficient.shape.blocks * coefficient.shape.blockLength * coefficient.shape.innerDegree ∧
+    coefficient.opening.quotientRoom coefficient.fold quotientDigits + 20608 =
+      level₃.shape.blocks * level₃.shape.blockLength * level₃.shape.innerDegree ∧
+    (batch.shape 0).blockLength = 2 ^ Nat.log 2 (batch.shape 0).blockLength ∧
     batch.cells ≤ 2 ^ vars₁ ∧ batch.quotientRoom quotientDigits ≤ 2 ^ vars₁ ∧
     batch.rowCount + 1 ≤ 2 ^ batch₁ ∧ schedule.views.length = 54 ∧
     (∀ i ∈ schedule.views, i.size ≤ 2 ^ 23) ∧
     (∃ i ∈ schedule.views, i.size = 2 ^ 23) := by decide
 
+theorem covered : Covered V29W29.schedule.views schedule.views := by
+  unfold Covered
+  decide
+
+theorem parameters :
+    (schedule.views.map Setup.Instance.key) =
+      (((((V29W29.schedule.views.map Setup.Instance.key).set 15 (1024,1,448,false,24117156)).set
+        16 (256,1,11264,false,7)).set 23 (256,1,11000,false,7)).set
+        27 (128,1,10032,false,7)).set 30 (128,1,1672,false,7) := by decide
+
 def index := coordinates (size := 2048) batch (by rw [Fin.sum_univ_two]; decide)
 
 theorem pad (s : V29W29.Supply) : (batch.shape 0).pad (V29W29.flat s) = V29W29.flat s := by
   funext i
-  change (if i / (80 * 1024) < 103 then V29W29.flat s i else 0) = V29W29.flat s i
+  change (if i / (64 * 1024) < 128 then V29W29.flat s i else 0) = V29W29.flat s i
   split
   · rfl
   · exact (dite_eq_right (by omega : ¬i < 2 ^ 23) : V29W29.flat s i = 0).symm
@@ -56,7 +93,7 @@ def src (s : V29W29.Supply) :=
   (commit (Key.ofSetup s (batch.shape 0)) (V29W29.flat s)).2.source
 
 theorem bounded (s : V29W29.Supply) (i : Fin (batch.shape 0).blocks) (col) :
-    normInf (src s i col) ≤ 1024 := by
+    normInf (src s i col) ≤ 288 := by
   have base : Base (batch.shape 0).sourceBase (batch.shape 0).sourceDigits := by
     constructor <;> decide
   have digits := decompose_balanced base ((batch.shape 0).pack (V29W29.flat s) i)
@@ -72,13 +109,13 @@ private theorem apart (g : Fin 2) : Function.Injective
     (fun i : Fin (batch.shape g).blocks => index ⟨g,i⟩) :=
   fun _ _ eq => eq_of_heq (Sigma.mk.inj (index.injective eq)).2
 
-theorem setup (s : V29W29.Supply) : mass {v | ¬ fits 0 (src s) v} ≤ 1/2^208 := by
+theorem setup (s : V29W29.Supply) : mass {v | ¬ fits 0 (src s) v} ≤ 1/2^15 := by
   have fair : SignFair (decode₁ E 0) := Replay.signFair_open K30Decoder.open256_fits rfl
   have sparse : ∀ slot c, decode₁ E 0 slot = some c → normSq c ≤ 23 :=
     fun _ _ found => (normSq_of_mem (decode₁_mem found)).le
   have le := response_unfit_le (batch.opening 0) (fun i => index ⟨0,i⟩) (apart 0)
     (fun _ => decode₁ E 0) (fun _ => fair) (fun _ => sparse) (src s) (bounded s)
-    (b := 8) (δ := 7) (k := 228) (ℓ := 162) (by decide) (by decide) (by decide) (by decide)
+    (b := 8) (δ := 6) (k := 35) (ℓ := 25) (by decide) (by decide) (by decide) (by decide)
   refine le.trans ?_
   norm_num [batch,shapeS]
 
@@ -95,7 +132,7 @@ theorem wide (w : SetupFold.Input) : mass {v | ¬ fits 1 w.src v} ≤ 1/2^25 := 
 def bits := foldWorkBits (Fintype.card batch.Block) batch.familyBits
 
 theorem work_bits : bits = 5 := by
-  have count : Fintype.card batch.Block = 225 := by
+  have count : Fintype.card batch.Block = 250 := by
     unfold Batch.Block
     rw [Fintype.card_sigma, Fin.sum_univ_two]
     simp only [Fintype.card_fin]
@@ -111,7 +148,7 @@ def keep (x : SetupFold.Input) (a : Reply) : Prop :=
     fits 0 (src s) (Extract.view a) ∧ fits 1 x.src (Extract.view a)
 
 theorem chance (x : SetupFold.Input) : 1/33 ≤ mass {a | keep s x a} := by
-  have lower : 1 ≤ mass {v | fits 0 (src s) v ∧ fits 1 x.src v} + (1/2^208 + 1/2^25) := by
+  have lower : 1 ≤ mass {v | fits 0 (src s) v ∧ fits 1 x.src v} + (1/2^15 + 1/2^25) := by
     have one : mass (Set.univ : Set SetupFold.View) = 1 := by unfold mass; simp
     have union := (mass_or_le {v | ¬ fits 0 (src s) v} {v | ¬ fits 1 x.src v}).trans
       (add_le_add (setup s) (wide x))
@@ -210,3 +247,7 @@ end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.allowance
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.bound
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.report_bounds
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.covered
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.parameters
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.coefficient
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.honest

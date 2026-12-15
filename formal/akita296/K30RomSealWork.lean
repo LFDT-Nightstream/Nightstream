@@ -43,7 +43,7 @@ theorem distinct : Function.Injective (rootKey V c) := by
   apply Fin.ext
   rw [← retry_nonce V c m, ← retry_nonce V c n, same]
 
-private theorem path_key {W R : Type} [Nonempty R] {total : ℕ}
+theorem path_key {W R : Type} [Nonempty R] {total : ℕ}
     (test : Prefix W R total → Prop) (w : ℕ → W) (h : Address W total → R)
     (k : ℕ) (room : k ≤ total) :
     ((transcript total test).path w h k).address =
@@ -68,47 +68,48 @@ theorem queried (n : Fin 4096) (test : Path E (Word Body) maxStages → Prop) (h
 
 theorem work_bits : Root.rootBits 3 = 2 := by decide
 
-private theorem one_draw {S J : Type} [Fintype S] [Nonempty S] [Fintype J] [DecidableEq J]
-    (four : 4 ∣ Fintype.card S) (j : J) (v : ℝ) :
-    (𝔼 a : J → S, if a j ∈ workZeros S 2 then 0 else v) = (3/4)*v := by
+theorem one_draw {S J : Type} [DecidableEq S] [Fintype S] [Nonempty S] [Fintype J] [DecidableEq J]
+    (bits : ℕ) (fits : 2 ^ bits ∣ Fintype.card S) (j : J) (v : ℝ) :
+    (𝔼 a : J → S, if a j ∈ workZeros S bits then 0 else v) = (1 - 1 / 2^bits)*v := by
   rw [expect_update j]
   simp only [Function.update_self, Finset.expect_const Finset.univ_nonempty]
-  have eq (a : S) : (if a ∈ workZeros S 2 then 0 else v) =
-      v - (if a ∈ workZeros S 2 then v else 0) := by split <;> simp
+  have eq (a : S) : (if a ∈ workZeros S bits then 0 else v) =
+      v - (if a ∈ workZeros S bits then v else 0) := by split <;> simp
   simp only [eq]
   rw [Finset.expect_sub_distrib, Finset.expect_const Finset.univ_nonempty,
     Finset.expect_eq_sum_div_card, ← Finset.sum_filter]
   simp only [Finset.filter_mem_eq_inter, Finset.univ_inter, Finset.sum_const,
     nsmul_eq_mul, Finset.card_univ, workZeros_card]
   have pos : (Fintype.card S : ℝ) ≠ 0 := by positivity
-  have div : ((Fintype.card S / 4 : ℕ) : ℝ) * 4 = Fintype.card S := by
-    exact_mod_cast Nat.div_mul_cancel four
+  have div : ((Fintype.card S / 2^bits : ℕ) : ℝ) * 2^bits = Fintype.card S := by
+    exact_mod_cast Nat.div_mul_cancel fits
   field_simp
   nlinarith [congrArg (fun x => x * v) div]
 
-private theorem missed {S J X : Type} [Fintype S] [Nonempty S] [Fintype J] [DecidableEq J]
-    [Fintype X] [DecidableEq X] (four : 4 ∣ Fintype.card S) (j : J)
+theorem missed {S X : Type} [Fintype S] [Nonempty S] [Fintype X] [DecidableEq X]
+    (good : S → Prop) [DecidablePred good] (p : ℝ)
+    (draw : ∀ v : ℝ, (𝔼 a : S, if good a then 0 else v) = p*v)
     (key : Fin 4096 → X) (inj : Function.Injective key) (indices : Finset (Fin 4096)) :
-    (𝔼 h : X → J → S, if ∀ i ∈ indices, h (key i) j ∉ workZeros S 2 then (1 : ℝ) else 0) =
-      (3/4 : ℝ)^indices.card := by
+    (𝔼 h : X → S, if ∀ i ∈ indices, ¬good (h (key i)) then (1 : ℝ) else 0) =
+      p^indices.card := by
   induction indices using Finset.induction_on with
   | empty => simp
   | @insert i t outside ih =>
     rw [expect_update (key i)]
-    have step (h : X → J → S) (a : J → S) :
-        (if ∀ k ∈ insert i t, Function.update h (key i) a (key k) j ∉ workZeros S 2
+    have step (h : X → S) (a : S) :
+        (if ∀ k ∈ insert i t, ¬good (Function.update h (key i) a (key k))
           then (1 : ℝ) else 0) =
-          if a j ∈ workZeros S 2 then 0 else
-            (if ∀ k ∈ t, h (key k) j ∉ workZeros S 2 then (1 : ℝ) else 0) := by
+          if good a then 0 else
+            (if ∀ k ∈ t, ¬good (h (key k)) then (1 : ℝ) else 0) := by
       have same (k) (hk : k ∈ t) : Function.update h (key i) a (key k) = h (key k) :=
         Function.update_of_ne (fun e : key k = key i => outside (inj e ▸ hk)) _ _
       simp only [Finset.forall_mem_insert, Function.update_self]
-      by_cases hhit : a j ∈ workZeros S 2
+      by_cases hhit : good a
       · simp [hhit]
       simp only [hhit, not_false_eq_true, true_and, ite_false]
       congr 1
       exact propext (forall_congr' fun k => forall_congr' fun hk => by rw [same k hk])
-    simp only [step, one_draw four]
+    simp only [step, draw]
     rw [← Finset.mul_expect, ih, Finset.card_insert_of_notMem outside, pow_succ, mul_comm]
 
 private theorem four_multiple (a b : ℕ) : 4 ∣ a * (2^131 * b) := by
@@ -123,7 +124,8 @@ theorem root_failure :
     rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_fin]
     exact four_multiple _ _
   simpa only [Finset.mem_univ, forall_const, work_bits, Finset.card_univ, Fintype.card_fin]
-    using missed four (none : Option Coord) (rootKey V c) (distinct V c) Finset.univ
+    using missed (fun a : Reply => a none ∈ workZeros (Replay.CodeSlot E) 2) (3/4)
+      (by rw [show (3/4 : ℝ) = 1 - 1/2^2 by norm_num]; exact one_draw 2 four (none : Option Coord)) (rootKey V c) (distinct V c) Finset.univ
 
 def search (h : Oracle Body) : Option (Fin 4096) :=
   (List.finRange 4096).find? fun n =>
@@ -146,7 +148,7 @@ theorem worked (h : Oracle Body) {n : Fin 4096} (found : search V c h = some n)
   exact of_decide_eq_true (List.find?_some (p := fun m => decide
     (h (rootKey V c m) none ∈ workZeros (Replay.CodeSlot E) (Root.rootBits 3))) found)
 
-private theorem exchange {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [Nonempty R]
+theorem exchange {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [Nonempty R]
     (atStage : I → Prop) [DecidablePred atStage] (score : (I → R) → ℝ) :
     (𝔼 h, score h) = 𝔼 h : I → R, 𝔼 g : I → R, score (fun k => if atStage k then g k else h k) := by
   let swap : (I → R) × (I → R) → (I → R) × (I → R) :=
@@ -190,3 +192,7 @@ end ProtogaLattice.Akita.K30.Change.Rom.Ajtai
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.search_none
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.worked
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.adaptive_failure
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.path_key
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.missed
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.exchange
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.one_draw

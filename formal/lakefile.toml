@@ -818,6 +818,8 @@ roots = [
   "K30FreshAgreement",
   "K30FreshAttach",
   "K30FreshAuthenticated",
+  "K30FreshBatch",
+  "K30FreshBatchMonitor",
   "K30FreshBinding",
   "K30FreshCapacity",
   "K30FreshCertificate",

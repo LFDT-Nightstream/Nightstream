@@ -1,4 +1,4 @@
-import K30FreshObserved
+import K30FreshLocalBound
 import K30FreshProfile
 
 /-! # DR-045. Short openings at a reached recursive fold -/
@@ -31,10 +31,24 @@ theorem fresh_opening {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableE
         probability (rebind D b c k p) ≤ 1 / 2 ^ 23 →
         probability (linear D b c k p) ≤ 1 / 2 ^ 23 →
         probability (miss D b c k p (extract c)) ≤ 41 / 2 ^ 26 ∧
-        probability (miss D b c k p (extract c)) < 1 / 2 ^ 20 := by
-  refine ⟨fun c => Lane.opener D b c, ?_⟩
-  intro Tape _ _ c k p q count budget curve challenge point interpolation image
-  rw [observed D b c k p]
-  exact bound D b c k p count budget curve challenge point interpolation image
+        probability (miss D b c k p (extract c)) < 1 / 2 ^ 20 :=
+  Lane.uniform D b
+
+/-- DR-045. Even a producer that supplies no terminal proof or predecessor
+witness must pass the local receipt check and the final accumulator equality.
+The extractor sees the query addresses and the proposed image and receipt. -/
+theorem fresh_gate {Root Proof Link K Tape : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]
+    (D : Setup Root Proof Link K m) (C : Seed → Local.Pcs Root Proof Link)
+    (A : Seed → Key) (c : Fin 4) (p : Seed → Tape → Local.Algorithm D)
+    {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q) (budget : q + 16 ≤ 2 ^ 40)
+    (curve : probability (Local.curveConflict D p) ≤ 1 / 2 ^ 23)
+    (challenge : probability (Local.curveAgreement D p) ≤ 1 / 2 ^ 23)
+    (point : Local.risk D C A c p (Local.doubleAnswer D) ≤ 1 / 2 ^ 23)
+    (interpolation : Local.risk D C A c p (Local.rebind D) ≤ 1 / 2 ^ 23)
+    (image : Local.risk D C A c p (Local.linear D) ≤ 1 / 2 ^ 23) :
+    probability (Local.fails D C A c p (Local.find D C A c)) ≤ 41 / 2 ^ 26 ∧
+    probability (Local.fails D C A c p (Local.find D C A c)) < 1 / 2 ^ 20 :=
+  Local.bound D C A c p count budget curve challenge point interpolation image
 
 end ProtogaLattice.Claims.Nightstream

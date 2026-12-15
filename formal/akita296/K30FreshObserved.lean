@@ -103,6 +103,25 @@ theorem same_opening [DecidableEq K] (f : Fold D b c s)
   rw [original_log, original_log, same]
   rfl
 
+theorem uniform {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] {r : Change.Programs}
+    (D : Setup Root Proof Link K m) (b : ChangeLane.Model r Root Proof Link (D.acc 0)) :
+    ∃ extract : ∀ c, Opener D b c,
+      ∀ {Tape : Type} [Fintype Tape] [Nonempty Tape] (c : Fin 4) (k : Fin 2)
+        (p : Source D b c Tape) {q : ℕ},
+        (∀ s ω, (p s ω).Bounded q) → q + 16 ≤ 2 ^ 40 →
+        probability (curveConflict D b c k p) ≤ 1 / 2 ^ 23 →
+        probability (agreement D b c k p) ≤ 1 / 2 ^ 23 →
+        probability (doubleAnswer D b c k p) ≤ 1 / 2 ^ 23 →
+        probability (rebind D b c k p) ≤ 1 / 2 ^ 23 →
+        probability (linear D b c k p) ≤ 1 / 2 ^ 23 →
+        probability (miss D b c k p (extract c)) ≤ 41 / 2 ^ 26 ∧
+        probability (miss D b c k p (extract c)) < 1 / 2 ^ 20 := by
+  refine ⟨fun c => Lane.opener D b c, ?_⟩
+  intro Tape _ _ c k p q count budget curve challenge point interpolation image
+  rw [observed D b c k p]
+  exact bound D b c k p count budget curve challenge point interpolation image
+
 end Lane
 
 end Arithmetic
@@ -121,3 +140,4 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.opener
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.observed
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.same_opening
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.uniform

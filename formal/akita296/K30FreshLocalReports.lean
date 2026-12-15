@@ -26,7 +26,7 @@ open Lane
 
 variable {Root Proof Link K : Type} {m : ℕ} [Field K] (D : Setup Root Proof Link K m)
 
-variable (P : Pcs Root Proof Link) (id : Scope) (A : Key) (t : Algorithm D)
+variable [DecidableEq K] (P : Pcs Root Proof Link) (id : Scope) (A : Key) (t : Algorithm D)
     (h : H Root Proof Link) (M : Randomness K m)
 
 def output : Packet D := t.run h (D.oracle M h)
@@ -45,8 +45,6 @@ def fixed : Prop :=
 
 def agreement : Prop :=
   ∃ p, output D t h M = some p ∧ agreementAt D p (D.oracle M h)
-
-variable [DecidableEq K]
 
 def evidence (p : Presentation D) :=
   Fresh.record (scopedTest (PCS.test P) id) A (D.log (packetLog D t h M)) p.image p.receipt

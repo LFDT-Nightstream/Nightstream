@@ -411,6 +411,16 @@ Use only public traces and images. The counter fixture checks Rust witnesses
 against Lean rows. Equivalence of the Rust compiler, Starstream templates and
 ledger verifier to the Lean definitions remains unproved.
 
+## Independent Starstream runs (DR-040)
+
+The verifier chooses the circuit and initial image. It reconstructs the
+terminal boundary from the final application state and RAM commitment,
+then checks that boundary against the compressed proof. Binding relies on
+collision resistance of both hashes. The commitment permits offline
+guesses. The proof omits the raw final RAM image but provides no
+zero-knowledge guarantee. The joint block theorems above do not cover
+this boundary encoding.
+
 ## Starstream change (DR-039)
 
 The [three-spend fixture](paper/decisions/DR-039-starstream-change.md)

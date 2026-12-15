@@ -1651,7 +1651,9 @@ Rust's test checks.
 counter, increments it, skips a padding slot and reads both counters. The application
 toggles its selector and adds their sum to its total. Lean uses `accessAll` and
 `Exec.Memory.Joint.boundary`. The Python check derives both counters and the total
-from the step number, then recomputes the digests. Run from the repository root.
+from the step number, then recomputes the digests. `joint_committed.json`
+records the same run with DR-040's inner RAM commitment at each boundary.
+Run from the repository root.
 
 ```sh
 (cd formal && lake env lean --run scripts/joint_memory_vectors.lean)

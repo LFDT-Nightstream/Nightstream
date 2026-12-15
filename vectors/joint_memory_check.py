@@ -16,8 +16,9 @@ def digest(domain, words):
 
 def main():
     roots = json.loads(Path(__file__).with_name("joint_memory.json").read_text())
+    committed = json.loads(Path(__file__).with_name("joint_committed.json").read_text())
     rom = digest(0x50474C52414D02, [1, 0])
-    if len(roots) != 65:
+    if len(roots) != 65 or len(committed) != 65:
         raise ValueError("expected the initial state and 64 prefixes")
     for n, actual in enumerate(roots):
         counters = [10 + n // 2, 20 + (n + 1) // 2]
@@ -25,7 +26,11 @@ def main():
         expected = digest(0x50474C52414D03, [2, 2, 5, 2, 0] + rom + counters + app)
         if actual != expected:
             raise ValueError(f"wrong state after {n} steps")
-    print("Joint memory initial state and 64 prefixes match")
+        memory = digest(0x50474C52414D05, counters)
+        opened = digest(0x50474C52414D06, [2, 2, 5, 2, 0] + rom + memory + app)
+        if committed[n] != opened:
+            raise ValueError(f"wrong committed state after {n} steps")
+    print("Both joint memory encodings match at all 65 boundaries")
 
 
 if __name__ == "__main__":

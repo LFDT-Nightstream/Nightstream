@@ -632,6 +632,11 @@ starts with twelve zero rate words followed by the domain, input length and two
 zeros. Add up to twelve input words to the rate and permute for each chunk.
 Take the first four output words.
 
+For [independent runs](paper/decisions/DR-040-committed-boundary.md),
+replace RAM in that input with the four-word digest of RAM under
+`0x50474c52414d05` and use `0x50474c52414d06` for the outer hash at both
+boundaries. This encoding is outside the Lean joint block results below.
+
 Each step opens the incoming state and uses one ordered list of P ports for the
 application and memory. With w the bit length of P, pack a cell version as
 `value + 2^32 × (stamp + 2^w × address)`. Values are 32 bits. RAM addresses

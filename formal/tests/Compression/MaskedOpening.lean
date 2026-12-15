@@ -1,6 +1,8 @@
 import K30RomSealChange
 import K30RomSealHonest
 
+/-! # DR-046. Masked openings and zero challenges in Change -/
+
 set_option autoImplicit false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 800000

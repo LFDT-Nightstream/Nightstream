@@ -4293,6 +4293,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [JointChange.lean](tests/Compression/JointChange.lean): DR-039. Four authenticated three-step histories from the typed terminal proof
 * [JointCreate.lean](tests/Compression/JointCreate.lean): DR-043 adaptive branch, statement binding and terminal proof checks
 * [JointLedger.lean](tests/Compression/JointLedger.lean): DR-043 ledger execution, complete batches and method-table binding
+* [MaskedOpening.lean](tests/Compression/MaskedOpening.lean): DR-046. Masked openings and zero challenges in Change
 * [NativeRows.lean](tests/Compression/NativeRows.lean): Joint circuit identities and rejected projection certificates
 * [Nightstream.lean](tests/Compression/Nightstream.lean): DR-044 joint recovery, public claims and boundary checks
 * [RecursiveCreate.lean](tests/Compression/RecursiveCreate.lean): Public recursive creation contracts and terminal packet boundaries

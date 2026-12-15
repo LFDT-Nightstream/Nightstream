@@ -2463,8 +2463,8 @@ recursive relation. It leaves the registered byte bounds above unchanged.
 [`fresh_opening` and `fresh_gate`](formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
 bound the joint probability of acceptance and a missing norm-one-or-smaller
 Ajtai opening by **41/2²⁶ < 2⁻²⁰** for one position or one local check.
-The reached-fold event also requires reaching the specified position.
-The probability includes rejections.
+For the reached-fold theorem, the run must also reach the specified
+position. Rejected or unreached trials contribute zero to these bounds.
 
 [`fresh_fold`](formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
 gives the same bound for a single adaptively submitted fold under an aggregate

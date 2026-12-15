@@ -43,6 +43,7 @@ import ProtogaLattice.Claims.Security.Reductions
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_fold
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_attach
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_opening
+#audit_axioms ProtogaLattice.Claims.Nightstream.fresh_batch
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_gate
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_honest
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_change_ten

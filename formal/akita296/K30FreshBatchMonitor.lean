@@ -118,11 +118,16 @@ theorem rate_eq {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q) :
     (fun out => if flagged D b x.1 out then (1 : ℝ) else 0)).symm.trans ?_
   exact Finset.expect_congr rfl fun N _ => if_congr (flagged_iff D b p x a N) rfl rfl
 
+theorem finite_reduction [Nonempty Ω] {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q)
+    (budget : q + 16 ≤ 2 ^ 40) :
+    probability (lost D b p) ≤ rate D b p q + 1 / 2 ^ 23 := by
+  rw [rate_eq D b p count]
+  exact reduction D b p count budget
+
 theorem bound [Nonempty Ω] {q : ℕ} (count : ∀ s ω, (p s ω).Bounded q)
     (budget : q + 16 ≤ 2 ^ 40) (cap : rate D b p q ≤ 5 / 2 ^ 23) :
     probability (lost D b p) ≤ 6 / 2 ^ 23 ∧ probability (lost D b p) < 1 / 2 ^ 20 := by
-  rw [rate_eq D b p count] at cap
-  have h := (reduction D b p count budget).trans (add_le_add cap le_rfl)
+  have h := (finite_reduction D b p count budget).trans (add_le_add cap le_rfl)
   exact ⟨h.trans (by norm_num), h.trans_lt (by norm_num)⟩
 
 end Batch
@@ -147,4 +152,5 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Batch.draw_bound
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Batch.rate
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Batch.rate_eq
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Batch.finite_reduction
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Batch.bound

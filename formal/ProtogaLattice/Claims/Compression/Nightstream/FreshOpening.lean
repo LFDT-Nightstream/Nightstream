@@ -1,3 +1,4 @@
+import K30FreshBatchMonitor
 import K30FreshLift
 import K30FreshProfile
 
@@ -62,6 +63,17 @@ theorem fresh_opening {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableE
         probability (miss D b c k p (extract c)) ≤ 41 / 2 ^ 26 ∧
         probability (miss D b c k p (extract c)) < 1 / 2 ^ 20 :=
   Lane.read_uniform D b
+
+/-- DR-045. With one shared query budget, the probability of missing a short opening
+at any reached Change position is at most the single monitor's report probability
+plus 2⁻²³. The four lanes may share their tape and oracle answers. -/
+theorem fresh_batch {Root Proof Link K Tape : Type} {m q : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]
+    {r : Change.Programs} (D : Setup Root Proof Link K m)
+    (b : ChangeLane.Model r Root Proof Link (D.acc 0)) (p : Batch.Family D b Tape)
+    (count : ∀ s ω, (p s ω).Bounded q) (budget : q + 16 ≤ 2 ^ 40) :
+    probability (Batch.lost D b p) ≤ Batch.rate D b p q + 1 / 2 ^ 23 :=
+  Batch.finite_reduction D b p count budget
 
 /-- DR-045. Even a producer that supplies no terminal proof or predecessor
 witness must pass the local receipt check and the final accumulator equality.

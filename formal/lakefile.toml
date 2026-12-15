@@ -1109,6 +1109,7 @@ roots = [
   "K30RomObserve",
   "K30RomOriginDecode",
   "K30RomOriginEncode",
+  "K30RomOriginMask",
   "K30RomOriginWalk",
   "K30RomPacket",
   "K30RomPin",

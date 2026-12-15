@@ -49,6 +49,8 @@ pub(crate) enum Kind {
     DirectFreshProof = 16,
     #[cfg(feature = "compress")]
     FactoredFreshProof = 17,
+    #[cfg(feature = "compress")]
+    MaskedChange = 18,
 }
 
 /// Why canonical bytes did not decode. Public data only.

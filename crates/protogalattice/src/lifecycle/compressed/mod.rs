@@ -13,6 +13,7 @@
 //! and each claim's named values (`Checks`).
 
 mod codec;
+pub mod masked_change;
 #[cfg(feature = "prover")]
 mod prove;
 mod verify;

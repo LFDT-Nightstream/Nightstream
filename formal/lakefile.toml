@@ -1125,6 +1125,7 @@ roots = [
   "K30RomSealAnswer",
   "K30RomSealBase",
   "K30RomSealChange",
+  "K30RomSealCoefficient",
   "K30RomSealComplete",
   "K30RomSealDelivery",
   "K30RomSealEncoding",

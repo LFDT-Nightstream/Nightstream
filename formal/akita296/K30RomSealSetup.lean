@@ -90,27 +90,27 @@ theorem work_bits : bits = 5 := by
 def keep (s : Supply) (src : Blocks) (a : Reply) : Prop :=
   a none ∈ workZeros (Replay.CodeSlot E) bits ∧ setup s (Extract.view a) ∧ fits 1 src (Extract.view a)
 
-private theorem factor (a b : ℕ) : 2^5 ∣ a * (2^131 * b) :=
-  dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (show 2^5 ∣ (2^131 : ℕ) by decide) b) a
+private theorem factor (a b k : ℕ) (le : k ≤ 131) : 2^k ∣ a * (2^131 * b) :=
+  dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (pow_dvd_pow 2 le) b) a
 
-private theorem work_mass : mass (workZeros (Replay.CodeSlot E) bits : Set (Replay.CodeSlot E)) =
-    1/32 := by
-  have eq := mass_view (Coord := Coord) (workZeros (Replay.CodeSlot E) bits) (Set.univ : Set View)
+theorem work_mass (k : ℕ) (le : k ≤ 131) : mass (workZeros (Replay.CodeSlot E) k : Set (Replay.CodeSlot E)) =
+    1/2^k := by
+  have eq := mass_view (Coord := Coord) (workZeros (Replay.CodeSlot E) k) (Set.univ : Set View)
   have one : mass (Set.univ : Set View) = 1 := by unfold mass; simp
   rw [one,mul_one] at eq
-  rw [← eq, work_bits]
-  have dvd : 2^5 ∣ Fintype.card (Replay.CodeSlot E) := by
+  rw [← eq]
+  have dvd : 2^k ∣ Fintype.card (Replay.CodeSlot E) := by
     rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_fin]
-    exact factor _ _
-  have miss := one_draw 5 dvd (none : Option Coord) 1
-  have sum : mass {a : Reply | a none ∈ workZeros (Replay.CodeSlot E) 5 ∧
+    exact factor _ _ k le
+  have miss := one_draw k dvd (none : Option Coord) 1
+  have sum : mass {a : Reply | a none ∈ workZeros (Replay.CodeSlot E) k ∧
       Extract.view a ∈ (Set.univ : Set View)} +
-      (𝔼 a : Reply, if a none ∈ workZeros (Replay.CodeSlot E) 5 then (0 : ℝ) else 1) = 1 := by
+      (𝔼 a : Reply, if a none ∈ workZeros (Replay.CodeSlot E) k then (0 : ℝ) else 1) = 1 := by
     unfold mass
     rw [← Finset.expect_add_distrib]
     refine Eq.trans (Finset.expect_congr rfl ?_) (Finset.expect_const Finset.univ_nonempty (1 : ℝ))
     intro a _
-    by_cases good : a none ∈ workZeros (Replay.CodeSlot E) 5 <;> simp [good]
+    by_cases good : a none ∈ workZeros (Replay.CodeSlot E) k <;> simp [good]
   linarith
 
 theorem chance (s : Supply) (high : 1/8 ≤ mass {v | setup s v}) (src : Blocks)
@@ -123,7 +123,10 @@ theorem chance (s : Supply) (high : 1/8 ≤ mass {v | setup s v}) (src : Blocks)
     · exact .inl ⟨hv,pass⟩
     · exact .inr pass
   have law := mass_view (workZeros (Replay.CodeSlot E) bits) {v | setup s v ∧ fits 1 src v}
-  rw [work_mass] at law
+  have rate : mass (workZeros (Replay.CodeSlot E) bits : Set (Replay.CodeSlot E)) = 1/32 := by
+    rw [work_bits, work_mass 5 (by decide)]
+    norm_num
+  rw [rate] at law
   refine le_trans ?_ law.ge
   linarith
 
@@ -296,3 +299,4 @@ end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.SetupFold
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.SetupFold.rejection
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.SetupFold.Input.src
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.SetupFold.Input.small
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.SetupFold.work_mass

@@ -123,8 +123,32 @@ theorem allowance : 4*(3/4 : ℝ)^1024 + ((1023/1024 : ℝ)^64)^256 < 1/2^22 := 
 variable (gen : Oracle Body → Targets × Certificate)
     (early : ∀ h g : Oracle Body, (∀ k : Key Body, k.rest.length < 57 → h k = g k) → gen h = gen g)
 
+def weights (r : Reply) : Fin 3 → E :=
+  sample (Coord → Replay.CodeSlot E) (Fin 3 → E) (Extract.view r)
+
+def assign (c : Certificate) (r : Reply) : Certificate :=
+  {c with opening := {c.opening with weight := weights r}}
+
+theorem before (V : Targets) (c : Certificate) (r : Reply) (n : Fin 4096) :
+    rootKey V (assign c r) n = rootKey V c n := by
+  have same (k : ℕ) (hk : k ≤ 57) :
+      stream (present V (retry (assign c r) n)) k = stream (present V (retry c n)) k := by
+    rw [staged _ _ _ (by omega), staged _ _ _ (by omega)]
+    have lt : ¬166 ≤ 108+k := by omega
+    simp only [Wire.visible, lt, ite_false]
+    rfl
+  apply Address.ext
+  · exact same 0 (by decide)
+  · dsimp only [rootKey]
+    apply List.map_congr_left
+    intro j hj
+    exact same _ (List.mem_range.mp hj)
+
 def plan (h : Oracle Body) (b : Fin 4) : Branch :=
-  ⟨(gen h).1, (gen h).2, fun _ => none, (pick (gen h).1 (gen h).2 h b).getD 0⟩
+  let V := (gen h).1
+  let c := (gen h).2
+  let n := (pick V c h b).getD 0
+  ⟨V, assign c (h (rootKey V c (nonce b n))), fun _ => none, n⟩
 
 include early in
 theorem stable (h g : Oracle Body) (agree : ∀ k : Key Body, k.rest.length < 58 → h k = g k) :
@@ -166,6 +190,27 @@ def select (h : Oracle Body) (p : Fin 4 × Fin 4096) : Certificate :=
   let w := plan gen h p.1
   Pages.put (retry w.cert (nonce p.1 w.index)) 0 w.slot p.2
 
+theorem selected_key (h : Oracle Body) (p : Fin 4 × Fin 4096)
+    (test : Path E (Word Body) maxStages → Prop) :
+    ((transcript maxStages test).path (stream (present (gen h).1 (select gen h p))) h 57).address =
+      rootKey (gen h).1 (gen h).2 (nonce p.1 (plan gen h p.1).index) := by
+  let w := plan gen h p.1
+  let c := retry w.cert (nonce p.1 w.index)
+  have first : ((transcript maxStages test).path
+      (stream (present (gen h).1 (select gen h p))) h 57).address =
+        rootKey (gen h).1 w.cert (nonce p.1 w.index) := by
+    rw [path_key _ _ _ _ (by decide)]
+    apply Address.ext
+    · exact Pages.prior (gen h).1 c 0 w.slot p.2 0 (by decide)
+    · dsimp only [rootKey]
+      apply List.map_congr_left
+      intro j hj
+      have : j < 57 := List.mem_range.mp hj
+      exact Pages.prior (gen h).1 c 0 w.slot p.2 (j+1) (by simp; omega)
+  have unchanged : rootKey (gen h).1 w.cert (nonce p.1 w.index) =
+      rootKey (gen h).1 (gen h).2 (nonce p.1 w.index) := before _ _ _ _
+  exact first.trans unchanged
+
 theorem worked (h : Oracle Body) (p : Fin 4 × Fin 4096) (found : run gen h = some p)
     (test : Path E (Word Body) maxStages → Prop) :
     let stream' := stream (present (gen h).1 (select gen h p))
@@ -177,19 +222,7 @@ theorem worked (h : Oracle Body) (p : Fin 4 × Fin 4096) (found : run gen h = so
   split at found
   · rename_i all
     let w := plan gen h p.1
-    let c := retry w.cert (nonce p.1 w.index)
-    have first : ((transcript maxStages test).path
-        (stream (present (gen h).1 (select gen h p))) h 57).address =
-          rootKey (gen h).1 (gen h).2 (nonce p.1 w.index) := by
-      rw [path_key _ _ _ _ (by decide)]
-      apply Address.ext
-      · exact Pages.prior (gen h).1 c 0 w.slot p.2 0 (by decide)
-      · dsimp only [rootKey]
-        apply List.map_congr_left
-        intro j hj
-        have : j < 57 := List.mem_range.mp hj
-        exact Pages.prior (gen h).1 c 0 w.slot p.2 (j+1) (by simp; omega)
-    rw [first, work_bits, Pages.first_bits, path_key _ _ _ _ (by decide)]
+    rw [selected_key, work_bits, Pages.first_bits, path_key _ _ _ _ (by decide)]
     constructor
     · have picked : pick (gen h).1 (gen h).2 h p.1 = some w.index := by
         have good := all p.1
@@ -202,6 +235,15 @@ theorem worked (h : Oracle Body) (p : Fin 4 × Fin 4096) (found : run gen h = so
     · exact of_decide_eq_true (List.find?_some (p := fun t => decide
         (h (branchKey (plan gen h) t) none ∈ workZeros (Replay.CodeSlot E) 10)) found)
   · contradiction
+
+theorem selected_weights (h : Oracle Body) (p : Fin 4 × Fin 4096)
+    (test : Path E (Word Body) maxStages → Prop) :
+    let c := select gen h p
+    c.opening.weight = weights (h ((transcript maxStages test).path
+      (stream (present (gen h).1 c)) h 57).address) := by
+  dsimp only
+  rw [selected_key]
+  rfl
 
 end
 end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Restart
@@ -221,3 +263,8 @@ end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Restart
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Restart.bound
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Restart.select
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Restart.worked
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Restart.weights
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Restart.assign
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Restart.before
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Restart.selected_weights
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Restart.selected_key

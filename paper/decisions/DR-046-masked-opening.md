@@ -77,7 +77,35 @@ pages is below 2⁻²². The pre-root generator may read only earlier answers.
 Restart.worked proves both work predicates at the returned transcript
 addresses. Neither result assumes independent success of the two stages.
 
-These bounds cover work checks only. Full completeness needs a generator
+[Registered.linked](../../formal/akita296/K30RomSealRoot.lean) proves the
+batching link at stage 57 for a successful restart. Each branch uses the
+weights derived from its own root reply. Registered.decoded proves that
+the first fold passes the work and nonce checks and decodes every block
+challenge. Both results concern the transcript the selected certificate
+induces. They do not establish the remaining equations of that fold.
+
+[Fit.root_unfit](../../formal/akita296/K30RomSealFit.lean) bounds the
+chance of an unencodable root response by 2⁻¹⁰⁶ for one uniform view,
+an injective block map and the source digits of the three committed
+tables. Fit.selected uses the registered block map. It bounds the joint
+event of selecting a branch and getting an unencodable root response
+by 2⁻⁹². The generator must depend only on replies before stage 57 and
+the tables only on replies before stage 58. This charges all 16,384
+candidate addresses even though only one is selected. Fit.root_bound
+combines the work, linkage, challenge decoding and encoding checks in
+Fit.rootReady. Under those timing hypotheses the failure probability
+is below 2⁻²¹. This does not show that the supplied tables match the
+prefix claims or that the rest of the opening protocol accepts.
+
+At level 1 the setup group uses 64 blocks, squared challenge norm 23,
+source digit bound 1,024 and six response digits of base 8. The positive
+coefficient limit is 112,347. Fit.setup_tail_limit proves that the
+integer conditions of [response_unfit_le](../../formal/akita296/NightstreamFPrime/Spec/Compression/Akita/FitChance.lean)
+force k ≤ 5 here. The upper bound 2N/2ᵏ for 786,432 coefficients is
+then at least 49,152. This is a limit of the maximum-digit estimate.
+It gives no lower bound on the actual rejection probability.
+
+Full completeness needs a generator
 for the registered v29w29 opening sequence, bounds for short responses and
 norm checks, and a proof that its sampled transcript passes Ajtai.checked.
 The existing [offTower_complete](../../formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/OffComplete.lean)

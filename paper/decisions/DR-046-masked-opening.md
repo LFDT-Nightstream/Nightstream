@@ -364,9 +364,30 @@ have numerical bounds here.
 
 ### Remaining generation obligations
 
-The tensor generator consumes a reply sequence. A full prover must derive
-that sequence from the same oracle path as the root, setup, non-tensor
-rounds and work searches. Repack.stages_bound
+Online.generate queries the verifier prefix in order. Online.stable proves
+that filling in later replies preserves every earlier query. Online.recorded
+proves that the verifier replays the resulting 627 replies. Online.walk
+chooses four filtered nonces and the terminal nonce in sequence.
+Online.on_path links each successful search to that final transcript.
+Online.joint assumes Key20.Kept and charges source violations on the
+prefix actually reached by each search, including after earlier retries.
+Online.violation bounds each of the four probabilities by the expected
+maximum of two powers of normalized source norms. No independence of
+selected replies is assumed.
+
+Online.initial renders the prefix before reply 200. Online.beginFold
+uses the coefficient nonce search on that prefix. Online.coefficient_hit
+shows that whenever the search succeeds and the table satisfies Suitable,
+the final transcript contains a response satisfying Lift.keep at reply
+200. Online.search_failure combines that search with the next five under
+Key20.Kept. The initial input may depend on oracle keys of length below
+200. This timing condition suffices for the probability calculation.
+It does not check that the supplied earlier messages were generated in order.
+
+A full prover must still generate the supplied coefficient table, root,
+setup and other non-tensor messages and remaining work nonces in order.
+Online.packet_failure charges the failure of Carry.Rounds separately
+from terminal input violations and exhaustion. Repack.stages_bound
 uses separate page inputs and points. Its witnesses alone do not imply
 Carry.Rounds. A causal choice for the terminal stage may still inspect
 replies that were unavailable at an earlier stage. A proof must account

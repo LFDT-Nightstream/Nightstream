@@ -1150,6 +1150,7 @@ roots = [
   "K30RomSealRepackLayers",
   "K30RomSealRepackLift",
   "K30RomSealRepackNorm",
+  "K30RomSealRepackOnline",
   "K30RomSealRepackPacket",
   "K30RomSealRepackRetry",
   "K30RomSealRepackRoot",

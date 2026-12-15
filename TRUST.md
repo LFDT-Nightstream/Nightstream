@@ -2575,6 +2575,19 @@ the five tensor reductions on supplied replies and nonces.
 bounds each filtered search under Key20.Kept by its source-limit violation
 probability plus 2⁻¹⁸⁷, 2⁻³⁸¹, 2⁻⁷⁸⁹ or 2⁻⁷⁸⁹ respectively. Those violation
 probabilities remain open.
+[Online.recorded](formal/akita296/K30RomSealRepackOnline.lean) proves replay
+of all 627 oracle replies for a supplied certificate template and coefficient
+table. Online.on_path preserves each successful nonce selection through later
+searches. Under Key20.Kept, Online.joint bounds failure of the five searches
+by the four input violations, the terminal energy violation and the five
+retry allowances. Online.violation bounds each filtered input term by a
+moment of the generated maximum column norm and total energy. Those moments
+have no numerical estimates. Online.search_failure also includes the
+coefficient search for a template and table fixed before reply 200.
+It charges an additional 2⁻⁴³ and guarantees the coefficient response
+only when the table satisfies Suitable. Online.checked requires Carry.Rounds and
+terminal search success under Key20.Kept. Replay alone gives no assurance
+that the supplied non-tensor pages pass the round checks.
 The abstract
 [unpack](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Wire.lean)
 chooses a surjection and [workZeros](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Work.lean)

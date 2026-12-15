@@ -293,7 +293,7 @@ Retry.recorded_fit proves that successful searches survive on the final
 path for every terminal nonce. Retry.coefficient_ok and Retry.trace₃_ok
 through Retry.trace₆_ok establish the local response checks on success.
 
-For a seed determined by replies before stage 200, Retry.exact_failure
+For a Retry.Causal seed, Retry.exact_failure
 averages (1 − p)⁴⁰⁹⁶ over prefixes, where p is the fraction of fitting
 views divided by 2 raised to the page's work bits. Retry.joint charges
 5/2⁴³ plus the sum of the five probabilities that p falls below 1/137.
@@ -307,10 +307,35 @@ search under the matching kind 15 reading and registration assumptions
 of Seal.registered_failure. It retains the probability of unsuccessful
 earlier rounds even after all five searches and the terminal search succeed.
 
+### Adaptive messages and input risk
+
+[Adaptive.schedule](../../formal/akita296/K30RomSealRepackAdaptive.lean)
+takes the first fold message from Repack.feed and gives each later writer
+only keys shorter than its stage. The terminal writer has its own input
+before stage 626. Retry.prior proves that the search through a prefix
+depends only on the earlier slots and oracle replies. The writer interface
+permits arbitrary reads of that prefix and carries no efficiency guarantee.
+
+Adaptive.first_low uses Repack.both_bound and Repack.carried to bound the
+first low-rate probability by 2⁻²⁰ under the stated causal root and setup
+hypotheses. For the other four pages, Adaptive.admission bounds rejection
+by powers of the maximum coefficient and squared norm, each divided by
+the first integer outside its sufficient limit. Adaptive.filtered_low
+takes the mean of their maximum over the decoded views and applies a
+moment bound over the preceding history. The cutoff is 1 − 2ᵇ/137 for b
+work bits. Seal.adaptive_failure carries all four moments into the issuance
+bound. It does not assume independent signs after filtering.
+
+[Akita §10.2](https://eprint.iacr.asia/2026/1983.pdf#page=72) tests admission
+during nonce selection. [Appendix K](https://eprint.iacr.asia/2026/1983.pdf#page=172)
+explains the need for input distribution bounds beyond the preceding
+round's norm cap. The moments here still require numerical bounds for
+the chosen writers and points.
+
 ### Remaining generation obligations
 
-The starting data still includes the coefficient input table, evaluation
-points, scales, earlier messages and work nonces. A full prover must
+The starting data still includes the root tables, evaluation points,
+scales, earlier messages and work nonces. A full prover must
 derive these on the same path as the five fold replies. Repack.stages_bound
 uses separate page inputs and points. Its witnesses alone do not imply
 Carry.Rounds. A causal choice for the terminal stage may still inspect

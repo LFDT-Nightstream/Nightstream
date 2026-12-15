@@ -2559,11 +2559,16 @@ Given a matching accepted kind 15 reading, Key20.Kept and a causal handoff,
 it charges failed earlier rounds, terminal fit rates below 1/16 and 2⁻⁴⁶.
 The first two probabilities remain open.
 [Seal.registered_retry_failure](formal/akita296/K30RomSealRepackRetry.lean)
-requires the initial branch and five work slots to depend only on replies
-before stage 200. It charges 5/2⁴³ plus five low acceptance rate events
+requires an initial branch fixed before stage 200 and each work message
+fixed before its own challenge. It charges 5/2⁴³ plus five low acceptance rate events
 for the fold searches and retains the remaining round and terminal risks.
 Retry.filtered proves full fit under Key20.Kept and the stated column and
-energy limits. The distribution of those inputs remains unproved.
+energy limits. [Seal.adaptive_failure](formal/akita296/K30RomSealRepackAdaptive.lean)
+uses the root and setup generators to bound the first low-rate event by
+2⁻²⁰. Its remaining four moment terms depend on the filtered responses
+and the generated inputs. Their smallness remains unproved. The supplied
+writers see the earlier oracle table. A concrete honest prover still has
+to implement them and satisfy the round checks on the same path.
 The abstract
 [unpack](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Wire.lean)
 chooses a surjection and [workZeros](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Work.lean)

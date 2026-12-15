@@ -152,13 +152,18 @@ theorem consistent (k : ℕ) (hi : i.val < k) :
         exact (Function.update_of_ne same _ _).trans (ih lt)
     · exact ih (by omega)
 
-theorem replay (n : Fin 4096) :
+private theorem swapped (terminal : Wire.Opening.Slot) (n : Fin 4096) :
+    let x := Last.handoff s A (send s A {z with slot := terminal} V)
+    (Last.recordedPath s A x n h).reply (stage i) = some (h (address s A V z i)) :=
+  Draws.recorded s A V {z with slot := terminal} h i n
+
+theorem replay (terminal : Wire.Opening.Slot) (n : Fin 4096) :
     let y := run s A V z h slots 5
-    let x := Last.handoff s A (send s A y V)
+    let x := Last.handoff s A (send s A {y with slot := terminal} V)
     (Last.recordedPath s A x n h).reply (stage i) = some (y.answers i) := by
   dsimp only
   rw [consistent s A V z i h slots 5 i.isLt]
-  exact Draws.recorded s A V _ h i n
+  exact swapped s A V _ i h terminal n
 
 theorem preserved (j : Fin 5) (le : i ≤ j) (r : Reply) :
     keep s A (advance s A V z j (slots j) h) i r = keep s A z i r := by
@@ -219,17 +224,19 @@ theorem advance_fixed (g : Oracle Body)
   dsimp only
   rw [agree _ (by simp [address])]
 
-theorem prior (g : Oracle Body) (k limit : ℕ)
+theorem prior (g : Oracle Body) (other : Fin 5 → Wire.Opening.Slot) (k limit : ℕ)
+    (same : ∀ j : Fin 5, j.val < k → slots j = other j)
     (lt : ∀ j : Fin 5, j.val < k → stage j < limit)
     (agree : ∀ a : Key Body, a.rest.length < limit → h a = g a) :
-    run s A V z h slots k = run s A V z g slots k := by
+    run s A V z h slots k = run s A V z g other k := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    rw [run,run,ih (fun j hj => lt j (by omega))]
+    rw [run,run,ih (fun j hj => same j (by omega)) (fun j hj => lt j (by omega))]
     dsimp only
     split
     · rename_i room
+      rw [same ⟨k,room⟩ (by simp)]
       exact advance_fixed _ _ _ _ _ _ _ _ fun a ha => agree a
         (ha.trans_lt (lt ⟨k,room⟩ (by simp)))
     · rfl
@@ -255,10 +262,18 @@ theorem misses :
 structure Seed where
   branch : Branch
   messages : Fin 5 → Wire.Opening.Slot
+  terminal : Wire.Opening.Slot
 
-variable (seed : Oracle Body → Seed)
-    (early : ∀ u v : Oracle Body, (∀ k : Key Body, k.rest.length < 200 → u k = v k) →
-      seed u = seed v)
+structure Causal (seed : Oracle Body → Seed) : Prop where
+  branch : ∀ u v : Oracle Body, (∀ k : Key Body, k.rest.length < 200 → u k = v k) →
+    (seed u).branch = (seed v).branch
+  message : ∀ (j : Fin 5) (u v : Oracle Body),
+    (∀ k : Key Body, k.rest.length < stage j → u k = v k) →
+    (seed u).messages j = (seed v).messages j
+  terminal : ∀ u v : Oracle Body, (∀ k : Key Body, k.rest.length < 626 → u k = v k) →
+    (seed u).terminal = (seed v).terminal
+
+variable (seed : Oracle Body → Seed) (early : Causal seed)
 
 def before := run s A V (seed h).branch h (seed h).messages i.val
 
@@ -269,10 +284,13 @@ theorem causal (g : Oracle Body)
     (agree : ∀ k : Key Body, k.rest.length < 58 + (page i).val → h k = g k) :
     tested s A V i h seed = tested s A V i g seed := by
   have le : 200 ≤ 58 + (page i).val := by fin_cases i <;> decide
-  have start := early h g fun k lt => agree k (lt.trans_le le)
+  have start := early.branch h g fun k lt => agree k (lt.trans_le le)
   unfold tested before
-  rw [start,prior s A V _ h _ g i.val (58+(page i).val) _ agree]
-  exact (show ∀ a b : Fin 5, b.val < a.val → stage b < 58 + (page a).val by decide) i
+  have lt := (show ∀ a b : Fin 5, b.val < a.val → stage b < 58 + (page a).val by decide) i
+  rw [start,early.message i h g (by rwa [time])]
+  exact congrArg (fun y => plan s A V y i ((seed g).messages i))
+    (prior s A V _ h _ g _ i.val (58+(page i).val)
+      (fun j hj => early.message j h g fun k hk => agree k (hk.trans (lt j hj))) lt agree)
 
 include early in
 theorem exact_failure :
@@ -293,16 +311,18 @@ def result := run s A V (seed h).branch h (seed h).messages 5
 
 def allFound : Prop := ∀ j, success s A V (seed h).branch h (seed h).messages j
 
+def assemble := send s A {result s A V h seed with slot := (seed h).terminal} V
+
 theorem recorded_fit (ok : allFound s A V h seed) (n : Fin 4096) :
     let y := result s A V h seed
-    let x := Last.handoff s A (send s A y V)
+    let x := Last.handoff s A (assemble s A V h seed)
     ∃ r, (Last.recordedPath s A x n h).reply (stage i) = some r ∧ keep s A y i r :=
-  ⟨_,replay s A V _ i h _ n,selected s A V _ i h _ (ok i) 5 i.isLt⟩
+  ⟨_,replay s A V (seed h).branch i h (seed h).messages (seed h).terminal n,
+    selected s A V _ i h _ (ok i) 5 i.isLt⟩
 
 theorem all_kept (ok : allFound s A V h seed) (j : Fin 5) :
     keep s A (result s A V h seed) j ((result s A V h seed).answers j) :=
   selected s A V (seed h).branch j h (seed h).messages (ok j) 5 j.isLt
-
 
 theorem coefficient_ok (ok : allFound s A V h seed) :
     let y := result s A V h seed
@@ -470,15 +490,14 @@ theorem joint_bounded (kept : Key20.Kept) :
   simp only [Set.mem_ofPred_eq,low]
   exact mt (bounded_rate s A (before s A V j u seed) j kept) ∘ not_le_of_gt
 
-def assemble := send s A (result s A V h seed) V
-
 include early in
 theorem final_prior (g : Oracle Body)
     (agree : ∀ k : Key Body, k.rest.length < 626 → h k = g k) :
     assemble s A V h seed = assemble s A V g seed := by
   unfold assemble result
-  rw [early h g (fun k lt => agree k (by omega)),prior s A V _ h _ g 5 626 _ agree]
-  decide
+  have lt : ∀ j : Fin 5, j.val < 5 → stage j < 626 := by decide
+  rw [early.terminal h g agree,early.branch h g (fun k hk => agree k (by omega)),prior s A V _ h _ g (seed g).messages 5 626
+    (fun j hj => early.message j h g fun k hk => agree k (hk.trans (lt j hj))) lt agree]
 
 end
 end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Retry
@@ -510,6 +529,7 @@ end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Retry
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Retry.chance
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Retry.misses
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Retry.Seed
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Retry.Causal
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Retry.before
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Retry.tested
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Retry.causal
@@ -567,8 +587,7 @@ theorem registered_retry_failure (raw : Serialized.Submission) (v : Compact.Read
     (read : (Compact.verify (Serialized.config b i s) raw).eval fs hash = some v)
     (run : matchesRun b i w v.packet)
     (base : ∀ u, registered b i s u test fs hash .kind15 (.inl raw))
-    (early : ∀ u v : Oracle, (∀ k : Ajtai.Key Ajtai.Body, k.rest.length < 200 → u k = v k) →
-      seed u = seed v) (kept : Key20.Kept) :
+    (early : Retry.Causal seed) (kept : Key20.Kept) :
     let A := Origin.key (matrix b i)
     let V := targets b i (headers b i w)
     let select := fun u => Retry.assemble s A V u seed

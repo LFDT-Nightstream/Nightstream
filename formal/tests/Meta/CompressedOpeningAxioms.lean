@@ -5,6 +5,7 @@ import tests.Meta.CompressedWorkAxioms
 import ProtogaLattice.Claims.Compression.AkitaCreate
 import ProtogaLattice.Claims.Compression.History
 import ProtogaLattice.Claims.Compression.Nightstream
+import ProtogaLattice.Claims.Compression.Nightstream.FreshOpening
 import ProtogaLattice.Claims.Compression.Nightstream.JointChange
 import ProtogaLattice.Claims.Compression.Nightstream.JointCreate
 import ProtogaLattice.Claims.Compression.Nightstream.RecursiveCreate
@@ -39,6 +40,7 @@ import ProtogaLattice.Claims.Security.Reductions
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_fold_game
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_fold_reduction
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_fold_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.fresh_opening
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_change_ten
 #audit_axioms ProtogaLattice.Claims.Nightstream.change_bytes_ten
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.RunSpec.scan_sound

@@ -860,6 +860,7 @@ roots = [
   "K30FreshProjection",
   "K30FreshProtocol",
   "K30FreshQuadratic",
+  "K30FreshRead",
   "K30FreshReadback",
   "K30FreshReadings",
   "K30FreshReduction",

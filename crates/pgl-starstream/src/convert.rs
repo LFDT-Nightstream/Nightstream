@@ -650,6 +650,50 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "proves two streamed steps against the v1 lane package"]
+    fn independent_run_binds_terminal_state_and_ram_commitment() {
+        use crate::live::{RunProver, RunStart, RunVerifier};
+        use protogalattice::{Cpu, OpSlot};
+
+        let package = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+        let mut part = run(false, vec![witness(3, 4)]);
+        part.geometry.n = 2;
+        part.steps[0][24] = Fq::ZERO;
+        part.ops = vec![vec![OpSlot { is_write: true, is_ram: true, vw: 42, ..Default::default() }]];
+        let start = RunStart {
+            geometry: part.geometry,
+            rom: part.rom.clone(),
+            ram: vec![1, 3],
+            initial: vec![k(3), k(4)],
+        };
+        let cpu = Cpu::default();
+        let prover = RunProver::load(&package, &part, false, None).unwrap();
+        let mut fold = prover.start(&cpu, &start).unwrap();
+        fold.push(&part).unwrap();
+        part.steps[0] = witness(4, 0);
+        part.ops[0][0] = OpSlot { pad: true, ..Default::default() };
+        fold.push(&part).unwrap();
+        let proof = fold.compress(&[k(5), k(0)]).unwrap();
+        prover.verifier().verify(&start, &proof).unwrap();
+        drop(prover);
+
+        let verifier = RunVerifier::load(&package, &part).unwrap();
+        verifier.verify(&start, &proof).unwrap();
+        let mut altered = proof.clone();
+        altered.final_state[0] += Fq::ONE;
+        assert!(verifier.verify(&start, &altered).is_err());
+        let mut altered = proof.clone();
+        altered.ram_commitment[0] += Fq::ONE;
+        assert!(verifier.verify(&start, &altered).is_err());
+        let mut altered = start.clone();
+        altered.ram[0] ^= 1;
+        assert!(verifier.verify(&altered, &proof).is_err());
+        let mut altered = start;
+        altered.rom[0] ^= 1;
+        assert!(verifier.verify(&altered, &proof).is_err());
+    }
+
+    #[test]
     fn joint_rows_read_the_actual_operation_and_open_the_application_state() {
         use super::joint::JointBlock;
         use protogalattice::MemoryOperation::{Pad, Read, Store};

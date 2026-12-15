@@ -35,7 +35,9 @@ Where Nightstream departs from a paper, a record in [paper/decisions/](paper/dec
 
 ## Applications
 
-Nightstream proves [Starstream](https://github.com/LFDT-Nightstream/Starstream) transactions. A transaction has one WebAssembly run for each coroutine and one interleaving run that links them, and Nightstream compresses all of them into one proof. The [live integration guide](crates/pgl-starstream/live/README.md) proves a create transaction captured from a running Starstream ledger, with the memory circuit sized automatically to the transaction. Each fold checks computation and memory together. The create compresses three lanes into one ledger proof. The adapter requires public traces and discloses final RAM.
+Nightstream proves [Starstream](https://github.com/LFDT-Nightstream/Starstream) transactions. A transaction has one WebAssembly run for each coroutine and one interleaving run that links them, and Nightstream compresses all of them into one proof. The [live integration guide](crates/pgl-starstream/live/README.md) proves a create transaction captured from a running Starstream ledger, with the memory circuit sized automatically to the transaction. Each fold checks computation and memory together. The create compresses three lanes into one ledger proof. The joint create adapter requires public traces and discloses final RAM.
+
+For separate WASM and interleaving proofs, [the independent run API](crates/pgl-starstream/src/live/single.rs) uses the same memory checks with [a commitment to final RAM](paper/decisions/DR-040-committed-boundary.md). The verifier receives the final application state and commitment. Starstream checks the links between runs.
 
 You can also write your own application in Rust, as a block of constraint rows that attaches to the recursion circuit. Lean generates that circuit ahead of time, so you never need to run Lean to build an application. [crates/protogalattice/src/circuit/apps/](crates/protogalattice/src/circuit/apps/) has the applications that ship with the library.
 
@@ -55,7 +57,7 @@ You can also write your own application in Rust, as a block of constraint rows t
 | Path | Contents |
 | --- | --- |
 | [`formal/`](formal/) | The Lean 4 specification and proofs. It also generates the recursion circuit and emits the test vectors. |
-| [`crates/`](crates/) | The Rust prover and verifier, `protogalattice`, and its supporting crates. `pgl-starstream` connects Nightstream to Starstream. |
+| [`crates/`](crates/) | The Rust prover and verifier, `protogalattice`, and its supporting crates. `pgl-starstream` proves independent runs and joint transactions from the [WASM and application frontends](frontend/), and verifies registered change chains. |
 | [`vectors/`](vectors/) | Test vectors. Each family has a Python checker that implements v1 a second time, independently of Lean. |
 | [`paper/`](paper/) | Decision records, errata, and the numeric checks behind the parameters. |
 | [`fuzz/`](fuzz/) | Fuzz targets for the verifier's decoders. |

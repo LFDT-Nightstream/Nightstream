@@ -291,9 +291,9 @@ release assembly covers the kernels of the step before DR-030, not the lane prov
 and the dudect test has run on those kernels only as two smoke runs on a loaded machine
 (`crates/DESIGN.md`, DR-030's unit H6f). On x86_64 it relies on `core::hint::black_box`, which
 Rust provides on a best-effort basis (`crates/DESIGN.md`, open question 8).
-The M5 Ultra preset assumes a trusted local Metal device and driver. Both masked operands and
-their masks reside on that device. GPU timings and the Akita prover's digit-dependent range
-histograms fall outside the CPU timing checks above.
+The M5 Ultra preset and required Metal compression assume a trusted local Metal device and
+driver. Both masked operands and their masks reside on that device. GPU timings and the Akita
+prover's digit-dependent range histograms fall outside the CPU timing checks above.
 
 `.github/workflows/rust.yml` runs the Rust tests, the IVC's tests at v1's `2^19` in release (the
 ignored tests that `--lib ivc_ -- --ignored` selects, such as
@@ -410,6 +410,16 @@ The adapter discloses final RAM and uses data-dependent access and routing.
 Use only public traces and images. The counter fixture checks Rust witnesses
 against Lean rows. Equivalence of the Rust compiler, Starstream templates and
 ledger verifier to the Lean definitions remains unproved.
+
+## Independent Starstream runs (DR-040)
+
+The verifier chooses the circuit and initial image. It reconstructs the
+terminal boundary from the final application state and RAM commitment,
+then checks that boundary against the compressed proof. Binding relies on
+collision resistance of both hashes. The commitment permits offline
+guesses. The proof omits the raw final RAM image but provides no
+zero-knowledge guarantee. The joint block theorems above do not cover
+this boundary encoding.
 
 ## Starstream change (DR-039)
 

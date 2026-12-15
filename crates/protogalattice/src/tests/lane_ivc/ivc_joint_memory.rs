@@ -3,17 +3,17 @@ use std::vec;
 use std::vec::Vec;
 
 use crate::{
-    Affine, Application, Cpu, ExecuteError, Fq, IvcError, JointMemoryShape, LaneAssembly, LaneIvc,
-    LaneIvcKey, MemoryOperation, MemoryWitness, RunStatement, Span, StepCircuit, compress,
-    compress_lane_ivc, verify_lane_ivc_compressed,
+    Affine, Application, Cpu, ExecuteError, Fq, IvcError, JointMemoryShape, JointTransition,
+    LaneAssembly, LaneIvc, LaneIvcKey, MemoryOperation, MemoryWitness, RunStatement, Span,
+    StepCircuit, compress, compress_lane_ivc, verify_lane_ivc_compressed,
 };
 
 const ROM: [u32; 2] = [1, 0];
 const INITIAL: [u32; 2] = [10, 20];
 
-fn counters(shape: &JointMemoryShape) -> StepCircuit {
+fn counters(shape: &JointMemoryShape, transition: JointTransition) -> StepCircuit {
     shape
-        .circuit(|b, state, _, ports| {
+        .circuit_with_transition(transition, |b, state, _, ports| {
             let [lookup, inc, pad, current, other] = ports else {
                 unreachable!()
             };
@@ -65,8 +65,8 @@ fn witness(shape: &JointMemoryShape, n: u32, ram: &[u32]) -> MemoryWitness {
         .unwrap()
 }
 
-fn reference() -> Vec<[Fq; 4]> {
-    let data = pgl_testvec::load_json("joint_memory.json");
+fn reference(file: &str) -> Vec<[Fq; 4]> {
+    let data = pgl_testvec::load_json(file);
     let roots = data.as_array().unwrap();
     assert_eq!(roots.len(), 65);
     roots
@@ -80,18 +80,35 @@ fn reference() -> Vec<[Fq; 4]> {
 
 #[test]
 fn all_boundaries_match_lean() {
+    check_boundaries(
+        JointTransition::Boundary,
+        "joint_memory.json",
+        |s, ram, app| s.root(ram, app).unwrap(),
+    );
+    check_boundaries(
+        JointTransition::CommittedBoundary,
+        "joint_committed.json",
+        |s, ram, app| s.committed_root(ram, app).unwrap(),
+    );
+}
+
+fn check_boundaries(
+    transition: JointTransition,
+    file: &str,
+    root: impl Fn(&JointMemoryShape, &[u32], &[Fq]) -> [Fq; 4],
+) {
     let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
-    let circuit = counters(&shape);
-    let roots = reference();
+    let circuit = counters(&shape, transition);
+    let roots = reference(file);
     let mut ram = INITIAL.to_vec();
-    assert_eq!(shape.root(&ram, &app(0)).unwrap(), roots[0]);
+    assert_eq!(root(&shape, &ram, &app(0)), roots[0]);
     for (n, pair) in roots.windows(2).enumerate() {
         let w = witness(&shape, n as u32, &ram);
         let assignment = circuit.execute(&pair[0], &w.private_inputs).unwrap();
         let words = assignment.declassify(super::Reason::Export);
         assert_eq!(words[5..9], pair[1]);
         ram = w.ram;
-        assert_eq!(shape.root(&ram, &app(n as u32 + 1)).unwrap(), pair[1]);
+        assert_eq!(root(&shape, &ram, &app(n as u32 + 1)), pair[1]);
     }
 }
 
@@ -104,7 +121,7 @@ fn public_counter_witnesses() {
 
 fn export_counter(rom: &[u32], marker: &str) {
     let shape = JointMemoryShape::new(rom, 2, 5, 2, 0).unwrap();
-    let circuit = counters(&shape);
+    let circuit = counters(&shape, JointTransition::Boundary);
     let mut ram = INITIAL.to_vec();
     let mut state = shape.root(&ram, &app(0)).unwrap();
     for n in 0..64 {
@@ -132,7 +149,7 @@ fn export_counter(rom: &[u32], marker: &str) {
 #[ignore = "compress and verify a v1 proof after every fold in release"]
 fn every_prefix_on_one_lane() {
     let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
-    let block = Application::from(counters(&shape));
+    let block = Application::from(counters(&shape, JointTransition::Boundary));
     let mut spans = block.fields();
     spans[..shape.bit_inputs()].fill(Span::Lane);
     let assembly = LaneAssembly::new(super::lane_v1().clone(), block, &spans).unwrap();
@@ -143,7 +160,7 @@ fn every_prefix_on_one_lane() {
     assert!(setup.share_commitment_key(&shared));
     let cpu = Cpu::default();
     let vk = compress::VerificationKey::new(&seed, 1 << 19).unwrap();
-    let roots = reference();
+    let roots = reference("joint_memory.json");
     let mut ram = INITIAL.to_vec();
     let start = shape.root(&ram, &app(0)).unwrap();
     let wrong_start = shape.root(&[10, 21], &app(0)).unwrap();

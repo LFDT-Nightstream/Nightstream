@@ -1,9 +1,13 @@
 //! Prove live Starstream transactions from public traces and verify their public boundaries.
-//! Each application step constrains the memory ports on the same lane. Create
-//! and change proofs disclose final RAM. Verifiers recompute roots from public boundaries.
+//! Each application step constrains the memory ports on the same lane.
+//! [`RunProof`] opens the final application state and a RAM commitment.
+//! [`LiveProof`] and change openings disclose final RAM.
 
 mod change;
 mod packages;
+mod single;
+
+pub use single::{RunFold, RunProof, RunProver, RunVerifier};
 
 pub use change::{
     ChainTransaction, ChangeStatement, ChangeVerifier, change_histories, change_openings,
@@ -243,22 +247,14 @@ impl CreateCircuits {
         il_template: &Run,
         transition: JointTransition,
     ) -> Result<Self, LiveError> {
-        let build = |assembly: LaneAssembly, shape, inputs, template: &Run| {
-            let mut execution = assembly.clone_for_execution();
-            let verifier = VerifierCircuit::new(assembly, shape, template);
-            let setup = verifier.key.prover_setup();
-            execution.share_execution_rows(&setup);
-            let prover = ProverCircuit {
-                inputs,
-                assembly: execution,
-                setup,
-                variables: template.variables,
-                app_in: template.app_in.clone(),
-                app_out: template.app_out.clone(),
-            };
-            (verifier, prover)
-        };
-        Circuits::load(fprime_dir, wasm, il_template, transition, build).map(Self)
+        Circuits::load(
+            fprime_dir,
+            wasm,
+            il_template,
+            transition,
+            ProverCircuit::build,
+        )
+        .map(Self)
     }
 
     pub fn into_prover(self) -> Result<CreateContext, LiveError> {
@@ -515,6 +511,27 @@ fn operation(g: MemoryGeometry, slot: &OpSlot) -> Result<MemoryOperation, LiveEr
 }
 
 impl ProverCircuit {
+    fn build(
+        assembly: LaneAssembly,
+        shape: JointMemoryShape,
+        inputs: Vec<u32>,
+        template: &Run,
+    ) -> (VerifierCircuit, Self) {
+        let mut execution = assembly.clone_for_execution();
+        let verifier = VerifierCircuit::new(assembly, shape, template);
+        let setup = verifier.key.prover_setup();
+        execution.share_execution_rows(&setup);
+        let prover = ProverCircuit {
+            inputs,
+            assembly: execution,
+            setup,
+            variables: template.variables,
+            app_in: template.app_in.clone(),
+            app_out: template.app_out.clone(),
+        };
+        (verifier, prover)
+    }
+
     fn witness(
         &self,
         verifier: &VerifierCircuit,
@@ -538,13 +555,7 @@ impl ProverCircuit {
             .map_err(LiveError::Joint)
     }
 
-    fn prove<'a>(
-        &'a self,
-        verifier: &VerifierCircuit,
-        cpu: &'a Cpu,
-        run: &Run,
-    ) -> Result<(LaneIvc<'a>, RunClaim, RunTimings), LiveError> {
-        let start = Instant::now();
+    fn check_layout(&self, verifier: &VerifierCircuit, run: &Run) -> Result<(), LiveError> {
         if run.rom != verifier.shape.rom()
             || run.geometry != verifier.geometry
             || run.app_in != self.app_in
@@ -563,6 +574,17 @@ impl ProverCircuit {
                 "a run has a different step count or witness width",
             ));
         }
+        Ok(())
+    }
+
+    fn prove<'a>(
+        &'a self,
+        verifier: &VerifierCircuit,
+        cpu: &'a Cpu,
+        run: &Run,
+    ) -> Result<(LaneIvc<'a>, RunClaim, RunTimings), LiveError> {
+        let start = Instant::now();
+        self.check_layout(verifier, run)?;
         let shape = &verifier.shape;
         let input = self.app_in.start as usize..self.app_in.end as usize;
         let output = self.app_out.start as usize..self.app_out.end as usize;
@@ -647,8 +669,7 @@ impl VerifierCircuit {
         }
     }
 
-    fn register(&self, start: &RunStart, claim: &RunClaim) -> Result<Registered<'_>, LiveError> {
-        self.check_count(claim.steps as usize)?;
+    fn check_program(&self, start: &RunStart) -> Result<(), LiveError> {
         if start.geometry != self.geometry {
             return Err(LiveError::Input(
                 "program geometry differs from trusted circuit",
@@ -657,6 +678,12 @@ impl VerifierCircuit {
         if start.rom != self.shape.rom() {
             return Err(LiveError::Input("program ROM differs from trusted circuit"));
         }
+        Ok(())
+    }
+
+    fn register(&self, start: &RunStart, claim: &RunClaim) -> Result<Registered<'_>, LiveError> {
+        self.check_count(claim.steps as usize)?;
+        self.check_program(start)?;
         Ok(Registered {
             key: &self.key,
             steps: claim.steps,
@@ -682,7 +709,10 @@ fn check_batch_count(geometry: MemoryGeometry, steps: usize) -> Result<(), LiveE
 }
 
 /// Reject a joint proof header inconsistent with the ledger's registered step counts.
-pub fn check_joint_kind(mut steps: impl Iterator<Item = u32>, bytes: &[u8]) -> Result<(), LiveError> {
+pub fn check_joint_kind(
+    mut steps: impl Iterator<Item = u32>,
+    bytes: &[u8],
+) -> Result<(), LiveError> {
     let header = if steps.all(|n| n == 1) {
         b"PGL\x11\x01"
     } else {

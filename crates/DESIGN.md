@@ -3658,6 +3658,8 @@ uses the same memory constraints for automatic and fixed profiles.
 
 For the registered seed and schedule, the live prover loads the pinned verification key and checks the Akita setup prefixes for general openings. A direct argument binds the pinned key bytes in its statement and opens only `W`. The prover retains the seed until an operation needs the Ajtai key words. Before a general opening, it commits the derived words under the registered schedule and checks that commitment against the pin. Lane provers share those words and can request an NTT prefix up to a byte budget. Eager preparation remains available to applications that prewarm their general prover.
 
+**Required Metal compression.** On Apple Silicon macOS, `ProverKey::require_metal` initializes the Metal sum-check pipeline. The live prover exposes the same option through the `metal` argument to `RunProver::load`. The selected kernels return an error if Metal initialization or execution fails. Akita openings, lane commitments, and the public key fold use their CPU implementations in this mode. The verifier uses the same proof format and verification key for both modes.
+
 **Concurrent final checks in the compression verifier.** After replaying the transcript, the verifier evaluates the matrices' part and checks the Akita opening at the same time. The direct-fresh verifier checks each fresh round while it replays the transcript, since a factored round is expanded from the running claim, and evaluates the batched fresh values alongside them. Each result is then examined in the original order, so a rejected proof reports the same reason as before. On the live Small create this takes first verification from 21 ms to 15 ms on a 30-core M5 Ultra (two warm samples each).
 
 **The whole-run memory core (DR-037, unit R1, 2026-12-07).** `circuit/memory/run.rs` is v1's memory check. It holds the 23-word run carry, the run state and claim digests, the step and close layouts, the verifier's `whole_run_checks` and the honest prover `RunWitness::honest`. `whole_run_checks` takes the step block's `n` and checks `1 ≤ K · n ≤ S_max · N` (`WholeRun.Accepts.stepsRange`). Lean's `CloseBlock.v1Lane_sound` covers blocks of `N` steps, so a verifier that relies on it passes `n = N`. The prover takes the memory after the last step as an input (`FinalScan`), as Lean's `honestScan` takes the machine's memory. Deriving it from the slots on secrets would write at secret addresses, or touch every cell once per slot. It computes the initial scan from the plan's images and that scan's chain on public words. `RunWitness::public` makes the IVC states public under `Reason::NextState` and the claim's final timestamp and root under `Reason::RunClaim`. `src/tests/memory_run.rs` rebuilds `vectors/memory_run/` word for word, and Lean's step and close blocks accept the rebuilt words.
@@ -3667,6 +3669,47 @@ For the registered seed and schedule, the live prover loads the pinned verificat
 Use `Package::from_protocol_bytes` with `LaneProtocol::CompactV2` and the trusted v2 CCS and witness program. The ordinary constructor selects v1. The prover, verifier, state hash and wire decoder derive their protocol from the package or verifier key. Version 2 encodes c₀ once and recovers the canonical representative for Akita. Each package's public-parameter digest binds the regenerated circuit and layout.
 
 The compact witness recipe and sparse CCS use the Karatsuba basis emitted by Lean. Applications verifying an earlier compact proof load its original trusted package.
+
+## The Starstream front end without the old Nightstream crates
+
+Status: accepted by the owner, 2026-12-09.
+
+The adapter at `f7743762` built the WASM and interleaving circuits and their witnesses with crates from `LFDT-Nightstream/SuperNeo-deprecated` at `730c07e9`. The port retains the application rows and witness generation. The application circuits remain outside the Lean specification (see the `pgl-starstream` crate documentation).
+
+### What moves and what replaces it
+
+| Old item | Replacement |
+|---|---|
+| `neo_math::{F, Fq}` | `pgl_arith::Fq`, the same field `q = 2^64 − 59` |
+| `neo_math::K` | `pgl_arith::E`, the same field `F_q[u]/(u² − 2)` |
+| p3's `PrimeCharacteristicRing`, `PrimeField64` and `Field` methods (`from_u64`, `from_bool`, `as_canonical_u64`, `try_inverse`, `NEG_ONE`, `ORDER_U64`) | one trait, `pgl_application::FieldOps`, implemented for `pgl_arith::Fq` |
+| `neo-params` (`Q`) | `pgl_arith::Q` |
+| `neo_ccs`: sparse R1CS, `check_ccs_rowwise_zero`, `CcsError` | ported to `pgl_application::ccs` |
+| `neo_ccs::crypto::poseidon2`, width 12 | ported for the frontend. Starstream's `transaction_commitment` hashes with it, and Starstream's tests check that commitment against the create and spend commitments exported at Nightstream `e57744b`. |
+| `neo_application`: `R1csBuilder`, `TaggedR1csBuilder`, the column registry, memory catalog, memory check, continuity, range checks, `event_commitment`, `MemoryPreload`, `MemoryPortActivation` | ported to `pgl_application` |
+| `nightstream::nebula` without its prover: `Geometry`, `Program`, `Layout`, `Application`, `R1csApplication`, `Run`, `live::{circuit, Run, Step}`, `batched_slots`, `RangeCheck`, `SharedColumns` | ported to `pgl_application::nebula` |
+| `nightstream::application::{Affine, private_variables}` | ported to `pgl_application`, without the F′ recipe writer that only the old prover reads |
+| `neo_wasm`, all of it except the Rocq exporter `bin/export_wasm_rocq.rs` | ported to `pgl_wasm` |
+| `nightstream::{Engine, CpuProverPool, CompressionSetup, CompressionKey}`, `nebula::proving`, folding, lifecycle, `ns-compress`, `neo-ajtai`, `neo-reductions`, `neo-transcript`, `nightstream-fprime` | deleted with the old prover backend |
+
+The frontend supplies the WASM circuit, R1CS builder and application witnesses. `Run::steps` executes the application and captures operation slots. The DR-038 circuit checks those operations in the same step as the application. The trusted application layout selects the state, auxiliary and memory port columns consumed by the joint circuit.
+
+### Where the code lives
+
+The two crates form a second Cargo workspace in `frontend/`, beside `crates/`.
+
+- `frontend/pgl-application` depends on `pgl-arith`, `thiserror` and `rayon`.
+- `frontend/pgl-wasm` depends on `pgl-application`, `wasmtime` 51 and `wasmparser`.
+
+They stay out of the main workspace because `wasmtime` brings hundreds of crates, proc macros and licenses that `deny.toml` rejects. The main workspace's dependency policy does not change. `frontend/` has its own `Cargo.lock`. The ported code keeps `#![forbid(unsafe_code)]`. Using `pgl_arith::Fq` avoids p3's `QuotientMap`, whose `from_canonical_unchecked` is an `unsafe fn`. Where the old code needs a trait that `pgl_arith::Fq` lacks, such as `Ord`, `Display` or `Div`, the port changes the call site and leaves `pgl-arith` unchanged.
+
+Each ported file names its source file and revision in its module docstring, and `NOTICE` lists the two crates.
+
+### Independent runs
+
+[`pgl_starstream::live::RunVerifier`](pgl-starstream/src/live/single.rs) uses [DR-040](../paper/decisions/DR-040-committed-boundary.md) and builds a DR-038 lane from a trusted application template and its padded ROM. The caller authenticates the initial state and images and checks transaction rules across verified runs. Each proof opens the final application words and a RAM commitment. The verifier computes the terminal root from both. The proof omits the final RAM image. This interface makes no zero-knowledge claim.
+
+`RunProver` streams the captured steps into the lane, retaining the current RAM between batches. Different ROMs require separate circuits. Circuits using the same compression backend share a deferred pinned prover key and its commitment key. Required Metal initialization precedes sharing. The public-trace and registered change adapters keep their DR-038 and DR-039 statements. Exported whole-run fixtures still use DR-037.
 
 ## Joint application and memory circuits (DR-038)
 

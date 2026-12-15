@@ -15,3 +15,4 @@ pgl-arith.workspace = true
 wgpu = { version = "=30.0.2", default-features = false, features = ["std", "metal", "wgsl"] }
 bytemuck = "1"
 pollster = "0.4"
+zeroize.workspace = true

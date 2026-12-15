@@ -860,6 +860,7 @@ roots = [
   "K30FreshNative",
   "K30FreshNonce",
   "K30FreshNonceAdaptive",
+  "K30FreshNonceFold",
   "K30FreshNonceLink",
   "K30FreshNonceLog",
   "K30FreshNoncePair",

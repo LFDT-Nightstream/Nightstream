@@ -1093,6 +1093,7 @@ roots = [
   "K30RomMass",
   "K30RomObserve",
   "K30RomPacket",
+  "K30RomPin",
   "K30RomPoint",
   "K30RomPreserve",
   "K30RomReach",

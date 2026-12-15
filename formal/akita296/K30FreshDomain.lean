@@ -1,4 +1,4 @@
-import K30FreshCurve
+import K30FreshCompact
 import K30FreshTensor
 import K30FreshPrefix
 import K30FreshScarce
@@ -23,24 +23,25 @@ open scoped BigOperators
 
 attribute [local instance] cubeOrder
 
-structure Domain (Root Proof K : Type) (m : ℕ) where
+structure Domain (Root Proof K : Type) (m : ℕ) [Field K] where
   encode : Point Root Proof → Cube m
   decode : Cube m → Option (Point Root Proof)
   canonical : ∀ i p, decode i = some p ↔ encode p = i
   nodes : Fin 17 ↪ K
   samples : Fin (32 * m + 1) ↪ K
-  challenge : Curve.State K m → (Fin 16 → Point Root Proof) → Curve.Hint K m → K
+  curve : Seal K m nodes samples
+  challenge : Curve.State K m → (Fin 16 → Point Root Proof) → curve.Root → K
 
 namespace Domain
 
-variable {Root Proof K : Type} {m : ℕ} (D : Domain Root Proof K m)
+variable {Root Proof K : Type} {m : ℕ} [Field K] (D : Domain Root Proof K m)
 
 theorem injective : Function.Injective D.encode := by
   intro x y eq
   exact Option.some.inj (((D.canonical (D.encode y) x).mpr eq).symm.trans
     ((D.canonical _ y).mpr rfl))
 
-variable [Field K] (M : Mask (Cube m) K)
+variable (M : Mask (Cube m) K)
 
 def address (p : Point Root Proof) := embed K (D.encode p)
 
@@ -60,7 +61,7 @@ theorem low (h : Oracle Root Proof) : AlongCurves m (D.oracle M h) :=
   evaluate_along M _
 
 def acc : Accumulator Root Proof :=
-  Curve.accumulator D.address D.nodes D.samples D.challenge (D.oracle M) (D.valid M) (D.low M)
+  Compact.accumulator D.curve D.address D.challenge (D.oracle M) (D.valid M) (D.low M)
 
 theorem fixed (N : Mask (Cube m) K) (h h' : Oracle Root Proof) :
     (D.acc M).update h = (D.acc N).update h' := rfl
@@ -70,12 +71,15 @@ theorem deferred : DeferredUpdate (D.acc M) := D.fixed M M
 theorem decision (h : Oracle Root Proof) (z : Wire K m) (y : K) :
     (D.acc M).accepts h (some (z, y)) ↔ D.oracle M h z = y := Iff.rfl
 
-def root (h : Oracle Root Proof) (u : Update (D.acc M)) : Prop :=
-  Curve.RootHit D.address D.nodes D.samples D.challenge (D.oracle M h) u.prior u.queries u.hint
+def conflict (h : Oracle Root Proof) :=
+  Compact.conflict D.curve D.address D.challenge (D.oracle M) (D.valid M) (D.low M) h
 
-theorem invalid_root (h : Oracle Root Proof) (u : Update (D.acc M))
-    (bad : invalid (D.acc M) h u) : D.root M h u :=
-  Curve.invalid_rootHit _ _ _ _ _ _ _ _ _ bad
+def agreement (h : Oracle Root Proof) :=
+  Compact.agreement D.curve D.address D.challenge (D.oracle M) (D.valid M) (D.low M) h
+
+theorem invalid_report (h : Oracle Root Proof) (u : Update (D.acc M))
+    (bad : invalid (D.acc M) h u) : D.conflict M h u ∨ D.agreement M h u :=
+  Compact.invalid_report _ _ _ _ _ _ _ _ bad
 
 abbrev Prover (Root Proof K : Type) (m : ℕ) (Out : Type) :=
   Tree (Point Root Proof) (Wire K m) K Out
@@ -107,8 +111,9 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.fixed
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.deferred
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.decision
-#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.root
-#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.invalid_root
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.conflict
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.agreement
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.invalid_report
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.Prover
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.log
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.transcript

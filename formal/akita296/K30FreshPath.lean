@@ -69,7 +69,7 @@ attribute [local irreducible] Application.lane
 
 open ChangeLane
 
-abbrev Setup (Root Proof Link K : Type) (m : ℕ) :=
+abbrev Setup (Root Proof Link K : Type) (m : ℕ) [Field K] :=
   Domain (PCS.Tag Root Link) (Proof × Proof) K m
 
 abbrev H (Root Proof Link : Type) := Oracle (PCS.Tag Root Link) (Proof × Proof)

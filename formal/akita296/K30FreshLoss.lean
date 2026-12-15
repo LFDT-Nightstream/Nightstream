@@ -40,8 +40,11 @@ variable (p : Source D b c Ω)
 
 def failed : Prop := (trial D b c w.1 (p w.1 w.2) h M).failure 2 k.val h
 
-def rootHit : Prop := ∃ u,
-  (experiment D b c w.1 k (p w.1 w.2) h M).updateReport h = some u ∧ D.root M h u
+def curveConflict : Prop := ∃ u,
+  (experiment D b c w.1 k (p w.1 w.2) h M).updateReport h = some u ∧ D.conflict M h u
+
+def agreement : Prop := ∃ u,
+  (experiment D b c w.1 k (p w.1 w.2) h M).updateReport h = some u ∧ D.agreement M h u
 
 def lucky : Prop :=
   let e := experiment D b c w.1 k (p w.1 w.2) h M
@@ -57,13 +60,16 @@ def linear : Prop :=
   PCS.mapConflict (b.pcs w.1 c) (experiment D b c w.1 k (p w.1 w.2) h M) h
 
 theorem classify (bad : failed D b c k p w h M) :
-    rootHit D b c k p w h M ∨ lucky D b c k p w h M ∨ doubleAnswer D b c k p w h M ∨
+    curveConflict D b c k p w h M ∨ agreement D b c k p w h M ∨
+    lucky D b c k p w h M ∨ doubleAnswer D b c k p w h M ∨
       rebind D b c k p w h M ∨ linear D b c k p w h M := by
   have fail := (trial D b c w.1 (p w.1 w.2) h M).failure_imp 2 k.val h bad
   rcases PCS.reduce (b.pcs w.1 c) (experiment D b c w.1 k (p w.1 w.2) h M) (w.1, c)
     rfl h fail with ⟨u, report, invalid⟩ | other
-  · exact .inl ⟨u, report, D.invalid_root M h u invalid⟩
-  · exact .inr other
+  · rcases D.invalid_report M h u invalid with conflict | matchAt
+    · exact .inl ⟨u, report, conflict⟩
+    · exact .inr (.inl ⟨u, report, matchAt⟩)
+  · exact .inr (.inr other)
 
 variable [Fintype Ω] [Finite Root] [Finite Proof] [Finite Link] [Fintype K]
 
@@ -71,42 +77,47 @@ def probability (event : Event Root Proof Link K m Ω) : ℝ :=
   𝔼 x, 𝔼 a, 𝔼 N, if event x a N then (1 : ℝ) else 0
 
 omit [Field K] in
-theorem union (f a b₁ b₂ b₃ b₄ : Event Root Proof Link K m Ω)
-    (sub : ∀ x t N, f x t N → a x t N ∨ b₁ x t N ∨ b₂ x t N ∨ b₃ x t N ∨ b₄ x t N) :
-    probability f ≤ probability a +
-      (probability b₁ + (probability b₂ + (probability b₃ + probability b₄))) := by
+theorem union (f d a b₁ b₂ b₃ b₄ : Event Root Proof Link K m Ω)
+    (sub : ∀ x t N, f x t N →
+       d x t N ∨ a x t N ∨ b₁ x t N ∨ b₂ x t N ∨ b₃ x t N ∨ b₄ x t N) :
+    probability f ≤ probability d + (probability a +
+      (probability b₁ + (probability b₂ + (probability b₃ + probability b₄)))) := by
   unfold probability
   simp only [← Finset.expect_add_distrib]
   refine Finset.expect_le_expect fun x _ => Finset.expect_le_expect fun t _ =>
     Finset.expect_le_expect fun N _ => ?_
   by_cases h : f x t N
   · rw [ite_eq_left h]
-    rcases sub x t N h with h | h | h | h | h <;> rw [ite_eq_left h] <;>
-      split_ifs <;> norm_num
+    have pos (P : Prop) : (0 : ℝ) ≤ if P then 1 else 0 := by split <;> norm_num
+    rcases sub x t N h with h | h | h | h | h | h <;> rw [ite_eq_left h] <;>
+      linarith only [pos (d x t N), pos (a x t N), pos (b₁ x t N), pos (b₂ x t N),
+        pos (b₃ x t N), pos (b₄ x t N)]
   · rw [ite_eq_right h]
     positivity
 
 variable [Nonempty Ω]
 
 theorem reduction {q : ℕ} (bounded : ∀ s ω, (p s ω).Bounded q) (budget : q + 16 ≤ 2 ^ 40) :
-    probability (failed D b c k p) ≤ probability (rootHit D b c k p) +
+    probability (failed D b c k p) ≤ probability (curveConflict D b c k p) +
+      (probability (agreement D b c k p) +
       (1 / 2 ^ 26 + (probability (doubleAnswer D b c k p) +
-        (probability (rebind D b c k p) + probability (linear D b c k p)))) := by
+        (probability (rebind D b c k p) + probability (linear D b c k p))))) := by
   have scarce : probability (lucky D b c k p) ≤ 1 / 2 ^ 26 :=
     Finset.expect_le Finset.univ_nonempty fun x _ =>
       rare_le D b c x.1 k (p x.1 x.2) (bounded x.1 x.2) budget
-  exact (union _ _ _ _ _ _ (classify D b c k p)).trans
-    (add_le_add le_rfl (add_le_add scarce le_rfl))
+  exact (union _ _ _ _ _ _ _ (classify D b c k p)).trans
+    (add_le_add le_rfl (add_le_add le_rfl (add_le_add scarce le_rfl)))
 
 theorem bound {q : ℕ} (bounded : ∀ s ω, (p s ω).Bounded q) (budget : q + 16 ≤ 2 ^ 40)
-    (challenge : probability (rootHit D b c k p) ≤ 1 / 2 ^ 23)
+    (curve : probability (curveConflict D b c k p) ≤ 1 / 2 ^ 23)
+    (challenge : probability (agreement D b c k p) ≤ 1 / 2 ^ 23)
     (point : probability (doubleAnswer D b c k p) ≤ 1 / 2 ^ 23)
     (interpolation : probability (rebind D b c k p) ≤ 1 / 2 ^ 23)
     (image : probability (linear D b c k p) ≤ 1 / 2 ^ 23) :
-    probability (failed D b c k p) ≤ 33 / 2 ^ 26 ∧
+    probability (failed D b c k p) ≤ 41 / 2 ^ 26 ∧
     probability (failed D b c k p) < 1 / 2 ^ 20 := by
-  have h := (reduction D b c k p bounded budget).trans (add_le_add challenge
-    (add_le_add le_rfl (add_le_add point (add_le_add interpolation image))))
+  have h := (reduction D b c k p bounded budget).trans (add_le_add curve (add_le_add challenge
+    (add_le_add le_rfl (add_le_add point (add_le_add interpolation image)))))
   exact ⟨h.trans (by norm_num), h.trans_lt (by norm_num)⟩
 
 end Lane
@@ -119,7 +130,8 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Source
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Event
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.failed
-#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.rootHit
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.curveConflict
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.agreement
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.lucky
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.doubleAnswer
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.rebind

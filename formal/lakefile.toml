@@ -1093,6 +1093,7 @@ roots = [
   "K30RomAjtaiLayout",
   "K30RomAjtaiPack",
   "K30RomAjtaiPacket",
+  "K30RomAjtaiReader",
   "K30RomAjtaiRelation",
   "K30RomAjtaiUniform",
   "K30RomBound",

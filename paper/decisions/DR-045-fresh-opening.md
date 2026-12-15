@@ -391,6 +391,17 @@ change that reading.
   gets the entire log. The underlying local estimate in
   [`Nonce.keeps_le`](../../formal/akita296/K30FreshNonceAdaptive.lean)
   is Q/2⁶⁴ + 5/2²⁸.
+* For **reading alone**, [`Nonce.readLoss_le`](../../formal/akita296/K30FreshNonceFold.lean)
+  needs only the matching row registration for each seed, m ≤ 196,608
+  and a prefix bounded by Q. It samples the seed, prefix tape, ticket
+  table, mask and independent nonce. The joint probability of supplying
+  a matching short opening and then getting no output, a changed base
+  fold or a different reading is at most **Q/2⁶⁴ + 5/2²⁸**. Rejected
+  submissions count here too. The prior state may be arbitrary.
+  `Nonce.missed` bounds the corresponding [accepted-fold loss](../../formal/akita296/K30FreshAccepted.lean)
+  on the same draws. Both results use the specified honest attachment
+  algorithm after the prefix. A general producer still needs the
+  [report assumptions](#the-five-computational-assumptions).
 * [`fresh_pair`](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
   starts from the empty state with a fixed short vector and nonce zero.
   A fixed function of the first packet and its log chooses the second
@@ -451,6 +462,8 @@ also checks that the eight records agree with their per-position
 counterparts and tests both aggregate bounds. `AdaptivePair` checks
 both updates with the same reader and verifier. `AdaptiveAttachment`
 checks the prefix, projection, new pending state and combined budget.
+`SuppliedOpening` checks the exact reading and the accepted-fold loss
+without assuming acceptance of the base fold or the prior state.
 The [generated audit](../../formal/STATUS.md) records their dependencies.
 
 - The single-fold audit expands the verifier equation, folded witness

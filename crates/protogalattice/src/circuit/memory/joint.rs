@@ -22,6 +22,8 @@ const ROOT_WIDTH: usize = 4;
 const ROM_DOMAIN: u64 = 0x50474c52414d02;
 const BOUNDARY_DOMAIN: u64 = 0x50474c52414d03;
 const HISTORY_DOMAIN: u64 = 0x50474c52414d04;
+const RAM_DOMAIN: u64 = 0x50474c52414d05;
+const COMMITTED_DOMAIN: u64 = 0x50474c52414d06;
 const TX_WORDS: usize = 8;
 const ROUTE_TERM_CAP: usize = 9;
 const SLOT_FLAGS: usize = 3;
@@ -51,6 +53,8 @@ pub enum JointMemoryError {
 pub enum JointTransition {
     /// Carry the memory and application boundary into the next step.
     Boundary,
+    /// Carry a boundary that can be opened with an application state and a RAM commitment.
+    CommittedBoundary,
     /// Carry the ordered transaction history. Each step opens its own starting boundary.
     History,
 }
@@ -219,6 +223,60 @@ impl JointMemoryShape {
         ))
     }
 
+    /// Commits to an exact-width RAM image. This digest is deterministic and does not hide guesses.
+    pub fn ram_commitment(&self, ram: &[u32]) -> Result<[Fq; ROOT_WIDTH], JointMemoryError> {
+        check_length("RAM", self.ram_words, ram.len())?;
+        let words: Vec<_> = ram.iter().copied().map(word).collect();
+        Ok(digest(RAM_DOMAIN, &words, poseidon2::permute))
+    }
+
+    /// Computes the initial committed boundary from trusted RAM and application words.
+    /// Rejects either input if it has the wrong length.
+    pub fn committed_root(
+        &self,
+        ram: &[u32],
+        app: &[Fq],
+    ) -> Result<[Fq; ROOT_WIDTH], JointMemoryError> {
+        self.root_from_commitment(self.ram_commitment(ram)?, app)
+    }
+
+    /// Opens a committed boundary without RAM. Rejects a wrong application width.
+    /// Authenticate the result as the terminal state of the verified lane before trusting either input.
+    pub fn root_from_commitment(
+        &self,
+        commitment: [Fq; ROOT_WIDTH],
+        app: &[Fq],
+    ) -> Result<[Fq; ROOT_WIDTH], JointMemoryError> {
+        check_length("application state", self.app_state_width, app.len())?;
+        Ok(digest(
+            COMMITTED_DOMAIN,
+            &self.boundary_words(&commitment, app),
+            poseidon2::permute,
+        ))
+    }
+
+    fn circuit_boundary(
+        &self,
+        builder: &mut StepBuilder<Row>,
+        transition: JointTransition,
+        ram: &[Affine],
+        app: &[Affine],
+    ) -> [Affine; ROOT_WIDTH] {
+        match transition {
+            JointTransition::CommittedBoundary => {
+                let commitment = circuit_digest(builder, RAM_DOMAIN, ram);
+                circuit_digest(
+                    builder,
+                    COMMITTED_DOMAIN,
+                    &self.boundary_words(&commitment, app),
+                )
+            }
+            JointTransition::Boundary | JointTransition::History => {
+                circuit_digest(builder, BOUNDARY_DOMAIN, &self.boundary_words(ram, app))
+            }
+        }
+    }
+
     /// Builds one joint IVC step. The callback reads the authenticated input application state,
     /// the configured private application inputs, and the ordered operation ports, then returns
     /// the next application state. The callback must enforce the application's rules on those
@@ -242,7 +300,7 @@ impl JointMemoryShape {
         application: impl FnOnce(&mut StepBuilder<Row>, &[Affine], &[Var], &[MemoryPort]) -> Vec<Affine>,
     ) -> Result<StepCircuit, JointMemoryError> {
         let extra = match transition {
-            JointTransition::Boundary => 0,
+            JointTransition::Boundary | JointTransition::CommittedBoundary => 0,
             JointTransition::History => TX_WORDS,
         };
         let mut builder = StepBuilder::new(Row, ROOT_WIDTH, self.private_inputs + extra);
@@ -258,9 +316,9 @@ impl JointMemoryShape {
         let initial_ram: Vec<_> = (0..self.ram_words)
             .map(|_| take_word(&mut builder, &mut bits).0)
             .collect();
-        let start = self.boundary_words(&initial_ram, &app_input_state);
-        let initial = circuit_digest(&mut builder, BOUNDARY_DOMAIN, &start);
-        if transition == JointTransition::Boundary {
+        let initial =
+            self.circuit_boundary(&mut builder, transition, &initial_ram, &app_input_state);
+        if transition != JointTransition::History {
             for (public, computed) in builder.input_state().into_iter().zip(&initial) {
                 builder.assert_eq(public, computed.clone());
             }
@@ -308,10 +366,9 @@ impl JointMemoryShape {
                 found: app_output.len(),
             });
         }
-        let end = self.boundary_words(&final_ram, &app_output);
-        let terminal = circuit_digest(&mut builder, BOUNDARY_DOMAIN, &end);
+        let terminal = self.circuit_boundary(&mut builder, transition, &final_ram, &app_output);
         let output = match transition {
-            JointTransition::Boundary => terminal,
+            JointTransition::Boundary | JointTransition::CommittedBoundary => terminal,
             JointTransition::History => {
                 let words = builder
                     .input_state()

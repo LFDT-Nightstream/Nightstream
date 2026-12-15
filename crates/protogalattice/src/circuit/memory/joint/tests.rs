@@ -435,3 +435,42 @@ fn transaction_history_folds_independent_memory_images_and_checks_the_applicatio
         prior = expected;
     }
 }
+
+#[test]
+fn committed_boundary_binds_ram_and_application_across_steps() {
+    let shape = JointMemoryShape::new(&[17], 1, 1, 1, 0).unwrap();
+    let circuit = shape
+        .circuit_with_transition(JointTransition::CommittedBoundary, |_, state, _, ports| {
+            vec![state[0].clone() + ports[0].read.clone()]
+        })
+        .unwrap();
+    let mut ram = [9];
+    let mut app = [word(5)];
+    let mut start = shape.committed_root(&ram, &app).unwrap();
+    for value in [7, 11] {
+        let trace = [MemoryOperation::Store { address: 1, value }];
+        let witness = shape.public_witness(&ram, &app, &[], &trace).unwrap();
+        let assignment = circuit.execute(&start, &witness.private_inputs).unwrap();
+        let prior = shape.ram_commitment(&ram).unwrap();
+        let old_app = app;
+        app[0] += word(ram[0]);
+        ram = [value];
+        let commitment = shape.ram_commitment(&ram).unwrap();
+        let end = shape.root_from_commitment(commitment, &app).unwrap();
+        assert_eq!(end, shape.committed_root(&ram, &app).unwrap());
+        assert_ne!(end, shape.root_from_commitment(prior, &app).unwrap());
+        assert_ne!(
+            end,
+            shape.root_from_commitment(commitment, &old_app).unwrap()
+        );
+        assert_ne!(end, shape.root(&ram, &app).unwrap());
+        for (actual, expected) in assignment[1 + ROOT_WIDTH..1 + 2 * ROOT_WIDTH]
+            .iter()
+            .zip(end)
+        {
+            assert!(actual.ct_eq(expected).verdict());
+        }
+        assert!(circuit.execute(&end, &witness.private_inputs).is_err());
+        start = end;
+    }
+}

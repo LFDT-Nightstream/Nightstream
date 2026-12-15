@@ -1,9 +1,8 @@
 import ProtogaLattice.Claims.Compression.Nightstream.FreshOpening
 import K30FreshObstruction
-import K30FreshProjectedReports
+import K30FreshJointRate
 import K30FreshRepeat
 import K30FreshSharedLog
-import K30FreshTicketSampling
 import K30FreshAuthenticated
 import tests.Meta.AxiomAudit
 
@@ -191,6 +190,45 @@ theorem samplingLaw : SamplingLaw := by
     Sampling.sampler_bound decode (Sampling.logged_bound bound),
     fun coins h => Sampling.access decode h t coins, fun h => Sampling.original decode h bound⟩
 
+/-- DR-045 charges at most one report per run. The reporting program receives the
+producer, a finite field tape and ticket replies. No polynomial table is supplied. -/
+def OneMonitor : Prop :=
+  ∀ {Root Proof Link K Tape : Type} {m q : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]
+    {r : Change.Programs} (D : Setup Root Proof Link K m)
+    (b : ChangeLane.Model r Root Proof Link (D.acc 0))
+    (c : Fin 4) (k : Fin 2) (p : Source D b c Tape),
+    (∀ s ω, (p s ω).Bounded q) → q + 16 ≤ 2 ^ 40 →
+    let total := q + (32 * m + 1)
+    let check : Seed → Tape → (Fin total → K) →
+        OracleComp (PCS.Input Root Proof Link) Ticket (Option (Local.Record D)) :=
+      fun s ω => Sampling.sampler D.decode (reporter D b c s k (p s ω))
+    (∀ s ω coins, (check s ω coins).QueryBound total) ∧
+    (∀ (s : Seed) (out : Option (Local.Record D)),
+      let P := b.pcs s c
+      let A := key (ChangeLane.app r s c) (List.ofFn s)
+      Local.notice D P (s, c) A out ↔ ∃ u, out = some u ∧
+        (Local.conflictTest D u ∨ Local.agreementTest D u ∨
+          Local.pcsTest D P (s, c) A (PCS.duplicates P) u ∨
+          Local.pcsTest D P (s, c) A (PCS.altered P) u ∨
+          Local.pcsTest D P (s, c) A (fun g a => PCS.mismatch P g a A) u)) ∧
+    let rate : ℝ := 𝔼 w : Seed × Tape, 𝔼 h : H Root Proof Link, 𝔼 coins : Fin total → K,
+      let P := b.pcs w.1 c
+      let A := key (ChangeLane.app r w.1 c) (List.ofFn w.1)
+      if Local.notice D P (w.1, c) A ((check w.1 w.2 coins).run h)
+        then (1 : ℝ) else 0
+    probability (miss D b c k p (opener D b c)) ≤ rate + 1 / 2 ^ 26 ∧
+      rate ≤ probability (curveConflict D b c k p) +
+        (probability (agreement D b c k p) + (probability (doubleAnswer D b c k p) +
+        (probability (rebind D b c k p) + probability (linear D b c k p))))
+
+theorem oneMonitor : OneMonitor := by
+  intro Root Proof Link K Tape m q _ _ _ _ _ _ _ _ r D b c k p count budget
+  exact ⟨fun s ω => Sampling.sampler_bound D.decode
+    (reporter_bounded D b c s k (p s ω) (count s ω)),
+    fun _ _ => Iff.rfl, Lane.single_run D b c k p count budget,
+    jointRate_le D b c k p count⟩
+
 end ProtogaLattice.Tests.FreshOpening
 
 #audit_axioms ProtogaLattice.Tests.FreshOpening.publicGate
@@ -199,6 +237,8 @@ end ProtogaLattice.Tests.FreshOpening
 #audit_axioms ProtogaLattice.Tests.FreshOpening.honestRead
 #audit_axioms ProtogaLattice.Tests.FreshOpening.sharedRead
 #audit_axioms ProtogaLattice.Tests.FreshOpening.samplingLaw
+#audit_axioms ProtogaLattice.Tests.FreshOpening.oneMonitor
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.joint_bound
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.preserves
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.preserves
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.five_reports

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check or rewrite vectors/MANIFEST.sha256, the SHA-256 of every JSON, xz and bin file under vectors/.
+"""Check or rewrite vectors/MANIFEST.sha256, the SHA-256 of the vector artifacts under vectors/.
 
 Usage:  python3 vectors/manifest.py            check the files against the manifest
         python3 vectors/manifest.py --write    rewrite the manifest from the files
@@ -17,7 +17,7 @@ MANIFEST = ROOT / "MANIFEST.sha256"
 
 def digests():
     return {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted([*ROOT.rglob("*.json"), *ROOT.rglob("*.xz"), *ROOT.rglob("*.bin")])}
+            for p in sorted(p for p in ROOT.rglob("*") if p.suffix in {".json", ".xz", ".bin", ".wasm", ".cbor"} and p.is_file())}
 
 
 def render(entries):

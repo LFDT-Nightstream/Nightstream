@@ -16,29 +16,35 @@ The benchmark runner checks out its pinned Starstream commit in `target/live-sta
 
 ## Prepare the circuit packages
 
-The compact lane package ships with ProtogaLattice. Both modes use the interleaving memory package. The runner sizes the WASM circuit automatically by default and generates that package itself. The fixed Small benchmark, selected with `--profile small`, also uses the Small WASM memory package. Generate them from the ProtogaLattice root.
+The compact lane package ships with ProtogaLattice. Both modes use the interleaving memory package. The runner sizes the WASM circuit automatically by default and generates that package itself. The fixed Small benchmark, selected with `--profile small`, also uses the Small WASM memory package. Use the [segmented emitter](https://github.com/LFDT-Nightstream/Nightstream/blob/b7ebe191b4124cd31d50e1cf1eea7e88e7d42e47c87100631255f744a3a5de7d/formal/) at `b7ebe191`. The current whole-run packages have a different memory layout. From a full checkout, extract the emitter into a separate directory and build it once.
 
 ```sh
+emitter_dir="$PWD/target/segmented-emitter"
+mkdir -p "$emitter_dir"
+git archive b7ebe191b4124cd31d50e1cf1eea7e88e7d42e47c87100631255f744a3a5de7d formal | tar -x -C "$emitter_dir"
+(cd "$emitter_dir/formal" && lake build pgl-memory-package)
+export PGL_LIVE_MEMORY_EMITTER="$emitter_dir/formal/.lake/build/bin/pgl-memory-package"
 export PGL_LIVE_FPRIME="$PWD/vectors/lane_package_v2"
 export PGL_LIVE_SMALL="$PWD/target/live-packages/small"
 export PGL_LIVE_INTERLEAVING="$PWD/target/live-packages/interleaving"
-(cd formal && lake exe pgl-memory-package small 47 "$PGL_LIVE_SMALL" 1)
-(cd formal && lake exe pgl-memory-package interleaving 37 "$PGL_LIVE_INTERLEAVING")
+mkdir -p "$PGL_LIVE_SMALL" "$PGL_LIVE_INTERLEAVING"
+"$PGL_LIVE_MEMORY_EMITTER" small 47 "$PGL_LIVE_SMALL" 1
+"$PGL_LIVE_MEMORY_EMITTER" interleaving 37 "$PGL_LIVE_INTERLEAVING"
 ```
 
-Small has room for 128 entries in the WASM program’s host event table. Each WASM step holds 512 trace rows. Small uses one step per segment and admits up to 19 segments, or 9,728 trace rows per WASM run. Each WASM run in this create uses one segment and one IVC step. Each measured proof captures a fresh transaction. The package hashes are in [the circuit manifest](../../../vectors/memory_package/blocks.json).
+Small has room for 128 entries in the WASM program’s host event table. Each WASM step holds 512 trace rows. Small uses one step per segment and admits up to 19 segments, or 9,728 trace rows per WASM run. Each WASM run in this create uses one segment and one IVC step. Each measured proof captures a fresh transaction. The package hashes are in [the circuit manifest](https://github.com/LFDT-Nightstream/Nightstream/blob/b7ebe191b4124cd31d50e1cf1eea7e88e7d42e47c87100631255f744a3a5de7d/vectors/memory_package/blocks.json).
 
 Small retains its existing wire tag. Provers and verifiers must use matching circuit packages. Keep the matching software and package when verifying proofs produced with the previous Small geometry.
 
 ## Automatic WASM memory sizing
 
-By default the runner sizes the WASM circuit from the program preloads and the active memory accesses of the captured transaction. Pass `--profile small` for the fixed Small circuit. Build the trusted package emitter once with `lake build pgl-memory-package` in `formal/`. Set `PGL_LIVE_FPRIME` and `PGL_LIVE_INTERLEAVING` as above. Automatic can generate its own WASM packages.
+By default the runner sizes the WASM circuit from the program preloads and the active memory accesses of the captured transaction. Pass `--profile small` for the fixed Small circuit. Build the pinned emitter as shown above. Set `PGL_LIVE_FPRIME` and `PGL_LIVE_INTERLEAVING` as above. Automatic can generate its own WASM packages.
 
 ```sh
 python3 crates/pgl-runs/live/compare.py /tmp/create-auto
 ```
 
-The runner defaults to the emitter in `formal/.lake/build/bin` and an `automatic` cache beside the interleaving package. Set `PGL_LIVE_MEMORY_EMITTER` or `PGL_LIVE_AUTOMATIC_DIR` to override those locations. Keep the emitter and cache under operator control. The first create for a new geometry includes package generation. Subsequent creates can load that package from disk. Consecutive creates with the same circuit also reuse its prepared setup in memory.
+The runner defaults to the emitter in `target/segmented-emitter/formal/.lake/build/bin` and an `automatic` cache beside the interleaving package. Set `PGL_LIVE_MEMORY_EMITTER` or `PGL_LIVE_AUTOMATIC_DIR` to override those locations. Keep the emitter and cache under operator control. The first create for a new geometry includes package generation. Subsequent creates can load that package from disk. Consecutive creates with the same circuit also reuse its prepared setup in memory.
 
 Rust provers default to Automatic. The default cache is the `automatic` directory beside the interleaving package. A prover can populate it with the pinned `pgl-memory-package` emitter on its trusted `PATH`. To override those locations:
 

@@ -1132,6 +1132,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pgl-starstream"
+version = "0.1.0"
+dependencies = [
+ "lzma-rs",
+ "pgl-testvec",
+ "protogalattice",
+ "serde_json",
+]
+
+[[package]]
 name = "pgl-testvec"
 version = "0.1.0"
 dependencies = [

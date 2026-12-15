@@ -201,7 +201,7 @@ def run(binary, star, directory, profiles, count, revisions, key_cache_mib=None,
     emitter_digest = None
     if "automatic" in profiles.values():
         cache = Path(shared_env["PGL_LIVE_INTERLEAVING"]).parent / "automatic"
-        emitter = PGL / "formal/.lake/build/bin/pgl-memory-package"
+        emitter = PGL / "target/segmented-emitter/formal/.lake/build/bin/pgl-memory-package"
         profile_env["automatic"]["PGL_LIVE_AUTOMATIC_DIR"] = str(Path(os.getenv("PGL_LIVE_AUTOMATIC_DIR", cache)).resolve())
         emitter = Path(os.getenv("PGL_LIVE_MEMORY_EMITTER", emitter)).resolve()
         profile_env["automatic"]["PGL_LIVE_MEMORY_EMITTER"] = str(emitter)

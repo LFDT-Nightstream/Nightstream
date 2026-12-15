@@ -22,6 +22,7 @@ members = [
     "crates/pgl-testvec",
     "crates/pgl-conformance",
     "crates/pgl-runs",
+    "crates/pgl-starstream",
 ]
 
 [workspace.package]

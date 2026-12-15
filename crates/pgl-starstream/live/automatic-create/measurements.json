@@ -1,0 +1,239 @@
+{
+  "workload": "authorized_amount.create()",
+  "cpu": "Apple M5 Ultra",
+  "logical_cpus": 30,
+  "host_memory_gib": 96,
+  "key_cache_mib": 896,
+  "host": "Mac.lan",
+  "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+  "checkout_revisions": {
+    "ProtogaLattice": "2f7a0828c673b5bf7f8b85d01cec7f541127c3c8",
+    "Starstream": "dd771974fe9b426eacb594e5179f4c36a6775d6d",
+    "SuperNeo": "730c07e9b15a3598a651f6dd54f21f1b6101a76c"
+  },
+  "executable_sha256": "c97768f17851a01134c1a909c4aea10d640a4a20aa657218feac6d95f0d49aeb",
+  "adapter_sha256": "1d58421a2b4c544bff3ca1f1e1ba947a812efb12aa94ad10d1325e6db4ee12ac",
+  "memory_emitter_sha256": "fdbc8f3e4f64dbdbe5230cbf69eb120308fc3bb50d59cdd36d643e2651a3ba89",
+  "identity": "[5384281537164676387, 11568285322027272482, 11252177859309201766, 10861613556856017902] roots={1: [6415561350276977454, 4703247368058137020, 11657903668999836288, 839759752803185928], 2: [3070567096397707095, 13583983538354911058, 6501742684037592657, 16774396802185650952]} statement=TransactionStatement { entry: EntryCall { script: EventIdentity([232969942, 1867966912, 3115024662, 1688922761, 1618571645, 1709835087, 3173660886, 4025008839]), arguments: StarstreamValue([0, 0, 0, 0]) }, inputs: [], outputs: [OutputUtxo { utxo: 0, storage: StarstreamValue([9834599271461472555, 11864532622794892760, 6962507657913954120, 2623935863228592085]), methods: [EventIdentity([1557739727, 2635951004, 1304438097, 4115506497, 1290741623, 374423547, 738067110, 324800805]), EventIdentity([4281551606, 293716872, 2995166582, 4150825319, 2815077325, 3138175689, 973777489, 394750544])] }] }",
+  "presets": {
+    "m5-ultra": {
+      "order": [
+        [
+          [
+            1,
+            "pgl"
+          ],
+          [
+            1,
+            "pgl-small"
+          ],
+          [
+            1,
+            "superneo"
+          ],
+          [
+            2,
+            "superneo"
+          ],
+          [
+            2,
+            "pgl-small"
+          ],
+          [
+            2,
+            "pgl"
+          ]
+        ],
+        [
+          [
+            1,
+            "pgl"
+          ],
+          [
+            1,
+            "pgl-small"
+          ],
+          [
+            1,
+            "superneo"
+          ]
+        ]
+      ],
+      "backends": {
+        "pgl": {
+          "transactions": 3,
+          "warm_through_first_verify_ns": [
+            666954125,
+            550575375,
+            547593292
+          ],
+          "median_ns": 550575375,
+          "range_ns": [
+            547593292,
+            666954125
+          ],
+          "cold_through_first_verify_ns": [
+            49094724166,
+            15864802875
+          ],
+          "lifetime_peak_physical_footprint_bytes": 10753943032,
+          "submitted_proof_bytes": 77173,
+          "warm_sizing_ns": [
+            9985792,
+            7947542,
+            8239001
+          ],
+          "warm_joint_compression_ns": [
+            458982750,
+            376793000,
+            387916667
+          ]
+        },
+        "pgl-small": {
+          "transactions": 3,
+          "warm_through_first_verify_ns": [
+            956124917,
+            2121324500,
+            596038291
+          ],
+          "median_ns": 956124917,
+          "range_ns": [
+            596038291,
+            2121324500
+          ],
+          "cold_through_first_verify_ns": [
+            25746729375,
+            24865866750
+          ],
+          "lifetime_peak_physical_footprint_bytes": 12802125632,
+          "submitted_proof_bytes": 84259,
+          "warm_sizing_ns": [
+            8016125,
+            10941417,
+            7492583
+          ],
+          "warm_joint_compression_ns": [
+            695724958,
+            1263816500,
+            423883792
+          ]
+        },
+        "superneo": {
+          "transactions": 3,
+          "warm_through_first_verify_ns": [
+            3494011459,
+            3854139208,
+            1628332834
+          ],
+          "median_ns": 3494011459,
+          "range_ns": [
+            1628332834,
+            3854139208
+          ],
+          "cold_through_first_verify_ns": [
+            59980873250,
+            59188322375
+          ],
+          "lifetime_peak_physical_footprint_bytes": 12970342008,
+          "submitted_proof_bytes": 313339
+        }
+      },
+      "dispatch_external_cpu_pct": [
+        [
+          1214.1,
+          967.2,
+          1027.8,
+          1083.3,
+          1008.3,
+          1040.0
+        ],
+        [
+          769.7,
+          650.2,
+          673.2
+        ]
+      ],
+      "automatic_package_present_at_start": [
+        false,
+        true
+      ]
+    },
+    "default": {
+      "order": [
+        [
+          [
+            1,
+            "pgl"
+          ],
+          [
+            1,
+            "pgl-small"
+          ],
+          [
+            2,
+            "pgl-small"
+          ],
+          [
+            2,
+            "pgl"
+          ]
+        ]
+      ],
+      "backends": {
+        "pgl": {
+          "transactions": 2,
+          "warm_through_first_verify_ns": [
+            552565917,
+            502333083
+          ],
+          "median_ns": 527449500.0,
+          "range_ns": [
+            502333083,
+            552565917
+          ],
+          "cold_through_first_verify_ns": [
+            15973309125
+          ],
+          "lifetime_peak_physical_footprint_bytes": 10858227792,
+          "submitted_proof_bytes": 77173,
+          "warm_sizing_ns": [
+            7998083,
+            9176666
+          ],
+          "warm_joint_compression_ns": [
+            435112250,
+            377742584
+          ]
+        },
+        "pgl-small": {
+          "transactions": 2,
+          "warm_through_first_verify_ns": [
+            794389375,
+            741880334
+          ],
+          "median_ns": 768134854.5,
+          "range_ns": [
+            741880334,
+            794389375
+          ],
+          "cold_through_first_verify_ns": [
+            25647544542
+          ],
+          "lifetime_peak_physical_footprint_bytes": 11754681160,
+          "submitted_proof_bytes": 84259,
+          "warm_sizing_ns": [
+            8080668,
+            9674334
+          ],
+          "warm_joint_compression_ns": [
+            639650208,
+            589686250
+          ]
+        }
+      },
+      "automatic_package_present_at_start": [
+        true
+      ]
+    }
+  }
+}

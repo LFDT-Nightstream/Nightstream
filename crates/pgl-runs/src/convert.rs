@@ -70,7 +70,7 @@ pub enum ConvertError {
     /// The memory block has `found` words, not the `expected` words of the block of its steps, the
     /// segment's geometry and state width (`Words.chainCount` of the free application).
     Words { expected: usize, found: usize },
-    /// `JoinedBlock::new` refused the join.
+    /// `JoinedBlock::segmented` refused the join.
     Join(AssemblyError),
 }
 
@@ -395,14 +395,14 @@ impl Block {
     }
 
     /// A copy of the circuit's cells a Nebula step after `memory`'s, Lean's memory block of `n`
-    /// steps of the segment's geometry and state width: `JoinedBlock::new` on the segment's
+    /// steps of the segment's geometry and state width: `JoinedBlock::segmented` on the segment's
     /// geometry, once its words are the block's.
     pub fn join(&self, memory: LeanBlock, n: usize) -> Result<JoinedBlock, ConvertError> {
         let expected = self.geometry.block_words(self.app(), n);
         if memory.words() != expected {
             return Err(ConvertError::Words { expected, found: memory.words() });
         }
-        JoinedBlock::new(memory, &self.geometry, n, self.app(), self.circuit.clone()).map_err(ConvertError::Join)
+        JoinedBlock::segmented(memory, &self.geometry, n, self.app(), self.circuit.clone()).map_err(ConvertError::Join)
     }
 
     pub(crate) fn into_input_columns(self) -> InputColumns {

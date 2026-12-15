@@ -1,0 +1,904 @@
+diff --git a/crates/neo-wasm/src/nebula.rs b/crates/neo-wasm/src/nebula.rs
+index 435a8b71d..ad0033f1f 100644
+--- a/crates/neo-wasm/src/nebula.rs
++++ b/crates/neo-wasm/src/nebula.rs
+@@ -179,6 +179,11 @@ impl WasmApplication {
+     pub fn state_position(&self, column: usize) -> Option<usize> {
+         self.0.state_position(column)
+     }
++
++    /// H7 export: the `R1csApplication` that this application runs.
++    pub fn r1cs(&self) -> &R1csApplication<WasmMemoryId> {
++        &self.0
++    }
+ }
+ 
+ impl Application for WasmApplication {
+diff --git a/crates/nightstream/src/nebula/catalog.rs b/crates/nightstream/src/nebula/catalog.rs
+index 1045d5553..f0eb626e9 100644
+--- a/crates/nightstream/src/nebula/catalog.rs
++++ b/crates/nightstream/src/nebula/catalog.rs
+@@ -118,6 +118,24 @@ pub enum CatalogRowError {
+     Width,
+ }
+ 
++/// H7 export: one port of an operation slot, in its slot's order. Columns are one-row columns.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct PortInfo {
++    /// The port's rank in the batched catalog (memories, then rows, then ports).
++    pub rank: usize,
++    /// The index of its memory among the checked memories.
++    pub memory: usize,
++    /// `None` for always, else `(column, true)` for `When(column)`, `(column, false)` for `Unless(column)`.
++    pub activation: Option<(usize, bool)>,
++    pub is_write: bool,
++    pub value_before: Option<usize>,
++    pub is_ram: bool,
++    pub address: Vec<usize>,
++    pub widths: Vec<usize>,
++    pub base: u64,
++    pub value: usize,
++}
++
+ #[derive(Clone, Debug)]
+ struct Port {
+     /// Lean `eventsForRow`.
+@@ -335,6 +353,44 @@ impl<Id: Clone + Eq> CatalogBinding<Id> {
+         self.slots.len()
+     }
+ 
++    /// H7 export: the ports of each operation slot, as plain data.
++    pub fn port_table(&self) -> Vec<Vec<PortInfo>> {
++        self.slots
++            .iter()
++            .map(|slot| {
++                slot.iter()
++                    .map(|port| PortInfo {
++                        rank: port.rank,
++                        memory: port.memory,
++                        activation: match port.activation {
++                            MemoryPortActivation::Always => None,
++                            MemoryPortActivation::When(column) => Some((column, true)),
++                            MemoryPortActivation::Unless(column) => Some((column, false)),
++                        },
++                        is_write: matches!(port.kind, MemoryPortKind::Write { .. }),
++                        value_before: match port.kind {
++                            MemoryPortKind::Write { value_before_column } => value_before_column,
++                            MemoryPortKind::Read => None,
++                        },
++                        is_ram: port.is_ram,
++                        address: port.address.clone(),
++                        widths: port.region.widths.clone(),
++                        base: port.region.base,
++                        value: port.value,
++                    })
++                    .collect()
++            })
++            .collect()
++    }
++
++    /// H7 export: each checked memory's id, space and region, in catalog order.
++    pub fn checked_memories(&self) -> Vec<(&Id, bool, Region)> {
++        self.checked
++            .iter()
++            .map(|checked| (&checked.id, checked.is_ram, checked.region.clone()))
++            .collect()
++    }
++
+     pub fn host_checked(&self) -> &[Id] {
+         &self.host_checked
+     }
+diff --git a/crates/nightstream/src/nebula/export.rs b/crates/nightstream/src/nebula/export.rs
+new file mode 100644
+index 000000000..5eb6fa158
+--- /dev/null
++++ b/crates/nightstream/src/nebula/export.rs
+@@ -0,0 +1,654 @@
++//! H7 export (ProtogaLattice, not for upstream): one memory step's circuit, the invocations of
++//! one segment of a run, the run's terminal checks, and the application's metadata, as plain
++//! files in a directory: `meta.json` and little-endian u64 binary files. The format is
++//! documented in ProtogaLattice's `h7/FORMAT.md`.
++
++use std::collections::BTreeMap;
++use std::fmt::Debug;
++use std::fs::File;
++use std::io::{BufWriter, Write};
++use std::ops::ControlFlow;
++use std::path::{Path, PathBuf};
++
++use neo_application::{ColumnRegistry, GadgetDescriptor, R1csRelation};
++use neo_math::F;
++use p3_field::PrimeField64;
++use serde_json::{json, Value};
++
++use super::app::Application;
++use super::circuit;
++use super::r1cs::{R1csApplication, RowSource};
++use super::words::{self, Layout};
++use super::{terminal_states, Geometry, Program, Run, Statement};
++
++type Result<T> = std::result::Result<T, crate::Error>;
++
++fn io(error: std::io::Error) -> crate::Error {
++    crate::Error::Circuit(Box::leak(format!("H7 export: {error}").into_boxed_str()))
++}
++
++fn fail(message: String) -> crate::Error {
++    crate::Error::Circuit(Box::leak(message.into_boxed_str()))
++}
++
++fn u(value: F) -> u64 {
++    value.as_canonical_u64()
++}
++
++fn us(values: &[F]) -> Vec<u64> {
++    values.iter().map(|value| u(*value)).collect()
++}
++
++/// A little-endian u64 file and its entry in `meta.json`.
++struct Bin {
++    name: String,
++    out: BufWriter<File>,
++    len: u64,
++    description: String,
++}
++
++impl Bin {
++    fn new(dir: &Path, name: &str, description: &str) -> Result<Self> {
++        Ok(Self {
++            name: name.into(),
++            out: BufWriter::with_capacity(1 << 20, File::create(dir.join(name)).map_err(io)?),
++            len: 0,
++            description: description.into(),
++        })
++    }
++
++    fn put(&mut self, value: u64) -> Result<()> {
++        self.len += 1;
++        self.out.write_all(&value.to_le_bytes()).map_err(io)
++    }
++
++    fn finish(mut self, files: &mut BTreeMap<String, Value>) -> Result<()> {
++        self.out.flush().map_err(io)?;
++        files.insert(
++            self.name,
++            json!({"dtype": "u64le", "len": self.len, "description": self.description}),
++        );
++        Ok(())
++    }
++}
++
++struct Lines {
++    name: String,
++    out: BufWriter<File>,
++    len: u64,
++    description: String,
++}
++
++impl Lines {
++    fn new(dir: &Path, name: &str, description: &str) -> Result<Self> {
++        Ok(Self {
++            name: name.into(),
++            out: BufWriter::with_capacity(1 << 20, File::create(dir.join(name)).map_err(io)?),
++            len: 0,
++            description: description.into(),
++        })
++    }
++
++    fn put(&mut self, value: &Value) -> Result<()> {
++        self.len += 1;
++        serde_json::to_writer(&mut self.out, value).map_err(|e| fail(format!("H7 export: {e}")))?;
++        self.out.write_all(b"\n").map_err(io)
++    }
++
++    fn finish(mut self, files: &mut BTreeMap<String, Value>) -> Result<()> {
++        self.out.flush().map_err(io)?;
++        files.insert(
++            self.name,
++            json!({"dtype": "jsonl", "len": self.len, "description": self.description}),
++        );
++        Ok(())
++    }
++}
++
++/// The application's source relation and its column families, for the metadata of a
++/// `R1csApplication`.
++pub struct Source<'a, O> {
++    pub relation: &'a R1csRelation<O>,
++    pub columns: &'a ColumnRegistry,
++}
++
++fn word_layout(geometry: &Geometry, layout: &Layout, width: usize, aux: usize) -> Value {
++    let region = |start: usize, len: usize| json!({"start": start, "len": len});
++    json!({
++        "count": layout.count(),
++        "op_words": layout.op(1, 0) - layout.op(0, 0),
++        "op_width": geometry.op_width(),
++        "scan_width": geometry.scan_width(),
++        "addr_width": geometry.addr_width(),
++        "seg_width": geometry.seg_width(),
++        "op_fields": {
++            "pad": 0, "is_write": 1, "is_ram": 2,
++            "addr_bits": layout.op_addr(0), "vr_bits": layout.op_vr(0), "vw_bits": layout.op_vw(0),
++            "rt_bits": layout.op_rt(0), "diff_bits": layout.op_diff(0)
++        },
++        "regions": {
++            "carry_in": region(words::CARRY_IN, 39),
++            "carry_out": region(words::CARRY_OUT, 39),
++            "proposal": region(words::PROPOSAL, 8),
++            "is_open": region(words::IS_OPEN, 1),
++            "open_inverse": region(words::OPEN_INVERSE, 1),
++            "is_close": region(words::IS_CLOSE, 1),
++            "close_inverse": region(words::CLOSE_INVERSE, 1),
++            "eta_fresh": region(words::ETA_FRESH, 4),
++            "seen_prev": region(words::SEEN_PREV, 12),
++            "idx_eff": region(words::IDX_EFF, 1),
++            "op_slots": region(layout.op(0, 0), layout.initial(0, 0) - layout.op(0, 0)),
++            "scan_initial": region(layout.initial(0, 0), layout.final_(0, 0) - layout.initial(0, 0)),
++            "scan_final": region(layout.final_(0, 0), layout.ts_bits(0) - layout.final_(0, 0)),
++            "ts_bits": region(layout.ts_bits(0), geometry.w_ts),
++            "seg_bits": region(layout.seg_bits(0), geometry.seg_width()),
++            "ops_products": region(layout.ops_products(0, 0), 4 * geometry.b_ops),
++            "scan_products": region(layout.scan_products(0, 0), 4 * geometry.b_scan),
++            "cnt": region(layout.cnt(0), geometry.b_ops),
++            "start": region(layout.start(0, 0), 8),
++            "ops_factor": region(layout.ops_factor(0, 0, 0), 12 * geometry.b_ops),
++            "scan_factor": region(layout.scan_factor(0, 0, 0), 8 * geometry.b_scan),
++            "app_in": region(layout.app_in(0), width),
++            "app_out": region(layout.app_out(0), width),
++            "app_aux": region(layout.aux(0), aux),
++        },
++        "named_regions": layout.memory_regions().iter().map(|(name, len)| json!({"name": name, "len": len})).collect::<Vec<_>>(),
++    })
++}
++
++fn bits_of(words: &[u64], start: usize, width: usize) -> u64 {
++    (0..width).fold(0, |value, k| value | (words[start + k] << k))
++}
++
++fn descriptor_json(descriptor: &GadgetDescriptor, var: &dyn Fn(usize) -> Value) -> Value {
++    let vars = |columns: &[usize]| columns.iter().map(|c| var(*c)).collect::<Vec<_>>();
++    let linear = |terms: &[(usize, F)]| terms.iter().map(|(c, k)| json!([var(*c), u(*k)])).collect::<Vec<_>>();
++    match descriptor {
++        GadgetDescriptor::RangeCheck { column, bits } => {
++            json!({"kind": "RangeCheck", "column": var(*column), "bits": vars(&bits.clone().collect::<Vec<_>>())})
++        }
++        GadgetDescriptor::Pow7 { expression, powers } => {
++            json!({"kind": "Pow7", "expression": linear(expression), "powers": vars(powers)})
++        }
++        GadgetDescriptor::ZeroTest { expression, inverse, is_zero } => json!({
++            "kind": "ZeroTest", "expression": linear(expression), "inverse": var(*inverse), "is_zero": var(*is_zero)
++        }),
++        GadgetDescriptor::ConditionalSelect { activation, condition, lhs, rhs, output, delta } => json!({
++            "kind": "ConditionalSelect", "activation": var(*activation), "condition": linear(condition),
++            "lhs": var(*lhs), "rhs": var(*rhs), "output": var(*output), "delta": var(*delta)
++        }),
++        GadgetDescriptor::Poseidon2FullRound12 { choices, state_before, state_after, powers } => json!({
++            "kind": "Poseidon2FullRound12",
++            "choices": choices.iter().map(|(s, r)| json!([var(*s), r])).collect::<Vec<_>>(),
++            "state_before": vars(state_before), "state_after": vars(state_after),
++            "powers": powers.iter().map(|p| vars(p)).collect::<Vec<_>>()
++        }),
++        GadgetDescriptor::Poseidon2PartialPair12 { choices, state_before, state_after, powers } => json!({
++            "kind": "Poseidon2PartialPair12",
++            "choices": choices.iter().map(|(s, r)| json!([var(*s), r])).collect::<Vec<_>>(),
++            "state_before": vars(state_before), "state_after": vars(state_after), "powers": vars(powers)
++        }),
++        GadgetDescriptor::Poseidon2Permutation12 { input, output, auxiliary_start, auxiliary_len } => json!({
++            "kind": "Poseidon2Permutation12", "input": vars(input), "output": vars(output),
++            "auxiliary": vars(&(*auxiliary_start..auxiliary_start + auxiliary_len).collect::<Vec<_>>())
++        }),
++        GadgetDescriptor::EventCommitment { previous, block, output, auxiliary_start, auxiliary_len } => json!({
++            "kind": "EventCommitment", "previous": vars(previous), "block": vars(block), "output": vars(output),
++            "auxiliary": vars(&(*auxiliary_start..auxiliary_start + auxiliary_len).collect::<Vec<_>>())
++        }),
++    }
++}
++
++/// Write segment `segment` of the run of `program` from `initial` over `segments` to `dir`:
++/// the memory step's circuit of `geometry` and `app` as R1CS, each invocation's full witness,
++/// the memory trace, the terminal checks of the whole run, and `r1cs`'s metadata against
++/// `source`. `r1cs` must be the `R1csApplication` that `app` runs. `extra` is JSON text that
++/// `meta.json` keeps as it is. Returns what `meta.json` holds.
++#[allow(clippy::too_many_arguments)]
++pub fn write_segment<A, Id, O>(
++    dir: impl AsRef<Path>,
++    geometry: Geometry,
++    app: A,
++    r1cs: &R1csApplication<Id>,
++    source: Source<'_, O>,
++    program: &Program,
++    initial: A::State,
++    segments: &[Vec<A::Input>],
++    segment: usize,
++    extra: &str,
++) -> Result<Value>
++where
++    A: Application + Clone,
++    Id: Clone + Eq + Debug,
++{
++    let dir: PathBuf = dir.as_ref().into();
++    std::fs::create_dir_all(&dir).map_err(io)?;
++    if segment >= segments.len() {
++        return Err(fail("H7 export: no such segment".into()));
++    }
++    let (circuit, phases) = circuit::memory_circuit_phases(&geometry, &app)?;
++    let records = circuit.records().clone();
++    let rows = records.row_count();
++    let private = circuit.private_input_count();
++    let variables = circuit.variable_count();
++    let generated = circuit.generated_range().start;
++    let mut files = BTreeMap::new();
++
++    // The R1CS, row by row: (A·z + a0)(B·z + b0) = C·z + c0.
++    let mut ptr: Vec<Bin> = ["a", "b", "c"]
++        .iter()
++        .map(|f| Bin::new(&dir, &format!("{f}_ptr.bin"), &format!("CSR row pointers of {f}, rows + 1")))
++        .collect::<Result<_>>()?;
++    let mut col: Vec<Bin> = ["a", "b", "c"]
++        .iter()
++        .map(|f| Bin::new(&dir, &format!("{f}_col.bin"), &format!("CSR variable indices of {f}")))
++        .collect::<Result<_>>()?;
++    let mut val: Vec<Bin> = ["a", "b", "c"]
++        .iter()
++        .map(|f| Bin::new(&dir, &format!("{f}_val.bin"), &format!("CSR coefficients of {f}, canonical mod q")))
++        .collect::<Result<_>>()?;
++    let mut constants = Bin::new(&dir, "const.bin", "rows x 3: the constants a0, b0, c0 of each row")?;
++    let mut counts = [0u64; 3];
++    for p in &mut ptr {
++        p.put(0)?;
++    }
++    for row in 0..rows {
++        let header = records
++            .row_header(row)
++            .map_err(|e| fail(format!("H7 export: {e}")))?;
++        for k in 0..3 {
++            constants.put(header.constants[k])?;
++        }
++        let mut failure = None;
++        let _ = records
++            .visit_terms(row, |term| {
++                let k = term.form.index();
++                counts[k] += 1;
++                if let Err(e) = col[k]
++                    .put(term.variable as u64)
++                    .and_then(|()| val[k].put(term.coefficient))
++                {
++                    failure = Some(e);
++                    return Ok(ControlFlow::Break(()));
++                }
++                Ok(ControlFlow::Continue(()))
++            })
++            .map_err(|e| fail(format!("H7 export: {e}")))?;
++        if let Some(e) = failure {
++            return Err(e);
++        }
++        for k in 0..3 {
++            ptr[k].put(counts[k])?;
++        }
++    }
++    for bin in ptr.into_iter().chain(col).chain(val) {
++        bin.finish(&mut files)?;
++    }
++    constants.finish(&mut files)?;
++
++    // Phases: consecutive row and local ranges, in circuit order.
++    let mut phase_json = Vec::new();
++    let (mut row0, mut local0) = (0usize, generated);
++    for phase in &phases {
++        phase_json.push(json!({
++            "name": phase.name, "row_start": row0, "rows": phase.rows,
++            "local_start": local0, "locals": phase.local_words
++        }));
++        row0 += phase.rows;
++        local0 += phase.local_words;
++    }
++    if row0 != rows || local0 != variables {
++        return Err(fail("H7 export: the phases do not cover the circuit".into()));
++    }
++    let app_phase = phases
++        .iter()
++        .position(|phase| phase.name == "Application rows")
++        .ok_or_else(|| fail("H7 export: no application phase".into()))?;
++    let app_row0 = phases[..app_phase].iter().map(|phase| phase.rows).sum::<usize>();
++    let app_rows = phases[app_phase].rows;
++    if phases[app_phase].local_words != 0 {
++        return Err(fail("H7 export: application rows generate locals".into()));
++    }
++
++    // Poseidon2 native blocks: each a width-16 permutation of BLOCK_LOCALS locals.
++    let mut blocks = Lines::new(&dir, "native_blocks.jsonl", "Poseidon2 width-16 permutations (NativeShape blocks)")?;
++    for (index, block) in circuit.shape().blocks.iter().enumerate() {
++        blocks.put(&json!({
++            "index": index,
++            "first_local": block.first_local,
++            "locals": nightstream_fprime::BLOCK_LOCALS,
++            "lanes": block.lanes.iter().map(|lane| json!({
++                "constant": u(lane.constant),
++                "terms": lane.terms.iter().map(|(v, k)| json!([v, u(*k)])).collect::<Vec<_>>()
++            })).collect::<Vec<_>>()
++        }))?;
++    }
++    let block_count = circuit.shape().blocks.len();
++    blocks.finish(&mut files)?;
++
++    // The run: every segment, keeping the invocations of `segment`.
++    let layout = Layout::new(&geometry, app.width(), app.aux());
++    if layout.count() != private {
++        return Err(fail("H7 export: the layout and the circuit disagree".into()));
++    }
++    let mut run = Run::new(app.clone(), program, initial.clone());
++    let start_carry = us(&run.carry().words());
++    let mut digest = run.initial_state();
++    let mut kept = Vec::new();
++    let mut segment_in = digest;
++    let mut segment_carry_in = *run.carry();
++    for (index, inputs) in segments.iter().enumerate() {
++        let carry_before = *run.carry();
++        let invocations = run.segment(inputs).map_err(|e| fail(format!("H7 export: {e}")))?;
++        if index == segment {
++            segment_in = digest;
++            segment_carry_in = carry_before;
++            kept = invocations.clone();
++        }
++        digest = invocations.last().expect("a segment has steps").output;
++    }
++    let final_carry = *run.carry();
++    let statement = Statement {
++        steps: final_carry.seg_idx.saturating_mul(geometry.n as u64),
++        initial: initial.clone(),
++        final_: run.state().clone(),
++        segments: final_carry.seg_idx,
++        final_ts: final_carry.ts,
++        final_root: final_carry.mem_root,
++    };
++    let terminal = terminal_states(&app, program, &statement, &final_carry);
++    let terminal_json = match &terminal {
++        Ok((z0, current)) => json!({
++            "ok": true,
++            "z0": z0.map(u), "z_final": current.map(u),
++            "z0_matches_run": *z0 == run.initial_state(),
++            "z_final_matches_last_output": *current == digest,
++        }),
++        Err(e) => json!({"ok": false, "error": e.to_string()}),
++    };
++
++    // Each invocation of the segment: its full witness, ports and scan.
++    let mut steps = Vec::new();
++    let mut ports = Bin::new(&dir, "mem_ports.bin", "steps x b_ops x 8: pad, is_write, is_ram, addr, vr, vw, rt, diff")?;
++    let mut scan = Bin::new(&dir, "mem_scan.bin", "steps x b_scan x 4: initial value, initial stamp, final value, final stamp")?;
++    let mut input = segment_in;
++    let mut carry_in = segment_carry_in;
++    for (k, invocation) in kept.iter().enumerate() {
++        let witness = circuit
++            .execute(input, &invocation.words)
++            .map_err(|e| fail(format!("H7 export: step {k}: {e}")))?;
++        if witness.output_state() != invocation.output {
++            return Err(fail(format!("H7 export: step {k}: the circuit's output is not the invocation's")));
++        }
++        let name = format!("step{k}_values.bin");
++        let mut values = Bin::new(&dir, &name, &format!("the full witness of step {k}, one word a variable"))?;
++        for value in witness.values() {
++            values.put(u(*value))?;
++        }
++        values.finish(&mut files)?;
++        let words: Vec<u64> = invocation.words.iter().map(|w| u(*w)).collect();
++        for j in 0..geometry.b_ops {
++            let op = |i: usize| layout.op(j, i);
++            ports.put(words[op(0)])?;
++            ports.put(words[op(1)])?;
++            ports.put(words[op(2)])?;
++            ports.put(bits_of(&words, op(layout.op_addr(0)), geometry.addr_width()))?;
++            ports.put(bits_of(&words, op(layout.op_vr(0)), 32))?;
++            ports.put(bits_of(&words, op(layout.op_vw(0)), 32))?;
++            ports.put(bits_of(&words, op(layout.op_rt(0)), geometry.w_ts))?;
++            ports.put(bits_of(&words, op(layout.op_diff(0)), geometry.w_ts))?;
++        }
++        for j in 0..geometry.b_scan {
++            scan.put(bits_of(&words, layout.initial(j, 0), 32))?;
++            scan.put(bits_of(&words, layout.initial(j, 32), geometry.w_ts))?;
++            scan.put(bits_of(&words, layout.final_(j, 0), 32))?;
++            scan.put(bits_of(&words, layout.final_(j, 32), geometry.w_ts))?;
++        }
++        steps.push(json!({
++            "index": k,
++            "values": name,
++            "state_in": input.map(u),
++            "state_out": invocation.output.map(u),
++            "carry_in": us(&carry_in.words()),
++            "carry_out": us(&invocation.carry.words()),
++            "app_in": (0..layout.width()).map(|i| words[layout.app_in(i)]).collect::<Vec<_>>(),
++            "app_out": (0..layout.width()).map(|i| words[layout.app_out(i)]).collect::<Vec<_>>(),
++            "active_ports": (0..geometry.b_ops).filter(|j| words[layout.op(*j, 0)] == 0).count(),
++        }));
++        input = invocation.output;
++        carry_in = invocation.carry;
++    }
++    ports.finish(&mut files)?;
++    scan.finish(&mut files)?;
++
++    let mut images = Bin::new(&dir, "program_images.bin", "the ROM image (2^r words), then the RAM image (2^mu words)")?;
++    for word in program.rom.iter().chain(&program.ram) {
++        images.put(u64::from(*word))?;
++    }
++    images.finish(&mut files)?;
++
++    // The application: its private words, rows and gadgets.
++    let aux = app.aux();
++    let one = r1cs.one_word();
++    let trace_rows = r1cs.trace_rows();
++    let source_rows = source.relation.catalog().rows();
++    let relation_rows = r1cs.relation_rows();
++    let sources = r1cs.row_sources();
++    let mut row_width = 0;
++    while r1cs.witness_column(0, row_width).is_some() {
++        row_width += 1;
++    }
++    let mut first = vec![(u64::MAX, u64::MAX); aux];
++    for t in 0..trace_rows {
++        for c in 0..row_width {
++            let k = r1cs.witness_column(t, c).expect("inside the layout");
++            if first[k].0 == u64::MAX {
++                first[k] = (t as u64, c as u64);
++            }
++        }
++    }
++    let mut aux_sources = Bin::new(&dir, "app_aux_sources.bin", "aux x 2: the first (trace row, one-row column) of each application private word")?;
++    for (t, c) in &first {
++        aux_sources.put(*t)?;
++        aux_sources.put(*c)?;
++    }
++    aux_sources.finish(&mut files)?;
++    let var_of_word = |word: usize| 4 + word;
++    let var_of_aux = |k: usize| var_of_word(layout.aux(k));
++
++    let mut labels: Vec<String> = Vec::new();
++    let mut label_ids: BTreeMap<String, u64> = BTreeMap::new();
++    let mut label = |text: &str| -> u64 {
++        if let Some(id) = label_ids.get(text) {
++            return *id;
++        }
++        let id = labels.len() as u64;
++        labels.push(text.into());
++        label_ids.insert(text.into(), id);
++        id
++    };
++    let max_source = sources
++        .iter()
++        .filter_map(|s| match s {
++            RowSource::Relation { source, .. } => Some(*source),
++            RowSource::Link { .. } => None,
++        })
++        .max()
++        .map_or(0, |s| s + 1);
++    let mut step_row = vec![u32::MAX; trace_rows * max_source];
++    let width_links = r1cs.links().len();
++    let binding_start = relation_rows + 1 + 2 * width_links;
++    if binding_start > app_rows {
++        return Err(fail("H7 export: the application phase is shorter than its rows".into()));
++    }
++    let mut app_row_bin = Bin::new(
++        &dir,
++        "app_rows.bin",
++        "application rows x 4: kind, trace row, source row or link, label id (kinds in meta.json)",
++    )?;
++    for (i, source_row) in sources.iter().enumerate() {
++        match source_row {
++            RowSource::Relation { row, source: s } => {
++                step_row[row * max_source + s] = i as u32;
++                let text = source_rows
++                    .get(*s)
++                    .map_or_else(|| "shared host-commitment input binding".to_string(), |r| r.tag().label().to_string());
++                app_row_bin.put(0)?;
++                app_row_bin.put(*row as u64)?;
++                app_row_bin.put(*s as u64)?;
++                app_row_bin.put(label(&text))?;
++            }
++            RowSource::Link { row, link } => {
++                app_row_bin.put(1)?;
++                app_row_bin.put(*row as u64)?;
++                app_row_bin.put(*link as u64)?;
++                app_row_bin.put(label("continuity link inside the step"))?;
++            }
++        }
++    }
++    let id = label("z[one] = 1");
++    for v in [2, 0, 0, id] {
++        app_row_bin.put(v)?;
++    }
++    let id_in = label("first trace row's next_step_column = input state word");
++    let id_out = label("last trace row's previous_step_column = output state word");
++    for k in 0..width_links {
++        for v in [3, 0, k as u64, id_in] {
++            app_row_bin.put(v)?;
++        }
++        for v in [4, (trace_rows - 1) as u64, k as u64, id_out] {
++            app_row_bin.put(v)?;
++        }
++    }
++    let id = label("catalog binding (application columns to operation slot words)");
++    for _ in binding_start..app_rows {
++        for v in [5, 0, 0, id] {
++            app_row_bin.put(v)?;
++        }
++    }
++    app_row_bin.finish(&mut files)?;
++
++    // Gadget occurrences of the one-row relation, at each trace row, in compiled variables.
++    let mut gadgets = Lines::new(&dir, "app_gadgets.jsonl", "gadget occurrences of the one-row relation at each trace row, in compiled rows and variables")?;
++    let mut gadget_counts: BTreeMap<String, u64> = BTreeMap::new();
++    for occurrence in source.relation.catalog().gadget_occurrences() {
++        for t in 0..trace_rows {
++            let present: Vec<u64> = occurrence
++                .row_range()
++                .clone()
++                .filter_map(|s| {
++                    let i = *step_row.get(t * max_source + s)?;
++                    (i != u32::MAX).then(|| (app_row0 + i as usize) as u64)
++                })
++                .collect();
++            if present.is_empty() {
++                continue;
++            }
++            let var = |c: usize| -> Value {
++                if c == source.relation.const_one_column() {
++                    json!("one")
++                } else {
++                    json!(var_of_aux(r1cs.witness_column(t, c).expect("inside the row")))
++                }
++            };
++            let mut value = descriptor_json(occurrence.descriptor(), &var);
++            let kind = value["kind"].as_str().unwrap_or("?").to_string();
++            *gadget_counts.entry(kind).or_default() += 1;
++            value["trace_row"] = json!(t);
++            value["label"] = json!(occurrence.tag().label());
++            value["source_rows"] = json!([occurrence.row_range().start, occurrence.row_range().end]);
++            value["rows"] = json!(present);
++            gadgets.put(&value)?;
++        }
++    }
++    gadgets.finish(&mut files)?;
++
++    let families: Vec<Value> = source
++        .columns
++        .families()
++        .iter()
++        .map(|f| json!({
++            "region": f.region, "name": f.name, "role": f.role, "width": format!("{:?}", f.width),
++            "start": f.start, "len": f.len
++        }))
++        .collect();
++    let mut slots = Lines::new(&dir, "app_slots.jsonl", "one line an operation slot: the ports that may use it, in slot order")?;
++    let slot_ports = r1cs.slot_ports();
++    for (j, slot) in slot_ports.iter().enumerate() {
++        slots.put(&json!({
++            "slot": j,
++            "ports": slot.iter().map(|p| json!({
++                "rank": p.rank, "memory": p.memory,
++                "activation": p.activation.map(|(c, when)| json!({"aux": c, "var": var_of_aux(c), "when": when})),
++                "is_write": p.is_write,
++                "value_before": p.value_before.map(|c| json!({"aux": c, "var": var_of_aux(c)})),
++                "is_ram": p.is_ram,
++                "address": p.address.iter().map(|c| json!({"aux": c, "var": var_of_aux(*c)})).collect::<Vec<_>>(),
++                "widths": p.widths, "base": p.base,
++                "value": {"aux": p.value, "var": var_of_aux(p.value)}
++            })).collect::<Vec<_>>()
++        }))?;
++    }
++    let port_count: usize = slot_ports.iter().map(Vec::len).sum();
++    slots.finish(&mut files)?;
++    let memories: Vec<Value> = r1cs
++        .memories()
++        .into_iter()
++        .map(|(id, is_ram, base, widths)| json!({"id": id, "is_ram": is_ram, "base": base, "widths": widths}))
++        .collect();
++
++    let meta = json!({
++        "schema": "protogalattice-h7/nebula-step/v1",
++        "field": {"q": F::ORDER_U64, "encoding": "canonical u64 little-endian"},
++        "geometry": {
++            "r": geometry.r, "mu": geometry.mu, "w_ts": geometry.w_ts, "b_ops": geometry.b_ops,
++            "b_scan": geometry.b_scan, "n": geometry.n, "s_max": geometry.s_max,
++            "rom_size": geometry.rom_size(), "ram_size": geometry.ram_size(), "max_tuples": geometry.max_tuples(),
++            "segments_security_bits": geometry.segments_security_bits()
++        },
++        "circuit": {
++            "rows": rows, "variables": variables, "private_inputs": private,
++            "variable_layout": {
++                "state_in": [0, 4], "private_inputs": [4, 4 + private],
++                "state_out": [4 + private, 8 + private], "locals": [generated, variables]
++            },
++            "nonzeros": {"a": counts[0], "b": counts[1], "c": counts[2]},
++            "output_rows": circuit.prepared_output_rows(),
++            "output_forms": circuit.prepared_output_forms().map_err(|e| fail(format!("H7 export: {e}")))?,
++            "phases": phase_json,
++            "native_blocks": block_count,
++        },
++        "words": word_layout(&geometry, &layout, app.width(), aux),
++        "run": {
++            "segments": segments.len(), "exported_segment": segment, "steps_per_segment": geometry.n,
++            "d_init": program.d_init().map(u),
++            "start_carry": start_carry,
++            "final_carry": us(&final_carry.words()),
++            "statement": {
++                "steps": statement.steps, "segments": statement.segments, "final_ts": statement.final_ts,
++                "final_root": statement.final_root.map(u)
++            },
++            "terminal": terminal_json,
++            "steps": steps,
++        },
++        "application": {
++            "width": app.width(), "aux": aux, "trace_rows": trace_rows, "one_aux": one,
++            "one_row_width": row_width, "source_rows": source_rows.len(), "step_source_rows": max_source,
++            "relation_rows": relation_rows, "app_row_start": app_row0, "app_rows": app_rows,
++            "binding_rows": app_rows - binding_start,
++            "row_kinds": ["relation", "link inside the step", "one", "state in", "state out", "binding"],
++            "labels": labels,
++            "links": r1cs.links(),
++            "column_families": families,
++            "gadget_occurrences": gadget_counts,
++            "slots": {"count": slot_ports.len(), "ports": port_count, "file": "app_slots.jsonl"},
++            "memories": memories,
++        },
++        "extra": serde_json::from_str::<Value>(extra).map_err(|e| fail(format!("H7 export: extra: {e}")))?,
++        "files": files,
++    });
++    let mut out = File::create(dir.join("meta.json")).map_err(io)?;
++    serde_json::to_writer_pretty(&mut out, &meta).map_err(|e| fail(format!("H7 export: {e}")))?;
++    out.write_all(b"\n").map_err(io)?;
++    Ok(meta)
++}
+diff --git a/crates/nightstream/src/nebula/mod.rs b/crates/nightstream/src/nebula/mod.rs
+index c4e0ee108..989941d8e 100644
+--- a/crates/nightstream/src/nebula/mod.rs
++++ b/crates/nightstream/src/nebula/mod.rs
+@@ -12,6 +12,7 @@ mod carry;
+ mod catalog;
+ mod circuit;
+ mod expr;
++pub mod export;
+ mod geometry;
+ #[cfg(test)]
+ mod machine;
+@@ -43,9 +44,10 @@ pub(crate) use machine::{Machine, MachineError, MachineState, Step};
+ use neo_application::MemoryPreload;
+ pub use poseidon::Poseidon2Hint;
+ pub use proving::{FinalProof, Proof, ProveError, Prover, Proving, Verified, Verifier, VerifyError};
++pub use catalog::PortInfo;
+ pub use r1cs::{
+-    batched_slots, R1csApplication, R1csApplicationError, R1csStepError, RangeCheck, RowRelation, SharedColumns, Size,
+-    Terms,
++    batched_slots, R1csApplication, R1csApplicationError, R1csStepError, RangeCheck, RowRelation, RowSource,
++    SharedColumns, Size, Terms,
+ };
+ pub use records::PortAccess;
+ pub use rows::View;
+diff --git a/crates/nightstream/src/nebula/r1cs.rs b/crates/nightstream/src/nebula/r1cs.rs
+index d1b253b1c..336898362 100644
+--- a/crates/nightstream/src/nebula/r1cs.rs
++++ b/crates/nightstream/src/nebula/r1cs.rs
+@@ -172,10 +172,20 @@ pub fn batched_slots<Id>(
+     Ok(batched)
+ }
+ 
++/// H7 export: where a row of one step's relation comes from.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum RowSource {
++    /// Row `source` of the one-row relation, at trace row `row`.
++    Relation { row: usize, source: usize },
++    /// The equality of continuity link `link` between trace rows `row - 1` and `row`.
++    Link { row: usize, link: usize },
++}
++
+ /// A relation of one row as a Nebula application, `rows` rows in each step.
+ #[derive(Clone, Debug)]
+ pub struct R1csApplication<Id> {
+     relation: Arc<Vec<[Terms; 3]>>,
++    sources: Arc<Vec<RowSource>>,
+     links: Arc<Vec<(usize, usize)>>,
+     layout: StepLayout,
+     binding: CatalogBinding<Id>,
+@@ -307,8 +317,10 @@ impl<Id: Clone + Eq> R1csApplication<Id> {
+             return Err(R1csApplicationError::Unchecked);
+         }
+         let omitted = ranges::internal_output_checks(&relation, &links, &layout, catalog);
++        let (step, sources) = step_relation(&relation, &links, &layout, &omitted);
+         Ok(Self {
+-            relation: Arc::new(step_relation(&relation, &links, &layout, &omitted)),
++            relation: Arc::new(step),
++            sources: Arc::new(sources),
+             links: Arc::new(links),
+             layout,
+             binding,
+@@ -376,6 +388,31 @@ impl<Id: Clone + Eq> R1csApplication<Id> {
+         self.links.iter().position(|link| previous(link) == column)
+     }
+ 
++    /// H7 export: the source of each row of `relation_rows`, in order.
++    pub fn row_sources(&self) -> &[RowSource] {
++        &self.sources
++    }
++
++    /// H7 export: the trace rows of one step.
++    pub fn trace_rows(&self) -> usize {
++        self.layout.rows.get()
++    }
++
++    /// H7 export: the continuity links `(previous_step_column, next_step_column)`, in state order.
++    pub fn links(&self) -> &[(usize, usize)] {
++        &self.links
++    }
++
++    /// H7 export: the private word of the constant-one column.
++    pub fn one_word(&self) -> usize {
++        self.layout.one
++    }
++
++    /// H7 export: the ports of each operation slot (`CatalogBinding::port_table`).
++    pub fn slot_ports(&self) -> Vec<Vec<super::catalog::PortInfo>> {
++        self.binding.port_table()
++    }
++
+     fn column(&self, row: usize, column: usize) -> usize {
+         self.layout.column(row, column)
+     }
+@@ -459,6 +496,17 @@ impl<Id: Clone + Eq> Application for R1csApplication<Id> {
+     }
+ }
+ 
++impl<Id: Clone + Eq + std::fmt::Debug> R1csApplication<Id> {
++    /// H7 export: each checked memory's id, whether it is RAM, its base and widths.
++    pub fn memories(&self) -> Vec<(String, bool, u64, Vec<usize>)> {
++        self.binding
++            .checked_memories()
++            .into_iter()
++            .map(|(id, is_ram, region)| (format!("{id:?}"), is_ram, region.base, region.widths))
++            .collect()
++    }
++}
++
+ /// SPEC.md section 7.6. Place each source row, retaining a row over only
+ /// shared columns and the constant once per group, omitting selected internal
+ /// output checks, then append the links.
+@@ -467,7 +515,7 @@ fn step_relation(
+     links: &[(usize, usize)],
+     layout: &StepLayout,
+     omitted: &std::collections::BTreeSet<usize>,
+-) -> Vec<[Terms; 3]> {
++) -> (Vec<[Terms; 3]>, Vec<RowSource>) {
+     let column = |row: usize, column: usize| layout.column(row, column);
+     let block_only = |sides: &[Terms; 3]| {
+         let mut columns = sides.iter().flatten().map(|(column, _)| *column);
+@@ -476,6 +524,7 @@ fn step_relation(
+     };
+     let rows = layout.rows.get();
+     let mut step = Vec::new();
++    let mut sources = Vec::new();
+     for row in 0..rows {
+         for (index, sides) in relation.rows.iter().enumerate() {
+             if row + 1 < rows && omitted.contains(&index) {
+@@ -484,6 +533,7 @@ fn step_relation(
+             if row % layout.group_rows.get() != 0 && block_only(sides) {
+                 continue;
+             }
++            sources.push(RowSource::Relation { row, source: index });
+             step.push(sides.clone().map(|terms| {
+                 terms
+                     .into_iter()
+@@ -493,7 +543,8 @@ fn step_relation(
+         }
+     }
+     for row in 1..rows {
+-        for link in links {
++        for (index, link) in links.iter().enumerate() {
++            sources.push(RowSource::Link { row, link: index });
+             step.push([
+                 vec![
+                     (column(row - 1, previous(link)), F::ONE),
+@@ -504,5 +555,5 @@ fn step_relation(
+             ]);
+         }
+     }
+-    step
++    (step, sources)
+ }

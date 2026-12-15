@@ -9,6 +9,7 @@ Decision record: `paper/decisions/DR-029-starstream-prover.md`, unit S3. Ported 
 `NOTICE`). Only the names and the imports differ, except as follows. The
 rules that read the field's modulus, the lane widths and the cells below `q`, are not part of
 `Valid` but of `FitsField q`, so every result that does not read `q` holds for any modulus.
+`runMaxTuples` is this project's, for DR-037's whole-run check.
 
 The verifier-owned memory plan of SuperNeo's SPEC.md section 7.1: the geometry, the program
 images, validity rules 1 to 5 without the modulus, and the sizes derived from the geometry. The
@@ -61,6 +62,10 @@ def segWidth (p : Geometry) : ℕ := p.sMax.log2 + 1
 
 /-- Upper bound `m_mem` on the size of each side of one segment's check. -/
 def maxTuples (p : Geometry) : ℕ := p.cells + p.n * p.bOps
+
+/-- DR-037's upper bound on the size of each side of a whole run's check: the cells and the
+operation slots of `S_max · N` steps. -/
+def runMaxTuples (p : Geometry) : ℕ := p.cells + p.sMax * p.n * p.bOps
 
 /-- SuperNeo's SPEC.md section 7.1, rules 1 to 5, without the modulus. Rule 3 bounds the
 timestamp width by 31, so that a timestamp is one canonical field element for every `q ≥ 2^31`. -/

@@ -13,7 +13,7 @@ open NightstreamFPrime.Spec.Compression.Akita
 open NightstreamFPrime.Spec.Compression.Akita.Extract
 open NightstreamFPrime.Spec.Checkpoint
 open scoped BigOperators
-open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate
+open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh.WholeRun
 
 attribute [local instance] Circuit.fact_nonSquare_v1
 local notation "E" => Fq2 Memory.fieldModulus 2
@@ -24,25 +24,27 @@ local instance : Degree2 E := challengeDegreeTwo
 variable {Wire Coord Inner BreakT CandT KeyT : Type} {total : ℕ}
   [Fintype Coord] [DecidableEq Coord]
 
-structure CertifiedCreate
+/-- `draws` is the direct verifier's draw count, which Rust's six-lane layout fixes
+(`Early.drawCount`). -/
+structure CertifiedCreate (draws : ℕ)
     (accept : Prefix Wire (Option Coord → Slot) total → Prop)
     (registered : Wire → Registered) (key : (g : Fin 1) → Key (root.shape g))
     (initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload) (error : ℝ) where
   checkpoint : Structure (Address Wire total) (Prefix Wire (Option Coord → Slot) total)
     (Option Coord) Slot (ℕ → Wire) Inner BreakT CandT KeyT (Option root.Weak)
   checked : Tier.Suffix accept 0 (Early.RegisteredWitness registered key initialCommit) checkpoint
-    (75 * (32 / (Fintype.card E : ℝ)) + error) 268 452985716736
+    (draws * (32 / (Fintype.card E : ℝ)) + error) 268 452985716736
 
 attribute [local instance low] Classical.propDecidable
 
 /-- The first certificate opens the original W commitment, or the extractor produces a
 tower binding break. The accepted-miss bound includes both the direct verifier and the Akita
 opening, plus 268 bounded retry loops. -/
-theorem CertifiedCreate.extraction [Finite Wire]
+theorem CertifiedCreate.extraction [Finite Wire] {draws : ℕ}
     {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Registered}
     {key : (g : Fin 1) → Key (root.shape g)} {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload}
     {error : ℝ} (row : CertifiedCreate (Inner := Inner) (BreakT := BreakT) (CandT := CandT) (KeyT := KeyT)
-      accept registered key initialCommit error)
+      draws accept registered key initialCommit error)
     (prover : NightstreamFPrime.Spec.RandomOracle.OracleComp (Address Wire total)
       (Option Coord → Slot) (ℕ → Wire))
     {queries budget : ℕ} (bounded : prover.QueryBound queries) (positive : 0 < budget) :
@@ -54,7 +56,7 @@ theorem CertifiedCreate.extraction [Finite Wire]
     (𝔼 table, 𝔼 tape : Tape (Address Wire total) (Option Coord) Slot budget row.checkpoint.protocol.stages,
       if accept (row.checkpoint.protocol.final prover table) ∧
         NightstreamFPrime.Spec.Checkpoint.extract row.checkpoint prover budget table tape = none then (1 : ℝ) else 0) ≤
-      (queries + 1) * (75 * (32 / (Fintype.card E : ℝ)) + error) + (queries + 1) * 268 / budget := by
+      (queries + 1) * (draws * (32 / (Fintype.card E : ℝ)) + error) + (queries + 1) * 268 / budget := by
   constructor
   · intro table tape out result
     have got := row.checked.extract_sound rfl prover budget table tape out result
@@ -63,11 +65,11 @@ theorem CertifiedCreate.extraction [Finite Wire]
     rw [congrArg Protocol.accept row.checked.protocol] at bound
     exact bound
 
-theorem CertifiedCreate.indexedMiss [Finite Wire]
+theorem CertifiedCreate.indexedMiss [Finite Wire] {draws : ℕ}
     {accept : Prefix Wire (Option Coord → Slot) total → Prop} {registered : Wire → Registered}
     {key : (g : Fin 1) → Key (root.shape g)} {initialCommit : Wire → (g : Fin 1) → (root.shape g).Payload}
     {error : ℝ} (row : CertifiedCreate (Inner := Inner) (BreakT := BreakT) (CandT := CandT) (KeyT := KeyT)
-      accept registered key initialCommit error)
+      draws accept registered key initialCommit error)
     (prover : NightstreamFPrime.Spec.RandomOracle.OracleComp (Address Wire total × Option Coord)
       Slot (ℕ → Wire)) {queries budget : ℕ} (bounded : prover.QueryBound queries) (positive : 0 < budget) :
     (𝔼 table : Address Wire total × Option Coord → Slot,
@@ -76,7 +78,7 @@ theorem CertifiedCreate.indexedMiss [Finite Wire]
           row.checkpoint.protocol.stages) ∧
         NightstreamFPrime.Spec.Checkpoint.extract row.checkpoint (IndexedQueries.grouped prover) budget
           (Function.curry table) tape = none then (1 : ℝ) else 0) ≤
-      (queries + 1) * (75 * (32 / (Fintype.card E : ℝ)) + error) + (queries + 1) * 268 / budget :=
+      (queries + 1) * (draws * (32 / (Fintype.card E : ℝ)) + error) + (queries + 1) * 268 / budget :=
   IndexedQueries.acceptedMiss row.checked rfl prover bounded positive
 
 /-- Instance of the registered create extractor for the W24 tower. The root binding break
@@ -89,11 +91,15 @@ noncomputable def createExtractor {Wire Coord : Type} [Fintype Coord] [Decidable
       β₂ key₂ openKey₂ claim₂ block₂ key₃ openKey₃ claim₃ block₃ key₄ openKey₄ claim₄ block₄
       key₅ openKey₅ claim₅ block₅ L commit value place commits values places commit₁ commit₂
       commit₃ commit₄ commit₅ stateOf}
+    {draws : ℕ}
     (slots : 24 ≤ Fintype.card Coord) injective injective₁ injective₂ injective₃ injective₄
     injective₅ pinned next inside injectiveL terminalDecoder linked
-    (registered : Wire → Registered) initialCommit (fits : 75 ≤ total) bound
-    (presented : ∀ p, accept p → Early.Transcript.PresentedPrefix read registered value place p) =>
-  let after := tower_suffix («E» := E) (start := 75) (read := read) (accept := accept) (β := β)
+    (registered : Wire → Registered) initialCommit (nonzero : 0 < draws)
+    (enough : ∀ w g, (registered w).small.split.n g ≤ Fintype.card Coord)
+    (count : ∀ w, Early.drawCount (registered w) ≤ draws) (fits : draws ≤ total) bound
+    (presented : ∀ p, accept p →
+      Early.Transcript.PresentedPrefix draws read registered value place p) =>
+  let after := tower_suffix («E» := E) (start := draws) (read := read) (accept := accept) (β := β)
     (key := key) (openKey := openKey) (claim := claim) (block := block) (flat := flat) (scan := scan)
     (β₁ := β₁) (key₁ := key₁) (openKey₁ := openKey₁) (claim₁ := claim₁) (block₁ := block₁)
     (registry := registry) (reference := reference) (β₂ := β₂) (key₂ := key₂) (openKey₂ := openKey₂)
@@ -106,7 +112,7 @@ noncomputable def createExtractor {Wire Coord : Type} [Fintype Coord] [Decidable
     slots injective injective₁ injective₂ injective₃ injective₄ injective₅ pinned next inside
     injectiveL terminalDecoder linked
   CertifiedCreate.mk _ (Early.suffix read registered openKey (initialCommit := initialCommit)
-    Sum.inl ((by decide : 22 ≤ 24).trans slots) fits bound (fun p accepted => (presented p accepted).publicRun)
+    Sum.inl nonzero enough count fits bound (fun p accepted => (presented p accepted).publicRun)
     (fun _ isSome => isSome) after)
 
 #audit_axioms CertifiedCreate.indexedMiss

@@ -1,0 +1,475 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 3c85387..301934c 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -109,3 +109,11 @@ neo-wasm = { git = "https://github.com/LFDT-Nightstream/Nightstream.git", rev =
+ 
+ [profile.dev.package]
+ insta.opt-level = 3
++
++# H7 export: build against the local SuperNeo clone at e57744b with the export patch.
++[patch."https://github.com/LFDT-Nightstream/Nightstream.git"]
++nightstream = { path = "../superneo/crates/nightstream" }
++neo-math = { path = "../superneo/crates/neo-math" }
++neo-ccs = { path = "../superneo/crates/neo-ccs" }
++neo-application = { path = "../superneo/crates/neo-application" }
++neo-wasm = { path = "../superneo/crates/neo-wasm" }
+diff --git a/starstream-interleaving-prover/src/batch/proving.rs b/starstream-interleaving-prover/src/batch/proving.rs
+index 2825eeb..c532dbc 100644
+--- a/starstream-interleaving-prover/src/batch/proving.rs
++++ b/starstream-interleaving-prover/src/batch/proving.rs
+@@ -509,6 +509,64 @@ impl InterleavingProofContext {
+     }
+ }
+ 
++/// H7 export (ProtogaLattice, not for upstream): write every segment of the interleaving run of
++/// `trace` to `dir/segment<j>/`, as `InterleavingProofContext::prove` would prove it under
++/// `ProofConfig::for_limits(Limits::SMALL_DEFAULTS, batch_size)`, through
++/// `nightstream::nebula::export`. It compiles no circuit and proves nothing. It returns the run's
++/// segments and its row counts as JSON.
++pub fn h7_export(
++    dir: impl AsRef<std::path::Path>,
++    batch_size: usize,
++    trace: &Trace,
++    statement: &TransactionStatement,
++    roots: &crate::TraceCommitments,
++) -> Result<(usize, String), ProvingError> {
++    let config = ProofConfig::for_limits(Limits::SMALL_DEFAULTS, batch_size)?;
++    let batch = Batch::new(config.batch_size)?;
++    let app = application(&batch, &config)?;
++    let normalized = normalize(trace);
++    let padding = normalized
++        .steps
++        .last()
++        .ok_or(ProvingError::EmptyTrace)?
++        .padding_after();
++    let trace_rows = normalized.steps.len();
++    let methods = normalized.method_table.len();
++    let program = program(&app, &normalized.method_table)?;
++    let mut packed =
++        super::check_normalized(&batch, normalized, Some(roots), Some(statement))?;
++    let packed_rows = packed.rows.len();
++    pad_to_segments(&batch, &mut packed, padding, &config.geometry)?;
++    let segment_rows = config.geometry.n * batch.size;
++    let segments = packed
++        .rows
++        .chunks(segment_rows)
++        .map(|segment| step_inputs(&batch, segment))
++        .collect::<Result<Vec<_>, _>>()?;
++    let extra = format!(
++        r#"{{"kind": "interleaving", "batch_size": {batch_size}, "trace_rows": {trace_rows}, "packed_rows": {packed_rows}, "padded_rows": {}, "segment_rows": {segment_rows}, "methods": {methods}}}"#,
++        packed.rows.len()
++    );
++    for segment in 0..segments.len() {
++        nebula::export::write_segment(
++            dir.as_ref().join(format!("segment{segment}")),
++            config.geometry,
++            app.clone(),
++            &app,
++            nebula::export::Source {
++                relation: batch.relation.r1cs(),
++                columns: batch.relation.columns(),
++            },
++            &program,
++            state_words(&initial_state()),
++            &segments,
++            segment,
++            &extra,
++        )?;
++    }
++    Ok((segments.len(), extra))
++}
++
+ /// The final state must be the finished transaction that commits to
+ /// `statement` and `roots`.
+ fn check_transaction_claim(
+diff --git a/starstream-ledger/tests/proving.rs b/starstream-ledger/tests/proving.rs
+index d75e6c5..9120876 100644
+--- a/starstream-ledger/tests/proving.rs
++++ b/starstream-ledger/tests/proving.rs
+@@ -462,3 +462,152 @@ async fn coordination_script_transactions_prove_and_verify() -> anyhow::Result<(
+     prove_and_verify(&mut prover, &store, &execution?)?;
+     Ok(())
+ }
++
++/// H7 export (ProtogaLattice, not for upstream): a create transaction whose runs are longer than
++/// one segment. The script calls the UTXO's method in a loop, so the coordinator's and the UTXO's
++/// runs pass a Small segment's 672 trace rows and the interleaving a segment's 128 packed rows.
++#[tokio::test]
++#[ignore = "Nebula proofs; run with --release -- --ignored --nocapture"]
++async fn counter_loop_transaction_prove_and_verify() -> anyhow::Result<()> {
++    use starstream_ledger::client::runtime::{ProofEngine, TransactionProver};
++
++    let wasm = common::compile_contract(
++        "abi Counter { fn add(value: u64); }
++        utxo CounterUtxo {
++            storage { let mut count: u64; }
++            main fn new(pub initial: u64) {
++                count = initial;
++                yield(Counter);
++            }
++            impl Counter {
++                fn add(pub value: u64) { count = count + value; }
++            }
++        }
++        script fn count() {
++            let counter = CounterUtxo::new(0);
++            let mut i = 0;
++            while (i < 36) {
++                counter.add(i);
++                i = i + 1;
++            }
++        }",
++    )?;
++    let mut engine_config = wasmtime::Config::default();
++    starstream_ledger::configure_wasmtime(&mut engine_config);
++    let engine = Engine::new(&engine_config)?;
++    let wizer = Wizer::new();
++    let mut imports = HashMap::new();
++    let contract = compile_contract(
++        &TestClient(None),
++        &engine,
++        &wizer,
++        &wasm,
++        None,
++        &mut imports,
++    )
++    .await?;
++    let mut prover = TransactionProver::new(ProofEngine::Optimized);
++    let count = contract.get_coordination_script("count")?;
++    let mut store = Store::new(&engine, Ctx::default());
++    let (transaction, execution) = call_coordination_script(
++        &mut store,
++        &TestClient(None),
++        &wizer,
++        &contract,
++        &wasm,
++        &count,
++        &mut imports,
++        Vec::default(),
++        &mut [],
++        &mut Vec::default(),
++    )
++    .await?;
++    assert_eq!(transaction.outputs.len(), 1);
++    eprintln!("count to 36");
++    prove_and_verify(&mut prover, &store, &execution?)
++}
++
++/// H7 export (ProtogaLattice, not for upstream): the transaction of a contract of scripts alone,
++/// its script `script` run, which leaves no UTXO. A UTXO or a second script takes the program past
++/// Micro's 2^3 host events, so a Micro program is one script; more code takes it past a size's
++/// program counter.
++async fn script_transaction(source: &str, script: &str) -> anyhow::Result<()> {
++    use starstream_ledger::client::runtime::{ProofEngine, TransactionProver};
++
++    let wasm = common::compile_contract(source)?;
++    let mut engine_config = wasmtime::Config::default();
++    starstream_ledger::configure_wasmtime(&mut engine_config);
++    let engine = Engine::new(&engine_config)?;
++    let wizer = Wizer::new();
++    let mut imports = HashMap::new();
++    let contract = compile_contract(
++        &TestClient(None),
++        &engine,
++        &wizer,
++        &wasm,
++        None,
++        &mut imports,
++    )
++    .await?;
++    let mut prover = TransactionProver::new(ProofEngine::Optimized);
++    let entry = contract.get_coordination_script(script)?;
++    let mut store = Store::new(&engine, Ctx::default());
++    let (transaction, execution) = call_coordination_script(
++        &mut store,
++        &TestClient(None),
++        &wizer,
++        &contract,
++        &wasm,
++        &entry,
++        &mut imports,
++        Vec::default(),
++        &mut [],
++        &mut Vec::default(),
++    )
++    .await?;
++    assert!(transaction.inputs.is_empty() && transaction.outputs.is_empty());
++    prove_and_verify(&mut prover, &store, &execution?)
++}
++
++/// H7 export (ProtogaLattice, not for upstream): a Micro transaction. One script counts to 51 in
++/// a loop, 1,615 trace rows, the fewest iterations whose run takes three Micro segments of 800
++/// rows. The empty script, 25 rows, is the smallest Micro run.
++#[tokio::test]
++#[ignore = "Nebula proofs; run with --release -- --ignored --nocapture"]
++async fn micro_transaction_prove_and_verify() -> anyhow::Result<()> {
++    script_transaction(
++        "script fn count() {
++            let mut i = 0;
++            while (i < 51) {
++                i = i + 1;
++            }
++        }",
++        "count",
++    )
++    .await
++}
++
++/// The empty script `noop`, run, beside a script of `additions` additions that the transaction does
++/// not run, whose instructions are in the program.
++fn unrun_additions(additions: u64) -> String {
++    let body: String = (1..=additions).map(|k| format!("a = a + {k}; ")).collect();
++    format!("script fn noop() {{}} script fn unrun() {{ let mut a = 0; {body}}}")
++}
++
++/// H7 export (ProtogaLattice, not for upstream): a Medium transaction. With 116 additions the
++/// program has more than 2^8 instructions, past Small's program counter, and with 115 it is Small.
++/// Its run is the empty script's, 25 trace rows.
++#[tokio::test]
++#[ignore = "Nebula proofs; run with --release -- --ignored --nocapture"]
++async fn medium_transaction_prove_and_verify() -> anyhow::Result<()> {
++    script_transaction(&unrun_additions(116), "noop").await
++}
++
++/// H7 export (ProtogaLattice, not for upstream): a Large transaction. With 244 additions the
++/// program has more than 2^9 instructions, past Medium's program counter, and with 243 it is
++/// Medium. Its run is the empty script's, 25 trace rows.
++#[tokio::test]
++#[ignore = "Nebula proofs; run with --release -- --ignored --nocapture"]
++async fn large_transaction_prove_and_verify() -> anyhow::Result<()> {
++    script_transaction(&unrun_additions(244), "noop").await
++}
+diff --git a/starstream-proving-runtime/Cargo.toml b/starstream-proving-runtime/Cargo.toml
+index 475f63d..70ff13e 100644
+--- a/starstream-proving-runtime/Cargo.toml
++++ b/starstream-proving-runtime/Cargo.toml
+@@ -17,6 +17,7 @@ multibase = { workspace = true }
+ multihash = { workspace = true }
+ neo-wasm = { workspace = true }
+ nightstream = { workspace = true }
++serde_json = { workspace = true }
+ sha2 = { workspace = true }
+ starstream-interleaving-spec = { path = "../starstream-interleaving-spec" }
+ starstream-runtime = { workspace = true }
+diff --git a/starstream-proving-runtime/src/h7_export.rs b/starstream-proving-runtime/src/h7_export.rs
+new file mode 100644
+index 0000000..5a88602
+--- /dev/null
++++ b/starstream-proving-runtime/src/h7_export.rs
+@@ -0,0 +1,155 @@
++//! H7 export hook (ProtogaLattice, not for upstream). With `H7_EXPORT_DIR` set, a transaction
++//! proof writes every segment of each WASM run and of the interleaving to
++//! `$H7_EXPORT_DIR/tx<k>/<run>/segment<j>/` through `nightstream::nebula::export`, and
++//! `transaction.json`: the statement, each WASM run's trace commitment, the transaction commitment
++//! of both, and every run with its segments. With `H7_EXPORT_ONLY` set it stops before any proof.
++
++use std::path::PathBuf;
++use std::sync::atomic::{AtomicUsize, Ordering};
++
++use neo_wasm::nebula::{WasmLimits, WasmSize, WasmStep};
++use neo_wasm::{WasmMemoryPreload, WasmStepState, WasmVmStep};
++use nightstream::nebula::{self, export};
++use starstream_interleaving_prover::{CoroutineId, TraceCommitments};
++use starstream_interleaving_spec::{TransactionStatement, Trace};
++
++static TRANSACTIONS: AtomicUsize = AtomicUsize::new(0);
++
++pub(crate) struct Export {
++    dir: PathBuf,
++    pub only: bool,
++    /// Each run exported, as JSON, in proof order.
++    runs: Vec<String>,
++}
++
++impl Export {
++    pub fn from_env() -> Option<Self> {
++        let dir = PathBuf::from(std::env::var_os("H7_EXPORT_DIR")?);
++        let index = TRANSACTIONS.fetch_add(1, Ordering::SeqCst);
++        Some(Self {
++            dir: dir.join(format!("tx{index}")),
++            only: std::env::var_os("H7_EXPORT_ONLY").is_some(),
++            runs: Vec::new(),
++        })
++    }
++
++    /// Writes every segment of the run `trace` of the program of `preload` at `size`. It first
++    /// prints the address widths of the program alone and with its run, which
++    /// `WasmSize::for_run` reads to pick `size`, the first size whose limits hold them.
++    #[allow(clippy::too_many_arguments)]
++    pub fn wasm(
++        &mut self,
++        index: usize,
++        coroutine: CoroutineId,
++        size: WasmSize,
++        preload: &WasmMemoryPreload,
++        trace: &[WasmVmStep],
++        program: &nebula::Program,
++        initial: WasmStepState,
++        segments: &[Vec<WasmStep>],
++    ) -> wasmtime::Result<()> {
++        let rows = trace
++            .iter()
++            .map(|row| neo_wasm::batch::build_batched_witness(std::slice::from_ref(row), 1, 0))
++            .collect::<Result<Vec<_>, _>>()
++            .map_err(|error| wasmtime::format_err!("{error}"))?;
++        let alone =
++            WasmLimits::of(&[preload], &[]).map_err(|error| wasmtime::format_err!("{error}"))?;
++        let run =
++            WasmLimits::of(&[preload], &rows).map_err(|error| wasmtime::format_err!("{error}"))?;
++        let holding: Vec<WasmSize> = WasmSize::ALL
++            .into_iter()
++            .filter(|size| size.limits().holds(&run))
++            .collect();
++        let trace_rows = trace.len();
++        eprintln!(
++            "H7 export: instance {index} {coroutine:?}, {trace_rows} trace rows at {size:?}: the program's widths {alone:?}, with its run {run:?}, held by {holding:?}"
++        );
++        let app = size.application()?;
++        let operation = neo_wasm::operations::r1cs::operation_circuit()
++            .map_err(|error| wasmtime::format_err!("{error}"))?;
++        let relation = operation.relation();
++        let name = format!("wasm{index}_{coroutine:?}_{size:?}")
++            .replace(['(', ')'], "")
++            .to_lowercase();
++        let extra = format!(
++            r#"{{"kind": "wasm", "instance": {index}, "coroutine": "{coroutine:?}", "size": "{size:?}", "trace_rows": {trace_rows}, "segment_rows": {}, "step_rows": {}}}"#,
++            size.segment_rows(),
++            size.rows()
++        );
++        for segment in 0..segments.len() {
++            let started = std::time::Instant::now();
++            export::write_segment(
++                self.dir.join(&name).join(format!("segment{segment}")),
++                size.geometry(),
++                app.clone(),
++                app.r1cs(),
++                export::Source {
++                    relation: relation.r1cs(),
++                    columns: relation.columns(),
++                },
++                program,
++                initial,
++                segments,
++                segment,
++                &extra,
++            )?;
++            eprintln!(
++                "H7 export: {name} segment {segment} of {} in {:?}",
++                segments.len(),
++                started.elapsed()
++            );
++        }
++        self.runs.push(format!(
++            r#"{{"name": "{name}", "packed": {}, "segments": {}, "extra": {extra}}}"#,
++            coroutine.encoded(),
++            segments.len()
++        ));
++        Ok(())
++    }
++
++    pub fn interleaving(
++        &mut self,
++        trace: &Trace,
++        statement: &TransactionStatement,
++        roots: &TraceCommitments,
++        batch_size: usize,
++    ) -> wasmtime::Result<()> {
++        let started = std::time::Instant::now();
++        let (segments, extra) = starstream_interleaving_prover::proving::h7_export(
++            self.dir.join("interleaving"),
++            batch_size,
++            trace,
++            statement,
++            roots,
++        )
++        .map_err(|error| wasmtime::format_err!("{error}"))?;
++        eprintln!("H7 export: interleaving in {:?}", started.elapsed());
++        self.runs.push(format!(
++            r#"{{"name": "interleaving", "segments": {segments}, "extra": {extra}}}"#
++        ));
++        Ok(())
++    }
++
++    /// `transaction.json`: the statement, each WASM run's trace commitment (its final
++    /// `comm_chain`) by packed coroutine id, `transaction_commitment` of both, which the
++    /// interleaving's final IO words must equal, and the runs.
++    pub fn transaction(
++        &self,
++        statement: &TransactionStatement,
++        roots: &TraceCommitments,
++    ) -> wasmtime::Result<()> {
++        let commitment = starstream_interleaving_prover::transaction_commitment(statement, roots)
++            .map_err(|error| wasmtime::format_err!("{error}"))?;
++        let text = format!(
++            r#"{{"statement": {}, "roots": {}, "commitment": {}, "runs": [{}]}}"#,
++            serde_json::to_string(statement)?,
++            serde_json::to_string(roots)?,
++            serde_json::to_string(&commitment)?,
++            self.runs.join(", ")
++        );
++        std::fs::create_dir_all(&self.dir)?;
++        std::fs::write(self.dir.join("transaction.json"), text)?;
++        Ok(())
++    }
++}
+diff --git a/starstream-proving-runtime/src/lib.rs b/starstream-proving-runtime/src/lib.rs
+index 4dc0738..0ed7caf 100644
+--- a/starstream-proving-runtime/src/lib.rs
++++ b/starstream-proving-runtime/src/lib.rs
+@@ -2,6 +2,7 @@ mod coordinator_abi;
+ mod decoder;
+ mod effect_abi;
+ mod execution;
++mod h7_export;
+ mod prove;
+ mod runtime;
+ mod templates;
+diff --git a/starstream-proving-runtime/src/prove.rs b/starstream-proving-runtime/src/prove.rs
+index f2287ba..b303efe 100644
+--- a/starstream-proving-runtime/src/prove.rs
++++ b/starstream-proving-runtime/src/prove.rs
+@@ -202,6 +202,10 @@ impl TransactionProver {
+         let transaction = &execution.transaction;
+         let coroutines = coroutine_ids(execution)?;
+ 
++        // H7 export (ProtogaLattice): `H7_EXPORT_DIR` writes every segment of each run, the
++        // interleaving's and `transaction.json`; `H7_EXPORT_ONLY` then stops before any proof.
++        let mut export = crate::h7_export::Export::from_env();
++        let mut export_roots = TraceCommitments::new();
+         let mut instances = Vec::with_capacity(coroutines.len());
+         let captured = registry
+             .instances()
+@@ -274,6 +278,13 @@ impl TransactionProver {
+                 .collect::<Result<Vec<_>, _>>()
+                 .map_err(|error| wasmtime::format_err!("instance {index}: {error}"))?;
+ 
++            if let Some(export) = &mut export {
++                export.wasm(index as usize, coroutine, size, &preload, &trace, &program, initial, &segments)?;
++                if export.only {
++                    export_roots.insert(coroutine.encoded(), last.comm_chain);
++                    continue;
++                }
++            }
+             let circuit_reused = self.wasm.contains_key(&size);
+             let started = Instant::now();
+             let circuit = self.wasm_circuit(size)?;
+@@ -311,7 +322,17 @@ impl TransactionProver {
+                 proof,
+             });
+         }
+-        let roots = trace_commitments(&instances);
++        let roots = match &export {
++            Some(export) if export.only => export_roots,
++            _ => trace_commitments(&instances),
++        };
++        if let Some(export) = &mut export {
++            export.interleaving(&transaction.trace, &transaction.statement, &roots, BATCH_SIZE)?;
++            export.transaction(&transaction.statement, &roots)?;
++            if export.only {
++                bail!("H7 export only: stopped before the interleaving proof");
++            }
++        }
+         let methods = method_dictionary(&transaction.trace);
+         timings.interleaving_circuit_reused = self.interleaving.is_some();
+         let started = Instant::now();

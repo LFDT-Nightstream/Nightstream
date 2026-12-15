@@ -1,17 +1,16 @@
-import ProtogaLattice.Spec.Nebula.Memory.Lifecycle
+import ProtogaLattice.Spec.Nebula.Memory.Setup
 
 /-!
-# Scan memories and the binding of a segment's chains
+# Scan memories and the binding of the memory chains
 
 Decision record: `paper/decisions/DR-029-starstream-prover.md`, unit S3. Ported from SuperNeo at
 `4630ccf`, `formal/nightstream-fprime/NightstreamFPrime/Spec/Nebula/Binding.lean` (Apache-2.0; see
 `NOTICE`). Only the names and the imports differ, except as follows. A lane
 has fewer than `q` elements on a geometry that fits the field (`Geometry.FitsField`).
 
-Owns packing and chain binding at the segment level: equal chain roots
-over shaped records give equal records, or a collision between the two chain
-computations. It also owns the scan memory, the memory that the IS or FS
-chunks of a segment describe. -/
+Owns packing and chain binding: equal chain roots over shaped records give equal records, or a
+collision between the two chain computations. It also owns the scan memory, the memory that IS or
+FS chunks describe: a segment's in SuperNeo, the whole run's in DR-037. -/
 
 namespace ProtogaLattice.Protocols.Memory
 
@@ -43,21 +42,6 @@ def Geometry.laneLength (p : Geometry) : Lane → ℕ
   | .ops => packedLength (p.bOps * p.opWidth)
   | .mem => packedLength (p.bScan * p.scanWidth)
 
-namespace SegmentView
-
-/-- The ops lanes of a segment, one per step. -/
-def opsSlots (v : SegmentView Digest) : List (List OpSlot) := v.records.map StepRecords.ops
-
-/-- The IS chunks of a segment, one per step. -/
-def initialScans (v : SegmentView Digest) : List (List ScanSlot) :=
-  v.records.map StepRecords.initialScan
-
-/-- The FS chunks of a segment, one per step. -/
-def finalScans (v : SegmentView Digest) : List (List ScanSlot) :=
-  v.records.map StepRecords.finalScan
-
-end SegmentView
-
 /-- The active operations of consecutive steps from timestamp `ts`. -/
 def segmentOps (ts : ℕ) : List StepRecords → List MemOp
   | [] => []
@@ -67,49 +51,6 @@ def segmentOps (ts : ℕ) : List StepRecords → List MemOp
 def chunkTuples (p : Geometry) : ℕ → List (List ScanSlot) → Multiset Tuple
   | _, [] => 0
   | idx, c :: rest => (scanTuples p idx c : Multiset Tuple) + chunkTuples p (idx + 1) rest
-
-theorem segmentMultisets_read (p : Geometry) (ts idx : ℕ) (rs : List StepRecords) :
-    (segmentMultisets p ts idx rs).read =
-      (((segmentOps ts rs).map (MemOp.read p) : List Tuple) : Multiset Tuple) := by
-  induction rs generalizing ts idx with
-  | nil => rfl
-  | cons z rest ih =>
-    change (stepMultisets p ts idx z).read +
-      (segmentMultisets p (ts + activeCount z) (idx + 1) rest).read = _
-    rw [ih, segmentOps, List.map_append, ← Multiset.coe_add]
-    rfl
-
-theorem segmentMultisets_write (p : Geometry) (ts idx : ℕ) (rs : List StepRecords) :
-    (segmentMultisets p ts idx rs).write =
-      (((segmentOps ts rs).map (MemOp.write p) : List Tuple) : Multiset Tuple) := by
-  induction rs generalizing ts idx with
-  | nil => rfl
-  | cons z rest ih =>
-    change (stepMultisets p ts idx z).write +
-      (segmentMultisets p (ts + activeCount z) (idx + 1) rest).write = _
-    rw [ih, segmentOps, List.map_append, ← Multiset.coe_add]
-    rfl
-
-theorem segmentMultisets_initial (p : Geometry) (ts idx : ℕ) (rs : List StepRecords) :
-    (segmentMultisets p ts idx rs).initial =
-      chunkTuples p idx (rs.map StepRecords.initialScan) := by
-  induction rs generalizing ts idx with
-  | nil => rfl
-  | cons z rest ih =>
-    change (stepMultisets p ts idx z).initial +
-      (segmentMultisets p (ts + activeCount z) (idx + 1) rest).initial = _
-    rw [ih]
-    rfl
-
-theorem segmentMultisets_final (p : Geometry) (ts idx : ℕ) (rs : List StepRecords) :
-    (segmentMultisets p ts idx rs).final = chunkTuples p idx (rs.map StepRecords.finalScan) := by
-  induction rs generalizing ts idx with
-  | nil => rfl
-  | cons z rest ih =>
-    change (stepMultisets p ts idx z).final +
-      (segmentMultisets p (ts + activeCount z) (idx + 1) rest).final = _
-    rw [ih]
-    rfl
 
 theorem activeOps_access (ts : ℕ) (ops : List OpSlot) :
     (activeOps ts ops).map MemOp.access = ops.filterMap OpSlot.port := by
@@ -349,95 +290,6 @@ theorem ops_eq_or_collision (H : HashInput Digest → Digest) (p : Geometry) (pd
   exact opsLane_injective fitA fitB (lengthA.trans lengthB.symm)
     (pack_injective (by rw [opsLane_length, opsLane_length, lengthA, lengthB]) packed)
 
-theorem segmentRows_shaped {p : Geometry} {ts : ℕ} {rs : List StepRecords}
-    (rows : SegmentRows p ts rs) : ∀ z ∈ rs, z.Shaped p := by
-  induction rs generalizing ts with
-  | nil => simp
-  | cons z rest ih =>
-    obtain ⟨step, rows⟩ := rows
-    intro w hw
-    rcases List.mem_cons.1 hw with rfl | hw
-    · exact step.shaped
-    · exact ih rows w hw
-
-namespace SegmentView.ClosesAt
-
-variable {ctx : Context E Digest} {η : E} {v : SegmentView Digest}
-
-theorem opsShaped (closes : v.ClosesAt ctx η) : OpsShaped ctx.plan.toGeometry v.opsSlots := by
-  intro c hc
-  obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hc
-  have shaped := segmentRows_shaped closes.rows z hz
-  exact ⟨shaped.opsLength, shaped.opsFit⟩
-
-theorem initialShaped (closes : v.ClosesAt ctx η) : ScansShaped ctx.plan.toGeometry v.initialScans := by
-  intro c hc
-  obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hc
-  have shaped := segmentRows_shaped closes.rows z hz
-  exact ⟨shaped.initialLength, shaped.initialFit⟩
-
-theorem finalShaped (closes : v.ClosesAt ctx η) : ScansShaped ctx.plan.toGeometry v.finalScans := by
-  intro c hc
-  obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hc
-  have shaped := segmentRows_shaped closes.rows z hz
-  exact ⟨shaped.finalLength, shaped.finalFit⟩
-
-end SegmentView.ClosesAt
-
-namespace SegmentView
-
-theorem opsLanes_eq (p : Geometry) (v : SegmentView Digest) :
-    v.opsLanes p = v.opsSlots.map fun c => pack (opsLane p c) := by
-  rw [opsLanes, opsSlots, List.map_map]
-  rfl
-
-theorem initialLanes_eq (p : Geometry) (v : SegmentView Digest) :
-    v.initialLanes p = v.initialScans.map fun c => pack (scanLane p c) := by
-  rw [initialLanes, initialScans, List.map_map]
-  rfl
-
-theorem finalLanes_eq (p : Geometry) (v : SegmentView Digest) :
-    v.finalLanes p = v.finalScans.map fun c => pack (scanLane p c) := by
-  rw [finalLanes, finalScans, List.map_map]
-  rfl
-
-omit [CommRing E] in
-theorem opsInputs_subset {ctx : Context E Digest} (v : SegmentView Digest) :
-    Memory.chainInputs ctx.hash .ops ctx.planDigest (v.opsLanes ctx.plan.toGeometry) ⊆ v.chainInputs ctx :=
-  fun _ h => by simp [chainInputs, h]
-
-omit [CommRing E] in
-theorem initialInputs_subset {ctx : Context E Digest} (v : SegmentView Digest) :
-    Memory.chainInputs ctx.hash .mem ctx.planDigest (v.initialLanes ctx.plan.toGeometry) ⊆
-      v.chainInputs ctx :=
-  fun _ h => by simp [chainInputs, h]
-
-omit [CommRing E] in
-theorem finalInputs_subset {ctx : Context E Digest} (v : SegmentView Digest) :
-    Memory.chainInputs ctx.hash .mem ctx.planDigest (v.finalLanes ctx.plan.toGeometry) ⊆
-      v.chainInputs ctx :=
-  fun _ h => by simp [chainInputs, h]
-
-end SegmentView
-
-/-- Every chain input of a closing segment is canonical (the input range of the framing). -/
-theorem SegmentView.ClosesAt.chainInputs_canonical {ctx : Context E Digest} {η : E}
-    {v : SegmentView Digest} (closes : v.ClosesAt ctx η) :
-    ∀ x ∈ v.chainInputs ctx, x.Canonical ctx.plan.laneLength ctx.plan.n := by
-  have count : v.records.length ≤ ctx.plan.n := closes.length.le
-  intro x member
-  simp only [SegmentView.chainInputs, List.mem_append] at member
-  rcases member with (ops | initial) | final
-  · rw [SegmentView.opsLanes_eq] at ops
-    exact Memory.chainInputs_canonical _ _ _ (by simpa [SegmentView.opsSlots] using count)
-      (opsLanes_shape closes.opsShaped) x ops
-  · rw [SegmentView.initialLanes_eq] at initial
-    exact Memory.chainInputs_canonical _ _ _ (by simpa [SegmentView.initialScans] using count)
-      (scanLanes_shape closes.initialShaped) x initial
-  · rw [SegmentView.finalLanes_eq] at final
-    exact Memory.chainInputs_canonical _ _ _ (by simpa [SegmentView.finalScans] using count)
-      (scanLanes_shape closes.finalShaped) x final
-
 /-- Every input of the `D_init` chain is canonical. -/
 theorem initialInputs_canonical {p : Plan} (valid : p.Valid) (H : HashInput Digest → Digest)
     (pd : Digest) :
@@ -447,84 +299,23 @@ theorem initialInputs_canonical {p : Plan} (valid : p.Valid) (H : HashInput Dige
   exact chainInputs_canonical _ _ _ (by simp [scansOf])
     (scanLanes_shape (scansOf_shaped valid.toValid (initialMemory_fits valid)))
 
-/-- Segment 0 reads the plan images, or the IS chain and the `D_init` chain
-collide. -/
-theorem initial_scans_or_collision {ctx : Context E Digest} {run : List (Invocation σ Digest)}
-    {η : E} (valid : ctx.plan.Valid) (closes : (segmentView ctx run 0).ClosesAt ctx η) :
-    (segmentView ctx run 0).initialScans = scansOf ctx.plan.toGeometry (initialMemory ctx.plan) ∨
-      CollisionIn ctx.hash ((segmentView ctx run 0).chainInputs ctx)
+omit [CommRing E] in
+/-- IS chunks of the plan's shape whose chain root is `D_init` are the chunks of the plan images,
+or their chain and the `D_init` chain collide. -/
+theorem initialScans_eq_or_collision {ctx : Context E Digest} (valid : ctx.plan.Valid)
+    {scans : List (List ScanSlot)} (shaped : ScansShaped ctx.plan.toGeometry scans)
+    (root : chainRoot ctx.hash .mem ctx.planDigest
+      (scans.map fun c => pack (scanLane ctx.plan.toGeometry c)) = ctx.initRoot) :
+    scans = scansOf ctx.plan.toGeometry (initialMemory ctx.plan) ∨
+      CollisionIn ctx.hash
+        (chainInputs ctx.hash .mem ctx.planDigest
+          (scans.map fun c => pack (scanLane ctx.plan.toGeometry c)))
         (chainInputs ctx.hash .mem ctx.planDigest
           (memoryLanes ctx.plan.toGeometry (initialMemory ctx.plan))) := by
-  have root := closes.initialRoot
-  rw [SegmentView.initialLanes_eq] at root
   rw [memoryLanes_eq]
-  refine (scans_eq_or_collision ctx.hash ctx.plan.toGeometry ctx.planDigest closes.initialShaped
-    (scansOf_shaped valid.toValid (initialMemory_fits valid)) ?_).imp_right fun collision => ?_
-  · rw [root, ← memoryLanes_eq]
-    rfl
-  · rw [← SegmentView.initialLanes_eq] at collision
-    exact collision.mono (SegmentView.initialInputs_subset _) (List.Subset.refl _)
-
-/-- Segment `k + 1` starts from the final snapshot of segment `k`, or their
-chains collide. -/
-theorem join_scans_or_collision {ctx : Context E Digest} {run : List (Invocation σ Digest)}
-    {η η' : E} {k : ℕ} (closes : (segmentView ctx run k).ClosesAt ctx η)
-    (closesNext : (segmentView ctx run (k + 1)).ClosesAt ctx η') :
-    (segmentView ctx run (k + 1)).initialScans = (segmentView ctx run k).finalScans ∨
-      CollisionIn ctx.hash ((segmentView ctx run (k + 1)).chainInputs ctx)
-        ((segmentView ctx run k).chainInputs ctx) := by
-  refine (scans_eq_or_collision ctx.hash ctx.plan.toGeometry ctx.planDigest closesNext.initialShaped
-    closes.finalShaped ?_).imp_right fun collision => ?_
-  · rw [← SegmentView.initialLanes_eq, ← SegmentView.finalLanes_eq, closesNext.initialRoot,
-      closes.finalRoot]
-    rfl
-  · rw [← SegmentView.initialLanes_eq, ← SegmentView.finalLanes_eq] at collision
-    exact collision.mono (SegmentView.initialInputs_subset _) (SegmentView.finalInputs_subset _)
-
-theorem records_ext : ∀ {xs ys : List StepRecords},
-    xs.map StepRecords.ops = ys.map StepRecords.ops →
-      xs.map StepRecords.initialScan = ys.map StepRecords.initialScan →
-        xs.map StepRecords.finalScan = ys.map StepRecords.finalScan → xs = ys
-  | [], [], _, _, _ => rfl
-  | [], _ :: _, h, _, _ => by simp at h
-  | _ :: _, [], h, _, _ => by simp at h
-  | ⟨_, _, _⟩ :: _, ⟨_, _, _⟩ :: _, h₁, h₂, h₃ => by
-    simp only [List.map_cons, List.cons.injEq] at h₁ h₂ h₃
-    rw [h₁.1, h₂.1, h₃.1, records_ext h₁.2 h₂.2 h₃.2]
-
-/-- Two closing record sets for the same transcript input are equal, or their
-chains collide (the disagreeing branch of the second part of the fingerprint
-bound). -/
-theorem records_eq_or_collision {ctx : Context E Digest} {v w : SegmentView Digest}
-    {η η' : E} (closesV : v.ClosesAt ctx η) (closesW : w.ClosesAt ctx η')
-    (same : v.etaInput ctx = w.etaInput ctx) :
-    v.records = w.records ∨ CollisionIn ctx.hash (v.chainInputs ctx) (w.chainInputs ctx) := by
-  have sameOps : v.proposal.1 = w.proposal.1 := congrArg EtaInput.opsRoot same
-  have sameMem : v.memIn = w.memIn := congrArg EtaInput.memRoot same
-  have sameFinal : v.proposal.2 = w.proposal.2 := congrArg EtaInput.finalRoot same
-  have ops := ops_eq_or_collision ctx.hash ctx.plan.toGeometry ctx.planDigest closesV.opsShaped
-    closesW.opsShaped (by
-      rw [← SegmentView.opsLanes_eq, ← SegmentView.opsLanes_eq, closesV.opsRoot, closesW.opsRoot,
-        sameOps])
-  have initial := scans_eq_or_collision ctx.hash ctx.plan.toGeometry ctx.planDigest closesV.initialShaped
-    closesW.initialShaped (by
-      rw [← SegmentView.initialLanes_eq, ← SegmentView.initialLanes_eq, closesV.initialRoot,
-        closesW.initialRoot, sameMem])
-  have final := scans_eq_or_collision ctx.hash ctx.plan.toGeometry ctx.planDigest closesV.finalShaped
-    closesW.finalShaped (by
-      rw [← SegmentView.finalLanes_eq, ← SegmentView.finalLanes_eq, closesV.finalRoot,
-        closesW.finalRoot, sameFinal])
-  rw [← SegmentView.opsLanes_eq, ← SegmentView.opsLanes_eq] at ops
-  rw [← SegmentView.initialLanes_eq, ← SegmentView.initialLanes_eq] at initial
-  rw [← SegmentView.finalLanes_eq, ← SegmentView.finalLanes_eq] at final
-  rcases ops with ops | ops
-  · rcases initial with initial | initial
-    · rcases final with final | final
-      · exact Or.inl (records_ext ops initial final)
-      · exact Or.inr (final.mono (SegmentView.finalInputs_subset _)
-          (SegmentView.finalInputs_subset _))
-    · exact Or.inr (initial.mono (SegmentView.initialInputs_subset _)
-        (SegmentView.initialInputs_subset _))
-  · exact Or.inr (ops.mono (SegmentView.opsInputs_subset _) (SegmentView.opsInputs_subset _))
+  refine scans_eq_or_collision ctx.hash ctx.plan.toGeometry ctx.planDigest shaped
+    (scansOf_shaped valid.toValid (initialMemory_fits valid)) ?_
+  rw [root, ← memoryLanes_eq]
+  rfl
 
 end ProtogaLattice.Protocols.Memory

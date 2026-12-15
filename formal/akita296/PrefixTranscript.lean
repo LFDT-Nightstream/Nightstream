@@ -11,7 +11,7 @@ namespace ProtogaLattice.Akita.Fresh24.Early
 open NightstreamFPrime.Spec.Compression.Akita.Extract
 open NightstreamFPrime.Spec.Compression.Game (Move runs_bind runs_bind_end)
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.DirectFresh
-open ProtogaLattice.Exec.IVC.DirectFresh.ThreeRunCreate
+open ProtogaLattice.Exec.IVC.DirectFresh.WholeRun
 open ProtogaLattice.Exec.IVC.HeterogeneousFresh (collect)
 open ProtogaLattice.Compression.Lib Polynomial
 
@@ -168,8 +168,8 @@ private theorem collect_run {k : ℕ} {α : Fin k → Type} (f : (c : Fin k) →
     exact congrArg some (Fin.cons_self_tail out)
 
 structure Data (r : Registered) where
-  fresh : (g : Fin 2) → BatchTrace (r.batches g).n (r.batches g).d
-  named : Fin 3 → Fin 5 → E
+  fresh : (g : Fin r.groups) → BatchTrace (r.batches g).n (r.batches g).d
+  named : Fin 6 → Fin 5 → E
   ω : E
   μ : E
   main : List (Round E 2)
@@ -183,18 +183,19 @@ noncomputable def path : List Move :=
   (List.ofFn (fun g => (t.fresh g).path)).flatten ++
     .recv t.named :: .draw t.ω :: .draw t.μ :: roundPath t.main
 
-noncomputable def result (last : Fin 2 → E) : BatchResults r.batches := fun g => (t.fresh g).out (last g)
+noncomputable def result (last : Fin r.groups → E) : BatchResults r.batches :=
+  fun g => (t.fresh g).out (last g)
 
 def point := t.main.map Prod.snd
 
-noncomputable def weight (last : Fin 2 → E) :=
-  mle t.point (combinedG (scalarWeights r.batches small512.group (weights r.frame r.profile small512)
-    (t.result last)) t.ω t.μ)
+noncomputable def weight (last : Fin r.groups → E) :=
+  mle t.point (combinedG (scalarWeights r.batches r.small.split.group r.weights (t.result last))
+    t.ω t.μ)
 
 /-- The shape-checked arithmetic of `verify_fresh_only`, after reading the public challenges.
 The named values use the five-column layout of the registered direct game. -/
 def Checked (value : E) : Prop :=
-  ∃ last : Fin 2 → E,
+  ∃ last : Fin r.groups → E,
     (∀ g, checkWire (t.fresh g).wireRows 0 = some (last g)) ∧
     (∀ g, last g = IVC.DirectFresh.terminal (r.batches g) (t.result last g) t.named) ∧
     check t.main (combinedClaim t.named t.ω t.μ) = some (value * t.weight last)
@@ -230,31 +231,32 @@ open NightstreamFPrime.Spec.Checkpoint NightstreamFPrime.Spec.Compression.Akita
 /-- Byte decoding and the oracle must supply the indicated native messages and challenges at
 their recorded positions. The arithmetic checks then imply the public prefix required by the
 W24 extractor. -/
-theorem publicRun_of_checked {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
-    {read : Reader Wire} {registered : Wire → Registered}
+theorem publicRun_of_checked {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord]
+    {total draws : ℕ} {read : Reader Wire} {registered : Wire → Registered}
     {value : Wire → Fin 1 → E} {place : Wire → Fin 1 → List E}
     {p : Prefix Wire (Option Coord → Replay.CodeSlot E) total} (t : Data (registered (p.wire 0)))
-    (ok : t.Checked (value (p.wire 75) 0)) (placed : place (p.wire 75) 0 = t.point)
-    (decoded : Presents read (p.wire 0) (prefixMoves p) t.path
-      (game (publicGame (registered (p.wire 0)) t.point (value (p.wire 75) 0)))) :
-    PublicRun read registered value place p := by
+    (ok : t.Checked (value (p.wire draws) 0)) (placed : place (p.wire draws) 0 = t.point)
+    (decoded : Presents read (p.wire 0) (prefixMoves draws p) t.path
+      (game (publicGame (registered (p.wire 0)) t.point (value (p.wire draws) 0)))) :
+    PublicRun draws read registered value place p := by
   unfold PublicRun
   rw [placed]
   exact position_of_runs (t.runs ok) decoded
 
 def PresentedPrefix {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
-    (read : Reader Wire) (registered : Wire → Registered)
+    (draws : ℕ) (read : Reader Wire) (registered : Wire → Registered)
     (value : Wire → Fin 1 → E) (place : Wire → Fin 1 → List E)
     (p : Prefix Wire (Option Coord → Replay.CodeSlot E) total) : Prop :=
-  ∃ t : Data (registered (p.wire 0)), t.Checked (value (p.wire 75) 0) ∧
-    place (p.wire 75) 0 = t.point ∧ Presents read (p.wire 0) (prefixMoves p) t.path
-      (game (publicGame (registered (p.wire 0)) t.point (value (p.wire 75) 0)))
+  ∃ t : Data (registered (p.wire 0)), t.Checked (value (p.wire draws) 0) ∧
+    place (p.wire draws) 0 = t.point ∧ Presents read (p.wire 0) (prefixMoves draws p) t.path
+      (game (publicGame (registered (p.wire 0)) t.point (value (p.wire draws) 0)))
 
-theorem PresentedPrefix.publicRun {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord] {total : ℕ}
-    {read : Reader Wire} {registered : Wire → Registered}
+theorem PresentedPrefix.publicRun {Wire Coord : Type} [Fintype Coord] [DecidableEq Coord]
+    {total draws : ℕ} {read : Reader Wire} {registered : Wire → Registered}
     {value : Wire → Fin 1 → E} {place : Wire → Fin 1 → List E}
     {p : Prefix Wire (Option Coord → Replay.CodeSlot E) total}
-    (presented : PresentedPrefix read registered value place p) : PublicRun read registered value place p :=
+    (presented : PresentedPrefix draws read registered value place p) :
+    PublicRun draws read registered value place p :=
   let ⟨t, ok, placed, decoded⟩ := presented
   publicRun_of_checked t ok placed decoded
 

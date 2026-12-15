@@ -216,6 +216,20 @@ Key20.Kept bounds exhaustion by the probability of exceeding the terminal
 source threshold plus (7/8)⁴⁰⁹⁶. Last.tail_bound puts the latter below 2⁻⁷⁶⁸.
 The source threshold is sufficient. Larger tables can still yield valid responses.
 
+Last.packet proves Packet.checked for the generated certificate when
+Last.deliver applies and Last.upstream holds on that same path. The
+upstream checks cover the root, offload, all links through the terminal
+state, the recorded run and the key. Last.packet_failure bounds the
+probability of missing an accepted packet by the sum of three terms
+under Key20.Kept and the same causal restriction.
+
+1. The terminal table violates its zero padding or the selected path
+   fails an upstream check.
+2. The terminal source exceeds the sufficient energy threshold.
+3. The terminal work search contributes (7/8)⁴⁰⁹⁶.
+
+The first two terms still need bounds for the honest prover.
+
 ### Remaining generation obligations
 
 The stages theorem connects the tables but accepts separate page inputs

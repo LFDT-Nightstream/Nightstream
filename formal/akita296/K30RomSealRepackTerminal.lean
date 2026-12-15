@@ -246,6 +246,68 @@ theorem exhausted (kept : Key20.Kept) :
   simp only [Set.mem_ofPred_eq,low,not_false_eq_true,ite_true]
   exact (pow_le_one₀ pos le).trans (le_add_of_nonneg_right (by positivity))
 
+open K30V29W29 (quarter₃ quarter₄ quarter₅ quarter₆ quarter₇)
+
+def upstream (A : Fresh.Key) (p : Path E (Word Body) maxStages) : Prop :=
+  let o := Registered.tower s A
+  let r := Registered.first s A
+  let t := track A reader
+  (57 < p.rest.length ∧ RootLinked r 57 o.commit o.value o.place
+    ((claimsRoot (Coord := Coord) (Slot := Replay.CodeSlot E) (total := maxStages)
+      57 t.read o.value o.place).weights p) p) ∧
+  r.Offloaded (Packet.commits s) o.values o.places (registry (supply .v29w29 s)).1 o.commit₁ p ∧
+  (r.finish < p.rest.length ∧ RootLinked (Packet.first s A) r.finish (Packet.commits s) o.values
+    o.places ((claimsRoot (Coord := Coord) (Slot := Replay.CodeSlot E) (total := maxStages)
+      r.finish t.read o.values o.places).weights p) p) ∧
+  (Packet.first s A).Linked (Packet.second s A) (fun w => (w.opening.fold 0).payload) p ∧
+  (Packet.second s A).TraceLinked (Packet.tier₃ s A) quarter₃ o.commit₃ p ∧
+  (Packet.tier₃ s A).TraceLinked (Packet.tier₄ s A) quarter₄ o.commit₄ p ∧
+  (Packet.tier₄ s A).TraceLinked (Packet.tier₅ s A) quarter₅ o.commit₅ p ∧
+  (Packet.tier₅ s A).TraceLinked (Packet.tier₆ s A) quarter₆ o.commit₆ p ∧
+  Terminal.Linked (Packet.tier₆ s A) o.terminal quarter₇ o.stateOf p ∧
+  t.Ran o.commit o.value o.place p ∧
+  t.bound (p.take 0) 0 = schedule.registeredKey (supply .v29w29 s) t.layer.key
+
+theorem accept_of_passed (A : Fresh.Key) (p : Path E (Word Body) maxStages)
+    (links : upstream s A p) (last : (Registered.tower s A).terminal.Passed p) :
+    Packet.accept s A p := by
+  refine ⟨?_,links.2.2.2.2.2.2.2.2.2⟩
+  exact ⟨links.1,links.2.1,links.2.2.1,links.2.2.2.1,links.2.2.2.2.1,
+    links.2.2.2.2.2.1,links.2.2.2.2.2.2.1,links.2.2.2.2.2.2.2.1,
+    links.2.2.2.2.2.2.2.2.1,last⟩
+
+theorem packet (A : Fresh.Key) (h : Oracle Body) (live : Live x.table) (kept : Key20.Kept)
+    {n : Fin 4096} (found : search s x h = some n)
+    (links : upstream s A (path s A x.targets x.cert x.table x.slot n h)) :
+    Packet.checked s A h (present x.targets (result s x.targets x.cert x.table x.slot n h)) := by
+  change Packet.accept s A (path s A x.targets x.cert x.table x.slot n h)
+  exact accept_of_passed s A _ links (deliver s x A h live kept found)
+
+def generated (A : Fresh.Key) (h : Oracle Body) : Prop :=
+  ∃ n, search s x h = some n ∧
+    Packet.checked s A h (present x.targets (result s x.targets x.cert x.table x.slot n h))
+
+def priorFailure (A : Fresh.Key) (h : Oracle Body) : Prop :=
+  ¬ Live x.table ∨ ∃ n, search s x h = some n ∧
+    ¬ upstream s A (path s A x.targets x.cert x.table x.slot n h)
+
+include prior in
+theorem packet_failure (A : Fresh.Key) (kept : Key20.Kept) :
+    mass {h | ¬ generated s (gen h) A h} ≤
+      mass {h | priorFailure s (gen h) A h} +
+      (mass {h | ¬small (gen h)} + (7/8 : ℝ)^4096) := by
+  refine le_trans (NightstreamFPrime.Spec.RandomOracle.mass_mono ?_)
+    ((mass_or_le {h | priorFailure s (gen h) A h} {h | search s (gen h) h = none}).trans
+      (add_le_add le_rfl (exhausted s gen prior kept)))
+  intro h failed
+  cases found : search s (gen h) h with
+  | none => exact .inr found
+  | some n =>
+    by_cases live : Live (gen h).table
+    · exact .inl (.inr ⟨n,found,fun links =>
+        failed ⟨n,found,packet s (gen h) A h live kept found links⟩⟩)
+    · exact .inl (.inl live)
+
 end
 end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.source
@@ -274,5 +336,11 @@ end ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.deliver
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.small
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.miss
-#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.exhausted
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.tail_bound
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.exhausted
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.upstream
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.accept_of_passed
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.packet
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.generated
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.priorFailure
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Ajtai.Repack.Last.packet_failure

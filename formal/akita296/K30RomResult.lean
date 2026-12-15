@@ -31,7 +31,7 @@ variable (a : Seed) (s : Supply) (r : Serialized.Bank b (TapeWith Root Proof Lin
 theorem observed_packet :
     let z := r a
     let fs := Serialized.simulate b a s (projected b reg p a s z.1) z.2.1 t.1 z.2.2
-    let asks := (p a s z.1.1).ticketRun fs z.2.1
+    let asks := (p a s z.1.1).externalRun fs z.2.1
     seen b reg p a s r t = (asks.run z.1.2, asks.queries z.1.2) := by
   rw [seen_eq]
   exact Script.eval_freeze ..

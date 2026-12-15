@@ -21,9 +21,9 @@ noncomputable section
 
 abbrev Source (b : Setup) (T Tape : Type) (X : Seed → Type) :=
   ∀ a : Seed, Supply → Tape → Script (Compact.Point (b.programs.deploy a) (Serialized.Body b))
-    Compact.TypedReply Compact.Input Compact.DigestValue T (X a)
+    Compact.TypedReply Compact.Input Compact.DigestValue T (Fin (2 ^ 20)) (X a)
 
-private theorem bank_mean (b : Setup) {Tape : Type} [Fintype Tape] [Nonempty Tape]
+theorem bank_mean (b : Setup) {Tape : Type} [Fintype Tape] [Nonempty Tape]
     (a : Seed) (f : Serialized.Randomness b Tape a → Serialized.Table b a → ℝ) :
     (𝔼 r : Serialized.Bank b Tape, 𝔼 t : Coins (b.programs.deploy a) (Serialized.Body b),
       f (r a) t.1) =
@@ -52,7 +52,7 @@ theorem prefix_mean (b : Setup) {X : Seed → Type} {T Tape : Type}
         score a h (q.eval (Serialized.simulate b a s (q.map (project a h)) z.2.1 t.1 z.2.2) z.2.1)) =
     𝔼 a : Seed, 𝔼 s : Supply, 𝔼 z : Tape, 𝔼 hash : Compact.Hash, 𝔼 fs : Serialized.Oracle b a,
       𝔼 h : T → Fin (2^20),
-        let q := (p a s z).ticketRun fs hash
+        let q := (p a s z).externalRun fs hash
         if score a h (q.run h, q.queries h) then (1 : ℝ) else 0 := by
   unfold mean chance Bundle.Application.probability
   refine Finset.expect_congr rfl fun a _ => Finset.expect_congr rfl fun s _ => ?_
@@ -75,4 +75,5 @@ end
 end ProtogaLattice.Akita.K30.Change.Rom
 
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Source
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.bank_mean
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.prefix_mean

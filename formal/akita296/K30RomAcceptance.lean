@@ -24,7 +24,7 @@ variable [Finite Root] [Finite Proof] [Finite Link] [Fintype Tape] [Nonempty Tap
 def probability : ℝ :=
   𝔼 a : Seed, 𝔼 s : Supply, 𝔼 z : Tape, 𝔼 h : Gate.Table Root Proof Link,
     𝔼 hash : Compact.Hash, 𝔼 fs : Serialized.Oracle b a,
-      if verifier b reg a h s (((p a s z).ticketRun fs hash).run h) test fs hash
+      if verifier b reg a h s (((p a s z).externalRun fs hash).run h) test fs hash
       then (1 : ℝ) else 0
 
 omit [Nonempty Tape] in

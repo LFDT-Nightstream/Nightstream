@@ -56,9 +56,9 @@ theorem sparse_le {q : ℕ} (lim : Budget b p q) :
     Finset.expect_le Finset.univ_nonempty fun fs _ => ?_
   refine le_of_eq_of_le (ticket_mean (R := Fresh.PCS.Tag Root Link) (S := Proof × Proof) _ _) ?_
   exact Tickets.sparse_le (reg.commitment a c) (a,c) (Fresh.key (b.programs.app c) (List.ofFn a))
-    ((p a s z).ticketRun fs hash)
+    ((p a s z).externalRun fs hash)
     (fun o => (Fresh.target (b.programs.app c) (List.ofFn a) (o.2 c).fresh, (o.2 c).receipt))
-    ((lim.2 a s z).ticketRun fs hash) ((Nat.add_le_add_left (by decide : 16 ≤ 4 * 16) q).trans lim.1)
+    ((lim.2 a s z).externalRun fs hash) ((Nat.add_le_add_left (by decide : 16 ≤ 4 * 16) q).trans lim.1)
 
 end
 end ProtogaLattice.Akita.K30.Change.Rom

@@ -1,5 +1,6 @@
 import K30FreshLinear
 import K30FreshTicket
+import Mathlib.Data.Finset.Sort
 
 set_option autoImplicit false
 set_option maxRecDepth 8192
@@ -118,8 +119,48 @@ def inconsistent (g : Header Root) (s : Finset (Point Root Proof)) : Prop :=
   batch C A g s ∧ Set.InjOn point (s : Set (Point Root Proof)) ∧ 3 * Width ≤ s.card ∧
     ¬ LinearCheck A g.1 (indices s) (answers s)
 
+namespace PCS
+
+section
+
+local instance fieldOrder : LinearOrder F := LinearOrder.lift' ZMod.val (ZMod.val_injective _)
+
+def first (n : ℕ) (xs : Finset F) : Finset F :=
+  ((xs.sort (· ≤ ·)).take n).toFinset
+
+theorem first_subset (n : ℕ) (xs : Finset F) : first n xs ⊆ xs := by
+  intro x hx
+  exact (Finset.mem_sort _).mp (List.mem_of_mem_take (List.mem_toFinset.mp hx))
+
+theorem first_card (n : ℕ) (xs : Finset F) : (first n xs).card = min n xs.card := by
+  unfold first
+  rw [List.toFinset_card_of_nodup, List.length_take, Finset.length_sort]
+  exact (Finset.sort_nodup _ _).sublist (List.take_sublist _ _)
+
+end
+
+end PCS
+
+theorem reconstruct_subset {A : Key} {V : Image} {xs : Finset F} {ys : F → Values}
+    (fit : Fits A V xs ys) {window : Finset F}
+    (sub : window ⊆ xs) (many : Width ≤ window.card) :
+    reconstruct window ys = reconstruct xs ys := by
+  obtain ⟨w, _, agree⟩ := fit
+  unfold reconstruct
+  rw [recover_eq _ _ many w (fun x hx => agree x (sub hx)),
+    recover_eq _ _ (many.trans (Finset.card_le_card sub)) w agree]
+
+theorem reconstruct_first {A : Key} {V : Image} {xs : Finset F} {ys : F → Values}
+    (fit : Fits A V xs ys) :
+    reconstruct (PCS.first Width xs) ys = reconstruct xs ys := by
+  by_cases many : Width ≤ xs.card
+  · exact reconstruct_subset fit (PCS.first_subset _ _)
+      (by rw [PCS.first_card, min_eq_left many])
+  · rw [Finset.eq_of_subset_of_card_le (PCS.first_subset Width xs)
+      (by rw [PCS.first_card, min_eq_right (Nat.le_of_not_ge many)])]
+
 def extract (s : Finset (Point Root Proof)) : Unmix.Vector :=
-  reconstruct (indices s) (answers s)
+  reconstruct (PCS.first Width (indices s)) (answers s)
 
 theorem extract_or_report (g : Header Root) (log : List (Point Root Proof))
     (large : 3 * Width ≤ (collect C A log g).card) :
@@ -138,7 +179,9 @@ theorem extract_or_report (g : Header Root) (log : List (Point Root Proof))
       have enough : 3 * Width ≤ (indices s).card := by
         rw [indices, Finset.card_image_of_injOn inj]
         exact large
-      apply reconstruct_short A g.1 (indices s) (answers s) enough ((fits_iff _ _ _ _ enough).mpr fits)
+      have fit := (fits_iff _ _ _ _ enough).mpr fits
+      rw [extract, reconstruct_first fit]
+      apply reconstruct_short A g.1 (indices s) (answers s) enough fit
       intro x hx
       obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hx
       rw [answers_at s inj p hp]
@@ -171,5 +214,10 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.batch
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.ambiguous
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.inconsistent
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.first
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.first_subset
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.first_card
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.reconstruct_subset
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.reconstruct_first
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.extract
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.extract_or_report

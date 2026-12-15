@@ -1,5 +1,4 @@
 import K30FreshProtocol
-import Mathlib.Data.Finset.Sort
 
 set_option autoImplicit false
 set_option maxRecDepth 8192
@@ -47,24 +46,6 @@ def projection (A : Key) : Grid →ₗ[F] Image :=
 theorem projection_eq (A : Key) (t : Grid) : projection A t = project A t := by
   unfold projection
   exact IsLinearMap.mk'_apply (project_linear A) t
-
-section
-
-local instance fieldOrder : LinearOrder F := LinearOrder.lift' ZMod.val (ZMod.val_injective _)
-
-def first (n : ℕ) (xs : Finset F) : Finset F :=
-  ((xs.sort (· ≤ ·)).take n).toFinset
-
-theorem first_subset (n : ℕ) (xs : Finset F) : first n xs ⊆ xs := by
-  intro x hx
-  exact (Finset.mem_sort _).mp (List.mem_of_mem_take (List.mem_toFinset.mp hx))
-
-theorem first_card (n : ℕ) (xs : Finset F) : (first n xs).card = min n xs.card := by
-  unfold first
-  rw [List.toFinset_card_of_nodup, List.length_take, Finset.length_sort]
-  exact (Finset.sort_nodup _ _).sublist (List.take_sublist _ _)
-
-end
 
 def fit (n : ℕ) (pos : 0 < n) (xs : Finset F) (y : F → Samples) : Rows n where
   polynomials := interpolate (first n xs) y
@@ -119,9 +100,6 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.sample_join
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.projection
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.projection_eq
-#audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.first
-#audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.first_subset
-#audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.first_card
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.fit
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.fit_at
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.PCS.Commitment

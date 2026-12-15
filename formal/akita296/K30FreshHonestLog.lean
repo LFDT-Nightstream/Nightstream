@@ -34,7 +34,7 @@ open NightstreamFPrime.Spec.RandomOracle
 variable (P : Pcs Root Proof Link) (id : Scope) (A : Key) (v : Unmix.Vector)
 
 def candidate : Extractor Root Proof Link K m :=
-  fun xs => Direct.read (scopedTest (PCS.test P) id) A (xs.filterMap Sum.getLeft?)
+  fun xs => Fresh.opener (scopedTest (PCS.test P) id) A (xs.filterMap Sum.getLeft?)
 
 def recover [DecidableEq K] : Extractor Root Proof Link K m :=
   fun xs V r =>
@@ -123,7 +123,7 @@ theorem shared_read [DecidableEq K] (xs : Transcript Root Proof Link K m)
       rw [same p head]
     · simp only [key, and_false]
   apply use_candidate D P id A v _ _ _ ⟨short, rfl⟩
-  rw [candidate, Direct.read, eq]
+  rw [candidate, Fresh.opener, eq]
   exact Direct.chosen C A v short _ _ h (ticket_output D P id A v h)
     (ticket_entries D P id A v h) many.1 many.2
 

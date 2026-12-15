@@ -21,15 +21,9 @@ namespace Direct
 
 variable {Root Proof Out : Type} (C : Test Root Proof) (A : Key)
 
-def decode (s : Finset (Point Root Proof)) : Unmix.Vector :=
-  reconstruct (PCS.first Width (indices s)) (answers s)
-
-def read (xs : List (Point Root Proof)) (V : Image) (r : Receipt Root Proof) : Unmix.Vector :=
-  decode (record C A xs V r).2
-
 theorem decode_eq (s : Finset (Point Root Proof)) (v : Unmix.Vector)
     (genuine : ∀ p ∈ s, ∃ i j, p = trial C A v i j)
-    (many : Width ≤ s.card) : decode s = v := by
+    (many : Width ≤ s.card) : extract s = v := by
   have inj : Set.InjOn point (s : Set (Point Root Proof)) := by
     intro p hp q hq eq
     obtain ⟨i, j, rfl⟩ := genuine p hp
@@ -45,7 +39,7 @@ theorem decode_eq (s : Finset (Point Root Proof)) (v : Unmix.Vector)
     rw [answers_at s inj p hp]
     obtain ⟨i, j, rfl⟩ := genuine p hp
     rfl
-  rw [decode, reconstruct, recover_eq _ _ large (encode v) agree, columns_encode, pack_grid]
+  rw [extract, reconstruct, recover_eq _ _ large (encode v) agree, columns_encode, pack_grid]
 
 theorem chosen (v : Unmix.Vector)
     (short : (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1)
@@ -55,7 +49,7 @@ theorem chosen (v : Unmix.Vector)
     (probes : ∀ x ∈ p.queries h, ∃ i j, x = trial C A v i j)
     (paidAll : ¬ Search.Failure (trial C A v) h)
     (enough : ¬ rare C A p select h) :
-    read C A (p.queries h) (A *ᵥ v) (honest C A v h) = v := by
+    opener C A (p.queries h) (A *ᵥ v) (honest C A v h) = v := by
   let V := A *ᵥ v
   let r := honest C A v h
   let log := p.queries h ++ keys V r
@@ -87,7 +81,5 @@ end Direct
 end
 end ProtogaLattice.Akita.K30.Fresh
 
-#audit_axioms ProtogaLattice.Akita.K30.Fresh.Direct.decode
-#audit_axioms ProtogaLattice.Akita.K30.Fresh.Direct.read
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Direct.decode_eq
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Direct.chosen

@@ -2547,7 +2547,13 @@ pass probability remains unknown. The [alternative packing](paper/decisions/DR-0
 removes that screen from the stage 144 estimate.
 [Repack.original](formal/akita296/K30RomSealRepackBinding.lean) transfers
 its MSIS solutions to the existing matrices on the same setup vector.
-The revised setup registration does not switch the packet verifier. The full probability
+The [maskedChangeV2 Lean selector](formal/akita296/K30RomSealProfile.lean)
+requires the repacked certificate under the original kind 15 checks and
+the revised header conditions. The V1 joint bound has not been transferred
+to V2. Under Key20.Kept and causal input selection, [Last.exhausted](formal/akita296/K30RomSealRepackTerminal.lean)
+charges terminal search failure to the probability of source energy above
+1492033 plus (7/8)⁴⁰⁹⁶. No bound on the first term follows from that theorem.
+The full probability
 of honest certificate acceptance remains open. The abstract
 [unpack](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Wire.lean)
 chooses a surjection and [workZeros](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Work.lean)

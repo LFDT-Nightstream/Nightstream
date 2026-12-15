@@ -1,6 +1,6 @@
 # DR-046 · Recovering two responses for Change
 
-Lean registers two typed profiles for four lanes of three spends.
+Lean registers three typed profiles for four lanes of three spends.
 The caller pins the profile before reading the submission. The Rust codec
 assigns kind 18 to maskedChangeV1. Its parser checks the envelope syntax.
 The typed Lean verifier specifies acceptance.
@@ -159,8 +159,15 @@ bits on the active sublattice and 124.55 bits at full width. These are
 heuristic estimates. The original MSIS hardness assumption remains.
 
 This registers the setup commitment in Lean. The kind 15 and
-maskedChangeV1 Lean verifiers still use their original schedule. The new
-opening transcript needs a distinct profile and a proof of its costs.
+maskedChangeV1 Lean verifiers still use their original schedule. The Lean
+maskedChangeV2 profile uses [Packet.checked](../../formal/akita296/K30RomSealRepackPacket.lean).
+Packet.schedule_times checks the tier boundaries. Packet.split_coords
+preserves the order of the evaluation coordinates when the setup changes
+from seven position bits to six. Packet.setup_pinned fixes the first
+payload to the registered commitment. Seal.revised_honest requires a
+successful parse and matching running states. It reduces acceptance to
+kind 15 acceptance and the revised certificate check. The V1 extraction
+bound and Rust codec do not establish V2 security or interoperability.
 
 ### Honest witnesses through the coefficient fold
 
@@ -182,14 +189,41 @@ bounds the joint event of a suitable table and generation failure below
 2⁻⁴³. A successful branch satisfies the coefficient equations and yields
 a table with the required digit range.
 
+### Filtered responses and the terminal page
+
+[Norm.response_bound](../../formal/akita296/K30RomSealRepackNorm.lean)
+bounds the squared response norm by the block count times the squared
+operator bound times the sum of squared source norms. Under Key20.Kept,
+Norm.kept128 and Norm.kept64 give operator bounds 13 and 18 respectively.
+The following sufficient bounds on the sum of squared source norms
+hold for every decoded reply.
+
+| Tier | Norm.trace₃ through Norm.terminal | Norm.encode₃ through Norm.encode₆ |
+| --- | ---: | ---: |
+| 3 | 178666 | 72 |
+| 4 | 663689 | 55419 |
+| 5 | 704649 | 1790 |
+| 6 | 1345050 | 1790 |
+| Terminal | 1492033 | No further decomposition |
+
+[Last.deliver](../../formal/akita296/K30RomSealRepackTerminal.lean)
+requires Key20.Kept, a table zero from cell 40960 onward and a successful
+search. It proves terminal acceptance on the recorded path. Last.before
+keeps the reply-dependent response out of the address through stage 626.
+Last.search tests work and the actual response norm on up to 4096 nonces.
+For inputs determined by replies before stage 626, Last.exhausted under
+Key20.Kept bounds exhaustion by the probability of exceeding the terminal
+source threshold plus (7/8)⁴⁰⁹⁶. Last.tail_bound puts the latter below 2⁻⁷⁶⁸.
+The source threshold is sufficient. Larger tables can still yield valid responses.
+
 ### Remaining generation obligations
 
 The stages theorem connects the tables but accepts separate page inputs
 and points. It does not prove that their commitments, evaluations and
 intervening sum-check messages are the ones read from one certificate.
 The final transcript predicate is a parameter, and its truth is not a
-conclusion. Full completeness needs the revised packet reader, one
-causal generator, and a proof of Ajtai.checked for its output. Levels
+conclusion. Full completeness needs one causal generator and a proof of
+Repack.Packet.checked for its output. Levels
 3 through 6 and the terminal use filtered challenges. The proof must
 bound response encoding and Euclidean norm rejection under those
 distributions. The sign symmetry used for the first folds has only

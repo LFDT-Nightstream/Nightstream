@@ -1129,6 +1129,7 @@ roots = [
   "K30RomSealPacket",
   "K30RomSealPool",
   "K30RomSealReplay",
+  "K30RomSealResult",
   "K30RomSealTrial",
   "K30RomSolver",
   "K30RomSparse",

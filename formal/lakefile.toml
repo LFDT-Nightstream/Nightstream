@@ -89,6 +89,7 @@ roots = [
   "tests.Compression.JointCreate",
   "tests.Compression.JointLedger",
   "tests.Compression.FreshOpening",
+  "tests.Compression.MaskedOpening",
   "tests.Compression.JointChange",
   "tests.Compression.ChangeBytes",
   "tests.Compression.AuthorizedRouting",

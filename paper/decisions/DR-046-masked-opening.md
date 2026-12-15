@@ -1,7 +1,27 @@
 # DR-046 · Recovering two responses for Change
 
-Proposed typed verifier for four lanes of three spends. This proposal needs
-new registration and encoding. It has no wire tag or Rust implementation.
+Lean registers two typed profiles for four lanes of three spends.
+The caller pins the profile before reading the submission. Neither a new
+wire tag nor a Rust implementation is part of this registration.
+
+## Registered profile
+
+[Seal.registered](../../formal/akita296/K30RomSealProfile.lean) dispatches
+on the trusted profile and the supplied envelope. The kind15 branch
+runs the original serialized verifier, independently of the auxiliary
+oracle. The maskedChangeV1 branch requires the certificate envelope.
+Seal.separated rejects both mismatches. Seal.certificate_required
+implies that both the serialized proof and the certificate verify.
+
+For valid first and second inputs in every lane with fitting spans,
+[Seal.solves_batch](../../formal/akita296/K30RomSealComplete.lean)
+constructs solutions for the shifted targets. Given a successful parse
+and matching terminal running states, Seal.registered_honest proves
+acceptance with honest headers exactly when the original verifier
+and the certificate check both pass. This includes proportional images
+and zero commitments. The honest batch theorem covers the interactive
+relation. It does not prove a success rate for generation of the entire
+Fiat–Shamir certificate.
 
 ## Verifier and disclosure
 
@@ -39,10 +59,21 @@ no division in the ring. The strict profile can reject genuine proportional
 pairs. [Seal.honest and Seal.batch](../../formal/akita296/K30RomSealHonest.lean)
 cover the honest header under the valid input and span hypotheses and the
 interactive batch relation. They give no bound on honest rejection by the
-minor check. The second profile omits that check and charges the earlier
-zero event separately.
+minor check. The registered maskedChangeV1 profile omits the minor and charges the
+earlier zero event separately. The strict variant remains an experiment.
 
 ## Joint experiment
+
+[Seal.profile_security](../../formal/akita296/K30RomSealReports.lean)
+splits registered acceptance into matched trials with two valid responses
+at every reached accepted position and joint failure. With the budgets
+below, the registered profile has joint failure below 2⁻¹⁹. The reduction
+reports only the earlier transcript prefix for a zero final challenge
+or two headers for different fresh images giving the same first round
+challenge. The report checks recompute the challenges without a witness.
+These are assumptions about the particular reports produced by this
+reduction. The ROM query limit alone gives no such bounds for fixed
+Poseidon2.
 
 [Seal.joint_split and Seal.p01a](../../formal/akita296/K30RomSealSecurity.lean)
 count unclean trials and matched trials missing a valid response pair at
@@ -69,4 +100,5 @@ risk at most 2⁻¹² and binding, state and endpoint risks each at most
 This conditional result applies only to the modified experiment.
 
 [Regression checks](../../formal/tests/Compression/MaskedOpening.lean)
-cover both zero cases, proportional images and the two bounds.
+cover both zero cases, proportional images, the two bounds, profile
+separation, invalid certificates, honest upgrade and the four-lane batch.

@@ -2526,11 +2526,13 @@ registration of the revised circuit remain open.
 
 ## Masked Change responses (DR-046)
 
-Under the [query and report caps](paper/decisions/DR-046-masked-opening.md#joint-experiment),
-[Seal.p01a](formal/akita296/K30RomSealSecurity.lean) bounds joint response
-failure below 2⁻²⁰ for the proposed strict verifier in the classical ROM.
-The fixed challenge binding cap is a separate assumption from the auxiliary MSIS cap.
-Omitting the minor requires an additional zero-event assumption per lane.
-[Seal.ten](formal/akita296/K30RomSealChange.lean) still assumes the
-exceptional-root bound and terminal matrix, binding, state and endpoint
-caps. The original kind-15 verifier lacks this certificate.
+[Seal.profile_security](formal/akita296/K30RomSealReports.lean) bounds
+joint response failure below 2⁻¹⁹ for the registered maskedChangeV1
+profile in the classical ROM. It assumes the registered setup, at most
+2²⁰ requests per oracle, auxiliary MSIS report probability at most 2⁻²³,
+and per lane at most 2⁻²³ each for the fixed challenge collision and
+zero-preimage reports. [DR-046](paper/decisions/DR-046-masked-opening.md#joint-experiment)
+explains how the reduction produces these reports. No minor check rejects
+proportional commitments. [Seal.ten](formal/akita296/K30RomSealChange.lean)
+still needs the exceptional-root bound and terminal matrix, binding,
+state and endpoint caps. Legacy kind 15 lacks the certificate.

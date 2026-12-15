@@ -1145,6 +1145,7 @@ roots = [
   "K30RomSealRisk",
   "K30RomSealRoot",
   "K30RomSealSecurity",
+  "K30RomSealSetup",
   "K30RomSealTrial",
   "K30RomSealWork",
   "K30RomSolver",

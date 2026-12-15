@@ -2523,3 +2523,14 @@ actual derived challenge needs its own bound. Ordinary MSIS hardness
 does not establish those assumptions. The argument gives one opening.
 The exceptional-challenge bound, full predecessor extraction and
 registration of the revised circuit remain open.
+
+## Masked Change responses (DR-046)
+
+Under the [query and report caps](paper/decisions/DR-046-masked-opening.md#joint-experiment),
+[Seal.p01a](formal/akita296/K30RomSealSecurity.lean) bounds joint response
+failure below 2⁻²⁰ for the proposed strict verifier in the classical ROM.
+The fixed challenge binding cap is a separate assumption from the auxiliary MSIS cap.
+Omitting the minor requires an additional zero-event assumption per lane.
+[Seal.ten](formal/akita296/K30RomSealChange.lean) still assumes the
+exceptional-root bound and terminal matrix, binding, state and endpoint
+caps. The original kind-15 verifier lacks this certificate.

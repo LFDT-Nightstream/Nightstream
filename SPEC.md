@@ -833,3 +833,12 @@ one short opening. The [optional nonce profile](paper/decisions/DR-045-fresh-ope
 binds a 64-bit prover nonce into the ticket address and reduces padding
 by 64 bits. Both profiles require new registration. The kind-15 and
 kind-17 verification rules are unchanged.
+
+## Proposed masked opening check (DR-046)
+
+[DR-046](paper/decisions/DR-046-masked-opening.md) adds four headers and
+one Akita certificate to the outer Change verifier. The recursive circuit
+and the serialized submission inside this experiment stay unchanged.
+The strict profile checks a nonzero minor per lane and may reject honest
+proportional commitments. Both profiles expose 64 boundary trits per lane
+and require new registration and encoding. Neither profile is deployed.

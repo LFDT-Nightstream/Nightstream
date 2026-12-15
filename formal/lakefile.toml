@@ -815,6 +815,7 @@ roots = [
   "K30FreshAddress",
   "K30FreshAdvice",
   "K30FreshAgreement",
+  "K30FreshAuthenticated",
   "K30FreshBinding",
   "K30FreshCapacity",
   "K30FreshCertificate",

@@ -105,6 +105,47 @@ force k ≤ 5 here. The upper bound 2N/2ᵏ for 786,432 coefficients is
 then at least 49,152. This is a limit of the maximum-digit estimate.
 It gives no lower bound on the actual rejection probability.
 
+[SetupFold.bound](../../formal/akita296/K30RomSealOffload.lean) analyzes
+an independent sampling experiment for the existing schedule. Fix the
+setup before drawing 128 independent uniform challenge views. Require
+at least 48 encodable setup responses. With a generator using only ROM
+answers before stage 143, the joint probability of passing this screen
+and failing the stage 143 link or stage 144 response search is below
+2⁻²¹. [SetupFold.screening and SetupFold.rejection](../../formal/akita296/K30RomSealSetup.lean)
+bound the pass probability below 2⁻³⁷ if the true fit rate is at most
+1/8, and the rejection probability below 1/64 if the rate is at least
+1/2. We have no lower bound for the pinned vector's fit rate. The joint
+estimate gives no such guarantee conditional on passing. The registered
+verifier and Rust codec do not perform this experiment.
+
+[Coefficient.bound](../../formal/akita296/K30RomSealCoefficient.lean)
+covers stage 200 of the registered schedule. For a supplied table and
+page chosen using only earlier answers, failure to find a nonce with
+seven work bits, 75 decoded challenges and an encodable response has
+probability below 2⁻⁴⁴. This leaves the table's relation to earlier
+claims to prove.
+
+### Alternative setup packing
+
+[Repack.sizes and Repack.pad](../../formal/akita296/K30RomSealRepack.lean)
+check a candidate schedule with 103 blocks of length 80 and seven
+base-8 response digits. It preserves the padded setup vector, fits all
+54 matrix views within that vector and leaves 54,080 coefficients free
+at the next tier. For every fixed vector, Repack.setup bounds the
+probability of an unencodable setup response by 2⁻²⁰⁸. Repack.chance
+includes the other group and five work bits, giving per-attempt success
+at least 1/33. Repack.bound gives exhaustion below 2⁻¹⁸⁰ for 4,096
+nonces when only replies before stage 144 determine the search input.
+This calculation needs no independent screen.
+
+Repack.report_bounds shows that the setup group's MSIS bound changes
+from 24,117,156 to 192,937,892. The candidate needs a distinct registry,
+matching transcript and key definitions, and hardness assumptions for
+its changed instances. Neither kind 15 nor maskedChangeV1 selects it.
+No registered security bound includes this candidate.
+
+### Remaining generation obligations
+
 Full completeness needs a generator
 for the registered v29w29 opening sequence, bounds for short responses and
 norm checks, and a proof that its sampled transcript passes Ajtai.checked.

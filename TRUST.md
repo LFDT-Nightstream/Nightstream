@@ -2540,7 +2540,12 @@ state and endpoint caps. Legacy kind 15 lacks the certificate.
 The [kind 18 codec](crates/protogalattice/src/lifecycle/compressed/masked_change.rs)
 checks syntax only. [Restart.bound](formal/akita296/K30RomSealRestart.lean)
 limits exhaustion at the first two work checks to below 2⁻²² given a
-generator that reads only earlier oracle answers. The full probability
+generator that reads only earlier oracle answers.
+[SetupFold.bound](formal/akita296/K30RomSealOffload.lean) bounds a joint
+event involving a separate independent setup screen. The pinned vector's
+pass probability remains unknown. The [alternative packing](paper/decisions/DR-046-masked-opening.md#alternative-setup-packing)
+removes that screen from the stage 144 estimate but changes the MSIS
+instances and has no registered security theorem. The full probability
 of honest certificate acceptance remains open. The abstract
 [unpack](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Wire.lean)
 chooses a surjection and [workZeros](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Work.lean)

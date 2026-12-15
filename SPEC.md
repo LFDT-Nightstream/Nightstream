@@ -842,4 +842,7 @@ serialized verifier. The maskedChangeV1 profile additionally requires
 four headers and one Akita certificate. Neither accepts the other
 envelope. The recursive circuit is unchanged. [DR-046](paper/decisions/DR-046-masked-opening.md)
 specifies the exposed boundary trits, the honest acceptance equivalence
-and the response bound. The new profile has no Rust wire encoding.
+and the response bound. The [Rust codec](crates/protogalattice/src/lifecycle/compressed/masked_change.rs)
+encodes maskedChangeV1 as kind 18, version 1. It checks syntax and shape.
+Applications must pin the profile and verify both proofs and header binding.
+The production verifier still accepts the original kind 15 format only.

@@ -86,10 +86,10 @@ theorem one_draw {S J : Type} [DecidableEq S] [Fintype S] [Nonempty S] [Fintype 
   field_simp
   nlinarith [congrArg (fun x => x * v) div]
 
-theorem missed {S X : Type} [Fintype S] [Nonempty S] [Fintype X] [DecidableEq X]
+theorem missed {I S X : Type} [DecidableEq I] [Fintype S] [Nonempty S] [Fintype X] [DecidableEq X]
     (good : S → Prop) [DecidablePred good] (p : ℝ)
     (draw : ∀ v : ℝ, (𝔼 a : S, if good a then 0 else v) = p*v)
-    (key : Fin 4096 → X) (inj : Function.Injective key) (indices : Finset (Fin 4096)) :
+    (key : I → X) (inj : Function.Injective key) (indices : Finset I) :
     (𝔼 h : X → S, if ∀ i ∈ indices, ¬good (h (key i)) then (1 : ℝ) else 0) =
       p^indices.card := by
   induction indices using Finset.induction_on with

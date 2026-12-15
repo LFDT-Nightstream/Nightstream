@@ -3787,3 +3787,13 @@ from the original program. It applies the consumed Coin snapshot before
 resolving the storage setter. Each WASM role uses the registered 181-row
 geometry. The 20 active interleaving rows fit one 32-row batch. The original
 create benchmark keeps its 16-row batch.
+
+## Masked Change envelope
+
+[DR-046](../paper/decisions/DR-046-masked-opening.md#kind-18-version-1)
+assigns kind 18 version 1 to the four-lane certificate envelope.
+The caller supplies four registered three-step statements. The codec
+checks the total length before reading the nested proof, delegates its
+decoding to the kind 15 codec, and checks the fixed extension dimensions
+and canonical ranges. Kind 15 keeps its own tag and bytes. The codec
+provides no certificate verification or fallback to the legacy profile.

@@ -2536,3 +2536,14 @@ explains how the reduction produces these reports. No minor check rejects
 proportional commitments. [Seal.ten](formal/akita296/K30RomSealChange.lean)
 still needs the exceptional-root bound and terminal matrix, binding,
 state and endpoint caps. Legacy kind 15 lacks the certificate.
+
+The [kind 18 codec](crates/protogalattice/src/lifecycle/compressed/masked_change.rs)
+checks syntax only. [Restart.bound](formal/akita296/K30RomSealRestart.lean)
+limits exhaustion at the first two work checks to below 2⁻²² given a
+generator that reads only earlier oracle answers. The full probability
+of honest certificate acceptance remains open. The abstract
+[unpack](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Wire.lean)
+chooses a surjection and [workZeros](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Work.lean)
+uses a finite ordering. Rust verification would require explicit compatible
+choices for both and a proof that the decoded certificate and headers
+satisfy the registered checks.

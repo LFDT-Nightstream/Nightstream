@@ -1,8 +1,9 @@
 # DR-046 · Recovering two responses for Change
 
 Lean registers two typed profiles for four lanes of three spends.
-The caller pins the profile before reading the submission. Neither a new
-wire tag nor a Rust implementation is part of this registration.
+The caller pins the profile before reading the submission. The Rust codec
+assigns kind 18 to maskedChangeV1. Its parser checks the envelope syntax.
+The typed Lean verifier specifies acceptance.
 
 ## Registered profile
 
@@ -22,6 +23,66 @@ and the certificate check both pass. This includes proportional images
 and zero commitments. The honest batch theorem covers the interactive
 relation. It does not prove a success rate for generation of the entire
 Fiat–Shamir certificate.
+
+## Kind 18, version 1
+
+All integers are little endian. A field word is an unsigned 64-bit integer
+below 2⁶⁴ − 59. Extension elements use real then imaginary field words.
+Ring coefficients run in increasing degree. Arrays run in index order,
+with the last index varying fastest. The proof bytes omit the caller's
+registered statements and external evidence.
+
+1. Write ASCII PGL, byte 18, byte 1, the unsigned 32-bit byte length of
+   the original proof and those exact kind 15 version 1 bytes.
+2. Write four headers in lane order. Each contains a 32-byte digest,
+   17 ring elements of 64 coefficients, eight public words, eight
+   extension elements for the first round and 64 trits. Encode each
+   trit t as the single byte t + 1.
+3. Write the certificate values (4 × 64), rounds (29 × 4), parts (6),
+   key rounds (25 × 3) and final key value (1) as extension elements.
+   Append the unsigned 32-bit root nonce.
+4. Write 20,834 field words in [Readers.Message](../../formal/akita296/K30Readers.lean)
+   declaration order at v29w29. Flatten each field in index order.
+5. Write 569 pages. Each contains three cells followed by an unsigned
+   32-bit nonce. Each cell contains eight extension elements followed by
+   an unsigned 32-bit energy at most 3,050,574,770. All nonces are below
+   4,096. Reject trailing bytes.
+
+[Encoding.envelope_size](../../formal/akita296/K30RomSealEncoding.lean)
+computes 8,992 bytes per header and 437,517 bytes in addition to the
+original proof. It verifies dimensions. Mapping the abstract cell reader
+and work ordering to executable checks remains a separate obligation.
+
+## Honest generation
+
+[Seal.generate_requests](../../formal/akita296/K30RomSealGeneration.lean)
+uses the span and validity hypotheses of Inputs to reach three truthful
+opening requests in the interactive game with 57 draws and two charges
+of 2⁻⁴⁸. This gives the requests to the Akita opening prover.
+
+Stage 57 checks two work bits. The root nonce varies the last key message
+without changing its value or any prior message. For a prefix chosen only
+from earlier answers, [Ajtai.adaptive_failure](../../formal/akita296/K30RomSealWork.lean)
+gives (3/4)⁴⁰⁹⁶ for exhaustion of this work search in the classical ROM.
+Stage 58 checks ten work bits. [Pages.first_failure](../../formal/akita296/K30RomSealPages.lean)
+and Pages.first_floor give (1023/1024)⁴⁰⁹⁶ > 1/64 for one fixed first
+page after the root. Pages.adaptive gives the exact exhaustion law for
+any page predicate chosen using only earlier replies.
+
+[Restart.bound](../../formal/akita296/K30RomSealRestart.lean) partitions
+the root nonce range into four groups of 1,024. It selects one successful
+root per group and searches the 4,096 first-page nonces under each.
+The chance of any empty root group or exhaustion across all four first
+pages is below 2⁻²². The pre-root generator may read only earlier answers.
+Restart.worked proves both work predicates at the returned transcript
+addresses. Neither result assumes independent success of the two stages.
+
+These bounds cover work checks only. Full completeness needs a generator
+for the registered v29w29 opening sequence, bounds for short responses and
+norm checks, and a proof that its sampled transcript passes Ajtai.checked.
+The existing [offTower_complete](../../formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/OffComplete.lean)
+uses a different packing and trace schedule and assumes fit and work
+conditions. It cannot supply this conclusion directly.
 
 ## Verifier and disclosure
 

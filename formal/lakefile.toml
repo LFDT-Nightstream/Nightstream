@@ -1084,6 +1084,7 @@ roots = [
   "K30Resources",
   "K30RomFilter",
   "K30RomGate",
+  "K30RomGuard",
   "K30RomHonest",
   "K30RomLaw",
   "K30RomMass",

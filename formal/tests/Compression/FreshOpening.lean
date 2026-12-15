@@ -2,6 +2,7 @@ import ProtogaLattice.Claims.Compression.Nightstream.FreshOpening
 import K30FreshObstruction
 import K30FreshProjectedReports
 import K30FreshRepeat
+import K30FreshAuthenticated
 import tests.Meta.AxiomAudit
 
 /-! # DR-045. Joint risk for the original adaptive transcript -/
@@ -140,3 +141,5 @@ end ProtogaLattice.Tests.FreshOpening
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.native_readback
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.recursive
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Profile.Parameters.space
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.read_or_msis
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.altered

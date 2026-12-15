@@ -2,6 +2,7 @@ import ProtogaLattice.Claims.Compression.Nightstream.FreshOpening
 import K30FreshObstruction
 import K30FreshProjectedReports
 import K30FreshRepeat
+import K30FreshSharedLog
 import K30FreshAuthenticated
 import tests.Meta.AxiomAudit
 
@@ -138,12 +139,41 @@ theorem honestRead : HonestRead := by
   rw [show (2 : ℝ)^28 = 268435456 by norm_num] at h
   simpa only [Local.roundTrip, Local.output, Local.packetLog] using h
 
+/-- DR-045. Only the two receipts and images differ between calls to the reader.
+Both calls use all addresses from both local updates. -/
+def SharedRead : Prop :=
+  ∀ {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] (D : Setup Root Proof Link K m)
+    (P : Local.Pcs Root Proof Link) (id : Scope) (A : Key) (v w : Unmix.Vector),
+    m ≤ 196608 → (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1 →
+    (negaNorm Params.v1Modulus 64).vecNorm w ≤ 1 →
+    let ok := fun (h : H Root Proof Link) (M : Randomness K m) =>
+      let u := Local.prove D P id A v none
+      let oracle := D.oracle M h
+      ∃ a b, u.run h oracle = some a ∧
+        let t := Local.prove D P id A w a.next
+        let all := u.queries h oracle ++ t.queries h oracle
+        t.run h oracle = some b ∧ a.image = A *ᵥ v ∧ b.image = A *ᵥ w ∧
+        a.prior = none ∧ b.prior = a.next ∧ a.next ≠ none ∧ b.next ≠ none ∧
+        Local.accepts D P id A a oracle ∧ Local.accepts D P id A b oracle ∧
+        Local.recover D P id A all a.image a.receipt = v ∧
+        Local.recover D P id A all b.image b.receipt = w
+    (v - w ≠ 0 ∧ A *ᵥ (v - w) = 0 ∧ (negaNorm Params.v1Modulus 64).vecNorm (v - w) ≤ 2) ∨
+      chance (fun h => ¬ ∀ M, ok h M) ≤ 5 / 134217728
+
+theorem sharedRead : SharedRead := by
+  intro Root Proof Link K m _ _ _ _ _ D P id A v w small sv sw
+  have h := Local.both_read D P id A v w (by norm_num; exact small) sv sw
+  rw [show (2 : ℝ)^27 = 134217728 by norm_num] at h
+  simpa only [Relations.IsMSISSolution, Local.joint, Local.output, Local.packetLog] using h
+
 end ProtogaLattice.Tests.FreshOpening
 
 #audit_axioms ProtogaLattice.Tests.FreshOpening.publicGate
 #audit_axioms ProtogaLattice.Tests.FreshOpening.reportBudget
 #audit_axioms ProtogaLattice.Tests.FreshOpening.honestProfile
 #audit_axioms ProtogaLattice.Tests.FreshOpening.honestRead
+#audit_axioms ProtogaLattice.Tests.FreshOpening.sharedRead
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.preserves
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.preserves
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.five_reports

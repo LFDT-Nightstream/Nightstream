@@ -1,5 +1,6 @@
 import ProtogaLattice.Claims.Compression.Nightstream.FreshOpening
 import K30FreshObstruction
+import K30FreshLocalProfile
 import tests.Meta.AxiomAudit
 
 /-! # DR-045. Joint risk for the original adaptive transcript -/
@@ -53,7 +54,30 @@ theorem originalLogBound : OriginalLogBound := by
   norm_num at h
   exact h
 
+open Profile
+
+/-- DR-045. The actual scan returns a packet for the supplied image, even for a nonzero
+initial commitment. The two bounds count the ordinary and polynomial queries together. -/
+theorem honestProfile {Root Proof Link : Type} [Finite Root] [Finite Proof] [Finite Link]
+    (params : Parameters Root Proof Link) (P : Local.Pcs Root Proof Link) (id : Scope)
+    (A : Key) (v : Unmix.Vector) (prior : Curve.State E Bits) (M : Randomness E Bits)
+    (short : (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1) :
+    let D := params.setup
+    let t := Local.prove D P id A v prior
+    t.Bounded (2^29 + 6291457) ∧
+    (𝔼 h, ((t.queries h (D.oracle M h)).length : ℝ)) ≤ 23068673 ∧
+    (𝔼 h, if Curve.accepts (D.oracle M h) prior ∧ ¬ Local.succeeds D P id A v prior h M
+      then (1 : ℝ) else 0) ≤ 1 / 2 ^ 28 ∧
+    (∃ h, ∀ N, Local.succeeds D P id A v none h N) :=
+  Local.honest_cost params P id A v prior M short
+
 end ProtogaLattice.Tests.FreshOpening
+
+#audit_axioms ProtogaLattice.Tests.FreshOpening.honestProfile
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.reached_accepts
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.reduction
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.live_readback
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.ChangeLane.advice_size
 
 #audit_axioms ProtogaLattice.Tests.FreshOpening.originalLogBound
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.same_opening

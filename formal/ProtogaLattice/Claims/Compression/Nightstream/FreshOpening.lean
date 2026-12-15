@@ -1,5 +1,7 @@
 import K30FreshBatchMonitor
 import K30FreshLift
+import K30FreshNonceFold
+import K30FreshNonceRate
 import K30FreshProfile
 
 /-! # DR-045. Short openings for accepted and recursively reached folds -/
@@ -102,5 +104,38 @@ theorem fresh_honest {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq
     (short : (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1) :
     chance (fun h => ¬ Local.roundTrip D P id A v h) ≤ 5 / 2 ^ 28 :=
   Local.round_trip D P id A v small short
+
+open scoped BigOperators Classical
+
+set_option synthInstance.maxSize 1024
+
+/-- DR-045. After the prefix chooses a valid base fold, a matching short opening and
+an accepted prior, the prover draws a uniform 64-bit nonce. The joint probability of
+meeting those conditions and failing either attachment or exact recovery is at most 21/2²⁸. -/
+theorem fresh_adaptive_attach {Root Proof Link K : Type} {m q : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] {r : Change.Programs}
+    (D : Setup Root Proof (Nonce.Value × Link) K m)
+    (b : ChangeLane.Model r Root Proof (Nonce.Value × Link) (D.acc 0))
+    (P : Local.Pcs Root Proof Link) (c : Fin 4) (s : Seed)
+    (t : Nonce.Prepare Root Proof Link K m r c s)
+    (reg : b.pcs s c = Nonce.wrap P 0) (small : m ≤ 3 * 2 ^ 16) (count : t.Bounded q)
+    (budget : q + (2 ^ 29 + (32 * m + 1)) + 16 ≤ 2 ^ 40) :
+    (𝔼 h, 𝔼 M, 𝔼 n, if ¬ Nonce.preserved D b P c s t n h M then (1 : ℝ) else 0) ≤
+      21 / 2 ^ 28 :=
+  Nonce.adaptive_attach D b P c s t reg small count budget
+
+/-- DR-045. Start with an empty pending state and a fixed short input. Choose the
+second short input from the first packet and its log. Using nonce zero followed by
+a uniform nonce, both checks pass and the reader returns both inputs from one log
+except with probability below 11/2²⁸. This bound requires no report cap. -/
+theorem fresh_pair {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K]
+    (D : Setup Root Proof (Nonce.Value × Link) K m) (P : Local.Pcs Root Proof Link)
+    (id : Scope) (A : Key) (v : Unmix.Vector) (choose : Nonce.Choice D)
+    (small : m ≤ 3 * 2 ^ 16) (short : (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1)
+    (follows : ∀ xs u, (negaNorm Params.v1Modulus 64).vecNorm (choose xs u) ≤ 1) :
+    (𝔼 h, 𝔼 M, 𝔼 n, if ¬ Nonce.together D P id A v choose h M n then (1 : ℝ) else 0) <
+      11 / 2 ^ 28 :=
+  Nonce.two_reads D P id A v choose small short follows
 
 end ProtogaLattice.Claims.Nightstream

@@ -391,8 +391,86 @@ theorem sharedPositions : SharedPositions := by
   · exact Batch.per_position D b p count budget
   · exact Batch.bound D b p count budget
 
+set_option synthInstance.maxSize 1024
+
+/-- DR-045 uses the same verifier, reader and oracle tables for two consecutive local
+updates. The second short input may depend on the first packet and its ordered log. -/
+def AdaptivePair : Prop :=
+  ∀ {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K]
+    (D : Setup Root Proof (Fin (2 ^ 64) × Link) K m) (P : Local.Pcs Root Proof Link)
+    (id : Scope) (A : Key) (v : Unmix.Vector)
+    (choose : Nonce.Log Root Proof Link K m → Local.Packet D → Unmix.Vector),
+    m ≤ 196608 → (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1 →
+    (∀ xs u, (negaNorm Params.v1Modulus 64).vecNorm (choose xs u) ≤ 1) →
+    let ok := fun (h : H Root Proof (Nonce.Value × Link)) (M : Randomness K m) (n : Fin (2 ^ 64)) =>
+      let registered := Nonce.wrap P 0
+      let t := Local.prove D registered id A v none
+      let xs := Local.packetLog D t h M
+      let w := choose xs (Local.output D t h M)
+      ∃ a b, Local.output D t h M = some a ∧
+        let u := Local.prove D (Nonce.wrap P n) id A w a.next
+        let log := xs ++ Local.packetLog D u h M
+        Local.output D u h M = some b ∧ a.image = A *ᵥ v ∧ b.image = A *ᵥ w ∧
+        a.prior = none ∧ b.prior = a.next ∧ a.next ≠ none ∧ b.next ≠ none ∧
+        Local.accepts D registered id A a (D.oracle M h) ∧
+        Local.accepts D registered id A b (D.oracle M h) ∧
+        Local.recover D registered id A log a.image a.receipt = v ∧
+        Local.recover D registered id A log b.image b.receipt = w
+    (𝔼 h, 𝔼 M, 𝔼 n, if ¬ ok h M n then (1 : ℝ) else 0) < 11 / 268435456
+
+theorem adaptivePair : AdaptivePair := by
+  intro Root Proof Link K m _ _ _ _ _ _ D P id A v choose small short follows ok
+  have h := Claims.Nightstream.fresh_pair D P id A v choose (by norm_num; exact small) short follows
+  rw [show (2 : ℝ) ^ 28 = 268435456 by norm_num] at h
+  exact h
+
+/-- DR-045 accounts for prior requests and attachment in one budget. Given a valid base
+fold, opening and prior, the test checks the projection, next state and full-log read. -/
+def AdaptiveAttachment : Prop :=
+  ∀ {Root Proof Link K : Type} {m q : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K]
+    {r : Change.Programs} (D : Setup Root Proof (Nonce.Value × Link) K m)
+    (b : ChangeLane.Model r Root Proof (Nonce.Value × Link) (D.acc 0))
+    (P : Local.Pcs Root Proof Link) (c : Fin 4) (s : Seed)
+    (t : Nonce.Prepare Root Proof Link K m r c s),
+    b.pcs s c = Nonce.wrap P 0 → m ≤ 196608 → t.Bounded q →
+    q + (2 ^ 29 + (32 * m + 1)) + 16 ≤ 2 ^ 40 →
+    (∀ n, (Nonce.attach D b P c s t n).Bounded (q + (2 ^ 29 + (32 * m + 1)))) ∧
+    let ok := fun (h : H Root Proof (Nonce.Value × Link)) (M : Randomness K m) (n : Fin (2 ^ 64)) =>
+      let V := D.oracle M h
+      let i := t.run h V
+      let A := key (ChangeLane.app r s c) (List.ofFn s)
+      baseAccepted r c s i.1 → solves A (baseImage r c s i.1) i.2.1 → Curve.accepts V i.2.2 →
+        let g := Nonce.attach D b P c s t n
+        ∃ f, g.run h V = some f ∧ Lane.project D b c s f = i.1 ∧
+          f.running.2 = i.2.2 ∧ f.folded.2 ≠ none ∧
+          f.Accepted (verifier D b c s) (relationsAt D b c s h M) ∧
+          Lane.read D b c s (g.queries h V) f = i.2.1
+    (𝔼 h, 𝔼 M, 𝔼 n, if ¬ ok h M n then (1 : ℝ) else 0) ≤ 21 / 268435456
+
+attribute [local irreducible] Exec.IVC.AdaptiveFoldGame.Application.lane in
+theorem adaptiveAttachment : AdaptiveAttachment := by
+  intro Root Proof Link K m q _ _ _ _ _ _ r D b P c s t reg small count budget
+  have h := Claims.Nightstream.fresh_adaptive_attach D b P c s t reg
+    (by norm_num; exact small) count budget
+  rw [show (2 : ℝ) ^ 28 = 268435456 by norm_num] at h
+  refine ⟨fun n => Nonce.attach_bound D b P c s t n count, le_trans (le_of_eq ?_) h⟩
+  refine Finset.expect_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun a _ =>
+    Finset.expect_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun M _ =>
+      Finset.expect_congr rfl fun n _ => ?_
+  dsimp only [Nonce.preserved]
+  congr 1
+
 end ProtogaLattice.Tests.FreshOpening
 
+#audit_axioms ProtogaLattice.Tests.FreshOpening.adaptiveAttachment
+#audit_axioms ProtogaLattice.Tests.FreshOpening.adaptivePair
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.fixed_check
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.fixed_reader
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.adaptive_read
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.submitted_tag
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Profile.Parameters.nonceSpace
 #audit_axioms ProtogaLattice.Tests.FreshOpening.sharedPositions
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Batch.original_prefix
 #audit_axioms ProtogaLattice.Tests.FreshOpening.foldInspection

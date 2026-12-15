@@ -46,6 +46,8 @@ import ProtogaLattice.Claims.Security.Reductions
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_batch
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_gate
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_honest
+#audit_axioms ProtogaLattice.Claims.Nightstream.fresh_adaptive_attach
+#audit_axioms ProtogaLattice.Claims.Nightstream.fresh_pair
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_change_ten
 #audit_axioms ProtogaLattice.Claims.Nightstream.change_bytes_ten
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.JointHistory.RunSpec.scan_sound

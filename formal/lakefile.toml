@@ -1120,6 +1120,8 @@ roots = [
   "K30RomRequests",
   "K30RomResult",
   "K30RomScript",
+  "K30RomSealBase",
+  "K30RomSealLocal",
   "K30RomSolver",
   "K30RomSparse",
   "K30RomStart",

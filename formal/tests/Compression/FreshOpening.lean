@@ -169,8 +169,8 @@ theorem sharedRead : SharedRead := by
 
 open NightstreamFPrime.Spec.RandomOracle
 
-/-- DR-045 reproduces the output and full ordered log for every fixed ticket table
-with one uniform field value and at most one ticket lookup per request. -/
+/-- For each fixed ticket table the DR-045 sampler matches the joint distribution of
+the output and ordered query log using q uniform field elements and at most q ticket lookups. -/
 def SamplingLaw : Prop :=
   ∀ {Addr K Out : Type} {m q : ℕ} [Field K] [DecidableEq K] [Fintype K]
     (decode : Cube m → Option Addr) (t : Tree Addr (Wire K m) K Out), t.Bounded q →
@@ -190,8 +190,8 @@ theorem samplingLaw : SamplingLaw := by
     Sampling.sampler_bound decode (Sampling.logged_bound bound),
     fun coins h => Sampling.access decode h t coins, fun h => Sampling.original decode h bound⟩
 
-/-- DR-045 charges at most one report per run. The reporting program receives the
-producer, a finite field tape and ticket replies. No polynomial table is supplied. -/
+/-- The DR-045 monitor counts a run once if any of the five tests fires. It uses
+a field tape and ticket replies without receiving the polynomial table. -/
 def OneMonitor : Prop :=
   ∀ {Root Proof Link K Tape : Type} {m q : ℕ} [Field K] [DecidableEq K]
     [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]

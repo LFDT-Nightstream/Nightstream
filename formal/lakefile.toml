@@ -1134,6 +1134,7 @@ roots = [
   "K30RomSealJoint",
   "K30RomSealLocal",
   "K30RomSealMass",
+  "K30RomSealOffload",
   "K30RomSealPacket",
   "K30RomSealPages",
   "K30RomSealPool",

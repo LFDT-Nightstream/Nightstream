@@ -2455,3 +2455,29 @@ the transactions to the registered bytes. The result assumes trustworthy
 registration and efficient local programs for the efficiency claim. It
 does not prove that fixed hashes implement random oracles, that Rust refines
 the Lean verifier or that a particular work factor follows.
+
+## Proposed permissionless opening check (DR-045)
+
+[DR-045](paper/decisions/DR-045-fresh-opening.md) changes the typed
+recursive relation. It leaves the registered byte bounds above unchanged.
+[`fresh_opening` and `fresh_gate`](formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
+bound the joint probability of acceptance and a missing norm-one-or-smaller
+Ajtai opening by **41/2²⁶ < 2⁻²⁰** for one position or one local check.
+The reached-fold event also requires reaching the specified position.
+The probability includes rejections.
+
+The producer has Q requests with Q + 16 ≤ 2⁴⁰. It sees a classical
+ticket oracle **and a masked polynomial oracle**. This second ideal
+primitive lets the verifier check one pending point outside the fixed
+recursive update. No public implementation or transfer from ordinary
+random oracles is known here. The registration supplies the codecs,
+two commitment schemes, a challenge function, and for recursive use
+the extended digest and decoder.
+
+Each of [five report probabilities](paper/decisions/DR-045-fresh-opening.md#the-five-computational-assumptions)
+must be at most 2⁻²³ for the selected producer. Two cover curve checks
+and three cover the row commitments. In particular, agreement at the
+actual derived challenge needs its own bound. Ordinary MSIS hardness
+does not establish those assumptions. The argument gives one opening.
+The exceptional-challenge bound, full predecessor extraction and
+registration of the revised circuit remain open.

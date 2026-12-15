@@ -1,0 +1,238 @@
+# DR-045. Recover one short fresh opening from the observed transcript
+
+**Typed proposal, 2026-12-14.** This record covers P0.1a for an extension
+of the [recursive verifier](DR-040-terminal-recursive-recovery.md).
+There is no registered circuit, byte format or native implementation for
+this rule. [DR-039](DR-039-starstream-change.md) keeps its existing
+single-fold knowledge assumption.
+
+## What the extractor returns
+
+Fix one of the four Change lanes and one of its two predecessor positions.
+Let A be the lane's seed-derived rank-17 Ajtai matrix and V the fresh
+commitment of the reached claim. The program must return a vector v of
+2¹⁹ ring elements with **Av = V and coefficient norm at most one**.
+It gets the seed, the ordered query addresses and the claim. It needs
+no second execution. The proof places no restriction that V be zero
+or that the running commitment be zero.
+
+The [public theorems](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
+bound **joint** failure by **41/2²⁶ < 2⁻²⁰** under the five report
+bounds and query limit below. Rejections and unreached positions
+contribute zero. Conditioning on acceptance can increase the risk.
+
+| Lean theorem | When failure counts |
+| --- | --- |
+| `fresh_gate` | The local verifier accepts the proposed image, receipt, prior state, certificate and next state, yet recovery misses. The producer supplies no predecessor or terminal witness to this check. |
+| `fresh_opening` | The three-step terminal experiment reaches the selected fold and the program misses its actual fresh commitment. One choice of program per lane works for every producer, continuation and position. |
+
+Neither theorem returns the full predecessor pair. In particular, a short
+opening does not exclude the exceptional algebraic challenges in
+[the line argument](../../formal/akita296/K30Line.lean). P0.1b and
+the connection to the registered single-fold game remain open.
+
+## Who sees what
+
+Choose the registration and the adaptive producer before sampling. Draw a
+uniform seed and a uniform tape from a finite nonempty space, a uniform
+20-bit ticket function and an independent uniform mask. A classical
+[query tree](../../formal/akita296/K30FreshSimulation.lean) sees answers
+to its own requests. Each path makes at most Q requests across both
+oracles, where Q + 16 ≤ 2⁴⁰. Each distinct ticket address has one stable
+answer. The 16 submitted addresses count even if the producer never
+queried them. The producer can choose its claim after the replies.
+
+The [registration](../../formal/akita296/K30FreshCertificate.lean)
+fixes a polynomial commitment scheme (PCS) per seed and lane, a digest
+on the extended state, and a decoder. The
+[domain](../../formal/akita296/K30FreshDomain.lean) fixes a canonical
+address codec, interpolation nodes, sample points, a second commitment
+scheme for curves, and the function deriving a challenge from the prior
+state, the 16 addresses and the curve root. Both schemes supply
+[deterministic algorithms and completeness equations](../../formal/akita296/K30FreshPCS.lean).
+Registration alone gives no security bound on any of these choices.
+
+The [terminal experiment](../../formal/akita296/K30FreshObserved.lean)
+takes a terminal witness pair and a continuation as the **producer's
+output**. These are inputs to the extraction analysis. The recursive
+verifier gets no predecessor proofs or history. `Route.valid` checks
+the terminal relations and digest. [`Route.checked`](../../formal/akita296/K30FreshRoute.lean)
+advances only through valid continuation answers. `Lane.first_or_collision`
+gives the first backward request or a state collision for a valid
+three-step terminal. It gives no guarantee that an arbitrary continuation
+will reach the earlier position. `Lane.observed` identifies the loss on
+the original transcript. `Lane.same_opening` proves that identical
+address logs give the same result on the same claim.
+
+## Why enough queries reveal a vector
+
+1. Arrange the 2²⁵ coefficients as 512 rows of width k = 65,536.
+   [Encode each row](../../formal/akita296/K30FreshCode.lean) as W of
+   degree below k and a quotient T of degree below 2k. At a point x
+   verify W³ − W = ZT, where Z vanishes on the k grid nodes. Agreement
+   at 3k distinct points forces the identity. At the nodes the values
+   are ternary. [`reconstruct_short`](../../formal/akita296/K30FreshLinear.lean)
+   also checks the linear image against the actual V.
+2. A [receipt](../../formal/akita296/K30FreshProtocol.lean) contains
+   16 distinct evaluation points with both row vectors and proofs.
+   A ticket pays when its answer is zero. The address binds V, the
+   [seed and lane](../../formal/akita296/K30FreshScope.lean), both roots,
+   the linear image proof, the point, both sample vectors and both proofs.
+   The verifier recomputes the addresses and checks the matrix key.
+3. [`Ticket.rare_le`](../../formal/akita296/K30FreshTicket.lean)
+   charges at most 2⁻²⁶ for getting 16 paid eligible addresses in a group
+   with fewer than 196,608 observed eligible addresses under the query
+   limit. This charge covers adaptive choice of the group. Repeated
+   queries to the same address count once toward that threshold.
+4. [`PCS.decode`](../../formal/akita296/K30FreshBinding.lean)
+   and [the reduction](../../formal/akita296/K30FreshReduction.lean)
+   recover the rows by interpolation or produce a commitment report.
+   The resulting vector comes from the recorded addresses and receipt.
+   There is no signing key, opening service or hardware attestation.
+
+The ticket argument uses the idea of recovering data from verified
+oracle queries in [Deo and Tremblay Thibault, §§4.1–4.2](https://eprint.iacr.org/2026/1127.pdf#page=17).
+The distinction between evaluation and interpolation binding follows
+[Külaots et al., Definitions 2–3](https://eprint.iacr.org/2026/326.pdf#page=10).
+The report games here also count distinct proofs of the same value.
+
+## Why the recursive check needs a second oracle
+
+A [direct check](../../formal/akita296/K30FreshCertificate.lean)
+gets 25/2²⁶ from the ticket argument and the three row commitment reports.
+It calls the ticket oracle inside F′. [`direct_requires_oracle`](../../formal/akita296/K30FreshScope.lean)
+exhibits the dependence. A fixed arithmetic circuit cannot make that call
+in this model.
+
+The [extended relation](../../formal/akita296/K30FreshDeferred.lean)
+pairs the running instance with one pending point and value, initially
+empty. Each proof adds a receipt and a curve certificate. A degree-16
+path goes through the prior point and the 16 new addresses, repeating
+the first address when the state is empty. The
+[certificate](../../formal/akita296/K30FreshReadings.lean) commits to
+one polynomial and opens two linear maps. One checks the 17 values
+together. The other checks the value at the derived challenge. The new
+state is the point and value at that challenge. [`Domain.fixed`](../../formal/akita296/K30FreshDomain.lean)
+makes the update independent of both oracle tables. `Domain.decision`
+checks a nonempty final state with one polynomial query. The state size
+depends on the registration and stays fixed as the history grows.
+
+The [extra ideal oracle](../../formal/akita296/K30FreshMask.lean)
+extends the paid bit on canonical m-bit addresses. For a point z take the
+multilinear Boolean basis vector u(z). The oracle returns u(z)ᵀBu(z).
+The diagonal of B is the paid-bit table, zero on invalid encodings.
+The off-diagonal entries are independent uniform field elements hidden
+from the producer. [`evaluate_embed` and `evaluate_along`](../../formal/akita296/K30FreshTensor.lean)
+give the bits at Boolean addresses and degree at most 32m along each
+path. This model draws on the accumulation idea in
+[Chen et al., §§2, 5 and 8](https://eprint.iacr.org/2023/587.pdf#page=42).
+Their oracle interface differs. No theorem transfers their result to
+these tickets.
+
+The producer can query arbitrary off-grid points. Counting only direct
+ticket queries would omit information. [`Tree.distribution`](../../formal/akita296/K30FreshDistribution.lean)
+couples the adaptive replies by translating the mask for each fixed
+ticket table. [`Basis.trace_eq`](../../formal/akita296/K30FreshPrefix.lean)
+recovers at most one ticket address per query from the address prefix.
+[`Tree.rare_le`](../../formal/akita296/K30FreshScarce.lean) then carries
+the ticket charge through the simulation. The simulation proves a
+probability bound. It supplies no public implementation of the polynomial
+oracle from a hash function. This is a stronger ideal model than the
+classical random oracle model for the registered bytes.
+
+## The five computational assumptions
+
+For the producer under analysis assume **each** event below has
+probability at most 2⁻²³ over the same draws. They may overlap.
+[`Local.reports`](../../formal/akita296/K30FreshReporter.lean) and
+[`Lane.five_reports`](../../formal/akita296/K30FreshProjectedReports.lean)
+identify the five public tests, using one run and at most 32m + 1
+additional polynomial queries. The monitor keeps the original log as
+a prefix. The extractor uses the original log alone.
+
+| Report | Evidence |
+| --- | --- |
+| `curveConflict` | One curve root passes two different 17-value projections. |
+| `agreement` | A root different from the reference commitment passes the single projection at the actual challenge with the reference value. |
+| `doubleAnswer` | The same root and point admit two distinct verified entries, even if only the proofs differ. The test also includes entries regenerated from the fitted rows. |
+| `rebind` | A verified interpolation set for the main or quotient rows recommits to a different root. |
+| `linear` | One main root verifies two distinct Ajtai projections. |
+
+[`Compact.invalid_report`](../../formal/akita296/K30FreshCompact.lean)
+gives one of the first two reports when a bad update passes the final
+check. The second report is a substantive assumption about the
+challenge and commitment together. [`Seal.many`](../../formal/akita296/K30FreshAgreement.lean)
+handles a candidate with **known** rows at 2²⁴ distinct points. It
+does not bound adaptive agreement for an arbitrary root. No argument
+here derives the five bounds from Module-SIS, a PCS interface, or the
+size of the field. A security claim for a producer class must justify the
+bounds for that class, including any retained information about public
+parameters. Quantifying over arbitrary programs with hardcoded evidence
+for a fixed registration would require separate justification.
+
+[`Lane.reduction`](../../formal/akita296/K30FreshLoss.lean) adds the
+five report probabilities and the ticket loss. The budget is
+2⁻²⁶ + 5 × 2⁻²³ = 41/2²⁶ **per lane and position**.
+
+## Size, completeness and registration
+
+The [quadratic-field profile](../../formal/akita296/K30FreshProfile.lean)
+takes m = 196,608, injective codecs for each 4,096-bit row root and
+16,384-bit point or image proof, and 65,536-bit bounds for the curve
+root and each of its two links. [`Address.ticket`](../../formal/akita296/K30FreshAddress.lean)
+encodes the whole ticket with canonical padding. The state carries
+196,608 quadratic-field elements plus one value when nonempty.
+
+For a fixed short vector, fixed prior and mask, [`Local.honest_cost`](../../formal/akita296/K30FreshLocalProfile.lean)
+bounds the joint probability of an accepted prior and a failed local
+update by 2⁻²⁸ over the ticket table. [`Local.two_steps`](../../formal/akita296/K30FreshRepeat.lean)
+bounds failure of two consecutive updates on **two fixed vectors** under
+one ticket table by 2⁻²⁷. Neither result establishes completeness of an
+adaptive compiled application.
+
+| Honest work for one local packet | Expected requests at most | Hard cap |
+| --- | ---: | ---: |
+| [16 ticket searches](../../formal/akita296/K30FreshSearch.lean) | 16,777,216 | 536,870,912 |
+| Curve sampling | 6,291,457 | 6,291,457 |
+| Total | 23,068,673 | 543,162,369 |
+
+The prover can interpolate from the samples, open the two maps and discard
+the samples. The extractor can group observed addresses, find pivots by
+[prefix elimination](../../formal/akita296/K30FreshPrefix.lean) and
+interpolate over the field. These operations require efficient codecs
+and commitment algorithms. The numbers above count ideal requests.
+Even writing out all curve query points at 16 bytes per coordinate
+would take over 18 TiB per packet. They are internal calls, separate
+from the size of the proof. Practical proving remains an open problem.
+
+[`FullHint.cannotRegister`](../../formal/akita296/K30FreshObstruction.lean)
+rules out the earlier full sample hint at the v1 witness size under its
+positive-step hypotheses. The compact proposal stores only the two
+projections' certificate. [`Domain.live_readback`](../../formal/akita296/K30FreshNative.lean)
+needs the size profile, a live setup and both block span conditions.
+It gives a decoder for the typed transitions with iteration + 1 below
+the modulus. This is an existence proof. The circuit must still implement
+the new transition and decoder, bind the extended state, satisfy the
+layout bounds, and be registered again.
+
+Given a **valid encoded transition** and a short opening of its image,
+[`Domain.read_or_msis`](../../formal/akita296/K30FreshAuthenticated.lean)
+recovers that transition or produces a nonzero Module-SIS solution of
+norm at most two. `Domain.altered` gives the same collision bound for
+distinct valid transitions with equal images. Both arguments compare
+two openings. An arbitrary image need not encode a valid transition.
+
+## Checks on PR 9
+
+The [independent Lean targets](../../formal/tests/Compression/FreshOpening.lean)
+pin the opening equation, report tests, query bounds and honest costs.
+The [generated audit](../../formal/STATUS.md) records their dependencies.
+
+- The first review identified possible reuse across seeds. The ticket
+  now includes the seed and lane. `rekey_disjoint` checks separation.
+- A sizing review found that carrying every curve sample could not fit.
+  The obstruction and compact readback proofs keep that test explicit.
+- Independent checks at cee2248 followed the original adaptive log,
+  matched the five report events and checked two consecutive local
+  updates. A trivial commitment instance tested the types only. It
+  supplies no evidence for the five security assumptions.

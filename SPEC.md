@@ -819,3 +819,14 @@ against the registered matrices, delegates the opening and combines both
 bounds for a submission selecting its statement. It requires the checkpoint
 to cover the accepted base registration and the folded assumptions above for
 each restricted folded submission.
+
+## Proposed fresh opening rule (DR-045)
+
+[DR-045](paper/decisions/DR-045-fresh-opening.md) is a typed experiment
+for a future registration. It allocates no wire tag. The recursive
+step checks a receipt for the fresh Ajtai image and updates a single
+pending point and value. The terminal verifier checks that pair with
+an additional ideal polynomial oracle. The verifier receives no list
+of prior proofs. [The trust record](TRUST.md#proposed-permissionless-opening-check-dr-045)
+specifies the model and the five computational assumptions for recovering
+one short opening. The kind-15 and kind-17 verification rules are unchanged.

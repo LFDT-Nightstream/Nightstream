@@ -101,10 +101,10 @@ private def certificate (P : Seal K m nodes samples) (fieldBits : K ↪ Cube 128
 
 def packAt (V : Image) (P : Seal K m nodes samples) (encode : Point Root Proof ↪ Cube m)
     (fieldBits : K ↪ Cube 128) (rootBits : P.Root ↪ Cube (2 ^ 16))
-    (linkBits : P.Link ↪ Cube (2 ^ 16)) (small : m ≤ 2 ^ 18) :
-    ((Curve.State K m × Receipt Root Proof × P.Certificate) × (Fin (2 ^ 23) → Fin 3)) ↪ W :=
+    (linkBits : P.Link ↪ Cube (2 ^ 16)) (small : m ≤ 3 * 2 ^ 16) :
+    ((Curve.State K m × Receipt Root Proof × P.Certificate) × (Fin (12000000) → Fin 3)) ↪ W :=
   let bits := join (state fieldBits) (join (receipt V encode) (certificate P fieldBits rootBits linkBits))
-  let blocks := (2 ^ 19 * 64 - 2 ^ 23) / 7
+  let blocks := (2 ^ 19 * 64 - 12000000) / 7
   let padded := bits.trans (pad false (m := blocks * 11) (by unfold blocks; omega))
   let chunks := padded.trans (rows blocks 11 Bool).toEmbedding
   let trits := chunks.trans (block.arrowCongrRight.trans (rows blocks 7 (Fin 3)).symm.toEmbedding)
@@ -112,8 +112,8 @@ def packAt (V : Image) (P : Seal K m nodes samples) (encode : Point Root Proof �
 
 noncomputable def pack (P : Seal K m nodes samples) (encode : Point Root Proof ↪ Cube m)
     (fieldBits : K ↪ Cube 128) (rootBits : P.Root ↪ Cube (2 ^ 16))
-    (linkBits : P.Link ↪ Cube (2 ^ 16)) (small : m ≤ 2 ^ 18) :
-    ((Curve.State K m × Receipt Root Proof × P.Certificate) × (Fin (2 ^ 23) → Fin 3)) ↪ W :=
+    (linkBits : P.Link ↪ Cube (2 ^ 16)) (small : m ≤ 3 * 2 ^ 16) :
+    ((Curve.State K m × Receipt Root Proof × P.Certificate) × (Fin (12000000) → Fin 3)) ↪ W :=
   packAt 0 P encode fieldBits rootBits linkBits small
 
 end ProtogaLattice.Akita.K30.Fresh.Arithmetic.Capacity

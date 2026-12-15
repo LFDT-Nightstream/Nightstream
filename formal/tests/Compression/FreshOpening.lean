@@ -257,7 +257,7 @@ theorem samplingLaw : SamplingLaw := by
     fun coins h => Sampling.access decode h t coins, fun h => Sampling.original decode h bound⟩
 
 /-- DR-045 keeps the original transcript and fold when checking the pending point.
-The loss experiment needs at most one more ticket lookup. -/
+The loss experiment needs at most q + 1 ticket lookups. -/
 def FoldInspection : Prop :=
   ∀ {Root Proof Link K : Type} {m q : ℕ} [Field K] [DecidableEq K] [Fintype K]
     {r : Change.Programs} (D : Setup Root Proof Link K m)
@@ -338,8 +338,63 @@ theorem oneMonitor : OneMonitor := by
     fun _ _ => Iff.rfl, Lane.single_run D b c k p count budget,
     jointRate_le D b c k p count⟩
 
+/-- DR-045 checks all eight possible positions against one execution. The bounds use a
+cap at each position or one cap on the union of reports for the entire run. -/
+def SharedPositions : Prop :=
+  ∀ {Root Proof Link K Tape : Type} {m q : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]
+    {r : Change.Programs} (D : Setup Root Proof Link K m)
+    (b : ChangeLane.Model r Root Proof Link (D.acc 0))
+    (p : ∀ s, Tape → Tree (PCS.Input Root Proof Link) (Wire K m) K (∀ c, Output D b c s)),
+    (∀ s ω, (p s ω).Bounded q) → q + 16 ≤ 2 ^ 40 →
+    let bad : Event Root Proof Link K m Tape := fun w h M =>
+      let V := D.oracle M h
+      let t := p w.1 w.2
+      ∃ i : Fin 4 × Fin 2, ∃ z f,
+        let S := verifier D b i.1 w.1
+        let R := relationsAt D b i.1 w.1 h M
+        t.run h V i.1 = some z ∧ z.1.steps = 3 ∧ Route.valid S R z.1 ∧
+        Route.checked S R z.2 i.2.val 2 (Route.start S R z.1) = some f ∧
+        ¬ validOpening D b i.1 w.1 f (Lane.read D b i.1 w.1 (t.queries h V) f)
+    let n := q + 8 * (32 * m + 1)
+    let draw : Seed → Tape → (Fin n → K) →
+        OracleComp (PCS.Input Root Proof Link) Ticket ((Fin 4 × Fin 2) → Option (Local.Record D)) :=
+      fun s ω => Batch.draw D b s (p s ω) q
+    let reports : ℝ := 𝔼 w : Seed × Tape, 𝔼 h : H Root Proof Link, 𝔼 coins : Fin n → K,
+      let records := (draw w.1 w.2 coins).run h
+      if ∃ i : Fin 4 × Fin 2, Local.notice D (b.pcs w.1 i.1) (w.1, i.1)
+        (key (ChangeLane.app r w.1 i.1) (List.ofFn w.1)) (records i)
+        then (1 : ℝ) else 0
+    (∀ s ω coins, (draw s ω coins).QueryBound n) ∧
+    (∀ (w : Seed × Tape) (h : H Root Proof Link) (M : Randomness K m) (i : Fin 4 × Fin 2),
+      let t := Batch.lane D b p i.1 w.1 w.2
+      let V := D.oracle M h
+      (Batch.monitor D b w.1 (p w.1 w.2)).run h V i =
+        (reporter D b i.1 w.1 i.2 t).run h V) ∧
+    probability bad ≤ reports + 1 / 2 ^ 23 ∧
+    ((∀ c k, jointRate D b c k (Batch.lane D b p c) q ≤ 5 / 2 ^ 23) →
+      probability bad ≤ 41 / 2 ^ 23 ∧ probability bad < 1 / 2 ^ 17) ∧
+    (reports ≤ 5 / 2 ^ 23 → probability bad ≤ 6 / 2 ^ 23 ∧ probability bad < 1 / 2 ^ 20)
+
+attribute [local irreducible] Exec.IVC.AdaptiveFoldGame.Application.lane in
+theorem sharedPositions : SharedPositions := by
+  intro Root Proof Link K Tape m q _ _ _ _ _ _ _ _ r D b p count budget bad n draw reports
+  have same : reports = Batch.rate D b p q := by
+    refine Finset.expect_congr rfl fun w _ =>
+      Finset.expect_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun h _ =>
+      Finset.expect_congr rfl fun coins _ => ?_
+    exact if_congr Iff.rfl rfl rfl
+  rw [same]
+  refine ⟨fun s ω => Batch.draw_bound D b s (p s ω) (count s ω), ?_, ?_, ?_, ?_⟩
+  · exact Batch.record_at D b p
+  · exact Claims.Nightstream.fresh_batch D b p count budget
+  · exact Batch.per_position D b p count budget
+  · exact Batch.bound D b p count budget
+
 end ProtogaLattice.Tests.FreshOpening
 
+#audit_axioms ProtogaLattice.Tests.FreshOpening.sharedPositions
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Batch.original_prefix
 #audit_axioms ProtogaLattice.Tests.FreshOpening.foldInspection
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.finiteLoss_eq
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.finite_reduction

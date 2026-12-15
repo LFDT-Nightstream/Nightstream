@@ -827,6 +827,7 @@ roots = [
   "K30FreshComplete",
   "K30FreshCoupling",
   "K30FreshCurve",
+  "K30FreshDecision",
   "K30FreshDeferred",
   "K30FreshDirect",
   "K30FreshDistribution",

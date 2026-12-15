@@ -857,6 +857,7 @@ roots = [
   "K30FreshReadback",
   "K30FreshReadings",
   "K30FreshReduction",
+  "K30FreshRepeat",
   "K30FreshReporter",
   "K30FreshRisk",
   "K30FreshRoute",

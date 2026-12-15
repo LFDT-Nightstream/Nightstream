@@ -1,5 +1,5 @@
 import K30RomSealChange
-import K30RomSealHonest
+import K30RomSealReports
 
 /-! # DR-046. Masked openings and zero challenges in Change -/
 
@@ -61,6 +61,47 @@ theorem proportional (U : (a.lane seed).types.Running) (V : Fresh.Image) (c : Fr
   rintro ⟨i,j,ne⟩
   exact ne (by rw [same, same, mul_right_comm])
 
+variable (i : Seed) (s : Supply) (h : Seal.Oracle) (fs : Serialized.Oracle b i)
+  (hash : Compact.Hash) (raw : Serialized.Submission)
+
+attribute [local irreducible] Compact.verify Serialized.config Ajtai.checked
+
+theorem legacy_oracle (other : Seal.Oracle) :
+    Seal.registered b i s h test fs hash .kind15 (.inl raw) ↔
+      Seal.registered b i s other test fs hash .kind15 (.inl raw) := Iff.rfl
+
+theorem missing_certificate :
+    ¬ Seal.registered b i s h test fs hash .maskedChangeV1 (.inl raw) := id
+
+theorem invalid_certificate (x : Seal.Submission b i)
+    (bad : ¬ Ajtai.checked (Rom.Origin.key (Seal.matrix b i)) Ajtai.reader s h (Seal.get b i x)) :
+    ¬ Seal.registered b i s h test fs hash .maskedChangeV1 (.inr x) :=
+  fun ok => bad (Seal.certificate_required b i s h test fs hash x ok).2
+
+theorem honest_batch (w : Seal.Inputs b i) :
+    let A := Rom.Origin.key (Seal.matrix b i)
+    let V := Seal.targets b i (Seal.headers b i w)
+    let v := Ajtai.pack (Seal.vectors b i w)
+    ∃ e : Ajtai.Values, Ajtai.Valid A V e v ∧
+      Compression.Game.Reach (1/2^48)
+        (Compression.Verifier.afterTables (Ajtai.verifier A) (Ajtai.statement A V e) v)
+        (· = some (Ajtai.statement A V e, v)) 57 2 :=
+  Seal.batch b i _ _ (Seal.solves_batch b i w)
+
+theorem honest_upgrade (w : Seal.Inputs b i) (cert : Ajtai.Certificate)
+    (v : Compact.Reading Serialized.Parsed)
+    (read : (Compact.verify (Serialized.config b i s) raw).eval fs hash = some v)
+    (run : Seal.matchesRun b i w v.packet)
+    (ok : Seal.registered b i s h test fs hash .kind15 (.inl raw))
+    (valid : Ajtai.checked (Rom.Origin.key (Seal.matrix b i)) Ajtai.reader s h
+      (Seal.get b i (raw, Seal.headers b i w, cert))) :
+    Seal.registered b i s h test fs hash .maskedChangeV1 (.inr (raw, Seal.headers b i w, cert)) :=
+  (Seal.registered_honest b i s h test fs hash w raw cert v read run).2 ⟨ok, valid⟩
+
+theorem zero_check (f : Rom.Gate.Claim a seed) :
+    Seal.hitsZero a seed (Raw.«prefix» a seed f) ↔
+      (Raw.actual a seed (Raw.input a seed f)).c = 0 := Iff.rfl
+
 end ProtogaLattice.Tests.MaskedOpening
 
 #audit_axioms ProtogaLattice.Tests.MaskedOpening.checked
@@ -69,3 +110,9 @@ end ProtogaLattice.Tests.MaskedOpening
 #audit_axioms ProtogaLattice.Tests.MaskedOpening.zero_later
 #audit_axioms ProtogaLattice.Tests.MaskedOpening.prior_zero
 #audit_axioms ProtogaLattice.Tests.MaskedOpening.proportional
+#audit_axioms ProtogaLattice.Tests.MaskedOpening.legacy_oracle
+#audit_axioms ProtogaLattice.Tests.MaskedOpening.missing_certificate
+#audit_axioms ProtogaLattice.Tests.MaskedOpening.invalid_certificate
+#audit_axioms ProtogaLattice.Tests.MaskedOpening.honest_upgrade
+#audit_axioms ProtogaLattice.Tests.MaskedOpening.zero_check
+#audit_axioms ProtogaLattice.Tests.MaskedOpening.honest_batch

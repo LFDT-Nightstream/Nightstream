@@ -1135,6 +1135,7 @@ roots = [
   "K30RomSealPool",
   "K30RomSealProfile",
   "K30RomSealReplay",
+  "K30RomSealReports",
   "K30RomSealResult",
   "K30RomSealRisk",
   "K30RomSealSecurity",

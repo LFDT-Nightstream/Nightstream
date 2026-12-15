@@ -1086,6 +1086,7 @@ roots = [
   "K30RomAjtaiBounds",
   "K30RomAjtaiLayout",
   "K30RomAjtaiPack",
+  "K30RomAjtaiRelation",
   "K30RomBound",
   "K30RomDelivery",
   "K30RomFilter",

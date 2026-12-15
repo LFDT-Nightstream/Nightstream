@@ -1,6 +1,7 @@
 import ProtogaLattice.Claims.Compression.Nightstream.FreshOpening
 import K30FreshObstruction
-import K30FreshLocalProfile
+import K30FreshProjectedReports
+import K30FreshRepeat
 import tests.Meta.AxiomAudit
 
 /-! # DR-045. Joint risk for the original adaptive transcript -/
@@ -18,7 +19,7 @@ open scoped Matrix BigOperators
 attribute [local instance] Circuit.fact_nonSquare_v1 cubeOrder pointSpace
 open Classical
 
-/-- DR-045. The opener is fixed before the tape, producer, lane position and oracle tables.
+/-- DR-045 fixes the opener before the tape, producer, lane position and oracle tables.
 A failure is a norm or Ajtai equation failure on an actual reached request. -/
 def OriginalLogBound : Prop :=
   ∀ {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
@@ -54,26 +55,74 @@ theorem originalLogBound : OriginalLogBound := by
   norm_num at h
   exact h
 
+/-- DR-045 verifies this public condition without imposing a terminal or circuit relation. -/
+def PublicGate : Prop :=
+  ∀ {Root Proof Link K Tape : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]
+    (D : Setup Root Proof Link K m) (C : Seed → Local.Pcs Root Proof Link)
+    (A : Seed → Key) (c : Fin 4) (p : Seed → Tape → Local.Algorithm D) {q : ℕ},
+    (∀ s ω, (p s ω).Bounded q) → q + 16 ≤ 2 ^ 40 →
+    probability (Local.curveConflict D p) ≤ 1 / 2 ^ 23 →
+    probability (Local.curveAgreement D p) ≤ 1 / 2 ^ 23 →
+    Local.risk D C A c p (Local.doubleAnswer D) ≤ 1 / 2 ^ 23 →
+    Local.risk D C A c p (Local.rebind D) ≤ 1 / 2 ^ 23 →
+    Local.risk D C A c p (Local.linear D) ≤ 1 / 2 ^ 23 →
+    let failure := fun (w : Seed × Tape) (h : H Root Proof Link) (M : Randomness K m) =>
+      let V := D.oracle M h
+      let t := p w.1 w.2
+      ∃ u, t.run h V = some u ∧
+        ((admissible (scopedTest (PCS.test (C w.1)) (w.1, c)) (A w.1) u.image u.receipt ∧
+          Compact.update D.curve D.address D.challenge u.prior (keys u.image u.receipt)
+            u.certificate = some u.next) ∧ Curve.accepts V u.next) ∧
+        let v := Local.find D C A c w.1 (t.queries h V) u.image u.receipt
+        ¬ ((negaNorm Params.v1Modulus 64).vecNorm v ≤ 1 ∧ A w.1 *ᵥ v = u.image)
+    probability failure ≤ 41 / 2 ^ 26 ∧ probability failure < 1 / 2 ^ 20
+
+theorem publicGate : PublicGate := by
+  intro Root Proof Link K Tape m _ _ _ _ _ _ _ _ D C A c p q count budget x y z a b
+  exact Claims.Nightstream.fresh_gate D C A c p count budget x y z a b
+
+/-- DR-045 charges one extra sample table to test all five reports against a single run. -/
+def ReportBudget : Prop :=
+  ∀ {Root Proof Link K : Type} {m : ℕ} [Field K] {r : Change.Programs}
+    (D : Setup Root Proof Link K m) (b : ChangeLane.Model r Root Proof Link (D.acc 0))
+    (c : Fin 4) (s : Seed) (k : Fin 2) (t : Producer D b c s)
+    (h : H Root Proof Link) (M : Randomness K m) {q : ℕ}, t.Bounded q →
+    (reporter D b c s k t).Bounded (q + (32 * m + 1)) ∧
+    (t.queries h (D.oracle M h)).IsPrefix ((reporter D b c s k t).queries h (D.oracle M h))
+
+theorem reportBudget : ReportBudget := by
+  intro Root Proof Link K m _ r D b c s k t h M q count
+  exact ⟨reporter_bounded D b c s k t count, reporter_prefix D b c s k t h M⟩
+
 open Profile
 
-/-- DR-045. The actual scan returns a packet for the supplied image, even for a nonzero
-initial commitment. The two bounds count the ordinary and polynomial queries together. -/
-theorem honestProfile {Root Proof Link : Type} [Finite Root] [Finite Proof] [Finite Link]
+/-- DR-045 bounds joint rejection for the supplied image and counts both kinds of query. -/
+def HonestProfile : Prop :=
+  ∀ {Root Proof Link : Type} [Finite Root] [Finite Proof] [Finite Link]
     (params : Parameters Root Proof Link) (P : Local.Pcs Root Proof Link) (id : Scope)
-    (A : Key) (v : Unmix.Vector) (prior : Curve.State E Bits) (M : Randomness E Bits)
-    (short : (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1) :
+    (A : Key) (v : Unmix.Vector) (prior : Curve.State E Bits) (M : Randomness E Bits),
+    (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1 →
     let D := params.setup
     let t := Local.prove D P id A v prior
     t.Bounded (2^29 + 6291457) ∧
     (𝔼 h, ((t.queries h (D.oracle M h)).length : ℝ)) ≤ 23068673 ∧
     (𝔼 h, if Curve.accepts (D.oracle M h) prior ∧ ¬ Local.succeeds D P id A v prior h M
       then (1 : ℝ) else 0) ≤ 1 / 2 ^ 28 ∧
-    (∃ h, ∀ N, Local.succeeds D P id A v none h N) :=
-  Local.honest_cost params P id A v prior M short
+    (∃ h, ∀ N, Local.succeeds D P id A v none h N)
+
+theorem honestProfile : HonestProfile := by
+  intro Root Proof Link _ _ _ params P id A v prior M short
+  exact Local.honest_cost params P id A v prior M short
 
 end ProtogaLattice.Tests.FreshOpening
 
+#audit_axioms ProtogaLattice.Tests.FreshOpening.publicGate
+#audit_axioms ProtogaLattice.Tests.FreshOpening.reportBudget
 #audit_axioms ProtogaLattice.Tests.FreshOpening.honestProfile
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.five_reports
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.misses
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.two_steps
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.reached_accepts
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.reduction
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Domain.live_readback

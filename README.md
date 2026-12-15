@@ -35,7 +35,9 @@ Where Nightstream departs from a paper, a record in [paper/decisions/](paper/dec
 
 ## Applications
 
-Nightstream proves [Starstream](https://github.com/LFDT-Nightstream/Starstream) transactions. A transaction has one WebAssembly run for each coroutine and one interleaving run that links them, and Nightstream compresses all of them into one proof. The [live integration guide](crates/pgl-starstream/live/README.md) proves a create transaction captured from a running Starstream ledger, with the memory circuit sized automatically to the transaction. Each fold checks computation and memory together. The create compresses three lanes into one ledger proof. The adapter requires public traces and discloses final RAM.
+Nightstream proves [Starstream](https://github.com/LFDT-Nightstream/Starstream) transactions. A transaction has one WebAssembly run for each coroutine and one interleaving run that links them, and Nightstream compresses all of them into one proof. The [live integration guide](crates/pgl-starstream/live/README.md) proves a create transaction captured from a running Starstream ledger, with the memory circuit sized automatically to the transaction. Each fold checks computation and memory together. The create compresses three lanes into one ledger proof. The joint create adapter requires public traces and discloses final RAM.
+
+For separate WASM and interleaving proofs, [the independent run API](crates/pgl-starstream/src/live/single.rs) uses the same memory checks with [a commitment to final RAM](paper/decisions/DR-040-committed-boundary.md). The verifier receives the final application state and commitment. Starstream checks the links between runs.
 
 You can also write your own application in Rust, as a block of constraint rows that attaches to the recursion circuit. Lean generates that circuit ahead of time, so you never need to run Lean to build an application. [crates/protogalattice/src/circuit/apps/](crates/protogalattice/src/circuit/apps/) has the applications that ship with the library.
 

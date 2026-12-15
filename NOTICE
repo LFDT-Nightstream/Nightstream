@@ -15,6 +15,9 @@ SuperNeo (https://github.com/LFDT-Nightstream/SuperNeo-deprecated), Apache Licen
   crates/protogalattice/src/folding/claims/layout.rs
       the same packing in Rust, `Span` and `Layout::from_spans`
       (nightstream-fprime/src/bounded_depth/layout.rs, `Kind` and `layout`)
+  crates/pgl-starstream/src/transaction.rs
+      Poseidon2 of width 12 over F_q, its instance INSTANCE_12 at e57744b, for Starstream's
+      transaction commitment (neo-ccs/src/crypto/poseidon2.rs)
   formal/ProtogaLattice/Foundations/Ring/Rq/Native.lean
       word arithmetic modulo 2^64 - 59 on 32-bit limbs, a wide product reduced by the modulus's
       special form (NightstreamFPrime/Export/NativeGoldilocks.lean)

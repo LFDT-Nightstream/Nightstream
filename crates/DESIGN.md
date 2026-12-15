@@ -3685,14 +3685,14 @@ The adapter at `f7743762` built the WASM and interleaving circuits and their wit
 | p3's `PrimeCharacteristicRing`, `PrimeField64` and `Field` methods (`from_u64`, `from_bool`, `as_canonical_u64`, `try_inverse`, `NEG_ONE`, `ORDER_U64`) | one trait, `pgl_application::FieldOps`, implemented for `pgl_arith::Fq` |
 | `neo-params` (`Q`, the geometry's security error) | `pgl_arith::Q` and a local error |
 | `neo_ccs`: sparse R1CS, `check_ccs_rowwise_zero`, `CcsError` | ported to `pgl_application::ccs` |
-| `neo_ccs::crypto::poseidon2`, width 12 | ported, the one copy. Starstream's `transaction_commitment` hashes with it, and Starstream's tests check that commitment against the create and spend commitments exported at Nightstream `e57744b`. |
+| `neo_ccs::crypto::poseidon2`, width 12 | ported for the frontend. Starstream's `transaction_commitment` hashes with it, and Starstream's tests check that commitment against the create and spend commitments exported at Nightstream `e57744b`. |
 | `neo_application`: `R1csBuilder`, `TaggedR1csBuilder`, the column registry, memory catalog, memory check, continuity, range checks, `event_commitment`, `MemoryPreload`, `MemoryPortActivation` | ported to `pgl_application` |
-| `nightstream::nebula` without its prover: `Geometry`, `Program`, `Layout`, `Application`, `R1csApplication`, `Run`, `live::{circuit, Run, Step, Statement}`, `batched_slots`, `RangeCheck`, `SharedColumns` | ported to `pgl_application::nebula` |
+| `nightstream::nebula` without its prover: `Geometry`, `Program`, `Layout`, `Application`, `R1csApplication`, `Run`, `live::{circuit, Run, Step}`, `batched_slots`, `RangeCheck`, `SharedColumns` | ported to `pgl_application::nebula` |
 | `nightstream::application::{Affine, private_variables}` | ported to `pgl_application`, without the F′ recipe writer that only the old prover reads |
 | `neo_wasm`, all of it except the Rocq exporter `bin/export_wasm_rocq.rs` | ported to `pgl_wasm` |
 | `nightstream::{Engine, CpuProverPool, CompressionSetup, CompressionKey}`, `nebula::proving`, folding, lifecycle, `ns-compress`, `neo-ajtai`, `neo-reductions`, `neo-transcript`, `nightstream-fprime` | deleted with the old prover backend |
 
-The frontend supplies the WASM circuit, R1CS builder and application witnesses. The trusted application layout selects the state, auxiliary and memory port columns consumed by the joint circuit.
+The frontend supplies the WASM circuit, R1CS builder and application witnesses. `Run::steps` executes the application and captures operation slots. The DR-038 circuit checks those operations in the same step as the application. The trusted application layout selects the state, auxiliary and memory port columns consumed by the joint circuit.
 
 ### Where the code lives
 
@@ -3707,7 +3707,7 @@ Each ported file names its source file and revision in its module docstring, and
 
 ### Independent runs
 
-`pgl-starstream::live::RunVerifier` builds a DR-038 lane from a trusted application template and its padded ROM. The caller authenticates the initial state and images and checks transaction rules across verified runs. Each proof opens the final application words and a RAM commitment. The verifier computes the terminal root from both. The proof omits the final RAM image. This interface makes no zero-knowledge claim.
+[`pgl_starstream::live::RunVerifier`](pgl-starstream/src/live/single.rs) uses [DR-040](../paper/decisions/DR-040-committed-boundary.md) and builds a DR-038 lane from a trusted application template and its padded ROM. The caller authenticates the initial state and images and checks transaction rules across verified runs. Each proof opens the final application words and a RAM commitment. The verifier computes the terminal root from both. The proof omits the final RAM image. This interface makes no zero-knowledge claim.
 
 `RunProver` streams the captured steps into the lane, retaining the current RAM between batches. Different ROMs require separate circuits. Circuits using the same compression backend share a deferred pinned prover key and its commitment key. Required Metal initialization precedes sharing. The public-trace and registered change adapters keep their DR-038 and DR-039 statements. Exported whole-run fixtures still use DR-037.
 

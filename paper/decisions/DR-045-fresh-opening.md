@@ -30,6 +30,11 @@ zero. Conditioning on acceptance can increase the risk.
 | `fresh_attach` | For a fixed accepted base fold with a known short opening, the extension fails to preserve the fold, produce an accepted update with nonempty pending state or recover the supplied vector. The bound is 5/2²⁸ for m ≤ 196,608 without report assumptions. |
 | `fresh_honest` | For a fixed short input, an honest local update fails to pass or to return that exact vector for some accepted prior and mask. This separate probability is at most 5/2²⁸ with m ≤ 196,608 and no report hypotheses. |
 
+The [optional nonce profile](#choosing-the-honest-input-after-earlier-replies)
+extends honest attachment to an input chosen after earlier replies.
+It also gives an exact two-input recovery bound for an adaptive second
+input. Neither result assumes a numerical report cap.
+
 For the single-fold theorem the producer returns a fold claim or
 nothing. [`Lane.packet_run`](../../formal/akita296/K30FreshAccepted.lean)
 projects a claim to its local presentation while preserving the
@@ -339,10 +344,70 @@ local check or either exact reading fails is at most 5/2²⁷
 over the ticket table, uniformly in the common mask. If different inputs
 have the same image, v − w is a nonzero kernel vector of norm at most two.
 The result follows by grouping direct queries by image, removing repeats
-and adding the two single-input losses. Completeness for an adaptive
-compiled application remains open.
+and adding the two single-input losses.
 
-| Honest work for one local packet | Expected requests at most | Hard cap |
+## Choosing the honest input after earlier replies
+
+If the next witness depends on a previous packet, the fixed-input
+bounds do not apply directly. In the optional profile the prover first
+chooses the short vector, then draws one independent uniform 64-bit
+nonce for all 16 searches. No other party supplies randomness.
+
+[`Nonce.wrap`](../../formal/akita296/K30FreshNonceLink.lean) pairs
+the nonce with the row image proof. The linear verifier checks the proof
+component. The ticket address includes **both** components. Changing
+the nonce changes the encoded address even if the image and proof are
+unchanged. The update and challenge use the resulting addresses.
+`Nonce.fixed_check` and `Nonce.fixed_reader` allow one registration
+with default nonce zero for every packet. The prover may choose any
+nonce in the opening recovery game. Only the following honest
+probability bounds rely on uniform sampling.
+
+[`Address.nonceTicket`](../../formal/akita296/K30FreshAddress.lean)
+reduces the padding from 3,774 to 3,710 bits and retains the full
+16,384-bit image proof. The ticket still occupies 196,608 bits.
+[`Parameters.nonceSetup` and `Parameters.nonceSpace`](../../formal/akita296/K30FreshProfile.lean)
+use the same size limits with a challenge function on these extended
+addresses. The encoding differs from the original profile.
+
+For a prefix of at most Q requests, [the resampling proof](../../formal/akita296/K30FreshNonce.lean)
+keeps its observed ticket replies and replaces every other one by
+an independent draw. The prefix result stays fixed. The chance that
+its observed addresses include the new nonce is at most Q/2⁶⁴.
+[`Nonce.adaptive`](../../formal/akita296/K30FreshNonceTape.lean)
+includes the ticket lookups needed to reproduce polynomial replies.
+If the nonce is new, the next searches use only untouched tickets.
+The [reader](../../formal/akita296/K30FreshNonceLog.lean) filters
+by the full header, so direct entries under other nonces cannot
+change that reading.
+
+* [`fresh_adaptive_attach`](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
+  requires m ≤ 196,608, the matching row registration and
+  Q + 2²⁹ + (32m + 1) + 16 ≤ 2⁴⁰. A run counts only if the prefix
+  supplies an accepted base fold, a matching short opening and a valid
+  prior. The joint probability of those conditions and failure to
+  preserve the fold, accept the extension or recover the supplied
+  opening is at most 21/2²⁸. The [reader](../../formal/akita296/K30FreshNonceFold.lean)
+  gets the entire log. The underlying local estimate in
+  [`Nonce.keeps_le`](../../formal/akita296/K30FreshNonceAdaptive.lean)
+  is Q/2⁶⁴ + 5/2²⁸.
+* [`fresh_pair`](../../formal/ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean)
+  starts from the empty state with a fixed short vector and nonce zero.
+  A fixed function of the first packet and its log chooses the second
+  short vector before the new nonce. Both updates use one ticket table
+  and mask. Both reads use the same concatenated log, even when the
+  images coincide. The chance that a local check fails or either
+  reading differs from its input is **below 11/2²⁸**. The [proof](../../formal/akita296/K30FreshNonceRate.lean) adds
+  two 5/2²⁸ losses, the first update's query bound divided by 2⁶⁴ and
+  1/2⁶⁴ for drawing zero. It requires m ≤ 196,608.
+
+These are probabilities over the joint draws including the mask.
+They establish honest recovery in the typed experiment. Completeness of
+an adaptive compiled application remains open.
+
+## Proving costs and circuit registration
+
+| Honest work for one fixed input | Expected requests at most | Hard cap |
 | --- | ---: | ---: |
 | [16 ticket searches](../../formal/akita296/K30FreshSearch.lean) | 16,777,216 | 536,870,912 |
 | Curve sampling | 6,291,457 | 6,291,457 |
@@ -383,7 +448,9 @@ query sequence, uniformly over the prior state and mask.
 They pin the distribution for every fixed ticket table and the single
 monitor's five tests, input tape and query limit. `SharedPositions`
 also checks that the eight records agree with their per-position
-counterparts and tests both aggregate bounds.
+counterparts and tests both aggregate bounds. `AdaptivePair` checks
+both updates with the same reader and verifier. `AdaptiveAttachment`
+checks the prefix, projection, new pending state and combined budget.
 The [generated audit](../../formal/STATUS.md) records their dependencies.
 
 - The single-fold audit expands the verifier equation, folded witness

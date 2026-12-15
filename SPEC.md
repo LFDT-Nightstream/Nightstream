@@ -829,4 +829,7 @@ pending point and value. The terminal verifier checks that pair with
 an additional ideal polynomial oracle. The verifier receives no list
 of prior proofs. [The trust record](TRUST.md#proposed-permissionless-opening-check-dr-045)
 specifies the model and the five computational assumptions for recovering
-one short opening. The kind-15 and kind-17 verification rules are unchanged.
+one short opening. The [optional nonce profile](paper/decisions/DR-045-fresh-opening.md#choosing-the-honest-input-after-earlier-replies)
+binds a 64-bit prover nonce into the ticket address and reduces padding
+by 64 bits. Both profiles require new registration. The kind-15 and
+kind-17 verification rules are unchanged.

@@ -2487,6 +2487,15 @@ It uses none of the five report assumptions. Under the same size limit,
 carries this guarantee to a fixed accepted base fold with a supplied
 short opening of its fresh commitment.
 
+In the [optional nonce profile](paper/decisions/DR-045-fresh-opening.md#choosing-the-honest-input-after-earlier-replies),
+the honest prover draws a uniform 64-bit nonce after choosing the input.
+Under its validity, size and combined query limits, `fresh_adaptive_attach`
+bounds the joint probability of valid inputs and a failure to attach or
+recover the exact opening by 21/2²⁸. For two local updates, `fresh_pair`
+bounds failure by less than 11/2²⁸ even when the second input depends
+on the first packet and log. These results
+need no report cap. An arbitrary producer remains free to choose its nonce.
+
 The producer has Q requests with Q + 16 ≤ 2⁴⁰. It sees a classical
 ticket oracle **and a masked polynomial oracle**. This second ideal
 primitive lets the verifier check one pending point outside the fixed

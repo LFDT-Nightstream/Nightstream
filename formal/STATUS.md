@@ -19,8 +19,8 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 571 targets in 80 test modules.
-- 551 depend on: choice, Quot.sound, propext.
+- 574 targets in 80 test modules.
+- 554 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 2 take `ProtogaLattice.Akita.Automatic.Authorized.Setup` as a hypothesis.
@@ -61,13 +61,19 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 2 take `ProtogaLattice.Akita.K30.Change.Live.Setup` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.K30.Change.advantage` as a hypothesis.
 - 20 take `ProtogaLattice.Akita.K30.Deployment` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Setup` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Setup` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.agreement` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.curveConflict` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.doubleAnswer` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.linear` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.rebind` as a hypothesis.
-- 1 take `ProtogaLattice.Akita.K30.Fresh.ChangeLane.Model` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.Pcs` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveAgreement` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveConflict` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.doubleAnswer` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.linear` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.rebind` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Fresh.ChangeLane.Model` as a hypothesis.
 - 7 take `ProtogaLattice.Akita.K30.Joint.Deployment` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Programs` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Projectable` as a hypothesis.
@@ -323,7 +329,10 @@ These theorems state their result directly. The target counts above exclude them
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `OriginalLogBound` | `originalLogBound` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup, DR-045 curve projection binding, DR-045 adaptive curve agreement, DR-045 evaluation proof injectivity, DR-045 interpolation binding, DR-045 Ajtai image binding | `3065fe7508ae1b4e` | DR-045. |
+| `HonestProfile` | `honestProfile` | choice, Quot.sound, propext | DR-045 local polynomial commitment | `b5a7a3378136fe50` | DR-045 bounds joint rejection for the supplied image and counts both kinds of query. |
+| `OriginalLogBound` | `originalLogBound` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup, DR-045 curve projection binding, DR-045 adaptive curve agreement, DR-045 evaluation proof injectivity, DR-045 interpolation binding, DR-045 Ajtai image binding | `3065fe7508ae1b4e` | DR-045 fixes the opener before the tape, producer, lane position and oracle tables. |
+| `PublicGate` | `publicGate` | choice, Quot.sound, propext | DR-045 local polynomial commitment, DR-045 local curve projection binding, DR-045 local adaptive agreement, DR-045 local proof injectivity, DR-045 local interpolation binding, DR-045 local Ajtai image binding, DR-045 masked polynomial oracle setup | `30c0dce3d84450d8` | DR-045 verifies this public condition without imposing a terminal or circuit relation. |
+| `ReportBudget` | `reportBudget` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup | `ff0cf4a5d2b88de6` | DR-045 charges one extra sample table to test all five reports against a single run. |
 
 ## `tests.Compression.JointChange`
 

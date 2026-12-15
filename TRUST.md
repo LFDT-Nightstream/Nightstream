@@ -2553,8 +2553,11 @@ the revised header conditions. The V1 joint bound has not been transferred
 to V2. Under Key20.Kept and causal input selection, [Last.exhausted](formal/akita296/K30RomSealRepackTerminal.lean)
 charges terminal search failure to the probability of source energy above
 1492033 plus (7/8)⁴⁰⁹⁶. No bound on the first term follows from that theorem.
-The full probability
-of honest certificate acceptance remains open. The abstract
+[Seal.registered_failure](formal/akita296/K30RomSealRepackCarry.lean)
+uses the actual terminal norm acceptance rate for the sixth trace output.
+Given a matching accepted kind 15 reading, Key20.Kept and a causal handoff,
+it charges failed earlier rounds, terminal fit rates below 1/16 and 2⁻⁴⁶.
+The first two probabilities remain open. The abstract
 [unpack](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Wire.lean)
 chooses a surjection and [workZeros](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Work.lean)
 uses a finite ordering. Rust verification would require explicit compatible

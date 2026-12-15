@@ -206,6 +206,15 @@ hold for every decoded reply.
 | 6 | 1345050 | 1790 |
 | Terminal | 1492033 | No further decomposition |
 
+Norm.column_encode applies Cauchy–Schwarz to one negacyclic product
+coefficient, then to the sum across blocks. The rotations permute the
+source coefficients up to sign. This uses squared challenge weights
+31 and 75 from the sparse families. Under Key20.Kept, Norm.byColumn₃
+through Norm.byColumn₆ give alternative sufficient encoding limits
+of 396, 239440, 7741 and 7741 respectively on each column's sum of
+squared norms across blocks. The Euclidean check still applies to
+the whole response.
+
 [Last.deliver](../../formal/akita296/K30RomSealRepackTerminal.lean)
 requires Key20.Kept, a table zero from cell 40960 onward and a successful
 search. It proves terminal acceptance on the recorded path. Last.before
@@ -228,20 +237,65 @@ under Key20.Kept and the same causal restriction.
 2. The terminal source exceeds the sufficient energy threshold.
 3. The terminal work search contributes (7/8)⁴⁰⁹⁶.
 
-The first two terms still need bounds for the honest prover.
+### Acceptance on the registered path
+
+[Last.exhaustion_exact](../../formal/akita296/K30RomSealRepackSearch.lean)
+replaces the terminal energy cutoff with the actual decoder distribution.
+Write r for the fraction of filtered slot vectors whose response passes
+the terminal norm check. Work uses a separate coordinate of the reply.
+For a page chosen using only replies before stage 626, the exhaustion
+probability is the expectation of (1 − r/8)⁴⁰⁹⁶ over the earlier replies.
+Last.from_six proves terminal zero padding for the packed sixth trace
+witness. Last.state_read and Last.statement_read check the state at 533
+and the statement at 626.
+
+[Seal.registered_failure](../../formal/akita296/K30RomSealRepackCarry.lean)
+requires a successful base reading, matching states, kind 15 acceptance,
+Key20.Kept and a choice of handoff determined before stage 626. The
+prover recomputes the targets from the honest headers. Its probability
+of failing to produce a registered V2 packet is bounded by the sum of
+
+1. the probability that a selected nonce has a path failing Carry.Rounds,
+2. the probability that r is below 1/16, and
+3. 2⁻⁴⁶ for exhausting the search on the remaining tables.
+
+Carry.Rounds specifies the two weight draws, registered key, front and
+back games, work bits and seven opening game outputs on one path.
+Carry.checked derives the links and decoding checks from these facts.
+Neither of the first two probabilities has a bound for the honest prover.
+
+### Generating the five opening claims
+
+[Layers.write](../../formal/akita296/K30RomSealRepackLayers.lean)
+builds the coefficient and four tensor claims from a coefficient input
+table, the evaluation points, scales and fold replies. Layers.live₃
+through Layers.live₇ prove zero padding at each handoff. Layers.honest₃
+through Layers.honest₆ prove the honest trace equations and response norm
+limits under Key20.Kept and the column and total bounds above. Layers.read₂
+through Layers.read₆ identify the claims seen in a staged message with
+the corresponding honest claims. They require Carry.Frames and the fold
+fields produced by Layers.write.
+
+[Seal.assembled_replies](../../formal/akita296/K30RomSealRepackDraws.lean)
+checks that the five answers used by the generator are the replies at
+stages 200, 272, 357, 438 and 532 on the final recorded path. Draws.fixed
+and Draws.unchanged show that writing a reply preserves its address and
+earlier fold addresses. Draws.prefix_stable handles the terminal page.
+Seal.assembled_failure specializes the registered bound to this generator
+when its starting data depends only on answers before stage 626.
 
 ### Remaining generation obligations
 
-The stages theorem connects the tables but accepts separate page inputs
-and points. It does not prove that their commitments, evaluations and
-intervening sum-check messages are the ones read from one certificate.
-The final transcript predicate is a parameter, and its truth is not a
-conclusion. Full completeness needs one causal generator and a proof of
-Repack.Packet.checked for its output. Levels
-3 through 6 and the terminal use filtered challenges. The proof must
-bound response encoding and Euclidean norm rejection under those
-distributions. The sign symmetry used for the first folds has only
-been established for the unfiltered decoders.
+The starting data still includes the coefficient input table, evaluation
+points, scales, earlier messages and work nonces. A full prover must
+derive these on the same path as the five fold replies. Repack.stages_bound
+uses separate page inputs and points. Its witnesses alone do not imply
+Carry.Rounds. A causal choice for the terminal stage may still inspect
+replies that were unavailable at an earlier stage. A proof must account
+for such dependencies before applying earlier search bounds. It also
+needs quantitative rejection bounds for the induced filtered responses.
+The independent sign flips used for the initial folds have only been
+proved for the unfiltered decoders.
 
 The existing [offTower_complete](../../formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/OffComplete.lean)
 uses a different packing and trace schedule and assumes fit and work

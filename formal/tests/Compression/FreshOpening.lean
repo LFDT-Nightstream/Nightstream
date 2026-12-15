@@ -21,6 +21,71 @@ open scoped Matrix BigOperators
 attribute [local instance] Circuit.fact_nonSquare_v1 cubeOrder pointSpace
 open Classical
 
+/-- Under the DR-045 query limit and joint report cap, this test bounds the probability
+that the verifier and folded witness checks pass and the reader misses a short opening. -/
+def AcceptedFold : Prop :=
+  ∀ {Root Proof Link K Tape : Type} {m q : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]
+    {r : Change.Programs} (D : Setup Root Proof Link K m)
+    (b : ChangeLane.Model r Root Proof Link (D.acc 0)) (c : Fin 4)
+    (p : ∀ s, Tape → Tree (PCS.Input Root Proof Link) (Wire K m) K (Option (Fold D b c s))),
+    (∀ s ω, (p s ω).Bounded q) → q + 16 ≤ 1099511627776 →
+    foldRate D b c p q ≤ 5 / 8388608 →
+    let loss : ℝ := 𝔼 w : Seed × Tape, 𝔼 h : H Root Proof Link, 𝔼 M : Randomness K m,
+      let u := p w.1 w.2
+      let S := verifier D b c w.1
+      let R := relationsAt D b c w.1 h M
+      if ∃ f, u.run h (D.oracle M h) = some f ∧
+        (S.verify S.key f.folds f.running f.fresh f.proof = some f.folded ∧
+         R.running (f.folds + 1) f.folded f.witness) ∧
+        let v := Lane.read D b c w.1 (u.queries h (D.oracle M h)) f
+        ¬ ((negaNorm Params.v1Modulus 64).vecNorm v ≤ 1 ∧
+          ((ChangeLane.app r w.1 c).lane (List.ofFn w.1)).key.map RqC.toRq *ᵥ v =
+            fun i => RqC.toRq (f.fresh.1 i)) then (1 : ℝ) else 0
+    loss ≤ 41 / 67108864 ∧ loss < 1 / 1048576
+
+theorem acceptedFold : AcceptedFold := by
+  intro Root Proof Link K Tape m q _ _ _ _ _ _ _ _ r D b c p count budget cap
+  norm_num at budget
+  have h := Claims.Nightstream.fresh_fold D b c p count
+    (by norm_num; exact budget) (by norm_num; exact cap)
+  norm_num at h
+  refine ⟨le_trans (le_of_eq ?_) h.1, lt_of_eq_of_lt ?_ h.2⟩ <;>
+    refine Finset.expect_congr rfl fun w _ => Finset.expect_congr
+      (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun a _ =>
+      Finset.expect_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun M _ => ?_
+  all_goals
+    simp only [foldMiss, Protocols.IVC.FoldClaim.Accepted, validOpening, key]
+    congr 1
+
+/-- This DR-045 test bounds the probability that honest attachment fails to preserve
+the base fold, produce an accepted fold with a nonempty pending state or recover the
+supplied opening. -/
+def AttachedFold : Prop :=
+  ∀ {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] {r : Change.Programs}
+    (D : Setup Root Proof Link K m) (b : ChangeLane.Model r Root Proof Link (D.acc 0))
+    (c : Fin 4) (s : Seed) (f : BaseFold r c s) (v : Unmix.Vector),
+    let lane := ChangeLane.app r s c
+    m ≤ 196608 → f.Accepted (lane.scheme (List.ofFn s)) (lane.relation (List.ofFn s)) →
+    (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1 →
+    (lane.lane (List.ofFn s)).key.map RqC.toRq *ᵥ v = (fun i => RqC.toRq (f.fresh.1 i)) →
+    (∀ a, (Lane.attach D b c s f v a).Bounded (2 ^ 29 + (32 * m + 1))) ∧
+    let ok := fun (h : H Root Proof Link) =>
+      ∀ (a : Curve.State K m) (M : Randomness K m), Curve.accepts (D.oracle M h) a →
+        let t := Lane.attach D b c s f v a
+        ∃ z, t.run h (D.oracle M h) = some z ∧ Lane.project D b c s z = f ∧
+          z.running.2 = a ∧ z.folded.2 ≠ none ∧
+          z.Accepted (verifier D b c s) (relationsAt D b c s h M) ∧
+          Lane.read D b c s (t.queries h (D.oracle M h)) z = v
+    chance (fun h => ¬ ok h) ≤ 5 / 268435456
+
+theorem attachedFold : AttachedFold := by
+  intro Root Proof Link K m _ _ _ _ _ r D b c s f v lane small valid short same
+  have h := Claims.Nightstream.fresh_attach D b c s f v (by norm_num; exact small) valid short same
+  rw [show (2 : ℝ)^28 = 268435456 by norm_num] at h
+  exact ⟨attach_bound D b c s f v, h⟩
+
 /-- DR-045 fixes the opener before the tape, producer, lane position and oracle tables.
 A failure is a norm or Ajtai equation failure on an actual reached request. -/
 def OriginalLogBound : Prop :=
@@ -231,6 +296,10 @@ theorem oneMonitor : OneMonitor := by
 
 end ProtogaLattice.Tests.FreshOpening
 
+#audit_axioms ProtogaLattice.Tests.FreshOpening.acceptedFold
+#audit_axioms ProtogaLattice.Tests.FreshOpening.attachedFold
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.reconstruct_subset
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.reconstruct_first
 #audit_axioms ProtogaLattice.Tests.FreshOpening.publicGate
 #audit_axioms ProtogaLattice.Tests.FreshOpening.reportBudget
 #audit_axioms ProtogaLattice.Tests.FreshOpening.honestProfile

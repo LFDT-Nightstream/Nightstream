@@ -40,6 +40,8 @@ import ProtogaLattice.Claims.Security.Reductions
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_fold_game
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_fold_reduction
 #audit_axioms ProtogaLattice.Claims.Nightstream.joint_ledger_fold_ten
+#audit_axioms ProtogaLattice.Claims.Nightstream.fresh_fold
+#audit_axioms ProtogaLattice.Claims.Nightstream.fresh_attach
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_opening
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_gate
 #audit_axioms ProtogaLattice.Claims.Nightstream.fresh_honest

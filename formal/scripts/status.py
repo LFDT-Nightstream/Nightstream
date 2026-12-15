@@ -62,6 +62,7 @@ ASSUMPTIONS = {
     "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.rebind": "DR-045 local interpolation binding",
     "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.linear": "DR-045 local Ajtai image binding",
     "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Setup": "DR-045 masked polynomial oracle setup",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.foldRate": "DR-045 joint report cap",
     "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.curveConflict": "DR-045 curve projection binding",
     "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.agreement": "DR-045 adaptive curve agreement",
     "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.doubleAnswer": "DR-045 evaluation proof injectivity",

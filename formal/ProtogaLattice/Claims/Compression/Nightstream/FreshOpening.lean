@@ -1,7 +1,7 @@
-import K30FreshRead
+import K30FreshLift
 import K30FreshProfile
 
-/-! # DR-045. Short openings at a reached recursive fold -/
+/-! # DR-045. Short openings for accepted and recursively reached folds -/
 
 set_option autoImplicit false
 set_option maxRecDepth 16384
@@ -12,7 +12,35 @@ namespace ProtogaLattice.Claims.Nightstream
 
 open Exec Math Akita.K30 Akita.K30.Fresh Akita.K30.Fresh.Arithmetic
 open Akita.K30.Fresh.Arithmetic.Lane
+open scoped Matrix
 attribute [local instance] Circuit.fact_nonSquare_v1 cubeOrder pointSpace
+
+/-- DR-045. Under the query limit and the joint cap on five reports, the probability
+that an adaptive producer submits an accepted fold and the reader misses a short
+opening is at most 41/2²⁶. The reader uses the seed, claim and original query addresses. -/
+theorem fresh_fold {Root Proof Link K Tape : Type} {m q : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]
+    {r : Change.Programs} (D : Setup Root Proof Link K m)
+    (b : ChangeLane.Model r Root Proof Link (D.acc 0)) (c : Fin 4)
+    (p : ∀ s, Tape → FoldProgram D b c s) (count : ∀ s ω, (p s ω).Bounded q)
+    (budget : q + 16 ≤ 2 ^ 40) (cap : foldRate D b c p q ≤ 5 / 2 ^ 23) :
+    probability (foldMiss D b c p) ≤ 41 / 2 ^ 26 ∧
+    probability (foldMiss D b c p) < 1 / 2 ^ 20 :=
+  Lane.fold_bound D b c p count budget cap
+
+/-- DR-045. Fix an accepted base fold, a short opening of its fresh commitment and
+m ≤ 196,608. Except on a set of ticket tables of probability at most 5/2²⁸, attachment
+succeeds and the reader recovers that opening for every mask and accepted prior state.
+This result needs no report bounds. -/
+theorem fresh_attach {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] {r : Change.Programs}
+    (D : Setup Root Proof Link K m) (b : ChangeLane.Model r Root Proof Link (D.acc 0))
+    (c : Fin 4) (s : Seed) (f : BaseFold r c s) (v : Unmix.Vector)
+    (small : m ≤ 3 * 2 ^ 16) (valid : baseAccepted r c s f)
+    (short : (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1)
+    (same : key (ChangeLane.app r s c) (List.ofFn s) *ᵥ v = baseImage r c s f) :
+    chance (fun h => ¬ lifted D b c s f v h) ≤ 5 / 2 ^ 28 :=
+  Lane.lift_bound D b c s f v small valid short same
 
 /-- DR-045. One opening program per lane serves all continuation choices and both
 positions. It takes the seed, observed addresses and reached claim. Rejections

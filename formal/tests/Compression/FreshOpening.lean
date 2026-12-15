@@ -75,7 +75,7 @@ def PublicGate : Prop :=
         ((admissible (scopedTest (PCS.test (C w.1)) (w.1, c)) (A w.1) u.image u.receipt ∧
           Compact.update D.curve D.address D.challenge u.prior (keys u.image u.receipt)
             u.certificate = some u.next) ∧ Curve.accepts V u.next) ∧
-        let v := Local.find D C A c w.1 (t.queries h V) u.image u.receipt
+        let v := Local.read D C A c w.1 (t.queries h V) u.image u.receipt
         ¬ ((negaNorm Params.v1Modulus 64).vecNorm v ≤ 1 ∧ A w.1 *ᵥ v = u.image)
     probability failure ≤ 41 / 2 ^ 26 ∧ probability failure < 1 / 2 ^ 20
 
@@ -116,11 +116,36 @@ theorem honestProfile : HonestProfile := by
   intro Root Proof Link _ _ _ params P id A v prior M short
   exact Local.honest_cost params P id A v prior M short
 
+/-- DR-045. The same reader is exact on the honest program for any accepted prior
+and any mask, with only the size bound, shortness and the registration data. -/
+def HonestRead : Prop :=
+  ∀ {Root Proof Link K : Type} {m : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link]
+    (D : Setup Root Proof Link K m) (P : Local.Pcs Root Proof Link) (id : Scope)
+    (A : Key) (v : Unmix.Vector), m ≤ 196608 →
+    (negaNorm Params.v1Modulus 64).vecNorm v ≤ 1 →
+    let ok := fun (h : H Root Proof Link) =>
+      ∀ (a : Curve.State K m) (M : Randomness K m), Curve.accepts (D.oracle M h) a →
+        let t := Local.prove D P id A v a
+        ∃ u, t.run h (D.oracle M h) = some u ∧ u.image = A *ᵥ v ∧ u.prior = a ∧
+          Local.accepts D P id A u (D.oracle M h) ∧
+          Local.recover D P id A (t.queries h (D.oracle M h)) u.image u.receipt = v
+    chance (fun h => ¬ ok h) ≤ 5 / 268435456
+
+theorem honestRead : HonestRead := by
+  intro Root Proof Link K m _ _ _ _ _ D P id A v small short
+  have h := Claims.Nightstream.fresh_honest D P id A v (by norm_num; exact small) short
+  rw [show (2 : ℝ)^28 = 268435456 by norm_num] at h
+  simpa only [Local.roundTrip, Local.output, Local.packetLog] using h
+
 end ProtogaLattice.Tests.FreshOpening
 
 #audit_axioms ProtogaLattice.Tests.FreshOpening.publicGate
 #audit_axioms ProtogaLattice.Tests.FreshOpening.reportBudget
 #audit_axioms ProtogaLattice.Tests.FreshOpening.honestProfile
+#audit_axioms ProtogaLattice.Tests.FreshOpening.honestRead
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.preserves
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.preserves
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.five_reports
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.misses
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.two_steps

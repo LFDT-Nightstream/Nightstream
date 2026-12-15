@@ -19,8 +19,8 @@ A refutation with any remaining binder requires an instantiation and is listed a
 
 ## Summary
 
-- 584 targets in 80 test modules.
-- 564 depend on: choice, Quot.sound, propext.
+- 585 targets in 80 test modules.
+- 565 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 2 take `ProtogaLattice.Akita.Automatic.Authorized.Setup` as a hypothesis.
@@ -61,20 +61,20 @@ A refutation with any remaining binder requires an instantiation and is listed a
 - 2 take `ProtogaLattice.Akita.K30.Change.Live.Setup` as a hypothesis.
 - 2 take `ProtogaLattice.Akita.K30.Change.advantage` as a hypothesis.
 - 20 take `ProtogaLattice.Akita.K30.Deployment` as a hypothesis.
-- 12 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Setup` as a hypothesis.
+- 13 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Setup` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.agreement` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.curveConflict` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.doubleAnswer` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.foldRate` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.linear` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.rebind` as a hypothesis.
-- 7 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.Pcs` as a hypothesis.
+- 8 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.Pcs` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveAgreement` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveConflict` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.doubleAnswer` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.linear` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.rebind` as a hypothesis.
-- 8 take `ProtogaLattice.Akita.K30.Fresh.ChangeLane.Model` as a hypothesis.
+- 9 take `ProtogaLattice.Akita.K30.Fresh.ChangeLane.Model` as a hypothesis.
 - 7 take `ProtogaLattice.Akita.K30.Joint.Deployment` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Programs` as a hypothesis.
 - 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Projectable` as a hypothesis.
@@ -344,6 +344,7 @@ These theorems state their result directly. The target counts above exclude them
 | `SamplingLaw` | `samplingLaw` | choice, Quot.sound, propext |  | `4da9aadcb9a5f0f2` | For each fixed ticket table the DR-045 sampler matches the joint distribution of the output and ordered query log using q uniform field elements and at most q ticket lookups. |
 | `SharedPositions` | `sharedPositions` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `1ad678dcc7627bba` | DR-045 checks all eight possible positions against one execution. |
 | `SharedRead` | `sharedRead` | choice, Quot.sound, propext | DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `d18201f1f6b5ff33` | DR-045 reads both fixed inputs from the same log using each image and receipt. |
+| `SuppliedOpening` | `suppliedOpening` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `9409e4d070854460` | For honest attachment, DR-045 counts a missing output, changed fold or inexact reading on a matching short input even when verification rejects. |
 
 ## `tests.Compression.JointChange`
 

@@ -462,8 +462,8 @@ theorem adaptiveAttachment : AdaptiveAttachment := by
   dsimp only [Nonce.preserved]
   congr 1
 
-/-- DR-045. Joint loss counts a matching short input and a missing output, changed base
-fold or inexact reading after honest attachment, regardless of acceptance. -/
+/-- For honest attachment, DR-045 counts a missing output, changed fold or inexact
+reading on a matching short input even when verification rejects. -/
 def SuppliedOpening : Prop :=
   ∀ {Root Proof Link K Tape : Type} {m q : ℕ} [Field K] [DecidableEq K]
     [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]

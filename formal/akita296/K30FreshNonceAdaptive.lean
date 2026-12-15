@@ -41,8 +41,13 @@ def keeps (h : H Root Proof (Value × Link)) (M : Randomness K m) (n : Value) : 
 
 variable [Finite Root] [Finite Proof] [Finite Link] [Fintype K]
 
-theorem keeps_le {q : ℕ} (small : m ≤ 3 * 2 ^ 16) (count : t.Bounded q) :
-    (𝔼 h, 𝔼 M, 𝔼 n : Value, if ¬ keeps D P id A t pick h M n then (1 : ℝ) else 0) ≤
+def available (h : H Root Proof (Value × Link)) (M : Randomness K m) (n : Value) : Prop :=
+  let view := D.oracle M h
+  clean tag (t.queries h view) n ∧
+    Local.enough D (wrap P n) id A (pick (t.run h view)) h
+
+theorem available_le {q : ℕ} (small : m ≤ 3 * 2 ^ 16) (count : t.Bounded q) :
+    (𝔼 h, 𝔼 M, 𝔼 n : Value, if ¬ available D P id A t pick h M n then (1 : ℝ) else 0) ≤
       (q : ℝ) / 2 ^ 64 + 5 / 2 ^ 28 := by
   let good := fun o n => Local.enough D (wrap P n) id A (pick o)
   have fixed : ∀ o n, (𝔼 h, if ¬ good o n h then (1 : ℝ) else 0) ≤ 5 / 2 ^ 28 := by
@@ -55,11 +60,19 @@ theorem keeps_le {q : ℕ} (small : m ≤ 3 * 2 ^ 16) (count : t.Bounded q) :
     stable D P id A (pick o) n) fixed)
   refine Finset.expect_le_expect fun h _ => Finset.expect_le_expect fun M _ =>
     Finset.expect_le_expect fun n _ => ?_
-  dsimp only
+  dsimp only [available, good, Domain.oracle]
+  refine le_of_eq ?_
+  congr 1
+
+theorem keeps_le {q : ℕ} (small : m ≤ 3 * 2 ^ 16) (count : t.Bounded q) :
+    (𝔼 h, 𝔼 M, 𝔼 n : Value, if ¬ keeps D P id A t pick h M n then (1 : ℝ) else 0) ≤
+      (q : ℝ) / 2 ^ 64 + 5 / 2 ^ 28 := by
+  refine le_trans ?_ (available_le D P id A t pick small count)
+  refine Finset.expect_le_expect fun h _ => Finset.expect_le_expect fun M _ =>
+    Finset.expect_le_expect fun n _ => ?_
   split
   next bad =>
-    have missing : ¬ (clean tag (t.queries h (D.oracle M h)) n ∧
-        good (t.run h (D.oracle M h)) n h) :=
+    have missing : ¬ available D P id A t pick h M n :=
       fun yes => bad fun short => retain D P id A _ n h short yes.2 _ yes.1
     exact le_of_eq (ite_eq_left missing).symm
   next => positivity
@@ -80,6 +93,8 @@ end Arithmetic
 end
 end ProtogaLattice.Akita.K30.Fresh
 
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.available
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.available_le
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.keeps
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.keeps_le
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.adaptive_read

@@ -94,6 +94,41 @@ theorem preserve (reg : b.pcs s c = wrap P 0)
   · rw [log]
     exact read
 
+def supplied : Prop :=
+  let i := t.run h (D.oracle M h)
+  solves (key (app r s c) (List.ofFn s)) (baseImage r c s i.1) i.2.1
+
+def returned : Prop :=
+  let V := D.oracle M h
+  let i := t.run h V
+  let g := attach D b P c s t n
+  ∃ f, g.run h V = some f ∧ Lane.project D b c s f = i.1 ∧
+    Lane.read D b c s (g.queries h V) f = i.2.1 ∧ validOpening D b c s f i.2.1
+
+theorem returns (reg : b.pcs s c = wrap P 0)
+    (matchInput : supplied D c s t h M)
+    (tickets : available D P (s, c) (key (app r s c) (List.ofFn s)) t (fun i => i.2.1) h M n) :
+    returned D b P c s t n h M := by
+  let A := key (app r s c) (List.ofFn s)
+  let V := D.oracle M h
+  let i := t.run h V
+  let u := Local.proof D (wrap P n) (s, c) A i.2.1 i.2.2 h M
+  obtain ⟨result, log⟩ := attach_run D b P c s t n h M
+  refine ⟨extend D b c s i.1 u, ?_, project_extend D b c s i.1 u, ?_, matchInput⟩
+  · rw [result]
+    change (Local.output D (Local.prove D (wrap P n) (s, c) A i.2.1 i.2.2) h M).map _ = _
+    rw [Local.run]
+    rfl
+  · have read := read_on D P (s, c) A i.2.1 n h i.2.2 M matchInput.1 tickets.2
+      (t.queries h V) [] tickets.1 (by simp [clean])
+    simp only [List.append_nil] at read
+    rw [log]
+    change Local.recover D (b.pcs s c) (s, c) A _ (baseImage r c s i.1)
+      (Local.receipt (wrap P n) (s, c) A i.2.1 h) = _
+    have ok : A *ᵥ i.2.1 = baseImage r c s i.1 := matchInput.2
+    rw [← ok, reg]
+    exact read
+
 variable [Finite Root] [Finite Proof] [Finite Link] [Fintype K]
 
 theorem adaptive_attach {q : ℕ} (reg : b.pcs s c = wrap P 0) (small : m ≤ 3 * 2 ^ 16)
@@ -107,6 +142,60 @@ theorem adaptive_attach {q : ℕ} (reg : b.pcs s c = wrap P 0) (small : m ≤ 3 
   next bad =>
     rw [ite_eq_left (fun ok => bad (preserve D b P c s t k a N reg ok))]
   next => positivity
+
+variable {Ω : Type} [Fintype Ω] [Nonempty Ω]
+    (row : Seed → Local.Pcs Root Proof Link) (prep : ∀ a, Ω → Prepare Root Proof Link K m r c a)
+
+def submit (a : Seed) (w : Ω × Value) : FoldProgram D b c a :=
+  attach D b (row a) c a (prep a w.1) w.2
+
+private theorem sameSpace {α : Type} {i j : Fintype α} {f g : α → ℝ}
+    (le : ∀ a, f a ≤ g a) :
+    (𝔼 a ∈ @Finset.univ α i, f a) ≤ 𝔼 a ∈ @Finset.univ α j, g a := by
+  rw [Subsingleton.elim i j]
+  exact Finset.expect_le_expect fun a _ => le a
+
+def readLoss : Event Root Proof (Value × Link) K m (Ω × Value) := fun w H N =>
+  let p := prep w.1 w.2.1
+  supplied D c w.1 p H N ∧ ¬ returned D b (row w.1) c w.1 p w.2.2 H N
+
+theorem readLoss_le {q : ℕ} (reg : ∀ a, b.pcs a c = wrap (row a) 0)
+    (small : m ≤ 3 * 2 ^ 16) (count : ∀ a ω, (prep a ω).Bounded q) :
+    probability (readLoss D b c row prep) ≤ (q : ℝ) / 2 ^ 64 + 5 / 2 ^ 28 := by
+  unfold probability
+  rw [← Finset.univ_product_univ, Finset.expect_product]
+  refine Finset.expect_le Finset.univ_nonempty fun a _ => ?_
+  rw [← Finset.univ_product_univ, Finset.expect_product]
+  refine Finset.expect_le Finset.univ_nonempty fun ω _ => ?_
+  refine le_trans ?_ (available_le D (row a) (a, c) (key (app r a c) (List.ofFn a)) (prep a ω)
+    (fun i => i.2.1) small (count a ω))
+  rw [Finset.expect_comm]
+  refine sameSpace fun H => ?_
+  rw [Finset.expect_comm]
+  refine sameSpace fun N => sameSpace fun k => ?_
+  split
+  next fail =>
+    exact le_of_eq (ite_eq_left (fun ready => fail.2
+      (returns D b (row a) c a (prep a ω) k H N (reg a) fail.1 ready))).symm
+  next => positivity
+
+theorem missed {q : ℕ} (reg : ∀ a, b.pcs a c = wrap (row a) 0)
+    (small : m ≤ 3 * 2 ^ 16) (count : ∀ a ω, (prep a ω).Bounded q) :
+    probability (fun (w : Seed × Ω × Value) H N =>
+      supplied D c w.1 (prep w.1 w.2.1) H N ∧
+      foldMiss D b c (submit D b c row prep) w H N) ≤
+      (q : ℝ) / 2 ^ 64 + 5 / 2 ^ 28 := by
+  refine le_trans (probability_mono ?_) (readLoss_le D b c row prep reg small count)
+  rintro ⟨a, ω, k⟩ H N ⟨ok, f, out, _, miss⟩
+  refine ⟨ok, ?_⟩
+  rintro ⟨g, run, _, read, exactRead⟩
+  have eq : f = g := Option.some.inj (out.symm.trans run)
+  subst f
+  apply miss
+  change validOpening D b c a g (Lane.read D b c a
+    ((attach D b (row a) c a (prep a ω) k).queries H (D.oracle N H)) g)
+  rw [read]
+  exact exactRead
 
 end Nonce
 
@@ -124,3 +213,10 @@ end ProtogaLattice.Akita.K30.Fresh
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.preserved
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.preserve
 #audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.adaptive_attach
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.supplied
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.returned
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.returns
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.submit
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.readLoss
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.readLoss_le
+#audit_axioms ProtogaLattice.Akita.K30.Fresh.Arithmetic.Nonce.missed

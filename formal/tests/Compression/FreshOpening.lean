@@ -462,7 +462,47 @@ theorem adaptiveAttachment : AdaptiveAttachment := by
   dsimp only [Nonce.preserved]
   congr 1
 
+/-- DR-045. Joint loss counts a matching short input and a missing output, changed base
+fold or inexact reading after honest attachment, regardless of acceptance. -/
+def SuppliedOpening : Prop :=
+  ∀ {Root Proof Link K Tape : Type} {m q : ℕ} [Field K] [DecidableEq K]
+    [Finite Root] [Finite Proof] [Finite Link] [Fintype K] [Fintype Tape] [Nonempty Tape]
+    {r : Change.Programs} (D : Setup Root Proof (Nonce.Value × Link) K m)
+    (b : ChangeLane.Model r Root Proof (Nonce.Value × Link) (D.acc 0)) (c : Fin 4)
+    (row : Seed → Local.Pcs Root Proof Link)
+    (prep : ∀ s, Tape → Nonce.Prepare Root Proof Link K m r c s),
+    (∀ s, b.pcs s c = Nonce.wrap (row s) 0) → m ≤ 196608 →
+    (∀ s ω, (prep s ω).Bounded q) →
+    let valid := fun (w : Seed × Tape × Nonce.Value) h M =>
+      let i := (prep w.1 w.2.1).run h (D.oracle M h)
+      let A := key (ChangeLane.app r w.1 c) (List.ofFn w.1)
+      (negaNorm Params.v1Modulus 64).vecNorm i.2.1 ≤ 1 ∧
+        A *ᵥ i.2.1 = (fun j => RqC.toRq (i.1.fresh.1 j))
+    let issue := fun s (ω : Tape × Nonce.Value) => Nonce.attach D b (row s) c s (prep s ω.1) ω.2
+    let loss := fun (w : Seed × Tape × Nonce.Value) h M =>
+      let V := D.oracle M h
+      let i := (prep w.1 w.2.1).run h V
+      let g := issue w.1 w.2
+      valid w h M ∧ ¬ ∃ f, g.run h V = some f ∧ Lane.project D b c w.1 f = i.1 ∧
+        Lane.read D b c w.1 (g.queries h V) f = i.2.1
+    let bound := (q : ℝ) / 2 ^ 64 + 5 / 2 ^ 28
+    probability loss ≤ bound ∧
+      probability (fun w h M => valid w h M ∧ foldMiss D b c issue w h M) ≤ bound
+
+attribute [local irreducible] Exec.IVC.AdaptiveFoldGame.Application.lane in
+theorem suppliedOpening : SuppliedOpening := by
+  intro Root Proof Link K Tape m q _ _ _ _ _ _ _ _ r D b c row prep reg small count
+  have size : m ≤ 3 * 2 ^ 16 := by norm_num; exact small
+  refine ⟨le_trans (probability_mono ?_) (Nonce.readLoss_le D b c row prep reg size count),
+    Nonce.missed D b c row prep reg size count⟩
+  rintro w h M ⟨known, failed⟩
+  refine ⟨known, ?_⟩
+  rintro ⟨f, out, same, read, _⟩
+  exact failed ⟨f, out, same, read⟩
+
 end ProtogaLattice.Tests.FreshOpening
+
+#audit_axioms ProtogaLattice.Tests.FreshOpening.suppliedOpening
 
 #audit_axioms ProtogaLattice.Tests.FreshOpening.adaptiveAttachment
 #audit_axioms ProtogaLattice.Tests.FreshOpening.adaptivePair

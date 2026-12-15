@@ -17,12 +17,12 @@ attribute [local instance] ProtogaLattice.Exec.Circuit.fact_nonSquare_v1
 
 noncomputable section
 
-private def answer {K V : Type} (fallback : V) (log : List (K × V)) (key : K) : V :=
+def answer {K V : Type} (fallback : V) (log : List (K × V)) (key : K) : V :=
   match log with
   | [] => fallback
   | (k, v) :: tail => if k = key then v else answer fallback tail key
 
-private theorem answer_map {K V : Type} (fallback : V) (table : K → V) (keys : List K)
+theorem answer_map {K V : Type} (fallback : V) (table : K → V) (keys : List K)
     (key : K) (asked : key ∈ keys) :
     table key = answer fallback (keys.map fun k => (k, table k)) key := by
   induction keys with
@@ -51,5 +51,7 @@ theorem replay_logOf (output : A → Submission D X M) (table : Key D M → Type
 end
 end ProtogaLattice.Akita.K30.Change.Rom.Observe
 
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Observe.answer
+#audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Observe.answer_map
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Observe.replay
 #audit_axioms ProtogaLattice.Akita.K30.Change.Rom.Observe.replay_logOf

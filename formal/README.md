@@ -524,7 +524,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/Compression/Nightstream/`
 
-* [FreshOpening.lean](ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean): DR-045. Short openings at a reached recursive fold
+* [FreshOpening.lean](ProtogaLattice/Claims/Compression/Nightstream/FreshOpening.lean): DR-045. Short openings for accepted and recursively reached folds
 * [JointChange.lean](ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean): Three registered Starstream spends with one joint terminal proof
 * [JointCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean): Joint terminal recovery for registered three-lane creates
 * [RecursiveCreate.lean](ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean): Terminal Akita and conditional recursive extraction for a fixed Nightstream fold seed

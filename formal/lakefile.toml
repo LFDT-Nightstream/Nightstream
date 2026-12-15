@@ -841,6 +841,7 @@ roots = [
   "K30FreshPath",
   "K30FreshPivots",
   "K30FreshPrefix",
+  "K30FreshProfile",
   "K30FreshProtocol",
   "K30FreshQuadratic",
   "K30FreshReadback",

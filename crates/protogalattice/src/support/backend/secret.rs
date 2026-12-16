@@ -359,10 +359,6 @@ impl Secret<E> {
         Secret(E::from_base(a.0))
     }
     #[inline(always)]
-    pub(crate) fn scale_public(a: Secret<Fq>, b: E) -> Secret<E> {
-        Secret(b.scale(a.0))
-    }
-    #[inline(always)]
     pub(crate) fn lerp_base(lo: Secret<Fq>, hi: Secret<Fq>, r: E) -> Secret<E> {
         let d = hi.0 - lo.0;
         Secret(E { re: lo.0 + d * r.re, im: d * r.im })
@@ -440,12 +436,40 @@ fn reduce_wraps(sum: u128, wraps: u64) -> Fq {
     reduce_i128(((sum >> 64) * EPS as u128 + (sum as u64) as u128 + (wraps * EPS * EPS) as u128) as i128)
 }
 
+#[cfg(all(feature = "prover", feature = "compress"))]
+#[derive(Clone, Copy, Default)]
+pub(crate) struct BaseProduct {
+    lo: [u128; 2],
+    carry: [u64; 2],
+}
+#[cfg(all(feature = "prover", feature = "compress"))]
+impl BaseProduct {
+    #[inline(always)]
+    pub(crate) fn accumulate(&mut self, v: Secret<Fq>, h: E) {
+        let x = u128::from(v.0.get());
+        let (l0, c0) = self.lo[0].overflowing_add(x * u128::from(h.re.get()));
+        self.lo[0] = l0;
+        self.carry[0] += u64::from(c0);
+        let (l1, c1) = self.lo[1].overflowing_add(x * u128::from(h.im.get()));
+        self.lo[1] = l1;
+        self.carry[1] += u64::from(c1);
+    }
+    pub(crate) fn value(self) -> Secret<E> {
+        Secret(E { re: reduce_wraps(self.lo[0], self.carry[0]), im: reduce_wraps(self.lo[1], self.carry[1]) })
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 pub(crate) struct RangeProduct {
     lo: [u128; 2],
     carry: [u64; 2],
 }
 impl RangeProduct {
+    #[cfg(all(feature = "prover", feature = "compress"))]
+    #[inline(always)]
+    pub(crate) fn weight(h: E) -> [u64; 3] {
+        [h.re.get(), h.im.get(), (h.im + h.im).get()]
+    }
     #[inline(always)]
     pub(crate) fn accumulate(&mut self, v: Secret<E>, weight: [u64; 3]) {
         let mut word = |i: usize, x: u64, y: u64| {

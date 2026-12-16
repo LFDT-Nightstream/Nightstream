@@ -240,25 +240,45 @@ fn direct_matrix_columns(
     };
     if let Some(groups) = cols.groups(private) {
         let plan = cols.weight_plan(groups, private);
+        let first_is_one = mat_powers.first().copied() == Some(E::ONE);
         out.par_chunks_mut(512).enumerate().for_each(|(tile, out)| {
             let first = tile * 512;
             let mut start = groups.offsets[first] as usize;
             for ((column, dst), &occupied) in (first..).zip(out).zip(&groups.masks[first..]) {
                 let end = start + occupied.count_ones() as usize;
                 let codes = &plan[start..end];
-                *dst = if column == 0 {
-                    E::ZERO
-                } else if codes.contains(&u32::MAX) {
-                    column_weight(column)
+                if column == 0 || occupied == 0 {
+                    *dst = E::ZERO;
                 } else {
                     let mut mask = occupied;
-                    codes.iter().fold(E::ZERO, |sum, &code| {
+                    let mut acc = super::sumcheck::ProductSum::default();
+                    let mut has_acc = false;
+                    let mut direct = E::ZERO;
+                    let mut fallback = false;
+                    for &code in codes {
+                        if code == u32::MAX {
+                            fallback = true;
+                            break;
+                        }
                         let matrix = mask.trailing_zeros() as usize;
                         mask &= mask - 1;
-                        let value = eq_all[(code >> 1) as usize] * mat_powers[matrix];
-                        if code & 1 == 0 { sum + value } else { sum - value }
-                    })
-                };
+                        let e = eq_all[(code >> 1) as usize];
+                        let signed = if code & 1 == 0 { e } else { -e };
+                        if matrix == 0 && first_is_one {
+                            direct += signed;
+                        } else {
+                            acc.add(signed, mat_powers[matrix]);
+                            has_acc = true;
+                        }
+                    }
+                    *dst = if fallback {
+                        column_weight(column)
+                    } else if has_acc {
+                        direct + acc.value()
+                    } else {
+                        direct
+                    };
+                }
                 start = end;
             }
         });

@@ -11,7 +11,7 @@ use pgl_arith::{D, E, Fq};
 use base::{BaseChunk, BasePhase, BaseRun};
 use extension::{ExtPhase, ExtStorage};
 use crate::folding::LaneSetup;
-use crate::support::backend::{Assignment, BackendError, Reason, Secret, SecretVec};
+use crate::support::backend::{Assignment, BackendError, BaseProduct, RangeProduct, Reason, Secret, SecretVec};
 use crate::folding::claims::merged::prover::{Power, add, extend, f_at, kept};
 use crate::support::prover::{ProveError, padded};
 use crate::support::sumcheck::{Interp, eq_prefix, eval};
@@ -174,6 +174,10 @@ fn eval_lane_chunk(
     r4: &mut [Secret<E>],
 ) {
     let pairs = (z.len() / 2).min(mask.len() / 2);
+    let mut r3_acc = [RangeProduct::default(); 4];
+    let mut r4_acc = [RangeProduct::default(); 5];
+    let r3_len = r3.len();
+    let r4_len = r4.len();
     for py in 0..pairs {
         let i = 2 * py;
         let j = i + 1;
@@ -185,20 +189,26 @@ fn eval_lane_chunk(
         let h = eq_tail[pair_base + py];
         let (mut w, dw) = (z[i], z[j] - z[i]);
         if l0 == l1 {
-            let hl = h * l0;
-            for o in r3.iter_mut() {
-                *o = *o + w.ternary_range() * hl;
+            let hw = RangeProduct::weight(h * l0);
+            for acc in &mut r3_acc[..r3_len] {
+                acc.accumulate(w.ternary_range(), hw);
                 w = w + dw;
             }
         } else {
             let mut lv = l0;
             let dl = l1 - l0;
-            for o in r4.iter_mut() {
-                *o = *o + w.ternary_range() * (h * lv);
+            for acc in &mut r4_acc[..r4_len] {
+                acc.accumulate(w.ternary_range(), RangeProduct::weight(h * lv));
                 w = w + dw;
                 lv += dl;
             }
         }
+    }
+    for (o, acc) in r3.iter_mut().zip(&r3_acc[..r3_len]) {
+        *o = *o + acc.value();
+    }
+    for (o, acc) in r4.iter_mut().zip(&r4_acc[..r4_len]) {
+        *o = *o + acc.value();
     }
 }
 
@@ -371,7 +381,7 @@ impl<'a> DirectFreshTables<'a> {
                         let pairs = clen / 2;
                         if all_bool {
                             let m0 = mats[0].as_ref().expect("m0");
-                            let (mut s0, mut s1, mut s2) = (Secret::new(E::ZERO), Secret::new(E::ZERO), Secret::new(E::ZERO));
+                            let mut acc = [BaseProduct::default(); 3];
                             for py in 0..pairs {
                                 let i = 2 * py;
                                 let j = i + 1;
@@ -379,18 +389,18 @@ impl<'a> DirectFreshTables<'a> {
                                 let a0 = m0[i];
                                 let a1 = m0[j];
                                 let a2 = a1 + (a1 - a0);
-                                s0 = s0 + Secret::<E>::scale_public(a0 * (a0 - one), h);
-                                s1 = s1 + Secret::<E>::scale_public(a1 * (a1 - one), h);
-                                s2 = s2 + Secret::<E>::scale_public(a2 * (a2 - one), h);
+                                acc[0].accumulate(a0 * (a0 - one), h);
+                                acc[1].accumulate(a1 * (a1 - one), h);
+                                acc[2].accumulate(a2 * (a2 - one), h);
                             }
-                            low_sum[0] = s0;
-                            low_sum[1] = s1;
-                            low_sum[2] = s2;
+                            for (o, a) in low_sum.iter_mut().zip(acc) {
+                                *o = a.value();
+                            }
                         } else if use_power_rows && !chunk_has_s {
                             let m0 = mats[0].as_ref().expect("m0");
                             let m1 = mats[1].as_ref().expect("m1");
                             let m2 = mats[2].as_ref().expect("m2");
-                            let (mut s0, mut s1, mut s2) = (Secret::new(E::ZERO), Secret::new(E::ZERO), Secret::new(E::ZERO));
+                            let mut acc = [BaseProduct::default(); 3];
                             for py in 0..pairs {
                                 let i = 2 * py;
                                 let j = i + 1;
@@ -404,58 +414,78 @@ impl<'a> DirectFreshTables<'a> {
                                 let a2 = a1 + (a1 - a0);
                                 let b2 = b1 + (b1 - b0);
                                 let c2 = c1 + (c1 - c0);
-                                s0 = s0 + Secret::<E>::scale_public(a0 * b0 - c0, h);
-                                s1 = s1 + Secret::<E>::scale_public(a1 * b1 - c1, h);
-                                s2 = s2 + Secret::<E>::scale_public(a2 * b2 - c2, h);
+                                acc[0].accumulate(a0 * b0 - c0, h);
+                                acc[1].accumulate(a1 * b1 - c1, h);
+                                acc[2].accumulate(a2 * b2 - c2, h);
                             }
-                            low_sum[0] = s0;
-                            low_sum[1] = s1;
-                            low_sum[2] = s2;
-                        } else {
-                            let mut lines = SecretVec::<Fq>::zeros(2 * s_count);
-                            let zero_fq = Secret::new(Fq::ZERO);
+                            for (o, a) in low_sum.iter_mut().zip(acc) {
+                                *o = a.value();
+                            }
+                        } else if use_power_rows {
+                            let m0 = mats[0].as_ref().expect("m0");
+                            let m1 = mats[1].as_ref().expect("m1");
+                            let m2 = mats[2].as_ref().expect("m2");
+                            let m3 = mats[3].as_ref().expect("m3");
                             let hs = has_s_rows.as_deref();
+                            let mut low_acc = [BaseProduct::default(); 3];
+                            let mut pow_acc = [BaseProduct::default(); 8];
+                            let f_len = f_sum.len();
                             for py in 0..pairs {
                                 let i = 2 * py;
                                 let j = i + 1;
                                 let h = eq_tail[(first / 2) + py];
-                                if use_power_rows && !hs.is_some_and(|flags| flags[i] || flags[j]) {
-                                    let m0 = mats[0].as_ref().expect("m0");
-                                    let m1 = mats[1].as_ref().expect("m1");
-                                    let m2 = mats[2].as_ref().expect("m2");
-                                    let a0 = m0[i];
-                                    let a1 = m0[j];
-                                    let b0 = m1[i];
-                                    let b1 = m1[j];
-                                    let c0 = m2[i];
-                                    let c1 = m2[j];
-                                    let a2 = a1 + (a1 - a0);
-                                    let b2 = b1 + (b1 - b0);
-                                    let c2 = c1 + (c1 - c0);
-                                    low_sum[0] = low_sum[0] + Secret::<E>::scale_public(a0 * b0 - c0, h);
-                                    low_sum[1] = low_sum[1] + Secret::<E>::scale_public(a1 * b1 - c1, h);
-                                    low_sum[2] = low_sum[2] + Secret::<E>::scale_public(a2 * b2 - c2, h);
-                                } else {
-                                    let (vals, d) = lines.split_at_mut(s_count);
-                                    for ((x, d), m) in vals.iter_mut().zip(d.iter_mut()).zip(&mats) {
-                                        let (vi, vj) = match m {
-                                            Some(buf) => (buf[i], buf[j]),
-                                            None => (zero_fq, zero_fq),
-                                        };
-                                        (*x, *d) = (vi, vj - vi);
-                                    }
-                                    for o in f_sum.iter_mut() {
-                                        let value = if use_power_rows {
-                                            let s = vals[3];
-                                            let cube = s * s * s;
-                                            vals[0] * vals[1] - vals[2] + cube * cube * s
-                                        } else {
-                                            f_at(&f_powers[run_idx], vals)
-                                        };
-                                        *o = *o + Secret::<E>::scale_public(value, h);
-                                        vals.iter_mut().zip(d.iter()).for_each(|(x, d)| *x = *x + *d);
+                                let a0 = m0[i];
+                                let a1 = m0[j];
+                                let b0 = m1[i];
+                                let b1 = m1[j];
+                                let c0 = m2[i];
+                                let c1 = m2[j];
+                                let a2 = a1 + (a1 - a0);
+                                let b2 = b1 + (b1 - b0);
+                                let c2 = c1 + (c1 - c0);
+                                low_acc[0].accumulate(a0 * b0 - c0, h);
+                                low_acc[1].accumulate(a1 * b1 - c1, h);
+                                low_acc[2].accumulate(a2 * b2 - c2, h);
+                                if hs.is_some_and(|flags| flags[i] || flags[j]) {
+                                    let mut s = m3[i];
+                                    let ds = m3[j] - s;
+                                    for acc in &mut pow_acc[..f_len] {
+                                        let s2 = s * s;
+                                        let s3 = s2 * s;
+                                        acc.accumulate(s3 * s3 * s, h);
+                                        s = s + ds;
                                     }
                                 }
+                            }
+                            for (o, a) in low_sum.iter_mut().zip(low_acc) {
+                                *o = a.value();
+                            }
+                            for (o, a) in f_sum.iter_mut().zip(&pow_acc[..f_len]) {
+                                *o = a.value();
+                            }
+                        } else {
+                            let mut lines = SecretVec::<Fq>::zeros(2 * s_count);
+                            let zero_fq = Secret::new(Fq::ZERO);
+                            let mut f_acc = vec![BaseProduct::default(); f_sum.len()];
+                            for py in 0..pairs {
+                                let i = 2 * py;
+                                let j = i + 1;
+                                let h = eq_tail[(first / 2) + py];
+                                let (vals, d) = lines.split_at_mut(s_count);
+                                for ((x, d), m) in vals.iter_mut().zip(d.iter_mut()).zip(&mats) {
+                                    let (vi, vj) = match m {
+                                        Some(buf) => (buf[i], buf[j]),
+                                        None => (zero_fq, zero_fq),
+                                    };
+                                    (*x, *d) = (vi, vj - vi);
+                                }
+                                for acc in &mut f_acc {
+                                    acc.accumulate(f_at(&f_powers[run_idx], vals), h);
+                                    vals.iter_mut().zip(d.iter()).for_each(|(x, d)| *x = *x + *d);
+                                }
+                            }
+                            for (o, a) in f_sum.iter_mut().zip(f_acc) {
+                                *o = a.value();
                             }
                         }
                         for v in local.iter_mut() {
@@ -508,8 +538,8 @@ impl<'a> DirectFreshTables<'a> {
                             crate::support::backend::with_dit(|| {
                                 let z_priv = &instances[run_idx].z_priv;
                                 let beta = betas[run_idx];
-                                let mut local = SecretVec::<E>::zeros(range3_pts + range4_pts);
-                                let (r3, r4) = local.split_at_mut(range3_pts);
+                                let mut r3_acc = [BaseProduct::default(); 4];
+                                let mut r4_acc = [BaseProduct::default(); 5];
                                 let zero_fq = Secret::new(Fq::ZERO);
                                 for (y, &h) in eq_tail.iter().enumerate().take(p_end).skip(p_start) {
                                     let i = 2 * y;
@@ -521,23 +551,26 @@ impl<'a> DirectFreshTables<'a> {
                                     let dw = w1 - w0;
                                     if l0 && l1 {
                                         let mut w = w0;
-                                        for o in r3.iter_mut() {
-                                            *o = *o + Secret::<E>::scale_public(range_fq(w), h);
+                                        for acc in &mut r3_acc[..range3_pts] {
+                                            acc.accumulate(range_fq(w), h);
                                             w = w + dw;
                                         }
                                     } else {
                                         let mut w = w0;
                                         let mut l_val = if l0 { Fq::ONE } else { Fq::ZERO };
                                         let dl = if l1 { Fq::ONE } else { Fq::ZERO } - l_val;
-                                        for o in r4.iter_mut() {
-                                            *o = *o + Secret::<E>::scale_public(range_fq(w) * l_val, h);
+                                        for acc in &mut r4_acc[..range4_pts] {
+                                            acc.accumulate(range_fq(w) * l_val, h);
                                             w = w + dw;
                                             l_val += dl;
                                         }
                                     }
                                 }
-                                for (dst, &val) in out[..range3_pts + range4_pts].iter_mut().zip(local.iter()) {
-                                    *dst = *dst + val * beta;
+                                for (dst, acc) in out[..range3_pts].iter_mut().zip(&r3_acc[..range3_pts]) {
+                                    *dst = *dst + acc.value() * beta;
+                                }
+                                for (dst, acc) in out[range3_pts..range3_pts + range4_pts].iter_mut().zip(&r4_acc[..range4_pts]) {
+                                    *dst = *dst + acc.value() * beta;
                                 }
                             });
                             out

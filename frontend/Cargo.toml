@@ -1,0 +1,33 @@
+# The front end that builds Starstream's circuits and witnesses for ProtogaLattice
+# (crates/DESIGN.md, "The Starstream front end without the old Nightstream crates"). It is a
+# workspace of its own, with its own Cargo.lock, so the WASM runtime's dependencies stay out of
+# the main workspace and its deny.toml. Package settings and lints mirror ../Cargo.toml.
+[workspace]
+resolver = "3"
+members = ["pgl-application", "pgl-wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.1"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+pgl-arith = { path = "../crates/pgl-arith" }
+rayon = "1.12.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+# An item marked `pub` inside a private module is a lie about the API.
+unreachable_pub = "warn"
+
+# The old workspace built its tests at opt-level 3. In the dev profile `wasm_operation_differential`
+# took 114.6 s, 67.9 s with pgl-application optimized, 54.0 s with pgl-wasm optimized and 12.8 s with
+# both (measured once each, 2026-12-09). Overflow checks and debug assertions stay on.
+[profile.dev.package.pgl-application]
+opt-level = 3
+[profile.dev.package.pgl-wasm]
+opt-level = 3

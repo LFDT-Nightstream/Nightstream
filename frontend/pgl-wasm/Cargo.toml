@@ -1,0 +1,45 @@
+[package]
+name = "pgl-wasm"
+description = "The WASM circuit over F_q (q = 2^64 - 59): wasmtime trace capture, the one-row WASM relation, its witnesses and its Nebula memory application, ported from SuperNeo-deprecated"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+audit-html = ["pgl-application/audit-html"]
+
+[[bin]]
+name = "wasm_column_audit"
+path = "src/bin/wasm_column_audit.rs"
+required-features = ["audit-html"]
+
+[[test]]
+name = "wasm_column_audit"
+path = "tests/wasm_column_audit.rs"
+required-features = ["audit-html"]
+
+[dependencies]
+futures = "0.3"
+pgl-application = { path = "../pgl-application" }
+thiserror.workspace = true
+wasmparser = "0.240"
+wasmtime = { version = "51", default-features = false, features = [
+    "anyhow",
+    "async",
+    "component-model",
+    "cranelift",
+    "debug",
+    "gc",
+    "gc-null",
+    "runtime",
+] }
+
+[dev-dependencies]
+serde_json.workspace = true
+wat = "1"

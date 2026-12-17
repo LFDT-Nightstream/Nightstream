@@ -587,7 +587,14 @@ impl Committed<'_> {
         let key_part = super::ring::dot(&uses.form, &weighted_lanes);
         self.phases.end("the key's part");
         let (column, mut key_phase) = main.values(witness_value, &inverse_values, key_part);
-        let (key_rounds, mut key_point, folded_value) = sumcheck::prove_key_product(&mut key_phase, folded, &weighted_lanes, &uses.form, block_weights, key_part, key_rounds);
+        let product = |values, weights, claim, rounds| {
+            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+            if let Some(gpu) = self.key.metal_sumcheck() {
+                return sumcheck::prove_metal_product(gpu, &mut key_phase, values, weights, claim, rounds);
+            }
+            Ok(sumcheck::prove_product(&mut key_phase, values, weights, claim, rounds))
+        };
+        let (key_rounds, mut key_point, folded_value) = sumcheck::prove_key_product(product, folded, &weighted_lanes, &uses.form, block_weights, key_part, key_rounds)?;
         key_point.extend(row_point);
         let key_value = folded_value * inverse(scale).ok_or(CompressError::Challenge)?;
         let session = key_phase.value(key_value);
@@ -711,11 +718,21 @@ impl Committed<'_> {
             .collect();
         self.phases.end("G");
         let claimed = weights::fresh_only_claimed_sum(&named, omega, mu);
-        let pair_pool = self.key.take_fresh_pair_pool();
-        let (rounds, rho_main, witness_value, recycled_g, recycled_pairs) =
-            sumcheck::prove_fresh_only(&mut main, &self.witness, groups, claimed, self.layout.witness_vars, chunk_vars, pair_pool);
+        let cpu = |main: &mut _, groups| {
+            let pool = self.key.take_fresh_pair_pool();
+            let (rounds, point, value, weights, pool) = sumcheck::prove_fresh_only(main, &self.witness, groups, claimed, self.layout.witness_vars, chunk_vars, pool);
+            self.key.return_fresh_pair_pool(pool);
+            ((rounds, point, value), weights)
+        };
+        #[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
+        let result = match self.key.metal_sumcheck() {
+            Some(gpu) => sumcheck::prove_metal_fresh(gpu, &mut main, &self.witness, groups, claimed, self.layout.witness_vars, chunk_vars)?,
+            None => cpu(&mut main, groups),
+        };
+        #[cfg(not(all(feature = "metal", target_arch = "aarch64", target_os = "macos")))]
+        let result = cpu(&mut main, groups);
+        let ((rounds, rho_main, witness_value), recycled_g) = result;
         self.key.return_fresh_g_pool(recycled_g);
-        self.key.return_fresh_pair_pool(recycled_pairs);
         self.phases.end("the sum-check");
         let session = main.value(witness_value);
         transcript::finish(sponge)?;

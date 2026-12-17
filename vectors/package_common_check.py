@@ -2,8 +2,7 @@
 """The readers the package checkers share, independent of Lean's implementation.
 
 DR-027's unit A5 moved them here from the two-slot package's checker, which unit F4 deleted, for
-stack_package_check.py, which DR-030's unit H6e deleted, and ivc_check.py. Today
-lane_package_check.py, memory_package_check.py and ivc_check.py import them.
+stack_package_check.py, which DR-030's unit H6e deleted, and ivc_check.py.
 Poseidon2's constants come from paper/checks/poseidon2_params.py.
 
 * `words`: a file's 8-byte little-endian words;

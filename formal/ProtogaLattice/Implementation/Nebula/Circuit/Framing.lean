@@ -1,5 +1,6 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.Basic
-import ProtogaLattice.Proofs.Nebula.Memory.Soundness
+import ProtogaLattice.Proofs.Nebula.Memory.Scans
+import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Soundness
 import ProtogaLattice.Spec.Parameters.Memory
 
 /-!
@@ -21,7 +22,10 @@ executable code.
 It also owns the transcript framing: canonical chain inputs and canonical challenge
 inputs absorb different padded chunk sequences, so a collision among the chain
 inputs of an accepted run is a Poseidon2 transcript collision. Each WASM size fits the field
-(`Params.WasmSize.fieldValid`), as `MemoryApp.block_refines` asks of a geometry. -/
+(`Params.WasmSize.fieldValid`), as `WholeRun.RunBlock.block_refines` asks of a geometry. The framing
+holds for chain indices below any bound under `q` (`collision_transcript_below`), so it also covers
+the whole run of `paper/decisions/DR-037-whole-run-memory.md`, whose indices reach `S_max · N − 1`
+(`WholeRun.runCollision_transcript`). -/
 
 namespace ProtogaLattice.Exec.Memory
 
@@ -87,8 +91,8 @@ def etaInputBlocks (inp : EtaInput Digest) : List (List F) :=
   [textWords "ProtogaLattice/Nebula/v1/eta", digestWords inp.planDigest, [natWord inp.ts],
     digestWords inp.opsRoot ++ digestWords inp.memRoot ++ digestWords inp.finalRoot]
 
-/-- DR-033's challenge transcript: the three challenges of a segment, one a copy, squeezed in
-copy order. -/
+/-- DR-033's challenge transcript: the three challenges of a run, one a copy, squeezed in copy
+order. -/
 def etaChallenges (inp : EtaInput Digest) : Fin 3 → F :=
   let s := absorbed (etaInputBlocks inp)
   let (η0, s) := squeezeF s
@@ -276,29 +280,6 @@ theorem blockChunks_injective : ∀ {bs bs' : List (List F)},
 
 /-! ### Framing of the challenge transcript -/
 
-/-- Framing of the challenge transcript (SuperNeo's SPEC.md section 7.4): canonical inputs
-(`ts < q`) that differ absorb different padded chunk sequences. -/
-theorem etaInputBlocks_injective {inp inp' : EtaInput Digest}
-    (small : inp.ts < fieldModulus) (small' : inp'.ts < fieldModulus)
-    (same : blockChunks (etaInputBlocks inp) = blockChunks (etaInputBlocks inp')) :
-    inp = inp' := by
-  have lengths (x : EtaInput Digest) : ∀ b ∈ etaInputBlocks x, b.length < fieldModulus := by
-    intro b hb
-    simp only [etaInputBlocks, List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl | rfl
-    · decide
-    all_goals simp [digestWords, fieldModulus, Params.v1Modulus]
-  have blocksEq := blockChunks_injective (lengths inp) (lengths inp') same
-  simp only [etaInputBlocks, List.cons.injEq, and_true] at blocksEq
-  obtain ⟨-, plan, ts, roots⟩ := blocksEq
-  obtain ⟨front, final⟩ := List.append_inj roots (by simp [digestWords])
-  obtain ⟨ops, mem⟩ := List.append_inj front (by simp [digestWords])
-  cases inp
-  cases inp'
-  simp only [EtaInput.mk.injEq]
-  exact ⟨List.ofFn_injective plan, natWord_injective small small' ts, List.ofFn_injective ops,
-    List.ofFn_injective mem, List.ofFn_injective final⟩
-
 /-! ### Framing of the record chains -/
 
 theorem headerTag_injective {l l' : Lane}
@@ -320,9 +301,9 @@ theorem packed_injective {P P' : List ℕ} (small : ∀ x ∈ P, x < 2 ^ 63)
   exact natWord_injective ((small _ (List.getElem_mem h)).trans modulus)
     ((small' _ (List.getElem_mem h')).trans modulus) word
 
-/-- Canonical inputs have canonical block lengths. -/
-theorem blocks_small {p : Geometry} (fits : p.FitsField fieldModulus) {x : HashInput Digest}
-    (canonical : x.Canonical p.laneLength p.n) :
+/-- Inputs that are canonical below any index bound have canonical block lengths. -/
+theorem blocks_small_below {p : Geometry} (fits : p.FitsField fieldModulus) {bound : ℕ}
+    {x : HashInput Digest} (canonical : x.Canonical p.laneLength bound) :
     ∀ b ∈ blocks x, b.length < fieldModulus := by
   cases x with
   | header lane pd =>
@@ -351,17 +332,20 @@ theorem _root_.ProtogaLattice.Params.WasmSize.fieldValid (size : Params.WasmSize
     size.geometry.FieldValid :=
   ⟨size.valid, by cases size <;> exact ⟨by decide +kernel, by decide +kernel⟩⟩
 
-/-- The framing separates canonical inputs. -/
-theorem blocks_injective {p : Geometry} (valid : p.Valid) (fits : p.FitsField fieldModulus)
+/-- The chain indices of a whole run are below `q`:
+`S_max · N ≤ S_max · N · B_ops < 2^W_ts ≤ 2^31 < q` (`Geometry.Valid.timestampRange` and
+`Geometry.Valid.fieldEncoding`). -/
+theorem runIndices_lt {p : Geometry} (valid : p.Valid) : p.sMax * p.n < fieldModulus :=
+  calc p.sMax * p.n ≤ p.sMax * p.n * p.bOps := Nat.le_mul_of_pos_right _ valid.positive.1
+    _ < 2 ^ p.wTs := valid.timestampRange
+    _ ≤ 2 ^ 31 := Nat.pow_le_pow_right (by decide) valid.fieldEncoding
+    _ < fieldModulus := by decide
+
+/-- The framing separates inputs that are canonical below an index bound under `q`. -/
+theorem blocks_injective_below {laneLength : Lane → ℕ} {bound : ℕ} (indices : bound < fieldModulus)
     {x y : HashInput Digest}
-    (canonicalX : x.Canonical p.laneLength p.n) (canonicalY : y.Canonical p.laneLength p.n)
+    (canonicalX : x.Canonical laneLength bound) (canonicalY : y.Canonical laneLength bound)
     (same : blocks x = blocks y) : x = y := by
-  have indices : p.n < fieldModulus := by
-    have := fits.belowModulus
-    have := valid.exactCover
-    have := valid.positive.2.1
-    unfold Geometry.cells at *
-    nlinarith
   cases x with
   | header lane pd =>
     cases y with
@@ -380,45 +364,58 @@ theorem blocks_injective {p : Geometry} (valid : p.Valid) (fits : p.FitsField fi
       rw [chainTag_injective tag, natWord_injective (hj.trans indices) (hj'.trans indices) index,
         List.ofFn_injective digest, packed_injective hP hP' packed]
 
-/-- Framing of two input lists: if every input is canonical, a collision of the
-Poseidon2 chains between the lists is a Poseidon2 transcript collision. -/
-theorem collision_transcript {ctx : Context (Fin 3 → F) Digest} (concrete : ctx.hash = hash)
-    (valid : ctx.plan.Valid) (fits : ctx.plan.FitsField fieldModulus)
+/-- Framing of two input lists: if every input is canonical below an index bound under `q`, a
+collision of the Poseidon2 chains between the lists is a Poseidon2 transcript collision. -/
+theorem collision_transcript_below {ctx : Context (Fin 3 → F) Digest} (concrete : ctx.hash = hash)
+    (fits : ctx.plan.FitsField fieldModulus) {bound : ℕ} (indices : bound < fieldModulus)
     {xs ys : List (HashInput Digest)}
-    (canonicalX : ∀ x ∈ xs, x.Canonical ctx.plan.laneLength ctx.plan.n)
-    (canonicalY : ∀ y ∈ ys, y.Canonical ctx.plan.laneLength ctx.plan.n)
+    (canonicalX : ∀ x ∈ xs, x.Canonical ctx.plan.laneLength bound)
+    (canonicalY : ∀ y ∈ ys, y.Canonical ctx.plan.laneLength bound)
     (collision : CollisionIn ctx.hash xs ys) :
     ∃ a ∈ xs, ∃ b ∈ ys, TranscriptCollision (blocks a) (blocks b) := by
   obtain ⟨a, ha, b, hb, differ, same⟩ := collision
   rw [concrete] at same
   refine ⟨a, ha, b, hb, fun chunksEqual => differ ?_, same⟩
-  exact blocks_injective valid.toValid fits (canonicalX a ha) (canonicalY b hb)
-    (blockChunks_injective (blocks_small fits (canonicalX a ha))
-      (blocks_small fits (canonicalY b hb)) chunksEqual)
+  exact blocks_injective_below indices (canonicalX a ha) (canonicalY b hb)
+    (blockChunks_injective (blocks_small_below fits (canonicalX a ha))
+      (blocks_small_below fits (canonicalY b hb)) chunksEqual)
 
 variable {σ : Type} {ctx : Context (Fin 3 → F) Digest} {app : Application ctx.plan.toGeometry σ}
-  {stmt : Statement σ Digest} {run : List (Invocation σ Digest)}
 
-/-- Framing of the record chains: when the context uses the Poseidon2 chains, a
-collision among the hash inputs of an accepted run is a Poseidon2 transcript
-collision. -/
-theorem runCollision_transcript (concrete : ctx.hash = hash) (valid : ctx.plan.Valid)
-    (fits : ctx.plan.FitsField fieldModulus) (accepted : Accepts ctx app stmt run) (collision : RunCollision ctx run stmt.segments) :
-    ∃ a ∈ runInputs ctx run stmt.segments, ∃ b ∈ runInputs ctx run stmt.segments,
-      TranscriptCollision (blocks a) (blocks b) :=
-  collision_transcript concrete valid fits (runInputs_canonical valid accepted)
-    (runInputs_canonical valid accepted) collision
+/-! ### Framing of the whole-run chains -/
 
-/-- Deterministic memory soundness with the Poseidon2 chains: an accepted run gives an
-execution, or a Poseidon2 transcript collision among its own chain inputs, or a
-segment whose challenges pass the product test with unbalanced multisets. -/
-theorem poseidon2_soundness (concrete : ctx.hash = hash) (valid : ctx.plan.Valid)
-    (fits : ctx.plan.FitsField fieldModulus) (accepted : Accepts ctx app stmt run) :
-    Attests ctx app stmt run ∨
-      (∃ a ∈ runInputs ctx run stmt.segments, ∃ b ∈ runInputs ctx run stmt.segments,
-        TranscriptCollision (blocks a) (blocks b)) ∨
-      ∃ k < stmt.segments, BadChallenge ctx (segmentView ctx run k) :=
-  (soundness valid accepted).imp_right
+namespace WholeRun
+
+/-- Framing of the whole-run chains: when the context uses the Poseidon2 chains, a collision among
+the hash inputs of an accepted run is a Poseidon2 transcript collision. The inputs are canonical
+below `S_max · N` (`WholeRun.runInputs_canonical`), which is below `q` (`runIndices_lt`). -/
+theorem runCollision_transcript {stmt : WholeRun.Statement σ Digest} {proposal : Digest × Digest}
+    {run : List (WholeRun.Invocation σ)} {scan : WholeRun.Scan} (concrete : ctx.hash = hash)
+    (valid : ctx.plan.Valid) (fits : ctx.plan.FitsField fieldModulus)
+    (accepted : WholeRun.Accepts ctx app stmt proposal run scan)
+    (collision : WholeRun.RunCollision ctx (WholeRun.view proposal run scan)) :
+    ∃ a ∈ WholeRun.runInputs ctx (WholeRun.view proposal run scan),
+      ∃ b ∈ WholeRun.runInputs ctx (WholeRun.view proposal run scan),
+        TranscriptCollision (blocks a) (blocks b) :=
+  collision_transcript_below concrete fits (runIndices_lt valid.toValid)
+    (WholeRun.runInputs_canonical valid accepted) (WholeRun.runInputs_canonical valid accepted)
+    collision
+
+/-- Deterministic soundness of the whole-run check with the Poseidon2 chains: an accepted run
+attests to its statement, or two of its own chain inputs form a Poseidon2 transcript collision, or
+its challenge passes the product test while its multisets are not balanced. -/
+theorem poseidon2_soundness {stmt : WholeRun.Statement σ Digest} {proposal : Digest × Digest}
+    {run : List (WholeRun.Invocation σ)} {scan : WholeRun.Scan} (concrete : ctx.hash = hash)
+    (valid : ctx.plan.Valid) (fits : ctx.plan.FitsField fieldModulus)
+    (accepted : WholeRun.Accepts ctx app stmt proposal run scan) :
+    WholeRun.Attests ctx app stmt run ∨
+      (∃ a ∈ WholeRun.runInputs ctx (WholeRun.view proposal run scan),
+        ∃ b ∈ WholeRun.runInputs ctx (WholeRun.view proposal run scan),
+          TranscriptCollision (blocks a) (blocks b)) ∨
+      WholeRun.BadChallenge ctx (WholeRun.view proposal run scan) :=
+  (WholeRun.soundness valid accepted).imp_right
     (Or.imp_left (runCollision_transcript concrete valid fits accepted))
+
+end WholeRun
 
 end ProtogaLattice.Exec.Memory

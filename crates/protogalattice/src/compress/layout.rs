@@ -124,10 +124,8 @@ pub(crate) fn place(claims: &[(usize, Option<u64>)]) -> Result<(Vec<Cells>, usiz
     Ok((cells, cursor, table_witness_len))
 }
 
-/// Why claims that no pinned Akita row holds are refused: the rows' capacity at v1
-/// (`akita`'s module documentation), below Lean's 64 runs and 128 claims.
 pub(crate) const CAPACITY: &str =
-    "no pinned Akita row holds the claims. At v1, up to 32 runs fit if all have one step. If any run has two or more steps, the limits are 31 total claims and 8 such runs. Each one-step run counts as one claim and each longer run counts as two";
+    "no pinned Akita row holds the claims. At v1, direct one-step batches must fit the packed column limit and at most 64 runs. General batches hold up to 32 fresh claims alone or 31 total claims including at most 8 running claims";
 
 impl Layout {
     /// The layout of claims of `(blocks, bound)`, a bound for a claim with a table, under the key of

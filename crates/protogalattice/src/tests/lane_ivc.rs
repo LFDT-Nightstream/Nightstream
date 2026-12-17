@@ -7,8 +7,8 @@
 //! a state value and the run's own witness run on a circuit of one row on `2^11` columns and `2^11`
 //! ring elements under κ = 2, a fixture of another profile, where a fold takes milliseconds; the
 //! runs at v1 are ignored here and run in release
-//! (`cargo test --release -p protogalattice --lib ivc_ -- --ignored`), the memory block's golden
-//! segment among them.
+//! (`cargo test --release -p protogalattice --lib ivc_ -- --ignored`), DR-037's golden memory run
+//! among them.
 
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -18,7 +18,7 @@ use std::vec::Vec;
 use pgl_arith::{D, Fq, Q, codec};
 use pgl_testvec::{golden_words, lane_package_meta, package_file};
 
-use super::memory;
+use super::memory_run;
 use super::package::{circuit_is_leans, hex, lean, words};
 use super::row_ccs;
 use crate::circuit::fprime::assembly::{AssemblyError, LaneAssembly};
@@ -30,6 +30,7 @@ use crate::circuit::apps::{chain, counter, inverse};
 use crate::folding::{LaneAccInstance, LaneAccumulator, LaneRunState, LaneSetup, Layout, Span};
 use crate::lifecycle::{IvcError, IvcReject, LaneFinalProof, LaneIvc, LaneIvcKey, slot_head, slot_width, state_hash, verify_lane_ivc};
 use crate::circuit::fprime::package::Package;
+use crate::circuit::memory::{IvcRun, whole_run_checks};
 use crate::support::commitment::{KeySpec, PpDigest};
 use crate::circuit::ccs::shape::Profile;
 
@@ -90,12 +91,15 @@ fn v1_assembly() -> &'static LaneAssembly {
     ASSEMBLY.get_or_init(|| super::on_fields(lane_v1().clone(), chain::circuit()).expect("the reference block fits"))
 }
 
-pub(super) fn compact_chain_assembly() -> LaneAssembly {
+/// Lean's compact `F'` (`vectors/lane_package_v2/`).
+pub(super) fn compact_fprime() -> Package {
     let meta = pgl_testvec::load_json("lane_package_v2/fprime_v2.json");
     let (ccs, witness, inputs) = pgl_testvec::circuit_files(&meta);
-    let package = Package::from_protocol_bytes(crate::LaneProtocol::CompactV2, &ccs, &witness, inputs).unwrap();
-    drop((ccs, witness));
-    super::on_fields(package, chain::circuit()).unwrap()
+    Package::from_protocol_bytes(crate::LaneProtocol::CompactV2, &ccs, &witness, inputs).unwrap()
+}
+
+pub(super) fn compact_chain_assembly() -> LaneAssembly {
+    super::on_fields(compact_fprime(), chain::circuit()).unwrap()
 }
 
 /// The setup of `assembly` on its layout under its profile, with the key of `seed`.
@@ -758,42 +762,49 @@ fn ivc_start_refuses_another_profile_at_v1() {
     assert_eq!((v1_setup().verifier_key().shape().profile(), v1_key().lane_key().shape().profile()), (Profile::V1, Profile::V1), "the setup's and the key's");
 }
 
-/// The golden segment, DR-029's memory block of its two steps at v1 on Lean's `F'` on the lane
-/// cube, one IVC step, its private inputs the words the honest prover writes on secrets
-/// (`crate::circuit::memory`, DR-030's unit H7b2 U5) from the vector's records: `z_0` is the digest of the
-/// initial state and the start carry, the run's state is the golden one, a changed word is refused
-/// with the run as it was, and the final proof verifies under the assembly's key.
+/// DR-037's golden run at v1 on Lean's `F'` on the lane cube, each block on its spans: the step
+/// run, two IVC steps of the step block of two steps from `z_0`, the digest of the initial state
+/// and the start carry, then the close, its own run of one step from the step run's output. The
+/// private inputs are the words the honest prover writes on secrets. A changed carry word is
+/// refused with the run as it was, each final proof verifies under its key, and the two runs pass
+/// `whole_run_checks`.
 ///
-/// `cargo test --release -p protogalattice --lib ivc_lane_memory_segment -- --ignored --nocapture`
+/// `cargo test --release -p protogalattice --lib ivc_lane_memory_run -- --ignored --nocapture`
 #[test]
-#[ignore = "a fold and a setup at 2^19 elements: run in release"]
-fn ivc_lane_memory_segment() {
-    let meta = pgl_testvec::memory_package_meta();
-    let assembly = super::on_fields(lane_v1().clone(), memory::block(&meta)).expect("the memory block fits v1's step on the lane cube");
-    let key = LaneIvcKey::new(assembly.clone(), [0x29; 32]);
-    let setup = key.prover_setup();
+#[ignore = "two setups and folds at 2^19 elements: run in release"]
+fn ivc_lane_memory_run() {
+    let meta = pgl_testvec::memory_run_meta();
+    let golden = memory_run::Golden::new(&meta);
+    let (public, witness) = (memory_run::golden_witness::<Fq>(&meta), memory_run::golden_witness::<Secret<Fq>>(&meta));
     let cpu = Cpu::default();
-    let plan = memory::plan(&meta);
-    let steps = memory::golden(&meta);
-    let (words, _) = memory::honest::<Secret<Fq>>(&plan, &steps);
-    let z0 = crate::circuit::memory::state_digest(&steps[0].app_in, &plan.start_words()).to_vec();
-    let (_, zi, zn, _) = memory::step(&meta);
-    assert_eq!(z0, zi, "z_0, the golden one");
-    let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).expect("starts");
-    let carry_in = meta["layout"]["carry_in"].as_u64().expect("carry_in") as usize;
-    let (g, app) = (*plan.geometry(), memory::app(&meta));
-    for k in 0..g.n {
-        let mut wrong = words.clone();
-        let at = g.block_word(app, g.n, k, carry_in + 2);
-        wrong[at] = wrong[at] + Fq::ONE;
-        assert_eq!(ivc.step(&wrong), Err(IvcError::Execute(ExecuteError::Unsatisfied)), "a changed carry word of step {k}");
-        assert_eq!(ivc.steps(), 0, "and the run is as it was");
-    }
-    ivc.step(&words).unwrap_or_else(|e| panic!("the segment: {e:?}"));
-    assert_eq!(ivc.state(), &zn[..], "the segment's next state, the golden one");
-    let proof = ivc.finish().expect("the fold").expect("a proof").to_bytes();
-    assert_eq!(verify_lane_ivc(&key, 1, &z0, &zn, Some(&proof)), Ok(()), "the golden segment");
-    assert!(verify_lane_ivc(&key, 1, &z0, &z0, Some(&proof)).is_err(), "another final state");
+    let prove = |name: &str, z0: &[Fq], blocks: &[&[Secret<Fq>]], zn: &[Fq]| {
+        let started = Instant::now();
+        let block = memory_run::lean_block(&meta, name);
+        let assembly = LaneAssembly::new(lane_v1().clone(), block.clone(), block.spans()).expect("the block fits v1 on its spans");
+        let key = LaneIvcKey::new(assembly.clone(), [0x29; 32]);
+        let setup = key.prover_setup();
+        let setup_time = started.elapsed();
+        let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, z0).expect("starts");
+        for (b, words) in blocks.iter().enumerate() {
+            let mut wrong = words.to_vec();
+            wrong[1] = wrong[1] + Fq::ONE;
+            assert_eq!(ivc.step(&wrong), Err(IvcError::Execute(ExecuteError::Unsatisfied)), "{name} {b}: a changed carry timestamp");
+            assert_eq!(ivc.steps(), b as u32, "{name} {b}: and the run is as it was");
+            ivc.step(words).unwrap_or_else(|e| panic!("{name} {b}: {e:?}"));
+        }
+        assert_eq!(ivc.state(), zn, "{name}: the golden output");
+        let proof = ivc.finish().expect("the fold").expect("a proof").to_bytes();
+        let steps = blocks.len() as u32;
+        assert_eq!(verify_lane_ivc(&key, steps, z0, zn, Some(&proof)), Ok(()), "{name}: the golden run");
+        assert!(verify_lane_ivc(&key, steps, z0, z0, Some(&proof)).is_err(), "{name}: another final state");
+        std::eprintln!("{name}: setup {setup_time:?}, run and verify {:?}", started.elapsed() - setup_time);
+    };
+    let last = public.states.len() - 1;
+    let blocks: Vec<&[Secret<Fq>]> = witness.blocks.iter().map(|b| &b[..]).collect();
+    prove("step", &public.states[0], &blocks, &public.states[last]);
+    prove("close", &public.states[last], &[&witness.close[..]], &public.claim_state);
+    let (run, close) = (IvcRun { steps: blocks.len() as u32, z0: public.states[0], zn: public.states[last] }, IvcRun { steps: 1, z0: public.states[last], zn: public.claim_state });
+    assert_eq!(whole_run_checks(&golden.plan, golden.n, &run, &close, &golden.claim()), Ok(()), "the verified runs pass the whole-run checks");
 }
 
 /// One recursive step on the lane cube at v1, on Lean's package with the reference application:
@@ -874,3 +885,6 @@ fn prepared_key_preserves_the_two_step_proof_bytes() {
     assert_eq!(bytes, baseline);
     verify_lane_ivc(&LaneIvcKey::new(assembly, [1; 32]), 2, &from, &[fq(2); 4], Some(&bytes)).unwrap();
 }
+
+#[cfg(feature = "compress")]
+mod ivc_joint_memory;

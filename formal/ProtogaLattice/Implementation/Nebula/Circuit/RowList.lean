@@ -105,10 +105,9 @@ namespace Rows
 
 variable (p : Geometry)
 
-open _root_.ProtogaLattice.Exec.Memory.Sym (word cIn cOut eta isOpen openInverse isClose closeInverse
-  idxEff isWrite isRam addrBit vrBit vwBit rtBit diffBit addr vr vw rt diff opLane scanValue scanStamp
-  scanLane tsWord segWord cnt cntBefore wt globalIndex scanIndex startWord gatedWt opsProductAfter
-  scanProductAfter)
+open _root_.ProtogaLattice.Exec.Memory.Sym (word cIn cOut eta isOpen openInverse isWrite isRam
+  addrBit vrBit vwBit rtBit diffBit addr vr vw rt diff opLane scanValue scanStamp scanLane tsWord
+  cnt cntBefore wt globalIndex startWord gatedWt opsProductAfter)
 
 /-! ### Fingerprint steps
 
@@ -125,40 +124,7 @@ def selectRow (s w a b : Expr) : Expr := w - b - s * (a - b)
 
 /-! ### Bits and flags -/
 
-def bitChecks : Checks :=
-  [("O1 operation lanes",
-      (List.finRange p.bOps).flatMap (fun j : Fin p.bOps => (opLane p j.val).map bitRow)),
-    ("O1 diff bits", (List.finRange p.bOps).flatMap (fun j : Fin p.bOps =>
-      (List.finRange p.wTs).map fun k : Fin p.wTs => bitRow (diffBit p j.val k.val))),
-    ("S1 IS lanes", (List.finRange p.bScan).flatMap (fun j : Fin p.bScan =>
-      (scanLane p (Words.initial p j.val 0)).map bitRow)),
-    ("S1 FS lanes", (List.finRange p.bScan).flatMap (fun j : Fin p.bScan =>
-      (scanLane p (Words.final p j.val 0)).map bitRow)),
-    ("ts bits", (List.finRange p.wTs).map (fun k : Fin p.wTs => bitRow (word (Words.tsBits p k.val)))),
-    ("segment bits", (List.finRange p.segWidth).map (fun k : Fin p.segWidth =>
-      bitRow (word (Words.segBits p k.val)))),
-    ("flag bits", [bitRow isOpen, bitRow isClose])]
-
-def bitRows : List Expr := joinChecks (bitChecks p)
-
 /-! ### Arm and open -/
-
-def armChecks : Checks :=
-  [("arm open flag", [(cIn 1 - constE (natWord p.n)) * isOpen,
-      (cIn 1 - constE (natWord p.n)) * openInverse - (1 - isOpen)]),
-    ("arm segment bound", [isOpen * (constE (natWord (p.sMax - 1)) - cIn 0 - segWord p)]),
-    ("arm idx", [idxEff - (1 - isOpen) * cIn 1]),
-    ("arm D_seen headers", (List.finRange 12).map (fun i : Fin 12 => word (Words.seenPrev i.val) -
-      (isOpen * constE (headerWords p i.val) + (1 - isOpen) * cIn (26 + i.val)))),
-    ("arm D_pre", (List.finRange 8).map (fun i : Fin 8 =>
-      selectRow isOpen (cOut (18 + i.val)) (word (Words.proposal i.val)) (cIn (18 + i.val)))),
-    ("arm eta", (List.finRange 3).map (fun i : Fin 3 =>
-      selectRow isOpen (cOut (3 + i.val)) (word (Words.etaFresh i.val)) (cIn (3 + i.val)))),
-    ("arm start products", (List.finRange 4).flatMap (fun s : Fin 4 =>
-      (List.finRange 3).map fun c : Fin 3 =>
-        startWord p s c - ((1 - isOpen) * cIn (6 + 3 * s.val + c.val) + isOpen)))]
-
-def armRows : List Expr := joinChecks (armChecks p)
 
 /-! ### Operation rows -/
 
@@ -193,57 +159,13 @@ def slotRows (j : Fin p.bOps) : List Expr := joinChecks (slotChecks p j)
 
 /-! ### Scan rows -/
 
-def scanChecks (j : Fin p.bScan) : Checks :=
-  (List.finRange 3).flatMap fun c : Fin 3 =>
-    [(s!"S2 slot {j.val} copy {c.val}", [productRow p c (scanProductAfter p 0 c j.val)
-        (scanProductAfter p 0 c (j.val + 1)) (scanStamp p (Words.initial p j 0)) (scanIndex p j)
-        (scanValue (Words.initial p j 0))]),
-      (s!"S3 slot {j.val} copy {c.val}", [productRow p c (scanProductAfter p 1 c j.val)
-        (scanProductAfter p 1 c (j.val + 1)) (scanStamp p (Words.final p j 0)) (scanIndex p j)
-        (scanValue (Words.final p j 0))])]
-
-def scanRows (j : Fin p.bScan) : List Expr := joinChecks (scanChecks p j)
-
 /-! ### Boundary rows and close -/
-
-def closeChecks : Checks :=
-  [("boundary ts", [cOut 2 - (cIn 2 + cntBefore p p.bOps)]),
-    ("boundary ts bits", [cOut 2 - tsWord p]),
-    ("boundary idx", [cOut 1 - (idxEff + 1)]),
-    ("boundary products", (List.finRange 3).flatMap fun c : Fin 3 =>
-      [cOut (6 + c.val) - opsProductAfter p 0 c p.bOps,
-        cOut (9 + c.val) - opsProductAfter p 1 c p.bOps,
-        cOut (12 + c.val) - scanProductAfter p 0 c p.bScan,
-        cOut (15 + c.val) - scanProductAfter p 1 c p.bScan]),
-    ("close flag", [(cOut 1 - constE (natWord p.n)) * isClose,
-      (cOut 1 - constE (natWord p.n)) * closeInverse - (1 - isClose)]),
-    ("close D_seen.ops = D_pre.ops",
-      (List.finRange 4).map (fun i : Fin 4 => isClose * (cOut (26 + i.val) - cOut (18 + i.val)))),
-    ("close D_seen.is = D_mem",
-      (List.finRange 4).map (fun i : Fin 4 => isClose * (cOut (30 + i.val) - cIn (38 + i.val)))),
-    ("close D_seen.fs = D_pre.fs",
-      (List.finRange 4).map (fun i : Fin 4 => isClose * (cOut (34 + i.val) - cOut (22 + i.val)))),
-    ("close product equation", (List.finRange 3).map fun c : Fin 3 =>
-      isClose * (cOut (12 + c.val) * cOut (9 + c.val) - cOut (6 + c.val) * cOut (15 + c.val))),
-    ("close seg_idx", [cOut 0 - (cIn 0 + isClose)]),
-    ("close D_mem", (List.finRange 4).map (fun i : Fin 4 =>
-      selectRow isClose (cOut (38 + i.val)) (cOut (22 + i.val)) (cIn (38 + i.val))))]
-
-def closeRows : List Expr := joinChecks (closeChecks p)
-
-/-- Every polynomial memory row. -/
-def memoryRows : List Expr :=
-  bitRows p ++ armRows p ++ (List.finRange p.bOps).flatMap (slotRows p) ++
-    (List.finRange p.bScan).flatMap (scanRows p) ++ closeRows p
 
 /-! ### Application rows -/
 
 /-- The application's rows over the witness words. -/
 def appRows (app : PortApp p) : List Expr :=
   app.rows.map (Expr.subst fun k => word (Words.appVar p app.toAppShape k))
-
-/-- Every polynomial row of the memory application. -/
-def polyRows (app : PortApp p) : List Expr := memoryRows p ++ appRows p app
 
 end Rows
 

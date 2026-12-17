@@ -518,7 +518,7 @@ run_cmd do
 #audit_axioms ProtogaLattice.Exec.Circuit.run_squeeze'
 -- Proofs.CCS.Computation.Fresh
 #audit_axioms ProtogaLattice.Exec.freshRel_of_honest
--- Implementation.Nebula.Circuit.MemoryBlock
+-- Implementation.Circuits.Assembly.Block
 #audit_axioms ProtogaLattice.Exec.Circuit.AppCircuit.block_complete
 #audit_axioms ProtogaLattice.Exec.Circuit.AppCircuit.block_sound
 -- Implementation.Nebula.Circuit.MemorySize

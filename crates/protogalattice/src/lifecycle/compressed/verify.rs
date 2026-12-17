@@ -25,9 +25,9 @@ impl RunPart {
 /// `U_n` and `u_n` with `Pre`'s checks. Then the argument over them. Lean proves this game sound
 /// with ideal openings (`LaneFinalSound`), with Akita's under `AkitaKnowledge`
 /// (`LaneFinalRealSound`), and complete (`LaneFinalComplete`), and at v1 each run's knowledge for
-/// up to 64 runs (`V1LaneFinalKnowledge`). The pinned Akita rows hold up to 32 runs if all have
-/// one step. If any run has two or more steps, the rows hold up to 31 claims in total, with at
-/// most 8 such runs (`compress::akita`).
+/// up to 64 runs (`V1LaneFinalKnowledge`). Direct one-step assignments must fit a pinned row
+/// after packing. The general rows hold 32 fresh claims alone or 31 claims including up to
+/// 8 running claims (`compress::akita`).
 pub fn verify_lane_ivc_compressed(key: &VerificationKey, runs: &[RunStatement<'_>], proof: &[u8]) -> Result<(), CompressedReject> {
     let failed = |run, reject| CompressedReject::Run { run, reject };
     for (run, statement) in runs.iter().enumerate() {

@@ -34,6 +34,18 @@ fn honest_arguments_of_one_to_four_runs_verify() {
     }
 }
 
+#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+#[test]
+#[ignore = "requires an Apple GPU"]
+fn metal_folded_argument_matches_the_cpu_proof() {
+    let (mut prover, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks()).unwrap();
+    prover.require_metal().unwrap();
+    let runs = fixture().runs(&[0, 1]);
+    let proof = prove_runs(&prover, &runs, &[0, 1]).unwrap();
+    assert_eq!(&proof, honest());
+    accepts(&runs, &proof).unwrap();
+}
+
 #[test]
 fn deferred_key_checks_the_polynomial_before_general_opening() {
     let blocks = pinned().blocks();

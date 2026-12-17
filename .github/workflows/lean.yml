@@ -97,14 +97,11 @@ jobs:
       - name: Build the library, the tests and the axiom audit
         run: lake build --wfail
 
-      - name: Install Rust for the frontend export
-        run: bash "$GITHUB_WORKSPACE/.github/rustup.sh" 1.99.1 --profile minimal
-
-      - name: Check the Rust-generated application circuit in Lean
-        working-directory: frontend
-        run: |
-          cargo test --locked --release -p pgl-application --test lean_export --no-run
-          timeout 300 cargo test --locked --release -p pgl-application --test lean_export lean_compiles_exported_circuit -- --ignored --exact
+      - name: Build the frontend application circuit package and its exported fixture
+        working-directory: frontend/lean
+        env:
+          MATHLIB_NO_CACHE_ON_UPDATE: "1"
+        run: lake build --wfail
 
       - name: Check public claim premises against the committed list
         run: lake env lean tests/Meta/PremiseCensus.lean

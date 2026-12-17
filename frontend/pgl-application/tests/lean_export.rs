@@ -1,7 +1,6 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use pgl_application::{
     export_lean, ApplicationRelation, ColumnFamilySpec, ColumnRegistry, ColumnWidth, ConstraintTag, ContinuityCatalog,
@@ -96,42 +95,27 @@ fn exports_tagged_rows_field_values_memory_ports_and_carry() {
 }
 
 #[test]
-#[ignore = "requires the pinned Lean toolchain"]
-fn lean_compiles_exported_circuit() {
-    let package = tempfile::tempdir().unwrap();
-    let root = package.path();
-    for (path, source) in fixture() {
-        let file = root.join(path);
-        fs::create_dir_all(file.parent().unwrap()).unwrap();
-        fs::write(file, source).unwrap();
+fn committed_lean_fixture_matches_export() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../lean/tests");
+    let expected = fixture();
+    if std::env::var_os("UPDATE_LEAN_FIXTURE").is_some() {
+        let dir = root.join("test_fixture");
+        if dir.exists() {
+            fs::remove_dir_all(&dir).unwrap();
+        }
+        for (path, source) in &expected {
+            let file = root.join(path);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, source).unwrap();
+        }
     }
-
-    let adapter = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../lean")
-        .canonicalize()
-        .unwrap();
-    let config = format!(
-        r#"name = "consumer"
-packagesDir = {}
-[[require]]
-name = "pgl_application"
-path = {}
-[[lean_lib]]
-name = "Check"
-[[lean_lib]]
-name = "test_fixture"
-"#,
-        serde_json::to_string(&adapter.join("../../formal/.lake/packages")).unwrap(),
-        serde_json::to_string(&adapter).unwrap(),
-    );
-    fs::write(root.join("lakefile.toml"), config).unwrap();
-    fs::copy(adapter.join("lean-toolchain"), root.join("lean-toolchain")).unwrap();
-    fs::write(root.join("Check.lean"), include_str!("fixtures/lean_export/Check.lean")).unwrap();
-    let status = Command::new("lake")
-        .current_dir(root)
-        .args(["build", "--wfail", "Check"])
-        .env("MATHLIB_NO_CACHE_ON_UPDATE", "1")
-        .status()
-        .unwrap();
-    assert!(status.success(), "building the exported Lean circuit failed: {status}");
+    let mut actual = BTreeMap::new();
+    let root_file = PathBuf::from("test_fixture.lean");
+    actual.insert(root_file.clone(), fs::read_to_string(root.join(&root_file)).unwrap());
+    for entry in fs::read_dir(root.join("test_fixture")).unwrap() {
+        let path = entry.unwrap().path();
+        let rel = path.strip_prefix(&root).unwrap().to_path_buf();
+        actual.insert(rel, fs::read_to_string(&path).unwrap());
+    }
+    assert_eq!(actual, expected);
 }

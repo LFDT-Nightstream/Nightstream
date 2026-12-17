@@ -1,6 +1,6 @@
 name = "pgl_application"
 version = "0.1.0"
-defaultTargets = ["PGLApplication"]
+defaultTargets = ["PGLApplication", "Check"]
 packagesDir = "../../formal/.lake/packages"
 
 [[require]]
@@ -9,4 +9,14 @@ path = "../../formal"
 
 [[lean_lib]]
 name = "PGLApplication"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "test_fixture"
+srcDir = "tests"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "Check"
+srcDir = "tests"
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }

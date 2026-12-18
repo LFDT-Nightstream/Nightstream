@@ -303,7 +303,12 @@ impl BasePhase<'_> {
         }
 
         let cached_evals = need_next_eval.then(|| {
-            finish_round_sums(&total_sums, RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points }, scale, self.gamma)
+            finish_round_sums(
+                &total_sums,
+                RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points, power_moments: use_power_rows },
+                scale,
+                self.gamma,
+            )
         });
 
         ExtPhase {

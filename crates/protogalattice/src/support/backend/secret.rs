@@ -368,6 +368,11 @@ impl Secret<E> {
         Secret(self.0.scale(c))
     }
     #[cfg(feature = "compress")]
+    #[inline(always)]
+    pub(crate) fn square(self) -> Self {
+        Secret(self.0.square())
+    }
+    #[cfg(feature = "compress")]
     pub(crate) fn re(self) -> Secret<Fq> {
         Secret(self.0.re)
     }

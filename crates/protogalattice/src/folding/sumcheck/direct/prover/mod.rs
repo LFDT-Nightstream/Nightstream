@@ -121,10 +121,35 @@ struct RoundShape {
     gate_pts: usize,
     low_pts: usize,
     points: usize,
+    power_moments: bool,
+}
+
+fn seventh_endpoint_samples(moments: &[Secret<E>]) -> [Secret<E>; 8] {
+    const BINOM: [u64; 8] = [1, 7, 21, 35, 35, 21, 7, 1];
+    let coeffs: [Secret<E>; 8] = core::array::from_fn(|k| moments[k].scale(Fq::reduce(BINOM[k])));
+    core::array::from_fn(|t| match t {
+        0 => moments[0],
+        1 => moments[7],
+        _ => {
+            let u = Fq::from_i64(1 - t as i64);
+            let v = Fq::reduce(t as u64);
+            let mut u_pow = [Fq::ONE; 8];
+            for k in 1..8 {
+                u_pow[k] = u_pow[k - 1] * u;
+            }
+            let mut v_pow = Fq::ONE;
+            let mut sum = Secret::new(E::ZERO);
+            for k in 0..8 {
+                sum = sum + coeffs[k].scale(u_pow[7 - k] * v_pow);
+                v_pow *= v;
+            }
+            sum
+        }
+    })
 }
 
 fn finish_round_sums(sums: &SecretVec<E>, shape: RoundShape, scale: E, gamma: E) -> SecretVec<E> {
-    let RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points } = shape;
+    let RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points, power_moments } = shape;
     let (r3, rest) = sums.split_at(range3_pts);
     let (r4, rest) = rest.split_at(range4_pts);
     let (f_sum, low_sum) = rest.split_at(gate_pts);
@@ -142,7 +167,12 @@ fn finish_round_sums(sums: &SecretVec<E>, shape: RoundShape, scale: E, gamma: E)
         }
     }
     let mut f_ext = SecretVec::<E>::zeros(points);
-    f_ext[..gate_pts].copy_from_slice(f_sum);
+    if power_moments {
+        let samples = seventh_endpoint_samples(f_sum);
+        f_ext[..gate_pts].copy_from_slice(&samples[..gate_pts]);
+    } else {
+        f_ext[..gate_pts].copy_from_slice(f_sum);
+    }
     extend(&mut f_ext, gate_pts);
     if low_pts > 0 {
         let mut low_ext = SecretVec::<E>::zeros(points);
@@ -447,14 +477,24 @@ impl<'a> DirectFreshTables<'a> {
                                 low_acc[1].accumulate(a1 * b1 - c1, h);
                                 low_acc[2].accumulate(a2 * b2 - c2, h);
                                 if hs.is_some_and(|flags| flags[i] || flags[j]) {
-                                    let mut s = m3[i];
-                                    let ds = m3[j] - s;
-                                    for acc in &mut pow_acc[..f_len] {
-                                        let s2 = s * s;
-                                        let s3 = s2 * s;
-                                        acc.accumulate(s3 * s3 * s, h);
-                                        s = s + ds;
-                                    }
+                                    let a = m3[i];
+                                    let b = m3[j];
+                                    let a2 = a * a;
+                                    let b2 = b * b;
+                                    let a3 = a2 * a;
+                                    let a2b = a2 * b;
+                                    let ab2 = a * b2;
+                                    let b3 = b2 * b;
+                                    let a4 = a2 * a2;
+                                    let b4 = b2 * b2;
+                                    pow_acc[0].accumulate(a4 * a3, h);
+                                    pow_acc[1].accumulate(a4 * a2b, h);
+                                    pow_acc[2].accumulate(a4 * ab2, h);
+                                    pow_acc[3].accumulate(a4 * b3, h);
+                                    pow_acc[4].accumulate(b4 * a3, h);
+                                    pow_acc[5].accumulate(b4 * a2b, h);
+                                    pow_acc[6].accumulate(b4 * ab2, h);
+                                    pow_acc[7].accumulate(b4 * b3, h);
                                 }
                             }
                             for (o, a) in low_sum.iter_mut().zip(low_acc) {
@@ -583,7 +623,12 @@ impl<'a> DirectFreshTables<'a> {
             }
         }
 
-        let round0_evals = finish_round_sums(&total_sums, RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points }, E::ONE, gamma);
+        let round0_evals = finish_round_sums(
+            &total_sums,
+            RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points, power_moments: use_power_rows },
+            E::ONE,
+            gamma,
+        );
 
         let runs = instances
             .iter()

@@ -71,6 +71,15 @@ impl E {
     pub fn conj(self) -> E {
         E { re: self.re, im: -self.im }
     }
+
+    /// `(a + bu)² = (a² + 2b²) + (2ab)u`, three base-field products.
+    #[inline(always)]
+    pub fn square(self) -> E {
+        let double_im = self.im + self.im;
+        let (real, real_carry) = (u128::from(self.re.get()) * u128::from(self.re.get()))
+            .overflowing_add(u128::from(self.im.get()) * u128::from(double_im.get()));
+        E { re: Fq::reduce_two_products(real, real_carry), im: self.re * double_im }
+    }
 }
 
 impl Add for E {
@@ -145,6 +154,7 @@ mod tests {
                         let expected = E { re: Fq::reduce(expected_re as u64), im: Fq::reduce(expected_im as u64) };
                         assert_eq!(x * y, expected);
                         assert_eq!(x.fused_lerp(y, y), x + (y - x) * y);
+                        assert_eq!(x.square(), x * x);
                     }
                 }
             }

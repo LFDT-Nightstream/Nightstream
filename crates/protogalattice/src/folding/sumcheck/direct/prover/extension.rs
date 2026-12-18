@@ -55,6 +55,26 @@ pub(super) struct ExtPhase {
     pub(super) cached_evals: Option<SecretVec<E>>,
 }
 
+#[inline(always)]
+fn accumulate_seventh_moments(a: Secret<E>, b: Secret<E>, hw: [u64; 3], pow_acc: &mut [RangeProduct; 8]) {
+    let a2 = a.square();
+    let b2 = b.square();
+    let a3 = a2 * a;
+    let a2b = a2 * b;
+    let ab2 = a * b2;
+    let b3 = b2 * b;
+    let a4 = a2.square();
+    let b4 = b2.square();
+    pow_acc[0].accumulate(a4 * a3, hw);
+    pow_acc[1].accumulate(a4 * a2b, hw);
+    pow_acc[2].accumulate(a4 * ab2, hw);
+    pow_acc[3].accumulate(a4 * b3, hw);
+    pow_acc[4].accumulate(b4 * a3, hw);
+    pow_acc[5].accumulate(b4 * a2b, hw);
+    pow_acc[6].accumulate(b4 * ab2, hw);
+    pow_acc[7].accumulate(b4 * b3, hw);
+}
+
 pub(super) fn eval_ext_chunk_sparse(
     use_power_rows: bool,
     f_powers: &[Power],
@@ -141,14 +161,7 @@ pub(super) fn eval_ext_chunk_sparse(
             low_acc[1].accumulate(a1 * b1 - c1, hw);
             low_acc[2].accumulate(a2 * b2 - c2, hw);
             if has_s_rows.is_some_and(|flags| flags[i] || flags[j]) {
-                let mut s = m3[i];
-                let ds = m3[j] - s;
-                for acc in &mut pow_acc[..f_len] {
-                    let s2 = s * s;
-                    let s3 = s2 * s;
-                    acc.accumulate(s3 * s3 * s, hw);
-                    s = s + ds;
-                }
+                accumulate_seventh_moments(m3[i], m3[j], hw, &mut pow_acc);
             }
         }
         for (o, a) in low_sum.iter_mut().zip(low_acc) {
@@ -218,14 +231,7 @@ fn eval_ext_flat(
             low_acc[1].accumulate(a1 * b1 - c1, hw);
             low_acc[2].accumulate(a2 * b2 - c2, hw);
             if has_s.is_some_and(|flags| flags[i] || flags[j]) {
-                let mut s = mats[3][i];
-                let ds = mats[3][j] - s;
-                for acc in &mut pow_acc[..gate_pts] {
-                    let s2 = s * s;
-                    let s3 = s2 * s;
-                    acc.accumulate(s3 * s3 * s, hw);
-                    s = s + ds;
-                }
+                accumulate_seventh_moments(mats[3][i], mats[3][j], hw, &mut pow_acc);
             }
         }
         for (o, a) in low_sum.iter_mut().zip(low_acc) {
@@ -427,7 +433,12 @@ impl ExtPhase {
                 }
             }
             self.cached_evals = need_next_eval.then(|| {
-                finish_round_sums(&sums, RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points: self.points }, self.scale, self.gamma)
+                finish_round_sums(
+                    &sums,
+                    RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points: self.points, power_moments: self.use_power_rows },
+                    self.scale,
+                    self.gamma,
+                )
             });
             return;
         }
@@ -698,7 +709,12 @@ impl ExtPhase {
 
         self.storage = ExtStorage::Chunked { runs: next_runs, lane_masks: next_lane_masks };
         self.cached_evals = need_next_eval.then(|| {
-            finish_round_sums(&sums, RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points: self.points }, self.scale, self.gamma)
+            finish_round_sums(
+                &sums,
+                RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points: self.points, power_moments: self.use_power_rows },
+                self.scale,
+                self.gamma,
+            )
         });
     }
 }

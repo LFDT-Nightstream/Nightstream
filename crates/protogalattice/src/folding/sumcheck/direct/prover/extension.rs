@@ -162,7 +162,7 @@ pub(super) fn eval_ext_chunk_sparse(
     let s_count = chunk.mats.len();
     let mut lines = SecretVec::<E>::zeros(2 * s_count);
     let zero = Secret::new(E::ZERO);
-    let mut f_acc = vec![RangeProduct::default(); f_sum.len()];
+    let mut f_acc = SecretVec::<RangeProduct>::zeros(f_sum.len());
     for py in 0..pairs {
         let i = 2 * py;
         let j = i + 1;
@@ -175,12 +175,12 @@ pub(super) fn eval_ext_chunk_sparse(
             };
             (*x, *d) = (vi, vj - vi);
         }
-        for acc in &mut f_acc {
+        for acc in f_acc.iter_mut() {
             acc.accumulate(f_at(f_powers, vals), hw);
             vals.iter_mut().zip(d.iter()).for_each(|(x, d)| *x = *x + *d);
         }
     }
-    for (o, a) in f_sum.iter_mut().zip(f_acc) {
+    for (o, &a) in f_sum.iter_mut().zip(f_acc.iter()) {
         *o = *o + a.value();
     }
 }
@@ -237,7 +237,7 @@ fn eval_ext_flat(
         return (f_sum, low_sum);
     }
     let mut lines = SecretVec::<E>::zeros(2 * s_count);
-    let mut f_acc = vec![RangeProduct::default(); gate_pts];
+    let mut f_acc = SecretVec::<RangeProduct>::zeros(gate_pts);
     for (py, &h) in eq_tail.iter().enumerate().take(pairs) {
         let i = 2 * py;
         let j = i + 1;
@@ -246,12 +246,12 @@ fn eval_ext_flat(
         for ((x, d), t) in vals.iter_mut().zip(d.iter_mut()).zip(mats) {
             (*x, *d) = (t[i], t[j] - t[i]);
         }
-        for acc in &mut f_acc {
+        for acc in f_acc.iter_mut() {
             acc.accumulate(f_at(f_powers, vals), hw);
             vals.iter_mut().zip(d.iter()).for_each(|(x, d)| *x = *x + *d);
         }
     }
-    for (o, a) in f_sum.iter_mut().zip(f_acc) {
+    for (o, &a) in f_sum.iter_mut().zip(f_acc.iter()) {
         *o = a.value();
     }
     (f_sum, low_sum)

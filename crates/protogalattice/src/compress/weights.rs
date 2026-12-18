@@ -988,27 +988,30 @@ mod tests {
         let point = [E { re: Fq::reduce(2), im: Fq::reduce(5) }; 4];
         let rows = eq_table(&point, 1);
         let powers = powers(E { re: Fq::reduce(3), im: Fq::reduce(7) }, 9);
-        for count in [0, 1, 4, 8, 9] {
-            let matrices: Vec<_> = (0..count).map(|m| vec![
-                cell(0, 0, Fq::ONE),
-                cell(1, 1, -Fq::ONE),
-                cell(2, 37, Fq::reduce(14)),
-                cell(3, 37, -Fq::ONE),
-                cell(4, 511, Fq::ONE),
-                cell(5, 512, -Fq::ONE),
-                cell(6, 519 + m as u32, Fq::reduce(5)),
-            ]).collect();
-            let columns = Columns::new(&matrices, 530);
-            for len in [0, 1, 511, 512, 513, 530] {
-                let mut expect = vec![E::ZERO; len];
-                for (matrix, &power) in matrices.iter().zip(&powers) {
-                    for cell in matrix.iter().filter(|c| c.col != 0 && (c.col as usize) < len) {
-                        expect[cell.col as usize] += power * rows[cell.row as usize].scale(cell.val);
+        for shift in [E::ONE, E { re: Fq::reduce(11), im: Fq::reduce(13) }] {
+            let shifted_powers: Vec<E> = powers.iter().map(|&p| p * shift).collect();
+            for count in [0, 1, 4, 8, 9] {
+                let matrices: Vec<_> = (0..count).map(|m| vec![
+                    cell(0, 0, Fq::ONE),
+                    cell(1, 1, -Fq::ONE),
+                    cell(2, 37, Fq::reduce(14)),
+                    cell(3, 37, -Fq::ONE),
+                    cell(4, 511, Fq::ONE),
+                    cell(5, 512, -Fq::ONE),
+                    cell(6, 519 + m as u32, Fq::reduce(5)),
+                ]).collect();
+                let columns = Columns::new(&matrices, 530);
+                for len in [0, 1, 511, 512, 513, 530] {
+                    let mut expect = vec![E::ZERO; len];
+                    for (matrix, &power) in matrices.iter().zip(&shifted_powers) {
+                        for cell in matrix.iter().filter(|c| c.col != 0 && (c.col as usize) < len) {
+                            expect[cell.col as usize] += power * rows[cell.row as usize].scale(cell.val);
+                        }
                     }
+                    let mut actual = vec![E::ONE; len];
+                    direct_matrix_columns(&columns, &matrices, &shifted_powers[..count], &rows, &mut actual);
+                    assert_eq!(actual, expect, "shift={shift:?}, matrices={count}, columns={len}");
                 }
-                let mut actual = vec![E::ONE; len];
-                direct_matrix_columns(&columns, &matrices, &powers[..count], &rows, &mut actual);
-                assert_eq!(actual, expect, "matrices={count}, columns={len}");
             }
         }
     }

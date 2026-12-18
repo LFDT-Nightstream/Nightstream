@@ -458,6 +458,16 @@ impl BaseProduct {
         Secret(E { re: reduce_wraps(self.lo[0], self.carry[0]), im: reduce_wraps(self.lo[1], self.carry[1]) })
     }
 }
+#[cfg(all(feature = "prover", feature = "compress"))]
+impl Secret<BaseProduct> {
+    #[inline(always)]
+    pub(crate) fn accumulate(&mut self, v: Secret<Fq>, h: E) {
+        self.0.accumulate(v, h);
+    }
+    pub(crate) fn value(self) -> Secret<E> {
+        self.0.value()
+    }
+}
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct RangeProduct {
@@ -484,6 +494,16 @@ impl RangeProduct {
     }
     pub(crate) fn value(self) -> Secret<E> {
         Secret(E { re: reduce_wraps(self.lo[0], self.carry[0]), im: reduce_wraps(self.lo[1], self.carry[1]) })
+    }
+}
+#[cfg(all(feature = "prover", feature = "compress"))]
+impl Secret<RangeProduct> {
+    #[inline(always)]
+    pub(crate) fn accumulate(&mut self, v: Secret<E>, weight: [u64; 3]) {
+        self.0.accumulate(v, weight);
+    }
+    pub(crate) fn value(self) -> Secret<E> {
+        self.0.value()
     }
 }
 

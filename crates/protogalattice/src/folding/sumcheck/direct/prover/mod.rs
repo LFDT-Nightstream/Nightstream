@@ -466,7 +466,7 @@ impl<'a> DirectFreshTables<'a> {
                         } else {
                             let mut lines = SecretVec::<Fq>::zeros(2 * s_count);
                             let zero_fq = Secret::new(Fq::ZERO);
-                            let mut f_acc = vec![BaseProduct::default(); f_sum.len()];
+                            let mut f_acc = SecretVec::<BaseProduct>::zeros(f_sum.len());
                             for py in 0..pairs {
                                 let i = 2 * py;
                                 let j = i + 1;
@@ -479,12 +479,12 @@ impl<'a> DirectFreshTables<'a> {
                                     };
                                     (*x, *d) = (vi, vj - vi);
                                 }
-                                for acc in &mut f_acc {
+                                for acc in f_acc.iter_mut() {
                                     acc.accumulate(f_at(&f_powers[run_idx], vals), h);
                                     vals.iter_mut().zip(d.iter()).for_each(|(x, d)| *x = *x + *d);
                                 }
                             }
-                            for (o, a) in f_sum.iter_mut().zip(f_acc) {
+                            for (o, &a) in f_sum.iter_mut().zip(f_acc.iter()) {
                                 *o = a.value();
                             }
                         }

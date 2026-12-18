@@ -51,6 +51,7 @@
 
 pub(crate) mod akita;
 pub(crate) mod claim;
+pub(crate) mod dag;
 pub(crate) mod factored;
 pub(crate) mod key;
 #[cfg(feature = "prover")]

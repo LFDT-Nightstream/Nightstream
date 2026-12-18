@@ -69,6 +69,8 @@ struct LaneRelation {
     used_rows: usize,
     #[cfg(feature = "compress")]
     lane_ranges: Vec<(usize, usize)>,
+    #[cfg(feature = "compress")]
+    direct_dag: std::sync::Mutex<Option<Arc<crate::compress::dag::DirectDagPlan>>>,
     #[cfg(feature = "prover")]
     rows: Rows,
     #[cfg(feature = "prover")]
@@ -197,6 +199,16 @@ impl LaneSetup {
             });
             (rows, Owners::new(&layout), power_rows)
         };
+        #[cfg(feature = "compress")]
+        let direct_dag = {
+            let plan = if direct_fresh && direct_cols >= 2 {
+                let default_cut = direct_cols.next_power_of_two().trailing_zeros().min(15) as usize;
+                Some(Arc::new(crate::compress::dag::DirectDagPlan::build(&private, direct_cols, private_rows, default_cut)))
+            } else {
+                None
+            };
+            std::sync::Mutex::new(plan)
+        };
         let relation = LaneRelation {
             vk: LaneKey::from_shape(shape, summary, pp, protocol),
             layout,
@@ -216,6 +228,8 @@ impl LaneSetup {
             used_rows,
             #[cfg(feature = "compress")]
             lane_ranges,
+            #[cfg(feature = "compress")]
+            direct_dag,
             #[cfg(feature = "prover")]
             rows,
             #[cfg(feature = "prover")]
@@ -341,6 +355,24 @@ impl LaneSetup {
     #[cfg(feature = "compress")]
     pub(crate) fn lane_ranges(&self) -> &[(usize, usize)] {
         &self.relation.lane_ranges
+    }
+
+    #[cfg(feature = "compress")]
+    pub(crate) fn direct_dag(&self, cut_level: usize) -> Arc<crate::compress::dag::DirectDagPlan> {
+        let mut guard = self.relation.direct_dag.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(plan) = guard.as_ref()
+            && plan.cut_level() == cut_level
+        {
+            return Arc::clone(plan);
+        }
+        let plan = Arc::new(crate::compress::dag::DirectDagPlan::build(
+            &self.relation.private,
+            self.relation.direct_cols,
+            self.relation.private_rows,
+            cut_level,
+        ));
+        *guard = Some(Arc::clone(&plan));
+        plan
     }
 
     #[cfg(all(feature = "prover", feature = "compress"))]

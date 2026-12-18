@@ -76,12 +76,14 @@ pub(crate) fn equality(point: &[E], count: usize) -> Vec<E> {
 }
 
 /// `eq(point, i)` for each `i < 2^point.len()`, from the tables of the point's two halves.
+#[cfg(any(feature = "prover", test))]
 pub(crate) struct Equality {
     low: Vec<E>,
     high: Vec<E>,
     bits: usize,
 }
 
+#[cfg(any(feature = "prover", test))]
 impl Equality {
     pub(crate) fn new(point: &[E]) -> Self {
         let (low, high) = point.split_at(point.len() / 2);
@@ -94,6 +96,7 @@ impl Equality {
         self
     }
 
+    #[cfg(feature = "prover")]
     pub(crate) fn at(&self, index: usize) -> E {
         self.low[index & ((1 << self.bits) - 1)] * self.high[index >> self.bits]
     }
@@ -337,8 +340,10 @@ pub(crate) fn fresh_only_claimed_sum(named: &[Vec<E>], omega: E, mu: E) -> E {
         .fold(E::ZERO, |sum, (values, mu_c)| sum + mu_c * dot(&omega_powers[..values.len()], values))
 }
 
+#[cfg(test)]
 const DIRECT_MATRIX_CHUNK: usize = 1 << 14;
 
+#[cfg(test)]
 fn direct_matrix_evaluation(cells: &[crate::circuit::ccs::Cell], col_weights: &[E], eq_row: &Equality) -> E {
     let neg_one = -Fq::ONE;
     let mut sum = super::sumcheck::ProductSum::default();
@@ -369,7 +374,136 @@ fn direct_matrix_evaluation(cells: &[crate::circuit::ccs::Cell], col_weights: &[
     sum.value()
 }
 
+#[cfg(test)]
+pub(crate) fn eval_direct_matrix_reference(cells: &[crate::circuit::ccs::Cell], col_weights: &[E], rho_f: &[E]) -> E {
+    let mut sorted = cells.to_vec();
+    sorted.sort_unstable_by_key(|c| (c.row, c.col));
+    let eq_row = Equality::new(rho_f);
+    direct_matrix_evaluation(&sorted, col_weights, &eq_row)
+}
+
+fn eval_direct_lane_ranges(
+    setup: &LaneSetup,
+    rho_f: &[E],
+    rho_main: &[E],
+    chunk_vars: usize,
+    group_eq_hi: &[E],
+) -> E {
+    let lane_ranges = setup.lane_ranges();
+    if lane_ranges.is_empty() {
+        return E::ZERO;
+    }
+    let chunk_len = 1usize << chunk_vars;
+    let chunk_mask = chunk_len - 1;
+    let direct_cols = setup.direct_cols();
+    let eq_lo_dot = crate::support::sumcheck::eq_val(&rho_f[..chunk_vars], &rho_main[..chunk_vars]);
+    let mut sum = E::ZERO;
+    for &(start, end) in lane_ranges {
+        let end = end.min(direct_cols);
+        if start >= end {
+            continue;
+        }
+        let first_k = start >> chunk_vars;
+        let last_k = (end - 1) >> chunk_vars;
+        for (k, &hi) in group_eq_hi.iter().enumerate().take(last_k + 1).skip(first_k) {
+            let lo_start = if k == first_k { start & chunk_mask } else { 0 };
+            let lo_end = if k == last_k { ((end - 1) & chunk_mask) + 1 } else { chunk_len };
+            let inner = if lo_start == 0 && lo_end == chunk_len {
+                eq_lo_dot
+            } else {
+                prefix_equality(&rho_f[..chunk_vars], lo_end, &rho_main[..chunk_vars])
+                    - prefix_equality(&rho_f[..chunk_vars], lo_start, &rho_main[..chunk_vars])
+            };
+            sum += inner * hi * crate::support::sumcheck::eq_at(&rho_f[chunk_vars..], k);
+        }
+    }
+    sum
+}
+
 pub(crate) fn fresh_only_g_at_rho(
+    runs: &[super::Run<'_>],
+    batch_of: &[usize],
+    rho_fresh: &[Vec<E>],
+    layout: &Layout,
+    omega: E,
+    mu: E,
+    rho_main: &[E],
+) -> E {
+    super::akita::on_large_stacks(|| {
+        let chunk_vars = layout.chunk_vars;
+        let eq_hi = eq_table(&rho_main[chunk_vars..], 1);
+        struct Group<'a> {
+            setup: &'a LaneSetup,
+            batch: usize,
+            num_chunks: usize,
+            group_eq_hi: Vec<E>,
+        }
+        let mu_powers = powers(mu, runs.len());
+        let mut groups: Vec<Group<'_>> = Vec::new();
+        for ((run, &batch), (cells, mu_c)) in runs.iter().zip(batch_of).zip(layout.cells.iter().zip(mu_powers)) {
+            let chunk_offset = cells.witness.offset >> chunk_vars;
+            let num_chunks = cells.blocks;
+            let group = match groups.iter_mut().find(|g| core::ptr::eq(g.setup, run.setup()) && g.batch == batch && g.num_chunks == num_chunks) {
+                Some(g) => g,
+                None => {
+                    groups.push(Group { setup: run.setup(), batch, num_chunks, group_eq_hi: vec![E::ZERO; num_chunks] });
+                    groups.last_mut().expect("just pushed")
+                }
+            };
+            for (dst, &hi) in group.group_eq_hi.iter_mut().zip(&eq_hi[chunk_offset..chunk_offset + num_chunks]) {
+                *dst += mu_c * hi;
+            }
+        }
+
+        let rho_main_lo = &rho_main[..chunk_vars];
+
+        struct PreparedGroup {
+            eq_part: E,
+            plan: alloc::sync::Arc<super::dag::DirectDagPlan>,
+            mat_powers: Vec<E>,
+            y_hi_w: Vec<E>,
+        }
+        let prepared: Vec<PreparedGroup> = groups
+            .iter()
+            .map(|group| {
+                let rho_f = &rho_fresh[group.batch];
+                let has_lane = !group.setup.lane_ranges().is_empty();
+                let eq_part = eval_direct_lane_ranges(group.setup, rho_f, rho_main, chunk_vars, &group.group_eq_hi);
+                let plan = group.setup.direct_dag(chunk_vars);
+                let n_mats = plan.matrices().len();
+                let omega_powers = powers(omega, n_mats + usize::from(has_lane));
+                let mat_powers = if has_lane { omega_powers[1..].to_vec() } else { omega_powers };
+                let y_hi_w = if chunk_vars < rho_f.len() {
+                    eq_table(&rho_f[chunk_vars..], 1)
+                } else {
+                    vec![E::ONE]
+                };
+                PreparedGroup { eq_part, plan, mat_powers, y_hi_w }
+            })
+            .collect();
+
+        let eq_sum = prepared.iter().fold(E::ZERO, |acc, p| acc + p.eq_part);
+        let mut jobs: Vec<(usize, usize)> = Vec::new();
+        for (gi, prep) in prepared.iter().enumerate() {
+            for mi in 0..prep.plan.matrices().len() {
+                jobs.push((gi, mi));
+            }
+        }
+        let mat_sum = jobs
+            .into_par_iter()
+            .map(|(gi, mi)| {
+                let group = &groups[gi];
+                let prep = &prepared[gi];
+                let rho_f = &rho_fresh[group.batch];
+                prep.mat_powers[mi] * prep.plan.matrices()[mi].eval(rho_f, rho_main_lo, &prep.y_hi_w, &group.group_eq_hi)
+            })
+            .reduce(|| E::ZERO, |a, b| a + b);
+        eq_sum + mat_sum
+    })
+}
+
+#[cfg(test)]
+pub(crate) fn fresh_only_g_at_rho_reference(
     runs: &[super::Run<'_>],
     batch_of: &[usize],
     rho_fresh: &[Vec<E>],
@@ -406,37 +540,11 @@ pub(crate) fn fresh_only_g_at_rho(
                 *dst += mu_c * hi;
             }
         }
-        groups.into_iter().fold(E::ZERO, |total, group| {
+        groups.iter().fold(E::ZERO, |total, group| {
             let rho_f = &rho_fresh[group.batch];
-            let lane_ranges = group.setup.lane_ranges();
-            let has_lane = !lane_ranges.is_empty();
+            let has_lane = !group.setup.lane_ranges().is_empty();
             let direct_cols = group.setup.direct_cols();
-            let eq_part = if has_lane {
-                let eq_lo_dot = crate::support::sumcheck::eq_val(&rho_f[..chunk_vars], &rho_main[..chunk_vars]);
-                let mut sum = E::ZERO;
-                for &(start, end) in lane_ranges {
-                    let end = end.min(direct_cols);
-                    if start >= end {
-                        continue;
-                    }
-                    let first_k = start >> chunk_vars;
-                    let last_k = (end - 1) >> chunk_vars;
-                    for k in first_k..=last_k {
-                        let lo_start = if k == first_k { start & chunk_mask } else { 0 };
-                        let lo_end = if k == last_k { ((end - 1) & chunk_mask) + 1 } else { chunk_len };
-                        let inner = if lo_start == 0 && lo_end == chunk_len {
-                            eq_lo_dot
-                        } else {
-                            prefix_equality(&rho_f[..chunk_vars], lo_end, &rho_main[..chunk_vars])
-                                - prefix_equality(&rho_f[..chunk_vars], lo_start, &rho_main[..chunk_vars])
-                        };
-                        sum += inner * group.group_eq_hi[k] * crate::support::sumcheck::eq_at(&rho_f[chunk_vars..], k);
-                    }
-                }
-                sum
-            } else {
-                E::ZERO
-            };
+            let eq_part = eval_direct_lane_ranges(group.setup, rho_f, rho_main, chunk_vars, &group.group_eq_hi);
             let matrices = group.setup.private_matrices();
             let omega_powers = powers(omega, matrices.len() + usize::from(has_lane));
             let mat_powers = if has_lane { &omega_powers[1..] } else { &omega_powers[..] };
@@ -951,10 +1059,169 @@ pub(crate) fn closed_part(claims: &[Claim<'_>], layout: &Layout, challenges: &Ch
 #[path = "../tests/verifier_digits.rs"]
 mod verifier_digit_tests;
 
+#[cfg(test)]
+mod direct_dag_tests {
+    use super::*;
+    use crate::circuit::ccs::shape::Profile;
+    use crate::circuit::ccs::{Ccs, Cell, row};
+    use crate::compress::akita::SCHEDULES;
+    use crate::compress::key::SEED;
+    use crate::compress::{self, Run};
+    use crate::folding::{LaneAccInstance, LaneSetup, Layout as LaneLayout, Span};
+    use crate::support::commitment::KeySpec;
+    use pgl_arith::Rq;
+
+    struct Lcg(u64);
+
+    impl Lcg {
+        fn next_u64(&mut self) -> u64 {
+            self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            self.0
+        }
+
+        fn fq(&mut self) -> Fq {
+            Fq::reduce(self.next_u64())
+        }
+
+        fn e(&mut self) -> E {
+            E { re: self.fq(), im: self.fq() }
+        }
+
+        fn es(&mut self, n: usize) -> Vec<E> {
+            (0..n).map(|_| self.e()).collect()
+        }
+    }
+
+    fn build_direct_setup(span_cols: usize, rows: u32, with_lanes: bool, seed_val: u64) -> LaneSetup {
+        let mut rng = Lcg(seed_val);
+        let spans: Vec<Span> = (0..span_cols - 9)
+            .map(|i| if with_lanes && i % 3 == 0 { Span::Lane } else { Span::Field })
+            .collect();
+        let layout = LaneLayout::from_spans(span_cols, span_cols, 41, 9, &spans).expect("span layout");
+        let mut mats = vec![Vec::new(); 4];
+        for r in 0..rows {
+            let a_col = 9 + ((r as usize) % (span_cols - 9));
+            let b_col = 9 + (((r as usize) * 3 + 1) % (span_cols - 9));
+            let c_col = 9 + (((r as usize) * 5 + 2) % (span_cols - 9));
+            mats[0].push(Cell { row: r, col: a_col as u32, val: Fq::ONE });
+            mats[0].push(Cell { row: r, col: b_col as u32, val: rng.fq() });
+            mats[1].push(Cell { row: r, col: b_col as u32, val: -Fq::ONE });
+            mats[2].push(Cell { row: r, col: 0, val: rng.fq() });
+            mats[2].push(Cell { row: r, col: c_col as u32, val: rng.fq() });
+            if r % 2 == 0 {
+                mats[3].push(Cell { row: r, col: c_col as u32, val: Fq::ONE });
+            }
+        }
+        let ccs = Ccs::new((rows as usize).next_power_of_two(), span_cols, mats, row::terms().to_vec(), 4).expect("ccs");
+        LaneSetup::new(ccs, layout, Profile::V1, KeySpec::Seed(SEED)).expect("setup")
+    }
+
+    #[test]
+    fn fresh_only_g_at_rho_matches_reference_across_groups_lanes_and_cuts() {
+        let setup_small = build_direct_setup(32, 24, true, 0x1111_2222);
+        let setup_large = build_direct_setup(128, 70, false, 0x3333_4444);
+        assert!(setup_small.is_direct_fresh() && !setup_small.lane_ranges().is_empty());
+        assert!(setup_large.is_direct_fresh() && setup_large.lane_ranges().is_empty());
+
+        let acc_small = LaneAccInstance::zero(setup_small.verifier_key().shape());
+        let acc_large = LaneAccInstance::zero(setup_large.verifier_key().shape());
+        let cm_small = vec![Rq::ZERO; setup_small.verifier_key().shape().kappa()];
+        let cm_large = vec![Rq::ZERO; setup_large.verifier_key().shape().kappa()];
+        let state = vec![Fq::ZERO; 8];
+        let run_small = Run::of_setup(&setup_small, 1, &acc_small, &cm_small, &state).expect("run small");
+        let run_large = Run::of_setup(&setup_large, 1, &acc_large, &cm_large, &state).expect("run large");
+
+        let blocks = SCHEDULES[0].blocks();
+        let mut rng = Lcg(0xabcd_ef01_2345_6789);
+
+        // Single-setup (both with and without lane_ranges) and mixed-setup multi-batch
+        // (which forces `chunk_vars < default_cut` dynamic DAG rebuild on `setup_large`).
+        let cases: &[&[Run<'_>]] = &[
+            &[run_small],
+            &[run_large],
+            &[run_small, run_small],
+            &[run_large, run_small, run_large],
+        ];
+        for &runs in cases {
+            let layout = compress::layout_fresh(runs, blocks).expect("direct fresh layout");
+            let (batches, batch_of) = compress::fresh_batches(runs);
+            for _ in 0..4 {
+                let rho_fresh: Vec<Vec<E>> = batches.iter().map(|(counts, _)| rng.es(counts.rounds)).collect();
+                let rho_main = rng.es(layout.witness_vars);
+                let omega = rng.e();
+                let mu = rng.e();
+                let got = fresh_only_g_at_rho(runs, &batch_of, &rho_fresh, &layout, omega, mu, &rho_main);
+                let expected = fresh_only_g_at_rho_reference(runs, &batch_of, &rho_fresh, &layout, omega, mu, &rho_main);
+                assert_eq!(got, expected, "runs={} chunk_vars={}", runs.len(), layout.chunk_vars);
+            }
+        }
+    }
+}
+
 #[cfg(all(test, feature = "prover"))]
 mod tests {
     use super::*;
     use crate::circuit::ccs::{Cell, Columns};
+
+    #[test]
+    fn fresh_only_g_at_rho_matches_prover_weight_vector() {
+        use crate::circuit::ccs::shape::Profile;
+        use crate::circuit::ccs::{Ccs, row};
+        use crate::compress::akita::SCHEDULES;
+        use crate::compress::key::SEED;
+        use crate::compress::{self, Run};
+        use crate::folding::{LaneAccInstance, LaneSetup, Layout as LaneLayout, Span};
+        use crate::support::commitment::KeySpec;
+        use pgl_arith::Rq;
+
+        let span_cols = 64usize;
+        let spans: Vec<Span> = (0..span_cols - 9)
+            .map(|i| if i % 2 == 0 { Span::Lane } else { Span::Field })
+            .collect();
+        let lane_layout = LaneLayout::from_spans(span_cols, span_cols, 41, 9, &spans).expect("span layout");
+        let mut mats = vec![Vec::new(); 4];
+        for r in 0..40u32 {
+            let a = 9 + ((r as usize) % (span_cols - 9));
+            let b = 9 + (((r as usize) * 7 + 3) % (span_cols - 9));
+            mats[0].push(Cell { row: r, col: a as u32, val: Fq::ONE });
+            mats[1].push(Cell { row: r, col: b as u32, val: -Fq::ONE });
+            mats[2].push(Cell { row: r, col: a as u32, val: Fq::reduce(11 + u64::from(r)) });
+            mats[2].push(Cell { row: r, col: 0, val: Fq::reduce(99) });
+            mats[3].push(Cell { row: r, col: b as u32, val: Fq::reduce(5) });
+        }
+        let ccs = Ccs::new(64, span_cols, mats, row::terms().to_vec(), 4).expect("ccs");
+        let setup = LaneSetup::new(ccs, lane_layout, Profile::V1, KeySpec::Seed(SEED)).expect("setup");
+        let acc = LaneAccInstance::zero(setup.verifier_key().shape());
+        let cm = vec![Rq::ZERO; setup.verifier_key().shape().kappa()];
+        let state = vec![Fq::ZERO; 8];
+        let run = Run::of_setup(&setup, 1, &acc, &cm, &state).expect("run");
+        let runs = [run, run];
+        let layout = compress::layout_fresh(&runs, SCHEDULES[0].blocks()).expect("layout");
+        let (batches, batch_of) = compress::fresh_batches(&runs);
+        let rho_fresh: Vec<Vec<E>> = batches
+            .iter()
+            .map(|(counts, _)| (0..counts.rounds).map(|i| E { re: Fq::reduce(17 + i as u64 * 3), im: Fq::reduce(29 + i as u64 * 5) }).collect())
+            .collect();
+        let rho_main: Vec<E> = (0..layout.witness_vars)
+            .map(|i| E { re: Fq::reduce(41 + i as u64 * 7), im: Fq::reduce(53 + i as u64 * 11) })
+            .collect();
+        let omega = E { re: Fq::reduce(7), im: Fq::reduce(13) };
+        let mu = E { re: Fq::reduce(19), im: Fq::reduce(23) };
+
+        let eq_main = eq_table(&rho_main, 1);
+        let mu_powers = powers(mu, runs.len());
+        let mut prover_eval = E::ZERO;
+        for ((r, &b), (cells, mu_c)) in runs.iter().zip(&batch_of).zip(layout.cells.iter().zip(mu_powers)) {
+            let weights = fresh_group_weights(r.setup(), &rho_fresh[b], omega, cells.blocks, layout.chunk_vars, Vec::new());
+            let offset = cells.witness.offset;
+            let dot_val = weights.iter().zip(&eq_main[offset..offset + weights.len()]).fold(E::ZERO, |acc, (&w, &e)| acc + w * e);
+            prover_eval += mu_c * dot_val;
+        }
+        let dag_eval = fresh_only_g_at_rho(&runs, &batch_of, &rho_fresh, &layout, omega, mu, &rho_main);
+        let ref_eval = fresh_only_g_at_rho_reference(&runs, &batch_of, &rho_fresh, &layout, omega, mu, &rho_main);
+        assert_eq!(dag_eval, prover_eval);
+        assert_eq!(dag_eval, ref_eval);
+    }
 
     #[test]
     fn direct_matrix_verifier_matches_unsorted_cells_across_chunks() {

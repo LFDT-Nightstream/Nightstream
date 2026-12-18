@@ -15,7 +15,9 @@
 #[cfg(feature = "prover")]
 use alloc::vec::Vec;
 
-use pgl_arith::{E, Fq};
+use pgl_arith::E;
+#[cfg(any(feature = "prover", test))]
+use pgl_arith::Fq;
 #[cfg(feature = "prover")]
 use rayon::prelude::*;
 
@@ -119,12 +121,14 @@ fn add<const N: usize>(left: [E; N], right: [E; N]) -> [E; N] {
     core::array::from_fn(|point| left[point] + right[point])
 }
 
+#[cfg(any(feature = "prover", test))]
 #[derive(Clone, Copy, Default)]
 pub(crate) struct ProductSum {
     lo: [u128; 2],
     wraps: [u64; 2],
 }
 
+#[cfg(any(feature = "prover", test))]
 impl ProductSum {
     #[inline(always)]
     pub(crate) fn add(&mut self, left: E, right: E) {

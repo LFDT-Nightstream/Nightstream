@@ -125,6 +125,7 @@ struct RoundShape {
 }
 
 fn seventh_endpoint_samples(moments: &[Secret<E>]) -> [Secret<E>; 8] {
+    const _: () = assert!(pgl_hash::poseidon2::ALPHA == 7);
     const BINOM: [u64; 8] = [1, 7, 21, 35, 35, 21, 7, 1];
     let coeffs: [Secret<E>; 8] = core::array::from_fn(|k| moments[k].scale(Fq::reduce(BINOM[k])));
     core::array::from_fn(|t| match t {

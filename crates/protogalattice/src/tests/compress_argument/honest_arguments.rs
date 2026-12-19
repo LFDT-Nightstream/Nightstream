@@ -395,15 +395,15 @@ fn direct_fresh_differential_power_rows_chunks_and_lanes() {
         //   chunk 2 (4096..6144): mixed even-only, odd-only, paired, and absent s^7 rows
         //   chunk 3 (6144..8192): mixed multi-cell linear combinations and sparse s^7 rows
         let rows = 4 * BASE_CHUNK;
-        let cols = 128usize;
-        let state_width = 4usize; // pub_end = 8, private cols = 9..128
+        let cols = 256usize;
+        let state_width = 4usize; // pub_end = 8, private cols = 9..256
         let mut spans = vec![Span::Field; cols - 1 - 2 * state_width];
         // Uncovered lane cols: 9..14 (odd start, even end) and 20..25 (even start, odd end)
-        // Bool-covered lane cols: 30..36 (covered by chunk 0)
-        for idx in (0..5).chain(11..16).chain(21..27) {
+        // Bool-covered lane cols: 128..192 (covered by chunk 0)
+        for idx in (0..5).chain(11..16).chain(119..183) {
             spans[idx] = Span::Lane;
         }
-        let layout = LaneLayout::from_spans(cols, 128, 41, 2 * state_width + 1, &spans).unwrap();
+        let layout = LaneLayout::from_spans(cols, 256, 41, 2 * state_width + 1, &spans).unwrap();
 
         let mut x = seed;
         let mut next_fq = || {
@@ -419,17 +419,17 @@ fn direct_fresh_differential_power_rows_chunks_and_lanes() {
                     1 => Fq::ONE,
                     _ => -Fq::ONE,
                 },
-                30..=35 => if (c as u64 + seed).is_multiple_of(2) { Fq::ZERO } else { Fq::ONE },
+                128..=191 => if (c as u64 + seed).is_multiple_of(2) { Fq::ZERO } else { Fq::ONE },
                 _ => next_fq(),
             };
         }
 
         let (mut m0, mut m1, mut m2, mut m3) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for r in 0..BASE_CHUNK {
-            let col = 30 + (r % 6);
+            let col = 128 + (r % pgl_arith::D);
             m0.push(Cell { row: r as u32, col: col as u32, val: Fq::ONE });
-            m1.push(Cell { row: r as u32, col: col as u32, val: Fq::ONE });
             m1.push(Cell { row: r as u32, col: 0, val: -Fq::ONE });
+            m1.push(Cell { row: r as u32, col: col as u32, val: Fq::ONE });
         }
 
         let mut emit_row = |r: usize, ca: usize, cb: usize, cs: Option<usize>, multi: bool| {
@@ -484,6 +484,9 @@ fn direct_fresh_differential_power_rows_chunks_and_lanes() {
     let (setup0, mats0, terms0, z0) = build(0x1234_5678_9abc_def0);
     let (setup1, mats1, terms1, z1) = build(0xfedc_ba98_7654_3210);
     assert!(setup0.power_rows().is_some(), "expected power_rows fast path");
+    for setup in [&setup0, &setup1] {
+        assert!(setup.rows().boolean_columns[..BASE_CHUNK / pgl_arith::D].iter().all(Option::is_some));
+    }
     assert!(!setup0.lane_ranges().is_empty(), "expected uncovered lane ranges");
 
     let rounds = setup0.direct_fresh_rounds();

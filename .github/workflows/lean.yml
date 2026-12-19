@@ -88,14 +88,35 @@ jobs:
           lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Physical.Outcome
           lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Limits.History
           lake build --wfail +ProtogaLattice.Claims.History.PhysicalReplay
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Ideal.FalseTransfer
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Ideal.ConstantReference
+          lake build --wfail +ProtogaLattice.Proofs.History.Checkpoint.Ideal.SeededBytes
 
       - name: Build the physical history reduction and Akita frequency certificate sequentially
         run: |
           lake build --wfail +ProtogaLattice.Proofs.History.Extraction.Physical.Msis
           lake build --wfail +ProtogaLattice.Proofs.Compression.Akita.Frequency.Certificate
 
+      - name: Build the W24 verifier and extraction proofs
+        env:
+          LEAN_NUM_THREADS: 3
+        run: |
+          lake build --wfail +W24CausalCellsChecks
+          lake build --wfail W24
+
       - name: Build the library, the tests and the axiom audit
+        env:
+          LEAN_NUM_THREADS: 3
         run: lake build --wfail
+
+      - name: Replay the registered create and reject altered transactions
+        run: lake env lean -s 262144 -DwarningAsError=true --run scripts/check_w22_prefix.lean
+
+      - name: Check four registered change lanes and replay their kind 15 packet
+        run: |
+          lake env lean -s 262144 -DwarningAsError=true --run scripts/check_change_register.lean
+          lake env lean -s 262144 -DwarningAsError=true --run scripts/change_file.lean
+          lake env lean -s 262144 -DwarningAsError=true --run scripts/change_wire.lean
 
       - name: Check public claim premises against the committed list
         run: lake env lean tests/Meta/PremiseCensus.lean
@@ -294,8 +315,8 @@ jobs:
       - name: Fetch Mathlib cache
         run: lake exe cache get
 
-      - name: Check the W24 Akita proof against pinned SuperNeo
+      - name: Check W24 projection fixtures and the Akita setup certificate
         env:
           LEAN_NUM_THREADS: 1
           MIMALLOC_PURGE_DELAY: 0
-        run: bash scripts/check_fresh_akita.sh --bounded-memory
+        run: bash scripts/check_fresh_akita.sh

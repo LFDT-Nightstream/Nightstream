@@ -13,7 +13,7 @@ import ProtogaLattice.Proofs.History.Checkpoint.Replay.Pair.Report
 import ProtogaLattice.Proofs.History.Checkpoint.Replay.Cost.WordCredit
 import ProtogaLattice.Proofs.History.Checkpoint.Replay.Trials.ValidatedRetry
 import ProtogaLattice.Proofs.History.Checkpoint.Tree.FixedRow
-import ProtogaLattice.Proofs.History.Checkpoint.Deployed.DeployedMass
+import ProtogaLattice.Proofs.History.Checkpoint.Deployed.Witness
 import ProtogaLattice.Proofs.History.Checkpoint.Recovery.Clear.History
 import ProtogaLattice.Proofs.History.Checkpoint.Limits.Loss
 import ProtogaLattice.Proofs.History.Checkpoint.Replay.Pair.Mean
@@ -117,6 +117,32 @@ theorem deployed_failure (cutoff : ℕ → ℕ) (A : CheckpointClearHistory.Prod
     (𝔼 bits, if CheckpointDeployedMass.ValidTerminal setup schedule cutoff A bits then (0:ℝ) else 1) ≤
       CheckpointDeployedMass.mass setup schedule cutoff 64 (CheckpointClearHistory.start setup A) :=
   CheckpointDeployedMass.failure setup schedule cutoff A accepted
+
+open CheckpointDeployedMass in
+open scoped Classical in
+/-- At the pinned permutation, only a valid witness history for the original accepted claim
+counts as success. Collision and Module-SIS outputs are charged on the same retry tape. -/
+theorem deployed_witness_loss (cutoff : ℕ → ℕ) (A : CheckpointClearHistory.Producer setup)
+    (accepted : clearAccepts setup.app (List.ofFn setup.seed) (CheckpointClearHistory.original setup A CheckpointDeployedWorld.world)) :
+    (𝔼 bits, if Witnesses setup schedule cutoff A bits then (0:ℝ) else 1) ≤
+      CheckpointDeployedMass.mass setup schedule cutoff 64 (CheckpointClearHistory.start setup A) +
+      (𝔼 bits, if Collision setup schedule cutoff A bits then (1:ℝ) else 0) +
+      (𝔼 bits, if Break setup schedule cutoff A bits then (1:ℝ) else 0) :=
+  CheckpointDeployedMass.deployed_witness_loss setup schedule cutoff A accepted
+
+open CheckpointDeployedMass in
+open scoped Classical in
+/-- Fix the producer family before sampling the 32-byte seed. The application may depend
+on that seed and the original prover tape. Each loss includes only accepted claims. -/
+theorem seeded_witness_loss (cutoff : ℕ → ℕ) {k : ℕ}
+    (app : SeededRecursiveUpdate.Seed → Coins k → Application)
+    (produce : ∀ z t, CheckpointClearHistory.Producer ⟨z,app z t⟩) :
+    acceptedMean app produce (fun key A => 𝔼 bits, if Witnesses key schedule cutoff A bits then (0:ℝ) else 1) ≤
+      acceptedMean app produce (fun key A =>
+        CheckpointDeployedMass.mass key schedule cutoff 64 (CheckpointClearHistory.start key A)) +
+      acceptedMean app produce (fun key A => 𝔼 bits, if Collision key schedule cutoff A bits then (1:ℝ) else 0) +
+      acceptedMean app produce (fun key A => 𝔼 bits, if Break key schedule cutoff A bits then (1:ℝ) else 0) :=
+  CheckpointDeployedMass.seeded_witness_loss schedule cutoff app produce
 
 open CheckpointHistoryReplay HistoryAdaptiveFork.ChosenFile in
 /-- At fixed setup, returning an already accepted pending record independently of the

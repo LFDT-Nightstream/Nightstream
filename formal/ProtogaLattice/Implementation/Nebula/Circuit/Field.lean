@@ -1,6 +1,7 @@
 import Mathlib.Algebra.Field.ZMod
 import ProtogaLattice.Implementation.Nebula.Circuit.Basic
 import ProtogaLattice.Implementation.Nebula.Circuit.Framing
+import ProtogaLattice.Proofs.Nebula.Memory.Round
 import ProtogaLattice.Proofs.Nebula.Memory.SetupCheck
 import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Game
 
@@ -38,6 +39,38 @@ theorem field_copiesBadChallenges_frequency {p : Geometry} (fits : p.FitsWord fi
     ((BadChallenges (E := Fin 3 → F) p A B).card : ℝ) / Fintype.card (Fin 3 → F) ≤
       ((m : ℝ) / fieldModulus) ^ 3 := by
   have bound := copiesBadChallenges_frequency (K := F) (copies := 3) fits different small sizeA sizeB
+  rwa [field_card] at bound
+
+/-- The second part of the fingerprint bound at v1 with three copies over `F`, for one segment of
+the challenge game: `Pr[Err] ≤ (m_mem / q)^3 + Pr[Err and the retry disagrees]`, and every
+disagreeing pair gives a collision among the two calls' chain inputs. -/
+theorem field_segment_fingerprint_bound {Digest : Type} {ctx : Context (Fin 3 → F) Digest}
+    (valid : ctx.plan.Valid) (fits : ctx.plan.FitsWord fieldModulus) (inp : EtaInput Digest)
+    (k : ℕ) {Coins : Type} [Fintype Coins]
+    (play : (Fin 3 → F) × Coins → Option (List StepRecords))
+    (closes : ∀ c z, play c = some z → (inp.view k z).ClosesAt ctx c.1) :
+    ((errors play fun z => ¬ ((inp.view k z).multisets ctx.plan.toGeometry).Balanced).card : ℚ≥0) /
+        Fintype.card ((Fin 3 → F) × Coins) ≤
+      ((ctx.plan.maxTuples : ℚ≥0) / fieldModulus) ^ 3 +
+        ((disagreements play fun z => ¬ ((inp.view k z).multisets ctx.plan.toGeometry).Balanced).card :
+            ℚ≥0) /
+          ((Fintype.card ((Fin 3 → F) × Coins) : ℚ≥0) * (successes play).card) ∧
+      ∀ q ∈ disagreements play (fun z => ¬ ((inp.view k z).multisets ctx.plan.toGeometry).Balanced),
+        ∃ z z', play q.1 = some z ∧ play q.2 = some z' ∧
+          CollisionIn ctx.hash ((inp.view k z).chainInputs ctx) ((inp.view k z').chainInputs ctx) := by
+  have bound := segment_fingerprint_bound (K := F) valid fits inp k play closes
+  rwa [field_card] at bound
+
+/-- The memory round at v1 under state restoration: a prover that asks for at most `Q` challenges
+names a view and a challenge on which the round goes wrong with probability at most
+`Q (m_mem / q)^3`. -/
+theorem field_memoryRound_sound {Digest : Type} [Nonempty Digest] (ctx : Context (Fin 3 → F) Digest)
+    (valid : ctx.plan.Valid) (fits : ctx.plan.FitsWord fieldModulus)
+    (s : Strategy (Option (SegmentView Digest × (Fin 3 → F)))) (Q : ℕ) :
+    prob s (restore (memoryRound ctx) Q [])
+        (fun r => ¬ ∀ a, r = some a → ¬ RoundBad ctx a.1 a.2) ≤
+      Q * (((ctx.plan.maxTuples : ℝ) / fieldModulus) ^ 3) := by
+  have bound := memoryRound_sound (K := F) ctx valid fits s Q
   rwa [field_card] at bound
 
 /-- The whole-run challenge game at v1 with the Poseidon2 chains, on a valid plan whose words and

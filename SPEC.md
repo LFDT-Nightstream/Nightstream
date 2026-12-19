@@ -6,11 +6,17 @@ This document describes ProtogaLattice v1 as of DR-030's unit H6e, on 2026-11-22
 
 **End-to-end security requirement (open).** The deployed v1 protocol must provide at least 100 bits of computational soundness against acceptance of a false execution claim. Establishing this requires a bound on adversary success as a function of resources for the full verifier, covering setup, all folds, Fiat–Shamir and the final compressed opening. For each success probability, the security analysis must derive a lower bound on the work required to achieve it. State the units of work and the attacker model, include preprocessing against public parameters, and charge the losses and costs of the reductions under explicit primitive hardness assumptions. Compare the resulting work factor with the 100-bit requirement. DR-012 and DR-033 use 120 bits to select component parameters. DR-035 sets a separate target of one in 100,000 for the standalone c17 RISC-V receipt bound. [Open v1 obligations](formal/ProtogaLattice/Claims/Security/Open/Security.lean)
 
+**Milestone 1, recursive Nightstream.** [DR-043](paper/decisions/DR-043-joint-terminal-recovery.md) covers one registered three-lane create with joint memory and a single terminal Akita packet. For a fixed ledger with at least one fold, Lean bounds the joint probability of acceptance and failed recovery by **2⁻³² + 890/2²⁰ < 2⁻¹⁰** under [explicit assumptions](TRUST.md#joint-terminal-recovery). Akita uses a classical random oracle. The fixed Poseidon2 fold inside F′ needs a separate single-fold knowledge assumption. A ledger with three single steps needs no folding assumption. The [registered one-step create](paper/decisions/DR-043-joint-terminal-recovery.md#registering-the-one-step-create) uses checked native matrices. End-to-end correspondence with deployed bytes and a computational work bound remain open.
+
+[DR-044](paper/decisions/DR-044-registered-history.md) adds openings of prior assignments. Its 777/2²⁰ bound applies to the [batch verifier](#registered-nightstream-histories).
+
+[DR-036](paper/decisions/DR-036-affine-batch.md) studies a separate affine batch verifier for the same registered application histories. It has no v1 wire kind. Its [conditional bound](formal/ProtogaLattice/Claims/README.md#affine-batch-experiment) leaves the deployed requirement open.
+
 v1's step is DR-030's step on the lane cube: DR-027's stacked light step on DR-015's sum-check, with the CCS's rows on the witness's lanes. The owner accepted DR-015 on 2026-10-28, DR-030 on 2026-11-21 and DR-033 on 2026-11-23. A witness is `m = 2^19` ring elements, SuperNeo's compression key (DR-033, item 5), and its `64m = 2^25` coefficients are its lanes. A layout gives each column of the CCS a lane for each of its balanced-ternary digits, and the CCS has one row a lane (DR-030 sections 1 and 2). One sum-check over `E` on the lane cube covers Π_NC on the fresh witness, Π_CCS on the application, and the accumulator's linear equation at its carried point (DR-030 section 3). Each instance then sends the 6 values of one shared family of readings of its claims, the verifier draws `λ⃗ ∈ E^3`, and each instance sends one stacked claim, 2 ring elements. DR-001's fold at degree 1 follows, on 2 rows with `t = 1`. The decision records in `paper/decisions/` explain each choice, and this document gives in one place the state that DR-007, DR-008, DR-010, DR-014, DR-015, DR-027 and DR-030 reach by amendment. Each record that DR-015, DR-027 or DR-030 amends records the amendment (DR-015, Consequences; DR-027, Status; DR-030, Status). DR-018's IVC proves a run with one final proof. It has one slot: its state is one accumulator (DR-027, "Dropping the refresh"). Each step proves one CCS that Lean generates, the circuit `F'`, which runs the fold verifier on the step before, with the application's block of rows attached after it (Algorithm 5). An accumulator takes at most `L = 64` folds, and a run of `n` steps takes `n` folds, the last in the final proof, so a run has at most 64 steps (DR-018, items 1 and 6). v1 has no refresh and no boot.
 
 Rust in `crates/` implements this step, in `crates/protogalattice/src/folding/`, and the IVC, in `crates/protogalattice/src/lifecycle/`. It is not proved. It passes when it reproduces every case of the vectors in section 8 (`vectors/README.md`).
 
-Lean proves the step complete (`LaneFSHonest` (`01705f719bfd6b9e`)) and special sound on trees for a CCS of degree at most 7 (`V1LaneStepTreeSS` (`c299167a2cbbe52e`)), gives the binding route's concrete knowledge claim (`V1LaneBindKnowledge` (`f89fb2c9aaf02f34`)), and extracts backwards over a run of at most 64 folds, with every MSIS bound at most 16,777,216 (`LaneChainExtraction` (`9ca20c7ae6d8a53b`), `V1LaneFoldChain` (`7d7a2d05d6a4d706`)). It proves the IVC knowledge sound at v1 under DR-018's Assumption 1 (`V1LaneKnowledge` (`557dc938da5634d6`)) and complete for every run of at most 64 steps (`V1LaneComplete` (`75dd19bec68778bb`)). Every target depends on at most the axioms `propext`, `Classical.choice` and `Quot.sound`. Eight targets take DR-018's Assumption 1 as a hypothesis, `IVCLemma17` (`5086411fd3f0e4b3`), `V1LaneKnowledge` (`557dc938da5634d6`), three for DR-028's compressed final proof, `LaneFinalKnowledge` (`51ac8076c2965e97`), `LaneFinalRealKnowledge` (`9d971ec054c2d247`) and `V1LaneFinalKnowledge` (`2fa045cbe5b6ff64`), and three for DR-037's whole-run memory checking on the IVC, with DR-033's three copies over `F`, `n` Nebula steps an IVC step and a one-step close, `V1LaneRunMemory` (`961d56b9b43bcfc3`), `V1LaneRunMemoryBlock` (`47849899b984c597`) and `V1LaneRunMemoryJoined` (`c49a3fdabdca8770`). Six take Akita's opening knowledge assumption. Three cover the Starstream create of three whole-run claims: `WholeRunCreateRealSound` (`d81f72cdca56e60d`) on six lanes, `LinkedRunCreateRealSound` (`7fe3ea9755c4bebf`) with two midpoints on eight lanes, and `LinkedRunCreateWireSound` (`5d93564767480999`) on the create's accepted bytes. The other three use its lane specialization (`AkitaKnowledge`), `LaneFinalRealSound` (`ec1a3e5ee25243db`), `LaneFinalRealKnowledge` (`9d971ec054c2d247`) and `V1LaneFinalKnowledge` (`2fa045cbe5b6ff64`). The registered whole-run live-opening results take a checkpoint coupling. The [audited inventory](formal/STATUS.md) lists the named assumptions per target. The compressed final proof's knowledge error is `63 ε + Q / 2^120` at v1 for up to 64 runs, and `εAkita` more with Akita's openings. Algorithm 5's final proof carries the witness, and its knowledge is Lemma 17's at `δ = 0`. Algorithm 6's compressed final proof has no last fold. It carries each run's `U_n` and last fresh instance, and DR-028's argument in place of the last fold and the witness, and one such proof covers several runs (section 4.7). The security claims also rest on Module-SIS at the stated instance and on DR-013's Fiat-Shamir assumption for the non-interactive step (DR-027, section 8; `TRUST.md`, sections 4 and 5).
+Lean proves the step complete (`LaneFSHonest` (`01705f719bfd6b9e`)) and special sound on trees for a CCS of degree at most 7 (`V1LaneStepTreeSS` (`c299167a2cbbe52e`)), gives the binding route's concrete knowledge claim (`V1LaneBindKnowledge` (`f89fb2c9aaf02f34`)), and extracts backwards over a run of at most 64 folds, with every MSIS bound at most 16,777,216 (`LaneChainExtraction` (`9ca20c7ae6d8a53b`), `V1LaneFoldChain` (`7d7a2d05d6a4d706`)). It proves the IVC knowledge sound at v1 under DR-018's Assumption 1 (`V1LaneKnowledge` (`557dc938da5634d6`)) and complete for every run of at most 64 steps (`V1LaneComplete` (`75dd19bec68778bb`)). Every target depends on at most the axioms `propext`, `Classical.choice` and `Quot.sound`. Eight targets take DR-018's Assumption 1 as a hypothesis, `IVCLemma17` (`5086411fd3f0e4b3`), `V1LaneKnowledge` (`557dc938da5634d6`), three for DR-028's compressed final proof, `LaneFinalKnowledge` (`51ac8076c2965e97`), `LaneFinalRealKnowledge` (`9d971ec054c2d247`) and `V1LaneFinalKnowledge` (`2fa045cbe5b6ff64`), and three for DR-037's whole-run memory checking on the IVC, with DR-033's three copies over `F`, `n` Nebula steps an IVC step and a one-step close, `V1LaneRunMemory` (`961d56b9b43bcfc3`), `V1LaneRunMemoryBlock` (`47849899b984c597`) and `V1LaneRunMemoryJoined` (`c49a3fdabdca8770`). Six take Akita's opening knowledge assumption. Three cover the Starstream create of three whole-run claims: `WholeRunCreateRealSound` (`d81f72cdca56e60d`) on six lanes, `LinkedRunCreateRealSound` (`7fe3ea9755c4bebf`) with two midpoints on eight lanes, and `LinkedRunCreateWireSound` (`be05cec9d85774a9`) on the create's accepted bytes. The other three use its lane specialization (`AkitaKnowledge`), `LaneFinalRealSound` (`ec1a3e5ee25243db`), `LaneFinalRealKnowledge` (`9d971ec054c2d247`) and `V1LaneFinalKnowledge` (`2fa045cbe5b6ff64`). The registered whole-run live-opening results take a checkpoint coupling. The [audited inventory](formal/STATUS.md) lists the named assumptions per target. The compressed final proof's knowledge error is `63 ε + Q / 2^120` at v1 for up to 64 runs, and `εAkita` more with Akita's openings. Algorithm 5's final proof carries the witness, and its knowledge is Lemma 17's at `δ = 0`. Algorithm 6's compressed final proof has no last fold. It carries each run's `U_n` and last fresh instance, and DR-028's argument in place of the last fold and the witness, and one such proof covers several runs (section 4.7). The security claims also rest on Module-SIS at the stated instance and on DR-013's Fiat-Shamir assumption for the non-interactive step (DR-027, section 8; `TRUST.md`, sections 4 and 5).
 
 DR-027's units F4 and F5 deleted DR-015's step with 5 claims per instance, DR-020's refresh and the two-slot IVC, with their circuits, specifications, targets, their vectors and their checkers. DR-015's front end, its accumulator with a carried point and its fold at degree `1` stay, since v1's step is built on them (`Spec/Folding/Merged/`). DR-030's unit H6e deleted DR-027's step on the position cube, whose rows were the ring elements, with its `F'`, its IVC, its compressed final proof, their targets, their vectors and their checkers. DR-027's transcript, proof encoding, readings, twist and fold stay, since the step on the lane cube is built on them (`Implementation/Folding/Stack/Computation/`, `Spec/Folding/Stack/`).
 
@@ -171,7 +177,7 @@ The values are `V1Words` (`65561515739d42f7`), `V1LaneSizes` (`e538f00985e16d81`
 - `/knowledge_errors/` is v1's step's, DR-030's on the lane cube. It spends 236 units over `E`, the lane front end's 233 and 3 for `λ⃗`, and 4 over `C`. Its knowledge error `Er` is between `235/2^128` and `237/2^128`, at most `236/q² + 4/5^64`, and its tree has `2^38·3·9^25` leaves, between `2^118` and `2^119` (`V1LaneKnowledgeErrors` (`23b1d42ec5b493e6`)). `Er` is about `2^−120.12` (computed).
 - `/binding/error` is `ε_bind = 236/q² + 23/5^64`, which bounds the binding route's count `3/5^64 + 236/q²`. Its threshold `ε_bind + 2^−121` is below `3/2^121`, and with the cap `/binding/cap` the extractor makes fewer than 365 expected prover calls (`V1LaneBindArithmetic` (`be31d227992291e1`)). The threshold is about `2^−119.49`, and `2 + τM` about 346.09 (computed).
 - `/sizes/` is the step's proof, 5,952 bytes, and its accumulator, 1,978 elements of `F_q` with the multipliers by their generators (`V1LaneSizes` (`e538f00985e16d81`), `V1LaneProofLen` (`913775763561885e`)).
-- `/msis/chain/beta`, 16,777,216, is v1's largest Module-SIS bound. It bounds every node of the extraction of a run's folds from the zero accumulator: a run of 64 folds needs at most 12,484,608 at its first node and extracts its witness at 16,384 (`V1LaneFoldChain` (`7d7a2d05d6a4d706`)). The chain's instance `(17, 2^19, 64, q, 16777216)` (`V1MSIS` (`410b6d4adacd257a`)) is the IVC's knowledge soundness's (`V1LaneKnowledge` (`557dc938da5634d6`)).
+- `/msis/chain/beta`, 16,777,216, is v1's largest Module-SIS bound. For an accepted tree of `L` folds at depth `d` with `d + L ≤ 64`, a valid strategy and the field and grid hypotheses of `V1LaneFoldChain` (`7d7a2d05d6a4d706`), `LaneChain.CollOK` bounds a node's nonzero collisions when every child subtree satisfies `AllZero`. A deepest node with a nonzero collision meets this condition. With `j` folds below it the bound is `6T(8192 + 128 j) ≤ 12,484,608`. If all collisions vanish, every fresh opening is valid and the extracted witness has bound `8192 + (64 − d) · 128`, or 16,384 at depth zero. The chain's instance `(17, 2^19, 64, q, 16777216)` (`V1MSIS` (`410b6d4adacd257a`)) is the IVC's knowledge soundness's (`V1LaneKnowledge` (`557dc938da5634d6`)).
 
 Each parameter comes from a stated bit-security target in DR-012 and DR-022 (the field, the ring, `E`, `C` and `κ`, at 120 bits), DR-008, DR-022, DR-025 and DR-026 (the hash), DR-015 sections 4 and 5 (the step's words), DR-027 section 8 and "Dropping the refresh" (the step's knowledge error, `L` and the chain's bound), DR-030 section 4 (`κ`) and DR-033 item 5 (the size). `paper/checks/v1_security.py` and `paper/checks/merged_costs.py` compute the step's figures on the lane cube and assert that they equal `vectors/params/v1.json`. `v1_security.py` checks the size against the step's knowledge error: `2^21` is the largest key of a CCS of degree 7 on the lane cube at 120 bits, with `2^−120.01`, `2^22` gives `2^−119.96`, and v1's `2^19` gives `2^−120.12` (computed). It checks κ against the chain's bound, `/msis/chain/beta`: κ = 17 was the smallest rank at 120 bits on a key of `2^21`, where κ = 16 gave 116.60. On v1's key of `2^19` κ = 17 gives 137.27 bits in ADPS16's quantum model, and κ = 16 gives 126.14 and meets 120 on every bound, in the lattice estimator's three cost models (computed). v1 keeps κ = 17.
 
@@ -377,7 +383,7 @@ The step's transcript starts from the step's tag and runs these operations in or
 | 17 | request, kind 1 | `fold/alpha` | 1 | 1 | 5 | `α_f` |
 | 18 | request, kind 1 | `fold/c` | 1 | 1 | 5 | `c` |
 
-At v1 with `w = 0` the pattern has 65 operations, 4 absorbs and 3 requests, 25 rounds of 2 operations and 8 more, and a transcript with it makes at most 177 permutation calls (`V1LaneSpongeCalls` (`7243f66bd9c84d01`)). The values come after `r'` and before `λ⃗`, the claims after `λ⃗` and before `σ`, so the prover fixes its values before `λ⃗` and its claims before `σ` (`LaneFSVerifyStep` (`0f65f1f4af072d62`); DR-027, The review, risk 1). `laneChallenges` derives the challenges from the statement and the proof. Compiled code runs `laneChallengesS`, which hashes the transcript as it grows and gives the same challenges (`TabulateSound` (`740677f3982709c9`)).
+At v1 with `w = 0` the pattern has 65 operations, 4 absorbs and 3 requests, 25 rounds of 2 operations and 8 more, and a transcript with it makes at most 177 permutation calls (`V1LaneSpongeCalls` (`7243f66bd9c84d01`)). The values come after `r'` and before `λ⃗`, the claims after `λ⃗` and before `σ`, so the prover fixes its values before `λ⃗` and its claims before `σ` (`laneChallenges_order`, `LaneFSVerifyStep` (`0f65f1f4af072d62`), DR-027, The review, risk 1). `laneChallenges` derives the challenges from the statement and the proof. Compiled code runs `laneChallengesS`, which hashes the transcript as it grows and gives the same challenges (`laneChallenges_eq_laneChallengesS`).
 
 ### 5.5 Samplers
 
@@ -517,7 +523,7 @@ The check accepts exactly the accumulators in section 2.6's relation (`LaneDecid
 
 **Steps.**
 
-1. If `z_0` and `z_n` do not have the same number of elements, reject.
+1. Reject if either `z_0` or `z_n` has a length other than the IVC key's state width `zw`.
 2. If `n = 0`, accept when there is no proof and `z_n = z_0`, and reject otherwise.
 3. If there is no proof, reject.
 4. Decode the final proof (section 4.6). If it does not decode, reject.
@@ -535,7 +541,7 @@ For every block of cells `C` that meets these invariants and fits, Lean proves t
 
 **Rejects.** The verifier checks these reasons in this order (`StackIVC.IVCReject`, and Rust's `lane_ivc::IvcReject`):
 
-1. Two widths, at step 1 (`IvcReject::StateWidth` in Rust).
+1. Wrong endpoint width, at step 1 (`IvcReject::StateWidth` in Rust).
 2. `steps`, at steps 2 and 3.
 3. `encoding`, at step 4.
 4. `outputHash` (`output_hash`), at step 6.
@@ -554,7 +560,7 @@ Lean's `verify` takes the final proof's parts, so it has no `encoding`. Its type
 
 **Steps.**
 
-1. For each run in order, if `z_0` and `z_n` do not have the same number of elements, reject. If `n = 0` or `n > L`, reject. A run of no steps has no final proof to compress.
+1. For each run in order, read the state width `zw` from its IVC key. Reject unless both `z_0` and `z_n` have exactly `zw` elements. If `n = 0` or `n > L`, reject. A run of no steps has no final proof to compress.
 2. Decode the compressed final proof (section 4.7) under the runs' keys and steps. If it does not decode, reject. Each run's `U_n` is the decoded one at fold index `n − 1`, or `u_⊥` after one step, and its `u_n` is the decoded commitment with the public state of the decoded input state and the state hash of `(pp, n, z_0, z_n, U_n)`.
 3. Run DR-028's argument verifier on the runs. It requires the verification key and every run to have `2^19` blocks, κ = 17 and the key's seed, and at most 64 runs. The pinned Akita rows must also hold the claims (section 4.7). Its claims are each run's running claim at `U_n`'s point with the table `[−(n − 1)·T·(b − 1), (n − 1)·T·(b − 1)]` and its run's private CCS, after two steps or more, then each run's fresh claim at its fresh sum-check's end point `ρ_c`, with no table. It checks each count of the proof against the claims' layout, then replays the transcript on DR-008's sponge: the statement, `W`'s commitment, then for each run `α ∈ E^ℓ`, `γ ∈ E` and each fresh round, then the named values and the rest as before. It checks each run's fresh sum-check from the claimed sum `0` and its final value against `eq(α, ρ_c)·(NC(v_0) + γ·Σ_j c_j·Π_{l ∈ S_j} (v_{l+1} + μ_l(0) + P_l(ρ_c)))` on lane 0 of the fresh claim's `Eval_K` and `Eval_A` (`FreshCheck`), each running claim's named values against its `U_n` (`ClaimCheck`), then the two sum-checks, the weights at `ρ` and Akita's batched opening. If it rejects, reject.
 4. Accept.
@@ -563,12 +569,16 @@ Step 3 replaces Algorithm 5's last fold and final check for every run at once. `
 
 **Rejects.** The verifier checks these reasons in this order, each but the last with its run (Rust's `CompressedReject`):
 
-1. Two widths, at step 1 (`Run` with `StateWidth`).
+1. Wrong endpoint width, at step 1 (`Run` with `StateWidth`).
 2. `steps`, at step 1 (`Run` with `Steps`).
 3. `encoding`, at step 2, with section 4.7's reason (`Encoding`).
 4. The argument's reason, at step 3 (`Argument`).
 
-Lean states the verifier as one public-coin game. The prover names the runs, and the verifier checks `RunProof.Pre`: `1` to `L` steps, `u_n`'s output state the state hash, and `U_1 = u_⊥`. The prover names `W`, each run's fresh sum-check runs, the prover names the claims' values, the argument runs, and each claim is checked (`Checks`). With ideal Akita openings, a prover with `Q` queries makes it accept a run that the verifier in the clear rejects with the witnesses of its slices of `W` with probability at most `Q · ε` (`LaneFinalSound` (`f2d6e739bf206a8c`)). With Akita's openings the bound is `Q · ε + εAkita` under `AkitaKnowledge` (`LaneFinalRealSound` (`ec1a3e5ee25243db`)). Runs whose `U_n` passes the final check and whose `u_n` is in its relation have fresh sum-checks of true sum `0`, and their witnesses and the honest values satisfy the argument's relation and every claim's check (`LaneFinalComplete` (`f085ee605a89e6e4`)). That Rust's argument verifier computes Lean's `Accepts` and `FreshCheck` is tested, not proved.
+Lean states the verifier as one public-coin game. The prover names the runs, and the verifier checks `RunProof.Pre`: `1` to `L` steps, `u_n`'s output state the state hash, and `U_1 = u_⊥`. The prover names `W`, each run's fresh sum-check runs, the prover names the claims' values, the argument runs, and each claim is checked (`Checks`).
+
+Both soundness bounds assume `CompressSetup.Premises ε`, which requires `ε ≥ 0` and `Fits ε` for every allowed choice of run lengths. With ideal Akita openings and `Q` queries, the probability of accepting an outcome that fails `Clear` is at most `Q · ε`. This checks each run in the clear with the specific witnesses from its slices of `W` (`CompressSetup.sound`, `LaneFinalSound` (`f2d6e739bf206a8c`)). With real Akita openings, `Wins` means accepting an outcome with a run for which **no pair of witnesses** for `U_n` and `u_n` makes the verifier in the clear accept (failure of `Witnessed`). Under `AkitaKnowledge` for `Wins`, the supplied win probability is at most `Q · ε + εAkita` (`CompressSetup.real_sound`, `LaneFinalRealSound` (`ec1a3e5ee25243db`)). The transfer uses `witnessed_of_clear` and gives no guarantee about the particular slices of `W`.
+
+Runs whose `U_n` passes the final check and whose `u_n` is in its relation have fresh sum-checks of true sum `0`, and their witnesses and the honest values satisfy the argument's relation and every claim's check (`LaneFinalComplete` (`f085ee605a89e6e4`)). That Rust's argument verifier computes Lean's `Accepts` and `FreshCheck` is tested, not proved.
 
 **Source.** Lean `CompressSetup.game`, `RunProof.Pre`, `Checks`, `ClaimCheck`, `FreshCheck` and `Accepts` (`Implementation/IVC/Verifier/Final.lean`, `Implementation/Folding/Lane/Computation/Compress.lean`, `Implementation/Folding/Lane/Computation/Fresh.lean`, `Spec/Compression/Verifier/Game.lean`). Targets `LaneFinalSound` (`f2d6e739bf206a8c`), `LaneFinalRealSound` (`ec1a3e5ee25243db`), `LaneFinalComplete` (`f085ee605a89e6e4`) and `CompressLaneError` (`77a93e643a1320e8`). DR-028 sections 1, 4 to 7 and unit C8, amended by DR-033's item 6. Vectors `vectors/compressed/compressed_v1.json`.
 
@@ -617,7 +627,92 @@ DR-027's unit F4 deleted the families of DR-015's step, DR-020's refresh and the
 
 DR-035 defines an alternative encoding for the recursive lane verifier. The words are the v1 sequence with both Y rows removed and e replaced by c₀ = e + Y₀ + β₀Y₁. The digest domains are `ProtogaLattice/v2/acc-c0/poseidon2` and `ProtogaLattice/v2/state-c0/poseidon2`. The package has 3,715 input columns, 88,048 own columns and 88,119 rows. An attached application starts at column 91,772 and row 88,127. The verifier selects wire version 2 using its trusted key. A compressed batch uses one lane protocol for all runs. General compression uses the canonical lift with both Y rows zero and e = c₀ in the Akita statement.
 
-The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The registered direct checkpoint target for DR-037's six whole-run lanes is `CompactRegisteredWholeRunSound` (`55171e5f1d30617e`). It holds for any registered layout whose batches cost at most 32 draws. `CompactRegisteredSmallCreateSound` (`382cee85a1bc8e73`) states it at the Small create's layout, which Rust computes and Lean checks.
+The compact assembly target is `CompactFPrimeV2` (`af8d0c8dce9fe0ad`). The registered direct checkpoint target for DR-037's six whole-run lanes is `CompactRegisteredWholeRunSound` (`d6014f2aed922364`). It holds for any registered layout whose batches cost at most 32 draws. `CompactRegisteredSmallCreateSound` (`7c3e352eadf938e9`) states it at the Small create's layout, which Rust computes and Lean checks.
+
+## Pinned 42-word carry registrations
+
+The earlier carry registrations use the three-run and heterogeneous carry layouts. The joint-memory registration below uses a different layout. Both share [DirectProfile](formal/ProtogaLattice/Proofs/Compression/Fresh/Direct/Assignment.lean). Its Boolean coverage rule applies to satisfying assignments whose constant column equals one. The proof of `freshOfAssignment` derives that value from the constructed assignment.
+
+The registered direct checkpoint target for the original three-run Small fixture is `CompactRegisteredSmall512Sound` (`2103d14ece81f85e`).
+
+[The W24 byte verifiers](formal/tests/Compression/AkitaBytes.lean) share an ideal digest oracle with an adaptive prover. The [single-proof](formal/tests/Compression/AkitaSmall.lean) and [history](formal/tests/Compression/AkitaHistory.lean) reductions bound the joint probability of acceptance and failed recovery. The conditional ten-bit bounds require [the stated matrix and application games](TRUST.md#arbitrary-digest-inputs).
+
+The [W24 challenge addresses](formal/akita296/W24DuplexRequests.lean) in the byte model bind each Akita stage to its page prefix, work nonce and concrete pre-squeeze states. [The equality test](formal/akita296/W24AddressBinding.lean) includes each live digest tag and preserves prior keys. The registered [Small](formal/akita296/W24CreatePlayback.lean) and [Medium](formal/akita296/W24MediumRecord.lean) verifiers each admit a fixed reply function on these addresses for every submission. The addresses are internal to the proof model. The numerical bounds use independent random replies on distinct addresses. See the [trust boundary](TRUST.md#w24-direct-assignment-compression).
+
+The shared [staged sampler](formal/akita296/NightstreamFPrime/Spec/Compression/Akita/Extract/Staged.lean) prioritizes a proved fair projection when one is available. The previously audited W24 reductions still use its uniformity theorem. The fingerprints below include the revised sampler. The W24 byte layouts and budgets are unchanged.
+
+| Target and fingerprint | Experiment |
+|---|---|
+| `RegisteredKnowledge` (`ccf0e7c2c32b25ff`) | [The W24 setup certificate](formal/akita296/certificate/outer/PinnedW24.lean) covers all 39 matrix occurrences, the standalone opening and both application profiles on one verified expansion. |
+| `StandaloneTen` (`7a5bd76eb2a5c504`) | [One commitment and one evaluation](TRUST.md#standalone-w24-opening). Under the 39 ordinary MSIS solver bounds, joint failure including setup abort is at most 61/2¹⁸ + 2⁻²⁹¹⁷ in the classical ROM. |
+| `PinnedOpeningTen` (`36be9aac77e148a3`) | On a specified coefficient vector, a joint bound of 39/2¹⁸ on the stopped solvers gives 61/2¹⁸. |
+| `ApplicationSmallTen` (`e476436460bae32f`) | [Checked Small packages](formal/akita296/W24CircuitEvidenceRegistration.lean) and the [three primitive bounds](TRUST.md#registered-w24-create) give joint failure at most 125/2¹⁸ + 2⁻²⁰⁰. The same opening supplies the evaluation and three runs for the original submission. |
+| `ApplicationMediumTen` (`be33f8ed78b3f51c`) | The same bound under the corresponding Medium assumptions. Both pairs of WASM pieces share their respective midpoint. One extracted opening covers all five pieces and the claimed evaluation. |
+| `RegisteredTen` (`8a2f44963f331c39`) | [Both pinned create ledgers](TRUST.md#registered-w24-create) use one Akita setup and the registered schedule. For each profile, Lean bounds false acceptance and recovery failure in the ideal game with explicit MSIS and Poseidon2 terms, expected executions and stopped request counts. |
+| `MediumTen` (`b52172259f4b144c`) | [One submitted Medium create](TRUST.md#linked-medium-create). A 2 + 2 + 1 linked proof binds both midpoints and all five pieces under a single Akita opening. The bound is 125/2¹⁸ + 2⁻²⁰⁰ with ideal challenge and digest tables and three fixed-setup assumptions. |
+| `FamilyTen` (`a7c2ad6ab45a2e1e`) | [One submitted Small create](TRUST.md#joint-msis-bound) with a joint bound for the fixed MSIS family and two Poseidon2 bounds. The [setup certificate](formal/akita296/certificate/outer/PinnedW24.lean) identifies the unique setup that this statement covers. |
+| `MeasuredTen` (`740ca0e017303277`) | The [measured Small create](TRUST.md#measured-small-create) uses the native session and ideal tables. The bound charges each fixed MSIS solver, one collision search and one memory record producer at their declared work limits. |
+| `SubmittedTen` (`7a7f7a415c09dbcc`) | [Small submitted create](TRUST.md#submitted-small-create). The prover chooses the whole CBOR envelope, including the three final claims and twelve input words. The ledger fixes the transaction and the programs. |
+| `CreateSmallTen` (`5460b8d6b3094283`) | The [registered create](TRUST.md#starstream-create) checks both WASM terminal states and interleaving IO against the trusted transaction. Recovery uses the original Small opening. |
+| `CreateLinkedTen` (`2faddef06bb56904`) | One opening for the five linked pieces supplies the witnesses for the same transaction check. |
+| `CreateHistoryTen` (`190b2cd4516fc377`) | The one to eight recovered packet openings supply one create across the full registered history. |
+| `ByteShortTen` (`ea2a78531d41c276`) | The Small kind-17 packet with arbitrary digest queries. The verifier uses the two canonical terminal encodings. |
+| `ByteLinkedTen` (`f7fdfc5467e1ffb0`) | The five-piece packet with arbitrary digest queries and one Akita proof. |
+| `ByteHistoryTen` (`cdc0b0417c7f1f17`) | One to eight Small packets with a shared byte-string oracle. The prover ledger plus verifier calls is at most 5,583. |
+| `CompactTen` (`c02a8901802f9873`) | Small kind 17 with a typed clear suffix, a uniform setup and at most 1,023 queries. |
+| `SealedTen` (`8dc67d30bcbc738d`) | A sealed Small opening on matching ideal pages, with the same setup throughout. |
+| `ShortTen` (`49c5b758f6f79de0`) | The original Small kind-17 proof at the pinned setup. The verifier reconstructs its pages with independent challenge and terminal digest oracles. |
+| `EnvelopeTen` (`a8eb7b2626e20a0e`) | The [DR-041 experiment](paper/decisions/DR-041-w24-terminal-inputs.md) reconstructs the pages from the Small proof and two terminal hash inputs at the pinned setup. |
+| `IdealTen` (`f7e1367469d6c0e6`) | A Small proof and its pages submitted by one adaptive prover. Independent field and byte replies drive the verifier at the pinned setup. |
+| `LinkedPacketTen` (`79f998a4453b8467`) | The five-piece kind-17 proof at the pinned setup. The verifier derives all 568 challenges from the packet and independent ideal replies. Recovery covers both WASM midpoints and the interleaving run. |
+| `HistoryTen` (`b4b810161ee66ab7`) | [DR-042](paper/decisions/DR-042-w24-history.md) covers a registered bundle of 1–64 kind-17 packets, subject to the layout’s segment caps. All openings and three aligned memory histories must be recovered under one prover budget and two shared ideal tables. |
+| `SmallHistoryTen` (`14b4fe1629ff9be2`) | The measured Small layout admits 1–8 packets. The bound for acceptance with failed recovery is at most 2⁻²⁰⁰ + 465/2²⁰ under the [stated reductions](TRUST.md#registered-w24-histories). |
+| `LinkedTen` (`496a8ae5b75f368d`) | A typed proof for two coordinator pieces, two UTXO pieces and one interleaving piece at one fixed setup. |
+
+## Recursive Nightstream
+
+### Joint terminal proof
+
+[DR-043](paper/decisions/DR-043-joint-terminal-recovery.md) specifies a typed security experiment for the [DR-038 joint memory relation](#joint-memory-in-a-v1-lane-dr-038). Register the create transaction, three programs, initial states, initial memories, read-only data and layouts. The prover submits a count triple and one packet for the resulting mode. All counts equal to one select the W22 direct verifier. Otherwise the K30 folded verifier checks the counts against the submitted headers. Each lane carries its own terminal application state and RAM. The verifier recomputes the endpoint checks and uses the registered program in either mode. It reads no earlier assignments.
+
+The [ledger check](formal/akita296/W22Ledger.lean) requires the trusted schedule, its five-byte version and kind prefix, complete batches within each memory geometry and the sorted create dictionary in the interleaving ROM. It checks every supplied schedule field. [Ledger.Realizes](formal/akita296/W22LedgerExecution.lean) requires each recovered trace to use the registered program and to have exactly the ledger's length.
+
+The [public claims](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean) use at most 2²¹ prover queries per execution. For a fixed ledger, use `joint_ledger_direct_ten` when all counts are one and `joint_ledger_fold_ten` otherwise. The [latter proof](formal/akita296/W22FoldReduction.lean) uses a local extractor on each accepted predecessor fold reached from the Akita openings. A successful private walk uses [exactly n − 1 predecessor calls](formal/akita296/W22FoldWork.lean) for a lane of length n. The [assumptions](TRUST.md#joint-terminal-recovery) for the separate raw-response results differ.
+
+| Target and fingerprint | Experiment and joint failure bound |
+|---|---|
+| `LedgerFoldTen` (`7007858de1ed2f86`) | At least one fold. For N registered predecessors across the lanes, joint failure is at most 2⁻³² + (512 + 2N)/2²⁰ using single-fold knowledge. |
+| `AuthorizedCreateTen` (`352d3cf6f8196d4f`) | One-step authorized create with two checked native packages, authenticated registration, an efficient reader and public padding. Under the direct MSIS and collision budgets, joint failure is at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
+| `LedgerDirectTen` (`eb08076e76efb247`) | All ledger counts are one. Only the direct Akita MSIS and collision bounds enter the loss of at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
+| `LedgerTen` (`d3ad9a6caf838cdf`) | Alternative raw-response argument for a fixed ledger, at most 830/2²⁰ with projection and fixed-target assumptions. |
+| `DirectTen` (`17dff85a1a1a8cde`) | One registered W22 instance, one transition in each lane, at most 2⁻³⁵ + 2⁻¹² + 2⁻¹³. |
+| `FoldedTen` (`8298671b56754225`) | A registered triple with at least one fold, averaged over public fold seeds, at most 830/2²⁰. |
+| `AutomaticTen` (`2d2ed20eeab522ed`) | One adaptive prover choosing from all 64³ triples after seeing the seed, Akita setup and oracle replies, at most 893/2²⁰. |
+
+[Automatic.Receipt](formal/akita296/W22SelectedReceipt.lean) requires recovery for the original packet and its original outputs. Successful recovery gives openings of the initial Akita commitments and three private traces satisfying the submitted lengths, the transaction and the joint state and memory transitions. The [verifier](formal/akita296/W22Selection.lean) consumes typed oracle messages. These claims leave the byte parser, concrete hash instantiation and live registration to a separate conformance argument.
+
+### Earlier 42-word carry proof
+
+[DR-040](paper/decisions/DR-040-terminal-recursive-recovery.md) uses one terminal Akita packet per run. Lean bounds the joint probability of acceptance and failed recovery of the original create execution by 960/2²⁰ under the [earlier hypotheses](TRUST.md#recursive-nightstream).
+
+The [typed proof](formal/akita296/K30Public.lean) contains three claims, one header per run and 2,049 message slots per run. Registration fixes the application state widths and the body width. `Public.card_le` proves a common size bound independent of the run lengths at these widths. The verifier checks the trusted transaction, start states, lengths, carry fields and endpoint digests. For each run it checks a single Akita packet for the running and fresh instances. It accepts no separate predecessor packets.
+
+[Public.Recovered](formal/akita296/K30Delivery.lean) requires openings of the original root commitments to the key and the witness table W. Its opening requirement excludes the later auxiliary commitment V. The extractor also recovers three private histories. Each history must satisfy the execution relation at the submitted step count and endpoints. The [fixed-seed results](formal/ProtogaLattice/Claims/Compression/Nightstream/RecursiveCreate.lean) give 515/2²⁰ for Small and 773/2²⁰ for Medium under their respective premises. The [sampled-registration result](formal/ProtogaLattice/Claims/Compression/Nightstream/SeededCreate.lean) draws a new public fold seed and averages over it. See [the reduction and resource bounds](paper/decisions/DR-040-terminal-recursive-recovery.md) for the exact games.
+
+## Registered Nightstream histories
+
+[DR-044](paper/decisions/DR-044-registered-history.md) registers a typed protocol for the coordinator, UTXO and interleaving runs together. It retains the v1 augmented circuit, field, ring and rank-17 Ajtai commitments. Each lane includes a terminal packet for its full length. Before the terminal step, one additional Akita packet per group of up to 32 fresh assignments authenticates the ordered transitions. The [registration](formal/akita296/K30Deployment.lean) fixes the transaction, starts, programs, segment counts and run lengths, each positive and at most 64 subject to the plan. The [Small and Medium packages](formal/akita296/K30Profiles.lean) give three and five packets respectively.
+
+A single adaptive classical prover submits the three claims and all typed proof messages after seeing the setup. It may make at most 2²¹ full-prefix queries across all lanes and packets on any execution. Distinct lane, packet and prefix addresses receive independent replies. [Typed.boundary and Typed.histories](formal/akita296/K30Typed.lean) relate acceptance and the extracted receipt to the submitted claims, transaction commitment, final states and memory words. A false accepted execution implies failure to recover this receipt. The probability bound concerns that joint event for one submission, with no division by the acceptance probability.
+
+| Target and fingerprint | Experiment |
+|---|---|
+| `FiniteVerification` (`43533e952b4a2f48`) | [The finite submission](formal/akita296/K30Submission.lean) uses 2,049 typed words per packet. For every prover output and oracle table it has exactly the stream verifier's acceptance predicate. |
+| `FamilyReduction` (`66b47fdeb8c5719d`) | One shared uniform setup. The joint failure bound is 9/2²⁰ plus the sum of 324 ordinary MSIS advantages and two Poseidon2 game probabilities. |
+| `EndToEndTen` (`b860967aee806f69`) | With the [three primitive budgets](TRUST.md#registered-nightstream-histories) each at most 2⁻¹², joint failure is at most 777/2²⁰, strictly below 2⁻¹⁰. |
+| `FixedSupplyTen` (`3d69b666c407a382`) | At a specified supply, average the joint fixed-matrix MSIS and both Poseidon2 games over the independent private tape and oracle randomness. The query cap holds on every tape. |
+
+The [claims](formal/ProtogaLattice/Claims/Compression/Nightstream.lean) also include the [expected invocation and request bounds](paper/decisions/DR-044-registered-history.md#basic-efficiency). A deployment must authenticate registration, provide efficient message readers and justify its concrete hash and encoding choices. An older compressed packet alone cannot supply the prior openings.
 
 ## Joint memory in a v1 lane (DR-038)
 
@@ -658,25 +753,47 @@ sequential trace of at most 64 steps assuming `Unified.RealizesStep`, a fitting
 layout and spans, 32-bit initial values, timestamp room and exactly P slots
 per step. The caller authenticates the statement as specified in `TRUST.md`.
 
-For the block compiled from a joint program and ROM, `V1JointBlockRefines` (`4fae549cfe246e77`) discharges refinement under the geometry bounds.
-`V1JointBlockRealizes` (`d3abd0764b744967`) discharges realization when packing
+For the block compiled from a joint program and ROM, `V1JointBlockRefines` (`637c93c7670cf98f`) discharges refinement under the geometry bounds.
+`V1JointBlockRealizes` (`5fb78d62d0b68383`) discharges realization when packing
 fits and the step starts with the registered ROM. With bounded geometry and
-injective packing, `V1JointBlockSound` (`61079e8f80cc6197`) gives the witness-run
-result above. `V1JointBlockComplete` (`c2387215fbfca14b`) gives an accepted IVC
+injective packing, `V1JointBlockSound` (`513b6e31a469c340`) gives the witness-run
+result above. `V1JointBlockComplete` (`5a6df0f771a09591`) gives an accepted IVC
 proof for a sequential run of at most 64 steps with fitting spans and lane layout
 and 32-bit initial memory matching the registered ROM.
 
-For a batch, check the geometry, packing, lane layout, spans, compression parameters,
-field and key dimension bounds. `V1JointRegistration` (`962abb44f2695acf`) then
+For soundness, each registered block must project valid assignments to the joint
+constraints. The reference block supplies this projection directly. Native blocks
+can instead use [checked polynomial identities](formal/akita296/W22NativeRows.lean).
+For a batch, check the geometry, packing, lane layout, compression parameters,
+field and key dimension bounds. `V1JointRegistration` (`16c20ece560b4464`) then
 registers the compiled circuits and public endpoints. On a registered frame,
-`V1JointFileSteps` (`6d6a0d057b37dc9a`) shows that an accepted kind-15 v1 file has
+`V1JointFileSteps` (`42e3c7b3fcf36f5f`) shows that an accepted kind-15 v1 file has
 1 to 64 steps per lane. Under folding Assumption 1, closure and admission,
-`V1JointFileKnowledge` (`128d42b7fcc06f5d`) provides the reverse fold extractors
-and `V1JointFileSound` (`3fdf3004172e41ea`) bounds false execution claims.
-`V1JointCompiledSound` (`035f11c29e47d3e7`) applies the bound to the compiled batch.
+`V1JointFileKnowledge` (`6f2c22fb1129345f`) provides the reverse fold extractors
+and `V1JointFileSound` (`fed7634bda8a47a4`) bounds false execution claims.
+`V1JointCompiledSound` (`fd349bd32b3dfea6`) applies the bound to the compiled batch.
 For a submission that selects a statement from a finite family of fitting batches,
-`V1JointSelectedSound` (`4974b75afd65766e`) sums the bounds assuming the same
+`V1JointSelectedSound` (`6b70e9b186eff85a`) sums the bounds assuming the same
 hypotheses for each restricted submission. See `TRUST.md` for the loss terms.
+
+### Registered three-spend change
+
+The four DR-039 lanes each carry three steps. The ledger checks the public
+openings for the twelve calls and verifies one kind 15 terminal proof.
+`V1ChangeBytesTen` (`bb793cc6194faad2`) covers the
+[submitted proof and evidence](formal/tests/Compression/ChangeBytes.lean).
+The producer can issue 2²⁰ challenge requests and 2²⁰ compact digest
+requests before returning bytes. Under the
+[registration, oracle, primitive and single-fold assumptions](TRUST.md#three-registered-change-spends),
+joint failure has probability at most 2⁻²⁰⁰ + 657/2²⁰ < 2⁻¹⁰.
+This includes acceptance of a false execution. The denominator includes
+rejected submissions.
+
+`V1JointChangeTen` (`0256dc8bb5fe6667`) gives the underlying
+[typed bound](formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean)
+of 657/2²⁰. The extractor makes at most eight predecessor calls. Successful
+recovery matches all three registered transactions and all twelve invocations.
+The verifier never receives predecessor proofs or private witness histories.
 
 ### Live one-step compression
 
@@ -686,14 +803,51 @@ In either case each lane executes the same joint step relation. The live adapter
 allocates one fold per occupied interleaving batch, up to 64. Only the final
 batch needs row padding.
 
+The registered create claim `V1AuthorizedBytesTen` (`925e5b9db59fa063`) pins
+the [serialized security theorem](formal/ProtogaLattice/Claims/Compression/Nightstream/JointCreate.lean).
+It uses one canonical transaction, a kind-17 packet and three one-step
+lanes. [The verifier](formal/akita296/W22ByteModes.lean) checks the
+registered session, prefix equations, statement shape and opening.
+[DR-043](paper/decisions/DR-043-joint-terminal-recovery.md#what-an-oracle-query-reveals)
+specifies the ideal challenge addresses and digest visibility. The
+[trust record](TRUST.md#joint-terminal-recovery) gives the primitive
+assumptions and the boundary between that model and the native verifier.
+
 For the automatic three-lane create, `V1JointDirectFile` (`5d223407aa77fa3c`)
 checks canonical encoding, the W22 commitment and transcript replay with a
-supplied terminal verifier. `V1JointDirectExecution` (`2ec8845d28e271ab`) gives
+supplied terminal verifier. `V1JointDirectExecution` (`62731fe341a94556`) gives
 execution or collision evidence from cleared registered rows under the direct
-layout, header and support bounds. `V1JointDirectCheckpoint` (`e11070a755fd6398`)
+layout, header and support bounds. `V1JointDirectCheckpoint` (`f71962907192259c`)
 bounds false execution under the Akita checkpoint coupling. The combined
-`V1JointLiveSound` (`0dafe51cdc62bc26`) checks the direct terminal equations
+`V1JointLiveSound` (`c8b44c2184727684`) checks the direct terminal equations
 against the registered matrices, delegates the opening and combines both
 bounds for a submission selecting its statement. It requires the checkpoint
 to cover the accepted base registration and the folded assumptions above for
 each restricted folded submission.
+
+## Proposed fresh opening rule (DR-045)
+
+[DR-045](paper/decisions/DR-045-fresh-opening.md) is a typed experiment
+for a future registration. It allocates no wire tag. The recursive
+step checks a receipt for the fresh Ajtai image and updates a single
+pending point and value. The terminal verifier checks that pair with
+an additional ideal polynomial oracle. The verifier receives no list
+of prior proofs. [The trust record](TRUST.md#proposed-permissionless-opening-check-dr-045)
+specifies the model and the five computational assumptions for recovering
+one short opening. The [optional nonce profile](paper/decisions/DR-045-fresh-opening.md#choosing-the-honest-input-after-earlier-replies)
+binds a 64-bit prover nonce into the ticket address and reduces padding
+by 64 bits. Both profiles require new registration. The kind-15 and
+kind-17 verification rules are unchanged.
+
+## Masked Change profile (DR-046)
+
+The [typed registry](formal/akita296/K30RomSealProfile.lean) takes the
+profile from trusted configuration. The kind15 profile keeps the existing
+serialized verifier. The maskedChangeV1 profile additionally requires
+four headers and one Akita certificate. Neither accepts the other
+envelope. The recursive circuit is unchanged. [DR-046](paper/decisions/DR-046-masked-opening.md)
+specifies the exposed boundary trits, the honest acceptance equivalence
+and the response bound. The [Rust codec](crates/protogalattice/src/lifecycle/compressed/masked_change.rs)
+encodes maskedChangeV1 as kind 18, version 1. It checks syntax and shape.
+Applications must pin the profile and verify both proofs and header binding.
+The production verifier still accepts the original kind 15 format only.

@@ -44,6 +44,6 @@ theorem accepted24 {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
   · obtain ⟨⟨r, a, e, b, t, shape⟩, _⟩ := off
     exact offload _ _ _ _ _ r a e b t (levels 0).1.at_ shape
 
-#audit_axioms accepted24
+#audit_axioms ProtogaLattice.Akita.Fresh24.accepted24
 
 end ProtogaLattice.Akita.Fresh24

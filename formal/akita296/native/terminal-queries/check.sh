@@ -6,7 +6,8 @@ trap 'rm -rf "$work"' EXIT
 python3 "$here/project.py" "${1:-$here/recover.json.xz}" "$work/Paths.lean"
 cmp "$work/Paths.lean" "$here/Paths.lean"
 cp "$here/TerminalQueries.lean" "$work/"
-cd "${SUPERNEO_FORMAL:?set the pinned SuperNeo Lake project}"
+cd "$here/../../.."
+lake build --wfail +tests.Meta.AxiomAudit:olean +NightstreamFPrime.Spec.Compression.Akita.Replay.VerifierRun:olean
 lake env bash -eu -c '
   cd "$1"
   export LEAN_PATH="$1:$LEAN_PATH"

@@ -32,13 +32,13 @@ theorem calls (S : ℕ) (budget : MixedBound B S) :
   (CheckpointVerifierBudget.mapBudget ..).2 (CheckpointSavedOpening.calls k limits caps tries P history S
     (CheckpointClearFileProducer.budget k B S budget))
 
-theorem reached_from (depth : (root).steps ≤ 64) (inv : Invariant 64 (InitialHistoryRecord.record ⟨k,root⟩)) (hit : terminal k B limits caps tries history)
-    (later : ∀ x y, evalWithAnswerFn (answers pinned) (simulateQ (lower k.app seed)
-      (CheckpointCheckedHistory.run k limits caps tries P history)) = some (.collision x y) → 2 ≤ x.iteration) :
-    ∃ r, evalWithAnswerFn (mixedAnswers (Duplex.oracle ⟨pinned⟩ (tag k.app seed)) pinned)
-      (reporter k B limits caps tries history) = some r ∧ Wins k r := by
-  obtain ⟨x,y,out,path,valid,domain⟩ := hit
-  have safe := reachedCounterSafe k.app seed _ (depth.trans_lt (by decide : 64 < Params.v1Modulus)) path
+theorem saved_wins (claim : Claim k.lane.types k.lane.types.RunningWitness)
+    (x y : HashInput k.lane.types) (f : FoldClaim k.lane.types) (W : k.lane.types.RunningWitness)
+    (w : k.lane.types.FreshWitness) (src : fromOpening k claim x y f W w)
+    (safe : counterSafe (.done (.collision x y)))
+    (valid : (Extraction.collision x y).Valid k.lane.scheme (k.app.relation seed) claim)
+    (domain : (spongePair k.lane x y).domain = .accumulator) (late : 2 ≤ x.iteration) :
+    Wins k (ofSaved k (f,W,w)) := by
   have win := spongePair_wins k.lane rfl rfl rfl rfl x y safe.1 safe.2 valid.1 valid.2
   have states : k.lane.stateElems x = k.lane.stateElems y := by
     by_contra no
@@ -47,9 +47,7 @@ theorem reached_from (depth : (root).steps ≤ 64) (inv : Invariant 64 (InitialH
   rw [spongePair,ite_eq_left states] at win
   have ne : x.running ≠ y.running := fun eq => win.1 (congrArg (Circuit.laneAccElems 2) eq)
   have eq : Circuit.laneAccDigest 2 Params.v1.words x.running = Circuit.laneAccDigest 2 Params.v1.words y.running := win.2
-  obtain ⟨f,W,w,saved,src⟩ := CheckpointSavedOpening.captured k limits caps tries B inv history x y out
-  have late := later x y out
-  have pos := (CheckpointInnerPrefix.restart k root x y f W w src safe domain late).1
+  have pos := (CheckpointInnerPrefix.restart k claim x y f W w src safe domain late).1
   obtain ⟨keys,counts,_,_,_⟩ := k.lane.stateElems_eq safe.1 safe.2 states
   let io := (k.app.relation seed).read w
   have next := src.2.2.2.2.2.2.2.2.1
@@ -66,8 +64,7 @@ theorem reached_from (depth : (root).steps ≤ 64) (inv : Invariant 64 (InitialH
   obtain ⟨base,_,_⟩ | ⟨_,_,verify⟩ := tr.2.2.2
   · exact (pos.ne' base).elim
   rw [key] at verify
-  refine ⟨ofSaved k (f,W,w),?_,?_,io.2.runningNext,verify,?_,?_⟩
-  · simp only [reporter,evalWithAnswerFn_map,saved,Option.map_some]
+  refine ⟨?_,io.2.runningNext,verify,?_,?_⟩
   · change (k.app.relation seed).running (io.1.iteration-1+1) f.running W
     rw [index]
     exact opened.1
@@ -75,6 +72,18 @@ theorem reached_from (depth : (root).steps ≤ 64) (inv : Invariant 64 (InitialH
     exact ne
   · rw [src.2.2.2.2.1] at eq
     exact eq
+
+theorem reached_from (depth : (root).steps ≤ 64) (inv : Invariant 64 (InitialHistoryRecord.record ⟨k,root⟩)) (hit : terminal k B limits caps tries history)
+    (later : ∀ x y, evalWithAnswerFn (answers pinned) (simulateQ (lower k.app seed)
+      (CheckpointCheckedHistory.run k limits caps tries P history)) = some (.collision x y) → 2 ≤ x.iteration) :
+    ∃ r, evalWithAnswerFn (mixedAnswers (Duplex.oracle ⟨pinned⟩ (tag k.app seed)) pinned)
+      (reporter k B limits caps tries history) = some r ∧ Wins k r := by
+  obtain ⟨x,y,out,path,valid,domain⟩ := hit
+  have safe := reachedCounterSafe k.app seed _ (depth.trans_lt (by decide : 64 < Params.v1Modulus)) path
+  obtain ⟨f,W,w,saved,src⟩ := CheckpointSavedOpening.captured k limits caps tries B inv history x y out
+  have late := later x y out
+  refine ⟨ofSaved k (f,W,w),?_,saved_wins k root x y f W w src safe valid domain late⟩
+  simp only [reporter,evalWithAnswerFn_map,saved,Option.map_some]
 
 theorem reached (accepted : clearAccepts k.app seed root) (hit : terminal k B limits caps tries history)
     (later : ∀ x y, evalWithAnswerFn (answers pinned) (simulateQ (lower k.app seed)
@@ -121,27 +130,37 @@ theorem program_calls (S : ℕ) (budget : attack.QueryBound S) :
 noncomputable def rate : ℝ := 𝔼 h : CheckpointCheckedSeeded.Coins limits tries,
   if wins z (evalWithAnswerFn (answers pinned) (program limits caps tries h z attack)) then 1 else 0
 
+def acceptedHeader (z : Seed) (header out : List Bool) : Prop :=
+  ∃ tail s, StageProjection.unframe out = some (header,tail) ∧
+    Kind14Arguments.decode header = some s ∧
+    Kind14Verifier.verifyV1 (s.key z) s.steps s.start s.finish s.file = some ()
+
+theorem reached_report (h : CheckpointCheckedSeeded.Coins limits tries)
+    (event : CheckpointReachedAccumulator.reached limits caps tries z attack 2 h) :
+    let out := evalWithAnswerFn (answers pinned) (program limits caps tries h z attack)
+    wins z out ∧ acceptedHeader z (attack.run pinned) out := by
+  dsimp only
+  obtain ⟨v,s,read,checked,ok,term,later⟩ := event
+  let key := s.key z
+  let src := replay attack v
+  obtain ⟨_,valid⟩ := submission_value z attack v s read checked ok
+  have accepted := (CheckpointClearFileProducer.original_claim key src).symm ▸ CheckpointClearFileProducer.accepted key _ valid
+  obtain ⟨r,found,win⟩ := reached key src limits caps tries h accepted term later
+  rw [program,evalWithAnswerFn_bind,lift_value]
+  simp only [selectReport,read,checked,evalWithAnswerFn_map]
+  rw [(mixed s.app (List.ofFn z) pinned _).1]
+  erw [found]
+  refine ⟨?_,_,s,StageProjection.unframe_frame ..,?_,ok⟩
+  · exact ⟨attack.run pinned,_,v,s,r,StageProjection.unframe_frame ..,read,checked,
+      ((CanonicalStageWire.foldClaim s.app (List.ofFn z)).canonical ..).2 rfl,win⟩
+  · exact (Kind14Arguments.decode_iff ..).2 ⟨v,(Kind14Arguments.encoding.canonical ..).1 read,checked⟩
+
 theorem frequency_le : frequency limits caps tries z attack 2 ≤ rate limits caps tries z attack := by
   apply Finset.expect_le_expect
   intro h _
   split
   next event =>
-    obtain ⟨v,s,read,checked,ok,term,later⟩ := event
-    let key := s.key z
-    let src := replay attack v
-    obtain ⟨_,valid⟩ := submission_value z attack v s read checked ok
-    have accepted := (CheckpointClearFileProducer.original_claim key src).symm ▸ CheckpointClearFileProducer.accepted key _ valid
-    obtain ⟨r,found,win⟩ := reached key src limits caps tries h accepted term later
-    apply le_of_eq
-    symm
-    apply ite_eq_left
-    rw [program,evalWithAnswerFn_bind,lift_value]
-    simp only [selectReport,read,checked,evalWithAnswerFn_map]
-    rw [(mixed s.app (List.ofFn z) pinned _).1]
-    change wins z (((evalWithAnswerFn (mixedAnswers (Duplex.oracle ⟨pinned⟩ (tag key.app (List.ofFn key.seed))) pinned) (reporter key src limits caps tries h)).map _).getD [])
-    rw [found]
-    exact ⟨attack.run pinned,_,v,s,r,StageProjection.unframe_frame ..,read,checked,
-      ((CanonicalStageWire.foldClaim s.app (List.ofFn z)).canonical ..).2 rfl,win⟩
+    rw [ite_eq_left (reached_report limits caps tries z attack h event).1]
   next => split <;> norm_num
 
 theorem seeded {Tape : Type} [Fintype Tape] (family : Seed → Tape → Raw) :

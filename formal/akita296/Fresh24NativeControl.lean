@@ -1,4 +1,4 @@
-import tests.AxiomAudit
+import tests.Meta.AxiomAudit
 
 namespace ProtogaLattice.Akita.Fresh24.NativeControl
 

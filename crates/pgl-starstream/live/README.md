@@ -40,6 +40,9 @@ the interleaving dictionary from the registered contract's `create` identity
 and the ABI names `amount` and `spend`. The verifier checks every submitted
 word against the registration and builds the ROM from that registration. See [TRUST.md](../../../TRUST.md#joint-application-and-memory-steps-dr-038).
 
+The earlier 42-word carry adapter has separate
+[W24 Lean fixtures](../../../formal/scripts/W24_PROFILE.md#rebuild-both-live-create-submissions).
+
 ## Build the integration
 
 Put the two checkouts side by side. These commands use `ProtogaLattice` as the
@@ -129,6 +132,131 @@ ROM word with a recomputed program digest. It also checks rejection at
 registration for an empty dictionary, a prepended method and a change to
 each of the 24 words in the three registered entries.
 
+### Reproduce the public create registration
+
+Use the pinned, patched Starstream checkout above. From the Nightstream root,
+run this in a clean checkout. The temporary patch exports public inputs and
+dimensions after joint verification. It checks the native circuit digests
+(`pp`) and both endpoints against `vectors/starstream/registration.json`.
+The comparison below leaves the pinned fixture unchanged.
+
+```sh
+(
+  set -eu
+  patch=crates/pgl-starstream/live/capture-create.patch
+  git apply "$patch"
+  trap 'git apply -R "$patch"' EXIT
+  export PGL_LIVE_FPRIME="$PWD/vectors/lane_package" PGL_LIVE_WASM_PROFILE=automatic
+  export PGL_TEST_TRANSACTION="$PWD/vectors/starstream/create.bin"
+  export PGL_PIN_CAPTURE="$(mktemp -d)"
+  (cd ../Starstream && cargo test --locked --release -p starstream-ledger \
+    --features pgl-proving --test proving live_create::verify_exported_joint_create \
+    -- --exact --ignored --nocapture)
+  cmp "$PGL_PIN_CAPTURE/start.json" vectors/starstream/start.json
+  python3 -B vectors/manifest.py
+  python3 -B vectors/starstream_check.py
+)
+```
+
+The runs are coordinator, UTXO and interleaving. `block.columns` counts the
+block's own columns. `local_columns` includes the constant and both four-word
+states. Half-open `lane_spans` start at zero relative to `first_column`.
+`lane_ranges` use absolute column indices after Boolean row elimination.
+Each schedule slice gives the starting cell and the number of chunks.
+`stamp_bits` comes from the joint memory circuit and `geometry.w_ts` from
+the source geometry.
+
+Recompute all six endpoints independently with the public claims in the wire
+transaction and the starts in the fixture.
+
+```sh
+PYTHONPATH=vectors python3 -B - <<'PY'
+import json
+from joint_memory_check import digest
+from starstream_check import FIXTURE, decode
+
+capture = json.loads((FIXTURE / 'start.json').read_text())
+pins = json.loads((FIXTURE / 'registration.json').read_text())
+headers, _, claims, *_ = decode(decode((FIXTURE / 'create.bin').read_bytes())[3])[4]
+assert capture['entries'] == [header[2] for header in headers]
+for i, (run, (steps, final, ram)) in enumerate(zip(capture['runs'], claims, strict=True)):
+    assert run['pp'] == pins['pp'][i] and run['steps'] == steps == 1
+    assert run['root'] == [final[k] for k in run['root_indices']]
+    assert run['rom_root'] == digest(0x50474C52414D02, run['rom'])
+    shape = [len(run['rom']), len(ram), run['geometry']['b_ops'], len(final), run['input_width']]
+    ends = [run['ram'] + run['initial'], ram + final]
+    roots = [digest(0x50474C52414D03, shape + run['rom_root'] + end) for end in ends]
+    assert roots == run['endpoints'] == pins['endpoints'][i]
+assert capture['runs'][-1]['root'] == capture['commitment']
+PY
+```
+
+### Reproduce the public create rows
+
+Use the same patched Starstream checkout and a clean Nightstream tree.
+Apply this temporary patch by itself. It exports the local circuit from
+`JointBlock::new` before lane assembly and replays the same optimized
+`Plan::constrain` on logical variables with no output gates. It checks the
+column substitution against all four native matrices, including empty
+forms and cancellations. The verifier checks the ordered coroutine IDs,
+key digests and endpoints. Use the files only after the test and manifest
+comparison both pass. These are public coefficients and column indices.
+No assignment values are exported.
+
+```sh
+(
+  set -eu
+  live=crates/pgl-starstream/live
+  patch="$live/capture-rows.patch"
+  git apply "$patch"
+  trap 'git apply -R "$patch"' EXIT
+  export PGL_LIVE_FPRIME="$PWD/vectors/lane_package" PGL_LIVE_WASM_PROFILE=automatic
+  export PGL_TEST_TRANSACTION="$PWD/vectors/starstream/create.bin"
+  PGL_PIN_CAPTURE=$(mktemp -d)
+  export PGL_PIN_CAPTURE
+  (cd ../Starstream && cargo test --locked --release -p starstream-ledger \
+    --features pgl-proving --test proving live_create::verify_exported_joint_create \
+    -- --exact --ignored --nocapture)
+  python3 -B "$live/row_manifest.py" "$PGL_PIN_CAPTURE" > "$PGL_PIN_CAPTURE/rows.json"
+  cmp "$PGL_PIN_CAPTURE/rows.json" "$live/rows.json"
+  echo "$PGL_PIN_CAPTURE"
+)
+```
+
+The coordinator and UTXO use `wasm`. The third run uses `interleaving`.
+Each `.native.bin` and `.app.bin` contains only the unpadded rows. Read
+four forms per row in A, B, C, S order for `A·B + S^7 = C`. Each form
+begins with a little-endian u32 count followed by that many pairs of
+little-endian u32 column and u64 canonical nonzero coefficient, in
+strictly increasing column order. Column zero always denotes one.
+The last row ends at EOF. The native phase cursors in `rows.json` are
+zero-based. Each gives the next row and next free column before the
+phase. The last four rows define the reserved outputs in columns 5–8.
+
+Logical column `i + 1` denotes `AppView.env i` in
+[PortApp.lean](../../../formal/ProtogaLattice/Implementation/Nebula/Circuit/PortApp.lean).
+Input state, output state and optimized auxiliaries precede the slots.
+Each slot reserves `slot_words` columns. Only the first `public_words`
+may occur. They encode pad (one minus native active), store, RAM,
+address, read and write. The logical stride includes two source
+timestamp widths. The native stride uses two local stamp widths.
+For interleaving these strides differ.
+
+From `formal/`, use the directory printed by the capture command in place of
+`$capture`. Check the manifest before using either pair of public matrices.
+
+```sh
+lake build --wfail +W22AuthorizedSetup +W22AuthorizedParams
+lake env lean -s 262144 --run scripts/check_authorized_rows.lean "$capture"
+lake env lean -s 262144 --run scripts/check_authorized_params.lean "$capture"
+```
+
+The first script runs [the row and extent checks](../../../formal/akita296/W22AuthorizedSetup.lean)
+on both pairs. The second recomputes the two public parameter digests.
+Hashing the full matrices in the Lean interpreter is expensive. To export
+the assembled CCS and layout bytes for a separate digest calculation, pass
+a second argument naming an existing output directory to the second script.
+
 ## Earlier adapters
 
 The following results predate joint application and memory folding. Their
@@ -217,3 +345,50 @@ cargo test --locked --release -p starstream-ledger --features pgl-proving --test
 cargo test --locked --release -p starstream-ledger --features pgl-proving --test proving live_create::change::emit_change_golden -- --exact --ignored --nocapture
 diff -r -x histories.json "$PGL_CHANGE_OUT" "$PGL_CHANGE_VECTOR"
 ```
+
+### Reproduce the DR-039 registration
+
+Start in the Nightstream root with a sibling Starstream clone. Use isolated
+copies because capture changes the circuit builder. The change patch runs
+after the create patch and selects the history transition. The ledger test
+checks the existing public proof. The export contains public rows, layouts,
+setup words and parameter digests. It contains no private assignment.
+
+```sh
+(
+  set -eu
+  root=$PWD
+  scratch=$(mktemp -d)
+  mkdir "$scratch/ProtogaLattice" "$scratch/Starstream"
+  git archive HEAD Cargo.toml Cargo.lock crates vectors | tar -x -C "$scratch/ProtogaLattice"
+  git -C ../Starstream archive dd771974fe9b426eacb594e5179f4c36a6775d6d | tar -x -C "$scratch/Starstream"
+  live="$scratch/ProtogaLattice/crates/pgl-starstream/live"
+  git -C "$scratch/Starstream" apply "$live/starstream-live.patch"
+  git -C "$scratch/ProtogaLattice" apply "$live/capture-rows.patch"
+  git -C "$scratch/ProtogaLattice" apply "$live/capture-change.patch"
+  export PGL_LIVE_FPRIME="$root/vectors/lane_package"
+  export PGL_CHANGE_VECTOR="$root/vectors/starstream/change"
+  export PGL_PIN_CAPTURE="$scratch/capture"
+  mkdir "$PGL_PIN_CAPTURE"
+  (cd "$scratch/Starstream" &&
+    cargo test --locked --release -p starstream-ledger --features pgl-proving \
+      --test change_verify verify_change_golden -- --exact --ignored)
+  python3 -B "$live/change_manifest.py" "$PGL_PIN_CAPTURE" | cmp - "$live/change-rows.json"
+  cd "$root/formal"
+  lake build --wfail +K30ChangeRegisterWire +K30ChangeNativeParams
+  for script in check_change_register change_file change_wire; do
+    lake env lean -DwarningAsError=true -s 262144 --run "scripts/$script.lean"
+  done
+  for script in rows params; do
+    lake env lean -DwarningAsError=true -s 262144 --run "scripts/check_change_$script.lean" "$PGL_PIN_CAPTURE"
+  done
+  echo "$scratch"
+)
+```
+
+The row checker compares the registered equations for WASM and interleaving.
+The parameter checker compares the byte encodings of the matrices, layouts
+and setup before checking the digest words. Both accept an optional final
+argument, `wasm` or `interleaving`, to run one circuit at a time. The
+[Lean claim](../../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean)
+still requires the [registration and security assumptions](../../../TRUST.md#three-registered-change-spends).

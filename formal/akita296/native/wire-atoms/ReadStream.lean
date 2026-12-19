@@ -172,5 +172,5 @@ theorem readStream_decode {z rice : Nat} {plan : Array Run} {ops : Array Op}
   rw [same]
   simp [valid.2]
 
-#audit_axioms readStream_decode
+#audit_axioms W24.NativeWire.Pinned.readStream_decode
 end W24.NativeWire.Pinned

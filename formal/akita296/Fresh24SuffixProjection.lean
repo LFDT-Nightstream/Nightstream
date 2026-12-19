@@ -1,4 +1,4 @@
-import tests.AxiomAudit
+import tests.Meta.AxiomAudit
 
 namespace ProtogaLattice.Akita.Fresh24.NativeSuffix
 
@@ -16,6 +16,8 @@ inductive Place
   | local (n : Nat)
   | field (parent : Place) (n : Nat)
   | deref (parent : Place)
+
+variable {α : Type}
 
 def Word.field (v : Word α) (n : Nat) : Word α :=
   match v with

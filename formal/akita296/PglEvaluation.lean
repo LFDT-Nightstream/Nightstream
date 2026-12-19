@@ -47,6 +47,6 @@ theorem pglScalarEvaluation {β : ∀ g, Module.Basis (Fin (root.planes g)) Zq E
   rw [fold_agrees]
   exact eq
 
-#audit_axioms pglScalarEvaluation
+#audit_axioms ProtogaLattice.Akita.Fresh24.pglScalarEvaluation
 
 end ProtogaLattice.Akita.Fresh24

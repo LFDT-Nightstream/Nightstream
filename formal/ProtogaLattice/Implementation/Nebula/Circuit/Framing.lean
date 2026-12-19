@@ -1,5 +1,6 @@
 import ProtogaLattice.Implementation.Nebula.Circuit.Basic
 import ProtogaLattice.Proofs.Nebula.Memory.Scans
+import ProtogaLattice.Proofs.Nebula.Memory.Soundness
 import ProtogaLattice.Proofs.Nebula.Memory.WholeRun.Soundness
 import ProtogaLattice.Spec.Parameters.Memory
 
@@ -280,6 +281,29 @@ theorem blockChunks_injective : ∀ {bs bs' : List (List F)},
 
 /-! ### Framing of the challenge transcript -/
 
+/-- Framing of the challenge transcript (SuperNeo's SPEC.md section 7.4): canonical inputs
+(`ts < q`) that differ absorb different padded chunk sequences. -/
+theorem etaInputBlocks_injective {inp inp' : EtaInput Digest}
+    (small : inp.ts < fieldModulus) (small' : inp'.ts < fieldModulus)
+    (same : blockChunks (etaInputBlocks inp) = blockChunks (etaInputBlocks inp')) :
+    inp = inp' := by
+  have lengths (x : EtaInput Digest) : ∀ b ∈ etaInputBlocks x, b.length < fieldModulus := by
+    intro b hb
+    simp only [etaInputBlocks, List.mem_cons, List.not_mem_nil, or_false] at hb
+    rcases hb with rfl | rfl | rfl | rfl
+    · decide
+    all_goals simp [digestWords, fieldModulus, Params.v1Modulus]
+  have blocksEq := blockChunks_injective (lengths inp) (lengths inp') same
+  simp only [etaInputBlocks, List.cons.injEq, and_true] at blocksEq
+  obtain ⟨-, plan, ts, roots⟩ := blocksEq
+  obtain ⟨front, final⟩ := List.append_inj roots (by simp [digestWords])
+  obtain ⟨ops, mem⟩ := List.append_inj front (by simp [digestWords])
+  cases inp
+  cases inp'
+  simp only [EtaInput.mk.injEq]
+  exact ⟨List.ofFn_injective plan, natWord_injective small small' ts, List.ofFn_injective ops,
+    List.ofFn_injective mem, List.ofFn_injective final⟩
+
 /-! ### Framing of the record chains -/
 
 theorem headerTag_injective {l l' : Lane}
@@ -380,7 +404,62 @@ theorem collision_transcript_below {ctx : Context (Fin 3 → F) Digest} (concret
     (blockChunks_injective (blocks_small_below fits (canonicalX a ha))
       (blocks_small_below fits (canonicalY b hb)) chunksEqual)
 
+/-- Canonical inputs have canonical block lengths. -/
+theorem blocks_small {p : Geometry} (fits : p.FitsField fieldModulus) {x : HashInput Digest}
+    (canonical : x.Canonical p.laneLength p.n) :
+    ∀ b ∈ blocks x, b.length < fieldModulus :=
+  blocks_small_below fits canonical
+
+/-- The framing separates canonical inputs. -/
+theorem blocks_injective {p : Geometry} (valid : p.Valid) (fits : p.FitsField fieldModulus)
+    {x y : HashInput Digest}
+    (canonicalX : x.Canonical p.laneLength p.n) (canonicalY : y.Canonical p.laneLength p.n)
+    (same : blocks x = blocks y) : x = y := by
+  have indices : p.n < fieldModulus := by
+    have := fits.belowModulus
+    have := valid.exactCover
+    have := valid.positive.2.1
+    unfold Geometry.cells at *
+    nlinarith
+  exact blocks_injective_below indices canonicalX canonicalY same
+
+/-- Framing of two input lists: if every input is canonical, a collision of the
+Poseidon2 chains between the lists is a Poseidon2 transcript collision. -/
+theorem collision_transcript {ctx : Context (Fin 3 → F) Digest} (concrete : ctx.hash = hash)
+    (valid : ctx.plan.Valid) (fits : ctx.plan.FitsField fieldModulus)
+    {xs ys : List (HashInput Digest)}
+    (canonicalX : ∀ x ∈ xs, x.Canonical ctx.plan.laneLength ctx.plan.n)
+    (canonicalY : ∀ y ∈ ys, y.Canonical ctx.plan.laneLength ctx.plan.n)
+    (collision : CollisionIn ctx.hash xs ys) :
+    ∃ a ∈ xs, ∃ b ∈ ys, TranscriptCollision (blocks a) (blocks b) :=
+  collision_transcript_below concrete fits
+    (lt_of_le_of_lt (Nat.le_mul_of_pos_left _ valid.positive.2.2.2) (runIndices_lt valid.toValid))
+    canonicalX canonicalY collision
+
 variable {σ : Type} {ctx : Context (Fin 3 → F) Digest} {app : Application ctx.plan.toGeometry σ}
+  {stmt : Statement σ Digest} {run : List (Invocation σ Digest)}
+
+/-- Framing of the record chains: when the context uses the Poseidon2 chains, a
+collision among the hash inputs of an accepted run is a Poseidon2 transcript
+collision. -/
+theorem runCollision_transcript (concrete : ctx.hash = hash) (valid : ctx.plan.Valid)
+    (fits : ctx.plan.FitsField fieldModulus) (accepted : Accepts ctx app stmt run) (collision : RunCollision ctx run stmt.segments) :
+    ∃ a ∈ runInputs ctx run stmt.segments, ∃ b ∈ runInputs ctx run stmt.segments,
+      TranscriptCollision (blocks a) (blocks b) :=
+  collision_transcript concrete valid fits (runInputs_canonical valid accepted)
+    (runInputs_canonical valid accepted) collision
+
+/-- Deterministic memory soundness with the Poseidon2 chains: an accepted run gives an
+execution, or a Poseidon2 transcript collision among its own chain inputs, or a
+segment whose challenges pass the product test with unbalanced multisets. -/
+theorem poseidon2_soundness (concrete : ctx.hash = hash) (valid : ctx.plan.Valid)
+    (fits : ctx.plan.FitsField fieldModulus) (accepted : Accepts ctx app stmt run) :
+    Attests ctx app stmt run ∨
+      (∃ a ∈ runInputs ctx run stmt.segments, ∃ b ∈ runInputs ctx run stmt.segments,
+        TranscriptCollision (blocks a) (blocks b)) ∨
+      ∃ k < stmt.segments, BadChallenge ctx (segmentView ctx run k) :=
+  (soundness valid accepted).imp_right
+    (Or.imp_left (runCollision_transcript concrete valid fits accepted))
 
 /-! ### Framing of the whole-run chains -/
 

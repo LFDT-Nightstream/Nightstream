@@ -8,13 +8,6 @@ namespace ProtogaLattice.Exec.IVC.AdaptiveFoldGame
 
 open Circuit Protocols.IVC
 
-def HashDomain.words : HashDomain → ℕ
-  | .state => 17
-  | .accumulator => 1978
-
-def SpongePair.AtDomainWidth (p : SpongePair) : Prop :=
-  p.left.length = p.domain.words ∧ p.right.length = p.domain.words
-
 theorem acc_words (a : FramedStateHash.Running) : (laneAccElems 2 a).length = 1978 := by
   have bytes : (laneAccBytes a).length = 15824 := by rw [LaneCost.accumulator_size]
   rw [laneAccBytes_eq,length_bytesOfElems] at bytes
@@ -33,21 +26,31 @@ theorem spongePair_width (seed : List UInt8) (a : Application)
   · exact ⟨acc_words x.running,acc_words y.running⟩
   · exact ⟨state_words seed a x,state_words seed a y⟩
 
-def domainCollision (enc : Encoding SpongePair) (_ : List UInt8) (out : List Bool) : Prop :=
-  ∃ p, enc.decode out = some p ∧ p.AtDomainWidth ∧ p.Wins
+def domainCollision := spongeWins
+
+theorem stateCollisionChance {bits : ℕ → ℕ} (wire : Wire) (enc : Encoding SpongePair)
+    (A : Run bits) :
+    evidenceChance 32 A (collisionWins wire) ≤
+      evidenceChance 32 (projectEvidence (spongeOutput wire enc) A) (spongeWins enc) := by
+  apply projectedChance
+  rintro seed out ⟨a, x, y, read, hx, hy, ne, hash⟩
+  refine ⟨spongePair (a.lane seed) x y, ?_, spongePair_width seed a x y,
+    spongePair_wins (a.lane seed) rfl rfl rfl rfl x y hx hy ne hash⟩
+  simp only [spongeOutput, read]
+  exact (enc.canonical _ _).mpr rfl
+
+theorem stateHash_of_sponge (wire : Wire) (enc : Encoding SpongePair)
+    (attack primitive : MachineProfile) (δ : ℚ)
+    (cost : ProjectedWithin (spongeOutput wire enc) attack primitive)
+    (hard : BoundedSuccess (spongeWins enc) primitive δ) :
+    BoundedSuccess (collisionWins wire) attack δ :=
+  fun bits A adm => (stateCollisionChance wire enc A).trans (hard bits _ (cost bits A adm))
 
 theorem stateHash_of_domainCollision (wire : Wire) (enc : Encoding SpongePair)
     (attack primitive : MachineProfile) (δ : ℚ)
     (cost : ProjectedWithin (spongeOutput wire enc) attack primitive)
     (hard : BoundedSuccess (domainCollision enc) primitive δ) :
-    BoundedSuccess (collisionWins wire) attack δ := by
-  intro bits A admitted
-  apply le_trans (projectedChance 32 A (spongeOutput wire enc) _ (domainCollision enc) ?_)
-  · exact hard bits _ (cost bits A admitted)
-  · rintro seed out ⟨a,x,y,read,hx,hy,ne,hash⟩
-    refine ⟨spongePair (a.lane seed) x y,?_,spongePair_width seed a x y,?_⟩
-    · simp only [spongeOutput,read]
-      exact (enc.canonical _ _).mpr rfl
-    · exact spongePair_wins (a.lane seed) rfl rfl rfl rfl x y hx hy ne hash
+    BoundedSuccess (collisionWins wire) attack δ :=
+  stateHash_of_sponge wire enc attack primitive δ cost hard
 
 end ProtogaLattice.Exec.IVC.AdaptiveFoldGame

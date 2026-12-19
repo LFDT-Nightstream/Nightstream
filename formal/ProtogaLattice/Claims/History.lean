@@ -1,6 +1,9 @@
 import ProtogaLattice.Claims.History.BaseOpening
 import ProtogaLattice.Claims.History.CheckpointLookup
 import ProtogaLattice.Claims.History.ClearFile
+import ProtogaLattice.Claims.History.ClearFile.Work
+import ProtogaLattice.Claims.History.ClearFile.Sampling
+import ProtogaLattice.Claims.History.ClearFile.Cached
 import ProtogaLattice.Claims.History.Extraction
 import ProtogaLattice.Claims.History.FinalFork
 import ProtogaLattice.Claims.History.FoldRows

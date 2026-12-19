@@ -212,7 +212,7 @@ impl CompressedFinalProof {
     }
 }
 
-fn write_es(w: &mut Writer, values: &[E]) {
+pub(super) fn write_es(w: &mut Writer, values: &[E]) {
     let words: Vec<Fq> = values.iter().flat_map(|value| [value.re, value.im]).collect();
     w.words(&words);
 }
@@ -237,7 +237,7 @@ fn read_e(r: &mut Reader<'_>) -> Result<E, FormatError> {
     Ok(E { re: r.word()?, im: r.word()? })
 }
 
-fn read_array<const N: usize>(r: &mut Reader<'_>) -> Result<[E; N], FormatError> {
+pub(super) fn read_array<const N: usize>(r: &mut Reader<'_>) -> Result<[E; N], FormatError> {
     let mut values = [E::ZERO; N];
     for value in &mut values {
         *value = read_e(r)?;

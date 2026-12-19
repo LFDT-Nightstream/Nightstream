@@ -22,10 +22,15 @@ namespace ProtogaLattice.Tests.PremiseCensus
 
 open Lean Meta Elab Command
 
+private def akitaName (name : Name) : Bool :=
+  (`NightstreamFPrime).isPrefixOf name || (`ProtogaLattice.Akita.Fresh24).isPrefixOf name ||
+    (`ProtogaLattice.Akita.K30).isPrefixOf name || (`ProtogaLattice.Akita.K30Challenges).isPrefixOf name ||
+    (`ProtogaLattice.Exec.IVC.Lane.RecursiveFold).isPrefixOf name
+
 private def isLibraryRecord (env : Environment) (record : Name) : Bool :=
   isStructure env record &&
     (env.getModuleIdxFor? record).any fun index =>
-      env.header.moduleNames[index.toNat]!.getRoot == `ProtogaLattice
+      env.header.moduleNames[index.toNat]!.getRoot == `ProtogaLattice || akitaName record
 
 /-- The constant at the head of a hypothesis, under its leading quantifiers. -/
 partial def headOf (type : Expr) : String :=
@@ -169,6 +174,11 @@ private def claimNamespace (home : Name) : Option Name := do
   let owners : List (Name × Name) := [
     (`CCS, `CCS),
     (`Compiler, `Compiler),
+    (`Compression.AkitaBytes, `AkitaBytes),
+    (`Compression.AkitaCreate, `AkitaCreate),
+    (`Compression.AkitaHistory, `AkitaHistory),
+    (`Compression.Nightstream, `Nightstream),
+    (`Compression.AkitaSmall, `AkitaSmall),
     (`Compression.History, `CompressedHistory),
     (`Compression.TerminalCubic, `TerminalCubic),
     (`Cost, `Cost),
@@ -213,7 +223,7 @@ elab "#premise_census" : command => do
       | some index => modules[index.toNat]!
       | none => .anonymous
     unless claims.isPrefixOf name || claims.isPrefixOf home do
-      let project := home.getRoot == `ProtogaLattice || home.getRoot == `PGLToMathlib || home.getRoot == `tests
+      let project := akitaName name || home.getRoot == `ProtogaLattice || home.getRoot == `PGLToMathlib || home.getRoot == `tests
       if project && home != `tests.Meta.AuditNegative then
         let result := info.type.getForallBody
         if (info matches .defnInfo _) && (result.isProp || result.getAppFn.constName? == some `Fact) then

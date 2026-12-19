@@ -5,6 +5,16 @@ import ProtogaLattice.Claims
 # Axiom checks for Exec.IVC and Protocols.IVC lemmas
 -/
 
+#audit_axioms ProtogaLattice.Exec.IVC.InteractiveGame.RetryBlocks.pair_break
+#audit_axioms ProtogaLattice.Exec.IVC.InteractiveGame.RetryBlocks.cycle_pair
+#audit_axioms ProtogaLattice.Exec.IVC.InteractiveGame.RetryBlocks.pair_density
+#audit_axioms ProtogaLattice.Exec.IVC.InteractiveGame.RetryBlocks.direct_pair
+#audit_axioms ProtogaLattice.Exec.IVC.InteractiveGame.RetryBlocks.critical_pair
+#audit_axioms ProtogaLattice.Exec.IVC.InteractiveGame.RetryBlocks.sampled_extension
+#audit_axioms ProtogaLattice.Exec.IVC.InteractiveGame.RetryBlocks.scaled_threshold
+#audit_axioms ProtogaLattice.Claims.Security.critical_pair_evidence
+#audit_axioms ProtogaLattice.Claims.Security.critical_pair_fallback
+#audit_axioms ProtogaLattice.Claims.Security.scaled_fold_threshold
 #audit_axioms ProtogaLattice.Exec.IVC.ClearProofCodec.canonical
 #audit_axioms ProtogaLattice.Exec.IVC.ClearProofCodec.tagged_canonical
 #audit_axioms ProtogaLattice.Exec.IVC.ClearProofCodec.update

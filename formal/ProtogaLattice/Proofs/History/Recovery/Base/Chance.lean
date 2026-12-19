@@ -60,7 +60,8 @@ theorem missed_iff (s : Submission) (z : Seed) (ok : Accepted z s) :
       cases yes
 
 def reported (z : Seed) (s : Submission) : Prop :=
-  ∃ x y, output s z = some (.collision x y) ∧ (spongePair (s.key z).lane x y).Wins
+  ∃ x y, output s z = some (.collision x y) ∧
+    (spongePair (s.key z).lane x y).AtDomainWidth ∧ (spongePair (s.key z).lane x y).Wins
 
 theorem split (s : Submission) (z : Seed) (ok : Accepted z s) (absent : ¬Kind14Work.hasRun s z) :
     missed z s ∨ reported z s := by

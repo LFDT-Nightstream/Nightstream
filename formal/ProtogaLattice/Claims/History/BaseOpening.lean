@@ -119,21 +119,22 @@ theorem failure (setup : LaneCost.KeyInput) (A : CheckpointClearHistory.Producer
 /-- An accepted one-step kind-14 file decodes to a claim with the supplied endpoints.
 With the original seeded key, the reader returns a result exactly when the claim has a proof
 whose recovered assignment satisfies F′. Every returned result is valid and counter-safe,
-and any returned collision wins the Poseidon2 sponge collision game. -/
+and any returned collision wins the Poseidon2 collision game at the deployed domain width. -/
 theorem kind14 (key : LaneCost.KeyInput) (start finish : List (Fin Params.v1Modulus)) (bytes : List UInt8) (accepted : Kind14Verifier.verifyV1 key 1 start finish (some bytes) = some ()) :
     ∃ claim, CheckpointBaseFile.decode key start finish bytes = some claim ∧ List.ofFn claim.z0 = start ∧ List.ofFn claim.zn = finish ∧
       ((CheckpointBaseFile.read key start finish bytes).isSome = true ↔
         ∃ p, claim.proof = some p ∧ CheckpointBaseCircuit.satisfies key.app (List.ofFn key.seed) p = true) ∧
       (∀ e, CheckpointBaseFile.read key start finish bytes = some e →
         e.Valid key.lane.scheme (key.app.relation (List.ofFn key.seed)) claim ∧ counterSafe (.done e)) ∧
-      (∀ x y, CheckpointBaseFile.read key start finish bytes = some (.collision x y) → (spongePair key.lane x y).Wins) :=
+      (∀ x y, CheckpointBaseFile.read key start finish bytes = some (.collision x y) →
+        (spongePair key.lane x y).AtDomainWidth ∧ (spongePair key.lane x y).Wins) :=
   CheckpointBaseFile.result key start finish bytes accepted
 
 open CheckpointBaseChance in
 /-- Over the original producer tape and sampled 32-byte seed, the probability that an
 accepted one-step submission has no valid run is at most the probability that an accepted
 one-step submission fails the recovered assignment's circuit check plus the probability
-that the projected collision report wins the Poseidon2 sponge collision game. -/
+that the projected collision report wins the Poseidon2 collision game at the deployed domain width. -/
 theorem false_acceptance {b : ℕ → ℕ} (A : Run b) (enc : Encoding SpongePair) :
     evidenceChance 32 A (event (fun z s => ¬Kind14Work.hasRun s z)) ≤
       evidenceChance 32 A (event missed) +
@@ -593,7 +594,9 @@ theorem parameter_key_from_arguments : PhysicalPolynomial.Computes source key :=
   computes_key
 
 open CheckpointArgumentKeyRequest in
-/-- Check parameter-hash evidence from two successfully decoded argument tapes, each paired with its own supplied seed. -/
+/-- Compare the eight seed words and hash both messages under the first key’s tag.
+The full comparison also checks the two deployed digests, as proved in
+`CheckpointArgumentStateRecord.parameter_collision`. -/
 theorem parameter_evidence_from_arguments : PhysicalPolynomial.Computes bothArguments checkedEvidence :=
   computes_evidence
 
@@ -727,7 +730,7 @@ theorem reference_range_parser : PhysicalPolynomial.Computes id
     (fun tape => CheckpointWitnessFrame.output (CheckpointWitnessRange.readCanonical tape)) :=
   CheckpointWitnessRange.parser_time
 
-/-- Check for differing eight-word prefixes in parameter reports and four-word prefixes in state reports. -/
+/-- Check for differing eight-word prefixes in parameter reports and differing four-word prefixes in full-width state reports. -/
 theorem reference_prefix_cost : PhysicalPolynomial.Computes id (fun tape =>
     [(CheckpointArgumentStateRecord.witnessRead tape).any CheckpointArgumentStateRecord.distinctPrefix]) :=
   CheckpointWitnessPrefix.physical_prefix

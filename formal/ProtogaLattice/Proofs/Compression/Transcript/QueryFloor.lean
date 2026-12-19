@@ -136,12 +136,10 @@ variable {q r κ ℓ₀ ℓ₁ ℓz s ℓ₂ t k : ℕ} [NeZero q] [Fact q.Prime
   {X : Fin k → LaneIVC q r (2 ^ ℓ₀) (2 ^ ℓ₀) κ ℓ₀ ℓ₁ ℓz s ℓ₂ t}
   (S : CompressSetup X)
 
-/-- Each accepted path crosses every fresh draw and both argument sum-checks.
-The extra term is any uniform lower bound on the main and key-block round counts. -/
-theorem query_floor (extra : ℕ)
-    (bound : ∀ runs : Runs X, (∀ c, (runs c).Pre) →
-      extra ≤ (S.argParams (stepsOf runs)).witnessVars + (S.argParams (stepsOf runs)).keyBlockVars) :
-    MinDraws S.game (k * (ℓ₀ + ℓ₁ + 2) + (ℓ₀ + 3 + extra)) (fun result => result.isSome) := by
+theorem query_floor_for (event : Option (Outcome X) → Prop) (reject : ¬ event none) (extra : ℕ)
+    (bound : ∀ o : Outcome X, (∀ c, (o.1 c).Pre) → event (some o) →
+      extra ≤ (S.argParams (stepsOf o.1)).witnessVars + (S.argParams (stepsOf o.1)).keyBlockVars) :
+    MinDraws S.game (k * (ℓ₀ + ℓ₁ + 2) + (ℓ₀ + 3 + extra)) event := by
   classical
   unfold game
   intro runs
@@ -153,7 +151,7 @@ theorem query_floor (extra : ℕ)
     · apply Ends.of_forall
       intro fo absent
       cases fo with
-      | none => exact none_ends
+      | none => exact reject
       | some f => simp [Present] at absent
     · intro fo present
       cases fo with
@@ -161,6 +159,19 @@ theorem query_floor (extra : ℕ)
       | some f =>
         intro st
         let P := S.argParams (stepsOf runs)
+        by_cases yes : event (some ⟨runs,f,st,W⟩)
+        case neg =>
+          apply MinDraws.of_ends
+          apply (ends_bind _ _ _).2
+          apply Ends.of_forall
+          intro out
+          cases out with
+          | none => exact reject
+          | some p =>
+            simp only [Option.bind,Ends]
+            split
+            · exact yes
+            · exact reject
         have h := MinDraws.bind (n := P.witnessVars + P.laneVars + P.keyBlockVars + 3) (m := 0)
           (f := fun o : Option (Statement P × (ℕ → ZMod q)) => Game.pure (o.bind fun p =>
             if Checks runs f st ∧ p = (st,W) then some (⟨runs,f,st,W⟩ : Outcome X) else none))
@@ -169,14 +180,22 @@ theorem query_floor (extra : ℕ)
             apply Ends.of_forall
             intro o absent
             cases o with
-            | none => exact none_ends
+            | none => exact reject
             | some o => simp [Present] at absent)
-          (fun _ _ => MinDraws.zero _ Present)
+          (fun _ _ => MinDraws.zero _ event)
         apply h.mono
-        have fit : extra ≤ P.witnessVars + P.keyBlockVars := bound runs pre
+        have fit : extra ≤ P.witnessVars + P.keyBlockVars := bound ⟨runs,f,st,W⟩ pre yes
         have lanes : P.laneVars = ℓ₀ := rfl
         omega
-  next _ => exact none_min _
+  next _ => exact fun bad => (reject bad).elim
+
+/-- Each accepted path crosses every fresh draw and both argument sum-checks.
+The extra term is any uniform lower bound on the main and key-block round counts. -/
+theorem query_floor (extra : ℕ)
+    (bound : ∀ runs : Runs X, (∀ c, (runs c).Pre) →
+      extra ≤ (S.argParams (stepsOf runs)).witnessVars + (S.argParams (stepsOf runs)).keyBlockVars) :
+    MinDraws S.game (k * (ℓ₀ + ℓ₁ + 2) + (ℓ₀ + 3 + extra)) (fun result => result.isSome) :=
+  S.query_floor_for _ (by simp) extra (fun o pre _ => bound o.1 pre)
 
 theorem false_history_below_query_floor (extra : ℕ)
     (bound : ∀ runs : Runs X, (∀ c, (runs c).Pre) →

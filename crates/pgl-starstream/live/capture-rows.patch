@@ -1,0 +1,321 @@
+diff --git a/crates/pgl-starstream/src/convert/joint.rs b/crates/pgl-starstream/src/convert/joint.rs
+index 3afba46..a6218e2 100644
+--- a/crates/pgl-starstream/src/convert/joint.rs
++++ b/crates/pgl-starstream/src/convert/joint.rs
+@@ -128,4 +128,8 @@ impl JointBlock {
+             })
+             .map_err(LiveError::Joint)?;
++        if let Some(dir) = std::env::var_os("PGL_PIN_CAPTURE") {
++            assert_eq!(transition, JointTransition::Boundary);
++            capture::write(dir.as_ref(), run, &shape, &inputs, &plans, &circuit);
++        }
+         let application = Application::from(circuit);
+         let mut spans = application.fields();
+@@ -155,2 +159,4 @@ fn bind_slot(slot: &mut [Affine], port: &MemoryPort) {
+     }
+ }
++
++mod capture;
+diff --git a/crates/pgl-starstream/src/convert/joint/capture.rs b/crates/pgl-starstream/src/convert/joint/capture.rs
+new file mode 100644
+index 0000000..87383e6
+--- /dev/null
++++ b/crates/pgl-starstream/src/convert/joint/capture.rs
+@@ -0,0 +1,147 @@
++use std::fs::File;
++use std::io::{BufWriter, Write};
++use std::path::Path;
++
++use protogalattice::{Affine, Cell, Fq, JointMemoryShape, Row, StepBuilder, StepCircuit};
++use serde_json::json;
++
++use super::super::Plan;
++use super::{Form, Run};
++
++fn logical(run: &Run, inputs: &[u32], plans: &[Plan<'_>]) -> StepCircuit {
++    let aux = inputs.len() - run.state.len();
++    assert!(inputs[aux..].iter().copied().eq(run.app_out.clone()));
++    let ids = run
++        .app_in
++        .clone()
++        .chain(run.app_out.clone())
++        .chain(inputs[..aux].iter().copied())
++        .chain(run.op_slots.clone());
++    let mut builder = StepBuilder::new(Row, 0, run.state.len() + inputs.len() + run.op_slots.len());
++    let mut columns = vec![None; run.variables];
++    for (id, v) in ids.zip(builder.private_inputs()) {
++        assert!(columns[id as usize].replace(v).is_none());
++    }
++    let var = |i: u32| Affine::from(columns[i as usize].unwrap());
++    let form = |f: &Form| {
++        f.terms
++            .iter()
++            .fold(Affine::from(f.constant), |a, &(i, c)| a + var(i) * c)
++    };
++    for row in plans {
++        row.constrain(&mut builder, var, form);
++    }
++    builder.finish(&[]).unwrap()
++}
++
++fn take_form<'a>(cells: &mut &'a [Cell], row: usize) -> &'a [Cell] {
++    let n = cells.iter().take_while(|c| c.row as usize == row).count();
++    let (form, tail) = cells.split_at(n);
++    *cells = tail;
++    form
++}
++
++fn check_binding(run: &Run, shape: &JointMemoryShape, native: &StepCircuit, app: &StepCircuit) {
++    let width = run.state.len();
++    let aux = shape.application_input_width() - width;
++    let slot_base = 2 * width + aux;
++    let private = StepBuilder::new(Row, 4, shape.private_inputs()).private_inputs();
++    let state = shape.bit_inputs();
++    let native_stride = run.op_fields[6] + 2 * (run.geometry.b_ops.ilog2() as usize + 1);
++    let bind = |column: u32| -> Affine {
++        if column == 0 {
++            return Fq::ONE.into();
++        }
++        let i = column as usize - 1;
++        if i < width {
++            private[state + i].into()
++        } else if i < 2 * width {
++            private[state + aux + i].into()
++        } else if i < slot_base {
++            private[state + i - width].into()
++        } else {
++            let slot = (i - slot_base) / run.op_words;
++            let k = (i - slot_base) % run.op_words;
++            assert!(slot < run.geometry.b_ops && k < run.op_fields[6]);
++            let bit = private[(32 << run.geometry.mu) + slot * native_stride + k];
++            if k == 0 {
++                Affine::from(Fq::ONE) - bit
++            } else {
++                bit.into()
++            }
++        }
++    };
++    let phase = |name| native.checkpoints.iter().find(|m| m.0 == name).unwrap().1;
++    let start = phase("application");
++    let end = phase("final_hash");
++    assert_eq!(end - start, app.checkpoints.last().unwrap().1);
++    for (actual, logical) in native.ccs().matrices().iter().zip(app.ccs().matrices()) {
++        let mut actual = &actual[actual.partition_point(|c| (c.row as usize) < start)..];
++        let mut logical = logical.as_slice();
++        for row in start..end {
++            let form = take_form(&mut logical, row - start)
++                .iter()
++                .fold(Affine::default(), |a, c| a + bind(c.col) * c.val);
++            let cells = take_form(&mut actual, row);
++            assert!(
++                form.capture_terms()
++                    .iter()
++                    .copied()
++                    .eq(cells.iter().map(|c| (c.col, c.val))),
++                "binding at {row}"
++            );
++        }
++        assert!(logical.is_empty() && actual.first().is_none_or(|c| c.row as usize >= end));
++    }
++}
++
++fn emit(path: &Path, circuit: &StepCircuit) {
++    let mut out = BufWriter::new(File::create(path).unwrap());
++    let (_, rows, cols) = *circuit.checkpoints.last().unwrap();
++    let mut matrices: Vec<_> = circuit.ccs().matrices().iter().map(Vec::as_slice).collect();
++    assert_eq!(matrices.len(), 4);
++    for row in 0..rows {
++        for m in &mut matrices {
++            let form = take_form(m, row);
++            assert!(form.windows(2).all(|w| w[0].col < w[1].col));
++            out.write_all(&u32::try_from(form.len()).unwrap().to_le_bytes())
++                .unwrap();
++            for c in form {
++                assert!((c.col as usize) < cols && c.val != Fq::ZERO);
++                out.write_all(&c.col.to_le_bytes()).unwrap();
++                out.write_all(&c.val.get().to_le_bytes()).unwrap();
++            }
++        }
++    }
++    assert!(matrices.iter().all(|m| m.is_empty()));
++    out.flush().unwrap();
++}
++
++pub(super) fn write(
++    dir: &Path,
++    run: &Run,
++    shape: &JointMemoryShape,
++    inputs: &[u32],
++    plans: &[Plan<'_>],
++    native: &StepCircuit,
++) {
++    let width = run.state.len();
++    let key = match width {
++        47 => "wasm",
++        32 => "interleaving",
++        _ => panic!("unexpected key"),
++    };
++    let app = logical(run, inputs, plans);
++    check_binding(run, shape, native, &app);
++    emit(&dir.join(format!("{key}.native.bin")), native);
++    emit(&dir.join(format!("{key}.app.bin")), &app);
++    let (_, rows, cols) = *app.checkpoints.last().unwrap();
++    let g = run.geometry;
++    let metadata = json!({
++        "native": native.checkpoints,
++        "app": {"width": width, "aux": inputs.len()-width, "rows":rows, "columns":cols,
++                "slots":g.b_ops,"slot_words":run.op_words,"public_words":run.op_fields[6]},
++        "native_slot_words": run.op_fields[6] + 2 * (g.b_ops.ilog2() + 1) as usize
++    });
++    std::fs::write(dir.join(format!("{key}.rows.json")), metadata.to_string()).unwrap();
++}
+diff --git a/crates/pgl-starstream/src/live/mod.rs b/crates/pgl-starstream/src/live/mod.rs
+index 343696a..7747d66 100644
+--- a/crates/pgl-starstream/src/live/mod.rs
++++ b/crates/pgl-starstream/src/live/mod.rs
+@@ -188,4 +188,8 @@ impl<T> Circuits<T> {
+                 ));
+             }
++            if std::env::var_os("PGL_PIN_CAPTURE").is_some() {
++                assert_eq!(wasm.len(), 1);
++                assert_eq!(template.state.len(), [47, 32][index]);
++            }
+             let block = JointBlock::new(template, transition)?;
+             apps.push((block.application, block.spans));
+@@ -806,4 +810,17 @@ impl CreateVerifier {
+         verify_lane_ivc_compressed(&self.pinned, &statements, &proof.joint)
+             .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))?;
++        if std::env::var_os("PGL_PIN_CAPTURE").is_some() {
++            use serde_json::json;
++            let pins: serde_json::Value = serde_json::from_str(include_str!(
++                "../../../../vectors/starstream/registration.json"
++            )).unwrap();
++            assert!(wasm.iter().map(|(id, _)| id.packed()).eq([Some(2), Some(1)]));
++            for (i, run) in runs.iter().enumerate() {
++                let pp = run.key.lane_key().pp().words().map(Fq::get);
++                let endpoints = [run.initial, run.terminal].map(|z| z.map(Fq::get));
++                assert_eq!(pins["pp"][i], json!(pp));
++                assert_eq!(pins["endpoints"][i], json!(endpoints));
++            }
++        }
+         let mut timings = VerifyTimings {
+             joint: time.elapsed(),
+diff --git a/crates/protogalattice/src/circuit/ccs/builder.rs b/crates/protogalattice/src/circuit/ccs/builder.rs
+index 0a8d6ef..4184086 100644
+--- a/crates/protogalattice/src/circuit/ccs/builder.rs
++++ b/crates/protogalattice/src/circuit/ccs/builder.rs
+@@ -35,4 +35,10 @@ pub struct Var(u32);
+ pub struct Affine(Vec<(u32, Fq)>);
+
++impl Affine {
++    pub fn capture_terms(&self) -> &[(u32, Fq)] {
++        &self.0
++    }
++}
++
+ impl From<Var> for Affine {
+     fn from(v: Var) -> Affine {
+@@ -235,4 +241,5 @@ pub struct StepBuilder<K: RowKind> {
+     /// Per row, the column it defines; `None` for an assertion.
+     defines: Vec<Option<u32>>,
++    pub checkpoints: Vec<(&'static str, usize, usize)>,
+     /// The first column a form read before it was handed out.
+     foreign: Option<u32>,
+@@ -261,8 +268,13 @@ impl<K: RowKind> StepBuilder<K> {
+             matrices: vec![Vec::new(); matrices],
+             defines: Vec::new(),
++            checkpoints: Vec::new(),
+             foreign: None,
+         }
+     }
+
++    pub(crate) fn checkpoint(&mut self, phase: &'static str) {
++        self.checkpoints.push((phase, self.defines.len(), self.next));
++    }
++
+     /// The input state's columns, `1..=w`.
+     pub fn input_state(&self) -> Vec<Var> {
+@@ -301,6 +313,7 @@ impl<K: RowKind> StepBuilder<K> {
+         let terms = K::terms();
+         let linear = terms.iter().find(|t| t.mats == [K::LINEAR]).expect("a row kind has its degree-1 term").coeff;
++        self.checkpoint("end");
+         let ccs = Ccs::new(padded(self.defines.len()), padded(self.next), self.matrices, terms, w).map_err(BuildError::Ccs)?;
+-        Ok(StepCircuit { ccs, columns: self.next, private_inputs: self.private_inputs, defines: self.defines, solve: -linear.inv() })
++        Ok(StepCircuit { checkpoints: self.checkpoints, ccs, columns: self.next, private_inputs: self.private_inputs, defines: self.defines, solve: -linear.inv() })
+     }
+
+@@ -400,4 +413,5 @@ pub struct StepCircuit {
+     /// Per used row, the column it defines; `None` for an assertion.
+     defines: Vec<Option<u32>>,
++    pub checkpoints: Vec<(&'static str, usize, usize)>,
+     /// `−1/c` for the degree-1 term's coefficient `c`. A row that defines `z_v` reads `c·z_v + r`,
+     /// so `z_v = −r/c`, where `r` is the row's value while `z_v` is still 0.
+diff --git a/crates/protogalattice/src/circuit/memory/joint.rs b/crates/protogalattice/src/circuit/memory/joint.rs
+index e63f664..1af4024 100644
+--- a/crates/protogalattice/src/circuit/memory/joint.rs
++++ b/crates/protogalattice/src/circuit/memory/joint.rs
+@@ -256,9 +256,12 @@ impl JointMemoryShape {
+
+         let rom = self.rom.iter().map(|&value| Affine::from(word(value)));
++        builder.checkpoint("initial_ram");
+         let initial_ram: Vec<_> = (0..self.ram_words)
+             .map(|_| take_word(&mut builder, &mut bits).0)
+             .collect();
+         let start = self.boundary_words(&initial_ram, &app_input_state);
++        builder.checkpoint("initial_hash");
+         let initial = circuit_digest(&mut builder, BOUNDARY_DOMAIN, &start);
++        builder.checkpoint("initial_check");
+         if transition == JointTransition::Boundary {
+             for (public, computed) in builder.input_state().into_iter().zip(&initial) {
+@@ -276,4 +279,5 @@ impl JointMemoryShape {
+         let mut ports = Vec::with_capacity(self.slots);
+         let mut prior = Affine::default();
++        builder.checkpoint("operations");
+         for slot in 0..self.slots {
+             let (port, source, target) = self.operation(&mut builder, &mut bits, &prior);
+@@ -285,7 +289,9 @@ impl JointMemoryShape {
+             targets.push(target);
+         }
++        builder.checkpoint("final_ram");
+         let final_ram: Vec<_> = (0..self.ram_words)
+             .map(|_| take_word(&mut builder, &mut bits).0)
+             .collect();
++        builder.checkpoint("final_stamps");
+         for (index, value) in final_ram.iter().cloned().enumerate() {
+             let address = self.rom.len() + index;
+@@ -294,4 +300,5 @@ impl JointMemoryShape {
+         }
+         assert!(bits.next().is_none(), "every declared bit input is checked");
++        builder.checkpoint("routing_sources");
+         assert_routing(
+             &mut builder,
+@@ -302,4 +309,5 @@ impl JointMemoryShape {
+         );
+
++        builder.checkpoint("application");
+         let app_output = application(&mut builder, &app_input_state, app_input, &ports);
+         if app_output.len() != self.app_state_width {
+@@ -309,4 +317,5 @@ impl JointMemoryShape {
+             });
+         }
++        builder.checkpoint("final_hash");
+         let end = self.boundary_words(&final_ram, &app_output);
+         let terminal = circuit_digest(&mut builder, BOUNDARY_DOMAIN, &end);
+@@ -325,4 +334,5 @@ impl JointMemoryShape {
+             }
+         };
++        builder.checkpoint("outputs");
+         builder.finish(&output).map_err(JointMemoryError::Build)
+     }
+@@ -535,4 +545,5 @@ fn assert_routing(
+         .collect();
+     let mut inputs = inputs.iter().copied();
++    builder.checkpoint("routing_gates");
+     let routed = waksman::network(
+         &wires,
+@@ -560,4 +571,5 @@ fn assert_routing(
+         "every target has a routing output"
+     );
++    builder.checkpoint("routing_targets");
+     for ((wire, _), target) in outputs.retain(&routed).zip(targets) {
+         builder.assert_eq(wire.clone(), target);

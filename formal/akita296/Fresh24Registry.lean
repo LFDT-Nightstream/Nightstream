@@ -84,7 +84,7 @@ private theorem appendedPages (seed : ByteArray) (pages : List ℕ) (before afte
       · simpa only [Array.toList_append, List.append_assoc] using joined
       · simp [len, size, Nat.succ_mul, Nat.add_comm]
 
-private theorem firstPages (seed : ByteArray) (n m : ℕ) {whole : Array Fq}
+theorem firstPages (seed : ByteArray) (n m : ℕ) {whole : Array Fq}
     (expanded : Setup.expand seed ((n + m) * Setup.pageSize) = some whole) :
     ∃ matrix : Array Fq, Setup.expand seed (n * Setup.pageSize) = some matrix ∧
       matrix.size = n * Setup.pageSize ∧ matrix.toList = whole.toList.take (n * Setup.pageSize) := by
@@ -122,8 +122,8 @@ theorem offloadInput (pub : Public) {whole : Array Fq} (expanded : seededPrefix 
   · simp [withPinnedPrefix, offloadSlot_rows.1, pinned]
   · rwa [sealedSetup pinned rfl _ (by decide +kernel)]
 
-#audit_axioms offloadSlot_rows
-#audit_axioms foldSetupPrefix
-#audit_axioms offloadInput
+#audit_axioms ProtogaLattice.Akita.Fresh24.offloadSlot_rows
+#audit_axioms ProtogaLattice.Akita.Fresh24.foldSetupPrefix
+#audit_axioms ProtogaLattice.Akita.Fresh24.offloadInput
 
 end ProtogaLattice.Akita.Fresh24

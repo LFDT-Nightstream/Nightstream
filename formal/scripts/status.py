@@ -3,9 +3,8 @@
 
 A target is a `def X : Prop` in `ProtogaLattice.Tests` that a theorem of the test library states.
 For each one, STATUS.md records the closing theorem, the axioms `#print axioms` reports for it, the
-named assumptions its statement takes as hypotheses (`MSISHardFor`, `Assumption1` and
-`AkitaKnowledge`, found in the statement or in
-the project definitions it unfolds to), a fingerprint of the project definitions its statement
+named assumptions its statement takes as hypotheses (the entries of ASSUMPTIONS, found
+in the statement or in the project definitions it unfolds to), a fingerprint of the project definitions its statement
 reaches, and the first sentence of its docstring. The fingerprint follows definitions in the public project namespaces.
 It replaces theorem references with a placeholder. Lean includes the module path in private
 constant names, so moving a private definition can change a pin that refers to it.
@@ -36,10 +35,91 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STATUS = ROOT / "STATUS.md"
 ASSUMPTIONS = {
+    "ProtogaLattice.Akita.Automatic.Authorized.Setup": "DR-043 checked create matrices",
+    "ProtogaLattice.Akita.Automatic.Registry": "DR-043 program and seed registration",
+    "ProtogaLattice.Akita.Automatic.Ledger.Registered": "DR-043 ledger schedule and ROM",
+    "ProtogaLattice.Akita.Automatic.Ledger.directCollision": "DR-043 direct collision report",
+    "ProtogaLattice.Akita.Automatic.Ledger.Fold.Extractors": "DR-043 local extractor family",
+    "ProtogaLattice.Akita.Automatic.Ledger.Fold.Knowledge": "DR-043 reached single-fold knowledge",
+    "ProtogaLattice.Akita.Automatic.Ledger.Fold.fraction": "DR-043 seed-averaged NIFS game",
+    "ProtogaLattice.Akita.Automatic.Ledger.Fold.binding": "DR-043 reported folding MSIS",
+    "ProtogaLattice.Akita.Automatic.Ledger.Fold.collision": "DR-043 reported hash collision",
+    "ProtogaLattice.Akita.Automatic.Programs": "DR-043 uniform program class",
+    "ProtogaLattice.Akita.Automatic.directAdvantage": "DR-043 direct Akita MSIS",
+    "ProtogaLattice.Akita.Automatic.foldedAdvantage": "DR-043 folded Akita MSIS",
+    "ProtogaLattice.Akita.Automatic.Projectable": "DR-043 raw Ajtai projection",
+    "ProtogaLattice.Akita.Automatic.binding": "DR-043 fold MSIS",
+    "ProtogaLattice.Akita.Automatic.collision": "DR-043 bounded hash collision",
+    "ProtogaLattice.Akita.Automatic.target": "DR-043 Poseidon2 fold target",
+    "ProtogaLattice.Akita.W22.Early.Registered": "W22 direct registration",
+    "ProtogaLattice.Akita.W22.Format.advantage": "W22 Akita MSIS",
+    "ProtogaLattice.Akita.W22.Public.collision": "W22 boundary collision",
+    "ProtogaLattice.Akita.K30.Fresh.ChangeLane.Model": "DR-045 typed commitment, digest and decoder",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.Pcs": "DR-045 local polynomial commitment",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveConflict": "DR-045 local curve projection binding",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveAgreement": "DR-045 local adaptive agreement",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.doubleAnswer": "DR-045 local proof injectivity",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.rebind": "DR-045 local interpolation binding",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.linear": "DR-045 local Ajtai image binding",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Setup": "DR-045 masked polynomial oracle setup",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.foldRate": "DR-045 joint report cap",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.curveConflict": "DR-045 curve projection binding",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.agreement": "DR-045 adaptive curve agreement",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.doubleAnswer": "DR-045 evaluation proof injectivity",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.rebind": "DR-045 interpolation binding",
+    "ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.linear": "DR-045 Ajtai image binding",
+    "ProtogaLattice.Akita.K30.Change.Live.Setup": "DR-039 checked program and circuit registration",
+    "ProtogaLattice.Akita.K30.Change.Live.Serialized.Pool": "DR-039 reached-fold programs with local randomness",
+    "ProtogaLattice.Akita.K30.Change.Fold.Extractors": "DR-039 local fold programs",
+    "ProtogaLattice.Akita.K30.Change.Fold.Knowledge": "DR-039 reached fold knowledge",
+    "ProtogaLattice.Akita.K30.Change.Fold.fraction": "DR-039 single-fold failure fraction",
+    "ProtogaLattice.Akita.K30.Change.Fold.matrixRisk": "DR-039 Akita matrix family",
+    "ProtogaLattice.Akita.K30.Change.advantage": "DR-039 Akita MSIS report",
+    "ProtogaLattice.Akita.K30.Change.Fold.binding": "DR-039 folding MSIS report",
+    "ProtogaLattice.Akita.K30.Change.Fold.collision": "DR-039 recursive state collision",
+    "ProtogaLattice.Akita.K30.Change.Fold.endpoint": "DR-039 history or boundary collision",
+    "ProtogaLattice.Akita.K30.Joint.Deployment": "DR-043 fixed run registration",
+    "ProtogaLattice.Akita.K30.Joint.Seeded.Programs": "DR-043 fixed run program class",
+    "ProtogaLattice.Akita.K30.Joint.Seeded.Projectable": "DR-043 fixed run raw projection",
+    "ProtogaLattice.Akita.K30.Joint.Seeded.advantage": "DR-043 fixed run Akita MSIS",
+    "ProtogaLattice.Akita.K30.Joint.Seeded.binding": "DR-043 fixed run fold MSIS",
+    "ProtogaLattice.Akita.K30.Joint.Seeded.digest": "DR-043 fixed run collision",
+    "ProtogaLattice.Akita.K30.Joint.Seeded.root": "DR-043 fixed run fold target",
+    "ProtogaLattice.Akita.K30.Deployment": "Nightstream program registration",
+    "ProtogaLattice.Akita.K30.Terminal.Parsing": "DR-040 message registration",
+    "ProtogaLattice.Akita.K30.Terminal.advantage": "terminal Akita MSIS",
+    "ProtogaLattice.Akita.K30.Stage.Allowed": "fixed-seed tool class",
+    "ProtogaLattice.Akita.K30.Seeded.Programs": "seed-independent program class",
+    "ProtogaLattice.Akita.K30.Stage.queryGap": "raw Ajtai projection",
+    "ProtogaLattice.Akita.K30.Recursive.kernel": "fixed-seed fold MSIS report",
+    "ProtogaLattice.Akita.K30.Primitive.report": "sampled-seed fold MSIS report",
+    "ProtogaLattice.Akita.K30.Recursive.collision": "DR-040 Poseidon2 collision",
+    "ProtogaLattice.Akita.K30.Recursive.memory": "DR-040 closing memory target",
+    "ProtogaLattice.Akita.K30.Recursive.root": "DR-040 Poseidon2 fold target",
+    "ProtogaLattice.Akita.K30.Typed.Parsing": "DR-044 message registration",
+    "ProtogaLattice.Akita.K30.Registry.advantage": "key30 ordinary MSIS",
+    "ProtogaLattice.Akita.K30.Mixed.solve": "key30 pinned MSIS",
+    "ProtogaLattice.Akita.K30.Registry.collision": "DR-044 Poseidon2 collision",
+    "ProtogaLattice.Akita.K30.Registry.target": "DR-044 Poseidon2 memory target",
     "ProtogaLattice.Params.MSISHardFor": "MSIS",
+    "ProtogaLattice.RoK.Batch.MatrixMSIS": "Affine MSIS",
     "ProtogaLattice.Protocols.IVC.Assumption1": "A1",
     "ProtogaLattice.Compression.Game.OpeningKnowledge": "Akita",
     "ProtogaLattice.Compression.Game.CheckpointOpening": "Akita checkpoint",
+    "ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary": "W24 opening MSIS",
+    "ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView": "W24 pinned opening MSIS",
+    "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Deployed.Template.Package.Checked": "W24 compiler registration",
+    "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess": "W24 Small Poseidon2 collision",
+    "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess": "W24 Small Poseidon2 segment target",
+    "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.pairSuccess": "W24 Medium Poseidon2 collision",
+    "ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.segmentSuccess": "W24 Medium Poseidon2 segment target",
+    "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess": "W24 fixed MSIS",
+    "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess": "W24 joint fixed MSIS",
+    "ProtogaLattice.Akita.Fresh24.History.Global.game": "W24 joint memory games",
+    "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess": "W24 fixed MSIS",
+    "ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game": "W24 fixed application games",
+    "ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess": "W24 MSIS",
+    "ProtogaLattice.Akita.Fresh24.Starstream.game": "W24 application games",
 }
 AXIOMS = {"propext": "propext", "Classical.choice": "choice", "Quot.sound": "Quot.sound"}
 
@@ -96,7 +176,7 @@ open Lean Elab Command in
 #eval show CommandElabM Unit from do
   let env ← getEnv
   let assumptions : List Name := [{assumptions}]
-  let inProject (n : Name) : Bool := (`ProtogaLattice).isPrefixOf n
+  let inProject (n : Name) : Bool := (`ProtogaLattice).isPrefixOf n || (`NightstreamFPrime).isPrefixOf n
   -- The named assumptions a statement takes as hypotheses. Walking the statement, the binder type
   -- of every `∀` and `→` is a hypothesis, and every assumption reachable from it counts, following
   -- project definitions and the constructors of project inductive types (not theorems, not
@@ -184,6 +264,7 @@ open Lean Elab Command in
   let headOf (e : Expr) : Option (Name × Bool) := match e.getAppFn with
     | .const c _ => some (c, e.isApp)
     | _ => none
+  let mut typeMemo : PglStatus.Memo := ({{}}, {{}})
   let mut proved : NameSet := {{}}
   for (n, ci) in env.constants.toList do
     unless (`ProtogaLattice.Tests).isPrefixOf n do continue
@@ -210,15 +291,23 @@ open Lean Elab Command in
           let dom ← Lean.Meta.inferType x
           let name := (← x.fvarId!.getUserName).eraseMacroScopes.toString
           let fields ← ProtogaLattice.Tests.PremiseCensus.premisesOf name dom
+          if neg && fields.isEmpty then
+            let domain := (← Lean.Meta.ppExpr dom).pretty.replace "\\n" " "
+            conditions := conditions.push s!"{{name}} : {{domain}}"
           for (label, head) in fields do
             conditions := conditions.push (if head == "_" then label else s!"{{label}} ({{head}})")
         return (!xs.isEmpty, conditions)
+    let mut typePin := ""
+    if applied || bound then
+      let (content, next) := (PglStatus.exprHash env inProj t.type).run typeMemo
+      typeMemo := next
+      typePin := toString (mixHash t.type.hash content)
     unless conditions.isEmpty do
       let statement := if neg then s!"¬ {{c}}" else toString c
-      IO.println s!"C\\t{{statement}}\\t{{n}}\\t{{String.intercalate ", " conditions.toList}}"
+      IO.println s!"C\\t{{statement}}\\t{{n}}\\t{{String.intercalate ", " conditions.toList}}\\t{{typePin}}"
       continue
     let kind := (if neg then "refutes" else "proves") ++
-      (if neg && (applied || bound) then "_at" else if bound then "_all" else if applied then "_at" else "")
+      (if bound then "_all" else if applied then "_at" else "")
     proved := proved.insert c
     let axs ← liftCoreM (Lean.collectAxioms n)
     let axs := (axs.map toString).qsort (· < ·)
@@ -229,7 +318,7 @@ open Lean Elab Command in
     let asm := ((assumptionsOf d.type ++ assumptionsOf d.value).eraseDups).map toString
     let (fp, memo') := fingerprint c memo
     memo := memo'
-    IO.println s!"T\\t{{mod}}\\t{{c}}\\t{{kind}} {{n}}\\t{{String.intercalate "," axs.toList}}\\t{{String.intercalate "," asm}}\\t{{fp}}\\t{{doc}}"
+    IO.println s!"T\\t{{mod}}\\t{{c}}\\t{{kind}} {{n}}\\t{{String.intercalate "," axs.toList}}\\t{{String.intercalate "," asm}}\\t{{fp}}\\t{{typePin}}\\t{{doc}}"
   for (publicName, decls) in (getAliasState env).toList do
     unless [`ProtogaLattice.Claims.OpenCompiler, `ProtogaLattice.Claims.OpenCost,
         `ProtogaLattice.Claims.OpenSecurity].contains publicName.getPrefix do continue
@@ -288,7 +377,13 @@ def InConcl : Prop := Wrap
 theorem inConcl : InConcl := ⟨Params.MSISHardFor.of_largest (fun _ _ _ h => h) trivial⟩
 def Plain : Prop := 1 = 1
 theorem plain [Fact (Params.MSISHardFor (fun _ => True) Params.v1)] : Plain := rfl
+def OnlyZero (n : Nat) : Prop := n = 0
+theorem instanceTest : ¬ OnlyZero 1 := by unfold OnlyZero; decide
 def Parameterized (n : Nat) : Prop := n = 7
+theorem emptyDomain (i : Fin 0) : ¬ Parameterized 7 := Fin.elim0 i
+theorem impossible (h : False) : ¬ Parameterized 7 := h.elim
+def Reflexive (n : Nat) : Prop := n = n
+theorem quantified (i : Fin 1) : Reflexive i.val := rfl
 structure Certificate where
   n : Nat
   holds : n = 7
@@ -341,13 +436,13 @@ def collect(imports=None):
     targets, unproved, open_claims, conditional, exceptions = [], [], [], [], []
     for line in r.stdout.splitlines():
         parts = line.split("\t")
-        if parts[0] == "T" and len(parts) == 8:
+        if parts[0] == "T" and len(parts) == 9:
             targets.append(parts[1:])
         elif parts[0] == "U" and len(parts) == 3:
             unproved.append(parts[1:])
         elif parts[0] == "O" and len(parts) == 4:
             open_claims.append(parts[1:])
-        elif parts[0] == "C" and len(parts) == 4:
+        elif parts[0] == "C" and len(parts) == 5:
             conditional.append(parts[1:])
         elif parts[0] == "E" and len(parts) == 3:
             exceptions.append(parts[1:])
@@ -356,9 +451,9 @@ def collect(imports=None):
 
 def render(targets, unproved, open_claims, conditional, exceptions):
     by_mod = defaultdict(list)
-    for mod, target, thm, axs, asm, fp, doc in targets:
-        by_mod[mod].append((target, thm, axs, asm, fp, doc))
-    ax_count = Counter(axs for _, _, _, axs, _, _, _ in targets)
+    for mod, target, thm, axs, asm, fp, type_pin, doc in targets:
+        by_mod[mod].append((target, thm, axs, asm, fp, type_pin, doc))
+    ax_count = Counter(axs for _, _, _, axs, _, _, _, _ in targets)
     asm_count = Counter(a for t in targets for a in t[4].split(",") if a)
     short = lambda n: n.replace("ProtogaLattice.Tests.", "", 1)
     out = [
@@ -377,6 +472,9 @@ def render(targets, unproved, open_claims, conditional, exceptions):
         "in the public project namespaces and the types of reachable inductives and their constructors.",
         "Theorem references are erased. References to private constants retain their kernel names,",
         "which include their module paths. Moving those constants can change a fingerprint.",
+        "",
+        "Applied and quantified theorems also carry a separate fingerprint of the full Lean type.",
+        "A refutation with any remaining binder requires an instantiation and is listed as conditional.",
         "",
         "## Summary",
         "",
@@ -404,8 +502,8 @@ def render(targets, unproved, open_claims, conditional, exceptions):
     if conditional:
         out += ["", "## Test theorems with premise binders", "",
                 "These theorems state the indicated proposition under the listed binders or record fields.", ""]
-        out += [f"- `{short(thm)}` states `{short(target)}` given `{fields}`."
-                for target, thm, fields in sorted(conditional)]
+        out += [f"- `{short(thm)}` states `{short(target)}` given `{fields}` (type `{int(type_pin):016x}`)."
+                for target, thm, fields, type_pin in sorted(conditional)]
     if exceptions:
         out += ["", "## Other test theorems with named assumptions", "",
                 "These theorems state their result directly. The target counts above exclude them.", ""]
@@ -415,7 +513,7 @@ def render(targets, unproved, open_claims, conditional, exceptions):
         out += ["", f"## `{mod}`", "",
                 "| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |",
                 "|---|---|---|---|---|---|"]
-        for target, thm, axs, asm, fp, doc in sorted(by_mod[mod]):
+        for target, thm, axs, asm, fp, type_pin, doc in sorted(by_mod[mod]):
             ax = ", ".join(AXIOMS.get(a, a) for a in axs.split(",") if a) or "none"
             asms = ", ".join(ASSUMPTIONS.get(a, a) for a in asm.split(",") if a) or ""
             kind, name = thm.split(" ", 1)
@@ -424,6 +522,8 @@ def render(targets, unproved, open_claims, conditional, exceptions):
                      "proves_at": f"{short_thm}, at an instance",
                      "proves_all": f"{short_thm}, for its parameters",
                      "refutes_at": f"refuted by {short_thm}, at an instance"}[kind]
+            if type_pin:
+                shown += f" (type `{int(type_pin):016x}`)"
             out.append(f"| `{short(target).split('.')[-1]}` | {shown} | {ax} | {asms} | "
                        f"`{int(fp):016x}` | {first_sentence(doc)} |")
     return "\n".join(out) + "\n"
@@ -433,23 +533,38 @@ def self_test():
     targets, unproved, open_claims, conditional, exceptions = collect(PROBE)
     asm = {t[1].rsplit(".", 1)[-1]: t[4] for t in targets}
     fp = {t[1].rsplit(".", 1)[-1]: t[5] for t in targets}
-    want = {"HiddenHyp": "ProtogaLattice.Params.MSISHardFor", "InConcl": "", "ProofA": "",
+    want = {"OnlyZero": "", "Reflexive": "",
+            "HiddenHyp": "ProtogaLattice.Params.MSISHardFor", "InConcl": "", "ProofA": "",
             "ProofB": "", "ProofC": "", "UsesBase1": "", "UsesBase2": "", "KeyWitness": "",
             "KeyPremise": "ProtogaLattice.Params.MSISHardFor"}
     if asm != want or {u[1].rsplit(".", 1)[-1] for u in unproved} != {"Plain", "Parameterized", "FromCertificate"}:
         sys.exit(f"status: self-test fails: assumptions {asm}, unproved {unproved}")
-    # The same statement with another proof, or through a definition of the same content under
-    # another name, has the same fingerprint; another statement has another.
     if not (fp["ProofA"] == fp["ProofB"] != fp["ProofC"] and fp["UsesBase1"] == fp["UsesBase2"]):
         sys.exit(f"status: self-test fails: fingerprints {fp}")
-    (_, _, changed, _, _) = collect(PROBE.replace("def probeBound : Nat := 3", "def probeBound : Nat := 4"))
+    mutated = PROBE.replace("OnlyZero 1", "OnlyZero 2").replace("Fin 1", "Fin 2")
+    other, _, changed, _, _ = collect(mutated.replace("def probeBound : Nat := 3", "def probeBound : Nat := 4"))
+
+    def instances(rows, target):
+        return [row for row in rows if row[1].endswith("." + target)]
+
+    for target, kind in [("OnlyZero", "refutes_at"), ("Reflexive", "proves_all")]:
+        before, after = instances(targets, target), instances(other, target)
+        if (len(before) != 1 or len(after) != 1 or not before[0][2].startswith(kind + " ")
+                or before[0][5] != after[0][5] or before[0][6] == after[0][6]
+                or render(before, [], [], [], []) == render(after, [], [], [], [])):
+            sys.exit(f"status: self-test failed to pin theorem types: {before} and {after}")
+    for name, binder in [("emptyDomain", "Fin 0"), ("impossible", "False")]:
+        if not any(thm.endswith("." + name) and binder in fields and pin
+                   for _, thm, fields, pin in conditional):
+            sys.exit(f"status: self-test missed a conditional refutation over {binder}: {conditional}")
+
     def pins(rows):
         return {n.rsplit(".", 1)[-1]: (axs, fp) for n, axs, fp in rows}
     before, after = pins(open_claims), pins(changed)
     if (before.keys() != {"probe", "publicProbe"} or before["probe"][0] or
             before["publicProbe"] != after["publicProbe"] or before["probe"] == after["probe"]):
         sys.exit(f"status: self-test fails: open claim fingerprints {before} and {after}")
-    if not any(thm.endswith(".fromCertificate") and "_record" in fields for _, thm, fields in conditional):
+    if not any(thm.endswith(".fromCertificate") and "_record" in fields for _, thm, fields, _ in conditional):
         sys.exit(f"status: self-test missed a record with proof fields: {conditional}")
     if not any(thm.endswith(".conditionalDirect") and "MSISHardFor" in names for thm, names in exceptions):
         sys.exit(f"status: self-test missed a test-only assumption: {exceptions}")

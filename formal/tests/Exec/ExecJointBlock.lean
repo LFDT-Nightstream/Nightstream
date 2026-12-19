@@ -154,6 +154,65 @@ theorem v1LargeWasmKeyFit : V1LargeWasmKeyFit := by
 #guard Memory.Joint.prunedCount 1632 4096 5856 == 47457
 #guard Memory.Joint.prunedCount 4096 8192 13312 == 121857
 
+namespace Relocated
+
+open Memory.Joint
+
+variable {p : Geometry} {prog : Memory.Joint.Program} {rom : Rom p}
+  (P : Presentation p prog rom)
+
+def column (c : ℕ) := if c < 9 then c else c + 1
+
+def block : Block Q 4 :=
+  ⟨P.block.k + 1, P.block.rows.map (Row.place P.block.width column)⟩
+
+def project (ω : Fin (4 + (block P).k) → Fin Q) (j : Fin (4 + P.block.k)) : Fin Q :=
+  ω ⟨if j.val < 4 then j.val else j.val + 1, by simp only [block]; split <;> omega⟩
+
+def presentation : Presentation p prog rom where
+  block := block P
+  decode ω := P.decode (project P ω)
+  sound := by
+    intro z ω valid
+    have rows := (P.block.rowsHold_place_iff column ((block P).env z ω)).mp valid
+    have state : (fun j : Fin 4 => (block P).env z ω (column (1 + j.val))) = z := by
+      funext j
+      rw [column, ite_eq_left (by omega), Block.env_state]
+    have witness : (fun j : Fin (4 + P.block.k) =>
+        (block P).env z ω (column (1 + 4 + j.val))) = project P ω := by
+      funext j
+      unfold project
+      rw [← (block P).env_witness z ω]
+      congr 1
+      simp only [column]
+      split_ifs <;> omega
+    rw [state, witness] at rows
+    have step : (block P).step z ω = P.block.step z (project P ω) := by
+      funext j
+      simp [Block.step, project, j.isLt]
+      rfl
+    rw [step]
+    exact P.sound rows
+
+theorem refines {e : ℕ} (h8 : 4 + 4 < 2 ^ e) (seed : List UInt8) (spans : List Span)
+    (bounds : Unified.GeometryBounds p) :
+    (presentation P).block.k ≠ P.block.k ∧
+    Unified.RefinesStep (v1LaneIVC h8 seed (block P) spans).scheme
+      (boundary p prog.inputWidth) (presentation P).read (ZMod Q) (prog.step p) :=
+  ⟨Nat.succ_ne_self _, (presentation P).refines h8 seed spans bounds⟩
+
+end Relocated
+
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.Relocated.presentation
+#audit_axioms ProtogaLattice.Tests.ExecJointBlock.Relocated.refines
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Presentation.reference
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Presentation.reference_complete
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Presentation.block_matches
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Presentation.block_sound
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Presentation.block_complete
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Presentation.refines
+#audit_axioms ProtogaLattice.Exec.Memory.Joint.Presentation.realizes
+
 /-- For bounded geometry, the v1 block built from a program and ROM opens its input, checks
 the program and exact memory on the same ports, and commits the output. -/
 def V1JointBlockRefines : Prop :=

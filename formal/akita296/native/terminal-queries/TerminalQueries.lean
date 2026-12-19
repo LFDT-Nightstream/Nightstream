@@ -112,9 +112,9 @@ theorem native_terminal_queries {L B C S D : Nat} (pub : Public) (proof : ByteAr
   simp only [List.map_cons, List.map_nil]
   congr 2 <;> (first | exact congrArg _ (by congr 1) | congr 1)
 
-#audit_axioms row_solution_queries
-#audit_axioms solution_query
-#audit_axioms native_terminal_queries
-#audit_axioms checks_and_order
-#audit_axioms go_terminal_queries
+#audit_axioms W24.NativeQueries.row_solution_queries
+#audit_axioms W24.NativeQueries.solution_query
+#audit_axioms W24.NativeQueries.native_terminal_queries
+#audit_axioms W24.NativeQueries.checks_and_order
+#audit_axioms W24.NativeQueries.go_terminal_queries
 end W24.NativeQueries

@@ -146,10 +146,10 @@ theorem verdict_eq (checks : Array Message → Verdict)
   rw [framed_agreement generated proof ms _ _ registered ran]
   exact Framing.verdict_eq generated proof ms checks
 
-#audit_axioms step_agreement
-#audit_axioms framed_agreement
-#audit_axioms prefix_agreement
-#audit_axioms squeeze_addresses_eq
-#audit_axioms result
-#audit_axioms verdict_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.step_agreement
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.framed_agreement
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.prefix_agreement
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.squeeze_addresses_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.result
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeDrawRun.verdict_eq
 end ProtogaLattice.Akita.Fresh24.NativeDrawRun

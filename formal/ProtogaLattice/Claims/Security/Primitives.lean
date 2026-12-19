@@ -49,9 +49,9 @@ theorem msis_constant_columns (A : Matrix (Fin 17) (Fin (2^19)) (NegaQ Params.v1
     IsMSISSolution (negaNorm Params.v1Modulus 64) A Params.v1.chainMSIS (ConstantColumnSIS.constant ∘ s) :=
   ModuleSISCoefficients.constant_columns A s nz ker small
 
-/-- A bounded-counter state collision yields two distinct word lists hashing to the same four
-words under a deployed DR-008 tag. The loss bound uses the cost of this projection and the
-primitive collision bound for the resulting machines. -/
+/-- A bounded-counter state collision yields two distinct messages of the deployed DR-008 width
+(17 state words or 1,978 accumulator words) hashing to the same four words under that domain's
+tag. The loss bound assumes the projection cost and a collision bound for the resulting machines. -/
 theorem state_hash (wire : Wire) (enc : Encoding SpongePair)
     (attack primitive : MachineProfile) (δ : ℚ)
     (cost : ProjectedWithin (spongeOutput wire enc) attack primitive)

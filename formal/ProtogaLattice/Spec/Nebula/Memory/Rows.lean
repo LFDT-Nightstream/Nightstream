@@ -36,6 +36,13 @@ structure StepRows (p : Geometry) (ts : ℕ) (z : StepRecords) : Prop where
   fresh : ∀ o ∈ activeOps ts z.ops, o.rt < o.wt
   boundary : ts + activeCount z < 2 ^ p.wTs
 
+/-- The four running products of the carry (SuperNeo's SPEC.md section 7.5). -/
+structure Products (E : Type) where
+  read : E
+  write : E
+  initial : E
+  final : E
+
 variable {E : Type} [CommRing E]
 
 /-- Rows O8 and O9 over the slots in order: a pad slot multiplies both by the fingerprint of the
@@ -55,6 +62,13 @@ def opsFactors (p : Geometry) (η : E) : ℕ → List OpSlot → E × E
 def scanFactor (p : Geometry) (η : E) : ℕ → List ScanSlot → E
   | _, [] => 1
   | base, c :: rest => fingerprint p η (c.stamp, base, c.value) * scanFactor p η (base + 1) rest
+
+/-- The carry products after one step. -/
+def stepProducts (p : Geometry) (η : E) (ts idx : ℕ) (z : StepRecords) (h : Products E) :
+    Products E :=
+  ⟨h.read * (opsFactors p η ts z.ops).1, h.write * (opsFactors p η ts z.ops).2,
+   h.initial * scanFactor p η (idx * p.bScan) z.initialScan,
+   h.final * scanFactor p η (idx * p.bScan) z.finalScan⟩
 
 theorem product_coe (p : Geometry) (η : E) (l : List Tuple) :
     product p η (l : Multiset Tuple) = (l.map (fingerprint p η)).prod := by
@@ -86,6 +100,18 @@ theorem scanFactor_eq (p : Geometry) (η : E) (base : ℕ) (scan : List ScanSlot
   induction scan generalizing base with
   | nil => simp [scanFactor, scanTuplesFrom, product]
   | cons c rest ih => simp [scanFactor, scanTuplesFrom, ih, product_coe]
+
+/-- The rows compute the fingerprint products of the step's multisets with one pad tuple a pad
+slot in RS and in WS. -/
+theorem stepProducts_eq (p : Geometry) (η : E) (ts idx : ℕ) (z : StepRecords)
+    (h : Products E) :
+    stepProducts p η ts idx z h =
+      ⟨h.read * product p η ((stepMultisets p ts idx z).withPads (padCount z)).read,
+       h.write * product p η ((stepMultisets p ts idx z).withPads (padCount z)).write,
+       h.initial * product p η ((stepMultisets p ts idx z).withPads (padCount z)).initial,
+       h.final * product p η ((stepMultisets p ts idx z).withPads (padCount z)).final⟩ := by
+  simp only [stepProducts, stepMultisets, Multisets.withPads, padCount, opsFactors_eq,
+    scanFactor_eq, scanTuples]
 
 theorem activeOps_length_eq (ts : ℕ) (ops : List OpSlot) :
     (activeOps ts ops).length = (ops.filterMap OpSlot.port).length := by

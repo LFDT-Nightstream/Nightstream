@@ -67,6 +67,6 @@ theorem rootRuns {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
     numbers G rfl (fun _ => rfl) (fun _ => rfl) 0 (by decide) lowShort blocked rfl (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 
-#audit_axioms rootRuns
+#audit_axioms ProtogaLattice.Akita.Fresh24.rootRuns
 
 end ProtogaLattice.Akita.Fresh24

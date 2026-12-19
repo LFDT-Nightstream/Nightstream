@@ -1,9 +1,10 @@
 import Fresh24
+import NightstreamFPrime.Spec.Compression.Akita.Extract.Groups
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LevelIn
 import NightstreamFPrime.Spec.Compression.Akita.Replay.LevelStatement
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Statement
 import NightstreamFPrime.Spec.Compression.Akita.Replay.Transcript
-import tests.AxiomAudit
+import tests.Meta.AxiomAudit
 
 /-! The W24 setup-prefix registry wire layout at Akita `d50f700`
 (`akita-types/src/proof/setup_prefix.rs`, `akita-params/src/layout/setup_prefix_slots.rs`). -/
@@ -113,11 +114,11 @@ theorem registeredOfPayload {pub pinned : Public} {registry slot : ByteArray} {s
   rw [payload setup expanded]
   exact Batch.registered_commit prefixHonest key (prefixTable setup)
 
-#audit_axioms prefixHonest
-#audit_axioms prefixTableSize
-#audit_axioms sealedSetup
-#audit_axioms withPinnedPrefix_fields
-#audit_axioms offloadPrefixPayload
-#audit_axioms registeredOfPayload
+#audit_axioms ProtogaLattice.Akita.Fresh24.prefixHonest
+#audit_axioms ProtogaLattice.Akita.Fresh24.prefixTableSize
+#audit_axioms ProtogaLattice.Akita.Fresh24.sealedSetup
+#audit_axioms ProtogaLattice.Akita.Fresh24.withPinnedPrefix_fields
+#audit_axioms ProtogaLattice.Akita.Fresh24.offloadPrefixPayload
+#audit_axioms ProtogaLattice.Akita.Fresh24.registeredOfPayload
 
 end ProtogaLattice.Akita.Fresh24

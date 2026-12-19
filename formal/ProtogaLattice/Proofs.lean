@@ -58,6 +58,7 @@ import ProtogaLattice.Proofs.Compression.Heterogeneous.RunCreate
 import ProtogaLattice.Proofs.Compression.History.Joint
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge
 import ProtogaLattice.Proofs.Compression.History.JointRegistration
+import ProtogaLattice.Proofs.Compression.History.JointRun
 import ProtogaLattice.Proofs.Compression.History.Search
 import ProtogaLattice.Proofs.Compression.History.Transfer
 import ProtogaLattice.Proofs.Compression.Lib.LogUp

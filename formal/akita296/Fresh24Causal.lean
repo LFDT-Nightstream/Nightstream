@@ -152,9 +152,9 @@ theorem stageWire_inj {rest rest' : ℕ} (erased : pub.ops.toList.map Op.erase =
   let ⟨short', fits'⟩ := pageFits erased decoded' inside
   traceOf_inj short short' fits fits' same
 
-#audit_axioms stageWire_inj
+#audit_axioms ProtogaLattice.Akita.Fresh24.stageWire_inj
 
-#audit_axioms stageCut_work
-#audit_axioms prefixDeterminesStage
+#audit_axioms ProtogaLattice.Akita.Fresh24.stageCut_work
+#audit_axioms ProtogaLattice.Akita.Fresh24.prefixDeterminesStage
 
 end ProtogaLattice.Akita.Fresh24

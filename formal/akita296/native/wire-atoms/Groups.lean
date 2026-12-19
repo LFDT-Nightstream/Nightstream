@@ -9,7 +9,7 @@ structure Group (α : Type) where
   cursor : Nat
   remaining : Nat
 
-def readLoop (read : Nat → Nat → Nat → Option (α × Nat × Nat)) (base remaining : Nat) :
+def readLoop {α : Type} (read : Nat → Nat → Nat → Option (α × Nat × Nat)) (base remaining : Nat) :
     Nat → Option (Group α)
   | 0 => some ⟨#[],base,remaining⟩
   | n+1 => do
@@ -235,6 +235,6 @@ theorem acceptedChannel (k : AtomKind) (p : ByteArray) (offset count : Nat)
       obtain ⟨msg,end_,left,_,bytes⟩ := acceptedGroup k p offset count alive failed initial step
       exact ⟨msg,end_,left,by simp [empty,bytes]⟩
 
-#audit_axioms acceptedChannel
-#audit_axioms acceptedGroup
+#audit_axioms W24.NativeWire.acceptedChannel
+#audit_axioms W24.NativeWire.acceptedGroup
 end W24.NativeWire

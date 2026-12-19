@@ -97,6 +97,12 @@ jobs:
       - name: Build the library, the tests and the axiom audit
         run: lake build --wfail
 
+      - name: Build the frontend application circuit package and its exported fixture
+        working-directory: frontend/lean
+        env:
+          MATHLIB_NO_CACHE_ON_UPDATE: "1"
+        run: lake build --wfail
+
       - name: Check public claim premises against the committed list
         run: lake env lean tests/Meta/PremiseCensus.lean
 

@@ -135,9 +135,49 @@ impl BooleanRows {
 }
 
 impl LeanBlock {
-    /// Load a block's `ccs.bin`, `witness.bin` and `next.bin`, for `words` private words after
-    /// `1` and the two states, its own columns on `spans`, runs of `(span, count)` in order from
-    /// the first own column, as the metadata lists them.
+    /// Load a block from `ccs.bin`, `witness.bin` and `next.bin`.
+    /// Supply the private word count and the ordered `(span, count)` runs from the block's metadata.
+    /// The runs cover the private words followed by the columns allocated by the witness program.
+    ///
+    /// # Witness recipes
+    ///
+    /// For state width `w`, the first batch starts at local column `1 + 2w + words`.
+    /// Each batch begins where the preceding batch ends.
+    /// All values in a batch read the same assignment (`Op.fill` in `Implementation/Circuits/Rows/Basic.lean`).
+    /// They may read the constant `1`, the input state `z_i`, private words and earlier batches.
+    /// Split dependent values into successive batches.
+    /// The prover computes `z_{i+1}` from `next.bin` after all batches finish, so recipes cannot read it.
+    ///
+    /// The prover evaluates recipes on `Secret<Fq>` using field constants, linear forms, addition,
+    /// subtraction, multiplication, powers, finite sums and the Poseidon2 trace.
+    /// For nonzero `x`, a power with exponent `q − 2` computes its field inverse.
+    /// To require an inverse, constrain the result `y` with a row `x · y = 1`, which also excludes zero.
+    ///
+    /// Natural-number division and remainder are unavailable on secrets.
+    /// This loader rejects `Expr.ofNat` and `Expr.ofLimbs` even when their step lists are empty.
+    /// [`Package::from_bytes`](super::Package::from_bytes) accepts them on public inputs.
+    /// For values such as integer quotients or carries, the caller can supply private words.
+    /// The CCS rows must enforce the intended relation for every supplied or computed value.
+    ///
+    /// # Boolean rows
+    ///
+    /// With `prover`, secret execution can check the longest consecutive run of `x · (x − 1) = 0` rows as bit tests.
+    /// This requires every matrix in row order and CCS terms `A ∘ B − C + S⁷`.
+    /// Each row in the run may use a different column `x`.
+    /// Matrix A must contain only `(x, 1)`, B only `(0, −1)` followed by `(x, 1)`, and C and S no cells in that row.
+    ///
+    /// The general evaluator checks all other rows, including `x · x = x`
+    /// (`Row.bit` in `Implementation/Circuits/Rows/Rows.lean`).
+    /// [`LeanBlock::assignment`] uses the general evaluator for every row.
+    ///
+    /// # Errors
+    ///
+    /// * [`PackageError::Format`] if the CCS or witness encoding fails to decode.
+    /// * [`PackageError::Width`] if the columns exceed the CCS size or a cell reads past them.
+    /// * [`PackageError::Batch`] if a batch violates a [`BatchError`](super::BatchError) rule.
+    ///   The loader checks for natural-number expressions and reads of `z_{i+1}` after parsing the program and checking its width.
+    /// * [`PackageError::Next`] if `next.bin` does not encode exactly `w` forms on the block's own columns.
+    /// * [`PackageError::Spans`] if the span runs do not cover exactly the block's own columns.
     pub fn from_bytes(ccs: &[u8], witness: &[u8], next: &[u8], words: usize, spans: &[(Span, usize)]) -> Result<LeanBlock, PackageError> {
         let ccs = Ccs::from_bytes(ccs)?;
         let w = ccs.summary().state_width() as usize;
@@ -147,8 +187,12 @@ impl LeanBlock {
             return Err(PackageError::Width);
         }
         let z_next = 1 + w..1 + 2 * w;
-        if let Some(batch) = recipes.iter().position(|r| !r.arithmetic_without(&z_next)) {
-            return Err(PackageError::Batch { batch });
+        let mut batch_start = start;
+        for (batch, recipe) in recipes.iter().enumerate() {
+            if let Some(rule) = recipe.unfit_for_secrets(&z_next) {
+                return Err(PackageError::Batch { batch, start: batch_start, rule });
+            }
+            batch_start += recipe.columns();
         }
         let mut p = Parser { r: Reader::raw(next), start: columns, batch: 0 };
         let next = (0..w).map(|_| p.form()).collect::<Result<Vec<_>, _>>().map_err(|_| PackageError::Next)?;

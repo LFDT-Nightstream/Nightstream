@@ -117,7 +117,7 @@ pub use circuit::memory::joint::{JointMemoryError, JointMemoryShape, JointTransi
 #[cfg(feature = "prover")]
 pub use circuit::memory::joint::{MemoryOperation, MemoryWitness};
 pub use circuit::memory::{AppShape, CloseWords, IvcRun, MemoryError, MemoryGeometry, MemoryPlan, RunWords, WholeRunClaim, WholeRunReject, Word, claim_digest, run_state_digest, whole_run_checks};
-pub use circuit::fprime::package::{LeanBlock, Package, PackageError};
+pub use circuit::fprime::package::{BatchError, LeanBlock, Package, PackageError};
 pub use support::commitment::{KeySpec, PpDigest, SetupError};
 #[cfg(all(feature = "prover", feature = "compress"))]
 pub use support::commitment::{SharedCommitmentKey, SharedKeyCoverage};

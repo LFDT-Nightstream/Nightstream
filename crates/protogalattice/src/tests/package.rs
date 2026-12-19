@@ -12,7 +12,8 @@ use pgl_testvec::{Value, golden_words, package_file};
 
 use super::row_ccs;
 use crate::circuit::ccs::{Ccs, Cell};
-use crate::circuit::fprime::package::{Package, PackageError};
+use crate::circuit::fprime::package::{BatchError, LeanBlock, Package, PackageError};
+use crate::folding::Span;
 use crate::support::wire::FormatError;
 
 pub(super) fn lean((ccs, witness, inputs): (Vec<u8>, Vec<u8>, usize)) -> Package {
@@ -126,20 +127,33 @@ fn of_limbs_follows_lean() {
 fn loader_rules() {
     let reads = |col: u64| [1, 0, 1, col, 1];
     assert!(load(&batch(1, 1, &reads(0)), 1).is_ok(), "a value may read the inputs");
-    assert_eq!(load(&batch(1, 1, &reads(1)), 1).err(), Some(PackageError::Batch { batch: 0 }), "not its own batch");
-    assert_eq!(load(&batch(2, 1, &[0, 5]), 1).err(), Some(PackageError::Batch { batch: 0 }), "a batch starts after the inputs");
+    let broken = |program: &[u64], inputs: usize, batch: usize, start: usize, rule: BatchError| {
+        assert_eq!(load(program, inputs).err(), Some(PackageError::Batch { batch, start, rule }), "{rule:?}");
+    };
+    broken(&batch(1, 1, &reads(1)), 1, 0, 1, BatchError::Reads { column: 1 });
+    broken(&batch(1, 2, &reads(2)), 1, 0, 1, BatchError::Reads { column: 2 });
+    let later = [batch(1, 1, &[0, 5]), batch(2, 1, &reads(3))].concat();
+    broken(&later, 1, 1, 2, BatchError::Reads { column: 3 });
+    broken(&batch(2, 1, &[0, 5]), 1, 0, 1, BatchError::Start { found: 2 });
     let two = [batch(1, 1, &[0, 5]), batch(3, 1, &[0, 5])].concat();
-    assert_eq!(load(&two, 1).err(), Some(PackageError::Batch { batch: 1 }), "and where the last ended");
-    assert_eq!(load(&batch(0, 1, &[9, 0]), 0).err(), Some(PackageError::Batch { batch: 0 }), "no tag 9");
+    broken(&two, 1, 1, 2, BatchError::Start { found: 3 });
+    broken(&[0, 1, 2], 0, 0, 0, BatchError::RecipeTag { tag: 2 });
+    broken(&batch(0, 1, &[9, 0]), 0, 0, 0, BatchError::ExprTag { tag: 9 });
     let limbs = |n: u64, step: [u64; 2]| [vec![8, n, 1], step.to_vec(), [0, 1].repeat(n as usize)].concat();
     assert!(load(&batch(0, 1, &limbs(5, [0, 5])), 0).is_ok(), "5 limbs");
-    assert_eq!(load(&batch(0, 1, &limbs(6, [0, 5])), 0).err(), Some(PackageError::Batch { batch: 0 }), "6 limbs");
-    assert_eq!(load(&batch(0, 1, &limbs(2, [0, 0])), 0).err(), Some(PackageError::Batch { batch: 0 }), "a division by 0");
-    assert_eq!(load(&batch(0, 1, &limbs(2, [1, 0])), 0).err(), Some(PackageError::Batch { batch: 0 }), "a remainder by 0");
-    assert_eq!(load(&batch(0, 1, &limbs(2, [2, 5])), 0).err(), Some(PackageError::Batch { batch: 0 }), "step kind 2");
-    assert_eq!(load(&[0, 149, 1, 16], 0).err(), Some(PackageError::Batch { batch: 0 }), "a trace has 150 columns");
+    broken(&batch(0, 1, &limbs(6, [0, 5])), 0, 0, 0, BatchError::Limbs { limbs: 6 });
+    broken(&batch(0, 1, &limbs(2, [0, 0])), 0, 0, 0, BatchError::ZeroStep);
+    broken(&batch(0, 1, &limbs(2, [1, 0])), 0, 0, 0, BatchError::ZeroStep);
+    broken(&batch(0, 1, &limbs(2, [2, 5])), 0, 0, 0, BatchError::StepKind { kind: 2 });
+    broken(&[0, 149, 1, 16], 0, 0, 0, BatchError::TraceColumns { columns: 149 });
+    broken(&[0, 150, 1, 15], 0, 0, 0, BatchError::TraceForms { forms: 15 });
+    let trace_reads = [vec![0, 150, 1, 16], [0, 0].repeat(15), vec![0, 1, 7, 1]].concat();
+    broken(&trace_reads, 0, 0, 0, BatchError::Reads { column: 7 });
+    let start = usize::try_from(Q - 1).unwrap_or(usize::MAX);
+    let overflowing_trace = [vec![start as u64, 150, 1, 16], [0, 0].repeat(16)].concat();
+    broken(&overflowing_trace, start, 0, start, BatchError::Index);
     let deep: Vec<u64> = [vec![0, 1, 0], [5, 2].repeat(33), vec![0, 3]].concat();
-    assert_eq!(load(&deep, 0).err(), Some(PackageError::Batch { batch: 0 }), "33 nested powers");
+    broken(&deep, 0, 0, 0, BatchError::Depth);
     let shallow: Vec<u64> = [vec![0, 1, 0], [5, 2].repeat(32), vec![0, 3]].concat();
     assert!(load(&shallow, 0).is_ok(), "32 nested powers");
     assert_eq!(load(&batch(0, 1, &[0]), 0).err(), Some(PackageError::Format(FormatError::Length)), "a cut expression");
@@ -216,4 +230,64 @@ fn initial_package_matches_assignment_and_first_rejected_row() {
     }
     assert_eq!(run(&input[1..]), package.assignment(&input[1..]));
     assert_eq!(run(&input).unwrap(), expected);
+}
+
+/// A block of state width 1 and one private word: local columns `1`, `z_i`, `z_{i+1}`, the word,
+/// then the program's one column, in a batch that starts at column 4.
+fn load_block(program: &[u64]) -> Result<LeanBlock, PackageError> {
+    LeanBlock::from_bytes(&row_ccs(8, [], 1).to_bytes(), &bytes(program), &bytes(&[0, 0]), 1, &[(Span::Lane, 2)])
+}
+
+#[test]
+fn block_loader_names_the_broken_rule() {
+    let reads = |col: u64| [1, 0, 1, col, 1];
+    let broken = |program: &[u64], batch: usize, start: usize, rule: BatchError| {
+        assert_eq!(load_block(program).err(), Some(PackageError::Batch { batch, start, rule }), "{rule:?}");
+    };
+    for col in [0, 1, 3] {
+        assert!(load_block(&batch(4, 1, &reads(col))).is_ok(), "a value may read 1, z_i and the word");
+    }
+    broken(&batch(4, 1, &reads(4)), 0, 4, BatchError::Reads { column: 4 });
+    broken(&batch(4, 2, &reads(5)), 0, 4, BatchError::Reads { column: 5 });
+    broken(&batch(4, 1, &reads(2)), 0, 4, BatchError::ReadsNextState { column: 2 });
+    let later_bad_tag = [batch(4, 1, &reads(2)), batch(5, 1, &[9])].concat();
+    broken(&later_bad_tag, 1, 5, BatchError::ExprTag { tag: 9 });
+    let nested = [vec![2], reads(3).to_vec(), vec![5, 2], reads(2).to_vec()].concat();
+    let second = [batch(4, 1, &reads(3)), batch(5, 1, &nested)].concat();
+    broken(&second, 1, 5, BatchError::ReadsNextState { column: 2 });
+
+    let of_nat = [vec![7, 1, 0, 2], reads(3).to_vec()].concat();
+    let no_steps = [vec![7, 0], reads(3).to_vec()].concat();
+    let of_limbs = [vec![8, 1, 0], reads(3).to_vec()].concat();
+    for natural in [of_nat, no_steps, of_limbs] {
+        let program = [batch(4, 1, &reads(3)), batch(5, 1, &natural)].concat();
+        broken(&program, 1, 5, BatchError::NaturalNumber);
+        assert!(Package::from_bytes(&row_ccs(16, [], 1).to_bytes(), &bytes(&program), 4).is_ok(), "F' may use the natural-number steps");
+    }
+    broken(&batch(3, 1, &reads(0)), 0, 4, BatchError::Start { found: 3 });
+}
+
+#[test]
+fn block_loader_tracks_columns_through_a_poseidon_trace() {
+    let ccs = row_ccs(256, [], 1).to_bytes();
+    let load = |program: &[u64]| LeanBlock::from_bytes(&ccs, &bytes(program), &bytes(&[0, 0]), 1, &[(Span::Field, 152)]);
+    let trace = |column| [vec![4, 150, 1, 16], [0, 0].repeat(15), vec![0, 1, column, 1]].concat();
+    let program = |input, output| [trace(input), batch(154, 1, &[1, 0, 1, output, 1])].concat();
+    assert!(load(&program(3, 153)).is_ok());
+    for (program, batch, start) in [(program(2, 153), 0, 4), (program(3, 2), 1, 154)] {
+        let rule = BatchError::ReadsNextState { column: 2 };
+        assert_eq!(load(&program).err(), Some(PackageError::Batch { batch, start, rule }));
+    }
+}
+
+#[test]
+fn a_field_power_computes_an_inverse_and_the_row_excludes_zero() {
+    let cell = |col| vec![Cell { row: 0, col, val: Fq::ONE }];
+    let ccs = row_ccs(8, [cell(3), cell(4), cell(0)], 1).to_bytes();
+    let witness = batch(4, 1, &[5, Q - 2, 1, 0, 1, 3, 1]);
+    let block = LeanBlock::from_bytes(&ccs, &bytes(&witness), &bytes(&[0, 0]), 1, &[(Span::Field, 2)]).unwrap();
+    let x = Fq::reduce(7);
+    let execute = |word| block.execute(&[Fq::ONE], &[crate::Secret::new(word)]);
+    assert_eq!(execute(x).unwrap().declassify(crate::support::backend::Reason::Export)[4], x.inv());
+    assert_eq!(execute(Fq::ZERO).err(), Some(crate::ExecuteError::Unsatisfied));
 }

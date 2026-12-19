@@ -54,6 +54,12 @@ theorem poseidon2Circuit : Poseidon2Circuit := by
     exact perm_sound hα h
   · rw [width_perm, permRun, (length_permAt P n h4 _).2.1]
 
+open Lean in
+run_cmd do
+  let compiled ← Elab.Command.liftCoreM <| Compiler.CSimp.replaceConstant (← getEnv) (mkConst ``Circuit.width)
+  unless compiled.isConstOf ``Circuit.widthImpl do
+    throwError "Compiled Circuit.width must use the constant-stack fold"
+
 #audit_axioms ProtogaLattice.Tests.ExecCircuit.circuitBridge
 #audit_axioms ProtogaLattice.Tests.ExecCircuit.poseidon2Circuit
 
@@ -79,6 +85,7 @@ theorem poseidon2Circuit : Poseidon2Circuit := by
 #audit_axioms ProtogaLattice.Exec.Circuit.fill_nil
 #audit_axioms ProtogaLattice.Exec.Circuit.fill_perm
 #audit_axioms ProtogaLattice.Exec.Circuit.fill_perm_sbox
+#audit_axioms ProtogaLattice.Exec.Circuit.foldl_width
 #audit_axioms ProtogaLattice.Exec.Circuit.length_permAt
 #audit_axioms ProtogaLattice.Exec.Circuit.length_permRun_inputs
 #audit_axioms ProtogaLattice.Exec.Circuit.next_permRun
@@ -101,6 +108,7 @@ theorem poseidon2Circuit : Poseidon2Circuit := by
 #audit_axioms ProtogaLattice.Exec.Circuit.sboxIn_eval
 #audit_axioms ProtogaLattice.Exec.Circuit.tracks_of_sbox
 #audit_axioms ProtogaLattice.Exec.Circuit.width_append
+#audit_axioms ProtogaLattice.Exec.Circuit.width_eq
 #audit_axioms ProtogaLattice.Exec.Circuit.width_map_row
 #audit_axioms ProtogaLattice.Exec.Circuit.width_nil
 #audit_axioms ProtogaLattice.Exec.Circuit.width_perm

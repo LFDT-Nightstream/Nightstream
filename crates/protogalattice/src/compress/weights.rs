@@ -240,25 +240,45 @@ fn direct_matrix_columns(
     };
     if let Some(groups) = cols.groups(private) {
         let plan = cols.weight_plan(groups, private);
+        let first_is_one = mat_powers.first().copied() == Some(E::ONE);
         out.par_chunks_mut(512).enumerate().for_each(|(tile, out)| {
             let first = tile * 512;
             let mut start = groups.offsets[first] as usize;
             for ((column, dst), &occupied) in (first..).zip(out).zip(&groups.masks[first..]) {
                 let end = start + occupied.count_ones() as usize;
                 let codes = &plan[start..end];
-                *dst = if column == 0 {
-                    E::ZERO
-                } else if codes.contains(&u32::MAX) {
-                    column_weight(column)
+                if column == 0 || occupied == 0 {
+                    *dst = E::ZERO;
                 } else {
                     let mut mask = occupied;
-                    codes.iter().fold(E::ZERO, |sum, &code| {
+                    let mut acc = super::sumcheck::ProductSum::default();
+                    let mut has_acc = false;
+                    let mut direct = E::ZERO;
+                    let mut fallback = false;
+                    for &code in codes {
+                        if code == u32::MAX {
+                            fallback = true;
+                            break;
+                        }
                         let matrix = mask.trailing_zeros() as usize;
                         mask &= mask - 1;
-                        let value = eq_all[(code >> 1) as usize] * mat_powers[matrix];
-                        if code & 1 == 0 { sum + value } else { sum - value }
-                    })
-                };
+                        let e = eq_all[(code >> 1) as usize];
+                        let signed = if code & 1 == 0 { e } else { -e };
+                        if matrix == 0 && first_is_one {
+                            direct += signed;
+                        } else {
+                            acc.add(signed, mat_powers[matrix]);
+                            has_acc = true;
+                        }
+                    }
+                    *dst = if fallback {
+                        column_weight(column)
+                    } else if has_acc {
+                        direct + acc.value()
+                    } else {
+                        direct
+                    };
+                }
                 start = end;
             }
         });
@@ -968,27 +988,30 @@ mod tests {
         let point = [E { re: Fq::reduce(2), im: Fq::reduce(5) }; 4];
         let rows = eq_table(&point, 1);
         let powers = powers(E { re: Fq::reduce(3), im: Fq::reduce(7) }, 9);
-        for count in [0, 1, 4, 8, 9] {
-            let matrices: Vec<_> = (0..count).map(|m| vec![
-                cell(0, 0, Fq::ONE),
-                cell(1, 1, -Fq::ONE),
-                cell(2, 37, Fq::reduce(14)),
-                cell(3, 37, -Fq::ONE),
-                cell(4, 511, Fq::ONE),
-                cell(5, 512, -Fq::ONE),
-                cell(6, 519 + m as u32, Fq::reduce(5)),
-            ]).collect();
-            let columns = Columns::new(&matrices, 530);
-            for len in [0, 1, 511, 512, 513, 530] {
-                let mut expect = vec![E::ZERO; len];
-                for (matrix, &power) in matrices.iter().zip(&powers) {
-                    for cell in matrix.iter().filter(|c| c.col != 0 && (c.col as usize) < len) {
-                        expect[cell.col as usize] += power * rows[cell.row as usize].scale(cell.val);
+        for shift in [E::ONE, E { re: Fq::reduce(11), im: Fq::reduce(13) }] {
+            let shifted_powers: Vec<E> = powers.iter().map(|&p| p * shift).collect();
+            for count in [0, 1, 4, 8, 9] {
+                let matrices: Vec<_> = (0..count).map(|m| vec![
+                    cell(0, 0, Fq::ONE),
+                    cell(1, 1, -Fq::ONE),
+                    cell(2, 37, Fq::reduce(14)),
+                    cell(3, 37, -Fq::ONE),
+                    cell(4, 511, Fq::ONE),
+                    cell(5, 512, -Fq::ONE),
+                    cell(6, 519 + m as u32, Fq::reduce(5)),
+                ]).collect();
+                let columns = Columns::new(&matrices, 530);
+                for len in [0, 1, 511, 512, 513, 530] {
+                    let mut expect = vec![E::ZERO; len];
+                    for (matrix, &power) in matrices.iter().zip(&shifted_powers) {
+                        for cell in matrix.iter().filter(|c| c.col != 0 && (c.col as usize) < len) {
+                            expect[cell.col as usize] += power * rows[cell.row as usize].scale(cell.val);
+                        }
                     }
+                    let mut actual = vec![E::ONE; len];
+                    direct_matrix_columns(&columns, &matrices, &shifted_powers[..count], &rows, &mut actual);
+                    assert_eq!(actual, expect, "shift={shift:?}, matrices={count}, columns={len}");
                 }
-                let mut actual = vec![E::ONE; len];
-                direct_matrix_columns(&columns, &matrices, &powers[..count], &rows, &mut actual);
-                assert_eq!(actual, expect, "matrices={count}, columns={len}");
             }
         }
     }

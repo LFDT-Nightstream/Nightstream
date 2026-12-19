@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use pgl_arith::E;
 
 use super::{EXT_CHUNK, RoundShape, eval_lane_chunk, finish_round_sums};
-use crate::support::backend::{Secret, SecretVec};
+use crate::support::backend::{RangeProduct, Secret, SecretVec};
 use crate::folding::claims::merged::prover::{Power, f_at, kept};
 use crate::support::sumcheck::{eq_prefix, fold_table};
 
@@ -55,6 +55,26 @@ pub(super) struct ExtPhase {
     pub(super) cached_evals: Option<SecretVec<E>>,
 }
 
+#[inline(always)]
+fn accumulate_seventh_moments(a: Secret<E>, b: Secret<E>, hw: [u64; 3], pow_acc: &mut [RangeProduct; 8]) {
+    let a2 = a.square();
+    let b2 = b.square();
+    let a3 = a2 * a;
+    let a2b = a2 * b;
+    let ab2 = a * b2;
+    let b3 = b2 * b;
+    let a4 = a2.square();
+    let b4 = b2.square();
+    pow_acc[0].accumulate(a4 * a3, hw);
+    pow_acc[1].accumulate(a4 * a2b, hw);
+    pow_acc[2].accumulate(a4 * ab2, hw);
+    pow_acc[3].accumulate(a4 * b3, hw);
+    pow_acc[4].accumulate(b4 * a3, hw);
+    pow_acc[5].accumulate(b4 * a2b, hw);
+    pow_acc[6].accumulate(b4 * ab2, hw);
+    pow_acc[7].accumulate(b4 * b3, hw);
+}
+
 pub(super) fn eval_ext_chunk_sparse(
     use_power_rows: bool,
     f_powers: &[Power],
@@ -71,32 +91,32 @@ pub(super) fn eval_ext_chunk_sparse(
     let one = Secret::new(E::ONE);
     if chunk.all_bool {
         let m0 = chunk.mats[0].as_ref().expect("m0 present");
-        let (mut s0, mut s1, mut s2) = (Secret::new(E::ZERO), Secret::new(E::ZERO), Secret::new(E::ZERO));
+        let mut acc = [RangeProduct::default(); 3];
         for py in 0..pairs {
             let i = 2 * py;
             let j = i + 1;
-            let h = eq_tail[pair_base + py];
+            let hw = RangeProduct::weight(eq_tail[pair_base + py]);
             let a0 = m0[i];
             let a1 = m0[j];
             let a2 = a1 + (a1 - a0);
-            s0 = s0 + (a0 * (a0 - one)) * h;
-            s1 = s1 + (a1 * (a1 - one)) * h;
-            s2 = s2 + (a2 * (a2 - one)) * h;
+            acc[0].accumulate(a0 * (a0 - one), hw);
+            acc[1].accumulate(a1 * (a1 - one), hw);
+            acc[2].accumulate(a2 * (a2 - one), hw);
         }
-        low_sum[0] = low_sum[0] + s0;
-        low_sum[1] = low_sum[1] + s1;
-        low_sum[2] = low_sum[2] + s2;
+        for (o, a) in low_sum.iter_mut().zip(acc) {
+            *o = *o + a.value();
+        }
         return;
     }
     if use_power_rows && !chunk.has_s {
         let m0 = chunk.mats[0].as_ref().expect("m0");
         let m1 = chunk.mats[1].as_ref().expect("m1");
         let m2 = chunk.mats[2].as_ref().expect("m2");
-        let (mut s0, mut s1, mut s2) = (Secret::new(E::ZERO), Secret::new(E::ZERO), Secret::new(E::ZERO));
+        let mut acc = [RangeProduct::default(); 3];
         for py in 0..pairs {
             let i = 2 * py;
             let j = i + 1;
-            let h = eq_tail[pair_base + py];
+            let hw = RangeProduct::weight(eq_tail[pair_base + py]);
             let a0 = m0[i];
             let a1 = m0[j];
             let b0 = m1[i];
@@ -106,60 +126,75 @@ pub(super) fn eval_ext_chunk_sparse(
             let a2 = a1 + (a1 - a0);
             let b2 = b1 + (b1 - b0);
             let c2 = c1 + (c1 - c0);
-            s0 = s0 + (a0 * b0 - c0) * h;
-            s1 = s1 + (a1 * b1 - c1) * h;
-            s2 = s2 + (a2 * b2 - c2) * h;
+            acc[0].accumulate(a0 * b0 - c0, hw);
+            acc[1].accumulate(a1 * b1 - c1, hw);
+            acc[2].accumulate(a2 * b2 - c2, hw);
         }
-        low_sum[0] = low_sum[0] + s0;
-        low_sum[1] = low_sum[1] + s1;
-        low_sum[2] = low_sum[2] + s2;
+        for (o, a) in low_sum.iter_mut().zip(acc) {
+            *o = *o + a.value();
+        }
+        return;
+    }
+    if use_power_rows {
+        let m0 = chunk.mats[0].as_ref().expect("m0");
+        let m1 = chunk.mats[1].as_ref().expect("m1");
+        let m2 = chunk.mats[2].as_ref().expect("m2");
+        let m3 = chunk.mats[3].as_ref().expect("m3");
+        let has_s_rows = chunk.has_s_rows.as_deref();
+        let mut low_acc = [RangeProduct::default(); 3];
+        let mut pow_acc = [RangeProduct::default(); 8];
+        let f_len = f_sum.len();
+        for py in 0..pairs {
+            let i = 2 * py;
+            let j = i + 1;
+            let hw = RangeProduct::weight(eq_tail[pair_base + py]);
+            let a0 = m0[i];
+            let a1 = m0[j];
+            let b0 = m1[i];
+            let b1 = m1[j];
+            let c0 = m2[i];
+            let c1 = m2[j];
+            let a2 = a1 + (a1 - a0);
+            let b2 = b1 + (b1 - b0);
+            let c2 = c1 + (c1 - c0);
+            low_acc[0].accumulate(a0 * b0 - c0, hw);
+            low_acc[1].accumulate(a1 * b1 - c1, hw);
+            low_acc[2].accumulate(a2 * b2 - c2, hw);
+            if has_s_rows.is_some_and(|flags| flags[i] || flags[j]) {
+                accumulate_seventh_moments(m3[i], m3[j], hw, &mut pow_acc);
+            }
+        }
+        for (o, a) in low_sum.iter_mut().zip(low_acc) {
+            *o = *o + a.value();
+        }
+        for (o, a) in f_sum.iter_mut().zip(&pow_acc[..f_len]) {
+            *o = *o + a.value();
+        }
         return;
     }
     let s_count = chunk.mats.len();
-    let has_s_rows = chunk.has_s_rows.as_deref();
     let mut lines = SecretVec::<E>::zeros(2 * s_count);
     let zero = Secret::new(E::ZERO);
+    let mut f_acc = SecretVec::<RangeProduct>::zeros(f_sum.len());
     for py in 0..pairs {
         let i = 2 * py;
         let j = i + 1;
-        let h = eq_tail[pair_base + py];
-        if use_power_rows && !has_s_rows.is_some_and(|flags| flags[i] || flags[j]) {
-            let m0 = chunk.mats[0].as_ref().expect("m0");
-            let m1 = chunk.mats[1].as_ref().expect("m1");
-            let m2 = chunk.mats[2].as_ref().expect("m2");
-            let a0 = m0[i];
-            let a1 = m0[j];
-            let b0 = m1[i];
-            let b1 = m1[j];
-            let c0 = m2[i];
-            let c1 = m2[j];
-            let a2 = a1 + (a1 - a0);
-            let b2 = b1 + (b1 - b0);
-            let c2 = c1 + (c1 - c0);
-            low_sum[0] = low_sum[0] + (a0 * b0 - c0) * h;
-            low_sum[1] = low_sum[1] + (a1 * b1 - c1) * h;
-            low_sum[2] = low_sum[2] + (a2 * b2 - c2) * h;
-        } else {
-            let (vals, d) = lines.split_at_mut(s_count);
-            for ((x, d), m) in vals.iter_mut().zip(d.iter_mut()).zip(&chunk.mats) {
-                let (vi, vj) = match m {
-                    Some(buf) => (buf[i], buf[j]),
-                    None => (zero, zero),
-                };
-                (*x, *d) = (vi, vj - vi);
-            }
-            for o in f_sum.iter_mut() {
-                let value = if use_power_rows {
-                    let s = vals[3];
-                    let cube = s * s * s;
-                    vals[0] * vals[1] - vals[2] + cube * cube * s
-                } else {
-                    f_at(f_powers, vals)
-                };
-                *o = *o + value * h;
-                vals.iter_mut().zip(d.iter()).for_each(|(x, d)| *x = *x + *d);
-            }
+        let hw = RangeProduct::weight(eq_tail[pair_base + py]);
+        let (vals, d) = lines.split_at_mut(s_count);
+        for ((x, d), m) in vals.iter_mut().zip(d.iter_mut()).zip(&chunk.mats) {
+            let (vi, vj) = match m {
+                Some(buf) => (buf[i], buf[j]),
+                None => (zero, zero),
+            };
+            (*x, *d) = (vi, vj - vi);
         }
+        for acc in f_acc.iter_mut() {
+            acc.accumulate(f_at(f_powers, vals), hw);
+            vals.iter_mut().zip(d.iter()).for_each(|(x, d)| *x = *x + *d);
+        }
+    }
+    for (o, &a) in f_sum.iter_mut().zip(f_acc.iter()) {
+        *o = *o + a.value();
     }
 }
 
@@ -176,43 +211,54 @@ fn eval_ext_flat(
     let pairs = mats.first().map_or(0, |m| m.len() / 2);
     let mut f_sum = SecretVec::<E>::zeros(gate_pts);
     let mut low_sum = SecretVec::<E>::zeros(low_pts);
-    let mut lines = SecretVec::<E>::zeros(2 * s_count);
-    for (py, &h) in eq_tail.iter().enumerate().take(pairs) {
-        let i = 2 * py;
-        let j = i + 1;
-        if use_power_rows && !has_s.is_some_and(|flags| flags[i] || flags[j]) {
+    if use_power_rows {
+        let mut low_acc = [RangeProduct::default(); 3];
+        let mut pow_acc = [RangeProduct::default(); 8];
+        for (py, &h) in eq_tail.iter().enumerate().take(pairs) {
+            let i = 2 * py;
+            let j = i + 1;
+            let hw = RangeProduct::weight(h);
             let a0 = mats[0][i];
             let a1 = mats[0][j];
             let b0 = mats[1][i];
             let b1 = mats[1][j];
             let c0 = mats[2][i];
             let c1 = mats[2][j];
-            let v0 = a0 * b0 - c0;
-            let v1 = a1 * b1 - c1;
             let a2 = a1 + (a1 - a0);
             let b2 = b1 + (b1 - b0);
             let c2 = c1 + (c1 - c0);
-            let v2 = a2 * b2 - c2;
-            low_sum[0] = low_sum[0] + v0 * h;
-            low_sum[1] = low_sum[1] + v1 * h;
-            low_sum[2] = low_sum[2] + v2 * h;
-        } else {
-            let (vals, d) = lines.split_at_mut(s_count);
-            for ((x, d), t) in vals.iter_mut().zip(d.iter_mut()).zip(mats) {
-                (*x, *d) = (t[i], t[j] - t[i]);
-            }
-            for o in f_sum.iter_mut() {
-                let value = if use_power_rows {
-                    let s = vals[3];
-                    let cube = s * s * s;
-                    vals[0] * vals[1] - vals[2] + cube * cube * s
-                } else {
-                    f_at(f_powers, vals)
-                };
-                *o = *o + value * h;
-                vals.iter_mut().zip(d.iter()).for_each(|(x, d)| *x = *x + *d);
+            low_acc[0].accumulate(a0 * b0 - c0, hw);
+            low_acc[1].accumulate(a1 * b1 - c1, hw);
+            low_acc[2].accumulate(a2 * b2 - c2, hw);
+            if has_s.is_some_and(|flags| flags[i] || flags[j]) {
+                accumulate_seventh_moments(mats[3][i], mats[3][j], hw, &mut pow_acc);
             }
         }
+        for (o, a) in low_sum.iter_mut().zip(low_acc) {
+            *o = a.value();
+        }
+        for (o, a) in f_sum.iter_mut().zip(&pow_acc[..gate_pts]) {
+            *o = a.value();
+        }
+        return (f_sum, low_sum);
+    }
+    let mut lines = SecretVec::<E>::zeros(2 * s_count);
+    let mut f_acc = SecretVec::<RangeProduct>::zeros(gate_pts);
+    for (py, &h) in eq_tail.iter().enumerate().take(pairs) {
+        let i = 2 * py;
+        let j = i + 1;
+        let hw = RangeProduct::weight(h);
+        let (vals, d) = lines.split_at_mut(s_count);
+        for ((x, d), t) in vals.iter_mut().zip(d.iter_mut()).zip(mats) {
+            (*x, *d) = (t[i], t[j] - t[i]);
+        }
+        for acc in f_acc.iter_mut() {
+            acc.accumulate(f_at(f_powers, vals), hw);
+            vals.iter_mut().zip(d.iter()).for_each(|(x, d)| *x = *x + *d);
+        }
+    }
+    for (o, &a) in f_sum.iter_mut().zip(f_acc.iter()) {
+        *o = a.value();
     }
     (f_sum, low_sum)
 }
@@ -387,7 +433,12 @@ impl ExtPhase {
                 }
             }
             self.cached_evals = need_next_eval.then(|| {
-                finish_round_sums(&sums, RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points: self.points }, self.scale, self.gamma)
+                finish_round_sums(
+                    &sums,
+                    RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points: self.points, power_moments: self.use_power_rows },
+                    self.scale,
+                    self.gamma,
+                )
             });
             return;
         }
@@ -658,7 +709,12 @@ impl ExtPhase {
 
         self.storage = ExtStorage::Chunked { runs: next_runs, lane_masks: next_lane_masks };
         self.cached_evals = need_next_eval.then(|| {
-            finish_round_sums(&sums, RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points: self.points }, self.scale, self.gamma)
+            finish_round_sums(
+                &sums,
+                RoundShape { range3_pts, range4_pts, gate_pts, low_pts, points: self.points, power_moments: self.use_power_rows },
+                self.scale,
+                self.gamma,
+            )
         });
     }
 }

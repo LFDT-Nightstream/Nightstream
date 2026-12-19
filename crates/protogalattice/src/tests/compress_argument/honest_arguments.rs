@@ -220,3 +220,385 @@ fn a_run_of_one_step_has_its_fresh_claim_alone() {
     let slack = LaneAccInstance::new(zero.cm().to_vec(), zero.r().to_vec(), zero.generators().clone(), zero.y().to_vec(), zero.beta().to_vec(), *zero.e(), Rq::constant(Fq::ONE));
     assert_eq!(Run::of_setup(&f.setups[1], 1, &slack, &toy.fresh, &toy.state).err(), Some(CompressError::Statement("after one step U_1 is the starting accumulator")));
 }
+
+struct DirectFreshRefRun<'a> {
+    setup: &'a LaneSetup,
+    matrices: &'a [Vec<Cell>],
+    terms: &'a [crate::circuit::ccs::Term],
+    assignment: &'a [Fq],
+}
+
+fn reference_direct_fresh_sumcheck(
+    runs: &[DirectFreshRefRun<'_>],
+    alpha: &[E],
+    gamma: E,
+    beta: E,
+    challenges: &[E],
+) -> (Vec<Vec<E>>, Vec<Vec<E>>) {
+    use crate::support::sumcheck::{Interp, eq_table, fold_table};
+
+    let rounds = alpha.len();
+    let n = 1usize << rounds;
+    let degree = runs[0].setup.direct_fresh_degree();
+    let betas: Vec<E> = core::iter::successors(Some(E::ONE), |&p| Some(p * beta)).take(runs.len()).collect();
+
+    let mut mats_e: Vec<Vec<Vec<E>>> = runs
+        .iter()
+        .map(|run| {
+            let mut mats = vec![vec![E::ZERO; n]; run.matrices.len()];
+            for (l, cells) in run.matrices.iter().enumerate() {
+                for cell in cells {
+                    let zv = run.assignment.get(cell.col as usize).copied().unwrap_or(Fq::ZERO);
+                    mats[l][cell.row as usize] += E::from_base(cell.val * zv);
+                }
+            }
+            mats
+        })
+        .collect();
+
+    let mut z_e: Vec<Vec<E>> = runs
+        .iter()
+        .map(|run| {
+            let mut v = vec![E::ZERO; n];
+            for &(start, end) in run.setup.lane_ranges() {
+                let lo = start.min(n);
+                let hi = end.min(n).min(run.assignment.len());
+                for (dst, &src) in v[lo..hi].iter_mut().zip(&run.assignment[lo..hi]) {
+                    *dst = E::from_base(src);
+                }
+            }
+            v
+        })
+        .collect();
+
+    let mut lane_e: Vec<Vec<E>> = runs
+        .iter()
+        .map(|run| {
+            let mut v = vec![E::ZERO; n];
+            for &(start, end) in run.setup.lane_ranges() {
+                for slot in &mut v[start.min(n)..end.min(n)] {
+                    *slot = E::ONE;
+                }
+            }
+            v
+        })
+        .collect();
+
+    let eval_terms = |run_terms: &[crate::circuit::ccs::Term], vals: &[E]| -> E {
+        let mut sum = E::ZERO;
+        for t in run_terms {
+            let mut prod = E::from_base(t.coeff);
+            for &m in &t.mats {
+                prod *= vals[m as usize];
+            }
+            sum += prod;
+        }
+        sum
+    };
+
+    let interp = Interp::new(degree - 1);
+    let mut round_polys = Vec::with_capacity(rounds);
+    let mut prefix = E::ONE;
+
+    for round in 0..rounds {
+        let eq_tail = eq_table(&alpha[round + 1..], 0);
+        let mut evals = vec![E::ZERO; degree];
+
+        for (run, run_spec) in runs.iter().enumerate() {
+            let has_lanes = !run_spec.setup.lane_ranges().is_empty();
+            let s_count = mats_e[run].len();
+            let mut run_evals = vec![E::ZERO; degree];
+            let mut vals = vec![E::ZERO; s_count];
+            let mut diffs = vec![E::ZERO; s_count];
+
+            for (py, &h) in eq_tail.iter().enumerate() {
+                let i = 2 * py;
+                let j = i + 1;
+
+                if has_lanes {
+                    let w0 = z_e[run][i];
+                    let dw = z_e[run][j] - w0;
+                    let l0 = lane_e[run][i];
+                    let dl = lane_e[run][j] - l0;
+                    let mut w = w0;
+                    let mut l = l0;
+                    for dst in &mut run_evals {
+                        *dst += h * (l * w * (w * w - E::ONE));
+                        w += dw;
+                        l += dl;
+                    }
+                }
+
+                for l in 0..s_count {
+                    vals[l] = mats_e[run][l][i];
+                    diffs[l] = mats_e[run][l][j] - vals[l];
+                }
+                for dst in &mut run_evals {
+                    *dst += h * gamma * eval_terms(run_spec.terms, &vals);
+                    for (v, d) in vals.iter_mut().zip(&diffs) {
+                        *v += *d;
+                    }
+                }
+            }
+            for (dst, v) in evals.iter_mut().zip(run_evals) {
+                *dst += v * betas[run] * prefix;
+            }
+        }
+
+        let quotient = interp.coeffs(&evals);
+        let full = compress::factored::full_round(alpha[round], quotient[0], &quotient[1..]);
+        round_polys.push(full);
+
+        let r = challenges[round];
+        let a = alpha[round];
+        prefix *= (E::ONE - a) * (E::ONE - r) + a * r;
+        for run in 0..runs.len() {
+            for m in &mut mats_e[run] {
+                let len = fold_table(m, &r);
+                m.truncate(len);
+            }
+            let len = fold_table(&mut z_e[run], &r);
+            z_e[run].truncate(len);
+            let len = fold_table(&mut lane_e[run], &r);
+            lane_e[run].truncate(len);
+        }
+    }
+
+    let final_vals = runs
+        .iter()
+        .enumerate()
+        .map(|(run, run_spec)| {
+            let mut out = Vec::with_capacity(mats_e[run].len() + 1);
+            out.push(if run_spec.setup.lane_ranges().is_empty() { E::ZERO } else { z_e[run][0] });
+            for m in &mats_e[run] {
+                out.push(m[0]);
+            }
+            out
+        })
+        .collect();
+
+    (round_polys, final_vals)
+}
+
+#[test]
+fn direct_fresh_differential_power_rows_chunks_and_lanes() {
+    use crate::circuit::ccs::row;
+    use crate::folding::Span;
+    use crate::folding::sumcheck::direct::DirectFresh;
+    use crate::support::backend::{Reason, SecretVec};
+
+    const BASE_CHUNK: usize = 2048;
+    let build = |seed: u64| {
+        // 8192 rows = 4 * BASE_CHUNK:
+        //   chunk 0 (0..2048):    boolean rows z[c] * (z[c] - 1) = 0 (`all_bool = true`)
+        //   chunk 1 (2048..4096): pure quadratic rows a * b - c = 0 (`has_s = false`)
+        //   chunk 2 (4096..6144): mixed even-only, odd-only, paired, and absent s^7 rows
+        //   chunk 3 (6144..8192): mixed multi-cell linear combinations and sparse s^7 rows
+        let rows = 4 * BASE_CHUNK;
+        let cols = 256usize;
+        let state_width = 4usize; // pub_end = 8, private cols = 9..256
+        let mut spans = vec![Span::Field; cols - 1 - 2 * state_width];
+        // Uncovered lane cols: 9..14 (odd start, even end) and 20..25 (even start, odd end)
+        // Bool-covered lane cols: 128..192 (covered by chunk 0)
+        for idx in (0..5).chain(11..16).chain(119..183) {
+            spans[idx] = Span::Lane;
+        }
+        let layout = LaneLayout::from_spans(cols, 256, 41, 2 * state_width + 1, &spans).unwrap();
+
+        let mut x = seed;
+        let mut next_fq = || {
+            x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            Fq::reduce(x)
+        };
+        let mut z = vec![Fq::ZERO; cols];
+        z[0] = Fq::ONE;
+        for (c, slot) in z.iter_mut().enumerate().skip(1) {
+            *slot = match c {
+                9..=13 | 20..=24 => match (c as u64 + seed) % 3 {
+                    0 => Fq::ZERO,
+                    1 => Fq::ONE,
+                    _ => -Fq::ONE,
+                },
+                128..=191 => if (c as u64 + seed).is_multiple_of(2) { Fq::ZERO } else { Fq::ONE },
+                _ => next_fq(),
+            };
+        }
+
+        let (mut m0, mut m1, mut m2, mut m3) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for r in 0..BASE_CHUNK {
+            let col = 128 + (r % pgl_arith::D);
+            m0.push(Cell { row: r as u32, col: col as u32, val: Fq::ONE });
+            m1.push(Cell { row: r as u32, col: 0, val: -Fq::ONE });
+            m1.push(Cell { row: r as u32, col: col as u32, val: Fq::ONE });
+        }
+
+        let mut emit_row = |r: usize, ca: usize, cb: usize, cs: Option<usize>, multi: bool| {
+            let a_val = if multi {
+                let ca2 = 40 + ((ca + 7) % 80);
+                m0.push(Cell { row: r as u32, col: ca as u32, val: Fq::ONE });
+                m0.push(Cell { row: r as u32, col: ca2 as u32, val: Fq::reduce(3) });
+                z[ca] + Fq::reduce(3) * z[ca2]
+            } else {
+                m0.push(Cell { row: r as u32, col: ca as u32, val: Fq::ONE });
+                z[ca]
+            };
+            m1.push(Cell { row: r as u32, col: cb as u32, val: Fq::ONE });
+            let b_val = z[cb];
+            let s7 = if let Some(scol) = cs {
+                m3.push(Cell { row: r as u32, col: scol as u32, val: Fq::ONE });
+                let s = z[scol];
+                let s2 = s * s;
+                let s3 = s2 * s;
+                s3 * s3 * s
+            } else {
+                Fq::ZERO
+            };
+            let target_c = a_val * b_val + s7;
+            let cc = 40 + ((r + 13) % 80);
+            m2.push(Cell { row: r as u32, col: cc as u32, val: Fq::ONE });
+            m2.push(Cell { row: r as u32, col: 0, val: target_c - z[cc] });
+        };
+
+        for r in BASE_CHUNK..2 * BASE_CHUNK {
+            emit_row(r, 40 + (r % 80), 40 + ((r * 3 + 5) % 80), None, r % 5 == 0);
+        }
+        for r in 2 * BASE_CHUNK..3 * BASE_CHUNK {
+            let pair = (r / 2) % 4;
+            let is_odd = r % 2 == 1;
+            let want_s = matches!((pair, is_odd), (1, false) | (2, true) | (3, _));
+            let cs = want_s.then_some(40 + ((r * 11 + 2) % 80));
+            emit_row(r, 40 + ((r * 5 + 1) % 80), 40 + ((r * 7 + 3) % 80), cs, false);
+        }
+        for r in 3 * BASE_CHUNK..rows {
+            let cs = (r % 3 == 0).then_some(40 + ((r * 19 + 4) % 80));
+            emit_row(r, 40 + ((r * 13 + 7) % 80), 40 + ((r * 17 + 9) % 80), cs, true);
+        }
+
+        let mats = vec![m0, m1, m2, m3];
+        let terms = row::terms();
+        let ccs = Ccs::unpadded(rows, cols, mats.clone(), terms.clone(), state_width).unwrap();
+        let setup = LaneSetup::new(ccs, layout, Profile::V1, KeySpec::Seed(SEED)).unwrap();
+        (setup, mats, terms, z)
+    };
+
+    let (setup0, mats0, terms0, z0) = build(0x1234_5678_9abc_def0);
+    let (setup1, mats1, terms1, z1) = build(0xfedc_ba98_7654_3210);
+    assert!(setup0.power_rows().is_some(), "expected power_rows fast path");
+    for setup in [&setup0, &setup1] {
+        assert!(setup.rows().boolean_columns[..BASE_CHUNK / pgl_arith::D].iter().all(Option::is_some));
+    }
+    assert!(!setup0.lane_ranges().is_empty(), "expected uncovered lane ranges");
+
+    let rounds = setup0.direct_fresh_rounds();
+    let alpha: Vec<E> = (0..rounds).map(|i| E { re: Fq::reduce(17 + 5 * i as u64), im: Fq::reduce(29 + 7 * i as u64) }).collect();
+    let challenges: Vec<E> = (0..rounds).map(|i| E { re: Fq::reduce(3 + 11 * i as u64), im: Fq::reduce(13 + 19 * i as u64) }).collect();
+    let gamma = E { re: Fq::reduce(41), im: Fq::reduce(43) };
+    let beta = E { re: Fq::reduce(53), im: Fq::reduce(59) };
+
+    let inst0 = DirectFresh::new(&setup0, SecretVec::new(z0.clone())).unwrap();
+    let inst1 = DirectFresh::new(&setup1, SecretVec::new(z1.clone())).unwrap();
+    let mut got_polys = Vec::with_capacity(rounds);
+    let mut r_idx = 0usize;
+    let (rho, got_vals) = DirectFresh::batched_sumcheck(&[&inst0, &inst1], &alpha, gamma, beta, &mut |full, _tail| {
+        got_polys.push(full.to_vec());
+        let r = challenges[r_idx];
+        r_idx += 1;
+        r
+    })
+    .expect("optimized DirectFresh sumcheck should succeed");
+    assert_eq!(rho, challenges);
+
+    let (ref_polys, ref_vals) = reference_direct_fresh_sumcheck(
+        &[
+            DirectFreshRefRun { setup: &setup0, matrices: &mats0, terms: &terms0, assignment: &z0 },
+            DirectFreshRefRun { setup: &setup1, matrices: &mats1, terms: &terms1, assignment: &z1 },
+        ],
+        &alpha,
+        gamma,
+        beta,
+        &challenges,
+    );
+    assert_eq!(got_polys, ref_polys, "round evaluations must match reference across mixed s^7, chunks, lane masks, and sparse->flat");
+    let got_plain: Vec<Vec<E>> = got_vals.into_iter().map(|v| v.declassify(Reason::Claims)).collect();
+    assert_eq!(got_plain, ref_vals, "final evaluations must match reference");
+}
+
+#[test]
+fn direct_fresh_differential_generic_gate_fallback() {
+    use crate::circuit::ccs::Term;
+    use crate::folding::Span;
+    use crate::folding::sumcheck::direct::DirectFresh;
+    use crate::support::backend::{Reason, SecretVec};
+
+    // Custom cubic gate `M_0 * M_1 * M_2 - M_3 = 0` (`use_power_rows = false`) across 4096 rows
+    // (2 base chunks -> sparse ext rounds -> flat ext rounds) exercising all three zeroized
+    // `SecretVec<BaseProduct>` / `SecretVec<RangeProduct>` generic-gate paths.
+    let rows = 4096usize;
+    let cols = 64usize;
+    let state_width = 2usize; // pub_end = 4
+    let mut spans = vec![Span::Field; cols - 1 - 2 * state_width];
+    for slot in &mut spans[1..6] {
+        *slot = Span::Lane; // cols 6..11 (even start, odd end)
+    }
+    let layout = LaneLayout::from_spans(cols, 64, 41, 2 * state_width + 1, &spans).unwrap();
+
+    let mut z = vec![Fq::ZERO; cols];
+    z[0] = Fq::ONE;
+    for (c, slot) in z.iter_mut().enumerate().skip(1) {
+        *slot = if (6..11).contains(&c) {
+            match c % 3 { 0 => Fq::ZERO, 1 => Fq::ONE, _ => -Fq::ONE }
+        } else {
+            Fq::reduce((c as u64) * 97 + 13)
+        };
+    }
+
+    let (mut m0, mut m1, mut m2, mut m3) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for r in 0..rows {
+        let ca = 12 + (r % 50);
+        let cb = 12 + ((r * 3 + 1) % 50);
+        let cc = 12 + ((r * 5 + 2) % 50);
+        let cd = 12 + ((r * 7 + 3) % 50);
+        m0.push(Cell { row: r as u32, col: ca as u32, val: Fq::ONE });
+        m1.push(Cell { row: r as u32, col: cb as u32, val: Fq::ONE });
+        m2.push(Cell { row: r as u32, col: cc as u32, val: Fq::ONE });
+        let prod = z[ca] * z[cb] * z[cc];
+        m3.push(Cell { row: r as u32, col: cd as u32, val: Fq::ONE });
+        m3.push(Cell { row: r as u32, col: 0, val: prod - z[cd] });
+    }
+    let mats = vec![m0, m1, m2, m3];
+    let terms = vec![
+        Term { coeff: Fq::ONE, mats: vec![0, 1, 2] },
+        Term { coeff: -Fq::ONE, mats: vec![3] },
+    ];
+    let ccs = Ccs::unpadded(rows, cols, mats.clone(), terms.clone(), state_width).unwrap();
+    let setup = LaneSetup::new(ccs, layout, Profile::V1, KeySpec::Seed(SEED)).unwrap();
+    assert!(setup.power_rows().is_none(), "expected generic-gate fallback path");
+
+    let rounds = setup.direct_fresh_rounds();
+    let alpha: Vec<E> = (0..rounds).map(|i| E { re: Fq::reduce(5 + 3 * i as u64), im: Fq::reduce(19 + 7 * i as u64) }).collect();
+    let challenges: Vec<E> = (0..rounds).map(|i| E { re: Fq::reduce(23 + 2 * i as u64), im: Fq::reduce(31 + 11 * i as u64) }).collect();
+    let gamma = E { re: Fq::reduce(71), im: Fq::reduce(73) };
+
+    let inst = DirectFresh::new(&setup, SecretVec::new(z.clone())).unwrap();
+    let mut got_polys = Vec::with_capacity(rounds);
+    let mut r_idx = 0usize;
+    let (rho, got_vals) = DirectFresh::batched_sumcheck(&[&inst], &alpha, gamma, E::ONE, &mut |full, _tail| {
+        got_polys.push(full.to_vec());
+        let r = challenges[r_idx];
+        r_idx += 1;
+        r
+    })
+    .expect("generic-gate DirectFresh sumcheck should succeed");
+    assert_eq!(rho, challenges);
+
+    let (ref_polys, ref_vals) = reference_direct_fresh_sumcheck(
+        &[DirectFreshRefRun { setup: &setup, matrices: &mats, terms: &terms, assignment: &z }],
+        &alpha,
+        gamma,
+        E::ONE,
+        &challenges,
+    );
+    assert_eq!(got_polys, ref_polys, "generic-gate round polynomials must match reference");
+    let got_plain: Vec<Vec<E>> = got_vals.into_iter().map(|v| v.declassify(Reason::Claims)).collect();
+    assert_eq!(got_plain, ref_vals, "generic-gate final evaluations must match reference");
+}

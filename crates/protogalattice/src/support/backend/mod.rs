@@ -48,6 +48,8 @@ mod metal_probe;
 pub(crate) use cpu::commit_blinded;
 pub(crate) use cpu::{CpuWitness, chunks, split};
 mod secret;
+#[cfg(all(feature = "prover", feature = "compress"))]
+pub(crate) use secret::BaseProduct;
 #[cfg(feature = "prover")]
 pub(crate) use secret::RangeProduct;
 

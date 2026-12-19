@@ -781,10 +781,13 @@ fn ivc_lane_memory_run() {
         let started = Instant::now();
         let block = memory_run::lean_block(&meta, name);
         let assembly = LaneAssembly::new(lane_v1().clone(), block.clone(), block.spans()).expect("the block fits v1 on its spans");
-        let key = LaneIvcKey::new(assembly.clone(), [0x29; 32]);
+        drop(block);
+        let mut execution = assembly.clone_for_execution();
+        let key = LaneIvcKey::new(assembly, [0x29; 32]);
         let setup = key.prover_setup();
+        execution.share_execution_rows(&setup);
         let setup_time = started.elapsed();
-        let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, z0).expect("starts");
+        let mut ivc = LaneIvc::start(&execution, &setup, &cpu, z0).expect("starts");
         for (b, words) in blocks.iter().enumerate() {
             let mut wrong = words.to_vec();
             wrong[1] = wrong[1] + Fq::ONE;
@@ -794,6 +797,8 @@ fn ivc_lane_memory_run() {
         }
         assert_eq!(ivc.state(), zn, "{name}: the golden output");
         let proof = ivc.finish().expect("the fold").expect("a proof").to_bytes();
+        let crate::Application::Lean(placed) = execution.block() else { unreachable!() };
+        assert!(placed.uses_only_placed_rows());
         let steps = blocks.len() as u32;
         assert_eq!(verify_lane_ivc(&key, steps, z0, zn, Some(&proof)), Ok(()), "{name}: the golden run");
         assert!(verify_lane_ivc(&key, steps, z0, z0, Some(&proof)).is_err(), "{name}: another final state");

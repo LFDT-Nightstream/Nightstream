@@ -607,14 +607,21 @@ impl LaneAssembly {
         assembly
     }
 
-    /// Reuse this assembly's memory rows from its prover setup when executing a joined block.
-    /// An independently constructed layout cannot identify the placement of those rows.
+    /// Use the cells in `setup` to check a Lean block or the memory part of a joined block.
+    /// Call this on the result of [`Self::clone_for_execution`] after building the key from the original assembly.
+    /// A setup built with an independent layout leaves this assembly unchanged, even if the layouts compare equal.
+    ///
+    /// This drops the block's reference to the local matrices. Subsequent steps check rows directly in the setup.
+    /// Requesting the local CCS through [`LeanBlock::ccs`] or [`LeanBlock::assignment`] rebuilds and caches it.
     #[cfg(feature = "prover")]
     pub fn share_execution_rows(&mut self, setup: &LaneSetup) {
-        if core::ptr::eq(self.layout(), setup.layout())
-            && let Application::Joined(joined) = &mut self.attached.block
-        {
-            joined.memory.share_placed_matrices(setup, self.attached.at);
+        if !core::ptr::eq(self.layout(), setup.layout()) {
+            return;
+        }
+        match &mut self.attached.block {
+            Application::Lean(block) => block.share_placed_matrices(setup, self.attached.at),
+            Application::Joined(joined) => joined.memory.share_placed_matrices(setup, self.attached.at),
+            Application::Built(_) => {}
         }
     }
 

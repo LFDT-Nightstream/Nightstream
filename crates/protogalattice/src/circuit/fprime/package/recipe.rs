@@ -20,7 +20,7 @@ use pgl_arith::ring::pow;
 use pgl_arith::{DRAW, Fq};
 use pgl_hash::poseidon2::{self, CONSTANT_COUNT, WIDTH};
 
-use super::PackageError;
+use super::{BatchError, PackageError};
 use super::rows::Value;
 use crate::support::wire::Reader;
 
@@ -38,8 +38,9 @@ pub(super) fn parse_program(witness: &[u8], start: usize) -> Result<(Vec<Recipe>
     let mut recipes = Vec::new();
     while !p.r.is_empty() {
         p.batch = recipes.len();
-        if p.index()? != p.start {
-            return Err(p.bad());
+        let found = p.index()?;
+        if found != p.start {
+            return Err(p.bad(BatchError::Start { found }));
         }
         let count = p.index()?;
         let recipe = match p.r.word()?.get() {
@@ -50,13 +51,20 @@ pub(super) fn parse_program(witness: &[u8], start: usize) -> Result<(Vec<Recipe>
                 }
                 Recipe::Exprs(exprs)
             }
-            1 if count == TRACE_COLUMNS && p.index()? == WIDTH => {
+            1 => {
+                if count != TRACE_COLUMNS {
+                    return Err(p.bad(BatchError::TraceColumns { columns: count }));
+                }
+                let forms = p.index()?;
+                if forms != WIDTH {
+                    return Err(p.bad(BatchError::TraceForms { forms }));
+                }
                 let forms = (0..WIDTH).map(|_| p.form()).collect::<Result<Vec<_>, _>>()?;
                 Recipe::Trace(Box::new(forms.try_into().expect("16 forms")))
             }
-            _ => return Err(p.bad()),
+            tag => return Err(p.bad(BatchError::RecipeTag { tag })),
         };
-        p.start = p.start.checked_add(count).ok_or(p.bad())?;
+        p.start = p.start.checked_add(count).ok_or(p.bad(BatchError::Index))?;
         recipes.push(recipe);
     }
     Ok((recipes, p.start))
@@ -94,12 +102,19 @@ impl Recipe {
         at
     }
 
-    /// Does the batch use the arithmetic alone, no natural-number step, and read no column of
-    /// `cols`?
-    pub(super) fn arithmetic_without(&self, cols: &core::ops::Range<usize>) -> bool {
+    pub(super) fn columns(&self) -> usize {
         match self {
-            Recipe::Exprs(exprs) => exprs.iter().all(|e| e.arithmetic_without(cols)),
-            Recipe::Trace(forms) => forms.iter().all(|f| f.reads_none(cols)),
+            Recipe::Exprs(exprs) => exprs.len(),
+            Recipe::Trace(_) => TRACE_COLUMNS,
+        }
+    }
+
+    /// The first rule of [`LeanBlock::from_bytes`](super::LeanBlock::from_bytes) the batch
+    /// breaks: a natural-number step, or a read of a column of `z_next`.
+    pub(super) fn unfit_for_secrets(&self, z_next: &core::ops::Range<usize>) -> Option<BatchError> {
+        match self {
+            Recipe::Exprs(exprs) => exprs.iter().find_map(|e| e.unfit_for_secrets(z_next)),
+            Recipe::Trace(forms) => forms.iter().find_map(|f| f.read_of(z_next)),
         }
     }
 }
@@ -125,8 +140,8 @@ impl Form {
         })
     }
 
-    fn reads_none(&self, cols: &core::ops::Range<usize>) -> bool {
-        self.terms.iter().all(|&(col, _)| !cols.contains(&(col as usize)))
+    fn read_of(&self, cols: &core::ops::Range<usize>) -> Option<BatchError> {
+        self.terms.iter().map(|&(col, _)| col as usize).find(|col| cols.contains(col)).map(|column| BatchError::ReadsNextState { column })
     }
 }
 
@@ -165,14 +180,14 @@ impl Expr {
         }
     }
 
-    fn arithmetic_without(&self, cols: &core::ops::Range<usize>) -> bool {
+    fn unfit_for_secrets(&self, z_next: &core::ops::Range<usize>) -> Option<BatchError> {
         match self {
-            Expr::Const(_) => true,
-            Expr::Form(f) => f.reads_none(cols),
-            Expr::Add(ab) | Expr::Sub(ab) | Expr::Mul(ab) => ab.iter().all(|e| e.arithmetic_without(cols)),
-            Expr::Pow(base, _) => base.arithmetic_without(cols),
-            Expr::Sum(es) => es.iter().all(|e| e.arithmetic_without(cols)),
-            Expr::OfNat(..) | Expr::OfLimbs(..) => false,
+            Expr::Const(_) => None,
+            Expr::Form(f) => f.read_of(z_next),
+            Expr::Add(ab) | Expr::Sub(ab) | Expr::Mul(ab) => ab.iter().find_map(|e| e.unfit_for_secrets(z_next)),
+            Expr::Pow(base, _) => base.unfit_for_secrets(z_next),
+            Expr::Sum(es) => es.iter().find_map(|e| e.unfit_for_secrets(z_next)),
+            Expr::OfNat(..) | Expr::OfLimbs(..) => Some(BatchError::NaturalNumber),
         }
     }
 }
@@ -198,12 +213,12 @@ pub(super) struct Parser<'b> {
 }
 
 impl Parser<'_> {
-    fn bad(&self) -> PackageError {
-        PackageError::Batch { batch: self.batch }
+    fn bad(&self, rule: BatchError) -> PackageError {
+        PackageError::Batch { batch: self.batch, start: self.start, rule }
     }
 
     fn index(&mut self) -> Result<usize, PackageError> {
-        usize::try_from(self.r.word()?.get()).map_err(|_| self.bad())
+        usize::try_from(self.r.word()?.get()).map_err(|_| self.bad(BatchError::Index))
     }
 
     pub(super) fn form(&mut self) -> Result<Form, PackageError> {
@@ -212,7 +227,7 @@ impl Parser<'_> {
         for _ in 0..self.index()? {
             let col = self.index()?;
             if col >= self.start {
-                return Err(self.bad());
+                return Err(self.bad(BatchError::Reads { column: col }));
             }
             terms.push((col as u32, self.r.word()?));
         }
@@ -225,7 +240,7 @@ impl Parser<'_> {
 
     fn expr(&mut self, depth: usize) -> Result<Expr, PackageError> {
         if depth > MAX_DEPTH {
-            return Err(self.bad());
+            return Err(self.bad(BatchError::Depth));
         }
         Ok(match self.r.word()?.get() {
             0 => Expr::Const(self.r.word()?),
@@ -251,8 +266,11 @@ impl Parser<'_> {
             8 => {
                 let n = self.index()?;
                 let steps = self.steps()?;
-                if n > DRAW || steps.iter().any(|s| matches!(s, NatStep::Div(0) | NatStep::Mod(0))) {
-                    return Err(self.bad());
+                if n > DRAW {
+                    return Err(self.bad(BatchError::Limbs { limbs: n }));
+                }
+                if steps.iter().any(|s| matches!(s, NatStep::Div(0) | NatStep::Mod(0))) {
+                    return Err(self.bad(BatchError::ZeroStep));
                 }
                 let mut limbs = Vec::with_capacity(n);
                 for _ in 0..n {
@@ -260,7 +278,7 @@ impl Parser<'_> {
                 }
                 Expr::OfLimbs(steps, limbs)
             }
-            _ => return Err(self.bad()),
+            tag => return Err(self.bad(BatchError::ExprTag { tag })),
         })
     }
 
@@ -270,7 +288,7 @@ impl Parser<'_> {
             steps.push(match (self.r.word()?.get(), self.r.u64()?) {
                 (0, d) => NatStep::Div(d),
                 (1, d) => NatStep::Mod(d),
-                _ => return Err(self.bad()),
+                (kind, _) => return Err(self.bad(BatchError::StepKind { kind })),
             });
         }
         Ok(steps)

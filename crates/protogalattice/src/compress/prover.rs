@@ -23,9 +23,9 @@ use super::key::{self, LANE_VARS, ProverKey};
 use super::layout::{LOOKUPS, Layout, Slice};
 use super::lookup::{Inverses, OUTSIDE, code};
 use super::ring::inverse;
-use super::sumcheck::{self, First};
+use super::sumcheck::{self, First, LookupSlice, StructuredLookup};
 use super::transcript::{self, Statement};
-use super::weights::{self, Challenges, Equality, Uses};
+use super::weights::{self, Challenges, Uses};
 #[cfg(test)]
 use super::RunWitness;
 use super::{CompressError, Named, Phases, Proof, Run, claimed_sum, claims, inverse_point};
@@ -368,28 +368,20 @@ impl Committed<'_> {
         self.key.akita.commit_lookup(self.layout.shape(), 1 << self.layout.table_witness_vars, codes, columns)
     }
 
-    /// The lookup's four tables, `check`, `sum`, `inverse` and `scaled`, at a cell of the span. In
-    /// claim `c`'s slice they are `ξ_c eq(β, ·)`, `λ_c` and its code's two combinations of the
-    /// inverses, and elsewhere zero.
-    fn lookup(&self, tables: &[(usize, Slice, Inverses)], challenges: &Challenges) -> impl Fn(usize) -> [E; 4] + Sync {
+    fn structured_lookup<'a>(&'a self, tables: &[(usize, Slice, Inverses)], challenges: &'a Challenges) -> StructuredLookup<'a> {
         let scaled_psi: [E; LOOKUPS] = core::array::from_fn(|k| challenges.psi[k].scale(challenges.taus[k]));
-        let runs: Vec<_> = tables
+        let slices = tables
             .iter()
-            .map(|(claim, slice, inverses)| {
-                (*slice, Equality::new(&challenges.beta[..slice.vars]).scaled(challenges.xi[*claim]), challenges.lambda[*claim], inverses.combine(&challenges.psi), inverses.combine(&scaled_psi))
+            .map(|(claim, slice, inverses)| LookupSlice {
+                slice: *slice,
+                beta: &challenges.beta[..slice.vars],
+                xi: challenges.xi[*claim],
+                lambda: challenges.lambda[*claim],
+                inverse: inverses.combine(&challenges.psi),
+                scaled: inverses.combine(&scaled_psi),
             })
             .collect();
-        let codes = &self.codes;
-        move |cell| {
-            for (slice, equality, lambda, inverse, scaled) in &runs {
-                if slice.range().contains(&cell) {
-                    let code = usize::from(codes[cell]);
-                    let at = |combined: &Vec<E>| combined.get(code).copied().unwrap_or(E::ZERO);
-                    return [equality.at(cell - slice.offset), *lambda, at(inverse), at(scaled)];
-                }
-            }
-            [E::ZERO; 4]
-        }
+        StructuredLookup { codes: &self.codes, slices }
     }
 
     fn inverse_values(&self, tables: &[(usize, Slice, Inverses)], rho: &[E]) -> [E; LOOKUPS] {
@@ -686,15 +678,19 @@ impl Committed<'_> {
         let restore = |point: &[E], entries: &mut [[E; 2]]| weights::restore_tails(&tails, challenges.delta, &folded, point, entries);
         self.phases.end("G");
         let witness = core::mem::replace(&mut self.witness, WitnessCells::Field(Arc::default()));
-        let lookup = self.lookup(&tables, &challenges);
-        let span = self.codes.len();
         let sum = claimed_sum(&claims, &named, &challenges);
         let (rounds, rho, witness_value) = match witness {
-            WitnessCells::Signed { digits, .. } => {
-                sumcheck::prove(&mut main, First { witness: &digits, initial, weights, span, lookup, lookup_tails: &lookup_tails }, sum, self.layout.witness_vars, deferred, restore)
-            }
+            WitnessCells::Signed { digits, .. } => sumcheck::prove(
+                &mut main,
+                First { witness: &digits, initial, weights, span: 0, lookup: |_| [E::ZERO; 4], lookup_tails: &lookup_tails },
+                sum,
+                self.layout.witness_vars,
+                deferred,
+                restore,
+            ),
             WitnessCells::Field(witness) => {
-                sumcheck::prove(&mut main, First { witness: &witness[..self.layout.witness_len], initial: None, weights, span, lookup, lookup_tails: &lookup_tails }, sum, self.layout.witness_vars, deferred, restore)
+                let lookup = self.structured_lookup(&tables, &challenges);
+                sumcheck::prove_structured(&mut main, &witness[..self.layout.witness_len], weights, lookup, sum, self.layout.witness_vars, deferred, restore, &lookup_tails)
             }
         };
         self.phases.end("the sum-check");

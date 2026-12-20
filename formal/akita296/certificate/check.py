@@ -1,4 +1,4 @@
-"""Check the generated W24 certificate inside the pinned SuperNeo Lake environment."""
+"""Check the generated W24 certificate in the Nightstream Lake environment."""
 import os
 import subprocess
 import sys
@@ -8,7 +8,6 @@ from graphlib import TopologicalSorter
 from pathlib import Path
 
 CERTIFICATE = Path(__file__).resolve().parent
-FORMAL = CERTIFICATE.parents[1]
 
 
 def imports(path):
@@ -33,9 +32,7 @@ def check(directory, workers):
     graph.prepare()
 
     env = os.environ.copy()
-    env["LEAN_PATH"] = os.pathsep.join(map(str, [
-        directory, FORMAL / ".lake/akita-fresh-olean", env["LEAN_PATH"], FORMAL / ".lake/build/lib/lean"
-    ]))
+    env["LEAN_PATH"] = os.pathsep.join([str(directory), env["LEAN_PATH"]])
 
     def compile_module(name):
         command = ["lean", "-DElab.async=false", "-DwarningAsError=true", "-R", directory,

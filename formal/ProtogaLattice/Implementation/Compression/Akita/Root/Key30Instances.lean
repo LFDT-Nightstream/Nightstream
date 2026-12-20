@@ -4,8 +4,8 @@ import ProtogaLattice.Proofs.Compression.Akita.Registered.Radius
 # Registered Module-SIS instances across the six Akita key30 schedules
 
 The dominance order `Instance.Below` and `Covered` follow SuperNeo PR #296
-(`5fd5f2ae`, `Spec/Compression/Akita/Instance.lean`), specialized to the 75 unique
-commitment matrices in `crates/protogalattice/artifacts/key30_v{27,28,29,30}.aks`.
+(`5fd5f2ae`, `Spec/Compression/Akita/Instance.lean`), specialized to the 75 distinct
+commitment parameter tuples in `crates/protogalattice/artifacts/key30_v{27,28,29,30}.aks`.
 -/
 
 namespace ProtogaLattice.Exec.IVC.Lane.AkitaKey30Instances
@@ -165,7 +165,7 @@ theorem terminal_covered :
     terminalInstance.Below terminalPareto ∧
     terminalPareto ∈ paretoInstances := by decide
 
-/-- Complete catalog summary for the 75 unique Akita key30 commitment matrices and their
+/-- Catalog of the 75 distinct Akita key30 commitment parameter tuples and their
 24 Pareto-dominating Module-SIS instances across all six registered rows. -/
 theorem key30_instances :
     allInstances.length = 75 ∧ paretoInstances.length = 24 ∧ allInstances.Nodup ∧

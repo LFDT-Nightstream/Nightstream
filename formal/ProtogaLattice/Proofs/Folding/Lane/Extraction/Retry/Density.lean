@@ -25,25 +25,32 @@ theorem selected_card {α : Type*} (s : Finset α) (p : α → Prop) [DecidableP
   rw [card_filter,card_filter]
   exact sum_coe_sort s (fun y => if p y then (1 : ℕ) else 0)
 
+def AcceptedPair (seed : List UInt8) (s : Statement seed) (pr : Strategy) (t : RewindTape) : Prop :=
+  let c := secondChallenge seed s pr t
+  t.2.1 ∈ C ∧ acceptLast seed s pr t.1 t.2.1 ∧ c ∈ C ∧ c ≠ t.2.1 ∧ acceptLast seed s pr t.1 c
+
 set_option maxRecDepth 3000 in
-theorem path_density (seed : List UInt8) (s : Statement seed) (pr : Strategy) (p : Prefix)
-    (x : Fin (Finset.card C)) (cap : s.2.folds < 64) (won : Cycle.wins seed s pr p x)
-    (invalid : ¬ validPair seed s pr (Cycle.rewind p x)) :
+theorem cycle_pair (seed : List UInt8) (s : Statement seed) (pr : Strategy) (p : Prefix)
+    (x : Fin (Finset.card C)) (won : Cycle.wins seed s pr p x) :
+    AcceptedPair seed s pr (Cycle.rewind p x) :=
+  ⟨(Cycle.challenge x).property,won.1,Cycle.second seed s pr p x won⟩
+
+set_option maxRecDepth 3000 in
+theorem pair_density (seed : List UInt8) (s : Statement seed) (pr : Strategy) (t : RewindTape)
+    (cap : s.2.folds < 64) (pair : AcceptedPair seed s pr t)
+    (invalid : ¬ validPair seed s pr t) :
     acceptanceRate seed s pr - (3/(5^64) + 236/(Params.v1Modulus : ℚ)^2) ≤
-      ((opportunities seed s pr (Cycle.rewind p x)).card : ℚ)/paths.card := by
+      ((opportunities seed s pr t).card : ℚ)/paths.card := by
   classical
   let X := s.1.lane seed
-  let t := Cycle.rewind p x
-  have later := Cycle.second seed s pr p x won
-  have first : acceptLast seed s pr p (Cycle.challenge x).val := won.1
+  obtain ⟨mem,first,later⟩ := pair
   let c' := secondChallenge seed s pr t
-  change c' ∈ C ∧ c' ≠ (Cycle.challenge x).val ∧ acceptLast seed s pr p c' at later
   have h := lane_pair_density (negaCoeffRep Q 64) (negaCtTwist E 64) X.idx Fq2.basis
     (negaRingTwist Q 64) (binEquiv 19) (X.lay.span.toLayout Q) X.bits negaNorm_norm_le_iff
     (b := 2) (by decide) le_rfl (by decide) Params.nega64ChallengeSet fieldChallenges (X.key.map RqC.toRq)
     X.dk.cs.toSpec X.dk.cs.pubSet (X.dk.cs.pubVals s.2.fresh.2) (toLaneAcc X.idx X.bits s.2.running)
     (fun i => RqC.toRq (s.2.fresh.1 i)) pr (v1LaneGamma (s.2.folds+1))
-    p.1 p.2.1 p.2.2 (Cycle.challenge x).val c' (Cycle.challenge x).property later.1
+    t.1.1 t.1.2.1 t.1.2.2 t.2.1 c' mem later.1
     later.2.1.symm first later.2.2 invalid
   have limited : accepts seed s pr = foldChecks seed s pr := funext fun _ => propext ⟨And.right,And.intro cap⟩
   have dt : X.dk.cs.toSpec.degree = 7 := by rw [FqCCS.degree_toSpec]; rfl
@@ -59,6 +66,14 @@ theorem path_density (seed : List UInt8) (s : Statement seed) (pr : Strategy) (p
   exact h
 
 set_option maxRecDepth 3000 in
+theorem path_density (seed : List UInt8) (s : Statement seed) (pr : Strategy) (p : Prefix)
+    (x : Fin (Finset.card C)) (cap : s.2.folds < 64) (won : Cycle.wins seed s pr p x)
+    (invalid : ¬ validPair seed s pr (Cycle.rewind p x)) :
+    acceptanceRate seed s pr - (3/(5^64) + 236/(Params.v1Modulus : ℚ)^2) ≤
+      ((opportunities seed s pr (Cycle.rewind p x)).card : ℚ)/paths.card :=
+  pair_density seed s pr _ cap (cycle_pair seed s pr p x won) invalid
+
+set_option maxRecDepth 3000 in
 theorem sufficient_paths (seed : List UInt8) (s : Statement seed) (pr : Strategy) (p : Prefix)
     (x : Fin (Finset.card C)) (cap : s.2.folds < 64) (won : Cycle.wins seed s pr p x)
     (invalid : ¬ validPair seed s pr (Cycle.rewind p x))
@@ -69,25 +84,32 @@ theorem sufficient_paths (seed : List UInt8) (s : Statement seed) (pr : Strategy
   linarith [show (3 : ℚ)/(5^64) ≤ 23/(5^64) by norm_num]
 
 set_option maxRecDepth 3000 in
-theorem revealed_break (seed : List UInt8) (s : Statement seed) (pr : Strategy) (p : Prefix)
-    (x : Fin (Finset.card C)) (won : Cycle.wins seed s pr p x) (y : Path) (admitted : y.2.2.2 ∈ C)
-    (hit : revealsCollision seed s pr (Cycle.rewind p x) y) :
-    concreteBreak seed s (collisionVector seed s pr (Cycle.rewind p x) y) := by
+theorem pair_break (seed : List UInt8) (s : Statement seed) (pr : Strategy) (t : RewindTape)
+    (won : AcceptedPair seed s pr t) (y : Path) (admitted : y.2.2.2 ∈ C)
+    (hit : revealsCollision seed s pr t y) :
+    concreteBreak seed s (collisionVector seed s pr t y) := by
   classical
   let X := s.1.lane seed
-  have pair := Cycle.second seed s pr p x won
+  obtain ⟨mem,first,pair⟩ := won
   let cms : Fin (1+1) → Fin 17 → NegaQ Q 64 := Fin.cons (toLaneAcc X.idx X.bits s.2.running).cm
     (fun _ : Fin 1 => (fun i => RqC.toRq (s.2.fresh.1 i)))
   have aff : ∀ z, foldChecks seed s pr z →
       IsAffOpening (negaNorm Q 64) (X.key.map RqC.toRq) (v1LaneGamma (s.2.folds+1)) cms
         (fun _ => z.2.2.2) (stepOut1 pr z) := fun z good => good.isAffOpening
-  have sol := (aff_collision_spec (x := y) (ρ₀ := p.1) (δ₀ := p.2.1) (α₀ := p.2.2)
-    (c := (Cycle.challenge x).val) (c' := secondChallenge seed s pr (Cycle.rewind p x))
-    Params.nega64ChallengeSet aff (Cycle.challenge x).property pair.1 pair.2.1.symm
-    won.1 pair.2.2 admitted hit.1).resolve_left hit.2
+  have sol := (aff_collision_spec (x := y) (ρ₀ := t.1.1) (δ₀ := t.1.2.1) (α₀ := t.1.2.2)
+    (c := t.2.1) (c' := secondChallenge seed s pr t)
+    Params.nega64ChallengeSet aff mem pair.1 pair.2.1.symm
+    first pair.2.2 admitted hit.1).resolve_left hit.2
   exact ⟨sol.1,sol.2.1,sol.2.2.trans (by
     change 6 * 128 * (8192 + (64 - (s.2.folds+1))*128) ≤ 16777216
     omega)⟩
+
+set_option maxRecDepth 3000 in
+theorem revealed_break (seed : List UInt8) (s : Statement seed) (pr : Strategy) (p : Prefix)
+    (x : Fin (Finset.card C)) (won : Cycle.wins seed s pr p x) (y : Path) (admitted : y.2.2.2 ∈ C)
+    (hit : revealsCollision seed s pr (Cycle.rewind p x) y) :
+    concreteBreak seed s (collisionVector seed s pr (Cycle.rewind p x) y) :=
+  pair_break seed s pr _ (cycle_pair seed s pr p x won) y admitted hit
 
 attribute [local irreducible] paths Params.nega64ChallengeSet
 

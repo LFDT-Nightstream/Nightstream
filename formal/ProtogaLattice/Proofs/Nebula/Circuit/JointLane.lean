@@ -20,17 +20,34 @@ local notation "Q" => Params.v1Modulus
 variable {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8)
   (p : Geometry) (prog : Program) (rom : Rom p) (spans : List Span)
 
+namespace Presentation
+
+variable {p prog rom} (P : Presentation p prog rom)
+
+theorem refines (bounds : Unified.GeometryBounds p) :
+    Unified.RefinesStep (v1LaneIVC h8 seed P.block spans).scheme
+      (boundary p prog.inputWidth) P.read (ZMod Q) (prog.step p) where
+  holds _ _ valid := (P.block_sound bounds valid).1
+  opens _ _ valid := (P.block_sound bounds valid).2.1
+  closes _ _ valid := (P.block_sound bounds valid).2.2
+
+theorem realizes (complete : P.Complete) (bounds : Unified.GeometryBounds p) (fits : p.FitsWord Q) :
+    Unified.RealizesStep (v1LaneIVC h8 seed P.block spans).scheme
+      (boundary p prog.inputWidth) P.read (ZMod Q) (prog.step p) (Matches rom) :=
+  fun _ valid same => P.block_complete complete bounds fits valid same
+
+end Presentation
+
 theorem refines (bounds : Unified.GeometryBounds p) :
     Unified.RefinesStep (v1LaneIVC h8 seed (block p prog rom) spans).scheme
-      (boundary p prog.inputWidth) (read p prog rom) (ZMod Q) (prog.step p) where
-  holds _ _ valid := (block_sound (prog := prog) (rom := rom) bounds valid).1
-  opens _ _ valid := (block_sound (prog := prog) (rom := rom) bounds valid).2.1
-  closes _ _ valid := (block_sound (prog := prog) (rom := rom) bounds valid).2.2
+      (boundary p prog.inputWidth) (read p prog rom) (ZMod Q) (prog.step p) :=
+  (Presentation.reference p prog rom).refines h8 seed spans bounds
 
 theorem realizes (bounds : Unified.GeometryBounds p) (fits : p.FitsWord Q) :
     Unified.RealizesStep (v1LaneIVC h8 seed (block p prog rom) spans).scheme
       (boundary p prog.inputWidth) (read p prog rom) (ZMod Q) (prog.step p) (Matches rom) :=
-  fun _ valid same => block_complete bounds fits valid same
+  (Presentation.reference p prog rom).realizes h8 seed spans
+    (Presentation.reference_complete p prog rom) bounds fits
 
 theorem matches_preserved : Unified.Preserved p (Matches rom) :=
   fun run same i => (Unified.rom_unchanged run i.isLt).trans (same i)

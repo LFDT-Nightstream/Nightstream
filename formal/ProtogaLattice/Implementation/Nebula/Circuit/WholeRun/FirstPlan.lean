@@ -23,12 +23,6 @@ open Fin.CommRing
 
 local notation "Q" => fieldModulus
 
-/-- The first test plan keeps rules 1 to 5, and its images are 32-bit words. -/
-theorem plan_valid : plan.Valid where
-  toValid := valid.toValid
-  romWords := by decide
-  ramWords := by decide
-
 /-- The first test plan's whole-run block of its two steps: 6,523 own columns and 6,526 rows. -/
 theorem runBlock_sized :
     (WholeRun.RunBlock.block geometry app 2).k = 6523 ∧

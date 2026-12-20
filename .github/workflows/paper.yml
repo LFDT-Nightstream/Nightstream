@@ -33,6 +33,8 @@ jobs:
           python3 paper/checks/field_embedding.py
           python3 paper/checks/msis_cost.py
           python3 paper/checks/akita_msis.py
+          python3 paper/checks/akita_checkpoint.py
+          python3 paper/checks/registered_curve.py
           python3 paper/checks/v1_security.py
           python3 paper/checks/merged_costs.py
           python3 paper/checks/step_security.py

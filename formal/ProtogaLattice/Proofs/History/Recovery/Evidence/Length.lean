@@ -29,12 +29,13 @@ theorem output_sum_le {bits : ℕ → ℕ} {A : Run bits} {p : MachineProfile}
   rw [meanOutputBudget, ← Finset.mul_sum, Nat.mul_assoc]
   exact Nat.mul_le_mul_left _ (cert.expected x)
 
-theorem evidence_of_output_length (wins : List UInt8 → List Bool → Prop) (width : ℕ)
+theorem evidence_of_output_capacity (wins : List UInt8 → List Bool → Prop) (width : ℕ)
     (positive : 0 < width) (size : ∀ seed out, wins seed out → width ≤ out.length)
-    (p : MachineProfile) : BoundedSuccess wins p ((meanOutputBudget p 256 : ℚ) / width) := by
+    {bits : ℕ → ℕ} (A : Run bits) (limit : ℕ)
+    (capacity : ∀ x : List Bool, x.length = 256 → ∑ r, (A x r).length ≤ limit * 2 ^ bits x.length) :
+    evidenceChance 32 A wins ≤ (limit : ℚ) / width := by
   classical
-  intro bits A adm
-  let bound : ℚ := (meanOutputBudget p 256 : ℚ) / width
+  let bound : ℚ := (limit : ℚ) / width
   have each (z : Fin 32 → UInt8) :
       let seed := List.ofFn z
       let x := seedBits seed
@@ -47,9 +48,8 @@ theorem evidence_of_output_length (wins : List UInt8 → List Bool → Prop) (wi
       _ = ∑ _ ∈ good, width := by simp
       _ ≤ ∑ r ∈ good, (A x r).length := Finset.sum_le_sum fun r hr => size seed _ (Finset.mem_filter.mp hr).2
       _ ≤ _ := Finset.sum_le_univ_sum_of_nonneg fun _ => Nat.zero_le _
-    have h := total.trans (output_sum_le adm x)
-    rw [show meanOutputBudget p x.length = meanOutputBudget p 256 from congrArg _ len] at h
-    change (good.card : ℚ) / 2 ^ bits x.length ≤ (meanOutputBudget p 256 : ℚ) / width
+    have h := total.trans (capacity x len)
+    change (good.card : ℚ) / 2 ^ bits x.length ≤ (limit : ℚ) / width
     apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
     exact_mod_cast h
   change (∑ z : Fin 32 → UInt8, _) / _ ≤ bound
@@ -57,6 +57,14 @@ theorem evidence_of_output_length (wins : List UInt8 → List Bool → Prop) (wi
   calc
     _ ≤ ∑ _ : Fin 32 → UInt8, bound := Finset.sum_le_sum fun z _ => each z
     _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm]
+
+theorem evidence_of_output_length (wins : List UInt8 → List Bool → Prop) (width : ℕ)
+    (positive : 0 < width) (size : ∀ seed out, wins seed out → width ≤ out.length)
+    (p : MachineProfile) : BoundedSuccess wins p ((meanOutputBudget p 256 : ℚ) / width) := by
+  intro bits A adm
+  apply evidence_of_output_capacity wins width positive size A
+  intro x len
+  exact (output_sum_le adm x).trans (le_of_eq (by rw [len]))
 
 theorem seeded_solution_length (seed : List UInt8) (out : List Bool) (wins : keySolutionWins 17 (2^19) Params.v1.chainMSIS seed out) :
     out.length = 2^31 := by

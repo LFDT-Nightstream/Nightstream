@@ -75,9 +75,9 @@ theorem script24 {zMax rice : ℕ} {plan : Array Run} {ops : Array Op}
     have h := erased_level erased (layout24_fold 0 0 level) (shaped24 level)
     exact ⟨h.1, h.2.1, h.2.2.1⟩
 
-#audit_axioms allRangeHalves
-#audit_axioms allRangeFromZero
-#audit_axioms endsFit_of_stream
-#audit_axioms script24
+#audit_axioms ProtogaLattice.Akita.allRangeHalves
+#audit_axioms ProtogaLattice.Akita.allRangeFromZero
+#audit_axioms ProtogaLattice.Akita.endsFit_of_stream
+#audit_axioms ProtogaLattice.Akita.Fresh24.script24
 
 end ProtogaLattice.Akita.Fresh24

@@ -79,6 +79,6 @@ theorem traceAccepted (E : Type) [Field E] [Fintype E] [DecidableEq E] [Algebra 
       (cast_ne_zero (by decide) (by decide)) _ (fun _ => rfl) _ _ w (by decide) (by decide)
       (by decide) rfl (by decide) (by decide)
 
-#audit_axioms traceAccepted
+#audit_axioms ProtogaLattice.Akita.Fresh24.traceAccepted
 
 end ProtogaLattice.Akita.Fresh24

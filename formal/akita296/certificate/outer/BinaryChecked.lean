@@ -9,5 +9,5 @@ theorem checked (matrix : Array Fq)
   rw [row64 matrix inputs, row32 matrix (fun i hi => inputs i (by omega))]
   exact registryEq
 
-#audit_axioms checked
+#audit_axioms BinaryReceipt.checked
 end BinaryReceipt

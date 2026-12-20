@@ -27,7 +27,7 @@ theorem malformedBeforeFork (pub : Public) (shaped : pub.shaped = true)
   rw [verifyProof, ite_eq_left valid]
   exact (verifyProof_malformed input.sealed proof scripted failure).mpr bad
 
-#audit_axioms malformedBeforeFork
+#audit_axioms ProtogaLattice.Akita.Fresh24.malformedBeforeFork
 
 private def padded {C : Nat} (reply : ByteArray) (i : Fin C) : Fin 256 :=
   let u := reply[i.val]?.getD 0
@@ -132,9 +132,9 @@ theorem replaceAnswer_otherGroup {L B C S : Nat} (shared : ByteOracle)
     exact fun h => ne ((atFork_iff _ _ _ _).mp h)
   simp [replaceAnswer, outside]
 
-#audit_axioms replaceAnswer_atGroup
-#audit_axioms replaceAnswer_otherGroup
-#audit_axioms changedSqueeze
-#audit_axioms answerOf_groupAnswers
-#audit_axioms groupAnswers_other
+#audit_axioms ProtogaLattice.Akita.Fresh24.replaceAnswer_atGroup
+#audit_axioms ProtogaLattice.Akita.Fresh24.replaceAnswer_otherGroup
+#audit_axioms ProtogaLattice.Akita.Fresh24.changedSqueeze
+#audit_axioms ProtogaLattice.Akita.Fresh24.answerOf_groupAnswers
+#audit_axioms ProtogaLattice.Akita.Fresh24.groupAnswers_other
 end ProtogaLattice.Akita.Fresh24

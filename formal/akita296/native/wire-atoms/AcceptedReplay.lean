@@ -33,5 +33,5 @@ theorem accepted_replay {pub : Public} {z rice : Nat}
   rw [ran] at verdictEq
   exact congrArg Outcome.verdict verdictEq.symm
 
-#audit_axioms accepted_replay
+#audit_axioms W24.NativeWire.Pinned.accepted_replay
 end W24.NativeWire.Pinned

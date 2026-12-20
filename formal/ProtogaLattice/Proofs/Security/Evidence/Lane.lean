@@ -80,6 +80,13 @@ structure SpongePair where
   left : List (Fin Params.v1Modulus)
   right : List (Fin Params.v1Modulus)
 
+def HashDomain.words : HashDomain → ℕ
+  | .state => 17
+  | .accumulator => 1978
+
+def SpongePair.AtDomainWidth (p : SpongePair) : Prop :=
+  p.left.length = p.domain.words ∧ p.right.length = p.domain.words
+
 def SpongePair.Wins (p : SpongePair) : Prop :=
   p.left ≠ p.right ∧
     Duplex.hash Duplex.v1 p.domain.tag p.left 4 = Duplex.hash Duplex.v1 p.domain.tag p.right 4
@@ -141,17 +148,7 @@ def spongeOutput (wire : Wire) (enc : Encoding SpongePair) (seed : List UInt8)
   | some ⟨a, x, y⟩ => enc.encode (spongePair (a.lane seed) x y)
 
 def spongeWins (enc : Encoding SpongePair) (_ : List UInt8) (out : List Bool) : Prop :=
-  ∃ p, enc.decode out = some p ∧ p.Wins
-
-theorem stateCollisionChance {bits : ℕ → ℕ} (wire : Wire) (enc : Encoding SpongePair)
-    (A : Run bits) :
-    evidenceChance 32 A (collisionWins wire) ≤
-      evidenceChance 32 (projectEvidence (spongeOutput wire enc) A) (spongeWins enc) := by
-  apply projectedChance
-  rintro seed out ⟨a, x, y, read, hx, hy, ne, hash⟩
-  refine ⟨spongePair (a.lane seed) x y, ?_, spongePair_wins (a.lane seed) rfl rfl rfl rfl x y hx hy ne hash⟩
-  simp only [spongeOutput, read]
-  exact (enc.canonical _ _).mpr rfl
+  ∃ p, enc.decode out = some p ∧ p.AtDomainWidth ∧ p.Wins
 
 def vectorOutput (wire : Wire) (seed : List UInt8) (out : List Bool) : List Bool :=
   match (wire.solution seed).decode out with
@@ -204,13 +201,6 @@ def ProjectedWithin (get : List UInt8 → List Bool → List Bool)
 def BoundedSuccess (event : List UInt8 → List Bool → Prop) (profile : MachineProfile)
     (δ : ℚ) : Prop :=
   ∀ (bits : ℕ → ℕ) (A : Run bits), profile.Admits bits A → evidenceChance 32 A event ≤ δ
-
-theorem stateHash_of_sponge (wire : Wire) (enc : Encoding SpongePair)
-    (attack primitive : MachineProfile) (δ : ℚ)
-    (cost : ProjectedWithin (spongeOutput wire enc) attack primitive)
-    (hard : BoundedSuccess (spongeWins enc) primitive δ) :
-    BoundedSuccess (collisionWins wire) attack δ :=
-  fun bits A adm => (stateCollisionChance wire enc A).trans (hard bits _ (cost bits A adm))
 
 theorem applicationMSIS_of_seededKey (wire : Wire) (attack primitive : MachineProfile) (δ : ℚ)
     (cost : ProjectedWithin (vectorOutput wire) attack primitive)

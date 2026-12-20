@@ -62,7 +62,7 @@ theorem reports (s t : Submission) (z w : Seed) (different : z ≠ w) (v : Label
   have tags := congrArg Prod.fst pair
   have same := congrArg Prod.snd pair
   by_cases key : (s.key z).lane.ppElems = (t.key w).lane.ppElems
-  · refine ⟨.inl _,ite_eq_left key,CheckpointSeedBinding.pp_input_ne s z w t different,?_⟩
+  · refine ⟨.inl _,ite_eq_left key,CheckpointSeedBinding.seed_prefix s z w t different,?_⟩
     exact (CheckpointSeedBinding.pp_hash s z w t key).trans (congrArg (fun tag => Duplex.hash Duplex.v1 tag (CheckpointSeedBinding.input t w) 4) tags.symm)
   obtain ⟨c,hc,p,hp,hd⟩ := CheckpointOutputBinding.digest_read s z d h
   obtain ⟨b,hb,q,hq,he⟩ := CheckpointOutputBinding.digest_read t w e g
@@ -83,7 +83,8 @@ theorem reports (s t : Submission) (z w : Seed) (different : z ≠ w) (v : Label
     congrArg (fun d : Fin 4 → Fin Q => List.ofFn d) hashes
   have words : Duplex.hash Duplex.v1 HashDomain.state.tag a 4 = Duplex.hash Duplex.v1 HashDomain.state.tag u 4 :=
     (state_hash s z x).trans (middle.trans (state_hash t w y).symm)
-  have won : CheckpointSeedBinding.wins s z (.inr ⟨.state,a,u⟩) := ⟨unequal,words⟩
+  have won : CheckpointSeedBinding.wins s z (.inr ⟨.state,a,u⟩) :=
+    ⟨⟨state_words (List.ofFn z) s.app x,state_words (List.ofFn w) t.app y⟩,unequal,words⟩
   refine ⟨.inr ⟨.state,a,u⟩,?_,won⟩
   simp only [report,ite_eq_right key,stateWords,hc,hb,Option.bind_eq_bind,Option.bind_some,hp,hq,Option.pure_def,a,u,x,y]
 

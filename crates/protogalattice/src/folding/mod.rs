@@ -124,7 +124,8 @@ pub struct LaneKey {
 impl LaneKey {
     /// A verifier key on the lane cube from public data: the application's summary at its own
     /// sizes ([`CcsSummary::unpadded`], `2^(ℓ₀+ℓ₁)` rows and `2^ℓz` columns), the profile and the pp
-    /// digest.
+    /// digest. With [`Profile::V1`], rejects shapes outside Lean's `V1LaneBindShape` (more than
+    /// 19 position bits or 255 units). The caller must authenticate the summary, profile and digest.
     pub fn new(summary: CcsSummary, profile: &Profile, pp: PpDigest) -> Result<LaneKey, ShapeError> {
         Self::new_for_protocol(summary, profile, pp, LaneProtocol::V1)
     }

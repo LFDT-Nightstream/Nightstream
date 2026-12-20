@@ -106,8 +106,8 @@ theorem openingGroup_scalar (commitment : ByteArray) (rho : List PglField) (v : 
   · simp [groupClaim, Replay.into_dot_one, openingGroup, openingWord_into]
   · exact one_ne_zero
 
-#audit_axioms openingSingleton
-#audit_axioms acceptedOpeningGroup
-#audit_axioms openingGroup_scalar
+#audit_axioms ProtogaLattice.Akita.Fresh24.openingSingleton
+#audit_axioms ProtogaLattice.Akita.Fresh24.acceptedOpeningGroup
+#audit_axioms ProtogaLattice.Akita.Fresh24.openingGroup_scalar
 
 end ProtogaLattice.Akita.Fresh24

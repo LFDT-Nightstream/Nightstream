@@ -1,3 +1,4 @@
+import ProtogaLattice.Proofs.Folding.Lane.Extraction.Retry.CriticalPair
 import ProtogaLattice.Claims.Security.Open.Security
 import ProtogaLattice.Proofs.Folding.Lane.Extraction.Machine.Machine
 import ProtogaLattice.Proofs.Folding.Lane.Extraction.Scan.Time
@@ -121,5 +122,37 @@ the experiment. Its profile charges an exponential finite table over the bounded
 theorem interactive_fold (wire : Exec.IVC.InteractiveGame.Wire) (choose play : MachineProfile) :
     OpenSecurity.interactive_fold wire choose play (FoldMachine.profile wire choose) ShortExtraction.loss :=
   FoldMachine.interactive wire choose play
+
+open Exec.IVC.InteractiveGame.RetryBlocks
+
+set_option maxRecDepth 3000 in
+theorem critical_pair_evidence (seed : List UInt8) (s : Statement seed) (pr : Strategy)
+    (p : Prefix) (c d : ↥Params.nega64ChallengeSet.C)
+    (cap : s.2.folds < 64) (distinct : c ≠ d)
+    (first : acceptLast seed s pr p c.val) (second : acceptLast seed s pr p d.val) :
+    let t := direct p c d
+    (validPair seed s pr t ∧ recovered seed s (openingEncoding.encode (pairEvidence seed s pr t))) ∨
+      (acceptanceRate seed s pr - (3/(5^64) + 236/(Params.v1Modulus : ℚ)^2) ≤
+        ((opportunities seed s pr t).card : ℚ)/paths.card ∧
+       ∀ y ∈ opportunities seed s pr t, concreteBreak seed s (collisionVector seed s pr t y.val)) :=
+  RetryBlocks.critical_pair seed s pr p c d cap distinct first second
+
+set_option maxRecDepth 3000 in
+theorem critical_pair_fallback (seed : List UInt8) (s : Statement seed) (pr : Strategy)
+    (p : Prefix) (c d : ↥Params.nega64ChallengeSet.C)
+    (cap : s.2.folds < 64) (distinct : c ≠ d)
+    (first : acceptLast seed s pr p c.val) (second : acceptLast seed s pr p d.val)
+    (invalid : ¬validPair seed s pr (direct p c d))
+    (dense : Params.v1BindThreshold 236 ≤ acceptanceRate seed s pr) :
+    let targets := opportunities seed s pr (direct p c d)
+    (∀ y ∈ targets, concreteBreak seed s (fromLeaves pr p c d y.val)) ∧
+    (𝔼 bits, (miss targets (RetryBlocks.sample (Finset.card_pos.mpr paths_nonempty) bits) : ℝ)) ≤
+      (1:ℝ)/2^121 + 1/2^128 :=
+  RetryBlocks.sampled_extension seed s pr p c d cap distinct first second invalid dense
+
+theorem scaled_fold_threshold :
+    let scaled := (2^100 + 1) * Params.v1BindThreshold 236
+    (1:ℚ)/2^20 < scaled ∧ scaled < 1/2^19 ∧ 64 * scaled < 1/2^13 :=
+  RetryBlocks.scaled_threshold
 
 end ProtogaLattice.Claims.Security

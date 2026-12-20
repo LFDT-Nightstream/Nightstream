@@ -52,6 +52,8 @@ pub enum CcsError {
     /// log₂ of the rows (`ell_n`) or of the columns (`ell_z`) is 0 or above `MAX_LOG_SIZE`.
     Size { ell_n: u32, ell_z: u32 },
     NoMatrices,
+    TooManyMatrices(usize),
+    DegreeOverflow(usize),
     NoTerms,
     EmptyTerm { term: usize },
     MatrixIndex { term: usize, mat: u32 },
@@ -186,8 +188,10 @@ impl CcsSummary {
                 return Err(CcsError::CellOutOfRange { matrix, cell });
             }
         }
-        let degree = terms.iter().map(|t| t.mats.len() as u32).max().unwrap_or(0);
-        Ok(CcsSummary { log_rows: ell_n, log_cols: ell_z, s: s as u32, degree, terms, state_width: state_width as u32, public_cells })
+        let degree = terms.iter().map(|t| t.mats.len()).max().unwrap_or(0);
+        let degree = u32::try_from(degree).map_err(|_| CcsError::DegreeOverflow(degree))?;
+        let s = u32::try_from(s).map_err(|_| CcsError::TooManyMatrices(s))?;
+        Ok(CcsSummary { log_rows: ell_n, log_cols: ell_z, s, degree, terms, state_width: state_width as u32, public_cells })
     }
 
     /// ℓ₁: log₂ of the rows and of the columns, after padding to a square.

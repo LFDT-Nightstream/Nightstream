@@ -143,7 +143,7 @@ theorem checked_eq (a : Input) :
     | false => rfl
     | true =>
       simp only [Bool.true_and]
-      have proof (n : ℕ) (x y : List F) (pos : 0 < n) (prefixCheck : prefixDiff n x y) :
+      have proof (n : ℕ) (x y : List F) (pos : 0 < n) (prefixCheck : CheckpointSeedBinding.prefixDiff n x y) :
           x ≠ [] ∧ y ≠ [] ∧ x ≠ y := by
         obtain ⟨lx,ly,ne⟩ := of_decide_eq_true prefixCheck
         exact ⟨fun empty => by subst x; simp at lx; omega,fun empty => by subst y; simp at ly; omega,
@@ -153,16 +153,20 @@ theorem checked_eq (a : Input) :
       cases e with
       | inl pair =>
         obtain ⟨x,y⟩ := pair
-        obtain ⟨lx,ly,ne⟩ := proof 8 x y (by decide) good
-        simp [CheckpointSeedBinding.wins,messages,normalize,lx,ly,ne]
+        change CheckpointSeedBinding.prefixDiff 8 x y = true at good
+        obtain ⟨lx,ly,_⟩ := proof 8 x y (by decide) good
+        simp [CheckpointSeedBinding.wins,messages,normalize,lx,ly,good]
         rfl
       | inr pair =>
         obtain ⟨domain,x,y⟩ := pair
         cases domain with
         | accumulator => cases good
         | state =>
-          obtain ⟨lx,ly,ne⟩ := proof 4 x y (by decide) good
-          simp [CheckpointSeedBinding.wins,SpongePair.Wins,messages,normalize,lx,ly,ne]
+          have width : (SpongePair.mk .state x y).AtDomainWidth :=
+            of_decide_eq_true (p := x.length = HashDomain.state.words ∧ y.length = HashDomain.state.words)
+              (Bool.and_eq_true_iff.mp good).1
+          obtain ⟨lx,ly,ne⟩ := proof 4 x y (by decide) (Bool.and_eq_true_iff.mp good).2
+          simp [CheckpointSeedBinding.wins,width,SpongePair.Wins,messages,normalize,lx,ly,ne]
 
 theorem checker : PhysicalPolynomial.Computes source (fun a => [checked a]) := by
   have original : PhysicalPolynomial.Computes source (fun a => CheckpointArgumentKeyRequest.source a.1) :=

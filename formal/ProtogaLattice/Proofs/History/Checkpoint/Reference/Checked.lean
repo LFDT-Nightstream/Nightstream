@@ -12,7 +12,7 @@ local notation "world" => CheckpointDeployedWorld.world
 private instance decidableWin (s : Submission) (z : Seed) (e : CheckpointSeedBinding.Evidence) : Decidable (CheckpointSeedBinding.wins s z e) := by
   cases e with
   | inl pair => unfold CheckpointSeedBinding.wins; infer_instance
-  | inr pair => unfold CheckpointSeedBinding.wins SpongePair.Wins; infer_instance
+  | inr pair => unfold CheckpointSeedBinding.wins SpongePair.AtDomainWidth SpongePair.Wins; infer_instance
 
 def check (s : Submission) (z : Seed) (e : CheckpointSeedBinding.Evidence) : Bool :=
   decide (CheckpointSeedBinding.wins s z e)

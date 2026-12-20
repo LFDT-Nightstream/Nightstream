@@ -134,8 +134,10 @@ theorem no_break (claim : Claim (a.lane seed).types (a.lane seed).types.RunningW
 
 theorem collision (claim : Claim (a.lane seed).types (a.lane seed).types.RunningWitness)
     (ok : clearAccepts a seed claim) (x y : HashInput (a.lane seed).types)
-    (hit : read a seed claim = some (.collision x y)) : (spongePair (a.lane seed) x y).Wins := by
+    (hit : read a seed claim = some (.collision x y)) :
+    (spongePair (a.lane seed) x y).AtDomainWidth ∧ (spongePair (a.lane seed) x y).Wins := by
   obtain ⟨valid,bounded⟩ := checked a seed claim ok _ hit
+  refine ⟨spongePair_width seed a x y, ?_⟩
   exact spongePair_wins (a.lane seed) rfl rfl rfl rfl x y bounded.1 bounded.2 valid.1 valid.2
 
 end ProtogaLattice.Exec.IVC.CheckpointBaseCircuit

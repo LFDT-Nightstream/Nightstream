@@ -74,6 +74,10 @@ pub enum ShapeError {
     MaxFolds(u32),
     /// A CCS on the lane cube has `2^(ℓ₀+ℓ₁)` rows with `ℓ₁ ≥ 1`, so log₂ of its rows is 7 or more.
     LaneRows(u32),
+    /// The witness needs more than 19 position bits under Lean's `V1LaneBindShape`.
+    V1LaneWidth(u32),
+    /// The front end exceeds the 255 units allowed by Lean's `V1LaneBindShape`.
+    V1LaneUnits(u64),
 }
 
 /// The validated shape of one step. See the module documentation.
@@ -107,7 +111,7 @@ impl StepShape {
         if profile.max_folds == 0 || profile.max_folds > 1 << 16 {
             return Err(ShapeError::MaxFolds(profile.max_folds));
         }
-        Ok(StepShape {
+        let shape = StepShape {
             ell1,
             ellz: ccs.log_cols(),
             s: ccs.s(),
@@ -116,7 +120,18 @@ impl StepShape {
             kappa: profile.kappa,
             b: profile.nc_b,
             max_folds: profile.max_folds,
-        })
+        };
+        if *profile == Profile::V1 {
+            if ell1 > 19 {
+                return Err(ShapeError::V1LaneWidth(ell1));
+            }
+            let lane_units = 2 + shape.ell() as u64 + shape.ell0() as u64 + shape.kh() as u64 * shape.ell() as u64;
+            let units = lane_units + crate::folding::ell2(&shape) as u64;
+            if units > 255 {
+                return Err(ShapeError::V1LaneUnits(units));
+            }
+        }
+        Ok(shape)
     }
 
     /// The profile this shape was made with (for the verifier key's canonical bytes).

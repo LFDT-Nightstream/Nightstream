@@ -138,6 +138,6 @@ theorem packingLinks (E : Type) [Field E] [Fintype E] [DecidableEq E] [Algebra Z
       p.at_ o.at_ p.before o.before p.after o.after p.held o.held p.fresh o.fresh p.kept o.kept
       (F := fold24 2) rfl rfl packing.opening (by decide) (by decide) (by decide) (by decide) (by decide) setup
 
-#audit_axioms packingLinks
+#audit_axioms ProtogaLattice.Akita.Fresh24.packingLinks
 
 end ProtogaLattice.Akita.Fresh24

@@ -33,8 +33,11 @@ theorem value (tag : F × F) (x y : List F) :
   · simp [compare,h,Duplex.hash,RoK.OracleComp.run_bind]
 
 def check (s : Submission) (z : Seed) : CheckpointSeedBinding.Evidence → Program Bool
-  | .inl (x,y) => compare (CheckpointSeedBinding.tag s z) x y
-  | .inr pair => compare pair.domain.tag pair.left pair.right
+  | .inl (x,y) =>
+    if CheckpointSeedBinding.prefixDiff 8 x y then compare (CheckpointSeedBinding.tag s z) x y else pure false
+  | .inr pair =>
+    if pair.left.length = pair.domain.words ∧ pair.right.length = pair.domain.words then
+      compare pair.domain.tag pair.left pair.right else pure false
 
 def evidenceCalls : CheckpointSeedBinding.Evidence → ℕ
   | .inl (x,y) => calls x y
@@ -45,14 +48,36 @@ theorem checked (s : Submission) (z : Seed) (e : CheckpointSeedBinding.Evidence)
   apply Bool.eq_iff_iff.mpr
   rw [CheckpointCheckedReference.check_iff]
   cases e with
-  | inl pair => exact value _ pair.1 pair.2
-  | inr pair => exact value _ pair.left pair.right
+  | inl pair =>
+    obtain ⟨x,y⟩ := pair
+    by_cases h : CheckpointSeedBinding.prefixDiff 8 x y
+    · have ne : x ≠ y := fun eqn => (of_decide_eq_true h).2.2 (congrArg (List.take 8) eqn)
+      simp only [check,h,ite_true,value,CheckpointSeedBinding.wins,true_and]
+      exact and_iff_right ne
+    · simp [check,h,CheckpointSeedBinding.wins]; rfl
+  | inr pair =>
+    rw [check]
+    split
+    next h =>
+      rw [value]
+      exact (and_iff_right (show pair.AtDomainWidth from h)).symm
+    next h =>
+      simp [CheckpointSeedBinding.wins,SpongePair.AtDomainWidth,h]; rfl
 
 theorem budget (s : Submission) (z : Seed) (e : CheckpointSeedBinding.Evidence) :
     (check s z e).QueryBound (evidenceCalls e) := by
   cases e with
-  | inl pair => exact compare_calls _ pair.1 pair.2
-  | inr pair => exact compare_calls _ pair.left pair.right
+  | inl pair =>
+    obtain ⟨x,y⟩ := pair
+    rw [check]
+    split
+    · exact compare_calls _ x y
+    · exact .pure _ _
+  | inr pair =>
+    rw [check]
+    split
+    · exact compare_calls _ pair.left pair.right
+    · exact .pure _ _
 
 def candidate (z w : Seed) (bytes refBytes : List Bool) := do
   let s ← Kind14Arguments.decode bytes

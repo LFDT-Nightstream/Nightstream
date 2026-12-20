@@ -242,10 +242,10 @@ theorem verdict_eq {pub : Public} {zMax rice : ℕ}
   rw [(result generated proof ms (channelStart pub)).1, verdict, replay_stop]
   cases (runFrom pub proof ms pub.ops.zipIdx.toList (channelStart pub)).1 <;> rfl
 
-#audit_axioms kinds
-#audit_axioms before_payload
-#audit_axioms fork_prefix
-#audit_axioms squeeze_addresses_eq
-#audit_axioms result
-#audit_axioms verdict_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.Framing.kinds
+#audit_axioms ProtogaLattice.Akita.Fresh24.Framing.before_payload
+#audit_axioms ProtogaLattice.Akita.Fresh24.Framing.fork_prefix
+#audit_axioms ProtogaLattice.Akita.Fresh24.Framing.squeeze_addresses_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.Framing.result
+#audit_axioms ProtogaLattice.Akita.Fresh24.Framing.verdict_eq
 end ProtogaLattice.Akita.Fresh24.Framing

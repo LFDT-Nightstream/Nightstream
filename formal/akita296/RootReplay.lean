@@ -135,8 +135,8 @@ theorem acceptedRootScalar {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
   rw [eq] at opened
   exact openingGroup_scalar commitment rho v (acceptedOpeningGroup row group accepted).1 _ _ _ opened
 
-#audit_axioms acceptedRootScalar
-#audit_axioms rootStatement
-#audit_axioms rootAbsorbs
+#audit_axioms ProtogaLattice.Akita.Fresh24.acceptedRootScalar
+#audit_axioms ProtogaLattice.Akita.Fresh24.rootStatement
+#audit_axioms ProtogaLattice.Akita.Fresh24.rootAbsorbs
 
 end ProtogaLattice.Akita.Fresh24

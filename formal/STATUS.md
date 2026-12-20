@@ -14,17 +14,98 @@ in the public project namespaces and the types of reachable inductives and their
 Theorem references are erased. References to private constants retain their kernel names,
 which include their module paths. Moving those constants can change a fingerprint.
 
+Applied and quantified theorems also carry a separate fingerprint of the full Lean type.
+A refutation with any remaining binder requires an instantiation and is listed as conditional.
+
 ## Summary
 
-- 493 targets in 64 test modules.
-- 473 depend on: choice, Quot.sound, propext.
+- 585 targets in 80 test modules.
+- 565 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
-- 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.Authorized.Setup` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Automatic.Ledger.Fold.Extractors` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Automatic.Ledger.Fold.Knowledge` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Automatic.Ledger.Fold.binding` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Automatic.Ledger.Fold.collision` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.Automatic.Ledger.Registered` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.Automatic.Ledger.directCollision` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.Programs` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.Projectable` as a hypothesis.
+- 6 take `ProtogaLattice.Akita.Automatic.Registry` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.binding` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.collision` as a hypothesis.
+- 5 take `ProtogaLattice.Akita.Automatic.directAdvantage` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.Automatic.foldedAdvantage` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Automatic.target` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.Fresh24.History.Global.game` as a hypothesis.
+- 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess` as a hypothesis.
+- 15 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game` as a hypothesis.
+- 10 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess` as a hypothesis.
+- 6 take `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Fresh24.Starstream.game` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Deployed.Template.Package.Checked` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.pairSuccess` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.segmentSuccess` as a hypothesis.
+- 5 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess` as a hypothesis.
+- 5 take `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Change.Fold.Extractors` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Change.Fold.binding` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Change.Fold.collision` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Change.Fold.endpoint` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Change.Fold.fraction` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Change.Live.Serialized.Pool` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Change.Live.Setup` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Change.advantage` as a hypothesis.
+- 20 take `ProtogaLattice.Akita.K30.Deployment` as a hypothesis.
+- 13 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Setup` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.agreement` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.curveConflict` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.doubleAnswer` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.foldRate` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.linear` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.rebind` as a hypothesis.
+- 8 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.Pcs` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveAgreement` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveConflict` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.doubleAnswer` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.linear` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.rebind` as a hypothesis.
+- 9 take `ProtogaLattice.Akita.K30.Fresh.ChangeLane.Model` as a hypothesis.
+- 7 take `ProtogaLattice.Akita.K30.Joint.Deployment` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Programs` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.Projectable` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.advantage` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.binding` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.digest` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Joint.Seeded.root` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Mixed.solve` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Primitive.report` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.K30.Recursive.collision` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Recursive.kernel` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.K30.Recursive.memory` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.K30.Recursive.root` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Registry.advantage` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.K30.Registry.collision` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.K30.Registry.target` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.K30.Seeded.Programs` as a hypothesis.
+- 2 take `ProtogaLattice.Akita.K30.Stage.Allowed` as a hypothesis.
+- 3 take `ProtogaLattice.Akita.K30.Stage.queryGap` as a hypothesis.
+- 11 take `ProtogaLattice.Akita.K30.Terminal.Parsing` as a hypothesis.
+- 4 take `ProtogaLattice.Akita.K30.Terminal.advantage` as a hypothesis.
+- 5 take `ProtogaLattice.Akita.K30.Typed.Parsing` as a hypothesis.
+- 7 take `ProtogaLattice.Akita.W22.Early.Registered` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.W22.Format.advantage` as a hypothesis.
+- 1 take `ProtogaLattice.Akita.W22.Public.collision` as a hypothesis.
+- 9 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
+- 6 take `ProtogaLattice.RoK.Batch.MatrixMSIS` as a hypothesis.
 
-Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
+Assumption keys: `DR-043 checked create matrices` = `ProtogaLattice.Akita.Automatic.Authorized.Setup`, `DR-043 program and seed registration` = `ProtogaLattice.Akita.Automatic.Registry`, `DR-043 ledger schedule and ROM` = `ProtogaLattice.Akita.Automatic.Ledger.Registered`, `DR-043 direct collision report` = `ProtogaLattice.Akita.Automatic.Ledger.directCollision`, `DR-043 local extractor family` = `ProtogaLattice.Akita.Automatic.Ledger.Fold.Extractors`, `DR-043 reached single-fold knowledge` = `ProtogaLattice.Akita.Automatic.Ledger.Fold.Knowledge`, `DR-043 seed-averaged NIFS game` = `ProtogaLattice.Akita.Automatic.Ledger.Fold.fraction`, `DR-043 reported folding MSIS` = `ProtogaLattice.Akita.Automatic.Ledger.Fold.binding`, `DR-043 reported hash collision` = `ProtogaLattice.Akita.Automatic.Ledger.Fold.collision`, `DR-043 uniform program class` = `ProtogaLattice.Akita.Automatic.Programs`, `DR-043 direct Akita MSIS` = `ProtogaLattice.Akita.Automatic.directAdvantage`, `DR-043 folded Akita MSIS` = `ProtogaLattice.Akita.Automatic.foldedAdvantage`, `DR-043 raw Ajtai projection` = `ProtogaLattice.Akita.Automatic.Projectable`, `DR-043 fold MSIS` = `ProtogaLattice.Akita.Automatic.binding`, `DR-043 bounded hash collision` = `ProtogaLattice.Akita.Automatic.collision`, `DR-043 Poseidon2 fold target` = `ProtogaLattice.Akita.Automatic.target`, `W22 direct registration` = `ProtogaLattice.Akita.W22.Early.Registered`, `W22 Akita MSIS` = `ProtogaLattice.Akita.W22.Format.advantage`, `W22 boundary collision` = `ProtogaLattice.Akita.W22.Public.collision`, `DR-045 typed commitment, digest and decoder` = `ProtogaLattice.Akita.K30.Fresh.ChangeLane.Model`, `DR-045 local polynomial commitment` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.Pcs`, `DR-045 local curve projection binding` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveConflict`, `DR-045 local adaptive agreement` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.curveAgreement`, `DR-045 local proof injectivity` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.doubleAnswer`, `DR-045 local interpolation binding` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.rebind`, `DR-045 local Ajtai image binding` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Local.linear`, `DR-045 masked polynomial oracle setup` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.Setup`, `DR-045 joint report cap` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.foldRate`, `DR-045 curve projection binding` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.curveConflict`, `DR-045 adaptive curve agreement` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.agreement`, `DR-045 evaluation proof injectivity` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.doubleAnswer`, `DR-045 interpolation binding` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.rebind`, `DR-045 Ajtai image binding` = `ProtogaLattice.Akita.K30.Fresh.Arithmetic.Lane.linear`, `DR-039 checked program and circuit registration` = `ProtogaLattice.Akita.K30.Change.Live.Setup`, `DR-039 reached-fold programs with local randomness` = `ProtogaLattice.Akita.K30.Change.Live.Serialized.Pool`, `DR-039 local fold programs` = `ProtogaLattice.Akita.K30.Change.Fold.Extractors`, `DR-039 reached fold knowledge` = `ProtogaLattice.Akita.K30.Change.Fold.Knowledge`, `DR-039 single-fold failure fraction` = `ProtogaLattice.Akita.K30.Change.Fold.fraction`, `DR-039 Akita matrix family` = `ProtogaLattice.Akita.K30.Change.Fold.matrixRisk`, `DR-039 Akita MSIS report` = `ProtogaLattice.Akita.K30.Change.advantage`, `DR-039 folding MSIS report` = `ProtogaLattice.Akita.K30.Change.Fold.binding`, `DR-039 recursive state collision` = `ProtogaLattice.Akita.K30.Change.Fold.collision`, `DR-039 history or boundary collision` = `ProtogaLattice.Akita.K30.Change.Fold.endpoint`, `DR-043 fixed run registration` = `ProtogaLattice.Akita.K30.Joint.Deployment`, `DR-043 fixed run program class` = `ProtogaLattice.Akita.K30.Joint.Seeded.Programs`, `DR-043 fixed run raw projection` = `ProtogaLattice.Akita.K30.Joint.Seeded.Projectable`, `DR-043 fixed run Akita MSIS` = `ProtogaLattice.Akita.K30.Joint.Seeded.advantage`, `DR-043 fixed run fold MSIS` = `ProtogaLattice.Akita.K30.Joint.Seeded.binding`, `DR-043 fixed run collision` = `ProtogaLattice.Akita.K30.Joint.Seeded.digest`, `DR-043 fixed run fold target` = `ProtogaLattice.Akita.K30.Joint.Seeded.root`, `Nightstream program registration` = `ProtogaLattice.Akita.K30.Deployment`, `DR-040 message registration` = `ProtogaLattice.Akita.K30.Terminal.Parsing`, `terminal Akita MSIS` = `ProtogaLattice.Akita.K30.Terminal.advantage`, `fixed-seed tool class` = `ProtogaLattice.Akita.K30.Stage.Allowed`, `seed-independent program class` = `ProtogaLattice.Akita.K30.Seeded.Programs`, `raw Ajtai projection` = `ProtogaLattice.Akita.K30.Stage.queryGap`, `fixed-seed fold MSIS report` = `ProtogaLattice.Akita.K30.Recursive.kernel`, `sampled-seed fold MSIS report` = `ProtogaLattice.Akita.K30.Primitive.report`, `DR-040 Poseidon2 collision` = `ProtogaLattice.Akita.K30.Recursive.collision`, `DR-040 closing memory target` = `ProtogaLattice.Akita.K30.Recursive.memory`, `DR-040 Poseidon2 fold target` = `ProtogaLattice.Akita.K30.Recursive.root`, `DR-044 message registration` = `ProtogaLattice.Akita.K30.Typed.Parsing`, `key30 ordinary MSIS` = `ProtogaLattice.Akita.K30.Registry.advantage`, `key30 pinned MSIS` = `ProtogaLattice.Akita.K30.Mixed.solve`, `DR-044 Poseidon2 collision` = `ProtogaLattice.Akita.K30.Registry.collision`, `DR-044 Poseidon2 memory target` = `ProtogaLattice.Akita.K30.Registry.target`, `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `Affine MSIS` = `ProtogaLattice.RoK.Batch.MatrixMSIS`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `W24 opening MSIS` = `ProtogaLattice.Akita.Fresh24.W24.Opening.ordinary`, `W24 pinned opening MSIS` = `ProtogaLattice.Akita.Fresh24.W24.Opening.fixedView`, `W24 compiler registration` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Deployed.Template.Package.Checked`, `W24 Small Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.pairSuccess`, `W24 Small Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Primitive.segmentSuccess`, `W24 Medium Poseidon2 collision` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.pairSuccess`, `W24 Medium Poseidon2 segment target` = `ProtogaLattice.Akita.Fresh24.Transaction.Wire.Medium.Primitive.segmentSuccess`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.kernelSuccess`, `W24 joint fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.familySuccess`, `W24 joint memory games` = `ProtogaLattice.Akita.Fresh24.History.Global.game`, `W24 fixed MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.matrixSuccess`, `W24 fixed application games` = `ProtogaLattice.Akita.Fresh24.Starstream.AtSetup.game`, `W24 MSIS` = `ProtogaLattice.Akita.Fresh24.Starstream.matrixSuccess`, `W24 application games` = `ProtogaLattice.Akita.Fresh24.Starstream.game`.
 
 ## Open public claims
 
@@ -56,11 +137,6 @@ Statement fingerprints and axioms for the open proposition definitions.
 
 These targets have no test theorem closing them without additional premises.
 
-- `ExecChange.CollisionAt` (tests.Exec.ExecChange)
-- `ExecChange.EndpointCollision` (tests.Exec.ExecChange)
-- `ExecChange.Mismatch` (tests.Exec.ExecChange)
-- `ExecChange.PublicAccepts` (tests.Exec.ExecChange)
-- `ExecChange.Spend.Valid` (tests.Exec.ExecChange)
 - `ExecJointLive.Base.Passing` (tests.Exec.ExecJointLive)
 - `ExecJointLive.Base.accepts` (tests.Exec.ExecJointLive)
 - `ExecJointLive.acceptedFalseClaim` (tests.Exec.ExecJointLive)
@@ -94,19 +170,119 @@ These targets have no test theorem closing them without additional premises.
 
 These theorems state the indicated proposition under the listed binders or record fields.
 
-- `Repaired.rangeTightFor_of_rpSoundFor` states `Chain.RangeTightFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.Tests.Repaired.RPSoundFor)`.
-- `Nega64.ncRPNega_complete` states `Corollary1.RPComplete` given `inst (Fact), inst (NeZero), hmon (Polynomial.Monic), hM (LE.le), hb (LE.le)`.
-- `StepNonVacuity.sendRP_complete` states `Corollary1.RPComplete` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le)`.
-- `Nega64.ncRPNega_sound` states `Corollary1.RPSound` given `inst (Fact), inst (NeZero), hmon (Polynomial.Monic), hM (LE.le), hb (LE.le), hcard (LT.lt)`.
-- `StepNonVacuity.sendRP_sound` states `Corollary1.RPSound` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le)`.
-- `Counterexamples.theorem2SoundnessHomogeneous_of_theorem2Soundness` states `Counterexamples.Theorem2SoundnessHomogeneous` given `h (ProtogaLattice.Tests.Counterexamples.Theorem2Soundness)`.
-- `Knowledge.hbootSS` states `Knowledge.HBootSS` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hd (LE.le)`.
-- `Knowledge.hfoldTreeSS` states `Knowledge.HFoldTreeSS` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hd (LE.le), hn (LE.le)`.
-- `Knowledge.ncTreeSS` states `Knowledge.NCTreeSS` given `hb (LE.le)`.
-- `Repaired.rpCompleteFor_of` states `Repaired.RPCompleteFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.CompleteFor)`.
-- `Repaired.rpSoundFor_of` states `Repaired.RPSoundFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.SoundFor)`.
-- `Schedule.scheduleRun_of` states `Schedule.ScheduleRun` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hT1 (LE.le), hT (LE.le), hdeg (LE.le), hf0 (Eq), hbudget (LE.le), hdig (ProtogaLattice.Protocols.Scheme.DigitsCorrect)`.
-- `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `inst (Nontrivial)`.
+- `Repaired.rangeTightFor_of_rpSoundFor` states `Chain.RangeTightFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.Tests.Repaired.RPSoundFor)` (type `864cb4b78db98304`).
+- `Nega64.ncRPNega_complete` states `Corollary1.RPComplete` given `inst (Fact), inst (NeZero), hmon (Polynomial.Monic), hM (LE.le), hb (LE.le)` (type `ccaf963cc00a071a`).
+- `StepNonVacuity.sendRP_complete` states `Corollary1.RPComplete` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le)` (type `e5dcd836bfe6c64d`).
+- `Nega64.ncRPNega_sound` states `Corollary1.RPSound` given `inst (Fact), inst (NeZero), hmon (Polynomial.Monic), hM (LE.le), hb (LE.le), hcard (LT.lt)` (type `d955a03f22db7e8c`).
+- `StepNonVacuity.sendRP_sound` states `Corollary1.RPSound` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le)` (type `71fa9b55be057ff4`).
+- `Counterexamples.theorem2SoundnessHomogeneous_of_theorem2Soundness` states `Counterexamples.Theorem2SoundnessHomogeneous` given `h (ProtogaLattice.Tests.Counterexamples.Theorem2Soundness)` (type `6a2c96368cefbc5c`).
+- `Knowledge.hbootSS` states `Knowledge.HBootSS` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hd (LE.le)` (type `2deed8d0edfefb56`).
+- `Knowledge.hfoldTreeSS` states `Knowledge.HFoldTreeSS` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hd (LE.le), hn (LE.le)` (type `42297a6bb42cfd23`).
+- `Knowledge.ncTreeSS` states `Knowledge.NCTreeSS` given `hb (LE.le)` (type `8625aa71c1e4cc50`).
+- `Repaired.rpCompleteFor_of` states `Repaired.RPCompleteFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.CompleteFor)` (type `6b9c8dd5e87014c7`).
+- `Repaired.rpSoundFor_of` states `Repaired.RPSoundFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.SoundFor)` (type `b93dcf11e5670c2d`).
+- `Schedule.scheduleRun_of` states `Schedule.ScheduleRun` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hT1 (LE.le), hT (LE.le), hdeg (LE.le), hf0 (Eq), hbudget (LE.le), hdig (ProtogaLattice.Protocols.Scheme.DigitsCorrect)` (type `b8035d6fe978c46d`).
+- `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `R : Type, inst : CommRing R, inst (Nontrivial)` (type `6c8d245c13b74cb1`).
+
+## Other test theorems with named assumptions
+
+These theorems state their result directly. The target counts above exclude them.
+
+- `AffineBatch.reference_joint` takes `ProtogaLattice.RoK.Batch.MatrixMSIS`.
+- `ChangeBytes.digest_visibility` takes `ProtogaLattice.Akita.K30.Change.Live.Setup`.
+- `ChangeBytes.retains_nonces` takes `ProtogaLattice.Akita.K30.Change.Live.Setup`.
+- `ChangeBytes.terminal_preimages` takes `ProtogaLattice.Akita.K30.Change.Live.Setup`.
+- `JointCreate.binds_counts` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointCreate.rejects_changed_count` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointCreate.rejects_changed_direct` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointCreate.rejects_changed_folded` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointCreate.same_programs` takes `ProtogaLattice.Akita.Automatic.Registry`.
+- `JointCreate.separated` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointCreate.terminal_only` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.exact_execution` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Registered`, `ProtogaLattice.Akita.Automatic.Programs`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.failed_response` takes `ProtogaLattice.Akita.Automatic.Registry`.
+- `JointLedger.first_request` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Fold.Extractors`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.folded_execution` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Registered`, `ProtogaLattice.Akita.Automatic.Ledger.Fold.Extractors`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.observed_only` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Fold.Extractors`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.original_packet` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Registered`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.positive` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Registered`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.recovered_lengths` takes `ProtogaLattice.Akita.Automatic.Registry`.
+- `JointLedger.rejects_counts` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.rejects_dictionary` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.rejects_header` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.rejects_partial` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.rejects_profile` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.rejects_word` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.second_request` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Fold.Extractors`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `JointLedger.unreachable` takes `ProtogaLattice.Akita.Automatic.Registry`, `ProtogaLattice.Akita.Automatic.Ledger.Fold.Extractors`, `ProtogaLattice.Akita.W22.Early.Registered`, `ProtogaLattice.Akita.K30.Joint.Deployment`.
+- `Nightstream.fullLane` takes `ProtogaLattice.Akita.K30.Deployment`.
+- `Nightstream.present` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Typed.Parsing`.
+- `Nightstream.rejectChangedBoundary` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Typed.Parsing`.
+- `RecursiveCreate.histories` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Terminal.Parsing`.
+- `RecursiveCreate.rejectHeader` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Terminal.Parsing`.
+- `RecursiveCreate.rejectTransaction` takes `ProtogaLattice.Akita.K30.Deployment`, `ProtogaLattice.Akita.K30.Terminal.Parsing`.
+- `RecursiveCreate.shape` takes `ProtogaLattice.Akita.K30.Deployment`.
+- `RecursiveCreate.slots` takes `ProtogaLattice.Akita.K30.Deployment`.
+- `SeededCreate.registrationKey` takes `ProtogaLattice.Akita.K30.Deployment`.
+
+## `tests.Compression.AkitaBytes`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `ByteHistoryTen` | `byteHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `cdc0b0417c7f1f17` | The Small history uses one shared byte oracle, one ledger and at most eight packets. |
+| `ByteLinkedTen` | `byteLinkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `f7fdfc5467e1ffb0` | The five-piece verifier shares its byte-string digest oracle with the adaptive prover. |
+| `ByteShortTen` | `byteShortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `ea2a78531d41c276` | The Small verifier and prover can query one ideal digest oracle on arbitrary byte strings. |
+
+## `tests.Compression.AkitaCreate`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `ApplicationMediumTen` | `applicationMediumTen` | choice, Quot.sound, propext | W24 compiler registration, W24 Medium Poseidon2 collision, W24 Medium Poseidon2 segment target, W24 joint fixed MSIS | `be33f8ed78b3f51c` | One opening supplies the evaluation, linked WASM pairs and the interleaving run. |
+| `ApplicationSmallTen` | `applicationSmallTen` | choice, Quot.sound, propext | W24 compiler registration, W24 Small Poseidon2 collision, W24 Small Poseidon2 segment target, W24 joint fixed MSIS | `e476436460bae32f` | The two registered packages share a seed. |
+| `CreateHistoryTen` | `createHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `190b2cd4516fc377` | One to eight kind-17 proofs. |
+| `CreateLinkedTen` | `createLinkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `2faddef06bb56904` | One kind-17 proof. |
+| `CreateSmallTen` | `createSmallTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `5460b8d6b3094283` | One kind-17 proof. |
+| `FamilyTen` | `familyTen` | choice, Quot.sound, propext | W24 Small Poseidon2 collision, W24 Small Poseidon2 segment target, W24 joint fixed MSIS | `a7c2ad6ab45a2e1e` |  |
+| `MeasuredTen` | `measuredTen` | choice, Quot.sound, propext | W24 Small Poseidon2 collision, W24 Small Poseidon2 segment target, W24 fixed MSIS | `740ca0e017303277` |  |
+| `MediumTen` | `mediumTen` | choice, Quot.sound, propext | W24 Medium Poseidon2 collision, W24 Medium Poseidon2 segment target, W24 joint fixed MSIS | `b52172259f4b144c` |  |
+| `PinnedOpeningTen` | `pinnedOpeningTen` | choice, Quot.sound, propext | W24 pinned opening MSIS | `36be9aac77e148a3` | For this coefficient vector, bound the sum of all stopped solver successes. |
+| `RegisteredKnowledge` | `registeredKnowledge` | choice, Quot.sound, propext | W24 pinned opening MSIS, W24 Small Poseidon2 collision, W24 Small Poseidon2 segment target, W24 Medium Poseidon2 collision, W24 Medium Poseidon2 segment target, W24 joint fixed MSIS | `ccf0e7c2c32b25ff` | One pinned expansion. |
+| `RegisteredTen` | `registeredTen` | choice, Quot.sound, propext | W24 Small Poseidon2 collision, W24 Small Poseidon2 segment target, W24 Medium Poseidon2 collision, W24 Medium Poseidon2 segment target, W24 joint fixed MSIS | `8a2f44963f331c39` | Callers supply authenticated circuits for a game with independent ideal challenge and digest tables. |
+| `StandaloneTen` | `standaloneTen` | choice, Quot.sound, propext | W24 opening MSIS | `7a5bd76eb2a5c504` | Uniform setup pages with setup abort charged as failure. |
+| `SubmittedTen` | `submittedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `7a7f7a415c09dbcc` | DR-034 Small submitted create, Akita Theorem 10.45 and Lemma 10.47. |
+
+## `tests.Compression.AkitaHistory`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `HistoryTen` | `historyTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `b4b810161ee66ab7` | The kind-17 packets in a nonempty bundle must open the registered coordinator, UTXO and interleaving histories with aligned memory carries. |
+| `SmallHistoryTen` | `smallHistoryTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 joint memory games, W24 fixed application games | `14b4fe1629ff9be2` | A registered Small history has one to eight packets and a single query budget for its adaptive prover. |
+
+## `tests.Compression.AkitaSmall`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `CompactTen` | `compactTen` | choice, Quot.sound, propext | W24 MSIS, W24 application games | `c02a8901802f9873` | The same setup, tape and oracle fix the kind-17 body and the typed Akita suffix. |
+| `EnvelopeTen` | `envelopeTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `a8eb7b2626e20a0e` | The verifier reconstructs the pages from a kind-17 body and two disclosed terminal hash inputs using 568 ideal queries (DR-041). |
+| `IdealTen` | `idealTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `f7e1367469d6c0e6` | One adaptive program submits the kind-17 proof and pages to the ideal W24 verifier at the certified setup. |
+| `LinkedPacketTen` | `linkedPacketTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `79f998a4453b8467` | Two linked WASM pairs and an interleaving run share one kind-17 opening. |
+| `LinkedTen` | `linkedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `496a8ae5b75f368d` | Two linked pairs of WASM pieces and one interleaving piece use one typed W24 opening. |
+| `PageLaw` | `pageLaw` | choice, Quot.sound, propext |  | `28d3f75ebf75c37b` | Under independent uniform words, every successful flat setup has the same weight. |
+| `Projection` | `projection` | choice, Quot.sound, propext |  | `ab03eb1d6c8766dd` | Removing the side output preserves every query and the original proof pages for any oracle. |
+| `SealedTen` | `sealedTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `8dc67d30bcbc738d` | Sealed DR-034 recovery uses one fixed setup and matching ideal transcript fields. |
+| `ShortTen` | `shortTen` | choice, Quot.sound, propext | W24 fixed MSIS, W24 fixed application games | `49c5b758f6f79de0` | The original kind-17 verifier uses independent challenge and terminal digest oracles. |
+
+## `tests.Compression.AuthorizedBytes`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1AuthorizedBytesTen` | `v1AuthorizedBytesTen` | choice, Quot.sound, propext | DR-043 checked create matrices, DR-043 program and seed registration, DR-043 direct collision report, DR-043 direct Akita MSIS, W22 direct registration, DR-043 fixed run registration | `925e5b9db59fa063` | DR-043. |
+
+## `tests.Compression.ChangeBytes`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1ChangeBytesTen` | `v1ChangeBytesTen` | choice, Quot.sound, propext | DR-039 checked program and circuit registration, DR-039 reached-fold programs with local randomness, DR-039 local fold programs, DR-039 single-fold failure fraction, DR-039 Akita MSIS report, DR-039 folding MSIS report, DR-039 recursive state collision, DR-039 history or boundary collision | `bb793cc6194faad2` |  |
 
 ## `tests.Compression.CheckpointRegression`
 
@@ -150,6 +326,103 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `CompressionSoundness` | `compressionSoundness` | choice, Quot.sound, propext |  | `35bd5fa02650e432` | The verifier game's soundness bound with ideal Akita openings. |
 
+## `tests.Compression.FreshOpening`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AcceptedFold` | `acceptedFold` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup, DR-045 joint report cap | `116178d51c96f61b` | Under the DR-045 query limit and joint report cap, this test bounds the probability that the verifier and folded witness checks pass and the reader misses a short opening. |
+| `AdaptiveAttachment` | `adaptiveAttachment` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `8318f0451166132b` | DR-045 accounts for prior requests and attachment in one budget. |
+| `AdaptivePair` | `adaptivePair` | choice, Quot.sound, propext | DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `7c0016828fb17b1c` | DR-045 uses the same verifier, reader and oracle tables for two consecutive local updates. |
+| `AttachedFold` | `attachedFold` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup | `a8bd2fb0d7c3fb65` | This DR-045 test bounds the probability that honest attachment fails to preserve the base fold, produce an accepted fold with a nonempty pending state or recover the supplied opening. |
+| `FoldInspection` | `foldInspection` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup | `9307c53ec42f8298` | DR-045 keeps the original transcript and fold when checking the pending point. |
+| `HonestProfile` | `honestProfile` | choice, Quot.sound, propext | DR-045 local polynomial commitment | `bacf1679c5444365` | DR-045 bounds joint rejection for the supplied image and counts both kinds of query. |
+| `HonestRead` | `honestRead` | choice, Quot.sound, propext | DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `15353da108081078` | DR-045 bounds failure of acceptance or exact recovery for a fixed short input uniformly over masks and accepted prior states. |
+| `OneMonitor` | `oneMonitor` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup | `ff8b9d660350af02` | The DR-045 monitor counts a run once if any of the five tests fires. |
+| `OriginalLogBound` | `originalLogBound` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup, DR-045 curve projection binding, DR-045 adaptive curve agreement, DR-045 evaluation proof injectivity, DR-045 interpolation binding, DR-045 Ajtai image binding | `3065fe7508ae1b4e` | DR-045 fixes the opener before the tape, producer, lane position and oracle tables. |
+| `PublicGate` | `publicGate` | choice, Quot.sound, propext | DR-045 local polynomial commitment, DR-045 local curve projection binding, DR-045 local adaptive agreement, DR-045 local proof injectivity, DR-045 local interpolation binding, DR-045 local Ajtai image binding, DR-045 masked polynomial oracle setup | `99f1292688f4fb11` | DR-045 verifies this public condition without imposing a terminal or circuit relation. |
+| `ReportBudget` | `reportBudget` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 masked polynomial oracle setup | `ff0cf4a5d2b88de6` | DR-045 charges one extra sample table to test all five reports against a single run. |
+| `SamplingLaw` | `samplingLaw` | choice, Quot.sound, propext |  | `4da9aadcb9a5f0f2` | For each fixed ticket table the DR-045 sampler matches the joint distribution of the output and ordered query log using q uniform field elements and at most q ticket lookups. |
+| `SharedPositions` | `sharedPositions` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `1ad678dcc7627bba` | DR-045 checks all eight possible positions against one execution. |
+| `SharedRead` | `sharedRead` | choice, Quot.sound, propext | DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `d18201f1f6b5ff33` | DR-045 reads both fixed inputs from the same log using each image and receipt. |
+| `SuppliedOpening` | `suppliedOpening` | choice, Quot.sound, propext | DR-045 typed commitment, digest and decoder, DR-045 local polynomial commitment, DR-045 masked polynomial oracle setup | `9409e4d070854460` | For honest attachment, DR-045 counts a missing output, changed fold or inexact reading on a matching short input even when verification rejects. |
+
+## `tests.Compression.JointChange`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1JointChangeTen` | `v1JointChangeTen` | choice, Quot.sound, propext | DR-039 checked program and circuit registration, DR-039 local fold programs, DR-039 single-fold failure fraction, DR-039 Akita MSIS report, DR-039 folding MSIS report, DR-039 recursive state collision, DR-039 history or boundary collision | `0256dc8bb5fe6667` | DR-039. |
+
+## `tests.Compression.JointCreate`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AutomaticTen` | `automaticTen` | choice, Quot.sound, propext | DR-043 program and seed registration, DR-043 uniform program class, DR-043 direct Akita MSIS, DR-043 folded Akita MSIS, DR-043 raw Ajtai projection, DR-043 fold MSIS, DR-043 bounded hash collision, DR-043 Poseidon2 fold target, W22 direct registration, DR-043 fixed run registration | `2d2ed20eeab522ed` |  |
+| `DirectTen` | `directTen` | choice, Quot.sound, propext | W22 direct registration, W22 Akita MSIS, W22 boundary collision | `17dff85a1a1a8cde` |  |
+| `FoldedTen` | `foldedTen` | choice, Quot.sound, propext | DR-043 fixed run registration, DR-043 fixed run program class, DR-043 fixed run raw projection, DR-043 fixed run Akita MSIS, DR-043 fixed run fold MSIS, DR-043 fixed run collision, DR-043 fixed run fold target | `8298671b56754225` |  |
+
+## `tests.Compression.JointLedger`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AuthorizedCreateTen` | `authorizedCreateTen` | choice, Quot.sound, propext | DR-043 checked create matrices, DR-043 program and seed registration, DR-043 direct collision report, DR-043 direct Akita MSIS, W22 direct registration, DR-043 fixed run registration | `352d3cf6f8196d4f` |  |
+| `LedgerDirectTen` | `ledgerDirectTen` | choice, Quot.sound, propext | DR-043 program and seed registration, DR-043 ledger schedule and ROM, DR-043 direct collision report, DR-043 direct Akita MSIS, W22 direct registration, DR-043 fixed run registration | `eb08076e76efb247` |  |
+| `LedgerFoldTen` | `ledgerFoldTen` | choice, Quot.sound, propext | DR-043 program and seed registration, DR-043 ledger schedule and ROM, DR-043 local extractor family, DR-043 reached single-fold knowledge, DR-043 reported folding MSIS, DR-043 reported hash collision, DR-043 folded Akita MSIS, W22 direct registration, DR-043 fixed run registration | `7007858de1ed2f86` |  |
+| `LedgerTen` | `ledgerTen` | choice, Quot.sound, propext | DR-043 program and seed registration, DR-043 ledger schedule and ROM, DR-043 uniform program class, DR-043 direct Akita MSIS, DR-043 folded Akita MSIS, DR-043 raw Ajtai projection, DR-043 fold MSIS, DR-043 bounded hash collision, DR-043 Poseidon2 fold target, W22 direct registration, DR-043 fixed run registration | `d3ad9a6caf838cdf` |  |
+
+## `tests.Compression.Nightstream`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `EndToEndTen` | `endToEndTen` | choice, Quot.sound, propext | Nightstream program registration, DR-044 message registration, key30 ordinary MSIS, DR-044 Poseidon2 collision, DR-044 Poseidon2 memory target | `b860967aee806f69` |  |
+| `FamilyReduction` | `familyReduction` | choice, Quot.sound, propext | Nightstream program registration, DR-044 message registration | `66b47fdeb8c5719d` |  |
+| `FiniteVerification` | `finiteVerification` | choice, Quot.sound, propext | Nightstream program registration, DR-044 message registration | `43533e952b4a2f48` |  |
+| `FixedSupplyTen` | `fixedSupplyTen` | choice, Quot.sound, propext | Nightstream program registration, DR-044 message registration, key30 pinned MSIS, DR-044 Poseidon2 collision, DR-044 Poseidon2 memory target | `3d69b666c407a382` |  |
+| `SubmittedHistoryTen` | `submittedHistoryTen` | choice, Quot.sound, propext | Nightstream program registration, DR-044 message registration, key30 ordinary MSIS, DR-044 Poseidon2 collision, DR-044 Poseidon2 memory target | `54539a918c177836` |  |
+
+## `tests.Compression.RecursiveCreate`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `IvcReduction` | `ivcReduction` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `402fb80ca4dc1d30` | For any plan, seven terms bound acceptance with failed recovery of the submitted execution. |
+| `IvcTen` | `ivcTen` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration, terminal Akita MSIS, fixed-seed tool class, raw Ajtai projection, fixed-seed fold MSIS report, DR-040 Poseidon2 collision, DR-040 closing memory target, DR-040 Poseidon2 fold target | `322c8a4c840e3f2c` | The fixed-seed hypotheses bound the joint failure probability by (771 + N)/2²⁰ for N predecessor folds. |
+| `OriginalRootGroups` | `originalRootGroups` | choice, Quot.sound, propext |  | `4de628b2cfbebaab` | The original message binds the key and W roots. |
+| `RecursiveMediumTen` | `mediumTen` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration, terminal Akita MSIS, fixed-seed tool class, raw Ajtai projection, fixed-seed fold MSIS report, DR-040 Poseidon2 collision, DR-040 closing memory target, DR-040 Poseidon2 fold target | `8fca98a9e6e23f15` | The registered Medium runs need two predecessor folds and have conditional joint failure at most 773/2²⁰. |
+| `RecursiveSmallTen` | `smallTen` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration, terminal Akita MSIS, DR-040 Poseidon2 collision, DR-040 closing memory target | `970114c7837718d6` | The registered Small runs need no predecessor tools and have conditional joint failure at most 515/2²⁰. |
+| `TerminalAkita` | `terminalAkita` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `f244c58d4ba3849a` | One adaptive prover has three terminal packets and a joint cap of 2²¹ queries. |
+
+## `tests.Compression.RecursiveFoldTargets`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AcceptedResponse` | `acceptedResponse` | choice, Quot.sound, propext |  | `1fdd4a53bb36bcbe` | An accepted fold opens the combined commitment with norm at most 16,256. |
+| `Binding` | `binding` | choice, Quot.sound, propext |  | `d682335536f3f067` | Disagreeing lines for the same commitments yield a nonzero kernel vector of norm at most 2²⁴. |
+| `DirectReplies` | `directReplies` | choice, Quot.sound, propext |  | `3e626d3dd38ce649` | A zero fresh commitment suffices for direct recovery of two responses. |
+| `FreshOpeningReply` | `freshOpeningReply` | choice, Quot.sound, propext |  | `85e00127c7f6c508` | One ternary opening of the fresh commitment suffices for the raw response pair. |
+| `ResidualGap` | `residualGap` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `ff7b4ecbf2e98655` | Only generated inputs outside the two direct cases can count toward a projection miss. |
+| `ResponseEquations` | `responseEquations` | choice, Quot.sound, propext |  | `e127b19556d97f49` | The two raw answers each open the same commitment line at distinct challenges with norm at most 16,384. |
+| `RootTest` | `rootTest` | choice, Quot.sound, propext |  | `b0968c0a46b5a9a7` | The deterministic transcript uses the same algebraic tests whose density is bounded under uniform interactive draws. |
+| `UniformPathBound` | `uniformPathBound` | choice, Quot.sound, propext |  | `1bf4023fe2a44ea1` | For fixed openings, uniform interactive challenges hit a local algebraic target with probability at most 236/q² + 3/5⁶⁴. |
+
+## `tests.Compression.SeededCreate`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `FixedKeyConstant` | `fixedKeyConstant` | choice, Quot.sound, propext | Nightstream program registration | `a3c604dfc38eda7c` | For each fixed matrix there exists a constant winning vector independent of all game coins. |
+| `PublicTen` | `publicTen` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration, terminal Akita MSIS, seed-independent program class, raw Ajtai projection, sampled-seed fold MSIS report, DR-040 Poseidon2 collision, DR-040 closing memory target, DR-040 Poseidon2 fold target | `a463d510227f69c2` | One program schedule covers all public seeds with conditional joint failure below 2⁻¹⁰ on average. |
+| `RawChecker` | `rawChecker` | choice, Quot.sound, propext |  | `cefa05298472780f` | The executable check tests an admissible challenge, a short response and the registered Ajtai equation. |
+
+## `tests.Compression.TerminalFormat`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AddressBinding` | `addressBinding` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `ae330a1486ad22c8` | Changing any header or the public claims changes the typed oracle address at every stage. |
+| `Live` | `live` | choice, Quot.sound, propext | Nightstream program registration | `e6a2bb7b21f3446a` | Every deployment has padding that fits the registered widths, lengths and headers. |
+| `PacketChecks` | `packetChecks` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `b6beaf35c2321ccc` | For valid claims and transaction data, three terminal Akita checks decide acceptance. |
+| `RejectChangedInitial` | `rejectChangedInitial` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `18a8f108cf460137` | A wrong initial digest fails even when the prover changes the matching header. |
+| `RejectWrongSteps` | `rejectWrongSteps` | choice, Quot.sound, propext | Nightstream program registration, DR-040 message registration | `f623894c89950504` | A wrong step count fails even with recomputed digests. |
+| `Representable` | `representable` | choice, Quot.sound, propext | Nightstream program registration | `d119c577bc77f839` | The canonical proof can encode exactly the claims that pass the registered public checks. |
+| `RepresentableEndpoints` | `representableEndpoints` | choice, Quot.sound, propext | Nightstream program registration | `625e64ccfb292c00` | The public checks accept exactly the final states with the registered widths and a valid transaction. |
+
 ## `tests.Exec.ExecBoot`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -192,15 +465,15 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1ChangeComplete` | `v1ChangeComplete` | choice, Quot.sound, propext |  | `6789d0f7e5d1b07b` | For a fitting v1 block whose transition realizes the history update, three valid transaction witnesses give an accepted lane proof at the registered digest. |
+| `V1ChangeComplete` | `v1ChangeComplete` | choice, Quot.sound, propext |  | `347b9b0f6bef6174` | For a fitting v1 block whose transition realizes the history update, three valid transaction witnesses give an accepted lane proof at the registered digest. |
 | `V1ChangeGeometry` | `v1ChangeGeometry` | Quot.sound, propext |  | `2f181f53b83fce72` | The joint lane count test admits a single invocation precisely for a one-step batch with positive capacity. |
-| `V1ChangeReplay` | `v1ChangeReplay` | choice, Quot.sound, propext |  | `c0a4b22eb08af784` | Sequential replay succeeds exactly for three positive, conserving spends of the entire preceding output, including its outpoint and snapshot. |
-| `V1ChangeRun` | `v1ChangeRun` | choice, Quot.sound, propext |  | `5db4f08a34f561f2` | Every valid v1 witness run for a block refining the DR-039 transition computes the same ordered history as its decoded transaction frames. |
-| `V1ChangeSound` | `v1ChangeSound` | choice, Quot.sound, propext |  | `af72ba700038d74d` | Three checked spends conserve value and consume distinct outpoints given distinct parent IDs. |
-| `V1CoinPayments` | `v1CoinPayments` | choice, Quot.sound, propext |  | `13370a03f362cafc` | For the registered issuance and payments, replay forces each change amount. |
-| `V1HistoryBinding` | `v1HistoryBinding` | choice, Quot.sound, propext |  | `9a69f672bac2e809` | Equal-length histories with the same final digest agree at every position or give two different fixed-width inputs to the DR-039 history digest with equal outputs. |
-| `V1PublicChangeComplete` | `v1PublicChangeComplete` | choice, Quot.sound, propext |  | `6f0ef4569499471b` | With valid DR-039 handoffs, distinct transaction IDs, registered starts, successful statement checks and an accepted proof of the honest lane ends, the final endpoints alone suffice to reconstruct the accepted statement. |
-| `V1PublicChangeSound` | `v1PublicChangeSound` | choice, Quot.sound, propext |  | `05d8246a8b286e66` | Given extraction for the accepted DR-039 digest vector, the recovered invocations use the registered starts, transaction IDs and opened final states and pass the public transaction checks, or collide on the compared histories or endpoints. |
+| `V1ChangeReplay` | `v1ChangeReplay` | choice, Quot.sound, propext |  | `6b4c2bf5ce6fc246` | Sequential replay succeeds exactly for three positive, conserving spends of the entire preceding output, including its outpoint and snapshot. |
+| `V1ChangeRun` | `v1ChangeRun` | choice, Quot.sound, propext |  | `d8931307b5482fd8` | Every valid v1 witness run for a block refining the DR-039 transition computes the same ordered history as its decoded transaction frames. |
+| `V1ChangeSound` | `v1ChangeSound` | choice, Quot.sound, propext |  | `25829dbf2ccef99a` | Three checked spends conserve value and consume distinct outpoints given distinct parent IDs. |
+| `V1CoinPayments` | `v1CoinPayments` | choice, Quot.sound, propext |  | `60cbda40fac88928` | For the registered issuance and payments, replay forces each change amount. |
+| `V1HistoryBinding` | `v1HistoryBinding` | choice, Quot.sound, propext |  | `ea8548a3292694b4` | Equal-length histories with the same final digest agree at every position or give two different fixed-width inputs to the DR-039 history digest with equal outputs. |
+| `V1PublicChangeComplete` | `v1PublicChangeComplete` | choice, Quot.sound, propext |  | `4cc930543b56e540` | With valid DR-039 handoffs, distinct transaction IDs, registered starts, successful statement checks and an accepted proof of the honest lane ends, the final endpoints alone suffice to reconstruct the accepted statement. |
+| `V1PublicChangeSound` | `v1PublicChangeSound` | choice, Quot.sound, propext |  | `6466e71ac7dd1a75` | Given extraction for the accepted DR-039 digest vector, the recovered invocations use the registered starts, transaction IDs and opened final states and pass the public transaction checks, or collide on the compared histories or endpoints. |
 
 ## `tests.Exec.ExecCircuit`
 
@@ -219,12 +492,15 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `CompactRegisteredSmallCreateSound` | `compactRegisteredSmallCreateSound` | choice, Quot.sound, propext | Akita checkpoint | `382cee85a1bc8e73` | The checkpoint coupling bounds failed extraction from DR-037's six registered compact whole-run lanes at the Small create's direct layout, Rust's three batches of at most 32 draws and its chunks within a table of `2^24` cells, under its miss and collision hypotheses. |
-| `CompactRegisteredWholeRunSound` | `compactRegisteredWholeRunSound` | choice, Quot.sound, propext | Akita checkpoint | `55171e5f1d30617e` | The checkpoint coupling bounds failed extraction from DR-037's six registered compact whole-run lanes under its miss and collision hypotheses. |
+| `CompactRegisteredSmall512Sound` | `compactRegisteredSmall512Sound` | choice, Quot.sound, propext | Akita checkpoint | `2103d14ece81f85e` | The checkpoint coupling bounds failed extraction from three registered compact Small runs under its miss and collision hypotheses. |
+| `CompactRegisteredSmallCreateSound` | `compactRegisteredSmallCreateSound` | choice, Quot.sound, propext | Akita checkpoint | `7c3e352eadf938e9` | The checkpoint coupling bounds failed extraction from DR-037's six registered compact whole-run lanes at the Small create's direct layout, Rust's three batches of at most 32 draws and its chunks within a table of `2^24` cells, under its miss and collision hypotheses. |
+| `CompactRegisteredWholeRunSound` | `compactRegisteredWholeRunSound` | choice, Quot.sound, propext | Akita checkpoint | `d6014f2aed922364` | The checkpoint coupling bounds failed extraction from DR-037's six registered compact whole-run lanes under its miss and collision hypotheses. |
 | `DirectFreshReconstruct` | `directFreshReconstruct` | choice, Quot.sound, propext |  | `2684bf5c0d4c539b` | A satisfying v1 direct-layout assignment encodes into a valid fresh witness when it has constant column one, agrees with the public state, vanishes on unused private columns, and is ternary on width-one private columns. |
 | `DirectFreshV1SoundnessBits` | `directFreshV1SoundnessBits` | choice, Quot.sound, propext |  | `544e5dc467500e2d` | Concrete v1 per-draw soundness density for the 5-piece direct-assignment fresh-only create (`n = 23`, `d = 8`, `m = 5`, `eCount = 5`, `q = 2^64 − 59`) is strictly below `2^(−120)`. |
-| `RegisteredWholeRunSound` | `registeredWholeRunSound` | choice, Quot.sound, propext | Akita checkpoint | `79ff8d92af4ff5a5` | For a prover-selected registered whole-run create, the Akita checkpoint coupling bounds accepted missing or invalid extraction by queries times 32 over the field size plus the accepted-miss and returned-break probabilities. |
-| `WholeRunCheckpointSound` | `wholeRunCheckpointSound` | choice, Quot.sound, propext | Akita checkpoint | `15bad2cec69dc88b` | For DR-037's six whole-run lanes under Rust's direct layout and the canonical weights, a checkpoint coupling bounds accepted missing or invalid joined extraction by queries times 32 over the challenge field size plus the accepted extractor miss and returned-break probabilities. |
+| `RegisteredSmall512Sound` | `registeredSmall512Sound` | choice, Quot.sound, propext | Akita checkpoint | `94606564776143e8` | For a prover-selected registered Small frame, the Akita checkpoint coupling bounds accepted missing or invalid extraction by queries times 32 over the field size plus the accepted-miss and returned-break probabilities. |
+| `RegisteredWholeRunSound` | `registeredWholeRunSound` | choice, Quot.sound, propext | Akita checkpoint | `88f5f6a544ec932b` | For a prover-selected registered whole-run create, the Akita checkpoint coupling bounds accepted missing or invalid extraction by queries times 32 over the field size plus the accepted-miss and returned-break probabilities. |
+| `Small512CheckpointSound` | `small512CheckpointSound` | choice, Quot.sound, propext | Akita checkpoint | `0bb4e663d07ec236` | For the three-run Small profile and canonical weights, a checkpoint coupling bounds accepted missing or invalid joined extraction by queries times 32 over the challenge field size plus the accepted extractor miss and returned-break probabilities. |
+| `WholeRunCheckpointSound` | `wholeRunCheckpointSound` | choice, Quot.sound, propext | Akita checkpoint | `c835756c5ad3c809` | For DR-037's six whole-run lanes under Rust's direct layout and the canonical weights, a checkpoint coupling bounds accepted missing or invalid joined extraction by queries times 32 over the challenge field size plus the accepted extractor miss and returned-break probabilities. |
 
 ## `tests.Exec.ExecFiatShamir`
 
@@ -294,10 +570,10 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `V1EightUtxoSchedule` | `v1EightUtxoSchedule` | Quot.sound, propext |  | `3af93d05c65304ab` | The named Medium circuit preserves 24 × 664 positions with the same 498-row schedule as Large. |
 | `V1InterleavingSchedule` | `v1InterleavingSchedule` | choice, Quot.sound, propext |  | `9dfeb0db06c6405b` | For at most eight running WASM claims and one to 64 occupied interleaving rows, the chosen width keeps the running count within eight. |
-| `V1JointBlockComplete` | `v1JointBlockComplete` | choice, Quot.sound, propext |  | `c2387215fbfca14b` | For bounded geometry and injective packing, a sequential execution of up to 64 steps from 32-bit memory matching the compiled ROM has an accepted proof when the block and spans fit. |
-| `V1JointBlockRealizes` | `v1JointBlockRealizes` | choice, Quot.sound, propext |  | `d3abd0764b744967` | When geometry is bounded and records fit the field, every joint step matching the compiled ROM has a v1 block witness with the same ports and endpoint digests. |
-| `V1JointBlockRefines` | `v1JointBlockRefines` | choice, Quot.sound, propext |  | `4fae549cfe246e77` | For bounded geometry, the v1 block built from a program and ROM opens its input, checks the program and exact memory on the same ports, and commits the output. |
-| `V1JointBlockSound` | `v1JointBlockSound` | choice, Quot.sound, propext |  | `61079e8f80cc6197` | For bounded geometry and injective packing, a valid witness run of the compiled v1 block from a trusted root yields sequential execution or a collision at a run boundary. |
+| `V1JointBlockComplete` | `v1JointBlockComplete` | choice, Quot.sound, propext |  | `5a6df0f771a09591` | For bounded geometry and injective packing, a sequential execution of up to 64 steps from 32-bit memory matching the compiled ROM has an accepted proof when the block and spans fit. |
+| `V1JointBlockRealizes` | `v1JointBlockRealizes` | choice, Quot.sound, propext |  | `5fb78d62d0b68383` | When geometry is bounded and records fit the field, every joint step matching the compiled ROM has a v1 block witness with the same ports and endpoint digests. |
+| `V1JointBlockRefines` | `v1JointBlockRefines` | choice, Quot.sound, propext |  | `637c93c7670cf98f` | For bounded geometry, the v1 block built from a program and ROM opens its input, checks the program and exact memory on the same ports, and commits the output. |
+| `V1JointBlockSound` | `v1JointBlockSound` | choice, Quot.sound, propext |  | `513b6e31a469c340` | For bounded geometry and injective packing, a valid witness run of the compiled v1 block from a trusted root yields sequential execution or a collision at a run boundary. |
 | `V1LargeWasmKeyFit` | `v1LargeWasmKeyFit` | choice, Quot.sound, propext |  | `6ef21dc3bb3bb851` | Given the measured rows, columns and spans of the Large create, the block fits v1 with 22 column bits and needs 473,593 key elements (DR-038). |
 | `V1LargeWasmSchedule` | `v1LargeWasmSchedule` | choice, Quot.sound, propext |  | `4b741cef54f91bf8` | Large preserves all 24 × 664 trace positions in 32 steps of 498 rows (DR-038). |
 | `V1RunningWasmCount` | `v1RunningWasmCount` | choice, Quot.sound, propext |  | `a3bf40a11c6c1c77` | Counting traces that exceed a step width gives exactly the number of multi-step runs, assuming the prover uses minimal final padding. |
@@ -306,16 +582,16 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointDirectCheckpoint` | `v1JointDirectCheckpoint` | choice, Quot.sound, propext | Akita checkpoint | `e11070a755fd6398` | DR-034 and DR-038. |
-| `V1JointDirectExecution` | `v1JointDirectExecution` | choice, Quot.sound, propext |  | `2ec8845d28e271ab` | DR-038. |
+| `V1JointDirectCheckpoint` | `v1JointDirectCheckpoint` | choice, Quot.sound, propext | Akita checkpoint | `f71962907192259c` | DR-034 and DR-038. |
+| `V1JointDirectExecution` | `v1JointDirectExecution` | choice, Quot.sound, propext |  | `62731fe341a94556` | DR-038. |
 
 ## `tests.Exec.ExecJointLive`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `0dafe51cdc62bc26` | DR-038. |
-| `V1LiveMethodROM` | `v1LiveMethodROM` | choice, Quot.sound, propext |  | `e00aeace444b7599` | With a fixed ledger registration, every admitted dictionary gives exactly eight ROM words per registered method, with each limb at the registered address. |
-| `V1LiveRegistration` | `v1LiveRegistration` | choice, Quot.sound, propext |  | `20832b4ff9843165` | After decoding, the field checks accept exactly the registered schedule and the v1 file prefix selected by its step counts. |
+| `V1JointLiveSound` | `v1JointLiveSound` | choice, Quot.sound, propext | A1, Akita checkpoint | `c8b44c2184727684` | DR-038. |
+| `V1LiveMethodROM` | `v1LiveMethodROM` | choice, Quot.sound, propext |  | `1e4c3d706d45f48f` | With a fixed ledger registration, every admitted dictionary gives exactly eight ROM words per registered method, with each limb at the registered address. |
+| `V1LiveRegistration` | `v1LiveRegistration` | choice, Quot.sound, propext |  | `3e59ec23ed5a0f18` | After decoding, the field checks accept exactly the registered schedule and the v1 file prefix selected by its step counts. |
 
 ## `tests.Exec.ExecJointMemory`
 
@@ -329,18 +605,18 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointCompiledSound` | `v1JointCompiledSound` | choice, Quot.sound, propext | A1 | `035f11c29e47d3e7` | DR-038. |
-| `V1JointRegistration` | `v1JointRegistration` | choice, Quot.sound, propext |  | `962abb44f2695acf` | DR-038. |
-| `V1JointSelectedSound` | `v1JointSelectedSound` | choice, Quot.sound, propext | A1 | `4974b75afd65766e` | DR-038. |
+| `V1JointCompiledSound` | `v1JointCompiledSound` | choice, Quot.sound, propext | A1 | `fd349bd32b3dfea6` | DR-038. |
+| `V1JointRegistration` | `v1JointRegistration` | choice, Quot.sound, propext |  | `16c20ece560b4464` | DR-038. |
+| `V1JointSelectedSound` | `v1JointSelectedSound` | choice, Quot.sound, propext | A1 | `6b70e9b186eff85a` | DR-038. |
 
 ## `tests.Exec.ExecJointSecurity`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V1JointFileKnowledge` | `v1JointFileKnowledge` | choice, Quot.sound, propext | A1 | `128d42b7fcc06f5d` | DR-038 and DR-018. |
-| `V1JointFileSound` | `v1JointFileSound` | choice, Quot.sound, propext | A1 | `3fdf3004172e41ea` | DR-038. |
-| `V1JointFileSteps` | `v1JointFileSteps` | choice, Quot.sound, propext |  | `6d6a0d057b37dc9a` | DR-038. |
-| `V1JointPrefixBinding` | `v1JointPrefixBinding` | choice, Quot.sound, propext |  | `5b07ba26bde785d8` | Two clean kind-15 submissions with the same registered lane prefix have identical certified witness paths and results, or their comparison gives a Module-SIS solution. |
+| `V1JointFileKnowledge` | `v1JointFileKnowledge` | choice, Quot.sound, propext | A1 | `6f2c22fb1129345f` | DR-038 and DR-018. |
+| `V1JointFileSound` | `v1JointFileSound` | choice, Quot.sound, propext | A1 | `fed7634bda8a47a4` | DR-038. |
+| `V1JointFileSteps` | `v1JointFileSteps` | choice, Quot.sound, propext |  | `42e3c7b3fcf36f5f` | DR-038. |
+| `V1JointPrefixBinding` | `v1JointPrefixBinding` | choice, Quot.sound, propext |  | `98f832700fd3951a` | Two clean kind-15 submissions with the same registered lane prefix have identical certified witness paths and results, or their comparison gives a Module-SIS solution. |
 
 ## `tests.Exec.ExecLane`
 
@@ -538,8 +814,21 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `LinkedRunCreateRealSound` | `linkedRunCreateRealSound` | choice, Quot.sound, propext | Akita | `7fe3ea9755c4bebf` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted linked create of three checked whole-run claims and two midpoints on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
-| `LinkedRunCreateWireSound` | `linkedRunCreateWireSound` | choice, Quot.sound, propext | Akita | `5d93564767480999` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from accepted bytes of the linked create, whose verifier inputs are the create's, on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
+| `LinkedRunCreateWireSound` | `linkedRunCreateWireSound` | choice, Quot.sound, propext | Akita | `be05cec9d85774a9` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from accepted bytes of the linked create, whose verifier inputs are the create's, on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
 | `WholeRunCreateRealSound` | `wholeRunCreateRealSound` | choice, Quot.sound, propext | Akita | `d81f72cdca56e60d` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted create of three checked whole-run claims on six lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
+
+## `tests.Meta.AffineBatch`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AffineBatchFile` | `file_limit` | choice, Quot.sound, propext | Affine MSIS | `5deb7358cbfb0141` | With a mean allowance of 1,024 oracle calls and 2⁶³ local gate units, the complete byte verifier has joint false-acceptance and recovery loss below 2⁻¹⁰. |
+| `AffineBatchHeaders` | `registered` | choice, Quot.sound, propext | Affine MSIS | `56eb15fc56a395c0` | If joint false acceptance reaches ½, mean circuit size is at least 2¹⁰ weighted units. |
+| `AffineBatchMean` | `mean` | choice, Quot.sound, propext | Affine MSIS | `89f65bcc6a97b692` | With mean circuit size at most 2⁶¹ over the private tapes, joint error stays below 2⁻¹⁰. |
+| `AffineBatchQueries` | `queries` | choice, Quot.sound, propext | Affine MSIS | `63298eca5f7a1b01` | With mean local cost at most 2⁶³ and at most 1,024 mean oracle calls, joint error and the loss including all overruns are below 2⁻¹⁰. |
+| `AffineBatchReadback` | `reads` | choice, Quot.sound, propext | Affine MSIS | `0df49f0546e7ec9a` | The affine batch extractor returns source coordinates and has joint loss below 2⁻¹⁰. |
+| `AffineBatchReference` | `instantiated` | choice, Quot.sound, propext |  | `5dc3d077caba094a` | The reference circuit fits, always verifies, recovers its tables and rejects a false endpoint. |
+| `AffineBatchTen` | `bounded` | choice, Quot.sound, propext | Affine MSIS | `71eb57c464c27f29` | Joint acceptance of any false application history falls below 2⁻¹⁰ in the affine batch experiment. |
+| `AffineBatchSchedule` | `scheduled` | choice, Quot.sound, propext |  | `bb64005f457bbf6d` | Registered lengths 1, 2 and 64 share one batch, fit row (28,29) and open the registered terminal tables. |
 
 ## `tests.Meta.NonVacuity`
 
@@ -614,17 +903,17 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `CorrectedFig2Sound` | refuted by `corrected_fig2_not_sound`, at an instance | choice, Quot.sound, propext |  | `821d88411272760e` | Soundness of the verifier equation, with the corrected generators `Z_rs = Y_r (Y_s - 1)` for `0 ≤ r ≤ s ≤ k` (the mirrored reduced basis in the `k + 1` variables of Figure 2) and `y_0 ← 1`: if `f(w*(y)) = e*(y)` for every challenge, with `deg K_rs ≤ d - 2`, then every fresh witness satisfies `f(w_j) = 0`. |
-| `CorrectedFig2Sound` | refuted by `corrected_fig2_not_sound_bool`, at an instance | choice, Quot.sound, propext |  | `821d88411272760e` | Soundness of the verifier equation, with the corrected generators `Z_rs = Y_r (Y_s - 1)` for `0 ≤ r ≤ s ≤ k` (the mirrored reduced basis in the `k + 1` variables of Figure 2) and `y_0 ← 1`: if `f(w*(y)) = e*(y)` for every challenge, with `deg K_rs ≤ d - 2`, then every fresh witness satisfies `f(w_j) = 0`. |
+| `CorrectedFig2Sound` | refuted by `corrected_fig2_not_sound`, at an instance (type `3fba84e29d5937ea`) | choice, Quot.sound, propext |  | `821d88411272760e` | Soundness of the verifier equation, with the corrected generators `Z_rs = Y_r (Y_s - 1)` for `0 ≤ r ≤ s ≤ k` (the mirrored reduced basis in the `k + 1` variables of Figure 2) and `y_0 ← 1`: if `f(w*(y)) = e*(y)` for every challenge, with `deg K_rs ≤ d - 2`, then every fresh witness satisfies `f(w_j) = 0`. |
+| `CorrectedFig2Sound` | refuted by `corrected_fig2_not_sound_bool`, at an instance (type `3fba84e29d5937ea`) | choice, Quot.sound, propext |  | `821d88411272760e` | Soundness of the verifier equation, with the corrected generators `Z_rs = Y_r (Y_s - 1)` for `0 ≤ r ≤ s ≤ k` (the mirrored reduced basis in the `k + 1` variables of Figure 2) and `y_0 ← 1`: if `f(w*(y)) = e*(y)` for every challenge, with `deg K_rs ≤ d - 2`, then every fresh witness satisfies `f(w_j) = 0`. |
 | `LiteralBootBase` | refuted by `literal_boot_base_false` | choice, Quot.sound, propext |  | `2f0cb13bc6aa2aa3` | Theorem 3's base (line 719) with D.5's correctness step (line 1387): for `k' ≥ 2` and `b = ⌈(γ' − 1)^{1/k'}⌉`, every integer of absolute value at most `γ'` has `k'` signed digits in `[−(b − 1), b − 1]`. |
-| `LiteralBootDCheck` | refuted by `literal_boot_dCheck_false`, at an instance | choice, Quot.sound, propext |  | `9010d805ba48b7ae` | Completeness of Figure 3's `D` check as printed (lines 672–673): if `f(0) = 0` and the honest prover's `P = ∑_{r ≤ s} Z_rs K_rs` lies in the corrected ideal with `H = ∑_j L_j f(ω_j) + P` (line 664), then `∑_j b^j f(ω_j) = e + P(D)`, where `e = f(∑_j b^j ω_j)`. |
+| `LiteralBootDCheck` | refuted by `literal_boot_dCheck_false`, at an instance (type `dc789e522716d7e5`) | choice, Quot.sound, propext |  | `9010d805ba48b7ae` | Completeness of Figure 3's `D` check as printed (lines 672–673): if `f(0) = 0` and the honest prover's `P = ∑_{r ≤ s} Z_rs K_rs` lies in the corrected ideal with `H = ∑_j L_j f(ω_j) + P` (line 664), then `∑_j b^j f(ω_j) = e + P(D)`, where `e = f(∑_j b^j ω_j)`. |
 | `LiteralBootDigits1387` | refuted by `literal_boot_digits_1387_false` | choice, Quot.sound, propext |  | `37c9eaa5d6ba25cf` | D.5's condition (line 1387) as a claim: if `b^{k'} ≥ γ'`, the same digits exist. |
 | `LiteralBootDigits607` | refuted by `literal_boot_digits_607_false` | choice, Quot.sound, propext |  | `1541ed87151f4022` | Section 5.3's condition (line 607) as a claim: if `b^{k'} ≥ γ' − 1`, every integer of absolute value at most `γ'` has `k'` signed digits in `[−(b − 1), b − 1]`. |
-| `LiteralFig2Complete` | refuted by `literal_fig2_not_complete`, at an instance | choice, Quot.sound, propext |  | `dbfacbe2595eb8e3` | Figure 2's prover step as printed (`n = 1`): for valid inputs the honest prover finds `(K_rs)_{1 ≤ s ≤ r ≤ k}` such that, at every challenge the verifier can send (`y_0 ← 1`), the output accumulator satisfies the relation: `f(w*(y)) = e* = F(α) + ∑_{s ≤ r} K_rs(y) Z_rs(y)`, with `Z_rs = Y_r (Y_s - 1)`. |
-| `LiteralFig2Complete` | refuted by `literal_fig2_not_complete_bool`, at an instance | choice, Quot.sound, propext |  | `dbfacbe2595eb8e3` | Figure 2's prover step as printed (`n = 1`): for valid inputs the honest prover finds `(K_rs)_{1 ≤ s ≤ r ≤ k}` such that, at every challenge the verifier can send (`y_0 ← 1`), the output accumulator satisfies the relation: `f(w*(y)) = e* = F(α) + ∑_{s ≤ r} K_rs(y) Z_rs(y)`, with `Z_rs = Y_r (Y_s - 1)`. |
-| `LiteralFig2CompleteDeg` | refuted by `literal_fig2_not_complete_deg`, at an instance | choice, Quot.sound, propext |  | `a34c6752da7b3327` | Figure 2 as printed, now with the degree check `deg K_rs ≤ d - 2` and challenges restricted to a set `S` (the paper's sampling set `C`, which need not contain `0`). |
-| `LiteralFig2Sound` | refuted by `literal_fig2_not_sound`, at an instance | choice, Quot.sound, propext |  | `66ef1787e769a6a7` | Soundness of Figure 2's verifier equation as printed (`n = 1`): quotients `K_rs` for `1 ≤ s ≤ r ≤ k` with `Z_rs = Y_r (Y_s - 1)`, `y_0 ← 1` and `deg K_rs ≤ d - 2`. |
-| `LiteralTheorem1` | refuted by `literal_theorem1_false`, at an instance | choice, Quot.sound, propext |  | `5dfcaa2b13c5dc39` | Theorem 1 as printed, with Definition 9's ideal. |
+| `LiteralFig2Complete` | refuted by `literal_fig2_not_complete`, at an instance (type `5a77c7d40f90b942`) | choice, Quot.sound, propext |  | `dbfacbe2595eb8e3` | Figure 2's prover step as printed (`n = 1`): for valid inputs the honest prover finds `(K_rs)_{1 ≤ s ≤ r ≤ k}` such that, at every challenge the verifier can send (`y_0 ← 1`), the output accumulator satisfies the relation: `f(w*(y)) = e* = F(α) + ∑_{s ≤ r} K_rs(y) Z_rs(y)`, with `Z_rs = Y_r (Y_s - 1)`. |
+| `LiteralFig2Complete` | refuted by `literal_fig2_not_complete_bool`, at an instance (type `5a77c7d40f90b942`) | choice, Quot.sound, propext |  | `dbfacbe2595eb8e3` | Figure 2's prover step as printed (`n = 1`): for valid inputs the honest prover finds `(K_rs)_{1 ≤ s ≤ r ≤ k}` such that, at every challenge the verifier can send (`y_0 ← 1`), the output accumulator satisfies the relation: `f(w*(y)) = e* = F(α) + ∑_{s ≤ r} K_rs(y) Z_rs(y)`, with `Z_rs = Y_r (Y_s - 1)`. |
+| `LiteralFig2CompleteDeg` | refuted by `literal_fig2_not_complete_deg`, at an instance (type `3f36101ebba626de`) | choice, Quot.sound, propext |  | `a34c6752da7b3327` | Figure 2 as printed, now with the degree check `deg K_rs ≤ d - 2` and challenges restricted to a set `S` (the paper's sampling set `C`, which need not contain `0`). |
+| `LiteralFig2Sound` | refuted by `literal_fig2_not_sound`, at an instance (type `f0e310dbe932d397`) | choice, Quot.sound, propext |  | `66ef1787e769a6a7` | Soundness of Figure 2's verifier equation as printed (`n = 1`): quotients `K_rs` for `1 ≤ s ≤ r ≤ k` with `Z_rs = Y_r (Y_s - 1)`, `y_0 ← 1` and `deg K_rs ≤ d - 2`. |
+| `LiteralTheorem1` | refuted by `literal_theorem1_false`, at an instance (type `9aec6290352cd0ec`) | choice, Quot.sound, propext |  | `5dfcaa2b13c5dc39` | Theorem 1 as printed, with Definition 9's ideal. |
 | `Theorem2Soundness` | refuted by `theorem2Soundness_false` | choice, Quot.sound, propext |  | `80ec9517919ba00d` | Knowledge soundness of Theorem 2 (lines 507–511, proof in D.4, lines 1243–1383) for PGL-Fold with `y_0 ← 1` and the corrected index set, in its strongest deterministic form. |
 | `Theorem2SoundnessHomogeneous` | refuted by `theorem2SoundnessHomogeneous_false` | choice, Quot.sound, propext |  | `dbb37b9a17057681` | `Theorem2Soundness` restricted to constraints that are each homogeneous of degree `d`. |
 | `ZeroSlackAdmitted` | `zeroSlackAdmitted` | choice, Quot.sound, propext |  | `2562a220d88953a6` | Definition 6 as printed, with the slack `s = 0`. |
@@ -723,7 +1012,7 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `HistoryRecovery` | `history_recovery` | choice, Quot.sound, propext |  | `e7b9816b1fa1a528` | Each admitted attacker has one admitted extractor subject to both the missing-report and reached-collision bounds. |
+| `HistoryRecovery` | `history_recovery` | choice, Quot.sound, propext |  | `eadb5c32ea83a45b` | Each admitted attacker has one admitted extractor subject to both the missing-report and reached-collision bounds. |
 | `PinnedAcceptance` | `pinned_acceptance` | choice, Quot.sound, propext |  | `6f5be7640ae32d2b` | The registered v1 bit verifier accepts exactly the parsed files that pass its checks with the v1 seed and key30.vk bytes. |
 | `SeededWitness` | `seeded_witness` | choice, Quot.sound, propext |  | `0d34dce916bc4e34` | The seeded rank-17 MSIS game requires a decoded short nonzero witness for its seed-derived matrix. |
 | `TerminalWitness` | `terminal_witness` | choice, Quot.sound, propext |  | `33236c45d0d1d3d0` | The terminal MSIS break carries a nonzero short kernel vector for the loaded matrix. |

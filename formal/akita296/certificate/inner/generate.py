@@ -269,7 +269,7 @@ def export_all_rows(output):
             indent + "· have o : r=1 := by omega",
             indent + f"  subst r; exact done{b * 2 + 1}",
         ]
-    lines += ["#audit_axioms allImages", "end Inner32"]
+    lines += ["#audit_axioms Inner32.allImages", "end Inner32"]
     write(output, "InnerAll", lines)
 
 

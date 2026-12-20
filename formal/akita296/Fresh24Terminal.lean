@@ -121,6 +121,6 @@ theorem terminalAccepted (E : Type) [Field E] [Fintype E] [DecidableEq E] [Algeb
     exact ⟨messages, z, decoded, payload, terminalPassed_of_replay pub.sealed proof layout ran
       terminalSetup decoded (layout ▸ payload)⟩
 
-#audit_axioms terminalAccepted
+#audit_axioms ProtogaLattice.Akita.Fresh24.terminalAccepted
 
 end ProtogaLattice.Akita.Fresh24

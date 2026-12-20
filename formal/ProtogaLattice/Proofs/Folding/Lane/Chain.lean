@@ -21,8 +21,9 @@ run is one slot of the step at every node, at most `L` folds per accumulator.
 * `LaneChain.extract_fold`: one node, `lane_step_tree_extract` on the full grids. From children in
   `LaneAccRel` with bound `γ`, every collision is `0` or a solution of `MSIS_{6Tγ}`, and with none
   the node's openings are valid at `γ + T(b − 1)`.
-* `LaneChain.extract`: by induction on the tree, every node's collisions are `0` or solutions of
-  `MSIS_{6Tγ}` for the children's bound `γ = γ_max + L T (b − 1)`, and if every collision is `0`
+* `LaneChain.extract`: at a node with `j` folds below it, if all child subtrees satisfy `AllZero`,
+  each local collision is `0` or an `MSIS_{6Tγ}` solution for the children's bound
+  `γ = γ_max + j T (b − 1)` (`CollOK`). If every collision in the tree is `0`,
   the extracted witness is in `LaneAccRel` at the input's carried point and multipliers with bound
   `γ_max + L T (b − 1)` for a run of `L` folds, and every fresh opening is in `CCSFreshRelLane`.
 -/

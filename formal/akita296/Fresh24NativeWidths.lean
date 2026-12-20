@@ -37,6 +37,6 @@ theorem candidate_eq (word : UInt64) :
   · have hn : ¬word.toNat < NightstreamFPrime.Spec.fieldModulus := fun hlt => h (eq.mpr hlt)
     simp [h, hn]
 
-#audit_axioms candidate_eq
-#audit_axioms all_field_widths
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeWidths.candidate_eq
+#audit_axioms ProtogaLattice.Akita.Fresh24.NativeWidths.all_field_widths
 end ProtogaLattice.Akita.Fresh24.NativeWidths

@@ -87,6 +87,21 @@ and rejects a different kind. This uses the v1 key, sampler and fold limit.
   implements that update on valid witnesses. Under that hypothesis,
   `v1ChangeComplete` also needs a fitting block and spans and three valid
   witnesses. It yields acceptance by the v1 lane verifier.
+- [`joint_change_ten`](../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean)
+  proves recovery for the typed four-lane terminal experiment. With the
+  [registered circuits, local fold and primitive bounds](../../TRUST.md#three-registered-change-spends)
+  and at most 2²¹ queries, acceptance together with failure to recover
+  the twelve invocations has probability at most 657/2²⁰. The verifier
+  uses the public openings and one terminal packet. Only the extractor
+  walks the eight predecessor positions.
+- [`change_bytes_ten`](../../formal/ProtogaLattice/Claims/Compression/Nightstream/JointChange.lean)
+  starts from the original proof and evidence bytes. With the same
+  registration and computational assumptions, 2²⁰ challenge queries and
+  2²⁰ digest queries, it charges another 2⁻²⁰⁰ in the classical random
+  oracle model. [The receipt](../../formal/akita296/K30ChangeSubmittedRecovery.lean)
+  binds the recovered invocations to the three registered transactions.
+  [DR-043](DR-043-joint-terminal-recovery.md#three-registered-change-spends)
+  describes which messages enter each challenge.
 - `v1PublicChangeSound` assumes extraction of executions for the accepted
   history vector, successful ledger checks, distinct IDs and the public
   transaction checks. It binds the recovered invocations to the ledger

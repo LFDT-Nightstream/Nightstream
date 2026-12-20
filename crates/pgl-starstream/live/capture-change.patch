@@ -1,0 +1,35 @@
+--- a/crates/pgl-starstream/src/convert/joint.rs
++++ b/crates/pgl-starstream/src/convert/joint.rs
+@@ -130,4 +130,6 @@
+         if let Some(dir) = std::env::var_os("PGL_PIN_CAPTURE") {
+-            assert_eq!(transition, JointTransition::Boundary);
++            assert_eq!(transition, JointTransition::History);
+             capture::write(dir.as_ref(), run, &shape, &inputs, &plans, &circuit);
++            let path = std::path::Path::new(&dir).join(format!("{}.lanes", run.state.len()));
++            std::fs::write(path, lane_count.to_string()).unwrap();
+         }
+--- a/crates/protogalattice/src/support/commitment.rs
++++ b/crates/protogalattice/src/support/commitment.rs
+@@ -96,3 +96,21 @@
+     let mut h = Hash::new(pp_tag(shape, ccs, layout));
+-    PpDigest(pp_schedule(&mut h, &setup_words(shape, seed), ccs, layout))
++    let pp = PpDigest(pp_schedule(&mut h, &setup_words(shape, seed), ccs, layout));
++    if let Some(dir) = std::env::var_os("PGL_PIN_CAPTURE") {
++        use std::io::Write;
++        let target = |suffix| std::path::Path::new(&dir).join(std::format!("{}.{suffix}", pp.0[0].get()));
++        let writer = |suffix| std::io::BufWriter::new(std::fs::File::create(target(suffix)).unwrap());
++        let mut circuit = writer("ccs");
++        for word in ccs.words() {
++            circuit.write_all(&word.get().to_le_bytes()).unwrap();
++        }
++        circuit.flush().unwrap();
++        let mut spans = writer("layout");
++        for &word in layout {
++            spans.write_all(&u64::from(word).to_le_bytes()).unwrap();
++        }
++        spans.flush().unwrap();
++        std::fs::write(target("pp"), std::format!("{:?}", pp.0.map(Fq::get))).unwrap();
++        std::fs::write(target("setup"), std::format!("{:?}", setup_words(shape, seed).map(Fq::get))).unwrap();
++    }
++    pp
+ }

@@ -189,6 +189,11 @@ run_cmd do
 #audit_axioms ProtogaLattice.Exec.decTerm_enc
 #audit_axioms ProtogaLattice.Exec.decCell_enc
 #audit_axioms ProtogaLattice.Exec.decMat_enc
+example : (decodeCCS [1, 1, 1, 0, 0] : Option (FqCCS 7 1 1 1)).isSome = true := by rfl
+example : (decodeCCS [2, 1, 1, 0, 0] : Option (FqCCS 7 1 1 1)) = none := by rfl
+example : (decodeCCS [1, 2, 1, 0, 0] : Option (FqCCS 7 1 1 1)) = none := by rfl
+example : (decodeCCS [1, 1, 2, 0, 0] : Option (FqCCS 7 1 1 1)) = none := by rfl
+
 #audit_axioms ProtogaLattice.Exec.decodeCCS_ccsWords
 #audit_axioms ProtogaLattice.Exec.ccsWords_injective
 #audit_axioms ProtogaLattice.Exec.flatMap_chunks4

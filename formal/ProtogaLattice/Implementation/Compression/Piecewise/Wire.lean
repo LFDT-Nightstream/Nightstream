@@ -129,13 +129,13 @@ structure Envelope (Meta Inner : Type) (codec : Interfaces Meta Inner) (q : ℕ)
   noStandalone : codec.standaloneEmpty inner = true
 
 /-- The Rust decoder's outer framing, with exactly two WASM midpoints. -/
-def decodeEnvelope {Meta Inner : Type} (codec : Interfaces Meta Inner) (q : ℕ)
+def decodeEnvelopeFor (expected : ℕ) {Meta Inner : Type} (codec : Interfaces Meta Inner) (q : ℕ)
     (bs : Bytes) : Option (Envelope Meta Inner codec q) := do
   let (outer, bs) ← readArray bs
   let (ledger, bs) ← codec.ledgerFields bs
   let (piece, bs) ← readArray bs
   let (version, bs) ← readUInt bs
-  if version ≠ 2 then none else do
+  if version ≠ expected then none else do
     let (inner, bs) ← codec.innerProof bs
     if h : codec.standaloneEmpty inner = true then do
       let ((mid0, mid1), bs) ← readMidpoints q bs
@@ -144,47 +144,18 @@ def decodeEnvelope {Meta Inner : Type} (codec : Interfaces Meta Inner) (q : ℕ)
       if bs = [] then some ⟨ledger, inner, mid0, mid1, h⟩ else none
     else none
 
-/-- Every accepted envelope contains an explicitly decoded version 2 at the piece field. -/
-theorem decodeEnvelope_version {Meta Inner : Type} (codec : Interfaces Meta Inner) (q : ℕ)
-    (bs : Bytes) (e : Envelope Meta Inner codec q) (h : decodeEnvelope codec q bs = some e) :
-    ∃ outer b₀ ledger b₁ piece b₂ b₃,
-      readArray bs = some (outer, b₀) ∧ codec.ledgerFields b₀ = some (ledger, b₁) ∧
-      readArray b₁ = some (piece, b₂) ∧ readUInt b₂ = some (2, b₃) := by
-  unfold decodeEnvelope at h
-  cases h₀ : readArray bs with
-  | none => simp [h₀] at h
-  | some p₀ =>
-    rcases p₀ with ⟨outer, b₀⟩
-    cases h₁ : codec.ledgerFields b₀ with
-    | none => simp [h₀, h₁] at h
-    | some p₁ =>
-      rcases p₁ with ⟨ledger, b₁⟩
-      cases h₂ : readArray b₁ with
-      | none => simp [h₀, h₁, h₂] at h
-      | some p₂ =>
-        rcases p₂ with ⟨piece, b₂⟩
-        cases h₃ : readUInt b₂ with
-        | none => simp [h₀, h₁, h₂, h₃] at h
-        | some p₃ =>
-          rcases p₃ with ⟨version, b₃⟩
-          by_cases hv : version = 2
-          · subst version
-            refine ⟨outer, b₀, ledger, b₁, piece, b₂, b₃, ?_, ?_, ?_, ?_⟩
-            all_goals first | rfl | assumption
-          · simp [h₀, h₁, h₂, h₃, hv] at h
-
 set_option maxHeartbeats 1000000 in
 /-- An accepted envelope contains the two returned midpoints and consumes the full input after
 both arrays' extra fields. The callbacks are the explicitly trusted CBOR interfaces. -/
-theorem decodeEnvelope_consumes {Meta Inner : Type} (codec : Interfaces Meta Inner) (q : ℕ)
-    (bs : Bytes) (e : Envelope Meta Inner codec q) (h : decodeEnvelope codec q bs = some e) :
+theorem decodeEnvelopeFor_consumes (expected : ℕ) {Meta Inner : Type} (codec : Interfaces Meta Inner) (q : ℕ)
+    (bs : Bytes) (e : Envelope Meta Inner codec q) (h : decodeEnvelopeFor expected codec q bs = some e) :
     ∃ outer b₀ b₁ piece b₂ b₃ b₄ b₅ b₆,
       readArray bs = some (outer, b₀) ∧ codec.ledgerFields b₀ = some (e.ledger, b₁) ∧
-      readArray b₁ = some (piece, b₂) ∧ readUInt b₂ = some (2, b₃) ∧
+      readArray b₁ = some (piece, b₂) ∧ readUInt b₂ = some (expected, b₃) ∧
       codec.innerProof b₃ = some (e.inner, b₄) ∧
       readMidpoints q b₄ = some ((e.midpoint0, e.midpoint1), b₅) ∧
       finishArray codec.skip piece 3 b₅ = some b₆ ∧ finishArray codec.skip outer 5 b₆ = some [] := by
-  unfold decodeEnvelope at h
+  unfold decodeEnvelopeFor at h
   cases h₀ : readArray bs with
   | none => simp [h₀] at h
   | some p₀ =>
@@ -201,7 +172,7 @@ theorem decodeEnvelope_consumes {Meta Inner : Type} (codec : Interfaces Meta Inn
         | none => simp [h₀, h₁, h₂, h₃] at h
         | some p₃ =>
           rcases p₃ with ⟨version, b₃⟩
-          by_cases hv : version = 2
+          by_cases hv : version = expected
           · subst version
             cases h₄ : codec.innerProof b₃ with
             | none => simp [h₀, h₁, h₂, h₃, h₄] at h
@@ -228,6 +199,33 @@ theorem decodeEnvelope_consumes {Meta Inner : Type} (codec : Interfaces Meta Inn
                       · simp [h₀, h₁, h₂, h₃, h₄, hs, h₅, h₆, h₇, he] at h
               · simp [h₀, h₁, h₂, h₃, h₄, hs] at h
           · simp [h₀, h₁, h₂, h₃, hv] at h
+
+/-- The version 2 decoder for the whole-run frame. -/
+def decodeEnvelope {Meta Inner : Type} (codec : Interfaces Meta Inner) (q : ℕ)
+    (bs : Bytes) : Option (Envelope Meta Inner codec q) :=
+  decodeEnvelopeFor 2 codec q bs
+
+/-- An accepted envelope contains the two returned midpoints and consumes the full input after
+both arrays' extra fields. The callbacks are the explicitly trusted CBOR interfaces. -/
+theorem decodeEnvelope_consumes {Meta Inner : Type} (codec : Interfaces Meta Inner) (q : ℕ)
+    (bs : Bytes) (e : Envelope Meta Inner codec q) (h : decodeEnvelope codec q bs = some e) :
+    ∃ outer b₀ b₁ piece b₂ b₃ b₄ b₅ b₆,
+      readArray bs = some (outer, b₀) ∧ codec.ledgerFields b₀ = some (e.ledger, b₁) ∧
+      readArray b₁ = some (piece, b₂) ∧ readUInt b₂ = some (2, b₃) ∧
+      codec.innerProof b₃ = some (e.inner, b₄) ∧
+      readMidpoints q b₄ = some ((e.midpoint0, e.midpoint1), b₅) ∧
+      finishArray codec.skip piece 3 b₅ = some b₆ ∧ finishArray codec.skip outer 5 b₆ = some [] :=
+  decodeEnvelopeFor_consumes 2 codec q bs e h
+
+/-- Every accepted envelope contains an explicitly decoded version 2 at the piece field. -/
+theorem decodeEnvelope_version {Meta Inner : Type} (codec : Interfaces Meta Inner) (q : ℕ)
+    (bs : Bytes) (e : Envelope Meta Inner codec q) (h : decodeEnvelope codec q bs = some e) :
+    ∃ outer b₀ ledger b₁ piece b₂ b₃,
+      readArray bs = some (outer, b₀) ∧ codec.ledgerFields b₀ = some (ledger, b₁) ∧
+      readArray b₁ = some (piece, b₂) ∧ readUInt b₂ = some (2, b₃) := by
+  obtain ⟨outer, b₀, b₁, piece, b₂, b₃, _, _, _, h₀, h₁, h₂, h₃, _⟩ :=
+    decodeEnvelope_consumes codec q bs e h
+  exact ⟨outer, b₀, e.ledger, b₁, piece, b₂, b₃, h₀, h₁, h₂, h₃⟩
 
 /-- The nested decoder supplies these typed fields; its byte-level correctness is not assumed here. -/
 structure Header (q : ℕ) where

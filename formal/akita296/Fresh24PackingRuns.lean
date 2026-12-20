@@ -123,6 +123,6 @@ theorem packingAccepted {zMax rice : ℕ} (pub : Public) (proof : ByteArray)
       _ _ _ w rfl rfl rfl rfl rfl rfl rfl secondNumbers
       ⟨packing.shape.blocks, packing.shape.innerDegree, packing.opening.carrierDegree, 31, 10, false⟩ rfl rfl rfl
 
-#audit_axioms packingAccepted
+#audit_axioms ProtogaLattice.Akita.Fresh24.packingAccepted
 
 end ProtogaLattice.Akita.Fresh24

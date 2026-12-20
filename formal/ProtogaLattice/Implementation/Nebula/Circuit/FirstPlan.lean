@@ -55,6 +55,12 @@ theorem valid : geometry.FieldValid where
   belowModulus := by decide
   positive := by decide
 
+/-- The first test plan keeps rules 1 to 5, and its images are 32-bit words. -/
+theorem plan_valid : plan.Valid where
+  toValid := valid.toValid
+  romWords := by decide
+  ramWords := by decide
+
 theorem secure : geometry.Secure fieldModulus := by
   unfold Geometry.Secure
   decide +kernel

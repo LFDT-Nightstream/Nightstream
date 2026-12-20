@@ -31,7 +31,7 @@ mod setup;
 #[cfg(all(test, feature = "compress"))]
 pub(crate) use compressed::RunPart;
 #[cfg(feature = "compress")]
-pub use compressed::{CompressedFinalProof, CompressedReject, RunStatement, verify_lane_ivc_compressed};
+pub use compressed::{masked_change, CompressedFinalProof, CompressedReject, RunStatement, verify_lane_ivc_compressed};
 #[cfg(all(feature = "compress", feature = "prover"))]
 pub use compressed::{compress_finished_runs, compress_lane_ivc};
 #[cfg(feature = "prover")]

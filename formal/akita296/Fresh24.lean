@@ -1,5 +1,5 @@
-import tests.AkitaSchedules
-import tests.AxiomAudit
+import W24Schedules
+import tests.Meta.AxiomAudit
 
 /-! The live 512-row create's W-only opening in the schedule model of SuperNeo #296,
 commit `68b0b0d553297d83f1b6fbdd4216a032ce5f9e89`. Run `formal/scripts/check_fresh_akita.sh`.
@@ -253,13 +253,13 @@ open AkitaSchedules in
     nat (← groups[0]?.elim (throw "missing setup group") pure) ["setup_natural_len"]
   unless setup == 2 ^ 20 do throw <| IO.userError s!"W24 setup prefix differs: {setup}"
 
-#audit_axioms packingFits
-#audit_axioms tracesFit
-#audit_axioms normsFit
-#audit_axioms scheduleConditions
-#audit_axioms rootOpensOrCollision
-#audit_axioms rootTableOrCollision
-#audit_axioms compatibleTables
-#audit_axioms rootEvaluation
+#audit_axioms ProtogaLattice.Akita.Fresh24.packingFits
+#audit_axioms ProtogaLattice.Akita.Fresh24.tracesFit
+#audit_axioms ProtogaLattice.Akita.Fresh24.normsFit
+#audit_axioms ProtogaLattice.Akita.Fresh24.scheduleConditions
+#audit_axioms ProtogaLattice.Akita.Fresh24.rootOpensOrCollision
+#audit_axioms ProtogaLattice.Akita.Fresh24.rootTableOrCollision
+#audit_axioms ProtogaLattice.Akita.Fresh24.compatibleTables
+#audit_axioms ProtogaLattice.Akita.Fresh24.rootEvaluation
 
 end ProtogaLattice.Akita.Fresh24

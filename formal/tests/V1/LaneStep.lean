@@ -249,6 +249,15 @@ theorem v1LaneBindShapes : V1LaneBindShapes := by
   refine ⟨by decide, by decide, by unfold V1LaneBindShape laneUnits; decide, by decide,
     by unfold V1LaneBindShape laneUnits; decide, by decide⟩
 
+example :
+    Params.LaneSecurity.V1LaneBindShape 16 (clog2 (30 + 2)) 9 ∧
+    laneUnits 6 16 2 9 + clog2 (30 + 2) = 255 ∧
+    ¬ Params.LaneSecurity.V1LaneBindShape 16 (clog2 (31 + 2)) 9 ∧
+    laneUnits 6 16 2 9 + clog2 (31 + 2) = 256 ∧
+    ¬ Params.LaneSecurity.V1LaneBindShape 20 3 2 := by
+  unfold Params.LaneSecurity.V1LaneBindShape
+  decide
+
 /-! ## Axiom audit: the targets and every library theorem of the step on the lane cube -/
 
 #audit_axioms ProtogaLattice.Params.LaneSecurity.v1LaneBindKnowledge

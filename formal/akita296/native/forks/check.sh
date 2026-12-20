@@ -2,11 +2,11 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
-: "${SPONGEFISH_CRATE:?path to the published spongefish-0.8.0.crate archive}" "${SUPERNEO_FORMAL:?pinned SuperNeo Lake project with compiled imports}"
+: "${SPONGEFISH_CRATE:?path to the published spongefish-0.8.0.crate archive}"
 mkdir "${1:?supply a new output directory}"
 out=$(cd "$1" && pwd)
 mkdir "$out/pgl"
-git -C "$repo" archive f22d22e11679e8aef6466f08e6eb796ba6878fa8 | tar -xf - -C "$out/pgl"
+git -C "$repo" archive 95d272e234db0970249b511b7e3413034a051adbe26719ca23887f5b0471e0f7 | tar -xf - -C "$out/pgl"
 python3 - "$out" "$here" "$SPONGEFISH_CRATE" <<'PY'
 from pathlib import Path
 import hashlib
@@ -73,12 +73,11 @@ run_case() (
     PGL_AUDIT_DUPLEX="$dir/fork.trace" "$bin" verify "$dir/fixture"
     (unset PGL_FORK_PREFIX; "$bin" reject "$dir/fixture")
     cp "$here/CheckFork.lean" "$dir/"
-    cd "$SUPERNEO_FORMAL"
+    cd "$repo/formal"
     lake env bash -eu -c '
-        export LEAN_PATH="$1/.lake/akita-fresh-olean:$LEAN_PATH:$1/.lake/build/lib/lean"
-        cd "$2"
-        lean -DElab.async=false -DwarningAsError=true --run CheckFork.lean "$3"
-    ' bash "$repo/formal" "$dir" "$2"
+        cd "$1"
+        lean -DElab.async=false -DwarningAsError=true --run CheckFork.lean "$2"
+    ' bash "$dir" "$2"
     python3 "$here/traces.py" check "$out" "$dir" "$2"
 )
 run_case root 57

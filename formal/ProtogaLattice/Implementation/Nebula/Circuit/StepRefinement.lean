@@ -24,6 +24,20 @@ namespace ProtogaLattice.Exec.Memory
 open ProtogaLattice.Protocols.Memory
 open Fin.CommRing
 
+/-- The invariant of every carry between invocations: counters in range, and
+an open segment below `S_max`. -/
+structure Reach (p : Geometry) (c : MemoryCarry) : Prop where
+  seg : c.segIdx ≤ p.sMax
+  idx : c.idx ≤ p.n
+  openSeg : c.idx ≠ p.n → c.segIdx < p.sMax
+  ts : c.ts < 2 ^ p.wTs
+
+theorem reach_startCarry {p : Plan} : Reach p.toGeometry (startCarry (context p)) where
+  seg := Nat.zero_le _
+  idx := le_rfl
+  openSeg := fun h => absurd rfl h
+  ts := Nat.two_pow_pos _
+
 /-! ### Small values -/
 
 theorem two_pow_lt_modulus {k : ℕ} (small : k ≤ 63) : 2 ^ k < fieldModulus :=
@@ -39,6 +53,17 @@ theorem Geometry.n_lt {p : Geometry} (valid : p.FieldValid) : p.n < fieldModulus
 
 theorem Geometry.wTs_small {p : Geometry} (valid : p.FieldValid) : 2 ^ p.wTs ≤ 2 ^ 62 :=
   Nat.pow_le_pow_right (by norm_num) (valid.fieldEncoding.trans (by norm_num))
+
+theorem Geometry.sMax_small {p : Geometry} (valid : p.FieldValid) : p.sMax < 2 ^ 62 := by
+  have range := valid.timestampRange
+  have positive := valid.positive
+  have : p.sMax ≤ p.sMax * p.n * p.bOps := by
+    calc p.sMax = p.sMax * 1 * 1 := by ring
+      _ ≤ p.sMax * p.n * p.bOps := by
+        gcongr
+        · exact positive.2.2.1
+        · exact positive.1
+  exact lt_of_le_of_lt this (lt_of_lt_of_le range (Geometry.wTs_small valid))
 
 theorem Geometry.bOps_small {p : Geometry} (valid : p.FieldValid) : p.bOps < 2 ^ 62 := by
   have range := valid.timestampRange
@@ -70,6 +95,12 @@ namespace StepWitness
 
 variable {p : Geometry} {a : AppShape} (w : StepWitness p a)
 
+/-- The decoded input carry. -/
+def inCarry : MemoryCarry := decodeCarry w.carryIn
+
+/-- The decoded output carry. -/
+def outCarry : MemoryCarry := decodeCarry w.carryOut
+
 theorem cIn_eq {k : ℕ} (h : k < 42) : w.cIn k = w.carryIn ⟨k, h⟩ := by
   simp [cIn, carryWord, h]
 
@@ -77,6 +108,32 @@ theorem cOut_eq {k : ℕ} (h : k < 42) : w.cOut k = w.carryOut ⟨k, h⟩ := by
   simp [cOut, carryWord, h]
 
 variable {w} {zIn : List F}
+
+/-- SuperNeo's SPEC.md Algorithm 7: the rows select the reopen arm exactly when the input carry is
+closed. -/
+theorem RowsHold.arm (valid : p.FieldValid) (rows : w.RowsHold zIn) :
+    (w.isOpen = 1 ∧ w.inCarry.idx = p.n) ∨ (w.isOpen = 0 ∧ w.inCarry.idx ≠ p.n) := by
+  have word : w.inCarry.idx = (w.cIn 1).val := by
+    rw [cIn_eq w (by decide)]
+    rfl
+  rcases rows.openBit with zero | one
+  · refine Or.inr ⟨zero, fun closed => ?_⟩
+    have test := rows.openTest
+    rw [zero, sub_zero] at test
+    have equal : w.cIn 1 = natWord p.n := by
+      apply Fin.ext
+      rw [← word, closed, natWord_val (Geometry.n_lt valid)]
+    rw [equal, sub_self, zero_mul] at test
+    exact absurd test (by decide)
+  · refine Or.inl ⟨one, ?_⟩
+    have zero := rows.openZero
+    rw [one, mul_one, sub_eq_zero] at zero
+    rw [word, zero, natWord_val (Geometry.n_lt valid)]
+
+theorem PolyRows.toOpRows (rows : w.PolyRows) : w.OpRows :=
+  ⟨rows.opsBits, rows.diffBits, rows.tsBits, rows.readKeeps, rows.fresh, rows.noRomWrite,
+    rows.romRange, rows.ramRange, rows.padZero, rows.readProduct, rows.writeProduct,
+    rows.tsOut, rows.tsRange⟩
 
 /-! ### Bits -/
 
@@ -166,6 +223,9 @@ theorem OpRows.wellFormed (rows : w.OpRows) (j : Fin p.bOps) : (w.ops j).WellFor
     have := rows.padZero j x member
     rwa [StepWitness.pad, pad, one_mul] at this
   readKeeps := rows.readKeeps j
+
+theorem PolyRows.wellFormed (rows : w.PolyRows) (j : Fin p.bOps) : (w.ops j).WellFormed :=
+  rows.toOpRows.wellFormed w j
 
 /-- Rows O3, O5, O6, O7 give the typed slot rows. -/
 theorem OpRows.slotRows (rows : w.OpRows) (j : Fin p.bOps) :
@@ -335,12 +395,161 @@ theorem OpRows.stepRows (valid : p.FieldValid) (rows : w.OpRows)
 /-- The proposals of the step. -/
 def proposals : Digest × Digest := (w.proposalDigest 0, w.proposalDigest 4)
 
+/-- The carry after the arm's open, read from the circuit's effective words:
+the input carry with the step's challenges, start products, proposals, and
+chain starts. -/
+def stepStart : MemoryCarry where
+  segIdx := w.inCarry.segIdx
+  idx := w.idxEff.val
+  ts := w.inCarry.ts
+  eta := w.eta
+  products := ⟨fun c => w.startProduct (6 + c.val), fun c => w.startProduct (9 + c.val),
+    fun c => w.startProduct (12 + c.val), fun c => w.startProduct (15 + c.val)⟩
+  proposed := (carryDigest w.carryOut 18, carryDigest w.carryOut 22)
+  seen := ⟨w.previousDigest 0, w.previousDigest 4, w.previousDigest 8⟩
+  memRoot := w.inCarry.memRoot
+
+theorem readDigest_eq (v : Fin 42 → F) (start : ℕ) (fits : start + 3 < 42) :
+    readDigest v start fits = carryDigest v start := by
+  funext i
+  simp [readDigest, carryDigest, carryWord, show start + i < 42 by omega]
+
+theorem readCopies_eq (v : Fin 42 → F) (start : ℕ) (fits : start + 2 < 42) :
+    readCopies v start fits = fun c => carryWord v (start + c.val) := by
+  funext i
+  simp [readCopies, carryWord, show start + i < 42 by omega]
+
 theorem startProduct_open (word : ℕ) (opens : w.isOpen = 1) : w.startProduct word = 1 := by
   simp only [startProduct, opens, sub_self, zero_mul, add_zero]
 
 theorem startProduct_continue (word : ℕ) (continues : w.isOpen = 0) :
     w.startProduct word = w.cIn word := by
   simp [startProduct, continues]
+
+theorem carry_ext {E D : Type} {c c' : Carry E D} (segIdx : c.segIdx = c'.segIdx)
+    (idx : c.idx = c'.idx) (ts : c.ts = c'.ts) (eta : c.eta = c'.eta)
+    (products : c.products = c'.products) (proposed : c.proposed = c'.proposed)
+    (seen : c.seen = c'.seen) (memRoot : c.memRoot = c'.memRoot) : c = c' := by
+  cases c
+  cases c'
+  simp_all
+
+/-- The step's segment is below `S_max`: by the S_max row on a reopen, by the
+reach invariant on a continue. -/
+theorem RowsHold.segBelow (valid : p.FieldValid) (rows : w.RowsHold zIn)
+    (reach : Reach p w.inCarry) : w.inCarry.segIdx < p.sMax := by
+  rcases rows.arm valid with ⟨opens, -⟩ | ⟨-, notClosed⟩
+  · have row := rows.segRange
+    rw [opens, one_mul, sub_sub, sub_eq_zero] at row
+    have segBits := bitsWord_eq rows.segBits
+    rw [segBits, show w.cIn 0 = natWord w.inCarry.segIdx by
+      rw [cIn_eq w (by decide)]; exact (natWord_of_val _).symm, ← natWord_add] at row
+    have sMaxSmall := Geometry.sMax_small valid
+    have positive : 0 < p.sMax := valid.positive.2.2.2
+    have widthSmall : p.segWidth ≤ 62 := by
+      have := (Nat.log2_lt positive.ne').mpr sMaxSmall
+      unfold Geometry.segWidth
+      omega
+    have bitsSmall := lt_of_lt_of_le (bitsNat_lt w.segBits)
+      (Nat.pow_le_pow_right (by norm_num) widthSmall)
+    have segLe : w.inCarry.segIdx ≤ p.sMax := reach.seg
+    have equal := natWord_injective (by unfold fieldModulus Params.v1Modulus; omega)
+      (by unfold fieldModulus Params.v1Modulus; omega) row
+    omega
+  · exact reach.openSeg notClosed
+
+/-- The arm's open (SuperNeo's SPEC.md section 7.5) gives the step-start carry. -/
+theorem RowsHold.opened (valid : p.FieldValid) (rows : w.RowsHold zIn)
+    (reach : Reach p w.inCarry) :
+    (if w.inCarry.idx = p.n then Protocols.Memory.openSegment (setup p) w.inCarry w.proposals
+      else some w.inCarry) = some w.stepStart := by
+  rcases rows.arm valid with ⟨opens, closed⟩ | ⟨continues, notClosed⟩
+  · rw [ite_eq_left closed]
+    have segBelow := rows.segBelow w valid reach
+    rw [Protocols.Memory.openSegment,
+      ite_eq_left (show w.inCarry.segIdx < (setup p).geometry.sMax from segBelow)]
+    congr 1
+    have proposedOut : ∀ i : Fin 8, carryWord w.carryOut (18 + i) = w.proposal i := fun i => by
+      simpa [opens, cOut] using rows.proposed i
+    have etaOut : ∀ i : Fin 3, w.eta i = w.etaFresh i := fun i => by
+      simpa [opens, eta] using rows.eta i
+    have seenStart : ∀ i : Fin 12, w.seenPrev i = headerWords p i := fun i => by
+      simpa [opens] using rows.seenPrev i
+    apply carry_ext
+    · rfl
+    · simp [openedCarry, stepStart, rows.idxEff, opens]
+    · rfl
+    · show etaChallenges ⟨planDigest p, w.inCarry.ts, w.proposalDigest 0, w.inCarry.memRoot,
+        w.proposalDigest 4⟩ = w.eta
+      have memRoot : w.inCarry.memRoot = carryDigest w.carryIn 38 := readDigest_eq _ _ (by decide)
+      have ts : w.inCarry.ts = (w.cIn 2).val := by rw [cIn_eq w (by decide)]; rfl
+      rw [memRoot, ts, rows.freshEta]
+      funext i
+      exact (etaOut i).symm
+    · simp only [openedCarry, stepStart, startProduct_open w _ opens]
+      rfl
+    · show (w.proposalDigest 0, w.proposalDigest 4) =
+        (carryDigest w.carryOut 18, carryDigest w.carryOut 22)
+      congr 1 <;> funext i <;> simp only [proposalDigest, carryDigest]
+      · rw [dite_eq_left (by omega), ← proposedOut]
+        simp
+      · rw [dite_eq_left (by omega), ← proposedOut]
+        simp only
+        congr 1
+        omega
+    · show (⟨hash (.header .ops (planDigest p)), hash (.header .mem (planDigest p)),
+          hash (.header .mem (planDigest p))⟩ : Roots Digest) =
+        ⟨w.previousDigest 0, w.previousDigest 4, w.previousDigest 8⟩
+      congr 1 <;> funext i <;> simp only [previousDigest] <;>
+        rw [dite_eq_left (by omega), seenStart] <;> simp only [headerWords]
+      · rw [ite_eq_left (by omega)]
+        congr 1
+        exact Fin.ext (by simp; omega)
+      · rw [ite_eq_right (by omega)]
+        congr 1
+        exact Fin.ext (by simp; omega)
+      · rw [ite_eq_right (by omega)]
+        congr 1
+        exact Fin.ext (by simp; omega)
+    · rfl
+  · rw [ite_eq_right notClosed]
+    congr 1
+    have proposedOut : ∀ i : Fin 8, carryWord w.carryOut (18 + i) = carryWord w.carryIn (18 + i) :=
+      fun i => by simpa [continues, cOut, cIn] using rows.proposed i
+    have etaOut : ∀ i : Fin 3, w.eta i = carryWord w.carryIn (3 + i) :=
+      fun i => by simpa [continues, eta, cIn] using rows.eta i
+    have seenStart : ∀ i : Fin 12, w.seenPrev i = carryWord w.carryIn (26 + i) := fun i => by
+      simpa [continues, cIn] using rows.seenPrev i
+    have word : ∀ (k : ℕ) (h : k < 42), carryWord w.carryIn k = w.carryIn ⟨k, h⟩ := fun k h => by
+      simp [carryWord, h]
+    apply carry_ext
+    · rfl
+    · simp [stepStart, rows.idxEff, continues, cIn, word 1 (by decide)]
+      rfl
+    · rfl
+    · show readCopies w.carryIn 3 (by decide) = w.eta
+      rw [readCopies_eq]
+      funext i
+      exact (etaOut i).symm
+    · show (⟨readCopies w.carryIn 6 (by decide), readCopies w.carryIn 9 (by decide),
+          readCopies w.carryIn 12 (by decide), readCopies w.carryIn 15 (by decide)⟩ :
+            Products (Fin 3 → F)) = w.stepStart.products
+      simp only [stepStart, startProduct_continue w _ continues, readCopies_eq]
+      rfl
+    · show (readDigest w.carryIn 18 _, readDigest w.carryIn 22 _) =
+        (carryDigest w.carryOut 18, carryDigest w.carryOut 22)
+      rw [readDigest_eq, readDigest_eq]
+      congr 1 <;> funext i <;> simp only [carryDigest]
+      · exact (proposedOut ⟨i, by omega⟩).symm
+      · have := proposedOut ⟨4 + i, by omega⟩
+        simp only [show 18 + (4 + (i : ℕ)) = 22 + i by omega] at this
+        exact this.symm
+    · show (⟨readDigest w.carryIn 26 _, readDigest w.carryIn 30 _, readDigest w.carryIn 34 _⟩ :
+          Roots Digest) = ⟨w.previousDigest 0, w.previousDigest 4, w.previousDigest 8⟩
+      rw [readDigest_eq, readDigest_eq, readDigest_eq]
+      congr 1 <;> funext i <;> simp only [carryDigest, previousDigest] <;>
+        rw [dite_eq_left (by omega), seenStart] <;> simp only <;> congr 1 <;> omega
+    · rfl
 
 end StepWitness
 
@@ -443,6 +652,16 @@ theorem OpRows.wt_val (valid : p.FieldValid) (rows : w.OpRows) (j : Fin p.bOps)
     rw [Nat.add_assoc, natWord_add (w.cIn 2).val, natWord_of_val]]
   exact natWord_val sumSmall
 
+theorem RowsHold.idxEff_lt (valid : p.FieldValid) (rows : w.RowsHold zIn) (reach : Reach p w.inCarry) :
+    w.idxEff.val < p.n := by
+  have positive := valid.positive.2.2.1
+  rcases rows.arm valid with ⟨opens, -⟩ | ⟨continues, notClosed⟩
+  · rw [rows.idxEff, opens, sub_self, zero_mul]
+    exact positive
+  · have idx : w.inCarry.idx = (w.cIn 1).val := by rw [cIn_eq w (by decide)]; rfl
+    rw [rows.idxEff, continues, sub_zero, one_mul, ← idx]
+    exact lt_of_le_of_ne reach.idx notClosed
+
 /-- The fields of a pad slot are zero (O7), and so is its gated write stamp. -/
 theorem OpRows.padFields (rows : w.OpRows) (j : Fin p.bOps) (pad : (w.ops j).pad = 1) :
     w.rt j = 0 ∧ w.globalIndex j = 0 ∧ w.vr j = 0 ∧ w.vw j = 0 ∧ w.gatedWt j = 0 := by
@@ -516,6 +735,62 @@ theorem scanValue_val {slot : ScanSlotBits p} (all : ∀ x ∈ slot.lane, IsBit 
 theorem scanStamp_val (valid : p.FieldValid) {slot : ScanSlotBits p} (all : ∀ x ∈ slot.lane, IsBit x) :
     (bitsWord slot.stamp).val = slot.decode.stamp :=
   bitsWord_val (scanBits all).2 (by have := valid.fieldEncoding; omega)
+
+theorem RowsHold.scanIndex_val (valid : p.FieldValid) (rows : w.RowsHold zIn)
+    (reach : Reach p w.inCarry) (j : Fin p.bScan) :
+    (w.scanIndex j).val = w.idxEff.val * p.bScan + j := by
+  have idxLt := rows.idxEff_lt w valid reach
+  have cover := valid.exactCover
+  have below := valid.belowModulus
+  have bound : w.idxEff.val * p.bScan + j < fieldModulus := by
+    have : w.idxEff.val * p.bScan + j < p.n * p.bScan := by
+      calc w.idxEff.val * p.bScan + j < w.idxEff.val * p.bScan + p.bScan := by omega
+        _ = (w.idxEff.val + 1) * p.bScan := by ring
+        _ ≤ p.n * p.bScan := Nat.mul_le_mul_right _ idxLt
+    omega
+  rw [scanIndex, ← natWord_of_val w.idxEff, ← natWord_mul, ← natWord_add, natWord_val bound,
+    natWord_of_val]
+
+theorem take_scans (slots : Fin p.bScan → ScanSlotBits p) {k : ℕ} (hk : k < p.bScan) :
+    (List.ofFn fun j => (slots j).decode).take (k + 1) =
+      (List.ofFn fun j => (slots j).decode).take k ++ [(slots ⟨k, hk⟩).decode] :=
+  take_succ_ofFn _ hk
+
+theorem take_scans_length (slots : Fin p.bScan → ScanSlotBits p) {k : ℕ}
+    (hk : k ≤ p.bScan) : ((List.ofFn fun j => (slots j).decode).take k).length = k := by
+  simp [hk]
+
+/-- Row S2, copy `c`: the running IS product after the first `k` scan slots. -/
+theorem RowsHold.initialProducts (valid : p.FieldValid) (rows : w.RowsHold zIn)
+    (reach : Reach p w.inCarry) (c : Fin 3) :
+    ∀ k ≤ p.bScan, w.scanProductAfter 0 c k = w.startProduct (12 + c.val) *
+      scanFactor p (w.eta c) (w.idxEff.val * p.bScan) (w.records.initialScan.take k)
+  | 0, _ => by simp [scanProductAfter, scanFactor]
+  | k + 1, hk => by
+    have hk' : k < p.bScan := hk
+    have previous := RowsHold.initialProducts valid rows reach c k (by omega)
+    have all := rows.initialBits ⟨k, hk'⟩
+    rw [rows.initialProduct ⟨k, hk'⟩ c, previous]
+    simp only [records]
+    rw [take_scans _ hk', scanFactor_append, take_scans_length _ (by omega), mul_assoc,
+      fingerprintF_eq, scanStamp_val valid all, scanValue_val all,
+      rows.scanIndex_val w valid reach]
+
+/-- Row S3, copy `c`: the running FS product after the first `k` scan slots. -/
+theorem RowsHold.finalProducts (valid : p.FieldValid) (rows : w.RowsHold zIn)
+    (reach : Reach p w.inCarry) (c : Fin 3) :
+    ∀ k ≤ p.bScan, w.scanProductAfter 1 c k = w.startProduct (15 + c.val) *
+      scanFactor p (w.eta c) (w.idxEff.val * p.bScan) (w.records.finalScan.take k)
+  | 0, _ => by simp [scanProductAfter, scanFactor]
+  | k + 1, hk => by
+    have hk' : k < p.bScan := hk
+    have previous := RowsHold.finalProducts valid rows reach c k (by omega)
+    have all := rows.finalBits ⟨k, hk'⟩
+    rw [rows.finalProduct ⟨k, hk'⟩ c, previous]
+    simp only [records]
+    rw [take_scans _ hk', scanFactor_append, take_scans_length _ (by omega), mul_assoc,
+      fingerprintF_eq, scanStamp_val valid all, scanValue_val all,
+      rows.scanIndex_val w valid reach]
 
 end StepWitness
 

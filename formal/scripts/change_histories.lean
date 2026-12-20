@@ -1,12 +1,12 @@
 import ProtogaLattice.Implementation.Compression.Akita.Setup.Key30Bytes
 import ProtogaLattice.Implementation.Compression.Transcript.Replay
-import tests.Exec.ExecChange
+import ProtogaLattice.Proofs.Compression.History.Change
 import Lean.Data.Json
 import VCVio.Algorithms.Sha2
 
 /-! # Recompute the DR-039 public lane histories from Starstream transactions and roots. -/
 
-open ProtogaLattice ProtogaLattice.Tests.ExecChange ProtogaLattice.Exec.IVC.Lane
+open ProtogaLattice ProtogaLattice.Exec.IVC.Lane.Change ProtogaLattice.Exec.IVC.Lane
 
 def words (n : ℕ) (xs : Array ℕ) : IO (Fin n → Exec.Memory.F) := do
   unless xs.size == n && xs.all (· < Params.v1Modulus) do

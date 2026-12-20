@@ -95,7 +95,8 @@ def decMat (ws : List ℕ) : Option (List (FqCell q n M) × List ℕ) :=
 no word (`w = 0`) or one word `w > 0`. -/
 def decodeCCS (ws : List ℕ) : Option (FqCCS q n M s) :=
   match ws with
-  | _ :: _ :: _ :: k :: rest =>
+  | rows :: cols :: count :: k :: rest =>
+    if (rows, cols, count) ≠ (n, M, s) then none else
     match decodeMany (decTerm (q := q) (s := s)) k rest with
     | some (terms, rest') =>
       match decodeMany (decMat (q := q) (n := n) (M := M)) s rest' with
@@ -139,7 +140,7 @@ theorem decodeCCS_ccsWords (C : FqCCS q n M s) : decodeCCS (ccsWords C) = some C
       (C.mats l).length :: (C.mats l).flatMap fun c => [c.row.val, c.col.val, c.val.val]) ++
       if C.w = 0 then [] else [C.w])
   rw [ccsWords, List.append_assoc, List.append_assoc]
-  simp only [List.cons_append, List.nil_append, decodeCCS, hterms, hmats]
+  simp only [List.cons_append, List.nil_append, decodeCCS, ne_eq, not_true_eq_false, ite_false, hterms, hmats]
   have hm : (fun l : Fin s => ((List.finRange s).map C.mats).getD l.val []) = C.mats :=
     funext fun l => by simp [List.getD_eq_getElem?_getD]
   rcases C with ⟨mats, terms, w⟩

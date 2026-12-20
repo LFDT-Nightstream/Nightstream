@@ -1,8 +1,7 @@
-import ProtogaLattice.Implementation.Compression.Akita.Registered.Cubic
+import ProtogaLattice.Implementation.Export.Circuits.RegisteredLane
+import ProtogaLattice.Implementation.Compression.Akita.Registered.Main
 import ProtogaLattice.Implementation.Compression.Akita.Recursive.SecondStage.Switch
 import ProtogaLattice.Implementation.Compression.Akita.Recursive.Extension
-import ProtogaLattice.Implementation.Compression.Transcript.Replay
-import ProtogaLattice.Implementation.Compression.Akita.Setup.Key30Bytes
 import ProtogaLattice.Implementation.Compression.Akita.RingSwitch.Verifier
 import ProtogaLattice.Proofs.Compression.Akita.Recursive.Handoff
 import Lean.Data.Json.Parser
@@ -10,9 +9,8 @@ import Lean.Data.Json.Parser
 /-!
 # Read and re-encode the committed Rust kind-15 proof with the v1 Lean codecs
 
-The fixture checks field offsets, the fixed transcript, its three sum-checks, and the Akita
-root through the second recursive child’s signed response. The signed support digests use block and ascending
-position order from Akita d50f700 `akita_types::draw_group_fold_challenges`. The terminal
+The signed support digests use block and ascending position order from Akita d50f700
+`akita_types::draw_group_fold_challenges`. The terminal
 weights come from `AkitaStage2Verifier::expected_output_claim` on the same proof.
 The native values are read from `vectors/compressed/kind15_native_v1.json`, which
 `vectors/akita_terminal_emit.py` writes from that verifier's run on the same proof.
@@ -95,15 +93,8 @@ private def claimedSum {k span : ℕ} {steps : Fin k → ℕ} {valid : Bytes →
   UPoly.eval d.mu ⟨List.ofFn target⟩ + (List.ofFn d.psi).sum *
     (List.ofFn fun i => if (claimAt steps i).2 then d.xi i else 0).sum
 
-private def rootOf {steps : Fin 1 → ℕ} {valid : Bytes → Bool}
-    (native : Native) (key : CompressedTranscript.Key) (row : ℕ × ℕ) (arg : Argument steps valid)
-    (draws : CompressedTranscript.Draws 1 (claimCount steps) (CompressedTranscript.tableSpan (List.ofFn steps))
-      arg.rounds.1.val arg.keyRounds.1.val) : Except String ((Fin 3 → OpeningRequest) × AkitaRootVerifier.Root) := do
-  let span := CompressedTranscript.tableSpan (List.ofFn steps)
-  let points := ProtogaLattice.Compression.Algebra.rowPoint 5 draws.omega
-  let req := arg.openings key.commitment.2.val points (List.ofFn draws.rho) (List.ofFn draws.zeta)
-    draws.column span (row.2 - span - 2)
-  let proof := arg.opening.2.val
+private def rootOf (native : Native) (row : ℕ × ℕ) (req : Fin 3 → OpeningRequest)
+    (proof : Bytes) : Except String AkitaRootVerifier.Root := do
   let some root := AkitaRootVerifier.read row req proof | throw "invalid Akita root groups or proof prefix"
   unless (List.ofFn fun i : Fin 3 => (req i).point.length) == [30,27,28] &&
       (List.ofFn fun i : Fin 3 => (req i).value) == (← native.exts "root_openings") do
@@ -116,7 +107,7 @@ private def rootOf {steps : Fin 1 → ℕ} {valid : Bytes → Bool}
   unless (AkitaRootPayload.read (proof.take 255)).isNone &&
       (AkitaRootPayload.read (wordBytes 8 ProtogaLattice.Params.v1Modulus ++ proof.drop 8)).isNone do
     throw "noncanonical or truncated Akita root payload"
-  return (req,root)
+  return root
 
 private def supportBytes (support : List (ℕ × Int)) : Bytes :=
   UInt8.ofNat support.length :: support.flatMap fun (j,c) => wordBytes 2 j ++ [(Int8.ofInt c).toUInt8]
@@ -659,6 +650,7 @@ private def checkFoldResponse (native : Native) (key : CompressedTranscript.Key)
       (blocks.flatMap fun c => supportBytes (c.ambient profile.inner.dimension)) (ambient.getD i.val "")
   checkSuccessor native key session row root d decoded
 
+set_option compiler.extract_closed false in
 def main : IO Unit := do
   IO.ofExcept checkBinaryWeights
   let dir : System.FilePath := "../vectors/compressed"
@@ -667,14 +659,65 @@ def main : IO Unit := do
   let count ← IO.ofExcept <| (fixture.getObjVal? "steps").bind Lean.Json.getNat?
   let name ← IO.ofExcept <| do (← (← fixture.getObjVal? "files").getObjVal? "final").getStr?
   let original := (← IO.FS.readBinFile (dir / name)).data.toList
+  let size ← IO.ofExcept ((fixture.getObjVal? "final_bytes").bind Lean.Json.getNat?)
+  unless count == 64 && size == 118123 && original.length == size do
+    throw <| IO.userError "Expected a 64-step kind-15 proof of 118123 bytes"
+  let some key := CompressedTranscript.Key.read (← IO.FS.readBinFile "../crates/protogalattice/artifacts/key30.vk").data.toList
+    | throw <| IO.userError "Invalid pinned key30 verification key"
+  unless key.bytes == CompressedTranscript.key30Bytes do
+    throw <| IO.userError "The parsed Rust v1 verification key differs from the registered Lean key bytes"
+  let digest ← IO.ofExcept ((fixture.getObjVal? "pp").bind Lean.Json.getStr?)
+  let seed ← IO.ofExcept ((fixture.getObjVal? "seed").bind Lean.Json.getStr?)
+  let lane ← IO.ofExcept <| Lean.Json.parse (← IO.FS.readFile "../vectors/lane_package/fprime_v1.json")
+  let golden ← IO.ofExcept (lane.getObjVal? "golden")
+  unless digest == (← IO.ofExcept ((golden.getObjVal? "pp").bind Lean.Json.getStr?)) &&
+      seed == (← IO.ofExcept ((golden.getObjVal? "seed").bind Lean.Json.getStr?)) &&
+      hexBytes seed.toList == some ScheduledFile.pinnedSeed do
+    throw <| IO.userError "The kind-15 parameter digest or seed differs from the registered lane"
+  let some digestBytes := hexBytes digest.toList
+    | throw <| IO.userError "Invalid parameter digest encoding"
+  let some pp := (CompressedArgument.word.vector 4).decode digestBytes
+    | throw <| IO.userError "Invalid registered parameter digest"
+  unless digestBytes.length == 32 &&
+      Duplex.elemsOfBytes (q := ProtogaLattice.Params.v1Modulus) digestBytes == List.ofFn pp do
+    throw <| IO.userError "Registered parameter words disagree with the lane digest"
+  let states ← IO.ofExcept (fixture.getObjVal? "states")
+  for i in List.range count do
+    let z ← IO.ofExcept (endpoint states i)
+    let successor ← IO.ofExcept (endpoint states (i+1))
+    unless decide (Circuit.chainF z = successor) do
+      throw <| IO.userError s!"Reference application disagrees with the registered trace at step {i+1}"
+  let st : CompressedPrefix.Statement := ⟨count,← IO.ofExcept (endpoint states 0),← IO.ofExcept (endpoint states count)⟩
+  let statements := fun _ : Fin 1 => st
+  let registered := ProtogaLattice.Export.LanePackage.registeredLane
+    ProtogaLattice.Export.LanePackage.lane_h8 Circuit.chainApp.block Circuit.chainApp.block.fields
+  unless List.ofFn registered.pp == List.ofFn pp do
+    throw <| IO.userError "The assembled reference circuit disagrees with the recorded parameter digest"
+  let data := fun _ : Fin 1 => registered
+  let verify := RegisteredReplay.verify statements data key AkitaSetupPage.pageSize
+  let some file := verify original
+    | throw <| IO.userError "Registered kind-15 verification failed on the assembled circuit"
   let steps := fun _ : Fin 1 => count
-  let some (parts,suffix) := CompressedPrefix.read steps original
-    | throw <| IO.userError "Lean rejected the registered kind-15 run prefix"
-  let some row := CompressedSchedule.pick [count]
-    | throw <| IO.userError "No pinned key30 schedule row fits the fixture"
+  let parts := file.parts
+  let arg := file.arg
+  let row := file.row
+  let draws := file.draws
+  if RegisteredReplay.mainWith file (RegisteredReplay.matrixValue data file + 1) then
+    throw <| IO.userError "An altered matrix contribution passed the final main equation"
+  for running in [true,false] do
+    let altered : Argument steps (fun _ => true) := { arg with named := fun i m h =>
+      if (claimAt steps i).2 == running && m == 0 && h == 0 then arg.named i m h + 1 else arg.named i m h }
+    if RegisteredReplay.namedChecks (st := statements) data { file with arg := altered } then
+      throw <| IO.userError s!"The altered named claim passed with running={running}"
+  let wrongKey := { file with arg := { arg with keyValue := arg.keyValue + 1 } }
+  let tableHit := { file with draws := { draws with tau := fun _ => 0 } }
+  let zeroRow := { file with draws := { draws with omega := -1 } }
+  if RegisteredReplay.keyChecks wrongKey || RegisteredReplay.denominators tableHit ||
+      RegisteredReplay.denominators zeroRow then
+    throw <| IO.userError "An altered key evaluation or zero denominator passed"
+  unless CompressedSchedule.pick [count] == some row do
+    throw <| IO.userError "The replayed row differs from the key30 schedule"
   let codec := CompressedArgument.argumentCodec steps (fun _ => true)
-  let some arg := codec.exact suffix
-    | throw <| IO.userError "Lean rejected the aggregate argument syntax"
   unless arg.rounds.1.val == row.1 && arg.keyRounds.1.val == 25 do
     throw <| IO.userError "The sum-check round counts disagree with the key30 verifier"
   unless CompressedProfile.check row arg do
@@ -694,10 +737,6 @@ def main : IO Unit := do
       throw <| IO.userError s!"Lean decoded {field} at a different offset from the production fixture"
   unless (CompressedPrefix.header ++ CompressedPrefix.bytes 1 steps parts ++ codec.encode arg) == original do
     throw <| IO.userError "The kind-15 codecs changed the production proof bytes"
-  let some key := CompressedTranscript.Key.read (← IO.FS.readBinFile "../crates/protogalattice/artifacts/key30.vk").data.toList
-    | throw <| IO.userError "Invalid pinned key30 verification key"
-  unless key.bytes == CompressedTranscript.key30Bytes do
-    throw <| IO.userError "The parsed Rust v1 verification key differs from the registered Lean key bytes"
   let knownDigests := [
     (AkitaCommitmentDigest.sha3_256 [], "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a"),
     (AkitaCommitmentDigest.digest key.commitment.2.val, ← IO.ofExcept (native.hex "key_commitment_digest")),
@@ -706,25 +745,10 @@ def main : IO Unit := do
   for (actual, expected) in knownDigests do
     unless some actual == hexBytes expected.toList do
       throw <| IO.userError "SHA3-256 disagrees with the expected commitment digest"
-  let digest ← IO.ofExcept ((fixture.getObjVal? "pp").bind Lean.Json.getStr?)
-  let some pp := (hexBytes digest.toList).bind ((CompressedArgument.word.vector 4).decode)
-    | throw <| IO.userError "Invalid registered parameter digest"
-  let states ← IO.ofExcept (fixture.getObjVal? "states")
-  for i in List.range count do
-    let z ← IO.ofExcept (endpoint states i)
-    let successor ← IO.ofExcept (endpoint states (i+1))
-    unless decide (Circuit.chainF z = successor) do
-      throw <| IO.userError s!"Reference application disagrees with the registered trace at step {i+1}"
-  let st : CompressedPrefix.Statement := ⟨count,← IO.ofExcept (endpoint states 0),← IO.ofExcept (endpoint states count)⟩
-  let runWords := fun c => CompressedTranscriptStatement.registeredParts pp st (parts c)
-  let some draws := CompressedTranscript.replay key runWords row arg
-    | throw <| IO.userError "Rejected kind-15 transcript schedule"
   let nativeSession := "ProtogaLattice/v1/compress/akita".toUTF8.data.toList ++
     (← IO.ofExcept (native.nats "session_words")).flatMap (wordBytes 8)
-  let (requests,root) ← IO.ofExcept (rootOf native key row arg draws)
-  let plan := AkitaTerminalReplay.terminalPlan (AkitaTerminalCheck.openingArity-1)
-  unless AkitaRegisteredCubic.verify false plan 0 AkitaSetupPage.pageSize key row draws.sessionBytes requests arg.opening.2.val do
-    throw <| IO.userError "the root-to-terminal opening verifier rejected the registered proof"
+  let requests := RegisteredReplay.requests key file
+  let root ← IO.ofExcept (rootOf native row requests arg.opening.2.val)
   let some d := AkitaReplayedRoot.draw row draws.sessionBytes root | throw <| IO.userError "Akita evaluation batch failed"
   let expected ← IO.ofExcept (native.exts "root_weights")
   unless List.ofFn d.weights == expected && d.nonce.val == (← IO.ofExcept (native.nat "root_batch_nonce")) &&
@@ -739,13 +763,16 @@ def main : IO Unit := do
   unless (pool [q,1,2,3,4,5,6,q]).map List.ofFn == some ([⟨1,2⟩,⟨3,4⟩,⟨5,6⟩] : List E) &&
       (pool [q,q,1,2,3,4,5,q]).isNone do throw <| IO.userError "incorrect Akita challenge pool acceptance"
   unless draws.sessionBytes == nativeSession do throw <| IO.userError "Akita session differs from Rust"
-  unless (checkRounds (arg.fresh 0) (draws.fresh 0).rho 0).isSome do throw <| IO.userError "Fresh sum-check rejected"
-  unless (checkRounds arg.rounds.2 draws.rho (claimedSum arg parts draws)).isSome do throw <| IO.userError "Main sum-check rejected"
-  unless (checkRounds arg.keyRounds.2 draws.zeta arg.keyPart).isSome do throw <| IO.userError "Key sum-check rejected"
+  unless RegisteredReplay.target file == claimedSum arg parts draws do
+    throw <| IO.userError "Main sum-check starts from a different public claim"
   let changed := { arg with fresh := fun c i j =>
     if i.val == 0 && j.val == 1 then arg.fresh c i j + 1 else arg.fresh c i j }
+  let runWords := fun c => CompressedTranscriptStatement.registeredParts pp st (parts c)
   let some changedDraws := CompressedTranscript.replay key runWords row changed
     | throw <| IO.userError "Changed field element broke the transcript schedule"
   unless changedDraws.sessionBytes != nativeSession &&
       (checkRounds (changed.fresh 0) (changedDraws.fresh 0).rho 0).isNone do
     throw <| IO.userError "Changed fresh coefficient failed to change the session and invalidate the sum-check"
+  let changedOpening := original.modify (size - 1) (· ^^^ 1)
+  unless (verify changedOpening).isNone do
+    throw <| IO.userError "Registered replay accepted the flipped final opening byte"

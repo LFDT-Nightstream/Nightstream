@@ -33,6 +33,6 @@ theorem terminalSetupOfAccept {zMax rice : ℕ} (pub : Public) (proof : ByteArra
     simp only [terminalValue, h, Option.map_none] at success
     contradiction
 
-#audit_axioms terminalSetupOfAccept
+#audit_axioms ProtogaLattice.Akita.Fresh24.terminalSetupOfAccept
 
 end ProtogaLattice.Akita.Fresh24

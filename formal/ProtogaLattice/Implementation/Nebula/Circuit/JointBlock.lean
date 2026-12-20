@@ -157,37 +157,54 @@ theorem holds_iff {v : Env} {z z' : Fin 4 → F} (bounds : GeometryBounds p) :
 end Layout
 open Layout
 
-def block (p : Geometry) (prog : Program) (rom : Rom p) : Circuit.Block fieldModulus 4 :=
-  (bundle p prog rom).block
+structure Presentation (p : Geometry) (prog : Program) (rom : Rom p) where
+  block : Circuit.Block fieldModulus 4
+  decode : (Fin (4 + block.k) → F) → Memory.Env
+  sound : ∀ {z ω}, block.valid z ω → (bundle p prog rom).Holds z (block.step z ω) (decode ω)
 
-def read (p : Geometry) (prog : Program) (rom : Rom p) (ω : Fin (4 + (block p prog rom).k) → F) :
+namespace Presentation
+
+variable {rom : Rom p} (P : Presentation p prog rom)
+
+def Complete : Prop :=
+  ∀ {z z' : Fin 4 → F} {v : Memory.Env}, (∀ i, (bundle p prog rom).count ≤ i → v i = 0) →
+    (bundle p prog rom).Holds z z' v →
+    ∃ ω, P.block.valid z ω ∧ P.block.step z ω = z' ∧ P.decode ω = v
+
+def reference (p : Geometry) (prog : Program) (rom : Rom p) : Presentation p prog rom where
+  block := (bundle p prog rom).block
+  decode := (bundle p prog rom).values
+  sound := (bundle p prog rom).sound (targets_below _ _ _)
+
+theorem reference_complete (p : Geometry) (prog : Program) (rom : Rom p) :
+    (reference p prog rom).Complete :=
+  fun zero holds => (bundle p prog rom).complete (targets_below _ _ _) zero holds
+
+def read (ω : Fin (4 + P.block.k) → F) :
     Step (Fin prog.width → F) :=
-  (values p prog.toAppShape (expand prog.toAppShape rom ((bundle p prog rom).values ω))).decode
+  (values p prog.toAppShape (expand prog.toAppShape rom (P.decode ω))).decode
 
-theorem block_matches (p : Geometry) (prog : Program) (rom : Rom p)
-    (ω : Fin (4 + (block p prog rom).k) → F) :
-    Matches rom (read p prog rom ω).before :=
-  expand_matches prog.toAppShape rom ((bundle p prog rom).values ω)
+theorem block_matches
+    (ω : Fin (4 + P.block.k) → F) :
+    Matches rom (P.read ω).before :=
+  expand_matches prog.toAppShape rom (P.decode ω)
 
-variable {rom : Rom p}
-
-theorem block_sound {z : Fin 4 → F} {ω : Fin (4 + (block p prog rom).k) → F}
-    (bounds : GeometryBounds p) (valid : (block p prog rom).valid z ω) :
-    Covered K p (prog.step p) (read p prog rom ω) ∧
-      z = boundary p prog.inputWidth ((read p prog rom ω).input,image p (read p prog rom ω).before) ∧
-      (block p prog rom).step z ω = boundary p prog.inputWidth
-        ((read p prog rom ω).output,image p (read p prog rom ω).after) := by
-  obtain ⟨eq,start,last⟩ := (holds_iff bounds).mp
-    ((bundle p prog rom).sound (targets_below _ _ _) valid)
+theorem block_sound {z : Fin 4 → F} {ω : Fin (4 + P.block.k) → F}
+    (bounds : GeometryBounds p) (valid : P.block.valid z ω) :
+    Covered K p (prog.step p) (P.read ω) ∧
+      z = boundary p prog.inputWidth ((P.read ω).input,image p (P.read ω).before) ∧
+      P.block.step z ω = boundary p prog.inputWidth
+        ((P.read ω).output,image p (P.read ω).after) := by
+  obtain ⟨eq,start,last⟩ := (holds_iff bounds).mp (P.sound valid)
   obtain ⟨h,route⟩ := equations_sound p prog _ bounds eq
   exact ⟨h.covered bounds route,start,last⟩
 
-theorem block_complete {w : Step (Fin prog.width → F)} (bounds : GeometryBounds p)
+theorem block_complete (complete : P.Complete) {w : Step (Fin prog.width → F)} (bounds : GeometryBounds p)
     (fits : p.FitsWord fieldModulus) (h : Holds K p (prog.step p) w) (same : Matches rom w.before) :
     let z := boundary p prog.inputWidth (w.input,image p w.before)
-    ∃ ω, (block p prog rom).valid z ω ∧
-      (block p prog rom).step z ω = boundary p prog.inputWidth (w.output,image p w.after) ∧
-      (read p prog rom ω).ports = w.ports := by
+    ∃ ω, P.block.valid z ω ∧
+      P.block.step z ω = boundary p prog.inputWidth (w.output,image p w.after) ∧
+      (P.read ω).ports = w.ports := by
   obtain ⟨x,e,valid,route,opens⟩ := encode_step bounds fits h
   obtain ⟨v,zero,cleared,values_eq,eq⟩ := equations_complete p bounds valid route
   have fixed : Matches rom x.before := by
@@ -209,11 +226,43 @@ theorem block_complete {w : Step (Fin prog.width → F)} (bounds : GeometryBound
       rfl
     · rw [← e.output, ← e.last, ← x.clear_image]
       rfl
-  obtain ⟨ω,sat,last,words⟩ := (bundle p prog rom).complete (targets_below _ _ _)
-    (project_zero zero) checks
+  obtain ⟨ω,sat,last,words⟩ := complete (project_zero zero) checks
   refine ⟨ω,sat,last,?_⟩
   unfold read
   rw [words,recover,values_eq]
   exact e.ports
+
+end Presentation
+
+def block (p : Geometry) (prog : Program) (rom : Rom p) : Circuit.Block fieldModulus 4 :=
+  (Presentation.reference p prog rom).block
+
+def read (p : Geometry) (prog : Program) (rom : Rom p) (ω : Fin (4 + (block p prog rom).k) → F) :
+    Step (Fin prog.width → F) :=
+  (Presentation.reference p prog rom).read ω
+
+theorem block_matches (p : Geometry) (prog : Program) (rom : Rom p)
+    (ω : Fin (4 + (block p prog rom).k) → F) :
+    Matches rom (read p prog rom ω).before :=
+  (Presentation.reference p prog rom).block_matches ω
+
+variable {rom : Rom p}
+
+theorem block_sound {z : Fin 4 → F} {ω : Fin (4 + (block p prog rom).k) → F}
+    (bounds : GeometryBounds p) (valid : (block p prog rom).valid z ω) :
+    Covered K p (prog.step p) (read p prog rom ω) ∧
+      z = boundary p prog.inputWidth ((read p prog rom ω).input,image p (read p prog rom ω).before) ∧
+      (block p prog rom).step z ω = boundary p prog.inputWidth
+        ((read p prog rom ω).output,image p (read p prog rom ω).after) :=
+  (Presentation.reference p prog rom).block_sound bounds valid
+
+theorem block_complete {w : Step (Fin prog.width → F)} (bounds : GeometryBounds p)
+    (fits : p.FitsWord fieldModulus) (h : Holds K p (prog.step p) w) (same : Matches rom w.before) :
+    let z := boundary p prog.inputWidth (w.input,image p w.before)
+    ∃ ω, (block p prog rom).valid z ω ∧
+      (block p prog rom).step z ω = boundary p prog.inputWidth (w.output,image p w.after) ∧
+      (read p prog rom ω).ports = w.ports :=
+  (Presentation.reference p prog rom).block_complete (Presentation.reference_complete p prog rom)
+    bounds fits h same
 
 end ProtogaLattice.Exec.Memory.Joint

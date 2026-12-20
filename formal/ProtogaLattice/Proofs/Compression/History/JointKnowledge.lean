@@ -55,7 +55,7 @@ theorem recovered (reg : F.Registered) (ch : Extractors) (d : ch.last.Tape)
   let W := (tables (ch.root d) f).1
   let V := (tables (ch.root d) f).2
   let o := F.registry.outcome f W
-  let app := registered F.registry.h8 F.registry.blocks F.registry.spans c (reg c).fits (reg c).spans
+  let app : Application := ⟨e, F.registry.h8, F.registry.blocks c, F.registry.spans c, (reg c).fits⟩
   have clear : F.registry.setup.Clear o :=
     witnesses F.registry.statements F.registry.h8 F.registry.seed F.registry.blocks F.registry.spans
       F.registry.setup F.registry.four F.registry.span F.registry.two F.registry.key F.registry.verifyOpening
@@ -113,7 +113,7 @@ theorem select (reg : F.Registered) (A : F.Assumptions submit tables c) :
       chance (fun d => ¬ ch.Replays d) ≤ ((depth : ℕ) : ℝ) * A.ε := by
   have circuit : (schemeOf).CircuitSound R :=
     ReachableTerminal.circuit
-      (registered F.registry.h8 F.registry.blocks F.registry.spans c (reg c).fits (reg c).spans)
+      ⟨e, F.registry.h8, F.registry.blocks c, F.registry.spans c, (reg c).fits⟩
       F.registry.seed
   exact Chain.certified A.a1 circuit A.closed depth initial A.first
 

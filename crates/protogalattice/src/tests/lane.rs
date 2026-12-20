@@ -753,6 +753,25 @@ fn lane_bytes_round_trip_and_are_exact() {
     }
 }
 
+#[test]
+fn v1_lane_binding_limits() {
+    let key = |log_rows, matrices, degree, profile| {
+        let term = crate::Term { coeff: Fq::ONE, mats: vec![0; degree] };
+        let summary = CcsSummary::unpadded(1usize << log_rows, 4, vec![Vec::new(); matrices], vec![term], 0).unwrap();
+        LaneKey::new(summary, &profile, PpDigest::from_words([Fq::ZERO; 4]))
+    };
+    assert!(key(25, 4, 7, Profile::V1).is_ok());
+    assert_eq!(key(25, 4, 8, Profile::V1).err(), Some(ShapeError::V1LaneUnits(261)));
+    assert_eq!(key(26, 4, 2, Profile::V1).err(), Some(ShapeError::V1LaneWidth(20)));
+    assert!(key(22, 30, 9, Profile::V1).is_ok());
+    assert_eq!(key(22, 31, 9, Profile::V1).err(), Some(ShapeError::V1LaneUnits(256)));
+    let custom = key(25, 4, 8, Profile::V1.with_max_folds(63)).unwrap();
+    let mut bytes = custom.to_bytes();
+    assert!(LaneKey::from_bytes(&bytes).is_ok());
+    bytes[13..17].copy_from_slice(&Profile::V1.max_folds.to_le_bytes());
+    assert_eq!(LaneKey::from_bytes(&bytes).err(), Some(FormatError::Invalid));
+}
+
 /// The layout's rules: the constant column holds no lane, every lane lies inside the `m`
 /// elements, no lane is two digits', and `m ≤ 2^24`. `Layout::from_spans` with no spans is
 /// `Layout::new` on the spans of its rule, or the error `Layout::new` gives on them, and on mixed

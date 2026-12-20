@@ -716,6 +716,9 @@ pub fn check_joint_kind(
     let mut non_empty = false;
     let mut all_one = true;
     for n in steps {
+        if n == 0 {
+            return Err(LiveError::Input("invalid joint run length"));
+        }
         non_empty = true;
         if n != 1 {
             all_one = false;
@@ -879,6 +882,10 @@ mod tests {
         }
         assert!(check_joint_kind(std::iter::empty(), b"PGL\x11\x01").is_err());
         assert!(check_joint_kind(std::iter::empty(), b"PGL\x0f\x02").is_err());
-        assert!(check_joint_kind([1].into_iter(), b"PGL\x11").is_err());
+        assert!(check_joint_kind([0].into_iter(), b"PGL\x0f\x01").is_err());
+        assert!(check_joint_kind([1, 0].into_iter(), b"PGL\x0f\x02").is_err());
+        for trunc in 0..5 {
+            assert!(check_joint_kind([1].into_iter(), &b"PGL\x11\x01"[..trunc]).is_err());
+        }
     }
 }

@@ -374,6 +374,49 @@ fn prover_key_fold_matches_reference_across_edge_challenges() {
     }
 }
 
+#[test]
+fn fold_rows_matches_reference_across_unaligned_widths_and_row_counts() {
+    let omegas = [
+        E::ZERO,
+        E::ONE,
+        E { re: Fq::reduce(pgl_arith::Q - 1), im: Fq::reduce(pgl_arith::Q - 2) },
+    ];
+    for rows in [0usize, 1, 2, 17] {
+        for lanes in [0usize, 1, 17, 255, 256, 257, 513] {
+            let words: Vec<u64> = (0..rows * lanes)
+                .map(|idx| {
+                    if idx % 13 == 0 {
+                        pgl_arith::Q - 1
+                    } else {
+                        ((idx as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)) % pgl_arith::Q
+                    }
+                })
+                .collect();
+            for omega in omegas {
+                let mut weights = crate::compress::weights::powers(omega, rows);
+                for non_unit in [false, true] {
+                    if non_unit && !weights.is_empty() {
+                        weights[0] = E { re: Fq::reduce(7), im: Fq::reduce(11) };
+                    }
+                    let expected: Vec<[u64; 2]> = (0..lanes)
+                        .map(|lane| {
+                            let acc = weights.iter().enumerate().fold(E::ZERO, |sum, (row, &w)| {
+                                sum + w.scale(Fq::reduce(words[row * lanes + lane]))
+                            });
+                            crate::compress::key::coordinates(acc)
+                        })
+                        .collect();
+                    let actual = crate::compress::key::fold_rows(&words, lanes, &weights);
+                    assert_eq!(
+                        actual, expected,
+                        "rows={rows} lanes={lanes} omega={omega:?} non_unit={non_unit}"
+                    );
+                }
+            }
+        }
+    }
+}
+
 pub(super) fn small_key() -> &'static ProverKey {
     static KEY: OnceLock<ProverKey> = OnceLock::new();
     KEY.get_or_init(|| ProverKey::new(&SEED, SMALL.blocks()).expect("the tests' key"))

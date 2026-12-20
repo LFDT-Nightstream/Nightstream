@@ -294,7 +294,7 @@ fn the_key_two_elements_at_a_time_is_the_key_one_at_a_time() {
 
 #[test]
 fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
-    use crate::support::backend::{Reason, Secret, SecretVec, commit_blinded};
+    use crate::support::backend::{Reason, Secret, commit_blinded};
     use crate::support::commitment::{CommitKey, KeySource, commit};
     use alloc::sync::Arc;
 
@@ -346,7 +346,7 @@ fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
             Rq::ZERO
         }
     };
-    let blinded = SecretVec::from_secrets(commit_blinded(&key, 1, 3, |j| Secret::new(w(j))));
+    let blinded = commit_blinded(&key, 1, 3, |j| Secret::new(w(j)));
     assert_eq!(blinded.declassify(Reason::Export), commit(&seeded, w));
 }
 
@@ -612,7 +612,7 @@ fn deferred_evaluation_budget_is_materialized_on_demand_and_can_be_released() {
 
 #[test]
 fn prepared_prefix_is_shared_and_partial_commits_match_the_seeded_key() {
-    use crate::support::backend::{Reason, Secret, SecretVec, commit_blinded};
+    use crate::support::backend::{Reason, Secret, commit_blinded};
     use crate::support::commitment::{CommitKey, KeySource, commit};
     use pgl_arith::rq::evaluations::Evaluations;
 
@@ -641,7 +641,7 @@ fn prepared_prefix_is_shared_and_partial_commits_match_the_seeded_key() {
         }
         for (live, expected) in &cases {
             for threads in [1, 3] {
-                let got = SecretVec::from_secrets(commit_blinded(&larger, threads, *live, |j| Secret::new(witness(j))));
+                let got = commit_blinded(&larger, threads, *live, |j| Secret::new(witness(j)));
                 assert_eq!(&got.declassify(Reason::Export), expected);
             }
         }

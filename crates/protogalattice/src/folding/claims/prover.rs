@@ -315,7 +315,7 @@ pub(crate) fn secret_claims<const K: usize, S: ClaimScale>(
     point: &[E],
     threads: usize,
     sparse: Option<&SparseColumnWeights<'_>>,
-) -> Vec<Secret<Rq>> {
+) -> SecretVec<Rq> {
     let eq_hi = eq_prefix(&point[LOG_SLOTS..], live, threads);
     let s = private.len();
     let n = 2 * (s + 1);
@@ -439,9 +439,9 @@ pub(crate) fn secret_claims<const K: usize, S: ClaimScale>(
     };
     // A thread's sums, reduced: the claims, then each pattern's sums. The threads' reduced sums
     // add up, each thread's kept unreduced until its last piece.
-    let reduce = |sums: &Sums<S>| -> Vec<Secret<Rq>> {
+    let reduce = |sums: &Sums<S>| -> SecretVec<Rq> {
         with_dit(|| {
-            let mut out = vec![Secret::new(Rq::ZERO); K * n];
+            let mut out = SecretVec::zeros(K * n + sums.pattern.len());
             for k in 0..K {
                 for a in 0..2 {
                     out[k * n + a] = S::finish(&sums.wit[2 * k + a]);
@@ -455,18 +455,29 @@ pub(crate) fn secret_claims<const K: usize, S: ClaimScale>(
                     out[k * n + 2 + i] = sums.blocks[k * 2 * s + i].value();
                 }
             }
-            out.extend(sums.pattern.iter().map(S::finish));
+            for (dst, src) in out[K * n..].iter_mut().zip(sums.pattern.iter()) {
+                *dst = S::finish(src);
+            }
             out
         })
     };
-    let add = |a: Vec<Secret<Rq>>, b: Vec<Secret<Rq>>| if a.is_empty() { b } else { a.into_iter().zip(b).map(|(x, y)| x + y).collect() };
-    let (last, done) = split(threads, live, || (zero(), Vec::new()), |r, elements| work(&mut r.0, elements), |a, b| {
+    let add = |mut a: SecretVec<Rq>, b: SecretVec<Rq>| {
+        if a.is_empty() {
+            b
+        } else {
+            for (x, y) in a.iter_mut().zip(b.iter()) {
+                *x = *x + *y;
+            }
+            a
+        }
+    };
+    let (last, done) = split(threads, live, || (zero(), SecretVec::default()), |r, elements| work(&mut r.0, elements), |a, b| {
         let b = add(b.1, reduce(&b.0));
         (a.0, add(a.1, b))
     });
     let out = add(done, reduce(&last));
-    let (claims, by) = out.split_at(K * n);
-    let mut claims = claims.to_vec();
+    let (head, by) = out.split_at(K * n);
+    let mut claims: SecretVec<Rq> = head.iter().copied().collect();
     for (p, sums) in patterns.iter().zip(by.chunks(by_pattern)) {
         for (k, sums) in sums.chunks(2 * s).enumerate() {
             for (i, x) in sums.iter().enumerate() {

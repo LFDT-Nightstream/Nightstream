@@ -38,8 +38,8 @@ use core::ops::Range;
 
 #[cfg(feature = "compress")]
 use pgl_arith::rq::evaluations::{EvaluationProducts, Evaluations};
+use pgl_arith::rq::{Toom8Pieces, Toom8Products};
 use pgl_arith::{Challenge, D, E, Fq, Products, Rq};
-use pgl_arith::rq::Toom8Products;
 use super::secret::MaskedProducts;
 use subtle::Choice;
 use zeroize::Zeroize;
@@ -81,38 +81,112 @@ pub(crate) fn commit_blinded(key: &commitment::CommitKey, threads: usize, live: 
     let prefix = prepared.as_ref().map_or(0, |p| live.min(p.len() / kappa));
     #[cfg(not(feature = "compress"))]
     let prefix = 0;
-    let zero = || alloc::vec![Secret::new(Rq::ZERO); 2 * kappa];
-    let work = |sums: &mut Vec<Secret<Rq>>, positions: Range<usize>| {
-        let columns = prefix + positions.start..prefix + positions.end;
-        if columns.len() >= 32 {
-            sum_columns::<Toom8Products>(key, &seed, &w, sums, columns);
-        } else {
-            sum_columns::<Products>(key, &seed, &w, sums, columns);
-        }
-    };
-    let sums = if prefix == live { zero() } else {
-        split(threads, live - prefix, zero, work, |a, b| a.into_iter().zip(b).map(|(x, y)| x + y).collect())
-    };
-    #[cfg(feature = "compress")]
-    let sums = if let Some(prepared) = prepared.filter(|_| prefix > 0) {
-        use pgl_arith::rq::evaluations::EvaluationProducts;
-        let products = split(threads, prefix, || SecretVec::<EvaluationProducts>::zeros(2 * kappa),
-            |p, columns| add_prepared(&seed, &w, &prepared[kappa * columns.start..], kappa, columns, p),
+    let uncached = live - prefix;
+    let mut sums = alloc::vec![Secret::new(Rq::ZERO); 2 * kappa];
+    if uncached >= 16 {
+        let products = split(
+            threads,
+            uncached,
+            || SecretVec::<Toom8Products>::zeros(2 * kappa),
+            |p, positions| add_uncached_toom8(key, &seed, &w, prefix + positions.start..prefix + positions.end, p),
             |mut left, right| {
-                for (l, r) in left.iter_mut().zip(right.iter()) { l.merge_evaluations(r); }
+                for (l, r) in left.iter_mut().zip(right.iter()) {
+                    l.merge_toom8(r);
+                }
                 left
-            });
-        let mut sums = sums;
+            },
+        );
         chunks(threads.min(2 * kappa), &mut sums, |first, rows| {
             for (sum, product) in rows.iter_mut().zip(&products[first..]) {
+                *sum = *sum + product.toom8_value();
+            }
+        });
+    } else if uncached > 0 {
+        let zero = || alloc::vec![Secret::new(Rq::ZERO); 2 * kappa];
+        sums = split(
+            threads,
+            uncached,
+            zero,
+            |sums, positions| {
+                let columns = prefix + positions.start..prefix + positions.end;
+                sum_columns::<Products>(key, &seed, &w, sums, columns);
+            },
+            |a, b| a.into_iter().zip(b).map(|(x, y)| x + y).collect(),
+        );
+    }
+    #[cfg(feature = "compress")]
+    if let Some(prepared) = prepared.filter(|_| prefix > 0) {
+        let prepared_products = split(
+            threads,
+            prefix,
+            || SecretVec::<EvaluationProducts>::zeros(2 * kappa),
+            |p, columns| add_prepared(&seed, &w, &prepared[kappa * columns.start..], kappa, columns, p),
+            |mut left, right| {
+                for (l, r) in left.iter_mut().zip(right.iter()) {
+                    l.merge_evaluations(r);
+                }
+                left
+            },
+        );
+        chunks(threads.min(2 * kappa), &mut sums, |first, rows| {
+            for (sum, product) in rows.iter_mut().zip(&prepared_products[first..]) {
                 *sum = *sum + product.evaluation_value();
             }
         });
-        sums
-    } else { sums };
+    }
     seed.zeroize();
     let (masked, mask) = sums.split_at(kappa);
     masked.iter().zip(mask).map(|(m, r)| *m - *r).collect()
+}
+
+fn add_uncached_toom8(
+    key: &commitment::CommitKey,
+    seed: &[u8; 32],
+    w: &impl Fn(usize) -> Secret<Rq>,
+    mut columns: Range<usize>,
+    products: &mut [Secret<Toom8Products>],
+) {
+    let kappa = products.len() / 2;
+    let (masked, mask) = products.split_at_mut(kappa);
+    while columns.len() >= 4 {
+        let js = core::array::from_fn::<_, 4, _>(|i| columns.start + i);
+        add_uncached_toom8_columns(key, seed, w, masked, mask, js);
+        columns.start += 4;
+    }
+    for j in columns.clone().step_by(2) {
+        if j + 1 < columns.end {
+            add_uncached_toom8_columns(key, seed, w, masked, mask, [j, j + 1]);
+        } else {
+            add_uncached_toom8_columns(key, seed, w, masked, mask, [j]);
+        }
+    }
+}
+
+fn add_uncached_toom8_columns<const N: usize>(
+    key: &commitment::CommitKey,
+    seed: &[u8; 32],
+    w: &impl Fn(usize) -> Secret<Rq>,
+    masked: &mut [Secret<Toom8Products>],
+    mask: &mut [Secret<Toom8Products>],
+    js: [usize; N],
+) {
+    let mut random = [Rq::ZERO; N];
+    commitment::key_elements(seed, 0, js.map(|j| j as u64), &mut random);
+    let mut ws = Secret::<[Toom8Pieces; N]>::zero_toom8_array();
+    let mut rs = Secret::<[Toom8Pieces; N]>::zero_toom8_array();
+    for i in 0..N {
+        ws.write_toom8(i, &(w(js[i]) + random[i]));
+        rs.write_toom8(i, &Secret::new(random[i]));
+    }
+    let mut elements = [Rq::ZERO; N];
+    let mut a = [Toom8Pieces::ZERO; N];
+    for (row, (m, r)) in masked.iter_mut().zip(mask.iter_mut()).enumerate() {
+        key.elements(row, js, &mut elements);
+        for (element, dst) in elements.iter().zip(&mut a) {
+            dst.prepare(element);
+        }
+        m.add_toom8_contiguous(r, &a, &ws, &rs);
+    }
 }
 
 #[cfg(feature = "compress")]

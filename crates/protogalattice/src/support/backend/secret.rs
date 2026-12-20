@@ -762,6 +762,36 @@ impl Secret<pgl_arith::rq::evaluations::EvaluationProducts> {
     }
 }
 
+impl Secret<Toom8Products> {
+    pub(crate) fn add_toom8_contiguous<const N: usize>(
+        &mut self,
+        mask: &mut Self,
+        public: &[Toom8Pieces; N],
+        masked_words: &Secret<[Toom8Pieces; N]>,
+        mask_words: &Secret<[Toom8Pieces; N]>,
+    ) {
+        self.0.add_pair_contiguous(&mut mask.0, public, &masked_words.0, &mask_words.0);
+    }
+
+    pub(crate) fn merge_toom8(&mut self, rhs: &Self) {
+        self.0.merge(&rhs.0);
+    }
+
+    pub(crate) fn toom8_value(&self) -> Secret<Rq> {
+        Secret(self.0.value())
+    }
+}
+
+impl<const N: usize> Secret<[Toom8Pieces; N]> {
+    pub(crate) fn zero_toom8_array() -> Self {
+        Secret([Toom8Pieces::ZERO; N])
+    }
+
+    pub(crate) fn write_toom8(&mut self, index: usize, value: &Secret<Rq>) {
+        self.0[index].prepare(&value.0);
+    }
+}
+
 impl Secret<Products> {
     /// `self += a · b` with a public `a`, unreduced (`Products::add`).
     pub fn add(&mut self, a: &Pieces, b: &Secret<Pieces>) {
@@ -773,7 +803,7 @@ impl Secret<Products> {
     }
 }
 
-/// The two fixed-geometry kernels the CPU uses for a masked commitment. Both keep the
+/// The fixed-geometry kernel the CPU uses for short masked commitments. Keeps the
 /// masked witness and the mask inside the secret boundary during preparation and reduction.
 pub(super) trait MaskedProducts: Copy + Default {
     type Pieces: Copy;
@@ -799,21 +829,6 @@ impl MaskedProducts for Products {
     }
     fn reduced(sum: &Secret<Self>) -> Secret<Rq> {
         sum.value()
-    }
-}
-
-impl MaskedProducts for Toom8Products {
-    type Pieces = Toom8Pieces;
-    const ZERO_PIECES: Toom8Pieces = Toom8Pieces::ZERO;
-
-    fn prepare(key: &Rq, out: &mut Toom8Pieces) {
-        out.prepare(key);
-    }
-    fn accumulate(out: &mut Secret<Self>, key: &Toom8Pieces, operand: &Secret<Toom8Pieces>) {
-        out.0.add(key, &operand.0);
-    }
-    fn reduced(sum: &Secret<Self>) -> Secret<Rq> {
-        Secret(sum.0.value())
     }
 }
 

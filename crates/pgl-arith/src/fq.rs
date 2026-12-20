@@ -3,6 +3,7 @@
 //! The canonical word operations implement Lean’s `mulmod`, `addmod` and `submod` in
 //! `ProtogaLattice/Foundations/Ring/Rq/Native.lean`.
 
+use core::hint::select_unpredictable;
 use core::iter::Sum;
 use core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
@@ -21,32 +22,11 @@ const EPS: u64 = 59;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Fq(u64);
 
-/// All ones if `bit` is 1, else 0.
-///
-/// On x86_64 LLVM turns a select on this mask into a jump inside loops, so there the mask goes
-/// through `black_box`, which LLVM does not see through. That is best effort, so the release
-/// assembly is what was checked (`crates/DESIGN.md`, open question 8).
-#[inline(always)]
-fn mask(bit: bool) -> u64 {
-    let m = (bit as u64).wrapping_neg();
-    #[cfg(target_arch = "x86_64")]
-    let m = core::hint::black_box(m);
-    m
-}
-
 /// `v − q` if `v ≥ q`, else `v`, for any `v < 2^64` (all such `v` are below `2q`).
 #[inline(always)]
 fn reduce_once(v: u64) -> u64 {
     let (t, below) = v.overflowing_sub(Q);
-    #[cfg(target_arch = "aarch64")]
-    {
-        core::hint::select_unpredictable(below, v, t)
-    }
-    #[cfg(not(target_arch = "aarch64"))]
-    {
-        let keep = mask(below);
-        (v & keep) | (t & !keep)
-    }
+    select_unpredictable(below, v, t)
 }
 
 /// `addmod`, branchless. It suffices that `b < q` and the integer sum is below `2q`.
@@ -55,14 +35,7 @@ fn add_words(a: u64, b: u64) -> u64 {
     // b + ε fits since b < q.  The carry from a + b + ε is exactly a + b ≥ q;
     // on that branch the wrapped result is already a + b − q.
     let (biased, carry) = a.overflowing_add(b.wrapping_add(EPS));
-    #[cfg(target_arch = "aarch64")]
-    {
-        core::hint::select_unpredictable(carry, biased, biased.wrapping_sub(EPS))
-    }
-    #[cfg(not(target_arch = "aarch64"))]
-    {
-        biased.wrapping_sub(EPS & mask(!carry))
-    }
+    select_unpredictable(carry, biased, biased.wrapping_sub(EPS))
 }
 
 /// `submod`, branchless. Both inputs are canonical.
@@ -70,14 +43,7 @@ fn add_words(a: u64, b: u64) -> u64 {
 fn sub_words(a: u64, b: u64) -> u64 {
     let (d, borrow) = a.overflowing_sub(b);
     // On a borrow d = a − b + 2^64, and adding q (mod 2^64) gives a − b + q.
-    #[cfg(target_arch = "aarch64")]
-    {
-        core::hint::select_unpredictable(borrow, d.wrapping_sub(EPS), d)
-    }
-    #[cfg(not(target_arch = "aarch64"))]
-    {
-        d.wrapping_add(Q & mask(borrow))
-    }
+    select_unpredictable(borrow, d.wrapping_sub(EPS), d)
 }
 
 /// Multiply a word below `2^57` by `2^64 − q`.
@@ -96,14 +62,31 @@ fn fold_wide(lo: u128, hi: u64) -> u64 {
     let t = u128::from(lo1) * u128::from(EPS) + u128::from(lo0) + u128::from(hi.wrapping_mul(EPS * EPS));
     let top = (t >> 64) as u64;
     #[cfg(target_arch = "aarch64")]
+    let add = mul_eps_small(top + 1);
+    #[cfg(not(target_arch = "aarch64"))]
+    let add = (top + 1).wrapping_mul(EPS);
+    let (biased, carry) = (t as u64).overflowing_add(add);
+    select_unpredictable(carry, biased, biased.wrapping_sub(EPS))
+}
+
+/// Reduces a single 128-bit product modulo `q`.
+#[inline(always)]
+fn fold_one(lo: u128) -> u64 {
+    #[cfg(target_arch = "aarch64")]
     {
-        let (biased, carry) = (t as u64).overflowing_add(mul_eps_small(top + 1));
-        core::hint::select_unpredictable(carry, biased, biased.wrapping_sub(EPS))
+        let lo1_128 = u128::from((lo >> 64) as u64);
+        let t = (lo1_128 << 6).wrapping_sub((lo1_128 << 2).wrapping_add(lo1_128)) + u128::from(lo as u64);
+        let top = (t >> 64) as u64;
+        let (biased, ov) = (t as u64).overflowing_add(mul_eps_small(top + 1));
+        select_unpredictable(ov, biased, biased.wrapping_sub(EPS))
     }
     #[cfg(not(target_arch = "aarch64"))]
     {
-        let (biased, carry) = (t as u64).overflowing_add((top + 1).wrapping_mul(EPS));
-        biased.wrapping_sub(EPS & mask(!carry))
+        let lo1 = (lo >> 64) as u64;
+        let t = u128::from(lo1) * u128::from(EPS) + u128::from(lo as u64);
+        let top = (t >> 64) as u64;
+        let (biased, ov) = (t as u64).overflowing_add((top + 1).wrapping_mul(EPS));
+        select_unpredictable(ov, biased, biased.wrapping_sub(EPS))
     }
 }
 
@@ -111,22 +94,21 @@ fn fold_wide(lo: u128, hi: u64) -> u64 {
 /// `2(q − 1)^2 + (q − 1) < 2·2^128 − 238·2^64`, so adding 59 to the high word on carry fits.
 #[inline(always)]
 fn fold_two(lo: u128, carry: bool) -> u64 {
+    let lo1 = ((lo >> 64) as u64).wrapping_add(select_unpredictable(carry, EPS, 0));
     #[cfg(target_arch = "aarch64")]
     {
-        let lo1 = ((lo >> 64) as u64).wrapping_add(core::hint::select_unpredictable(carry, EPS, 0));
         let lo1_128 = u128::from(lo1);
         let t = (lo1_128 << 6).wrapping_sub((lo1_128 << 2).wrapping_add(lo1_128)) + u128::from(lo as u64);
         let top = (t >> 64) as u64;
         let (biased, ov) = (t as u64).overflowing_add(mul_eps_small(top + 1));
-        core::hint::select_unpredictable(ov, biased, biased.wrapping_sub(EPS))
+        select_unpredictable(ov, biased, biased.wrapping_sub(EPS))
     }
     #[cfg(not(target_arch = "aarch64"))]
     {
-        let lo1 = ((lo >> 64) as u64).wrapping_add(EPS & mask(carry));
         let t = u128::from(lo1) * u128::from(EPS) + u128::from(lo as u64);
         let top = (t >> 64) as u64;
         let (biased, ov) = (t as u64).overflowing_add((top + 1).wrapping_mul(EPS));
-        biased.wrapping_sub(EPS & mask(!ov))
+        select_unpredictable(ov, biased, biased.wrapping_sub(EPS))
     }
 }
 
@@ -136,7 +118,7 @@ fn fold_two(lo: u128, carry: bool) -> u64 {
 /// Lean's `mulWide` builds the same product from four 32-bit limbs.
 #[inline(always)]
 fn mul_words(a: u64, b: u64) -> u64 {
-    fold_two((a as u128) * (b as u128), false)
+    fold_one((a as u128) * (b as u128))
 }
 
 impl Fq {
@@ -157,8 +139,8 @@ impl Fq {
     /// `ofInt`: `z mod q`, branchless.
     pub fn from_i64(z: i64) -> Fq {
         // A negative z is 2^64 − |z| as a word; q − |z| is that minus ε.
-        let neg = mask(z < 0);
-        Fq((z as u64).wrapping_sub(EPS & neg))
+        let w = z as u64;
+        Fq(select_unpredictable(z < 0, w.wrapping_sub(EPS), w))
     }
 
     /// Reduce an accumulated product with at most `2^52` high-word carries.
@@ -186,8 +168,7 @@ impl Fq {
 
     /// `centre`: the representative in `(−q/2, q/2]` (`ZMod.valMinAbs`), branchless.
     pub fn centre(self) -> i64 {
-        let above = mask(((Q - 1) / 2).wrapping_sub(self.0) >> 63 == 1);
-        self.0.wrapping_sub(Q & above) as i64
+        select_unpredictable(self.0 > (Q - 1) / 2, self.0.wrapping_sub(Q), self.0) as i64
     }
 
     /// `|centre(self)|`, branchless.

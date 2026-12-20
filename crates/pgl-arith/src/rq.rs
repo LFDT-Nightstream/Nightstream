@@ -141,8 +141,16 @@ impl Rq {
     }
 
     fn crt_halves(&self) -> [[Fq; H]; 2] {
-        let t: [Fq; H] = core::array::from_fn(|i| fq(R) * self.0[i + H]);
-        [core::array::from_fn(|i| self.0[i] + t[i]), core::array::from_fn(|i| self.0[i] - t[i])]
+        let r = fq(R);
+        let mut h0 = [Fq::ZERO; H];
+        let mut h1 = [Fq::ZERO; H];
+        for i in 0..H {
+            let a = self.0[i];
+            let t = r * self.0[i + H];
+            h0[i] = a + t;
+            h1[i] = a - t;
+        }
+        [h0, h1]
     }
 
     fn from_crt_products(product: impl Fn(usize) -> [Fq; 2 * H - 1]) -> Rq {

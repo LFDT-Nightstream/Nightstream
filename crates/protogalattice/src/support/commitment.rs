@@ -22,6 +22,7 @@ use pgl_arith::rq::evaluations::Evaluations;
 #[cfg(all(feature = "prover", feature = "compress"))]
 use std::sync::{Arc, OnceLock, RwLock, RwLockReadGuard};
 
+use pgl_arith::rq::{Toom8Pieces, Toom8Products};
 use pgl_arith::{D, Fq, Pieces, Products, Rq};
 use pgl_hash::pattern::tag;
 use pgl_hash::shake::shake128;
@@ -458,8 +459,82 @@ pub(crate) fn keep_words(words: &[u64], out: &mut Rq) {
 pub(crate) fn commit(key: &CommitKey, w: impl Fn(usize) -> Rq + Sync) -> Vec<Rq> {
     assert!(key.m() as u64 <= 1 << 49, "a commitment's sum takes at most 2^49 columns");
     const BATCH: usize = 8;
+    let kappa = key.kappa();
+    if key.m() >= 16 {
+        let threads = par::threads();
+        let products = par::split(
+            threads,
+            key.m(),
+            || vec![Toom8Products::ZERO; kappa],
+            |products, columns| {
+                let mut js = [0usize; BATCH];
+                let mut wp = [Toom8Pieces::ZERO; BATCH];
+                let mut elements = [Rq::ZERO; BATCH];
+                let mut a = [Toom8Pieces::ZERO; BATCH];
+                let mut count = 0usize;
+                for j in columns {
+                    let wj = w(j);
+                    if wj == Rq::ZERO {
+                        continue;
+                    }
+                    js[count] = j;
+                    wp[count].prepare(&wj);
+                    count += 1;
+                    if count == BATCH {
+                        for (i, p) in products.iter_mut().enumerate() {
+                            key.elements(i, js, &mut elements);
+                            for (element, dst) in elements.iter().zip(&mut a) {
+                                dst.prepare(element);
+                            }
+                            p.add_contiguous(&a, &wp);
+                        }
+                        count = 0;
+                    }
+                }
+                let mut start = 0usize;
+                if count >= 4 {
+                    let tail_js = [js[0], js[1], js[2], js[3]];
+                    let tail_wp: &[Toom8Pieces; 4] = wp[..4].try_into().expect("four pieces");
+                    let mut tail_el = [Rq::ZERO; 4];
+                    let mut tail_a = [Toom8Pieces::ZERO; 4];
+                    for (i, p) in products.iter_mut().enumerate() {
+                        key.elements(i, tail_js, &mut tail_el);
+                        for (element, dst) in tail_el.iter().zip(&mut tail_a) {
+                            dst.prepare(element);
+                        }
+                        p.add_contiguous(&tail_a, tail_wp);
+                    }
+                    start = 4;
+                }
+                if start < count {
+                    let mut element = [Rq::ZERO];
+                    let mut piece = Toom8Pieces::ZERO;
+                    for c in start..count {
+                        for (i, p) in products.iter_mut().enumerate() {
+                            key.elements(i, [js[c]], &mut element);
+                            piece.prepare(&element[0]);
+                            p.add(&piece, &wp[c]);
+                        }
+                    }
+                }
+            },
+            |mut left, right| {
+                for (l, r) in left.iter_mut().zip(&right) {
+                    l.merge(r);
+                }
+                left
+            },
+        );
+        let mut sums = vec![Rq::ZERO; kappa];
+        par::chunks(threads.min(kappa), &mut sums, |first, rows| {
+            for (sum, product) in rows.iter_mut().zip(&products[first..]) {
+                *sum = product.value();
+            }
+        });
+        return sums;
+    }
     let work = |sums: &mut Vec<Rq>, columns: Range<usize>| {
-        let mut products = vec![Products::ZERO; key.kappa()];
+        let mut products = vec![Products::ZERO; kappa];
         let mut a = Pieces::ZERO;
         let mut batch_js = [0usize; BATCH];
         let mut batch_wps = [Pieces::ZERO; BATCH];
@@ -507,5 +582,5 @@ pub(crate) fn commit(key: &CommitKey, w: impl Fn(usize) -> Rq + Sync) -> Vec<Rq>
         }
     };
     let add = |a: Vec<Rq>, b: Vec<Rq>| a.into_iter().zip(b).map(|(x, y)| x + y).collect();
-    par::split(par::threads(), key.m(), || vec![Rq::ZERO; key.kappa()], work, add)
+    par::split(par::threads(), key.m(), || vec![Rq::ZERO; kappa], work, add)
 }

@@ -1,137 +1,253 @@
-//! Toom-8 for long ring dot products. Each degree-31 CRT residue is written in eight
-//! four-coefficient blocks at powers of X⁴. The product has fifteen blocks before overlap.
-//! Evaluate at fifteen public points, accumulate the short convolutions, and interpolate once
-//! per sum. This takes 480 word products per pair across the two CRT residues.
+//! Two-dimensional Toom-8 × Toom-4 for long ring dot products. Each degree-31 CRT residue
+//! is written as eight four-coefficient blocks at powers of X⁴, evaluated at fifteen pure
+//! power-of-2 points, and each four-coefficient block is evaluated at seven pure power-of-2
+//! points. This yields 105 pointwise products per half (210 per ring product), with zero
+//! multiplications in the Toom forward transform and one interpolation per accumulated sum.
 
-use super::{Fq, H, Q, Rq, add_piece, mul_mod, pow_mod};
+use core::hint::select_unpredictable;
+
+use super::{Fq, H, Q, R, Rq, mul_mod, pow_mod};
 
 const BLOCK: usize = 4;
-const POINTS: [(i64, i64); 15] = [
+const POINTS_8: [(i64, i64); 15] = [
     (0, 1),
     (1, 0),
     (1, 1),
     (-1, 1),
     (2, 1),
     (-2, 1),
-    (3, 1),
-    (-3, 1),
     (4, 1),
     (-4, 1),
+    (8, 1),
+    (-8, 1),
     (1, 2),
     (1, -2),
-    (1, 3),
-    (1, -3),
     (1, 4),
+    (1, -4),
+    (1, 8),
 ];
-const N: usize = POINTS.len();
-const SLOTS: usize = 2 * BLOCK - 1;
+const POINTS_4: [(i64, i64); 7] = [
+    (0, 1),
+    (1, 0),
+    (1, 1),
+    (-1, 1),
+    (2, 1),
+    (-2, 1),
+    (1, 2),
+];
+const N8: usize = POINTS_8.len();
+const N4: usize = POINTS_4.len();
+const SLOTS: usize = N4;
+const TOTAL: usize = N8 * N4;
+const FLAT: usize = 2 * TOTAL;
 
-/// The values of an operand's eight-block polynomial at the interpolation points.
+/// The 105 evaluation points per CRT half of an operand under Toom-8 × Toom-4.
 #[derive(Clone, Copy)]
-pub struct Toom8Pieces([[[u64; BLOCK]; N]; 2]);
+pub struct Toom8Pieces([u64; FLAT]);
 
 impl Toom8Pieces {
-    pub const ZERO: Self = Self([[[0; BLOCK]; N]; 2]);
+    pub const ZERO: Self = Self([0; FLAT]);
 
     pub fn prepare(&mut self, a: &Rq) {
-        for (half, samples) in a.crt_halves().iter().zip(&mut self.0) {
-            for k in 0..BLOCK {
-                let x: [u128; 8] = core::array::from_fn(|j| half[j * BLOCK + k].get() as u128);
-                let mut rev = x;
-                rev.reverse();
-                let [p1, m1] = pair::<1>(&x);
-                let [p2, m2] = pair::<2>(&x);
-                let [p3, m3] = pair::<3>(&x);
-                let [p4, m4] = pair::<4>(&x);
-                let [r2, s2] = pair::<2>(&rev);
-                let [r3, s3] = pair::<3>(&rev);
-                let [r4, _] = pair::<4>(&rev);
-                let values = [
-                    x[0] as u64,
-                    x[7] as u64,
-                    p1,
-                    m1,
-                    p2,
-                    m2,
-                    p3,
-                    m3,
-                    p4,
-                    m4,
-                    r2,
-                    s2,
-                    r3,
-                    s3,
-                    r4,
-                ];
-                for (sample, value) in samples.iter_mut().zip(values) {
-                    sample[k] = value;
-                }
-            }
+        let mut h0 = [0u64; H];
+        let mut h1 = [0u64; H];
+        for i in 0..H {
+            let lo = u128::from(a.0[i].get());
+            let p = u128::from(R) * u128::from(a.0[i + H].get());
+            let t_fold = u128::from((p >> 64) as u64) * 59 + u128::from(p as u64);
+            h0[i] = residue_word(lo + t_fold);
+            h1[i] = residue_word(lo + 9 * u128::from(Q) - t_fold);
         }
+        let (out0, out1) = self.0.split_at_mut(TOTAL);
+        prepare_half(&h0, out0.try_into().expect("half length"));
+        prepare_half(&h1, out1.try_into().expect("half length"));
     }
 }
 
-/// A word congruent to a value below 2^119. Its high word times 59 fits below 2^61,
+#[inline(never)]
+fn prepare_half(half: &[u64; H], out: &mut [u64; TOTAL]) {
+    let cols: [[u64; N8]; BLOCK] = core::array::from_fn(|k| {
+        let x: [u64; 8] = core::array::from_fn(|j| half[j * BLOCK + k]);
+        let [p1, m1] = pair_shift_0(&x);
+        let [p2, m2] = pair_shift::<1>(&x);
+        let [p4, m4] = pair_shift::<2>(&x);
+        let [p8, m8] = pair_shift::<3>(&x);
+        let rev: [u64; 8] = [x[7], x[6], x[5], x[4], x[3], x[2], x[1], x[0]];
+        let [r2, s2] = pair_shift::<1>(&rev);
+        let [r4, s4] = pair_shift::<2>(&rev);
+        let r8 = pos_shift::<3>(&rev);
+        [x[0], x[7], p1, m1, p2, m2, p4, m4, p8, m8, r2, s2, r4, s4, r8]
+    });
+    for i in 0..N8 {
+        eval_toom4(
+            [cols[0][i], cols[1][i], cols[2][i], cols[3][i]],
+            (&mut out[i * N4..(i + 1) * N4]).try_into().expect("toom4 slice"),
+        );
+    }
+}
+
+/// A word congruent to a value below 2^121. Its high word times 59 fits below 2^63,
 /// so one carry's 59 fits even when the low word wraps.
 #[inline(always)]
 fn residue_word(value: u128) -> u64 {
-    let high = (value >> 64) as u64 * 59;
+    let high = ((value >> 64) as u64).wrapping_mul(59);
     let (sum, carry) = (value as u64).overflowing_add(high);
-    sum.wrapping_add(59 * u64::from(carry))
+    select_unpredictable(carry, sum.wrapping_add(59), sum)
 }
 
-/// Evaluation at ±P. Reversing the words evaluates the homogeneous form at (1, ±P).
-/// The multiple of q covers the largest odd part, and both sums fit in 80 bits for P ≤ 4.
 #[inline(always)]
-fn pair<const P: u128>(x: &[u128; 8]) -> [u64; 2] {
-    let p2 = P * P;
-    let even = x[0] + p2 * (x[2] + p2 * (x[4] + p2 * x[6]));
-    let odd = P * (x[1] + p2 * (x[3] + p2 * (x[5] + p2 * x[7])));
-    let bias = Q as u128 * P * (1 + p2 + p2 * p2 + p2 * p2 * p2);
-    [
-        residue_word(even + odd),
-        residue_word(even + bias - odd),
-    ]
+fn pair_shift_0(x: &[u64; 8]) -> [u64; 2] {
+    let even = (u128::from(x[0]) + u128::from(x[2])) + (u128::from(x[4]) + u128::from(x[6]));
+    let odd = (u128::from(x[1]) + u128::from(x[3])) + (u128::from(x[5]) + u128::from(x[7]));
+    [residue_word(even + odd), residue_word(even + 5 * u128::from(Q) - odd)]
 }
 
-/// A masked commitment's sum of up to 2⁴⁹ products. Each slot receives at most four
-/// word products per pair, so its wrap count stays below 2⁵¹.
-#[derive(Clone, Copy, Default)]
+/// Evaluation at ±2^S using pure shifts and adds. Both sums fit in 87 bits for S ≤ 3.
+#[inline(always)]
+fn pair_shift<const S: u32>(x: &[u64; 8]) -> [u64; 2] {
+    let s2 = 2 * S;
+    let s4 = 4 * S;
+    let even = (u128::from(x[0]) + (u128::from(x[2]) << s2))
+        + ((u128::from(x[4]) + (u128::from(x[6]) << s2)) << s4);
+    let odd = ((u128::from(x[1]) + (u128::from(x[3]) << s2))
+        + ((u128::from(x[5]) + (u128::from(x[7]) << s2)) << s4))
+        << S;
+    let odd_coeff = (1u128 << S) + (1u128 << (3 * S)) + (1u128 << (5 * S)) + (1u128 << (7 * S));
+    let bias = u128::from(Q) * (odd_coeff + 1);
+    [residue_word(even + odd), residue_word(even + bias - odd)]
+}
+
+#[inline(always)]
+fn pos_shift<const S: u32>(x: &[u64; 8]) -> u64 {
+    let s2 = 2 * S;
+    let s4 = 4 * S;
+    let even = (u128::from(x[0]) + (u128::from(x[2]) << s2))
+        + ((u128::from(x[4]) + (u128::from(x[6]) << s2)) << s4);
+    let odd = ((u128::from(x[1]) + (u128::from(x[3]) << s2))
+        + ((u128::from(x[5]) + (u128::from(x[7]) << s2)) << s4))
+        << S;
+    residue_word(even + odd)
+}
+
+#[inline(always)]
+fn eval_toom4(c: [u64; BLOCK], out: &mut [u64; N4]) {
+    let [c0, c1, c2, c3] = c.map(u128::from);
+    out[0] = c[0];
+    out[1] = c[3];
+    let e1 = c0 + c2;
+    let o1 = c1 + c3;
+    out[2] = residue_word(e1 + o1);
+    out[3] = residue_word(e1 + 3 * u128::from(Q) - o1);
+    let e2 = c0 + (c2 << 2);
+    let o2 = (c1 + (c3 << 2)) << 1;
+    out[4] = residue_word(e2 + o2);
+    out[5] = residue_word(e2 + 11 * u128::from(Q) - o2);
+    let r2 = ((((c0 << 1) + c1) << 1) + c2) << 1;
+    out[6] = residue_word(r2 + c3);
+}
+
+#[inline(always)]
+fn append(s: &mut (u128, u64), a: u64, b: u64) {
+    let (n, c) = s.0.overflowing_add(u128::from(a) * u128::from(b));
+    s.0 = n;
+    s.1 += u64::from(c);
+}
+
+/// A masked commitment's sum of up to 2⁴⁹ products. Each slot receives one
+/// word product per pair, so its wrap count stays below 2⁴⁹.
+#[derive(Clone, Copy)]
 pub struct Toom8Products {
-    lo: [[[u128; SLOTS]; N]; 2],
-    hi: [[[u64; SLOTS]; N]; 2],
+    lo: [u128; FLAT],
+    hi: [u64; FLAT],
+}
+
+impl Default for Toom8Products {
+    fn default() -> Self {
+        Self::ZERO
+    }
 }
 
 impl Toom8Products {
+    pub const ZERO: Self = Self { lo: [0; FLAT], hi: [0; FLAT] };
+
     #[inline(always)]
     pub fn add(&mut self, a: &Toom8Pieces, b: &Toom8Pieces) {
-        for h in 0..2 {
-            for i in 0..N {
-                add_piece(
-                    &mut self.lo[h][i],
-                    &mut self.hi[h][i],
-                    &a.0[h][i],
-                    &b.0[h][i],
-                );
+        for k in 0..FLAT {
+            let (s, carry) = self.lo[k].overflowing_add(u128::from(a.0[k]) * u128::from(b.0[k]));
+            self.lo[k] = s;
+            self.hi[k] += u64::from(carry);
+        }
+    }
+
+    #[inline]
+    pub fn add_contiguous<const C: usize>(&mut self, key: &[Toom8Pieces; C], words: &[Toom8Pieces; C]) {
+        for k in 0..FLAT {
+            let mut sum = (0u128, 0u64);
+            for col in 0..C {
+                append(&mut sum, key[col].0[k], words[col].0[k]);
             }
+            let (v, c) = self.lo[k].overflowing_add(sum.0);
+            self.lo[k] = v;
+            self.hi[k] += sum.1 + u64::from(c);
+        }
+    }
+
+    #[inline]
+    pub fn add_pair_contiguous<const C: usize>(
+        &mut self,
+        mask: &mut Self,
+        key: &[Toom8Pieces; C],
+        masked_words: &[Toom8Pieces; C],
+        mask_words: &[Toom8Pieces; C],
+    ) {
+        for k in 0..FLAT {
+            let (mut left, mut right) = ((0u128, 0u64), (0u128, 0u64));
+            for col in 0..C {
+                let weight = key[col].0[k];
+                append(&mut left, weight, masked_words[col].0[k]);
+                append(&mut right, weight, mask_words[col].0[k]);
+            }
+            let (v_l, c_l) = self.lo[k].overflowing_add(left.0);
+            self.lo[k] = v_l;
+            self.hi[k] += left.1 + u64::from(c_l);
+            let (v_r, c_r) = mask.lo[k].overflowing_add(right.0);
+            mask.lo[k] = v_r;
+            mask.hi[k] += right.1 + u64::from(c_r);
+        }
+    }
+
+    pub fn merge(&mut self, rhs: &Self) {
+        for k in 0..FLAT {
+            let (lo, carry) = self.lo[k].overflowing_add(rhs.lo[k]);
+            self.lo[k] = lo;
+            self.hi[k] += rhs.hi[k] + u64::from(carry);
         }
     }
 
     pub fn value(&self) -> Rq {
         Rq::from_crt_products(|h| {
+            let base = h * TOTAL;
+            let mut blocks = [[0u64; SLOTS]; N8];
+            for (i, block) in blocks.iter_mut().enumerate() {
+                let pts: [u64; N4] = core::array::from_fn(|p| {
+                    Fq::reduce_wide(self.lo[base + i * N4 + p], self.hi[base + i * N4 + p]).get()
+                });
+                for (t, row) in INTERPOLATE_4.iter().enumerate() {
+                    let mut sum = (0u128, 0u64);
+                    for (&weight, &sample) in row.iter().zip(&pts) {
+                        append(&mut sum, weight, sample);
+                    }
+                    block[t] = Fq::reduce_wide(sum.0, sum.1).get();
+                }
+            }
             let mut poly = [Fq::ZERO; 2 * H - 1];
             for t in 0..SLOTS {
-                let samples: [u64; N] = core::array::from_fn(|i| {
-                    Fq::reduce_wide(self.lo[h][i][t], self.hi[h][i][t]).get()
-                });
-                for (j, row) in INTERPOLATE.iter().enumerate() {
-                    let (mut lo, mut hi) = (0u128, 0u64);
-                    for (&weight, &sample) in row.iter().zip(&samples) {
-                        let (sum, carry) = lo.overflowing_add(weight as u128 * sample as u128);
-                        lo = sum;
-                        hi += carry as u64;
+                for (j, row) in INTERPOLATE_8.iter().enumerate() {
+                    let mut sum = (0u128, 0u64);
+                    for (i, &weight) in row.iter().enumerate() {
+                        append(&mut sum, weight, blocks[i][t]);
                     }
-                    poly[j * BLOCK + t] += Fq::reduce_wide(lo, hi);
+                    poly[j * BLOCK + t] += Fq::reduce_wide(sum.0, sum.1);
                 }
             }
             poly
@@ -143,21 +259,19 @@ const fn residue(v: i64) -> u64 {
     if v < 0 { Q - (-v) as u64 } else { v as u64 }
 }
 
-/// Column i is the homogeneous Lagrange polynomial for (uᵢ,vᵢ).
-/// Multiply the fourteen linear factors vⱼ U − uⱼ V, then normalize at (uᵢ,vᵢ).
-const INTERPOLATE: [[u64; N]; N] = {
-    let mut inverse = [[0; N]; N];
+const fn build_inverse<const M: usize>(points: [(i64, i64); M]) -> [[u64; M]; M] {
+    let mut inverse = [[0; M]; M];
     let mut i = 0;
-    while i < N {
-        let (u, v) = POINTS[i];
-        let mut coeff = [0; N];
+    while i < M {
+        let (u, v) = points[i];
+        let mut coeff = [0; M];
         coeff[0] = 1;
         let mut denom = 1;
         let mut degree = 0;
         let mut j = 0;
-        while j < N {
+        while j < M {
             if i != j {
-                let (a, b) = POINTS[j];
+                let (a, b) = points[j];
                 denom = mul_mod(denom, residue(b * u - a * v));
                 degree += 1;
                 let mut k = degree;
@@ -174,14 +288,17 @@ const INTERPOLATE: [[u64; N]; N] = {
         assert!(denom != 0);
         let normalizer = pow_mod(denom, Q - 2);
         let mut k = 0;
-        while k < N {
+        while k < M {
             inverse[k][i] = mul_mod(coeff[k], normalizer);
             k += 1;
         }
         i += 1;
     }
     inverse
-};
+}
+
+const INTERPOLATE_8: [[u64; N8]; N8] = build_inverse(POINTS_8);
+const INTERPOLATE_4: [[u64; N4]; N4] = build_inverse(POINTS_4);
 
 #[cfg(test)]
 mod tests {
@@ -189,8 +306,7 @@ mod tests {
 
     #[test]
     fn prepared_words_cover_the_carry_and_noncanonical_interval() {
-        for hi in [0, 1, (1u128 << 16) - 1, (1u128 << 55) - 1] {
-            // Last value before the low-word addition carries, the carry, and the top word.
+        for hi in [0, 1, (1u128 << 16) - 1, (1u128 << 55) - 1, (1u128 << 57) - 1] {
             let edge = u64::MAX - (hi as u64) * 59;
             for lo in [0, Q - 1, Q, u64::MAX, edge, edge.wrapping_add(1)] {
                 let v = (hi << 64) + lo as u128;

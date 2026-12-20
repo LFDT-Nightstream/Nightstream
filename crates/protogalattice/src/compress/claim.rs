@@ -247,7 +247,7 @@ pub(crate) fn fresh_value(setup: &LaneSetup, state: &[Fq], alpha: &[E], gamma: E
     let total = public.iter().map(Vec::len).sum::<usize>();
     let split = rho.len() / 2;
     let scale = 1usize << (rho.len() - split);
-    let cached = (std::env::var_os("PGL_VERIFIER_PROJECTION").is_some() && total.saturating_mul(rho.len()) >= 2 * scale && scale <= 1 << 17)
+    let cached = (total.saturating_mul(rho.len()) >= 2 * scale && scale <= 1 << 17)
         .then(|| (eq_table(&rho[..split], 1), eq_table(&rho[split..], 1)));
     let term = |cells: &[Cell]| match &cached {
         None => public_term(cells, rho, state),

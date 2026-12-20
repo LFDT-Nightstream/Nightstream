@@ -127,6 +127,21 @@ impl LaneRunState {
         &self.claims
     }
 
+    #[cfg(feature = "compress")]
+    pub(crate) fn detach_witness(&mut self) -> Box<dyn ResidentWitness> {
+        struct EmptyWitness;
+        impl ResidentWitness for EmptyWitness {
+            fn len(&self) -> usize { 0 }
+            fn download(&self) -> Result<Witness, BackendError> { Ok(SecretVec::default()) }
+            fn read(&self, f: &mut dyn FnMut(&[crate::support::backend::Secret<Rq>])) -> Result<(), BackendError> {
+                f(&[]);
+                Ok(())
+            }
+            fn into_host(self: Box<Self>) -> Result<Witness, BackendError> { Ok(SecretVec::default()) }
+        }
+        core::mem::replace(&mut self.w, Box::new(EmptyWitness))
+    }
+
     /// The witness as bytes (`encodeVec`), for storage (`support::prover::export_witness`). This is the
     /// prover's secret in plain bytes; store it as such (`Witness::from_bytes` reads it back).
     pub fn export_witness(&self) -> Result<Vec<u8>, ProveError> {
@@ -262,6 +277,7 @@ impl<'s> LaneFresh<'s> {
         &self.witness
     }
 
+    #[cfg(test)]
     pub(crate) fn into_assignment(mut self) -> Assignment {
         core::mem::replace(&mut self.z, SecretVec::zeros(0))
     }

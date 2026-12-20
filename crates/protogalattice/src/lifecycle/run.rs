@@ -30,6 +30,8 @@ use pgl_arith::{D, Fq, codec};
 
 use super::{LaneFinalProof, LaneLastFold, slot_head, state_hash};
 use crate::circuit::fprime::assembly::{Application, LaneAssembly};
+#[cfg(feature = "compress")]
+use crate::support::backend::ResidentWitness;
 use crate::support::backend::{Assignment, Backend, Cpu, CpuWitness, Reason, Secret, SecretVec};
 use crate::circuit::ccs::builder::ExecuteError;
 use crate::folding::transcript::bundle::Commitment;
@@ -311,6 +313,11 @@ impl<'a> LaneIvc<'a> {
     pub(super) fn detach_assignment(&mut self) -> Option<Assignment> {
         let pending = self.last.take()?;
         Some(pending.assignment(self.setup.verifier_key().shape()))
+    }
+
+    #[cfg(feature = "compress")]
+    pub(super) fn detach_witness(&mut self) -> alloc::boxed::Box<dyn ResidentWitness> {
+        self.run.detach_witness()
     }
 
     #[cfg(feature = "compress")]

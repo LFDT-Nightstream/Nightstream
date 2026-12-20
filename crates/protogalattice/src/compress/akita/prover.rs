@@ -23,6 +23,9 @@ mod schedule;
 use schedule::{Config, catalog, catalog_files, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
 use crate::compress::CompressError;
 
+pub(crate) const SHARED_WORDS_ALIGN: usize =
+    params::SUPPORTED_COMMITMENT_RING_DIMS[params::SUPPORTED_COMMITMENT_RING_DIMS.len() - 1];
+
 pub(crate) struct Prover {
     scheme: AkitaCommitmentScheme<Config>,
     setup: AkitaProverSetup<Base>,
@@ -60,6 +63,7 @@ impl Prover {
     }
 
     /// The commitment to the polynomial whose first cells are `prefix` and whose others are zero.
+    #[cfg(test)]
     pub(crate) fn commit(&self, shape: Shape, polynomial: Polynomial, prefix: Vec<Base>) -> Result<Committed, CompressError> {
         let vars = match polynomial {
             Polynomial::Key => shape.key,
@@ -68,6 +72,17 @@ impl Prover {
         };
         self.commit_poly(shape, polynomial, false, || {
             DensePoly::from_field_prefix(vars, prefix).map_err(failed)
+        }).map(|(committed, _)| committed)
+    }
+
+    pub(crate) fn commit_words(&self, shape: Shape, polynomial: Polynomial, words: Arc<Vec<u64>>) -> Result<Committed, CompressError> {
+        let vars = match polynomial {
+            Polynomial::Key => shape.key,
+            Polynomial::Witness => shape.witness,
+            Polynomial::Inverse => shape.inverse,
+        };
+        self.commit_poly(shape, polynomial, true, || {
+            DensePoly::from_shared_canonical_u64_prefix(vars, words).map_err(failed)
         }).map(|(committed, _)| committed)
     }
 
@@ -117,9 +132,9 @@ impl Prover {
         })
     }
 
-    pub(crate) fn commit_fresh_witness(&self, witness_vars: usize, prefix: Vec<Base>) -> Result<Committed, CompressError> {
+    pub(crate) fn commit_fresh_witness_words(&self, witness_vars: usize, words: Arc<Vec<u64>>) -> Result<Committed, CompressError> {
         on_large_stacks(|| {
-            let poly = DensePoly::from_field_prefix(witness_vars, prefix).map_err(failed)?;
+            let poly = DensePoly::from_shared_canonical_u64_prefix(witness_vars, words).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             let schedules = self.scheme.schedules();
             let profile = fresh_profile(fresh_row(schedules, witness_vars)?);

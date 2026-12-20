@@ -676,6 +676,15 @@ impl CpuWitness {
     }
 }
 
+#[cfg(feature = "compress")]
+impl Drop for CpuWitness {
+    fn drop(&mut self) {
+        if let Some(w) = self.w.get_mut() {
+            w.wipe_parallel();
+        }
+    }
+}
+
 impl ResidentWitness for CpuWitness {
     fn len(&self) -> usize {
         self.m
@@ -687,8 +696,8 @@ impl ResidentWitness for CpuWitness {
         f(self.w.get_or_init(|| SecretVec::zeros(self.m)));
         Ok(())
     }
-    fn into_host(self: Box<Self>) -> Result<Witness, BackendError> {
-        Ok(self.w.into_inner().unwrap_or_else(|| SecretVec::zeros(self.m)))
+    fn into_host(mut self: Box<Self>) -> Result<Witness, BackendError> {
+        Ok(self.w.take().unwrap_or_else(|| SecretVec::zeros(self.m)))
     }
 }
 

@@ -88,7 +88,7 @@ pub(crate) fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> 
         }
         Ok(())
     };
-    if runs.len() > 1 && std::env::var_os("PGL_VERIFIER_PROJECTION").is_some() {
+    if runs.len() > 1 {
         use rayon::prelude::*;
         if let Some(error) = (0..runs.len()).into_par_iter().find_map_first(|i| fresh_check(i).err()) {
             return Err(error);

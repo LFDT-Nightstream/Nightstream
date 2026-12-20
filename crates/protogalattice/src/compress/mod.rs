@@ -413,14 +413,14 @@ pub(crate) fn place_direct_fresh_runs(direct_cols: &[usize], key_blocks: usize) 
 /// What the prover holds of one run, still secret: `U_n`'s witness, resident in its run's backend,
 /// and its claims `X_l(u, w)` at `U_n`'s point, after two steps or more, and the last fresh
 /// instance's witness `w₁` and its sum-check's prover.
-#[cfg(feature = "prover")]
+#[cfg(all(test, feature = "prover"))]
 pub(crate) struct RunWitness<'a> {
     pub(crate) running: Option<(&'a dyn crate::support::backend::ResidentWitness, &'a [crate::support::backend::Secret<Rq>])>,
     pub(crate) instance: crate::folding::LaneFresh<'a>,
 }
 
 /// The argument for `runs` with the prover's witnesses of each.
-#[cfg(feature = "prover")]
+#[cfg(all(test, feature = "prover"))]
 pub(crate) fn prove(key: &ProverKey, runs: &[Run<'_>], witnesses: Vec<RunWitness<'_>>) -> Result<Proof, CompressError> {
     if witnesses.len() != runs.len() || runs.iter().zip(witnesses.iter()).any(|(run, w)| w.running.is_some() != run.running().is_some()) {
         return Err(CompressError::Statement("the witnesses do not have the runs' shape"));

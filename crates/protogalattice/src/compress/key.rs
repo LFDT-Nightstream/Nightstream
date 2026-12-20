@@ -316,7 +316,9 @@ impl ProverKey {
     }
 
     pub(crate) fn fold_for_proof(&self, omega: E) -> Result<FoldedRows<'_>, CompressError> {
-        if !self.requires_metal() && std::env::var_os("PGL_REUSE_FOLD_BUFFER").is_some()
+        if !self.requires_metal()
+            && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1"))
+            && std::env::var_os("PGL_REUSE_FOLD_BUFFER").is_some()
             && let Some(poly) = &self.expanded()?.row_source
         {
             let clock = std::time::Instant::now();
@@ -339,7 +341,10 @@ impl ProverKey {
     pub(crate) fn fold(&self, omega: E) -> Result<Vec<[u64; 2]>, CompressError> {
         let start = std::time::Instant::now();
         let powers = powers(omega, KAPPA);
-        if !self.requires_metal() && let Some(poly) = &self.expanded()?.row_source {
+        if !self.requires_metal()
+            && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1"))
+            && let Some(poly) = &self.expanded()?.row_source
+        {
             let weights: Vec<_> = powers.iter().map(|p| [p.re.get(), p.im.get()]).collect();
             if let Some(words) = poly.metal_weighted_rows(&weights) {
                 if std::env::var_os("PGL_KEY_FOLD_TIMES").is_some() { std::eprintln!("PUBLIC_KEY_FOLD backend=metal cells={} us={}", words.len(),start.elapsed().as_micros()); }
@@ -350,11 +355,37 @@ impl ProverKey {
         let words = self.shared.words();
         const TILE: usize = 256;
         let weights: &[E; KAPPA] = powers.as_slice().try_into().expect("one power per key row");
-        let tiles: Vec<[[u64; 2]; TILE]> = (0..width / TILE).into_par_iter().map(|tile| {
-            let offset = tile * TILE;
-            let rows: [&[u64]; KAPPA] = core::array::from_fn(|row| &words[row * width + offset..][..TILE]);
-            core::array::from_fn(|lane| coordinates(E::weighted_words(weights, |row| rows[row][lane])))
-        }).collect();
+        let tiles: Vec<[[u64; 2]; TILE]> = (0..width / TILE)
+            .into_par_iter()
+            .map(|tile| {
+                let offset = tile * TILE;
+                let row0 = &words[offset..offset + TILE];
+                let mut re_lo = core::array::from_fn::<u128, TILE, _>(|lane| u128::from(row0[lane]));
+                let mut im_lo = [0u128; TILE];
+                let mut re_wraps = [0u32; TILE];
+                let mut im_wraps = [0u32; TILE];
+                for (row, weight) in weights.iter().enumerate().skip(1) {
+                    let wre = u128::from(weight.re.get());
+                    let wim = u128::from(weight.im.get());
+                    let src = &words[row * width + offset..row * width + offset + TILE];
+                    for lane in 0..TILE {
+                        let x = u128::from(src[lane]);
+                        let (r, rc) = re_lo[lane].overflowing_add(x * wre);
+                        let (s, ic) = im_lo[lane].overflowing_add(x * wim);
+                        re_lo[lane] = r;
+                        im_lo[lane] = s;
+                        re_wraps[lane] += u32::from(rc);
+                        im_wraps[lane] += u32::from(ic);
+                    }
+                }
+                core::array::from_fn(|lane| {
+                    [
+                        Fq::from_u160(re_lo[lane], re_wraps[lane]).get(),
+                        Fq::from_u160(im_lo[lane], im_wraps[lane]).get(),
+                    ]
+                })
+            })
+            .collect();
         let folded = tiles.into_flattened();
         if std::env::var_os("PGL_KEY_FOLD_TIMES").is_some() {
             std::eprintln!("PUBLIC_KEY_FOLD backend=cpu cells={} us={}", folded.len(), start.elapsed().as_micros());

@@ -1,15 +1,18 @@
 //! # The compressed final proof's prover
 
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 use pgl_arith::D;
 
 use super::{CompressedFinalProof, RunPart};
-use crate::compress::{self, CompressError, Phases, ProverKey, Run, RunWitness};
+use crate::compress::{self, CompressError, Phases, ProverKey, Run};
 use crate::compress::layout::Layout;
+use crate::compress::prover::PreparedRun;
 use crate::folding::LaneFresh;
 use crate::lifecycle::{LaneIvc, LaneIvcKey};
+use crate::support::backend::ResidentWitness;
 
 impl ProverKey {
     /// Check whether the planned lane keys and step counts can share a compression row.
@@ -56,19 +59,21 @@ impl ProverKey {
 /// claims alone or 31 claims including up to 8 running claims. Use [`ProverKey::check_lane_layout`]
 /// to check capacity before generating any witnesses.
 pub fn compress_lane_ivc(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) -> Result<CompressedFinalProof, CompressError> {
-    compress_final(key, runs, None)
+    compress_final(key, runs, None, None)
 }
 
 pub fn compress_finished_runs(key: &ProverKey, mut runs: Vec<(&LaneIvcKey, LaneIvc<'_>)>) -> Result<CompressedFinalProof, CompressError> {
     let mut detached: Vec<_> = runs.iter_mut().map(|(_, run)| run.detach_assignment()).collect();
+    let mut resident: Vec<_> = runs.iter_mut().map(|(_, run)| Some(run.detach_witness())).collect();
     let pairs: Vec<_> = runs.iter().map(|(key, run)| (*key, run)).collect();
-    compress_final(key, &pairs, Some(&mut detached))
+    compress_final(key, &pairs, Some(&mut detached), Some(&mut resident))
 }
 
 fn compress_final(
     key: &ProverKey,
     runs: &[(&LaneIvcKey, &LaneIvc<'_>)],
     mut detached: Option<&mut [Option<crate::support::backend::Assignment>]>,
+    mut resident: Option<&mut [Option<Box<dyn ResidentWitness>>]>,
 ) -> Result<CompressedFinalProof, CompressError> {
     let mut phases = Phases::start("prover");
     let counts: Vec<_> = runs.iter().map(|&(ivc, run)| (ivc, run.steps())).collect();
@@ -265,7 +270,7 @@ fn compress_final(
             .zip(&public)
             .map(|(((ivc, run), part), state)| Run::new(ivc, run.steps(), &part.running, part.fresh.as_ref().expect("prepared fresh commitment").elements(), state))
             .collect::<Result<Vec<_>, _>>()?;
-        let witnesses = instances.into_iter().map(|instance| RunWitness { instance, running: None }).collect();
+        let witnesses = instances.into_iter().map(|instance| PreparedRun { carried: None, instance }).collect();
         phases.end("every Ajtai commitment and W ready");
         let argument = committed.prove_prepared(&statements, witnesses, early_rows)?;
         return Ok(CompressedFinalProof { runs: parts, argument });
@@ -332,10 +337,10 @@ fn compress_final(
             held.extend(prepare!(group)?);
         }
     }
-    let (parts, witnesses): (Vec<_>, Vec<_>) = runs.iter().zip(held).map(|((_, run), (part, state, instance))| {
+    let (parts, prepared): (Vec<_>, Vec<_>) = runs.iter().zip(held).map(|((_, run), (part, state, instance))| {
         let public = instance.public().to_vec();
-        let running = (run.steps() >= 2).then(|| (state.witness(), &state.claims()[..]));
-        ((part, public), RunWitness { running, instance })
+        let carried = (run.steps() >= 2).then(|| &state.claims()[..]);
+        ((part, public), (state, PreparedRun { carried, instance }))
     }).unzip();
     let statements = runs
         .iter()
@@ -343,6 +348,27 @@ fn compress_final(
         .map(|((ivc, run), (part, public))| Run::new(ivc, run.steps(), &part.running, part.fresh.as_ref().expect("prepared fresh commitment").elements(), public))
         .collect::<Result<Vec<_>, _>>()?;
     phases.end("the last fresh instances");
-    let argument = compress::prove(key, &statements, witnesses)?;
+    let layout = compress::layout(&statements, key.verification_key().blocks())?;
+    let committed = {
+        let running = statements.iter().enumerate().filter_map(|(i, run)| {
+            run.running()?;
+            let witness: &dyn ResidentWitness = match &resident {
+                Some(ws) => ws[i].as_deref().expect("detached resident witness"),
+                None => prepared[i].0.witness(),
+            };
+            Some(compress::prover::Source::Resident(witness, run.setup().live_elements()))
+        });
+        let sources: Vec<compress::prover::Source<'_>> = running
+            .chain(prepared.iter().map(|(_, run)| compress::prover::Source::Host(run.instance.witness())))
+            .collect();
+        compress::prover::commit(key, layout, &sources)?
+    };
+    if let Some(ws) = resident.as_mut() {
+        for slot in ws.iter_mut() {
+            drop(slot.take());
+        }
+    }
+    let witnesses = prepared.into_iter().map(|(_, run)| run).collect();
+    let argument = committed.prove_prepared(&statements, witnesses, Vec::new())?;
     Ok(CompressedFinalProof { runs: parts.into_iter().map(|(part, _)| part).collect(), argument })
 }

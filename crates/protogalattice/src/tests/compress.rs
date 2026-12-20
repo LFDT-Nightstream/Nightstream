@@ -350,6 +350,30 @@ fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
     assert_eq!(blinded.declassify(Reason::Export), commit(&seeded, w));
 }
 
+#[test]
+fn prover_key_fold_matches_reference_across_edge_challenges() {
+    let blocks = SMALL.blocks();
+    let (prover, shared) = ProverKey::new_with_shared_key(&SEED, blocks).unwrap();
+    let width = blocks * D;
+    let words = shared.words();
+    let omegas = [
+        E::ZERO,
+        E::ONE,
+        -E::ONE,
+        E { re: Fq::ZERO, im: Fq::ONE },
+        E { re: -Fq::ONE, im: -Fq::ONE },
+        E { re: Fq::reduce(pgl_arith::Q - 1), im: Fq::reduce(pgl_arith::Q - 2) },
+        E { re: Fq::reduce(0x1234_5678_9abc_def0), im: Fq::reduce(0xfedc_ba98_7654_3210) },
+    ];
+    for omega in omegas {
+        let weights: [E; KAPPA] = crate::compress::weights::powers(omega, KAPPA).try_into().unwrap();
+        let expected: Vec<[u64; 2]> = (0..width)
+            .map(|lane| crate::compress::key::coordinates(E::weighted_words(&weights, |row| words[row * width + lane])))
+            .collect();
+        assert_eq!(prover.fold(omega).unwrap(), expected, "omega = {omega:?}");
+    }
+}
+
 pub(super) fn small_key() -> &'static ProverKey {
     static KEY: OnceLock<ProverKey> = OnceLock::new();
     KEY.get_or_init(|| ProverKey::new(&SEED, SMALL.blocks()).expect("the tests' key"))

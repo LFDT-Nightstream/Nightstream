@@ -438,7 +438,7 @@ impl CreateContext {
                 );
             }
         }
-        if !standalone && std::env::var_os("PGL_CONSUME_RUNS").is_some() {
+        if !standalone {
             let start = Instant::now();
             let joint = protogalattice::compress_finished_runs(&self.prover, runs)
                 .map_err(LiveError::Compression)?

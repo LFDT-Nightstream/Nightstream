@@ -26,7 +26,9 @@ use super::ring::inverse;
 use super::sumcheck::{self, First};
 use super::transcript::{self, Statement};
 use super::weights::{self, Challenges, Equality, Uses};
-use super::{CompressError, Named, Phases, Proof, Run, RunWitness, claimed_sum, claims, inverse_point};
+#[cfg(test)]
+use super::RunWitness;
+use super::{CompressError, Named, Phases, Proof, Run, claimed_sum, claims, inverse_point};
 use crate::support::backend::{Reason, ResidentWitness, Secret};
 use crate::support::prover::ProveError;
 
@@ -43,8 +45,14 @@ pub(crate) struct Committed<'k> {
 }
 
 /// The same base cells consumed by the Akita commitment and the first sum-check.
-pub(crate) enum WitnessCells {    Signed { digits: Arc<Vec<i8>>, live: Vec<usize> },
-    Field(Vec<Fq>),
+pub(crate) enum WitnessCells {
+    Signed { digits: Arc<Vec<i8>>, live: Vec<usize> },
+    Field(Arc<Vec<u64>>),
+}
+
+pub(crate) struct PreparedRun<'a> {
+    pub(crate) carried: Option<&'a [Secret<Rq>]>,
+    pub(crate) instance: crate::folding::LaneFresh<'a>,
 }
 
 /// A claim's witness as the prover holds it, still secret: a run's `U_n`'s, resident in its
@@ -89,17 +97,17 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
         };
     }
     if layout.inverse_vars == 0 && witnesses.iter().all(|source| matches!(source, Source::Field(_))) {
-        let mut witness = vec![Fq::ZERO; layout.witness_len];
+        let mut witness = vec![0u64; layout.witness_len.next_multiple_of(akita::prover::SHARED_WORDS_ALIGN)];
         for (cells, source) in layout.cells.iter().zip(witnesses) {
             let Source::Field(entries) = source else { unreachable!() };
             let slice = &mut witness[cells.witness.offset..cells.witness.offset + entries.len()];
             akita::on_large_stacks(|| {
-                slice.par_iter_mut().zip(entries.par_iter()).for_each(|(dst, src)| *dst = export!(src));
+                slice.par_iter_mut().zip(entries.par_iter()).for_each(|(dst, src)| *dst = export!(src).get());
             });
         }
         phases.end("W's cells and codes");
-        let akita_cells: Vec<_> = akita::on_large_stacks(|| witness.par_iter().copied().map(akita::base).collect());
-        let committed = key.akita.commit_fresh_witness(layout.witness_vars, akita_cells)?;
+        let witness = Arc::new(witness);
+        let committed = key.akita.commit_fresh_witness_words(layout.witness_vars, Arc::clone(&witness))?;
         phases.end("W committed");
         return Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::default(), committed, phases });
     }
@@ -162,14 +170,18 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
             return Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed, phases });
         }
     }
-    let mut witness = vec![Fq::ZERO; layout.witness_len];
+    let mut witness = vec![0u64; layout.witness_len.next_multiple_of(akita::prover::SHARED_WORDS_ALIGN)];
     for (cells, source) in layout.cells.iter().zip(witnesses) {
         let elements = source.len();
         let slice = &mut witness[cells.witness.range()][..D * elements];
         let mut write = |first: usize, entries: &[Secret<Rq>]| {
             let count = entries.len().min(elements.saturating_sub(first));
             let lanes = &mut slice[D * first.min(elements)..][..D * count];
-            lanes.par_chunks_mut(D).zip(entries[..count].par_iter()).for_each(|(lanes, element)| lanes.copy_from_slice(export!(element).coeffs()));
+            lanes.par_chunks_mut(D).zip(entries[..count].par_iter()).for_each(|(lanes, element)| {
+                for (dst, &coeff) in lanes.iter_mut().zip(export!(element).coeffs()) {
+                    *dst = coeff.get();
+                }
+            });
         };
         match source {
             Source::Host(entries) => write(0, entries),
@@ -188,7 +200,7 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
     let mut codes = vec![OUTSIDE; layout.table_witness_len];
     for (_, slice, bound, counts) in layout.tables() {
         let codes = &mut codes[slice.range()];
-        codes.par_iter_mut().zip(&witness[slice.range()]).for_each(|(code_of, &cell)| *code_of = code(cell, bound));
+        codes.par_iter_mut().zip(&witness[slice.range()]).for_each(|(code_of, &cell)| *code_of = code(Fq::reduce(cell), bound));
         let values = 2 * bound as usize + 1;
         let histogram = codes
             .par_chunks(CELLS_PER_TASK)
@@ -209,14 +221,15 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
                 },
             );
         for (cell, count) in witness[counts.range()].iter_mut().zip(histogram) {
-            *cell = Fq::reduce(count);
+            *cell = Fq::reduce(count).get();
         }
     }
     phases.end("W's cells and codes");
+    let witness = Arc::new(witness);
     let committed = if layout.inverse_vars == 0 {
-        key.akita.commit_fresh_witness(layout.witness_vars, witness.par_iter().copied().map(akita::base).collect())?
+        key.akita.commit_fresh_witness_words(layout.witness_vars, Arc::clone(&witness))?
     } else {
-        key.akita.commit(layout.shape(), Polynomial::Witness, witness.par_iter().copied().map(akita::base).collect())?
+        key.akita.commit_words(layout.shape(), Polynomial::Witness, Arc::clone(&witness))?
     };
     phases.end("W committed");
     Ok(Committed { key, layout, witness: WitnessCells::Field(witness), codes: Arc::new(codes), committed, phases })
@@ -337,14 +350,19 @@ impl Committed<'_> {
     /// The argument for `runs`, whose claims' witnesses this `W` holds in the layout's order: after
     /// `W`'s commitment each run's fresh sum-check on its prover, then each claim's named values, a
     /// running claim's from the claims its run carried, a fresh claim's from its sum-check's.
+    #[cfg(test)]
     pub(crate) fn prove(self, runs: &[Run<'_>], witnesses: Vec<RunWitness<'_>>) -> Result<Proof, CompressError> {
-        self.prove_prepared(runs, witnesses, Vec::new())
+        let prepared = witnesses
+            .into_iter()
+            .map(|w| PreparedRun { carried: w.running.map(|(_, claims)| claims), instance: w.instance })
+            .collect();
+        self.prove_prepared(runs, prepared, Vec::new())
     }
 
     pub(crate) fn prove_prepared(
         mut self,
         runs: &[Run<'_>],
-        mut witnesses: Vec<RunWitness<'_>>,
+        mut witnesses: Vec<PreparedRun<'_>>,
         mut early_rows: Vec<Option<Vec<crate::folding::MatrixRows>>>,
     ) -> Result<Proof, CompressError> {
         let verification = self.key.verification_key();
@@ -357,7 +375,7 @@ impl Committed<'_> {
         if runs.iter().any(|run| run.commitment().len() != run.setup().verifier_key().shape().kappa()) {
             return Err(CompressError::Statement("a run's fresh commitment does not fit its shape"));
         }
-        if witnesses.iter().zip(runs).any(|(w, run)| w.running.is_some_and(|(_, carried)| carried.len() != 2 * (run.matrices() + 1))) {
+        if witnesses.iter().zip(runs).any(|(w, run)| w.carried.is_some_and(|carried| carried.len() != 2 * (run.matrices() + 1))) {
             return Err(CompressError::Statement("the claims do not have the runs' shape"));
         }
         let run_words: Vec<Vec<Fq>> = runs.iter().map(claim::run_words).collect();
@@ -376,7 +394,7 @@ impl Committed<'_> {
         // Limit how many public weights stay live between the fresh checks and G.
         let mut column_budget = 1usize << 30;
         let mut columns: Vec<Option<crate::folding::SparseColumnWeights<'_>>> = Vec::with_capacity(runs.len());
-        let carried: Vec<_> = witnesses.iter().map(|w| w.running.map(|(_, claims)| claims)).collect();
+        let carried: Vec<_> = witnesses.iter().map(|w| w.carried).collect();
         let overlap = std::env::var_os("PGL_OVERLAP_CLAIMS").is_some()
             || (runs.len() > 1 && std::env::var_os("PGL_OVERLAP_FRESH_CLAIMS").as_deref() == Some(std::ffi::OsStr::new("1")));
         let workers = overlap.then(|| witnesses.iter().map(|w| w.instance.fresh_workers()).collect::<Option<Vec<_>>>()).flatten();
@@ -392,7 +410,7 @@ impl Committed<'_> {
                         && witnesses
                             .iter()
                             .zip(live)
-                            .all(|(w, n)| w.running.is_none() && (w.instance.deferred || w.instance.witness().len() == *n)) =>
+                            .all(|(w, n)| w.carried.is_none() && (w.instance.deferred || w.instance.witness().len() == *n)) =>
                 {
                     for witness in witnesses.iter_mut().skip(1) {
                         witness.instance.release_encoding();
@@ -569,13 +587,13 @@ impl Committed<'_> {
         let (weights, tails, initial) = weights::assemble(&self.layout, &challenges, &folded, prepared, signed)?;
         let restore = |point: &[E], entries: &mut [[E; 2]]| weights::restore_tails(&tails, challenges.delta, &folded, point, entries);
         self.phases.end("G");
-        let witness = core::mem::replace(&mut self.witness, WitnessCells::Field(Vec::new()));
+        let witness = core::mem::replace(&mut self.witness, WitnessCells::Field(Arc::default()));
         let lookup = self.lookup(&tables, &challenges);
         let span = self.codes.len();
         let sum = claimed_sum(&claims, &named, &challenges);
         let (rounds, rho, witness_value) = match witness {
             WitnessCells::Signed { digits, .. } => sumcheck::prove(&mut main, First { witness: &digits, initial, weights, span, lookup }, sum, self.layout.witness_vars, !tails.is_empty(), restore),
-            WitnessCells::Field(witness) => sumcheck::prove(&mut main, First { witness: &witness, initial:None, weights, span, lookup }, sum, self.layout.witness_vars, false, |_, _| {}),
+            WitnessCells::Field(witness) => sumcheck::prove(&mut main, First { witness: &witness[..self.layout.witness_len], initial: None, weights, span, lookup }, sum, self.layout.witness_vars, false, |_, _| {}),
         };
         self.phases.end("the sum-check");
         let inverse_values = self.inverse_values(&tables, &rho);
@@ -732,6 +750,7 @@ impl Committed<'_> {
         #[cfg(not(all(feature = "metal", target_arch = "aarch64", target_os = "macos")))]
         let result = cpu(&mut main, groups);
         let ((rounds, rho_main, witness_value), recycled_g) = result;
+        self.witness = WitnessCells::Field(Arc::default());
         self.key.return_fresh_g_pool(recycled_g);
         self.phases.end("the sum-check");
         let session = main.value(witness_value);

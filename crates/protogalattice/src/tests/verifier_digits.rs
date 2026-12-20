@@ -38,7 +38,7 @@ fn deferred_weights_equal_dense_half_chunk_folds() {
     let point: Vec<_> = (0..WEIGHT_CHUNK.ilog2() as usize - 1).map(value).collect();
     let folded: Vec<_> = (0..3 * WEIGHT_CHUNK).map(value).collect();
     let block_bits = (folded.len() / D).next_power_of_two().ilog2() as usize;
-    let tail = WeightTail { offset: 2, first: 1, count: 2, mu: value(11), evaluation: core::array::from_fn(value),
+    let tail = WeightTail { claim: 0, offset: 2, first: 1, count: 2, mu: value(11), evaluation: core::array::from_fn(value),
         blocks: Equality::new(&(0..block_bits).map(|i| value(i + 19)).collect::<Vec<_>>()) };
     let half = WEIGHT_CHUNK / 2;
     let eq = equality(&point, half);

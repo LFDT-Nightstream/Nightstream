@@ -44,6 +44,49 @@ const PAIRS_PER_TASK: usize = 1 << 14;
 /// Four cells per pair of bound lines. A full tile holds 1 MiB of extension-field weights.
 pub(crate) const WEIGHT_CHUNK: usize = 4 * PAIRS_PER_TASK;
 
+#[cfg(feature = "prover")]
+pub(crate) const WEIGHT_CHUNK_VARS: usize = WEIGHT_CHUNK.ilog2() as usize;
+
+#[cfg(feature = "prover")]
+pub(crate) struct LookupTail {
+    pub(crate) offset: usize,
+    pub(crate) beta_low: [E; WEIGHT_CHUNK_VARS],
+    pub(crate) chunk_check: Vec<E>,
+    pub(crate) check_sum: E,
+    pub(crate) lambda: E,
+    pub(crate) inverse: E,
+    pub(crate) scaled: E,
+}
+
+#[cfg(feature = "prover")]
+impl LookupTail {
+    fn round(&self, bound_prefix: &[E]) -> [E; 3] {
+        let round = bound_prefix.len();
+        debug_assert!(round < WEIGHT_CHUNK_VARS);
+        let prefix = crate::support::sumcheck::eq_val(&self.beta_low[..round], bound_prefix);
+        let beta = self.beta_low[round];
+        let check_base = self.check_sum * prefix * self.scaled;
+        let pairs = (self.chunk_check.len() as u64) << (WEIGHT_CHUNK_VARS - 1 - round);
+        let constant = (self.lambda * self.inverse).scale(Fq::reduce(pairs));
+        let at_zero = check_base * (E::ONE - beta) + constant;
+        let at_two = check_base * (beta + beta + beta - E::ONE) + constant;
+        [at_zero, at_two, E::ZERO]
+    }
+
+    fn restore(&self, point: &[E], lookup: &mut [[E; 4]]) {
+        debug_assert_eq!(point.len(), WEIGHT_CHUNK_VARS - 1);
+        let prefix = crate::support::sumcheck::eq_val(&self.beta_low[..WEIGHT_CHUNK_VARS - 1], point);
+        let beta = self.beta_low[WEIGHT_CHUNK_VARS - 1];
+        let low = prefix * (E::ONE - beta);
+        let high = prefix * beta;
+        let dst = &mut lookup[2 * self.offset..2 * (self.offset + self.chunk_check.len())];
+        for (pair, &chunk_check) in dst.as_chunks_mut::<2>().0.iter_mut().zip(&self.chunk_check) {
+            pair[0] = [chunk_check * low, self.lambda, self.inverse, self.scaled];
+            pair[1] = [chunk_check * high, self.lambda, self.inverse, self.scaled];
+        }
+    }
+}
+
 /// The first round's tables. `W` is read from its base cells and the lookup's four tables from
 /// `lookup` at each cell of the span, so of the six only `G` is written out at its full length.
 #[cfg(feature = "prover")]
@@ -55,6 +98,7 @@ pub(crate) struct First<'a, L, W = Fq> {
     pub(crate) span: usize,
     /// The check, the sum, the inverse and the scaled inverse at a cell below `span`.
     pub(crate) lookup: L,
+    pub(crate) lookup_tails: &'a [LookupTail],
 }
 
 /// Contiguous, power-of-two ranges of the cube fold independently until only one pair remains per block.
@@ -441,7 +485,14 @@ pub(crate) fn prove(
     deferred: bool,
     restore: impl FnOnce(&[E], &mut [[E; 2]]),
 ) -> (Vec<Round>, Vec<E>, E) {
-    let cells = first.weights.iter().map(Vec::len).sum::<usize>().max(first.witness.len()).next_multiple_of(2);
+    let weight_cells = first
+        .weights
+        .iter()
+        .enumerate()
+        .rev()
+        .find(|(_, chunk)| !chunk.is_empty())
+        .map_or(0, |(i, chunk)| i * WEIGHT_CHUNK + chunk.len());
+    let cells = weight_cells.max(first.witness.len()).max(first.span).next_multiple_of(2);
     first.weights.resize_with(cells.div_ceil(WEIGHT_CHUNK), Vec::new);
     for (i, chunk) in first.weights.iter_mut().enumerate() {
         if deferred && chunk.is_empty() { continue; }
@@ -477,28 +528,55 @@ fn prove_main<const LOOKUP: bool>(
         point.push(challenge);
         challenge
     };
-    let challenge = round(first.initial.unwrap_or_else(|| first.round::<LOOKUP>()), &mut point);
+    let lookup_tails = first.lookup_tails;
+    let span = first.span;
+    let tail_round = |prefix: &[E]| -> [E; 3] {
+        if LOOKUP {
+            lookup_tails.iter().fold([E::ZERO; 3], |acc, tail| add(acc, tail.round(prefix)))
+        } else {
+            [E::ZERO; 3]
+        }
+    };
+    let initial = add(first.initial.unwrap_or_else(|| first.round::<LOOKUP>()), tail_round(&point));
+    let challenge = round(initial, &mut point);
     if rounds == 1 {
         let witness = first.witness_line(0).at(challenge);
         return (messages, point, witness);
     }
     let mut first = first;
     let (mut blocks, mut sums) = first.bind_and_round::<LOOKUP>(challenge);
+    sums = add(sums, tail_round(&point));
     let mut remaining = rounds - 2;
     let mut width = if deferred { WEIGHT_CHUNK / 2 } else { blocks.first().map_or(0, |b| b.len) };
     while remaining != 0 && width > 2 {
         width = width.div_ceil(2);
         let challenge = round(sums, &mut point);
         sums = blocks.par_iter_mut().map(|block| block.bind_and_round::<LOOKUP>(challenge)).reduce(|| [E::ZERO; 3], add);
+        sums = add(sums, tail_round(&point));
         remaining -= 1;
     }
     let mut entries = Vec::new();
     let mut lookup = Vec::new();
-    for block in blocks {
-        if deferred && block.len == 0 { entries.extend([[E::ZERO; 2]; 2]); } else { entries.extend_from_slice(&block.entries[..block.len]); }
-        lookup.extend(block.lookup);
+    for (task, block) in blocks.into_iter().enumerate() {
+        if deferred && block.len == 0 {
+            entries.extend([[E::ZERO; 2]; 2]);
+            if LOOKUP && task * WEIGHT_CHUNK < span {
+                lookup.extend([[E::ZERO; 4]; 2]);
+            }
+        } else {
+            entries.extend_from_slice(&block.entries[..block.len]);
+            lookup.extend(block.lookup);
+        }
     }
-    if deferred { restore(&point, &mut entries); }
+    drop(first);
+    if deferred {
+        restore(&point, &mut entries);
+        if LOOKUP {
+            for tail in lookup_tails {
+                tail.restore(&point, &mut lookup);
+            }
+        }
+    }
     let mut joined = Block { len: entries.len(), entries: &mut entries, lookup };
     for _ in 0..remaining {
         let challenge = round(sums, &mut point);

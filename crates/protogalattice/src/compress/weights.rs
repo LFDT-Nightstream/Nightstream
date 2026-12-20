@@ -470,6 +470,7 @@ fn count_weights(bound: u64, lambda: E, challenges: &Challenges) -> Result<Vec<E
 /// merges with a nonzero witness chunk. Its key and equality terms remain needed at that merge.
 #[cfg(feature = "prover")]
 pub(crate) struct WeightTail {
+    claim: usize,
     // First global and local chunk indices and number of complete deferred chunks.
     offset: usize,
     first: usize,
@@ -477,6 +478,25 @@ pub(crate) struct WeightTail {
     mu: E,
     evaluation: [E; D],
     blocks: Equality,
+}
+
+#[cfg(feature = "prover")]
+impl WeightTail {
+    pub(crate) fn claim(&self) -> usize {
+        self.claim
+    }
+
+    pub(crate) fn offset(&self) -> usize {
+        self.offset
+    }
+
+    pub(crate) fn first(&self) -> usize {
+        self.first
+    }
+
+    pub(crate) fn count(&self) -> usize {
+        self.count
+    }
 }
 
 #[cfg(feature = "prover")]
@@ -506,7 +526,7 @@ pub(crate) fn restore_tails(tails: &[WeightTail], delta: E, folded: &[[u64; 2]],
 }
 
 #[cfg(feature = "prover")]
-const BLOCKS_PER_TASK: usize = super::sumcheck::WEIGHT_CHUNK / D;
+pub(crate) const BLOCKS_PER_TASK: usize = super::sumcheck::WEIGHT_CHUNK / D;
 #[cfg(feature = "prover")]
 enum ProjectionColumns<'s> {
     Dense(Vec<E>),
@@ -612,7 +632,7 @@ pub(crate) fn prepare<'a, 's>(
             let end = cells.blocks / BLOCKS_PER_TASK;
             if first < end {
                 deferred = first..end;
-                tails.push(WeightTail { offset: cells.witness.offset / WEIGHT_CHUNK + first, first, count: end - first,
+                tails.push(WeightTail { claim: c, offset: cells.witness.offset / WEIGHT_CHUNK + first, first, count: end - first,
                     mu, evaluation, blocks: Equality::new(claim.r_hi()) });
             }
         }
@@ -658,6 +678,9 @@ pub(crate) fn assemble(
         let mut outputs: Vec<_> = projections.iter().filter(|p| first < p.block_count && !p.deferred.contains(&task)).map(|p| {
             (p, Vec::with_capacity((p.block_count - first).min(key.len()) * D), super::sumcheck::SignedPairSums::default())
         }).collect();
+        if outputs.is_empty() {
+            return Vec::new();
+        }
         for (offset, key) in key.iter().enumerate() {
             let block = first + offset;
             let key = key.map(super::key::extension);

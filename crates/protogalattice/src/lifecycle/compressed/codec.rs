@@ -152,7 +152,11 @@ impl CompressedFinalProof {
             for run in runs {
                 let setup = run.key.setup();
                 let coefficients = setup.direct_fresh_degree() + 1;
-                let width = if kind == Kind::FactoredFreshProof { coefficients - 2 } else { coefficients };
+                let width = if kind == Kind::FactoredFreshProof {
+                    coefficients.checked_sub(2).ok_or(FormatError::Invalid)?
+                } else {
+                    coefficients
+                };
                 let key = (setup.direct_fresh_rounds(), width);
                 if !batch_shapes.contains(&key) {
                     batch_shapes.push(key);

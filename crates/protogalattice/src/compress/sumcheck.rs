@@ -492,7 +492,12 @@ pub(crate) fn prove(
         .rev()
         .find(|(_, chunk)| !chunk.is_empty())
         .map_or(0, |(i, chunk)| i * WEIGHT_CHUNK + chunk.len());
-    let cells = weight_cells.max(first.witness.len()).max(first.span).next_multiple_of(2);
+    let deferred_cells = if deferred {
+        first.weights.iter().rposition(Vec::is_empty).map_or(0, |i| (i + 1) * WEIGHT_CHUNK)
+    } else {
+        0
+    };
+    let cells = weight_cells.max(first.witness.len()).max(first.span).max(deferred_cells).next_multiple_of(2);
     first.weights.resize_with(cells.div_ceil(WEIGHT_CHUNK), Vec::new);
     for (i, chunk) in first.weights.iter_mut().enumerate() {
         if deferred && chunk.is_empty() { continue; }

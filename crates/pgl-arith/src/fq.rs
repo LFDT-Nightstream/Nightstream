@@ -264,4 +264,50 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn fold_one_fold_two_and_select_edge_cases() {
+        let q = u128::from(Q);
+        for v in [0u64, 1, 58, 59, (Q - 1) / 2, Q.div_ceil(2), Q - 1, Q, Q + 1, u64::MAX - 1, u64::MAX] {
+            assert_eq!(Fq::reduce(v).get(), v % Q);
+        }
+        for z in [i64::MIN, i64::MIN + 1, -59, -1, 0, 1, 59, i64::MAX - 1, i64::MAX] {
+            let expected = if z < 0 { Q - z.unsigned_abs() } else { z as u64 };
+            assert_eq!(Fq::from_i64(z).get(), expected);
+        }
+        for lo in [
+            0u128,
+            1,
+            q - 1,
+            q,
+            q + 1,
+            u128::from(u64::MAX),
+            (q - 1) * (q - 1),
+            1u128 << 127,
+            u128::MAX - 59,
+            u128::MAX - 1,
+            u128::MAX,
+        ] {
+            let got = fold_one(lo);
+            assert!(got < Q);
+            assert_eq!(u128::from(got), lo % q);
+        }
+        let sq = (q - 1) * (q - 1);
+        let (sum2, c1) = sq.overflowing_add(sq);
+        let (max_two_lo, c2) = sum2.overflowing_add(q - 1);
+        assert!(c1 && !c2);
+        for (lo, carry) in [
+            (0u128, false),
+            (q - 1, false),
+            (u128::MAX, false),
+            (0u128, true),
+            (1u128, true),
+            (max_two_lo, true),
+        ] {
+            let got = fold_two(lo, carry);
+            assert!(got < Q);
+            let expected = (lo % q + if carry { 3481 } else { 0 }) % q;
+            assert_eq!(u128::from(got), expected);
+        }
+    }
 }

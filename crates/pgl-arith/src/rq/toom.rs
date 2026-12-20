@@ -302,7 +302,8 @@ const INTERPOLATE_4: [[u64; N4]; N4] = build_inverse(POINTS_4);
 
 #[cfg(test)]
 mod tests {
-    use super::{Q, residue_word};
+    use super::{Q, Rq, Toom8Pieces, Toom8Products, residue_word};
+    use crate::{D, Fq};
 
     #[test]
     fn prepared_words_cover_the_carry_and_noncanonical_interval() {
@@ -312,6 +313,100 @@ mod tests {
                 let v = (hi << 64) + lo as u128;
                 assert_eq!(residue_word(v) % Q, (v % Q as u128) as u64);
             }
+        }
+    }
+
+    #[test]
+    fn maximal_coefficients_accumulate_without_overflow_up_to_2_to_49() {
+        let qm1 = Fq::from_canonical(Q - 1).unwrap();
+        let all_max = Rq::from_coeffs([qm1; D]);
+        let alternating = Rq::from_coeffs(core::array::from_fn(|i| if i % 2 == 0 { qm1 } else { Fq::ZERO }));
+        let high_half = Rq::from_coeffs(core::array::from_fn(|i| if i >= D / 2 { qm1 } else { Fq::ZERO }));
+        let low_half = Rq::from_coeffs(core::array::from_fn(|i| if i < D / 2 { qm1 } else { Fq::ZERO }));
+
+        for (a, b) in [
+            (all_max, all_max),
+            (all_max, alternating),
+            (high_half, high_half),
+            (low_half, high_half),
+        ] {
+            let single = a * b;
+            let (mut pa, mut pb) = (Toom8Pieces::ZERO, Toom8Pieces::ZERO);
+            pa.prepare(&a);
+            pb.prepare(&b);
+
+            let mut acc = Toom8Products::ZERO;
+            acc.add(&pa, &pb);
+            assert_eq!(acc.value(), single);
+
+            for pow in 1..=49u32 {
+                let copy = acc;
+                acc.merge(&copy);
+                if pow <= 4 || pow == 20 || pow == 49 {
+                    let scale = Fq::reduce(1u64 << pow);
+                    let expected = Rq::from_coeffs(single.coeffs().map(|c| c * scale));
+                    assert_eq!(acc.value(), expected, "mismatch at 2^{pow} copies");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn contiguous_and_pair_accumulation_match_schoolbook_across_remainders() {
+        let qm1 = Fq::from_canonical(Q - 1).unwrap();
+        let make_rq = |seed: u64| -> Rq {
+            Rq::from_coeffs(core::array::from_fn(|i| {
+                let x = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15).wrapping_add((i as u64).wrapping_mul(Q - 3));
+                if (seed + i as u64).is_multiple_of(7) {
+                    qm1
+                } else {
+                    Fq::reduce(x)
+                }
+            }))
+        };
+
+        const MAX_COLS: usize = 33;
+        let keys: [Rq; MAX_COLS] = core::array::from_fn(|j| make_rq(j as u64 + 1));
+        let ws: [Rq; MAX_COLS] = core::array::from_fn(|j| make_rq(j as u64 + 1001));
+        let rs: [Rq; MAX_COLS] = core::array::from_fn(|j| make_rq(j as u64 + 2001));
+
+        for cols in [0usize, 1, 2, 3, 4, 5, 7, 9, 15, 16, 17, 33] {
+            let mut exp_w = Rq::ZERO;
+            let mut exp_r = Rq::ZERO;
+            for j in 0..cols {
+                exp_w += keys[j] * ws[j];
+                exp_r += keys[j] * rs[j];
+            }
+
+            let mut acc_single = Toom8Products::ZERO;
+            let mut acc_w = Toom8Products::ZERO;
+            let mut acc_r = Toom8Products::ZERO;
+            let mut j = 0;
+            while j + 4 <= cols {
+                let mut pk = [Toom8Pieces::ZERO; 4];
+                let mut pw = [Toom8Pieces::ZERO; 4];
+                let mut pr = [Toom8Pieces::ZERO; 4];
+                for c in 0..4 {
+                    pk[c].prepare(&keys[j + c]);
+                    pw[c].prepare(&ws[j + c]);
+                    pr[c].prepare(&rs[j + c]);
+                }
+                acc_single.add_contiguous(&pk, &pw);
+                acc_w.add_pair_contiguous(&mut acc_r, &pk, &pw, &pr);
+                j += 4;
+            }
+            while j < cols {
+                let (mut pk, mut pw, mut pr) = (Toom8Pieces::ZERO, Toom8Pieces::ZERO, Toom8Pieces::ZERO);
+                pk.prepare(&keys[j]);
+                pw.prepare(&ws[j]);
+                pr.prepare(&rs[j]);
+                acc_single.add(&pk, &pw);
+                acc_w.add_pair_contiguous(&mut acc_r, &[pk], &[pw], &[pr]);
+                j += 1;
+            }
+            assert_eq!(acc_single.value(), exp_w, "add_contiguous cols={cols}");
+            assert_eq!(acc_w.value(), exp_w, "add_pair_contiguous masked cols={cols}");
+            assert_eq!(acc_r.value(), exp_r, "add_pair_contiguous mask cols={cols}");
         }
     }
 }

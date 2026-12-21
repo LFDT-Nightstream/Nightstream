@@ -2,7 +2,7 @@
 
 This file is a dated record and is not updated. [DESIGN.md](DESIGN.md) describes the design as it is now.
 
-Everything below was in `crates/DESIGN.md` until 2026-12-21, and its text and order are unchanged except for one link, which now points to DESIGN.md. Names, sizes and file paths are those of each entry's date.
+Everything below was in `crates/DESIGN.md` until 2026-12-21, and its text and order are unchanged except for the links that now point to DESIGN.md. Names, sizes and file paths are those of each entry's date.
 
 ## Dated log
 
@@ -3418,3 +3418,47 @@ block's own columns give `2^ℓz ≥ 2^17` (`v1_lane17_le`). `V1LaneAssembly22` 
 Rust's `Ccs::words` does. `ccs.bin` and `fprime_v1.json` did not change, and no Rust code did.
 
 **The whole-run memory core (DR-037, unit R1, 2026-12-07).** `circuit/memory/run.rs` is v1's memory check. It holds the 23-word run carry, the run state and claim digests, the step and close layouts, the verifier's `whole_run_checks` and the honest prover `RunWitness::honest`. `whole_run_checks` takes the step block's `n` and checks `1 ≤ K · n ≤ S_max · N` (`WholeRun.Accepts.stepsRange`). Lean's `CloseBlock.v1Lane_sound` covers blocks of `N` steps, so a verifier that relies on it passes `n = N`. The prover takes the memory after the last step as an input (`FinalScan`), as Lean's `honestScan` takes the machine's memory. Deriving it from the slots on secrets would write at secret addresses, or touch every cell once per slot. It computes the initial scan from the plan's images and that scan's chain on public words. `RunWitness::public` makes the IVC states public under `Reason::NextState` and the claim's final timestamp and root under `Reason::RunClaim`. `src/tests/memory_run.rs` rebuilds `vectors/memory_run/` word for word, and Lean's step and close blocks accept the rebuilt words.
+
+# The whole-run memory check, removed on 2026-12-21
+
+The Rust code, its vectors and the reader of exported runs were deleted when DR-038's joint circuits had
+replaced them in every live path. `923b4cd` is the last revision of `main` with them. The Lean theorems stay in `formal/`.
+
+## The whole-run memory check (DR-037)
+
+Lean emits the step and close blocks, and Rust loads each as a `LeanBlock`. Their rows check every
+word, so the Rust that fills them is only a witness. `circuit/memory.rs` holds the geometry, the plan,
+the digests and the slot encodings, and `circuit/memory/run.rs` the check itself. The exported
+Starstream fixtures use this check. The live adapter uses the
+[joint circuits](DESIGN.md#joint-application-and-memory-circuits-dr-038).
+
+**The whole-run memory core (DR-037, unit R1, 2026-12-07).** `circuit/memory/run.rs` is v1's memory check. It holds the 23-word run carry, the run state and claim digests, the step and close layouts, the verifier's `whole_run_checks` and the honest prover `RunWitness::honest`. `whole_run_checks` takes the step block's `n` and checks `1 ≤ K · n ≤ S_max · N` (`WholeRun.Accepts.stepsRange`). Lean's `CloseBlock.v1Lane_sound` covers blocks of `N` steps, so a verifier that relies on it passes `n = N`. The prover takes the memory after the last step as an input (`FinalScan`), as Lean's `honestScan` takes the machine's memory. Deriving it from the slots on secrets would write at secret addresses, or touch every cell once per slot. It computes the initial scan from the plan's images and that scan's chain on public words. `RunWitness::public` makes the IVC states public under `Reason::NextState` and the claim's final timestamp and root under `Reason::RunClaim`. `src/tests/memory_run.rs` rebuilds `vectors/memory_run/` word for word, and Lean's step and close blocks accept the rebuilt words.
+
+- **The record of an access.** The check runs in three independent copies over `F` (DR-033's item 2).
+  A tuple is one word `v + 2^32·t + 2^(32+W_ts)·g`, injective below `q` on every geometry. Its factor in
+  copy `c` is `η_c − word`. A pad slot's fields and its write stamp are zero, so the pad tuple enters
+  both products alike. Each WASM size meets the 120-bit target with three copies and none does with
+  two (`MemoryWasmBits`).
+- **A run of the memory check is two IVC runs under two keys.** The step run proves one step block an
+  IVC step. The close is its own one-step run, from the step run's last state to the claim's digest.
+  `IvcRun` carries a run's steps and its two state digests.
+- **Block sizes.** The WASM step blocks hold one Nebula step and the interleaving's 8. The joined Medium
+  and Large blocks do not fit `2^19` ring elements, and the assembly refuses them.
+
+### Exported Starstream runs
+
+`pgl-starstream` reads the runs that `export/` writes.
+
+- `Run::read` reads every export directory of a run, `segment<j>/`, and concatenates their steps. So
+  the export's directory boundaries are not boundaries of our proof.
+- `JoinedBlock` writes the application's cells on the whole-run words directly (`RunWords::chained`).
+  Lean's join places them on one step's words and pulls each view word to its whole-run word
+  (`RunBlock.cellPlace`). The two are a relabeling of the same cells, so the joined CCS is the same
+  (inferred, since no whole-run joined vector cross-checks it).
+- `prove_transaction` takes every IVC run in one list: each run's step run then its close, the WASM
+  runs then the interleaving.
+- `verify_transaction` first checks each run's claim with `whole_run_checks`, then Starstream's rules
+  across the runs, then the argument.
+- **Runs are linked only through one value.** Each WASM run's final `comm_chain` enters the ledger's
+  transaction commitment, which the interleaving's final words must equal. No state, memory root or
+  timestamp passes between runs. These checks are the application's and stay in Rust.

@@ -14,7 +14,6 @@ This document describes how the Rust code works today and why it has this shape.
 | The folding step, its transcript, proof, accumulator and witness layout | [The step and its fold](#the-step-and-its-fold) |
 | `F'`, attaching an application, the IVC run and its final proof | [The step circuit and the IVC](#the-step-circuit-and-the-ivc) |
 | Compressed final proofs and the Akita key | [Compression](#compression) |
-| The whole-run memory check | [The whole-run memory check](#the-whole-run-memory-check-dr-037) |
 | The joint memory circuits and the live adapter | [Joint application and memory circuits](#joint-application-and-memory-circuits-dr-038) |
 | Version 2 of the lane formats | [Compact lane packages](#compact-lane-packages-dr-035) |
 | `frontend/` | [The Starstream front end](#the-starstream-front-end-without-the-old-nightstream-crates) |
@@ -44,7 +43,7 @@ compiled as `crates/protogalattice/tests/usage.rs`.
   one accumulator, the last in `finish`, and an accumulator takes at most 64.
 
 ```rust
-use protogalattice::{Application, BuildError, Cpu, Fq, KeySpec, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, Package, Row, Secret, StepBuilder, StepCircuit, verify_lane_ivc};
+use protogalattice::{BuildError, Cpu, Fq, KeySpec, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, Package, Row, Secret, StepBuilder, StepCircuit, verify_lane_ivc};
 
 fn application() -> Result<StepCircuit, BuildError> {
     let mut b = StepBuilder::new(Row, 4, 2);
@@ -58,7 +57,7 @@ struct Prover { assembly: LaneAssembly, setup: LaneSetup, cpu: Cpu }
 
 impl Prover {
     fn new(fprime: &Published, seed: [u8; 32]) -> Result<Prover, NodeError> {
-        let app = Application::from(application()?);                     // every own column a field value on 41 lanes
+        let app = application()?;                                        // every own column a field value on 41 lanes
         let assembly = LaneAssembly::new(fprime.load()?, app.clone(), &app.fields())?; // F' with the application attached, in Rust
         let setup = LaneSetup::new(assembly.to_ccs(), assembly.layout().clone(), assembly.profile(), KeySpec::Seed(seed))?;
         Ok(Prover { assembly, setup, cpu: Cpu::default() })
@@ -110,7 +109,7 @@ proof does not hold the two together.
 
 ```rust
 fn check_trace(fprime: &Published, seed: [u8; 32], n: u32, z0: &[Fq], zn: &[Fq], proof: Option<&[u8]>) -> Result<(), NodeError> {
-    let app = Application::from(application()?);
+    let app = application()?;
     let key = LaneIvcKey::new(LaneAssembly::new(fprime.load()?, app.clone(), &app.fields())?, seed);
     verify_lane_ivc(&key, n, z0, zn, proof)?;   // Err(IvcReject::OutputHash), Err(IvcReject::Step(Reject::IndexAtCap)) past 64 steps, …
     Ok(())
@@ -174,8 +173,8 @@ non-obvious:
 | `pgl-hash` | SHAKE (our sponge on `keccak`'s permutation), Poseidon2 (generic over `Lane`, its constants once), `Duplex`, frames and tags, `Sample`, and the roles `Record`, `Hash` and `Check` | `pgl-arith`, `keccak` |
 | `protogalattice` | the public API, the schedules, the protocol modules, the compression and the backend interface with `Secret` | `pgl-hash`, and by feature the crates under [Dependencies](#dependencies) |
 | `pgl-metal` | Metal kernels for masked commitment batches and for the compression's product sum-check, on Apple Silicon macOS only | `pgl-arith`, `wgpu`, `bytemuck`, `pollster`, `zeroize` |
-| `pgl-starstream` | the live Starstream adapter, the reader and converter of exported runs, and Starstream's checks across a transaction's runs | `protogalattice`, `pgl-application`, `lzma-rs`, `serde_json` |
-| `pgl-testvec` (test-only) | the vector files as raw words, checked against `MANIFEST.sha256` on every load, and the lane package's and the whole-run blocks' files | `serde_json`, `sha2`, `lzma-rs` |
+| `pgl-starstream` | the live Starstream adapter, the converter of its application rows, and Starstream's checks across a transaction's runs | `protogalattice`, `pgl-application`, `lzma-rs`, `serde_json` |
+| `pgl-testvec` (test-only) | the vector files as raw words, checked against `MANIFEST.sha256` on every load, and the lane package's files | `serde_json`, `sha2`, `lzma-rs` |
 | `pgl-conformance` (test-only) | the lane run and golden families' runs and decide rejects, and `lane_fs/`'s verifier cases, for any `&dyn Backend`, through the public API only | `protogalattice`, `pgl-testvec` |
 
 `protogalattice` has four private module trees, `circuit`, `folding`, `lifecycle` and `support`, and
@@ -428,9 +427,8 @@ input slot from `vectors/lane_package/` (DR-018, Phase 7a).
 `LaneAssembly::new(package, block, &spans)` attaches one application to `F'`, as Lean's `assemble`
 does. `LaneAssembly::batch` attaches several, each on the largest column exponent any of them needs.
 
-- An `Application` is a circuit built with `StepBuilder<Row>`, a `LeanBlock` that Lean emitted whole with
-  its program, or a `JoinedBlock`, a Lean memory block with an application's cells joined to its words.
-  `Application::fields()` gives v1's reference spans, one field span an own column.
+- An application is a `StepCircuit`, built with `StepBuilder<Row>`. `StepCircuit::fields()` gives v1's
+  reference spans, one field span an own column.
 - The assembly derives the interface from the package. It checks the row kind, the state width, every
   invariant of the block's cells and the fit (`AssemblyError`, `CellRule`).
 - A block's first row is 93,862 and its first own column 97,635 (`v1LaneFirstRow`,
@@ -502,7 +500,7 @@ carries `U_n` and the last fresh instance `u_n`, and it has one argument for all
 - **All the runs of one proof share one lane protocol.** The proof takes at most 64 runs
   (`MAX_RUNS`).
 - **Wire kinds.** Kind 15 is the general proof, and kind 17 the direct proof of
-  [one-step runs](#direct-proofs-for-one-step-runs). The decoder still reads kind 16. `SPEC.md`
+  [one-step runs](#direct-proofs-for-one-step-runs). No decoder reads kind 16, which DR-034's first direct proofs used. `SPEC.md`
   section 4.7 gives the bytes.
 
 ### The claims and the argument
@@ -544,7 +542,7 @@ For the registered seed and schedule, the live prover loads the pinned verificat
 When every run has one step, each running accumulator is the public initial one, and the prover opens
 the packed assignments directly. At most 64 such runs fit, if their packed width fits a pinned row.
 
-**Direct-assignment final proofs (DR-034).** The prover emits wire kind 17 for a single-group proof over the packed private assignments. Kind 16 reads previously issued direct proofs with full round coefficients. The decoder dispatches on the kind before reading the run parts, checks one-step eligibility for every direct run and derives the Akita row from the registered layouts. Kind 15 still requires a full fresh commitment for every run, including previously issued one-step proofs.
+**Direct-assignment final proofs (DR-034).** The prover emits wire kind 17 for a single-group proof over the packed private assignments. Kind 16, the same proof with every round coefficient written out, is retired. Anyone could compute it from a kind 17 proof, so one statement had two accepted encodings. The decoder dispatches on the kind before reading the run parts, checks one-step eligibility for every direct run and derives the Akita row from the registered layouts. Kind 15 still requires a full fresh commitment for every run, including previously issued one-step proofs.
 
 The direct prover declassifies the evaluations of the scaled quotient at `batched_sumcheck`. The prior public claim and the transmitted tail recover its constant term. Multiplication by the public equality polynomial is injective over the field, including when its slope vanishes. The quotient evaluations therefore reveal the same round polynomial that the verifier absorbs. [DR-034](../paper/decisions/DR-034-direct-fresh-compression.md)
 
@@ -553,45 +551,6 @@ The direct prover declassifies the evaluations of the scaled quotient at `batche
 **Required Metal compression.** On Apple Silicon macOS, `ProverKey::require_metal` initializes the Metal sum-check pipeline. The live prover exposes the same option through the `metal` argument to `RunProver::load`. The selected kernels return an error if Metal initialization or execution fails. Akita openings, lane commitments, and the public key fold use their CPU implementations in this mode. The verifier uses the same proof format and verification key for both modes.
 
 **Concurrent final checks in the compression verifier.** After replaying the transcript, the verifier evaluates the matrices' part and checks the Akita opening at the same time. The direct-fresh verifier checks each fresh round while it replays the transcript, since a factored round is expanded from the running claim, and evaluates the batched fresh values alongside them. Each result is then examined in the original order, so a rejected proof reports the same reason as before. On the live Small create this takes first verification from 21 ms to 15 ms on a 30-core M5 Ultra (two warm samples each).
-
-## The whole-run memory check (DR-037)
-
-Lean emits the step and close blocks, and Rust loads each as a `LeanBlock`. Their rows check every
-word, so the Rust that fills them is only a witness. `circuit/memory.rs` holds the geometry, the plan,
-the digests and the slot encodings, and `circuit/memory/run.rs` the check itself. The exported
-Starstream fixtures use this check. The live adapter uses the
-[joint circuits](#joint-application-and-memory-circuits-dr-038).
-
-**The whole-run memory core (DR-037, unit R1, 2026-12-07).** `circuit/memory/run.rs` is v1's memory check. It holds the 23-word run carry, the run state and claim digests, the step and close layouts, the verifier's `whole_run_checks` and the honest prover `RunWitness::honest`. `whole_run_checks` takes the step block's `n` and checks `1 ≤ K · n ≤ S_max · N` (`WholeRun.Accepts.stepsRange`). Lean's `CloseBlock.v1Lane_sound` covers blocks of `N` steps, so a verifier that relies on it passes `n = N`. The prover takes the memory after the last step as an input (`FinalScan`), as Lean's `honestScan` takes the machine's memory. Deriving it from the slots on secrets would write at secret addresses, or touch every cell once per slot. It computes the initial scan from the plan's images and that scan's chain on public words. `RunWitness::public` makes the IVC states public under `Reason::NextState` and the claim's final timestamp and root under `Reason::RunClaim`. `src/tests/memory_run.rs` rebuilds `vectors/memory_run/` word for word, and Lean's step and close blocks accept the rebuilt words.
-
-- **The record of an access.** The check runs in three independent copies over `F` (DR-033's item 2).
-  A tuple is one word `v + 2^32·t + 2^(32+W_ts)·g`, injective below `q` on every geometry. Its factor in
-  copy `c` is `η_c − word`. A pad slot's fields and its write stamp are zero, so the pad tuple enters
-  both products alike. Each WASM size meets the 120-bit target with three copies and none does with
-  two (`MemoryWasmBits`).
-- **A run of the memory check is two IVC runs under two keys.** The step run proves one step block an
-  IVC step. The close is its own one-step run, from the step run's last state to the claim's digest.
-  `IvcRun` carries a run's steps and its two state digests.
-- **Block sizes.** The WASM step blocks hold one Nebula step and the interleaving's 8. The joined Medium
-  and Large blocks do not fit `2^19` ring elements, and the assembly refuses them.
-
-### Exported Starstream runs
-
-`pgl-starstream` reads the runs that `export/` writes.
-
-- `Run::read` reads every export directory of a run, `segment<j>/`, and concatenates their steps. So
-  the export's directory boundaries are not boundaries of our proof.
-- `JoinedBlock` writes the application's cells on the whole-run words directly (`RunWords::chained`).
-  Lean's join places them on one step's words and pulls each view word to its whole-run word
-  (`RunBlock.cellPlace`). The two are a relabeling of the same cells, so the joined CCS is the same
-  (inferred, since no whole-run joined vector cross-checks it).
-- `prove_transaction` takes every IVC run in one list: each run's step run then its close, the WASM
-  runs then the interleaving.
-- `verify_transaction` first checks each run's claim with `whole_run_checks`, then Starstream's rules
-  across the runs, then the argument.
-- **Runs are linked only through one value.** Each WASM run's final `comm_chain` enters the ledger's
-  transaction commitment, which the interleaving's final words must equal. No state, memory root or
-  timestamp passes between runs. These checks are the application's and stay in Rust.
 
 ## Joint application and memory circuits (DR-038)
 
@@ -625,6 +584,10 @@ The verifier builds the statement from trusted values with `root` and checks the
 expected step count. The counter example and negative cases are in
 `crates/protogalattice/src/tests/lane_ivc/ivc_joint_memory.rs`.
 
+**Runs are linked only through one value.** Each WASM run's final `comm_chain` enters the ledger's
+transaction commitment, which the interleaving's final words must equal. No state, memory root or
+timestamp passes between runs. These checks are the application's and stay in Rust.
+
 ### Live Starstream adapter
 
 `CreateContext::prove_public` builds one joint lane per WASM instance and one for
@@ -641,16 +604,13 @@ counts registered multi-step WASM lanes, excluding interleaving itself. The cach
 includes the selected width because the same ROM can occur at both widths.
 [ExecJointBlock.v1RunningWasmCount](../formal/tests/Exec/ExecJointBlock.lean)
 proves these counts agree for positive widths and minimal final padding.
-The capture geometry allows 64 steps. The helper for DR-037 budgets
-fingerprint error over segments and would cap this geometry at 32. DR-038
-checks exact routing within each step. It uses the lane limit from DR-002.
+The capture geometry allows 64 steps, the lane limit from DR-002.
 
 For the one-step base case every running accumulator is the public initial
 accumulator. The existing DR-034 prover opens the packed assignments directly.
 A longer lane requires the general opening for the entire transaction.
 The live verifier enforces kind 17 for all-one counts and kind 15 otherwise,
-including each standalone diagnostic proof. It rejects kind 16 and mismatched
-encodings. The generic library decoder still reads historical proofs.
+including each standalone diagnostic proof. It rejects mismatched encodings.
 
 `LaneAssembly::batch` takes the maximum column exponent required by the trusted
 templates. Each lane uses that exponent. Padding leaves the cells and occupied
@@ -710,8 +670,7 @@ address widths through 12, independently of the run length. Key fit and lane
 length are separate checks. The verifier supplies the capture geometry, ROM,
 RAM and initial application state in `RunStart`. Registration checks the
 geometry and ROM against the compiled circuit and hashes the initial RAM and
-application state with the registered ROM digest. The DR-037 export path still
-requires a `MemoryPlan` with whole-run timestamp bounds.
+application state with the registered ROM digest.
 
 Interleaving has its own geometry. The [live adapter](#live-starstream-adapter)
 uses the same memory constraints for automatic and fixed profiles.
@@ -792,7 +751,7 @@ Each ported file names its source file and revision in its module docstring, and
 
 [`pgl_starstream::live::RunVerifier`](pgl-starstream/src/live/single.rs) uses [DR-040](../paper/decisions/DR-040-committed-boundary.md) and builds a DR-038 lane from a trusted application template and its padded ROM. The caller authenticates the initial state and images and checks transaction rules across verified runs. Each proof opens the final application words and a RAM commitment. The verifier computes the terminal root from both. The proof omits the final RAM image. This interface makes no zero-knowledge claim.
 
-`RunFold::push_steps` takes the steps that `pgl_application::nebula::Run::steps` returns and keeps the current RAM between batches. There is no template to fill, so a caller cannot prove an unfilled one. Different ROMs require separate circuits. Circuits using the same compression backend share a deferred pinned prover key and its commitment key. Required Metal initialization precedes sharing. The public-trace and registered change adapters keep their DR-038 and DR-039 statements. Exported whole-run fixtures still use DR-037.
+`RunFold::push_steps` takes the steps that `pgl_application::nebula::Run::steps` returns and keeps the current RAM between batches. There is no template to fill, so a caller cannot prove an unfilled one. Different ROMs require separate circuits. Circuits using the same compression backend share a deferred pinned prover key and its commitment key. Required Metal initialization precedes sharing. The public-trace and registered change adapters keep their DR-038 and DR-039 statements.
 
 ## Secrets and constant time
 
@@ -968,8 +927,8 @@ once in `pgl-conformance`, because a dev-dependency cycle forbids sharing it.
 
 ### Stability
 
-- Most public enums and errors are `#[non_exhaustive]`. `LaneProtocol`, `Span`, `Application`,
-  `CellRule`, `MemoryOperation`, `JointTransition`, and `pgl-starstream`'s `LiveError` and `Coroutine`
+- Most public enums and errors are `#[non_exhaustive]`. `LaneProtocol`, `Span`, `CellRule`,
+  `MemoryOperation`, `JointTransition`, and `pgl-starstream`'s `LiveError` and `Coroutine`
   are not. `Profile` is, and is built with `Profile::V1.with_*`.
 - A kind byte and a version byte name each wire format (`support/wire.rs`). Version 1 is the default
   lane protocol, and version 2 the [compact one](#compact-lane-packages-dr-035).
@@ -1261,7 +1220,6 @@ families, which no Rust test read since F2, and DR-030's unit H6e the stacked st
 | `rq/ajtai.json` | 20 | `protogalattice/src/tests/ajtai.rs::ajtai_json` (m = 3; `Secret` witness) | passes |
 | `golden/poseidon2/circuit.json` | 1 | `src/tests/golden.rs::circuit_json` (the CCS cell for cell through the builder, 10684 words, `execute` on `example_inputs`); `…::setup_json` (`ccs_words`). `lane_golden/poseidon2/` runs on this circuit | passes |
 | `golden/poseidon2/setup.json` | 7 | `src/tests/golden.rs::{setup_json, setup_json_pp_digest}` (the key elements, and the pp tag and digest under the parameter words at the golden run's lane shape, which DR-027 and DR-030 keep, with the layout's words `pp_layout`). `lane_golden/poseidon2/` runs on this setup | passes |
-| `memory_run/memory_run_v1.json`, `step_ccs.bin.xz`, `step_witness.bin.xz`, `step_next.bin.xz`, `close_ccs.bin.xz`, `close_witness.bin.xz`, `close_next.bin.xz`, `step0.bin.xz`, `step1.bin.xz`, `close.bin.xz` | 6 | `src/tests/memory_run.rs`: `whole_run_digests_and_layouts_are_leans` (the start carry, `D_init`, each step's carries and states and the claim digest; the step's and the close's regions), `honest_run_rebuilds_the_golden_run` (from the plan, the slots and application words the blocks hold and the memory the slots leave, both step blocks, the close, the states and the claim word for word, on public values and on secrets; Lean's step and close blocks accept the rebuilt words; in blocks of one step each block is its step's words), `honest_run_refusals` (the same witness after them), `reordered_cells_check_the_same_run_assignments`, `a_changed_store_fails_its_step_and_the_close` and `a_load_of_a_value_never_written_fails_the_close` (each block and row named), `whole_run_checks_on_the_golden_run` (each check's refusal), `a_forged_claim_fails_with_every_hash_recomputed` (another initial root, final timestamp or final root, its hashes recomputed) and `a_secret_run_makes_its_states_and_claim_public`; `src/tests/assembly.rs::{joined_block_holds_on_the_golden_run, joined_block_reads_only_the_view, joined_block_attaches_to_v1}` (the step block of two steps joined to a copy of the cells a step: the joined CCS is the step block's cells and then each copy's, every row holds on the honest prover's words, a wrong slot word or a cell that disagrees with one fails a row, a cell outside the view and a circuit of another kind or state width are refused, and the join attaches to v1's `F'` on the step block's spans and then each copy's); `src/tests/lane_ivc.rs::ivc_lane_memory_run` (ignored, run in release: the step run of two IVC steps from the digest of the initial state and the start carry, then the close's own one-step run, a changed carry word refused with the run as it was, each final proof verified under its key, and both runs passing `whole_run_checks`); `pgl-starstream/tests/whole_run_claim.rs::a_forged_claim_fails_at_the_public_verifier_with_every_hash_recomputed` (each of the five `WholeRunReject`s forged at `verify_transaction`, with every digest the forger controls recomputed) | passes, the ignored test in release |
 | `ivc/ivc_v1.json` | 27 | written by `protogalattice/examples/ivc_vectors.rs` after `verify_lane_ivc` gives every case its reason, with the final proof's length and SHA-256: a run of 64 steps of the reference application on `F'` on the lane cube in one slot, a 65th refused by the prover (`IvcError::Full`), its final proof of 32,103,765 bytes, and the IVC verifier on edits of the proof or of `(n, z_0, z_n)`. The proof itself goes to `ivc/final_v1.bin`, which git ignores. CI regenerates them unchanged, and `vectors/ivc_check.py` checks the proof's length and digest, then checks every case against a second IVC verifier | passes |
 | `compressed/compressed_v1.json`, `final_v1.bin` | 51 | written by `protogalattice/examples/compressed_vectors.rs`: the reference run of 64 steps compressed alone before its last fold (`final_v1.bin`, pinned by its length and SHA-256) and 51 edits with their reasons; `src/tests/compress_final.rs::the_compressed_vectors_have_their_reasons` (the verifier on every case of the committed files, each with its reason and the argument's message); `vectors/compressed_check.py` decodes the framing strictly and checks the 30 reasons that need no transcript, treating Akita's commitments and opening as opaque; CI runs the test and the checker, not the writer, whose peak `vectors/README.md` gives | passes |
 | (no vector) | none | `src/tests/lane_ivc.rs::{ivc_lane_run_takes_at_most_l_steps, ivc_lane_every_malformed_final_proof_has_its_reason, ivc_lane_start_refuses_a_foreign_setup, an_application_may_ignore_a_state_value, the_lane_final_proof_takes_the_runs_own_witness}` (on a circuit of one row on the lane cube, `2^17` rows and `2^11` columns on `2^11` elements under κ = 2: 64 honest steps verified, the 65th refused with `Full`, one step and no steps; every malformed final proof with its reason in `IVCReject`'s order; a setup under another profile, of `F'` alone, of another circuit or application or on a layout of 40 digits refused, a wider slot, a slot without `z_{i+1}`, and a square CCS refused with `Cube`; an application that ignores `z_3`, whose proof does not verify from another `z_3`; the final proof takes the run's own buffer), `…::{ivc_lane_three_steps_at_v1, ivc_lane_cap_at_v1, ivc_lane_small_application, ivc_start_refuses_another_profile_at_v1, lane_recursive_step_time_at_v1}` (ignored, run in release), `src/tests/lane.rs::layout_and_lane_shape_rules` (`Layout::from_spans` against `Layout::new` on its rule's spans), `src/tests/padding.rs` (an uploaded witness nonzero past the assignment's elements opened and folded, rows past them read by the sum-check, and a final proof one entry longer refused, on the lane cube), `src/tests/assembly.rs` (each assembler rule against `F'` and on small lane circuits), `src/tests/package.rs::{loader_rules, of_nat_follows_lean, cells_read_the_circuits_columns, row_check_reads_only_rows_with_cells, row_check_sums_a_rows_cells_out_of_order}` (a value reading its own batch, a batch that starts elsewhere, a tag, a trace's size, the nesting bound, a cut or non-canonical word, too many columns; Lean's `n / 0` and `n % 0`; a cell past the circuit's columns; a row check at `2^30` rows whose memory follows the cells; a matrix out of row order checked row by row), `protogalattice/tests/ct_boundary.rs` (4 tests), `pgl-conformance/tests/wire.rs` (on the lane bytes), `pgl-conformance/tests/cpu.rs::refuses_sizes_it_cannot_run`, `src/tests/state.rs` (`2w ≥ cols` refused, the summary's public cells, a non-square CCS padded to a square, and golden's step on the lane cube with a changed state), `src/tests/encoding.rs` (a column's digits at 0, ±1, ±(q − 1)/2, every carry `(3^k ± 1)/2` and 1000 spread values, the range and challenge kernels on them, and the row index), `protogalattice/tests/builder.rs` (4 refusal tests: an output that would cancel its column, the output count, wrong lengths, an unsatisfied row), `protogalattice/tests/usage.rs` (compiles; ignored), `src/tests/ct_timing.rs` (ignored) | pass, or ignored as noted |

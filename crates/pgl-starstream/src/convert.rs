@@ -50,7 +50,7 @@ pub enum ConvertError {
     View { variable: u32 },
 }
 
-/// One of our rows, on the export's variables (the module's table).
+/// One of our rows, on the run's variables (the module's table).
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Plan<'a> {
     Bit(u32),

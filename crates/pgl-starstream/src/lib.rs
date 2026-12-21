@@ -20,6 +20,6 @@ pub mod live;
 pub mod transaction;
 
 pub use convert::ConvertError;
-pub use export::{Form, R1csRow, ReadError, Run, RunEntry, Statement, Transaction};
+pub use export::{Form, R1csRow, Run, Statement};
 pub use live::{Fq, MemoryGeometry, OpSlot};
 pub use transaction::{Coroutine, EntryCall, InputUtxo, OutputUtxo, TransactionReject, TransactionStatement, prove_transaction, transaction_commitment};

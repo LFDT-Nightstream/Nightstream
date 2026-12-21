@@ -1136,7 +1136,6 @@ version = "0.1.0"
 dependencies = [
  "lzma-rs",
  "pgl-application",
- "pgl-testvec",
  "protogalattice",
  "serde_json",
 ]

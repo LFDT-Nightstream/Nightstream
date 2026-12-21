@@ -416,7 +416,7 @@ mod tests {
     }
 
     /// The create transaction of Starstream's `authorized_amount_transactions_prove_and_verify`,
-    /// with Starstream's roots and commitment (`export/transaction.json` of `tx0`).
+    /// with Starstream's roots and commitment.
     fn create() -> (TransactionStatement, BTreeMap<u32, [Fq; 4]>, [u64; 4]) {
         let statement = TransactionStatement {
             entry: EntryCall { script: [1975140930, 2088363901, 79327803, 1773094589, 684867953, 1590808268, 592558146, 1202656320], arguments: [0; 4] },

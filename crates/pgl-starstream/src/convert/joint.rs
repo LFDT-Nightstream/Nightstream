@@ -60,9 +60,7 @@ impl<'a> JointLayout<'a> {
         {
             return Err(LiveError::Convert(ConvertError::Slots));
         }
-        let Planned {
-            plans, read, bit, ..
-        } = plan(run).map_err(LiveError::Convert)?;
+        let Planned { plans, bit, read } = plan(run).map_err(LiveError::Convert)?;
         let width = run.state.len();
         let offsets = |v| ((v - run.op_slots.start) as usize % run.op_words) < run.op_fields[6];
         for v in (0..run.variables as u32).filter(|&v| read[v as usize]) {

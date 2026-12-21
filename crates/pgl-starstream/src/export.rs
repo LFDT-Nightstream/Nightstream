@@ -11,15 +11,9 @@
 //! step of the export a step of the run, a padding step among them. A file is read plain, or through
 //! `xz` when `meta.json` stores it as `<name>.xz`. [`Transaction::read`] reads a transaction's
 //! `transaction.json` (FORMAT.md, "The transaction"), which names its runs. Every other file, the
-//! scan slots, the native blocks and the checker's outputs among them, is not read: DR-037's step
-//! and close blocks replace SuperNeo's memory check, their words written by our honest prover
-//! from the operations ([`Run::witness`]), and the converter classifies the columns from the rows
+//! scan slots, the native blocks and the checker's outputs among them, is not read: DR-038's joint
+//! block replaces SuperNeo's memory check, and the converter classifies the columns from the rows
 //! itself.
-//!
-//! The witness words are the prover's own input, as an `Assignment` is: they are read with
-//! `Fq::reduce`, which does not branch on them, and the converter copies them into the step's
-//! private inputs without reading them ([`crate::Block::private_inputs`]). The operations are the
-//! prover's too, and `OpRecords::encode` writes them as bits without a branch on a value.
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -27,7 +21,7 @@ use std::io::{BufReader, Read};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use protogalattice::{FinalScan, Fq, MemoryError, MemoryGeometry, MemoryPlan, OpRecords, OpSlot, RunStep, RunWitness, ScanSlot, Word};
+use protogalattice::{Fq, MemoryGeometry, OpSlot};
 use serde_json::Value;
 
 use crate::transaction::{Coroutine, EntryCall, InputUtxo, OutputUtxo, TransactionStatement};
@@ -420,43 +414,6 @@ impl Run {
             return Err(bad(format!("{}: {} steps, not the statement's {}", run.name, run.steps.len(), run.statement.steps)));
         }
         Ok(run)
-    }
-
-    /// The run's memory plan: its geometry and its program's images.
-    pub fn plan(&self) -> Result<MemoryPlan, MemoryError> {
-        MemoryPlan::new(self.geometry, self.rom.clone(), self.ram.clone())
-    }
-
-    /// The memory after the run's last step, every cell in its global order, the ROM's then the
-    /// RAM's: the images at stamp 0, then each active port's written value at its stamp, one an
-    /// active port from 1 (Lean's `honestScan`). It is refused when a port's address is past its
-    /// image ([`MemoryError::Records`]).
-    pub fn final_memory(&self) -> Result<Vec<ScanSlot>, MemoryError> {
-        let image = |words: &[u32]| words.iter().map(|&value| ScanSlot { value: u64::from(value), stamp: 0 }).collect::<Vec<_>>();
-        let mut cells = [image(&self.rom), image(&self.ram)].concat();
-        for (stamp, op) in (1..).zip(self.ops.iter().flatten().filter(|op| !op.pad)) {
-            let (base, size) = if op.is_ram { (self.rom.len(), self.ram.len()) } else { (0, self.rom.len()) };
-            if op.addr >= size as u64 {
-                return Err(MemoryError::Records);
-            }
-            cells[base + op.addr as usize] = ScanSlot { value: op.vw, stamp };
-        }
-        Ok(cells)
-    }
-
-    /// The honest prover's witness of the run under `plan` (Lean's `RunHonest.witness`,
-    /// `CloseBlock.honestWords`), on `T`, in step blocks of `n` steps: each block's words, an IVC
-    /// step each, and the close's words, its one IVC step, with the run's states and its claim. They
-    /// are written from the operations, the steps' state words and the memory after the last step
-    /// ([`Run::final_memory`]). The application's own private words are not the blocks': they
-    /// follow the step block's words in the joined block's private inputs.
-    pub fn witness<T: Word>(&self, plan: &MemoryPlan, n: usize) -> Result<RunWitness<T>, MemoryError> {
-        let records = self.ops.iter().map(|ops| OpRecords::<T>::encode(&self.geometry, ops)).collect::<Result<Vec<_>, _>>()?;
-        let lift = |z: &[Fq], r: &Range<u32>| z[r.start as usize..r.end as usize].iter().map(|&x| T::from(x)).collect::<Vec<T>>();
-        let states: Vec<[Vec<T>; 2]> = self.steps.iter().map(|z| [lift(z, &self.app_in), lift(z, &self.app_out)]).collect();
-        let steps: Vec<RunStep<'_, T>> = records.iter().zip(&states).map(|(ops, [app_in, app_out])| RunStep { ops, app_in, app_out, aux: &[] }).collect();
-        let last = FinalScan::encode(&self.geometry, &self.final_memory()?)?;
-        RunWitness::honest(plan, &steps, &last, n)
     }
 }
 

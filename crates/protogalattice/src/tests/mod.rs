@@ -19,7 +19,6 @@ mod encoding;
 mod golden;
 mod lane;
 mod lane_ivc;
-mod memory_run;
 mod package;
 mod padding;
 mod state;

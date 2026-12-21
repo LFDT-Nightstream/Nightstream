@@ -15,14 +15,9 @@
 //! WASM run followed by the interleaving lane. It reconstructs both digests from the
 //! trusted program, initial state and terminal opening.
 //!
-//! DR-037's [exported fixtures](verify_transaction) use two lanes per run. The step lane
-//! takes `K` blocks of `n` Nebula steps, and the close lane takes one step from the step
-//! lane's final digest (Lean's `RunWire.statements`). The following table describes those
-//! fixtures. Both verifiers check the same Starstream application conditions.
-//!
 //! | check | Starstream | whose |
 //! |---|---|---|
-//! | each run's claim: `z_0` from the initial state and the start carry, `1 ≤ K · n ≤ S_max · N`, a close of one step from the step run's `z_n` to the claim digest of the final state, timestamp and root | Algorithm 8 in `verify_final` | the proof system's: [`whole_run_checks`], Lean's `RunChecks` and `RunWire.ClaimChecks` |
+//! | each run's claim: both boundary digests from the program, the initial state and the opened final state and RAM, and a step count the geometry allows | Algorithm 8 in `verify_final` | the proof system's |
 //! | a WASM run ends terminal and not trapped | `is_terminal() && !trapped` | the application's |
 //! | the interleaving starts at the verifier's state | `initial_state()` | the application's |
 //! | the interleaving ends a finished transaction | `TerminalClaim::Transaction` | the application's |
@@ -32,8 +27,7 @@
 //!
 //! The application checks read the boundary states by Starstream's column names
 //! ([`crate::Run::state`]). The verifier must reconstruct the initial states and programs
-//! from contracts and ledger data. For DR-037, the close binds the final state to the step
-//! run (Lean's `CloseBlock.v1Lane_sound`, `RunChecks.sound`).
+//! from contracts and ledger data.
 //!
 //! **Transaction capacity.** For one-step runs with direct assignments, up to 64 runs fit
 //! if their packed columns fit a pinned Akita row. Otherwise each run has a fresh claim
@@ -43,8 +37,8 @@
 
 use std::collections::BTreeMap;
 
-use protogalattice::compress::{CompressError, ProverKey, VerificationKey};
-use protogalattice::{CompressedReject, Fq, IvcRun, LaneIvc, LaneIvcKey, MemoryPlan, RunStatement, WholeRunClaim, WholeRunReject, compress_lane_ivc, verify_lane_ivc_compressed, whole_run_checks};
+use protogalattice::compress::{CompressError, ProverKey};
+use protogalattice::{CompressedReject, Fq, LaneIvc, LaneIvcKey, compress_lane_ivc};
 
 /// Starstream's `CoroutineId`: `Coord(0)` is the transaction context, and the entry script is
 /// `Coord(1)`.
@@ -102,53 +96,11 @@ pub struct OutputUtxo {
     pub methods: Vec<[u32; 8]>,
 }
 
-/// One run of a transaction as a node holds it: its step circuit's key and the Nebula steps `n` of
-/// its step block, its close circuit's key, its program, the names of its state words
-/// ([`crate::Run::state`]), the statements of its step run and its close run, and what it claims
-/// beside them.
-#[derive(Clone, Copy, Debug)]
-pub struct TransactionRun<'a> {
-    pub key: &'a LaneIvcKey,
-    pub close_key: &'a LaneIvcKey,
-    pub n: usize,
-    pub plan: &'a MemoryPlan,
-    pub names: &'a [String],
-    pub run: IvcRun,
-    pub close: IvcRun,
-    pub claim: WholeRunClaim<'a>,
-}
-
-impl TransactionRun<'_> {
-    /// Its two IVC statements in the argument's order, the step run's then the close's.
-    pub fn statements(&self) -> [RunStatement<'_>; 2] {
-        [
-            RunStatement { key: self.key, steps: self.run.steps, z0: &self.run.z0, zn: &self.run.zn },
-            RunStatement { key: self.close_key, steps: self.close.steps, z0: &self.close.z0, zn: &self.close.zn },
-        ]
-    }
-}
-
-/// A transaction's runs: each WASM instance's with its coroutine, in the order of the proof, then
-/// the interleaving's. A run's index in a [`TransactionReject`] counts the WASM runs from 0, then
-/// the interleaving.
-#[derive(Clone, Debug)]
-pub struct TransactionRuns<'a> {
-    pub wasm: Vec<(Coroutine, TransactionRun<'a>)>,
-    pub interleaving: TransactionRun<'a>,
-}
-
-impl<'a> TransactionRuns<'a> {
-    fn all(&self) -> impl Iterator<Item = &TransactionRun<'a>> {
-        self.wasm.iter().map(|(_, run)| run).chain([&self.interleaving])
-    }
-}
-
-/// Why [`verify_transaction`] refused, the first of these that applies, in this order.
+/// Why a transaction was refused, the first of these that applies, in this order. A run's index
+/// counts the WASM runs from 0, in the order of the proof, then the interleaving.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TransactionReject {
-    /// Run `run`'s claim fails [`whole_run_checks`].
-    Claim { run: usize, reject: WholeRunReject },
     /// Run `run`'s states are not of its names' width, or lack a word that a check reads.
     State { run: usize },
     /// WASM run `run` does not end terminal and untrapped (`is_terminal() && !trapped`).
@@ -170,33 +122,10 @@ pub enum TransactionReject {
 }
 
 /// Compress IVC runs in statement order (DR-033, item 6). Supply the WASM runs
-/// before the interleaving. The live adapter supplies one lane per run. Exported
-/// fixtures supply each step lane followed by its close. Errors from
+/// before the interleaving, one lane per run. Errors from
 /// [`compress_lane_ivc`] include unsupported combinations of run sizes.
 pub fn prove_transaction(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) -> Result<Vec<u8>, CompressError> {
     Ok(compress_lane_ivc(key, runs)?.to_bytes())
-}
-
-/// Does `proof` show the transaction's `runs` under `statement`, under v1's verification key? In
-/// order: each run's claim ([`whole_run_checks`]); each WASM run's final state terminal and untrapped and
-/// its coroutine once; the interleaving's initial state the verifier's and its final state a
-/// finished transaction; the interleaving's IO words the commitment of the statement and each
-/// WASM run's final `comm_chain` by its coroutine; then the argument over every run
-/// (`verify_lane_ivc_compressed`).
-pub fn verify_transaction(key: &VerificationKey, statement: &TransactionStatement, runs: &TransactionRuns<'_>, proof: &[u8]) -> Result<(), TransactionReject> {
-    check_transaction(statement, runs)?;
-    let statements: Vec<RunStatement<'_>> = runs.all().flat_map(TransactionRun::statements).collect();
-    verify_lane_ivc_compressed(key, &statements, proof).map_err(TransactionReject::Proof)
-}
-
-pub(crate) fn check_transaction(statement: &TransactionStatement, runs: &TransactionRuns<'_>) -> Result<(), TransactionReject> {
-    for (i, run) in runs.all().enumerate() {
-        whole_run_checks(run.plan, run.n, &run.run, &run.close, &run.claim).map_err(|reject| TransactionReject::Claim { run: i, reject })?;
-    }
-    fn boundary<'a>(r: &TransactionRun<'a>) -> Boundaries<'a> {
-        Boundaries { names: r.names, initial: r.claim.initial, terminal: r.claim.final_state }
-    }
-    check_boundaries(statement, runs.wasm.iter().map(|(id, run)| (*id, boundary(run))), boundary(&runs.interleaving))
 }
 
 pub(crate) struct Boundaries<'a> {
@@ -541,6 +470,60 @@ mod tests {
         assert_eq!(transaction_commitment(&wide, &roots), refused, "a storage word past q");
         let (spend, spend_roots, _) = spend();
         assert_eq!(transaction_commitment(&spend, &without(1).into_iter().chain(spend_roots.into_iter().filter(|&(p, _)| p == 2)).collect()), refused, "an input with no UTXO");
+    }
+
+    /// The words of `edits` in a state of `names`, every other word 0.
+    fn state(names: &[String], edits: &[(&str, Fq)]) -> Vec<Fq> {
+        names.iter().map(|name| edits.iter().rev().find(|(edited, _)| edited == name).map_or(Fq::ZERO, |&(_, word)| word)).collect()
+    }
+
+    /// The create transaction's final WASM states and interleaving states pass, and each condition
+    /// on them has its own rejection.
+    #[test]
+    fn each_boundary_condition_has_its_rejection() {
+        let names = |words: &[&str], root: &str| words.iter().map(|word| word.to_string()).chain((0..4).map(|k| format!("{root}[{k}]"))).collect::<Vec<_>>();
+        let idle = ["COL_HOST_FRAME_DEPTH", "COL_HOST_AWAITING", "COL_HOST_SUSPEND_PENDING", "COL_OBJECT_ACTIVE", "COL_HOST_EVENTS_REMAINING", "COL_HOST_EVENT_SLOT_CURSOR", "COL_TRAPPED"];
+        let wasm_names = names(&[&["COL_ACTIVATION_FINISHED"], &idle[..]].concat(), "COL_COMM_CHAIN");
+        let il_names = names(&["COL_CURR", "COL_CALL_SP", "COL_INSTANCE_DEPTH", "COL_TX_PHASE", "COL_NEXT_COORD_ID"], "COL_IO");
+        let (statement, roots, io) = create();
+        const CHAIN: [&str; 4] = ["COL_COMM_CHAIN[0]", "COL_COMM_CHAIN[1]", "COL_COMM_CHAIN[2]", "COL_COMM_CHAIN[3]"];
+        const IO: [&str; 4] = ["COL_IO[0]", "COL_IO[1]", "COL_IO[2]", "COL_IO[3]"];
+        let finished = |coroutine: Coroutine| [vec![("COL_ACTIVATION_FINISHED", Fq::ONE)], CHAIN.into_iter().zip(roots[&coroutine.packed().unwrap()]).collect()].concat();
+        let (coord, utxo) = (Coroutine::Coord(1), Coroutine::Utxo(0));
+        let start = [("COL_NEXT_COORD_ID", Fq::ONE)];
+        let end = [vec![("COL_TX_PHASE", Fq::reduce(FINISHED))], IO.into_iter().zip(io.map(Fq::reduce)).collect()].concat();
+        let check = |wasm: [(Coroutine, &[(&str, Fq)]); 2], first: &[(&str, Fq)], last: &[(&str, Fq)]| {
+            let wasm = wasm.map(|(coroutine, edits)| (coroutine, state(&wasm_names, edits)));
+            let (first, last) = (state(&il_names, first), state(&il_names, last));
+            let runs = wasm.iter().map(|(coroutine, terminal)| (*coroutine, Boundaries { names: &wasm_names, initial: &[], terminal }));
+            check_boundaries(&statement, runs, Boundaries { names: &il_names, initial: &first, terminal: &last })
+        };
+        let (coord_end, utxo_end) = (finished(coord), finished(utxo));
+        let honest = [(coord, &coord_end[..]), (utxo, &utxo_end[..])];
+        assert_eq!(check(honest, &start, &end), Ok(()));
+
+        let with = |edits: &[(&'static str, Fq)], edit| [edits, &[edit]].concat();
+        for edit in idle.map(|name| (name, Fq::ONE)).into_iter().chain([("COL_ACTIVATION_FINISHED", Fq::ZERO)]) {
+            let unfinished = with(&utxo_end, edit);
+            assert_eq!(check([honest[0], (utxo, &unfinished)], &start, &end), Err(TransactionReject::Unfinished { run: 1 }), "{edit:?}");
+        }
+        assert_eq!(check([honest[0], (coord, &utxo_end)], &start, &end), Err(TransactionReject::Coroutine { run: 1 }), "one coroutine twice");
+        assert_eq!(check([(coord, &utxo_end), (utxo, &coord_end)], &start, &end), Err(TransactionReject::Commitment), "the coroutines swapped");
+        for name in ["COL_CURR", "COL_NEXT_COORD_ID", "COL_IO[3]"] {
+            assert_eq!(check(honest, &with(&start, (name, Fq::reduce(3))), &end), Err(TransactionReject::Start), "{name}");
+        }
+        for name in ["COL_CURR", "COL_CALL_SP", "COL_INSTANCE_DEPTH", "COL_TX_PHASE"] {
+            assert_eq!(check(honest, &start, &with(&end, (name, Fq::ONE))), Err(TransactionReject::Finish), "{name}");
+        }
+        for name in IO {
+            assert_eq!(check(honest, &start, &with(&end, (name, Fq::ONE))), Err(TransactionReject::Commitment), "{name}");
+        }
+
+        let (first, last, wasm) = (state(&il_names, &start), state(&il_names, &end), state(&wasm_names, &coord_end));
+        let one = |names: &[String], terminal: &[Fq], il_last: &[Fq]| check_boundaries(&statement, [(coord, Boundaries { names, initial: &[], terminal })].into_iter(), Boundaries { names: &il_names, initial: &first, terminal: il_last });
+        assert_eq!(one(&wasm_names, &wasm[1..], &last), Err(TransactionReject::State { run: 0 }), "another width");
+        assert_eq!(one(&wasm_names[1..], &wasm[1..], &last), Err(TransactionReject::State { run: 0 }), "a word that a check reads is absent");
+        assert_eq!(one(&wasm_names, &wasm, &last[1..]), Err(TransactionReject::State { run: 1 }), "the interleaving's width");
     }
 
     #[test]

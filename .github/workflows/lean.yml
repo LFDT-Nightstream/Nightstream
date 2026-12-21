@@ -2,7 +2,7 @@ name: Lean
 
 # Every push to any branch. A pull request shows its branch's runs, so it starts none of its own,
 # which would run each check twice. The nightly schedule (default branch), three hours after the
-# Rust workflow's, and a manual run start `memory-blocks` and then `akita-w24`, and nothing else.
+# Rust workflow's, and a manual run start `akita-w24` and nothing else.
 on:
   push:
   schedule:
@@ -178,8 +178,6 @@ jobs:
           python3 ../vectors/lane_package_check.py --pack
           lake exe pgl-lane-package --compact
           python3 ../vectors/lane_package_check.py --compact --pack
-          lake exe pgl-memory-run
-          python3 ../vectors/memory_run_check.py --pack
           python3 ../vectors/lane_fs_check.py
           python3 ../vectors/lane_run_check.py
           python3 ../vectors/rq_check.py
@@ -240,43 +238,9 @@ jobs:
             test "$JOBS" = 'success success success'
           fi
 
-  # The self-hosted runners share one machine, where a concurrent Lean build starves the others,
-  # so a push does not run it.
-  memory-blocks:
-    if: github.event_name != 'push'
-    runs-on: [self-hosted, Linux]
-    defaults:
-      run:
-        working-directory: formal
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Python
-        run: bash "$GITHUB_WORKSPACE/.github/python.sh"
-
-      - name: Install elan
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-
-      - name: Use this runner's Lake folder
-        run: bash "$GITHUB_WORKSPACE/.github/lake.sh"
-
-      - name: Fetch Mathlib cache
-        run: lake exe cache get
-
-      - name: Build the memory blocks' emitter
-        run: lake build pgl-memory-run
-
-      - name: Emit each recorded memory block and compare its files with blocks.json
-        run: python3 ../vectors/memory_blocks_check.py
-
   # The W24 Akita check (formal/akita296/README.md) took 6,295 s on one thread (measured
-  # 2026-12-05, one run), so a push does not run it. It follows `memory-blocks` because concurrent
-  # Lean builds on the shared machine starve each other.
+  # 2026-12-05, one run), so a push does not run it.
   akita-w24:
-    needs: memory-blocks
     if: github.event_name != 'push'
     runs-on: [self-hosted, Linux]
     defaults:

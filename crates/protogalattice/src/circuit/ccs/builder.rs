@@ -422,11 +422,6 @@ impl StepCircuit {
         self.columns
     }
 
-    /// The private inputs the builder declared.
-    pub(crate) fn inputs(&self) -> usize {
-        self.private_inputs
-    }
-
     /// This circuit with other cells, on the same sizes and terms: the assembler's tests break
     /// one invariant of `StepBuilder`'s at a time.
     #[cfg(test)]
@@ -467,14 +462,6 @@ mod prover_side {
         /// with `Secret<Fq>`, branching only on the circuit's structure, and fails rather than
         /// return an assignment that misses a row of `self.ccs()`. That one bit is all it reveals.
         pub fn execute(&self, input_state: &[Fq], private_inputs: &[Secret<Fq>]) -> Result<Assignment, ExecuteError> {
-            self.execute_columns(input_state, private_inputs, self.ccs.assignment_len())
-        }
-
-        pub(crate) fn execute_joined_copy(&self, private_inputs: &[Secret<Fq>]) -> Result<Assignment, ExecuteError> {
-            self.execute_columns(&[], private_inputs, self.columns)
-        }
-
-        fn execute_columns(&self, input_state: &[Fq], private_inputs: &[Secret<Fq>], columns: usize) -> Result<Assignment, ExecuteError> {
             let summary = self.ccs.summary();
             let w = summary.state_width() as usize;
             if input_state.len() != w {
@@ -483,7 +470,7 @@ mod prover_side {
             if private_inputs.len() != self.private_inputs {
                 return Err(ExecuteError::PrivateInputsLength { expected: self.private_inputs, found: private_inputs.len() });
             }
-            let mut z = SecretVec::zeros(columns);
+            let mut z = SecretVec::zeros(self.ccs.assignment_len());
             z[0] = Secret::new(Fq::ONE);
             for (zc, &x) in z[1..=w].iter_mut().zip(input_state) {
                 *zc = Secret::new(x);

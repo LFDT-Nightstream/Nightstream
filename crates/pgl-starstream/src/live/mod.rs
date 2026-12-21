@@ -26,7 +26,7 @@ use protogalattice::{
     RunStatement, compress_lane_ivc, verify_lane_ivc_compressed,
 };
 
-pub use protogalattice::{Fq, MemoryGeometry, MemoryPlan, OpSlot, ScanSlot};
+pub use protogalattice::{Fq, MemoryGeometry, OpSlot};
 
 use crate::convert::joint::JointBlock;
 use crate::transaction::{Boundaries, check_boundaries};
@@ -518,7 +518,7 @@ impl ProverCircuit {
         inputs: Vec<u32>,
         template: &Run,
     ) -> (VerifierCircuit, Self) {
-        let mut execution = assembly.clone_for_execution();
+        let mut execution = assembly.clone();
         let verifier = VerifierCircuit::new(assembly, shape, template);
         let setup = verifier.key.prover_setup();
         execution.share_execution_rows(&setup);

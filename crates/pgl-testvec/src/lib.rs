@@ -1,8 +1,7 @@
 //! # Test vectors as raw values, with provenance
 //!
-//! Reads `vectors/<family>/<file>.json` (schemas: `vectors/README.md`), and the step circuit's
-//! and the whole-run memory blocks (`vectors/lane_package/`, `vectors/memory_run/`) as their
-//! metadata and their decompressed files. It hands back
+//! Reads `vectors/<family>/<file>.json` (schemas: `vectors/README.md`), and the step circuit
+//! (`vectors/lane_package/`) as its metadata and its decompressed files. It hands back
 //! decimal strings as `u64` words, ring elements as `[u64; 64]`, E elements as `[u64; 2]`, C
 //! challenges and centred values as `[i64; 64]`, a layout's lanes as `(k, t)`, and hex as bytes. It checks nothing about canonicity:
 //! decode-reject cases hold words ≥ q on purpose, and each test converts raw words into its own
@@ -143,12 +142,6 @@ pub fn load_in(family: &str, file: &str) -> VectorFile {
 /// `lane_package/fprime_v1.json`. Its files are read with [`package_file`].
 pub fn lane_package_meta() -> Value {
     serde_json::from_slice(&read_pinned("lane_package/fprime_v1.json")).expect("lane_package/fprime_v1.json is JSON")
-}
-
-/// DR-037's whole-run step and close blocks of the first test plan and its honest run,
-/// `memory_run/memory_run_v1.json`. Its files are read with [`package_file`].
-pub fn memory_run_meta() -> Value {
-    serde_json::from_slice(&read_pinned("memory_run/memory_run_v1.json")).expect("memory_run/memory_run_v1.json is JSON")
 }
 
 /// A list of decimal words in the metadata's golden assembly (`z0`, `z1`, `h_in`, `x`, `key`).

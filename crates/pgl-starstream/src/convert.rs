@@ -1,14 +1,10 @@
-//! # A run's application rows as cells on DR-037's whole-run step block (DR-029, "The circuits can
-//! attach to our IVC"; DR-030, sections 1, 4 and 5, unit H7b2; DR-037;
-//! `Implementation/Circuits/Rows/Rows.lean`, `Implementation/Nebula/Circuit/WholeRun/Joined.lean`)
+//! # A run's application rows on the joint memory block (DR-030, sections 1, 4 and 5; DR-038;
+//! `Implementation/Circuits/Rows/Rows.lean`)
 //!
-//! [`Block::new`] turns the `Application rows` of one step of a [`Run`] into rows
+//! `joint` turns the `Application rows` of one step of a [`Run`] into rows
 //! `a·b + s^7 = c` (DR-032, SuperNeo's gate `a·b − c + s^7 = 0`) through the step builder's
 //! assertions, so the cells come out in the shapes the assembly checks: row order, increasing
 //! columns within a row, no zero value. The rows are classified from the R1CS alone.
-//! [`Block::join`] joins a copy of them a step to Lean's step block of `n` steps, `N` for the
-//! interleaving and one for every WASM size (`JoinedBlock`, Lean's `RunBlock.joined`), whose rows
-//! bind what each copy reads of the memory and the state words.
 //!
 //! | R1CS row | our rows | Lean |
 //! |---|---|---|
@@ -20,91 +16,38 @@
 //! A chain is replaced only when no other row reads `x2`, `x4` or `x6` and they are the
 //! application's private words, so its rows are equivalent to the one row.
 //!
-//! **Columns.** The block is a circuit of state width 0: column 0 is the constant, then its private
-//! inputs, a step's words in the whole-run order (`RunWords`) and then the application's private
-//! words that the kept rows read, the lanes first. The rows read the step block's view where the
-//! step block holds it (DR-030 H7b2's plan, section 1):
+//! **Columns.** The rows read `app_in` as the block's opened state, `app_out` and the private words
+//! as its private inputs, and an operation slot's flags, address and values as its memory port.
+//! A slot's words are in the order `pad`, `is_write`, `is_ram`, the address, the read and the
+//! written value, the read stamp and the difference bits, which the converter checks against the
+//! geometry. A kept row that reads any other word of SuperNeo's memory step is refused. A variable
+//! no kept row reads is dropped: the unreferenced private words and the S-box chains' `x2`, `x4`
+//! and `x6`.
 //!
-//! | export variable | the step's word |
-//! |---|---|
-//! | operation slot `j`'s word `k`, `op_slots.start + j·op_words + k` | `RunWords.op p j k`, `63 + j·op_words + k` |
-//! | `app_in` word `i` | `RunWords.memoryCount + i` |
-//! | `app_out` word `i` | `RunWords.memoryCount + width + i` |
-//!
-//! A slot's words map one to one, since both orders are `pad`, `is_write`, `is_ram`, the address,
-//! the read and the written value, the read stamp and the difference bits, which the converter
-//! checks against the geometry. So the step block's rows bind the slot words the application
-//! reads to the memory, and its state checks bind `app_in` and `app_out` into `z_i` and `z_{i+1}`
-//! with the run's carry. A kept row that reads any other word of SuperNeo's memory step is
-//! refused. A variable no kept row reads is dropped: the unreferenced private words and the S-box
-//! chains' `x2`, `x4` and `x6`. The interleaving's step block of 8 steps holds 8 copies of the same
-//! rows, copy `k` on step `k`'s words, copy `k + 1`'s `app_in` on copy `k`'s `app_out` words
-//! (DR-033's item 7). A WASM run's step block is one step, one copy, an IVC step a step.
-//!
-//! **The layout** ([`Block::spans`]), the own columns' spans after the step block's: a lane for a
-//! bit and for a private word whose column family the application declares `Boolean` (a product
-//! of two bits, with no bit row); a field value's 41 lanes for any other column (DR-033, item 4).
+//! **The layout**: a lane for a bit and for a private word whose column family the application
+//! declares `Boolean` (a product of two bits, with no bit row); a field value's 41 lanes for any
+//! other column (DR-033, item 4).
 
 pub(crate) mod joint;
 
 use std::collections::HashMap;
-use std::ops::Range;
 
-use protogalattice::{Affine, AppShape, AssemblyError, BuildError, Fq, JoinedBlock, LeanBlock, MemoryGeometry, Row, RunWords, Span, StepBuilder, StepCircuit, Word};
+use protogalattice::{Affine, Fq, MemoryGeometry, Row, Span, StepBuilder};
 
 use crate::export::{Form, R1csRow, Run};
 
-/// Why a run's rows did not convert or join.
+/// Why a run's rows did not convert.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ConvertError {
     /// Application row `row` is a nonzero constant, so no witness holds it.
     Unsatisfiable { row: usize },
-    /// The export's operation slots are not the step block's: their words or their fields'
-    /// first words are not the geometry's (`Words.opWords`, `encodeOp`).
+    /// The run's operation slots are not the geometry's: their words or their fields' first words
+    /// (`Words.opWords`, `encodeOp`).
     Slots,
-    /// A kept row reads `variable`, a word of SuperNeo's memory step or of its state that is
-    /// not in the step block's view.
+    /// A kept row reads `variable`, a word of SuperNeo's memory step or of its state that the
+    /// joint block does not hold.
     View { variable: u32 },
-    /// The step builder refused the block.
-    Build(BuildError),
-    /// The step block has `found` words, not the `expected` words of the block of its steps, the
-    /// run's geometry and state width (`RunWords.chainCount` of the free application).
-    Words { expected: usize, found: usize },
-    /// `JoinedBlock::new` refused the join.
-    Join(AssemblyError),
-}
-
-/// What the application's rows became, and the block's sizes.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Stats {
-    /// The `Application rows`, R1CS.
-    pub r1cs_rows: usize,
-    /// The bit rows kept, and the repeats dropped.
-    pub bit_rows: usize,
-    pub repeated_bit_rows: usize,
-    /// The linear rows kept, and those that read no variable, dropped.
-    pub linear_rows: usize,
-    pub trivial_rows: usize,
-    /// The products `a·b = c` and the native S-boxes, one row each.
-    pub products: usize,
-    pub sboxes: usize,
-    /// The variables the kept rows read, the application's private words none reads, and the
-    /// S-box chains' `x2`, `x4` and `x6`.
-    pub words_read: usize,
-    pub unreferenced_private_words: usize,
-    pub sbox_intermediates: usize,
-    /// Of the variables read, a step's words: the operation slots' words and the state words.
-    pub view_words: usize,
-    /// The own columns on one lane: bits, and private words declared `Boolean` without a bit row.
-    pub bits: usize,
-    pub declared_booleans: usize,
-    /// The block: its rows, its private inputs (a step's words, then the application's),
-    /// and its own columns on one lane and on a field value's 41.
-    pub rows: usize,
-    pub private_inputs: usize,
-    pub lane_columns: usize,
-    pub field_columns: usize,
 }
 
 /// One of our rows, on the export's variables (the module's table).
@@ -144,19 +87,6 @@ impl Plan<'_> {
             }
         }
     }
-}
-
-/// The application's rows of one step of a run, as a circuit on a step's words: its circuit, its own
-/// columns' spans, and where each private input comes from.
-#[derive(Clone, Debug)]
-pub struct Block {
-    circuit: StepCircuit,
-    spans: Vec<Span>,
-    geometry: MemoryGeometry,
-    step_word_count: usize,
-    view_variable_words: Vec<(u32, usize)>,
-    application_columns: InputColumns,
-    stats: Stats,
 }
 
 /// `x` alone in `q·(x² − x) = 0`: a bit row, whatever its coefficients.
@@ -213,11 +143,9 @@ fn sbox_chains<'a>(rows: &'a [R1csRow], refs: &[u32], private: impl Fn(u32) -> b
     chains
 }
 
-/// One copy's rows as ours, with the counts of one copy, and for each variable whether it has a
-/// bit row and whether the rows read it.
+/// The rows as ours, and for each variable whether it has a bit row and whether the rows read it.
 struct Planned<'a> {
     plans: Vec<Plan<'a>>,
-    stats: Stats,
     bit: Vec<bool>,
     read: Vec<bool>,
 }
@@ -232,7 +160,6 @@ fn plan(run: &Run) -> Result<Planned<'_>, ConvertError> {
             }
         }
     }
-    let mut stats = Stats { r1cs_rows: rows.len(), ..Stats::default() };
     let bits: Vec<Option<u32>> = rows.iter().map(bit_row).collect();
     let mut bit = vec![false; run.variables];
     let chains = sbox_chains(rows, &refs, |v| run.app_aux.contains(&v));
@@ -240,7 +167,6 @@ fn plan(run: &Run) -> Result<Planned<'_>, ConvertError> {
     for ([r2, r4, r6, r7], e, x7) in chains {
         chain_of.extend([(r2, None), (r4, None), (r6, None)]);
         chain_of.insert(r7, Some((e, x7)));
-        stats.sbox_intermediates += 3;
     }
     for x in bits.iter().flatten() {
         bit[*x as usize] = true;
@@ -252,16 +178,12 @@ fn plan(run: &Run) -> Result<Planned<'_>, ConvertError> {
         if let Some(chain) = chain_of.get(&r) {
             if let Some((e, x7)) = chain {
                 plans.push(Plan::Pow7(e, *x7));
-                stats.sboxes += 1;
             }
             continue;
         }
         if let Some(x) = bits[r] {
-            if std::mem::replace(&mut seen[x as usize], true) {
-                stats.repeated_bit_rows += 1;
-            } else {
+            if !std::mem::replace(&mut seen[x as usize], true) {
                 plans.push(Plan::Bit(x));
-                stats.bit_rows += 1;
             }
             continue;
         }
@@ -271,23 +193,18 @@ fn plan(run: &Run) -> Result<Planned<'_>, ConvertError> {
                 if linear.constant != Fq::ZERO {
                     return Err(ConvertError::Unsatisfiable { row: r });
                 }
-                stats.trivial_rows += 1;
             } else {
                 plans.push(Plan::Linear(linear));
-                stats.linear_rows += 1;
             }
             continue;
         }
         plans.push(Plan::Mul(row));
-        stats.products += 1;
     }
     let mut read = vec![false; run.variables];
     for p in &plans {
         p.mark_reads(&mut read);
     }
-    stats.unreferenced_private_words = run.app_aux.clone().filter(|&v| refs[v as usize] == 0).count();
-    stats.words_read = read.iter().filter(|&&r| r).count();
-    Ok(Planned { plans, stats, bit, read })
+    Ok(Planned { plans, bit, read })
 }
 
 /// Private word `v`'s span: a lane for a bit and a word declared `Boolean`, a field value for any
@@ -304,146 +221,13 @@ fn op_fields(g: &MemoryGeometry) -> [usize; 8] {
     [0, 1, 2, 3, a, a + 32, a + 64, g.op_width()]
 }
 
-impl Block {
-    /// The block of `run`'s application rows on its geometry's step block of the free application
-    /// of its state width, with its own columns' spans (the module documentation).
-    pub fn new(run: &Run) -> Result<Block, ConvertError> {
-        let g = run.geometry;
-        let layout = RunWords::new(g);
-        if run.op_words != g.op_words() || run.op_fields != op_fields(&g) {
-            return Err(ConvertError::Slots);
-        }
-        let Planned { plans, mut stats, bit, read } = plan(run)?;
-        let width = run.app_in.len();
-        let words = layout.memory_count() + 2 * width;
-        // Each variable read: a view variable on its word, or a private word after the words,
-        // the lanes first.
-        let mut view = Vec::new();
-        let (mut lanes, mut fields) = (Vec::new(), Vec::new());
-        for v in (0..run.variables as u32).filter(|&v| read[v as usize]) {
-            let at = |r: &core::ops::Range<u32>| (v - r.start) as usize;
-            let word = match v {
-                v if run.op_slots.contains(&v) => layout.op(0) + at(&run.op_slots),
-                v if run.app_in.contains(&v) => layout.memory_count() + at(&run.app_in),
-                v if run.app_out.contains(&v) => layout.memory_count() + width + at(&run.app_out),
-                v if run.app_aux.contains(&v) => {
-                    match span(run, &bit, v) {
-                        Span::Lane => lanes.push(v),
-                        Span::Field => fields.push(v),
-                    }
-                    if bit[v as usize] {
-                        stats.bits += 1;
-                    } else if run.declared_boolean[v as usize] {
-                        stats.declared_booleans += 1;
-                    }
-                    continue;
-                }
-                v => return Err(ConvertError::View { variable: v }),
-            };
-            view.push((v, word));
-        }
-        stats.view_words = view.len();
-        let mut column = vec![u32::MAX; run.variables];
-        for &(v, word) in &view {
-            column[v as usize] = word as u32;
-        }
-        let mut spans = vec![Span::Lane; lanes.len()];
-        spans.resize(lanes.len() + fields.len(), Span::Field);
-        let aux: Vec<u32> = lanes.into_iter().chain(fields).collect();
-        for (i, &v) in aux.iter().enumerate() {
-            column[v as usize] = (words + i) as u32;
-        }
-        let mut b = StepBuilder::new(Row, 0, words + aux.len());
-        let inputs = b.private_inputs();
-        let affine = |f: &Form| -> Affine { f.terms.iter().map(|&(v, c)| (inputs[column[v as usize] as usize], c)).collect::<Affine>() + f.constant };
-        for p in &plans {
-            p.constrain(&mut b, |x| inputs[column[x as usize] as usize].into(), affine);
-        }
-        let circuit = b.finish(&[]).map_err(ConvertError::Build)?;
-        let lane_columns = spans.iter().filter(|&&s| s == Span::Lane).count();
-        let stats = Stats { rows: plans.len(), private_inputs: words + aux.len(), lane_columns, field_columns: spans.len() - lane_columns, ..stats };
-        Ok(Block { circuit, spans, geometry: g, step_word_count: words, view_variable_words: view, application_columns: InputColumns(aux), stats })
-    }
-
-    /// The circuit, of state width 0 on a step's words, to join to the step block.
-    pub fn circuit(&self) -> &StepCircuit {
-        &self.circuit
-    }
-
-    /// Each of the circuit's own columns' span, the application's private words: the joined
-    /// block's spans after the step block's ([`JoinedBlock::spans`]).
-    pub fn spans(&self) -> &[Span] {
-        &self.spans
-    }
-
-    /// A step's words, the circuit's first private inputs.
-    pub fn words(&self) -> usize {
-        self.step_word_count
-    }
-
-    /// Each view variable the rows read, with the step's word that holds it.
-    pub fn view(&self) -> &[(u32, usize)] {
-        &self.view_variable_words
-    }
-
-    pub fn stats(&self) -> &Stats {
-        &self.stats
-    }
-
-    /// The application's shape: its state words, and no private word of the step block's.
-    pub fn app(&self) -> AppShape {
-        AppShape { width: (self.step_word_count - RunWords::new(self.geometry).memory_count()) / 2, aux: 0 }
-    }
-
-    /// A copy of the circuit's cells a step after `memory`'s, Lean's step block of `n` steps of the
-    /// run's geometry and state width: `JoinedBlock::new` on the run's geometry, once its words are
-    /// the block's.
-    pub fn join(&self, memory: LeanBlock, n: usize) -> Result<JoinedBlock, ConvertError> {
-        let expected = RunWords::new(self.geometry).chain_count(self.app(), n);
-        if memory.words() != expected {
-            return Err(ConvertError::Words { expected, found: memory.words() });
-        }
-        JoinedBlock::new(memory, &self.geometry, n, self.app(), self.circuit.clone()).map_err(ConvertError::Join)
-    }
-
-    /// The joined block's private inputs for the run's steps `steps`, a block's: `words`, the step
-    /// block's words of those steps ([`Run::witness`]), then each step's application private words
-    /// in turn, copied from the step's witness as `T`, never read.
-    pub fn private_inputs<T: Word>(&self, run: &Run, steps: Range<usize>, words: &[T]) -> T::Words {
-        self.application_columns.collect(run, steps, words)
-    }
-
-    /// One step's inputs of the circuit alone: `words`, the step's own words in a step's layout,
-    /// then its application private words from the step's witness as `T`.
-    pub fn step_inputs<T: Word>(&self, run: &Run, step: usize, words: &[T]) -> T::Words {
-        self.application_columns.collect(run, step..step + 1, words)
-    }
-}
-
-/// The private application columns still needed after the circuit has been joined.
-#[derive(Clone, Debug)]
-pub(crate) struct InputColumns(Vec<u32>);
-
-impl InputColumns {
-    pub(crate) fn collect<T: Word>(&self, run: &Run, steps: Range<usize>, words: &[T]) -> T::Words {
-        let mut inputs = T::zeros(words.len() + steps.len() * self.0.len());
-        inputs[..words.len()].copy_from_slice(words);
-        for (z, out) in run.steps[steps].iter().zip(inputs[words.len()..].chunks_mut(self.0.len().max(1))) {
-            for (x, &v) in out.iter_mut().zip(&self.0) {
-                *x = T::from(z[v as usize]);
-            }
-        }
-        inputs
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::vec::Vec;
 
-    use protogalattice::{ExecuteError, Fq, MemoryGeometry, RunWords, Secret, Span};
+    use protogalattice::{ExecuteError, Fq, MemoryGeometry, Span};
 
-    use super::{Block, ConvertError, Stats, bit_row, op_fields};
+    use super::{ConvertError, Plan, bit_row, op_fields, plan};
     use crate::export::{Form, R1csRow, Run, Statement};
 
     fn k(v: i64) -> Fq {
@@ -514,15 +298,6 @@ mod tests {
         let statement = Statement { steps: 1, final_ts: 0, final_root: [Fq::ZERO; 4] };
         let (op_words, op_fields) = (GEOMETRY.op_words(), op_fields(&GEOMETRY));
         Run { name: "test".into(), circuit_rows: 15, variables: VARIABLES, rows: rows(read_x4), app_in: 4..6, app_out: 6..8, app_aux: 8..30, op_slots: 30..100, state: vec!["s0".into(), "s1".into()], declared_boolean, steps, geometry: GEOMETRY, op_words, op_fields, ops: Vec::new(), rom: vec![1, 3], ram: Vec::new(), statement }
-    }
-
-    /// A step's words whose view words are the witness's, every other word 0.
-    fn view_words(block: &Block, z: &[Fq]) -> Vec<Secret<Fq>> {
-        let mut words = vec![Fq::ZERO; block.words()];
-        for &(v, word) in block.view() {
-            words[word] = z[v as usize];
-        }
-        words.into_iter().map(Secret::new).collect()
     }
 
     #[test]
@@ -762,78 +537,67 @@ mod tests {
         assert_eq!(bit_row(&row(x, Form::var(4), Form::default())), None, "two variables");
     }
 
-    /// Every row kind of the module's table: the counts, the block's sizes and spans, the view's
-    /// words, and the block holds on the witness's words and fails on a wrong slot word or a
-    /// changed product.
-    #[test]
-    fn every_row_kind_converts() {
-        let s = run(false, vec![witness(3, 4)]);
-        let block = Block::new(&s).expect("converts");
-        let layout = RunWords::new(GEOMETRY);
-        let words = layout.memory_count() + 4;
-        let want = Stats {
-            r1cs_rows: 15,
-            bit_rows: 2,
-            repeated_bit_rows: 1,
-            linear_rows: 2,
-            trivial_rows: 1,
-            products: 5,
-            sboxes: 1,
-            words_read: 19,
-            unreferenced_private_words: 5,
-            sbox_intermediates: 3,
-            view_words: 5,
-            bits: 2,
-            declared_booleans: 1,
-            rows: 10,
-            private_inputs: words + 14,
-            lane_columns: 3,
-            field_columns: 11,
-        };
-        assert_eq!(block.stats(), &want);
-        assert_eq!(block.words(), words, "a step's words, then the application's");
-        let (m, op) = (layout.memory_count(), layout.op(0));
-        assert_eq!(block.view(), [(4, m), (5, m + 1), (6, m + 2), (7, m + 3), (30, op)], "app_in, app_out and slot 0's pad on their words");
-        assert_eq!(block.spans(), [vec![Span::Lane; 3], vec![Span::Field; 11]].concat(), "the lanes first, then the field values");
-        let z = witness(3, 4);
-        let ws = view_words(&block, &z);
-        block.circuit().execute(&[], &block.step_inputs(&s, 0, &ws)).expect("the block holds on the view's words");
-
-        let mut pad = ws.clone();
-        pad[op] = Secret::new(Fq::ZERO);
-        assert_eq!(block.circuit().execute(&[], &block.step_inputs(&s, 0, &pad)).err(), Some(ExecuteError::Unsatisfied), "a wrong slot word");
-        let mut broken = z;
-        broken[12] += Fq::ONE;
-        let bad = run(false, vec![broken]);
-        assert_eq!(block.circuit().execute(&[], &block.step_inputs(&bad, 0, &ws)).err(), Some(ExecuteError::Unsatisfied), "a product changed");
+    /// How many plans are a bit, a linear row, a product and an S-box.
+    fn kinds(plans: &[Plan<'_>]) -> [usize; 4] {
+        let mut counts = [0; 4];
+        for plan in plans {
+            counts[match plan {
+                Plan::Bit(_) => 0,
+                Plan::Linear(_) => 1,
+                Plan::Mul(_) => 2,
+                Plan::Pow7(..) => 3,
+            }] += 1;
+        }
+        counts
     }
 
-    /// A row that reads a state word or a memory word outside the view is refused, and so are
-    /// slots that are not the geometry's.
+    /// Every row kind of the module's table: the repeated bit and `0 = 0` go, the block's inputs
+    /// after the memory's are the private words read, the lanes first, then `app_out`, and the
+    /// block holds on the witness and fails on a changed product.
     #[test]
-    fn only_the_view_converts() {
-        for v in [0, 100] {
-            let mut s = run(false, vec![witness(3, 4)]);
-            s.rows.push(row(Form::var(v), Form::constant(k(1)), Form::default()));
-            assert_eq!(Block::new(&s).err(), Some(ConvertError::View { variable: v }), "variable {v}");
-        }
+    fn every_row_kind_converts() {
+        use super::joint::JointBlock;
+        use protogalattice::MemoryOperation::Read;
+
+        let s = run(false, vec![]);
+        assert_eq!(kinds(&plan(&s).unwrap().plans), [2, 2, 5, 1]);
+        let block = JointBlock::new(&s, protogalattice::JointTransition::Boundary).unwrap();
+        assert_eq!(block.inputs, [8, 9, 24, 10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 6, 7]);
+        let first = block.shape.bit_inputs() + s.state.len();
+        assert_eq!(block.spans[first..][..block.inputs.len()], [vec![Span::Lane; 3], vec![Span::Field; 13]].concat());
+        let mut z = witness(3, 4);
+        z[24] = Fq::ZERO;
+        let execute = |z: &[Fq]| {
+            let inputs: Vec<_> = block.inputs.iter().map(|&v| z[v as usize]).collect();
+            let witness = block.shape.public_witness(&[1, 3], &z[4..6], &inputs, &[Read { address: 1 }]).unwrap();
+            block.application.execute(&block.shape.root(&[1, 3], &z[4..6]).unwrap(), &witness.private_inputs).map(|_| ())
+        };
+        assert_eq!(execute(&z), Ok(()));
+        z[12] += Fq::ONE;
+        assert_eq!(execute(&z), Err(ExecuteError::Unsatisfied), "a product changed");
+    }
+
+    #[test]
+    fn slots_that_are_not_the_geometrys_are_refused() {
+        use super::joint::JointBlock;
+        use crate::live::LiveError;
+
+        let refused = |s: &Run| matches!(JointBlock::new(s, protogalattice::JointTransition::Boundary), Err(LiveError::Convert(ConvertError::Slots)));
         let mut s = run(false, vec![]);
         s.op_words += 1;
-        assert_eq!(Block::new(&s).err(), Some(ConvertError::Slots), "another slot width");
+        assert!(refused(&s), "another slot width");
         let mut s = run(false, vec![]);
         s.op_fields.swap(1, 2);
-        assert_eq!(Block::new(&s).err(), Some(ConvertError::Slots), "another field order");
+        assert!(refused(&s), "another field order");
     }
 
     /// An S-box chain whose `x4` another row reads stays four rows, four products, and a row that
     /// is a nonzero constant is refused.
     #[test]
     fn a_chain_read_elsewhere_stays() {
-        let s = run(true, vec![witness(3, 4)]);
-        let stats = Block::new(&s).expect("converts").stats().clone();
-        assert_eq!((stats.sboxes, stats.sbox_intermediates, stats.products), (0, 0, 9));
-        let mut s = run(false, vec![witness(3, 4)]);
+        assert_eq!(kinds(&plan(&run(true, vec![])).unwrap().plans), [2, 2, 9, 0]);
+        let mut s = run(false, vec![]);
         s.rows.push(row(Form::constant(k(1)), Form::constant(k(1)), Form::default()));
-        assert_eq!(Block::new(&s).err(), Some(ConvertError::Unsatisfiable { row: 15 }));
+        assert_eq!(plan(&s).err(), Some(ConvertError::Unsatisfiable { row: 15 }));
     }
 }

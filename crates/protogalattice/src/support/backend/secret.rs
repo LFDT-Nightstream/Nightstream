@@ -87,10 +87,6 @@ pub(crate) enum Reason {
     /// `execute`: the run's public state, which `F'`'s input slot holds, the state
     /// hash absorbs, and the IVC verifier is given as `zn` after the last step (DR-018).
     NextState,
-    /// A whole memory run's claim, its final timestamp's word and its final memory root
-    /// (`RunWitness::public`, Lean `WholeRun.Statement`): the verifier hashes them with the final
-    /// state and `D_init` into the close's output (`whole_run_checks`, `claimWords`).
-    RunClaim,
 }
 
 impl<T> Secret<T> {
@@ -229,13 +225,6 @@ impl ResidualBits {
 }
 
 impl Secret<Fq> {
-    /// Apply the fixed-round native permutation without releasing any sponge lanes.
-    pub(crate) fn permute_sponge(state: &mut [Self; pgl_hash::poseidon2::WIDTH]) {
-        let mut words = state.map(|lane| lane.0);
-        pgl_hash::poseidon2::permute(&mut words);
-        *state = words.map(Secret);
-    }
-
     /// DR-030's digits of a column of `width` lanes (`encodeLaneC`): the first `min(width, 64)` of
     /// DR-010's balanced ternary digits `d_t ∈ {−1, 0, 1}` of `c = centre(z)`, as residues, zero
     /// after them, and whether `c` does not fit, `1` when the rest `(c − Σ_{i<width} d_i 3^i) / 3^width`

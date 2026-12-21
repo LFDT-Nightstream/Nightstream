@@ -16,7 +16,7 @@ use crate::folding::Span;
 use crate::support::wire::Reader;
 
 /// An application's block that Lean emits whole, DR-037's step and close blocks among them
-/// (`vectors/memory_run/`, `Implementation/Export/Circuits/MemoryRunVectors.lean`): its CCS on
+/// (`Implementation/Export/Circuits/MemoryRunVectors.lean`): its CCS on
 /// the block's local columns, `1`, `z_i`, `z_{i+1}`, the block's `words` private words and then its
 /// own columns, its prover's batches, the first after the words, the `w` forms of `z_{i+1}` on
 /// those columns (`next.bin`), and its own columns' spans (the metadata's `spans` runs,
@@ -231,11 +231,6 @@ impl LeanBlock {
         }));
     }
 
-    #[cfg(all(test, feature = "prover"))]
-    pub(crate) fn uses_only_placed_rows(&self) -> bool {
-        matches!(&self.ccs, BlockMatrices::Placed(placed) if placed.local.get().is_none())
-    }
-
     /// The block's CCS on its local columns.
     /// If the block shares its rows with a prover setup, the first call reconstructs and caches the local matrices.
     pub fn ccs(&self) -> &Ccs {
@@ -266,8 +261,7 @@ impl LeanBlock {
         self.rows
     }
 
-    /// Each own column's span, Lean's: attach the block alone on them, or a joined block on them
-    /// and then its cells' ([`JoinedBlock::spans`](crate::JoinedBlock::spans)).
+    /// Each own column's span, Lean's: attach the block on them.
     pub fn spans(&self) -> &[Span] {
         &self.spans
     }

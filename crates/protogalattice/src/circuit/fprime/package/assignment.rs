@@ -35,11 +35,6 @@ impl LeanBlock {
         Ok(())
     }
 
-    pub(crate) fn execute_into(&self, input_state: &[Fq], words: &[Secret<Fq>], c: &mut [Secret<Fq>]) -> Result<(), ExecuteError> {
-        self.check_input_lengths(input_state, words)?;
-        self.fill_assignment(input_state, words, c)
-    }
-
     fn fill_assignment(&self, input_state: &[Fq], words: &[Secret<Fq>], c: &mut [Secret<Fq>]) -> Result<(), ExecuteError> {
         let w = self.state_width();
         c[0] = Secret::new(Fq::ONE);

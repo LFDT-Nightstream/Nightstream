@@ -19,9 +19,7 @@ use std::path::{Path, PathBuf};
 /// as it writes them into `W` for Akita (`prover::commit`). The fresh commitment, the public
 /// state, a run's witness written out for storage, and a run's witness moved into an IVC's final
 /// proof, which v1 reveals (DR-002), cross in `support/prover.rs` (`LaneRunState::into_rings`). The IVC crosses at the application's next state, in the block's
-/// run. Each kind of application block reveals one bit, whether its rows hold. A whole memory run
-/// reveals its IVC states and its claim's final timestamp and root (`circuit/memory/run.rs`,
-/// `RunWitness::public`).
+/// run. Each kind of application block reveals one bit, whether its rows hold.
 const DECLASSIFY: &[(&str, &str, &str)] = &[
     ("Claims", "compress/claim.rs", "at_zero"),
     ("Claims", "folding/prove.rs", "prove_on"),
@@ -32,13 +30,11 @@ const DECLASSIFY: &[(&str, &str, &str)] = &[
     ("Export", "folding/prove.rs", "move_ternary_digits"),
     ("Export", "support/prover.rs", "export_witness"),
     ("Export", "support/prover.rs", "into_rings"),
-    ("NextState", "circuit/memory/run.rs", "public"),
     ("NextState", "lifecycle/run.rs", "run_block"),
     ("PublicState", "support/prover.rs", "public_columns"),
     ("RoundMessage", "folding/sumcheck/direct/prover/mod.rs", "batched_sumcheck"),
     ("RoundMessage", "support/sumcheck.rs", "coefficients"),
-    ("RunClaim", "circuit/memory/run.rs", "public"),
-    ("Satisfied", "circuit/ccs/builder.rs", "execute_columns"),
+    ("Satisfied", "circuit/ccs/builder.rs", "execute"),
     ("Satisfied", "circuit/fprime/package/assignment.rs", "fill_assignment"),
     ("Verdict", "support/backend/secret.rs", "verdict"),
 ];
@@ -49,7 +45,7 @@ const EXPOSE: &[(&str, &str)] = &[("support/backend/mod.rs", "stage"), ("support
 
 /// Every `bool::from(` call: the one-bit verdicts, the final check's and each application's
 /// `execute`'s, a built block's and a Lean block's.
-const BOOL_FROM: &[(&str, &str)] = &[("support/backend/secret.rs", "verdict"), ("circuit/ccs/builder.rs", "execute_columns"), ("circuit/fprime/package/assignment.rs", "fill_assignment")];
+const BOOL_FROM: &[(&str, &str)] = &[("support/backend/secret.rs", "verdict"), ("circuit/ccs/builder.rs", "execute"), ("circuit/fprime/package/assignment.rs", "fill_assignment")];
 
 fn src() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src")

@@ -14,7 +14,7 @@ The live Small WASM profile uses wire tag 1, 8,192 ROM cells and 1,024 RAM cells
 
 For this geometry, `WasmSize.maxTuples_eq` gives 13,312 tuples per segment. For two different multisets of at most that size whose tuples fit the geometry, `WasmSize.fits` and `copiesBadChallenges_frequency` bound the probability that their fingerprints agree under three independent uniform challenges from the v1 field. Across up to 19 segments, `WasmSize.segmentBits_eq` gives 146 bits. [Lean geometry and bounds](../../formal/ProtogaLattice/Spec/Parameters/Memory.lean) · [Fingerprint frequency](../../formal/ProtogaLattice/Proofs/Nebula/Fingerprint/Fingerprint.lean)
 
-The first live Small package used 256 rows per segment. Verifying a historical proof requires the package and verifier parameters for its geometry. [Package hashes](../../vectors/memory_package/blocks.json)
+The first live Small package used 256 rows per segment. Verifying a historical proof requires the package and verifier parameters for its geometry. [Package hashes](https://github.com/LFDT-Nightstream/Nightstream/blob/923b4cdaccde03afb920c10a5b0a1764e9bc9343c57980c1e513aa8660376561/vectors/memory_package/blocks.json)
 
 ## The flow to match
 

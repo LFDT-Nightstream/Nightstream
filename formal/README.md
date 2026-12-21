@@ -46,7 +46,7 @@ The caller fixes the coefficients that go on the wire.
 | Range proof | [ncRqHonestC](ProtogaLattice/Implementation/Folding/Range/Computation/Rq.lean) and [NCRqProverC.ofLine](ProtogaLattice/Proofs/Folding/Range/Sumcheck.lean) | [MergedRangeChecks](tests/Exec/ExecFoldingSumcheck.lean) covers the merged and range checks. The range replacement also inherits completeness. |
 | Kind 15 fresh | [LaneReuse.change](ProtogaLattice/Proofs/Compression/Argument/LaneReuse.lean) | [LaneReuseCheck](tests/Exec/ExecLaneReuse.lean) connects the lane prover at the initial accumulator to the 25 fresh rounds of nine coefficients. |
 | Kind 15 main and key | [TableRounds](ProtogaLattice/Proofs/Compression/Argument/TableRounds.lean) with the [cubic and product expressions](ProtogaLattice/Proofs/Compression/Verifier/AggregateRounds.lean) | [ScheduledFileSubstitution](tests/Exec/ExecScheduledSumcheck.lean) covers fresh, main and key together. It preserves all encoded bytes and the verifier's replay. |
-| Kind 17 fresh | [Reference.prover and Reference.tail](ProtogaLattice/Proofs/Compression/Fresh/Direct/Reference.lean) | The seven transmitted coefficients recover the full degree-eight message from the equality coordinate and running claim. |
+| Kind 17 fresh | [Reference.prover and Reference.tail](ProtogaLattice/Proofs/Compression/Fresh/Direct/Reference.lean) | [FileSubstitution](tests/Exec/ExecScalarSubstitution.lean) preserves the file and replay. The seven transmitted coefficients recover the degree-eight message using the equality coordinate and running claim. |
 | Kind 17 scalar | [Scalar.drive](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarRounds.lean) and [Scalar.driveBy](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarSubstitution.lean) | [FileSubstitution](tests/Exec/ExecScalarSubstitution.lean) covers both kind-17 senders, including the named values, witness evaluation and final transcript. |
 
 For a table calculation, supply a line evaluator to `TExpr.Line` and prove equality on each low/high pair.
@@ -74,13 +74,15 @@ The opening protocol and the compiled Rust program remain separate verification 
 
 ### Where the Rust prover uses these calculations
 
-* [Lane folding](../crates/protogalattice/src/folding/prove.rs) runs the step in `prove_on`. The same backend computes fresh messages in `on_fresh` with a zero accumulator and zero low challenge.
+* [Lane folding](../crates/protogalattice/src/folding/prove.rs) runs the step in `prove_on()`. The same backend computes fresh messages in `on_fresh()` with a zero accumulator and zero low challenge.
   The step drops the linear coefficient. Kind 15 sends all nine coefficients.
+  [The Rust step test](../crates/protogalattice/src/tests/lane.rs) compares the proof bytes with [Lean's step vectors](../vectors/lane_fs/step.json) on one and three threads, including three cases with a nonzero accumulator.
+  Run `cargo test --locked -p protogalattice --lib lane_step_json_proves_byte_exact` from the repository root.
   DR-015 merged and DR-003 standalone range have Lean callers. Rust uses the combined lane step, so there are no separate Rust producers for those two proofs.
-* [Compression](../crates/protogalattice/src/compress/prover.rs) uses `fresh_rounds` or `sumcheck` per run for kind 15.
-  Its main phase calls `prove` or `prove_structured` for the cubic, then `prove_key_product` for the key.
+* [Compression](../crates/protogalattice/src/compress/prover.rs) uses `fresh_rounds()` or `sumcheck()` per run for kind 15.
+  Its main phase calls `prove()` or `prove_structured()` for the cubic, then `prove_key_product()` for the key.
 * [The all-fresh route](../crates/protogalattice/src/compress/mod.rs) selects kind 17 under its own eligibility checks.
-  It batches `DirectFresh::batched_sumcheck` by shape and calls `prove_fresh_only` for the scalar sum-check.
+  It batches `DirectFresh::batched_sumcheck()` by shape and calls `prove_fresh_only()` for the scalar sum-check.
   Key and scalar both use the product expression. Key sends three coefficients, while scalar sends two and absorbs three.
   [The verifier](../crates/protogalattice/src/compress/verifier.rs) also handles the older direct format with full messages.
 * CPU specializations and optional Metal paths implement the same rounds.

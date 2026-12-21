@@ -38,9 +38,9 @@ theorem scheduledLayout : ScheduledLayout := by
   let next := L.counts ⟨1, by decide⟩
   L.spanVars == 26 && first.vars == 9 && next.vars == 11 &&
     first.offset == 6 * 2^25 && next.offset == 6 * 2^25 + 2048
+
 /-- On registered runs the honest witness slices generate one accepted kind-15 argument,
 including its named values and the last round value for every sum-check. -/
-
 def RegisteredRounds : Prop :=
   ∀ {e k : ℕ} (h8 : 4+4 < 2^e) (seed : List UInt8) (B : Fin k → Circuit.Block q 4)
     (spans : Fin k → List Span) (S : CompressSetup (v1Runs h8 seed B spans))

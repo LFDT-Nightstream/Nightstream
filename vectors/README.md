@@ -86,6 +86,38 @@ started an accumulator again at depth 0 after 64 light folds, superseded DR-004'
 vectors were removed on 2026-10-24 and 2026-11-10. On 2026-11-17 DR-027 dropped the refresh from
 v1, so the cap of 64 folds is a cap of 64 steps on a run.
 
+## Prover kernels
+
+[The emitter](../formal/scripts/kernel_vectors.lean) writes `kernels.json` from the same Lean functions used in [the file substitutions](../formal/tests/Exec/ExecSumcheckFiles.lean) and [round comparisons](../formal/tests/Exec/ExecSumcheckOptimizations.lean).
+Field elements are canonical decimal strings. Extension elements are pairs in real, imaginary order.
+
+| Case | What Rust compares | Independent check |
+|---|---|---|
+| `folding` | Replay and terminal values of lane, merged and range messages, including a change from four to eight words | Recover each omitted linear coefficient and check every round polynomial by dense folding |
+| `fresh` | Kind-15 fresh rounds at the initial accumulator with ordinary and signed digits | Decode the ternary witness and evaluate the full gate at nine points per round |
+| `key` | Key product triples, all eight challenges and opening across three weighted blocks and one padding block | Fold both columns and recompute the product claim |
+| `scalar` | Kind-17 scalar pairs, duplex challenges and opening for three chunk sizes | Reconstruct triples, absorb them and evaluate the folded columns |
+| `direct_batch` | Three assignments through all three rounds of `DirectFresh::batched_sumcheck`, the seven transmitted coefficients, all challenges and fifteen terminal readings | Evaluate dense folds at nine points, reconstruct the full message from each tail and replay the duplex |
+| `direct` | Eight gate samples, the seven transmitted coefficients and all nine first-round coefficients restored by `factored::unpack` | Rebuild the quotient from its tail and claim, then check it at eight nodes and the full message at nine |
+| `tail` | Sixteen rounds and the four restored columns at a nonzero offset | Fold both chunks explicitly |
+| `scaled` | Two samples per round across the split, then all six messages from the structured and generic provers and acceptance by the round verifier | Rebuild the lookup dictionary, fold the dense columns and check the running claim |
+
+Run from the repository root. Review fixture changes before updating the manifest.
+
+```sh
+(cd formal && lake build --wfail +tests.Exec.ExecSumcheckFiles +tests.Exec.ExecFoldingExamples && lake env lean --run scripts/kernel_vectors.lean)
+python3 vectors/kernels_check.py
+git diff -- vectors/kernels.json
+python3 vectors/manifest.py --write
+cargo test --locked -p protogalattice --lib lean_
+```
+
+The 64-cell `scaled` case runs the Rust fast path. Lean defers its last 16 zeros.
+The separate `tail` case checks Rust's larger deferred chunks.
+The scalar and batched DirectFresh cases draw their challenges from a duplex initialized with a test tag. The other cases supply their points directly.
+These comparisons exercise production arithmetic on fixed inputs. They do not establish
+that Rust always selects the right rows, builds a valid layout or schedules the right kernel.
+
 ## Regenerate the files
 
 Run from `formal/`. v1's families:

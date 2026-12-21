@@ -1357,3 +1357,7 @@ mod tests {
         assert_eq!(opt_out, ref_out);
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/lookup_kernels.rs"]
+mod lookup_kernels;

@@ -117,6 +117,46 @@ lake build --wfail +tests.Exec.ExecSumcheckChain +tests.Exec.ExecFoldingSumcheck
   +tests.Exec.ExecLaneReuse +tests.Exec.ExecScheduledSumcheck +tests.Exec.ExecScalarSubstitution
 ```
 
+## Trying the sum-check optimizations
+
+Start with the command for the caller you want to change.
+Use the same inputs, compare every output and keep the theorem for that caller fixed.
+[ExecSumcheckFiles](tests/Exec/ExecSumcheckFiles.lean) tests simultaneous replacements in both formats.
+
+| Command | Comparison and proof |
+|---|---|
+| `folding 2 5` | Lane, merged and range on 64-coefficient rings and four blocks. Compare the original with the standard line evaluator, [one multiplication per fold](ProtogaLattice/Proofs/Folding/Pair.lean) and, for lane, [four-point interpolation](ProtogaLattice/Proofs/Folding/Lane/FourPoint.lean). [ExecFoldingExamples](tests/Exec/ExecFoldingExamples.lean) also checks a complete step and both standalone verifiers. |
+| Same command, `fresh` result | All nine coefficients at the initial accumulator. [ExecLaneReuseFourPoint](tests/Exec/ExecLaneReuseFourPoint.lean) connects the specialized lane prover to kind 15. |
+| `lookup 9 5` | Cubic main rounds on 512 cells. Compare `table` with the split calculation and the batch cache. [MainPrefix](ProtogaLattice/Proofs/Compression/Verifier/MainPrefix.lean) proves that the batch produces exactly the online messages. |
+| `key 9 5` | Key product triples with standard and one-multiplication folds. [ScheduledOptimization](ProtogaLattice/Proofs/Compression/Verifier/ScheduledOptimization.lean) replaces fresh, main and key in one file. A claim without a lookup uses the original main prover. |
+| `direct 6 5` and `direct 11 5` | Compare all nine reconstructed DirectFresh coefficients with `reference` at two sizes. [SplitFile](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitFile.lean) derives which powers to skip from the registered layout up to 25 variables, then uses all pairs for larger groups. |
+| `scalar 9 5` | Compare both prefix provers with the incremental table driver, including the transmitted pairs, challenges, final claim and sponge. [PairFile](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairFile.lean) combines the changed fold with split DirectFresh. |
+| `compact 3` | Eight gate samples on the first 131,072 rows of the compact package, with dense, split and sparse evaluation. Requires `xz`. |
+
+Run from `formal/`.
+
+```sh
+lake build --wfail +tests.Exec.ExecSumcheckFiles +tests.Exec.ExecSumcheckOptimizations \
+  +tests.Exec.ExecFoldingExamples +tests.Exec.ExecLaneReuseFourPoint pgl-compare-kernels
+bench=.lake/build/bin/pgl-compare-kernels
+"$bench" smoke
+"$bench" folding 2 5
+"$bench" lookup 9 5
+"$bench" key 9 5
+"$bench" direct 6 5
+"$bench" direct 11 5
+"$bench" scalar 9 5
+"$bench" compact 3
+```
+
+[The benchmark](scripts/compare_kernels.lean) prepares the inputs, rotates run order and reports median nanoseconds after a warmup.
+It checks every result outside the timed interval.
+The smoke test drives both transcripts and reads the files back.
+Its scheduled kind-15 case uses one synthetic run, a simple fresh polynomial, four active main and key cells and opaque commitment payloads.
+The separate folding and vector exercises use actual lane expressions.
+These timings cover compiled Lean kernels only.
+For a port, regenerate [the shared examples](../vectors/README.md#prover-kernels) and compare with Rust.
+
 ## Library layout
 
 The source path determines the Lean import. The same protocol can have a specification, an executable construction, and a proof connecting the two.
@@ -2018,6 +2058,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [HintRounds.lean](ProtogaLattice/Proofs/Compression/Argument/HintRounds.lean): Omitting the linear coefficient in compression sum-checks
 * [HonestRounds.lean](ProtogaLattice/Proofs/Compression/Argument/HonestRounds.lean): Running the decoded round verifier on a prover's exact messages
 * [LaneReuse.lean](ProtogaLattice/Proofs/Compression/Argument/LaneReuse.lean): Reusing the lane prover for the kind-15 fresh sum-check
+* [LaneReuseFourPoint.lean](ProtogaLattice/Proofs/Compression/Argument/LaneReuseFourPoint.lean): Reuse the four-point lane prover for kind-15 compression
 * [LaneSender.lean](ProtogaLattice/Proofs/Compression/Argument/LaneSender.lean): The kind-15 fresh table prover as an online sender
 * [Registered.lean](ProtogaLattice/Proofs/Compression/Argument/Registered.lean): Passing the kind-15 sum-checks on honest registered lane runs
 * [RegisteredData.lean](ProtogaLattice/Proofs/Compression/Argument/RegisteredData.lean): The registered kind-15 sum-check messages at supplied draws
@@ -2042,12 +2083,16 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Composition.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Composition.lean): Joint extraction from batched direct-assignment sum-checks
 * [Joint.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Joint.lean): Joint application and memory at the direct one-step checkpoint
 * [JointTranscript.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/JointTranscript.lean): Registered DirectFresh proofs on the kind-17 transcript
+* [PairFile.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairFile.lean): Simultaneous split fresh and pair-fold scalar substitution
+* [Producer.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Producer.lean): Executable DirectFresh messages for the degree-eight sum-check
 * [Reference.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Reference.lean): DirectFresh reference rounds for the seven-coefficient wire
 * [RegisteredLanes.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredLanes.lean): Joint direct-assignment extraction for any number of registered lanes
 * [RegisteredRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredRows.lean): Direct-assignment rows for any number of registered lanes
 * [RunFrame.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean): The registered direct assignment of DR-037's six whole-run lanes
 * [ScalarRounds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarRounds.lean): The quadratic scalar sum-check following the kind-17 fresh batches
 * [ScalarSubstitution.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarSubstitution.lean): Replacing the quadratic prover in a registered kind-17 file
+* [Split.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Split.lean): Direct fresh rounds with separate quadratic samples and seventh moments
+* [SplitFile.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitFile.lean): Substituting split gate evaluation in the registered kind-17 file
 * [Transcript.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Transcript.lean): Producing the fresh messages read by the kind-17 transcript
 
 `ProtogaLattice/Proofs/Compression/Game/`
@@ -2078,6 +2123,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Combination.lean](ProtogaLattice/Proofs/Compression/Lib/Combination.lean): The round polynomials of a polynomial combination of tables
 * [Cube.lean](ProtogaLattice/Proofs/Compression/Lib/Cube.lean): Sums over the Boolean cube and multilinear extensions
+* [Cubic.lean](ProtogaLattice/Proofs/Compression/Lib/Cubic.lean): Four-point interpolation for lane gates and cubic main rounds
 * [Density.lean](ProtogaLattice/Proofs/Compression/Lib/Density.lean): Densities of sets of challenges
 * [FactoredRound.lean](ProtogaLattice/Proofs/Compression/Lib/FactoredRound.lean): Sum-check rounds with a known equality factor
 * [LogUp.lean](ProtogaLattice/Proofs/Compression/Lib/LogUp.lean): The logUp lookup and its bad challenges
@@ -2120,9 +2166,15 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AggregateRounds.lean](ProtogaLattice/Proofs/Compression/Verifier/AggregateRounds.lean): The kind-15 main and key sum-checks on a single lane batch
 * [Bad.lean](ProtogaLattice/Proofs/Compression/Verifier/Bad.lean): The bad sets of the verifier's draws and their densities
 * [Bound.lean](ProtogaLattice/Proofs/Compression/Verifier/Bound.lean): The soundness bound of the verifier game
+* [CachedAggregate.lean](ProtogaLattice/Proofs/Compression/Verifier/CachedAggregate.lean): Substituting cached lookup rounds in the kind-15 aggregate argument
 * [Complete.lean](ProtogaLattice/Proofs/Compression/Verifier/Complete.lean): Completeness of the verifier at the level of the claims
+* [LookupTail.lean](ProtogaLattice/Proofs/Compression/Verifier/LookupTail.lean): Deferring zero chunks of a lookup slice in the main sum-check
 * [MainLane.lean](ProtogaLattice/Proofs/Compression/Verifier/MainLane.lean): From lane witnesses to the main verifier equation
+* [MainPrefix.lean](ProtogaLattice/Proofs/Compression/Verifier/MainPrefix.lean): A main sum-check prover with access only to past challenges
+* [MainRounds.lean](ProtogaLattice/Proofs/Compression/Verifier/MainRounds.lean): Computing the main sum-check messages
 * [Run.lean](ProtogaLattice/Proofs/Compression/Verifier/Run.lean): The bound of one interactive run of the verifier game
+* [Scaled.lean](ProtogaLattice/Proofs/Compression/Verifier/Scaled.lean): Split evaluation of the scaled lookup term in a main sum-check round
+* [ScheduledOptimization.lean](ProtogaLattice/Proofs/Compression/Verifier/ScheduledOptimization.lean): Replacing all three sum-checks of a scheduled kind-15 file
 * [Sound.lean](ProtogaLattice/Proofs/Compression/Verifier/Sound.lean): Soundness of the verifier game on the paths that avoid the bad sets
 * [Sum.lean](ProtogaLattice/Proofs/Compression/Verifier/Sum.lean): The sum of the first sum-check against the claimed sum
 
@@ -2154,6 +2206,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Folding/`
 
+* [Pair.lean](ProtogaLattice/Proofs/Folding/Pair.lean): A one-multiplication fold for any table line evaluator
 * [Steps.lean](ProtogaLattice/Proofs/Folding/Steps.lean): Retaining a representation of the folded columns between messages
 * [Sumcheck.lean](ProtogaLattice/Proofs/Folding/Sumcheck.lean): Replacing an executable folding sum-check
 
@@ -2169,6 +2222,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Bind.lean](ProtogaLattice/Proofs/Folding/Lane/Bind.lean): DR-030: the step on the lane cube by the binding route
 * [Chain.lean](ProtogaLattice/Proofs/Folding/Lane/Chain.lean): DR-030: the run on the lane cube, extraction backwards over its folds
 * [Count.lean](ProtogaLattice/Proofs/Folding/Lane/Count.lean): DR-030: the stacked front end on the lane cube, on fixed openings, counted
+* [FourPoint.lean](ProtogaLattice/Proofs/Folding/Lane/FourPoint.lean): DR-030 specialization for the compiled four-matrix gate
 * [Layout.lean](ProtogaLattice/Proofs/Folding/Lane/Layout.lean): DR-030: the hybrid layout, a witness's lanes decoded into its columns
 * [PairDensity.lean](ProtogaLattice/Proofs/Folding/Lane/PairDensity.lean): Density of collision witnesses after selecting a pair of accepting final challenges
 * [Phases.lean](ProtogaLattice/Proofs/Folding/Lane/Phases.lean): Sequential and simultaneous contributions to a lane sum-check message
@@ -3662,6 +3716,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecDuplex.lean](tests/Exec/ExecDuplex.lean): DR-008's duplex against the Python reference
 * [ExecFiatShamir.lean](tests/Exec/ExecFiatShamir.lean): v1's Fiat–Shamir transcript
 * [ExecFold.lean](tests/Exec/ExecFold.lean): DR-001's fold at `k = 1` as an executable reference
+* [ExecFoldingExamples.lean](tests/Exec/ExecFoldingExamples.lean): Pair fold and four-point substitution at folding sum-check callers
 * [ExecFoldingSumcheck.lean](tests/Exec/ExecFoldingSumcheck.lean): Substitution at folding sum-check callers
 * [ExecGadgets.lean](tests/Exec/ExecGadgets.lean): The circuit framework's first gadgets: bits, tests, selection, decomposition, the sampler of `C`
 * [ExecGolden.lean](tests/Exec/ExecGolden.lean): The Poseidon2 circuit, the setup and the golden vector
@@ -3680,6 +3735,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecLaneFinal.lean](tests/Exec/ExecLaneFinal.lean): The compressed final verifier and IVC knowledge with compressed final proofs on the lane cube
 * [ExecLaneKernels.lean](tests/Exec/ExecLaneKernels.lean): The lane prover's kernels as Lean identities
 * [ExecLaneReuse.lean](tests/Exec/ExecLaneReuse.lean): Lane provers at the initial accumulator on the kind-15 transcript
+* [ExecLaneReuseFourPoint.lean](tests/Exec/ExecLaneReuseFourPoint.lean): The four-point lane prover at the initial accumulator on the kind-15 transcript
 * [ExecMemory.lean](tests/Exec/ExecMemory.lean): Memory checking for Starstream's runs on the IVC: the circuit, its block and Rust's cells
 * [ExecMemoryClose.lean](tests/Exec/ExecMemoryClose.lean): DR-037's close: its targets and the axiom audit of every theorem of the close block
 * [ExecMemoryModel.lean](tests/Exec/ExecMemoryModel.lean): Memory checking's model for Starstream's runs: Nebula's soundness, its bound and its game
@@ -3699,6 +3755,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecScalarSubstitution.lean](tests/Exec/ExecScalarSubstitution.lean): Substituting online fresh and scalar provers on the kind-17 transcript
 * [ExecScheduledSumcheck.lean](tests/Exec/ExecScheduledSumcheck.lean): Sum-check substitution in a registered v1 kind-15 file
 * [ExecSumcheckChain.lean](tests/Exec/ExecSumcheckChain.lean): Sum-check callers shared by executable prover experiments
+* [ExecSumcheckFiles.lean](tests/Exec/ExecSumcheckFiles.lean): Simultaneous substitutions in both compression formats
+* [ExecSumcheckOptimizations.lean](tests/Exec/ExecSumcheckOptimizations.lean): Replacing the reference provers without changing the compression checks
 
 `tests/Meta/`
 

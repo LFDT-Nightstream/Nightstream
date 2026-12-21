@@ -50,14 +50,17 @@ import ProtogaLattice.Proofs.Compression.Akita.Terminal.Range.RangeTree
 import ProtogaLattice.Proofs.Compression.Algebra.Point
 import ProtogaLattice.Proofs.Compression.Argument.FreshRounds
 import ProtogaLattice.Proofs.Compression.Argument.LaneReuse
+import ProtogaLattice.Proofs.Compression.Argument.LaneReuseFourPoint
 import ProtogaLattice.Proofs.Compression.Files.Budget
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactCompression
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.PairFile
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisteredRows
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RunFrame
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.ScalarRounds
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.ScalarSubstitution
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.SplitFile
 import ProtogaLattice.Proofs.Compression.Heterogeneous.RunCreate
 import ProtogaLattice.Proofs.Compression.History.Joint
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge
@@ -71,8 +74,10 @@ import ProtogaLattice.Proofs.Compression.Transcript.Total
 import ProtogaLattice.Proofs.Compression.Transfer.AdmittedTransfer
 import ProtogaLattice.Proofs.Compression.Transfer.OpeningTransfer
 import ProtogaLattice.Proofs.Compression.Verifier.AggregateRounds
+import ProtogaLattice.Proofs.Compression.Verifier.CachedAggregate
 import ProtogaLattice.Proofs.Compression.Verifier.Complete
 import ProtogaLattice.Proofs.Compression.Verifier.Run
+import ProtogaLattice.Proofs.Compression.Verifier.ScheduledOptimization
 import ProtogaLattice.Proofs.Compression.Verifier.Sum
 import ProtogaLattice.Proofs.Cost.Update
 import ProtogaLattice.Proofs.Cost.Update.Count
@@ -91,6 +96,7 @@ import ProtogaLattice.Proofs.Folding.Merged.Extractor
 import ProtogaLattice.Proofs.Folding.Merged.Fold
 import ProtogaLattice.Proofs.Folding.Lane.Phases
 import ProtogaLattice.Proofs.Folding.Merged.Sumcheck
+import ProtogaLattice.Proofs.Folding.Pair
 import ProtogaLattice.Proofs.Folding.PGLFold.Cheat
 import ProtogaLattice.Proofs.Folding.PGLFold.RewindShape
 import ProtogaLattice.Proofs.Folding.Range.Count

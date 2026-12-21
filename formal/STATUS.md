@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 514 targets in 71 test modules.
-- 494 depend on: choice, Quot.sound, propext.
+- 524 targets in 75 test modules.
+- 504 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -258,6 +258,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `TranscriptOrder` | `transcriptOrder` | choice, Quot.sound, propext |  | `832e5f0eef4d957f` | The transcript of one fold is `δ`, `F_1, …, F_t`, `α`, `g_1, …, g_{d−1}`, `c`, tagged `chal`, `msg`, `chal`, `msg`, `chal`. |
 | `UPolyToPoly` | `uPolyToPoly` | choice, Quot.sound, propext |  | `0272ad4d21d157dd` | `UPoly`, a constant-first coefficient list, denotes the Mathlib polynomial with those coefficients. |
 
+## `tests.Exec.ExecFoldingExamples`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `GateExecution` | `gateExecution` | choice, Quot.sound, propext |  | `78da861211b818a1` | For the four-matrix gate, interpolation and the one-multiplication fold preserve the full lane step. |
+
 ## `tests.Exec.ExecFoldingSumcheck`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -436,6 +442,12 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `LaneReuseCheck` | `laneReuseCheck` | choice, Quot.sound, propext |  | `9894433f5ea12226` | All round coefficients and the duplex path agree. |
 
+## `tests.Exec.ExecLaneReuseFourPoint`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `FourPointWire` | `fourPointWire` | choice, Quot.sound, propext |  | `d17158a7df5b8236` |  |
+
 ## `tests.Exec.ExecMemory`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -597,6 +609,24 @@ These theorems state the indicated proposition under the listed binders or recor
 | `LaneFreshRounds` | `laneFreshRounds` | choice, Quot.sound, propext |  | `8717c9eb59878a2c` | Kind 15 uses the actual fresh commitment and the run's public substitution. |
 | `ScalarReplay` | `scalarReplay` | choice, Quot.sound, propext |  | `a6680af3412ddff7` | The kind-17 file includes the quadratic rounds, witness value and all fresh groups. |
 | `TableExecution` | `tableExecution` | choice, Quot.sound, propext |  | `90e63b2538193955` | The same table expression determines online, cached and decoded rounds. |
+
+## `tests.Exec.ExecSumcheckFiles`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `Direct` | `direct` | choice, Quot.sound, propext |  | `06b80552dc58970e` | Splitting DirectFresh and changing the scalar fold together preserve the whole file. |
+| `Scheduled` | `scheduled` | choice, Quot.sound, propext |  | `ef14e5549022db53` | Four-point fresh, split main and pair-fold key preserve the bytes and pass the scheduled reader and all three sum-checks on the original honest inputs. |
+
+## `tests.Exec.ExecSumcheckOptimizations`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `CachedAggregate` | `cachedAggregate` | choice, Quot.sound, propext |  | `006b645e30b581ff` | For any eligible lookup slice, the cached main prover preserves the kind-15 argument. |
+| `DirectFreshSplit` | `directFreshSplit` | choice, Quot.sound, propext |  | `5e4e5b6713bd57c9` | For registered degree-eight batches with quadratic and seventh-power gates, the decoded verifier takes the split prover's messages from the true initial claim to the final evaluation for any challenges and valid schedule. |
+| `LookupTailRounds` | `lookupTailRounds` | choice, Quot.sound, propext |  | `ece58b8b24e45608` | Given disjoint lookup slices, a well-formed layout and inverse columns indexed by the supplied codes, selecting the suffix after the last nonzero witness or code mismatch preserves the main sum-check polynomial and its evaluations. |
+| `MainRoundProver` | `mainRoundProver` | choice, Quot.sound, propext |  | `e66925d66881714c` | For any split and challenges, optimizing one eligible lookup slice preserves every main round polynomial and takes the decoded verifier from the honest claimed sum to the original final evaluation. |
+| `ScaledLookupRound` | `scaledLookupRound` | choice, Quot.sound, propext |  | `339eaefa060887cc` | On any disjoint lookup slice of a well-formed layout, projecting the high coordinates and rebuilding at the split returns the same scaled term in the global main sum-check at every challenge. |
+| `SplitFile` | `splitFile` | choice, Quot.sound, propext |  | `47583253f40d4a4b` | The split sender preserves the whole kind-17 file, including subsequent scalar rounds. |
 
 ## `tests.Meta.NonVacuity`
 

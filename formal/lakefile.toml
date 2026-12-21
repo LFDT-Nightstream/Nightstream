@@ -92,6 +92,10 @@ roots = [
   "tests.Exec.ExecScheduledSumcheck",
   "tests.Exec.ExecIncremental",
   "tests.Exec.ExecPhases",
+  "tests.Exec.ExecSumcheckOptimizations",
+  "tests.Exec.ExecSumcheckFiles",
+  "tests.Exec.ExecFoldingExamples",
+  "tests.Exec.ExecLaneReuseFourPoint",
   "tests.Exec.ExecDuplex",
   "tests.Exec.ExecCCS",
   "tests.Exec.ExecFiatShamir",
@@ -172,6 +176,10 @@ root = "scripts.kind15_vector"
 [[lean_exe]]
 name = "pgl-kind15-profiles"
 root = "scripts.kind15_profiles"
+
+[[lean_exe]]
+name = "pgl-compare-kernels"
+root = "scripts.compare_kernels"
 
 [[lean_lib]]
 name = "V1Comparator"

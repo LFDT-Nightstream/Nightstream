@@ -13,6 +13,7 @@ workspace = true
 # Live proving reads fixed circuit packages. The fixture adapter also reads exported traces
 # (export/FORMAT.md). Both formats use JSON metadata and can store large arrays as xz files.
 [dependencies]
+pgl-application.workspace = true
 protogalattice.workspace = true
 lzma-rs.workspace = true
 serde_json.workspace = true

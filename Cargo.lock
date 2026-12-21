@@ -1087,6 +1087,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pgl-application"
+version = "0.1.0"
+dependencies = [
+ "pgl-arith",
+ "rayon",
+ "thiserror",
+]
+
+[[package]]
 name = "pgl-arith"
 version = "0.1.0"
 dependencies = [
@@ -1126,6 +1135,7 @@ name = "pgl-starstream"
 version = "0.1.0"
 dependencies = [
  "lzma-rs",
+ "pgl-application",
  "pgl-testvec",
  "protogalattice",
  "serde_json",

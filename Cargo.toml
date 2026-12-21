@@ -23,6 +23,7 @@ members = [
     "crates/pgl-conformance",
     "crates/pgl-starstream",
 ]
+exclude = ["frontend"]
 
 [workspace.package]
 version = "0.1.0"
@@ -36,6 +37,7 @@ pgl-arith = { path = "crates/pgl-arith" }
 pgl-hash = { path = "crates/pgl-hash" }
 protogalattice = { path = "crates/protogalattice" }
 pgl-testvec = { path = "crates/pgl-testvec" }
+pgl-application = { path = "frontend/pgl-application" }
 # Keccak-f[1600] for SHAKE128 (DR-011 key) and SHAKE256 (DR-008 tags), whose sponge is
 # `pgl-hash`'s. It uses runtime-detected ARMv8 SHA3 (2-way) and x86_64 AVX2/AVX-512 (4-way)
 # intrinsics when available, and software otherwise. Akita's `sha3` 0.12 builds the same version.

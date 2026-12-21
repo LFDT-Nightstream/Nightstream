@@ -3,6 +3,7 @@
 //! [`RunProof`] opens the final application state and a RAM commitment.
 //! [`LiveProof`] and change openings disclose final RAM.
 
+pub mod application;
 mod change;
 mod packages;
 mod single;

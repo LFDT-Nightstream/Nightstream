@@ -52,6 +52,8 @@ skip = [
     { crate = "syn", reason = "2 under tracing-attributes and zeroize_derive, 3 under serde_derive and thiserror-impl" },
 ]
 allow = [
+    # Ours, from the frontend/ workspace, which `allow-workspace` does not cover.
+    "pgl-application@0.1.0",
     "arrayvec@0.7.8",
     "bit-set@0.10.0",
     "bit-vec@0.9.1",

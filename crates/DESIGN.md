@@ -3261,11 +3261,17 @@ extracted functions with the executable reference in `formal/ProtogaLattice/`.
    - `Rq::mul_acc` reduces lazily. It sums each slot's exact 128-bit products with a carry count
      and reduces each slot once, so its inner loop is a multiply and three adds with carry, with
      no select (read).
-   - On x86_64 only, `fq::mask` passes the mask through `core::hint::black_box`, so the other
-     selects stay arithmetic. There each mask goes through the stack and back (read).
+   - `Fq` conditional selections (`reduce_once`, `add_words`, `sub_words`, `fold_wide`, `fold_two`, `from_i64`, `centre`) use `core::hint::select_unpredictable`.
+     Because Rust documents `select_unpredictable` as a best-effort hint rather than a constant-time guarantee, branchless codegen must be verified empirically.
 
-   Now `Rq::mul_acc`, `Challenge::from_words` and the encoder `ccs::encode_c`, which `open_step`
-   called then, branch only on loop
+   Checked on `rustc 1.99.1`, `x86_64-unknown-linux-gnu` (`--release` for `pgl-arith` and `pgl-timing`; fat-LTO `--release` for `protogalattice`):
+   - `objdump -d` showed 0 data-dependent branches (`cmov*` / SSE2) across `Fq::{reduce, from_i64, centre, abs_centre}`, `Rq` ops, and the `Secret` prover kernels (`commit_blinded`, `lane::encode`, `Secret::lane_digits`, `Secret::<Scaled>`, `Secret::dot`, `lane::twisted_reads`, `next_witness`, `DirectFresh`, `range_bound`).
+   - Welch timing probes at 10,000 rounds passed: `pgl-timing all 10000` (max `|t| = 2.42`) and `ct_timing_lane_prover` (`PGL_CT_ROUNDS=10000`, max `|t| = 3.285 < 4.5`).
+   - On `rustc 1.99.1`, `aarch64-unknown-linux-gnu` (Apple M4 Pro, fat-LTO `--release`), `objdump -d` showed 0 data-dependent branches (`csel` only) in `Fq::{reduce, from_i64, centre, abs_centre}`, `prepare_half`, and `Toom8Products::value`; `ct_timing_lane_prover` (`PGL_CT_ROUNDS=10000`, DIT active) passed `commit_blinded` (`max |t| = 1.142`), `lane::encode` (`1.815`), `Secret::lane_digits` (`1.235`), `Secret::dot` (`3.327`), and `lane::twisted_reads` (`1.694`), while `Secret::<Scaled>::add` failed (`t = 5.256`, matching `main` at `t = 5.956`).
+
+   Baseline (2026-10-27, under `black_box`):
+   `Rq::mul_acc`, `Challenge::from_words` and the encoder `ccs::encode_c`, which `open_step`
+   called then, branched only on loop
    counters and public sizes on `x86_64-unknown-linux-gnu`, `x86_64-apple-darwin` and
    `aarch64-apple-darwin` (read: every conditional jump in the release assembly, one codegen unit,
    with the instruction that sets its flags). Across both crates the x86_64 jumps fed by register
@@ -3302,10 +3308,10 @@ extracted functions with the executable reference in `formal/ProtogaLattice/`.
      touched have been read in that assembly since, on aarch64 and on x86_64 ("The value-shaped
      operations are branchless"). A crate that depends on these crates builds them under its own
      profile.
-   - `black_box` is best effort by Rust's documentation, so a compiler update can bring the jumps
-     back. Open PR #8 would list every jump on each push (`crates/jumps/jumps.py`), and the
-     dudect test now runs nightly on the self-hosted runner, which also runs other work. Should it
-     get a quiet machine of its own, and one on x86_64?
+   - `select_unpredictable` (like `black_box` before it) is best effort by Rust's documentation, so a
+     compiler update can bring the jumps back. Open PR #8 would list every jump on each push
+     (`crates/jumps/jumps.py`), and the dudect test now runs nightly on the self-hosted runner,
+     which also runs other work. Should it get a quiet machine of its own, and one on x86_64?
    - The dudect test fails. Its all-zero class runs faster than a random one, and so do some other
      inputs that are almost all zero (below). Full runs on 2026-10-31,
      release, Apple M5 Pro, load average 2 to 3, one run per configuration (measured):
@@ -3415,9 +3421,6 @@ extracted functions with the executable reference in `formal/ProtogaLattice/`.
      the encoding over three full runs (load 2.0 to 2.9); one passed. That is small next to the
      17.9 to 34.6 before, but not gone. The witness's own loads and the addition `w + r` still
      touch sparse data, which may be the rest (guess).
-   - Timing on a real x86 CPU is not measured. The 128-bit borrow's masks cost less there per
-     field operation under Rosetta 2 (0.97×), but without a barrier nothing stops LLVM from
-     turning them into jumps.
 9. **Decisions that can still change.** Each lives in one file, listed under "Stability" above.
    The records say why each is not settled:
    - DR-008's constants: a cryptanalyst's view of the round margin is open (DR-008, Open).

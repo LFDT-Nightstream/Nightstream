@@ -71,3 +71,36 @@ fn batched_key_commit_and_blinded_commit_match_reference_at_tail_sizes() {
         }
     }
 }
+
+#[test]
+fn toom8_commit_and_blinded_commit_match_schoolbook_on_remainders_and_maximal_witness() {
+    let seed = [31u8; 32];
+    let kappa = 3;
+    let max_rq = pgl_arith::Rq::from_coeffs([pgl_arith::Fq::from_canonical(pgl_arith::Q - 1).unwrap(); pgl_arith::D]);
+    let multi_batch = (crate::support::par::threads() * 8 + 3).max(35);
+    for m in [0usize, 1, 2, 3, 4, 5, 7, 9, 15, 16, 17, 19, 20, 31, 32, 33, multi_batch] {
+        let key = CommitKey::new(kappa, m, KeySource::Seed(seed)).unwrap();
+        let maximal = alloc::vec![max_rq; m];
+        let sparse: Vec<_> = (0..m)
+            .map(|j| if j % 5 == 0 { max_rq } else { pgl_arith::Rq::ZERO })
+            .collect();
+        for (label, w) in [("maximal", &maximal), ("sparse", &sparse)] {
+            let mut reference = alloc::vec![pgl_arith::Rq::ZERO; kappa];
+            for (row, acc) in reference.iter_mut().enumerate() {
+                for (col, &wj) in w.iter().enumerate() {
+                    *acc += key_element(&seed, row as u32, col as u64) * wj;
+                }
+            }
+            assert_eq!(commit(&key, |j| w[j]), reference, "{label} commit m={m}");
+            let classified = SecretVec::new(w.clone());
+            for threads in [1, 2, 4] {
+                let blinded = SecretVec::from_secrets(commit_blinded(&key, threads, m, |j| classified[j]));
+                assert_eq!(
+                    blinded.declassify(Reason::Export),
+                    reference,
+                    "{label} commit_blinded m={m} threads={threads}"
+                );
+            }
+        }
+    }
+}

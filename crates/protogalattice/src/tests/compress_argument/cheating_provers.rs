@@ -1,6 +1,6 @@
 //! Cheating provers: tables changed after `W`'s commitment, out-of-range witnesses, forged key
-//! parts, direct-fresh/factored-fresh adversarial provers, lookup challenges in a run's table, and
-//! kind-16/17 proof-encoding malleability reproduction.
+//! parts, direct-fresh adversarial provers, lookup challenges in a run's table, and a kind 17 proof
+//! re-encoded as the retired kind 16.
 //! The initial general-path cheating-prover cases are adapted from SuperNeo at commit `b4e170d`,
 //! `crates/ns-compress/tests/unit/cheating_prover.rs` (Apache-2.0; see `NOTICE`).
 
@@ -24,7 +24,7 @@ use crate::compress::sumcheck::{self, FreshGroup};
 use crate::compress::transcript::{self, Statement};
 use crate::compress::weights::{self, Challenges, Uses};
 use crate::compress::{
-    self, CompressError, FreshMainRounds, FreshOnlyProof, Proof, Run, RunWitness, claim,
+    self, CompressError, FreshOnlyProof, Proof, Run, RunWitness, claim,
     inverse_point, layout as layout_of,
 };
 use crate::folding::sumcheck::direct::DirectFresh;
@@ -32,6 +32,7 @@ use crate::folding::{LaneAccInstance, LaneFresh, LaneSetup, Layout as LaneLayout
 use crate::support::backend::{Assignment, Cpu, Secret};
 use crate::support::commitment::KeySpec;
 use crate::support::sumcheck::{Interp, eq_table, eval, fold_table};
+use crate::support::wire::{FormatError, Writer};
 use crate::tests::compress::small_key;
 
 /// The honest argument of runs 0 and 1 with `W`'s cells and codes changed after its commitment.
@@ -377,21 +378,19 @@ fn direct_fresh_pair_case(seed: u64) -> (LaneSetup, LaneAccInstance, Vec<Fq>, Ve
     (setup, acc, state, z0, z1)
 }
 
-/// Finish the fresh-only main sum-check and Akita opening from an already-committed `W`,
-/// returning BOTH the factored (kind 17) and full (kind 16) proofs.
+/// Finish the fresh-only main sum-check and Akita opening from an already-committed `W`.
 #[allow(clippy::too_many_arguments)]
-fn finish_fresh_only_pair(
+fn finish_fresh_only(
     committed: Committed<'_>,
     runs: &[Run<'_>],
     batch_of: &[usize],
-    fresh_factored: Vec<Vec<Vec<E>>>,
-    fresh_full: Vec<Vec<Vec<E>>>,
+    fresh: Vec<Vec<Vec<E>>>,
     rho_fresh: &[Vec<E>],
     named: Vec<Vec<E>>,
     omega: E,
     mu: E,
     mut main: crate::compress::transcript::fresh_only::Main<'_, pgl_hash::Hash>,
-) -> (Proof, Proof) {
+) -> Proof {
     let key = committed.key;
     let layout = &committed.layout;
     let mu_powers = weights::powers(mu, runs.len());
@@ -424,25 +423,8 @@ fn finish_fresh_only_pair(
 
     let witness_commitment = committed.committed.bytes.clone();
     let opening = key.akita.open_fresh(committed.committed, &rho_main, witness_value, &session).expect("honest Akita opening");
-    let main_factored: Vec<[E; 2]> = main_full.iter().map(|&[c0, _, c2]| [c0, c2]).collect();
-
-    let kind17 = Proof::from_fresh_only(FreshOnlyProof {
-        witness_commitment: witness_commitment.clone(),
-        fresh: fresh_factored,
-        named: named.clone(),
-        rounds: FreshMainRounds::Factored(main_factored),
-        witness_value,
-        opening: opening.clone(),
-    });
-    let kind16 = Proof::from_fresh_only(FreshOnlyProof {
-        witness_commitment,
-        fresh: fresh_full,
-        named,
-        rounds: FreshMainRounds::Full(main_full),
-        witness_value,
-        opening,
-    });
-    (kind17, kind16)
+    let rounds = main_full.iter().map(|&[c0, _, c2]| [c0, c2]).collect();
+    Proof::from_fresh_only(FreshOnlyProof { witness_commitment, fresh, named, rounds, witness_value, opening })
 }
 
 #[test]
@@ -494,7 +476,6 @@ fn direct_fresh_non_ternary_lane_cell_is_refused() {
 
     let interp = Interp::new(degree - 1);
     let mut fresh_factored = Vec::with_capacity(fresh_counts.rounds);
-    let mut fresh_full = Vec::with_capacity(fresh_counts.rounds);
     let mut rho = Vec::with_capacity(fresh_counts.rounds);
     let mut prefix = E::ONE;
     let mut claim_val = E::ZERO;
@@ -534,7 +515,6 @@ fn direct_fresh_non_ternary_lane_cell_is_refused() {
         let r = phase.round(&full);
         claim_val = eval(&full, r);
         fresh_factored.push(tail);
-        fresh_full.push(full);
         rho.push(r);
 
         let a = alpha[round];
@@ -559,12 +539,11 @@ fn direct_fresh_non_ternary_lane_cell_is_refused() {
     let named_words: Vec<Vec<Fq>> = named.iter().map(|v| claim::scalar_named_words(v)).collect();
     let (omega, mu, main) = phase.named(&named_words);
 
-    let (kind17, kind16) = finish_fresh_only_pair(
+    let proof = finish_fresh_only(
         committed,
         &runs,
         &batch_of,
         vec![fresh_factored],
-        vec![fresh_full],
         &[rho],
         named,
         omega,
@@ -572,8 +551,7 @@ fn direct_fresh_non_ternary_lane_cell_is_refused() {
         main,
     );
     transcript::finish(sponge).expect("transcript finish");
-    assert_eq!(accepts(&runs, &kind17), Err(CompressError::Rejected("a run's fresh sum-check ends in another value")));
-    assert_eq!(accepts(&runs, &kind16), Err(CompressError::Rejected("a run's fresh sum-check ends in another value")));
+    assert_eq!(accepts(&runs, &proof), Err(CompressError::Rejected("a run's fresh sum-check ends in another value")));
 }
 
 #[test]
@@ -601,10 +579,8 @@ fn direct_fresh_forged_named_value_with_recomputed_main_sumcheck_is_refused() {
     let (fresh_counts, _) = &batches[0];
     let (alpha, gamma, beta) = phase.start(fresh_counts.rounds);
     let mut fresh_factored = Vec::with_capacity(fresh_counts.rounds);
-    let mut fresh_full = Vec::with_capacity(fresh_counts.rounds);
     let (rho, raw_values) = DirectFresh::batched_sumcheck(&[&df], &alpha, gamma, beta, &mut |full, tail| {
         fresh_factored.push(tail.to_vec());
-        fresh_full.push(full.to_vec());
         phase.round(full)
     })
     .expect("honest fresh sumcheck");
@@ -630,12 +606,11 @@ fn direct_fresh_forged_named_value_with_recomputed_main_sumcheck_is_refused() {
     let named_words: Vec<Vec<Fq>> = named.iter().map(|v| claim::scalar_named_words(v)).collect();
     let (omega, mu, main) = phase.named(&named_words);
 
-    let (kind17, kind16) = finish_fresh_only_pair(
+    let proof = finish_fresh_only(
         committed,
         &runs,
         &batch_of,
         vec![fresh_factored],
-        vec![fresh_full],
         &[rho],
         named,
         omega,
@@ -643,8 +618,7 @@ fn direct_fresh_forged_named_value_with_recomputed_main_sumcheck_is_refused() {
         main,
     );
     transcript::finish(sponge).expect("transcript finish");
-    assert_eq!(accepts(&runs, &kind17), Err(CompressError::Rejected("the sum-check ends in another value")));
-    assert_eq!(accepts(&runs, &kind16), Err(CompressError::Rejected("the sum-check ends in another value")));
+    assert_eq!(accepts(&runs, &proof), Err(CompressError::Rejected("the sum-check ends in another value")));
 }
 
 #[test]
@@ -678,11 +652,9 @@ fn direct_fresh_cross_run_swap_in_shared_batch_is_refused() {
     let (fresh_counts, _) = &batches[0];
     let (alpha, gamma, beta) = phase.start(fresh_counts.rounds);
     let mut fresh_factored = Vec::with_capacity(fresh_counts.rounds);
-    let mut fresh_full = Vec::with_capacity(fresh_counts.rounds);
     // Run the shared fresh sum-check with the two runs swapped: [df1, df0].
     let (rho, raw_swapped) = DirectFresh::batched_sumcheck(&[&df1, &df0], &alpha, gamma, beta, &mut |full, tail| {
         fresh_factored.push(tail.to_vec());
-        fresh_full.push(full.to_vec());
         phase.round(full)
     })
     .expect("swapped batch sumcheck");
@@ -696,12 +668,11 @@ fn direct_fresh_cross_run_swap_in_shared_batch_is_refused() {
     let named_words: Vec<Vec<Fq>> = named.iter().map(|v| claim::scalar_named_words(v)).collect();
     let (omega, mu, main) = phase.named(&named_words);
 
-    let (kind17, kind16) = finish_fresh_only_pair(
+    let proof = finish_fresh_only(
         committed,
         &runs,
         &batch_of,
         vec![fresh_factored],
-        vec![fresh_full],
         &[rho],
         named,
         omega,
@@ -709,16 +680,12 @@ fn direct_fresh_cross_run_swap_in_shared_batch_is_refused() {
         main,
     );
     transcript::finish(sponge).expect("transcript finish");
-    assert_eq!(accepts(&runs, &kind17), Err(CompressError::Rejected("the sum-check ends in another value")));
-    assert_eq!(accepts(&runs, &kind16), Err(CompressError::Rejected("the sum-check ends in another value")));
+    assert_eq!(accepts(&runs, &proof), Err(CompressError::Rejected("the sum-check ends in another value")));
 }
 
-/// Witness-free re-encoding of a valid factored-fresh (kind 17) proof into a full direct-fresh
-/// (kind 16) proof using only the public verification key, runs, and proof bytes.
-fn reencode_factored_to_full(key: &crate::compress::VerificationKey, runs: &[Run<'_>], proof: &FreshOnlyProof) -> FreshOnlyProof {
-    let FreshMainRounds::Factored(factored_main) = &proof.rounds else {
-        panic!("expected a factored fresh-only proof");
-    };
+/// Every coefficient of the rounds of a valid kind 17 proof, fresh then main, from public data
+/// alone: the transcript absorbs them, so replaying it gives the ones the proof leaves out.
+fn full_rounds(key: &crate::compress::VerificationKey, runs: &[Run<'_>], proof: &FreshOnlyProof) -> (Vec<Vec<Vec<E>>>, Vec<sumcheck::KeyRound>) {
     let layout = compress::layout_fresh(runs, key.blocks()).expect("fresh layout");
     let (batches, _) = compress::fresh_batches(runs);
     let akita = key.akita_fresh(layout.witness_vars).expect("akita fresh");
@@ -746,8 +713,8 @@ fn reencode_factored_to_full(key: &crate::compress::VerificationKey, runs: &[Run
     let named_words: Vec<Vec<Fq>> = proof.named.iter().map(|v| claim::scalar_named_words(v)).collect();
     let (omega, mu, mut main) = phase.named(&named_words);
     let mut value = weights::fresh_only_claimed_sum(&proof.named, omega, mu);
-    let mut full_main = Vec::with_capacity(factored_main.len());
-    for &[constant, quadratic] in factored_main {
+    let mut full_main = Vec::with_capacity(proof.rounds.len());
+    for &[constant, quadratic] in &proof.rounds {
         let coefficients = [constant, value - (constant + constant) - quadratic, quadratic];
         let challenge = transcript::Rounds::round(&mut main, &coefficients);
         value = sumcheck::check_round(&coefficients, challenge, value).expect("valid main round");
@@ -755,23 +722,31 @@ fn reencode_factored_to_full(key: &crate::compress::VerificationKey, runs: &[Run
     }
     let _ = main.value(proof.witness_value);
     transcript::finish(sponge).expect("transcript finish");
-
-    FreshOnlyProof {
-        witness_commitment: proof.witness_commitment.clone(),
-        fresh: full_fresh,
-        named: proof.named.clone(),
-        rounds: FreshMainRounds::Full(full_main),
-        witness_value: proof.witness_value,
-        opening: proof.opening.clone(),
-    }
+    (full_fresh, full_main)
 }
 
-/// Documents current kind-16/17 proof-encoding malleability: because the fresh-only transcript
-/// absorbs expanded round coefficients without domain-separating wire kind 16 vs 17, any party
-/// holding a valid factored-fresh (kind 17) proof can re-encode it without the witness into a
-/// valid direct-fresh (kind 16) proof accepted by the verifier.
+/// The bytes that the retired kind 16 gave one run's direct proof under wire version 2: kind 17's
+/// parts in the same order, with every coefficient of each round.
+fn kind_16_bytes(input_state: &[Fq], full_fresh: &[Vec<Vec<E>>], full_main: &[sumcheck::KeyRound], proof: &FreshOnlyProof) -> Vec<u8> {
+    let words = |values: &[E]| values.iter().flat_map(|value| [value.re, value.im]).collect::<Vec<Fq>>();
+    let count = |n: usize| [Fq::reduce(n as u64)];
+    let mut w = Writer::raw();
+    w.bytes(b"PGL\x10\x02").words(input_state);
+    for values in full_fresh.iter().flatten().chain(&proof.named) {
+        w.words(&words(values));
+    }
+    w.words(&count(proof.witness_commitment.len())).bytes(&proof.witness_commitment);
+    w.words(&count(full_main.len()));
+    for round in full_main {
+        w.words(&words(round));
+    }
+    w.words(&words(&[proof.witness_value]));
+    w.words(&count(proof.opening.len())).bytes(&proof.opening);
+    w.finish()
+}
+
 #[test]
-fn factored_fresh_reencodes_to_full_without_witness() {
+fn factored_fresh_with_full_fresh_rounds_is_refused() {
     let case = direct_fresh_case(0x1617_face, None);
     let cpu = Cpu::default();
     let z_sec = assignment(&case.z);
@@ -779,21 +754,21 @@ fn factored_fresh_reencodes_to_full_without_witness() {
     let run = Run::of_setup(&case.setup, 1, &case.acc, cm.elements(), &case.state).expect("run");
     let runs = [run];
 
-    let kind17 = compress::prove(small_key(), &runs, vec![RunWitness { running: None, instance: fresh_inst }]).expect("kind 17 proof");
-    accepts(&runs, &kind17).expect("kind 17 verifies");
-
-    let kind16_inner = reencode_factored_to_full(pinned(), &runs, kind17.fresh_only.as_ref().expect("fresh only"));
-    let kind16 = Proof::from_fresh_only(kind16_inner);
-    assert_ne!(kind16, kind17);
-    accepts(&runs, &kind16).expect("witness-free re-encoded kind 16 proof also verifies");
+    let mut proof = compress::prove(small_key(), &runs, vec![RunWitness { running: None, instance: fresh_inst }]).expect("a direct proof");
+    accepts(&runs, &proof).expect("the direct proof verifies");
+    let fresh_only = proof.fresh_only.as_mut().expect("fresh only");
+    fresh_only.fresh = full_rounds(pinned(), &runs, fresh_only).0;
+    assert_eq!(accepts(&runs, &proof), Err(CompressError::Rejected("a fresh sum-check does not have its run's shape")));
 }
 
+/// Anyone can write a valid kind 17 proof as the kind 16 bytes of the same statement without the
+/// witness. A verifier that reads both kinds accepts two encodings of one proof.
 #[test]
 #[ignore = "proves a one-step direct assignment under the registered compact package"]
-fn factored_fresh_wire_reencodes_to_direct_fresh_without_witness() {
+fn factored_fresh_wire_reencoded_as_kind_16_is_refused() {
     use crate::compress::key::V1_BLOCKS;
     use crate::compress::ProverKey;
-    use crate::lifecycle::{CompressedFinalProof, LaneIvc, LaneIvcKey, RunStatement, compress_lane_ivc, verify_lane_ivc_compressed};
+    use crate::lifecycle::{CompressedFinalProof, CompressedReject, LaneIvc, LaneIvcKey, RunStatement, compress_lane_ivc, verify_lane_ivc_compressed};
 
     let assembly = crate::tests::lane_ivc::compact_chain_assembly();
     let key = LaneIvcKey::new(assembly.clone(), SEED);
@@ -805,23 +780,19 @@ fn factored_fresh_wire_reencodes_to_direct_fresh_without_witness() {
     let (prover, _) = ProverKey::deferred_pinned(&SEED, V1_BLOCKS).unwrap();
     let vk = prover.verification_key();
     let statements = [RunStatement { key: &key, steps: 1, z0: &z0, zn: ivc.state() }];
-    let kind17_bytes = compress_lane_ivc(&prover, &[(&key, &ivc)]).unwrap().to_bytes();
-    assert_eq!(&kind17_bytes[..5], b"PGL\x11\x02");
-    verify_lane_ivc_compressed(vk, &statements, &kind17_bytes).unwrap();
+    let kind_17 = compress_lane_ivc(&prover, &[(&key, &ivc)]).unwrap().to_bytes();
+    assert_eq!(&kind_17[..5], b"PGL\x11\x02");
+    verify_lane_ivc_compressed(vk, &statements, &kind_17).unwrap();
 
-    // Public-only re-encoding: decode kind-17 bytes, reconstruct runs from public statements, expand
-    // rounds via transcript replay, and re-serialize as kind-16 (`PGL\x10\x02`).
-    let mut decoded = CompressedFinalProof::from_bytes(&statements, &kind17_bytes).unwrap();
-    let mut state = decoded.runs[0].input_state.clone();
-    state.extend(key.state_hash(1, &z0, ivc.state(), &decoded.runs[0].running));
-    let run = Run::new(&key, 1, &decoded.runs[0].running, &[], &state).unwrap();
-    let full = reencode_factored_to_full(vk, &[run], decoded.argument.fresh_only.as_ref().unwrap());
-    decoded.argument = Proof::from_fresh_only(full);
-    let kind16_bytes = decoded.to_bytes();
-
-    assert_eq!(&kind16_bytes[..5], b"PGL\x10\x02");
-    assert_ne!(kind16_bytes, kind17_bytes);
-    verify_lane_ivc_compressed(vk, &statements, &kind16_bytes).unwrap();
+    let decoded = CompressedFinalProof::from_bytes(&statements, &kind_17).unwrap();
+    let part = &decoded.runs[0];
+    let mut state = part.input_state.clone();
+    state.extend(key.state_hash(1, &z0, ivc.state(), &part.running));
+    let run = Run::new(&key, 1, &part.running, &[], &state).unwrap();
+    let proof = decoded.argument.fresh_only.as_ref().unwrap();
+    let (full_fresh, full_main) = full_rounds(vk, &[run], proof);
+    let kind_16 = kind_16_bytes(&part.input_state, &full_fresh, &full_main, proof);
+    assert_eq!(verify_lane_ivc_compressed(vk, &statements, &kind_16), Err(CompressedReject::Encoding(FormatError::Header)));
 }
 
 /// A lookup challenge in a run's table gives neither the prover's inverses and weights nor the

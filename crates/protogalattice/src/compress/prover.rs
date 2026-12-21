@@ -860,7 +860,7 @@ impl Committed<'_> {
         if std::env::var_os("PGL_METAL_RECEIPT").is_some() {
             std::eprintln!("PGL_DIRECT_OPENING runs={} witness_vars={}", runs.len(), self.layout.witness_vars);
         }
-        let rounds = super::FreshMainRounds::Factored(rounds.into_iter().map(|[constant, _, quadratic]| [constant, quadratic]).collect());
+        let rounds = rounds.into_iter().map(|[constant, _, quadratic]| [constant, quadratic]).collect();
         Ok(Proof::from_fresh_only(super::FreshOnlyProof { witness_commitment, fresh, named, rounds, witness_value, opening }))
     }
 }

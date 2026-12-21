@@ -165,7 +165,7 @@ The scripts in `paper/checks/` compute what Lean does not:
   terminal comparison radius `61,877,599,001,600`), and all 70 L_inf instances score at least
   177.55 bits under the active-sublattice l2 bound (at least 107.86 bits ADPS16 quantum and
   144.47 bits MATZOV under the looser full-width l2 relaxation).
-  For the separate kind-16 direct-fresh key30 schedules, widths 26 and 27 give 106.27
+  For the separate kind-17 direct-fresh key30 schedules, widths 26 and 27 give 106.27
   ADPS16 quantum bits and 142.81 MATZOV bits under the full-width relaxation. These are
   single-matrix estimates. The protocol security claim also depends on reduction losses.
   A reported Module-SIS break carries a short nonzero kernel vector for the loaded terminal

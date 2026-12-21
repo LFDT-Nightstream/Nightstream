@@ -194,8 +194,7 @@ fn a_run_of_one_step_has_its_fresh_claim_alone() {
     bad_named.fresh_only.as_mut().unwrap().named[1][0] += E::ONE;
     assert!(accepts(&pair_runs, &bad_named).is_err());
     let mut bad_round = pair_proof.clone();
-    let compress::FreshMainRounds::Factored(rounds) = &mut bad_round.fresh_only.as_mut().unwrap().rounds else { panic!("expected factored proof") };
-    rounds[0][0] += E::ONE;
+    bad_round.fresh_only.as_mut().unwrap().rounds[0][0] += E::ONE;
     assert!(accepts(&pair_runs, &bad_round).is_err());
     let mut bad_val = pair_proof.clone();
     bad_val.fresh_only.as_mut().unwrap().witness_value += E::ONE;

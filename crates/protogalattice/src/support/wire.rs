@@ -17,8 +17,9 @@
 //! Kinds 2, 4, 5 and 6 were the accumulator, the bundle, the two-slot final proof and the refresh's
 //! bundle of the step before DR-027; kinds 1, 7, 8 and 9 the key, the accumulator, the bundle and
 //! the final proof of DR-027's stacked step on the position cube, and kind 10 the compressed final
-//! proof of its runs (DR-028's unit C8), before DR-030 moved v1 to the lane cube. No decoder reads
-//! them. Header: `b"PGL"`, a kind byte, a version byte (1). Decoders are exact (no trailing bytes,
+//! proof of its runs (DR-028's unit C8), before DR-030 moved v1 to the lane cube. Kind 16 was
+//! DR-034's direct proof with every round coefficient, which anyone could compute from a kind 17
+//! proof. No decoder reads them, and no new kind takes one of these numbers. Header: `b"PGL"`, a kind byte, a version byte (1). Decoders are exact (no trailing bytes,
 //! every word canonical) and read public bytes only. Derived values (tags, digests, the proof
 //! length) are never stored: a decoder recomputes them from the shape (per *derive instead of
 //! sync*).
@@ -45,8 +46,6 @@ pub(crate) enum Kind {
     LaneFinalProof = 14,
     #[cfg(feature = "compress")]
     CompressedFinalProof = 15,
-    #[cfg(feature = "compress")]
-    DirectFreshProof = 16,
     #[cfg(feature = "compress")]
     FactoredFreshProof = 17,
 }

@@ -300,24 +300,9 @@ pub(crate) struct FreshOnlyProof {
     pub(crate) witness_commitment: Vec<u8>,
     pub(crate) fresh: Vec<Vec<Vec<E>>>,
     pub(crate) named: Vec<Vec<E>>,
-    pub(crate) rounds: FreshMainRounds,
+    pub(crate) rounds: Vec<[E; 2]>,
     pub(crate) witness_value: E,
     pub(crate) opening: Vec<u8>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum FreshMainRounds {
-    Full(Vec<KeyRound>),
-    Factored(Vec<[E; 2]>),
-}
-
-impl FreshMainRounds {
-    fn len(&self) -> usize {
-        match self {
-            Self::Full(rounds) => rounds.len(),
-            Self::Factored(rounds) => rounds.len(),
-        }
-    }
 }
 
 impl Proof {

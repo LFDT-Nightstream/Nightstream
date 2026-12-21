@@ -1,7 +1,7 @@
 //! # The compressed final proof's bytes
 //!
 //! Every run in a batch uses the same lane protocol. Its wire version is 1 for full accumulators
-//! and 2 for compact accumulators (DR-035). DR-034 direct proofs use `PGL` kinds 16 and 17. They carry one input state per run, the
+//! and 2 for compact accumulators (DR-035). DR-034 direct proofs use `PGL` kind 17. They carry one input state per run, the
 //! batched sum-checks, named values and the single-group witness opening.
 //!
 //! **General proof bytes.** `PGL`, kind 15, the wire version, then each run's part, each run's fresh sum-check, and the
@@ -36,7 +36,7 @@ use pgl_arith::{D, E, Fq};
 use super::{CompressedFinalProof, RunPart, RunStatement};
 use crate::folding::transcript::bundle::Commitment;
 use crate::compress::sumcheck::{KeyRound, Round};
-use crate::compress::{self, FreshMainRounds, Named, Proof, akita};
+use crate::compress::{self, Named, Proof, akita};
 use crate::folding::LaneAccumulator;
 use crate::lifecycle::LaneIvcKey;
 use crate::support::wire::{FormatError, Kind, Reader, Writer};
@@ -75,9 +75,8 @@ impl RunPart {
 
 impl CompressedFinalProof {
     pub fn to_bytes(&self) -> Vec<u8> {
-        let kind = match self.argument.fresh_only.as_ref().map(|proof| &proof.rounds) {
-            Some(FreshMainRounds::Full(_)) => Kind::DirectFreshProof,
-            Some(FreshMainRounds::Factored(_)) => Kind::FactoredFreshProof,
+        let kind = match self.argument.fresh_only {
+            Some(_) => Kind::FactoredFreshProof,
             None => Kind::CompressedFinalProof,
         };
         let version = self.runs.first().map_or(1, |part| part.running.protocol().version());
@@ -95,10 +94,7 @@ impl CompressedFinalProof {
                 write_es(&mut w, named);
             }
             write_bytes(&mut w, &a.witness_commitment);
-            match &a.rounds {
-                FreshMainRounds::Full(rounds) => write_rounds(&mut w, rounds),
-                FreshMainRounds::Factored(rounds) => write_rounds(&mut w, rounds),
-            }
+            write_rounds(&mut w, &a.rounds);
             write_es(&mut w, &[a.witness_value]);
             write_bytes(&mut w, &a.opening);
             return w.finish();
@@ -134,7 +130,6 @@ impl CompressedFinalProof {
     /// [`verify_lane_ivc_compressed`](crate::verify_lane_ivc_compressed).
     pub fn from_bytes(runs: &[RunStatement<'_>], bytes: &[u8]) -> Result<CompressedFinalProof, FormatError> {
         let kind = match bytes.get(3).copied() {
-            Some(kind) if kind == Kind::DirectFreshProof as u8 => Kind::DirectFreshProof,
             Some(kind) if kind == Kind::FactoredFreshProof as u8 => Kind::FactoredFreshProof,
             _ => Kind::CompressedFinalProof,
         };
@@ -151,12 +146,7 @@ impl CompressedFinalProof {
             let mut batch_shapes: Vec<(usize, usize)> = Vec::new();
             for run in runs {
                 let setup = run.key.setup();
-                let coefficients = setup.direct_fresh_degree() + 1;
-                let width = if kind == Kind::FactoredFreshProof {
-                    coefficients.checked_sub(2).ok_or(FormatError::Invalid)?
-                } else {
-                    coefficients
-                };
+                let width = (setup.direct_fresh_degree() + 1).checked_sub(2).ok_or(FormatError::Invalid)?;
                 let key = (setup.direct_fresh_rounds(), width);
                 if !batch_shapes.contains(&key) {
                     batch_shapes.push(key);
@@ -174,11 +164,7 @@ impl CompressedFinalProof {
                 })
                 .collect::<Result<Vec<_>, FormatError>>()?;
             let witness_commitment = read_commitment(&mut r)?;
-            let rounds = if kind == Kind::FactoredFreshProof {
-                FreshMainRounds::Factored(read_rounds(&mut r)?)
-            } else {
-                FreshMainRounds::Full(read_rounds(&mut r)?)
-            };
+            let rounds = read_rounds(&mut r)?;
             let witness_value = read_e(&mut r)?;
             let opening = read_bytes(&mut r)?.to_vec();
             r.end()?;

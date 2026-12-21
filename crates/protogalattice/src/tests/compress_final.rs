@@ -275,6 +275,7 @@ fn every_malformed_byte_string_has_its_reason() {
         ("no bytes", Box::new(|b| b.clear()), FormatError::Header),
         ("kind 10, the stacked runs' compressed proof", Box::new(|b| b[3] = 10), FormatError::Header),
         ("kind 14", Box::new(|b| b[3] = 14), FormatError::Header),
+        ("kind 16, the direct proof with full rounds", Box::new(|b| b[3] = 16), FormatError::Header),
         ("version 2", Box::new(|b| b[4] = 2), FormatError::Version(2)),
         ("the header alone", Box::new(|b| b.truncate(5)), FormatError::Length),
         ("the last byte cut", Box::new(|b| b.truncate(b.len() - 1)), FormatError::Length),

@@ -441,7 +441,7 @@ fn joint_and_independent_arguments_do_not_replace_each_other() {
         .verify_executions(&[], &start, claims, &joint.joint)
         .unwrap();
 
-    let prover = RunProver::load(&fprime, &relation, false, None).unwrap();
+    let prover = RunProver::load(&fprime, &relation, Default::default(), None).unwrap();
     let cpu = Cpu::default();
     let mut fold = prover.start(&cpu, &start).unwrap();
     fold.push_steps(&steps).unwrap();

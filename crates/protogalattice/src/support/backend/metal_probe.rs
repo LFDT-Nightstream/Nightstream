@@ -2,6 +2,7 @@
 //! mask, multiply both by the same public key, then subtract their ring products on the host.
 
 use super::{Secret, SecretVec, Upload, Witness, with_dit};
+use crate::compress::akita::{on_large_stacks, run_without_stealing};
 use crate::folding::FixedTileSum;
 use crate::support::commitment::{CommitKey, key_elements};
 use alloc::{vec, vec::Vec};
@@ -22,7 +23,7 @@ pub(super) fn commit(
     witnesses: &[&Witness],
 ) -> Option<Vec<SecretVec<Rq>>> {
     let lengths: Vec<_> = witnesses.iter().map(|w| w.len()).collect();
-    batch(key, seeds, &lengths, None, |w, i| witnesses[w][i])
+    run_without_stealing(|| with_dit(|| batch(key, seeds, &lengths, None, |w, i| witnesses[w][i])))
 }
 
 pub(super) fn digits(
@@ -33,9 +34,8 @@ pub(super) fn digits(
 ) -> Option<Vec<SecretVec<Rq>>> {
     let rings: Vec<_> = digits.iter().map(|w| w.as_chunks::<D>().0).collect();
     let lengths: Vec<_> = rings.iter().map(|w| w.len()).collect();
-    batch(key, seeds, &lengths, fixed, |w, i| {
-        Secret::<Rq>::from_signed(&rings[w][i])
-    })
+    let read = |w: usize, i: usize| Secret::<Rq>::from_signed(&rings[w][i]);
+    run_without_stealing(|| with_dit(|| batch(key, seeds, &lengths, fixed, read)))
 }
 
 fn batch(
@@ -81,24 +81,23 @@ fn batch(
         let mut staging = Zeroizing::new(vec![0; operands * tile_words]);
         let fill = |index: usize, output: &MappedTile| {
             let start = tiles[index] * TILE_RINGS;
-            rayon::join(
-                || {
-                    (0..ROWS).into_par_iter().for_each(|row| {
-                        let from = (row * blocks + start) * D;
-                        output.write(row * tile_words, &words[from..from + tile_words]);
+            let write_public = || {
+                (0..ROWS).into_par_iter().for_each(|row| {
+                    let from = (row * blocks + start) * D;
+                    output.write(row * tile_words, &words[from..from + tile_words]);
+                });
+            };
+            let write_masked = || {
+                fill_masks(&mut staging, TILE_RINGS, start, lengths, seeds, &read);
+                staging
+                    .par_chunks_exact_mut(tile_words)
+                    .enumerate()
+                    .for_each(|(i, part)| {
+                        output.write((ROWS + i) * tile_words, part);
+                        part.zeroize();
                     });
-                },
-                || {
-                    fill_masks(&mut staging, TILE_RINGS, start, lengths, seeds, &read);
-                    staging
-                        .par_chunks_exact_mut(tile_words)
-                        .enumerate()
-                        .for_each(|(i, part)| {
-                            output.write((ROWS + i) * tile_words, part);
-                            part.zeroize();
-                        });
-                },
-            );
+            };
+            on_large_stacks(|| rayon::join(write_public, write_masked));
         };
         gpu.compute(tiles.len(), fill, |out| sums.copy_from_slice(out))
             .ok()?;

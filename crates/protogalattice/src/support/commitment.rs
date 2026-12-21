@@ -30,7 +30,7 @@ use pgl_hash::{Hash, Record, Role};
 
 use crate::circuit::ccs::Ccs;
 #[cfg(all(feature = "prover", feature = "compress"))]
-use crate::compress::akita::Workers;
+use crate::compress::akita::{Workers, run_without_stealing};
 use crate::folding::Layout;
 use crate::support::par;
 use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};
@@ -202,7 +202,7 @@ impl SharedCommitmentKey {
     }
 
     pub(crate) fn words(&self) -> &Arc<Vec<u64>> {
-        self.words.get_or_init(|| Arc::new(self.workers.run(|| crate::compress::key_words(&self.seed, self.blocks))))
+        self.words.get_or_init(|| run_without_stealing(|| Arc::new(self.workers.run(|| crate::compress::key_words(&self.seed, self.blocks)))))
     }
 
     /// Prepare whole columns of the public key, up to `live_columns` and `byte_budget`.

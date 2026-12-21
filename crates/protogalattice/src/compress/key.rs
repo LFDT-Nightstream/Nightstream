@@ -40,7 +40,7 @@ use super::akita::prover::{Committed, Prover};
 use super::akita::verifier::Verifier;
 use super::akita::{SCHEDULES, Schedules, Shape};
 #[cfg(feature = "prover")]
-use super::akita::{Base, on_large_stacks};
+use super::akita::{Base, run_without_stealing, on_large_stacks};
 #[cfg(all(test, feature = "prover"))]
 use super::akita::base;
 use super::ring::{dot, inverse};
@@ -298,13 +298,14 @@ impl ProverKey {
     }
 
     pub(crate) fn expanded(&self) -> Result<&ExpandedKey, CompressError> {
-        self.expanded.get_or_init(|| {
+        let expand = || {
             let (committed, row_source) = self.akita.commit_key_words(self.verification.schedules.first(), Arc::clone(self.shared.words()))?;
             if committed.bytes != self.verification.commitment {
                 return Err(CompressError::Key("the Ajtai polynomial differs from the pinned verification key"));
             }
             Ok(ExpandedKey { committed, row_source })
-        }).as_ref().map_err(Clone::clone)
+        };
+        self.expanded.get_or_init(|| run_without_stealing(expand)).as_ref().map_err(Clone::clone)
     }
 
     pub(crate) fn take_fresh_g_pool(&self) -> Vec<Vec<E>> {

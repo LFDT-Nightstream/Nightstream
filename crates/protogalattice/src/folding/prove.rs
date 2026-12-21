@@ -319,10 +319,12 @@ impl<'s> LaneFresh<'s> {
     #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn expand_digits(digits: &[i8]) -> Witness {
         use rayon::prelude::*;
-        let entries = digits
-            .par_chunks_exact(pgl_arith::D)
-            .map(|ring| backend::Secret::new(Rq::from_coeffs(core::array::from_fn(|j| Fq::from_i64(i64::from(ring[j]))))))
-            .collect();
+        let entries = crate::compress::akita::on_large_stacks(|| {
+            digits
+                .par_chunks_exact(pgl_arith::D)
+                .map(|ring| backend::Secret::new(Rq::from_coeffs(core::array::from_fn(|j| Fq::from_i64(i64::from(ring[j]))))))
+                .collect()
+        });
         backend::SecretVec::from_secrets(entries)
     }
 

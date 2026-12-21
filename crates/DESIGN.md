@@ -928,11 +928,18 @@ commitment batches and for its product sum-check, behind the `metal` feature.
 - **Threads.** `support::par::split` runs a sum over scoped threads and `par::chunks` writes a table in
   pieces on them, with the `std` feature, on every core by default. Without `std` both run on the
   calling thread. The bytes are the same for any number of threads. `Cpu::with_threads(1)` runs on
-  the calling thread. The compression runs on its key's
-  `workers`, a rayon pool.
+  the calling thread. The compression runs Akita and the direct one-step batch on its key's
+  `workers`, a rayon pool, and the general path's sum-checks, fold and weights on the caller's rayon pool. A
+  proof may start on any thread, a rayon worker included. The threads a proof starts itself use the
+  shared pool, because the thread that waits for them can be the last free worker of the global one.
+  A rayon worker that waits takes other tasks, and one of them can need the lock the worker holds. So a
+  plain thread fills the key's lazy values and holds the GPU when the caller is a rayon worker.
+  `pgl-starstream/tests/only_global_worker.rs`, `proofs_that_share_a_fresh_key_finish` and
+  `one_rayon_worker_finishes_two_metal_commitments` check these rules.
 - **State across calls.** No result depends on state kept between calls. The setup, the package and the
   compression key cache derived public data in `OnceLock`s. `PGL_COMPRESS_PHASES` is the only environment
-  variable the library reads. It prints phase times and changes no computation.
+  variable `protogalattice` and `pgl-starstream` read. It prints phase times and changes no computation. The pinned Akita fork
+  reads variables of its own.
 
 ## What callers see
 

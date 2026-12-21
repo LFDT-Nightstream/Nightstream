@@ -1137,6 +1137,7 @@ dependencies = [
  "lzma-rs",
  "pgl-application",
  "protogalattice",
+ "rayon",
  "serde_json",
 ]
 

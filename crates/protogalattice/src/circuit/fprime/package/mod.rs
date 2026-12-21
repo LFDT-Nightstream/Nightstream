@@ -247,8 +247,11 @@ impl InitialProgram {
         }
         let key = setup.key();
         let (words, _) = key.probe_key_words()?;
-        let sum = self.tile_plan.get_or_init(|| crate::folding::FixedTileSum::build(setup, &self.template, &self.varying_columns)).as_ref()?;
-        sum.belongs_to(words).then_some(sum)
+        if self.tile_plan.get().is_none() {
+            let plan = crate::folding::FixedTileSum::build(setup, &self.template, &self.varying_columns);
+            self.tile_plan.get_or_init(|| plan);
+        }
+        self.tile_plan.get()?.as_ref().filter(|sum| sum.belongs_to(words))
     }
 }
 

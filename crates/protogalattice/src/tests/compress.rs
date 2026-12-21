@@ -639,6 +639,39 @@ fn prepared_prefix_is_shared_and_partial_commits_match_the_seeded_key() {
     assert_eq!(shared.prepare_evaluations(2, usize::MAX), 2 * column_bytes);
 }
 
+pub(super) fn assert_finishes(work: impl FnOnce() + Send + 'static) {
+    use std::sync::mpsc::{RecvTimeoutError, channel};
+    let (done, finished) = channel();
+    let worker = std::thread::spawn(move || {
+        work();
+        let _ = done.send(());
+    });
+    let outcome = finished.recv_timeout(std::time::Duration::from_secs(300));
+    assert_ne!(outcome, Err(RecvTimeoutError::Timeout), "the work waits for itself");
+    worker.join().unwrap();
+}
+
+#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+#[test]
+fn one_rayon_worker_finishes_two_metal_commitments() {
+    use crate::support::backend::{Cpu, Reason, Secret, Witness};
+    use crate::support::commitment::{CommitKey, KeySource};
+
+    assert_finishes(|| {
+        let columns = pgl_metal::TILE_RINGS;
+        let shared = seeded_prefix(SEED, KAPPA, columns);
+        let mut key = CommitKey::new(KAPPA, columns, KeySource::Seed(SEED)).unwrap();
+        assert!(key.share(&shared));
+        let witness: Witness = (0..columns).map(|j| Secret::new(Rq::from_coeffs(core::array::from_fn(|h| Fq::reduce((j + h) as u64))))).collect();
+        let commit = |metal| Cpu::default().commit_batch(&key, &[&witness; 4], metal).into_iter().map(|rows| rows.declassify(Reason::Export)).collect::<Vec<_>>();
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
+        let (first, second) = pool.install(|| rayon::join(|| commit(true), || commit(true)));
+        let expected = commit(false);
+        assert_eq!(first, expected);
+        assert_eq!(second, expected);
+    });
+}
+
 #[test]
 fn batched_commitments_match_separate_seeded_keys_across_partial_stripes() {
     use crate::support::backend::{Cpu, Reason, Secret, Witness};

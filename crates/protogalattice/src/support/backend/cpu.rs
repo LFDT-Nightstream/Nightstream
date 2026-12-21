@@ -32,6 +32,7 @@
 
 use alloc::borrow::Cow;
 use alloc::boxed::Box;
+#[cfg(feature = "compress")]
 use alloc::vec::Vec;
 use core::cell::OnceCell;
 use core::ops::Range;

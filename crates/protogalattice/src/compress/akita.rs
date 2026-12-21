@@ -218,6 +218,16 @@ impl Workers {
     }
 }
 
+/// `crates/DESIGN.md`, "Threads".
+#[cfg(feature = "prover")]
+pub(crate) fn run_without_stealing<R: Send>(work: impl FnOnce() -> R + Send) -> R {
+    if rayon::current_thread_index().is_none() {
+        return work();
+    }
+    std::thread::scope(|scope| scope.spawn(work).join()).unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+}
+
+/// `crates/DESIGN.md`, "Threads".
 pub(crate) fn on_large_stacks<R: Send>(work: impl FnOnce() -> R + Send) -> R {
     if IS_WORKER.get() { work() } else { Workers::shared().run(work) }
 }

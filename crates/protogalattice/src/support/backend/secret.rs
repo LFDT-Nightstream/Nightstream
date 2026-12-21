@@ -1201,8 +1201,10 @@ impl<T: Copy + Default + Send> SecretVec<T> {
         if self.0.capacity() < 4 * chunk {
             return;
         }
-        self.0.par_chunks_mut(chunk).for_each(|s| s.zeroize());
-        self.0.spare_capacity_mut().par_chunks_mut(chunk).for_each(|s| s.zeroize());
+        crate::compress::akita::on_large_stacks(|| {
+            self.0.par_chunks_mut(chunk).for_each(|s| s.zeroize());
+            self.0.spare_capacity_mut().par_chunks_mut(chunk).for_each(|s| s.zeroize());
+        });
         drop(core::mem::take(&mut self.0));
     }
 }

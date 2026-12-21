@@ -559,7 +559,7 @@ impl ColumnPatterns {
     }
     pub(crate) fn weights(&self, low: &[E]) -> Vec<E> {
         use rayon::prelude::*;
-        self.patterns.par_iter().map(|terms| terms.iter().fold(E::ZERO, |s, &(row, v)| s + low[row as usize].scale(v))).collect()
+        crate::compress::akita::on_large_stacks(|| self.patterns.par_iter().map(|terms| terms.iter().fold(E::ZERO, |s, &(row, v)| s + low[row as usize].scale(v))).collect())
     }
     pub(crate) fn read(code: u32, rows: &[E], high: &[E], values: &[E]) -> Option<[Fq; 2]> {
         let value = if code < Self::POS {

@@ -36,6 +36,7 @@ use super::key::LANE_VARS;
 use super::ring::{conjugate, multiply};
 #[cfg(feature = "prover")]
 use super::weights::equality;
+use super::akita::on_large_stacks;
 use super::{Named, Run};
 #[cfg(feature = "prover")]
 use crate::support::backend::{Reason, Secret, SecretVec};
@@ -206,10 +207,10 @@ impl ConstantColumn {
             }
             let (lo, hi) = point.split_at(point.len() / 2);
             let (lo, hi) = (eq_table(lo, 1), eq_table(hi, 1));
-            blocks.par_iter().with_min_len(512).map(|&(row, value)| {
+            on_large_stacks(|| blocks.par_iter().with_min_len(512).map(|&(row, value)| {
                 let row = row as usize;
                 (lo[row % lo.len()] * hi[row / lo.len()]).scale(value)
-            }).reduce(|| E::ZERO, |a, b| a + b)
+            }).reduce(|| E::ZERO, |a, b| a + b))
         }).fold(E::ZERO, |a, b| a + b)
     }
 }

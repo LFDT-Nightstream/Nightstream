@@ -8,7 +8,7 @@ use std::vec::Vec;
 use pgl_arith::{E, Fq, Rq};
 
 use super::{Rng, accepts, fixture, honest, pinned, prove, prove_runs, prove_runs_on};
-use crate::tests::compress::small_key;
+use crate::tests::compress::{assert_finishes, small_key};
 use crate::support::backend::{Assignment, Backend, BackendError, Cpu, DecideKernels, LaneDecideJob, LaneJob, ResidentWitness, Secret, StepKernels, Upload};
 use crate::circuit::ccs::{Ccs, Cell, row};
 use crate::compress::akita::Workers;
@@ -53,6 +53,29 @@ fn keys_with_other_options_prove_together_and_give_the_same_proof() {
             });
         }
     });
+}
+
+#[test]
+fn proofs_that_share_a_fresh_key_finish() {
+    fn prove_together(callers: impl FnOnce(&(dyn Fn() + Sync)) + Send + 'static) {
+        assert_finishes(|| {
+            let (key, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks(), ProverOptions::default()).unwrap();
+            callers(&|| assert_eq!(&prove_runs(&key, &fixture().runs(&[0, 1]), &[0, 1]).unwrap(), honest()));
+        });
+    }
+    honest();
+    prove_together(|prove| {
+        std::thread::scope(|scope| {
+            scope.spawn(prove);
+            scope.spawn(prove);
+        });
+    });
+    for threads in [1, 4] {
+        prove_together(move |prove| {
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
+            pool.install(|| rayon::join(prove, prove));
+        });
+    }
 }
 
 struct DeviceBackend(Cpu);

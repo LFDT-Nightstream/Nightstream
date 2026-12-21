@@ -168,7 +168,7 @@ Each unit ends in a check that passes, and the next starts only after it does.
 
 ## Open
 
-1. **Dependencies, decided 2026-11-18.** `crates/DESIGN.md` listed the product's dependencies as `sha3`, `subtle`, `zeroize`, `aarch64-dit` and `getrandom`, a rule Claude sessions wrote during earlier hardening. The owner allowed more ("we definitely can do more than 5 outside lib"). Unit C7 adds Akita's crates, Jolt's field crate and rayon at pinned revisions, extends `deny.toml` to them, and raises the workspace's minimum Rust from 1.88, with CI on 1.95.0, to 1.99.1, which Akita needs.
+1. **Dependencies, decided 2026-11-18.** `crates/DESIGN-HISTORY.md` listed the product's dependencies as `sha3`, `subtle`, `zeroize`, `aarch64-dit` and `getrandom`, a rule Claude sessions wrote during earlier hardening. The owner allowed more ("we definitely can do more than 5 outside lib"). Unit C7 adds Akita's crates, Jolt's field crate and rayon at pinned revisions, extends `deny.toml` to them, and raises the workspace's minimum Rust from 1.88, with CI on 1.95.0, to 1.99.1, which Akita needs.
 2. **Akita's Fiat-Shamir proof is in the classical random-oracle model only** (read, ePrint 2026/1983 Theorem 3.10 and section 14). The quantum random-oracle model is the paper's main open gap.
 3. **Akita is version 0.1.0 and unaudited** (read, its README and SECURITY.md).
 4. **A Lean proof of Akita's knowledge soundness**, which would turn the named assumption into a theorem. It could be shared with SuperNeo, whose Lean assumes the same statement.

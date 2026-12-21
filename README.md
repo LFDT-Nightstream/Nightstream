@@ -123,7 +123,7 @@ Read the documents in this order:
 2. [SPEC.md](SPEC.md) gives v1's parameters, encodings, transcript, and algorithms.
 3. [TRUST.md](TRUST.md) says what each claim rests on, including the assumptions that Lean does not prove.
 4. [formal/README.md](formal/README.md) describes the Lean layout.
-5. [crates/DESIGN.md](crates/DESIGN.md) describes the Rust design and its measurements.
+5. [crates/DESIGN.md](crates/DESIGN.md) describes the Rust design as it is now. [crates/DESIGN-HISTORY.md](crates/DESIGN-HISTORY.md) keeps the dated log and the measurements.
 6. [vectors/README.md](vectors/README.md) describes the vector families and their checkers.
 7. [paper/errata.md](paper/errata.md) and [paper/decisions/](paper/decisions/) record the errata and the decisions.
 

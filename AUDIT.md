@@ -54,7 +54,7 @@ one size and κ = 17. DR-033, accepted on 2026-11-23, makes `2^19` v1's one size
 compression key, at κ = 17 (item 5). The protocol, the Lean development, the vectors, the Rust and this
 document's computed numbers are DR-030's, on DR-026's parameters at κ = 17. Each Rust time and
 memory figure below names the commit or the tree it was measured on. The lane IVC's figures are
-from DR-030's units H6c and H6d, measured on 2026-11-22 (`crates/DESIGN.md`). The stacked IVC's
+from DR-030's units H6c and H6d, measured on 2026-11-22 (`crates/DESIGN-HISTORY.md`). The stacked IVC's
 are DR-027's unit A7's, measured at `c061bb5`, and the flip's, measured on the flip's tree, both on 2026-11-18.
 The others are of the two-slot IVC at `fe93152` (DR-026), which the flip deleted. No figure below
 measures the lane IVC's verifier's memory alone. A figure marked "before DR-022" was measured on
@@ -128,7 +128,7 @@ These parts are out of scope:
   take no other key type, and `LaneIvcKey::new` takes only an assembly, `F'` with a block, so the
   verifier has no key on `F'` alone, whose `z_{i+1}` is free. The assembly takes one span an own
   column (`Span`), and the layout's words enter `pgl/pp`, so the key fixes the layout
-  (`crates/DESIGN.md`, DR-030's unit H7b2). How a deployment chooses the seed is open (DR-011,
+  (`crates/DESIGN-HISTORY.md`, DR-030's unit H7b2). How a deployment chooses the seed is open (DR-011,
   Open).
 - **A light client** can check single bundles with `lane::verify_lane` and a lane step key (`lane::LaneKey`).
   It trusts its key's public cells and `pgl/pp` (DR-014, Open). Step verification alone gives no
@@ -196,15 +196,15 @@ builds a key has to stay inside the rest of the envelope.
   should be a stated multiple of the proof's length plus what the decider key's shape fixes. The
   lane IVC's verifier took 0.212 to 0.213 s on a 3-step final proof of 56,853,109 bytes, inside a
   test process that also proved the run (measured 2026-11-22, DR-030's unit H6c;
-  `crates/DESIGN.md`). Its memory has not been measured, nor was the stacked IVC verifier's. At `fe93152`, DR-026, on v1's then `2^20`, the
+  `crates/DESIGN-HISTORY.md`). Its memory has not been measured, nor was the stacked IVC verifier's. At `fe93152`, DR-026, on v1's then `2^20`, the
   verifying process of the two-slot IVC, which DR-027's unit F1 deleted, peaked at 4,407.2 MiB in
   its key's constructor (`IvcKey::new`), which built both circuits' decider keys, and its verifier
   (`ivc::verify_ivc`) ran on the 66-step proof of 370,891,925 bytes at a 1,988.9 MiB footprint
-  (measured 2026-11-15, 3 runs; `crates/DESIGN.md`, open question 6). So the keys, not
+  (measured 2026-11-15, 3 runs; `crates/DESIGN-HISTORY.md`, open question 6). So the keys, not
   the proof, set the peak there. The figures in the rest of this item are from before DR-022, at
   sizes that v1 no longer has. With the reference application at `04a1b04`, the IVC verifier's process peaked at 689 MiB on a final
   proof of 168 MiB at `2^19` and at 5,996 MiB on one of 2,688 MiB at `2^23`, so its multiple was
-  about 2.1 plus 335 MiB (inferred from the measurements in `crates/DESIGN.md`, open question 6).
+  about 2.1 plus 335 MiB (inferred from the measurements in `crates/DESIGN-HISTORY.md`, open question 6).
   At `d6e7a7c` the `2^19` peak is 532.7 MiB on the same raw package, against 688.8 MiB at
   `7bd7264` (maximum resident set size under `/usr/bin/time -l`, three runs each, on a proof that
   `d6e7a7c`'s memory example wrote, measured by the review of Phase 9). `2^23` was not measured
@@ -222,7 +222,7 @@ builds a key has to stay inside the rest of the envelope.
   that date, which have since been replaced. On aarch64, the speed changes of 2026-11-19 and
   2026-11-20 read their kernels: the ring product (`Rq::pieces`, `Products::add`), the next
   witness with `ccs::encode_entry`, the coefficient and position rounds and the bind to E
-  (`crates/DESIGN.md`, "The value-shaped operations are branchless"). On 2026-11-20 the same
+  (`crates/DESIGN-HISTORY.md`, "The value-shaped operations are branchless"). On 2026-11-20 the same
   kernels, with `Secret<Rq>::inf_norm_le` and the field's masks, were read in the x86_64 release
   assembly of a cross build. No conditional jump there compares a witness word, a digit, a mask or
   a sum, beyond the rejection of the blinding stream's words of `q` or more that
@@ -233,11 +233,11 @@ builds a key has to stay inside the rest of the envelope.
   Gracemont, and the prover does not set it. The reading did not check those lists or AMD's
   documentation, so it says nothing about these instructions' timing. On x86_64
   the field also leans on `core::hint::black_box`, which Rust provides on a best-effort basis
-  (`crates/DESIGN.md`, open question 8). Those readings are of the kernels before DR-030. Nobody
+  (`crates/DESIGN-HISTORY.md`, open question 8). Those readings are of the kernels before DR-030. Nobody
   has read the lane prover's new kernels in the release assembly. They are the lane encoding
   (`Secret::lane_digits`, `lane::encode`), the claims' scaled sums (`Secret::<Scaled>::add`),
   `Secret::dot` and the twisted reads (`lane::twisted_reads`). Nobody has read the readings and
-  stacked claims jump by jump either, which the prover computes from its secret claims (`crates/DESIGN.md`,
+  stacked claims jump by jump either, which the prover computes from its secret claims (`crates/DESIGN-HISTORY.md`,
   DR-030's units H6b, H6c and H6f). Before DR-030 the dudect test found that the commitment and the
   encoding took a different time on some inputs that are almost all zero, an all-zero input among
   them, than on random inputs. The prover runs its kernels under DIT and blinds its commitments,
@@ -328,8 +328,8 @@ accepted κ = 17 with DR-030 on 2026-11-21.
    (`ivc::verify_ivc`), took 2.604 s on its 66-step proof of 370,891,925 bytes (median of 3 runs,
    2.602 to 2.618), and the verifying process peaked at 4,407.2 MiB in its key's constructor
    (`IvcKey::new`), which built both circuits' decider keys (measured
-   2026-11-15; DR-026, Measured; `crates/DESIGN.md`, open question 6). `codec::decode_rq_vec`
-   decodes the witness straight into ring elements, and DESIGN's open question 6 keeps the
+   2026-11-15; DR-026, Measured; `crates/DESIGN-HISTORY.md`, open question 6). `codec::decode_rq_vec`
+   decodes the witness straight into ring elements, and DESIGN-HISTORY's open question 6 keeps the
    earlier figures.
 2. **Fuzzing and the property tests cover small fixtures only.** On 2026-10-31 each target in
    `fuzz/` ran for 10 minutes under AddressSanitizer with debug assertions and a 1 GiB allocation
@@ -397,14 +397,14 @@ accepted κ = 17 with DR-030 on 2026-11-21.
    the prover commits `w + r` and subtracts the commitment to a fresh random `r`, at 12.6% of a
    proving run. Under DIT and blinding the dudect test passed one of three full runs and failed
    two by a small margin (max |t| 4.7 and 5.8 for the commitment, against 17.9 to 34.6 before;
-   at most 3.6 for the encoding) (`crates/DESIGN.md`, open question 8). The cause of what
+   at most 3.6 for the encoding) (`crates/DESIGN-HISTORY.md`, open question 8). The cause of what
    remained is not known, and x86_64 is not measured. Since DR-030's unit H6f the test
    (`tests::ct_timing::ct_timing_lane_prover`) times the lane prover's kernels at κ = 17 against an all-zero fixed
    class. They are the commitment, the lane encoding, the digits at one lane, the claims' scaled
    sums, `Secret::dot` and the twisted reads. It has run only twice, as smoke runs at a load of 2.7 to
    3.0. At `PGL_CT_ROUNDS=1000` the scaled sums gave max |t| 8.2 and failed, and at 10,000 every
    kernel gave at most 1.8 (measured 2026-11-22). Neither means anything on a loaded machine. The
-   full run takes about 6.2 minutes after its build (computed; `crates/DESIGN.md`, DR-030's unit
+   full run takes about 6.2 minutes after its build (computed; `crates/DESIGN-HISTORY.md`, DR-030's unit
    H6f), and it is pending on a quiet machine.
 5. **Rust does not regenerate Poseidon2's round constants.** DR-022 deleted the unfinished
    test-only Grain generator that would have, a `todo!()` body, and no body is `todo!()` since. The

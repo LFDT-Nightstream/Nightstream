@@ -105,7 +105,7 @@ Each unit ended in a check that passed before the next was committed.
 5. **Paper checks.** Done 2026-11-15 in `fe93152`. All 14 scripts that CI runs and `build_errata.py --check` pass.
 6. **Measurements.** Done 2026-11-15, in the commit that adds this section.
 7. **Leftovers.** Done 2026-11-15.
-   - `AUDIT.md` and `crates/DESIGN.md` state this record's measured figures, and AUDIT's figures for CI's jobs were measured again at `e42356a` (`1748f2a`).
+   - `AUDIT.md` and `crates/DESIGN-HISTORY.md` state this record's measured figures, and AUDIT's figures for CI's jobs were measured again at `e42356a` (`1748f2a`).
    - `merged_costs.py` and `recursion_costs.py` price v1's step and no earlier one. Unit 5 had priced DR-010's step, DR-015's alternatives, DR-006's option (B) and the deleted run package again at this record's shape. Those figures are withdrawn and no record states them. DR-006, DR-010, DR-012, DR-014, DR-015 and `paper/recursion-costs.md` state their tables as computed at their dates, and name the commit whose scripts print them. All 14 scripts that CI runs and `build_errata.py --check` pass.
    - Rust's row kind `Cubic` is `Row`, Lean's name for the row, and `ccs::cubic` is `ccs::row`. The row has had degree 7 since this record. No package or vector file holds the name, so no vector changed. `paper/checks/cubic_security.py` is `paper/checks/step_security.py`, with the same content.
 

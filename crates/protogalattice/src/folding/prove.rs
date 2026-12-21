@@ -128,18 +128,8 @@ impl LaneRunState {
     }
 
     #[cfg(feature = "compress")]
-    pub(crate) fn detach_witness(&mut self) -> Box<dyn ResidentWitness> {
-        struct EmptyWitness;
-        impl ResidentWitness for EmptyWitness {
-            fn len(&self) -> usize { 0 }
-            fn download(&self) -> Result<Witness, BackendError> { Ok(SecretVec::default()) }
-            fn read(&self, f: &mut dyn FnMut(&[crate::support::backend::Secret<Rq>])) -> Result<(), BackendError> {
-                f(&[]);
-                Ok(())
-            }
-            fn into_host(self: Box<Self>) -> Result<Witness, BackendError> { Ok(SecretVec::default()) }
-        }
-        core::mem::replace(&mut self.w, Box::new(EmptyWitness))
+    pub(crate) fn into_parts(self) -> (LaneAccumulator, Box<dyn ResidentWitness>, SecretVec<Rq>) {
+        (self.acc, self.w, self.claims)
     }
 
     /// The witness as bytes (`encodeVec`), for storage (`support::prover::export_witness`). This is the

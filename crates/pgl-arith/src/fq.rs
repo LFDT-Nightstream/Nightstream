@@ -23,6 +23,12 @@ const EPS: u64 = 59;
 pub struct Fq(u64);
 
 /// `v − q` if `v ≥ q`, else `v`, for any `v < 2^64` (all such `v` are below `2q`).
+///
+/// Conditional selections in this module use `core::hint::select_unpredictable` as a best-effort
+/// compiler hint toward branchless conditional moves (`cmov*` on x86_64, `csel` on aarch64).
+/// Rust does not make `select_unpredictable` a cryptographic constant-time guarantee, so
+/// constant-time codegen is verified empirically via release disassembly and Welch timing tests
+/// (`crates/DESIGN.md`, open question 8).
 #[inline(always)]
 fn reduce_once(v: u64) -> u64 {
     let (t, below) = v.overflowing_sub(Q);
@@ -69,27 +75,6 @@ fn fold_wide(lo: u128, hi: u64) -> u64 {
     select_unpredictable(carry, biased, biased.wrapping_sub(EPS))
 }
 
-/// Reduces a single 128-bit product modulo `q`.
-#[inline(always)]
-fn fold_one(lo: u128) -> u64 {
-    #[cfg(target_arch = "aarch64")]
-    {
-        let lo1_128 = u128::from((lo >> 64) as u64);
-        let t = (lo1_128 << 6).wrapping_sub((lo1_128 << 2).wrapping_add(lo1_128)) + u128::from(lo as u64);
-        let top = (t >> 64) as u64;
-        let (biased, ov) = (t as u64).overflowing_add(mul_eps_small(top + 1));
-        select_unpredictable(ov, biased, biased.wrapping_sub(EPS))
-    }
-    #[cfg(not(target_arch = "aarch64"))]
-    {
-        let lo1 = (lo >> 64) as u64;
-        let t = u128::from(lo1) * u128::from(EPS) + u128::from(lo as u64);
-        let top = (t >> 64) as u64;
-        let (biased, ov) = (t as u64).overflowing_add((top + 1).wrapping_mul(EPS));
-        select_unpredictable(ov, biased, biased.wrapping_sub(EPS))
-    }
-}
-
 /// Reduces two products and an optional canonical addend. Their sum is at most
 /// `2(q − 1)^2 + (q − 1) < 2·2^128 − 238·2^64`, so adding 59 to the high word on carry fits.
 #[inline(always)]
@@ -118,7 +103,7 @@ fn fold_two(lo: u128, carry: bool) -> u64 {
 /// Lean's `mulWide` builds the same product from four 32-bit limbs.
 #[inline(always)]
 fn mul_words(a: u64, b: u64) -> u64 {
-    fold_one((a as u128) * (b as u128))
+    fold_two((a as u128) * (b as u128), false)
 }
 
 impl Fq {
@@ -266,7 +251,7 @@ mod tests {
     }
 
     #[test]
-    fn fold_one_fold_two_and_select_edge_cases() {
+    fn fold_two_and_select_edge_cases() {
         let q = u128::from(Q);
         for v in [0u64, 1, 58, 59, (Q - 1) / 2, Q.div_ceil(2), Q - 1, Q, Q + 1, u64::MAX - 1, u64::MAX] {
             assert_eq!(Fq::reduce(v).get(), v % Q);
@@ -288,7 +273,7 @@ mod tests {
             u128::MAX - 1,
             u128::MAX,
         ] {
-            let got = fold_one(lo);
+            let got = fold_two(lo, false);
             assert!(got < Q);
             assert_eq!(u128::from(got), lo % q);
         }
@@ -297,9 +282,6 @@ mod tests {
         let (max_two_lo, c2) = sum2.overflowing_add(q - 1);
         assert!(c1 && !c2);
         for (lo, carry) in [
-            (0u128, false),
-            (q - 1, false),
-            (u128::MAX, false),
             (0u128, true),
             (1u128, true),
             (max_two_lo, true),

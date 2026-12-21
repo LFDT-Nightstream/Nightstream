@@ -283,14 +283,10 @@ lanes a field value and one a bit, the lanes in column order 64 to an element, a
 layout at every `ℓz` with its words in `pgl/pp` (`crates/DESIGN.md`, DR-030's unit H7b2, DR-033's
 item 4). Lean emits `F'` at `ℓz = 17`, and at the wider `ℓz` Rust's
 assembly picks `F'` alone is that package widened, with the same rows, cells and terms
-(`v1LaneAlone_eq_padCols`). Constant-time behaviour rests on code review, a reading
-of the release assembly on x86_64 and aarch64, ARM's data-independent timing (DIT), which
-`lane::prove_lane` and `lane::decide_lane` turn on where the CPU has it, the blinded commitment of the CPU
-backend, and the dudect test in `crates/protogalattice/src/tests/ct_timing.rs`. The reading of the
-release assembly covers the kernels of the step before DR-030, not the lane prover's new kernels,
-and the dudect test has run on those kernels only as two smoke runs on a loaded machine
-(`crates/DESIGN.md`, DR-030's unit H6f). On x86_64 it relies on `core::hint::black_box`, which
-Rust provides on a best-effort basis (`crates/DESIGN.md`, open question 8).
+(`v1LaneAlone_eq_padCols`). Constant-time behaviour rests on code review, manual inspection of release assembly, ARM's data-independent timing (DIT) enabled by `lane::prove_lane` and `lane::decide_lane` where supported, the CPU backend's blinded commitment, and the dudect test in `crates/protogalattice/src/tests/ct_timing.rs`.
+Field conditional selections rely on `core::hint::select_unpredictable`, which Rust provides as a best-effort hint rather than a constant-time guarantee; compiler or build-profile changes can reintroduce data-dependent branches.
+Release assembly inspection is manual and not enforced in CI, and the `ct-timing` job runs only nightly on a shared runner.
+Full dudect runs have not been verified on a quiet machine, and `Secret::<Scaled>::add` shows an intermittent timing difference on aarch64 (`crates/DESIGN.md`, open question 8).
 The M5 Ultra preset and required Metal compression assume a trusted local Metal device and
 driver. Both masked operands and their masks reside on that device. GPU timings and the Akita
 prover's digit-dependent range histograms fall outside the CPU timing checks above.

@@ -270,7 +270,7 @@ fn a_captured_run_proves_and_verifies_only_its_own_statement() {
     let start = run_start(&honest, &INITIAL).unwrap();
     let (steps, last) = captured();
     let cpu = Cpu::default();
-    let prover = RunProver::load(&fprime, &relation(&honest), false, None).unwrap();
+    let prover = RunProver::load(&fprime, &relation(&honest), Default::default(), None).unwrap();
 
     let mut altered = steps[0].clone();
     altered.values[relation(&honest).app_aux.start as usize + WORD] += Fq::ONE;

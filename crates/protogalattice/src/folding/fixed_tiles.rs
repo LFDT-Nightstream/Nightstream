@@ -5,7 +5,6 @@ use pgl_arith::rq::evaluations::{EvaluationProducts, Evaluations};
 use pgl_arith::{D, Fq, Rq};
 use pgl_metal::TILE_RINGS;
 use rayon::prelude::*;
-use std::eprintln;
 use std::sync::{Arc, Weak};
 
 pub(crate) struct FixedTileSum {
@@ -69,7 +68,6 @@ impl FixedTileSum {
                 }
                 a
             })?;
-        eprintln!("FIXED_TILE_SETUP tiles={} key_rows={}", tiles.len(), rows.len());
         Some(Self { tiles, rows, words: Arc::downgrade(words) })
     }
 }

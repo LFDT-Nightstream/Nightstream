@@ -84,9 +84,8 @@ use layout::{LOOKUPS, Layout};
 use sumcheck::{KeyRound, Round};
 use weights::Challenges;
 
-/// The prover's and the verifier's phase timers (DR-030's unit H10). With `PGL_COMPRESS_PHASES`
-/// set, each phase prints its seconds and the Unix time at its end to stderr, so that a sampler of
-/// the process's memory reads against them. Unset, a phase costs one branch.
+/// The prover's and the verifier's phase timers (DR-030's unit H10), printed to stderr when
+/// `PGL_COMPRESS_PHASES` is set.
 pub(crate) struct Phases {
     side: &'static str,
     last: Option<std::time::Instant>,
@@ -103,6 +102,13 @@ impl Phases {
             let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |since| since.as_secs_f64());
             std::eprintln!("compress {} phase {phase}: {:.3} s (measured), ends at {unix:.3}", self.side, last.elapsed().as_secs_f64());
             *last = std::time::Instant::now();
+        }
+    }
+
+    #[cfg(feature = "prover")]
+    pub(crate) fn direct_opening(&self, runs: usize, witness_vars: usize) {
+        if self.last.is_some() {
+            std::eprintln!("PGL_DIRECT_OPENING runs={runs} witness_vars={witness_vars}");
         }
     }
 }

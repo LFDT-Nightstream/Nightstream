@@ -438,15 +438,6 @@ impl CreateContext {
             claims.push(claim);
             timings.runs.push(phases);
         }
-        if std::env::var_os("PGL_LIVE_INPUT_PROFILE").is_some() {
-            for (i, run) in timings.runs.iter().enumerate() {
-                eprintln!(
-                    "LIVE_INPUT run={i} memory_and_inputs_us={} ivc_us={}",
-                    run.witness.as_micros(),
-                    run.ivc.as_micros()
-                );
-            }
-        }
         if !standalone {
             let start = Instant::now();
             let joint = protogalattice::compress_finished_runs(&self.prover, runs)
@@ -751,15 +742,6 @@ impl CreateVerifier {
         interleaving: VerifierCircuit,
     ) -> Result<Self, LiveError> {
         let blocks = interleaving.key.lane_key().shape().m();
-        if std::env::var_os("PGL_LIVE_INPUT_PROFILE").is_some() {
-            for circuit in wasm.iter().chain([&interleaving]) {
-                eprintln!(
-                    "LIVE_JOINT geometry={:?} log_cols={}",
-                    circuit.geometry,
-                    circuit.key.lane_key().shape().ellz()
-                );
-            }
-        }
         if wasm
             .iter()
             .chain([&interleaving])

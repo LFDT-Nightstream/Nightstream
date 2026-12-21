@@ -772,9 +772,7 @@ impl Committed<'_> {
         let witness_commitment = self.committed.bytes.clone();
         let opening = self.key.akita.open_fresh(self.committed, &rho_main, witness_value, &session)?;
         self.phases.end("the opening");
-        if std::env::var_os("PGL_METAL_RECEIPT").is_some() {
-            std::eprintln!("PGL_DIRECT_OPENING runs={} witness_vars={}", runs.len(), self.layout.witness_vars);
-        }
+        self.phases.direct_opening(runs.len(), self.layout.witness_vars);
         let rounds = rounds.into_iter().map(|[constant, _, quadratic]| [constant, quadratic]).collect();
         Ok(Proof::from_fresh_only(super::FreshOnlyProof { witness_commitment, fresh, named, rounds, witness_value, opening }))
     }

@@ -103,11 +103,13 @@ cargo test --locked --release -p starstream-ledger --features pgl-proving --test
 
 ## Run the comparison
 
-The command above uses the default CPU preset and a native thin-LTO release
-executable. Choose a new output directory for every invocation. The runner
-verifies a cold create and reuses setup for fresh warm captures. It records
-the actual prepared key payload and budget. Use `--binary` with a matching
-prebuilt test executable or `--pgl-preset m5-ultra` for Apple Silicon tuning.
+The command above uses the default preset and a native thin-LTO release
+executable. On Apple Silicon both presets use Metal. Choose a new output
+directory for every invocation. The runner verifies a cold create and reuses
+setup for fresh warm captures. It records the actual prepared key payload and
+budget. Use `--binary` with a matching prebuilt test executable or
+`--pgl-preset m5-ultra` for the tuning variables of the Akita prover and the
+Starstream adapter.
 The optional `--compare` flag runs SuperNeo. To compare Nightstream revisions,
 run each revision's adapter and executable on the same pinned Starstream source.
 

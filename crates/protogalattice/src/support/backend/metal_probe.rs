@@ -102,14 +102,6 @@ fn batch(
         };
         gpu.compute(tiles.len(), fill, |out| sums.copy_from_slice(out))
             .ok()?;
-        if std::env::var_os("PGL_METAL_RECEIPT").is_some() {
-            std::eprintln!(
-                "PGL_METAL_BATCH witnesses={} tile={} submitted_tiles={}",
-                lengths.len(),
-                TILE_RINGS,
-                tiles.len()
-            );
-        }
     }
     let value = |r: usize, op: usize| {
         let i = (r * operands + op) * PRODUCT_SLOTS;

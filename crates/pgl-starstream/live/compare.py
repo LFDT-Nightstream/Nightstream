@@ -199,7 +199,7 @@ def run(binary, star, directory, sides, count, key_cache_mib=None, engine="cpu",
                     env.update(profile_env[profiles[side]])
                     env.update(settings)
                     if preset == "m5-ultra":
-                        env["PGL_METAL_RECEIPT"] = "1"
+                        env["PGL_COMPRESS_PHASES"] = "1"
                     env["PGL_TEST_EXPORT_WIRE"] = str(gate if side == "pgl-small" else directory)
                     env["PGL_TEST_KEY_BUDGET_BYTES"] = str(key_budget_bytes)
                 else:

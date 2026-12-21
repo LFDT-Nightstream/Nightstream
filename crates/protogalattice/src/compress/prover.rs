@@ -257,6 +257,97 @@ pub(crate) fn table_inverses(layout: &Layout, taus: &[Fq; LOOKUPS]) -> Result<Ve
     layout.tables().map(|(claim, slice, bound, _)| Ok((claim, slice, Inverses::new(bound, taus)?))).collect()
 }
 
+pub(crate) fn verified_live(layout: &Layout, witness: &WitnessCells, codes: &[u16], claims: &[super::Claim<'_>]) -> Vec<usize> {
+    let chunk_blocks = weights::BLOCKS_PER_TASK;
+    let chunk_cells = sumcheck::WEIGHT_CHUNK;
+    claims
+        .iter()
+        .enumerate()
+        .map(|(c, claim)| {
+            let cells = layout.cells[c];
+            let lane_layout = claim.setup.layout();
+            if !cells.witness.offset.is_multiple_of(chunk_cells) || lane_layout.spans().is_none() {
+                return cells.blocks;
+            }
+            let min_block = lane_layout.elements_of(lane_layout.columns());
+            let first_candidate = min_block.div_ceil(chunk_blocks);
+            let end_chunk = cells.blocks / chunk_blocks;
+            if first_candidate >= end_chunk {
+                return cells.blocks;
+            }
+            let expected_code = match cells.table {
+                Some((bound, _)) => {
+                    if cells.witness.range().end > codes.len() {
+                        return cells.blocks;
+                    }
+                    Some(code(Fq::ZERO, bound))
+                }
+                None => {
+                    if cells.witness.offset < codes.len() {
+                        return cells.blocks;
+                    }
+                    None
+                }
+            };
+            let last_active = (first_candidate..end_chunk)
+                .into_par_iter()
+                .filter(|&task| {
+                    let start = cells.witness.offset + task * chunk_cells;
+                    let end = start + chunk_cells;
+                    let witness_nonzero = match witness {
+                        WitnessCells::Signed { digits, .. } => {
+                            let stop = end.min(digits.len());
+                            start < stop && digits[start..stop].iter().any(|&d| d != 0)
+                        }
+                        WitnessCells::Field(values) => {
+                            let stop = end.min(values.len());
+                            start < stop && values[start..stop].iter().any(|&v| v != 0)
+                        }
+                    };
+                    if witness_nonzero {
+                        return true;
+                    }
+                    if let Some(zero_code) = expected_code {
+                        return codes[start..end].iter().any(|&entry| entry != zero_code);
+                    }
+                    false
+                })
+                .max();
+            match last_active {
+                Some(task) => (task + 1) * chunk_blocks,
+                None => first_candidate * chunk_blocks,
+            }
+        })
+        .collect()
+}
+
+pub(crate) fn lookup_tails(layout: &Layout, tables: &[(usize, Slice, Inverses)], challenges: &Challenges, tails: &[weights::WeightTail]) -> Vec<sumcheck::LookupTail> {
+    let scaled_psi: [E; LOOKUPS] = core::array::from_fn(|k| challenges.psi[k].scale(challenges.taus[k]));
+    let mut out = Vec::new();
+    for tail in tails {
+        let claim = tail.claim();
+        let Some((_, slice, inverses)) = tables.iter().find(|&&(c, _, _)| c == claim) else { continue };
+        let Some((bound, _)) = layout.cells[claim].table else { continue };
+        let beta_low: [E; sumcheck::WEIGHT_CHUNK_VARS] = challenges.beta[..sumcheck::WEIGHT_CHUNK_VARS].try_into().expect("chunk beta");
+        let beta_hi = &challenges.beta[sumcheck::WEIGHT_CHUNK_VARS..slice.vars];
+        let xi = challenges.xi[claim];
+        let chunk_check: Vec<E> = (tail.first()..tail.first() + tail.count()).map(|t_local| xi * crate::support::sumcheck::eq_at(beta_hi, t_local)).collect();
+        let check_sum = chunk_check.iter().copied().fold(E::ZERO, |a, b| a + b);
+        let zero_code = code(Fq::ZERO, bound);
+        let combine = |weights: &[E; LOOKUPS]| (0..LOOKUPS).fold(E::ZERO, |sum, k| sum + weights[k].scale(inverses.at(k, zero_code)));
+        out.push(sumcheck::LookupTail {
+            offset: tail.offset(),
+            beta_low,
+            chunk_check,
+            check_sum,
+            lambda: challenges.lambda[claim],
+            inverse: combine(&challenges.psi),
+            scaled: combine(&scaled_psi),
+        });
+    }
+    out
+}
+
 impl Committed<'_> {
     /// Commit all four inverse columns with one dictionary. Supported bounds are symmetric
     /// about zero, so a narrower dictionary occupies the middle of the widest one.
@@ -345,6 +436,14 @@ impl Committed<'_> {
             }
         }
         values
+    }
+
+    fn verified_live(&self, claims: &[super::Claim<'_>]) -> Vec<usize> {
+        verified_live(&self.layout, &self.witness, &self.codes, claims)
+    }
+
+    fn lookup_tails(&self, tables: &[(usize, Slice, Inverses)], challenges: &Challenges, tails: &[weights::WeightTail]) -> Vec<sumcheck::LookupTail> {
+        lookup_tails(&self.layout, tables, challenges, tails)
     }
 
     /// The argument for `runs`, whose claims' witnesses this `W` holds in the layout's order: after
@@ -571,12 +670,9 @@ impl Committed<'_> {
         let (challenges, mut main) = phase.inverse(&inverse_commitment);
         let (row_point, scale) = key::row_point(challenges.omega)?;
 
-        let live = match &self.witness {
-            WitnessCells::Signed { live, .. } => live.as_slice(),
-            WitnessCells::Field(_) => &[],
-        };
+        let live = self.verified_live(&claims);
         let fold = || self.key.fold_for_proof(challenges.omega);
-        let mut prepare = || weights::prepare(&claims, &self.layout, &challenges, &mut columns, live);
+        let mut prepare = || weights::prepare(&claims, &self.layout, &challenges, &mut columns, &live);
         let (folded, prepared) = if std::env::var_os("PGL_OVERLAP_KEY_FOLD").is_some() { rayon::join(fold, prepare) } else { (fold(), prepare()) };
         let folded = folded?;
         self.phases.end("the key folded and column weights prepared");
@@ -585,6 +681,8 @@ impl Committed<'_> {
             _ => None,
         };
         let (weights, tails, initial) = weights::assemble(&self.layout, &challenges, &folded, prepared, signed)?;
+        let lookup_tails = self.lookup_tails(&tables, &challenges, &tails);
+        let deferred = !tails.is_empty();
         let restore = |point: &[E], entries: &mut [[E; 2]]| weights::restore_tails(&tails, challenges.delta, &folded, point, entries);
         self.phases.end("G");
         let witness = core::mem::replace(&mut self.witness, WitnessCells::Field(Arc::default()));
@@ -592,8 +690,12 @@ impl Committed<'_> {
         let span = self.codes.len();
         let sum = claimed_sum(&claims, &named, &challenges);
         let (rounds, rho, witness_value) = match witness {
-            WitnessCells::Signed { digits, .. } => sumcheck::prove(&mut main, First { witness: &digits, initial, weights, span, lookup }, sum, self.layout.witness_vars, !tails.is_empty(), restore),
-            WitnessCells::Field(witness) => sumcheck::prove(&mut main, First { witness: &witness[..self.layout.witness_len], initial: None, weights, span, lookup }, sum, self.layout.witness_vars, false, |_, _| {}),
+            WitnessCells::Signed { digits, .. } => {
+                sumcheck::prove(&mut main, First { witness: &digits, initial, weights, span, lookup, lookup_tails: &lookup_tails }, sum, self.layout.witness_vars, deferred, restore)
+            }
+            WitnessCells::Field(witness) => {
+                sumcheck::prove(&mut main, First { witness: &witness[..self.layout.witness_len], initial: None, weights, span, lookup, lookup_tails: &lookup_tails }, sum, self.layout.witness_vars, deferred, restore)
+            }
         };
         self.phases.end("the sum-check");
         let inverse_values = self.inverse_values(&tables, &rho);

@@ -70,6 +70,7 @@ fn main_rounds_match_dense_cube_across_block_boundary() {
             weights: chunks,
             span,
             lookup: |i: usize| lookup[i],
+            lookup_tails: &[],
         };
         let restore = |prefix: &[E], entries: &mut [[E; 2]]| {
             let half = sumcheck::WEIGHT_CHUNK / 2;
@@ -183,4 +184,243 @@ fn signed_first_round_matches_dense_products_at_both_i8_limits() {
         expected[1] += (high - low).scale(b - a);
     }
     assert_eq!(&crate::compress::sumcheck::signed_pair_sums::<false>(&weights, &digits)[..2], &expected);
+}
+
+#[test]
+fn deferred_lookup_tails_match_dense_cube() {
+    use crate::compress::sumcheck::{self, LookupTail, WEIGHT_CHUNK, WEIGHT_CHUNK_VARS};
+    use crate::compress::transcript::Rounds;
+    use crate::support::sumcheck::eq_at;
+
+    struct Tape<'a>(std::slice::Iter<'a, E>);
+    impl Rounds<4> for Tape<'_> {
+        fn round(&mut self, _: &[E; 4]) -> E {
+            *self.0.next().unwrap()
+        }
+    }
+
+    let mut rng = Rng(911);
+    let total_chunks = 6usize;
+    let span_chunks = 4usize;
+    let span = span_chunks * WEIGHT_CHUNK;
+    let tail_counts = 13usize;
+    let total_cells = total_chunks * WEIGHT_CHUNK + tail_counts;
+    let size = total_cells.next_power_of_two();
+    let rounds = size.ilog2() as usize;
+
+    let mut witness = vec![Fq::ZERO; total_cells];
+    for chunk_idx in [0usize, 2, 4] {
+        let base = chunk_idx * WEIGHT_CHUNK;
+        for i in 0..512 {
+            witness[base + i] = rng.fq();
+        }
+    }
+    for i in 0..tail_counts {
+        witness[total_chunks * WEIGHT_CHUNK + i] = rng.fq();
+    }
+    let weights = rng.es(total_cells);
+
+    let beta = rng.es(WEIGHT_CHUNK_VARS + 1);
+    let xi = [rng.e(), rng.e()];
+    let lambda = [rng.e(), rng.e()];
+    let inv_zero = [rng.e(), rng.e()];
+    let scaled_zero = [rng.e(), rng.e()];
+    let inv_live = [rng.e(), rng.e()];
+    let scaled_live = [rng.e(), rng.e()];
+
+    let lookup_fn = |cell: usize| -> [E; 4] {
+        if cell >= span {
+            return [E::ZERO; 4];
+        }
+        let claim = cell / (2 * WEIGHT_CHUNK);
+        let local = cell - claim * 2 * WEIGHT_CHUNK;
+        let check = xi[claim] * eq_at(&beta, local);
+        if witness[cell] == Fq::ZERO {
+            [check, lambda[claim], inv_zero[claim], scaled_zero[claim]]
+        } else {
+            [check, lambda[claim], inv_live[claim], scaled_live[claim]]
+        }
+    };
+
+    let claim = (0..total_cells).fold(E::ZERO, |acc, i| {
+        let w = E::from_base(witness[i]);
+        let g = weights[i];
+        let [check, sum, inv, scaled] = lookup_fn(i);
+        acc + w * (g - check * inv) + check * scaled + sum * inv
+    });
+
+    let point = rng.es(rounds);
+    let dense_chunks: Vec<_> = weights.chunks(WEIGHT_CHUNK).map(<[E]>::to_vec).collect();
+    let (dense_msgs, dense_pt, dense_w) = sumcheck::prove(
+        &mut Tape(point.iter()),
+        sumcheck::First { witness: &witness, weights: dense_chunks.clone(), initial: None, span, lookup: lookup_fn, lookup_tails: &[] },
+        claim,
+        rounds,
+        false,
+        |_, _| {},
+    );
+
+    let mut deferred_chunks = dense_chunks;
+    for chunk_idx in [1usize, 3, 5] {
+        deferred_chunks[chunk_idx].clear();
+    }
+    let beta_low: [E; WEIGHT_CHUNK_VARS] = beta[..WEIGHT_CHUNK_VARS].try_into().unwrap();
+    let lookup_tails = [0usize, 1]
+        .map(|c| {
+            let chunk_check = vec![xi[c] * eq_at(&beta[WEIGHT_CHUNK_VARS..], 1)];
+            LookupTail {
+                offset: 2 * c + 1,
+                beta_low,
+                check_sum: chunk_check[0],
+                chunk_check,
+                lambda: lambda[c],
+                inverse: inv_zero[c],
+                scaled: scaled_zero[c],
+            }
+        });
+    let restore = |prefix: &[E], entries: &mut [[E; 2]]| {
+        let half = WEIGHT_CHUNK / 2;
+        let eq = equality(prefix, half);
+        for chunk_idx in [1usize, 3, 5] {
+            for h in 0..2 {
+                let start = chunk_idx * WEIGHT_CHUNK + h * half;
+                entries[2 * chunk_idx + h][1] = crate::compress::ring::dot(&weights[start..start + half], &eq);
+            }
+        }
+    };
+    let (fast_msgs, fast_pt, fast_w) = sumcheck::prove(
+        &mut Tape(point.iter()),
+        sumcheck::First { witness: &witness, weights: deferred_chunks, initial: None, span, lookup: lookup_fn, lookup_tails: &lookup_tails },
+        claim,
+        rounds,
+        true,
+        restore,
+    );
+
+    assert_eq!(fast_msgs, dense_msgs);
+    assert_eq!(fast_pt, dense_pt);
+    assert_eq!(fast_w, dense_w);
+}
+
+#[test]
+fn deferred_sumcheck_preserves_trailing_empty_chunks_on_empty_or_short_witness() {
+    use crate::compress::sumcheck::{self, LookupTail, WEIGHT_CHUNK, WEIGHT_CHUNK_VARS};
+    use crate::compress::transcript::Rounds;
+    use crate::support::sumcheck::eq_at;
+
+    struct Tape<'a>(std::slice::Iter<'a, E>);
+    impl Rounds<4> for Tape<'_> {
+        fn round(&mut self, _: &[E; 4]) -> E {
+            *self.0.next().unwrap()
+        }
+    }
+
+    let mut rng = Rng(1913);
+    for (chunks_total, active_prefix_len, has_lookup) in [
+        (2usize, 0usize, false),
+        (2, 0, true),
+        (2, WEIGHT_CHUNK / 2, false),
+        (3, WEIGHT_CHUNK / 2, true),
+    ] {
+        let total_cells = chunks_total * WEIGHT_CHUNK;
+        let rounds = total_cells.next_power_of_two().ilog2() as usize;
+        let span = if has_lookup { total_cells } else { 0 };
+        let witness = (0..active_prefix_len).map(|_| rng.fq()).collect::<Vec<_>>();
+        let weights = rng.es(total_cells);
+        let beta = rng.es(rounds);
+        let xi = rng.e();
+        let lambda = rng.e();
+        let inv_zero = rng.e();
+        let scaled_zero = rng.e();
+        let inv_live = rng.e();
+        let scaled_live = rng.e();
+
+        let lookup_fn = |cell: usize| -> [E; 4] {
+            if !has_lookup || cell >= span {
+                return [E::ZERO; 4];
+            }
+            let check = xi * eq_at(&beta, cell);
+            if witness.get(cell).copied().unwrap_or(Fq::ZERO) == Fq::ZERO {
+                [check, lambda, inv_zero, scaled_zero]
+            } else {
+                [check, lambda, inv_live, scaled_live]
+            }
+        };
+
+        let claim = (0..total_cells).fold(E::ZERO, |acc, i| {
+            let w = E::from_base(witness.get(i).copied().unwrap_or(Fq::ZERO));
+            let g = weights[i];
+            let [check, sum, inv, scaled] = lookup_fn(i);
+            acc + w * (g - check * inv) + check * scaled + sum * inv
+        });
+
+        let point = rng.es(rounds);
+        let dense_chunks: Vec<_> = weights.chunks(WEIGHT_CHUNK).map(<[E]>::to_vec).collect();
+        let (dense_msgs, dense_pt, dense_w) = sumcheck::prove(
+            &mut Tape(point.iter()),
+            sumcheck::First {
+                witness: &witness,
+                weights: dense_chunks.clone(),
+                initial: None,
+                span,
+                lookup: lookup_fn,
+                lookup_tails: &[],
+            },
+            claim,
+            rounds,
+            false,
+            |_, _| {},
+        );
+
+        let first_deferred = if active_prefix_len == 0 { 0 } else { 1 };
+        let mut deferred_chunks = dense_chunks;
+        for chunk in &mut deferred_chunks[first_deferred..] {
+            chunk.clear();
+        }
+        let beta_low: [E; WEIGHT_CHUNK_VARS] = beta[..WEIGHT_CHUNK_VARS].try_into().unwrap();
+        let beta_hi = &beta[WEIGHT_CHUNK_VARS..];
+        let lookup_tails: Vec<LookupTail> = if has_lookup {
+            let chunk_check: Vec<E> = (first_deferred..chunks_total).map(|t| xi * eq_at(beta_hi, t)).collect();
+            let check_sum = chunk_check.iter().copied().fold(E::ZERO, |a, b| a + b);
+            vec![LookupTail {
+                offset: first_deferred,
+                beta_low,
+                chunk_check,
+                check_sum,
+                lambda,
+                inverse: inv_zero,
+                scaled: scaled_zero,
+            }]
+        } else {
+            Vec::new()
+        };
+        let restore = |prefix: &[E], entries: &mut [[E; 2]]| {
+            let half = WEIGHT_CHUNK / 2;
+            let eq = equality(prefix, half);
+            for chunk_idx in first_deferred..chunks_total {
+                for h in 0..2 {
+                    let start = chunk_idx * WEIGHT_CHUNK + h * half;
+                    entries[2 * chunk_idx + h][1] = crate::compress::ring::dot(&weights[start..start + half], &eq);
+                }
+            }
+        };
+        let (fast_msgs, fast_pt, fast_w) = sumcheck::prove(
+            &mut Tape(point.iter()),
+            sumcheck::First {
+                witness: &witness,
+                weights: deferred_chunks,
+                initial: None,
+                span,
+                lookup: lookup_fn,
+                lookup_tails: &lookup_tails,
+            },
+            claim,
+            rounds,
+            true,
+            restore,
+        );
+        assert_eq!(fast_msgs, dense_msgs, "chunks={chunks_total} active={active_prefix_len} lookup={has_lookup}");
+        assert_eq!(fast_pt, dense_pt);
+        assert_eq!(fast_w, dense_w);
+    }
 }

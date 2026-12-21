@@ -116,3 +116,376 @@ fn repeated_point_grouping_matches_scalar_weights() {
     assert_eq!(weight_table(&uses), key_weights);
     assert_eq!(weights::key_part(&uses, &folded), key_weights.into_iter().zip(folded).fold(E::ZERO, |sum, (weight, cell)| sum + weight * cell));
 }
+
+#[test]
+fn field_zero_tail_deferral_matches_full_dense_for_honest_and_cheating_witnesses() {
+    use crate::circuit::ccs::shape::Profile;
+    use crate::circuit::ccs::{Ccs, Cell, row};
+    use crate::compress::key::{V1_BLOCKS, coordinates};
+    use crate::compress::layout::{LOOKUPS, Layout};
+    use crate::compress::lookup::{OUTSIDE, code};
+    use crate::compress::prover::{WitnessCells, lookup_tails, table_inverses, verified_live};
+    use crate::compress::sumcheck::{self, WEIGHT_CHUNK};
+    use crate::compress::transcript::Rounds;
+    use crate::folding::{LaneSetup, Layout as LaneLayout};
+    use crate::support::commitment::KeySpec;
+
+    struct Tape<'a>(std::slice::Iter<'a, E>);
+    impl Rounds<4> for Tape<'_> {
+        fn round(&mut self, _: &[E; 4]) -> E {
+            *self.0.next().unwrap()
+        }
+    }
+
+    let blocks = 2 * weights::BLOCKS_PER_TASK;
+    let cols = 256usize;
+    let lane_layout = LaneLayout::from_spans(cols, blocks, 41, cols, &[]).unwrap();
+    let live_blocks = lane_layout.elements_of(cols);
+    assert!(live_blocks < weights::BLOCKS_PER_TASK);
+
+    let mut rng = Rng(2026);
+    let matrices: Vec<Vec<Cell>> = (0..row::MATRICES)
+        .map(|m| {
+            (0..64)
+                .map(|r| Cell { row: (r * 17 + m) as u32, col: (1 + (r + m) % (cols - 1)) as u32, val: rng.fq() })
+                .collect()
+        })
+        .collect();
+    let ccs = Ccs::unpadded(blocks * D, cols, matrices, row::terms(), 2).unwrap();
+    let setup = LaneSetup::new(ccs, lane_layout, Profile::V1, KeySpec::Seed(SEED)).unwrap();
+
+    let mut layout = Layout::new(&[(blocks, Some(128)), (blocks, Some(256)), (blocks, None), (blocks, None)], V1_BLOCKS).unwrap();
+    layout.witness_vars = layout.witness_len.next_power_of_two().trailing_zeros() as usize;
+
+    let points: Vec<Vec<E>> = (0..4).map(|_| rng.es(setup.verifier_key().shape().ell())).collect();
+    let claims: Vec<compress::Claim<'_>> = (0..4)
+        .map(|c| compress::Claim { setup: &setup, point: points[c].clone(), commitment: &[], table: layout.cells[c].table.map(|(b, _)| b) })
+        .collect();
+    let folded: Vec<[u64; 2]> = (0..blocks * D).map(|_| coordinates(rng.e())).collect();
+    let taus = [Fq::reduce(2003), Fq::reduce(2011), Fq::reduce(2017), Fq::reduce(2027)];
+    let challenges = Challenges {
+        taus,
+        omega: rng.e(),
+        delta: rng.e(),
+        mu: rng.e(),
+        psi: core::array::from_fn(|_| rng.e()),
+        xi: rng.es(claims.len()),
+        lambda: rng.es(claims.len()),
+        beta: rng.es(layout.table_witness_vars),
+    };
+    let tables = table_inverses(&layout, &taus).unwrap();
+    let scaled_psi: [E; LOOKUPS] = core::array::from_fn(|k| challenges.psi[k].scale(challenges.taus[k]));
+    let lookup_runs: Vec<_> = tables
+        .iter()
+        .map(|(claim, slice, inverses)| {
+            (*slice, weights::Equality::new(&challenges.beta[..slice.vars]).scaled(challenges.xi[*claim]), challenges.lambda[*claim], inverses.combine(&challenges.psi), inverses.combine(&scaled_psi))
+        })
+        .collect();
+
+    let mut base_witness = vec![Fq::ZERO; layout.witness_len];
+    for (c, cells) in layout.cells.iter().enumerate() {
+        let bound = cells.table.map_or(1000, |(b, _)| b);
+        for block in 0..live_blocks.min(32) {
+            for lane in 0..4 {
+                base_witness[cells.witness.offset + block * D + lane] = rng.small(bound);
+            }
+        }
+        if let Some((_, counts)) = cells.table {
+            base_witness[counts.offset + c] = Fq::reduce(17 + c as u64);
+        }
+    }
+    let mut base_codes = vec![OUTSIDE; layout.table_witness_len];
+    for (_, slice, bound, _) in layout.tables() {
+        for (dst, &cell) in base_codes[slice.range()].iter_mut().zip(&base_witness[slice.range()]) {
+            *dst = code(cell, bound);
+        }
+    }
+
+    let challenge_tape = rng.es(layout.witness_vars);
+    let run_both = |witness: Vec<Fq>, codes: Vec<u16>, expected_tails: usize, expected_lookup_tails: usize| {
+        let make_lookup = |cell: usize| -> [E; 4] {
+            for (slice, equality, lambda, inverse, scaled) in &lookup_runs {
+                if slice.range().contains(&cell) {
+                    let entry = usize::from(codes[cell]);
+                    let at = |combined: &Vec<E>| combined.get(entry).copied().unwrap_or(E::ZERO);
+                    return [equality.at(cell - slice.offset), *lambda, at(inverse), at(scaled)];
+                }
+            }
+            [E::ZERO; 4]
+        };
+        let (dense_weights, dense_tails) = weights::table(&claims, &layout, &challenges, &folded, &mut [], &[]).unwrap();
+        assert!(dense_tails.is_empty());
+        let claim_sum = dense_weights.iter().enumerate().fold(E::ZERO, |acc, (chunk_idx, chunk)| {
+            let base = chunk_idx * WEIGHT_CHUNK;
+            chunk.iter().enumerate().fold(acc, |acc, (i, &g)| {
+                let idx = base + i;
+                let w = E::from_base(witness.get(idx).copied().unwrap_or(Fq::ZERO));
+                let [check, sum, inv, scaled] = if idx < codes.len() { make_lookup(idx) } else { [E::ZERO; 4] };
+                acc + w * (g - check * inv) + check * scaled + sum * inv
+            })
+        });
+        let dense = sumcheck::prove(
+            &mut Tape(challenge_tape.iter()),
+            sumcheck::First { witness: &witness, weights: dense_weights, initial: None, span: codes.len(), lookup: make_lookup, lookup_tails: &[] },
+            claim_sum,
+            layout.witness_vars,
+            false,
+            |_, _| {},
+        );
+
+        let wc = WitnessCells::Field(alloc::sync::Arc::new(witness.into_iter().map(Fq::get).collect()));
+        let live = verified_live(&layout, &wc, &codes, &claims);
+        let (opt_weights, opt_tails) = weights::table(&claims, &layout, &challenges, &folded, &mut [], &live).unwrap();
+        assert_eq!(opt_tails.len(), expected_tails);
+        for tail in &opt_tails {
+            for chunk in &opt_weights[tail.offset()..tail.offset() + tail.count()] {
+                assert!(chunk.is_empty());
+            }
+        }
+        let l_tails = lookup_tails(&layout, &tables, &challenges, &opt_tails);
+        assert_eq!(l_tails.len(), expected_lookup_tails);
+        let deferred = !opt_tails.is_empty();
+        let restore = |point: &[E], entries: &mut [[E; 2]]| weights::restore_tails(&opt_tails, challenges.delta, &folded, point, entries);
+        let WitnessCells::Field(witness) = wc else { unreachable!() };
+        let opt = sumcheck::prove(
+            &mut Tape(challenge_tape.iter()),
+            sumcheck::First { witness: &witness, weights: opt_weights, initial: None, span: codes.len(), lookup: make_lookup, lookup_tails: &l_tails },
+            claim_sum,
+            layout.witness_vars,
+            deferred,
+            restore,
+        );
+        assert_eq!(opt, dense);
+    };
+
+    // 1. Honest zero tail on all four claims (2 running with lookup tables + 2 fresh).
+    run_both(base_witness.clone(), base_codes.clone(), 4, 2);
+
+    // 2. Dishonest non-zero cell in a running claim's tail (both with updated and stale code).
+    let mut cheat_running = base_witness.clone();
+    let bad_running_idx = layout.cells[0].witness.offset + WEIGHT_CHUNK + 777;
+    cheat_running[bad_running_idx] = Fq::reduce(5);
+    run_both(cheat_running.clone(), base_codes.clone(), 3, 1);
+    let mut cheat_running_codes = base_codes.clone();
+    cheat_running_codes[bad_running_idx] = code(Fq::reduce(5), 128);
+    run_both(cheat_running, cheat_running_codes, 3, 1);
+
+    // 3. Dishonest non-zero cell in a fresh claim's tail (at the very last cell of claim 2).
+    let mut cheat_fresh = base_witness.clone();
+    let bad_fresh_idx = layout.cells[2].witness.range().end - 1;
+    cheat_fresh[bad_fresh_idx] = Fq::reduce(99);
+    run_both(cheat_fresh, base_codes.clone(), 3, 2);
+
+    // 4. Dishonest mutated code in a running claim's zero-witness tail.
+    let mut cheat_code_only = base_codes.clone();
+    let bad_code_idx = layout.cells[1].witness.offset + WEIGHT_CHUNK + 42;
+    cheat_code_only[bad_code_idx] = code(Fq::reduce(7), 256);
+    run_both(base_witness.clone(), cheat_code_only, 3, 1);
+
+    // 5. Dishonest mutated code at the VERY LAST index of a deferred chunk.
+    let mut cheat_last_code = base_codes.clone();
+    let last_code_idx = layout.cells[0].witness.range().end - 1;
+    cheat_last_code[last_code_idx] = code(Fq::reduce(1), 128);
+    run_both(base_witness.clone(), cheat_last_code, 3, 1);
+
+    // 6. Single non-zero witness element at the VERY FIRST index of the tail (chunk boundary).
+    let mut boundary_first = base_witness.clone();
+    let first_tail_idx = layout.cells[0].witness.offset + WEIGHT_CHUNK;
+    boundary_first[first_tail_idx] = Fq::reduce(3);
+    let mut boundary_first_codes = base_codes.clone();
+    boundary_first_codes[first_tail_idx] = code(Fq::reduce(3), 128);
+    run_both(boundary_first, boundary_first_codes, 3, 1);
+
+    // 7. All claims fully active (zero tail empty: nothing deferred).
+    let mut full_witness = base_witness.clone();
+    let mut full_codes = base_codes.clone();
+    for cells in &layout.cells {
+        let last_idx = cells.witness.range().end - 1;
+        full_witness[last_idx] = Fq::reduce(1);
+        if let Some((bound, _)) = cells.table {
+            full_codes[last_idx] = code(Fq::reduce(1), bound);
+        }
+    }
+    run_both(full_witness, full_codes, 0, 0);
+
+    // 8. All-zero witness across all slices (live = minimum chunk boundary; exercises all-deferred tail tasks).
+    let zero_witness = vec![Fq::ZERO; layout.witness_len];
+    let mut zero_codes = vec![OUTSIDE; layout.table_witness_len];
+    for (_, slice, bound, _) in layout.tables() {
+        zero_codes[slice.range()].fill(code(Fq::ZERO, bound));
+    }
+    run_both(zero_witness, zero_codes, 4, 2);
+}
+
+#[test]
+fn g_zero_tail_handles_heterogeneous_unaligned_slices_and_non_pow2_table_span() {
+    use crate::circuit::ccs::{Ccs, Cell};
+    use crate::compress::{
+        self,
+        key::{V1_BLOCKS, coordinates},
+        layout::{LOOKUPS, Layout},
+        lookup::{OUTSIDE, code},
+        prover::{WitnessCells, lookup_tails, table_inverses, verified_live},
+        sumcheck::{self, WEIGHT_CHUNK},
+        transcript::Rounds,
+        weights::{self, BLOCKS_PER_TASK, Challenges},
+    };
+    use crate::folding::LaneSetup;
+    use super::LaneLayout;
+    use crate::{KeySpec, Profile};
+    use crate::tests::row;
+
+    struct Tape<'a>(std::slice::Iter<'a, E>);
+    impl Rounds<4> for Tape<'_> {
+        fn round(&mut self, _: &[E; 4]) -> E {
+            *self.0.next().unwrap()
+        }
+    }
+
+    let make_setup = |blocks: usize, cols: usize, seed_offset: u64| {
+        let lane_layout = LaneLayout::from_spans(cols, blocks, 41, cols, &[]).unwrap();
+        let mut rng = Rng(3000 + seed_offset);
+        let matrices: Vec<Vec<Cell>> = (0..row::MATRICES)
+            .map(|m| {
+                (0..32)
+                    .map(|r| Cell { row: (r * 13 + m) as u32, col: (1 + (r + m) % (cols - 1)) as u32, val: rng.fq() })
+                    .collect()
+            })
+            .collect();
+        let ccs = Ccs::unpadded(blocks * D, cols, matrices, row::terms(), 2).unwrap();
+        LaneSetup::new(ccs, lane_layout, Profile::V1, KeySpec::Seed(SEED)).unwrap()
+    };
+
+    // Claim 0: 4 * BLOCKS_PER_TASK blocks with table (4 chunks).
+    // Claim 1: 512 blocks with table (half a chunk -> table_witness_len = 4.5 * WEIGHT_CHUNK, non-pow2 and unaligned!).
+    // Claim 2: 2 * BLOCKS_PER_TASK blocks without table (aligned after zero gap!).
+    // Claim 3: 4 * BLOCKS_PER_TASK blocks without table (fully active).
+    let b0 = 4 * BLOCKS_PER_TASK;
+    let b1 = BLOCKS_PER_TASK / 2;
+    let b2 = 2 * BLOCKS_PER_TASK;
+    let b3 = 4 * BLOCKS_PER_TASK;
+    let setup0 = make_setup(b0, 256, 0);
+    let setup1 = make_setup(b1, 128, 1);
+    let setup2 = make_setup(b2, 256, 2);
+    let setup3 = make_setup(b3, 256, 3);
+
+    let mut layout = Layout::new(&[(b0, Some(64)), (b1, Some(32)), (b2, None), (b3, None)], V1_BLOCKS).unwrap();
+    assert!(!layout.table_witness_len.is_power_of_two());
+    assert!(!layout.table_witness_len.is_multiple_of(WEIGHT_CHUNK));
+    layout.witness_vars = layout.witness_len.next_power_of_two().trailing_zeros() as usize;
+
+    let mut rng = Rng(4040);
+    let setups = [&setup0, &setup1, &setup2, &setup3];
+    let points: Vec<Vec<E>> = setups.iter().map(|s| rng.es(s.verifier_key().shape().ell())).collect();
+    let claims: Vec<compress::Claim<'_>> = setups
+        .iter()
+        .enumerate()
+        .map(|(c, &setup)| compress::Claim {
+            setup,
+            point: points[c].clone(),
+            commitment: &[],
+            table: layout.cells[c].table.map(|(b, _)| b),
+        })
+        .collect();
+    let max_blocks = layout.cells.iter().map(|c| c.blocks).max().unwrap();
+    let folded: Vec<[u64; 2]> = (0..max_blocks * D).map(|_| coordinates(rng.e())).collect();
+    let taus = [Fq::reduce(2003), Fq::reduce(2011), Fq::reduce(2017), Fq::reduce(2027)];
+    let challenges = Challenges {
+        taus,
+        omega: rng.e(),
+        delta: rng.e(),
+        mu: rng.e(),
+        psi: core::array::from_fn(|_| rng.e()),
+        xi: rng.es(claims.len()),
+        lambda: rng.es(claims.len()),
+        beta: rng.es(layout.table_witness_vars),
+    };
+    let tables = table_inverses(&layout, &taus).unwrap();
+    let scaled_psi: [E; LOOKUPS] = core::array::from_fn(|k| challenges.psi[k].scale(challenges.taus[k]));
+    let lookup_runs: Vec<_> = tables
+        .iter()
+        .map(|(claim, slice, inverses)| {
+            (
+                *slice,
+                weights::Equality::new(&challenges.beta[..slice.vars]).scaled(challenges.xi[*claim]),
+                challenges.lambda[*claim],
+                inverses.combine(&challenges.psi),
+                inverses.combine(&scaled_psi),
+            )
+        })
+        .collect();
+
+    // Heterogeneous live patterns:
+    // - Claim 0 (3 chunks): non-zero in chunk 1 (unaligned cell WEIGHT_CHUNK + 37), chunk 2 deferred.
+    // - Claim 1 (0.5 chunk): active, cannot defer.
+    // - Claim 2 (2 chunks): all-zero (chunk 1 deferred).
+    // - Claim 3 (3 chunks): non-zero at last cell of chunk 2 (fully active, nothing deferred).
+    let mut witness = vec![Fq::ZERO; layout.witness_len];
+    witness[layout.cells[0].witness.offset + WEIGHT_CHUNK + 37] = Fq::reduce(11);
+    witness[layout.cells[1].witness.offset + 5] = Fq::reduce(7);
+    witness[layout.cells[3].witness.offset + b3 * D - 1] = Fq::reduce(19);
+    for (c, cells) in layout.cells.iter().enumerate() {
+        if let Some((_, counts)) = cells.table {
+            witness[counts.offset + c] = Fq::reduce(3 + c as u64);
+        }
+    }
+    let mut codes = vec![OUTSIDE; layout.table_witness_len];
+    for (_, slice, bound, _) in layout.tables() {
+        for (dst, &cell) in codes[slice.range()].iter_mut().zip(&witness[slice.range()]) {
+            *dst = code(cell, bound);
+        }
+    }
+
+    let make_lookup = |cell: usize| -> [E; 4] {
+        for (slice, equality, lambda, inverse, scaled) in &lookup_runs {
+            if slice.range().contains(&cell) {
+                let entry = usize::from(codes[cell]);
+                let at = |combined: &Vec<E>| combined.get(entry).copied().unwrap_or(E::ZERO);
+                return [equality.at(cell - slice.offset), *lambda, at(inverse), at(scaled)];
+            }
+        }
+        [E::ZERO; 4]
+    };
+
+    let (dense_weights, dense_tails) = weights::table(&claims, &layout, &challenges, &folded, &mut [], &[]).unwrap();
+    assert!(dense_tails.is_empty());
+    let claim_sum = dense_weights.iter().enumerate().fold(E::ZERO, |acc, (chunk_idx, chunk)| {
+        let base = chunk_idx * WEIGHT_CHUNK;
+        chunk.iter().enumerate().fold(acc, |acc, (i, &g)| {
+            let idx = base + i;
+            let w = E::from_base(witness.get(idx).copied().unwrap_or(Fq::ZERO));
+            let [check, sum, inv, scaled] = if idx < codes.len() { make_lookup(idx) } else { [E::ZERO; 4] };
+            acc + w * (g - check * inv) + check * scaled + sum * inv
+        })
+    });
+
+    let challenge_tape = rng.es(layout.witness_vars);
+    let dense = sumcheck::prove(
+        &mut Tape(challenge_tape.iter()),
+        sumcheck::First { witness: &witness, weights: dense_weights, initial: None, span: codes.len(), lookup: make_lookup, lookup_tails: &[] },
+        claim_sum,
+        layout.witness_vars,
+        false,
+        |_, _| {},
+    );
+
+    let wc = WitnessCells::Field(alloc::sync::Arc::new(witness.into_iter().map(Fq::get).collect()));
+    let live = verified_live(&layout, &wc, &codes, &claims);
+    let (opt_weights, opt_tails) = weights::table(&claims, &layout, &challenges, &folded, &mut [], &live).unwrap();
+    // Claim 0 defers chunks 2..4 (2 chunks), Claim 2 defers chunk 1 (1 chunk); Claims 1 and 3 defer nothing.
+    assert_eq!(opt_tails.len(), 2);
+    let l_tails = lookup_tails(&layout, &tables, &challenges, &opt_tails);
+    assert_eq!(l_tails.len(), 1);
+    assert_eq!(l_tails[0].chunk_check.len(), 2);
+    let restore = |point: &[E], entries: &mut [[E; 2]]| weights::restore_tails(&opt_tails, challenges.delta, &folded, point, entries);
+    let WitnessCells::Field(witness) = wc else { unreachable!() };
+    let opt = sumcheck::prove(
+        &mut Tape(challenge_tape.iter()),
+        sumcheck::First { witness: &witness, weights: opt_weights, initial: None, span: codes.len(), lookup: make_lookup, lookup_tails: &l_tails },
+        claim_sum,
+        layout.witness_vars,
+        true,
+        restore,
+    );
+    assert_eq!(opt, dense);
+}

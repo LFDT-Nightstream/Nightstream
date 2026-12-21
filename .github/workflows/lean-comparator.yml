@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   compare:
-    runs-on: [self-hosted, Linux]
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: formal
@@ -22,6 +22,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # The comparator sandboxes the build it checks with bubblewrap, which needs an unprivileged user
+      # namespace. Ubuntu 24.04's AppArmor forbids those by default:
+      # https://ubuntu.com/blog/ubuntu-23-10-restricted-unprivileged-user-namespaces
+      - name: Install bubblewrap and allow its user namespaces
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --ro-bind / / true
 
       - name: Select the project Lean toolchain
         run: |

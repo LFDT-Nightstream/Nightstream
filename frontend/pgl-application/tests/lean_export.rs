@@ -83,6 +83,12 @@ fn fixture() -> BTreeMap<PathBuf, String> {
 }
 
 #[test]
+fn lean_fixture_witness_satisfies_rust_rows() {
+    let witness = [F::ONE, F::ONE, F::ZERO, F::NEG_ONE, F::ZERO];
+    relation().r1cs().check_rows(&witness).unwrap();
+}
+
+#[test]
 fn exports_tagged_rows_field_values_memory_ports_and_carry() {
     let modules = fixture();
     let source = |file: &str| &modules[Path::new(file)];

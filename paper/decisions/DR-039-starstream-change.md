@@ -1,5 +1,7 @@
 # DR-039. Spend Starstream change in three consecutive IVC steps
 
+**Status.** Implemented in Rust and Lean on 2026-12-13 (`crates/pgl-starstream/src/live/change.rs`, `vectors/starstream/change/`), over DR-038's joint memory step. The record states no acceptance by the owner.
+
 The [public fixture](../../vectors/starstream/change/) starts with an issued
 Coin holding 100. The issuance supplies the trusted starting output. Each
 subsequent call to the same coordination script debits 10 from the loaded Coin

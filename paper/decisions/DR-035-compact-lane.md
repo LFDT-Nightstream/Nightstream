@@ -1,5 +1,7 @@
 # DR-035. Compact lane accumulator
 
+**Status.** Implemented in Lean and Rust as version 2 of the lane protocol, beside version 1 (`crates/protogalattice/src/folding/compact.rs`, `vectors/lane_package_v2/`). A caller selects it by its package. The live Starstream adapter uses version 1. The record states no acceptance by the owner.
+
 F′ verifies a fold and connects the application state across recursive steps. On a recursive step the incoming digest authenticates the running instance supplied to the verifier. The outgoing digest authenticates the instance produced by the fold for the next step. These are successive states of one accumulator. On the base step the compact circuit selects the initial accumulator's digest (`CompactLane.selectedDigest`). The full-encoding circuit writes the initial accumulator into its output columns (`laneAccScaleFC`).
 
 Compact v2 retains the commitment, evaluation point, generator data, β and u. It replaces two ring claims and an error term with the single ring element c₀ = e + Y₀ + β₀Y₁. Its canonical representative has both claims zero and e = c₀. At ring degree 64 this removes 128 field words from each encoded running instance. The compact accumulator and state use distinct Poseidon2 domains. The fold challenge schedule retains the existing sequence and absorbs the compact digest. The Akita running statement uses the canonical representative.

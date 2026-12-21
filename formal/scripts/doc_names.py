@@ -200,7 +200,7 @@ REMOVED = {
     "V1LaneMemoryBlock", "LinkedCreateRealSound", "CompactRegisteredSmall512Sound",
     "RegisteredSmall512Sound", "Small512CheckpointSound",
 }
-HISTORY = [*sorted((REPO / "paper" / "decisions").glob("*.md")), REPO / "paper" / "recursion-costs.md"]
+HISTORY = [*sorted((REPO / "paper" / "decisions").glob("DR-*.md")), REPO / "paper" / "recursion-costs.md"]
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*[A-Za-z0-9_']")
 SUBSCRIPT = re.compile(r"[A-Za-z]'?_[A-Za-z0-9]{1,4}")
 VERSION = re.compile(r"v?[0-9]+(\.[0-9]+)+")

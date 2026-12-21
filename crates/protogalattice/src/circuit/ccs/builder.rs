@@ -496,7 +496,7 @@ mod prover_side {
             }
 
             let threads = crate::support::par::threads_for(crate::support::par::threads(), self.defines.len(), 1024);
-            let satisfied = if std::env::var_os("PGL_APP_ROW_CHECK").is_some() && terms == crate::circuit::ccs::row::terms() {
+            let satisfied = if fixed_row {
                 crate::circuit::fprime::package::check_application_rows(matrices, terms, &z, self.defines.len(), threads)
             } else {
                 crate::support::backend::split(
@@ -504,20 +504,15 @@ mod prover_side {
                     self.defines.len(),
                     || Secret::new(Choice::from(1)),
                     |ok, range| {
-                let mut rows = RowCursor {
-                    row: range.start as u32,
-                    at: matrices.iter().map(|cells| cells.partition_point(|cell| (cell.row as usize) < range.start)).collect(),
-                };
-                let mut y = SecretVec::zeros(matrices.len());
-                for _ in range {
-                    let has_s = rows.next(matrices, &z, &mut y);
-                    let residual = if fixed_row {
-                        eval_fixed_row(&y, has_s)
-                    } else {
-                        combine(terms, &y)
-                    };
-                    *ok = *ok & residual.ct_eq(Fq::ZERO);
-                }
+                        let mut rows = RowCursor {
+                            row: range.start as u32,
+                            at: matrices.iter().map(|cells| cells.partition_point(|cell| (cell.row as usize) < range.start)).collect(),
+                        };
+                        let mut y = SecretVec::zeros(matrices.len());
+                        for _ in range {
+                            rows.next(matrices, &z, &mut y);
+                            *ok = *ok & combine(terms, &y).ct_eq(Fq::ZERO);
+                        }
                     },
                     |left, right| left & right,
                 )

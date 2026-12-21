@@ -259,7 +259,7 @@ impl<'a> LaneIvc<'a> {
         let states = [&self.z0[..], &self.zi, &next];
         let slot = input_slot(key, self.i, states, [running.digest(), self.run.accumulator().digest()], &running.words(), fold, key.tags().proof_words());
         let package = self.assembly.package();
-        let fprime = if self.i == 0 && std::env::var_os("PGL_INITIAL_PROGRAM").is_some() {
+        let fprime = if self.i == 0 {
             let head = slot_head(shape.state_width());
             package.initial_assignment(&self.assembly.initial_program, &slot, head, head + 3 * self.z0.len())?
         } else {
@@ -269,7 +269,6 @@ impl<'a> LaneIvc<'a> {
         {
             let head = slot_head(shape.state_width());
             self.fixed_program = self.i == 0
-                && std::env::var_os("PGL_FIXED_COMMIT_TILES").is_some()
                 && self
                     .assembly
                     .initial_program

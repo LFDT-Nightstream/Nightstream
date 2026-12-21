@@ -222,7 +222,7 @@ fn initial_package_matches_assignment_and_first_rejected_row() {
         changed[i] += Fq::ONE;
         assert_eq!(run(&changed), package.assignment(&changed), "input {i}");
         #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        if std::env::var_os("PGL_FIXED_COMMIT_TILES").is_some() {
+        {
             let public = 2 * package.state_width();
             assert_eq!(cache.get().unwrap().covers_slot(&changed, public, head, end), i < public || (head..end).contains(&i));
         }

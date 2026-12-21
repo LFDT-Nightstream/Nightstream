@@ -230,7 +230,6 @@ impl InitialProgram {
     pub(crate) fn covers_slot(&self, slot: &[Fq], public: usize, head: usize, end: usize) -> bool {
         let Some(base) = self.template.get(1 + public..).and_then(|c| c.get(..slot.len())) else { return false };
         self.row_windows.is_some()
-            && !self.varying_columns.is_empty()
             && public <= head
             && head <= end
             && end <= slot.len()
@@ -381,38 +380,8 @@ impl Package {
                 })
                 .collect()
         });
-        if std::env::var_os("PGL_INITIAL_GEOMETRY").is_some() {
-            std::eprintln!(
-                "INITIAL_PROGRAM columns={} dynamic_columns={} rows={} dynamic_rows={} valid={valid}",
-                self.columns,
-                dynamic.iter().filter(|&&x| x).count(),
-                self.rows,
-                varying.iter().filter(|&&x| x).count()
-            );
-        }
-        #[cfg(test)]
-        if std::env::var_os("PGL_INITIAL_GEOMETRY").is_some() {
-            let digit_width = 41;
-            let ring_count = (template.len() - 1) * digit_width / pgl_arith::D;
-            let mut fixed = vec![true; ring_count];
-            let mut zero = fixed.clone();
-            for col in 1..template.len() {
-                let variable = col < offset || dynamic[col - offset];
-                let start = (col - 1) * digit_width / pgl_arith::D;
-                let end = (col * digit_width).div_ceil(pgl_arith::D).min(ring_count);
-                for i in start..end {
-                    fixed[i] &= !variable;
-                    zero[i] &= !variable && template[col] == Fq::ZERO;
-                }
-            }
-            let full = fixed.as_chunks::<4096>().0.iter().filter(|tile| tile.iter().all(|&x| x)).count();
-            let longest = fixed.split(|x| !*x).map(|r| r.len()).max().unwrap_or(0);
-            std::eprintln!(
-                "INITIAL_GEOMETRY prefix_rings={ring_count} fixed_rings={} guaranteed_zero_rings={} complete_fixed_4096_tiles={full} longest_fixed_span={longest}",
-                fixed.iter().filter(|&&x| x).count(),
-                zero.iter().filter(|&&x| x).count()
-            );
-        }
+        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+        let varying_columns = core::iter::once(false).chain(core::iter::repeat_n(true, public)).chain(dynamic).collect();
         InitialProgram {
             template,
             operations,
@@ -422,14 +391,7 @@ impl Package {
             #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
             tile_plan: Default::default(),
             #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            varying_columns: if std::env::var_os("PGL_FIXED_COMMIT_TILES").is_some() {
-                let mut v = vec![true; offset];
-                v[0] = false;
-                v.extend(dynamic);
-                v
-            } else {
-                Vec::new()
-            },
+            varying_columns,
         }
     }
 }

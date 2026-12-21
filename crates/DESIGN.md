@@ -174,7 +174,7 @@ non-obvious:
 | `pgl-hash` | SHAKE (our sponge on `keccak`'s permutation), Poseidon2 (generic over `Lane`, its constants once), `Duplex`, frames and tags, `Sample`, and the roles `Record`, `Hash` and `Check` | `pgl-arith`, `keccak` |
 | `protogalattice` | the public API, the schedules, the protocol modules, the compression and the backend interface with `Secret` | `pgl-hash`, and by feature the crates under [Dependencies](#dependencies) |
 | `pgl-metal` | Metal kernels for masked commitment batches and for the compression's product sum-check, on Apple Silicon macOS only | `pgl-arith`, `wgpu`, `bytemuck`, `pollster`, `zeroize` |
-| `pgl-starstream` | the live Starstream adapter, the reader and converter of exported runs, and Starstream's checks across a transaction's runs | `protogalattice`, `lzma-rs`, `serde_json` |
+| `pgl-starstream` | the live Starstream adapter, the reader and converter of exported runs, and Starstream's checks across a transaction's runs | `protogalattice`, `pgl-application`, `lzma-rs`, `serde_json` |
 | `pgl-testvec` (test-only) | the vector files as raw words, checked against `MANIFEST.sha256` on every load, and the lane package's and the whole-run blocks' files | `serde_json`, `sha2`, `lzma-rs` |
 | `pgl-conformance` (test-only) | the lane run and golden families' runs and decide rejects, and `lane_fs/`'s verifier cases, for any `&dyn Backend`, through the public API only | `protogalattice`, `pgl-testvec` |
 
@@ -782,13 +782,17 @@ The two crates form a second Cargo workspace in `frontend/`, beside `crates/`.
 
 They stay out of the main workspace because `wasmtime` brings hundreds of crates, proc macros and licenses that `deny.toml` rejects. The main workspace's dependency policy does not change. `frontend/` has its own `Cargo.lock`. The ported code keeps `#![forbid(unsafe_code)]`. Using `pgl_arith::Fq` avoids p3's `QuotientMap`, whose `from_canonical_unchecked` is an `unsafe fn`. Where the old code needs a trait that `pgl_arith::Fq` lacks, such as `Ord`, `Display` or `Div`, the port changes the call site and leaves `pgl-arith` unchanged.
 
+`crates/pgl-starstream` depends on `frontend/pgl-application` by path. The main workspace excludes `frontend/`, so `wasmtime` stays out of its lock file and `deny.toml`. `pgl-application` does not depend on the prover.
+
+[`live::application`](pgl-starstream/src/live/application.rs) is the only conversion between the two. `template` builds the trusted relation that `RunProver::load` and `RunVerifier::load` take. `run_start` builds the public start. Both read the memory geometry from the `Program`, so a circuit and its images cannot disagree. State words at or above `q`, columns above 32 bits and operation flags other than 0 and 1 are errors.
+
 Each ported file names its source file and revision in its module docstring, and `NOTICE` lists the two crates.
 
 ### Independent runs
 
 [`pgl_starstream::live::RunVerifier`](pgl-starstream/src/live/single.rs) uses [DR-040](../paper/decisions/DR-040-committed-boundary.md) and builds a DR-038 lane from a trusted application template and its padded ROM. The caller authenticates the initial state and images and checks transaction rules across verified runs. Each proof opens the final application words and a RAM commitment. The verifier computes the terminal root from both. The proof omits the final RAM image. This interface makes no zero-knowledge claim.
 
-`RunProver` streams the captured steps into the lane, retaining the current RAM between batches. Different ROMs require separate circuits. Circuits using the same compression backend share a deferred pinned prover key and its commitment key. Required Metal initialization precedes sharing. The public-trace and registered change adapters keep their DR-038 and DR-039 statements. Exported whole-run fixtures still use DR-037.
+`RunFold::push_steps` takes the steps that `pgl_application::nebula::Run::steps` returns and keeps the current RAM between batches. There is no template to fill, so a caller cannot prove an unfilled one. Different ROMs require separate circuits. Circuits using the same compression backend share a deferred pinned prover key and its commitment key. Required Metal initialization precedes sharing. The public-trace and registered change adapters keep their DR-038 and DR-039 statements. Exported whole-run fixtures still use DR-037.
 
 ## Secrets and constant time
 

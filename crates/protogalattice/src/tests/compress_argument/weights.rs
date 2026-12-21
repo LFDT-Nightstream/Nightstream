@@ -233,7 +233,7 @@ fn field_zero_tail_deferral_matches_full_dense_for_honest_and_cheating_witnesses
             |_, _| {},
         );
 
-        let wc = WitnessCells::Field(witness);
+        let wc = WitnessCells::Field(alloc::sync::Arc::new(witness.into_iter().map(Fq::get).collect()));
         let live = verified_live(&layout, &wc, &codes, &claims);
         let (opt_weights, opt_tails) = weights::table(&claims, &layout, &challenges, &folded, &mut [], &live).unwrap();
         assert_eq!(opt_tails.len(), expected_tails);
@@ -469,7 +469,7 @@ fn g_zero_tail_handles_heterogeneous_unaligned_slices_and_non_pow2_table_span() 
         |_, _| {},
     );
 
-    let wc = WitnessCells::Field(witness);
+    let wc = WitnessCells::Field(alloc::sync::Arc::new(witness.into_iter().map(Fq::get).collect()));
     let live = verified_live(&layout, &wc, &codes, &claims);
     let (opt_weights, opt_tails) = weights::table(&claims, &layout, &challenges, &folded, &mut [], &live).unwrap();
     // Claim 0 defers chunks 2..4 (2 chunks), Claim 2 defers chunk 1 (1 chunk); Claims 1 and 3 defer nothing.

@@ -60,6 +60,26 @@ theorem mergedRangeChecks : MergedRangeChecks := by
   exact ⟨fun cs x inst P S => MergedProverC.check_eq b idx cs x inst P α β γ ρ S,
     fun P S => NCRqProverC.accepts_eq b idx P S (α, γ, ρ)⟩
 
+/-- On valid inputs every replacement passes the executable merged verifier with
+the recovered messages, and the claims on both openings are exact. -/
+def MergedComplete : Prop :=
+  ∀ {q r N M κ ℓ₀ ℓ₁ s t : ℕ} [Fact q.Prime] [Fact (NonSquare q r)] [NeZero N]
+    (b : ℕ) (idx : (Fin ℓ₀ → Bool) ≃ Fin M) (cs : FqCCS q (2 ^ ℓ₁) (2 ^ ℓ₁) s)
+    (x : Fin (cs.w + cs.w) → Fin q) (inst : PointAccInst (RqC q N) (Fq2 q r) κ ℓ₁ ((s + 1) * 2) t)
+    (w0 w1 : Fin (2 ^ ℓ₁) → RqC q N) (α : Fin (ℓ₀ + ℓ₁) → Fq2 q r)
+    (β : Fin ℓ₀ → Fq2 q r) (γ : Fq2 q r) (ρ : Fin (ℓ₀ + ℓ₁) → Fq2 q r)
+    (S : (mergedHonestC b idx cs inst w0 w1).Rounds),
+    N ≤ M → 1 ≤ b → cs.pubOf (decodeC w1) = x →
+    MergedValid (negaCoeffRep q N) idx (Fq2.basis : Module.Basis (Fin 2) (ZMod q) (Fq2 q r))
+      (binEquiv ℓ₁) b cs.toSpec cs.pubSet (cs.pubVals x) (toRqAcc inst)
+      (fun i => RqC.toRq (w0 i)) (fun i => RqC.toRq (w1 i)) →
+    let p := (mergedHonestC b idx cs inst w0 w1).replace S
+    MergedProverC.check b idx cs x inst p α β γ ρ = true ∧
+      p.toSpec.Exact Fq2.basis (binEquiv ℓ₁) cs.toSpec cs.pubSet (toRqAcc inst)
+        (fun i => RqC.toRq (w0 i)) (fun i => RqC.toRq (w1 i)) (α, β, γ, ρ)
+
+theorem mergedComplete : MergedComplete := @MergedProverC.complete
+
 end ProtogaLattice.Tests.ExecFoldingSumcheck
 
 #audit_axioms ProtogaLattice.Exec.SumcheckProverC.Replacement.toSpec
@@ -88,3 +108,6 @@ end ProtogaLattice.Tests.ExecFoldingSumcheck
 #audit_axioms ProtogaLattice.Tests.ExecFoldingSumcheck.prefixReplacement
 #audit_axioms ProtogaLattice.Tests.ExecFoldingSumcheck.laneExecution
 #audit_axioms ProtogaLattice.Tests.ExecFoldingSumcheck.mergedRangeChecks
+#audit_axioms ProtogaLattice.Exec.MergedProverC.check_of_accepts
+#audit_axioms ProtogaLattice.Exec.MergedProverC.complete
+#audit_axioms ProtogaLattice.Tests.ExecFoldingSumcheck.mergedComplete

@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 508 targets in 69 test modules.
-- 488 depend on: choice, Quot.sound, propext.
+- 509 targets in 69 test modules.
+- 489 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -262,6 +262,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `LaneExecution` | `laneExecution` | choice, Quot.sound, propext |  | `92a2ff0c70e4f6e2` | For all lane circuits a new prover gives identical statements, proof bytes and fold states. |
+| `MergedComplete` | `mergedComplete` | choice, Quot.sound, propext |  | `74e7ba3f0c4a7a21` | On valid inputs every replacement passes the executable merged verifier with the recovered messages, and the claims on both openings are exact. |
 | `MergedRangeChecks` | `mergedRangeChecks` | choice, Quot.sound, propext |  | `baded17debf5ec27` | The DR-015 recovered-round verifier and DR-003 range verifier agree with their original executions for every choice of prover and challenge path. |
 | `PrefixReplacement` | `prefixReplacement` | choice, Quot.sound, propext |  | `57b94af92eadaedd` | A polynomial identity for each prior challenge prefix preserves the oracle transcript and message encodings for all labels and fixed round widths. |
 

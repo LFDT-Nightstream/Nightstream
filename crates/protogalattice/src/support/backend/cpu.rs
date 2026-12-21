@@ -712,9 +712,8 @@ impl Backend for Cpu {
         Ok(Box::new(CpuWitness { live: w.len(), m: w.len(), w: OnceCell::from(w) }))
     }
 
-    fn open_lane_step<'a>(&'a self, mut job: LaneJob<'a>) -> Result<Box<dyn StepKernels<'a> + 'a>, BackendError> {
+    fn open_lane_step<'a>(&'a self, job: LaneJob<'a>) -> Result<Box<dyn StepKernels<'a> + 'a>, BackendError> {
         self.fits("lane step", lane_step_bytes(&job.inputs()))?;
-        let prepared_rows = job.prepared_rows.take();
         let encoded = job.encoding;
         let projected = job.projected;
         let signed = job.signed.as_chunks::<D>().0;
@@ -727,7 +726,7 @@ impl Backend for Cpu {
             (Cow::Owned(w), count)
         };
         let zbar = OnceCell::new();
-        Ok(Box::new(CpuLane { inputs, w0, w1, signed, prepared_rows, outside, zbar, projected, threads }))
+        Ok(Box::new(CpuLane { inputs, w0, w1, signed, outside, zbar, projected, threads }))
     }
 
     fn open_lane_decide<'a>(&'a self, job: LaneDecideJob<'a>) -> Result<Box<dyn DecideKernels + 'a>, BackendError> {
@@ -742,7 +741,6 @@ impl Backend for Cpu {
 /// value of `z`), the count of columns that do not fit their spans, and the assignment as `F`
 /// reads it.
 struct CpuLane<'a> {
-    prepared_rows: Option<Vec<folding::MatrixRows>>,
     signed: &'a [[i8; D]],
     projected: bool,
     inputs: LaneInputs<'a>,
@@ -779,7 +777,6 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
     fn sumcheck(&mut self, alpha: &[E], beta_lo: &[E], gamma: E) -> Box<dyn RoundOracle + '_> {
         let i = self.inputs;
         let inputs = folding::LaneTableInputs {
-            prepared_rows: self.prepared_rows.take(),
             terms: i.terms(),
             private: i.private_matrices(),
             public: i.public_cells(),
@@ -817,13 +814,8 @@ impl<'a> StepKernels<'a> for CpuLane<'a> {
         setup: &'s crate::folding::LaneSetup,
         budget: usize,
     ) -> (SecretVec<Rq>, Option<folding::SparseColumnWeights<'s>>) {
-        let start = std::time::Instant::now();
         let columns = folding::SparseColumnWeights::new(setup, point, budget, self.threads);
-        let built = start.elapsed();
         let claims = self.read_claims(point, columns.as_ref());
-        if std::env::var_os("PGL_FRESH_PROFILE").is_some() {
-            std::eprintln!("fresh-claims weights {} us, contraction {} us", built.as_micros(), (start.elapsed() - built).as_micros());
-        }
         (claims, columns)
     }
 

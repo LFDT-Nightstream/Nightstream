@@ -324,7 +324,6 @@ impl<'a> LaneInputs<'a> {
 /// One step on the lane cube's job: its inputs and the run's resident witness `w₀`, lent for the
 /// step.
 pub struct LaneJob<'a> {
-    pub(crate) prepared_rows: Option<Vec<crate::folding::MatrixRows>>,
     pub(crate) signed: &'a [i8],
     pub(crate) projected: bool,
     pub(crate) encoding: Option<(&'a Witness, Secret<Fq>)>,
@@ -486,7 +485,7 @@ pub(crate) fn lane_job<'a>(
         used_rows: setup.used_rows(),
         live: setup.live_elements(),
     };
-    Ok(LaneJob { prepared_rows: None, inputs, w0, signed: &[], projected: false, encoding: None })
+    Ok(LaneJob { inputs, w0, signed: &[], projected: false, encoding: None })
 }
 
 /// Load a final check on the lane cube into `backend`: the accumulator's whole carried point and

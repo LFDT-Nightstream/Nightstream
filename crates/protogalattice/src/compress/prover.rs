@@ -447,14 +447,13 @@ impl Committed<'_> {
             .into_iter()
             .map(|w| PreparedRun { carried: w.running.map(|(_, claims)| claims), instance: w.instance })
             .collect();
-        self.prove_prepared(runs, prepared, Vec::new())
+        self.prove_prepared(runs, prepared)
     }
 
     pub(crate) fn prove_prepared(
         mut self,
         runs: &[Run<'_>],
-        mut witnesses: Vec<PreparedRun<'_>>,
-        mut early_rows: Vec<Option<Vec<crate::folding::MatrixRows>>>,
+        witnesses: Vec<PreparedRun<'_>>,
     ) -> Result<Proof, CompressError> {
         let verification = self.key.verification_key();
         if super::layout(runs, verification.blocks())? != self.layout {
@@ -486,83 +485,34 @@ impl Committed<'_> {
         let mut column_budget = 1usize << 30;
         let mut columns: Vec<Option<crate::folding::SparseColumnWeights<'_>>> = Vec::with_capacity(runs.len());
         let carried: Vec<_> = witnesses.iter().map(|w| w.carried).collect();
-        let overlap = std::env::var_os("PGL_OVERLAP_CLAIMS").is_some()
-            || (runs.len() > 1 && std::env::var_os("PGL_OVERLAP_FRESH_CLAIMS").as_deref() == Some(std::ffi::OsStr::new("1")));
-        let workers = overlap.then(|| witnesses.iter().map(|w| w.instance.fresh_workers()).collect::<Option<Vec<_>>>()).flatten();
+        let workers = witnesses.iter().map(|w| w.instance.fresh_workers()).collect::<Option<Vec<_>>>();
         if let Some(workers) = workers {
             let failed = |error| match error {
                 ProveError::RoundSum => CompressError::Statement("a run's last fresh instance is not in its relation"),
                 _ => CompressError::Statement("the backend failed on a run's last fresh instance"),
             };
             let shared_digits = match &self.witness {
-                WitnessCells::Signed { digits, live }
-                    if (std::env::var_os("PGL_LAZY_WITNESSES").is_some() || witnesses.iter().all(|w| w.instance.deferred))
-                        && live.len() == witnesses.len()
-                        && witnesses
-                            .iter()
-                            .zip(live)
-                            .all(|(w, n)| w.carried.is_none() && (w.instance.deferred || w.instance.witness().len() == *n)) =>
-                {
-                    for witness in witnesses.iter_mut().skip(1) {
-                        witness.instance.release_encoding();
-                    }
+                WitnessCells::Signed { digits, live } if live.len() == witnesses.len() && witnesses.iter().all(|w| w.carried.is_none() && w.instance.deferred) => {
                     Some((digits, live))
                 }
                 _ => None,
             };
             std::thread::scope(|scope| {
                 let mut pending: Option<std::thread::ScopedJoinHandle<'_, _>> = None;
-                let prefetch = early_rows
-                    .is_empty()
-                    .then(|| std::env::var("PGL_PREFETCH_ROWS"))
-                    .transpose()
-                    .ok()
-                    .flatten()
-                    .and_then(|n| n.parse::<usize>().ok())
-                    .filter(|n| *n > 0);
-                let mut instances = witnesses.into_iter().map(|w| w.instance).collect::<Vec<_>>().into_iter();
-                let prepared = prefetch.map(|threads| {
-                    let (tx, rx) = std::sync::mpsc::sync_channel(0);
-                    let work = core::mem::take(&mut instances);
-                    scope.spawn(move || {
-                        for instance in work {
-                            let rows = instance.prepare_rows(threads);
-                            if tx.send((instance, rows)).is_err() {
-                                break;
-                            }
-                        }
-                    });
-                    rx
-                });
-                for (index, run) in runs.iter().enumerate() {
-                    let (mut instance, rows) = match &prepared {
-                        Some(pipeline) => pipeline.recv().expect("row preparation ended early"),
-                        None => (instances.next().expect("one witness per run"), early_rows.get_mut(index).and_then(Option::take)),
-                    };
-                    let mut signed: &[i8] = &[];
-                    if instance.deferred
-                        && let Some((digits, live)) = shared_digits
-                    {
+                for (index, (run, witness)) in runs.iter().zip(witnesses).enumerate() {
+                    let instance = witness.instance;
+                    let signed: &[i8] = shared_digits.map_or(&[], |(digits, live)| {
                         let start = self.layout.cells[index].witness.offset;
-                        let source = &digits[start..start + live[index] * D];
-                        if std::env::var_os("PGL_SIGNED_FRESH").is_some()
-                            && std::env::var_os("PGL_DIRECT_CLAIMS").is_some()
-                            && std::env::var_os("PGL_COMPACT_INPUTS").is_some()
-                        {
-                            signed = source;
-                        } else {
-                            instance.restore_encoding(source);
-                        }
-                    }
+                        &digits[start..start + live[index] * D]
+                    });
                     let count = run.fresh_counts();
                     let (alpha, gamma) = phase.start(count.rounds);
                     let mut rounds = Vec::with_capacity(count.rounds);
-                    let edge = std::env::var_os("PGL_EDGE_WORKERS").is_some();
                     let [round_workers, claim_workers] = workers[index];
-                    let round_workers = if edge && index == 0 { crate::support::par::threads() } else { round_workers };
-                    let claim_workers = if edge && index + 1 == runs.len() { crate::support::par::threads() } else { claim_workers };
+                    let round_workers = if index == 0 { crate::support::par::threads() } else { round_workers };
+                    let claim_workers = if index + 1 == runs.len() { crate::support::par::threads() } else { claim_workers };
                     let point = instance
-                        .fresh_rounds(signed, round_workers, rows, &alpha, gamma, &mut |coefficients| {
+                        .fresh_rounds(signed, round_workers, &alpha, gamma, &mut |coefficients| {
                             rounds.push(coefficients.to_vec());
                             phase.round(coefficients)
                         })
@@ -578,34 +528,19 @@ impl Committed<'_> {
                         fresh_claims.push(claims);
                         columns.push(weights);
                     }
-                    let shared_budget = std::env::var_os("PGL_SHARE_PATTERN_BUDGET").is_some();
-                    let credit = if shared_budget {
-                        runs[..index]
-                            .iter()
-                            .zip(&columns)
-                            .filter(|(prior, _)| core::ptr::eq(prior.setup().columns(), run.setup().columns()))
-                            .filter_map(|(_, weights)| weights.as_ref().map(|table| table.shared_index_bytes()))
-                            .max()
-                            .unwrap_or(0)
-                    } else {
-                        0
-                    };
+                    let credit = runs[..index]
+                        .iter()
+                        .zip(&columns)
+                        .filter(|(prior, _)| core::ptr::eq(prior.setup().columns(), run.setup().columns()))
+                        .filter_map(|(_, weights)| weights.as_ref().map(|table| table.shared_index_bytes()))
+                        .max()
+                        .unwrap_or(0);
                     pending = Some(scope.spawn(move || {
                         let mut checked = instance.fresh_claims(signed, claim_workers, point, column_budget + credit).map_err(failed)?;
-                        let recompute = std::env::var("PGL_RECOMPUTE_COLUMNS").ok().and_then(|n| n.parse::<usize>().ok()).unwrap_or(0);
-                        if index < recompute {
-                            checked.columns = None;
-                        }
                         let mut bytes = checked.columns.as_ref().map_or(0, |c| c.bytes() - credit.min(c.shared_index_bytes()));
                         if bytes > column_budget {
                             checked.columns = None;
                             bytes = 0;
-                        }
-                        if shared_budget {
-                            std::eprintln!(
-                                "COLUMN_BUDGET index={index} available={column_budget} already_shared={credit} charged={bytes} retained={}",
-                                checked.columns.is_some()
-                            );
                         }
                         Ok::<_, CompressError>((checked.point, checked.claims, checked.columns, bytes))
                     }));

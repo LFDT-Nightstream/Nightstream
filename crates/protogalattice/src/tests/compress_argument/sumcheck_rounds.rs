@@ -154,7 +154,7 @@ fn compact_fresh_rounds_and_claims_match_the_field_witness() {
         small.move_ternary_digits(&mut digits).unwrap();
         let execute = |instance: &LaneFresh<'_>, bytes: &[i8]| {
             let mut coefficients = Vec::new();
-            let value = instance.fresh_rounds(bytes, 20, None, &alpha, gamma, &mut |round| {
+            let value = instance.fresh_rounds(bytes, 20, &alpha, gamma, &mut |round| {
                 coefficients.push(round.to_vec());
                 challenges[coefficients.len() - 1]
             });

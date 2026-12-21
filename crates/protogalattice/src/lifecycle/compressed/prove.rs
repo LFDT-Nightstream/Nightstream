@@ -190,9 +190,6 @@ fn compress_final(
         };
         phases.end("fresh assignments encoded");
         let encoded: Vec<_> = instances.iter().map(|ins| ins.witness()).collect();
-        let early_rows = Vec::new();
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        let mut early_rows = early_rows;
         let (committed, rows) = if let Some(packed) = packed {
             #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
             {
@@ -206,13 +203,6 @@ fn compress_final(
                         })
                     });
                     let committed = compress::prover::commit_compact(key, layout, alloc::sync::Arc::clone(&packed), extents);
-                    if committed.is_ok()
-                        && let Some(count) = std::env::var("PGL_EARLY_FRESH_ROWS").ok().and_then(|s| s.parse::<usize>().ok())
-                    {
-                        let clock = std::time::Instant::now();
-                        early_rows = instances.iter().take(count).map(|instance| instance.prepare_rows(10)).collect();
-                        std::eprintln!("EARLY_FRESH_ROWS count={} us={}", early_rows.iter().flatten().count(), clock.elapsed().as_micros());
-                    }
                     (handle.join().expect("masked commitment worker panicked"), committed)
                 });
                 (committed?, rows)
@@ -268,7 +258,7 @@ fn compress_final(
             .collect::<Result<Vec<_>, _>>()?;
         let witnesses = instances.into_iter().map(|instance| PreparedRun { carried: None, instance }).collect();
         phases.end("every Ajtai commitment and W ready");
-        let argument = committed.prove_prepared(&statements, witnesses, early_rows)?;
+        let argument = committed.prove_prepared(&statements, witnesses)?;
         return Ok(CompressedFinalProof { runs: parts, argument });
     }
     macro_rules! prepare {
@@ -367,6 +357,6 @@ fn compress_final(
         .zip(instances)
         .map(|((_, run), instance)| PreparedRun { carried: (run.steps() >= 2).then(|| run.claims()), instance })
         .collect();
-    let argument = committed.prove_prepared(&statements, witnesses, Vec::new())?;
+    let argument = committed.prove_prepared(&statements, witnesses)?;
     Ok(CompressedFinalProof { runs: parts.into_iter().map(|(part, _)| part).collect(), argument })
 }

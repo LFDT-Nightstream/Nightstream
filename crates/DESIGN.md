@@ -596,6 +596,10 @@ timestamp passes between runs. These checks are the application's and stay in Ru
 
 ### Live Starstream adapter
 
+This section describes the adapter in
+[`starstream-live.patch`](pgl-starstream/live/starstream-live.patch), which the live benchmark builds.
+[Joint transactions](#joint-transactions) describes the API that Starstream uses without the patch.
+
 `CreateContext::prove_public` builds one joint lane per WASM instance and one for
 the interleaving. Each step uses the application rows of its trusted template.
 `JointBlock` substitutes the input state and the ordered port variables directly
@@ -680,6 +684,27 @@ application state with the registered ROM digest.
 
 Interleaving has its own geometry. The [live adapter](#live-starstream-adapter)
 uses the same memory constraints for automatic and fixed profiles.
+
+### Joint transactions
+
+`CreateContext::prove_executions` proves several captured runs and their interleaving
+in one argument. It takes each run's public start and the steps that
+`pgl_application::nebula::Run::steps` returned, and folds them as `prove_public` does.
+`CreateVerifier::verify_executions` checks the argument against the caller's starts and
+one claim per run. The statement is DR-038's, so every claim opens the final RAM. The
+number and order of the runs are part of the statement.
+
+`verify_executions` checks no rule across the runs. Starstream owns its transaction rules
+and applies them to the opened final states. `CreateVerifier::verify` keeps the rules of
+the exported fixtures.
+
+Independent proofs commit to the final RAM (DR-040) and joint proofs open it (DR-038).
+The boundary digests use different domains, so neither verifier accepts the other's
+argument.
+
+The batch pads every circuit to the widest one, so both sides must load the same set of
+circuits. The prover holds the witnesses of all runs in memory. One argument admits at
+most eight lanes with more than one step, including the interleaving.
 
 ## Fold three Starstream change spends (DR-039)
 

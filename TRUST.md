@@ -408,6 +408,12 @@ Use only public traces and images. The counter fixture checks Rust witnesses
 against Lean rows. Equivalence of the Rust compiler, Starstream templates and
 ledger verifier to the Lean definitions remains unproved.
 
+`CreateVerifier::verify_executions` takes the starts and step counts from its caller and
+registers no schedule. The caller must authenticate every start. If the caller reads the
+method dictionary or the step counts from the proof, only the bound for proof-selected
+statements above applies. Starstream's joint and independent verifiers do this. They require
+a strictly increasing dictionary, and Starstream's circuit rejects a lookup past its end.
+
 ## Independent Starstream runs (DR-040)
 
 The verifier chooses the circuit and initial image. It reconstructs the

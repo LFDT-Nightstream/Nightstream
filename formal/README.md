@@ -50,6 +50,10 @@ The caller fixes the coefficients that go on the wire.
 | Kind 17 scalar | [Scalar.drive](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarRounds.lean) and [Scalar.driveBy](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarSubstitution.lean) | [FileSubstitution](tests/Exec/ExecScalarSubstitution.lean) covers both kind-17 senders, including the named values, witness evaluation and final transcript. |
 
 For a table calculation, supply a line evaluator to `TExpr.Line` and prove equality on each low/high pair.
+For a representation that survives across rounds, use [TExpr.Steps](ProtogaLattice/Proofs/Folding/Steps.lean).
+Prove that the message agrees whenever the current state represents the columns and that binding any next challenge preserves that relation.
+Establish the initial relation at the actual constructor. `Stored.replaceSteps` uses the existing prover's arrays.
+`Line.steps` covers ordinary line evaluators. `Steps.batch` evaluates a supplied path once.
 For a different algorithm, implement `SumcheckProverC` directly and prove the polynomial equality in `SumcheckProverC.Replacement`.
 Derive shortcut conditions from the caller's inputs and use the reference when they fail.
 [ExecSumcheckChain](tests/Exec/ExecSumcheckChain.lean) covers the original table, batch and decoded checks.
@@ -60,6 +64,13 @@ The [online driver](ProtogaLattice/Proofs/Compression/Transcript/Prover.lean) dr
 For equal-width v1 claims, [the selected row](ProtogaLattice/Proofs/Compression/Argument/ScheduledLayout.lean) determines slice placement, alignment, capacities, inverse span and both round counts.
 [Inputs.checked](ProtogaLattice/Proofs/Compression/Transcript/ScheduledProver.lean) uses legal run prefixes, honest witnesses and regular lookup and row challenges.
 The caller supplies both commitments and the opening, and the opening callback must accept the actual session and three requests.
+
+For incremental execution, [Pass.ofSteps](ProtogaLattice/Proofs/Compression/Transcript/Incremental.lean) drives the same state from the live duplex.
+`Prover.produce_eq` proves equality of the entire draw record and argument, including the saved wire messages.
+[Inputs.plan](ProtogaLattice/Proofs/Compression/Transcript/ScheduledPass.lean) uses the registered fresh, main and key tables.
+[IncrementalFile](tests/Exec/ExecIncremental.lean) carries that choice through encoding, decoding and the opening callback.
+A different implementation of the whole round loop can supply `Pass.agree` directly.
+Use an ordinary equality for a local calculation. A proved `@[csimp]` rule is appropriate when every compiled use should switch together, as in [prefix access](ProtogaLattice/Implementation/Transcript/Prefix.lean).
 
 For kind 17, use `Joint.Registered.fileWith` to replace the seven-coefficient sender and the quadratic prover together.
 Cleared rows justify a zero starting claim and both terminal equations.
@@ -1049,7 +1060,6 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Draws.lean](ProtogaLattice/Implementation/Compression/Transcript/Draws.lean): Reading the challenges and opening session of a kind-15 transcript
 * [Ops.lean](ProtogaLattice/Implementation/Compression/Transcript/Ops.lean): The standard kind-15 compression transcript on the v1 Poseidon2 duplex
-* [Prefix.lean](ProtogaLattice/Implementation/Compression/Transcript/Prefix.lean): Reading a prefix built from successive challenges
 * [Replay.lean](ProtogaLattice/Implementation/Compression/Transcript/Replay.lean): Fixed Poseidon2 replay of the kind-15 verifier
 
 `ProtogaLattice/Implementation/Compression/Verifier/`
@@ -1631,6 +1641,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Step.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Step.lean): One whole-run step's rows refine `WholeRun.step`
 * [Words.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Words.lean): The whole-run step's words and its 23-word carry
 
+`ProtogaLattice/Implementation/Transcript/`
+
+* [Prefix.lean](ProtogaLattice/Implementation/Transcript/Prefix.lean): Reading a prefix built from successive challenges
+
 `ProtogaLattice/Implementation/Transcript/Encoding/`
 
 * [Bytes.lean](ProtogaLattice/Implementation/Transcript/Encoding/Bytes.lean): Byte interfaces of the executable ring: codecs and challenges from field elements
@@ -2061,11 +2075,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Compression/Transcript/`
 
+* [Incremental.lean](ProtogaLattice/Proofs/Compression/Transcript/Incremental.lean): One pass from kind-15 sum-check states to challenges and wire coefficients
 * [Online.lean](ProtogaLattice/Proofs/Compression/Transcript/Online.lean): Driving kind-15 sum-check provers from the verifier's duplex state
 * [Prover.lean](ProtogaLattice/Proofs/Compression/Transcript/Prover.lean): Producing a kind-15 argument in the order of the transcript schedule
 * [QueryFloor.lean](ProtogaLattice/Proofs/Compression/Transcript/QueryFloor.lean): Draw counts on accepting compressed verifier paths
 * [ReadBack.lean](ProtogaLattice/Proofs/Compression/Transcript/ReadBack.lean): Reading back the prover's kind-15 challenges in verifier order
 * [RegisteredProver.lean](ProtogaLattice/Proofs/Compression/Transcript/RegisteredProver.lean): A single kind-15 producer for the running and fresh witnesses
+* [ScheduledPass.lean](ProtogaLattice/Proofs/Compression/Transcript/ScheduledPass.lean): One-pass table senders for the registered kind-15 producer
 * [ScheduledProver.lean](ProtogaLattice/Proofs/Compression/Transcript/ScheduledProver.lean): Kind-15 sum-checks from registered runs to the scheduled file verifier
 * [SendFile.lean](ProtogaLattice/Proofs/Compression/Transcript/SendFile.lean): Encoding the registered kind-15 file and recovering the generated draws
 * [Statement.lean](ProtogaLattice/Proofs/Compression/Transcript/Statement.lean): Registered run words in the kind-15 transcript
@@ -2127,6 +2143,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Folding/`
 
+* [Steps.lean](ProtogaLattice/Proofs/Folding/Steps.lean): Retaining a representation of the folded columns between messages
 * [Sumcheck.lean](ProtogaLattice/Proofs/Folding/Sumcheck.lean): Replacing an executable folding sum-check
 
 `ProtogaLattice/Proofs/Folding/Boot/`
@@ -3638,6 +3655,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecGolden.lean](tests/Exec/ExecGolden.lean): The Poseidon2 circuit, the setup and the golden vector
 * [ExecHash.lean](tests/Exec/ExecHash.lean): SHAKE128 and SHAKE256 known-answer tests
 * [ExecHeterogeneousFresh.lean](tests/Exec/ExecHeterogeneousFresh.lean): Joint extraction for the live create circuit dimensions
+* [ExecIncremental.lean](tests/Exec/ExecIncremental.lean): Retaining the producer state through every kind-15 round
 * [ExecJointBlock.lean](tests/Exec/ExecJointBlock.lean): Audit of the compiled joint memory block
 * [ExecJointDirect.lean](tests/Exec/ExecJointDirect.lean): Joint execution from the direct opening
 * [ExecJointLive.lean](tests/Exec/ExecJointLive.lean): One registered compression format per vector of joint step counts

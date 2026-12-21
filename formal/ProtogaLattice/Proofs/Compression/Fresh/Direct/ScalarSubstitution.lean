@@ -1,4 +1,4 @@
-import ProtogaLattice.Implementation.Compression.Transcript.Prefix
+import ProtogaLattice.Implementation.Transcript.Prefix
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.ScalarRounds
 
 /-! # Replacing the quadratic prover in a registered kind-17 file -/

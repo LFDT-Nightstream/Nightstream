@@ -109,13 +109,15 @@ theorem height (h : Stored e B) (i : Fin k) :
 def tables (h : Stored e B) : Vector (Vector R (2 ^ ℓ)) k :=
   Vector.ofFn fun i => ⟨B.tables[i.val]'(by rw [h.width]; exact i.isLt), h.height i⟩
 
+theorem tables_eq (T : Vector (Vector R (2 ^ ℓ)) k)
+    (h : Stored e (ℓ := ℓ) ⟨T.toArray.map Vector.toArray, prover T e⟩) : h.tables = T := by
+  apply Vector.ext
+  intro i hi
+  simp [tables]
+
 theorem prover_tables (h : Stored e B) : prover h.tables e = B.run := by
   obtain ⟨T, rfl⟩ := h
-  have eq (h : Stored e (ℓ := ℓ) ⟨T.toArray.map Vector.toArray, prover T e⟩) : h.tables = T := by
-    apply Vector.ext
-    intro i hi
-    simp [tables]
-  exact congrArg (fun U => prover U e) (eq ⟨T, rfl⟩)
+  exact congrArg (fun U => prover U e) (tables_eq T (e := e) ⟨T, rfl⟩)
 
 def replace (h : Stored e B) (L : Line e) : SumcheckProverC.Replacement B.run where
   tables := B.tables

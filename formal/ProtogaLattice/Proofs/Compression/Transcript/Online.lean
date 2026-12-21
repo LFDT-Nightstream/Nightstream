@@ -1,4 +1,4 @@
-import ProtogaLattice.Implementation.Compression.Transcript.Prefix
+import ProtogaLattice.Implementation.Transcript.Prefix
 import ProtogaLattice.Proofs.Compression.Transcript.ReadBack
 import ProtogaLattice.Proofs.Compression.Argument.TableRounds
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Transcript

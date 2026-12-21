@@ -89,6 +89,7 @@ end ProtogaLattice.Tests.ExecFoldingSumcheck
 #audit_axioms ProtogaLattice.Exec.TExpr.Line.prover_eq
 #audit_axioms ProtogaLattice.Exec.TExpr.Stored.width
 #audit_axioms ProtogaLattice.Exec.TExpr.Stored.height
+#audit_axioms ProtogaLattice.Exec.TExpr.Stored.tables_eq
 #audit_axioms ProtogaLattice.Exec.TExpr.Stored.prover_tables
 #audit_axioms ProtogaLattice.Exec.laneFsProof_replace
 #audit_axioms ProtogaLattice.Exec.LaneRounds.stored

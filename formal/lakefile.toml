@@ -90,6 +90,7 @@ roots = [
   "tests.Exec.ExecLaneReuse",
   "tests.Exec.ExecScalarSubstitution",
   "tests.Exec.ExecScheduledSumcheck",
+  "tests.Exec.ExecIncremental",
   "tests.Exec.ExecDuplex",
   "tests.Exec.ExecCCS",
   "tests.Exec.ExecFiatShamir",

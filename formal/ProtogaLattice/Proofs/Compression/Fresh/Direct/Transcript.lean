@@ -1,4 +1,4 @@
-import ProtogaLattice.Implementation.Compression.Transcript.Prefix
+import ProtogaLattice.Implementation.Transcript.Prefix
 import ProtogaLattice.Implementation.Compression.Files.DirectReplay
 
 /-!

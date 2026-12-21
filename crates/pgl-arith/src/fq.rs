@@ -141,7 +141,7 @@ impl Fq {
     }
 
     /// Reduce the unsigned integer `low + high · 2^128` to its canonical field element.
-    #[inline]
+    #[inline(always)]
     pub fn from_u160(low: u128, high: u32) -> Fq {
         Fq::reduce_wide(low, u64::from(high))
     }

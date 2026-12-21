@@ -18,15 +18,42 @@ pub struct E {
 }
 
 impl E {
-    /// Evaluates `self + (other - self) * r`.
+    /// Evaluates `self + (other - self) * r`, taking precomputed `r_im2 = r.im + r.im`.
     #[inline(always)]
-    pub fn fused_lerp(self, other: E, r: E) -> E {
+    pub fn fused_lerp_pre(self, other: E, r: E, r_im2: Fq) -> E {
         let d = other - self;
         let real = u128::from(self.re.get()) + u128::from(d.re.get()) * u128::from(r.re.get());
-        let (real, carry_re) = real.overflowing_add(u128::from(d.im.get()) * u128::from((r.im + r.im).get()));
+        let (real, carry_re) = real.overflowing_add(u128::from(d.im.get()) * u128::from(r_im2.get()));
         let imag = u128::from(self.im.get()) + u128::from(d.re.get()) * u128::from(r.im.get());
         let (imag, carry_im) = imag.overflowing_add(u128::from(d.im.get()) * u128::from(r.re.get()));
         E { re: Fq::reduce_two_products(real, carry_re), im: Fq::reduce_two_products(imag, carry_im) }
+    }
+
+    /// Evaluates `self + (other - self) * r`.
+    #[inline(always)]
+    pub fn fused_lerp(self, other: E, r: E) -> E {
+        self.fused_lerp_pre(other, r, r.im + r.im)
+    }
+
+    /// Evaluates `self * rhs`, taking precomputed `rhs_im2 = rhs.im + rhs.im`.
+    #[inline(always)]
+    pub fn mul_pre(self, rhs: E, rhs_im2: Fq) -> E {
+        let product = |a: Fq, b: Fq| u128::from(a.get()) * u128::from(b.get());
+        let (real, real_carry) = product(self.re, rhs.re).overflowing_add(product(self.im, rhs_im2));
+        let (imaginary, imaginary_carry) = product(self.re, rhs.im).overflowing_add(product(self.im, rhs.re));
+        E {
+            re: Fq::reduce_two_products(real, real_carry),
+            im: Fq::reduce_two_products(imaginary, imaginary_carry),
+        }
+    }
+
+    /// Evaluates `E::from_base(low) + (E::from_base(high) - E::from_base(low)) * r`.
+    #[inline(always)]
+    pub fn fused_lerp_base(low: Fq, high: Fq, r: E) -> E {
+        let d = high - low;
+        let real = u128::from(low.get()) + u128::from(d.get()) * u128::from(r.re.get());
+        let imag = u128::from(d.get()) * u128::from(r.im.get());
+        E { re: Fq::reduce_two_products(real, false), im: Fq::reduce_two_products(imag, false) }
     }
 
     pub const ZERO: E = E { re: Fq::ZERO, im: Fq::ZERO };
@@ -153,8 +180,11 @@ mod tests {
                         let expected_im = ((u128::from(a) * u128::from(d)) % q + (u128::from(b) * u128::from(c)) % q) % q;
                         let expected = E { re: Fq::reduce(expected_re as u64), im: Fq::reduce(expected_im as u64) };
                         assert_eq!(x * y, expected);
+                        assert_eq!(x.mul_pre(y, y.im + y.im), expected);
                         assert_eq!(x.fused_lerp(y, y), x + (y - x) * y);
                         assert_eq!(x.square(), x * x);
+                        assert_eq!(x.fused_lerp_pre(y, y, y.im + y.im), x + (y - x) * y);
+                        assert_eq!(E::fused_lerp_base(x.re, x.im, y), E::from_base(x.re) + y.scale(x.im - x.re));
                     }
                 }
             }

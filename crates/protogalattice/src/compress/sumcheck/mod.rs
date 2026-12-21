@@ -35,6 +35,11 @@ mod metal;
 pub(crate) use metal::{prove_metal_fresh, prove_metal_product};
 
 #[cfg(feature = "prover")]
+mod structured;
+#[cfg(feature = "prover")]
+pub(crate) use structured::{LookupSlice, StructuredLookup, prove_structured};
+
+#[cfg(feature = "prover")]
 pub(crate) type ProductProof = (Vec<KeyRound>, Vec<E>, E);
 
 #[cfg(feature = "prover")]
@@ -166,39 +171,91 @@ fn add<const N: usize>(left: [E; N], right: [E; N]) -> [E; N] {
 #[derive(Clone, Copy, Default)]
 pub(crate) struct ProductSum {
     lo: [u128; 2],
-    wraps: [u64; 2],
+    wraps: [u32; 2],
 }
 
 impl ProductSum {
     #[inline(always)]
     pub(crate) fn add(&mut self, left: E, right: E) {
         let product = |a: Fq, b: Fq| u128::from(a.get()) * u128::from(b.get());
+        let ac = product(left.re, right.re);
         let bd = product(left.im, right.im);
-        self.add_words(0, [product(left.re, right.re), bd, bd]);
-        self.add_words(1, [product(left.re, right.im), product(left.im, right.re)]);
-    }
-
-    #[inline(always)]
-    fn add_words<const N: usize>(&mut self, coordinate: usize, terms: [u128; N]) {
-        let (mut low, mut wraps) = (self.lo[coordinate], self.wraps[coordinate]);
-        for term in terms {
-            let (sum, carry) = low.overflowing_add(term);
-            low = sum;
-            wraps += u64::from(carry);
-        }
-        self.lo[coordinate] = low;
-        self.wraps[coordinate] = wraps;
+        let (s1, c1) = self.lo[0].overflowing_add(ac);
+        let (s2, c2) = s1.overflowing_add(bd << 1);
+        self.lo[0] = s2;
+        self.wraps[0] += ((bd >> 127) as u32) + u32::from(c1) + u32::from(c2);
+        let ad = product(left.re, right.im);
+        let bc = product(left.im, right.re);
+        let (t1, d1) = self.lo[1].overflowing_add(ad);
+        let (t2, d2) = t1.overflowing_add(bc);
+        self.lo[1] = t2;
+        self.wraps[1] += u32::from(d1) + u32::from(d2);
     }
 
     pub(crate) fn value(self) -> E {
-        // A task adds at most 9 word products per pair to either coordinate.
         const EPS: u64 = u64::MAX - pgl_arith::Q + 1;
-        const _: () = assert!(16384u64 * 9 <= u64::MAX / (EPS * EPS));
-        let field = |i: usize| {
-            let (low, high) = (self.lo[i] as u64, (self.lo[i] >> 64) as u64);
-            Fq::reduce(low) + Fq::reduce(high) * Fq::reduce(EPS) + Fq::reduce(self.wraps[i] * (EPS * EPS))
-        };
-        E { re: field(0), im: field(1) }
+        #[cfg(feature = "prover")]
+        const _: () = assert!((PAIRS_PER_TASK as u64) * 9 <= u32::MAX as u64);
+        const _: () = assert!((u32::MAX as u64) <= u64::MAX / (EPS * EPS));
+        E {
+            re: Fq::from_u160(self.lo[0], self.wraps[0]),
+            im: Fq::from_u160(self.lo[1], self.wraps[1]),
+        }
+    }
+}
+
+#[cfg(feature = "prover")]
+#[derive(Clone, Copy, Default)]
+struct BaseProductSum {
+    lo: [u128; 2],
+    wraps: [u32; 2],
+}
+
+#[cfg(feature = "prover")]
+impl BaseProductSum {
+    #[inline(always)]
+    fn add(&mut self, w: Fq, g: E) {
+        let w = u128::from(w.get());
+        let (r, rc) = self.lo[0].overflowing_add(w * u128::from(g.re.get()));
+        self.lo[0] = r;
+        self.wraps[0] += u32::from(rc);
+        let (i, ic) = self.lo[1].overflowing_add(w * u128::from(g.im.get()));
+        self.lo[1] = i;
+        self.wraps[1] += u32::from(ic);
+    }
+
+    #[inline(always)]
+    fn value(self) -> E {
+        const _: () = assert!((WEIGHT_CHUNK / 2) as u64 <= u32::MAX as u64);
+        E {
+            re: Fq::from_u160(self.lo[0], self.wraps[0]),
+            im: Fq::from_u160(self.lo[1], self.wraps[1]),
+        }
+    }
+}
+
+#[cfg(feature = "prover")]
+#[derive(Clone, Copy, Default)]
+struct UnreducedSum {
+    re: u128,
+    im: u128,
+}
+
+#[cfg(feature = "prover")]
+impl UnreducedSum {
+    #[inline(always)]
+    fn add(&mut self, value: E) {
+        self.re += u128::from(value.re.get());
+        self.im += u128::from(value.im.get());
+    }
+
+    #[inline(always)]
+    fn value(self) -> E {
+        const _: () = assert!(((WEIGHT_CHUNK / 2) as u128) <= u128::MAX / (pgl_arith::Q as u128));
+        E {
+            re: Fq::from_u160(self.re, 0),
+            im: Fq::from_u160(self.im, 0),
+        }
     }
 }
 
@@ -325,6 +382,29 @@ impl<L: Fn(usize) -> [E; 4] + Sync, W: WitnessCell> First<'_, L, W> {
                     if let Some(digits) = signed && (!LOOKUP || 2 * start >= self.span) {
                         return signed_pair_sums::<LOOKUP>(cells, digits.get(2 * start..).unwrap_or_default());
                     }
+                    if !LOOKUP {
+                        let mut s0 = BaseProductSum::default();
+                        let mut s1 = BaseProductSum::default();
+                        let cell_start = 2 * start;
+                        let pairs = cells.as_chunks::<2>().0;
+                        let full = self.witness.len().saturating_sub(cell_start) / 2;
+                        let full = full.min(pairs.len());
+                        for (local, &[g0, g1]) in pairs[..full].iter().enumerate() {
+                            let idx = cell_start + 2 * local;
+                            let w0 = self.witness[idx].field();
+                            let w1 = self.witness[idx + 1].field();
+                            s0.add(w0, g0);
+                            s1.add(w1 - w0, g1 - g0);
+                        }
+                        for (local, &[g0, g1]) in pairs[full..].iter().enumerate() {
+                            let idx = cell_start + 2 * (full + local);
+                            let w0 = self.witness.get(idx).map_or(Fq::ZERO, |v| v.field());
+                            let w1 = self.witness.get(idx + 1).map_or(Fq::ZERO, |v| v.field());
+                            s0.add(w0, g0);
+                            s1.add(w1 - w0, g1 - g0);
+                        }
+                        return [s0.value(), s1.value(), E::ZERO];
+                    }
                     let mut sums = [ProductSum::default(); 3];
                     for (local, weight) in cells.as_chunks::<2>().0.iter().enumerate() {
                         let pair = start + local;
@@ -341,6 +421,7 @@ impl<L: Fn(usize) -> [E; 4] + Sync, W: WitnessCell> First<'_, L, W> {
         let span = self.span;
         let lookup = &self.lookup;
         let witness = &self.witness;
+        let ch_im2 = challenge.im + challenge.im;
         let (blocks, sums): (Vec<_>, Vec<_>) = self.weights
             .par_iter_mut()
             .enumerate()
@@ -355,7 +436,7 @@ impl<L: Fn(usize) -> [E; 4] + Sync, W: WitnessCell> First<'_, L, W> {
                     let cell = start + 2 * pair;
                     let low = witness.get(cell).map_or(Fq::ZERO, |v| v.field());
                     let high = witness.get(cell + 1).map_or(Fq::ZERO, |v| v.field());
-                    *entry = [E::from_base(low) + challenge.scale(high - low), Line::new(entry[0], entry[1]).at(challenge)];
+                    *entry = [E::fused_lerp_base(low, high, challenge), entry[0].fused_lerp_pre(entry[1], challenge, ch_im2)];
                     *entry
                 };
                 for pair in (0..len).step_by(2) {
@@ -363,12 +444,16 @@ impl<L: Fn(usize) -> [E; 4] + Sync, W: WitnessCell> First<'_, L, W> {
                     let high = block.entries.get_mut(pair + 1).map_or([E::ZERO; 2], |entry| bind(pair + 1, entry));
                     let cell = start + 2 * pair;
                     let lookup = (LOOKUP && cell < span).then(|| {
-                        let bind = |cell| lines(at(cell), at(cell + 1)).map(|line| line.at(challenge));
-                        let low = bind(cell);
+                        let bind_lu = |c: usize| -> [E; 4] {
+                            let a = at(c);
+                            let b = at(c + 1);
+                            core::array::from_fn(|i| a[i].fused_lerp_pre(b[i], challenge, ch_im2))
+                        };
+                        let low = bind_lu(cell);
                         block.lookup.push(low);
                         let mut high = [E::ZERO; 4];
                         if cell + 2 < span && pair + 1 < len {
-                            high = bind(cell + 2);
+                            high = bind_lu(cell + 2);
                             block.lookup.push(high);
                         }
                         lines(low, high)
@@ -388,71 +473,40 @@ impl Block<'_> {
         if i < self.len { self.entries[i] } else { [E::ZERO; 2] }
     }
 
-    fn bind_pair(&mut self, pair: usize, challenge: E) -> [E; 2] {
-        let bound = lines(self.at(2 * pair), self.at(2 * pair + 1)).map(|line| line.at(challenge));
+    fn bind_pair(&mut self, pair: usize, challenge: E, ch_im2: Fq) -> [E; 2] {
+        let a = self.at(2 * pair);
+        let b = self.at(2 * pair + 1);
+        let bound = [a[0].fused_lerp_pre(b[0], challenge, ch_im2), a[1].fused_lerp_pre(b[1], challenge, ch_im2)];
         self.entries[pair] = bound;
         bound
     }
 
-    fn bind_lookup(&mut self, pair: usize, challenge: E) -> [E; 4] {
+    fn bind_lookup(&mut self, pair: usize, challenge: E, ch_im2: Fq) -> [E; 4] {
         let low = self.lookup[2 * pair];
         let high = self.lookup.get(2 * pair + 1).copied().unwrap_or([E::ZERO; 4]);
-        let bound = lines(low, high).map(|line| line.at(challenge));
+        let bound = core::array::from_fn(|i| low[i].fused_lerp_pre(high[i], challenge, ch_im2));
         self.lookup[pair] = bound;
         bound
     }
 
     fn bind_and_round<const LOOKUP: bool>(&mut self, challenge: E) -> [E; 3] {
-        let pairs = self.len.div_ceil(2);
-        if !LOOKUP {
-            let mut total = [E::ZERO; 3];
-            let full_quads = self.len / 4;
-            for start_q in (0..full_quads).step_by(PAIRS_PER_TASK) {
-                let end_q = (start_q + PAIRS_PER_TASK).min(full_quads);
-                let mut sums = [ProductSum::default(); 2];
-                for q in start_q..end_q {
-                    let src = 4 * q;
-                    let dst = 2 * q;
-                    let [w0, g0] = self.entries[src];
-                    let [w1, g1] = self.entries[src + 1];
-                    let [w2, g2] = self.entries[src + 2];
-                    let [w3, g3] = self.entries[src + 3];
-                    let wl = w0 + (w1 - w0) * challenge;
-                    let gl = g0 + (g1 - g0) * challenge;
-                    let wh = w2 + (w3 - w2) * challenge;
-                    let gh = g2 + (g3 - g2) * challenge;
-                    self.entries[dst] = [wl, gl];
-                    self.entries[dst + 1] = [wh, gh];
-                    sums[0].add(wl, gl);
-                    sums[1].add(wh - wl, gh - gl);
-                }
-                total[0] += sums[0].value();
-                total[1] += sums[1].value();
-            }
-            if 2 * full_quads < pairs {
-                let mut sums = [ProductSum::default(); 2];
-                for pair in (2 * full_quads..pairs).step_by(2) {
-                    let low = self.bind_pair(pair, challenge);
-                    let high = if pair + 1 < pairs { self.bind_pair(pair + 1, challenge) } else { [E::ZERO; 2] };
-                    sums[0].add(low[0], low[1]);
-                    sums[1].add(high[0] - low[0], high[1] - low[1]);
-                }
-                total[0] += sums[0].value();
-                total[1] += sums[1].value();
-            }
+        let ch_im2 = challenge.im + challenge.im;
+        if !LOOKUP || self.lookup.is_empty() {
+            let ([s0, s1], pairs) = structured::bind_entries_pair::<LOOKUP>(self.entries, self.len, challenge, ch_im2);
             self.len = pairs;
-            return total;
+            return [s0, s1, E::ZERO];
         }
+        let pairs = self.len.div_ceil(2);
         let lookup_pairs = self.lookup.len().div_ceil(2);
         let mut total = [E::ZERO; 3];
         for start in (0..pairs).step_by(2 * PAIRS_PER_TASK) {
             let mut sums = [ProductSum::default(); 3];
             for pair in (start..(start + 2 * PAIRS_PER_TASK).min(pairs)).step_by(2) {
-                let low = self.bind_pair(pair, challenge);
-                let high = if pair + 1 < pairs { self.bind_pair(pair + 1, challenge) } else { [E::ZERO; 2] };
+                let low = self.bind_pair(pair, challenge, ch_im2);
+                let high = if pair + 1 < pairs { self.bind_pair(pair + 1, challenge, ch_im2) } else { [E::ZERO; 2] };
                 let lookup = (LOOKUP && pair < lookup_pairs).then(|| {
-                    let low = self.bind_lookup(pair, challenge);
-                    let high = if pair + 1 < lookup_pairs { self.bind_lookup(pair + 1, challenge) } else { [E::ZERO; 4] };
+                    let low = self.bind_lookup(pair, challenge, ch_im2);
+                    let high = if pair + 1 < lookup_pairs { self.bind_lookup(pair + 1, challenge, ch_im2) } else { [E::ZERO; 4] };
                     lines(low, high)
                 });
                 accumulate::<LOOKUP>(&mut sums, lines(low, high), lookup);
@@ -960,6 +1014,57 @@ pub(crate) fn check<R: AsRef<[E]>>(rounds: &[R], point: &[E], mut claim: E) -> R
     Ok(claim)
 }
 
+#[cfg(test)]
+mod product_sum_tests {
+    use super::*;
+
+    #[test]
+    fn product_sum_matches_naive_at_max_field_values_and_carries() {
+        const MAX_COUNT: usize = 1 << 14;
+        #[cfg(feature = "prover")]
+        assert_eq!(MAX_COUNT, PAIRS_PER_TASK);
+
+        let q_m1 = Fq::from_canonical(pgl_arith::Q - 1).unwrap();
+        let q_m2 = Fq::from_canonical(pgl_arith::Q - 2).unwrap();
+        let max_e = E { re: q_m1, im: q_m1 };
+        let near_max = E { re: q_m2, im: q_m1 };
+        let mixed_a = E { re: q_m1, im: Fq::ONE };
+        let mixed_b = E { re: Fq::ONE, im: q_m2 };
+
+        assert_eq!(ProductSum::default().value(), E::ZERO);
+
+        for count in [1, 2, 17, 256, MAX_COUNT] {
+            let mut sum = ProductSum::default();
+            let mut naive = E::ZERO;
+            for _ in 0..count {
+                sum.add(max_e, max_e);
+                naive += max_e * max_e;
+            }
+            assert_eq!(sum.value(), naive, "max_e * max_e repeated {count} times");
+        }
+
+        let pairs = [
+            (max_e, max_e),
+            (near_max, max_e),
+            (max_e, mixed_a),
+            (mixed_b, near_max),
+            (mixed_a, mixed_b),
+            (E { re: q_m2, im: q_m2 }, E { re: q_m1, im: q_m2 }),
+            (E { re: Fq::ONE, im: q_m1 }, E { re: q_m1, im: Fq::ONE }),
+        ];
+        for count in [1, 2, 17, 256, MAX_COUNT] {
+            let mut sum = ProductSum::default();
+            let mut naive = E::ZERO;
+            for i in 0..count {
+                let (l, r) = pairs[i % pairs.len()];
+                sum.add(l, r);
+                naive += l * r;
+            }
+            assert_eq!(sum.value(), naive, "mixed max/near-max/one sequence len {count}");
+        }
+    }
+}
+
 #[cfg(all(test, feature = "prover"))]
 mod signed_pair_tests {
     use super::*;
@@ -998,7 +1103,7 @@ mod signed_pair_tests {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "prover"))]
 mod fresh_only_tests {
     use super::*;
 
@@ -1012,7 +1117,7 @@ mod fresh_only_tests {
 
     #[test]
     fn prove_fresh_only_matches_dense_across_partial_chunks() {
-        compare_with_dense(|t,w,g,c,r,k| prove_fresh_only(t,w,g,c,r,k,Vec::new()));
+        compare_with_dense(|t, w, g, c, r, k| prove_fresh_only(t, w, g, c, r, k, Vec::new()));
     }
 
     #[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
@@ -1020,8 +1125,8 @@ mod fresh_only_tests {
     #[ignore = "requires a hardware Metal device"]
     fn masked_metal_fresh_rounds_match_dense_across_partial_chunks() {
         let gpu = pgl_metal::ProductSumcheck::new().unwrap();
-        compare_with_dense(|t,w,g,c,r,k| {
-            let ((messages, point, value), weights) = prove_metal_fresh(&gpu,t,w,g,c,r,k).unwrap();
+        compare_with_dense(|t, w, g, c, r, k| {
+            let ((messages, point, value), weights) = prove_metal_fresh(&gpu, t, w, g, c, r, k).unwrap();
             (messages, point, value, weights, Vec::new())
         });
     }

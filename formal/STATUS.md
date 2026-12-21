@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 511 targets in 70 test modules.
-- 491 depend on: choice, Quot.sound, propext.
+- 514 targets in 71 test modules.
+- 494 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -61,6 +61,7 @@ These targets have no test theorem closing them without additional premises.
 - `ExecChange.Mismatch` (tests.Exec.ExecChange)
 - `ExecChange.PublicAccepts` (tests.Exec.ExecChange)
 - `ExecChange.Spend.Valid` (tests.Exec.ExecChange)
+- `ExecIncremental.Carried` (tests.Exec.ExecIncremental)
 - `ExecJointLive.Base.Passing` (tests.Exec.ExecJointLive)
 - `ExecJointLive.Base.accepts` (tests.Exec.ExecJointLive)
 - `ExecJointLive.acceptedFalseClaim` (tests.Exec.ExecJointLive)
@@ -301,8 +302,9 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `IncrementalFile` | `incrementalFile` | choice, Quot.sound, propext |  | `d70cb8c5111a8a85` |  |
-| `IncrementalRounds` | `incrementalRounds` | choice, Quot.sound, propext |  | `0a8a4620807dc728` |  |
+| `IncrementalFile` | `incrementalFile` | choice, Quot.sound, propext |  | `d70cb8c5111a8a85` | One-pass kind-15 production preserves the file bytes, decoding, sum-checks and opening callback on the scheduled inputs. |
+| `IncrementalRounds` | `incrementalRounds` | choice, Quot.sound, propext |  | `0a8a4620807dc728` | Binding a state after each draw agrees with both the supplied challenge path and the live kind-15 duplex. |
+| `MixedScheduledInput` | `mixedScheduledInput` | choice, Quot.sound, propext |  | `2adf1f42f0246d2a` | The registered byte equality and decoder cover both a fresh run and a 64-step run with nonzero carried state, without requiring the opaque opening to verify. |
 
 ## `tests.Exec.ExecJointBlock`
 
@@ -518,6 +520,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `MergedRoundMessages` | `mergedRoundMessages` | choice, Quot.sound, propext |  | `b5d66c1daa6ed0fc` | On nonempty messages, the recovered round polynomials pass the round checks for the claimed sum, with each message's length as its round's degree bound, and the verifier's output claim is the last claim of the chain. |
 | `MergedRoundZero` | `mergedRoundZero` | choice, Quot.sound, propext |  | `4e294b7692e0c314` | Round 0's range term in small integers: for residues `c_{y,0}`, `c_{y,1}` at slot pair `y` and any `e_y` in `E`, coordinate `i` of `∑_y NC(c_{y,0} + x (c_{y,1} − c_{y,0})) · e_y`, with `NC(Y) = ∏_{a=−b+1}^{b−1} (Y − a)`, is the residue of the integer sum `∑_y NC(d_{y,0} + x (d_{y,1} − d_{y,0})) · centre(coord_i e_y)` with `d = centre c`, for every `b` and every point `x`; and modulo `2^64 − 59` an integer `s` has the residue of `(s mod 2^64) + 59 ⌊s / 2^64⌋`. |
 
+## `tests.Exec.ExecPhases`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LanePhaseExecution` | `lanePhaseExecution` | choice, Quot.sound, propext |  | `b1fca6126c7e4105` | The one-pass lane loop returns every reference challenge and the final transcript. |
+
 ## `tests.Exec.ExecRange`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -568,6 +576,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `FileSubstitution` | `fileSubstitution` | choice, Quot.sound, propext |  | `2bf95dbf0cfab786` | Replacing both provers preserves the entire file. |
+| `JointReplacements` | `jointReplacements` | choice, Quot.sound, propext |  | `1f820f314935968a` | For any registered kind-17 input the two agreement obligations are simultaneously inhabited and yield equality to the original file. |
 | `ScalarKernel` | `scalarKernel` | choice, Quot.sound, propext |  | `99f41d43ec7a3d42` | A quadratic kernel that agrees with the product polynomial at each prefix produces the same wire, challenges, final value and sponge as the incremental table driver. |
 
 ## `tests.Exec.ExecScheduledSumcheck`

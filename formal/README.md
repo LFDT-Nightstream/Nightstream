@@ -58,6 +58,12 @@ For a different algorithm, implement `SumcheckProverC` directly and prove the po
 Derive shortcut conditions from the caller's inputs and use the reference when they fail.
 [ExecSumcheckChain](tests/Exec/ExecSumcheckChain.lean) covers the original table, batch and decoded checks.
 
+The [lane phases](ProtogaLattice/Proofs/Folding/Lane/Phases.lean) use the coefficient and position identities in [Rounds](ProtogaLattice/Implementation/Folding/Lane/Computation/Rounds.lean).
+A phase emits its message before accepting a challenge. Only the slot draws reach the position constructor.
+`compose_eq` reduces agreement to the fresh, slot and position polynomials.
+[LanePhaseExecution](tests/Exec/ExecPhases.lean) compares the retained messages and transcript with the lane loop and also covers a supplied path.
+Use `Phase.replace` to obtain the original prefix interface when calling the whole step. This adapter can repeat work across prefixes.
+
 For kind 15, start from [Prover.unchanged](ProtogaLattice/Proofs/Compression/Transcript/Substitution.lean) and replace any combination of the per-run, main and key senders.
 The [online driver](ProtogaLattice/Proofs/Compression/Transcript/Prover.lean) draws each challenge after absorbing the corresponding message.
 [Registered.online](ProtogaLattice/Proofs/Compression/Transcript/RegisteredProver.lean) supplies the tables and named values from the same witnesses.
@@ -75,6 +81,11 @@ Use an ordinary equality for a local calculation. A proved `@[csimp]` rule is ap
 For kind 17, use `Joint.Registered.fileWith` to replace the seven-coefficient sender and the quadratic prover together.
 Cleared rows justify a zero starting claim and both terminal equations.
 Reading the encoded file also requires a nonempty registration, a representable main round count and the prescribed commitment length.
+
+[MixedScheduledInput](tests/Exec/ExecIncremental.lean) applies the byte and decoding theorem to a legal pair of one-step and 64-step statements with a nonzero carried value.
+Reversing the one-step condition admits a vacuous proof but excludes this instance.
+[JointReplacements](tests/Exec/ExecScalarSubstitution.lean) constructs both kind-17 substitutions together for any given registration.
+Neither test establishes the existence of an honest registered witness or an accepted opening.
 
 The kernels and transcript drivers run on concrete inputs.
 The registered statements, columns and mathematical witnesses still use noncomputable definitions.
@@ -2160,6 +2171,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Count.lean](ProtogaLattice/Proofs/Folding/Lane/Count.lean): DR-030: the stacked front end on the lane cube, on fixed openings, counted
 * [Layout.lean](ProtogaLattice/Proofs/Folding/Lane/Layout.lean): DR-030: the hybrid layout, a witness's lanes decoded into its columns
 * [PairDensity.lean](ProtogaLattice/Proofs/Folding/Lane/PairDensity.lean): Density of collision witnesses after selecting a pair of accepting final challenges
+* [Phases.lean](ProtogaLattice/Proofs/Folding/Lane/Phases.lean): Sequential and simultaneous contributions to a lane sum-check message
 * [Sumcheck.lean](ProtogaLattice/Proofs/Folding/Lane/Sumcheck.lean): DR-030 steps with alternative sum-check messages
 
 `ProtogaLattice/Proofs/Folding/Lane/Extraction/`
@@ -3676,6 +3688,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecMemorySpans.lean](tests/Exec/ExecMemorySpans.lean): DR-037's spans: their targets and the axiom audit of every theorem of the spans
 * [ExecMerged.lean](tests/Exec/ExecMerged.lean): DR-015's merged sum-check, executable: the round messages, the closed forms and the prover
 * [ExecOrbit63.lean](tests/Exec/ExecOrbit63.lean): Axiom audits for the scaled dyadic commitment transform
+* [ExecPhases.lean](tests/Exec/ExecPhases.lean): Online lane messages and the same messages on a supplied path
 * [ExecPieceInner.lean](tests/Exec/ExecPieceInner.lean): Checks for the linked create's inner CBOR fields
 * [ExecPieceMetadata.lean](tests/Exec/ExecPieceMetadata.lean): Canonical create metadata decoder checks
 * [ExecPieceWire.lean](tests/Exec/ExecPieceWire.lean): Checks for the linked create proof envelope

@@ -54,6 +54,29 @@ theorem fileSubstitution : FileSubstitution := by
   rw [eq]
   exact r.read_scalar W f fits
 
+/-- For any registered kind-17 input the two agreement obligations are
+simultaneously inhabited and yield equality to the original file. -/
+def JointReplacements : Prop :=
+  ∀ {budget bytes : ℕ} {valid : Bytes → Bool} (r : Joint.Registered budget) (W : ℕ → ZMod Params.v1Modulus)
+    (f : File r.k (r.fileProfile bytes) valid) (fits : r.profile.wVars < Params.v1Modulus),
+    ∃ (fresh : ∀ g, Fresh.Online (r.split.n g)) (kernel : Scalar.Kernel r.profile.wVars),
+      (∀ g α γ β i past, (fresh g α γ β i past).get =
+        r.send (fun j => r.columns j W) g α γ β (List.ofFn past)) ∧
+      Scalar.Correct kernel ∧
+      r.fileWith W f fits (fun g => Fresh.fromPrefix (fresh g)) kernel = r.withScalar W f fits
+
+theorem jointReplacements : JointReplacements := by
+  intro budget bytes valid r W f fits
+  let fresh : ∀ g, Fresh.Online (r.split.n g) := fun g α γ β _ past =>
+    Vector.ofFn (r.send (fun j => r.columns j W) g α γ β (List.ofFn past))
+  have same : ∀ g α γ β i past, (fresh g α γ β i past).get =
+      r.send (fun j => r.columns j W) g α γ β (List.ofFn past) := by
+    intro g α γ β i past
+    funext j
+    exact Vector.getElem_ofFn j.isLt
+  exact ⟨fresh, Scalar.table _, same, Scalar.table_correct _,
+    (fileSubstitution r W f fits fresh (Scalar.table _) same (Scalar.table_correct _)).1⟩
+
 private def sample (j : Fin 2) (i : ℕ) : E :=
   ⟨Fin.ofNat _ (i + 2*j.val + 1), Fin.ofNat _ (i*i + j.val + 2)⟩
 
@@ -84,3 +107,4 @@ end ProtogaLattice.Tests.ExecScalarSubstitution
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Joint.Registered.fileBy_congr
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Joint.Registered.fileWith_eq
 #audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.Joint.Registered.replay_fileWith
+#audit_axioms ProtogaLattice.Tests.ExecScalarSubstitution.jointReplacements

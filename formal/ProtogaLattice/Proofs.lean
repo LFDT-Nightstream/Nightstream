@@ -89,6 +89,7 @@ import ProtogaLattice.Proofs.Folding.Merged.Batch
 import ProtogaLattice.Proofs.Folding.Merged.Computation.RangeBound
 import ProtogaLattice.Proofs.Folding.Merged.Extractor
 import ProtogaLattice.Proofs.Folding.Merged.Fold
+import ProtogaLattice.Proofs.Folding.Lane.Phases
 import ProtogaLattice.Proofs.Folding.Merged.Sumcheck
 import ProtogaLattice.Proofs.Folding.PGLFold.Cheat
 import ProtogaLattice.Proofs.Folding.PGLFold.RewindShape

@@ -1,5 +1,29 @@
 # Audit scope and threat model
 
+**This document is a dated snapshot. It does not describe the current tree.** It scopes an audit of v1
+at DR-030's unit H6e, 2026-11-22. Its line counts are of revision `2161e56` in the former repository,
+`dcSpark/ProtogaLattice`, and DR-033's changes of 2026-11-23 were worked in afterwards. This
+repository starts at the import `98bcf7b` of 2026-12-06. It does not hold `2161e56` or the other
+project revisions that the sections below cite, and their pull request numbers are the former
+repository's. After the import, `fcd700b` of 2026-12-10 updated two passages for DR-037, and no
+later commit changed the scope. Read each "now", "today", path, count and statement about CI as of
+those dates. Sentences that begin "Since the snapshot" were added on 2026-12-21 and state the tree
+at `923b4cd`.
+
+Since the snapshot, these parts were added or moved, and the scope below does not cover them:
+
+- `crates/` holds seven crates, with `pgl-metal`, in 168 Rust files of 50,513 lines
+  (`git ls-files crates | grep '\.rs$' | xargs cat | wc -l`), and `frontend/` is a second workspace.
+- `lane::` and `lane_ivc::` are no longer module paths. The crate root exports the entry points
+  (`crates/protogalattice/src/lib.rs`).
+- The direct one-step proofs, wire kinds 16 and 17 (DR-034), and the compact lane, version 2 of the
+  lane formats (DR-035).
+- The whole-run memory check (DR-037), the joint memory circuits (DR-038), the change chain (DR-039),
+  the committed boundary (DR-040) and the live Starstream adapter.
+
+For the current tree read [SPEC.md](SPEC.md), [TRUST.md](TRUST.md), [formal/STATUS.md](formal/STATUS.md)
+and [crates/DESIGN.md](crates/DESIGN.md).
+
 This document covers ProtogaLattice v1: DR-030's step on the lane cube, DR-027's stacked light step
 with its rows on the `2^25` lanes of `2^19` ring elements, with DR-018's IVC in one slot, at most
 64 steps a run. It describes the protocol, the Lean development and the Rust at DR-030's unit H6e
@@ -250,7 +274,8 @@ Three take Akita's opening knowledge for DR-037's create (`OpeningKnowledge`),
 take its checkpoint coupling (`CheckpointOpening`), `CompactRegisteredSmallCreateSound`,
 `CompactRegisteredWholeRunSound`, `RegisteredWholeRunSound` and `WholeRunCheckpointSound`. No
 target takes another
-(`formal/STATUS.md`, Summary). Fifteen of the twenty-nine decision records state that
+(`formal/STATUS.md`, Summary). Since the snapshot these counts have grown, and `formal/STATUS.md`
+gives the current ones. At the snapshot fifteen of the twenty-nine decision records state that
 their choices were not confirmed with the paper's authors, and none states that they were.
 
 v1 targets 120 bits (DR-012, "Security target"). The owner counts the interactive step's 120 bits
@@ -351,7 +376,8 @@ accepted κ = 17 with DR-030 on 2026-11-21.
    accumulator's bodies, and DR-020 the final proof's, without a new version. The decider key
    has no framing (DR-014, Open; `crates/DESIGN.md`, open question 2). DR-017, proposed, sets out
    each format and the choices the owner has to make. It was written for the run package, which
-   DR-018's Phase 8 deleted, and gives kind 5 to it.
+   DR-018's Phase 8 deleted, and gives kind 5 to it. Since the snapshot kinds 16 and 17 carry the
+   direct one-step proofs (DR-034), and version 2 marks the compact lane's formats (DR-035).
 4. **The prover's commitment and encoding took a different time on some inputs that are almost
    all zero, and the lane kernels have not been timed in full.** Before DR-030 the dudect test in
    `crates/protogalattice/src/tests/ct_timing.rs` failed on an Apple M5 Pro with its all-zero
@@ -402,7 +428,9 @@ accepted κ = 17 with DR-030 on 2026-11-21.
    Mathlib's compiled files come from `lake exe cache get`, and nothing checks them again
    (`TRUST.md` section 2). To check every proof, build from an empty `formal/.lake` (`VERIFY.md`,
    step 4). The nightly `dependencies` and `ct-timing` jobs and the `fuzz` job's 10-minute runs
-   run only from the default branch, so they start once they are merged.
+   run only from the default branch, so they start once they are merged. Since the snapshot
+   the Rust jobs other than `ct-timing` moved to GitHub-hosted runners
+   (`.github/workflows/rust.yml`).
 8. **CI's largest jobs.** The Lean job's longest program is `pgl-lane-golden`, which writes the
    golden circuit, setup and run at κ = 17 in 705 s beside a Lean build, and `pgl-lane-package`
    writes v1's `F'` on the lane cube and its package in about 64 s (measured 2026-11-22 and in
@@ -438,7 +466,8 @@ accepted κ = 17 with DR-030 on 2026-11-21.
    whether the audit lists (A1) as an assumption with no security level, as decision 2 offers for
    Fiat–Shamir.
 5. **The license.** `Cargo.toml` declares Apache-2.0 for the crates. The repository has no license
-   file, and the GitHub repository is internal with no license.
+   file, and the GitHub repository is internal with no license. Since the snapshot this is settled in
+   part: this repository has held the Apache-2.0 text in [LICENSE](LICENSE) since its import.
 6. **PR #8.** Whether the Aeneas extraction of `pgl-arith` (DR-016, proposed in that PR) is part of
    the audit.
 7. **The pinned paper.** How the auditor receives the Markdown copy that `paper/errata.py` pins.

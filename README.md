@@ -119,7 +119,7 @@ The runner writes the proof size, the timings and the peak memory to `measuremen
 
 Read the documents in this order:
 
-1. [AUDIT.md](AUDIT.md) covers what to audit, the threat model, and the known issues.
+1. [AUDIT.md](AUDIT.md) covers what to audit, the threat model, and the known issues, as a snapshot of 2026-11-22.
 2. [SPEC.md](SPEC.md) gives v1's parameters, encodings, transcript, and algorithms.
 3. [TRUST.md](TRUST.md) says what each claim rests on, including the assumptions that Lean does not prove.
 4. [formal/README.md](formal/README.md) describes the Lean layout.

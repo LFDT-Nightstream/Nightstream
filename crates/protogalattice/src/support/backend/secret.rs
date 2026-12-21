@@ -708,13 +708,6 @@ impl ClaimScale for TernaryScaled {
 
 #[cfg(feature = "compress")]
 impl Secret<pgl_arith::rq::evaluations::EvaluationProducts> {
-    pub(crate) fn add_public_product(
-        &mut self,
-        public: &pgl_arith::rq::evaluations::Evaluations,
-        secret: &Secret<pgl_arith::rq::evaluations::Evaluations>,
-    ) {
-        self.0.add(public, &secret.0);
-    }
     pub(crate) fn add_evaluations<const N: usize>(
         &mut self, mask: &mut Self, public: [&pgl_arith::rq::evaluations::Evaluations; N],
         masked_words: &[Secret<pgl_arith::rq::evaluations::Evaluations>; N], mask_words: &[Secret<pgl_arith::rq::evaluations::Evaluations>; N],

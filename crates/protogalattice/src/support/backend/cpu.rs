@@ -472,10 +472,8 @@ impl Cpu {
         workers: usize,
     ) -> (SecretVec<Rq>, Option<folding::SparseColumnWeights<'s>>) {
         let threads = self.threads().min(workers);
-        let start = std::time::Instant::now();
-        let mut columns = folding::SparseColumnWeights::new(setup, point, budget, threads);
+        let columns = folding::SparseColumnWeights::new(setup, point, budget, threads);
         let count = 1 << setup.verifier_key().shape().ellz();
-        let prepared = start.elapsed();
         let digits = signed.as_chunks::<D>().0;
         let claims = folding::secret_claims::<1, TernaryScaled>(
             setup.private_matrices(),
@@ -490,18 +488,6 @@ impl Cpu {
             threads,
             columns.as_ref(),
         );
-        if std::env::var_os("PGL_RETAIN_DICTIONARY").is_some()
-            && let Some(table) = &mut columns
-        {
-            table.compact_for_g(setup, budget);
-        }
-        if std::env::var_os("PGL_ROUND_TIMINGS").is_some() {
-            std::eprintln!(
-                "FRESH_NAMED workers={threads} weights_us={} claims_us={}",
-                prepared.as_micros(),
-                (start.elapsed() - prepared).as_micros()
-            );
-        }
         (claims, columns)
     }
 

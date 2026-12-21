@@ -374,7 +374,7 @@ impl<L: Fn(usize) -> [E; 4] + Sync, W: WitnessCell> First<'_, L, W> {
     }
 
     fn round<const LOOKUP: bool>(&self) -> [E; 3] {
-        let signed = std::env::var_os("PGL_SIGNED_FIRST_ROUND").and_then(|_| W::signed_slice(self.witness));
+        let signed = W::signed_slice(self.witness);
         self.weights.par_iter().enumerate()
             .map(|(task, weights)| {
                 weights.chunks(2 * PAIRS_PER_TASK).enumerate().map(|(half, cells)| {

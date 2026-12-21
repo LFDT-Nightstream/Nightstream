@@ -528,31 +528,10 @@ pub(crate) fn restore_tails(tails: &[WeightTail], delta: E, folded: &[[u64; 2]],
 #[cfg(feature = "prover")]
 pub(crate) const BLOCKS_PER_TASK: usize = super::sumcheck::WEIGHT_CHUNK / D;
 #[cfg(feature = "prover")]
-enum ProjectionColumns<'s> {
-    Dense(Vec<E>),
-    Sparse { weights: crate::folding::SparseColumnWeights<'s>, powers: Vec<E> },
-}
-#[cfg(feature = "prover")]
-impl ProjectionColumns<'_> {
-    #[inline]
-    fn at(&self, column: usize) -> E {
-        match self {
-            Self::Dense(values) => values[column],
-            Self::Sparse { weights, powers } => {
-                if column == 0 {
-                    return E::ZERO;
-                }
-                weights.column(column).fold(E::ZERO, |sum, (matrix, &[re, im])| sum + powers[matrix] * E { re, im })
-            }
-        }
-    }
-}
-
-#[cfg(feature = "prover")]
-struct Projection<'a, 's> {
+struct Projection<'a> {
         setup: &'a LaneSetup,
         offset: usize,
-        columns: ProjectionColumns<'s>,
+        columns: Vec<E>,
         threes: Vec<Fq>,
         evaluation: [E; D],
         powers: [E; D],
@@ -562,18 +541,18 @@ struct Projection<'a, 's> {
         mu: E,
     }
 #[cfg(feature = "prover")]
-pub(crate) struct Prepared<'a, 's> {
-    projections: Vec<Projection<'a, 's>>,
+pub(crate) struct Prepared<'a> {
+    projections: Vec<Projection<'a>>,
     tails: Vec<WeightTail>,
 }
 #[cfg(feature = "prover")]
-pub(crate) fn prepare<'a, 's>(
+pub(crate) fn prepare<'a>(
     claims: &[Claim<'a>],
     layout: &Layout,
     challenges: &Challenges,
-    fresh_weights: &mut [Option<crate::folding::SparseColumnWeights<'s>>],
+    fresh_weights: &mut [Option<crate::folding::SparseColumnWeights<'_>>],
     live: &[usize],
-) -> Prepared<'a, 's> {
+) -> Prepared<'a> {
     use super::sumcheck::WEIGHT_CHUNK;
     let point = Point::new(challenges.delta);
     let transform = super::ring::LaneTransform::new(&point);
@@ -589,36 +568,21 @@ pub(crate) fn prepare<'a, 's>(
         // table as soon as its projection has consumed it, even when offsets reorder the claims.
         let cached = c.checked_sub(claims.len() - fresh_weights.len()).and_then(|index| fresh_weights[index].take());
         let columns = match cached {
-            Some(weights) if std::env::var_os("PGL_STREAM_COLUMNS").is_some() => ProjectionColumns::Sparse { weights, powers: omega[KAPPA + 1..].to_vec() },
             Some(weights) => {
-            let powers = &omega[KAPPA + 1..];
-            let layout = claim.setup.layout();
-            let count = layout.spans().map_or(layout.columns(), |(head, spans)| head.saturating_add(spans.len()).min(layout.columns()));
-            let combined=powers.len()==4 && std::env::var_os("PGL_COLUMN_PRODUCT_SUM").is_some();
-            let templates=combined.then(||core::array::from_fn::<_,16,_>(|mask|{
-                let mut active=[E::ZERO;4];
-                let mut total=E::ZERO;
-                for (n,v) in powers.iter().enumerate().filter(|(i,_)|mask&(1<<i)!=0).map(|(_,v)|v).enumerate(){
-                    active[n] = *v; total += *v;
-                }
-                (total,active)
-            }));
-            ProjectionColumns::Dense((0..count).into_par_iter().map(|c| {
-                if c == 0 { return E::ZERO }
-                if let Some(templates)=&templates && let Some((entries,mask))=weights.projection_entries(c) {
-                    let (total,terms)=&templates[mask as usize];
-                    let Some((first,others))=entries.split_first() else {return E::ZERO;};
-                    if others.iter().all(|w|w==first) {
-                        return *total * E{re:first[0],im:first[1]};
-                    }
-                    let mut sum=super::sumcheck::ProductSum::default();
-                    for (&v,&[re,im]) in terms.iter().zip(entries){sum.add(v,E{re,im});}
-                    return sum.value();
-                }
-                weights.column(c).fold(E::ZERO, |sum, (matrix, &[re, im])| sum + powers[matrix] * E { re, im })
-            }).collect())
+                let powers = &omega[KAPPA + 1..];
+                let layout = claim.setup.layout();
+                let count = layout.spans().map_or(layout.columns(), |(head, spans)| head.saturating_add(spans.len()).min(layout.columns()));
+                (0..count)
+                    .into_par_iter()
+                    .map(|c| {
+                        if c == 0 {
+                            return E::ZERO;
+                        }
+                        weights.column(c).fold(E::ZERO, |sum, (matrix, &[re, im])| sum + powers[matrix] * E { re, im })
+                    })
+                    .collect()
             }
-            None => ProjectionColumns::Dense(column_weights(claim, &omega)),
+            None => column_weights(claim, &omega),
         };
         let threes = threes(claim.setup.layout().digits());
         let powers = transform.scaled_powers(mu);
@@ -659,7 +623,7 @@ pub(crate) fn assemble(
     layout: &Layout,
     challenges: &Challenges,
     folded: &[[u64; 2]],
-    prepared: Prepared<'_, '_>,
+    prepared: Prepared<'_>,
     signed: Option<&[i8]>,
 ) -> Result<AssembledWeights, CompressError> {
     use super::sumcheck::WEIGHT_CHUNK;
@@ -697,13 +661,13 @@ pub(crate) fn assemble(
                     let layout = projection.setup.owners();
                     if let Some(range) = layout.single_digit_columns(block) {
                         let start = range.start;
-                        coefficients[0] += projection.columns.at(start);
+                        coefficients[0] += projection.columns[start];
                         for (coefficient, column) in coefficients[1..].iter_mut().rev().zip(start + 1..range.end) {
-                            *coefficient -= projection.columns.at(column);
+                            *coefficient -= projection.columns[column];
                         }
                     } else {
                         layout.visit_columns(block, |c, digit, lanes| {
-                            let weight = projection.columns.at(c);
+                            let weight = projection.columns[c];
                             for (lane, &scale) in lanes.zip(&projection.threes[digit..]) {
                                 let term = weight.scale(scale);
                                 if lane == 0 { coefficients[0] += term; } else { coefficients[D - lane] -= term; }

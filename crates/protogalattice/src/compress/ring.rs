@@ -47,7 +47,6 @@ impl Point {
 pub(crate) struct LaneTransform<'a> {
     point: &'a Point,
     scaled: Option<([E; D], E)>,
-    striped: bool,
 }
 
 #[cfg(feature = "prover")]
@@ -58,7 +57,7 @@ impl<'a> LaneTransform<'a> {
             let factor = E::ONE + reciprocal;
             Some((point.powers.map(|power| power * factor), inverse(factor)?))
         });
-        Self { point, scaled, striped: std::env::var_os("PGL_STRIPED_TRANSFORM").is_some() }
+        Self { point, scaled }
     }
 
     pub(crate) fn lanes(&self, element: &[E; D]) -> [E; D] {
@@ -73,47 +72,31 @@ impl<'a> LaneTransform<'a> {
         let Some((scaled, reciprocal)) = &self.scaled else {
             return self.point.lanes(element).map(|lane| lane * powers[0]);
         };
-        if self.striped {
-            const STRIPES: usize = 8;
-            const LANES: usize = D / STRIPES;
-            let mut terms = [E::ZERO; D];
-            let mut sums = [E::ZERO; STRIPES];
-            for i in 0..LANES {
-                for (stripe, sum) in sums.iter_mut().enumerate() {
-                    let lane = stripe * LANES + i;
-                    let term = element[D - 1 - lane] * scaled[D - 1 - lane];
-                    terms[lane] = term;
-                    *sum += term;
-                }
-            }
-            let mut start = sums.iter().copied().fold(E::ZERO, |a, b| a + b) * *reciprocal;
-            let mut current = sums.map(|v| {
-                let before = start;
-                start -= v;
-                before
-            });
-            let mut result = [E::ZERO; D];
-            for i in 0..LANES {
-                for (stripe, s) in current.iter_mut().enumerate() {
-                    let lane = stripe * LANES + i;
-                    result[lane] = *s * powers[lane];
-                    *s -= terms[lane];
-                }
-            }
-            return result;
-        }
+        const STRIPES: usize = 8;
+        const LANES: usize = D / STRIPES;
         let mut terms = [E::ZERO; D];
-        let mut sum = E::ZERO;
-        for lane in 0..D {
-            let term = element[lane] * scaled[lane];
-            terms[D - 1 - lane] = term;
-            sum += term;
+        let mut sums = [E::ZERO; STRIPES];
+        for i in 0..LANES {
+            for (stripe, sum) in sums.iter_mut().enumerate() {
+                let lane = stripe * LANES + i;
+                let term = element[D - 1 - lane] * scaled[D - 1 - lane];
+                terms[lane] = term;
+                *sum += term;
+            }
         }
-        let mut remaining = sum * *reciprocal;
-        let mut result = [remaining * powers[0]; D];
-        for lane in 1..D {
-            remaining -= terms[lane - 1];
-            result[lane] = remaining * powers[lane];
+        let mut start = sums.iter().copied().fold(E::ZERO, |a, b| a + b) * *reciprocal;
+        let mut current = sums.map(|v| {
+            let before = start;
+            start -= v;
+            before
+        });
+        let mut result = [E::ZERO; D];
+        for i in 0..LANES {
+            for (stripe, s) in current.iter_mut().enumerate() {
+                let lane = stripe * LANES + i;
+                result[lane] = *s * powers[lane];
+                *s -= terms[lane];
+            }
         }
         result
     }

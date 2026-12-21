@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 493 targets in 64 test modules.
-- 473 depend on: choice, Quot.sound, propext.
+- 499 targets in 65 test modules.
+- 479 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -540,6 +540,17 @@ These theorems state the indicated proposition under the listed binders or recor
 | `LinkedRunCreateRealSound` | `linkedRunCreateRealSound` | choice, Quot.sound, propext | Akita | `7fe3ea9755c4bebf` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted linked create of three checked whole-run claims and two midpoints on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
 | `LinkedRunCreateWireSound` | `linkedRunCreateWireSound` | choice, Quot.sound, propext | Akita | `5d93564767480999` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from accepted bytes of the linked create, whose verifier inputs are the create's, on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
 | `WholeRunCreateRealSound` | `wholeRunCreateRealSound` | choice, Quot.sound, propext | Akita | `d81f72cdca56e60d` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted create of three checked whole-run claims on six lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
+
+## `tests.Exec.ExecSumcheckChain`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AggregateRounds` | `aggregateRounds` | choice, Quot.sound, propext |  | `bbd93e87f2c3c19c` | The cubic main and quadratic key checks accept the same argument. |
+| `DirectRounds` | `directRounds` | choice, Quot.sound, propext |  | `5367911f4208a296` | Registered batches use only the previous challenges and send seven coefficients. |
+| `FreshTranscript` | `freshTranscript` | choice, Quot.sound, propext |  | `f61f0af803aacd02` | For cleared rows, replay from the registered key recovers every generated batch and satisfies each fresh terminal equation. |
+| `LaneFreshRounds` | `laneFreshRounds` | choice, Quot.sound, propext |  | `8717c9eb59878a2c` | Kind 15 uses the actual fresh commitment and the run's public substitution. |
+| `ScalarReplay` | `scalarReplay` | choice, Quot.sound, propext |  | `a6680af3412ddff7` | The kind-17 file includes the quadratic rounds, witness value and all fresh groups. |
+| `TableExecution` | `tableExecution` | choice, Quot.sound, propext |  | `90e63b2538193955` | The same table expression determines online, cached and decoded rounds. |
 
 ## `tests.Meta.NonVacuity`
 

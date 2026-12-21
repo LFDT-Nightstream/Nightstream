@@ -85,6 +85,7 @@ roots = [
   "tests.Exec.ExecBoot",
   "tests.Exec.ExecHash",
   "tests.Exec.ExecPoseidon2",
+  "tests.Exec.ExecSumcheckChain",
   "tests.Exec.ExecDuplex",
   "tests.Exec.ExecCCS",
   "tests.Exec.ExecFiatShamir",

@@ -31,6 +31,32 @@ remaining obligations. The [premise inventory](artifacts/claims-premises.tsv) li
 binders of each public theorem. The [open propositions](artifacts/open-claims.txt) and
 [audited status](STATUS.md) record the outstanding specifications and the tested targets.
 
+## A reference prover for sum-check experiments
+
+Start at [ExecSumcheckChain](tests/Exec/ExecSumcheckChain.lean).
+Keep the caller's statement fixed while experimenting with a faster implementation.
+Prove that the replacement returns the same messages for every valid input and challenge prefix.
+If a shortcut needs extra conditions, derive them from the caller's inputs or fall back to the reference wherever they fail.
+
+| Path | What the caller checks |
+|---|---|
+| Lane, merged and range folding | The existing [LaneFSHonest](tests/Exec/ExecLane.lean), [MergedHonestProver](tests/Exec/ExecMerged.lean) and [ExecNCRqComplete](tests/Exec/ExecRange.lean) use their own table expressions and caller conditions. |
+| [TableExecution](ProtogaLattice/Proofs/Compression/Argument/TableRounds.lean) | The lane prover and compression use the same low-bit-first table folds. Round `i` receives exactly the first `i` challenges. Computing all messages in one pass gives the same coefficients. With a sufficient degree bound, the decoded checker reaches the true final evaluation. |
+| [LaneFreshRounds](ProtogaLattice/Proofs/Compression/Argument/FreshRounds.lean) | For a v1 `FreshOK` witness the 25 kind-15 messages have nine coefficients each. The checker starts at zero and reaches `FreshCheck` for the run's commitment. |
+| [AggregateRounds](ProtogaLattice/Proofs/Compression/Verifier/AggregateRounds.lean) | The cubic main and quadratic key rounds reach `CheckedAggregate` for one lane statement. This uses packed slices, four lookup challenges, bounded witnesses and small tables where lookups apply, representable lengths, fitting key dimensions and regular challenges. |
+| [DirectRounds](ProtogaLattice/Proofs/Compression/Fresh/Direct/Reference.lean) | The kind-17 prover evaluates the registered gates directly. The seven transmitted coefficients, equality coordinate and running claim recover the full degree-eight round. |
+| [FreshTranscript](ProtogaLattice/Proofs/Compression/Fresh/Direct/JointTranscript.lean) and [ScalarReplay](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarRounds.lean) | The scalar rounds continue from the last fresh group's sponge. Five named claims per run determine the initial sum. Cleared rows and a representable round count give both terminal equations. Reading the encoded file also requires a nonempty registration and the prescribed commitment length. |
+
+For kind 15, compare a candidate's decoded argument with `MainLane.Batch.reference`.
+For kind 17, pass the candidate sender to `Joint.Registered.fileBy` and prove equality with `withScalar`.
+This covers the generated file, including the witness evaluation and the public inputs used by replay.
+Build the caller tests with `lake build --wfail +tests.Exec.ExecSumcheckChain`.
+
+The kernels run on concrete tables. Registered columns and lane statements still use noncomputable definitions.
+Kind 15 checks fresh and aggregate parts separately at supplied challenges.
+Kind 17 replays the version 1 transcript and takes a commitment and opening from the caller.
+Opening verification, the compact version 2 format and Rust execution remain outside these results.
+
 ## Library layout
 
 The source path determines the Lean import. The same protocol can have a specification, an executable construction, and a proof connecting the two.
@@ -1924,7 +1950,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Compression/Argument/`
 
+* [FreshRounds.lean](ProtogaLattice/Proofs/Compression/Argument/FreshRounds.lean): The fresh kind-15 sum-check from an honest lane witness
+* [HintRounds.lean](ProtogaLattice/Proofs/Compression/Argument/HintRounds.lean): Omitting the linear coefficient in compression sum-checks
+* [HonestRounds.lean](ProtogaLattice/Proofs/Compression/Argument/HonestRounds.lean): Running the decoded round verifier on a prover's exact messages
 * [Rounds.lean](ProtogaLattice/Proofs/Compression/Argument/Rounds.lean): Sum-checks on the decoded kind-15 argument
+* [TableRounds.lean](ProtogaLattice/Proofs/Compression/Argument/TableRounds.lean): Table sum-check for compression
 
 `ProtogaLattice/Proofs/Compression/Files/`
 
@@ -1940,9 +1970,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CompactRegistered.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean): Registered whole-run direct proofs with the compact circuit
 * [Composition.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Composition.lean): Joint extraction from batched direct-assignment sum-checks
 * [Joint.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Joint.lean): Joint application and memory at the direct one-step checkpoint
+* [JointTranscript.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/JointTranscript.lean): Registered DirectFresh proofs on the kind-17 transcript
+* [Reference.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Reference.lean): DirectFresh reference rounds for the seven-coefficient wire
 * [RegisteredLanes.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredLanes.lean): Joint direct-assignment extraction for any number of registered lanes
 * [RegisteredRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredRows.lean): Direct-assignment rows for any number of registered lanes
 * [RunFrame.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean): The registered direct assignment of DR-037's six whole-run lanes
+* [ScalarRounds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarRounds.lean): The quadratic scalar sum-check following the kind-17 fresh batches
+* [Transcript.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Transcript.lean): Producing the fresh messages read by the kind-17 transcript
 
 `ProtogaLattice/Proofs/Compression/Game/`
 
@@ -2002,9 +2036,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Compression/Verifier/`
 
+* [AggregateRounds.lean](ProtogaLattice/Proofs/Compression/Verifier/AggregateRounds.lean): The kind-15 main and key sum-checks on a single lane batch
 * [Bad.lean](ProtogaLattice/Proofs/Compression/Verifier/Bad.lean): The bad sets of the verifier's draws and their densities
 * [Bound.lean](ProtogaLattice/Proofs/Compression/Verifier/Bound.lean): The soundness bound of the verifier game
 * [Complete.lean](ProtogaLattice/Proofs/Compression/Verifier/Complete.lean): Completeness of the verifier at the level of the claims
+* [MainLane.lean](ProtogaLattice/Proofs/Compression/Verifier/MainLane.lean): From lane witnesses to the main verifier equation
 * [Run.lean](ProtogaLattice/Proofs/Compression/Verifier/Run.lean): The bound of one interactive run of the verifier game
 * [Sound.lean](ProtogaLattice/Proofs/Compression/Verifier/Sound.lean): Soundness of the verifier game on the paths that avoid the bad sets
 * [Sum.lean](ProtogaLattice/Proofs/Compression/Verifier/Sum.lean): The sum of the first sum-check against the claimed sum
@@ -3566,6 +3602,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecRange.lean](tests/Exec/ExecRange.lean): DR-003's range proof as an executable reference
 * [ExecRq.lean](tests/Exec/ExecRq.lean): The executable ring `R_q` and its byte interfaces
 * [ExecRunCreate.lean](tests/Exec/ExecRunCreate.lean): DR-037's whole-run create: its frame of any number of runs and the axiom audit of its theorems
+* [ExecSumcheckChain.lean](tests/Exec/ExecSumcheckChain.lean): Sum-check callers shared by executable prover experiments
 
 `tests/Meta/`
 

@@ -48,12 +48,14 @@ import ProtogaLattice.Proofs.Compression.Akita.Terminal.Observation.Fork
 import ProtogaLattice.Proofs.Compression.Akita.Terminal.Pool.Replay
 import ProtogaLattice.Proofs.Compression.Akita.Terminal.Range.RangeTree
 import ProtogaLattice.Proofs.Compression.Algebra.Point
+import ProtogaLattice.Proofs.Compression.Argument.FreshRounds
 import ProtogaLattice.Proofs.Compression.Files.Budget
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactCompression
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RegisteredRows
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.RunFrame
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.ScalarRounds
 import ProtogaLattice.Proofs.Compression.Heterogeneous.RunCreate
 import ProtogaLattice.Proofs.Compression.History.Joint
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge
@@ -65,6 +67,7 @@ import ProtogaLattice.Proofs.Compression.Transcript.Statement
 import ProtogaLattice.Proofs.Compression.Transcript.Total
 import ProtogaLattice.Proofs.Compression.Transfer.AdmittedTransfer
 import ProtogaLattice.Proofs.Compression.Transfer.OpeningTransfer
+import ProtogaLattice.Proofs.Compression.Verifier.AggregateRounds
 import ProtogaLattice.Proofs.Compression.Verifier.Complete
 import ProtogaLattice.Proofs.Compression.Verifier.Run
 import ProtogaLattice.Proofs.Compression.Verifier.Sum

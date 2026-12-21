@@ -13,7 +13,7 @@ def IncrementalRounds : Prop :=
   ∀ {k n : ℕ} {e : TExpr E k} {State : ℕ → Type} (a : TExpr.Steps e State)
     (st : State n) (t : TExpr.Columns E k n), a.represents st t →
       (∀ i pre, (a.prover st i pre).toPoly = (TExpr.prover t e i pre).toPoly) ∧
-      (∀ xs, a.batch st xs = (a.prover st).msgs xs) ∧
+      (∀ xs, (a.batch st xs).get = (a.prover st).msgs xs) ∧
       ∀ w s, advance w a st s = collect w (TExpr.prover t e) s
 
 theorem incrementalRounds : IncrementalRounds :=
@@ -43,6 +43,7 @@ end ProtogaLattice.Tests.ExecIncremental
 #audit_axioms ProtogaLattice.Tests.ExecIncremental.incrementalRounds
 #audit_axioms ProtogaLattice.Tests.ExecIncremental.incrementalFile
 #audit_axioms ProtogaLattice.Exec.TExpr.Steps.agree
+#audit_axioms ProtogaLattice.Exec.TExpr.Steps.batch_succ
 #audit_axioms ProtogaLattice.Exec.TExpr.Steps.batch_eq
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.CompressedTranscript.Online.advance_eq
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.CompressedTranscript.Online.Prover.sendFresh_eq

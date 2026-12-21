@@ -42,14 +42,14 @@ theorem advance_eq (w : ℕ) (a : TExpr.Steps e State) (st : State n) (s : Spong
         (Fin.tail (α := fun _ => E) (Fin.cons x past)) = _
       rw [Fin.cons_zero,Fin.tail_cons]
     have rows {d : ℕ} (t : State d) (xs : Fin d → E) :
-        wire w (a.prover t) xs = fun i j => (a.batch t xs i).coeff j.val := by
+        wire w (a.prover t) xs = fun i j => ((a.batch t xs).get i).coeff j.val := by
       rw [a.batch_eq]; rfl
     rw [advance]
     simp only [ih]
     unfold collect
     rw [drive]
     simp only [next]
-    simp only [rows, TExpr.Steps.batch, Fin.cons_zero, Fin.tail_cons, Prod.mk.injEq]
+    simp only [rows, TExpr.Steps.batch_succ, Fin.cons_zero, Fin.tail_cons, Prod.mk.injEq]
     refine ⟨rfl,rfl,?_⟩
     funext i j
     cases i using Fin.cases <;> simp only [Fin.cons_zero,Fin.cons_succ]; rfl

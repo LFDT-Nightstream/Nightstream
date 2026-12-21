@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 509 targets in 69 test modules.
-- 489 depend on: choice, Quot.sound, propext.
+- 511 targets in 70 test modules.
+- 491 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -296,6 +296,13 @@ These theorems state the indicated proposition under the listed binders or recor
 | `Poseidon2CCS` | `poseidon2CCS` | choice, Quot.sound, propext |  | `4b9014d868807ce6` | Poseidon2 as a CCS over `ℤ_q` on a state of width `w`, for any instance with `α > 0` and any sizes that fit. |
 | `Poseidon2CircuitV1` | `poseidon2CircuitV1` | choice, Quot.sound, propext |  | `bda17a30085b2f2e` | DR-014's golden circuit, DR-008's instance on a state of width 16 with `M = n = 256`, has 150 S-boxes, its cells on its first 166 rows and an honest assignment of 183 columns; an assignment with `z_0 = 1` that satisfies it has output state `permute` of its input state; and the honest assignment of any 16 elements satisfies it, holds them as its input state, and holds their permutation as its output state. |
 | `Poseidon2PositionRounds` | `poseidon2PositionRounds` | Quot.sound, propext |  | `fc2a6a03e938d95b` | DR-014's golden circuit has degree `7`, so at `b = 2` the merged step's position rounds send `max(2b, deg + 1) = 8` elements of `E`. |
+
+## `tests.Exec.ExecIncremental`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `IncrementalFile` | `incrementalFile` | choice, Quot.sound, propext |  | `d70cb8c5111a8a85` |  |
+| `IncrementalRounds` | `incrementalRounds` | choice, Quot.sound, propext |  | `0a8a4620807dc728` |  |
 
 ## `tests.Exec.ExecJointBlock`
 

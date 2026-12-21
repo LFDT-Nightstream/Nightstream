@@ -50,23 +50,32 @@ def replace (st : State n) {t : Columns R k n} (ok : a.represents st t) :
     SumcheckProverC.Replacement (TExpr.prover t e) :=
   ⟨⟨t.toArray.map Vector.toArray, a.prover st⟩, a.agree ok⟩
 
-def batch : {n : ℕ} → State n → (Fin n → R) → Fin n → UPoly R
-  | 0, _, _ => Fin.elim0
+def batch : {n : ℕ} → State n → (Fin n → R) → Vector (UPoly R) n
+  | 0, _, _ => #v[]
   | _+1, st, xs =>
     let head := a.message st
     let tail := batch (a.bind (xs 0) st) (Fin.tail xs)
-    Fin.cons head tail
+    Vector.ofFn (Fin.cons head tail.get)
+
+theorem batch_succ (st : State (n+1)) (xs : Fin (n+1) → R) :
+    (a.batch st xs).get =
+      Fin.cons (a.message st) (a.batch (a.bind (xs 0) st) (Fin.tail xs)).get := by
+  rw [batch]
+  funext i
+  exact Vector.getElem_ofFn i.isLt
 
 theorem batch_eq (st : State n) (xs : Fin n → R) :
-    a.batch st xs = (a.prover st).msgs xs := by
+    (a.batch st xs).get = (a.prover st).msgs xs := by
   induction n with
   | zero => exact funext fun i => i.elim0
   | succ n ih =>
     funext i
     cases i using Fin.cases with
-    | zero => rfl
+    | zero =>
+      rw [batch_succ, Fin.cons_zero]
+      rfl
     | succ i =>
-      rw [batch, Fin.cons_succ, ih]
+      rw [batch_succ, Fin.cons_succ, ih]
       rfl
 
 end Steps

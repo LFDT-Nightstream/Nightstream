@@ -214,7 +214,10 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
         || batches
             .iter()
             .zip(&proof.fresh)
-            .any(|((counts, _), rounds)| rounds.len() != counts.rounds || rounds.iter().any(|round| round.len() != counts.coefficients - omitted))
+            .any(|((counts, _), rounds)| {
+                rounds.len() != counts.rounds
+                    || rounds.iter().any(|round| counts.coefficients.checked_sub(omitted) != Some(round.len()))
+            })
     {
         return Err(CompressError::Rejected("a fresh sum-check does not have its run's shape"));
     }

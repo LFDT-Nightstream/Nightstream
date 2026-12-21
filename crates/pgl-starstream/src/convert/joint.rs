@@ -1,5 +1,5 @@
 use protogalattice::{
-    Affine, Application, JointMemoryError, JointMemoryShape, JointTransition, MemoryPort, Span,
+    Affine, JointMemoryError, JointMemoryShape, JointTransition, MemoryPort, Span, StepCircuit,
 };
 
 use super::{Planned, op_fields, plan, span};
@@ -7,7 +7,7 @@ use crate::{ConvertError, Form, Fq, Run, live::LiveError};
 
 pub(crate) struct JointBlock {
     pub shape: JointMemoryShape,
-    pub application: Application,
+    pub application: StepCircuit,
     pub spans: Vec<Span>,
     pub inputs: Vec<u32>,
 }
@@ -98,7 +98,7 @@ impl JointBlock {
             inputs,
             lane_count,
         } = JointLayout::new(run)?;
-        let circuit = shape
+        let application = shape
             .circuit_with_transition(transition, |b, state, aux, ports| {
                 let mut columns = vec![Affine::default(); run.variables];
                 for (v, value) in run.app_in.clone().zip(state) {
@@ -125,7 +125,6 @@ impl JointBlock {
                 run.app_out.clone().map(var).collect()
             })
             .map_err(LiveError::Joint)?;
-        let application = Application::from(circuit);
         let mut spans = application.fields();
         spans[..shape.bit_inputs()].fill(Span::Lane);
         let start = shape.bit_inputs() + run.state.len();

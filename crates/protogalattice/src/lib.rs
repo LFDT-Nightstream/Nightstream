@@ -102,7 +102,7 @@ pub use circuit::apps as circuits;
 #[cfg(feature = "prover")]
 pub use support::backend;
 
-pub use circuit::fprime::assembly::{Application, AssemblyError, CellRule, LaneAssembly};
+pub use circuit::fprime::assembly::{AssemblyError, CellRule, LaneAssembly};
 pub use circuit::ccs::builder::{Affine, BuildError, Pow7, Row, RowKind, StepBuilder, StepCircuit, Var};
 pub use folding::transcript::bundle::{Commitment, Reject};
 pub use circuit::ccs::{Ccs, CcsError, CcsSummary, Cell, MAX_LOG_SIZE, Term};
@@ -116,7 +116,7 @@ pub use circuit::memory::joint::{JointMemoryError, JointMemoryShape, JointTransi
 #[cfg(feature = "prover")]
 pub use circuit::memory::joint::{MemoryOperation, MemoryWitness};
 pub use circuit::memory::MemoryGeometry;
-pub use circuit::fprime::package::{BatchError, LeanBlock, Package, PackageError};
+pub use circuit::fprime::package::{BatchError, Package, PackageError};
 pub use support::commitment::{KeySpec, PpDigest, SetupError};
 #[cfg(all(feature = "prover", feature = "compress"))]
 pub use support::commitment::{SharedCommitmentKey, SharedKeyCoverage};

@@ -27,7 +27,7 @@ use std::time::Instant;
 use pgl_hash::poseidon2::{self, WIDTH, permute_with};
 use pgl_testvec::{circuit_files, golden_words, lane_package_meta};
 use protogalattice::circuits::chain;
-use protogalattice::{Affine, Application, Cpu, Fq, KeySpec, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, Package, Row, StepBuilder, StepCircuit, verify_lane_ivc};
+use protogalattice::{Affine, Cpu, Fq, KeySpec, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, Package, Row, StepBuilder, StepCircuit, verify_lane_ivc};
 
 const USAGE: &str = "usage: memory <steps> [--chain <links>] [--write|--verify <proof>]";
 
@@ -50,7 +50,7 @@ fn main() {
         Package::from_bytes(&ccs, &witness, inputs).expect("the package loads")
     });
     let assembly = phase("build", || {
-        let block = Application::from(chain_circuit(links));
+        let block = chain_circuit(links);
         let spans = block.fields();
         LaneAssembly::new(fprime, block, &spans).expect("the chain fits after the circuit")
     });

@@ -3,9 +3,8 @@
 //! `assembleCells_laneFprimeCCS` and `v1_laneAssembleCells`, `Implementation/Circuits/Assembly/Assembly.lean`'s `assembleCells`)
 //!
 //! Lean emits v1's step circuit `F'`, which checks the fold, without an application, and a user
-//! never runs Lean. An application is a block of rows on a state of the circuit's width, an
-//! [`Application`]: a [`StepCircuit`] that `StepBuilder<Row>` built, or a [`LeanBlock`] that Lean
-//! emitted whole. [`LaneAssembly::new`] attaches it to Lean's `F'`,
+//! never runs Lean. An application is a block of rows on a state of the circuit's width, a
+//! [`StepCircuit`] that `StepBuilder<Row>` built. [`LaneAssembly::new`] attaches it to Lean's `F'`,
 //! in Rust, as Lean's `assemble` defines: the circuit's cells, then each block cell `(r, c, v)` at
 //! row
 //! `first_row + r` and column `place(c)`, where local column 0 is the constant, columns `1..=2w`
@@ -59,7 +58,7 @@ use crate::folding::{Layout, Span};
 #[cfg(feature = "prover")]
 use crate::folding::LaneSetup;
 use crate::lifecycle::slot_head;
-use crate::circuit::fprime::package::{LeanBlock, Package};
+use crate::circuit::fprime::package::Package;
 use crate::circuit::ccs::shape::Profile;
 
 /// v1's digits a field value on the lane cube (`spanLayoutC ℓz (2^19) 64 41`): `(3^41 − 1)/2` is
@@ -142,18 +141,6 @@ impl Interface {
         self.zi_column + self.state_width
     }
 
-    /// Invert the placement of a cell known to belong to this block.
-    #[cfg(feature = "prover")]
-    pub(crate) fn local_column(&self, col: usize) -> usize {
-        if col >= self.first_column {
-            col - self.first_column + 1 + 2 * self.state_width
-        } else if col == 0 {
-            0
-        } else {
-            col - self.zi_column + 1
-        }
-    }
-
     /// Where the block's cell `c` goes, its row after the circuit's rows and its column by
     /// `blockColumn`.
     fn place(&self, c: &Cell) -> Cell {
@@ -167,75 +154,17 @@ impl Interface {
     }
 }
 
-/// An application's block: one `StepBuilder<Row>` built, or one Lean emitted whole. Each IVC step
-/// runs its `execute` on `z_i` and the step's private inputs, which gives `z_{i+1}` and the block's
-/// own columns: a built block's from its gates, and Lean's from its program, with `z_{i+1}` from
-/// its forms and its words as the private inputs.
-#[derive(Clone, Debug)]
-pub enum Application {
-    /// A block that `StepBuilder<Row>` built.
-    Built(StepCircuit),
-    /// A block Lean emitted whole.
-    Lean(LeanBlock),
-}
-
-impl From<StepCircuit> for Application {
-    fn from(block: StepCircuit) -> Application {
-        Application::Built(block)
-    }
-}
-
-impl From<LeanBlock> for Application {
-    fn from(block: LeanBlock) -> Application {
-        Application::Lean(block)
-    }
-}
-
-impl Application {
-    /// The block's CCS on its local columns.
-    pub fn ccs(&self) -> &Ccs {
-        match self {
-            Application::Built(b) => b.ccs(),
-            Application::Lean(b) => b.ccs(),
-        }
-    }
-
-    /// The rows used.
-    pub(crate) fn rows(&self) -> usize {
-        match self {
-            Application::Built(b) => b.rows(),
-            Application::Lean(b) => b.rows(),
-        }
-    }
-
-    /// The local columns used, from the constant to the last own column.
-    pub(crate) fn columns(&self) -> usize {
-        match self {
-            Application::Built(b) => b.columns(),
-            Application::Lean(b) => b.columns(),
-        }
-    }
-
+impl StepCircuit {
     /// Every own column on a [`Span::Field`]: v1's reference layout (Lean's `Block.fields`), which
     /// every block fits (`Block.fitsSpans_fields`).
     pub fn fields(&self) -> Vec<Span> {
         vec![Span::Field; self.columns() - (1 + 2 * self.ccs().summary().state_width() as usize)]
     }
-
-    /// The block's local assignment for the public `input_state` and the secret `private_inputs`,
-    /// every row of the block checked: `1`, both states, then the block's own columns.
-    #[cfg(feature = "prover")]
-    pub fn execute(&self, input_state: &[Fq], private_inputs: &[crate::support::backend::Secret<Fq>]) -> Result<crate::support::backend::Assignment, crate::circuit::ccs::builder::ExecuteError> {
-        match self {
-            Application::Built(b) => b.execute(input_state, private_inputs),
-            Application::Lean(b) => b.execute(input_state, private_inputs),
-        }
-    }
 }
 
 /// The checks of the block alone against the circuit's `package`: the circuit's row kind and state
 /// width, and every cell's rules.
-fn check_block(package: &Package, block: &Application) -> Result<(), AssemblyError> {
+fn check_block(package: &Package, block: &StepCircuit) -> Result<(), AssemblyError> {
     let (l, b) = (package.ccs().summary(), block.ccs().summary());
     if b.s() != l.s() || b.terms() != l.terms() {
         return Err(AssemblyError::RowKind);
@@ -259,7 +188,7 @@ fn check_block(package: &Package, block: &Application) -> Result<(), AssemblyErr
 struct Attached {
     package: Package,
     at: Interface,
-    block: Application,
+    block: StepCircuit,
     log_cols: u32,
 }
 
@@ -268,7 +197,7 @@ impl Attached {
     /// the slot holds `z_{i+1}`, and that the block's rows and own columns fit the CCS's after the
     /// circuit's. The assembled CCS has the least power of two of columns that holds the block's
     /// own after the circuit's, at least the package's and at most `2^MAX_LOG_SIZE`.
-    fn new(package: Package, block: Application) -> Result<Attached, AssemblyError> {
+    fn new(package: Package, block: StepCircuit) -> Result<Attached, AssemblyError> {
         check_block(&package, &block)?;
         let w = package.state_width();
         let at = Interface::of(&package, slot_head(w));
@@ -344,23 +273,6 @@ pub struct LaneAssembly {
 }
 
 impl LaneAssembly {
-    /// Use the cells in `setup` to check a Lean block.
-    /// Call this on a clone of the assembly after building the key from the original.
-    /// A setup built with an independent layout leaves this assembly unchanged, even if the layouts compare equal.
-    ///
-    /// This drops the block's reference to the local matrices. Subsequent steps check rows directly in the setup.
-    /// Requesting the local CCS through [`LeanBlock::ccs`] or [`LeanBlock::assignment`] rebuilds and caches it.
-    #[cfg(feature = "prover")]
-    pub fn share_execution_rows(&mut self, setup: &LaneSetup) {
-        if !core::ptr::eq(self.layout(), setup.layout()) {
-            return;
-        }
-        match &mut self.attached.block {
-            Application::Lean(block) => block.share_placed_matrices(setup, self.attached.at),
-            Application::Built(_) => {}
-        }
-    }
-
     /// Attach `block`, an application on the package's state width, to Lean's `F'` on the lane
     /// cube, `package`, its own column `j` on `spans[j]`, after checking them as the module
     /// documentation lists: the package must be `F'` on the lane cube, the slot must hold
@@ -374,16 +286,16 @@ impl LaneAssembly {
     /// after `F'`'s, at least the package's. Lean's theorems hold for `F'` at every `ℓz`, above 21
     /// too (`v1_laneAssembleCells`, `v1Lane_knowledgeSound`, `v1Lane_complete`), and Lean emits the
     /// package at `ℓz = 17`, whose cells a wider CCS's `F'` has (`v1LaneAlone_eq_padCols`).
-    pub fn new(package: Package, block: impl Into<Application>, spans: &[Span]) -> Result<LaneAssembly, AssemblyError> {
+    pub fn new(package: Package, block: StepCircuit, spans: &[Span]) -> Result<LaneAssembly, AssemblyError> {
         let m = lane_elements(&package)?;
-        let attached = Attached::new(package, block.into())?;
+        let attached = Attached::new(package, block)?;
         Self::pack(attached, m, spans)
     }
 
     /// Assemble one batch at the smallest column exponent that fits every block.
     /// Each block must satisfy [`Self::new`]. Additional columns have no cells or lanes
     /// (`v1LaneAlone_eq_padCols`). Both parties must register the same batch before setup.
-    pub fn batch(package: Package, blocks: Vec<(Application, Vec<Span>)>) -> Result<Vec<Self>, AssemblyError> {
+    pub fn batch(package: Package, blocks: Vec<(StepCircuit, Vec<Span>)>) -> Result<Vec<Self>, AssemblyError> {
         let m = lane_elements(&package)?;
         let mut batch = Vec::with_capacity(blocks.len());
         let mut width = 0;
@@ -428,7 +340,7 @@ impl LaneAssembly {
     }
 
     /// The application's block.
-    pub fn block(&self) -> &Application {
+    pub fn block(&self) -> &StepCircuit {
         &self.attached.block
     }
 

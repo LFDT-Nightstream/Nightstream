@@ -77,7 +77,7 @@ pub(crate) enum Reason {
     /// The final check's one bit.
     Verdict,
     /// Whether an application's `execute` gives an assignment that satisfies every row of its
-    /// block, a `StepCircuit`'s or a `LeanBlock`'s: one bit, to the caller who supplied the inputs.
+    /// block: one bit, to the caller who supplied the inputs.
     Satisfied,
     /// The prover's own state, written out for storage (`LaneRunState::export_witness`), the
     /// final proof's witness, which v1 reveals (DR-002), and the compression's witnesses, `U_n`'s
@@ -214,11 +214,6 @@ impl ResidualBits {
         self.0 |= residual.0.get();
     }
 
-    #[inline(always)]
-    pub(crate) fn include_bit(&mut self, value: Secret<Fq>) {
-        self.0 |= value.0.get() >> 1;
-    }
-
     pub(crate) fn satisfied(self) -> Secret<Choice> {
         Secret(self.0.ct_eq(&0))
     }
@@ -282,11 +277,6 @@ impl Secret<Fq> {
         };
         let outside = REACH.get(width).map_or(0, |bound| self.0.abs_centre().ct_gt(bound).unwrap_u8());
         Secret(Fq::reduce(u64::from(outside)))
-    }
-
-    /// The canonical field word is 0 or 1 precisely when all its upper bits are zero.
-    pub(crate) fn is_bit(self) -> Secret<Choice> {
-        Secret((self.0.get() >> 1).ct_eq(&0))
     }
 
     /// Constant-time equality with a public field element.

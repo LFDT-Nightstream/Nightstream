@@ -31,13 +31,13 @@ use core::fmt;
 use pgl_arith::{D, Fq, codec};
 
 use super::{LaneFinalProof, LaneLastFold, slot_head, state_hash};
-use crate::circuit::fprime::assembly::{Application, LaneAssembly};
+use crate::circuit::fprime::assembly::LaneAssembly;
 #[cfg(feature = "compress")]
 use crate::folding::LaneAccumulator;
 #[cfg(feature = "compress")]
 use crate::support::backend::ResidentWitness;
 use crate::support::backend::{Assignment, Backend, Cpu, CpuWitness, Reason, Secret, SecretVec};
-use crate::circuit::ccs::builder::ExecuteError;
+use crate::circuit::ccs::builder::{ExecuteError, StepCircuit};
 use crate::folding::transcript::bundle::Commitment;
 use crate::folding::{LaneKey, LaneRunState, LaneSetup, prove_lane};
 use crate::circuit::fprime::package::PackageError;
@@ -118,7 +118,7 @@ impl Pending {
 
 /// One step of the application's `block` on `z_i` with the step's private inputs: `z_{i+1}`, the
 /// run's public state, and the block's own columns, still secret.
-fn run_block(block: &Application, zi: &[Fq], private_inputs: &[Secret<Fq>]) -> Result<(Vec<Fq>, Assignment, core::ops::Range<usize>), ExecuteError> {
+fn run_block(block: &StepCircuit, zi: &[Fq], private_inputs: &[Secret<Fq>]) -> Result<(Vec<Fq>, Assignment, core::ops::Range<usize>), ExecuteError> {
     let local = block.execute(zi, private_inputs)?;
     let zw = zi.len();
     let next = local[1 + zw..=2 * zw].iter().map(|x| x.declassify(Reason::NextState)).collect();

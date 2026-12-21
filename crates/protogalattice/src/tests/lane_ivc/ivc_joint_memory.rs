@@ -3,7 +3,7 @@ use std::vec;
 use std::vec::Vec;
 
 use crate::{
-    Affine, Application, Cpu, ExecuteError, Fq, IvcError, JointMemoryShape, JointTransition,
+    Affine, Cpu, ExecuteError, Fq, IvcError, JointMemoryShape, JointTransition,
     LaneAssembly, LaneIvc, LaneIvcKey, MemoryOperation, MemoryWitness, RunStatement, Span,
     StepCircuit, compress, compress_lane_ivc, verify_lane_ivc_compressed,
 };
@@ -149,7 +149,7 @@ fn export_counter(rom: &[u32], marker: &str) {
 #[ignore = "compress and verify a v1 proof after every fold in release"]
 fn every_prefix_on_one_lane() {
     let shape = JointMemoryShape::new(&ROM, 2, 5, 2, 0).unwrap();
-    let block = Application::from(counters(&shape, JointTransition::Boundary));
+    let block = counters(&shape, JointTransition::Boundary);
     let mut spans = block.fields();
     spans[..shape.bit_inputs()].fill(Span::Lane);
     let assembly = LaneAssembly::new(super::lane_v1().clone(), block, &spans).unwrap();

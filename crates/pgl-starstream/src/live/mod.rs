@@ -518,10 +518,9 @@ impl ProverCircuit {
         inputs: Vec<u32>,
         template: &Run,
     ) -> (VerifierCircuit, Self) {
-        let mut execution = assembly.clone();
+        let execution = assembly.clone();
         let verifier = VerifierCircuit::new(assembly, shape, template);
         let setup = verifier.key.prover_setup();
-        execution.share_execution_rows(&setup);
         let prover = ProverCircuit {
             inputs,
             assembly: execution,

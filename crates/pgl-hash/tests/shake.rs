@@ -82,3 +82,29 @@ fn two_at_once_is_each_alone() {
         }
     }
 }
+
+#[test]
+fn eight_at_once_is_each_alone() {
+    for len in [0, 1, 7, 8, 85, 167, 168, 169, 336, 505] {
+        let inputs: [Vec<u8>; 8] =
+            core::array::from_fn(|k| test_bytes(len).into_iter().map(|b| b ^ ((k as u8).wrapping_mul(29) ^ 0x5a)).collect());
+        for out_len in [0, 1, 167, 168, 169, 672] {
+            let mut batch: [Vec<u8>; 8] = core::array::from_fn(|_| vec![0u8; out_len]);
+            shake128(inputs.each_ref().map(Vec::as_slice), batch.each_mut().map(Vec::as_mut_slice));
+            for k in 0..8 {
+                let mut single = vec![0u8; out_len];
+                shake128([inputs[k].as_slice()], [single.as_mut_slice()]);
+                assert_eq!(batch[k], single, "u8 lane {k}, {len} in, {out_len} out");
+            }
+        }
+        for words in [0, 1, 20, 21, 22, 84] {
+            let mut batch: [Vec<u64>; 8] = core::array::from_fn(|_| vec![0u64; words]);
+            shake128(inputs.each_ref().map(Vec::as_slice), batch.each_mut().map(Vec::as_mut_slice));
+            for k in 0..8 {
+                let mut single = vec![0u64; words];
+                shake128([inputs[k].as_slice()], [single.as_mut_slice()]);
+                assert_eq!(batch[k], single, "u64 lane {k}, {len} in, {words} words out");
+            }
+        }
+    }
+}

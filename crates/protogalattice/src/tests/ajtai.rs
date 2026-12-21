@@ -38,3 +38,36 @@ fn masked_dot_product_agrees_with_public_commitment_across_chunk_sizes() {
         }
     }
 }
+
+#[test]
+fn batched_key_commit_and_blinded_commit_match_reference_at_tail_sizes() {
+    let seed = [23u8; 32];
+    let kappa = 3;
+    for m in [0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17] {
+        let key = CommitKey::new(kappa, m, KeySource::Seed(seed)).unwrap();
+        let dense: Vec<pgl_arith::Rq> = (0..m).map(|j| key_element(&[29; 32], 0, j as u64)).collect();
+        let sparse: Vec<pgl_arith::Rq> = (0..m)
+            .map(|j| if j % 3 == 0 { dense[j] } else { pgl_arith::Rq::ZERO })
+            .collect();
+        let zeros = alloc::vec![pgl_arith::Rq::ZERO; m];
+
+        for (label, w) in [("dense", &dense), ("sparse", &sparse), ("zeros", &zeros)] {
+            let mut reference = alloc::vec![pgl_arith::Rq::ZERO; kappa];
+            for (row, acc) in reference.iter_mut().enumerate() {
+                for (col, &wj) in w.iter().enumerate() {
+                    *acc += key_element(&seed, row as u32, col as u64) * wj;
+                }
+            }
+            assert_eq!(commit(&key, |j| w[j]), reference, "{label} commit m={m}");
+            let classified = SecretVec::new(w.clone());
+            for threads in [1, 2, 4] {
+                let blinded = SecretVec::from_secrets(commit_blinded(&key, threads, m, |j| classified[j]));
+                assert_eq!(
+                    blinded.declassify(Reason::Export),
+                    reference,
+                    "{label} commit_blinded m={m} threads={threads}"
+                );
+            }
+        }
+    }
+}

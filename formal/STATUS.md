@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 499 targets in 65 test modules.
-- 479 depend on: choice, Quot.sound, propext.
+- 508 targets in 69 test modules.
+- 488 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -257,6 +257,14 @@ These theorems state the indicated proposition under the listed binders or recor
 | `TranscriptOrder` | `transcriptOrder` | choice, Quot.sound, propext |  | `832e5f0eef4d957f` | The transcript of one fold is `δ`, `F_1, …, F_t`, `α`, `g_1, …, g_{d−1}`, `c`, tagged `chal`, `msg`, `chal`, `msg`, `chal`. |
 | `UPolyToPoly` | `uPolyToPoly` | choice, Quot.sound, propext |  | `0272ad4d21d157dd` | `UPoly`, a constant-first coefficient list, denotes the Mathlib polynomial with those coefficients. |
 
+## `tests.Exec.ExecFoldingSumcheck`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LaneExecution` | `laneExecution` | choice, Quot.sound, propext |  | `92a2ff0c70e4f6e2` | For all lane circuits a new prover gives identical statements, proof bytes and fold states. |
+| `MergedRangeChecks` | `mergedRangeChecks` | choice, Quot.sound, propext |  | `baded17debf5ec27` | The DR-015 recovered-round verifier and DR-003 range verifier agree with their original executions for every choice of prover and challenge path. |
+| `PrefixReplacement` | `prefixReplacement` | choice, Quot.sound, propext |  | `57b94af92eadaedd` | A polynomial identity for each prior challenge prefix preserves the oracle transcript and message encodings for all labels and fixed round widths. |
+
 ## `tests.Exec.ExecGadgets`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -412,6 +420,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `LaneRowElements` | `laneRowElements` | choice, Quot.sound, propext |  | `a9c7a472db832dc3` | Rust's `F` on the elements with a row (`lane::tables::Coefficients::f_front` on the `row_elements`, and `position_evals` on the `f_pairs`): when every term of `F` reads a matrix (Rust's `CcsError::EmptyTerm`), `F(0) = 0`; so a sum of `F` over the positions is its sum over those whose rows are not all zero; a row with no cell of `M_l` is zero in `M_l z`; and a row with no cell reads `0` in the matrix claims' tables (`slot_reads` and `positions` on the rows' elements, by `LaneTwistedReads`' rows' reads). |
 | `LaneTwistedReads` | `laneTwistedReads` | choice, Quot.sound, propext |  | `d915f11f6eec0b37` | Rust's twisted reads (`lane::claims::twisted_reads`, `Secret::dot`, and `row_reads`): the reading `ct(ê(β_lo) · p)` is coefficient `0` of `tw(ê_b) · p` in each coordinate `b`; so with the public factors `g_b = tw(ê_b) · ω` (`twFactorC`) a lane's read `ct(ê(β_lo) · ω · X^{−t} · w)` is coefficient `t` of the twisted copy `g_b · w`, and a piece's `ct(ê(β_lo) · ω · P · w)` is `∑_t tw(g_b P)_t cf(w)_t`; column `c`'s read `κ(c) = ct(ê(β_lo) · ω · col_c)` is `(g_b u)_0` at column `0`, and elsewhere `∑_i 3^i (g_b w_{k_i})_{t_i}` over its digits on elements read by their blocks plus its pieces' reads; and `V_{l,a}(y)` is row `y`'s private cells applied to the reads `κ_{2l+a}(c)`. |
 
+## `tests.Exec.ExecLaneReuse`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LaneReuseCheck` | `laneReuseCheck` | choice, Quot.sound, propext |  | `9894433f5ea12226` | All round coefficients and the duplex path agree. |
+
 ## `tests.Exec.ExecMemory`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -540,6 +554,21 @@ These theorems state the indicated proposition under the listed binders or recor
 | `LinkedRunCreateRealSound` | `linkedRunCreateRealSound` | choice, Quot.sound, propext | Akita | `7fe3ea9755c4bebf` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted linked create of three checked whole-run claims and two midpoints on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
 | `LinkedRunCreateWireSound` | `linkedRunCreateWireSound` | choice, Quot.sound, propext | Akita | `5d93564767480999` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from accepted bytes of the linked create, whose verifier inputs are the create's, on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
 | `WholeRunCreateRealSound` | `wholeRunCreateRealSound` | choice, Quot.sound, propext | Akita | `d81f72cdca56e60d` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted create of three checked whole-run claims on six lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
+
+## `tests.Exec.ExecScalarSubstitution`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `FileSubstitution` | `fileSubstitution` | choice, Quot.sound, propext |  | `2bf95dbf0cfab786` | Replacing both provers preserves the entire file. |
+| `ScalarKernel` | `scalarKernel` | choice, Quot.sound, propext |  | `99f41d43ec7a3d42` | A quadratic kernel that agrees with the product polynomial at each prefix produces the same wire, challenges, final value and sponge as the incremental table driver. |
+
+## `tests.Exec.ExecScheduledSumcheck`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RegisteredRounds` | `registeredRounds` | choice, Quot.sound, propext |  | `5cc5c21b9dee5274` | On registered runs the honest witness slices generate one accepted kind-15 argument, including its named values and the last round value for every sum-check. |
+| `ScheduledFileSubstitution` | `scheduledFileSubstitution` | choice, Quot.sound, propext |  | `396d81dad02c35bf` | For every replacement of the fresh, main and key senders, the same proof bytes produce the same file. |
+| `ScheduledLayout` | `scheduledLayout` | choice, Quot.sound, propext |  | `67832c8f099836e6` | The selected v1 row holds the concrete witness slices and inverse columns. |
 
 ## `tests.Exec.ExecSumcheckChain`
 

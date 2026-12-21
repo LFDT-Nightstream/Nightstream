@@ -34,8 +34,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 DOCS = [*sorted((REPO / "paper" / "decisions").glob("*.md")), REPO / "paper" / "errata.md",
-        REPO / "paper" / "recursion-costs.md", REPO / "TRUST.md", ROOT / "README.md", ROOT / "DEVIATIONS.md",
-        ROOT / "PGLToMathlib" / "README.md", REPO / "vectors" / "README.md", REPO / "SPEC.md",
+        REPO / "paper" / "recursion-costs.md", REPO / "TRUST.md", ROOT / "README.md", ROOT / "MODULES.md",
+        ROOT / "DEVIATIONS.md", ROOT / "PGLToMathlib" / "README.md", REPO / "vectors" / "README.md", REPO / "SPEC.md",
         REPO / "AUDIT.md", REPO / "README.md", REPO / "VERIFY.md"]
 
 # Names of code outside this Lean package that the documents cite: Lean options and attributes,

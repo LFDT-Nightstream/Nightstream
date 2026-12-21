@@ -68,7 +68,7 @@ pub(crate) mod weights;
 
 pub use key::VerificationKey;
 #[cfg(feature = "prover")]
-pub use key::ProverKey;
+pub use key::{Metal, ProverKey, ProverOptions};
 
 use alloc::string::String;
 use alloc::vec::Vec;

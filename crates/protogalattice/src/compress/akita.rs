@@ -64,7 +64,11 @@ pub(crate) mod prover;
 pub(crate) mod verifier;
 
 use alloc::string::ToString;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
+use core::cell::Cell;
+#[cfg(feature = "prover")]
+use core::num::NonZeroUsize;
 use std::sync::OnceLock;
 
 use akita_config as config;
@@ -78,7 +82,7 @@ use akita_serialization::{AkitaDeserialize, AkitaSerialize};
 use akita_types::{CommittedGroup, SetupPrefixVerifierRegistry, sample_akita_setup_seed};
 use jolt_field::Ring;
 use pgl_arith::{E, Fq};
-use rayon::{ThreadPool, ThreadPoolBuilder};
+use rayon::{ThreadPool, ThreadPoolBuildError, ThreadPoolBuilder};
 
 use super::CompressError;
 use super::key::{LANE_VARS, ROW_VARS};
@@ -177,19 +181,45 @@ pub(crate) fn failed(error: impl core::fmt::Display) -> CompressError {
     CompressError::Akita(error.to_string())
 }
 
-/// Under fat LTO, Akita's NTT loops need more than rayon's default 2 MB stack.
-pub(crate) fn on_large_stacks<R: Send>(work: impl FnOnce() -> R + Send) -> R {
-    static POOL: OnceLock<Option<ThreadPool>> = OnceLock::new();
-    let pool = POOL.get_or_init(|| {
-        let builder = ThreadPoolBuilder::new().stack_size(64 << 20);
-        let workers = std::env::var("PGL_AKITA_WORKERS").ok().and_then(|n| n.parse::<usize>().ok());
-        let builder = if let Some(n) = workers { builder.num_threads(n) } else { builder };
-        builder.build().ok()
-    });
-    match pool {
-        Some(pool) => pool.install(work),
-        None => work(),
+/// Threads with the 64 MB stacks that Akita's NTT loops need under fat LTO.
+#[derive(Clone)]
+pub(crate) struct Workers(Option<Arc<ThreadPool>>);
+
+std::thread_local! {
+    static IS_WORKER: Cell<bool> = const { Cell::new(false) };
+}
+
+impl Workers {
+    pub(crate) const MAX_SHARED_THREADS: usize = 16;
+
+    pub(crate) fn shared() -> &'static Self {
+        static SHARED: OnceLock<Workers> = OnceLock::new();
+        SHARED.get_or_init(|| Self(Self::pool(crate::support::par::threads().min(Self::MAX_SHARED_THREADS)).ok()))
     }
+
+    #[cfg(feature = "prover")]
+    pub(crate) fn new(count: Option<NonZeroUsize>) -> Result<Self, CompressError> {
+        match count {
+            Some(count) => Self::pool(count.get()).map(|pool| Self(Some(pool))).map_err(failed),
+            None => Ok(Self::shared().clone()),
+        }
+    }
+
+    fn pool(threads: usize) -> Result<Arc<ThreadPool>, ThreadPoolBuildError> {
+        let builder = ThreadPoolBuilder::new().stack_size(64 << 20).num_threads(threads);
+        builder.start_handler(|_| IS_WORKER.set(true)).build().map(Arc::new)
+    }
+
+    pub(crate) fn run<R: Send>(&self, work: impl FnOnce() -> R + Send) -> R {
+        match &self.0 {
+            Some(pool) => pool.install(work),
+            None => work(),
+        }
+    }
+}
+
+pub(crate) fn on_large_stacks<R: Send>(work: impl FnOnce() -> R + Send) -> R {
+    if IS_WORKER.get() { work() } else { Workers::shared().run(work) }
 }
 
 fn bytes_of(value: &impl AkitaSerialize) -> Result<Vec<u8>, CompressError> {

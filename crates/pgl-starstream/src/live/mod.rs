@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use protogalattice::compress::{CompressError, ProverKey, VerificationKey};
+pub use protogalattice::compress::{Metal, ProverOptions};
 use protogalattice::{
     AssemblyError, CompressedReject, Cpu, IvcError, JointMemoryError, JointMemoryShape,
     JointTransition, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, MemoryOperation, PackageError,
@@ -258,7 +259,14 @@ impl CreateCircuits {
         .map(Self)
     }
 
+    /// [`Self::into_prover_with`] with the default [`ProverOptions`], and the same errors.
     pub fn into_prover(self) -> Result<CreateContext, LiveError> {
+        self.into_prover_with(ProverOptions::default())
+    }
+
+    /// Set up the compression key for these circuits. Returns an error if the host cannot meet
+    /// `options`, or if a circuit or the setup differs from the pinned key.
+    pub fn into_prover_with(self, options: ProverOptions) -> Result<CreateContext, LiveError> {
         let Circuits {
             wasm,
             interleaving: (il_key, mut interleaving),
@@ -267,7 +275,7 @@ impl CreateCircuits {
         let (keys, mut wasm): (Vec<_>, Vec<_>) = wasm.into_iter().unzip();
         let verifier = CreateVerifier::from_keys(keys, il_key)?;
         let start = Instant::now();
-        let (prover, key) = ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks())
+        let (prover, key) = ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks(), options)
             .map_err(LiveError::Compression)?;
         for circuit in wasm.iter_mut().chain(std::iter::once(&mut interleaving)) {
             if !circuit.setup.share_commitment_key(&key) {

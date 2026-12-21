@@ -70,7 +70,7 @@ impl<'s> DirectFresh<'s> {
         alpha: &[E],
         gamma: E,
         beta: E,
-        round: &mut dyn FnMut(&[E], &[E]) -> E,
+        round: &mut (dyn FnMut(&[E], &[E]) -> E + Send),
     ) -> Result<(Vec<E>, Vec<SecretVec<E>>), ProveError> {
         let first = instances.first().ok_or(ProveError::Backend(BackendError::WrongLength { what: "direct fresh batch" }))?;
         let rounds_n = first.setup.direct_fresh_rounds();

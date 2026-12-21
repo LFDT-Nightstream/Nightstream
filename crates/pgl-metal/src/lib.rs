@@ -6,6 +6,9 @@ pub use product::{ProductSumcheck, ProductTable};
 use std::sync::mpsc;
 use wgpu::{self as g, util::DeviceExt};
 
+/// Ring elements that each input channel of a [`Batch`] holds per dispatch.
+pub const TILE_RINGS: usize = 4096;
+
 /// Write-only input tile. Concurrent writes must cover disjoint ranges of words.
 pub struct MappedTile<'a>(&'a g::Buffer);
 
@@ -20,11 +23,10 @@ impl MappedTile<'_> {
     }
 }
 
-/// A Metal kernel specialized to the public witness count and tile size.
+/// A Metal kernel specialized to the public witness count.
 pub struct Batch {
     device: g::Device,
     queue: g::Queue,
-    tile: usize,
     operands: usize,
     pipelines: [g::ComputePipeline; 3],
     weights: g::Buffer,
@@ -44,11 +46,6 @@ impl Batch {
             ..Default::default()
         }))
         .map_err(|e| e.to_string())?;
-        let tile = std::env::var("PGL_PROBE_TILE")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .filter(|n| matches!(n, 1024 | 2048 | 4096))
-            .unwrap_or(2048);
         let operands = 2 * witnesses;
         let shader = device.create_shader_module(g::ShaderModuleDescriptor {
             label: Some("PGL masked commitment"),
@@ -61,7 +58,10 @@ impl Batch {
                 module: &shader,
                 entry_point: Some(entry),
                 compilation_options: g::PipelineCompilationOptions {
-                    constants: &[("TILE_RINGS", tile as f64), ("OPERANDS", operands as f64)],
+                    constants: &[
+                        ("TILE_RINGS", TILE_RINGS as f64),
+                        ("OPERANDS", operands as f64),
+                    ],
                     ..Default::default()
                 },
                 cache: None,
@@ -75,16 +75,10 @@ impl Batch {
         Ok(Self {
             device,
             queue,
-            tile,
             operands,
             pipelines,
             weights,
         })
-    }
-
-    /// Number of ring elements per input channel per dispatch.
-    pub fn tile(&self) -> usize {
-        self.tile
     }
 
     fn map(&self, buffer: &g::Buffer, mode: g::MapMode) -> Result<(), String> {
@@ -129,7 +123,6 @@ impl Batch {
         mut fill: impl FnMut(usize, &MappedTile),
         consume: impl FnOnce(&[u64]),
     ) -> Result<(), String> {
-        let tile = self.tile;
         let rows = 17 * self.operands;
         let channels = 17 + self.operands;
         let buffer = |words: usize, usage| {
@@ -140,9 +133,9 @@ impl Batch {
                 mapped_at_creation: false,
             })
         };
-        let raw = [0, 1].map(|_| buffer(tile * channels * 64, g::BufferUsages::MAP_WRITE));
-        let spec = buffer(channels * tile * 126, g::BufferUsages::empty());
-        let partial = buffer(rows * (tile / 64) * 126, g::BufferUsages::empty());
+        let raw = [0, 1].map(|_| buffer(TILE_RINGS * channels * 64, g::BufferUsages::MAP_WRITE));
+        let spec = buffer(channels * TILE_RINGS * 126, g::BufferUsages::empty());
+        let partial = buffer(rows * (TILE_RINGS / 64) * 126, g::BufferUsages::empty());
         let out = buffer(rows * 126, g::BufferUsages::MAP_READ);
         let eval = raw
             .each_ref()
@@ -160,8 +153,8 @@ impl Batch {
                     enc.clear_buffer(&out, 0, None);
                 }
                 for (pipeline, group, [x, y, z]) in [
-                    (0, &eval[slot], [(channels * tile / 4) as u32, 1, 1]),
-                    (1, &dots, [1, rows as u32, (tile / 64) as u32]),
+                    (0, &eval[slot], [(channels * TILE_RINGS / 4) as u32, 1, 1]),
+                    (1, &dots, [1, rows as u32, (TILE_RINGS / 64) as u32]),
                     (2, &collapse, [1, rows as u32, 1]),
                 ] {
                     let mut pass = enc.begin_compute_pass(&Default::default());
@@ -203,7 +196,6 @@ mod tests {
     #[ignore = "requires an Apple GPU with 64-bit integer support"]
     fn metal_tiles_match_ring_products() {
         let mut batch = Batch::new(1).unwrap();
-        let tile = batch.tile();
         let mut sequence = u64::MAX;
         let mut next_ring = || {
             Rq::from_coeffs(core::array::from_fn(|_| {
@@ -215,18 +207,18 @@ mod tests {
             [next_ring(), next_ring(), next_ring()],
             [next_ring(), next_ring(), next_ring()],
         ];
-        let zeros = vec![0; tile * D];
+        let zeros = vec![0; TILE_RINGS * D];
         batch
             .compute(
                 2,
                 |i, upload| {
                     for ch in 0..19 {
-                        upload.write(ch * tile * D, &zeros);
+                        upload.write(ch * TILE_RINGS * D, &zeros);
                         let value = inputs[i][ch.saturating_sub(16)];
-                        let position = if i == 0 { tile - 1 } else { 0 };
+                        let position = if i == 0 { TILE_RINGS - 1 } else { 0 };
                         let words: [u64; D] =
                             core::array::from_fn(|index| value.coeff(index).get());
-                        upload.write((ch * tile + position) * D, &words);
+                        upload.write((ch * TILE_RINGS + position) * D, &words);
                     }
                 },
                 |out| {

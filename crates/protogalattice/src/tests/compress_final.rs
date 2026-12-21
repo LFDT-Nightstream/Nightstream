@@ -32,7 +32,7 @@ use crate::circuit::apps::{chain, counter, inverse};
 use crate::compress::akita::SCHEDULES;
 use crate::compress::key::{SEED, V1_BLOCKS};
 use crate::compress::layout::CAPACITY;
-use crate::compress::{CompressError, ProverKey, VerificationKey};
+use crate::compress::{CompressError, ProverKey, ProverOptions, VerificationKey};
 use crate::folding::{LaneAccumulator, LaneFresh, LaneSetup};
 use crate::lifecycle::{CompressedFinalProof, CompressedReject, IvcReject, LaneIvc, LaneIvcKey, RunPart, RunStatement, compress_finished_runs, compress_lane_ivc, verify_lane_ivc_compressed};
 use crate::support::wire::FormatError;
@@ -549,7 +549,7 @@ fn factored_fresh_wire_binds_the_statement_and_coefficient_messages() {
     let z0 = [1, 2, 3, 4].map(Fq::reduce);
     let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).unwrap();
     ivc.step(&[]).unwrap();
-    let (prover, _) = ProverKey::deferred_pinned(&SEED, V1_BLOCKS).unwrap();
+    let (prover, _) = ProverKey::deferred_pinned(&SEED, V1_BLOCKS, ProverOptions::default()).unwrap();
     let proof = compress_lane_ivc(&prover, &[(&key, &ivc)]).unwrap();
     let bytes = proof.to_bytes();
     let zn = ivc.state().to_vec();

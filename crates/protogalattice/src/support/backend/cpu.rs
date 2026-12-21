@@ -406,8 +406,6 @@ pub struct Cpu {
     memory_limit: u64,
     /// 0 means every core `std::thread::available_parallelism` reports.
     threads: usize,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    metal_probe: bool,
 }
 
 impl Cpu {
@@ -423,25 +421,12 @@ impl Cpu {
         Cpu {
             memory_limit: if bytes < addressable { bytes } else { addressable },
             threads: 0,
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            metal_probe: true,
         }
     }
 
     /// The same budget on `threads` threads; 1 runs every kernel on the calling thread.
     pub const fn with_threads(self, threads: usize) -> Cpu {
         Cpu { threads, ..self }
-    }
-
-    #[cfg(feature = "compress")]
-    pub(crate) fn for_compression(self, require_metal: bool) -> Self {
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        return Self { metal_probe: self.metal_probe && !require_metal, ..self };
-        #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
-        {
-            let _ = require_metal;
-            self
-        }
     }
 
     #[cfg(feature = "compress")]
@@ -508,8 +493,6 @@ impl Cpu {
 
 #[cfg(feature = "compress")]
 impl Cpu {
-    /// Evaluate independent blinded commitments while a stripe of their common key is in cache.
-    /// Each witness receives fresh randomness. Its public live prefix determines all work.
     #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn commit_digit_batch(
         &self,
@@ -525,10 +508,17 @@ impl Cpu {
             return result;
         }
         let full: Vec<_> = digits.iter().map(|slice| crate::folding::LaneFresh::expand_digits(slice)).collect();
-        self.commit_batch(key, &full.iter().collect::<Vec<_>>())
+        self.commit_batch(key, &full.iter().collect::<Vec<_>>(), false)
     }
 
-    pub(crate) fn commit_batch(&self, key: &commitment::CommitKey, witnesses: &[&Witness]) -> Vec<SecretVec<Rq>> {
+    /// Evaluate independent blinded commitments while a stripe of their common key is in cache.
+    /// Each witness receives fresh randomness. Its public live prefix determines all work.
+    pub(crate) fn commit_batch(
+        &self,
+        key: &commitment::CommitKey,
+        witnesses: &[&Witness],
+        #[cfg_attr(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")), allow(unused_variables))] try_metal: bool,
+    ) -> Vec<SecretVec<Rq>> {
         const STRIPE: usize = 8;
         let kappa = key.kappa();
         let live = witnesses.iter().map(|w| w.len()).max().unwrap_or(0);
@@ -560,8 +550,8 @@ impl Cpu {
             getrandom::fill(seed).expect("the operating system provides randomness");
         }
         #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        if self.metal_probe && std::env::var_os("PGL_GPU_PROBE").is_some()
-            && (quartet.is_some() || witnesses.len() == 5 && std::env::var_os("PGL_FIVE_GPU").is_some())
+        if try_metal
+            && matches!(witnesses.len(), 4 | 5)
             && let Some(result) = super::metal_probe::commit(key, &seeds, witnesses)
         {
             seeds.zeroize();

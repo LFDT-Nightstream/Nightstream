@@ -3,11 +3,11 @@ use crate::support::backend::SecretVec;
 use alloc::{vec, vec::Vec};
 use pgl_arith::rq::evaluations::{EvaluationProducts, Evaluations};
 use pgl_arith::{D, Fq, Rq};
+use pgl_metal::TILE_RINGS;
 use rayon::prelude::*;
 use std::eprintln;
 use std::sync::{Arc, Weak};
 
-pub(crate) const RINGS: usize = 4096;
 pub(crate) struct FixedTileSum {
     pub(crate) tiles: Vec<usize>,
     pub(crate) rows: Vec<Rq>,
@@ -30,7 +30,7 @@ impl FixedTileSum {
             return None;
         }
         let digits = *offsets.last()? as usize;
-        let tiles = fixed_tiles(offsets, varying, D * RINGS);
+        let tiles = fixed_tiles(offsets, varying, D * TILE_RINGS);
         if tiles.is_empty() {
             return None;
         }
@@ -40,10 +40,10 @@ impl FixedTileSum {
         let prepared = key.prepared()?;
         let cached = prepared.len() / 17;
         const STRIDE: usize = 256;
-        let rows = (0..tiles.len() * RINGS / STRIDE)
+        let rows = (0..tiles.len() * TILE_RINGS / STRIDE)
             .into_par_iter()
             .map(|part| {
-                let start = tiles[part / (RINGS / STRIDE)] * RINGS + (part % (RINGS / STRIDE)) * STRIDE;
+                let start = tiles[part / (TILE_RINGS / STRIDE)] * TILE_RINGS + (part % (TILE_RINGS / STRIDE)) * STRIDE;
                 let mut sum = vec![EvaluationProducts::ZERO; 17];
                 let mut digit = Evaluations::ZERO;
                 let mut uncached = Evaluations::ZERO;

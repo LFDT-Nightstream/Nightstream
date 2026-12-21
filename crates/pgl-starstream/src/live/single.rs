@@ -5,8 +5,9 @@ use protogalattice::{SharedCommitmentKey, compress_finished_runs};
 
 use super::{
     Cpu, Fq, JointBlock, JointMemoryShape, JointTransition, LaneAssembly, LaneIvc, LiveError,
-    OpSlot, ProverCircuit, ProverKey, Run, RunStart, RunStatement, SEED, VerificationKey,
-    VerifierCircuit, application::op_slot, check_joint_kind, packages, verify_lane_ivc_compressed,
+    OpSlot, ProverCircuit, ProverKey, ProverOptions, Run, RunStart, RunStatement, SEED,
+    VerificationKey, VerifierCircuit, application::op_slot, check_joint_kind, packages,
+    verify_lane_ivc_compressed,
 };
 
 /// A single DR-038 lane. The caller checks transaction rules across verified runs.
@@ -26,7 +27,7 @@ pub struct RunVerifier {
 struct Compression {
     prover: ProverKey,
     commitment: SharedCommitmentKey,
-    metal: bool,
+    options: ProverOptions,
 }
 
 pub struct RunProver {
@@ -97,33 +98,30 @@ impl RunVerifier {
 
 impl RunProver {
     /// Supply the same trusted inputs as [`RunVerifier::load`]. A shared prover may use
-    /// another ROM but must have the same backend and pinned key. Required Metal failures
-    /// are returned to the caller.
+    /// another ROM but must have the same options and pinned key. Returns an error if the host
+    /// cannot meet `options`.
     pub fn load(
         fprime_dir: &Path,
         template: &Run,
-        metal: bool,
+        options: ProverOptions,
         shared: Option<&Self>,
     ) -> Result<Self, LiveError> {
         let (assembly, shape, inputs) = assemble(fprime_dir, template)?;
         let (key, mut circuit) = ProverCircuit::build(assembly, shape, inputs, template);
         let verifier = RunVerifier::new(key)?;
         let compression = if let Some(other) = shared {
-            if metal != other.compression.metal {
-                return Err(LiveError::Input("compression backends differ"));
+            if options != other.compression.options {
+                return Err(LiveError::Input("compression options differ"));
             }
             Arc::clone(&other.compression)
         } else {
-            let (mut prover, commitment) =
-                ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks())
+            let (prover, commitment) =
+                ProverKey::deferred_pinned(&SEED, verifier.pinned.blocks(), options)
                     .map_err(LiveError::Compression)?;
-            if metal {
-                prover.require_metal().map_err(LiveError::Compression)?;
-            }
             Arc::new(Compression {
                 prover,
                 commitment,
-                metal,
+                options,
             })
         };
         if compression.prover.verification_key() != &verifier.pinned

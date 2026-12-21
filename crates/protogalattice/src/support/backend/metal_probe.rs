@@ -2,11 +2,11 @@
 //! mask, multiply both by the same public key, then subtract their ring products on the host.
 
 use super::{Secret, SecretVec, Upload, Witness, with_dit};
-use crate::folding::{FIXED_TILE_RINGS, FixedTileSum};
+use crate::folding::FixedTileSum;
 use crate::support::commitment::{CommitKey, key_elements};
 use alloc::{vec, vec::Vec};
 use pgl_arith::{D, Rq, rq::evaluations::EvaluationProducts};
-use pgl_metal::{Batch, MappedTile};
+use pgl_metal::{Batch, MappedTile, TILE_RINGS};
 use rayon::prelude::*;
 use std::sync::{Mutex, OnceLock};
 use zeroize::{Zeroize, Zeroizing};
@@ -14,6 +14,7 @@ use zeroize::{Zeroize, Zeroizing};
 const ROWS: usize = 17;
 const PRODUCT_SLOTS: usize = 2 * (D - 1);
 const MASK_GROUP: usize = 128;
+const _: () = assert!(TILE_RINGS.is_multiple_of(MASK_GROUP));
 
 pub(super) fn commit(
     key: &CommitKey,
@@ -56,21 +57,19 @@ fn batch(
         .as_ref()?
         .lock()
         .ok()?;
-    let tile = gpu.tile();
-    let total = live.div_ceil(tile);
-    if live < tile || total > blocks / tile || !tile.is_multiple_of(MASK_GROUP) {
+    let total = live.div_ceil(TILE_RINGS);
+    if live < TILE_RINGS || total > blocks / TILE_RINGS {
         return None;
     }
     let fixed = fixed.filter(|parts| {
-        tile == FIXED_TILE_RINGS
-            && parts.len() == lengths.len()
+        parts.len() == lengths.len()
             && parts
                 .iter()
                 .all(|p| p.tiles == parts[0].tiles && p.rows.len() == ROWS && p.belongs_to(words))
             && parts[0]
                 .tiles
                 .last()
-                .is_some_and(|last| lengths.iter().all(|len| *last < len / tile))
+                .is_some_and(|last| lengths.iter().all(|len| *last < len / TILE_RINGS))
     });
     let tiles: Vec<_> = (0..total)
         .filter(|t| fixed.is_none_or(|p| p[0].tiles.binary_search(t).is_err()))
@@ -78,10 +77,10 @@ fn batch(
     let operands = 2 * lengths.len();
     let mut sums = Zeroizing::new(vec![0; ROWS * operands * PRODUCT_SLOTS]);
     if !tiles.is_empty() {
-        let tile_words = tile * D;
+        let tile_words = TILE_RINGS * D;
         let mut staging = Zeroizing::new(vec![0; operands * tile_words]);
         let fill = |index: usize, output: &MappedTile| {
-            let start = tiles[index] * tile;
+            let start = tiles[index] * TILE_RINGS;
             rayon::join(
                 || {
                     (0..ROWS).into_par_iter().for_each(|row| {
@@ -90,7 +89,7 @@ fn batch(
                     });
                 },
                 || {
-                    fill_masks(&mut staging, tile, start, lengths, seeds, &read);
+                    fill_masks(&mut staging, TILE_RINGS, start, lengths, seeds, &read);
                     staging
                         .par_chunks_exact_mut(tile_words)
                         .enumerate()
@@ -107,7 +106,7 @@ fn batch(
             std::eprintln!(
                 "PGL_METAL_BATCH witnesses={} tile={} submitted_tiles={}",
                 lengths.len(),
-                tile,
+                TILE_RINGS,
                 tiles.len()
             );
         }

@@ -218,7 +218,7 @@ fn forged_key_part_with_honest_commitments_is_refused() {
     let forged_key_part = base.key_part + E::ONE;
     let (column, mut key_phase) = main.values(base.witness_value, &base.inverse_values, forged_key_part);
     let (row_point, scale) = row_point(challenges.omega).expect("row point");
-    let folded = key.fold_for_proof(challenges.omega).expect("fold key");
+    let folded = key.fold(challenges.omega).expect("fold key");
     let uses = Uses::new(&layout, &challenges, &rho);
     let block_weights = key::block_weights(&uses);
     let key_rounds_count = LANE_VARS + layout.key_block_vars();
@@ -777,7 +777,7 @@ fn factored_fresh_wire_reencoded_as_kind_16_is_refused() {
     let z0 = [1, 2, 3, 4].map(Fq::reduce);
     let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).unwrap();
     ivc.step(&[]).unwrap();
-    let (prover, _) = ProverKey::deferred_pinned(&SEED, V1_BLOCKS).unwrap();
+    let (prover, _) = ProverKey::deferred_pinned(&SEED, V1_BLOCKS, compress::ProverOptions::default()).unwrap();
     let vk = prover.verification_key();
     let statements = [RunStatement { key: &key, steps: 1, z0: &z0, zn: ivc.state() }];
     let kind_17 = compress_lane_ivc(&prover, &[(&key, &ivc)]).unwrap().to_bytes();

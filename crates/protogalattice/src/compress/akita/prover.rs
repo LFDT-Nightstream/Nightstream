@@ -16,12 +16,12 @@ use akita_pcs::{
 use types::{CommittedGroup, SetupPrefixVerifierRegistry};
 use pgl_arith::E;
 
-use super::{Base, Extension, Polynomial, Schedules, Shape, base, extension, failed, on_large_stacks};
+use super::{Base, Extension, Polynomial, Schedules, Shape, Workers, base, extension, failed};
 #[allow(clippy::duplicate_mod, reason = "Akita’s prover fork and upstream verifier must instantiate their own schedule types.")]
 #[path = "schedule.rs"]
 mod schedule;
 use schedule::{Config, catalog, catalog_files, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
-use crate::compress::CompressError;
+use crate::compress::{CompressError, Metal, ProverOptions};
 
 pub(crate) const SHARED_WORDS_ALIGN: usize =
     params::SUPPORTED_COMMITMENT_RING_DIMS[params::SUPPORTED_COMMITMENT_RING_DIMS.len() - 1];
@@ -31,8 +31,8 @@ pub(crate) struct Prover {
     setup: AkitaProverSetup<Base>,
     backend: Arc<CpuBackend<Base, Extension>>,
     empty_lookup: std::sync::Mutex<Option<(Shape, Committed)>>,
-    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-    metal_probes: bool,
+    pub(crate) metal_with_cpu_fallback: bool,
+    pub(crate) workers: Workers,
 }
 
 #[derive(Clone)]
@@ -43,23 +43,22 @@ pub(crate) struct Committed {
 }
 
 impl Prover {
-    pub(crate) fn new(schedules: &Schedules) -> Result<Self, CompressError> {
-        on_large_stacks(|| {
+    pub(crate) fn new(schedules: &Schedules, options: ProverOptions) -> Result<Self, CompressError> {
+        let workers = Workers::new(options.workers)?;
+        workers.clone().run(|| {
             let scheme = AkitaCommitmentScheme::new(catalog(schedules)?);
             let max_vars = schedules.rows.iter().fold(schedules.key_vars, |max, &(witness, inverse)| max.max(witness).max(inverse));
             let setup = scheme.setup_prover(max_vars, 3).map_err(failed)?;
             let backend = Arc::new(CpuBackend::new(setup.expanded.clone()).map_err(failed)?);
             Ok(Self {
-                scheme, setup, backend, empty_lookup: Default::default(),
-                #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-                metal_probes: true,
+                scheme,
+                setup,
+                backend,
+                empty_lookup: Default::default(),
+                metal_with_cpu_fallback: cfg!(all(target_arch = "aarch64", target_os = "macos")) && options.metal == Metal::Auto,
+                workers,
             })
         })
-    }
-
-    #[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
-    pub(crate) fn disable_metal_probes(&mut self) {
-        self.metal_probes = false;
     }
 
     /// The commitment to the polynomial whose first cells are `prefix` and whose others are zero.
@@ -94,7 +93,7 @@ impl Prover {
                 out.copy_from_slice(&self.0[start..start + out.len()]);
             }
         }
-        on_large_stacks(|| {
+        self.workers.run(|| {
             let poly = akita_pcs::custom_source::SignedBlockPoly::decoded_i8(Arc::new(Shared(digits)), prefix, shape.witness).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             self.commit_source(shape, Polynomial::Witness, source)
@@ -102,7 +101,7 @@ impl Prover {
     }
 
     pub(crate) fn commit_signed_witness(&self, shape: Shape, digits: Vec<i8>) -> Result<Committed, CompressError> {
-        on_large_stacks(|| {
+        self.workers.run(|| {
             let poly = akita_pcs::custom_source::SignedBlockPoly::i8(digits, shape.witness).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             self.commit_source(shape, Polynomial::Witness, source)
@@ -110,7 +109,7 @@ impl Prover {
     }
 
     pub(crate) fn commit_fresh_signed_witness(&self, witness_vars: usize, digits: Vec<i8>) -> Result<Committed, CompressError> {
-        on_large_stacks(|| {
+        self.workers.run(|| {
             let poly = akita_pcs::custom_source::SignedBlockPoly::i8(digits, witness_vars).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             let schedules = self.scheme.schedules();
@@ -121,7 +120,7 @@ impl Prover {
     }
 
     pub(crate) fn commit_fresh_witness_words(&self, witness_vars: usize, words: Arc<Vec<u64>>) -> Result<Committed, CompressError> {
-        on_large_stacks(|| {
+        self.workers.run(|| {
             let poly = DensePoly::from_shared_canonical_u64_prefix(witness_vars, words).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             let schedules = self.scheme.schedules();
@@ -140,13 +139,13 @@ impl Prover {
         let groups = vec![PolynomialGroupClaims::new(point, vec![extension(value)], committed.commitment).map_err(failed)?];
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;
         let opening = SelectedProverOpeningData::from_committed_claims::<Config>(claims, vec![committed.handle], self.scheme.schedules()).map_err(failed)?;
-        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-        let metal = self.metal_probes.then(|| self.backend.with_metal_kernels());
-        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+        self.prove_opening(opening, session)
+    }
+
+    fn prove_opening(&self, opening: SelectedProverOpeningData<'_, Extension, CommitmentHandle<Base, Extension>, Base>, session: &[u8]) -> Result<Vec<u8>, CompressError> {
+        let metal = self.metal_with_cpu_fallback.then(|| self.backend.with_metal_kernels());
         let backend = metal.as_ref().unwrap_or(&self.backend);
-        #[cfg(not(all(target_arch = "aarch64", target_os = "macos")))]
-        let backend = &*self.backend;
-        on_large_stacks(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed))
+        self.workers.run(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed))
     }
 
     pub(crate) fn commit_key_words(
@@ -168,7 +167,7 @@ impl Prover {
     ) -> Result<(Committed, Option<DensePoly<Base>>), CompressError> {
         let schedules = self.scheme.schedules();
         let profile = profile(row(schedules, shape)?, polynomial);
-        on_large_stacks(|| {
+        self.workers.run(|| {
             let poly = make()?;
             let key = polynomial == Polynomial::Key && profile.inner.matrix.ring_dimension() == 2048 && profile.inner_digits() == params::GadgetDigits::new(16, 4);
             let poly = if key {
@@ -177,8 +176,7 @@ impl Prover {
                 poly
             };
             // Akita clones canonical sources and their prepared cache by reference.
-            let rows = (key && shared_words && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1")))
-                .then(|| poly.clone());
+            let rows = (key && shared_words && self.metal_with_cpu_fallback).then(|| poly.clone());
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             Ok((self.commit_source(shape, polynomial, source)?, rows))
         })
@@ -191,7 +189,7 @@ impl Prover {
         {
             return Ok(cached.clone());
         }
-        let committed = on_large_stacks(|| {
+        let committed = self.workers.run(|| {
             let poly = if empty {
                 FieldRunPoly::new(shape.inverse, vec![])
             } else {
@@ -255,13 +253,7 @@ impl Prover {
         }
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;
         let opening = SelectedProverOpeningData::from_committed_claims::<Config>(claims, handles, self.scheme.schedules()).map_err(failed)?;
-        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-        let metal = self.metal_probes.then(|| self.backend.with_metal_kernels());
-        #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-        let backend = metal.as_ref().unwrap_or(&self.backend);
-        #[cfg(not(all(target_arch = "aarch64", target_os = "macos")))]
-        let backend = &*self.backend;
-        on_large_stacks(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed))
+        self.prove_opening(opening, session)
     }
 }
 

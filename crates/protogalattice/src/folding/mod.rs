@@ -242,5 +242,3 @@ impl LaneBundle {
 mod fixed_tiles;
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 pub(crate) use fixed_tiles::FixedTileSum;
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-pub(crate) use fixed_tiles::RINGS as FIXED_TILE_RINGS;

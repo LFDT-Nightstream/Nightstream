@@ -287,8 +287,9 @@ It does not cover compression, which copies the witnesses into plain buffers for
 Field conditional selections rely on `core::hint::select_unpredictable`, which Rust provides as a best-effort hint rather than a constant-time guarantee; compiler or build-profile changes can reintroduce data-dependent branches.
 Release assembly inspection is manual and not enforced in CI, and the `ct-timing` job runs only nightly on a shared runner.
 Full dudect runs have not been verified on a quiet machine, and `Secret::<Scaled>::add` shows an intermittent timing difference on aarch64 (`crates/DESIGN.md`, open question 8).
-The M5 Ultra preset and required Metal compression assume a trusted local Metal device and
-driver. Both masked operands and their masks reside on that device. GPU timings and the Akita
+On Apple Silicon, compression with `Metal::Auto`, the default, or `Metal::Required` assumes a
+trusted local Metal device and driver. Both masked operands and their masks reside on that device.
+`Metal::Off` keeps them on the CPU. GPU timings and the Akita
 prover's digit-dependent range histograms fall outside the CPU timing checks above.
 
 `.github/workflows/rust.yml` runs the Rust tests, the IVC's tests at v1's `2^19` in release (the

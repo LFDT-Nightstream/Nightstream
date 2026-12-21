@@ -101,7 +101,7 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
         for (cells, source) in layout.cells.iter().zip(witnesses) {
             let Source::Field(entries) = source else { unreachable!() };
             let slice = &mut witness[cells.witness.offset..cells.witness.offset + entries.len()];
-            akita::on_large_stacks(|| {
+            key.akita.workers.run(|| {
                 slice.par_iter_mut().zip(entries.par_iter()).for_each(|(dst, src)| *dst = export!(src).get());
             });
         }
@@ -574,7 +574,7 @@ impl Committed<'_> {
         let (row_point, scale) = key::row_point(challenges.omega)?;
 
         let live = self.verified_live(&claims);
-        let fold = || self.key.fold_for_proof(challenges.omega);
+        let fold = || self.key.fold(challenges.omega);
         let prepare = || weights::prepare(&claims, &self.layout, &challenges, &mut columns, &live);
         let (folded, prepared) = rayon::join(fold, prepare);
         let folded = folded?;
@@ -686,9 +686,12 @@ impl Committed<'_> {
             let (alpha, gamma, beta) = phase.start(fresh_counts.rounds);
             let mut rounds = Vec::with_capacity(fresh_counts.rounds);
             let batch_instances: Vec<&crate::folding::sumcheck::direct::DirectFresh<'_>> = members.iter().map(|&idx| &instances[idx]).collect();
-            let (point, raw_values) = crate::folding::sumcheck::direct::DirectFresh::batched_sumcheck(&batch_instances, &alpha, gamma, beta, &mut |coefficients, quotient_tail| {
+            let mut round = |coefficients: &[E], quotient_tail: &[E]| {
                 rounds.push(quotient_tail.to_vec());
                 phase.round(coefficients)
+            };
+            let (point, raw_values) = self.key.akita.workers.run(|| {
+                crate::folding::sumcheck::direct::DirectFresh::batched_sumcheck(&batch_instances, &alpha, gamma, beta, &mut round)
             })
             .map_err(|error| match error {
                 ProveError::RoundSum => CompressError::Statement("a run's last fresh instance is not in its relation"),
@@ -739,7 +742,7 @@ impl Committed<'_> {
             .into_iter()
             .map(|spec| {
                 let buf = g_pool.pop().unwrap_or_default();
-                let g = weights::fresh_group_weights(spec.setup, &rho_fresh[spec.batch], omega, spec.num_chunks, chunk_vars, buf);
+                let g = self.key.akita.workers.run(|| weights::fresh_group_weights(spec.setup, &rho_fresh[spec.batch], omega, spec.num_chunks, chunk_vars, buf));
                 sumcheck::FreshGroup { g, num_chunks: spec.num_chunks, members: spec.members }
             })
             .collect();
@@ -747,7 +750,8 @@ impl Committed<'_> {
         let claimed = weights::fresh_only_claimed_sum(&named, omega, mu);
         let cpu = |main: &mut _, groups| {
             let pool = self.key.take_fresh_pair_pool();
-            let (rounds, point, value, weights, pool) = sumcheck::prove_fresh_only(main, &self.witness, groups, claimed, self.layout.witness_vars, chunk_vars, pool);
+            let (rounds, point, value, weights, pool) =
+                self.key.akita.workers.run(|| sumcheck::prove_fresh_only(main, &self.witness, groups, claimed, self.layout.witness_vars, chunk_vars, pool));
             self.key.return_fresh_pair_pool(pool);
             ((rounds, point, value), weights)
         };

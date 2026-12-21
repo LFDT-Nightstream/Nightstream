@@ -19,7 +19,7 @@ use crate::compress::akita::verifier::Opening;
 use crate::compress::akita::{self, Polynomial, SCHEDULES, Schedules, Shape, base, extension, profile, row};
 use crate::compress::key::{KAPPA, LANE_VARS, ProverKey, ROW_VARS, SEED, V1_BLOCKS, VerificationKey, key_cells};
 use crate::compress::layout::{CAPACITY, Layout};
-use crate::compress::{CompressError, place_runs};
+use crate::compress::{CompressError, ProverOptions, place_runs};
 use crate::compress::weights::powers;
 use crate::support::commitment::{key_element, key_elements};
 use crate::circuit::ccs::shape::Profile;
@@ -234,7 +234,7 @@ fn the_key_two_elements_at_a_time_is_the_key_one_at_a_time() {
             lanes
         })
         .collect();
-    assert_eq!(small_key().fold(omega).unwrap(), one_at_a_time.into_iter().map(crate::compress::key::coordinates).collect::<Vec<_>>(), "the fold");
+    assert_eq!(*small_key().fold(omega).unwrap(), one_at_a_time.into_iter().map(crate::compress::key::coordinates).collect::<Vec<_>>(), "the fold");
     let polynomial: Vec<_> = key_polynomial(SMALL.blocks(), KAPPA * SMALL.blocks() * D).into_iter().map(base).collect();
     assert!(key_cells(&SEED, SMALL.blocks()) == polynomial, "the key's cells");
 }
@@ -246,13 +246,13 @@ fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
     use alloc::sync::Arc;
 
     let blocks = SMALL.blocks();
-    let (prover, shared) = ProverKey::new_with_shared_key(&SEED, blocks).unwrap();
+    let (prover, shared) = ProverKey::new_with_shared_key(&SEED, blocks, ProverOptions::default()).unwrap();
     assert_eq!(
         prover.verification_key(),
         &VerificationKey::new(&SEED, blocks).unwrap()
     );
     for omega in [E::ZERO, E::ONE, E { re: -Fq::ONE, im: Fq::reduce(11) }] {
-        assert_eq!(prover.fold(omega).unwrap(), small_key().fold(omega).unwrap());
+        assert_eq!(*prover.fold(omega).unwrap(), *small_key().fold(omega).unwrap());
     }
     assert!(Arc::strong_count(&shared.words) >= 2);
     let seeded = CommitKey::new(KAPPA, blocks + 2, KeySource::Seed(SEED)).unwrap();
@@ -300,7 +300,7 @@ fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
 #[test]
 fn prover_key_fold_matches_reference_across_edge_challenges() {
     let blocks = SMALL.blocks();
-    let (prover, shared) = ProverKey::new_with_shared_key(&SEED, blocks).unwrap();
+    let (prover, shared) = ProverKey::new_with_shared_key(&SEED, blocks, ProverOptions::default()).unwrap();
     let width = blocks * D;
     let words = shared.words();
     let omegas = [
@@ -317,7 +317,7 @@ fn prover_key_fold_matches_reference_across_edge_challenges() {
         let expected: Vec<[u64; 2]> = (0..width)
             .map(|lane| crate::compress::key::coordinates(E::weighted_words(&weights, |row| words[row * width + lane])))
             .collect();
-        assert_eq!(prover.fold(omega).unwrap(), expected, "omega = {omega:?}");
+        assert_eq!(*prover.fold(omega).unwrap(), expected, "omega = {omega:?}");
     }
 }
 
@@ -579,14 +579,14 @@ pub(super) fn seeded_prefix(seed: [u8; 32], kappa: usize, columns: usize) -> cra
             words.extend(key_element(&seed, row as u32, column as u64).coeffs().iter().map(|x| x.get()));
         }
     }
-    crate::SharedCommitmentKey::new(seed, columns, alloc::sync::Arc::new(words))
+    crate::SharedCommitmentKey::of_words(seed, columns, words)
 }
 
 #[test]
 fn deferred_evaluation_budget_is_materialized_on_demand_and_can_be_released() {
     use crate::support::commitment::{CommitKey, KeySource};
     use pgl_arith::rq::evaluations::Evaluations;
-    let (_, mut shared) = ProverKey::deferred_pinned(&SEED, SMALL.blocks()).unwrap();
+    let (_, mut shared) = ProverKey::deferred_pinned(&SEED, SMALL.blocks(), ProverOptions::default()).unwrap();
     let mut attached = CommitKey::new(KAPPA, SMALL.blocks(), KeySource::Seed(SEED)).unwrap();
     assert!(attached.share(&shared));
     let column = KAPPA * size_of::<Evaluations>();
@@ -655,9 +655,9 @@ fn batched_commitments_match_separate_seeded_keys_across_partial_stripes() {
     let cpu = Cpu::default().with_threads(3);
     for covered in [0, 1, 7, 8, 9, 16, 18, 19] {
         shared.prepare_evaluations(covered, usize::MAX);
-        let got: Vec<_> = cpu.commit_batch(&key, &views).into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
+        let got: Vec<_> = cpu.commit_batch(&key, &views, true).into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
         assert_eq!(got, expected);
-        let quartet: Vec<_> = cpu.commit_batch(&key, &views[4..]).into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
+        let quartet: Vec<_> = cpu.commit_batch(&key, &views[4..], true).into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
         assert_eq!(quartet, expected[4..]);
     }
 }

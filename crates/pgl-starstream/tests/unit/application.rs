@@ -321,7 +321,6 @@ fn a_captured_run_proves_and_verifies_only_its_own_statement() {
     assert!(rejects(&altered_verifier, &altered_start, &proof));
 }
 
-/// Two steps of the accumulator on `rom`, as an execution for a joint proof.
 fn execution(rom: [u32; 4]) -> Execution {
     let program = program(rom, RAM);
     let [first, second, ..] = rom.map(u64::from);

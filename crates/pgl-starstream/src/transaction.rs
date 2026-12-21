@@ -472,13 +472,10 @@ mod tests {
         assert_eq!(transaction_commitment(&spend, &without(1).into_iter().chain(spend_roots.into_iter().filter(|&(p, _)| p == 2)).collect()), refused, "an input with no UTXO");
     }
 
-    /// The words of `edits` in a state of `names`, every other word 0.
     fn state(names: &[String], edits: &[(&str, Fq)]) -> Vec<Fq> {
         names.iter().map(|name| edits.iter().rev().find(|(edited, _)| edited == name).map_or(Fq::ZERO, |&(_, word)| word)).collect()
     }
 
-    /// The create transaction's final WASM states and interleaving states pass, and each condition
-    /// on them has its own rejection.
     #[test]
     fn each_boundary_condition_has_its_rejection() {
         let names = |words: &[&str], root: &str| words.iter().map(|word| word.to_string()).chain((0..4).map(|k| format!("{root}[{k}]"))).collect::<Vec<_>>();

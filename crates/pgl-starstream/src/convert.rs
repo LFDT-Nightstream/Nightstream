@@ -50,7 +50,6 @@ pub enum ConvertError {
     View { variable: u32 },
 }
 
-/// One of our rows, on the run's variables (the module's table).
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Plan<'a> {
     Bit(u32),
@@ -143,7 +142,6 @@ fn sbox_chains<'a>(rows: &'a [R1csRow], refs: &[u32], private: impl Fn(u32) -> b
     chains
 }
 
-/// The rows as ours, and for each variable whether it has a bit row and whether the rows read it.
 struct Planned<'a> {
     plans: Vec<Plan<'a>>,
     bit: Vec<bool>,
@@ -537,7 +535,6 @@ mod tests {
         assert_eq!(bit_row(&row(x, Form::var(4), Form::default())), None, "two variables");
     }
 
-    /// How many plans are a bit, a linear row, a product and an S-box.
     fn kinds(plans: &[Plan<'_>]) -> [usize; 4] {
         let mut counts = [0; 4];
         for plan in plans {
@@ -551,9 +548,6 @@ mod tests {
         counts
     }
 
-    /// Every row kind of the module's table: the repeated bit and `0 = 0` go, the block's inputs
-    /// after the memory's are the private words read, the lanes first, then `app_out`, and the
-    /// block holds on the witness and fails on a changed product.
     #[test]
     fn every_row_kind_converts() {
         use super::joint::JointBlock;

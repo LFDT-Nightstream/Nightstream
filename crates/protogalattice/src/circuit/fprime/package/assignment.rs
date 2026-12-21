@@ -1,5 +1,3 @@
-//! # An application's rows checked on `Secret<Fq>`
-
 use alloc::vec::Vec;
 
 use pgl_arith::Fq;

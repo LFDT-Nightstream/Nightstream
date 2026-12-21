@@ -10,7 +10,6 @@ publish = false
 [lints]
 workspace = true
 
-# Live proving reads fixed circuit packages: JSON metadata, and large arrays stored as xz files.
 [dependencies]
 pgl-application.workspace = true
 protogalattice.workspace = true

@@ -378,7 +378,6 @@ fn direct_fresh_pair_case(seed: u64) -> (LaneSetup, LaneAccInstance, Vec<Fq>, Ve
     (setup, acc, state, z0, z1)
 }
 
-/// Finish the fresh-only main sum-check and Akita opening from an already-committed `W`.
 #[allow(clippy::too_many_arguments)]
 fn finish_fresh_only(
     committed: Committed<'_>,
@@ -683,8 +682,6 @@ fn direct_fresh_cross_run_swap_in_shared_batch_is_refused() {
     assert_eq!(accepts(&runs, &proof), Err(CompressError::Rejected("the sum-check ends in another value")));
 }
 
-/// Every coefficient of the rounds of a valid kind 17 proof, fresh then main, from public data
-/// alone: the transcript absorbs them, so replaying it gives the ones the proof leaves out.
 fn full_rounds(key: &crate::compress::VerificationKey, runs: &[Run<'_>], proof: &FreshOnlyProof) -> (Vec<Vec<Vec<E>>>, Vec<sumcheck::KeyRound>) {
     let layout = compress::layout_fresh(runs, key.blocks()).expect("fresh layout");
     let (batches, _) = compress::fresh_batches(runs);
@@ -761,8 +758,6 @@ fn factored_fresh_with_full_fresh_rounds_is_refused() {
     assert_eq!(accepts(&runs, &proof), Err(CompressError::Rejected("a fresh sum-check does not have its run's shape")));
 }
 
-/// Anyone can write a valid kind 17 proof as the kind 16 bytes of the same statement without the
-/// witness. A verifier that reads both kinds accepts two encodings of one proof.
 #[test]
 #[ignore = "proves a one-step direct assignment under the registered compact package"]
 fn factored_fresh_wire_reencoded_as_kind_16_is_refused() {

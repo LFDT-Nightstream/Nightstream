@@ -33,8 +33,6 @@ const INTERLEAVING_STATE: [&str; 8] = [
     "COL_IO[3]",
 ];
 
-/// A run through `states`, whose one application row makes the first state word a bit. Step `i`
-/// stores `i + 7` at RAM address 0.
 fn run(names: &[&str], states: &[Vec<Fq>], ram: [u32; 2]) -> Run {
     let steps = states.len() - 1;
     let geometry = MemoryGeometry { r: 1, mu: 1, w_ts: 2, b_ops: 1, b_scan: 1, n: steps, s_max: 1 };
@@ -74,8 +72,6 @@ fn run(names: &[&str], states: &[Vec<Fq>], ram: [u32; 2]) -> Run {
     }
 }
 
-/// A create with a coordinator and a UTXO run of one step each on one program, and an
-/// interleaving run of two steps.
 fn create() -> (TransactionStatement, Vec<(Coroutine, Run)>, Run) {
     let word = |x: u64| Fq::reduce(x);
     let statement = TransactionStatement {

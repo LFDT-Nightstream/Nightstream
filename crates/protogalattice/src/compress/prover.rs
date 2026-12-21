@@ -133,30 +133,6 @@ pub(crate) fn commit<'k>(key: &'k ProverKey, layout: Layout, witnesses: &[Source
             });
             let prefix = ranges.clone().filter(|r| !r.is_empty()).map(|r| r.end).max().unwrap_or(0);
             let digits = Arc::new(digits);
-            if std::env::var_os("PGL_SHARE_SIGNED_W").is_some() {
-                let committed = key.akita.commit_shared_witness(layout.shape(),Arc::clone(&digits),prefix)?;
-                phases.end("W committed");
-                return Ok(Committed {key,layout,witness:WitnessCells::Signed {digits,live},codes:Arc::default(),committed,phases});
-            }
-            if std::env::var_os("PGL_PACK_WITNESS").is_some() && ranges.clone().all(|r| r.start.is_multiple_of(4) && r.end.is_multiple_of(4)) {
-                let mut packed = vec![0u8; prefix.div_ceil(4)];
-                let fits = ranges.clone().filter(|r| !r.is_empty()).all(|r| {
-                    packed[r.start/4..r.end/4].par_iter_mut().zip(digits[r].par_chunks_exact(4)).try_for_each(|(dst, src)| {
-                        let mut byte=0u8;
-                        for (i,&x) in src.iter().enumerate() {
-                            if !(-1..=1).contains(&x) { return Err(()); }
-                            byte |= ((x as u8)&3) << (i*2);
-                        }
-                        *dst=byte;
-                        Ok(())
-                    }).is_ok()
-                });
-                if fits {
-                    let committed = key.akita.commit_packed_witness(layout.shape(), packed, prefix)?;
-                    phases.end("W committed");
-                    return Ok(Committed { key, layout, witness: WitnessCells::Signed { digits, live }, codes: Arc::default(), committed, phases });
-                }
-            }
             let mut source = vec![0i8; prefix];
             for range in ranges.filter(|r| !r.is_empty()) {
                 source[range.clone()].copy_from_slice(&digits[range]);
@@ -599,8 +575,8 @@ impl Committed<'_> {
 
         let live = self.verified_live(&claims);
         let fold = || self.key.fold_for_proof(challenges.omega);
-        let mut prepare = || weights::prepare(&claims, &self.layout, &challenges, &mut columns, &live);
-        let (folded, prepared) = if std::env::var_os("PGL_OVERLAP_KEY_FOLD").is_some() { rayon::join(fold, prepare) } else { (fold(), prepare()) };
+        let prepare = || weights::prepare(&claims, &self.layout, &challenges, &mut columns, &live);
+        let (folded, prepared) = rayon::join(fold, prepare);
         let folded = folded?;
         self.phases.end("the key folded and column weights prepared");
         let signed = match &self.witness {

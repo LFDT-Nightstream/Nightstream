@@ -129,8 +129,7 @@ fn compress_final(
     }
     let prefix_batch = (2..=crate::support::backend::MAX_COMMIT_BATCH).contains(&runs.len())
         && runs[..runs.len() - 1].iter().all(|(_, run)| runs[0].1.fresh_context().0.key().shares_prepared_columns(run.fresh_context().0.key()));
-    if std::env::var_os("PGL_OVERLAP_W").is_some()
-        && prefix_batch
+    if prefix_batch
         && runs.iter().all(|(_, run)| run.steps() == 1 && run.fresh_context().1.reference_cpu().is_some())
     {
         let mut jobs = Vec::with_capacity(runs.len());
@@ -151,14 +150,11 @@ fn compress_final(
         let (setup, backend, z) = jobs.pop().expect("nonempty create batch");
         let compact = !key.requires_metal()
             && cfg!(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))
-            && std::env::var_os("PGL_COMPACT_INPUTS").is_some()
-            && std::env::var_os("PGL_OVERLAP_CLAIMS").is_some()
             && prefix_setup.key().shares_prepared_columns(last_setup.key())
             && layout.tables().next().is_none();
         let mut packed = compact.then(|| alloc::vec![0i8;layout.witness_len]);
         let mut extents = Vec::with_capacity(runs.len());
-        let direct = std::env::var_os("PGL_DIRECT_INPUTS").is_some()
-            && packed.is_some()
+        let direct = packed.is_some()
             && runs.iter().all(|(_, r)| r.fresh_context().0.layout().packed_offsets().is_some());
         let instances = if direct {
             let mut instances = Vec::new();
@@ -214,27 +210,15 @@ fn compress_final(
             }
         } else {
             std::thread::scope(|scope| {
-                let split = std::env::var_os("PGL_COMMIT_POOLS").is_some();
-                let mut single_cpu = last_backend.reference_cpu().unwrap().for_compression(key.requires_metal());
-                if split {
-                    single_cpu = single_cpu.limited_threads(8);
-                }
-                let together = std::env::var_os("PGL_FIVE_GPU").is_some() && prefix_setup.key().shares_prepared_columns(last_setup.key());
+                let single_cpu = last_backend.reference_cpu().unwrap().for_compression(key.requires_metal());
+                let together = prefix_setup.key().shares_prepared_columns(last_setup.key());
                 let prefix = if together { encoded.as_slice() } else { &encoded[..last_index] };
                 let batch = scope
                     .spawn(move || crate::support::backend::with_dit(|| prefix_backend.reference_cpu().unwrap().for_compression(key.requires_metal()).commit_batch(prefix_setup.key(), prefix)));
                 let last = &encoded[last_index..];
                 let single = (!together).then(|| scope.spawn(move || crate::support::backend::with_dit(|| single_cpu.commit_batch(last_setup.key(), last))));
-                let make_w = || {
-                    let sources: Vec<_> = encoded.iter().map(|w| compress::prover::Source::Host(w)).collect();
-                    compress::prover::commit(key, layout, &sources)
-                };
-                let committed = if split {
-                    static W_POOL: std::sync::OnceLock<rayon::ThreadPool> = std::sync::OnceLock::new();
-                    W_POOL.get_or_init(|| rayon::ThreadPoolBuilder::new().num_threads(6).build().expect("W commitment pool")).install(make_w)?
-                } else {
-                    make_w()?
-                };
+                let sources: Vec<_> = encoded.iter().map(|w| compress::prover::Source::Host(w)).collect();
+                let committed = compress::prover::commit(key, layout, &sources)?;
                 let mut rows = batch.join().expect("WASM commitment worker panicked");
                 if let Some(single) = single {
                     rows.extend(single.join().expect("interleaving commitment worker panicked"));
@@ -300,7 +284,7 @@ fn compress_final(
         }};
     }
     let mut held = Vec::with_capacity(runs.len());
-    if std::env::var_os("PGL_OVERLAP_GROUPS").is_some() && groups.len() == 2 && groups[0].len() > 1 && groups[1].len() == 1 {
+    if groups.len() == 2 && groups[0].len() > 1 && groups[1].len() == 1 {
         let (first_slice, second_slice) = runs.split_at_mut(groups[1].start);
         let (ivc, last) = &mut second_slice[0];
         let (setup, backend) = last.fresh_context();

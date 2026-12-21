@@ -178,7 +178,6 @@ impl<'a> SparseColumnWeights<'a> {
 
     #[cfg(feature = "compress")]
     pub(crate) fn bytes(&self) -> usize {
-        // Charge the shared index on each use so independent setups and repeated ones both fit.
         core::mem::size_of_val(&self.values[..]) + self.shared_index_bytes()
     }
 

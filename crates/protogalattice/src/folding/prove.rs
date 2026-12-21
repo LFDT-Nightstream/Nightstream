@@ -230,8 +230,7 @@ pub(crate) struct LaneFresh<'s> {
     outside: Option<backend::Secret<Fq>>,
 }
 
-/// Make `z` the assignment that `F` reads: the constant 1 at column 0 and zero past the columns
-/// with a span or a public value. Returns false, with `z` unchanged, if the layout cannot take it.
+/// Lean's `pubZC` in place. False leaves `z` unchanged.
 #[cfg(feature = "compress")]
 fn project_public(setup: &LaneSetup, z: &mut Assignment) -> bool {
     let layout = setup.layout();
@@ -311,13 +310,13 @@ impl<'s> LaneFresh<'s> {
         Ok(n)
     }
 
-    pub(crate) fn release_encoding(&mut self) {
+    fn release_encoding(&mut self) {
         self.witness.wipe_parallel();
         drop(core::mem::take(&mut self.witness));
         self.deferred = true;
     }
 
-
+    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn expand_digits(digits: &[i8]) -> Witness {
         use rayon::prelude::*;
         let entries = digits

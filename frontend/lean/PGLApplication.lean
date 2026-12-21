@@ -1,5 +1,6 @@
 import ProtogaLattice.Implementation.Circuits.Rows.Rows
-import ProtogaLattice.Spec.Nebula.Memory.MemoryTrace
+import ProtogaLattice.Proofs.Nebula.Memory.EventBinding
+import ProtogaLattice.Proofs.Nebula.Memory.Trace
 import ProtogaLattice.Spec.Parameters.Modulus
 
 namespace PGLApplication
@@ -74,6 +75,48 @@ def BoundedEvents (events : List Event) : Prop :=
   | .read _ _ v => 0 ≤ v ∧ v < 2^32
   | .write _ _ v prior => (0 ≤ v ∧ v < 2^32) ∧ ∀ p ∈ prior, 0 ≤ p ∧ p < 2^32
 
+open ProtogaLattice.Protocols.Memory
+
+theorem boundedEvents_of_valid_accesses {p : Geometry} {b : Binding} {catalog : List MemorySpec}
+    {events : List Event} {accesses : List PortAccess}
+    (bound : List.Forall₂ (b.Binds catalog) events accesses)
+    (valid : ∀ a ∈ accesses, a.Valid p) : BoundedEvents events := by
+  induction bound with
+  | nil => simp [BoundedEvents]
+  | @cons e a events accesses binds _ ih =>
+    intro event member
+    rcases List.mem_cons.mp member with rfl | tail
+    · obtain ⟨_, read, write, _⟩ := valid a List.mem_cons_self
+      cases event with
+      | read =>
+        obtain ⟨_, _, rfl⟩ := binds
+        omega
+      | write =>
+        obtain ⟨_, _, rfl, prior⟩ := binds
+        refine ⟨by omega, fun v hv => ?_⟩
+        rw [← prior v hv]
+        omega
+    · exact ih (fun x hx => valid x (List.mem_cons_of_mem _ hx)) event tail
+
+theorem boundedEvents_of_executes {d : Description} {trace : List d.Assignment}
+    {p : Geometry} {σ : Type} {app : Application p σ} {s s' : σ} {m m' : Machine}
+    {steps : List (List (Option PortAccess))} {b : Binding} {order : List Event}
+    (exec : Executes p app s m steps s' m')
+    (reorders : Reorders (eventsForTrace d.catalog (trace.map d.memoryWitness)) order)
+    (bound : List.Forall₂ (b.Binds d.catalog) order (steps.flatMap fun ports => ports.filterMap id)) :
+    ∀ w ∈ trace, BoundedEvents (d.events w) := by
+  have bounded := boundedEvents_of_valid_accesses bound (accessAll_eq_some (executes_accessAll exec)).2
+  obtain ⟨tagged, perm, _, rfl⟩ := reorders
+  intro w hw e he
+  apply bounded e
+  apply (perm.map Prod.fst).symm.subset
+  rw [List.zipIdx_map_fst]
+  exact List.mem_flatMap.mpr ⟨d.memoryWitness w, List.mem_map_of_mem hw, he⟩
+
+/-- Application rows satisfy the circuit, link consecutive states and replay their memory events.
+`BoundedEvents` supplies the 32-bit value and prior-value premise of `memoryRepairable`.
+Applications or backends must separately establish any required address bounds and boolean
+activation selectors. `MemoryTrace.active` treats a selector outside {0, 1} as inactive. -/
 def ValidRun (d : Description) (input output : List F) (initial final : MemoryState)
     (trace : List d.Assignment) : Prop :=
   trace.head?.map d.stateIn = some input ∧ trace.getLast?.map d.stateOut = some output ∧

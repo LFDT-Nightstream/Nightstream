@@ -23,6 +23,8 @@
 //! fold (`last`), commits `U_n`'s witness as its backend holds it, and names `U_n`'s values from
 //! the claims the run carried (`Reason::Claims`).
 
+#[cfg(feature = "compress")]
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::fmt;
 
@@ -30,6 +32,10 @@ use pgl_arith::{D, Fq, codec};
 
 use super::{LaneFinalProof, LaneLastFold, slot_head, state_hash};
 use crate::circuit::fprime::assembly::{Application, LaneAssembly};
+#[cfg(feature = "compress")]
+use crate::folding::LaneAccumulator;
+#[cfg(feature = "compress")]
+use crate::support::backend::ResidentWitness;
 use crate::support::backend::{Assignment, Backend, Cpu, CpuWitness, Reason, Secret, SecretVec};
 use crate::circuit::ccs::builder::ExecuteError;
 use crate::folding::transcript::bundle::Commitment;
@@ -293,41 +299,124 @@ impl<'a> LaneIvc<'a> {
         Ok(Some(LaneFinalProof { fold: LaneLastFold { running, input_state, bundle }, witness }))
     }
 
-    #[cfg(feature = "compress")]
+    /// The run as its compressed final proof takes it, `None` after no steps (DR-033, item 6): its
+    /// setup and backend, its state at `U_n` with `U_n`'s witness and claims, and a copy of the last
+    /// assignment `w_n`, which the compression does not fold: it is the last fresh instance.
+    #[cfg(all(test, feature = "compress"))]
+    pub(crate) fn last(&self) -> Option<(&'a LaneSetup, &'a dyn Backend, &LaneRunState, Assignment)> {
+        let p = self.last.as_ref()?;
+        Some((self.setup, self.backend, &self.run, p.assignment(self.setup.verifier_key().shape())))
+    }
+}
+
+#[cfg(feature = "compress")]
+pub(super) struct CompressRun<'r, 'a> {
+    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+    assembly: &'a LaneAssembly,
+    setup: &'a LaneSetup,
+    backend: &'a dyn Backend,
+    steps: u32,
+    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+    fixed_program: bool,
+    state: CompressState<'r>,
+}
+
+#[cfg(feature = "compress")]
+enum CompressState<'r> {
+    Borrowed {
+        run: &'r LaneRunState,
+        last: Option<&'r Pending>,
+    },
+    Owned {
+        acc: Box<LaneAccumulator>,
+        claims: SecretVec<pgl_arith::Rq>,
+        witness: Option<Box<dyn ResidentWitness>>,
+        last: Option<Assignment>,
+    },
+}
+
+#[cfg(feature = "compress")]
+impl<'r, 'a> CompressRun<'r, 'a> {
+    pub(super) fn borrowed(ivc: &'r LaneIvc<'a>) -> Self {
+        Self {
+            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+            assembly: ivc.assembly,
+            setup: ivc.setup,
+            backend: ivc.backend,
+            steps: ivc.i,
+            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+            fixed_program: ivc.fixed_program,
+            state: CompressState::Borrowed { run: &ivc.run, last: ivc.last.as_ref() },
+        }
+    }
+
+    pub(super) fn owned(ivc: LaneIvc<'a>) -> Self {
+        let shape = ivc.setup.verifier_key().shape();
+        let last = ivc.last.map(|pending| pending.assignment(shape));
+        let (acc, witness, claims) = ivc.run.into_parts();
+        Self {
+            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+            assembly: ivc.assembly,
+            setup: ivc.setup,
+            backend: ivc.backend,
+            steps: ivc.i,
+            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+            fixed_program: ivc.fixed_program,
+            state: CompressState::Owned { acc: Box::new(acc), claims, witness: Some(witness), last },
+        }
+    }
+
+    pub(super) fn steps(&self) -> u32 {
+        self.steps
+    }
+
+    pub(super) fn fresh_context(&self) -> (&'a LaneSetup, &'a dyn Backend) {
+        (self.setup, self.backend)
+    }
+
     #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(super) fn fixed_tiles(&self) -> Option<&crate::folding::FixedTileSum> {
-        if self.i != 1 || !self.fixed_program {
+        if self.steps != 1 || !self.fixed_program {
             return None;
         }
         self.assembly.initial_program.get()?.fixed_tiles(self.setup)
     }
 
-    #[cfg(feature="compress")]
-    pub(super) fn fresh_context(&self) -> (&'a LaneSetup, &'a dyn Backend) {
-        (self.setup, self.backend)
-    }
-
-    #[cfg(feature = "compress")]
-    pub(super) fn detach_assignment(&mut self) -> Option<Assignment> {
-        let pending = self.last.take()?;
-        Some(pending.assignment(self.setup.verifier_key().shape()))
-    }
-
-    #[cfg(feature = "compress")]
-    pub(super) fn last_from(&self, detached: Option<&mut Option<Assignment>>) -> Option<(&'a LaneSetup, &'a dyn Backend, &LaneRunState, Assignment)> {
-        match detached {
-            Some(slot) => Some((self.setup, self.backend, &self.run, slot.take()?)),
-            None => self.last(),
+    pub(super) fn accumulator(&self) -> &LaneAccumulator {
+        match &self.state {
+            CompressState::Borrowed { run, .. } => run.accumulator(),
+            CompressState::Owned { acc, .. } => acc,
         }
     }
 
-    /// The run as its compressed final proof takes it, `None` after no steps (DR-033, item 6): its
-    /// setup and backend, its state at `U_n` with `U_n`'s witness and claims, and a copy of the last
-    /// assignment `w_n`, which the compression does not fold: it is the last fresh instance.
-    #[cfg(feature = "compress")]
-    pub(crate) fn last(&self) -> Option<(&'a LaneSetup, &'a dyn Backend, &LaneRunState, Assignment)> {
-        let p = self.last.as_ref()?;
-        Some((self.setup, self.backend, &self.run, p.assignment(self.setup.verifier_key().shape())))
+    pub(super) fn claims(&self) -> &[Secret<pgl_arith::Rq>] {
+        match &self.state {
+            CompressState::Borrowed { run, .. } => run.claims(),
+            CompressState::Owned { claims, .. } => claims,
+        }
+    }
+
+    pub(super) fn take_assignment(&mut self) -> Option<Assignment> {
+        match &mut self.state {
+            CompressState::Borrowed { last, .. } => {
+                let p = (*last)?;
+                Some(p.assignment(self.setup.verifier_key().shape()))
+            }
+            CompressState::Owned { last, .. } => last.take(),
+        }
+    }
+
+    pub(super) fn resident_witness(&self) -> &dyn ResidentWitness {
+        match &self.state {
+            CompressState::Borrowed { run, .. } => run.witness(),
+            CompressState::Owned { witness, .. } => witness.as_deref().expect("resident witness not yet released"),
+        }
+    }
+
+    pub(super) fn drop_resident_witness(&mut self) {
+        if let CompressState::Owned { witness, .. } = &mut self.state {
+            drop(witness.take());
+        }
     }
 }
 

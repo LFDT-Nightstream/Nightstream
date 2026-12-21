@@ -50,9 +50,10 @@ fn wrong_counts_are_refused() {
         let count = |cell: usize| counts.offset + usize::from(committed.codes[cell]);
         let (from, to) = (count(first), count(second));
         let crate::compress::prover::WitnessCells::Field(witness) = &mut committed.witness else { panic!("running counts are field values") };
-        witness[from] -= Fq::ONE;
-        witness[to] += Fq::ONE;
-        let cells = witness.iter().copied().map(crate::compress::akita::base).collect();
+        let witness = std::sync::Arc::make_mut(witness);
+        witness[from] = (Fq::reduce(witness[from]) - Fq::ONE).get();
+        witness[to] = (Fq::reduce(witness[to]) + Fq::ONE).get();
+        let cells = witness.iter().copied().map(|w| crate::compress::akita::base(Fq::reduce(w))).collect();
         committed.committed = committed.key.akita.commit(committed.layout.shape(), Polynomial::Witness, cells).expect("commitment");
     });
     assert!(matches!(result, Err(CompressError::Rejected(_))), "{result:?}");

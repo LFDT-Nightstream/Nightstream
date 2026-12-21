@@ -294,7 +294,7 @@ fn the_key_two_elements_at_a_time_is_the_key_one_at_a_time() {
 
 #[test]
 fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
-    use crate::support::backend::{Reason, Secret, SecretVec, commit_blinded};
+    use crate::support::backend::{Reason, Secret, commit_blinded};
     use crate::support::commitment::{CommitKey, KeySource, commit};
     use alloc::sync::Arc;
 
@@ -346,8 +346,75 @@ fn shared_key_matches_the_pinned_polynomial_and_seeded_commitments() {
             Rq::ZERO
         }
     };
-    let blinded = SecretVec::from_secrets(commit_blinded(&key, 1, 3, |j| Secret::new(w(j))));
+    let blinded = commit_blinded(&key, 1, 3, |j| Secret::new(w(j)));
     assert_eq!(blinded.declassify(Reason::Export), commit(&seeded, w));
+}
+
+#[test]
+fn prover_key_fold_matches_reference_across_edge_challenges() {
+    let blocks = SMALL.blocks();
+    let (prover, shared) = ProverKey::new_with_shared_key(&SEED, blocks).unwrap();
+    let width = blocks * D;
+    let words = shared.words();
+    let omegas = [
+        E::ZERO,
+        E::ONE,
+        -E::ONE,
+        E { re: Fq::ZERO, im: Fq::ONE },
+        E { re: -Fq::ONE, im: -Fq::ONE },
+        E { re: Fq::reduce(pgl_arith::Q - 1), im: Fq::reduce(pgl_arith::Q - 2) },
+        E { re: Fq::reduce(0x1234_5678_9abc_def0), im: Fq::reduce(0xfedc_ba98_7654_3210) },
+    ];
+    for omega in omegas {
+        let weights: [E; KAPPA] = crate::compress::weights::powers(omega, KAPPA).try_into().unwrap();
+        let expected: Vec<[u64; 2]> = (0..width)
+            .map(|lane| crate::compress::key::coordinates(E::weighted_words(&weights, |row| words[row * width + lane])))
+            .collect();
+        assert_eq!(prover.fold(omega).unwrap(), expected, "omega = {omega:?}");
+    }
+}
+
+#[test]
+fn fold_rows_matches_reference_across_unaligned_widths_and_row_counts() {
+    let omegas = [
+        E::ZERO,
+        E::ONE,
+        E { re: Fq::reduce(pgl_arith::Q - 1), im: Fq::reduce(pgl_arith::Q - 2) },
+    ];
+    for rows in [0usize, 1, 2, 17] {
+        for lanes in [0usize, 1, 17, 255, 256, 257, 513] {
+            let words: Vec<u64> = (0..rows * lanes)
+                .map(|idx| {
+                    if idx % 13 == 0 {
+                        pgl_arith::Q - 1
+                    } else {
+                        ((idx as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)) % pgl_arith::Q
+                    }
+                })
+                .collect();
+            for omega in omegas {
+                let mut weights = crate::compress::weights::powers(omega, rows);
+                for non_unit in [false, true] {
+                    if non_unit && !weights.is_empty() {
+                        weights[0] = E { re: Fq::reduce(7), im: Fq::reduce(11) };
+                    }
+                    let expected: Vec<[u64; 2]> = (0..lanes)
+                        .map(|lane| {
+                            let acc = weights.iter().enumerate().fold(E::ZERO, |sum, (row, &w)| {
+                                sum + w.scale(Fq::reduce(words[row * lanes + lane]))
+                            });
+                            crate::compress::key::coordinates(acc)
+                        })
+                        .collect();
+                    let actual = crate::compress::key::fold_rows(&words, lanes, &weights);
+                    assert_eq!(
+                        actual, expected,
+                        "rows={rows} lanes={lanes} omega={omega:?} non_unit={non_unit}"
+                    );
+                }
+            }
+        }
+    }
 }
 
 pub(super) fn small_key() -> &'static ProverKey {
@@ -588,7 +655,7 @@ fn deferred_evaluation_budget_is_materialized_on_demand_and_can_be_released() {
 
 #[test]
 fn prepared_prefix_is_shared_and_partial_commits_match_the_seeded_key() {
-    use crate::support::backend::{Reason, Secret, SecretVec, commit_blinded};
+    use crate::support::backend::{Reason, Secret, commit_blinded};
     use crate::support::commitment::{CommitKey, KeySource, commit};
     use pgl_arith::rq::evaluations::Evaluations;
 
@@ -617,7 +684,7 @@ fn prepared_prefix_is_shared_and_partial_commits_match_the_seeded_key() {
         }
         for (live, expected) in &cases {
             for threads in [1, 3] {
-                let got = SecretVec::from_secrets(commit_blinded(&larger, threads, *live, |j| Secret::new(witness(j))));
+                let got = commit_blinded(&larger, threads, *live, |j| Secret::new(witness(j)));
                 assert_eq!(&got.declassify(Reason::Export), expected);
             }
         }

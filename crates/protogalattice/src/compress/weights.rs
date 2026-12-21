@@ -94,6 +94,7 @@ impl Equality {
         self
     }
 
+    #[cfg(any(test, feature = "prover"))]
     pub(crate) fn at(&self, index: usize) -> E {
         self.low[index & ((1 << self.bits) - 1)] * self.high[index >> self.bits]
     }
@@ -865,8 +866,9 @@ pub(crate) fn matrix_part(claims: &[Claim<'_>], challenges: &Challenges, uses: &
             rows
         }).collect();
         // The matrices share this projection. Materialize a dense prefix when cells use
-        // it repeatedly, capped to 32 MiB; sparse relations keep their factored tables.
-        let max_rows = if std::env::var_os("PGL_VERIFIER_PROJECTION").is_some() && rows.len()>1 {128 << 20} else {32 << 20};
+        // it repeatedly, capped to 32 MiB for one claim or 128 MiB when multiple claims share
+        // the setup and domain; sparse relations keep their factored tables.
+        let max_rows = if rows.len() > 1 { 128 << 20 } else { 32 << 20 };
         let max_rows=max_rows/size_of::<E>();
         let cells = matrices.iter().map(Vec::len).sum::<usize>();
         let projection = (used <= max_rows && used <= cells / 2).then(|| {

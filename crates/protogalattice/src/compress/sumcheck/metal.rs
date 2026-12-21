@@ -109,7 +109,7 @@ pub(crate) fn prove_metal_fresh(
         WitnessCells::Signed { digits, .. } => {
             Fq::from_i64(i64::from(digits.get(i).copied().unwrap_or(0)))
         }
-        WitnessCells::Field(values) => values.get(i).copied().unwrap_or(Fq::ZERO),
+        WitnessCells::Field(values) => values.get(i).copied().map_or(Fq::ZERO, Fq::reduce),
     };
     let masks = random_masks(n)?;
     let mask = |i: usize| Fq::reduce(u64::from_le_bytes(masks[i]));

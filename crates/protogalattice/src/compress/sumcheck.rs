@@ -198,6 +198,12 @@ impl WitnessCell for Fq {
 }
 
 #[cfg(feature = "prover")]
+impl WitnessCell for u64 {
+    #[inline(always)]
+    fn field(self) -> Fq { Fq::reduce(self) }
+}
+
+#[cfg(feature = "prover")]
 impl WitnessCell for i8 {
     fn signed_slice(digits: &[Self]) -> Option<&[i8]> {
         Some(digits)
@@ -639,9 +645,9 @@ pub(crate) fn prove_fresh_only(
                 for &(chunk_offset, mu) in members {
                     let idx = ((chunk_offset + chunk_k) << chunk_vars) + local_idx;
                     if let Some(&c) = cells.get(idx)
-                        && c != Fq::ZERO
+                        && c != 0
                     {
-                        acc += mu.scale(c);
+                        acc += mu.scale(Fq::reduce(c));
                     }
                 }
                 acc
@@ -828,8 +834,8 @@ pub(crate) fn prove_fresh_only(
                         let mut sum = E::ZERO;
                         if start < end {
                             for (&c, &ew) in cells[start..end].iter().zip(&eq_lo) {
-                                if c != Fq::ZERO {
-                                    sum += ew.scale(c);
+                                if c != 0 {
+                                    sum += ew.scale(Fq::reduce(c));
                                 }
                             }
                         }
@@ -968,7 +974,7 @@ mod fresh_only_tests {
         let mut t1 = Deterministic(12345);
         let (dense_msgs, dense_pt, dense_val) = prove_product(&mut t1, w_dense, g_dense, claim, rounds);
 
-        let witness = super::super::prover::WitnessCells::Field(cells);
+        let witness = super::super::prover::WitnessCells::Field(alloc::sync::Arc::new(cells.into_iter().map(Fq::get).collect()));
         let groups = alloc::vec![
             FreshGroup { g: g0, num_chunks: n0, members: alloc::vec![(0, E::ONE), (n0, mu)] },
             FreshGroup { g: g1, num_chunks: n1, members: alloc::vec![(2 * n0, mu2)] },

@@ -929,7 +929,7 @@ fn awkward_layout_proves() {
         assert!(lane_decide(&setup, acc.instance(), &w, bound), "{threads} threads: on the public witness");
         let inst = acc.instance();
         for t in [1, 3] {
-            let secret: Vec<Rq> = secret_claims::<1, crate::support::backend::Scaled>(setup.private_matrices(), setup.columns(), setup.owners(), 16, &[*inst.u()], |j| [Secret::new(w[j])], 4, setup.used_rows(), inst.r(), t, None).into_iter().map(|x| x.declassify(Reason::Export)).collect();
+            let secret: Vec<Rq> = secret_claims::<1, crate::support::backend::Scaled>(setup.private_matrices(), setup.columns(), setup.owners(), 16, &[*inst.u()], |j| [Secret::new(w[j])], 4, setup.used_rows(), inst.r(), t, None).declassify(Reason::Export);
             assert_eq!(secret, claims(&setup, inst.u(), |j| w[j], inst.r(), t), "{threads} threads, claims on {t}");
         }
 

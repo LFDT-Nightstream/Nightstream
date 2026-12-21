@@ -438,7 +438,7 @@ impl CreateContext {
                 );
             }
         }
-        if !standalone && std::env::var_os("PGL_CONSUME_RUNS").is_some() {
+        if !standalone {
             let start = Instant::now();
             let joint = protogalattice::compress_finished_runs(&self.prover, runs)
                 .map_err(LiveError::Compression)?
@@ -710,15 +710,26 @@ fn check_batch_count(geometry: MemoryGeometry, steps: usize) -> Result<(), LiveE
 
 /// Reject a joint proof header inconsistent with the ledger's registered step counts.
 pub fn check_joint_kind(
-    mut steps: impl Iterator<Item = u32>,
+    steps: impl Iterator<Item = u32>,
     bytes: &[u8],
 ) -> Result<(), LiveError> {
-    let header = if steps.all(|n| n == 1) {
-        b"PGL\x11\x01"
-    } else {
-        b"PGL\x0f\x01"
-    };
-    if !bytes.starts_with(header) {
+    let mut non_empty = false;
+    let mut all_one = true;
+    for n in steps {
+        if n == 0 {
+            return Err(LiveError::Input("invalid joint run length"));
+        }
+        non_empty = true;
+        if n != 1 {
+            all_one = false;
+        }
+    }
+    if !non_empty {
+        return Err(LiveError::Input("invalid joint run length"));
+    }
+    let kind = if all_one { 17u8 } else { 15u8 };
+    let valid = matches!(bytes.get(..5), Some([b'P', b'G', b'L', k, 1 | 2]) if *k == kind);
+    if !valid {
         return Err(LiveError::Input(
             "compression kind differs from the joint step counts",
         ));
@@ -858,13 +869,23 @@ mod tests {
     fn only_one_encoding_matches_the_registered_lengths() {
         for lengths in [[1, 1, 1], [2, 1, 1], [1, 64, 1], [1, 1, 2]] {
             let expected = if lengths == [1, 1, 1] { 17 } else { 15 };
-            for kind in [15, 16, 17] {
-                let header = [b'P', b'G', b'L', kind, 1];
-                assert_eq!(
-                    check_joint_kind(lengths.into_iter(), &header).is_ok(),
-                    kind == expected
-                );
+            for version in [0u8, 1, 2, 3] {
+                for kind in [15u8, 16, 17] {
+                    let header = [b'P', b'G', b'L', kind, version];
+                    assert_eq!(
+                        check_joint_kind(lengths.into_iter(), &header).is_ok(),
+                        kind == expected && matches!(version, 1 | 2),
+                        "lengths={lengths:?} kind={kind} version={version}"
+                    );
+                }
             }
+        }
+        assert!(check_joint_kind(std::iter::empty(), b"PGL\x11\x01").is_err());
+        assert!(check_joint_kind(std::iter::empty(), b"PGL\x0f\x02").is_err());
+        assert!(check_joint_kind([0].into_iter(), b"PGL\x0f\x01").is_err());
+        assert!(check_joint_kind([1, 0].into_iter(), b"PGL\x0f\x02").is_err());
+        for trunc in 0..5 {
+            assert!(check_joint_kind([1].into_iter(), &b"PGL\x11\x01"[..trunc]).is_err());
         }
     }
 }

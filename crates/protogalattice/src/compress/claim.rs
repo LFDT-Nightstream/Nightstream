@@ -77,10 +77,10 @@ pub(crate) fn fresh_scalars_at_zero(
         coeffs[0] = c0;
         Secret::<Rq>::from_coeffs(coeffs)
     };
-    let mut rqs = Vec::with_capacity(2 * raw.len());
-    for &value in raw {
-        rqs.push(make_rq(value.re()));
-        rqs.push(make_rq(value.im()));
+    let mut rqs = SecretVec::zeros(2 * raw.len());
+    for (pair, &value) in rqs.as_chunks_mut::<2>().0.iter_mut().zip(raw) {
+        pair[0] = make_rq(value.re());
+        pair[1] = make_rq(value.im());
     }
     let zeroed = at_zero(constant, &Rq::ONE, &rqs);
     let has_lane = !setup.lane_ranges().is_empty();
@@ -247,7 +247,7 @@ pub(crate) fn fresh_value(setup: &LaneSetup, state: &[Fq], alpha: &[E], gamma: E
     let total = public.iter().map(Vec::len).sum::<usize>();
     let split = rho.len() / 2;
     let scale = 1usize << (rho.len() - split);
-    let cached = (std::env::var_os("PGL_VERIFIER_PROJECTION").is_some() && total.saturating_mul(rho.len()) >= 2 * scale && scale <= 1 << 17)
+    let cached = (total.saturating_mul(rho.len()) >= 2 * scale && scale <= 1 << 17)
         .then(|| (eq_table(&rho[..split], 1), eq_table(&rho[split..], 1)));
     let term = |cells: &[Cell]| match &cached {
         None => public_term(cells, rho, state),

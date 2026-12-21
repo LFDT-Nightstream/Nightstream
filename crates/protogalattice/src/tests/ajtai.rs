@@ -18,7 +18,7 @@ fn ajtai_json() {
         let (w, want, label) = (rqs(case, "w"), rqs(case, "commitment"), case.str("label"));
         let classified = SecretVec::new(w.clone());
         for threads in [1, 3] {
-            let secret = SecretVec::from_secrets(commit_blinded(&key, threads, key.m(), |j| classified[j]));
+            let secret = commit_blinded(&key, threads, key.m(), |j| classified[j]);
             assert_eq!(secret.declassify(Reason::Export), want, "{label}: secret witness, {threads} threads");
         }
         assert_eq!(commit(&key, |j| w[j]), want, "{label}: public witness");
@@ -33,7 +33,7 @@ fn masked_dot_product_agrees_with_public_commitment_across_chunk_sizes() {
         let expected = commit(&key, |j| w[j]);
         let classified = SecretVec::new(w);
         for threads in [1, 2] {
-            let sum = SecretVec::from_secrets(commit_blinded(&key, threads, m, |j| classified[j]));
+            let sum = commit_blinded(&key, threads, m, |j| classified[j]);
             assert_eq!(sum.declassify(Reason::Export), expected, "{m} columns, {threads} threads");
         }
     }
@@ -61,7 +61,7 @@ fn batched_key_commit_and_blinded_commit_match_reference_at_tail_sizes() {
             assert_eq!(commit(&key, |j| w[j]), reference, "{label} commit m={m}");
             let classified = SecretVec::new(w.clone());
             for threads in [1, 2, 4] {
-                let blinded = SecretVec::from_secrets(commit_blinded(&key, threads, m, |j| classified[j]));
+                let blinded = commit_blinded(&key, threads, m, |j| classified[j]);
                 assert_eq!(
                     blinded.declassify(Reason::Export),
                     reference,
@@ -94,7 +94,7 @@ fn toom8_commit_and_blinded_commit_match_schoolbook_on_remainders_and_maximal_wi
             assert_eq!(commit(&key, |j| w[j]), reference, "{label} commit m={m}");
             let classified = SecretVec::new(w.clone());
             for threads in [1, 2, 4] {
-                let blinded = SecretVec::from_secrets(commit_blinded(&key, threads, m, |j| classified[j]));
+                let blinded = commit_blinded(&key, threads, m, |j| classified[j]);
                 assert_eq!(
                     blinded.declassify(Reason::Export),
                     reference,

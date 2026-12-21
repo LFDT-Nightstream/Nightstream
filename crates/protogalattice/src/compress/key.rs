@@ -316,7 +316,9 @@ impl ProverKey {
     }
 
     pub(crate) fn fold_for_proof(&self, omega: E) -> Result<FoldedRows<'_>, CompressError> {
-        if !self.requires_metal() && std::env::var_os("PGL_REUSE_FOLD_BUFFER").is_some()
+        if !self.requires_metal()
+            && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1"))
+            && std::env::var_os("PGL_REUSE_FOLD_BUFFER").is_some()
             && let Some(poly) = &self.expanded()?.row_source
         {
             let clock = std::time::Instant::now();
@@ -339,7 +341,10 @@ impl ProverKey {
     pub(crate) fn fold(&self, omega: E) -> Result<Vec<[u64; 2]>, CompressError> {
         let start = std::time::Instant::now();
         let powers = powers(omega, KAPPA);
-        if !self.requires_metal() && let Some(poly) = &self.expanded()?.row_source {
+        if !self.requires_metal()
+            && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1"))
+            && let Some(poly) = &self.expanded()?.row_source
+        {
             let weights: Vec<_> = powers.iter().map(|p| [p.re.get(), p.im.get()]).collect();
             if let Some(words) = poly.metal_weighted_rows(&weights) {
                 if std::env::var_os("PGL_KEY_FOLD_TIMES").is_some() { std::eprintln!("PUBLIC_KEY_FOLD backend=metal cells={} us={}", words.len(),start.elapsed().as_micros()); }
@@ -348,19 +353,101 @@ impl ProverKey {
         }
         let width = self.verification.blocks() * D;
         let words = self.shared.words();
-        const TILE: usize = 256;
-        let weights: &[E; KAPPA] = powers.as_slice().try_into().expect("one power per key row");
-        let tiles: Vec<[[u64; 2]; TILE]> = (0..width / TILE).into_par_iter().map(|tile| {
-            let offset = tile * TILE;
-            let rows: [&[u64]; KAPPA] = core::array::from_fn(|row| &words[row * width + offset..][..TILE]);
-            core::array::from_fn(|lane| coordinates(E::weighted_words(weights, |row| rows[row][lane])))
-        }).collect();
-        let folded = tiles.into_flattened();
+        let folded = fold_rows(words, width, &powers);
         if std::env::var_os("PGL_KEY_FOLD_TIMES").is_some() {
             std::eprintln!("PUBLIC_KEY_FOLD backend=cpu cells={} us={}", folded.len(), start.elapsed().as_micros());
         }
         Ok(folded)
     }
+}
+
+#[cfg(feature = "prover")]
+pub(crate) fn fold_rows(words: &[u64], width: usize, weights: &[E]) -> Vec<[u64; 2]> {
+    if width == 0 || weights.is_empty() {
+        return vec![[0; 2]; width];
+    }
+    assert!(
+        words.len() >= weights.len() * width,
+        "folded rows require {} words, got {}",
+        weights.len() * width,
+        words.len()
+    );
+    const TILE: usize = 256;
+    let unit_first = weights[0] == E::ONE;
+    let full_tiles = width / TILE;
+    let mut folded: Vec<[u64; 2]> = (0..full_tiles)
+        .into_par_iter()
+        .map(|tile| {
+            let offset = tile * TILE;
+            let (mut re_lo, mut im_lo, start_row) = if unit_first {
+                let row0 = &words[offset..offset + TILE];
+                (core::array::from_fn::<u128, TILE, _>(|lane| u128::from(row0[lane])), [0u128; TILE], 1)
+            } else {
+                ([0u128; TILE], [0u128; TILE], 0)
+            };
+            let mut re_wraps = [0u32; TILE];
+            let mut im_wraps = [0u32; TILE];
+            for (row, weight) in weights.iter().enumerate().skip(start_row) {
+                let wre = u128::from(weight.re.get());
+                let wim = u128::from(weight.im.get());
+                let src = &words[row * width + offset..row * width + offset + TILE];
+                for lane in 0..TILE {
+                    let x = u128::from(src[lane]);
+                    let (r, rc) = re_lo[lane].overflowing_add(x * wre);
+                    let (s, ic) = im_lo[lane].overflowing_add(x * wim);
+                    re_lo[lane] = r;
+                    im_lo[lane] = s;
+                    re_wraps[lane] += u32::from(rc);
+                    im_wraps[lane] += u32::from(ic);
+                }
+            }
+            core::array::from_fn(|lane| {
+                [
+                    Fq::from_u160(re_lo[lane], re_wraps[lane]).get(),
+                    Fq::from_u160(im_lo[lane], im_wraps[lane]).get(),
+                ]
+            })
+        })
+        .collect::<Vec<[[u64; 2]; TILE]>>()
+        .into_flattened();
+    let tail_offset = full_tiles * TILE;
+    let tail = width - tail_offset;
+    if tail > 0 {
+        let mut re_lo = vec![0u128; tail];
+        let mut im_lo = vec![0u128; tail];
+        let mut re_wraps = vec![0u32; tail];
+        let mut im_wraps = vec![0u32; tail];
+        let start_row = if unit_first {
+            for (dst, &w) in re_lo.iter_mut().zip(&words[tail_offset..width]) {
+                *dst = u128::from(w);
+            }
+            1
+        } else {
+            0
+        };
+        for (row, weight) in weights.iter().enumerate().skip(start_row) {
+            let wre = u128::from(weight.re.get());
+            let wim = u128::from(weight.im.get());
+            let src = &words[row * width + tail_offset..row * width + width];
+            for lane in 0..tail {
+                let x = u128::from(src[lane]);
+                let (r, rc) = re_lo[lane].overflowing_add(x * wre);
+                let (s, ic) = im_lo[lane].overflowing_add(x * wim);
+                re_lo[lane] = r;
+                im_lo[lane] = s;
+                re_wraps[lane] += u32::from(rc);
+                im_wraps[lane] += u32::from(ic);
+            }
+        }
+        folded.reserve(tail);
+        for lane in 0..tail {
+            folded.push([
+                Fq::from_u160(re_lo[lane], re_wraps[lane]).get(),
+                Fq::from_u160(im_lo[lane], im_wraps[lane]).get(),
+            ]);
+        }
+    }
+    folded
 }
 
 /// The CPU and Metal key folds both produce the two canonical coordinates in this order.

@@ -127,6 +127,11 @@ impl LaneRunState {
         &self.claims
     }
 
+    #[cfg(feature = "compress")]
+    pub(crate) fn into_parts(self) -> (LaneAccumulator, Box<dyn ResidentWitness>, SecretVec<Rq>) {
+        (self.acc, self.w, self.claims)
+    }
+
     /// The witness as bytes (`encodeVec`), for storage (`support::prover::export_witness`). This is the
     /// prover's secret in plain bytes; store it as such (`Witness::from_bytes` reads it back).
     pub fn export_witness(&self) -> Result<Vec<u8>, ProveError> {
@@ -262,6 +267,7 @@ impl<'s> LaneFresh<'s> {
         &self.witness
     }
 
+    #[cfg(test)]
     pub(crate) fn into_assignment(mut self) -> Assignment {
         core::mem::replace(&mut self.z, SecretVec::zeros(0))
     }

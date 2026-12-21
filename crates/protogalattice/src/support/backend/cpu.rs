@@ -68,7 +68,7 @@ use crate::support::commitment;
 /// witnesses apart as the plain commitment did. Whether a column inside the live part is zero
 /// depends on the witness, so every one of them is masked and multiplied. Where the live part
 /// ends depends only on the assignment's length and on which witnesses were folded, both public.
-pub(crate) fn commit_blinded(key: &commitment::CommitKey, threads: usize, live: usize, w: impl Fn(usize) -> Secret<Rq> + Sync) -> Vec<Secret<Rq>> {
+pub(crate) fn commit_blinded(key: &commitment::CommitKey, threads: usize, live: usize, w: impl Fn(usize) -> Secret<Rq> + Sync) -> SecretVec<Rq> {
     assert!(live as u64 <= 1 << 49, "a commitment's sum takes at most 2^49 columns");
     let mut seed = [0u8; 32];
     getrandom::fill(&mut seed).expect("the operating system provides randomness");
@@ -82,7 +82,7 @@ pub(crate) fn commit_blinded(key: &commitment::CommitKey, threads: usize, live: 
     #[cfg(not(feature = "compress"))]
     let prefix = 0;
     let uncached = live - prefix;
-    let mut sums = alloc::vec![Secret::new(Rq::ZERO); 2 * kappa];
+    let mut sums = SecretVec::<Rq>::zeros(2 * kappa);
     if uncached >= 16 {
         let products = split(
             threads,
@@ -102,7 +102,7 @@ pub(crate) fn commit_blinded(key: &commitment::CommitKey, threads: usize, live: 
             }
         });
     } else if uncached > 0 {
-        let zero = || alloc::vec![Secret::new(Rq::ZERO); 2 * kappa];
+        let zero = || SecretVec::<Rq>::zeros(2 * kappa);
         sums = split(
             threads,
             uncached,
@@ -111,7 +111,12 @@ pub(crate) fn commit_blinded(key: &commitment::CommitKey, threads: usize, live: 
                 let columns = prefix + positions.start..prefix + positions.end;
                 sum_columns::<Products>(key, &seed, &w, sums, columns);
             },
-            |a, b| a.into_iter().zip(b).map(|(x, y)| x + y).collect(),
+            |mut a, b| {
+                for (x, y) in a.iter_mut().zip(b.iter()) {
+                    *x = *x + *y;
+                }
+                a
+            },
         );
     }
     #[cfg(feature = "compress")]
@@ -497,7 +502,7 @@ impl Cpu {
                 (start.elapsed() - prepared).as_micros()
             );
         }
-        (SecretVec::from_secrets(claims), columns)
+        (claims, columns)
     }
 
     pub(crate) fn threads(&self) -> usize {
@@ -562,7 +567,7 @@ impl Cpu {
             live as u64 <= 1 << 49 && total.saturating_add(workers.saturating_mul(scratch as u64)) <= self.memory_limit
         });
         let Some(prepared) = prepared else {
-            return witnesses.iter().map(|w| SecretVec::from_secrets(commit_blinded(key, threads, w.len(), |j| w[j]))).collect();
+            return witnesses.iter().map(|w| commit_blinded(key, threads, w.len(), |j| w[j])).collect();
         };
         let mut seeds = alloc::vec![[0u8; 32]; witnesses.len()];
         for seed in &mut seeds {
@@ -676,6 +681,15 @@ impl CpuWitness {
     }
 }
 
+#[cfg(feature = "compress")]
+impl Drop for CpuWitness {
+    fn drop(&mut self) {
+        if let Some(w) = self.w.get_mut() {
+            w.wipe_parallel();
+        }
+    }
+}
+
 impl ResidentWitness for CpuWitness {
     fn len(&self) -> usize {
         self.m
@@ -687,8 +701,8 @@ impl ResidentWitness for CpuWitness {
         f(self.w.get_or_init(|| SecretVec::zeros(self.m)));
         Ok(())
     }
-    fn into_host(self: Box<Self>) -> Result<Witness, BackendError> {
-        Ok(self.w.into_inner().unwrap_or_else(|| SecretVec::zeros(self.m)))
+    fn into_host(mut self: Box<Self>) -> Result<Witness, BackendError> {
+        Ok(self.w.take().unwrap_or_else(|| SecretVec::zeros(self.m)))
     }
 }
 
@@ -760,12 +774,12 @@ impl CpuLane<'_> {
         let zero = Secret::new(Rq::ZERO);
         let cols = 1 << i.shape().ellz();
         if self.w0.live == 0 && *i.slack() == Rq::ZERO {
-            let claims = SecretVec::from_secrets(folding::secret_claims::<1, TernaryScaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[Rq::ONE], |j| [w1[j]], w1.len(), i.used_rows(), point, self.threads, columns));
+            let claims = folding::secret_claims::<1, TernaryScaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[Rq::ONE], |j| [w1[j]], w1.len(), i.used_rows(), point, self.threads, columns);
             let len = 2 * claims.len();
             claims.padded(len)
         } else {
             let live = w1.len().max(self.w0.live);
-            SecretVec::from_secrets(folding::secret_claims::<2, Scaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[Rq::ONE, *i.slack()], |j| [w1.get(j).copied().unwrap_or(zero), w0.get(j).copied().unwrap_or(zero)], live, i.used_rows(), point, self.threads, columns))
+            folding::secret_claims::<2, Scaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[Rq::ONE, *i.slack()], |j| [w1.get(j).copied().unwrap_or(zero), w0.get(j).copied().unwrap_or(zero)], live, i.used_rows(), point, self.threads, columns)
         }
     }
 }
@@ -773,7 +787,7 @@ impl CpuLane<'_> {
 impl<'a> StepKernels<'a> for CpuLane<'a> {
     fn commit(&mut self) -> SecretVec<Rq> {
         let w1 = &self.w1;
-        SecretVec::from_secrets(commit_blinded(self.inputs.key(), self.threads, w1.len(), |j| w1[j]))
+        commit_blinded(self.inputs.key(), self.threads, w1.len(), |j| w1[j])
     }
 
     fn sumcheck(&mut self, alpha: &[E], beta_lo: &[E], gamma: E) -> Box<dyn RoundOracle + '_> {
@@ -872,13 +886,13 @@ struct CpuLaneDecide<'a> {
 impl DecideKernels for CpuLaneDecide<'_> {
     fn opening(&mut self) -> SecretVec<Rq> {
         let entries = self.w.entries();
-        SecretVec::from_secrets(commit_blinded(self.inputs.key(), self.threads, self.w.live, |j| entries[j]))
+        commit_blinded(self.inputs.key(), self.threads, self.w.live, |j| entries[j])
     }
     fn claims(&mut self) -> SecretVec<Rq> {
         let i = self.inputs;
         let cols = 1 << i.shape().ellz();
         let entries = self.w.entries();
-        SecretVec::from_secrets(folding::secret_claims::<1, Scaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[*i.slack()], |j| [entries[j]], self.w.live, i.used_rows(), i.point(), self.threads, None))
+        folding::secret_claims::<1, Scaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[*i.slack()], |j| [entries[j]], self.w.live, i.used_rows(), i.point(), self.threads, None)
     }
     fn norm_within(&mut self, bound: u64) -> Secret<Choice> {
         self.w.entries().iter().fold(Secret::new(Choice::from(1)), |acc, wj| acc & wj.inf_norm_le(bound))

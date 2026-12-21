@@ -320,3 +320,145 @@ fn a_captured_run_proves_and_verifies_only_its_own_statement() {
     let altered_verifier = RunVerifier::load(&fprime, &relation(&altered_rom)).unwrap();
     assert!(rejects(&altered_verifier, &altered_start, &proof));
 }
+
+/// Two steps of the accumulator on `rom`, as an execution for a joint proof.
+fn execution(rom: [u32; 4]) -> Execution {
+    let program = program(rom, RAM);
+    let [first, second, ..] = rom.map(u64::from);
+    let middle = INITIAL[1] + first + u64::from(RAM[1]);
+    let last = 2 * middle + second;
+    let inputs = [
+        [1, 0, INITIAL[1], 1, middle, first, u64::from(RAM[1])],
+        [1, 1, middle, 2, last, second, middle],
+    ]
+    .map(|row| row.map(Fq::reduce).to_vec());
+    let mut run = nebula::Run::new(rom_sum_kept_in_ram(), &program, INITIAL.to_vec());
+    Execution {
+        start: run_start(&program, &INITIAL).unwrap(),
+        steps: run.steps(&inputs).unwrap(),
+    }
+}
+
+#[test]
+#[ignore = "proves three runs of two steps against the v1 lane package; run in release mode"]
+fn a_joint_argument_binds_the_number_order_and_boundaries_of_its_runs() {
+    const ROMS: [[u32; 4]; 3] = [ROM, [9, 6, 7, 8], [11, 6, 7, 8]];
+    let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+    let [first, second, interleaving] = ROMS.map(|rom| relation(&program(rom, RAM)));
+    let context = CreateContext::load_sizes(&fprime, &[&first, &second], &interleaving).unwrap();
+
+    let mut other_start = execution(ROMS[0]);
+    other_start.start.initial[1] += Fq::ONE;
+    assert!(matches!(
+        context.prove_executions(vec![other_start], execution(ROMS[2])),
+        Err(LiveError::Input(
+            "the first step differs from the run's initial state"
+        ))
+    ));
+    assert!(matches!(
+        context.prove_executions(vec![execution(ROMS[2])], execution(ROMS[2])),
+        Err(LiveError::Input(
+            "the WASM program image and geometry have no trusted circuit"
+        ))
+    ));
+
+    let LiveProof { joint, runs, .. } = context
+        .prove_executions(
+            ROMS[..2].iter().map(|&rom| execution(rom)).collect(),
+            execution(ROMS[2]),
+        )
+        .unwrap();
+    drop(context);
+    let verifier = CreateVerifier::load_sizes(&fprime, &[&first, &second], &interleaving).unwrap();
+    let [first_start, second_start, last_start] = ROMS.map(|rom| execution(rom).start);
+    let starts = [first_start, second_start];
+    let verify = |starts: &[RunStart], claims: &[RunClaim]| {
+        verifier.verify_executions(starts, &last_start, claims, &joint)
+    };
+    verify(&starts, &runs).unwrap();
+
+    let rejects = |starts: &[RunStart], claims: &[RunClaim]| {
+        matches!(
+            verify(starts, claims),
+            Err(LiveError::Transaction(TransactionReject::Proof(_)))
+        )
+    };
+    let pick = |order: &[usize]| {
+        (
+            order.iter().map(|&i| starts[i].clone()).collect::<Vec<_>>(),
+            order
+                .iter()
+                .chain([&2])
+                .map(|&i| runs[i].clone())
+                .collect::<Vec<_>>(),
+        )
+    };
+    for order in [&[1, 0][..], &[0], &[1], &[0, 1, 1], &[0, 0, 1], &[0, 0]] {
+        let (starts, claims) = pick(order);
+        assert!(rejects(&starts, &claims), "runs {order:?}");
+    }
+    assert!(matches!(
+        verify(&starts[..1], &runs),
+        Err(LiveError::Input(
+            "the claim count differs from the number of runs"
+        ))
+    ));
+    for run in 0..3 {
+        let edits: [fn(&mut RunClaim); 3] = [
+            |claim| claim.final_state[1] += Fq::ONE,
+            |claim| claim.final_ram[1] ^= 1,
+            |claim| claim.steps += 2,
+        ];
+        for (field, edit) in ["final state", "final RAM", "steps"].iter().zip(edits) {
+            let mut claims = runs.clone();
+            edit(&mut claims[run]);
+            assert!(rejects(&starts, &claims), "run {run}: {field}");
+        }
+    }
+    let mut altered = starts.clone();
+    altered[0].initial[1] += Fq::ONE;
+    assert!(rejects(&altered, &runs), "initial state");
+    let mut altered = starts.clone();
+    altered[1].ram[2] ^= 1;
+    assert!(rejects(&altered, &runs), "initial RAM");
+}
+
+#[test]
+#[ignore = "proves one run both ways against the v1 lane package; run in release mode"]
+fn joint_and_independent_arguments_do_not_replace_each_other() {
+    let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+    let relation = relation(&program(ROM, RAM));
+    let Execution { start, steps } = execution(ROM);
+    let last = canonical_state(&FINAL).unwrap();
+
+    let context = CreateContext::load_sizes(&fprime, &[], &relation).unwrap();
+    let joint = context
+        .prove_executions(Vec::new(), execution(ROM))
+        .unwrap();
+    let joint_verifier = context.verifier();
+    let claims = &joint.runs;
+    joint_verifier
+        .verify_executions(&[], &start, claims, &joint.joint)
+        .unwrap();
+
+    let prover = RunProver::load(&fprime, &relation, false, None).unwrap();
+    let cpu = Cpu::default();
+    let mut fold = prover.start(&cpu, &start).unwrap();
+    fold.push_steps(&steps).unwrap();
+    let independent = fold.compress(&last).unwrap();
+    prover.verifier().verify(&start, &independent).unwrap();
+    assert_eq!(claims[0].final_state, independent.final_state);
+
+    assert!(matches!(
+        joint_verifier.verify_executions(&[], &start, claims, &independent.bytes),
+        Err(LiveError::Transaction(TransactionReject::Proof(_)))
+    ));
+    let disguised = RunProof {
+        bytes: joint.joint,
+        ..independent
+    };
+    assert!(matches!(
+        prover.verifier().verify(&start, &disguised),
+        Err(LiveError::Standalone { .. })
+    ));
+}

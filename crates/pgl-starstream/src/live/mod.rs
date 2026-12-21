@@ -381,12 +381,22 @@ impl CreateContext {
         interleaving: &Run,
         standalone: bool,
     ) -> Result<LiveProof, LiveError> {
+        let wasm: Vec<_> = wasm.iter().map(|(_, run)| run).collect();
+        self.prove_runs(&wasm, interleaving, standalone)
+    }
+
+    fn prove_runs(
+        &self,
+        wasm: &[&Run],
+        interleaving: &Run,
+        standalone: bool,
+    ) -> Result<LiveProof, LiveError> {
         let mut timings = ProveTimings::default();
         let mut runs = Vec::with_capacity(wasm.len() + 1);
         let mut claims = Vec::with_capacity(wasm.len() + 1);
         let inputs = wasm
             .iter()
-            .map(|(_, run)| {
+            .map(|&run| {
                 let i = self.verifier.wasm_index(&run.geometry, &run.rom)?;
                 Ok((&self.wasm[i], &self.verifier.wasm[i], run))
             })

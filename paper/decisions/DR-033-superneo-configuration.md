@@ -142,7 +142,7 @@ The local emitter accepts a geometry only if `ProtogaLattice.Export.MemoryPackag
 
 ## Sources
 
-- `dr032/plan.md` and `dr032/model.py`, H9's and H10's plans, `crates/DESIGN.md` U6, U7 and H7c.
+- `dr032/plan.md` and `dr032/model.py`, H9's and H10's plans, `98bcf7b:crates/DESIGN.md` U6, U7 and H7c.
 - SuperNeo at `2e4818e`, `crates/neo-params/src/lib.rs`, `crates/nightstream/src/lifecycle/bounded_depth/`, `crates/nightstream/src/nebula/`, `crates/ns-compress/src/`, and `formal/nightstream-fprime/NightstreamFPrime/`.
 - DR-012, DR-026 to DR-032.
 

@@ -87,7 +87,7 @@ These parts are out of scope:
   joins a segment's rows to Lean's whole-run step block (`JoinedBlock::new`, Lean's
   `RunBlock.joinCells`) and attaches the joined block with `LaneAssembly::new` on its spans, which
   `V1LaneRunMemoryJoined` covers. No theorem states that its rewritten rows mean SuperNeo's
-  (`crates/DESIGN.md`), and the joined Small block is at `ℓz = 22`, where `F'` alone is the package
+  (`98bcf7b:crates/DESIGN.md`), and the joined Small block is at `ℓz = 22`, where `F'` alone is the package
   widened (`v1LaneAlone_eq_padCols`).
 - The paper's protocol as printed. v1 differs from it in the places that `SPEC.md` section 7
   lists, and `paper/errata.md` records 18 errata.

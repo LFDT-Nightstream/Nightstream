@@ -284,6 +284,7 @@ layout at every `ℓz` with its words in `pgl/pp` (`crates/DESIGN-HISTORY.md`, D
 item 4). Lean emits `F'` at `ℓz = 17`, and at the wider `ℓz` Rust's
 assembly picks `F'` alone is that package widened, with the same rows, cells and terms
 (`v1LaneAlone_eq_padCols`). Constant-time behaviour rests on code review, manual inspection of release assembly, ARM's data-independent timing (DIT) enabled by `lane::prove_lane` and `lane::decide_lane` where supported, the CPU backend's blinded commitment, and the dudect test in `crates/protogalattice/src/tests/ct_timing.rs`.
+It does not cover compression, which copies the witnesses into plain buffers for Akita's commitment and opening. Those are not constant time, and the buffers are not wiped.
 Field conditional selections rely on `core::hint::select_unpredictable`, which Rust provides as a best-effort hint rather than a constant-time guarantee; compiler or build-profile changes can reintroduce data-dependent branches.
 Release assembly inspection is manual and not enforced in CI, and the `ct-timing` job runs only nightly on a shared runner.
 Full dudect runs have not been verified on a quiet machine, and `Secret::<Scaled>::add` shows an intermittent timing difference on aarch64 (`crates/DESIGN.md`, open question 8).

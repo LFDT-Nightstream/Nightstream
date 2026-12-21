@@ -20,8 +20,9 @@
 //! written. Buffers of secrets are [`SecretVec`], wiped with `zeroize` on drop (spare capacity
 //! included); register and stack temporaries are not.
 //!
-//! v1 is not zero-knowledge: the messages reveal linear functions of the witness. This boundary
-//! keeps side channels from revealing more than that.
+//! v1 is not zero-knowledge: the messages reveal linear functions of the witness. In the step prover
+//! and the prover's final check, this boundary keeps side channels from revealing more than that.
+//! Compression declassifies its witnesses under [`Reason::Export`], and Akita is not constant time.
 
 use alloc::vec::Vec;
 use core::fmt;

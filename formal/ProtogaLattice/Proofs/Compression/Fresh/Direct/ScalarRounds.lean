@@ -1,7 +1,10 @@
+import ProtogaLattice.Implementation.Compression.Transcript.Prefix
 import ProtogaLattice.Proofs.Compression.Argument.HintRounds
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.JointTranscript
 
 /-! # The quadratic scalar sum-check following the kind-17 fresh batches -/
+
+attribute [local csimp] ProtogaLattice.Exec.cons_eq_consAt
 
 namespace ProtogaLattice.Exec.IVC
 

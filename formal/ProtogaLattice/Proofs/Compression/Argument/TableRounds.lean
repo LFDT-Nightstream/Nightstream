@@ -1,3 +1,4 @@
+import ProtogaLattice.Implementation.Compression.Transcript.Prefix
 import ProtogaLattice.Implementation.Folding.Range.Computation.NC
 import ProtogaLattice.Foundations.Sumcheck.Computation.SumCheckTab
 import ProtogaLattice.Proofs.Compression.Argument.HonestRounds
@@ -10,6 +11,8 @@ The lane prover indexes each column by a binary vector. Compression indexes the
 same cells by natural numbers and binds the low bit first. A table expression
 therefore determines the same polynomial at every prefix in either interface.
 -/
+
+attribute [local csimp] ProtogaLattice.Exec.cons_eq_consAt
 
 namespace ProtogaLattice.Exec.TableRounds
 

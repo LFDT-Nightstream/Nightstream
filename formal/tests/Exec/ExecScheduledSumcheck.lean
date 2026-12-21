@@ -177,3 +177,4 @@ end ProtogaLattice.Tests.ExecScheduledSumcheck
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.CompressedArgument.Registered.Inputs.passes
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.CompressedArgument.Registered.Inputs.read_passing
 #audit_axioms ProtogaLattice.Exec.IVC.Lane.CompressedArgument.Registered.Inputs.checked
+#audit_axioms ProtogaLattice.Exec.cons_eq_consAt

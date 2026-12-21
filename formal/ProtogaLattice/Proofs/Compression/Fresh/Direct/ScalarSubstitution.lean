@@ -1,6 +1,9 @@
+import ProtogaLattice.Implementation.Compression.Transcript.Prefix
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.ScalarRounds
 
 /-! # Replacing the quadratic prover in a registered kind-17 file -/
+
+attribute [local csimp] ProtogaLattice.Exec.cons_eq_consAt
 
 namespace ProtogaLattice.Exec.IVC
 

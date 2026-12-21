@@ -72,6 +72,20 @@ Rust also reads legacy kind 16 and supports compact v2 accumulators.
 Neither variant has a new file-level theorem here.
 The opening protocol and the compiled Rust program remain separate verification tasks.
 
+### Where the Rust prover uses these calculations
+
+* [Lane folding](../crates/protogalattice/src/folding/prove.rs) runs the step in `prove_on`. The same backend computes fresh messages in `on_fresh` with a zero accumulator and zero low challenge.
+  The step drops the linear coefficient. Kind 15 sends all nine coefficients.
+  DR-015 merged and DR-003 standalone range have Lean callers. Rust uses the combined lane step, so there are no separate Rust producers for those two proofs.
+* [Compression](../crates/protogalattice/src/compress/prover.rs) uses `fresh_rounds` or `sumcheck` per run for kind 15.
+  Its main phase calls `prove` or `prove_structured` for the cubic, then `prove_key_product` for the key.
+* [The all-fresh route](../crates/protogalattice/src/compress/mod.rs) selects kind 17 under its own eligibility checks.
+  It batches `DirectFresh::batched_sumcheck` by shape and calls `prove_fresh_only` for the scalar sum-check.
+  Key and scalar both use the product expression. Key sends three coefficients, while scalar sends two and absorbs three.
+  [The verifier](../crates/protogalattice/src/compress/verifier.rs) also handles the older direct format with full messages.
+* CPU specializations and optional Metal paths implement the same rounds.
+  The statements here describe message and transcript equality in Lean. Native implementations need their own conformance checks.
+
 Build the audited callers from `formal/`.
 
 ```sh
@@ -1033,6 +1047,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Draws.lean](ProtogaLattice/Implementation/Compression/Transcript/Draws.lean): Reading the challenges and opening session of a kind-15 transcript
 * [Ops.lean](ProtogaLattice/Implementation/Compression/Transcript/Ops.lean): The standard kind-15 compression transcript on the v1 Poseidon2 duplex
+* [Prefix.lean](ProtogaLattice/Implementation/Compression/Transcript/Prefix.lean): Reading a prefix built from successive challenges
 * [Replay.lean](ProtogaLattice/Implementation/Compression/Transcript/Replay.lean): Fixed Poseidon2 replay of the kind-15 verifier
 
 `ProtogaLattice/Implementation/Compression/Verifier/`

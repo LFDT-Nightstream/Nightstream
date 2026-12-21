@@ -1,3 +1,4 @@
+import ProtogaLattice.Implementation.Compression.Transcript.Prefix
 import ProtogaLattice.Implementation.Compression.Files.DirectReplay
 
 /-!
@@ -8,6 +9,8 @@ it draws alpha, gamma and beta from the sponge left by the preceding group. The 
 computes named evaluations at the resulting points and supplies the later main
 rounds and opening separately.
 -/
+
+attribute [local csimp] ProtogaLattice.Exec.cons_eq_consAt
 
 namespace ProtogaLattice.Exec.IVC.Lane.DirectFile
 

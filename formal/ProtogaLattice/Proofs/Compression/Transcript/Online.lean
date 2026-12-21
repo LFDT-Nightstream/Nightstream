@@ -1,8 +1,11 @@
+import ProtogaLattice.Implementation.Compression.Transcript.Prefix
 import ProtogaLattice.Proofs.Compression.Transcript.ReadBack
 import ProtogaLattice.Proofs.Compression.Argument.TableRounds
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Transcript
 
 /-! # Driving kind-15 sum-check provers from the verifier's duplex state -/
+
+attribute [local csimp] ProtogaLattice.Exec.cons_eq_consAt
 
 namespace ProtogaLattice.Exec.IVC.Lane.CompressedTranscript.Online
 

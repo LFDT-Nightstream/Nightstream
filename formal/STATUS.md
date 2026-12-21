@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 493 targets in 64 test modules.
-- 473 depend on: choice, Quot.sound, propext.
+- 514 targets in 71 test modules.
+- 494 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -61,6 +61,7 @@ These targets have no test theorem closing them without additional premises.
 - `ExecChange.Mismatch` (tests.Exec.ExecChange)
 - `ExecChange.PublicAccepts` (tests.Exec.ExecChange)
 - `ExecChange.Spend.Valid` (tests.Exec.ExecChange)
+- `ExecIncremental.Carried` (tests.Exec.ExecIncremental)
 - `ExecJointLive.Base.Passing` (tests.Exec.ExecJointLive)
 - `ExecJointLive.Base.accepts` (tests.Exec.ExecJointLive)
 - `ExecJointLive.acceptedFalseClaim` (tests.Exec.ExecJointLive)
@@ -257,6 +258,15 @@ These theorems state the indicated proposition under the listed binders or recor
 | `TranscriptOrder` | `transcriptOrder` | choice, Quot.sound, propext |  | `832e5f0eef4d957f` | The transcript of one fold is `δ`, `F_1, …, F_t`, `α`, `g_1, …, g_{d−1}`, `c`, tagged `chal`, `msg`, `chal`, `msg`, `chal`. |
 | `UPolyToPoly` | `uPolyToPoly` | choice, Quot.sound, propext |  | `0272ad4d21d157dd` | `UPoly`, a constant-first coefficient list, denotes the Mathlib polynomial with those coefficients. |
 
+## `tests.Exec.ExecFoldingSumcheck`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LaneExecution` | `laneExecution` | choice, Quot.sound, propext |  | `92a2ff0c70e4f6e2` | For all lane circuits a new prover gives identical statements, proof bytes and fold states. |
+| `MergedComplete` | `mergedComplete` | choice, Quot.sound, propext |  | `74e7ba3f0c4a7a21` | On valid inputs every replacement passes the executable merged verifier with the recovered messages, and the claims on both openings are exact. |
+| `MergedRangeChecks` | `mergedRangeChecks` | choice, Quot.sound, propext |  | `baded17debf5ec27` | The DR-015 recovered-round verifier and DR-003 range verifier agree with their original executions for every choice of prover and challenge path. |
+| `PrefixReplacement` | `prefixReplacement` | choice, Quot.sound, propext |  | `57b94af92eadaedd` | A polynomial identity for each prior challenge prefix preserves the oracle transcript and message encodings for all labels and fixed round widths. |
+
 ## `tests.Exec.ExecGadgets`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -287,6 +297,14 @@ These theorems state the indicated proposition under the listed binders or recor
 | `Poseidon2CCS` | `poseidon2CCS` | choice, Quot.sound, propext |  | `4b9014d868807ce6` | Poseidon2 as a CCS over `ℤ_q` on a state of width `w`, for any instance with `α > 0` and any sizes that fit. |
 | `Poseidon2CircuitV1` | `poseidon2CircuitV1` | choice, Quot.sound, propext |  | `bda17a30085b2f2e` | DR-014's golden circuit, DR-008's instance on a state of width 16 with `M = n = 256`, has 150 S-boxes, its cells on its first 166 rows and an honest assignment of 183 columns; an assignment with `z_0 = 1` that satisfies it has output state `permute` of its input state; and the honest assignment of any 16 elements satisfies it, holds them as its input state, and holds their permutation as its output state. |
 | `Poseidon2PositionRounds` | `poseidon2PositionRounds` | Quot.sound, propext |  | `fc2a6a03e938d95b` | DR-014's golden circuit has degree `7`, so at `b = 2` the merged step's position rounds send `max(2b, deg + 1) = 8` elements of `E`. |
+
+## `tests.Exec.ExecIncremental`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `IncrementalFile` | `incrementalFile` | choice, Quot.sound, propext |  | `d70cb8c5111a8a85` | One-pass kind-15 production preserves the file bytes, decoding, sum-checks and opening callback on the scheduled inputs. |
+| `IncrementalRounds` | `incrementalRounds` | choice, Quot.sound, propext |  | `0a8a4620807dc728` | Binding a state after each draw agrees with both the supplied challenge path and the live kind-15 duplex. |
+| `MixedScheduledInput` | `mixedScheduledInput` | choice, Quot.sound, propext |  | `2adf1f42f0246d2a` | The registered byte equality and decoder cover both a fresh run and a 64-step run with nonzero carried state, without requiring the opaque opening to verify. |
 
 ## `tests.Exec.ExecJointBlock`
 
@@ -412,6 +430,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `LaneRowElements` | `laneRowElements` | choice, Quot.sound, propext |  | `a9c7a472db832dc3` | Rust's `F` on the elements with a row (`lane::tables::Coefficients::f_front` on the `row_elements`, and `position_evals` on the `f_pairs`): when every term of `F` reads a matrix (Rust's `CcsError::EmptyTerm`), `F(0) = 0`; so a sum of `F` over the positions is its sum over those whose rows are not all zero; a row with no cell of `M_l` is zero in `M_l z`; and a row with no cell reads `0` in the matrix claims' tables (`slot_reads` and `positions` on the rows' elements, by `LaneTwistedReads`' rows' reads). |
 | `LaneTwistedReads` | `laneTwistedReads` | choice, Quot.sound, propext |  | `d915f11f6eec0b37` | Rust's twisted reads (`lane::claims::twisted_reads`, `Secret::dot`, and `row_reads`): the reading `ct(ê(β_lo) · p)` is coefficient `0` of `tw(ê_b) · p` in each coordinate `b`; so with the public factors `g_b = tw(ê_b) · ω` (`twFactorC`) a lane's read `ct(ê(β_lo) · ω · X^{−t} · w)` is coefficient `t` of the twisted copy `g_b · w`, and a piece's `ct(ê(β_lo) · ω · P · w)` is `∑_t tw(g_b P)_t cf(w)_t`; column `c`'s read `κ(c) = ct(ê(β_lo) · ω · col_c)` is `(g_b u)_0` at column `0`, and elsewhere `∑_i 3^i (g_b w_{k_i})_{t_i}` over its digits on elements read by their blocks plus its pieces' reads; and `V_{l,a}(y)` is row `y`'s private cells applied to the reads `κ_{2l+a}(c)`. |
 
+## `tests.Exec.ExecLaneReuse`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LaneReuseCheck` | `laneReuseCheck` | choice, Quot.sound, propext |  | `9894433f5ea12226` | All round coefficients and the duplex path agree. |
+
 ## `tests.Exec.ExecMemory`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -496,6 +520,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `MergedRoundMessages` | `mergedRoundMessages` | choice, Quot.sound, propext |  | `b5d66c1daa6ed0fc` | On nonempty messages, the recovered round polynomials pass the round checks for the claimed sum, with each message's length as its round's degree bound, and the verifier's output claim is the last claim of the chain. |
 | `MergedRoundZero` | `mergedRoundZero` | choice, Quot.sound, propext |  | `4e294b7692e0c314` | Round 0's range term in small integers: for residues `c_{y,0}`, `c_{y,1}` at slot pair `y` and any `e_y` in `E`, coordinate `i` of `∑_y NC(c_{y,0} + x (c_{y,1} − c_{y,0})) · e_y`, with `NC(Y) = ∏_{a=−b+1}^{b−1} (Y − a)`, is the residue of the integer sum `∑_y NC(d_{y,0} + x (d_{y,1} − d_{y,0})) · centre(coord_i e_y)` with `d = centre c`, for every `b` and every point `x`; and modulo `2^64 − 59` an integer `s` has the residue of `(s mod 2^64) + 59 ⌊s / 2^64⌋`. |
 
+## `tests.Exec.ExecPhases`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LanePhaseExecution` | `lanePhaseExecution` | choice, Quot.sound, propext |  | `b1fca6126c7e4105` | The one-pass lane loop returns every reference challenge and the final transcript. |
+
 ## `tests.Exec.ExecRange`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -540,6 +570,33 @@ These theorems state the indicated proposition under the listed binders or recor
 | `LinkedRunCreateRealSound` | `linkedRunCreateRealSound` | choice, Quot.sound, propext | Akita | `7fe3ea9755c4bebf` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted linked create of three checked whole-run claims and two midpoints on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
 | `LinkedRunCreateWireSound` | `linkedRunCreateWireSound` | choice, Quot.sound, propext | Akita | `5d93564767480999` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from accepted bytes of the linked create, whose verifier inputs are the create's, on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
 | `WholeRunCreateRealSound` | `wholeRunCreateRealSound` | choice, Quot.sound, propext | Akita | `d81f72cdca56e60d` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted create of three checked whole-run claims on six lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
+
+## `tests.Exec.ExecScalarSubstitution`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `FileSubstitution` | `fileSubstitution` | choice, Quot.sound, propext |  | `2bf95dbf0cfab786` | Replacing both provers preserves the entire file. |
+| `JointReplacements` | `jointReplacements` | choice, Quot.sound, propext |  | `1f820f314935968a` | For any registered kind-17 input the two agreement obligations are simultaneously inhabited and yield equality to the original file. |
+| `ScalarKernel` | `scalarKernel` | choice, Quot.sound, propext |  | `99f41d43ec7a3d42` | A quadratic kernel that agrees with the product polynomial at each prefix produces the same wire, challenges, final value and sponge as the incremental table driver. |
+
+## `tests.Exec.ExecScheduledSumcheck`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RegisteredRounds` | `registeredRounds` | choice, Quot.sound, propext |  | `5cc5c21b9dee5274` | On registered runs the honest witness slices generate one accepted kind-15 argument, including its named values and the last round value for every sum-check. |
+| `ScheduledFileSubstitution` | `scheduledFileSubstitution` | choice, Quot.sound, propext |  | `396d81dad02c35bf` | For every replacement of the fresh, main and key senders, the same proof bytes produce the same file. |
+| `ScheduledLayout` | `scheduledLayout` | choice, Quot.sound, propext |  | `67832c8f099836e6` | The selected v1 row holds the concrete witness slices and inverse columns. |
+
+## `tests.Exec.ExecSumcheckChain`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `AggregateRounds` | `aggregateRounds` | choice, Quot.sound, propext |  | `bbd93e87f2c3c19c` | The cubic main and quadratic key checks accept the same argument. |
+| `DirectRounds` | `directRounds` | choice, Quot.sound, propext |  | `5367911f4208a296` | Registered batches use only the previous challenges and send seven coefficients. |
+| `FreshTranscript` | `freshTranscript` | choice, Quot.sound, propext |  | `f61f0af803aacd02` | For cleared rows, replay from the registered key recovers every generated batch and satisfies each fresh terminal equation. |
+| `LaneFreshRounds` | `laneFreshRounds` | choice, Quot.sound, propext |  | `8717c9eb59878a2c` | Kind 15 uses the actual fresh commitment and the run's public substitution. |
+| `ScalarReplay` | `scalarReplay` | choice, Quot.sound, propext |  | `a6680af3412ddff7` | The kind-17 file includes the quadratic rounds, witness value and all fresh groups. |
+| `TableExecution` | `tableExecution` | choice, Quot.sound, propext |  | `90e63b2538193955` | The same table expression determines online, cached and decoded rounds. |
 
 ## `tests.Meta.NonVacuity`
 

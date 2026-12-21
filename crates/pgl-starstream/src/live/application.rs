@@ -180,8 +180,20 @@ impl CreateVerifier {
     /// Check one argument of [`CreateContext::prove_executions`] against the authenticated starts,
     /// with one claim per WASM run and the interleaving's claim last. It binds the runs' number,
     /// order, programs, starts, step counts, final states and final RAM (DR-038,
-    /// `v1JointLiveSound` under its assumptions). It checks no rule across the runs: the caller
-    /// must check that the final states form a finished transaction.
+    /// `v1JointLiveSound` under its assumptions).
+    ///
+    /// It checks no rule across the runs. The caller must check that:
+    /// - each WASM run belongs to a different coroutine of the transaction;
+    /// - each WASM run's final state is terminal and not trapped;
+    /// - the interleaving starts at the verifier's own initial state;
+    /// - the interleaving's final state is a finished transaction;
+    /// - the interleaving's final IO words equal the transaction's commitment.
+    ///
+    /// [`crate::transaction`] lists these checks, and [`CreateVerifier::verify`] makes them for a
+    /// create.
+    ///
+    /// The step counts come from `claims`, and no registered schedule fixes them. `TRUST.md`
+    /// states what this leaves to the caller.
     pub fn verify_executions(
         &self,
         wasm: &[RunStart],

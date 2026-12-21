@@ -62,11 +62,10 @@ pub(crate) const KAPPA: usize = Profile::V1.kappa as usize;
 /// 512.
 pub(crate) const V1_BLOCKS: usize = 1 << 19;
 const _: () = assert!(D == 1 << LANE_VARS && KAPPA <= 1 << ROW_VARS && 1 << (ROW_VARS - 1) < KAPPA);
-/// The key elements derived together, one SHAKE128 state each,
-/// two at a time on the ARMv8 SHA3 instructions (`support::commitment::key_elements`). A key's blocks are a
-/// power of two, 512 or more (`Schedules::blocks`), so a pair is two blocks of one row.
+/// The key elements derived together, one SHAKE128 state each (`support::commitment::key_elements`).
+/// A key's blocks are a power of two, 512 or more (`Schedules::blocks`), so a batch is 8 blocks of one row.
 #[cfg(feature = "prover")]
-const PAIR: usize = 2;
+const BATCH: usize = 8;
 
 /// The seed of the pinned keys, the one v1's vectors use (`vectors/ivc/ivc_v1.json`,
 /// `vectors/lane_package/fprime_v1.json`). DR-011 leaves a deployment's seed open, and the key of
@@ -375,8 +374,7 @@ pub(crate) fn extension([re, im]: [u64; 2]) -> E {
     E { re: Fq::reduce(re), im: Fq::reduce(im) }
 }
 
-/// The key polynomial's cells before its padding rows, `κ · blocks · D` of them, two blocks at a
-/// time ([`PAIR`]).
+/// The key polynomial's cells before its padding rows, `κ · blocks · D` of them, [`BATCH`] blocks at a time.
 #[cfg(all(test, feature = "prover"))]
 pub(crate) fn key_cells(seed: &[u8; 32], blocks: usize) -> Vec<Base> {
     key_coefficients(seed, blocks, base)
@@ -393,11 +391,12 @@ fn key_coefficients<T: Clone + Send + Sync>(
     blocks: usize,
     encode: impl Fn(Fq) -> T + Send + Sync,
 ) -> Vec<T> {
+    assert!(blocks.is_multiple_of(BATCH), "key blocks must be a multiple of {BATCH}");
     let mut cells = vec![encode(Fq::ZERO); KAPPA * blocks * D];
     on_large_stacks(|| {
-        cells.par_chunks_mut(PAIR * D).enumerate().for_each(|(pair, lanes)| {
-            let (row, block) = ((PAIR * pair / blocks) as u32, PAIR * pair % blocks);
-            let mut elements = [Rq::ZERO; PAIR];
+        cells.par_chunks_mut(BATCH * D).enumerate().for_each(|(chunk, lanes)| {
+            let (row, block) = ((BATCH * chunk / blocks) as u32, BATCH * chunk % blocks);
+            let mut elements = [Rq::ZERO; BATCH];
             key_elements(seed, row, core::array::from_fn(|k| (block + k) as u64), &mut elements);
             for (cell, &coefficient) in lanes.iter_mut().zip(elements.iter().flat_map(Rq::coeffs)) {
                 *cell = encode(coefficient);

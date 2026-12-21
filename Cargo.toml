@@ -37,10 +37,9 @@ pgl-hash = { path = "crates/pgl-hash" }
 protogalattice = { path = "crates/protogalattice" }
 pgl-testvec = { path = "crates/pgl-testvec" }
 # Keccak-f[1600] for SHAKE128 (DR-011 key) and SHAKE256 (DR-008 tags), whose sponge is
-# `pgl-hash`'s. It runs on the ARMv8 SHA3 instructions when the CPU has them, through intrinsics
-# after a run-time check, and in software otherwise. `parallel` permutes two states at once there.
-# Akita's `sha3` 0.12 builds the same version.
-keccak = { version = "0.2.2", features = ["parallel"] }
+# `pgl-hash`'s. It uses runtime-detected ARMv8 SHA3 (2-way) and x86_64 AVX2/AVX-512 (4-way)
+# intrinsics when available, and software otherwise. Akita's `sha3` 0.12 builds the same version.
+keccak = { version = "0.2.4", features = ["parallel"] }
 # Choice and constant-time comparisons for the prover and the final check. `core_hint_black_box`
 # avoids the volatile-read fallback.
 subtle = { version = "2.6.1", default-features = false, features = ["core_hint_black_box"] }

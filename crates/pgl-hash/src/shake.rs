@@ -4,15 +4,14 @@
 //! from a secret seed. SHAKE256 serves only the domain tags. The sponge is Lean's `Keccak.shake`:
 //! the input, then `0x1F`, zeros and a last `0x80` to a whole number of blocks, each block XORed
 //! into the state and permuted, then the output read a block at a time with a permutation between
-//! blocks. The permutation is RustCrypto's `keccak`. It runs on the ARMv8 SHA3 instructions when
-//! the CPU has them and in software otherwise. Both are data-independent: XORs, rotations and
-//! bit-clears on the lanes, with no branch and no memory address that depends on them. The mask's
-//! seed goes through it under DIT, as every kernel on a secret does.
+//! blocks. The permutation is RustCrypto's `keccak`, which dispatches at run time to ARMv8 SHA3
+//! (2-way), x86_64 AVX2/AVX-512 (4-way), or software. All backends are data-independent: XORs,
+//! rotations and bit-clears on the lanes, with no branch and no memory address that depends on
+//! them. The mask's seed goes through it under DIT, as every kernel on a secret does.
 //!
-//! The ARMv8 instructions hold a lane of two states in each register, so they permute two states
-//! in one pass. So [`shake128`] takes `N` inputs and runs them two at a time there, as SuperNeo
-//! derives its key (`neo-ajtai`). The software permutation takes one state at a time. The squeeze
-//! writes bytes, or whole lanes as words ([`Output`]), which the key reads with no byte copy.
+//! [`shake128`] takes `N` inputs and permutes them in chunks of the active backend's parallel
+//! width, as SuperNeo derives its key (`neo-ajtai`). The squeeze writes bytes, or whole lanes as
+//! words ([`Output`]), which the key reads with no byte copy.
 
 use keccak::{Backend, BackendClosure, Keccak, ParState1600};
 

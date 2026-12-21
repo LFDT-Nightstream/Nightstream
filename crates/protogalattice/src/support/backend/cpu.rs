@@ -246,11 +246,21 @@ fn sum_columns<P: MaskedProducts>(
     seed: &[u8; 32],
     w: &impl Fn(usize) -> Secret<Rq>,
     sums: &mut [Secret<Rq>],
-    columns: Range<usize>,
+    mut columns: Range<usize>,
 ) {
     let kappa = key.kappa();
     let mut products = SecretVec::<P>::zeros(2 * kappa);
     let (masked, mask) = products.split_at_mut(kappa);
+    while columns.len() >= 8 {
+        let js = core::array::from_fn::<_, 8, _>(|i| columns.start + i);
+        add_columns::<P, 8>(key, seed, w, masked, mask, js);
+        columns.start += 8;
+    }
+    while columns.len() >= 4 {
+        let js = core::array::from_fn::<_, 4, _>(|i| columns.start + i);
+        add_columns::<P, 4>(key, seed, w, masked, mask, js);
+        columns.start += 4;
+    }
     for j in columns.clone().step_by(2) {
         if j + 1 < columns.end {
             add_columns::<P, 2>(key, seed, w, masked, mask, [j, j + 1]);

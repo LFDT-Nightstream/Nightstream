@@ -404,11 +404,12 @@ pub(crate) fn key_element(seed: &[u8; 32], i: u32, j: u64) -> Rq {
 /// together, two at a time on the ARMv8 SHA3 instructions (`pgl_hash::shake`).
 pub(crate) fn key_elements<const N: usize>(seed: &[u8; 32], i: u32, js: [u64; N], out: &mut [Rq; N]) {
     const ID: usize = SETUP_ID.len();
+    let mut prefix = [0u8; ID + 44];
+    prefix[..ID].copy_from_slice(SETUP_ID.as_bytes());
+    prefix[ID..ID + 32].copy_from_slice(seed);
+    prefix[ID + 32..ID + 36].copy_from_slice(&i.to_le_bytes());
     let inputs = js.map(|j| {
-        let mut input = [0u8; ID + 44];
-        input[..ID].copy_from_slice(SETUP_ID.as_bytes());
-        input[ID..ID + 32].copy_from_slice(seed);
-        input[ID + 32..ID + 36].copy_from_slice(&i.to_le_bytes());
+        let mut input = prefix;
         input[ID + 36..].copy_from_slice(&j.to_le_bytes());
         input
     });
@@ -425,7 +426,9 @@ pub(crate) fn keep_words(words: &[u64], out: &mut Rq) {
     if let Some(first) = words.first_chunk::<D>()
         && first.iter().copied().max().is_some_and(|largest| largest < pgl_arith::Q)
     {
-        *out = Rq::from_coeffs(first.map(Fq::reduce));
+        for (dst, &w) in out.coeffs_mut().iter_mut().zip(first) {
+            *dst = Fq::reduce(w);
+        }
         return;
     }
     let kept = out.coeffs_mut();
@@ -454,21 +457,51 @@ pub(crate) fn keep_words(words: &[u64], out: &mut Rq) {
 /// since an entry that is not zero is always multiplied, wherever it is.
 pub(crate) fn commit(key: &CommitKey, w: impl Fn(usize) -> Rq + Sync) -> Vec<Rq> {
     assert!(key.m() as u64 <= 1 << 49, "a commitment's sum takes at most 2^49 columns");
+    const BATCH: usize = 8;
     let work = |sums: &mut Vec<Rq>, columns: Range<usize>| {
         let mut products = vec![Products::ZERO; key.kappa()];
-        let (mut element, mut a, mut wp) = ([Rq::ZERO], Pieces::ZERO, Pieces::ZERO);
+        let mut a = Pieces::ZERO;
+        let mut batch_js = [0usize; BATCH];
+        let mut batch_wps = [Pieces::ZERO; BATCH];
+        let mut count = 0usize;
+        let mut flush = |products: &mut [Products], js: &[usize], wps: &[Pieces]| match js.len() {
+            0 => {}
+            BATCH => {
+                let js: [usize; BATCH] = js.try_into().expect("batch");
+                let mut elements = [Rq::ZERO; BATCH];
+                for (i, p) in products.iter_mut().enumerate() {
+                    key.elements(i, js, &mut elements);
+                    for (el, wp) in elements.iter().zip(wps) {
+                        el.pieces(&mut a);
+                        p.add(&a, wp);
+                    }
+                }
+            }
+            _ => {
+                let mut element = [Rq::ZERO];
+                for (&j, wp) in js.iter().zip(wps) {
+                    for (i, p) in products.iter_mut().enumerate() {
+                        key.elements(i, [j], &mut element);
+                        element[0].pieces(&mut a);
+                        p.add(&a, wp);
+                    }
+                }
+            }
+        };
         for j in columns {
             let wj = w(j);
             if wj == Rq::ZERO {
                 continue;
             }
-            wj.pieces(&mut wp);
-            for (i, p) in products.iter_mut().enumerate() {
-                key.elements(i, [j], &mut element);
-                element[0].pieces(&mut a);
-                p.add(&a, &wp);
+            batch_js[count] = j;
+            wj.pieces(&mut batch_wps[count]);
+            count += 1;
+            if count == BATCH {
+                flush(&mut products, &batch_js, &batch_wps);
+                count = 0;
             }
         }
+        flush(&mut products, &batch_js[..count], &batch_wps[..count]);
         for (s, p) in sums.iter_mut().zip(&products) {
             *s += p.value();
         }

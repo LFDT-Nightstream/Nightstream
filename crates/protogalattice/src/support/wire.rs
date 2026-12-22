@@ -1,15 +1,16 @@
 //! # Canonical bytes for what crosses a process boundary
 //!
-//! **Not covered by any DR yet.** Lean fixes only the proof's bytes (`encodeStackProof` at
-//! `kl = kh`) and the vector codec (`encodeVec`). The formats here are this design's proposal for
-//! the values a Starstream node stores or sends, and a decision record should pin them before
-//! anyone persists them:
+//! **Partially covered by DRs.** Lean fixes the proof's bytes (`encodeStackProof` at `kl = kh`,
+//! plus four trailing nonce words in `Key28.encode`) and the vector codec (`encodeVec`), and DR-042
+//! specifies bounded-nonce `LaneKey` versions `3` and `4`. The remaining envelope formats here are
+//! this design's proposal for the values a Starstream node stores or sends, and a dedicated wire
+//! decision record should pin them before anyone persists them:
 //!
 //! | Kind | Body after the header |
 //! |---|---|
 //! | `Commitment` (3) | `encodeVec cm`, κ ring elements, under the step's key |
 //! | `LaneKey` (11) | the step on the lane cube: profile `κ, b, L` (LE4 each), plus `op_bound` (LE8) on bounded-nonce versions `3` (v1) and `4` (compact v2); `ℓ₁`, `ℓz` (LE4 each), so `2^(6+ℓ₁)` rows and `2^ℓz` columns; `s, #terms` (LE4), each term `coeff` (LE8), `|S_j|` (LE4), `S_j…` (LE4); the state width `w` (LE4), then for each matrix its number of public cells (LE4) and each cell's `row`, `col` (LE4) and `val` (LE8); `pp` (4 × LE8) |
-//! | `LaneAccumulator` (12) | `index` (LE4); `cm ‖ r ‖ λ⃗ ‖ μ_0 ‖ K ‖ Ŷ ‖ β ‖ e ‖ u` as LE8 words, the digest's order (`laneAccBytes`: κ ring elements, then `ℓ₀ + ℓ₁`, `ℓ₂`, 1 and `64 s` elements of E, each its two coordinates, then 2, 1, 1 and 1 ring elements) |
+//! | `LaneAccumulator` (12) | `index` (LE4); `cm ‖ r ‖ λ⃗ ‖ μ_0 ‖ K ‖ Ŷ ‖ β ‖ e ‖ u` as LE8 words, the digest's order (`laneAccBytes`: κ ring elements, then `ℓ₀ + ℓ₁`, `ℓ₂`, 1 and `64 s` elements of E, each its two coordinates, then 2, 1, 1 and 1 ring elements; compact v2 omits `Ŷ`, saving 128 field words) |
 //! | `LaneBundle` (13) | the output state `s_out` (`w` × LE8) ‖ `encodeVec fresh` (κ ring elements) ‖ the proof, exactly `proof_len` bytes (`encodeStackProof` at `kl = kh`, plus four trailing canonical LE8 DR-041 nonce words on bounded-nonce profiles, e.g. `5,824 + 32 = 5,856` bytes at `key28`) |
 //! | `LaneFinalProof` (14) | v1's one-slot IVC on the lane cube: `U_n`'s words as `LaneAccumulator`'s, without the index ‖ the last fresh instance's input state (`w` × LE8) ‖ the last fold's `LaneBundle` body ‖ `encodeVec` of `U_{n+1}`'s witness, the elements the assembly's columns reach on its layout (`crate::lifecycle`) |
 //! | `CompressedFinalProof` (15) | DR-028's compressed final proof of `k` runs on the lane cube, with no last fold (DR-033, item 6): each run's `U_n`'s words as kind 14 holds them, after two steps or more, ‖ its last fresh instance's commitment (κ ring elements) and input state (`w` × LE8) ‖ each run's fresh sum-check, `ℓ₀ + ℓ₁` rounds of `kh + 1` elements of E ‖ each claim's named values, `(1 + s) · 64` elements of E, the running claims' then the fresh ‖ `W`'s and `V`'s Akita commitments, each its length (LE8) then its bytes ‖ the sum-check's round count (LE8) then its rounds ‖ `W`'s value, `V`'s 4 values and the key's part ‖ the key sum-check's round count then its rounds ‖ the key's value ‖ the opening's length then its bytes. `k`, the steps, `s` and the fresh rounds come from the runs' keys (`crate::lifecycle::compressed`, `compress` feature) |

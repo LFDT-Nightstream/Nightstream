@@ -34,9 +34,11 @@
 //! `ℓ₁` and `ℓz` and its public cells, and the pp digest, the tags recomputed on decode.
 //! [`LaneBundle`] is wire kind 13: the step's body, then the proof (`stackProofLen` bytes at
 //! `kl = kh`, plus four trailing canonical LE8 DR-041 nonce words on bounded-nonce profiles, e.g.
-//! `5,856` bytes at `key28`). A decoder takes every size from the [`LaneKey`], refuses any byte
-//! more or less, checks canonicality of decoded header/state/commitment words (leaving proof-word
-//! canonicality to `verify_lane` / `replay_proof`), and recomputes the digest.
+//! `5,856` bytes at `key28`). Decoders take every size from the [`LaneKey`], refuse any byte
+//! more or less, and check canonicality of decoded header/state/commitment words (leaving
+//! proof-word canonicality to `verify_lane` / `replay_proof`); [`LaneAccumulator::from_bytes`]
+//! recomputes the accumulator digest, while [`LaneBundle::from_bytes`] decodes the body without
+//! computing a digest.
 //!
 //! **The prover** (`prover`) is DR-027's prover body on the lane cube, with DR-030's readings, its
 //! own kernels behind the backend's lane session

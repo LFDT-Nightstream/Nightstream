@@ -339,6 +339,28 @@ fn execution(rom: [u32; 4]) -> Execution {
 }
 
 #[test]
+#[ignore = "loads the v1 lane package and runs a folding control in release mode"]
+fn all_layouts_are_checked_before_the_first_fold() {
+    let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
+    let template = relation(&program(ROM, RAM));
+    let context = CreateContext::load_sizes(&fprime, &[&template], &template).unwrap();
+    let prove = |bad_width: bool| {
+        let mut wasm = execution(ROM);
+        wasm.steps[0].values[template.app_aux.start as usize + WORD] += Fq::ONE;
+        let mut interleaving = execution(ROM);
+        if bad_width {
+            interleaving.steps[1].values.pop();
+        }
+        context
+            .prove_executions(vec![wasm], interleaving)
+            .unwrap_err()
+    };
+    assert!(matches!(prove(false), LiveError::Ivc(_)));
+    let error = prove(true);
+    assert!(matches!(error, LiveError::Input(_)), "{error:?}");
+}
+
+#[test]
 #[ignore = "proves three runs of two steps against the v1 lane package; run in release mode"]
 fn a_joint_argument_binds_the_number_order_and_boundaries_of_its_runs() {
     const ROMS: [[u32; 4]; 3] = [ROM, [9, 6, 7, 8], [11, 6, 7, 8]];

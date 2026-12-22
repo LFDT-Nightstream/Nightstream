@@ -349,6 +349,17 @@ mod tests {
 
     #[test]
     #[ignore = "requires a hardware Metal device"]
+    fn device_loss_during_table_upload_returns_an_error() {
+        let gpu = ProductSumcheck::new().unwrap();
+        let data = std::iter::once_with(|| {
+            gpu.device.destroy();
+            [E::ONE, E::ONE]
+        });
+        assert!(gpu.table(data).is_err());
+    }
+
+    #[test]
+    #[ignore = "requires a hardware Metal device"]
     fn destroyed_device_returns_an_error() {
         let gpu = ProductSumcheck::new().unwrap();
         let mut table = gpu.table([[E::ONE, E::ONE]]).unwrap();

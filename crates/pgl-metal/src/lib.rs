@@ -194,6 +194,38 @@ mod tests {
 
     #[test]
     #[ignore = "requires an Apple GPU with 64-bit integer support"]
+    fn lost_device_returns_a_batch_error() {
+        let mut batch = Batch::new(4).unwrap();
+        let zeros = vec![0; TILE_RINGS * D * (17 + batch.operands)];
+        let fill = |_: usize, tile: &MappedTile<'_>| tile.write(0, &zeros);
+        batch
+            .compute(1, fill, |out| assert!(out.iter().all(|&x| x == 0)))
+            .unwrap();
+
+        batch.device.destroy();
+        let result = batch.compute(1, fill, |_| panic!("lost device produced output"));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    #[ignore = "requires an Apple GPU with 64-bit integer support"]
+    fn device_loss_while_filling_a_mapped_tile_returns_an_error() {
+        let mut batch = Batch::new(1).unwrap();
+        let device = batch.device.clone();
+        let zeros = vec![0; TILE_RINGS * D * (17 + batch.operands)];
+        let result = batch.compute(
+            1,
+            |_, tile| {
+                device.destroy();
+                tile.write(0, &zeros);
+            },
+            |_| panic!("lost device produced output"),
+        );
+        assert!(result.is_err());
+    }
+
+    #[test]
+    #[ignore = "requires an Apple GPU with 64-bit integer support"]
     fn metal_tiles_match_ring_products() {
         let mut batch = Batch::new(1).unwrap();
         let mut sequence = u64::MAX;

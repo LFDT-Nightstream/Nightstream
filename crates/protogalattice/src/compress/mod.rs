@@ -504,10 +504,14 @@ pub fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> Result<
     } else if key.blocks() == key28_blocks && key.kappa() == key28_kappa {
         Profile::V2_RADIX7_KEY28
     } else {
-        return Err(CompressError::Key("the key does not match a proved recursive production profile"));
+        return Err(CompressError::Key("the key does not have v1's 2^19 blocks"));
     };
     if runs.iter().any(|run| run.blocks() != key.blocks()) {
-        return Err(CompressError::Statement("a run does not match the key's block count"));
+        return Err(CompressError::Statement(if expected_profile == Profile::V1 {
+            "a run does not have v1's 2^19 blocks"
+        } else {
+            "a run does not match the key's block count"
+        }));
     }
     if runs.iter().any(|run| run.setup().verifier_key().shape().profile() != expected_profile) {
         return Err(CompressError::Statement("a run does not match a proved production profile"));

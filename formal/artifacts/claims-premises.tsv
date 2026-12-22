@@ -2827,6 +2827,7 @@ Claims.IVC.v2Key28Lane_knowledgeSound_compressed	h8	LT.lt
 Claims.IVC.v2Key28Lane_knowledgeSound_compressed	fits	Exec.Circuit.V2Key28LaneFits
 Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_ready.positive	LE.le
 Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_ready.limit	LE.le
+Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_ready.legal	And
 Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_ready.fits.wf.witness_fits	Compression.Verifier.Slice.Fits
 Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_ready.fits.wf.counts_fits	Compression.Verifier.Slice.Fits
 Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_ready.fits.wf.blocks_fit	LE.le
@@ -2850,6 +2851,8 @@ Claims.IVC.v2Key28Lane_terminal	_tr	Protocols.IVC.Scheme.Transition
 Claims.IVC.v2Key28Lane_terminal	_hon	Exec.Circuit.Key28.ValidAdvice
 Claims.IVC.v2Key28Lane_terminal	_running	Exec.IVC.Key28.Running
 Claims.IVC.v2Key28Lane_terminal	_bound	LE.le
+Claims.IVC.v2Key28_compress_error	L.lane_injective	Function.Injective
+Claims.IVC.v2Key28_compress_error	fit	And
 Claims.KeyBinding.checkKappa_eq_true_iff	-	-
 Claims.KeyBinding.decodeVK2_encodeVK2	fits	Exec.IVC.Lane.CompressionKey.KeyRecord.Fits
 Claims.KeyBinding.encodeVK1_ne_encodeVK2	-	-
@@ -2860,8 +2863,6 @@ Claims.KeyBinding.freshOnlyStart_diverged	hk	Not
 Claims.KeyBinding.freshOnly_never_merges	hk	Not
 Claims.KeyBinding.rom_swap_le	hne	Not
 Claims.KeyBinding.rom_swap_le	hb	LE.le
-Claims.KeyBinding.v2Key28_compress_error	L.lane_injective	Function.Injective
-Claims.KeyBinding.v2Key28_compress_error	fit	And
 Claims.KeyBinding.v2Key28_gate_bound	X.dk.two_w_lt	LT.lt
 Claims.KeyBinding.v2Key28_gate_bound	X.lay.span.lane_injective	Function.Injective
 Claims.KeyBinding.v2Key28_gate_bound	X.lay.owner_lane	Eq

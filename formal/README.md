@@ -745,6 +745,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Compiler.lean](ProtogaLattice/Claims/Security/Open/Compiler.lean): Cost propositions for the single-function compiler
 * [Cost.lean](ProtogaLattice/Claims/Security/Open/Cost.lean): Cost propositions for the single-function v1 lane
 * [Security.lean](ProtogaLattice/Claims/Security/Open/Security.lean): Open computational security obligations for the v1 fold
+* [V2Key28.lean](ProtogaLattice/Claims/Security/Open/V2Key28.lean): Open security obligations for the rank-16 recursive lane
 
 `ProtogaLattice/Claims/Security/Reductions/`
 

@@ -11,7 +11,8 @@ import tests.Meta.AxiomAudit
 
 namespace ProtogaLattice.Tests.ExecV2Key28
 
-open Exec Exec.Circuit Exec.IVC Params Protocols Math
+open Exec Exec.Circuit Exec.IVC Params Protocols Math Relations Protocols.IVC Compression.Game Finset
+open scoped Matrix
 open ProtogaLattice.Compression.Verifier (VerifierData error)
 
 attribute [local instance high] neZero_64
@@ -52,88 +53,277 @@ def V2Key28CompressError : Prop :=
     (cs : Fin n → FieldCCS (ZMod Q) (6 + 18) ℓz 4)
     (bound : Fin n → ℕ) (table : Fin n → Bool) (layout : Compress.Layout n)
     (vf : VerifierData (Exec.IVC.Key28.compression A L cs bound table layout)),
-    Exec.IVC.Key28.Fits A L cs bound table layout vf → error vf ≤ 1 / 2 ^ 120
+    (vf.columnVars = 2 ∧ (∀ c, (layout.witness c).vars ≤ 24) ∧
+      (∀ c, bound c ≤ 24576) ∧ n ≤ 128 ∧ layout.spanVars ≤ 31) → error vf ≤ 1 / 2 ^ 120
 
-theorem compressError : V2Key28CompressError := Claims.KeyBinding.v2Key28_compress_error
+theorem compressError : V2Key28CompressError := Claims.IVC.v2Key28_compress_error
 
-/-- Satisfying assignments imply the byte verifier's transition. All four accepted challenges
-have Euclidean operator norm at most 27. -/
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1200000
+
+section
+open Exec.Circuit.Key28
+
+/-- The chain application fits from 17 column variables and encodes the honest base transition. -/
+def V2Key28LaneBase : Prop :=
+  ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8), 17 ≤ ℓz →
+    let Z := v2Key28LaneBase h8 seed chainApp.block chainApp.block.fields
+    V2Key28LaneFits h8 chainApp.block chainApp.block.fields ∧
+    (slot Z).width = 3701 ∧ (rows (ops Z)).length = 94420 ∧ lastCol Z = 97918 ∧
+    ∀ key z a, Honest Z a (key28BaseInput h8 seed key z) (key28BaseOutput h8 seed key z) →
+      let input := key28BaseInput h8 seed key z
+      let output := key28BaseOutput h8 seed key z
+      (v2SamplerT27B8.scheme Z a).Transition input output ∧
+        (assembled h8 Z).dk.cs.satC (write Z a input output) = true ∧ Encoded Z (write Z a input output)
+
+theorem laneBase : V2Key28LaneBase :=
+  fun h8 seed => Claims.FPrime.v2Key28_base h8 seed
+
+/-- Satisfaction implies the sampled transition. Honest transitions with fitting spans encode and satisfy F′. -/
 def V2Key28LaneFPrime : Prop :=
-  ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8),
-    (17 ≤ ℓz → Circuit.Key28Claims.Key28Base h8 seed) ∧
-    ∀ (B : Block Q 4) (spans : List Span), V2Key28LaneFits h8 B spans →
-      let X := v2Key28LaneIVC h8 seed B spans
-      Circuit.Key28Claims.Key28Augmented h8 seed B spans ∧
-      (v2Key28LaneScheme h8 seed B spans).CircuitSound (v2Key28LaneRelations h8 seed B spans) ∧
-      (∀ π a, (Circuit.Key28.encode X π a).length = 5856) ∧
-      ∀ x bs U, v2Key28FsVerify X x bs = some U →
-        ∃ π a, Circuit.Key28.decode X bs = some (π, a) ∧
-          v2SamplerT27B8.HonestRequests 28 (SamplerContract.requestsWith X a x π) a ∧
-          SamplerContract.ReplayBound (ℓ₁ := 18) 27
-            (Circuit.Key28.replay 18 a (SamplerContract.requestsWith X a x π))
+  ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
+    V2Key28LaneFits h8 B spans →
+    let Y := v2Key28LaneBase h8 seed B spans
+    (∀ z, (∀ j : Fin (2 ^ ℓz), j.val = 0 → z j = 1) →
+      (assembled h8 Y).dk.cs.satC z = true →
+      let step := read Y (circuitEnv z)
+      (v2SamplerT27B8.scheme Y (adviceAt Y (circuitEnv z))).Transition step.1 step.2 ∧
+        (assembled h8 Y).dk.cs.outOf z = step.2.x ∧
+        (assembled h8 Y).dk.cs.inOf z = Y.stateHash step.1.prior ∧ step.1.iteration + 1 < Q) ∧
+    (B.FitsSpans spans → ∀ a inp out,
+      (v2SamplerT27B8.scheme Y a).Transition inp out → inp.iteration + 1 < Q → Honest Y a inp out →
+      (assembled h8 Y).dk.cs.satC (write Y a inp out) = true ∧
+        (assembled h8 Y).dk.cs.outOf (write Y a inp out) = out.x ∧ Encoded Y (write Y a inp out))
 
-set_option maxRecDepth 20000 in
-theorem laneFPrime : V2Key28LaneFPrime := by
-  intro ℓz h8 seed
-  refine ⟨Claims.FPrime.v2Key28_base h8 seed, ?_⟩
-  intro B spans fits X
-  refine ⟨Claims.FPrime.v2Key28_augmented h8 seed B spans fits,
-    v2Key28Lane_circuitSound h8 seed B spans fits, ?_, ?_⟩
-  · exact Claims.FPrime.v2Key28_encode_length X (key28_profile h8 seed B spans)
-  · intro x bs U h
-    exact (Claims.FPrime.v2Key28FsVerify_bound X x h).2
+theorem laneFPrime : V2Key28LaneFPrime :=
+  fun h8 seed B spans => Claims.FPrime.v2Key28_augmented h8 seed B spans
 
-/-- For a fitting circuit, a valid run of up to 64 steps is accepted when nonce search succeeds at its base and every fold. -/
+end
+
+/-- A canonical step has 5856 bytes. Every accepted proof replays four valid nonces with operator norms at most 27. -/
+def V2Key28StepReplay : Prop :=
+  ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
+    let X := v2Key28LaneIVC h8 seed B spans
+    (∀ π a, (Circuit.Key28.encode X π a).length = 5856) ∧
+    ∀ x bs U, v2Key28FsVerify X x bs = some U →
+      ∃ π a, Circuit.Key28.decode X bs = some (π, a) ∧
+        v2SamplerT27B8.HonestRequests 28 (SamplerContract.requestsWith X a x π) a ∧
+        SamplerContract.ReplayBound (ℓ₁ := 18) 27
+          (Circuit.Key28.replay 18 a (SamplerContract.requestsWith X a x π))
+
+theorem stepReplay : V2Key28StepReplay :=
+  fun h8 seed B spans =>
+    ⟨Claims.FPrime.v2Key28_encode_length _ (key28_profile h8 seed B spans),
+      fun x _ _ h => (Claims.FPrime.v2Key28FsVerify_bound _ x h).2⟩
+
+/-- Valid runs of at most 64 steps are accepted when nonce search succeeds at the base and every fold. -/
 def V2Key28LaneComplete : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
-    Key28Complete h8 seed B spans ∧
-      (V2Key28LaneFits h8 B spans → B.FitsSpans spans → Key28Terminal h8 seed B spans)
+    V2Key28LaneFits h8 B spans → B.FitsSpans spans →
+    let X := v2Key28LaneIVC h8 seed B spans
+    let Y := v2Key28LaneBase h8 seed B spans
+    let S := v2Key28LaneScheme h8 seed B spans
+    ∀ (z : X.types.State) (ws : List X.types.Witness)
+    (_valid : S.ValidRun z ws) (_length : ws.length ≤ 64)
+    (_found : Key28.NoncesFound X z (Circuit.Key28.write Y) ws),
+    S.Accepts (Key28.finalCheck X)
+      ⟨ws.length, z, ws.foldl X.F z, Key28.prove X (Circuit.Key28.write Y) z ws⟩
 
-theorem laneComplete : V2Key28LaneComplete := by
-  intro ℓz h8 seed B spans
-  exact ⟨Claims.IVC.v2Key28Lane_complete h8 seed B spans,
-    Claims.IVC.v2Key28Lane_terminal h8 seed B spans⟩
+theorem laneComplete : V2Key28LaneComplete :=
+  fun h8 seed B spans => Claims.IVC.v2Key28Lane_complete h8 seed B spans
 
-/-- Whole-witness tree extraction and reverse extraction with fold knowledge and closure. -/
+/-- An honest terminal transition with a bounded running opening satisfies both split relations. -/
+def V2Key28LaneTerminal : Prop :=
+  ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
+    V2Key28LaneFits h8 B spans → B.FitsSpans spans →
+    let X := v2Key28LaneIVC h8 seed B spans
+    let Y := v2Key28LaneBase h8 seed B spans
+    ∀ (a : Circuit.Key28.Advice) (i : Input X.types) (o : Output X.types)
+    (W : X.types.RunningWitness) (b : ℕ)
+    (_key : i.key = X.ppElems) (_step : i.iteration < 64)
+    (_tr : (v2SamplerT27B8.scheme X a).Transition i o) (_hon : Circuit.Key28.ValidAdvice X i a)
+    (_running : Key28.Running X b o.runningNext W) (_bound : b ≤ 24576),
+    let z := Circuit.Key28.write Y a i o
+    let w := X.lay.encodeLaneCBase 7 z
+    let u := (X.key *ᵥ w, X.dk.cs.pubOf z)
+    let R := v2Key28LaneRelations h8 seed B spans
+    (v2Key28LaneScheme h8 seed B spans).AcceptsSplit
+      (P := X.types.RunningWitness × X.types.FreshWitness)
+      (fun k U f pair => R.running (k - 1) U pair.1 ∧ R.fresh f pair.2)
+      ⟨i.iteration + 1, i.z0, o.zNext, some ⟨o.runningNext, u, (i.proof, a), W, w⟩⟩
+
+theorem laneTerminal : V2Key28LaneTerminal :=
+  fun h8 seed B spans => Claims.IVC.v2Key28Lane_terminal h8 seed B spans
+
+/-- An accepted degree-seven tree yields bounded collisions and, on zero differences, running and fresh witnesses. -/
+def V2Key28TreeExtraction : Prop :=
+  ∀ {ℓz : ℕ} (X : Key28Shape ℓz), X.dk.cs.degree = 7 →
+    let C := Key28.chain X
+    let R := NegaQ Q 64
+    let E := Fq2 Q 2
+    ∀ (st : List (StackTuple R E 6 24 3) → StackPick R E 6 24 3) (_valid : C.ValidStrategy st)
+    {L : ℕ} (tr : LaneTree Q R E 16 6 18 ℓz 3 (2 ^ 18) 6 2 1 L)
+    (h : List (StackTuple R E 6 24 3)) (inst : StackAccInst R E 16 24 4 64 2 1)
+    (_accepted : C.Accepts inst tr),
+    CollOKWholeL2 C st Key28.beta h inst tr ∧
+      (C.AllZero st h inst tr →
+        LaneAccRelWholeL2 C.bE C.rt C.pos C.lay C.A
+          (C.cs.priv C.P) (100663296 + (L : ℝ) * 27 * 12288)
+          inst (laneExt C st h inst tr) ∧
+        FreshOKWholeL2 C st 12288 h inst tr ∧ Key28.FreshTree X st h inst tr)
+
+theorem treeExtraction : V2Key28TreeExtraction :=
+  fun X => Claims.IVC.v2Key28Lane_extraction X
+
+/-- Through depth 64 the whole-witness extraction bound stays within the registered Module-SIS radius. -/
+def V2Key28BetaBound : Prop :=
+  ∀ j : ℕ, j ≤ 64 → 6 * 27 * (24576 + (j : ℝ) * 27 * 3) * 4096 ≤ v2Key28.wholeL2MSIS.β
+
+theorem betaBound : V2Key28BetaBound :=
+  fun _ => Claims.IVC.v2Key28Lane_beta
+
+/-- The registered whole-witness radius is below the supplied ADPS16 ceiling. -/
+def V2Key28BetaCeiling : Prop :=
+  v2Key28.wholeL2MSIS.β < adps16Ceiling
+
+theorem betaCeiling : V2Key28BetaCeiling :=
+  v2Key28_bounds_below_ceiling.1
+
+open SamplerContract in
+/-- The T27 sampler with eight nonce bits realizes the transition and bounds the replay. -/
+def V2Key28SamplerTransition : Prop :=
+  ∀ {r M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [Fact (NonSquare v1Modulus r)]
+    (X : LaneIVC v1Modulus r 64 M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (aux : v2SamplerT27B8.Advice (Lin v1Modulus))
+    (k : ℕ) (hk : 2 ^ k + 1 < v1Modulus), X.sponge = Duplex.v1 → 1 ≤ t → X.L = 2 ^ k →
+    ∀ (inp : LaneFInput X) (m : ℕ) (env : Env v1Modulus), (v2SamplerT27B8.fPrimeFC X aux k hk inp).Spec m env →
+    ∀ ω : Fin X.ww → Fin v1Modulus, X.valid (inp.eval env ω).zi ω →
+    X.F (inp.eval env ω).zi ω = (fun j => (inp.zNext j).eval env) →
+    let advice := v2SamplerT27B8.readAdvice aux env
+    (v2SamplerT27B8.scheme X advice).Transition (inp.eval env ω)
+      (((v2SamplerT27B8.fPrimeFC X aux k hk inp).main.output m).eval env) ∧
+    ReplayBound 27 (v2SamplerT27B8.replay (r := r) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓ₂ := ℓ₂)
+      advice (v2SamplerT27B8.requests X advice (inp.stmt.eval r env) (inp.π.eval r env)))
+
+theorem samplerTransition : V2Key28SamplerTransition :=
+  Claims.FPrime.v2SamplerT27B8_transition
+
+/-- A fresh witness for a fitting circuit gives a valid transition and its public output. -/
+def V2Key28CircuitSound : Prop :=
+  ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
+    V2Key28LaneFits h8 B spans →
+    (v2Key28LaneScheme h8 seed B spans).CircuitSound (v2Key28LaneRelations h8 seed B spans)
+
+theorem circuitSound : V2Key28CircuitSound :=
+  fun h8 seed B spans => Claims.IVC.v2Key28Lane_circuitSound h8 seed B spans
+
+/-- Reverse extraction loses at most the depth times the fold error under fold knowledge, closure and initial admission. -/
 def V2Key28LaneKnowledgeSound : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
-    V2Key28LaneFits h8 B spans → Key28Knowledge h8 seed B spans
+    V2Key28LaneFits h8 B spans →
+    let X := v2Key28LaneIVC h8 seed B spans
+    let S := v2Key28LaneScheme h8 seed B spans
+    let R := v2Key28LaneRelations h8 seed B spans
+    let T := Key28.types X
+    ∀ {Admitted : NifsAdversary T → Prop} {StageAdmitted : Stage T X.types.RunningWitness → Prop}
+    {Efficient : (A : NifsAdversary T) → NifsExtractor A → Prop} {ε : ℝ}
+    (_ha : Assumption1 S R Admitted Efficient ε) (_closed : Closed S R Admitted StageAdmitted Efficient)
+    (A : Adversary T X.types.RunningWitness) (n : ℕ)
+    (_stage : StageAdmitted (A.stage S fun _ _ W => W)) (_depth : ∀ t, (A.claim t).steps ≤ n),
+    ∃ ch : Chain S R (A.stage S fun _ _ W => W) n, ch.Efficient Efficient ∧
+      ((ch.last.failures S R (Key28.finalCheck X)).card : ℝ) ≤
+        n * ε * Fintype.card ch.last.Tape
 
-theorem laneKnowledgeSound : V2Key28LaneKnowledgeSound := by
-  intro ℓz h8 seed B spans fits
-  exact ⟨Claims.IVC.v2Key28Lane_extraction _ rfl, fun _ => Claims.IVC.v2Key28Lane_beta,
-    v2Key28_bounds_below_ceiling.1, Claims.FPrime.v2SamplerT27B8_transition,
-    Claims.IVC.v2Key28Lane_circuitSound h8 seed B spans fits,
-    Claims.IVC.v2Key28Lane_knowledgeSound h8 seed B spans fits⟩
+theorem laneKnowledgeSound : V2Key28LaneKnowledgeSound :=
+  fun h8 seed B spans => Claims.IVC.v2Key28Lane_knowledgeSound h8 seed B spans
 
-/-- The rank-16 layout supports up to 64 runs and 128 claims with the registered rows as minimum sizes. -/
+/-- An incorrect registered parameter digest rules out every proof and every submitted run vector. -/
+def V2Key28ParameterBinding : Prop :=
+  ∀ {k n : ℕ} (X : Key28.Shape n) (cfg : Key28.Config k) (i : Fin k),
+    cfg.pp i ≠ X.ppElems → ∀ wire runs, ¬ Key28.Gate X cfg wire runs
+
+theorem parameterBinding : V2Key28ParameterBinding := by
+  rintro k n X cfg i mismatch wire runs ⟨_, _, digests, _⟩
+  exact mismatch (digests i)
+
+/-- Legal batches fitting both capacities use the row's exact witness and padded inverse dimensions. -/
 def V2Key28MultiRunLayout : Prop :=
   ∀ {k n : ℕ} (X : Key28.Shape n) (idx : X.idx = binEquiv 6), X.b = 4 → 1 ≤ k → k ≤ 64 →
-    ∀ (st : Fin k → Lane.Key28File.Statement) (row : ℕ × ℕ), row ∈ Key28.registeredRows →
-    ∀ (commitment prefixes wire : List UInt8) (size : ℕ),
-      Key28.ReadyLayout X (Key28.registered st row commitment prefixes size) wire idx ∧
-      ∀ steps : Fin k → ℕ, Lane.claimCount steps ≤ 128
+    ∀ (st : Fin k → Lane.Key28File.Statement) (row : ℕ × ℕ),
+    (∀ i, 0 < (st i).steps ∧ (st i).steps ≤ 64) →
+    let steps := fun i => (st i).steps
+    Key28.StockFits row steps →
+    ∀ (commitment prefixes wire vk : List UInt8) (size : ℕ) (ranks : Fin k → ℕ)
+      (pp : Fin k → Lane.Key28File.State),
+      let cfg := Key28.registered st row commitment prefixes size vk ranks pp
+      Key28.ReadyLayout X cfg wire idx ∧ (cfg.layout steps).witnessVars = row.1 ∧
+      (cfg.layout steps).spanVars + 2 + cfg.zeros steps = row.2 ∧ Lane.claimCount steps ≤ 128
 
 theorem multiRunLayout : V2Key28MultiRunLayout := by
-  intro k n X idx hb lo hi st row _ commitment prefixes wire size
-  exact ⟨Key28.readyLayout_registered_multi X wire idx hb lo hi st row commitment prefixes size,
-    fun steps => Key28.claims_le steps hi⟩
+  intro k n X idx hb lo hi st row legal steps stock commitment prefixes wire vk size ranks pp cfg
+  refine ⟨Key28.readyLayout_stock X wire idx hb lo hi st row commitment prefixes size vk ranks pp legal stock,
+    rfl, ?_, Key28.claims_le steps hi⟩
+  have inverse : (cfg.layout steps).spanVars + 2 ≤ row.2 := stock.2.2
+  change (cfg.layout steps).spanVars + 2 + (row.2 - (cfg.layout steps).spanVars - 2) = row.2
+  omega
 
-#guard
-  let steps := fun _ : Fin 64 => 64
-  let layout := Key28.registeredLayout 28 steps
-  Lane.claimCount steps == 128 && layout.witnessVars == 32 && layout.spanVars == 30
+/-- The three stock rows fit one, three and four arbitrary runs respectively. The largest fits sixteen one-step runs. -/
+def V2Key28StockBatches : Prop :=
+  ∀ {k : ℕ} (steps : Fin k → ℕ) (row : ℕ × ℕ),
+    (row = (26, 27) ∧ k = 1) ∨ (row = (27, 28) ∧ k ≤ 3) ∨
+    (row = (28, 28) ∧ k ≤ 4) ∨ (row = (28, 28) ∧ k ≤ 16 ∧ ∀ i, steps i = 1) →
+    row ∈ Key28.registeredRows ∧
+    Lane.claimCount steps * 2^24 + Key28.runningCount steps * 2^16 ≤ 2^row.1 ∧
+    Nat.clog 2 (Key28.runningCount steps * 2^24) + 2 ≤ row.2
 
-#guard
-  let steps := fun _ : Fin 64 => 1
-  let layout := Key28.registeredLayout 26 steps
-  Lane.claimCount steps == 64 && layout.witnessVars == 30 && layout.spanVars == 0
+theorem stockBatches : V2Key28StockBatches :=
+  fun steps row => Key28.stockFits_batch steps row
 
-/-- For any selected run in the kind-15 batch, the split-decider extraction bound holds under opening
-knowledge with admission of the chosen simulator, the layout conditions, fold knowledge and closure. -/
+private def stockCheck (row : ℕ × ℕ) (runs count : ℕ) : Bool :=
+  let steps := fun _ : Fin runs => count
+  let layout := Key28.registeredLayout row steps
+  letI : Decidable (Key28.StockFits row steps) := by unfold Key28.StockFits; infer_instance
+  layout.witnessVars == row.1 && decide (Key28.StockFits row steps)
+
+#guard stockCheck (26, 27) 1 2
+#guard stockCheck (27, 28) 3 2
+#guard stockCheck (28, 28) 4 2
+#guard stockCheck (28, 28) 16 1
+#guard !stockCheck (28, 28) 5 2
+#guard !stockCheck (28, 28) 17 1
+
+open Classical in
+/-- For a selected run, an admitted opening simulation, fold knowledge and closure give the split extraction bound including residual collisions and whole-witness breaks. -/
 def V2Key28LaneCompressedKnowledgeSound : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
-    V2Key28LaneFits h8 B spans → Key28CompressedKnowledge h8 seed B spans
+    V2Key28LaneFits h8 B spans →
+    ∀ {k : ℕ} (c : Fin k) (cfg : Key28.Config k) (wire : List UInt8),
+    let X := v2Key28LaneIVC h8 seed B spans
+    let S := v2Key28LaneScheme h8 seed B spans
+    let R := v2Key28LaneRelations h8 seed B spans
+    let T := Key28.types X
+    let G := Key28.setup X cfg wire rfl
+    let D := Key28.Result X k
+    let accept := Key28.accepted X c cfg wire
+    let extract := Key28.extractOf X c G
+    ∀ (_ready : Key28.ReadyLayout X cfg wire rfl)
+    {Admitted : NifsAdversary T → Prop} {StageAdmitted : Stage T D → Prop}
+    {Efficient : (a : NifsAdversary T) → NifsExtractor a → Prop} {ε : ℝ}
+    (_ha : Assumption1 S R Admitted Efficient ε) (_closed : Closed S R Admitted StageAdmitted Efficient)
+    (queries : ℕ) (opening : ℝ) {Real : Type} (wins : Real → ℝ)
+    (_knowledge : ∀ real, ∃ sim : Strategy D,
+      wins real ≤ prob sim (restore G.game queries []) (Key28.FalseHistory X c) + opening ∧
+      StageAdmitted ((Key28.adversary X c G sim queries).stageSplit S R extract))
+    (real : Real),
+    ∃ sim : Strategy D,
+      ∃ ch : Chain S R ((Key28.adversary X c G sim queries).stageSplit S R extract) 63,
+        ch.Efficient Efficient ∧
+        ((ch.last.failuresOf S R (S.AcceptsSplit accept)).card : ℝ) ≤
+          (63 * ε + queries * (1 / 2 ^ 120)) * Fintype.card ch.last.Tape ∧
+        wins real ≤ 63 * ε + queries * (1 / 2 ^ 120) + opening +
+          ((univ.filter fun d : ch.last.Tape =>
+            (∃ a b, ch.last.pending d = Pending.done (Extraction.collision a b)) ∨
+              ∃ b, ch.last.pending d = Pending.done (Extraction.broken b)).card : ℝ) /
+            Fintype.card ch.last.Tape
 
 theorem laneCompressedKnowledgeSound : V2Key28LaneCompressedKnowledgeSound :=
   fun h8 seed B spans fits _ c cfg wire =>
@@ -167,7 +357,8 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.prefix_eq private_in ProtogaLattice.Proofs.IVC.Scheme.Key28Prover
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.replay_prefix private_in ProtogaLattice.Proofs.IVC.Scheme.Key28Prover
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.finalCheck_running
-#audit_axioms ProtogaLattice.Exec.IVC.Key28.readyLayout_registered_multi
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.readyLayout_stock
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.stockFits_batch
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.claims_le
 #audit_axioms ProtogaLattice.Exec.Septenary.product_eq private_in ProtogaLattice.Proofs.IVC.Scheme.Septenary
 #audit_axioms ProtogaLattice.Exec.Septenary.inv7_divisible
@@ -243,7 +434,6 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_reverse
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_terminal
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_complete
-#audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_knowledgeSound
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_knowledgeSound_compressed
 
 #audit_axioms ProtogaLattice.Params.v2Key28_bounds_below_ceiling
@@ -255,9 +445,20 @@ end ProtogaLattice.Tests.ExecV2Key28
 
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.paramsAndGate
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.compressError
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneBase
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneFPrime
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.stepReplay
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneComplete
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneTerminal
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.treeExtraction
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.betaBound
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.betaCeiling
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.samplerTransition
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.circuitSound
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneKnowledgeSound
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.parameterBinding
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.multiRunLayout
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.stockBatches
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneCompressedKnowledgeSound
 #audit_axioms ProtogaLattice.Exec.Circuit.Key28.advice_sound
 #audit_axioms ProtogaLattice.Exec.Circuit.Key28.circuit_valid
@@ -341,7 +542,6 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.terminal
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.terminal_for
 
-#audit_axioms ProtogaLattice.Tests.ExecV2Key28.multiRunLayout
 #audit_axioms ProtogaLattice.Exec.Compress.Lane.claimCheck_honestBase
 #audit_axioms ProtogaLattice.Exec.Compress.Lane.claims_completeBase
 #audit_axioms ProtogaLattice.Exec.Compress.Lane.claims_decideBase

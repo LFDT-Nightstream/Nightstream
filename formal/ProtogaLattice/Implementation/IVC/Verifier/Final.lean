@@ -444,7 +444,8 @@ structure Fits (ε : ℝ) (steps : Fin k → ℕ) : Prop where
   fresh_le : ∀ c, ((ℓ₀ + ℓ₁ + freshDegree (X c) : ℕ) : ℝ) / Fintype.card (Fq2 q r) ≤ ε
 
 def Premises (ε : ℝ) : Prop :=
-  0 ≤ ε ∧ ∀ steps : Fin k → ℕ, (∀ c, 0 < steps c ∧ steps c ≤ (X c).L) → S.Fits ε steps
+  0 ≤ ε ∧ ∀ runs : Runs X, S.gate runs →
+    (∀ c, 0 < (runs c).steps ∧ (runs c).steps ≤ (X c).L) → S.Fits ε (stepsOf runs)
 
 noncomputable def game (link : StateLinks X := fun _ => RunProof.stateLink) : Game (Option (Outcome X)) :=
   .recv (Runs X) fun runs => by
@@ -548,7 +549,7 @@ theorem clear_of_layout {runs : Runs X} {link : StateLinks X}
       exact sat
 
 theorem clear_of_checks {ε : ℝ} (prem : S.Premises ε) {runs : Runs X} {link : StateLinks X}
-    (pre : ∀ c, (runs c).Pre (link c))
+    (gate : S.gate runs) (pre : ∀ c, (runs c).Pre (link c))
     {f : Fin k → FreshOut (Fq2 q r) (ℓ₀ + ℓ₁)}
     {st : Fin (claimCount (stepsOf runs)) → ClaimValues (ZMod q) (Fq2 q r)} {W : ℕ → ZMod q}
     (holds : Relation (S.argParams (stepsOf runs)) st W) (checks : Checks runs f st)
@@ -561,7 +562,7 @@ theorem clear_of_checks {ε : ℝ} (prem : S.Premises ε) {runs : Runs X} {link 
         ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (S.freshSlice (stepsOf runs) W c) i = 0)
     (lengths : ∀ c, (f c).2.2.1.length = ℓ₀ + ℓ₁) :
     S.Clear ⟨runs, f, st, W⟩ link :=
-  clear_of_layout (prem.2 _ (steps_of_pre pre)).wf pre holds checks fresh lengths
+  clear_of_layout (prem.2 _ gate (steps_of_pre pre)).wf pre holds checks fresh lengths
 
 variable (S)
 
@@ -596,7 +597,7 @@ theorem game_avoids {ε : ℝ} (prem : S.Premises ε) (link : StateLinks X := fu
   dsimp only
   split_ifs with pre
   · intro W
-    have fits := prem.2 _ (steps_of_pre pre.2)
+    have fits := prem.2 _ pre.1 (steps_of_pre pre.2)
     rw [avoids_bind]
     have fresh := (allOf_avoids k (S.freshRun runs W) _ fun c =>
       freshGame_avoids (freshTruthBase radix (X c).dk.cs.toSpec (X c).dk.cs.pubSet
@@ -624,7 +625,7 @@ theorem game_avoids {ε : ℝ} (prem : S.Premises ε) (link : StateLinks X := fu
         obtain ⟨checks, same⟩ := hc
         have rel := hres a rfl
         rw [same] at rel
-        exact clear_of_checks prem pre.2 rel checks (fun c => hfo f rfl c) (lengths f rfl)
+        exact clear_of_checks prem pre.1 pre.2 rel checks (fun c => hfo f rfl c) (lengths f rfl)
   · intro o ho
     cases ho
 
@@ -634,7 +635,7 @@ theorem game_densityLe {ε : ℝ} (prem : S.Premises ε) (link : StateLinks X :=
   dsimp only
   split_ifs with pre
   · intro W
-    have fits := prem.2 _ (steps_of_pre pre.2)
+    have fits := prem.2 _ pre.1 (steps_of_pre pre.2)
     refine densityLe_bind (allOf_densityLe k _ fun c =>
       (freshGame_densityLe (freshTruthBase radix (X c).dk.cs.toSpec (X c).dk.cs.pubSet
         ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (X c).b
@@ -668,8 +669,8 @@ def toRadix (S : CompressSetup X) : RadixCompressSetup 3 X where
   boundFn := runBound X
 
 theorem Premises.toRadix {ε : ℝ} (h : S.Premises ε) : S.toRadix.Premises ε :=
-  ⟨h.1, fun steps legal =>
-    let fit := h.2 steps legal
+  ⟨h.1, fun runs _ legal =>
+    let fit := h.2 (stepsOf runs) legal
     ⟨fit.wf, fit.small, fit.columns, fit.rows, fit.key_fits, fit.error_le, fit.fresh_le⟩⟩
 
 theorem game_three (S : CompressSetup X) (link : StateLinks X) :
@@ -717,7 +718,7 @@ theorem clear_of_checks {ε : ℝ} (prem : S.Premises ε) {runs : Runs X} {link 
         ((X c).dk.cs.pubVals (runs c).fresh.2) (layOf X c) (S.freshSlice (stepsOf runs) W c) i = 0)
     (lengths : ∀ c, (f c).2.2.1.length = ℓ₀ + ℓ₁) :
     S.Clear ⟨runs, f, st, W⟩ link :=
-  RadixCompressSetup.clear_of_checks prem.toRadix pre holds checks fresh lengths
+  RadixCompressSetup.clear_of_checks prem.toRadix trivial pre holds checks fresh lengths
 
 variable (S)
 

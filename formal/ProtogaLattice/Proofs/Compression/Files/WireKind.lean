@@ -205,8 +205,8 @@ theorem freshOnlyOps_sponge_injective (key : KeyRecord) (runs : List (List Word)
     List.append_cancel_right_eq, List.append_cancel_left_eq, List.cons.injEq, RoK.SpongeOp.absorb.injEq, and_true] at h
   exact h
 
-/-- **Wire-kind separation.** Different wire kinds give diverged sponge states after the v2
-fresh-only start, for the same key, runs and commitment. -/
+/-- For fixed key, runs and commitment, different wire kinds give sponge-state divergence at startup.
+This does not establish challenge separation. -/
 theorem freshOnlyStart_diverged (p : Profile) (key : KeyRecord) (runs : List (List Word))
     {kind kind' : Word} (hk : kind ≠ kind') (commitment : Bytes) :
     Diverged (freshOnlyStart p key runs kind commitment)
@@ -218,8 +218,8 @@ theorem freshOnlyStart_diverged (p : Profile) (key : KeyRecord) (runs : List (Li
     Operation.sponge, opsV_append, opsV]
   exact absorbS_diverged (absorbS_singleton_ne _ hk) _
 
-/-- **Kind-16 and kind-17 transcripts never merge.** After every common continuation of the
-transcript the two sponge states are diverged, so in particular different. -/
+/-- For distinct wire kinds, every common continuation preserves sponge-state divergence.
+This does not establish challenge separation. -/
 theorem freshOnly_never_merges (p : Profile) (key : KeyRecord) (runs : List (List Word))
     {kind kind' : Word} (hk : kind ≠ kind') (commitment : Bytes) (ops : List Operation) :
     Diverged (runFrom (freshOnlyStart p key runs kind commitment) ops).2

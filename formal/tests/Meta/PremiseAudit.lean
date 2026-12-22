@@ -195,6 +195,7 @@ private def claimNamespace (home : Name) : Option Name := do
     (`Security.Open.Compiler, `OpenCompiler),
     (`Security.Open.Cost, `OpenCost),
     (`Security.Open.Security, `OpenSecurity),
+    (`Security.Open.V2Key28, `OpenSecurity),
     (`Security.Primitives, `PrimitiveSecurity),
     (`Security.Reductions, `Security)]
   let relative := home.replacePrefix claims .anonymous
@@ -259,7 +260,10 @@ elab "#premise_census" : command => do
     unless info.type.getForallBody.isProp do throwError "{alias} must return Prop"
     discard <| ProtogaLattice.Tests.AxiomAudit.check decl
     targets := targets.push alias
-  targets := targets.qsort fun left right => Name.cmp left right == .lt
+  let key28 := env.getModuleIdx? `ProtogaLattice.Claims.Security.Open.V2Key28
+  let isKey28 := fun name => (env.getModuleIdxFor? name) == key28 && key28.isSome
+  targets := targets.qsort fun left right =>
+    if isKey28 left == isKey28 right then Name.cmp left right == .lt else isKey28 right
   let inventory := String.join (targets.toList.map fun name => s!"{name}\n")
   let openFile : System.FilePath := "artifacts/open-claims.txt"
   if premiseCensus.write.get (← getOptions) then

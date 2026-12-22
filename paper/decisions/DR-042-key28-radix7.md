@@ -46,19 +46,18 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
 5. **Concrete IVC completeness and knowledge soundness.**
    - `V2Key28LaneComplete` constructs the step-by-step prover and proves acceptance by `Key28.finalCheck` for valid runs of `n ≤ 64` folds with a final coefficient bound of `384 · n`, under the explicit antecedents `V2Key28LaneFits`, `Block.FitsSpans`, and `Key28.NoncesFound` for the base and each fold of that run.
    - `Key28.finalCheck_running` derives the running relation from the same executable final check used for completeness.
-   - `V2Key28LaneKnowledgeSound` proves the degree-7 norm-check coefficient bound (`‖w‖_∞ ≤ 3`) and, under `V2Key28LaneFits`, bridges reverse tree extraction (for any valid strategy on an accepted tree, requiring `AllZero` for fresh-tree extraction) to the exact IVC fresh relation and proves the uncompressed knowledge-soundness chain under `Assumption1`, closure, initial-stage admission, and an adversary step bound.
+   - `V2Key28TreeExtraction` gives whole-witness extraction for valid strategies on accepted degree-seven trees, with `AllZero` for fresh trees.
+   - `V2Key28LaneKnowledgeSound` proves reverse extraction for a fitting circuit under `Assumption1`, closure, initial-stage admission and an adversary step bound.
    - `V2Key28LaneCompressedKnowledgeSound` projects any run from a joint game for 1–64 runs on the same circuit.
      It assumes `V2Key28LaneFits`, `ReadyLayout`, `Assumption1`, closure and a simulator for each real strategy satisfying the opening bound and stage admission for the selected run.
      The result retains collision and broken-extraction terms.
      The caller still has to relate the aggregate messages and openings to the wire transcript.
-   - `Key28.readyLayout_registered_multi` proves the binary-index layout at `b = 4`.
+   - `Key28.readyLayout_stock` proves the binary-index layout at `b = 4`.
      For k runs with r runs of at least two steps, put r running claims before k fresh claims. Each gets its own 2²⁴ witness cells. Reserve 2¹⁶ cells per running histogram after the witnesses.
-     Treat the selected recursive row as a minimum and increase the witness dimension to cover the allocation. The inverse point needs the running span plus two column variables.
-     With 64 long runs this requires 32 witness and 32 inverse variables, beyond the stock rows (26,27), (27,28) and (28,28).
-     The layout proof makes no claim of Akita setup availability at the enlarged sizes.
-   - `Key28PinnedMultiRunFileAcceptance` fixes the Lean envelope above Akita.
-     After the full kind-15 header it adds a counted VK2 and records rank and parameter digest before each run part, making the context checked by the game explicit.
-     Rust's existing compressed proof obtains those fields from the verifier context. The two encodings differ.
+     Use the exact witness dimension of the selected row. The inverse point needs the running span plus two column variables.
+     `Key28.StockFits` requires both allocations to fit. `Key28.stockFits_batch` covers one run on (26, 27), three on (27, 28), and four on (28, 28), or sixteen one-step runs on (28, 28).
+   - `Key28PinnedMultiRunFileAcceptance` fixes the kind-15 version 1 framing above Akita.
+     Lean and Rust take the recursive VK2, ranks and parameter digests from the registered context. The run parts follow the five-byte header directly.
      `Key28File.read_encode` requires well-formed fields, and `Key28File.read_gate` ties a successful read to the supplied key and commitment size.
      The caller supplies the steps and endpoints. The game compares each run to them, checks the input and commitments, and derives the output through the state link.
 

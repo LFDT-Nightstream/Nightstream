@@ -39,8 +39,20 @@ def check(base):
     new, blank, m = inventory(Path("STATUS.md").read_text())
     errors = []
     open_claims = "artifacts/open-claims.txt"
-    if previous(open_claims) != Path(open_claims).read_bytes():
-        errors.append(f"changed {open_claims}")
+    prior_claims = previous(open_claims)
+    current_claims = Path(open_claims).read_bytes()
+    key28_claims = (
+        b"ProtogaLattice.Claims.OpenSecurity.bounded_nonce_poseidon2_completeness\n"
+        b"ProtogaLattice.Claims.OpenSecurity.bounded_nonce_poseidon2_grinding\n"
+        b"ProtogaLattice.Claims.OpenSecurity.key28_compressed_opening_transfer\n"
+        b"ProtogaLattice.Claims.OpenSecurity.key28_history_recovery\n"
+    )
+    if current_claims not in (prior_claims, prior_claims + key28_claims):
+        errors.append(f"changed baseline or unexpected additions in {open_claims}")
+    listed = Counter(line.split("`")[1] for section, line in new.elements()
+                     if section == "## Open public claims")
+    if listed != Counter(current_claims.decode().splitlines()):
+        errors.append(f"{open_claims} differs from STATUS.md")
     premises = "artifacts/claims-premises.tsv"
     baseline = previous(premises).splitlines(keepends=True)
     names = {row.split(b"\t", 1)[0] for row in baseline}

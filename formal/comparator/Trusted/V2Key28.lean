@@ -12,6 +12,15 @@ attribute [local instance high] neZero_64
 attribute [local instance] fact_nonSquare_v1
 local notation "Q" => Params.v1Modulus
 
+def NoncesValid (outs : List (List (Fin Q))) (a : Circuit.Key28.Advice) : Prop :=
+  ∀ i : Fin 4, (a i 0).val < 256 ∧
+    drawDigits (boundedNonceDraw (drawBytes (outs.getD (28 + i.val) [])) (a i 0)) ∈ boxQ15Accept 27
+
+def Replay (outs : List (List (Fin Q))) (a : Circuit.Key28.Advice) : StackChallenges Q 2 64 6 24 3 :=
+  let draw := fun i : Fin 4 =>
+    challengeOfDraw (N := 64) (boundedNonceDraw (drawBytes (outs.getD (28 + i.val) [])) (a i 0))
+  { stackChallengesOf (N := 64) 6 24 3 outs with σ := draw 0, δ := draw 1, αF := draw 2, c := draw 3 }
+
 def PinnedStepAcceptance : Prop :=
   ∀ {n : ℕ} (X : Key28Shape n) (x : Circuit.Key28.Statement X) (bs : List UInt8)
     (U : X.types.Running), v2Key28FsVerify X x bs = some U ↔
@@ -20,8 +29,8 @@ def PinnedStepAcceptance : Prop :=
     ∃ (π : X.types.Proof) (a : Circuit.Key28.Advice),
       bs = encodeStackProof π ++ (RqC.ofFn fun i => a i 0).encode ∧
       let outs := SamplerContract.requestsWith X a x π
-      let ch := v2SamplerT27B8.replay (ℓ₁ := 18) a outs
-      v2SamplerT27B8.HonestRequests 28 outs a ∧ x.index < 64 ∧
+      let ch := Replay outs a
+      NoncesValid outs a ∧ x.index < 64 ∧
       laneHolds X.idx X.bits 4 X.dk.cs x.state x.acc ch.α ch.βlo ch.γ ch.ρ ch.lam
         π.msgs π.v1 π.v0 π.Y1 π.Y0 = true ∧
       laneOut X.idx X.bits x ch π = U
@@ -38,17 +47,17 @@ def SeededWitnessAgreement : Prop :=
   ∀ {n : ℕ} (h8 : 4 + 4 < 2 ^ n) (seed : List UInt8) (B : Block Q 4) (spans : List Span)
     (out : List Bool),
     (∃ v : WitnessVector (2 ^ 18), (readOctets out).bind (RqC.decodeVec (2 ^ 18)) = some v ∧
-      (v2Key28LaneRelations h8 seed B spans).breaks v) ↔ SeededWitness seed out
+      IsWholeL2MSISSolution ((v2Key28LaneBase h8 seed B spans).key.map RqC.toRq)
+        Params.v2Key28.wholeL2MSIS.β (fun j => RqC.toRq (v j))) ↔ SeededWitness seed out
 
 open Exec.IVC.Lane CompressedArgument CompressionKey
 
 def partBytes {n : ℕ} (p : Key28File.Part n) : Bytes :=
-  wordBytes 8 p.rank.val ++ (word.vector 4).encode p.digest ++
-    (if n = 1 then [] else laneAccBytes p.running) ++ RqC.encodeVec p.commitment ++
+  (if n = 1 then [] else laneAccBytes p.running) ++ RqC.encodeVec p.commitment ++
     (word.vector 4).encode p.input
 
 def fileBytes {k : ℕ} {st : Fin k → Key28File.Statement} (f : Key28File.File st) : Bytes :=
-  [[80,71,76,15,1], blob.encode f.vk,
+  [[80,71,76,15,1],
     (List.ofFn fun i => partBytes (f.parts i)).flatten,
     (((element.vector 9).vector 24).vector k).encode f.fresh,
     (((element.vector 64).vector 5).vector (claimCount (fun i => (st i).steps))).encode f.named,
@@ -59,12 +68,12 @@ def fileBytes {k : ℕ} {st : Fin k → Key28File.Statement} (f : Key28File.File
 
 def PinnedMultiRunFileAcceptance : Prop :=
   ∀ {k : ℕ} (st : Fin k → Key28File.Statement) (key : Key28File.Key)
-    (pp : Fin k → Key28File.State) (bs : Bytes) (f : Key28File.File st),
-    Key28File.read st key pp bs = some f ↔
+    (vkBytes : Bytes) (ranks : Fin k → ℕ) (pp : Fin k → Key28File.State) (bs : Bytes) (f : Key28File.File st),
+    Key28File.read st key vkBytes ranks pp bs = some f ↔
       bs = fileBytes f ∧ 1 ≤ k ∧ k ≤ 64 ∧
-      (∀ i, 1 ≤ (st i).steps ∧ (st i).steps ≤ 64 ∧ (f.parts i).digest = pp i) ∧
-      key.record.Fits ∧ f.vk.2.val = encodeVK2 ⟨2^18,16,.recursive,key.commitment,key.setupPrefixes⟩ ∧
-      (∀ i, (f.parts i).rank.val = 16) ∧
+      (∀ i, 1 ≤ (st i).steps ∧ (st i).steps ≤ 64) ∧
+      key.record.Fits ∧ vkBytes = encodeVK2 ⟨2^18,16,.recursive,key.commitment,key.setupPrefixes⟩ ∧
+      (∀ i, ranks i = 16) ∧
       f.witness.2.val.length = key.commitmentBytes ∧ f.inverse.2.val.length = key.commitmentBytes ∧
       f.main.1.val = key.mainRounds ∧ f.keyRounds.1.val = 24
 

@@ -27,6 +27,8 @@ theorem vk2_tag_eq (p : Profile) (runs : List (List Word)) (kind : Word) (w : By
     freshOnlyKeyTag p runs.length (freshOnlyOps b runs kind w) :=
   CompressionKey.vk2_tag_eq p runs kind w hc hs
 
+/-- With equal payloads, changing rank or mode gives sponge-state divergence through any common continuation.
+This does not establish challenge separation. -/
 theorem vk2_transcript_diverged (root : Word × Word) {a b : KeyRecord}
     (ha : a.Fits) (hb : b.Fits) (hc : a.commitment = b.commitment)
     (hs : a.setupPrefixes = b.setupPrefixes) (diff : a.kappa ≠ b.kappa ∨ a.mode ≠ b.mode)
@@ -35,12 +37,16 @@ theorem vk2_transcript_diverged (root : Word × Word) {a b : KeyRecord}
     Diverged (runFrom (keyState root .vk2 a) ops).2 (runFrom (keyState root .vk2 b) ops).2 :=
   CompressionKey.vk2_transcript_diverged root ha hb hc hs diff ops
 
+/-- For fixed key, runs and commitment, different wire kinds give sponge-state divergence at startup.
+This does not establish challenge separation. -/
 theorem freshOnlyStart_diverged (p : Profile) (key : KeyRecord) (runs : List (List Word))
     {kind kind' : Word} (hk : kind ≠ kind') (commitment : Bytes) :
     Diverged (freshOnlyStart p key runs kind commitment)
       (freshOnlyStart p key runs kind' commitment) :=
   DirectFile.freshOnlyStart_diverged p key runs hk commitment
 
+/-- For distinct wire kinds, every common continuation preserves sponge-state divergence.
+This does not establish challenge separation. -/
 theorem freshOnly_never_merges (p : Profile) (key : KeyRecord) (runs : List (List Word))
     {kind kind' : Word} (hk : kind ≠ kind') (commitment : Bytes) (ops : List Operation) :
     Diverged (runFrom (freshOnlyStart p key runs kind commitment) ops).2
@@ -55,22 +61,11 @@ theorem rom_swap_le {T F : Type*} [Fintype T] [DecidableEq T] [Fintype F] [Decid
 open Exec.IVC.Key28 in
 theorem v2Key28_gate_bound {k n : ℕ} (X : Shape n) (cfg : Config k) (wire : Bytes)
     {runs : Runs (lanes X k)} (gate : Gate X cfg wire runs) :
-    ∃ f, Key28File.read cfg.st cfg.key (fun _ => X.ppElems) wire = some f ∧
-      decodeVK2 f.vk.2.val = some cfg.key.record ∧ checkKappa 16 f.ranks = true ∧
+    ∃ f, Key28File.read cfg.st cfg.key cfg.vkBytes cfg.ranks cfg.pp wire = some f ∧
+      (∀ i, cfg.pp i = X.ppElems) ∧
+      decodeVK2 cfg.vkBytes = some cfg.key.record ∧ checkKappa 16 (List.ofFn cfg.ranks) = true ∧
       f.witness.2.val.length = cfg.commitmentBytes ∧ f.inverse.2.val.length = cfg.commitmentBytes ∧
       wire[3]? = some 15 :=
   gate_bound X cfg wire gate
-
-open Math Protocols Compression.Verifier in
-theorem v2Key28_compress_error {ℓz n : ℕ}
-    (A : Matrix (Fin 16) (Fin (2 ^ 18)) (NegaQ Params.v1Modulus (2 ^ 6)))
-    (L : Fin n → SpanLayout ℓz (2 ^ 18) (2 ^ 6))
-    (cs : Fin n → FieldCCS (ZMod Params.v1Modulus) (6 + 18) ℓz 4)
-    (bound : Fin n → ℕ) (table : Fin n → Bool) (layout : Compress.Layout n)
-    (vf : VerifierData (Exec.IVC.Key28.compression A L cs bound table layout))
-    (fit : vf.columnVars = 2 ∧ (∀ c, (layout.witness c).vars ≤ 24) ∧
-      (∀ c, bound c ≤ 24576) ∧ n ≤ 128 ∧ layout.spanVars ≤ 31) :
-    error vf ≤ 1 / 2 ^ 120 :=
-  Exec.IVC.Key28.error_le A L cs bound table layout vf fit
 
 end ProtogaLattice.Claims.KeyBinding

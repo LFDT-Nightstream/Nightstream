@@ -63,6 +63,9 @@ attribute [local instance high] neZero_64
 
 structure Config (k : ℕ) where
   st : Fin k → Key28File.Statement
+  vkBytes : Bytes
+  ranks : Fin k → ℕ
+  pp : Fin k → Key28File.State
   commitment : Bytes
   setupPrefixes : Bytes
   layout : (steps : Fin k → ℕ) → Layout (claimCount steps)
@@ -80,7 +83,8 @@ def Config.key (config : Config k) : Key28File.Key :=
 abbrev lanes (count : ℕ) := fun _ : Fin count => X
 
 def Gate (runs : Runs (lanes X k)) : Prop :=
-  ∃ f, Key28File.read cfg.st cfg.key (fun _ => X.ppElems) wire = some f ∧
+  ∃ f, Key28File.read cfg.st cfg.key cfg.vkBytes cfg.ranks cfg.pp wire = some f ∧
+    (∀ i, cfg.pp i = X.ppElems) ∧
     ∀ i, (runs i).steps = (cfg.st i).steps ∧
       List.ofFn (runs i).z0 = List.ofFn (cfg.st i).z0 ∧
       List.ofFn (runs i).zn = List.ofFn (cfg.st i).zn ∧
@@ -88,14 +92,15 @@ def Gate (runs : Runs (lanes X k)) : Prop :=
       (List.ofFn (runs i).fresh.2).take 4 = List.ofFn (f.parts i).input
 
 def Bound : Prop :=
-  ∃ f, Key28File.read cfg.st cfg.key (fun _ => X.ppElems) wire = some f ∧
-    decodeVK2 f.vk.2.val = some cfg.key.record ∧ checkKappa 16 f.ranks = true ∧
+  ∃ f, Key28File.read cfg.st cfg.key cfg.vkBytes cfg.ranks cfg.pp wire = some f ∧
+    (∀ i, cfg.pp i = X.ppElems) ∧
+    decodeVK2 cfg.vkBytes = some cfg.key.record ∧ checkKappa 16 (List.ofFn cfg.ranks) = true ∧
     f.witness.2.val.length = cfg.commitmentBytes ∧ f.inverse.2.val.length = cfg.commitmentBytes ∧
     wire[3]? = some 15
 
 theorem gate_bound {runs : Runs (lanes X k)} (h : Gate X cfg wire runs) : Bound X cfg wire := by
-  obtain ⟨f, ok, _⟩ := h
-  exact ⟨f, ok, Key28File.read_gate _ _ _ ok⟩
+  obtain ⟨f, ok, pp, _⟩ := h
+  exact ⟨f, ok, pp, Key28File.read_gate _ _ _ _ _ ok⟩
 
 def runningBound (steps : Fin k → ℕ) (c : Fin k) : ℕ :=
   (steps c - 1) * 128 * (X.b - 1)
@@ -124,7 +129,8 @@ structure LayoutFits (steps : Fin k → ℕ) : Prop where
 structure ReadyLayout : Prop where
   positive : 1 ≤ k
   limit : k ≤ 64
-  fits : ∀ steps : Fin k → ℕ, (∀ c, 0 < steps c ∧ steps c ≤ 64) → LayoutFits X cfg wire idx steps
+  legal : ∀ c, 0 < (cfg.st c).steps ∧ (cfg.st c).steps ≤ 64
+  fits : LayoutFits X cfg wire idx (fun c => (cfg.st c).steps)
 
 /-- Recursive rows of `crates/protogalattice/src/compress/akita.rs::PROTO_V2_SCHEDULES`. -/
 def registeredRows : List (ℕ × ℕ) := [(26, 27), (27, 28), (28, 28)]
@@ -132,21 +138,30 @@ def registeredRows : List (ℕ × ℕ) := [(26, 27), (27, 28), (28, 28)]
 def runningCount (steps : Fin k → ℕ) :=
   (CompressedSchedule.longRuns (List.ofFn steps)).length
 
-def registeredLayout (vars : ℕ) (steps : Fin k → ℕ) : Layout (claimCount steps) where
+def StockFits (row : ℕ × ℕ) (steps : Fin k → ℕ) : Prop :=
+  row ∈ registeredRows ∧
+  claimCount steps * 2^24 + runningCount steps * 2^16 ≤ 2^row.1 ∧
+  Nat.clog 2 (runningCount steps * 2^24) + 2 ≤ row.2
+
+def registeredLayout (row : ℕ × ℕ) (steps : Fin k → ℕ) : Layout (claimCount steps) where
   witness i := ⟨i.val * 2^24, 24⟩
   counts i := ⟨claimCount steps * 2^24 + i.val * 2^16, 16⟩
-  witnessVars := max vars (Nat.clog 2 (claimCount steps * 2^24 + runningCount steps * 2^16))
+  witnessVars := row.1
   spanVars := Nat.clog 2 (runningCount steps * 2^24)
   keyBlockVars := 18
 
 def registered (st : Fin k → Key28File.Statement) (row : ℕ × ℕ)
-    (commitment prefixes : Bytes) (size : ℕ) : Config k where
+    (commitment prefixes : Bytes) (size : ℕ) (vkBytes : Bytes) (ranks : Fin k → ℕ)
+    (pp : Fin k → Key28File.State) : Config k where
   st := st
+  vkBytes := vkBytes
+  ranks := ranks
+  pp := pp
   commitment := commitment
   setupPrefixes := prefixes
   commitmentBytes := size
-  layout := registeredLayout row.1
-  zeros steps := row.2 - (registeredLayout row.1 steps).spanVars - 2
+  layout := registeredLayout row
+  zeros steps := row.2 - (registeredLayout row steps).spanVars - 2
 
 theorem claims_le (steps : Fin k → ℕ) (hk : k ≤ 64) : claimCount steps ≤ 128 := by
   rw [CompressedSchedule.claim_count]
@@ -154,24 +169,49 @@ theorem claims_le (steps : Fin k → ℕ) (hk : k ≤ 64) : claimCount steps ≤
   rw [List.length_ofFn] at h
   exact Nat.add_le_add hk (h.trans hk)
 
-theorem readyLayout_registered_multi (hb : X.b = 4) (lo : 1 ≤ k) (hi : k ≤ 64)
-    (st : Fin k → Key28File.Statement) (row : ℕ × ℕ) (commitment prefixes : Bytes) (size : ℕ) :
-    ReadyLayout X (registered st row commitment prefixes size) wire idx := by
-  refine ⟨lo, hi, ?_⟩
-  intro steps hs
-  let vars := (registeredLayout row.1 steps).witnessVars
-  have cap : claimCount steps * 2^24 + runningCount steps * 2^16 ≤ 2^vars :=
-    (Nat.le_pow_clog (by decide : 1 < 2) _).trans (Nat.pow_le_pow_right (by decide) (le_max_right _ _))
+theorem stockFits_batch (steps : Fin k → ℕ) (row : ℕ × ℕ)
+    (batch : (row = (26, 27) ∧ k = 1) ∨ (row = (27, 28) ∧ k ≤ 3) ∨
+      (row = (28, 28) ∧ k ≤ 4) ∨ (row = (28, 28) ∧ k ≤ 16 ∧ ∀ i, steps i = 1)) :
+    StockFits row steps := by
+  have count : claimCount steps = k + runningCount steps := CompressedSchedule.claim_count steps
   have len : runningCount steps ≤ k := (List.length_filter_le _ _).trans List.length_ofFn.le
-  have span : Nat.clog 2 (runningCount steps * 2^24) ≤ 30 := by
-    apply Nat.clog_le_of_le_pow
-    exact Nat.mul_le_mul_right (2^24) (len.trans hi)
+  have span (h : runningCount steps ≤ 4) : Nat.clog 2 (runningCount steps * 2^24) + 2 ≤ 28 :=
+    Nat.add_le_add_right (Nat.clog_le_of_le_pow (show runningCount steps * 2^24 ≤ 2^26 by omega)) 2
+  rcases batch with ⟨rfl, hk⟩ | ⟨rfl, hk⟩ | ⟨rfl, hk⟩ | ⟨rfl, hk, one⟩
+  · refine ⟨by decide, ?_, ?_⟩
+    · change _ ≤ 2^26
+      omega
+    · have h : Nat.clog 2 (runningCount steps * 2^24) ≤ 25 := Nat.clog_le_of_le_pow (by omega)
+      exact Nat.add_le_add_right h 2
+  · exact ⟨by decide, show _ ≤ 2^27 by omega, span (by omega)⟩
+  · exact ⟨by decide, show _ ≤ 2^28 by omega, span (by omega)⟩
+  · have none : runningCount steps = 0 := by
+      simp [runningCount, CompressedSchedule.longRuns, funext one]
+    exact ⟨by decide, show _ ≤ 2^28 by omega, span (by omega)⟩
+
+theorem readyLayout_stock (hb : X.b = 4) (lo : 1 ≤ k) (hi : k ≤ 64)
+    (st : Fin k → Key28File.Statement) (row : ℕ × ℕ) (commitment prefixes : Bytes) (size : ℕ)
+    (vkBytes : Bytes) (ranks : Fin k → ℕ) (pp : Fin k → Key28File.State)
+    (hs : ∀ c, 0 < (st c).steps ∧ (st c).steps ≤ 64)
+    (stock : StockFits row (fun c => (st c).steps)) :
+    ReadyLayout X (registered st row commitment prefixes size vkBytes ranks pp) wire idx := by
+  refine ⟨lo, hi, hs, ?_⟩
+  let steps := fun c => (st c).steps
+  let vars := row.1
+  obtain ⟨mem, cap, inverse⟩ := stock
+  have rowBound : row.2 ≤ 28 := by
+    simp only [registeredRows, List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl <;> decide
+  have span : Nat.clog 2 (runningCount steps * 2^24) ≤ 31 := by
+    change Nat.clog 2 (runningCount steps * 2^24) + 2 ≤ row.2 at inverse
+    omega
+  change claimCount steps * 2^24 + runningCount steps * 2^16 ≤ 2^vars at cap
   have inside : Nat.clog 2 (runningCount steps * 2^24) ≤ vars := by
     have count : claimCount steps = k + runningCount steps := CompressedSchedule.claim_count steps
     apply Nat.clog_le_of_le_pow
     have le : runningCount steps ≤ claimCount steps := count.symm ▸ Nat.le_add_left _ _
     exact (Nat.mul_le_mul_right _ le).trans ((Nat.le_add_right _ _).trans cap)
-  refine ⟨?_, fun _ => le_rfl, span.trans (by decide), fun _ => le_rfl⟩
+  refine ⟨?_, fun _ => le_rfl, span, fun _ => le_rfl⟩
   refine ⟨?_, ?_, fun _ => (by change 2^6 * 2^18 ≤ (2:ℕ)^24; decide), fun _ => Nat.zero_le _, ?_, ?_, inside⟩
   · intro i
     apply CompressedSchedule.fits_of_inside (dvd_mul_left _ _)
@@ -189,7 +229,7 @@ theorem readyLayout_registered_multi (hb : X.b = 4) (lo : 1 ≤ k) (hi : k ≤ 6
       exact (Nat.add_le_add_left (Nat.mul_le_mul_right _ h) _).trans cap
   · intro i _
     change 2 * ((steps (claimAt steps i).1 - 1) * 128 * (X.b - 1)) + 1 ≤ 2^16
-    have := (hs (claimAt steps i).1).2
+    have : steps (claimAt steps i).1 ≤ 64 := (hs (claimAt steps i).1).2
     rw [hb]
     omega
   · intro i tab
@@ -204,9 +244,12 @@ theorem readyLayout_registered_multi (hb : X.b = 4) (lo : 1 ≤ k) (hi : k ≤ 6
 theorem premises (hb : X.b = 4) (hl : X.L = 64) (hd : X.dk.cs.degree = 7)
     (ready : ReadyLayout X cfg wire idx) : (G).Premises (1 / 2 ^ 120) := by
   refine ⟨by positivity, ?_⟩
-  intro steps h
+  intro runs gate h
+  obtain ⟨_, _, _, parts⟩ := gate
+  let steps := stepsOf runs
   have hs : ∀ c, 0 < steps c ∧ steps c ≤ 64 := fun c => ⟨(h c).1, (h c).2.trans hl.le⟩
-  have fit := ready.fits steps hs
+  have eq : steps = fun i => (cfg.st i).steps := funext fun i => (parts i).1
+  have fit : LayoutFits X cfg wire idx steps := eq.symm ▸ ready.fits
   refine ⟨fit.wf, ?_, le_rfl, le_rfl, fit.key, ?_, ?_⟩
   · exact fun c => lt_of_le_of_lt (Nat.pow_le_pow_right (by decide) (fit.cells c)) (by decide)
   · apply error_le (X.key.map RqC.toRq)

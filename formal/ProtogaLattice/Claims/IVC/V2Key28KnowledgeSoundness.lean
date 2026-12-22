@@ -58,6 +58,18 @@ theorem v2Key28Lane_knowledgeSound (fits : V2Key28LaneFits h8 B spans) :
         n * ε * Fintype.card ch.last.Tape :=
   Exec.IVC.v2Key28Lane_reverse h8 seed B spans fits
 
+open Math Protocols Compression.Verifier in
+theorem v2Key28_compress_error {ℓz n : ℕ}
+    (A : Matrix (Fin 16) (Fin (2 ^ 18)) (NegaQ Params.v1Modulus (2 ^ 6)))
+    (L : Fin n → SpanLayout ℓz (2 ^ 18) (2 ^ 6))
+    (cs : Fin n → FieldCCS (ZMod Params.v1Modulus) (6 + 18) ℓz 4)
+    (bound : Fin n → ℕ) (table : Fin n → Bool) (layout : Compress.Layout n)
+    (vf : VerifierData (Exec.IVC.Key28.compression A L cs bound table layout))
+    (fit : vf.columnVars = 2 ∧ (∀ c, (layout.witness c).vars ≤ 24) ∧
+      (∀ c, bound c ≤ 24576) ∧ n ≤ 128 ∧ layout.spanVars ≤ 31) :
+    error vf ≤ 1 / 2 ^ 120 :=
+  Exec.IVC.Key28.error_le A L cs bound table layout vf fit
+
 variable {k : ℕ} (c : Fin k) (cfg : Key28.Config k) (wire : List UInt8)
 
 open Classical in

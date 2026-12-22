@@ -32,8 +32,6 @@ def priorCodec (n : ℕ) : Fixed (Prior n) := by
   · exact ClearProofCodec.accumulator (by decide)
 
 structure Part (n : ℕ) where
-  rank : CompressedPrefix.Field
-  digest : State
   prior : Prior n
   commitment : Commitment
   input : State
@@ -43,11 +41,10 @@ def Part.running {n : ℕ} (p : Part n) : Running :=
 
 def partCodec (n : ℕ) : Codec (Part n) :=
   let cm : Fixed Commitment := (ringWord (by decide)).vector 16
-  let fields := word.pair <| (word.vector 4).pair <| (priorCodec n).pair <|
-    cm.pair (word.vector 4)
+  let fields := (priorCodec n).pair <| cm.pair (word.vector 4)
   (fixed fields).transport {
-    toFun := fun ⟨r,d,a,c,x⟩ => ⟨r,d,a,c,x⟩
-    invFun := fun p => (p.rank,p.digest,p.prior,p.commitment,p.input)
+    toFun := fun ⟨a,c,x⟩ => ⟨a,c,x⟩
+    invFun := fun p => (p.prior,p.commitment,p.input)
     left_inv := fun _ => rfl
     right_inv := fun _ => rfl }
 
@@ -59,11 +56,10 @@ def sequence : {k : ℕ} → {α : Fin k → Type} → ((i : Fin k) → Codec (�
       simp [h]⟩
   | _+1, α, c => ((c 0).pair (sequence (fun i => c i.succ))).transport (Fin.consEquiv α)
 
-variable {k : ℕ} (st : Fin k → Statement) (key : Key) (pp : Fin k → State)
+variable {k : ℕ} (st : Fin k → Statement) (key : Key) (vkBytes : Bytes) (ranks : Fin k → ℕ) (pp : Fin k → State)
 local notation "ns" => (CompressedPrefix.Statement.steps ∘ st)
 
 structure File where
-  vk : Blob
   parts : (i : Fin k) → Part (st i).steps
   fresh : Fin k → Fin 24 → Chunk 9
   named : Fin (claimCount ns) → Fin 5 → Chunk 64
@@ -81,33 +77,33 @@ def codec : Codec (File st) :=
   let parts := sequence (fun i => partCodec (st i).steps)
   let fresh := fixed (((element.vector 9).vector 24).vector k)
   let named := fixed (((element.vector 64).vector 5).vector (claimCount ns))
-  let fields := blob.pair <| parts.pair <| fresh.pair <| named.pair <| blob.pair <| blob.pair <|
+  let fields := parts.pair <| fresh.pair <| named.pair <| blob.pair <| blob.pair <|
     (roundList 4).pair <| (fixed element).pair <| (fixed (element.vector 4)).pair <| (fixed element).pair <|
     (roundList 3).pair <| (fixed element).pair blob
   fields.transport {
-    toFun := fun ⟨v,p,f,n,w,i,r,y,z,a,s,b,o⟩ => ⟨v,p,f,n,w,i,r,y,z,a,s,b,o⟩
-    invFun := fun f => (f.vk,f.parts,f.fresh,f.named,f.witness,f.inverse,f.main,
+    toFun := fun ⟨p,f,n,w,i,r,y,z,a,s,b,o⟩ => ⟨p,f,n,w,i,r,y,z,a,s,b,o⟩
+    invFun := fun f => (f.parts,f.fresh,f.named,f.witness,f.inverse,f.main,
       f.witnessValue,f.inverseValues,f.keyPart,f.keyRounds,f.keyValue,f.opening)
     left_inv := fun _ => rfl
     right_inv := fun _ => rfl }
 
-def File.ranks {st : Fin k → Statement} (f : File st) :=
-  List.ofFn fun i => (f.parts i).rank.val
-
-def File.WellFormed {st : Fin k → Statement} (f : File st) (key : Key) (pp : Fin k → State) : Prop :=
-  1 ≤ k ∧ k ≤ 64 ∧ (∀ i, 1 ≤ (st i).steps ∧ (st i).steps ≤ 64 ∧ (f.parts i).digest = pp i) ∧
-  key.record.Fits ∧ f.vk.2.val = encodeVK2 key.record ∧ checkKappa 16 f.ranks = true ∧
+def File.WellFormed {st : Fin k → Statement} (f : File st) (key : Key)
+    (vkBytes : Bytes) (ranks : Fin k → ℕ) (_pp : Fin k → State) : Prop :=
+  1 ≤ k ∧ k ≤ 64 ∧ (∀ i, 1 ≤ (st i).steps ∧ (st i).steps ≤ 64) ∧
+  key.record.Fits ∧ vkBytes = encodeVK2 key.record ∧ checkKappa 16 (List.ofFn ranks) = true ∧
   f.witness.2.val.length = key.commitmentBytes ∧ f.inverse.2.val.length = key.commitmentBytes ∧
   f.main.1.val = key.mainRounds ∧ f.keyRounds.1.val = 24
 
-instance {st : Fin k → Statement} (f : File st) : Decidable (f.WellFormed key pp) := by
+instance {st : Fin k → Statement} (f : File st) : Decidable (f.WellFormed key vkBytes ranks pp) := by
   unfold File.WellFormed KeyRecord.Fits
   infer_instance
 
 def encode {st : Fin k → Statement} (f : File st) : Bytes := header ++ (codec st).encode f
 
+/-- Kind 15, version 1 in `lifecycle/compressed/codec.rs`. The caller registers the run context.
+The game gate authenticates the parameter digests. Akita checks commitment contents and the opening. -/
 def read (bs : Bytes) : Option (File st) := do
   let tail ← bs.dropPrefix? header
-  ((codec st).exact tail).filter fun f => decide (f.WellFormed key pp)
+  ((codec st).exact tail).filter fun f => decide (f.WellFormed key vkBytes ranks pp)
 
 end ProtogaLattice.Exec.IVC.Lane.Key28File

@@ -142,8 +142,8 @@ private theorem key_absorption (root : Word × Word) {xs ys : List Word}
   rw [← List.foldl_append, List.take_append_drop, tail, ← List.foldl_append, List.take_append_drop] at hd
   exact ⟨hd.1, rfl, hd.2.2⟩
 
-/-- With common opaque payloads and a common initial tag, the first rate block binds both
-profile fields. Every common continuation preserves the difference in the full state. -/
+/-- With equal payloads, changing rank or mode gives sponge-state divergence through any common continuation.
+This does not establish challenge separation. -/
 theorem vk2_transcript_diverged (root : Word × Word) {a b : KeyRecord}
     (ha : a.Fits) (hb : b.Fits) (hc : a.commitment = b.commitment)
     (hs : a.setupPrefixes = b.setupPrefixes) (diff : a.kappa ≠ b.kappa ∨ a.mode ≠ b.mode)

@@ -154,15 +154,4 @@ theorem v2Key28Lane_complete : Key28Complete h8 seed B spans ∧
 theorem v2Key28Lane_reverse (fits : V2Key28LaneFits h8 B spans) : Key28.Sound h8 seed B spans :=
   Key28.sound h8 seed B spans (v2Key28Lane_circuitSound h8 seed B spans fits)
 
-def Key28Knowledge : Prop :=
-  Key28.Extraction X ∧ (∀ j ≤ 64, Key28.beta j ≤ Params.v2Key28.wholeL2MSIS.β) ∧
-    Params.v2Key28.wholeL2MSIS.β < Params.adps16Ceiling ∧
-    v2SamplerT27B8.BoundedTransition 27 ∧ (S).CircuitSound R ∧ Key28.Sound h8 seed B spans
-
-theorem v2Key28Lane_knowledgeSound (fits : V2Key28LaneFits h8 B spans) :
-    Key28Knowledge h8 seed B spans := by
-  have hc := v2Key28Lane_circuitSound h8 seed B spans fits
-  exact ⟨Key28.extraction X rfl, fun _ => Key28.beta_le, Params.v2Key28_bounds_below_ceiling.1,
-    v2SamplerT27B8_transition, hc, Key28.sound h8 seed B spans hc⟩
-
 end ProtogaLattice.Exec.IVC

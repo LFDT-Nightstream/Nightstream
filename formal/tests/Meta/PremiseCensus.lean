@@ -27,7 +27,6 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.KeyBinding.freshOnly_never_merges
 #audit_axioms ProtogaLattice.Claims.KeyBinding.rom_swap_le
 #audit_axioms ProtogaLattice.Claims.KeyBinding.v2Key28_gate_bound
-#audit_axioms ProtogaLattice.Claims.KeyBinding.v2Key28_compress_error
 #audit_axioms ProtogaLattice.Claims.FPrime.boxQ15Accept_27_card_ge
 #audit_axioms ProtogaLattice.Claims.FPrime.boxQ15Accept_26_card_ge
 #audit_axioms ProtogaLattice.Claims.FPrime.uniform_t27_nonce8_honest_failure_lt
@@ -52,7 +51,14 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_beta
 #audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_circuitSound
 #audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_knowledgeSound
+#audit_axioms ProtogaLattice.Claims.IVC.v2Key28_compress_error
 #audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_knowledgeSound_compressed
+
+#audit_axioms ProtogaLattice.Claims.OpenSecurity.bounded_nonce_poseidon2_completeness
+#audit_axioms ProtogaLattice.Claims.OpenSecurity.bounded_nonce_poseidon2_grinding
+#audit_axioms ProtogaLattice.Claims.OpenSecurity.key28_compressed_opening_transfer
+#audit_axioms ProtogaLattice.Claims.OpenSecurity.key28_history_recovery
+
 #audit_axioms ProtogaLattice.Claims.Ring.preparePieces_cast
 #audit_axioms ProtogaLattice.Claims.Ring.toom8_sched_lane_cast
 #audit_axioms ProtogaLattice.Claims.Ring.toom8x4_prepare_crt_dot_eq_sum_mul_sched

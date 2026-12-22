@@ -295,36 +295,39 @@ def lane_key_reject_cases(keys):
         other = "compact" if proto == "full" else "full"
         if decode_lane_key(proto, raw) != k["decoded"]:
             raise ValueError(f"lane key decode mismatch v{k['version']}")
+        other_err = "wrong compact version" if other == "compact" else "wrong full version"
         try:
             decode_lane_key(other, raw)
-        except ValueError:
-            pass
+        except ValueError as err:
+            if str(err) != other_err:
+                raise ValueError(f"lane key v{k['version']} under {other}: got {err!r}, want {other_err!r}")
         else:
             raise ValueError(f"lane key v{k['version']} unexpectedly decoded under {other}")
     full, compact = (bytes.fromhex(k["hex"]) for k in keys[2:])
     cases = {
-        "bad_magic": b"\0" + full[1:],
-        "wrong_kind": full[:3] + bytes([12]) + full[4:],
-        "version_0": full[:4] + b"\0" + full[5:],
-        "version_5": full[:4] + bytes([5]) + full[5:],
-        "bad_op_bound_v3": full[:17] + (42).to_bytes(8, "little") + full[25:],
-        "bad_op_bound_v4": compact[:17] + bytes(8) + compact[25:],
-        "truncated": full[:-1],
-        "trailing_byte": full + b"\0",
-        "non_canonical_word": full[:-8] + Q.to_bytes(8, "little"),
-        "bad_kappa_0": full[:5] + bytes(4) + full[9:],
-        "bad_kappa_18": full[:5] + (18).to_bytes(4, "little") + full[9:],
-        "bad_nc_b_3": full[:9] + (3).to_bytes(4, "little") + full[13:],
+        "bad_magic": (b"\0" + full[1:], {"full": "bad magic or kind", "compact": "bad magic or kind"}),
+        "wrong_kind": (full[:3] + bytes([12]) + full[4:], {"full": "bad magic or kind", "compact": "bad magic or kind"}),
+        "version_0": (full[:4] + b"\0" + full[5:], {"full": "wrong full version", "compact": "wrong compact version"}),
+        "version_5": (full[:4] + bytes([5]) + full[5:], {"full": "wrong full version", "compact": "wrong compact version"}),
+        "bad_op_bound_v3": (full[:17] + (42).to_bytes(8, "little") + full[25:], {"full": "invalid profile", "compact": "wrong compact version"}),
+        "bad_op_bound_v4": (compact[:17] + bytes(8) + compact[25:], {"full": "wrong full version", "compact": "invalid profile"}),
+        "truncated": (full[:-1], {"full": "truncated lane key", "compact": "wrong compact version"}),
+        "trailing_byte": (full + b"\0", {"full": "trailing lane key bytes", "compact": "wrong compact version"}),
+        "non_canonical_word": (full[:-8] + Q.to_bytes(8, "little"), {"full": "non-canonical field word", "compact": "wrong compact version"}),
+        "bad_kappa_0": (full[:5] + bytes(4) + full[9:], {"full": "invalid profile", "compact": "wrong compact version"}),
+        "bad_kappa_18": (full[:5] + (18).to_bytes(4, "little") + full[9:], {"full": "invalid profile", "compact": "wrong compact version"}),
+        "bad_nc_b_3": (full[:9] + (3).to_bytes(4, "little") + full[13:], {"full": "invalid profile", "compact": "wrong compact version"}),
     }
-    for name, raw in cases.items():
+    for name, (raw, expected) in cases.items():
         for proto in ("full", "compact"):
             try:
                 decode_lane_key(proto, raw)
-            except ValueError:
-                pass
+            except ValueError as err:
+                if str(err) != expected[proto]:
+                    raise ValueError(f"lane key reject {name} ({proto}): got {err!r}, want {expected[proto]!r}")
             else:
                 raise ValueError(f"lane key reject {name} unexpectedly decoded under {proto}")
-    return [{"name": name, "hex": raw.hex()} for name, raw in cases.items()]
+    return [{"name": name, "hex": raw.hex()} for name, (raw, _) in cases.items()]
 
 
 def round_tables(app, lanes, acc, carried, fresh, z, ch):

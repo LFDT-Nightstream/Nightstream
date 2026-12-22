@@ -24,13 +24,13 @@
   `Key28.readyLayout_stock` requires the binary lane index, `b = 4`, legal step counts and `Key28.StockFits` for the configured batch.
   `Key28.stockFits_batch` covers one run on (26, 27), up to three on (27, 28) and up to four on (28, 28). The last row also fits up to sixteen one-step runs.
 * [VK2 binding](Compression/KeyBinding.lean) requires representable counts for injectivity.
-  Register the key, VK2 bytes, ranks, parameter digests, commitment size, steps and endpoints independently of the proof.
+  For the stock verifier, supply the trusted circuit, commitment, setup prefixes, steps and endpoints independently of the proof.
   Given the game gate, `v2Key28_gate_bound` recovers a successful kind-15 read with recursive VK2, rank 16 for every run and both commitment lengths checked.
   The gate compares each registered digest with the circuit. `RunProof.Pre` checks the fresh output state link.
   Sponge-state divergence alone gives no challenge separation guarantee.
 * [Open security obligations](Security/Open/V2Key28.lean) cover nonce-search completeness and grinding with the concrete Poseidon2 sampler, admitted opening transfer and budgeted history recovery.
-  The last two use `Key28File.verifyRegisteredBits` with the registered key, seed and circuit digest.
-  `Key28.verifyRegisteredBits_gate` binds accepted submissions to their game runs. The caller supplies the joint opening check.
+  The last two use `Key28File.verifyStockRegisteredBits` with the first fitting row and the registered key and seed.
+  Each attacker has one extractor across all submitted statements and proofs. The caller supplies the joint opening check.
 * [Kind-11 keys](Fold/LaneKeyCodec.lean) use the caller's full or compact protocol.
   `laneKey_canonical` characterizes exact decoding, `laneKey_decode_encode` and `laneKey_injective` require valid keys, and `laneKey_disjoint` excludes acceptance under the other protocol.
   Authenticate the decoded public parameter digest against the trusted circuit package.

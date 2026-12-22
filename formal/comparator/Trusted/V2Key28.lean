@@ -68,32 +68,38 @@ def fileBytes {k : ℕ} {st : Fin k → Key28File.Statement} (f : Key28File.File
 
 set_option maxRecDepth 20000 in
 def PinnedMultiRunFileAcceptance : Prop :=
-  ∀ {k e : ℕ} (st : Fin k → Key28File.Statement) (key : Key28File.Key)
-    (vkBytes : Bytes) (ranks : Fin k → ℕ) (h8 : 4 + 4 < 2^e) (seed : Bytes)
-    (B : Block Q 4) (spans : List Span)
-    (S : RadixCompressSetup 7 (Exec.IVC.Key28.lanes (v2Key28LaneIVC h8 seed B spans) k))
-    (four : S.lookups = 4)
-    (span : (S.layout (CompressedPrefix.Statement.steps ∘ st)).spanVars =
-      Key28Schedule.tableSpan (List.ofFn (CompressedPrefix.Statement.steps ∘ st)))
+  ∀ {k e : ℕ} (st : Fin k → Key28File.Statement) (commitment prefixes : Bytes)
+    (h8 : 4 + 4 < 2^e) (B : Block Q 4) (spans : List Span)
     (verifyOpening : Key28File.VerifyOpening) (raw : List Bool)
-    (runs : Runs (Exec.IVC.Key28.lanes (v2Key28LaneIVC h8 seed B spans) k)),
-    Key28File.verifyRegisteredBits st key vkBytes ranks h8 seed B spans S four span verifyOpening raw = some runs ↔
-      vkBytes = Key28Transcript.key28Bytes ∧ seed = List.ofFn (fun i : Fin 32 => UInt8.ofNat i.val) ∧
-      key.commitmentBytes = 471 ∧ ∃ (bs : Bytes) (rf : Key28File.ReplayedFile st),
+    (runs : Runs (Exec.IVC.Key28.lanes (v2Key28LaneIVC h8 ScheduledFile.pinnedSeed B spans) k)),
+    Key28File.verifyStockRegisteredBits st commitment prefixes h8 B spans verifyOpening raw = some runs ↔
+      Key28Transcript.key28Bytes = encodeVK2 ⟨2^18, 16, .recursive, commitment, prefixes⟩ ∧
+      ∃ (bs : Bytes) (rf : Key28File.ReplayedFile st),
+        let seed := List.ofFn (fun i : Fin 32 => UInt8.ofNat i.val)
+        let X := v2Key28LaneIVC h8 seed B spans
+        let key : Key28File.Key := ⟨commitment, prefixes, 471, rf.row.1⟩
+        let cfg := Exec.IVC.Key28.registered st rf.row commitment prefixes 471
+          Key28Transcript.key28Bytes (fun _ => 16) (fun _ => X.ppElems)
+        let setup : RadixCompressSetup 7 (Exec.IVC.Key28.lanes X k) := {
+          A := X.key
+          key := fun _ => rfl
+          idx := fun _ => rfl
+          boundFn := fun steps c => (steps c - 1) * 128 * 3
+          gate := Exec.IVC.Key28.Gate X cfg ((readOctets raw).getD [])
+          lookups := 4
+          rowVars := 4
+          layout := Key28Schedule.placedLayout rf.row
+          columnVars := fun _ => 2
+          zeros := fun steps => rf.row.2 - Key28Schedule.tableSpan (List.ofFn steps) - 2 }
         readOctets raw = some bs ∧ bs = fileBytes rf.file ∧
         1 ≤ k ∧ k ≤ 64 ∧ (∀ i, 1 ≤ (st i).steps ∧ (st i).steps ≤ 64) ∧
-        key.record.Fits ∧ vkBytes = encodeVK2 ⟨2^18, 16, .recursive, key.commitment, key.setupPrefixes⟩ ∧
-        (∀ i, ranks i = 16) ∧ rf.file.witness.2.val.length = key.commitmentBytes ∧
-        rf.file.inverse.2.val.length = key.commitmentBytes ∧ rf.file.main.1.val = key.mainRounds ∧
+        key.record.Fits ∧ rf.file.witness.2.val.length = 471 ∧
+        rf.file.inverse.2.val.length = 471 ∧ rf.file.main.1.val = rf.row.1 ∧
         rf.file.keyRounds.1.val = 24 ∧
         Key28Schedule.pick (List.ofFn (CompressedPrefix.Statement.steps ∘ st)) = some rf.row ∧
-        rf.row.1 = key.mainRounds ∧
-        Key28Transcript.replay key (rf.file.runWords (fun _ => (v2Key28LaneIVC h8 seed B spans).ppElems))
-          rf.row rf.file = some rf.draws ∧
-        S.rowVars = 4 ∧ (S.vf (CompressedPrefix.Statement.steps ∘ st)).zeros =
-          rf.row.2 - Key28Schedule.tableSpan (List.ofFn (CompressedPrefix.Statement.steps ∘ st)) - 2 ∧
-        Key28File.Passing h8 seed B spans S rf.file (rf.path st h8 seed B spans S four span) four ∧
-        verifyOpening key rf.row rf.draws.sessionBytes (rf.requests st key h8 seed B spans S four span)
+        Key28Transcript.replay key (rf.file.runWords (fun _ => X.ppElems)) rf.row rf.file = some rf.draws ∧
+        Key28File.Passing h8 seed B spans setup rf.file (rf.path st h8 seed B spans setup rfl rfl) rfl ∧
+        verifyOpening key rf.row rf.draws.sessionBytes (rf.requests st key h8 seed B spans setup rfl rfl)
           rf.file.opening.2.val = true ∧
         rf.runs st h8 seed B spans = runs
 

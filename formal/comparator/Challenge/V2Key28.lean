@@ -1,5 +1,7 @@
 import Trusted.V2Key28
 
+/-! # Frozen rank-16 comparator statements -/
+
 namespace ProtogaLattice.FrozenV2Key28
 
 theorem pinned_step_acceptance : PinnedStepAcceptance := by sorry

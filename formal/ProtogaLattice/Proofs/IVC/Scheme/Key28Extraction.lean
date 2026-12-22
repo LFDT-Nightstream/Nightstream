@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.FPrime.Key28Circuit
+import ProtogaLattice.Proofs.Folding.Lane.Count
 import ProtogaLattice.Proofs.Folding.Lane.WholeL2Extract
 import ProtogaLattice.Proofs.Parameters.Adps16Gate
 import ProtogaLattice.Implementation.Folding.Lane.Computation.RunSpec
@@ -36,13 +37,35 @@ noncomputable def chain : LaneChain Q R E 64 6 64 2 18 ℓz 3 (2 ^ 18) 4 16 wher
   grid := (boxQ15ChallengeSet 27 (by decide)).C
   γmax := 24576
 
-def gridRounds (size : ℕ) : List (ℕ × ℕ) :=
-  List.replicate 30 (2, Params.v1Modulus ^ 2) ++ [(3, Params.v1Modulus ^ 2)] ++
-  List.replicate 24 (9, Params.v1Modulus ^ 2) ++
-  List.replicate 3 (2, Params.v1Modulus ^ 2) ++ List.replicate 4 (2, size)
+def key28RoundList (size : ℕ) : List (ℕ × ℕ) :=
+  let p := Params.v2Key28
+  let ℓ := p.logN + p.ℓn
+  let kh := mergedKh p.bNC p.degCCS
+  List.replicate ℓ (2, p.ncFieldSize) ++ List.replicate p.logN (2, p.ncFieldSize) ++
+    [(3, p.ncFieldSize)] ++ List.replicate ℓ (kh + 1, p.ncFieldSize) ++
+    List.replicate p.stackLam (2, p.ncFieldSize) ++
+    [(p.ν, size), (p.ν, size), (p.stackT + 1, size), (2, size)]
+
+theorem chain_rounds (deg : X.dk.cs.degree = 7) :
+    let C := chain X
+    key28RoundList C.grid.card =
+      List.replicate 24 (2, C.S.card) ++ List.replicate 6 (2, C.S.card) ++ [(3, C.S.card)] ++
+      List.replicate 24 (mergedKh C.b C.cs.degree + 1, C.S.card) ++
+      List.replicate 3 (2, C.S.card) ++ List.replicate 4 (2, C.grid.card) := by
+  have size : #(chain X).S = Q ^ 2 := card_univ.trans (Fq2.card _ _)
+  have degree : (chain X).cs.degree = 7 := (FqCCS.degree_toSpec X.dk.cs).trans deg
+  dsimp only
+  rw [size, degree]
+  rfl
+
+theorem grid_units : laneUnits 6 18 4 7 + 3 = 227 := by decide
+
+theorem grid_tree_size :
+    RoK.treeSize (key28RoundList (boxQ15ChallengeSet 27 (by decide)).C.card) = 2 ^ 37 * 3 * 9 ^ 24 := by
+  rfl
 
 theorem grid_error :
-    RoK.knowledgeError (gridRounds (boxQ15ChallengeSet 27 (by decide)).C.card) < 1 / 2 ^ 120 := by
+    RoK.knowledgeError (key28RoundList (boxQ15ChallengeSet 27 (by decide)).C.card) < 1 / 2 ^ 120 := by
   rw [boxQ15ChallengeSet_card]
   have lower : (2 : ℝ) ^ 147 ≤ (boxQ15Accept 27).card :=
     le_trans (by norm_num) boxQ15Accept_27_card_ge
@@ -51,7 +74,10 @@ theorem grid_error :
   have hs : (1 - 1 / (2 : ℚ) ^ 147) ^ 4 ≤ (1 - 1 / ((boxQ15Accept 27).card : ℚ)) ^ 4 :=
     pow_le_pow_left₀ (by norm_num)
       (sub_le_sub_left (one_div_le_one_div_of_le (by norm_num) h) _) _
-  simp only [gridRounds, RoK.knowledgeError, List.map_append, List.map_replicate, List.prod_append,
+  change RoK.knowledgeError (List.replicate 30 (2, Q ^ 2) ++ [(3, Q ^ 2)] ++
+    List.replicate 24 (9, Q ^ 2) ++ List.replicate 3 (2, Q ^ 2) ++
+    List.replicate 4 (2, (boxQ15Accept 27).card)) < _
+  simp only [RoK.knowledgeError, List.map_append, List.map_replicate, List.prod_append,
     List.prod_replicate, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil]
   norm_num [Params.v1Modulus] at hs ⊢
   linarith

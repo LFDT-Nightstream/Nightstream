@@ -210,18 +210,18 @@ def check_kind15(case):
     decoded = decode_kind15(bytes.fromhex(case["encoded_hex"]), steps, len(commitment), main_rounds, key_rounds, rank)
     require(decoded == (commitment, commitment, main_rounds, key_rounds), "kind 15 decode")
     rejects = {
-        "wrong_kind_16": b"PGL\x10" + raw[4:],
-        "wrong_version_2": b"PGL\x0f\x02" + raw[5:],
-        "truncated": raw[:-1],
-        "trailing_byte": raw + b"\0",
-        "bad_rounds": bad_rounds,
+        "wrong_kind_16": (b"PGL\x10" + raw[4:], "bad kind 15 header"),
+        "wrong_version_2": (b"PGL\x0f\x02" + raw[5:], "bad kind 15 header"),
+        "truncated": (raw[:-1], "truncated kind 15"),
+        "trailing_byte": (raw + b"\0", "trailing bytes"),
+        "bad_rounds": (bad_rounds, "bad key rounds"),
     }
-    for bad, (name, payload) in zip(case["reject_cases"], rejects.items(), strict=True):
+    for bad, (name, (payload, expected_err)) in zip(case["reject_cases"], rejects.items(), strict=True):
         require(bad == dict(name=name, encoded_hex=payload.hex()), f"kind 15 {name}")
         try:
             decode_kind15(bytes.fromhex(bad["encoded_hex"]), steps, len(commitment), main_rounds, key_rounds, rank)
-        except ValueError:
-            pass
+        except ValueError as err:
+            require(str(err) == expected_err, f"kind 15 reject {name}: got {err!r}, want {expected_err!r}")
         else:
             raise ValueError(f"kind 15 reject {name} unexpectedly decoded")
 

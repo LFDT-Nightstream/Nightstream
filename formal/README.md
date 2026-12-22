@@ -2098,6 +2098,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [FreshRounds.lean](ProtogaLattice/Proofs/Compression/Argument/FreshRounds.lean): The fresh kind-15 sum-check from an honest lane witness
 * [HintRounds.lean](ProtogaLattice/Proofs/Compression/Argument/HintRounds.lean): Omitting the linear coefficient in compression sum-checks
 * [HonestRounds.lean](ProtogaLattice/Proofs/Compression/Argument/HonestRounds.lean): Running the decoded round verifier on a prover's exact messages
+* [Key28Clear.lean](ProtogaLattice/Proofs/Compression/Argument/Key28Clear.lean): Soundness of the rank-16 sum-checks and openings
 * [LaneReuse.lean](ProtogaLattice/Proofs/Compression/Argument/LaneReuse.lean): Reusing the lane prover for the kind-15 fresh sum-check
 * [LaneReuseFourPoint.lean](ProtogaLattice/Proofs/Compression/Argument/LaneReuseFourPoint.lean): Reuse the four-point lane prover for kind-15 compression
 * [LaneSender.lean](ProtogaLattice/Proofs/Compression/Argument/LaneSender.lean): The kind-15 fresh table prover as an online sender
@@ -2113,6 +2114,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Budget.lean](ProtogaLattice/Proofs/Compression/Files/Budget.lean): Output budgets for registered kind-15 files
 * [History.lean](ProtogaLattice/Proofs/Compression/Files/History.lean): Reverse extraction for a registered compressed v1 run
+* [Key28Stock.lean](ProtogaLattice/Proofs/Compression/Files/Key28Stock.lean): Witnesses for the first fitting rank-16 row
+* [Key28VerifiedFile.lean](ProtogaLattice/Proofs/Compression/Files/Key28VerifiedFile.lean): Witnesses from a verified rank-16 file
 * [WireKind.lean](ProtogaLattice/Proofs/Compression/Files/WireKind.lean): DR-008 duplex separation for the two fresh-only wire kinds
 
 `ProtogaLattice/Proofs/Compression/Fresh/Direct/`

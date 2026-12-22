@@ -57,9 +57,11 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
    - `Key28.readyLayout_stock` proves the binary-index layout at `b = 4` using dynamic histogram placement (`Key28Schedule.placedLayout`, matching `crates/protogalattice/src/compress/layout.rs`).
      For `k` runs with `r` runs of at least two steps, `r` running claims precede `k` fresh claims, each on `2^24` witness cells, followed by aligned dynamic histogram slices (`countVars ((n − 1) · 384)`).
      `Key28.StockFits` requires both witness and inverse capacities on the selected stock row. `Key28.stockFits_batch` covers one run on `(26, 27)`, three on `(27, 28)`, and four on `(28, 28)`, or sixteen one-step runs on `(28, 28)`, for step counts up to 64.
-   - `Key28PinnedMultiRunFileAcceptance` freezes the full kind-15 verifier (`Key28File.verifyRegisteredBits`) above the abstract `Key28File.VerifyOpening` callback, checked by both `nanoda` and Lean's default kernel (`formal/comparator/Trusted/V2Key28.lean`).
+   - `Key28PinnedMultiRunFileAcceptance` freezes the full kind-15 verifier (`Key28File.verifyStockRegisteredBits`) above the abstract `Key28File.VerifyOpening` callback, checked by both `nanoda` and Lean's default kernel (`formal/comparator/Trusted/V2Key28.lean`).
      It pins the exact 1,575 bytes of `crates/protogalattice/artifacts/key28.vk` (`Key28Transcript.key28Bytes`), the `[0..31]` seed, canonical kind-15 framing, dynamic stock row selection (`Key28Schedule.pick`), full Poseidon2 transcript replay (`Key28Transcript.replay`) using the circuit's `pp`, `S.rowVars = 4`, `Key28File.Passing` (24 fresh rounds, `ClaimCheck`/`FreshCheck`, main and key sum-checks), and the `verifyOpening` handoff (`Fin 3 → OpeningRequest` at `rowPoint 4 ω` and `sessionBytes`).
-     `Key28File.witnesses` bridges accepted replayed files to `RadixCompressSetup.Clear`, and `OpenSecurity.key28_compressed_opening_transfer` / `OpenSecurity.key28_history_recovery` bind directly to `Key28File.verifyRegisteredBits`.
+     The selected row fixes the layout and padding. Each running claim uses the bound 384 · (steps − 1).
+     `Key28File.verifyStockRegisteredBits_witnesses` gives `RadixCompressSetup.Clear` under sound openings and `Key28File.Outside`.
+     Both open claims use the stock verifier. Recovery requires one extractor per attacker across all submitted statements and proofs.
 
 6. **Balanced base-7 arithmetic.**
    For a centered field value and candidate digit `|d| ≤ 3`, `Septenary.inv7_centre` proves that the signed product of `c − d` with `0x6DB6DB6DB6DB6DB7` modulo `2^64` has magnitude at most `(2^63 − 1)/7` exactly when 7 divides the difference. It then equals the quotient.

@@ -465,7 +465,7 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
   - 2D Toom-8 × Toom-4 word preparation and CRT dot-product recovery for `n ≤ toom8MaxProducts` under both `PreparedSchedule` hypotheses (`Toom8x4CrtDot`).
   - Odd balanced span layouts and the exact 23-digit base-7 width for `F_q` (`RadixSpanLayout`), whole-witness `L_2` LogUp and tree-extraction norm bounds (`WholeL2LogUpExtraction`), and the `F'` sampler interface (`FPrimeSamplerContractV1`).
   - `PGL-COMPRESS-VK2` round-trip, injectivity, disjointness from `VK1` (for fitting `u64` counts), fresh-only duplex state separation when `κ` or setup mode differs on equal commitment and setup-prefix payloads, per-run rank equality checking, and fresh-only `compress/wire_kind` state separation (`CompressionKeyV2Binding`, `CompressionKappaCheck`, `FreshOnlyWireKindSeparation`).
-  - `Key28PinnedMultiRunFileAcceptance` characterizes acceptance by `Key28File.verifyRegisteredBits` for the registered key and seed, including row selection, transcript replay, argument checks, the opening callback and the returned runs.
+  - `Key28PinnedMultiRunFileAcceptance` characterizes acceptance by `Key28File.verifyStockRegisteredBits` for the registered key and seed, including row selection, transcript replay, argument checks, the opening callback and the returned runs.
     `Key28File.read_gate` checks the VK2 record, per-run rank, kind and both commitment lengths.
     `Key28.Gate` compares the digest with the circuit's parameter digest and matches each decoded part and statement to the game run. `RunProof.Pre` checks its state hash.
     `V2Key28MultiRunLayout` supplies the binary-index layout at `b = 4` for batches satisfying both capacities in `Key28.StockFits`.
@@ -481,7 +481,8 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
     The public claim also requires `V2Key28LaneFits`.
     The probability bound retains collision and broken-extraction terms.
     Applying it to the event that any run fails requires separate probability accounting.
-    `Key28File.checked` replays the transcript. The caller supplies the trusted circuit, statements, layout and commitment size.
+    The caller supplies the trusted circuit and statements. The verifier selects the first fitting row and fixes the commitment length at 471 bytes.
+    `Key28File.verifyStockRegisteredBits_witnesses` derives `Clear` from acceptance, sound openings and `Key28File.Outside`.
     The joint opening check against the actual commitments remains external.
     Stock Akita rows have at most 28 witness variables. Larger logical layouts require a matching setup.
 - **Random-oracle and uniform-draw assumptions:**
@@ -490,7 +491,7 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
 - **Open Key28 obligations** ([Lean statements](formal/ProtogaLattice/Claims/Security/Open/V2Key28.lean))
   - `OpenSecurity.bounded_nonce_poseidon2_completeness` and `OpenSecurity.bounded_nonce_poseidon2_grinding` retain explicit losses for the concrete sampler.
   - `OpenSecurity.key28_compressed_opening_transfer` requires admitted simulation for the submitted bytes. `OpenSecurity.key28_history_recovery` requires a budgeted extractor returning the selected run’s witnesses.
-    Both use the registered verifier. `Key28.verifyRegisteredBits_gate` links its accepted runs to the game on the same bytes.
+    Both use the stock verifier. Recovery uses one extractor per attacker across the statement batches and proof bits in its canonically encoded submissions.
 - **Estimated outside Lean:**
   - `paper/checks/v2_security.py` translates the Lean-proved `L_2` extraction norms into lattice-attack bit estimates via `paper/checks/msis_cost.py` (151.31 bits ADPS16 quantum for `Params.v2Key28`, 172.25 bits for `Params.v2Key28Ternary`). As with v1, these figures price the extracted Module-SIS lattice problem only; because key28's reverse tree extractor has size `2^37 · 3 · 9^24 ≈ 2^114.7` leaves, the formal reductions establish no concrete end-to-end knowledge-soundness bit level.
   - `paper/checks/akita_msis.py --proto-v2` checks the six stock unpatched `LayerZero-Labs/akita@d50f700` `key28` and `key19` schedules using the `L_∞`-native SIS estimator documented in `paper/decisions/DR-043-linf-sis-estimator.md` (`paper/checks/msis_cost.py`, `L2 q ≥ 173.57`, `Linf β_bkz ≥ 639`). As on v1's direct-fresh schedules (106.27 / 142.81), the looser full-width `L_2` lower bound on `key28` reads 106.00–106.27 ADPS16 quantum and 142.53–142.81 MATZOV and is not used as the `--proto-v2` gate (while v1's `key30` snapshot retains all four original regression floors). Production `compress::verify` admits only the proved recursive `key28` profile matching Lean's pinned `crates/protogalattice/artifacts/key28.vk`. Akita's `key28` schedules are estimated numerically and not formally proved in Lean.

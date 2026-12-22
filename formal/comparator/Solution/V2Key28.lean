@@ -109,18 +109,20 @@ theorem read_iff :
 
 set_option maxHeartbeats 1000000 in
 theorem pinned_multi_run_file_acceptance : PinnedMultiRunFileAcceptance := by
-  intro k e st key vkBytes ranks h8 seed B spans S four span verifyOpening raw runs
-  simp only [verifyRegisteredBits, Option.bind_eq_bind, Option.bind_eq_some_iff, Key28File.checked,
-    Option.filter_eq_some_iff, replayRead_iff, read_iff, Key28File.accepted, Bool.and_eq_true, beq_iff_eq,
-    decide_eq_true_eq, Option.pure_def, Option.some.injEq, and_assoc]
+  intro k e st commitment prefixes h8 B spans verifyOpening raw runs
+  simp only [verifyStockRegisteredBits, verifyRegisteredBits, Option.bind_eq_bind, Option.bind_eq_some_iff,
+    Key28File.checked, Option.filter_eq_some_iff, replayRead_iff, read_iff, Key28File.accepted,
+    Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, Option.pure_def, Option.some.injEq, and_assoc]
   constructor
-  · rintro ⟨bs, octets, rf, enc, lo, hi, steps, fits, vk, rank, w, v, main, rounds,
-      pick, row, replayed, pinned, seeded, size, rows, zeros, passing, opened, result⟩
-    exact ⟨pinned, seeded, size, bs, rf, octets, enc, lo, hi, steps, fits, vk, rank, w, v, main,
-      rounds, pick, row, replayed, rows, zeros, passing, opened, result⟩
-  · rintro ⟨pinned, seeded, size, bs, rf, octets, enc, lo, hi, steps, fits, vk, rank, w, v, main,
-      rounds, pick, row, replayed, rows, zeros, passing, opened, result⟩
-    exact ⟨bs, octets, rf, enc, lo, hi, steps, fits, vk, rank, w, v, main, rounds,
-      pick, row, replayed, pinned, seeded, size, rows, zeros, passing, opened, result⟩
+  · rintro ⟨row, selected, bs, octets, rf, enc, lo, hi, steps, fits, vk, _, w, v, main, rounds,
+      pick, _, replayed, _, _, _, _, _, passing, opened, result⟩
+    have same := Option.some.inj (selected.symm.trans pick)
+    subst row
+    exact ⟨vk, bs, rf, octets, enc, lo, hi, steps, fits, w, v, main, rounds, pick,
+      replayed, passing, opened, result⟩
+  · rintro ⟨vk, bs, rf, octets, enc, lo, hi, steps, fits, w, v, main, rounds, pick,
+      replayed, passing, opened, result⟩
+    exact ⟨rf.row, pick, bs, octets, rf, enc, lo, hi, steps, fits, vk, fun _ => trivial, w, v, main, rounds,
+      pick, rfl, replayed, trivial, trivial, trivial, rfl, rfl, passing, opened, result⟩
 
 end ProtogaLattice.FrozenV2Key28

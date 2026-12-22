@@ -52,6 +52,7 @@ import ProtogaLattice.Proofs.Compression.Argument.FreshRounds
 import ProtogaLattice.Proofs.Compression.Argument.LaneReuse
 import ProtogaLattice.Proofs.Compression.Argument.LaneReuseFourPoint
 import ProtogaLattice.Proofs.Compression.Files.Budget
+import ProtogaLattice.Proofs.Compression.Files.Key28Stock
 import ProtogaLattice.Proofs.Compression.Files.WireKind
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactCompression
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered

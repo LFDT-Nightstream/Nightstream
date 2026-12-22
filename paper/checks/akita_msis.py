@@ -365,7 +365,9 @@ def proto_v2():
                 print(
                     f"{tag} {name} {f} row {row_id}: {m['instances']} instances, "
                     f"L2 q {m['l2_q']:.2f}, Linf beta {m['linf_beta']} "
-                    f"(q {m['linf_q']:.2f} / default {m['linf_default']:.2f})"
+                    f"(q {m['linf_q']:.2f} / default {m['linf_default']:.2f}) | "
+                    f"diag sub_q {m['linf_sub_q']:.2f}, "
+                    f"full_q {m['linf_full_q']:.2f} / default {m['linf_full_default']:.2f}"
                 )
                 if not ok:
                     failures.append((f, row_id))

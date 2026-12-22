@@ -61,31 +61,7 @@ theorem error_le (vf : VerifierData P) (fit : Fits A L cs bound table layout vf)
 open Circuit Lane Lane.CompressionKey Lane.CompressedArgument Lane.CompressedTranscript
 attribute [local instance high] neZero_64
 
-structure Config (k : ℕ) where
-  st : Fin k → Key28File.Statement
-  vkBytes : Bytes
-  ranks : Fin k → ℕ
-  pp : Fin k → Key28File.State
-  commitment : Bytes
-  setupPrefixes : Bytes
-  layout : (steps : Fin k → ℕ) → Layout (claimCount steps)
-  zeros : (Fin k → ℕ) → ℕ
-  commitmentBytes : ℕ
-
 variable {k : ℕ} (X : Shape ℓz) (cfg : Config k) (wire : Bytes)
-
-def Config.key (config : Config k) : Key28File.Key :=
-  ⟨config.commitment, config.setupPrefixes, config.commitmentBytes,
-    (config.layout (fun i => (config.st i).steps)).witnessVars⟩
-
-def Gate (runs : Runs (lanes X k)) : Prop :=
-  ∃ f, Key28File.read cfg.st cfg.key cfg.vkBytes cfg.ranks cfg.pp wire = some f ∧
-    (∀ i, cfg.pp i = X.ppElems) ∧
-    ∀ i, (runs i).steps = (cfg.st i).steps ∧
-      List.ofFn (runs i).z0 = List.ofFn (cfg.st i).z0 ∧
-      List.ofFn (runs i).zn = List.ofFn (cfg.st i).zn ∧
-      (runs i).running = (f.parts i).running ∧ (runs i).fresh.1 = (f.parts i).commitment ∧
-      (List.ofFn (runs i).fresh.2).take 4 = List.ofFn (f.parts i).input
 
 def Bound : Prop :=
   ∃ f, Key28File.read cfg.st cfg.key cfg.vkBytes cfg.ranks cfg.pp wire = some f ∧
@@ -97,9 +73,6 @@ def Bound : Prop :=
 theorem gate_bound {runs : Runs (lanes X k)} (h : Gate X cfg wire runs) : Bound X cfg wire := by
   obtain ⟨f, ok, pp, _⟩ := h
   exact ⟨f, ok, pp, Key28File.read_gate _ _ _ _ _ ok⟩
-
-def Config.pinned (config : Config k) (Y : Shape ℓz) : Config k :=
-  { config with vkBytes := Key28Transcript.key28Bytes, pp := fun _ => Y.ppElems }
 
 section
 
@@ -128,28 +101,10 @@ theorem verifyRegisteredBits_gate (S : RadixCompressSetup 7 (lanes Y k)) (four :
 
 end
 
-def runningBound (steps : Fin k → ℕ) (c : Fin k) : ℕ :=
-  (steps c - 1) * 128 * (X.b - 1)
-
-def setup (idx : X.idx = binEquiv 6) : RadixCompressSetup 7 (lanes X k) where
-  A := X.key
-  key := fun _ => rfl
-  idx := fun _ => idx
-  boundFn := runningBound X
-  gate := Gate X cfg wire
-  lookups := 4
-  rowVars := 4
-  layout := cfg.layout
-  columnVars := fun _ => 2
-  zeros := cfg.zeros
-
 section
 
 variable (h8 : 4 + 4 < 2^ℓz) (B : Block Q 4) (spans : List Span) (raw : List Bool)
 local notation "Y" => v2Key28LaneIVC h8 ScheduledFile.pinnedSeed B spans
-
-def registeredSetup : RadixCompressSetup 7 (lanes Y k) :=
-  setup Y (cfg.pinned Y) ((AdaptiveFoldGame.readOctets raw).getD []) rfl
 
 theorem registeredSetup_lookups : (registeredSetup cfg h8 B spans raw).lookups = 4 := rfl
 
@@ -189,21 +144,6 @@ theorem pick_stockFits {steps : Fin k → ℕ} {row : ℕ × ℕ}
     obtain ⟨w,v⟩ := of_decide_eq_true ok
     exact ⟨List.mem_of_find?_eq_some selected, (Nat.clog_le_iff_le_pow (by decide)).mp w, v⟩
   · contradiction
-
-abbrev registeredLayout (row : ℕ × ℕ) (steps : Fin k → ℕ) := Key28Schedule.placedLayout row steps
-
-def registered (st : Fin k → Key28File.Statement) (row : ℕ × ℕ)
-    (commitment prefixes : Bytes) (size : ℕ) (vkBytes : Bytes) (ranks : Fin k → ℕ)
-    (pp : Fin k → Key28File.State) : Config k where
-  st := st
-  vkBytes := vkBytes
-  ranks := ranks
-  pp := pp
-  commitment := commitment
-  setupPrefixes := prefixes
-  commitmentBytes := size
-  layout := registeredLayout row
-  zeros steps := row.2 - (registeredLayout row steps).spanVars - 2
 
 theorem claims_le (steps : Fin k → ℕ) (hk : k ≤ 64) : claimCount steps ≤ 128 := by
   rw [CompressedSchedule.claim_count]

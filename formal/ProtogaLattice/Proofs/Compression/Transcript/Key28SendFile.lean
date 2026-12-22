@@ -1,4 +1,4 @@
-import ProtogaLattice.Implementation.Compression.Files.Key28VerifiedFile
+import ProtogaLattice.Proofs.Compression.Files.Key28VerifiedFile
 import ProtogaLattice.Proofs.Compression.Key.Binding
 
 /-! # Exact rank-16 file acceptance and VK2 binding -/

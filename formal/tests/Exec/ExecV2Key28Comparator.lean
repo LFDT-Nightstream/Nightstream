@@ -1,4 +1,5 @@
 import Solution.V2Key28
+import ProtogaLattice.Proofs.Compression.Files.Key28Stock
 import tests.Meta.AxiomAudit
 
 /-! # Agreement with the frozen rank-16 verifier, whole-L2 witness and multi-run file -/
@@ -38,7 +39,7 @@ def Key28SeededWitnessAgreement : Prop :=
 
 theorem seededWitnessAgreement : Key28SeededWitnessAgreement := FrozenV2Key28.seeded_witness
 
-/-- Kind-15 acceptance requires the pinned key and seed, 471-byte witness and inverse commitments, and a canonical file whose replay, checks and opening yield the returned runs. -/
+/-- Kind-15 acceptance uses the first fitting row, the pinned key and seed, and a bound of 384 per prior step. -/
 def Key28PinnedMultiRunFileAcceptance : Prop := FrozenV2Key28.PinnedMultiRunFileAcceptance
 
 theorem pinnedMultiRunFileAcceptance : Key28PinnedMultiRunFileAcceptance := FrozenV2Key28.pinned_multi_run_file_acceptance
@@ -55,19 +56,27 @@ variable {k e : ℕ} (st : Fin k → Key28File.Statement) (key : Key28File.Key)
 
 theorem rejectsChangedKey
     (changed : encodeVK2 key.record ≠ Key28Transcript.key28Bytes) :
-    verifyRegisteredBits st key (encodeVK2 key.record) ranks h8 seed B spans S four span verifyOpening raw = none := by
+    verifyStockRegisteredBits st key.commitment key.setupPrefixes h8 B spans verifyOpening raw = none := by
   apply Option.eq_none_iff_forall_not_mem.mpr
   intro runs ok
-  exact changed ((pinnedMultiRunFileAcceptance st key _ ranks h8 seed B spans S four span
-    verifyOpening raw runs).mp ok).1
+  exact changed ((pinnedMultiRunFileAcceptance st _ _ h8 B spans verifyOpening raw runs).mp ok).1.symm
+
+theorem rejectsMissingRow
+    (missing : Key28Schedule.pick (List.ofFn (CompressedPrefix.Statement.steps ∘ st)) = none) :
+    verifyStockRegisteredBits st key.commitment key.setupPrefixes h8 B spans verifyOpening raw = none := by
+  rw [verifyStockRegisteredBits, missing]
+  rfl
 
 theorem rejectsWrongCommitmentBytes
     (changed : key.commitmentBytes ≠ 471) :
     verifyRegisteredBits st key Key28Transcript.key28Bytes ranks h8 seed B spans S four span verifyOpening raw = none := by
   apply Option.eq_none_iff_forall_not_mem.mpr
   intro runs ok
-  exact changed ((pinnedMultiRunFileAcceptance st key _ ranks h8 seed B spans S four span
-    verifyOpening raw runs).mp ok).2.2.1
+  obtain ⟨_, _, parsed⟩ := Option.bind_eq_some_iff.mp ok
+  obtain ⟨_, checkedFile, _⟩ := Option.bind_eq_some_iff.mp parsed
+  have good := (Option.filter_eq_some_iff.mp checkedFile).2
+  simp only [Key28File.accepted, Bool.and_eq_true, beq_iff_eq] at good
+  exact changed good.1.1.1.1.2
 
 end
 
@@ -145,3 +154,6 @@ end ProtogaLattice.Tests.ExecV2Key28Comparator
 #audit_axioms ProtogaLattice.FrozenV2Key28.pinned_step_acceptance
 #audit_axioms ProtogaLattice.FrozenV2Key28.seeded_witness
 #audit_axioms ProtogaLattice.FrozenV2Key28.pinned_multi_run_file_acceptance
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28Comparator.rejectsMissingRow
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.verifyStockRegisteredBits_eq
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.verifyStockRegisteredBits_witnesses

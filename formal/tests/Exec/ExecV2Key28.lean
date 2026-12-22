@@ -31,8 +31,17 @@ def V2Key28ParamsAndAdps16Gate : Prop :=
     v2Key28.bNC = 4 ∧ v2Key28.laneProofBits = 5824 * 8 ∧ v2Key28.laneAccElems = 1912 ∧
     RoK.treeSize (v2Key28.laneRoundList 18) = 2 ^ 37 * 3 * 9 ^ 24) ∧
   RoK.knowledgeError (v2Key28.laneRoundList 18) < 1 / 2 ^ 120 ∧
-  RoK.knowledgeError (Exec.IVC.Key28.gridRounds (boxQ15ChallengeSet 27 (by decide)).C.card) <
+  (∀ {n : ℕ} (X : Key28Shape n), X.dk.cs.degree = 7 →
+    let C := Exec.IVC.Key28.chain X
+    Exec.IVC.Key28.key28RoundList (boxQ15ChallengeSet 27 (by decide)).C.card =
+      List.replicate 24 (2, C.S.card) ++ List.replicate 6 (2, C.S.card) ++ [(3, C.S.card)] ++
+      List.replicate 24 (mergedKh C.b C.cs.degree + 1, C.S.card) ++
+      List.replicate 3 (2, C.S.card) ++ List.replicate 4 (2, C.grid.card)) ∧
+  RoK.knowledgeError (Exec.IVC.Key28.key28RoundList (boxQ15ChallengeSet 27 (by decide)).C.card) <
     1 / 2 ^ 120 ∧
+  RoK.treeSize (Exec.IVC.Key28.key28RoundList (boxQ15ChallengeSet 27 (by decide)).C.card) =
+    2 ^ 37 * 3 * 9 ^ 24 ∧
+  laneUnits 6 18 4 7 + 3 = 227 ∧
   (nonceMissCount (boxQ15ChallengeSet 27 (by decide)).C (2 ^ 8) : ℝ) /
     (Nat.card (Fin (2 ^ 8) → Fin 5 → Fin Q) : ℝ) < 1 / ((2 ^ 128 : ℕ) : ℝ) ∧
   ((2 ^ 8 : ℕ) : ℝ) * ((1 + 1 / 2 ^ 171) * ((1 : ℕ) : ℝ) / 5 ^ 64) ≤
@@ -41,9 +50,9 @@ def V2Key28ParamsAndAdps16Gate : Prop :=
   v2Key28.wholeL2MSIS.β < adps16Ceiling ∧ v2Key28Ternary.wholeL2MSIS.β < adps16Ceiling
 
 theorem paramsAndGate : V2Key28ParamsAndAdps16Gate :=
-  ⟨v2Key28_parameters, v2Key28_step_knowledgeError_lt, Claims.IVC.v2Key28Lane_grid_error,
-    uniform_t27_nonce8_honest_failure_lt, bounded_nonce_grinding_bits.2, rfl,
-    v2Key28_bounds_below_ceiling⟩
+  ⟨v2Key28_parameters, v2Key28_step_knowledgeError_lt, Exec.IVC.Key28.chain_rounds,
+    Claims.IVC.v2Key28Lane_grid_error, Exec.IVC.Key28.grid_tree_size, Exec.IVC.Key28.grid_units,
+    uniform_t27_nonce8_honest_failure_lt, bounded_nonce_grinding_bits.2, rfl, v2Key28_bounds_below_ceiling⟩
 
 /-- For at most 128 claims on the rank-16 lane cube within the lookup and span bounds,
 the radix-7 verifier's error per query is at most two to the negative 120. -/
@@ -477,6 +486,9 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.error_withForm
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.error_le
 
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.chain_rounds
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.grid_units
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.grid_tree_size
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.grid_error
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.grid_card
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.beta_le

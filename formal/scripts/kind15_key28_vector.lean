@@ -20,6 +20,14 @@ open CompressedArgument CompressionKey Key28File Key28Transcript
 attribute [local instance] Circuit.fact_nonSquare_v1
 attribute [local instance high] Circuit.neZero_64
 
+private def nibble (c : Char) : Option ℕ :=
+  "0123456789abcdef".toList.findIdx? (· == c)
+
+private def hexBytes : List Char → Option Bytes
+  | [] => some []
+  | x :: y :: xs => do return UInt8.ofNat (16 * (← nibble x) + (← nibble y)) :: (← hexBytes xs)
+  | [_] => none
+
 private def elemOf (j : Lean.Json) : Except String E := do
   let a ← j.getArr?
   let #[x, y] := a | throw "expected two extension coordinates"
@@ -118,11 +126,17 @@ def main : IO Unit := do
   let z0 ← IO.ofExcept <| stateOf states 0
   let zn ← IO.ofExcept <| stateOf states count
 
+  let leanPkg ← IO.ofExcept <| Lean.Json.parse (← IO.FS.readFile "../vectors/lane_package_key28/fprime_key28.json")
+  let leanPpHex ← IO.ofExcept <| ((leanPkg.getObjVal? "golden").bind (·.getObjVal? "pp")).bind Lean.Json.getStr?
+  let some leanPp := (hexBytes leanPpHex.toList).bind (word.vector 4).decode
+    | throw <| IO.userError "invalid golden.pp in fprime_key28.json"
   let ppArr ← IO.ofExcept <| (← IO.ofExcept <| fixture.getObjVal? "pp").getArr?
   let ppWords ← IO.ofExcept <| ppArr.mapM fieldOf
   let pp : CompressedPrefix.State ←
     if h : ppWords.size = 4 then pure (fun j => ppWords[j.val]'(h.symm ▸ j.isLt))
     else throw <| IO.userError "expected four pp words"
+  unless List.ofFn pp == List.ofFn leanPp do
+    throw <| IO.userError "fixture pp differs from Lean-emitted lane_package_key28/fprime_key28.json golden.pp"
 
   let ns : Fin 1 → ℕ := fun _ => 2
   let st : Fin 1 → Statement := fun i => ⟨ns i, z0, zn⟩

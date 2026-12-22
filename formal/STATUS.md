@@ -48,8 +48,8 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.compressed_opening_transfer` (`202300b25bc899f9`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.efficient_stage_extraction` (`b37ae0f857d3b0e3`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.interactive_fold` (`8d94c2ff587947ba`, axioms propext, choice, Quot.sound)
-- `ProtogaLattice.Claims.OpenSecurity.key28_compressed_opening_transfer` (`a8aa07128136b55a`, axioms propext, choice, Quot.sound)
-- `ProtogaLattice.Claims.OpenSecurity.key28_history_recovery` (`118f726ec6274bf8`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.key28_compressed_opening_transfer` (`4c771a8bfa3d827d`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.key28_history_recovery` (`ba9061366c51a1d5`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.msis_advantage` (`cbae0163b84ea56c`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.recursive_closure` (`a7ace05359b5582a`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.seeded_admitted_compressed_opening_transfer` (`384fdbacf794a366`, axioms propext, choice, Quot.sound)
@@ -680,7 +680,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V2Key28LaneTerminal` | `laneTerminal` | choice, Quot.sound, propext |  | `0f7c592768cdb6a3` | An honest terminal transition with a bounded running opening satisfies both split relations. |
 | `V2Key28MultiRunLayout` | `multiRunLayout` | choice, Quot.sound, propext |  | `cceb703959638f46` | Legal batches fitting both capacities use the row's exact witness and padded inverse dimensions. |
 | `V2Key28ParameterBinding` | `parameterBinding` | choice, Quot.sound, propext |  | `d99bc92ea18234e6` | An incorrect registered parameter digest rules out every proof and every submitted run vector. |
-| `V2Key28ParamsAndAdps16Gate` | `paramsAndGate` | choice, Quot.sound, propext |  | `9f538523291e6e76` | Parameter words, dimensions, interactive errors for the full box and accepted grid and both whole-witness bounds compared with the externally supplied ceiling. |
+| `V2Key28ParamsAndAdps16Gate` | `paramsAndGate` | choice, Quot.sound, propext |  | `49fa33a92b058230` | Parameter words, dimensions, interactive errors for the full box and accepted grid and both whole-witness bounds compared with the externally supplied ceiling. |
 | `V2Key28SamplerTransition` | `samplerTransition` | choice, Quot.sound, propext |  | `14aa7816bc69a8ab` | The T27 sampler with eight nonce bits realizes the transition and bounds the replay. |
 | `V2Key28StepReplay` | `stepReplay` | choice, Quot.sound, propext |  | `84e6265a0baba11c` | A canonical step has 5856 bytes. |
 | `V2Key28StockBatches` | `stockBatches` | choice, Quot.sound, propext |  | `e8bb615c4822f48b` | The three stock rows fit one, three and four legal runs respectively. |
@@ -690,7 +690,7 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `Key28PinnedMultiRunFileAcceptance` | `pinnedMultiRunFileAcceptance` | choice, Quot.sound, propext |  | `5eaa1cdcadfb20dd` | Kind-15 acceptance requires the pinned key and seed, 471-byte witness and inverse commitments, and a canonical file whose replay, checks and opening yield the returned runs. |
+| `Key28PinnedMultiRunFileAcceptance` | `pinnedMultiRunFileAcceptance` | choice, Quot.sound, propext |  | `d186429f0cf953f9` | Kind-15 acceptance uses the first fitting row, the pinned key and seed, and a bound of 384 per prior step. |
 | `Key28PinnedStepAcceptance` | `pinnedStepAcceptance` | choice, Quot.sound, propext |  | `5751f226b56eb257` | Acceptance is equivalent to a canonical 5856-byte proof with four valid nonces and the exact replay output. |
 | `Key28SeededWitnessAgreement` | `seededWitnessAgreement` | choice, Quot.sound, propext |  | `0a6c179356f0177d` | The relation's break predicate on decoded bits agrees with the seeded rank-16 equation and the squared Euclidean bound. |
 

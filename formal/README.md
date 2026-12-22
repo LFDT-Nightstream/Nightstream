@@ -2219,6 +2219,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Key28Circuit.lean](ProtogaLattice/Proofs/FPrime/Key28Circuit.lean): Executable augmented circuit with four bounded nonces
 * [Key28Claims.lean](ProtogaLattice/Proofs/FPrime/Key28Claims.lean): The radix-7 augmented transition and its encoded assignment
 * [Key28Size.lean](ProtogaLattice/Proofs/FPrime/Key28Size.lean): Dimensions of the radix-7 augmented circuit
+* [Key28Verifier.lean](ProtogaLattice/Proofs/FPrime/Key28Verifier.lean): Canonical rank-16 step bytes and bounded transcript replay
 * [SamplerComplete.lean](ProtogaLattice/Proofs/FPrime/SamplerComplete.lean): Completeness of the augmented circuit with per-request sampler advice
 * [SamplerDependencies.lean](ProtogaLattice/Proofs/FPrime/SamplerDependencies.lean): Column dependencies for a supplied sampler
 * [SamplerHook.lean](ProtogaLattice/Proofs/FPrime/SamplerHook.lean): DR-023 sampler instances and the lane F′ transition for a supplied sampler
@@ -3179,14 +3180,23 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CertifiedChain.lean](ProtogaLattice/Proofs/IVC/Scheme/CertifiedChain.lean): Certified replay of the reverse fold extractors
 * [Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Complete.lean): DR-018's completeness over the step on the lane cube in one slot
 * [ExtractionEvents.lean](ProtogaLattice/Proofs/IVC/Scheme/ExtractionEvents.lean): Witness recovery after reverse extraction
+* [Key28Bridge.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Bridge.lean): The assembled circuit and the nonce-aware byte verifier
+* [Key28Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Complete.lean): Construction 2 completeness on the rank-16 lane cube
 * [Key28Compression.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Compression.lean): Radix-7 compression and transfer from opening knowledge
 * [Key28Extraction.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Extraction.lean): Whole-witness extraction on the rank-16 lane cube
+* [Key28Prover.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Prover.lean): The radix-7 prover and its nonce-aware fold invariant
+* [Key28Scheme.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Scheme.lean): Rank-16 lane scheme with per-step advice
 * [Knowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/Knowledge.lean): DR-018's knowledge soundness over the step on the lane cube in one slot
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
 * [Paired.lean](ProtogaLattice/Proofs/IVC/Scheme/Paired.lean): Lemma 17's reverse extraction for two IVC claims on one tape
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
+* [RadixFold.lean](ProtogaLattice/Proofs/IVC/Scheme/RadixFold.lean): Honest lane folds with independent post-sum-check challenges
+* [RadixProver.lean](ProtogaLattice/Proofs/IVC/Scheme/RadixProver.lean): Radix-7 lane claims, sum-check prover and final decider
+* [SevenCompression.lean](ProtogaLattice/Proofs/IVC/Scheme/SevenCompression.lean): The radix-7 matrix pass and running claim equations
+* [SevenFresh.lean](ProtogaLattice/Proofs/IVC/Scheme/SevenFresh.lean): Radix-7 fresh sum-check and opening equations
+* [SevenGame.lean](ProtogaLattice/Proofs/IVC/Scheme/SevenGame.lean): The split compression game on radix-7 lanes
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
-* [V2Key28.lean](ProtogaLattice/Proofs/IVC/Scheme/V2Key28.lean): Rank-16 lane scheme with per-step advice
+* [V2Key28.lean](ProtogaLattice/Proofs/IVC/Scheme/V2Key28.lean): Rank-16 compressed verification and reverse extraction
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`

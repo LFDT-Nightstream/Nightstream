@@ -144,9 +144,27 @@ fn compression_v2_binding_vectors_match_lean_byte_for_byte() {
     assert_ne!(v2_draws[0].1, v2_draws[1].1, "v2 fresh-only transcript must separate kind 16 and 17");
 
     let reject_cases = root.list("reject_cases");
-    assert_eq!(reject_cases.len(), 4);
+    assert_eq!(reject_cases.len(), 5);
     for case in &reject_cases {
         match case.str("name") {
+            "swapped_kappa_vk2" => {
+                let expected = case.hex("expected_hex");
+                let encoded = case.hex("encoded_hex");
+                let dec_exp = decode_vk2(&expected).expect("decode expected");
+                let dec_enc = decode_vk2(&encoded).expect("decode encoded");
+                assert_ne!(expected, encoded);
+                assert_ne!(dec_exp.kappa, dec_enc.kappa);
+                assert_eq!(dec_exp.blocks, dec_enc.blocks);
+                assert_eq!(dec_exp.setup_mode, dec_enc.setup_mode);
+                assert_eq!(dec_exp.commitment, dec_enc.commitment);
+                assert_eq!(dec_exp.setup_prefixes, dec_enc.setup_prefixes);
+                let run_kappas: Vec<usize> = case.words("run_kappas").into_iter().map(|k| k as usize).collect();
+                assert!(compress::check_kappa(dec_exp.kappa as usize, run_kappas.iter().copied()).is_ok());
+                assert!(compress::check_kappa(dec_enc.kappa as usize, run_kappas.iter().copied()).is_err());
+                let orig = case.words("original_squeeze");
+                let swapped = case.words("swapped_squeeze");
+                assert_ne!(orig, swapped, "swapped kappa in VK2 must separate transcript squeeze");
+            }
             "wrong_kappa_general" | "wrong_kappa_fresh_only_one_step" => {
                 let key_kappa = case.u64("key_kappa") as usize;
                 let run_kappas: Vec<usize> = case.words("run_kappas").into_iter().map(|k| k as usize).collect();
@@ -201,6 +219,14 @@ fn compression_v2_binding_vectors_match_lean_byte_for_byte() {
     assert_eq!(pinned().setup_mode(), AkitaSetupMode::Recursive);
     assert_eq!(compress::fresh_only_wire_kind(pinned(), Kind::DirectFreshProof), None);
     assert_eq!(compress::fresh_only_wire_kind(pinned(), Kind::FactoredFreshProof), None);
+
+    // Public `compress::verify` rejects test-sized 512-block keys at both kappa=17 and kappa=16.
+    let pk_key19 = crate::compress::ProverKey::new_with_mode(&crate::compress::key::SEED, 512, 16, AkitaSetupMode::Recursive)
+        .expect("key19 recursive pk");
+    assert!(matches!(
+        compress::verify(pk_key19.verification_key(), &[], super::honest()),
+        Err(CompressError::Key(_))
+    ));
     let _ = Value::Null;
 }
 

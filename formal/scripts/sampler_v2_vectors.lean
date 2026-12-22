@@ -80,6 +80,13 @@ def rejected : IO (List Json) := do
     throw (IO.userError "negative cases do not isolate their checks")
   let env := witness original 27
   let rs := spectral32Rows 0 64 25 (q15ThresholdSq 27)
+  let nonce : Lin Q := .var 0
+  let rangeOps := (rangeCircuit nonce 8 (by decide)).main.ops 1
+  let rangeEnv := fill rangeOps (fun i => if i = 0 then Fin.ofNat Q 256 else 0)
+  let rangeFailed := failingRows (rows rangeOps) rangeEnv
+  let spectralFailed := failingRows rs (witness outside 27)
+  unless rangeFailed == [8] && spectralFailed.isEmpty do
+    throw (IO.userError "only the nonce recomposition row should fail")
   let root := 7
   let digit := 3
   let col := 64 + 26 * root + 1 + digit
@@ -90,7 +97,10 @@ def rejected : IO (List Json) := do
     throw (IO.userError "slack mutation must fail exactly one row")
   let common := fields zeroSeed 27 8 0 original
   return [high27, high21,
-    Json.mkObj (fields zeroSeed 27 8 256 outside ++ [("name", toJson "nonce_out_of_range")]),
+    Json.mkObj (fields zeroSeed 27 8 256 outside ++ [
+      ("name", toJson "nonce_out_of_range"),
+      ("nonce_bits", toJson ((List.range 8).map fun i => (rangeEnv (1 + i)).val)),
+      ("failed_range_rows", toJson rangeFailed), ("failed_spectral_rows", toJson spectralFailed)]),
     Json.mkObj (common ++ [("name", toJson "transcript_seed_mismatch"),
       ("altered_seed_words", toJson (changedSeed.map Fin.val)),
       ("recomputed_squeezed_words", toJson (changed.words.map Fin.val)),

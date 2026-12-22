@@ -1,7 +1,6 @@
 import ProtogaLattice.Claims.FPrime.V2Key28
 import ProtogaLattice.Claims.IVC.V2Key28KnowledgeSoundness
 import ProtogaLattice.Implementation.Export.Circuits.LanePackageKey28Vectors
-import tests.Exec.ExecCompressionBinding
 import tests.Meta.AxiomAudit
 
 /-! # Rank-16 balanced radix-7 circuit, folding and compressed extraction -/
@@ -10,7 +9,6 @@ namespace ProtogaLattice.Tests.ExecV2Key28
 
 open Exec Exec.Circuit Exec.IVC Params Protocols Math
 open ProtogaLattice.Compression.Verifier (VerifierData error)
-open ExecCompressionBinding
 
 attribute [local instance high] neZero_64
 attribute [local instance] fact_nonSquare_v1
@@ -54,21 +52,40 @@ def V2Key28CompressError : Prop :=
 
 theorem compressError : V2Key28CompressError := Exec.IVC.Key28.error_le
 
-/-- Fitting blocks give sound transitions and honest encodings. The reference block fits
-at 17 column variables and its base step round-trips on the lane cube. -/
+/-- Satisfying assignments imply the byte verifier's transition. All four accepted challenges
+have Euclidean operator norm at most 27. -/
 def V2Key28LaneFPrime : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8),
     (17 ≤ ℓz → Claims.FPrime.Key28Base h8 seed) ∧
     ∀ (B : Block Q 4) (spans : List Span), V2Key28LaneFits h8 B spans →
-      Claims.FPrime.Key28Augmented h8 seed B spans
+      let X := v2Key28LaneIVC h8 seed B spans
+      Claims.FPrime.Key28Augmented h8 seed B spans ∧
+      (v2Key28LaneScheme h8 seed B spans).CircuitSound (v2Key28LaneRelations h8 seed B spans) ∧
+      (∀ π a, (Circuit.Key28.encode X π a).length = 5856) ∧
+      ∀ x bs U, v2Key28FsVerify X x bs = some U →
+        ∃ π a, Circuit.Key28.decode X bs = some (π, a) ∧
+          v2SamplerT27B8.HonestRequests 28 (SamplerContract.requests X x π) a ∧
+          SamplerContract.ReplayBound (ℓ₁ := 18) 27
+            (Circuit.Key28.replay 18 a (SamplerContract.requests X x π))
 
-theorem laneFPrime : V2Key28LaneFPrime :=
-  fun h8 seed => ⟨Claims.FPrime.v2Key28_base h8 seed, Claims.FPrime.v2Key28_augmented h8 seed⟩
+set_option maxRecDepth 20000 in
+theorem laneFPrime : V2Key28LaneFPrime := by
+  intro ℓz h8 seed
+  refine ⟨Claims.FPrime.v2Key28_base h8 seed, ?_⟩
+  intro B spans fits X
+  refine ⟨Claims.FPrime.v2Key28_augmented h8 seed B spans fits,
+    v2Key28Lane_circuitSound h8 seed B spans fits, ?_, ?_⟩
+  · intro π a
+    rw [Circuit.Key28.encode, List.length_append, length_encodeStackProof, RqC.length_encode]
+    rfl
+  · intro x bs U h
+    exact (v2Key28FsVerify_bound X x h).2
 
-/-- Up to 64 valid fresh inputs with honest nonce draws fold from zero within the LogUp bound. -/
+/-- For fitting circuits and passing nonces at every seed, the verifier accepts the prover’s proofs for valid runs of up to 64 steps. -/
 def V2Key28LaneComplete : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
-    Exec.IVC.Key28.Complete (v2Key28LaneIVC h8 seed B spans) ∧ Key28Terminal h8 seed B spans
+    Key28Complete h8 seed B spans ∧
+      (V2Key28LaneFits h8 B spans → B.FitsSpans spans → Key28Terminal h8 seed B spans)
 
 theorem laneComplete : V2Key28LaneComplete := Claims.IVC.v2Key28Lane_complete
 
@@ -82,12 +99,11 @@ theorem laneKnowledgeSound : V2Key28LaneKnowledgeSound := Claims.IVC.v2Key28Lane
 /-- VK2 binding, wire-kind separation and the split-decider extraction bound under opening
 knowledge, verifier shape and matrix hypotheses, fold knowledge and closure. -/
 def V2Key28LaneCompressedKnowledgeSound : Prop :=
-  CompressionKeyV2Binding ∧ FreshOnlyWireKindSeparation ∧
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
     V2Key28LaneFits h8 B spans → Key28CompressedKnowledge h8 seed B spans
 
 theorem laneCompressedKnowledgeSound : V2Key28LaneCompressedKnowledgeSound :=
-  ⟨compressionKeyV2Binding, freshOnlyWireKindSeparation, Claims.IVC.v2Key28Lane_knowledgeSound_compressed⟩
+  Claims.IVC.v2Key28Lane_knowledgeSound_compressed
 
 end ProtogaLattice.Tests.ExecV2Key28
 
@@ -137,7 +153,6 @@ end ProtogaLattice.Tests.ExecV2Key28
 
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.error_withForm
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.error_le
-#audit_axioms ProtogaLattice.Exec.IVC.Key28.transfer
 
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.grid_error
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.grid_card
@@ -145,7 +160,6 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.extraction
 
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.fresh_write
-#audit_axioms ProtogaLattice.Exec.IVC.Key28.output_hash
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.running_bound
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.transition
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.sound
@@ -169,3 +183,86 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneComplete
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneKnowledgeSound
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28.laneCompressedKnowledgeSound
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.advice_sound
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.circuit_valid
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.decode_encode
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.fprime_valid
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.gadget_pass
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.honest_initial
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.inputStatement_pos
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.passes_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.replay_bound
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.replay_eq
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.stmt_eval
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.transcript_valid
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.valid_read
+#audit_axioms ProtogaLattice.Exec.Circuit.q15Passes_iff
+#audit_axioms ProtogaLattice.Exec.Circuit.v2Key28FsVerify_bound
+#audit_axioms ProtogaLattice.Exec.Circuit.v2Key28FsVerify_encode
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.cells_laneEntry
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.claim_rings
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.claim_sound
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.form_evalA
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.form_evalK
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.freshCheck_truth
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.freshRow_binEquiv
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.freshTruth
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.freshTruth_final
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.freshTruth_start
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.fresh_valid
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.laneForm_point
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.laneRows_val
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.matrixSpec_laneVerifier
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.mle_freshRow
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.right_commit
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.right_evalA
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.right_evalK
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.ringLeft_commit
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.ringLeft_evalA
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.ringLeft_evalK
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.runRows_entry
+#audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.runRows_rows
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.advance_ready
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.adversary_steps
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.advice_pass
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.challenges_eq
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.fold_complete
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.fold_ready
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.frame_advice
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.freshTree_of_whole
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.fresh_of_tree
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.fresh_read
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.gate_bound
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.nc7_bound
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.nonce_pass
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.premises
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.ready_transition
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.run_ready
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.start_ready
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.SevenSetup.clear_of_layout
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.SevenSetup.game_avoids
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.SevenSetup.game_densityLe
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.SevenSetup.game_ends
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.SevenSetup.sound
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.sevenFreshOK_of
+#audit_axioms ProtogaLattice.Exec.IVC.key28_clear
+#audit_axioms ProtogaLattice.Exec.IVC.key28_decider
+#audit_axioms ProtogaLattice.Exec.IVC.key28_encodes
+#audit_axioms ProtogaLattice.Exec.IVC.key28_link
+#audit_axioms ProtogaLattice.Exec.IVC.key28_profile
+#audit_axioms ProtogaLattice.Exec.IVC.key28_transition
+#audit_axioms ProtogaLattice.Exec.LaneLayoutC.toRq_entrySeven
+#audit_axioms ProtogaLattice.Exec.LaneLayoutC.toRq_rowSeven
+#audit_axioms ProtogaLattice.Exec.RadixSeven.freshRelLane_of_honest
+#audit_axioms ProtogaLattice.Exec.RadixSeven.laneDecide_iff
+#audit_axioms ProtogaLattice.Exec.RadixSeven.laneInitAcc_valid
+#audit_axioms ProtogaLattice.Exec.RadixSeven.toLaneAcc_laneOut_honest
+#audit_axioms ProtogaLattice.Exec.RadixSeven.toMv_laneVPoly
+#audit_axioms ProtogaLattice.Exec.RadixSeven.toRq_laneRowsC
+#audit_axioms ProtogaLattice.Exec.RadixSeven.toRq_laneValC
+#audit_axioms ProtogaLattice.Exec.RadixSeven.toSpec_laneHonestC
+#audit_axioms ProtogaLattice.Exec.RadixSeven.toSpec_laneScC
+#audit_axioms ProtogaLattice.Exec.RadixSeven.toZ_pubZC
+#audit_axioms ProtogaLattice.Exec.IVC.key28_transfer
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.terminal
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.terminal_for

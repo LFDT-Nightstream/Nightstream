@@ -162,9 +162,26 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
                         limit: profile.nonce_limit(),
                     }
                 );
-                // Control: raw draw itself passes Q15, proving rejection is isolated to the nonce range check.
+                // Control: raw draw itself passes Q15 and all 864 spectral CCS rows, while the
+                // 8-bit nonce-range recomposition row fails in isolation.
                 let (_, ch) = bounded_nonce::draw(seed, Fq::from_canonical(nonce).unwrap());
                 assert!(pgl_arith::spectral::passes_q15(&ch, t));
+                let ccs = if t == 27 { &ccs_t27 } else { &ccs_t21 };
+                let z = spectral32_assignment(&ch, t).expect("spectral rows hold");
+                assert_eq!(failing_spectral_rows(ccs, &z).len(), case.words("failed_spectral_rows").len());
+                let bits: Vec<u64> = (0..b).map(|i| (nonce >> i) & 1).collect();
+                assert_eq!(bits, case.words("nonce_bits"));
+                let mut failed_range = Vec::new();
+                for (i, &bit) in bits.iter().enumerate() {
+                    if bit * (bit.wrapping_sub(1)) != 0 {
+                        failed_range.push(i as u64);
+                    }
+                }
+                let recomposed: u64 = bits.iter().enumerate().map(|(i, &bit)| bit << i).sum();
+                if recomposed != nonce {
+                    failed_range.push(b);
+                }
+                assert_eq!(failed_range, case.words("failed_range_rows"));
             }
             "transcript_seed_mismatch" => {
                 let (orig_words, orig_ch) =

@@ -278,6 +278,10 @@ struct DirectFreshCase {
 /// Build a small 64-column direct-fresh circuit whose `Span::Lane` columns sit in `9..64` (even
 /// indices) and whose linear RHS matrix `m2` is adjusted so `z` satisfies every CCS row.
 fn direct_fresh_case(seed: u64, lane9_override: Option<Fq>) -> DirectFreshCase {
+    direct_fresh_case_with_profile(seed, lane9_override, Profile::V1)
+}
+
+fn direct_fresh_case_with_profile(seed: u64, lane9_override: Option<Fq>, profile: Profile) -> DirectFreshCase {
     let span_cols = 64usize;
     let span_elems = 64usize;
     let spans: Vec<Span> = (0..span_cols - 9).map(|i| if i % 2 == 0 { Span::Lane } else { Span::Field }).collect();
@@ -319,7 +323,7 @@ fn direct_fresh_case(seed: u64, lane9_override: Option<Fq>) -> DirectFreshCase {
     }
     let matrices = vec![m0, m1, m2, m3];
     let ccs = Ccs::new(32, span_cols, matrices.clone(), row::terms().to_vec(), 4).expect("ccs");
-    let setup = LaneSetup::new(ccs, span_layout, Profile::V1, KeySpec::Seed(SEED)).expect("setup");
+    let setup = LaneSetup::new(ccs, span_layout, profile, KeySpec::Seed(SEED)).expect("setup");
     let acc = LaneAccInstance::zero(setup.verifier_key().shape());
     let state = z[1..9].to_vec();
     DirectFreshCase { setup, matrices, z, acc, state }
@@ -787,6 +791,52 @@ fn factored_fresh_reencodes_to_full_without_witness() {
     let kind16 = Proof::from_fresh_only(kind16_inner);
     assert_ne!(kind16, kind17);
     accepts(&runs, &kind16).expect("witness-free re-encoded kind 16 proof also verifies");
+}
+
+/// End-to-end verifier check under a VK2 (`κ = 16`) key:
+/// - Factored fresh-only (kind 17) verifies under VK2.
+/// - Re-encoding that kind-17 proof as direct fresh-only (kind 16) is REJECTED by the verifier
+///   because VK2 absorbs `compress/wire_kind` into the fresh-only transcript.
+/// - Supplying a `κ = 17` run under a `κ = 16` VK2 key (and a `κ = 16` run under a `κ = 17` VK1
+///   key) is REJECTED on the fresh-only verifier path by `check_kappa`.
+#[test]
+fn vk2_fresh_only_wire_kind_and_kappa_rejection() {
+    use crate::compress::{AkitaSetupMode, ProverKey};
+
+    let pk_k16 = ProverKey::new_with_mode(&SEED, 512, 16, AkitaSetupMode::Recursive).expect("key19 rec");
+    let vk_k16 = pk_k16.verification_key();
+    assert_eq!(&vk_k16.to_bytes()[..16], b"PGL-COMPRESS-VK2");
+
+    let case16 = direct_fresh_case_with_profile(0x1617_cafe, None, Profile::V2_TERNARY_KEY28);
+    let cpu = Cpu::default();
+    let (fresh16, cm16) = LaneFresh::new(&case16.setup, &cpu, assignment(&case16.z)).expect("fresh16");
+    let run16 = Run::of_setup(&case16.setup, 1, &case16.acc, cm16.elements(), &case16.state).expect("run16");
+    let runs16 = [run16];
+
+    let kind17 = compress::prove(&pk_k16, &runs16, vec![RunWitness { running: None, instance: fresh16 }]).expect("vk2 kind 17");
+    compress::verifier::verify(vk_k16, &runs16, &kind17).expect("vk2 kind 17 verifies");
+
+    // Re-encode kind 17 as kind 16: VK2 must reject because `compress/wire_kind` differs.
+    let kind16_inner = reencode_factored_to_full(vk_k16, &runs16, kind17.fresh_only.as_ref().expect("fresh only"));
+    let kind16 = Proof::from_fresh_only(kind16_inner);
+    assert!(
+        compress::verifier::verify(vk_k16, &runs16, &kind16).is_err(),
+        "VK2 fresh-only verifier must reject kind-17 proof re-encoded as kind 16"
+    );
+
+    // Cross-rank fresh-only rejections via `check_kappa`.
+    assert_eq!(
+        compress::verifier::verify(pinned(), &runs16, &kind17),
+        Err(CompressError::Statement("the run's key does not have 17 rows")),
+        "kappa=16 fresh-only run must be rejected under kappa=17 VK1 key"
+    );
+    let case17 = direct_fresh_case(0x1617_beef, None);
+    let (_, cm17) = LaneFresh::new(&case17.setup, &cpu, assignment(&case17.z)).expect("fresh17");
+    let run17 = Run::of_setup(&case17.setup, 1, &case17.acc, cm17.elements(), &case17.state).expect("run17");
+    assert!(
+        matches!(compress::verifier::verify(vk_k16, &[run17], &kind17), Err(CompressError::Statement(_))),
+        "kappa=17 fresh-only run must be rejected under kappa=16 VK2 key"
+    );
 }
 
 #[test]

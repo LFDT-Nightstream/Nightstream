@@ -26,9 +26,11 @@
 use alloc::vec::Vec;
 use core::convert::Infallible;
 
-use pgl_arith::{Challenge, E, Fq, Rq};
+use pgl_arith::{Challenge, DRAW, E, Fq, Rq};
 use pgl_hash::pattern::tag;
-use pgl_hash::{Check, Record, Replay, Role, Tag};
+#[cfg(feature = "prover")]
+use pgl_hash::BoundedNonceProfile;
+use pgl_hash::{ChallengeSeed, Check, Record, Replay, Role, Tag, bounded_nonce};
 
 use crate::folding::transcript::bundle::{Reject, decode};
 use crate::folding::transcript::rounds::{self, ACC_DOMAIN, RoundsTrace, STEP_DOMAIN, StatementInput};
@@ -99,17 +101,78 @@ impl StackTags {
     }
 }
 
-/// `decodeStackProof`, then the transcript of `stmt` and the proof under `Check` (`laneChallenges`):
-/// every challenge and message. A proof of another length is `ProofLength` and a word `≥ q`
-/// `NonCanonicalWord`.
+/// `decodeStackProof` (plus 4 trailing nonce words for bounded-nonce profiles), then the
+/// transcript of `stmt` and the proof under `Check` (`laneChallenges` / `v2Key28FsCheck`): every
+/// challenge and message. A proof of another length is `ProofLength`, a word `≥ q` is
+/// `NonCanonicalWord`, and a bounded-nonce range or Q15 spectral violation is `FinalCheck`.
 pub(crate) fn replay_proof(shape: &StepShape, tags: &StackTags, stmt: &StatementInput<'_>, proof: &[u8]) -> Result<StackTrace, Reject> {
-    let tape: Vec<Fq> = decode(proof, tags.proof_words())?;
-    let mut role = Check::new(tags.step(), &tape);
-    let tr = replay(&mut role, shape, stmt);
+    let total_words = tags.proof_words() + shape.bounded_nonce_words();
+    let tape: Vec<Fq> = decode(proof, total_words)?;
+    let (step_tape, nonce_words) = tape.split_at(tags.proof_words());
+    let mut role = Check::new(tags.step(), step_tape);
+    let mut tr = replay(&mut role, shape, stmt);
     if !role.finish() {
         return Err(Reject::ProofLength);
     }
+    if let Some(bn) = shape.bounded_nonce_profile() {
+        let mut verified = [Challenge::default(); 4];
+        for (i, slot) in verified.iter_mut().enumerate() {
+            *slot = bounded_nonce::verify(bn, tr.challenge_seeds[i], nonce_words[i].get())
+                .map_err(|_| Reject::FinalCheck)?
+                .1;
+        }
+        tr.sigma = verified[0];
+        tr.delta = verified[1];
+        tr.alpha_f = verified[2];
+        tr.c = verified[3];
+    }
     Ok(tr)
+}
+
+/// Find the smallest passing DR-041 nonce for each of the four fold challenge seeds.
+#[cfg(feature = "prover")]
+pub(crate) fn search_bounded_nonces(
+    bn: BoundedNonceProfile,
+    seeds: &[[Fq; DRAW]; 4],
+) -> Result<[Fq; 4], crate::support::prover::ProveError> {
+    let mut out = [Fq::ZERO; 4];
+    for (slot, &seed) in out.iter_mut().zip(seeds) {
+        let (nonce, _, _) = bounded_nonce::search(bn, seed).ok_or(crate::support::prover::ProveError::RoundSum)?;
+        *slot = Fq::reduce(nonce);
+    }
+    Ok(out)
+}
+
+/// Compute the four base-step (`i = 0`) nonces for `F'` on a bounded-nonce profile: `F'` runs the
+/// fold transcript with `index = 0 - 1 = q - 1`, `acc_digest`, zero fresh commitment/state, and
+/// zero proof words (`Key28.inputStatement`).
+#[cfg(feature = "prover")]
+pub(crate) fn zero_proof_nonces(
+    key: &crate::folding::LaneKey,
+    acc_digest: &[Fq; 4],
+) -> Result<[Fq; 4], crate::support::prover::ProveError> {
+    let shape = key.shape();
+    let Some(bn) = shape.bounded_nonce_profile() else {
+        return Ok([Fq::ZERO; 4]);
+    };
+    let fresh = alloc::vec![Rq::ZERO; shape.kappa()];
+    let state = alloc::vec![Fq::ZERO; 2 * shape.state_width()];
+    let tape = alloc::vec![Fq::ZERO; key.tags().proof_words()];
+    let mut role = Check::new(key.tags().step(), &tape);
+    let (_front, ph) = rounds::start_with_index_word(
+        &mut role,
+        shape,
+        key.pp().words(),
+        Fq::ZERO - Fq::ONE,
+        acc_digest,
+        &fresh,
+        &state,
+    );
+    let Ok((_rho, ph)) = Rounds(ph).rounds(|_, _| Ok::<_, Infallible>(()));
+    let (_lambda, ph) = ph.values(());
+    let tr = ph.claims(()).fold_f(());
+    debug_assert!(role.finish());
+    search_bounded_nonces(bn, &tr.challenge_seeds)
 }
 
 /// Every challenge and message from α on, in the order the schedule produced them (Lean's
@@ -131,6 +194,8 @@ pub(crate) struct StackTrace {
     pub(crate) f: Vec<Rq>,
     pub(crate) alpha_f: Challenge,
     pub(crate) c: Challenge,
+    /// Raw 5-word squeezes for `(σ, δ, α_F, c)` before decoding / DR-041 bounded-nonce rehash.
+    pub(crate) challenge_seeds: [[Fq; DRAW]; 4],
 }
 
 impl StackTrace {
@@ -202,8 +267,12 @@ impl<'r, R: Role> Claims<'r, R> {
     /// squeeze σ ∈ C, then δ ∈ C.
     pub(crate) fn claims(mut self, y: R::Msg<Rq>) -> FoldF<'r, R> {
         self.tr.claims = self.r.send::<Rq>("sum/claims", 2 * ROWS, y);
-        self.tr.sigma = self.r.squeeze_one::<Challenge>("fold/sigma");
-        self.tr.delta = self.r.squeeze_one::<Challenge>("fold/delta");
+        let s0 = self.r.squeeze_one::<ChallengeSeed>("fold/sigma").0;
+        let s1 = self.r.squeeze_one::<ChallengeSeed>("fold/delta").0;
+        self.tr.challenge_seeds[0] = s0;
+        self.tr.challenge_seeds[1] = s1;
+        self.tr.sigma = Challenge::from_draw(&s0);
+        self.tr.delta = Challenge::from_draw(&s1);
         FoldF { r: self.r, tr: self.tr }
     }
 }
@@ -218,8 +287,12 @@ impl<R: Role> FoldF<'_, R> {
     /// Send `F_1, …, F_t`, `t = 1`; squeeze α_F ∈ C, then c ∈ C. The whole transcript.
     pub(crate) fn fold_f(mut self, f: R::Msg<Rq>) -> StackTrace {
         self.tr.f = self.r.send::<Rq>("fold/F", T, f);
-        self.tr.alpha_f = self.r.squeeze_one::<Challenge>("fold/alpha");
-        self.tr.c = self.r.squeeze_one::<Challenge>("fold/c");
+        let s2 = self.r.squeeze_one::<ChallengeSeed>("fold/alpha").0;
+        let s3 = self.r.squeeze_one::<ChallengeSeed>("fold/c").0;
+        self.tr.challenge_seeds[2] = s2;
+        self.tr.challenge_seeds[3] = s3;
+        self.tr.alpha_f = Challenge::from_draw(&s2);
+        self.tr.c = Challenge::from_draw(&s3);
         self.tr
     }
 }

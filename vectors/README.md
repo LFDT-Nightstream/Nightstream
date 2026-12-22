@@ -662,6 +662,7 @@ The Python checker recomputes the tag, sponge output, decoder, spectral sums and
 
 The five negative cases isolate a failed root at each profile, an out-of-range nonce, a single changed seed bit and a changed ternary digit.
 Root, digit and row indices start at zero.
+Nonce 256 passes the spectral rows and fails only the 8-bit recomposition row at index 8.
 The forged digit remains ternary, so only the slack equation at row 190 fails.
 
 ## Rank-16 balanced radix-7 vectors
@@ -677,8 +678,15 @@ against the supplied ceiling and certifies their lattice security with `paper/ch
 the four nonce words carried separately by the circuit.
 
 `lane_fs_key28/radix7_step.json` gives 23 signed digits per field element, least significant
-first, and the degree-seven polynomial values. It covers both transcript tags and five
-rejections, including the first failing Q15 root of the forged draw.
+first, and the degree-seven polynomial values.
+Schema `pgl-vectors/lane_fs_key28/radix7_step/v2` includes an honest step with four ring elements,
+16 commitment rows and an empty constraint list with the degree-seven CCS terms.
+The step starts at the zero accumulator with zero witness and public state.
+Append the four nonces to the 472 proof words and encode each word in eight little-endian bytes.
+The full profile uses 728 proof words before the same four nonces.
+Each rejection replaces the indicated fields of the honest step.
+Two cases isolate nonce range and Q15 eligibility, two change the rank or profile,
+and two claim a value of +4 or −4 with matching constant terms but a failing fresh sum.
 
 `lane_package_key28/fprime_key28.json` describes the five binary files in the
 [`lane_package/` format](#lane_package-f-on-the-lane-cube-at-v1-dr-030). The last four of
@@ -1815,7 +1823,7 @@ It does not validate the commitments or a complete proof.
   The four decimal words in each squeeze come from a copy of the state immediately after key absorption.
 * `wire_kind_cases` uses the same key within each pair and squeezes four words after the witness commitment.
   VK1 omits the kind and VK2 absorbs it after both runs.
-* `reject_cases` isolates a mismatched run rank in a batch and in one step, a recursive key compared with a direct key at κ = 16, and a kind-17 transcript replayed as kind 16.
+* `reject_cases` isolates a mismatched run rank in a batch and in one step, a recursive key compared with a direct key at κ = 16, a kind-17 transcript replayed as kind 16, and a VK2 rank swap with unchanged payloads and mode.
 
 `CompressionKeyV2Binding` covers u64 counts and full-state separation with fixed payloads.
 `CompressionKappaCheck` covers every run list.

@@ -7,9 +7,9 @@
 //! circuit. The program is untrusted for soundness, since the CCS's rows check every value it
 //! gives, and [`Package::assignment`] checks every row before it returns.
 //!
-//! Lean emits `F'` (`vectors/lane_package/`), whose `2^(6+ℓ₁)` rows are its lanes, for
-//! `Profile::V1` alone, at every size. So a package's profile is v1's ([`Package::profile`]), and
-//! the IVC takes its profile from the package.
+//! Lean emits `F'` for `Profile::V1` (`vectors/lane_package/`, `vectors/lane_package_v2/`) and
+//! for `Profile::V2_RADIX7_KEY28` (`vectors/lane_package_key28/`). Each package carries its
+//! profile ([`Package::profile`]), and the IVC takes its profile from the package.
 //!
 //! The loader checks once what running relies on, so running cannot fail. The first batch starts
 //! after the inputs and each one where the last ended, every column a value reads lies before its

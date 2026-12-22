@@ -27,4 +27,4 @@ pub use bounded_nonce::{BoundedNonceProfile, BoundedNonceReject};
 pub use duplex::{Duplex, RATE, WIDTH};
 pub use pattern::{PatternOp, SampleKind, Tag};
 pub use role::{Check, CountMismatch, Hash, Record, Replay, Role};
-pub use sample::Sample;
+pub use sample::{ChallengeSeed, Sample};

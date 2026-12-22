@@ -28,8 +28,9 @@ pub struct BoundedNonceProfile {
 }
 
 impl BoundedNonceProfile {
-    /// Default Bet 1 profile (`T = 27, b = 8`): 100%-Lean-certified honest failure `< 2^-128`
-    /// (`uniform_t27_nonce8_honest_failure_lt`) and grinding bound `<= 2^-140`.
+    /// Default rank-16 profile (`T = 27, b = 8`): honest failure `< 2^-128` for uniform
+    /// independent draws (`uniform_t27_nonce8_honest_failure_lt`) and random-oracle grinding
+    /// bound `<= 2^-140`.
     pub const V2_T27_B8: Self = Self { threshold_t: 27, nonce_bits: 8 };
 
     /// Narrower-threshold profile (`T = 21, b = 9`, `v2SamplerT21B9`).

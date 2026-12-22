@@ -54,11 +54,10 @@ LINF_FLOOR_BETA = POLICY_TARGET_BETA + 1
 L2_FLOOR_QUANTUM = 173.0
 
 
-def collect_instances(paths, *, fresh=False):
+def collect_instances_from_docs(docs, *, fresh=False):
     sites = {}
     row_ids = []
-    for path in paths:
-        doc = json.loads(Path(path).read_text())
+    for doc in docs:
         for r in doc["rows"]:
             entries = r["schedule"]["root"]["params"]["groups"]["entries"]
             if fresh:
@@ -108,6 +107,10 @@ def collect_instances(paths, *, fresh=False):
     for k in sites:
         sites[k] = sorted(sites[k])
     return sites, sorted(row_ids)
+
+
+def collect_instances(paths, *, fresh=False):
+    return collect_instances_from_docs([json.loads(Path(p).read_text()) for p in paths], fresh=fresh)
 
 
 def below(a, b):
@@ -337,12 +340,7 @@ def row_floors(path):
         entries = row["schedule"]["root"]["params"]["groups"]["entries"]
         row_id = tuple(e["profile"]["group"]["num_vars"] for e in entries)
         single = dict(doc, rows=[row])
-        tmp = HERE / f".row-{Path(path).stem}-{'-'.join(map(str, row_id))}.json"
-        tmp.write_text(json.dumps(single))
-        try:
-            sites, _ = collect_instances([tmp])
-        finally:
-            tmp.unlink()
+        sites, _ = collect_instances_from_docs([single])
         ev = [evaluate_key(k) for k in sorted(sites)]
         out[row_id] = row_minima(ev)
     return out

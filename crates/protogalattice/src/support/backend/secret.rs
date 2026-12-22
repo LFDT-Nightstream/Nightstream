@@ -274,7 +274,8 @@ impl Secret<Fq> {
     /// [`Secret::lane_digits`] in the balanced radix `radix` (`3` for ternary, `7` for balanced
     /// base-7 digits in `[−3, 3]`, where 23 digits cover every element of `F_q`).
     pub fn lane_digits_radix(self, width: usize, radix: u32) -> ([Secret<Fq>; D], Secret<Fq>) {
-        if radix != 7 {
+        assert!(matches!(radix, 3 | 7), "unsupported digit radix {radix}");
+        if radix == 3 {
             return self.lane_digits(width);
         }
         let mut c = self.0.centre();
@@ -288,7 +289,8 @@ impl Secret<Fq> {
 
     /// [`Secret::single_lane_digit`] in the balanced radix `radix`.
     pub(crate) fn single_lane_digit_radix(self, radix: u32) -> (Secret<Fq>, Secret<Fq>) {
-        if radix != 7 {
+        assert!(matches!(radix, 3 | 7), "unsupported digit radix {radix}");
+        if radix == 3 {
             return self.single_lane_digit();
         }
         let mut c = self.0.centre();
@@ -300,7 +302,8 @@ impl Secret<Fq> {
     /// [`Secret::outside_span`] in the balanced radix `radix`: whether `|centre(z)|` exceeds
     /// `(radix^width − 1)/2`.
     pub(crate) fn outside_span_radix(self, width: usize, radix: u32) -> Secret<Fq> {
-        if radix != 7 {
+        assert!(matches!(radix, 3 | 7), "unsupported digit radix {radix}");
+        if radix == 3 {
             return self.outside_span(width);
         }
         let outside = REACH7.get(width).map_or(0, |bound| self.0.abs_centre().ct_gt(bound).unwrap_u8());

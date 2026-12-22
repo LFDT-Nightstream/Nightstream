@@ -1,3 +1,4 @@
+import ProtogaLattice.Proofs.IVC.Scheme.SevenGame
 import ProtogaLattice.Proofs.FPrime.Key28Circuit
 import ProtogaLattice.Proofs.Parameters.Adps16Gate
 import ProtogaLattice.Proofs.Compression.Game.OpeningKnowledge
@@ -20,18 +21,6 @@ local notation "K" => Fq2 Q 2
 attribute [local instance] Circuit.fact_nonSquare_v1
 
 variable {ℓz n : ℕ}
-local notation "Columns" => SpanLayout ℓz (2 ^ 18) (2 ^ 6)
-local notation "CCS" => FieldCCS (ZMod Q) (6 + 18) ℓz 4
-
-noncomputable def radixRows (L : Columns) (cs : CCS) : Factored (ZMod Q) :=
-  { runRows L cs with entries := fun m y =>
-    if h : m < 4 ∧ y < 2 ^ (6 + 18) then
-      (univ : Finset (Σ c : Fin ℓz → Bool, Fin (L.width c))).toList.map fun x =>
-        (2 ^ 6 * (L.lane x).1 + (L.lane x).2,
-          (if x.1 = (fun _ => false) then 0
-            else cs.M ⟨m, h.1⟩ ((binEquiv (6 + 18)).symm ⟨y, h.2⟩) x.1) * 7 ^ (x.2 : ℕ))
-    else [] }
-
 variable (A : Matrix (Fin 16) (Fin (2 ^ 18)) (NegaQ Q (2 ^ 6)))
   (L : Fin n → SpanLayout ℓz (2 ^ 18) (2 ^ 6))
   (cs : Fin n → FieldCCS (ZMod Q) (6 + 18) ℓz 4) (bound : Fin n → ℕ)
@@ -49,8 +38,7 @@ theorem error_withForm (p : ProtogaLattice.Compression.Verifier.Params (ZMod Q) 
   rfl
 
 noncomputable def compression :=
-  withForm (params (E := K) A L cs bound table 4 4 layout) fun c (p : List K) =>
-    (radixRows (L c) (cs c)).matrices.form (2 ^ 6) p
+  Seven.params (E := K) A L cs bound table 4 4 layout
 
 local notation "P" => compression A L cs bound table layout
 
@@ -63,52 +51,126 @@ theorem error_le (vf : VerifierData P) (fit : Fits A L cs bound table layout vf)
   let ref : VerifierData (params (E := K) A L cs bound table 4 4 layout) :=
     ⟨fun _ _ _ => 0, vf.columnVars, vf.zeros⟩
   obtain ⟨cv, cells, bounds, claims, span⟩ := fit
-  have same : error vf = error ref := error_withForm _ _ vf
+  have same : error vf = error ref := error_withForm (params (E := K) A L cs bound table 4 4 layout)
+    (Seven.laneForm L cs) vf
   rw [same]
   exact v2Key28_compress_error_128 A L cs bound table 4 4 layout ref rfl (Fq2.card _ _)
     rfl rfl rfl rfl cv cells bounds claims span
 
-variable {T : Types} (S : Scheme T) (R : Relations T) {D : Type}
-  (accept : ℕ → T.Running → T.Fresh → D → Prop)
-  (extract : ℕ → T.Running → T.Fresh → D → T.RunningWitness × T.FreshWitness)
+open Circuit Lane Lane.CompressionKey Lane.DirectFile Lane.CompressedArgument Lane.CompressedTranscript
+attribute [local instance high] neZero_64
 
-open Classical in
-noncomputable def invalidShare (adv : Adversary T D) : ℝ :=
-  ((univ.filter fun t => S.AcceptsSplit accept (adv.claim t) ∧
-      ¬ S.AcceptsSplit (fun k U u p => R.running (k - 1) U (extract k U u p).1 ∧
-        R.fresh u (extract k U u p).2) (adv.claim t)).card : ℝ) / Fintype.card adv.Tape
+structure Config where
+  commitment : Bytes
+  setupPrefixes : Bytes
+  layout : (steps : Fin 1 → ℕ) → Layout (claimCount steps)
+  zeros : (Fin 1 → ℕ) → ℕ
+  commitmentBytes : ℕ
+  factored : Bool
 
-def Transfer (vf : VerifierData P) (queries : ℕ) (opening : ℝ) : Prop :=
-  ∀ {Admitted : NifsAdversary T → Prop} {StageAdmitted : Stage T D → Prop}
-    {Efficient : (a : NifsAdversary T) → NifsExtractor a → Prop} {ε : ℝ},
-    Assumption1 S R Admitted Efficient ε → Closed S R Admitted StageAdmitted Efficient →
-    OpeningKnowledge (game vf)
-      (fun a : {a : Adversary T D // StageAdmitted (a.stageSplit S R extract)} =>
-        invalidShare S R accept extract a.val)
-      (fun r => ¬ ∀ a, r = some a → ∀ o, a = some o → Relation P o.1 o.2) queries opening →
-    ∀ (adv : Adversary T D), StageAdmitted (adv.stageSplit S R extract) →
-      (∀ t, (adv.claim t).steps ≤ 64) →
-      ∃ ch : Chain S R (adv.stageSplit S R extract) 63, ch.Efficient Efficient ∧
-        ((ch.last.failuresOf S R (S.AcceptsSplit accept)).card : ℝ) ≤
-          (63 * ε + (queries * (1 / 2 ^ 120) + opening)) * Fintype.card ch.last.Tape
+def Config.key (cfg : Config) : KeyRecord :=
+  ⟨2 ^ 18, 16, .recursive, cfg.commitment, cfg.setupPrefixes⟩
 
-theorem transfer (sound : S.CircuitSound R) (vf : VerifierData P)
-    (fit : Fits A L cs bound table layout vf) (wf : WellFormed P) (counts : CountsNonzero P)
-    (matrix : MatrixSpec vf)
-    (keyFits : ∀ c, ((P).shape c).witness.vars - (P).laneVars ≤ (P).keyBlockVars)
-    (queries : ℕ) (opening : ℝ) :
-    Transfer A L cs bound table layout S R accept extract vf queries opening := by
-  intro Admitted StageAdmitted Efficient ε ha hcl knowledge adv hs hn
-  have cols : (P).lookups ≤ 2 ^ vf.columnVars := by rw [fit.1]; exact le_rfl
-  have rows : (P).rows ≤ 2 ^ (P).rowVars := le_rfl
-  have bad := knowledge.transfer (δ := queries * (1 / 2 ^ 120)) (fun st =>
-    (soundness vf wf counts matrix cols rows keyFits st queries).trans
-      (mul_le_mul_of_nonneg_left (error_le A L cs bound table layout vf fit) (by positivity)))
-    ⟨adv, hs⟩
-  have hd : DeciderSoundSplit S R accept extract adv (queries * (1 / 2 ^ 120) + opening) :=
-    (div_le_iff₀ (by exact_mod_cast (Fintype.card_pos : 0 < Fintype.card adv.Tape) :
-      (0 : ℝ) < Fintype.card adv.Tape)).mp bad
-  simpa only [Nat.cast_ofNat] using
-    Scheme.knowledgeSoundSplit S R ha sound hcl adv 63 hd hs hn
+structure Wire where
+  key : KeyRecord
+  rank : ℕ
+  commitment : Bytes
+  kind : Word
+  start : Sponge
+
+abbrev Shape (n : ℕ) := LaneIVC Q 2 (2 ^ 6) (2 ^ 6) 16 6 18 n 4 3 1
+
+variable (X : Shape ℓz) (cfg : Config) (wire : Wire)
+
+abbrev lanes := fun _ : Fin 1 => X
+
+def key28RunWords (p : RunProof X) : List Word :=
+  List.ofFn X.ppElems ++ [Fin.ofNat Q p.steps, 2^18, 4] ++
+    (if 2 ≤ p.steps then laneAccElems 2 p.running else []) ++
+    vecElems p.fresh.1 ++ List.ofFn p.fresh.2
+
+def Config.profile (steps : Fin 1 → ℕ) : Profile :=
+  ⟨[24], (cfg.layout steps).witnessVars, cfg.commitmentBytes⟩
+
+def Config.kind : Word := Fin.ofNat Q (if cfg.factored then 17 else 16)
+
+def Gate (runs : Runs (lanes X)) : Prop :=
+  cfg.key.Fits ∧ wire.key.Fits ∧ encodeVK2 wire.key = encodeVK2 cfg.key ∧
+  checkKappa wire.key.kappa [wire.rank] = true ∧ wire.commitment.length = cfg.commitmentBytes ∧
+  ((runs 0).steps = 1 → wire.kind = cfg.kind ∧
+    wire.start = freshOnlyStart (cfg.profile (stepsOf runs)) wire.key
+      [key28RunWords X (runs 0)] wire.kind wire.commitment)
+
+def Bound (runs : Runs (lanes X)) : Prop :=
+    wire.key = cfg.key ∧ wire.rank = 16 ∧
+    ((runs 0).steps = 1 → ∀ k : Word, k ≠ cfg.kind → ∀ ops,
+      Diverged (runFrom wire.start ops).2
+        (runFrom (freshOnlyStart (cfg.profile (stepsOf runs)) cfg.key
+          [key28RunWords X (runs 0)] k wire.commitment) ops).2)
+
+theorem gate_bound (runs : Runs (lanes X)) (h : Gate X cfg wire runs) :
+    Bound X cfg wire runs := by
+  obtain ⟨hc, hw, he, hk, _, hs⟩ := h
+  have key := encodeVK2_injective hw hc he
+  refine ⟨key, ?_, ?_⟩
+  · rw [key] at hk
+    exact (checkKappa_eq_true_iff _ _).mp hk _ (by simp)
+  · intro one k ne ops
+    rw [(hs one).2, key, (hs one).1]
+    exact freshOnly_never_merges _ _ _ (Ne.symm ne) _ _
+
+def setup (idx : X.idx = binEquiv 6) : SevenSetup (lanes X) where
+  A := X.key
+  key := fun _ => rfl
+  idx := fun _ => idx
+  gate := Gate X cfg wire
+  lookups := 4
+  rowVars := 4
+  layout := cfg.layout
+  columnVars := fun _ => 2
+  zeros := cfg.zeros
+
+variable (idx : X.idx = binEquiv 6)
+local notation "G" => setup X cfg wire idx
+
+structure LayoutFits (steps : Fin 1 → ℕ) : Prop where
+  wf : WellFormed ((G).argParams steps)
+  cells : ∀ i, ((cfg.layout steps).witness i).vars ≤ 24
+  span : (cfg.layout steps).spanVars ≤ 31
+  key : ∀ i, ((cfg.layout steps).witness i).vars - 6 ≤ (cfg.layout steps).keyBlockVars
+
+def ReadyLayout : Prop :=
+  ∀ steps : Fin 1 → ℕ, (∀ c, 0 < steps c ∧ steps c ≤ 64) → LayoutFits X cfg wire idx steps
+
+theorem premises (hb : X.b = 4) (hl : X.L = 64) (hd : X.dk.cs.degree = 7)
+    (ready : ReadyLayout X cfg wire idx) : (G).Premises (1 / 2 ^ 120) := by
+  refine ⟨by positivity, ?_⟩
+  intro steps h
+  have hs : ∀ c, 0 < steps c ∧ steps c ≤ 64 := fun c => ⟨(h c).1, (h c).2.trans hl.le⟩
+  have fit := ready steps hs
+  refine ⟨fit.wf, ?_, le_rfl, le_rfl, fit.key, ?_, ?_⟩
+  · intro c _ count positive le zero
+    have small : 2 ^ ((cfg.layout steps).witness c).vars < Q :=
+      lt_of_le_of_lt (Nat.pow_le_pow_right (by decide) (fit.cells c)) (by decide)
+    change count ≤ 2 ^ ((cfg.layout steps).witness c).vars at le
+    exact (Nat.not_le.mpr (le.trans_lt small))
+      (Nat.le_of_dvd positive ((ZMod.natCast_eq_zero_iff _ _).mp zero))
+  · apply error_le (X.key.map RqC.toRq)
+      (fun i => layOf (lanes X) (claimAt steps i).1)
+      (fun i => privOf (lanes X) (claimAt steps i).1)
+      (fun i => sevenBound (lanes X) steps (claimAt steps i).1)
+      (fun i => (claimAt steps i).2) (cfg.layout steps)
+    refine ⟨rfl, fit.cells, ?_, ?_, fit.span⟩
+    · intro i
+      have := (hs (claimAt steps i).1).2
+      simp only [sevenBound, lanes, hb]
+      omega
+    · simp only [claimCount, claimList, List.length_append, List.length_map, List.length_finRange]
+      have := List.length_filter_le (fun c => decide (2 ≤ steps c)) (List.finRange 1)
+      rw [List.length_finRange] at this
+      omega
+  · intro c
+    simp only [freshDegree, lanes, FqCCS.degree_toSpec, hb, hd, Fq2.card]
+    norm_num [ProtogaLattice.Params.v1Modulus]
 
 end ProtogaLattice.Exec.IVC.Key28

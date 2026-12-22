@@ -50,11 +50,14 @@ pub const fn spectral_phase(k: usize, j: usize) -> usize {
     ((2 * k + 1) * j) & 127
 }
 
+/// Maximum supported operator-norm threshold `T` (`max_{c ∈ [-2, 2]^64} ‖c‖_1 = 128`).
+pub const Q15_MAX_T: u64 = 128;
+
 /// Certified integer Q2.30 squared threshold `(32768 * T - 91)^2` (`SpectralQ15.q15ThresholdSq`).
-/// Panics if `t == 0`.
+/// Panics if `t == 0` or `t > Q15_MAX_T`.
 #[inline]
 pub const fn q15_threshold_sq(t: u64) -> u64 {
-    assert!(t >= 1, "spectral threshold T must be at least 1");
+    assert!(t >= 1 && t <= Q15_MAX_T, "spectral threshold T must be in 1..=128");
     let v = t * (1u64 << 15) - 91;
     v * v
 }

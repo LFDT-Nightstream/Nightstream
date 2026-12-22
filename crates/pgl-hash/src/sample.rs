@@ -3,9 +3,21 @@
 //! A sample's kind is derived from the Rust type the schedule asks for, so a schedule cannot name
 //! one kind in the pattern and read another from the sponge.
 
-use pgl_arith::{Challenge, E, Fq};
+use pgl_arith::{Challenge, DRAW, E, Fq};
 
 use crate::pattern::SampleKind;
+
+/// Raw 5-word squeeze for a kind-C challenge before decoding (`sampleElems` of kind `C`).
+/// Records the exact same `SampleKind::C` pattern entry as [`Challenge`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ChallengeSeed(pub [Fq; DRAW]);
+
+impl Sample for ChallengeSeed {
+    const KIND: SampleKind = SampleKind::C;
+    fn from_elems(elems: &[Fq]) -> ChallengeSeed {
+        ChallengeSeed(elems.try_into().expect("a kind-C sample is 5 elements"))
+    }
+}
 
 /// A value one squeeze request yields per sample.
 pub trait Sample: Clone + Default {

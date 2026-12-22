@@ -96,8 +96,17 @@ def check_kappa(key, runs):
     return all(k == key for k in runs)
 
 
-def check_rejects(cases, keys, draws):
-    general, fresh, swapped, wire = cases
+def check_rejects(data, cases, keys, draws):
+    general, fresh, swapped, wire, rank = cases
+    left, right = (keys[2, k, 1] for k in (16, 17))
+    a, b = decode(left), decode(right)
+    require(a[:2] + a[3:] == b[:2] + b[3:] and a[2] != b[2], "isolated VK2 rank")
+    runs = [16] * len(data["runs"])
+    before, after = (replay(data, 2, raw, 16)[2] for raw in (left, right))
+    require(before != after and check_kappa(a[2], runs) and not check_kappa(b[2], runs), "VK2 swap")
+    require(rank == dict(name="swapped_kappa_vk2", run_kappas=runs, expected_hex=left.hex(),
+                         encoded_hex=right.hex(), original_squeeze=before, swapped_squeeze=after),
+            "VK2 swap inputs")
     for case, name, k, runs in (
         (general, "wrong_kappa_general", 16, [16, 17]),
         (fresh, "wrong_kappa_fresh_only_one_step", 17, [15]),
@@ -144,9 +153,9 @@ def check(data):
         require(case == dict(version=v, encoded_hex=raw.hex(), wire_kind=kind, squeeze=draws[v, kind]),
                 f"wire {v, kind}")
     require(draws[1, 16] == draws[1, 17], "VK1 must ignore the kind")
-    check_rejects(data["reject_cases"], keys, draws)
+    check_rejects(data, data["reject_cases"], keys, draws)
 
 
 if __name__ == "__main__":
     check(json.loads(FILE.read_text()))
-    print("compression binding: 7 keys, 4 wire starts and 4 rejections match")
+    print("compression binding: 7 keys, 4 wire starts and 5 rejections match")

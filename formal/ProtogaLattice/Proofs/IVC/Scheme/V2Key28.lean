@@ -1,255 +1,196 @@
 import ProtogaLattice.Proofs.IVC.Scheme.Key28Compression
-import ProtogaLattice.Proofs.FPrime.V2Key28
-import ProtogaLattice.Proofs.IVC.Scheme.Key28Extraction
-import ProtogaLattice.Proofs.IVC.Scheme.Lemma17
-import ProtogaLattice.Spec.Folding.Lane.Schedule
-import ProtogaLattice.Spec.Parameters.Ring
-import ProtogaLattice.Proofs.Transcript.Encoding.Spec
+import ProtogaLattice.Proofs.IVC.Scheme.Key28Scheme
+import ProtogaLattice.Spec.IVC.Scheme.Experiment
 
-/-! # Rank-16 lane scheme with per-step advice -/
+/-! # Rank-16 compressed verification and reverse extraction -/
 
 namespace ProtogaLattice.Exec.IVC
 
-open ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols
-  ProtogaLattice.Protocols.IVC Circuit
-open scoped Matrix
+open Finset ProtogaLattice.Math ProtogaLattice.Protocols ProtogaLattice.Protocols.IVC Circuit
+  ProtogaLattice.Compression.Game Lane
 
 attribute [local instance high] neZero_64
 attribute [local instance] fact_nonSquare_v1
 local notation "Q" => Params.v1Modulus
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1000000
 
 namespace Key28
 
-variable {ℓz : ℕ} (Y : Key28Shape ℓz)
+variable {n : ℕ} (Y : Shape n)
 
-def types : Types := { Y.types with Proof := Y.types.Proof × Circuit.Key28.Advice }
+abbrev Result := Option (Option (Outcome (lanes Y)))
 
-noncomputable def scheme (key : Fin 4 → Fin Q) : Scheme (types Y) where
-  key := key
-  verify k i U u π := (v2SamplerT27B8.scheme Y π.2).verify k i U u π.1
-  default := laneInitAcc
-  step := Y.F
-  valid := Y.valid
-  hash h := Y.stateHash ⟨h.key, h.iteration, h.z0, h.current, h.running⟩
-  out := Y.scheme.out
-  decEq := Classical.decEq _
+def accepted (cfg : Config) (wire : Wire) (k : ℕ) (U : Y.types.Running) (u : Y.types.Fresh)
+    (res : Result Y) : Prop :=
+  ∃ o, res = some (some o) ∧ Gate Y cfg wire o.1 ∧ Bound Y cfg wire o.1 ∧
+    (o.1 0).steps = k ∧ (o.1 0).running = U ∧ (o.1 0).fresh = u
 
-def attach (a : Circuit.Key28.Advice) (i : Input Y.types) (o : Output Y.types) :
-    Input (types Y) × Output (types Y) :=
-  (⟨i.key, i.iteration, i.z0, i.zi, i.running, i.fresh, i.witness, i.proof, a⟩,
-    ⟨o.zNext, o.runningNext, o.x⟩)
+def claimOf : Result Y → Claim (types Y) (Result Y)
+  | some (some o) =>
+    let p := o.1 0
+    ⟨p.steps, p.z0, p.zn, some ⟨p.running, p.fresh, (Y.zeroProof, 0), some (some o)⟩⟩
+  | _ => ⟨0, (fun _ => 0), (fun _ => 0), none⟩
 
-def read (env : Env Q) : Input (types Y) × Output (types Y) :=
-  attach Y (Circuit.Key28.adviceAt Y env) (Circuit.Key28.read Y env).1 (Circuit.Key28.read Y env).2
+def FalseHistory (res : Result Y) : Prop :=
+  ∃ o, res = some (some o) ∧ ¬ ∃ ws : List Y.types.Witness, ws.length = (o.1 0).steps ∧
+    (scheme Y).ValidRun (o.1 0).z0 ws ∧ ws.foldl Y.F (o.1 0).z0 = (o.1 0).zn
 
-set_option maxHeartbeats 1600000 in
-set_option maxRecDepth 20000 in
-theorem transition (key : Fin 4 → Fin Q) (a : Circuit.Key28.Advice)
-    (i : Input Y.types) (o : Output Y.types) (h : (v2SamplerT27B8.scheme Y a).Transition i o) :
-    (scheme Y key).Transition (attach Y a i o).1 (attach Y a i o).2 := by
-  obtain ⟨hv, hz, hx, hc⟩ := h
-  exact ⟨hv, hz, hx, hc⟩
+variable (G : SevenSetup (lanes Y))
 
-def Sound {T : Types} (S : Scheme T) (R : Relations T) : Prop :=
-  ∀ {Admitted : NifsAdversary T → Prop} {StageAdmitted : Stage T T.RunningWitness → Prop}
-    {Efficient : (A : NifsAdversary T) → NifsExtractor A → Prop} {ε : ℝ},
-    Assumption1 S R Admitted Efficient ε → Closed S R Admitted StageAdmitted Efficient →
-    ∀ (A : Adversary T T.RunningWitness) (n : ℕ),
-      StageAdmitted (A.stage S fun _ _ W => W) → (∀ t, (A.claim t).steps ≤ n) →
-      ∃ ch : Chain S R (A.stage S fun _ _ W => W) n, ch.Efficient Efficient ∧
-        ((ch.last.failures S R (fun k U W => k ≤ 64 ∧ R.running k U W)).card : ℝ) ≤
-          n * ε * Fintype.card ch.last.Tape
+noncomputable def extractOf : ℕ → Y.types.Running → Y.types.Fresh → Result Y →
+    Y.types.RunningWitness × Y.types.FreshWitness :=
+  fun _ _ _ res => match res with
+  | some (some o) => (G.runningWitness o 0, G.freshWitness o 0)
+  | _ => (0, 0)
 
-theorem sound {T : Types} (S : Scheme T) (R : Relations T) (hc : S.CircuitSound R) : Sound S R := by
-  intro Admitted StageAdmitted Efficient ε ha hcl A n hs hn
-  let d := fun k U W => k ≤ 64 ∧ R.running k U W
-  obtain ⟨ch, he, hf⟩ := Scheme.knowledgeSound S R ha hc hcl A n
-    (deciderSound_clear S R (decide := d) (fun _ _ _ h => h.2) A) hs hn
-  exact ⟨ch, he, by simpa only [add_zero] using hf⟩
+noncomputable def adversary (st : Strategy (Result Y)) (queries : ℕ) :
+    Adversary (types Y) (Result Y) :=
+  Adversary.ofGame st (restore G.game queries []) (claimOf Y)
 
-local notation "Rq" => NegaQ Q 64
-local notation "Ext" => Fq2 Q 2
-
-def Honest (f : LaneFresh Q Rq Ext 6 18 ℓz 3 (2 ^ 18)) : Prop :=
-  ∃ (x : LaneStatement Q 2 64 16 6 18 4 3 1 Y.dk.cs.w) (π : Y.types.Proof)
-    (a : Circuit.Key28.Advice),
-    let outs := SamplerContract.requests Y x π
-    v2SamplerT27B8.HonestRequests 28 outs a ∧
-    f.y = stackTuple (ℓ₁ := 18) (v2SamplerT27B8.replay (r := 2) (ℓ₁ := 18) a outs)
-
-def Complete : Prop :=
-  let C := chain Y
-  ∀ l : List (LaneFresh Q Rq Ext 6 18 ℓz 3 (2 ^ 18)), l.length ≤ 64 →
-    (∀ f ∈ l, CCSFreshRelLane C.cr C.N C.A C.lay C.cs C.P f.x 3 (C.A *ᵥ f.w) f.w ∧ Honest Y f) →
-    let init : StackState Rq Ext 16 24 (2 ^ 18) 4 64 2 1 := ⟨⟨0, 0, 0, 0, 0, 0, 0⟩, 0, 0⟩
-    (∀ a ∈ C.honestRun 128 init l, a.bound ≤ 24576 ∧
-        LaneAccRel C.bE C.rt C.pos C.lay C.N C.A (C.cs.priv C.P) a.bound a.inst a.w) ∧
-      (∀ a ∈ (C.honestRun 128 init l).tail, a.inst.e = 0) ∧ C.HonestRunAccepts 128 init l
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 800000 in
-theorem complete : Complete Y := by
-  intro l hl hf init
-  refine (chain Y).run_complete_zero (fun _ _ => negaInfNorm_le_iff)
-    (by change 1 ≤ 4; decide) le_rfl Params.nega64ChallengeSet 0 0 l ?_ ?_
-  · change l.length * 128 * (4 - 1) ≤ 24576
-    omega
-  · intro f h
-    obtain ⟨fresh, x, π, a, _, hc⟩ := hf f h
-    refine ⟨fresh, ?_⟩
-    rw [hc, Params.nega64ChallengeSet_C]
-    exact toRq_challengeOfDraw_mem (by decide : 5 ≤ Q)
-      (boundedNonceDraw (drawBytes ((SamplerContract.requests Y x π).getD 31 [])) (a 3 0))
-
-def fresh (u : Y.types.Fresh) (w : Y.types.FreshWitness) : Prop :=
-  Y.key *ᵥ w = u.1 ∧ (∀ j, RqC.infNorm (w j) ≤ 3) ∧
-    ∃ z, (∀ j : Fin (2 ^ ℓz), j.val = 0 → z j = 1) ∧ Y.dk.cs.pubOf z = u.2 ∧
-      Y.dk.cs.satC z = true ∧ circuitEnv z = circuitEnv (Y.lay.decodeLaneCBase 7 w)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 800000 in
-theorem fresh_write (z : Fin (2 ^ ℓz) → Fin Q)
-    (hz : ∀ j : Fin (2 ^ ℓz), j.val = 0 → z j = 1) (hs : Y.dk.cs.satC z = true)
-    (w : Y.types.FreshWitness) (hd : ∀ j, RqC.infNorm (w j) ≤ 3)
-    (he : Y.lay.decodeLaneCBase 7 w = z) :
-    fresh Y (Y.key *ᵥ w, Y.dk.cs.pubOf z) w := by
-  unfold fresh
-  dsimp only
-  exact ⟨Eq.refl _, hd, z, hz, Eq.refl _, hs, congrArg circuitEnv he.symm⟩
-
-theorem output_hash (a : Circuit.Key28.Advice) (i : Input Y.types) (o : Output Y.types)
-    (key : Fin 4 → Fin Q) (hk : i.key = key)
-    (tr : (v2SamplerT27B8.scheme Y a).Transition i o) :
-    o.x = (scheme Y key).hash ⟨key, i.iteration + 1, i.z0, o.zNext, o.runningNext⟩ := by
-  subst key
-  exact tr.2.2.1
-
-theorem running_bound (b k : ℕ) (hb : b ≤ 24576) (W : Fin (2 ^ 18) → NegaQ Q 64)
-    (hw : (negaNorm Q 64).vecNorm W ≤ b) :
-    wholeVecL2Real W ≤ 100663296 + ((64 - k : ℕ) : ℝ) * 27 * 12288 := by
-  have hcoeff : ∀ j t, (Nega.cf (ZMod Q) 64 (W j) t).valMinAbs.natAbs ≤ b :=
-    fun j => negaInfNorm_le_iff.mp ((negaNorm Q 64).vecNorm_le_iff.mp hw j)
-  have hnorm := wholeVecL2Real_le_of_infNorm _ hcoeff
-  have root : Real.sqrt (64 * ((2 ^ 18 : ℕ) : ℝ)) = 4096 := by
-    rw [Real.sqrt_eq_iff_mul_self_eq_of_pos (by norm_num)]
-    norm_num
-  refine hnorm.trans ?_
-  rw [root]
-  have hbr : (b : ℝ) ≤ 24576 := by exact_mod_cast hb
-  exact le_add_of_le_of_nonneg (by linarith) (by positivity)
+theorem adversary_steps (hl : Y.L = 64) (st : Strategy (Result Y)) (queries : ℕ) :
+    ∀ t, ((adversary Y G st queries).claim t).steps ≤ 63 + 1 := by
+  intro t
+  have hres := play_ends st _ (restore_ends G.game G.game_ends queries []) t
+  change (claimOf Y (play st (restore G.game queries []) t)).steps ≤ _
+  generalize play st (restore G.game queries []) t = res at hres
+  match res, hres with
+  | some (some o), hres => exact ((hres _ rfl _ rfl).1.2 0).2.1.trans hl.le
+  | some none, _ | none, _ => exact Nat.zero_le _
 
 end Key28
 
-variable {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span)
-
-local notation "Y" => v2Key28LaneBase h8 seed B spans
-
-def v2Key28LaneIVC := Circuit.Key28.assembled h8 Y
-
+variable {n : ℕ} (h8 : 4 + 4 < 2 ^ n) (seed : List UInt8) (B : Block Q 4) (spans : List Span)
+  (cfg : Key28.Config) (wire : Key28.Wire)
 local notation "X" => v2Key28LaneIVC h8 seed B spans
-
-noncomputable def v2Key28LaneScheme := Key28.scheme Y (X).ppElems
-
-noncomputable def v2Key28LaneRelations : Relations (Key28.types Y) where
-  running k U W :=
-    let C := Key28.chain X
-    LaneAccRelWholeL2 C.bE C.rt C.pos C.lay C.A (C.cs.priv C.P)
-      (100663296 + ((64 - k : ℕ) : ℝ) * 27 * 12288) (toLaneAcc (X).idx (X).bits U)
-      (fun j => RqC.toRq (W j))
-  fresh := Key28.fresh X
-  read w := Key28.read Y (circuitEnv ((X).lay.decodeLaneCBase 7 w))
-  breaks v := IsWholeL2MSISSolution (Key28.chain X).A Params.v2Key28.wholeL2MSIS.β
-    fun j => RqC.toRq (v j)
-
 local notation "S" => v2Key28LaneScheme h8 seed B spans
 local notation "R" => v2Key28LaneRelations h8 seed B spans
+local notation "G" => Key28.setup X cfg wire rfl
+local notation "T" => Key28.types X
+local notation "D" => Key28.Result X
+local notation "accept" => Key28.accepted X cfg wire
+local notation "extract" => Key28.extractOf X G
 
-set_option maxRecDepth 20000 in
-theorem v2Key28Lane_circuitSound (fits : V2Key28LaneFits h8 B spans) : (S).CircuitSound R := by
-  rintro u w ⟨-, -, z, hz, hp, hs, he⟩
-  obtain ⟨tr, ho, -, -⟩ := v2Key28_fprime_sound h8 seed B spans fits z hz hs
-  rw [he] at tr ho
-  refine ⟨Key28.transition Y _ _ _ _ tr, funext fun j => ?_⟩
-  change u.2 (Fin.natAdd (X).dk.cs.w j) = (Circuit.Key28.read Y
-    (circuitEnv ((X).lay.decodeLaneCBase 7 w))).2.x j
-  rw [← ho, ← hp]
-  rfl
+theorem key28_clear {o : Outcome (Key28.lanes X)} (h : (G).Clear o) :
+    (S).AcceptsSplit (fun k U u p => (R).running (k - 1) U ((extract) k U u p).1 ∧
+      (R).fresh u ((extract) k U u p).2) (Key28.claimOf X (some (some o))) := by
+  obtain ⟨pre, hd, hf⟩ := h 0
+  have bound : sevenBound (Key28.lanes X) (stepsOf o.1) 0 ≤ 24576 := by
+    have hs : (o.1 0).steps ≤ 64 := pre.2.1
+    change ((o.1 0).steps - 1) * 128 * (4 - 1) ≤ 24576
+    omega
+  have hr := (RadixSeven.laneDecide_iff _ _ _ _ _ _ _ _).mp hd
+  exact ⟨pre.1, pre.2.2.1, ⟨hr.1, Key28.running_bound _ _ bound _ hr.2.1, hr.2.2⟩, hf⟩
 
-def Key28Terminal : Prop :=
-  V2Key28LaneFits h8 B spans → B.FitsSpans spans →
-  ∀ (a : Circuit.Key28.Advice) (i : Input (Y).types) (o : Output (Y).types)
-    (W : (Y).types.RunningWitness) (b : ℕ),
-    i.key = (X).ppElems → i.iteration < 64 →
-    (v2SamplerT27B8.scheme Y a).Transition i o → Circuit.Key28.Honest Y a i o →
-    let C := Key28.chain X
-    b ≤ 24576 → LaneAccRel C.bE C.rt C.pos C.lay C.N C.A (C.cs.priv C.P) b
-      (toLaneAcc (X).idx (X).bits o.runningNext) (fun j => RqC.toRq (W j)) →
-    let z := Circuit.Key28.write Y a i o
-    let w := (X).lay.encodeLaneCBase 7 z
-    let u := ((X).key *ᵥ w, (X).dk.cs.pubOf z)
-    (S).AcceptsSplit (P := (Y).types.RunningWitness × (Y).types.FreshWitness)
-      (fun n U f pair => (R).running (n - 1) U pair.1 ∧ (R).fresh f pair.2)
-      ⟨i.iteration + 1, i.z0, o.zNext, some ⟨o.runningNext, u, (i.proof, a), W, w⟩⟩
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1200000 in
-theorem v2Key28Lane_terminal : Key28Terminal h8 seed B spans := by
-  unfold Key28Terminal
-  intro fits hs a i o W b hk hi tr hon C hb hr z w u
-  have hq : i.iteration + 1 < Q := by have := v1_hk; omega
-  obtain ⟨hsat, hout⟩ := v2Key28_fprime_encodes h8 seed B spans fits a i o tr hq hon
-  have enc := v2Key28_radix_encoding h8 seed B spans fits hs a i o tr
-  have hz : ∀ j : Fin (2 ^ ℓz), j.val = 0 → z j = 1 := by
-    intro j hj
-    unfold z Circuit.Key28.write ccsOf
-    rw [ite_eq_left hj]
-  have fresh := Key28.fresh_write X z hz hsat w enc.1 enc.2
-  exact ⟨Nat.succ_pos _, hout.trans (Key28.output_hash Y a i o _ hk tr),
-    ⟨hr.1, Key28.running_bound b (i.iteration + 1 - 1) hb _ hr.2.1, hr.2.2⟩, fresh⟩
+theorem key28_decider (st : Strategy D) (queries : ℕ)
+    (ready : Key28.ReadyLayout X cfg wire rfl) :
+    DeciderSoundSplit S R accept extract (Key28.adversary X G st queries) (queries * (1 / 2 ^ 120)) := by
+  have prem := Key28.premises X cfg wire rfl rfl rfl rfl ready
+  refine (deciderSoundSplit_ofGame st (restore (G).game queries []) (Key28.claimOf X)
+    (fun res => ¬ ∀ a, res = some a → ∀ o, a = some o → (G).Clear o) fun res _ hno => ?_).mono
+    ((G).sound prem st queries)
+  intro hall
+  match res, hno with
+  | some (some o), hno => exact hno (key28_clear h8 seed B spans cfg wire (hall _ rfl o rfl))
+  | some none, hno | none, hno => exact hno ⟨rfl, rfl⟩
 
-theorem v2Key28Lane_complete : Key28.Complete X ∧ Key28Terminal h8 seed B spans :=
-  ⟨Key28.complete X, v2Key28Lane_terminal h8 seed B spans⟩
+open Classical in
+def Key28Transfer : Prop :=
+  Key28.ReadyLayout X cfg wire rfl →
+  ∀ {Admitted : NifsAdversary T → Prop} {StageAdmitted : Stage T D → Prop}
+    {Efficient : (a : NifsAdversary T) → NifsExtractor a → Prop} {ε : ℝ},
+    Assumption1 S R Admitted Efficient ε → Closed S R Admitted StageAdmitted Efficient →
+    ∀ (queries : ℕ) (opening : ℝ) {Real : Type} (wins : Real → ℝ),
+    OpeningKnowledge (G).game wins (Key28.FalseHistory X) queries opening →
+    (∀ sim : Strategy D, StageAdmitted
+      ((Key28.adversary X G sim queries).stageSplit S R extract)) →
+    ∀ real : Real, ∃ sim : Strategy D,
+      ∃ ch : Chain S R ((Key28.adversary X G sim queries).stageSplit S R extract) 63,
+        ch.Efficient Efficient ∧
+        ((ch.last.failuresOf S R ((S).AcceptsSplit accept)).card : ℝ) ≤
+          (63 * ε + queries * (1 / 2 ^ 120)) * Fintype.card ch.last.Tape ∧
+        wins real ≤ 63 * ε + queries * (1 / 2 ^ 120) + opening +
+          ((univ.filter fun d : ch.last.Tape =>
+            (∃ a b, ch.last.pending d = Pending.done (Extraction.collision a b)) ∨
+              ∃ b, ch.last.pending d = Pending.done (Extraction.broken b)).card : ℝ) /
+            Fintype.card ch.last.Tape
 
-def Key28Knowledge : Prop :=
-  Key28.Extraction X ∧ (∀ j ≤ 64, Key28.beta j ≤ Params.v2Key28.wholeL2MSIS.β) ∧
-    Params.v2Key28.wholeL2MSIS.β < Params.adps16Ceiling ∧
-    v2SamplerT27B8.BoundedTransition 27 ∧ (S).CircuitSound R ∧ Key28.Sound S R
-
-theorem v2Key28Lane_knowledgeSound (fits : V2Key28LaneFits h8 B spans) :
-    Key28Knowledge h8 seed B spans := by
-  have hc := v2Key28Lane_circuitSound h8 seed B spans fits
-  exact ⟨Key28.extraction X rfl, fun _ => Key28.beta_le, Params.v2Key28_bounds_below_ceiling.1,
-    v2SamplerT27B8_transition, hc, Key28.sound _ _ hc⟩
-
-open ProtogaLattice.Compression.Verifier Lane.CompressionKey Lane.DirectFile Lane.CompressedTranscript Lane.CompressedArgument
-
-local notation "KT" => Key28.types Y
+theorem key28_transfer (hc : (S).CircuitSound R) : Key28Transfer h8 seed B spans cfg wire := by
+  classical
+  intro ready Admitted StageAdmitted Efficient ε ha hcl q opening Real wins knowledge hs real
+  obtain ⟨sim, hop⟩ := knowledge real
+  obtain ⟨ch, hch, hfail⟩ := Scheme.knowledgeSoundSplit S R ha hc hcl
+    (Key28.adversary X G sim q) 63 (key28_decider h8 seed B spans cfg wire sim q ready)
+    (hs sim) (Key28.adversary_steps X G rfl sim q)
+  simp only [Nat.cast_ofNat] at hfail
+  refine ⟨sim, ch, hch, hfail, ?_⟩
+  obtain ⟨p, hp⟩ : ∃ p : Claim T D → Prop, p = fun cl =>
+      (S).AcceptsSplit (accept) cl ∧
+        ¬ ∃ ws, (Extraction.history ws).Valid (S) (R) cl :=
+    ⟨_, rfl⟩
+  have hends := play_ends sim _ (restore_ends (G).game (G).game_ends q [])
+  have hc : (univ.filter fun t : Draws sim (restore (G).game q []) =>
+      Key28.FalseHistory X (play sim (restore (G).game q []) t)) ⊆
+      univ.filter fun t : (Key28.adversary X G sim q).Tape => p ((Key28.adversary X G sim q).claim t) :=
+    fun t ht => by
+      obtain ⟨-, o, ho, hno⟩ := mem_filter.mp ht
+      refine mem_filter.mpr ⟨mem_univ _, ?_⟩
+      change p (Key28.claimOf X (play sim (restore (G).game q []) t))
+      have hchk := hends t
+      rw [ho] at hchk ⊢
+      obtain ⟨⟨gate, pre⟩, -, -⟩ := hchk (some o) rfl o rfl
+      rw [hp]
+      exact ⟨⟨(pre 0).1, (pre 0).2.2.1, o, rfl, gate,
+        Key28.gate_bound X cfg wire _ gate, rfl, rfl, rfl⟩, fun ⟨ws, hws⟩ => hno ⟨ws, hws⟩⟩
+  have hprob : prob sim (restore (G).game q []) (Key28.FalseHistory X) *
+      Fintype.card (Key28.adversary X G sim q).Tape ≤
+      ((univ.filter fun t => p ((Key28.adversary X G sim q).claim t)).card : ℝ) :=
+    calc _ = _ := (card_filter_play sim (restore (G).game q []) (Key28.FalseHistory X)).symm
+      _ ≤ _ := by exact_mod_cast card_le_card hc
+  have hlast : ((univ.filter fun d => p (ch.last.claim d)).card : ℝ) *
+      Fintype.card (Key28.adversary X G sim q).Tape =
+      ((univ.filter fun t => p ((Key28.adversary X G sim q).claim t)).card : ℝ) *
+        Fintype.card ch.last.Tape :=
+    ch.card_claim p
+  have hun : ((univ.filter fun d => p (ch.last.claim d)).card : ℝ) ≤
+      ((ch.last.failuresOf (S) (R)
+        ((S).AcceptsSplit (accept))).card : ℝ) +
+        ((univ.filter fun d : ch.last.Tape =>
+          (∃ a b, ch.last.pending d = Pending.done (Extraction.collision a b)) ∨
+            ∃ b, ch.last.pending d = Pending.done (Extraction.broken b)).card : ℝ) := by
+    exact_mod_cast card_unreached_le («S» := S) («R» := R)
+      (acc := (S).AcceptsSplit (accept)) ch.last p fun cl h => by rw [hp] at h; exact h
+  have hA0 : (0 : ℝ) < Fintype.card (Key28.adversary X G sim q).Tape := by
+    exact_mod_cast Fintype.card_pos
+  have hL0 : (0 : ℝ) < Fintype.card ch.last.Tape := by exact_mod_cast Fintype.card_pos
+  have key : prob sim (restore (G).game q []) (Key28.FalseHistory X) * Fintype.card ch.last.Tape ≤
+      ((univ.filter fun d => p (ch.last.claim d)).card : ℝ) := by
+    refine le_of_mul_le_mul_right ?_ hA0
+    calc prob sim (restore (G).game q []) (Key28.FalseHistory X) * Fintype.card ch.last.Tape *
+          Fintype.card (Key28.adversary X G sim q).Tape
+        = prob sim (restore (G).game q []) (Key28.FalseHistory X) *
+            Fintype.card (Key28.adversary X G sim q).Tape * Fintype.card ch.last.Tape := by ring
+      _ ≤ ((univ.filter fun t => p ((Key28.adversary X G sim q).claim t)).card : ℝ) *
+            Fintype.card ch.last.Tape :=
+          mul_le_mul_of_nonneg_right hprob (Nat.cast_nonneg _)
+      _ = _ := hlast.symm
+  have hdiv : prob sim (restore (G).game q []) (Key28.FalseHistory X) ≤
+      63 * ε + q * (1 / 2 ^ 120) +
+      ((univ.filter fun d : ch.last.Tape =>
+        (∃ a b, ch.last.pending d = Pending.done (Extraction.collision a b)) ∨
+          ∃ b, ch.last.pending d = Pending.done (Extraction.broken b)).card : ℝ) /
+        Fintype.card ch.last.Tape := by
+    rw [← sub_le_iff_le_add', le_div_iff₀ hL0]
+    nlinarith
+  linarith
 
 def Key28CompressedKnowledge : Prop :=
-  Key28Knowledge h8 seed B spans ∧
-  (∀ a b : KeyRecord, a.Fits → b.Fits → encodeVK2 a = encodeVK2 b → a = b) ∧
-  (∀ p k runs w ops, Diverged
-    (runFrom (freshOnlyStart p k runs (Fin.ofNat Q 16) w) ops).2
-    (runFrom (freshOnlyStart p k runs (Fin.ofNat Q 17) w) ops).2) ∧
-  ∀ {n : ℕ} (L : Fin n → SpanLayout ℓz (2 ^ 18) (2 ^ 6))
-    (cs : Fin n → FieldCCS (ZMod Q) (6 + 18) ℓz 4)
-    (bound : Fin n → ℕ) (table : Fin n → Bool) (layout : Compress.Layout n),
-    let P := Key28.compression (Key28.chain X).A L cs bound table layout
-    ∀ vf : VerifierData P, Key28.Fits (Key28.chain X).A L cs bound table layout vf →
-      WellFormed P → CountsNonzero P → MatrixSpec vf →
-      (∀ c, (P.shape c).witness.vars - P.laneVars ≤ P.keyBlockVars) →
-      ∀ {D : Type} (accept : ℕ → (KT).Running → (KT).Fresh → D → Prop)
-        (extract : ℕ → (KT).Running → (KT).Fresh → D → (KT).RunningWitness × (KT).FreshWitness)
-        (queries : ℕ) (opening : ℝ),
-        Key28.Transfer (Key28.chain X).A L cs bound table layout S R accept extract vf queries opening
+  ∀ (config : Key28.Config) (proof : Key28.Wire), Key28Transfer h8 seed B spans config proof
 
 theorem v2Key28Lane_knowledgeSound_compressed (fits : V2Key28LaneFits h8 B spans) :
-    Key28CompressedKnowledge h8 seed B spans := by
-  have know := v2Key28Lane_knowledgeSound h8 seed B spans fits
-  refine ⟨know, fun _ _ => encodeVK2_injective, fun p k runs w ops =>
-    freshOnly_never_merges p k runs wire_kind_16_ne_17 w ops, ?_⟩
-  intro n L cs bound table layout P vf fit wf counts matrix keys D accept extract queries opening
-  exact Key28.transfer (Key28.chain X).A L cs bound table layout S R accept extract know.2.2.2.2.1
-    vf fit wf counts matrix keys queries opening
+    Key28CompressedKnowledge h8 seed B spans :=
+  fun config proof => key28_transfer h8 seed B spans config proof
+    (v2Key28Lane_circuitSound h8 seed B spans fits)
 
 end ProtogaLattice.Exec.IVC

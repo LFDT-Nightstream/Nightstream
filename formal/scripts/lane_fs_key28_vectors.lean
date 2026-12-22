@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.FPrime.Key28Circuit
+import ProtogaLattice.Proofs.IVC.Scheme.Key28Prover
 import Lean.Data.Json
 
 namespace Key28Vectors
@@ -27,32 +27,102 @@ def tags (p : Params) (hi : ℕ) : Json :=
 def reject (name : String) (fields : List (String × Json)) :=
   Json.mkObj (("name", toJson name) :: fields)
 
-def highNorm : IO Json := do
-  let seed := List.replicate 5 (0 : Fin Q)
-  let c : RqC Q 64 := challengeOfDraw (boundedNonceDraw (drawBytes seed) 1)
-  let sq := eval32SqQ15 fun j => centre (c.coeff j)
-  let some k := (List.finRange 32).find? fun j => sq j > (q15ThresholdSq 27 : ℤ)
-    | throw (IO.userError "expected Q15 rejection")
-  return reject "forged_q15_challenge" [("seed", toJson (seed.map Fin.val)), ("nonce", toJson 1),
-    ("root", toJson k.val), ("square", toJson (sq k))]
+attribute [local instance high] neZero_64
+attribute [local instance] fact_nonSquare_v1
+open ProtogaLattice.Exec.IVC
+set_option maxRecDepth 10000
+set_option maxHeartbeats 800000
+
+def toy (κ : ℕ) (p : Params) : Key28.Shape κ 2 4 where
+  sponge := Duplex.v1
+  params := p.words
+  dk := ⟨[], compile 256 16 4 [], by decide⟩
+  lay := spanLayoutC 4 4 64 23 9 []
+  layWords := spanWords 9 []
+  b := 4
+  L := 64
+  T := 27
+  idx := binEquiv 6
+  bits := Protocols.binBits (by decide : 4 + 2 ≤ 2 ^ 3)
+  zw := 4
+  app := chainApp.block
+
+local notation "X" => toy 16 (Key28.profile 2)
+
+def stmt {κ : ℕ} (Y : Key28.Shape κ 2 4) : Key28.Statement Y :=
+  ⟨Duplex.bytesOfElems ([1,2,3,4] : List (Fin Q)), 0, laneInitAcc, 0, 0⟩
+
+def honest : (X).types.Proof :=
+  laneFsProof (X).xof 4 7 (X).idx (X).bits (stmt X)
+    (RadixSeven.laneHonestClaimsC (κ := 16) 4 (X).lay (X).idx (X).bits (X).dk.cs 0 laneInitAcc 0 0)
+
+def digitProof (d : ℤ) : (X).types.Proof :=
+  let π : (X).types.Proof := { (X).zeroProof with
+    v1 := fun i => if i.val = 0 then ⟨ofInt d, 0⟩ else 0 }
+  let ch := Key28.replay 2 0 (SamplerContract.requests X (stmt X) π)
+  let ct := Protocols.eqVal ch.lam (RoK.cube ((X).bits 0)) * π.v1 0
+  { π with Y1 := fun i => RqC.ofFn fun j =>
+      if j.val = 0 then (if i.val = 0 then ct.re else ct.im) else 0 }
+
+def words (bs : List UInt8) := toJson ((Duplex.elemsOfBytes (q := Q) bs).map Fin.val)
+
+def fields (π : (X).types.Proof) (a : Key28.Advice) :=
+  [("proof_words", words (encodeStackProof π)), ("nonces", toJson (List.ofFn fun i => (a i 0).val))]
+
+def rejected (name : String) (π : (X).types.Proof) (a : Key28.Advice)
+    (extra : List (String × Json) := []) : IO Json := do
+  unless (v2Key28FsCheck X (stmt X) (Key28.encode X π a)).isNone do
+    throw (IO.userError name)
+  return reject name (extra ++ fields π a)
+
+def digitCase (name : String) (d : ℤ) : IO Json := do
+  let π := digitProof d
+  let a := IVC.Key28.chooseAdvice 12 (SamplerContract.requests X (stmt X) π)
+  rejected name π a [("w", toJson d), ("evaluation", toJson (nc d))]
+
+def fixture : IO (Json × List Json) := do
+  let π := honest
+  let outs := SamplerContract.requests X (stmt X) π
+  let a := IVC.Key28.chooseAdvice 12 outs
+  let bs := Key28.encode X π a
+  let some U := v2Key28FsCheck X (stmt X) bs | throw (IO.userError "honest step")
+  let good := Json.mkObj (fields π a ++ [
+    ("statement", Json.mkObj [("pp", words (stmt X).pp), ("index", toJson 0),
+      ("state", toJson (List.ofFn fun j => ((stmt X).state j).val)),
+      ("fresh", toJson ((vecElems (stmt X).fresh).map Fin.val))]),
+    ("acc", toJson ((laneAccElems 2 (stmt X).acc).map Fin.val)),
+    ("expected_next_acc", toJson ((laneAccElems 2 U).map Fin.val))])
+  let seed := fun i : Fin 4 => drawBytes (outs.getD (12 + i.val) [])
+  let some j := (List.finRange 4).find? fun i => q15Passes 27 (boundedNonceDraw (seed i) 256)
+    | throw (IO.userError "range isolation")
+  let badRange ← rejected "nonce_out_of_range" π (Function.update a j (fun _ => 256))
+  let some n := (List.range 256).find? fun n => !q15Passes 27 (boundedNonceDraw (seed 0) (Fin.ofNat Q n))
+    | throw (IO.userError "Q15 isolation")
+  let badQ ← rejected "forged_q15_challenge" π (Function.update a 0 (fun _ => Fin.ofNat Q n))
+  let rank := toy 17 (Key28.profile 2)
+  unless (v2Key28FsCheck rank (stmt rank) bs).isNone do throw (IO.userError "rank")
+  let ternary := { Params.v2Key28Ternary with m := 4, ℓn := 2 }
+  let other := toy 16 ternary
+  unless (v2Key28FsCheck other (stmt other) bs).isNone do throw (IO.userError "profile")
+  return (good, [badRange, badQ,
+    reject "bad_kappa_in_acc" [("actual", toJson 17),
+      ("acc", toJson ((laneAccElems 2 (stmt rank).acc).map Fin.val))],
+    reject "wrong_radix_profile" [("profile", tags ternary 2)],
+    ← digitCase "digit_plus4_rejected" 4, ← digitCase "digit_minus4_rejected" (-4)])
 
 def run : IO Unit := do
   let values := [0, 1, Q - 1, Q / 2, Q - Q / 2, 3, Q - 3, 1234567890123456789]
   let cases := (List.range 9).map fun i =>
     let w := (i : ℤ) - 4
     Json.mkObj [("w", toJson w), ("evaluation", toJson (nc w))]
-  let bad ← highNorm
+  let (good, bad) ← fixture
   let file := Json.mkObj [
-    ("schema", toJson "pgl-vectors/lane_fs_key28/radix7_step/v1"),
+    ("schema", toJson "pgl-vectors/lane_fs_key28/radix7_step/v2"),
     ("radix7_encode_cases", toJson (values.map encoding)),
     ("nc_poly_cases", toJson cases),
     ("step_tags", Json.mkObj [("key28", tags Params.v2Key28 18), ("v1", tags Params.v1 19),
       ("toy", tags { Params.v2Key28 with m := 4, ℓn := 2 } 2)]),
-    ("reject_cases", toJson [
-      reject "digit_plus4_rejected" [("w", toJson 4), ("evaluation", toJson (nc 4))],
-      reject "digit_minus4_rejected" [("w", toJson (-4 : ℤ)), ("evaluation", toJson (nc (-4)))],
-      reject "bad_kappa_in_acc" [("expected", toJson Params.v2Key28.κ), ("actual", toJson Params.v1.κ)],
-      bad, reject "wrong_radix_profile" [("profile", tags Params.v2Key28Ternary 18)]])]
+    ("honest_step", good), ("reject_cases", toJson bad)]
   let dir : System.FilePath := "../vectors/lane_fs_key28"
   IO.FS.createDirAll dir
   IO.FS.writeFile (dir / "radix7_step.json") (file.pretty ++ "\n")

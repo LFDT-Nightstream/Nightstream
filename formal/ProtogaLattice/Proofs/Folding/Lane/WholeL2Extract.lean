@@ -372,10 +372,11 @@ def FreshOKWholeL2
       LaneTree Params.v1Modulus (NegaQ Params.v1Modulus 64) E κ ℓ₀ ℓ₁ ℓz ℓ₂ m (s + 2) ν t L → Prop
   | _, _, _, .leaf _ => True
   | _, h, inst, .fold cm1 x fe F G next =>
-      CCSFreshRelWholeL2 C.A C.lay C.cs C.P x γ_fresh cm1
-        (bindExtract (stackNodeProver fe F G fun y =>
+      let w := bindExtract (stackNodeProver fe F G fun y =>
             laneExt C st (y :: h) (laneNext C inst cm1 fe F G y) (next y))
-          (st h).τ (st h).δ (st h).α (st h).c (st h).c' 1) ∧
+          (st h).τ (st h).δ (st h).α (st h).c (st h).c' 1
+      CCSFreshRelWholeL2 C.A C.lay C.cs C.P x γ_fresh cm1 w ∧
+      (∀ k t, (Nega.cf (ZMod Params.v1Modulus) 64 (w k) t).valMinAbs.natAbs ≤ C.b - 1) ∧
       ∀ y, C.Leaf y → FreshOKWholeL2 C st γ_fresh (y :: h) (laneNext C inst cm1 fe F G y) (next y)
 
 def FreshSupportOK
@@ -537,7 +538,7 @@ theorem wholeL2_lane_chain_extract_support
         push_cast
         linarith
       refine ⟨⟨hacc_base.1, h0_l2, hacc_base.2.2⟩,
-        ⟨hfr_base.1, hfr1_l2, by simpa only [hcr] using hfr_base.2.2⟩, fun y hy => ((hch y hy).2 (hz y hy)).2⟩
+        ⟨hfr_base.1, hfr1_l2, by simpa only [hcr] using hfr_base.2.2⟩, hB_coeff, fun y hy => ((hch y hy).2 (hz y hy)).2⟩
 
 theorem wholeL2_lane_chain_extract
     (C : LaneChain Params.v1Modulus (NegaQ Params.v1Modulus 64) E 64 ℓ₀ M ν ℓ₁ ℓz ℓ₂ m s κ)

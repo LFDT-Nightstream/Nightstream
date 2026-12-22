@@ -100,7 +100,16 @@ def check_case(case, name=None):
     require(max(sq) <= bound, "unexpected Q15 violation")
     digits = witness(sq, bound)
     equal(failing_rows(re, im, digits, bound), [], "honest row failures")
-    if name is None:
+    if name == "nonce_out_of_range":
+        bits = [(n >> i) & 1 for i in range(b)]
+        equal(case["nonce_bits"], bits, "range witness")
+        residuals = [bit * (bit - 1) for bit in bits]
+        residuals.append(n - sum(bit << i for i, bit in enumerate(bits)))
+        failed = [i for i, value in enumerate(residuals) if value % Q]
+        equal(failed, [8], "only nonce recomposition fails")
+        equal(case["failed_range_rows"], failed, "range rows")
+        equal(case["failed_spectral_rows"], failing_rows(re, im, digits, bound), "spectral rows")
+    elif name is None:
         for prior in range(n):
             require(max(evaluations(draw(seed, prior)[1])[2]) > bound,
                     f"earlier nonce {prior} passes")

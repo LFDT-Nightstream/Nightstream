@@ -105,6 +105,8 @@ use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};
 use crate::support::wire::{FormatError, Kind, Reader, Writer};
 
 pub(crate) use accumulator::record_acc;
+#[cfg(feature = "prover")]
+pub(crate) use transcript::schedule::zero_proof_nonces;
 pub(crate) use transcript::schedule::{StackTags, T, ell2};
 
 /// What a step verifier on the lane cube holds: the shape, the application's summary (terms,
@@ -152,10 +154,15 @@ impl LaneKey {
     pub fn pp(&self) -> PpDigest {
         self.pp
     }
-    /// `stackProofLen` at `kl = kh` in bytes, recorded from the schedule:
-    /// `16 (ℓ₀ + ℓ₁) kh + 32 J + 5 · 512`, 5,952 at v1 (computed).
+    /// Proof words carried by a step bundle: `stackProofLen / 8` plus four trailing nonce words
+    /// on bounded-nonce profiles (`744` at v1, `732` at `key28`).
+    pub(crate) fn proof_words(&self) -> usize {
+        self.tags.proof_words() + self.shape.bounded_nonce_words()
+    }
+    /// Step proof length in bytes (`5,952` at v1; `5,856` at `key28` including the four DR-041
+    /// nonce words).
     pub fn proof_len(&self) -> usize {
-        codec::WORD_BYTES * self.tags.proof_words()
+        codec::WORD_BYTES * self.proof_words()
     }
     pub(crate) fn tags(&self) -> &StackTags {
         &self.tags

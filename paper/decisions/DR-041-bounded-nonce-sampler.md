@@ -22,7 +22,7 @@ The resulting `boundedNonceTag` is `(13763274471182895413, 3355443435112844970)`
 Starting at that tag, `boundedNonceDraw` absorbs the five seed words followed by the nonce in one operation.
 Decode the five output words with DR-023's `challengeOfDraw`.
 For each of the 32 upper half-plane 128th roots of unity, evaluate the Q15 integer real and imaginary inner products using the fixed `cos` table scaled by `2^15`, and require the squared Q15 magnitude to be at most `(32768 T − 91)^2`.
-Inside `F'`, this check takes 864 degree-7 CCS rows (27 rows per root: 1 square, 1 slack equation, and 25 balanced-ternary slack digits) plus the `b`-bit nonce range check.
+Inside `F'`, this check takes 864 degree-7 CCS rows (27 rows per root: 1 square, 1 slack equation, and 25 unsigned ternary slack digits in `{0, 1, 2}`) plus the `b`-bit nonce range check.
 The prover may supply any nonce satisfying both checks.
 The vectors and reference prover pick the smallest passing nonce for reproducibility.
 
@@ -32,7 +32,7 @@ The tighter profile `v2SamplerT21B9` uses `T = 21` and `b = 9` (`512` candidate 
 ## Formal Guarantees and Limits
 
 Under the input dependency and row hypotheses of `fprime_challenge_bind_sound`, the decoded challenge has exact Euclidean operator norm at most `T` (`SpectralQ15GadgetSoundness`).
-The threshold must fit 25 balanced-ternary digits and the nonce range must fit the field.
+The threshold must fit 25 unsigned ternary digits (`< 3^25`) and the nonce range must fit the field.
 The lane transition theorems `v2SamplerT27B8_transition` and `v2SamplerT21B9_transition` (`FPrimeBoundedNonceContract`) lift the `F'` specification over the v1 sponge to a lane transition whose four replayed challenges (`σ`, `δ`, `αF`, `c`) each satisfy `‖c‖_{op,2} ≤ T`.
 
 Completeness and grinding bounds are proved separately in `BoundedNonceQ15Completeness` and `BoundedNonceGrindingBound`:

@@ -43,6 +43,8 @@ pub enum LayoutError {
     LaneOutOfRange { column: usize, digit: usize },
     /// A digit's lane is an earlier digit's.
     LaneTwice { column: usize, digit: usize },
+    /// The digit radix is unsupported (only `3` and `7` are implemented).
+    Radix(u32),
 }
 
 /// Where an application's own column goes on DR-033's span layout (item 4; `Span`, `spanLayoutC`),
@@ -109,6 +111,9 @@ impl Layout {
     }
 
     pub fn new_radix(m: usize, radix: u32, spans: &[Vec<(u32, u32)>]) -> Result<Layout, LayoutError> {
+        if !matches!(radix, 3 | 7) {
+            return Err(LayoutError::Radix(radix));
+        }
         if m > 1 << (MAX_LOG_SIZE as usize - LOG_SLOTS) {
             return Err(LayoutError::Elements(m));
         }
@@ -164,6 +169,9 @@ impl Layout {
         head: usize,
         spans: &[Span],
     ) -> Result<Layout, LayoutError> {
+        if !matches!(radix, 3 | 7) {
+            return Err(LayoutError::Radix(radix));
+        }
         if m > 1 << (MAX_LOG_SIZE as usize - LOG_SLOTS) {
             return Err(LayoutError::Elements(m));
         }

@@ -1,16 +1,17 @@
-//! Byte-exact conformance against Lean's Milestone 5 `key28` balanced radix-7 vectors:
+//! Byte-exact conformance against Lean's `key28` balanced radix-7 vectors:
 //! - `vectors/params/v2_key28.json` (`Spec/Parameters/V2Key28.lean`, `Proofs/Parameters/Adps16Gate.lean`)
-//! - `vectors/lane_fs_key28/radix7_step.json` (`Proofs/Folding/Lane/RadixLayout.lean`, `Proofs/IVC/Scheme/V2Key28.lean`)
+//! - `vectors/lane_fs_key28/radix7_step.json` (`Proofs/FPrime/Key28Verifier.lean`, `Proofs/IVC/Scheme/V2Key28.lean`)
 //! - `vectors/lane_package_key28/` (`Proofs/FPrime/V2Key28.lean`, `Implementation/Export/Circuits/LanePackageKey28Vectors.lean`)
 //!
-//! Also covers multi-step radix-7 folding, adversarial `±4` digit forgery rejection, and `key19` `κ = 16`
-//! compression / `VK2` / wire-kind separation tests.
+//! Also covers real `LaneIvc` base/multi-step recursion on Lean's `key28` `F'` package,
+//! bounded-nonce Q15 step verification, adversarial `±4` digit rejection, and `key19` `κ = 16`
+//! compression / `VK2` checks.
 
 use std::vec;
 use std::vec::Vec;
 
-use pgl_arith::{D, DRAW, E, Fq, Rq};
-use pgl_hash::bounded_nonce::{self, BoundedNonceProfile, BoundedNonceReject};
+use pgl_arith::{D, E, Fq, Rq, codec};
+use pgl_hash::bounded_nonce::BoundedNonceProfile;
 use pgl_testvec::{Case, circuit_files, load_json, package_file};
 
 use super::package::{circuit_is_leans, hex, words};
@@ -19,23 +20,33 @@ use crate::circuit::ccs::shape::{Profile, StepShape};
 use crate::circuit::ccs::{Ccs, Cell, row};
 use crate::circuit::fprime::assembly::LaneAssembly;
 use crate::circuit::fprime::package::Package;
+use crate::LayoutError;
+use crate::folding::transcript::bundle::{Commitment, Reject};
 use crate::folding::{
-    LaneAccInstance, LaneAccumulator, LaneKey, LaneProtocol, LaneRunState, LaneSetup, Layout,
-    Span, StackTags, decide_lane, prove_lane, verify_lane,
+    LaneAccInstance, LaneAccumulator, LaneBundle, LaneKey, LaneProtocol, LaneRunState, LaneSetup,
+    Layout, Span, StackTags, decide_lane, prove_lane, verify_lane,
 };
-use crate::lifecycle::LaneIvcKey;
+use crate::lifecycle::{LaneIvc, LaneIvcKey};
 use crate::support::backend::{
     Assignment, Cpu, REACH7, Reason, Secret, SecretVec, balanced_step, nc7,
 };
-use crate::support::sumcheck::FORGE_ROUND_SUM;
-use crate::support::commitment::{KeySpec, SetupError};
+use crate::support::commitment::{KeySpec, PpDigest, SetupError};
 use crate::support::prover::ProveError;
+use crate::support::sumcheck::FORGE_ROUND_SUM;
 
 fn empty_lane_ccs(log_m: usize) -> Ccs {
     let rows = 1usize << (6 + log_m);
     let cols = 1usize << 4;
     let mats = vec![Vec::new(); row::MATRICES];
     Ccs::unpadded(rows, cols, mats, row::terms(), 4).expect("empty lane CCS")
+}
+
+fn words_to_proof_bytes(proof_words: &[u64], nonces: &[u64]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity((proof_words.len() + nonces.len()) * 8);
+    for &w in proof_words.iter().chain(nonces) {
+        bytes.extend_from_slice(&w.to_le_bytes());
+    }
+    bytes
 }
 
 #[test]
@@ -61,12 +72,16 @@ fn params_v2_key28_vectors_match_lean() {
     let ternary = StepShape::new(ccs.summary(), &Profile::V2_TERNARY_KEY28).expect("ternary shape");
     assert_eq!(ternary.norm_bound(64), 8_192);
     assert_eq!(ternary.digit_radix(), 3);
+
+    // Unsupported radices are refused by Layout constructors.
+    assert_eq!(Layout::new_radix(4, 5, &[Vec::new()]), Err(LayoutError::Radix(5)));
+    assert_eq!(Layout::from_spans_radix(16, 4, 23, 5, 1, &[]), Err(LayoutError::Radix(5)));
 }
 
 #[test]
 fn lane_fs_key28_vectors_match_lean_byte_for_byte() {
     let root = Case(load_json("lane_fs_key28/radix7_step.json"));
-    assert_eq!(root.str("schema"), "pgl-vectors/lane_fs_key28/radix7_step/v1");
+    assert_eq!(root.str("schema"), "pgl-vectors/lane_fs_key28/radix7_step/v2");
 
     // 1. All 8 balanced base-7 encoding/decoding cases.
     let layout = Layout::from_spans_radix(2, 1, 23, 7, 2, &[]).expect("single-column base-7 layout");
@@ -137,64 +152,138 @@ fn lane_fs_key28_vectors_match_lean_byte_for_byte() {
         );
     }
 
-    // 4. All 5 isolated negative reject cases.
+    // 4. Concrete honest toy step verified through production `verify_lane` (with DR-041 nonces!).
+    let honest = root.sub("honest_step");
+    let stmt = honest.sub("statement");
+    let pp_words = stmt.words("pp");
+    let pp = PpDigest::from_words(core::array::from_fn(|i| Fq::from_canonical(pp_words[i]).unwrap()));
+    let toy_ccs = empty_lane_ccs(2);
+    let toy_key = LaneKey::new(toy_ccs.summary().clone(), &Profile::V2_RADIX7_KEY28, pp)
+        .expect("toy key28 verifier key");
+    let state_words: Vec<Fq> = stmt
+        .words("state")
+        .into_iter()
+        .map(|w| Fq::from_canonical(w).unwrap())
+        .collect();
+    let (in_state, out_state) = state_words.split_at(4);
+    let fresh_cm = Commitment::new(&toy_key, vec![Rq::ZERO; 16]).expect("zero fresh cm");
+    let honest_proof_words = honest.words("proof_words");
+    let honest_nonces = honest.words("nonces");
+    let honest_bundle = LaneBundle::new(
+        out_state.to_vec(),
+        fresh_cm.clone(),
+        words_to_proof_bytes(&honest_proof_words, &honest_nonces),
+    );
+    let init_acc = LaneAccumulator::initial(&toy_key);
+    assert_eq!(
+        init_acc.words().iter().map(|w| w.get()).collect::<Vec<_>>(),
+        honest.words("acc"),
+        "toy initial accumulator words"
+    );
+    let next_acc = verify_lane(&toy_key, &init_acc, in_state, &honest_bundle)
+        .expect("honest bounded-nonce radix-7 step must verify");
+    assert_eq!(
+        next_acc.words().iter().map(|w| w.get()).collect::<Vec<_>>(),
+        honest.words("expected_next_acc"),
+        "honest bounded-nonce next accumulator must match Lean word-for-word"
+    );
+
+    // 5. All 6 isolated single-check rejections against production `verify_lane`.
     let rejects = root.list("reject_cases");
-    assert_eq!(rejects.len(), 5);
-    let key28_step_tag = step_tags.sub("key28").words("step_tag");
+    assert_eq!(rejects.len(), 6);
     for case in rejects {
         match case.str("name") {
+            "nonce_out_of_range" => {
+                let bad_bundle = LaneBundle::new(
+                    out_state.to_vec(),
+                    fresh_cm.clone(),
+                    words_to_proof_bytes(&case.words("proof_words"), &case.words("nonces")),
+                );
+                assert_eq!(
+                    verify_lane(&toy_key, &init_acc, in_state, &bad_bundle),
+                    Err(Reject::FinalCheck),
+                    "nonce >= 2^8 must be rejected by verify_lane"
+                );
+            }
+            "forged_q15_challenge" => {
+                let bad_bundle = LaneBundle::new(
+                    out_state.to_vec(),
+                    fresh_cm.clone(),
+                    words_to_proof_bytes(&case.words("proof_words"), &case.words("nonces")),
+                );
+                assert_eq!(
+                    verify_lane(&toy_key, &init_acc, in_state, &bad_bundle),
+                    Err(Reject::FinalCheck),
+                    "valid-range nonce failing Q15 must be rejected by verify_lane"
+                );
+            }
+            "bad_kappa_in_acc" => {
+                let actual_k = case.u64("actual") as usize;
+                assert_eq!(actual_k, 17);
+                let mut bad_cm = init_acc.instance().cm().to_vec();
+                bad_cm.resize(actual_k, Rq::ZERO);
+                let bad_inst = LaneAccInstance::new(
+                    bad_cm,
+                    init_acc.instance().r().to_vec(),
+                    init_acc.instance().generators().clone(),
+                    init_acc.instance().y().to_vec(),
+                    init_acc.instance().beta().to_vec(),
+                    *init_acc.instance().e(),
+                    *init_acc.instance().u(),
+                );
+                assert!(!bad_inst.fits(toy_key.shape()), "kappa=17 accumulator must fail fits on kappa=16 shape");
+                let wrong_key = LaneKey::new(
+                    toy_ccs.summary().clone(),
+                    &Profile::V2_RADIX7_KEY28.with_kappa(actual_k as u32),
+                    pp,
+                )
+                .expect("kappa=17 key");
+                let wrong_acc = LaneAccumulator::initial(&wrong_key);
+                assert_eq!(
+                    wrong_acc.words().iter().map(|w| w.get()).collect::<Vec<_>>(),
+                    case.words("acc"),
+                );
+                assert_eq!(
+                    verify_lane(&toy_key, &wrong_acc, in_state, &honest_bundle),
+                    Err(Reject::AccumulatorShape),
+                    "kappa=17 accumulator must be rejected by kappa=16 verify_lane"
+                );
+            }
+            "wrong_radix_profile" => {
+                let prof = case.sub("profile");
+                let ternary_key = LaneKey::new(
+                    empty_lane_ccs(prof.u64("log_m") as usize).summary().clone(),
+                    &Profile::V2_TERNARY_KEY28,
+                    pp,
+                )
+                .expect("ternary key");
+                assert_eq!(ternary_key.shape().param_words().as_slice(), prof.words("words").as_slice());
+                assert_eq!(
+                    [ternary_key.tags().step().0[0].get(), ternary_key.tags().step().0[1].get()].as_slice(),
+                    prof.words("step_tag").as_slice(),
+                );
+                assert_ne!(ternary_key.tags().step(), toy_key.tags().step());
+                assert_eq!(
+                    verify_lane(&ternary_key, &init_acc, in_state, &honest_bundle),
+                    Err(Reject::ForeignAccumulator),
+                    "radix-7 accumulator/proof must be rejected under ternary key"
+                );
+            }
             "digit_plus4_rejected" | "digit_minus4_rejected" => {
                 let w = case.0["w"].as_i64().expect("w");
                 let got = nc7(E::from_base(Fq::from_i64(w)));
                 assert_ne!(got, E::ZERO);
                 assert_eq!(got.re.get(), case.u64("evaluation"));
-            }
-            "bad_kappa_in_acc" => {
-                let expected_k = case.u64("expected") as usize;
-                let actual_k = case.u64("actual") as usize;
-                assert_ne!(expected_k, actual_k);
-                let ccs = empty_lane_ccs(2);
-                let shape = StepShape::new(ccs.summary(), &Profile::V2_RADIX7_KEY28).expect("shape");
-                let mut acc = LaneAccInstance::zero(&shape);
-                assert!(acc.fits(&shape));
-                let mut bad_cm = acc.cm().to_vec();
-                bad_cm.resize(actual_k, Rq::ZERO);
-                acc = LaneAccInstance::new(
-                    bad_cm,
-                    acc.r().to_vec(),
-                    acc.generators().clone(),
-                    acc.y().to_vec(),
-                    acc.beta().to_vec(),
-                    *acc.e(),
-                    *acc.u(),
+                let bad_bundle = LaneBundle::new(
+                    out_state.to_vec(),
+                    fresh_cm.clone(),
+                    words_to_proof_bytes(&case.words("proof_words"), &case.words("nonces")),
                 );
-                assert!(!acc.fits(&shape), "kappa=17 accumulator must fail fits on kappa=16 shape");
-            }
-            "forged_q15_challenge" => {
-                let seed_words = case.words("seed");
-                let seed: [Fq; DRAW] =
-                    core::array::from_fn(|i| Fq::from_canonical(seed_words[i]).unwrap());
-                let nonce = case.u64("nonce");
-                let err = bounded_nonce::verify(BoundedNonceProfile::V2_T27_B8, seed, nonce)
-                    .expect_err("forged high-norm challenge must fail Q15");
                 assert_eq!(
-                    err,
-                    BoundedNonceReject::SpectralNormExceeded {
-                        root: case.u64("root") as usize,
-                        eval_sq: case.u64("square"),
-                        bound: BoundedNonceProfile::V2_T27_B8.threshold_sq(),
-                    }
+                    verify_lane(&toy_key, &init_acc, in_state, &bad_bundle),
+                    Err(Reject::FinalCheck),
+                    "NC7({w}) != 0 forged proof must be rejected by verify_lane"
                 );
-            }
-            "wrong_radix_profile" => {
-                let prof = case.sub("profile");
-                let ccs = empty_lane_ccs(prof.u64("log_m") as usize);
-                let shape = StepShape::new(ccs.summary(), &Profile::V2_TERNARY_KEY28).expect("ternary");
-                assert_eq!(shape.param_words().as_slice(), prof.words("words").as_slice());
-                let tags = StackTags::record(&shape, LaneProtocol::V1);
-                let tag_words = [tags.step().0[0].get(), tags.step().0[1].get()];
-                assert_eq!(tag_words.as_slice(), prof.words("step_tag").as_slice());
-                assert_ne!(tag_words.as_slice(), key28_step_tag.as_slice());
             }
             other => panic!("unexpected reject case {other}"),
         }
@@ -212,10 +301,10 @@ fn lane_package_key28_matches_lean_word_for_word() {
 
     let (ccs, witness, inputs) = circuit_files(&meta);
     let pkg = Package::from_bytes_with_profile(&ccs, &witness, inputs, Profile::V2_RADIX7_KEY28)
-        .expect("key28 F' package loads directly without relaid_on");
+        .expect("key28 F' package loads directly");
     circuit_is_leans(&meta, &pkg);
 
-    // Attach the reference chainApp on all-Field spans and compare interface, region.bin, and pp!
+    // Attach the reference chainApp on all-Field spans and compare interface, region.bin, and pp.
     let app = chain::circuit();
     let app_bytes = package_file(&meta, "reference");
     assert_eq!(app.ccs().to_bytes(), app_bytes, "reference chainApp matches app.bin");
@@ -243,6 +332,7 @@ fn lane_package_key28_matches_lean_word_for_word() {
         hex(meta["golden"]["pp"].as_str().unwrap()).as_slice(),
         "key28 reference pp must match Lean byte-for-byte"
     );
+    assert_eq!(key.lane_key().proof_len(), 5_856, "key28 proof is 728 step words + 4 nonce words");
 
     // Compare assembled block region cell-for-cell against Lean's region.bin.
     let assembled = assembly.to_ccs();
@@ -258,6 +348,38 @@ fn lane_package_key28_matches_lean_word_for_word() {
         }
     }
     assert_eq!(got_region, words(&package_file(&meta, "region")), "key28 region matches Lean cell-for-cell");
+
+    // Run REAL LaneIvc::start + step 0 on Lean's 3,701-input key28 F' package and assert
+    // the produced assignment matches Lean's assignment.bin word-for-word (including nonces [1, 0, 0, 0])!
+    let setup = key.prover_setup();
+    let cpu = Cpu::default();
+    let z0: Vec<Fq> = meta["golden"]["z0"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| Fq::from_canonical(s.as_str().unwrap().parse().unwrap()).unwrap())
+        .collect();
+    let z1: Vec<Fq> = meta["golden"]["z1"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| Fq::from_canonical(s.as_str().unwrap().parse().unwrap()).unwrap())
+        .collect();
+    let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).expect("key28 LaneIvc::start accepts 3,701 inputs");
+    ivc.step(&[]).expect("key28 base step succeeds");
+    assert_eq!(ivc.state(), &z1[..], "key28 base step next state matches Lean");
+    let got_assignment: Vec<u64> = ivc
+        .last_assignment()
+        .expect("base assignment")
+        .declassify(Reason::Export)
+        .into_iter()
+        .map(|w| w.get())
+        .collect();
+    assert_eq!(
+        got_assignment,
+        words(&package_file(&meta, "assignment")),
+        "key28 LaneIvc base-step assignment matches Lean's assignment.bin word-for-word"
+    );
 
     // Mixed layout (every 10th own column Field, rest Lane) matches Lean's mixed.pp byte-for-byte.
     let mixed_spans: Vec<Span> = (0..spans.len())
@@ -279,9 +401,6 @@ fn lane_package_key28_matches_lean_word_for_word() {
     );
 }
 
-/// Build a small 64-element, 64-column radix-7 CCS whose rows hold on `z`, plus an assignment
-/// where column 1 holds `z_1` (e.g. `4`, outside `[-3, 3]` for a 1-lane span) while still keeping
-/// every CCS row satisfied by compensating column 0.
 fn small_radix7_circuit(col1_val: Fq, profile: Profile, radix: u32) -> (Ccs, Layout, Vec<Fq>) {
     let elements = 64usize;
     let cols = 64usize;
@@ -292,14 +411,12 @@ fn small_radix7_circuit(col1_val: Fq, profile: Profile, radix: u32) -> (Ccs, Lay
     z[2] = Fq::from_i64(2);
     z[3] = Fq::from_i64(-3);
     z[4] = z[1] * z[2];
-    // Row 0: z[1] * z[2] - z[4] = 0.
     let m_a = vec![Cell { row: 0, col: 1, val: Fq::ONE }];
     let m_b = vec![Cell { row: 0, col: 2, val: Fq::ONE }];
     let m_c = vec![Cell { row: 0, col: 4, val: Fq::ONE }];
     let m_s = Vec::new();
     let ccs = Ccs::unpadded(rows, cols, vec![m_a, m_b, m_c, m_s], row::terms(), 0).expect("ccs");
     let digits = profile.field_digits();
-    // Put column 1 on a 1-lane span (`Span::Lane`) and remaining columns on `Span::Field`.
     let mut spans = vec![Span::Lane];
     spans.extend(vec![Span::Field; cols - 2]);
     let layout = Layout::from_spans_radix(cols, elements, digits, radix, 1, &spans).expect("layout");
@@ -330,7 +447,7 @@ fn radix7_multistep_fold_radix_binding_and_digit4_forgery_rejection() {
         Err(SetupError::Layout)
     );
 
-    // Honest 3-step radix-7 folding and final decision.
+    // Honest 3-step radix-7 folding with bounded-nonce Q15 challenges and final decision.
     let setup = LaneSetup::new(ccs.clone(), layout7.clone(), Profile::V2_RADIX7_KEY28, KeySpec::Seed(seed))
         .expect("radix7 setup");
     let vk: &LaneKey = setup.verifier_key();
@@ -340,6 +457,14 @@ fn radix7_multistep_fold_radix_binding_and_digit4_forgery_rejection() {
     for step in 0..3u32 {
         let bundle = prove_lane(&setup, &cpu, &mut run, secret_assignment(&z_ok))
             .expect("honest radix7 step");
+        assert_eq!(bundle.proof().len(), vk.proof_len());
+        // Tampering any of the 4 trailing nonce words to 256 (>= 2^8) must fail verify_lane.
+        let mut tampered_bytes = bundle.proof().to_vec();
+        let n = tampered_bytes.len();
+        tampered_bytes[n - 8..n].copy_from_slice(&256u64.to_le_bytes());
+        let tampered = LaneBundle::new(bundle.output_state().to_vec(), bundle.fresh().clone(), tampered_bytes);
+        assert_eq!(verify_lane(vk, &acc, &[], &tampered), Err(Reject::FinalCheck));
+
         let verified = verify_lane(vk, &acc, &[], &bundle).expect("radix7 step verifies");
         assert_eq!(&verified, run.accumulator());
         assert_eq!(run.accumulator().index(), step + 1);
@@ -347,17 +472,14 @@ fn radix7_multistep_fold_radix_binding_and_digit4_forgery_rejection() {
     }
     assert!(decide_lane(&setup, &cpu, &run, vk.shape().norm_bound(3)).expect("decide_lane"));
 
-    // Adversarial digit -4 on column 1 (1-lane span, satisfies CCS row 0 since z[4] = (-4)*2 = -8):
-    // 1) Honest prover refuses it with RoundSum because NC7(-4) != 0 and outside-span count > 0.
+    // Out-of-span digit -4 on column 1: honest prover refuses with RoundSum, and forcing
+    // round 0's sum via FORGE_ROUND_SUM is caught by verify_lane self-check.
     let (_, _, z_bad) = small_radix7_circuit(Fq::from_i64(-4), Profile::V2_RADIX7_KEY28, 7);
     let mut bad_run = LaneRunState::initial(&setup, &cpu).expect("bad initial");
     assert_eq!(
         prove_lane(&setup, &cpu, &mut bad_run, secret_assignment(&z_bad)).map(drop),
         Err(ProveError::RoundSum)
     );
-
-    // 2) Even if a cheating prover forces round 0's sum via FORGE_ROUND_SUM to emit a forged
-    //    transcript for digit -4, the verifier self-check rejects it!
     let forge_res = {
         FORGE_ROUND_SUM.with(|flag| flag.set(true));
         let mut r = LaneRunState::initial(&setup, &cpu).expect("forge initial");
@@ -390,13 +512,11 @@ fn key19_kappa16_radix7_compression_and_binding_checks() {
     let run = Run::of_setup(&setup, 2, run_state.accumulator().instance(), fresh_cm.elements(), &[])
         .expect("run");
 
-    // Commit both Recursive and Direct 512-block (key19) kappa=16 keys.
     let pk_rec = ProverKey::new_with_mode(&SEED, 512, 16, AkitaSetupMode::Recursive).expect("key19 rec");
     let pk_dir = ProverKey::new_with_mode(&SEED, 512, 16, AkitaSetupMode::Direct).expect("key19 dir");
     let vk_rec = pk_rec.verification_key();
     let vk_dir = pk_dir.verification_key();
 
-    // VK2 binds kappa and setup_mode cleanly.
     assert_eq!(&vk_rec.to_bytes()[..16], b"PGL-COMPRESS-VK2");
     assert_eq!(&vk_dir.to_bytes()[..16], b"PGL-COMPRESS-VK2");
     assert_ne!(vk_rec.to_bytes(), vk_dir.to_bytes());
@@ -405,7 +525,6 @@ fn key19_kappa16_radix7_compression_and_binding_checks() {
     assert_eq!(vk_dir.kappa(), 16);
     assert!(matches!(VerificationKey::from_bytes(&vk_rec.to_bytes()), Err(CompressError::Key(_))));
 
-    // Prove and verify under Recursive key19; refuse under Direct key19 and v1 key20!
     let carried = run_state.claims();
     let proof_rec = compress::prove(
         &pk_rec,
@@ -426,7 +545,6 @@ fn key19_kappa16_radix7_compression_and_binding_checks() {
         "kappa=16 run must be refused under v1 kappa=17 key"
     );
 
-    // Prove and verify under Direct key19; refuse under Recursive key19!
     let (fresh2, _) = LaneFresh::new(&setup, &cpu, secret_assignment(&z_ok)).expect("fresh2");
     let proof_dir = compress::prove(
         &pk_dir,
@@ -446,8 +564,8 @@ fn run_key28_radix7_4x2_bench(mode: crate::compress::AkitaSetupMode) {
     use std::time::Instant;
 
     use crate::compress::key::SEED;
-    use crate::compress::{self, ProverKey, Run, RunWitness};
-    use crate::folding::LaneFresh;
+    use crate::compress::ProverKey;
+    use crate::lifecycle::{RunStatement, compress_lane_ivc, verify_lane_ivc_compressed};
 
     let meta = load_json("lane_package_key28/fprime_key28.json");
     let (ccs_bytes, witness_bytes, inputs) = circuit_files(&meta);
@@ -457,101 +575,68 @@ fn run_key28_radix7_4x2_bench(mode: crate::compress::AkitaSetupMode) {
     let spans = vec![Span::Field; app.columns() - 9];
     let assembly = LaneAssembly::new(pkg, app, &spans).expect("assemble key28");
 
-    // Golden base-step assignment from Lean's key28 F' package (real 97,777-column witness!).
-    let golden_z: Vec<Fq> = words(&package_file(&meta, "assignment"))
-        .into_iter()
-        .map(|w| Fq::from_canonical(w).expect("canonical"))
-        .collect();
-
     let blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
     let t_key = Instant::now();
     let (pk, shared) = ProverKey::new_with_shared_key_and_mode(&SEED, blocks, 16, mode)
         .expect("commit key28");
     let key_s = t_key.elapsed().as_secs_f64();
 
-    let mut setup = LaneSetup::new(
-        assembly.to_ccs(),
-        assembly.layout().clone(),
-        Profile::V2_RADIX7_KEY28,
-        KeySpec::Seed(SEED),
-    )
-    .expect("key28 setup");
+    let ivc_key = LaneIvcKey::new(assembly.clone(), SEED);
+    let mut setup = ivc_key.prover_setup();
     assert!(setup.share_commitment_key(&shared), "key28 setup must share Akita commitment key");
     let cpu = Cpu::default();
 
-    // Prepare 4 two-step runs (each has 1 folded step + 1 fresh step).
+    // Run 4 real two-step LaneIvc runs on Lean's key28 F' package (step 0 + recursive step 1
+    // verifying the previous bounded-nonce Q15 fold inside F'!).
     let t_steps = Instant::now();
-    let mut states = Vec::with_capacity(4);
-    let mut fresh_cms = Vec::with_capacity(4);
-    let mut fresh_pubs = Vec::with_capacity(4);
-    let mut fresh_insts = Vec::with_capacity(4);
-    for _ in 0..4 {
-        let mut st = LaneRunState::initial(&setup, &cpu).expect("initial");
-        let _ = prove_lane(&setup, &cpu, &mut st, secret_assignment(&golden_z))
-            .expect("step 1");
-        let (fresh, cm) = LaneFresh::new(&setup, &cpu, secret_assignment(&golden_z))
-            .expect("fresh");
-        fresh_pubs.push(fresh.public().to_vec());
-        fresh_cms.push(cm);
-        fresh_insts.push(fresh);
-        states.push(st);
+    let mut z0s = Vec::with_capacity(4);
+    let mut ivcs = Vec::with_capacity(4);
+    for run_idx in 0..4u64 {
+        let z0 = [1 + run_idx, 2 + run_idx, 3 + run_idx, 4 + run_idx].map(Fq::reduce);
+        let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).expect("key28 start");
+        ivc.step(&[]).expect("step 0 (base)");
+        ivc.step(&[]).expect("step 1 (recursive F' with bounded-nonce Q15)");
+        z0s.push(z0);
+        ivcs.push(ivc);
     }
     let steps_s = t_steps.elapsed().as_secs_f64();
 
-    let runs: Vec<Run<'_>> = (0..4)
-        .map(|i| {
-            Run::of_setup(
-                &setup,
-                2,
-                states[i].accumulator().instance(),
-                fresh_cms[i].elements(),
-                &fresh_pubs[i],
-            )
-            .expect("run")
-        })
-        .collect();
-    let witnesses: Vec<RunWitness<'_>> = states
-        .iter()
-        .zip(fresh_insts)
-        .map(|(st, inst)| RunWitness {
-            running: Some((st.witness(), st.claims())),
-            instance: inst,
-        })
-        .collect();
-
+    let pairs: Vec<(&LaneIvcKey, &LaneIvc<'_>)> = ivcs.iter().map(|ivc| (&ivc_key, ivc)).collect();
     let t_prove = Instant::now();
-    let proof = compress::prove(&pk, &runs, witnesses).expect("key28 4x2 prove");
+    let proof = compress_lane_ivc(&pk, &pairs).expect("key28 4x2 compress_lane_ivc");
     let prove_s = t_prove.elapsed().as_secs_f64();
+    let proof_bytes = proof.to_bytes();
 
+    let statements: Vec<RunStatement<'_>> = ivcs
+        .iter()
+        .zip(&z0s)
+        .map(|(ivc, z0)| RunStatement { key: &ivc_key, steps: ivc.steps(), z0: &z0[..], zn: ivc.state() })
+        .collect();
     let t_verify = Instant::now();
-    compress::verify(pk.verification_key(), &runs, &proof).expect("key28 4x2 verify");
+    verify_lane_ivc_compressed(pk.verification_key(), &statements, &proof_bytes)
+        .expect("key28 4x2 verify_lane_ivc_compressed");
     let verify_s = t_verify.elapsed().as_secs_f64();
 
     let vk_bytes = pk.verification_key().to_bytes();
     assert_eq!(&vk_bytes[..16], b"PGL-COMPRESS-VK2");
-    let proof_bytes = proof.witness_commitment.len()
-        + proof.inverse_commitment.len()
-        + proof.opening.len()
-        + proof.rounds.len() * 64
-        + proof.key_rounds.len() * 48
-        + proof.fresh.iter().map(|r| r.iter().map(|c| c.len() * 16).sum::<usize>()).sum::<usize>()
-        + proof.named.iter().map(|n| (1 + n.eval_a.len()) * D * 16).sum::<usize>();
+    let _ = codec::RQ_BYTES;
     std::eprintln!(
-        "KEY28_RADIX7_4x2 mode={mode:?} key_s={key_s:.3} steps_s={steps_s:.3} prove_s={prove_s:.3} verify_s={verify_s:.3} arg_bytes={proof_bytes} vk_bytes={}",
+        "KEY28_RADIX7_4x2 mode={mode:?} key_s={key_s:.3} steps_s={steps_s:.3} prove_s={prove_s:.3} verify_s={verify_s:.3} total_proof_bytes={} vk_bytes={}",
+        proof_bytes.len(),
         vk_bytes.len()
     );
 }
 
 #[cfg(feature = "compress")]
 #[test]
-#[ignore = "full key28 4x2 Recursive compression benchmark; run in release with --test-threads=1"]
+#[ignore = "full key28 4x2 Recursive LaneIvc compression benchmark; run in release with --test-threads=1"]
 fn compress_key28_radix7_4x2_recursive_bench() {
     run_key28_radix7_4x2_bench(crate::compress::AkitaSetupMode::Recursive);
 }
 
 #[cfg(feature = "compress")]
 #[test]
-#[ignore = "full key28 4x2 Direct compression benchmark; run in release with --test-threads=1"]
+#[ignore = "full key28 4x2 Direct LaneIvc compression benchmark; run in release with --test-threads=1"]
 fn compress_key28_radix7_4x2_direct_bench() {
     run_key28_radix7_4x2_bench(crate::compress::AkitaSetupMode::Direct);
 }

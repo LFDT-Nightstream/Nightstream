@@ -95,8 +95,8 @@ pub enum ShapeError {
     /// elements (512 bytes each), so an unbounded κ from a key's bytes is an unbounded allocation.
     /// No profile in use has a larger κ: v1's is 17, and the vectors' is 2 or 17.
     Kappa(u32),
-    /// `b` must be in `1..=Profile::V1.nc_b`. Every key records round messages of `2b` elements of
-    /// `E`, so the same holds for `b`. Every profile in use has `b = 2`.
+    /// `b` must be a supported norm bound (`2` for balanced ternary, `4` for balanced base-7),
+    /// and `op_bound` must be a supported challenge operator bound (`128`, `27`, or `21`).
     Range(u32),
     /// `L` must be in `1..=2^16`, since an index is absorbed as one word and must stay small.
     MaxFolds(u32),
@@ -130,7 +130,7 @@ impl StepShape {
         if !(1..=Profile::V1.kappa).contains(&profile.kappa) {
             return Err(ShapeError::Kappa(profile.kappa));
         }
-        if !Profile::takes_nc_b(profile.nc_b) {
+        if !Profile::takes_nc_b(profile.nc_b) || !matches!(profile.op_bound, 21 | 27 | 128) {
             return Err(ShapeError::Range(profile.nc_b));
         }
         if profile.max_folds == 0 || profile.max_folds > 1 << 16 {
@@ -256,6 +256,23 @@ impl StepShape {
             B_C,
             self.op_bound,
         ]
+    }
+
+    /// The bounded-nonce Q15 sampler profile required for this step shape, or `None` for v1's
+    /// direct `T = 128` challenge draw.
+    pub(crate) fn bounded_nonce_profile(&self) -> Option<pgl_hash::BoundedNonceProfile> {
+        match self.op_bound {
+            128 => None,
+            27 => Some(pgl_hash::BoundedNonceProfile::V2_T27_B8),
+            21 => Some(pgl_hash::BoundedNonceProfile::V2_T21_B9),
+            _ => unreachable!("StepShape::new validates op_bound"),
+        }
+    }
+
+    /// Number of trailing nonce words carried by a step proof (`0` for v1, `4` for bounded-nonce
+    /// profiles: `σ`, `δ`, `α_F`, `c`).
+    pub(crate) fn bounded_nonce_words(&self) -> usize {
+        if self.bounded_nonce_profile().is_some() { 4 } else { 0 }
     }
 
     /// The final check's `L_∞` bound after `folds` folds, `folds · 128 · (b − 1)`: every challenge

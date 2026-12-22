@@ -63,13 +63,22 @@ private def rejects : IO (List Json) := do
   let original := challenge .vk2 17
   let changed := challenge .vk2 16
   if original = changed then throw (IO.userError "wire kind accepted")
+  let k := key 16 .direct
+  let other := { k with kappa := 17 }
+  let start := fun v => freshOnlyStart layout v runs 16 witness
+  if checkKappa other.kappa [16,16] || encodeVK2 other == encodeVK2 k ||
+      drawFour (start k) == drawFour (start other) then
+    throw (IO.userError "VK2 rank swap accepted")
   return [← mismatch "wrong_kappa_general" 16 [16,17],
     ← mismatch "wrong_kappa_fresh_only_one_step" 17 [15],
     Json.mkObj [("name", toJson "swapped_setup_mode"), ("encoded_hex", toJson (Export.hex recursive)),
       ("expected_hex", toJson (Export.hex (encodeVK2 (key 16 .direct))))],
     Json.mkObj [("name", toJson "wire_kind_17_reencoded_as_16"), ("version", toJson 2),
       ("original_kind", toJson 17), ("reencoded_kind", toJson 16),
-      ("original_squeeze", toJson original), ("reencoded_squeeze", toJson changed)]]
+      ("original_squeeze", toJson original), ("reencoded_squeeze", toJson changed)],
+    Json.mkObj [("name", toJson "swapped_kappa_vk2"), ("run_kappas", toJson [16,16]),
+      ("expected_hex", toJson (Export.hex (encodeVK2 k))), ("encoded_hex", toJson (Export.hex (encodeVK2 other))),
+      ("original_squeeze", toJson (drawFour (start k))), ("swapped_squeeze", toJson (drawFour (start other)))]]
 
 def main : IO Unit := do
   let v1 ← keyCase .vk1 (key 17 .recursive)

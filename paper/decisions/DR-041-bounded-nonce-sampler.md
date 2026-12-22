@@ -33,7 +33,7 @@ The tighter profile `v2SamplerT21B9` uses `T = 21` and `b = 9` (`512` candidate 
 
 Under the input dependency and row hypotheses of `fprime_challenge_bind_sound`, the decoded challenge has exact Euclidean operator norm at most `T` (`SpectralQ15GadgetSoundness`).
 The threshold must fit 25 unsigned ternary digits (`< 3^25`) and the nonce range must fit the field.
-The lane transition theorems `v2SamplerT27B8_transition` and `v2SamplerT21B9_transition` (`FPrimeBoundedNonceContract`) lift the `F'` specification over the v1 sponge to a lane transition whose four replayed challenges (`σ`, `δ`, `αF`, `c`) each satisfy `‖c‖_{op,2} ≤ T`.
+The lane transition theorems `v2SamplerT27B8_transition` and `v2SamplerT21B9_transition` (`FPrimeBoundedNonceContract`) lift the `F'` specification over the v1 sponge (`t ≥ 1`, iteration limit `L = 2^k` with `2^k + 1 < q`, a valid application witness, and a matching next state) to a lane transition whose four replayed challenges (`σ`, `δ`, `αF`, `c`) each satisfy `‖c‖_{op,2} ≤ T`.
 
 Completeness and grinding bounds are proved separately in `BoundedNonceQ15Completeness` and `BoundedNonceGrindingBound`:
 

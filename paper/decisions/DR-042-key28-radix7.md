@@ -42,7 +42,7 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
 
 5. **Concrete IVC completeness and knowledge soundness.**
    - `V2Key28LaneComplete` constructs the step-by-step prover and proves `Scheme.Complete` for valid runs of `n ≤ 64` folds with a final coefficient bound of `384 · n`, under the explicit antecedents `V2Key28LaneFits`, `Block.FitsSpans`, and `NonceExists`.
-   - `V2Key28LaneKnowledgeSound` proves the degree-7 norm-check coefficient bound (`‖w‖_∞ ≤ 3`) and bridges reverse tree extraction directly to the exact IVC fresh relation under `Assumption1` and closure.
+   - `V2Key28LaneKnowledgeSound` proves the degree-7 norm-check coefficient bound (`‖w‖_∞ ≤ 3`) and, under `V2Key28LaneFits`, bridges reverse tree extraction (requiring `AllZero` for fresh-tree extraction) to the exact IVC fresh relation and proves the uncompressed knowledge-soundness chain under `Assumption1`, closure, initial-stage admission, and an adversary step bound.
    - `V2Key28LaneCompressedKnowledgeSound` instantiates the concrete single-run compressed verification game fixing recursive setup mode (`VK2` binding, rank 16, and wire kind 15 for every run length), taking `V2Key28LaneFits`, `ReadyLayout`, `Assumption1`, closure, simulated-stage admission, and `OpeningKnowledge`, and retaining explicit collision and broken-extraction terms; the gate checks the supplied commitment's length while commitment opening and sponge replay sit behind `OpeningKnowledge` strictly above Akita's proof modules.
 
 ## Measured Performance (`4 × 2` Compression)

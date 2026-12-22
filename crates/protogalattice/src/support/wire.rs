@@ -8,7 +8,7 @@
 //! | Kind | Body after the header |
 //! |---|---|
 //! | `Commitment` (3) | `encodeVec cm`, κ ring elements, under the step's key |
-//! | `LaneKey` (11) | the step on the lane cube: profile `κ, b, L` (LE4 each); `ℓ₁`, `ℓz` (LE4 each), so `2^(6+ℓ₁)` rows and `2^ℓz` columns; `s, #terms` (LE4), each term `coeff` (LE8), `|S_j|` (LE4), `S_j…` (LE4); the state width `w` (LE4), then for each matrix its number of public cells (LE4) and each cell's `row`, `col` (LE4) and `val` (LE8); `pp` (4 × LE8) |
+//! | `LaneKey` (11) | the step on the lane cube: profile `κ, b, L` (LE4 each), plus `op_bound` (LE8) on bounded-nonce versions `3` (v1) and `4` (compact v2); `ℓ₁`, `ℓz` (LE4 each), so `2^(6+ℓ₁)` rows and `2^ℓz` columns; `s, #terms` (LE4), each term `coeff` (LE8), `|S_j|` (LE4), `S_j…` (LE4); the state width `w` (LE4), then for each matrix its number of public cells (LE4) and each cell's `row`, `col` (LE4) and `val` (LE8); `pp` (4 × LE8) |
 //! | `LaneAccumulator` (12) | `index` (LE4); `cm ‖ r ‖ λ⃗ ‖ μ_0 ‖ K ‖ Ŷ ‖ β ‖ e ‖ u` as LE8 words, the digest's order (`laneAccBytes`: κ ring elements, then `ℓ₀ + ℓ₁`, `ℓ₂`, 1 and `64 s` elements of E, each its two coordinates, then 2, 1, 1 and 1 ring elements) |
 //! | `LaneBundle` (13) | the output state `s_out` (`w` × LE8) ‖ `encodeVec fresh` (κ ring elements) ‖ the proof, exactly `proof_len` bytes (`encodeStackProof` at `kl = kh`) |
 //! | `LaneFinalProof` (14) | v1's one-slot IVC on the lane cube: `U_n`'s words as `LaneAccumulator`'s, without the index ‖ the last fresh instance's input state (`w` × LE8) ‖ the last fold's `LaneBundle` body ‖ `encodeVec` of `U_{n+1}`'s witness, the elements the assembly's columns reach on its layout (`crate::lifecycle`) |
@@ -18,10 +18,11 @@
 //! bundle of the step before DR-027; kinds 1, 7, 8 and 9 the key, the accumulator, the bundle and
 //! the final proof of DR-027's stacked step on the position cube, and kind 10 the compressed final
 //! proof of its runs (DR-028's unit C8), before DR-030 moved v1 to the lane cube. No decoder reads
-//! them. Header: `b"PGL"`, a kind byte, a version byte (1). Decoders are exact (no trailing bytes,
-//! every word canonical) and read public bytes only. Derived values (tags, digests, the proof
-//! length) are never stored: a decoder recomputes them from the shape (per *derive instead of
-//! sync*).
+//! them. Header: `b"PGL"`, a kind byte, a version byte (`1` for v1, `2` for compact v2; `LaneKey`
+//! additionally uses `3` for v1 bounded-nonce and `4` for compact v2 bounded-nonce). Decoders are
+//! exact (no trailing bytes, every word canonical) and read public bytes only. Derived values
+//! (tags, digests, the proof length) are never stored: a decoder recomputes them from the shape
+//! (per *derive instead of sync*).
 //!
 //! `Writer::raw` and `Reader::raw` read and write without a header. The prover's witness export
 //! uses them (`LaneRunState::export_witness`), and `Reader::raw` reads Lean's package for `F'`

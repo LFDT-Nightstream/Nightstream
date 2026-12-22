@@ -130,9 +130,11 @@ fn run_block(block: &Application, zi: &[Fq], private_inputs: &[Secret<Fq>]) -> R
 /// `z_{i+1}`: `h_in = stateHash(key, i, z0, z_i, U_i)` and
 /// `x = stateHash(key, i + 1, z0, z_{i+1}, U_{i+1})` from the two accumulators' digests, the key's 4
 /// words, `i`, the three states, `acc`, `U_i`'s words, then the fresh instance and the proof's
-/// `proof_words` words. At step 0, which folds nothing, `fold` is `None` and they are zeros, since
-/// `F'` turns its verifier off there (`zeroProof`); after it they are `fold`'s commitment, the
-/// folded assignment's public state and the fold's proof.
+/// `proof_words` words. At step 0, which folds nothing, `fold` is `None` and the fresh instance,
+/// public state, and stack-proof words are zeros, since `F'` turns its verifier off there
+/// (`zeroProof`), while bounded-nonce profiles append the four passing DR-041 nonces for the
+/// zero-proof base transcript (e.g., `[1, 0, 0, 0]` at `key28`); after step 0 they are `fold`'s
+/// commitment, the folded assignment's public state, and the fold's proof.
 fn input_slot(key: &LaneKey, i: u32, [z0, zi, next]: [&[Fq]; 3], [running, folded]: [&[Fq; 4]; 2], acc: &[Fq], fold: Option<(&Commitment, &[Fq], &[u8])>, proof_words: usize) -> Result<Vec<Fq>, ProveError> {
     let shape = key.shape();
     let (w, fresh) = (shape.state_width(), shape.kappa() * D);

@@ -245,7 +245,9 @@ impl LaneBundle {
     pub fn fresh(&self) -> &Commitment {
         &self.0.fresh
     }
-    /// The proof's bytes, exactly Lean's `encodeStackProof` at `kl = kh`.
+    /// The proof's bytes: Lean's `encodeStackProof` at `kl = kh`, followed by four canonical
+    /// little-endian DR-041 nonce words (`32` bytes) on bounded-nonce profiles (`5,824 + 32 =
+    /// 5,856` bytes at `key28`).
     pub fn proof(&self) -> &[u8] {
         &self.0.proof
     }

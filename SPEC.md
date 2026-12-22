@@ -711,7 +711,7 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   Each nonce must be below 256. Acceptance implies that each replayed challenge has Euclidean operator norm at most 27.
   `V2Key28LaneComplete` (`e7ba89e5656e61b0`) proves acceptance for valid runs of at most 64 steps under `V2Key28LaneFits`, `Block.FitsSpans`, and `NonceExists` (every five-word seed has a passing nonce).
   After `n` folds, `Key28.finalCheck` requires `‖W‖_∞ ≤ n · 128 · (4 − 1) = 384 · n` for the final witness.
-  `V2Key28LaneKnowledgeSound` (`a1182ec9c79a6efa`) links extraction under `V2Key28LaneFits` (with `AllZero` on fresh trees) to the fresh relation with coefficient bound 3 and proves reverse extraction under `Assumption1`, closure, initial-stage admission, and an adversary step bound.
+  `V2Key28LaneKnowledgeSound` (`a1182ec9c79a6efa`) links extraction under `V2Key28LaneFits` (for any valid strategy on an accepted tree, with `AllZero` on fresh trees) to the fresh relation with coefficient bound 3 and proves reverse extraction under `Assumption1`, closure, initial-stage admission, and an adversary step bound.
   `V2Key28LaneCompressedKnowledgeSound` (`ba6f5ecfc9dec029`) applies to the single-run rank-16 compression game with recursive setup mode, `VK2` binding, and a rank check on a supplied wire record, retaining explicit collision and broken-extraction terms.
   `Key28.Gate` requires general compression (kind 15) for both one-step and longer radix-7 runs.
   Only ternary profiles (`b = 2`) can use direct fresh-only compression (kinds 16 and 17).

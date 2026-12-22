@@ -33,14 +33,14 @@ The tighter profile `v2SamplerT21B9` uses `T = 21` and `b = 9` (`512` candidate 
 
 Under the input dependency and row hypotheses of `fprime_challenge_bind_sound`, the decoded challenge has exact Euclidean operator norm at most `T` (`SpectralQ15GadgetSoundness`).
 The threshold must fit 25 unsigned ternary digits (`< 3^25`) and the nonce range must fit the field.
-The lane transition theorems `v2SamplerT27B8_transition` and `v2SamplerT21B9_transition` (`FPrimeBoundedNonceContract`) lift the `F'` specification over the v1 sponge (`t ≥ 1`, iteration limit `L = 2^k` with `2^k + 1 < q`, a valid application witness, and a matching next state) to a lane transition whose four replayed challenges (`σ`, `δ`, `αF`, `c`) each satisfy `‖c‖_{op,2} ≤ T`.
+The lane transition theorems `v2SamplerT27B8_transition` and `v2SamplerT21B9_transition` (`FPrimeBoundedNonceContract`) lift the `F'` specification over the v1 sponge (with non-square extension parameter `r`, `t ≥ 1`, iteration limit `L = 2^k` with `2^k + 1 < q`, a valid application witness, and a matching next state) to a lane transition whose four replayed challenges (`σ`, `δ`, `αF`, `c`) each satisfy `‖c‖_{op,2} ≤ T`.
 
 Completeness and grinding bounds are proved separately in `BoundedNonceQ15Completeness` and `BoundedNonceGrindingBound`:
 
 - `uniform_t27_nonce8_honest_failure_lt` proves that at least 35% of `[−2, 2]^64` passes the Q15 check at `T = 27`, so the probability that 256 uniform independent five-word draws all fail is below `2^−128`.
 - `uniform_t26_nonce11_honest_failure_lt` proves the corresponding `< 2^−128` bound at `(T, b) = (26, 11)` (at least 6% pass rate).
 - No honest failure probability bound is claimed here for `(21, 9)` or for the deterministic Poseidon2 permutation.
-- `bounded_nonce_grinding_adaptive_le` bounds adaptive nonce grinding in the random-oracle model for a query budget and bad-set size per transcript, bounding a single bad challenge per transcript by `2^−140` at `b = 8` (and at most `2^−128` for `b ≤ 20`).
+- `bounded_nonce_grinding_adaptive_le` bounds adaptive nonce grinding in the random-oracle model for a total query budget `Qn` and per-transcript bad-set size `K` by `Qn · (1 + 2^−171) · K / 5^64`; `bounded_nonce_grinding_bits` specializes that expression to `Qn = 2^b` queries and a singleton bad set (`K = 1`), giving at most `2^−140` at `b = 8` and at most `2^−128` for `b ≤ 20`.
 
 ## Cross-Language Verification
 

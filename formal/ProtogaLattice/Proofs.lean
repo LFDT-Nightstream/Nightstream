@@ -83,6 +83,7 @@ import ProtogaLattice.Proofs.Cost.Update
 import ProtogaLattice.Proofs.Cost.Update.Count
 import ProtogaLattice.Proofs.Cost.Update.Snapshot
 import ProtogaLattice.Proofs.Cost.Update.Suffix
+import ProtogaLattice.Proofs.FPrime.SamplerHook
 import ProtogaLattice.Proofs.Folding.Boot.Basis
 import ProtogaLattice.Proofs.Folding.Boot.HomogExtract
 import ProtogaLattice.Proofs.Folding.Lane.Chain
@@ -95,6 +96,8 @@ import ProtogaLattice.Proofs.Folding.Merged.Computation.RangeBound
 import ProtogaLattice.Proofs.Folding.Merged.Extractor
 import ProtogaLattice.Proofs.Folding.Merged.Fold
 import ProtogaLattice.Proofs.Folding.Lane.Phases
+import ProtogaLattice.Proofs.Folding.Lane.RadixLayout
+import ProtogaLattice.Proofs.Folding.Lane.WholeL2Extract
 import ProtogaLattice.Proofs.Folding.Merged.Sumcheck
 import ProtogaLattice.Proofs.Folding.Pair
 import ProtogaLattice.Proofs.Folding.PGLFold.Cheat

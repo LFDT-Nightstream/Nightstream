@@ -2,6 +2,8 @@ import ProtogaLattice.Foundations.Commitments.ConstantColumnSIS
 import ProtogaLattice.Foundations.Commitments.Homog
 import ProtogaLattice.Foundations.Field.Fq2.Field
 import ProtogaLattice.Foundations.Field.Fq2.Wide
+import ProtogaLattice.Foundations.Norms.Spectral
+import ProtogaLattice.Foundations.Norms.WholeWitnessL2
 import ProtogaLattice.Foundations.Polynomials.Computation.MPoly
 import ProtogaLattice.Foundations.Polynomials.Computation.Tabulate
 import ProtogaLattice.Foundations.Polynomials.Interpolation

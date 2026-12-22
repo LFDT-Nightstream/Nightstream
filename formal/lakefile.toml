@@ -81,6 +81,7 @@ roots = [
   "tests.Exec.ExecOrbit63",
   "tests.Exec.ExecBatch8",
   "tests.Exec.ExecFold",
+  "tests.Exec.ExecGroundwork",
   "tests.Exec.ExecRange",
   "tests.Exec.ExecBoot",
   "tests.Exec.ExecHash",

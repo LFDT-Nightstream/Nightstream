@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 525 targets in 75 test modules.
-- 505 depend on: choice, Quot.sound, propext.
+- 529 targets in 76 test modules.
+- 509 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -303,6 +303,15 @@ These theorems state the indicated proposition under the listed binders or recor
 | `Poseidon2CCS` | `poseidon2CCS` | choice, Quot.sound, propext |  | `4b9014d868807ce6` | Poseidon2 as a CCS over `ℤ_q` on a state of width `w`, for any instance with `α > 0` and any sizes that fit. |
 | `Poseidon2CircuitV1` | `poseidon2CircuitV1` | choice, Quot.sound, propext |  | `bda17a30085b2f2e` | DR-014's golden circuit, DR-008's instance on a state of width 16 with `M = n = 256`, has 150 S-boxes, its cells on its first 166 rows and an honest assignment of 183 columns; an assignment with `z_0 = 1` that satisfies it has output state `permute` of its input state; and the honest assignment of any 16 elements satisfies it, holds them as its input state, and holds their permutation as its output state. |
 | `Poseidon2PositionRounds` | `poseidon2PositionRounds` | Quot.sound, propext |  | `fc2a6a03e938d95b` | DR-014's golden circuit has degree `7`, so at `b = 2` the merged step's position rounds send `max(2b, deg + 1) = 8` elements of `E`. |
+
+## `tests.Exec.ExecGroundwork`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `FPrimeSamplerContractV1` | `fPrimeSamplerContractV1` | choice, Quot.sound, propext |  | `8d1b9104f1c424c4` | The DR-023 compact sampler needs no auxiliary columns, fills every row and returns the byte-derived challenge with Euclidean operator bound 128 and unit differences. |
+| `ProfileFamilyV1` | `profileFamilyV1` | choice, Quot.sound, propext |  | `6b023db84ba31146` | The 30-variable family uses five row variables and 25 key rounds and gives exactly the registered profile and round checks for every argument. |
+| `RadixSpanLayout` | `radixSpanLayout` | choice, Quot.sound, propext |  | `0fb796a5b53e20d8` | Odd balanced spans encode fitting CCS solutions at digit bound B, agree with ternary at base three and require exactly 23 base-seven digits for the v1 field. |
+| `WholeL2LogUpExtraction` | `wholeL2LogUpExtraction` | choice, Quot.sound, propext |  | `6acee8cf10614a3a` | A balanced, pole-free LogUp check covering all coefficients outside its bad set bounds the leaf, and an accepting lane tree with unit challenge differences gives whole-witness MSIS bounds at each extraction depth. |
 
 ## `tests.Exec.ExecIncremental`
 

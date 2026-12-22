@@ -762,6 +762,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [BasisDigits.lean](ProtogaLattice/Foundations/Norms/BasisDigits.lean): Signed and balanced digits in a ring with a coefficient basis
 * [BasisNorm.lean](ProtogaLattice/Foundations/Norms/BasisNorm.lean): The centred norms of a `ℤ_q`-algebra with a coefficient basis: a `NormModel`
 * [Norm.lean](ProtogaLattice/Foundations/Norms/Norm.lean): The norm model of Sections 2.1, 2.4 and 2.7
+* [Spectral.lean](ProtogaLattice/Foundations/Norms/Spectral.lean): Spectral evaluation, certified Q30 rounding and Euclidean operator bounds
+* [WholeWitnessL2.lean](ProtogaLattice/Foundations/Norms/WholeWitnessL2.lean): Centred Euclidean norm of the full witness and its MSIS relation
 
 `ProtogaLattice/Foundations/Polynomials/`
 
@@ -1182,6 +1184,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Gate.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Gate.lean): Four-point recovery for sparse seventh-power gates
 * [Layout.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Layout.lean): DR-030: the layout, its decoding and encoding, and the ring entries, executable
 * [Prover.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Prover.lean): DR-030: the honest prover on the lane cube, executable
+* [RadixLayout.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/RadixLayout.lean): Executable balanced span weights, encoding and decoding for a variable radix
 * [ReplyFork.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/ReplyFork.lean): Prefix-consistent byte replies at one lane transcript request
 * [Rounds.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Rounds.lean): DR-030: the accumulator's term on the lane cube, in the coefficient and the position rounds
 * [Run.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Run.lean): DR-030: the honest run on the lane cube, steps through DR-008's transcript
@@ -2197,6 +2200,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/FPrime/`
 
+* [SamplerHook.lean](ProtogaLattice/Proofs/FPrime/SamplerHook.lean): DR-023 sampler instances and the lane F′ transition for a supplied sampler
 * [Size.lean](ProtogaLattice/Proofs/FPrime/Size.lean): `F'` over the step on the lane cube: its size
 * [Transition.lean](ProtogaLattice/Proofs/FPrime/Transition.lean): Soundness and completeness of the lane F′ circuit
 * [V1.lean](ProtogaLattice/Proofs/FPrime/V1.lean): `F'` on the lane cube at v1
@@ -2227,7 +2231,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Layout.lean](ProtogaLattice/Proofs/Folding/Lane/Layout.lean): DR-030: the hybrid layout, a witness's lanes decoded into its columns
 * [PairDensity.lean](ProtogaLattice/Proofs/Folding/Lane/PairDensity.lean): Density of collision witnesses after selecting a pair of accepting final challenges
 * [Phases.lean](ProtogaLattice/Proofs/Folding/Lane/Phases.lean): Sequential and simultaneous contributions to a lane sum-check message
+* [RadixLayout.lean](ProtogaLattice/Proofs/Folding/Lane/RadixLayout.lean): Balanced odd-radix spans and exact base-seven field width
 * [Sumcheck.lean](ProtogaLattice/Proofs/Folding/Lane/Sumcheck.lean): DR-030 steps with alternative sum-check messages
+* [WholeL2Extract.lean](ProtogaLattice/Proofs/Folding/Lane/WholeL2Extract.lean): Lane extraction with a whole-witness Euclidean bound
 
 `ProtogaLattice/Proofs/Folding/Lane/Extraction/`
 
@@ -3489,6 +3495,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Accumulator.lean](ProtogaLattice/Spec/Compression/Accumulator.lean): What the runs' claims of the compression argument share
 * [Argument.lean](ProtogaLattice/Spec/Compression/Argument.lean): Compression layer
 * [Profile.lean](ProtogaLattice/Spec/Compression/Profile.lean): Akita commitment profiles for the six registered kind-15 key30 rows
+* [ProfileFamily.lean](ProtogaLattice/Spec/Compression/ProfileFamily.lean): Compression schedules indexed by key dimension and row variables
 
 `ProtogaLattice/Spec/Compression/Akita/Digits/`
 
@@ -3569,6 +3576,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Spec/FPrime/`
 
+* [SamplerContract.lean](ProtogaLattice/Spec/FPrime/SamplerContract.lean): Challenge sampling from a transcript request and auxiliary witness columns
 * [Transition.lean](ProtogaLattice/Spec/FPrime/Transition.lean): The augmented transition for a single application function
 
 `ProtogaLattice/Spec/Folding/Boot/`
@@ -3725,6 +3733,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecFoldingSumcheck.lean](tests/Exec/ExecFoldingSumcheck.lean): Substitution at folding sum-check callers
 * [ExecGadgets.lean](tests/Exec/ExecGadgets.lean): The circuit framework's first gadgets: bits, tests, selection, decomposition, the sampler of `C`
 * [ExecGolden.lean](tests/Exec/ExecGolden.lean): The Poseidon2 circuit, the setup and the golden vector
+* [ExecGroundwork.lean](tests/Exec/ExecGroundwork.lean): Balanced spans, whole-witness extraction, challenge sampling and compression schedules
 * [ExecHash.lean](tests/Exec/ExecHash.lean): SHAKE128 and SHAKE256 known-answer tests
 * [ExecHeterogeneousFresh.lean](tests/Exec/ExecHeterogeneousFresh.lean): Joint extraction for the live create circuit dimensions
 * [ExecIncremental.lean](tests/Exec/ExecIncremental.lean): Retaining the producer state through every kind-15 round

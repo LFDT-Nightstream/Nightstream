@@ -38,7 +38,7 @@ def FalseHistory (res : Result Y batch) : Prop :=
   ∃ o, res = some (some o) ∧ ¬ ∃ ws : List Y.types.Witness, ws.length = (o.1 c).steps ∧
     (scheme Y).ValidRun (o.1 c).z0 ws ∧ ws.foldl Y.F (o.1 c).z0 = (o.1 c).zn
 
-variable (G : SevenSetup (lanes Y batch))
+variable (G : RadixCompressSetup 7 (lanes Y batch))
 
 noncomputable def extractOf : ℕ → Y.types.Running → Y.types.Fresh → Result Y batch →
     Y.types.RunningWitness × Y.types.FreshWitness :=
@@ -77,11 +77,11 @@ theorem key28_clear {o : Outcome (Key28.lanes X batch)} (h : (G).Clear o) :
     (S).AcceptsSplit (fun k U u p => (R).running (k - 1) U ((extract) k U u p).1 ∧
       (R).fresh u ((extract) k U u p).2) (Key28.claimOf X c (some (some o))) := by
   obtain ⟨pre, hd, hf⟩ := h c
-  have bound : sevenBound (Key28.lanes X batch) (stepsOf o.1) c ≤ 24576 := by
+  have bound : Key28.runningBound X (stepsOf o.1) c ≤ 24576 := by
     have hs : (o.1 c).steps ≤ 64 := pre.2.1
     change ((o.1 c).steps - 1) * 128 * (4 - 1) ≤ 24576
     omega
-  have hr := (RadixSeven.laneDecide_iff _ _ _ _ _ _ _ _).mp hd
+  have hr := (laneDecideBase_iff 7 _ _ _ _ _ _ _ _).mp hd
   exact ⟨pre.1, pre.2.2.1, ⟨hr.1, Key28.running_bound _ _ bound _ hr.2.1, hr.2.2⟩, hf⟩
 
 

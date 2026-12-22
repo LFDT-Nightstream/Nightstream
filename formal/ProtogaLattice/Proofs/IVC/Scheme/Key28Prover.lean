@@ -1,5 +1,4 @@
 import ProtogaLattice.Proofs.FPrime.Key28Verifier
-import ProtogaLattice.Proofs.IVC.Scheme.RadixFold
 import ProtogaLattice.Proofs.IVC.Scheme.Key28Extraction
 import ProtogaLattice.Spec.Parameters.Ring
 
@@ -45,7 +44,7 @@ def stepHash : LaneHash Q 2 64 16 6 m 4 3 1 where
 
 def proof (x : Statement X) (W w : X.types.RunningWitness) : X.types.Proof :=
   laneFsProof (stepHash X) X.b X.dk.cs.degree X.idx X.bits x
-    (RadixSeven.laneHonestClaimsC X.b X.lay X.idx X.bits X.dk.cs x.state x.acc W w)
+    (laneHonestClaimsCBase 7 X.b X.lay X.idx X.bits X.dk.cs x.state x.acc W w)
 
 def challenges (x : Statement X) (π : X.types.Proof) (a : Advice) :=
   replay m a (SamplerContract.requestsWith X a x π)
@@ -119,7 +118,7 @@ theorem fold_complete (hp : ValidProfile X)
       (X.b - 1) (fun j => RqC.toRq (x.fresh j)) (fun j => RqC.toRq (w j)) := by
     have eq : X.key *ᵥ w = x.fresh := hf.1
     rw [← eq]
-    exact RadixSeven.freshRelLane_of_honest X.lay X.dk.cs X.key x.state (by rw [hb]; exact hf.2.1) hf.2.2
+    exact freshRelLane_of_honestBase 7 X.lay X.dk.cs X.key x.state (by rw [hb]; exact hf.2.1) hf.2.2
   have hc : RqC.toRq ch.c ∈ Params.nega64ChallengeSet.C := by
     rw [Params.nega64ChallengeSet_C]
     exact toRq_challengeOfDraw_mem (by decide : 5 ≤ Q)
@@ -133,9 +132,9 @@ theorem fold_complete (hp : ValidProfile X)
   change ch = { laneChallenges (stepHash X) x π with σ := ch.σ, δ := ch.δ, αF := ch.αF, c := ch.c } at he
   constructor
   · have hv := laneFsVerify_fsProve modulus_le_pow64 (stepHash X) X.dk.cs X.L X.idx X.bits x hx
-      (RadixSeven.laneHonestClaimsC X.b X.lay X.idx X.bits X.dk.cs x.state x.acc W w)
+      (laneHonestClaimsCBase 7 X.b X.lay X.idx X.bits X.dk.cs x.state x.acc W w)
       (b := X.b) (fun path => by
-        rw [RadixSeven.toSpec_laneHonestC le_rfl]
+        rw [toSpec_laneHonestClaimsCBase 7 le_rfl]
         exact (step ((path, 0), 0, 0, RqC.toRq ch.c) hc).1.1)
     obtain ⟨_, π', hd, hh, _⟩ := (laneFsVerify_eq_some_iff_holds _ _ _ _ _ _ _ _ _).mp hv
     change decodeStackProof _ _ _ _ _ _ _ (encodeStackProof π) = some π' at hd
@@ -149,7 +148,7 @@ theorem fold_complete (hp : ValidProfile X)
     refine ite_eq_left ⟨hx, ?_⟩
     rw [he]
     exact hh
-  · have hout := RadixSeven.toLaneAcc_laneOut_honest le_rfl (stepHash X) X.b X.lay X.idx X.bits
+  · have hout := toLaneAcc_laneOut_honestBase 7 le_rfl (stepHash X) X.b X.lay X.idx X.bits
       X.dk.cs x W w ch.σ ch.δ ch.αF ch.c
     have hrel := (step (stackTuple ch) hc).2.2.1
     rw [show b + Params.nega64ChallengeSet.T * (X.b - 1) = b + 384 by

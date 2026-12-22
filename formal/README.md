@@ -42,7 +42,7 @@ The caller fixes the coefficients that go on the wire.
 | Task | Executable starting point | What the substitution preserves |
 |---|---|---|
 | Lane fold | [laneScC](ProtogaLattice/Implementation/Folding/Lane/Computation/Prover.lean) and [LaneRounds.ofLine](ProtogaLattice/Proofs/Folding/Lane/Sumcheck.lean) | [LaneExecution](tests/Exec/ExecFoldingSumcheck.lean) preserves the step and run, including statement, proof bytes and next state. The existing completeness and final check apply. |
-| Key28 lane fold | [RadixSeven.laneScC](ProtogaLattice/Proofs/IVC/Scheme/RadixProver.lean) and [Key28.LaneRounds.ofLine](ProtogaLattice/Proofs/Folding/Lane/RadixSumcheck.lean) | [Key28LaneExecution](tests/Exec/ExecV2Key28Sumcheck.lean) checks four-point interpolation with either fold. The proof, nonce choices and 5,856 bytes agree. Given valid inputs and successful nonce search, `Key28.fold_complete_with` gives verifier acceptance and the next running relation. |
+| Key28 lane fold | [laneScCBase 7](ProtogaLattice/Implementation/Folding/Lane/Computation/Prover.lean) and [Key28.LaneRounds.ofLine](ProtogaLattice/Proofs/Folding/Lane/RadixSumcheck.lean) | [Key28LaneExecution](tests/Exec/ExecV2Key28Sumcheck.lean) checks four-point interpolation with either fold. The proof, nonce choices and 5,856 bytes agree. Given valid inputs and successful nonce search, `Key28.fold_complete_with` gives verifier acceptance and the next running relation. |
 | Merged fold | [mergedHonestC](ProtogaLattice/Implementation/Folding/Merged/Computation/Prover.lean) and [MergedProverC.ofLine](ProtogaLattice/Proofs/Folding/Merged/Sumcheck.lean) | [MergedComplete](tests/Exec/ExecFoldingSumcheck.lean) covers both message widths. Under the original validity and public-input conditions the executable verifier accepts and both sets of opening claims are exact. |
 | Range proof | [ncRqHonestC](ProtogaLattice/Implementation/Folding/Range/Computation/Rq.lean) and [NCRqProverC.ofLine](ProtogaLattice/Proofs/Folding/Range/Sumcheck.lean) | [MergedRangeChecks](tests/Exec/ExecFoldingSumcheck.lean) covers the merged and range checks. The range replacement also inherits completeness. |
 | Kind 15 fresh | [LaneReuse.change](ProtogaLattice/Proofs/Compression/Argument/LaneReuse.lean) | [LaneReuseCheck](tests/Exec/ExecLaneReuse.lean) connects the v1 lane prover at the initial accumulator to the 25 fresh rounds of nine coefficients. |
@@ -3211,12 +3211,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
 * [Paired.lean](ProtogaLattice/Proofs/IVC/Scheme/Paired.lean): Lemma 17's reverse extraction for two IVC claims on one tape
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
-* [RadixFold.lean](ProtogaLattice/Proofs/IVC/Scheme/RadixFold.lean): Honest lane folds with independent post-sum-check challenges
-* [RadixProver.lean](ProtogaLattice/Proofs/IVC/Scheme/RadixProver.lean): Radix-7 lane claims, sum-check prover and final decider
 * [Septenary.lean](ProtogaLattice/Proofs/IVC/Scheme/Septenary.lean): Balanced base-7 steps and the signed 64-bit inverse test
-* [SevenCompression.lean](ProtogaLattice/Proofs/IVC/Scheme/SevenCompression.lean): The radix-7 matrix pass and running claim equations
-* [SevenFresh.lean](ProtogaLattice/Proofs/IVC/Scheme/SevenFresh.lean): Radix-7 fresh sum-check and opening equations
-* [SevenGame.lean](ProtogaLattice/Proofs/IVC/Scheme/SevenGame.lean): The split compression game on radix-7 lanes
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
 * [V2Key28.lean](ProtogaLattice/Proofs/IVC/Scheme/V2Key28.lean): Rank-16 compressed verification and reverse extraction
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier

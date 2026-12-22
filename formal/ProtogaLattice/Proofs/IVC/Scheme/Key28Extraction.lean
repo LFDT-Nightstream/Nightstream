@@ -1,4 +1,3 @@
-import ProtogaLattice.Proofs.IVC.Scheme.RadixProver
 import ProtogaLattice.Proofs.FPrime.Key28Circuit
 import ProtogaLattice.Proofs.Folding.Lane.WholeL2Extract
 import ProtogaLattice.Proofs.Parameters.Adps16Gate
@@ -77,7 +76,7 @@ open scoped Matrix
 
 def fresh (u : X.types.Fresh) (w : X.types.FreshWitness) : Prop :=
   X.key *ᵥ w = u.1 ∧ (∀ j, RqC.infNorm (w j) ≤ 3) ∧
-    X.dk.cs.satC (RadixSeven.pubZC X.lay X.dk.cs u.2 w) = true
+    X.dk.cs.satC (pubZCBase 7 X.lay X.dk.cs u.2 w) = true
 
 theorem nc7_bound (w : X.types.FreshWitness)
     (h : ∀ y, freshNC (negaCoeffRep Q 64) X.idx (binEquiv 18) 4
@@ -110,7 +109,7 @@ theorem fresh_of_tree (cm : Fin 16 → R) (x : (Fin ℓz → Bool) → ZMod Q)
     exact congrFun h.1 i
   · rw [RqC.infNorm_eq_negaInfNorm, RqC.toRq_ofRq, negaInfNorm_le_iff]
     exact hb j
-  · rw [FqCCS.satC_iff, RadixSeven.toZ_pubZC]
+  · rw [FqCCS.satC_iff, toZ_pubZCBase]
     simp only [RqC.toRq_ofRq]
     have he : ∀ c ∈ X.dk.cs.pubSet, X.dk.cs.pubVals (publicState X x) c = x c := by
       intro c hc

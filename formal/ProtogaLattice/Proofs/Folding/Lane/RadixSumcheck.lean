@@ -17,7 +17,7 @@ variable {m n : ℕ} (X : Shape 16 m n) (x : Statement X) (W w : X.types.Running
 
 abbrev Rounds :=
   ∀ α β γ, SumcheckProverC.Replacement
-    (RadixSeven.laneScC X.b X.lay X.idx X.dk.cs x.state (laneToLinC X.idx X.bits x.acc)
+    (laneScCBase 7 X.b X.lay X.idx X.dk.cs x.state (laneToLinC X.idx X.bits x.acc)
       W w α β γ).run
 
 abbrev Line := ∀ γ : Fq2 Params.v1Modulus 2, TExpr.Line (laneTExpr X.b X.dk.cs γ)
@@ -25,21 +25,21 @@ abbrev Line := ∀ γ : Fq2 Params.v1Modulus 2, TExpr.Line (laneTExpr X.b X.dk.c
 theorem stored (α : Fin (6 + m) → Fq2 Params.v1Modulus 2)
     (β : Fin 6 → Fq2 Params.v1Modulus 2) (γ : Fq2 Params.v1Modulus 2) :
     (laneTExpr X.b X.dk.cs γ).Stored
-      (RadixSeven.laneScC X.b X.lay X.idx X.dk.cs x.state (laneToLinC X.idx X.bits x.acc)
+      (laneScCBase 7 X.b X.lay X.idx X.dk.cs x.state (laneToLinC X.idx X.bits x.acc)
         W w α β γ) := by
-  simp only [RadixSeven.laneScC, withTab₂]
+  simp only [laneScCBase, withTab, withTab₂]
   exact ⟨_, rfl⟩
 
 def LaneRounds.ofLine (L : Line X) : Rounds X x W w :=
   fun α β γ => (stored X x W w α β γ).replace (L γ)
 
 def proofWith (S : Rounds X x W w) : X.types.Proof :=
-  let P := RadixSeven.laneHonestClaimsC X.b X.lay X.idx X.bits X.dk.cs x.state x.acc W w
+  let P := laneHonestClaimsCBase 7 X.b X.lay X.idx X.bits X.dk.cs x.state x.acc W w
   laneFsProof (stepHash X) X.b X.dk.cs.degree X.idx X.bits x (P.replace S)
 
 theorem proofWith_eq (S : Rounds X x W w) : proofWith X x W w S = proof X x W w :=
   laneFsProof_replace (stepHash X) X.b X.dk.cs.degree X.idx X.bits x
-    (RadixSeven.laneHonestClaimsC X.b X.lay X.idx X.bits X.dk.cs x.state x.acc W w) S
+    (laneHonestClaimsCBase 7 X.b X.lay X.idx X.bits X.dk.cs x.state x.acc W w) S
 
 end
 

@@ -63,7 +63,7 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
      The caller supplies the steps and endpoints. The game compares each run to them, checks the input and commitments, and derives the output through the state link.
 
 6. **Balanced base-7 arithmetic.**
-   For a centered field value and candidate digit `|d| ≤ 3`, `RadixSeven.inv7_centre` proves that the signed product of `c − d` with `0x6DB6DB6DB6DB6DB7` modulo `2^64` has magnitude at most `(2^63 − 1)/7` exactly when 7 divides the difference. It then equals the quotient.
+   For a centered field value and candidate digit `|d| ≤ 3`, `Septenary.inv7_centre` proves that the signed product of `c − d` with `0x6DB6DB6DB6DB6DB7` modulo `2^64` has magnitude at most `(2^63 − 1)/7` exactly when 7 divides the difference. It then equals the quotient.
    For arbitrary `|c| ≤ 2^63 − 1`, `inv7_candidates` identifies the exceptional magnitude `|c − d| = 2^63 + 1`. The signed product passes there even though the integer difference is not divisible by 7.
    `septenary_step` proves quotient recovery for the selected balanced digit over this full input range. `septenary_balDigits` connects the step to the recursive encoding when the input fits the remaining digits.
 

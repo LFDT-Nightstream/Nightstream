@@ -1,5 +1,5 @@
 import ProtogaLattice.Proofs.Compression.Argument.ScheduledLayout
-import ProtogaLattice.Proofs.IVC.Scheme.SevenGame
+import ProtogaLattice.Implementation.IVC.Verifier.Final
 import ProtogaLattice.Proofs.FPrime.Key28Circuit
 import ProtogaLattice.Proofs.Parameters.Adps16Gate
 import ProtogaLattice.Proofs.Compression.Game.OpeningKnowledge
@@ -39,7 +39,7 @@ theorem error_withForm (p : ProtogaLattice.Compression.Verifier.Params (ZMod Q) 
   rfl
 
 noncomputable def compression :=
-  Seven.params (E := K) A L cs bound table 4 4 layout
+  paramsBase 7 (E := K) A L cs bound table 4 4 layout
 
 local notation "P" => compression A L cs bound table layout
 
@@ -53,7 +53,7 @@ theorem error_le (vf : VerifierData P) (fit : Fits A L cs bound table layout vf)
     ⟨fun _ _ _ => 0, vf.columnVars, vf.zeros⟩
   obtain ⟨cv, cells, bounds, claims, span⟩ := fit
   have same : error vf = error ref := error_withForm (params (E := K) A L cs bound table 4 4 layout)
-    (Seven.laneForm L cs) vf
+    (laneFormBase 7 L cs) vf
   rw [same]
   exact v2Key28_compress_error_128 A L cs bound table 4 4 layout ref rfl (Fq2.card _ _)
     rfl rfl rfl rfl cv cells bounds claims span
@@ -97,10 +97,14 @@ theorem gate_bound {runs : Runs (lanes X k)} (h : Gate X cfg wire runs) : Bound 
   obtain ⟨f, ok, _⟩ := h
   exact ⟨f, ok, Key28File.read_gate _ _ _ ok⟩
 
-def setup (idx : X.idx = binEquiv 6) : SevenSetup (lanes X k) where
+def runningBound (steps : Fin k → ℕ) (c : Fin k) : ℕ :=
+  (steps c - 1) * 128 * (X.b - 1)
+
+def setup (idx : X.idx = binEquiv 6) : RadixCompressSetup 7 (lanes X k) where
   A := X.key
   key := fun _ => rfl
   idx := fun _ => idx
+  boundFn := runningBound X
   gate := Gate X cfg wire
   lookups := 4
   rowVars := 4
@@ -204,21 +208,16 @@ theorem premises (hb : X.b = 4) (hl : X.L = 64) (hd : X.dk.cs.degree = 7)
   have hs : ∀ c, 0 < steps c ∧ steps c ≤ 64 := fun c => ⟨(h c).1, (h c).2.trans hl.le⟩
   have fit := ready.fits steps hs
   refine ⟨fit.wf, ?_, le_rfl, le_rfl, fit.key, ?_, ?_⟩
-  · intro c _ count positive le zero
-    have small : 2 ^ ((cfg.layout steps).witness c).vars < Q :=
-      lt_of_le_of_lt (Nat.pow_le_pow_right (by decide) (fit.cells c)) (by decide)
-    change count ≤ 2 ^ ((cfg.layout steps).witness c).vars at le
-    exact (Nat.not_le.mpr (le.trans_lt small))
-      (Nat.le_of_dvd positive ((ZMod.natCast_eq_zero_iff _ _).mp zero))
+  · exact fun c => lt_of_le_of_lt (Nat.pow_le_pow_right (by decide) (fit.cells c)) (by decide)
   · apply error_le (X.key.map RqC.toRq)
       (fun i => layOf (lanes X k) (claimAt steps i).1)
       (fun i => privOf (lanes X k) (claimAt steps i).1)
-      (fun i => sevenBound (lanes X k) steps (claimAt steps i).1)
+      (fun i => runningBound X steps (claimAt steps i).1)
       (fun i => (claimAt steps i).2) (cfg.layout steps)
     refine ⟨rfl, fit.cells, ?_, ?_, fit.span⟩
     · intro i
       have := (hs (claimAt steps i).1).2
-      simp only [sevenBound, lanes, hb]
+      simp only [runningBound, hb]
       omega
     · exact claims_le steps ready.limit
   · intro c

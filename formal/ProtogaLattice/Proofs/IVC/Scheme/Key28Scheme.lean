@@ -96,7 +96,7 @@ local notation "R" => v2Key28LaneRelations h8 seed B spans
 theorem Key28.finalCheck_running (k : ℕ) (U : (X).types.Running) (W : (X).types.RunningWitness)
     (h : Key28.finalCheck X k U W) : (R).running k U W := by
   obtain ⟨hk, hd⟩ := h
-  have hr := (RadixSeven.laneDecide_iff _ _ _ _ _ _ _ _).mp hd
+  have hr := (laneDecideBase_iff 7 _ _ _ _ _ _ _ _).mp hd
   exact ⟨hr.1, Key28.running_bound (k * 384) k (by omega) _ hr.2.1, hr.2.2⟩
 
 def Key28.Sound : Prop :=

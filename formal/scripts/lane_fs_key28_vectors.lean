@@ -163,7 +163,7 @@ def proverStep : IO Json := do
   let some next := v2Key28FsCheck circuit x (Key28.encode circuit π a)
     | throw (IO.userError "second parity fold")
   let ch := IVC.Key28.challenges circuit x π a
-  let P := RadixSeven.laneHonestClaimsC circuit.b circuit.lay circuit.idx circuit.bits cs x.state acc W w
+  let P := laneHonestClaimsCBase 7 circuit.b circuit.lay circuit.idx circuit.bits cs x.state acc W w
   let g := (P.sc ch.α ch.βlo ch.γ).run.msgs ch.ρ 0
   let round := (List.range 9).map fun i =>
     let y := g.eval (Fq2.ofBase (Fin.ofNat Q i))
@@ -240,14 +240,14 @@ def codecCase (protocol : LaneKey.Protocol) (bound : LaneKey.U64) : IO Json := d
 def theorems : List String :=
   ["ProtogaLattice.Protocols.eval_ncPoly",
    "ProtogaLattice.Exec.sum_balDigit",
-   "ProtogaLattice.Exec.RadixSeven.septenary_balDigits",
+   "ProtogaLattice.Exec.Septenary.septenary_balDigits",
    "ProtogaLattice.Exec.LaneLayoutC.coeff_encodeLaneCBase_lane",
    "ProtogaLattice.Exec.LaneLayoutC.decodeLaneCBase_encodeLaneCBase",
    "ProtogaLattice.Exec.LaneLayoutC.infNorm_encodeLaneCBase_le",
    "ProtogaLattice.Exec.RqC.toRq_commit",
-   "ProtogaLattice.Exec.RadixSeven.toSpec_laneScC",
-   "ProtogaLattice.Exec.RadixSeven.toSpec_laneHonestC",
-   "ProtogaLattice.Exec.RadixSeven.toLaneAcc_laneOut_honest",
+   "ProtogaLattice.Exec.toSpec_laneScCBase",
+   "ProtogaLattice.Exec.toSpec_laneHonestClaimsCBase",
+   "ProtogaLattice.Exec.toLaneAcc_laneOut_honestBase",
    "ProtogaLattice.Exec.laneFsProof_msgs",
    "ProtogaLattice.Exec.Circuit.q15Passes_iff",
    "ProtogaLattice.Exec.Circuit.Key28.decode_encode",

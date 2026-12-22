@@ -41,9 +41,9 @@ theorem fresh_write (z : Fin (2 ^ ℓz) → Fin Q) (hs : Y.dk.cs.satC z = true)
     (w : Y.types.FreshWitness) (hd : ∀ j, RqC.infNorm (w j) ≤ 3)
     (he : Y.lay.decodeLaneCBase 7 w = z) :
     fresh Y (Y.key *ᵥ w, Y.dk.cs.pubOf z) w := by
-  have eq : RadixSeven.pubZC Y.lay Y.dk.cs (Y.dk.cs.pubOf z) w = z := by
+  have eq : pubZCBase 7 Y.lay Y.dk.cs (Y.dk.cs.pubOf z) w = z := by
     funext c
-    unfold RadixSeven.pubZC
+    unfold pubZCBase
     split
     · exact Y.dk.cs.pubAt_pubOf z ‹_›
     exact congrFun he c
@@ -56,11 +56,11 @@ theorem fresh_read (u : Y.types.Fresh) (w : Y.types.FreshWitness) (hw : Y.dk.cs.
     (hf : fresh Y u w) :
     ∃ z, (∀ j : Fin (2 ^ ℓz), j.val = 0 → z j = 1) ∧ Y.dk.cs.pubOf z = u.2 ∧
       Y.dk.cs.satC z = true ∧ circuitEnv z = circuitEnv (Y.lay.decodeLaneCBase 7 w) := by
-  refine ⟨RadixSeven.pubZC Y.lay Y.dk.cs u.2 w, ?_, ?_, hf.2.2, ?_⟩
+  refine ⟨pubZCBase 7 Y.lay Y.dk.cs u.2 w, ?_, ?_, hf.2.2, ?_⟩
   · intro j hj
     have hc : (binEquiv ℓz).symm j = fun _ => false :=
       (binEquiv_eq_zero_iff ℓz _).mp (by rw [Equiv.apply_symm_apply]; exact hj)
-    simp [RadixSeven.pubZC, FqCCS.isPub, hj, LaneLayoutC.decodeLaneCBase,
+    simp [pubZCBase, FqCCS.isPub, hj, LaneLayoutC.decodeLaneCBase,
       LaneLayoutC.decodeAtBase, hc]
   · funext i
     have ht := Y.dk.two_w_lt
@@ -71,11 +71,11 @@ theorem fresh_read (u : Y.types.Fresh) (w : Y.types.FreshWitness) (hw : Y.dk.cs.
     have hc : 0 < (⟨i.val + 1, hi⟩ : Fin (2 ^ ℓz)).val ∧
         (⟨i.val + 1, hi⟩ : Fin (2 ^ ℓz)).val ≤ Y.dk.cs.w + Y.dk.cs.w :=
       ⟨by simp, by simp only; omega⟩
-    simp only [FqCCS.pubOf, dite_eq_left hi, RadixSeven.pubZC, hp, ↓reduceIte, FqCCS.pubAt,
+    simp only [FqCCS.pubOf, dite_eq_left hi, pubZCBase, hp, ↓reduceIte, FqCCS.pubAt,
       dite_eq_left hc]
     exact congrArg u.2 (Fin.ext (by simp))
   · funext c
-    simp only [circuitEnv, Poseidon2.zAt, RadixSeven.pubZC, FqCCS.isPub, hw]
+    simp only [circuitEnv, Poseidon2.zAt, pubZCBase, FqCCS.isPub, hw]
     split
     · rw [ite_eq_right (by simp)]
     rfl

@@ -3,7 +3,7 @@ import ProtogaLattice.Spec.Parameters.Modulus
 
 /-! # Balanced base-7 steps and the signed 64-bit inverse test -/
 
-namespace ProtogaLattice.Exec.RadixSeven
+namespace ProtogaLattice.Exec.Septenary
 
 def inv7 : ℤ := 0x6DB6DB6DB6DB6DB7
 
@@ -155,4 +155,4 @@ theorem septenary_balDigits (c : ℤ) (s : ℕ) (hc : |c| ≤ 2^63 - 1)
   congr 1
   omega
 
-end ProtogaLattice.Exec.RadixSeven
+end ProtogaLattice.Exec.Septenary

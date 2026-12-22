@@ -129,7 +129,7 @@ theorem start_ready (found : framePasses X (Q - 1) (start X)) :
   have ha := (Circuit.Key28.passes_iff 28 (SamplerContract.requestsWith X a x X.zeroProof) a).mp found
   have h := frame_advice X z0 0 z0 laneInitAcc (0, 0) X.zeroProof a laneInitAcc 0 x
     (fun _ => rfl) ha
-  exact ⟨RadixSeven.laneInitAcc_valid X.lay X.idx X.bits X.dk.cs X.key, h,
+  exact ⟨laneInitAcc_validBase 7 X.lay X.idx X.bits X.dk.cs X.key, h,
     Or.inl ⟨rfl, rfl, rfl⟩⟩
 
 variable (hp : Circuit.Key28.ValidProfile X) (hw : Encodes X write)
@@ -201,7 +201,7 @@ theorem run_ready (ws : List X.types.Witness) (i : ℕ) (z : X.types.State) (f :
       (by omega) hv.2 rest
 
 def finalCheck (i : ℕ) (U : X.types.Running) (W : X.types.RunningWitness) : Prop :=
-  i ≤ 64 ∧ RadixSeven.laneDecide X.lay X.idx X.bits X.dk.cs X.key (i * 384) U W = true
+  i ≤ 64 ∧ laneDecideBase 7 X.lay X.idx X.bits X.dk.cs X.key (i * 384) U W = true
 
 def prove (z : X.types.State) (ws : List X.types.Witness) :
     Option (FinalProof (types X) X.types.RunningWitness) :=
@@ -226,6 +226,6 @@ theorem complete_on (z : X.types.State) (ws : List X.types.Witness)
   · exact False.elim (h0 hz)
   unfold prove
   rw [ite_eq_right h0]
-  exact ⟨hi, ho, _, hvf, hl, (RadixSeven.laneDecide_iff _ _ _ _ _ _ _ _).mpr hdec⟩
+  exact ⟨hi, ho, _, hvf, hl, (laneDecideBase_iff 7 _ _ _ _ _ _ _ _).mpr hdec⟩
 
 end ProtogaLattice.Exec.IVC.Key28

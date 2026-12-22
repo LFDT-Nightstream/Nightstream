@@ -665,12 +665,12 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `V2Key28CompressError` | `compressError` | choice, Quot.sound, propext |  | `5ab0d5c6f5e38805` | For at most 128 claims on the rank-16 lane cube within the lookup and span bounds, the radix-7 verifier's error per query is at most two to the negative 120. |
-| `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `b092b8459d153fe0` | For a fitting circuit, a valid run of up to 64 steps is accepted when nonce search succeeds at its base and every fold. |
-| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1 | `cf0d7b541688781f` | For any selected run in the kind-15 batch, the split-decider extraction bound holds under opening knowledge with admission of the chosen simulator, the layout conditions, fold knowledge and closure. |
-| `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `b935cd2441b6dc4a` | Satisfying assignments imply the byte verifier's transition. |
-| `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `8bf1c14ace70e06e` | Whole-witness tree extraction and reverse extraction with fold knowledge and closure. |
-| `V2Key28MultiRunLayout` | `multiRunLayout` | choice, Quot.sound, propext |  | `2812b4ff66e8e011` | The rank-16 layout supports up to 64 runs and 128 claims with the registered rows as minimum sizes. |
+| `V2Key28CompressError` | `compressError` | choice, Quot.sound, propext |  | `2b06622f1cf215e4` | For at most 128 claims on the rank-16 lane cube within the lookup and span bounds, the radix-7 verifier's error per query is at most two to the negative 120. |
+| `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `973c33973ec85df7` | For a fitting circuit, a valid run of up to 64 steps is accepted when nonce search succeeds at its base and every fold. |
+| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1 | `ec5bb32d78e69cf3` | For any selected run in the kind-15 batch, the split-decider extraction bound holds under opening knowledge with admission of the chosen simulator, the layout conditions, fold knowledge and closure. |
+| `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `064a5f2d8736d1b2` | Satisfying assignments imply the byte verifier's transition. |
+| `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `be633faa3931d408` | Whole-witness tree extraction and reverse extraction with fold knowledge and closure. |
+| `V2Key28MultiRunLayout` | `multiRunLayout` | choice, Quot.sound, propext |  | `31a98f9cd3e49c36` | The rank-16 layout supports up to 64 runs and 128 claims with the registered rows as minimum sizes. |
 | `V2Key28ParamsAndAdps16Gate` | `paramsAndGate` | choice, Quot.sound, propext |  | `9f538523291e6e76` | Parameter words, dimensions, interactive errors for the full box and accepted grid and both whole-witness bounds compared with the externally supplied ceiling. |
 
 ## `tests.Exec.ExecV2Key28Comparator`
@@ -679,13 +679,13 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `Key28PinnedMultiRunFileAcceptance` | `pinnedMultiRunFileAcceptance` | choice, Quot.sound, propext |  | `1380c3a4390358c1` | The kind-15 reader accepts exactly the pinned multi-run byte layout, recursive VK2 and matching public parameters. |
 | `Key28PinnedStepAcceptance` | `pinnedStepAcceptance` | choice, Quot.sound, propext |  | `43eeb9df503ce3bd` | Acceptance is equivalent to a canonical 5856-byte proof with four valid nonces and the exact replay output. |
-| `Key28SeededWitnessAgreement` | `seededWitnessAgreement` | choice, Quot.sound, propext |  | `09c8feec8f693324` | The relation's break predicate on decoded bits agrees with the seeded rank-16 equation and the squared Euclidean bound. |
+| `Key28SeededWitnessAgreement` | `seededWitnessAgreement` | choice, Quot.sound, propext |  | `9671a6b66df75a6b` | The relation's break predicate on decoded bits agrees with the seeded rank-16 equation and the squared Euclidean bound. |
 
 ## `tests.Exec.ExecV2Key28Sumcheck`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `Key28LaneExecution` | `key28LaneExecution` | choice, Quot.sound, propext |  | `2dec305efdad0625` | Four-point interpolation with either fold preserves the proof, causal advice and all 5856 bytes. |
+| `Key28LaneExecution` | `key28LaneExecution` | choice, Quot.sound, propext |  | `f81804bb5daae087` | Four-point interpolation with either fold preserves the proof, causal advice and all 5856 bytes. |
 
 ## `tests.Meta.NonVacuity`
 

@@ -158,10 +158,10 @@ THEOREMS = [
     "ProtogaLattice.Protocols.eval_ncPoly",
     *("ProtogaLattice.Exec." + name for name in (
         "sum_balDigit",
-        "RadixSeven.septenary_balDigits", "LaneLayoutC.coeff_encodeLaneCBase_lane",
+        "Septenary.septenary_balDigits", "LaneLayoutC.coeff_encodeLaneCBase_lane",
         "LaneLayoutC.decodeLaneCBase_encodeLaneCBase", "LaneLayoutC.infNorm_encodeLaneCBase_le",
-        "RqC.toRq_commit", "RadixSeven.toSpec_laneScC", "RadixSeven.toSpec_laneHonestC",
-        "RadixSeven.toLaneAcc_laneOut_honest", "laneFsProof_msgs", "Circuit.q15Passes_iff",
+        "RqC.toRq_commit", "toSpec_laneScCBase", "toSpec_laneHonestClaimsCBase",
+        "toLaneAcc_laneOut_honestBase", "laneFsProof_msgs", "Circuit.q15Passes_iff",
         "Circuit.Key28.decode_encode", "Circuit.Key28.passes_iff", "Circuit.v2Key28FsVerify_bound",
         "LaneKey.decode_encode", "LaneKey.canonical", "LaneKey.disjoint",
     ))
@@ -215,7 +215,7 @@ def codec_cases(app, pp):
 
 
 def round_tables(app, lanes, acc, carried, fresh, z, ch):
-    """RadixSeven.laneScC on the Boolean cube, combining matrix readings per coordinate."""
+    """laneScCBase on the Boolean cube, combining matrix readings per coordinate."""
     omega, _ = lane.linear_equation(acc, 4)
     cols = lane.col_values(lanes, acc["u"], carried, radix=7)
     beta = ch["beta_lo"]

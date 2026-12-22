@@ -678,12 +678,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `66c5e0f040260751` | Satisfaction implies the sampled transition. |
 | `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `44dd959f976fb95a` | Reverse extraction loses at most the depth times the fold error under fold knowledge, closure and initial admission. |
 | `V2Key28LaneTerminal` | `laneTerminal` | choice, Quot.sound, propext |  | `5f168d373de33799` | An honest terminal transition with a bounded running opening satisfies both split relations. |
-| `V2Key28MultiRunLayout` | `multiRunLayout` | choice, Quot.sound, propext |  | `c9ead58b2a00f600` | Legal batches fitting both capacities use the row's exact witness and padded inverse dimensions. |
+| `V2Key28MultiRunLayout` | `multiRunLayout` | choice, Quot.sound, propext |  | `cceb703959638f46` | Legal batches fitting both capacities use the row's exact witness and padded inverse dimensions. |
 | `V2Key28ParameterBinding` | `parameterBinding` | choice, Quot.sound, propext |  | `d99bc92ea18234e6` | An incorrect registered parameter digest rules out every proof and every submitted run vector. |
 | `V2Key28ParamsAndAdps16Gate` | `paramsAndGate` | choice, Quot.sound, propext |  | `9f538523291e6e76` | Parameter words, dimensions, interactive errors for the full box and accepted grid and both whole-witness bounds compared with the externally supplied ceiling. |
 | `V2Key28SamplerTransition` | `samplerTransition` | choice, Quot.sound, propext |  | `14aa7816bc69a8ab` | The T27 sampler with eight nonce bits realizes the transition and bounds the replay. |
 | `V2Key28StepReplay` | `stepReplay` | choice, Quot.sound, propext |  | `23bffd2c054c455c` | A canonical step has 5856 bytes. |
-| `V2Key28StockBatches` | `stockBatches` | choice, Quot.sound, propext |  | `10779f5cb4a3eb35` | The three stock rows fit one, three and four arbitrary runs respectively. |
+| `V2Key28StockBatches` | `stockBatches` | choice, Quot.sound, propext |  | `e8bb615c4822f48b` | The three stock rows fit one, three and four legal runs respectively. |
 | `V2Key28TreeExtraction` | `treeExtraction` | choice, Quot.sound, propext |  | `1078dbd05a8ffc89` | An accepted degree-seven tree yields bounded collisions and, on zero differences, running and fresh witnesses. |
 
 ## `tests.Exec.ExecV2Key28Comparator`

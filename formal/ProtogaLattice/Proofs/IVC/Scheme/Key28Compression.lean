@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Compression.Argument.ScheduledLayout
+import ProtogaLattice.Implementation.Compression.Files.Key28Schedule
 import ProtogaLattice.Implementation.IVC.Verifier.Final
 import ProtogaLattice.Proofs.FPrime.Key28Circuit
 import ProtogaLattice.Proofs.Parameters.Adps16Gate
@@ -72,15 +72,11 @@ structure Config (k : ℕ) where
   zeros : (Fin k → ℕ) → ℕ
   commitmentBytes : ℕ
 
-abbrev Shape (n : ℕ) := LaneIVC Q 2 (2 ^ 6) (2 ^ 6) 16 6 18 n 4 3 1
-
 variable {k : ℕ} (X : Shape ℓz) (cfg : Config k) (wire : Bytes)
 
 def Config.key (config : Config k) : Key28File.Key :=
   ⟨config.commitment, config.setupPrefixes, config.commitmentBytes,
     (config.layout (fun i => (config.st i).steps)).witnessVars⟩
-
-abbrev lanes (count : ℕ) := fun _ : Fin count => X
 
 def Gate (runs : Runs (lanes X k)) : Prop :=
   ∃ f, Key28File.read cfg.st cfg.key cfg.vkBytes cfg.ranks cfg.pp wire = some f ∧
@@ -133,22 +129,26 @@ structure ReadyLayout : Prop where
   fits : LayoutFits X cfg wire idx (fun c => (cfg.st c).steps)
 
 /-- Recursive rows of `crates/protogalattice/src/compress/akita.rs::PROTO_V2_SCHEDULES`. -/
-def registeredRows : List (ℕ × ℕ) := [(26, 27), (27, 28), (28, 28)]
+abbrev registeredRows := Key28Schedule.registeredRows
 
 def runningCount (steps : Fin k → ℕ) :=
   (CompressedSchedule.longRuns (List.ofFn steps)).length
 
 def StockFits (row : ℕ × ℕ) (steps : Fin k → ℕ) : Prop :=
   row ∈ registeredRows ∧
-  claimCount steps * 2^24 + runningCount steps * 2^16 ≤ 2^row.1 ∧
-  Nat.clog 2 (runningCount steps * 2^24) + 2 ≤ row.2
+  Key28Schedule.witnessLen (List.ofFn steps) ≤ 2^row.1 ∧
+  Key28Schedule.tableSpan (List.ofFn steps) + 2 ≤ row.2
 
-def registeredLayout (row : ℕ × ℕ) (steps : Fin k → ℕ) : Layout (claimCount steps) where
-  witness i := ⟨i.val * 2^24, 24⟩
-  counts i := ⟨claimCount steps * 2^24 + i.val * 2^16, 16⟩
-  witnessVars := row.1
-  spanVars := Nat.clog 2 (runningCount steps * 2^24)
-  keyBlockVars := 18
+theorem pick_stockFits {steps : Fin k → ℕ} {row : ℕ × ℕ}
+    (selected : Key28Schedule.pick (List.ofFn steps) = some row) : StockFits row steps := by
+  unfold Key28Schedule.pick at selected
+  split at selected
+  · have ok := List.find?_some selected
+    obtain ⟨w,v⟩ := of_decide_eq_true ok
+    exact ⟨List.mem_of_find?_eq_some selected, (Nat.clog_le_iff_le_pow (by decide)).mp w, v⟩
+  · contradiction
+
+abbrev registeredLayout (row : ℕ × ℕ) (steps : Fin k → ℕ) := Key28Schedule.placedLayout row steps
 
 def registered (st : Fin k → Key28File.Statement) (row : ℕ × ℕ)
     (commitment prefixes : Bytes) (size : ℕ) (vkBytes : Bytes) (ranks : Fin k → ℕ)
@@ -170,10 +170,13 @@ theorem claims_le (steps : Fin k → ℕ) (hk : k ≤ 64) : claimCount steps ≤
   exact Nat.add_le_add hk (h.trans hk)
 
 theorem stockFits_batch (steps : Fin k → ℕ) (row : ℕ × ℕ)
+    (legal : ∀ i, steps i ≤ 64)
     (batch : (row = (26, 27) ∧ k = 1) ∨ (row = (27, 28) ∧ k ≤ 3) ∨
       (row = (28, 28) ∧ k ≤ 4) ∨ (row = (28, 28) ∧ k ≤ 16 ∧ ∀ i, steps i = 1)) :
     StockFits row steps := by
   have count : claimCount steps = k + runningCount steps := CompressedSchedule.claim_count steps
+  have cap : Key28Schedule.witnessLen (List.ofFn steps) ≤ claimCount steps * 2^24 + runningCount steps * 2^17 :=
+    Key28Schedule.witnessLen_le steps legal
   have len : runningCount steps ≤ k := (List.length_filter_le _ _).trans List.length_ofFn.le
   have span (h : runningCount steps ≤ 4) : Nat.clog 2 (runningCount steps * 2^24) + 2 ≤ 28 :=
     Nat.add_le_add_right (Nat.clog_le_of_le_pow (show runningCount steps * 2^24 ≤ 2^26 by omega)) 2
@@ -200,38 +203,36 @@ theorem readyLayout_stock (hb : X.b = 4) (lo : 1 ≤ k) (hi : k ≤ 64)
   let vars := row.1
   obtain ⟨mem, cap, inverse⟩ := stock
   have rowBound : row.2 ≤ 28 := by
-    simp only [registeredRows, List.mem_cons, List.not_mem_nil, or_false] at mem
+    simp only [registeredRows, Key28Schedule.registeredRows, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl <;> decide
   have span : Nat.clog 2 (runningCount steps * 2^24) ≤ 31 := by
     change Nat.clog 2 (runningCount steps * 2^24) + 2 ≤ row.2 at inverse
     omega
-  change claimCount steps * 2^24 + runningCount steps * 2^16 ≤ 2^vars at cap
+  change Key28Schedule.witnessLen (List.ofFn steps) ≤ 2^vars at cap
+  have base : claimCount steps * 2^24 ≤ 2^vars := by
+    apply le_trans _ cap
+    rw [Key28Schedule.witnessLen_eq]
+    exact Key28Schedule.place_ge _ _
   have inside : Nat.clog 2 (runningCount steps * 2^24) ≤ vars := by
     have count : claimCount steps = k + runningCount steps := CompressedSchedule.claim_count steps
     apply Nat.clog_le_of_le_pow
     have le : runningCount steps ≤ claimCount steps := count.symm ▸ Nat.le_add_left _ _
-    exact (Nat.mul_le_mul_right _ le).trans ((Nat.le_add_right _ _).trans cap)
+    exact (Nat.mul_le_mul_right _ le).trans base
   refine ⟨?_, fun _ => le_rfl, span, fun _ => le_rfl⟩
   refine ⟨?_, ?_, fun _ => (by change 2^6 * 2^18 ≤ (2:ℕ)^24; decide), fun _ => Nat.zero_le _, ?_, ?_, inside⟩
   · intro i
     apply CompressedSchedule.fits_of_inside (dvd_mul_left _ _)
     change i.val * 2^24 + 2^24 ≤ 2^vars
     rw [← Nat.succ_mul]
-    exact (Nat.mul_le_mul_right _ i.isLt).trans ((Nat.le_add_right _ _).trans cap)
+    exact (Nat.mul_le_mul_right _ i.isLt).trans base
   · intro i tab
-    obtain ⟨h, _⟩ := List.getElem?_eq_some_iff.mp (CompressedSchedule.running_at steps i tab)
-    change i.val < runningCount steps at h
-    change Slice.Fits ⟨claimCount steps * 2^24 + i.val * 2^16, 16⟩ vars
-    apply CompressedSchedule.fits_of_inside
-    · exact dvd_add (dvd_mul_of_dvd_right (pow_dvd_pow 2 (by decide : 16 ≤ 24)) _) (dvd_mul_left _ _)
-    · change claimCount steps * 2^24 + i.val * 2^16 + 2^16 ≤ 2^vars
-      rw [Nat.add_assoc, ← Nat.succ_mul]
-      exact (Nat.add_le_add_left (Nat.mul_le_mul_right _ h) _).trans cap
+    apply CompressedSchedule.fits_of_inside (Key28Schedule.histogram_aligned _ _)
+    exact (Key28Schedule.cursor_next steps i tab).le.trans ((Key28Schedule.cursor_le steps _).trans cap)
   · intro i _
-    change 2 * ((steps (claimAt steps i).1 - 1) * 128 * (X.b - 1)) + 1 ≤ 2^16
-    have : steps (claimAt steps i).1 ≤ 64 := (hs (claimAt steps i).1).2
-    rw [hb]
-    omega
+    let n := steps (claimAt steps i).1
+    change 2 * ((n - 1) * 128 * (X.b - 1)) + 1 ≤ 2 ^ Key28Schedule.countVars ((n - 1) * 384)
+    rw [hb, Nat.mul_assoc]
+    exact Nat.le_pow_clog (by decide) _
   · intro i tab
     obtain ⟨h, _⟩ := List.getElem?_eq_some_iff.mp (CompressedSchedule.running_at steps i tab)
     change i.val < runningCount steps at h

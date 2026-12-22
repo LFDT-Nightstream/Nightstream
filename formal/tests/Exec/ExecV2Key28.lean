@@ -266,17 +266,36 @@ theorem multiRunLayout : V2Key28MultiRunLayout := by
   change (cfg.layout steps).spanVars + 2 + (row.2 - (cfg.layout steps).spanVars - 2) = row.2
   omega
 
-/-- The three stock rows fit one, three and four arbitrary runs respectively. The largest fits sixteen one-step runs. -/
+/-- The three stock rows fit one, three and four legal runs respectively. The largest fits sixteen one-step runs. -/
 def V2Key28StockBatches : Prop :=
   ∀ {k : ℕ} (steps : Fin k → ℕ) (row : ℕ × ℕ),
+    (∀ i, steps i ≤ 64) →
     (row = (26, 27) ∧ k = 1) ∨ (row = (27, 28) ∧ k ≤ 3) ∨
     (row = (28, 28) ∧ k ≤ 4) ∨ (row = (28, 28) ∧ k ≤ 16 ∧ ∀ i, steps i = 1) →
-    row ∈ Key28.registeredRows ∧
-    Lane.claimCount steps * 2^24 + Key28.runningCount steps * 2^16 ≤ 2^row.1 ∧
-    Nat.clog 2 (Key28.runningCount steps * 2^24) + 2 ≤ row.2
+    Key28.StockFits row steps
 
 theorem stockBatches : V2Key28StockBatches :=
   fun steps row => Key28.stockFits_batch steps row
+
+open Lane.Key28Schedule in
+#guard [witnessLen [2], witnessLen [64], witnessLen [1,2], witnessLen [2,64]] =
+  [33555456, 33619968, 50332672, 67239936]
+
+open Lane.Key28Schedule in
+#guard [pick [2], pick [64], pick [1,2], pick [2,64]] =
+  [some (26,27), some (26,27), some (26,27), some (27,28)]
+
+open Lane.Key28Schedule in
+#guard [pick [], pick [0], pick [65], pick (List.replicate 65 1)] = [none, none, none, none]
+
+private def countSlices {k : ℕ} (steps : Fin k → ℕ) : List (ℕ × ℕ) :=
+  let layout := Key28.registeredLayout (28,28) steps
+  (List.ofFn fun i => ((layout.counts i).offset, (layout.counts i).vars)).take (Key28.runningCount steps)
+
+#guard countSlices ![2] = [(33554432,10)]
+#guard countSlices ![64] = [(33554432,16)]
+#guard countSlices ![1,2] = [(50331648,10)]
+#guard countSlices ![2,64] = [(67108864,10),(67174400,16)]
 
 private def stockCheck (row : ℕ × ℕ) (runs count : ℕ) : Bool :=
   let steps := fun _ : Fin runs => count
@@ -368,6 +387,28 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.replay_prefix private_in ProtogaLattice.Proofs.IVC.Scheme.Key28Prover
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.finalCheck_running
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.readyLayout_stock
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.pick_stockFits
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Schedule.histogram_aligned
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Schedule.place_ge
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Schedule.witnessLen_eq
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Schedule.cursor_le
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Schedule.cursor_next
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Schedule.witnessLen_le
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Transcript.key28StateHash_eq
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Transcript.readDraws_of_widths
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Transcript.operations_widths
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Transcript.readDraws_run
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28Transcript.replay_available
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.inverseValue_mle
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.terminal_iff
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.aggregate_relation
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.fresh_tables_zero
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.clear
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.replayRead_iff
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.File.pre
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.witnesses
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.replayRead_canonical
+#audit_axioms ProtogaLattice.Exec.IVC.Lane.Key28File.read_pre
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.stockFits_batch
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.claims_le
 #audit_axioms ProtogaLattice.Exec.Septenary.product_eq private_in ProtogaLattice.Proofs.IVC.Scheme.Septenary

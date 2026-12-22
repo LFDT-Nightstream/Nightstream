@@ -1105,12 +1105,15 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Codec.lean](ProtogaLattice/Implementation/Compression/Argument/Codec.lean): Canonical length-prefixed fields in the kind-15 aggregate argument
 * [Final.lean](ProtogaLattice/Implementation/Compression/Argument/Final.lean): Kind-15 terminal evaluations and the joint opening
 * [Fresh.lean](ProtogaLattice/Implementation/Compression/Argument/Fresh.lean): Fresh kind-15 sum-checks at their replayed challenges
+* [Key28Clear.lean](ProtogaLattice/Implementation/Compression/Argument/Key28Clear.lean): Rank-16 sum-checks and openings in `compress/verifier.rs::checks`
 
 `ProtogaLattice/Implementation/Compression/Files/`
 
 * [Direct.lean](ProtogaLattice/Implementation/Compression/Files/Direct.lean): Canonical kind-17 v1 files for one-step joint lanes
 * [DirectReplay.lean](ProtogaLattice/Implementation/Compression/Files/DirectReplay.lean): Poseidon2 replay of the DR-034 factored one-step sum-checks
-* [Key28VerifiedFile.lean](ProtogaLattice/Implementation/Compression/Files/Key28VerifiedFile.lean): Rank-16 kind-15 framing above the joint opening
+* [Key28File.lean](ProtogaLattice/Implementation/Compression/Files/Key28File.lean): Rank-16 kind-15 framing above the joint opening
+* [Key28Schedule.lean](ProtogaLattice/Implementation/Compression/Files/Key28Schedule.lean): Rank-16 placement and row selection in `compress/layout.rs`
+* [Key28VerifiedFile.lean](ProtogaLattice/Implementation/Compression/Files/Key28VerifiedFile.lean): Rank-16 kind-15 verification above the joint opening
 * [ScheduledFile.lean](ProtogaLattice/Implementation/Compression/Files/ScheduledFile.lean): Kind-15 files under the registered v1 key30 schedule
 * [VerifiedFile.lean](ProtogaLattice/Implementation/Compression/Files/VerifiedFile.lean): From the registered kind-15 file to its running and fresh witnesses
 
@@ -1136,6 +1139,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Implementation/Compression/Transcript/`
 
 * [Draws.lean](ProtogaLattice/Implementation/Compression/Transcript/Draws.lean): Reading the challenges and opening session of a kind-15 transcript
+* [Key28Replay.lean](ProtogaLattice/Implementation/Compression/Transcript/Key28Replay.lean): Rank-16 kind-15 replay in `compress/claim.rs` and `compress/transcript.rs`
 * [Ops.lean](ProtogaLattice/Implementation/Compression/Transcript/Ops.lean): The standard kind-15 compression transcript on the v1 Poseidon2 duplex
 * [Replay.lean](ProtogaLattice/Implementation/Compression/Transcript/Replay.lean): Fixed Poseidon2 replay of the kind-15 verifier
 

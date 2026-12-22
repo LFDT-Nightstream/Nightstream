@@ -720,13 +720,15 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   `V2Key28LaneCompressedKnowledgeSound` (`6812d75af943f084`) bounds false histories for any selected run among 1–64 runs of one circuit.
   Each run has 1–64 steps. The rank-16 game uses four row variables, two column variables and four lookups.
   Given `V2Key28LaneFits`, `ReadyLayout`, `Assumption1`, closure and an admitted simulator satisfying the opening bound for the selected run, the transfer charges 63 fold errors, at most 2⁻¹²⁰ per query, the opening error and explicit collision or broken-extraction events.
-  Joint opening verification and the correspondence between the aggregate argument and the wire sponge remain external obligations.
-- **Multi-run layout.** `V2Key28MultiRunLayout` (`c9ead58b2a00f600`) proves `ReadyLayout` for the binary index and `b = 4` when the configured batch fits a registered row.
+- **Multi-run layout.** `V2Key28MultiRunLayout` (`cceb703959638f46`) proves `ReadyLayout` for the binary index and `b = 4` when the configured batch fits a registered row.
   With k runs and r runs longer than one step, `claimList` orders the r running claims before the k fresh claims, at most 128 in total.
-  Each witness occupies 2²⁴ cells. The r running count slices occupy 2¹⁶ cells each after the witnesses.
-  For row (w, v), `Key28.StockFits` requires (k + r) · 2²⁴ + r · 2¹⁶ ≤ 2ʷ and ⌈log₂(max(1, r · 2²⁴))⌉ + 2 ≤ v.
+  Each witness occupies 2²⁴ cells.
+  After the witnesses, each running claim of n steps takes 2ᵈ count cells, where d = ⌈log₂(2 · (n − 1) · 384 + 1)⌉.
+  The slice starts at the next multiple of 2ᵈ, including the current offset if aligned.
+  For 1–64 runs of 1–64 steps, `Key28Schedule.pick` selects the first registered row (w, v) with `witnessLen` ≤ 2ʷ and ⌈log₂(max(1, r · 2²⁴))⌉ + 2 ≤ v.
+  `Key28.pick_stockFits` proves that selection implies `Key28.StockFits`.
   `Key28.readyLayout_stock` fixes the witness dimension at w. The inverse table uses the running span and two column variables, padded to v.
-  `V2Key28StockBatches` (`10779f5cb4a3eb35`) covers one run on (26, 27), up to three on (27, 28) and up to four on (28, 28). The last row also fits up to sixteen one-step runs.
+  `V2Key28StockBatches` (`e8bb615c4822f48b`) covers one run on (26, 27), up to three on (27, 28) and up to four on (28, 28). The last row also fits up to sixteen one-step runs.
 - **Rank-16 kind-15 file.** `Key28PinnedMultiRunFileAcceptance` (`88bb80edec864098`) pins exact framing under the registered context.
   The caller supplies the statements, recursive VK2 for 2¹⁸ blocks and rank 16, run ranks and parameter digests.
   The bytes begin with `PGL`, kind 15, version 1. Each run carries the full rank-16 accumulator without its index for runs longer than one step, then 16 fresh commitment rings and four input words.
@@ -735,7 +737,10 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   Counts and field words use canonical LE8. Each extension element uses two field words. The main round count and both commitment lengths must match the registered dimensions and size. Trailing bytes fail.
   `Key28File.canonical` and `Key28File.read_encode` characterize successful reads and round trips for well-formed files.
   `Key28.Gate` checks the digest against the circuit and matches steps, endpoints, accumulators, fresh commitments and inputs to every game run. `RunProof.Pre` checks the output state link.
-  Rust additionally checks canonical Akita commitment encodings. The Lean file reader checks their lengths and leaves the contents to Akita.
+  `Key28File.checked` uses the circuit digest to replay Poseidon2 under the registered VK2 and selected row.
+  It checks the fresh and aggregate arguments and passes the selected row, session and proof bytes to the opening verifier with three requests in key, witness and inverse order.
+  For an accepted file, `Key28File.witnesses` gives `RadixCompressSetup.Clear` under the layout and size bounds, sound openings and `Key28File.Outside`.
+  The Lean reader checks commitment lengths. Akita checks the encodings.
   Only ternary profiles (`b = 2`) can use direct fresh-only compression (kinds 16 and 17).
 - **Kind-11 lane keys.** `LaneKeyWireCodec` (`44caada8653c8601`) specifies canonical decoding, round trips and injectivity on valid keys, and disjoint acceptance under the two protocols in `crates/protogalattice/src/folding/mod.rs`.
   After `PGL`, kind 11 and the version byte, encode rank, range parameter and fold limit as LE4.

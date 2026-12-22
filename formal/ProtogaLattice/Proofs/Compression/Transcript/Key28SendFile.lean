@@ -30,4 +30,23 @@ theorem read_gate {bs : Bytes} {f : File st} (ok : read st key vkBytes ranks pp 
   obtain ⟨rfl, _, _, _, fits, vk, rankOk, w, v, _⟩ := (canonical st key vkBytes ranks pp bs f).mp ok
   exact ⟨vk.symm ▸ decodeVK2_encodeVK2 fits, rankOk, w, v, rfl⟩
 
+local notation "ns" => (CompressedPrefix.Statement.steps ∘ st)
+
+theorem replayRead_canonical (bs : Bytes) (rf : ReplayedFile st) :
+    replayRead st key vkBytes ranks pp bs = some rf ↔
+      bs = encode rf.file ∧ rf.file.WellFormed key vkBytes ranks pp ∧
+      Key28Schedule.pick (List.ofFn ns) = some rf.row ∧ rf.row.1 = key.mainRounds ∧
+      Key28Transcript.replay key (rf.file.runWords pp) rf.row rf.file = some rf.draws := by
+  rw [replayRead_iff, canonical, and_assoc]
+
+open Circuit
+attribute [local instance] fact_nonSquare_v1
+
+theorem read_pre {e : ℕ} (h8 : 4+4 < 2^e) (seed : Bytes) (B : Block Params.v1Modulus 4)
+    (spans : List Span) (bs : Bytes) (rf : ReplayedFile st)
+    (ok : replayRead st key vkBytes ranks pp bs = some rf) :
+    ∀ c, (rf.runs st h8 seed B spans c).Pre := by
+  have wf := ((replayRead_canonical st key vkBytes ranks pp bs rf).mp ok).2.1
+  exact File.pre st h8 seed B spans rf.file wf.2.2.1
+
 end ProtogaLattice.Exec.IVC.Lane.Key28File

@@ -128,6 +128,7 @@ pub fn prove_transaction(key: &ProverKey, runs: &[(&LaneIvcKey, &LaneIvc<'_>)]) 
     Ok(compress_lane_ivc(key, runs)?.to_bytes())
 }
 
+#[derive(Clone, Copy)]
 pub(crate) struct Boundaries<'a> {
     pub names: &'a [String],
     pub initial: &'a [Fq],

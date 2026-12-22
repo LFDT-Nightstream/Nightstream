@@ -5,9 +5,8 @@ use protogalattice::{SharedCommitmentKey, compress_finished_runs};
 
 use super::{
     Cpu, Fq, JointBlock, JointMemoryShape, JointTransition, LaneAssembly, LaneIvc, LiveError,
-    OpSlot, ProverCircuit, ProverKey, ProverOptions, Run, RunStart, RunStatement, SEED,
-    VerificationKey, VerifierCircuit, application::op_slot, check_joint_kind, packages,
-    verify_lane_ivc_compressed,
+    ProverCircuit, ProverKey, ProverOptions, Run, RunStart, RunStatement, SEED, VerificationKey,
+    VerifierCircuit, check_joint_kind, packages, prove::PreparedStep, verify_lane_ivc_compressed,
 };
 
 /// A single DR-038 lane. The caller checks transaction rules across verified runs.
@@ -161,9 +160,9 @@ impl RunFold<'_> {
     pub fn push(&mut self, part: &Run) -> Result<(), LiveError> {
         let circuit = &self.prover.circuit;
         let verifier = &self.prover.verifier.circuit;
-        circuit.check_layout(verifier, part)?;
+        circuit.check_export_layout(verifier, part)?;
         for (row, ops) in part.steps.iter().zip(&part.ops) {
-            self.step(row, ops)?;
+            self.step(circuit.prepare_exported_step(verifier.geometry, row, ops)?)?;
         }
         Ok(())
     }
@@ -172,25 +171,19 @@ impl RunFold<'_> {
     /// circuit's application and program, in order. Returns an error if a step has another layout
     /// or breaks the relation. Discard the fold on error because earlier steps may have succeeded.
     pub fn push_steps(&mut self, steps: &[Step]) -> Result<(), LiveError> {
-        for Step { values, ops } in steps {
-            if values.len() != self.prover.circuit.variables {
-                return Err(LiveError::Input("a step has a different witness width"));
-            }
-            let ops = ops
-                .iter()
-                .copied()
-                .map(op_slot)
-                .collect::<Result<Vec<_>, _>>()?;
-            self.step(values, &ops)?;
+        let circuit = &self.prover.circuit;
+        let geometry = self.prover.verifier.circuit.geometry;
+        for step in steps {
+            self.step(circuit.prepare_application_step(geometry, step)?)?;
         }
         Ok(())
     }
 
-    fn step(&mut self, row: &[Fq], ops: &[OpSlot]) -> Result<(), LiveError> {
+    fn step(&mut self, step: PreparedStep<'_>) -> Result<(), LiveError> {
         let RunProver {
             verifier, circuit, ..
         } = self.prover;
-        let witness = circuit.witness(&verifier.circuit, &self.ram, row, ops)?;
+        let witness = circuit.witness(&verifier.circuit, &self.ram, &step)?;
         self.ivc
             .step(&witness.private_inputs)
             .map_err(LiveError::Ivc)?;

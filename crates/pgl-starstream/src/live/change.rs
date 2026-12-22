@@ -4,7 +4,7 @@ use protogalattice::{JointTransition, Secret, compress_finished_runs};
 
 use super::{
     Boundaries, Coroutine, CreateCircuits, CreateVerifier, Fq, JointMemoryShape, LaneIvc,
-    LiveError, MemoryOperation, Registered, Run, RunClaim, RunStart, TransactionReject,
+    LiveError, MemoryOperation, Run, RunClaim, RunStart, RunStatement, TransactionReject,
     TransactionStatement, check_boundaries, check_joint_kind, operation,
     verify_lane_ivc_compressed,
 };
@@ -311,7 +311,9 @@ pub fn prove_change_chain(
         for ((lane, (_, ivc)), frames) in chain.lanes.iter().zip(&mut runs).zip(&histories) {
             let (circuit, verifier) = circuits[lane.program];
             let run = lane.runs[step];
-            let mut witness = circuit.witness(verifier, &run.ram, &run.steps[0], &run.ops[0])?;
+            let input =
+                circuit.prepare_exported_step(verifier.geometry, &run.steps[0], &run.ops[0])?;
+            let mut witness = circuit.witness(verifier, &run.ram, &input)?;
             witness.private_inputs.extend(id.map(Secret::new));
             ivc.step(&witness.private_inputs).map_err(LiveError::Ivc)?;
             if ivc.state() != frames[step][2] {
@@ -379,40 +381,38 @@ impl ChangeVerifier {
         let wasm = &self.0.wasm[0];
         let il = &self.0.interleaving;
         let circuits = [wasm, wasm, wasm, il];
-        let mut histories = circuits.map(|circuit| Registered {
-            key: &circuit.key,
-            steps: STEPS,
-            initial: ZERO,
-            terminal: ZERO,
-        });
+        let mut histories = [ZERO; 4];
         for (tx, claims) in txs.iter().zip(openings) {
             let id = digest_words(&tx.digest);
-            for (i, start) in tx.wasm.iter().chain([&tx.interleaving]).enumerate() {
-                if claims[i].steps != 1 {
-                    return Err(LiveError::Input("expected a one-step change opening"));
-                }
-                let run = circuits[i].register(start, &claims[i])?;
-                histories[i].terminal = JointMemoryShape::advance_history(
-                    histories[i].terminal,
-                    id,
-                    run.initial,
-                    run.terminal,
-                );
+            if claims.iter().any(|claim| claim.steps != 1) {
+                return Err(LiveError::Input("expected a one-step change opening"));
+            }
+            let runs = self
+                .0
+                .register_runs(tx.wasm.iter(), &tx.interleaving, claims)?;
+            for (history, run) in histories.iter_mut().zip(&runs) {
+                *history =
+                    JointMemoryShape::advance_history(*history, id, run.initial, run.terminal);
             }
             check_boundaries(
                 &tx.statement,
                 WASM_ROLES
                     .into_iter()
-                    .enumerate()
-                    .map(|(i, role)| (role, wasm.boundaries(&tx.wasm[i], &claims[i]))),
-                il.boundaries(&tx.interleaving, &claims[3]),
+                    .zip(&runs)
+                    .map(|(role, run)| (role, run.boundaries)),
+                runs[3].boundaries,
             )
             .map_err(LiveError::Transaction)?;
         }
-        let statements = histories.each_ref().map(Registered::statement);
+        let statements: [_; 4] = std::array::from_fn(|i| RunStatement {
+            key: &circuits[i].key,
+            steps: STEPS,
+            z0: &ZERO,
+            zn: &histories[i],
+        });
         verify_lane_ivc_compressed(&self.0.pinned, &statements, proof)
             .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))?;
-        Ok(histories
+        Ok(circuits
             .iter()
             .map(|lane| lane.key.lane_key().pp().words().map(Fq::get))
             .collect())

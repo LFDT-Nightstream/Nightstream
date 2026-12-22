@@ -10,8 +10,9 @@ use pgl_application::{
 };
 use protogalattice::{Cpu, ExecuteError, JointTransition};
 
-use super::super::{JointBlock, RunProof, RunProver, RunVerifier, operation};
+use super::super::{CreateContext, JointBlock, LiveProof, RunProof, RunProver, RunVerifier, operation};
 use super::*;
+use crate::TransactionReject;
 
 const ONE: usize = 0;
 const COUNT_BEFORE: usize = 1;
@@ -344,20 +345,33 @@ fn all_layouts_are_checked_before_the_first_fold() {
     let fprime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/lane_package");
     let template = relation(&program(ROM, RAM));
     let context = CreateContext::load_sizes(&fprime, &[&template], &template).unwrap();
-    let prove = |bad_width: bool| {
+    let prove = |interleaving| {
         let mut wasm = execution(ROM);
         wasm.steps[0].values[template.app_aux.start as usize + WORD] += Fq::ONE;
-        let mut interleaving = execution(ROM);
-        if bad_width {
-            interleaving.steps[1].values.pop();
-        }
         context
             .prove_executions(vec![wasm], interleaving)
             .unwrap_err()
     };
-    assert!(matches!(prove(false), LiveError::Ivc(_)));
-    let error = prove(true);
-    assert!(matches!(error, LiveError::Input(_)), "{error:?}");
+    assert!(matches!(prove(execution(ROM)), LiveError::Ivc(_)));
+
+    let mut narrow = execution(ROM);
+    narrow.steps[1].values.pop();
+    assert!(matches!(
+        prove(narrow),
+        LiveError::Input("a step has a different witness width")
+    ));
+    let mut missing_op = execution(ROM);
+    missing_op.steps[1].ops.pop();
+    assert!(matches!(
+        prove(missing_op),
+        LiveError::Input("a step has a different operation count")
+    ));
+    let mut short_ram = execution(ROM);
+    short_ram.start.ram.pop();
+    assert!(matches!(
+        prove(short_ram),
+        LiveError::Input("a run has a different RAM size")
+    ));
 }
 
 #[test]
@@ -456,6 +470,16 @@ fn joint_and_independent_arguments_do_not_replace_each_other() {
     let joint = context
         .prove_executions(Vec::new(), execution(ROM))
         .unwrap();
+    let mut export = relation.clone();
+    export.ram.clone_from(&start.ram);
+    export.statement.steps = steps.len() as u64;
+    for step in &steps {
+        export.steps.push(step.values.clone());
+        export.ops.push(step.ops.iter().map(|&op| op_slot(op).unwrap()).collect());
+    }
+    let public = context.prove_public(&[], &export, false).unwrap();
+    assert_eq!(joint.joint, public.joint);
+
     let joint_verifier = context.verifier();
     let claims = &joint.runs;
     joint_verifier

@@ -3,7 +3,7 @@
 //! [`template`] is the trusted relation that [`RunProver::load`] and [`RunVerifier::load`] take.
 //! [`run_start`] is the public start that both sides supply. [`RunFold::push_steps`] takes the
 //! steps of a [`pgl_application::nebula::Run`], and [`canonical_state`] its final state.
-//! [`CreateContext::prove_executions`] proves several complete [`Execution`]s in one argument.
+//! [`super::CreateContext::prove_executions`] proves several complete [`Execution`]s in one argument.
 //!
 //! Ported from Starstream at commit `228a86e6`,
 //! `starstream-interleaving-prover/src/batch/proving/capture_inputs.rs`.
@@ -18,11 +18,8 @@ use pgl_application::ColumnRegistry;
 use pgl_application::application::Affine;
 use pgl_application::nebula::{Application, Geometry, Program, R1csApplication, live};
 
-use super::{
-    CreateContext, CreateVerifier, Fq, LiveError, LiveProof, MemoryGeometry, OpSlot, ProverCircuit,
-    Registered, RunClaim, RunStart, check_joint_kind, verify_lane_ivc_compressed,
-};
-use crate::{Form, R1csRow, Run, Statement, TransactionReject};
+use super::{CreateVerifier, Fq, LiveError, MemoryGeometry, OpSlot, RunClaim, RunStart};
+use crate::{Form, R1csRow, Run, Statement};
 
 /// The relation, witness layout, memory geometry and ROM of `application` on `program`, without
 /// steps. Supply the R1CS and the column registry of `application`. A verifier must build all
@@ -103,81 +100,8 @@ pub struct Execution {
     pub steps: Vec<live::Step>,
 }
 
-impl CreateContext {
-    /// Prove `wasm`, in the given order, and then `interleaving` in one compressed argument.
-    /// Every execution must be public: proving accesses memory by its data, and each claim opens
-    /// the final RAM. Returns an error before folding if a program has no loaded circuit, a layout
-    /// differs from its circuit or the runs exceed one argument's capacity.
-    pub fn prove_executions(
-        &self,
-        wasm: Vec<Execution>,
-        interleaving: Execution,
-    ) -> Result<LiveProof, LiveError> {
-        let wasm = wasm
-            .into_iter()
-            .map(|execution| {
-                let RunStart { geometry, rom, .. } = &execution.start;
-                self.wasm[self.verifier.wasm_index(geometry, rom)?].run(execution)
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        let interleaving = self.interleaving.run(interleaving)?;
-        self.prove_runs(&wasm.iter().collect::<Vec<_>>(), &interleaving, false)
-    }
-}
-
-impl ProverCircuit {
-    fn run(&self, Execution { start, steps }: Execution) -> Result<Run, LiveError> {
-        let app_in = self.app_in.start as usize..self.app_in.end as usize;
-        if steps
-            .first()
-            .is_some_and(|step| step.values.get(app_in) != Some(start.initial.as_slice()))
-        {
-            return Err(LiveError::Input(
-                "the first step differs from the run's initial state",
-            ));
-        }
-        let (steps, ops): (Vec<_>, Vec<_>) = steps
-            .into_iter()
-            .map(|step| {
-                let ops = step
-                    .ops
-                    .into_iter()
-                    .map(op_slot)
-                    .collect::<Result<_, _>>()?;
-                Ok((step.values, ops))
-            })
-            .collect::<Result<Vec<_>, LiveError>>()?
-            .into_iter()
-            .unzip();
-        Ok(Run {
-            name: String::new(),
-            circuit_rows: 0,
-            variables: self.variables,
-            rows: Vec::new(),
-            app_in: self.app_in.clone(),
-            app_out: self.app_out.clone(),
-            app_aux: 0..0,
-            op_slots: 0..0,
-            state: Vec::new(),
-            declared_boolean: Vec::new(),
-            statement: Statement {
-                steps: steps.len() as u64,
-                final_ts: 0,
-                final_root: [Fq::ZERO; 4],
-            },
-            steps,
-            geometry: start.geometry,
-            op_words: 0,
-            op_fields: [0; 8],
-            ops,
-            rom: start.rom,
-            ram: start.ram,
-        })
-    }
-}
-
 impl CreateVerifier {
-    /// Check one argument of [`CreateContext::prove_executions`] against the authenticated starts,
+    /// Check one argument of [`super::CreateContext::prove_executions`] against the authenticated starts,
     /// with one claim per WASM run and the interleaving's claim last. It binds the runs' number,
     /// order, programs, starts, step counts, final states and final RAM (DR-038,
     /// `v1JointLiveSound` under its assumptions).
@@ -201,28 +125,8 @@ impl CreateVerifier {
         claims: &[RunClaim],
         joint: &[u8],
     ) -> Result<(), LiveError> {
-        if claims.len() != wasm.len() + 1 {
-            return Err(LiveError::Input(
-                "the claim count differs from the number of runs",
-            ));
-        }
-        let runs = wasm
-            .iter()
-            .map(|start| {
-                let index = self.wasm_index(&start.geometry, &start.rom)?;
-                Ok((&self.wasm[index], start))
-            })
-            .chain([Ok((&self.interleaving, interleaving))])
-            .zip(claims)
-            .map(|(run, claim)| {
-                let (circuit, start) = run?;
-                circuit.register(start, claim)
-            })
-            .collect::<Result<Vec<_>, LiveError>>()?;
-        check_joint_kind(claims.iter().map(|claim| claim.steps), joint)?;
-        let statements: Vec<_> = runs.iter().map(Registered::statement).collect();
-        verify_lane_ivc_compressed(&self.pinned, &statements, joint)
-            .map_err(|reject| LiveError::Transaction(TransactionReject::Proof(reject)))
+        let runs = self.register_runs(wasm.iter(), interleaving, claims)?;
+        self.verify_joint(&runs, joint)
     }
 }
 

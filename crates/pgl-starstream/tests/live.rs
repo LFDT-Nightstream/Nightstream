@@ -102,6 +102,23 @@ fn native_create_proves_and_verifies_the_joint_and_standalone_proofs() {
         .verify(&statement, &starts, &il_start, &proof)
         .unwrap();
 
+    let mut other_transaction = statement.clone();
+    other_transaction.entry.arguments[0] ^= 1;
+    assert!(matches!(
+        verifier.verify(&other_transaction, &starts, &il_start, &proof),
+        Err(LiveError::Transaction(TransactionReject::Commitment))
+    ));
+    let mut invalid_diagnostic = proof.clone();
+    invalid_diagnostic.standalone[0].pop();
+    assert!(matches!(
+        verifier.verify(&statement, &starts, &il_start, &invalid_diagnostic),
+        Err(LiveError::Standalone { run: 0, .. })
+    ));
+    let public_starts: Vec<_> = starts.iter().map(|(_, start)| start.clone()).collect();
+    verifier
+        .verify_executions(&public_starts, &il_start, &proof.runs, &proof.joint)
+        .unwrap();
+
     let refused = |starts: &[_], proof: &_| {
         assert!(matches!(
             verifier.verify(&statement, starts, &il_start, proof),

@@ -45,18 +45,12 @@ fn batch(
     fixed: Option<&[&FixedTileSum]>,
     read: impl Fn(usize, usize) -> Secret<Rq> + Sync,
 ) -> Option<Vec<SecretVec<Rq>>> {
-    static DEVICES: [OnceLock<Option<Mutex<Batch>>>; 5] = [const { OnceLock::new() }; 5];
+    static DEVICES: [OnceLock<Mutex<Option<Batch>>>; 5] = [const { OnceLock::new() }; 5];
     let (words, blocks) = key.probe_key_words()?;
     let live = *lengths.iter().max()?;
     if key.kappa() != ROWS || seeds.len() != lengths.len() {
         return None;
     }
-    let device = DEVICES.get(lengths.len() - 1)?;
-    let mut gpu = device
-        .get_or_init(|| Batch::new(lengths.len()).ok().map(Mutex::new))
-        .as_ref()?
-        .lock()
-        .ok()?;
     let total = live.div_ceil(TILE_RINGS);
     if live < TILE_RINGS || total > blocks / TILE_RINGS {
         return None;
@@ -77,6 +71,12 @@ fn batch(
     let operands = 2 * lengths.len();
     let mut sums = Zeroizing::new(vec![0; ROWS * operands * PRODUCT_SLOTS]);
     if !tiles.is_empty() {
+        let mut cached = DEVICES
+            .get(lengths.len() - 1)?
+            .get_or_init(|| Mutex::new(Batch::new(lengths.len()).ok()))
+            .lock()
+            .ok()?;
+        let gpu = cached.as_mut()?;
         let tile_words = TILE_RINGS * D;
         let mut staging = Zeroizing::new(vec![0; operands * tile_words]);
         let fill = |index: usize, output: &MappedTile| {
@@ -99,8 +99,13 @@ fn batch(
             };
             on_large_stacks(|| rayon::join(write_public, write_masked));
         };
-        gpu.compute(tiles.len(), fill, |out| sums.copy_from_slice(out))
-            .ok()?;
+        if gpu
+            .compute(tiles.len(), fill, |out| sums.copy_from_slice(out))
+            .is_err()
+        {
+            *cached = None;
+            return None;
+        }
     }
     let value = |r: usize, op: usize| {
         let i = (r * operands + op) * PRODUCT_SLOTS;

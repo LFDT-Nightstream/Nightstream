@@ -512,8 +512,6 @@ impl Cpu {
         self.commit_batch(key, &full.iter().collect::<Vec<_>>(), false)
     }
 
-    /// Evaluate independent blinded commitments while a stripe of their common key is in cache.
-    /// Each witness receives fresh randomness. Its public live prefix determines all work.
     pub(crate) fn commit_batch(
         &self,
         key: &commitment::CommitKey,

@@ -452,7 +452,7 @@ fn direct_fresh_non_ternary_lane_cell_is_refused() {
     let runs = [run];
     let key = small_key();
     let verification = key.verification_key();
-    let layout = compress::layout_fresh(&runs, verification.blocks()).expect("fresh layout");
+    let layout = compress::layout_fresh(&runs, verification).expect("fresh layout");
     let z_sec: Assignment = assignment(&case.z);
     let committed = commit(key, layout.clone(), &[Source::Field(&z_sec)]).expect("commit W");
 
@@ -461,7 +461,7 @@ fn direct_fresh_non_ternary_lane_cell_is_refused() {
     let key_bytes = verification.to_bytes();
     let statement = Statement { key: &key_bytes, runs: &run_words };
     let commitment_len = key.akita.fresh_commitment_len(layout.witness_vars).expect("W len");
-    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len);
+    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len, None);
 
     let mut sponge = transcript::fresh_only::sponge(&statement, &counts);
     let mut phase = transcript::fresh_only::start(&mut sponge, &statement, counts).witness(&committed.committed.bytes);
@@ -583,7 +583,7 @@ fn direct_fresh_forged_named_value_with_recomputed_main_sumcheck_is_refused() {
     let runs = [run];
     let key = small_key();
     let verification = key.verification_key();
-    let layout = compress::layout_fresh(&runs, verification.blocks()).expect("fresh layout");
+    let layout = compress::layout_fresh(&runs, verification).expect("fresh layout");
     let z_sec: Assignment = assignment(&case.z);
     let committed = commit(key, layout.clone(), &[Source::Field(&z_sec)]).expect("commit W");
     let df = DirectFresh::new(&case.setup, z_sec).expect("DirectFresh");
@@ -593,7 +593,7 @@ fn direct_fresh_forged_named_value_with_recomputed_main_sumcheck_is_refused() {
     let key_bytes = verification.to_bytes();
     let statement = Statement { key: &key_bytes, runs: &run_words };
     let commitment_len = key.akita.fresh_commitment_len(layout.witness_vars).expect("W len");
-    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len);
+    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len, None);
 
     let mut sponge = transcript::fresh_only::sponge(&statement, &counts);
     let mut phase = transcript::fresh_only::start(&mut sponge, &statement, counts).witness(&committed.committed.bytes);
@@ -655,7 +655,7 @@ fn direct_fresh_cross_run_swap_in_shared_batch_is_refused() {
     let runs = [run0, run1];
     let key = small_key();
     let verification = key.verification_key();
-    let layout = compress::layout_fresh(&runs, verification.blocks()).expect("fresh layout");
+    let layout = compress::layout_fresh(&runs, verification).expect("fresh layout");
 
     let z0_sec = assignment(&z0);
     let z1_sec = assignment(&z1);
@@ -670,7 +670,7 @@ fn direct_fresh_cross_run_swap_in_shared_batch_is_refused() {
     let key_bytes = verification.to_bytes();
     let statement = Statement { key: &key_bytes, runs: &run_words };
     let commitment_len = key.akita.fresh_commitment_len(layout.witness_vars).expect("W len");
-    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len);
+    let counts = compress::fresh_only_counts(&runs, &batches, &layout, commitment_len, None);
 
     let mut sponge = transcript::fresh_only::sponge(&statement, &counts);
     let mut phase = transcript::fresh_only::start(&mut sponge, &statement, counts).witness(&committed.committed.bytes);
@@ -719,11 +719,12 @@ fn reencode_factored_to_full(key: &crate::compress::VerificationKey, runs: &[Run
     let FreshMainRounds::Factored(factored_main) = &proof.rounds else {
         panic!("expected a factored fresh-only proof");
     };
-    let layout = compress::layout_fresh(runs, key.blocks()).expect("fresh layout");
+    let layout = compress::layout_fresh(runs, key).expect("fresh layout");
     let (batches, _) = compress::fresh_batches(runs);
     let akita = key.akita_fresh(layout.witness_vars).expect("akita fresh");
     let commitment_len = akita.fresh_commitment_len().expect("commitment len");
-    let counts = compress::fresh_only_counts(runs, &batches, &layout, commitment_len);
+    let wire_kind = compress::fresh_only_wire_kind(key, proof.rounds.wire_kind());
+    let counts = compress::fresh_only_counts(runs, &batches, &layout, commitment_len, wire_kind);
     let run_words: Vec<Vec<Fq>> = runs.iter().map(claim::fresh_run_words).collect();
     let key_bytes = key.to_bytes();
     let statement = Statement { key: &key_bytes, runs: &run_words };

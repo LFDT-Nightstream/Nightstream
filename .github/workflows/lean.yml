@@ -175,6 +175,8 @@ jobs:
           lake exe pgl-kind15-profiles
           run_script scripts/kind15_root_descriptors.lean
           lake exe pgl-kind15-vector
+          lake exe pgl-compression-binding-vectors
+          python3 ../vectors/compression_v2_binding_check.py
           lake exe pgl-akita-terminal-vector
           lake exe pgl-circuit-vectors
           lake exe pgl-lane-fs-vectors

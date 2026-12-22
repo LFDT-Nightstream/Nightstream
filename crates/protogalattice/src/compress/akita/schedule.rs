@@ -9,26 +9,41 @@ use super::{CompressError, Polynomial, Schedules, Shape, base, bytes_of, failed}
 use pgl_arith::Fq;
 
 pub(crate) type Config = RecursiveCommitmentConfig<fp64::Dense>;
+pub(crate) type DirectConfig = fp64::Dense;
 
-pub(crate) fn catalog_files(files: &[&[u8]]) -> Result<TrustedScheduleCatalog<Config>, CompressError> {
+pub(crate) fn catalog_files<C: CommitmentConfig>(files: &[&[u8]], key_vars: Option<usize>) -> Result<TrustedScheduleCatalog<C>, CompressError> {
     let chunking = ChunkedWitnessCfg::default_non_chunked();
     let mut rows = Vec::new();
     for bytes in files {
-        let file = TrustedScheduleCatalog::<Config>::from_artifact_bytes(bytes, chunking).map_err(failed)?;
-        rows.extend(file.rows().map(|row| (row.profiles().clone(), row.schedule().clone())));
+        let file = TrustedScheduleCatalog::<C>::from_artifact_bytes(bytes, chunking).map_err(failed)?;
+        rows.extend(
+            file.rows()
+                .filter(|row| match (key_vars, row.profiles().precommitteds.first()) {
+                    (Some(kv), Some(key)) => key.group.num_vars() == kv,
+                    _ => true,
+                })
+                .map(|row| (row.profiles().clone(), row.schedule().clone())),
+        );
     }
-    let catalog = ValidatedScheduleCatalog::try_new(Config::schedule_family_name(), rows, &policy_of::<Config>(chunking), Config::ring_challenge_config)
+    let catalog = ValidatedScheduleCatalog::try_new(C::schedule_family_name(), rows, &policy_of::<C>(chunking), C::ring_challenge_config)
         .map_err(failed)?;
     TrustedScheduleCatalog::new(catalog, chunking).map_err(failed)
 }
 
-pub(crate) fn catalog(schedules: &Schedules) -> Result<TrustedScheduleCatalog<Config>, CompressError> {
+pub(crate) fn catalog_for<C: CommitmentConfig>(schedules: &Schedules) -> Result<TrustedScheduleCatalog<C>, CompressError> {
     let mut files = schedules.files.to_vec();
-    files.push(schedules.fresh_file);
-    catalog_files(&files)
+    if !schedules.fresh_file.is_empty() {
+        files.push(schedules.fresh_file);
+    }
+    catalog_files::<C>(&files, Some(schedules.key_vars))
 }
 
-pub(crate) fn row(catalog: &TrustedScheduleCatalog<Config>, shape: Shape) -> Result<&ResolvedScheduleRow, CompressError> {
+#[allow(dead_code)]
+pub(crate) fn catalog(schedules: &Schedules) -> Result<TrustedScheduleCatalog<Config>, CompressError> {
+    catalog_for::<Config>(schedules)
+}
+
+pub(crate) fn row<C: CommitmentConfig>(catalog: &TrustedScheduleCatalog<C>, shape: Shape) -> Result<&ResolvedScheduleRow, CompressError> {
     let single = |profile: &GroupCommitPhaseParams, vars: usize| profile.group.num_vars() == vars && profile.group.num_polynomials() == 1;
     catalog
         .rows()
@@ -39,7 +54,7 @@ pub(crate) fn row(catalog: &TrustedScheduleCatalog<Config>, shape: Shape) -> Res
         .ok_or(CompressError::Layout("no Akita schedule row has these polynomials"))
 }
 
-pub(crate) fn fresh_row(catalog: &TrustedScheduleCatalog<Config>, witness_vars: usize) -> Result<&ResolvedScheduleRow, CompressError> {
+pub(crate) fn fresh_row<C: CommitmentConfig>(catalog: &TrustedScheduleCatalog<C>, witness_vars: usize) -> Result<&ResolvedScheduleRow, CompressError> {
     catalog
         .rows()
         .find(|row| {

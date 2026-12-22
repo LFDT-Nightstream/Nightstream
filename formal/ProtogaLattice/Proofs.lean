@@ -52,6 +52,7 @@ import ProtogaLattice.Proofs.Compression.Argument.FreshRounds
 import ProtogaLattice.Proofs.Compression.Argument.LaneReuse
 import ProtogaLattice.Proofs.Compression.Argument.LaneReuseFourPoint
 import ProtogaLattice.Proofs.Compression.Files.Budget
+import ProtogaLattice.Proofs.Compression.Files.WireKind
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactCompression
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.CompactRegistered
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.Joint
@@ -62,6 +63,7 @@ import ProtogaLattice.Proofs.Compression.Fresh.Direct.ScalarRounds
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.ScalarSubstitution
 import ProtogaLattice.Proofs.Compression.Fresh.Direct.SplitFile
 import ProtogaLattice.Proofs.Compression.Heterogeneous.RunCreate
+import ProtogaLattice.Proofs.Compression.Key.Binding
 import ProtogaLattice.Proofs.Compression.History.Joint
 import ProtogaLattice.Proofs.Compression.History.JointKnowledge
 import ProtogaLattice.Proofs.Compression.History.JointRegistration

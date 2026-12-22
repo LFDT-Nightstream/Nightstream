@@ -75,11 +75,7 @@ impl RunPart {
 
 impl CompressedFinalProof {
     pub fn to_bytes(&self) -> Vec<u8> {
-        let kind = match self.argument.fresh_only.as_ref().map(|proof| &proof.rounds) {
-            Some(FreshMainRounds::Full(_)) => Kind::DirectFreshProof,
-            Some(FreshMainRounds::Factored(_)) => Kind::FactoredFreshProof,
-            None => Kind::CompressedFinalProof,
-        };
+        let kind = self.argument.fresh_only.as_ref().map_or(Kind::CompressedFinalProof, |proof| proof.rounds.wire_kind());
         let version = self.runs.first().map_or(1, |part| part.running.protocol().version());
         let mut w = Writer::versioned(kind, version);
         for part in &self.runs {

@@ -107,6 +107,7 @@ roots = [
   "tests.Exec.ExecGadgets",
   "tests.Exec.ExecJointBlock",
   "tests.Exec.ExecChange",
+  "tests.Exec.ExecCompressionBinding",
   "tests.Exec.ExecJointDirect",
   "tests.Exec.ExecJointLive",
   "tests.Exec.ExecJointMemory",
@@ -169,6 +170,10 @@ root = "PieceCheck"
 [[lean_exe]]
 name = "pgl-akita-terminal-vector"
 root = "scripts.akita_terminal_vector"
+
+[[lean_exe]]
+name = "pgl-compression-binding-vectors"
+root = "scripts.compression_binding_vectors"
 
 [[lean_exe]]
 name = "pgl-kind15-vector"

@@ -12,6 +12,7 @@
 //! transcript's order. The error is `Implementation/Folding/Lane/Computation/CompressError.lean`'s,
 //! and the runs at v1 are `compress_final`'s.
 
+mod binding_vectors;
 mod changed_proofs;
 mod changed_statements;
 mod cheating_provers;

@@ -157,6 +157,11 @@ lake exe pgl-circuit-vectors
 ```
 
 ```bash
+lake exe pgl-compression-binding-vectors
+python3 ../vectors/compression_v2_binding_check.py
+```
+
+```bash
 lake exe pgl-lane-package
 ```
 
@@ -1731,6 +1736,26 @@ to it. When every check above passes, a case's reason must be `accept` or the ar
 the reasons of 30 of the 51 cases. The other 21, such as `other_final_state`, pass every check
 here, and their reasons come from the transcript's checks, the argument and Akita, which only
 Rust's test checks.
+
+## Compression key binding and fresh-only wire kinds
+
+`compression_v2_binding/binding.json` uses schema `pgl-vectors/compression_v2_binding/binding/v1`.
+The fixture tests envelopes and transcript starts with opaque commitment bytes and two synthetic run word lists.
+It does not validate the commitments or a complete proof.
+
+* `vk_cases` gives one VK1 key and all six VK2 combinations of κ in {15, 16, 17} and mode 0 (recursive) or 1 (direct).
+  The version selects the byte encoder explicitly, including a VK2 codec case for recursive κ = 17 where Rust's automatic selection uses VK1.
+  The tag covers the complete fresh-only operation pattern, including the rounds after the witness commitment.
+  The four decimal words in each squeeze come from a copy of the state immediately after key absorption.
+* `wire_kind_cases` uses the same key within each pair and squeezes four words after the witness commitment.
+  VK1 omits the kind and VK2 absorbs it after both runs.
+* `reject_cases` isolates a mismatched run rank in a batch and in one step, a recursive key compared with a direct key at κ = 16, and a kind-17 transcript replayed as kind 16.
+
+`CompressionKeyV2Binding` covers u64 counts and full-state separation with fixed payloads.
+`CompressionKappaCheck` covers every run list.
+`FreshOnlyWireKindSeparation` covers common continuations and the random-oracle bound at distinct points for bounded answer sets.
+The distinct four-word outputs are observations for these inputs.
+The Python checker uses `common_check.py` for DR-008 framing and the duplex, whose parameters are checked against `poseidon2/v1.json`.
 
 ## Joint application and memory boundaries (DR-038)
 

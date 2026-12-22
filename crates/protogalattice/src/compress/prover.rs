@@ -457,7 +457,7 @@ impl Committed<'_> {
         mut early_rows: Vec<Option<Vec<crate::folding::MatrixRows>>>,
     ) -> Result<Proof, CompressError> {
         let verification = self.key.verification_key();
-        if super::layout(runs, verification.blocks())? != self.layout {
+        if super::layout_for(runs, verification)? != self.layout {
             return Err(CompressError::Statement("the runs differ from the committed layout"));
         }
         if runs.iter().any(|run| run.seed() != self.key.seed()) {
@@ -660,7 +660,7 @@ impl Committed<'_> {
         let inverse_commitment = inverse_committed.bytes.clone();
         self.phases.end("V committed");
         let (challenges, mut main) = phase.inverse(&inverse_commitment);
-        let (row_point, scale) = key::row_point(challenges.omega)?;
+        let (row_point, scale) = key::row_point_for(challenges.omega, self.layout.row_vars)?;
 
         let live = self.verified_live(&claims);
         let fold = || self.key.fold_for_proof(challenges.omega);
@@ -750,7 +750,7 @@ impl Committed<'_> {
         if !super::all_fresh(runs) {
             return Err(CompressError::Statement("fresh-only argument requires direct-fresh one-step runs"));
         }
-        if super::layout_fresh(runs, verification.blocks())? != self.layout {
+        if super::layout_fresh(runs, verification)? != self.layout {
             return Err(CompressError::Statement("the runs differ from the committed layout"));
         }
         if runs.iter().any(|run| run.seed() != self.key.seed()) {
@@ -764,7 +764,8 @@ impl Committed<'_> {
         let key_bytes = verification.to_bytes();
         let statement = Statement { key: &key_bytes, runs: &run_words };
         let commitment_len = self.key.akita.fresh_commitment_len(self.layout.witness_vars)?;
-        let counts = super::fresh_only_counts(runs, &batches, &self.layout, commitment_len);
+        let wire_kind = super::fresh_only_wire_kind(verification, crate::support::wire::Kind::FactoredFreshProof);
+        let counts = super::fresh_only_counts(runs, &batches, &self.layout, commitment_len, wire_kind);
 
         let mut sponge = transcript::fresh_only::sponge(&statement, &counts);
         let mut phase = transcript::fresh_only::start(&mut sponge, &statement, counts).witness(&self.committed.bytes);

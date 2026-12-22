@@ -193,12 +193,12 @@ impl SharedCommitmentKey {
         Self { seed, blocks, kappa, words: Arc::new(OnceLock::from(words)), evaluations: Arc::default() }
     }
 
-    pub(crate) fn deferred(seed: [u8; 32], blocks: usize) -> Self {
-        Self { seed, blocks, kappa: Profile::V1.kappa as usize, words: Arc::default(), evaluations: Arc::default() }
+    pub(crate) fn deferred_with_kappa(seed: [u8; 32], blocks: usize, kappa: usize) -> Self {
+        Self { seed, blocks, kappa, words: Arc::default(), evaluations: Arc::default() }
     }
 
     pub(crate) fn words(&self) -> &Arc<Vec<u64>> {
-        self.words.get_or_init(|| Arc::new(crate::compress::key_words(&self.seed, self.blocks)))
+        self.words.get_or_init(|| Arc::new(crate::compress::key_words_for_kappa(&self.seed, self.blocks, self.kappa)))
     }
 
     /// Prepare whole columns of the public key, up to `live_columns` and `byte_budget`.

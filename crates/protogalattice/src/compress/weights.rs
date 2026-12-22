@@ -35,7 +35,7 @@ use super::layout::{LOOKUPS, Layout};
 use super::lookup::Inverses;
 use super::ring::{Point, conjugate, dot};
 use super::{Claim, CompressError, Named};
-use crate::compress::key::{KAPPA, LANE_VARS};
+use crate::compress::key::LANE_VARS;
 use crate::folding::LaneSetup;
 use crate::support::sumcheck::eq_table;
 
@@ -127,7 +127,7 @@ pub(crate) fn prefix_equality(point: &[E], count: usize, at: &[E]) -> E {
 
 /// `1, ω, …, ω^{κ + s}`: one power for each ring equation of a claim with `s` matrices.
 fn omega_powers(claim: &Claim<'_>, omega: E) -> Vec<E> {
-    powers(omega, KAPPA + 1 + claim.matrices())
+    powers(omega, claim.kappa() + 1 + claim.matrices())
 }
 
 /// The `Eval_K` row's lanes, `ω^κ · conjugate(eq(r_lo, ·))` at the point `r`.
@@ -138,7 +138,7 @@ struct Evaluation {
 impl Evaluation {
     fn new(claim: &Claim<'_>, omega: &[E]) -> Self {
         let low: [E; D] = equality(&claim.point[..LANE_VARS], D).try_into().expect("D lane weights");
-        Self { lanes: conjugate(&low).map(|weight| weight * omega[KAPPA]) }
+        Self { lanes: conjugate(&low).map(|weight| weight * omega[claim.kappa()]) }
     }
 }
 
@@ -193,7 +193,7 @@ fn column_weights(claim: &Claim<'_>, omega: &[E]) -> Vec<E> {
     let setup = claim.setup;
     let used = setup.rows().used();
     let columns = setup.layout().columns();
-    let powers = &omega[KAPPA + 1..];
+    let powers = &omega[claim.kappa() + 1..];
     let matrices = setup.private_matrices();
     // Build at most two row weights per output column, and at most one per cell read.
     if used.div_ceil(2) <= columns && used <= matrices.iter().map(Vec::len).sum::<usize>() {
@@ -588,10 +588,11 @@ pub(crate) fn prepare<'a, 's>(
         // Claim order is all running claims followed by all fresh ones. Release each packed
         // table as soon as its projection has consumed it, even when offsets reorder the claims.
         let cached = c.checked_sub(claims.len() - fresh_weights.len()).and_then(|index| fresh_weights[index].take());
+        let kappa = claim.kappa();
         let columns = match cached {
-            Some(weights) if std::env::var_os("PGL_STREAM_COLUMNS").is_some() => ProjectionColumns::Sparse { weights, powers: omega[KAPPA + 1..].to_vec() },
+            Some(weights) if std::env::var_os("PGL_STREAM_COLUMNS").is_some() => ProjectionColumns::Sparse { weights, powers: omega[kappa + 1..].to_vec() },
             Some(weights) => {
-            let powers = &omega[KAPPA + 1..];
+            let powers = &omega[kappa + 1..];
             let layout = claim.setup.layout();
             let count = layout.spans().map_or(layout.columns(), |(head, spans)| head.saturating_add(spans.len()).min(layout.columns()));
             let combined=powers.len()==4 && std::env::var_os("PGL_COLUMN_PRODUCT_SUM").is_some();
@@ -879,7 +880,8 @@ pub(crate) fn matrix_part(claims: &[Claim<'_>], challenges: &Challenges, uses: &
     groups.into_iter().fold(E::ZERO, |total, group| {
         let matrices = group.setup.private_matrices();
         let layout = group.setup.layout();
-        let omega = powers(challenges.omega, KAPPA + 1 + matrices.len());
+        let kappa = group.setup.verifier_key().shape().kappa();
+        let omega = powers(challenges.omega, kappa + 1 + matrices.len());
         let blocks = equality(group.domain.point, group.domain.blocks);
         let digits = verifier_digits(layout, &blocks, &form);
         let used = group.setup.private_rows();
@@ -912,7 +914,7 @@ pub(crate) fn matrix_part(claims: &[Claim<'_>], challenges: &Challenges, uses: &
         };
         let tasks: Vec<(E, &[crate::circuit::ccs::Cell])> = matrices
             .iter()
-            .zip(&omega[KAPPA + 1..])
+            .zip(&omega[kappa + 1..])
             .flat_map(|(cells, &power)| cells.chunks(4096).map(move |chunk| (power, chunk)))
             .collect();
         let group_sum = tasks

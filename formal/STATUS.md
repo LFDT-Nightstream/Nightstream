@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 529 targets in 76 test modules.
-- 509 depend on: choice, Quot.sound, propext.
+- 532 targets in 77 test modules.
+- 512 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -209,6 +209,14 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `CircuitBridge` | `circuitBridge` | choice, Quot.sound, propext |  | `b2f97d8525dfbfdd` | The compiled CCS of a program's rows has the terms `a · b − c + s⁷`. |
 | `Poseidon2Circuit` | `poseidon2Circuit` | choice, Quot.sound, propext |  | `ef22c00ad2fec94c` | Poseidon2's permutation as a program on input forms, with `α = 7` and a width divisible by `4`: its rows imply that its output forms evaluate to `permute` of the inputs; for inputs that depend only on the columns below its start, the prover's assignment changes only its own columns and makes every row hold; and it allocates one column per S-box. |
+
+## `tests.Exec.ExecCompressionBinding`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `CompressionKappaCheck` | `compressionKappaCheck` | choice, Quot.sound, propext |  | `4c24ed5ca6907f3f` | A list of run ranks passes precisely when each equals the key rank, including a single run. |
+| `CompressionKeyV2Binding` | `compressionKeyV2Binding` | choice, Quot.sound, propext |  | `6083302a21875f4b` | For u64 counts, VK2 round-trips, is injective and disjoint from VK1, and changing κ or mode with fixed payloads preserves the fresh-only tag while separating duplex states after the key and every common continuation. |
+| `FreshOnlyWireKindSeparation` | `freshOnlyWireKindSeparation` | choice, Quot.sound, propext |  | `104521fbf32f58a7` | For a fixed key, runs and witness commitment, VK1 ignores kinds 16 and 17 while VK2 separates their operations and full states through every common continuation, with a ROM swap bound of b divided by the field size at distinct finite oracle points for answer sets of size at most b. |
 
 ## `tests.Exec.ExecDirectFile`
 

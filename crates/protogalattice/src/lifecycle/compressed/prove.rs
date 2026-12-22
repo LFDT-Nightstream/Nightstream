@@ -36,15 +36,16 @@ impl ProverKey {
                 return Err(CompressError::Statement("a run exceeds the fold limit"));
             }
         }
+        let schedules = self.verification_key().schedules();
         let blocks = self.verification_key().blocks();
         if !runs.is_empty() && runs.iter().all(|(ivc, steps)| *steps == 1 && ivc.setup().is_direct_fresh()) {
             let direct_cols: Vec<_> = runs.iter().map(|(ivc, _)| ivc.setup().direct_cols()).collect();
-            return compress::place_direct_fresh_runs(&direct_cols, blocks);
+            return compress::place_direct_fresh_runs_for(&direct_cols, schedules);
         }
         let cells: Vec<_> = runs.iter().map(|&(ivc, steps)| {
             (blocks, (steps >= 2).then(|| ivc.lane_key().shape().norm_bound(steps - 1)))
         }).collect();
-        compress::place_runs(&cells, blocks)
+        compress::place_runs_for(&cells, schedules)
     }
 }
 
@@ -348,7 +349,7 @@ fn compress_final(
         .map(|((ivc, run), (part, public))| Run::new(ivc, run.steps(), &part.running, part.fresh.as_ref().expect("prepared fresh commitment").elements(), public))
         .collect::<Result<Vec<_>, _>>()?;
     phases.end("the last fresh instances");
-    let layout = compress::layout(&statements, key.verification_key().blocks())?;
+    let layout = compress::layout_for(&statements, key.verification_key())?;
     let committed = {
         let running = statements.iter().enumerate().filter_map(|(i, run)| {
             run.running()?;

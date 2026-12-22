@@ -38,7 +38,7 @@ use super::CompressError;
 #[cfg(feature = "prover")]
 use super::akita::prover::{Committed, Prover};
 use super::akita::verifier::Verifier;
-use super::akita::{SCHEDULES, Schedules, Shape};
+use super::akita::{AkitaSetupMode, SCHEDULES, Schedules, Shape};
 #[cfg(feature = "prover")]
 use super::akita::{Base, on_large_stacks};
 #[cfg(all(test, feature = "prover"))]
@@ -57,6 +57,12 @@ pub(crate) const LANE_VARS: usize = D.trailing_zeros() as usize;
 pub(crate) const ROW_VARS: usize = 5;
 /// κ, the key's rows (Lean `params`' `rows`): the lane cube's, 17.
 pub(crate) const KAPPA: usize = Profile::V1.kappa as usize;
+
+/// The row-variable count `⌈log₂ κ⌉` padding `κ` rows into a power of two.
+#[allow(dead_code)]
+pub(crate) const fn row_vars_for(kappa: usize) -> usize {
+    kappa.next_power_of_two().trailing_zeros() as usize
+}
 /// v1's blocks on the lane cube, `2^ℓ₁` with ℓ₁ = 19 (`vectors/lane_package/`), which every v1 run
 /// has and the verifier's key must have: `VerificationKey::from_bytes` also takes the tests' pin of
 /// 512.
@@ -73,6 +79,83 @@ const BATCH: usize = 8;
 pub(crate) const SEED: [u8; 32] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31];
 
 const MAGIC: &[u8; 16] = b"PGL-COMPRESS-VK1";
+pub(crate) const MAGIC_V2: &[u8; 16] = b"PGL-COMPRESS-VK2";
+
+/// Canonical v1 verification-key byte encoding (`CompressionKey.encodeVK1`).
+pub(crate) fn encode_vk1(blocks: u64, commitment: &[u8], setup_prefixes: &[u8]) -> Vec<u8> {
+    let mut bytes = MAGIC.to_vec();
+    bytes.extend(blocks.to_le_bytes());
+    for part in [commitment, setup_prefixes] {
+        bytes.extend((part.len() as u64).to_le_bytes());
+        bytes.extend_from_slice(part);
+    }
+    bytes
+}
+
+/// Canonical v2 verification-key byte encoding (`CompressionKey.encodeVK2`), binding `blocks`,
+/// `kappa`, and `setup_mode` before the commitment and setup-prefix payloads.
+pub(crate) fn encode_vk2(
+    blocks: u64,
+    kappa: u64,
+    setup_mode: AkitaSetupMode,
+    commitment: &[u8],
+    setup_prefixes: &[u8],
+) -> Vec<u8> {
+    let mut bytes = MAGIC_V2.to_vec();
+    bytes.extend(blocks.to_le_bytes());
+    bytes.extend(kappa.to_le_bytes());
+    bytes.push(setup_mode.byte());
+    for part in [commitment, setup_prefixes] {
+        bytes.extend((part.len() as u64).to_le_bytes());
+        bytes.extend_from_slice(part);
+    }
+    bytes
+}
+
+/// Decoded v2 verification-key envelope (`CompressionKey.decodeVK2`).
+#[cfg(test)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct DecodedVk2 {
+    pub(crate) blocks: u64,
+    pub(crate) kappa: u64,
+    pub(crate) setup_mode: AkitaSetupMode,
+    pub(crate) commitment: Vec<u8>,
+    pub(crate) setup_prefixes: Vec<u8>,
+}
+
+#[cfg(test)]
+pub(crate) fn decode_vk2(bytes: &[u8]) -> Option<DecodedVk2> {
+    let rest = bytes.strip_prefix(MAGIC_V2)?;
+    let (blocks, rest) = read_u64_le(rest)?;
+    let (kappa, rest) = read_u64_le(rest)?;
+    let (&mode_byte, rest) = rest.split_first()?;
+    let setup_mode = AkitaSetupMode::from_byte(mode_byte)?;
+    let (commitment, rest) = read_sized(rest)?;
+    let (setup_prefixes, rest) = read_sized(rest)?;
+    if !rest.is_empty() {
+        return None;
+    }
+    Some(DecodedVk2 {
+        blocks,
+        kappa,
+        setup_mode,
+        commitment: commitment.to_vec(),
+        setup_prefixes: setup_prefixes.to_vec(),
+    })
+}
+
+#[cfg(test)]
+fn read_u64_le(input: &[u8]) -> Option<(u64, &[u8])> {
+    let (head, rest) = input.split_at_checked(8)?;
+    Some((u64::from_le_bytes(head.try_into().ok()?), rest))
+}
+
+#[cfg(test)]
+fn read_sized(input: &[u8]) -> Option<(&[u8], &[u8])> {
+    let (len, rest) = read_u64_le(input)?;
+    let len = usize::try_from(len).ok()?;
+    rest.split_at_checked(len)
+}
 
 /// The commitment to the key polynomial and the commitments of Akita's setup, as pinned.
 #[derive(Clone)]
@@ -86,21 +169,34 @@ pub struct VerificationKey {
 }
 
 impl VerificationKey {
-    /// The pinned key of `seed`'s Ajtai key of `blocks` blocks.
+    /// The pinned key of `seed`'s Ajtai key of `blocks` blocks at v1's κ = 17 and recursive mode.
     pub fn new(seed: &[u8; 32], blocks: usize) -> Result<Self, CompressError> {
+        Self::new_with_mode(seed, blocks, KAPPA, AkitaSetupMode::Recursive)
+    }
+
+    /// The pinned key of `seed`'s Ajtai key for `(blocks, kappa, mode)`.
+    pub fn new_with_mode(seed: &[u8; 32], blocks: usize, kappa: usize, mode: AkitaSetupMode) -> Result<Self, CompressError> {
         if *seed != SEED {
             return Err(CompressError::Key("no key is pinned for this seed"));
         }
-        Schedules::of_blocks(blocks).map(Self::pinned).ok_or(CompressError::Layout("no key is pinned for this many blocks"))
+        Schedules::find(blocks, kappa, mode)
+            .filter(|schedules| !schedules.key.is_empty())
+            .map(Self::pinned)
+            .ok_or(CompressError::Layout("no key is pinned for this many blocks"))
     }
 
     /// The pinned key that has these bytes. Other bytes are refused, whatever they decode to.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, CompressError> {
-        SCHEDULES.iter().find(|schedules| schedules.key == bytes).map(Self::pinned).ok_or(CompressError::Key("the bytes are not a pinned key"))
+        SCHEDULES
+            .iter()
+            .find(|schedules| !schedules.key.is_empty() && schedules.key == bytes)
+            .map(Self::pinned)
+            .ok_or(CompressError::Key("the bytes are not a pinned key"))
     }
 
     fn pinned(schedules: &'static Schedules) -> Self {
-        let mut input = &schedules.key[MAGIC.len() + 8..];
+        let header_len = if schedules.is_v1() { MAGIC.len() + 8 } else { MAGIC_V2.len() + 8 + 8 + 1 };
+        let mut input = &schedules.key[header_len..];
         let mut part = || {
             let (length, rest) = input.split_at(8);
             let (part, rest) = rest.split_at(u64::from_le_bytes(length.try_into().expect("a length")) as usize);
@@ -124,6 +220,18 @@ impl VerificationKey {
         self.schedules.blocks()
     }
 
+    pub fn kappa(&self) -> usize {
+        self.schedules.kappa
+    }
+
+    pub fn setup_mode(&self) -> AkitaSetupMode {
+        self.schedules.setup_mode
+    }
+
+    pub(crate) fn schedules(&self) -> &'static Schedules {
+        self.schedules
+    }
+
     /// The Akita commitment to the key polynomial.
     pub(crate) fn commitment(&self) -> &[u8] {
         &self.commitment
@@ -140,7 +248,7 @@ impl VerificationKey {
         if let Some(verifier) = self.akita[row].get() {
             return Ok(verifier);
         }
-        let verifier = Verifier::new(shape, &self.setup_prefixes)?;
+        let verifier = Verifier::new(self.schedules, shape, &self.setup_prefixes)?;
         Ok(self.akita[row].get_or_init(|| verifier))
     }
 
@@ -159,20 +267,21 @@ impl VerificationKey {
         Ok(self.akita_fresh[row].get_or_init(|| verifier))
     }
 
+    /// v1 keys keep their pinned `PGL-COMPRESS-VK1` bytes. Non-v1 keys serialize as
+    /// `PGL-COMPRESS-VK2` with `kappa` and `setup_mode` after `blocks` (`CompressionKey.encodeVK2`).
     pub fn to_bytes(&self) -> Vec<u8> {
-        let mut bytes = MAGIC.to_vec();
-        bytes.extend((self.blocks() as u64).to_le_bytes());
-        for part in [&self.commitment, &self.setup_prefixes] {
-            bytes.extend((part.len() as u64).to_le_bytes());
-            bytes.extend_from_slice(part);
+        if self.schedules.is_v1() {
+            encode_vk1(self.blocks() as u64, &self.commitment, &self.setup_prefixes)
+        } else {
+            encode_vk2(self.blocks() as u64, self.kappa() as u64, self.setup_mode(), &self.commitment, &self.setup_prefixes)
         }
-        bytes
     }
 }
 
 impl PartialEq for VerificationKey {
     fn eq(&self, other: &Self) -> bool {
-        (self.blocks(), &self.commitment, &self.setup_prefixes) == (other.blocks(), &other.commitment, &other.setup_prefixes)
+        (self.blocks(), self.kappa(), self.setup_mode(), &self.commitment, &self.setup_prefixes)
+            == (other.blocks(), other.kappa(), other.setup_mode(), &other.commitment, &other.setup_prefixes)
     }
 }
 
@@ -180,7 +289,12 @@ impl Eq for VerificationKey {}
 
 impl fmt::Debug for VerificationKey {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.debug_struct("VerificationKey").field("blocks", &self.blocks()).finish_non_exhaustive()
+        formatter
+            .debug_struct("VerificationKey")
+            .field("blocks", &self.blocks())
+            .field("kappa", &self.kappa())
+            .field("setup_mode", &self.setup_mode())
+            .finish_non_exhaustive()
     }
 }
 
@@ -207,18 +321,32 @@ pub struct ProverKey {
 
 #[cfg(feature = "prover")]
 impl ProverKey {
-    /// Commits `seed`'s Ajtai key of `blocks` blocks. At v1's `2^19` the key's cells are 4.6 GB
-    /// (computed, `17 · 2^25` words).
+    /// Commits `seed`'s Ajtai key of `blocks` blocks at v1's κ = 17 and recursive mode.
     pub fn new(seed: &[u8; 32], blocks: usize) -> Result<Self, CompressError> {
         Self::new_with_shared_key(seed, blocks).map(|(key, _)| key)
     }
 
+    /// Commits `seed`'s Ajtai key for `(blocks, kappa, mode)`.
+    pub fn new_with_mode(seed: &[u8; 32], blocks: usize, kappa: usize, mode: AkitaSetupMode) -> Result<Self, CompressError> {
+        Self::new_with_shared_key_and_mode(seed, blocks, kappa, mode).map(|(key, _)| key)
+    }
+
     /// Commit the DR-011 polynomial and share its canonical words with lane prover setups.
     pub fn new_with_shared_key(seed: &[u8; 32], blocks: usize) -> Result<(Self, SharedCommitmentKey), CompressError> {
-        let schedules = Schedules::of_blocks(blocks).ok_or(CompressError::Layout(
+        Self::new_with_shared_key_and_mode(seed, blocks, KAPPA, AkitaSetupMode::Recursive)
+    }
+
+    /// Commit the DR-011 polynomial for `(blocks, kappa, mode)` and share its canonical words.
+    pub fn new_with_shared_key_and_mode(
+        seed: &[u8; 32],
+        blocks: usize,
+        kappa: usize,
+        mode: AkitaSetupMode,
+    ) -> Result<(Self, SharedCommitmentKey), CompressError> {
+        let schedules = Schedules::find(blocks, kappa, mode).ok_or(CompressError::Layout(
             "no Akita schedule has a key of this many blocks",
         ))?;
-        let words = Arc::new(key_words(seed, blocks));
+        let words = Arc::new(key_words_for_kappa(seed, blocks, kappa));
         let akita = Prover::new(schedules)?;
         let (committed, row_source) = akita.commit_key_words(schedules.first(), Arc::clone(&words))?;
         let verification = VerificationKey::of_parts(schedules, committed.bytes.clone(), akita.setup_prefixes(schedules)?);
@@ -232,12 +360,22 @@ impl ProverKey {
     /// Direct-fresh proofs use only the pinned verification-key bytes and the Akita setup.
     /// Returns an error for an unpinned seed or size, or if the general-opening Akita setup prefixes differ from their pin.
     pub fn deferred_pinned(seed: &[u8; 32], blocks: usize) -> Result<(Self, SharedCommitmentKey), CompressError> {
-        let verification = VerificationKey::new(seed, blocks)?;
+        Self::deferred_pinned_with_mode(seed, blocks, KAPPA, AkitaSetupMode::Recursive)
+    }
+
+    /// A pinned key for `(blocks, kappa, mode)` with its Ajtai polynomial expanded on first general opening.
+    pub fn deferred_pinned_with_mode(
+        seed: &[u8; 32],
+        blocks: usize,
+        kappa: usize,
+        mode: AkitaSetupMode,
+    ) -> Result<(Self, SharedCommitmentKey), CompressError> {
+        let verification = VerificationKey::new_with_mode(seed, blocks, kappa, mode)?;
         let akita = Prover::new(verification.schedules)?;
         if akita.setup_prefixes(verification.schedules)? != verification.setup_prefixes {
             return Err(CompressError::Key("the Akita setup differs from the pinned verification key"));
         }
-        let shared = SharedCommitmentKey::deferred(*seed, blocks);
+        let shared = SharedCommitmentKey::deferred_with_kappa(*seed, blocks, kappa);
         Ok((Self::from_parts(*seed, akita, verification, shared.clone(), OnceLock::new()), shared))
     }
 
@@ -323,7 +461,7 @@ impl ProverKey {
         {
             let clock = std::time::Instant::now();
             let width = self.verification.blocks() * D;
-            let weights: Vec<_> = powers(omega, KAPPA).into_iter().map(coordinates).collect();
+            let weights: Vec<_> = powers(omega, self.verification.kappa()).into_iter().map(coordinates).collect();
             let mut data = core::mem::take(&mut *self.folded_buffer.lock().unwrap_or_else(|e| e.into_inner()));
             let reused = data.len() == width;
             if !reused {
@@ -340,7 +478,7 @@ impl ProverKey {
     /// `F = Σ_{i < κ} ω^i A_i` on the shared public key's cells `h + 64 j` (Lean `folded`).
     pub(crate) fn fold(&self, omega: E) -> Result<Vec<[u64; 2]>, CompressError> {
         let start = std::time::Instant::now();
-        let powers = powers(omega, KAPPA);
+        let powers = powers(omega, self.verification.kappa());
         if !self.requires_metal()
             && std::env::var_os("PGL_METAL_KEY_FOLD").as_deref() == Some(std::ffi::OsStr::new("1"))
             && let Some(poly) = &self.expanded()?.row_source
@@ -464,22 +602,29 @@ pub(crate) fn extension([re, im]: [u64; 2]) -> E {
 /// The key polynomial's cells before its padding rows, `κ · blocks · D` of them, [`BATCH`] blocks at a time.
 #[cfg(all(test, feature = "prover"))]
 pub(crate) fn key_cells(seed: &[u8; 32], blocks: usize) -> Vec<Base> {
-    key_coefficients(seed, blocks, base)
+    key_coefficients(seed, blocks, KAPPA, base)
 }
 
 #[cfg(feature = "prover")]
+#[allow(dead_code)]
 pub(crate) fn key_words(seed: &[u8; 32], blocks: usize) -> Vec<u64> {
-    key_coefficients(seed, blocks, Fq::get)
+    key_words_for_kappa(seed, blocks, KAPPA)
+}
+
+#[cfg(feature = "prover")]
+pub(crate) fn key_words_for_kappa(seed: &[u8; 32], blocks: usize, kappa: usize) -> Vec<u64> {
+    key_coefficients(seed, blocks, kappa, Fq::get)
 }
 
 #[cfg(feature = "prover")]
 fn key_coefficients<T: Clone + Send + Sync>(
     seed: &[u8; 32],
     blocks: usize,
+    kappa: usize,
     encode: impl Fn(Fq) -> T + Send + Sync,
 ) -> Vec<T> {
     assert!(blocks.is_multiple_of(BATCH), "key blocks must be a multiple of {BATCH}");
-    let mut cells = vec![encode(Fq::ZERO); KAPPA * blocks * D];
+    let mut cells = vec![encode(Fq::ZERO); kappa * blocks * D];
     on_large_stacks(|| {
         cells.par_chunks_mut(BATCH * D).enumerate().for_each(|(chunk, lanes)| {
             let (row, block) = ((BATCH * chunk / blocks) as u32, BATCH * chunk % blocks);
@@ -493,20 +638,24 @@ fn key_coefficients<T: Clone + Send + Sync>(
     cells
 }
 
-
-/// The point of the key polynomial's row variables at which its rows weigh `ω^i / scale`, and the
-/// scale (Lean `rowPoint`, `rowScale`): coordinate `k` is `ω^{2^k} / (1 + ω^{2^k})` and the scale
-/// `Π_k (1 + ω^{2^k})`. `1 + ω^{2^k} = 0` gives no point and the argument no proof.
-pub(crate) fn row_point(omega: E) -> Result<([E; ROW_VARS], E), CompressError> {
-    let mut point = [E::ZERO; ROW_VARS];
+/// The point of the key polynomial's `row_vars` row variables at which its rows weigh `ω^i / scale`,
+/// and the scale (Lean `rowPoint`, `rowScale`). `1 + ω^{2^k} = 0` gives no point and no proof.
+pub(crate) fn row_point_for(omega: E, row_vars: usize) -> Result<(Vec<E>, E), CompressError> {
+    let mut point = Vec::with_capacity(row_vars);
     let (mut scale, mut power) = (E::ONE, omega);
-    for coordinate in &mut point {
+    for _ in 0..row_vars {
         let sum = E::ONE + power;
-        *coordinate = power * inverse(sum).ok_or(CompressError::Challenge)?;
+        point.push(power * inverse(sum).ok_or(CompressError::Challenge)?);
         scale *= sum;
         power = power * power;
     }
     Ok((point, scale))
+}
+
+#[cfg(test)]
+pub(crate) fn row_point(omega: E) -> Result<([E; ROW_VARS], E), CompressError> {
+    let (point, scale) = row_point_for(omega, ROW_VARS)?;
+    Ok((point.try_into().expect("ROW_VARS coordinates"), scale))
 }
 
 /// The key sum-check's weights `T` on the key's cells `h + 64 j` (Lean `weightTable`): lane `h`'s

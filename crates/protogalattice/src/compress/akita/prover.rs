@@ -16,18 +16,38 @@ use akita_pcs::{
 use types::{CommittedGroup, SetupPrefixVerifierRegistry};
 use pgl_arith::E;
 
-use super::{Base, Extension, Polynomial, Schedules, Shape, base, extension, failed, on_large_stacks};
+use super::{AkitaSetupMode, Base, Extension, Polynomial, Schedules, Shape, base, extension, failed, on_large_stacks};
 #[allow(clippy::duplicate_mod, reason = "Akita’s prover fork and upstream verifier must instantiate their own schedule types.")]
 #[path = "schedule.rs"]
 mod schedule;
-use schedule::{Config, catalog, catalog_files, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
+use schedule::{Config, DirectConfig, catalog_files, catalog_for, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
 use crate::compress::CompressError;
 
 pub(crate) const SHARED_WORDS_ALIGN: usize =
     params::SUPPORTED_COMMITMENT_RING_DIMS[params::SUPPORTED_COMMITMENT_RING_DIMS.len() - 1];
 
+enum Scheme {
+    Recursive(AkitaCommitmentScheme<Config>),
+    Direct(AkitaCommitmentScheme<DirectConfig>),
+}
+
+macro_rules! with_scheme {
+    ($self:expr, |$scheme:ident, $cfg:ident| $body:expr) => {
+        match &$self.scheme {
+            Scheme::Recursive($scheme) => {
+                type $cfg = Config;
+                $body
+            }
+            Scheme::Direct($scheme) => {
+                type $cfg = DirectConfig;
+                $body
+            }
+        }
+    };
+}
+
 pub(crate) struct Prover {
-    scheme: AkitaCommitmentScheme<Config>,
+    scheme: Scheme,
     setup: AkitaProverSetup<Base>,
     backend: Arc<CpuBackend<Base, Extension>>,
     empty_lookup: std::sync::Mutex<Option<(Shape, Committed)>>,
@@ -45,9 +65,19 @@ pub(crate) struct Committed {
 impl Prover {
     pub(crate) fn new(schedules: &Schedules) -> Result<Self, CompressError> {
         on_large_stacks(|| {
-            let scheme = AkitaCommitmentScheme::new(catalog(schedules)?);
             let max_vars = schedules.rows.iter().fold(schedules.key_vars, |max, &(witness, inverse)| max.max(witness).max(inverse));
-            let setup = scheme.setup_prover(max_vars, 3).map_err(failed)?;
+            let (scheme, setup) = match schedules.setup_mode {
+                AkitaSetupMode::Recursive => {
+                    let scheme = AkitaCommitmentScheme::new(catalog_for::<Config>(schedules)?);
+                    let setup = scheme.setup_prover(max_vars, 3).map_err(failed)?;
+                    (Scheme::Recursive(scheme), setup)
+                }
+                AkitaSetupMode::Direct => {
+                    let scheme = AkitaCommitmentScheme::new(catalog_for::<DirectConfig>(schedules)?);
+                    let setup = scheme.setup_prover(max_vars, 3).map_err(failed)?;
+                    (Scheme::Direct(scheme), setup)
+                }
+            };
             let backend = Arc::new(CpuBackend::new(setup.expanded.clone()).map_err(failed)?);
             Ok(Self {
                 scheme, setup, backend, empty_lookup: Default::default(),
@@ -125,10 +155,12 @@ impl Prover {
         on_large_stacks(|| {
             let poly = akita_pcs::custom_source::SignedBlockPoly::i8(digits, witness_vars).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
-            let schedules = self.scheme.schedules();
-            let profile = fresh_profile(fresh_row(schedules, witness_vars)?);
-            let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(failed)?;
-            Ok(Committed { bytes: bytes_of(&committed_group)?, commitment: committed_group, handle: private_handle })
+            with_scheme!(self, |scheme, _Cfg| {
+                let schedules = scheme.schedules();
+                let profile = fresh_profile(fresh_row(schedules, witness_vars)?);
+                let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(failed)?;
+                Ok(Committed { bytes: bytes_of(&committed_group)?, commitment: committed_group, handle: private_handle })
+            })
         })
     }
 
@@ -136,29 +168,33 @@ impl Prover {
         on_large_stacks(|| {
             let poly = DensePoly::from_shared_canonical_u64_prefix(witness_vars, words).map_err(failed)?;
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
-            let schedules = self.scheme.schedules();
-            let profile = fresh_profile(fresh_row(schedules, witness_vars)?);
-            let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(failed)?;
-            Ok(Committed { bytes: bytes_of(&committed_group)?, commitment: committed_group, handle: private_handle })
+            with_scheme!(self, |scheme, _Cfg| {
+                let schedules = scheme.schedules();
+                let profile = fresh_profile(fresh_row(schedules, witness_vars)?);
+                let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(failed)?;
+                Ok(Committed { bytes: bytes_of(&committed_group)?, commitment: committed_group, handle: private_handle })
+            })
         })
     }
 
     pub(crate) fn fresh_commitment_len(&self, witness_vars: usize) -> Result<usize, CompressError> {
-        fresh_commitment_len(fresh_row(self.scheme.schedules(), witness_vars)?)
+        with_scheme!(self, |scheme, _Cfg| fresh_commitment_len(fresh_row(scheme.schedules(), witness_vars)?))
     }
 
     pub(crate) fn open_fresh(&self, committed: Committed, point: &[E], value: E, session: &[u8]) -> Result<Vec<u8>, CompressError> {
         let point: Vec<_> = point.iter().copied().map(extension).collect();
         let groups = vec![PolynomialGroupClaims::new(point, vec![extension(value)], committed.commitment).map_err(failed)?];
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;
-        let opening = SelectedProverOpeningData::from_committed_claims::<Config>(claims, vec![committed.handle], self.scheme.schedules()).map_err(failed)?;
         #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
         let metal = self.metal_probes.then(|| self.backend.with_metal_kernels());
         #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
         let backend = metal.as_ref().unwrap_or(&self.backend);
         #[cfg(not(all(target_arch = "aarch64", target_os = "macos")))]
         let backend = &*self.backend;
-        on_large_stacks(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed))
+        with_scheme!(self, |scheme, Cfg| {
+            let opening = SelectedProverOpeningData::from_committed_claims::<Cfg>(claims, vec![committed.handle], scheme.schedules()).map_err(failed)?;
+            on_large_stacks(|| scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed))
+        })
     }
 
     pub(crate) fn commit_key_words(
@@ -178,8 +214,7 @@ impl Prover {
         shared_words: bool,
         make: impl FnOnce() -> Result<DensePoly<Base>, CompressError> + Send,
     ) -> Result<(Committed, Option<DensePoly<Base>>), CompressError> {
-        let schedules = self.scheme.schedules();
-        let profile = profile(row(schedules, shape)?, polynomial);
+        let profile = with_scheme!(self, |scheme, _Cfg| *profile(row(scheme.schedules(), shape)?, polynomial));
         on_large_stacks(|| {
             let poly = make()?;
             let key = polynomial == Polynomial::Key && profile.inner.matrix.ring_dimension() == 2048 && profile.inner_digits() == params::GadgetDigits::new(16, 4);
@@ -219,15 +254,17 @@ impl Prover {
     }
 
     fn commit_source(&self, shape: Shape, polynomial: Polynomial, source: SourceHandle<Base, Extension>) -> Result<Committed, CompressError> {
-        let schedules = self.scheme.schedules();
-        let profile = profile(row(schedules, shape)?, polynomial);
-        let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(failed)?;
-        Ok(Committed { bytes: bytes_of(&committed_group)?, commitment: committed_group, handle: private_handle })
+        with_scheme!(self, |scheme, _Cfg| {
+            let schedules = scheme.schedules();
+            let profile = profile(row(schedules, shape)?, polynomial);
+            let CommitOutput { committed_group, private_handle } = self.backend.commit(schedules, &source, GroupContext::explicit(profile)).map_err(failed)?;
+            Ok(Committed { bytes: bytes_of(&committed_group)?, commitment: committed_group, handle: private_handle })
+        })
     }
 
     /// The bytes of a commitment to this polynomial of the row of `shape`.
     pub(crate) fn commitment_len(&self, shape: Shape, polynomial: Polynomial) -> Result<usize, CompressError> {
-        commitment_len(row(self.scheme.schedules(), shape)?, polynomial)
+        with_scheme!(self, |scheme, _Cfg| commitment_len(row(scheme.schedules(), shape)?, polynomial))
     }
 
     /// The commitments of Akita's setup for the multi-step catalog `schedules.files` (matching the
@@ -243,16 +280,18 @@ impl Prover {
 
     fn setup_prefixes_for(&self, schedules: &Schedules, files: &[&[u8]]) -> Result<Vec<u8>, CompressError> {
         let max_vars = schedules.rows.iter().fold(schedules.key_vars, |max, &(witness, inverse)| max.max(witness).max(inverse));
-        let sub_catalog = catalog_files(files)?;
-        let req = config::SetupRequirements::from_catalog::<Config>(&sub_catalog, max_vars, 3).map_err(failed)?;
-        let allowed = req.prefix_slot_ids();
-        let mut registry = SetupPrefixVerifierRegistry::new(self.setup.expanded.descriptor().setup_seed.clone());
-        for slot in self.setup.prefix_slots.verifier_slots() {
-            if allowed.contains(&slot.id) {
-                registry.insert(slot).map_err(failed)?;
+        with_scheme!(self, |_scheme, Cfg| {
+            let sub_catalog = catalog_files::<Cfg>(files, Some(schedules.key_vars))?;
+            let req = config::SetupRequirements::from_catalog::<Cfg>(&sub_catalog, max_vars, 3).map_err(failed)?;
+            let allowed = req.prefix_slot_ids();
+            let mut registry = SetupPrefixVerifierRegistry::new(self.setup.expanded.descriptor().setup_seed.clone());
+            for slot in self.setup.prefix_slots.verifier_slots() {
+                if allowed.contains(&slot.id) {
+                    registry.insert(slot).map_err(failed)?;
+                }
             }
-        }
-        bytes_of(&registry)
+            bytes_of(&registry)
+        })
     }
 
     /// One proof that the key, `W` and `V`, in this order, have these values at these points.
@@ -266,21 +305,23 @@ impl Prover {
             handles.push(committed.handle);
         }
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;
-        let opening = SelectedProverOpeningData::from_committed_claims::<Config>(claims, handles, self.scheme.schedules()).map_err(failed)?;
         #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
         let metal = self.metal_probes.then(|| self.backend.with_metal_kernels());
         #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
         let backend = metal.as_ref().unwrap_or(&self.backend);
         #[cfg(not(all(target_arch = "aarch64", target_os = "macos")))]
         let backend = &*self.backend;
-        let prove = || self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed);
-        if let Some(threads) = std::env::var("PGL_OPEN_WORKERS").ok().and_then(|n| n.parse::<usize>().ok()).filter(|n| *n > 0) {
-            static OPEN: std::sync::OnceLock<rayon::ThreadPool> = std::sync::OnceLock::new();
-            let pool =
-                OPEN.get_or_init(|| rayon::ThreadPoolBuilder::new().num_threads(threads).stack_size(64 << 20).build().expect("opening thread pool"));
-            return pool.install(prove);
-        }
-        on_large_stacks(prove)
+        with_scheme!(self, |scheme, Cfg| {
+            let opening = SelectedProverOpeningData::from_committed_claims::<Cfg>(claims, handles, scheme.schedules()).map_err(failed)?;
+            let prove = || scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed);
+            if let Some(threads) = std::env::var("PGL_OPEN_WORKERS").ok().and_then(|n| n.parse::<usize>().ok()).filter(|n| *n > 0) {
+                static OPEN: std::sync::OnceLock<rayon::ThreadPool> = std::sync::OnceLock::new();
+                let pool =
+                    OPEN.get_or_init(|| rayon::ThreadPoolBuilder::new().num_threads(threads).stack_size(64 << 20).build().expect("opening thread pool"));
+                return pool.install(prove);
+            }
+            on_large_stacks(prove)
+        })
     }
 }
 

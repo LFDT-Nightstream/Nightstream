@@ -321,10 +321,60 @@ def check_floors(snap):
     return m
 
 
+PROTO_V2_KEY28 = {
+    "key28 recursive": ["key28_v27.aks", "key28_v28.aks"],
+    "key28 direct": ["key28_direct_v27.aks", "key28_direct_v28.aks"],
+    "key19 recursive": ["key19.aks"],
+    "key19 direct": ["key19_direct.aks"],
+}
+
+
+def row_floors(path):
+    """Evaluate `row_minima` for each row of one schedule file, keyed by `(key, W, V)`."""
+    doc = json.loads(Path(path).read_text())
+    out = {}
+    for row in doc["rows"]:
+        entries = row["schedule"]["root"]["params"]["groups"]["entries"]
+        row_id = tuple(e["profile"]["group"]["num_vars"] for e in entries)
+        single = dict(doc, rows=[row])
+        tmp = HERE / f".row-{Path(path).stem}-{'-'.join(map(str, row_id))}.json"
+        tmp.write_text(json.dumps(single))
+        try:
+            sites, _ = collect_instances([tmp])
+        finally:
+            tmp.unlink()
+        ev = [evaluate_key(k) for k in sorted(sites)]
+        out[row_id] = row_minima(ev)
+    return out
+
+
+def proto_v2():
+    """Check `floors_met` on every row of the stock unpatched key28 and key19 schedules."""
+    directory = REPO / "crates/protogalattice/artifacts"
+    failures = []
+    for name, files in PROTO_V2_KEY28.items():
+        for f in files:
+            for row_id, m in row_floors(directory / f).items():
+                ok = floors_met(m)
+                tag = "PASS" if ok else "FAIL"
+                print(
+                    f"{tag} {name} {f} row {row_id}: {m['instances']} instances, "
+                    f"L2 q {m['l2_q']:.2f}, Linf beta {m['linf_beta']} "
+                    f"(q {m['linf_q']:.2f} / default {m['linf_default']:.2f})"
+                )
+                if not ok:
+                    failures.append((f, row_id))
+    assert not failures, failures
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--write", action="store_true", help="Write akita_msis_estimates.json")
+    ap.add_argument("--proto-v2", action="store_true", help="Check gating floors on key28 and key19 schedules")
     args = ap.parse_args()
+    if args.proto_v2:
+        return proto_v2()
 
     snap = build_snapshot()
     minima = check_floors(snap)

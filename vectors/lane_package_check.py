@@ -153,10 +153,10 @@ def layout_of(z, compact=False):
             ("proof", lf.proof_len(z) // 8, proof)]
 
 
-def check_layout(lay, z, compact=False):
+def check_layout(lay, z, compact=False, extra=()):
     """The layout's names, widths, parts and consecutive columns are DR-030's, and each input's
     parts add up to its width."""
-    want = layout_of(z, compact)
+    want = layout_of(z, compact) + list(extra)
     if any(ps and sum(n for _, n in ps) != w for _, w, ps in want):
         fail("DR-030's parts do not add up to their inputs' widths")
     got = [(f["name"], f["width"], [(p["name"], p["width"]) for p in f.get("parts", [])]) for f in lay]
@@ -200,8 +200,12 @@ def assembled_words(ccs, placed):
     return out
 
 
-def check(meta, directory=DIR, compact=False):
+def check(meta, directory=DIR, compact=False, *, profile=None):
     schema = "pgl-vectors/lane_package_v2/fprime_v2/v2" if compact else SCHEMA
+    kappa, ell1, digits, radix, rule = KAPPA, ELL1, lf.WIDTH, 3, RULE
+    extra = ()
+    if profile:
+        schema, kappa, ell1, digits, radix, rule, extra = profile.settings
     if meta["schema"] != schema:
         fail(f"{META}'s schema is {meta['schema']}")
     if int(meta["q"]) != Q:
@@ -214,41 +218,43 @@ def check(meta, directory=DIR, compact=False):
         fail("a file has another word count than the metadata")
     shape = (meta["rows"], meta["columns"], meta["ring_elements"], meta["ring_degree"],
              meta["kappa"], meta["matrices"], meta["state_width"])
-    if shape != (2 ** (L0 + ELL1), 2 ** ELLZ, 2 ** ELL1, N, KAPPA, 4, 4):
-        fail(f"{META}'s shape is {shape}, not v1's on the lane cube at 2^19 and κ = 17")
+    if shape != (2 ** (L0 + ell1), 2 ** ELLZ, 2 ** ell1, N, kappa, 4, 4):
+        fail(f"{META}'s shape is {shape}, expected 2^{ell1} elements and rank {kappa}")
     lanes, own = meta["lanes"], meta["reference"]["own_columns"]
     head = meta["interface"]["first_column"]
     ref_spans = cc.span_runs(lanes["spans"])
-    if (lanes["rule"], lanes["digits"], lanes["head"]) != (RULE, lf.WIDTH, head) or \
-            ref_spans != ["field"] * own or not Q <= 3 ** lf.WIDTH:
+    if (lanes["rule"], lanes["digits"], lanes["head"]) != (rule, digits, head) or \
+            ref_spans != ["field"] * own or not Q <= radix ** digits:
         fail(f"the lane layout is {lanes}, not the span layout from the block's first column with "
-             f"a field span an own column, in {lf.WIDTH} balanced ternary digits")
-    places = cc.span_places(head, lf.WIDTH, ref_spans)
-    elements = cc.span_elements(head, lf.WIDTH, ref_spans)
+             f"a field span an own column, in {digits} balanced base-{radix} digits")
+    places = cc.span_places(head, digits, ref_spans)
+    elements = cc.span_elements(head, digits, ref_spans)
     if (lanes["elements"], lanes["words"]) != (elements, len(cc.span_words(head, ref_spans))) or \
-            elements != -(-lf.WIDTH * (head - 1 + own) // N) or elements > meta["ring_elements"]:
+            elements != -(-digits * (head - 1 + own) // N) or elements > meta["ring_elements"]:
         fail("the reference layout's elements or words are not its spans'")
     mixed = meta["mixed"]
     mixed_spans = ["field" if j % 10 == 0 else "lane" for j in range(own)]
     places = [tuple(p) for p in mixed["own_columns"]]
-    if (mixed["rule"], mixed["digits"], mixed["head"]) != (RULE, lf.WIDTH, head) or \
+    if (mixed["rule"], mixed["digits"], mixed["head"]) != (rule, digits, head) or \
             cc.span_runs(mixed["spans"]) != mixed_spans or \
-            places != cc.span_places(head, lf.WIDTH, mixed_spans):
+            places != cc.span_places(head, digits, mixed_spans):
         fail("the mixed layout is not a field span at every tenth own column and a lane span "
              "elsewhere, each own column where the closed form puts it")
     lanes_n = mixed_spans.count("lane")
     last = places[-1][0] + places[-1][1]
     if (mixed["elements"], mixed["words"]) != (-(-last // N), 1 + own) or \
-            mixed["elements"] != -(-(lf.WIDTH * (head - 1 + own - lanes_n) + lanes_n) // N):
+            mixed["elements"] != -(-(digits * (head - 1 + own - lanes_n) + lanes_n) // N):
         fail("the mixed layout's elements or words are not its spans'")
     n, cols_ccs = meta["rows"], meta["columns"]
     fmats = pc.check_ccs("F'", ccs, n, cols_ccs)
     amats = pc.check_ccs("the reference block", app, ref["size"])
     deg = max(len(mats) for _, mats in pc.parse_ccs(ccs)[3])
-    z = lf.Sizes(ELL1, ELLZ, S, deg, B, KAPPA, meta["state_width"])
+    z = lf.Sizes(ell1, ELLZ, S, deg, B, kappa, meta["state_width"])
 
+    if profile:
+        z = profile.shape()
     lay = meta["layout"]
-    check_layout(lay, z, compact)
+    check_layout(lay, z, compact, extra)
     col = {f["name"]: f["column"] for f in lay}
     wid = {f["name"]: f["width"] for f in lay}
     off, cols, frows = meta["circuit_offset"], meta["circuit_columns"], meta["circuit_rows"]
@@ -294,6 +300,8 @@ def check(meta, directory=DIR, compact=False):
             fail(f"matrix {l}'s block region differs from Lean's assembly at cell {at} "
                  f"({len(mine)} cells here, {len(lean)} in Lean's)")
 
+    if any(v >= Q for v in zv):
+        fail("noncanonical field element in assignment")
     if len(zv) != gold["columns"]:
         fail("the assignment is not 1, the public states, F''s columns and the block's")
     env = [0] * cols
@@ -349,11 +357,13 @@ def check(meta, directory=DIR, compact=False):
     if state_hash(z, key, 0, z0, z0, digest, domain) != h_in or state_hash(z, key, 1, z0, z1, digest, domain) != x:
         fail("h_in or x is not the state hash of the base step's input or output")
 
+    if profile:
+        profile.check_inputs(z, at, digest, gold)
     layouts = [cc.span_words(head, ref_spans), cc.span_words(head, mixed_spans)]
-    _, (mine, mixed_pp) = cc.pp_digest_words(bytes.fromhex(gold["seed"]), KAPPA, 2 ** ELL1, words,
+    _, (mine, mixed_pp) = cc.pp_digest_words(bytes.fromhex(gold["seed"]), kappa, 2 ** ell1, words,
                                              z.words, layouts, pc.fast_perm)
     if b"".join(cc.le(e, 8) for e in mine) != pp:
-        fail("pp is not DR-011's digest of the seed, κ = 17, 2^19 ring elements, the assembly and "
+        fail(f"pp is not DR-011's digest of the seed, κ = {kappa}, 2^{ell1} ring elements, the assembly and "
              "the reference layout's words")
     if b"".join(cc.le(e, 8) for e in mixed_pp) != bytes.fromhex(meta["mixed"]["pp"]):
         fail("the mixed pp is not DR-011's digest with the mixed layout's words")

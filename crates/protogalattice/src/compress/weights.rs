@@ -159,12 +159,6 @@ pub(crate) fn targets(claims: &[Claim<'_>], named: &[Named], challenges: &Challe
         .fold(E::ZERO, |sum, ((claim, named), mu)| sum + mu * target(claim, named, &omega_powers(claim, challenges.omega), &point))
 }
 
-/// `3^i` for `i < n`.
-fn threes(n: usize) -> Vec<Fq> {
-    let three = Fq::reduce(3);
-    core::iter::successors(Some(Fq::ONE), |&power| Some(power * three)).take(n).collect()
-}
-
 /// `eq(r, y)` on the lane cube's rows from the tables of `r_lo` and `r_hi`: no table spans the
 /// `2^(ℓ₀+ℓ₁)` rows.
 pub(crate) struct Rows {
@@ -621,7 +615,7 @@ pub(crate) fn prepare<'a, 's>(
             }
             None => ProjectionColumns::Dense(column_weights(claim, &omega)),
         };
-        let threes = threes(claim.setup.layout().digits());
+        let threes = claim.setup.layout().digit_weights();
         let powers = transform.scaled_powers(mu);
         let evaluation = transform.lanes_scaled(&Evaluation::new(claim, &omega).lanes, &powers);
         let blocks = Equality::new(claim.r_hi());
@@ -830,7 +824,7 @@ pub(crate) fn key_part(uses: &Uses<'_>, folded: &[E]) -> E {
 /// weighted sum has at most two distinct block factors when the width is at most D.
 /// The two lane sums depend only on the starting lane, so all such columns share them.
 fn verifier_digits(layout: &crate::folding::Layout, blocks: &[E], form: &[E; D]) -> Vec<E> {
-    let three = threes(layout.digits());
+    let three = layout.digit_weights();
     let packed: Option<[(E, E); D]> = (layout.spans().is_some() && three.len() <= D).then(|| {
         core::array::from_fn(|start| {
             let mut parts = [E::ZERO; 2];

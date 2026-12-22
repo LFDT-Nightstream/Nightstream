@@ -82,7 +82,10 @@ use pgl_arith::{E, Fq};
 use rayon::{ThreadPool, ThreadPoolBuilder};
 
 use super::CompressError;
-use super::key::{KAPPA, LANE_VARS, ROW_VARS};
+use super::key::{KAPPA, LANE_VARS, ROW_VARS, row_vars_for};
+
+const KAPPA_KEY28: usize = crate::circuit::ccs::shape::Profile::V2_RADIX7_KEY28.kappa as usize;
+const ROW_VARS_KEY28: usize = row_vars_for(KAPPA_KEY28);
 
 /// Akita's `F_q`, with the modulus of [`Fq`].
 pub(crate) type Base = fp64::Field;
@@ -165,6 +168,63 @@ pub(crate) const SCHEDULES: [Schedules; 2] = [
     },
 ];
 
+pub(crate) const PROTO_V2_SCHEDULES: [Schedules; 4] = [
+    Schedules {
+        key_vars: 28,
+        kappa: KAPPA_KEY28,
+        row_vars: ROW_VARS_KEY28,
+        setup_mode: AkitaSetupMode::Recursive,
+        rows: &[(26, 27), (27, 28), (28, 28)],
+        files: &[
+            include_bytes!("../../artifacts/key28_v27.aks"),
+            include_bytes!("../../artifacts/key28_v28.aks"),
+        ],
+        fresh_rows: &[16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+        fresh_file: include_bytes!("../../artifacts/key30_fresh.aks"),
+        fresh_prefixes: include_bytes!("../../artifacts/key30_fresh.prefixes"),
+        key: &[],
+    },
+    Schedules {
+        key_vars: 28,
+        kappa: KAPPA_KEY28,
+        row_vars: ROW_VARS_KEY28,
+        setup_mode: AkitaSetupMode::Direct,
+        rows: &[(26, 27), (27, 28), (28, 28)],
+        files: &[
+            include_bytes!("../../artifacts/key28_direct_v27.aks"),
+            include_bytes!("../../artifacts/key28_direct_v28.aks"),
+        ],
+        fresh_rows: &[],
+        fresh_file: &[],
+        fresh_prefixes: &[],
+        key: &[],
+    },
+    Schedules {
+        key_vars: 19,
+        kappa: KAPPA_KEY28,
+        row_vars: ROW_VARS_KEY28,
+        setup_mode: AkitaSetupMode::Recursive,
+        rows: &[(16, 16)],
+        files: &[include_bytes!("../../artifacts/key19.aks")],
+        fresh_rows: &[12, 13, 14, 15, 16, 17, 18, 19],
+        fresh_file: include_bytes!("../../artifacts/key20_fresh.aks"),
+        fresh_prefixes: include_bytes!("../../artifacts/key20_fresh.prefixes"),
+        key: &[],
+    },
+    Schedules {
+        key_vars: 19,
+        kappa: KAPPA_KEY28,
+        row_vars: ROW_VARS_KEY28,
+        setup_mode: AkitaSetupMode::Direct,
+        rows: &[(16, 16)],
+        files: &[include_bytes!("../../artifacts/key19_direct.aks")],
+        fresh_rows: &[],
+        fresh_file: &[],
+        fresh_prefixes: &[],
+        key: &[],
+    },
+];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Shape {
     pub(crate) key: usize,
@@ -188,6 +248,7 @@ impl Schedules {
     pub(crate) fn find(blocks: usize, kappa: usize, setup_mode: AkitaSetupMode) -> Option<&'static Self> {
         SCHEDULES
             .iter()
+            .chain(PROTO_V2_SCHEDULES.iter())
             .find(|schedules| schedules.blocks() == blocks && schedules.kappa == kappa && schedules.setup_mode == setup_mode)
     }
 

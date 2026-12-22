@@ -89,6 +89,8 @@ pub struct Layout {
     lanes: Option<Vec<u32>>,
     max_digits: usize,
     m: usize,
+    /// Balanced digit radix: `3` for v1 ternary layouts, `7` for balanced base-7 layouts.
+    radix: u32,
     /// A span layout's head and spans ([`Layout::from_spans`]), whose words `pgl/pp` absorbs
     /// (`spanWords`). A layout given lane by lane ([`Layout::new`]) has none.
     spans: Option<(u32, Vec<Span>)>,
@@ -103,6 +105,10 @@ impl Layout {
     /// `vectors/lane_run/`) run on it, and an application attaches on spans instead
     /// ([`Layout::from_spans`]).
     pub fn new(m: usize, spans: &[Vec<(u32, u32)>]) -> Result<Layout, LayoutError> {
+        Self::new_radix(m, 3, spans)
+    }
+
+    pub fn new_radix(m: usize, radix: u32, spans: &[Vec<(u32, u32)>]) -> Result<Layout, LayoutError> {
         if m > 1 << (MAX_LOG_SIZE as usize - LOG_SLOTS) {
             return Err(LayoutError::Elements(m));
         }
@@ -127,7 +133,7 @@ impl Layout {
             starts.push(lanes.len() as u32);
         }
         let max_digits = spans.iter().map(Vec::len).max().unwrap_or(0);
-        Ok(Layout { starts: starts.into(), lanes: Some(lanes), max_digits, m, spans: None })
+        Ok(Layout { starts: starts.into(), lanes: Some(lanes), max_digits, m, radix, spans: None })
     }
 
     /// DR-033's span layout of `columns` columns on `m` elements, Lean's closed form
@@ -147,6 +153,17 @@ impl Layout {
     /// `from_spans(2^ℓz, 2^19, 41, head, spans)`. Its 41
     /// balanced ternary digits hold every field element (`abs_centre_le_balReach41`).
     pub fn from_spans(columns: usize, m: usize, digits: usize, head: usize, spans: &[Span]) -> Result<Layout, LayoutError> {
+        Self::from_spans_radix(columns, m, digits, 3, head, spans)
+    }
+
+    pub fn from_spans_radix(
+        columns: usize,
+        m: usize,
+        digits: usize,
+        radix: u32,
+        head: usize,
+        spans: &[Span],
+    ) -> Result<Layout, LayoutError> {
         if m > 1 << (MAX_LOG_SIZE as usize - LOG_SLOTS) {
             return Err(LayoutError::Elements(m));
         }
@@ -174,7 +191,7 @@ impl Layout {
             starts.push(next as u32);
         }
         starts.resize(offsets, next as u32);
-        Ok(Layout { starts: starts.into(), lanes: None, max_digits, m, spans: Some((head_word, spans.to_vec())) })
+        Ok(Layout { starts: starts.into(), lanes: None, max_digits, m, radix, spans: Some((head_word, spans.to_vec())) })
     }
 
     /// The layout's words in `pgl/pp` (`pp/layout`, a `LaneIVC`'s `layWords`): a span layout's
@@ -225,27 +242,44 @@ impl Layout {
         (self.starts[c + 1] - self.starts[c]) as usize
     }
 
-    /// The most digits a column has.
+    /// Balanced digit radix (`3` for ternary, `7` for balanced base-7).
+    pub fn radix(&self) -> u32 {
+        self.radix
+    }
+
+    /// Powers `radix^i` for `i < self.max_digits`.
     #[cfg(any(feature = "prover", feature = "compress"))]
+    pub(crate) fn digit_weights(&self) -> Vec<Fq> {
+        radix_powers(self.radix, self.max_digits)
+    }
+
+    /// The most digits a column has.
+    #[cfg(any(feature = "prover", test))]
     pub(crate) fn digits(&self) -> usize {
         self.max_digits
     }
 
-    /// `decodeLaneC`: `z = G · cf(w)`, `z_0 = 1` and `z_c = Σ_i 3^i cf(w_{k_i})_{t_i}` over column
+    /// `decodeLaneC`: `z = G · cf(w)`, `z_0 = 1` and `z_c = Σ_i radix^i cf(w_{k_i})_{t_i}` over column
     /// `c`'s digits. An element past `w`'s end reads 0.
     pub fn decode(&self, w: &[Rq]) -> Vec<Fq> {
-        let three = Fq::reduce(3);
+        let base = Fq::reduce(u64::from(self.radix));
         let mut z = vec![Fq::ONE];
         z.extend((1..self.columns()).map(|c| {
             let (mut sum, mut power) = (Fq::ZERO, Fq::ONE);
             for (k, t) in self.span(c) {
                 sum += power * w.get(k).map_or(Fq::ZERO, |x| x.coeff(t));
-                power *= three;
+                power *= base;
             }
             sum
         }));
         z
     }
+}
+
+#[cfg(any(feature = "prover", feature = "compress"))]
+pub(crate) fn radix_powers(radix: u32, count: usize) -> Vec<Fq> {
+    let base = Fq::reduce(u64::from(radix));
+    core::iter::successors(Some(Fq::ONE), |&power| Some(power * base)).take(count).collect()
 }
 
 /// The lane a digit takes, as an element's lanes list it ([`Owners`]): coefficient `t` holds digit
@@ -298,6 +332,7 @@ pub(crate) struct Owners {
     lanes: LaneOwners,
     /// The most digits a column has, so every digit is below it.
     digits: usize,
+    radix: u32,
     /// Element `k`'s pieces are `pieces[cuts[k]..cuts[k + 1]]`, none for an element read by its
     /// block.
     cuts: Vec<u32>,
@@ -375,13 +410,12 @@ impl Owners {
     pub(crate) fn new(layout: &Layout) -> Owners {
         let elements = layout.elements_of(layout.columns());
         let lanes = LaneOwners::new(layout, elements);
-        let (cuts, pieces, patterns) = pieces(elements, &lanes, layout.digits());
-        Owners { lanes, digits: layout.digits(), cuts, pieces, patterns }
+        let (cuts, pieces, patterns) = pieces(elements, &lanes, layout.digits(), layout.radix());
+        Owners { lanes, digits: layout.digits(), radix: layout.radix(), cuts, pieces, patterns }
     }
 
-    /// The most digits a column has.
-    pub(crate) fn digits(&self) -> usize {
-        self.digits
+    pub(crate) fn digit_weights(&self) -> Vec<Fq> {
+        radix_powers(self.radix, self.digits)
     }
 
     /// A full element carrying one digit from each of 64 consecutive columns.
@@ -452,9 +486,8 @@ impl Owners {
 /// found. An element's lanes come in the columns' order, so each piece is a run of them.
 /// `X^{−t}` is `1` at `t = 0` and `−X^{64−t}` after it.
 #[cfg(feature = "prover")]
-fn pieces(elements: usize, lanes: &LaneOwners, digits: usize) -> (Vec<u32>, Vec<Piece>, Vec<Rq>) {
-    let three = Fq::reduce(3);
-    let threes: Vec<Fq> = (0..digits).scan(Fq::ONE, |p, _| Some(core::mem::replace(p, *p * three))).collect();
+fn pieces(elements: usize, lanes: &LaneOwners, digits: usize, radix: u32) -> (Vec<u32>, Vec<Piece>, Vec<Rq>) {
+    let weights = radix_powers(radix, digits);
     let mut found: BTreeMap<[u64; D], u32> = BTreeMap::new();
     let (mut cuts, mut pieces, mut patterns) = (vec![0u32], Vec::new(), Vec::new());
     let mut own: Vec<(u32, Rq)> = Vec::with_capacity(PIECES + 1);
@@ -468,7 +501,7 @@ fn pieces(elements: usize, lanes: &LaneOwners, digits: usize) -> (Vec<u32>, Vec<
                 }
                 own.push((o.column, Rq::ZERO));
             }
-            let (at, v) = if o.t == 0 { (0, threes[o.digit as usize]) } else { (D - o.t as usize, -threes[o.digit as usize]) };
+            let (at, v) = if o.t == 0 { (0, weights[o.digit as usize]) } else { (D - o.t as usize, -weights[o.digit as usize]) };
             own.last_mut().expect("a piece").1.coeffs_mut()[at] += v;
         }
         let mut chosen = Vec::with_capacity(own.len());

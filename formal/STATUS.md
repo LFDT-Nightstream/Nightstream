@@ -16,13 +16,13 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 536 targets in 78 test modules.
-- 516 depend on: choice, Quot.sound, propext.
+- 542 targets in 79 test modules.
+- 522 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
-- 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
-- 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
+- 7 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 15 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
 Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
 
@@ -654,6 +654,17 @@ These theorems state the indicated proposition under the listed binders or recor
 | `MainRoundProver` | `mainRoundProver` | choice, Quot.sound, propext |  | `e66925d66881714c` | For any split and challenges, optimizing one eligible lookup slice preserves every main round polynomial and takes the decoded verifier from the honest claimed sum to the original final evaluation. |
 | `ScaledLookupRound` | `scaledLookupRound` | choice, Quot.sound, propext |  | `339eaefa060887cc` | On any disjoint lookup slice of a well-formed layout, projecting the high coordinates and rebuilding at the split returns the same scaled term in the global main sum-check at every challenge. |
 | `SplitFile` | `splitFile` | choice, Quot.sound, propext |  | `47583253f40d4a4b` | The split sender preserves the whole kind-17 file, including subsequent scalar rounds. |
+
+## `tests.Exec.ExecV2Key28`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V2Key28CompressError` | `compressError` | choice, Quot.sound, propext |  | `2f888071830627db` | For at most 128 claims on the rank-16 lane cube within the lookup and span bounds, the radix-7 verifier's error per query is at most two to the negative 120. |
+| `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `ee571605bba291ec` | Up to 64 valid fresh inputs with honest nonce draws fold from zero within the LogUp bound. |
+| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1, Akita | `c1228845501325a0` | VK2 binding, wire-kind separation and the split-decider extraction bound under opening knowledge, verifier shape and matrix hypotheses, fold knowledge and closure. |
+| `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `1d43c9bd5f93d58d` | Fitting blocks give sound transitions and honest encodings. |
+| `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `94591c7a4d74eab8` | Whole-witness tree extraction and reverse extraction with fold knowledge and closure. |
+| `V2Key28ParamsAndAdps16Gate` | `paramsAndGate` | choice, Quot.sound, propext |  | `9f538523291e6e76` | Parameter words, dimensions, interactive errors for the full box and accepted grid and both whole-witness bounds compared with the externally supplied ceiling. |
 
 ## `tests.Meta.NonVacuity`
 

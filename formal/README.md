@@ -639,6 +639,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Transition.lean](ProtogaLattice/Claims/FPrime/Transition.lean): Soundness and completeness of the augmented transition
 * [V1.lean](ProtogaLattice/Claims/FPrime/V1.lean): The augmented step at the v1 parameters
+* [V2Key28.lean](ProtogaLattice/Claims/FPrime/V2Key28.lean): Public radix-7 augmented circuit claims
 
 `ProtogaLattice/Claims/Fold/`
 
@@ -692,6 +693,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/KnowledgeSoundness.lean): Reverse extraction for the single-function IVC
 * [RecursiveUpdate.lean](ProtogaLattice/Claims/IVC/RecursiveUpdate.lean): Running time of the recursive update in HyperNova Appendix H.3
 * [V1KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/V1KnowledgeSoundness.lean): Reverse extraction at the v1 parameters
+* [V2Key28KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/V2Key28KnowledgeSoundness.lean): Public rank-16 lane completeness and reverse extraction claims
 
 `ProtogaLattice/Claims/Nebula/`
 
@@ -1134,6 +1136,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [BlockPackage.lean](ProtogaLattice/Implementation/Export/Circuits/BlockPackage.lean): A memory block's package files
 * [CircuitVectors.lean](ProtogaLattice/Implementation/Export/Circuits/CircuitVectors.lean): `vectors/circuit/`: one vector per gadget of DR-018's circuits
 * [CircuitVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/CircuitVectorsMain.lean): `pgl-circuit-vectors`
+* [LanePackageKey28Vectors.lean](ProtogaLattice/Implementation/Export/Circuits/LanePackageKey28Vectors.lean): The radix-7 lane package and its golden base step
 * [LanePackageVectors.lean](ProtogaLattice/Implementation/Export/Circuits/LanePackageVectors.lean): `vectors/lane_package/`: `F'` on the lane cube and its golden base step at v1
 * [LanePackageVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/LanePackageVectorsMain.lean): `pgl-lane-package`
 * [MemoryRunVectors.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryRunVectors.lean): `vectors/memory_run/`: the whole-run step and close blocks, and the first plan's honest run
@@ -1142,6 +1145,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Implementation/Export/Parameters/`
 
+* [V2Key28Vectors.lean](ProtogaLattice/Implementation/Export/Parameters/V2Key28Vectors.lean): Parameter vectors for the rank-16 radix-7 profile
 * [Vectors.lean](ProtogaLattice/Implementation/Export/Parameters/Vectors.lean): v1's parameters as data, for the Python checks
 
 `ProtogaLattice/Implementation/Export/Vectors/`
@@ -2212,10 +2216,16 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/FPrime/`
 
 * [ChallengeBind.lean](ProtogaLattice/Proofs/FPrime/ChallengeBind.lean): Binding a bounded nonce to the five transcript words in F′
+* [Key28Circuit.lean](ProtogaLattice/Proofs/FPrime/Key28Circuit.lean): Executable augmented circuit with four bounded nonces
+* [Key28Claims.lean](ProtogaLattice/Proofs/FPrime/Key28Claims.lean): The radix-7 augmented transition and its encoded assignment
+* [Key28Size.lean](ProtogaLattice/Proofs/FPrime/Key28Size.lean): Dimensions of the radix-7 augmented circuit
+* [SamplerComplete.lean](ProtogaLattice/Proofs/FPrime/SamplerComplete.lean): Completeness of the augmented circuit with per-request sampler advice
+* [SamplerDependencies.lean](ProtogaLattice/Proofs/FPrime/SamplerDependencies.lean): Column dependencies for a supplied sampler
 * [SamplerHook.lean](ProtogaLattice/Proofs/FPrime/SamplerHook.lean): DR-023 sampler instances and the lane F′ transition for a supplied sampler
 * [Size.lean](ProtogaLattice/Proofs/FPrime/Size.lean): `F'` over the step on the lane cube: its size
 * [Transition.lean](ProtogaLattice/Proofs/FPrime/Transition.lean): Soundness and completeness of the lane F′ circuit
 * [V1.lean](ProtogaLattice/Proofs/FPrime/V1.lean): `F'` on the lane cube at v1
+* [V2Key28.lean](ProtogaLattice/Proofs/FPrime/V2Key28.lean): Assembly and encoding of the rank-16 augmented circuit
 
 `ProtogaLattice/Proofs/FPrime/Stack/`
 
@@ -3169,11 +3179,14 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CertifiedChain.lean](ProtogaLattice/Proofs/IVC/Scheme/CertifiedChain.lean): Certified replay of the reverse fold extractors
 * [Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Complete.lean): DR-018's completeness over the step on the lane cube in one slot
 * [ExtractionEvents.lean](ProtogaLattice/Proofs/IVC/Scheme/ExtractionEvents.lean): Witness recovery after reverse extraction
+* [Key28Compression.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Compression.lean): Radix-7 compression and transfer from opening knowledge
+* [Key28Extraction.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Extraction.lean): Whole-witness extraction on the rank-16 lane cube
 * [Knowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/Knowledge.lean): DR-018's knowledge soundness over the step on the lane cube in one slot
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
 * [Paired.lean](ProtogaLattice/Proofs/IVC/Scheme/Paired.lean): Lemma 17's reverse extraction for two IVC claims on one tape
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
+* [V2Key28.lean](ProtogaLattice/Proofs/IVC/Scheme/V2Key28.lean): Rank-16 lane scheme with per-step advice
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`
@@ -3381,6 +3394,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Link.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Link.lean): The whole-run step on the IVC: its state digest and the extracted run
 * [Round.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Round.lean): The whole-run memory round
 * [Soundness.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Soundness.lean): Deterministic memory soundness of the whole-run check
+
+`ProtogaLattice/Proofs/Parameters/`
+
+* [Adps16Gate.lean](ProtogaLattice/Proofs/Parameters/Adps16Gate.lean): Profile ceiling comparisons and verifier error for 128 claims
 
 `ProtogaLattice/Proofs/Ring/Rq/`
 
@@ -3667,6 +3684,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Profile.lean](ProtogaLattice/Spec/Parameters/Profile.lean): v1's parameters: derived bounds, sizes, validity and the MSIS instances
 * [Ring.lean](ProtogaLattice/Spec/Parameters/Ring.lean): v1's ring: `F_q[X]/(X^64 + 1)` over `2^64 − 59`, and Akita's rings `X^d + 1`
 * [V1.lean](ProtogaLattice/Spec/Parameters/V1.lean): v1's parameter profile
+* [V2Key28.lean](ProtogaLattice/Spec/Parameters/V2Key28.lean): Rank-16 balanced radix-7 parameters and ternary control
 
 `ProtogaLattice/Spec/Security/Evidence/`
 
@@ -3793,6 +3811,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecSumcheckChain.lean](tests/Exec/ExecSumcheckChain.lean): Sum-check callers shared by executable prover experiments
 * [ExecSumcheckFiles.lean](tests/Exec/ExecSumcheckFiles.lean): Simultaneous substitutions in both compression formats
 * [ExecSumcheckOptimizations.lean](tests/Exec/ExecSumcheckOptimizations.lean): Replacing the reference provers without changing the compression checks
+* [ExecV2Key28.lean](tests/Exec/ExecV2Key28.lean): Rank-16 balanced radix-7 circuit, folding and compressed extraction
 
 `tests/Meta/`
 

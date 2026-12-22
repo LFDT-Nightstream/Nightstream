@@ -139,9 +139,22 @@ pub struct Package {
 
 impl Package {
     /// Load `ccs.bin` and `witness.bin` for a circuit whose first `inputs` columns are its input
-    /// slot (`circuit_inputs` in the package's metadata).
+    /// slot (`circuit_inputs` in the package's metadata), at `Profile::V1`.
     pub fn from_bytes(ccs: &[u8], witness: &[u8], inputs: usize) -> Result<Package, PackageError> {
         Self::from_protocol_bytes(LaneProtocol::V1, ccs, witness, inputs)
+    }
+
+    /// Load `ccs.bin` and `witness.bin` emitted by Lean for an explicit profile (such as
+    /// [`Profile::V2_RADIX7_KEY28`], `vectors/lane_package_key28/`).
+    pub fn from_bytes_with_profile(
+        ccs: &[u8],
+        witness: &[u8],
+        inputs: usize,
+        profile: Profile,
+    ) -> Result<Package, PackageError> {
+        let mut package = Self::from_protocol_bytes(LaneProtocol::V1, ccs, witness, inputs)?;
+        package.profile = profile;
+        Ok(package)
     }
 
     /// Load the trusted circuit and witness program emitted for this lane protocol.

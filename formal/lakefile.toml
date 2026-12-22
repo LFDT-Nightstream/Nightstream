@@ -109,6 +109,7 @@ roots = [
   "tests.Exec.ExecJointBlock",
   "tests.Exec.ExecChange",
   "tests.Exec.ExecCompressionBinding",
+  "tests.Exec.ExecV2Key28",
   "tests.Exec.ExecJointDirect",
   "tests.Exec.ExecJointLive",
   "tests.Exec.ExecJointMemory",
@@ -201,3 +202,11 @@ name = "V1Comparator"
 srcDir = "comparator"
 roots = ["Trusted.V1", "Challenge.V1", "Solution.V1"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_exe]]
+name = "pgl-lane-package-key28-vectors"
+root = "scripts.lane_package_key28_vectors"
+
+[[lean_exe]]
+name = "pgl-lane-fs-key28-vectors"
+root = "scripts.lane_fs_key28_vectors"

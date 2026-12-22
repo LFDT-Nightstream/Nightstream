@@ -664,6 +664,43 @@ The five negative cases isolate a failed root at each profile, an out-of-range n
 Root, digit and row indices start at zero.
 The forged digit remains ternary, so only the slack equation at row 190 fails.
 
+## Rank-16 balanced radix-7 vectors
+
+`params/v2_key28.json` records the 12 parameter words, whole-witness bounds for the radix-7
+and ternary profiles, sizes and exact interactive error. The step calculation uses uniform
+draws from the full box before the nonce acceptance test. A separate proof in
+`Proofs/IVC/Scheme/Key28Extraction.lean` bounds the interactive error for uniform draws
+from the accepted grid. The checker compares both whole-witness bounds
+with an externally supplied ceiling. The 5,824 proof bytes exclude the four nonce words
+carried separately by the circuit.
+
+`lane_fs_key28/radix7_step.json` gives 23 signed digits per field element, least significant
+first, and the degree-seven polynomial values. It covers both transcript tags and five
+rejections, including the first failing Q15 root of the forged draw.
+
+`lane_package_key28/fprime_key28.json` describes the five binary files in the
+[`lane_package/` format](#lane_package-f-on-the-lane-cube-at-v1-dr-030). The last four of
+the 3,701 inputs are the nonces for σ, δ, αF and c. Each is the first admissible byte for
+its own transcript request. The golden assignment uses `chainApp` with field spans.
+The checker replays the witness program and the four requests, checks every row, and
+recomputes the public parameter digest for both the reference and mixed layouts.
+The circuit occupies 94,120 rows and 97,618 columns. With the eight link rows, constant,
+public columns and block, the assembly uses 94,282 rows and 97,777 columns on a
+2^24 by 2^17 domain.
+
+To regenerate and check these suites, run the following from `formal/`.
+
+```sh
+LEAN_NUM_THREADS=4 lake build --wfail ProtogaLatticeTests pgl-lane-fs-key28-vectors pgl-lane-package-key28-vectors ProtogaLattice.Implementation.Export.Parameters.V2Key28Vectors
+lake env lean --run scripts/params_v2_vectors.lean
+lake exe pgl-lane-fs-key28-vectors
+lake exe pgl-lane-package-key28-vectors
+python3 -B ../vectors/lane_package_key28_check.py --pack
+python3 -B ../vectors/lane_fs_key28_check.py
+python3 -B ../paper/checks/v2_security.py
+python3 -B ../vectors/manifest.py
+```
+
 ## `params/`: v1's numbers
 
 `params/v1.json` holds the numbers of `Params.v1` that the decision records and

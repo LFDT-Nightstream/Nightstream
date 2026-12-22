@@ -284,7 +284,7 @@ impl<'s> LaneFresh<'s> {
             let n = setup.live_elements();
             let (Some(offsets), Some(cpu)) = (setup.layout().packed_offsets(), backend.reference_cpu()) else { return Err(ProveError::ForeignState) };
             let dest = out.get_mut(..n * pgl_arith::D).ok_or(ProveError::ForeignState)?;
-            let outside = crate::folding::claims::prover::encode_signed(offsets, &z, dest, cpu.threads());
+            let outside = crate::folding::claims::prover::encode_signed(offsets, setup.layout().radix(), &z, dest, cpu.threads());
             let projected = if let Some((head, spans)) = setup.layout().spans()
                 && head > 1
                 && z.len() > 1
@@ -301,7 +301,7 @@ impl<'s> LaneFresh<'s> {
         })
     }
 
-    pub(crate) fn move_ternary_digits(&mut self, out: &mut [i8]) -> Result<usize, crate::compress::CompressError> {
+    pub(crate) fn move_signed_digits(&mut self, out: &mut [i8]) -> Result<usize, crate::compress::CompressError> {
         use rayon::prelude::*;
         let n = self.witness.len();
         if n > out.len() / pgl_arith::D {

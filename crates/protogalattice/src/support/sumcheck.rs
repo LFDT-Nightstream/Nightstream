@@ -127,6 +127,8 @@ pub(crate) fn replay(msgs: &[Vec<E>], chals: &[E], sum: E) -> E {
 pub(crate) use prover_side::ProverRounds;
 #[cfg(all(feature = "compress", feature = "prover"))]
 pub(crate) use prover_side::Interp;
+#[cfg(all(test, feature = "prover"))]
+pub(crate) use prover_side::FORGE_ROUND_SUM;
 
 #[cfg(feature = "prover")]
 mod prover_side {
@@ -135,6 +137,13 @@ mod prover_side {
     use crate::support::prover::ProveError;
     use alloc::boxed::Box;
     use pgl_arith::Fq;
+
+    #[cfg(test)]
+    std::thread_local! {
+        /// A cheating prover's switch for tests on this thread: a round whose sum is not its claim
+        /// sends `g(1) = claim − g(0)` instead of failing with `ProveError::RoundSum`.
+        pub(crate) static FORGE_ROUND_SUM: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
+    }
 
     /// Evaluations at `0..=k` to coefficients: the inverse Vandermonde matrix over F_q, from public
     /// constants. Built when the degree changes, at `(k + 1)^2` products and `k + 1` inversions.
@@ -209,11 +218,19 @@ mod prover_side {
             if self.interp.k != degree {
                 self.interp = Interp::new(degree);
             }
-            let evals = self.oracle.evals(degree).declassify(Reason::RoundMessage);
+            #[cfg_attr(not(test), expect(unused_mut))]
+            let mut evals = self.oracle.evals(degree).declassify(Reason::RoundMessage);
             if evals.len() != degree + 1 {
                 return Err(ProveError::Backend(BackendError::WrongLength { what: "round evaluations" }));
             }
             if evals[0] + evals[1] != self.claim {
+                #[cfg(test)]
+                if FORGE_ROUND_SUM.with(core::cell::Cell::get) {
+                    evals[1] = self.claim - evals[0];
+                } else {
+                    return Err(ProveError::RoundSum);
+                }
+                #[cfg(not(test))]
                 return Err(ProveError::RoundSum);
             }
             self.last = self.interp.coeffs(&evals);

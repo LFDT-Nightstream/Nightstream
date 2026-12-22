@@ -163,7 +163,8 @@ impl<'a> Run<'a> {
         let KeySource::Seed(seed) = setup.key().source() else {
             return Err(CompressError::Statement("the run's key is not a seed's"));
         };
-        if shape.kappa() != KAPPA {
+        let kappa_key28 = crate::circuit::ccs::shape::Profile::V2_RADIX7_KEY28.kappa as usize;
+        if shape.kappa() != KAPPA && shape.kappa() != kappa_key28 {
             return Err(CompressError::Statement("the run's key does not have 17 rows"));
         }
         if steps == 0 || steps > shape.max_folds() {
@@ -488,14 +489,18 @@ pub(crate) fn prove(key: &ProverKey, runs: &[Run<'_>], witnesses: Vec<RunWitness
     prover::commit(key, layout, &sources)?.prove(runs, witnesses)
 }
 
-/// Does `proof` show each run's `U_n` and last fresh instance, under v1's key? The key must have
-/// v1's `2^19` blocks, and so must every run, as `Implementation/Folding/Lane/Computation/Compress.lean`'s `params` has it: the tests' pin
+/// Does `proof` show each run's `U_n` and last fresh instance, under a production key
+/// (v1's `2^19` blocks at `κ = 17`, or `key28`'s `2^18` blocks at `κ = 16`)? The tests' pin
 /// of 512 blocks is refused here.
 pub fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> Result<(), CompressError> {
-    if key.blocks() != V1_BLOCKS {
+    let key28_blocks = 1usize << crate::circuit::ccs::shape::Profile::KEY28_LOG_ELEMENTS;
+    let key28_kappa = crate::circuit::ccs::shape::Profile::V2_RADIX7_KEY28.kappa as usize;
+    let allowed = (key.blocks() == V1_BLOCKS && key.kappa() == KAPPA)
+        || (key.blocks() == key28_blocks && key.kappa() == key28_kappa);
+    if !allowed {
         return Err(CompressError::Key("the key does not have v1's 2^19 blocks"));
     }
-    if runs.iter().any(|run| run.blocks() != V1_BLOCKS) {
+    if runs.iter().any(|run| run.blocks() != key.blocks()) {
         return Err(CompressError::Statement("a run does not have v1's 2^19 blocks"));
     }
     verifier::verify(key, runs, proof)

@@ -177,13 +177,13 @@ fn compress_final(
                 for (setup, backend, z) in jobs {
                     let mut instance = LaneFresh::prepare(setup, backend, z, |_| Ok(())).map_err(failed)?.0;
                     if let Some(block) = packed.as_mut() {
-                        extents.push(instance.move_ternary_digits(&mut block[layout.cells[result.len()].witness.range()])?);
+                        extents.push(instance.move_signed_digits(&mut block[layout.cells[result.len()].witness.range()])?);
                     }
                     result.push(instance);
                 }
                 let mut last = last.join().expect("worker panicked").map_err(failed)?;
                 if let Some(block) = packed.as_mut() {
-                    extents.push(last.move_ternary_digits(&mut block[layout.cells[result.len()].witness.range()])?);
+                    extents.push(last.move_signed_digits(&mut block[layout.cells[result.len()].witness.range()])?);
                 }
                 result.push(last);
                 Ok::<_, CompressError>(result)

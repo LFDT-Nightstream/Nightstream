@@ -29,7 +29,7 @@ const DECLASSIFY: &[(&str, &str, &str)] = &[
     ("Commitment", "support/prover.rs", "commitment"),
     ("Export", "compress/prover.rs", "commit"),
     ("Export", "folding/claims/prover.rs", "encode_signed"),
-    ("Export", "folding/prove.rs", "move_ternary_digits"),
+    ("Export", "folding/prove.rs", "move_signed_digits"),
     ("Export", "support/prover.rs", "export_witness"),
     ("Export", "support/prover.rs", "into_rings"),
     ("NextState", "circuit/memory/run.rs", "public"),

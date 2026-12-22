@@ -37,7 +37,7 @@ impl FixedTileSum {
         }
         let z = SecretVec::new(template.to_vec());
         let mut encoded = vec![0i8; digits.next_multiple_of(D)];
-        crate::folding::claims::prover::encode_signed(offsets, &z, &mut encoded, crate::support::par::threads());
+        crate::folding::claims::prover::encode_signed(offsets, setup.layout().radix(), &z, &mut encoded, crate::support::par::threads());
         let prepared = key.prepared()?;
         let cached = prepared.len() / kappa;
         const STRIDE: usize = 256;

@@ -45,6 +45,8 @@ import ProtogaLattice.Implementation.Export.Circuits.LanePackageVectors
 import ProtogaLattice.Implementation.Export.Circuits.BlockPackage
 import ProtogaLattice.Implementation.Export.Circuits.MemoryRunVectors
 import ProtogaLattice.Implementation.Export.Parameters.Vectors
+import ProtogaLattice.Implementation.Export.Parameters.V2Key28Vectors
+import ProtogaLattice.Implementation.Export.Circuits.LanePackageKey28Vectors
 import ProtogaLattice.Implementation.Export.Vectors.LaneFsVectors
 import ProtogaLattice.Implementation.Export.Vectors.LaneGoldenVectors
 import ProtogaLattice.Implementation.Export.Vectors.LaneRunVectors

@@ -100,7 +100,7 @@ impl LaneSetup {
 
     fn build(ccs: Ccs, layout: Arc<Layout>, profile: Profile, key: KeySpec, protocol: super::LaneProtocol) -> Result<LaneSetup, SetupError> {
         let (summary, shape) = lane_shape(&ccs, layout.m(), &profile)?;
-        if layout.columns() != 1 << shape.ellz() {
+        if layout.columns() != 1 << shape.ellz() || layout.radix() != shape.digit_radix() {
             return Err(SetupError::Layout);
         }
         let (source, pp) = match key {

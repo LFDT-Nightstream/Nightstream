@@ -163,6 +163,12 @@ jobs:
           lake exe pgl-sampler-v2-vectors
           python3 ../vectors/sampler_v2_check.py
           run_script scripts/params_vectors.lean
+          run_script scripts/params_v2_vectors.lean
+          python3 ../paper/checks/v2_security.py
+          lake exe pgl-lane-fs-key28-vectors
+          python3 ../vectors/lane_fs_key28_check.py
+          lake exe pgl-lane-package-key28-vectors
+          python3 ../vectors/lane_package_key28_check.py --pack
           run_script scripts/kernel_vectors.lean
           lake build --wfail pgl-compare-kernels
           .lake/build/bin/pgl-compare-kernels smoke

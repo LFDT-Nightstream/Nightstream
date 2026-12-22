@@ -11,5 +11,8 @@ import ProtogaLattice.Claims.Security
 
 /-! # Public protocol claims
 
+The radix-7 profile exposes [augmented circuit claims](Claims/FPrime/V2Key28.lean) and
+[conditional extraction claims](Claims/IVC/V2Key28KnowledgeSoundness.lean).
+
 Each component exposes the claims in its child modules. The theorem signatures give their exact
 hypotheses. See `Claims/README.md` for the claims and assumptions by declaration. -/

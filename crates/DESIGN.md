@@ -3673,6 +3673,12 @@ Use `Package::from_protocol_bytes` with `LaneProtocol::CompactV2` and the truste
 
 The compact witness recipe and sparse CCS use the Karatsuba basis emitted by Lean. Applications verifying an earlier compact proof load its original trusted package.
 
+**Block weights for compressed verification.** In the general verifier, `matrix_part` needs
+block weights only through the last digit of the layout. `Layout::elements_of` includes the
+second block of a straddling span and takes the maximum block index across scattered lanes.
+The verifier builds that prefix with `eq_prefix`. Every omitted high index bit is zero, so
+the corresponding factor still contributes to each weight.
+
 ## The Starstream front end without the old Nightstream crates
 
 Status: accepted by the owner, 2026-12-09.

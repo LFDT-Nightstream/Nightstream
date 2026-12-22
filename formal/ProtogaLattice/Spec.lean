@@ -11,7 +11,6 @@ import ProtogaLattice.Spec.Compression.Akita.StageTwo.Relation
 import ProtogaLattice.Spec.Compression.Akita.Terminal.Relation.Relation
 import ProtogaLattice.Spec.Compression.Argument
 import ProtogaLattice.Spec.Compression.Argument.Relation
-import ProtogaLattice.Spec.Compression.ProfileFamily
 import ProtogaLattice.Spec.Compression.Transcript.Schedule
 import ProtogaLattice.Spec.Compression.Transfer.Lane
 import ProtogaLattice.Spec.FPrime.SamplerContract

@@ -97,13 +97,13 @@ theorem spectralQ15GadgetSoundness : SpectralQ15GadgetSoundness :=
    spectral32Rows_sound,
    spectral32Rows_complete⟩
 
-/-- Both one-nonce gadgets bind the byte-derived challenge, fill all rows under honest advice and lift the F′ specification to a lane transition with all four replayed operator norms bounded by 27 or 21. -/
+/-- Under the sampler contract's dependency, advice and application hypotheses, the 8-bit
+nonce gadget binds the challenge and bounds all four replayed operator norms by 27. -/
 def FPrimeBoundedNonceContract : Prop :=
-  v2SamplerT27B8.BoundedProfile 27 ∧ v2SamplerT21B9.BoundedProfile 21
+  v2SamplerT27B8.BoundedProfile 27
 
 theorem fPrimeBoundedNonceContract : FPrimeBoundedNonceContract :=
-  ⟨v2SamplerT27B8.boundedProfile 27 rfl rfl v2SamplerT27B8_transition,
-   v2SamplerT21B9.boundedProfile 21 rfl rfl v2SamplerT21B9_transition⟩
+  v2SamplerT27B8.boundedProfile 27 rfl rfl v2SamplerT27B8_transition
 
 end ProtogaLattice.Tests.ExecSamplerV2
 
@@ -224,7 +224,6 @@ end ProtogaLattice.Tests.ExecSamplerV2
 #audit_axioms ProtogaLattice.Exec.Circuit.SamplerContract.boundedTransition
 #audit_axioms ProtogaLattice.Exec.Circuit.SamplerContract.boundedProfile
 #audit_axioms ProtogaLattice.Exec.Circuit.v2SamplerT27B8_transition
-#audit_axioms ProtogaLattice.Exec.Circuit.v2SamplerT21B9_transition
 
 #audit_axioms ProtogaLattice.Tests.ExecSamplerV2.boundedNonceQ15Completeness
 #audit_axioms ProtogaLattice.Tests.ExecSamplerV2.boundedNonceGrindingBound

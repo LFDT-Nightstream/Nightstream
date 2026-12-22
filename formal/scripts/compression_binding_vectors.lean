@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Compression.Key.Binding
+import ProtogaLattice.Implementation.Compression.Files.Key28VerifiedFile
 import ProtogaLattice.Implementation.Export.Vectors.Vectors
 
 /-!
@@ -10,10 +10,19 @@ open CompressionKey CompressedArgument DirectFile
 open CompressedTranscript (Word)
 
 private def theorems : List String :=
-  [``decodeVK2_encodeVK2, ``encodeVK2_injective, ``encodeVK1_ne_encodeVK2, ``checkKappa_eq_true_iff,
-   ``vk2_tag_eq, ``vk2_transcript_diverged, ``vk1_start_eq, ``wire_kind_16_ne_17,
-   ``freshOnlyOps_sponge_injective, ``freshOnlyStart_diverged, ``opsV_diverged,
-   ``freshOnly_never_merges, ``rom_swap_le].map Name.toString
+  ["ProtogaLattice.Exec.IVC.Lane.CompressionKey.decodeVK2_encodeVK2",
+   "ProtogaLattice.Exec.IVC.Lane.CompressionKey.encodeVK2_injective",
+   "ProtogaLattice.Exec.IVC.Lane.CompressionKey.encodeVK1_ne_encodeVK2",
+   "ProtogaLattice.Exec.IVC.Lane.CompressionKey.checkKappa_eq_true_iff",
+   "ProtogaLattice.Exec.IVC.Lane.CompressionKey.vk2_tag_eq",
+   "ProtogaLattice.Exec.IVC.Lane.CompressionKey.vk2_transcript_diverged",
+   "ProtogaLattice.Exec.IVC.Lane.DirectFile.vk1_start_eq",
+   "ProtogaLattice.Exec.IVC.Lane.DirectFile.wire_kind_16_ne_17",
+   "ProtogaLattice.Exec.IVC.Lane.DirectFile.freshOnlyOps_sponge_injective",
+   "ProtogaLattice.Exec.IVC.Lane.DirectFile.freshOnlyStart_diverged",
+   "ProtogaLattice.Exec.IVC.Lane.DirectFile.opsV_diverged",
+   "ProtogaLattice.Exec.IVC.Lane.DirectFile.freshOnly_never_merges",
+   "ProtogaLattice.Exec.IVC.Lane.DirectFile.rom_swap_le"]
 
 private def key (kappa : ℕ) (mode : SetupMode) : KeyRecord :=
   ⟨2^19, kappa, mode, (List.range 32).map UInt8.ofNat, [255,0,1,128,3,5,8,13,21]⟩
@@ -80,6 +89,65 @@ private def rejects : IO (List Json) := do
       ("expected_hex", toJson (Export.hex (encodeVK2 k))), ("encoded_hex", toJson (Export.hex (encodeVK2 other))),
       ("original_squeeze", toJson (drawFour (start k))), ("swapped_squeeze", toJson (drawFour (start other)))]]
 
+private def statements (i : Fin 2) : Key28File.Statement :=
+  ⟨i.val + 1, 0, 0⟩
+
+private def commitment (base : ℕ) : Key28File.Commitment :=
+  fun i => RqC.ofFn fun j => Fin.ofNat _ (base + 64 * i.val + j.val)
+
+private def pairAt (n : ℕ) : E := ⟨Fin.ofNat _ (2*n), Fin.ofNat _ (2*n + 1)⟩
+
+private def key28File (cm : Blob) : Key28File.File statements where
+  parts i := {
+    prior := by
+      unfold Key28File.Prior
+      split
+      · exact ()
+      · exact { (laneInitAcc : Key28File.Running) with cm := commitment 2000 }
+    commitment := commitment (1000 + 2000 * i.val)
+    input := fun j => Fin.ofNat _ (4 * i.val + j.val + 1) }
+  fresh i r j := pairAt (5000 + (i.val * 24 + r.val) * 9 + j.val)
+  named i m j := pairAt (6000 + (i.val * 5 + m.val) * 64 + j.val)
+  witness := cm
+  inverse := cm
+  main := ⟨27, fun i j => pairAt (7000 + 4 * i.val + j.val)⟩
+  witnessValue := pairAt 7200
+  inverseValues i := pairAt (7201 + i.val)
+  keyPart := pairAt 7205
+  keyRounds := ⟨24, fun i j => pairAt (7300 + 3 * i.val + j.val)⟩
+  keyValue := pairAt 7400
+  opening := ⟨4, ⟨[1,2,3,4], rfl⟩⟩
+
+private def kind15 : IO Json := do
+  let vk := (← IO.FS.readBinFile "../crates/protogalattice/artifacts/key28.vk").data.toList
+  let some record := decodeVK2 vk | throw (IO.userError "invalid key28 VK2")
+  let cm := record.commitment
+  let key : Key28File.Key := ⟨cm, record.setupPrefixes, cm.length, 27⟩
+  let read := Key28File.read statements key vk (fun _ => 16) (fun _ => 0)
+  let payload : Blob ← if h : cm.length < Params.v1Modulus then
+    pure ⟨⟨cm.length, h⟩, ⟨cm, rfl⟩⟩
+  else throw (IO.userError "commitment too long")
+  let file := key28File payload
+  let bs := Key28File.encode file
+  let some decoded := read bs | throw (IO.userError "kind 15 decode")
+  unless Key28File.encode decoded == bs do throw (IO.userError "kind 15 round trip")
+  let keyOffset := bs.length - ((roundList 3).encode file.keyRounds).length -
+    element.width - (blob.encode file.opening).length
+  let cases := [
+    ("wrong_kind_16", bs.set 3 16),
+    ("wrong_version_2", bs.set 4 2),
+    ("truncated", bs.dropLast),
+    ("trailing_byte", bs ++ [0]),
+    ("bad_rounds", bs.set keyOffset 25)]
+  let bad ← cases.mapM fun (name, raw) => do
+    unless (read raw).isNone do throw (IO.userError name)
+    return Json.mkObj [("name", toJson name), ("encoded_hex", toJson (Export.hex raw))]
+  return Json.mkObj [
+    ("steps", toJson (List.ofFn fun i => (statements i).steps)),
+    ("main_rounds", toJson file.main.1.val), ("key_rounds", toJson file.keyRounds.1.val),
+    ("commitment", toJson (Export.hex cm)), ("encoded_hex", toJson (Export.hex bs)),
+    ("reject_cases", toJson bad)]
+
 def main : IO Unit := do
   let v1 ← keyCase .vk1 (key 17 .recursive)
   let keys := [15,16,17].flatMap fun k => [key k .recursive, key k .direct]
@@ -89,6 +157,7 @@ def main : IO Unit := do
     ("schema", toJson "pgl-vectors/compression_v2_binding/binding/v1"), ("theorems", toJson theorems),
     ("rounds", toJson layout.rounds), ("witness_vars", toJson layout.witnessVars),
     ("witness_commitment", toJson (Export.hex witness)), ("runs", toJson (runs.map words)),
+    ("key28_kind15_file", ← kind15),
     ("vk_cases", toJson (v1 :: v2)), ("wire_kind_cases", toJson wire), ("reject_cases", toJson (← rejects))]
   let dir : System.FilePath := "../vectors/compression_v2_binding"
   IO.FS.createDirAll dir

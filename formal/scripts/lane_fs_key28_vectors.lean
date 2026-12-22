@@ -225,9 +225,11 @@ def decodedFields (k : LaneKey.Key) : Json :=
     ("terms", toJson terms), ("public_cells", toJson matrices),
     ("pp", toJson (List.ofFn fun i => (k.pp i).val))]
 
+def laneKey (bound : LaneKey.U64) : LaneKey.Key :=
+  ⟨16, 4, 64, bound, 2, 4, summary, circuit.ppElems⟩
+
 def codecCase (protocol : LaneKey.Protocol) (bound : LaneKey.U64) : IO Json := do
-  let key : LaneKey.Key := ⟨16, 4, 64, bound, 2, 4, summary, circuit.ppElems⟩
-  let bs := LaneKey.encode protocol key
+  let bs := LaneKey.encode protocol (laneKey bound)
   let some decoded := LaneKey.decode protocol bs | throw (IO.userError "LaneKey decode")
   let compact := protocol = .compact
   unless LaneKey.encode protocol decoded == bs &&
@@ -236,6 +238,27 @@ def codecCase (protocol : LaneKey.Protocol) (bound : LaneKey.U64) : IO Json := d
   return Json.mkObj [("version", toJson (bs.getD 4 0).toNat),
     ("protocol", toJson (if compact then "compact" else "full")),
     ("hex", toJson (Export.hex bs)), ("decoded", decodedFields decoded)]
+
+def laneKeyRejectCases : IO (List Json) := do
+  let key := laneKey 27
+  let full := LaneKey.encode .full key
+  let cases := [
+    ("bad_magic", full.set 0 0),
+    ("wrong_kind", full.set 3 12),
+    ("version_0", full.set 4 0),
+    ("version_5", full.set 4 5),
+    ("bad_op_bound_v3", LaneKey.encode .full (laneKey 42)),
+    ("bad_op_bound_v4", LaneKey.encode .compact (laneKey 0)),
+    ("truncated", full.dropLast),
+    ("trailing_byte", full ++ [0]),
+    ("non_canonical_word", full.take (full.length - 8) ++ wordBytes 8 Q),
+    ("bad_kappa_0", LaneKey.encode .full { key with kappa := 0 }),
+    ("bad_kappa_18", LaneKey.encode .full { key with kappa := 18 }),
+    ("bad_nc_b_3", LaneKey.encode .full { key with ncB := 3 })]
+  cases.mapM fun (name, bs) => do
+    unless (LaneKey.decode .full bs).isNone && (LaneKey.decode .compact bs).isNone do
+      throw (IO.userError name)
+    return reject name [("hex", toJson (Export.hex bs))]
 
 def theorems : List String :=
   ["ProtogaLattice.Protocols.eval_ncPoly",
@@ -269,6 +292,7 @@ def run : IO Unit := do
     ("theorems", toJson theorems),
     ("encode_lane_edge_cases", toJson ([1, 22, 23].flatMap edgeCases)),
     ("lane_key_codec_cases", toJson keys),
+    ("lane_key_reject_cases", toJson (← laneKeyRejectCases)),
     ("schema", toJson "pgl-vectors/lane_fs_key28/radix7_step/v2"),
     ("radix7_encode_cases", toJson (values.map encoding)),
     ("nc_poly_cases", toJson cases),

@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 558 targets in 82 test modules.
-- 537 depend on: choice, Quot.sound, propext.
+- 557 targets in 82 test modules.
+- 536 depend on: choice, Quot.sound, propext.
 - 11 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -321,7 +321,6 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `FPrimeSamplerContractV1` | `fPrimeSamplerContractV1` | choice, Quot.sound, propext |  | `8d1b9104f1c424c4` | The DR-023 compact sampler needs no auxiliary columns, fills every row and returns the byte-derived challenge with Euclidean operator bound 128 and unit differences. |
-| `ProfileFamilyV1` | `profileFamilyV1` | choice, Quot.sound, propext |  | `6b023db84ba31146` | The 30-variable family uses five row variables and 25 key rounds and gives exactly the registered profile and round checks for every argument. |
 | `RadixSpanLayout` | `radixSpanLayout` | choice, Quot.sound, propext |  | `0fb796a5b53e20d8` | Odd balanced spans encode fitting CCS solutions at digit bound B, agree with ternary at base three and require exactly 23 base-seven digits for the v1 field. |
 | `WholeL2LogUpExtraction` | `wholeL2LogUpExtraction` | choice, Quot.sound, propext |  | `6acee8cf10614a3a` | A balanced, pole-free LogUp check covering all coefficients outside its bad set bounds the leaf, and an accepting lane tree with unit challenge differences gives whole-witness MSIS bounds at each extraction depth. |
 
@@ -617,7 +616,7 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `BoundedNonceGrindingBound` | `boundedNonceGrindingBound` | choice, Quot.sound, propext |  | `508d2eda9f937a79` | Static nonce tables and adaptive random-oracle queries satisfy the stated bounds, with a single bad challenge per transcript costing at most 2⁻¹⁴⁰ for eight bits and 2⁻¹²⁸ for up to twenty bits. |
 | `BoundedNonceQ15Completeness` | `boundedNonceQ15Completeness` | choice, Quot.sound, propext |  | `38d708e76ceab74e` | At least 35% of the box passes at T = 27 and 6% at T = 26, with failure below 2⁻¹²⁸ for uniform independent draws at (27, 8) and (26, 11). |
-| `FPrimeBoundedNonceContract` | `fPrimeBoundedNonceContract` | choice, Quot.sound, propext |  | `fb81d284a59c1a1e` | Both one-nonce gadgets bind the byte-derived challenge, fill all rows under honest advice and lift the F′ specification to a lane transition with all four replayed operator norms bounded by 27 or 21. |
+| `FPrimeBoundedNonceContract` | `fPrimeBoundedNonceContract` | choice, Quot.sound, propext |  | `992f7af99f0a3cd5` | Under the sampler contract's dependency, advice and application hypotheses, the 8-bit nonce gadget binds the challenge and bounds all four replayed operator norms by 27. |
 | `SpectralQ15GadgetSoundness` | `spectralQ15GadgetSoundness` | choice, Quot.sound, propext |  | `e7b56f24efcd0dbf` | Q15 table accuracy and integer slack bounds certify soundness and completeness of the 864 spectral rows for 25 ternary digits per root. |
 
 ## `tests.Exec.ExecScalarSubstitution`

@@ -12,8 +12,7 @@ DOMAIN = b"ProtogaLattice/v2/sampler/bounded_nonce"
 TAG = tag(DOMAIN, [2], [("absorb", b"", 6), ("squeeze", b"", KIND_F, 5)])
 COS = [round(2**15 * math.cos(math.pi * m / 64)) for m in range(128)]
 SIN = [round(2**15 * math.sin(math.pi * m / 64)) for m in range(128)]
-THRESHOLDS = {str(t): (t * 2**15 - 91)**2 for t in (21, 26, 27)}
-PROFILES = {(27, 8), (21, 9)}
+THRESHOLDS = {str(t): (t * 2**15 - 91)**2 for t in (26, 27)}
 THEOREMS = [
     "ProtogaLattice.Exec." + name for name in (
         "Circuit.cosQ15_table_accurate", "Circuit.q15_no_wraparound_of_zmod",
@@ -22,7 +21,7 @@ THEOREMS = [
         "Circuit.spectralBatch_fill", "Circuit.bounded_nonce_q15_rows",
         "Circuit.boundedNonceSeed_eval", "Circuit.fprime_challenge_bind_sound",
         "Circuit.fprime_challenge_bind_complete", "Circuit.v2SamplerT27B8_transition",
-        "Circuit.v2SamplerT21B9_transition", "uniform_t27_nonce8_honest_failure_lt",
+        "uniform_t27_nonce8_honest_failure_lt",
         "uniform_t26_nonce11_honest_failure_lt", "bounded_nonce_grinding_bits",
     )
 ]
@@ -82,7 +81,7 @@ def check_violation(case, squares, bound):
 
 def check_case(case, name=None):
     seed, n, t, b = (case[k] for k in ("seed_words", "nonce", "T", "b"))
-    require(type(t) is int and type(b) is int and (t, b) in PROFILES, "unknown profile")
+    require(type(t) is int and type(b) is int and (t, b) == (27, 8), "unknown profile")
     words, coeffs = draw(seed, n)
     equal(case["seed_bytes_hex"], b"".join(x.to_bytes(8, "little") for x in seed).hex(),
           "seed_bytes_hex")
@@ -94,11 +93,8 @@ def check_case(case, name=None):
         require((t, b, n) == (27, 8, 256), "expected the first out-of-range nonce")
     else:
         require(n < 2**b, "nonce outside its range")
-    if name in ("high_norm_nonce_t21", "high_norm_nonce_t27"):
-        require(name == f"high_norm_nonce_t{t}", "incorrect threshold for negative case")
+    if name == "high_norm_nonce_t27":
         check_violation(case, sq, bound)
-        if t == 21:
-            require(max(sq) <= THRESHOLDS["27"], "expected acceptance at T = 27")
         return
 
     require(max(sq) <= bound, "unexpected Q15 violation")
@@ -122,7 +118,6 @@ def check_case(case, name=None):
                            ("rows_hold", True)):
             equal(case[key], value, key)
     elif name == "transcript_seed_mismatch":
-        require((t, b) == (27, 8), "expected the T=27, 8-bit nonce profile")
         altered = case["altered_seed_words"]
         new_words, new_coeffs = draw(altered, n)
         require(sum((a ^ b).bit_count() for a, b in zip(seed, altered)) == 1,
@@ -153,10 +148,9 @@ def check(data):
             check_case(case)
         except ValueError as error:
             raise ValueError(f"accept_cases[{i}] {error}") from error
-        seen.add((case["T"], case["b"], tuple(case["seed_words"])))
-    require(len(seen) >= 4 and {(t, b) for t, b, _ in seen} == PROFILES,
-            "expected four distinct accepted inputs covering both profiles")
-    names = {"high_norm_nonce_t27", "high_norm_nonce_t21", "nonce_out_of_range",
+        seen.add(tuple(case["seed_words"]))
+    require(len(seen) >= 4, "expected four distinct accepted seeds")
+    names = {"high_norm_nonce_t27", "nonce_out_of_range",
              "transcript_seed_mismatch", "forged_q15_slack_row"}
     for case in data["reject_cases"]:
         name = case["name"]

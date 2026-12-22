@@ -649,7 +649,7 @@ Regenerate and verify it from `formal/` with
 
 ```bash
 lake exe pgl-sampler-v2-vectors
-python3 ../vectors/sampler_v2_check.py
+python3 -B ../vectors/sampler_v2_check.py
 ```
 
 [DR-041](../paper/decisions/DR-041-bounded-nonce-sampler.md) defines the tag framing, nonce range and Q15 acceptance rule.
@@ -657,15 +657,15 @@ The two tag words, five seed words and five squeezed words are unsigned JSON int
 Read them losslessly as 64-bit integers.
 The seed bytes concatenate the words as eight-byte little-endian values.
 The cosine table and the centred coefficients are signed integers.
-The threshold keys are the decimal strings 21, 26 and 27.
+The threshold keys are the decimal strings 26 and 27.
 
-Each accepted case uses the first passing nonce for its seed and profile.
+Each of four seeds uses the first passing 8-bit nonce at `T = 27`.
 For each root the file gives the real and imaginary sums, their squared magnitude and 25 slack digits in increasing powers of three.
 The 27 rows per root check the square of the real sum, the slack equation and each digit in order.
 The Lean emitter evaluates the generated rows on the circuit's witness.
 The Python checker recomputes the tag, sponge output, decoder, spectral sums and all row residuals.
 
-The five negative cases isolate a failed root at each profile, an out-of-range nonce, a single changed seed bit and a changed ternary digit.
+The four negative cases isolate a failed root, an out-of-range nonce, a single changed seed bit and a changed ternary digit.
 Root, digit and row indices start at zero.
 Nonce 256 passes the spectral rows and fails only the 8-bit recomposition row at index 8.
 The forged digit remains ternary, so only the slack equation at row 190 fails.
@@ -722,6 +722,9 @@ The following sections use JSON integers for field residues except where noted.
   Versions 1 and 3 use the full protocol and versions 2 and 4 use compact.
   The four envelopes share the parity step's public cells, terms and digest as codec inputs.
   Versions 1 and 2 default to an operator bound of 128 while versions 3 and 4 carry 27 in eight little-endian bytes.
+* `lane_key_reject_cases` pairs each mutation name with its full payload in lowercase `hex`.
+  `LaneKey.decode` rejects each payload under both protocols.
+  The checker reconstructs the twelve mutations from the version 3 and 4 envelopes.
 
 `lane_package_key28/fprime_key28.json` describes the five binary files in the
 [`lane_package/` format](#lane_package-f-on-the-lane-cube-at-v1-dr-030). The last four of
@@ -1849,8 +1852,8 @@ Rust's test checks.
 ## Compression key binding and fresh-only wire kinds
 
 `compression_v2_binding/binding.json` uses schema `pgl-vectors/compression_v2_binding/binding/v1`.
-The fixture tests envelopes and transcript starts with opaque commitment bytes and two synthetic run word lists.
-It does not validate the commitments or a complete proof.
+The envelope and transcript tests use opaque commitment bytes and two synthetic run word lists.
+The separate kind-15 file tests the byte format. Its opening is synthetic.
 
 * `vk_cases` gives one VK1 key and all six VK2 combinations of κ in {15, 16, 17} and mode 0 (recursive) or 1 (direct).
   The version selects the byte encoder explicitly, including a VK2 codec case for recursive κ = 17 where Rust's automatic selection uses VK1.
@@ -1859,6 +1862,10 @@ It does not validate the commitments or a complete proof.
 * `wire_kind_cases` uses the same key within each pair and squeezes four words after the witness commitment.
   VK1 omits the kind and VK2 absorbs it after both runs.
 * `reject_cases` isolates a mismatched run rank in a batch and in one step, a recursive key compared with a direct key at κ = 16, a kind-17 transcript replayed as kind 16, and a VK2 rank swap with unchanged payloads and mode.
+* `key28_kind15_file` contains `encoded_hex` for a full version-1 file with one-step and two-step runs, 27 main rounds and 24 key rounds.
+  Both commitment slots contain the commitment from the recursive VK2 in `crates/protogalattice/artifacts/key28.vk`.
+  The Lean emitter checks the round trip with `Key28File.read` and rejects the five mutations in `reject_cases`.
+  The Python checker reconstructs the entire file and each mutation from the field layout and the checked-in key.
 
 `CompressionKeyV2Binding` covers u64 counts and full-state separation with fixed payloads.
 `CompressionKappaCheck` covers every run list.

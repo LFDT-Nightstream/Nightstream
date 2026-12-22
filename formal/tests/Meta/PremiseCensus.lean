@@ -38,7 +38,6 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.FPrime.fprime_challenge_bind_sound
 #audit_axioms ProtogaLattice.Claims.FPrime.fprime_challenge_bind_complete
 #audit_axioms ProtogaLattice.Claims.FPrime.v2SamplerT27B8_transition
-#audit_axioms ProtogaLattice.Claims.FPrime.v2SamplerT21B9_transition
 #audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_fprime_sound
 #audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_fprime_encodes
 #audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_radix_encoding

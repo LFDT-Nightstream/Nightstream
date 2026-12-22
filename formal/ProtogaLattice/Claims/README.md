@@ -15,7 +15,7 @@
 ## Key28 claims and caller obligations
 
 * [F′](FPrime/V2Key28.lean) requires a fitting layout. For `v2Key28_fprime_sound`, the assignment must satisfy the circuit and set column zero to one. For `v2Key28_radix_encoding`, the block must also fit its spans.
-* [Run completeness](IVC/V2Key28Completeness.lean) requires both fits, a valid run of at most 64 steps and successful nonce search at the base and every fold. The [bounded-nonce](FPrime/BoundedNonce.lean) failure estimates assume uniform independent draws.
+* [Run completeness](IVC/V2Key28Completeness.lean) requires both fits, a valid run of at most 64 steps and successful nonce search at the base and every fold. The [bounded-nonce transition](FPrime/BoundedNonce.lean) uses `v2SamplerT27B8` with an 8-bit nonce and operator bound 27. The failure estimates assume uniform independent draws.
 * [Reverse extraction](IVC/V2Key28KnowledgeSoundness.lean) applies to a selected run in a batch of 1–64 runs of the same circuit.
   The compressed theorem requires a fitting circuit, a ready layout, fold knowledge, closure and an admitted simulator meeting the opening bound for that run.
   The bound retains collision and whole-witness Module-SIS events.

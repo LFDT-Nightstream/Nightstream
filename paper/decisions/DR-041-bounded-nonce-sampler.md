@@ -4,7 +4,7 @@
 
 In v1, each folding challenge `c ∈ [−2, 2]^64` is drawn directly from five transcript words (`challengeOfDraw`, DR-023) with worst-case expansion `‖c‖_1 ≤ 128`.
 That expansion factor forces rank `κ = 17` on v1's `m = 2^19` witness key and requires 32 padded rows in the Akita key polynomial (`ROW_VARS = 5`, leaving 15 of 32 rows zero-padded).
-Tightening the Euclidean spectral operator norm `‖c‖_{op,2} ≤ T` down to `T = 27` (or `T = 21`) shrinks the reverse-extraction Module-SIS norm enough to drop `κ` to 16 (`ROW_VARS = 4`, zero row padding) and cut witness width in half (`DR-042`).
+Tightening the Euclidean spectral operator norm `‖c‖_{op,2} ≤ T` down to `T = 27` shrinks the reverse-extraction Module-SIS norm enough to drop `κ` to 16 (`ROW_VARS = 4`, zero row padding) and cut witness width in half (`DR-042`).
 
 Sampling directly from a fixed low-norm distribution inside the recursion circuit `F'` would require heavy unranking or lookup tables.
 Instead, the prover searches a tiny bounded nonce space `[0, 2^b)` for a `[-2, 2]^64` challenge decoded from five uniform field words via DR-023's `challengeOfDraw` (accounting for the `< 2^−171` base-5 decoding bias) whose spectral norm passes an integer Q15 check.
@@ -28,23 +28,22 @@ The Lean prover and vectors pick the smallest passing nonce for reproducibility.
 
 For positive advice width, `boundedStackOps` absorbs the advice for σ, δ and αF into the main sponge immediately after squeezing each corresponding five-word seed.
 The δ nonce precedes the absorb of F. The final c nonce affects only its own draw.
-The step tag binds the three absorbs with labels `fold/sigma_nonce`, `fold/delta_nonce` and `fold/alpha_nonce`, each with count `auxWidth` (one word for both profiles).
+The step tag binds the three absorbs with labels `fold/sigma_nonce`, `fold/delta_nonce` and `fold/alpha_nonce`, each with count `auxWidth` (one word).
 The squeeze indices stay fixed. At width zero the pattern and operations reduce to v1 by definition.
 
-The default profile `v2SamplerT27B8` uses `T = 27` and `b = 8` (`256` candidate nonces).
-The tighter profile `v2SamplerT21B9` uses `T = 21` and `b = 9` (`512` candidate nonces).
+The Key28 profile `v2SamplerT27B8` uses `T = 27` and `b = 8` (`256` candidate nonces).
 
 ## Formal Guarantees and Limits
 
 Under the input dependency and row hypotheses of `fprime_challenge_bind_sound`, the decoded challenge has exact Euclidean operator norm at most `T` (`SpectralQ15GadgetSoundness`).
 The threshold must fit 25 unsigned ternary digits (`< 3^25`) and the nonce range must fit the field.
-The lane transition theorems `v2SamplerT27B8_transition` and `v2SamplerT21B9_transition` (`FPrimeBoundedNonceContract`) lift the `F'` specification over the v1 sponge (with non-square extension parameter `r`, `t ≥ 1`, iteration limit `L = 2^k` with `2^k + 1 < q`, a valid application witness, and a matching next state) to a lane transition whose four replayed challenges (`σ`, `δ`, `αF`, `c`) each satisfy `‖c‖_{op,2} ≤ T`.
+The lane transition theorem `v2SamplerT27B8_transition` (`FPrimeBoundedNonceContract`) lifts the `F'` specification over the v1 sponge (with non-square extension parameter `r`, `t ≥ 1`, iteration limit `L = 2^k` with `2^k + 1 < q`, a valid application witness, and a matching next state) to a lane transition whose four replayed challenges (`σ`, `δ`, `αF`, `c`) each satisfy `‖c‖_{op,2} ≤ T`.
 
 Completeness and grinding bounds are proved separately in `BoundedNonceQ15Completeness` and `BoundedNonceGrindingBound`:
 
 - `boxQ15Accept_27_card_ge` proves that at least 35% of `[−2, 2]^64` passes the Q15 check at `T = 27`, and `uniform_t27_nonce8_honest_failure_lt` proves that the probability that 256 uniform independent five-word draws all fail is below `2^−128`.
 - `boxQ15Accept_26_card_ge` proves at least a 6% pass rate at `T = 26`, and `uniform_t26_nonce11_honest_failure_lt` proves the corresponding `< 2^−128` bound at `(T, b) = (26, 11)`.
-- No honest failure probability bound is claimed here for `(21, 9)` or for the deterministic Poseidon2 permutation.
+- No honest failure probability bound is claimed here for the deterministic Poseidon2 permutation.
 - `bounded_nonce_grinding_adaptive_le` bounds adaptive nonce grinding in the random-oracle model for a total query budget `Qn` and per-transcript bad-set size `K` by `Qn · (1 + 2^−171) · K / 5^64`; `bounded_nonce_grinding_bits` specializes that expression to `Qn = 2^b` queries and a singleton bad set (`K = 1`), giving at most `2^−140` at `b = 8` and at most `2^−128` for `b ≤ 20`.
 - `bounded_nonce_four_sequential` bounds the sum for four sequential requests with a singleton bad set and at most `2^b` trials each. The quantity `4 · 2^b · (1 + 2^−171) / 5^64` is at most `2^−138` for `b = 8` and `2^−126` for `b ≤ 20`.
 

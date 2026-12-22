@@ -329,21 +329,31 @@ theorem laneCompressedKnowledgeSound : V2Key28LaneCompressedKnowledgeSound :=
   fun h8 seed B spans fits _ c cfg wire =>
     Claims.IVC.v2Key28Lane_knowledgeSound_compressed h8 seed B spans c cfg wire fits
 
-private def oneBlock : Circuit.Key28.Shape 16 0 4 where
+private def increment : Block Q 4 :=
+  let v := Lin.var (q := Q)
+  ⟨1, [Row.equal (v 1 + v 0) (v 9), Row.equal (v 9) (v 5)]⟩
+
+private def nonceShape : Circuit.Key28.Shape 16 2 4 where
   sponge := Duplex.v1
-  params := (Circuit.Key28.profile 0).words
-  dk := ⟨[], compile 64 16 4 [], by decide⟩
-  lay := spanLayoutC 4 1 64 23 1 []
-  layWords := spanWords 1 []
+  params := (Circuit.Key28.profile 2).words
+  dk := ⟨List.replicate 32 2, compile 256 16 4 increment.rows, by decide⟩
+  lay := spanLayoutC 4 4 64 23 9 [.field]
+  layWords := spanWords 9 [.field]
   b := 4
   L := 64
   T := 27
   idx := binEquiv 6
   bits := Protocols.binBits (by decide : 4 + 2 ≤ 2 ^ 3)
   zw := 4
-  app := ⟨0, []⟩
+  app := increment
 
-#guard Exec.IVC.Key28.NoncesFound oneBlock 0 (fun _ _ _ => 0) [0]
+private def writeIncrement : Exec.IVC.Key28.Writer nonceShape :=
+  fun _ inp _ j => increment.env inp.zi inp.witness j.val
+
+#guard
+  let z : nonceShape.types.State := fun _ => 1
+  let ws : List nonceShape.types.Witness := [fun _ => 2, fun _ => 3]
+  Exec.IVC.Key28.NoncesFound nonceShape z writeIncrement ws
 
 end ProtogaLattice.Tests.ExecV2Key28
 

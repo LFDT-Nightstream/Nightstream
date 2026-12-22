@@ -318,6 +318,10 @@ def floors_met(m):
 def check_floors(snap):
     m = row_minima(snap["instances"])
     assert floors_met(m), m
+    assert m["l2_q"] >= 173.0, m["l2_q"]
+    assert m["linf_sub_q"] >= 177.0, m["linf_sub_q"]
+    assert m["linf_full_q"] >= 107.0, m["linf_full_q"]
+    assert m["linf_full_default"] >= 144.0, m["linf_full_default"]
     for name, family in snap["fresh_schedules"].items():
         fresh = row_minima(family["instances"])
         assert floors_met(fresh), (name, fresh)

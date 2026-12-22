@@ -70,7 +70,6 @@ def highNorm (T b n : ℕ) : IO Json := do
 
 def rejected : IO (List Json) := do
   let high27 ← highNorm 27 8 1
-  let high21 ← highNorm 21 9 0
   let outside := draw zeroSeed 256
   let original := draw zeroSeed 0
   let changedSeed : Seed := [2 ^ 18, 0, 0, 0, 0]
@@ -97,7 +96,7 @@ def rejected : IO (List Json) := do
   unless rs.length == 864 && (failingRows rs env).isEmpty && failed == [root * 27 + 1] do
     throw (IO.userError "slack mutation must fail exactly one row")
   let common := fields zeroSeed 27 8 0 original
-  return [high27, high21,
+  return [high27,
     Json.mkObj (fields zeroSeed 27 8 256 outside ++ [
       ("name", toJson "nonce_out_of_range"),
       ("nonce_bits", toJson ((List.range 8).map fun i => (rangeEnv (1 + i)).val)),
@@ -116,15 +115,15 @@ def theorems : List String :=
    ``q15_threshold_complete, ``spectral32Rows_sound, ``spectral32Rows_complete,
    ``spectralBatch_fill, ``bounded_nonce_q15_rows, ``boundedNonceSeed_eval,
    ``fprime_challenge_bind_sound, ``fprime_challenge_bind_complete,
-   ``v2SamplerT27B8_transition, ``v2SamplerT21B9_transition,
+   ``v2SamplerT27B8_transition,
    ``uniform_t27_nonce8_honest_failure_lt, ``uniform_t26_nonce11_honest_failure_lt,
    ``bounded_nonce_grinding_bits].map Name.toString
 
 def vectors : IO Json := do
   let edge : Seed := [Fin.ofNat Q (Q - 1), 0, Fin.ofNat Q (2 ^ 63), 1, 42]
-  let cases ← [(zeroSeed, 27, 8), (edge, 27, 8), (zeroSeed, 21, 9), (edge, 21, 9)].mapM
-    fun (seed, t, b) => accepted seed t b
-  let thresholds := Json.mkObj ([21, 26, 27].map fun t => (toString t, toJson (q15ThresholdSq t)))
+  let seeds : List Seed := [zeroSeed, edge, [1, 2, 3, 4, 5], List.replicate 5 (Fin.ofNat Q (Q - 1))]
+  let cases ← seeds.mapM fun seed => accepted seed 27 8
+  let thresholds := Json.mkObj ([26, 27].map fun t => (toString t, toJson (q15ThresholdSq t)))
   return Json.mkObj [
     ("schema", toJson "pgl-vectors/sampler_v2/sampler/v1"), ("theorems", toJson theorems),
     ("bounded_nonce_tag", toJson [boundedNonceTag.1.val, boundedNonceTag.2.val]),

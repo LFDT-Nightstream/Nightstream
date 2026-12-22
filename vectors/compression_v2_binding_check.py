@@ -125,6 +125,48 @@ def check_rejects(data, cases, keys, draws):
     require(wire["original_squeeze"] != wire["reencoded_squeeze"], "wire swap accepted")
 
 
+def check_kind15(case):
+    key = FILE.parents[2] / "crates/protogalattice/artifacts/key28.vk"
+    version, blocks, rank, mode, commitment, _ = decode(key.read_bytes())
+    require((version, blocks, rank, mode) == (2, 2**18, 16, 0) and commitment, "recursive Key28 VK2")
+
+    def words(start, count):
+        return struct.pack(f"<{count}Q", *range(start, start + count))
+
+    def elements(start, count):
+        return words(2 * start, 2 * count)
+
+    def blob(raw):
+        return struct.pack("<Q", len(raw)) + raw
+
+    steps = [1, 2]
+    main_rounds, key_rounds = 27, 24
+    cm_words = rank * 64
+    prior_tail = 2 * (24 + 3 + 1 + 4 * 64) + (2 + 1 + 2) * 64
+    prior = words(2000, cm_words) + bytes(8 * prior_tail)
+    parts = words(1000, cm_words) + words(1, 4) + prior + words(3000, cm_words) + words(5, 4)
+    fresh = elements(5000, len(steps) * 24 * 9)
+    claims = len(steps) + sum(n >= 2 for n in steps)
+    named = elements(6000, claims * 5 * 64)
+    main = struct.pack("<Q", main_rounds) + elements(7000, main_rounds * 4) + elements(7200, 6)
+    prefix = b"PGL\x0f\x01" + parts + fresh + named + blob(commitment) * 2 + main
+    suffix = elements(7300, key_rounds * 3) + elements(7400, 1) + blob(bytes([1, 2, 3, 4]))
+    raw = prefix + struct.pack("<Q", key_rounds) + suffix
+    require(case["steps"] == steps and case["main_rounds"] == main_rounds and
+            case["key_rounds"] == key_rounds, "kind 15 run and round counts")
+    require(case["commitment"] == commitment.hex(), "kind 15 commitment")
+    require(case["encoded_hex"] == raw.hex(), "kind 15 encoded file")
+    rejects = {
+        "wrong_kind_16": b"PGL\x10" + raw[4:],
+        "wrong_version_2": b"PGL\x0f\x02" + raw[5:],
+        "truncated": raw[:-1],
+        "trailing_byte": raw + b"\0",
+        "bad_rounds": prefix + struct.pack("<Q", key_rounds + 1) + suffix,
+    }
+    for bad, (name, payload) in zip(case["reject_cases"], rejects.items(), strict=True):
+        require(bad == dict(name=name, encoded_hex=payload.hex()), f"kind 15 {name}")
+
+
 def check(data):
     require(data["schema"] == "pgl-vectors/compression_v2_binding/binding/v1", "schema")
     require(data["theorems"] == THEOREMS, "theorem list")
@@ -132,6 +174,7 @@ def check(data):
             data["witness_commitment"] == "0001020304050607ff", "profile")
     runs = [list(range(i, i + 4)) + [1, 2**19, 4] + list(range(i + 4, i + 12)) for i in (1, 13)]
     require(data["runs"] == [list(map(str, xs)) for xs in runs], "run words")
+    check_kind15(data["key28_kind15_file"])
     keys, outputs = {}, set()
     profiles = [(1, 17, 0)] + [(2, k, mode) for k in (15, 16, 17) for mode in (0, 1)]
     for case, (v, k, mode) in zip(data["vk_cases"], profiles, strict=True):
@@ -158,4 +201,4 @@ def check(data):
 
 if __name__ == "__main__":
     check(json.loads(FILE.read_text()))
-    print("compression binding: 7 keys, 4 wire starts and 5 rejections match")
+    print("compression binding: 7 keys, 4 wire starts, 5 binding rejections, 1 kind-15 file and 5 file rejections match")

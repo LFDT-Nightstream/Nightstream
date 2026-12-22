@@ -2,7 +2,6 @@ import ProtogaLattice.Implementation.Circuits.Lane.OutputColumns
 import ProtogaLattice.Implementation.Folding.Lane.Computation.RadixLayout
 import ProtogaLattice.Proofs.Folding.Lane.WholeL2Extract
 import ProtogaLattice.Proofs.FPrime.SamplerHook
-import ProtogaLattice.Spec.Compression.ProfileFamily
 import tests.Meta.AxiomAudit
 
 /-!
@@ -101,21 +100,6 @@ def FPrimeSamplerContractV1 : Prop :=
 theorem fPrimeSamplerContractV1 : FPrimeSamplerContractV1 :=
   ⟨v1SamplerContract_no_aux, v1SamplerContract_bound, v1SamplerContract.challenges.isUnit_sub,
     fun ys m env => ⟨rfl, v1SamplerContract_sound ys m env, v1SamplerContract_complete ys m env⟩⟩
-
-open ProtogaLattice.Exec.IVC.Lane CompressedArgument CompressedPrefix
-
-/-- The 30-variable family uses five row variables and 25 key rounds and gives exactly the registered profile and round checks for every argument. -/
-def ProfileFamilyV1 : Prop :=
-  v1Key30Family.keyVars = 30 ∧ v1Key30Family.rowVars = 5 ∧ v1Key30Family.keyRounds = 25 ∧
-  v1Key30Family.catalog = CompressedProfile.catalog ∧
-  (∀ {k : ℕ} {steps : Fin k → ℕ} {valid : Bytes → Bool} (row : ℕ × ℕ) (arg : Argument steps valid),
-    v1Key30Family.check row arg = CompressedProfile.check row arg) ∧
-  ∀ {k : ℕ} (st : Fin k → Statement) (valid : Bytes → Bool) (row : ℕ × ℕ)
-    (arg : Argument (Statement.steps ∘ st) valid),
-    v1Key30Family.roundCounts row arg = ScheduledFile.roundCounts st valid row arg
-
-theorem profileFamilyV1 : ProfileFamilyV1 :=
-  ⟨rfl, rfl, rfl, rfl, @ScheduleFamily.v1_check, fun st _ => ScheduleFamily.v1_roundCounts st⟩
 
 end ProtogaLattice.Tests.ExecGroundwork
 
@@ -243,15 +227,12 @@ end ProtogaLattice.Tests.ExecGroundwork
 #audit_axioms ProtogaLattice.Protocols.accepts_iff_leafInfBound
 #audit_axioms ProtogaLattice.Protocols.leafInfBound_of_logUp
 #audit_axioms ProtogaLattice.Protocols.wholeL2_lane_chain_extract_of_linf_leaf
-#audit_axioms ProtogaLattice.Exec.IVC.Lane.ScheduleFamily.v1_check
-#audit_axioms ProtogaLattice.Exec.IVC.Lane.ScheduleFamily.v1_roundCounts
 #audit_axioms ProtogaLattice.Exec.Circuit.SamplerContract.isUnit_sub
 #audit_axioms ProtogaLattice.Exec.Circuit.SamplerContract.sound_bound
 #audit_axioms ProtogaLattice.Exec.Circuit.SamplerContract.complete
 #audit_axioms ProtogaLattice.Tests.ExecGroundwork.radixSpanLayout
 #audit_axioms ProtogaLattice.Tests.ExecGroundwork.wholeL2LogUpExtraction
 #audit_axioms ProtogaLattice.Tests.ExecGroundwork.fPrimeSamplerContractV1
-#audit_axioms ProtogaLattice.Tests.ExecGroundwork.profileFamilyV1
 #audit_axioms ProtogaLattice.Exec.Circuit.FreshOutputFields.fold_block_of
 #audit_axioms ProtogaLattice.Exec.Circuit.FreshOutputFields.hash_forms_of
 #audit_axioms ProtogaLattice.Exec.Circuit.FreshOutputFields.output_block_of

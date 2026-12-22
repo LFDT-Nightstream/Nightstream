@@ -337,9 +337,6 @@ noncomputable def boundedNonceSamplerContract (T b : ℕ) (hT : 1 ≤ T) (hb : 2
 noncomputable def v2SamplerT27B8 : SamplerContract :=
   boundedNonceSamplerContract 27 8 (by decide) (by decide) (by decide)
 
-noncomputable def v2SamplerT21B9 : SamplerContract :=
-  boundedNonceSamplerContract 21 9 (by decide) (by decide) (by decide)
-
 open ProtogaLattice.Relations ProtogaLattice.Exec.IVC
 
 namespace SamplerContract
@@ -426,8 +423,5 @@ end SamplerContract
 
 theorem v2SamplerT27B8_transition : v2SamplerT27B8.BoundedTransition 27 :=
   v2SamplerT27B8.boundedTransition
-
-theorem v2SamplerT21B9_transition : v2SamplerT21B9.BoundedTransition 21 :=
-  v2SamplerT21B9.boundedTransition
 
 end ProtogaLattice.Exec.Circuit

@@ -214,6 +214,25 @@ def codec_cases(app, pp):
                    "terms": terms, "public_cells": public, "pp": pp}}
 
 
+def lane_key_reject_cases(keys):
+    full, compact = (bytes.fromhex(k["hex"]) for k in keys[2:])
+    cases = {
+        "bad_magic": b"\0" + full[1:],
+        "wrong_kind": full[:3] + bytes([12]) + full[4:],
+        "version_0": full[:4] + b"\0" + full[5:],
+        "version_5": full[:4] + bytes([5]) + full[5:],
+        "bad_op_bound_v3": full[:17] + (42).to_bytes(8, "little") + full[25:],
+        "bad_op_bound_v4": compact[:17] + bytes(8) + compact[25:],
+        "truncated": full[:-1],
+        "trailing_byte": full + b"\0",
+        "non_canonical_word": full[:-8] + Q.to_bytes(8, "little"),
+        "bad_kappa_0": full[:5] + bytes(4) + full[9:],
+        "bad_kappa_18": full[:5] + (18).to_bytes(4, "little") + full[9:],
+        "bad_nc_b_3": full[:9] + (3).to_bytes(4, "little") + full[13:],
+    }
+    return [{"name": name, "hex": raw.hex()} for name, raw in cases.items()]
+
+
 def round_tables(app, lanes, acc, carried, fresh, z, ch):
     """laneScCBase on the Boolean cube, combining matrix readings per coordinate."""
     omega, _ = lane.linear_equation(acc, 4)
@@ -352,13 +371,14 @@ def check():
     expected = {
         "theorems": THEOREMS,
         "encode_lane_edge_cases": list(edge_cases()), "lane_key_codec_cases": keys,
+        "lane_key_reject_cases": lane_key_reject_cases(keys),
         "schema": "pgl-vectors/lane_fs_key28/radix7_step/v2",
         "radix7_encode_cases": [encode(v) for v in values],
         "nc_poly_cases": cases, "step_tags": profiles,
         "honest_step": good, "reject_cases": rejected,
     }
     equal(data, expected, file.name)
-    print("key28: two prover folds, 16 rounds at nine points, 31 span edges, four LaneKey versions, "
+    print("key28: two prover folds, 16 rounds at nine points, 31 span edges, four LaneKey versions, 12 rejected keys, "
           "NC roots, tags, one zero step and six isolated rejections verified")
 
 

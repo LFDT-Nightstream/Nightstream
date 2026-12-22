@@ -94,18 +94,4 @@ theorem v2SamplerT27B8_transition :
       advice (v2SamplerT27B8.requests X advice (inp.stmt.eval r env) (inp.π.eval r env))) :=
   Exec.Circuit.v2SamplerT27B8_transition
 
-theorem v2SamplerT21B9_transition :
-  ∀ {r M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ} [Fact (NonSquare v1Modulus r)]
-    (X : LaneIVC v1Modulus r 64 M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t) (aux : v2SamplerT21B9.Advice (Lin v1Modulus))
-    (k : ℕ) (hk : 2 ^ k + 1 < v1Modulus), X.sponge = Duplex.v1 → 1 ≤ t → X.L = 2 ^ k →
-    ∀ (inp : LaneFInput X) (m : ℕ) (env : Env v1Modulus), (v2SamplerT21B9.fPrimeFC X aux k hk inp).Spec m env →
-    ∀ ω : Fin X.ww → Fin v1Modulus, X.valid (inp.eval env ω).zi ω →
-    X.F (inp.eval env ω).zi ω = (fun j => (inp.zNext j).eval env) →
-    let advice := v2SamplerT21B9.readAdvice aux env
-    (v2SamplerT21B9.scheme X advice).Transition (inp.eval env ω)
-      (((v2SamplerT21B9.fPrimeFC X aux k hk inp).main.output m).eval env) ∧
-    ReplayBound 21 (v2SamplerT21B9.replay (r := r) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓ₂ := ℓ₂)
-      advice (v2SamplerT21B9.requests X advice (inp.stmt.eval r env) (inp.π.eval r env))) :=
-  Exec.Circuit.v2SamplerT21B9_transition
-
 end ProtogaLattice.Claims.FPrime

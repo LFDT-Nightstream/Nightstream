@@ -463,7 +463,7 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
 
 - **Unconditionally proved in Lean (standard axioms only: `propext`, `Classical.choice`, `Quot.sound`):**
   - 2D Toom-8 × Toom-4 word preparation and CRT dot-product recovery for `n ≤ toom8MaxProducts` under both `PreparedSchedule` hypotheses (`Toom8x4CrtDot`).
-  - Odd balanced span layouts and the exact 23-digit base-7 width for `F_q` (`RadixSpanLayout`), whole-witness `L_2` LogUp and tree-extraction norm bounds (`WholeL2LogUpExtraction`), the `F'` sampler interface (`FPrimeSamplerContractV1`), and the profile family checks (`ProfileFamilyV1`).
+  - Odd balanced span layouts and the exact 23-digit base-7 width for `F_q` (`RadixSpanLayout`), whole-witness `L_2` LogUp and tree-extraction norm bounds (`WholeL2LogUpExtraction`), and the `F'` sampler interface (`FPrimeSamplerContractV1`).
   - `PGL-COMPRESS-VK2` round-trip, injectivity, disjointness from `VK1` (for fitting `u64` counts), fresh-only duplex state separation when `κ` or setup mode differs on equal commitment and setup-prefix payloads, per-run rank equality checking, and fresh-only `compress/wire_kind` state separation (`CompressionKeyV2Binding`, `CompressionKappaCheck`, `FreshOnlyWireKindSeparation`).
   - `Key28PinnedMultiRunFileAcceptance` pins the canonical kind-15 Lean file for supplied statements, recursive key, ranks and parameter digests.
     `Key28File.read_gate` checks the VK2 record, per-run rank, kind and both commitment lengths.
@@ -471,7 +471,7 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
     `V2Key28MultiRunLayout` supplies the binary-index layout at `b = 4` for batches satisfying both capacities in `Key28.StockFits`.
   - `LaneKeyWireCodec` proves canonical kind-11 decoding and protocol separation, with round-trip and injectivity for keys satisfying `LaneKey.Key.Valid`.
     The four digest words are serialized data. Callers must authenticate them against the registered package.
-  - Q15 spectral table accuracy and soundness/completeness of the 864-row CCS gadget (`SpectralQ15GadgetSoundness`), and `F'` challenge-binding transitions for `v2SamplerT27B8` and `v2SamplerT21B9` (`FPrimeBoundedNonceContract`).
+  - Q15 spectral table accuracy and soundness/completeness of the 864-row CCS gadget (`SpectralQ15GadgetSoundness`), and `F'` challenge-binding transitions for `v2SamplerT27B8` (`FPrimeBoundedNonceContract`).
   - `Params.v2Key28` parameter words, sizes, `L_2` extraction ceiling (`19,747,307,520 < 83,800,000,000`), per-query compression error `≤ 2^−120` under its explicit size antecedents (2 column variables, at most 24 witness variables per claim, lookup bounds at most 24,576, at most 128 claims, and at most 31 span variables), concrete `key28` `F'` soundness/encoding connected to `v2Key28FsVerify`, and acceptance of valid runs of up to 64 folds with step-dependent bound `384 · n` under `V2Key28LaneFits`, `Block.FitsSpans`, and `Key28.NoncesFound` for the base and each fold of that run (`V2Key28ParamsAndAdps16Gate`, `V2Key28CompressError`, `V2Key28LaneFPrime`, `V2Key28StepReplay`, `V2Key28LaneComplete`).
 - **Named hypotheses in Lean:**
   - `V2Key28TreeExtraction` gives whole-witness extraction for valid strategies on accepted degree-seven trees, with `AllZero` for fresh trees.
@@ -485,7 +485,7 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
     The caller must supply trusted VK2 parameters, commitment size, statement and layout.
     Stock Akita rows have at most 28 witness variables. Larger logical layouts require a matching setup.
 - **Random-oracle and uniform-draw assumptions:**
-  - `BoundedNonceQ15Completeness` (`uniform_t27_nonce8_honest_failure_lt`, `uniform_t26_nonce11_honest_failure_lt`) counts uniform independent five-word draws, not the deterministic Poseidon2 permutation, and makes no failure-rate claim for `(21, 9)`.
+  - `BoundedNonceQ15Completeness` (`uniform_t27_nonce8_honest_failure_lt`, `uniform_t26_nonce11_honest_failure_lt`) assumes uniform independent five-word draws. The failure-rate bound for the deterministic Poseidon2 permutation remains open.
   - `BoundedNonceGrindingBound` (`bounded_nonce_grinding_adaptive_le`) and the swap-probability clause of `FreshOnlyWireKindSeparation` hold in the random-oracle model.
 - **Open Key28 obligations** ([Lean statements](formal/ProtogaLattice/Claims/Security/Open/V2Key28.lean))
   - `OpenSecurity.bounded_nonce_poseidon2_completeness` and `OpenSecurity.bounded_nonce_poseidon2_grinding` retain explicit losses for the concrete sampler.

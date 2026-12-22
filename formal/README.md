@@ -3556,7 +3556,6 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Accumulator.lean](ProtogaLattice/Spec/Compression/Accumulator.lean): What the runs' claims of the compression argument share
 * [Argument.lean](ProtogaLattice/Spec/Compression/Argument.lean): Compression layer
 * [Profile.lean](ProtogaLattice/Spec/Compression/Profile.lean): Akita commitment profiles for the six registered kind-15 key30 rows
-* [ProfileFamily.lean](ProtogaLattice/Spec/Compression/ProfileFamily.lean): Compression schedules indexed by key dimension and row variables
 
 `ProtogaLattice/Spec/Compression/Akita/Digits/`
 

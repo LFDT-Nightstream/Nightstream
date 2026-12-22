@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Replay the compression envelopes and fresh-only DR-008 starts independently of Lean."""
 
+import hashlib
 import json
 import struct
 from pathlib import Path
@@ -8,6 +9,7 @@ from pathlib import Path
 import common_check as cc
 
 FILE = Path(__file__).resolve().parent / "compression_v2_binding" / "binding.json"
+REAL_KIND15 = Path(__file__).resolve().parent / "compression_v2_binding" / "kind15_key28_real.json"
 DOMAIN = b"ProtogaLattice/v1/compress/fresh/poseidon2"
 LANE = "ProtogaLattice.Exec.IVC.Lane."
 THEOREMS = [LANE + "CompressionKey." + name for name in (
@@ -256,6 +258,26 @@ def check(data):
     check_rejects(data, data["reject_cases"], keys, draws)
 
 
+def check_real_kind15():
+    meta = json.loads(REAL_KIND15.read_text())
+    require(meta["schema"] == "pgl-vectors/compression_v2_binding/kind15_key28_real/v1", "real schema")
+    proof = (REAL_KIND15.parent / meta["file"]).read_bytes()
+    require(len(proof) == meta["final_bytes"], "real proof length")
+    require(hashlib.sha256(proof).hexdigest() == meta["final_sha256"], "real proof sha256")
+    key = FILE.parents[2] / "crates/protogalattice/artifacts/key28.vk"
+    key_bytes = key.read_bytes()
+    require(hashlib.sha256(key_bytes).hexdigest() == meta["verification_key_sha256"], "real key28.vk sha256")
+    version, blocks, rank, mode, commitment, _ = decode(key_bytes)
+    require((version, blocks, rank, mode) == (2, 2**18, 16, 0), "real key28.vk header")
+    row_w, row_v = meta["row"]
+    require((row_w, row_v) == (26, 27), "real stock row")
+    w_cm, v_cm, got_main, got_key = decode_kind15(proof, [meta["steps"]], len(commitment), row_w, 24, rank)
+    require((len(w_cm), len(v_cm)) == tuple(meta["commitments_len"]), "real commitment lengths")
+    require((got_main, got_key) == (row_w, 24), "real round counts")
+    require([len(o["point"]) for o in meta["openings"]] == [28, row_w, row_v], "real opening point lengths")
+
+
 if __name__ == "__main__":
     check(json.loads(FILE.read_text()))
-    print("compression binding: 7 keys, 4 wire starts, 5 binding rejections, 1 kind-15 file and 5 file rejections match")
+    check_real_kind15()
+    print("compression binding: 7 keys, 4 wire starts, 5 binding rejections, 1 kind-15 file, 5 file rejections, and 1 real Rust key28 proof match")

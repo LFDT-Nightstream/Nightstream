@@ -1151,3 +1151,287 @@ fn key28_vk2_recomputation_matches_pinned() {
         assert_eq!(pk.verification_key().to_bytes(), pinned.to_bytes(), "mode={mode:?}");
     }
 }
+
+#[cfg(feature = "compress")]
+#[test]
+#[ignore = "generates real full-size Rust key28 kind-15 proof fixture; run in release with --test-threads=1"]
+fn emit_real_key28_kind15_vector() {
+    use std::fmt::Write as _;
+    use std::string::String;
+
+    use pgl_testvec::{sha256_hex, vectors_dir};
+
+    use crate::compress::key::{self, SEED};
+    use crate::compress::layout::LOOKUPS;
+    use crate::compress::{
+        AkitaSetupMode, ProverKey, Run, claimed_sum, claims, inverse_point, layout_for, sumcheck,
+        transcript::Statement, verifier, weights::{self, Uses},
+    };
+    use crate::lifecycle::{
+        CompressedFinalProof, RunStatement, compress_lane_ivc, verify_lane_ivc_compressed,
+    };
+
+    let meta = load_json("lane_package_key28/fprime_key28.json");
+    let (ccs_bytes, witness_bytes, inputs) = circuit_files(&meta);
+    let pkg = Package::from_bytes_with_profile(&ccs_bytes, &witness_bytes, inputs, Profile::V2_RADIX7_KEY28)
+        .expect("load Lean key28 F' package");
+    let app = chain::circuit();
+    let spans = vec![Span::Field; app.columns() - 9];
+    let assembly = LaneAssembly::new(pkg, app, &spans).expect("assemble key28");
+
+    let blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
+    let (pk, shared) = ProverKey::new_with_shared_key_and_mode(
+        &SEED,
+        blocks,
+        16,
+        AkitaSetupMode::Recursive,
+    )
+    .expect("commit key28");
+    let vk = pk.verification_key();
+    let vk_bytes = vk.to_bytes();
+    assert_eq!(&vk_bytes[..16], b"PGL-COMPRESS-VK2");
+
+    let ivc_key = LaneIvcKey::new(assembly.clone(), SEED);
+    let mut setup = ivc_key.prover_setup();
+    assert!(setup.share_commitment_key(&shared), "key28 setup must share Akita commitment key");
+    let cpu = Cpu::default();
+
+    let z0 = [1u64, 2, 3, 4].map(Fq::reduce);
+    let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).expect("key28 start");
+    ivc.step(&[]).expect("step 0 (base)");
+    let z1: [Fq; 4] = ivc.state().try_into().expect("state width 4");
+    ivc.step(&[]).expect("step 1 (recursive F' with bounded-nonce Q15)");
+    let z2: [Fq; 4] = ivc.state().try_into().expect("state width 4");
+
+    let proof = compress_lane_ivc(&pk, &[(&ivc_key, &ivc)]).expect("compress 1x2 key28");
+    let proof_bytes = proof.to_bytes();
+    let stmt = RunStatement { key: &ivc_key, steps: ivc.steps(), z0: &z0[..], zn: &z2[..] };
+    verify_lane_ivc_compressed(vk, &[stmt], &proof_bytes).expect("real key28 proof must verify");
+
+    // Replay every intermediate value through Rust's verifier internals so Lean checks exact parity.
+    let decoded = CompressedFinalProof::from_bytes(&[stmt], &proof_bytes).expect("decode proof");
+    let part = &decoded.runs[0];
+    let mut state = part.input_state.clone();
+    state.extend(ivc_key.state_hash(stmt.steps, stmt.z0, stmt.zn, &part.running));
+    let cm = part.fresh.as_ref().expect("fresh commitment").elements();
+    let run = Run::new(&ivc_key, stmt.steps, &part.running, cm, &state).expect("run");
+    let runs = [run];
+    let layout = layout_for(&runs, vk).expect("layout");
+    let commitments = verifier::commitments(vk, &layout).expect("commitments");
+    let counts = crate::compress::counts(&runs, &layout, commitments);
+    let run_words: Vec<Vec<Fq>> = runs.iter().map(crate::compress::claim::run_words).collect();
+    let draws = verifier::draws(&Statement { key: &vk_bytes, runs: &run_words }, counts, &decoded.argument)
+        .expect("draws");
+    let rho_fresh: Vec<Vec<E>> = draws.fresh.iter().map(|(_, _, rho)| rho.clone()).collect();
+    let claim_list = claims(&runs, &rho_fresh);
+
+    let (alpha, gamma, fresh_rho) = &draws.fresh[0];
+    let fresh_final = sumcheck::check(&decoded.argument.fresh[0], fresh_rho, E::ZERO).expect("fresh sumcheck");
+    assert_eq!(
+        fresh_final,
+        crate::compress::claim::fresh_value(runs[0].setup(), runs[0].state(), alpha, *gamma, fresh_rho, &decoded.argument.named[1])
+    );
+    let running_acc = runs[0].running().expect("running acc");
+    assert!(crate::compress::claim::check(
+        runs[0].setup(),
+        running_acc,
+        runs[0].scale(running_acc),
+        &decoded.argument.named[0]
+    ));
+
+    let cs = claimed_sum(&claim_list, &decoded.argument.named, &draws.challenges);
+    let main_final = sumcheck::check(&decoded.argument.rounds, &draws.rho, cs).expect("main sumcheck");
+    let key_final = sumcheck::check(&decoded.argument.key_rounds, &draws.zeta, decoded.argument.key_part)
+        .expect("key sumcheck");
+    let (row_point, row_scale) = key::row_point_for(draws.challenges.omega, layout.row_vars).expect("row point");
+    let uses = Uses::new(&layout, &draws.challenges, &draws.rho);
+    let key_weight = key::weight_at(&uses, &draws.zeta);
+    assert_eq!(key_final, row_scale * decoded.argument.key_value * key_weight);
+
+    let closed = weights::closed_part(&claim_list, &layout, &draws.challenges, &uses, &draws.rho).expect("closed part");
+    let matrices = weights::matrix_part(&claim_list, &draws.challenges, &uses);
+    let inv_value = weights::equality(&draws.column, LOOKUPS)
+        .iter()
+        .zip(&decoded.argument.inverse_values)
+        .fold(E::ZERO, |s, (&w, &v)| s + w * v);
+    let mut key_point = draws.zeta.clone();
+    key_point.extend(row_point);
+    let inv_point = inverse_point(&layout, &draws.rho, &draws.column);
+
+    let session_prefix = b"ProtogaLattice/v1/compress/akita";
+    assert_eq!(&draws.session[..session_prefix.len()], session_prefix);
+    let session_words: Vec<u64> = draws.session[session_prefix.len()..]
+        .chunks_exact(8)
+        .map(|c| u64::from_le_bytes(c.try_into().unwrap()))
+        .collect();
+    assert_eq!(session_words.len(), 4);
+
+    let fmt_e = |x: E| format!("[{}, {}]", x.re.get(), x.im.get());
+    let fmt_es = |xs: &[E]| -> String {
+        let mut s = String::from("[");
+        for (i, &x) in xs.iter().enumerate() {
+            if i > 0 {
+                s.push_str(", ");
+            }
+            let _ = write!(s, "[{}, {}]", x.re.get(), x.im.get());
+        }
+        s.push(']');
+        s
+    };
+    let fmt_state = |st: &[Fq; 4]| {
+        format!("[\"{}\", \"{}\", \"{}\", \"{}\"]", st[0].get(), st[1].get(), st[2].get(), st[3].get())
+    };
+
+    let dir = vectors_dir().join("compression_v2_binding");
+    let bin_path = dir.join("kind15_key28_real.bin");
+    std::fs::write(&bin_path, &proof_bytes).expect("write kind15_key28_real.bin");
+
+    let pp = ivc_key.lane_key().pp();
+    let pp_words = pp.words();
+    let json = format!(
+        "{{\n\
+  \"schema\": \"pgl-vectors/compression_v2_binding/kind15_key28_real/v1\",\n\
+  \"file\": \"kind15_key28_real.bin\",\n\
+  \"steps\": {},\n\
+  \"row\": [{}, {}],\n\
+  \"final_bytes\": {},\n\
+  \"final_sha256\": \"{}\",\n\
+  \"verification_key_sha256\": \"{}\",\n\
+  \"pp\": [{}, {}, {}, {}],\n\
+  \"states\": [{}, {}, {}],\n\
+  \"commitments_len\": [{}, {}],\n\
+  \"session_words\": [{}, {}, {}, {}],\n\
+  \"fresh_final\": {},\n\
+  \"claimed_sum\": {},\n\
+  \"main_final\": {},\n\
+  \"key_final\": {},\n\
+  \"row_scale\": {},\n\
+  \"key_weight\": {},\n\
+  \"closed_part\": {},\n\
+  \"matrix_part\": {},\n\
+  \"openings\": [\n\
+    {{\"name\": \"key\", \"point\": {}, \"value\": {}}},\n\
+    {{\"name\": \"witness\", \"point\": {}, \"value\": {}}},\n\
+    {{\"name\": \"inverse\", \"point\": {}, \"value\": {}}}\n\
+  ]\n\
+}}\n",
+        stmt.steps,
+        layout.witness_vars,
+        layout.inverse_vars,
+        proof_bytes.len(),
+        sha256_hex(&proof_bytes),
+        sha256_hex(&vk_bytes),
+        pp_words[0].get(),
+        pp_words[1].get(),
+        pp_words[2].get(),
+        pp_words[3].get(),
+        fmt_state(&z0),
+        fmt_state(&z1),
+        fmt_state(&z2),
+        commitments[0],
+        commitments[1],
+        session_words[0],
+        session_words[1],
+        session_words[2],
+        session_words[3],
+        fmt_e(fresh_final),
+        fmt_e(cs),
+        fmt_e(main_final),
+        fmt_e(key_final),
+        fmt_e(row_scale),
+        fmt_e(key_weight),
+        fmt_e(closed),
+        fmt_e(matrices),
+        fmt_es(&key_point),
+        fmt_e(decoded.argument.key_value),
+        fmt_es(&draws.rho),
+        fmt_e(decoded.argument.witness_value),
+        fmt_es(&inv_point),
+        fmt_e(inv_value),
+    );
+    std::fs::write(dir.join("kind15_key28_real.json"), json).expect("write kind15_key28_real.json");
+}
+
+#[cfg(feature = "compress")]
+#[test]
+fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
+    use pgl_testvec::{sha256_hex, vectors_dir};
+
+    use crate::compress::key::SEED;
+    use crate::compress::{AkitaSetupMode, VerificationKey};
+    use crate::lifecycle::{RunStatement, verify_lane_ivc_compressed};
+
+    let fixture = Case(load_json("compression_v2_binding/kind15_key28_real.json"));
+    assert_eq!(fixture.str("schema"), "pgl-vectors/compression_v2_binding/kind15_key28_real/v1");
+    let proof_bytes = std::fs::read(vectors_dir().join("compression_v2_binding").join(fixture.str("file")))
+        .expect("read kind15_key28_real.bin");
+    assert_eq!(proof_bytes.len() as u64, fixture.u64("final_bytes"));
+    assert_eq!(sha256_hex(&proof_bytes), fixture.str("final_sha256"));
+
+    let blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
+    let vk = VerificationKey::new_with_mode(&SEED, blocks, 16, AkitaSetupMode::Recursive)
+        .expect("pinned key28 recursive VK2");
+    assert_eq!(sha256_hex(&vk.to_bytes()), fixture.str("verification_key_sha256"));
+
+    let meta = load_json("lane_package_key28/fprime_key28.json");
+    let (ccs_bytes, witness_bytes, inputs) = circuit_files(&meta);
+    let pkg = Package::from_bytes_with_profile(&ccs_bytes, &witness_bytes, inputs, Profile::V2_RADIX7_KEY28)
+        .expect("load Lean key28 F' package");
+    let app = chain::circuit();
+    let spans = vec![Span::Field; app.columns() - 9];
+    let assembly = LaneAssembly::new(pkg, app, &spans).expect("assemble key28");
+    let ivc_key = LaneIvcKey::new(assembly, SEED);
+    let pp_actual: Vec<u64> = ivc_key.lane_key().pp().words().iter().map(|w| w.get()).collect();
+    assert_eq!(pp_actual, fixture.words("pp"));
+
+    let states = fixture.0["states"].as_array().expect("states");
+    let parse_state = |idx: usize| -> Vec<Fq> {
+        states[idx]
+            .as_array()
+            .expect("state words")
+            .iter()
+            .map(|v| Fq::from_canonical(v.as_str().expect("word").parse().expect("u64")).expect("canonical"))
+            .collect()
+    };
+    let z0 = parse_state(0);
+    let zn = parse_state(states.len() - 1);
+    let stmt = RunStatement { key: &ivc_key, steps: fixture.u64("steps") as u32, z0: &z0, zn: &zn };
+
+    verify_lane_ivc_compressed(&vk, &[stmt], &proof_bytes)
+        .expect("production verify_lane_ivc_compressed must accept committed real key28 kind-15 proof");
+
+    // Isolated mutations across framing, statement, sum-check, and opening must all be rejected.
+    let mut bad_header = proof_bytes.clone();
+    bad_header[3] ^= 1;
+    assert!(verify_lane_ivc_compressed(&vk, &[stmt], &bad_header).is_err(), "corrupted kind byte must fail");
+
+    assert!(
+        verify_lane_ivc_compressed(&vk, &[stmt], &proof_bytes[..proof_bytes.len() - 1]).is_err(),
+        "truncated proof must fail"
+    );
+
+    let mut bad_endpoint = zn.clone();
+    bad_endpoint[0] += Fq::ONE;
+    let bad_stmt = RunStatement { key: &ivc_key, steps: stmt.steps, z0: &z0, zn: &bad_endpoint };
+    assert!(
+        verify_lane_ivc_compressed(&vk, &[bad_stmt], &proof_bytes).is_err(),
+        "wrong final state must fail"
+    );
+
+    // Flip a byte inside the opening payload (near the end) and inside the fresh sum-check payload.
+    let mut bad_opening = proof_bytes.clone();
+    let last = bad_opening.len() - 1;
+    bad_opening[last] ^= 1;
+    assert!(
+        verify_lane_ivc_compressed(&vk, &[stmt], &bad_opening).is_err(),
+        "corrupted Akita opening must fail"
+    );
+
+    let fresh_offset = 5 + 1912 * 8 + 1024 * 8 + 4 * 8;
+    let mut bad_fresh = proof_bytes.clone();
+    bad_fresh[fresh_offset] ^= 1;
+    assert!(
+        verify_lane_ivc_compressed(&vk, &[stmt], &bad_fresh).is_err(),
+        "corrupted fresh sum-check must fail"
+    );
+}

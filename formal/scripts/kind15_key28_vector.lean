@@ -1,0 +1,261 @@
+import ProtogaLattice.Implementation.Compression.Files.Key28VerifiedFile
+import ProtogaLattice.Implementation.Compression.Key.Key28Bytes
+import Lean.Data.Json.Parser
+
+/-!
+# Replay and verify the committed full-size Rust key28 kind-15 proof in Lean
+
+Reads `vectors/compression_v2_binding/kind15_key28_real.bin` (produced by Rust's
+`compress_lane_ivc` on Lean's `key28` `F'` package for a 2-step run on stock row `(26, 27)`),
+`kind15_key28_real.json`, and `crates/protogalattice/artifacts/key28.vk`. Verifies key bytes,
+canonical kind-15 decoding and round-trip encoding, Poseidon2 transcript replay, Akita session
+bytes, all 24 fresh rounds, `claimedSum`, all 26 main rounds, the terminal main check, all 24 key
+rounds, the terminal key check, all three `OpeningRequest`s (commitments, points, and values),
+and isolated reject mutations.
+-/
+
+open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane
+open CompressedArgument CompressionKey Key28File Key28Transcript
+attribute [local instance] Circuit.fact_nonSquare_v1
+attribute [local instance high] Circuit.neZero_64
+
+private def elemOf (j : Lean.Json) : Except String E := do
+  let a ← j.getArr?
+  let #[x, y] := a | throw "expected two extension coordinates"
+  let re ← x.getNat?
+  let im ← y.getNat?
+  if hr : re < ProtogaLattice.Params.v1Modulus then
+    if hi : im < ProtogaLattice.Params.v1Modulus then
+      return ⟨⟨re, hr⟩, ⟨im, hi⟩⟩
+    else throw "noncanonical imaginary coordinate"
+  else throw "noncanonical real coordinate"
+
+private def fieldOf (j : Lean.Json) : Except String CompressedPrefix.Field := do
+  let n ← j.getNat?
+  if h : n < ProtogaLattice.Params.v1Modulus then return ⟨n, h⟩
+  else throw "noncanonical field word"
+
+private def stateOf (states : Lean.Json) (i : ℕ) : Except String CompressedPrefix.State := do
+  let raw ← (← states.getArrVal? i).getArr?
+  let xs ← raw.mapM fun j => do
+    let some n := (← j.getStr?).toNat? | throw "invalid state word"
+    if h : n < ProtogaLattice.Params.v1Modulus then return (⟨n, h⟩ : CompressedPrefix.Field)
+    else throw "noncanonical state word"
+  if h : xs.size = 4 then return fun j => xs[j.val]'(h.symm ▸ j.isLt)
+  else throw "expected four state words"
+
+private def eqPoly (a b : List E) : E :=
+  (a.zip b).foldl (fun acc (x, y) => acc * (x * y + (1 - x) * (1 - y))) 1
+
+private def sliceSelector (offset vars : ℕ) (point : List E) : E :=
+  (point.drop vars).foldl
+    (fun (acc : E × ℕ) coord =>
+      let bit := acc.2
+      let term := if (offset >>> bit) &&& 1 == 1 then coord else 1 - coord
+      (acc.1 * term, bit + 1))
+    (1, vars) |>.1
+
+/-- Rust `compress::claimed_sum` for key28 (`κ = 16`, 5 named families). -/
+private def claimedSum {k span : ℕ} {st : Fin k → Statement}
+    (f : File st)
+    (d : Draws k (claimCount (CompressedPrefix.Statement.steps ∘ st)) span f.main.1.val f.keyRounds.1.val) : E :=
+  let ns := CompressedPrefix.Statement.steps ∘ st
+  let target := fun (i : Fin (claimCount ns)) =>
+    let (c, running) := claimAt ns i
+    let cm := if running then (f.parts c).running.cm else (f.parts c).commitment
+    let rows := List.ofFn fun row : Fin 16 =>
+      roundValue (fun j : Fin 64 => ⟨(cm row).coeff j, 0⟩) d.delta
+    let named := List.ofFn fun family : Fin 5 => roundValue (f.named i family) d.delta
+    UPoly.eval d.omega ⟨rows ++ named⟩
+  UPoly.eval d.mu ⟨List.ofFn target⟩ + (List.ofFn d.psi).sum *
+    (List.ofFn fun i => if (claimAt ns i).2 then d.xi i else 0).sum
+
+private def evalRowScale (omega : E) : E :=
+  (List.range 4).foldl (fun acc i => acc * (1 + omega ^ (2 ^ i))) 1
+
+private def evalRowPoint (omega : E) : List E :=
+  (List.range 4).map fun i =>
+    let p := omega ^ (2 ^ i)
+    p * (1 + p)⁻¹
+
+private def checkOpening (idx : ℕ) (req : OpeningRequest) (expectedCm : Bytes) (entry : Lean.Json) :
+    Except String Unit := do
+  let expectedPoint ← (← (← entry.getObjVal? "point").getArr?).toList.mapM elemOf
+  let expectedValue ← (entry.getObjVal? "value").bind elemOf
+  unless req.commitment == expectedCm do
+    throw s!"opening {idx} commitment mismatch"
+  unless req.point == expectedPoint do
+    throw s!"opening {idx} point mismatch (got len {req.point.length}, expected {expectedPoint.length})"
+  unless req.value == expectedValue do
+    throw s!"opening {idx} value mismatch"
+
+def main : IO Unit := do
+  let dir : System.FilePath := "../vectors/compression_v2_binding"
+  let fixture ← IO.ofExcept <| Lean.Json.parse (← IO.FS.readFile (dir / "kind15_key28_real.json"))
+  let schema ← IO.ofExcept <| (fixture.getObjVal? "schema").bind Lean.Json.getStr?
+  unless schema == "pgl-vectors/compression_v2_binding/kind15_key28_real/v1" do
+    throw <| IO.userError s!"unexpected schema {schema}"
+
+  let vkBytes := (← IO.FS.readBinFile "../crates/protogalattice/artifacts/key28.vk").data.toList
+  unless vkBytes == key28Bytes do
+    throw <| IO.userError "key28.vk differs from Key28Transcript.key28Bytes"
+  let some rec := decodeVK2 vkBytes
+    | throw <| IO.userError "decodeVK2 rejected key28.vk"
+  unless rec.blocks == 2^18 && rec.kappa == 16 && rec.mode == .recursive do
+    throw <| IO.userError "key28.vk header fields differ from recursive key28 profile"
+
+  let fileName ← IO.ofExcept <| (fixture.getObjVal? "file").bind Lean.Json.getStr?
+  let original := (← IO.FS.readBinFile (dir / fileName)).data.toList
+  let expectedLen ← IO.ofExcept <| (fixture.getObjVal? "final_bytes").bind Lean.Json.getNat?
+  unless original.length == expectedLen do
+    throw <| IO.userError s!"proof length {original.length} != {expectedLen}"
+
+  let count ← IO.ofExcept <| (fixture.getObjVal? "steps").bind Lean.Json.getNat?
+  let states ← IO.ofExcept <| fixture.getObjVal? "states"
+  for i in List.range count do
+    let z ← IO.ofExcept <| stateOf states i
+    let zNext ← IO.ofExcept <| stateOf states (i + 1)
+    unless decide (Circuit.chainF z = zNext) do
+      throw <| IO.userError s!"reference chainF disagrees at step {i + 1}"
+  let z0 ← IO.ofExcept <| stateOf states 0
+  let zn ← IO.ofExcept <| stateOf states count
+
+  let ppArr ← IO.ofExcept <| (← IO.ofExcept <| fixture.getObjVal? "pp").getArr?
+  let ppWords ← IO.ofExcept <| ppArr.mapM fieldOf
+  let pp : CompressedPrefix.State ←
+    if h : ppWords.size = 4 then pure (fun j => ppWords[j.val]'(h.symm ▸ j.isLt))
+    else throw <| IO.userError "expected four pp words"
+
+  let st : Fin 1 → Statement := fun _ => ⟨count, z0, zn⟩
+  let key : Key := ⟨rec.commitment, rec.setupPrefixes, rec.commitment.length, 26⟩
+  let ranks : Fin 1 → ℕ := fun _ => 16
+  let pps : Fin 1 → CompressedPrefix.State := fun _ => pp
+
+  let some rf := replayRead st key vkBytes ranks pps original
+    | throw <| IO.userError "Key28File.replayRead rejected the real Rust key28 kind-15 proof"
+  unless Key28File.encode rf.file == original do
+    throw <| IO.userError "Key28File.encode changed the real Rust proof bytes"
+  unless rf.row == (26, 27) do
+    throw <| IO.userError s!"unexpected stock row {rf.row}"
+
+  let sessionWords ← IO.ofExcept <|
+    (← IO.ofExcept <| (← IO.ofExcept <| fixture.getObjVal? "session_words").getArr?).toList.mapM Lean.Json.getNat?
+  let nativeSession := "ProtogaLattice/v1/compress/akita".toUTF8.data.toList ++
+    sessionWords.flatMap (wordBytes 8)
+  unless rf.draws.sessionBytes == nativeSession do
+    throw <| IO.userError "Lean replayed Akita session differs from Rust"
+
+  let rustFreshFinal ← IO.ofExcept <| (fixture.getObjVal? "fresh_final").bind elemOf
+  let some leanFreshFinal := checkRounds (rf.file.fresh 0) (rf.draws.fresh 0).rho 0
+    | throw <| IO.userError "Fresh 24-round sum-check rejected"
+  unless leanFreshFinal == rustFreshFinal do
+    throw <| IO.userError "Fresh sum-check final value differs from Rust"
+
+  let rustClaimedSum ← IO.ofExcept <| (fixture.getObjVal? "claimed_sum").bind elemOf
+  let leanClaimedSum := claimedSum rf.file rf.draws
+  unless leanClaimedSum == rustClaimedSum do
+    throw <| IO.userError "claimedSum differs from Rust"
+
+  let rustMainFinal ← IO.ofExcept <| (fixture.getObjVal? "main_final").bind elemOf
+  let some leanMainFinal := checkRounds rf.file.main.2 rf.draws.rho leanClaimedSum
+    | throw <| IO.userError "Main 26-round sum-check rejected"
+  unless leanMainFinal == rustMainFinal do
+    throw <| IO.userError "Main sum-check final value differs from Rust"
+
+  let rustKeyFinal ← IO.ofExcept <| (fixture.getObjVal? "key_final").bind elemOf
+  let some leanKeyFinal := checkRounds rf.file.keyRounds.2 rf.draws.zeta rf.file.keyPart
+    | throw <| IO.userError "Key 24-round sum-check rejected"
+  unless leanKeyFinal == rustKeyFinal do
+    throw <| IO.userError "Key sum-check final value differs from Rust"
+
+  let rustRowScale ← IO.ofExcept <| (fixture.getObjVal? "row_scale").bind elemOf
+  let rustKeyWeight ← IO.ofExcept <| (fixture.getObjVal? "key_weight").bind elemOf
+  let leanRowScale := evalRowScale rf.draws.omega
+  unless leanRowScale == rustRowScale do
+    throw <| IO.userError "rowScale 4 omega differs from Rust"
+  unless leanKeyFinal == leanRowScale * rf.file.keyValue * rustKeyWeight do
+    throw <| IO.userError "Key terminal equality failed"
+
+  let rustClosed ← IO.ofExcept <| (fixture.getObjVal? "closed_part").bind elemOf
+  let rustMatrix ← IO.ofExcept <| (fixture.getObjVal? "matrix_part").bind elemOf
+  let ns := CompressedPrefix.Statement.steps ∘ st
+  let layout := Key28Schedule.placedLayout rf.row ns
+  let rhoList := List.ofFn rf.draws.rho
+  let low := (rhoList.drop layout.spanVars).foldl (fun acc coord => acc * (1 - coord)) 1
+  let h0 : 0 < claimCount ns := by
+    have : (⟨0, by decide⟩, false) ∈ claimList ns := mem_fresh ns ⟨0, by decide⟩
+    exact List.length_pos_of_mem this
+  let w0 := layout.witness ⟨0, h0⟩
+  let sel0 := sliceSelector w0.offset w0.vars rhoList
+  let eq0 := eqPoly ((List.ofFn rf.draws.beta).take w0.vars) (rhoList.take w0.vars)
+  let checkTerm := rf.draws.xi ⟨0, h0⟩ * eq0 * sel0
+  let sumTerm := rf.draws.lambda ⟨0, h0⟩ * sel0
+  let tauE : Fin 4 → E := fun i => ⟨rf.draws.tau i, 0⟩
+  let mainExpected := rf.file.mainFinal rf.draws.psi tauE low checkTerm sumTerm rustMatrix rustClosed
+  unless leanMainFinal == mainExpected do
+    throw <| IO.userError "Main terminal equality failed"
+
+  let span := Key28Schedule.tableSpan (List.ofFn ns)
+  let zeros := rf.row.2 - span - 2
+  let reqs := rf.file.openings key.commitment (evalRowPoint rf.draws.omega) rhoList
+    (List.ofFn rf.draws.zeta) rf.draws.column span zeros
+  let openingsArr ← IO.ofExcept <| (← IO.ofExcept <| fixture.getObjVal? "openings").getArr?
+  unless openingsArr.size == 3 do
+    throw <| IO.userError "expected three opening entries"
+  IO.ofExcept <| checkOpening 0 (reqs 0) key.commitment openingsArr[0]!
+  IO.ofExcept <| checkOpening 1 (reqs 1) rf.file.witness.2.val openingsArr[1]!
+  IO.ofExcept <| checkOpening 2 (reqs 2) rf.file.inverse.2.val openingsArr[2]!
+
+  -- Isolated reject mutations must all fail Lean verification.
+  let badKind := original.take 3 ++ [14] ++ original.drop 4
+  unless (replayRead st key vkBytes ranks pps badKind).isNone do
+    throw <| IO.userError "replayRead accepted mutated kind byte"
+  unless (replayRead st key vkBytes ranks pps original.dropLast).isNone do
+    throw <| IO.userError "replayRead accepted truncated proof"
+  let badVk := (vkBytes.headD 0 + 1) :: vkBytes.tail
+  unless (replayRead st key badVk ranks pps original).isNone do
+    throw <| IO.userError "replayRead accepted mutated VK2 bytes"
+  unless (replayRead st key vkBytes (fun _ => 17) pps original).isNone do
+    throw <| IO.userError "replayRead accepted wrong rank 17"
+
+  let wrongPp : Fin 1 → CompressedPrefix.State := fun _ j =>
+    if j.val == 0 then Fin.ofNat ProtogaLattice.Params.v1Modulus ((pp j).val + 1) else pp j
+  let some wrongPpRf := replayRead st key vkBytes ranks wrongPp original
+    | throw <| IO.userError "replayRead with altered pp unexpectedly failed syntax"
+  unless wrongPpRf.draws.sessionBytes != nativeSession &&
+      (checkRounds (wrongPpRf.file.fresh 0) (wrongPpRf.draws.fresh 0).rho 0).isNone do
+    throw <| IO.userError "altered pp failed to invalidate session and fresh sum-check"
+
+  let mutFresh := { rf.file with fresh := fun c i j =>
+    if c.val == 0 && i.val == 0 && j.val == 1 then rf.file.fresh c i j + 1 else rf.file.fresh c i j }
+  let some mutFreshRf := replayRead st key vkBytes ranks pps (Key28File.encode mutFresh)
+    | throw <| IO.userError "mutated fresh proof failed syntax"
+  unless mutFreshRf.draws.sessionBytes != nativeSession &&
+      (checkRounds (mutFreshRf.file.fresh 0) (mutFreshRf.draws.fresh 0).rho 0).isNone do
+    throw <| IO.userError "mutated fresh round failed to invalidate fresh sum-check"
+
+  let mutNamed := { rf.file with named := fun i fam lane =>
+    if i.val == 0 && fam.val == 0 && lane.val == 0 then rf.file.named i fam lane + 1 else rf.file.named i fam lane }
+  let some mutNamedRf := replayRead st key vkBytes ranks pps (Key28File.encode mutNamed)
+    | throw <| IO.userError "mutated named proof failed syntax"
+  unless mutNamedRf.draws.sessionBytes != nativeSession &&
+      (checkRounds mutNamedRf.file.main.2 mutNamedRf.draws.rho (claimedSum mutNamedRf.file mutNamedRf.draws)).isNone do
+    throw <| IO.userError "mutated named value failed to invalidate main sum-check"
+
+  let mutMain := { rf.file with main := ⟨rf.file.main.1, fun i j =>
+    if i.val == 0 && j.val == 0 then rf.file.main.2 i j + 1 else rf.file.main.2 i j⟩ }
+  let some mutMainRf := replayRead st key vkBytes ranks pps (Key28File.encode mutMain)
+    | throw <| IO.userError "mutated main proof failed syntax"
+  unless mutMainRf.draws.sessionBytes != nativeSession &&
+      (checkRounds mutMainRf.file.main.2 mutMainRf.draws.rho (claimedSum mutMainRf.file mutMainRf.draws)).isNone do
+    throw <| IO.userError "mutated main round failed to invalidate main sum-check"
+
+  let mutKey := { rf.file with keyRounds := ⟨rf.file.keyRounds.1, fun i j =>
+    if i.val == 0 && j.val == 0 then rf.file.keyRounds.2 i j + 1 else rf.file.keyRounds.2 i j⟩ }
+  let some mutKeyRf := replayRead st key vkBytes ranks pps (Key28File.encode mutKey)
+    | throw <| IO.userError "mutated key proof failed syntax"
+  unless mutKeyRf.draws.sessionBytes != nativeSession &&
+      (checkRounds mutKeyRf.file.keyRounds.2 mutKeyRf.draws.zeta mutKeyRf.file.keyPart).isNone do
+    throw <| IO.userError "mutated key round failed to invalidate key sum-check"
+
+  IO.println "kind15 key28 real vector: key28.vk, 116532-byte Rust proof, Poseidon2 replay, session, 24 fresh + 26 main + 24 key sum-check rounds, 3 opening requests, and 9 isolated rejections passed"

@@ -185,6 +185,10 @@ name = "pgl-kind15-vector"
 root = "scripts.kind15_vector"
 
 [[lean_exe]]
+name = "pgl-kind15-key28-vector"
+root = "scripts.kind15_key28_vector"
+
+[[lean_exe]]
 name = "pgl-kind15-profiles"
 root = "scripts.kind15_profiles"
 

@@ -356,7 +356,7 @@ theorem sampledTranscriptFC_bound (aux : S.Advice (Lin Q)) (inp : LaneFInput X)
     (h : (S.sampledTranscriptFC X aux inp.stmt dig inp.π).Spec m env)
     (hdig : dig.map (·.eval env) = laneAccDigest r X.params (laneAccEval r inp.U env)) :
     ReplayBound S.opNormBound (S.replay (r := r) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓ₂ := ℓ₂)
-      (S.readAdvice aux env) (requests X (inp.stmt.eval r env) (inp.π.eval r env))) := by
+      (S.readAdvice aux env) (S.requests X (S.readAdvice aux env) (inp.stmt.eval r env) (inp.π.eval r env))) := by
   rw [← S.sampledTranscriptFC_sound X aux inp.stmt dig inp.π m env h hdig]
   unfold sampledTranscriptFC at h ⊢
   obtain ⟨_, hσ, hδ, hα, hc⟩ := h
@@ -377,7 +377,7 @@ def BoundedTransition (S : SamplerContract) (T : ℕ) : Prop :=
     (S.scheme X (S.readAdvice aux env)).Transition (inp.eval env ω)
       (((S.fPrimeFC X aux k hk inp).main.output m).eval env) ∧
     ReplayBound T (S.replay (r := r) (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓ₂ := ℓ₂)
-      (S.readAdvice aux env) (requests X (inp.stmt.eval r env) (inp.π.eval r env)))
+      (S.readAdvice aux env) (S.requests X (S.readAdvice aux env) (inp.stmt.eval r env) (inp.π.eval r env)))
 
 set_option maxRecDepth 20000 in
 theorem boundedTransition : S.BoundedTransition S.opNormBound := by

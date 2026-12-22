@@ -3192,6 +3192,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
 * [RadixFold.lean](ProtogaLattice/Proofs/IVC/Scheme/RadixFold.lean): Honest lane folds with independent post-sum-check challenges
 * [RadixProver.lean](ProtogaLattice/Proofs/IVC/Scheme/RadixProver.lean): Radix-7 lane claims, sum-check prover and final decider
+* [Septenary.lean](ProtogaLattice/Proofs/IVC/Scheme/Septenary.lean): Balanced base-7 steps and the signed 64-bit inverse test
 * [SevenCompression.lean](ProtogaLattice/Proofs/IVC/Scheme/SevenCompression.lean): The radix-7 matrix pass and running claim equations
 * [SevenFresh.lean](ProtogaLattice/Proofs/IVC/Scheme/SevenFresh.lean): Radix-7 fresh sum-check and opening equations
 * [SevenGame.lean](ProtogaLattice/Proofs/IVC/Scheme/SevenGame.lean): The split compression game on radix-7 lanes

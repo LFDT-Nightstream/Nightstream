@@ -18,23 +18,6 @@ local notation "Q" => Params.v1Modulus
 
 namespace Key28
 
-def Sound {T : Types} (S : Scheme T) (R : Relations T) : Prop :=
-  ∀ {Admitted : NifsAdversary T → Prop} {StageAdmitted : Stage T T.RunningWitness → Prop}
-    {Efficient : (A : NifsAdversary T) → NifsExtractor A → Prop} {ε : ℝ},
-    Assumption1 S R Admitted Efficient ε → Closed S R Admitted StageAdmitted Efficient →
-    ∀ (A : Adversary T T.RunningWitness) (n : ℕ),
-      StageAdmitted (A.stage S fun _ _ W => W) → (∀ t, (A.claim t).steps ≤ n) →
-      ∃ ch : Chain S R (A.stage S fun _ _ W => W) n, ch.Efficient Efficient ∧
-        ((ch.last.failures S R (fun k U W => k ≤ 64 ∧ R.running k U W)).card : ℝ) ≤
-          n * ε * Fintype.card ch.last.Tape
-
-theorem sound {T : Types} (S : Scheme T) (R : Relations T) (hc : S.CircuitSound R) : Sound S R := by
-  intro Admitted StageAdmitted Efficient ε ha hcl A n hs hn
-  let d := fun k U W => k ≤ 64 ∧ R.running k U W
-  obtain ⟨ch, he, hf⟩ := Scheme.knowledgeSound S R ha hc hcl A n
-    (deciderSound_clear S R (decide := d) (fun _ _ _ h => h.2) A) hs hn
-  exact ⟨ch, he, by simpa only [add_zero] using hf⟩
-
 theorem running_bound (b k : ℕ) (hb : b ≤ 24576) (W : Fin (2 ^ 18) → NegaQ Q 64)
     (hw : (negaNorm Q 64).vecNorm W ≤ b) :
     wholeVecL2Real W ≤ 100663296 + ((64 - k : ℕ) : ℝ) * 27 * 12288 := by
@@ -110,6 +93,29 @@ noncomputable def v2Key28LaneRelations : Relations (Key28.types X) where
 local notation "S" => v2Key28LaneScheme h8 seed B spans
 local notation "R" => v2Key28LaneRelations h8 seed B spans
 
+theorem Key28.finalCheck_running (k : ℕ) (U : (X).types.Running) (W : (X).types.RunningWitness)
+    (h : Key28.finalCheck X k U W) : (R).running k U W := by
+  obtain ⟨hk, hd⟩ := h
+  have hr := (RadixSeven.laneDecide_iff _ _ _ _ _ _ _ _).mp hd
+  exact ⟨hr.1, Key28.running_bound (k * 384) k (by omega) _ hr.2.1, hr.2.2⟩
+
+def Key28.Sound : Prop :=
+  ∀ {Admitted : NifsAdversary (Key28.types X) → Prop} {StageAdmitted : Stage (Key28.types X) (X).types.RunningWitness → Prop}
+    {Efficient : (A : NifsAdversary (Key28.types X)) → NifsExtractor A → Prop} {ε : ℝ},
+    Assumption1 S R Admitted Efficient ε → Closed S R Admitted StageAdmitted Efficient →
+    ∀ (A : Adversary (Key28.types X) (X).types.RunningWitness) (n : ℕ),
+      StageAdmitted (A.stage S fun _ _ W => W) → (∀ t, (A.claim t).steps ≤ n) →
+      ∃ ch : Chain S R (A.stage S fun _ _ W => W) n, ch.Efficient Efficient ∧
+        ((ch.last.failures S R (Key28.finalCheck X)).card : ℝ) ≤
+          n * ε * Fintype.card ch.last.Tape
+
+theorem Key28.sound (hc : (S).CircuitSound R) : Key28.Sound h8 seed B spans := by
+  intro Admitted StageAdmitted Efficient ε ha hcl A n hs hn
+  obtain ⟨ch, he, hf⟩ := Scheme.knowledgeSound S R ha hc hcl A n
+    (deciderSound_clear S R (decide := Key28.finalCheck X) (Key28.finalCheck_running h8 seed B spans) A) hs hn
+  rw [add_zero] at hf
+  exact ⟨ch, he, hf⟩
+
 theorem v2Key28Lane_circuitSound (fits : V2Key28LaneFits h8 B spans) : (S).CircuitSound R := by
   intro u w hf
   obtain ⟨z, hz, hp, hs, he⟩ := Key28.fresh_read X u w rfl hf
@@ -131,24 +137,27 @@ theorem v2Key28Lane_terminal (fits : V2Key28LaneFits h8 B spans) (hs : B.FitsSpa
   Key28.terminal_for X (Circuit.Key28.write Y) (key28_encodes h8 seed B spans fits hs)
 
 def Key28Complete : Prop :=
-  V2Key28LaneFits h8 B spans → B.FitsSpans spans → Key28.NonceExists →
-    (S).Complete (Key28.finalCheck X) (Key28.prove X (Circuit.Key28.write Y)) 64
+  V2Key28LaneFits h8 B spans → B.FitsSpans spans →
+    ∀ (z : (X).types.State) (ws : List (X).types.Witness),
+      (S).ValidRun z ws → ws.length ≤ 64 → Key28.NoncesFound X z (Circuit.Key28.write Y) ws →
+      (S).Accepts (Key28.finalCheck X)
+        ⟨ws.length, z, ws.foldl (X).F z, Key28.prove X (Circuit.Key28.write Y) z ws⟩
 
 theorem v2Key28Lane_complete : Key28Complete h8 seed B spans ∧
     (V2Key28LaneFits h8 B spans → B.FitsSpans spans → Key28Terminal h8 seed B spans) :=
-  ⟨fun fits hs hex => Key28.complete X (Circuit.Key28.write Y) rfl
-    (key28_profile h8 seed B spans) hex (key28_encodes h8 seed B spans fits hs),
+  ⟨fun fits hs => Key28.complete_on X (Circuit.Key28.write Y)
+    (key28_profile h8 seed B spans) (key28_encodes h8 seed B spans fits hs),
     v2Key28Lane_terminal h8 seed B spans⟩
 
 def Key28Knowledge : Prop :=
   Key28.Extraction X ∧ (∀ j ≤ 64, Key28.beta j ≤ Params.v2Key28.wholeL2MSIS.β) ∧
     Params.v2Key28.wholeL2MSIS.β < Params.adps16Ceiling ∧
-    v2SamplerT27B8.BoundedTransition 27 ∧ (S).CircuitSound R ∧ Key28.Sound S R
+    v2SamplerT27B8.BoundedTransition 27 ∧ (S).CircuitSound R ∧ Key28.Sound h8 seed B spans
 
 theorem v2Key28Lane_knowledgeSound (fits : V2Key28LaneFits h8 B spans) :
     Key28Knowledge h8 seed B spans := by
   have hc := v2Key28Lane_circuitSound h8 seed B spans fits
   exact ⟨Key28.extraction X rfl, fun _ => Key28.beta_le, Params.v2Key28_bounds_below_ceiling.1,
-    v2SamplerT27B8_transition, hc, Key28.sound _ _ hc⟩
+    v2SamplerT27B8_transition, hc, Key28.sound h8 seed B spans hc⟩
 
 end ProtogaLattice.Exec.IVC

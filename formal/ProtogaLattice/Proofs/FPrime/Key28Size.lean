@@ -61,13 +61,43 @@ theorem gadget_sized (ys : List (Lin Q)) (a : Fin 1 → Lin Q) :
 
 variable {ℓz : ℕ} (X : Key28Shape ℓz)
 
+def stepCalls (kh w : ℕ) :=
+  callsFrom ((0 : Fin 13), Fin.last 12)
+    (boundedStackOps (fun (_ : Fin 4) (_ : Fin 1) => ()) (stackStmtShape 64 16 w)
+      (msgsShape 6 18 kh kh) (List.replicate (6 * 2 + 6 * 2) ())
+      (List.replicate (2 * 64 + 2 * 64) ()) (List.replicate 64 ()) 6 24 3)
+
+theorem erase_ops {α : Type} (a : Fin 4 → Fin 1 → α) (stmt msgs : List (List α))
+    (values claims F : List α) :
+    callsFrom ((0 : Fin 13), Fin.last 12) (boundedStackOps a stmt msgs values claims F 6 24 3) =
+      callsFrom ((0 : Fin 13), Fin.last 12)
+        (boundedStackOps (fun (_ : Fin 4) (_ : Fin 1) => ())
+          (stmt.map fun l => List.replicate l.length ()) (msgs.map fun l => List.replicate l.length ())
+          (List.replicate values.length ()) (List.replicate claims.length ())
+          (List.replicate F.length ()) 6 24 3) := by
+  rw [← RoK.Duplex.callsFrom_erase, ← RoK.Duplex.callsFrom_erase _ (boundedStackOps
+    (fun (_ : Fin 4) (_ : Fin 1) => ()) _ _ _ _ _ _ _ _)]
+  congr 1
+  simp [boundedStackOps, RoK.SpongeOp.erase, List.map_flatMap, List.flatMap_map,
+    Function.comp_def, List.map_const', List.ofFn_succ]
+
+set_option maxRecDepth 20000 in
+theorem calls_shape {w kh : ℕ} (x : LLaneStatement Q 64 16 6 18 4 3 1 w) (dig : List (Lin Q))
+    (hdig : dig.length = 4) (π : LStackProof Q 64 6 18 kh kh 6 1) :
+    callsFrom ((0 : Fin 13), Fin.last 12)
+      (boundedStackOps (aux X) (laneStmtForms x dig) (stackMsgForms π) (stackValueForms π)
+        (stackClaimForms π) (vecForms π.F) 6 24 3) = stepCalls kh w := by
+  rw [erase_ops, stepCalls]
+  congr 3
+  · unfold laneStmtForms stackStmtShape
+    by_cases hw : w = 0 <;> simp [hw, hdig, vecForms_length]
+  · simp [stackMsgForms, msgsShape, List.map_ofFn, Function.comp_def, eForms, List.length_flatMap]
+
 theorem transcript_sized (inp : LaneFInput X) (dig : List (Lin Q)) (hdig : dig.length = 4) :
     (transcript X inp dig).Sized
-      (150 * stackStepCalls 64 16 6 18 (mergedKh X.b X.dk.cs.degree) (mergedKh X.b X.dk.cs.degree)
-        6 3 1 X.dk.cs.w + 4 * 1606)
-      (150 * stackStepCalls 64 16 6 18 (mergedKh X.b X.dk.cs.degree) (mergedKh X.b X.dk.cs.degree)
-        6 3 1 X.dk.cs.w + 4 * 1651) := by
-  rw [← callsFrom_laneOps_shape inp.stmt dig hdig inp.π]
+      (150 * stepCalls (mergedKh X.b X.dk.cs.degree) X.dk.cs.w + 4 * 1606)
+      (150 * stepCalls (mergedKh X.b X.dk.cs.degree) X.dk.cs.w + 4 * 1651) := by
+  rw [← calls_shape X inp.stmt dig hdig inp.π]
   unfold transcript
   refine (opsFC_sized _ _).andThen (w₂ := 4 * 1606) (k₂ := 4 * 1651) fun _ => ?_
   refine (gadget_sized _ _).andThen (w₂ := 3 * 1606) (k₂ := 3 * 1651) fun _ => ?_
@@ -78,7 +108,7 @@ theorem transcript_sized (inp : LaneFInput X) (dig : List (Lin Q)) (hdig : dig.l
 set_option maxRecDepth 100000 in
 theorem verifier_sized (hcs : X.dk.cs = linkedCCS (2 ^ (6 + 18)) 4 [] (2 ^ ℓz))
     (hb : X.b = 4) (inp : LaneFInput X) (dig : List (Lin Q)) (hdig : dig.length = 4) (e : Lin Q) :
-    (verifier X inp dig e).Sized 43396 43582 := by
+    (verifier X inp dig e).Sized 43696 43882 := by
   have h8 := X.dk.two_w_lt
   rw [hcs] at h8
   have hp : (∑ l : Fin 4, lanePubSize 6 18 ((X.dk.cs.mats l).filter
@@ -97,23 +127,23 @@ theorem verifier_sized (hcs : X.dk.cs = linkedCCS (2 ^ (6 + 18)) 4 [] (2 ^ ℓz)
   all_goals
     unfold v
     rw [stackMsgs_length_sum, hp, hb, hcs]
-  · change 150 * stackStepCalls 64 16 6 18 8 8 6 3 1 4 + 4 * 1606 +
-      (laneValuesSize 64 6 18 4 3 1 4 192 70 21 + 36 + 2540) = 43396
+  · change 150 * stepCalls 8 4 + 4 * 1606 +
+      (laneValuesSize 64 6 18 4 3 1 4 192 70 21 + 36 + 2540) = 43696
     decide +kernel
-  · change 150 * stackStepCalls 64 16 6 18 8 8 6 3 1 4 + 4 * 1651 +
-      (laneValuesSize 64 6 18 4 3 1 4 192 70 21 + 42 + 2540) = 43582
+  · change 150 * stepCalls 8 4 + 4 * 1651 +
+      (laneValuesSize 64 6 18 4 3 1 4 192 70 21 + 42 + 2540) = 43882
     decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem sized (hcs : X.dk.cs = linkedCCS (2 ^ (6 + 18)) 4 [] (2 ^ ℓz))
     (hb : X.b = 4) (hz : X.zw = 4) (inp : LaneFInput X) :
-    (circuit X inp).Sized 93917 94120 := by
+    (circuit X inp).Sized 94217 94420 := by
   unfold circuit
-  refine (iterGuardFC_sized _ _ _).andThen (w₂ := 93908) (k₂ := 94110) fun n => ?_
-  have f : ∀ zf, (foldStep X inp zf).Sized 69308 69494 := by
+  refine (iterGuardFC_sized _ _ _).andThen (w₂ := 94208) (k₂ := 94410) fun n => ?_
+  have f : ∀ zf, (foldStep X inp zf).Sized 69608 69794 := by
     intro zf
     unfold foldStep
-    refine (laneAccDigestFC_sized' _ _).andThen (w₂ := 45308) (k₂ := 45494) fun i => ?_
+    refine (laneAccDigestFC_sized' _ _).andThen (w₂ := 45608) (k₂ := 45794) fun i => ?_
     refine (verifier_sized X hcs hb inp _ (laneAccDigestFC_length _ _ i) _).andThen
       (w₂ := 1912) (k₂ := 1912) fun _ => ?_
     exact (laneAccScaleFC_sized _ _).mapOut _

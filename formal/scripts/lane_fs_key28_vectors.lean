@@ -15,13 +15,13 @@ def encoding (v : ℕ) : Json :=
 def nc (w : ℤ) : ℕ :=
   (ofInt (q := Q) (w * (w^2 - 1) * (w^2 - 4) * (w^2 - 9))).val
 
-def tags (p : Params) (hi : ℕ) : Json :=
+def tags (p : Params) (hi : ℕ) (width := 1) : Json :=
   let kh := mergedKh p.bNC p.degCCS
   let tag := fun domain pat =>
     let pair := Duplex.tag (q := Q) domain p.words pat
     toJson [pair.1.val, pair.2.val]
   Json.mkObj [("words", toJson p.words), ("log_m", toJson hi),
-    ("step_tag", tag domainLabel (stackStepPattern 64 p.κ 6 hi kh kh 6 3 1 4)),
+    ("step_tag", tag domainLabel (boundedStackStepPattern width 64 p.κ 6 hi kh kh 6 3 1 4)),
     ("acc_tag", tag accDomainLabel (laneAccPattern 64 p.κ 6 hi 4 3 1))]
 
 def reject (name : String) (fields : List (String × Json)) :=
@@ -53,13 +53,12 @@ def stmt (Y : Key28.Shape 16 2 4) : Key28.Statement Y :=
   ⟨Duplex.bytesOfElems ([1,2,3,4] : List (Fin Q)), 0, laneInitAcc, 0, 0⟩
 
 def honest : (X).types.Proof :=
-  laneFsProof (X).xof 4 7 (X).idx (X).bits (stmt X)
-    (RadixSeven.laneHonestClaimsC (κ := 16) 4 (X).lay (X).idx (X).bits (X).dk.cs 0 laneInitAcc 0 0)
+  IVC.Key28.proof X (stmt X) 0 0
 
 def digitProof (d : ℤ) : (X).types.Proof :=
   let π : (X).types.Proof := { (X).zeroProof with
     v1 := fun i => if i.val = 0 then ⟨ofInt d, 0⟩ else 0 }
-  let ch := Key28.replay 2 0 (SamplerContract.requests X (stmt X) π)
+  let ch := IVC.Key28.challenges X (stmt X) π 0
   let ct := Protocols.eqVal ch.lam (RoK.cube ((X).bits 0)) * π.v1 0
   { π with Y1 := fun i => RqC.ofFn fun j =>
       if j.val = 0 then (if i.val = 0 then ct.re else ct.im) else 0 }
@@ -77,13 +76,17 @@ def rejected (name : String) (π : (X).types.Proof) (a : Key28.Advice)
 
 def digitCase (name : String) (d : ℤ) : IO Json := do
   let π := digitProof d
-  let a := IVC.Key28.chooseAdvice 12 (SamplerContract.requests X (stmt X) π)
+  let a := IVC.Key28.adviceOf (IVC.Key28.chooseNonces X (stmt X) π)
   rejected name π a [("w", toJson d), ("evaluation", toJson (nc d))]
 
 def fixture : IO (Json × List Json) := do
   let π := honest
-  let outs := SamplerContract.requests X (stmt X) π
-  let a := IVC.Key28.chooseAdvice 12 outs
+  let a := IVC.Key28.adviceOf (IVC.Key28.chooseNonces X (stmt X) π)
+  let requests := fun a : Key28.Advice => SamplerContract.requestsWith X a (stmt X) π
+  let outs := requests a
+  let replace := fun (pos : Fin 4) (value : Fin Q) =>
+    IVC.Key28.adviceOf <| IVC.Key28.chooseNoncesWith 12 requests fun i bs =>
+      if i = pos then value else IVC.Key28.nonce bs
   let bs := Key28.encode X π a
   let some U := v2Key28FsCheck X (stmt X) bs | throw (IO.userError "honest step")
   let acc := laneAccElems 2 (stmt X).acc
@@ -96,10 +99,10 @@ def fixture : IO (Json × List Json) := do
   let seed := fun i : Fin 4 => drawBytes (outs.getD (12 + i.val) [])
   let some j := (List.finRange 4).find? fun i => q15Passes 27 (boundedNonceDraw (seed i) 256)
     | throw (IO.userError "range isolation")
-  let badRange ← rejected "nonce_out_of_range" π (Function.update a j (fun _ => 256))
+  let badRange ← rejected "nonce_out_of_range" π (replace j 256)
   let some n := (List.range 256).find? fun n => !q15Passes 27 (boundedNonceDraw (seed 0) (Fin.ofNat Q n))
     | throw (IO.userError "Q15 isolation")
-  let badQ ← rejected "forged_q15_challenge" π (Function.update a 0 (fun _ => Fin.ofNat Q n))
+  let badQ ← rejected "forged_q15_challenge" π (replace 0 (Fin.ofNat Q n))
   let badAcc := laneAccElems 2 (laneInitAcc : LaneAccC (RqC Q 64) (Fq2 Q 2) 17 6 2 4 3 1 64)
   let fits := fun (ws : List (Fin Q)) => ws.length == (Key28.profile 2).laneAccElems
   unless decide (Key28.ValidProfile X) && fits acc && !fits badAcc && badAcc.length == acc.length + 64 do
@@ -122,7 +125,7 @@ def run : IO Unit := do
     ("schema", toJson "pgl-vectors/lane_fs_key28/radix7_step/v2"),
     ("radix7_encode_cases", toJson (values.map encoding)),
     ("nc_poly_cases", toJson cases),
-    ("step_tags", Json.mkObj [("key28", tags Params.v2Key28 18), ("v1", tags Params.v1 19),
+    ("step_tags", Json.mkObj [("key28", tags Params.v2Key28 18), ("v1", tags Params.v1 19 0),
       ("toy", tags { Params.v2Key28 with m := 4, ℓn := 2 } 2)]),
     ("honest_step", good), ("reject_cases", toJson bad)]
   let dir : System.FilePath := "../vectors/lane_fs_key28"

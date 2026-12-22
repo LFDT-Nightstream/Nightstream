@@ -72,12 +72,23 @@ pub(crate) fn prove_on<'a>(key: &LaneKey, stmt: &StatementInput<'_>, acc: &LaneA
     let (lambda, ph) = ph.values(values.declassify(Reason::Claims));
     let g = readings.multipliers(&lambda);
     let stacked: SecretVec<Rq> = stack(&g, x1).into_iter().chain(stack(&g, x0)).collect();
-    let trace = ph.claims(stacked.declassify(Reason::Claims)).fold_f(f);
+    let stacked = stacked.declassify(Reason::Claims);
+    let trace = if let Some(bn) = shape.bounded_nonce_profile() {
+        let ph = ph.claims_with_nonces(stacked, |seed| {
+            let (nonce, _, ch) = pgl_hash::bounded_nonce::search(bn, seed).ok_or(ProveError::NonceSearch)?;
+            Ok::<_, ProveError>((Fq::reduce(nonce), ch))
+        })?;
+        ph.fold_f_with_nonces(f, |seed| {
+            let (nonce, _, ch) = pgl_hash::bounded_nonce::search(bn, seed).ok_or(ProveError::NonceSearch)?;
+            Ok::<_, ProveError>((Fq::reduce(nonce), ch))
+        })?
+    } else {
+        ph.claims(stacked).fold_f(f)
+    };
 
     let mut tape = role.finish().map_err(|_| ProveError::Backend(BackendError::WrongLength { what: "a proof part" }))?;
-    if let Some(bn) = shape.bounded_nonce_profile() {
-        let nonces = schedule::search_bounded_nonces(bn, &trace.challenge_seeds)?;
-        tape.extend_from_slice(&nonces);
+    if shape.bounded_nonce_profile().is_some() {
+        tape.extend_from_slice(&trace.challenge_nonces);
     }
     Ok((tape, claims))
 }

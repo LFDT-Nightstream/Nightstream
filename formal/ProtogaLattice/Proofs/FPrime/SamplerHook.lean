@@ -69,6 +69,24 @@ theorem v1SamplerContract_complete (ys : List (Lin Q)) (m : ℕ) (env : Env Q)
     AgreesOutside env (fill ops env) m (width ops) ∧ RowsHold (fill ops env) (rows ops) :=
   v1SamplerContract.complete ys Fin.elim0 m env hy (fun j => Fin.elim0 j) trivial
 
+def boundedStackStepPattern (width D κ ℓ₀ ℓ₁ kl kh J ℓ₂ t w : ℕ) : List Exec.Op :=
+  let pat := stackStepPattern D κ ℓ₀ ℓ₁ kl kh J ℓ₂ t w
+  if width = 0 then pat else pat.flatMap fun op =>
+    if op.label = labelBytes "fold/sigma" then [op, Duplex.absorbPattern "fold/sigma_nonce" width]
+    else if op.label = labelBytes "fold/delta" then [op, Duplex.absorbPattern "fold/delta_nonce" width]
+    else if op.label = labelBytes "fold/alpha" then [op, Duplex.absorbPattern "fold/alpha_nonce" width]
+    else [op]
+
+def boundedStackOps {α : Type} {width : ℕ} (a : Fin 4 → Fin width → α)
+    (stmt msgs : List (List α)) (values claims F : List α) (ℓ₀ ℓ ℓ₂ : ℕ) :
+    List (RoK.SpongeOp α) :=
+  if width = 0 then stackOps stmt msgs values claims F ℓ₀ ℓ ℓ₂ else
+    stmt.map .absorb ++ [.squeeze (2 * ℓ), .squeeze (2 * ℓ₀), .squeeze 2] ++
+      msgs.flatMap (fun m => [.absorb m, .squeeze 2]) ++
+      [.absorb values, .squeeze (2 * ℓ₂), .absorb claims,
+       .squeeze 5, .absorb (List.ofFn (a 0)), .squeeze 5, .absorb (List.ofFn (a 1)),
+       .absorb F, .squeeze 5, .absorb (List.ofFn (a 2)), .squeeze 5]
+
 namespace SamplerContract
 
 variable (S : SamplerContract) {r M κ ℓ₀ ℓ₁ ℓz s ℓ₂ t : ℕ}
@@ -79,17 +97,30 @@ abbrev Advice (A : Type) := Fin 4 → Fin S.auxWidth → A
 def readAdvice (aux : S.Advice (Lin Q)) (env : Env Q) : S.Advice (Fin Q) :=
   fun i j => (aux i j).eval env
 
-def requests (x : LaneStatement Q r 64 κ ℓ₀ ℓ₁ s ℓ₂ t X.dk.cs.w) (π : X.types.Proof) :
+theorem map_boundedStackOps (env : Env Q) (a : S.Advice (Lin Q)) (stmt msgs : List (List (Lin Q)))
+    (values claims F : List (Lin Q)) (ℓ₀ ℓ ℓ₂ : ℕ) :
+    (boundedStackOps a stmt msgs values claims F ℓ₀ ℓ ℓ₂).map (opEval env) =
+      boundedStackOps (S.readAdvice a env) (stmt.map (·.map (·.eval env))) (msgs.map (·.map (·.eval env)))
+        (values.map (·.eval env)) (claims.map (·.eval env)) (F.map (·.eval env)) ℓ₀ ℓ ℓ₂ := by
+  unfold boundedStackOps
+  split
+  · exact map_stackOps _ _ _ _ _ _ _ _ _
+  simp [opEval, List.map_flatMap, List.flatMap_map, Function.comp_def, List.map_ofFn]
+  exact ⟨rfl, rfl, rfl⟩
+
+def requestsWith {width : ℕ} (aux : Fin 4 → Fin width → Fin Q) (x : LaneStatement Q r 64 κ ℓ₀ ℓ₁ s ℓ₂ t X.dk.cs.w) (π : X.types.Proof) :
     List (List (Fin Q)) :=
   let kh := mergedKh X.b X.dk.cs.degree
   let digest := fun a => Duplex.bytesOfElems (laneAccDigest r X.params
     (a : LaneAccC (RqC Q 64) (Fq2 Q r) κ ℓ₀ ℓ₁ s ℓ₂ t 64))
   (opsV (Duplex.init (Duplex.tag domainLabel X.params
-      (stackStepPattern 64 κ ℓ₀ ℓ₁ kh kh (s + 2) ℓ₂ t X.dk.cs.w)))
-    (stackOps ((laneStatementAbsorbs digest x).map fun y => Duplex.elemsOfBytes y.2)
+      (boundedStackStepPattern width 64 κ ℓ₀ ℓ₁ kh kh (s + 2) ℓ₂ t X.dk.cs.w)))
+    (boundedStackOps aux ((laneStatementAbsorbs digest x).map fun y => Duplex.elemsOfBytes y.2)
       (π.roundBytes.map Duplex.elemsOfBytes) (Duplex.elemsOfBytes π.valueBytes)
       (Duplex.elemsOfBytes π.claimBytes) (Duplex.elemsOfBytes (RqC.encodeVec π.F)) ℓ₀
       (ℓ₀ + ℓ₁) ℓ₂)).1
+
+def requests (aux : S.Advice (Fin Q)) := requestsWith X aux
 
 def replay (aux : S.Advice (Fin Q)) (outs : List (List (Fin Q))) :
     StackChallenges Q r 64 ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ :=
@@ -115,8 +146,8 @@ def sampledTranscriptFC (aux : S.Advice (Lin Q)) (x : Stmt) (dig : List (Lin Q))
     FormalCircuit Q (LStackChallenges Q 64 ℓ₀ (ℓ₀ + ℓ₁) ℓ₂) :=
   let kh := mergedKh X.b X.dk.cs.degree
   (opsFC (RoK.Duplex.init (rootForms (Duplex.tag domainLabel X.params
-      (stackStepPattern 64 κ ℓ₀ ℓ₁ kh kh (s + 2) ℓ₂ t X.dk.cs.w))))
-    (stackOps (laneStmtForms x dig) (stackMsgForms π) (stackValueForms π) (stackClaimForms π)
+      (boundedStackStepPattern S.auxWidth 64 κ ℓ₀ ℓ₁ kh kh (s + 2) ℓ₂ t X.dk.cs.w))))
+    (boundedStackOps aux (laneStmtForms x dig) (stackMsgForms π) (stackValueForms π) (stackClaimForms π)
       (vecForms π.F) ℓ₀ (ℓ₀ + ℓ₁) ℓ₂)).andThen fun o =>
   (S.gadget (o.1.getD (4 + (ℓ₀ + ℓ₁)) []) (aux 0)).andThen fun σ =>
   (S.gadget (o.1.getD (5 + (ℓ₀ + ℓ₁)) []) (aux 1)).andThen fun δ =>
@@ -135,12 +166,12 @@ theorem sampledTranscriptFC_sound (aux : S.Advice (Lin Q)) (x : Stmt) (dig : Lis
     (m : ℕ) (env : Env Q) (h : (S.sampledTranscriptFC X aux x dig π).Spec m env)
     (hdig : dig.map (·.eval env) = laneAccDigest r X.params (laneAccEval r x.acc env)) :
     ((S.sampledTranscriptFC X aux x dig π).main.output m).eval r env =
-      S.replay (S.readAdvice aux env) (requests X (x.eval r env) (π.eval r env)) := by
+      S.replay (S.readAdvice aux env) (S.requests X (S.readAdvice aux env) (x.eval r env) (π.eval r env)) := by
   unfold sampledTranscriptFC at h ⊢
   dsimp only at h ⊢
   obtain ⟨ho, hσ, hδ, hαF, hc⟩ := h
   have hops := opsFC_sound _ _ _ env ho
-  rw [map_stackOps, map_laneStmtForms r modulus_le_pow64 x _ env
+  rw [S.map_boundedStackOps, map_laneStmtForms r modulus_le_pow64 x _ env
       (fun a => Duplex.bytesOfElems (laneAccDigest r X.params a)) (by rw [hdig]),
     map_stackMsgForms r modulus_le_pow64 π env, map_stackValueForms r modulus_le_pow64 π env,
     map_stackClaimForms r modulus_le_pow64 π env, map_stackFForms r modulus_le_pow64 π env,
@@ -153,7 +184,7 @@ theorem sampledTranscriptFC_sound (aux : S.Advice (Lin Q)) (x : Stmt) (dig : Lis
   have hcv := (S.sound _ _ _ env hc).1
   rw [getD_map_lists, hout] at hσv hδv hαFv hcv
   simp only [FormalCircuit.andThen_output, FormalCircuit.mapOut_output, LStackChallenges.eval,
-    replay, stackChallengesOf, StackChallenges.mk.injEq, eval_pairL, getD_map_lists, hout, requests]
+    replay, stackChallengesOf, StackChallenges.mk.injEq, eval_pairL, getD_map_lists, hout, requests, requestsWith]
   exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro, hσv, hδv, hαFv, hcv⟩
 
 variable [Fact (NonSquare Q r)]
@@ -168,7 +199,7 @@ def sampledVerifierFC (aux : S.Advice (Lin Q)) (e : Lin Q) (x : Stmt) (dig : Lis
 
 def verify (aux : S.Advice (Fin Q)) (x : LaneStatement Q r 64 κ ℓ₀ ℓ₁ s ℓ₂ t X.dk.cs.w)
     (π : X.types.Proof) : Option X.types.Running :=
-  let ch : StackChallenges Q r 64 ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ := S.replay aux (requests X x π)
+  let ch : StackChallenges Q r 64 ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ := S.replay aux (S.requests X aux x π)
   if x.index < X.L ∧ laneHolds X.idx X.bits X.b X.dk.cs x.state x.acc ch.α ch.βlo ch.γ
       ch.ρ ch.lam π.msgs π.v1 π.v0 π.Y1 π.Y0 = true then
     some (laneOut X.idx X.bits x ch π)
@@ -183,7 +214,7 @@ omit [Fact (NonSquare Q r)] in
 theorem replay_requests_v1 (gates : SamplerGates) (aux : (v1SamplerWithGates gates).Advice (Fin Q))
     (hX : X.sponge = Duplex.v1) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32) (hℓ₂ : ℓ₂ < 2 ^ 32)
     (x : LaneStatement Q r 64 κ ℓ₀ ℓ₁ s ℓ₂ t X.dk.cs.w) (π : X.types.Proof) :
-    (v1SamplerWithGates gates).replay aux (requests X x π) = laneChallenges X.xof x π := by
+    (v1SamplerWithGates gates).replay aux ((v1SamplerWithGates gates).requests X aux x π) = laneChallenges X.xof x π := by
   rw [replay_v1, laneXof_eq X hX]
   have digest : (laneStepHash (N := 64) (ℓ₀ := ℓ₀) (κ := κ) (t := t) (ℓ₂ := ℓ₂) r X.params X.b X.dk.cs).digest =
       fun a => Duplex.bytesOfElems (laneAccDigest r X.params a) := by
@@ -191,7 +222,7 @@ theorem replay_requests_v1 (gates : SamplerGates) (aux : (v1SamplerWithGates gat
     rw [laneAccDigest, ← elemsOfBytes_bytesOfElems modulus_le_pow64 (laneAccElems r a),
       ← laneAccBytes_eq]
     rfl
-  unfold requests
+  unfold requests requestsWith
   rw [← digest]
   exact (laneChallenges_eq_ops modulus_le_pow64 X.params hℓ hℓ₂ _ x π).symm
 

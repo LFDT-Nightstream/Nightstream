@@ -26,20 +26,20 @@ theorem transcript_pre
     {m : ℕ} (ha : S.AuxBelow a m) (hx : x.DependsBelow m)
     (hd : ∀ f ∈ dig, f.DependsBelow m) (hπ : π.DependsBelow m) (env : Env Q)
     (hdig : dig.map (·.eval env) = laneAccDigest r X.params (laneAccEval r x.acc env))
-    (hon : S.HonestRequests (4 + (ℓ₀ + ℓ₁)) (requests X (x.eval r env) (π.eval r env))
+    (hon : S.HonestRequests (4 + (ℓ₀ + ℓ₁)) (S.requests X (S.readAdvice a env) (x.eval r env) (π.eval r env))
       (S.readAdvice a env)) :
     (S.sampledTranscriptFC X a x dig π).Pre m env := by
   let kh := mergedKh X.b X.dk.cs.degree
   let tag := Duplex.tag (q := Q) domainLabel X.params
-    (stackStepPattern 64 κ ℓ₀ ℓ₁ kh kh (s + 2) ℓ₂ t X.dk.cs.w)
-  have h := opsFC_assumptions _ _ m (init_depends tag m) (absorbs_depend X hx hd hπ)
+    (boundedStackStepPattern S.auxWidth 64 κ ℓ₀ ℓ₁ kh kh (s + 2) ℓ₂ t X.dk.cs.w)
+  have h := opsFC_assumptions _ _ m (init_depends tag m) (S.absorbs_depend X a ha hx hd hπ)
   unfold sampledTranscriptFC
   dsimp only
   refine FormalCircuit.andThen_pre_of h.1 (opsFC_noPre _ _ _ _) fun E ho hag => ?_
   have hdig' : dig.map (·.eval E) = laneAccDigest r X.params (laneAccEval r x.acc E) := by
     rw [List.map_congr_left fun f hf => hd f hf _ _ hag, hdig, laneAccEval_agree r hx.2.2.1 hag]
   have hops := opsFC_sound _ _ _ E ho
-  rw [map_stackOps, map_laneStmtForms r modulus_le_pow64 x _ E
+  rw [S.map_boundedStackOps, S.read_agree a ha hag, map_laneStmtForms r modulus_le_pow64 x _ E
       (fun b => Duplex.bytesOfElems (laneAccDigest r X.params b)) (by rw [hdig']),
     map_stackMsgForms r modulus_le_pow64 π E, map_stackValueForms r modulus_le_pow64 π E,
     map_stackClaimForms r modulus_le_pow64 π E, map_stackFForms r modulus_le_pow64 π E,
@@ -49,7 +49,7 @@ theorem transcript_pre
   have hdout := h.2
   clear h ho hops
   have hn := FormalCircuit.le_next (opsFC (RoK.Duplex.init (rootForms tag))
-    (stackOps (laneStmtForms x dig) (stackMsgForms π) (stackValueForms π) (stackClaimForms π)
+    (boundedStackOps a (laneStmtForms x dig) (stackMsgForms π) (stackValueForms π) (stackClaimForms π)
       (vecForms π.F) ℓ₀ (ℓ₀ + ℓ₁) ℓ₂)) m
   unfold tag kh at hn hdout
   generalize (opsFC (q := Q) _ _).main.output m = o at *
@@ -87,7 +87,7 @@ theorem verifier_pre (ht : 1 ≤ t) {e : Lin Q}
     (hx : x.DependsBelow m) (hdigD : ∀ f ∈ dig, f.DependsBelow m) (hπ : π.DependsBelow m)
     (hen : e.DependsBelow m) (env : Env Q)
     (hdig : dig.map (·.eval env) = laneAccDigest r X.params (laneAccEval r x.acc env))
-    (hon : S.HonestRequests (4 + (ℓ₀ + ℓ₁)) (requests X (x.eval r env) (π.eval r env))
+    (hon : S.HonestRequests (4 + (ℓ₀ + ℓ₁)) (S.requests X (S.readAdvice a env) (x.eval r env) (π.eval r env))
       (S.readAdvice a env))
     (hacc : e.eval env = 0 ∨ ∃ out,
       S.verify X (S.readAdvice a env) (x.eval r env) (π.eval r env) = some out) :
@@ -133,7 +133,7 @@ theorem verifier_pre (ht : 1 ≤ t) {e : Lin Q}
     (hen.mono hm₁) E hacc'
 
 def HonestInput (inp : LaneFInput X) (env : Env Q) : Prop :=
-  S.HonestRequests (4 + (ℓ₀ + ℓ₁)) (requests X (inp.stmt.eval r env) (inp.π.eval r env))
+  S.HonestRequests (4 + (ℓ₀ + ℓ₁)) (S.requests X (S.readAdvice a env) (inp.stmt.eval r env) (inp.π.eval r env))
     (S.readAdvice a env)
 
 set_option maxRecDepth 20000 in

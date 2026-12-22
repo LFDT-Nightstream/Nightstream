@@ -388,6 +388,16 @@ theorem bounded_nonce_grinding_bits :
           mul_le_mul_of_nonneg_left hbase (Nat.cast_nonneg _)
       _ = 1 / ((2 ^ 140 : ℕ) : ℝ) := by norm_num
 
+theorem bounded_nonce_four_sequential :
+    4 * (2 : ℝ) ^ 8 * (1 + 1 / 2 ^ 171) / 5 ^ 64 ≤ 1 / 2 ^ 138 ∧
+    ∀ b : ℕ, b ≤ 20 → 4 * (2 : ℝ) ^ b * (1 + 1 / 2 ^ 171) / 5 ^ 64 ≤ 1 / 2 ^ 126 := by
+  refine ⟨by norm_num, fun b hb => ?_⟩
+  calc
+    _ ≤ 4 * (2 : ℝ) ^ 20 * (1 + 1 / 2 ^ 171) / 5 ^ 64 := by
+      gcongr
+      norm_num
+    _ ≤ _ := by norm_num
+
 end
 
 end ProtogaLattice.Exec

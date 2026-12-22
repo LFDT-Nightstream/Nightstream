@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.FPrime.V2Key28
+import ProtogaLattice.Proofs.IVC.Scheme.Key28Prover
 import ProtogaLattice.Implementation.Export.Circuits.LanePackageVectors
 
 /-! # The radix-7 lane package and its golden base step -/
@@ -39,23 +39,15 @@ def inp (key : Fin 4 → Fin Q) : Protocols.IVC.Input (laneShape h8 B spans).typ
   ⟨key, 0, Package.z0, Package.z0, laneInitAcc, (fun _ => 0, fun _ => 0), fun _ => 0,
     (laneShape h8 B spans).zeroProof⟩
 
-def firstNonce (ys : List (Fin Q)) : Option (Fin Q) :=
-  (List.range 256).findSome? fun n =>
-    let nonce := Fin.ofNat Q n
-    let c : RqC Q 64 := challengeOfDraw (boundedNonceDraw (drawBytes ys) nonce)
-    let coeffs := fun j => centre (c.coeff j)
-    if (List.finRange 32).all (fun k => eval32SqQ15 coeffs k ≤ (q15ThresholdSq 27 : ℤ))
-    then some nonce else none
-
 @[noinline] def inputColumns (key : Fin 4 → Fin Q) (zNext sIn sOut : Fin 4 → Fin Q) :
     Option (Array (Fin Q)) := do
   let shape := laneShape h8 B spans
   let input := inp h8 B spans key
-  let outs := SamplerContract.requests shape
-    ⟨Duplex.bytesOfElems (List.ofFn key), Q - 1, input.running, input.fresh.1, input.fresh.2⟩ input.proof
-  let nonces ← (List.range 4).mapM fun i => firstNonce (outs.getD (28 + i) [])
+  let x := Key28.inputStatement shape input
+  let a := Exec.IVC.Key28.adviceOf (Exec.IVC.Key28.chooseNonces shape x input.proof)
+  guard (Key28.passes 28 (SamplerContract.requestsWith shape a x input.proof) a)
   let sl := Key28.slot shape
-  let vals := (laneInputVals shape input zNext sIn sOut, fun (i : Fin 4) (_ : Fin 1) => nonces.getD i.val 0)
+  let vals := (laneInputVals shape input zNext sIn sOut, a)
   return ((List.range sl.width).map fun j => sl.coord vals j).toArray
 
 def packageTheorems : List String :=

@@ -95,9 +95,10 @@ pub enum ShapeError {
     /// elements (512 bytes each), so an unbounded κ from a key's bytes is an unbounded allocation.
     /// No profile in use has a larger κ: v1's is 17, and the vectors' is 2 or 17.
     Kappa(u32),
-    /// `b` must be a supported norm bound (`2` for balanced ternary, `4` for balanced base-7),
-    /// and `op_bound` must be a supported challenge operator bound (`128`, `27`, or `21`).
+    /// `b` must be a supported norm bound (`1` or `2` for balanced ternary, `4` for balanced base-7).
     Range(u32),
+    /// `op_bound` must be a supported challenge operator bound (`128`, `27`, or `21`).
+    OpBound(u64),
     /// `L` must be in `1..=2^16`, since an index is absorbed as one word and must stay small.
     MaxFolds(u32),
     /// A CCS on the lane cube has `2^(ℓ₀+ℓ₁)` rows with `ℓ₁ ≥ 1`, so log₂ of its rows is 7 or more.
@@ -130,8 +131,11 @@ impl StepShape {
         if !(1..=Profile::V1.kappa).contains(&profile.kappa) {
             return Err(ShapeError::Kappa(profile.kappa));
         }
-        if !Profile::takes_nc_b(profile.nc_b) || !matches!(profile.op_bound, 21 | 27 | 128) {
+        if !Profile::takes_nc_b(profile.nc_b) {
             return Err(ShapeError::Range(profile.nc_b));
+        }
+        if !matches!(profile.op_bound, 21 | 27 | 128) {
+            return Err(ShapeError::OpBound(profile.op_bound));
         }
         if profile.max_folds == 0 || profile.max_folds > 1 << 16 {
             return Err(ShapeError::MaxFolds(profile.max_folds));

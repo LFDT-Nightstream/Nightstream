@@ -8,8 +8,8 @@ from pathlib import Path
 import common_check as cc
 import lane_fs_check as lane
 import lane_package_check as package
-from lane_fs_key28_check import profile
-from sampler_v2_check import THRESHOLDS, draw, equal, evaluations, require
+from lane_fs_key28_check import nonce_trace, profile
+from sampler_v2_check import equal, require
 
 DIR = Path(__file__).with_name("lane_package_key28")
 
@@ -24,11 +24,8 @@ class Key28:
         stmt = {"pp": at("key"), "index": cc.Q - 1, "fresh": cc.rings_of(at("fresh_cm")),
                 "state": at("fresh_x")}
         msgs = lane.decode_proof(z, bytes(lane.proof_len(z)))
-        outs = lane.run_ops(lane.tags(z)[0], lane.transcript(z, stmt, digest, msgs))
-        nonces = []
-        for seed in outs[4 + z.ell:]:
-            nonces.append(next(n for n in range(256)
-                               if max(evaluations(draw(seed, n)[1])[2]) <= THRESHOLDS["27"]))
+        _, _, nonces = nonce_trace(z, stmt, digest, msgs)
+        equal(lane.proof_len(z) + 8 * len(nonces), 5856, "encoded step length")
         equal(at("nonces"), nonces, "nonce columns")
         equal(gold["nonces"], nonces, "golden nonces")
 
@@ -49,7 +46,7 @@ def main():
           ("Key28.circuit_eq", "v2Key28_fprime_sound", "v2Key28_fprime_encodes", "v2Key28_fprime_base")],
           "package theorems")
     require([meta["circuit_" + f] for f in ("offset", "inputs", "columns", "rows")] ==
-            [9, 3701, 97618, 94120], "unexpected circuit dimensions")
+            [9, 3701, 97918, 94420], "unexpected circuit dimensions")
     if args.pack:
         package.pack(DIR)
     package.check(meta, DIR, profile=Key28)

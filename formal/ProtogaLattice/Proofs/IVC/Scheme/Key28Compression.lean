@@ -1,3 +1,4 @@
+import ProtogaLattice.Proofs.Compression.Argument.ScheduledLayout
 import ProtogaLattice.Proofs.IVC.Scheme.SevenGame
 import ProtogaLattice.Proofs.FPrime.Key28Circuit
 import ProtogaLattice.Proofs.Parameters.Adps16Gate
@@ -118,6 +119,72 @@ structure LayoutFits (steps : Fin 1 → ℕ) : Prop where
 
 def ReadyLayout : Prop :=
   ∀ steps : Fin 1 → ℕ, (∀ c, 0 < steps c ∧ steps c ≤ 64) → LayoutFits X cfg wire idx steps
+
+/-- Recursive rows of `crates/protogalattice/src/compress/akita.rs::PROTO_V2_SCHEDULES`. -/
+def registeredRows : List (ℕ × ℕ) := [(26, 27), (27, 28), (28, 28)]
+
+def registeredLayout (vars : ℕ) (steps : Fin 1 → ℕ) : Layout (claimCount steps) where
+  witness i := ⟨i.val * 2^24, 24⟩
+  counts i := ⟨2^25, Nat.clog 2 (2 * ((steps (claimAt steps i).1 - 1) * 384) + 1)⟩
+  witnessVars := vars
+  spanVars := Nat.clog 2 ((CompressedSchedule.longRuns (List.ofFn steps)).length * 2^24)
+  keyBlockVars := 18
+
+def registered (row : ℕ × ℕ) (commitment prefixes : Bytes) (size : ℕ) : Config where
+  commitment := commitment
+  setupPrefixes := prefixes
+  commitmentBytes := size
+  layout := registeredLayout row.1
+  zeros steps := row.2 - (registeredLayout row.1 steps).spanVars - 2
+
+theorem readyLayout_registered (hb : X.b = 4) (row : ℕ × ℕ) (hr : row ∈ registeredRows)
+    (commitment prefixes : Bytes) (size : ℕ) :
+    ReadyLayout X (registered row commitment prefixes size) wire idx := by
+  intro steps hs
+  have lower : 26 ≤ row.1 := by
+    simp only [registeredRows, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;> decide
+  have cap := Nat.pow_le_pow_right (n := 2) (by decide) lower
+  have claims : claimCount steps ≤ 2 := by
+    have := List.length_filter_le (fun c => decide (2 ≤ steps c)) (List.finRange 1)
+    simp only [claimCount, claimList, List.length_append, List.length_map, List.length_finRange] at this ⊢
+    omega
+  let long := CompressedSchedule.longRuns (List.ofFn steps)
+  have span : Nat.clog 2 (long.length * 2^24) ≤ 24 := by
+    have len : long.length ≤ 1 := (List.length_filter_le _ _).trans (List.length_ofFn.le)
+    apply Nat.clog_le_of_le_pow
+    omega
+  refine ⟨?_, fun _ => le_rfl, span.trans (by decide), fun _ => le_rfl⟩
+  refine ⟨?_, ?_, fun _ => (by change 2^6 * 2^18 ≤ (2:ℕ)^24; decide), fun _ => Nat.zero_le _, ?_, ?_, span.trans (show 24 ≤ row.1 by omega)⟩
+  · intro i
+    apply CompressedSchedule.fits_of_inside (dvd_mul_left _ _)
+    change i.val * 2^24 + 2^24 ≤ 2^row.1
+    have hi : i.val < claimCount steps := i.isLt
+    omega
+  · intro i _
+    let width := Nat.clog 2 (2 * ((steps (claimAt steps i).1 - 1) * 384) + 1)
+    have hwidth : width ≤ 16 := by
+      have := (hs (claimAt steps i).1).2
+      apply Nat.clog_le_of_le_pow
+      omega
+    change Slice.Fits ⟨2^25, width⟩ row.1
+    apply CompressedSchedule.fits_of_inside (pow_dvd_pow 2 (by change width ≤ 25; omega))
+    change 2^25 + 2^width ≤ 2^row.1
+    have := Nat.pow_le_pow_right (n := 2) (by decide) hwidth
+    omega
+  · intro i _
+    change 2 * ((steps (claimAt steps i).1 - 1) * 128 * (X.b - 1)) + 1 ≤
+      2 ^ Nat.clog 2 (2 * ((steps (claimAt steps i).1 - 1) * 384) + 1)
+    rw [hb, Nat.mul_assoc _ 128]
+    exact Nat.le_pow_clog (by decide) _
+  · intro i tab
+    obtain ⟨hi, _⟩ := List.getElem?_eq_some_iff.mp (CompressedSchedule.running_at steps i tab)
+    have fit : (Slice.mk (i.val * 2^24) 24).Fits (Nat.clog 2 (long.length * 2^24)) := by
+      apply CompressedSchedule.fits_of_inside (dvd_mul_left _ _)
+      change i.val * 2^24 + 2^24 ≤ _
+      rw [← Nat.succ_mul]
+      exact (Nat.mul_le_mul_right _ hi).trans (Nat.le_pow_clog (by decide) _)
+    exact fit.2
 
 theorem premises (hb : X.b = 4) (hl : X.L = 64) (hd : X.dk.cs.degree = 7)
     (ready : ReadyLayout X cfg wire idx) : (G).Premises (1 / 2 ^ 120) := by

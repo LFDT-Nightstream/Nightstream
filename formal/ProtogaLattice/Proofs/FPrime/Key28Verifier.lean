@@ -90,13 +90,25 @@ theorem decode_encode (π : X.types.Proof) (a : Advice) :
   simp only [Option.map_some, RqC.coeff_ofFn]
   exact congrArg (fun v => some (π, v)) (funext₂ fun i j => congrArg (a i) (Subsingleton.elim _ _))
 
+theorem decode_eq_some_iff (bs : List UInt8) (π : X.types.Proof) (a : Advice) :
+    decode X bs = some (π, a) ↔ bs = encode X π a := by
+  constructor
+  · intro h
+    obtain ⟨⟨p, ns⟩, hd, he⟩ := Option.map_eq_some_iff.mp h
+    cases he
+    have enc := (decodePair_eq_some_iff (decodeStackProof_eq_some_iff modulus_le_pow64)
+      length_encodeStackProof (RqC.decode_eq_some_iff modulus_le_pow64) _ _).mp hd
+    simpa only [encode, RqC.ofFn_coeff] using enc.symm
+  · rintro rfl
+    exact decode_encode X π a
+
 def ValidProfile : Prop :=
   κ = 16 ∧ X.params = (profile m).words ∧ X.b = 4 ∧ X.L = 64 ∧ X.dk.cs.degree = 7
 
 instance : Decidable (ValidProfile X) := by unfold ValidProfile; infer_instance
 
 def check (x : Statement X) (π : X.types.Proof) (a : Advice) : Option X.types.Running :=
-  let outs := SamplerContract.requests X x π
+  let outs := SamplerContract.requestsWith X a x π
   let ch := replay m a outs
   if passes (4 + (6 + m)) outs a ∧ x.index < X.L ∧ laneHolds X.idx X.bits X.b X.dk.cs
     x.state x.acc ch.α ch.βlo ch.γ ch.ρ ch.lam π.msgs π.v1 π.v0 π.Y1 π.Y0 = true then
@@ -117,8 +129,8 @@ def v2Key28FsVerify (bs : List UInt8) := v2Key28FsCheck X x bs
 theorem v2Key28FsVerify_bound {bs : List UInt8} {U : X.types.Running}
     (h : v2Key28FsVerify X x bs = some U) :
     ValidProfile X ∧ ∃ π a, decode X bs = some (π, a) ∧
-      v2SamplerT27B8.HonestRequests (4 + (6 + m)) (SamplerContract.requests X x π) a ∧
-      SamplerContract.ReplayBound (ℓ₁ := m) 27 (replay m a (SamplerContract.requests X x π)) := by
+      v2SamplerT27B8.HonestRequests (4 + (6 + m)) (SamplerContract.requestsWith X a x π) a ∧
+      SamplerContract.ReplayBound (ℓ₁ := m) 27 (replay m a (SamplerContract.requestsWith X a x π)) := by
   unfold v2Key28FsVerify v2Key28FsCheck at h
   split at h
   · rename_i hp
@@ -131,10 +143,11 @@ theorem v2Key28FsVerify_bound {bs : List UInt8} {U : X.types.Running}
   contradiction
 
 theorem v2Key28FsVerify_encode (hp : ValidProfile X) (π : X.types.Proof) (a : Advice)
-    (hon : v2SamplerT27B8.HonestRequests (4 + (6 + m)) (SamplerContract.requests X x π) a) :
+    (hon : v2SamplerT27B8.HonestRequests (4 + (6 + m)) (SamplerContract.requestsWith X a x π) a) :
     v2Key28FsVerify X x (encode X π a) = v2SamplerT27B8.verify X a x π := by
   simp only [v2Key28FsVerify, v2Key28FsCheck, hp, ↓reduceIte, decode_encode, Option.bind_some,
-    check, (passes_iff _ _ _).mpr hon, true_and, replay_eq, SamplerContract.verify]
+    check, (passes_iff _ _ _).mpr hon, true_and, replay_eq, SamplerContract.verify, SamplerContract.requests]
+  rfl
 
 namespace Key28
 
@@ -160,7 +173,7 @@ theorem stmt_eval (inp : LaneFInput Y) (env : Env Q) (w : Y.types.Witness) :
     LLaneStatement.eval, Lin.eval_sub, Lin.eval_ofConst, Fin.ofNat_val_eq_self]
 
 def ValidAdvice (i : Protocols.IVC.Input Y.types) (a : Advice) :=
-  v2SamplerT27B8.HonestRequests 28 (SamplerContract.requests Y (inputStatement Y i) i.proof) a
+  v2SamplerT27B8.HonestRequests 28 (SamplerContract.requestsWith Y a (inputStatement Y i) i.proof) a
 
 theorem honest_initial (i : Protocols.IVC.Input Y.types) (o : Protocols.IVC.Output Y.types)
     (a : Advice) (hi : i.iteration < Q) (h : ValidAdvice Y i a) : Honest Y a i o := by
@@ -188,7 +201,7 @@ theorem transcript_valid (a : Fin 4 → Fin 1 → Lin Q) (inp : LaneFInput Y)
   unfold SamplerContract.sampledTranscriptFC at h
   obtain ⟨ho, hσ, hδ, hα, hc⟩ := h
   have hops := opsFC_sound _ _ _ e ho
-  rw [map_stackOps, map_laneStmtForms 2 modulus_le_pow64 inp.stmt _ e
+  erw [v2SamplerT27B8.map_boundedStackOps e a, map_laneStmtForms 2 modulus_le_pow64 inp.stmt _ e
       (fun b => Duplex.bytesOfElems (laneAccDigest 2 Y.params b)) (by rw [hdig]; rfl),
     map_stackMsgForms 2 modulus_le_pow64 inp.π e, map_stackValueForms 2 modulus_le_pow64 inp.π e,
     map_stackClaimForms 2 modulus_le_pow64 inp.π e, map_stackFForms 2 modulus_le_pow64 inp.π e,

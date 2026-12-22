@@ -1,3 +1,4 @@
+import ProtogaLattice.Proofs.IVC.Scheme.Septenary
 import ProtogaLattice.Claims.FPrime.V2Key28
 import ProtogaLattice.Claims.IVC.V2Key28KnowledgeSoundness
 import ProtogaLattice.Implementation.Export.Circuits.LanePackageKey28Vectors
@@ -64,9 +65,9 @@ def V2Key28LaneFPrime : Prop :=
       (∀ π a, (Circuit.Key28.encode X π a).length = 5856) ∧
       ∀ x bs U, v2Key28FsVerify X x bs = some U →
         ∃ π a, Circuit.Key28.decode X bs = some (π, a) ∧
-          v2SamplerT27B8.HonestRequests 28 (SamplerContract.requests X x π) a ∧
+          v2SamplerT27B8.HonestRequests 28 (SamplerContract.requestsWith X a x π) a ∧
           SamplerContract.ReplayBound (ℓ₁ := 18) 27
-            (Circuit.Key28.replay 18 a (SamplerContract.requests X x π))
+            (Circuit.Key28.replay 18 a (SamplerContract.requestsWith X a x π))
 
 set_option maxRecDepth 20000 in
 theorem laneFPrime : V2Key28LaneFPrime := by
@@ -81,7 +82,7 @@ theorem laneFPrime : V2Key28LaneFPrime := by
   · intro x bs U h
     exact (v2Key28FsVerify_bound X x h).2
 
-/-- For fitting circuits and passing nonces at every seed, the verifier accepts the prover’s proofs for valid runs of up to 64 steps. -/
+/-- For a fitting circuit, a valid run of up to 64 steps is accepted when nonce search succeeds at its base and every fold. -/
 def V2Key28LaneComplete : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
     Key28Complete h8 seed B spans ∧
@@ -97,7 +98,7 @@ def V2Key28LaneKnowledgeSound : Prop :=
 theorem laneKnowledgeSound : V2Key28LaneKnowledgeSound := Claims.IVC.v2Key28Lane_knowledgeSound
 
 /-- VK2 binding, rank 16, wire kind 15 and the split-decider extraction bound under opening
-knowledge, verifier shape and matrix hypotheses, fold knowledge and closure. -/
+knowledge with admission of the chosen simulator, the layout conditions, fold knowledge and closure. -/
 def V2Key28LaneCompressedKnowledgeSound : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
     V2Key28LaneFits h8 B spans → Key28CompressedKnowledge h8 seed B spans
@@ -105,7 +106,46 @@ def V2Key28LaneCompressedKnowledgeSound : Prop :=
 theorem laneCompressedKnowledgeSound : V2Key28LaneCompressedKnowledgeSound :=
   Claims.IVC.v2Key28Lane_knowledgeSound_compressed
 
+private def oneBlock : Circuit.Key28.Shape 16 0 4 where
+  sponge := Duplex.v1
+  params := (Circuit.Key28.profile 0).words
+  dk := ⟨[], compile 64 16 4 [], by decide⟩
+  lay := spanLayoutC 4 1 64 23 1 []
+  layWords := spanWords 1 []
+  b := 4
+  L := 64
+  T := 27
+  idx := binEquiv 6
+  bits := Protocols.binBits (by decide : 4 + 2 ≤ 2 ^ 3)
+  zw := 4
+  app := ⟨0, []⟩
+
+#guard Exec.IVC.Key28.NoncesFound oneBlock 0 (fun _ _ _ => 0) [0]
+
 end ProtogaLattice.Tests.ExecV2Key28
+
+#audit_axioms ProtogaLattice.Exec.Circuit.laneChallenges_eq_ops_of_oracle
+#audit_axioms ProtogaLattice.Exec.Circuit.SamplerContract.map_boundedStackOps
+#audit_axioms ProtogaLattice.Exec.Circuit.SamplerContract.boundedStackOps_depend
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.erase_ops
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.calls_shape
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.decode_eq_some_iff
+#audit_axioms ProtogaLattice.Exec.bounded_nonce_four_sequential
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.prefix_eq private_in ProtogaLattice.Proofs.IVC.Scheme.Key28Prover
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.replay_prefix private_in ProtogaLattice.Proofs.IVC.Scheme.Key28Prover
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.finalCheck_running
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.readyLayout_registered
+#audit_axioms ProtogaLattice.Exec.RadixSeven.product_eq private_in ProtogaLattice.Proofs.IVC.Scheme.Septenary
+#audit_axioms ProtogaLattice.Exec.RadixSeven.inv7_divisible
+#audit_axioms ProtogaLattice.Exec.RadixSeven.inv7_candidates
+#audit_axioms ProtogaLattice.Exec.RadixSeven.inv7_centre
+#audit_axioms ProtogaLattice.Exec.RadixSeven.septenary_step
+#audit_axioms ProtogaLattice.Exec.RadixSeven.inv7Test_iff
+#audit_axioms ProtogaLattice.Exec.RadixSeven.wordProduct_eq
+#audit_axioms ProtogaLattice.Exec.RadixSeven.wordTest_eq
+#audit_axioms ProtogaLattice.Exec.RadixSeven.wordTest_candidate
+#audit_axioms ProtogaLattice.Exec.RadixSeven.inv7_select
+#audit_axioms ProtogaLattice.Exec.RadixSeven.septenary_balDigits
 
 #audit_axioms ProtogaLattice.Exec.Circuit.Key28Claims.v2Key28_augmented
 #audit_axioms ProtogaLattice.Exec.Circuit.Key28Claims.v2Key28_base
@@ -163,7 +203,7 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.running_bound
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.transition
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.sound
-#audit_axioms ProtogaLattice.Exec.IVC.Key28.complete
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.complete_on
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_circuitSound
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_terminal
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_complete
@@ -224,7 +264,6 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.Compress.Lane.Seven.runRows_rows
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.advance_ready
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.adversary_steps
-#audit_axioms ProtogaLattice.Exec.IVC.Key28.advice_pass
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.challenges_eq
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.fold_complete
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.fold_ready
@@ -234,7 +273,6 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.fresh_read
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.gate_bound
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.nc7_bound
-#audit_axioms ProtogaLattice.Exec.IVC.Key28.nonce_pass
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.premises
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.ready_transition
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.run_ready

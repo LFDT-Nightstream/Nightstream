@@ -71,12 +71,18 @@ pub fn bounded_nonce_tag() -> Tag {
     )
 }
 
-/// Squeeze five field words from `Duplex.hash Duplex.v1 boundedNonceTag (seed ++ [nonce]) 5`.
-pub fn draw_words(seed: [Fq; DRAW], nonce: Fq) -> [Fq; DRAW] {
+/// Squeeze five field words using a precomputed DR-041 tag.
+#[inline]
+fn draw_words_with_tag(tag: Tag, seed: [Fq; DRAW], nonce: Fq) -> [Fq; DRAW] {
     let input = [seed[0], seed[1], seed[2], seed[3], seed[4], nonce];
     let mut out = [Fq::ZERO; DRAW];
-    duplex::hash(bounded_nonce_tag(), &input, &mut out);
+    duplex::hash(tag, &input, &mut out);
     out
+}
+
+/// Squeeze five field words from `Duplex.hash Duplex.v1 boundedNonceTag (seed ++ [nonce]) 5`.
+pub fn draw_words(seed: [Fq; DRAW], nonce: Fq) -> [Fq; DRAW] {
+    draw_words_with_tag(bounded_nonce_tag(), seed, nonce)
 }
 
 /// Compute the five squeezed words and decoded challenge for `(seed, nonce)`.
@@ -115,9 +121,7 @@ pub fn search(
     let tag = bounded_nonce_tag();
     for nonce in 0..profile.nonce_limit() {
         let nonce_fq = Fq::from_canonical(nonce).expect("nonce < 2^63 < q");
-        let input = [seed[0], seed[1], seed[2], seed[3], seed[4], nonce_fq];
-        let mut words = [Fq::ZERO; DRAW];
-        duplex::hash(tag, &input, &mut words);
+        let words = draw_words_with_tag(tag, seed, nonce_fq);
         let challenge = Challenge::from_draw(&words);
         if spectral::first_q15_violation(&challenge.centred_coeffs(), bound).is_none() {
             return Some((nonce, words, challenge));

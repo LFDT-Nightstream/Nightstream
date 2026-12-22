@@ -21,7 +21,7 @@ which include their module paths. Moving those constants can change a fingerprin
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
-- 7 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 15 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
 Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
@@ -607,7 +607,7 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `BoundedNonceGrindingBound` | `boundedNonceGrindingBound` | choice, Quot.sound, propext |  | `508d2eda9f937a79` | Static nonce tables and adaptive random-oracle queries satisfy the stated bounds, with a single bad challenge per transcript costing at most 2⁻¹⁴⁰ for eight bits and 2⁻¹²⁸ for up to twenty bits. |
 | `BoundedNonceQ15Completeness` | `boundedNonceQ15Completeness` | choice, Quot.sound, propext |  | `38d708e76ceab74e` | At least 35% of the box passes at T = 27 and 6% at T = 26, with failure below 2⁻¹²⁸ for uniform independent draws at (27, 8) and (26, 11). |
-| `FPrimeBoundedNonceContract` | `fPrimeBoundedNonceContract` | choice, Quot.sound, propext |  | `b62cbbddb9b74437` | Both one-nonce gadgets bind the byte-derived challenge, fill all rows under honest advice and lift the F′ specification to a lane transition with all four replayed operator norms bounded by 27 or 21. |
+| `FPrimeBoundedNonceContract` | `fPrimeBoundedNonceContract` | choice, Quot.sound, propext |  | `fb81d284a59c1a1e` | Both one-nonce gadgets bind the byte-derived challenge, fill all rows under honest advice and lift the F′ specification to a lane transition with all four replayed operator norms bounded by 27 or 21. |
 | `SpectralQ15GadgetSoundness` | `spectralQ15GadgetSoundness` | choice, Quot.sound, propext |  | `e7b56f24efcd0dbf` | Q15 table accuracy and integer slack bounds certify soundness and completeness of the 864 spectral rows for 25 ternary digits per root. |
 
 ## `tests.Exec.ExecScalarSubstitution`
@@ -660,10 +660,10 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V2Key28CompressError` | `compressError` | choice, Quot.sound, propext |  | `5ab0d5c6f5e38805` | For at most 128 claims on the rank-16 lane cube within the lookup and span bounds, the radix-7 verifier's error per query is at most two to the negative 120. |
-| `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `e7ba89e5656e61b0` | For fitting circuits and passing nonces at every seed, the verifier accepts the prover’s proofs for valid runs of up to 64 steps. |
-| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1, Akita | `ba6f5ecfc9dec029` | VK2 binding, rank 16, wire kind 15 and the split-decider extraction bound under opening knowledge, verifier shape and matrix hypotheses, fold knowledge and closure. |
-| `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `eca65c7ce307c7a4` | Satisfying assignments imply the byte verifier's transition. |
-| `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `a1182ec9c79a6efa` | Whole-witness tree extraction and reverse extraction with fold knowledge and closure. |
+| `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `b092b8459d153fe0` | For a fitting circuit, a valid run of up to 64 steps is accepted when nonce search succeeds at its base and every fold. |
+| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1 | `cb8cd19e2b3bf462` | VK2 binding, rank 16, wire kind 15 and the split-decider extraction bound under opening knowledge with admission of the chosen simulator, the layout conditions, fold knowledge and closure. |
+| `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `b935cd2441b6dc4a` | Satisfying assignments imply the byte verifier's transition. |
+| `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `8bf1c14ace70e06e` | Whole-witness tree extraction and reverse extraction with fold knowledge and closure. |
 | `V2Key28ParamsAndAdps16Gate` | `paramsAndGate` | choice, Quot.sound, propext |  | `9f538523291e6e76` | Parameter words, dimensions, interactive errors for the full box and accepted grid and both whole-witness bounds compared with the externally supplied ceiling. |
 
 ## `tests.Meta.NonVacuity`

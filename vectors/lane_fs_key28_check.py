@@ -32,9 +32,43 @@ def profile(log_m=18, bound=3, rank=16, op=27):
     return z
 
 
+NONCE_LABELS = {b"fold/sigma": b"fold/sigma_nonce", b"fold/delta": b"fold/delta_nonce",
+                b"fold/alpha": b"fold/alpha_nonce"}
+
+
 def tags(z):
-    step, acc = lane.tags(z)
+    pattern = []
+    for op in lane.step_pattern(z):
+        pattern.append(op)
+        if z.kappa == 16 and op[1] in NONCE_LABELS:
+            pattern.append(("absorb", NONCE_LABELS[op[1]], 1))
+    step = cc.tag(cc.STEP_DOMAIN, z.words, pattern)
+    acc = cc.tag(cc.ACC_DOMAIN, z.words, lane.acc_pattern(z))
     return {"words": z.words, "log_m": z.ell1, "step_tag": step, "acc_tag": acc}
+
+
+def nonce_trace(z, stmt, digest, msgs, supplied=()):
+    sponge = cc.duplex(tags(z)["step_tag"])
+    prefix, seeds, nonces = [], [], []
+    for op in lane.transcript(z, stmt, digest, msgs):
+        if op[0] == "absorb":
+            sponge.absorb(op[2])
+            continue
+        seed = sponge.squeeze(cc.PER_SAMPLE[op[2]] * op[3])
+        if op[2] != cc.KIND_C:
+            prefix.append(list(zip(seed[::2], seed[1::2], strict=True)))
+            continue
+        i = len(seeds)
+        n = supplied[i] if i < len(supplied) else next(n for n in range(256) if spectral(seed, n))
+        seeds.append(seed)
+        nonces.append(n)
+        if op[1] in NONCE_LABELS:
+            sponge.absorb([n])
+    require(len(seeds) == 4, "four fold requests")
+    equal(len(prefix) + len(seeds), z.ell + 8, "squeeze count")
+    ch = {"alpha": prefix[0], "beta_lo": prefix[1], "gamma": prefix[2][0],
+          "r": [o[0] for o in prefix[3:-1]], "lam": prefix[-1]}
+    return ch, seeds, nonces
 
 
 def replay_step(words, nonces=None, *, acc_words=None, profile_tags=None):
@@ -46,15 +80,10 @@ def replay_step(words, nonces=None, *, acc_words=None, profile_tags=None):
     acc = lane.zero_acc(z)
     stmt = {"pp": [1, 2, 3, 4], "index": 0, "state": [0] * 8, "fresh": acc["cm"]}
     require(stmt["index"] < z.L, "step index")
-    step_tag, acc_tag = lane.tags(z)
-    digest = lane.acc_digest(acc_tag, acc)
+    digest = lane.acc_digest(tags(z)["acc_tag"], acc)
     msgs = lane.decode_proof(z, b"".join(x.to_bytes(8, "little") for x in words))
     require(msgs is not None, "noncanonical proof")
-    outs = lane.run_ops(step_tag, lane.transcript(z, stmt, digest, msgs))
-    ch = lane.challenges(z, stmt, step_tag, digest, msgs)
-    seeds = outs[-4:]
-    if nonces is None:
-        nonces = [next(i for i in range(256) if spectral(seed, i)) for seed in seeds]
+    ch, seeds, nonces = nonce_trace(z, stmt, digest, msgs, nonces or ())
     failed = []
     for key, seed, n in zip(("sigma", "delta", "alpha_fold", "c"), seeds, nonces, strict=True):
         ch[key] = draw(seed, n)[1]
@@ -85,12 +114,18 @@ def step_cases():
     words = [0] * (lane.proof_len(z) // 8)
     good, failed, seeds = replay_step(words)
     equal(failed, [], "honest checks")
+    for i in range(4):
+        changed = good["nonces"].copy()
+        changed[i] ^= 1
+        _, _, replayed = replay_step(words, changed)
+        equal(replayed[:i + 1], seeds[:i + 1], f"nonce {i} leaves its seed and prefix unchanged")
+        for k in range(i + 1, 4):
+            require(replayed[k] != seeds[k], f"nonce {i} affects seed {k}")
     cases = []
     j = next(i for i, seed in enumerate(seeds) if spectral(seed, 256))
     bad = next(i for i in range(256) if not spectral(seeds[0], i))
     for name, pos, nonce in (("nonce_out_of_range", j, 256), ("forged_q15_challenge", 0, bad)):
-        ns = good["nonces"].copy()
-        ns[pos] = nonce
+        ns = replay_step(words, good["nonces"][:pos] + [nonce])[0]["nonces"]
         equal(replay_step(words, ns)[1], [name], name)
         cases.append({"name": name, "nonces": ns, "proof_words": words})
     wrong = lane.acc_elements(lane.zero_acc(profile(2, rank=17)))
@@ -108,8 +143,8 @@ def step_cases():
         forged[v] = d % Q
         msgs = lane.decode_proof(z, b"".join(x.to_bytes(8, "little") for x in forged))
         stmt = dict(good["statement"], fresh=cc.rings_of(good["statement"]["fresh"]))
-        step, acc = lane.tags(z)
-        ch = lane.challenges(z, stmt, step, lane.acc_digest(acc, lane.zero_acc(z)), msgs)
+        digest = lane.acc_digest(tags(z)["acc_tag"], lane.zero_acc(z))
+        ch, _, _ = nonce_trace(z, stmt, digest, msgs, good["nonces"])
         ct = cc.e_scale(d % Q, lane.lam_weights(ch["lam"], z.J)[0])
         y = v + 4 * z.J
         forged[y], forged[y + 64] = ct

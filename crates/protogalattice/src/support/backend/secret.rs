@@ -281,7 +281,7 @@ impl Secret<Fq> {
         let mut c = self.0.centre();
         let mut digits = [Secret(Fq::ZERO); D];
         for d in &mut digits[..width.min(D)] {
-            *d = Secret(Fq::from_i64(balanced_step::<7>(&mut c)));
+            *d = Secret(Fq::from_i64(septenary_step(&mut c)));
         }
         let outside = ((c | c.wrapping_neg()) as u64) >> 63;
         (digits, Secret(Fq::reduce(outside)))
@@ -294,7 +294,7 @@ impl Secret<Fq> {
             return self.single_lane_digit();
         }
         let mut c = self.0.centre();
-        let digit = Secret(Fq::from_i64(balanced_step::<7>(&mut c)));
+        let digit = Secret(Fq::from_i64(septenary_step(&mut c)));
         let outside = ((c | c.wrapping_neg()) as u64) >> 63;
         (digit, Secret(Fq::reduce(outside)))
     }
@@ -452,14 +452,24 @@ pub(crate) const REACH7: [u64; 23] = {
     reach
 };
 
-/// One round of balanced base-`R` digits on `c`, `|c| < 2^63 − R` and `R` odd: the digit
-/// `d ∈ [−(R − 1)/2, (R − 1)/2]` with `c ≡ d (mod R)`, and `c` becomes `(c − d)/R`.
+/// One round of balanced base-7 digits on `c`, `|c| ≤ (q − 1)/2 < 2^63 − 3`: the digit
+/// `d ∈ [−3, 3]` with `c ≡ d (mod 7)`, and `c` becomes `(c − d)/7`. Branchless and division-free:
+/// tests which of `c − d` is divisible by 7 by multiplying with `INV7 = 7⁻¹ mod 2^64` and checking
+/// signed range `[−A, A]` (`A = (2^63 − 1)/7`), then divides exactly by the same multiplication
+/// (proved in Lean `Proofs/IVC/Scheme/Septenary.lean`).
 #[inline(always)]
-pub(crate) fn balanced_step<const R: i64>(c: &mut i64) -> i64 {
-    let r = *c % R;
-    let r = r + (R & (r >> 63));
-    let digit = r - (R & ((R / 2 - r) >> 63));
-    *c = (*c - digit) / R;
+pub(crate) fn septenary_step(c: &mut i64) -> i64 {
+    const INV7: u64 = 0x6DB6_DB6D_B6DB_6DB7;
+    const A: u64 = (i64::MAX / 7) as u64;
+    let multiple_of_7 = |x: i64| -> i64 {
+        let (_, outside) = (2 * A).overflowing_sub((x as u64).wrapping_mul(INV7).wrapping_add(A));
+        !outside as i64
+    };
+    let digit = multiple_of_7(c.wrapping_sub(1))
+        - multiple_of_7(c.wrapping_add(1))
+        + 2 * (multiple_of_7(c.wrapping_sub(2)) - multiple_of_7(c.wrapping_add(2)))
+        + 3 * (multiple_of_7(c.wrapping_sub(3)) - multiple_of_7(c.wrapping_add(3)));
+    *c = (c.wrapping_sub(digit) as u64).wrapping_mul(INV7) as i64;
     digit
 }
 
@@ -817,7 +827,10 @@ pub(crate) struct SeptenaryScaled {
 }
 
 impl SeptenaryScaled {
-    /// The most elements whose claims this accumulator sums without a limb wrapping.
+    /// The most elements whose claims this accumulator sums without a limb wrapping:
+    /// each element contributes at most `6 * (2^32 - 1)` to `low[t]` and `high[t]`, and
+    /// `2^23 * 6 * (2^32 - 1) = 3 * 2^56 - 3 * 2^24 < 2^64` (headroom `> 6` bits; `bias`
+    /// accumulates `2^23 * q < 2^87 < 2^128`).
     pub(crate) const FITS: usize = 1 << 23;
 }
 

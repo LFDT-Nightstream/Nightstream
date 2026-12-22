@@ -24,7 +24,12 @@ Decode the five output words with DR-023's `challengeOfDraw`.
 For each of the 32 upper half-plane 128th roots of unity, evaluate the Q15 integer real and imaginary inner products using the fixed `cos` table scaled by `2^15`, and require the squared Q15 magnitude to be at most `(32768 T − 91)^2`.
 Inside `F'`, this check takes 864 degree-7 CCS rows (27 rows per root: 1 square, 1 slack equation, and 25 unsigned ternary slack digits in `{0, 1, 2}`) plus the `b`-bit nonce range check.
 The prover may supply any nonce satisfying both checks.
-The vectors and reference prover pick the smallest passing nonce for reproducibility.
+The Lean prover and vectors pick the smallest passing nonce for reproducibility.
+
+For positive advice width, `boundedStackOps` absorbs the advice for σ, δ and αF into the main sponge immediately after squeezing each corresponding five-word seed.
+The δ nonce precedes the absorb of F. The final c nonce affects only its own draw.
+The step tag binds the three absorbs with labels `fold/sigma_nonce`, `fold/delta_nonce` and `fold/alpha_nonce`, each with count `auxWidth` (one word for both profiles).
+The squeeze indices stay fixed. At width zero the pattern and operations reduce to v1 by definition.
 
 The default profile `v2SamplerT27B8` uses `T = 27` and `b = 8` (`256` candidate nonces).
 The tighter profile `v2SamplerT21B9` uses `T = 21` and `b = 9` (`512` candidate nonces).
@@ -41,6 +46,7 @@ Completeness and grinding bounds are proved separately in `BoundedNonceQ15Comple
 - `boxQ15Accept_26_card_ge` proves at least a 6% pass rate at `T = 26`, and `uniform_t26_nonce11_honest_failure_lt` proves the corresponding `< 2^−128` bound at `(T, b) = (26, 11)`.
 - No honest failure probability bound is claimed here for `(21, 9)` or for the deterministic Poseidon2 permutation.
 - `bounded_nonce_grinding_adaptive_le` bounds adaptive nonce grinding in the random-oracle model for a total query budget `Qn` and per-transcript bad-set size `K` by `Qn · (1 + 2^−171) · K / 5^64`; `bounded_nonce_grinding_bits` specializes that expression to `Qn = 2^b` queries and a singleton bad set (`K = 1`), giving at most `2^−140` at `b = 8` and at most `2^−128` for `b ≤ 20`.
+- `bounded_nonce_four_sequential` bounds the sum for four sequential requests with a singleton bad set and at most `2^b` trials each. The quantity `4 · 2^b · (1 + 2^−171) / 5^64` is at most `2^−138` for `b = 8` and `2^−126` for `b ≤ 20`.
 
 ## Cross-Language Verification
 

@@ -19,17 +19,44 @@ theorem AuxBelow.mono {S : SamplerContract} {a : S.Advice (Lin Q)} {m n : ℕ}
 variable (a : S.Advice (Lin Q))
 
 set_option maxRecDepth 20000 in
+theorem boundedStackOps_depend {stmt msgs : List (List (Lin Q))} {values claims F : List (Lin Q)}
+    {lo rounds last m : ℕ} (ha : S.AuxBelow a m)
+    (hs : ∀ l ∈ stmt, ∀ x ∈ l, x.DependsBelow m)
+    (hm : ∀ l ∈ msgs, ∀ x ∈ l, x.DependsBelow m) (hv : ∀ x ∈ values, x.DependsBelow m)
+    (hc : ∀ x ∈ claims, x.DependsBelow m) (hF : ∀ x ∈ F, x.DependsBelow m) :
+    OpsDepend (boundedStackOps a stmt msgs values claims F lo rounds last) m := by
+  unfold boundedStackOps
+  split
+  · exact stackOps_depend hs hm hv hc hF
+  intro xs hxs x hx
+  have old := stackOps_depend (ℓ₀ := lo) (ℓ := rounds) (ℓ₂ := last) hs hm hv hc hF
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hxs
+  rcases hxs with h | h
+  · exact old xs (List.mem_append_left _ (by simpa only [List.mem_append, List.mem_cons,
+      List.not_mem_nil, or_false] using h)) x hx
+  rcases h with h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  · exact hv x hx
+  · exact hc x hx
+  · obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hx
+    exact ha 0 j
+  · obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hx
+    exact ha 1 j
+  · exact hF x hx
+  · obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hx
+    exact ha 2 j
+
+set_option maxRecDepth 20000 in
 theorem absorbs_depend
     {x : LLaneStatement Q 64 κ ℓ₀ ℓ₁ s ℓ₂ t X.dk.cs.w}
     {dig : List (Lin Q)}
     {π : LStackProof Q 64 ℓ₀ ℓ₁ (mergedKh X.b X.dk.cs.degree) (mergedKh X.b X.dk.cs.degree) (s + 2) t}
-    {m : ℕ} (hx : x.DependsBelow m)
+    {m : ℕ} (ha : S.AuxBelow a m) (hx : x.DependsBelow m)
     (hdig : ∀ f ∈ dig, f.DependsBelow m) (hπ : π.DependsBelow m) :
-    OpsDepend (stackOps (laneStmtForms x dig) (stackMsgForms π) (stackValueForms π)
+    OpsDepend (boundedStackOps a (laneStmtForms x dig) (stackMsgForms π) (stackValueForms π)
       (stackClaimForms π) (vecForms π.F) ℓ₀ (ℓ₀ + ℓ₁) ℓ₂) m := by
   obtain ⟨hpp, hidx, _, hfr, hst⟩ := hx
   obtain ⟨hlo, hhi, hv1, hv0, hY1, hY0, hF⟩ := hπ
-  refine stackOps_depend (fun l hl f hf => ?_) (fun l hl f hf => ?_) (fun f hf => ?_)
+  refine S.boundedStackOps_depend a ha (fun l hl f hf => ?_) (fun l hl f hf => ?_) (fun f hf => ?_)
     (fun f hf => ?_) (vecFormsN_depends hF)
   · simp only [laneStmtForms, List.mem_append, List.mem_cons, List.not_mem_nil,
       or_false] at hl
@@ -66,7 +93,7 @@ theorem transcript_depends
     (S.sampledTranscriptFC X a x dig π).Assumptions m ∧
       ((S.sampledTranscriptFC X a x dig π).main.output m).DependsBelow
         ((S.sampledTranscriptFC X a x dig π).main.next m) := by
-  have hops := absorbs_depend X hx hdig hπ
+  have hops := S.absorbs_depend X a ha hx hdig hπ
   unfold sampledTranscriptFC
   refine FormalCircuit.andThen_assume (D₁ := fun o k => OutDepends o k)
     (opsFC_assumptions _ _ m (init_depends _ m) hops) fun o m₂ hm₂ ho => ?_

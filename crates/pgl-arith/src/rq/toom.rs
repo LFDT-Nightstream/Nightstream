@@ -46,6 +46,15 @@ const FLAT: usize = 2 * TOTAL;
 pub struct Toom8Pieces([u64; FLAT]);
 
 impl Toom8Pieces {
+    /// The 210 prepared `u64` words (105 for the `+r` CRT half, 105 for the `-r` CRT half),
+    /// matching Lean's `preparePieces`.
+    #[inline]
+    pub fn raw_words(&self) -> &[u64; FLAT] {
+        &self.0
+    }
+}
+
+impl Toom8Pieces {
     pub const ZERO: Self = Self([0; FLAT]);
 
     pub fn prepare(&mut self, a: &Rq) {
@@ -170,6 +179,10 @@ impl Default for Toom8Products {
 impl Toom8Products {
     pub const ZERO: Self = Self { lo: [0; FLAT], hi: [0; FLAT] };
 
+    /// Exact capacity certified by Lean's `toom8MaxProducts = foldWideMaxHi + 1`: up to
+    /// `5_299_265_749_413_833` (`> 2^52`) ring products per accumulator without any `u64` wrap.
+    pub const MAX_PRODUCTS: u64 = 5_299_265_749_413_833;
+
     #[inline(always)]
     pub fn add(&mut self, a: &Toom8Pieces, b: &Toom8Pieces) {
         for k in 0..FLAT {
@@ -225,6 +238,9 @@ impl Toom8Products {
     }
 
     pub fn value(&self) -> Rq {
+        for &hi in &self.hi {
+            assert!(hi < Self::MAX_PRODUCTS, "Toom8Products wrap count exceeds toom8MaxProducts");
+        }
         Rq::from_crt_products(|h| {
             let base = h * TOTAL;
             let mut blocks = [[0u64; SLOTS]; N8];

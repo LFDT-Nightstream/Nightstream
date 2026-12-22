@@ -102,9 +102,9 @@ def Key28Transfer : Prop :=
     {Efficient : (a : NifsAdversary T) → NifsExtractor a → Prop} {ε : ℝ},
     Assumption1 S R Admitted Efficient ε → Closed S R Admitted StageAdmitted Efficient →
     ∀ (queries : ℕ) (opening : ℝ) {Real : Type} (wins : Real → ℝ),
-    OpeningKnowledge (G).game wins (Key28.FalseHistory X) queries opening →
-    (∀ sim : Strategy D, StageAdmitted
-      ((Key28.adversary X G sim queries).stageSplit S R extract)) →
+    (∀ real, ∃ sim : Strategy D,
+      wins real ≤ prob sim (restore (G).game queries []) (Key28.FalseHistory X) + opening ∧
+      StageAdmitted ((Key28.adversary X G sim queries).stageSplit S R extract)) →
     ∀ real : Real, ∃ sim : Strategy D,
       ∃ ch : Chain S R ((Key28.adversary X G sim queries).stageSplit S R extract) 63,
         ch.Efficient Efficient ∧
@@ -118,11 +118,11 @@ def Key28Transfer : Prop :=
 
 theorem key28_transfer (hc : (S).CircuitSound R) : Key28Transfer h8 seed B spans cfg wire := by
   classical
-  intro ready Admitted StageAdmitted Efficient ε ha hcl q opening Real wins knowledge hs real
-  obtain ⟨sim, hop⟩ := knowledge real
+  intro ready Admitted StageAdmitted Efficient ε ha hcl q opening Real wins knowledge real
+  obtain ⟨sim, hop, hs⟩ := knowledge real
   obtain ⟨ch, hch, hfail⟩ := Scheme.knowledgeSoundSplit S R ha hc hcl
     (Key28.adversary X G sim q) 63 (key28_decider h8 seed B spans cfg wire sim q ready)
-    (hs sim) (Key28.adversary_steps X G rfl sim q)
+    hs (Key28.adversary_steps X G rfl sim q)
   simp only [Nat.cast_ofNat] at hfail
   refine ⟨sim, ch, hch, hfail, ?_⟩
   obtain ⟨p, hp⟩ : ∃ p : Claim T D → Prop, p = fun cl =>

@@ -31,8 +31,8 @@ def transcript (inp : LaneFInput X) (dig : List (Lin Q)) :
   let kh := mergedKh X.b X.dk.cs.degree
   let π := inp.π
   (opsFC (RoK.Duplex.init (rootForms (Duplex.tag domainLabel X.params
-      (stackStepPattern 64 16 6 18 kh kh 6 3 1 X.dk.cs.w))))
-    (stackOps (laneStmtForms inp.stmt dig) (stackMsgForms π) (stackValueForms π)
+      (boundedStackStepPattern 1 64 16 6 18 kh kh 6 3 1 X.dk.cs.w))))
+    (boundedStackOps (aux X) (laneStmtForms inp.stmt dig) (stackMsgForms π) (stackValueForms π)
       (stackClaimForms π) (vecForms π.F) 6 24 3)).andThen fun o =>
   (gadget (o.1.getD 28 []) (aux X 0)).andThen fun σ =>
   (gadget (o.1.getD 29 []) (aux X 1)).andThen fun δ =>

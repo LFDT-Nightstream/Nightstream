@@ -99,7 +99,7 @@ theorem key28_link (a : Circuit.Key28.Advice) :
     (ℓ₁ := 18) (ℓz := ℓz) (Y).idx (Y).bits 4 4 rs
   let x : Circuit.Key28.Statement Y := ⟨Duplex.bytesOfElems (List.ofFn k), i, U, u.1, u.2⟩
   let ch := v2SamplerT27B8.replay (r := 2) (ℓ₀ := 6) (ℓ₁ := 18) (ℓ₂ := 3) a
-    (SamplerContract.requests Y x π)
+    (SamplerContract.requestsWith Y a x π)
   change (if i < 64 ∧ laneHolds (Y).idx (Y).bits 4 (linkedCCS (2^(6+18)) 4 rs (2^ℓz))
     u.2 U ch.α ch.βlo ch.γ ch.ρ ch.lam π.msgs π.v1 π.v0 π.Y1 π.Y0 = true then
     some (laneOut (Y).idx (Y).bits x ch π) else none) = _

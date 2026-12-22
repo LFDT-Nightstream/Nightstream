@@ -37,7 +37,7 @@ local notation "Z" => v2Key28LaneBase h8 seed chainApp.block chainApp.block.fiel
 
 def Key28Base : Prop :=
   V2Key28LaneFits h8 chainApp.block chainApp.block.fields ∧
-  (slot Z).width = 3701 ∧ (rows (ops Z)).length = 94120 ∧ lastCol Z = 97618 ∧
+  (slot Z).width = 3701 ∧ (rows (ops Z)).length = 94420 ∧ lastCol Z = 97918 ∧
   ∀ key z a, Honest Z a (key28BaseInput h8 seed key z) (key28BaseOutput h8 seed key z) →
     let input := key28BaseInput h8 seed key z
     let output := key28BaseOutput h8 seed key z

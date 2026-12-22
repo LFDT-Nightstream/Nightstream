@@ -12,8 +12,8 @@ local notation "Q" => Params.v1Modulus
 attribute [local instance high] neZero_64
 attribute [local instance] fact_nonSquare_v1
 
-def v2Key28LaneFirstRow : ℕ := 94128
-def v2Key28LaneFirstColumn : ℕ := 97627
+def v2Key28LaneFirstRow : ℕ := 94428
+def v2Key28LaneFirstColumn : ℕ := 97927
 
 def radixSpanLayoutC (ℓz : ℕ) (spans : List Span) :=
   spanLayoutC ℓz (2 ^ 18) 64 23 v2Key28LaneFirstColumn spans
@@ -172,7 +172,7 @@ local notation "Y" => v2Key28LaneBase h8 seed B spans
 
 set_option maxRecDepth 20000 in
 theorem dimensions :
-    (slot Y).width = 3701 ∧ (rows (ops Y)).length = 94120 ∧ lastCol Y = 97618 := by
+    (slot Y).width = 3701 ∧ (rows (ops Y)).length = 94420 ∧ lastCol Y = 97918 := by
   have h := sized Y rfl rfl rfl (laneInputForms Y)
   have hw : (slot Y).width = 3701 := by
     simp only [slot, laneInSlot, laneAccSlot, proofSlot, Slot.pair, Slot.vec, Slot.map, linSlot,
@@ -369,7 +369,7 @@ theorem v2Key28_radix_encoding (fits : V2Key28LaneFits h8 B spans) (hs : B.FitsS
     unfold ccsOf
     rw [ite_eq_right (by omega), ite_eq_right (by omega)]
   have hk : (Y).app.k = B.k := rfl
-  have hpast : ∀ n, 97627 + B.k ≤ n →
+  have hpast : ∀ n, 97927 + B.k ≤ n →
       stepFill Y a inp out (n - 9) = 0 := by
     intro n hn
     have e1 : ¬ n - 9 < lastCol Y := by omega
@@ -378,13 +378,13 @@ theorem v2Key28_radix_encoding (fits : V2Key28LaneFits h8 B spans) (hs : B.FitsS
     unfold stepFill
     rw [ite_eq_right e1, dite_eq_right e2]
   have hown : ∀ j (hj : j < B.k),
-      stepFill Y a inp out (97627 + j - 9) =
+      stepFill Y a inp out (97927 + j - 9) =
         inp.witness ⟨4 + j, by show 4 + j < 4 + B.k; omega⟩ := by
     intro j hj
-    have e : 97627 + j - 9 - lastCol Y = j := by
+    have e : 97927 + j - 9 - lastCol Y = j := by
       omega
-    have e1 : ¬ 97627 + j - 9 < lastCol Y := by omega
-    have e2 : 97627 + j - 9 - lastCol Y <
+    have e1 : ¬ 97927 + j - 9 < lastCol Y := by omega
+    have e2 : 97927 + j - 9 - lastCol Y <
         (Y).app.k := by rw [hk, e]; exact hj
     unfold stepFill
     rw [ite_eq_right e1, dite_eq_left e2]
@@ -400,11 +400,11 @@ theorem v2Key28_radix_encoding (fits : V2Key28LaneFits h8 B spans) (hs : B.FitsS
       exact reach _
     rw [hw]
     unfold v2Key28LaneFirstColumn at hh hl
-    have hj : (binEquiv ℓz c : ℕ) - 97627 < B.k := by
+    have hj : (binEquiv ℓz c : ℕ) - 97927 < B.k := by
       rw [← hlen]
       exact (List.getElem?_eq_some_iff.mp hl).1
     rw [hval _ (by omega), show (binEquiv ℓz c : ℕ) - 9 =
-      97627 + ((binEquiv ℓz c : ℕ) - 97627) - 9 by omega, hown _ hj]
+      97927 + ((binEquiv ℓz c : ℕ) - 97927) - 9 by omega, hown _ hj]
     exact le_trans (hs inp.zi inp.witness tr.1 _ hj hl) (by norm_num [balReach])
   · funext j
     obtain ⟨c, rfl⟩ := (binEquiv ℓz).surjective j
@@ -414,7 +414,7 @@ theorem v2Key28_radix_encoding (fits : V2Key28LaneFits h8 B spans) (hs : B.FitsS
         ite_eq_left hc, write, ccsOf, ite_eq_left h0]
     by_cases hw : 1 ≤ (spanLayoutC ℓz (2 ^ 18) 64 23 v2Key28LaneFirstColumn spans).span.width c
     · exact LaneLayoutC.decodeLaneCBase_encodeLaneCBase _ _ _ c hc hw
-    have hn : 97627 + B.k ≤ binEquiv ℓz c := by
+    have hn : 97927 + B.k ≤ binEquiv ℓz c := by
       by_contra hlt
       exact hw (spanLayoutC_width_pos hc (by decide)
         (by rw [hlen]; unfold v2Key28LaneFirstColumn; omega) hel)

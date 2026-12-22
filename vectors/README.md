@@ -684,6 +684,9 @@ Schema `pgl-vectors/lane_fs_key28/radix7_step/v2` includes an honest step with f
 The step starts at the zero accumulator with zero witness and public state.
 Append the four nonces to the 472 proof words and encode each word in eight little-endian bytes.
 The full profile uses 728 proof words before the same four nonces.
+After squeezing the seeds for σ, δ and αF, absorb the corresponding nonce into
+the main sponge before continuing. The δ nonce precedes F. The c nonce affects only
+the last draw. The checker perturbs each nonce and compares every seed on this step.
 Each rejection replaces the indicated fields of the honest step.
 Two cases isolate nonce range and Q15 eligibility, two change the rank or profile,
 and two claim a value of +4 or −4 with matching constant terms but a failing fresh sum.
@@ -694,8 +697,8 @@ the 3,701 inputs are the nonces for σ, δ, αF and c. Each is the first admissi
 its own transcript request. The golden assignment uses `chainApp` with field spans.
 The checker replays the witness program and the four requests, checks every row, and
 recomputes the public parameter digest for both the reference and mixed layouts.
-The circuit occupies 94,120 rows and 97,618 columns. With the eight link rows, constant,
-public columns and block, the assembly uses 94,282 rows and 97,777 columns on a
+The circuit occupies 94,420 rows and 97,918 columns. With the eight link rows, constant,
+public columns and block, the assembly uses 94,582 rows and 98,077 columns on a
 2^24 by 2^17 domain.
 
 To regenerate and check these suites, run the following from `formal/`.

@@ -28,7 +28,7 @@ use crate::folding::{
 };
 use crate::lifecycle::{LaneIvc, LaneIvcKey};
 use crate::support::backend::{
-    Assignment, Cpu, REACH7, Reason, Secret, SecretVec, balanced_step, nc7,
+    Assignment, Cpu, REACH7, Reason, Secret, SecretVec, nc7, septenary_step,
 };
 use crate::support::commitment::{KeySpec, PpDigest, SetupError};
 use crate::support::prover::ProveError;
@@ -99,10 +99,10 @@ fn lane_fs_key28_vectors_match_lean_byte_for_byte() {
         let mut c = value.centre();
         let mut step_digits = Vec::with_capacity(23);
         for _ in 0..23 {
-            step_digits.push(balanced_step::<7>(&mut c));
+            step_digits.push(septenary_step(&mut c));
         }
         assert_eq!(c, 0, "radix7_encode[{idx}] must exhaust centred value in 23 digits");
-        assert_eq!(step_digits, expected_digits, "radix7_encode[{idx}] balanced_step");
+        assert_eq!(step_digits, expected_digits, "radix7_encode[{idx}] septenary_step");
 
         let (secret_digits, outside) = Secret::new(value).lane_digits_radix(23, 7);
         assert_eq!(outside.declassify(Reason::Export), Fq::ZERO);
@@ -290,9 +290,38 @@ fn lane_fs_key28_vectors_match_lean_byte_for_byte() {
         }
     }
 
-    // Verify REACH7 table covers (q - 1)/2 at 23 digits and misses at 22.
+    // Verify REACH7 table covers (q - 1)/2 at 23 digits and misses at 22, and that branchless
+    // `septenary_step` matches reference Euclidean balanced division across all critical boundaries.
     assert_eq!(REACH7.len(), 23);
     assert!(REACH7[22] < (pgl_arith::Q - 1) / 2);
+    let max_c = ((pgl_arith::Q - 1) / 2) as i64;
+    let mut probe_values: Vec<i64> = (-500..=500).collect();
+    for &r in &REACH7 {
+        let r = r as i64;
+        for delta in -2..=2i64 {
+            if let Some(v) = r.checked_add(delta)
+                && v.abs() <= max_c
+            {
+                probe_values.push(v);
+                probe_values.push(-v);
+            }
+        }
+    }
+    for delta in 0..=16i64 {
+        probe_values.push(max_c - delta);
+        probe_values.push(-(max_c - delta));
+    }
+    for orig in probe_values {
+        let mut c = orig;
+        let d = septenary_step(&mut c);
+        assert!((-3..=3).contains(&d), "digit out of [-3, 3] for {orig}");
+        assert_eq!(7 * c + d, orig, "7 * q + d != orig for {orig}");
+    }
+    // Unsupported op_bound must report ShapeError::OpBound specifically.
+    assert_eq!(
+        StepShape::new(toy_ccs.summary(), &Profile::V2_RADIX7_KEY28.with_op_bound(42)),
+        Err(crate::circuit::ccs::shape::ShapeError::OpBound(42)),
+    );
 }
 
 #[test]

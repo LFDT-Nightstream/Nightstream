@@ -3839,10 +3839,10 @@ production entry points (`Package::from_bytes_with_profile` and
 `compress::verify`) admit only `Profile::V1` and `Profile::V2_RADIX7_KEY28`.
 
 - **Wire formats:** Kind-11 `LaneKey` carries versions 3 (full accumulator) and 4
-  (compact accumulator) when `op_bound ≠ 128`, appending the explicit 8-byte
-  `op_bound` word (`LaneKeyCodec`, verified on 4 accept and 12 reject Lean vectors).
+  (compact accumulator) when `op_bound ≠ 128`, inserting the explicit 8-byte
+  `op_bound` word immediately after `max_folds` (`LaneKeyCodec`, verified on 4 accept and 12 reject Lean vectors).
   Kind-15 compressed proofs stay context-supplied (`CompressedFinalProof::from_bytes`,
-  verified byte-for-byte against Lean's 57,999-byte `[1, 2]`-step `Key28File` vector
+  verified byte-for-byte against Lean's `[1, 2]`-step `Key28File` vector
   and 5 reject mutations).
 - **Compression verification keys and setup modes:** `PGL-COMPRESS-VK2` binds
   `(blocks, kappa, AkitaSetupMode::{Recursive, Direct}, commitment, setup_prefixes)`

@@ -125,6 +125,54 @@ def check_rejects(data, cases, keys, draws):
     require(wire["original_squeeze"] != wire["reencoded_squeeze"], "wire swap accepted")
 
 
+def decode_kind15(raw, steps, cm_len, main_rounds, key_rounds, rank=16):
+    pos = 0
+
+    def take(n):
+        nonlocal pos
+        require(n <= len(raw) - pos, "truncated kind 15")
+        pos += n
+        return raw[pos - n:pos]
+
+    def word():
+        w = int.from_bytes(take(8), "little")
+        require(w < cc.Q, "non-canonical field word")
+        return w
+
+    def blob():
+        n = word()
+        return take(n)
+
+    require(take(5) == b"PGL\x0f\x01", "bad kind 15 header")
+    cm_words = rank * 64
+    prior_words = cm_words + 2 * (24 + 3 + 1 + 4 * 64) + (2 + 1 + 2) * 64
+    for n in steps:
+        require(1 <= n <= 64, "bad steps")
+        if n >= 2:
+            for _ in range(prior_words):
+                word()
+        for _ in range(cm_words + 4):
+            word()
+    for _ in range(len(steps) * 24 * 9 * 2):
+        word()
+    claims = len(steps) + sum(n >= 2 for n in steps)
+    for _ in range(claims * 5 * 64 * 2):
+        word()
+    w_cm, v_cm = blob(), blob()
+    require(len(w_cm) == cm_len and len(v_cm) == cm_len, "bad commitment length")
+    got_main = word()
+    require(got_main == main_rounds, "bad main rounds")
+    for _ in range(got_main * 4 * 2 + 6 * 2):
+        word()
+    got_key = word()
+    require(got_key == key_rounds, "bad key rounds")
+    for _ in range(got_key * 3 * 2 + 2):
+        word()
+    blob()
+    require(pos == len(raw), "trailing bytes")
+    return w_cm, v_cm, got_main, got_key
+
+
 def check_kind15(case):
     key = FILE.parents[2] / "crates/protogalattice/artifacts/key28.vk"
     version, blocks, rank, mode, commitment, _ = decode(key.read_bytes())
@@ -140,7 +188,7 @@ def check_kind15(case):
         return struct.pack("<Q", len(raw)) + raw
 
     steps = [1, 2]
-    main_rounds, key_rounds = 27, 24
+    main_rounds, key_rounds = 26, 24
     cm_words = rank * 64
     prior_tail = 2 * (24 + 3 + 1 + 4 * 64) + (2 + 1 + 2) * 64
     prior = words(2000, cm_words) + bytes(8 * prior_tail)
@@ -150,21 +198,30 @@ def check_kind15(case):
     named = elements(6000, claims * 5 * 64)
     main = struct.pack("<Q", main_rounds) + elements(7000, main_rounds * 4) + elements(7200, 6)
     prefix = b"PGL\x0f\x01" + parts + fresh + named + blob(commitment) * 2 + main
-    suffix = elements(7300, key_rounds * 3) + elements(7400, 1) + blob(bytes([1, 2, 3, 4]))
-    raw = prefix + struct.pack("<Q", key_rounds) + suffix
+    tail = elements(7400, 1) + blob(bytes([1, 2, 3, 4]))
+    raw = prefix + struct.pack("<Q", key_rounds) + elements(7300, key_rounds * 3) + tail
+    bad_rounds = prefix + struct.pack("<Q", key_rounds + 1) + elements(7300, (key_rounds + 1) * 3) + tail
     require(case["steps"] == steps and case["main_rounds"] == main_rounds and
             case["key_rounds"] == key_rounds, "kind 15 run and round counts")
     require(case["commitment"] == commitment.hex(), "kind 15 commitment")
     require(case["encoded_hex"] == raw.hex(), "kind 15 encoded file")
+    decoded = decode_kind15(bytes.fromhex(case["encoded_hex"]), steps, len(commitment), main_rounds, key_rounds, rank)
+    require(decoded == (commitment, commitment, main_rounds, key_rounds), "kind 15 decode")
     rejects = {
         "wrong_kind_16": b"PGL\x10" + raw[4:],
         "wrong_version_2": b"PGL\x0f\x02" + raw[5:],
         "truncated": raw[:-1],
         "trailing_byte": raw + b"\0",
-        "bad_rounds": prefix + struct.pack("<Q", key_rounds + 1) + suffix,
+        "bad_rounds": bad_rounds,
     }
     for bad, (name, payload) in zip(case["reject_cases"], rejects.items(), strict=True):
         require(bad == dict(name=name, encoded_hex=payload.hex()), f"kind 15 {name}")
+        try:
+            decode_kind15(bytes.fromhex(bad["encoded_hex"]), steps, len(commitment), main_rounds, key_rounds, rank)
+        except ValueError:
+            pass
+        else:
+            raise ValueError(f"kind 15 reject {name} unexpectedly decoded")
 
 
 def check(data):

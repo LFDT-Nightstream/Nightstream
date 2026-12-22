@@ -25,6 +25,7 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
    `paper/checks/v2_security.py` certifies both profiles with `paper/checks/msis_cost.py`:
    - `Params.v2Key28` (radix-7): `beta_bkz = 571`, `d = 3,832`, **151.31 bits** ADPS16 quantum, **166.73 bits** classical, **192.15 bits** MATZOV.
    - `Params.v2Key28Ternary`: `beta_bkz = 650`, `d = 4,018`, **172.25 bits** ADPS16 quantum, **189.80 bits** classical, **214.24 bits** MATZOV.
+   As with v1, these figures price the extracted Module-SIS instance alone; because key28's tree extractor has `2^37 · 3 · 9^24 ≈ 2^114.7` leaves, the formal reductions establish no concrete end-to-end knowledge-soundness bit level.
    For up to 128 claims under `V2Key28CompressError`'s explicit size hypotheses (2 column variables, at most 24 witness variables per claim, every lookup bound at most 24,576, and at most 31 span variables), the compressed verifier's per-query soundness error is at most `2^−120`.
 
 3. **Multi-profile compression key binding (`PGL-COMPRESS-VK2`).**

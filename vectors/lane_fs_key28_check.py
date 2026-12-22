@@ -214,7 +214,93 @@ def codec_cases(app, pp):
                    "terms": terms, "public_cells": public, "pp": pp}}
 
 
+def decode_lane_key(protocol, raw):
+    pos = 0
+
+    def take(n):
+        nonlocal pos
+        if n > len(raw) - pos:
+            raise ValueError("truncated lane key")
+        pos += n
+        return raw[pos - n:pos]
+
+    def u32():
+        return int.from_bytes(take(4), "little")
+
+    def u64():
+        return int.from_bytes(take(8), "little")
+
+    def field():
+        w = u64()
+        if w >= Q:
+            raise ValueError("non-canonical field word")
+        return w
+
+    header = take(5)
+    if header[:4] != b"PGL\x0b":
+        raise ValueError("bad magic or kind")
+    v = header[4]
+    if protocol == "full":
+        if v not in (1, 3):
+            raise ValueError("wrong full version")
+    elif protocol == "compact":
+        if v not in (2, 4):
+            raise ValueError("wrong compact version")
+    else:
+        raise ValueError("unknown protocol")
+    bounded = v in (3, 4)
+    kappa, nc_b, max_folds = u32(), u32(), u32()
+    op_bound = u64() if bounded else 128
+    if (op_bound != 128) != bounded:
+        raise ValueError("op_bound version mismatch")
+    ell1, ellz = u32(), u32()
+    s, n_terms = u32(), u32()
+    terms = []
+    for _ in range(n_terms):
+        coeff = field()
+        deg = u32()
+        mats = [u32() for _ in range(deg)]
+        terms.append({"coeff": coeff, "mats": mats})
+    w = u32()
+    public_cells = []
+    for _ in range(s):
+        n_cells = u32()
+        cells = [{"row": u32(), "col": u32(), "val": field()} for _ in range(n_cells)]
+        public_cells.append(cells)
+    pp = [field() for _ in range(4)]
+    if pos != len(raw):
+        raise ValueError("trailing lane key bytes")
+    if not (1 <= kappa <= 17 and nc_b in (1, 2, 4) and 1 <= max_folds <= 2**16 and op_bound in (27, 128)):
+        raise ValueError("invalid profile")
+    if not (1 <= ell1 and ell1 + 6 <= 30 and 1 <= ellz <= 30 and 2 * w < 2**ellz and s > 0 and n_terms > 0):
+        raise ValueError("invalid CCS dimensions")
+    for term in terms:
+        if not term["mats"] or any(m >= s for m in term["mats"]):
+            raise ValueError("invalid term")
+    for cells in public_cells:
+        for cell in cells:
+            if not (cell["row"] < 2**(6 + ell1) and 1 <= cell["col"] <= 2 * w):
+                raise ValueError("invalid public cell")
+    return {
+        "kappa": kappa, "nc_b": nc_b, "max_folds": max_folds, "op_bound": op_bound,
+        "log_m": ell1, "log_cols": ellz, "s": s, "state_width": w,
+        "terms": terms, "public_cells": public_cells, "pp": pp,
+    }
+
+
 def lane_key_reject_cases(keys):
+    for k in keys:
+        raw = bytes.fromhex(k["hex"])
+        proto = k["protocol"]
+        other = "compact" if proto == "full" else "full"
+        if decode_lane_key(proto, raw) != k["decoded"]:
+            raise ValueError(f"lane key decode mismatch v{k['version']}")
+        try:
+            decode_lane_key(other, raw)
+        except ValueError:
+            pass
+        else:
+            raise ValueError(f"lane key v{k['version']} unexpectedly decoded under {other}")
     full, compact = (bytes.fromhex(k["hex"]) for k in keys[2:])
     cases = {
         "bad_magic": b"\0" + full[1:],
@@ -230,6 +316,14 @@ def lane_key_reject_cases(keys):
         "bad_kappa_18": full[:5] + (18).to_bytes(4, "little") + full[9:],
         "bad_nc_b_3": full[:9] + (3).to_bytes(4, "little") + full[13:],
     }
+    for name, raw in cases.items():
+        for proto in ("full", "compact"):
+            try:
+                decode_lane_key(proto, raw)
+            except ValueError:
+                pass
+            else:
+                raise ValueError(f"lane key reject {name} unexpectedly decoded under {proto}")
     return [{"name": name, "hex": raw.hex()} for name, raw in cases.items()]
 
 

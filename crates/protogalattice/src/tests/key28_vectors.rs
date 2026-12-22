@@ -1064,7 +1064,23 @@ fn key28_kind15_file_matches_lean_byte_for_byte() {
     assert_eq!(steps, vec![1, 2]);
     let main_rounds = k15.u64("main_rounds") as usize;
     let key_rounds = k15.u64("key_rounds") as usize;
+    assert_eq!(main_rounds, 26, "[1, 2] steps on key28 select stock row (26, 27)");
     let lean_bytes = k15.hex("encoded_hex");
+
+    // Verify Rust's own stock key28 layout selects the same 26 witness rounds for [1, 2] steps.
+    let vk28 = crate::compress::VerificationKey::new_with_mode(
+        &SEED,
+        1usize << Profile::KEY28_LOG_ELEMENTS,
+        16,
+        crate::compress::AkitaSetupMode::Recursive,
+    )
+    .expect("pinned key28 recursive VK2");
+    let rust_layout = crate::compress::place_runs_for(
+        &[(1usize << Profile::KEY28_LOG_ELEMENTS, None), (1usize << Profile::KEY28_LOG_ELEMENTS, Some(384))],
+        vk28.schedules(),
+    )
+    .expect("stock key28 layout for [1, 2] steps");
+    assert_eq!(rust_layout.witness_vars, main_rounds);
 
     // Build a minimal key28 LaneIvcKey with matching shape (ell1 = 18, s = 4, deg = 7, w = 4,
     // kappa = 16, b = 4, op_bound = 27) so CompressedFinalProof::from_bytes parses Lean's bytes.
@@ -1099,11 +1115,16 @@ fn key28_kind15_file_matches_lean_byte_for_byte() {
         let bytes = case.hex("encoded_hex");
         match name {
             "bad_rounds" => {
-                // `from_bytes` reads the wire round count; either decoding fails or the decoded
-                // round count disagrees with `main_rounds`, which the verifier rejects.
-                if let Ok(parsed) = CompressedFinalProof::from_bytes(&statements, &bytes) {
-                    assert_ne!(parsed.argument.rounds.len(), main_rounds, "bad_rounds must mismatch main_rounds");
-                }
+                // `from_bytes` parses the syntactically valid 25-round key sum-check; the verifier
+                // rejects because `key_rounds.len() == 25 != 24`.
+                let parsed = CompressedFinalProof::from_bytes(&statements, &bytes)
+                    .expect("25-round key sum-check parses syntactically");
+                assert_eq!(parsed.argument.rounds.len(), main_rounds);
+                assert_eq!(parsed.argument.key_rounds.len(), key_rounds + 1);
+                assert!(
+                    crate::verify_lane_ivc_compressed(&vk28, &statements, &bytes).is_err(),
+                    "verifier must reject 25-round key sum-check"
+                );
             }
             _ => {
                 assert!(

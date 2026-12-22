@@ -154,16 +154,22 @@ fn compression_v2_binding_vectors_match_lean_byte_for_byte() {
                 let dec_enc = decode_vk2(&encoded).expect("decode encoded");
                 assert_ne!(expected, encoded);
                 assert_ne!(dec_exp.kappa, dec_enc.kappa);
-                assert_eq!(dec_exp.blocks, dec_enc.blocks);
-                assert_eq!(dec_exp.setup_mode, dec_enc.setup_mode);
-                assert_eq!(dec_exp.commitment, dec_enc.commitment);
-                assert_eq!(dec_exp.setup_prefixes, dec_enc.setup_prefixes);
                 let run_kappas: Vec<usize> = case.words("run_kappas").into_iter().map(|k| k as usize).collect();
                 assert!(compress::check_kappa(dec_exp.kappa as usize, run_kappas.iter().copied()).is_ok());
                 assert!(compress::check_kappa(dec_enc.kappa as usize, run_kappas.iter().copied()).is_err());
-                let orig = case.words("original_squeeze");
-                let swapped = case.words("swapped_squeeze");
-                assert_ne!(orig, swapped, "swapped kappa in VK2 must separate transcript squeeze");
+                // Independently recompute production transcript squeezes for both keys.
+                let counts = fresh_counts(&root, Some(Kind::DirectFreshProof));
+                let run_squeeze = |key_bytes: &[u8]| {
+                    let st = Statement { key: key_bytes, runs: &runs_fq };
+                    let mut sp = transcript::fresh_only::sponge(&st, &counts);
+                    let _ = transcript::fresh_only::start(&mut sp, &st, counts.clone()).witness(&witness_commitment);
+                    squeeze_four(&mut sp)
+                };
+                let got_orig = run_squeeze(&expected);
+                let got_swapped = run_squeeze(&encoded);
+                assert_eq!(got_orig.as_slice(), case.words("original_squeeze").as_slice());
+                assert_eq!(got_swapped.as_slice(), case.words("swapped_squeeze").as_slice());
+                assert_ne!(got_orig, got_swapped, "swapped kappa in VK2 must separate transcript squeeze");
             }
             "wrong_kappa_general" | "wrong_kappa_fresh_only_one_step" => {
                 let key_kappa = case.u64("key_kappa") as usize;
@@ -182,22 +188,44 @@ fn compression_v2_binding_vectors_match_lean_byte_for_byte() {
                 let expected = case.hex("expected_hex");
                 let dec_enc = decode_vk2(&encoded).expect("decode encoded");
                 let dec_exp = decode_vk2(&expected).expect("decode expected");
-                assert_ne!(encoded, expected);
                 assert_ne!(dec_enc.setup_mode, dec_exp.setup_mode);
-                assert_eq!(dec_enc.blocks, dec_exp.blocks);
-                assert_eq!(dec_enc.kappa, dec_exp.kappa);
-                assert_eq!(dec_enc.commitment, dec_exp.commitment);
-                assert_eq!(dec_enc.setup_prefixes, dec_exp.setup_prefixes);
+                // Mutating setup_mode on a pinned VK2 must be rejected by production VerificationKey::from_bytes.
+                let pinned_key28 = compress::VerificationKey::new_with_mode(
+                    &key::SEED,
+                    1usize << crate::circuit::ccs::shape::Profile::KEY28_LOG_ELEMENTS,
+                    16,
+                    AkitaSetupMode::Recursive,
+                )
+                .expect("pinned key28 recursive VK2");
+                let mut mutated = pinned_key28.to_bytes();
+                mutated[16 + 8 + 8] = AkitaSetupMode::Direct.byte();
+                assert!(
+                    matches!(compress::VerificationKey::from_bytes(&mutated), Err(CompressError::Key(_))),
+                    "swapped setup_mode on pinned VK2 must be rejected by VerificationKey::from_bytes"
+                );
             }
             "wire_kind_17_reencoded_as_16" => {
                 assert_eq!(case.u64("version"), 2);
-                assert_eq!(case.u64("original_kind"), 17);
-                assert_eq!(case.u64("reencoded_kind"), 16);
-                let orig = case.words("original_squeeze");
-                let reenc = case.words("reencoded_squeeze");
-                assert_ne!(orig, reenc, "re-encoding kind 17 as 16 must change the v2 transcript");
-                assert_eq!(orig.as_slice(), v2_draws.iter().find(|(k, _)| *k == Kind::FactoredFreshProof).unwrap().1.as_slice());
-                assert_eq!(reenc.as_slice(), v2_draws.iter().find(|(k, _)| *k == Kind::DirectFreshProof).unwrap().1.as_slice());
+                let orig_kind = wire_kind_from_u64(case.u64("original_kind"));
+                let reenc_kind = wire_kind_from_u64(case.u64("reencoded_kind"));
+                let key_bytes = encoded_by_profile
+                    .iter()
+                    .find(|(v, k, m, _)| *v == 2 && *k == 17 && *m == AkitaSetupMode::Direct.byte())
+                    .expect("vk2 k=17 direct")
+                    .3
+                    .as_slice();
+                let squeeze_for = |kind| {
+                    let counts = fresh_counts(&root, Some(kind));
+                    let st = Statement { key: key_bytes, runs: &runs_fq };
+                    let mut sp = transcript::fresh_only::sponge(&st, &counts);
+                    let _ = transcript::fresh_only::start(&mut sp, &st, counts).witness(&witness_commitment);
+                    squeeze_four(&mut sp)
+                };
+                let got_orig = squeeze_for(orig_kind);
+                let got_reenc = squeeze_for(reenc_kind);
+                assert_eq!(got_orig.as_slice(), case.words("original_squeeze").as_slice());
+                assert_eq!(got_reenc.as_slice(), case.words("reencoded_squeeze").as_slice());
+                assert_ne!(got_orig, got_reenc, "re-encoding kind 17 as 16 must change the v2 transcript");
             }
             other => panic!("unexpected reject case {other}"),
         }

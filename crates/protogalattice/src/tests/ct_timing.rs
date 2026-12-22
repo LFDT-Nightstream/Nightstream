@@ -3,11 +3,12 @@
 //!
 //! - the commitment `commit_blinded`, κ = 17 rows over 256 ternary ring elements;
 //! - the encoding `folding::encode` (`encodeLaneC`) on v1's layout, 256 columns each a field value on
-//!   41 lanes in column order, which runs `Secret::lane_digits` at 41 lanes twice a column;
+//!   41 lanes in column order, which runs `Secret::lane_digits` at 41 lanes twice a column, plus
+//!   its radix-7 counterpart (`256` columns of `23` base-7 digits);
 //! - `Secret::lane_digits` at one lane, a packed lane's span, where the rest test `outside` is 1 on
-//!   a random value and 0 on zero;
-//! - `Secret::<Scaled>::add`, the claims' unreduced scaled sums (`folding::secret_claims`), 256
-//!   elements times public scalars, then `value`'s reduction;
+//!   a random value and 0 on zero, plus `Secret::lane_digits_radix(..., 7)` (branchless `INV7`);
+//! - `Secret::<Scaled>::add` and `Secret::<SeptenaryScaled>::accumulate`, the claims' unreduced
+//!   scaled sums (`folding::secret_claims`), 256 elements times public scalars, then reduction;
 //! - `Secret::dot`, a read of all 64 coefficients against public multipliers, as a piece's twisted
 //!   read and a slot block's entry (`folding::claims::merged::prover::entry`) take it;
 //! - the twisted reads `folding::twisted_reads` on v1's layout, where every element is read by its

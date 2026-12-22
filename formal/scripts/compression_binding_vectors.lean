@@ -110,7 +110,7 @@ private def key28File (cm : Blob) : Key28File.File statements where
   named i m j := pairAt (6000 + (i.val * 5 + m.val) * 64 + j.val)
   witness := cm
   inverse := cm
-  main := ⟨27, fun i j => pairAt (7000 + 4 * i.val + j.val)⟩
+  main := ⟨26, fun i j => pairAt (7000 + 4 * i.val + j.val)⟩
   witnessValue := pairAt 7200
   inverseValues i := pairAt (7201 + i.val)
   keyPart := pairAt 7205
@@ -122,7 +122,7 @@ private def kind15 : IO Json := do
   let vk := (← IO.FS.readBinFile "../crates/protogalattice/artifacts/key28.vk").data.toList
   let some record := decodeVK2 vk | throw (IO.userError "invalid key28 VK2")
   let cm := record.commitment
-  let key : Key28File.Key := ⟨cm, record.setupPrefixes, cm.length, 27⟩
+  let key : Key28File.Key := ⟨cm, record.setupPrefixes, cm.length, 26⟩
   let read := Key28File.read statements key vk (fun _ => 16) (fun _ => 0)
   let payload : Blob ← if h : cm.length < Params.v1Modulus then
     pure ⟨⟨cm.length, h⟩, ⟨cm, rfl⟩⟩
@@ -131,14 +131,14 @@ private def kind15 : IO Json := do
   let bs := Key28File.encode file
   let some decoded := read bs | throw (IO.userError "kind 15 decode")
   unless Key28File.encode decoded == bs do throw (IO.userError "kind 15 round trip")
-  let keyOffset := bs.length - ((roundList 3).encode file.keyRounds).length -
-    element.width - (blob.encode file.opening).length
+  let badRoundsFile : Key28File.File statements :=
+    { file with keyRounds := ⟨25, fun i j => pairAt (7300 + 3 * i.val + j.val)⟩ }
   let cases := [
     ("wrong_kind_16", bs.set 3 16),
     ("wrong_version_2", bs.set 4 2),
     ("truncated", bs.dropLast),
     ("trailing_byte", bs ++ [0]),
-    ("bad_rounds", bs.set keyOffset 25)]
+    ("bad_rounds", Key28File.encode badRoundsFile)]
   let bad ← cases.mapM fun (name, raw) => do
     unless (read raw).isNone do throw (IO.userError name)
     return Json.mkObj [("name", toJson name), ("encoded_hex", toJson (Export.hex raw))]

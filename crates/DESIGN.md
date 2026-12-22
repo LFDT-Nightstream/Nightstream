@@ -550,9 +550,9 @@ The direct prover declassifies the evaluations of the scaled quotient at `batche
 
 **Prover options.** `ProverOptions` holds the two choices a caller makes. Neither changes the proof. `workers` gives a key threads of its own for Akita and the direct one-step batch. Without a count, keys and verifiers share one pool of at most 16 threads. `metal` is one of three values:
 
-- `Auto`, the default, runs the masked commitments, the key's fold and the opening on the GPU. The CPU takes over where there is no GPU result.
+- `Auto`, the default, runs the masked commitments, the key's fold and the opening on the GPU. If a commitment batch fails, the prover discards the cached device for that batch size and retries on the CPU.
 - `Off` keeps every phase on the CPU.
-- `Required` runs the key's sum-check and the direct batch's main sum-check on the GPU, and every other phase on the CPU. A missing device or a failed kernel is an error, and the pipeline is initialized when the key is built.
+- `Required` runs the key's sum-check and the direct batch's main sum-check on the GPU, and every other phase on the CPU. Both key constructors open the device before Akita setup or key expansion. A missing device or a failed kernel is an error.
 
 `RunProver::load` and `CreateCircuits::into_prover_with` take the same options. The verifier uses the same proof format and verification key for all of them.
 
@@ -689,10 +689,15 @@ uses the same memory constraints for automatic and fixed profiles.
 
 `CreateContext::prove_executions` proves several captured runs and their interleaving
 in one argument. It takes each run's public start and the steps that
-`pgl_application::nebula::Run::steps` returned, and folds them as `prove_public` does.
-`CreateVerifier::verify_executions` checks the argument against the caller's starts and
-one claim per run. The statement is DR-038's, so every claim opens the final RAM. The
-number and order of the runs are part of the statement.
+`pgl_application::nebula::Run::steps` returned. Both this method and `prove_public`
+match each run to its loaded circuit and check the batch capacity before reading
+the witnesses. They pair each row with its memory operations in a `PreparedRun`.
+All runs must match their circuit layouts before any worker starts folding.
+
+`CreateVerifier::verify_executions` and `CreateVerifier::verify` share registration
+and joint proof verification against the caller's starts and one claim per run.
+The DR-038 statement includes the number and order of runs. Each claim opens
+the final RAM.
 
 `verify_executions` checks no rule across the runs. Starstream owns its transaction rules
 and applies them to the opened final states. `CreateVerifier::verify` keeps the rules of
@@ -928,8 +933,9 @@ commitment batches and for its product sum-check, behind the `metal` feature.
 - **Threads.** `support::par::split` runs a sum over scoped threads and `par::chunks` writes a table in
   pieces on them, with the `std` feature, on every core by default. Without `std` both run on the
   calling thread. The bytes are the same for any number of threads. `Cpu::with_threads(1)` runs on
-  the calling thread. The compression runs Akita and the direct one-step batch on its key's
-  `workers`, a rayon pool, and the general path's sum-checks, fold and weights on the caller's rayon pool. A
+  the calling thread. The key uses `support::par::Workers` for Akita and the direct one-step batch.
+  Each worker has a 64 MiB stack for Akita's NTT loops under fat LTO.
+  Compression runs the general path's sum-checks, fold and weights on the caller's rayon pool. A
   proof may start on any thread, a rayon worker included. The threads a proof starts itself use the
   shared pool, because the thread that waits for them can be the last free worker of the global one.
   A rayon worker that waits takes other tasks, and one of them can need the lock the worker holds. So a

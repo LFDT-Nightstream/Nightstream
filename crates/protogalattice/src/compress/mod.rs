@@ -489,22 +489,27 @@ pub(crate) fn prove(key: &ProverKey, runs: &[Run<'_>], witnesses: Vec<RunWitness
     prover::commit(key, layout, &sources)?.prove(runs, witnesses)
 }
 
-/// Does `proof` show each run's `U_n` and last fresh instance, under a proved recursive production
-/// key (v1's `2^19` blocks at `κ = 17`, or `key28`'s `2^18` blocks at `κ = 16`)? Test-sized keys
-/// and unpinned direct-mode keys are refused here.
+/// Does `proof` show each run's `U_n` and last fresh instance, under a registered recursive
+/// profile key (v1's `2^19` blocks at `κ = 17`, or `key28`'s `2^18` blocks at `κ = 16`)?
+/// Test-sized keys and unpinned direct-mode keys are refused here. Note that `key28` is accepted
+/// without a separate feature gate when the caller supplies a `key28` key and runs, while its
+/// Akita schedules remain numerically estimated and its compressed security obligations remain
+/// open (see `TRUST.md`).
 pub fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> Result<(), CompressError> {
     use crate::circuit::ccs::shape::Profile;
     let key28_blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
     let key28_kappa = Profile::V2_RADIX7_KEY28.kappa as usize;
     if key.setup_mode() != AkitaSetupMode::Recursive {
-        return Err(CompressError::Key("the key does not use a proved recursive production schedule"));
+        return Err(CompressError::Key("the key does not use a registered recursive schedule"));
     }
     let expected_profile = if key.blocks() == V1_BLOCKS && key.kappa() == KAPPA {
         Profile::V1
     } else if key.blocks() == key28_blocks && key.kappa() == key28_kappa {
         Profile::V2_RADIX7_KEY28
-    } else {
+    } else if key.blocks() != V1_BLOCKS && key.blocks() != key28_blocks {
         return Err(CompressError::Key("the key does not have v1's 2^19 blocks"));
+    } else {
+        return Err(CompressError::Key("the key does not match a registered recursive profile"));
     };
     if runs.iter().any(|run| run.blocks() != key.blocks()) {
         return Err(CompressError::Statement(if expected_profile == Profile::V1 {
@@ -514,7 +519,7 @@ pub fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> Result<
         }));
     }
     if runs.iter().any(|run| run.setup().verifier_key().shape().profile() != expected_profile) {
-        return Err(CompressError::Statement("a run does not match a proved production profile"));
+        return Err(CompressError::Statement("a run does not match a registered recursive profile"));
     }
     verifier::verify(key, runs, proof)
 }

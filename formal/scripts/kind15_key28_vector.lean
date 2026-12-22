@@ -118,6 +118,9 @@ def main : IO Unit := do
   let count ← IO.ofExcept <| (fixture.getObjVal? "steps").bind Lean.Json.getNat?
   unless count == 2 do throw <| IO.userError "expected a two-step run"
   let states ← IO.ofExcept <| fixture.getObjVal? "states"
+  let statesArr ← IO.ofExcept <| states.getArr?
+  unless statesArr.size == count + 1 do
+    throw <| IO.userError s!"expected {count + 1} states, got {statesArr.size}"
   for i in List.range count do
     let z ← IO.ofExcept <| stateOf states i
     let zNext ← IO.ofExcept <| stateOf states (i + 1)
@@ -152,10 +155,12 @@ def main : IO Unit := do
   unless rf.row == (26, 27) do
     throw <| IO.userError s!"unexpected stock row {rf.row}"
 
-  let sessionWords ← IO.ofExcept <|
-    (← IO.ofExcept <| (← IO.ofExcept <| fixture.getObjVal? "session_words").getArr?).toList.mapM Lean.Json.getNat?
+  let sessionArr ← IO.ofExcept <| (← IO.ofExcept <| fixture.getObjVal? "session_words").getArr?
+  let sessionWords ← IO.ofExcept <| sessionArr.mapM fieldOf
+  unless sessionWords.size == 4 do
+    throw <| IO.userError s!"expected four canonical session words, got {sessionWords.size}"
   let nativeSession := "ProtogaLattice/v1/compress/akita".toUTF8.data.toList ++
-    sessionWords.flatMap (wordBytes 8)
+    sessionWords.toList.flatMap (fun w => wordBytes 8 w.val)
   unless rf.draws.sessionBytes == nativeSession do
     throw <| IO.userError "Lean replayed Akita session differs from Rust"
 

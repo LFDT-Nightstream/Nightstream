@@ -73,8 +73,9 @@ use akita_types as types;
 use config::proof_optimized::fp64;
 
 mod schedule;
-#[allow(unused_imports)]
-pub(crate) use schedule::{Config, DirectConfig, catalog_for, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
+// Test-only schedule inspection helpers are re-exported for `crate::tests::compress`.
+#[cfg_attr(not(test), allow(unused_imports))]
+pub(crate) use schedule::{Config, DirectConfig, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
 use akita_serialization::{AkitaDeserialize, AkitaSerialize};
 use akita_types::{CommittedGroup, SetupPrefixVerifierRegistry, sample_akita_setup_seed};
 use jolt_field::Ring;

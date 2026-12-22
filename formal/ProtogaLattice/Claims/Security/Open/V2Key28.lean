@@ -2,7 +2,13 @@ import ProtogaLattice.Proofs.IVC.Scheme.V2Key28
 import ProtogaLattice.Proofs.History.Extraction.Adaptive.Fold.Game
 import ProtogaLattice.Implementation.Compression.Game.CheckpointOpening
 
-/-! # Open security obligations for the rank-16 recursive lane -/
+/-! # Open security obligations for the rank-16 recursive lane
+
+These declarations state the open computational obligations for the key28 profile without
+proving them. As in `Claims/Security/Open/Security.lean`, `verifyOpening`, `δ`, `ε`, and the
+cost profiles are caller-supplied parameters: an always-rejecting `verifyOpening` callback or an
+oversized error budget satisfies the propositions vacuously, and concrete key28 Akita opening
+verification remains unformalized in Lean. -/
 
 namespace ProtogaLattice.Claims.OpenSecurity
 

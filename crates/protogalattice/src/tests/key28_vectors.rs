@@ -1068,8 +1068,8 @@ fn compress_verify_rejects_unproved_key28_profiles() {
         let run = Run::of_setup(&setup, 1, acc.instance(), &fresh_cm, &state).expect("run");
         assert_eq!(
             crate::compress::verify(&vk, &[run], dummy_proof),
-            Err(CompressError::Statement("a run does not match a proved production profile")),
-            "compress::verify must reject unproved profile {bad_profile:?}"
+            Err(CompressError::Statement("a run does not match a registered recursive profile")),
+            "compress::verify must reject unregistered profile {bad_profile:?}"
         );
     }
 }
@@ -1413,7 +1413,9 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
     let pp_actual: Vec<u64> = ivc_key.lane_key().pp().words().iter().map(|w| w.get()).collect();
     assert_eq!(pp_actual, fixture.words("pp"));
 
+    let steps = fixture.u64("steps") as usize;
     let states = fixture.0["states"].as_array().expect("states");
+    assert_eq!(states.len(), steps + 1, "states length must equal steps + 1");
     let parse_state = |idx: usize| -> Vec<Fq> {
         states[idx]
             .as_array()
@@ -1423,8 +1425,8 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
             .collect()
     };
     let z0 = parse_state(0);
-    let zn = parse_state(states.len() - 1);
-    let stmt = RunStatement { key: &ivc_key, steps: fixture.u64("steps") as u32, z0: &z0, zn: &zn };
+    let zn = parse_state(steps);
+    let stmt = RunStatement { key: &ivc_key, steps: steps as u32, z0: &z0, zn: &zn };
 
     verify_lane_ivc_compressed(&vk, &[stmt], &proof_bytes)
         .expect("production verify_lane_ivc_compressed must accept committed real key28 kind-15 proof");

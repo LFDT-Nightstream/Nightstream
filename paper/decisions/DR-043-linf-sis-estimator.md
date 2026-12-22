@@ -52,9 +52,11 @@ registered `key30` full-width floors (107 / 144 bits).
      254 unique instances recorded in `paper/checks/akita_msis_estimates.json` (75 in `key30`,
      138 in `key30` direct-fresh, and 41 in `key20` direct-fresh).
    - `paper/checks/akita_msis.py --proto-v2` gates the six `key28` and `key19` schedules on the
-     L_2 floor (q ≥ 173.0) and the L_∞-native floor (β ≥ 639), explicitly accepting that
-     `key28` sits at 106.00 / 142.53 bits on the looser full-width L_2 lower bound (consistent
-     with v1 direct-fresh at 106.27 / 142.81 bits).
+     L_2 floor (q ≥ 173.0), the L_∞-native floor (β ≥ 639), exact parity with the committed
+     snapshot `paper/checks/akita_msis_v2_estimates.json`, and explicit per-family regression
+     floors (including `key28` recursive diagnostic full-width floors `q ≥ 106.0` and
+     `MATZOV ≥ 142.5`), explicitly accepting that `key28` sits at 106.00 / 142.53 bits on the
+     looser full-width L_2 lower bound (consistent with v1 direct-fresh at 106.27 / 142.81 bits).
 
 ## Measured Schedule Summary
 

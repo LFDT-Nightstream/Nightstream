@@ -5,9 +5,13 @@ import ProtogaLattice.Implementation.Folding.Lane.Computation.CompressError
 
 namespace ProtogaLattice.Params
 
-/-- External acceptance ceiling supplied for the rank-16 profile. -/
+/-- Externally derived 128-bit ADPS16 quantum L2 bound ceiling (rounded down to 10^8) for
+`(κ = 16, N = 64, m = 2^18, q = 2^64 - 59)`, verified outside Lean by `paper/checks/v2_security.py`
+(`83.8e9` gives `beta_bkz = 484` / 128.26 bits; `83.9e9` drops to `beta_bkz = 483` / 127.995 bits). -/
 def adps16Ceiling : ℕ := 83800000000
 
+/-- Integer comparison showing both rank-16 whole-witness L2 extraction norms sit below the
+externally derived `adps16Ceiling` threshold; lattice-cost estimation stays outside Lean. -/
 theorem v2Key28_bounds_below_ceiling :
     v2Key28.wholeL2MSIS.β < adps16Ceiling ∧
     v2Key28Ternary.wholeL2MSIS.β < adps16Ceiling := by decide

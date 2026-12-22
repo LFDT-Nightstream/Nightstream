@@ -10,7 +10,14 @@ from msis_cost import sis_l2
 
 Q = 2**64 - 59
 N, M, KAPPA, T, L = 64, 2**18, 16, 27, 64
+# Largest 10^8-rounded L2 norm threshold clearing 128 bits ADPS16 quantum for (kappa=16, N=64, m=2^18, q=2^64-59).
 CEILING = 83_800_000_000
+CEILING_STEP = 100_000_000
+
+PINNED_ESTIMATES = {
+    "radix7_key28": dict(beta=571, d=3832, adps16_quantum=151.31, adps16_classical=166.73, default=192.15),
+    "ternary_key28": dict(beta=650, d=4018, adps16_quantum=172.25, adps16_classical=189.80, default=214.24),
+}
 
 
 def instance(bound):
@@ -70,6 +77,11 @@ if __name__ == "__main__":
     actual = json.loads(path.read_text())
     if json.dumps(actual, sort_keys=True) != json.dumps(expected(), sort_keys=True):
         raise ValueError(f"{path.name} differs from the independently computed profile")
+    # Verify provenance of CEILING: largest 10^8-rounded L2 bound achieving >= 128 bits ADPS16 quantum.
+    at_ceil = sis_l2(KAPPA * N, Q, M * N, CEILING)
+    above_ceil = sis_l2(KAPPA * N, Q, M * N, CEILING + CEILING_STEP)
+    assert at_ceil["applies"] and at_ceil["beta"] == 484 and float(at_ceil["bits"]["adps16_quantum"]) >= 128.0, at_ceil
+    assert above_ceil["applies"] and above_ceil["beta"] == 483 and float(above_ceil["bits"]["adps16_quantum"]) < 128.0, above_ceil
     for name, inst in actual["msis"].items():
         n = int(inst["kappa"]) * int(inst["N"])
         m_cols = int(inst["m"]) * int(inst["N"])
@@ -77,10 +89,14 @@ if __name__ == "__main__":
         beta_2 = int(inst["beta"])
         est = sis_l2(n, q, m_cols, beta_2)
         assert est["applies"] and est["bits"] is not None, f"{name}: SIS estimate did not apply"
-        q_bits = float(est["bits"]["adps16_quantum"])
-        c_bits = float(est["bits"]["adps16_classical"])
-        m_bits = float(est["bits"]["default"])
+        q_bits = round(float(est["bits"]["adps16_quantum"]), 2)
+        c_bits = round(float(est["bits"]["adps16_classical"]), 2)
+        m_bits = round(float(est["bits"]["default"]), 2)
         assert q_bits >= 128.0, f"{name}: ADPS16 quantum {q_bits:.2f} < 128"
+        pinned = PINNED_ESTIMATES[name]
+        assert (est["beta"], est["d"], q_bits, c_bits, m_bits) == (
+            pinned["beta"], pinned["d"], pinned["adps16_quantum"], pinned["adps16_classical"], pinned["default"]
+        ), f"{name}: estimate changed from pinned {pinned}: {(est['beta'], est['d'], q_bits, c_bits, m_bits)}"
         print(f"{name}: beta_bkz={est['beta']}, d={est['d']}, "
               f"ADPS16 quantum={q_bits:.2f} bits, classical={c_bits:.2f} bits, MATZOV={m_bits:.2f} bits")
-    print("key28 parameters, supplied ceiling, sizes, uniform-box step, compression and MSIS bounds verified")
+    print("key28 parameters, 128-bit ceiling threshold, sizes, uniform-box step, compression and pinned MSIS estimates verified")

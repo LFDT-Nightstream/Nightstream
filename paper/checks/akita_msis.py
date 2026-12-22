@@ -41,17 +41,18 @@ import msis_cost
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 OUT = HERE / "akita_msis_estimates.json"
+OUT_V2 = HERE / "akita_msis_v2_estimates.json"
 Q = int(msis_cost.LEAN["msis"]["chain"]["q"])
 LQ = msis_cost.log2(Q)
 TERMINAL_REGISTERED_RADIUS_SQ = 61877599001600
 TERMINAL_DIRECT_BINDING_SQ = 9668374844
 
 # Akita's `Quantum169BitADPS16` policy target: ML-DSA-65's `SelfTargetMSIS` (FIPS 204, NIST
-# category 3) needs BKZ block size 638, 169.07 ADPS16 quantum bits, under the same estimator
-# (`akita-sis-estimator`, whose ML-DSA figures reproduce Dilithium round 3's published 176
-# classical / 159 quantum Core-SVP costs for `MSIS`). `msis_cost.sis_linf` returns that
-# estimator's block size or one above it, never below, over all 279 instances of the registered
-# and direct-fresh schedules, so `beta >= 639` here implies `beta >= 638` there.
+# category 3) needs BKZ block size 638, 169.07 ADPS16 quantum bits. Setting `LINF_FLOOR_BETA = 639`
+# enforces a one-block safety margin (169.34 ADPS16 quantum bits) across all 254 unique instances
+# in the v1 `akita_msis_estimates.json` snapshot (75 in `key30`, 138 in `key30_fresh`, and 41 in
+# `key20_fresh`) as well as every row of the six `key28`/`key19` schedules in
+# `akita_msis_v2_estimates.json`.
 POLICY_TARGET_BETA = 638
 LINF_FLOOR_BETA = POLICY_TARGET_BETA + 1
 L2_FLOOR_QUANTUM = 173.0
@@ -353,35 +354,76 @@ def row_floors(path):
     return out
 
 
-def proto_v2():
-    """Check `floors_met` on every row of the stock unpatched key28 and key19 schedules."""
+PROTO_V2_FLOORS = {
+    "key28 recursive": dict(l2_q=173.0, linf_beta=647, linf_sub_q=177.0, linf_full_q=106.0, linf_full_default=142.5),
+    "key28 direct": dict(l2_q=173.0, linf_beta=650, linf_sub_q=177.0, linf_full_q=106.0, linf_full_default=142.5),
+    "key19 recursive": dict(l2_q=173.0, linf_beta=650, linf_sub_q=179.0, linf_full_q=112.0, linf_full_default=149.0),
+    "key19 direct": dict(l2_q=173.0, linf_beta=639, linf_sub_q=179.0, linf_full_q=113.5, linf_full_default=150.5),
+}
+
+
+def build_v2_snapshot():
     directory = REPO / "crates/protogalattice/artifacts"
-    failures = []
+    families = {}
     for name, files in PROTO_V2_KEY28.items():
+        rows = []
         for f in files:
-            for row_id, m in row_floors(directory / f).items():
-                ok = floors_met(m)
-                tag = "PASS" if ok else "FAIL"
-                print(
-                    f"{tag} {name} {f} row {row_id}: {m['instances']} instances, "
-                    f"L2 q {m['l2_q']:.2f}, Linf beta {m['linf_beta']} "
-                    f"(q {m['linf_q']:.2f} / default {m['linf_default']:.2f}) | "
-                    f"diag sub_q {m['linf_sub_q']:.2f}, "
-                    f"full_q {m['linf_full_q']:.2f} / default {m['linf_full_default']:.2f}"
-                )
-                if not ok:
-                    failures.append((f, row_id))
-    assert not failures, failures
+            for row_id, m in sorted(row_floors(directory / f).items()):
+                rows.append({"file": f, "row": list(row_id), "minima": m})
+        families[name] = rows
+    return {
+        "modulus": Q,
+        "policy": "Quantum169BitADPS16",
+        "floors": PROTO_V2_FLOORS,
+        "families": families,
+    }
+
+
+def check_v2_floors(snap):
+    for name, rows in snap["families"].items():
+        floors = PROTO_V2_FLOORS[name]
+        assert rows, f"no rows for {name}"
+        for entry in rows:
+            m = entry["minima"]
+            assert floors_met(m), (name, entry)
+            assert m["l2_q"] >= floors["l2_q"], (name, entry)
+            assert m["linf_beta"] >= floors["linf_beta"], (name, entry)
+            assert m["linf_sub_q"] >= floors["linf_sub_q"], (name, entry)
+            assert m["linf_full_q"] >= floors["linf_full_q"], (name, entry)
+            assert m["linf_full_default"] >= floors["linf_full_default"], (name, entry)
+
+
+def proto_v2(*, write=False):
+    """Check gating floors and snapshot parity on every row of the stock key28 and key19 schedules."""
+    snap = build_v2_snapshot()
+    check_v2_floors(snap)
+    payload = json.dumps(snap, indent=2) + "\n"
+    if write:
+        OUT_V2.write_text(payload)
+        print(f"wrote {OUT_V2}")
+    else:
+        recorded = OUT_V2.read_text()
+        assert recorded == payload, "akita_msis_v2_estimates.json differs from live v2 schedules; run with --proto-v2 --write"
+    for name, rows in snap["families"].items():
+        for entry in rows:
+            m = entry["minima"]
+            print(
+                f"PASS {name} {entry['file']} row {tuple(entry['row'])}: {m['instances']} instances, "
+                f"L2 q {m['l2_q']:.2f}, Linf beta {m['linf_beta']} "
+                f"(q {m['linf_q']:.2f} / default {m['linf_default']:.2f}) | "
+                f"diag sub_q {m['linf_sub_q']:.2f}, "
+                f"full_q {m['linf_full_q']:.2f} / default {m['linf_full_default']:.2f}"
+            )
     return 0
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--write", action="store_true", help="Write akita_msis_estimates.json")
-    ap.add_argument("--proto-v2", action="store_true", help="Check gating floors on key28 and key19 schedules")
+    ap.add_argument("--write", action="store_true", help="Write akita_msis_estimates.json (or akita_msis_v2_estimates.json with --proto-v2)")
+    ap.add_argument("--proto-v2", action="store_true", help="Check gating floors and snapshot on key28 and key19 schedules")
     args = ap.parse_args()
     if args.proto_v2:
-        return proto_v2()
+        return proto_v2(write=args.write)
 
     snap = build_snapshot()
     minima = check_floors(snap)

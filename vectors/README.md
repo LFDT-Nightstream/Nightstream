@@ -413,12 +413,12 @@ coefficient `(q − 1)/2`, the fixed elements and uniform elements. `n` terms of
 | `merged` | `parts` | each consecutive part of terms, of the sizes in `parts`, summed by `Toom8Products::add` from `Toom8Products::ZERO`, then `Toom8Products::merge` of the parts in turn into `Toom8Products::ZERO` |
 
 The sizes are positive and sum to `n`. Every order gives the same `dot`.
-The `Toom8x4CrtDot` target covers the following results.
+The `Toom8x4CrtDot` target and its companion audited lemmas cover the following results.
 
 - `preparePieces_lt` and `preparePieces_cast` show that each prepared word of a canonical ring element fits in `u64` and is congruent modulo `q` to its `toom8x4Eval` value.
 - `preparePieces_halfAccum` establishes `Toom8HalfAccum` for any schedule that consumes a permutation of the concrete products in each lane.
 - `LazySched.run_eq_divMod` and `LazySched.run_eq_of_perm` account for every carry independently of product order.
-  `lazyAddPairContiguous_eq` identifies the paired update with two contiguous updates.
+  Separately from `Toom8x4CrtDot`, the audited lemma `lazyAddPairContiguous_eq` identifies the paired update with two contiguous updates.
   For at most `toom8MaxProducts` products of two `u64` words, `LazySched.u64Safe` and `LazySched.capacity_v1` bound the high counters and give the canonical residue.
 - `toom8x4_prepare_crt_dot_eq_sum_mul_sched` recovers every coefficient of the ring dot product for `n ≤ toom8MaxProducts` when both halves consume the prepared products in any order.
   `RqC.zcoeff_mul` specifies the underlying ring product.

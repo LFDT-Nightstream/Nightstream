@@ -30,7 +30,8 @@ an array, which no theorem equates to the prover's fill (DR-018, Phases 3e-iii a
 columns of `vectors/memory_run/` come from the same glue, and its step words are the proven honest
 witness's, read through arrays that Lean proves equal to it (`vectors/README.md`). Lean checks every
 row on these assignments before it writes.
-`vectors/ivc/` and `vectors/compressed/` come from Rust (DR-018, Phase 7c; DR-028, unit C8), and
+`vectors/ivc/` and `vectors/compressed/` (except `vectors/compressed/akita_root_descriptors.bin`,
+which Lean emits in `formal/scripts/kind15_root_descriptors.lean`) come from Rust (DR-018, Phase 7c; DR-028, unit C8), and
 `vectors/poseidon2/v1.json` from `paper/checks/poseidon2_params.py`. The rank-16 profile adds
 Lean-emitted suites in `vectors/rq/toom8x4.json`, `vectors/compression_v2_binding/`,
 `vectors/sampler_v2/`, `vectors/params/v2_key28.json`, `vectors/lane_fs_key28/`, and

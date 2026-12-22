@@ -1,7 +1,8 @@
+import ProtogaLattice.Implementation.Compression.Files.Key28VerifiedFile
 import ProtogaLattice.Proofs.IVC.Scheme.Key28Scheme
 import ProtogaLattice.Implementation.IVC.Scheme.Update.Encoding.OpeningBytes
 
-/-! # Frozen rank-16 step acceptance and seeded whole-witness relation -/
+/-! # Frozen rank-16 step, seeded whole-witness relation and multi-run file -/
 
 namespace ProtogaLattice.FrozenV2Key28
 
@@ -38,5 +39,33 @@ def SeededWitnessAgreement : Prop :=
     (out : List Bool),
     (∃ v : WitnessVector (2 ^ 18), (readOctets out).bind (RqC.decodeVec (2 ^ 18)) = some v ∧
       (v2Key28LaneRelations h8 seed B spans).breaks v) ↔ SeededWitness seed out
+
+open Exec.IVC.Lane CompressedArgument CompressionKey
+
+def partBytes {n : ℕ} (p : Key28File.Part n) : Bytes :=
+  wordBytes 8 p.rank.val ++ (word.vector 4).encode p.digest ++
+    (if n = 1 then [] else laneAccBytes p.running) ++ RqC.encodeVec p.commitment ++
+    (word.vector 4).encode p.input
+
+def fileBytes {k : ℕ} {st : Fin k → Key28File.Statement} (f : Key28File.File st) : Bytes :=
+  [[80,71,76,15,1], blob.encode f.vk,
+    (List.ofFn fun i => partBytes (f.parts i)).flatten,
+    (((element.vector 9).vector 24).vector k).encode f.fresh,
+    (((element.vector 64).vector 5).vector (claimCount (fun i => (st i).steps))).encode f.named,
+    blob.encode f.witness, blob.encode f.inverse, (roundList 4).encode f.main,
+    element.encode f.witnessValue, (element.vector 4).encode f.inverseValues,
+    element.encode f.keyPart, (roundList 3).encode f.keyRounds, element.encode f.keyValue,
+    blob.encode f.opening].flatten
+
+def PinnedMultiRunFileAcceptance : Prop :=
+  ∀ {k : ℕ} (st : Fin k → Key28File.Statement) (key : Key28File.Key)
+    (pp : Fin k → Key28File.State) (bs : Bytes) (f : Key28File.File st),
+    Key28File.read st key pp bs = some f ↔
+      bs = fileBytes f ∧ 1 ≤ k ∧ k ≤ 64 ∧
+      (∀ i, 1 ≤ (st i).steps ∧ (st i).steps ≤ 64 ∧ (f.parts i).digest = pp i) ∧
+      key.record.Fits ∧ f.vk.2.val = encodeVK2 ⟨2^18,16,.recursive,key.commitment,key.setupPrefixes⟩ ∧
+      (∀ i, (f.parts i).rank.val = 16) ∧
+      f.witness.2.val.length = key.commitmentBytes ∧ f.inverse.2.val.length = key.commitmentBytes ∧
+      f.main.1.val = key.mainRounds ∧ f.keyRounds.1.val = 24
 
 end ProtogaLattice.FrozenV2Key28

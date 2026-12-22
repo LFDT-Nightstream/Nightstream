@@ -52,12 +52,14 @@ theorem rom_swap_le {T F : Type*} [Fintype T] [DecidableEq T] [Fintype F] [Decid
     #{O : T → F | O t' ∈ acc (O t)} * Fintype.card F ≤ b * Fintype.card (T → F) :=
   DirectFile.rom_swap_le hne acc b hb
 
-theorem v2Key28_gate_bound (cfg : Exec.IVC.Key28.Config) (wire : Exec.IVC.Key28.Wire)
-    (gate : cfg.key.Fits ∧ wire.key.Fits ∧ encodeVK2 wire.key = encodeVK2 cfg.key ∧
-      checkKappa wire.key.kappa [wire.rank] = true ∧ wire.commitment.length = cfg.commitmentBytes ∧
-      wire.kind = 15) :
-    wire.key = cfg.key ∧ wire.rank = 16 ∧ wire.kind = 15 :=
-  Exec.IVC.Key28.gate_bound cfg wire gate
+open Exec.IVC.Key28 in
+theorem v2Key28_gate_bound {k n : ℕ} (X : Shape n) (cfg : Config k) (wire : Bytes)
+    {runs : Runs (lanes X k)} (gate : Gate X cfg wire runs) :
+    ∃ f, Key28File.read cfg.st cfg.key (fun _ => X.ppElems) wire = some f ∧
+      decodeVK2 f.vk.2.val = some cfg.key.record ∧ checkKappa 16 f.ranks = true ∧
+      f.witness.2.val.length = cfg.commitmentBytes ∧ f.inverse.2.val.length = cfg.commitmentBytes ∧
+      wire[3]? = some 15 :=
+  gate_bound X cfg wire gate
 
 open Math Protocols Compression.Verifier in
 theorem v2Key28_compress_error {ℓz n : ℕ}

@@ -13,6 +13,10 @@ import ProtogaLattice.Claims
 Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean` to regenerate it.
 -/
 
+#audit_axioms ProtogaLattice.Claims.Fold.laneKey_canonical
+#audit_axioms ProtogaLattice.Claims.Fold.laneKey_decode_encode
+#audit_axioms ProtogaLattice.Claims.Fold.laneKey_injective
+#audit_axioms ProtogaLattice.Claims.Fold.laneKey_disjoint
 #audit_axioms ProtogaLattice.Claims.KeyBinding.decodeVK2_encodeVK2
 #audit_axioms ProtogaLattice.Claims.KeyBinding.encodeVK2_injective
 #audit_axioms ProtogaLattice.Claims.KeyBinding.encodeVK1_ne_encodeVK2

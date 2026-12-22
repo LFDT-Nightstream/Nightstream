@@ -459,11 +459,24 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
   - 2D Toom-8 × Toom-4 word preparation and CRT dot-product recovery for `n ≤ toom8MaxProducts` under both `PreparedSchedule` hypotheses (`Toom8x4CrtDot`).
   - Odd balanced span layouts and the exact 23-digit base-7 width for `F_q` (`RadixSpanLayout`), whole-witness `L_2` LogUp and tree-extraction norm bounds (`WholeL2LogUpExtraction`), the `F'` sampler interface (`FPrimeSamplerContractV1`), and the profile family checks (`ProfileFamilyV1`).
   - `PGL-COMPRESS-VK2` round-trip, injectivity, disjointness from `VK1` (for fitting `u64` counts), fresh-only duplex state separation when `κ` or setup mode differs on equal commitment and setup-prefix payloads, per-run rank equality checking, and fresh-only `compress/wire_kind` state separation (`CompressionKeyV2Binding`, `CompressionKappaCheck`, `FreshOnlyWireKindSeparation`).
+  - `Key28PinnedMultiRunFileAcceptance` pins the canonical kind-15 Lean file for a supplied statement, recursive key and parameter digests.
+    `Key28File.read_gate` checks the VK2 record, per-run rank, kind and both commitment lengths.
+    `Key28.Gate` compares the digest with the circuit's parameter digest and matches each decoded part and statement to the game run. `RunProof.Pre` checks its state hash.
+    `V2Key28MultiRunLayout` supplies the binary-index layout at `b = 4` for up to 128 claims.
+  - `LaneKeyWireCodec` proves canonical kind-11 decoding and protocol separation, with round-trip and injectivity for keys satisfying `LaneKey.Key.Valid`.
+    The four digest words are serialized data. Callers must authenticate them against the registered package.
   - Q15 spectral table accuracy and soundness/completeness of the 864-row CCS gadget (`SpectralQ15GadgetSoundness`), and `F'` challenge-binding transitions for `v2SamplerT27B8` and `v2SamplerT21B9` (`FPrimeBoundedNonceContract`).
   - `Params.v2Key28` parameter words, sizes, `L_2` extraction ceiling (`19,747,307,520 < 83,800,000,000`), per-query compression error `≤ 2^−120` under its explicit size antecedents (2 column variables, at most 24 witness variables per claim, lookup bounds at most 24,576, at most 128 claims, and at most 31 span variables), concrete `key28` `F'` soundness/encoding connected to `v2Key28FsVerify`, and acceptance of valid runs of up to 64 folds with step-dependent bound `384 · n` under `V2Key28LaneFits`, `Block.FitsSpans`, and `Key28.NoncesFound` for the base and each fold of that run (`V2Key28ParamsAndAdps16Gate`, `V2Key28CompressError`, `V2Key28LaneFPrime`, `V2Key28LaneComplete`).
 - **Named hypotheses in Lean:**
   - `V2Key28LaneKnowledgeSound` bridges the degree-7 norm check (`‖w‖_∞ ≤ 3`) and reverse tree extraction under `V2Key28LaneFits` (for any valid strategy on an accepted tree, with `AllZero` on fresh trees) to the exact IVC relation using the same `Key28.finalCheck` as completeness, under DR-018's `Assumption1`, closure, initial-stage admission, and an adversary step bound, matching v1's IVC boundary.
-  - `V2Key28LaneCompressedKnowledgeSound` instantiates the single-run compressed verification game fixing recursive setup mode, `VK2` binding, rank 16, and wire kind 15 for every run length against a supplied wire record, retaining explicit collision and broken-extraction terms; the gate checks the supplied commitment's length while opening that commitment and tying challenges to the wire sponge sit behind `V2Key28LaneFits`, `ReadyLayout`, `Assumption1`, closure, and the existence of a simulator satisfying both the opening probability bound and stage admission for each real strategy. `Key28Transfer` states this last hypothesis directly. `Key28.readyLayout_registered` supplies the layout premise for the registered recursive rows with `b = 4` and the binary lane index.
+  - `V2Key28LaneCompressedKnowledgeSound` bounds false histories for a selected run of a shared circuit in a batch of 1–64 runs.
+    `Key28Transfer` assumes `ReadyLayout`, `Assumption1`, closure and a simulator per real strategy satisfying both the opening probability bound and stage admission.
+    The public claim also requires `V2Key28LaneFits`.
+    The probability bound retains collision and broken-extraction terms.
+    Applying it to the event that any run fails requires separate probability accounting.
+    Binding the aggregate messages to the replayed sponge and validating the joint opening against the actual commitments remain external.
+    The caller must supply trusted VK2 parameters, commitment size, statement and layout.
+    Stock Akita rows have at most 28 witness variables. Larger logical layouts require a matching setup.
 - **Random-oracle and uniform-draw assumptions:**
   - `BoundedNonceQ15Completeness` (`uniform_t27_nonce8_honest_failure_lt`, `uniform_t26_nonce11_honest_failure_lt`) counts uniform independent five-word draws, not the deterministic Poseidon2 permutation, and makes no failure-rate claim for `(21, 9)`.
   - `BoundedNonceGrindingBound` (`bounded_nonce_grinding_adaptive_le`) and the swap-probability clause of `FreshOnlyWireKindSeparation` hold in the random-oracle model.
@@ -471,4 +484,6 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
   - `paper/checks/v2_security.py` translates the Lean-proved `L_2` extraction norms into lattice-attack bit estimates via `paper/checks/msis_cost.py` (151.31 bits ADPS16 quantum for `Params.v2Key28`, 172.25 bits for `Params.v2Key28Ternary`).
   - `paper/checks/akita_msis.py --proto-v2` checks the six stock unpatched `LayerZero-Labs/akita@d50f700` `key28` and `key19` schedules using the `L_∞`-native SIS estimator in `paper/checks/msis_cost.py` (`L2 q ≥ 173.57`, `Linf β_bkz ≥ 639`). As with v1, Akita's `key28` schedules are estimated numerically and not formally proved in Lean.
 - **Rust differential conformance:**
+  - The Lean kind-15 envelope carries VK2, ranks and parameter digests in-band. Rust's compressed proof obtains those from the registered context.
+    The kind-11 codec follows Rust's field order and validation rules. The Lean proofs cover the Lean implementation.
   - Rust remains outside the Lean proofs. The Python checkers independently replay the causal nonce transcript in `vectors/lane_fs_key28/` and `vectors/lane_package_key28/`. Rust conformance to the updated step tag and golden assignment is pending. The existing Rust tests for the earlier transcript do not establish that conformance.

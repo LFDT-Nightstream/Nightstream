@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 545 targets in 81 test modules.
-- 525 depend on: choice, Quot.sound, propext.
+- 548 targets in 82 test modules.
+- 528 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -453,6 +453,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `LaneRowElements` | `laneRowElements` | choice, Quot.sound, propext |  | `a9c7a472db832dc3` | Rust's `F` on the elements with a row (`lane::tables::Coefficients::f_front` on the `row_elements`, and `position_evals` on the `f_pairs`): when every term of `F` reads a matrix (Rust's `CcsError::EmptyTerm`), `F(0) = 0`; so a sum of `F` over the positions is its sum over those whose rows are not all zero; a row with no cell of `M_l` is zero in `M_l z`; and a row with no cell reads `0` in the matrix claims' tables (`slot_reads` and `positions` on the rows' elements, by `LaneTwistedReads`' rows' reads). |
 | `LaneTwistedReads` | `laneTwistedReads` | choice, Quot.sound, propext |  | `d915f11f6eec0b37` | Rust's twisted reads (`lane::claims::twisted_reads`, `Secret::dot`, and `row_reads`): the reading `ct(ê(β_lo) · p)` is coefficient `0` of `tw(ê_b) · p` in each coordinate `b`; so with the public factors `g_b = tw(ê_b) · ω` (`twFactorC`) a lane's read `ct(ê(β_lo) · ω · X^{−t} · w)` is coefficient `t` of the twisted copy `g_b · w`, and a piece's `ct(ê(β_lo) · ω · P · w)` is `∑_t tw(g_b P)_t cf(w)_t`; column `c`'s read `κ(c) = ct(ê(β_lo) · ω · col_c)` is `(g_b u)_0` at column `0`, and elsewhere `∑_i 3^i (g_b w_{k_i})_{t_i}` over its digits on elements read by their blocks plus its pieces' reads; and `V_{l,a}(y)` is row `y`'s private cells applied to the reads `κ_{2l+a}(c)`. |
 
+## `tests.Exec.ExecLaneKeyCodec`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `LaneKeyWireCodec` | `laneKeyWireCodec` | choice, Quot.sound, propext |  | `a8e30c82bae13750` | Kind 11 decodes exactly the valid canonical keys, injectively within each protocol and disjointly across protocols. |
+
 ## `tests.Exec.ExecLaneReuse`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -661,15 +667,17 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `V2Key28CompressError` | `compressError` | choice, Quot.sound, propext |  | `5ab0d5c6f5e38805` | For at most 128 claims on the rank-16 lane cube within the lookup and span bounds, the radix-7 verifier's error per query is at most two to the negative 120. |
 | `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `b092b8459d153fe0` | For a fitting circuit, a valid run of up to 64 steps is accepted when nonce search succeeds at its base and every fold. |
-| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1 | `cb8cd19e2b3bf462` | VK2 binding, rank 16, wire kind 15 and the split-decider extraction bound under opening knowledge with admission of the chosen simulator, the layout conditions, fold knowledge and closure. |
+| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1 | `cf0d7b541688781f` | For any selected run in the kind-15 batch, the split-decider extraction bound holds under opening knowledge with admission of the chosen simulator, the layout conditions, fold knowledge and closure. |
 | `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `b935cd2441b6dc4a` | Satisfying assignments imply the byte verifier's transition. |
 | `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `8bf1c14ace70e06e` | Whole-witness tree extraction and reverse extraction with fold knowledge and closure. |
+| `V2Key28MultiRunLayout` | `multiRunLayout` | choice, Quot.sound, propext |  | `2812b4ff66e8e011` | The rank-16 layout supports up to 64 runs and 128 claims with the registered rows as minimum sizes. |
 | `V2Key28ParamsAndAdps16Gate` | `paramsAndGate` | choice, Quot.sound, propext |  | `9f538523291e6e76` | Parameter words, dimensions, interactive errors for the full box and accepted grid and both whole-witness bounds compared with the externally supplied ceiling. |
 
 ## `tests.Exec.ExecV2Key28Comparator`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
+| `Key28PinnedMultiRunFileAcceptance` | `pinnedMultiRunFileAcceptance` | choice, Quot.sound, propext |  | `1380c3a4390358c1` | The kind-15 reader accepts exactly the pinned multi-run byte layout, recursive VK2 and matching public parameters. |
 | `Key28PinnedStepAcceptance` | `pinnedStepAcceptance` | choice, Quot.sound, propext |  | `43eeb9df503ce3bd` | Acceptance is equivalent to a canonical 5856-byte proof with four valid nonces and the exact replay output. |
 | `Key28SeededWitnessAgreement` | `seededWitnessAgreement` | choice, Quot.sound, propext |  | `09c8feec8f693324` | The relation's break predicate on decoded bits agrees with the seeded rank-16 equation and the squared Euclidean bound. |
 

@@ -109,6 +109,7 @@ roots = [
   "tests.Exec.ExecJointBlock",
   "tests.Exec.ExecChange",
   "tests.Exec.ExecCompressionBinding",
+  "tests.Exec.ExecLaneKeyCodec",
   "tests.Exec.ExecV2Key28",
   "tests.Exec.ExecV2Key28Sumcheck",
   "tests.Exec.ExecV2Key28Comparator",

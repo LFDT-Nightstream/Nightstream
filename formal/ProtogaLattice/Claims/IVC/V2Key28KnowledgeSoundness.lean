@@ -58,7 +58,7 @@ theorem v2Key28Lane_knowledgeSound (fits : V2Key28LaneFits h8 B spans) :
         n * ε * Fintype.card ch.last.Tape :=
   Exec.IVC.v2Key28Lane_reverse h8 seed B spans fits
 
-variable (cfg : Key28.Config) (wire : Key28.Wire)
+variable {k : ℕ} (c : Fin k) (cfg : Key28.Config k) (wire : List UInt8)
 
 open Classical in
 theorem v2Key28Lane_knowledgeSound_compressed (fits : V2Key28LaneFits h8 B spans) :
@@ -67,20 +67,20 @@ theorem v2Key28Lane_knowledgeSound_compressed (fits : V2Key28LaneFits h8 B spans
     let R := v2Key28LaneRelations h8 seed B spans
     let T := Key28.types X
     let G := Key28.setup X cfg wire rfl
-    let D := Key28.Result X
-    let accept := Key28.accepted X cfg wire
-    let extract := Key28.extractOf X G
+    let D := Key28.Result X k
+    let accept := Key28.accepted X c cfg wire
+    let extract := Key28.extractOf X c G
     ∀ (_ready : Key28.ReadyLayout X cfg wire rfl)
     {Admitted : NifsAdversary T → Prop} {StageAdmitted : Stage T D → Prop}
     {Efficient : (a : NifsAdversary T) → NifsExtractor a → Prop} {ε : ℝ}
     (_ha : Assumption1 S R Admitted Efficient ε) (_closed : Closed S R Admitted StageAdmitted Efficient)
     (queries : ℕ) (opening : ℝ) {Real : Type} (wins : Real → ℝ)
     (_knowledge : ∀ real, ∃ sim : Strategy D,
-      wins real ≤ prob sim (restore G.game queries []) (Key28.FalseHistory X) + opening ∧
-      StageAdmitted ((Key28.adversary X G sim queries).stageSplit S R extract))
+      wins real ≤ prob sim (restore G.game queries []) (Key28.FalseHistory X c) + opening ∧
+      StageAdmitted ((Key28.adversary X c G sim queries).stageSplit S R extract))
     (real : Real),
     ∃ sim : Strategy D,
-      ∃ ch : Chain S R ((Key28.adversary X G sim queries).stageSplit S R extract) 63,
+      ∃ ch : Chain S R ((Key28.adversary X c G sim queries).stageSplit S R extract) 63,
         ch.Efficient Efficient ∧
         ((ch.last.failuresOf S R (S.AcceptsSplit accept)).card : ℝ) ≤
           (63 * ε + queries * (1 / 2 ^ 120)) * Fintype.card ch.last.Tape ∧
@@ -89,6 +89,6 @@ theorem v2Key28Lane_knowledgeSound_compressed (fits : V2Key28LaneFits h8 B spans
             (∃ a b, ch.last.pending d = Pending.done (Extraction.collision a b)) ∨
               ∃ b, ch.last.pending d = Pending.done (Extraction.broken b)).card : ℝ) /
             Fintype.card ch.last.Tape :=
-  Exec.IVC.v2Key28Lane_knowledgeSound_compressed h8 seed B spans fits cfg wire
+  Exec.IVC.v2Key28Lane_knowledgeSound_compressed h8 seed B spans fits c cfg wire
 
 end ProtogaLattice.Claims.IVC

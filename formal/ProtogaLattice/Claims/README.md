@@ -16,11 +16,23 @@
 
 * [F′](FPrime/V2Key28.lean) requires a fitting layout. For `v2Key28_fprime_sound`, the assignment must satisfy the circuit and set column zero to one. For `v2Key28_radix_encoding`, the block must also fit its spans.
 * [Run completeness](IVC/V2Key28Completeness.lean) requires both fits, a valid run of at most 64 steps and successful nonce search at the base and every fold. The [bounded-nonce](FPrime/BoundedNonce.lean) failure estimates assume uniform independent draws.
-* [Reverse extraction](IVC/V2Key28KnowledgeSoundness.lean) requires fold knowledge, closure and stage admission. The compressed theorem also requires a ready layout and an admitted simulator meeting the opening bound. Its conclusion retains the collision and whole-witness Module-SIS events.
-* [VK2 binding](Compression/KeyBinding.lean) requires representable counts for injectivity. `v2Key28_gate_bound` checks rank 16 and kind 15. [Toom-8×4 reconstruction](Ring/Toom8x4.lean) requires both prepared schedules and at most `toom8MaxProducts` products.
+* [Reverse extraction](IVC/V2Key28KnowledgeSoundness.lean) applies to any selected run in a batch of 1–64 runs of the same circuit.
+  The compressed theorem requires a fitting circuit, a ready layout, fold knowledge, closure and an admitted simulator meeting the opening bound for that run.
+  The bound retains collision and whole-witness Module-SIS events.
+  `Key28.readyLayout_registered_multi` supplies the layout for the binary lane index and `b = 4`, expanding the dimensions when needed.
+  Callers must separately establish availability of the opening setup at those dimensions.
+* [VK2 binding](Compression/KeyBinding.lean) requires representable counts for injectivity.
+  Given the game gate, `v2Key28_gate_bound` recovers a successful kind-15 read with recursive VK2, rank 16 for every run and both commitment lengths checked.
+  Register the key, lengths, steps and endpoints independently of the proof.
+  The game checks the parameter digest against the circuit and links each fresh output through `RunProof.Pre`.
+  The opening and transcript simulation remain caller obligations.
+* [Kind-11 keys](Fold/LaneKeyCodec.lean) use the caller's full or compact protocol.
+  `laneKey_canonical` characterizes exact decoding, `laneKey_decode_encode` and `laneKey_injective` require valid keys, and `laneKey_disjoint` excludes acceptance under the other protocol.
+  Authenticate the decoded public parameter digest against the trusted circuit package.
+* [Toom-8×4 reconstruction](Ring/Toom8x4.lean) requires both prepared schedules and at most `toom8MaxProducts` products.
 
-The [frozen comparator](../../comparator/Trusted/V2Key28.lean) specifies exact step acceptance and the seeded whole-witness bound.
-[The audited proofs](../../tests/Exec/ExecV2Key28Comparator.lean) check both equivalences.
+The [frozen comparator](../../comparator/Trusted/V2Key28.lean) specifies exact step acceptance, the seeded whole-witness bound and multi-run file acceptance.
+[The audited proofs](../../tests/Exec/ExecV2Key28Comparator.lean) check all three equivalences.
 Public theorems must state their hypotheses and apply one source theorem directly.
 Regenerate the [premise list](../../artifacts/claims-premises.tsv) from [PremiseCensus](../../tests/Meta/PremiseCensus.lean) when adding a claim.
 

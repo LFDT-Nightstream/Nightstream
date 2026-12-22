@@ -650,6 +650,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/Fold/`
 
+* [LaneKeyCodec.lean](ProtogaLattice/Claims/Fold/LaneKeyCodec.lean): Kind-11 verifier key round trip, uniqueness and protocol separation
 * [Paper.lean](ProtogaLattice/Claims/Fold/Paper.lean): The Figure 2 fold and its opening extractor
 * [Repaired.lean](ProtogaLattice/Claims/Fold/Repaired.lean): The DR-001 fold and its witness extractor
 * [Retry.lean](ProtogaLattice/Claims/Fold/Retry.lean): Extractor retry cost and success
@@ -1108,6 +1109,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Direct.lean](ProtogaLattice/Implementation/Compression/Files/Direct.lean): Canonical kind-17 v1 files for one-step joint lanes
 * [DirectReplay.lean](ProtogaLattice/Implementation/Compression/Files/DirectReplay.lean): Poseidon2 replay of the DR-034 factored one-step sum-checks
+* [Key28VerifiedFile.lean](ProtogaLattice/Implementation/Compression/Files/Key28VerifiedFile.lean): Rank-16 kind-15 framing above the joint opening
 * [ScheduledFile.lean](ProtogaLattice/Implementation/Compression/Files/ScheduledFile.lean): Kind-15 files under the registered v1 key30 schedule
 * [VerifiedFile.lean](ProtogaLattice/Implementation/Compression/Files/VerifiedFile.lean): From the registered kind-15 file to its running and fresh witnesses
 
@@ -1189,6 +1191,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Basic.lean](ProtogaLattice/Implementation/Folding/Boot/Computation/Basic.lean): PGL-Boot on the homogenized accumulator, executable
 * [Divide.lean](ProtogaLattice/Implementation/Folding/Boot/Computation/Divide.lean): Division by the generators `Z_rs`, executable
 * [Repair.lean](ProtogaLattice/Implementation/Folding/Boot/Computation/Repair.lean): DR-004's repaired boot, executable
+
+`ProtogaLattice/Implementation/Folding/Lane/`
+
+* [KeyCodec.lean](ProtogaLattice/Implementation/Folding/Lane/KeyCodec.lean): Kind-11 LaneKey versions 1–4 (folding/mod.rs and circuit/ccs/mod.rs)
 
 `ProtogaLattice/Implementation/Folding/Lane/Computation/`
 
@@ -2164,6 +2170,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Compression/Transcript/`
 
 * [Incremental.lean](ProtogaLattice/Proofs/Compression/Transcript/Incremental.lean): One pass from kind-15 sum-check states to challenges and wire coefficients
+* [Key28SendFile.lean](ProtogaLattice/Proofs/Compression/Transcript/Key28SendFile.lean): Exact rank-16 file acceptance and VK2 binding
 * [Online.lean](ProtogaLattice/Proofs/Compression/Transcript/Online.lean): Driving kind-15 sum-check provers from the verifier's duplex state
 * [Prover.lean](ProtogaLattice/Proofs/Compression/Transcript/Prover.lean): Producing a kind-15 argument in the order of the transcript schedule
 * [QueryFloor.lean](ProtogaLattice/Proofs/Compression/Transcript/QueryFloor.lean): Draw counts on accepting compressed verifier paths
@@ -2263,6 +2270,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Chain.lean](ProtogaLattice/Proofs/Folding/Lane/Chain.lean): DR-030: the run on the lane cube, extraction backwards over its folds
 * [Count.lean](ProtogaLattice/Proofs/Folding/Lane/Count.lean): DR-030: the stacked front end on the lane cube, on fixed openings, counted
 * [FourPoint.lean](ProtogaLattice/Proofs/Folding/Lane/FourPoint.lean): DR-030 specialization for the compiled four-matrix gate
+* [KeyCodec.lean](ProtogaLattice/Proofs/Folding/Lane/KeyCodec.lean): LaneKey canonical versions and protocol separation
 * [Layout.lean](ProtogaLattice/Proofs/Folding/Lane/Layout.lean): DR-030: the hybrid layout, a witness's lanes decoded into its columns
 * [PairDensity.lean](ProtogaLattice/Proofs/Folding/Lane/PairDensity.lean): Density of collision witnesses after selecting a pair of accepting final challenges
 * [Phases.lean](ProtogaLattice/Proofs/Folding/Lane/Phases.lean): Sequential and simultaneous contributions to a lane sum-check message
@@ -3811,6 +3819,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecLaneFPrime.lean](tests/Exec/ExecLaneFPrime.lean): `F'` on the lane cube, its IVC and its package: DR-030's unit H4
 * [ExecLaneFinal.lean](tests/Exec/ExecLaneFinal.lean): The compressed final verifier and IVC knowledge with compressed final proofs on the lane cube
 * [ExecLaneKernels.lean](tests/Exec/ExecLaneKernels.lean): The lane prover's kernels as Lean identities
+* [ExecLaneKeyCodec.lean](tests/Exec/ExecLaneKeyCodec.lean): Full and compact LaneKey envelopes
 * [ExecLaneReuse.lean](tests/Exec/ExecLaneReuse.lean): Lane provers at the initial accumulator on the kind-15 transcript
 * [ExecLaneReuseFourPoint.lean](tests/Exec/ExecLaneReuseFourPoint.lean): The four-point lane prover at the initial accumulator on the kind-15 transcript
 * [ExecMemory.lean](tests/Exec/ExecMemory.lean): Memory checking for Starstream's runs on the IVC: the circuit, its block and Rust's cells
@@ -3836,7 +3845,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecSumcheckFiles.lean](tests/Exec/ExecSumcheckFiles.lean): Simultaneous substitutions in both compression formats
 * [ExecSumcheckOptimizations.lean](tests/Exec/ExecSumcheckOptimizations.lean): Replacing the reference provers without changing the compression checks
 * [ExecV2Key28.lean](tests/Exec/ExecV2Key28.lean): Rank-16 balanced radix-7 circuit, folding and compressed extraction
-* [ExecV2Key28Comparator.lean](tests/Exec/ExecV2Key28Comparator.lean): Agreement with the frozen rank-16 verifier and whole-L2 witness
+* [ExecV2Key28Comparator.lean](tests/Exec/ExecV2Key28Comparator.lean): Agreement with the frozen rank-16 verifier, whole-L2 witness and multi-run file
 * [ExecV2Key28Sumcheck.lean](tests/Exec/ExecV2Key28Sumcheck.lean): Four-point and pair-fold executions of the rank-16 prover
 
 `tests/Meta/`

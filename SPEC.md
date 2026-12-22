@@ -715,8 +715,28 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   After `n` folds, `Key28.finalCheck` requires `‖W‖_∞ ≤ n · 128 · (4 − 1) = 384 · n` for the final witness.
   `Key28.finalCheck_running` lifts that executable check to the running relation used by knowledge soundness.
   `V2Key28LaneKnowledgeSound` (`8bf1c14ace70e06e`) links extraction under `V2Key28LaneFits` (for any valid strategy on an accepted tree, with `AllZero` on fresh trees) to the fresh relation with coefficient bound 3 and proves reverse extraction under `Assumption1`, closure, initial-stage admission, and an adversary step bound.
-  `V2Key28LaneCompressedKnowledgeSound` (`cb8cd19e2b3bf462`) applies to the single-run rank-16 compression game with recursive setup mode, `VK2` binding, and a rank check on a supplied wire record, retaining explicit collision and broken-extraction terms.
-  `Key28.Gate` requires general compression (kind 15) for both one-step and longer radix-7 runs.
+  `V2Key28LaneCompressedKnowledgeSound` (`cf0d7b541688781f`) bounds false histories for any selected run among 1–64 runs of one circuit.
+  Each run has 1–64 steps. The rank-16 game uses four row variables, two column variables and four lookups.
+  Given `V2Key28LaneFits`, `ReadyLayout`, `Assumption1`, closure and an admitted simulator satisfying the opening bound for the selected run, the transfer charges 63 fold errors, at most 2⁻¹²⁰ per query, the opening error and explicit collision or broken-extraction events.
+  Joint opening verification and the correspondence between the aggregate argument and the wire sponge remain external obligations.
+- **Multi-run layout.** `V2Key28MultiRunLayout` (`2812b4ff66e8e011`) proves `ReadyLayout` for the binary index and `b = 4` with the three registered recursive rows as minimum dimensions.
+  With k runs and r runs longer than one step, `claimList` orders the r running claims before the k fresh claims, at most 128 in total.
+  Each witness occupies 2²⁴ cells. The r running count slices occupy 2¹⁶ cells each after the witnesses.
+  `Key28.readyLayout_registered_multi` allows the witness dimension to grow to cover the total and uses the running span for the inverse table.
+  A 64-run batch with 128 claims needs 32 witness variables and 30 span variables plus two inverse column variables. This exceeds the stock Akita schedules.
+- **Rank-16 kind-15 file.** `Key28PinnedMultiRunFileAcceptance` (`1380c3a4390358c1`) pins exact decoding under the supplied statements, key and parameter digests.
+  The Lean envelope begins with `PGL`, kind 15, version 1 and a counted recursive VK2 for 2¹⁸ blocks and rank 16.
+  Each run carries its rank, four parameter digest words, the full rank-16 accumulator for runs longer than one step, 16 fresh commitment rings and four input words.
+  One-step runs reconstruct the initial accumulator.
+  The suffix contains 24 rounds of nine extension elements per run, five families of 64 extension elements per claim, counted witness and inverse commitments, counted four-element main rounds, the witness value, four inverse values, the key part, 24 counted three-element key rounds, the key value and a counted opening.
+  Counts and field words use canonical LE8. Each extension element uses two field words. The main round count and both commitment lengths must match the registered dimensions and size. Trailing bytes fail.
+  `Key28File.canonical` and `Key28File.read_encode` characterize successful reads and round trips for well-formed files.
+  `Key28.Gate` checks the digest against the circuit and matches steps, endpoints, accumulators, fresh commitments and inputs to every game run. `RunProof.Pre` checks the output state link.
+  Rust's kind-15 proof obtains VK2, ranks and parameter digests from the verifier context instead of carrying those additional fields.
   Only ternary profiles (`b = 2`) can use direct fresh-only compression (kinds 16 and 17).
-  Binding the wire commitment to the opened witness and deriving challenges from the wire sponge rest on `V2Key28LaneFits`, `ReadyLayout`, `Assumption1`, closure, and opening knowledge for false histories with stage admission for the chosen simulator.
-  `Key28.readyLayout_registered` supplies `ReadyLayout` for the three registered recursive schedules with `b = 4` and the binary lane index.
+- **Kind-11 lane keys.** `LaneKeyWireCodec` (`a8e30c82bae13750`) specifies canonical decoding, round trips and injectivity on valid keys, and disjoint acceptance under the two protocols in `crates/protogalattice/src/folding/mod.rs`.
+  After `PGL`, kind 11 and the version byte, encode rank, range parameter and fold limit as LE4.
+  Versions 1 (full) and 2 (compact) imply operator bound 128. Versions 3 (full) and 4 (compact) insert the bound as LE8 here and accept only 21 or 27.
+  Then encode the two dimension exponents, matrix and term counts, each term's coefficient and counted matrix indices, the state width, each matrix's counted public cells and four parameter digest words.
+  Sizes and indices use LE4. Field elements use canonical LE8.
+  The reader validates the profile and CCS summary, requires the caller's protocol and consumes the entire input. The caller authenticates the digest.

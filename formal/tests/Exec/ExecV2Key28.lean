@@ -106,15 +106,38 @@ theorem laneKnowledgeSound : V2Key28LaneKnowledgeSound := by
     Claims.IVC.v2Key28Lane_circuitSound h8 seed B spans fits,
     Claims.IVC.v2Key28Lane_knowledgeSound h8 seed B spans fits⟩
 
-/-- VK2 binding, rank 16, wire kind 15 and the split-decider extraction bound under opening
+/-- The rank-16 layout supports up to 64 runs and 128 claims with the registered rows as minimum sizes. -/
+def V2Key28MultiRunLayout : Prop :=
+  ∀ {k n : ℕ} (X : Key28.Shape n) (idx : X.idx = binEquiv 6), X.b = 4 → 1 ≤ k → k ≤ 64 →
+    ∀ (st : Fin k → Lane.Key28File.Statement) (row : ℕ × ℕ), row ∈ Key28.registeredRows →
+    ∀ (commitment prefixes wire : List UInt8) (size : ℕ),
+      Key28.ReadyLayout X (Key28.registered st row commitment prefixes size) wire idx ∧
+      ∀ steps : Fin k → ℕ, Lane.claimCount steps ≤ 128
+
+theorem multiRunLayout : V2Key28MultiRunLayout := by
+  intro k n X idx hb lo hi st row _ commitment prefixes wire size
+  exact ⟨Key28.readyLayout_registered_multi X wire idx hb lo hi st row commitment prefixes size,
+    fun steps => Key28.claims_le steps hi⟩
+
+#guard
+  let steps := fun _ : Fin 64 => 64
+  let layout := Key28.registeredLayout 28 steps
+  Lane.claimCount steps == 128 && layout.witnessVars == 32 && layout.spanVars == 30
+
+#guard
+  let steps := fun _ : Fin 64 => 1
+  let layout := Key28.registeredLayout 26 steps
+  Lane.claimCount steps == 64 && layout.witnessVars == 30 && layout.spanVars == 0
+
+/-- For any selected run in the kind-15 batch, the split-decider extraction bound holds under opening
 knowledge with admission of the chosen simulator, the layout conditions, fold knowledge and closure. -/
 def V2Key28LaneCompressedKnowledgeSound : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
     V2Key28LaneFits h8 B spans → Key28CompressedKnowledge h8 seed B spans
 
 theorem laneCompressedKnowledgeSound : V2Key28LaneCompressedKnowledgeSound :=
-  fun h8 seed B spans fits cfg wire =>
-    Claims.IVC.v2Key28Lane_knowledgeSound_compressed h8 seed B spans cfg wire fits
+  fun h8 seed B spans fits _ c cfg wire =>
+    Claims.IVC.v2Key28Lane_knowledgeSound_compressed h8 seed B spans c cfg wire fits
 
 private def oneBlock : Circuit.Key28.Shape 16 0 4 where
   sponge := Duplex.v1
@@ -144,7 +167,8 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.prefix_eq private_in ProtogaLattice.Proofs.IVC.Scheme.Key28Prover
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.replay_prefix private_in ProtogaLattice.Proofs.IVC.Scheme.Key28Prover
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.finalCheck_running
-#audit_axioms ProtogaLattice.Exec.IVC.Key28.readyLayout_registered
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.readyLayout_registered_multi
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.claims_le
 #audit_axioms ProtogaLattice.Exec.RadixSeven.product_eq private_in ProtogaLattice.Proofs.IVC.Scheme.Septenary
 #audit_axioms ProtogaLattice.Exec.RadixSeven.inv7_divisible
 #audit_axioms ProtogaLattice.Exec.RadixSeven.inv7_candidates
@@ -316,3 +340,5 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.key28_transfer
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.terminal
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.terminal_for
+
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28.multiRunLayout

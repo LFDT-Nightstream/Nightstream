@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.FPrime.V2Key28
+import ProtogaLattice.Implementation.FPrime.Key28Verifier
 
 /-! # Canonical rank-16 step bytes and bounded transcript replay -/
 
@@ -8,11 +8,6 @@ open ProtogaLattice.Math ProtogaLattice.Exec.IVC ProtogaLattice.Relations
 attribute [local instance high] neZero_64
 attribute [local instance] fact_nonSquare_v1
 local notation "Q" => Params.v1Modulus
-
-def q15Passes (T : ℕ) (xs : Fin 5 → Fin Q) : Bool :=
-  let c : RqC Q 64 := challengeOfDraw xs
-  (List.finRange 32).all fun k =>
-    decide (eval32SqQ15 (fun i => centre (c.coeff i)) k ≤ (q15ThresholdSq T : ℤ))
 
 theorem q15Passes_iff (T : ℕ) (xs : Fin 5 → Fin Q) :
     q15Passes T xs = true ↔ drawDigits xs ∈ boxQ15Accept T := by
@@ -29,29 +24,11 @@ theorem q15Passes_iff (T : ℕ) (xs : Fin 5 → Fin Q) :
 
 namespace Key28
 
-abbrev Shape (κ m ℓz : ℕ) := LaneIVC Q 2 64 64 κ 6 m ℓz 4 3 1
-abbrev Statement {κ m ℓz : ℕ} (X : Shape κ m ℓz) :=
-  LaneStatement Q 2 64 κ 6 m 4 3 1 X.dk.cs.w
-
-def profile (m : ℕ) := { Params.v2Key28 with m := 2 ^ m, ℓn := m }
-
-def pass (bs : List UInt8) (n : Fin Q) : Bool :=
-  decide (n.val < 256) && q15Passes 27 (boundedNonceDraw bs n)
-
-def passes (offset : ℕ) (outs : List (List (Fin Q))) (a : Advice) : Bool :=
-  (List.finRange 4).all fun i => pass (drawBytes (outs.getD (offset + i.val) [])) (a i 0)
-
 theorem passes_iff (offset : ℕ) (outs : List (List (Fin Q))) (a : Advice) :
     passes offset outs a = true ↔ v2SamplerT27B8.HonestRequests offset outs a := by
   simp only [passes, List.all_eq_true, List.mem_finRange, true_implies, pass, Bool.and_eq_true,
     decide_eq_true_eq, q15Passes_iff]
   rfl
-
-def replay (m : ℕ) (a : Advice) (outs : List (List (Fin Q))) :
-    StackChallenges Q 2 64 6 (6 + m) 3 :=
-  let c := fun i : Fin 4 =>
-    challengeOfDraw (N := 64) (boundedNonceDraw (drawBytes (outs.getD (4 + (6 + m) + i.val) [])) (a i 0))
-  { stackChallengesOf (N := 64) 6 (6 + m) 3 outs with σ := c 0, δ := c 1, αF := c 2, c := c 3 }
 
 theorem replay_eq (m : ℕ) (a : Advice) (outs : List (List (Fin Q))) :
     replay m a outs = v2SamplerT27B8.replay (ℓ₁ := m) a outs := by
@@ -72,14 +49,6 @@ theorem replay_bound (m : ℕ) (a : Advice) (outs : List (List (Fin Q)))
   exact ⟨hb 0, hb 1, hb 2, hb 3⟩
 
 variable {κ m ℓz : ℕ} (X : Shape κ m ℓz)
-
-def encode (π : X.types.Proof) (a : Advice) : List UInt8 :=
-  encodeStackProof π ++ (RqC.ofFn fun i => a i 0).encode
-
-def decode (bs : List UInt8) : Option (X.types.Proof × Advice) :=
-  let kh := mergedKh X.b X.dk.cs.degree
-  (decodePair (stackProofLen 64 6 m kh kh 6 1) (decodeStackProof 64 6 m kh kh 6 1)
-    (RqC.decode (q := Q) (N := 4)) bs).map fun p => (p.1, fun i _ => p.2.coeff i)
 
 theorem decode_encode (π : X.types.Proof) (a : Advice) :
     decode X (encode X π a) = some (π, a) := by
@@ -102,29 +71,11 @@ theorem decode_eq_some_iff (bs : List UInt8) (π : X.types.Proof) (a : Advice) :
   · rintro rfl
     exact decode_encode X π a
 
-def ValidProfile : Prop :=
-  κ = 16 ∧ X.params = (profile m).words ∧ X.b = 4 ∧ X.L = 64 ∧ X.dk.cs.degree = 7
-
-instance : Decidable (ValidProfile X) := by unfold ValidProfile; infer_instance
-
-def check (x : Statement X) (π : X.types.Proof) (a : Advice) : Option X.types.Running :=
-  let outs := SamplerContract.requestsWith X a x π
-  let ch := replay m a outs
-  if passes (4 + (6 + m)) outs a ∧ x.index < X.L ∧ laneHolds X.idx X.bits X.b X.dk.cs
-    x.state x.acc ch.α ch.βlo ch.γ ch.ρ ch.lam π.msgs π.v1 π.v0 π.Y1 π.Y0 = true then
-    some (laneOut X.idx X.bits x ch π)
-  else none
-
 end Key28
 
 open Key28
 
 variable {κ m ℓz : ℕ} (X : Shape κ m ℓz) (x : Statement X)
-
-def v2Key28FsCheck (bs : List UInt8) : Option X.types.Running :=
-  if ValidProfile X then (decode X bs).bind fun p => check X x p.1 p.2 else none
-
-def v2Key28FsVerify (bs : List UInt8) := v2Key28FsCheck X x bs
 
 theorem v2Key28FsVerify_bound {bs : List UInt8} {U : X.types.Running}
     (h : v2Key28FsVerify X x bs = some U) :
@@ -155,12 +106,6 @@ set_option maxRecDepth 20000
 set_option maxHeartbeats 1200000
 variable {n : ℕ} (Y : Key28Shape n)
 
-def priorStatement (i : Protocols.IVC.Input Y.types) : Statement Y :=
-  ⟨Duplex.bytesOfElems (List.ofFn i.key), i.iteration - 1, i.running, i.fresh.1, i.fresh.2⟩
-
-def inputStatement (i : Protocols.IVC.Input Y.types) : Statement Y :=
-  { priorStatement Y i with index := (Fin.ofNat Q i.iteration - 1).val }
-
 theorem inputStatement_pos (i : Protocols.IVC.Input Y.types) (hi : 0 < i.iteration)
     (hq : i.iteration < Q) : inputStatement Y i = priorStatement Y i := by
   have hv : (Fin.ofNat Q i.iteration).val = i.iteration := Nat.mod_eq_of_lt hq
@@ -171,9 +116,6 @@ theorem stmt_eval (inp : LaneFInput Y) (env : Env Q) (w : Y.types.Witness) :
     inp.stmt.eval 2 env = inputStatement Y (inp.eval env w) := by
   simp only [inputStatement, priorStatement, LaneFInput.eval, LaneFInput.stmt,
     LLaneStatement.eval, Lin.eval_sub, Lin.eval_ofConst, Fin.ofNat_val_eq_self]
-
-def ValidAdvice (i : Protocols.IVC.Input Y.types) (a : Advice) :=
-  v2SamplerT27B8.HonestRequests 28 (SamplerContract.requestsWith Y a (inputStatement Y i) i.proof) a
 
 theorem honest_initial (i : Protocols.IVC.Input Y.types) (o : Protocols.IVC.Output Y.types)
     (a : Advice) (hi : i.iteration < Q) (h : ValidAdvice Y i a) : Honest Y a i o := by
@@ -262,7 +204,7 @@ theorem advice_sound (h8 : 4 + 4 < 2 ^ n) (seed : List UInt8) (B : Block Q 4) (s
   obtain ⟨_, hrows⟩ := (satC_linkedCCS_iff z hz 4 _ (by
     simp only [assemble, List.length_append, List.length_map]
     rw [← Nat.add_assoc]; exact hR)).mp hsat
-  rw [assemble, rowsHold_append] at hrows
+  rw [assemble, rowsHold_append, ops_eq] at hrows
   exact circuit_valid Z _ ((onInputs Z).sound _ _ (depends Z).1 hrows.1)
 
 end Key28

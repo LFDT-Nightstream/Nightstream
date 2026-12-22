@@ -11,6 +11,10 @@ attribute [local instance] fact_nonSquare_v1
 set_option maxRecDepth 20000
 set_option maxHeartbeats 1000000
 
+theorem v2Key28Lane_grid_error :
+    RoK.knowledgeError (Key28.gridRounds (boxQ15ChallengeSet 27 (by decide)).C.card) < 1 / 2 ^ 120 :=
+  Exec.IVC.Key28.grid_error
+
 section Tree
 
 variable {ℓz : ℕ} (X : Key28Shape ℓz)

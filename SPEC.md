@@ -706,18 +706,20 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
 - **Multi-profile compression key binding.** Non-v1 compression keys serialize with the `PGL-COMPRESS-VK2` prefix binding rank `κ` and setup mode (recursive or direct), while v1 keeps `PGL-COMPRESS-VK1`. `CompressionKappaCheck` (`4c24ed5ca6907f3f`) proves rank matching for every run list, `CompressionKeyV2Binding` (`6083302a21875f4b`) proves `VK2` round-trip, injectivity, disjointness from `VK1` (for fitting `u64` counts), and fresh-only duplex state separation when `κ` or setup mode differs on equal commitment and setup-prefix payloads, and `FreshOnlyWireKindSeparation` (`104521fbf32f58a7`) proves that `VK2` domain-separates wire kinds 16 and 17 via `compress/wire_kind` (`vectors/compression_v2_binding/`).
 - **Bounded-nonce Q15 challenge sampler (DR-041).** Each challenge absorbs five transcript words and one `b`-bit nonce under `ProtogaLattice/v2/sampler/bounded_nonce` (`boundedNonceTag`), decodes `[-2, 2]^64`, and enforces squared Q15 spectral magnitude `≤ (32768 T − 91)^2` across all 32 upper-half-plane roots of `X^64 + 1` (the odd-indexed 128th roots of unity) in 864 degree-7 CCS rows (`SpectralQ15GadgetSoundness` (`e7b56f24efcd0dbf`)). `FPrimeBoundedNonceContract` (`992f7af99f0a3cd5`) lifts `v2SamplerT27B8` (`T = 27, b = 8`) to `F'` lane transitions. `BoundedNonceQ15Completeness` (`38d708e76ceab74e`) and `BoundedNonceGrindingBound` (`508d2eda9f937a79`) prove the uniform-draw completeness and random-oracle grinding bounds (`vectors/sampler_v2/`).
 - **Concrete `key28` profile and IVC (DR-042).** `Params.v2Key28` sets `κ = 16`, `m = 2^18`, `b = 4` (radix 7, 23 digits), `L = 64`, `T_op = 27`, `b_nonce = 8`, and `gamma_inf = 24,576`, with parameter words `[q, 64, 16, 262144, 8, 1, 1, 2, 64, 3, 2, 27]` (`vectors/params/v2_key28.json`, `vectors/lane_fs_key28/`). `V2Key28ParamsAndAdps16Gate` (`9f538523291e6e76`) proves the `L_2` extraction bound `19,747,307,520 < 83,800,000,000` (151.31 bits ADPS16 quantum via `paper/checks/v2_security.py`), and `V2Key28CompressError` (`b6697a8d45b19d04`) proves per-query compression error `≤ 2^−120` under its explicit size antecedents (2 column variables, at most 24 witness variables per claim, lookup bounds at most 24,576, at most 128 claims, and at most 31 span variables).
-  `V2Key28LaneFPrime` (`66c5e0f040260751`) proves transition soundness for a fitting block and encoding for honest transitions with fitting spans.
-  `V2Key28StepReplay` (`23bffd2c054c455c`) bounds the challenges accepted by `v2Key28FsVerify`.
+  `Claims.IVC.v2Key28Lane_grid_error` proves that the interactive step error is strictly below 2⁻¹²⁰ for uniform draws from the accepted Q15 challenge set at threshold 27.
+  `V2Key28LaneFPrime` (`b700612fa5c65f1f`) proves transition soundness for a fitting block and encoding for honest transitions with fitting spans.
+  `Key28.program_eq` proves that the program used for assembly equals the executable part of the circuit for every input.
+  `V2Key28StepReplay` (`84e6265a0baba11c`) bounds the challenges accepted by `v2Key28FsVerify`.
   The proof contains 728 field words followed by four canonical nonce words in the order σ, δ, αF, c, for a total of 5,856 bytes.
   `Key28.decode_eq_some_iff` proves that decoding succeeds exactly on the canonical encoding of the returned proof and advice.
   The main sponge absorbs the σ, δ and αF nonces immediately after their respective seed squeezes, with the δ nonce before F. Only the local sampler consumes the c nonce.
   Each nonce must be below 256. Acceptance implies that each replayed challenge has Euclidean operator norm at most 27.
-  `V2Key28LaneComplete` (`50bb5771a2b39f47`) proves acceptance for valid runs of at most 64 steps under `V2Key28LaneFits`, `Block.FitsSpans`, and `Key28.NoncesFound` (nonce search succeeds at the base and each fold reached by this run).
+  `V2Key28LaneComplete` (`0649602e6e4628c5`) proves acceptance for valid runs of at most 64 steps under `V2Key28LaneFits`, `Block.FitsSpans`, and `Key28.NoncesFound` (nonce search succeeds at the base and each fold reached by this run).
   After `n` folds, `Key28.finalCheck` requires `‖W‖_∞ ≤ n · 128 · (4 − 1) = 384 · n` for the final witness.
   `Key28.finalCheck_running` lifts that executable check to the running relation used by knowledge soundness.
   `V2Key28TreeExtraction` (`1078dbd05a8ffc89`) treats accepted degree-seven trees with a valid strategy. Fresh-tree extraction requires zero differences throughout.
-  `V2Key28LaneKnowledgeSound` (`44dd959f976fb95a`) proves reverse extraction for a fitting circuit under `Assumption1`, closure, initial-stage admission and an adversary step bound.
-  `V2Key28LaneCompressedKnowledgeSound` (`6812d75af943f084`) bounds false histories for any selected run among 1–64 runs of one circuit.
+  `V2Key28LaneKnowledgeSound` (`1b40c1a2b922be60`) proves reverse extraction for a fitting circuit under `Assumption1`, closure, initial-stage admission and an adversary step bound.
+  `V2Key28LaneCompressedKnowledgeSound` (`a2d2239c42eda818`) bounds false histories for any selected run among 1–64 runs of one circuit.
   Each run has 1–64 steps. The rank-16 game uses four row variables, two column variables and four lookups.
   Given `V2Key28LaneFits`, `ReadyLayout`, `Assumption1`, closure and an admitted simulator satisfying the opening bound for the selected run, the transfer charges 63 fold errors, at most 2⁻¹²⁰ per query, the opening error and explicit collision or broken-extraction events.
 - **Multi-run layout.** `V2Key28MultiRunLayout` (`cceb703959638f46`) proves `ReadyLayout` for the binary index and `b = 4` when the configured batch fits a registered row.
@@ -729,8 +731,9 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   `Key28.pick_stockFits` proves that selection implies `Key28.StockFits`.
   `Key28.readyLayout_stock` fixes the witness dimension at w. The inverse table uses the running span and two column variables, padded to v.
   `V2Key28StockBatches` (`e8bb615c4822f48b`) covers one run on (26, 27), up to three on (27, 28) and up to four on (28, 28). The last row also fits up to sixteen one-step runs.
-- **Rank-16 kind-15 file.** `Key28PinnedMultiRunFileAcceptance` (`88bb80edec864098`) pins exact framing under the registered context.
-  The caller supplies the statements, recursive VK2 for 2¹⁸ blocks and rank 16, run ranks and parameter digests.
+- **Rank-16 kind-15 file.** `Key28PinnedMultiRunFileAcceptance` (`4eab7977407d7115`) characterizes when `Key28File.verifyRegisteredBits` returns the given runs.
+  The seed must be the bytes 0 through 31. The recursive VK2 must encode 2¹⁸ blocks and rank 16 and match all 1,575 bytes of `crates/protogalattice/artifacts/key28.vk`.
+  The caller supplies the statements, key fields, run ranks, circuit and layout. The verifier computes the parameter digest from the circuit.
   The bytes begin with `PGL`, kind 15, version 1. Each run carries the full rank-16 accumulator without its index for runs longer than one step, then 16 fresh commitment rings and four input words.
   One-step runs reconstruct the initial accumulator.
   The suffix contains 24 rounds of nine extension elements per run, five families of 64 extension elements per claim, counted witness and inverse commitments, counted four-element main rounds, the witness value, four inverse values, the key part, 24 counted three-element key rounds, the key value and a counted opening.
@@ -739,6 +742,8 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   `Key28.Gate` checks the digest against the circuit and matches steps, endpoints, accumulators, fresh commitments and inputs to every game run. `RunProof.Pre` checks the output state link.
   `Key28File.checked` uses the circuit digest to replay Poseidon2 under the registered VK2 and selected row.
   It checks the fresh and aggregate arguments and passes the selected row, session and proof bytes to the opening verifier with three requests in key, witness and inverse order.
+  `Key28.verifyRegisteredBits_gate` proves that a successful verification with the pinned key satisfies `Key28.Gate` on the decoded bytes with the circuit digest.
+  `OpenSecurity.key28_compressed_opening_transfer` and `OpenSecurity.key28_history_recovery` use this verifier and the same registered setup. Both remain open and take the joint opening check as a callback.
   For an accepted file, `Key28File.witnesses` gives `RadixCompressSetup.Clear` under the layout and size bounds, sound openings and `Key28File.Outside`.
   The Lean reader checks commitment lengths. Akita checks the encodings.
   Only ternary profiles (`b = 2`) can use direct fresh-only compression (kinds 16 and 17).

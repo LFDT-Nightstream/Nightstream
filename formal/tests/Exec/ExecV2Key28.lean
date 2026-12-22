@@ -41,7 +41,7 @@ def V2Key28ParamsAndAdps16Gate : Prop :=
   v2Key28.wholeL2MSIS.β < adps16Ceiling ∧ v2Key28Ternary.wholeL2MSIS.β < adps16Ceiling
 
 theorem paramsAndGate : V2Key28ParamsAndAdps16Gate :=
-  ⟨v2Key28_parameters, v2Key28_step_knowledgeError_lt, Exec.IVC.Key28.grid_error,
+  ⟨v2Key28_parameters, v2Key28_step_knowledgeError_lt, Claims.IVC.v2Key28Lane_grid_error,
     uniform_t27_nonce8_honest_failure_lt, bounded_nonce_grinding_bits.2, rfl,
     v2Key28_bounds_below_ceiling⟩
 
@@ -428,6 +428,13 @@ end ProtogaLattice.Tests.ExecV2Key28
 
 #audit_axioms ProtogaLattice.Export.LanePackageKey28.xc_eq
 
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.andThen_main
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.mapOut_main
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.draw_main
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.gadget_main
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.ops_eq
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.lastCol_eq
+#audit_axioms ProtogaLattice.Exec.Circuit.Key28.program_eq
 #audit_axioms ProtogaLattice.Exec.Circuit.Key28.circuit_eq
 
 #audit_axioms ProtogaLattice.Exec.Circuit.Key28.lanePubSize_linked_key28
@@ -560,6 +567,8 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.fresh_of_tree
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.fresh_read
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.gate_bound
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.registeredSetup_lookups
+#audit_axioms ProtogaLattice.Exec.IVC.Key28.verifyRegisteredBits_gate
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.nc7_bound
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.premises
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.ready_transition
@@ -589,6 +598,7 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.toSpec_laneHonestClaimsCBase
 #audit_axioms ProtogaLattice.Exec.toSpec_laneScCBase
 #audit_axioms ProtogaLattice.Exec.toZ_pubZCBase
+#audit_axioms ProtogaLattice.Protocols.IVC.Chain.split_transfer
 #audit_axioms ProtogaLattice.Exec.IVC.key28_transfer
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.terminal
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.terminal_for

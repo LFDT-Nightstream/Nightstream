@@ -98,6 +98,36 @@ theorem gate_bound {runs : Runs (lanes X k)} (h : Gate X cfg wire runs) : Bound 
   obtain ⟨f, ok, pp, _⟩ := h
   exact ⟨f, ok, pp, Key28File.read_gate _ _ _ _ _ ok⟩
 
+def Config.pinned (config : Config k) (Y : Shape ℓz) : Config k :=
+  { config with vkBytes := Key28Transcript.key28Bytes, pp := fun _ => Y.ppElems }
+
+section
+
+variable (h8 : 4 + 4 < 2^ℓz) (seed : Bytes) (B : Block Q 4) (spans : List Span)
+local notation "Y" => v2Key28LaneIVC h8 seed B spans
+
+theorem verifyRegisteredBits_gate (S : RadixCompressSetup 7 (lanes Y k)) (four : S.lookups = 4)
+    (span : (S.layout (CompressedPrefix.Statement.steps ∘ cfg.st)).spanVars =
+      Key28Schedule.tableSpan (List.ofFn (CompressedPrefix.Statement.steps ∘ cfg.st)))
+    (verifyOpening : Key28File.VerifyOpening) (raw : List Bool) (runs : Runs (lanes Y k))
+    (ok : Key28File.verifyRegisteredBits cfg.st cfg.key Key28Transcript.key28Bytes cfg.ranks
+      h8 seed B spans S four span verifyOpening raw = some runs) :
+    Gate Y (cfg.pinned Y) ((AdaptiveFoldGame.readOctets raw).getD []) runs := by
+  obtain ⟨bs, octets, parsed⟩ := Option.bind_eq_some_iff.mp ok
+  obtain ⟨rf, checked, result⟩ := Option.bind_eq_some_iff.mp parsed
+  have replayed := (Option.filter_eq_some_iff.mp checked).1
+  have read := ((Key28File.replayRead_iff _ _ _ _ _ _ _).mp replayed).1
+  cases result
+  rw [octets]
+  refine ⟨rf.file, read, fun _ => rfl, fun i => ⟨rfl, rfl, rfl, rfl, rfl, ?_⟩⟩
+  let p := rf.file.parts i
+  let st := cfg.st i
+  let digest := Key28Transcript.key28StateHash (Y).ppElems st.steps st.z0 st.zn p.running
+  change (List.ofFn (Fin.append p.input digest)).take 4 = List.ofFn p.input
+  rw [List.ofFn_fin_append, List.take_left' (List.length_ofFn (f := p.input))]
+
+end
+
 def runningBound (steps : Fin k → ℕ) (c : Fin k) : ℕ :=
   (steps c - 1) * 128 * (X.b - 1)
 
@@ -112,6 +142,18 @@ def setup (idx : X.idx = binEquiv 6) : RadixCompressSetup 7 (lanes X k) where
   layout := cfg.layout
   columnVars := fun _ => 2
   zeros := cfg.zeros
+
+section
+
+variable (h8 : 4 + 4 < 2^ℓz) (B : Block Q 4) (spans : List Span) (raw : List Bool)
+local notation "Y" => v2Key28LaneIVC h8 ScheduledFile.pinnedSeed B spans
+
+def registeredSetup : RadixCompressSetup 7 (lanes Y k) :=
+  setup Y (cfg.pinned Y) ((AdaptiveFoldGame.readOctets raw).getD []) rfl
+
+theorem registeredSetup_lookups : (registeredSetup cfg h8 B spans raw).lookups = 4 := rfl
+
+end
 
 variable (idx : X.idx = binEquiv 6)
 local notation "G" => setup X cfg wire idx

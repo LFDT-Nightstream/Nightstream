@@ -46,6 +46,7 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_base
 #audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_complete
 #audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_terminal
+#audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_grid_error
 #audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_extraction
 #audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_beta
 #audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_circuitSound

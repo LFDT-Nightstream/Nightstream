@@ -217,5 +217,5 @@ root = "scripts.lane_fs_key28_vectors"
 [[lean_lib]]
 name = "V2Key28Comparator"
 srcDir = "comparator"
-roots = ["Trusted.V2Key28", "Challenge.V2Key28", "Solution.V2Key28"]
+roots = ["Trusted.V2Key28", "Proofs.V2Key28", "Challenge.V2Key28", "Solution.V2Key28"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }

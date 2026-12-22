@@ -39,44 +39,52 @@ def bounded_nonce_poseidon2_grinding {Ω Tr : Type} [Fintype Ω] [Nonempty Ω]
         (Fin.ofNat Params.v1Modulus t.2.val))) ≤
       queries * ((1 + 1 / ((2 ^ 171 : ℕ) : ℝ)) * bound / ((5 ^ 64 : ℕ) : ℝ) : ℝ) + δ
 
+open Exec.IVC.Lane
+
 variable {k : ℕ} (cfg : Key28.Config k) (c : Fin k)
-  (verifyFile : List UInt8 → Option (Lane.Runs (Key28.lanes (v2Key28LaneIVC h8 seed B spans) k)))
+  (span : (cfg.layout (CompressedPrefix.Statement.steps ∘ cfg.st)).spanVars =
+    Key28Schedule.tableSpan (List.ofFn (CompressedPrefix.Statement.steps ∘ cfg.st)))
+  (verifyOpening : Key28File.VerifyOpening)
 
 /-- For each budgeted attack, transfer the false-history probability to restoration with the
 same submitted bytes. The simulator's split stage must satisfy the fold admission predicate. -/
 def key28_compressed_opening_transfer (budget : MachineProfile) (queries : ℕ) (ε : ℝ)
-    (admitted : Stage (Key28.types (v2Key28LaneIVC h8 seed B spans))
-      (Key28.Result (v2Key28LaneIVC h8 seed B spans) k) → Prop) : Prop :=
-  let X := v2Key28LaneIVC h8 seed B spans
-  let S := v2Key28LaneScheme h8 seed B spans
-  let R := v2Key28LaneRelations h8 seed B spans
-  (∀ wire (runs : Lane.Runs (Key28.lanes X k)), verifyFile wire = some runs → Key28.Gate X cfg wire runs) ∧
-  ∀ (idx : X.idx = binEquiv 6) bits (A : Run bits), budget.Admits bits A →
-    let submit := fun r => readOctets (A (seedBits seed) r)
-    let game := fun r => Key28.setup X cfg ((submit r).getD []) idx
-    ∃ sim : (Fin (bits (seedBits seed).length) → Bool) → Strategy (Key28.Result X k),
+    (admitted : Stage (Key28.types (v2Key28LaneIVC h8 ScheduledFile.pinnedSeed B spans))
+      (Key28.Result (v2Key28LaneIVC h8 ScheduledFile.pinnedSeed B spans) k) → Prop) : Prop :=
+  let X := v2Key28LaneIVC h8 ScheduledFile.pinnedSeed B spans
+  let S := v2Key28LaneScheme h8 ScheduledFile.pinnedSeed B spans
+  let R := v2Key28LaneRelations h8 ScheduledFile.pinnedSeed B spans
+  ∀ bits (A : Run bits), budget.Admits bits A →
+    let submit := fun r => A (seedBits ScheduledFile.pinnedSeed) r
+    let game := fun r => Key28.registeredSetup cfg h8 B spans (submit r)
+    ∃ sim : (Fin (bits (seedBits ScheduledFile.pinnedSeed).length) → Bool) → Strategy (Key28.Result X k),
       (∀ r, admitted ((Key28.adversary X c (game r) (sim r) queries).stageSplit S R
         (Key28.extractOf X c (game r)))) ∧
-      chance (fun r => ∃ runs : Lane.Runs (Key28.lanes X k),
-        (submit r).bind verifyFile = some runs ∧ ¬ ∃ ws : List X.types.Witness,
-        ws.length = (runs c).steps ∧ S.ValidRun (runs c).z0 ws ∧
-          ws.foldl X.F (runs c).z0 = (runs c).zn) ≤
+      chance (fun r =>
+        let raw := submit r
+        ∃ runs : Lane.Runs (Key28.lanes X k),
+          Key28File.verifyRegisteredBits cfg.st cfg.key Key28Transcript.key28Bytes cfg.ranks
+            h8 ScheduledFile.pinnedSeed B spans (game r) (Key28.registeredSetup_lookups cfg h8 B spans raw)
+            span verifyOpening raw = some runs ∧
+          ¬ ∃ ws : List X.types.Witness, ws.length = (runs c).steps ∧ S.ValidRun (runs c).z0 ws ∧
+            ws.foldl X.F (runs c).z0 = (runs c).zn) ≤
         (∑ r, prob (sim r) (restore (game r).game queries []) (Key28.FalseHistory X c)) /
-          Fintype.card (Fin (bits (seedBits seed).length) → Bool) + ε
+          Fintype.card (Fin (bits (seedBits ScheduledFile.pinnedSeed).length) → Bool) + ε
 
 /-- At the registered seed, recover a witness history for the selected accepted run within
 the extractor budget. Failure counts both undecodable output and invalid histories. -/
-def key28_history_recovery (history : Encoding (List (v2Key28LaneIVC h8 seed B spans).types.Witness))
+def key28_history_recovery (history : Encoding (List (v2Key28LaneIVC h8 ScheduledFile.pinnedSeed B spans).types.Witness))
     (attackCost extractCost : MachineProfile) (ε : ℚ) : Prop :=
-  let X := v2Key28LaneIVC h8 seed B spans
-  let S := v2Key28LaneScheme h8 seed B spans
-  (∀ wire (runs : Lane.Runs (Key28.lanes X k)), verifyFile wire = some runs → Key28.Gate X cfg wire runs) ∧
+  let X := v2Key28LaneIVC h8 ScheduledFile.pinnedSeed B spans
+  let S := v2Key28LaneScheme h8 ScheduledFile.pinnedSeed B spans
   ∀ bits (A : Run bits), attackCost.Admits bits A →
     ∃ (eBits : ℕ → ℕ) (E : Run eBits), extractCost.Admits eBits E ∧
       (𝔼 r, loss (fun _ raw out => ∃ runs : Lane.Runs (Key28.lanes X k),
-        (readOctets raw).bind verifyFile = some runs ∧
+        Key28File.verifyRegisteredBits cfg.st cfg.key Key28Transcript.key28Bytes cfg.ranks
+          h8 ScheduledFile.pinnedSeed B spans (Key28.registeredSetup cfg h8 B spans raw)
+          (Key28.registeredSetup_lookups cfg h8 B spans raw) span verifyOpening raw = some runs ∧
         ¬ ∃ ws : List X.types.Witness, history.decode out = some ws ∧ ws.length = (runs c).steps ∧
           S.ValidRun (runs c).z0 ws ∧ ws.foldl X.F (runs c).z0 = (runs c).zn)
-        A E seed r) ≤ ε
+        A E ScheduledFile.pinnedSeed r) ≤ ε
 
 end ProtogaLattice.Claims.OpenSecurity

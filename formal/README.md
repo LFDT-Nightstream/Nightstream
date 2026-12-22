@@ -1124,6 +1124,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Implementation/Compression/Key/`
 
 * [Binding.lean](ProtogaLattice/Implementation/Compression/Key/Binding.lean): Compression verification key bytes and fresh-only transcript starts
+* [Key28Bytes.lean](ProtogaLattice/Implementation/Compression/Key/Key28Bytes.lean): Pinned bytes of the registered rank-16 verification key
 
 `ProtogaLattice/Implementation/Compression/Piecewise/`
 
@@ -1185,6 +1186,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Implementation/FPrime/`
 
 * [CCS.lean](ProtogaLattice/Implementation/FPrime/CCS.lean): `F'`'s CCS on the lane cube and its layout
+* [Key28Circuit.lean](ProtogaLattice/Implementation/FPrime/Key28Circuit.lean): Executable augmented circuit with four bounded nonces
+* [Key28Verifier.lean](ProtogaLattice/Implementation/FPrime/Key28Verifier.lean): Rank-16 step encoding and verification
 * [Transition.lean](ProtogaLattice/Implementation/FPrime/Transition.lean): `F'` over the step on the lane cube in one slot, as a formal circuit
 
 `ProtogaLattice/Implementation/FPrime/Stack/`
@@ -1410,6 +1413,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Implementation/IVC/Scheme/`
 
 * [FoldProjectionMachine.lean](ProtogaLattice/Implementation/IVC/Scheme/FoldProjectionMachine.lean): Removing a framed stage prefix after a DR-018 stage machine halts
+* [Key28Prover.lean](ProtogaLattice/Implementation/IVC/Scheme/Key28Prover.lean): Rank-16 prover and nonce search
 
 `ProtogaLattice/Implementation/IVC/Scheme/Update/`
 
@@ -2240,7 +2244,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/FPrime/`
 
 * [ChallengeBind.lean](ProtogaLattice/Proofs/FPrime/ChallengeBind.lean): Binding a bounded nonce to the five transcript words in F′
-* [Key28Circuit.lean](ProtogaLattice/Proofs/FPrime/Key28Circuit.lean): Executable augmented circuit with four bounded nonces
+* [Key28Circuit.lean](ProtogaLattice/Proofs/FPrime/Key28Circuit.lean): Agreement of the rank-16 circuit and its executable program
 * [Key28Claims.lean](ProtogaLattice/Proofs/FPrime/Key28Claims.lean): The radix-7 augmented transition and its encoded assignment
 * [Key28Size.lean](ProtogaLattice/Proofs/FPrime/Key28Size.lean): Dimensions of the radix-7 augmented circuit
 * [Key28Verifier.lean](ProtogaLattice/Proofs/FPrime/Key28Verifier.lean): Canonical rank-16 step bytes and bounded transcript replay
@@ -3210,7 +3214,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Key28Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Complete.lean): Construction 2 completeness on the rank-16 lane cube
 * [Key28Compression.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Compression.lean): Radix-7 compression and transfer from opening knowledge
 * [Key28Extraction.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Extraction.lean): Whole-witness extraction on the rank-16 lane cube
-* [Key28Prover.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Prover.lean): The radix-7 prover and its nonce-aware fold invariant
+* [Key28Prover.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Prover.lean): Correctness of rank-16 nonce selection and folding
 * [Key28Scheme.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Scheme.lean): Rank-16 lane scheme with per-step advice
 * [Knowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/Knowledge.lean): DR-018's knowledge soundness over the step on the lane cube in one slot
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
@@ -3218,6 +3222,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
 * [Septenary.lean](ProtogaLattice/Proofs/IVC/Scheme/Septenary.lean): Balanced base-7 steps and the signed 64-bit inverse test
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
+* [SplitTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitTransfer.lean): Transferring a split extraction bound to a game
 * [V2Key28.lean](ProtogaLattice/Proofs/IVC/Scheme/V2Key28.lean): Rank-16 compressed verification and reverse extraction
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 

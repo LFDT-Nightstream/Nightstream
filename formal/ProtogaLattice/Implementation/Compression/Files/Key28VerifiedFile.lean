@@ -1,5 +1,6 @@
 import ProtogaLattice.Implementation.Compression.Argument.Key28Clear
 import ProtogaLattice.Implementation.Compression.Files.VerifiedFile
+import ProtogaLattice.Implementation.Compression.Key.Key28Bytes
 
 /-! # Rank-16 kind-15 verification above the joint opening -/
 
@@ -104,14 +105,15 @@ noncomputable def ReplayedFile.requests (rf : ReplayedFile st) : Fin 3 → Openi
 
 open Classical in
 noncomputable def accepted (rf : ReplayedFile st) : Bool :=
-  seed == ScheduledFile.pinnedSeed && S.rowVars == 4 && (vf).zeros == rf.row.2 - width - 2 &&
+  vkBytes == Key28Transcript.key28Bytes && seed == ScheduledFile.pinnedSeed &&
+    S.rowVars == 4 && (vf).zeros == rf.row.2 - width - 2 &&
     decide (Passing h8 seed B spans S rf.file (pathOf rf) four) &&
     verifyOpening key rf.row rf.draws.sessionBytes (rf.requests st key h8 seed B spans S four span)
       rf.file.opening.2.val
 
 noncomputable def checked (bs : Bytes) : Option (ReplayedFile st) :=
   (replayRead st key vkBytes ranks (fun _ => (X).ppElems) bs).filter
-    (accepted st key h8 seed B spans S four span verifyOpening)
+    (accepted st key vkBytes h8 seed B spans S four span verifyOpening)
 
 noncomputable def verifyRegisteredBits (input : List Bool) : Option (Runs (Key28.lanes X k)) := do
   let bs ← AdaptiveFoldGame.readOctets input

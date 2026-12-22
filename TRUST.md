@@ -465,7 +465,7 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
   - 2D Toom-8 × Toom-4 word preparation and CRT dot-product recovery for `n ≤ toom8MaxProducts` under both `PreparedSchedule` hypotheses (`Toom8x4CrtDot`).
   - Odd balanced span layouts and the exact 23-digit base-7 width for `F_q` (`RadixSpanLayout`), whole-witness `L_2` LogUp and tree-extraction norm bounds (`WholeL2LogUpExtraction`), and the `F'` sampler interface (`FPrimeSamplerContractV1`).
   - `PGL-COMPRESS-VK2` round-trip, injectivity, disjointness from `VK1` (for fitting `u64` counts), fresh-only duplex state separation when `κ` or setup mode differs on equal commitment and setup-prefix payloads, per-run rank equality checking, and fresh-only `compress/wire_kind` state separation (`CompressionKeyV2Binding`, `CompressionKappaCheck`, `FreshOnlyWireKindSeparation`).
-  - `Key28PinnedMultiRunFileAcceptance` pins the canonical kind-15 Lean file for supplied statements, recursive key, ranks and parameter digests.
+  - `Key28PinnedMultiRunFileAcceptance` characterizes acceptance by `Key28File.verifyRegisteredBits` for the registered key and seed, including row selection, transcript replay, argument checks, the opening callback and the returned runs.
     `Key28File.read_gate` checks the VK2 record, per-run rank, kind and both commitment lengths.
     `Key28.Gate` compares the digest with the circuit's parameter digest and matches each decoded part and statement to the game run. `RunProof.Pre` checks its state hash.
     `V2Key28MultiRunLayout` supplies the binary-index layout at `b = 4` for batches satisfying both capacities in `Key28.StockFits`.
@@ -481,8 +481,8 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
     The public claim also requires `V2Key28LaneFits`.
     The probability bound retains collision and broken-extraction terms.
     Applying it to the event that any run fails requires separate probability accounting.
-    Binding the aggregate messages to the replayed sponge and validating the joint opening against the actual commitments remain external.
-    The caller must supply trusted VK2 parameters, commitment size, statement and layout.
+    `Key28File.checked` replays the transcript. The caller supplies the trusted circuit, statements, layout and commitment size.
+    The joint opening check against the actual commitments remains external.
     Stock Akita rows have at most 28 witness variables. Larger logical layouts require a matching setup.
 - **Random-oracle and uniform-draw assumptions:**
   - `BoundedNonceQ15Completeness` (`uniform_t27_nonce8_honest_failure_lt`, `uniform_t26_nonce11_honest_failure_lt`) assumes uniform independent five-word draws. The failure-rate bound for the deterministic Poseidon2 permutation remains open.
@@ -490,12 +490,16 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
 - **Open Key28 obligations** ([Lean statements](formal/ProtogaLattice/Claims/Security/Open/V2Key28.lean))
   - `OpenSecurity.bounded_nonce_poseidon2_completeness` and `OpenSecurity.bounded_nonce_poseidon2_grinding` retain explicit losses for the concrete sampler.
   - `OpenSecurity.key28_compressed_opening_transfer` requires admitted simulation for the submitted bytes. `OpenSecurity.key28_history_recovery` requires a budgeted extractor returning the selected run’s witnesses.
+    Both use the registered verifier. `Key28.verifyRegisteredBits_gate` links its accepted runs to the game on the same bytes.
 - **Estimated outside Lean:**
   - `paper/checks/v2_security.py` translates the Lean-proved `L_2` extraction norms into lattice-attack bit estimates via `paper/checks/msis_cost.py` (151.31 bits ADPS16 quantum for `Params.v2Key28`, 172.25 bits for `Params.v2Key28Ternary`). As with v1, these figures price the extracted Module-SIS lattice problem only; because key28's reverse tree extractor has size `2^37 · 3 · 9^24 ≈ 2^114.7` leaves, the formal reductions establish no concrete end-to-end knowledge-soundness bit level.
   - `paper/checks/akita_msis.py --proto-v2` checks the six stock unpatched `LayerZero-Labs/akita@d50f700` `key28` and `key19` schedules using the `L_∞`-native SIS estimator in `paper/checks/msis_cost.py` (`L2 q ≥ 173.57`, `Linf β_bkz ≥ 639`). As on v1's direct-fresh schedules (106.27 / 142.81), the diagnostic full-width `L_2` relaxation on `key28` reads ~106.0–106.3 ADPS16 quantum and ~142.5–142.8 MATZOV and is not used as the `--proto-v2` gate (while v1's `key30` snapshot retains all four original regression floors). Akita's `key28` schedules are estimated numerically and not formally proved in Lean.
 - **Rust differential conformance and comparator scope:**
-  - The key28 comparator (`formal/comparator/comparator_v2key28.json`, checked by both `nanoda` and Lean's default kernel) pins the single-step verifier (`FrozenV2Key28.PinnedStepAcceptance`), the seeded whole-witness MSIS predicate (`FrozenV2Key28.SeededWitnessAgreement`), and canonical kind-15 framing (`FrozenV2Key28.PinnedMultiRunFileAcceptance`). Unlike the v1 comparator (`formal/comparator/comparator.json`), it does not yet pin deployed compressed transcript replay, Akita opening verification, or history recovery, which remain open in `formal/ProtogaLattice/Claims/Security/Open/V2Key28.lean`.
-  - The Lean and Rust kind-15 formats obtain VK2, ranks and parameter digests from the registered context. Lean checks commitment lengths. Rust also parses Akita commitments.
-    In layout placement, `Key28.registeredLayout` reserves a fixed `2^16` histogram slice per running claim (sufficient capacity for stock rows `(26, 27)`, `(27, 28)`, `(28, 28)`), whereas Rust's `layout.rs` allocates `next_power_of_two(2 * bound + 1)` dynamically; exact offset correspondence remains outside the Lean proof.
+  - The key28 comparator (`formal/comparator/comparator_v2key28.json`) checks three statements with nanoda and Lean's default kernel.
+    `FrozenV2Key28.PinnedStepAcceptance` specifies step verification and `FrozenV2Key28.SeededWitnessAgreement` specifies the seeded whole-witness predicate.
+    `FrozenV2Key28.PinnedMultiRunFileAcceptance` pins the kind-15 verifier through the call to `Key28File.VerifyOpening`. The callback's implementation and history recovery remain outside this comparison.
+  - Lean checks that the VK2 record encodes exactly `crates/protogalattice/artifacts/key28.vk` and computes the parameter digest from the circuit.
+    Lean checks commitment lengths. Rust also parses Akita commitments.
+    `Key28.registeredLayout` uses `Key28Schedule.histogramSlice` for each running claim. Agreement with Rust's offsets remains outside the Lean proof.
     The kind-11 codec follows Rust's field order and validation rules. The Lean proofs cover the Lean implementation.
   - Rust remains outside the Lean proofs. The Python checkers independently replay the causal nonce transcript, step tags, both prover folds and all 16 rounds, 31 `encodeLaneCBase` edge cases, 4×210 `preparePieces` words, kind-11 lane-key v1–v4 decode/round-trip and 12 rejected keys (`LaneKeyWireCodec`), the `[1, 2]`-step kind-15 file decode and 5 rejected mutations, and the full-size `key28` `F'` package and golden base assignment in `vectors/lane_fs_key28/`, `vectors/lane_package_key28/`, `vectors/compression_v2_binding/`, and `vectors/rq/toom8x4.json`. The Rust tests in `crates/protogalattice/src/tests/key28_vectors.rs`, `crates/protogalattice/src/tests/compress_argument/binding_vectors.rs`, and `crates/pgl-arith/tests/rq_vectors.rs` verify those same suites byte-for-byte, including two-fold prover byte-parity on 1 and 3 threads and 9-point round-0 polynomial recovery.

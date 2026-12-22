@@ -66,15 +66,35 @@ def fileBytes {k : ℕ} {st : Fin k → Key28File.Statement} (f : Key28File.File
     element.encode f.keyPart, (roundList 3).encode f.keyRounds, element.encode f.keyValue,
     blob.encode f.opening].flatten
 
+set_option maxRecDepth 20000 in
 def PinnedMultiRunFileAcceptance : Prop :=
-  ∀ {k : ℕ} (st : Fin k → Key28File.Statement) (key : Key28File.Key)
-    (vkBytes : Bytes) (ranks : Fin k → ℕ) (pp : Fin k → Key28File.State) (bs : Bytes) (f : Key28File.File st),
-    Key28File.read st key vkBytes ranks pp bs = some f ↔
-      bs = fileBytes f ∧ 1 ≤ k ∧ k ≤ 64 ∧
-      (∀ i, 1 ≤ (st i).steps ∧ (st i).steps ≤ 64) ∧
-      key.record.Fits ∧ vkBytes = encodeVK2 ⟨2^18,16,.recursive,key.commitment,key.setupPrefixes⟩ ∧
-      (∀ i, ranks i = 16) ∧
-      f.witness.2.val.length = key.commitmentBytes ∧ f.inverse.2.val.length = key.commitmentBytes ∧
-      f.main.1.val = key.mainRounds ∧ f.keyRounds.1.val = 24
+  ∀ {k e : ℕ} (st : Fin k → Key28File.Statement) (key : Key28File.Key)
+    (vkBytes : Bytes) (ranks : Fin k → ℕ) (h8 : 4 + 4 < 2^e) (seed : Bytes)
+    (B : Block Q 4) (spans : List Span)
+    (S : RadixCompressSetup 7 (Exec.IVC.Key28.lanes (v2Key28LaneIVC h8 seed B spans) k))
+    (four : S.lookups = 4)
+    (span : (S.layout (CompressedPrefix.Statement.steps ∘ st)).spanVars =
+      Key28Schedule.tableSpan (List.ofFn (CompressedPrefix.Statement.steps ∘ st)))
+    (verifyOpening : Key28File.VerifyOpening) (raw : List Bool)
+    (runs : Runs (Exec.IVC.Key28.lanes (v2Key28LaneIVC h8 seed B spans) k)),
+    Key28File.verifyRegisteredBits st key vkBytes ranks h8 seed B spans S four span verifyOpening raw = some runs ↔
+      vkBytes = Key28Transcript.key28Bytes ∧ seed = List.ofFn (fun i : Fin 32 => UInt8.ofNat i.val) ∧
+      ∃ (bs : Bytes) (rf : Key28File.ReplayedFile st),
+        readOctets raw = some bs ∧ bs = fileBytes rf.file ∧
+        1 ≤ k ∧ k ≤ 64 ∧ (∀ i, 1 ≤ (st i).steps ∧ (st i).steps ≤ 64) ∧
+        key.record.Fits ∧ vkBytes = encodeVK2 ⟨2^18, 16, .recursive, key.commitment, key.setupPrefixes⟩ ∧
+        (∀ i, ranks i = 16) ∧ rf.file.witness.2.val.length = key.commitmentBytes ∧
+        rf.file.inverse.2.val.length = key.commitmentBytes ∧ rf.file.main.1.val = key.mainRounds ∧
+        rf.file.keyRounds.1.val = 24 ∧
+        Key28Schedule.pick (List.ofFn (CompressedPrefix.Statement.steps ∘ st)) = some rf.row ∧
+        rf.row.1 = key.mainRounds ∧
+        Key28Transcript.replay key (rf.file.runWords (fun _ => (v2Key28LaneIVC h8 seed B spans).ppElems))
+          rf.row rf.file = some rf.draws ∧
+        S.rowVars = 4 ∧ (S.vf (CompressedPrefix.Statement.steps ∘ st)).zeros =
+          rf.row.2 - Key28Schedule.tableSpan (List.ofFn (CompressedPrefix.Statement.steps ∘ st)) - 2 ∧
+        Key28File.Passing h8 seed B spans S rf.file (rf.path st h8 seed B spans S four span) four ∧
+        verifyOpening key rf.row rf.draws.sessionBytes (rf.requests st key h8 seed B spans S four span)
+          rf.file.opening.2.val = true ∧
+        rf.runs st h8 seed B spans = runs
 
 end ProtogaLattice.FrozenV2Key28

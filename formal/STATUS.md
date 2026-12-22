@@ -43,13 +43,13 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_fold` (`431213fce093ab68`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_ivc` (`bd127a94064e15d5`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.admitted_compressed_opening_transfer` (`9c98cbc51380c598`, axioms propext, choice, Quot.sound)
-- `ProtogaLattice.Claims.OpenSecurity.bounded_nonce_poseidon2_completeness` (`1e018a67a2d850ef`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.bounded_nonce_poseidon2_completeness` (`a202cbef00348f36`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.bounded_nonce_poseidon2_grinding` (`f0584c4ffb363c62`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.compressed_opening_transfer` (`202300b25bc899f9`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.efficient_stage_extraction` (`b37ae0f857d3b0e3`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.interactive_fold` (`8d94c2ff587947ba`, axioms propext, choice, Quot.sound)
-- `ProtogaLattice.Claims.OpenSecurity.key28_compressed_opening_transfer` (`411482d567fbadc2`, axioms propext, choice, Quot.sound)
-- `ProtogaLattice.Claims.OpenSecurity.key28_history_recovery` (`082be90efe9debf1`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.key28_compressed_opening_transfer` (`1a5e7e8806f77154`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.key28_history_recovery` (`2e9b935cd8b2d119`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.msis_advantage` (`cbae0163b84ea56c`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.recursive_closure` (`a7ace05359b5582a`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.seeded_admitted_compressed_opening_transfer` (`384fdbacf794a366`, axioms propext, choice, Quot.sound)
@@ -670,19 +670,19 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `V2Key28BetaBound` | `betaBound` | choice, Quot.sound, propext |  | `e339ed188452b9f3` | Through depth 64 the whole-witness extraction bound stays within the registered Module-SIS radius. |
 | `V2Key28BetaCeiling` | `betaCeiling` | propext |  | `be38f6ff41f24806` | The registered whole-witness radius is below the supplied ADPS16 ceiling. |
-| `V2Key28CircuitSound` | `circuitSound` | choice, Quot.sound, propext |  | `7a6cce02e7ac58b3` | A fresh witness for a fitting circuit gives a valid transition and its public output. |
+| `V2Key28CircuitSound` | `circuitSound` | choice, Quot.sound, propext |  | `de3eaf380699cf56` | A fresh witness for a fitting circuit gives a valid transition and its public output. |
 | `V2Key28CompressError` | `compressError` | choice, Quot.sound, propext |  | `b6697a8d45b19d04` | For at most 128 claims on the rank-16 lane cube within the lookup and span bounds, the radix-7 verifier's error per query is at most two to the negative 120. |
-| `V2Key28LaneBase` | `laneBase` | choice, Quot.sound, propext |  | `6cdf87b761a37697` | The chain application fits from 17 column variables and encodes the honest base transition. |
-| `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `50bb5771a2b39f47` | Valid runs of at most 64 steps are accepted when nonce search succeeds at the base and every fold. |
-| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1 | `6812d75af943f084` | For a selected run, an admitted opening simulation, fold knowledge and closure give the split extraction bound including residual collisions and whole-witness breaks. |
-| `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `66c5e0f040260751` | Satisfaction implies the sampled transition. |
-| `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `44dd959f976fb95a` | Reverse extraction loses at most the depth times the fold error under fold knowledge, closure and initial admission. |
-| `V2Key28LaneTerminal` | `laneTerminal` | choice, Quot.sound, propext |  | `5f168d373de33799` | An honest terminal transition with a bounded running opening satisfies both split relations. |
+| `V2Key28LaneBase` | `laneBase` | choice, Quot.sound, propext |  | `a853dd271e8c1ec9` | The chain application fits from 17 column variables and encodes the honest base transition. |
+| `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `0649602e6e4628c5` | Valid runs of at most 64 steps are accepted when nonce search succeeds at the base and every fold. |
+| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1 | `a2d2239c42eda818` | For a selected run, an admitted opening simulation, fold knowledge and closure give the split extraction bound including residual collisions and whole-witness breaks. |
+| `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `b700612fa5c65f1f` | Satisfaction implies the sampled transition. |
+| `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `1b40c1a2b922be60` | Reverse extraction loses at most the depth times the fold error under fold knowledge, closure and initial admission. |
+| `V2Key28LaneTerminal` | `laneTerminal` | choice, Quot.sound, propext |  | `0f7c592768cdb6a3` | An honest terminal transition with a bounded running opening satisfies both split relations. |
 | `V2Key28MultiRunLayout` | `multiRunLayout` | choice, Quot.sound, propext |  | `cceb703959638f46` | Legal batches fitting both capacities use the row's exact witness and padded inverse dimensions. |
 | `V2Key28ParameterBinding` | `parameterBinding` | choice, Quot.sound, propext |  | `d99bc92ea18234e6` | An incorrect registered parameter digest rules out every proof and every submitted run vector. |
 | `V2Key28ParamsAndAdps16Gate` | `paramsAndGate` | choice, Quot.sound, propext |  | `9f538523291e6e76` | Parameter words, dimensions, interactive errors for the full box and accepted grid and both whole-witness bounds compared with the externally supplied ceiling. |
 | `V2Key28SamplerTransition` | `samplerTransition` | choice, Quot.sound, propext |  | `14aa7816bc69a8ab` | The T27 sampler with eight nonce bits realizes the transition and bounds the replay. |
-| `V2Key28StepReplay` | `stepReplay` | choice, Quot.sound, propext |  | `23bffd2c054c455c` | A canonical step has 5856 bytes. |
+| `V2Key28StepReplay` | `stepReplay` | choice, Quot.sound, propext |  | `84e6265a0baba11c` | A canonical step has 5856 bytes. |
 | `V2Key28StockBatches` | `stockBatches` | choice, Quot.sound, propext |  | `e8bb615c4822f48b` | The three stock rows fit one, three and four legal runs respectively. |
 | `V2Key28TreeExtraction` | `treeExtraction` | choice, Quot.sound, propext |  | `1078dbd05a8ffc89` | An accepted degree-seven tree yields bounded collisions and, on zero differences, running and fresh witnesses. |
 
@@ -690,9 +690,9 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `Key28PinnedMultiRunFileAcceptance` | `pinnedMultiRunFileAcceptance` | choice, Quot.sound, propext |  | `88bb80edec864098` | The kind-15 reader checks the registered VK2, ranks and lengths against the pinned multi-run framing. |
+| `Key28PinnedMultiRunFileAcceptance` | `pinnedMultiRunFileAcceptance` | choice, Quot.sound, propext |  | `4eab7977407d7115` | The kind-15 verifier accepts exactly the pinned key and seed, canonical file, valid replay, checks and opening that yield the returned runs. |
 | `Key28PinnedStepAcceptance` | `pinnedStepAcceptance` | choice, Quot.sound, propext |  | `5751f226b56eb257` | Acceptance is equivalent to a canonical 5856-byte proof with four valid nonces and the exact replay output. |
-| `Key28SeededWitnessAgreement` | `seededWitnessAgreement` | choice, Quot.sound, propext |  | `900e5fc77fa4dc40` | The relation's break predicate on decoded bits agrees with the seeded rank-16 equation and the squared Euclidean bound. |
+| `Key28SeededWitnessAgreement` | `seededWitnessAgreement` | choice, Quot.sound, propext |  | `0a6c179356f0177d` | The relation's break predicate on decoded bits agrees with the seeded rank-16 equation and the squared Euclidean bound. |
 
 ## `tests.Exec.ExecV2Key28Sumcheck`
 

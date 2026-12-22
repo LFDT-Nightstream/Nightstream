@@ -54,16 +54,21 @@ abbrev Advice := Fin 4 → Fin 1 → Fin Q
 variable (X : Key28Shape ℓz)
 
 def onInputs := circuit X (laneInputForms X)
-def lastCol := (onInputs X).main.next (slot X).width
+def lastCol := (program X (laneInputForms X)).next (slot X).width
 def assembled : Key28Shape ℓz :=
   X.withCCS X.dk.seed (linkedCCS (2 ^ (6 + 18)) 4
     (assemble (rows (ops X)) (laneZiColumn X) (lastCol X) X.app) (2 ^ ℓz)) h8
 
+theorem ops_eq : ops X = (onInputs X).main.ops (slot X).width := by
+  rw [ops, program_eq, onInputs]
+
+theorem lastCol_eq : lastCol X = (onInputs X).main.next (slot X).width := by
+  rw [lastCol, program_eq, onInputs]
+
 theorem depends :
     (onInputs X).Assumptions (slot X).width ∧
       ((onInputs X).main.output (slot X).width).DependsBelow (lastCol X) := by
-  unfold lastCol onInputs
-  rw [circuit_eq]
+  rw [lastCol_eq, onInputs, circuit_eq]
   have h := (slot X).depends 0
   rw [zero_add] at h
   exact v2SamplerT27B8.fPrime_depends X (aux X) 6 v1_hk h.2
@@ -179,8 +184,9 @@ theorem dimensions :
       rSlot, eSlot, show (Y).dk.cs.w = 4 from rfl, show (Y).zw = 4 from rfl,
       show (Y).b = 4 from rfl, show (Y).dk.cs.degree = 7 from rfl]
     rfl
+  rw [ops_eq, lastCol_eq, onInputs]
   refine ⟨hw, h.rows _, ?_⟩
-  rw [lastCol, onInputs, h.next, hw]
+  rw [h.next, hw]
 
 theorem block_zi (E : Env Q) :
     (fun j : Fin (Y).zw => E (blockColumn (Y).zw (laneZiColumn Y) (lastCol Y) (1 + j.val))) =
@@ -226,7 +232,7 @@ theorem v2Key28_fprime_sound (fits : V2Key28LaneFits h8 B spans)
   obtain ⟨hlink, hrows⟩ := (satC_linkedCCS_iff z hz 4 _ (by
     simp only [assemble, List.length_append, List.length_map]
     omega)).mp hsat
-  rw [assemble, rowsHold_append] at hrows
+  rw [assemble, rowsHold_append, ops_eq] at hrows
 
   have hspec := (onInputs Y).sound _ (circuitEnv z) (depends Y).1 hrows.1
   have hval := ((Y).app.rowsHold_place_iff _ (circuitEnv z)).mp hrows.2
@@ -265,8 +271,10 @@ theorem v2Key28_fprime_encodes (fits : V2Key28LaneFits h8 B spans)
   have hA := depends Y
   obtain ⟨hag, hrows⟩ := (onInputs Y).complete _ _ hA.1
     (pre Y rfl rfl a inp out htr₀ hiG hon)
-  have hle : (laneInSlot Y).width ≤ lastCol Y :=
-    le_trans (Nat.le_add_right _ _) ((onInputs Y).le_next (slot Y).width)
+  rw [← ops_eq] at hag
+  have hle : (laneInSlot Y).width ≤ lastCol Y := by
+    rw [lastCol_eq]
+    exact le_trans (Nat.le_add_right _ _) ((onInputs Y).le_next (slot Y).width)
   have hw8 : 4 + 4 ≤ (laneInSlot Y).width := laneInSlot_width Y h8
   have hE : ∀ c < (laneInSlot Y).width, fill (ops Y) (initial Y a inp out) c =
       (laneInSlot Y).coord (laneInputVals Y inp out.zNext ((Y).stateHash inp.prior) out.x) c := by
@@ -292,9 +300,12 @@ theorem v2Key28_fprime_encodes (fits : V2Key28LaneFits h8 B spans)
       circuitEnv (ccsOf (ℓ₁ := ℓz) (stepFill Y a inp out)) c :=
     fun c hc => ((hcirc c (by omega)).trans (hFill c hc)).symm
   have hz0 := zAt_ccsOf_zero h8 (stepFill Y a inp out)
-  have hrows' := ((onInputs Y).local_rows _ hA.1 _ _ fun i hi => hagz i (by
-    rw [lastCol, (onInputs Y).next_eq]
-    exact hi)).mp hrows
+  have hlocal := (onInputs Y).local_rows _ hA.1 (fill (ops Y) (initial Y a inp out))
+      (circuitEnv (ccsOf (ℓ₁ := ℓz) (stepFill Y a inp out))) (by
+    rw [← (onInputs Y).next_eq, ← lastCol_eq]
+    exact hagz)
+  rw [← ops_eq] at hlocal hrows
+  have hrows' := hlocal.mp hrows
   have hreadC : (laneInputForms (Y)).eval
       (circuitEnv (ccsOf (ℓ₁ := ℓz) (stepFill Y a inp out))) inp.witness = inp := by
     rw [← LaneFInput.eval_agree hdep fun i hi => hagz i (by omega), hinp]

@@ -2803,6 +2803,7 @@ Claims.IVC.v2Key28Lane_extraction	X.bits.*	Function.Embedding
 Claims.IVC.v2Key28Lane_extraction	deg	Eq
 Claims.IVC.v2Key28Lane_extraction	_valid	Protocols.LaneChain.ValidStrategy
 Claims.IVC.v2Key28Lane_extraction	_accepted	Protocols.LaneChain.Accepts
+Claims.IVC.v2Key28Lane_grid_error	-	-
 Claims.IVC.v2Key28Lane_knowledgeSound	h8	LT.lt
 Claims.IVC.v2Key28Lane_knowledgeSound	fits	Exec.Circuit.V2Key28LaneFits
 Claims.IVC.v2Key28Lane_knowledgeSound	_ha	Protocols.IVC.Assumption1

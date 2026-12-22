@@ -38,10 +38,24 @@ def Key28SeededWitnessAgreement : Prop :=
 
 theorem seededWitnessAgreement : Key28SeededWitnessAgreement := FrozenV2Key28.seeded_witness
 
-/-- The kind-15 reader checks the registered VK2, ranks and lengths against the pinned multi-run framing. -/
+/-- The kind-15 verifier accepts exactly the pinned key and seed, canonical file, valid replay, checks and opening that yield the returned runs. -/
 def Key28PinnedMultiRunFileAcceptance : Prop := FrozenV2Key28.PinnedMultiRunFileAcceptance
 
 theorem pinnedMultiRunFileAcceptance : Key28PinnedMultiRunFileAcceptance := FrozenV2Key28.pinned_multi_run_file_acceptance
+
+theorem rejectsChangedKey {k e : ℕ} (st : Fin k → Key28File.Statement) (key : Key28File.Key)
+    (ranks : Fin k → ℕ) (h8 : 4 + 4 < 2^e) (seed : Bytes) (B : Block Q 4) (spans : List Span)
+    (S : RadixCompressSetup 7 (Exec.IVC.Key28.lanes (v2Key28LaneIVC h8 seed B spans) k))
+    (four : S.lookups = 4)
+    (span : (S.layout (CompressedPrefix.Statement.steps ∘ st)).spanVars =
+      Key28Schedule.tableSpan (List.ofFn (CompressedPrefix.Statement.steps ∘ st)))
+    (verifyOpening : VerifyOpening) (raw : List Bool)
+    (changed : encodeVK2 key.record ≠ Key28Transcript.key28Bytes) :
+    verifyRegisteredBits st key (encodeVK2 key.record) ranks h8 seed B spans S four span verifyOpening raw = none := by
+  apply Option.eq_none_iff_forall_not_mem.mpr
+  intro runs ok
+  exact changed ((pinnedMultiRunFileAcceptance st key _ ranks h8 seed B spans S four span
+    verifyOpening raw runs).mp ok).1
 
 private def statements (i : Fin 2) : Key28File.Statement := ⟨i.val + 1, 0, 0⟩
 
@@ -88,6 +102,17 @@ private def sample : File statements where
     (Key28File.read statements testKey vk (fun i => 16 + i.val) 0 bs).isNone &&
     (Key28File.read statements { testKey with mainRounds := 27 } vk ranks 0 bs).isNone
 
+#guard
+  let vk := Key28Transcript.key28Bytes
+  vk.length == 1575 && (decodeVK2 vk).any fun record =>
+    let key : Key28File.Key := ⟨record.commitment, record.setupPrefixes, 2, 26⟩
+    let replay := Key28File.replayRead statements key vk (fun _ => 16) 0
+    let bs := Key28File.encode sample
+    let tag := "ProtogaLattice/v1/compress/akita".toUTF8.data.toList
+    (replay bs).any (fun rf => rf.row == (26, 27) &&
+      (rf.draws.sessionBytes.dropPrefix? tag).any (·.length == 32)) &&
+      (replay (bs ++ [0])).isNone
+
 end ProtogaLattice.Tests.ExecV2Key28Comparator
 
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28Comparator.pinnedStepAcceptance
@@ -100,3 +125,11 @@ end ProtogaLattice.Tests.ExecV2Key28Comparator
 #audit_axioms ProtogaLattice.FrozenV2Key28.prior_encode
 #audit_axioms ProtogaLattice.FrozenV2Key28.parts_encode
 #audit_axioms ProtogaLattice.Tests.ExecV2Key28Comparator.pinnedMultiRunFileAcceptance
+#audit_axioms ProtogaLattice.Tests.ExecV2Key28Comparator.rejectsChangedKey
+#audit_axioms ProtogaLattice.FrozenV2Key28.read_iff
+#audit_axioms ProtogaLattice.FrozenV2Key28.step_iff
+#audit_axioms ProtogaLattice.FrozenV2Key28.witness_iff
+#audit_axioms ProtogaLattice.FrozenV2Key28.verifyRegisteredBits_iff
+#audit_axioms ProtogaLattice.FrozenV2Key28.pinned_step_acceptance
+#audit_axioms ProtogaLattice.FrozenV2Key28.seeded_witness
+#audit_axioms ProtogaLattice.FrozenV2Key28.pinned_multi_run_file_acceptance

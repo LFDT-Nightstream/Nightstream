@@ -1,8 +1,9 @@
+import ProtogaLattice.Implementation.IVC.Scheme.Key28Prover
 import ProtogaLattice.Proofs.FPrime.Key28Verifier
 import ProtogaLattice.Proofs.IVC.Scheme.Key28Extraction
 import ProtogaLattice.Spec.Parameters.Ring
 
-/-! # The radix-7 prover and its nonce-aware fold invariant -/
+/-! # Correctness of rank-16 nonce selection and folding -/
 
 namespace ProtogaLattice.Exec.IVC.Key28
 
@@ -13,43 +14,6 @@ attribute [local instance] fact_nonSquare_v1
 local notation "Q" => Params.v1Modulus
 set_option maxRecDepth 20000
 set_option maxHeartbeats 1000000
-
-def nonce (bs : List UInt8) : Fin Q :=
-  (((List.range 256).map (Fin.ofNat Q)).find? (pass bs)).getD 0
-
-def adviceOf (ns : Vector (Fin Q) 4) : Advice := fun i _ => ns.get i
-
-def chooseNoncesWith (offset : ℕ) (requests : Advice → List (List (Fin Q)))
-    (select : Fin 4 → List UInt8 → Fin Q) : Vector (Fin Q) 4 :=
-  (List.finRange 4).foldl (fun ns (i : Fin 4) =>
-    let seed := drawBytes ((requests (adviceOf ns)).getD (offset + i.val) [])
-    ns.set i.val (select i seed)) (Vector.replicate 4 0)
-
-section
-variable {m n : ℕ} (X : Circuit.Key28.Shape 16 m n)
-
-def chooseNonces (x : Statement X) (π : X.types.Proof) : Vector (Fin Q) 4 :=
-  chooseNoncesWith (4 + (6 + m)) (fun a => SamplerContract.requestsWith X a x π) (fun _ => nonce)
-
-def stepTag : Fin Q × Fin Q :=
-  let kh := mergedKh X.b X.dk.cs.degree
-  Duplex.tag domainLabel X.params (boundedStackStepPattern 1 64 16 6 m kh kh 6 3 1 X.dk.cs.w)
-
-def stepHash : LaneHash Q 2 64 16 6 m 4 3 1 where
-  σ := Duplex.State Q × List (Fin Q)
-  start := (Duplex.init (stepTag X), [])
-  feed := Duplex.step Duplex.v1
-  read st len := (Duplex.bytesOfElems st.2).take len
-  digest a := Duplex.bytesOfElems (laneAccDigest 2 X.params a)
-
-def proof (x : Statement X) (W w : X.types.RunningWitness) : X.types.Proof :=
-  laneFsProof (stepHash X) X.b X.dk.cs.degree X.idx X.bits x
-    (laneHonestClaimsCBase 7 X.b X.lay X.idx X.bits X.dk.cs x.state x.acc W w)
-
-def challenges (x : Statement X) (π : X.types.Proof) (a : Advice) :=
-  replay m a (SamplerContract.requestsWith X a x π)
-
-end
 
 private theorem prefix_eq (a : Advice) (st : Duplex.State Q) (stmt msgs : List (List (Fin Q)))
     (values claims F : List (Fin Q)) (hlen : msgs.length = 24) (i : ℕ) (hi : i < 28) :

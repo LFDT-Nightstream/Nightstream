@@ -11,12 +11,13 @@ status=0
 fail() { echo "[check] $1" >&2; status=1; }
 
 python3 scripts/key30_bytes.py --check || fail "registered verifier key differs from key30.vk"
+python3 scripts/key28_bytes.py --check || fail "registered verifier key differs from key28.vk"
 
 LIB=ProtogaLattice
 STAGE=PGLToMathlib
 FILES="$( { find "$LIB" "$STAGE" tests -name '*.lean'; echo "$LIB.lean"; echo "$STAGE.lean"; } | sort )"
 LIB_FILES="$( { find "$LIB" "$STAGE" -name '*.lean'; echo "$LIB.lean"; echo "$STAGE.lean"; } | sort )"
-LEAN_SOURCES="$( { printf '%s\n' "$FILES" PieceCheck.lean; find scripts comparator/Trusted comparator/Solution -name '*.lean' -type f; } | sort -u )"
+LEAN_SOURCES="$( { printf '%s\n' "$FILES" PieceCheck.lean; find scripts comparator/Trusted comparator/Proofs comparator/Solution comparator/Challenge/V2Key28.lean -name '*.lean' -type f; } | sort -u )"
 
 # Module names imported by a Lean file (comments stripped; several imports per line allowed).
 imports_of() {

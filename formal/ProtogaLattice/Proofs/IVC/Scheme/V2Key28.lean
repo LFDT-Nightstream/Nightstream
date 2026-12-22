@@ -1,6 +1,6 @@
 import ProtogaLattice.Proofs.IVC.Scheme.Key28Compression
 import ProtogaLattice.Proofs.IVC.Scheme.Key28Scheme
-import ProtogaLattice.Spec.IVC.Scheme.Experiment
+import ProtogaLattice.Proofs.IVC.Scheme.SplitTransfer
 
 /-! # Rank-16 compressed verification and reverse extraction -/
 
@@ -127,65 +127,16 @@ theorem key28_transfer (hc : (S).CircuitSound R) : Key28Transfer h8 seed B spans
     hs (Key28.adversary_steps X c G rfl sim q)
   simp only [Nat.cast_ofNat] at hfail
   refine ⟨sim, ch, hch, hfail, ?_⟩
-  obtain ⟨p, hp⟩ : ∃ p : Claim T D → Prop, p = fun cl =>
-      (S).AcceptsSplit (accept) cl ∧
-        ¬ ∃ ws, (Extraction.history ws).Valid (S) (R) cl :=
-    ⟨_, rfl⟩
-  have hends := play_ends sim _ (restore_ends (G).game (G).game_ends q [])
-  have hc : (univ.filter fun t : Draws sim (restore (G).game q []) =>
-      Key28.FalseHistory X c (play sim (restore (G).game q []) t)) ⊆
-      univ.filter fun t : (Key28.adversary X c G sim q).Tape => p ((Key28.adversary X c G sim q).claim t) :=
-    fun t ht => by
-      obtain ⟨-, o, ho, hno⟩ := mem_filter.mp ht
-      refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-      change p (Key28.claimOf X c (play sim (restore (G).game q []) t))
-      have hchk := hends t
-      rw [ho] at hchk ⊢
-      obtain ⟨⟨gate, pre⟩, -, -⟩ := hchk (some o) rfl o rfl
-      rw [hp]
+  have transfer := Chain.split_transfer sim (restore (G).game q []) (Key28.claimOf X c)
+    ch ((S).AcceptsSplit accept) (Key28.FalseHistory X c) hfail fun t bad => by
+      obtain ⟨o, ho, hno⟩ := bad
+      have ends := play_ends sim _ (restore_ends (G).game (G).game_ends q []) t
+      rw [ho] at ends ⊢
+      obtain ⟨⟨gate, pre⟩, -, -⟩ := ends (some o) rfl o rfl
       exact ⟨⟨(pre c).1, (pre c).2.2.1, o, rfl, gate,
         Key28.gate_bound X cfg wire gate, rfl, rfl, rfl⟩, fun ⟨ws, hws⟩ => hno ⟨ws, hws⟩⟩
-  have hprob : prob sim (restore (G).game q []) (Key28.FalseHistory X c) *
-      Fintype.card (Key28.adversary X c G sim q).Tape ≤
-      ((univ.filter fun t => p ((Key28.adversary X c G sim q).claim t)).card : ℝ) :=
-    calc _ = _ := (card_filter_play sim (restore (G).game q []) (Key28.FalseHistory X c)).symm
-      _ ≤ _ := by exact_mod_cast card_le_card hc
-  have hlast : ((univ.filter fun d => p (ch.last.claim d)).card : ℝ) *
-      Fintype.card (Key28.adversary X c G sim q).Tape =
-      ((univ.filter fun t => p ((Key28.adversary X c G sim q).claim t)).card : ℝ) *
-        Fintype.card ch.last.Tape :=
-    ch.card_claim p
-  have hun : ((univ.filter fun d => p (ch.last.claim d)).card : ℝ) ≤
-      ((ch.last.failuresOf (S) (R)
-        ((S).AcceptsSplit (accept))).card : ℝ) +
-        ((univ.filter fun d : ch.last.Tape =>
-          (∃ a b, ch.last.pending d = Pending.done (Extraction.collision a b)) ∨
-            ∃ b, ch.last.pending d = Pending.done (Extraction.broken b)).card : ℝ) := by
-    exact_mod_cast card_unreached_le («S» := S) («R» := R)
-      (acc := (S).AcceptsSplit (accept)) ch.last p fun cl h => by rw [hp] at h; exact h
-  have hA0 : (0 : ℝ) < Fintype.card (Key28.adversary X c G sim q).Tape := by
-    exact_mod_cast Fintype.card_pos
-  have hL0 : (0 : ℝ) < Fintype.card ch.last.Tape := by exact_mod_cast Fintype.card_pos
-  have key : prob sim (restore (G).game q []) (Key28.FalseHistory X c) * Fintype.card ch.last.Tape ≤
-      ((univ.filter fun d => p (ch.last.claim d)).card : ℝ) := by
-    refine le_of_mul_le_mul_right ?_ hA0
-    calc prob sim (restore (G).game q []) (Key28.FalseHistory X c) * Fintype.card ch.last.Tape *
-          Fintype.card (Key28.adversary X c G sim q).Tape
-        = prob sim (restore (G).game q []) (Key28.FalseHistory X c) *
-            Fintype.card (Key28.adversary X c G sim q).Tape * Fintype.card ch.last.Tape := by ring
-      _ ≤ ((univ.filter fun t => p ((Key28.adversary X c G sim q).claim t)).card : ℝ) *
-            Fintype.card ch.last.Tape :=
-          mul_le_mul_of_nonneg_right hprob (Nat.cast_nonneg _)
-      _ = _ := hlast.symm
-  have hdiv : prob sim (restore (G).game q []) (Key28.FalseHistory X c) ≤
-      63 * ε + q * (1 / 2 ^ 120) +
-      ((univ.filter fun d : ch.last.Tape =>
-        (∃ a b, ch.last.pending d = Pending.done (Extraction.collision a b)) ∨
-          ∃ b, ch.last.pending d = Pending.done (Extraction.broken b)).card : ℝ) /
-        Fintype.card ch.last.Tape := by
-    rw [← sub_le_iff_le_add', le_div_iff₀ hL0]
-    nlinarith
-  linarith
+  rw [add_right_comm]
+  exact hop.trans (add_le_add transfer le_rfl)
 
 def Key28CompressedKnowledge : Prop :=
   ∀ {k : ℕ} (i : Fin k) (config : Key28.Config k) (proof : CompressedArgument.Bytes),

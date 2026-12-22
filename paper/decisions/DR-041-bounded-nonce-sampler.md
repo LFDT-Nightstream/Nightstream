@@ -1,29 +1,49 @@
 # DR-041. Bind a bounded nonce to a v2 folding challenge
 
-This record fixes the field-word encoding for the two v2 sampler profiles in Lean and the cross-language vectors.
+## Context
+
+In v1, each folding challenge `c ∈ [−2, 2]^64` is drawn directly from five transcript words (`challengeOfDraw`, DR-023) with worst-case expansion `‖c‖_1 ≤ 128`.
+That expansion factor forces rank `κ = 17` on v1's `m = 2^19` witness key and requires 32 padded rows in the Akita key polynomial (`ROW_VARS = 5`, leaving 15 of 32 rows zero-padded).
+Tightening the Euclidean spectral operator norm `‖c‖_{op,2} ≤ T` down to `T = 27` (or `T = 21`) shrinks the reverse-extraction Module-SIS norm enough to drop `κ` to 16 (`ROW_VARS = 4`, zero row padding) and cut witness width in half (`DR-042`).
+
+Sampling directly from a fixed low-norm distribution inside the recursion circuit `F'` would require heavy unranking or lookup tables.
+Instead, the prover searches a tiny bounded nonce space `[0, 2^b)` for an ordinary uniform `[-2, 2]^64` draw whose spectral norm passes an integer Q15 check.
 The v1 transcript and sampler stay unchanged.
 
+## Decision
+
 For each ring challenge, take five canonical seed words from the transcript in squeeze order.
-The prover supplies one nonce word with value below 2^b.
+The prover supplies one nonce word with value below `2^b`.
 Use DR-008's `Duplex.tag` with domain `ProtogaLattice/v2/sampler/bounded_nonce` and the single parameter word 2.
 The operation counts in `boundedNoncePattern` carry no labels, so both operation frames use the empty byte string as their label.
 Encode an absorb of six elements followed by a squeeze of five field elements (kind 3, count 5).
-The resulting `boundedNonceTag` is (13763274471182895413, 3355443435112844970).
+The resulting `boundedNonceTag` is `(13763274471182895413, 3355443435112844970)`.
 
 Starting at that tag, `boundedNonceDraw` absorbs the five seed words followed by the nonce in one operation.
 Decode the five output words with DR-023's `challengeOfDraw`.
-For each of the 32 upper half-plane roots, require the squared Q15 magnitude to be at most (32768T − 91)².
+For each of the 32 upper half-plane 128th roots of unity, evaluate the Q15 integer real and imaginary inner products using the fixed `cos` table scaled by `2^15`, and require the squared Q15 magnitude to be at most `(32768 T − 91)^2`.
+Inside `F'`, this check takes 864 degree-7 CCS rows (27 rows per root: 1 square, 1 slack equation, and 25 balanced-ternary slack digits) plus the `b`-bit nonce range check.
 The prover may supply any nonce satisfying both checks.
-The vectors pick the smallest one for reproducibility.
+The vectors and reference prover pick the smallest passing nonce for reproducibility.
 
-The default profile `v2SamplerT27B8` uses T = 27 and b = 8.
-The second profile `v2SamplerT21B9` uses T = 21 and b = 9.
-Under the input dependency and row hypotheses of `fprime_challenge_bind_sound`, the decoded challenge has exact Euclidean operator norm at most T.
-The threshold must fit 25 ternary digits and the nonce range must fit the field.
-The lane transition theorems `v2SamplerT27B8_transition` and `v2SamplerT21B9_transition` use the F′ specification, the v1 sponge, a positive fold depth, the stated iteration limit and a valid application step.
-They bound the four challenges replayed with the supplied advice.
+The default profile `v2SamplerT27B8` uses `T = 27` and `b = 8` (`256` candidate nonces).
+The tighter profile `v2SamplerT21B9` uses `T = 21` and `b = 9` (`512` candidate nonces).
 
-The failure bounds in `uniform_t27_nonce8_honest_failure_lt` and `uniform_t26_nonce11_honest_failure_lt` count uniform independent five-word draws.
-They cover (27, 8) and (26, 11) respectively.
-No such bound is claimed here for (21, 9) or for the deterministic Poseidon2 permutation.
-The adaptive bound in `bounded_nonce_grinding_adaptive_le` assumes a random oracle, a query budget and a bound on the size of each transcript's bad set.
+## Formal Guarantees and Limits
+
+Under the input dependency and row hypotheses of `fprime_challenge_bind_sound`, the decoded challenge has exact Euclidean operator norm at most `T` (`SpectralQ15GadgetSoundness`).
+The threshold must fit 25 balanced-ternary digits and the nonce range must fit the field.
+The lane transition theorems `v2SamplerT27B8_transition` and `v2SamplerT21B9_transition` (`FPrimeBoundedNonceContract`) lift the `F'` specification over the v1 sponge to a lane transition whose four replayed challenges (`σ`, `δ`, `αF`, `c`) each satisfy `‖c‖_{op,2} ≤ T`.
+
+Completeness and grinding bounds are proved separately in `BoundedNonceQ15Completeness` and `BoundedNonceGrindingBound`:
+
+- `uniform_t27_nonce8_honest_failure_lt` proves that at least 35% of `[−2, 2]^64` passes the Q15 check at `T = 27`, so the probability that 256 uniform independent five-word draws all fail is below `2^−128`.
+- `uniform_t26_nonce11_honest_failure_lt` proves the corresponding `< 2^−128` bound at `(T, b) = (26, 11)` (at least 6% pass rate).
+- No honest failure probability bound is claimed here for `(21, 9)` or for the deterministic Poseidon2 permutation.
+- `bounded_nonce_grinding_adaptive_le` bounds adaptive nonce grinding in the random-oracle model for a query budget and bad-set size per transcript, bounding a single bad challenge per transcript by `2^−140` at `b = 8` (and at most `2^−128` for `b ≤ 20`).
+
+## Cross-Language Verification
+
+- Lean emitter: `lake exe pgl-sampler-v2-vectors` writes `vectors/sampler_v2/sampler.json`.
+- Independent Python checker: `vectors/sampler_v2_check.py` recomputes the tag, sponge, decoder, Q15 sums, and all 864 row residuals, including five isolated negative cases.
+- Rust implementation and conformance tests: `crates/pgl-arith/src/rq/spectral.rs`, `crates/pgl-hash/src/bounded_nonce.rs`, `crates/protogalattice/src/circuit/ccs/spectral_q15.rs`, and `crates/protogalattice/src/tests/sampler_v2.rs`.

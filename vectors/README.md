@@ -667,12 +667,14 @@ The forged digit remains ternary, so only the slack equation at row 190 fails.
 ## Rank-16 balanced radix-7 vectors
 
 `params/v2_key28.json` records the 12 parameter words, whole-witness bounds for the radix-7
-and ternary profiles, sizes and exact interactive error. The step calculation uses uniform
+and ternary profiles, sizes and exact interactive error ([DR-042](../paper/decisions/DR-042-key28-radix7.md)).
+The step calculation uses uniform
 draws from the full box before the nonce acceptance test. A separate proof in
 `Proofs/IVC/Scheme/Key28Extraction.lean` bounds the interactive error for uniform draws
-from the accepted grid. The checker compares both whole-witness bounds
-with an externally supplied ceiling. The 5,824 proof bytes exclude the four nonce words
-carried separately by the circuit.
+from the accepted grid. `paper/checks/v2_security.py` checks both whole-witness bounds
+against the supplied ceiling and certifies their lattice security with `paper/checks/msis_cost.py`
+(151.31 bits ADPS16 quantum for radix-7, 172.25 bits for ternary). The 5,824 proof bytes exclude
+the four nonce words carried separately by the circuit.
 
 `lane_fs_key28/radix7_step.json` gives 23 signed digits per field element, least significant
 first, and the degree-seven polynomial values. It covers both transcript tags and five

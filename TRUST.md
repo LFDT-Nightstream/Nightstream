@@ -449,3 +449,26 @@ Public completeness assumes successful statement checks and a proof accepted
 for the honest lane ends. The results leave the Starstream compiler, CBOR,
 SHA-256, snapshot mapping and Rust circuit correspondence in the trusted
 base. The v1 folding, compression and Akita assumptions still apply.
+
+## Key28 balanced radix-7 profile, bounded-nonce sampling, and VK2 binding (DR-041, DR-042)
+
+The v1 profile, its frozen comparator statements, and its committed vectors stay unchanged.
+The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of evidence with the following trust boundaries:
+
+- **Unconditionally proved in Lean (standard axioms only: `propext`, `Classical.choice`, `Quot.sound`):**
+  - 2D Toom-8 × Toom-4 word preparation and CRT dot-product recovery up to `toom8MaxProducts` (`Toom8x4CrtDot`).
+  - Odd balanced span layouts and the exact 23-digit base-7 width for `F_q` (`RadixSpanLayout`), whole-witness `L_2` LogUp and tree-extraction norm bounds (`WholeL2LogUpExtraction`), the `F'` sampler interface (`FPrimeSamplerContractV1`), and the profile family checks (`ProfileFamilyV1`).
+  - `PGL-COMPRESS-VK2` round-trip, injectivity, disjointness from `VK1`, per-run rank equality checking, and fresh-only `compress/wire_kind` state separation (`CompressionKeyV2Binding`, `CompressionKappaCheck`, `FreshOnlyWireKindSeparation`).
+  - Q15 spectral table accuracy and soundness/completeness of the 864-row CCS gadget (`SpectralQ15GadgetSoundness`), and `F'` challenge-binding transitions for `v2SamplerT27B8` and `v2SamplerT21B9` (`FPrimeBoundedNonceContract`).
+  - `Params.v2Key28` parameter words, sizes, `L_2` extraction ceiling (`19,747,307,520 < 83,800,000,000`), per-query compression error `≤ 2^−120` for up to 128 claims, concrete `key28` `F'` soundness/encoding, and 64-fold completeness (`V2Key28ParamsAndAdps16Gate`, `V2Key28CompressError`, `V2Key28LaneFPrime`, `V2Key28LaneComplete`).
+- **Named hypotheses in Lean:**
+  - `V2Key28LaneKnowledgeSound` takes DR-018's `Assumption1` and closure, matching v1's IVC boundary.
+  - `V2Key28LaneCompressedKnowledgeSound` additionally takes `OpeningKnowledge` and the stated verifier shape and matrix hypotheses, staying strictly above Akita's proof layer.
+- **Random-oracle and uniform-draw assumptions:**
+  - `BoundedNonceQ15Completeness` (`uniform_t27_nonce8_honest_failure_lt`, `uniform_t26_nonce11_honest_failure_lt`) counts uniform independent five-word draws, not the deterministic Poseidon2 permutation, and makes no failure-rate claim for `(21, 9)`.
+  - `BoundedNonceGrindingBound` (`bounded_nonce_grinding_adaptive_le`) and the swap-probability clause of `FreshOnlyWireKindSeparation` hold in the random-oracle model.
+- **Estimated outside Lean:**
+  - `paper/checks/v2_security.py` translates the Lean-proved `L_2` extraction norms into lattice-attack bit estimates via `paper/checks/msis_cost.py` (151.31 bits ADPS16 quantum for `Params.v2Key28`, 172.25 bits for `Params.v2Key28Ternary`).
+  - `paper/checks/akita_msis.py --proto-v2` checks the six stock unpatched `LayerZero-Labs/akita@d50f700` `key28` and `key19` schedules using the `L_∞`-native SIS estimator in `paper/checks/msis_cost.py` (`L2 q ≥ 173.57`, `Linf β_bkz ≥ 639`). As with v1, Akita's `key28` schedules are estimated numerically and not formally proved in Lean.
+- **Rust differential conformance:**
+  - `crates/` is unproved and checked byte-for-byte against Lean's new vector suites (`vectors/rq/toom8x4.json`, `vectors/compression_v2_binding/`, `vectors/sampler_v2/`, `vectors/params/v2_key28.json`, `vectors/lane_fs_key28/`, `vectors/lane_package_key28/`), each cross-checked by an independent Python implementation, together with adversarial Rust tests for `±4` digit forgery, Q15 forgery, `κ` mismatch, `VK2` mode mismatch, and wire-kind tampering.

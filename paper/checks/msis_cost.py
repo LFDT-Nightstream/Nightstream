@@ -161,11 +161,14 @@ def sis_linf(n, q, m, bound):
     of them solves the instance when `log2 N + m log2 erf(bound / (sigma sqrt 2)) >= 0`. The
     block size is the smallest beta that meets it; the dimension is the full `m`.
 
-    The experiment is the lattice estimator's SIS `l_inf` small box, valid while
-    `m bound^2 <= q^2`; `applies` reports it. Unlike `sis_l2(n, q, m, bound sqrt m)` this charges
-    the attacker for every coordinate it must keep inside the box, and unlike
-    `sis_l2(n, q, d, bound sqrt d)` over `d <= m` it does not force the solution's support into a
-    sublattice, so it is the only one of the three whose output is a solution of the instance.
+    The experiment follows the lattice estimator's SIS `l_inf` small-box model, valid while
+    `m bound^2 <= q^2`; `applies` reports it. Note: unlike `sis_l2`, this `sis_linf` formula has
+    not yet been cross-checked in-repo against `malb/lattice-estimator` (`norm=oo`) in Sage
+    (see DR-043). Dropping columns (`d < m`) was checked numerically across all `key30` and
+    `key28` instances and never lowers `beta` (max reduction = 0). Unlike
+    `sis_l2(n, q, m, bound sqrt m)` this charges the attacker for every coordinate it must keep
+    inside the box, and unlike `sis_l2(n, q, d, bound sqrt d)` over `d <= m` it does not force the
+    solution's support into a sublattice.
     """
     lq, lm = log2(q), log2(m)
     assert bound < q, "SIS is trivial"

@@ -127,6 +127,13 @@ impl StepShape {
     /// The shape of DR-030's step on the lane cube, for the application `ccs` with its rows padded
     /// to the lanes (`CcsSummary::pad_rows`): `2^(ℓ₀+ℓ₁)` rows, one a lane of the witness's `2^ℓ₁`
     /// ring elements, and `2^ℓz` columns, under `profile`, or why they do not fit.
+    ///
+    /// Note: this raw step-shape constructor validates per-field ranges (`κ ∈ 1..=17`,
+    /// `b ∈ {1, 2, 4}`, `op_bound ∈ {27, 128}`) and therefore admits generic/test hybrid
+    /// combinations (such as `b = 4` with `op_bound = 128` or `κ = 17` with `op_bound = 27`) that
+    /// have no IVC or compression security theorem; production verification gates
+    /// (`Package::from_bytes_with_profile`, `compress::verify`, and `compress::verify_key28`)
+    /// restrict to the registered profiles (`Profile::V1` and `Profile::V2_RADIX7_KEY28`).
     pub(crate) fn new(ccs: &CcsSummary, profile: &Profile) -> Result<StepShape, ShapeError> {
         let rows = ccs.log_rows();
         let ell1 = rows.checked_sub(LOG_SLOTS as u32).filter(|&l| l >= 1).ok_or(ShapeError::LaneRows(rows))?;

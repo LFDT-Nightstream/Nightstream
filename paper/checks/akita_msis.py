@@ -453,7 +453,7 @@ def main():
     print(f"  Linf min block size:              {minima['linf_beta']} "
           f"(ML-DSA-65 SelfTargetMSIS: {POLICY_TARGET_BETA}); {minima['linf_q']:.2f} bits ADPS16 "
           f"quantum, {minima['linf_paranoid']:.2f} paranoid, {minima['linf_default']:.2f} MATZOV")
-    print(f"  diagnostic L2 relaxations:        sublattice q {minima['linf_sub_q']:.2f} bits (upper), "
+    print(f"  diagnostic L2 relaxations:        sublattice q {minima['linf_sub_q']:.2f} bits (non-bounding), "
           f"full-width q {minima['linf_full_q']:.2f} bits (loose lower, MATZOV {minima['linf_full_default']:.2f})")
     print(f"  Pareto frontier ({len(pareto)} instances):")
     for x in pareto:

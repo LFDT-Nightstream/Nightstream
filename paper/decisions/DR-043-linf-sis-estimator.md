@@ -13,10 +13,12 @@ security instances per matrix:
 For an L_∞ instance with scalar rows n, scalar columns m, modulus q, and box bound B_∞, two
 Euclidean relaxations behave differently relative to the actual L_∞ problem:
 
-- **Active-sublattice L_2 relaxation:** optimizes the Euclidean SIS estimator at
-  B_2(d) = B_∞ · sqrt(d) over active sublattice dimension d ≤ m. This constrains the solution's
-  support to d coordinates and ignores the remaining m − d columns, pricing a harder constrained
-  problem; it is not a lower bound on L_∞-SIS and over-reports block size by up to ~2.4×.
+- **Active-sublattice L_2 relaxation (non-bounding diagnostic):** optimizes the Euclidean SIS
+  estimator at B_2(d) = B_∞ · sqrt(d) over active sublattice dimension d ≤ m. This constrains
+  the solution's support to d coordinates and ignores the remaining m − d columns, pricing a
+  different constrained problem rather than an upper or lower bound on L_∞-SIS (across the 239
+  L_∞ instances in the v1 snapshot, 25 have native β above sublattice β, while on others
+  sublattice β reads up to ~2.4× higher).
 - **Full-width L_2 relaxation:** runs the Euclidean SIS estimator at B_2 = B_∞ · sqrt(m). Because
   every L_∞ solution of norm B_∞ is also an L_2 solution of norm at most B_∞ · sqrt(m), this
   is a **valid but loose lower bound**: it grants the attacker the Euclidean budget of all m
@@ -64,7 +66,7 @@ Reproduced by `python3 -B paper/checks/akita_msis.py` and
 `python3 -B paper/checks/akita_msis.py --proto-v2` (60-digit arithmetic in
 `paper/checks/msis_cost.py`):
 
-| Schedule family | L_2 min ADPS16 q | L_∞-native min β (ADPS16 q / MATZOV) | Diagnostic sublattice L_2 q (upper) | Diagnostic full-width L_2 (loose lower, ADPS16 q / MATZOV) |
+| Schedule family | L_2 min ADPS16 q | L_∞-native min β (ADPS16 q / MATZOV) | Diagnostic sublattice L_2 q (non-bounding) | Diagnostic full-width L_2 (loose lower, ADPS16 q / MATZOV) |
 |---|---|---|---|---|
 | v1 `key30` (6 registered rows, 75 unique instances) | 173.57 bits (terminal radius 175.43) | β = 642 (170.13 / 218.28 bits) | 177.55 bits | 107.86 / 144.47 bits |
 | v1 direct-fresh (`crates/protogalattice/artifacts/key30_fresh.aks`, 138 unique instances) | 173.57 bits | β = 639 (169.34 / 214.20 bits at W24:L5.g0.outer) | 177.55 bits | 106.27 / 142.81 bits (W26:L1.g0.outer) |
@@ -77,6 +79,19 @@ Reproduced by `python3 -B paper/checks/akita_msis.py` and
 
 - Single-matrix BKZ estimates model best-known lattice attacks rather than formal worst-case
   proofs, and they do not include protocol reduction or rewinding losses (see `TRUST.md`).
+- **Unvalidated L_∞ cross-check:** unlike `sis_l2` (which is calibrated against
+  `paper/checks/msis_estimates.json` from `malb/lattice-estimator`), the L_∞ estimator in
+  `paper/checks/msis_cost.py` has not yet been cross-checked in-repo against
+  `malb/lattice-estimator` (`norm=oo`) in Sage (Sage is not installed in CI, and as
+  `paper/checks/msis_estimates.py` notes, `norm=oo` did not finish on 2^30-column instances in
+  4.5 hours). Numerically checking dropped columns (`d < m` from `max(n + 1, 600)` up to `m`)
+  across all `key30`, `key28` recursive, and `key28` direct L_∞ instances yields zero reduction
+  in the L_∞ estimator's block size β. Cross-checking that L_∞ estimator against
+  `malb/lattice-estimator` on representative `key28` instances in Sage remains an explicit
+  follow-up before enabling `key28` in the default verifier.
+- **Margin note:** `key28` recursive clears the β ≥ 639 floor with +9 blocks of margin above
+  ML-DSA-65's 638 (β = 647), and `key28` direct clears it with +12 blocks (β = 650); v1
+  direct-fresh and test-only `key19` direct sit at the exact floor β = 639 (+1 block above 638).
 - If an improved direct L_∞-SIS attack reduces the estimated cost below β = 638, both v1
   direct-fresh and `key28` would need refreshed Akita schedules under an updated policy.
 - This policy governs Akita's internal L_∞ matrices only; the lane IVC chain extraction bounds

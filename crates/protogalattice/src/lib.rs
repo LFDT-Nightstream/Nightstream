@@ -109,7 +109,7 @@ pub use folding::transcript::bundle::{Commitment, Reject};
 pub use circuit::ccs::{Ccs, CcsError, CcsSummary, Cell, MAX_LOG_SIZE, Term};
 pub use folding::{LaneAccInstance, LaneAccumulator, LaneBundle, LaneGenerators, LaneKey, LaneProtocol, LaneSetup, Layout, LayoutError, Span, verify_lane};
 #[cfg(feature = "compress")]
-pub use lifecycle::{CompressedFinalProof, CompressedReject, RunStatement, verify_lane_ivc_compressed};
+pub use lifecycle::{CompressedFinalProof, CompressedReject, RunStatement, verify_lane_ivc_compressed, verify_lane_ivc_compressed_key28};
 pub use lifecycle::{IvcReject, LaneFinalProof, LaneIvcKey, verify_lane_ivc};
 #[cfg(all(feature = "compress", feature = "prover"))]
 pub use lifecycle::{compress_finished_runs, compress_lane_ivc};

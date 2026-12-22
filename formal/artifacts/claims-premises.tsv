@@ -2830,7 +2830,7 @@ Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_ready.fits.key	LE.le
 Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_ha	Protocols.IVC.Assumption1
 Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_closed.nifs	_
 Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_closed.next	_
-Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_knowledge	Exists
+Claims.IVC.v2Key28Lane_knowledgeSound_compressed	_knowledge	Exec.IVC.Key28.AdmittedOpeningKnowledge
 Claims.IVC.v2Key28Lane_terminal	h8	LT.lt
 Claims.IVC.v2Key28Lane_terminal	fits	Exec.Circuit.V2Key28LaneFits
 Claims.IVC.v2Key28Lane_terminal	hs	Exec.Circuit.Block.FitsSpans

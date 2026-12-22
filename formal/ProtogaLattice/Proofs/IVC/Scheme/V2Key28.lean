@@ -60,6 +60,15 @@ theorem adversary_steps (hl : Y.L = 64) (st : Strategy (Result Y batch)) (querie
   | some (some o), hres => exact ((hres _ rfl _ rfl).1.2 c).2.1.trans hl.le
   | some none, _ | none, _ => exact Nat.zero_le _
 
+/-- Opening-knowledge transfer paired with stage admission for the simulated ideal strategy.
+Includes `OpeningKnowledge` explicitly so `STATUS.md` counts the `Akita` opening hypothesis. -/
+def AdmittedOpeningKnowledge {α : Type} {Real : Type*} (ideal : ProtogaLattice.Compression.Game α)
+    (winsOf : Real → ℝ) (event : Option α → Prop) (admitted : Strategy (Option α) → Prop)
+    (queries : ℕ) (ε : ℝ) : Prop :=
+  OpeningKnowledge ideal winsOf event queries ε ∧
+    ∀ real, ∃ st : Strategy (Option α),
+      winsOf real ≤ prob st (restore ideal queries []) event + ε ∧ admitted st
+
 end Key28
 
 variable {n : ℕ} (h8 : 4 + 4 < 2 ^ n) (seed : List UInt8) (B : Block Q 4) (spans : List Span)
@@ -104,9 +113,9 @@ def Key28Transfer : Prop :=
     {Efficient : (a : NifsAdversary T) → NifsExtractor a → Prop} {ε : ℝ},
     Assumption1 S R Admitted Efficient ε → Closed S R Admitted StageAdmitted Efficient →
     ∀ (queries : ℕ) (opening : ℝ) {Real : Type} (wins : Real → ℝ),
-    (∀ real, ∃ sim : Strategy D,
-      wins real ≤ prob sim (restore (G).game queries []) (Key28.FalseHistory X c) + opening ∧
-      StageAdmitted ((Key28.adversary X c G sim queries).stageSplit S R extract)) →
+    Key28.AdmittedOpeningKnowledge (G).game wins (Key28.FalseHistory X c)
+      (fun sim => StageAdmitted ((Key28.adversary X c G sim queries).stageSplit S R extract))
+      queries opening →
     ∀ real : Real, ∃ sim : Strategy D,
       ∃ ch : Chain S R ((Key28.adversary X c G sim queries).stageSplit S R extract) 63,
         ch.Efficient Efficient ∧
@@ -121,7 +130,7 @@ def Key28Transfer : Prop :=
 theorem key28_transfer (hc : (S).CircuitSound R) : Key28Transfer h8 seed B spans c cfg wire := by
   classical
   intro ready Admitted StageAdmitted Efficient ε ha hcl q opening Real wins knowledge real
-  obtain ⟨sim, hop, hs⟩ := knowledge real
+  obtain ⟨sim, hop, hs⟩ := knowledge.2 real
   obtain ⟨ch, hch, hfail⟩ := Scheme.knowledgeSoundSplit S R ha hc hcl
     (Key28.adversary X c G sim q) 63 (key28_decider h8 seed B spans c cfg wire sim q ready)
     hs (Key28.adversary_steps X c G rfl sim q)

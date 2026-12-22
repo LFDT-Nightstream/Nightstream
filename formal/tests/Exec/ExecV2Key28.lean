@@ -338,9 +338,9 @@ def V2Key28LaneCompressedKnowledgeSound : Prop :=
     {Efficient : (a : NifsAdversary T) → NifsExtractor a → Prop} {ε : ℝ}
     (_ha : Assumption1 S R Admitted Efficient ε) (_closed : Closed S R Admitted StageAdmitted Efficient)
     (queries : ℕ) (opening : ℝ) {Real : Type} (wins : Real → ℝ)
-    (_knowledge : ∀ real, ∃ sim : Strategy D,
-      wins real ≤ prob sim (restore G.game queries []) (Key28.FalseHistory X c) + opening ∧
-      StageAdmitted ((Key28.adversary X c G sim queries).stageSplit S R extract))
+    (_knowledge : Key28.AdmittedOpeningKnowledge G.game wins (Key28.FalseHistory X c)
+      (fun sim => StageAdmitted ((Key28.adversary X c G sim queries).stageSplit S R extract))
+      queries opening)
     (real : Real),
     ∃ sim : Strategy D,
       ∃ ch : Chain S R ((Key28.adversary X c G sim queries).stageSplit S R extract) 63,

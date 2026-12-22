@@ -21,7 +21,7 @@ which include their module paths. Moving those constants can change a fingerprin
 - 11 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
-- 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 7 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 15 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
 Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
@@ -674,7 +674,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V2Key28CompressError` | `compressError` | choice, Quot.sound, propext |  | `b6697a8d45b19d04` | For at most 128 claims on the rank-16 lane cube within the lookup and span bounds, the radix-7 verifier's error per query is at most two to the negative 120. |
 | `V2Key28LaneBase` | `laneBase` | choice, Quot.sound, propext |  | `a853dd271e8c1ec9` | The chain application fits from 17 column variables and encodes the honest base transition. |
 | `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `0649602e6e4628c5` | Valid runs of at most 64 steps are accepted when nonce search succeeds at the base and every fold. |
-| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1 | `a2d2239c42eda818` | For a selected run, an admitted opening simulation, fold knowledge and closure give the split extraction bound including residual collisions and whole-witness breaks. |
+| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1, Akita | `8e5a8ded43d71e8e` | For a selected run, an admitted opening simulation, fold knowledge and closure give the split extraction bound including residual collisions and whole-witness breaks. |
 | `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `b700612fa5c65f1f` | Satisfaction implies the sampled transition. |
 | `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `1b40c1a2b922be60` | Reverse extraction loses at most the depth times the fold error under fold knowledge, closure and initial admission. |
 | `V2Key28LaneTerminal` | `laneTerminal` | choice, Quot.sound, propext |  | `0f7c592768cdb6a3` | An honest terminal transition with a bounded running opening satisfies both split relations. |

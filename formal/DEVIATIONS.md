@@ -59,7 +59,7 @@ The review target is at least 100 bits for the whole protocol. The bounds below 
   Both witness and inverse dimensions must fit the chosen stock row. `V2Key28StockBatches` proves sufficient batch bounds.
   The six committed stock `LayerZero-Labs/akita@d50f700` `key28` and `key19` schedules are checked numerically with the `L_∞`-native SIS estimator by `paper/checks/akita_msis.py --proto-v2`, not proved in Lean. [Key28 IVC claims](ProtogaLattice/Claims/IVC/V2Key28KnowledgeSoundness.lean)
 - **Key28 byte boundaries.** `Key28PinnedMultiRunFileAcceptance` takes the recursive VK2 bytes and each run’s rank and parameter digest from the registered context, as in Rust.
-  The gate binds the parts to the game runs. Commitment parsing inside Akita, transcript replay and joint opening verification remain external.
+  The gate binds the parts to the game runs. Commitment parsing inside Akita and joint opening verification remain external (Poseidon2 transcript replay is proved and executed in Lean, though `pgl-kind15-key28-vector` replays the real Rust proof with Rust-supplied `matrix_part` rather than calling `Key28File.verifyStockRegisteredBits` end-to-end).
   `LaneKeyWireCodec` covers kind-11 versions 1–4, including the explicit operator bound on versions 3 and 4.
   It proves canonicality and protocol separation for the Lean reader. Authenticating the digest and Rust conformance require separate checks.
 

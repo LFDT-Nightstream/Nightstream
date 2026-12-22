@@ -76,7 +76,7 @@ Security improves. At `2^20` the light step spends 221 units over `E`, so its kn
 
 Akita at git revision `d50f700fb1a292395a717cef0e6f437c7ce2cdb1`, with `RecursiveCommitmentConfig<fp64::Dense>`. Its base field is q = 2^64 − 59 and its extension `F_q[u]/(u² − 2)`, which is this project's `E` (read, Akita's `crates/akita-config/src/proof_optimized/fp64.rs` and SuperNeo's `crates/ns-compress/src/akita.rs`). Schedules come from Akita's planner with its 169-bit policy, Quantum169BitADPS16, as SuperNeo's do.
 
-For live Starstream proving, ProtogaLattice uses `nicarq/akita` at `bee78ecd` for batched recursive openings. The pinned SuperNeo comparison uses its own prover at `5a2a2db`. The independent verifier and the schedule artifacts use upstream Akita at `d50f700`, as in SuperNeo `171967cc` (`crates/ns-compress/Cargo.toml`).
+For live Starstream proving, ProtogaLattice uses `nicarq/akita` at `999b59f0` for batched recursive openings. The pinned SuperNeo comparison uses its own prover at `5a2a2db`. The independent verifier and the schedule artifacts use upstream Akita at `d50f700`, as in SuperNeo `171967cc` (`crates/ns-compress/Cargo.toml`).
 
 The 120-bit target is met with room. Akita prices its Module-SIS instances at 169 bits of quantum core-SVP cost in the ADPS16 model (read, the policy's name in the schedule files and Akita's `specs/sis-nist-level3-policy.md`). Its paper's 128-bit setting would make the opening about 10 KB smaller (read, ePrint 2026/1983 Tables 6 and 16, against the planner's figures). The owner kept SuperNeo's setting, since one Akita configuration across both projects is simpler to review and needs no joint decision.
 

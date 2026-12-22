@@ -1000,7 +1000,7 @@ once in `pgl-conformance`, because a dev-dependency cycle forbids sharing it.
   AVX-512 when the CPU has them, checked at run time, and software elsewhere, wasm32 included. Its
   `parallel` feature permutes several states in one pass. All its backends are data-independent,
   and the prover keeps DIT on around them, so the blinding mask's secret seed may go through them.
-- **The `compress` feature** uses upstream Akita at `d50f700` for verification and `nicarq/akita` at `bee78ecd` for
+- **The `compress` feature** uses upstream Akita at `d50f700` for verification and `nicarq/akita` at `999b59f0` for
   proving. The prover fork batches the recursive openings and uses signed witness digits. Both use
   Jolt's field at `25d87ba`, and Akita runs on `rayon`.
 - **The `metal` feature** builds `pgl-metal` with wgpu 30.0.2 on Apple Silicon macOS. `Metal::Auto`,

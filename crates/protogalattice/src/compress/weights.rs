@@ -885,7 +885,9 @@ pub(crate) fn matrix_part(claims: &[Claim<'_>], challenges: &Challenges, uses: &
         let matrices = group.setup.private_matrices();
         let layout = group.setup.layout();
         let omega = powers(challenges.omega, KAPPA + 1 + matrices.len());
-        let blocks = equality(group.domain.point, group.domain.blocks);
+        let used_blocks = layout.elements_of(layout.columns());
+        debug_assert!(used_blocks <= group.domain.blocks);
+        let blocks = crate::support::sumcheck::eq_prefix(group.domain.point, used_blocks, 1);
         let digits = verifier_digits(layout, &blocks, &form);
         let used = group.setup.private_rows();
         let rows: Vec<_> = group.row_points.into_iter().map(|(point, coefficient)| {

@@ -12,17 +12,20 @@ For direct `L2` instances (`collision_l2_sq`), `msis_cost.sis_l2` runs directly 
 For `Linf` instances (`coeff_linf_bound`) the cost that gates the parameters is `linf`:
 `msis_cost.sis_linf` prices the instance in its own norm, with no Euclidean relaxation, as one
 BKZ-`beta` run over the whole q-ary lattice whose terminating sieve must output a vector that
-stays inside the coefficient box. Two Euclidean relaxations are reported alongside it, neither of
-which bounds the cost of solving the instance:
+stays inside the coefficient box. Two Euclidean relaxations are reported alongside it as
+diagnostics:
 
 * `sublattice_l2`: `msis_cost.sis_l2` at `B_2(d) = coeff_linf_bound * sqrt(d)` optimized over the
   active sublattice dimension `d <= m`. This forces the solution's support into `d` coordinates
-  and ignores `m` entirely, so it prices a *constrained* problem and reads up to 2.4x high.
+  and ignores `m` entirely, so it prices a *constrained* problem, is not a lower bound, and reads
+  up to 2.4x high.
 * `full_width_l2`: `msis_cost.sis_l2` at `B_2 = coeff_linf_bound * sqrt(m)` (the relaxation used
-  for DR-011 in `msis_cost.py`). It grants the attacker the `l2` budget of all `m` coordinates
-  while `sis_l2` spends it inside a Z-shape slope of `d << m` indices, so the vector it prices
-  has `l_inf` norm about `sqrt(m / d)` times the bound and is not a solution. It reads
-  1.14x to 1.70x low in block size and is kept only as a diagnostic.
+  for DR-011 in `msis_cost.py`). Because every `L_inf` solution of bound `B` is also an `L_2`
+  solution of bound `B * sqrt(m)`, this is a valid but loose lower bound: it grants the attacker
+  the `l2` budget of all `m` coordinates while `sis_l2` spends it inside a Z-shape slope of
+  `d << m` indices, so the vector it prices has `l_inf` norm about `sqrt(m / d)` times the bound
+  and is not a valid `L_inf` solution. It reads 1.14x to 1.70x low in block size and is kept only
+  as a diagnostic.
 
 Run: `python3 paper/checks/akita_msis.py` (checks against `akita_msis_estimates.json`)
 or   `python3 paper/checks/akita_msis.py --write` (regenerates the snapshot).
@@ -406,8 +409,8 @@ def main():
     print(f"  Linf min block size:              {minima['linf_beta']} "
           f"(ML-DSA-65 SelfTargetMSIS: {POLICY_TARGET_BETA}); {minima['linf_q']:.2f} bits ADPS16 "
           f"quantum, {minima['linf_paranoid']:.2f} paranoid, {minima['linf_default']:.2f} MATZOV")
-    print(f"  relaxations, neither an attack:   sublattice q {minima['linf_sub_q']:.2f} bits, "
-          f"full-width q {minima['linf_full_q']:.2f} bits (MATZOV {minima['linf_full_default']:.2f})")
+    print(f"  diagnostic L2 relaxations:        sublattice q {minima['linf_sub_q']:.2f} bits (upper), "
+          f"full-width q {minima['linf_full_q']:.2f} bits (loose lower, MATZOV {minima['linf_full_default']:.2f})")
     print(f"  Pareto frontier ({len(pareto)} instances):")
     for x in pareto:
         kind = "L2  " if x["euclidean"] else "Linf"

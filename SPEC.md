@@ -731,13 +731,14 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   `Key28.pick_stockFits` proves that selection implies `Key28.StockFits`.
   `Key28.readyLayout_stock` fixes the witness dimension at w. The inverse table uses the running span and two column variables, padded to v.
   `V2Key28StockBatches` (`e8bb615c4822f48b`) covers one run on (26, 27), up to three on (27, 28) and up to four on (28, 28). The last row also fits up to sixteen one-step runs.
-- **Rank-16 kind-15 file.** `Key28PinnedMultiRunFileAcceptance` (`4eab7977407d7115`) characterizes when `Key28File.verifyRegisteredBits` returns the given runs.
+- **Rank-16 kind-15 file.** `Key28PinnedMultiRunFileAcceptance` (`5eaa1cdcadfb20dd`) characterizes when `Key28File.verifyRegisteredBits` returns the given runs.
   The seed must be the bytes 0 through 31. The recursive VK2 must encode 2¹⁸ blocks and rank 16 and match all 1,575 bytes of `crates/protogalattice/artifacts/key28.vk`.
   The caller supplies the statements, key fields, run ranks, circuit and layout. The verifier computes the parameter digest from the circuit.
   The bytes begin with `PGL`, kind 15, version 1. Each run carries the full rank-16 accumulator without its index for runs longer than one step, then 16 fresh commitment rings and four input words.
   One-step runs reconstruct the initial accumulator.
   The suffix contains 24 rounds of nine extension elements per run, five families of 64 extension elements per claim, counted witness and inverse commitments, counted four-element main rounds, the witness value, four inverse values, the key part, 24 counted three-element key rounds, the key value and a counted opening.
-  Counts and field words use canonical LE8. Each extension element uses two field words. The main round count and both commitment lengths must match the registered dimensions and size. Trailing bytes fail.
+  Counts and field words use canonical LE8. Each extension element uses two field words.
+  The main round count must match the selected row. The registered commitment length and both the witness and inverse commitment lengths must each equal 471 bytes. Trailing bytes fail.
   `Key28File.canonical` and `Key28File.read_encode` characterize successful reads and round trips for well-formed files.
   `Key28.Gate` checks the digest against the circuit and matches steps, endpoints, accumulators, fresh commitments and inputs to every game run. `RunProof.Pre` checks the output state link.
   `Key28File.checked` uses the circuit digest to replay Poseidon2 under the registered VK2 and selected row.

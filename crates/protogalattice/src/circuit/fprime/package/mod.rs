@@ -157,23 +157,43 @@ impl Package {
         inputs: usize,
         profile: Profile,
     ) -> Result<Package, PackageError> {
+        if !(1..=Profile::V1.kappa).contains(&profile.kappa) {
+            return Err(PackageError::Profile(ShapeError::Kappa(profile.kappa)));
+        }
+        if !Profile::takes_nc_b(profile.nc_b) {
+            return Err(PackageError::Profile(ShapeError::Range(profile.nc_b)));
+        }
+        if !matches!(profile.op_bound, 27 | 128) {
+            return Err(PackageError::Profile(ShapeError::OpBound(profile.op_bound)));
+        }
+        if profile.max_folds == 0 || profile.max_folds > 1 << 16 {
+            return Err(PackageError::Profile(ShapeError::MaxFolds(profile.max_folds)));
+        }
         let expected_ell1 = if profile == Profile::V1 {
             19usize
         } else if profile == Profile::V2_RADIX7_KEY28 {
             Profile::KEY28_LOG_ELEMENTS as usize
+        } else if profile.kappa != Profile::V1.kappa && profile.kappa != Profile::V2_RADIX7_KEY28.kappa {
+            return Err(PackageError::Profile(ShapeError::Kappa(profile.kappa)));
+        } else if profile.max_folds != Profile::V1.max_folds {
+            return Err(PackageError::Profile(ShapeError::MaxFolds(profile.max_folds)));
+        } else if (profile.kappa == Profile::V2_RADIX7_KEY28.kappa && profile.op_bound != Profile::V2_RADIX7_KEY28.op_bound)
+            || (profile.kappa == Profile::V1.kappa && profile.op_bound != Profile::V1.op_bound)
+        {
+            return Err(PackageError::Profile(ShapeError::OpBound(profile.op_bound)));
         } else {
-            return Err(PackageError::Profile(
-                if !matches!(profile.op_bound, 27 | 128) {
-                    ShapeError::OpBound(profile.op_bound)
-                } else {
-                    ShapeError::Range(profile.nc_b)
-                },
-            ));
+            return Err(PackageError::Profile(ShapeError::Range(profile.nc_b)));
         };
         let parsed_ccs = Ccs::from_bytes(ccs)?;
-        let shape = StepShape::new(parsed_ccs.summary(), &profile).map_err(PackageError::Profile)?;
+        let summary = parsed_ccs.summary();
+        let shape = StepShape::new(summary, &profile).map_err(PackageError::Profile)?;
         if shape.ell1() != expected_ell1 {
-            return Err(PackageError::Profile(ShapeError::LaneRows(parsed_ccs.summary().log_rows())));
+            return Err(PackageError::Profile(ShapeError::LaneRows(summary.log_rows())));
+        }
+        // Constrain F''s fixed structural dimensions before computing slot/proof word counts,
+        // preventing unbounded work or 32-bit usize overflow on untrusted CCS inputs.
+        if summary.state_width() != 4 || summary.s() != 4 || summary.degree() != 7 {
+            return Err(PackageError::Width);
         }
         let w = shape.state_width();
         let expected_inputs = crate::lifecycle::slot_head(w)

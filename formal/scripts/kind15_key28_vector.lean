@@ -3,18 +3,19 @@ import ProtogaLattice.Implementation.Compression.Key.Key28Bytes
 import Lean.Data.Json.Parser
 
 /-!
-# Replay and verify the committed full-size Rust key28 kind-15 proof in Lean
+# Replay the two-step Rust key28 kind-15 vector on row `(26, 27)`
 
-Reads `vectors/compression_v2_binding/kind15_key28_real.bin` (produced by Rust's
-`compress_lane_ivc` on Lean's `key28` `F'` package for a 2-step run on stock row `(26, 27)`),
-`kind15_key28_real.json`, and `crates/protogalattice/artifacts/key28.vk`. Verifies key bytes,
-canonical kind-15 decoding and round-trip encoding, Poseidon2 transcript replay, Akita session
-bytes, all 24 fresh rounds, `claimedSum`, all 26 main rounds, the terminal main check, all 24 key
-rounds, the terminal key check, all three `OpeningRequest`s (commitments, points, and values),
-and isolated reject mutations.
+Lean checks the pinned VK2, state transitions, canonical proof bytes, Poseidon2 replay and session.
+It checks the 24 fresh, 26 main and 24 key sum-check rounds and recomputes the claimed sum, row scale,
+key weight, both Eval_K terms and the running histogram contribution to the closed part.
+Lean compares the round results, claimed sum, row scale, key weight, total closed part and three opening requests with the Rust vector.
+It also tests isolated mutations.
+The main terminal equality uses `matrix_part` from Rust's JSON. Lean checks the key terminal equality from the proof and replayed draws.
+Rust's `verify_lane_ivc_compressed` checks `FreshCheck`, `ClaimCheck` and the Akita opening proof.
 -/
 
 open ProtogaLattice.Exec ProtogaLattice.Exec.IVC.Lane
+open ProtogaLattice.Compression
 open CompressedArgument CompressionKey Key28File Key28Transcript
 attribute [local instance] Circuit.fact_nonSquare_v1
 attribute [local instance high] Circuit.neZero_64
@@ -44,16 +45,20 @@ private def stateOf (states : Lean.Json) (i : ℕ) : Except String CompressedPre
   if h : xs.size = 4 then return fun j => xs[j.val]'(h.symm ▸ j.isLt)
   else throw "expected four state words"
 
-private def eqPoly (a b : List E) : E :=
-  (a.zip b).foldl (fun acc (x, y) => acc * (x * y + (1 - x) * (1 - y))) 1
+private def evalKTerm (form : ℕ → E) (omega : E) (claim : Algebra.Use E) (point : List E) : E :=
+  let conjugate := Algebra.conjugate 64 (Lib.eqAt (point.take 6))
+  let row := ∑ h ∈ Finset.range 64, form h * (omega ^ 16 * conjugate h)
+  claim.coefficient * row * Algebra.prefixEquality claim.point claim.blocks (point.drop 6)
 
-private def sliceSelector (offset vars : ℕ) (point : List E) : E :=
-  (point.drop vars).foldl
-    (fun (acc : E × ℕ) coord =>
-      let bit := acc.2
-      let term := if (offset >>> bit) &&& 1 == 1 then coord else 1 - coord
-      (acc.1 * term, bit + 1))
-    (1, vars) |>.1
+private def histogramTerm (counts : Verifier.Slice) (bound : ℕ) (rho : List E)
+    (lambda : E) (psi tau : Fin 4 → E) : Except String E := do
+  let mut total : E := 0
+  for v in [0:2 * bound + 1] do
+    let value : E := Verifier.tableValue bound v
+    if (List.ofFn tau).contains value then throw "lookup challenge lies in the histogram table"
+    let weight := -(lambda * ∑ i, psi i / (tau i - value))
+    total := total + Lib.eqAt (rho.take counts.vars) v * weight
+  return counts.selector rho * total
 
 /-- Rust `compress::claimed_sum` for key28 (`κ = 16`, 5 named families). -/
 private def claimedSum {k span : ℕ} {st : Fin k → Statement}
@@ -69,14 +74,6 @@ private def claimedSum {k span : ℕ} {st : Fin k → Statement}
     UPoly.eval d.omega ⟨rows ++ named⟩
   UPoly.eval d.mu ⟨List.ofFn target⟩ + (List.ofFn d.psi).sum *
     (List.ofFn fun i => if (claimAt ns i).2 then d.xi i else 0).sum
-
-private def evalRowScale (omega : E) : E :=
-  (List.range 4).foldl (fun acc i => acc * (1 + omega ^ (2 ^ i))) 1
-
-private def evalRowPoint (omega : E) : List E :=
-  (List.range 4).map fun i =>
-    let p := omega ^ (2 ^ i)
-    p * (1 + p)⁻¹
 
 private def checkOpening (idx : ℕ) (req : OpeningRequest) (expectedCm : Bytes) (entry : Lean.Json) :
     Except String Unit := do
@@ -111,6 +108,7 @@ def main : IO Unit := do
     throw <| IO.userError s!"proof length {original.length} != {expectedLen}"
 
   let count ← IO.ofExcept <| (fixture.getObjVal? "steps").bind Lean.Json.getNat?
+  unless count == 2 do throw <| IO.userError "expected a two-step run"
   let states ← IO.ofExcept <| fixture.getObjVal? "states"
   for i in List.range count do
     let z ← IO.ofExcept <| stateOf states i
@@ -126,8 +124,10 @@ def main : IO Unit := do
     if h : ppWords.size = 4 then pure (fun j => ppWords[j.val]'(h.symm ▸ j.isLt))
     else throw <| IO.userError "expected four pp words"
 
-  let st : Fin 1 → Statement := fun _ => ⟨count, z0, zn⟩
+  let ns : Fin 1 → ℕ := fun _ => 2
+  let st : Fin 1 → Statement := fun i => ⟨ns i, z0, zn⟩
   let key : Key := ⟨rec.commitment, rec.setupPrefixes, rec.commitment.length, 26⟩
+  unless key.commitmentBytes == 471 do throw <| IO.userError "expected a 471-byte commitment"
   let ranks : Fin 1 → ℕ := fun _ => 16
   let pps : Fin 1 → CompressedPrefix.State := fun _ => pp
 
@@ -168,37 +168,56 @@ def main : IO Unit := do
   unless leanKeyFinal == rustKeyFinal do
     throw <| IO.userError "Key sum-check final value differs from Rust"
 
-  let rustRowScale ← IO.ofExcept <| (fixture.getObjVal? "row_scale").bind elemOf
-  let rustKeyWeight ← IO.ofExcept <| (fixture.getObjVal? "key_weight").bind elemOf
-  let leanRowScale := evalRowScale rf.draws.omega
-  unless leanRowScale == rustRowScale do
-    throw <| IO.userError "rowScale 4 omega differs from Rust"
-  unless leanKeyFinal == leanRowScale * rf.file.keyValue * rustKeyWeight do
-    throw <| IO.userError "Key terminal equality failed"
-
-  let rustClosed ← IO.ofExcept <| (fixture.getObjVal? "closed_part").bind elemOf
-  let rustMatrix ← IO.ofExcept <| (fixture.getObjVal? "matrix_part").bind elemOf
-  let ns := CompressedPrefix.Statement.steps ∘ st
   let layout := Key28Schedule.placedLayout rf.row ns
   let rhoList := List.ofFn rf.draws.rho
-  let low := (rhoList.drop layout.spanVars).foldl (fun acc coord => acc * (1 - coord)) 1
-  let h0 : 0 < claimCount ns := by
-    have : (⟨0, by decide⟩, false) ∈ claimList ns := mem_fresh ns ⟨0, by decide⟩
-    exact List.length_pos_of_mem this
-  let w0 := layout.witness ⟨0, h0⟩
-  let sel0 := sliceSelector w0.offset w0.vars rhoList
-  let eq0 := eqPoly ((List.ofFn rf.draws.beta).take w0.vars) (rhoList.take w0.vars)
-  let checkTerm := rf.draws.xi ⟨0, h0⟩ * eq0 * sel0
-  let sumTerm := rf.draws.lambda ⟨0, h0⟩ * sel0
+  let zetaList := List.ofFn rf.draws.zeta
+  let form := Algebra.lanes 64 rf.draws.delta (Lib.eqAt (rhoList.take 6))
+  let uses := fun i : Fin (claimCount ns) =>
+    let w := layout.witness i
+    { coefficient := rf.draws.mu ^ i.val * w.selector rhoList
+      point := (rhoList.take w.vars).drop 6
+      blocks := 2 ^ layout.keyBlockVars : Algebra.Use E }
+
+  let rustRowScale ← IO.ofExcept <| (fixture.getObjVal? "row_scale").bind elemOf
+  let rustKeyWeight ← IO.ofExcept <| (fixture.getObjVal? "key_weight").bind elemOf
+  let leanRowScale := Algebra.rowScale 4 rf.draws.omega
+  unless leanRowScale != 0 && leanRowScale == rustRowScale do
+    throw <| IO.userError "rowScale 4 omega is zero or differs from Rust"
+  let leanKeyWeight := Algebra.weightAt 64 6 form uses zetaList
+  unless leanKeyWeight == rustKeyWeight do
+    throw <| IO.userError "key_weight differs from Rust"
+  unless leanKeyFinal == leanRowScale * rf.file.keyValue * leanKeyWeight do
+    throw <| IO.userError "Key terminal equality failed"
+
+  let running : Fin (claimCount ns) := ⟨0, by decide⟩
+  let fresh : Fin (claimCount ns) := ⟨1, by decide⟩
+  let runningRow := evalKTerm form rf.draws.omega (uses running) (List.ofFn (rf.file.parts 0).running.r)
+  let freshRow := evalKTerm form rf.draws.omega (uses fresh) (List.ofFn (rf.draws.fresh 0).rho)
   let tauE : Fin 4 → E := fun i => ⟨rf.draws.tau i, 0⟩
-  let mainExpected := rf.file.mainFinal rf.draws.psi tauE low checkTerm sumTerm rustMatrix rustClosed
+  let bound := (ns 0 - 1) * 384
+  let counts := layout.counts running
+  unless counts.vars == 10 do throw <| IO.userError "expected a 10-variable histogram"
+  let histogram ← IO.ofExcept <| histogramTerm counts bound rhoList (rf.draws.lambda running) rf.draws.psi tauE
+  let leanClosed := runningRow + freshRow + histogram
+  let rustClosed ← IO.ofExcept <| (fixture.getObjVal? "closed_part").bind elemOf
+  unless leanClosed == rustClosed do
+    throw <| IO.userError "closed_part differs from Rust"
+
+  let rustMatrix ← IO.ofExcept <| (fixture.getObjVal? "matrix_part").bind elemOf
+  let low := (rhoList.drop layout.spanVars).foldl (fun acc coord => acc * (1 - coord)) 1
+  let w0 := layout.witness running
+  let sel0 := w0.selector rhoList
+  let eq0 := Lib.eqEval ((List.ofFn rf.draws.beta).take w0.vars) (rhoList.take w0.vars)
+  let checkTerm := rf.draws.xi running * eq0 * sel0
+  let sumTerm := rf.draws.lambda running * sel0
+  let mainExpected := rf.file.mainFinal rf.draws.psi tauE low checkTerm sumTerm rustMatrix leanClosed
   unless leanMainFinal == mainExpected do
     throw <| IO.userError "Main terminal equality failed"
 
   let span := Key28Schedule.tableSpan (List.ofFn ns)
   let zeros := rf.row.2 - span - 2
-  let reqs := rf.file.openings key.commitment (evalRowPoint rf.draws.omega) rhoList
-    (List.ofFn rf.draws.zeta) rf.draws.column span zeros
+  let reqs := rf.file.openings key.commitment (Algebra.rowPoint 4 rf.draws.omega) rhoList
+    zetaList rf.draws.column span zeros
   let openingsArr ← IO.ofExcept <| (← IO.ofExcept <| fixture.getObjVal? "openings").getArr?
   unless openingsArr.size == 3 do
     throw <| IO.userError "expected three opening entries"
@@ -206,7 +225,6 @@ def main : IO Unit := do
   IO.ofExcept <| checkOpening 1 (reqs 1) rf.file.witness.2.val openingsArr[1]!
   IO.ofExcept <| checkOpening 2 (reqs 2) rf.file.inverse.2.val openingsArr[2]!
 
-  -- Isolated reject mutations must all fail Lean verification.
   let badKind := original.take 3 ++ [14] ++ original.drop 4
   unless (replayRead st key vkBytes ranks pps badKind).isNone do
     throw <| IO.userError "replayRead accepted mutated kind byte"
@@ -258,4 +276,4 @@ def main : IO Unit := do
       (checkRounds mutKeyRf.file.keyRounds.2 mutKeyRf.draws.zeta mutKeyRf.file.keyPart).isNone do
     throw <| IO.userError "mutated key round failed to invalidate key sum-check"
 
-  IO.println "kind15 key28 real vector: key28.vk, 116532-byte Rust proof, Poseidon2 replay, session, 24 fresh + 26 main + 24 key sum-check rounds, 3 opening requests, and 9 isolated rejections passed"
+  IO.println "kind15 key28 real vector: key28.vk, 116532-byte Rust proof, Poseidon2 replay, session, 24 fresh + 26 main + 24 key sum-check rounds, key_weight, closed_part, 3 opening requests, and 9 isolated rejections passed"

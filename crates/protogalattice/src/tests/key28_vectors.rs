@@ -11,7 +11,7 @@ use std::format;
 use std::vec;
 use std::vec::Vec;
 
-use pgl_arith::{D, E, Fq, Rq, codec};
+use pgl_arith::{D, E, Fq, Rq};
 use pgl_hash::bounded_nonce::BoundedNonceProfile;
 use pgl_testvec::{Case, circuit_files, load_json, package_file};
 
@@ -750,7 +750,6 @@ fn run_key28_radix7_4x2_bench(mode: crate::compress::AkitaSetupMode) {
 
     let vk_bytes = pk.verification_key().to_bytes();
     assert_eq!(&vk_bytes[..16], b"PGL-COMPRESS-VK2");
-    let _ = codec::RQ_BYTES;
     std::eprintln!(
         "KEY28_RADIX7_4x2 mode={mode:?} key_s={key_s:.3} steps_s={steps_s:.3} prove_s={prove_s:.3} verify_s={verify_s:.3} total_proof_bytes={} vk_bytes={}",
         proof_bytes.len(),
@@ -1383,8 +1382,11 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
     use pgl_testvec::{sha256_hex, vectors_dir};
 
     use crate::compress::key::SEED;
-    use crate::compress::{AkitaSetupMode, VerificationKey};
-    use crate::lifecycle::{RunStatement, verify_lane_ivc_compressed};
+    use crate::compress::{AkitaSetupMode, CompressError, VerificationKey};
+    use crate::lifecycle::{
+        CompressedFinalProof, CompressedReject, RunStatement, verify_lane_ivc,
+        verify_lane_ivc_compressed,
+    };
 
     let fixture = Case(load_json("compression_v2_binding/kind15_key28_real.json"));
     assert_eq!(fixture.str("schema"), "pgl-vectors/compression_v2_binding/kind15_key28_real/v1");
@@ -1396,6 +1398,8 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
     let blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
     let vk = VerificationKey::new_with_mode(&SEED, blocks, 16, AkitaSetupMode::Recursive)
         .expect("pinned key28 recursive VK2");
+    let vk_direct = VerificationKey::new_with_mode(&SEED, blocks, 16, AkitaSetupMode::Direct)
+        .expect("pinned key28 direct VK2");
     assert_eq!(sha256_hex(&vk.to_bytes()), fixture.str("verification_key_sha256"));
 
     let meta = load_json("lane_package_key28/fprime_key28.json");
@@ -1405,7 +1409,7 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
     let app = chain::circuit();
     let spans = vec![Span::Field; app.columns() - 9];
     let assembly = LaneAssembly::new(pkg, app, &spans).expect("assemble key28");
-    let ivc_key = LaneIvcKey::new(assembly, SEED);
+    let ivc_key = LaneIvcKey::new(assembly.clone(), SEED);
     let pp_actual: Vec<u64> = ivc_key.lane_key().pp().words().iter().map(|w| w.get()).collect();
     assert_eq!(pp_actual, fixture.words("pp"));
 
@@ -1425,38 +1429,146 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
     verify_lane_ivc_compressed(&vk, &[stmt], &proof_bytes)
         .expect("production verify_lane_ivc_compressed must accept committed real key28 kind-15 proof");
 
-    // Isolated mutations across framing, statement, sum-check, and opening must all be rejected.
+    // Production `compress::verify` must reject unpinned Direct-mode VK2 keys.
+    assert!(
+        matches!(
+            verify_lane_ivc_compressed(&vk_direct, &[stmt], &proof_bytes),
+            Err(CompressedReject::Argument(CompressError::Key(_)))
+        ),
+        "production verifier must refuse unpinned Direct-mode key28_direct.vk"
+    );
+
+    // Isolated mutations across framing, statement, sum-check, round count, and opening must all
+    // fail with their expected rejection reason.
     let mut bad_header = proof_bytes.clone();
     bad_header[3] ^= 1;
-    assert!(verify_lane_ivc_compressed(&vk, &[stmt], &bad_header).is_err(), "corrupted kind byte must fail");
+    assert_eq!(
+        verify_lane_ivc_compressed(&vk, &[stmt], &bad_header),
+        Err(CompressedReject::Encoding(FormatError::Header)),
+        "corrupted kind byte must fail framing"
+    );
 
-    assert!(
-        verify_lane_ivc_compressed(&vk, &[stmt], &proof_bytes[..proof_bytes.len() - 1]).is_err(),
-        "truncated proof must fail"
+    assert_eq!(
+        verify_lane_ivc_compressed(&vk, &[stmt], &proof_bytes[..proof_bytes.len() - 1]),
+        Err(CompressedReject::Encoding(FormatError::Length)),
+        "truncated proof must fail framing"
     );
 
     let mut bad_endpoint = zn.clone();
     bad_endpoint[0] += Fq::ONE;
     let bad_stmt = RunStatement { key: &ivc_key, steps: stmt.steps, z0: &z0, zn: &bad_endpoint };
     assert!(
-        verify_lane_ivc_compressed(&vk, &[bad_stmt], &proof_bytes).is_err(),
-        "wrong final state must fail"
+        matches!(
+            verify_lane_ivc_compressed(&vk, &[bad_stmt], &proof_bytes),
+            Err(CompressedReject::Argument(CompressError::Rejected(_)))
+        ),
+        "wrong final state must fail transcript/argument checks"
     );
 
-    // Flip a byte inside the opening payload (near the end) and inside the fresh sum-check payload.
     let mut bad_opening = proof_bytes.clone();
     let last = bad_opening.len() - 1;
     bad_opening[last] ^= 1;
     assert!(
-        verify_lane_ivc_compressed(&vk, &[stmt], &bad_opening).is_err(),
-        "corrupted Akita opening must fail"
+        matches!(
+            verify_lane_ivc_compressed(&vk, &[stmt], &bad_opening),
+            Err(CompressedReject::Argument(CompressError::Rejected(_) | CompressError::Akita(_)))
+        ),
+        "corrupted Akita opening must fail opening verification"
     );
 
     let fresh_offset = 5 + 1912 * 8 + 1024 * 8 + 4 * 8;
     let mut bad_fresh = proof_bytes.clone();
     bad_fresh[fresh_offset] ^= 1;
     assert!(
-        verify_lane_ivc_compressed(&vk, &[stmt], &bad_fresh).is_err(),
-        "corrupted fresh sum-check must fail"
+        matches!(
+            verify_lane_ivc_compressed(&vk, &[stmt], &bad_fresh),
+            Err(CompressedReject::Argument(CompressError::Rejected(_)))
+        ),
+        "corrupted fresh sum-check must fail verification"
+    );
+
+    // Non-vacuous bad_rounds check on the real proof: splice one extra key round (25 != 24).
+    let mut bad_key_rounds = CompressedFinalProof::from_bytes(&[stmt], &proof_bytes).expect("decode real proof");
+    bad_key_rounds.argument.key_rounds.push([E::ZERO; 3]);
+    assert_eq!(
+        verify_lane_ivc_compressed(&vk, &[stmt], &bad_key_rounds.to_bytes()),
+        Err(CompressedReject::Argument(CompressError::Rejected("a sum-check has another number of rounds"))),
+        "25-round key sum-check spliced into real proof must hit the exact round-count rejection"
+    );
+
+    // Adaptive tampered-then-recomputed transcript forgery: tamper a fresh named value, then
+    // adaptively recompute the entire downstream main + key sum-check transcript so every round
+    // sum passes under the recomputed challenges; verifier must still reject at FreshCheck/checks.
+    let mut forged = CompressedFinalProof::from_bytes(&[stmt], &proof_bytes).expect("decode real proof");
+    forged.argument.named[1].eval_k[0] += E::ONE;
+    let vk_bytes = vk.to_bytes();
+    let part = &forged.runs[0];
+    let mut state = part.input_state.clone();
+    state.extend(ivc_key.state_hash(stmt.steps, stmt.z0, stmt.zn, &part.running));
+    let cm = part.fresh.as_ref().expect("fresh cm").elements();
+    let run = crate::compress::Run::new(&ivc_key, stmt.steps, &part.running, cm, &state).expect("run");
+    let runs = [run];
+    let layout = crate::compress::layout_for(&runs, &vk).expect("layout");
+    let commitments = crate::compress::verifier::commitments(&vk, &layout).expect("commitments");
+    let counts = crate::compress::counts(&runs, &layout, commitments);
+    let run_words: Vec<Vec<Fq>> = runs.iter().map(crate::compress::claim::run_words).collect();
+    let pre_draws = crate::compress::verifier::draws(
+        &crate::compress::transcript::Statement { key: &vk_bytes, runs: &run_words },
+        counts.clone(),
+        &forged.argument,
+    )
+    .expect("recomputed draws after named tamper");
+    let rho_fresh: Vec<Vec<E>> = pre_draws.fresh.iter().map(|(_, _, r)| r.clone()).collect();
+    let forged_claims = crate::compress::claims(&runs, &rho_fresh);
+    let new_claimed_sum = crate::compress::claimed_sum(&forged_claims, &forged.argument.named, &pre_draws.challenges);
+    // Re-walk the main sum-check transcript adjusting each round's constant/linear terms so
+    // `p(0) + p(1) == claim` holds at every single round under the recomputed challenges!
+    let mut sponge = crate::compress::transcript::sponge(
+        &crate::compress::transcript::Statement { key: &vk_bytes, runs: &run_words },
+        &counts,
+    );
+    let mut phase = crate::compress::transcript::start(
+        &mut sponge,
+        &crate::compress::transcript::Statement { key: &vk_bytes, runs: &run_words },
+        counts.clone(),
+    )
+    .witness(&forged.argument.witness_commitment);
+    for (each, rounds) in counts.fresh.iter().zip(&forged.argument.fresh) {
+        let _ = phase.start(each.rounds);
+        for round in rounds {
+            let _ = phase.round(round);
+        }
+    }
+    let named_words: Vec<Vec<Fq>> = forged.argument.named.iter().map(crate::compress::claim::named_words).collect();
+    let (_, phase) = phase.named(&named_words);
+    let (_, mut main_phase) = phase.inverse(&forged.argument.inverse_commitment);
+    let mut claim = new_claimed_sum;
+    for round in &mut forged.argument.rounds {
+        // Keep c0, c2, c3 and solve c1 so p(0) + p(1) = 2*c0 + c1 + c2 + c3 == claim.
+        round[1] = claim - (round[0] + round[0] + round[2] + round[3]);
+        let r = crate::compress::transcript::Rounds::round(&mut main_phase, round);
+        claim = round[0] + r * (round[1] + r * (round[2] + r * round[3]));
+    }
+    assert_eq!(
+        verify_lane_ivc_compressed(&vk, &[stmt], &forged.to_bytes()),
+        Err(CompressedReject::Argument(CompressError::Rejected("a run's fresh sum-check ends in another value"))),
+        "adaptive recomputed-transcript forgery must be rejected by FreshCheck"
+    );
+
+    // Kind-14 clear final-proof check on key28 (`LaneIvc::finish` -> `verify_lane_ivc`).
+    let setup = ivc_key.prover_setup();
+    let cpu = Cpu::default();
+    let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).expect("key28 kind-14 start");
+    ivc.step(&[]).expect("step 0");
+    ivc.step(&[]).expect("step 1");
+    let final_state = ivc.state().to_vec();
+    let kind14 = ivc.finish().expect("finish").expect("non-empty kind-14 proof").to_bytes();
+    verify_lane_ivc(&ivc_key, 2, &z0, &final_state, Some(&kind14))
+        .expect("verify_lane_ivc must accept honest 2-step key28 kind-14 proof");
+    let mut bad_state = final_state.clone();
+    bad_state[0] += Fq::ONE;
+    assert!(
+        verify_lane_ivc(&ivc_key, 2, &z0, &bad_state, Some(&kind14)).is_err(),
+        "verify_lane_ivc must reject wrong final state on key28"
     );
 }

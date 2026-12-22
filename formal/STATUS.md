@@ -48,8 +48,8 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.compressed_opening_transfer` (`202300b25bc899f9`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.efficient_stage_extraction` (`b37ae0f857d3b0e3`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.interactive_fold` (`8d94c2ff587947ba`, axioms propext, choice, Quot.sound)
-- `ProtogaLattice.Claims.OpenSecurity.key28_compressed_opening_transfer` (`1a5e7e8806f77154`, axioms propext, choice, Quot.sound)
-- `ProtogaLattice.Claims.OpenSecurity.key28_history_recovery` (`2e9b935cd8b2d119`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.key28_compressed_opening_transfer` (`a8aa07128136b55a`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.key28_history_recovery` (`118f726ec6274bf8`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.msis_advantage` (`cbae0163b84ea56c`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.recursive_closure` (`a7ace05359b5582a`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.seeded_admitted_compressed_opening_transfer` (`384fdbacf794a366`, axioms propext, choice, Quot.sound)
@@ -690,7 +690,7 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `Key28PinnedMultiRunFileAcceptance` | `pinnedMultiRunFileAcceptance` | choice, Quot.sound, propext |  | `4eab7977407d7115` | The kind-15 verifier accepts exactly the pinned key and seed, canonical file, valid replay, checks and opening that yield the returned runs. |
+| `Key28PinnedMultiRunFileAcceptance` | `pinnedMultiRunFileAcceptance` | choice, Quot.sound, propext |  | `5eaa1cdcadfb20dd` | Kind-15 acceptance requires the pinned key and seed, 471-byte witness and inverse commitments, and a canonical file whose replay, checks and opening yield the returned runs. |
 | `Key28PinnedStepAcceptance` | `pinnedStepAcceptance` | choice, Quot.sound, propext |  | `5751f226b56eb257` | Acceptance is equivalent to a canonical 5856-byte proof with four valid nonces and the exact replay output. |
 | `Key28SeededWitnessAgreement` | `seededWitnessAgreement` | choice, Quot.sound, propext |  | `0a6c179356f0177d` | The relation's break predicate on decoded bits agrees with the seeded rank-16 equation and the squared Euclidean bound. |
 

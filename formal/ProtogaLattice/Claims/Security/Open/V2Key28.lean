@@ -71,8 +71,9 @@ def key28_compressed_opening_transfer (budget : MachineProfile) (queries : ℕ) 
         (∑ r, prob (sim r) (restore (game r).game queries []) (Key28.FalseHistory X c)) /
           Fintype.card (Fin (bits (seedBits ScheduledFile.pinnedSeed).length) → Bool) + ε
 
-/-- At the registered seed, recover a witness history for the selected accepted run within
-the extractor budget. Failure counts both undecodable output and invalid histories. -/
+/-- This fixed-configuration recovery obligation uses the caller-supplied registered configuration `cfg` and selected run `c`.
+At the registered seed, the extractor must recover a witness history for that accepted run within budget.
+Failure counts both undecodable output and invalid histories. -/
 def key28_history_recovery (history : Encoding (List (v2Key28LaneIVC h8 ScheduledFile.pinnedSeed B spans).types.Witness))
     (attackCost extractCost : MachineProfile) (ε : ℚ) : Prop :=
   let X := v2Key28LaneIVC h8 ScheduledFile.pinnedSeed B spans

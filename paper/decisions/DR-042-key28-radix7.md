@@ -22,7 +22,7 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
 2. **Whole-witness `L_2` extraction and MSIS security.**
    Reverse fold extraction bounds the Euclidean norm of the extracted Module-SIS witness (`WholeL2LogUpExtraction`) using the spectral operator bound `T_op = 27` while LogUp checks each coefficient against `gamma_inf = 24,576`.
    Lean proves in `V2Key28ParamsAndAdps16Gate` that the `L_2` chain extraction bound for `Params.v2Key28` is `19,747,307,520`, strictly below the `83,800,000,000` ceiling.
-   `paper/checks/v2_security.py` certifies both profiles with `paper/checks/msis_cost.py`:
+   `paper/checks/v2_security.py` estimates both profiles with `paper/checks/msis_cost.py`:
    - `Params.v2Key28` (radix-7): `beta_bkz = 571`, `d = 3,832`, **151.31 bits** ADPS16 quantum, **166.73 bits** classical, **192.15 bits** MATZOV.
    - `Params.v2Key28Ternary`: `beta_bkz = 650`, `d = 4,018`, **172.25 bits** ADPS16 quantum, **189.80 bits** classical, **214.24 bits** MATZOV.
    As with v1, these figures price the extracted Module-SIS instance alone; because key28's tree extractor has `2^37 · 3 · 9^24 ≈ 2^114.7` leaves, the formal reductions establish no concrete end-to-end knowledge-soundness bit level.
@@ -43,7 +43,7 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
      Versions 1 (full) and 2 (compact) imply operator bound 128. Versions 3 (full) and 4 (compact) carry bound 27 as LE8 after the LE4 rank, range parameter and fold limit.
      The decoder checks the selected protocol, rejects explicit 128, validates the profile and CCS summary, and consumes the four digest words and all input.
      The caller authenticates the digest.
-   - Using the `L_∞`-native SIS estimator documented in `paper/decisions/DR-043-linf-sis-estimator.md` (`paper/checks/msis_cost.py`), `paper/checks/akita_msis.py --proto-v2` certifies that every row of all six unpatched schedules clears the security floors (`L2 q ≥ 173.57` bits; `Linf β_bkz ≥ 639`, `q ≥ 169.34` bits, `MATZOV ≥ 214.20` bits).
+   - Using the `L_∞`-native SIS estimator documented in `paper/decisions/DR-043-linf-sis-estimator.md` (`paper/checks/msis_cost.py`), `paper/checks/akita_msis.py --proto-v2` checks that every row of all six unpatched schedules clears the security floors (`L2 q ≥ 173.57` bits; `Linf β_bkz ≥ 639`, `q ≥ 169.34` bits, `MATZOV ≥ 214.20` bits). Production `compress::verify` admits only the proved recursive `key28` profile (matching Lean's pinned `crates/protogalattice/artifacts/key28.vk`), while direct mode stays internal to tests and benchmarks.
 
 5. **Concrete IVC completeness and knowledge soundness.**
    - `V2Key28LaneComplete` constructs the step-by-step prover and proves acceptance by `Key28.finalCheck` for valid runs of `n ≤ 64` folds with a final coefficient bound of `384 · n`, under the explicit antecedents `V2Key28LaneFits`, `Block.FitsSpans`, and `Key28.NoncesFound` for the base and each fold of that run.
@@ -74,7 +74,7 @@ The existing v1 benchmark (`crates/protogalattice/src/tests/compress_final.rs`) 
 | Metric (`4 × 2` lane IVC runs, default flags) | v1 `key30` (`κ = 17`, `m = 2^19`, base-3) | `key28` radix-7 recursive (`κ = 16`, `m = 2^18`, base-7) | `key28` radix-7 direct (`κ = 16`, `m = 2^18`, base-7) |
 |---|---|---|---|
 | Prover key commit | 2.1 s | 0.934 s (−56%) | 0.656 s (−69%) |
-| 4 × 2 lane IVC recursive steps | 0.5 s | 0.901 s | 0.667 s |
+| 4 × 2 lane IVC recursive steps | 0.5 s | 0.901 s (+80%, includes Q15 nonce search on `chain`) | 0.667 s (+33%) |
 | Compress prove | 3.86 s | 2.811 s (−27.2%) | 2.719 s (−29.6%) |
 | Verify (cold) | 0.018 s | 0.020 s | 0.029 s |
 | Peak RSS | 8.403 GiB (8,811,552 KiB) | 4.441 GiB (4,657,044 KiB, −47.1%) | 4.330 GiB (4,539,956 KiB, −48.5%) |
@@ -95,5 +95,5 @@ Upstream Akita SIMD optimizations (which further narrow the remaining default-fl
 - Parameters and MSIS: `vectors/params/v2_key28.json`, `paper/checks/v2_security.py`, `paper/checks/akita_msis.py --proto-v2`.
 - Step, codec, and rejection vectors: `vectors/lane_fs_key28/radix7_step.json`, `vectors/lane_fs_key28_check.py` (exercising the toy `log_m = 2` circuit for shared Lean/Rust folding-step and isolated rejection parity, while full-size `log_m = 18` parity covers `pp`, `F'` assembly, the golden base assignment, and Rust-generated recursive 5,856-byte proofs).
 - `key28` `F'` package and golden assignment: `vectors/lane_package_key28/`, `vectors/lane_package_key28_check.py`.
-- Multi-profile key binding, wire-kind, and full-size kind-15 replay vectors: `vectors/compression_v2_binding/binding.json`, `vectors/compression_v2_binding/kind15_key28_real.bin` + `.json` (a real 116,532-byte 2-step Rust `key28` kind-15 proof verified by both Rust `verify_lane_ivc_compressed` and Lean `pgl-kind15-key28-vector` in `formal/scripts/kind15_key28_vector.lean`), and `vectors/compression_v2_binding_check.py`.
+- Multi-profile key binding, wire-kind, and full-size kind-15 replay vectors: `vectors/compression_v2_binding/binding.json`, `vectors/compression_v2_binding/kind15_key28_real.bin` + `.json` (a real 116,532-byte 2-step Rust `key28` kind-15 proof verified end-to-end by Rust `verify_lane_ivc_compressed`, framing/hash-checked by `vectors/compression_v2_binding_check.py`, and replayed in Lean by `pgl-kind15-key28-vector` in `formal/scripts/kind15_key28_vector.lean` through `Key28File.replayRead`, Poseidon2 session, all 24+26+24 sum-check rounds, `claimedSum`, `rowScale`, `key_weight`, `closed_part`, terminal equalities with Rust-supplied `matrix_part`, all three opening requests, and 9 isolated rejections; `FreshCheck`, `ClaimCheck`, and Akita openings are verified by Rust).
 - Rust conformance and adversarial tests: `crates/protogalattice/src/tests/key28_vectors.rs`, `crates/protogalattice/src/tests/compress_argument/binding_vectors.rs`, `crates/protogalattice/src/tests/lane_signed_encoding.rs`.

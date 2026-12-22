@@ -17,7 +17,7 @@ LIB=ProtogaLattice
 STAGE=PGLToMathlib
 FILES="$( { find "$LIB" "$STAGE" tests -name '*.lean'; echo "$LIB.lean"; echo "$STAGE.lean"; } | sort )"
 LIB_FILES="$( { find "$LIB" "$STAGE" -name '*.lean'; echo "$LIB.lean"; echo "$STAGE.lean"; } | sort )"
-LEAN_SOURCES="$( { printf '%s\n' "$FILES" PieceCheck.lean; find scripts comparator/Trusted comparator/Proofs comparator/Solution comparator/Challenge/V2Key28.lean -name '*.lean' -type f; } | sort -u )"
+LEAN_SOURCES="$( { printf '%s\n' "$FILES" PieceCheck.lean; find scripts comparator -name '*.lean' -type f ! -path 'comparator/Challenge/V1.lean'; } | sort -u )"
 
 # Module names imported by a Lean file (comments stripped; several imports per line allowed).
 imports_of() {
@@ -28,13 +28,14 @@ imports_of() {
     | grep -vxE 'import|public|meta|private|all' || true
 }
 
-# 1. Proof escape hatches, anywhere in the package (comments included: fail closed). The one
-#    exception is tests/Meta/AuditNegative.lean, whose fixtures exercise the rejections of
-#    #audit_axioms: its lines ending in the marker below are exempt, and no module may import it.
+# 1. Only the marked AuditNegative fixtures and the three exact V2Key28 challenge
+#    statements are exempt from the scan. No checked module may import either fixture.
 FIXTURE=tests/Meta/AuditNegative.lean
 MARK='-- audit-negative fixture'
 banned() {
-  printf '%s\n' "$LEAN_SOURCES" | xargs grep -HnE "$@" | grep -vE "^$FIXTURE:[0-9]+:.*$MARK\$" || true
+  printf '%s\n' "$LEAN_SOURCES" | xargs grep -HnE "$@" \
+    | grep -vE "^$FIXTURE:[0-9]+:.*$MARK\$" \
+    | grep -vE '^comparator/Challenge/V2Key28\.lean:[0-9]+:theorem (pinned_step_acceptance : PinnedStepAcceptance|seeded_witness : SeededWitnessAgreement|pinned_multi_run_file_acceptance : PinnedMultiRunFileAcceptance) := by sorry$' || true
 }
 hits="$(banned -w 'sorry[A-Za-z_]*|admit|native_decide|ofReduceBool|unsafe[A-Za-z_]*|implemented_by|extern|skipKernelTC')"
 if [ -n "$hits" ]; then

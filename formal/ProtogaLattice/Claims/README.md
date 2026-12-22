@@ -37,7 +37,7 @@
 * [Toom-8×4 reconstruction](Ring/Toom8x4.lean) requires both prepared schedules and at most `toom8MaxProducts` products.
 
 The [frozen comparator](../../comparator/Trusted/V2Key28.lean) specifies exact step acceptance, the seeded whole-witness bound and multi-run file acceptance.
-Run [the comparator](../../scripts/check_comparator_v2key28.sh) to check the [three proofs](../../comparator/Proofs/V2Key28.lean) with Lean and nanoda.
+Run [the comparator](../../scripts/check_comparator_v2key28.sh) to check the [three proofs](../../comparator/Solution/V2Key28.lean) with Lean and nanoda.
 Public theorems must state their hypotheses and apply one source theorem directly.
 Regenerate the [premise list](../../artifacts/claims-premises.tsv) from [PremiseCensus](../../tests/Meta/PremiseCensus.lean) when adding a claim.
 

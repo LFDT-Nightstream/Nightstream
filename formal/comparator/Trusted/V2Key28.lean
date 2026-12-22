@@ -79,7 +79,7 @@ def PinnedMultiRunFileAcceptance : Prop :=
     (runs : Runs (Exec.IVC.Key28.lanes (v2Key28LaneIVC h8 seed B spans) k)),
     Key28File.verifyRegisteredBits st key vkBytes ranks h8 seed B spans S four span verifyOpening raw = some runs ↔
       vkBytes = Key28Transcript.key28Bytes ∧ seed = List.ofFn (fun i : Fin 32 => UInt8.ofNat i.val) ∧
-      ∃ (bs : Bytes) (rf : Key28File.ReplayedFile st),
+      key.commitmentBytes = 471 ∧ ∃ (bs : Bytes) (rf : Key28File.ReplayedFile st),
         readOctets raw = some bs ∧ bs = fileBytes rf.file ∧
         1 ≤ k ∧ k ≤ 64 ∧ (∀ i, 1 ≤ (st i).steps ∧ (st i).steps ≤ 64) ∧
         key.record.Fits ∧ vkBytes = encodeVK2 ⟨2^18, 16, .recursive, key.commitment, key.setupPrefixes⟩ ∧

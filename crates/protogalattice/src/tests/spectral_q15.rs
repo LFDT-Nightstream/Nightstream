@@ -1,6 +1,6 @@
 //! In-circuit 864-row Q15 spectral-norm verifier CCS gadget (`Implementation/Circuits/Gadgets/SpectralQ15.lean`).
 //!
-//! Built over Nightstream's exact degree-7 row format `a * b - c + s^7 = 0` (`super::row`):
+//! Built over Nightstream's exact degree-7 row format `a * b - c + s^7 = 0` (`crate::circuit::ccs::row`):
 //! for each of the 32 upper half-plane odd 128th roots `k`:
 //! - row `27 * k`: `Re_k^2 - u_k = 0`
 //! - row `27 * k + 1`: `Im_k^2 - (B_q15 - u_k - sum_{i < 25} 3^i d_{k,i}) = 0`
@@ -124,7 +124,6 @@ pub(crate) fn spectral32_assignment(challenge: &Challenge, threshold_t: u64) -> 
 }
 
 /// Evaluate all 864 rows of `ccs` on assignment `z` and return the sorted list of failing row indices.
-#[cfg(test)]
 pub(crate) fn failing_spectral_rows(ccs: &Ccs, z: &[Fq]) -> Vec<usize> {
     let n_rows = 1usize << ccs.summary().log_rows();
     let mut evals: Vec<Vec<Fq>> = ccs

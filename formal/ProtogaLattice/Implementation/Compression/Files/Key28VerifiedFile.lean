@@ -105,7 +105,7 @@ noncomputable def ReplayedFile.requests (rf : ReplayedFile st) : Fin 3 → Openi
 
 open Classical in
 noncomputable def accepted (rf : ReplayedFile st) : Bool :=
-  vkBytes == Key28Transcript.key28Bytes && seed == ScheduledFile.pinnedSeed &&
+  vkBytes == Key28Transcript.key28Bytes && seed == ScheduledFile.pinnedSeed && key.commitmentBytes == 471 &&
     S.rowVars == 4 && (vf).zeros == rf.row.2 - width - 2 &&
     decide (Passing h8 seed B spans S rf.file (pathOf rf) four) &&
     verifyOpening key rf.row rf.draws.sessionBytes (rf.requests st key h8 seed B spans S four span)

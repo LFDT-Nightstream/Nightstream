@@ -1862,10 +1862,12 @@ The separate kind-15 file tests the byte format. Its opening is synthetic.
 * `wire_kind_cases` uses the same key within each pair and squeezes four words after the witness commitment.
   VK1 omits the kind and VK2 absorbs it after both runs.
 * `reject_cases` isolates a mismatched run rank in a batch and in one step, a recursive key compared with a direct key at κ = 16, a kind-17 transcript replayed as kind 16, and a VK2 rank swap with unchanged payloads and mode.
-* `key28_kind15_file` contains `encoded_hex` for a full version-1 file with one-step and two-step runs, 27 main rounds and 24 key rounds.
+* `key28_kind15_file` contains `encoded_hex` for a full version-1 file with one-step and two-step runs, 26 main rounds and 24 key rounds.
   Both commitment slots contain the commitment from the recursive VK2 in `crates/protogalattice/artifacts/key28.vk`.
   The Lean emitter checks the round trip with `Key28File.read` and rejects the five mutations in `reject_cases`.
   The Python checker reconstructs the entire file and each mutation from the field layout and the checked-in key.
+* `compression_v2_binding/kind15_key28_real.bin` and `kind15_key28_real.json` (schema `pgl-vectors/compression_v2_binding/kind15_key28_real/v1`) record a real 116,532-byte 2-step Rust `key28` kind-15 compressed proof generated on Lean's `lane_package_key28/` `F'` package and `chain` application under stock row `(26, 27)`.
+  Rust's `key28_real_kind15_fixture_verifies_and_rejects_mutations` runs full `verify_lane_ivc_compressed` acceptance and mutation rejection; `vectors/compression_v2_binding_check.py` verifies schema, SHA-256 hashes, `key28.vk` header, syntactic kind-15 framing, commitment lengths, round counts, and opening point lengths; Lean's `pgl-kind15-key28-vector` replays the proof through `Key28File.replayRead`, verifies `key28.vk`, `chainF`, canonical round-trip, `sessionBytes`, all 24+26+24 sum-check rounds, `claimedSum`, `rowScale`, `key_weight`, `closed_part`, terminal equalities with Rust-supplied `matrix_part`, all three opening requests, and 9 isolated rejections.
 
 `CompressionKeyV2Binding` covers u64 counts and full-state separation with fixed payloads.
 `CompressionKappaCheck` covers every run list.

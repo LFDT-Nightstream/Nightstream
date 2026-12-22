@@ -8,7 +8,7 @@ use std::vec::Vec;
 
 use pgl_arith::{E, Fq};
 use pgl_hash::{Hash, Role};
-use pgl_testvec::{Case, Value, load_json};
+use pgl_testvec::{Case, load_json};
 
 use super::pinned;
 use crate::compress::akita::SCHEDULES;
@@ -255,7 +255,6 @@ fn compression_v2_binding_vectors_match_lean_byte_for_byte() {
         compress::verify(pk_key19.verification_key(), &[], super::honest()),
         Err(CompressError::Key(_))
     ));
-    let _ = Value::Null;
 }
 
 #[test]

@@ -38,6 +38,7 @@ import ProtogaLattice.Spec.Security.ModuleSIS.FramedMSIS
 import ProtogaLattice.Spec.Security.Oracle.Keys.KeyOracleGame
 import ProtogaLattice.Spec.Security.StateHash.Ideal
 import ProtogaLattice.Spec.Security.StateHash.KeyedStateHash
+import ProtogaLattice.Spec.Transcript.BoundedNonce
 import ProtogaLattice.Spec.Transcript.Duplex.Model
 import ProtogaLattice.Spec.Transcript.FiatShamir.Transcript
 

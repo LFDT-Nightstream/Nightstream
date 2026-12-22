@@ -637,6 +637,33 @@ which `F` comes from when the step sends one. The inputs are written out in full
 implementation of these conventions: the framing of tags, the samplers, `E`, `eq`, DR-003's twist,
 the ring on `X^64 + 1`, the encoding, the claims at a point and the applications.
 
+## Bounded-nonce sampler for v2
+
+[`sampler_v2/sampler.json`](sampler_v2/sampler.json) uses schema `pgl-vectors/sampler_v2/sampler/v1`.
+Regenerate and verify it from `formal/` with
+
+```bash
+lake exe pgl-sampler-v2-vectors
+python3 ../vectors/sampler_v2_check.py
+```
+
+[DR-041](../paper/decisions/DR-041-bounded-nonce-sampler.md) defines the tag framing, nonce range and Q15 acceptance rule.
+The two tag words, five seed words and five squeezed words are unsigned JSON integers below the field modulus.
+Read them losslessly as 64-bit integers.
+The seed bytes concatenate the words as eight-byte little-endian values.
+The cosine table and the centred coefficients are signed integers.
+The threshold keys are the decimal strings 21, 26 and 27.
+
+Each accepted case uses the first passing nonce for its seed and profile.
+For each root the file gives the real and imaginary sums, their squared magnitude and 25 slack digits in increasing powers of three.
+The 27 rows per root check the square of the real sum, the slack equation and each digit in order.
+The Lean emitter evaluates the generated rows on the circuit's witness.
+The Python checker recomputes the tag, sponge output, decoder, spectral sums and all row residuals.
+
+The five negative cases isolate a failed root at each profile, an out-of-range nonce, a single changed seed bit and a changed ternary digit.
+Root, digit and row indices start at zero.
+The forged digit remains ternary, so only the slack equation at row 190 fails.
+
 ## `params/`: v1's numbers
 
 `params/v1.json` holds the numbers of `Params.v1` that the decision records and

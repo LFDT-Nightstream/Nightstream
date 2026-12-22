@@ -22,6 +22,7 @@ mod lane_ivc;
 mod memory_run;
 mod package;
 mod padding;
+mod sampler_v2;
 mod state;
 
 use std::vec::Vec;

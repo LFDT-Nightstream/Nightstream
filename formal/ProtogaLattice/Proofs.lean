@@ -85,6 +85,7 @@ import ProtogaLattice.Proofs.Cost.Update
 import ProtogaLattice.Proofs.Cost.Update.Count
 import ProtogaLattice.Proofs.Cost.Update.Snapshot
 import ProtogaLattice.Proofs.Cost.Update.Suffix
+import ProtogaLattice.Proofs.FPrime.ChallengeBind
 import ProtogaLattice.Proofs.FPrime.SamplerHook
 import ProtogaLattice.Proofs.Folding.Boot.Basis
 import ProtogaLattice.Proofs.Folding.Boot.HomogExtract
@@ -199,6 +200,7 @@ import ProtogaLattice.Proofs.Security.Seed.TableLimit
 import ProtogaLattice.Proofs.Security.StateHash.Comparison
 import ProtogaLattice.Proofs.Security.StateHash.SeedLaw
 import ProtogaLattice.Proofs.Security.StateHash.StateRecordHash
+import ProtogaLattice.Proofs.Transcript.BoundedNonce
 import ProtogaLattice.Proofs.Transcript.Duplex.PermutationWalkCapacity
 import ProtogaLattice.Proofs.Transcript.FiatShamir.Spec
 

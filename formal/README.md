@@ -761,6 +761,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [BasisDigits.lean](ProtogaLattice/Foundations/Norms/BasisDigits.lean): Signed and balanced digits in a ring with a coefficient basis
 * [BasisNorm.lean](ProtogaLattice/Foundations/Norms/BasisNorm.lean): The centred norms of a `ℤ_q`-algebra with a coefficient basis: a `NormModel`
+* [BoxMoments.lean](ProtogaLattice/Foundations/Norms/BoxMoments.lean): Directional averages and spectral moments of the quinary box
 * [Norm.lean](ProtogaLattice/Foundations/Norms/Norm.lean): The norm model of Sections 2.1, 2.4 and 2.7
 * [Spectral.lean](ProtogaLattice/Foundations/Norms/Spectral.lean): Spectral evaluation, certified Q30 rounding and Euclidean operator bounds
 * [WholeWitnessL2.lean](ProtogaLattice/Foundations/Norms/WholeWitnessL2.lean): Centred Euclidean norm of the full witness and its MSIS relation
@@ -850,6 +851,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Range.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Range.lean): A range check over v1's prime
 * [RingMul.lean](ProtogaLattice/Implementation/Circuits/Gadgets/RingMul.lean): Products in `R_q = F_q[X]/(X^N + 1)` as a formal circuit
 * [Sampler.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Sampler.lean): The sampler of `C`: SuperNeo's wide reduction
+* [SpectralQ15.lean](ProtogaLattice/Implementation/Circuits/Gadgets/SpectralQ15.lean): Q15 spectral bounds and the ternary slack circuit
 * [Sponge.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Sponge.lean): DR-008's duplex sponge as a formal circuit
 * [SumCheck.lean](ProtogaLattice/Implementation/Circuits/Gadgets/SumCheck.lean): The sum-check verifier over `E` as formal circuits
 
@@ -2209,6 +2211,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/FPrime/`
 
+* [ChallengeBind.lean](ProtogaLattice/Proofs/FPrime/ChallengeBind.lean): Binding a bounded nonce to the five transcript words in F′
 * [SamplerHook.lean](ProtogaLattice/Proofs/FPrime/SamplerHook.lean): DR-023 sampler instances and the lane F′ transition for a supplied sampler
 * [Size.lean](ProtogaLattice/Proofs/FPrime/Size.lean): `F'` over the step on the lane cube: its size
 * [Transition.lean](ProtogaLattice/Proofs/FPrime/Transition.lean): Soundness and completeness of the lane F′ circuit
@@ -3467,6 +3470,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [KeyCoverage.lean](ProtogaLattice/Proofs/Security/StateHash/Framing/KeyCoverage.lean): Setup-key coverage in the framed DR-018 hash experiment
 * [Projection.lean](ProtogaLattice/Proofs/Security/StateHash/Framing/Projection.lean): Physical projection of framed DR-018 collision reports
 
+`ProtogaLattice/Proofs/Transcript/`
+
+* [BoundedNonce.lean](ProtogaLattice/Proofs/Transcript/BoundedNonce.lean): Acceptance, honest failure and random-oracle bounds for bounded nonces
+
 `ProtogaLattice/Proofs/Transcript/Duplex/`
 
 * [Capacity.lean](ProtogaLattice/Proofs/Transcript/Duplex/Capacity.lean): Capacity collisions of a uniform permutation of sponge states
@@ -3694,6 +3701,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Ideal.lean](ProtogaLattice/Spec/Security/StateHash/Ideal.lean): The ideal-function comparison for DR-018 A2
 * [KeyedStateHash.lean](ProtogaLattice/Spec/Security/StateHash/KeyedStateHash.lean): State-hash evidence tied to the setup used by reverse extraction
 
+`ProtogaLattice/Spec/Transcript/`
+
+* [BoundedNonce.lean](ProtogaLattice/Spec/Transcript/BoundedNonce.lean): Accepted quinary challenges and bounded nonce tables
+
 `ProtogaLattice/Spec/Transcript/Duplex/`
 
 * [Model.lean](ProtogaLattice/Spec/Transcript/Duplex/Model.lean): DR-008's duplex sponge, as a computation that calls its permutation
@@ -3776,6 +3787,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecRange.lean](tests/Exec/ExecRange.lean): DR-003's range proof as an executable reference
 * [ExecRq.lean](tests/Exec/ExecRq.lean): The executable ring `R_q` and its byte interfaces
 * [ExecRunCreate.lean](tests/Exec/ExecRunCreate.lean): DR-037's whole-run create: its frame of any number of runs and the axiom audit of its theorems
+* [ExecSamplerV2.lean](tests/Exec/ExecSamplerV2.lean): Bounded-nonce sampler, Q15 constraints and F′ transition audits
 * [ExecScalarSubstitution.lean](tests/Exec/ExecScalarSubstitution.lean): Substituting online fresh and scalar provers on the kind-17 transcript
 * [ExecScheduledSumcheck.lean](tests/Exec/ExecScheduledSumcheck.lean): Sum-check substitution in a registered v1 kind-15 file
 * [ExecSumcheckChain.lean](tests/Exec/ExecSumcheckChain.lean): Sum-check callers shared by executable prover experiments

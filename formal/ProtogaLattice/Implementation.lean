@@ -1,5 +1,6 @@
 import ProtogaLattice.Implementation.Circuits.Gadgets.CompactAssembly
 import ProtogaLattice.Implementation.Circuits.Gadgets.RingMul
+import ProtogaLattice.Implementation.Circuits.Gadgets.SpectralQ15
 import ProtogaLattice.Implementation.Compression.Akita.Digits.Binding
 import ProtogaLattice.Implementation.Compression.Akita.Digits.Range
 import ProtogaLattice.Implementation.Compression.Akita.Fold.ChallengeVerifier

@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 532 targets in 77 test modules.
-- 512 depend on: choice, Quot.sound, propext.
+- 536 targets in 78 test modules.
+- 516 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -600,6 +600,15 @@ These theorems state the indicated proposition under the listed binders or recor
 | `LinkedRunCreateRealSound` | `linkedRunCreateRealSound` | choice, Quot.sound, propext | Akita | `7fe3ea9755c4bebf` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted linked create of three checked whole-run claims and two midpoints on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
 | `LinkedRunCreateWireSound` | `linkedRunCreateWireSound` | choice, Quot.sound, propext | Akita | `5d93564767480999` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from accepted bytes of the linked create, whose verifier inputs are the create's, on eight lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
 | `WholeRunCreateRealSound` | `wholeRunCreateRealSound` | choice, Quot.sound, propext | Akita | `d81f72cdca56e60d` | Under Akita opening knowledge, the probability of failing to recover every run's outcome from an accepted create of three checked whole-run claims on six lanes is bounded by the query budget times the per-query error plus the opening knowledge error. |
+
+## `tests.Exec.ExecSamplerV2`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `BoundedNonceGrindingBound` | `boundedNonceGrindingBound` | choice, Quot.sound, propext |  | `508d2eda9f937a79` | Static nonce tables and adaptive random-oracle queries satisfy the stated bounds, with a single bad challenge per transcript costing at most 2⁻¹⁴⁰ for eight bits and 2⁻¹²⁸ for up to twenty bits. |
+| `BoundedNonceQ15Completeness` | `boundedNonceQ15Completeness` | choice, Quot.sound, propext |  | `38d708e76ceab74e` | At least 35% of the box passes at T = 27 and 6% at T = 26, with failure below 2⁻¹²⁸ for uniform independent draws at (27, 8) and (26, 11). |
+| `FPrimeBoundedNonceContract` | `fPrimeBoundedNonceContract` | choice, Quot.sound, propext |  | `b62cbbddb9b74437` | Both one-nonce gadgets bind the byte-derived challenge, fill all rows under honest advice and lift the F′ specification to a lane transition with all four replayed operator norms bounded by 27 or 21. |
+| `SpectralQ15GadgetSoundness` | `spectralQ15GadgetSoundness` | choice, Quot.sound, propext |  | `e7b56f24efcd0dbf` | Q15 table accuracy and integer slack bounds certify soundness and completeness of the 864 spectral rows for 25 ternary digits per root. |
 
 ## `tests.Exec.ExecScalarSubstitution`
 

@@ -15,6 +15,8 @@
 
 pub(crate) mod builder;
 pub(crate) mod shape;
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) mod spectral_q15;
 
 use alloc::vec;
 use alloc::vec::Vec;

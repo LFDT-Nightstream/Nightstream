@@ -15,6 +15,7 @@
 
 extern crate alloc;
 
+pub mod bounded_nonce;
 pub mod duplex;
 pub mod pattern;
 pub mod poseidon2;
@@ -22,6 +23,7 @@ pub mod role;
 pub mod sample;
 pub mod shake;
 
+pub use bounded_nonce::{BoundedNonceProfile, BoundedNonceReject};
 pub use duplex::{Duplex, RATE, WIDTH};
 pub use pattern::{PatternOp, SampleKind, Tag};
 pub use role::{Check, CountMismatch, Hash, Record, Replay, Role};

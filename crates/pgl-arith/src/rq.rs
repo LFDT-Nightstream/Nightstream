@@ -14,6 +14,7 @@
 //! `is_challenge` and the norms' public forms are variable time and read public data only.
 
 pub mod evaluations;
+pub mod spectral;
 mod toom;
 pub use toom::{Toom8Pieces, Toom8Products};
 
@@ -318,6 +319,11 @@ impl Challenge {
     /// The challenge as a ring element.
     pub const fn ring(&self) -> &Rq {
         &self.0
+    }
+
+    /// Centred coefficients in `[-2, 2]^64`. Public input only.
+    pub fn centred_coeffs(&self) -> [i8; D] {
+        core::array::from_fn(|j| self.0.coeff(j).centre() as i8)
     }
 }
 

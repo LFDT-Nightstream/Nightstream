@@ -82,6 +82,7 @@ roots = [
   "tests.Exec.ExecBatch8",
   "tests.Exec.ExecFold",
   "tests.Exec.ExecGroundwork",
+  "tests.Exec.ExecSamplerV2",
   "tests.Exec.ExecRange",
   "tests.Exec.ExecBoot",
   "tests.Exec.ExecHash",
@@ -190,6 +191,10 @@ root = "scripts.compare_kernels"
 [[lean_exe]]
 name = "pgl-toom8x4-vectors"
 root = "scripts.toom8x4_vectors"
+
+[[lean_exe]]
+name = "pgl-sampler-v2-vectors"
+root = "scripts.sampler_v2_vectors"
 
 [[lean_lib]]
 name = "V1Comparator"

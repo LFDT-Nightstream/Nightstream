@@ -11,7 +11,7 @@ use prover_akita_config as config;
 use prover_akita_params::{self as params, BasisMode};
 use prover_akita_types as types;
 use akita_pcs::{
-    AkitaSerialize, AkitaCommitmentScheme, AkitaProverSetup, CommitOutput, CommitmentHandle, CpuBackend, DensePoly, FieldRunPoly, GroupContext, OpeningClaims, PolynomialGroupClaims, SelectedProverOpeningData, SourceHandle,
+    AkitaError, AkitaSerialize, AkitaCommitmentScheme, AkitaProverSetup, CommitOutput, CommitmentHandle, CpuBackend, DensePoly, FieldRunPoly, GroupContext, MetalKernels, OpeningClaims, PolynomialGroupClaims, SelectedProverOpeningData, SourceHandle,
 };
 use types::{CommittedGroup, SetupPrefixVerifierRegistry};
 use pgl_arith::E;
@@ -22,7 +22,8 @@ use crate::support::par::Workers;
 #[path = "schedule.rs"]
 mod schedule;
 use schedule::{Config, catalog, catalog_files, commitment_len, fresh_commitment_len, fresh_profile, fresh_row, profile, row};
-use crate::compress::{CompressError, Metal, ProverOptions};
+use crate::compress::{CompressError, Engine, ProverOptions};
+use crate::support::backend::MaskedCommitter;
 
 pub(crate) const SHARED_WORDS_ALIGN: usize =
     params::SUPPORTED_COMMITMENT_RING_DIMS[params::SUPPORTED_COMMITMENT_RING_DIMS.len() - 1];
@@ -32,10 +33,30 @@ pub(crate) struct Prover {
     setup: AkitaProverSetup<Base>,
     backend: Arc<CpuBackend<Base, Extension>>,
     empty_lookup: std::sync::Mutex<Option<(Shape, Committed)>>,
-    pub(crate) metal_with_cpu_fallback: bool,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(crate) metal_sumcheck: Option<pgl_metal::ProductSumcheck>,
+    pub(crate) gpu: Option<Gpu>,
     pub(crate) workers: Workers,
+}
+
+/// The GPU of a key whose engine is [`Engine::Metal`].
+pub(crate) struct Gpu {
+    pub(crate) committer: MaskedCommitter,
+    pub(crate) kernels: MetalKernels,
+}
+
+impl Gpu {
+    fn open() -> Result<Self, CompressError> {
+        Ok(Self {
+            committer: MaskedCommitter::open().map_err(CompressError::Metal)?,
+            kernels: MetalKernels::open().map_err(kernel_failed)?,
+        })
+    }
+}
+
+pub(crate) fn kernel_failed(error: AkitaError) -> CompressError {
+    match error {
+        AkitaError::Device(reason) => CompressError::Metal(reason),
+        error => failed(error),
+    }
 }
 
 #[derive(Clone)]
@@ -47,15 +68,11 @@ pub(crate) struct Committed {
 
 impl Prover {
     pub(crate) fn new(schedules: &Schedules, options: ProverOptions) -> Result<Self, CompressError> {
-        #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
-        if options.metal == Metal::Required {
-            return Err(CompressError::Metal("Metal compression requires Apple Silicon macOS and the metal feature".into()));
-        }
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        let metal_sumcheck = (options.metal == Metal::Required)
-            .then(pgl_metal::ProductSumcheck::new)
-            .transpose()
-            .map_err(CompressError::Metal)?;
+        let gpu = match options.engine {
+            Engine::Auto => Gpu::open().ok(),
+            Engine::Metal => Some(Gpu::open()?),
+            Engine::Cpu => None,
+        };
         let workers = Workers::new(options.workers).map_err(failed)?;
         workers.clone().run(|| {
             let scheme = AkitaCommitmentScheme::new(catalog(schedules)?);
@@ -67,9 +84,7 @@ impl Prover {
                 setup,
                 backend,
                 empty_lookup: Default::default(),
-                metal_with_cpu_fallback: cfg!(all(target_arch = "aarch64", target_os = "macos")) && options.metal == Metal::Auto,
-                #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-                metal_sumcheck,
+                gpu,
                 workers,
             })
         })
@@ -157,9 +172,9 @@ impl Prover {
     }
 
     fn prove_opening(&self, opening: SelectedProverOpeningData<'_, Extension, CommitmentHandle<Base, Extension>, Base>, session: &[u8]) -> Result<Vec<u8>, CompressError> {
-        let metal = self.metal_with_cpu_fallback.then(|| self.backend.with_metal_kernels());
+        let metal = self.gpu.as_ref().map(|gpu| self.backend.with_metal_kernels(gpu.kernels));
         let backend = metal.as_ref().unwrap_or(&self.backend);
-        self.workers.run(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(failed))
+        self.workers.run(|| self.scheme.batched_prove(&self.setup, opening, backend, session, BasisMode::Lagrange).map_err(kernel_failed))
     }
 
     pub(crate) fn commit_key_words(
@@ -190,7 +205,7 @@ impl Prover {
                 poly
             };
             // Akita clones canonical sources and their prepared cache by reference.
-            let rows = (key && shared_words && self.metal_with_cpu_fallback).then(|| poly.clone());
+            let rows = (key && shared_words && self.gpu.is_some()).then(|| poly.clone());
             let source = self.backend.import_source(vec![poly]).map_err(failed)?;
             Ok((self.commit_source(shape, polynomial, source)?, rows))
         })

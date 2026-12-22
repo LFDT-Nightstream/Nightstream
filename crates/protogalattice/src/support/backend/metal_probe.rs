@@ -5,11 +5,11 @@ use super::{Secret, SecretVec, Upload, Witness, with_dit};
 use crate::folding::FixedTileSum;
 use crate::support::commitment::{CommitKey, key_elements};
 use crate::support::par::{on_large_stacks, run_without_stealing};
-use alloc::{vec, vec::Vec};
+use alloc::{string::String, vec, vec::Vec};
 use pgl_arith::{D, Rq, rq::evaluations::EvaluationProducts};
 use pgl_metal::{Batch, MappedTile, TILE_RINGS};
 use rayon::prelude::*;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, PoisonError};
 use zeroize::{Zeroize, Zeroizing};
 
 const ROWS: usize = 17;
@@ -17,112 +17,144 @@ const PRODUCT_SLOTS: usize = 2 * (D - 1);
 const MASK_GROUP: usize = 128;
 const _: () = assert!(TILE_RINGS.is_multiple_of(MASK_GROUP));
 
-pub(super) fn commit(
-    key: &CommitKey,
-    seeds: &[[u8; 32]],
-    witnesses: &[&Witness],
-) -> Option<Vec<SecretVec<Rq>>> {
-    let lengths: Vec<_> = witnesses.iter().map(|w| w.len()).collect();
-    run_without_stealing(|| with_dit(|| batch(key, seeds, &lengths, None, |w, i| witnesses[w][i])))
-}
+/// The kernels of each batch size from one witness to five. A size opens on its first batch, and
+/// again on the first batch after a failure.
+pub(crate) struct MaskedCommitter([Mutex<Option<Batch>>; 5]);
 
-pub(super) fn digits(
-    key: &CommitKey,
-    seeds: &[[u8; 32]],
-    digits: &[&[i8]],
-    fixed: Option<&[&FixedTileSum]>,
-) -> Option<Vec<SecretVec<Rq>>> {
-    let rings: Vec<_> = digits.iter().map(|w| w.as_chunks::<D>().0).collect();
-    let lengths: Vec<_> = rings.iter().map(|w| w.len()).collect();
-    let read = |w: usize, i: usize| Secret::<Rq>::from_signed(&rings[w][i]);
-    run_without_stealing(|| with_dit(|| batch(key, seeds, &lengths, fixed, read)))
-}
+/// The commitments, or `None` for a batch whose public shape the kernels do not serve.
+type Commitments = Result<Option<Vec<SecretVec<Rq>>>, String>;
 
-fn batch(
-    key: &CommitKey,
-    seeds: &[[u8; 32]],
-    lengths: &[usize],
-    fixed: Option<&[&FixedTileSum]>,
-    read: impl Fn(usize, usize) -> Secret<Rq> + Sync,
-) -> Option<Vec<SecretVec<Rq>>> {
-    static DEVICES: [OnceLock<Mutex<Option<Batch>>>; 5] = [const { OnceLock::new() }; 5];
-    let (words, blocks) = key.probe_key_words()?;
-    let live = *lengths.iter().max()?;
-    if key.kappa() != ROWS || seeds.len() != lengths.len() {
-        return None;
-    }
-    let total = live.div_ceil(TILE_RINGS);
-    if live < TILE_RINGS || total > blocks / TILE_RINGS {
-        return None;
-    }
-    let fixed = fixed.filter(|parts| {
-        parts.len() == lengths.len()
-            && parts
-                .iter()
-                .all(|p| p.tiles == parts[0].tiles && p.rows.len() == ROWS && p.belongs_to(words))
-            && parts[0]
-                .tiles
-                .last()
-                .is_some_and(|last| lengths.iter().all(|len| *last < len / TILE_RINGS))
-    });
-    let tiles: Vec<_> = (0..total)
-        .filter(|t| fixed.is_none_or(|p| p[0].tiles.binary_search(t).is_err()))
-        .collect();
-    let operands = 2 * lengths.len();
-    let mut sums = Zeroizing::new(vec![0; ROWS * operands * PRODUCT_SLOTS]);
-    if !tiles.is_empty() {
-        let mut cached = DEVICES
-            .get(lengths.len() - 1)?
-            .get_or_init(|| Mutex::new(Batch::new(lengths.len()).ok()))
+impl MaskedCommitter {
+    /// Opens the kernels of one witness, so a host that cannot run them is an error here.
+    pub(crate) fn open() -> Result<Self, String> {
+        let single = Batch::new(1)?;
+        let committer = Self(Default::default());
+        *committer.0[0]
             .lock()
-            .ok()?;
-        let gpu = cached.as_mut()?;
-        let tile_words = TILE_RINGS * D;
-        let mut staging = Zeroizing::new(vec![0; operands * tile_words]);
-        let fill = |index: usize, output: &MappedTile| {
-            let start = tiles[index] * TILE_RINGS;
-            let write_public = || {
-                (0..ROWS).into_par_iter().for_each(|row| {
-                    let from = (row * blocks + start) * D;
-                    output.write(row * tile_words, &words[from..from + tile_words]);
-                });
-            };
-            let write_masked = || {
-                fill_masks(&mut staging, TILE_RINGS, start, lengths, seeds, &read);
-                staging
-                    .par_chunks_exact_mut(tile_words)
-                    .enumerate()
-                    .for_each(|(i, part)| {
-                        output.write((ROWS + i) * tile_words, part);
-                        part.zeroize();
-                    });
-            };
-            on_large_stacks(|| rayon::join(write_public, write_masked));
-        };
-        if gpu
-            .compute(tiles.len(), fill, |out| sums.copy_from_slice(out))
-            .is_err()
-        {
-            *cached = None;
-            return None;
+            .unwrap_or_else(PoisonError::into_inner) = Some(single);
+        Ok(committer)
+    }
+
+    pub(super) fn commit(
+        &self,
+        key: &CommitKey,
+        seeds: &[[u8; 32]],
+        witnesses: &[&Witness],
+    ) -> Commitments {
+        let lengths: Vec<_> = witnesses.iter().map(|w| w.len()).collect();
+        run_without_stealing(|| {
+            with_dit(|| self.batch(key, seeds, &lengths, None, |w, i| witnesses[w][i]))
+        })
+    }
+
+    pub(super) fn digits(
+        &self,
+        key: &CommitKey,
+        seeds: &[[u8; 32]],
+        digits: &[&[i8]],
+        fixed: Option<&[&FixedTileSum]>,
+    ) -> Commitments {
+        let rings: Vec<_> = digits.iter().map(|w| w.as_chunks::<D>().0).collect();
+        let lengths: Vec<_> = rings.iter().map(|w| w.len()).collect();
+        let read = |w: usize, i: usize| Secret::<Rq>::from_signed(&rings[w][i]);
+        run_without_stealing(|| with_dit(|| self.batch(key, seeds, &lengths, fixed, read)))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn lose_devices(&self) {
+        for size in &self.0 {
+            if let Some(batch) = size.lock().unwrap().as_ref() {
+                batch.close();
+            }
         }
     }
-    let value = |r: usize, op: usize| {
-        let i = (r * operands + op) * PRODUCT_SLOTS;
-        EvaluationProducts::from_reduced_slots(&sums[i..i + PRODUCT_SLOTS]).value()
-    };
-    Some(with_dit(|| {
-        (0..lengths.len())
-            .map(|w| {
-                (0..ROWS)
-                    .map(|r| {
-                        let delta = value(r, 2 * w) - value(r, 2 * w + 1);
-                        Secret::new(fixed.map_or(delta, |p| delta + p[w].rows[r]))
-                    })
-                    .collect()
-            })
-            .collect()
-    }))
+
+    fn batch(
+        &self,
+        key: &CommitKey,
+        seeds: &[[u8; 32]],
+        lengths: &[usize],
+        fixed: Option<&[&FixedTileSum]>,
+        read: impl Fn(usize, usize) -> Secret<Rq> + Sync,
+    ) -> Commitments {
+        let live = lengths.iter().copied().max().unwrap_or(0);
+        let total = live.div_ceil(TILE_RINGS);
+        let (Some(device), Some((words, blocks))) = (
+            lengths.len().checked_sub(1).and_then(|i| self.0.get(i)),
+            key.probe_key_words(),
+        ) else {
+            return Ok(None);
+        };
+        if key.kappa() != ROWS
+            || seeds.len() != lengths.len()
+            || live < TILE_RINGS
+            || total > blocks / TILE_RINGS
+        {
+            return Ok(None);
+        }
+        let fixed = fixed.filter(|parts| {
+            parts.len() == lengths.len()
+                && parts.iter().all(|p| {
+                    p.tiles == parts[0].tiles && p.rows.len() == ROWS && p.belongs_to(words)
+                })
+                && parts[0]
+                    .tiles
+                    .last()
+                    .is_some_and(|last| lengths.iter().all(|len| *last < len / TILE_RINGS))
+        });
+        let tiles: Vec<_> = (0..total)
+            .filter(|t| fixed.is_none_or(|p| p[0].tiles.binary_search(t).is_err()))
+            .collect();
+        let operands = 2 * lengths.len();
+        let mut sums = Zeroizing::new(vec![0; ROWS * operands * PRODUCT_SLOTS]);
+        if !tiles.is_empty() {
+            let mut open = device.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut gpu = match open.take() {
+                Some(gpu) => gpu,
+                None => Batch::new(lengths.len())?,
+            };
+            let tile_words = TILE_RINGS * D;
+            let mut staging = Zeroizing::new(vec![0; operands * tile_words]);
+            let fill = |index: usize, output: &MappedTile| {
+                let start = tiles[index] * TILE_RINGS;
+                let write_public = || {
+                    (0..ROWS).into_par_iter().for_each(|row| {
+                        let from = (row * blocks + start) * D;
+                        output.write(row * tile_words, &words[from..from + tile_words]);
+                    });
+                };
+                let write_masked = || {
+                    fill_masks(&mut staging, TILE_RINGS, start, lengths, seeds, &read);
+                    staging
+                        .par_chunks_exact_mut(tile_words)
+                        .enumerate()
+                        .for_each(|(i, part)| {
+                            output.write((ROWS + i) * tile_words, part);
+                            part.zeroize();
+                        });
+                };
+                on_large_stacks(|| rayon::join(write_public, write_masked));
+            };
+            gpu.compute(tiles.len(), fill, |out| sums.copy_from_slice(out))?;
+            *open = Some(gpu);
+        }
+        let value = |r: usize, op: usize| {
+            let i = (r * operands + op) * PRODUCT_SLOTS;
+            EvaluationProducts::from_reduced_slots(&sums[i..i + PRODUCT_SLOTS]).value()
+        };
+        Ok(Some(with_dit(|| {
+            (0..lengths.len())
+                .map(|w| {
+                    (0..ROWS)
+                        .map(|r| {
+                            let delta = value(r, 2 * w) - value(r, 2 * w + 1);
+                            Secret::new(fixed.map_or(delta, |p| delta + p[w].rows[r]))
+                        })
+                        .collect()
+                })
+                .collect()
+        })))
+    }
 }
 
 #[derive(Copy, Clone, Default)]

@@ -42,8 +42,11 @@
 //! in their secret inputs: no branch, index or early exit may depend on a secret value.
 
 mod cpu;
-#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+#[cfg(feature = "compress")]
+#[cfg_attr(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")), path = "no_metal.rs")]
 mod metal_probe;
+#[cfg(feature = "compress")]
+pub(crate) use metal_probe::MaskedCommitter;
 #[cfg(test)]
 pub(crate) use cpu::commit_blinded;
 pub(crate) use cpu::{CpuWitness, chunks, split};

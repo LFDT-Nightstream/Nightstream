@@ -172,7 +172,7 @@ non-obvious:
 | `pgl-arith` | `Fq`, `E` (with its conjugate), `Rq`, `Challenge`, the codec, `Wire` and the generic `Ring`. `Rq` is a newtype. Its products go through the two factors of `X^64 + 1`, with Karatsuba on each half (`Products`), Toom-8 by Toom-4 (`rq/toom.rs`) or evaluation form (`rq/evaluations.rs`) for long sums, then the CRT join | none |
 | `pgl-hash` | SHAKE (our sponge on `keccak`'s permutation), Poseidon2 (generic over `Lane`, its constants once), `Duplex`, frames and tags, `Sample`, and the roles `Record`, `Hash` and `Check` | `pgl-arith`, `keccak` |
 | `protogalattice` | the public API, the schedules, the protocol modules, the compression and the backend interface with `Secret` | `pgl-hash`, and by feature the crates under [Dependencies](#dependencies) |
-| `pgl-metal` | Metal kernels for masked commitment batches and for the compression's product sum-check, on Apple Silicon macOS only | `pgl-arith`, `wgpu`, `bytemuck`, `pollster`, `zeroize` |
+| `pgl-metal` | Metal kernels for masked commitment batches, and for a product sum-check that only tests run, on Apple Silicon macOS only | `pgl-arith`, `wgpu`, `bytemuck`, `pollster`, `zeroize` |
 | `pgl-starstream` | the live Starstream adapter, the converter of its application rows, and Starstream's checks across a transaction's runs | `protogalattice`, `pgl-application`, `lzma-rs`, `serde_json` |
 | `pgl-testvec` (test-only) | the vector files as raw words, checked against `MANIFEST.sha256` on every load, and the lane package's files | `serde_json`, `sha2`, `lzma-rs` |
 | `pgl-conformance` (test-only) | the lane run and golden families' runs and decide rejects, and `lane_fs/`'s verifier cases, for any `&dyn Backend`, through the public API only | `protogalattice`, `pgl-testvec` |
@@ -548,11 +548,15 @@ The direct prover declassifies the evaluations of the scaled quotient at `batche
 
 ### Metal and concurrent final checks
 
-**Prover options.** `ProverOptions` holds the two choices a caller makes. Neither changes the proof. `workers` gives a key threads of its own for Akita and the direct one-step batch. Without a count, keys and verifiers share one pool of at most 16 threads. `metal` is one of three values:
+**Prover options.** `ProverOptions` holds the two choices a caller makes. Neither changes the proof. `workers` gives a key threads of its own for Akita and the direct one-step batch. Without a count, keys and verifiers share one pool of at most 16 threads. `engine` is one of three values:
 
-- `Auto`, the default, runs the masked commitments, the key's fold and the opening on the GPU. If a commitment batch fails, the prover discards the cached device for that batch size and retries on the CPU.
-- `Off` keeps every phase on the CPU.
-- `Required` runs the key's sum-check and the direct batch's main sum-check on the GPU, and every other phase on the CPU. Both key constructors open the device before Akita setup or key expansion. A missing device or a failed kernel is an error.
+- `Auto`, the default, is the fastest engine that opens on the host: Metal, or else the CPU.
+- `Metal` runs the masked commitments, the key's fold and the opening on the GPU. A build or a host without Metal is an error.
+- `Cpu` keeps every phase on the CPU.
+
+A key chooses once, before Akita setup or key expansion, and `ProverKey::engine` returns its choice. No proof changes it. A GPU kernel that does not finish ends the proof with `CompressError::Metal`, under `Auto` too, and the CPU does not repeat its work. The next proof opens a new device for its commitments. A kernel serves only some sizes, so the CPU computes the others. The public shape decides that, never a failure.
+
+The sum-checks run on the CPU with every engine. `pgl_metal::ProductSumcheck` gives the same messages and is slower. On a 30-core M5 Ultra that other work shared, the direct batch's sum-check took 20 ms on the CPU and 2,232 ms on the GPU at `2^25` cells, and the key's took 3.8 ms and 13.3 ms at `2^19` (medians of nine).
 
 `RunProver::load` and `CreateCircuits::into_prover_with` take the same options. The verifier uses the same proof format and verification key for all of them.
 
@@ -910,13 +914,13 @@ implement. `Cpu` is the reference, and every backend must reproduce its bytes.
   which goes through `verify_lane` like any received proof.
 - **The fold's algebra stays in the protocol.** The honest `F` is zero, so no kernel computes it, and
   the verifier's fold is public ring arithmetic.
-- **No silent fallback.** A backend that cannot run a job returns `BackendError`. The Metal kernels below are
-  outside this rule: with `Metal::Auto`, the CPU repeats a batch that has no GPU result.
+- **No silent fallback.** A backend that cannot run a job returns `BackendError`. The Metal kernels below follow
+  the same rule with `CompressError::Metal`.
 - **`SPI_VERSION` is 1.** It has stayed 1 through breaking changes, because no backend outside this
   crate exists yet. Once one does, a breaking change bumps it and the major version.
 
 The Metal kernels do not implement `Backend`. The compression's prover calls `pgl-metal` directly for masked
-commitment batches and for its product sum-check, behind the `metal` feature.
+commitment batches, behind the `metal` feature.
 
 ## Size limits, threads and the key
 
@@ -1006,13 +1010,13 @@ once in `pgl-conformance`, because a dev-dependency cycle forbids sharing it.
   AVX-512 when the CPU has them, checked at run time, and software elsewhere, wasm32 included. Its
   `parallel` feature permutes several states in one pass. All its backends are data-independent,
   and the prover keeps DIT on around them, so the blinding mask's secret seed may go through them.
-- **The `compress` feature** uses upstream Akita at `d50f700` for verification and `nicarq/akita` at `999b59f0` for
+- **The `compress` feature** uses upstream Akita at `d50f700` for verification and `nicarq/akita` at `7e8fd106` for
   proving. The prover fork batches the recursive openings and uses signed witness digits. Both use
   Jolt's field at `25d87ba`, and Akita runs on `rayon`.
-- **The `metal` feature** builds `pgl-metal` with wgpu 30.0.2 on Apple Silicon macOS. `Metal::Auto`,
-  the default, uses it for batched commitments. The prover sends each masked operand and its
+- **The `metal` feature** builds `pgl-metal` with wgpu 30.0.2 on Apple Silicon macOS. A key
+  whose engine is Metal uses it for batched commitments. The prover sends each masked operand and its
   mask to the same local device, subtracts the products on the host, and clears the device buffers
-  after each batch. `Metal::Off` keeps the commitments on the CPU.
+  after each batch. `Engine::Cpu` keeps the commitments on the CPU.
 - **The test-only dependencies** are `serde_json`, `sha2` and `lzma-rs`. `pgl-starstream` also reads its
   JSON and xz inputs with `serde_json` and `lzma-rs`.
 - **Proc macros.** The verifier and the prover build none. The compression builds four,

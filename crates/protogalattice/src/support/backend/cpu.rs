@@ -497,27 +497,30 @@ impl Cpu {
     #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn commit_digit_batch(
         &self,
+        gpu: &super::MaskedCommitter,
         key: &commitment::CommitKey,
         digits: &[&[i8]],
         fixed: Option<&[&crate::folding::FixedTileSum]>,
-    ) -> Vec<SecretVec<Rq>> {
+    ) -> Result<Vec<SecretVec<Rq>>, alloc::string::String> {
         let mut seeds = zeroize::Zeroizing::new(alloc::vec![[0u8;32];digits.len()]);
         for seed in seeds.iter_mut() {
             getrandom::fill(seed).expect("operating system randomness");
         }
-        if let Some(result) = super::metal_probe::digits(key, &seeds, digits, fixed) {
-            return result;
+        if let Some(rows) = gpu.digits(key, &seeds, digits, fixed)? {
+            return Ok(rows);
         }
         let full: Vec<_> = digits.iter().map(|slice| crate::folding::LaneFresh::expand_digits(slice)).collect();
-        self.commit_batch(key, &full.iter().collect::<Vec<_>>(), false)
+        self.commit_batch(None, key, &full.iter().collect::<Vec<_>>())
     }
 
+    /// The commitments of `witnesses`. With `gpu`, its kernels compute a batch of a shape they
+    /// serve, and their failure is the error.
     pub(crate) fn commit_batch(
         &self,
+        gpu: Option<&super::MaskedCommitter>,
         key: &commitment::CommitKey,
         witnesses: &[&Witness],
-        #[cfg_attr(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")), allow(unused_variables))] try_metal: bool,
-    ) -> Vec<SecretVec<Rq>> {
+    ) -> Result<Vec<SecretVec<Rq>>, alloc::string::String> {
         const STRIPE: usize = 8;
         let kappa = key.kappa();
         let live = witnesses.iter().map(|w| w.len()).max().unwrap_or(0);
@@ -542,19 +545,17 @@ impl Cpu {
             live as u64 <= 1 << 49 && total.saturating_add(workers.saturating_mul(scratch as u64)) <= self.memory_limit
         });
         let Some(prepared) = prepared else {
-            return witnesses.iter().map(|w| commit_blinded(key, threads, w.len(), |j| w[j])).collect();
+            return Ok(witnesses.iter().map(|w| commit_blinded(key, threads, w.len(), |j| w[j])).collect());
         };
-        let mut seeds = alloc::vec![[0u8; 32]; witnesses.len()];
-        for seed in &mut seeds {
+        let mut seeds = zeroize::Zeroizing::new(alloc::vec![[0u8; 32]; witnesses.len()]);
+        for seed in seeds.iter_mut() {
             getrandom::fill(seed).expect("the operating system provides randomness");
         }
-        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-        if try_metal
+        if let Some(gpu) = gpu
             && matches!(witnesses.len(), 4 | 5)
-            && let Some(result) = super::metal_probe::commit(key, &seeds, witnesses)
+            && let Some(rows) = gpu.commit(key, &seeds, witnesses)?
         {
-            seeds.zeroize();
-            return result;
+            return Ok(rows);
         }
         let products = split(threads, live.div_ceil(STRIPE), || SecretVec::<EvaluationProducts>::zeros(rows),
             |sums, range| {
@@ -586,7 +587,7 @@ impl Cpu {
                         }
                         &temporary
                     };
-                    for ((sum, &w), seed) in sums.chunks_mut(2 * kappa).zip(witnesses).zip(&seeds) {
+                    for ((sum, &w), seed) in sums.chunks_mut(2 * kappa).zip(witnesses).zip(seeds.iter()) {
                         let end = (start + STRIPE).min(w.len());
                         if start < end {
                             add_prepared(seed, &|j| w[j], columns, kappa, start..end, sum);
@@ -598,7 +599,7 @@ impl Cpu {
                 for (left, right) in a.iter_mut().zip(b.iter()) { left.merge_evaluations(right); }
                 a
             });
-        seeds.zeroize();
+        drop(seeds);
         let mut commitments = SecretVec::<Rq>::zeros(kappa * witnesses.len());
         chunks(threads, &mut commitments, |first, part| {
             for (value, i) in part.iter_mut().zip(first..) {
@@ -606,7 +607,7 @@ impl Cpu {
                 *value = products[masked].evaluation_value() - products[masked + kappa].evaluation_value();
             }
         });
-        commitments.chunks(kappa).map(|row| row.iter().copied().collect()).collect()
+        Ok(commitments.chunks(kappa).map(|row| row.iter().copied().collect()).collect())
     }
 }
 

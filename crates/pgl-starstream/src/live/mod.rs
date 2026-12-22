@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use protogalattice::compress::{CompressError, ProverKey, VerificationKey};
-pub use protogalattice::compress::{Metal, ProverOptions};
+pub use protogalattice::compress::{Engine, ProverOptions};
 use protogalattice::{
     AssemblyError, CompressedReject, Cpu, IvcError, JointMemoryError, JointMemoryShape,
     JointTransition, LaneAssembly, LaneIvc, LaneIvcKey, LaneSetup, MemoryOperation, PackageError,

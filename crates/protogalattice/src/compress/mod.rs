@@ -68,7 +68,7 @@ pub(crate) mod weights;
 
 pub use key::VerificationKey;
 #[cfg(feature = "prover")]
-pub use key::{Metal, ProverKey, ProverOptions};
+pub use key::{Engine, ProverKey, ProverOptions};
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -130,7 +130,7 @@ pub enum CompressError {
     Challenge,
     /// Akita refused, with its message.
     Akita(String),
-    /// Required Metal compression could not run, with the backend’s reason.
+    /// The GPU did not open, or did not finish a kernel, with its reason. The CPU does not take over.
     Metal(String),
 }
 

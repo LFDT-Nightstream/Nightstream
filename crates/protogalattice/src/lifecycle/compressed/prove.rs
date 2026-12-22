@@ -148,7 +148,8 @@ fn compress_final(
         let (last_setup, last_backend) = runs[last_index].1.fresh_context();
         let failed = |_| CompressError::Statement("the backend failed on a run's last fresh instance");
         let (setup, backend, z) = jobs.pop().expect("nonempty create batch");
-        let compact = key.commits_on_metal()
+        let gpu = key.masked_committer();
+        let compact = gpu.is_some()
             && prefix_setup.key().shares_prepared_columns(last_setup.key())
             && layout.tables().next().is_none();
         let mut packed = compact.then(|| alloc::vec![0i8;layout.witness_len]);
@@ -194,13 +195,14 @@ fn compress_final(
                 let (rows, committed) = std::thread::scope(|scope| {
                     let handle = scope.spawn(|| {
                         crate::support::backend::with_dit(|| {
-                            prefix_backend.reference_cpu().unwrap().commit_digit_batch(prefix_setup.key(), &slices, fixed.as_deref())
+                            let gpu = gpu.expect("a compact source is for the GPU");
+                            prefix_backend.reference_cpu().unwrap().commit_digit_batch(gpu, prefix_setup.key(), &slices, fixed.as_deref())
                         })
                     });
                     let committed = compress::prover::commit_compact(key, layout, alloc::sync::Arc::clone(&packed), extents);
                     (handle.join().expect("masked commitment worker panicked"), committed)
                 });
-                (committed?, rows)
+                (committed?, rows.map_err(CompressError::Metal)?)
             }
             #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
             {
@@ -212,14 +214,14 @@ fn compress_final(
                 let together = prefix_setup.key().shares_prepared_columns(last_setup.key());
                 let prefix = if together { encoded.as_slice() } else { &encoded[..last_index] };
                 let batch = scope
-                    .spawn(move || crate::support::backend::with_dit(|| prefix_backend.reference_cpu().unwrap().commit_batch(prefix_setup.key(), prefix, key.commits_on_metal())));
+                    .spawn(move || crate::support::backend::with_dit(|| prefix_backend.reference_cpu().unwrap().commit_batch(gpu, prefix_setup.key(), prefix)));
                 let last = &encoded[last_index..];
-                let single = (!together).then(|| scope.spawn(move || crate::support::backend::with_dit(|| last_backend.reference_cpu().unwrap().commit_batch(last_setup.key(), last, key.commits_on_metal()))));
+                let single = (!together).then(|| scope.spawn(move || crate::support::backend::with_dit(|| last_backend.reference_cpu().unwrap().commit_batch(gpu, last_setup.key(), last))));
                 let sources: Vec<_> = encoded.iter().map(|w| compress::prover::Source::Host(w)).collect();
                 let committed = compress::prover::commit(key, layout, &sources)?;
-                let mut rows = batch.join().expect("WASM commitment worker panicked");
+                let mut rows = batch.join().expect("WASM commitment worker panicked").map_err(CompressError::Metal)?;
                 if let Some(single) = single {
-                    rows.extend(single.join().expect("interleaving commitment worker panicked"));
+                    rows.extend(single.join().expect("interleaving commitment worker panicked").map_err(CompressError::Metal)?);
                 }
                 Ok::<_, CompressError>((committed, rows))
             })?
@@ -270,7 +272,7 @@ fn compress_final(
         }
         if !batch.is_empty() {
             let witnesses: Vec<_> = batch.iter().map(|(_, _, instance)| instance.witness()).collect();
-            let rows = crate::support::backend::with_dit(|| cpu.expect("only the CPU batches prepared commitments").commit_batch(setup.key(), &witnesses, key.commits_on_metal()));
+            let rows = crate::support::backend::with_dit(|| cpu.expect("only the CPU batches prepared commitments").commit_batch(key.masked_committer(), setup.key(), &witnesses)).map_err(CompressError::Metal)?;
             for ((setup, running, instance), rows) in batch.into_iter().zip(rows) {
                 let fresh = crate::support::prover::commitment(setup.verifier_key(), rows).map_err(|_| CompressError::Statement("the backend failed on a run's last fresh instance"))?;
                 let input_state = instance.public()[..setup.verifier_key().shape().state_width()].to_vec();

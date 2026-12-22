@@ -13,7 +13,7 @@ use crate::support::backend::{Assignment, Backend, BackendError, Cpu, DecideKern
 use crate::circuit::ccs::{Ccs, Cell, row};
 use crate::support::par::Workers;
 use crate::compress::key::SEED;
-use crate::compress::{self, CompressError, Metal, ProverKey, ProverOptions, Run, RunWitness, layout as layout_of};
+use crate::compress::{self, CompressError, Engine, ProverKey, ProverOptions, Run, RunWitness, layout as layout_of};
 use crate::folding::{LaneAccInstance, LaneFresh, LaneSetup, Layout as LaneLayout};
 use crate::support::commitment::KeySpec;
 use crate::circuit::ccs::shape::Profile;
@@ -42,14 +42,14 @@ fn keys_with_other_options_prove_together_and_give_the_same_proof() {
     let runs = fixture().runs(&[0, 1]);
     let shared = Workers::shared().run(rayon::current_num_threads);
     assert_eq!(shared, crate::support::par::threads().min(Workers::MAX_SHARED_THREADS));
-    let cases = [(1, Metal::Off), (3, Metal::Off), (shared + 1, Metal::Auto)].map(|(count, metal)| (NonZeroUsize::new(count), count, metal));
+    let cases = [(1, Engine::Cpu), (3, Engine::Cpu), (shared + 1, Engine::Auto)].map(|(count, engine)| (NonZeroUsize::new(count), count, engine));
     std::thread::scope(|scope| {
-        for (workers, count, metal) in cases.into_iter().chain([(None, shared, Metal::Off)]) {
+        for (workers, count, engine) in cases.into_iter().chain([(None, shared, Engine::Cpu)]) {
             let runs = &runs;
             scope.spawn(move || {
-                let (key, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks(), ProverOptions { workers, metal }).unwrap();
+                let (key, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks(), ProverOptions { workers, engine }).unwrap();
                 assert_eq!(key.akita.workers.run(rayon::current_num_threads), count);
-                assert_eq!(&prove_runs(&key, runs, &[0, 1]).unwrap(), honest(), "{workers:?} {metal:?}");
+                assert_eq!(&prove_runs(&key, runs, &[0, 1]).unwrap(), honest(), "{workers:?} {engine:?}");
             });
         }
     });
@@ -107,25 +107,29 @@ fn a_backend_without_a_reference_cpu_gives_the_same_proof() {
 
 #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
 #[test]
-fn required_metal_is_refused_where_it_is_not_built() {
-    let required = ProverOptions { metal: Metal::Required, ..Default::default() };
+fn a_build_without_metal_refuses_it_and_auto_is_the_cpu() {
+    let required = ProverOptions { engine: Engine::Metal, ..Default::default() };
     for build in [ProverKey::new_with_shared_key, ProverKey::deferred_pinned] {
         assert!(matches!(build(&SEED, 0, required), Err(CompressError::Layout(_))));
         assert!(matches!(build(&SEED, pinned().blocks(), required), Err(CompressError::Metal(_))));
     }
     assert!(matches!(ProverKey::deferred_pinned(&[0; 32], pinned().blocks(), required), Err(CompressError::Key(_))));
+    let (auto, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks(), ProverOptions::default()).unwrap();
+    assert_eq!(auto.engine(), Engine::Cpu);
 }
 
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
 #[test]
 #[ignore = "requires an Apple GPU"]
 fn metal_folded_argument_matches_the_cpu_proof() {
-    let required = ProverOptions { metal: Metal::Required, ..Default::default() };
-    let (prover, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks(), required).unwrap();
     let runs = fixture().runs(&[0, 1]);
-    let proof = prove_runs(&prover, &runs, &[0, 1]).unwrap();
-    assert_eq!(&proof, honest());
-    accepts(&runs, &proof).unwrap();
+    for (chosen, engine) in [(Engine::Auto, Engine::Metal), (Engine::Metal, Engine::Metal), (Engine::Cpu, Engine::Cpu)] {
+        let options = ProverOptions { engine: chosen, ..Default::default() };
+        let (prover, _) = ProverKey::deferred_pinned(&SEED, pinned().blocks(), options).unwrap();
+        assert_eq!(prover.engine(), engine, "{chosen:?}");
+        assert_eq!(&prove_runs(&prover, &runs, &[0, 1]).unwrap(), honest(), "{chosen:?}");
+    }
+    accepts(&runs, honest()).unwrap();
 }
 
 #[test]
@@ -250,7 +254,7 @@ fn a_run_of_one_step_has_its_fresh_claim_alone() {
     let pub_state = fresh_inst.public().to_vec();
     let run_stmt = Run::of_setup(&setup, 1, &acc, cm.elements(), &pub_state).expect("run");
 
-    let options = ProverOptions { workers: NonZeroUsize::new(3), metal: Metal::Off };
+    let options = ProverOptions { workers: NonZeroUsize::new(3), engine: Engine::Cpu };
     let (deferred, dense_key) = ProverKey::deferred_pinned(&SEED, pinned().blocks(), options).unwrap();
     let one_proof = compress::prove(&deferred, &[run_stmt], vec![RunWitness { running: None, instance: fresh_inst }]).expect("direct fresh proof");
     let (again, _) = LaneFresh::new(&setup, &cpu, z_sec.clone()).expect("fresh");

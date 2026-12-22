@@ -139,6 +139,11 @@ impl Batch {
         })
     }
 
+    /// Closes the device. Every later [`Self::compute`] is an error, as after a device loss.
+    pub fn close(&self) {
+        self.device.destroy();
+    }
+
     fn map(&self, buffer: &g::Buffer, mode: g::MapMode) -> Result<(), String> {
         let (tx, rx) = mpsc::channel();
         buffer.slice(..).map_async(mode, move |result| {
@@ -270,7 +275,7 @@ mod tests {
             .compute(1, fill, |out| assert!(out.iter().all(|&x| x == 0)))
             .unwrap();
 
-        batch.device.destroy();
+        batch.close();
         let result = batch.compute(1, fill, |_| panic!("lost device produced output"));
         assert!(result.is_err());
     }

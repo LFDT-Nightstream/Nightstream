@@ -652,29 +652,47 @@ pub(super) fn assert_finishes(work: impl FnOnce() + Send + 'static) {
 }
 
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-#[test]
-fn one_rayon_worker_finishes_two_metal_commitments() {
+fn metal_batches(columns: usize) -> impl Fn(Option<&crate::support::backend::MaskedCommitter>) -> Result<Vec<Vec<Rq>>, String> {
     use crate::support::backend::{Cpu, Reason, Secret, Witness};
     use crate::support::commitment::{CommitKey, KeySource};
 
-    assert_finishes(|| {
-        let columns = pgl_metal::TILE_RINGS;
-        let shared = seeded_prefix(SEED, KAPPA, columns);
-        let mut key = CommitKey::new(KAPPA, columns, KeySource::Seed(SEED)).unwrap();
-        assert!(key.share(&shared));
-        let witness: Witness = (0..columns).map(|j| Secret::new(Rq::from_coeffs(core::array::from_fn(|h| Fq::reduce((j + h) as u64))))).collect();
-        let commit = |metal| Cpu::default().commit_batch(&key, &[&witness; 4], metal).into_iter().map(|rows| rows.declassify(Reason::Export)).collect::<Vec<_>>();
+    let shared = seeded_prefix(SEED, KAPPA, columns);
+    let mut key = CommitKey::new(KAPPA, columns, KeySource::Seed(SEED)).unwrap();
+    assert!(key.share(&shared));
+    let witness: Witness = (0..columns).map(|j| Secret::new(Rq::from_coeffs(core::array::from_fn(|h| Fq::reduce((j + h) as u64))))).collect();
+    move |gpu| Ok(Cpu::default().commit_batch(gpu, &key, &[&witness; 4])?.into_iter().map(|rows| rows.declassify(Reason::Export)).collect())
+}
+
+#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+#[test]
+fn one_rayon_worker_finishes_two_metal_commitments() {
+    let Ok(gpu) = crate::support::backend::MaskedCommitter::open() else { return };
+    assert_finishes(move || {
+        let commit = metal_batches(pgl_metal::TILE_RINGS);
         let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
-        let (first, second) = pool.install(|| rayon::join(|| commit(true), || commit(true)));
-        let expected = commit(false);
+        let (first, second) = pool.install(|| rayon::join(|| commit(Some(&gpu)), || commit(Some(&gpu))));
+        let expected = commit(None);
         assert_eq!(first, expected);
         assert_eq!(second, expected);
     });
 }
 
+#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+#[test]
+fn a_lost_device_fails_its_batch_and_the_next_one_opens_another() {
+    let Ok(gpu) = crate::support::backend::MaskedCommitter::open() else { return };
+    let commit = metal_batches(pgl_metal::TILE_RINGS);
+    let expected = commit(None);
+    assert_eq!(commit(Some(&gpu)), expected);
+    gpu.lose_devices();
+    let lost = commit(Some(&gpu));
+    assert!(lost.is_err(), "the CPU took over from a lost GPU");
+    assert_eq!(commit(Some(&gpu)), expected);
+}
+
 #[test]
 fn batched_commitments_match_separate_seeded_keys_across_partial_stripes() {
-    use crate::support::backend::{Cpu, Reason, Secret, Witness};
+    use crate::support::backend::{Cpu, MaskedCommitter, Reason, Secret, Witness};
     use crate::support::commitment::{CommitKey, KeySource, commit};
 
     let mut shared = seeded_prefix(SEED, KAPPA, 19);
@@ -686,11 +704,12 @@ fn batched_commitments_match_separate_seeded_keys_across_partial_stripes() {
     let views = witnesses.iter().collect::<Vec<_>>();
     let expected = lengths.iter().enumerate().map(|(run, &len)| pgl_arith::codec::encode_rq_vec(&commit(&key, |j| if j < len { word(run, j) } else { Rq::ZERO }))).collect::<Vec<_>>();
     let cpu = Cpu::default().with_threads(3);
+    let gpu = MaskedCommitter::open().ok();
     for covered in [0, 1, 7, 8, 9, 16, 18, 19] {
         shared.prepare_evaluations(covered, usize::MAX);
-        let got: Vec<_> = cpu.commit_batch(&key, &views, true).into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
+        let got: Vec<_> = cpu.commit_batch(gpu.as_ref(), &key, &views).unwrap().into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
         assert_eq!(got, expected);
-        let quartet: Vec<_> = cpu.commit_batch(&key, &views[4..], true).into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
+        let quartet: Vec<_> = cpu.commit_batch(gpu.as_ref(), &key, &views[4..]).unwrap().into_iter().map(|rows| pgl_arith::codec::encode_rq_vec(&rows.declassify(Reason::Export))).collect();
         assert_eq!(quartet, expected[4..]);
     }
 }

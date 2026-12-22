@@ -36,7 +36,7 @@ use rayon::prelude::*;
 
 use super::CompressError;
 #[cfg(feature = "prover")]
-use super::akita::prover::{Committed, Prover};
+use super::akita::prover::{Committed, Prover, kernel_failed};
 use super::akita::verifier::Verifier;
 use super::akita::{SCHEDULES, Schedules, Shape};
 #[cfg(feature = "prover")]
@@ -49,6 +49,8 @@ use super::ring::{dot, inverse};
 use super::weights::{Uses, equality, prefix_equality};
 #[cfg(feature = "prover")]
 use super::weights::{Equality, powers};
+#[cfg(feature = "prover")]
+use crate::support::backend::MaskedCommitter;
 #[cfg(feature = "prover")]
 use crate::support::commitment::{SharedCommitmentKey, key_elements};
 use crate::circuit::ccs::shape::Profile;
@@ -192,18 +194,18 @@ pub(crate) struct ExpandedKey {
     row_source: Option<akita_pcs::DensePoly<Base>>,
 }
 
-/// Which of a [`ProverKey`]'s phases run on the GPU.
+/// What a [`ProverKey`] proves on. The key chooses when it is built and keeps its choice.
 #[cfg(feature = "prover")]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Metal {
-    /// The masked commitments, the key's fold and the opening run on Metal. The CPU takes over
-    /// wherever a build, a host, a size or a failed kernel leaves no GPU result.
+pub enum Engine {
+    /// The fastest engine that opens on this host: [`Engine::Metal`], or else [`Engine::Cpu`].
     #[default]
     Auto,
-    Off,
-    /// The key's sum-check and the direct one-step batch's main sum-check run on Metal, and every
-    /// other phase on the CPU. A missing device or a failed kernel is [`CompressError::Metal`].
-    Required,
+    /// The masked commitments, the key's fold and the opening run on the GPU, at the sizes its
+    /// kernels serve. A key whose GPU does not open and a proof whose kernel does not finish are
+    /// each [`CompressError::Metal`].
+    Metal,
+    Cpu,
 }
 
 /// How a [`ProverKey`] uses its host. The proof's bytes do not depend on these choices.
@@ -213,7 +215,7 @@ pub struct ProverOptions {
     /// Threads of the key's own for Akita and the direct one-step batch, or `None` for the
     /// process's shared ones: the available cores, at most 16.
     pub workers: Option<core::num::NonZeroUsize>,
-    pub metal: Metal,
+    pub engine: Engine,
 }
 
 /// Akita's prover with the Ajtai key polynomial committed eagerly or on its first general opening.
@@ -281,8 +283,13 @@ impl ProverKey {
         }
     }
 
-    pub(crate) fn commits_on_metal(&self) -> bool {
-        cfg!(feature = "metal") && self.akita.metal_with_cpu_fallback
+    /// The engine that this key proves on, [`Engine::Metal`] or [`Engine::Cpu`].
+    pub fn engine(&self) -> Engine {
+        if self.akita.gpu.is_some() { Engine::Metal } else { Engine::Cpu }
+    }
+
+    pub(crate) fn masked_committer(&self) -> Option<&MaskedCommitter> {
+        self.akita.gpu.as_ref().map(|gpu| &gpu.committer)
     }
 
     pub(crate) fn expanded(&self) -> Result<&ExpandedKey, CompressError> {
@@ -326,7 +333,7 @@ impl ProverKey {
     pub(crate) fn fold(&self, omega: E) -> Result<FoldedRows<'_>, CompressError> {
         let powers = powers(omega, KAPPA);
         let width = self.verification.blocks() * D;
-        if self.akita.metal_with_cpu_fallback
+        if let Some(gpu) = &self.akita.gpu
             && let Some(poly) = &self.expanded()?.row_source
         {
             let weights: Vec<_> = powers.iter().copied().map(coordinates).collect();
@@ -334,7 +341,7 @@ impl ProverKey {
             if data.len() != width {
                 data = vec![[0; 2]; width];
             }
-            if poly.metal_weighted_rows_into(&weights, &mut data) {
+            if poly.metal_weighted_rows_into(gpu.kernels, &weights, &mut data).map_err(kernel_failed)? {
                 return Ok(FoldedRows { data, slot: Some(&self.folded_buffer) });
             }
         }

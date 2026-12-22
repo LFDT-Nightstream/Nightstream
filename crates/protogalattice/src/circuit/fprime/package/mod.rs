@@ -146,8 +146,8 @@ impl Package {
         Self::from_protocol_bytes(LaneProtocol::V1, ccs, witness, inputs)
     }
 
-    /// Load `ccs.bin` and `witness.bin` emitted by Lean for an explicit profile (such as
-    /// [`Profile::V2_RADIX7_KEY28`], `vectors/lane_package_key28/`).
+    /// Load `ccs.bin` and `witness.bin` emitted by Lean for an explicit Lean-proved `F'` profile
+    /// ([`Profile::V1`] or [`Profile::V2_RADIX7_KEY28`], `vectors/lane_package_key28/`).
     pub fn from_bytes_with_profile(
         ccs: &[u8],
         witness: &[u8],
@@ -156,6 +156,15 @@ impl Package {
     ) -> Result<Package, PackageError> {
         let mut package = Self::from_protocol_bytes(LaneProtocol::V1, ccs, witness, inputs)?;
         StepShape::new(package.ccs.summary(), &profile).map_err(PackageError::Profile)?;
+        if profile != Profile::V1 && profile != Profile::V2_RADIX7_KEY28 {
+            return Err(PackageError::Profile(
+                if !matches!(profile.op_bound, 27 | 128) {
+                    ShapeError::OpBound(profile.op_bound)
+                } else {
+                    ShapeError::Range(profile.nc_b)
+                },
+            ));
+        }
         package.profile = profile;
         Ok(package)
     }

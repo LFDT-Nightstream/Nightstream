@@ -493,15 +493,21 @@ pub(crate) fn prove(key: &ProverKey, runs: &[Run<'_>], witnesses: Vec<RunWitness
 /// (v1's `2^19` blocks at `κ = 17`, or `key28`'s `2^18` blocks at `κ = 16`)? The tests' pin
 /// of 512 blocks is refused here.
 pub fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> Result<(), CompressError> {
-    let key28_blocks = 1usize << crate::circuit::ccs::shape::Profile::KEY28_LOG_ELEMENTS;
-    let key28_kappa = crate::circuit::ccs::shape::Profile::V2_RADIX7_KEY28.kappa as usize;
-    let allowed = (key.blocks() == V1_BLOCKS && key.kappa() == KAPPA)
-        || (key.blocks() == key28_blocks && key.kappa() == key28_kappa);
-    if !allowed {
+    use crate::circuit::ccs::shape::Profile;
+    let key28_blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
+    let key28_kappa = Profile::V2_RADIX7_KEY28.kappa as usize;
+    let expected_profile = if key.blocks() == V1_BLOCKS && key.kappa() == KAPPA {
+        Profile::V1
+    } else if key.blocks() == key28_blocks && key.kappa() == key28_kappa {
+        Profile::V2_RADIX7_KEY28
+    } else {
         return Err(CompressError::Key("the key does not have v1's 2^19 blocks"));
-    }
+    };
     if runs.iter().any(|run| run.blocks() != key.blocks()) {
         return Err(CompressError::Statement("a run does not have v1's 2^19 blocks"));
+    }
+    if runs.iter().any(|run| run.setup().verifier_key().shape().profile() != expected_profile) {
+        return Err(CompressError::Statement("a run does not match a proved production profile"));
     }
     verifier::verify(key, runs, proof)
 }

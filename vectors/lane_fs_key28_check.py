@@ -154,6 +154,189 @@ def step_cases():
     return good, cases
 
 
+THEOREMS = [
+    "ProtogaLattice.Protocols.eval_ncPoly",
+    *("ProtogaLattice.Exec." + name for name in (
+        "sum_balDigit",
+        "RadixSeven.septenary_balDigits", "LaneLayoutC.coeff_encodeLaneCBase_lane",
+        "LaneLayoutC.decodeLaneCBase_encodeLaneCBase", "LaneLayoutC.infNorm_encodeLaneCBase_le",
+        "RqC.toRq_commit", "RadixSeven.toSpec_laneScC", "RadixSeven.toSpec_laneHonestC",
+        "RadixSeven.toLaneAcc_laneOut_honest", "laneFsProof_msgs", "Circuit.q15Passes_iff",
+        "Circuit.Key28.decode_encode", "Circuit.Key28.passes_iff", "Circuit.v2Key28FsVerify_bound",
+        "LaneKey.decode_encode", "LaneKey.canonical", "LaneKey.disjoint",
+    ))
+]
+
+
+def edge_cases():
+    for width in (1, 22, 23):
+        reach = (7**width - 1) // 2
+        inputs = [0, 1, -1, 3, -3, reach, -reach, reach + 1, -reach - 1, Q // 2, -(Q // 2)]
+        for x in dict.fromkeys(inputs):
+            v = x % Q
+            centred = cc.centred(v)
+            clamped = max(-reach, min(reach, centred))
+            digits = encode(clamped % Q)["digits"][:width]
+            digits[0] += centred - clamped
+            low = encode(v)["digits"][:width]
+            yield {"input": str(x), "value": v, "width": width, "digits": digits,
+                   "low_digits": low, "outside": int(abs(centred) > reach)}
+
+
+def codec_cases(app, pp):
+    def u32(x):
+        return x.to_bytes(4, "little")
+
+    def u64(x):
+        return x.to_bytes(8, "little")
+
+    terms = [dict(t, coeff=int(t["coeff"])) for t in app["terms"]]
+    public = [[dict(c, val=int(c["val"])) for c in cells if cc.is_public(app, c["col"])]
+              for cells in app["matrices"]]
+    summary = u32(len(public)) + u32(len(terms))
+    for term in terms:
+        summary += u64(term["coeff"]) + u32(len(term["mats"])) + b"".join(map(u32, term["mats"]))
+    summary += u32(app["w"])
+    for cells in public:
+        summary += u32(len(cells))
+        for cell in cells:
+            summary += u32(cell["row"]) + u32(cell["col"]) + u64(cell["val"])
+    for version in range(1, 5):
+        bound = 27 if version > 2 else 128
+        bs = b"PGL" + bytes([11, version]) + u32(16) + u32(4) + u32(64)
+        if version > 2:
+            bs += u64(bound)
+        bs += u32(2) + u32(4) + summary + b"".join(map(u64, pp))
+        yield {"version": version, "protocol": "full" if version % 2 else "compact",
+               "hex": bs.hex(), "decoded": {
+                   "kappa": 16, "nc_b": 4, "max_folds": 64, "op_bound": bound,
+                   "log_m": 2, "log_cols": 4, "s": len(public), "state_width": app["w"],
+                   "terms": terms, "public_cells": public, "pp": pp}}
+
+
+def round_tables(app, lanes, acc, carried, fresh, z, ch):
+    """RadixSeven.laneScC on the Boolean cube, combining matrix readings per coordinate."""
+    omega, _ = lane.linear_equation(acc, 4)
+    cols = lane.col_values(lanes, acc["u"], carried, radix=7)
+    beta = ch["beta_lo"]
+    twist = [lane.tw(v) for v in cc.eq_table(beta)]
+    weights = [list(zip(*(lane.tw(lane.rmul(t, o)) for t in twist))) for o in omega]
+    mz = [[0] * app["rows"] for _ in app["matrices"]]
+    reads = [[cc.ZERO] * app["rows"] for _ in range(2)]
+    for l, cells in enumerate(app["matrices"]):
+        for cell in cells:
+            i, j, v = cell["row"], cell["col"], int(cell["val"])
+            mz[l][i] = (mz[l][i] + v * z[j]) % Q
+            if not cc.is_public(app, j):
+                for a in range(2):
+                    w = weights[2 * (l + 1) + a]
+                    for coeff, wt in zip(cols[j], w, strict=True):
+                        reads[a][i] = cc.e_add(reads[a][i], cc.e_scale(v * coeff, wt))
+    for i in range(app["rows"]):
+        k, t = divmod(i, 64)
+        bits = cc.bits(i, len(ch["alpha"]))
+        hi = cc.eq_e(acc["r"][6:], bits[6:])
+        eq = cc.eq_e(acc["r"], bits)
+        yield (cc.eq_e(ch["alpha"], bits), (fresh[k][t], 0), *((m[i], 0) for m in mz),
+               (carried[k][t], 0), weights[0][t], weights[1][t], (hi[0], 0), (hi[1], 0),
+               (eq[0], 0), (eq[1], 0), reads[0][i], reads[1][i])
+
+
+def check_rounds(tables, acc, ch, rounds):
+    """Evaluate every degree-eight sum directly and compare the compressed messages."""
+    gamma = ch["gamma"]
+    square = cc.e_mul(gamma, gamma)
+    claim = cc.e_mul(square, cc.derived_claim([lane.c0_of(acc), cc.zero()], ch["beta_lo"]))
+
+    def merged(row):
+        eq, w, a, b, c, s, old, k0, k1, h0, h1, r0, r1, v0, v1 = row
+        gate = cc.e_sub(cc.e_mul(a, b), c)
+        seventh = s
+        for _ in range(6):
+            seventh = cc.e_mul(seventh, s)
+        front = cc.e_add(cc.nc(w, 4), cc.e_mul(gamma, cc.e_add(gate, seventh)))
+        witness = cc.e_mul(old, cc.e_add(cc.e_mul(k0, h0), cc.e_mul(k1, h1)))
+        matrices = cc.e_add(cc.e_mul(r0, v0), cc.e_mul(r1, v1))
+        return cc.e_add(cc.e_mul(eq, front), cc.e_mul(square, cc.e_add(witness, matrices)))
+
+    def bind(rows, point):
+        return [[cc.e_add(a, cc.e_mul(point, cc.e_sub(b, a))) for a, b in zip(lo, hi, strict=True)]
+                for lo, hi in zip(rows[::2], rows[1::2], strict=True)]
+
+    for i, (msg, rho) in enumerate(zip(rounds, ch["r"], strict=True)):
+        values = []
+        for t in range(9):
+            value = cc.ZERO
+            for row in bind(tables, (t, 0)):
+                value = cc.e_add(value, merged(row))
+            equal(cc.replay([msg], [(t, 0)], claim), value, f"round {i} point {t}")
+            values.append(value)
+        if i == 0:
+            first = values
+        claim = cc.replay([msg], [rho], claim)
+        tables = bind(tables, rho)
+    return first
+
+
+def check_prover(p):
+    shape = profile(2)
+    app = p["ccs"]
+    equal([p["log_m"], app["rows"], app["cols"], p["state_width"], app["w"]], [2, 256, 16, 4, 4], "shape")
+    equal(app["terms"], [{"coeff": "1", "mats": [0, 1]}, {"coeff": str(Q - 1), "mats": [2]},
+                         {"coeff": "1", "mats": [3] * 7}], "CCS terms")
+    require(len(app["matrices"]) == 4 and all(app["matrices"]), "nonempty gate matrices")
+    head, spans = p["head"], p["spans"]
+    equal([head, spans], [9, ["lane"] * 6 + ["field"]], "mixed spans")
+    places = cc.span_places(1, 23, ["field"] * (head - 1) + spans)
+    lanes = [[]] + [cc.span_lanes(start, width) for start, width in places]
+    seed = bytes.fromhex(p["seed"])
+    equal(len(seed), 32, "seed length")
+    _, pp = cc.pp_digest(seed, shape.kappa, shape.m, app, shape.words, cc.span_words(head, spans))
+    key = [[cc.key_element(seed, i, j) for j in range(shape.m)] for i in range(shape.kappa)]
+    acc = lane.zero_acc(shape)
+    carried = [cc.zero()] * shape.m
+    equal(p["initial_z"][5:9], p["z"][1:5], "state continuity")
+    for index, prefix in enumerate(("initial_", "")):
+        z = p[prefix + "z"]
+        require(len(z) == 16 and z[0] == 1 and all(0 <= v < Q for v in z), "assignment")
+        require(not any(cc.ccs_rows(app, z)), "satisfied CCS")
+        fresh = [cc.zero() for _ in range(shape.m)]
+        for v, span in zip(z[1:], lanes[1:], strict=True):
+            ds = encode(v)["digits"]
+            require(not any(ds[len(span):]), "span fit")
+            for (k, t), d in zip(span, ds):
+                fresh[k][t] = d % Q
+        stmt = {"pp": pp, "index": index, "fresh": lane.mat_vec(key, fresh), "state": z[1:9]}
+        digest = lane.acc_digest(tags(shape)["acc_tag"], acc)
+        proof = b"".join(x.to_bytes(8, "little") for x in p[prefix + "proof_words"])
+        msgs = lane.decode_proof(shape, proof)
+        require(msgs is not None, "canonical parity proof")
+        ch, seeds, ns = nonce_trace(shape, stmt, digest, msgs)
+        equal(p[prefix + "nonces"], ns, "first passing nonces")
+        for name, seed_words, n in zip(("sigma", "delta", "alpha_fold", "c"), seeds, ns, strict=True):
+            ch[name] = draw(seed_words, n)[1]
+        require(lane.final_check({"app": app, "statement": stmt}, shape, ch, msgs, acc), "final check")
+        parts = lane.honest_parts(shape, app, lanes, acc, carried, fresh, ch, radix=7)
+        for name, part in parts.items():
+            equal(msgs[name], part, name)
+        tables = round_tables(app, lanes, acc, carried, fresh, z, ch)
+        first = check_rounds(list(tables), acc, ch, msgs["rounds"])
+        if index == 1:
+            require(any(ns[:3]), "nonce retry before the last draw")
+            equal(sorted(set(map(cc.centred, cc.ring_elems(fresh)))), list(range(-3, 4)), "digits")
+            equal(p["statement"], dict(stmt, fresh=cc.ring_elems(stmt["fresh"])), "parity statement")
+            equal(p["fresh_witness"], cc.ring_elems(fresh), "fresh witness")
+            equal(p["acc_witness"], cc.ring_elems(carried), "running witness")
+            equal(p["acc"], lane.acc_elements(acc), "input accumulator")
+            equal(p["first_round"], first, "nine first-round evaluations")
+        acc = lane.fold(shape, acc, stmt["fresh"], msgs, ch)
+        c = cc.from_centred(ch["c"])
+        carried = [cc.add(a, lane.rmul(c, b)) for a, b in zip(carried, fresh, strict=True)]
+        equal(acc["cm"], lane.mat_vec(key, carried), "folded commitment")
+    equal(p["expected_next_acc"], lane.acc_elements(acc), "next accumulator")
+    return list(codec_cases(app, pp))
+
+
 def check():
     values = [0, 1, Q - 1, Q // 2, Q - Q // 2, 3, Q - 3, 1234567890123456789]
     cases = [nc(w) for w in range(-4, 5)]
@@ -163,15 +346,20 @@ def check():
     for key in ("step_tag", "acc_tag"):
         require(len({tuple(p[key]) for p in [*profiles.values(), ternary]}) == 4, key)
     good, rejected = step_cases()
+    file = Path(__file__).with_name("lane_fs_key28") / "radix7_step.json"
+    data = json.loads(file.read_text())
+    keys = check_prover(data.pop("prover_step"))
     expected = {
+        "theorems": THEOREMS,
+        "encode_lane_edge_cases": list(edge_cases()), "lane_key_codec_cases": keys,
         "schema": "pgl-vectors/lane_fs_key28/radix7_step/v2",
         "radix7_encode_cases": [encode(v) for v in values],
         "nc_poly_cases": cases, "step_tags": profiles,
         "honest_step": good, "reject_cases": rejected,
     }
-    file = Path(__file__).with_name("lane_fs_key28") / "radix7_step.json"
-    equal(json.loads(file.read_text()), expected, file.name)
-    print("key28 codec, NC roots, transcript tags and one accepted step plus six isolated rejections verified")
+    equal(data, expected, file.name)
+    print("key28: two prover folds, 16 rounds at nine points, 31 span edges, four LaneKey versions, "
+          "NC roots, tags, one zero step and six isolated rejections verified")
 
 
 if __name__ == "__main__":

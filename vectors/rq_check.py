@@ -18,7 +18,7 @@ recorded output from the case's inputs and compares it with what Lean recorded:
   DR-023's decoder (coefficient h is digit h of x_0 + x_1 q + ... + x_4 q^4 in base 5, minus 2);
 * ajtai.json: commitment = A w with A row-major, the shapes in the README's order, and w with
   centred coefficients in [-1, 1] in even cases;
-* toom8x4.json: dot = a_0 b_0 + ... + a_{n-1} b_{n-1} by the README's product and sum, mask_dot
+* toom8x4.json: each prepared word before canonical reduction, dot = a_0 b_0 + ... + a_{n-1} b_{n-1}, mask_dot
   likewise from a and mask in a paired order, each schedule's fields for its kind with positive
   sizes that sum to n, and that the cases cover the four kinds and 1, 2, 3, 8 and 16 terms.
 
@@ -290,8 +290,54 @@ def dot(xs, ys):
     return acc
 
 
+def prepare_words(operand):
+    """Reproduce the two folds of residue_word, retaining representatives >= q."""
+    def fold(x):
+        hi, lo = divmod(x, 2**64)
+        return lo + 59 * hi
+
+    def evaluate(poly):
+        def at(x, coeffs):
+            bias = 1 + sum(abs(x)**i for i in range(1, len(coeffs), 2)) if x < 0 else 0
+            return fold(fold(bias * Q + sum(c * x**i for i, c in enumerate(coeffs))))
+
+        points = [1, -1, 2, -2]
+        if len(poly) == 8:
+            points += [4, -4, 8, -8]
+        reciprocal = [2, -2, 4, -4, 8] if len(poly) == 8 else [2]
+        return ([poly[0], poly[-1]] + [at(x, poly) for x in points]
+                + [at(x, poly[::-1]) for x in reciprocal])
+
+    high = [fold(2296021864060584341 * c) for c in operand[32:]]
+    for sign in (1, -1):
+        half = [fold(fold(lo + (hi if sign == 1 else 9 * Q - hi)))
+                for lo, hi in zip(operand[:32], high, strict=True)]
+        columns = [evaluate(half[k::4]) for k in range(4)]
+        for row in zip(*columns, strict=True):
+            yield from evaluate(row)
+
+
+def check_preparations(cases, errors):
+    mixed = [((1 if i % 2 == 0 else -1) * (i + 1 if i % 3 == 0 else Q // 2 - i)) % Q
+             for i in range(N)]
+    inputs = {"zero": [0] * N, "unit": [1] + [0] * (N - 1),
+              "all_q_minus_1": [Q - 1] * N, "mixed": mixed}
+    if [c["label"] for c in cases] != list(inputs):
+        errors.append("toom8x4.json: preparation operands differ")
+        return
+    for case in cases:
+        where = f"toom8x4.json prepare {case['label']}"
+        operand = elem(case["operand"], errors, where)
+        if set(case) != {"label", "operand", "raw_words"} or operand != inputs[case["label"]]:
+            errors.append(f"{where}: fields or coefficients differ")
+        words = list(prepare_words(operand))
+        if len(words) != 210 or any(not 0 <= x < 2**64 for x in words) or case["raw_words"] != strs(words):
+            errors.append(f"{where}: expected 210 exact u64 words")
+
+
 def check_toom8x4(errors):
     f = load("toom8x4", errors)
+    check_preparations(f["prepare_cases"], errors)
     kinds, terms = set(), set()
     for case in f["cases"]:
         where = f"toom8x4.json {case['label']}"
@@ -347,7 +393,7 @@ def main():
     if errors:
         return 1
     print(f"rq: {sum(counts)} ring, norm, codec, challenge, Ajtai and Toom dot-product cases "
-          f"match the README; {n_rej} decoder inputs are rejected "
+          f"and 4 × 210 prepared words match the README; {n_rej} decoder inputs are rejected "
           f"({reasons.get('length', 0)} wrong lengths, {reasons.get('word', 0)} with one word >= q)")
     return 0
 

@@ -31,8 +31,14 @@ columns of `vectors/memory_run/` come from the same glue, and its step words are
 witness's, read through arrays that Lean proves equal to it (`vectors/README.md`). Lean checks every
 row on these assignments before it writes.
 `vectors/ivc/` and `vectors/compressed/` come from Rust (DR-018, Phase 7c; DR-028, unit C8), and
-`vectors/poseidon2/v1.json` from `paper/checks/poseidon2_params.py`. Every vector file but
-`params/v1.json`, `ivc/ivc_v1.json`, `compressed/compressed_v1.json` and `poseidon2/v1.json` names
+`vectors/poseidon2/v1.json` from `paper/checks/poseidon2_params.py`. The rank-16 profile adds
+Lean-emitted suites in `vectors/rq/toom8x4.json`, `vectors/compression_v2_binding/`,
+`vectors/sampler_v2/`, `vectors/params/v2_key28.json`, `vectors/lane_fs_key28/` (naming its cited
+Lean theorems directly), and `vectors/lane_package_key28/` (using the same checked witness-fill glue
+as `vectors/lane_package/`). Every vector file but
+`params/v1.json`, `params/v2_key28.json`, `rq/toom8x4.json`, `compression_v2_binding/binding.json`,
+`sampler_v2/sampler.json`, `lane_package_key28/fprime_key28.json`, `ivc/ivc_v1.json`,
+`compressed/compressed_v1.json` and `poseidon2/v1.json` names
 the theorems behind it, and `formal/scripts/doc_names.py` checks that they exist. DR-027's unit F4
 deleted DR-015's step's, DR-020's refresh's and the two-slot IVC's families. DR-030's unit H6e
 deleted the families of DR-027's stacked step on the position cube, its `F'` and its IVC. Both

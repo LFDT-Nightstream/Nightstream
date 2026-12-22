@@ -386,7 +386,12 @@ even cases.
 Theorems: `RqC.toRq_commit`, `RqC.commit_eq_mulVec`, `RqC.ofRowMajor_rowMajor` and
 `getElem?_rowMajor`. Target: `RqCCommit`.
 
-### `rq/toom8x4.json`, 22 cases
+### `rq/toom8x4.json`, 22 dot products and 4 preparations
+
+The top-level `prepare_cases` array is separate from the 22 entries in `cases` counted by `count`.
+Each entry has a `label`, an `operand` in the ring encoding above and `raw_words`, 210 unsigned 64-bit integers written as decimal strings.
+The operands are zero, the unit, all coefficients equal to `q − 1`, and a mix of small and large signed coefficients.
+Compare all 210 words with `Toom8Pieces::raw_words()` after preparation, including words at or above `q`.
 
 Dot products `∑_i a_i · b_i` of 1, 2, 3, 8 and 16 terms, each with one of the four orders in which
 Rust's Toom-8 × Toom-4 sum of products (`crates/pgl-arith/src/rq/toom.rs`) accumulates the terms.
@@ -450,19 +455,19 @@ The unproved emitter `pgl-toom8x4-vectors` (`formal/scripts/toom8x4_vectors.lean
 For each operand, including masks, `preparePieces` splits the coefficients with `tFold` and `residueWord` at `±r`.
 It reads blocks at `4 j + k`, evaluates each column at 15 points (including the reversed column for reciprocal points), and evaluates each resulting row at 7 points.
 Lane `105 h + 7 i + p` holds the resulting word for half `h` and point indices `i` and `p`.
-The emitter independently evaluates the canonical half with `halveN` and `toom8x4Eval` and checks each word's bound and congruence.
-It passes the original words to `LazySched` and `lazyAddPairContiguous`.
+For each half, the emitter uses `halveN` and `toom8x4Eval` to compute the canonical evaluation independently.
+It checks that each prepared word is below `2^64` and reduces to that evaluation modulo `q`.
+It records the original words for the four preparation cases and passes the original words of each dot product to `LazySched` and `lazyAddPairContiguous`.
 In `two_term_minus_one_squared`, lane 106 must use `residueWord (9 * q) = q` for both operands, so the two products give one carry and a low word of `2 q² − 2^128` even though the canonical evaluation is zero.
 
 The emitter checks each lane's exact quotient and remainder by `2^128`, its canonical `foldWide` residue, and the maximum of `n − 1` carries for the cases of `−1` squared.
 It checks that interpolation, folding and joining recover the recorded dot products.
 The interpolation matrices use the emitter's own code because `lagrangeInv` is noncomputable.
-The file omits intermediate lanes and the emitter writes no file if a check fails.
+The dot-product cases omit the intermediate sums and carries.
+The emitter writes no file if a check fails.
 
-`vectors/rq_check.py` checks every field of every case with a second implementation, from the
-definitions above: the ring's operations and its reduction, the centred norms, the encodings
-and the reason each decoder input is rejected, the challenges, the Ajtai commitments, and the dot
-products with the shape of each order.
+`vectors/rq_check.py` independently checks the ring operations and reduction, centred norms, encodings, decoder rejection reasons, challenges and Ajtai commitments.
+It also recomputes the exact preparation words and checks the dot products and their schedules.
 
 `Foundations/Ring/Rq/Native.lean`, `Foundations/Ring/Rq/Basic.lean`, `Implementation/Transcript/Encoding/Bytes.lean` and the emitter import only
 Lean's own libraries (`Init` and `Lean.Data.Json`), so the executable links no Mathlib code.
@@ -690,6 +695,33 @@ the last draw. The checker perturbs each nonce and compares every seed on this s
 Each rejection replaces the indicated fields of the honest step.
 Two cases isolate nonce range and Q15 eligibility, two change the rank or profile,
 and two claim a value of +4 or −4 with matching constant terms but a failing fresh sum.
+
+The top-level `theorems` array names the supporting Lean declarations for `formal/scripts/doc_names.py`.
+The following sections use JSON integers for field residues except where noted.
+
+* `prover_step` is fold 1 of a two-fold run with `log_m = 2` and `state_width = 4`.
+  The 32-byte `seed` is lowercase hex.
+  The `ccs` object contains `rows`, `cols`, state width `w`, four `matrices` of cells (`row`, `col`, `val`) and three `terms` (`coeff`, `mats`).
+  Cell values and term coefficients are decimal strings.
+  Use radix 7 and 23 digits per field column, with field columns from 1 through `head − 1` and the listed `spans` from `head` onward.
+  Start at the zero accumulator and prove `initial_z`, then `z`, in the same run.
+  Compare the first proof with `initial_proof_words` followed by `initial_nonces` and the second with `proof_words` followed by `nonces`, using the little-endian encoding above.
+  The second fold records `acc`, `acc_witness`, `fresh_witness`, the `statement` (`pp`, `index`, `state`, `fresh`) and `expected_next_acc`.
+  Both accumulators use `laneAccElems` order and each witness and commitment lists the 64 coefficients of each ring element in turn.
+  `first_round` gives the nine pairs `[re, im]` of the first sum-check polynomial at 0 through 8.
+  The proof carries its coefficients of degrees 0 and 2 through 8, as in `laneFsProof_msgs`.
+  The checker evaluates every round of both proofs directly from the multilinear tables.
+* `encode_lane_edge_cases` covers widths 1, 22 and 23.
+  Each signed decimal string `input` reduces to `value` modulo `q`.
+  `digits` gives the signed coefficients of `encodeLaneCBase` at `width`, least significant first.
+  `low_digits` takes the same number of coefficients from the 23-digit encoding for comparison with the Rust digit loop.
+  When the absolute centred value exceeds `(7^width − 1)/2`, `outside` is 1 and the narrow Lean encoding puts the excess in the first coefficient.
+  Otherwise `outside` is 0 and the lists agree.
+  At width 23 even the inputs just beyond the span limit reduce to field elements that fit.
+* `lane_key_codec_cases` contains `version`, `protocol`, lowercase `hex` and the fields read by `LaneKey.decode` in `decoded`.
+  Versions 1 and 3 use the full protocol and versions 2 and 4 use compact.
+  The four envelopes share the parity step's public cells, terms and digest as codec inputs.
+  Versions 1 and 2 default to an operator bound of 128 while versions 3 and 4 carry 27 in eight little-endian bytes.
 
 `lane_package_key28/fprime_key28.json` describes the five binary files in the
 [`lane_package/` format](#lane_package-f-on-the-lane-cube-at-v1-dr-030). The last four of

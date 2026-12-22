@@ -7,6 +7,7 @@
 //! bounded-nonce Q15 step verification, adversarial `±4` digit rejection, and `key19` `κ = 16`
 //! compression / `VK2` checks.
 
+use std::format;
 use std::vec;
 use std::vec::Vec;
 
@@ -330,9 +331,12 @@ fn lane_package_key28_matches_lean_word_for_word() {
     assert_eq!(meta["schema"].as_str(), Some("pgl-vectors/lane_package_key28/fprime_key28/v1"));
 
     let (ccs, witness, inputs) = circuit_files(&meta);
-    // Invalid profiles must be rejected at Package::from_bytes_with_profile rather than panicking later.
+    // Invalid and unproved profiles must be rejected at Package::from_bytes_with_profile.
     for bad in [
         Profile { op_bound: 42, ..Profile::V2_RADIX7_KEY28 },
+        Profile { op_bound: 21, ..Profile::V2_RADIX7_KEY28 },
+        Profile { op_bound: 128, ..Profile::V2_RADIX7_KEY28 },
+        Profile::V2_TERNARY_KEY28,
         Profile { kappa: 0, ..Profile::V2_RADIX7_KEY28 },
         Profile { kappa: 18, ..Profile::V2_RADIX7_KEY28 },
         Profile { nc_b: 3, ..Profile::V2_RADIX7_KEY28 },
@@ -770,4 +774,283 @@ fn key28_pinned_vk2_round_trips_in_production() {
 #[ignore = "full key28 4x2 Direct LaneIvc compression benchmark; run in release with --test-threads=1"]
 fn compress_key28_radix7_4x2_direct_bench() {
     run_key28_radix7_4x2_bench(crate::compress::AkitaSetupMode::Direct);
+}
+
+#[test]
+fn key28_step_json_proves_byte_exact() {
+    let root = Case(load_json("lane_fs_key28/radix7_step.json"));
+    let p = root.sub("prover_step");
+    let app = p.app("ccs");
+    let f = |x: u64| Fq::from_canonical(x).expect("canonical field word");
+    let matrices = app
+        .matrices
+        .iter()
+        .map(|m| m.iter().map(|c| Cell { row: c.row, col: c.col, val: f(c.val) }).collect())
+        .collect();
+    let terms = app
+        .terms
+        .iter()
+        .map(|t| crate::circuit::ccs::Term { coeff: f(t.coeff), mats: t.mats.clone() })
+        .collect();
+    let ccs = Ccs::unpadded(app.rows, app.cols, matrices, terms, app.w).expect("prover_step CCS");
+    let spans: Vec<Span> = p.0["spans"]
+        .as_array()
+        .expect("spans")
+        .iter()
+        .map(|v| match v.as_str().expect("span") {
+            "lane" => Span::Lane,
+            "field" => Span::Field,
+            other => panic!("unexpected span {other}"),
+        })
+        .collect();
+    let layout = Layout::from_spans_radix(
+        app.cols,
+        1 << p.u64("log_m"),
+        23,
+        7,
+        p.u64("head") as usize,
+        &spans,
+    )
+    .expect("prover_step layout");
+    let seed: [u8; 32] = p.hex("seed").try_into().expect("32-byte seed");
+    let setup = LaneSetup::new(ccs, layout, Profile::V2_RADIX7_KEY28, KeySpec::Seed(seed))
+        .expect("prover_step setup");
+    let key = setup.verifier_key();
+
+    // Check Lean's 4 LaneKey kind-11 versions (v1..v4) byte-for-byte against Rust.
+    let codec_cases = root.list("lane_key_codec_cases");
+    assert_eq!(codec_cases.len(), 4);
+    for case in &codec_cases {
+        let bytes = case.hex("hex");
+        let protocol = if case.str("protocol") == "compact" {
+            LaneProtocol::CompactV2
+        } else {
+            LaneProtocol::V1
+        };
+        let other = match protocol {
+            LaneProtocol::V1 => LaneProtocol::CompactV2,
+            LaneProtocol::CompactV2 => LaneProtocol::V1,
+        };
+        let decoded = LaneKey::from_protocol_bytes(protocol, &bytes)
+            .expect("Lean LaneKey bytes must decode");
+        assert_eq!(decoded.to_bytes(), bytes, "LaneKey v{} round-trip", case.u64("version"));
+        assert!(
+            matches!(LaneKey::from_protocol_bytes(other, &bytes), Err(FormatError::Version(_))),
+            "cross-protocol decode must fail for v{}",
+            case.u64("version")
+        );
+        if case.u64("version") == 3 {
+            assert_eq!(key.to_bytes(), bytes, "v3 LaneKey must match seeded setup");
+        }
+    }
+
+    // Check first_round 9-point honest message against Lean's step-1 round-0 message.
+    let expected_first_round: Vec<E> = p.0["first_round"]
+        .as_array()
+        .expect("first_round")
+        .iter()
+        .map(|pair| {
+            let a = pair.as_array().expect("pair");
+            E { re: f(a[0].as_u64().expect("re")), im: f(a[1].as_u64().expect("im")) }
+        })
+        .collect();
+    assert_eq!(expected_first_round.len(), 9);
+
+    for threads in [1usize, 3] {
+        let cpu = Cpu::default().with_threads(threads);
+        let mut run = LaneRunState::initial(&setup, &cpu).expect("initial state");
+        for prefix in ["initial_", ""] {
+            let z: Vec<Fq> = p.words(&format!("{prefix}z")).into_iter().map(f).collect();
+            let bundle = prove_lane(&setup, &cpu, &mut run, secret_assignment(&z))
+                .expect("honest radix-7 prove_lane");
+            let expected_bytes = words_to_proof_bytes(
+                &p.words(&format!("{prefix}proof_words")),
+                &p.words(&format!("{prefix}nonces")),
+            );
+            assert_eq!(
+                bundle.proof(),
+                expected_bytes.as_slice(),
+                "threads={threads} prefix={prefix:?}: proof bytes must match Lean byte-for-byte"
+            );
+            let acc_words: Vec<u64> = run
+                .accumulator()
+                .words()
+                .iter()
+                .map(|w| w.get())
+                .collect();
+            let expected_acc = if prefix.is_empty() { "expected_next_acc" } else { "acc" };
+            assert_eq!(
+                acc_words,
+                p.words(expected_acc),
+                "threads={threads} prefix={prefix:?}: accumulator must match Lean word-for-word"
+            );
+            if prefix.is_empty() {
+                let fresh_words: Vec<u64> = bundle
+                    .fresh()
+                    .elements()
+                    .iter()
+                    .flat_map(|r| r.coeffs().iter().map(|c| c.get()))
+                    .collect();
+                assert_eq!(fresh_words, p.sub("statement").words("fresh"));
+                // Also verify step-1 round-0 compressed proof coefficients `[c_0, c_2..=c_8]`
+                // recover Lean's 9-point `first_round` evaluations `[P(0)..=P(8)]` identically.
+                let proof_words = p.words("proof_words");
+                let sent_round0: Vec<E> = (0..8)
+                    .map(|i| E { re: f(proof_words[2 * i]), im: f(proof_words[2 * i + 1]) })
+                    .collect();
+                let c0 = sent_round0[0];
+                assert_eq!(c0, expected_first_round[0], "c_0 must equal P(0)");
+                let c1 = expected_first_round[1]
+                    - c0
+                    - sent_round0[1..].iter().copied().fold(E::ZERO, |a, b| a + b);
+                let mut coeffs = Vec::with_capacity(9);
+                coeffs.push(c0);
+                coeffs.push(c1);
+                coeffs.extend_from_slice(&sent_round0[1..]);
+                for (pt, &expected_eval) in expected_first_round.iter().enumerate() {
+                    let x = E::from_base(Fq::reduce(pt as u64));
+                    let val = coeffs.iter().rev().fold(E::ZERO, |acc, &c| acc * x + c);
+                    assert_eq!(val, expected_eval, "round-0 polynomial must match Lean at point {pt}");
+                }
+            } else {
+                let expected_witness: Vec<u8> = p
+                    .words("acc_witness")
+                    .into_iter()
+                    .flat_map(u64::to_le_bytes)
+                    .collect();
+                assert_eq!(run.export_witness().expect("export"), expected_witness);
+            }
+        }
+    }
+}
+
+#[test]
+fn radix7_encode_lane_edge_cases_and_septenary_scaled_match_lean() {
+    let root = Case(load_json("lane_fs_key28/radix7_step.json"));
+    let edges = root.list("encode_lane_edge_cases");
+    assert_eq!(edges.len(), 31);
+    let mut outside_count = 0usize;
+    for (idx, case) in edges.iter().enumerate() {
+        let width = case.u64("width") as usize;
+        let value = Fq::from_canonical(case.u64("value")).expect("canonical value");
+        let expected_outside = case.u64("outside");
+        if expected_outside == 1 {
+            outside_count += 1;
+        }
+        let expected_low: Vec<i64> = case.0["low_digits"]
+            .as_array()
+            .expect("low_digits")
+            .iter()
+            .map(|v| v.as_i64().expect("digit"))
+            .collect();
+        let expected_digits: Vec<i64> = case.0["digits"]
+            .as_array()
+            .expect("digits")
+            .iter()
+            .map(|v| v.as_i64().expect("digit"))
+            .collect();
+
+        // Check Secret::lane_digits_radix and Secret::outside_span_radix against Lean.
+        let (digits, outside) = Secret::new(value).lane_digits_radix(width, 7);
+        assert_eq!(outside.declassify(Reason::Export).get(), expected_outside, "edge[{idx}] outside");
+        assert_eq!(
+            Secret::new(value).outside_span_radix(width, 7).declassify(Reason::Export).get(),
+            expected_outside,
+            "edge[{idx}] outside_span_radix"
+        );
+        let got_low: Vec<i64> = digits[..width]
+            .iter()
+            .map(|d| d.declassify(Reason::Export).centre())
+            .collect();
+        assert_eq!(got_low, expected_low, "edge[{idx}] low_digits");
+        if width == 1 {
+            let (single, single_out) = Secret::new(value).single_lane_digit_radix(7);
+            assert_eq!(single.declassify(Reason::Export).centre(), expected_low[0]);
+            assert_eq!(single_out.declassify(Reason::Export).get(), expected_outside);
+        }
+
+        // Check Layout::decode on Lean's exact narrow digits recovers `value`.
+        let layout = Layout::from_spans_radix(2, 1, width, 7, 1, &[Span::Field]).expect("layout");
+        let mut coeffs = [Fq::ZERO; D];
+        for (i, &d) in expected_digits.iter().enumerate() {
+            coeffs[i] = Fq::from_i64(d);
+        }
+        assert_eq!(layout.decode(&[Rq::from_coeffs(coeffs)])[1], value, "edge[{idx}] narrow decode");
+    }
+    assert_eq!(outside_count, 8, "8 edge cases must trigger outside = 1");
+
+    // Verify SeptenaryScaled accumulator matches exact field arithmetic across all digits [-3, 3].
+    let mut witness_ring = [Fq::ZERO; D];
+    for (t, slot) in witness_ring.iter_mut().enumerate() {
+        *slot = Fq::from_i64((t % 7) as i64 - 3);
+    }
+    let w_rq = Rq::from_coeffs(witness_ring);
+    let scalars = [Fq::ZERO, Fq::ONE, Fq::from_i64(-1), Fq::reduce(0xDEAD_BEEF_CAFE_BABE), Fq::reduce(pgl_arith::Q - 1)];
+    let mut scaled_sum = Secret::<crate::support::backend::SeptenaryScaled>::default();
+    let operand = <crate::support::backend::SeptenaryScaled as crate::support::backend::ClaimScale>::prepare(&Secret::new(w_rq));
+    let mut reference = Rq::ZERO;
+    for &c in &scalars {
+        <crate::support::backend::SeptenaryScaled as crate::support::backend::ClaimScale>::accumulate(&mut scaled_sum, c, &operand);
+        reference += w_rq.scale(c);
+    }
+    let got = <crate::support::backend::SeptenaryScaled as crate::support::backend::ClaimScale>::finish(&scaled_sum)
+        .declassify(Reason::Export);
+    assert_eq!(got, reference, "SeptenaryScaled must match exact field linear combination");
+}
+
+#[cfg(feature = "compress")]
+#[test]
+fn compress_verify_rejects_unproved_key28_profiles() {
+    use crate::compress::key::SEED;
+    use crate::compress::{AkitaSetupMode, CompressError, Run, VerificationKey};
+
+    let blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
+    let vk = VerificationKey::new_with_mode(&SEED, blocks, 16, AkitaSetupMode::Recursive)
+        .expect("pinned key28 vk2");
+    let ccs = empty_lane_ccs(Profile::KEY28_LOG_ELEMENTS as usize);
+    let dummy_proof = super::compress_argument::honest();
+
+    for bad_profile in [
+        Profile::V2_TERNARY_KEY28,
+        Profile::V2_RADIX7_KEY28.with_op_bound(21),
+        Profile::V2_RADIX7_KEY28.with_op_bound(128),
+    ] {
+        let cols = 1usize << ccs.summary().log_cols();
+        let layout = Layout::from_spans_radix(
+            cols,
+            blocks,
+            bad_profile.field_digits(),
+            bad_profile.digit_radix(),
+            1,
+            &vec![Span::Field; cols - 1],
+        )
+        .expect("layout");
+        let setup = LaneSetup::new(ccs.clone(), layout, bad_profile, KeySpec::Seed(SEED))
+            .expect("setup");
+        let acc = LaneAccumulator::initial(setup.verifier_key());
+        let state = vec![Fq::ZERO; 2 * setup.verifier_key().shape().state_width()];
+        let fresh_cm = vec![Rq::ZERO; 16];
+        let run = Run::of_setup(&setup, 1, acc.instance(), &fresh_cm, &state).expect("run");
+        assert_eq!(
+            crate::compress::verify(&vk, &[run], dummy_proof),
+            Err(CompressError::Statement("a run does not match a proved production profile")),
+            "compress::verify must reject unproved profile {bad_profile:?}"
+        );
+    }
+}
+
+#[cfg(feature = "compress")]
+#[test]
+#[ignore = "recomputes pinned key28.vk and key28_direct.vk from SEED; run in release"]
+fn key28_vk2_recomputation_matches_pinned() {
+    use crate::compress::key::SEED;
+    use crate::compress::{AkitaSetupMode, ProverKey, VerificationKey};
+
+    let blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
+    for mode in [AkitaSetupMode::Recursive, AkitaSetupMode::Direct] {
+        let pinned = VerificationKey::new_with_mode(&SEED, blocks, 16, mode).expect("pinned");
+        let (pk, _) = ProverKey::new_with_shared_key_and_mode(&SEED, blocks, 16, mode)
+            .expect("recompute key28");
+        assert_eq!(pk.verification_key().to_bytes(), pinned.to_bytes(), "mode={mode:?}");
+    }
 }

@@ -8,7 +8,8 @@ import ProtogaLattice.Implementation.Export.Vectors.Vectors
 which is the repository's `vectors/rq/` when run from `formal/`. `vectors/README.md` gives the
 schema.
 
-Each case is a dot product `∑_i a_i * b_i` in v1's ring with an order of accumulation of Rust's
+The preparation cases record all 210 words of one operand before multiplication.
+Each dot-product case is a sum `∑_i a_i * b_i` in v1's ring with an order of accumulation of Rust's
 `Toom8Products`. The recorded `dot` is `RqC`'s sum of products. The emitter checks each
 `preparePieces` word against the independent field evaluation and accumulates the concrete words.
 It checks the product order, the exact quotient and remainder by `2^128`, the canonical `foldWide`
@@ -233,9 +234,21 @@ def cases : List Case := runGen 9 do
     { label := "sixteen_term_uniform_merged", a := ← uniforms 16, b := ← uniforms 16,
       order := .merged [4, 4, 4, 4] }]
 
+def prepareCases : Except String (List Json) := do
+  let mixed := RqC.ofFn fun i =>
+    let n : ℤ := if i.val % 3 = 0 then i.val + 1 else q / 2 - i.val
+    ofInt (if i.val % 2 = 0 then n else -n)
+  let inputs : List (String × R) :=
+    [("zero", 0), ("unit", 1), ("all_q_minus_1", const (-1)), ("mixed", mixed)]
+  inputs.mapM fun (label, x) => do
+    let raw ← pieces x
+    return Json.mkObj [("label", toJson label), ("operand", elem x),
+      ("raw_words", toJson (raw.map toString))]
+
 def file : Except String String := do
   let rendered ← cases.mapM Case.json
-  pure (render (header "toom8x4" theorems rendered.length) rendered)
+  let extra := [("prepare_cases", toJson (← prepareCases))]
+  pure (render (header "toom8x4" theorems rendered.length extra) rendered)
 
 end Toom8x4Vectors
 

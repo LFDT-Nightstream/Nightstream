@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.IVC.Scheme.Key28Prover
-import Lean.Data.Json
+import ProtogaLattice.Proofs.Folding.Lane.KeyCodec
+import ProtogaLattice.Implementation.Export.Vectors.Common
 
 namespace Key28Vectors
 
@@ -115,19 +116,165 @@ def fixture : IO (Json × List Json) := do
     reject "wrong_radix_profile" [("profile", tags ternary 2)],
     ← digitCase "digit_plus4_rejected" 4, ← digitCase "digit_minus4_rejected" (-4)])
 
+def headColumn := 9
+
+def spans : List Span := List.replicate 6 .lane ++ [.field]
+
+def rows : List (Row Q) :=
+  let v := Lin.var (q := Q)
+  [Row.product (v 9) (v 13) (v 1 + v 5), Row.equal (v 10 + v 14) (v 12),
+   Row.pow7 (v 13) (v 15), Row.output (v 15) (v 8), Row.equal (v 11) (v 3)]
+
+def circuit : Key28.Shape 16 2 4 :=
+  { X with
+    dk := ⟨List.replicate 32 0x02, compile 256 16 4 rows, by decide⟩
+    lay := spanLayoutC 4 4 64 23 headColumn spans
+    layWords := spanWords headColumn spans }
+
+abbrev Assignment := Fin 16 → Fin Q
+
+def assignment (first : Bool) : Assignment :=
+  let (a, b) : ℤ × ℤ := if first then (3, -2) else (-2, 3)
+  let zs : Vector ℤ 16 := #v[1, -3, 2, -1, 128, -3, 2, -1, 128, -3, a, -1, 1, 2, b, 128]
+  fun j => ofInt (zs.get j)
+
+def proverStep : IO Json := do
+  let cs := circuit.dk.cs
+  let pp := circuit.pp
+  let key := withTab₂ circuit.key id
+  let witness := fun z : Assignment => withTab (circuit.lay.encodeLaneCBase 7 z) id
+  let statement := fun i acc z w =>
+    (⟨pp, i, acc, withTab (RqC.commit key w) id, cs.pubOf z⟩ : Key28.Statement circuit)
+  let z₀ := assignment true
+  let z := assignment false
+  unless cs.satC z₀ && cs.satC z do throw (IO.userError "unsatisfied parity CCS")
+  let w₀ := witness z₀
+  let x₀ := statement 0 laneInitAcc z₀ w₀
+  let π₀ := IVC.Key28.proof circuit x₀ 0 w₀
+  let a₀ := IVC.Key28.adviceOf (IVC.Key28.chooseNonces circuit x₀ π₀)
+  let some acc := v2Key28FsCheck circuit x₀ (Key28.encode circuit π₀ a₀)
+    | throw (IO.userError "initial parity fold")
+  let ch₀ := IVC.Key28.challenges circuit x₀ π₀ a₀
+  let W := withTab (fun j => ch₀.c * w₀ j) id
+  let w := witness z
+  let x := statement 1 acc z w
+  let π := IVC.Key28.proof circuit x W w
+  let a := IVC.Key28.adviceOf (IVC.Key28.chooseNonces circuit x π)
+  let some next := v2Key28FsCheck circuit x (Key28.encode circuit π a)
+    | throw (IO.userError "second parity fold")
+  let ch := IVC.Key28.challenges circuit x π a
+  let P := RadixSeven.laneHonestClaimsC circuit.b circuit.lay circuit.idx circuit.bits cs x.state acc W w
+  let g := (P.sc ch.α ch.βlo ch.γ).run.msgs ch.ρ 0
+  let round := (List.range 9).map fun i =>
+    let y := g.eval (Fq2.ofBase (Fin.ofNat Q i))
+    [y.re.val, y.im.val]
+  let values := fun z : Assignment => toJson (List.ofFn fun j => (z j).val)
+  return Json.mkObj (fields π a ++ [
+    ("log_m", toJson 2), ("seed", toJson (Export.hex circuit.dk.seed)),
+    ("ccs", Export.Fs.appJson cs), ("state_width", toJson cs.w), ("head", toJson headColumn),
+    ("spans", toJson (spans.map fun s => if s == .lane then "lane" else "field")),
+    ("initial_z", values z₀), ("z", values z),
+    ("initial_proof_words", words (encodeStackProof π₀)),
+    ("initial_nonces", toJson (List.ofFn fun i => (a₀ i 0).val)),
+    ("statement", Json.mkObj [("pp", words pp), ("index", toJson x.index),
+      ("state", toJson (List.ofFn fun j => (x.state j).val)),
+      ("fresh", toJson ((vecElems x.fresh).map Fin.val))]),
+    ("acc", toJson ((laneAccElems 2 acc).map Fin.val)),
+    ("acc_witness", toJson ((vecElems W).map Fin.val)),
+    ("fresh_witness", toJson ((vecElems w).map Fin.val)),
+    ("first_round", toJson round),
+    ("expected_next_acc", toJson ((laneAccElems 2 next).map Fin.val))])
+
+def laneDigits (width : ℕ) (v : Fin Q) : List ℤ :=
+  let lay := spanLayoutC 1 1 64 width 1 [.field]
+  let w := lay.encodeLaneCBase 7 (fun j => if j.val = 0 then 1 else v) 0
+  (List.ofFn fun t => centre (w.coeff t)).take width
+
+def edgeCases (width : ℕ) : List Json :=
+  let reach := balReach 7 3 width
+  let inputs : List ℤ := [0, 1, -1, 3, -3, reach, -reach, reach + 1, -reach - 1, ↑(Q / 2), -↑(Q / 2)]
+  inputs.eraseDups.map fun input =>
+    let v := ofInt (q := Q) input
+    Json.mkObj [("width", toJson width), ("input", toJson (toString input)), ("value", toJson v.val),
+      ("digits", toJson (laneDigits width v)), ("low_digits", toJson ((laneDigits 23 v).take width)),
+      ("outside", toJson (if |centre v| > reach then 1 else 0))]
+
+def array32 {α : Type} (xs : List α) : LaneKey.Array32 α :=
+  ⟨Fin.ofNat _ xs.length, fun i => xs.get ⟨i.val, lt_of_lt_of_le i.isLt (Nat.mod_le ..)⟩⟩
+
+def summary : LaneKey.Summary :=
+  let cs := circuit.dk.cs
+  let terms := cs.terms.map fun (coeff, mats) => (coeff, array32 (mats.map fun l => Fin.ofNat _ l.val))
+  ⟨4, array32 terms, Fin.ofNat _ cs.w, fun l =>
+    array32 (((cs.mats l).filter fun c => cs.isPub c.col).map fun c =>
+      (Fin.ofNat _ c.row.val, Fin.ofNat _ c.col.val, c.val))⟩
+
+def decodedFields (k : LaneKey.Key) : Json :=
+  let terms := List.ofFn fun i =>
+    let (coeff, mats) := k.summary.2.1.2 i
+    Json.mkObj [("coeff", toJson coeff.val), ("mats", toJson (List.ofFn fun j => (mats.2 j).val))]
+  let matrices := List.ofFn fun l =>
+    let cells := k.summary.2.2.2 l
+    List.ofFn fun j =>
+      let (row, col, val) := cells.2 j
+      Json.mkObj [("row", toJson row.val), ("col", toJson col.val), ("val", toJson val.val)]
+  Json.mkObj [("kappa", toJson k.kappa.val), ("nc_b", toJson k.ncB.val),
+    ("max_folds", toJson k.maxFolds.val), ("op_bound", toJson k.opBound.val),
+    ("log_m", toJson k.ell1.val), ("log_cols", toJson k.ellz.val),
+    ("s", toJson k.summary.1.val), ("state_width", toJson k.summary.2.2.1.val),
+    ("terms", toJson terms), ("public_cells", toJson matrices),
+    ("pp", toJson (List.ofFn fun i => (k.pp i).val))]
+
+def codecCase (protocol : LaneKey.Protocol) (bound : LaneKey.U64) : IO Json := do
+  let key : LaneKey.Key := ⟨16, 4, 64, bound, 2, 4, summary, circuit.ppElems⟩
+  let bs := LaneKey.encode protocol key
+  let some decoded := LaneKey.decode protocol bs | throw (IO.userError "LaneKey decode")
+  let compact := protocol = .compact
+  unless LaneKey.encode protocol decoded == bs &&
+      (LaneKey.decode (if compact then .full else .compact) bs).isNone do
+    throw (IO.userError "LaneKey protocol or round trip")
+  return Json.mkObj [("version", toJson (bs.getD 4 0).toNat),
+    ("protocol", toJson (if compact then "compact" else "full")),
+    ("hex", toJson (Export.hex bs)), ("decoded", decodedFields decoded)]
+
+def theorems : List String :=
+  ["ProtogaLattice.Protocols.eval_ncPoly",
+   "ProtogaLattice.Exec.sum_balDigit",
+   "ProtogaLattice.Exec.RadixSeven.septenary_balDigits",
+   "ProtogaLattice.Exec.LaneLayoutC.coeff_encodeLaneCBase_lane",
+   "ProtogaLattice.Exec.LaneLayoutC.decodeLaneCBase_encodeLaneCBase",
+   "ProtogaLattice.Exec.LaneLayoutC.infNorm_encodeLaneCBase_le",
+   "ProtogaLattice.Exec.RqC.toRq_commit",
+   "ProtogaLattice.Exec.RadixSeven.toSpec_laneScC",
+   "ProtogaLattice.Exec.RadixSeven.toSpec_laneHonestC",
+   "ProtogaLattice.Exec.RadixSeven.toLaneAcc_laneOut_honest",
+   "ProtogaLattice.Exec.laneFsProof_msgs",
+   "ProtogaLattice.Exec.Circuit.q15Passes_iff",
+   "ProtogaLattice.Exec.Circuit.Key28.decode_encode",
+   "ProtogaLattice.Exec.Circuit.Key28.passes_iff",
+   "ProtogaLattice.Exec.Circuit.v2Key28FsVerify_bound",
+   "ProtogaLattice.Exec.LaneKey.decode_encode",
+   "ProtogaLattice.Exec.LaneKey.canonical",
+   "ProtogaLattice.Exec.LaneKey.disjoint"]
+
 def run : IO Unit := do
   let values := [0, 1, Q - 1, Q / 2, Q - Q / 2, 3, Q - 3, 1234567890123456789]
   let cases := (List.range 9).map fun i =>
     let w := (i : ℤ) - 4
     Json.mkObj [("w", toJson w), ("evaluation", toJson (nc w))]
   let (good, bad) ← fixture
+  let keys ← [(.full, 128), (.compact, 128), (.full, 27), (.compact, 27)].mapM
+    fun (p, bound) => codecCase p bound
   let file := Json.mkObj [
+    ("theorems", toJson theorems),
+    ("encode_lane_edge_cases", toJson ([1, 22, 23].flatMap edgeCases)),
+    ("lane_key_codec_cases", toJson keys),
     ("schema", toJson "pgl-vectors/lane_fs_key28/radix7_step/v2"),
     ("radix7_encode_cases", toJson (values.map encoding)),
     ("nc_poly_cases", toJson cases),
     ("step_tags", Json.mkObj [("key28", tags Params.v2Key28 18), ("v1", tags Params.v1 19 0),
       ("toy", tags { Params.v2Key28 with m := 4, ℓn := 2 } 2)]),
-    ("honest_step", good), ("reject_cases", toJson bad)]
+    ("prover_step", ← proverStep), ("honest_step", good), ("reject_cases", toJson bad)]
   let dir : System.FilePath := "../vectors/lane_fs_key28"
   IO.FS.createDirAll dir
   IO.FS.writeFile (dir / "radix7_step.json") (file.pretty ++ "\n")

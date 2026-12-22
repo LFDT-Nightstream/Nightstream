@@ -159,6 +159,19 @@ fn add_pair_contiguous_block(
 fn toom8x4_json() {
     let file = load("rq/toom8x4.json");
     assert_eq!(file.cases.len(), 22);
+    let prepare_cases = pgl_testvec::Case(pgl_testvec::load_json("rq/toom8x4.json")).list("prepare_cases");
+    assert_eq!(prepare_cases.len(), 4);
+    for case in &prepare_cases {
+        let label = case.str("label");
+        let operand = ring(case.ring("operand"));
+        let mut prepared = Toom8Pieces::ZERO;
+        prepared.prepare(&operand);
+        assert_eq!(
+            prepared.raw_words().as_slice(),
+            case.words("raw_words").as_slice(),
+            "{label}: Toom8Pieces::prepare raw words must match Lean preparePieces"
+        );
+    }
     for case in &file.cases {
         let label = case.str("label");
         let a: Vec<Rq> = case.rings("a").into_iter().map(ring).collect();

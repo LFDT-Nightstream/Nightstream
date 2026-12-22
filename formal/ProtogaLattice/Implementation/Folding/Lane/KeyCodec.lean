@@ -118,7 +118,7 @@ def Key.Valid (key : Key) : Prop :=
   let w := key.summary.2.2.1.val
   let cells := key.summary.2.2.2
   1 ≤ key.kappa.val ∧ key.kappa.val ≤ 17 ∧ key.ncB.val ∈ [1,2,4] ∧
-  1 ≤ key.maxFolds.val ∧ key.maxFolds.val ≤ 2^16 ∧ key.opBound.val ∈ [21,27,128] ∧
+  1 ≤ key.maxFolds.val ∧ key.maxFolds.val ≤ 2^16 ∧ key.opBound.val ∈ [27,128] ∧
   1 ≤ key.ell1.val ∧ key.ell1.val + 6 ≤ 30 ∧ 1 ≤ key.ellz.val ∧ key.ellz.val ≤ 30 ∧
   2*w < 2^key.ellz.val ∧ 0 < s ∧ 0 < terms.1.val ∧
   (∀ i, 0 < (terms.2 i).2.1.val ∧ ∀ j, ((terms.2 i).2.2 j).val < s) ∧

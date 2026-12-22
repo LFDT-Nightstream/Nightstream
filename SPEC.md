@@ -737,9 +737,9 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   `Key28.Gate` checks the digest against the circuit and matches steps, endpoints, accumulators, fresh commitments and inputs to every game run. `RunProof.Pre` checks the output state link.
   Rust additionally checks canonical Akita commitment encodings. The Lean file reader checks their lengths and leaves the contents to Akita.
   Only ternary profiles (`b = 2`) can use direct fresh-only compression (kinds 16 and 17).
-- **Kind-11 lane keys.** `LaneKeyWireCodec` (`a8e30c82bae13750`) specifies canonical decoding, round trips and injectivity on valid keys, and disjoint acceptance under the two protocols in `crates/protogalattice/src/folding/mod.rs`.
+- **Kind-11 lane keys.** `LaneKeyWireCodec` (`44caada8653c8601`) specifies canonical decoding, round trips and injectivity on valid keys, and disjoint acceptance under the two protocols in `crates/protogalattice/src/folding/mod.rs`.
   After `PGL`, kind 11 and the version byte, encode rank, range parameter and fold limit as LE4.
-  Versions 1 (full) and 2 (compact) imply operator bound 128. Versions 3 (full) and 4 (compact) insert the bound as LE8 here and accept only 21 or 27.
+  Versions 1 (full) and 2 (compact) imply operator bound 128. Versions 3 (full) and 4 (compact) insert the bound as LE8 here and accept only 27.
   Then encode the two dimension exponents, matrix and term counts, each term's coefficient and counted matrix indices, the state width, each matrix's counted public cells and four parameter digest words.
   Sizes and indices use LE4. Field elements use canonical LE8.
   The reader validates the profile and CCS summary, requires the caller's protocol and consumes the entire input. The caller authenticates the digest.

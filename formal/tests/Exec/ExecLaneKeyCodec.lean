@@ -32,13 +32,14 @@ private def checks (p q : Protocol) (op : U64) (v : UInt8) : Bool :=
 #guard checks .full .compact 128 1
 #guard checks .compact .full 128 2
 #guard checks .full .compact 27 3
-#guard checks .compact .full 21 4
+#guard checks .compact .full 27 4
 #guard (encode .compact (sample 27)).take 29 ==
   [80,71,76,11,4,16,0,0,0,4,0,0,0,64,0,0,0,27,0,0,0,0,0,0,0,18,0,0,0]
 
 #guard [Protocol.full, .compact].all fun p =>
   let bs := encode p (sample 27)
-  (decode p (bs.set 17 128)).isNone && (decode p (bs.set 17 28)).isNone &&
+  (decode p (bs.set 17 128)).isNone && (decode p (bs.set 17 21)).isNone &&
+    (decode p (bs.set 17 28)).isNone &&
     (decode p (bs.set 5 18)).isNone && (decode p (bs.set 4 5)).isNone &&
     (decode p (bs.set 53 1)).isNone && (decode p (bs.set 69 9)).isNone &&
     (decode p (bs.take 41 ++ Exec.wordBytes 8 Params.v1Modulus ++ bs.drop 49)).isNone &&

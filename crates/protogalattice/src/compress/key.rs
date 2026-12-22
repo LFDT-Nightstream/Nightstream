@@ -227,8 +227,6 @@ pub struct ProverKey {
     fresh_pair_pool: std::sync::Mutex<Vec<Vec<[E; 2]>>>,
     seed: [u8; 32],
     verification: VerificationKey,
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    metal_sumcheck: Option<pgl_metal::ProductSumcheck>,
 }
 
 #[cfg(feature = "prover")]
@@ -250,7 +248,7 @@ impl ProverKey {
         let (committed, row_source) = akita.commit_key_words(schedules.first(), Arc::clone(shared.words()))?;
         let verification = VerificationKey::of_parts(schedules, committed.bytes.clone(), akita.setup_prefixes(schedules)?);
         let expanded = OnceLock::from(Ok(ExpandedKey { committed, row_source }));
-        let key = Self::from_parts(*seed, akita, verification, shared.clone(), expanded, options.metal)?;
+        let key = Self::from_parts(*seed, akita, verification, shared.clone(), expanded);
         Ok((key, shared))
     }
 
@@ -265,7 +263,7 @@ impl ProverKey {
             return Err(CompressError::Key("the Akita setup differs from the pinned verification key"));
         }
         let shared = SharedCommitmentKey::new(*seed, blocks, akita.workers.clone());
-        Ok((Self::from_parts(*seed, akita, verification, shared.clone(), OnceLock::new(), options.metal)?, shared))
+        Ok((Self::from_parts(*seed, akita, verification, shared.clone(), OnceLock::new()), shared))
     }
 
     fn from_parts(
@@ -274,25 +272,13 @@ impl ProverKey {
         verification: VerificationKey,
         shared: SharedCommitmentKey,
         expanded: OnceLock<Result<ExpandedKey, CompressError>>,
-        metal: Metal,
-    ) -> Result<Self, CompressError> {
-        #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
-        if metal == Metal::Required {
-            return Err(CompressError::Metal("Metal compression requires Apple Silicon macOS and the metal feature".into()));
-        }
-        Ok(Self {
+    ) -> Self {
+        Self {
             akita, verification, shared, expanded, seed,
             folded_buffer: Default::default(),
             fresh_g_pool: Default::default(),
             fresh_pair_pool: Default::default(),
-            #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            metal_sumcheck: (metal == Metal::Required).then(pgl_metal::ProductSumcheck::new).transpose().map_err(CompressError::Metal)?,
-        })
-    }
-
-    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-    pub(crate) fn metal_sumcheck(&self) -> Option<&pgl_metal::ProductSumcheck> {
-        self.metal_sumcheck.as_ref()
+        }
     }
 
     pub(crate) fn commits_on_metal(&self) -> bool {

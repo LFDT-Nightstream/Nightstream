@@ -33,6 +33,8 @@ pub(crate) struct Prover {
     backend: Arc<CpuBackend<Base, Extension>>,
     empty_lookup: std::sync::Mutex<Option<(Shape, Committed)>>,
     pub(crate) metal_with_cpu_fallback: bool,
+    #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+    pub(crate) metal_sumcheck: Option<pgl_metal::ProductSumcheck>,
     pub(crate) workers: Workers,
 }
 
@@ -45,6 +47,15 @@ pub(crate) struct Committed {
 
 impl Prover {
     pub(crate) fn new(schedules: &Schedules, options: ProverOptions) -> Result<Self, CompressError> {
+        #[cfg(not(all(feature = "metal", target_os = "macos", target_arch = "aarch64")))]
+        if options.metal == Metal::Required {
+            return Err(CompressError::Metal("Metal compression requires Apple Silicon macOS and the metal feature".into()));
+        }
+        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+        let metal_sumcheck = (options.metal == Metal::Required)
+            .then(pgl_metal::ProductSumcheck::new)
+            .transpose()
+            .map_err(CompressError::Metal)?;
         let workers = Workers::new(options.workers).map_err(failed)?;
         workers.clone().run(|| {
             let scheme = AkitaCommitmentScheme::new(catalog(schedules)?);
@@ -57,6 +68,8 @@ impl Prover {
                 backend,
                 empty_lookup: Default::default(),
                 metal_with_cpu_fallback: cfg!(all(target_arch = "aarch64", target_os = "macos")) && options.metal == Metal::Auto,
+                #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+                metal_sumcheck,
                 workers,
             })
         })

@@ -616,7 +616,7 @@ impl Committed<'_> {
         let (column, mut key_phase) = main.values(witness_value, &inverse_values, key_part);
         let product = |values, weights, claim, rounds| {
             #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
-            if let Some(gpu) = self.key.metal_sumcheck() {
+            if let Some(gpu) = self.key.akita.metal_sumcheck.as_ref() {
                 return sumcheck::prove_metal_product(gpu, &mut key_phase, values, weights, claim, rounds);
             }
             Ok(sumcheck::prove_product(&mut key_phase, values, weights, claim, rounds))
@@ -756,7 +756,7 @@ impl Committed<'_> {
             ((rounds, point, value), weights)
         };
         #[cfg(all(feature = "metal", target_arch = "aarch64", target_os = "macos"))]
-        let result = match self.key.metal_sumcheck() {
+        let result = match self.key.akita.metal_sumcheck.as_ref() {
             Some(gpu) => sumcheck::prove_metal_fresh(gpu, &mut main, &self.witness, groups, claimed, self.layout.witness_vars, chunk_vars)?,
             None => cpu(&mut main, groups),
         };

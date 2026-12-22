@@ -109,7 +109,11 @@ fn a_backend_without_a_reference_cpu_gives_the_same_proof() {
 #[test]
 fn required_metal_is_refused_where_it_is_not_built() {
     let required = ProverOptions { metal: Metal::Required, ..Default::default() };
-    assert!(matches!(ProverKey::deferred_pinned(&SEED, pinned().blocks(), required), Err(CompressError::Metal(_))));
+    for build in [ProverKey::new_with_shared_key, ProverKey::deferred_pinned] {
+        assert!(matches!(build(&SEED, 0, required), Err(CompressError::Layout(_))));
+        assert!(matches!(build(&SEED, pinned().blocks(), required), Err(CompressError::Metal(_))));
+    }
+    assert!(matches!(ProverKey::deferred_pinned(&[0; 32], pinned().blocks(), required), Err(CompressError::Key(_))));
 }
 
 #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]

@@ -20,7 +20,9 @@
 //! proof of its runs (DR-028's unit C8), before DR-030 moved v1 to the lane cube. No decoder reads
 //! them. Header: `b"PGL"`, a kind byte, a version byte (`1` for v1, `2` for compact v2; `LaneKey`
 //! additionally uses `3` for v1 bounded-nonce and `4` for compact v2 bounded-nonce). Decoders are
-//! exact (no trailing bytes, every word canonical) and read public bytes only. Derived values
+//! exact (no trailing bytes) and read public bytes only, checking canonicality of every decoded
+//! field word (while `LaneBundle` copies its opaque proof bytes for the step verifier's
+//! `replay_proof` to check). Derived values
 //! (tags, digests, the proof length) are never stored: a decoder recomputes them from the shape
 //! (per *derive instead of sync*).
 //!

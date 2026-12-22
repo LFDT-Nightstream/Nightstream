@@ -73,9 +73,10 @@ def rejected : IO (List Json) := do
   let high21 ← highNorm 21 9 0
   let outside := draw zeroSeed 256
   let original := draw zeroSeed 0
-  let changedSeed : Seed := [1, 0, 0, 0, 0]
+  let changedSeed : Seed := [2 ^ 18, 0, 0, 0, 0]
   let changed := draw changedSeed 0
-  unless [outside, original, changed].all (fun d => (firstFailure d 27).isNone) &&
+  let some k := firstFailure changed 27 | throw (IO.userError "stale nonce passed Q15")
+  unless [outside, original].all (fun d => (firstFailure d 27).isNone) &&
       original.words != changed.words && List.ofFn original.coeffs != List.ofFn changed.coeffs do
     throw (IO.userError "negative cases do not isolate their checks")
   let env := witness original 27
@@ -93,7 +94,7 @@ def rejected : IO (List Json) := do
   let newDigit := ((env col).val + 1) % 3
   let forged := fun i => if i == col then Fin.ofNat Q newDigit else env i
   let failed := failingRows rs forged
-  unless (failingRows rs env).isEmpty && failed == [root * 27 + 1] do
+  unless rs.length == 864 && (failingRows rs env).isEmpty && failed == [root * 27 + 1] do
     throw (IO.userError "slack mutation must fail exactly one row")
   let common := fields zeroSeed 27 8 0 original
   return [high27, high21,
@@ -104,7 +105,8 @@ def rejected : IO (List Json) := do
     Json.mkObj (common ++ [("name", toJson "transcript_seed_mismatch"),
       ("altered_seed_words", toJson (changedSeed.map Fin.val)),
       ("recomputed_squeezed_words", toJson (changed.words.map Fin.val)),
-      ("recomputed_coeffs", toJson (List.ofFn changed.coeffs))]),
+      ("recomputed_coeffs", toJson (List.ofFn changed.coeffs)),
+      ("root_index", toJson k.val), ("eval32_sq", toJson (changed.sq k))]),
     Json.mkObj (common ++ [("name", toJson "forged_q15_slack_row"), ("root_index", toJson root),
       ("digit_index", toJson digit), ("original_digit", toJson (env col).val),
       ("forged_digit", toJson newDigit), ("row_index", toJson (root * 27 + 1))])]

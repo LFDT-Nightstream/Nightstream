@@ -23,7 +23,7 @@ abbrev Result := Option (Option (Outcome (lanes Y)))
 
 def accepted (cfg : Config) (wire : Wire) (k : ℕ) (U : Y.types.Running) (u : Y.types.Fresh)
     (res : Result Y) : Prop :=
-  ∃ o, res = some (some o) ∧ Gate Y cfg wire o.1 ∧ Bound Y cfg wire o.1 ∧
+  ∃ o, res = some (some o) ∧ Gate cfg wire ∧ Bound cfg wire ∧
     (o.1 0).steps = k ∧ (o.1 0).running = U ∧ (o.1 0).fresh = u
 
 def claimOf : Result Y → Claim (types Y) (Result Y)
@@ -142,7 +142,7 @@ theorem key28_transfer (hc : (S).CircuitSound R) : Key28Transfer h8 seed B spans
       obtain ⟨⟨gate, pre⟩, -, -⟩ := hchk (some o) rfl o rfl
       rw [hp]
       exact ⟨⟨(pre 0).1, (pre 0).2.2.1, o, rfl, gate,
-        Key28.gate_bound X cfg wire _ gate, rfl, rfl, rfl⟩, fun ⟨ws, hws⟩ => hno ⟨ws, hws⟩⟩
+        Key28.gate_bound cfg wire gate, rfl, rfl, rfl⟩, fun ⟨ws, hws⟩ => hno ⟨ws, hws⟩⟩
   have hprob : prob sim (restore (G).game q []) (Key28.FalseHistory X) *
       Fintype.card (Key28.adversary X G sim q).Tape ≤
       ((univ.filter fun t => p ((Key28.adversary X G sim q).claim t)).card : ℝ) :=

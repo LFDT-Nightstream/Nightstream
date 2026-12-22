@@ -33,7 +33,7 @@ open ProtogaLattice.Exec.IVC
 set_option maxRecDepth 10000
 set_option maxHeartbeats 800000
 
-def toy (κ : ℕ) (p : Params) : Key28.Shape κ 2 4 where
+def toy (p : Params) : Key28.Shape 16 2 4 where
   sponge := Duplex.v1
   params := p.words
   dk := ⟨[], compile 256 16 4 [], by decide⟩
@@ -47,9 +47,9 @@ def toy (κ : ℕ) (p : Params) : Key28.Shape κ 2 4 where
   zw := 4
   app := chainApp.block
 
-local notation "X" => toy 16 (Key28.profile 2)
+local notation "X" => toy (Key28.profile 2)
 
-def stmt {κ : ℕ} (Y : Key28.Shape κ 2 4) : Key28.Statement Y :=
+def stmt (Y : Key28.Shape 16 2 4) : Key28.Statement Y :=
   ⟨Duplex.bytesOfElems ([1,2,3,4] : List (Fin Q)), 0, laneInitAcc, 0, 0⟩
 
 def honest : (X).types.Proof :=
@@ -86,11 +86,12 @@ def fixture : IO (Json × List Json) := do
   let a := IVC.Key28.chooseAdvice 12 outs
   let bs := Key28.encode X π a
   let some U := v2Key28FsCheck X (stmt X) bs | throw (IO.userError "honest step")
+  let acc := laneAccElems 2 (stmt X).acc
   let good := Json.mkObj (fields π a ++ [
     ("statement", Json.mkObj [("pp", words (stmt X).pp), ("index", toJson 0),
       ("state", toJson (List.ofFn fun j => ((stmt X).state j).val)),
       ("fresh", toJson ((vecElems (stmt X).fresh).map Fin.val))]),
-    ("acc", toJson ((laneAccElems 2 (stmt X).acc).map Fin.val)),
+    ("acc", toJson (acc.map Fin.val)),
     ("expected_next_acc", toJson ((laneAccElems 2 U).map Fin.val))])
   let seed := fun i : Fin 4 => drawBytes (outs.getD (12 + i.val) [])
   let some j := (List.finRange 4).find? fun i => q15Passes 27 (boundedNonceDraw (seed i) 256)
@@ -99,14 +100,15 @@ def fixture : IO (Json × List Json) := do
   let some n := (List.range 256).find? fun n => !q15Passes 27 (boundedNonceDraw (seed 0) (Fin.ofNat Q n))
     | throw (IO.userError "Q15 isolation")
   let badQ ← rejected "forged_q15_challenge" π (Function.update a 0 (fun _ => Fin.ofNat Q n))
-  let rank := toy 17 (Key28.profile 2)
-  unless (v2Key28FsCheck rank (stmt rank) bs).isNone do throw (IO.userError "rank")
+  let badAcc := laneAccElems 2 (laneInitAcc : LaneAccC (RqC Q 64) (Fq2 Q 2) 17 6 2 4 3 1 64)
+  let fits := fun (ws : List (Fin Q)) => ws.length == (Key28.profile 2).laneAccElems
+  unless decide (Key28.ValidProfile X) && fits acc && !fits badAcc && badAcc.length == acc.length + 64 do
+    throw (IO.userError "expected one extra commitment row on the rank-16 profile")
   let ternary := { Params.v2Key28Ternary with m := 4, ℓn := 2 }
-  let other := toy 16 ternary
+  let other := toy ternary
   unless (v2Key28FsCheck other (stmt other) bs).isNone do throw (IO.userError "profile")
   return (good, [badRange, badQ,
-    reject "bad_kappa_in_acc" [("actual", toJson 17),
-      ("acc", toJson ((laneAccElems 2 (stmt rank).acc).map Fin.val))],
+    reject "bad_kappa_in_acc" [("actual", toJson 17), ("acc", toJson (badAcc.map Fin.val))],
     reject "wrong_radix_profile" [("profile", tags ternary 2)],
     ← digitCase "digit_plus4_rejected" 4, ← digitCase "digit_minus4_rejected" (-4)])
 

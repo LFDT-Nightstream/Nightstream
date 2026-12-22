@@ -171,7 +171,7 @@ theorem run_ready (ws : List X.types.Witness) (i : ℕ) (z : X.types.State) (f :
       (by omega) hv.2
 
 def finalCheck (i : ℕ) (U : X.types.Running) (W : X.types.RunningWitness) : Prop :=
-  i ≤ 64 ∧ RadixSeven.laneDecide X.lay X.idx X.bits X.dk.cs X.key 24576 U W = true
+  i ≤ 64 ∧ RadixSeven.laneDecide X.lay X.idx X.bits X.dk.cs X.key (i * 384) U W = true
 
 def prove (z : X.types.State) (ws : List X.types.Witness) :
     Option (FinalProof (types X) X.types.RunningWitness) :=
@@ -196,8 +196,6 @@ theorem complete : (scheme X).Complete (finalCheck X) (prove X write) 64 := by
   · contradiction
   unfold prove
   rw [ite_eq_right h0]
-  refine ⟨hi, ho, _, hvf, hl, (RadixSeven.laneDecide_iff _ _ _ _ _ _ _ _).mpr ?_⟩
-  have hl' : ws.length ≤ 64 := hl
-  exact LaneAccRel.mono hdec (show ws.length * 384 ≤ 24576 by omega)
+  exact ⟨hi, ho, _, hvf, hl, (RadixSeven.laneDecide_iff _ _ _ _ _ _ _ _).mpr hdec⟩
 
 end ProtogaLattice.Exec.IVC.Key28

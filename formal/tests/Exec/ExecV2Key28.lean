@@ -96,7 +96,7 @@ def V2Key28LaneKnowledgeSound : Prop :=
 
 theorem laneKnowledgeSound : V2Key28LaneKnowledgeSound := Claims.IVC.v2Key28Lane_knowledgeSound
 
-/-- VK2 binding, wire-kind separation and the split-decider extraction bound under opening
+/-- VK2 binding, rank 16, wire kind 15 and the split-decider extraction bound under opening
 knowledge, verifier shape and matrix hypotheses, fold knowledge and closure. -/
 def V2Key28LaneCompressedKnowledgeSound : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),

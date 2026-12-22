@@ -73,6 +73,13 @@ def failing_rows(re, im, digits, bound):
     return [i for i, r in enumerate(residuals) if r % Q]
 
 
+def check_violation(case, squares, bound):
+    failures = [k for k, value in enumerate(squares) if value > bound]
+    require(failures, "expected a Q15 violation")
+    equal(case["root_index"], failures[0], "root_index")
+    equal(case["eval32_sq"], squares[failures[0]], "failed squared evaluation")
+
+
 def check_case(case, name=None):
     seed, n, t, b = (case[k] for k in ("seed_words", "nonce", "T", "b"))
     require(type(t) is int and type(b) is int and (t, b) in PROFILES, "unknown profile")
@@ -89,10 +96,7 @@ def check_case(case, name=None):
         require(n < 2**b, "nonce outside its range")
     if name in ("high_norm_nonce_t21", "high_norm_nonce_t27"):
         require(name == f"high_norm_nonce_t{t}", "incorrect threshold for negative case")
-        failures = [k for k, value in enumerate(sq) if value > bound]
-        require(failures, "expected a Q15 violation")
-        equal(case["root_index"], failures[0], "root_index")
-        equal(case["eval32_sq"], sq[failures[0]], "failed squared evaluation")
+        check_violation(case, sq, bound)
         if t == 21:
             require(max(sq) <= THRESHOLDS["27"], "expected acceptance at T = 27")
         return
@@ -118,6 +122,7 @@ def check_case(case, name=None):
                            ("rows_hold", True)):
             equal(case[key], value, key)
     elif name == "transcript_seed_mismatch":
+        require((t, b) == (27, 8), "expected the T=27, 8-bit nonce profile")
         altered = case["altered_seed_words"]
         new_words, new_coeffs = draw(altered, n)
         require(sum((a ^ b).bit_count() for a, b in zip(seed, altered)) == 1,
@@ -125,7 +130,7 @@ def check_case(case, name=None):
         equal(case["recomputed_squeezed_words"], new_words, "altered draw")
         equal(case["recomputed_coeffs"], new_coeffs, "altered coefficients")
         require(words != new_words and coeffs != new_coeffs, "seed change did not alter draw")
-        require(max(evaluations(new_coeffs)[2]) <= bound, "altered draw fails Q15")
+        check_violation(case, evaluations(new_coeffs)[2], bound)
     elif name == "forged_q15_slack_row":
         k, i = case["root_index"], case["digit_index"]
         require(type(k) is int and 0 <= k < 32 and type(i) is int and 0 <= i < 25,

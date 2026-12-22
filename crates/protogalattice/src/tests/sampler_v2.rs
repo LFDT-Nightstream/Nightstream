@@ -187,13 +187,24 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
                 let (orig_words, orig_ch) =
                     bounded_nonce::verify(profile, seed, nonce).expect("original draw valid");
                 let altered_seed = seed_array(case, "altered_seed_words");
+                let err = bounded_nonce::verify(profile, altered_seed, nonce)
+                    .expect_err("stale nonce under altered seed must be rejected by Q15");
+                assert_eq!(
+                    err,
+                    BoundedNonceReject::SpectralNormExceeded {
+                        root: case.u64("root_index") as usize,
+                        eval_sq: case.u64("eval32_sq"),
+                        bound: profile.threshold_sq(),
+                    }
+                );
                 let (alt_words, alt_ch) =
-                    bounded_nonce::verify(profile, altered_seed, nonce).expect("altered draw valid");
+                    bounded_nonce::draw(altered_seed, Fq::from_canonical(nonce).unwrap());
                 assert_ne!(orig_words, alt_words);
                 assert_ne!(orig_ch, alt_ch);
                 let exp_alt_words = case.words("recomputed_squeezed_words");
                 assert_eq!(alt_words.iter().map(|w| w.get()).collect::<Vec<_>>(), exp_alt_words);
                 assert_eq!(alt_ch.centred_coeffs().map(i64::from), case.challenge("recomputed_coeffs"));
+                assert!(spectral32_assignment(&alt_ch, t).is_none());
             }
             "forged_q15_slack_row" => {
                 let (_, ch) = bounded_nonce::verify(profile, seed, nonce).expect("honest draw valid");

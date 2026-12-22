@@ -108,7 +108,6 @@ impl AkitaSetupMode {
         }
     }
 
-    #[cfg(test)]
     pub(crate) const fn from_byte(byte: u8) -> Option<Self> {
         match byte {
             0 => Some(Self::Recursive),
@@ -182,7 +181,7 @@ pub(crate) const PROTO_V2_SCHEDULES: [Schedules; 4] = [
         fresh_rows: &[16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
         fresh_file: include_bytes!("../../artifacts/key30_fresh.aks"),
         fresh_prefixes: include_bytes!("../../artifacts/key30_fresh.prefixes"),
-        key: &[],
+        key: include_bytes!("../../artifacts/key28.vk"),
     },
     Schedules {
         key_vars: 28,
@@ -197,7 +196,7 @@ pub(crate) const PROTO_V2_SCHEDULES: [Schedules; 4] = [
         fresh_rows: &[],
         fresh_file: &[],
         fresh_prefixes: &[],
-        key: &[],
+        key: include_bytes!("../../artifacts/key28_direct.vk"),
     },
     Schedules {
         key_vars: 19,
@@ -209,7 +208,7 @@ pub(crate) const PROTO_V2_SCHEDULES: [Schedules; 4] = [
         fresh_rows: &[12, 13, 14, 15, 16, 17, 18, 19],
         fresh_file: include_bytes!("../../artifacts/key20_fresh.aks"),
         fresh_prefixes: include_bytes!("../../artifacts/key20_fresh.prefixes"),
-        key: &[],
+        key: include_bytes!("../../artifacts/key19.vk"),
     },
     Schedules {
         key_vars: 19,
@@ -221,7 +220,7 @@ pub(crate) const PROTO_V2_SCHEDULES: [Schedules; 4] = [
         fresh_rows: &[],
         fresh_file: &[],
         fresh_prefixes: &[],
-        key: &[],
+        key: include_bytes!("../../artifacts/key19_direct.vk"),
     },
 ];
 

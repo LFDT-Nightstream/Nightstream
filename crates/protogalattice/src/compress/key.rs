@@ -113,7 +113,6 @@ pub(crate) fn encode_vk2(
 }
 
 /// Decoded v2 verification-key envelope (`CompressionKey.decodeVK2`).
-#[cfg(test)]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct DecodedVk2 {
     pub(crate) blocks: u64,
@@ -123,7 +122,6 @@ pub(crate) struct DecodedVk2 {
     pub(crate) setup_prefixes: Vec<u8>,
 }
 
-#[cfg(test)]
 pub(crate) fn decode_vk2(bytes: &[u8]) -> Option<DecodedVk2> {
     let rest = bytes.strip_prefix(MAGIC_V2)?;
     let (blocks, rest) = read_u64_le(rest)?;
@@ -144,13 +142,11 @@ pub(crate) fn decode_vk2(bytes: &[u8]) -> Option<DecodedVk2> {
     })
 }
 
-#[cfg(test)]
 fn read_u64_le(input: &[u8]) -> Option<(u64, &[u8])> {
     let (head, rest) = input.split_at_checked(8)?;
     Some((u64::from_le_bytes(head.try_into().ok()?), rest))
 }
 
-#[cfg(test)]
 fn read_sized(input: &[u8]) -> Option<(&[u8], &[u8])> {
     let (len, rest) = read_u64_le(input)?;
     let len = usize::try_from(len).ok()?;
@@ -185,8 +181,22 @@ impl VerificationKey {
             .ok_or(CompressError::Layout("no key is pinned for this many blocks"))
     }
 
-    /// The pinned key that has these bytes. Other bytes are refused, whatever they decode to.
+    /// The pinned key that has these bytes (`VK1` for v1, `VK2` for non-v1 profiles). Other bytes
+    /// are refused, whatever they decode to.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, CompressError> {
+        if let Some(decoded) = decode_vk2(bytes) {
+            return super::akita::PROTO_V2_SCHEDULES
+                .iter()
+                .find(|s| {
+                    s.blocks() as u64 == decoded.blocks
+                        && s.kappa as u64 == decoded.kappa
+                        && s.setup_mode == decoded.setup_mode
+                        && !s.key.is_empty()
+                        && s.key == bytes
+                })
+                .map(Self::pinned)
+                .ok_or(CompressError::Key("the bytes are not a pinned key"));
+        }
         SCHEDULES
             .iter()
             .find(|schedules| !schedules.key.is_empty() && schedules.key == bytes)

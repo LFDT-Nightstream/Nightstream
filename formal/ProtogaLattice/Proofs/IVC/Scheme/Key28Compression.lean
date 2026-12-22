@@ -57,7 +57,7 @@ theorem error_le (vf : VerifierData P) (fit : Fits A L cs bound table layout vf)
   exact v2Key28_compress_error_128 A L cs bound table 4 4 layout ref rfl (Fq2.card _ _)
     rfl rfl rfl rfl cv cells bounds claims span
 
-open Circuit Lane Lane.CompressionKey Lane.DirectFile Lane.CompressedArgument Lane.CompressedTranscript
+open Circuit Lane Lane.CompressionKey Lane.CompressedArgument Lane.CompressedTranscript
 attribute [local instance high] neZero_64
 
 structure Config where
@@ -66,7 +66,6 @@ structure Config where
   layout : (steps : Fin 1 → ℕ) → Layout (claimCount steps)
   zeros : (Fin 1 → ℕ) → ℕ
   commitmentBytes : ℕ
-  factored : Bool
 
 def Config.key (cfg : Config) : KeyRecord :=
   ⟨2 ^ 18, 16, .recursive, cfg.commitment, cfg.setupPrefixes⟩
@@ -76,7 +75,6 @@ structure Wire where
   rank : ℕ
   commitment : Bytes
   kind : Word
-  start : Sponge
 
 abbrev Shape (n : ℕ) := LaneIVC Q 2 (2 ^ 6) (2 ^ 6) 16 6 18 n 4 3 1
 
@@ -84,46 +82,25 @@ variable (X : Shape ℓz) (cfg : Config) (wire : Wire)
 
 abbrev lanes := fun _ : Fin 1 => X
 
-def key28RunWords (p : RunProof X) : List Word :=
-  List.ofFn X.ppElems ++ [Fin.ofNat Q p.steps, 2^18, 4] ++
-    (if 2 ≤ p.steps then laneAccElems 2 p.running else []) ++
-    vecElems p.fresh.1 ++ List.ofFn p.fresh.2
-
-def Config.profile (steps : Fin 1 → ℕ) : Profile :=
-  ⟨[24], (cfg.layout steps).witnessVars, cfg.commitmentBytes⟩
-
-def Config.kind : Word := Fin.ofNat Q (if cfg.factored then 17 else 16)
-
-def Gate (runs : Runs (lanes X)) : Prop :=
+def Gate : Prop :=
   cfg.key.Fits ∧ wire.key.Fits ∧ encodeVK2 wire.key = encodeVK2 cfg.key ∧
   checkKappa wire.key.kappa [wire.rank] = true ∧ wire.commitment.length = cfg.commitmentBytes ∧
-  ((runs 0).steps = 1 → wire.kind = cfg.kind ∧
-    wire.start = freshOnlyStart (cfg.profile (stepsOf runs)) wire.key
-      [key28RunWords X (runs 0)] wire.kind wire.commitment)
+  wire.kind = 15
 
-def Bound (runs : Runs (lanes X)) : Prop :=
-    wire.key = cfg.key ∧ wire.rank = 16 ∧
-    ((runs 0).steps = 1 → ∀ k : Word, k ≠ cfg.kind → ∀ ops,
-      Diverged (runFrom wire.start ops).2
-        (runFrom (freshOnlyStart (cfg.profile (stepsOf runs)) cfg.key
-          [key28RunWords X (runs 0)] k wire.commitment) ops).2)
+def Bound : Prop :=
+  wire.key = cfg.key ∧ wire.rank = 16 ∧ wire.kind = 15
 
-theorem gate_bound (runs : Runs (lanes X)) (h : Gate X cfg wire runs) :
-    Bound X cfg wire runs := by
-  obtain ⟨hc, hw, he, hk, _, hs⟩ := h
+theorem gate_bound (h : Gate cfg wire) : Bound cfg wire := by
+  obtain ⟨hc, hw, he, hk, _, kind⟩ := h
   have key := encodeVK2_injective hw hc he
-  refine ⟨key, ?_, ?_⟩
-  · rw [key] at hk
-    exact (checkKappa_eq_true_iff _ _).mp hk _ (by simp)
-  · intro one k ne ops
-    rw [(hs one).2, key, (hs one).1]
-    exact freshOnly_never_merges _ _ _ (Ne.symm ne) _ _
+  rw [key] at hk
+  exact ⟨key, (checkKappa_eq_true_iff _ _).mp hk _ (by simp), kind⟩
 
 def setup (idx : X.idx = binEquiv 6) : SevenSetup (lanes X) where
   A := X.key
   key := fun _ => rfl
   idx := fun _ => idx
-  gate := Gate X cfg wire
+  gate := fun _ => Gate cfg wire
   lookups := 4
   rowVars := 4
   layout := cfg.layout

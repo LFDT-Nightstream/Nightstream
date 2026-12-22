@@ -168,12 +168,21 @@ impl LaneKey {
         &self.tags
     }
 
-    /// Versioned canonical bytes, wire kind 11 (`crate::support::wire`; not covered by any DR yet): the
-    /// profile, `ℓ₁` and `ℓz`, the summary with its public cells, the pp digest.
+    /// Versioned canonical bytes, wire kind 11 (`crate::support::wire`): the profile, `ℓ₁` and
+    /// `ℓz`, the summary with its public cells, and the pp digest. Profiles with `op_bound == 128`
+    /// use `protocol.version()` (`1` for v1, `2` for compact v2); bounded-nonce profiles
+    /// (`op_bound < 128`) use version `3` and serialize `op_bound` as a little-endian `u64` right
+    /// after `max_folds`.
     pub fn to_bytes(&self) -> Vec<u8> {
         let p = self.shape.profile();
-        let mut w = Writer::versioned(Kind::LaneKey, self.protocol.version());
-        w.u32(p.kappa).u32(p.nc_b).u32(p.max_folds).u32(self.shape.ell1() as u32).u32(self.shape.ellz() as u32);
+        let bounded = p.op_bound != Profile::V1.op_bound;
+        let version = if bounded { 3 } else { self.protocol.version() };
+        let mut w = Writer::versioned(Kind::LaneKey, version);
+        w.u32(p.kappa).u32(p.nc_b).u32(p.max_folds);
+        if bounded {
+            w.u64(p.op_bound);
+        }
+        w.u32(self.shape.ell1() as u32).u32(self.shape.ellz() as u32);
         self.summary.write_body(&mut w);
         w.words(self.pp.words()).finish()
     }
@@ -185,8 +194,22 @@ impl LaneKey {
 
     /// Decode a verifier key under the protocol selected by the caller.
     pub fn from_protocol_bytes(protocol: LaneProtocol, bytes: &[u8]) -> Result<Self, FormatError> {
-        let mut r = Reader::versioned(bytes, Kind::LaneKey, protocol.version())?;
-        let profile = Profile::V1.with_kappa(r.u32()?).with_nc_b(r.u32()?).with_max_folds(r.u32()?);
+        let (mut r, version) = Reader::header(bytes, Kind::LaneKey)?;
+        let bounded = if version == protocol.version() {
+            false
+        } else if protocol == LaneProtocol::V1 && version == 3 {
+            true
+        } else {
+            return Err(FormatError::Version(version));
+        };
+        let mut profile = Profile::V1.with_kappa(r.u32()?).with_nc_b(r.u32()?).with_max_folds(r.u32()?);
+        if bounded {
+            let op_bound = r.u64()?;
+            if op_bound == Profile::V1.op_bound {
+                return Err(FormatError::Invalid);
+            }
+            profile.op_bound = op_bound;
+        }
         let (ell1, ellz, s, n_terms) = (r.u32()?, r.u32()?, r.u32()?, r.u32()?);
         let rows = ell1.checked_add(pgl_arith::LOG_SLOTS as u32).filter(|&l| l < usize::BITS).ok_or(FormatError::Invalid)?;
         if ellz >= usize::BITS {

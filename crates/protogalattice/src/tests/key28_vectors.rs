@@ -19,7 +19,7 @@ use crate::circuit::apps::chain;
 use crate::circuit::ccs::shape::{Profile, StepShape};
 use crate::circuit::ccs::{Ccs, Cell, row};
 use crate::circuit::fprime::assembly::LaneAssembly;
-use crate::circuit::fprime::package::Package;
+use crate::circuit::fprime::package::{Package, PackageError};
 use crate::LayoutError;
 use crate::folding::transcript::bundle::{Commitment, Reject};
 use crate::folding::{
@@ -33,6 +33,7 @@ use crate::support::backend::{
 use crate::support::commitment::{KeySpec, PpDigest, SetupError};
 use crate::support::prover::ProveError;
 use crate::support::sumcheck::FORGE_ROUND_SUM;
+use crate::support::wire::FormatError;
 
 fn empty_lane_ccs(log_m: usize) -> Ccs {
     let rows = 1usize << (6 + log_m);
@@ -300,6 +301,23 @@ fn lane_package_key28_matches_lean_word_for_word() {
     assert_eq!(meta["schema"].as_str(), Some("pgl-vectors/lane_package_key28/fprime_key28/v1"));
 
     let (ccs, witness, inputs) = circuit_files(&meta);
+    // Invalid profiles must be rejected at Package::from_bytes_with_profile rather than panicking later.
+    for bad in [
+        Profile { op_bound: 42, ..Profile::V2_RADIX7_KEY28 },
+        Profile { kappa: 0, ..Profile::V2_RADIX7_KEY28 },
+        Profile { kappa: 18, ..Profile::V2_RADIX7_KEY28 },
+        Profile { nc_b: 3, ..Profile::V2_RADIX7_KEY28 },
+        Profile { max_folds: 0, ..Profile::V2_RADIX7_KEY28 },
+    ] {
+        assert!(
+            matches!(
+                Package::from_bytes_with_profile(&ccs, &witness, inputs, bad),
+                Err(PackageError::Profile(_))
+            ),
+            "invalid profile {bad:?} must be refused by Package::from_bytes_with_profile"
+        );
+    }
+
     let pkg = Package::from_bytes_with_profile(&ccs, &witness, inputs, Profile::V2_RADIX7_KEY28)
         .expect("key28 F' package loads directly");
     circuit_is_leans(&meta, &pkg);
@@ -333,6 +351,20 @@ fn lane_package_key28_matches_lean_word_for_word() {
         "key28 reference pp must match Lean byte-for-byte"
     );
     assert_eq!(key.lane_key().proof_len(), 5_856, "key28 proof is 728 step words + 4 nonce words");
+
+    // LaneKey wire codec must preserve op_bound = 27 losslessly (version 3) and reject downgrades.
+    let key_bytes = key.lane_key().to_bytes();
+    assert_eq!(&key_bytes[..5], b"PGL\x0b\x03", "bounded-nonce LaneKey uses wire version 3");
+    let decoded_key = LaneKey::from_bytes(&key_bytes).expect("key28 LaneKey round-trips");
+    assert_eq!(&decoded_key, key.lane_key());
+    assert_eq!(decoded_key.shape().profile(), Profile::V2_RADIX7_KEY28);
+    assert_eq!(decoded_key.proof_len(), 5_856);
+    // Tampering version-3 op_bound to 128 (non-canonical) or 42 (unsupported) must fail.
+    for bad_op in [128u64, 42u64] {
+        let mut bad_bytes = key_bytes.clone();
+        bad_bytes[5 + 12..5 + 20].copy_from_slice(&bad_op.to_le_bytes());
+        assert_eq!(LaneKey::from_bytes(&bad_bytes), Err(FormatError::Invalid));
+    }
 
     // Compare assembled block region cell-for-cell against Lean's region.bin.
     let assembled = assembly.to_ccs();
@@ -523,7 +555,16 @@ fn key19_kappa16_radix7_compression_and_binding_checks() {
     assert_ne!(vk_rec, vk_dir);
     assert_eq!(vk_rec.kappa(), 16);
     assert_eq!(vk_dir.kappa(), 16);
-    assert!(matches!(VerificationKey::from_bytes(&vk_rec.to_bytes()), Err(CompressError::Key(_))));
+    assert_eq!(VerificationKey::from_bytes(&vk_rec.to_bytes()), Ok(vk_rec.clone()));
+    assert_eq!(VerificationKey::from_bytes(&vk_dir.to_bytes()), Ok(vk_dir.clone()));
+    assert_eq!(VerificationKey::new_with_mode(&SEED, 512, 16, AkitaSetupMode::Recursive), Ok(vk_rec.clone()));
+    assert_eq!(VerificationKey::new_with_mode(&SEED, 512, 16, AkitaSetupMode::Direct), Ok(vk_dir.clone()));
+    let mut bad_mode = vk_rec.to_bytes();
+    bad_mode[16 + 8 + 8] = 2; // invalid setup_mode byte
+    assert!(matches!(VerificationKey::from_bytes(&bad_mode), Err(CompressError::Key(_))));
+    let mut bad_kappa = vk_rec.to_bytes();
+    bad_kappa[16 + 8] ^= 1; // mismatched kappa byte
+    assert!(matches!(VerificationKey::from_bytes(&bad_kappa), Err(CompressError::Key(_))));
 
     let carried = run_state.claims();
     let proof_rec = compress::prove(
@@ -632,6 +673,36 @@ fn run_key28_radix7_4x2_bench(mode: crate::compress::AkitaSetupMode) {
 #[ignore = "full key28 4x2 Recursive LaneIvc compression benchmark; run in release with --test-threads=1"]
 fn compress_key28_radix7_4x2_recursive_bench() {
     run_key28_radix7_4x2_bench(crate::compress::AkitaSetupMode::Recursive);
+}
+
+#[cfg(feature = "compress")]
+#[test]
+fn key28_pinned_vk2_round_trips_in_production() {
+    use crate::compress::key::SEED;
+    use crate::compress::{AkitaSetupMode, CompressError, VerificationKey};
+
+    let blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
+    for mode in [AkitaSetupMode::Recursive, AkitaSetupMode::Direct] {
+        let vk = VerificationKey::new_with_mode(&SEED, blocks, 16, mode).expect("pinned key28 vk2");
+        let bytes = vk.to_bytes();
+        assert_eq!(&bytes[..16], b"PGL-COMPRESS-VK2");
+        assert_eq!(vk.blocks(), blocks);
+        assert_eq!(vk.kappa(), 16);
+        assert_eq!(vk.setup_mode(), mode);
+        let decoded = VerificationKey::from_bytes(&bytes).expect("production VK2 round-trip");
+        assert_eq!(decoded, vk);
+        // Tampering kappa, mode, or length must be refused by production VerificationKey::from_bytes.
+        let mut bad_kappa = bytes.clone();
+        bad_kappa[16 + 8] ^= 1;
+        assert!(matches!(VerificationKey::from_bytes(&bad_kappa), Err(CompressError::Key(_))));
+        let mut bad_mode = bytes.clone();
+        bad_mode[16 + 8 + 8] ^= 1;
+        assert!(matches!(VerificationKey::from_bytes(&bad_mode), Err(CompressError::Key(_))));
+        assert!(matches!(
+            VerificationKey::from_bytes(&bytes[..bytes.len() - 1]),
+            Err(CompressError::Key(_))
+        ));
+    }
 }
 
 #[cfg(feature = "compress")]

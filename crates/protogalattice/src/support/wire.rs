@@ -88,6 +88,10 @@ impl Writer {
         self.0.extend_from_slice(&v.to_le_bytes());
         self
     }
+    pub(crate) fn u64(&mut self, v: u64) -> &mut Writer {
+        self.0.extend_from_slice(&v.to_le_bytes());
+        self
+    }
     pub(crate) fn words(&mut self, w: &[Fq]) -> &mut Writer {
         self.0.extend(codec::encode_words(w));
         self
@@ -128,14 +132,18 @@ impl<'b> Reader<'b> {
     pub(crate) fn new(bytes: &'b [u8], kind: Kind) -> Result<Reader<'b>, FormatError> {
         Self::versioned(bytes, kind, VERSION)
     }
-    pub(crate) fn versioned(bytes: &'b [u8], kind: Kind, version: u8) -> Result<Self, FormatError> {
+    pub(crate) fn header(bytes: &'b [u8], kind: Kind) -> Result<(Self, u8), FormatError> {
         if bytes.len() < 5 || bytes[..3] != MAGIC || bytes[3] != kind as u8 {
             return Err(FormatError::Header);
         }
-        if bytes[4] != version {
-            return Err(FormatError::Version(bytes[4]));
+        Ok((Reader(&bytes[5..]), bytes[4]))
+    }
+    pub(crate) fn versioned(bytes: &'b [u8], kind: Kind, version: u8) -> Result<Self, FormatError> {
+        let (r, found) = Self::header(bytes, kind)?;
+        if found != version {
+            return Err(FormatError::Version(found));
         }
-        Ok(Reader(&bytes[5..]))
+        Ok(r)
     }
     pub(crate) fn raw(bytes: &'b [u8]) -> Reader<'b> {
         Reader(bytes)

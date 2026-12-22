@@ -660,8 +660,8 @@ These theorems state the indicated proposition under the listed binders or recor
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V2Key28CompressError` | `compressError` | choice, Quot.sound, propext |  | `5ab0d5c6f5e38805` | For at most 128 claims on the rank-16 lane cube within the lookup and span bounds, the radix-7 verifier's error per query is at most two to the negative 120. |
-| `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `6b32bc58143988c4` | For fitting circuits and passing nonces at every seed, the verifier accepts the prover’s proofs for valid runs of up to 64 steps. |
-| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1, Akita | `66174ac2d31ec10c` | VK2 binding, wire-kind separation and the split-decider extraction bound under opening knowledge, verifier shape and matrix hypotheses, fold knowledge and closure. |
+| `V2Key28LaneComplete` | `laneComplete` | choice, Quot.sound, propext |  | `e7ba89e5656e61b0` | For fitting circuits and passing nonces at every seed, the verifier accepts the prover’s proofs for valid runs of up to 64 steps. |
+| `V2Key28LaneCompressedKnowledgeSound` | `laneCompressedKnowledgeSound` | choice, Quot.sound, propext | A1, Akita | `ba6f5ecfc9dec029` | VK2 binding, rank 16, wire kind 15 and the split-decider extraction bound under opening knowledge, verifier shape and matrix hypotheses, fold knowledge and closure. |
 | `V2Key28LaneFPrime` | `laneFPrime` | choice, Quot.sound, propext |  | `eca65c7ce307c7a4` | Satisfying assignments imply the byte verifier's transition. |
 | `V2Key28LaneKnowledgeSound` | `laneKnowledgeSound` | choice, Quot.sound, propext | A1 | `a1182ec9c79a6efa` | Whole-witness tree extraction and reverse extraction with fold knowledge and closure. |
 | `V2Key28ParamsAndAdps16Gate` | `paramsAndGate` | choice, Quot.sound, propext |  | `9f538523291e6e76` | Parameter words, dimensions, interactive errors for the full box and accepted grid and both whole-witness bounds compared with the externally supplied ceiling. |

@@ -44,7 +44,7 @@ use pgl_arith::Fq;
 use crate::circuit::ccs::Ccs;
 #[cfg(feature = "prover")]
 use crate::circuit::ccs::Cell;
-use crate::circuit::ccs::shape::Profile;
+use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};
 use crate::folding::LaneProtocol;
 use crate::support::wire::FormatError;
 use recipe::{Recipe, parse_program};
@@ -79,6 +79,8 @@ pub enum PackageError {
     Next,
     /// A block's span runs do not cover its own columns, one span each.
     Spans,
+    /// The supplied profile does not fit this package's circuit shape.
+    Profile(ShapeError),
 }
 
 /// The loader rule a batch breaks ([`PackageError::Batch`]). Public data only.
@@ -153,6 +155,7 @@ impl Package {
         profile: Profile,
     ) -> Result<Package, PackageError> {
         let mut package = Self::from_protocol_bytes(LaneProtocol::V1, ccs, witness, inputs)?;
+        StepShape::new(package.ccs.summary(), &profile).map_err(PackageError::Profile)?;
         package.profile = profile;
         Ok(package)
     }

@@ -1,0 +1,31 @@
+import tests.Research.TwoAccumulator.Checks
+import tests.Research.TwoAccumulator.Comparison
+import tests.Research.TwoAccumulator.Reference
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the two-accumulator extraction draft -/
+
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.Checks.compact_predecessor
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.transfer
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.closure_by_comparison
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.light_predecessor
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.weighted_predecessor
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.refresh_predecessor
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.preserves_original
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.reference_from_a1
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.ReverseStages.event_ne_top
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.ReverseStages.visitAfter_cons
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.Slots.selected
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.Slots.inactive
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.Schedule.unchanged
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.Schedule.bounded
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.Schedule.self_refresh
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.all_depths_bounded
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.restore_selected
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.reconstruction_budget
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.step_first
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.size
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.answers
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.time
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.locate_failure
+#audit_axioms ProtogaLattice.Research.TwoAccumulator.LocalWalk.loss

@@ -111,7 +111,7 @@ pub(crate) fn replay_proof(shape: &StepShape, tags: &StackTags, stmt: &Statement
     let tape: Vec<Fq> = decode(proof, total_words)?;
     let (step_tape, nonce_words) = tape.split_at(tags.proof_words());
     let mut role = Check::new(tags.step(), step_tape);
-    let mut tr = if let Some(bn) = shape.bounded_nonce_profile() {
+    let tr = if let Some(bn) = shape.bounded_nonce_profile() {
         let mut idx = 0usize;
         let (_front, ph) = start(&mut role, shape, stmt);
         let Ok((_rho, ph)) = ph.rounds(|_, _| Ok::<_, Infallible>(()));
@@ -135,7 +135,6 @@ pub(crate) fn replay_proof(shape: &StepShape, tags: &StackTags, stmt: &Statement
     if !role.finish() {
         return Err(Reject::ProofLength);
     }
-    let _ = &mut tr;
     Ok(tr)
 }
 

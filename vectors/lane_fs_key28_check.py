@@ -40,7 +40,7 @@ def tags(z):
     pattern = []
     for op in lane.step_pattern(z):
         pattern.append(op)
-        if z.kappa == 16 and op[1] in NONCE_LABELS:
+        if z.words[-1] < 128 and op[1] in NONCE_LABELS:
             pattern.append(("absorb", NONCE_LABELS[op[1]], 1))
     step = cc.tag(cc.STEP_DOMAIN, z.words, pattern)
     acc = cc.tag(cc.ACC_DOMAIN, z.words, lane.acc_pattern(z))

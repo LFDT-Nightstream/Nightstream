@@ -446,7 +446,7 @@ fn lane_package_key28_matches_lean_word_for_word() {
     assert_eq!(got_region, words(&package_file(&meta, "region")), "key28 region matches Lean cell-for-cell");
 
     // Run REAL LaneIvc::start + step 0 on Lean's 3,701-input key28 F' package and assert
-    // the produced assignment matches Lean's assignment.bin word-for-word (including nonces [1, 0, 0, 0])!
+    // the produced assignment matches Lean's assignment.bin word-for-word (including nonces [0, 0, 0, 0])!
     let setup = key.prover_setup();
     let cpu = Cpu::default();
     let z0: Vec<Fq> = meta["golden"]["z0"]

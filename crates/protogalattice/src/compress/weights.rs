@@ -880,7 +880,9 @@ pub(crate) fn matrix_part(claims: &[Claim<'_>], challenges: &Challenges, uses: &
         let matrices = group.setup.private_matrices();
         let layout = group.setup.layout();
         let omega = powers(challenges.omega, KAPPA + 1 + matrices.len());
-        let blocks = equality(group.domain.point, group.domain.blocks);
+        let used_blocks = layout.elements_of(layout.columns());
+        debug_assert!(used_blocks <= group.domain.blocks);
+        let blocks = crate::support::sumcheck::eq_prefix(group.domain.point, used_blocks, 1);
         let digits = verifier_digits(layout, &blocks, &form);
         let used = group.setup.private_rows();
         let rows: Vec<_> = group.row_points.into_iter().map(|(point, coefficient)| {
@@ -1004,6 +1006,27 @@ mod tests {
                 sum + direct_matrix_evaluation(chunk, &cols, &factored)
             });
             assert_eq!(projected, reference);
+        }
+    }
+
+    #[test]
+    fn digit_weights_only_need_the_occupied_block_prefix() {
+        use crate::folding::{Layout as LaneLayout, Span};
+        let point: Vec<_> = (0..5).map(|i| E { re: Fq::reduce(i + 2), im: Fq::reduce(19 - i) }).collect();
+        let form: [E; D] = core::array::from_fn(|i| point[i % point.len()]);
+        let full = equality(&point, 32);
+        for (columns, expected) in [
+            (LaneLayout::from_spans(8, 32, 41, 1, &[]).unwrap(), 0),
+            (LaneLayout::from_spans(8, 32, 41, 1, &[Span::Lane]).unwrap(), 1),
+            (LaneLayout::from_spans(8, 32, 41, 1, &[Span::Field; 4]).unwrap(), 3),
+            (LaneLayout::new(32, &[vec![], vec![(16, 5), (1, 0)], vec![]]).unwrap(), 17),
+            (LaneLayout::new(32, &[vec![], vec![(31, 63)]]).unwrap(), 32),
+        ] {
+            let used = columns.elements_of(columns.columns());
+            assert_eq!(used, expected);
+            let short = crate::support::sumcheck::eq_prefix(&point, used, 1);
+            assert_eq!(short, &full[..used]);
+            assert_eq!(verifier_digits(&columns, &short, &form), verifier_digits(&columns, &full, &form));
         }
     }
 

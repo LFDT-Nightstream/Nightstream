@@ -51,4 +51,4 @@ Completeness and grinding bounds are proved separately in `BoundedNonceQ15Comple
 
 - Lean emitter: `lake exe pgl-sampler-v2-vectors` writes `vectors/sampler_v2/sampler.json`.
 - Independent Python checker: `vectors/sampler_v2_check.py` recomputes the tag, sponge, decoder, Q15 sums, and all 864 row residuals, including five isolated negative cases.
-- Rust implementation and conformance tests: `crates/pgl-arith/src/rq/spectral.rs`, `crates/pgl-hash/src/bounded_nonce.rs`, `crates/protogalattice/src/circuit/ccs/spectral_q15.rs`, and `crates/protogalattice/src/tests/sampler_v2.rs`.
+- Rust implementation and conformance tests: `crates/pgl-arith/src/rq/spectral.rs`, `crates/pgl-hash/src/bounded_nonce.rs`, the `#[cfg(test)]` Q15 CCS verification oracle `crates/protogalattice/src/circuit/ccs/spectral_q15.rs` (production `F'` gadget rows are loaded from Lean's `key28` package), and `crates/protogalattice/src/tests/sampler_v2.rs`.

@@ -3826,3 +3826,30 @@ from the original program. It applies the consumed Coin snapshot before
 resolving the storage setter. Each WASM role uses the registered 181-row
 geometry. The 20 active interleaving rows fit one 32-row batch. The original
 create benchmark keeps its 16-row batch.
+
+## Rank-16 balanced radix-7 profile, VK2, and wire v3/v4 (DR-041, DR-042)
+
+`Profile::V2_RADIX7_KEY28` runs on `κ = 16` (`ROW_VARS = 4`, Akita `key28`
+schedules), `m = 2^18` ring elements (`ℓ₁ = 18`), balanced base-7 digits in
+`[−3, 3]` (`nc_b = 4`, 23 digits per `F_q` element, matching CCS degree 7),
+`L = 64`, and the bounded-nonce Q15 challenge sampler `BoundedNonceProfile::V2_T27_B8`
+(`op_bound = 27`, 8-bit nonces causally absorbed under `fold/sigma_nonce`,
+`fold/delta_nonce`, `fold/alpha_nonce`). `StepShape::new` accepts only `op_bound ∈ {27, 128}`;
+production entry points (`Package::from_bytes_with_profile` and
+`compress::verify`) admit only `Profile::V1` and `Profile::V2_RADIX7_KEY28`.
+
+- **Wire formats:** Kind-11 `LaneKey` carries versions 3 (full accumulator) and 4
+  (compact accumulator) when `op_bound ≠ 128`, appending the explicit 8-byte
+  `op_bound` word (`LaneKeyCodec`, verified on 4 accept and 12 reject Lean vectors).
+  Kind-15 compressed proofs stay context-supplied (`CompressedFinalProof::from_bytes`,
+  verified byte-for-byte against Lean's 57,999-byte `[1, 2]`-step `Key28File` vector
+  and 5 reject mutations).
+- **Compression verification keys and setup modes:** `PGL-COMPRESS-VK2` binds
+  `(blocks, kappa, AkitaSetupMode::{Recursive, Direct}, commitment, setup_prefixes)`
+  in `compress/key.rs`, and `compress/akita/verifier.rs` shares one generic
+  `build_verifier<C>` path across both setup modes and recursive/direct-fresh rows.
+- **Constant-time septenary path:** `Secret::lane_digits_radix(..., 7)` uses the
+  branchless `INV7 = 0x6DB6_DB6D_B6DB_6DB7` multiplier (`septenary_step`),
+  `SeptenaryScaled` accumulates scaled base-7 witnesses without secret branches,
+  and `tests/ct_timing.rs` includes `dudect` timing probes for radix-7 `encode`,
+  `lane_digits_radix(..., 7)`, and `SeptenaryScaled`.

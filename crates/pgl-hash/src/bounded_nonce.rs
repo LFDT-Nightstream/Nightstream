@@ -33,9 +33,6 @@ impl BoundedNonceProfile {
     /// bound `<= 2^-140`.
     pub const V2_T27_B8: Self = Self { threshold_t: 27, nonce_bits: 8 };
 
-    /// Narrower-threshold profile (`T = 21, b = 9`, `v2SamplerT21B9`).
-    pub const V2_T21_B9: Self = Self { threshold_t: 21, nonce_bits: 9 };
-
     /// Strict upper bound `2^b` on valid nonces.
     #[inline]
     pub const fn nonce_limit(self) -> u64 {

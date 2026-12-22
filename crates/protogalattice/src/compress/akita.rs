@@ -263,7 +263,7 @@ impl Schedules {
 
     #[cfg(test)]
     pub(crate) fn catalog(&self) -> Result<config::TrustedScheduleCatalog<Config>, CompressError> {
-        schedule::catalog(self)
+        schedule::catalog_for::<Config>(self)
     }
 
     pub(crate) fn catalog_for<C: config::CommitmentConfig>(&self) -> Result<config::TrustedScheduleCatalog<C>, CompressError> {

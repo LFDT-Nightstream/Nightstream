@@ -33,7 +33,9 @@ jobs:
           python3 paper/checks/field_embedding.py
           python3 paper/checks/msis_cost.py
           python3 paper/checks/akita_msis.py
+          python3 paper/checks/akita_msis.py --proto-v2
           python3 paper/checks/v1_security.py
+          python3 paper/checks/v2_security.py
           python3 paper/checks/merged_costs.py
           python3 paper/checks/step_security.py
           python3 paper/checks/hybrid_costs.py

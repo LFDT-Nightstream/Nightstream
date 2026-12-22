@@ -59,7 +59,6 @@ pub(crate) const ROW_VARS: usize = 5;
 pub(crate) const KAPPA: usize = Profile::V1.kappa as usize;
 
 /// The row-variable count `⌈log₂ κ⌉` padding `κ` rows into a power of two.
-#[allow(dead_code)]
 pub(crate) const fn row_vars_for(kappa: usize) -> usize {
     kappa.next_power_of_two().trailing_zeros() as usize
 }
@@ -615,8 +614,7 @@ pub(crate) fn key_cells(seed: &[u8; 32], blocks: usize) -> Vec<Base> {
     key_coefficients(seed, blocks, KAPPA, base)
 }
 
-#[cfg(feature = "prover")]
-#[allow(dead_code)]
+#[cfg(all(test, feature = "prover"))]
 pub(crate) fn key_words(seed: &[u8; 32], blocks: usize) -> Vec<u64> {
     key_words_for_kappa(seed, blocks, KAPPA)
 }

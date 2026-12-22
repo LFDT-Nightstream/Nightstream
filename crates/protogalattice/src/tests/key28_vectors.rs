@@ -318,11 +318,14 @@ fn lane_fs_key28_vectors_match_lean_byte_for_byte() {
         assert!((-3..=3).contains(&d), "digit out of [-3, 3] for {orig}");
         assert_eq!(7 * c + d, orig, "7 * q + d != orig for {orig}");
     }
-    // Unsupported op_bound must report ShapeError::OpBound specifically.
-    assert_eq!(
-        StepShape::new(toy_ccs.summary(), &Profile::V2_RADIX7_KEY28.with_op_bound(42)),
-        Err(crate::circuit::ccs::shape::ShapeError::OpBound(42)),
-    );
+    // Unsupported op_bound values must report ShapeError::OpBound specifically.
+    for bad_t in [21u64, 42] {
+        assert_eq!(
+            StepShape::new(toy_ccs.summary(), &Profile::V2_RADIX7_KEY28.with_op_bound(bad_t)),
+            Err(crate::circuit::ccs::shape::ShapeError::OpBound(bad_t)),
+            "op_bound={bad_t} must be rejected"
+        );
+    }
 }
 
 #[test]
@@ -844,6 +847,20 @@ fn key28_step_json_proves_byte_exact() {
         }
     }
 
+    // Check all 12 Lean-emitted kind-11 LaneKey reject vectors fail under both protocols.
+    let reject_keys = root.list("lane_key_reject_cases");
+    assert_eq!(reject_keys.len(), 12);
+    for case in &reject_keys {
+        let name = case.str("name");
+        let bytes = case.hex("hex");
+        for protocol in [LaneProtocol::V1, LaneProtocol::CompactV2] {
+            assert!(
+                LaneKey::from_protocol_bytes(protocol, &bytes).is_err(),
+                "Lean kind-11 reject {name} must fail under {protocol:?}"
+            );
+        }
+    }
+
     // Check first_round 9-point honest message against Lean's step-1 round-0 message.
     let expected_first_round: Vec<E> = p.0["first_round"]
         .as_array()
@@ -1010,11 +1027,7 @@ fn compress_verify_rejects_unproved_key28_profiles() {
     let ccs = empty_lane_ccs(Profile::KEY28_LOG_ELEMENTS as usize);
     let dummy_proof = super::compress_argument::honest();
 
-    for bad_profile in [
-        Profile::V2_TERNARY_KEY28,
-        Profile::V2_RADIX7_KEY28.with_op_bound(21),
-        Profile::V2_RADIX7_KEY28.with_op_bound(128),
-    ] {
+    for bad_profile in [Profile::V2_TERNARY_KEY28, Profile::V2_RADIX7_KEY28.with_op_bound(128)] {
         let cols = 1usize << ccs.summary().log_cols();
         let layout = Layout::from_spans_radix(
             cols,
@@ -1036,6 +1049,69 @@ fn compress_verify_rejects_unproved_key28_profiles() {
             Err(CompressError::Statement("a run does not match a proved production profile")),
             "compress::verify must reject unproved profile {bad_profile:?}"
         );
+    }
+}
+
+#[cfg(feature = "compress")]
+#[test]
+fn key28_kind15_file_matches_lean_byte_for_byte() {
+    use crate::compress::key::SEED;
+    use crate::lifecycle::{CompressedFinalProof, LaneIvcKey, RunStatement};
+
+    let root = Case(load_json("compression_v2_binding/binding.json"));
+    let k15 = root.sub("key28_kind15_file");
+    let steps: Vec<u32> = k15.words("steps").into_iter().map(|s| s as u32).collect();
+    assert_eq!(steps, vec![1, 2]);
+    let main_rounds = k15.u64("main_rounds") as usize;
+    let key_rounds = k15.u64("key_rounds") as usize;
+    let lean_bytes = k15.hex("encoded_hex");
+
+    // Build a minimal key28 LaneIvcKey with matching shape (ell1 = 18, s = 4, deg = 7, w = 4,
+    // kappa = 16, b = 4, op_bound = 27) so CompressedFinalProof::from_bytes parses Lean's bytes.
+    let rows = 1usize << (6 + Profile::KEY28_LOG_ELEMENTS as usize);
+    let matrices = vec![vec![], vec![], vec![], vec![]];
+    let terms = vec![crate::circuit::ccs::Term { coeff: Fq::ONE, mats: vec![0, 0, 0, 0, 0, 0, 0] }];
+    let ccs = Ccs::unpadded(rows, 16, matrices, terms, 4).expect("key28 shape CCS");
+    let cols = 1usize << ccs.summary().log_cols();
+    let blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
+    let head = 1 + 2 * 4;
+    let layout = Layout::from_spans_radix(cols, blocks, 23, 7, head, &vec![Span::Field; cols - head])
+        .expect("key28 layout");
+    let setup = LaneSetup::new(ccs, layout, Profile::V2_RADIX7_KEY28, KeySpec::Seed(SEED))
+        .expect("key28 setup");
+    let ivc_key = LaneIvcKey::from_setup(setup);
+    let zero_state = [Fq::ZERO; 4];
+    let statements: Vec<RunStatement<'_>> = steps
+        .iter()
+        .map(|&n| RunStatement { key: &ivc_key, steps: n, z0: &zero_state, zn: &zero_state })
+        .collect();
+
+    let decoded = CompressedFinalProof::from_bytes(&statements, &lean_bytes)
+        .expect("Rust CompressedFinalProof::from_bytes must decode Lean Key28File bytes");
+    assert_eq!(decoded.to_bytes(), lean_bytes, "kind-15 key28 round-trip must be byte-exact");
+    assert_eq!(decoded.argument.rounds.len(), main_rounds);
+    assert_eq!(decoded.argument.key_rounds.len(), key_rounds);
+
+    let reject_cases = k15.list("reject_cases");
+    assert_eq!(reject_cases.len(), 5);
+    for case in &reject_cases {
+        let name = case.str("name");
+        let bytes = case.hex("encoded_hex");
+        match name {
+            "bad_rounds" => {
+                // `from_bytes` reads the wire round count; either decoding fails or the decoded
+                // round count disagrees with `main_rounds`, which the verifier rejects.
+                if let Ok(parsed) = CompressedFinalProof::from_bytes(&statements, &bytes) {
+                    assert_ne!(parsed.argument.rounds.len(), main_rounds, "bad_rounds must mismatch main_rounds");
+                }
+            }
+            _ => {
+                assert!(
+                    CompressedFinalProof::from_bytes(&statements, &bytes).is_err(),
+                    "kind-15 reject {name} must fail CompressedFinalProof::from_bytes"
+                );
+            }
+        }
     }
 }
 

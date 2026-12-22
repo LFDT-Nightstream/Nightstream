@@ -125,6 +125,11 @@ impl LaneIvcKey {
         self.setup.clone()
     }
 
+    #[cfg(test)]
+    pub(crate) fn from_setup(setup: LaneSetup) -> LaneIvcKey {
+        LaneIvcKey { setup }
+    }
+
     /// `stateHash ⟨key, i, z0, zi, running⟩` (`LaneIVC.stateHash`): the output state a final proof
     /// of `i` steps from `z0` to `zi` must carry, with `running` its `U_i`.
     pub fn state_hash(&self, i: u32, z0: &[Fq], zi: &[Fq], running: &LaneAccumulator) -> Vec<Fq> {

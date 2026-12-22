@@ -21,7 +21,6 @@ use crate::circuit::ccs::spectral_q15::{
 fn profile_for(t: u64, b: u64) -> BoundedNonceProfile {
     match (t, b) {
         (27, 8) => BoundedNonceProfile::V2_T27_B8,
-        (21, 9) => BoundedNonceProfile::V2_T21_B9,
         other => panic!("unexpected sampler profile {other:?}"),
     }
 }
@@ -59,12 +58,11 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
 
     // 3. Exact Q2.30 thresholds check.
     let thresholds = root.sub("thresholds");
-    for t in [21u64, 26, 27] {
+    for t in [26u64, 27] {
         assert_eq!(q15_threshold_sq(t), thresholds.u64(&t.to_string()));
     }
 
     let ccs_t27 = spectral32_ccs(27);
-    let ccs_t21 = spectral32_ccs(21);
 
     // 4. Positive cases: prover nonce search, exact sponge words, challenge coeffs,
     //    32-root Q15 evaluations, base-3 slack digits, and all 864 CCS rows.
@@ -115,15 +113,14 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
             assert_eq!(got.as_slice(), exp.as_slice(), "accept[{idx}] slack root {k}");
         }
 
-        let ccs = if t == 27 { &ccs_t27 } else { &ccs_t21 };
         let z = spectral32_assignment(&found_ch, t).expect("honest CCS assignment");
         assert!(case.bool("rows_hold"));
-        assert_eq!(failing_spectral_rows(ccs, &z), Vec::<usize>::new(), "accept[{idx}] 864 CCS rows");
+        assert_eq!(failing_spectral_rows(&ccs_t27, &z), Vec::<usize>::new(), "accept[{idx}] 864 CCS rows");
     }
 
-    // 5. All 5 isolated negative cases.
+    // 5. All 4 isolated negative cases.
     let reject_cases = root.list("reject_cases");
-    assert_eq!(reject_cases.len(), 5);
+    assert_eq!(reject_cases.len(), 4);
     for case in &reject_cases {
         let name = case.str("name");
         let t = case.u64("T");
@@ -133,7 +130,7 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
         let nonce = case.u64("nonce");
 
         match name {
-            "high_norm_nonce_t27" | "high_norm_nonce_t21" => {
+            "high_norm_nonce_t27" => {
                 let err = bounded_nonce::verify(profile, seed, nonce).expect_err("must reject high norm");
                 assert_eq!(
                     err,
@@ -146,12 +143,6 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
                 );
                 let (_, ch) = bounded_nonce::draw(seed, Fq::from_canonical(nonce).unwrap());
                 assert!(spectral32_assignment(&ch, t).is_none(), "{name} cannot build Q15 witness");
-                if t == 21 {
-                    assert!(
-                        bounded_nonce::verify(BoundedNonceProfile::V2_T27_B8, seed, nonce).is_ok(),
-                        "t21 reject fixture must pass at T = 27"
-                    );
-                }
             }
             "nonce_out_of_range" => {
                 let err = bounded_nonce::verify(profile, seed, nonce).expect_err("must reject out-of-range nonce");
@@ -166,9 +157,8 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
                 // 8-bit nonce-range recomposition row fails in isolation.
                 let (_, ch) = bounded_nonce::draw(seed, Fq::from_canonical(nonce).unwrap());
                 assert!(pgl_arith::spectral::passes_q15(&ch, t));
-                let ccs = if t == 27 { &ccs_t27 } else { &ccs_t21 };
                 let z = spectral32_assignment(&ch, t).expect("spectral rows hold");
-                assert_eq!(failing_spectral_rows(ccs, &z).len(), case.words("failed_spectral_rows").len());
+                assert_eq!(failing_spectral_rows(&ccs_t27, &z).len(), case.words("failed_spectral_rows").len());
                 let bits: Vec<u64> = (0..b).map(|i| (nonce >> i) & 1).collect();
                 assert_eq!(bits, case.words("nonce_bits"));
                 let mut failed_range = Vec::new();
@@ -208,9 +198,8 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
             }
             "forged_q15_slack_row" => {
                 let (_, ch) = bounded_nonce::verify(profile, seed, nonce).expect("honest draw valid");
-                let ccs = if t == 27 { &ccs_t27 } else { &ccs_t21 };
                 let mut z = spectral32_assignment(&ch, t).expect("honest witness");
-                assert_eq!(failing_spectral_rows(ccs, &z), Vec::<usize>::new());
+                assert_eq!(failing_spectral_rows(&ccs_t27, &z), Vec::<usize>::new());
 
                 let root_idx = case.u64("root_index") as usize;
                 let digit_idx = case.u64("digit_index") as usize;
@@ -218,12 +207,12 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
                 assert_eq!(z[col].get(), case.u64("original_digit"));
                 z[col] = Fq::from_canonical(case.u64("forged_digit")).unwrap();
 
-                let failed = failing_spectral_rows(ccs, &z);
+                let failed = failing_spectral_rows(&ccs_t27, &z);
                 assert_eq!(failed, vec![case.u64("row_index") as usize]);
 
                 // Also verify a non-ternary digit (3) triggers its own ternary gate row (27*k + 2 + i).
                 z[col] = Fq::from_canonical(3).unwrap();
-                let failed_non_ternary = failing_spectral_rows(ccs, &z);
+                let failed_non_ternary = failing_spectral_rows(&ccs_t27, &z);
                 assert!(failed_non_ternary.contains(&(27 * root_idx + 2 + digit_idx)));
             }
             other => panic!("unexpected reject case {other}"),

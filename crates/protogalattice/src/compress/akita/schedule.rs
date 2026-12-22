@@ -38,11 +38,6 @@ pub(crate) fn catalog_for<C: CommitmentConfig>(schedules: &Schedules) -> Result<
     catalog_files::<C>(&files, Some(schedules.key_vars))
 }
 
-#[allow(dead_code)]
-pub(crate) fn catalog(schedules: &Schedules) -> Result<TrustedScheduleCatalog<Config>, CompressError> {
-    catalog_for::<Config>(schedules)
-}
-
 pub(crate) fn row<C: CommitmentConfig>(catalog: &TrustedScheduleCatalog<C>, shape: Shape) -> Result<&ResolvedScheduleRow, CompressError> {
     let single = |profile: &GroupCommitPhaseParams, vars: usize| profile.group.num_vars() == vars && profile.group.num_polynomials() == 1;
     catalog

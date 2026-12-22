@@ -1,3 +1,4 @@
+import ProtogaLattice.Claims.Ring.Toom8x4
 import ProtogaLattice.Claims.Fold
 import ProtogaLattice.Claims.FPrime
 import ProtogaLattice.Claims.IVC

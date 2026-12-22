@@ -110,6 +110,8 @@ roots = [
   "tests.Exec.ExecChange",
   "tests.Exec.ExecCompressionBinding",
   "tests.Exec.ExecV2Key28",
+  "tests.Exec.ExecV2Key28Sumcheck",
+  "tests.Exec.ExecV2Key28Comparator",
   "tests.Exec.ExecJointDirect",
   "tests.Exec.ExecJointLive",
   "tests.Exec.ExecJointMemory",
@@ -210,3 +212,9 @@ root = "scripts.lane_package_key28_vectors"
 [[lean_exe]]
 name = "pgl-lane-fs-key28-vectors"
 root = "scripts.lane_fs_key28_vectors"
+
+[[lean_lib]]
+name = "V2Key28Comparator"
+srcDir = "comparator"
+roots = ["Trusted.V2Key28"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }

@@ -143,11 +143,16 @@ def Key28Complete : Prop :=
       (S).Accepts (Key28.finalCheck X)
         ⟨ws.length, z, ws.foldl (X).F z, Key28.prove X (Circuit.Key28.write Y) z ws⟩
 
+theorem v2Key28Lane_run : Key28Complete h8 seed B spans :=
+  fun fits hs => Key28.complete_on X (Circuit.Key28.write Y)
+    (key28_profile h8 seed B spans) (key28_encodes h8 seed B spans fits hs)
+
 theorem v2Key28Lane_complete : Key28Complete h8 seed B spans ∧
     (V2Key28LaneFits h8 B spans → B.FitsSpans spans → Key28Terminal h8 seed B spans) :=
-  ⟨fun fits hs => Key28.complete_on X (Circuit.Key28.write Y)
-    (key28_profile h8 seed B spans) (key28_encodes h8 seed B spans fits hs),
-    v2Key28Lane_terminal h8 seed B spans⟩
+  ⟨v2Key28Lane_run h8 seed B spans, v2Key28Lane_terminal h8 seed B spans⟩
+
+theorem v2Key28Lane_reverse (fits : V2Key28LaneFits h8 B spans) : Key28.Sound h8 seed B spans :=
+  Key28.sound h8 seed B spans (v2Key28Lane_circuitSound h8 seed B spans fits)
 
 def Key28Knowledge : Prop :=
   Key28.Extraction X ∧ (∀ j ≤ 64, Key28.beta j ≤ Params.v2Key28.wholeL2MSIS.β) ∧

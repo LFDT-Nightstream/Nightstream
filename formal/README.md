@@ -42,9 +42,10 @@ The caller fixes the coefficients that go on the wire.
 | Task | Executable starting point | What the substitution preserves |
 |---|---|---|
 | Lane fold | [laneScC](ProtogaLattice/Implementation/Folding/Lane/Computation/Prover.lean) and [LaneRounds.ofLine](ProtogaLattice/Proofs/Folding/Lane/Sumcheck.lean) | [LaneExecution](tests/Exec/ExecFoldingSumcheck.lean) preserves the step and run, including statement, proof bytes and next state. The existing completeness and final check apply. |
+| Key28 lane fold | [RadixSeven.laneScC](ProtogaLattice/Proofs/IVC/Scheme/RadixProver.lean) and [Key28.LaneRounds.ofLine](ProtogaLattice/Proofs/Folding/Lane/RadixSumcheck.lean) | [Key28LaneExecution](tests/Exec/ExecV2Key28Sumcheck.lean) checks four-point interpolation with either fold. The proof, nonce choices and 5,856 bytes agree. Given valid inputs and successful nonce search, `Key28.fold_complete_with` gives verifier acceptance and the next running relation. |
 | Merged fold | [mergedHonestC](ProtogaLattice/Implementation/Folding/Merged/Computation/Prover.lean) and [MergedProverC.ofLine](ProtogaLattice/Proofs/Folding/Merged/Sumcheck.lean) | [MergedComplete](tests/Exec/ExecFoldingSumcheck.lean) covers both message widths. Under the original validity and public-input conditions the executable verifier accepts and both sets of opening claims are exact. |
 | Range proof | [ncRqHonestC](ProtogaLattice/Implementation/Folding/Range/Computation/Rq.lean) and [NCRqProverC.ofLine](ProtogaLattice/Proofs/Folding/Range/Sumcheck.lean) | [MergedRangeChecks](tests/Exec/ExecFoldingSumcheck.lean) covers the merged and range checks. The range replacement also inherits completeness. |
-| Kind 15 fresh | [LaneReuse.change](ProtogaLattice/Proofs/Compression/Argument/LaneReuse.lean) | [LaneReuseCheck](tests/Exec/ExecLaneReuse.lean) connects the lane prover at the initial accumulator to the 25 fresh rounds of nine coefficients. |
+| Kind 15 fresh | [LaneReuse.change](ProtogaLattice/Proofs/Compression/Argument/LaneReuse.lean) | [LaneReuseCheck](tests/Exec/ExecLaneReuse.lean) connects the v1 lane prover at the initial accumulator to the 25 fresh rounds of nine coefficients. |
 | Kind 15 main and key | [TableRounds](ProtogaLattice/Proofs/Compression/Argument/TableRounds.lean) with the [cubic and product expressions](ProtogaLattice/Proofs/Compression/Verifier/AggregateRounds.lean) | [ScheduledFileSubstitution](tests/Exec/ExecScheduledSumcheck.lean) covers fresh, main and key together. It preserves all encoded bytes and the verifier's replay. |
 | Kind 17 fresh | [Reference.prover and Reference.tail](ProtogaLattice/Proofs/Compression/Fresh/Direct/Reference.lean) | [FileSubstitution](tests/Exec/ExecScalarSubstitution.lean) preserves the file and replay. The seven transmitted coefficients recover the degree-eight message using the equality coordinate and running claim. |
 | Kind 17 scalar | [Scalar.drive](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarRounds.lean) and [Scalar.driveBy](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarSubstitution.lean) | [FileSubstitution](tests/Exec/ExecScalarSubstitution.lean) covers both kind-17 senders, including the named values, witness evaluation and final transcript. |
@@ -98,10 +99,13 @@ The opening protocol and the compiled Rust program remain separate verification 
 
 * [Lane folding](../crates/protogalattice/src/folding/prove.rs) runs the step in `prove_on()`. The same backend computes fresh messages in `on_fresh()` with a zero accumulator and zero low challenge.
   The step drops the linear coefficient. Kind 15 sends all nine coefficients.
+  Key28 has 24 fresh rounds, six over coefficient bits and eighteen over position bits.
+  For the Key28 step, `prove_on()` appends four nonce words to the 5,824-byte proof after choosing them in transcript order.
+  [Key28.proofWith_wire](ProtogaLattice/Proofs/Folding/Lane/RadixSumcheck.lean) covers the resulting 5,856 bytes.
   [The Rust step test](../crates/protogalattice/src/tests/lane.rs) compares the proof bytes with [Lean's step vectors](../vectors/lane_fs/step.json) on one and three threads, including three cases with a nonzero accumulator.
   Run `cargo test --locked -p protogalattice --lib lane_step_json_proves_byte_exact` from the repository root.
   DR-015 merged and DR-003 standalone range have Lean callers. Rust uses the combined lane step, so there are no separate Rust producers for those two proofs.
-* [Compression](../crates/protogalattice/src/compress/prover.rs) uses `fresh_rounds()` or `sumcheck()` per run for kind 15.
+* [Compression](../crates/protogalattice/src/compress/prover.rs) calls [the folding prover’s `fresh_rounds()` or `sumcheck()`](../crates/protogalattice/src/folding/prove.rs) per run for kind 15.
   Its main phase calls `prove()` or `prove_structured()` for the cubic, then `prove_key_product()` for the key.
 * [The all-fresh route](../crates/protogalattice/src/compress/mod.rs) selects kind 17 under its own eligibility checks.
   It batches `DirectFresh::batched_sumcheck()` by shape and calls `prove_fresh_only()` for the scalar sum-check.
@@ -113,7 +117,8 @@ The opening protocol and the compiled Rust program remain separate verification 
 Build the audited callers from `formal/`.
 
 ```sh
-lake build --wfail +tests.Exec.ExecSumcheckChain +tests.Exec.ExecFoldingSumcheck \
+LEAN_NUM_THREADS=4 lake build --wfail +tests.Exec.ExecSumcheckChain +tests.Exec.ExecFoldingSumcheck \
+  +tests.Exec.ExecV2Key28Sumcheck +tests.Exec.ExecV2Key28Comparator \
   +tests.Exec.ExecLaneReuse +tests.Exec.ExecScheduledSumcheck +tests.Exec.ExecScalarSubstitution
 ```
 
@@ -629,6 +634,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Claims/Compression/`
 
 * [History.lean](ProtogaLattice/Claims/Compression/History.lean): Compressed reference-verifier histories under admitted opening transfer
+* [KeyBinding.lean](ProtogaLattice/Claims/Compression/KeyBinding.lean): VK2 serialization, run rank and transcript separation
 * [TerminalCubic.lean](ProtogaLattice/Claims/Compression/TerminalCubic.lean): Raw terminal cubic guarantees for the deployed kind-15 verifier
 
 `ProtogaLattice/Claims/Cost/`
@@ -637,9 +643,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Claims/FPrime/`
 
+* [BoundedNonce.lean](ProtogaLattice/Claims/FPrime/BoundedNonce.lean): Bounded nonce search, challenge binding and replay
 * [Transition.lean](ProtogaLattice/Claims/FPrime/Transition.lean): Soundness and completeness of the augmented transition
 * [V1.lean](ProtogaLattice/Claims/FPrime/V1.lean): The augmented step at the v1 parameters
-* [V2Key28.lean](ProtogaLattice/Claims/FPrime/V2Key28.lean): Public radix-7 augmented circuit claims
+* [V2Key28.lean](ProtogaLattice/Claims/FPrime/V2Key28.lean): The radix-7 augmented transition and its encoded assignment
 
 `ProtogaLattice/Claims/Fold/`
 
@@ -693,13 +700,18 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/KnowledgeSoundness.lean): Reverse extraction for the single-function IVC
 * [RecursiveUpdate.lean](ProtogaLattice/Claims/IVC/RecursiveUpdate.lean): Running time of the recursive update in HyperNova Appendix H.3
 * [V1KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/V1KnowledgeSoundness.lean): Reverse extraction at the v1 parameters
-* [V2Key28KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/V2Key28KnowledgeSoundness.lean): Public rank-16 lane completeness and reverse extraction claims
+* [V2Key28Completeness.lean](ProtogaLattice/Claims/IVC/V2Key28Completeness.lean): Rank-16 run completeness and the terminal opening
+* [V2Key28KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/V2Key28KnowledgeSoundness.lean): Whole-witness tree extraction and conditional reverse extraction at rank 16
 
 `ProtogaLattice/Claims/Nebula/`
 
 * [BadSlots.lean](ProtogaLattice/Claims/Nebula/BadSlots.lean): Frequency of unbalanced whole runs
 * [EventBinding.lean](ProtogaLattice/Claims/Nebula/EventBinding.lean): Binding memory accesses to catalog events
 * [Memory.lean](ProtogaLattice/Claims/Nebula/Memory.lean): Soundness and completeness of memory checking
+
+`ProtogaLattice/Claims/Ring/`
+
+* [Toom8x4.lean](ProtogaLattice/Claims/Ring/Toom8x4.lean): Toom-8×4 evaluations, accumulation and CRT reconstruction
 
 `ProtogaLattice/Claims/Security/`
 
@@ -2255,6 +2267,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [PairDensity.lean](ProtogaLattice/Proofs/Folding/Lane/PairDensity.lean): Density of collision witnesses after selecting a pair of accepting final challenges
 * [Phases.lean](ProtogaLattice/Proofs/Folding/Lane/Phases.lean): Sequential and simultaneous contributions to a lane sum-check message
 * [RadixLayout.lean](ProtogaLattice/Proofs/Folding/Lane/RadixLayout.lean): Balanced odd-radix spans and exact base-seven field width
+* [RadixSumcheck.lean](ProtogaLattice/Proofs/Folding/Lane/RadixSumcheck.lean): Radix-7 sum-check substitution through nonce selection and folding
 * [Sumcheck.lean](ProtogaLattice/Proofs/Folding/Lane/Sumcheck.lean): DR-030 steps with alternative sum-check messages
 * [WholeL2Extract.lean](ProtogaLattice/Proofs/Folding/Lane/WholeL2Extract.lean): Lane extraction with a whole-witness Euclidean bound
 
@@ -3823,6 +3836,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecSumcheckFiles.lean](tests/Exec/ExecSumcheckFiles.lean): Simultaneous substitutions in both compression formats
 * [ExecSumcheckOptimizations.lean](tests/Exec/ExecSumcheckOptimizations.lean): Replacing the reference provers without changing the compression checks
 * [ExecV2Key28.lean](tests/Exec/ExecV2Key28.lean): Rank-16 balanced radix-7 circuit, folding and compressed extraction
+* [ExecV2Key28Comparator.lean](tests/Exec/ExecV2Key28Comparator.lean): Agreement with the frozen rank-16 verifier and whole-L2 witness
+* [ExecV2Key28Sumcheck.lean](tests/Exec/ExecV2Key28Sumcheck.lean): Four-point and pair-fold executions of the rank-16 prover
 
 `tests/Meta/`
 

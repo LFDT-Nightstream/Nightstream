@@ -169,6 +169,7 @@ private def claimNamespace (home : Name) : Option Name := do
   let owners : List (Name × Name) := [
     (`CCS, `CCS),
     (`Compiler, `Compiler),
+    (`Compression.KeyBinding, `KeyBinding),
     (`Compression.History, `CompressedHistory),
     (`Compression.TerminalCubic, `TerminalCubic),
     (`Cost, `Cost),
@@ -187,6 +188,7 @@ private def claimNamespace (home : Name) : Option Name := do
     (`History.TerminalRecovery, `HistoryExtraction),
     (`IVC.RecursiveUpdate, `RecursiveUpdate),
     (`IVC, `IVC),
+    (`Ring, `Ring),
     (`Nebula, `Nebula),
     (`Security.Deployed, `Deployed),
     (`Security.KeyOracle, `KeyOracle),

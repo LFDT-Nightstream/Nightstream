@@ -38,9 +38,15 @@ def check(base):
     old, empty, n = inventory(previous("STATUS.md").decode())
     new, blank, m = inventory(Path("STATUS.md").read_text())
     errors = []
-    for path in ("artifacts/claims-premises.tsv", "artifacts/open-claims.txt"):
-        if previous(path) != Path(path).read_bytes():
-            errors.append(f"changed {path}")
+    open_claims = "artifacts/open-claims.txt"
+    if previous(open_claims) != Path(open_claims).read_bytes():
+        errors.append(f"changed {open_claims}")
+    premises = "artifacts/claims-premises.tsv"
+    baseline = previous(premises).splitlines(keepends=True)
+    names = {row.split(b"\t", 1)[0] for row in baseline}
+    current = Path(premises).read_bytes().splitlines(keepends=True)
+    if [row for row in current if row.split(b"\t", 1)[0] in names] != baseline:
+        errors.append(f"changed baseline rows in {premises}")
     for reason, rows in [("missing or changed", old - new), ("missing description", blank - empty)]:
         for section, row in rows:
             errors.append(f"{reason} in {section} {row}")

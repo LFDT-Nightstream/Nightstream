@@ -13,6 +13,46 @@ import ProtogaLattice.Claims
 Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean` to regenerate it.
 -/
 
+#audit_axioms ProtogaLattice.Claims.KeyBinding.decodeVK2_encodeVK2
+#audit_axioms ProtogaLattice.Claims.KeyBinding.encodeVK2_injective
+#audit_axioms ProtogaLattice.Claims.KeyBinding.encodeVK1_ne_encodeVK2
+#audit_axioms ProtogaLattice.Claims.KeyBinding.checkKappa_eq_true_iff
+#audit_axioms ProtogaLattice.Claims.KeyBinding.vk2_tag_eq
+#audit_axioms ProtogaLattice.Claims.KeyBinding.vk2_transcript_diverged
+#audit_axioms ProtogaLattice.Claims.KeyBinding.freshOnlyStart_diverged
+#audit_axioms ProtogaLattice.Claims.KeyBinding.freshOnly_never_merges
+#audit_axioms ProtogaLattice.Claims.KeyBinding.rom_swap_le
+#audit_axioms ProtogaLattice.Claims.KeyBinding.v2Key28_gate_bound
+#audit_axioms ProtogaLattice.Claims.KeyBinding.v2Key28_compress_error
+#audit_axioms ProtogaLattice.Claims.FPrime.boxQ15Accept_27_card_ge
+#audit_axioms ProtogaLattice.Claims.FPrime.boxQ15Accept_26_card_ge
+#audit_axioms ProtogaLattice.Claims.FPrime.uniform_t27_nonce8_honest_failure_lt
+#audit_axioms ProtogaLattice.Claims.FPrime.uniform_t26_nonce11_honest_failure_lt
+#audit_axioms ProtogaLattice.Claims.FPrime.bounded_nonce_grinding_static_le
+#audit_axioms ProtogaLattice.Claims.FPrime.bounded_nonce_grinding_adaptive_le
+#audit_axioms ProtogaLattice.Claims.FPrime.bounded_nonce_grinding_bits
+#audit_axioms ProtogaLattice.Claims.FPrime.bounded_nonce_four_sequential
+#audit_axioms ProtogaLattice.Claims.FPrime.fprime_challenge_bind_sound
+#audit_axioms ProtogaLattice.Claims.FPrime.fprime_challenge_bind_complete
+#audit_axioms ProtogaLattice.Claims.FPrime.v2SamplerT27B8_transition
+#audit_axioms ProtogaLattice.Claims.FPrime.v2SamplerT21B9_transition
+#audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_fprime_sound
+#audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_fprime_encodes
+#audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_radix_encoding
+#audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_augmented
+#audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_fprime_base
+#audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_base
+#audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_complete
+#audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_terminal
+#audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_extraction
+#audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_beta
+#audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_circuitSound
+#audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_knowledgeSound
+#audit_axioms ProtogaLattice.Claims.IVC.v2Key28Lane_knowledgeSound_compressed
+#audit_axioms ProtogaLattice.Claims.Ring.preparePieces_cast
+#audit_axioms ProtogaLattice.Claims.Ring.toom8_sched_lane_cast
+#audit_axioms ProtogaLattice.Claims.Ring.toom8x4_prepare_crt_dot_eq_sum_mul_sched
+
 #audit_axioms ProtogaLattice.Claims.HistoryFinalFork.adaptive_predecessor_pair
 #audit_axioms ProtogaLattice.Claims.HistoryFinalFork.one_fold_extraction
 #audit_axioms ProtogaLattice.Claims.HistoryFinalFork.one_fold_attempts
@@ -487,6 +527,9 @@ Run `lake env lean -Dweak.premiseCensus.write=true tests/Meta/PremiseCensus.lean
 #audit_axioms ProtogaLattice.Claims.FPrime.sound
 #audit_axioms ProtogaLattice.Claims.FPrime.v1_encodes
 #audit_axioms ProtogaLattice.Claims.FPrime.v1_sound
+#audit_axioms ProtogaLattice.Claims.FPrime.v2Key28_encode_length
+#audit_axioms ProtogaLattice.Claims.FPrime.v2Key28FsVerify_bound
+#audit_axioms ProtogaLattice.Claims.FPrime.v2Key28FsVerify_encode
 #audit_axioms ProtogaLattice.Claims.Fold.complete
 #audit_axioms ProtogaLattice.Claims.Fold.extract_openings
 #audit_axioms ProtogaLattice.Claims.Fold.repaired_complete

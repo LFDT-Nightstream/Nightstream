@@ -1,5 +1,8 @@
 import ProtogaLattice.Proofs.IVC.Scheme.Septenary
+import ProtogaLattice.Claims.Compression.KeyBinding
 import ProtogaLattice.Claims.FPrime.V2Key28
+import ProtogaLattice.Claims.FPrime.BoundedNonce
+import ProtogaLattice.Claims.IVC.V2Key28Completeness
 import ProtogaLattice.Claims.IVC.V2Key28KnowledgeSoundness
 import ProtogaLattice.Implementation.Export.Circuits.LanePackageKey28Vectors
 import tests.Meta.AxiomAudit
@@ -51,16 +54,16 @@ def V2Key28CompressError : Prop :=
     (vf : VerifierData (Exec.IVC.Key28.compression A L cs bound table layout)),
     Exec.IVC.Key28.Fits A L cs bound table layout vf → error vf ≤ 1 / 2 ^ 120
 
-theorem compressError : V2Key28CompressError := Exec.IVC.Key28.error_le
+theorem compressError : V2Key28CompressError := Claims.KeyBinding.v2Key28_compress_error
 
 /-- Satisfying assignments imply the byte verifier's transition. All four accepted challenges
 have Euclidean operator norm at most 27. -/
 def V2Key28LaneFPrime : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8),
-    (17 ≤ ℓz → Claims.FPrime.Key28Base h8 seed) ∧
+    (17 ≤ ℓz → Circuit.Key28Claims.Key28Base h8 seed) ∧
     ∀ (B : Block Q 4) (spans : List Span), V2Key28LaneFits h8 B spans →
       let X := v2Key28LaneIVC h8 seed B spans
-      Claims.FPrime.Key28Augmented h8 seed B spans ∧
+      Circuit.Key28Claims.Key28Augmented h8 seed B spans ∧
       (v2Key28LaneScheme h8 seed B spans).CircuitSound (v2Key28LaneRelations h8 seed B spans) ∧
       (∀ π a, (Circuit.Key28.encode X π a).length = 5856) ∧
       ∀ x bs U, v2Key28FsVerify X x bs = some U →
@@ -76,11 +79,9 @@ theorem laneFPrime : V2Key28LaneFPrime := by
   intro B spans fits X
   refine ⟨Claims.FPrime.v2Key28_augmented h8 seed B spans fits,
     v2Key28Lane_circuitSound h8 seed B spans fits, ?_, ?_⟩
-  · intro π a
-    rw [Circuit.Key28.encode, List.length_append, length_encodeStackProof, RqC.length_encode]
-    rfl
+  · exact Claims.FPrime.v2Key28_encode_length X (key28_profile h8 seed B spans)
   · intro x bs U h
-    exact (v2Key28FsVerify_bound X x h).2
+    exact (Claims.FPrime.v2Key28FsVerify_bound X x h).2
 
 /-- For a fitting circuit, a valid run of up to 64 steps is accepted when nonce search succeeds at its base and every fold. -/
 def V2Key28LaneComplete : Prop :=
@@ -88,14 +89,22 @@ def V2Key28LaneComplete : Prop :=
     Key28Complete h8 seed B spans ∧
       (V2Key28LaneFits h8 B spans → B.FitsSpans spans → Key28Terminal h8 seed B spans)
 
-theorem laneComplete : V2Key28LaneComplete := Claims.IVC.v2Key28Lane_complete
+theorem laneComplete : V2Key28LaneComplete := by
+  intro ℓz h8 seed B spans
+  exact ⟨Claims.IVC.v2Key28Lane_complete h8 seed B spans,
+    Claims.IVC.v2Key28Lane_terminal h8 seed B spans⟩
 
 /-- Whole-witness tree extraction and reverse extraction with fold knowledge and closure. -/
 def V2Key28LaneKnowledgeSound : Prop :=
   ∀ {ℓz : ℕ} (h8 : 4 + 4 < 2 ^ ℓz) (seed : List UInt8) (B : Block Q 4) (spans : List Span),
     V2Key28LaneFits h8 B spans → Key28Knowledge h8 seed B spans
 
-theorem laneKnowledgeSound : V2Key28LaneKnowledgeSound := Claims.IVC.v2Key28Lane_knowledgeSound
+theorem laneKnowledgeSound : V2Key28LaneKnowledgeSound := by
+  intro ℓz h8 seed B spans fits
+  exact ⟨Claims.IVC.v2Key28Lane_extraction _ rfl, fun _ => Claims.IVC.v2Key28Lane_beta,
+    v2Key28_bounds_below_ceiling.1, Claims.FPrime.v2SamplerT27B8_transition,
+    Claims.IVC.v2Key28Lane_circuitSound h8 seed B spans fits,
+    Claims.IVC.v2Key28Lane_knowledgeSound h8 seed B spans fits⟩
 
 /-- VK2 binding, rank 16, wire kind 15 and the split-decider extraction bound under opening
 knowledge with admission of the chosen simulator, the layout conditions, fold knowledge and closure. -/
@@ -104,7 +113,8 @@ def V2Key28LaneCompressedKnowledgeSound : Prop :=
     V2Key28LaneFits h8 B spans → Key28CompressedKnowledge h8 seed B spans
 
 theorem laneCompressedKnowledgeSound : V2Key28LaneCompressedKnowledgeSound :=
-  Claims.IVC.v2Key28Lane_knowledgeSound_compressed
+  fun h8 seed B spans fits cfg wire =>
+    Claims.IVC.v2Key28Lane_knowledgeSound_compressed h8 seed B spans cfg wire fits
 
 private def oneBlock : Circuit.Key28.Shape 16 0 4 where
   sponge := Duplex.v1
@@ -205,6 +215,8 @@ end ProtogaLattice.Tests.ExecV2Key28
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.sound
 #audit_axioms ProtogaLattice.Exec.IVC.Key28.complete_on
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_circuitSound
+#audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_run
+#audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_reverse
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_terminal
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_complete
 #audit_axioms ProtogaLattice.Exec.IVC.v2Key28Lane_knowledgeSound

@@ -12,6 +12,18 @@
 | Compression | [Compressed history](Compression/History.lean) and [terminal cubic](Compression/TerminalCubic.lean) |
 | Security | [Deployed verifier](Security/Deployed/Verifier.lean), [reductions](Security/Reductions/) and [open obligations](Security/Open/) |
 
+## Key28 claims and caller obligations
+
+* [F′](FPrime/V2Key28.lean) requires a fitting layout. For `v2Key28_fprime_sound`, the assignment must satisfy the circuit and set column zero to one. For `v2Key28_radix_encoding`, the block must also fit its spans.
+* [Run completeness](IVC/V2Key28Completeness.lean) requires both fits, a valid run of at most 64 steps and successful nonce search at the base and every fold. The [bounded-nonce](FPrime/BoundedNonce.lean) failure estimates assume uniform independent draws.
+* [Reverse extraction](IVC/V2Key28KnowledgeSoundness.lean) requires fold knowledge, closure and stage admission. The compressed theorem also requires a ready layout and an admitted simulator meeting the opening bound. Its conclusion retains the collision and whole-witness Module-SIS events.
+* [VK2 binding](Compression/KeyBinding.lean) requires representable counts for injectivity. `v2Key28_gate_bound` checks rank 16 and kind 15. [Toom-8×4 reconstruction](Ring/Toom8x4.lean) requires both prepared schedules and at most `toom8MaxProducts` products.
+
+The [frozen comparator](../../comparator/Trusted/V2Key28.lean) specifies exact step acceptance and the seeded whole-witness bound.
+[The audited proofs](../../tests/Exec/ExecV2Key28Comparator.lean) check both equivalences.
+Public theorems must state their hypotheses and apply one source theorem directly.
+Regenerate the [premise list](../../artifacts/claims-premises.tsv) from [PremiseCensus](../../tests/Meta/PremiseCensus.lean) when adding a claim.
+
 ## Kind-14 history extraction
 
 Start with `HistoryExtraction.adaptive_ivc_from_submissions` in

@@ -35,10 +35,10 @@ row on these assignments before it writes.
 Lean-emitted suites in `vectors/rq/toom8x4.json`, `vectors/compression_v2_binding/`,
 `vectors/sampler_v2/`, `vectors/params/v2_key28.json`, `vectors/lane_fs_key28/`, and
 `vectors/lane_package_key28/` (using the same checked witness-fill glue as `vectors/lane_package/`),
-all of which name the Lean theorems behind them. Every vector file but
-`params/v1.json`, `kernels.json`, `ivc/ivc_v1.json`,
-`compressed/compressed_v1.json` and `poseidon2/v1.json` names
-the theorems behind it, and `formal/scripts/doc_names.py` checks that they exist. DR-027's unit F4
+all of which carry a top-level `theorems` list. Every vector file that includes a `theorems` list
+(whereas `vectors/kernels.json`, `params/v1.json`, `ivc/ivc_v1.json`, `compressed/compressed_v1.json`,
+`poseidon2/v1.json`, and several older fixture files omit one) has its cited Lean names checked by
+`formal/scripts/doc_names.py`. DR-027's unit F4
 deleted DR-015's step's, DR-020's refresh's and the two-slot IVC's families. DR-030's unit H6e
 deleted the families of DR-027's stacked step on the position cube, its `F'` and its IVC. Both
 deleted the families' exporters and checkers too.
@@ -491,4 +491,4 @@ The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of
 - **Rust differential conformance:**
   - The Lean kind-15 envelope carries VK2, ranks and parameter digests in-band. Rust's compressed proof obtains those from the registered context.
     The kind-11 codec follows Rust's field order and validation rules. The Lean proofs cover the Lean implementation.
-  - Rust remains outside the Lean proofs. Both the Python checkers and Rust tests independently verify the causal nonce transcript, step tags, two-fold prover byte-parity (on 1 and 3 threads), 9-point round-0 polynomial recovery, 31 `encodeLaneCBase` edge cases, 4×210 `preparePieces` words, kind-11 lane-key v1–v4 bytes (`LaneKeyWireCodec`), and the full-size `key28` `F'` package and golden base assignment in `vectors/lane_fs_key28/`, `vectors/lane_package_key28/`, and `vectors/rq/toom8x4.json`.
+  - Rust remains outside the Lean proofs. The Python checkers independently replay the causal nonce transcript, step tags, both prover folds and all 16 rounds, 31 `encodeLaneCBase` edge cases, 4×210 `preparePieces` words, kind-11 lane-key v1–v4 bytes (`LaneKeyWireCodec`), and the full-size `key28` `F'` package and golden base assignment in `vectors/lane_fs_key28/`, `vectors/lane_package_key28/`, and `vectors/rq/toom8x4.json`. The Rust tests in `crates/protogalattice/src/tests/key28_vectors.rs` and `crates/pgl-arith/tests/rq_vectors.rs` verify those same suites byte-for-byte, including two-fold prover byte-parity on 1 and 3 threads and 9-point round-0 polynomial recovery.

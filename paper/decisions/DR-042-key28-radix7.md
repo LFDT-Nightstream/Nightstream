@@ -47,7 +47,8 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
 
 ## Measured Performance (`4 × 2` Compression)
 
-Measured on Linux x86_64 with Rust 1.99.1, default compiler flags (no `-C target-cpu`, no Akita patches, `--test-threads=1`, `2026-12-22`), comparing four two-step lane IVC runs (including real recursive `F'` steps with DR-041 bounded-nonce Q15 verification, full compressed final proof serialization, and compressed verification) on Lean-emitted `F'` packages:
+Measured on Linux x86_64 with Rust 1.99.1, default compiler flags (no `-C target-cpu`, no Akita patches, `--test-threads=1`, `2026-12-22`), comparing four two-step lane IVC runs (including real recursive `F'` steps with DR-041 bounded-nonce Q15 verification, full compressed final proof serialization, and compressed verification) on Lean-emitted `F'` packages.
+The existing v1 benchmark (`crates/protogalattice/src/tests/compress_final.rs`) runs the `inverse` test application while the `key28` benchmarks (`crates/protogalattice/src/tests/key28_vectors.rs`) run the reference `chain` application; key commit, compression prove time, and peak RSS are dominated in both cases by `F'`'s witness width `m` and Akita's key polynomial size (`2^30` vs `2^28`).
 
 | Metric (`4 × 2` lane IVC runs, default flags) | v1 `key30` (`κ = 17`, `m = 2^19`, base-3) | `key28` radix-7 recursive (`κ = 16`, `m = 2^18`, base-7) | `key28` radix-7 direct (`κ = 16`, `m = 2^18`, base-7) |
 |---|---|---|---|

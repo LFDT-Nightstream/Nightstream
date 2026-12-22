@@ -19,13 +19,14 @@
 //! bundle of the step before DR-027; kinds 1, 7, 8 and 9 the key, the accumulator, the bundle and
 //! the final proof of DR-027's stacked step on the position cube, and kind 10 the compressed final
 //! proof of its runs (DR-028's unit C8), before DR-030 moved v1 to the lane cube. No decoder reads
-//! them. Header: `b"PGL"`, a kind byte, a version byte (`1` for v1, `2` for compact v2; `LaneKey`
-//! additionally uses `3` for v1 bounded-nonce and `4` for compact v2 bounded-nonce). Decoders are
-//! exact (no trailing bytes) and read public bytes only, checking canonicality of every decoded
-//! field word (while `LaneBundle` copies its opaque proof bytes for the step verifier's
-//! `replay_proof` to check). Derived values
-//! (tags, digests, the proof length) are never stored: a decoder recomputes them from the shape
-//! (per *derive instead of sync*).
+//! them. Header: `b"PGL"`, a kind byte, a version byte (`1` for standalone `Commitment` regardless
+//! of protocol and for v1 protocol envelopes, `2` for compact v2 envelopes; `LaneKey` additionally
+//! uses `3` for v1 bounded-nonce and `4` for compact v2 bounded-nonce). Decoders are exact (no
+//! trailing bytes) and read public bytes only, checking canonicality of every decoded field word
+//! (while `LaneBundle` copies its opaque proof bytes for the step verifier's `replay_proof` to
+//! check). Derived values (tags, the accumulator digest, and the proof length) are never stored: a
+//! decoder recomputes them from the shape (per *derive instead of sync*), whereas `LaneKey` stores
+//! its four-word `pp` digest explicitly.
 //!
 //! `Writer::raw` and `Reader::raw` read and write without a header. The prover's witness export
 //! uses them (`LaneRunState::export_witness`), and `Reader::raw` reads Lean's package for `F'`

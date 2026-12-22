@@ -456,7 +456,7 @@ The v1 profile, its frozen comparator statements, and its committed vectors stay
 The `key28` balanced radix-7 profile (`Params.v2Key28`) adds a parallel chain of evidence with the following trust boundaries:
 
 - **Unconditionally proved in Lean (standard axioms only: `propext`, `Classical.choice`, `Quot.sound`):**
-  - 2D Toom-8 × Toom-4 word preparation and CRT dot-product recovery up to `toom8MaxProducts` (`Toom8x4CrtDot`).
+  - 2D Toom-8 × Toom-4 word preparation and CRT dot-product recovery for `n ≤ toom8MaxProducts` under both `PreparedSchedule` hypotheses (`Toom8x4CrtDot`).
   - Odd balanced span layouts and the exact 23-digit base-7 width for `F_q` (`RadixSpanLayout`), whole-witness `L_2` LogUp and tree-extraction norm bounds (`WholeL2LogUpExtraction`), the `F'` sampler interface (`FPrimeSamplerContractV1`), and the profile family checks (`ProfileFamilyV1`).
   - `PGL-COMPRESS-VK2` round-trip, injectivity, disjointness from `VK1` (for fitting `u64` counts), fresh-only duplex state separation when `κ` or setup mode differs on equal commitment and setup-prefix payloads, per-run rank equality checking, and fresh-only `compress/wire_kind` state separation (`CompressionKeyV2Binding`, `CompressionKappaCheck`, `FreshOnlyWireKindSeparation`).
   - Q15 spectral table accuracy and soundness/completeness of the 864-row CCS gadget (`SpectralQ15GadgetSoundness`), and `F'` challenge-binding transitions for `v2SamplerT27B8` and `v2SamplerT21B9` (`FPrimeBoundedNonceContract`).

@@ -26,7 +26,8 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
    - `Params.v2Key28` (radix-7): `beta_bkz = 571`, `d = 3,832`, **151.31 bits** ADPS16 quantum, **166.73 bits** classical, **192.15 bits** MATZOV.
    - `Params.v2Key28Ternary`: `beta_bkz = 650`, `d = 4,018`, **172.25 bits** ADPS16 quantum, **189.80 bits** classical, **214.24 bits** MATZOV.
    As with v1, these figures price the extracted Module-SIS instance alone; because key28's tree extractor has `2^37 · 3 · 9^24 ≈ 2^114.7` leaves, the formal reductions establish no concrete end-to-end knowledge-soundness bit level.
-   For up to 128 claims under `V2Key28CompressError`'s explicit size hypotheses (2 column variables, at most 24 witness variables per claim, every lookup bound at most 24,576, and at most 31 span variables), the compressed verifier's per-query soundness error is at most `2^−120`.
+   `v2Key28Lane_grid_error` publishes the accepted-set step error bound (`< 1 / 2^120`, `Exec.IVC.Key28.grid_error`) in `Claims/IVC/V2Key28KnowledgeSoundness.lean`.
+   For up to 128 claims under `V2Key28CompressError`'s explicit size hypotheses (2 column variables, at most 24 witness variables per claim, lookup bounds at most 24,576, and at most 31 span variables), the compressed verifier's per-query soundness error is at most `2^−120`.
 
 3. **Multi-profile compression key binding (`PGL-COMPRESS-VK2`).**
    - Non-v1 verification keys serialize with the 16-byte prefix `PGL-COMPRESS-VK2` followed by `u64` little-endian block count `blocks`, `u64` little-endian rank `κ`, and `u8` setup mode (`0` = recursive, `1` = direct), before the length-prefixed commitment and setup-prefix payloads (`CompressionKey.encodeVK2`).
@@ -42,7 +43,7 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
      Versions 1 (full) and 2 (compact) imply operator bound 128. Versions 3 (full) and 4 (compact) carry bound 27 as LE8 after the LE4 rank, range parameter and fold limit.
      The decoder checks the selected protocol, rejects explicit 128, validates the profile and CCS summary, and consumes the four digest words and all input.
      The caller authenticates the digest.
-   - Using the `L_∞`-native SIS estimator in `paper/checks/msis_cost.py`, `paper/checks/akita_msis.py --proto-v2` certifies that every row of all six unpatched schedules clears the security floors (`L2 q ≥ 173.57` bits; `Linf β_bkz ≥ 639`, `q ≥ 169.34` bits, `MATZOV ≥ 214.20` bits).
+   - Using the `L_∞`-native SIS estimator documented in `paper/decisions/DR-043-linf-sis-estimator.md` (`paper/checks/msis_cost.py`), `paper/checks/akita_msis.py --proto-v2` certifies that every row of all six unpatched schedules clears the security floors (`L2 q ≥ 173.57` bits; `Linf β_bkz ≥ 639`, `q ≥ 169.34` bits, `MATZOV ≥ 214.20` bits).
 
 5. **Concrete IVC completeness and knowledge soundness.**
    - `V2Key28LaneComplete` constructs the step-by-step prover and proves acceptance by `Key28.finalCheck` for valid runs of `n ≤ 64` folds with a final coefficient bound of `384 · n`, under the explicit antecedents `V2Key28LaneFits`, `Block.FitsSpans`, and `Key28.NoncesFound` for the base and each fold of that run.
@@ -53,14 +54,12 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
      It assumes `V2Key28LaneFits`, `ReadyLayout`, `Assumption1`, closure and a simulator for each real strategy satisfying the opening bound and stage admission for the selected run.
      The result retains collision and broken-extraction terms.
      The caller still has to relate the aggregate messages and openings to the wire transcript.
-   - `Key28.readyLayout_stock` proves the binary-index layout at `b = 4`.
-     For k runs with r runs of at least two steps, put r running claims before k fresh claims. Each gets its own 2²⁴ witness cells. Reserve 2¹⁶ cells per running histogram after the witnesses.
-     Use the exact witness dimension of the selected row. The inverse point needs the running span plus two column variables.
-     `Key28.StockFits` requires both allocations to fit. `Key28.stockFits_batch` covers one run on (26, 27), three on (27, 28), and four on (28, 28), or sixteen one-step runs on (28, 28).
-   - `Key28PinnedMultiRunFileAcceptance` fixes the kind-15 version 1 framing above Akita.
-     Lean and Rust take the recursive VK2, ranks and parameter digests from the registered context. The run parts follow the five-byte header directly.
-     `Key28File.read_encode` requires well-formed fields, and `Key28File.read_gate` ties a successful read to the supplied key and commitment size.
-     The caller supplies the steps and endpoints. The game compares each run to them, checks the input and commitments, and derives the output through the state link.
+   - `Key28.readyLayout_stock` proves the binary-index layout at `b = 4` using dynamic histogram placement (`Key28Schedule.placedLayout`, matching `crates/protogalattice/src/compress/layout.rs`).
+     For `k` runs with `r` runs of at least two steps, `r` running claims precede `k` fresh claims, each on `2^24` witness cells, followed by aligned dynamic histogram slices (`countVars ((n − 1) · 384)`).
+     `Key28.StockFits` requires both witness and inverse capacities on the selected stock row. `Key28.stockFits_batch` covers one run on `(26, 27)`, three on `(27, 28)`, and four on `(28, 28)`, or sixteen one-step runs on `(28, 28)`, for step counts up to 64.
+   - `Key28PinnedMultiRunFileAcceptance` freezes the full kind-15 verifier (`Key28File.verifyRegisteredBits`) above the abstract `Key28File.VerifyOpening` callback, checked by both `nanoda` and Lean's default kernel (`formal/comparator/Trusted/V2Key28.lean`).
+     It pins the exact 1,575 bytes of `crates/protogalattice/artifacts/key28.vk` (`Key28Transcript.key28Bytes`), the `[0..31]` seed, canonical kind-15 framing, dynamic stock row selection (`Key28Schedule.pick`), full Poseidon2 transcript replay (`Key28Transcript.replay`) using the circuit's `pp`, `S.rowVars = 4`, `Key28File.Passing` (24 fresh rounds, `ClaimCheck`/`FreshCheck`, main and key sum-checks), and the `verifyOpening` handoff (`Fin 3 → OpeningRequest` at `rowPoint 4 ω` and `sessionBytes`).
+     `Key28File.witnesses` bridges accepted replayed files to `RadixCompressSetup.Clear`, and `OpenSecurity.key28_compressed_opening_transfer` / `OpenSecurity.key28_history_recovery` bind directly to `Key28File.verifyRegisteredBits`.
 
 6. **Balanced base-7 arithmetic.**
    For a centered field value and candidate digit `|d| ≤ 3`, `Septenary.inv7_centre` proves that the signed product of `c − d` with `0x6DB6DB6DB6DB6DB7` modulo `2^64` has magnitude at most `(2^63 − 1)/7` exactly when 7 divides the difference. It then equals the quotient.
@@ -96,5 +95,5 @@ Upstream Akita SIMD optimizations (which further narrow the remaining default-fl
 - Parameters and MSIS: `vectors/params/v2_key28.json`, `paper/checks/v2_security.py`, `paper/checks/akita_msis.py --proto-v2`.
 - Step, codec, and rejection vectors: `vectors/lane_fs_key28/radix7_step.json`, `vectors/lane_fs_key28_check.py` (exercising the toy `log_m = 2` circuit for shared Lean/Rust folding-step and isolated rejection parity, while full-size `log_m = 18` parity covers `pp`, `F'` assembly, the golden base assignment, and Rust-generated recursive 5,856-byte proofs).
 - `key28` `F'` package and golden assignment: `vectors/lane_package_key28/`, `vectors/lane_package_key28_check.py`.
-- Multi-profile key binding and wire-kind vectors: `vectors/compression_v2_binding/binding.json`, `vectors/compression_v2_binding_check.py`.
+- Multi-profile key binding, wire-kind, and full-size kind-15 replay vectors: `vectors/compression_v2_binding/binding.json`, `vectors/compression_v2_binding/kind15_key28_real.bin` + `.json` (a real 116,532-byte 2-step Rust `key28` kind-15 proof verified by both Rust `verify_lane_ivc_compressed` and Lean `pgl-kind15-key28-vector` in `formal/scripts/kind15_key28_vector.lean`), and `vectors/compression_v2_binding_check.py`.
 - Rust conformance and adversarial tests: `crates/protogalattice/src/tests/key28_vectors.rs`, `crates/protogalattice/src/tests/compress_argument/binding_vectors.rs`, `crates/protogalattice/src/tests/lane_signed_encoding.rs`.

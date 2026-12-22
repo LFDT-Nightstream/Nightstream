@@ -14,7 +14,7 @@ use pgl_arith::{DRAW, Fq};
 use pgl_hash::bounded_nonce::{self, BoundedNonceProfile, BoundedNonceReject};
 use pgl_testvec::{Case, load_json};
 
-use crate::circuit::ccs::spectral_q15::{
+use super::spectral_q15::{
     failing_spectral_rows, slack_digit_col, spectral32_assignment, spectral32_ccs,
 };
 

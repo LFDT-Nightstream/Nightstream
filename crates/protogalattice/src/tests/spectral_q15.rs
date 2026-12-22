@@ -15,9 +15,7 @@ use pgl_arith::spectral::{
 };
 use pgl_arith::{Challenge, D, Fq};
 
-#[cfg(test)]
-use super::combine;
-use super::{Ccs, Cell, row};
+use crate::circuit::ccs::{Ccs, Cell, combine, row};
 
 /// Column layout for a standalone `spectral32` CCS gadget.
 /// Column `0` is constant `1`, columns `1..=64` hold `c_0..c_63`, and each root `k` uses

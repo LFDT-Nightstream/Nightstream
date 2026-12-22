@@ -148,15 +148,20 @@ impl Package {
 
     /// Load `ccs.bin` and `witness.bin` emitted by Lean for an explicit Lean-proved `F'` profile
     /// ([`Profile::V1`] or [`Profile::V2_RADIX7_KEY28`], `vectors/lane_package_key28/`).
+    /// Checks both the profile's lane width (`ℓ₁ = 19` for v1, `ℓ₁ = 18` for `key28`) and its
+    /// derived `F'` input slot width so a package emitted for one profile cannot be loaded under
+    /// the other.
     pub fn from_bytes_with_profile(
         ccs: &[u8],
         witness: &[u8],
         inputs: usize,
         profile: Profile,
     ) -> Result<Package, PackageError> {
-        let mut package = Self::from_protocol_bytes(LaneProtocol::V1, ccs, witness, inputs)?;
-        StepShape::new(package.ccs.summary(), &profile).map_err(PackageError::Profile)?;
-        if profile != Profile::V1 && profile != Profile::V2_RADIX7_KEY28 {
+        let expected_ell1 = if profile == Profile::V1 {
+            19usize
+        } else if profile == Profile::V2_RADIX7_KEY28 {
+            Profile::KEY28_LOG_ELEMENTS as usize
+        } else {
             return Err(PackageError::Profile(
                 if !matches!(profile.op_bound, 27 | 128) {
                     ShapeError::OpBound(profile.op_bound)
@@ -164,7 +169,24 @@ impl Package {
                     ShapeError::Range(profile.nc_b)
                 },
             ));
+        };
+        let parsed_ccs = Ccs::from_bytes(ccs)?;
+        let shape = StepShape::new(parsed_ccs.summary(), &profile).map_err(PackageError::Profile)?;
+        if shape.ell1() != expected_ell1 {
+            return Err(PackageError::Profile(ShapeError::LaneRows(parsed_ccs.summary().log_rows())));
         }
+        let w = shape.state_width();
+        let expected_inputs = crate::lifecycle::slot_head(w)
+            + 3 * w
+            + LaneProtocol::V1.word_count(&shape)
+            + shape.kappa() * pgl_arith::D
+            + 2 * w
+            + crate::folding::StackTags::record(&shape, LaneProtocol::V1).proof_words()
+            + shape.bounded_nonce_words();
+        if inputs != expected_inputs {
+            return Err(PackageError::Inputs { want: expected_inputs, got: inputs });
+        }
+        let mut package = Self::from_parsed_ccs(LaneProtocol::V1, parsed_ccs, witness, inputs)?;
         package.profile = profile;
         Ok(package)
     }
@@ -172,6 +194,10 @@ impl Package {
     /// Load the trusted circuit and witness program emitted for this lane protocol.
     pub fn from_protocol_bytes(protocol: LaneProtocol, ccs: &[u8], witness: &[u8], inputs: usize) -> Result<Self, PackageError> {
         let ccs = Ccs::from_bytes(ccs)?;
+        Self::from_parsed_ccs(protocol, ccs, witness, inputs)
+    }
+
+    fn from_parsed_ccs(protocol: LaneProtocol, ccs: Ccs, witness: &[u8], inputs: usize) -> Result<Self, PackageError> {
         let (recipes, columns) = parse_program(witness, inputs)?;
         let s = ccs.summary();
         let public = 2 * s.state_width() as usize;

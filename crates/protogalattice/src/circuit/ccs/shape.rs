@@ -52,7 +52,8 @@ impl Profile {
     pub const V2_RADIX7_KEY28: Profile = Profile { kappa: 16, nc_b: 4, max_folds: 64, op_bound: 27 };
 
     /// Ternary control on `key28` (`Params.v2Key28Ternary`): κ = 16, `m = 2^18`, `b = 2`, `L = 64`, `T = 27`.
-    pub const V2_TERNARY_KEY28: Profile = Profile { kappa: 16, nc_b: 2, max_folds: 64, op_bound: 27 };
+    #[cfg(test)]
+    pub(crate) const V2_TERNARY_KEY28: Profile = Profile { kappa: 16, nc_b: 2, max_folds: 64, op_bound: 27 };
 
     /// log₂ of the ring elements of the `key28` profiles: `ℓ₁ = 18` (`m = 2^18`).
     pub const KEY28_LOG_ELEMENTS: u32 = 18;

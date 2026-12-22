@@ -336,6 +336,7 @@ fn lane_package_key28_matches_lean_word_for_word() {
     let (ccs, witness, inputs) = circuit_files(&meta);
     // Invalid and unproved profiles must be rejected at Package::from_bytes_with_profile.
     for bad in [
+        Profile::V1,
         Profile { op_bound: 42, ..Profile::V2_RADIX7_KEY28 },
         Profile { op_bound: 21, ..Profile::V2_RADIX7_KEY28 },
         Profile { op_bound: 128, ..Profile::V2_RADIX7_KEY28 },
@@ -354,8 +355,30 @@ fn lane_package_key28_matches_lean_word_for_word() {
         );
     }
 
+    // Loading a v1 F' package under Profile::V2_RADIX7_KEY28 must also be refused, while Profile::V1 succeeds.
+    let v1_meta = load_json("lane_package/fprime_v1.json");
+    let (v1_ccs, v1_witness, v1_inputs) = circuit_files(&v1_meta);
+    assert!(
+        matches!(
+            Package::from_bytes_with_profile(&v1_ccs, &v1_witness, v1_inputs, Profile::V2_RADIX7_KEY28),
+            Err(PackageError::Profile(_))
+        ),
+        "v1 F' package must be refused under Profile::V2_RADIX7_KEY28"
+    );
+    let v1_pkg = Package::from_bytes_with_profile(&v1_ccs, &v1_witness, v1_inputs, Profile::V1)
+        .expect("v1 F' package must load under Profile::V1");
+    assert_eq!(v1_pkg.profile(), Profile::V1);
+
     let pkg = Package::from_bytes_with_profile(&ccs, &witness, inputs, Profile::V2_RADIX7_KEY28)
         .expect("key28 F' package loads directly");
+    assert_eq!(pkg.profile(), Profile::V2_RADIX7_KEY28);
+    assert!(
+        matches!(
+            Package::from_bytes_with_profile(&ccs, &witness, inputs - 1, Profile::V2_RADIX7_KEY28),
+            Err(PackageError::Inputs { want, got }) if want == inputs && got == inputs - 1
+        ),
+        "mismatched input width must be refused by Package::from_bytes_with_profile"
+    );
     circuit_is_leans(&meta, &pkg);
 
     // Attach the reference chainApp on all-Field spans and compare interface, region.bin, and pp.
@@ -1261,8 +1284,10 @@ fn emit_real_key28_kind15_vector() {
     let session_prefix = b"ProtogaLattice/v1/compress/akita";
     assert_eq!(&draws.session[..session_prefix.len()], session_prefix);
     let session_words: Vec<u64> = draws.session[session_prefix.len()..]
-        .chunks_exact(8)
-        .map(|c| u64::from_le_bytes(c.try_into().unwrap()))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|&c| u64::from_le_bytes(c))
         .collect();
     assert_eq!(session_words.len(), 4);
 

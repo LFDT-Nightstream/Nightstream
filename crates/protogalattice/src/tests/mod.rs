@@ -24,6 +24,7 @@ mod memory_run;
 mod package;
 mod padding;
 mod sampler_v2;
+mod spectral_q15;
 mod state;
 
 use std::vec::Vec;

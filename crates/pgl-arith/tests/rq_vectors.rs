@@ -2,6 +2,7 @@
 //! API. `rq/ajtai.json` is in `protogalattice` (`setup::commit`, on secret witnesses).
 
 use pgl_arith::codec::{self, DecodeError};
+use pgl_arith::rq::{Toom8Pieces, Toom8Products};
 use pgl_arith::{Challenge, D, DRAW, Fq, Q, Rq};
 use pgl_testvec::load;
 
@@ -91,5 +92,149 @@ fn challenge_json() {
         assert_eq!(*c.ring(), ring(case.ring("challenge")));
         assert_eq!(c.ring().centred(), case.challenge("centred"));
         assert_eq!(c.ring().is_challenge(), case.bool("is_challenge"));
+    }
+}
+
+fn prepare_vec(xs: &[Rq]) -> Vec<Toom8Pieces> {
+    xs.iter()
+        .map(|x| {
+            let mut p = Toom8Pieces::ZERO;
+            p.prepare(x);
+            p
+        })
+        .collect()
+}
+
+fn add_contiguous_block(acc: &mut Toom8Products, a: &[Toom8Pieces], b: &[Toom8Pieces]) {
+    macro_rules! dispatch {
+        ($($n:literal),+) => {
+            match a.len() {
+                $(
+                    $n => acc.add_contiguous::<$n>(
+                        a.try_into().expect("a block length"),
+                        b.try_into().expect("b block length"),
+                    ),
+                )+
+                _ => {
+                    for (pa, pb) in a.iter().zip(b) {
+                        acc.add(pa, pb);
+                    }
+                }
+            }
+        };
+    }
+    dispatch!(1, 2, 3, 4, 5, 6, 7, 8, 16);
+}
+
+fn add_pair_contiguous_block(
+    acc: &mut Toom8Products,
+    mask_acc: &mut Toom8Products,
+    a: &[Toom8Pieces],
+    b: &[Toom8Pieces],
+    mask: &[Toom8Pieces],
+) {
+    macro_rules! dispatch {
+        ($($n:literal),+) => {
+            match a.len() {
+                $(
+                    $n => acc.add_pair_contiguous::<$n>(
+                        mask_acc,
+                        a.try_into().expect("a block length"),
+                        b.try_into().expect("b block length"),
+                        mask.try_into().expect("mask block length"),
+                    ),
+                )+
+                _ => {
+                    for ((pa, pb), pm) in a.iter().zip(b).zip(mask) {
+                        acc.add_pair_contiguous::<1>(mask_acc, &[*pa], &[*pb], &[*pm]);
+                    }
+                }
+            }
+        };
+    }
+    dispatch!(1, 2, 3, 4, 5, 6, 7, 8, 16);
+}
+
+#[test]
+fn toom8x4_json() {
+    let file = load("rq/toom8x4.json");
+    assert_eq!(file.cases.len(), 22);
+    for case in &file.cases {
+        let label = case.str("label");
+        let a: Vec<Rq> = case.rings("a").into_iter().map(ring).collect();
+        let b: Vec<Rq> = case.rings("b").into_iter().map(ring).collect();
+        let expected = ring(case.ring("dot"));
+        assert_eq!(a.len(), b.len(), "{label}");
+
+        let schoolbook = a.iter().zip(&b).fold(Rq::ZERO, |s, (&x, &y)| s + x * y);
+        assert_eq!(schoolbook, expected, "{label}: schoolbook");
+
+        let pa = prepare_vec(&a);
+        let pb = prepare_vec(&b);
+        let sched = case.sub("schedule");
+        let mut acc = Toom8Products::ZERO;
+        match sched.str("kind") {
+            "flat" => {
+                for (x, y) in pa.iter().zip(&pb) {
+                    acc.add(x, y);
+                }
+            }
+            "contiguous" => {
+                let mut offset = 0usize;
+                for size in sched.words("blocks") {
+                    let size = size as usize;
+                    add_contiguous_block(&mut acc, &pa[offset..offset + size], &pb[offset..offset + size]);
+                    offset += size;
+                }
+                assert_eq!(offset, a.len(), "{label}: contiguous partition");
+            }
+            "pair_contiguous" => {
+                let mask: Vec<Rq> = sched.rings("mask").into_iter().map(ring).collect();
+                let expected_mask = ring(sched.ring("mask_dot"));
+                let pm = prepare_vec(&mask);
+                let mut mask_acc = Toom8Products::ZERO;
+                let mut offset = 0usize;
+                for size in sched.words("blocks") {
+                    let size = size as usize;
+                    add_pair_contiguous_block(
+                        &mut acc,
+                        &mut mask_acc,
+                        &pa[offset..offset + size],
+                        &pb[offset..offset + size],
+                        &pm[offset..offset + size],
+                    );
+                    offset += size;
+                }
+                assert_eq!(offset, a.len(), "{label}: pair_contiguous partition");
+                assert_eq!(mask_acc.value(), expected_mask, "{label}: mask_dot");
+            }
+            "merged" => {
+                let mut offset = 0usize;
+                for size in sched.words("parts") {
+                    let size = size as usize;
+                    let mut part = Toom8Products::ZERO;
+                    for (x, y) in pa[offset..offset + size].iter().zip(&pb[offset..offset + size]) {
+                        part.add(x, y);
+                    }
+                    acc.merge(&part);
+                    offset += size;
+                }
+                assert_eq!(offset, a.len(), "{label}: merged partition");
+            }
+            other => panic!("{label}: unknown schedule kind {other}"),
+        }
+        assert_eq!(acc.value(), expected, "{label}: toom8x4 dot");
+
+        if a[0] != Rq::ZERO {
+            let mut tampered = *b[0].coeffs();
+            tampered[0] += Fq::ONE;
+            let mut pb_tampered = pb.clone();
+            pb_tampered[0].prepare(&Rq::from_coeffs(tampered));
+            let mut bad = Toom8Products::ZERO;
+            for (x, y) in pa.iter().zip(&pb_tampered) {
+                bad.add(x, y);
+            }
+            assert_ne!(bad.value(), expected, "{label}: tamper must change dot");
+        }
     }
 }

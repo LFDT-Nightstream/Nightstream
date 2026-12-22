@@ -181,6 +181,10 @@ root = "scripts.kind15_profiles"
 name = "pgl-compare-kernels"
 root = "scripts.compare_kernels"
 
+[[lean_exe]]
+name = "pgl-toom8x4-vectors"
+root = "scripts.toom8x4_vectors"
+
 [[lean_lib]]
 name = "V1Comparator"
 srcDir = "comparator"

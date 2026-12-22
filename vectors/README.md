@@ -32,7 +32,8 @@ the repository's history.
 
 `rq/` covers the ring `R_q = F_q[X]/(X^64 + 1)` at v1's modulus, the prime
 `q = 2^64 − 59 = 18446744073709551557` (DR-022). It has ring arithmetic, norms, the byte codec,
-challenges from field elements, and Ajtai commitments.
+challenges from field elements, Ajtai commitments, and ring dot products with the order in which
+the Toom-8 × Toom-4 kernel accumulates them.
 
 `lane_fs/`, `lane_run/` and `lane_golden/poseidon2/` cover v1's step: one sum-check for Π_NC,
 Π_CCS on an application CCS over `F_q` and the accumulator's equation, as in DR-015; then each
@@ -127,6 +128,10 @@ lake exe pgl-vectors
 ```
 
 ```bash
+lake exe pgl-toom8x4-vectors
+```
+
+```bash
 lake exe pgl-lane-fs-vectors
 ```
 
@@ -209,7 +214,10 @@ diff of `MANIFEST.sha256` before you commit it.
 
 `pgl-vectors` writes `../vectors/rq/*.json`, into the directory given as its one argument if there
 is one. Two runs write the same bytes. `python3 vectors/rq_check.py` checks `rq/` against a second
-implementation of the ring, the codecs, the challenges and the Ajtai commitments. The lane
+implementation of the ring, the codecs, the challenges, the Ajtai commitments and the dot products.
+`pgl-toom8x4-vectors` writes `../vectors/rq/toom8x4.json`, into the directory given as its one
+argument if there is one, in about 4 seconds (measured 2026-12-22, one run), and two runs write
+the same bytes. The lane
 families' emitters and checkers, and their times, are in
 [their section](#lane_fs-lane_run-and-lane_goldenposeidon2-v1s-step-on-the-lane-cube-dr-027-dr-030).
 `python3 vectors/golden_check.py` checks the golden circuit and the setup in about 7 seconds
@@ -257,7 +265,8 @@ Values inside a case use these encodings:
 
 The Lean theorems below live in `formal/ProtogaLattice/`, and `formal/tests/Exec/ExecRq.lean`
 states the corresponding target. `tests/Exec/ExecRq.lean` also fails to build if a file names a
-theorem that does not exist.
+theorem that does not exist. `formal/scripts/doc_names.py` checks the theorems of `toom8x4.json`,
+which its own emitter names.
 
 ## Files
 
@@ -372,6 +381,38 @@ even cases.
 Theorems: `RqC.toRq_commit`, `RqC.commit_eq_mulVec`, `RqC.ofRowMajor_rowMajor` and
 `getElem?_rowMajor`. Target: `RqCCommit`.
 
+### `rq/toom8x4.json`, 22 cases
+
+Dot products `∑_i a_i · b_i` of 1, 2, 3, 8 and 16 terms, each with one of the four orders in which
+Rust's Toom-8 × Toom-4 sum of products (`crates/pgl-arith/src/rq/toom.rs`) accumulates the terms.
+The operands are `0`, `1`, `−1`, the element with every coefficient `q − 1`, the element with every
+coefficient `(q − 1)/2`, the fixed elements and uniform elements. `n` terms of `−1` squared put
+`q − 1` in both words of a lane, so the lane wraps `n − 1` times, the most `n` products can.
+
+| Key | Value |
+|---|---|
+| `a`, `b` | the `n` terms of each operand, in order |
+| `dot` | `∑_i a_i · b_i` in `R_q` |
+| `schedule` | the order of accumulation, an object with a `kind` |
+
+| `kind` | Other keys | The order |
+|---|---|---|
+| `flat` | none | `Toom8Products::add` on each term in turn |
+| `contiguous` | `blocks` | `Toom8Products::add_contiguous` on each consecutive block of terms, of the sizes in `blocks` |
+| `pair_contiguous` | `blocks`, `mask`, `mask_dot` | `Toom8Products::add_pair_contiguous` on each consecutive block, with `a` as the key, `b` as the masked words and the `n` elements of `mask` as the mask's words; the mask's sum is `mask_dot`, `∑_i a_i · mask_i` |
+| `merged` | `parts` | each consecutive part of terms, of the sizes in `parts`, summed by `Toom8Products::add` from `Toom8Products::ZERO`, then `Toom8Products::merge` of the parts in turn into `Toom8Products::ZERO` |
+
+The sizes are positive and sum to `n`. Every order gives the same `dot`.
+The `Toom8x4CrtDot` target covers the following results.
+
+- `preparePieces_lt` and `preparePieces_cast` show that each prepared word of a canonical ring element fits in `u64` and is congruent modulo `q` to its `toom8x4Eval` value.
+- `preparePieces_halfAccum` establishes `Toom8HalfAccum` for any schedule that consumes a permutation of the concrete products in each lane.
+- `LazySched.run_eq_divMod` and `LazySched.run_eq_of_perm` account for every carry independently of product order.
+  `lazyAddPairContiguous_eq` identifies the paired update with two contiguous updates.
+  For at most `toom8MaxProducts` products of two `u64` words, `LazySched.u64Safe` and `LazySched.capacity_v1` bound the high counters and give the canonical residue.
+- `toom8x4_prepare_crt_dot_eq_sum_mul_sched` recovers every coefficient of the ring dot product for `n ≤ toom8MaxProducts` when both halves consume the prepared products in any order.
+  `RqC.zcoeff_mul` specifies the underlying ring product.
+
 ## How the inputs are made
 
 The fixed elements are listed in `formal/ProtogaLattice/Implementation/Export/Vectors/Vectors.lean` (`fixed`). The
@@ -386,7 +427,7 @@ output z ^ (z >> 31)
 ```
 
 Each file has its own seed: 1 for `ring.json`, 2 for `norms.json`, and so on up to 8 for
-`ajtai.json`, in the order the files are listed above. A uniform coefficient is an output mod
+`ajtai.json`, in the order the files are listed above, and 9 for `toom8x4.json`. A uniform coefficient is an output mod
 `q`. A coefficient bounded by `B` is `(output mod (2B + 1)) − B`. A byte is the low byte of an
 output. The inputs are written out in full, so a consumer never needs to rerun the generator.
 
@@ -400,12 +441,27 @@ element and that the decoders reject every case of `decode_reject.json`. It writ
 check fails. `Export.params_eq_v1` proves that the emitter's `q` and `N` are those of
 `Params.v1`.
 
+The unproved emitter `pgl-toom8x4-vectors` (`formal/scripts/toom8x4_vectors.lean`) computes `dot` and `mask_dot` with the product and sum of `RqC`.
+For each operand, including masks, `preparePieces` splits the coefficients with `tFold` and `residueWord` at `±r`.
+It reads blocks at `4 j + k`, evaluates each column at 15 points (including the reversed column for reciprocal points), and evaluates each resulting row at 7 points.
+Lane `105 h + 7 i + p` holds the resulting word for half `h` and point indices `i` and `p`.
+The emitter independently evaluates the canonical half with `halveN` and `toom8x4Eval` and checks each word's bound and congruence.
+It passes the original words to `LazySched` and `lazyAddPairContiguous`.
+In `two_term_minus_one_squared`, lane 106 must use `residueWord (9 * q) = q` for both operands, so the two products give one carry and a low word of `2 q² − 2^128` even though the canonical evaluation is zero.
+
+The emitter checks each lane's exact quotient and remainder by `2^128`, its canonical `foldWide` residue, and the maximum of `n − 1` carries for the cases of `−1` squared.
+It checks that interpolation, folding and joining recover the recorded dot products.
+The interpolation matrices use the emitter's own code because `lagrangeInv` is noncomputable.
+The file omits intermediate lanes and the emitter writes no file if a check fails.
+
 `vectors/rq_check.py` checks every field of every case with a second implementation, from the
 definitions above: the ring's operations and its reduction, the centred norms, the encodings
-and the reason each decoder input is rejected, the challenges and the Ajtai commitments.
+and the reason each decoder input is rejected, the challenges, the Ajtai commitments, and the dot
+products with the shape of each order.
 
 `Foundations/Ring/Rq/Native.lean`, `Foundations/Ring/Rq/Basic.lean`, `Implementation/Transcript/Encoding/Bytes.lean` and the emitter import only
 Lean's own libraries (`Init` and `Lean.Data.Json`), so the executable links no Mathlib code.
+`pgl-toom8x4-vectors` imports the lane model and links Mathlib.
 
 ## The step's conventions (DR-007, DR-008 and DR-015)
 

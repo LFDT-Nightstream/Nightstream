@@ -17,12 +17,16 @@ recorded output from the case's inputs and compares it with what Lean recorded:
 * challenge.json: challenge, centred and is_challenge (always true) from the five elements, by
   DR-023's decoder (coefficient h is digit h of x_0 + x_1 q + ... + x_4 q^4 in base 5, minus 2);
 * ajtai.json: commitment = A w with A row-major, the shapes in the README's order, and w with
-  centred coefficients in [-1, 1] in even cases.
+  centred coefficients in [-1, 1] in even cases;
+* toom8x4.json: dot = a_0 b_0 + ... + a_{n-1} b_{n-1} by the README's product and sum, mask_dot
+  likewise from a and mask in a paired order, each schedule's fields for its kind with positive
+  sizes that sum to n, and that the cases cover the four kinds and 1, 2, 3, 8 and 16 terms.
 
 It also checks every header (schema, q, N, count and the README's case count, the challenge's
 element count), that labels are unique, that every input ring element has 64 canonical
 coefficients and that every draw has five canonical elements. It does not rerun SplitMix64 to check how the inputs were made, nor
-check the theorem names (tests/Exec/ExecRq.lean does). It exits 1 on any mismatch.
+check the theorem names (tests/Exec/ExecRq.lean and formal/scripts/doc_names.py do). It exits 1 on
+any mismatch.
 """
 import json
 import sys
@@ -36,8 +40,12 @@ DRAW = 5
 WORD = 8
 ELEM_BYTES = N * WORD
 COUNTS = {"ring": 200, "norms": 153, "encode": 63, "encode_vec": 21,
-          "decode_reject": 57, "challenge": 162, "ajtai": 20}
+          "decode_reject": 57, "challenge": 162, "ajtai": 20, "toom8x4": 22}
 AJTAI_SHAPES = [(1, 1), (1, 3), (2, 3), (3, 2), (2, 4)]
+TOOM_SCHEDULES = {"flat": {"kind"}, "contiguous": {"kind", "blocks"},
+                  "pair_contiguous": {"kind", "blocks", "mask", "mask_dot"},
+                  "merged": {"kind", "parts"}}
+TOOM_TERMS = {1, 2, 3, 8, 16}
 
 
 def load(name, errors):
@@ -56,9 +64,11 @@ def load(name, errors):
 
 def elem(xs, errors, where):
     """An input ring element: 64 canonical residues as decimal strings."""
-    if len(xs) != N or any(not isinstance(c, str) or not c.isdigit() or str(int(c)) != c
-                           or int(c) >= Q for c in xs):
+    if not isinstance(xs, list) or len(xs) != N or any(
+            not isinstance(c, str) or not c.isdigit() or str(int(c)) != c
+            or int(c) >= Q for c in xs):
         errors.append(f"{where}: an input is not 64 canonical residues")
+        return [0] * N
     return [int(c) % Q for c in xs]
 
 
@@ -273,19 +283,72 @@ def check_ajtai(errors):
     return len(f["cases"])
 
 
+def dot(xs, ys):
+    acc = [0] * N
+    for x, y in zip(xs, ys, strict=True):
+        acc = add(acc, mul(x, y))
+    return acc
+
+
+def check_toom8x4(errors):
+    f = load("toom8x4", errors)
+    kinds, terms = set(), set()
+    for case in f["cases"]:
+        where = f"toom8x4.json {case['label']}"
+        if set(case) != {"label", "a", "b", "dot", "schedule"}:
+            errors.append(f"{where}: its keys are {sorted(case)}")
+            continue
+        a = [elem(x, errors, where) for x in case["a"]]
+        b = [elem(x, errors, where) for x in case["b"]]
+        if not a or len(a) != len(b):
+            errors.append(f"{where}: a has {len(a)} terms and b {len(b)}")
+            continue
+        if case["dot"] != strs(dot(a, b)):
+            errors.append(f"{where}: dot differs")
+        schedule = case["schedule"]
+        if not isinstance(schedule, dict):
+            errors.append(f"{where}: schedule is not an object")
+            continue
+        kind = schedule.get("kind")
+        if set(schedule) != TOOM_SCHEDULES.get(kind):
+            errors.append(f"{where}: schedule {kind!r} has the fields {sorted(schedule)}")
+            continue
+        if kind != "flat":
+            size_key = "parts" if kind == "merged" else "blocks"
+            sizes = schedule[size_key]
+            if (not isinstance(sizes, list) or not sizes
+                    or any(type(s) is not int or s <= 0 for s in sizes)
+                    or sum(sizes) != len(a)):
+                errors.append(f"{where}: {size_key} {sizes!r} are not positive integers summing to {len(a)}")
+        if kind == "pair_contiguous":
+            if not isinstance(schedule["mask"], list):
+                errors.append(f"{where}: mask is not a list")
+                continue
+            mask = [elem(x, errors, where) for x in schedule["mask"]]
+            if len(mask) != len(a):
+                errors.append(f"{where}: mask has {len(mask)} terms and a {len(a)}")
+            elif schedule["mask_dot"] != strs(dot(a, mask)):
+                errors.append(f"{where}: mask_dot differs")
+        kinds.add(kind)
+        terms.add(len(a))
+    if kinds != set(TOOM_SCHEDULES) or terms != TOOM_TERMS:
+        errors.append(f"toom8x4.json: the cases cover the kinds {sorted(kinds)} and {sorted(terms)} terms")
+    return len(f["cases"])
+
+
 def main():
     errors = []
     counts = [check_ring(errors), check_norms(errors), check_encode(errors),
               check_encode_vec(errors)]
     n_rej, reasons = check_decode_reject(errors)
-    counts += [check_challenge(errors), check_ajtai(errors)]
+    counts += [check_challenge(errors), check_ajtai(errors), check_toom8x4(errors)]
     for e in errors:
         print(e, file=sys.stderr)
     if errors:
         return 1
-    print(f"rq: {sum(counts)} ring, norm, codec, challenge and Ajtai cases match the "
-          f"README; {n_rej} decoder inputs are rejected ({reasons.get('length', 0)} wrong "
-          f"lengths, {reasons.get('word', 0)} with one word >= q)")
+    print(f"rq: {sum(counts)} ring, norm, codec, challenge, Ajtai and Toom dot-product cases "
+          f"match the README; {n_rej} decoder inputs are rejected "
+          f"({reasons.get('length', 0)} wrong lengths, {reasons.get('word', 0)} with one word >= q)")
     return 0
 
 

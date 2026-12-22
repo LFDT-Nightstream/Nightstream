@@ -10,6 +10,7 @@ open Compress Compress.Lane Protocols Relations
 attribute [local instance] Circuit.fact_nonSquare_v1
 local notation "q" => Params.v1Modulus
 
+/-- At the initial accumulator the four-point strategy emits the registered fresh wire. -/
 def FourPointWire : Prop :=
   ∀ {e k : ℕ} (h8 : 4+4 < 2^e) (seed : List UInt8) (B : Fin k → Circuit.Block q 4)
     (spans : Fin k → List Span) (runs : Runs (v1Runs h8 seed B spans))

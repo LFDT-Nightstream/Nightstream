@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 524 targets in 75 test modules.
-- 504 depend on: choice, Quot.sound, propext.
+- 525 targets in 75 test modules.
+- 505 depend on: choice, Quot.sound, propext.
 - 10 depend on: Quot.sound, propext.
 - 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -446,7 +446,7 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `FourPointWire` | `fourPointWire` | choice, Quot.sound, propext |  | `d17158a7df5b8236` |  |
+| `FourPointWire` | `fourPointWire` | choice, Quot.sound, propext |  | `d17158a7df5b8236` | At the initial accumulator the four-point strategy emits the registered fresh wire. |
 
 ## `tests.Exec.ExecMemory`
 
@@ -572,6 +572,7 @@ These theorems state the indicated proposition under the listed binders or recor
 | `RqCSignedDigits` | `rqCSignedDigits` | choice, Quot.sound, propext |  | `c49fc1e59de9f10c` | Section 5.3 (line 607), D.5 (line 1387) and ERR-PGL-011: digit `j` of `RqC.digits b k x` has coefficient `sign(z) · d` at `X^i`, where `z` is the centred coefficient `x_i` and `d` is `⌊\|z\|/b^j⌋ mod b`, or `⌊\|z\|/b^j⌋` for the top digit `j = k − 1`. |
 | `RqCVecDigits` | `rqCVecDigits` | choice, Quot.sound, propext |  | `a021edd75453b862` | The same entrywise on a vector `w` of ring elements, the decomposition `w = ∑_j b^j w_j` with `‖w_j‖ ≤ b − 1` that PGL-Boot's completeness assumes. |
 | `SharedKeyRead` | `sharedKeyRead` | choice, Quot.sound, propext |  | `a229d247e0443a44` | The shared row-major cache and its complete-batch fallback read the seed-derived key. |
+| `Toom8x4CrtDot` | `toom8x4CrtDot` | choice, Quot.sound, propext |  | `b4a409e3784af289` | At v1's `q = 2^64 − 59`, `preparePieces` produces 210 `u64` words congruent to the two CRT halves' projective evaluations, and any schedule of their products for `n ≤ toom8MaxProducts` recovers `∑_c a_c * b_c` in `R_q`. |
 | `V1ChallengesC` | `v1ChallengesC` | choice, Quot.sound, propext |  | `61da6d78cc7ab003` | DR-022 at v1: `RqC (2^64 − 59) 64` has a norm model with the executable `ℓ∞` norm and a strong sampling set with `T = 128` and `5^64` elements, whose members are exactly the elements that pass `isChallenge`, those with every centred coefficient in `[−2, 2]`. |
 | `VectorParams` | `vectorParams` | propext |  | `def22fbbaea4b5b9` | The emitter's constants are v1's `q = 2^64 − 59` and `N = 64`. |
 

@@ -159,6 +159,7 @@ jobs:
             lake env lean --run "$1"
           }
           lake exe pgl-vectors
+          lake exe pgl-toom8x4-vectors
           run_script scripts/params_vectors.lean
           run_script scripts/kernel_vectors.lean
           lake build --wfail pgl-compare-kernels

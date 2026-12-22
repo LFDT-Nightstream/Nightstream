@@ -220,6 +220,116 @@ theorem rqCCrtProduct : RqCCrtProduct :=
     fun _ s hs u v hu hv t xs hxs => slot_wraps_lt_v1 s hs u v hu hv t xs hxs,
     fun s hs xs => lazy_tile s hs xs⟩
 
+/-! ## The Toom-8 × Toom-4 ring dot product -/
+
+open Toom8x4 in
+/-- At v1's `q = 2^64 − 59`, `preparePieces` produces 210 `u64` words congruent to the two CRT
+halves' projective evaluations, and any schedule of their products for `n ≤ toom8MaxProducts`
+recovers `∑_c a_c * b_c` in `R_q`.
+For each lane, every intended `u128` carry is accounted for, the bounded high counters remain
+representable in `u64` without overflow, and `foldWide` returns the canonical residue `< q`.
+The lane holds `(sum % 2^128, sum / 2^128)` independently of the order of its products.
+For canonical `lo` and `hi`, `tFold hi < 9 q` and the two half words represent `lo ± r · hi`.
+The shift biases exceed the subtracted odd sums and the inputs to `residueWord` stay below `2^121`.
+Interpolation at `POINTS_8` and `POINTS_4`, folding by `X^32 = ±r` and joining the halves
+recover each coefficient of the sum. -/
+def Toom8x4CrtDot : Prop :=
+  Params.v1Modulus = 2 ^ 64 - 59 ∧ toom8MaxProducts = 5299265749413833 ∧
+  (∀ v : ℕ, v < 2 ^ 121 →
+    v / 2 ^ 64 * 59 < 2 ^ 63 ∧ residueWord v < 2 ^ 64 ∧
+      ((residueWord v : ℕ) : ZMod Params.v1Modulus) = (v : ZMod Params.v1Modulus)) ∧
+  (∀ lo hi : ℕ, lo < Params.v1Modulus → hi < Params.v1Modulus →
+    tFold hi < 9 * Params.v1Modulus ∧
+    lo + tFold hi < 2 ^ 121 ∧ lo + 9 * Params.v1Modulus - tFold hi < 2 ^ 121 ∧
+    ((residueWord (lo + tFold hi) : ℕ) : ZMod Params.v1Modulus) =
+      (lo : ZMod Params.v1Modulus) + toZ crtR * (hi : ZMod Params.v1Modulus) ∧
+    ((residueWord (lo + 9 * Params.v1Modulus - tFold hi) : ℕ) : ZMod Params.v1Modulus) =
+      (lo : ZMod Params.v1Modulus) + (-toZ crtR) * (hi : ZMod Params.v1Modulus)) ∧
+  (∀ x : Fin 8 → ℕ, (∀ i, x i < 2 ^ 64) →
+    let even := x 0 + x 2 + (x 4 + x 6)
+    let odd := x 1 + x 3 + (x 5 + x 7)
+    let f : ℕ → ZMod Params.v1Modulus := fun j =>
+      if h : j < 8 then (x ⟨j, h⟩ : ZMod Params.v1Modulus) else 0
+    odd < 5 * Params.v1Modulus ∧ even + odd < 2 ^ 121 ∧
+    even + 5 * Params.v1Modulus - odd < 2 ^ 121 ∧
+    ((residueWord (even + odd) : ℕ) : ZMod Params.v1Modulus) = projEval 7 f (1, 1) ∧
+    ((residueWord (even + 5 * Params.v1Modulus - odd) : ℕ) : ZMod Params.v1Modulus) =
+      projEval 7 f (-1, 1)) ∧
+  (∀ S : ℕ, S ≤ 3 → ∀ x : Fin 8 → ℕ, (∀ i, x i < 2 ^ 64) →
+    let even := (x 0 + x 2 * 2 ^ (2 * S)) + (x 4 + x 6 * 2 ^ (2 * S)) * 2 ^ (4 * S)
+    let odd := ((x 1 + x 3 * 2 ^ (2 * S)) + (x 5 + x 7 * 2 ^ (2 * S)) * 2 ^ (4 * S)) * 2 ^ S
+    let bias := Params.v1Modulus * (2 ^ S + 2 ^ (3 * S) + 2 ^ (5 * S) + 2 ^ (7 * S) + 1)
+    let f : ℕ → ZMod Params.v1Modulus := fun j =>
+      if h : j < 8 then (x ⟨j, h⟩ : ZMod Params.v1Modulus) else 0
+    odd < bias ∧ even + odd < 2 ^ 121 ∧ even + bias - odd < 2 ^ 121 ∧
+    ((residueWord (even + odd) : ℕ) : ZMod Params.v1Modulus) =
+      projEval 7 f ((2 : ZMod Params.v1Modulus) ^ S, 1) ∧
+    ((residueWord (even + bias - odd) : ℕ) : ZMod Params.v1Modulus) =
+      projEval 7 f (-(2 : ZMod Params.v1Modulus) ^ S, 1)) ∧
+  (∀ (c : ℕ → ZMod Params.v1Modulus) (pt : ZMod Params.v1Modulus × ZMod Params.v1Modulus),
+    projEval 7 (fun j => c (7 - j)) (pt.2, pt.1) = projEval 7 c pt) ∧
+  (∀ c : Fin 4 → ℕ, (∀ i, c i < 2 ^ 64) →
+    let e1 := c 0 + c 2
+    let o1 := c 1 + c 3
+    let e2 := c 0 + c 2 * 4
+    let o2 := (c 1 + c 3 * 4) * 2
+    let r2 := (((c 0 * 2 + c 1) * 2 + c 2) * 2) + c 3
+    let f : ℕ → ZMod Params.v1Modulus := fun j =>
+      if h : j < 4 then (c ⟨j, h⟩ : ZMod Params.v1Modulus) else 0
+    o1 < 3 * Params.v1Modulus ∧ e1 + o1 < 2 ^ 121 ∧ e1 + 3 * Params.v1Modulus - o1 < 2 ^ 121 ∧
+    o2 < 11 * Params.v1Modulus ∧ e2 + o2 < 2 ^ 121 ∧ e2 + 11 * Params.v1Modulus - o2 < 2 ^ 121 ∧
+    r2 < 2 ^ 121 ∧
+    (c 0 : ZMod Params.v1Modulus) = projEval 3 f (toom4Pts 0) ∧
+    (c 3 : ZMod Params.v1Modulus) = projEval 3 f (toom4Pts 1) ∧
+    ((residueWord (e1 + o1) : ℕ) : ZMod Params.v1Modulus) = projEval 3 f (toom4Pts 2) ∧
+    ((residueWord (e1 + 3 * Params.v1Modulus - o1) : ℕ) : ZMod Params.v1Modulus) =
+      projEval 3 f (toom4Pts 3) ∧
+    ((residueWord (e2 + o2) : ℕ) : ZMod Params.v1Modulus) = projEval 3 f (toom4Pts 4) ∧
+    ((residueWord (e2 + 11 * Params.v1Modulus - o2) : ℕ) : ZMod Params.v1Modulus) =
+      projEval 3 f (toom4Pts 5) ∧
+    ((residueWord r2 : ℕ) : ZMod Params.v1Modulus) = projEval 3 f (toom4Pts 6)) ∧
+  (∀ s : LazySched, s.products.length ≤ toom8MaxProducts →
+    (∀ x ∈ s.products, x ≤ (2 ^ 64 - 1) * (2 ^ 64 - 1)) →
+    s.U64Safe ∧ s.run = (s.products.sum % 2 ^ 128, s.products.sum / 2 ^ 128) ∧
+    foldWide s.run.1 s.run.2 < Params.v1Modulus ∧
+    ((foldWide s.run.1 s.run.2 : ℕ) : ZMod Params.v1Modulus) =
+      (s.products.sum : ZMod Params.v1Modulus)) ∧
+  (∀ s t : LazySched, s.products.Perm t.products → s.run = t.run) ∧
+  (∀ (n : ℕ) (σ : ZMod Params.v1Modulus) (a b : Fin n → RqC Params.v1Modulus 64),
+    ∃ sched, Toom8HalfAccum σ a b sched) ∧
+  (∀ (a : RqC Params.v1Modulus 64) (h : Fin 2) (i : Fin 15) (p : Fin 7),
+    preparePieces a h i p < 2 ^ 64 ∧
+    (preparePieces a h i p : ZMod Params.v1Modulus) =
+      toom8x4Eval toom8Pts toom4Pts (halveN 32 (halfRoot h) (zseq a)) i p) ∧
+  ∀ n : ℕ, n ≤ toom8MaxProducts → ∀ (a b : Fin n → RqC Params.v1Modulus 64)
+    (schedP schedN : Fin 15 → Fin 7 → LazySched),
+    PreparedSchedule 0 a b schedP → PreparedSchedule 1 a b schedN → ∀ k : Fin 64,
+    (∑ c, a c * b c).zcoeff k =
+      crtJoin 32 (toZ crtHalf) (toZ crtHalfOverR)
+        (foldBack 32 (toZ crtR) (toom8x4Interp toom8Pts toom4Pts fun i p =>
+          ((foldWide (schedP i p).run.1 (schedP i p).run.2 : ℕ) : ZMod Params.v1Modulus)))
+        (foldBack 32 (-toZ crtR) (toom8x4Interp toom8Pts toom4Pts fun i p =>
+          ((foldWide (schedN i p).run.1 (schedN i p).run.2 : ℕ) : ZMod Params.v1Modulus))) k
+
+open Toom8x4 in
+theorem toom8x4CrtDot : Toom8x4CrtDot := by
+  refine ⟨Params.v1Modulus_eq, rfl,
+    fun v hv => ⟨(residueWord_lt hv).1, (residueWord_lt hv).2, residueWord_cast hv⟩,
+    fun lo hi hlo hhi => ⟨tFold_lt_nine_Q hhi, (prepare_halves_bounds hlo hhi).1,
+      (prepare_halves_bounds hlo hhi).2, prepare_h0_cast hlo hhi, prepare_h1_cast hlo hhi⟩,
+    fun x hx => ?_, fun S hS x hx => ?_, fun c pt => projEval_rev 7 c pt, fun c hc => ?_,
+    fun s hlen hxs => ⟨s.u64Safe hlen hxs, s.run_eq_divMod, (s.capacity_v1 hlen hxs).2.2.2.2.1,
+      (s.capacity_v1 hlen hxs).2.2.2.2.2⟩,
+    fun _ _ h => LazySched.run_eq_of_perm h, fun _ σ a b => Toom8HalfAccum.exists_sched σ a b,
+    fun a h i p => ⟨preparePieces_lt a h i p, preparePieces_cast a h i p⟩,
+    fun _ hn => toom8x4_prepare_crt_dot_eq_sum_mul_sched hn⟩
+  · obtain ⟨h1, -, h2, -, h3⟩ := pairShift0_bounds x hx
+    exact ⟨h1, h2, h3, pairShift0_cast x hx⟩
+  · obtain ⟨h1, -, h2, -, h3⟩ := pairShift_bounds S hS x hx
+    exact ⟨h1, h2, h3, pairShift_cast S hS x hx⟩
+  · obtain ⟨h1, -, h2, -, h3, h4, -, h5, -, h6, -, h7⟩ := evalToom4_bounds c hc
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, evalToom4_cast c hc⟩
+
 /-! ## Arithmetic on 64-bit words -/
 
 /-- For v1's modulus `q = 2^64 − 59`, compiled code computes ring
@@ -306,12 +416,28 @@ def X (i : ℕ) : Export.R :=
 #guard (Native.addmod (Native.P - 1).toUInt64 1).toNat == 0
 #guard (Native.addmod (Native.P - 1).toUInt64 (Native.P - 1).toUInt64).toNat == Native.P - 2
 #guard (Native.submod 0 1).toNat == Native.P - 1
+open Toom8x4 in
+#guard residueWord (9 * Params.v1Modulus) == Params.v1Modulus &&
+  preparePieces (-1) 1 0 1 == Params.v1Modulus
+open Toom8x4 in
+#guard foldWide (2 ^ 128 - 1) foldWideMaxHi ==
+  (2 ^ 128 - 1 + 2 ^ 128 * foldWideMaxHi) % Params.v1Modulus
+open Toom8x4 in
+#guard residueWord (2 ^ 121 - 1) < 2 ^ 64 &&
+  residueWord (2 ^ 121 - 1) % Params.v1Modulus == (2 ^ 121 - 1) % Params.v1Modulus
+open Toom8x4 in
+#guard let m := (2 ^ 64 - 1) * (2 ^ 64 - 1)
+  (LazySched.merge (.add .zero m) (.addContiguous .zero [m, m])).run ==
+    (2 * m + m - 2 * 2 ^ 128, 2)
+open Toom8x4 in
+#guard lazyAddPairContiguous (2 ^ 128 - 1, 0) (0, 0) [(2 ^ 64 - 1, 2 ^ 64 - 1, 1), (2, 3, 5)] ==
+  (((2 ^ 64 - 1) * (2 ^ 64 - 1) + 5, 1), (2 ^ 64 + 9, 0))
 -- The word-level ring product is `RqC.mulCoeff`'s product on `Fin q`.
 #guard let a : Export.R := RqC.ofFn fun i => Fin.ofNat _ (Export.q - 1 - 7 * i.val)
   let b : Export.R := RqC.ofFn fun i => Fin.ofNat _ (2 ^ 63 + 11 * i.val)
   a * b == RqC.ofFn (RqC.mulCoeff a b)
 
-/-! ## Axiom audit: targets, and every library theorem of `Foundations/Ring/Rq/` and `Proofs/Transcript/Encoding/` -/
+/-! ## Axiom audit: targets, and every library theorem of `Foundations/Ring/Rq/`, `Proofs/Ring/Rq/` and `Proofs/Transcript/Encoding/` -/
 
 #audit_axioms ProtogaLattice.Exec.Fq2.add128_carry_le_one
 #audit_axioms ProtogaLattice.Exec.Fq2.add128_value
@@ -335,6 +461,7 @@ def X (i : ℕ) : Export.R :=
 #audit_axioms ProtogaLattice.Tests.ExecRq.vectorParams
 #audit_axioms ProtogaLattice.Tests.ExecRq.nativeArith
 #audit_axioms ProtogaLattice.Tests.ExecRq.rqCCrtProduct
+#audit_axioms ProtogaLattice.Tests.ExecRq.toom8x4CrtDot
 
 -- Definitions: the ring instance, the isomorphism, the norm model, the challenge sets, the files
 #audit_axioms ProtogaLattice.Exec.RqC.instCommRing
@@ -535,6 +662,75 @@ def X (i : ℕ) : Export.R :=
 #audit_axioms ProtogaLattice.Exec.slot_wraps_lt_v1
 #audit_axioms ProtogaLattice.Exec.lazy_fst_lt
 #audit_axioms ProtogaLattice.Exec.lazy_tile
+-- Foundations.Ring.Rq.Toom8x4
+#audit_axioms ProtogaLattice.Exec.Toom8x4.two_pow_64_cast_v1
+#audit_axioms ProtogaLattice.Exec.Toom8x4.residueWord_lt
+#audit_axioms ProtogaLattice.Exec.Toom8x4.residueWord_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.tFold_lt_nine_Q
+#audit_axioms ProtogaLattice.Exec.Toom8x4.prepare_halves_bounds
+#audit_axioms ProtogaLattice.Exec.Toom8x4.tFold_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.prepare_h0_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.prepare_h1_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.pairShift0_bounds
+#audit_axioms ProtogaLattice.Exec.Toom8x4.pairShift_bounds
+#audit_axioms ProtogaLattice.Exec.Toom8x4.evalToom4_bounds
+#audit_axioms ProtogaLattice.Exec.Toom8x4.halfWord_lt
+#audit_axioms ProtogaLattice.Exec.Toom8x4.pairShift_lt
+#audit_axioms ProtogaLattice.Exec.Toom8x4.evalToom8_lt
+#audit_axioms ProtogaLattice.Exec.Toom8x4.evalToom4_lt
+#audit_axioms ProtogaLattice.Exec.Toom8x4.preparePieces_lt
+#audit_axioms ProtogaLattice.Exec.Toom8x4.foldWide_exact
+#audit_axioms ProtogaLattice.Exec.Toom8x4.toom8_acc_wraps_lt
+#audit_axioms ProtogaLattice.Exec.Toom8x4.toom8_acc_capacity_v1
+#audit_axioms ProtogaLattice.Exec.Toom8x4.toom8_nightstream_headroom
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazyMerge_carry_le_one
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazyMerge_fst_lt
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazyMerge_sum
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazy_eq_divMod
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazy_foldl_eq_divMod
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazyMerge_divMod
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazyMerge_foldl
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazyAddContiguous_eq_foldl
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazy_pair_foldl
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazyAddPairContiguous_eq
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazyMerge_wraps_lt_of_lt
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lazyMerge_wraps_lt_of_sum
+#audit_axioms ProtogaLattice.Exec.Toom8x4.LazySched.run_eq_foldl
+#audit_axioms ProtogaLattice.Exec.Toom8x4.LazySched.run_eq_divMod
+#audit_axioms ProtogaLattice.Exec.Toom8x4.LazySched.run_eq_of_perm
+#audit_axioms ProtogaLattice.Exec.Toom8x4.LazySched.capacity_v1
+#audit_axioms ProtogaLattice.Exec.Toom8x4.LazySched.run_snd_lt
+#audit_axioms ProtogaLattice.Exec.Toom8x4.LazySched.u64Safe
+-- Proofs.Ring.Rq.Toom8x4
+#audit_axioms ProtogaLattice.Exec.Toom8x4.projEval_add
+#audit_axioms ProtogaLattice.Exec.Toom8x4.projEval_sum
+#audit_axioms ProtogaLattice.Exec.Toom8x4.projEval_conv
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lagrangeNumPoly_natDegree_le
+#audit_axioms ProtogaLattice.Exec.Toom8x4.projEval_lagrangeNumPoly
+#audit_axioms ProtogaLattice.Exec.Toom8x4.projEval_lagrangeNumPoly.coeff_X_mul_zero_or_pred
+#audit_axioms ProtogaLattice.Exec.Toom8x4.projVandermonde_mul_lagrangeInv
+#audit_axioms ProtogaLattice.Exec.Toom8x4.lagrangeInv_mul_projVandermonde
+#audit_axioms ProtogaLattice.Exec.Toom8x4.projLagrange_recover
+#audit_axioms ProtogaLattice.Exec.Toom8x4.toom8x4_conv32
+#audit_axioms ProtogaLattice.Exec.Toom8x4.toom8Pts_det_ne_zero
+#audit_axioms ProtogaLattice.Exec.Toom8x4.toom4Pts_det_ne_zero
+#audit_axioms ProtogaLattice.Exec.Toom8x4.toom8x4_crt_dot_eq_sum_mul
+#audit_axioms ProtogaLattice.Exec.Toom8x4.pairShift0_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.pairShift_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.projEval_rev
+#audit_axioms ProtogaLattice.Exec.Toom8x4.evalToom4_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.halfWord_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.projEval_wordSeq
+#audit_axioms ProtogaLattice.Exec.Toom8x4.projEval_rev_words
+#audit_axioms ProtogaLattice.Exec.Toom8x4.evalToom8_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.evalToom4_word_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.preparePieces_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.toom8_sched_lane_cast
+#audit_axioms ProtogaLattice.Exec.Toom8x4.Toom8HalfAccum.exists_sched
+#audit_axioms ProtogaLattice.Exec.Toom8x4.Toom8HalfAccum.grid
+#audit_axioms ProtogaLattice.Exec.Toom8x4.toom8x4_crt_dot_eq_sum_mul_sched
+#audit_axioms ProtogaLattice.Exec.Toom8x4.preparePieces_halfAccum
+#audit_axioms ProtogaLattice.Exec.Toom8x4.toom8x4_prepare_crt_dot_eq_sum_mul_sched
 
 
 /-! ## Shared seed-derived key -/

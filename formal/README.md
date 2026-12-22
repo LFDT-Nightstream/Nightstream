@@ -802,6 +802,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Ring.lean](ProtogaLattice/Foundations/Ring/Rq/Ring.lean): The executable ring computes `R_q`
 * [Setup.lean](ProtogaLattice/Foundations/Ring/Rq/Setup.lean): The setup: the commitment key from a seed, and the public-parameter digest
 * [SharedKey.lean](ProtogaLattice/Foundations/Ring/Rq/SharedKey.lean): Seed-derived commitment key reads from shared storage
+* [Toom8x4.lean](ProtogaLattice/Foundations/Ring/Rq/Toom8x4.lean): Word bounds and lazy accumulation of the Toom-8 × Toom-4 ring dot product
 
 `ProtogaLattice/Foundations/Sumcheck/`
 
@@ -3362,6 +3363,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Link.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Link.lean): The whole-run step on the IVC: its state digest and the extracted run
 * [Round.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Round.lean): The whole-run memory round
 * [Soundness.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Soundness.lean): Deterministic memory soundness of the whole-run check
+
+`ProtogaLattice/Proofs/Ring/Rq/`
+
+* [Toom8x4.lean](ProtogaLattice/Proofs/Ring/Rq/Toom8x4.lean): The Toom-8 × Toom-4 ring dot product is the sum of the ring products
 
 `ProtogaLattice/Proofs/Security/Evidence/`
 

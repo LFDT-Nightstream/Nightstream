@@ -2,9 +2,9 @@
 //! mask, multiply both by the same public key, then subtract their ring products on the host.
 
 use super::{Secret, SecretVec, Upload, Witness, with_dit};
-use crate::compress::akita::{on_large_stacks, run_without_stealing};
 use crate::folding::FixedTileSum;
 use crate::support::commitment::{CommitKey, key_elements};
+use crate::support::par::{on_large_stacks, run_without_stealing};
 use alloc::{vec, vec::Vec};
 use pgl_arith::{D, Rq, rq::evaluations::EvaluationProducts};
 use pgl_metal::{Batch, MappedTile, TILE_RINGS};

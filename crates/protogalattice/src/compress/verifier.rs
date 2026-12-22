@@ -178,7 +178,7 @@ pub(crate) fn checks(key: &VerificationKey, claims: &[Claim<'_>], layout: &Layou
             session,
         )
     };
-    let (matrices, opened) = super::akita::on_large_stacks(|| rayon::join(|| weights::matrix_part(claims, challenges, &uses), open));
+    let (matrices, opened) = crate::support::par::on_large_stacks(|| rayon::join(|| weights::matrix_part(claims, challenges, &uses), open));
     phases.end("the matrices' part and the opening");
     let weights = proof.key_part + matrices + closed;
     if value != proof.witness_value * (weights - check * inverse) + check * scaled + sum * inverse {
@@ -274,7 +274,7 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
     let rho_fresh: Vec<Vec<E>> = fresh_draws.iter().map(|draw| draw.rho.clone()).collect();
     let g_at_rho = || weights::fresh_only_g_at_rho(runs, &batch_of, &rho_fresh, &layout, omega, mu, &rho_main);
     let open = || akita.verify_fresh(Opening { commitment: &proof.witness_commitment, point: &rho_main, value: proof.witness_value }, &proof.opening, &session);
-    let (fresh_checked, (g_at_rho, opened)) = super::akita::on_large_stacks(|| rayon::join(fresh_checks, || rayon::join(g_at_rho, open)));
+    let (fresh_checked, (g_at_rho, opened)) = crate::support::par::on_large_stacks(|| rayon::join(fresh_checks, || rayon::join(g_at_rho, open)));
     phases.end("the fresh values, the matrices' part and the opening");
     fresh_checked?;
     if value != proof.witness_value * g_at_rho {

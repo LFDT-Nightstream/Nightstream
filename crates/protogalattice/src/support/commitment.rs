@@ -30,7 +30,7 @@ use pgl_hash::{Hash, Record, Role};
 
 use crate::circuit::ccs::Ccs;
 #[cfg(all(feature = "prover", feature = "compress"))]
-use crate::compress::akita::{Workers, run_without_stealing};
+use crate::support::par::{Workers, run_without_stealing};
 use crate::folding::Layout;
 use crate::support::par;
 use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};

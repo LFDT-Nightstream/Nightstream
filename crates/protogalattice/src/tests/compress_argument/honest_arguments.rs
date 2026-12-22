@@ -11,7 +11,7 @@ use super::{Rng, accepts, fixture, honest, pinned, prove, prove_runs, prove_runs
 use crate::tests::compress::{assert_finishes, small_key};
 use crate::support::backend::{Assignment, Backend, BackendError, Cpu, DecideKernels, LaneDecideJob, LaneJob, ResidentWitness, Secret, StepKernels, Upload};
 use crate::circuit::ccs::{Ccs, Cell, row};
-use crate::compress::akita::Workers;
+use crate::support::par::Workers;
 use crate::compress::key::SEED;
 use crate::compress::{self, CompressError, Metal, ProverKey, ProverOptions, Run, RunWitness, layout as layout_of};
 use crate::folding::{LaneAccInstance, LaneFresh, LaneSetup, Layout as LaneLayout};

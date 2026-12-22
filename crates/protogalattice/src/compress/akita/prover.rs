@@ -16,7 +16,8 @@ use akita_pcs::{
 use types::{CommittedGroup, SetupPrefixVerifierRegistry};
 use pgl_arith::E;
 
-use super::{Base, Extension, Polynomial, Schedules, Shape, Workers, base, extension, failed};
+use super::{Base, Extension, Polynomial, Schedules, Shape, base, extension, failed};
+use crate::support::par::Workers;
 #[allow(clippy::duplicate_mod, reason = "Akita’s prover fork and upstream verifier must instantiate their own schedule types.")]
 #[path = "schedule.rs"]
 mod schedule;
@@ -44,7 +45,7 @@ pub(crate) struct Committed {
 
 impl Prover {
     pub(crate) fn new(schedules: &Schedules, options: ProverOptions) -> Result<Self, CompressError> {
-        let workers = Workers::new(options.workers)?;
+        let workers = Workers::new(options.workers).map_err(failed)?;
         workers.clone().run(|| {
             let scheme = AkitaCommitmentScheme::new(catalog(schedules)?);
             let max_vars = schedules.rows.iter().fold(schedules.key_vars, |max, &(witness, inverse)| max.max(witness).max(inverse));

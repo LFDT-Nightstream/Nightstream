@@ -36,7 +36,7 @@ use super::key::LANE_VARS;
 use super::ring::{conjugate, multiply};
 #[cfg(feature = "prover")]
 use super::weights::equality;
-use super::akita::on_large_stacks;
+use crate::support::par::on_large_stacks;
 use super::{Named, Run};
 #[cfg(feature = "prover")]
 use crate::support::backend::{Reason, Secret, SecretVec};

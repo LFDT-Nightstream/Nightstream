@@ -11,6 +11,13 @@
 
 use core::ops::Range;
 
+#[cfg(feature = "compress")]
+mod workers;
+#[cfg(feature = "compress")]
+pub(crate) use workers::on_large_stacks;
+#[cfg(all(feature = "compress", feature = "prover"))]
+pub(crate) use workers::{Workers, run_without_stealing};
+
 /// The threads to use: every core `std::thread::available_parallelism` reports, or 1 without
 /// `std`.
 pub(crate) fn threads() -> usize {

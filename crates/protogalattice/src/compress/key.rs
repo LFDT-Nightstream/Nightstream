@@ -40,7 +40,9 @@ use super::akita::prover::{Committed, Prover};
 use super::akita::verifier::Verifier;
 use super::akita::{SCHEDULES, Schedules, Shape};
 #[cfg(feature = "prover")]
-use super::akita::{Base, run_without_stealing, on_large_stacks};
+use super::akita::Base;
+#[cfg(feature = "prover")]
+use crate::support::par::{on_large_stacks, run_without_stealing};
 #[cfg(all(test, feature = "prover"))]
 use super::akita::base;
 use super::ring::{dot, inverse};

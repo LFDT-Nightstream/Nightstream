@@ -303,7 +303,7 @@ pub(crate) fn fresh_group_weights(
     chunk_vars: usize,
     mut buf: Vec<E>,
 ) -> Vec<E> {
-    super::akita::on_large_stacks(|| {
+    crate::support::par::on_large_stacks(|| {
         let lane_ranges = setup.lane_ranges();
         let has_lane = !lane_ranges.is_empty();
         let matrices = setup.private_matrices().len();
@@ -379,7 +379,7 @@ pub(crate) fn fresh_only_g_at_rho(
     mu: E,
     rho_main: &[E],
 ) -> E {
-    super::akita::on_large_stacks(|| {
+    crate::support::par::on_large_stacks(|| {
         let chunk_vars = layout.chunk_vars;
         let chunk_len = 1usize << chunk_vars;
         let chunk_mask = chunk_len - 1;

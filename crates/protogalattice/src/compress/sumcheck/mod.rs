@@ -813,7 +813,7 @@ pub(crate) fn prove_fresh_only(
     }
     let total_chunks = flat_chunks.len();
 
-    let r0_sums = super::akita::on_large_stacks(|| {
+    let r0_sums = crate::support::par::on_large_stacks(|| {
         flat_chunks
             .par_iter()
             .map(|&(gi, k)| {
@@ -846,7 +846,7 @@ pub(crate) fn prove_fresh_only(
     } else {
         let mut entries = pair_pool.pop().unwrap_or_default();
         entries.resize(total_chunks * half_chunk, [E::ZERO; 2]);
-        let r1_sums = super::akita::on_large_stacks(|| {
+        let r1_sums = crate::support::par::on_large_stacks(|| {
             entries
                 .par_chunks_exact_mut(half_chunk)
                 .zip(&flat_chunks)
@@ -885,7 +885,7 @@ pub(crate) fn prove_fresh_only(
             let challenge = push_round(sums, &mut claim, &mut messages, &mut point);
             let next_width = width / 2;
             let pairs = next_width / 2;
-            sums = super::akita::on_large_stacks(|| {
+            sums = crate::support::par::on_large_stacks(|| {
                 entries
                     .par_chunks_exact_mut(half_chunk)
                     .map(|buf| {
@@ -944,7 +944,7 @@ pub(crate) fn prove_fresh_only(
             }
         }
     }
-    let w_chunk_vals: Vec<(usize, E, E)> = super::akita::on_large_stacks(|| {
+    let w_chunk_vals: Vec<(usize, E, E)> = crate::support::par::on_large_stacks(|| {
         chunk_jobs
             .par_iter()
             .map(|&(slot, flat_idx, mu)| {

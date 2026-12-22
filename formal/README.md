@@ -8,6 +8,9 @@ The project pins Lean and Mathlib to `v4.36.0`.
 
 [Deployed v1 security claims and their differences from the papers](DEVIATIONS.md)
 
+The [two-accumulator refresh draft](tests/Research/TwoAccumulator/README.md) lists the conditional
+extraction results and the assumptions still needed to apply them to Nightstream.
+
 ## Where to start
 
 The [claims guide](ProtogaLattice/Claims/README.md) groups the public theorems by the question they answer.
@@ -3594,6 +3597,64 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Extraction.lean](tests/Paper/Extraction.lean): Extraction: rewinding, MSIS binding and explicit bounds
 * [RangeProof.lean](tests/Paper/RangeProof.lean): Appendix C: the sumcheck, Π_NC and the Neo embedding
 * [SchwartzZippel.lean](tests/Paper/SchwartzZippel.lean): Lemma 1: Schwartz–Zippel over a sampling set
+
+`tests/Research/`
+
+* [CycloRefresh.lean](tests/Research/CycloRefresh.lean): Axiom audit for the experimental Cyclo refresh proofs
+* [SingleRefresh.lean](tests/Research/SingleRefresh.lean): Axiom audit for the single-accumulator host experiment
+* [SingleWarp.lean](tests/Research/SingleWarp.lean): Axiom audit for the experimental WARP decoder
+* [TwoAccumulator.lean](tests/Research/TwoAccumulator.lean): Axiom audit for the two-accumulator extraction draft
+
+`tests/Research/CycloRefresh/`
+
+* [Budget.lean](tests/Research/CycloRefresh/Budget.lean): Expected replay work and the loss from a fixed cutoff
+* [Chain.lean](tests/Research/CycloRefresh/Chain.lean): Reverse induction through a single sequence of refreshes
+* [Checkpoint.lean](tests/Research/CycloRefresh/Checkpoint.lean): Projecting a certified terminal outcome to the running commitment
+* [Checks.lean](tests/Research/CycloRefresh/Checks.lean): Replay cutoffs, missing alternatives and a 209-step counter example
+* [Composition.lean](tests/Research/CycloRefresh/Composition.lean): Application history and error bounds for paired reset transcripts
+* [Fork.lean](tests/Research/CycloRefresh/Fork.lean): Opening eleven reset columns from aligned challenge pairs
+* [Interval.lean](tests/Research/CycloRefresh/Interval.lean): Balanced ternary recovery in the shifted accumulator
+* [Loss.lean](tests/Research/CycloRefresh/Loss.lean): Two-refresh extraction loss with checkpoint, range and timeout costs
+* [Nested.lean](tests/Research/CycloRefresh/Nested.lean): The two-refresh replay schedule and its finite error and work bounds
+* [Opening.lean](tests/Research/CycloRefresh/Opening.lean): Commitment and norm of the reconstructed parent opening
+* [PathWork.lean](tests/Research/CycloRefresh/PathWork.lean): Lazy retry samples, bounded search and total cost with terminal decoding
+* [Reduction.lean](tests/Research/CycloRefresh/Reduction.lean): Opening extraction at step 130 from certified, statement-bound terminal replays
+* [Replay.lean](tests/Research/CycloRefresh/Replay.lean): Finite counting bounds for sparse replay searches
+* [ReplayPath.lean](tests/Research/CycloRefresh/ReplayPath.lean): Cost and failure mass of replays reached through earlier successful forks
+* [RoundTrip.lean](tests/Research/CycloRefresh/RoundTrip.lean): Recovery of all eleven inputs with different light suffixes
+* [Scan.lean](tests/Research/CycloRefresh/Scan.lean): Bounded search for the first accepting replay
+* [Schedule.lean](tests/Research/CycloRefresh/Schedule.lean): One-coordinate replay from the original transcript
+* [Split.lean](tests/Research/CycloRefresh/Split.lean): The pending input at the split terminal and the missing one-step running slice
+* [Suffix.lean](tests/Research/CycloRefresh/Suffix.lean): Accounting for a changed hard witness and light updates
+* [Tail.lean](tests/Research/CycloRefresh/Tail.lean): Extracting light inputs and the hard witness from terminal challenge pairs
+* [Transcript.lean](tests/Research/CycloRefresh/Transcript.lean): Public commitment equations on the two-refresh replay schedule
+* [Transfer.lean](tests/Research/CycloRefresh/Transfer.lean): Transferring single-run error bounds to selected replays
+* [TwoChecks.lean](tests/Research/CycloRefresh/TwoChecks.lean): Paired terminal results with different hard and light witnesses
+* [TwoRefresh.lean](tests/Research/CycloRefresh/TwoRefresh.lean): Reconstructing the parent of the second refresh without a light witness log
+
+`tests/Research/SingleRefresh/`
+
+* [Decider.lean](tests/Research/SingleRefresh/Decider.lean): The executable lane decision before and after a checked refresh
+* [Digits.lean](tests/Research/SingleRefresh/Digits.lean): Balanced ternary splitting and witness bounds for a 64-fold interval
+* [History.lean](tests/Research/SingleRefresh/History.lean): Application continuity and refresh counts for host-checked histories
+* [Rebase.lean](tests/Research/SingleRefresh/Rebase.lean): Deriving and mixing the digit commitments and lane equations
+
+`tests/Research/SingleWarp/`
+
+* [Adaptive.lean](tests/Research/SingleWarp/Adaptive.lean): Adaptive cancellation bound for independent folding challenges
+* [Checkpoints.lean](tests/Research/SingleWarp/Checkpoints.lean): Decoding partial observations and recovering previous openings
+* [History.lean](tests/Research/SingleWarp/History.lean): Counting interval reads for a verified history with a terminal tail
+* [Words.lean](tests/Research/SingleWarp/Words.lean): Detecting malformed input words in an ideal linear fold
+
+`tests/Research/TwoAccumulator/`
+
+* [Checks.lean](tests/Research/TwoAccumulator/Checks.lean): Base step, alternating slots and consecutive refreshes
+* [Comparison.lean](tests/Research/TwoAccumulator/Comparison.lean): Comparing the local reader with one reference answer per stage
+* [Predecessor.lean](tests/Research/TwoAccumulator/Predecessor.lean): Light subtraction and weighted refresh recomposition
+* [Reference.lean](tests/Research/TwoAccumulator/Reference.lean): One-fold reference distributions under HyperNova Assumption 1
+* [ReverseStages.lean](tests/Research/TwoAccumulator/ReverseStages.lean): One-fold experiments and failure events from SuperNeo
+* [Schedule.lean](tests/Research/TwoAccumulator/Schedule.lean): SuperNeo's two-slot schedule and refresh of the refresh slot
+* [Walk.lean](tests/Research/TwoAccumulator/Walk.lean): History reconstruction with a fixed view and local reader costs
 
 `tests/V1/`
 

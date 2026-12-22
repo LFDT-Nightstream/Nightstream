@@ -1,6 +1,6 @@
 name = "protogalattice"
 version = "0.1.0"
-defaultTargets = ["PGLToMathlib", "ProtogaLattice", "ProtogaLatticeTests", "pgl-vectors"]
+defaultTargets = ["PGLToMathlib", "ProtogaLattice", "ProtogaLatticeTests", "RefreshResearch", "pgl-vectors"]
 # Mathlib uses Lean's module system; our files do not yet. This silences the warning Lake emits
 # for every non-module file that imports Mathlib, until the layers move to `module` headers.
 allowNonModules = true
@@ -171,3 +171,13 @@ name = "V1Comparator"
 srcDir = "comparator"
 roots = ["Trusted.V1", "Challenge.V1", "Solution.V1"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "RefreshResearch"
+roots = [
+  "tests.Research.SingleRefresh",
+  "tests.Research.CycloRefresh",
+  "tests.Research.SingleWarp",
+  "tests.Research.TwoAccumulator",
+]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }

@@ -171,12 +171,12 @@ impl LaneKey {
     /// Versioned canonical bytes, wire kind 11 (`crate::support::wire`): the profile, `ℓ₁` and
     /// `ℓz`, the summary with its public cells, and the pp digest. Profiles with `op_bound == 128`
     /// use `protocol.version()` (`1` for v1, `2` for compact v2); bounded-nonce profiles
-    /// (`op_bound < 128`) use version `3` and serialize `op_bound` as a little-endian `u64` right
-    /// after `max_folds`.
+    /// (`op_bound < 128`) use `protocol.version() + 2` (`3` for v1, `4` for compact v2) and
+    /// serialize `op_bound` as a little-endian `u64` right after `max_folds`.
     pub fn to_bytes(&self) -> Vec<u8> {
         let p = self.shape.profile();
         let bounded = p.op_bound != Profile::V1.op_bound;
-        let version = if bounded { 3 } else { self.protocol.version() };
+        let version = if bounded { self.protocol.version() + 2 } else { self.protocol.version() };
         let mut w = Writer::versioned(Kind::LaneKey, version);
         w.u32(p.kappa).u32(p.nc_b).u32(p.max_folds);
         if bounded {
@@ -197,7 +197,7 @@ impl LaneKey {
         let (mut r, version) = Reader::header(bytes, Kind::LaneKey)?;
         let bounded = if version == protocol.version() {
             false
-        } else if protocol == LaneProtocol::V1 && version == 3 {
+        } else if version == protocol.version() + 2 {
             true
         } else {
             return Err(FormatError::Version(version));

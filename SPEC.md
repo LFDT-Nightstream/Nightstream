@@ -709,10 +709,10 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   `V2Key28LaneFPrime` (`eca65c7ce307c7a4`) connects the assembled circuit for a fitting block to `v2Key28FsVerify`.
   The proof contains 728 field words followed by four canonical nonce words in the order σ, δ, αF, c, for a total of 5,856 bytes.
   Each nonce must be below 256. Acceptance implies that each replayed challenge has Euclidean operator norm at most 27.
-  `V2Key28LaneComplete` (`e7ba89e5656e61b0`) proves acceptance for valid runs of at most 64 steps under `Block.FitsSpans` and the hypothesis that every five-word seed has a passing nonce.
+  `V2Key28LaneComplete` (`e7ba89e5656e61b0`) proves acceptance for valid runs of at most 64 steps under `V2Key28LaneFits`, `Block.FitsSpans`, and `NonceExists` (every five-word seed has a passing nonce).
   After `n` folds, `Key28.finalCheck` requires `‖W‖_∞ ≤ n · 128 · (4 − 1) = 384 · n` for the final witness.
   `V2Key28LaneKnowledgeSound` (`a1182ec9c79a6efa`) links extraction (with `AllZero` on fresh trees) to the fresh relation with coefficient bound 3 and proves reverse extraction under `Assumption1`, closure, and stage admission.
-  `V2Key28LaneCompressedKnowledgeSound` (`ba6f5ecfc9dec029`) applies to the single-run rank-16 compression game with VK2 binding and a rank check on a supplied wire record.
+  `V2Key28LaneCompressedKnowledgeSound` (`ba6f5ecfc9dec029`) applies to the single-run rank-16 compression game with recursive setup mode, `VK2` binding, and a rank check on a supplied wire record, retaining explicit collision and broken-extraction terms.
   `Key28.Gate` requires general compression (kind 15) for both one-step and longer radix-7 runs.
   Only ternary profiles (`b = 2`) can use direct fresh-only compression (kinds 16 and 17).
-  Binding the wire commitment to the opened witness and deriving challenges from the wire sponge rest on `ReadyLayout`, `Assumption1`, closure, admission of the simulated stages, and `OpeningKnowledge` for false histories.
+  Binding the wire commitment to the opened witness and deriving challenges from the wire sponge rest on `V2Key28LaneFits`, `ReadyLayout`, `Assumption1`, closure, admission of the simulated stages, and `OpeningKnowledge` for false histories.

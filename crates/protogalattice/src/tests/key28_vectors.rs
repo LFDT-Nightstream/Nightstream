@@ -352,18 +352,49 @@ fn lane_package_key28_matches_lean_word_for_word() {
     );
     assert_eq!(key.lane_key().proof_len(), 5_856, "key28 proof is 728 step words + 4 nonce words");
 
-    // LaneKey wire codec must preserve op_bound = 27 losslessly (version 3) and reject downgrades.
+    // LaneKey wire codec must preserve op_bound = 27 losslessly for both protocols (version 3
+    // for V1, version 4 for CompactV2), reject downgrades, and reject cross-protocol decoding.
     let key_bytes = key.lane_key().to_bytes();
-    assert_eq!(&key_bytes[..5], b"PGL\x0b\x03", "bounded-nonce LaneKey uses wire version 3");
+    assert_eq!(&key_bytes[..5], b"PGL\x0b\x03", "V1 bounded-nonce LaneKey uses wire version 3");
     let decoded_key = LaneKey::from_bytes(&key_bytes).expect("key28 LaneKey round-trips");
     assert_eq!(&decoded_key, key.lane_key());
     assert_eq!(decoded_key.shape().profile(), Profile::V2_RADIX7_KEY28);
     assert_eq!(decoded_key.proof_len(), 5_856);
-    // Tampering version-3 op_bound to 128 (non-canonical) or 42 (unsupported) must fail.
+    assert_eq!(
+        LaneKey::from_protocol_bytes(LaneProtocol::CompactV2, &key_bytes),
+        Err(FormatError::Version(3)),
+        "CompactV2 decoder must reject V1 bounded-nonce LaneKey"
+    );
+    let compact_key = LaneKey::new_for_protocol(
+        key.lane_key().summary().clone(),
+        &Profile::V2_RADIX7_KEY28,
+        key.lane_key().pp(),
+        LaneProtocol::CompactV2,
+    )
+    .expect("CompactV2 bounded-nonce LaneKey");
+    let compact_bytes = compact_key.to_bytes();
+    assert_eq!(&compact_bytes[..5], b"PGL\x0b\x04", "CompactV2 bounded-nonce LaneKey uses wire version 4");
+    assert_eq!(
+        LaneKey::from_protocol_bytes(LaneProtocol::CompactV2, &compact_bytes),
+        Ok(compact_key),
+        "CompactV2 bounded-nonce LaneKey must round-trip under CompactV2"
+    );
+    assert_eq!(
+        LaneKey::from_bytes(&compact_bytes),
+        Err(FormatError::Version(4)),
+        "V1 decoder must reject CompactV2 bounded-nonce LaneKey"
+    );
+    // Tampering version-3/4 op_bound to 128 (non-canonical) or 42 (unsupported) must fail.
     for bad_op in [128u64, 42u64] {
         let mut bad_bytes = key_bytes.clone();
         bad_bytes[5 + 12..5 + 20].copy_from_slice(&bad_op.to_le_bytes());
         assert_eq!(LaneKey::from_bytes(&bad_bytes), Err(FormatError::Invalid));
+        let mut bad_compact = compact_bytes.clone();
+        bad_compact[5 + 12..5 + 20].copy_from_slice(&bad_op.to_le_bytes());
+        assert_eq!(
+            LaneKey::from_protocol_bytes(LaneProtocol::CompactV2, &bad_compact),
+            Err(FormatError::Invalid)
+        );
     }
 
     // Compare assembled block region cell-for-cell against Lean's region.bin.

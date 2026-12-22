@@ -7,7 +7,7 @@ That expansion factor forces rank `κ = 17` on v1's `m = 2^19` witness key and r
 Tightening the Euclidean spectral operator norm `‖c‖_{op,2} ≤ T` down to `T = 27` (or `T = 21`) shrinks the reverse-extraction Module-SIS norm enough to drop `κ` to 16 (`ROW_VARS = 4`, zero row padding) and cut witness width in half (`DR-042`).
 
 Sampling directly from a fixed low-norm distribution inside the recursion circuit `F'` would require heavy unranking or lookup tables.
-Instead, the prover searches a tiny bounded nonce space `[0, 2^b)` for an ordinary uniform `[-2, 2]^64` draw whose spectral norm passes an integer Q15 check.
+Instead, the prover searches a tiny bounded nonce space `[0, 2^b)` for a `[-2, 2]^64` challenge decoded from five uniform field words via DR-023's `challengeOfDraw` (accounting for the `< 2^−171` base-5 decoding bias) whose spectral norm passes an integer Q15 check.
 The v1 transcript and sampler stay unchanged.
 
 ## Decision

@@ -61,9 +61,9 @@ pub(crate) fn state_hash(key: &LaneKey, i: u32, z0: &[Fq], zi: &[Fq], digest: &[
 /// under its package's profile, whose step key is the lane step's. Public. Only
 /// [`LaneIvcKey::new`] builds one, and it takes a `LaneAssembly`, so [`verify_lane_ivc`](crate::verify_lane_ivc) and
 /// [`LaneFinalProof::from_bytes`](crate::LaneFinalProof::from_bytes) take no key on `F'` alone, a complete CCS in which `z_{i+1}` is
-/// free, and no key on any other CCS or layout. It takes no profile: `F'` checks folds of the
-/// profile Lean emitted it for, `Profile::V1`, and Lean's theorems cover no other, so a key under
-/// another cap of folds or another κ would accept proofs that no theorem covers.
+/// free, and no key on any other CCS or layout. It takes no profile argument: `F'` checks folds of
+/// the profile Lean emitted it for (carried by the assembly's package), so a key under another cap
+/// of folds or another κ cannot accept proofs that no theorem covers.
 ///
 /// A lane step's key is not an IVC key, so `verify_lane_ivc` refuses it at compile time.
 ///

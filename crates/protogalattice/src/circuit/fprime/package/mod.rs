@@ -181,8 +181,8 @@ impl Package {
         self.protocol
     }
 
-    /// The profile Lean emitted `F'` for, `Profile::V1`. `F'` checks folds of this profile alone,
-    /// and Lean's theorems cover no other, so the IVC's key takes this one
+    /// The profile Lean emitted `F'` for (`Profile::V1` or `Profile::V2_RADIX7_KEY28`). `F'`
+    /// checks folds of this profile alone, so the IVC's key takes it from the package
     /// ([`LaneIvcKey::new`](crate::LaneIvcKey::new)) and `LaneIvc::start` refuses a setup under any
     /// other.
     pub fn profile(&self) -> Profile {

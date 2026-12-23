@@ -73,3 +73,12 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.Duplex.drop_eq_ofFn_getD
 #audit_axioms ProtogaLattice.RoK.Duplex.card_flatRates_take_mem_le
 #audit_axioms ProtogaLattice.RoK.Duplex.card_squeezeEvent_le
+#audit_axioms ProtogaLattice.RoK.Duplex.Compiled.Plays.hits_of_fails
+#audit_axioms ProtogaLattice.RoK.Duplex.treeError_bounds
+#audit_axioms ProtogaLattice.RoK.Duplex.spongeError_bounds
+#audit_axioms ProtogaLattice.RoK.Duplex.walkError_bounds
+#audit_axioms ProtogaLattice.RoK.Duplex.walkError_eq_add
+#audit_axioms ProtogaLattice.RoK.Duplex.spongeError_eq_add
+#audit_axioms ProtogaLattice.RoK.Duplex.card_position_mem_le_floor
+#audit_axioms ProtogaLattice.RoK.Duplex.floor_mul_pow_le
+#audit_axioms ProtogaLattice.Compression.Game.Avoids.outcome_of_not_hits

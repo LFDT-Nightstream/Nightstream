@@ -15,9 +15,9 @@ import ProtogaLattice.Proofs.IVC.Scheme.Lemma17
   accepted folds from the default running instance leave `afterFolds cap n`, within the cap.
 * `running_of_selected`: for an accepted fold whose output is in the running relation, an opening
   of the selected slot of the input puts the input in the running relation.
-* `finalCheck_relaxes`, `circuitSound`, `knowledgeSound`: Lemma 17's conclusion for the two-slot
-  scheme at any number of steps, from the fold's knowledge soundness, `Closed` and the soundness of
-  both circuits.
+* `finalCheck_relaxes`, `circuitSound`, `knowledgeSound`, `knowledgeSoundAt`: Lemma 17's conclusion
+  for the two-slot scheme at any number of steps, from the fold's knowledge soundness, the
+  soundness of both circuits, and closure of one stage class or of a class per remaining depth.
 * `Honest`, `fold_honest`, `first_honest`, `advance_honest`, `steps_honest`, `complete`: the honest
   prover's final proof is accepted for every valid run, from a complete fold and a complete circuit
   of each kind.
@@ -230,7 +230,10 @@ accepted claim without the witnesses of a valid run, two preimages with one hash
 
 `Assumption1` and `Closed` are hypotheses. `Closed` at a depth polynomial in the security parameter
 asks that `n` nested extractors stay admitted, and nobody has discharged it: the library proves it
-for no admission predicate at such depths. -/
+for no admission predicate at such depths. `Closed` fixes one admission class for every stage. Each
+stage's adversary contains the stage before it and that stage's extractor, so one fixed cost
+profile is not expected to hold beyond constant depth. `knowledgeSoundAt` takes a class per
+remaining depth instead. -/
 theorem knowledgeSound (γ limit : ℕ → ℕ) (O : Opens X)
     (inside : ∀ d ≤ S.cap, ∀ a W, O.acc (limit d) a W → O.acc (γ d) a W)
     (light : ∀ x w, O.fresh .light x w →
@@ -253,6 +256,45 @@ theorem knowledgeSound (γ limit : ℕ → ℕ) (O : Opens X)
     (circuitSound S γ O light refresh) closed A n
     (deciderSound_clear _ _ (fun _ _ _ h => finalCheck_relaxes inside h) A) admitted depth
   exact ⟨ch, efficient, by simpa using bound⟩
+
+/-- `knowledgeSound` against a family of stage classes indexed by the stages left, in the shape of
+`Protocols.IVC.chain_exists_at`: a stage with `k + 1` stages left gives an admitted fold adversary,
+and an efficient extractor leaves a stage of the class with `k` left. The classes may grow with
+the stages already run, which one fixed class (`Closed`) does not allow. The fold's knowledge
+soundness and both closure premises are hypotheses. -/
+theorem knowledgeSoundAt (γ limit : ℕ → ℕ) (O : Opens X)
+    (inside : ∀ d ≤ S.cap, ∀ a W, O.acc (limit d) a W → O.acc (γ d) a W)
+    (light : ∀ x w, O.fresh .light x w →
+      S.scheme.Transition (O.read w).1 (O.read w).2 ∧ S.out ⟨.light, x⟩ = (O.read w).2.x)
+    (refresh : ∀ x w, O.fresh .refresh x w →
+      S.scheme.Transition (O.read w).1 (O.read w).2 ∧ S.out ⟨.refresh, x⟩ = (O.read w).2.x)
+    {Admitted : NifsAdversary X.types → Prop}
+    {StageAdmittedAt : ℕ → Stage X.types (Slots X.AccWitness) → Prop}
+    {Efficient : (A : NifsAdversary X.types) → NifsExtractor A → Prop} {ε : ℝ}
+    (fold : Assumption1 S.scheme (relations S.cap γ O) Admitted Efficient ε)
+    (nifs : ∀ k st, StageAdmittedAt (k + 1) st → Admitted st.nifs)
+    (next : ∀ k st (E : NifsExtractor st.nifs), StageAdmittedAt (k + 1) st →
+      Efficient st.nifs E → StageAdmittedAt k (st.next S.scheme (relations S.cap γ O) E))
+    (A : Adversary X.types (Slots X.AccWitness)) (n : ℕ)
+    (admitted : StageAdmittedAt n (A.stage S.scheme fun _ _ W => W))
+    (depth : ∀ t, (A.claim t).steps ≤ n) :
+    ∃ ch : Chain S.scheme (relations S.cap γ O) (A.stage S.scheme fun _ _ W => W) n,
+      ch.Efficient Efficient ∧
+        ((ch.last.failures S.scheme (relations S.cap γ O) (finalCheck S.cap limit O)).card : ℝ) ≤
+          n * ε * Fintype.card ch.last.Tape := by
+  classical
+  have clear := deciderSound_clear S.scheme (relations S.cap γ O)
+    (fun _ _ _ h => finalCheck_relaxes inside h) A
+  have start : (((A.stage S.scheme fun _ _ W => W).bad S.scheme (relations S.cap γ O)
+      (S.scheme.Accepts (finalCheck S.cap limit O)) n).card : ℝ) ≤
+      0 * Fintype.card (A.stage S.scheme fun _ _ W => W).Tape := by
+    refine le_trans (Nat.cast_le.mpr (Finset.card_le_card fun t ht => ?_)) clear
+    obtain ⟨-, accepted, bad⟩ := Finset.mem_filter.mp ht
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, accepted,
+      fun opened => bad (Pending.good_start opened (depth t))⟩
+  obtain ⟨ch, efficient, bound⟩ := chain_exists_at fold (circuitSound S γ O light refresh) nifs
+    next n _ 0 admitted start
+  exact ⟨ch, efficient, by simpa [Stage.failures] using bound⟩
 
 /-! ## Completeness -/
 

@@ -23,6 +23,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.running_of_selected
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.circuitSound
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.knowledgeSound
+#audit_axioms ProtogaLattice.Protocols.TwoSlot.knowledgeSoundAt
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.Opens.slots_next
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.fold_honest
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.first_honest

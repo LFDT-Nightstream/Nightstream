@@ -1644,6 +1644,9 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Proofs/Accumulation/Hash/`
 
+* [Agreement.lean](ProtogaLattice/Proofs/Accumulation/Hash/Agreement.lean): Mutual correlated agreement for the accumulation step's fold
+* [AgreementInstance.lean](ProtogaLattice/Proofs/Accumulation/Hash/AgreementInstance.lean): The v1 agreement hypothesis for the accumulation relation's code
+* [BaseWord.lean](ProtogaLattice/Proofs/Accumulation/Hash/BaseWord.lean): The base-word lemma on the cube
 * [CCS.lean](ProtogaLattice/Proofs/Accumulation/Hash/CCS.lean): A CCS holds exactly when its system of polynomial equations does
 * [Code.lean](ProtogaLattice/Proofs/Accumulation/Hash/Code.lean): Reading a code on the cube keeps its words and its distance
 * [Decider.lean](ProtogaLattice/Proofs/Accumulation/Hash/Decider.lean): The decider accepts exactly the accumulation relation
@@ -3374,6 +3377,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Transcript/Code/`
 
 * [Agreement.lean](ProtogaLattice/Proofs/Transcript/Code/Agreement.lean): Mutual correlated agreement: the trivial cases
+* [AgreementInstance.lean](ProtogaLattice/Proofs/Transcript/Code/AgreementInstance.lean): The v1 agreement hypothesis: its generator, its proved range and its code
+* [AgreementPairs.lean](ProtogaLattice/Proofs/Transcript/Code/AgreementPairs.lean): Mutual correlated agreement for pairs of words and of interleaved words
+* [AgreementThird.lean](ProtogaLattice/Proofs/Transcript/Code/AgreementThird.lean): Mutual correlated agreement of every linear code within a third of its distance
+* [BaseWord.lean](ProtogaLattice/Proofs/Transcript/Code/BaseWord.lean): The base-word lemma for the extension code
 * [Distance.lean](ProtogaLattice/Proofs/Transcript/Code/Distance.lean): Distance, unique decoding and erasure correction
 * [Extension.lean](ProtogaLattice/Proofs/Transcript/Code/Extension.lean): The extension code: the lift identity, its codewords and its distance
 * [Extract.lean](ProtogaLattice/Proofs/Transcript/Code/Extract.lean): The code commitment: completeness and straight-line extraction of exact words
@@ -3416,6 +3423,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Spec/Accumulation/Hash/`
 
+* [Agreement.lean](ProtogaLattice/Spec/Accumulation/Hash/Agreement.lean): The generator of the accumulation step's fold
 * [CCS.lean](ProtogaLattice/Spec/Accumulation/Hash/CCS.lean): A CCS over `ℤ_q` as a system of polynomial equations
 * [Code.lean](ProtogaLattice/Spec/Accumulation/Hash/Code.lean): One code for the commitment and for the accumulation relation
 * [Decider.lean](ProtogaLattice/Spec/Accumulation/Hash/Decider.lean): The decider of hash-based accumulation
@@ -3645,6 +3653,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Spec/Transcript/Code/`
 
 * [Agreement.lean](ProtogaLattice/Spec/Transcript/Code/Agreement.lean): Mutual correlated agreement, as a hypothesis
+* [AgreementInstance.lean](ProtogaLattice/Spec/Transcript/Code/AgreementInstance.lean): Mutual correlated agreement at v1's radius, as a named hypothesis
 * [Basic.lean](ProtogaLattice/Spec/Transcript/Code/Basic.lean): Codes: distance, erasure correction and linear codes
 * [Commit.lean](ProtogaLattice/Spec/Transcript/Code/Commit.lean): Committing an interleaved word in a hash tree
 * [Extension.lean](ProtogaLattice/Spec/Transcript/Code/Extension.lean): The extension code of a linear code
@@ -3734,6 +3743,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `tests/Meta/`
 
+* [AccumulationAgreementAxioms.lean](tests/Meta/AccumulationAgreementAxioms.lean): Axiom audit for the agreement lemmas of the accumulation step's knowledge soundness
 * [AccumulationJoinAxioms.lean](tests/Meta/AccumulationJoinAxioms.lean): Axiom audit for the join of the code commitment and the accumulation relation
 * [AccumulationRelationAxioms.lean](tests/Meta/AccumulationRelationAxioms.lean): Axiom audit for the relations of hash-based accumulation
 * [AdaptiveSecurityAxioms.lean](tests/Meta/AdaptiveSecurityAxioms.lean): Axiom checks for the adaptive fold and history security games

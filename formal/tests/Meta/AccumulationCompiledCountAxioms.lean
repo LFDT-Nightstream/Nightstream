@@ -1,0 +1,38 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Count
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the counting side of the compiled accumulation step -/
+
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_exists_mem_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_eq_density_mul
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mem_hitSet
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.hitSet_eq_filter
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.hitSet_mem
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_or_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mem_listsWhere
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_listsWhere_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.drawPoint_avoids_of_not_hits
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.drawPoints_avoids_of_not_hits
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_pointHits_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_pointsHits_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_headHits_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_shiftOf_mem_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_midHits_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_K
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.getD_drop_ofFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.getD_ofFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.eq_of_decK_drop
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.decodeHead_injective
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_head
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.decodeMid_eq
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.decodeMidRaw_injective
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_mid
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.decK_injective
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_headBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_headBad_le_headBound
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_roundBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_rateBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_midBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_firstRoundBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_secondRoundBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CompiledStep.card_midBad_le_midBound

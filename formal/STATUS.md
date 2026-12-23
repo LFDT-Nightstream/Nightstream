@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 527 targets in 74 test modules.
-- 502 depend on: choice, Quot.sound, propext.
+- 534 targets in 75 test modules.
+- 509 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 11 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -718,6 +718,18 @@ These theorems state their result directly. The target counts above exclude them
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
 | `V1FirstRoundNumbers` | `v1FirstRoundNumbers` | Quot.sound, propext |  | `ab7ded1b03cb7e8a` | `1 + max (ν + 1) (m + 7)` at v1's `m = 6 + 19` is `33` for `ν ≤ 30`, and at `m ≤ 21`, `ν ≤ 25` it is at most `29`. |
+
+## `tests.V1.AccumulationStepError`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1AgreementTerms` | `v1AgreementTerms` | choice, Quot.sound, propext |  | `55c70abee264cf38` | The agreement terms. |
+| `V1FirstRoundTerm` | `v1FirstRoundTerm` | choice, Quot.sound, propext |  | `6e79460c5dcece07` | The first round of the first sum-check at the third-distance radius: the round's bad set and the agreement failures of its `2^6` pairs have density at most `2^-226` together. |
+| `V1ShiftHalf` | `v1ShiftHalf` | choice, Quot.sound, propext |  | `3d55ee03fa2d5939` | The shift term at the unique decoding radius: at most `2^-120` at `t = 132` and above it at `t = 131`. |
+| `V1ShiftThird` | `v1ShiftThird` | choice, Quot.sound, propext |  | `e70dd04a52a91dee` | The shift term at the third-distance radius: at most `2^-120` at `t = 222` and above it at `t = 221`. |
+| `V1StepRadii` | `v1StepRadii` | choice, Quot.sound, propext |  | `307f794d5620b940` | At `n = 2^25` and dimension `2^21` the distance is `31457281`. |
+| `V1SumCheckTerms` | `v1SumCheckTerms` | choice, Quot.sound, propext |  | `aba897584e2d4b00` | The sum-check terms: the first sum-check's round degree is `33`, and a round has a bad set of density at most `33 / \|K\|`; a round of the second has `2 / \|K\|`. |
+| `V1ZeroCheckTerms` | `v1ZeroCheckTerms` | choice, Quot.sound, propext |  | `a8d28d7af9d3a225` | The zero-check terms over a field of `q^4` elements: `25 / \|K\|` for a fresh instance, `(7 + 1) / \|K\|` for the first sum-check, `8 / \|K\|` for the second, and `1 / \|K\|` for one coordinate. |
 
 ## `tests.V1.Binding`
 

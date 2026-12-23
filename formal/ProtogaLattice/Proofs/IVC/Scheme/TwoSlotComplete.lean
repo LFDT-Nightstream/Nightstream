@@ -176,17 +176,18 @@ theorem refresh_correct (hcap : X.cap ≤ Params.TwoSlot.cap)
 
 end Folds
 
-/-- A complete step circuit's assignment of an input and output of the augmented transition at an
-iteration `i` with `i + 1 < q`: its lane encoding, committed with the assignment's
+/-- A complete step circuit's assignment of an input and output of the augmented transition that
+it serves, at an iteration `i` with `i + 1 < q`: its lane encoding, committed with the assignment's
 public state, is a fresh instance and witness of that kind at norm `b − 1`, and the
 instance carries the output's `x`. -/
 theorem write_correct (hb : 2 ≤ X.b) (β : ℕ) (lay : ∀ kind, X.Layout kind) (kind : CircuitKind)
     (hlay : X.StepComplete kind (lay kind)) (inp : Input X.types) (out : Output X.types)
-    (htr : X.scheme.Transition inp out) (hsucc : inp.iteration + 1 < q) :
+    (htr : X.scheme.Transition inp out) (hsucc : inp.iteration + 1 < q)
+    (serves : inp.iteration = 0 ∨ inp.running.schedule.kind X.cap = kind) :
     (X.opens (X.b - 1) β lay).fresh kind ((X.prover lay).write kind inp out).1
         ((X.prover lay).write kind inp out).2 ∧
       X.config.out ⟨kind, ((X.prover lay).write kind inp out).1⟩ = out.x := by
-  obtain ⟨h0, hsat, -, hout, -, henc⟩ := hlay inp out htr hsucc
+  obtain ⟨h0, hsat, hout, -, henc⟩ := hlay inp out htr hsucc serves
   refine ⟨⟨rfl, rfl, fun j => ?_, ?_⟩, hout⟩
   · exact ((X.lay kind).infNorm_encodeLaneC_le _ henc.2 j).trans (by omega)
   · show (X.cs kind).satC (pubZC (X.lay kind) (X.cs kind)
@@ -214,7 +215,8 @@ theorem correct (hq : q ≤ 2 ^ 64) (h5 : 5 ≤ q) (hM : N ≤ M) (hb : 2 ≤ X.
     (laneDecide_init (X.lay kind) X.idx X.bits (X.cs kind) X.key)
   light kind a W x w d := X.light_correct hq h5 hM hb Ch hC hT β lay kind a W x w d
   refresh kind a W x w := X.refresh_correct hq h5 hM hb Ch hC hT β lay hcap fits kind a W x w
-  write kind inp out htr hi := X.write_correct hb β lay kind (hlay kind) inp out htr (by omega)
+  write kind inp out htr hi serves :=
+    X.write_correct hb β lay kind (hlay kind) inp out htr (by omega) serves
 
 /-- Completeness of the two-slot IVC over the steps on the lane cube: the honest prover's final
 proof, with both slot witnesses, is accepted for every valid run of at most `bound < q` steps,

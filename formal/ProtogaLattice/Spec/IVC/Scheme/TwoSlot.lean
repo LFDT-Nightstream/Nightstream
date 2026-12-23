@@ -253,7 +253,8 @@ def prove (z0 : X.State) : List X.Witness → Option (FinalProof X.types (Slots 
 depth: the initial accumulator opens in each slot at depth `0`; a light fold below the cap is
 accepted and its result opens in the same slot one depth up; a refresh fold at the cap is accepted
 and its result opens in the same slot at depth `0`; and each circuit's instance and witness for an
-input and output of the augmented transition open and carry the output. -/
+input and output of the augmented transition that it serves, the base step or a step whose fold
+the schedule selects with that circuit's kind, open and carry the output. -/
 structure Correct (limit : ℕ → ℕ) (O : Opens X) (steps : ℕ) : Prop where
   init : ∀ kind, O.acc kind (limit 0) S.init H.init
   light : ∀ kind a W x w d, d < S.cap → O.acc kind (limit d) a W → O.fresh kind x w →
@@ -267,6 +268,7 @@ structure Correct (limit : ℕ → ℕ) (O : Opens X) (steps : ℕ) : Prop where
       O.acc kind (limit 0) (H.refresh S.key kind S.cap a W x w).2.1
         (H.refresh S.key kind S.cap a W x w).2.2
   write : ∀ kind inp out, S.scheme.Transition inp out → inp.iteration < steps →
+    (inp.iteration = 0 ∨ inp.running.schedule.kind S.cap = kind) →
     O.fresh kind (H.write kind inp out).1 (H.write kind inp out).2 ∧
       S.out ⟨kind, (H.write kind inp out).1⟩ = out.x
 

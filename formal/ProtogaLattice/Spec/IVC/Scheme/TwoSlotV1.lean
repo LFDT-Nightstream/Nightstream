@@ -311,13 +311,16 @@ def LaneEncodes (kind : CircuitKind) (z : Fin (2 ^ ℓz) → Fin q) : Prop :=
     |centre (z (binEquiv ℓz c))| ≤ balReach 3 1 ((X.lay kind).span.width c)
 
 /-- A step circuit is complete for its layout: every input and output of the two-slot augmented
-transition with an iteration `i` such that `i + 1 < q` is written as an assignment with `1` in
-column `0` that satisfies its CCS, reads back as them, holds `x` and `h_i` as its output and input
-states, and that its lane layout encodes. -/
+transition that it serves, the base step or a step whose fold the schedule selects with the
+circuit's kind, with an iteration `i` such that `i + 1 < q`, is written as an assignment with `1`
+in column `0` that satisfies its CCS, holds `x` and `h_i` as its output and input states, and that
+its lane layout encodes. The assignment need not read back as the input: a proof is any byte
+string and a depth any number, and the base step leaves both free. -/
 def StepComplete (kind : CircuitKind) (lay : X.Layout kind) : Prop :=
   ∀ inp out, X.scheme.Transition inp out → inp.iteration + 1 < q →
+    (inp.iteration = 0 ∨ inp.running.schedule.kind X.cap = kind) →
     (∀ j : Fin (2 ^ ℓz), j.val = 0 → lay.write inp out j = 1) ∧
-      (X.cs kind).satC (lay.write inp out) = true ∧ lay.read (lay.write inp out) = (inp, out) ∧
+      (X.cs kind).satC (lay.write inp out) = true ∧
       (X.cs kind).outOf (lay.write inp out) = out.x ∧
       (X.cs kind).inOf (lay.write inp out) = X.stateHash inp.prior ∧
       X.LaneEncodes kind (lay.write inp out)

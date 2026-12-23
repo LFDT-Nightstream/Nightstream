@@ -378,7 +378,7 @@ theorem first_honest (positive : 0 < bound) (ω : X.Witness) (valid : S.valid z0
   have holds : S.scheme.Transition ⟨S.key, 0, z0, z0, S.default, H.blank, ω, H.blankProof⟩
       ⟨S.step z0 ω, S.default, S.hash ⟨S.key, 1, z0, S.step z0 ω, S.default⟩⟩ :=
     ⟨valid, rfl, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩
-  obtain ⟨fresh, out⟩ := correct.write .light _ _ holds positive
+  obtain ⟨fresh, out⟩ := correct.write .light _ _ holds positive (Or.inl rfl)
   refine ⟨rfl, ⟨fun slot => ?_, fun slot => ?_⟩, rfl, fresh, out⟩
   · cases slot <;> exact Nat.zero_le _
   · cases slot <;> exact correct.init _
@@ -394,7 +394,7 @@ theorem advance_honest {i : ℕ} {ps : ProverState X} (h : Honest S limit O z0 i
       ⟨S.step ps.zi ω, (H.fold S ps).2.1,
         S.hash ⟨S.key, i + 1, z0, S.step ps.zi ω, (H.fold S ps).2.1⟩⟩ :=
     ⟨valid, rfl, rfl, Or.inr ⟨hi, h.out, accepted⟩⟩
-  obtain ⟨fresh, out⟩ := correct.write (ps.running.schedule.kind S.cap) _ _ holds below
+  obtain ⟨fresh, out⟩ := correct.write (ps.running.schedule.kind S.cap) _ _ holds below (Or.inr rfl)
   refine ⟨?_, opens, ?_, fresh, out⟩
   · show (H.fold S ps).2.1.schedule = afterFolds S.cap (i + 1 - 1)
     obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩

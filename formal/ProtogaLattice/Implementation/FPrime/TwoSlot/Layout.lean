@@ -8,7 +8,7 @@ Decision record: `paper/decisions/DR-020-refresh.md`, section 5. Each kind's ste
 the link rows alone, and assembled with the application's block as the one-slot `F'` is
 (`Implementation.FPrime.CCS`).
 
-* `inSlot`, `inputForms`: a step circuit's inputs on its first columns.
+* `stepInSlot`, `inputForms`: a step circuit's inputs on its first columns.
 * `stepShape`, `stepRows`, `stepIVC`: the shape, a kind's rows, and the IVC whose circuit of each
   kind is the link rows, that kind's rows and the application's block.
 * `stepLayout`: a kind's layout, which reads the inputs, the application's witness and the outputs
@@ -42,7 +42,7 @@ kind's key, `i`, `z_0`, `z_i`, `z_{i+1}`, the bit of the kind that ran last, the
 other slot's depth, the selected and the other slot's accumulator, `u_i`'s commitment and public
 state, and the fold's proof. `z_{i+1}` follows `z_i`, so a block's local columns `1, …, 2zw` land
 on consecutive columns. -/
-def inSlot (G : FoldGadget (stepShape X h8) kind) :=
+def stepInSlot (G : FoldGadget (stepShape X h8) kind) :=
   (linSlot.vec 4).pair ((linSlot.vec 4).pair ((linSlot.vec 4).pair ((linSlot.vec 4).pair
     (linSlot.pair ((linSlot.vec X.zw).pair ((linSlot.vec X.zw).pair ((linSlot.vec X.zw).pair
     (linSlot.pair (linSlot.pair (linSlot.pair ((laneAccSlot r κ ℓ₀ ℓ₁ 4 ℓ₂ t).pair
@@ -51,15 +51,15 @@ def inSlot (G : FoldGadget (stepShape X h8) kind) :=
 
 /-- The input forms: the slot's forms from column `0`. -/
 def inputForms (G : FoldGadget (stepShape X h8) kind) : In G :=
-  let b := (inSlot G).forms 0
+  let b := (stepInSlot G).forms 0
   ⟨⟨b.2.2.1, b.2.2.2.1⟩, b.2.2.2.2.1, b.2.2.2.2.2.1, b.2.2.2.2.2.2.1, b.2.2.2.2.2.2.2.1, b.2.2.2.2.2.2.2.2.1,
     b.2.2.2.2.2.2.2.2.2.1, b.2.2.2.2.2.2.2.2.2.2.1, b.2.2.2.2.2.2.2.2.2.2.2.1,
     b.2.2.2.2.2.2.2.2.2.2.2.2.1, b.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
     b.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, b.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2, b.1, b.2.1⟩
 
 theorem inputForms_depends (G : FoldGadget (stepShape X h8) kind) :
-    (inputForms G).DependsBelow (inSlot G).width := by
-  have h := (inSlot G).depends 0
+    (inputForms G).DependsBelow (stepInSlot G).width := by
+  have h := (stepInSlot G).depends 0
   rw [zero_add] at h
   exact ⟨fun k j => by cases k <;> [exact h.2.2.1 j; exact h.2.2.2.1 j], h.2.2.2.2.1, h.2.2.2.2.2.1,
     h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2.1,
@@ -73,21 +73,21 @@ def stepOn (G : FoldGadget (stepShape X h8) kind) : FormalCircuit Q (Out (stepSh
 
 /-- A kind's rows, from the first column past its inputs. -/
 def stepRows (G : FoldGadget (stepShape X h8) kind) : List (Row Q) :=
-  rows ((stepOn G).main.ops (inSlot G).width)
+  rows ((stepOn G).main.ops (stepInSlot G).width)
 
 variable (X) in
 /-- `z_i`'s first column among a step circuit's inputs, after the public states, both keys, `i`
 and `z_0`. `z_{i+1}` follows it. -/
-def ziColumn : ℕ :=
+def stepZiColumn : ℕ :=
   4 + 4 + 4 + 4 + 1 + X.zw
 
 /-- The first column past a kind's: its inputs, then its own. -/
 def stepEnd (G : FoldGadget (stepShape X h8) kind) : ℕ :=
-  (stepOn G).main.next (inSlot G).width
+  (stepOn G).main.next (stepInSlot G).width
 
 /-- A kind's rows and the application's block placed on that kind's columns. -/
 def stepBlock (G : FoldGadget (stepShape X h8) kind) : List (Row Q) :=
-  assemble (stepRows G) (ziColumn X) (stepEnd G) X.app
+  assemble (stepRows G) (stepZiColumn X) (stepEnd G) X.app
 
 variable (X h8) in
 /-- `X` at the state width `4` under its seed, with each kind's circuit the link rows, that kind's
@@ -101,7 +101,7 @@ def stepIVC (G : ∀ kind, FoldGadget (stepShape X h8) kind)
 /-- The application's witness off a kind's columns: `z_{i+1}` from the inputs, then the block's
 own columns from `stepEnd`, where `assemble` puts them. -/
 def witnessOf (G : FoldGadget (stepShape X h8) kind) (E : Env Q) : Fin X.ww → Fin Q :=
-  fun j => E (blockColumn X.zw (ziColumn X) (stepEnd G) (1 + X.zw + j.val))
+  fun j => E (blockColumn X.zw (stepZiColumn X) (stepEnd G) (1 + X.zw + j.val))
 
 /-- The kind that is not `k`. -/
 def otherKind : CircuitKind → CircuitKind
@@ -126,7 +126,7 @@ def inputVals (G : FoldGadget (stepShape X h8) kind)
 def circuitFill (G : FoldGadget (stepShape X h8) kind)
     (inp : Protocols.IVC.Input (stepShape X h8).types)
     (out : Protocols.IVC.Output (stepShape X h8).types) : Env Q :=
-  fill ((stepOn G).main.ops (inSlot G).width) fun j => (inSlot G).coord (inputVals G inp out) j
+  fill ((stepOn G).main.ops (stepInSlot G).width) fun j => (stepInSlot G).coord (inputVals G inp out) j
 
 /-- The prover's columns of a step: the circuit's, then the block's own from the witness. -/
 def stepFill (G : FoldGadget (stepShape X h8) kind)
@@ -144,7 +144,7 @@ def stepLayout (G : ∀ kind, FoldGadget (stepShape X h8) kind)
     (lays : Slots (LaneLayoutC ℓz (2 ^ ℓ₁) 64)) (words : Slots (List ℕ)) (kind : CircuitKind) :
     (stepIVC X h8 G lays words).Layout kind where
   read z := ((inputForms (G kind)).eval (circuitEnv z) (witnessOf (X := X) (h8 := h8) (G kind) (circuitEnv z)),
-    ((stepOn (G kind)).main.output (inSlot (G kind)).width).eval (inputForms (G kind))
+    ((stepOn (G kind)).main.output (stepInSlot (G kind)).width).eval (inputForms (G kind))
       (circuitEnv z))
   write inp out := ccsOf (stepFill (G kind) inp out)
   read_priv z z' h := by
@@ -187,25 +187,25 @@ theorem sOut_eval (G : FoldGadget (stepShape X h8) kind) (env : Env Q) (j : Fin 
   omega
 
 theorem zi_eval (G : FoldGadget (stepShape X h8) kind) (env : Env Q) (j : Fin X.zw) :
-    ((inputForms G).zi j).eval env = env (ziColumn X + j) := by
+    ((inputForms G).zi j).eval env = env (stepZiColumn X + j) := by
   show (Lin.var (0 + 4 * 1 + 4 * 1 + 4 * 1 + 4 * 1 + 1 + X.zw * 1 + 1 * j.val)).eval env = _
   rw [Lin.eval_var]
   congr 1
-  unfold ziColumn
+  unfold stepZiColumn
   omega
 
 theorem zNext_eval (G : FoldGadget (stepShape X h8) kind) (env : Env Q) (j : Fin X.zw) :
-    ((inputForms G).zNext j).eval env = env (ziColumn X + X.zw + j) := by
+    ((inputForms G).zNext j).eval env = env (stepZiColumn X + X.zw + j) := by
   show (Lin.var (0 + 4 * 1 + 4 * 1 + 4 * 1 + 4 * 1 + 1 + X.zw * 1 + X.zw * 1 + 1 * j.val)).eval
     env = _
   rw [Lin.eval_var]
   congr 1
-  unfold ziColumn
+  unfold stepZiColumn
   omega
 
 /-- On the block's local columns `1, …, zw`, the assembly reads the input `z_i`. -/
 theorem block_zi (G : FoldGadget (stepShape X h8) kind) (E : Env Q) :
-    (fun j : Fin X.zw => E (blockColumn X.zw (ziColumn X) (stepEnd G) (1 + j.val))) =
+    (fun j : Fin X.zw => E (blockColumn X.zw (stepZiColumn X) (stepEnd G) (1 + j.val))) =
       fun j => ((inputForms G).zi j).eval E := by
   funext j
   rw [zi_eval, blockColumn_state (by omega)]
@@ -217,7 +217,7 @@ theorem witnessOf_step (G : FoldGadget (stepShape X h8) kind) (z : Fin X.zw → 
     (E : Env Q) :
     X.F z (witnessOf G E) = fun j => ((inputForms G).zNext j).eval E := by
   funext j
-  show E (blockColumn X.zw (ziColumn X) (stepEnd G) (1 + X.zw + j.val)) = _
+  show E (blockColumn X.zw (stepZiColumn X) (stepEnd G) (1 + X.zw + j.val)) = _
   rw [zNext_eval, blockColumn_state (by omega)]
   congr 1
   omega

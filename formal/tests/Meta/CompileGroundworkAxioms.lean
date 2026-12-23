@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Transcript.HashTree.StableBound
+import ProtogaLattice.Proofs.Transcript.Duplex.MultiBlock
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the permutation-model groundwork of the Fiat-Shamir compilation -/
@@ -25,3 +26,9 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.permEscapes_of_readWord_append_ne
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.card_readWord_append_ne_le
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.readWord_append_ne_le
+#audit_axioms ProtogaLattice.RoK.MultiBlock.fresh_of_separated
+#audit_axioms ProtogaLattice.RoK.MultiBlock.card_walk_fresh_le
+#audit_axioms ProtogaLattice.RoK.MultiBlock.card_walkRates_mem_le
+#audit_axioms ProtogaLattice.RoK.MultiBlock.walkRate_nonneg
+#audit_axioms ProtogaLattice.RoK.MultiBlock.coefficient_le_walkRate
+#audit_axioms ProtogaLattice.RoK.MultiBlock.card_walkEvent_le

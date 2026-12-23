@@ -31,9 +31,12 @@ One step from `ℓ₁` fresh pairs and `ℓ₂` old accumulators:
 * `stepOpened_fresh`, `stepOpened_old`: with `ℓ₁ + ℓ₂ ≤ 2^λ`, every input has its place in the
   family.
 * `stepOpened_valid`: satisfying fresh pairs and old accumulators in the relation give a family in
-  which each word encodes its message and each claim holds.
-* `accumulate_complete`: then the new accumulator is in the accumulation relation and both
-  sum-check claims are true with the reduced claims above.
+  which each word encodes its message and each claim holds. It speaks of the family's points and
+  needs no bound: past `2^λ` inputs the family holds the first `2^λ`, and the statement is of
+  those.
+* `accumulate_complete`: with `ℓ₁ + ℓ₂ ≤ 2^λ`, every input is in the family, the new accumulator
+  is in the accumulation relation, and both sum-check claims are true with the reduced claims
+  above.
 -/
 
 namespace ProtogaLattice.Protocols.HashAccumulation
@@ -187,18 +190,28 @@ theorem stepOpened_valid (hsat : S.FamilySat xs ws)
       exact ⟨(hold b).2.1, (hold b).2.2⟩
 
 /-- Completeness of the algebra of one accumulation step (Construction 10.4 of ePrint 2025/753).
-If the `ℓ₁` fresh pairs satisfy the system over `F` and the `ℓ₂` old accumulators are in the
-accumulation relation, then at every value of the challenges: the new accumulator is in the
-accumulation relation; the first sum-check's summand sums to `σ⁽¹⁾` and is
-`eq(τ, γ) (ν₀ + ω η)` at `γ`; and, with every answer the new word's evaluation, the second
-sum-check's summand sums to `σ⁽²⁾` and is `µ eq⋆(α)` at `α`. -/
-theorem accumulate_complete (hsat : S.FamilySat xs ws)
+Let the `ℓ₁` fresh pairs and the `ℓ₂` old accumulators fit the family, `ℓ₁ + ℓ₂ ≤ 2^λ`. Then every
+input is in the family: fresh pair `j` at index `j` and old accumulator `j` at index `ℓ₁ + j`.
+If the fresh pairs satisfy the system over `F` and the old accumulators are in the accumulation
+relation, then at every value of the challenges: the new accumulator is in the accumulation
+relation; the first sum-check's summand sums to `σ⁽¹⁾` and is `eq(τ, γ) (ν₀ + ω η)` at `γ`; and,
+with every answer the new word's evaluation, the second sum-check's summand sums to `σ⁽²⁾` and is
+`µ eq⋆(α)` at `α`.
+
+Without the bound `padCube` drops every input from index `2^λ` on, and the other conclusions
+would hold of an accumulator of the inputs that remain. -/
+theorem accumulate_complete (h : l₁ + l₂ ≤ 2 ^ lam) (hsat : S.FamilySat xs ws)
     (hold : ∀ j, AccRelation commit C S (olds j) (oldWs j)) (τ γ : Fin lam → K) (ω : K)
     (α : Fin ν → K) (ξ : Fin ρ → K) (ζs : (Fin ρ → Bool) → Fin ν → K) :
     let cs := stepClaims (lam := lam) C S τs xs ws olds oldWs
     let Ws := stepWitnesses (lam := lam) C S τs xs ws olds oldWs
     let acc := accumulate commit C S lam τs γ α xs ws olds oldWs
-    AccRelation commit C S acc.1 acc.2 ∧
+    (∀ j : Fin l₁, (cs ((binEquiv lam).symm ⟨j.val, by omega⟩),
+        Ws ((binEquiv lam).symm ⟨j.val, by omega⟩)) =
+      (freshClaim C (τs j) (xs j) (ws j), ⟨freshWord C (ws j), liftMsg (ws j)⟩)) ∧
+      (∀ j : Fin l₂, (cs ((binEquiv lam).symm ⟨l₁ + j.val, by omega⟩),
+        Ws ((binEquiv lam).symm ⟨l₁ + j.val, by omega⟩)) = ((olds j).claim, oldWs j)) ∧
+      AccRelation commit C S acc.1 acc.2 ∧
       ∑ i, firstSummand S τ ω cs Ws (cube i) = firstTarget τ ω cs ∧
       firstSummand S τ ω cs Ws γ =
         eqVal τ γ * (mleVal acc.2.word (foldPoint γ cs) + ω * acc.1.claim.η) ∧
@@ -206,7 +219,8 @@ theorem accumulate_complete (hsat : S.FamilySat xs ws)
         secondTarget ξ (fun i => mleVal acc.2.word (ζs i)) ∧
       secondSummand ξ ζs acc.2.word α = acc.1.claim.μ * eqStar ξ ζs α := by
   have hv := stepOpened_valid (lam := lam) commit C S τs xs ws olds oldWs hsat hold
-  exact ⟨⟨rfl, foldWitness_encode C γ fun i => (hv i).1,
+  exact ⟨stepOpened_fresh C S τs xs ws olds oldWs h, stepOpened_old C S τs xs ws olds oldWs h,
+    ⟨rfl, foldWitness_encode C γ fun i => (hv i).1,
       foldClaim_holds C S γ α _ fun i => (hv i).1⟩,
     sum_firstSummand C S τ ω (fun i => (hv i).1) fun i => (hv i).2, rfl,
     sum_secondSummand ξ ζs _, mul_comm _ _⟩

@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 513 targets in 69 test modules.
-- 489 depend on: choice, Quot.sound, propext.
+- 514 targets in 70 test modules.
+- 490 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -91,6 +91,15 @@ These targets have no test theorem closing them without additional premises.
 - `Schedule.ScheduleCompleteAt` (tests.V1.Schedule)
 - `Schedule.ScheduleRun` (tests.V1.Schedule)
 - `StepNonVacuity.sendAccepts` (tests.V1.StepNonVacuity)
+- `TwoSlotClosed.V1StepFits` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotRefreshStepSize` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsComplete` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsIVCComplete` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsKnowledge` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsKnowledgeAt` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsLongRun` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsShape` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsSound` (tests.V1.TwoSlotClosed)
 - `TwoSlotIVC.V1TwoSlotComplete` (tests.V1.TwoSlotIVC)
 - `TwoSlotIVC.V1TwoSlotKnowledge` (tests.V1.TwoSlotIVC)
 - `TwoSlotIVC.V1TwoSlotKnowledgeAt` (tests.V1.TwoSlotIVC)
@@ -112,12 +121,15 @@ These theorems state the indicated proposition under the listed binders or recor
 - `Repaired.rpCompleteFor_of` states `Repaired.RPCompleteFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.CompleteFor)`.
 - `Repaired.rpSoundFor_of` states `Repaired.RPSoundFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.SoundFor)`.
 - `Schedule.scheduleRun_of` states `Schedule.ScheduleRun` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hT1 (LE.le), hT (LE.le), hdeg (LE.le), hf0 (Eq), hbudget (LE.le), hdig (ProtogaLattice.Protocols.Scheme.DigitsCorrect)`.
+- `TwoSlotClosed.v1TwoSlotStepsShape` states `TwoSlotClosed.V1TwoSlotStepsShape` given `hK (LT.lt)`.
 - `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `inst (Nontrivial)`.
 
 ## Other test theorems with named assumptions
 
 These theorems state their result directly. The target counts above exclude them.
 
+- `TwoSlotClosed.v1TwoSlotStepsKnowledge` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
+- `TwoSlotClosed.v1TwoSlotStepsKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotIVC.v1TwoSlotKnowledge` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 - `TwoSlotIVC.v1TwoSlotKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
 
@@ -953,6 +965,12 @@ These theorems state their result directly. The target counts above exclude them
 | `TwoSlotRunNonVacuous` | `twoSlotRunNonVacuous` | choice, Quot.sound, propext |  | `e529a9db250ef05f` | `TwoSlotRunExtraction`'s hypotheses hold together at v1's instance at `2^19` positions, with `K = 9` children and with `K = 10`, for every key `A` of `κ` rows and `2^19` columns and every challenge set with `T = 128` and `5^64` elements: the ring `F_q[X]/(X^64 + 1)` over `q = 2^64 − 59` with its coefficients, its norm and the ring twist, `E = F_q[u]/(u² − 2)` with its basis and all `q²` of its elements as the front ends' grid, `64` coefficient slots, the twist `negaCtTwist E 64`, the layout `bitLayout`, the `6` readings at `bits₆`, `b = 2`, radix `3`, the cap `64`, `γ_max = ∑_{j < K} 3^j`, the honest bound `(K + 1 + d) · 128` as the final check's, the challenge set as the grid of `σ`, `δ`, `α_f` and `c`, `ν = 2` stacked rows with `t = 1`, a CCS of degree `7` on the lane cube with `4` matrices, a valid strategy, and a tree that the verifier accepts from the schedule's base. |
 | `V1TwoSlotNorms` | `v1TwoSlotNorms` | choice, Quot.sound, propext |  | `7f47726542d5d41f` | The two-slot run's numbers at v1, `T = 128`, `b = 2`, radix `3` and cap `64`, for `K = 9` and `K = 10` children. |
 | `V1TwoSlotRun` | `v1TwoSlotRun` | choice, Quot.sound, propext |  | `a266bf6a1a3e9430` | v1's two-slot runs on the lane cube, `TwoSlotChain.extract` at `t = 1`. |
+
+## `tests.V1.TwoSlotClosed`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1TwoSlotStepsFit` | `v1TwoSlotStepsFit` | choice, Quot.sound, propext |  | `01b555f3f7eb0fd4` | The reference block, a Poseidon2 hash chain of 150 own columns and 154 rows on `field` spans, fits both step circuits with 9 and with 10 children from `2^19` columns. |
 
 ## `tests.V1.TwoSlotIVC`
 

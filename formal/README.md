@@ -2075,9 +2075,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/FPrime/TwoSlot/`
 
 * [Complete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Complete.lean): Completeness of the two-slot step circuits for their layouts
+* [RefreshSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RefreshSize.lean): The refresh step circuit: its size
 * [Size.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Size.lean): The two-slot step circuit: its size
 * [Transition.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Transition.lean): Soundness and completeness of the two-slot step circuit over a fold verifier
 * [V1.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/V1.lean): The two-slot step circuits on a span layout, and the light one at v1
+* [V1Gadgets.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/V1Gadgets.lean): Both two-slot step circuits at v1, with the light and the refresh fold verifier
 
 `ProtogaLattice/Proofs/Folding/Boot/`
 
@@ -3685,6 +3687,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds
 * [TwoSlotStepAxioms.lean](tests/Meta/TwoSlotStepAxioms.lean): Axiom audit for the two-slot step circuits, their light verifier and their layouts
 * [TwoSlotStepCompleteAxioms.lean](tests/Meta/TwoSlotStepCompleteAxioms.lean): Axiom audit for the completeness, the size and the span layout of the two-slot step circuits
+* [TwoSlotV1ClosureAxioms.lean](tests/Meta/TwoSlotV1ClosureAxioms.lean): Axiom audit for the refresh step circuit's size and the two-slot step circuits at v1
 
 `tests/Paper/`
 
@@ -3762,6 +3765,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StackRun.lean](tests/V1/StackRun.lean): The stacked run: the model, completeness and non-vacuity
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
 * [TwoSlotChain.lean](tests/V1/TwoSlotChain.lean): The two-slot run on v1's lane cube: extraction, norms, the honest run and non-vacuity
+* [TwoSlotClosed.lean](tests/V1/TwoSlotClosed.lean): The two-slot IVC at v1 over its two step circuits, with no step-circuit hypothesis
 * [TwoSlotIVC.lean](tests/V1/TwoSlotIVC.lean): The two-slot IVC over the steps on the lane cube at v1's sizes, with `K = 9` and `K = 10`
 * [TwoSlotNumbers.lean](tests/V1/TwoSlotNumbers.lean): Two-slot norm bounds at nine and ten digits, and the fold verifier on a toy scheme
 * [TwoSlotSchedule.lean](tests/V1/TwoSlotSchedule.lean): Base step, alternating slots and consecutive refreshes

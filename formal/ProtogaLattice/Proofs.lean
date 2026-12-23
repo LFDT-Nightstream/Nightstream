@@ -195,6 +195,7 @@ import ProtogaLattice.Proofs.Security.StateHash.Comparison
 import ProtogaLattice.Proofs.Security.StateHash.SeedLaw
 import ProtogaLattice.Proofs.Security.StateHash.StateRecordHash
 import ProtogaLattice.Proofs.Transcript.Code.Distance
+import ProtogaLattice.Proofs.Transcript.Code.ReedSolomon
 import ProtogaLattice.Proofs.Transcript.Duplex.PermutationWalkCapacity
 import ProtogaLattice.Proofs.Transcript.FiatShamir.Spec
 import ProtogaLattice.Proofs.Transcript.HashTree.Closed

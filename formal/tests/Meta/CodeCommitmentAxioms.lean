@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Transcript.Code.Distance
+import ProtogaLattice.Proofs.Transcript.Code.ReedSolomon
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for linear codes, the interleaved code commitment and its extractor -/
@@ -27,3 +28,21 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.enc_injective
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.enc_mem_words
 #audit_axioms ProtogaLattice.RoK.Code.LinearCode.finrank_words
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.lagrangeAt_eq_eval
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.mem_words
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.hasDist_words
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.minDist_words
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.relDist_words
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.encode_apply
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.decode_encode
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.range_encode
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.words_code
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.nodup_keptList
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.length_keptList_add
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.card_take_keptList
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.isSome_of_mem_take
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.isErasureCorrector_correct
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.geomPoints_injective
+#audit_axioms ProtogaLattice.Params.v1_orderOf_two
+#audit_axioms ProtogaLattice.Params.v1_geomPoints_injective
+#audit_axioms ProtogaLattice.Params.v1_geomPoints_injective_of_le

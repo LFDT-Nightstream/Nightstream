@@ -277,7 +277,25 @@ def check_real_kind15():
     require([len(o["point"]) for o in meta["openings"]] == [28, row_w, row_v], "real opening point lengths")
 
 
+def check_stock_rows():
+    artifacts = FILE.parents[2] / "crates/protogalattice/artifacts"
+    aks_rows = []
+    for name in ("key28_v27.aks", "key28_v28.aks"):
+        doc = json.loads((artifacts / name).read_text())
+        for r in doc["rows"]:
+            entries = r["schedule"]["root"]["params"]["groups"]["entries"]
+            key_v, w_v, v_v = (int(e["profile"]["group"]["num_vars"]) for e in entries)
+            require(key_v == 28, f"{name}: expected key_vars 28, got {key_v}")
+            aks_rows.append((w_v, v_v))
+    aks_rows.sort()
+    schedule_lean = (FILE.parents[2] / "formal/ProtogaLattice/Implementation/Compression/Files/Key28Schedule.lean").read_text()
+    expected_decl = "def registeredRows : List (ℕ × ℕ) := [" + ", ".join(f"({w}, {v})" for w, v in aks_rows) + "]"
+    require(aks_rows == [(26, 27), (27, 28), (28, 28)], f"unexpected key28 .aks rows: {aks_rows}")
+    require(expected_decl in schedule_lean, f"Key28Schedule.lean missing {expected_decl!r}")
+
+
 if __name__ == "__main__":
     check(json.loads(FILE.read_text()))
     check_real_kind15()
-    print("compression binding: 7 keys, 4 wire starts, 5 binding rejections, 1 kind-15 file, 5 file rejections, and 1 real Rust key28 proof match")
+    check_stock_rows()
+    print("compression binding: 7 keys, 4 wire starts, 5 binding rejections, 1 kind-15 file, 5 file rejections, 3 stock .aks rows, and 1 real Rust key28 proof match")

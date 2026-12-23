@@ -1174,9 +1174,12 @@ fn key28_kind15_file_matches_lean_byte_for_byte() {
                     .expect("25-round key sum-check parses syntactically");
                 assert_eq!(parsed.argument.rounds.len(), main_rounds);
                 assert_eq!(parsed.argument.key_rounds.len(), key_rounds + 1);
-                assert!(
-                    crate::verify_lane_ivc_compressed_key28(&vk28, &statements, &bytes).is_err(),
-                    "verifier must reject 25-round key sum-check"
+                assert_eq!(
+                    crate::verify_lane_ivc_compressed_key28(&vk28, &statements, &bytes),
+                    Err(crate::CompressedReject::Argument(crate::compress::CompressError::Rejected(
+                        "a sum-check has another number of rounds"
+                    ))),
+                    "opt-in key28 verifier must reject synthetic 25-round key sum-check with exact round-count error"
                 );
             }
             _ => {
@@ -1654,20 +1657,54 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
         "altered caller-supplied LaneKey pp digest under same SEED with recomputed transcript must be rejected"
     );
 
-    // Kind-14 clear final-proof check on key28 (`LaneIvc::finish` -> `verify_lane_ivc`).
+    // Kind-14 clear final-proof check on key28 (`LaneIvc::finish` -> `verify_lane_ivc`), plus
+    // full-size (`log_m = 18`) non-zero DR-041 nonce ordering & swap-rejection check.
     let setup = ivc_key.prover_setup();
     let cpu = Cpu::default();
-    let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &z0).expect("key28 kind-14 start");
-    ivc.step(&[]).expect("step 0");
-    ivc.step(&[]).expect("step 1");
-    let final_state = ivc.state().to_vec();
-    let kind14 = ivc.finish().expect("finish").expect("non-empty kind-14 proof").to_bytes();
-    verify_lane_ivc(&ivc_key, 2, &z0, &final_state, Some(&kind14))
-        .expect("verify_lane_ivc must accept honest 2-step key28 kind-14 proof");
-    let mut bad_state = final_state.clone();
-    bad_state[0] += Fq::ONE;
-    assert!(
-        verify_lane_ivc(&ivc_key, 2, &z0, &bad_state, Some(&kind14)).is_err(),
-        "verify_lane_ivc must reject wrong final state on key28"
-    );
+    let mut tested_nonzero_swap = false;
+    for offset in 0u64..8 {
+        let start = [1 + offset, 2 + offset, 3 + offset, 4 + offset].map(Fq::reduce);
+        let mut ivc = LaneIvc::start(&assembly, &setup, &cpu, &start).expect("key28 kind-14 start");
+        ivc.step(&[]).expect("step 0");
+        ivc.step(&[]).expect("step 1");
+        let final_state = ivc.state().to_vec();
+        let kind14_proof = ivc.finish().expect("finish").expect("non-empty kind-14 proof");
+        let step_proof_bytes = kind14_proof.bundle().proof();
+        assert_eq!(step_proof_bytes.len(), 5856, "key28 step proof must be 5,856 bytes (728 words + 4 nonces)");
+        let nonces: [u64; 4] = core::array::from_fn(|i| {
+            let s = step_proof_bytes.len() - 32 + 8 * i;
+            u64::from_le_bytes(step_proof_bytes[s..s + 8].try_into().unwrap())
+        });
+        let kind14 = kind14_proof.to_bytes();
+        verify_lane_ivc(&ivc_key, 2, &start, &final_state, Some(&kind14))
+            .expect("verify_lane_ivc must accept honest 2-step key28 kind-14 proof");
+        if offset == 0 {
+            let mut bad_state = final_state.clone();
+            bad_state[0] += Fq::ONE;
+            assert!(
+                verify_lane_ivc(&ivc_key, 2, &start, &bad_state, Some(&kind14)).is_err(),
+                "verify_lane_ivc must reject wrong final state on key28"
+            );
+        }
+        if nonces.iter().any(|&n| n != 0) && nonces.iter().any(|&n| n != nonces[0]) {
+            let swap_j = (1..4).find(|&j| nonces[j] != nonces[0]).expect("distinct nonce index");
+            let proof_pos = kind14
+                .windows(step_proof_bytes.len())
+                .position(|w| w == step_proof_bytes)
+                .expect("locate 5,856-byte step proof inside kind-14 encoding");
+            let mut swapped_kind14 = kind14.clone();
+            let off0 = proof_pos + step_proof_bytes.len() - 32;
+            let offj = off0 + 8 * swap_j;
+            for b in 0..8 {
+                swapped_kind14.swap(off0 + b, offj + b);
+            }
+            assert!(
+                verify_lane_ivc(&ivc_key, 2, &start, &final_state, Some(&swapped_kind14)).is_err(),
+                "swapping two distinct non-zero DR-041 nonces {nonces:?} at full size log_m=18 must be rejected"
+            );
+            tested_nonzero_swap = true;
+            break;
+        }
+    }
+    assert!(tested_nonzero_swap, "expected a full-size log_m=18 key28 run with distinct non-zero nonces");
 }

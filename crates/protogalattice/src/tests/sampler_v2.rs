@@ -158,7 +158,15 @@ fn sampler_v2_vectors_match_lean_byte_for_byte() {
                 let (_, ch) = bounded_nonce::draw(seed, Fq::from_canonical(nonce).unwrap());
                 assert!(pgl_arith::spectral::passes_q15(&ch, t));
                 let z = spectral32_assignment(&ch, t).expect("spectral rows hold");
-                assert_eq!(failing_spectral_rows(&ccs_t27, &z).len(), case.words("failed_spectral_rows").len());
+                assert!(case.words("failed_spectral_rows").is_empty(), "{name}: expected 0 failed spectral rows in vector");
+                assert!(failing_spectral_rows(&ccs_t27, &z).is_empty(), "{name}: honest Q15 assignment must satisfy all 864 rows");
+                let mut tampered_z = z.clone();
+                let slack0 = crate::tests::spectral_q15::slack_digit_col(0, 0);
+                tampered_z[slack0] += Fq::ONE;
+                assert!(
+                    !failing_spectral_rows(&ccs_t27, &tampered_z).is_empty(),
+                    "{name}: tampering a Q15 slack coordinate must violate at least one spectral CCS row"
+                );
                 let bits: Vec<u64> = (0..b).map(|i| (nonce >> i) & 1).collect();
                 assert_eq!(bits, case.words("nonce_bits"));
                 let mut failed_range = Vec::new();

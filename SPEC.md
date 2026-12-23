@@ -720,6 +720,7 @@ DR-041 and DR-042 define an opt-in rank-16 balanced base-7 profile (`Params.v2Ke
   After `n` folds, `Key28.finalCheck` requires `‖W‖_∞ ≤ n · 128 · (4 − 1) = 384 · n` for the final witness.
   `Key28.finalCheck_running` lifts that executable check to the running relation used by knowledge soundness.
   `V2Key28TreeExtraction` (`1078dbd05a8ffc89`) treats accepted degree-seven trees with a valid strategy. Fresh-tree extraction requires zero differences throughout.
+  `V2Key28LaneBindKnowledge` (`f3d5e91e2d55e806`) proves the binding-route lane extractor at `b = 4` (radix 7) and specializes it to the accepted Q15 challenge set (`boxQ15ChallengeSet 27`, `#Ch.C ≥ 0.35 · 5^64`) with cap `M = 3 · 2^120 + 1` and threshold `τ = 3 / M < 2^−120` (and proves the coarse `L_∞` binding norm `77,309,411,328 < 83,800,000,000`); `V2Key28LaneBindNonVacuous` (`8530fe56f356c2e1`) gives an honest degree-seven witness with acceptance one for every rank-16 key.
   `V2Key28LaneKnowledgeSound` (`1b40c1a2b922be60`) proves reverse extraction for a fitting circuit under `Assumption1`, closure, initial-stage admission and an adversary step bound.
   `V2Key28LaneCompressedKnowledgeSound` (`8e5a8ded43d71e8e`) bounds false histories for any selected run among 1–64 runs of one circuit.
   Each run has 1–64 steps. The rank-16 game uses four row variables, two column variables and four lookups.

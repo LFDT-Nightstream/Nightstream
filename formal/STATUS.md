@@ -16,10 +16,10 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 502 targets in 66 test modules.
-- 482 depend on: choice, Quot.sound, propext.
+- 506 targets in 67 test modules.
+- 483 depend on: choice, Quot.sound, propext.
+- 13 depend on: propext.
 - 10 depend on: Quot.sound, propext.
-- 10 depend on: propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
 - 6 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
 - 13 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
@@ -91,8 +91,6 @@ These targets have no test theorem closing them without additional premises.
 - `Schedule.ScheduleCompleteAt` (tests.V1.Schedule)
 - `Schedule.ScheduleRun` (tests.V1.Schedule)
 - `StepNonVacuity.sendAccepts` (tests.V1.StepNonVacuity)
-- `TwoSlotNumbers.HonestRunFits` (tests.V1.TwoSlotNumbers)
-- `TwoSlotNumbers.LoosestBound` (tests.V1.TwoSlotNumbers)
 
 ## Test theorems with premise binders
 
@@ -938,8 +936,17 @@ These theorems state the indicated proposition under the listed binders or recor
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
 |---|---|---|---|---|---|
-| `TwoSlotHonestAccepts` | `twoSlotHonestAccepts` | choice, Quot.sound, propext |  | `9a13109112e3ddbf` | The honest prover's tree of a two-slot run is accepted at every node (the premise of `TwoSlotRunExtraction` about the transcripts), over any ring setting. |
-| `TwoSlotRunExtraction` | `twoSlotRunExtraction` | choice, Quot.sound, propext |  | `2f8762dbab0fb6e0` | Extraction backwards over a two-slot run on the lane cube, over any ring with a coefficient representation and a norm that is the largest centred coefficient. |
-| `TwoSlotRunNonVacuous` | `twoSlotRunNonVacuous` | choice, Quot.sound, propext |  | `0a4ae9275a02f347` | `TwoSlotRunExtraction`'s hypotheses hold together at v1's instance at `2^19` positions, with `K = 9` children and with `K = 10`, for every key `A` of `κ` rows and `2^19` columns and every challenge set with `T = 128` and `5^64` elements: the ring `F_q[X]/(X^64 + 1)` over `q = 2^64 − 59` with its coefficients, its norm and the ring twist, `E = F_q[u]/(u² − 2)` with its basis and all `q²` of its elements as the front ends' grid, `64` coefficient slots, the twist `negaCtTwist E 64`, the layout `bitLayout`, the `6` readings at `bits₆`, `b = 2`, radix `3`, the cap `64`, `γ_max = ∑_{j < K} 3^j`, the final check's bound `γ_max + (64 − d) · 128`, the challenge set as the grid of `σ`, `δ`, `α_f` and `c`, `ν = 2` stacked rows with `t = 1`, a CCS of degree `7` on the lane cube with `4` matrices, a valid strategy, and a tree that the verifier accepts from the schedule's base. |
-| `V1TwoSlotNorms` | `v1TwoSlotNorms` | choice, Quot.sound, propext |  | `ef7c999cc88eb74a` | The two-slot run's numbers at v1, `T = 128`, `b = 2`, radix `3` and cap `64`, for `K = 9` and `K = 10` children. |
-| `V1TwoSlotRun` | `v1TwoSlotRun` | choice, Quot.sound, propext |  | `d5d895f57d96101b` | v1's two-slot runs on the lane cube, `TwoSlotChain.extract` at `t = 1`. |
+| `TwoSlotHonestAccepts` | `twoSlotHonestAccepts` | choice, Quot.sound, propext |  | `319c9e9f0a331651` | The honest prover's tree of a two-slot run is accepted at every node (the premise of `TwoSlotRunExtraction` about the transcripts), over any ring setting. |
+| `TwoSlotHonestOpens` | `twoSlotHonestOpens` | choice, Quot.sound, propext |  | `850418837866fe6a` | The opening branch of `TwoSlotRunExtraction` is reached on a run with a refresh of each slot. |
+| `TwoSlotRunExtraction` | `twoSlotRunExtraction` | choice, Quot.sound, propext |  | `e112d916c59bec3c` | Extraction backwards over a two-slot run on the lane cube, over any ring with a coefficient representation and a norm that is the largest centred coefficient. |
+| `TwoSlotRunNonVacuous` | `twoSlotRunNonVacuous` | choice, Quot.sound, propext |  | `e529a9db250ef05f` | `TwoSlotRunExtraction`'s hypotheses hold together at v1's instance at `2^19` positions, with `K = 9` children and with `K = 10`, for every key `A` of `κ` rows and `2^19` columns and every challenge set with `T = 128` and `5^64` elements: the ring `F_q[X]/(X^64 + 1)` over `q = 2^64 − 59` with its coefficients, its norm and the ring twist, `E = F_q[u]/(u² − 2)` with its basis and all `q²` of its elements as the front ends' grid, `64` coefficient slots, the twist `negaCtTwist E 64`, the layout `bitLayout`, the `6` readings at `bits₆`, `b = 2`, radix `3`, the cap `64`, `γ_max = ∑_{j < K} 3^j`, the honest bound `(K + 1 + d) · 128` as the final check's, the challenge set as the grid of `σ`, `δ`, `α_f` and `c`, `ν = 2` stacked rows with `t = 1`, a CCS of degree `7` on the lane cube with `4` matrices, a valid strategy, and a tree that the verifier accepts from the schedule's base. |
+| `V1TwoSlotNorms` | `v1TwoSlotNorms` | choice, Quot.sound, propext |  | `7f47726542d5d41f` | The two-slot run's numbers at v1, `T = 128`, `b = 2`, radix `3` and cap `64`, for `K = 9` and `K = 10` children. |
+| `V1TwoSlotRun` | `v1TwoSlotRun` | choice, Quot.sound, propext |  | `a266bf6a1a3e9430` | v1's two-slot runs on the lane cube, `TwoSlotChain.extract` at `t = 1`. |
+
+## `tests.V1.TwoSlotNumbers`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `HonestRunFits` | `honestRunFits` | propext |  | `795467ddd70d032b` | An honest run fits the digit range of `9` digits and of `10`, and not of `8`: the honest bound at the cap, `(K + 1) · 128 + 128 · 64`, against `(3^K − 1) / 2`. |
+| `LoosestBound` | `loosestBound` | propext |  | `b4fcd5efcb3fc84a` | The loosest extraction bound is the digit range plus `64` expansions: `18033` at `9` digits and `37716` at `10`. |
+| `NodeNorms` | `nodeNorms` | propext |  | `a31f8475c3ba3619` | The Module-SIS norms of a two-slot run, with `γ(d) = (3^K − 1) / 2 + (64 − d) · 128`. |

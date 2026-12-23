@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.CCS
 import ProtogaLattice.Proofs.Accumulation.Hash.EquationSystem
+import ProtogaLattice.Proofs.Accumulation.Hash.Family
 import ProtogaLattice.Proofs.CCS.Computation.RowIntervals
 import ProtogaLattice.Proofs.Circuits.Assembly.Bridge
 import ProtogaLattice.Proofs.Circuits.Rows.Claims

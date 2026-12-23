@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.CCS
+import ProtogaLattice.Proofs.Accumulation.Hash.Family
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the relations of hash-based accumulation -/
@@ -16,3 +17,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.FqCCS.satC_iff_toSystem
 #audit_axioms ProtogaLattice.Exec.pubZC_eq_assign
 #audit_axioms ProtogaLattice.Exec.satC_pubZC_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.padCube_of_lt
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.padCube_symm
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.padCube_forall
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.familySat_padCube_iff

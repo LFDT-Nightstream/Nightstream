@@ -989,4 +989,151 @@ theorem stepFC_sound (hX : X.sponge = Duplex.v1) (inp : In G) (m : ℕ) (env : E
       rw [ite_eq_right hi0]
       rfl
 
+set_option maxRecDepth 20000 in
+/-- The step circuit's assumptions hold for inputs that depend only on the columns below its
+start, and its outputs depend only on the columns below its end. -/
+theorem stepFC_assumptions {inp : In G} {m : ℕ} (h : inp.DependsBelow m) :
+    (stepFC X G inp).Assumptions m ∧
+      ((stepFC X G inp).main.output m).DependsBelow ((stepFC X G inp).main.next m) := by
+  obtain ⟨hgA, hgD⟩ := guardsFC_assumptions X G h
+  have hm₁ := (guardsFC X G inp).le_next m
+  obtain ⟨hfA, hfD, hfD', hfU⟩ := foldFC_assumptions X G (h.mono hm₁) hgD
+  have hm₂ := le_trans hm₁ ((foldFC X G inp ((guardsFC X G inp).main.output m)).le_next _)
+  obtain ⟨hcA, hcD, hcD'⟩ := hashCoreFC_assumptions X G (h.mono hm₂) (hgD.mono (by le_nexts))
+    hfD hfD' hfU
+  have hm₃ := le_trans hm₂ ((hashCoreFC X G inp ((guardsFC X G inp).main.output m)
+    ((foldFC X G inp ((guardsFC X G inp).main.output m)).main.output ((guardsFC X G inp).main.next m)).1
+    ((foldFC X G inp ((guardsFC X G inp).main.output m)).main.output ((guardsFC X G inp).main.next m)).2.1
+    ((foldFC X G inp ((guardsFC X G inp).main.output m)).main.output ((guardsFC X G inp).main.next m)).2.2).le_next _)
+  have hkA := checksFC_assumptions X G (h.mono hm₃) (hgD.mono (by le_nexts)) hcD hcD'
+  unfold stepFC hashesFC
+  refine ⟨⟨hgA, hfA, hcA, hkA⟩, ?_⟩
+  simp only [FormalCircuit.andThen_output, FormalCircuit.andThen_next, FormalCircuit.mapOut_output,
+    FormalCircuit.mapOut_next]
+  exact ⟨fun j => (h.2.2.2.2.1 j).mono (by le_nexts), LaneAccDepends.mono hfU (by le_nexts),
+    fun j => Lin.getD_depends (lists_depends_mono hcD' (by le_nexts)) j⟩
+
+variable {X} {G} in
+/-- The selected slot's accumulator after the step: the initial one at `i = 0`, and otherwise the
+scheme's fold of `u_i` into the selected slot. -/
+def StepIn.accNext (inp : In G) (env : Env Q) : X.shape.Acc :=
+  if inp.iter.eval env = 0 then laneInitAcc else (inp.folded env).getD laneInitAcc
+
+set_option maxHeartbeats 1600000 in
+set_option maxRecDepth 20000 in
+/-- The step circuit's precondition holds for `i + 1 < q` and a bit `prev` when `z_i = z_0` at
+`i = 0`; at `i ≠ 0` the schedule selects the circuit's kind at the selected depth, the scheme's
+fold accepts and `u_i`'s output state is `h_i`; and the public states are `h_i` and the hash of the
+state the step leaves. -/
+theorem stepFC_pre (hX : X.sponge = Duplex.v1) {inp : In G} {m : ℕ} (hinp : inp.DependsBelow m)
+    (env : Env Q) (hsucc : (inp.iter.eval env).val + 1 < Q)
+    (hbit : inp.prev.eval env = 0 ∨ inp.prev.eval env = 1)
+    (hzz : inp.iter.eval env = 0 → ∀ j, (inp.zi j).eval env = (inp.z0 j).eval env)
+    (hstep : inp.iter.eval env ≠ 0 → G.Depth (inp.depth.eval env).val ∧
+      (∃ o, inp.folded env = some o) ∧
+      ∀ j : Fin X.w, (inp.xu (Fin.natAdd X.w j)).eval env = X.stateHash (inp.prior env) j)
+    (hsIn : ∀ j, (inp.sIn j).eval env = X.stateHash (inp.prior env) j)
+    (hsOut : ∀ j, (inp.sOut j).eval env = X.stateHash (inp.next env (inp.accNext env)) j) :
+    (stepFC X G inp).Pre m env := by
+  have hA := (stepFC_assumptions X G hinp).1
+  obtain ⟨-, hzD⟩ := guardsFC_assumptions X G hinp
+  have hinp' := hinp
+  obtain ⟨-, hit, hz0, hzi, hzn, hpD, hdD₀, -, haD, hrD, -, hxuD, -, hsI, hsO⟩ := hinp'
+  unfold stepFC hashesFC at hA ⊢
+  refine FormalCircuit.andThen_pre_of hA.1
+    (guardsFC_pre X G hinp env hsucc hbit fun h => (hstep h).1) fun E₁ hs₁ hag₁ => ?_
+  obtain ⟨hz₁, -, -, -⟩ := guardsFC_sound X G inp hs₁
+  rw [hit _ _ hag₁] at hz₁
+  have hA₁ := hA.2
+  have hm₁ := (guardsFC X G inp).le_next m
+  clear hA hs₁
+  generalize (guardsFC X G inp).main.output m = zf at *
+  generalize (guardsFC X G inp).main.next m = m₁ at *
+  have hinp₁ := hinp.mono hm₁
+  have hag := StepIn.agree hinp hag₁
+  have hbit₁ : inp.prev.eval E₁ = 0 ∨ inp.prev.eval E₁ = 1 := by
+    rw [hpD _ _ hag₁]
+    exact hbit
+  obtain ⟨-, hdD, hdD', hUD⟩ := foldFC_assumptions X G hinp₁ hzD
+  refine FormalCircuit.andThen_pre_of hA₁.1 (foldFC_pre X G hinp₁ hzD E₁ hbit₁ ?_)
+    fun E₂ hs₂ hag₂ => ?_
+  · by_cases hi0 : inp.iter.eval env = 0
+    · exact Or.inl (by rw [hz₁, ite_eq_left hi0])
+    · obtain ⟨o, ho⟩ := (hstep hi0).2.1
+      exact Or.inr ⟨o, by rw [hag.2.2.2.2.1]; exact ho⟩
+  have hE₂ : ∀ i < m, E₂ i = env i := agree_trans (agree_le hag₂ hm₁) hag₁
+  have hbit₂ : inp.prev.eval E₂ = 0 ∨ inp.prev.eval E₂ = 1 := by
+    rw [hpD _ _ hE₂]
+    exact hbit
+  obtain ⟨hdig, hdig', hbase, hfold⟩ := foldFC_sound X G inp zf hs₂ hbit₂
+  have hz₂ : zf.eval E₂ = if inp.iter.eval env = 0 then 1 else 0 := (hzD _ _ hag₂).trans hz₁
+  have hA₂ := hA₁.2
+  have hm₂ := (foldFC X G inp zf).le_next m₁
+  clear hA₁ hs₂
+  generalize (foldFC X G inp zf).main.output m₁ = f at *
+  generalize (foldFC X G inp zf).main.next m₁ = m₂ at *
+  have hinp₂ := hinp.mono (le_trans hm₁ hm₂)
+  obtain ⟨-, hhiD, hxoD⟩ := hashCoreFC_assumptions X G hinp₂ (hzD.mono hm₂) hdD hdD' hUD
+  refine FormalCircuit.andThen_pre_of hA₂.1 (hashCoreFC_noPre X G inp zf f.1 f.2.1 f.2.2 m₂ E₂)
+    fun E₃ hs₃ hag₃ => ?_
+  have hE₃ : ∀ i < m, E₃ i = env i := agree_trans (agree_le hag₃ (le_trans hm₁ hm₂)) hE₂
+  have hag3 := StepIn.agree hinp hE₃
+  have hag2 := StepIn.agree hinp hE₂
+  have hz₃ : zf.eval E₃ = if inp.iter.eval env = 0 then 1 else 0 :=
+    (hzD _ _ (agree_le hag₃ hm₂)).trans hz₂
+  have hU₃ : laneAccEval r f.2.2 E₃ = laneAccEval r f.2.2 E₂ := laneAccEval_agree r hUD hag₃
+  have hacc : laneAccEval r f.2.2 E₃ = inp.accNext env := by
+    unfold StepIn.accNext
+    by_cases hi0 : inp.iter.eval env = 0
+    · rw [ite_eq_left hi0, hU₃, hbase (by rw [hz₂, ite_eq_left hi0])]
+    · have hD : G.Depth (inp.depth.eval E₂).val := by
+        rw [hdD₀ _ _ hE₂]
+        exact (hstep hi0).1
+      have hf := hfold (by rw [hz₂, ite_eq_right hi0]) hD
+      rw [hag2.2.2.2.2.1] at hf
+      rw [ite_eq_right hi0, hf, hU₃]
+      rfl
+  have hdig₃ : f.1.map (·.eval E₃) = laneAccDigest r X.params (laneAccEval r inp.acc E₃) := by
+    rw [List.map_congr_left fun g hg => hdD g hg _ _ hag₃, hdig,
+      laneAccEval_agree r (LaneAccDepends.mono haD (le_trans hm₁ hm₂)) hag₃]
+  have hdig₃' : f.2.1.map (·.eval E₃) =
+      laneAccDigest r X.params (laneAccEval r inp.rest E₃) := by
+    rw [List.map_congr_left fun g hg => hdD' g hg _ _ hag₃, hdig',
+      laneAccEval_agree r (LaneAccDepends.mono hrD (le_trans hm₁ hm₂)) hag₃]
+  obtain ⟨hhi, hxo⟩ := hashCoreFC_sound X G hX inp zf f.1 f.2.1 f.2.2 hs₃
+    (by rw [hpD _ _ hE₃]; exact hbit) (by rw [hit _ _ hE₃]; exact hz₃) hdig₃ hdig₃'
+    (fun h0 => by
+      rw [hit _ _ hE₃] at h0
+      rw [hU₃]
+      exact hbase (by rw [hz₂, ite_eq_left h0]))
+    (fun h0 => by
+      rw [hit _ _ hE₃] at h0
+      rw [hdD₀ _ _ hE₃]
+      exact (hstep h0).1)
+  have hnx : ∀ a, inp.next E₃ a = inp.next env a := fun a => by
+    simp only [StepIn.next, hag3.1, hit _ _ hE₃, hag3.2.2.2.2.2, fun j => hz0 j _ _ hE₃,
+      fun j => hzn j _ _ hE₃]
+  rw [hag3.2.2.1] at hhi
+  rw [hnx, hacc] at hxo
+  have hm₃ := (hashCoreFC X G inp zf f.1 f.2.1 f.2.2).le_next m₂
+  clear hA₂ hs₃
+  generalize (hashCoreFC X G inp zf f.1 f.2.1 f.2.2).main.output m₂ = hx at *
+  generalize (hashCoreFC X G inp zf f.1 f.2.1 f.2.2).main.next m₂ = m₃ at *
+  exact checksFC_pre X G (hinp.mono (le_trans hm₁ (le_trans hm₂ hm₃)))
+    (hzD.mono (le_trans hm₂ hm₃)) hhiD hxoD E₃
+    (fun hne j => by
+      rw [hzi j _ _ hE₃, hz0 j _ _ hE₃]
+      exact hzz (by_contra fun hi0 => hne (by rw [hz₃, ite_eq_right hi0])) j)
+    (fun hne j => by
+      have hi0 : inp.iter.eval env ≠ 0 := fun h0 =>
+        hne (by rw [Lin.eval_sub, Lin.eval_ofConst, hz₃, ite_eq_left h0, sub_self])
+      rw [hxuD _ _ _ hE₃]
+      exact ((hstep hi0).2.2 j).trans (congrFun hhi j).symm)
+    (fun j => by
+      rw [hsI j _ _ hE₃]
+      exact (hsIn j).trans (congrFun hhi j).symm)
+    (fun j => by
+      rw [hsO j _ _ hE₃]
+      exact (hsOut j).trans (congrFun hxo j).symm)
+
 end ProtogaLattice.Exec.Circuit.TwoSlotStep

@@ -1,10 +1,10 @@
-import tests.Research.TwoAccumulator.Capture
-import tests.Research.TwoAccumulator.Work
+import ProtogaLattice.Implementation.Folding.TwoSlot.Capture
+import ProtogaLattice.Proofs.Folding.TwoSlot.Work
 
 /-! # Executable checks for slot selection, rejection and a refresh of the refresh slot -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Reader.Checks
-open ProtogaLattice.Exec
+namespace ProtogaLattice.Tests.ExecTwoSlotReader
+open ProtogaLattice.Exec ProtogaLattice.Exec.TwoSlot ProtogaLattice.Protocols.TwoSlot
 
 def key : Key 1 1 := #v[#v[1]]
 def coins : Block 10 := Vector.ofFn fun i => if i.val = 0 then 2 else -1
@@ -68,4 +68,4 @@ def rejectWrongSlot : Bool :=
 #guard malformed
 #guard rejectNonTernary
 
-end ProtogaLattice.Research.TwoAccumulator.Reader.Checks
+end ProtogaLattice.Tests.ExecTwoSlotReader

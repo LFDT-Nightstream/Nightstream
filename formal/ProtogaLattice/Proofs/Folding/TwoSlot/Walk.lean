@@ -1,9 +1,9 @@
-import tests.Research.TwoAccumulator.ReverseStages
+import ProtogaLattice.Spec.Folding.TwoSlot.ReverseStages
 
 /-! # History reconstruction with a fixed view and local reader costs -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.LocalWalk
-open ProtogaLattice.Research.TwoAccumulator.ReverseStages
+namespace ProtogaLattice.Protocols.TwoSlot.LocalWalk
+open ProtogaLattice.Protocols.TwoSlot.ReverseStages
 open scoped BigOperators ENNReal
 
 variable {V A X Tape View : Type}
@@ -107,4 +107,4 @@ theorem loss (n : ℕ) (law : PMF Tape) (start : Tape → V) (view : Tape → Vi
       (add_le_add le_rfl ((MeasureTheory.measure_iUnion_fintype_le _ E).trans
         (Finset.sum_le_sum fun i _ => localBound i)))
 
-end ProtogaLattice.Research.TwoAccumulator.LocalWalk
+end ProtogaLattice.Protocols.TwoSlot.LocalWalk

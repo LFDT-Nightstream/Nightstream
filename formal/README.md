@@ -1151,6 +1151,14 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StepSpec.lean](ProtogaLattice/Implementation/Folding/Stack/Computation/StepSpec.lean): The step's proof decodes from its encoding, and the prover it denotes
 * [Twist.lean](ProtogaLattice/Implementation/Folding/Stack/Computation/Twist.lean): The stacked step's ring twist, executable
 
+`ProtogaLattice/Implementation/Folding/TwoSlot/`
+
+* [Blocks.lean](ProtogaLattice/Implementation/Folding/TwoSlot/Blocks.lean): Materialized v1 openings and balanced reset of the selected slot
+* [Capture.lean](ProtogaLattice/Implementation/Folding/TwoSlot/Capture.lean): Recording post-fold openings and recovering every honest input
+* [History.lean](ProtogaLattice/Implementation/Folding/TwoSlot/History.lean): Forward extraction from private mixed openings and separate public frames
+* [Inverse.lean](ProtogaLattice/Implementation/Folding/TwoSlot/Inverse.lean): Executable inversion of nonzero v1 challenges
+* [Step.lean](ProtogaLattice/Implementation/Folding/TwoSlot/Step.lean): Recovering and checking an opening from one mixed output
+
 `ProtogaLattice/Implementation/Folding/V1/`
 
 * [RepairedSchedule.lean](ProtogaLattice/Implementation/Folding/V1/RepairedSchedule.lean): Schedules with DR-004's repaired boot
@@ -2045,6 +2053,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Homog.lean](ProtogaLattice/Proofs/Folding/Boot/Homog.lean): PGL-Boot on the homogenized accumulator of DR-001
 * [HomogExtract.lean](ProtogaLattice/Proofs/Folding/Boot/HomogExtract.lean): PGL-Boot on the homogenized accumulator: extraction by rewinding
 
+`ProtogaLattice/Proofs/Folding/DigitReset/`
+
+* [Decider.lean](ProtogaLattice/Proofs/Folding/DigitReset/Decider.lean): The executable lane decision before and after a checked refresh
+* [Rebase.lean](ProtogaLattice/Proofs/Folding/DigitReset/Rebase.lean): Deriving and mixing the digit commitments and lane equations
+
 `ProtogaLattice/Proofs/Folding/Lane/`
 
 * [Bind.lean](ProtogaLattice/Proofs/Folding/Lane/Bind.lean): DR-030: the step on the lane cube by the binding route
@@ -2146,6 +2159,19 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Chain.lean](ProtogaLattice/Proofs/Folding/Stack/Chain.lean): The stacked step's run: extraction backwards over stacked folds
 * [Count.lean](ProtogaLattice/Proofs/Folding/Stack/Count.lean): The stacked front end on fixed openings, counted
 * [Reads.lean](ProtogaLattice/Proofs/Folding/Stack/Reads.lean): The stacked step's readings: the values the merged verifier reads, stacked into one claim
+
+`ProtogaLattice/Proofs/Folding/TwoSlot/`
+
+* [Bound.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Bound.lean): Cost of materializing the view and its equivalence to the recovered openings
+* [Comparison.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Comparison.lean): Comparing the local reader with one reference answer per stage
+* [Lane.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Lane.lean): Connection to the executable lane step and checked lane reset
+* [Predecessor.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Predecessor.lean): Light subtraction and weighted refresh recomposition
+* [Products.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Products.lean): Fixed-width budget for v1 ring products and list traversal
+* [Reference.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Reference.lean): One-fold reference distributions under HyperNova Assumption 1
+* [Restore.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Restore.lean): Restoring the selected slot during a reverse walk and its read budget
+* [Uniform.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Uniform.lean): Uniform laws on finite tapes and their marginals
+* [Walk.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Walk.lean): History reconstruction with a fixed view and local reader costs
+* [Work.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Work.lean): Structural work of the concrete reader at fixed key dimensions
 
 `ProtogaLattice/Proofs/Folding/V1/`
 
@@ -3393,6 +3419,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Basic.lean](ProtogaLattice/Spec/Folding/Boot/Basic.lean): PGL-Boot: the verifier of Figure 3, completeness and deterministic soundness
 
+`ProtogaLattice/Spec/Folding/DigitReset/`
+
+* [Digits.lean](ProtogaLattice/Spec/Folding/DigitReset/Digits.lean): Balanced ternary splitting and witness bounds for a 64-fold interval
+
 `ProtogaLattice/Spec/Folding/Lane/`
 
 * [Acc.lean](ProtogaLattice/Spec/Folding/Lane/Acc.lean): DR-030: the stacked accumulator on the lane cube
@@ -3419,6 +3449,11 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [FrontEnd.lean](ProtogaLattice/Spec/Folding/Stack/FrontEnd.lean): The stacked step's front end: the merged sum-check, then one claim per instance
 * [Schedule.lean](ProtogaLattice/Spec/Folding/Stack/Schedule.lean): The stacked step's run: the honest prover's tree and run, complete
 * [Step.lean](ProtogaLattice/Spec/Folding/Stack/Step.lean): The stacked step: the stacked front end, then DR-001's fold at degree `1` on the stacked rows
+
+`ProtogaLattice/Spec/Folding/TwoSlot/`
+
+* [ReverseStages.lean](ProtogaLattice/Spec/Folding/TwoSlot/ReverseStages.lean): Reverse-walk visits and stage failure events
+* [Schedule.lean](ProtogaLattice/Spec/Folding/TwoSlot/Schedule.lean): SuperNeo's two-slot schedule and refresh of the refresh slot
 
 `ProtogaLattice/Spec/Folding/V1/`
 
@@ -3569,6 +3604,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecRange.lean](tests/Exec/ExecRange.lean): DR-003's range proof as an executable reference
 * [ExecRq.lean](tests/Exec/ExecRq.lean): The executable ring `R_q` and its byte interfaces
 * [ExecRunCreate.lean](tests/Exec/ExecRunCreate.lean): DR-037's whole-run create: its frame of any number of runs and the axiom audit of its theorems
+* [ExecTwoSlotReader.lean](tests/Exec/ExecTwoSlotReader.lean): Executable checks for slot selection, rejection and a refresh of the refresh slot
 
 `tests/Meta/`
 
@@ -3588,6 +3624,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [PremiseCensus.lean](tests/Meta/PremiseCensus.lean): Explicit claims and their checked premise list
 * [ProfileReductionAxioms.lean](tests/Meta/ProfileReductionAxioms.lean): Axiom checks for security reductions and machine costs
 * [RecursiveUpdateAxioms.lean](tests/Meta/RecursiveUpdateAxioms.lean): Axiom checks for recursive update machines
+* [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
 
 `tests/Paper/`
 
@@ -3603,7 +3640,6 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CycloRefresh.lean](tests/Research/CycloRefresh.lean): Axiom audit for the experimental Cyclo refresh proofs
 * [SingleRefresh.lean](tests/Research/SingleRefresh.lean): Axiom audit for the single-accumulator host experiment
 * [SingleWarp.lean](tests/Research/SingleWarp.lean): Axiom audit for the experimental WARP decoder
-* [TwoAccumulator.lean](tests/Research/TwoAccumulator.lean): Axiom audit for the two-accumulator extraction draft
 
 `tests/Research/CycloRefresh/`
 
@@ -3634,10 +3670,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `tests/Research/SingleRefresh/`
 
-* [Decider.lean](tests/Research/SingleRefresh/Decider.lean): The executable lane decision before and after a checked refresh
-* [Digits.lean](tests/Research/SingleRefresh/Digits.lean): Balanced ternary splitting and witness bounds for a 64-fold interval
 * [History.lean](tests/Research/SingleRefresh/History.lean): Application continuity and refresh counts for host-checked histories
-* [Rebase.lean](tests/Research/SingleRefresh/Rebase.lean): Deriving and mixing the digit commitments and lane equations
 
 `tests/Research/SingleWarp/`
 
@@ -3645,26 +3678,6 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Checkpoints.lean](tests/Research/SingleWarp/Checkpoints.lean): Decoding partial observations and recovering previous openings
 * [History.lean](tests/Research/SingleWarp/History.lean): Counting interval reads for a verified history with a terminal tail
 * [Words.lean](tests/Research/SingleWarp/Words.lean): Detecting malformed input words in an ideal linear fold
-
-`tests/Research/TwoAccumulator/`
-
-* [Blocks.lean](tests/Research/TwoAccumulator/Blocks.lean): Materialized v1 openings and balanced reset of the selected slot
-* [Bound.lean](tests/Research/TwoAccumulator/Bound.lean): Cost of materializing the view and its equivalence to the recovered openings
-* [Capture.lean](tests/Research/TwoAccumulator/Capture.lean): Recording post-fold openings and recovering every honest input
-* [Checks.lean](tests/Research/TwoAccumulator/Checks.lean): Base step, alternating slots and consecutive refreshes
-* [Comparison.lean](tests/Research/TwoAccumulator/Comparison.lean): Comparing the local reader with one reference answer per stage
-* [History.lean](tests/Research/TwoAccumulator/History.lean): Forward extraction from private mixed openings and separate public frames
-* [Inverse.lean](tests/Research/TwoAccumulator/Inverse.lean): Executable inversion of nonzero v1 challenges
-* [Lane.lean](tests/Research/TwoAccumulator/Lane.lean): Connection to the executable lane step and checked lane reset
-* [Predecessor.lean](tests/Research/TwoAccumulator/Predecessor.lean): Light subtraction and weighted refresh recomposition
-* [Products.lean](tests/Research/TwoAccumulator/Products.lean): Fixed-width budget for v1 ring products and list traversal
-* [ReaderChecks.lean](tests/Research/TwoAccumulator/ReaderChecks.lean): Executable checks for slot selection, rejection and a refresh of the refresh slot
-* [Reference.lean](tests/Research/TwoAccumulator/Reference.lean): One-fold reference distributions under HyperNova Assumption 1
-* [ReverseStages.lean](tests/Research/TwoAccumulator/ReverseStages.lean): One-fold experiments and failure events from SuperNeo
-* [Schedule.lean](tests/Research/TwoAccumulator/Schedule.lean): SuperNeo's two-slot schedule and refresh of the refresh slot
-* [Step.lean](tests/Research/TwoAccumulator/Step.lean): Recovering and checking an opening from one mixed output
-* [Walk.lean](tests/Research/TwoAccumulator/Walk.lean): History reconstruction with a fixed view and local reader costs
-* [Work.lean](tests/Research/TwoAccumulator/Work.lean): Structural work of the concrete reader at fixed key dimensions
 
 `tests/V1/`
 
@@ -3687,6 +3700,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StackChain.lean](tests/V1/StackChain.lean): DR-027: the stacked light chain
 * [StackRun.lean](tests/V1/StackRun.lean): The stacked run: the model, completeness and non-vacuity
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
+* [TwoSlotSchedule.lean](tests/V1/TwoSlotSchedule.lean): Base step, alternating slots and consecutive refreshes
 <!-- /module-index -->
 
 </details>

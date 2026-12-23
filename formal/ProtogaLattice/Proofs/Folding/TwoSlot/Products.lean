@@ -1,8 +1,9 @@
-import tests.Research.TwoAccumulator.Work
+import ProtogaLattice.Proofs.Folding.TwoSlot.Work
 
 /-! # Fixed-width budget for v1 ring products and list traversal -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Reader
+namespace ProtogaLattice.Exec.TwoSlot
+open ProtogaLattice.Protocols.TwoSlot
 open ProtogaLattice.Exec ProtogaLattice.Params
 
 def powerProducts : ℕ → ℕ → ℕ
@@ -55,4 +56,4 @@ theorem ring_budget {κ m : ℕ} (cap : ℕ) (A : Key κ m) (fs : List (Frame κ
         split <;> omega
   exact upper _ fs os
 
-end ProtogaLattice.Research.TwoAccumulator.Reader
+end ProtogaLattice.Exec.TwoSlot

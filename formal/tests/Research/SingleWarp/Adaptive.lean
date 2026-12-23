@@ -1,4 +1,4 @@
-import tests.Research.SingleRefresh.Rebase
+import ProtogaLattice.Proofs.Folding.DigitReset.Rebase
 
 /-! # Adaptive cancellation bound for independent folding challenges -/
 

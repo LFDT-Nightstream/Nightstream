@@ -1,8 +1,9 @@
-import tests.Research.TwoAccumulator.Step
+import ProtogaLattice.Implementation.Folding.TwoSlot.Step
 
 /-! # Forward extraction from private mixed openings and separate public frames -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Reader
+namespace ProtogaLattice.Exec.TwoSlot
+open ProtogaLattice.Protocols.TwoSlot
 open ProtogaLattice.Exec ProtogaLattice.Params
 
 variable {m κ : ℕ}
@@ -102,4 +103,4 @@ theorem accepted_depths (fs : List (Frame κ)) (os ws : List (Block m))
     simpa using History.end_schedule A cap last h 0 rfl
   exact ⟨finalEq, finalEq.symm ▸ all_depths_bounded cap fs.length⟩
 
-end ProtogaLattice.Research.TwoAccumulator.Reader
+end ProtogaLattice.Exec.TwoSlot

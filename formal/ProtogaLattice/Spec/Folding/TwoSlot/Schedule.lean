@@ -1,8 +1,14 @@
-import tests.Research.TwoAccumulator.Walk
+import Mathlib.Order.Basic
 
-/-! # SuperNeo's two-slot schedule and refresh of the refresh slot -/
+/-!
+# SuperNeo's two-slot schedule and refresh of the refresh slot
 
-namespace ProtogaLattice.Research.TwoAccumulator
+`Schedule.advance` follows Algorithms 3 and 5 of SuperNeo's SPEC.md at `96fddfbc` (Apache-2.0; see
+`NOTICE`). The base application step counts as zero folds, so `afterFolds cap n` is the state
+after SuperNeo's step `n + 1`.
+-/
+
+namespace ProtogaLattice.Protocols.TwoSlot
 
 inductive CircuitKind
   | light
@@ -45,7 +51,6 @@ def Schedule.activeDepth (s : Schedule) := s.depths.get s.previous
 def Schedule.kind (s : Schedule) (cap : ℕ) : CircuitKind :=
   if s.activeDepth < cap then .light else .refresh
 
--- SuperNeo-deprecated 96fddfbc, SPEC.md Algorithms 3 and 5.
 def Schedule.advance (s : Schedule) (cap : ℕ) : Schedule :=
   let current := s.kind cap
   let depth := match current with
@@ -86,23 +91,4 @@ theorem all_depths_bounded (cap n : ℕ) : (afterFolds cap n).within cap := by
   | zero => intro slot; cases slot <;> exact Nat.zero_le _
   | succ n ih => exact Schedule.bounded _ cap ih
 
-def restore (current : Slots α) (answer : CircuitKind × α) : Slots α :=
-  current.replace answer.1 answer.2
-
-theorem restore_selected (prior : Slots α) (slot : CircuitKind) (updated : α) :
-    restore (prior.replace slot updated) (slot, prior.get slot) = prior := by
-  cases slot <;> rfl
-
-theorem reconstruction_budget {View : Type} (read : View → Slots α → (CircuitKind × α) × ℕ)
-    (view : View) (n lightCost refreshCost : ℕ) (last : Slots α)
-    (priced : ∀ s, (read view s).2 ≤
-      match (read view s).1.1 with
-      | .light => lightCost
-      | .refresh => refreshCost) :
-    (LocalWalk.scan restore read view n last).2 ≤ n * max lightCost refreshCost := by
-  apply LocalWalk.time
-  intro i _
-  specialize priced (LocalWalk.atStep restore read view last i)
-  exact priced.trans (by split <;> simp)
-
-end ProtogaLattice.Research.TwoAccumulator
+end ProtogaLattice.Protocols.TwoSlot

@@ -1,4 +1,4 @@
-import tests.Research.SingleRefresh.Decider
+import tests.Research.SingleRefresh.History
 namespace ProtogaLattice.Research.SingleRefresh.Certificate
 open ProtogaLattice.Protocols.IVC ProtogaLattice.Params ProtogaLattice.Protocols
   ProtogaLattice.Relations ProtogaLattice.Math Finset Polynomial

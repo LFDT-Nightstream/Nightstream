@@ -44,6 +44,7 @@ roots = [
   "tests.Meta.HistoryStackingAxioms",
   "tests.Meta.HistoryPhysicalAxioms",
   "tests.Meta.CompressedOpeningAxioms",
+  "tests.Meta.TwoAccumulatorAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",
   "tests.Paper.Claims",
@@ -71,6 +72,7 @@ roots = [
   "tests.V1.LaneStep",
   "tests.V1.LaneRun",
   "tests.V1.SpongeTrace",
+  "tests.V1.TwoSlotSchedule",
   "tests.Compression.CompressionLib",
   "tests.Compression.CompressionGame",
   "tests.Compression.CheckpointRegression",
@@ -114,6 +116,7 @@ roots = [
   "tests.Exec.ExecPieceInner",
   "tests.Exec.ExecPieceMetadata",
   "tests.Exec.ExecLaneKernels",
+  "tests.Exec.ExecTwoSlotReader",
 ]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }
 
@@ -205,6 +208,5 @@ roots = [
   "tests.Research.SingleRefresh",
   "tests.Research.CycloRefresh",
   "tests.Research.SingleWarp",
-  "tests.Research.TwoAccumulator",
 ]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false, warningAsError = true }

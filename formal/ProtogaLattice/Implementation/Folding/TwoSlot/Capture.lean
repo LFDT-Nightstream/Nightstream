@@ -1,9 +1,10 @@
-import tests.Research.TwoAccumulator.Lane
-import tests.Research.TwoAccumulator.History
+import ProtogaLattice.Proofs.Folding.TwoSlot.Lane
+import ProtogaLattice.Implementation.Folding.TwoSlot.History
 
 /-! # Recording post-fold openings and recovering every honest input -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Reader
+namespace ProtogaLattice.Exec.TwoSlot
+open ProtogaLattice.Protocols.TwoSlot
 open ProtogaLattice.Exec ProtogaLattice.Params
 open ProtogaLattice.Math ProtogaLattice.Protocols
 set_option maxRecDepth 6000
@@ -53,11 +54,11 @@ structure Invariant (s : Cursor m) (cap : ℕ) : Prop where
 
 theorem invariant_initial (cap m : ℕ) : Invariant (initial m) cap := by
   refine ⟨all_depths_bounded cap 0, fun i => ?_⟩
-  rw [bounded_iff, SingleRefresh.N.vecNorm_le_iff]
+  rw [bounded_iff, Protocols.DigitReset.N.vecNorm_le_iff]
   intro j
   have z : spec ((initial m).slots.get i) j = 0 := by
     cases i <;> simp [Slots.get, initial, spec, RqC.toRq_zero]
-  rw [z, SingleRefresh.N.norm_zero]
+  rw [z, Protocols.DigitReset.N.norm_zero]
   exact Nat.zero_le _
 
 theorem Invariant.in_range {s : Cursor m} {cap : ℕ} (inv : Invariant s cap) (fits : cap ≤ 64)
@@ -69,15 +70,15 @@ theorem Invariant.in_range {s : Cursor m} {cap : ℕ} (inv : Invariant s cap) (f
   omega
 
 theorem combine_bound {seed fresh : Block m} {c : Word} {b : ℕ}
-    (baseBound : SingleRefresh.N.vecNorm (spec seed) ≤ b) (small : bounded fresh 1 = true)
+    (baseBound : Protocols.DigitReset.N.vecNorm (spec seed) ≤ b) (small : bounded fresh 1 = true)
     (short : c.isChallenge = true) :
-    SingleRefresh.N.vecNorm (spec (combine seed c fresh)) ≤ b + 128 := by
+    Protocols.DigitReset.N.vecNorm (spec (combine seed c fresh)) ≤ b + 128 := by
   have hc : RqC.toRq c ∈ nega64ChallengeSet.C := by
     rw [nega64ChallengeSet_C, ← RqC.isChallenge_iff_mem (by decide : 5 ≤ v1Modulus)]
     exact short
   rw [spec_combine]
   refine (vecNorm_add_le ..).trans (Nat.add_le_add baseBound ?_)
-  refine (SingleRefresh.N.vecNorm_smul_le _ _).trans ?_
+  refine (Protocols.DigitReset.N.vecNorm_smul_le _ _).trans ?_
   exact (Nat.mul_le_mul (nega64ChallengeSet.opNorm_le _ hc)
     ((bounded_iff _).mp small)).trans (by rw [nega64ChallengeSet_T, Nat.mul_one])
 
@@ -95,7 +96,7 @@ theorem invariant_next {s : Cursor m} {cap : ℕ} (inv : Invariant s cap) (fits 
         Nat.add_assoc] using h
     | refresh =>
       have hd := split s.parent (inv.in_range fits s.schedule.previous)
-      have hs := SingleRefresh.short_seed hd (valid_coins x.coins valid.coins)
+      have hs := Protocols.DigitReset.short_seed hd (valid_coins x.coins valid.coins)
       rw [← spec_rebase] at hs
       exact combine_bound hs valid.fresh valid.short
   · simp only [Cursor.next, Slots.inactive _ _ _ _ h, Schedule.unchanged _ _ _ h]
@@ -141,4 +142,4 @@ theorem record_lengths (A : Key κ m) (cap : ℕ) (s : Cursor m) (xs : List (Inp
     simp only [record, List.length_cons, Nat.succ.injEq]
     exact ih _
 
-end ProtogaLattice.Research.TwoAccumulator.Reader
+end ProtogaLattice.Exec.TwoSlot

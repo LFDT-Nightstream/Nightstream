@@ -14,9 +14,12 @@ import ProtogaLattice.Spec.Compression.Argument.Relation
 import ProtogaLattice.Spec.Compression.Transcript.Schedule
 import ProtogaLattice.Spec.Compression.Transfer.Lane
 import ProtogaLattice.Spec.Folding.Boot.Basic
+import ProtogaLattice.Spec.Folding.DigitReset.Digits
 import ProtogaLattice.Spec.Folding.Lane.Schedule
 import ProtogaLattice.Spec.Folding.Lane.Step
 import ProtogaLattice.Spec.Folding.Merged.Acc
+import ProtogaLattice.Spec.Folding.TwoSlot.ReverseStages
+import ProtogaLattice.Spec.Folding.TwoSlot.Schedule
 import ProtogaLattice.Spec.Folding.V1.Schedule
 import ProtogaLattice.Spec.Folding.V1.Step
 import ProtogaLattice.Spec.IVC.Compiler.CCS

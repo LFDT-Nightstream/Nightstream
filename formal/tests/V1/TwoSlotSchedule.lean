@@ -1,10 +1,12 @@
-import tests.Research.TwoAccumulator.Schedule
-import tests.Research.TwoAccumulator.Predecessor
+import ProtogaLattice.Proofs.Folding.TwoSlot.Restore
+import ProtogaLattice.Spec.Folding.DigitReset.Digits
+import tests.Meta.AxiomAudit
+import ProtogaLattice.Proofs.Folding.TwoSlot.Predecessor
 
 /-! # Base step, alternating slots and consecutive refreshes -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Checks
-open ProtogaLattice.Research.SingleRefresh
+namespace ProtogaLattice.Tests.TwoSlotSchedule
+open ProtogaLattice.Protocols.TwoSlot ProtogaLattice.Protocols.DigitReset
 
 example : afterFolds 2 11 = ⟨.refresh, ⟨0, 2⟩⟩ := by decide
 example : afterFolds 2 12 = ⟨.refresh, ⟨0, 0⟩⟩ := by decide
@@ -28,4 +30,6 @@ theorem compact_predecessor {m κ : ℕ} (cm : Vec m →ₗ[R] Vec κ)
     cm (mix radix child) = parent :=
   LocalWalk.weighted_predecessor cm radix child childCm parent openings recompose
 
-end ProtogaLattice.Research.TwoAccumulator.Checks
+end ProtogaLattice.Tests.TwoSlotSchedule
+
+#audit_axioms ProtogaLattice.Tests.TwoSlotSchedule.compact_predecessor

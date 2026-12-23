@@ -1,8 +1,8 @@
-import tests.Research.SingleRefresh.Rebase
+import Mathlib.LinearAlgebra.Pi
 
 /-! # Light subtraction and weighted refresh recomposition -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.LocalWalk
+namespace ProtogaLattice.Protocols.TwoSlot.LocalWalk
 variable {R W Y : Type} [Ring R] [AddCommGroup W] [Module R W] [AddCommGroup Y] [Module R Y]
 
 theorem light_predecessor (cm : W →ₗ[R] Y) (a : R) (out fresh : W) (parent freshCm : Y)
@@ -24,4 +24,4 @@ theorem refresh_predecessor (cm : W →ₗ[R] Y) (weights : Fin 14 → R)
     cm (∑ i, weights i • child i) = parent :=
   weighted_predecessor cm weights child childCm parent h recompose
 
-end ProtogaLattice.Research.TwoAccumulator.LocalWalk
+end ProtogaLattice.Protocols.TwoSlot.LocalWalk

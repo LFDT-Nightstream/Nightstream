@@ -85,6 +85,12 @@ import ProtogaLattice.Proofs.Folding.PGLFold.Cheat
 import ProtogaLattice.Proofs.Folding.PGLFold.RewindShape
 import ProtogaLattice.Proofs.Folding.Range.Count
 import ProtogaLattice.Proofs.Folding.Range.Tree
+import ProtogaLattice.Proofs.Folding.TwoSlot.Bound
+import ProtogaLattice.Proofs.Folding.TwoSlot.Comparison
+import ProtogaLattice.Proofs.Folding.TwoSlot.Predecessor
+import ProtogaLattice.Proofs.Folding.TwoSlot.Products
+import ProtogaLattice.Proofs.Folding.TwoSlot.Reference
+import ProtogaLattice.Proofs.Folding.TwoSlot.Restore
 import ProtogaLattice.Proofs.Folding.V1.Chain
 import ProtogaLattice.Proofs.Folding.V1.Gated
 import ProtogaLattice.Proofs.Folding.V1.HonestChain

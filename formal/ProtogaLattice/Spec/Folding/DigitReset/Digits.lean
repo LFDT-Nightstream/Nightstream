@@ -6,7 +6,7 @@ import ProtogaLattice.Proofs.Folding.SlackFold.Extract
 
 set_option maxRecDepth 6000
 
-namespace ProtogaLattice.Research.SingleRefresh
+namespace ProtogaLattice.Protocols.DigitReset
 open ProtogaLattice.Math ProtogaLattice.Params ProtogaLattice.Protocols Finset
 noncomputable section
 
@@ -88,4 +88,4 @@ theorem light_bound (seed : Vec m) (h : N.vecNorm seed ≤ 1280)
   omega
 
 end
-end ProtogaLattice.Research.SingleRefresh
+end ProtogaLattice.Protocols.DigitReset

@@ -1,9 +1,10 @@
-import tests.Research.TwoAccumulator.Capture
-import tests.Research.TwoAccumulator.Work
+import ProtogaLattice.Implementation.Folding.TwoSlot.Capture
+import ProtogaLattice.Proofs.Folding.TwoSlot.Work
 
 /-! # Cost of materializing the view and its equivalence to the recovered openings -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Reader
+namespace ProtogaLattice.Exec.TwoSlot
+open ProtogaLattice.Protocols.TwoSlot
 open ProtogaLattice.Exec ProtogaLattice.Params
 
 variable {m κ : ℕ}
@@ -96,4 +97,4 @@ theorem recovered_history {depth : ℕ} (fits : depth ≤ 64) (xs : List (Input 
   · rw [accepted_visits depth A ((extract_iff ..).mp h), len]
   · rw [(accepted_depths A depth t.last _ _ _ h).1, len]
 
-end ProtogaLattice.Research.TwoAccumulator.Reader
+end ProtogaLattice.Exec.TwoSlot

@@ -1,8 +1,9 @@
-import tests.Research.TwoAccumulator.History
+import ProtogaLattice.Implementation.Folding.TwoSlot.History
 
 /-! # Structural work of the concrete reader at fixed key dimensions -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Reader
+namespace ProtogaLattice.Exec.TwoSlot
+open ProtogaLattice.Protocols.TwoSlot
 open ProtogaLattice.Exec ProtogaLattice.Params
 
 variable {m κ : ℕ}
@@ -126,4 +127,4 @@ theorem accepted_visits {last : Terminal κ} {s : Cursor m} {fs : List (Frame κ
     dsimp only
     omega
 
-end ProtogaLattice.Research.TwoAccumulator.Reader
+end ProtogaLattice.Exec.TwoSlot

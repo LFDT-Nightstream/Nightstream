@@ -1,9 +1,9 @@
-import tests.Research.TwoAccumulator.Walk
+import ProtogaLattice.Proofs.Folding.TwoSlot.Walk
 
 /-! # Comparing the local reader with one reference answer per stage -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.LocalWalk
-open ProtogaLattice.Research.TwoAccumulator.ReverseStages
+namespace ProtogaLattice.Protocols.TwoSlot.LocalWalk
+open ProtogaLattice.Protocols.TwoSlot.ReverseStages
 open scoped BigOperators ENNReal
 
 variable {V A X Tape View : Type}
@@ -67,4 +67,4 @@ theorem closure_by_comparison (n : ℕ) (law : PMF Tape) (start : Tape → V)
   exact loss back read attempt works ok collision bad n law start view global _ cover
     (fun i => transfer read attempt works ok collision law _ view global opens valid _ (same i))
 
-end ProtogaLattice.Research.TwoAccumulator.LocalWalk
+end ProtogaLattice.Protocols.TwoSlot.LocalWalk

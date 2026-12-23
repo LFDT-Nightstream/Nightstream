@@ -1,10 +1,11 @@
-import tests.Research.TwoAccumulator.Schedule
-import tests.Research.SingleRefresh.Decider
+import ProtogaLattice.Spec.Folding.TwoSlot.Schedule
+import ProtogaLattice.Proofs.Folding.DigitReset.Rebase
 import ProtogaLattice.Foundations.Ring.Rq.Ajtai
 
 /-! # Executable inversion of nonzero v1 challenges -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Reader
+namespace ProtogaLattice.Exec.TwoSlot
+open ProtogaLattice.Protocols.TwoSlot
 open ProtogaLattice.Exec ProtogaLattice.Params ProtogaLattice.Math
 
 abbrev Word := RqC v1Modulus 64
@@ -72,4 +73,4 @@ theorem reciprocal_mul (c : Word) (short : c.isChallenge = true) (nz : c ≠ 0) 
     apply RqC.toRq_injective
     rw [RqC.toRq_npow, frobenius_cycle]
 
-end ProtogaLattice.Research.TwoAccumulator.Reader
+end ProtogaLattice.Exec.TwoSlot

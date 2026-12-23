@@ -63,6 +63,7 @@ import ProtogaLattice.Implementation.Folding.Merged.Computation.ColumnPrefix
 import ProtogaLattice.Implementation.Folding.Merged.Computation.NextWitness
 import ProtogaLattice.Implementation.Folding.Merged.Computation.PositionRound
 import ProtogaLattice.Implementation.Folding.SlackFold.Computation.Transcript
+import ProtogaLattice.Implementation.Folding.TwoSlot.Capture
 import ProtogaLattice.Implementation.IVC.Compiler.Assignment.Time
 import ProtogaLattice.Implementation.IVC.Compiler.Framing.WriterHeader
 import ProtogaLattice.Implementation.IVC.Compiler.Gates.AigMachine

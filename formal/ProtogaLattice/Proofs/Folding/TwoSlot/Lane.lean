@@ -1,16 +1,18 @@
-import tests.Research.TwoAccumulator.Step
+import ProtogaLattice.Implementation.Folding.TwoSlot.Step
 import ProtogaLattice.Implementation.Folding.Lane.Computation.Run
+import ProtogaLattice.Proofs.Folding.DigitReset.Decider
 
 /-! # Connection to the executable lane step and checked lane reset -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Reader
+namespace ProtogaLattice.Exec.TwoSlot
+open ProtogaLattice.Protocols.TwoSlot
 open ProtogaLattice.Exec ProtogaLattice.Params
 open ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.Protocols
 open scoped Matrix
 set_option maxRecDepth 6000
 
 theorem valid_coins (coins : Block 10) (valid : (Mode.refresh coins).valid = true) :
-    SingleRefresh.Short (spec coins) := by
+    Protocols.DigitReset.Short (spec coins) := by
   have h : ∀ i : Fin 10, coins[i].isChallenge = true := by
     simpa only [Mode.valid, List.all_eq_true, List.mem_finRange, forall_true_left] using valid
   intro i
@@ -20,8 +22,8 @@ theorem valid_coins (coins : Block 10) (valid : (Mode.refresh coins).valid = tru
   exact h i
 
 theorem bounded_iff {m limit : ℕ} (w : Block m) :
-    bounded w limit = true ↔ SingleRefresh.N.vecNorm (spec w) ≤ limit := by
-  rw [bounded, decide_eq_true_eq, SingleRefresh.N.vecNorm_le_iff]
+    bounded w limit = true ↔ Protocols.DigitReset.N.vecNorm (spec w) ≤ limit := by
+  rw [bounded, decide_eq_true_eq, Protocols.DigitReset.N.vecNorm_le_iff]
   apply forall_congr'
   intro i
   rw [RqC.infNorm_eq_negaInfNorm]
@@ -38,11 +40,11 @@ theorem rebase_decides (a : LaneAccC Word (Fq2 v1Modulus r) κ ℓ₀ ℓ₁ s �
     (valid : (Mode.refresh coins).valid = true)
     (before : laneDecide lay idx bits cs A 29524 a (fun j => parent[j]) = true) :
     laneDecide lay idx bits cs A 1280
-      (SingleRefresh.nextAcc lay idx bits cs A a (columns parent) (spec coins))
+      (DigitReset.nextAcc lay idx bits cs A a (columns parent) (spec coins))
       (fun j => (rebase coins parent)[j]) = true := by
   have h := (laneDecide_iff lay idx bits cs A 29524 a _).mp before
   have small : bounded parent 29524 = true := (bounded_iff parent).mpr h.2.1
-  have checked := SingleRefresh.checked_reset lay idx bits cs A a (fun j => parent[j])
+  have checked := DigitReset.checked_reset lay idx bits cs A a (fun j => parent[j])
     (columns parent) (spec coins) before (split parent small) (valid_coins coins valid)
   rw [← spec_rebase] at checked
   simpa only [spec, RqC.ofRq_toRq] using checked
@@ -66,4 +68,4 @@ theorem recover_lane_step (xof : LaneHash v1Modulus r 64 κ ℓ₀ ℓ₁ s ℓ�
       smul_eq_mul]
   rw [h, recover_combine _ _ _ short nz]
 
-end ProtogaLattice.Research.TwoAccumulator.Reader
+end ProtogaLattice.Exec.TwoSlot

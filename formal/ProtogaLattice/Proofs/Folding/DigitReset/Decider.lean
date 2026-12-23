@@ -1,14 +1,13 @@
-import tests.Research.SingleRefresh.Rebase
-import tests.Research.SingleRefresh.History
+import ProtogaLattice.Proofs.Folding.DigitReset.Rebase
 
 /-! # The executable lane decision before and after a checked refresh -/
 
 set_option maxRecDepth 6500
 set_option maxHeartbeats 320000
 
-namespace ProtogaLattice.Research.SingleRefresh
+namespace ProtogaLattice.Exec.DigitReset
 open ProtogaLattice.Math ProtogaLattice.Params ProtogaLattice.Protocols
-  ProtogaLattice.Relations ProtogaLattice.Exec
+  ProtogaLattice.Relations ProtogaLattice.Exec ProtogaLattice.Protocols.DigitReset
 noncomputable section
 
 abbrev Word := RqC v1Modulus 64
@@ -48,18 +47,5 @@ theorem checkable (w : Fin (2 ^ ℓ₁) → Word) (c : Coins)
   obtain ⟨d, hd⟩ := splittable _ valid.2.1
   exact ⟨d, hd, checked_reset L idx bits cs A a w d c before hd hc⟩
 
-open ProtogaLattice.Protocols.IVC
-
-theorem continue_checked {T : Types} (checked : T.State → T.Witness → T.State → Prop)
-    {initial state : T.State} {rows : List T.Witness} {epochs : ℕ}
-    (w : Fin (2 ^ ℓ₁) → Word) (c : Coins)
-    (run : History checked initial rows state epochs 64 (fun i => RqC.toRq (w i)))
-    (before : laneDecide L idx bits cs A 29524 a w = true) (hc : Short c) :
-    ∃ d, History checked initial rows state (epochs+1) 0 (mix c d) ∧
-      laneDecide L idx bits cs A 1280 (nextAcc L idx bits cs A a d c)
-        (fun j => RqC.ofRq (mix c d j)) = true := by
-  obtain ⟨d, split, accepted⟩ := checkable L idx bits cs A a w c before hc
-  exact ⟨d, run.refresh d split c hc, accepted⟩
-
 end
-end ProtogaLattice.Research.SingleRefresh
+end ProtogaLattice.Exec.DigitReset

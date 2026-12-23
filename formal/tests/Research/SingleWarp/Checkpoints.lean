@@ -1,4 +1,4 @@
-import tests.Research.SingleRefresh.Rebase
+import ProtogaLattice.Proofs.Folding.DigitReset.Rebase
 
 /-! # Decoding partial observations and recovering previous openings -/
 

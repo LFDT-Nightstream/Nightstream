@@ -1,9 +1,10 @@
-import tests.Research.TwoAccumulator.Inverse
+import ProtogaLattice.Implementation.Folding.TwoSlot.Inverse
 import ProtogaLattice.Implementation.Folding.Boot.Computation.Repair
 
 /-! # Materialized v1 openings and balanced reset of the selected slot -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Reader
+namespace ProtogaLattice.Exec.TwoSlot
+open ProtogaLattice.Protocols.TwoSlot
 open ProtogaLattice.Exec ProtogaLattice.Params
 open scoped Matrix
 set_option maxRecDepth 6000
@@ -49,7 +50,7 @@ theorem combine_recover (seed out : Block m) (c : Word)
   simp only [recover, combine, Vector.getElem_ofFn, Fin.getElem_fin, ← mul_assoc, h,
     one_mul, add_sub_cancel]
 
-noncomputable def spec (w : Block m) : SingleRefresh.Vec m := fun j => RqC.toRq w[j]
+noncomputable def spec (w : Block m) : Protocols.DigitReset.Vec m := fun j => RqC.toRq w[j]
 
 theorem opens (A : Key κ m) (w : Block m) :
     spec (commit A w) = (Matrix.of fun i j => RqC.toRq A[i][j]) *ᵥ spec w := by
@@ -63,27 +64,27 @@ theorem spec_combine (seed fresh : Block m) (c : Word) :
   simp only [spec, combine, Fin.getElem_fin, Vector.getElem_ofFn, Pi.add_apply, Pi.smul_apply,
     smul_eq_mul, RqC.toRq_mul, RqC.toRq_add]
 
-noncomputable def columns (w : Block m) (i : Fin 10) : SingleRefresh.Vec m :=
+noncomputable def columns (w : Block m) (i : Fin 10) : Protocols.DigitReset.Vec m :=
   fun j => RqC.toRq (digits w i j)
 
 theorem spec_rebase (coins : Block 10) (w : Block m) :
-    spec (rebase coins w) = SingleRefresh.mix (spec coins) (columns w) := by
+    spec (rebase coins w) = Protocols.DigitReset.mix (spec coins) (columns w) := by
   funext j
-  simp only [spec, rebase, Fin.getElem_fin, Vector.getElem_ofFn, RqC.sum_eq, SingleRefresh.mix,
+  simp only [spec, rebase, Fin.getElem_fin, Vector.getElem_ofFn, RqC.sum_eq, Protocols.DigitReset.mix,
     columns, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, ← RqC.equivRq_apply, map_sum, map_mul]
 
 theorem split (w : Block m) (small : bounded w 29524 = true) :
-    SingleRefresh.Split (spec w) (columns w) := by
+    Protocols.DigitReset.Split (spec w) (columns w) := by
   constructor
   · funext j
     have h := congrArg RqC.equivRq (RqC.sum_subDigits 3 1 9 w[j])
-    simp only [SingleRefresh.mix, SingleRefresh.radix, Finset.sum_apply, Pi.smul_apply,
+    simp only [Protocols.DigitReset.mix, Protocols.DigitReset.radix, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, columns, digits, spec, ← RqC.equivRq_apply]
     simp only [map_sum, map_mul, map_pow, map_natCast] at h
     simp only [Nat.cast_ofNat] at h
     exact h
   · intro i
-    apply SingleRefresh.N.vecNorm_le_iff.mpr
+    apply Protocols.DigitReset.N.vecNorm_le_iff.mpr
     intro j
     change ProtogaLattice.Math.negaInfNorm (RqC.toRq (digits w i j)) ≤ 1
     rw [← RqC.infNorm_eq_negaInfNorm]
@@ -92,4 +93,4 @@ theorem split (w : Block m) (small : bounded w 29524 = true) :
     exact RqC.infNorm_subDigits_le (Bs := 3) (Bd := 1) (s := 10) (by decide) (by decide)
       (hj.trans (by decide)) i
 
-end ProtogaLattice.Research.TwoAccumulator.Reader
+end ProtogaLattice.Exec.TwoSlot

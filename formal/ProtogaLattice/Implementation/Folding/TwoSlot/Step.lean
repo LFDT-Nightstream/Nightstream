@@ -1,8 +1,9 @@
-import tests.Research.TwoAccumulator.Blocks
+import ProtogaLattice.Implementation.Folding.TwoSlot.Blocks
 
 /-! # Recovering and checking an opening from one mixed output -/
 
-namespace ProtogaLattice.Research.TwoAccumulator.Reader
+namespace ProtogaLattice.Exec.TwoSlot
+open ProtogaLattice.Protocols.TwoSlot
 open ProtogaLattice.Exec ProtogaLattice.Params
 set_option maxRecDepth 6000
 
@@ -131,4 +132,4 @@ theorem Cursor.self_refresh (s : Cursor m) (cap : ℕ) (out : Block m)
   rw [next, s.schedule.self_refresh cap selected full, selected]
   rfl
 
-end ProtogaLattice.Research.TwoAccumulator.Reader
+end ProtogaLattice.Exec.TwoSlot

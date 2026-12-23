@@ -1,4 +1,4 @@
-import tests.Research.SingleRefresh.Digits
+import ProtogaLattice.Spec.Folding.DigitReset.Digits
 import ProtogaLattice.Implementation.Folding.Lane.Computation.Decide
 
 /-! # Deriving and mixing the digit commitments and lane equations -/
@@ -6,7 +6,7 @@ import ProtogaLattice.Implementation.Folding.Lane.Computation.Decide
 set_option maxRecDepth 6500
 set_option maxHeartbeats 1200000
 
-namespace ProtogaLattice.Research.SingleRefresh
+namespace ProtogaLattice.Protocols.DigitReset
 open ProtogaLattice.Math ProtogaLattice.Params ProtogaLattice.Protocols
   ProtogaLattice.Relations Finset
 open scoped Matrix
@@ -88,4 +88,4 @@ theorem preserves_lane {w : Vec m} {d : Fin 10 → Vec m} {c : Coins}
   exact ⟨congrArg Prod.fst image, short_seed hd hc, congrArg Prod.snd image⟩
 
 end
-end ProtogaLattice.Research.SingleRefresh
+end ProtogaLattice.Protocols.DigitReset

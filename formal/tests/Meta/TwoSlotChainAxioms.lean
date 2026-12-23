@@ -14,12 +14,15 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.twoSlotExt_refresh
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.Accepts.refresh_depth
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.CollOK.mono
+#audit_axioms ProtogaLattice.Protocols.TwoSlotChain.CollOK.allZero_or_someMSIS
+#audit_axioms ProtogaLattice.Protocols.TwoSlotChain.SomeMSIS.exists_solution
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.AccOK.root
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.laneRefreshNode_iff
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.extract_refresh
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.extract
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.lightNorm_le_refreshNorm
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.extract_uniform
+#audit_axioms ProtogaLattice.Protocols.TwoSlotChain.extract_dichotomy
 #audit_axioms ProtogaLattice.Protocols.two_mul_sum_three_pow
 #audit_axioms ProtogaLattice.Protocols.twoSlotNorm_closed
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.honestTree_accepts
@@ -30,4 +33,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Tests.TwoSlotChain.twoSlotHonestAccepts
 #audit_axioms ProtogaLattice.Tests.TwoSlotChain.refreshZeroPath_mem
 #audit_axioms ProtogaLattice.Tests.TwoSlotChain.exists_ternarySplit
+#audit_axioms ProtogaLattice.Tests.TwoSlotChain.stepsFrom_afterFolds
+#audit_axioms ProtogaLattice.Tests.TwoSlotChain.afterFolds_4289
 #audit_axioms ProtogaLattice.Tests.TwoSlotChain.twoSlotRunNonVacuous
+#audit_axioms ProtogaLattice.Tests.TwoSlotChain.twoSlotHonestOpens

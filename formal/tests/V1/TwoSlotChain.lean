@@ -32,9 +32,13 @@ after it proves it from the library.
   `(K + 1 + d) T (b − 1)` at depth `d`.
 * `TwoSlotRunNonVacuous`: `TwoSlotRunExtraction`'s hypotheses hold together at v1's instance for
   every key, at `K = 9` and at `K = 10`, with the honest bound `(K + 1 + d) · 128` as the final
-  check's, on the honest run of `130` folds from the all-zero accumulators, which meets a refresh
-  fold after `64` light folds. The `example` after it feeds the hypotheses to
-  `twoSlotRunExtraction` and `v1TwoSlotRun`.
+  check's, on the honest run of `4291` folds from the all-zero accumulators. It meets a refresh
+  fold of the light slot after `64` light folds and a refresh fold of the refresh slot as fold
+  `4290`. The `example` after it feeds the hypotheses to `twoSlotRunExtraction` and
+  `v1TwoSlotRun`; v1's challenge set meets the premises on the challenge set.
+* `TwoSlotHonestOpens`: on that run, for a key with no Module-SIS solution at the run's norm,
+  every slot at every node opens and every fresh opening is valid. The identity key is such a
+  key. No such claim is made for a key with fewer rows than columns.
 -/
 
 namespace ProtogaLattice.Tests.TwoSlotChain
@@ -281,6 +285,31 @@ theorem exists_ternarySplit (K m : ℕ) :
 
 /-! ## Non-vacuity of the run's extraction -/
 
+/-- `n` steps of the schedule from `s`, with each state's kind evaluated before the next step. -/
+def stepsFrom (cap : ℕ) : ℕ → Schedule → Schedule
+  | 0, s => s
+  | n + 1, s =>
+    if s.kind cap = .refresh then stepsFrom cap n (s.advance cap)
+    else stepsFrom cap n (s.advance cap)
+
+theorem stepsFrom_afterFolds (cap : ℕ) :
+    ∀ n k, stepsFrom cap n (TwoSlot.afterFolds cap k) = TwoSlot.afterFolds cap (k + n)
+  | 0, _ => rfl
+  | n + 1, k => by
+    rw [stepsFrom, ite_self,
+      show (TwoSlot.afterFolds cap k).advance cap = TwoSlot.afterFolds cap (k + 1) from rfl,
+      stepsFrom_afterFolds cap n (k + 1)]
+    congr 1
+    omega
+
+/-- After `4289` folds at cap `64` the schedule selects the refresh slot at depth `64`, so fold
+`4290` is a refresh of the refresh slot. -/
+theorem afterFolds_4289 : TwoSlot.afterFolds 64 4289 = ⟨.refresh, ⟨0, 64⟩⟩ := by
+  have h := stepsFrom_afterFolds 64 4289 0
+  rw [Nat.zero_add] at h
+  rw [← h]
+  decide +kernel
+
 /-- `TwoSlotRunExtraction`'s hypotheses hold together at v1's instance at `2^19` positions, with
 `K = 9` children and with `K = 10`, for every key `A` of `κ` rows and `2^19` columns and every
 challenge set with `T = 128` and `5^64` elements: the ring `F_q[X]/(X^64 + 1)` over
@@ -290,12 +319,13 @@ basis and all `q²` of its elements as the front ends' grid, `64` coefficient sl
 cap `64`, `γ_max = ∑_{j < K} 3^j`, the honest bound `(K + 1 + d) · 128` as the final check's, the
 challenge set as the grid of `σ`, `δ`, `α_f` and `c`, `ν = 2` stacked rows with `t = 1`, a CCS of
 degree `7` on the lane cube with `4` matrices, a valid strategy, and a tree that the verifier
-accepts from the schedule's base. The tree is the honest prover's on `130` copies of the encoded
+accepts from the schedule's base. The tree is the honest prover's on `4291` copies of the encoded
 fresh input from the all-zero accumulators, with balanced ternary children. Its first `64` nodes
 are light folds onto the light slot and the next is a refresh fold of it, since the schedule's
-kind after `64` folds is `refresh`. The `example` after it feeds the hypotheses to
-`twoSlotRunExtraction` and `v1TwoSlotRun`, and the one after that shows that v1's challenge set
-has `T = 128` and `5^64` elements. -/
+kind after `64` folds is `refresh`. Its node `4290` is a refresh fold of the refresh slot, since
+after `4289` folds the schedule selects the refresh slot at depth `64`. The `example` after it
+feeds the hypotheses to `twoSlotRunExtraction` and `v1TwoSlotRun`, and the one after that shows
+that v1's challenge set has `T = 128` and `5^64` elements. -/
 def TwoSlotRunNonVacuous : Prop :=
   ∀ (κ : ℕ) (A : Matrix (Fin κ) (Fin (2 ^ 19)) Rq)
     (Ch : ChallengeSet (negaNorm v1Modulus 64)), Ch.T = 128 → #Ch.C = 5 ^ 64 →
@@ -313,8 +343,9 @@ def TwoSlotRunNonVacuous : Prop :=
       (split : (Fin (2 ^ 19) → Rq) → Fin K → Fin (2 ^ 19) → Rq)
       (fr : List (((Fin (6 + 19) → Bool) → ZMod v1Modulus) × (Fin (2 ^ 19) → Rq)))
       (tr : TwoSlotTree v1Modulus Rq E₂ κ 6 19 (6 + 19) 3 (2 ^ 19) (4 + 2) 2 1 K),
-      fr.length = 130 ∧ tr = C.honestTree split fr TwoSlot.base insts (fun _ => 0) ∧
+      fr.length = 4291 ∧ tr = C.honestTree split fr TwoSlot.base insts (fun _ => 0) ∧
       (TwoSlot.afterFolds 64 64).kind 64 = .refresh ∧
+      TwoSlot.afterFolds 64 4289 = ⟨.refresh, ⟨0, 64⟩⟩ ∧
       C.cs.degree = 7 ∧ #C.S = (2 ^ 64 - 59) ^ 2 ∧
       (∀ x B, C.N.norm x ≤ B ↔ ∀ i : Fin 64, cabs ((C.cr.rep x).coeff i) ≤ B) ∧ 1 ≤ C.b ∧
       64 ≤ 64 ∧ 0 < K ∧ 2 ≤ 2 ^ 1 ∧ C.grid ⊆ Ch.C ∧ 2 ≤ #C.grid ∧ 1 + 1 ≤ #C.grid ∧ 3 ≤ #C.S ∧
@@ -346,13 +377,13 @@ theorem twoSlotRunNonVacuous : TwoSlotRunNonVacuous := by
     (fun d _ => by
       show (K + 1 + d) * Ch.T * (2 - 1) ≤ (K + 1 + d) * 128
       simp only [hT, Nat.reduceSub, mul_one, le_refl])
-    (fun _ => 0) (fun _ => 0) (List.replicate 130 (0, w1))
+    (fun _ => 0) (fun _ => 0) (List.replicate 4291 (0, w1))
     (fun f hf => by
       rw [List.eq_of_mem_replicate hf]
       exact hw1)
   refine ⟨fun _ => ⟨⟨(laneZeroPath, c₀), c₀, c₀, c₀, c₁⟩, ⟨((refreshZeroPath, c₀), c₀, c₀),
-      fun _ => c₀, fun _ => c₁⟩⟩, split, List.replicate 130 (0, w1), _, List.length_replicate ..,
-    rfl, by decide +kernel, laneBoolCCS_degree, hcardS, negaNorm_norm_le_iff,
+      fun _ => c₀, fun _ => c₁⟩⟩, split, List.replicate 4291 (0, w1), _, List.length_replicate ..,
+    rfl, by decide +kernel, afterFolds_4289, laneBoolCCS_degree, hcardS, negaNorm_norm_le_iff,
     by norm_num, le_rfl, hK0, by norm_num, subset_refl _, by show 2 ≤ #Ch.C; rw [hC]; norm_num,
     by show 1 + 1 ≤ #Ch.C; rw [hC]; norm_num, by show 3 ≤ #univE; rw [hcardS]; norm_num,
     by show K + 1 ≤ #univE; rw [hcardS]; omega, ?_, (one_mul _).le, hfin,
@@ -364,7 +395,7 @@ theorem twoSlotRunNonVacuous : TwoSlotRunNonVacuous := by
 
 example (h : TwoSlotRunNonVacuous) (Ch : ChallengeSet (negaNorm v1Modulus 64))
     (hT : Ch.T = 128) (hC : #Ch.C = 5 ^ 64) : True := by
-  rcases h 17 0 Ch hT hC 9 (Or.inl rfl) with ⟨st, split, fr, tr, -, -, -, -, hS, hN, hb, hDM,
+  rcases h 17 0 Ch hT hC 9 (Or.inl rfl) with ⟨st, split, fr, tr, -, -, -, -, -, hS, hN, hb, hDM,
     hK, hn, hgrid, hσ, hα, hS3, hSK, hSd, hR, hfin, hst, hA⟩
   have general := twoSlotRunExtraction.{0} v1Modulus Rq E₂ 64 6 64 2 19 (6 + 19) 3 (2 ^ 19) 4 17
     1 9 _ Ch st hN hb hDM hK hn hgrid hσ hα hS3 hSK hSd hR hfin hst tr [] TwoSlot.base _ hA
@@ -377,5 +408,70 @@ example (h : TwoSlotRunNonVacuous) (Ch : ChallengeSet (negaNorm v1Modulus 64))
 
 example : nega64ChallengeSet.T = 128 ∧ #nega64ChallengeSet.C = 5 ^ 64 :=
   ⟨nega64ChallengeSet_T, by rw [nega64ChallengeSet_C, card_nega64Challenges]⟩
+
+/-! ## The opening branch on the honest run -/
+
+/-- The opening branch of `TwoSlotRunExtraction` is reached on a run with a refresh of each slot.
+At `TwoSlotRunNonVacuous`'s instance, for a key `A` that has no Module-SIS solution at the run's
+largest norm `8 · 128 (∑_{j < K} 3^j + 64 · 128)`, with `K = 9` children and with `K = 10`: there
+are a valid strategy and the honest prover's tree on `4291` fresh inputs from the all-zero
+accumulators, accepted from the schedule's base, such that at every node, on every branch, each
+slot's extracted witness is in `LaneAccRel` with bound `∑_{j < K} 3^j + (64 − d) · 128` at depth
+`d` (`AccOK`) and every fresh opening is in `CCSFreshRelLane` with bound `1` (`FreshOK`). The
+identity key of `2^19` rows has no Module-SIS solution at any norm, and v1's challenge set has
+`T = 128` and `5^64` elements, so the premises hold together.
+
+The premise on the key is shown for the identity key alone, which is injective. A key with fewer
+rows than columns, as v1's commitment key has, can have a solution at this norm, and this target
+claims nothing for it. -/
+def TwoSlotHonestOpens : Prop :=
+  (∀ β v, ¬ IsMSISSolution (negaNorm v1Modulus 64) (1 : Matrix (Fin (2 ^ 19)) (Fin (2 ^ 19)) Rq)
+    β v) ∧
+  Params.nega64ChallengeSet.T = 128 ∧ #Params.nega64ChallengeSet.C = 5 ^ 64 ∧
+  ∀ (κ : ℕ) (A : Matrix (Fin κ) (Fin (2 ^ 19)) Rq)
+    (Ch : ChallengeSet (negaNorm v1Modulus 64)), Ch.T = 128 → #Ch.C = 5 ^ 64 →
+    ∀ K : ℕ, K = 9 ∨ K = 10 →
+    (∀ v, ¬ IsMSISSolution (negaNorm v1Modulus 64) A
+      (8 * 128 * (∑ j ∈ range K, 3 ^ j + 64 * 128)) v) →
+    let C : TwoSlotChain v1Modulus Rq E₂ 64 6 64 2 19 (6 + 19) 3 (2 ^ 19) 4 κ :=
+      { toLaneChain := ⟨negaCoeffRep v1Modulus 64, negaCtTwist E₂ 64, idx₆, Exec.Fq2.basis,
+          negaRingTwist v1Modulus 64, pos₁₉, bitLayout.toLayout v1Modulus, bits₆,
+          negaNorm v1Modulus 64, A, laneBoolCCS, ∅, 2, univE, Ch.C, ∑ j ∈ range K, 3 ^ j⟩
+        cap := 64
+        radix := 3
+        γfin := fun d => (K + 1 + d) * 128 }
+    let insts : CircuitKind → StackAccInst Rq E₂ κ (6 + 19) 4 64 2 1 :=
+      fun _ => ⟨0, 0, 0, 0, 0, 0, 0⟩
+    ∃ (st : TwoSlotStrategy Rq E₂ 6 (6 + 19) 3 K)
+      (split : (Fin (2 ^ 19) → Rq) → Fin K → Fin (2 ^ 19) → Rq)
+      (fr : List (((Fin (6 + 19) → Bool) → ZMod v1Modulus) × (Fin (2 ^ 19) → Rq)))
+      (tr : TwoSlotTree v1Modulus Rq E₂ κ 6 19 (6 + 19) 3 (2 ^ 19) (4 + 2) 2 1 K),
+      fr.length = 4291 ∧ tr = C.honestTree split fr TwoSlot.base insts (fun _ => 0) ∧
+      C.ValidStrategy st ∧ C.Accepts TwoSlot.base insts tr ∧
+      C.AccOK st (fun d => ∑ j ∈ range K, 3 ^ j + (64 - d) * 128) [] TwoSlot.base insts tr ∧
+      C.FreshOK st [] TwoSlot.base insts tr
+
+theorem twoSlotHonestOpens : TwoSlotHonestOpens := by
+  refine ⟨fun β v hv => hv.1 (by simpa using hv.2.1), nega64ChallengeSet_T,
+    by rw [nega64ChallengeSet_C, card_nega64Challenges], ?_⟩
+  intro κ A Ch hT hC K hK hker C insts
+  obtain ⟨st, split, fr, tr, hlen, htr, -, -, -, -, hN, hb, hDM, hK0, hn, hgrid, hσ, hα, hS3, hSK,
+    hSd, hR, hfin, hst, hA⟩ := twoSlotRunNonVacuous κ A Ch hT hC K hK
+  refine ⟨st, split, fr, tr, hlen, htr, hst, hA, ?_⟩
+  have hβ : 8 * Ch.T * (C.γmax + C.cap * Ch.T * (C.b - 1)) =
+      8 * 128 * (∑ j ∈ range K, 3 ^ j + 64 * 128) := by
+    show 8 * Ch.T * (∑ j ∈ range K, 3 ^ j + 64 * Ch.T * (2 - 1)) = _
+    simp only [hT, Nat.reduceSub, mul_one]
+  have hγ : (fun d => C.γmax + (C.cap - d) * Ch.T * (C.b - 1)) =
+      fun d => ∑ j ∈ range K, 3 ^ j + (64 - d) * 128 := funext fun d => by
+    show ∑ j ∈ range K, 3 ^ j + (64 - d) * Ch.T * (2 - 1) = _
+    simp only [hT, Nat.reduceSub, mul_one]
+  rcases C.extract_dichotomy hN hb hDM hK0 hn Ch hgrid hσ hα hS3 hSK hSd hR hfin hst tr []
+    TwoSlot.base insts hA with hs | ho
+  · obtain ⟨v, hv⟩ := TwoSlotChain.SomeMSIS.exists_solution C tr _ _ _ hs
+    rw [hβ] at hv
+    exact (hker v hv).elim
+  · rw [hγ] at ho
+    exact ho
 
 end ProtogaLattice.Tests.TwoSlotChain

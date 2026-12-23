@@ -41,6 +41,10 @@ The schedule then advances (`Schedule.advance`).
 * `TwoSlotChain.extract_uniform`: every break is `0` or a solution of `MSIS_{8Tγ(0)}`, the largest
   norm of the run (`lightNorm_le_refreshNorm`). At radix `3` and `b = 2` it is
   `4T(3^K − 1) + 8 cap T²` (`twoSlotNorm_closed`).
+* `TwoSlotChain.SomeMSIS`, `TwoSlotChain.CollOK.allZero_or_someMSIS`,
+  `TwoSlotChain.extract_dichotomy`: an accepted tree has a node, on some branch of the grids,
+  whose break is a solution of `MSIS_{8Tγ(0)}`, or every slot at every node opens and every fresh
+  opening is valid.
 -/
 
 namespace ProtogaLattice.Protocols
@@ -441,6 +445,26 @@ def CollOK (st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K) (βl : �
       ∀ y, C.RLeaf y → CollOK st βl βr (.inr y :: h) (sch.advance C.cap)
         (C.refreshSlots sch insts cmf cms fe F G y) (next y)
 
+/-- Some node of the tree, on some branch of the grids, has a break that is a solution of
+`MSIS_{βl d}` at a light node that folds a slot at depth `d`, of `MSIS_{βr}` at a refresh node. -/
+def SomeMSIS (st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K) (βl : ℕ → ℕ) (βr : ℕ) :
+    List (TwoSlotTuple R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K) → Schedule →
+      (CircuitKind → StackAccInst R E κ (ℓ₀ + ℓ₁) s D ν t) →
+      TwoSlotTree q R E κ ℓ₀ ℓ₁ ℓz ℓ₂ m (s + 2) ν t K → Prop
+  | _, _, _, .leaf _ => False
+  | h, sch, insts, .light cm1 _ fe F G next =>
+      (∃ y, C.Leaf y ∧ IsMSISSolution C.N C.A (βl sch.activeDepth)
+        (bindCollision (C.lightProver st h sch insts cm1 fe F G next)
+          (st h).1.τ (st h).1.δ (st h).1.α (st h).1.c (st h).1.c' y)) ∨
+      ∃ y, C.Leaf y ∧ SomeMSIS st βl βr (.inl y :: h) (sch.advance C.cap)
+        (C.lightSlots sch insts cm1 fe F G y) (next y)
+  | h, sch, insts, .refresh cmf _ cms fe F G next =>
+      (∃ z, C.RNode z ∧ ∃ i, IsMSISSolution C.N C.A βr
+        (starCollision (C.refreshProver st h sch insts cmf cms fe F G next).fold
+          (st h).2.z (st h).2.cb (st h).2.ca z (st h).2.cb (st h).2.ca i)) ∨
+      ∃ y, C.RLeaf y ∧ SomeMSIS st βl βr (.inr y :: h) (sch.advance C.cap)
+        (C.refreshSlots sch insts cmf cms fe F G y) (next y)
+
 /-- Every fresh opening of the tree, on every branch, is in `CCSFreshRelLane` with bound `b − 1`
 for its node's commitment and public values: a light node's `w̄_1`, a refresh node's `w̄_0`. -/
 def FreshOK (st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K) :
@@ -506,6 +530,57 @@ theorem CollOK.mono {st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K}
     simp only [CollOK] at hok ⊢
     exact ⟨fun hz z hz' i => (hok.1 hz z hz' i).imp_right fun hs =>
       ⟨hs.1, hs.2.1, hs.2.2.trans hr⟩, fun y hy => ih y _ _ _ (hok.2 y hy)⟩
+
+/-- From `CollOK`, by induction on the tree: every break of the tree is `0`, or some node, on
+some branch of the grids, has a break that is a Module-SIS solution at its node's bound. -/
+theorem CollOK.allZero_or_someMSIS {st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K} {βl : ℕ → ℕ}
+    {βr : ℕ} :
+    ∀ (tr : TwoSlotTree q R E κ ℓ₀ ℓ₁ ℓz ℓ₂ m (s + 2) ν t K) (h) (sch) (insts),
+      C.CollOK st βl βr h sch insts tr →
+        C.AllZero st h sch insts tr ∨ C.SomeMSIS st βl βr h sch insts tr := by
+  intro tr
+  induction tr with
+  | leaf w => exact fun _ _ _ _ => Or.inl trivial
+  | light cm1 x fe F G next ih =>
+    intro h sch insts hok
+    simp only [CollOK] at hok
+    simp only [AllZero, SomeMSIS]
+    refine or_iff_not_imp_right.mpr fun hno => ?_
+    obtain ⟨hnode, hkid⟩ := not_or.mp hno
+    have kids := fun y hy =>
+      (ih y _ _ _ (hok.2 y hy)).resolve_right fun hs => hkid ⟨y, hy, hs⟩
+    exact fun y hy =>
+      ⟨(hok.1 kids y hy).resolve_right fun hs => hnode ⟨y, hy, hs⟩, kids y hy⟩
+  | refresh cmf x cms fe F G next ih =>
+    intro h sch insts hok
+    simp only [CollOK] at hok
+    simp only [AllZero, SomeMSIS]
+    refine or_iff_not_imp_right.mpr fun hno => ?_
+    obtain ⟨hnode, hkid⟩ := not_or.mp hno
+    have kids := fun y hy =>
+      (ih y _ _ _ (hok.2 y hy)).resolve_right fun hs => hkid ⟨y, hy, hs⟩
+    exact ⟨fun z hz i => (hok.1 kids z hz i).resolve_right fun hs => hnode ⟨z, hz, i, hs⟩,
+      kids⟩
+
+/-- At one bound `β` for every node, `SomeMSIS` gives a solution of `MSIS_β` for the key. -/
+theorem SomeMSIS.exists_solution {st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K} {β : ℕ} :
+    ∀ (tr : TwoSlotTree q R E κ ℓ₀ ℓ₁ ℓz ℓ₂ m (s + 2) ν t K) (h) (sch) (insts),
+      C.SomeMSIS st (fun _ => β) β h sch insts tr → ∃ v, IsMSISSolution C.N C.A β v := by
+  intro tr
+  induction tr with
+  | leaf w => exact fun _ _ _ hs => hs.elim
+  | light cm1 x fe F G next ih =>
+    intro h sch insts hs
+    simp only [SomeMSIS] at hs
+    rcases hs with ⟨y, -, hy⟩ | ⟨y, -, hy⟩
+    · exact ⟨_, hy⟩
+    · exact ih y _ _ _ hy
+  | refresh cmf x cms fe F G next ih =>
+    intro h sch insts hs
+    simp only [SomeMSIS] at hs
+    rcases hs with ⟨z, -, i, hz⟩ | ⟨y, -, hy⟩
+    · exact ⟨_, hz⟩
+    · exact ih y _ _ _ hy
 
 /-- The root's extracted witnesses are in `LaneAccRel` with the bounds of their slots' depths. -/
 theorem AccOK.root {st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K} {γ : ℕ → ℕ}
@@ -745,6 +820,30 @@ theorem extract_uniform
       (8 * Ch.T * (C.γmax + C.cap * Ch.T * (C.b - 1))) h sch insts tr :=
   CollOK.mono C (fun d => lightNorm_le_refreshNorm Ch.T C.γmax C.cap (C.b - 1) d) le_rfl tr h sch
     insts (C.extract hN hb hDM hK hn Ch hgrid hσ hα hS3 hSK hSd hR hfin hst tr h sch insts hA).1
+
+/-- `TwoSlotChain.extract` as one alternative: under its conditions, an accepted tree has a node,
+on some branch of the grids, whose break is a solution of `MSIS_{8Tγ(0)}` for the key, or at every
+node each slot's extracted witness is in `LaneAccRel` with bound `γ(d)` of its depth and every
+fresh opening is in `CCSFreshRelLane` with bound `b − 1`. -/
+theorem extract_dichotomy
+    (hN : ∀ x B, C.N.norm x ≤ B ↔ ∀ i : Fin D, cabs ((C.cr.rep x).coeff i) ≤ B)
+    (hb : 1 ≤ C.b) (hDM : D ≤ M) (hK : 0 < K) (hn : ν ≤ 2 ^ t) (Ch : ChallengeSet C.N)
+    (hgrid : C.grid ⊆ Ch.C) (hσ : ν ≤ #C.grid) (hα : t + 1 ≤ #C.grid) (hS3 : 3 ≤ #C.S)
+    (hSK : K + 1 ≤ #C.S) (hSd : max (2 * C.b) (C.cs.degree + 1) < #C.S)
+    (hR : (C.b - 1) * ∑ j ∈ range K, C.radix ^ j ≤ C.γmax)
+    (hfin : ∀ d ≤ C.cap, C.γfin d ≤ C.γmax + (C.cap - d) * Ch.T * (C.b - 1))
+    {st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K} (hst : C.ValidStrategy st)
+    (tr : TwoSlotTree q R E κ ℓ₀ ℓ₁ ℓz ℓ₂ m (s + 2) ν t K)
+    (h : List (TwoSlotTuple R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K)) (sch : Schedule)
+    (insts : CircuitKind → StackAccInst R E κ (ℓ₀ + ℓ₁) s D ν t) (hA : C.Accepts sch insts tr) :
+    C.SomeMSIS st (fun _ => 8 * Ch.T * (C.γmax + C.cap * Ch.T * (C.b - 1)))
+        (8 * Ch.T * (C.γmax + C.cap * Ch.T * (C.b - 1))) h sch insts tr ∨
+      (C.AccOK st (fun d => C.γmax + (C.cap - d) * Ch.T * (C.b - 1)) h sch insts tr ∧
+        C.FreshOK st h sch insts tr) :=
+  (CollOK.allZero_or_someMSIS C tr h sch insts
+    (C.extract_uniform hN hb hDM hK hn Ch hgrid hσ hα hS3 hSK hSd hR hfin hst tr h sch insts
+      hA)).symm.imp_right
+    (C.extract hN hb hDM hK hn Ch hgrid hσ hα hS3 hSK hSd hR hfin hst tr h sch insts hA).2
 
 end TwoSlotChain
 

@@ -7,7 +7,9 @@
 //! the key, `i`, `z0`, `z_i`, `z_{i+1}`, the running accumulator `U_i` in `laneAccSlot`'s order,
 //! the fresh instance `u_i` (its commitment and public state) and the proof of the fold of `u_i`
 //! into `U_i`. Step 0 has no fold: `U_1 = U_0 = u_⊥`, the zero accumulator, and the fresh instance
-//! and the proof are zeros (`zeroProof`), since `F'` turns its verifier off at `i = 0`. From step
+//! and stack-proof words are zeros (`zeroProof`), since `F'` turns its verifier off at `i = 0`
+//! (while bounded-nonce profiles append the four passing DR-041 nonces for that zero-proof base
+//! transcript, e.g. `[0, 0, 0, 0]` at `key28`). From step
 //! 1 on, the fold is [`prove_lane`] on the previous step's assignment `w_i` at fold index `i − 1`,
 //! which lays the assignment's columns on their lanes (`encodeLaneC`). Lean's witness program then
 //! gives `F'`'s columns of `w_{i+1}` and checks every row of `F'` on them, and the block's own
@@ -130,10 +132,12 @@ fn run_block(block: &StepCircuit, zi: &[Fq], private_inputs: &[Secret<Fq>]) -> R
 /// `z_{i+1}`: `h_in = stateHash(key, i, z0, z_i, U_i)` and
 /// `x = stateHash(key, i + 1, z0, z_{i+1}, U_{i+1})` from the two accumulators' digests, the key's 4
 /// words, `i`, the three states, `acc`, `U_i`'s words, then the fresh instance and the proof's
-/// `proof_words` words. At step 0, which folds nothing, `fold` is `None` and they are zeros, since
-/// `F'` turns its verifier off there (`zeroProof`); after it they are `fold`'s commitment, the
-/// folded assignment's public state and the fold's proof.
-fn input_slot(key: &LaneKey, i: u32, [z0, zi, next]: [&[Fq]; 3], [running, folded]: [&[Fq; 4]; 2], acc: &[Fq], fold: Option<(&Commitment, &[Fq], &[u8])>, proof_words: usize) -> Vec<Fq> {
+/// `proof_words` words. At step 0, which folds nothing, `fold` is `None` and the fresh instance,
+/// public state, and stack-proof words are zeros, since `F'` turns its verifier off there
+/// (`zeroProof`), while bounded-nonce profiles append the four passing DR-041 nonces for the
+/// zero-proof base transcript (e.g., `[0, 0, 0, 0]` at `key28`); after step 0 they are `fold`'s
+/// commitment, the folded assignment's public state, and the fold's proof.
+fn input_slot(key: &LaneKey, i: u32, [z0, zi, next]: [&[Fq]; 3], [running, folded]: [&[Fq; 4]; 2], acc: &[Fq], fold: Option<(&Commitment, &[Fq], &[u8])>, proof_words: usize) -> Result<Vec<Fq>, ProveError> {
     let shape = key.shape();
     let (w, fresh) = (shape.state_width(), shape.kappa() * D);
     let mut slot = Vec::with_capacity(slot_head(w) + 3 * z0.len() + acc.len() + fresh + 2 * w + proof_words);
@@ -145,14 +149,20 @@ fn input_slot(key: &LaneKey, i: u32, [z0, zi, next]: [&[Fq]; 3], [running, folde
         slot.extend_from_slice(part);
     }
     match fold {
-        None => slot.resize(slot.len() + fresh + 2 * w + proof_words, Fq::ZERO),
+        None => {
+            let step_words = key.tags().proof_words();
+            slot.resize(slot.len() + fresh + 2 * w + step_words, Fq::ZERO);
+            if shape.bounded_nonce_profile().is_some() {
+                slot.extend_from_slice(&crate::folding::zero_proof_nonces(key, running)?);
+            }
+        }
         Some((cm, public, proof)) => {
             slot.extend(codec::to_words(cm.elements()));
             slot.extend_from_slice(public);
             slot.extend(codec::decode_words(proof, proof_words).expect("the step prover's own proof is canonical"));
         }
     }
-    slot
+    Ok(slot)
 }
 
 /// An IVC run in progress over an assembly: `i` steps from `z0`, the accumulator
@@ -257,7 +267,7 @@ impl<'a> LaneIvc<'a> {
         };
         let fold = self.last.as_ref().zip(bundle.as_ref()).map(|(p, b)| (b.fresh(), &p.fprime[1..=2 * shape.state_width()], b.proof()));
         let states = [&self.z0[..], &self.zi, &next];
-        let slot = input_slot(key, self.i, states, [running.digest(), self.run.accumulator().digest()], &running.words(), fold, key.tags().proof_words());
+        let slot = input_slot(key, self.i, states, [running.digest(), self.run.accumulator().digest()], &running.words(), fold, key.proof_words())?;
         let package = self.assembly.package();
         let fprime = if self.i == 0 {
             let head = slot_head(shape.state_width());
@@ -425,5 +435,5 @@ impl<'r, 'a> CompressRun<'r, 'a> {
 /// `laneInSlot_width_v1`).
 pub(crate) fn slot_width(key: &LaneKey, zw: usize) -> usize {
     let s = key.shape();
-    slot_head(s.state_width()) + 3 * zw + key.protocol().word_count(s) + s.kappa() * D + 2 * s.state_width() + key.tags().proof_words()
+    slot_head(s.state_width()) + 3 * zw + key.protocol().word_count(s) + s.kappa() * D + 2 * s.state_width() + key.proof_words()
 }

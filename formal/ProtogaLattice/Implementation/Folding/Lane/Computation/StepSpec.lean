@@ -27,6 +27,8 @@ lemmas, the tuple `stackTuple` and the spec prover `StackProof.toSpec` are DR-02
 
 namespace ProtogaLattice.Exec
 
+variable (radix : ℕ)
+
 open MvPolynomial Finset ProtogaLattice.Math ProtogaLattice.Relations ProtogaLattice.RoK
   ProtogaLattice.Protocols
 
@@ -306,6 +308,72 @@ theorem laneFsVerify_laneStepAccepts (hM : N ≤ M) {b : ℕ} (lay : LaneLayoutC
 
 /-! ## The prover -/
 
+def laneHonestClaimsCBase (b : ℕ) (L : LaneLayoutC ℓz (2 ^ ℓ₁) N) (idx : (Fin ℓ₀ → Bool) ≃ Fin M)
+    (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool)) (cs : FqCCS q (2 ^ (ℓ₀ + ℓ₁)) (2 ^ ℓz) s)
+    (x : Fin (cs.w + cs.w) → Fin q)
+    (a : LaneAccC (RqC q N) (Fq2 q r) κ ℓ₀ ℓ₁ s ℓ₂ t N) (w0 w1 : Fin (2 ^ ℓ₁) → RqC q N) :
+    StackClaimsProverC q r N ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ ((s + 1) * 2) t :=
+  let Lin := laneToLinC idx bits a
+  withTab w0 fun w0 => withTab w1 fun w1 =>
+  ⟨laneScCBase radix b L idx cs x Lin w0 w1, fun _ _ _ ρ => laneValCBase radix L cs ρ 1 w1,
+    fun _ _ _ ρ => laneValCBase radix L cs ρ Lin.u w0, fun _ _ _ _ => 0⟩
+
+theorem laneHonestClaimsCBase_three :
+    laneHonestClaimsCBase (q := q) (r := r) (N := N) (M := M) (κ := κ)
+      (ℓ₀ := ℓ₀) (ℓ₁ := ℓ₁) (ℓz := ℓz) (s := s) (ℓ₂ := ℓ₂) (t := t) 3 = laneHonestClaimsC := rfl
+
+theorem toSpec_laneHonestClaimsCBase (hM : N ≤ M) (b : ℕ) (L : LaneLayoutC ℓz (2 ^ ℓ₁) N)
+    (idx : (Fin ℓ₀ → Bool) ≃ Fin M) (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool))
+    (cs : FqCCS q (2 ^ (ℓ₀ + ℓ₁)) (2 ^ ℓz) s) (x : Fin (cs.w + cs.w) → Fin q)
+    (a : LaneAccC (RqC q N) (Fq2 q r) κ ℓ₀ ℓ₁ s ℓ₂ t N) (w0 w1 : Fin (2 ^ ℓ₁) → RqC q N) :
+    ((laneHonestClaimsCBase radix b L idx bits cs x a w0 w1).toLaneC idx bits a).toSpec =
+      laneHonest crT ctwT idx bF rtT (binEquiv ℓ₁) (L.span.toLayoutBase radix q) bits b cs.toSpec
+        cs.pubSet (cs.pubVals x) (toLaneAcc idx bits a) (fun i => RqC.toRq (w0 i))
+        (fun i => RqC.toRq (w1 i)) := by
+  have hLin := toRqLin_laneToLinC idx bits a
+  have hC : ∀ βlo ρ, laneCfC idx (laneToLinC idx bits a) βlo ρ =
+      laneCf crT ctwT idx bF ((toLaneAcc idx bits a).toLin bF rtT) βlo ρ := fun βlo ρ => by
+    rw [laneCfC_eq hM, hLin]
+  refine stackProver_ext ?_ ?_ ?_ ?_ ?_
+  · funext α βlo γ
+    show (laneScCBase radix b L idx cs x (laneToLinC idx bits a) w0 w1 α βlo γ).run.toSpec = _
+    rw [toSpec_laneScCBase, hLin]
+    rfl
+  · funext α βlo γ ρ k
+    show readCfC (laneCfC idx (laneToLinC idx bits a) βlo ρ k)
+      (claimOf (laneValCBase radix L cs ρ 1 w1)) = _
+    rw [readCfC_eq, hC]
+    simp only [claimOf, toRq_laneValCBase, RqC.toRq_one]
+    rfl
+  · funext α βlo γ ρ k
+    show readCfC (laneCfC idx (laneToLinC idx bits a) βlo ρ k)
+      (claimOf (laneValCBase radix L cs ρ (laneToLinC idx bits a).u w0)) = _
+    rw [readCfC_eq, hC]
+    simp only [claimOf, toRq_laneValCBase]
+    rfl
+  · funext α βlo γ ρ lam
+    show (fun c => RqC.toRq (stackClaimC bits (laneCfC idx (laneToLinC idx bits a) βlo ρ) lam
+      (claimOf (laneValCBase radix L cs ρ 1 w1)) c)) = _
+    rw [stackClaimC_eq, hC]
+    simp only [claimOf, toRq_laneValCBase, RqC.toRq_one]
+    rfl
+  · funext α βlo γ ρ lam
+    show (fun c => RqC.toRq (stackClaimC bits (laneCfC idx (laneToLinC idx bits a) βlo ρ) lam
+      (claimOf (laneValCBase radix L cs ρ (laneToLinC idx bits a).u w0)) c)) = _
+    rw [stackClaimC_eq, hC]
+    simp only [claimOf, toRq_laneValCBase]
+    rfl
+
+theorem toSpec_laneHonestC (hM : N ≤ M) (b : ℕ) (L : LaneLayoutC ℓz (2 ^ ℓ₁) N)
+    (idx : (Fin ℓ₀ → Bool) ≃ Fin M) (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool))
+    (cs : FqCCS q (2 ^ (ℓ₀ + ℓ₁)) (2 ^ ℓz) s) (x : Fin (cs.w + cs.w) → Fin q)
+    (a : LaneAccC (RqC q N) (Fq2 q r) κ ℓ₀ ℓ₁ s ℓ₂ t N) (w0 w1 : Fin (2 ^ ℓ₁) → RqC q N) :
+    (laneHonestC b L idx bits cs x a w0 w1).toSpec =
+      laneHonest crT ctwT idx bF rtT (binEquiv ℓ₁) (L.span.toLayout q) bits b cs.toSpec
+        cs.pubSet (cs.pubVals x) (toLaneAcc idx bits a) (fun i => RqC.toRq (w0 i))
+        (fun i => RqC.toRq (w1 i)) :=
+  toSpec_laneHonestClaimsCBase 3 hM b L idx bits cs x a w0 w1
+
 /-- The honest prover by its claims is the honest prover `laneHonestC`. -/
 theorem toLaneC_laneHonestClaimsC (b : ℕ) (lay : LaneLayoutC ℓz (2 ^ ℓ₁) N)
     (idx : (Fin ℓ₀ → Bool) ≃ Fin M) (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool))
@@ -515,6 +583,53 @@ theorem hfoldHonest_lane_eq_zero {R E : Type*} [CommRing R] [Algebra (ZMod q) R]
     rw [eval_laneStackRowPoly]
     exact h1 i
 
+theorem toLaneAcc_laneOut_honestBase (hM : N ≤ M) (xof : LaneHash q r N κ ℓ₀ ℓ₁ s ℓ₂ t) (b : ℕ)
+    (lay : LaneLayoutC ℓz (2 ^ ℓ₁) N) (idx : (Fin ℓ₀ → Bool) ≃ Fin M)
+    (bits : Fin (s + 2) ↪ (Fin ℓ₂ → Bool)) (cs : FqCCS q (2 ^ (ℓ₀ + ℓ₁)) (2 ^ ℓz) s)
+    (st : LaneStatement q r N κ ℓ₀ ℓ₁ s ℓ₂ t cs.w) (w0 w1 : Fin (2 ^ ℓ₁) → RqC q N)
+    (σ δ αF c : RqC q N) :
+    let π := laneFsProof xof b cs.degree idx bits st
+      (laneHonestClaimsCBase radix b lay idx bits cs st.state st.acc w0 w1)
+    let ch := { laneChallenges xof st π with σ, δ, αF, c }
+    toLaneAcc idx bits (laneOut idx bits st ch π) =
+      laneStepOut crT ctwT idx bF rtT bits (toLaneAcc idx bits st.acc)
+        (fun i => RqC.toRq (st.fresh i))
+        (laneStepHonest crT ctwT idx bF rtT (binEquiv ℓ₁) (lay.span.toLayoutBase radix q) bits b cs.toSpec
+          cs.pubSet (cs.pubVals st.state) (toLaneAcc idx bits st.acc)
+          (fun i => RqC.toRq (st.fresh i)) (fun i => RqC.toRq (w0 i)) fun i => RqC.toRq (w1 i))
+        (stackTuple ch) := by
+  intro π ch
+  obtain ⟨-, -, -, -, hY1, hY0, hF⟩ := laneFsProof_spec xof b cs.degree idx bits st
+    (laneHonestClaimsCBase radix b lay idx bits cs st.state st.acc w0 w1)
+  have hspec := toSpec_laneHonestClaimsCBase radix hM b lay idx bits cs st.state st.acc w0 w1
+  rw [toLaneAcc_laneOut hM idx bits st ch π (fun _ => 0) fun i => RqC.toRq (w0 i)]
+  set fe := laneHonest crT ctwT idx bF rtT (binEquiv ℓ₁) (lay.span.toLayoutBase radix q) bits b cs.toSpec
+    cs.pubSet (cs.pubVals st.state) (toLaneAcc idx bits st.acc) (fun i => RqC.toRq (w0 i))
+    fun i => RqC.toRq (w1 i)
+  have hY1' : (fun c => RqC.toRq (π.Y1 c)) = fe.Y1 ch.α ch.βlo ch.γ ch.ρ ch.lam := by
+    rw [← hspec, hY1]
+    rfl
+  have hY0' : (fun c => RqC.toRq (π.Y0 c)) = fe.Y0 ch.α ch.βlo ch.γ ch.ρ ch.lam := by
+    rw [← hspec, hY0]
+    rfl
+  have hF0 : (fun i => RqC.toRq (π.F i)) = 0 := funext fun i => by
+    rw [hF]
+    exact RqC.toRq_zero
+  set G := laneMult crT ctwT idx bF bits ((toLaneAcc idx bits st.acc).toLin bF rtT) ch.βlo ch.ρ
+    ch.lam
+  obtain ⟨hFz, hGz⟩ := hfoldHonest_lane_eq_zero bF rtT (binEquiv ℓ₁) (lay.span.toLayoutBase radix q)
+    (cs.toSpec.priv cs.pubSet) ch.ρ G (toLaneAcc idx bits st.acc).cm
+    (fun i => RqC.toRq (st.fresh i)) (toLaneAcc idx bits st.acc).u (RqC.toRq ch.σ)
+    (fe.Y0 ch.α ch.βlo ch.γ ch.ρ ch.lam) (fe.Y1 ch.α ch.βlo ch.γ ch.ρ ch.lam)
+    (fun i => RqC.toRq (w0 i)) (fun i => RqC.toRq (w1 i))
+    ((laneStackRows_eq_zero_iff bF rtT (binEquiv ℓ₁) (lay.span.toLayoutBase radix q)
+      (cs.toSpec.priv cs.pubSet) _ G 1 _ _).mpr rfl)
+    ((laneStackRows_eq_zero_iff bF rtT (binEquiv ℓ₁) (lay.span.toLayoutBase radix q)
+      (cs.toSpec.priv cs.pubSet) _ G _ _ _).mpr rfl)
+    (RqC.toRq ch.δ) (RqC.toRq ch.αF)
+  simp only [laneStepOut, StackProof.toSpec, laneStepHonest, laneFoldInput, stackTuple]
+  rw [hY1', hY0', hF0, hFz, hGz]
+
 /-- The honest step's output, read over `R_q`, is the spec's: `laneStepOut` for the honest step
 prover `laneStepHonest` at the tuple of the derived challenges, for a layout of `M ≥ N` slots. The
 spec's honest fold sends `F = 0` and `G = 0` on the exact stacked claims. -/
@@ -532,37 +647,7 @@ theorem toLaneAcc_laneOut_honest (hM : N ≤ M) (xof : LaneHash q r N κ ℓ₀ 
           cs.pubSet (cs.pubVals st.state) (toLaneAcc idx bits st.acc)
           (fun i => RqC.toRq (st.fresh i)) (fun i => RqC.toRq (w0 i)) fun i => RqC.toRq (w1 i))
         (stackTuple ch) := by
-  intro π ch
-  obtain ⟨-, -, -, -, hY1, hY0, hF⟩ := laneFsProof_spec xof b cs.degree idx bits st
-    (laneHonestClaimsC b lay idx bits cs st.state st.acc w0 w1)
-  have hspec := toSpec_laneHonestC hM b lay idx bits cs st.state st.acc w0 w1
-  rw [toLaneAcc_laneOut hM idx bits st ch π (fun _ => 0) fun i => RqC.toRq (w0 i)]
-  set fe := laneHonest crT ctwT idx bF rtT (binEquiv ℓ₁) (lay.span.toLayout q) bits b cs.toSpec
-    cs.pubSet (cs.pubVals st.state) (toLaneAcc idx bits st.acc) (fun i => RqC.toRq (w0 i))
-    fun i => RqC.toRq (w1 i)
-  have hY1' : (fun c => RqC.toRq (π.Y1 c)) = fe.Y1 ch.α ch.βlo ch.γ ch.ρ ch.lam := by
-    rw [← hspec, hY1, toLaneC_laneHonestClaimsC]
-    rfl
-  have hY0' : (fun c => RqC.toRq (π.Y0 c)) = fe.Y0 ch.α ch.βlo ch.γ ch.ρ ch.lam := by
-    rw [← hspec, hY0, toLaneC_laneHonestClaimsC]
-    rfl
-  have hF0 : (fun i => RqC.toRq (π.F i)) = 0 := funext fun i => by
-    rw [hF]
-    exact RqC.toRq_zero
-  set G := laneMult crT ctwT idx bF bits ((toLaneAcc idx bits st.acc).toLin bF rtT) ch.βlo ch.ρ
-    ch.lam
-  obtain ⟨hFz, hGz⟩ := hfoldHonest_lane_eq_zero bF rtT (binEquiv ℓ₁) (lay.span.toLayout q)
-    (cs.toSpec.priv cs.pubSet) ch.ρ G (toLaneAcc idx bits st.acc).cm
-    (fun i => RqC.toRq (st.fresh i)) (toLaneAcc idx bits st.acc).u (RqC.toRq ch.σ)
-    (fe.Y0 ch.α ch.βlo ch.γ ch.ρ ch.lam) (fe.Y1 ch.α ch.βlo ch.γ ch.ρ ch.lam)
-    (fun i => RqC.toRq (w0 i)) (fun i => RqC.toRq (w1 i))
-    ((laneStackRows_eq_zero_iff bF rtT (binEquiv ℓ₁) (lay.span.toLayout q)
-      (cs.toSpec.priv cs.pubSet) _ G 1 _ _).mpr rfl)
-    ((laneStackRows_eq_zero_iff bF rtT (binEquiv ℓ₁) (lay.span.toLayout q)
-      (cs.toSpec.priv cs.pubSet) _ G _ _ _).mpr rfl)
-    (RqC.toRq ch.δ) (RqC.toRq ch.αF)
-  simp only [laneStepOut, StackProof.toSpec, laneStepHonest, laneFoldInput, stackTuple]
-  rw [hY1', hY0', hF0, hFz, hGz]
+  intro π ch; exact toLaneAcc_laneOut_honestBase 3 hM xof b lay idx bits cs st w0 w1 ch.σ ch.δ ch.αF ch.c
 
 /-- The honest step, from `lane_step_complete`: for a fresh witness `w_1` in `CCSFreshRelLane`
 with bound `b − 1` at the statement's public state, an accumulator witness `w_0` in `LaneAccRel`

@@ -37,6 +37,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Claims/Compression/`
 
 * [History.lean](ProtogaLattice/Claims/Compression/History.lean): Compressed reference-verifier histories under admitted opening transfer
+* [KeyBinding.lean](ProtogaLattice/Claims/Compression/KeyBinding.lean): VK2 serialization, run rank and transcript separation
 * [TerminalCubic.lean](ProtogaLattice/Claims/Compression/TerminalCubic.lean): Raw terminal cubic guarantees for the deployed kind-15 verifier
 
 `ProtogaLattice/Claims/Cost/`
@@ -45,11 +46,14 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Claims/FPrime/`
 
+* [BoundedNonce.lean](ProtogaLattice/Claims/FPrime/BoundedNonce.lean): Bounded nonce search, challenge binding and replay
 * [Transition.lean](ProtogaLattice/Claims/FPrime/Transition.lean): Soundness and completeness of the augmented transition
 * [V1.lean](ProtogaLattice/Claims/FPrime/V1.lean): The augmented step at the v1 parameters
+* [V2Key28.lean](ProtogaLattice/Claims/FPrime/V2Key28.lean): The radix-7 augmented transition and its encoded assignment
 
 `ProtogaLattice/Claims/Fold/`
 
+* [LaneKeyCodec.lean](ProtogaLattice/Claims/Fold/LaneKeyCodec.lean): Kind-11 verifier key round trip, uniqueness and protocol separation
 * [Paper.lean](ProtogaLattice/Claims/Fold/Paper.lean): The Figure 2 fold and its opening extractor
 * [Repaired.lean](ProtogaLattice/Claims/Fold/Repaired.lean): The DR-001 fold and its witness extractor
 * [Retry.lean](ProtogaLattice/Claims/Fold/Retry.lean): Extractor retry cost and success
@@ -100,12 +104,18 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/KnowledgeSoundness.lean): Reverse extraction for the single-function IVC
 * [RecursiveUpdate.lean](ProtogaLattice/Claims/IVC/RecursiveUpdate.lean): Running time of the recursive update in HyperNova Appendix H.3
 * [V1KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/V1KnowledgeSoundness.lean): Reverse extraction at the v1 parameters
+* [V2Key28Completeness.lean](ProtogaLattice/Claims/IVC/V2Key28Completeness.lean): Rank-16 run completeness and the terminal opening
+* [V2Key28KnowledgeSoundness.lean](ProtogaLattice/Claims/IVC/V2Key28KnowledgeSoundness.lean): Binding, whole-witness tree extraction and conditional reverse extraction at rank 16
 
 `ProtogaLattice/Claims/Nebula/`
 
 * [BadSlots.lean](ProtogaLattice/Claims/Nebula/BadSlots.lean): Frequency of unbalanced whole runs
 * [EventBinding.lean](ProtogaLattice/Claims/Nebula/EventBinding.lean): Binding memory accesses to catalog events
 * [Memory.lean](ProtogaLattice/Claims/Nebula/Memory.lean): Soundness and completeness of memory checking
+
+`ProtogaLattice/Claims/Ring/`
+
+* [Toom8x4.lean](ProtogaLattice/Claims/Ring/Toom8x4.lean): Toom-8×4 evaluations, accumulation and CRT reconstruction
 
 `ProtogaLattice/Claims/Security/`
 
@@ -138,6 +148,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Compiler.lean](ProtogaLattice/Claims/Security/Open/Compiler.lean): Cost propositions for the single-function compiler
 * [Cost.lean](ProtogaLattice/Claims/Security/Open/Cost.lean): Cost propositions for the single-function v1 lane
 * [Security.lean](ProtogaLattice/Claims/Security/Open/Security.lean): Open computational security obligations for the v1 fold
+* [V2Key28.lean](ProtogaLattice/Claims/Security/Open/V2Key28.lean): Open security obligations for the rank-16 recursive lane
 
 `ProtogaLattice/Claims/Security/Reductions/`
 
@@ -169,7 +180,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [BasisDigits.lean](ProtogaLattice/Foundations/Norms/BasisDigits.lean): Signed and balanced digits in a ring with a coefficient basis
 * [BasisNorm.lean](ProtogaLattice/Foundations/Norms/BasisNorm.lean): The centred norms of a `ℤ_q`-algebra with a coefficient basis: a `NormModel`
+* [BoxMoments.lean](ProtogaLattice/Foundations/Norms/BoxMoments.lean): Directional averages and spectral moments of the quinary box
 * [Norm.lean](ProtogaLattice/Foundations/Norms/Norm.lean): The norm model of Sections 2.1, 2.4 and 2.7
+* [Spectral.lean](ProtogaLattice/Foundations/Norms/Spectral.lean): Spectral evaluation, certified Q30 rounding and Euclidean operator bounds
+* [WholeWitnessL2.lean](ProtogaLattice/Foundations/Norms/WholeWitnessL2.lean): Centred Euclidean norm of the full witness and its MSIS relation
 
 `ProtogaLattice/Foundations/Polynomials/`
 
@@ -210,6 +224,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Ring.lean](ProtogaLattice/Foundations/Ring/Rq/Ring.lean): The executable ring computes `R_q`
 * [Setup.lean](ProtogaLattice/Foundations/Ring/Rq/Setup.lean): The setup: the commitment key from a seed, and the public-parameter digest
 * [SharedKey.lean](ProtogaLattice/Foundations/Ring/Rq/SharedKey.lean): Seed-derived commitment key reads from shared storage
+* [Toom8x4.lean](ProtogaLattice/Foundations/Ring/Rq/Toom8x4.lean): Word bounds and lazy accumulation of the Toom-8 × Toom-4 ring dot product
 
 `ProtogaLattice/Foundations/Sumcheck/`
 
@@ -255,6 +270,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Range.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Range.lean): A range check over v1's prime
 * [RingMul.lean](ProtogaLattice/Implementation/Circuits/Gadgets/RingMul.lean): Products in `R_q = F_q[X]/(X^N + 1)` as a formal circuit
 * [Sampler.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Sampler.lean): The sampler of `C`: SuperNeo's wide reduction
+* [SpectralQ15.lean](ProtogaLattice/Implementation/Circuits/Gadgets/SpectralQ15.lean): Q15 spectral bounds and the ternary slack circuit
 * [Sponge.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Sponge.lean): DR-008's duplex sponge as a formal circuit
 * [SumCheck.lean](ProtogaLattice/Implementation/Circuits/Gadgets/SumCheck.lean): The sum-check verifier over `E` as formal circuits
 
@@ -492,17 +508,26 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Codec.lean](ProtogaLattice/Implementation/Compression/Argument/Codec.lean): Canonical length-prefixed fields in the kind-15 aggregate argument
 * [Final.lean](ProtogaLattice/Implementation/Compression/Argument/Final.lean): Kind-15 terminal evaluations and the joint opening
 * [Fresh.lean](ProtogaLattice/Implementation/Compression/Argument/Fresh.lean): Fresh kind-15 sum-checks at their replayed challenges
+* [Key28Clear.lean](ProtogaLattice/Implementation/Compression/Argument/Key28Clear.lean): Rank-16 sum-checks and openings in `compress/verifier.rs::checks`
 
 `ProtogaLattice/Implementation/Compression/Files/`
 
 * [Direct.lean](ProtogaLattice/Implementation/Compression/Files/Direct.lean): Canonical kind-17 v1 files for one-step joint lanes
 * [DirectReplay.lean](ProtogaLattice/Implementation/Compression/Files/DirectReplay.lean): Poseidon2 replay of the DR-034 factored one-step sum-checks
+* [Key28File.lean](ProtogaLattice/Implementation/Compression/Files/Key28File.lean): Rank-16 kind-15 framing above the joint opening
+* [Key28Schedule.lean](ProtogaLattice/Implementation/Compression/Files/Key28Schedule.lean): Rank-16 placement and row selection in `compress/layout.rs`
+* [Key28VerifiedFile.lean](ProtogaLattice/Implementation/Compression/Files/Key28VerifiedFile.lean): Rank-16 kind-15 verification above the joint opening
 * [ScheduledFile.lean](ProtogaLattice/Implementation/Compression/Files/ScheduledFile.lean): Kind-15 files under the registered v1 key30 schedule
 * [VerifiedFile.lean](ProtogaLattice/Implementation/Compression/Files/VerifiedFile.lean): From the registered kind-15 file to its running and fresh witnesses
 
 `ProtogaLattice/Implementation/Compression/Game/`
 
 * [CheckpointOpening.lean](ProtogaLattice/Implementation/Compression/Game/CheckpointOpening.lean): Opening knowledge under a checkpoint coupling
+
+`ProtogaLattice/Implementation/Compression/Key/`
+
+* [Binding.lean](ProtogaLattice/Implementation/Compression/Key/Binding.lean): Compression verification key bytes and fresh-only transcript starts
+* [Key28Bytes.lean](ProtogaLattice/Implementation/Compression/Key/Key28Bytes.lean): Pinned bytes of the registered rank-16 verification key
 
 `ProtogaLattice/Implementation/Compression/Piecewise/`
 
@@ -518,6 +543,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Implementation/Compression/Transcript/`
 
 * [Draws.lean](ProtogaLattice/Implementation/Compression/Transcript/Draws.lean): Reading the challenges and opening session of a kind-15 transcript
+* [Key28Replay.lean](ProtogaLattice/Implementation/Compression/Transcript/Key28Replay.lean): Rank-16 kind-15 replay in `compress/claim.rs` and `compress/transcript.rs`
 * [Ops.lean](ProtogaLattice/Implementation/Compression/Transcript/Ops.lean): The standard kind-15 compression transcript on the v1 Poseidon2 duplex
 * [Replay.lean](ProtogaLattice/Implementation/Compression/Transcript/Replay.lean): Fixed Poseidon2 replay of the kind-15 verifier
 
@@ -533,6 +559,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [BlockPackage.lean](ProtogaLattice/Implementation/Export/Circuits/BlockPackage.lean): A memory block's package files
 * [CircuitVectors.lean](ProtogaLattice/Implementation/Export/Circuits/CircuitVectors.lean): `vectors/circuit/`: one vector per gadget of DR-018's circuits
 * [CircuitVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/CircuitVectorsMain.lean): `pgl-circuit-vectors`
+* [LanePackageKey28Vectors.lean](ProtogaLattice/Implementation/Export/Circuits/LanePackageKey28Vectors.lean): The radix-7 lane package and its golden base step
 * [LanePackageVectors.lean](ProtogaLattice/Implementation/Export/Circuits/LanePackageVectors.lean): `vectors/lane_package/`: `F'` on the lane cube and its golden base step at v1
 * [LanePackageVectorsMain.lean](ProtogaLattice/Implementation/Export/Circuits/LanePackageVectorsMain.lean): `pgl-lane-package`
 * [MemoryRunVectors.lean](ProtogaLattice/Implementation/Export/Circuits/MemoryRunVectors.lean): `vectors/memory_run/`: the whole-run step and close blocks, and the first plan's honest run
@@ -541,6 +568,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Implementation/Export/Parameters/`
 
+* [V2Key28Vectors.lean](ProtogaLattice/Implementation/Export/Parameters/V2Key28Vectors.lean): Parameter vectors for the rank-16 radix-7 profile
 * [Vectors.lean](ProtogaLattice/Implementation/Export/Parameters/Vectors.lean): v1's parameters as data, for the Python checks
 
 `ProtogaLattice/Implementation/Export/Vectors/`
@@ -561,6 +589,8 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Implementation/FPrime/`
 
 * [CCS.lean](ProtogaLattice/Implementation/FPrime/CCS.lean): `F'`'s CCS on the lane cube and its layout
+* [Key28Circuit.lean](ProtogaLattice/Implementation/FPrime/Key28Circuit.lean): Executable augmented circuit with four bounded nonces
+* [Key28Verifier.lean](ProtogaLattice/Implementation/FPrime/Key28Verifier.lean): Rank-16 step encoding and verification
 * [Transition.lean](ProtogaLattice/Implementation/FPrime/Transition.lean): `F'` over the step on the lane cube in one slot, as a formal circuit
 
 `ProtogaLattice/Implementation/FPrime/Stack/`
@@ -572,6 +602,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Basic.lean](ProtogaLattice/Implementation/Folding/Boot/Computation/Basic.lean): PGL-Boot on the homogenized accumulator, executable
 * [Divide.lean](ProtogaLattice/Implementation/Folding/Boot/Computation/Divide.lean): Division by the generators `Z_rs`, executable
 * [Repair.lean](ProtogaLattice/Implementation/Folding/Boot/Computation/Repair.lean): DR-004's repaired boot, executable
+
+`ProtogaLattice/Implementation/Folding/Lane/`
+
+* [KeyCodec.lean](ProtogaLattice/Implementation/Folding/Lane/KeyCodec.lean): Kind-11 LaneKey versions 1–4 (folding/mod.rs and circuit/ccs/mod.rs)
 
 `ProtogaLattice/Implementation/Folding/Lane/Computation/`
 
@@ -589,6 +623,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Gate.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Gate.lean): Four-point recovery for sparse seventh-power gates
 * [Layout.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Layout.lean): DR-030: the layout, its decoding and encoding, and the ring entries, executable
 * [Prover.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Prover.lean): DR-030: the honest prover on the lane cube, executable
+* [RadixLayout.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/RadixLayout.lean): Executable balanced span weights, encoding and decoding for a variable radix
 * [ReplyFork.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/ReplyFork.lean): Prefix-consistent byte replies at one lane transcript request
 * [Rounds.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Rounds.lean): DR-030: the accumulator's term on the lane cube, in the coefficient and the position rounds
 * [Run.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Run.lean): DR-030: the honest run on the lane cube, steps through DR-008's transcript
@@ -781,6 +816,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Implementation/IVC/Scheme/`
 
 * [FoldProjectionMachine.lean](ProtogaLattice/Implementation/IVC/Scheme/FoldProjectionMachine.lean): Removing a framed stage prefix after a DR-018 stage machine halts
+* [Key28Prover.lean](ProtogaLattice/Implementation/IVC/Scheme/Key28Prover.lean): Rank-16 prover and nonce search
 
 `ProtogaLattice/Implementation/IVC/Scheme/Update/`
 
@@ -1099,6 +1135,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Spans.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Spans.lean): The spans of the whole-run step and close blocks
 * [Step.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Step.lean): One whole-run step's rows refine `WholeRun.step`
 * [Words.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Words.lean): The whole-run step's words and its 23-word carry
+
+`ProtogaLattice/Implementation/Transcript/`
+
+* [Prefix.lean](ProtogaLattice/Implementation/Transcript/Prefix.lean): Reading a prefix built from successive challenges
 
 `ProtogaLattice/Implementation/Transcript/Encoding/`
 
@@ -1458,12 +1498,28 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Proofs/Compression/Argument/`
 
+* [FreshRounds.lean](ProtogaLattice/Proofs/Compression/Argument/FreshRounds.lean): The fresh kind-15 sum-check from an honest lane witness
+* [HintRounds.lean](ProtogaLattice/Proofs/Compression/Argument/HintRounds.lean): Omitting the linear coefficient in compression sum-checks
+* [HonestRounds.lean](ProtogaLattice/Proofs/Compression/Argument/HonestRounds.lean): Running the decoded round verifier on a prover's exact messages
+* [Key28Clear.lean](ProtogaLattice/Proofs/Compression/Argument/Key28Clear.lean): Soundness of the rank-16 sum-checks and openings
+* [LaneReuse.lean](ProtogaLattice/Proofs/Compression/Argument/LaneReuse.lean): Reusing the lane prover for the kind-15 fresh sum-check
+* [LaneReuseFourPoint.lean](ProtogaLattice/Proofs/Compression/Argument/LaneReuseFourPoint.lean): Reuse the four-point lane prover for kind-15 compression
+* [LaneSender.lean](ProtogaLattice/Proofs/Compression/Argument/LaneSender.lean): The kind-15 fresh table prover as an online sender
+* [Registered.lean](ProtogaLattice/Proofs/Compression/Argument/Registered.lean): Passing the kind-15 sum-checks on honest registered lane runs
+* [RegisteredData.lean](ProtogaLattice/Proofs/Compression/Argument/RegisteredData.lean): The registered kind-15 sum-check messages at supplied draws
+* [RegisteredFresh.lean](ProtogaLattice/Proofs/Compression/Argument/RegisteredFresh.lean): Fresh round checks and the last challenge of each replayed sum-check
+* [RegisteredNamed.lean](ProtogaLattice/Proofs/Compression/Argument/RegisteredNamed.lean): The finite named fields used by the kind-15 verifier
 * [Rounds.lean](ProtogaLattice/Proofs/Compression/Argument/Rounds.lean): Sum-checks on the decoded kind-15 argument
+* [ScheduledLayout.lean](ProtogaLattice/Proofs/Compression/Argument/ScheduledLayout.lean): The kind-15 layout for a selected v1 row
+* [TableRounds.lean](ProtogaLattice/Proofs/Compression/Argument/TableRounds.lean): Table sum-check for compression
 
 `ProtogaLattice/Proofs/Compression/Files/`
 
 * [Budget.lean](ProtogaLattice/Proofs/Compression/Files/Budget.lean): Output budgets for registered kind-15 files
 * [History.lean](ProtogaLattice/Proofs/Compression/Files/History.lean): Reverse extraction for a registered compressed v1 run
+* [Key28Stock.lean](ProtogaLattice/Proofs/Compression/Files/Key28Stock.lean): Witnesses for the first fitting rank-16 row
+* [Key28VerifiedFile.lean](ProtogaLattice/Proofs/Compression/Files/Key28VerifiedFile.lean): Witnesses from a verified rank-16 file
+* [WireKind.lean](ProtogaLattice/Proofs/Compression/Files/WireKind.lean): DR-008 duplex separation for the two fresh-only wire kinds
 
 `ProtogaLattice/Proofs/Compression/Fresh/Direct/`
 
@@ -1474,9 +1530,18 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [CompactRegistered.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean): Registered whole-run direct proofs with the compact circuit
 * [Composition.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Composition.lean): Joint extraction from batched direct-assignment sum-checks
 * [Joint.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Joint.lean): Joint application and memory at the direct one-step checkpoint
+* [JointTranscript.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/JointTranscript.lean): Registered DirectFresh proofs on the kind-17 transcript
+* [PairFile.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairFile.lean): Simultaneous split fresh and pair-fold scalar substitution
+* [Producer.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Producer.lean): Executable DirectFresh messages for the degree-eight sum-check
+* [Reference.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Reference.lean): DirectFresh reference rounds for the seven-coefficient wire
 * [RegisteredLanes.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredLanes.lean): Joint direct-assignment extraction for any number of registered lanes
 * [RegisteredRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredRows.lean): Direct-assignment rows for any number of registered lanes
 * [RunFrame.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RunFrame.lean): The registered direct assignment of DR-037's six whole-run lanes
+* [ScalarRounds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarRounds.lean): The quadratic scalar sum-check following the kind-17 fresh batches
+* [ScalarSubstitution.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/ScalarSubstitution.lean): Replacing the quadratic prover in a registered kind-17 file
+* [Split.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Split.lean): Direct fresh rounds with separate quadratic samples and seventh moments
+* [SplitFile.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitFile.lean): Substituting split gate evaluation in the registered kind-17 file
+* [Transcript.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Transcript.lean): Producing the fresh messages read by the kind-17 transcript
 
 `ProtogaLattice/Proofs/Compression/Game/`
 
@@ -1502,10 +1567,15 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Search.lean](ProtogaLattice/Proofs/Compression/History/Search.lean): Computing the real false-history event for a registered compressed verifier
 * [Transfer.lean](ProtogaLattice/Proofs/Compression/History/Transfer.lean): Transferring multistep compressed history bounds to a reference verifier
 
+`ProtogaLattice/Proofs/Compression/Key/`
+
+* [Binding.lean](ProtogaLattice/Proofs/Compression/Key/Binding.lean): VK2 round trip, profile agreement and DR-008 key absorption
+
 `ProtogaLattice/Proofs/Compression/Lib/`
 
 * [Combination.lean](ProtogaLattice/Proofs/Compression/Lib/Combination.lean): The round polynomials of a polynomial combination of tables
 * [Cube.lean](ProtogaLattice/Proofs/Compression/Lib/Cube.lean): Sums over the Boolean cube and multilinear extensions
+* [Cubic.lean](ProtogaLattice/Proofs/Compression/Lib/Cubic.lean): Four-point interpolation for lane gates and cubic main rounds
 * [Density.lean](ProtogaLattice/Proofs/Compression/Lib/Density.lean): Densities of sets of challenges
 * [FactoredRound.lean](ProtogaLattice/Proofs/Compression/Lib/FactoredRound.lean): Sum-check rounds with a known equality factor
 * [LogUp.lean](ProtogaLattice/Proofs/Compression/Lib/LogUp.lean): The logUp lookup and its bad challenges
@@ -1514,8 +1584,18 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Proofs/Compression/Transcript/`
 
+* [Incremental.lean](ProtogaLattice/Proofs/Compression/Transcript/Incremental.lean): One pass from kind-15 sum-check states to challenges and wire coefficients
+* [Key28SendFile.lean](ProtogaLattice/Proofs/Compression/Transcript/Key28SendFile.lean): Exact rank-16 file acceptance and VK2 binding
+* [Online.lean](ProtogaLattice/Proofs/Compression/Transcript/Online.lean): Driving kind-15 sum-check provers from the verifier's duplex state
+* [Prover.lean](ProtogaLattice/Proofs/Compression/Transcript/Prover.lean): Producing a kind-15 argument in the order of the transcript schedule
 * [QueryFloor.lean](ProtogaLattice/Proofs/Compression/Transcript/QueryFloor.lean): Draw counts on accepting compressed verifier paths
+* [ReadBack.lean](ProtogaLattice/Proofs/Compression/Transcript/ReadBack.lean): Reading back the prover's kind-15 challenges in verifier order
+* [RegisteredProver.lean](ProtogaLattice/Proofs/Compression/Transcript/RegisteredProver.lean): A single kind-15 producer for the running and fresh witnesses
+* [ScheduledPass.lean](ProtogaLattice/Proofs/Compression/Transcript/ScheduledPass.lean): One-pass table senders for the registered kind-15 producer
+* [ScheduledProver.lean](ProtogaLattice/Proofs/Compression/Transcript/ScheduledProver.lean): Kind-15 sum-checks from registered runs to the scheduled file verifier
+* [SendFile.lean](ProtogaLattice/Proofs/Compression/Transcript/SendFile.lean): Encoding the registered kind-15 file and recovering the generated draws
 * [Statement.lean](ProtogaLattice/Proofs/Compression/Transcript/Statement.lean): Registered run words in the kind-15 transcript
+* [Substitution.lean](ProtogaLattice/Proofs/Compression/Transcript/Substitution.lean): Replacing any of the three kind-15 senders while preserving the transcript
 * [Total.lean](ProtogaLattice/Proofs/Compression/Transcript/Total.lean): The kind-15 squeeze stream supplies every typed challenge
 
 `ProtogaLattice/Proofs/Compression/Transfer/`
@@ -1536,10 +1616,18 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Proofs/Compression/Verifier/`
 
+* [AggregateRounds.lean](ProtogaLattice/Proofs/Compression/Verifier/AggregateRounds.lean): The kind-15 main and key sum-checks on a single lane batch
 * [Bad.lean](ProtogaLattice/Proofs/Compression/Verifier/Bad.lean): The bad sets of the verifier's draws and their densities
 * [Bound.lean](ProtogaLattice/Proofs/Compression/Verifier/Bound.lean): The soundness bound of the verifier game
+* [CachedAggregate.lean](ProtogaLattice/Proofs/Compression/Verifier/CachedAggregate.lean): Substituting cached lookup rounds in the kind-15 aggregate argument
 * [Complete.lean](ProtogaLattice/Proofs/Compression/Verifier/Complete.lean): Completeness of the verifier at the level of the claims
+* [LookupTail.lean](ProtogaLattice/Proofs/Compression/Verifier/LookupTail.lean): Deferring zero chunks of a lookup slice in the main sum-check
+* [MainLane.lean](ProtogaLattice/Proofs/Compression/Verifier/MainLane.lean): From lane witnesses to the main verifier equation
+* [MainPrefix.lean](ProtogaLattice/Proofs/Compression/Verifier/MainPrefix.lean): A main sum-check prover with access only to past challenges
+* [MainRounds.lean](ProtogaLattice/Proofs/Compression/Verifier/MainRounds.lean): Computing the main sum-check messages
 * [Run.lean](ProtogaLattice/Proofs/Compression/Verifier/Run.lean): The bound of one interactive run of the verifier game
+* [Scaled.lean](ProtogaLattice/Proofs/Compression/Verifier/Scaled.lean): Split evaluation of the scaled lookup term in a main sum-check round
+* [ScheduledOptimization.lean](ProtogaLattice/Proofs/Compression/Verifier/ScheduledOptimization.lean): Replacing all three sum-checks of a scheduled kind-15 file
 * [Sound.lean](ProtogaLattice/Proofs/Compression/Verifier/Sound.lean): Soundness of the verifier game on the paths that avoid the bad sets
 * [Sum.lean](ProtogaLattice/Proofs/Compression/Verifier/Sum.lean): The sum of the first sum-check against the claimed sum
 
@@ -1561,13 +1649,28 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Proofs/FPrime/`
 
+* [ChallengeBind.lean](ProtogaLattice/Proofs/FPrime/ChallengeBind.lean): Binding a bounded nonce to the five transcript words in F′
+* [Key28Circuit.lean](ProtogaLattice/Proofs/FPrime/Key28Circuit.lean): Agreement of the rank-16 circuit and its executable program
+* [Key28Claims.lean](ProtogaLattice/Proofs/FPrime/Key28Claims.lean): The radix-7 augmented transition and its encoded assignment
+* [Key28Size.lean](ProtogaLattice/Proofs/FPrime/Key28Size.lean): Dimensions of the radix-7 augmented circuit
+* [Key28Verifier.lean](ProtogaLattice/Proofs/FPrime/Key28Verifier.lean): Canonical rank-16 step bytes and bounded transcript replay
+* [SamplerComplete.lean](ProtogaLattice/Proofs/FPrime/SamplerComplete.lean): Completeness of the augmented circuit with per-request sampler advice
+* [SamplerDependencies.lean](ProtogaLattice/Proofs/FPrime/SamplerDependencies.lean): Column dependencies for a supplied sampler
+* [SamplerHook.lean](ProtogaLattice/Proofs/FPrime/SamplerHook.lean): DR-023 sampler instances and the lane F′ transition for a supplied sampler
 * [Size.lean](ProtogaLattice/Proofs/FPrime/Size.lean): `F'` over the step on the lane cube: its size
 * [Transition.lean](ProtogaLattice/Proofs/FPrime/Transition.lean): Soundness and completeness of the lane F′ circuit
 * [V1.lean](ProtogaLattice/Proofs/FPrime/V1.lean): `F'` on the lane cube at v1
+* [V2Key28.lean](ProtogaLattice/Proofs/FPrime/V2Key28.lean): Assembly and encoding of the rank-16 augmented circuit
 
 `ProtogaLattice/Proofs/FPrime/Stack/`
 
 * [Size.lean](ProtogaLattice/Proofs/FPrime/Stack/Size.lean): The sizes of `F'`'s scalings, guard and state hash
+
+`ProtogaLattice/Proofs/Folding/`
+
+* [Pair.lean](ProtogaLattice/Proofs/Folding/Pair.lean): A one-multiplication fold for any table line evaluator
+* [Steps.lean](ProtogaLattice/Proofs/Folding/Steps.lean): Retaining a representation of the folded columns between messages
+* [Sumcheck.lean](ProtogaLattice/Proofs/Folding/Sumcheck.lean): Replacing an executable folding sum-check
 
 `ProtogaLattice/Proofs/Folding/Boot/`
 
@@ -1581,8 +1684,15 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Bind.lean](ProtogaLattice/Proofs/Folding/Lane/Bind.lean): DR-030: the step on the lane cube by the binding route
 * [Chain.lean](ProtogaLattice/Proofs/Folding/Lane/Chain.lean): DR-030: the run on the lane cube, extraction backwards over its folds
 * [Count.lean](ProtogaLattice/Proofs/Folding/Lane/Count.lean): DR-030: the stacked front end on the lane cube, on fixed openings, counted
+* [FourPoint.lean](ProtogaLattice/Proofs/Folding/Lane/FourPoint.lean): DR-030 specialization for the compiled four-matrix gate
+* [KeyCodec.lean](ProtogaLattice/Proofs/Folding/Lane/KeyCodec.lean): LaneKey canonical versions and protocol separation
 * [Layout.lean](ProtogaLattice/Proofs/Folding/Lane/Layout.lean): DR-030: the hybrid layout, a witness's lanes decoded into its columns
 * [PairDensity.lean](ProtogaLattice/Proofs/Folding/Lane/PairDensity.lean): Density of collision witnesses after selecting a pair of accepting final challenges
+* [Phases.lean](ProtogaLattice/Proofs/Folding/Lane/Phases.lean): Sequential and simultaneous contributions to a lane sum-check message
+* [RadixLayout.lean](ProtogaLattice/Proofs/Folding/Lane/RadixLayout.lean): Balanced odd-radix spans and exact base-seven field width
+* [RadixSumcheck.lean](ProtogaLattice/Proofs/Folding/Lane/RadixSumcheck.lean): Radix-7 sum-check substitution through nonce selection and folding
+* [Sumcheck.lean](ProtogaLattice/Proofs/Folding/Lane/Sumcheck.lean): DR-030 steps with alternative sum-check messages
+* [WholeL2Extract.lean](ProtogaLattice/Proofs/Folding/Lane/WholeL2Extract.lean): Lane extraction with a whole-witness Euclidean bound
 
 `ProtogaLattice/Proofs/Folding/Lane/Extraction/`
 
@@ -1643,6 +1753,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Count.lean](ProtogaLattice/Proofs/Folding/Merged/Count.lean): DR-015's merged front end on fixed openings, counted
 * [Extractor.lean](ProtogaLattice/Proofs/Folding/Merged/Extractor.lean): The binding route's extractor for a step whose accepted outputs are affine openings
 * [Fold.lean](ProtogaLattice/Proofs/Folding/Merged/Fold.lean): DR-015: DR-001's fold at degree `1` on the claim rows at a point, with `σ`
+* [Sumcheck.lean](ProtogaLattice/Proofs/Folding/Merged/Sumcheck.lean): DR-015 merged claims and the recovered-round check
 
 `ProtogaLattice/Proofs/Folding/Merged/Computation/`
 
@@ -1663,6 +1774,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Embed.lean](ProtogaLattice/Proofs/Folding/Range/Embed.lean): DR-003: Π_NC's field claims as ring claims (the Neo embedding)
 * [NC.lean](ProtogaLattice/Proofs/Folding/Range/NC.lean): Π_NC, the norm check of Neo/SuperNeo, as a reduction `Ξ_norm → Ξ_eval`
 * [Nega.lean](ProtogaLattice/Proofs/Folding/Range/Nega.lean): DR-003's range proof over `ℤ_q[X]/(X^N + 1)`
+* [Sumcheck.lean](ProtogaLattice/Proofs/Folding/Range/Sumcheck.lean): DR-003 range checks under replacement of all sum-check rounds
 * [Tree.lean](ProtogaLattice/Proofs/Folding/Range/Tree.lean): Π_NC on a tree of transcripts
 
 `ProtogaLattice/Proofs/Folding/SlackFold/`
@@ -2504,11 +2616,20 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [CertifiedChain.lean](ProtogaLattice/Proofs/IVC/Scheme/CertifiedChain.lean): Certified replay of the reverse fold extractors
 * [Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Complete.lean): DR-018's completeness over the step on the lane cube in one slot
 * [ExtractionEvents.lean](ProtogaLattice/Proofs/IVC/Scheme/ExtractionEvents.lean): Witness recovery after reverse extraction
+* [Key28Bridge.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Bridge.lean): The assembled circuit and the nonce-aware byte verifier
+* [Key28Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Complete.lean): Construction 2 completeness on the rank-16 lane cube
+* [Key28Compression.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Compression.lean): Radix-7 compression and transfer from opening knowledge
+* [Key28Extraction.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Extraction.lean): Whole-witness extraction on the rank-16 lane cube
+* [Key28Prover.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Prover.lean): Correctness of rank-16 nonce selection and folding
+* [Key28Scheme.lean](ProtogaLattice/Proofs/IVC/Scheme/Key28Scheme.lean): Rank-16 lane scheme with per-step advice
 * [Knowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/Knowledge.lean): DR-018's knowledge soundness over the step on the lane cube in one slot
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
 * [Paired.lean](ProtogaLattice/Proofs/IVC/Scheme/Paired.lean): Lemma 17's reverse extraction for two IVC claims on one tape
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
+* [Septenary.lean](ProtogaLattice/Proofs/IVC/Scheme/Septenary.lean): Balanced base-7 steps and the signed 64-bit inverse test
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
+* [SplitTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitTransfer.lean): Transferring a split extraction bound to a game
+* [V2Key28.lean](ProtogaLattice/Proofs/IVC/Scheme/V2Key28.lean): Rank-16 compressed verification and reverse extraction
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`
@@ -2717,6 +2838,15 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Round.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Round.lean): The whole-run memory round
 * [Soundness.lean](ProtogaLattice/Proofs/Nebula/Memory/WholeRun/Soundness.lean): Deterministic memory soundness of the whole-run check
 
+`ProtogaLattice/Proofs/Parameters/`
+
+* [Adps16Gate.lean](ProtogaLattice/Proofs/Parameters/Adps16Gate.lean): Profile ceiling comparisons and verifier error for 128 claims
+* [Key28Binding.lean](ProtogaLattice/Proofs/Parameters/Key28Binding.lean): Binding-route knowledge for the key28 lane fold
+
+`ProtogaLattice/Proofs/Ring/Rq/`
+
+* [Toom8x4.lean](ProtogaLattice/Proofs/Ring/Rq/Toom8x4.lean): The Toom-8 × Toom-4 ring dot product is the sum of the ring products
+
 `ProtogaLattice/Proofs/Security/Evidence/`
 
 * [Lane.lean](ProtogaLattice/Proofs/Security/Evidence/Lane.lean): Primitive evidence for DR-018 A2 and A3
@@ -2800,6 +2930,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [KeyCoverage.lean](ProtogaLattice/Proofs/Security/StateHash/Framing/KeyCoverage.lean): Setup-key coverage in the framed DR-018 hash experiment
 * [Projection.lean](ProtogaLattice/Proofs/Security/StateHash/Framing/Projection.lean): Physical projection of framed DR-018 collision reports
+
+`ProtogaLattice/Proofs/Transcript/`
+
+* [BoundedNonce.lean](ProtogaLattice/Proofs/Transcript/BoundedNonce.lean): Acceptance, honest failure and random-oracle bounds for bounded nonces
 
 `ProtogaLattice/Proofs/Transcript/Duplex/`
 
@@ -2918,6 +3052,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Spec/FPrime/`
 
+* [SamplerContract.lean](ProtogaLattice/Spec/FPrime/SamplerContract.lean): Challenge sampling from a transcript request and auxiliary witness columns
 * [Transition.lean](ProtogaLattice/Spec/FPrime/Transition.lean): The augmented transition for a single application function
 
 `ProtogaLattice/Spec/Folding/Boot/`
@@ -2992,6 +3127,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Profile.lean](ProtogaLattice/Spec/Parameters/Profile.lean): v1's parameters: derived bounds, sizes, validity and the MSIS instances
 * [Ring.lean](ProtogaLattice/Spec/Parameters/Ring.lean): v1's ring: `F_q[X]/(X^64 + 1)` over `2^64 − 59`, and Akita's rings `X^d + 1`
 * [V1.lean](ProtogaLattice/Spec/Parameters/V1.lean): v1's parameter profile
+* [V2Key28.lean](ProtogaLattice/Spec/Parameters/V2Key28.lean): Rank-16 balanced radix-7 parameters and ternary control
 
 `ProtogaLattice/Spec/Security/Evidence/`
 
@@ -3025,6 +3161,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [FramedStateHash.lean](ProtogaLattice/Spec/Security/StateHash/FramedStateHash.lean): Canonical fields and output capacity for the framed DR-018 state-hash game
 * [Ideal.lean](ProtogaLattice/Spec/Security/StateHash/Ideal.lean): The ideal-function comparison for DR-018 A2
 * [KeyedStateHash.lean](ProtogaLattice/Spec/Security/StateHash/KeyedStateHash.lean): State-hash evidence tied to the setup used by reverse extraction
+
+`ProtogaLattice/Spec/Transcript/`
+
+* [BoundedNonce.lean](ProtogaLattice/Spec/Transcript/BoundedNonce.lean): Accepted quinary challenges and bounded nonce tables
 
 `ProtogaLattice/Spec/Transcript/Duplex/`
 
@@ -3065,15 +3205,20 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecChallenge.lean](tests/Exec/ExecChallenge.lean): DR-023's challenge decoder: known answers and its law
 * [ExecChange.lean](tests/Exec/ExecChange.lean): DR-039. Three Starstream spends under the v1 lane protocol
 * [ExecCircuit.lean](tests/Exec/ExecCircuit.lean): The circuit framework: rows `a · b + s⁷ = c`, the bridge to v1's CCS, and Poseidon2 re-proved in it
+* [ExecCompressionBinding.lean](tests/Exec/ExecCompressionBinding.lean): Verification key binding, run profiles and fresh-only transcript separation
 * [ExecDirectFile.lean](tests/Exec/ExecDirectFile.lean): DR-038 direct file framing and replay on registered v1 one-step lanes
 * [ExecDirectFresh.lean](tests/Exec/ExecDirectFresh.lean): Direct-assignment fresh-only compression targets and axiom audit
 * [ExecDuplex.lean](tests/Exec/ExecDuplex.lean): DR-008's duplex against the Python reference
 * [ExecFiatShamir.lean](tests/Exec/ExecFiatShamir.lean): v1's Fiat–Shamir transcript
 * [ExecFold.lean](tests/Exec/ExecFold.lean): DR-001's fold at `k = 1` as an executable reference
+* [ExecFoldingExamples.lean](tests/Exec/ExecFoldingExamples.lean): Pair fold and four-point substitution at folding sum-check callers
+* [ExecFoldingSumcheck.lean](tests/Exec/ExecFoldingSumcheck.lean): Substitution at folding sum-check callers
 * [ExecGadgets.lean](tests/Exec/ExecGadgets.lean): The circuit framework's first gadgets: bits, tests, selection, decomposition, the sampler of `C`
 * [ExecGolden.lean](tests/Exec/ExecGolden.lean): The Poseidon2 circuit, the setup and the golden vector
+* [ExecGroundwork.lean](tests/Exec/ExecGroundwork.lean): Balanced spans, whole-witness extraction, challenge sampling and compression schedules
 * [ExecHash.lean](tests/Exec/ExecHash.lean): SHAKE128 and SHAKE256 known-answer tests
 * [ExecHeterogeneousFresh.lean](tests/Exec/ExecHeterogeneousFresh.lean): Joint extraction for the live create circuit dimensions
+* [ExecIncremental.lean](tests/Exec/ExecIncremental.lean): Retaining the producer state through every kind-15 round
 * [ExecJointBlock.lean](tests/Exec/ExecJointBlock.lean): Audit of the compiled joint memory block
 * [ExecJointDirect.lean](tests/Exec/ExecJointDirect.lean): Joint execution from the direct opening
 * [ExecJointLive.lean](tests/Exec/ExecJointLive.lean): One registered compression format per vector of joint step counts
@@ -3085,6 +3230,9 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecLaneFPrime.lean](tests/Exec/ExecLaneFPrime.lean): `F'` on the lane cube, its IVC and its package: DR-030's unit H4
 * [ExecLaneFinal.lean](tests/Exec/ExecLaneFinal.lean): The compressed final verifier and IVC knowledge with compressed final proofs on the lane cube
 * [ExecLaneKernels.lean](tests/Exec/ExecLaneKernels.lean): The lane prover's kernels as Lean identities
+* [ExecLaneKeyCodec.lean](tests/Exec/ExecLaneKeyCodec.lean): Full and compact LaneKey envelopes
+* [ExecLaneReuse.lean](tests/Exec/ExecLaneReuse.lean): Lane provers at the initial accumulator on the kind-15 transcript
+* [ExecLaneReuseFourPoint.lean](tests/Exec/ExecLaneReuseFourPoint.lean): The four-point lane prover at the initial accumulator on the kind-15 transcript
 * [ExecMemory.lean](tests/Exec/ExecMemory.lean): Memory checking for Starstream's runs on the IVC: the circuit, its block and Rust's cells
 * [ExecMemoryClose.lean](tests/Exec/ExecMemoryClose.lean): DR-037's close: its targets and the axiom audit of every theorem of the close block
 * [ExecMemoryModel.lean](tests/Exec/ExecMemoryModel.lean): Memory checking's model for Starstream's runs: Nebula's soundness, its bound and its game
@@ -3093,6 +3241,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecMemorySpans.lean](tests/Exec/ExecMemorySpans.lean): DR-037's spans: their targets and the axiom audit of every theorem of the spans
 * [ExecMerged.lean](tests/Exec/ExecMerged.lean): DR-015's merged sum-check, executable: the round messages, the closed forms and the prover
 * [ExecOrbit63.lean](tests/Exec/ExecOrbit63.lean): Axiom audits for the scaled dyadic commitment transform
+* [ExecPhases.lean](tests/Exec/ExecPhases.lean): Online lane messages and the same messages on a supplied path
 * [ExecPieceInner.lean](tests/Exec/ExecPieceInner.lean): Checks for the linked create's inner CBOR fields
 * [ExecPieceMetadata.lean](tests/Exec/ExecPieceMetadata.lean): Canonical create metadata decoder checks
 * [ExecPieceWire.lean](tests/Exec/ExecPieceWire.lean): Checks for the linked create proof envelope
@@ -3100,6 +3249,15 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecRange.lean](tests/Exec/ExecRange.lean): DR-003's range proof as an executable reference
 * [ExecRq.lean](tests/Exec/ExecRq.lean): The executable ring `R_q` and its byte interfaces
 * [ExecRunCreate.lean](tests/Exec/ExecRunCreate.lean): DR-037's whole-run create: its frame of any number of runs and the axiom audit of its theorems
+* [ExecSamplerV2.lean](tests/Exec/ExecSamplerV2.lean): Bounded-nonce sampler, Q15 constraints and F′ transition audits
+* [ExecScalarSubstitution.lean](tests/Exec/ExecScalarSubstitution.lean): Substituting online fresh and scalar provers on the kind-17 transcript
+* [ExecScheduledSumcheck.lean](tests/Exec/ExecScheduledSumcheck.lean): Sum-check substitution in a registered v1 kind-15 file
+* [ExecSumcheckChain.lean](tests/Exec/ExecSumcheckChain.lean): Sum-check callers shared by executable prover experiments
+* [ExecSumcheckFiles.lean](tests/Exec/ExecSumcheckFiles.lean): Simultaneous substitutions in both compression formats
+* [ExecSumcheckOptimizations.lean](tests/Exec/ExecSumcheckOptimizations.lean): Replacing the reference provers without changing the compression checks
+* [ExecV2Key28.lean](tests/Exec/ExecV2Key28.lean): Rank-16 balanced radix-7 circuit, folding and compressed extraction
+* [ExecV2Key28Comparator.lean](tests/Exec/ExecV2Key28Comparator.lean): Agreement with the frozen rank-16 verifier, whole-L2 witness and multi-run file
+* [ExecV2Key28Sumcheck.lean](tests/Exec/ExecV2Key28Sumcheck.lean): Four-point and pair-fold executions of the rank-16 prover
 
 `tests/Meta/`
 

@@ -753,3 +753,7 @@ impl DirectFreshTables<'_> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/direct_split.rs"]
+mod direct_split;

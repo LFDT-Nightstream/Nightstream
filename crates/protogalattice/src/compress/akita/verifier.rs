@@ -7,13 +7,13 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use akita_config::ResolvedScheduleRow;
+use akita_config::{CommitmentConfig, ResolvedScheduleRow, TrustedScheduleCatalog};
 use akita_params::{BasisMode, SetupMode, verifier_setup_matrix_capacity_for_schedule};
 use akita_types::{AkitaExpandedSetup, AkitaSetupDescriptor, AkitaVerifierSetup, GroupBatchStatement, OpeningClaims, PolynomialGroupClaims, derive_public_matrix_prefix, sample_akita_setup_seed};
 use akita_verifier::{AkitaVerifier, SetupPolicy};
 use pgl_arith::E;
 
-use super::{Config, Polynomial, SCHEDULES, Schedules, Shape, commitment, commitment_len, extension, failed, fresh_commitment_len, fresh_profile, fresh_row, profile, row, setup_prefixes};
+use super::{AkitaSetupMode, Config, DirectConfig, Polynomial, Schedules, Shape, commitment, commitment_len, extension, failed, fresh_commitment_len, fresh_profile, fresh_row, profile, row, setup_prefixes};
 use crate::support::par::on_large_stacks;
 use crate::compress::CompressError;
 
@@ -23,48 +23,68 @@ pub(crate) struct Opening<'a> {
     pub(crate) value: E,
 }
 
+enum VerifierScheme {
+    Recursive(AkitaVerifier<Config>),
+    Direct(AkitaVerifier<DirectConfig>),
+}
+
 pub(crate) struct Verifier {
     row: ResolvedScheduleRow,
-    verifier: AkitaVerifier<Config>,
+    verifier: VerifierScheme,
+}
+
+fn build_verifier<C: CommitmentConfig<Field = super::Base>>(
+    schedules: &'static Schedules,
+    max_num_vars: usize,
+    max_num_batched_polys: usize,
+    prefixes: &[u8],
+    select: impl FnOnce(&TrustedScheduleCatalog<C>) -> Result<&ResolvedScheduleRow, CompressError>,
+) -> Result<(ResolvedScheduleRow, AkitaVerifier<C>), CompressError> {
+    let seed = sample_akita_setup_seed();
+    let catalog = schedules.catalog_for::<C>()?;
+    let row = select(&catalog)?.clone();
+    let layout = row.profiles().opening_layout().map_err(failed)?;
+    let elements = verifier_setup_matrix_capacity_for_schedule(row.schedule(), &layout, SetupMode::Check).map_err(failed)?.num_field_elements;
+    let descriptor = AkitaSetupDescriptor { max_num_vars, max_num_batched_polys, num_field_elements: elements, setup_seed: seed.clone() };
+    let verifier = on_large_stacks(|| {
+        let expanded = AkitaExpandedSetup::from_trusted_seed_derived_parts_unchecked(descriptor, derive_public_matrix_prefix(elements, &seed));
+        let setup = AkitaVerifierSetup::from_parts(Arc::new(expanded), setup_prefixes(prefixes)?).map_err(failed)?;
+        AkitaVerifier::for_selection(setup, catalog, row.selection(), None, akita_verifier::SetupMode::Check).map_err(failed)
+    })?;
+    Ok((row, verifier))
 }
 
 impl Verifier {
     /// The verifier of one row, with Akita's public matrix derived from Akita's seed and checked
     /// against the setup's commitments `prefixes`.
-    pub(crate) fn new(shape: Shape, prefixes: &[u8]) -> Result<Self, CompressError> {
-        let catalog = SCHEDULES
-            .iter()
-            .find(|schedules| schedules.key_vars == shape.key)
-            .ok_or(CompressError::Layout("no Akita schedule row has a key of this size"))?
-            .catalog()?;
-        let row = row(&catalog, shape)?.clone();
-        let layout = row.profiles().opening_layout().map_err(failed)?;
-        let elements = verifier_setup_matrix_capacity_for_schedule(row.schedule(), &layout, SetupMode::Check).map_err(failed)?.num_field_elements;
-        let seed = sample_akita_setup_seed();
-        let descriptor = AkitaSetupDescriptor { max_num_vars: shape.key.max(shape.witness).max(shape.inverse), max_num_batched_polys: 3, num_field_elements: elements, setup_seed: seed.clone() };
-        let verifier = on_large_stacks(|| {
-            let expanded = AkitaExpandedSetup::from_trusted_seed_derived_parts_unchecked(descriptor, derive_public_matrix_prefix(elements, &seed));
-            let setup = AkitaVerifierSetup::from_parts(Arc::new(expanded), setup_prefixes(prefixes)?).map_err(failed)?;
-            AkitaVerifier::for_selection(setup, catalog, row.selection(), None, akita_verifier::SetupMode::Check).map_err(failed)
-        })?;
-        Ok(Self { row, verifier })
+    pub(crate) fn new(schedules: &'static Schedules, shape: Shape, prefixes: &[u8]) -> Result<Self, CompressError> {
+        let max_num_vars = shape.key.max(shape.witness).max(shape.inverse);
+        match schedules.setup_mode {
+            AkitaSetupMode::Recursive => {
+                let (row, verifier) = build_verifier::<Config>(schedules, max_num_vars, 3, prefixes, |c| row(c, shape))?;
+                Ok(Self { row, verifier: VerifierScheme::Recursive(verifier) })
+            }
+            AkitaSetupMode::Direct => {
+                let (row, verifier) = build_verifier::<DirectConfig>(schedules, max_num_vars, 3, prefixes, |c| row(c, shape))?;
+                Ok(Self { row, verifier: VerifierScheme::Direct(verifier) })
+            }
+        }
     }
 
     /// The verifier of one single-group fresh row, with Akita's public matrix derived from Akita's
     /// seed and checked against the setup's commitments `prefixes`.
     pub(crate) fn new_fresh(schedules: &'static Schedules, witness_vars: usize, prefixes: &[u8]) -> Result<Self, CompressError> {
-        let catalog = schedules.catalog()?;
-        let row = fresh_row(&catalog, witness_vars)?.clone();
-        let layout = row.profiles().opening_layout().map_err(failed)?;
-        let elements = verifier_setup_matrix_capacity_for_schedule(row.schedule(), &layout, SetupMode::Check).map_err(failed)?.num_field_elements;
-        let seed = sample_akita_setup_seed();
-        let descriptor = AkitaSetupDescriptor { max_num_vars: schedules.key_vars.max(witness_vars), max_num_batched_polys: 1, num_field_elements: elements, setup_seed: seed.clone() };
-        let verifier = on_large_stacks(|| {
-            let expanded = AkitaExpandedSetup::from_trusted_seed_derived_parts_unchecked(descriptor, derive_public_matrix_prefix(elements, &seed));
-            let setup = AkitaVerifierSetup::from_parts(Arc::new(expanded), setup_prefixes(prefixes)?).map_err(failed)?;
-            AkitaVerifier::for_selection(setup, catalog, row.selection(), None, akita_verifier::SetupMode::Check).map_err(failed)
-        })?;
-        Ok(Self { row, verifier })
+        let max_num_vars = schedules.key_vars.max(witness_vars);
+        match schedules.setup_mode {
+            AkitaSetupMode::Recursive => {
+                let (row, verifier) = build_verifier::<Config>(schedules, max_num_vars, 1, prefixes, |c| fresh_row(c, witness_vars))?;
+                Ok(Self { row, verifier: VerifierScheme::Recursive(verifier) })
+            }
+            AkitaSetupMode::Direct => {
+                let (row, verifier) = build_verifier::<DirectConfig>(schedules, max_num_vars, 1, prefixes, |c| fresh_row(c, witness_vars))?;
+                Ok(Self { row, verifier: VerifierScheme::Direct(verifier) })
+            }
+        }
     }
 
     pub(crate) fn fresh_commitment_len(&self) -> Result<usize, CompressError> {
@@ -80,9 +100,11 @@ impl Verifier {
         let groups = vec![PolynomialGroupClaims::new(point, vec![extension(opening.value)], &commitment).map_err(failed)?];
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;
         let statement = GroupBatchStatement::new(self.row.selection(), claims).map_err(failed)?;
-        on_large_stacks(|| {
-            self.verifier.batched_verify(proof, session, statement, BasisMode::Lagrange, SetupPolicy::Check(None)).map_err(|_| CompressError::Rejected("the Akita opening fails"))
-        })
+        on_large_stacks(|| match &self.verifier {
+            VerifierScheme::Recursive(verifier) => verifier.batched_verify(proof, session, statement, BasisMode::Lagrange, SetupPolicy::Check(None)),
+            VerifierScheme::Direct(verifier) => verifier.batched_verify(proof, session, statement, BasisMode::Lagrange, SetupPolicy::Check(None)),
+        }
+        .map_err(|_| CompressError::Rejected("the Akita opening fails")))
     }
 
     /// The bytes of a commitment to this polynomial of the row.
@@ -111,8 +133,10 @@ impl Verifier {
             .collect::<Result<Vec<_>, CompressError>>()?;
         let claims = OpeningClaims::from_groups(groups).map_err(failed)?;
         let statement = GroupBatchStatement::new(self.row.selection(), claims).map_err(failed)?;
-        on_large_stacks(|| {
-            self.verifier.batched_verify(proof, session, statement, BasisMode::Lagrange, SetupPolicy::Check(None)).map_err(|_| CompressError::Rejected("the Akita opening fails"))
-        })
+        on_large_stacks(|| match &self.verifier {
+            VerifierScheme::Recursive(verifier) => verifier.batched_verify(proof, session, statement, BasisMode::Lagrange, SetupPolicy::Check(None)),
+            VerifierScheme::Direct(verifier) => verifier.batched_verify(proof, session, statement, BasisMode::Lagrange, SetupPolicy::Check(None)),
+        }
+        .map_err(|_| CompressError::Rejected("the Akita opening fails")))
     }
 }

@@ -191,18 +191,20 @@ impl core::ops::Deref for PreparedColumns {
 
 #[cfg(all(feature = "prover", feature = "compress"))]
 impl SharedCommitmentKey {
-    pub(crate) fn new(seed: [u8; 32], blocks: usize, workers: Workers) -> Self {
-        Self { seed, blocks, kappa: Profile::V1.kappa as usize, words: Arc::default(), evaluations: Arc::default(), workers }
+    pub(crate) fn with_kappa(seed: [u8; 32], blocks: usize, kappa: usize, workers: Workers) -> Self {
+        Self { seed, blocks, kappa, words: Arc::default(), evaluations: Arc::default(), workers }
     }
 
     #[cfg(test)]
     pub(crate) fn of_words(seed: [u8; 32], blocks: usize, words: Vec<u64>) -> Self {
         let kappa = words.len() / D / blocks;
-        Self { kappa, words: Arc::new(OnceLock::from(Arc::new(words))), ..Self::new(seed, blocks, Workers::shared().clone()) }
+        Self { words: Arc::new(OnceLock::from(Arc::new(words))), ..Self::with_kappa(seed, blocks, kappa, Workers::shared().clone()) }
     }
 
     pub(crate) fn words(&self) -> &Arc<Vec<u64>> {
-        self.words.get_or_init(|| run_without_stealing(|| Arc::new(self.workers.run(|| crate::compress::key_words(&self.seed, self.blocks)))))
+        self.words.get_or_init(|| {
+            run_without_stealing(|| Arc::new(self.workers.run(|| crate::compress::key_words_for_kappa(&self.seed, self.blocks, self.kappa))))
+        })
     }
 
     /// Prepare whole columns of the public key, up to `live_columns` and `byte_budget`.

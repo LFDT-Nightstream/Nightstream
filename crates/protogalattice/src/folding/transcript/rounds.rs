@@ -43,28 +43,49 @@ impl StatementInput<'_> {
     pub(crate) const RECORD: StatementInput<'static> = StatementInput { pp: &[Fq::ZERO; 4], index: 0, acc_digest: &[Fq::ZERO; 4], fresh: &[], state: &[] };
 }
 
-/// The statement's absorbs (`statementAbsorbs`). The public state is absorbed only when `w > 0`, so
-/// a CCS of state width 0 keeps DR-008's pattern, and it comes before α, since `P_l` is affine in it
-/// (DR-014, decision 4).
-pub(crate) fn statement<R: Role>(r: &mut R, shape: &StepShape, stmt: &StatementInput<'_>) {
-    let index = [Fq::reduce(u64::from(stmt.index))];
-    r.absorb::<Fq>("pgl/pp", 4, &[&stmt.pp[..]]);
+/// The statement's absorbs (`statementAbsorbs`), accepting an explicit field word for `pgl/index`.
+/// The public state is absorbed only when `w > 0`, so a CCS of state width 0 keeps DR-008's
+/// pattern, and it comes before α, since `P_l` is affine in it (DR-014, decision 4).
+pub(crate) fn statement_with_index_word<R: Role>(
+    r: &mut R,
+    shape: &StepShape,
+    pp: &[Fq; 4],
+    index_word: Fq,
+    acc_digest: &[Fq; 4],
+    fresh: &[Rq],
+    state: &[Fq],
+) {
+    let index = [index_word];
+    r.absorb::<Fq>("pgl/pp", 4, &[&pp[..]]);
     r.absorb::<Fq>("pgl/index", 1, &[&index[..]]);
-    r.absorb::<Fq>("acc/digest", 4, &[&stmt.acc_digest[..]]);
-    r.absorb::<Rq>("fresh/cm", shape.kappa(), &[stmt.fresh]);
+    r.absorb::<Fq>("acc/digest", 4, &[&acc_digest[..]]);
+    r.absorb::<Rq>("fresh/cm", shape.kappa(), &[fresh]);
     if shape.state_width() > 0 {
-        r.absorb::<Fq>("pgl/state", 2 * shape.state_width(), &[stmt.state]);
+        r.absorb::<Fq>("pgl/state", 2 * shape.state_width(), &[state]);
     }
+}
+
+/// The statement, then α, β_lo and γ, using an explicit `pgl/index` field word.
+pub(crate) fn start_with_index_word<'r, R: Role>(
+    r: &'r mut R,
+    shape: &'r StepShape,
+    pp: &[Fq; 4],
+    index_word: Fq,
+    acc_digest: &[Fq; 4],
+    fresh: &[Rq],
+    state: &[Fq],
+) -> ((Vec<E>, Vec<E>, E), Rounds<'r, R>) {
+    statement_with_index_word(r, shape, pp, index_word, acc_digest, fresh, state);
+    let alpha = r.squeeze::<E>("sum/alpha", shape.ell());
+    let beta_lo = r.squeeze::<E>("sum/beta", shape.ell0());
+    let gamma = r.squeeze_one::<E>("sum/gamma");
+    ((alpha.clone(), beta_lo.clone(), gamma), Rounds::new(r, shape, alpha, beta_lo, gamma))
 }
 
 /// The statement, then α, β_lo and γ. Returns those three and the rounds phase. β_lo comes before
 /// γ, because γ²'s coefficient depends on it (DR-015, section 2).
 pub(crate) fn start<'r, R: Role>(r: &'r mut R, shape: &'r StepShape, stmt: &StatementInput<'_>) -> ((Vec<E>, Vec<E>, E), Rounds<'r, R>) {
-    statement(r, shape, stmt);
-    let alpha = r.squeeze::<E>("sum/alpha", shape.ell());
-    let beta_lo = r.squeeze::<E>("sum/beta", shape.ell0());
-    let gamma = r.squeeze_one::<E>("sum/gamma");
-    ((alpha.clone(), beta_lo.clone(), gamma), Rounds::new(r, shape, alpha, beta_lo, gamma))
+    start_with_index_word(r, shape, stmt.pp, Fq::reduce(u64::from(stmt.index)), stmt.acc_digest, stmt.fresh, stmt.state)
 }
 
 /// The transcript every step kind shares up to ρ: α, β_lo, γ, then each round's message and its

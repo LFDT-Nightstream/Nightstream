@@ -23,7 +23,7 @@ use super::layout::{LOOKUPS, Layout};
 use super::sumcheck;
 use super::transcript::{self, Counts, Statement};
 use super::weights::{self, Challenges, Uses};
-use super::{Claim, CompressError, Phases, Proof, Run, claimed_sum, claims, inverse_point, layout};
+use super::{Claim, CompressError, Phases, Proof, Run, claimed_sum, claims, inverse_point, layout_for};
 
 /// Every challenge of a proof's transcript, as the verifier drew them.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,7 +47,7 @@ pub(crate) fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> 
         return Err(CompressError::Statement("a run's fresh commitment does not fit its shape"));
     }
     let mut phases = Phases::start("verifier");
-    let layout = layout(runs, key.blocks())?;
+    let layout = layout_for(runs, key)?;
     if runs.iter().any(|run| *run.seed() != SEED) {
         return Err(CompressError::Statement("a run's key is not of the pinned key's seed"));
     }
@@ -142,7 +142,7 @@ pub(crate) fn draws(statement: &Statement<'_>, counts: Counts, proof: &Proof) ->
 pub(crate) fn checks(key: &VerificationKey, claims: &[Claim<'_>], layout: &Layout, proof: &Proof, draws: &Draws) -> Result<(), CompressError> {
     let mut phases = Phases::start("verifier");
     let Draws { challenges, rho, column, zeta, session, .. } = draws;
-    let (row_point, scale) = key::row_point(challenges.omega)?;
+    let (row_point, scale) = key::row_point_for(challenges.omega, layout.row_vars)?;
     let value = sumcheck::check(&proof.rounds, rho, claimed_sum(claims, &proof.named, challenges))?;
     let key_claim = sumcheck::check(&proof.key_rounds, zeta, proof.key_part)?;
     let uses = Uses::new(layout, challenges, rho);
@@ -200,7 +200,7 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
     if !super::all_fresh(runs) {
         return Err(CompressError::Rejected("fresh-only proof requires one-step runs"));
     }
-    let layout = super::layout_fresh(runs, key.blocks())?;
+    let layout = super::layout_fresh(runs, key)?;
     if runs.iter().any(|run| *run.seed() != SEED) {
         return Err(CompressError::Statement("a run's key is not of the pinned key's seed"));
     }
@@ -228,7 +228,8 @@ fn verify_fresh_only(key: &VerificationKey, runs: &[Run<'_>], proof: &super::Fre
     if proof.witness_commitment.len() != commitment_len {
         return Err(CompressError::Rejected("a commitment does not have its profile's length"));
     }
-    let counts = super::fresh_only_counts(runs, &batches, &layout, commitment_len);
+    let wire_kind = super::fresh_only_wire_kind(key, crate::support::wire::Kind::FactoredFreshProof);
+    let counts = super::fresh_only_counts(runs, &batches, &layout, commitment_len, wire_kind);
     let run_words: Vec<Vec<Fq>> = runs.iter().map(claim::fresh_run_words).collect();
     let key_bytes = key.to_bytes();
     let statement = Statement { key: &key_bytes, runs: &run_words };

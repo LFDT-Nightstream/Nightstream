@@ -313,20 +313,20 @@ def check_state(case, z, errors, where):
 
 # The claims (DR-030 section 2) -------------------------------------------------------------------
 
-def col_values(lanes, u, w):
-    """Each column's ring value: u at the constant column, Σ_i 3^i tw(e_{t_i}) w_{k_i} over the
+def col_values(lanes, u, w, radix=3):
+    """Each column's ring value: u at the constant column, Σ_i radix^i tw(e_{t_i}) w_{k_i} over the
     lanes (k_i, t_i) of its digits elsewhere, so that ct(col_c) = z_c."""
     tws = [tw([1 if i == t else 0 for i in range(N)]) for t in range(N)]
     out = [u]
     for col in lanes[1:]:
         acc = cc.zero()
         for i, (k, t) in enumerate(col):
-            acc = cc.add(acc, cc.scale(pow(3, i, Q), sparse_mul(tws[t], w[k])))
+            acc = cc.add(acc, cc.scale(pow(radix, i, Q), sparse_mul(tws[t], w[k])))
         out.append(acc)
     return out
 
 
-def lane_claims(app, lanes, point, u, w):
+def lane_claims(app, lanes, point, u, w, radix=3):
     """The 2(s + 1) claims of (u, w) at the point r' of the lane cube, claim l coordinate a at
     index 2l + a: the witness claim Σ_j coord_a(eq(bits₁(j), r'_hi)) w_j, and matrix claim l + 1,
     Σ_y coord_a(eq(bits(y), r')) Σ v col_c over the cells (y, c, v) of matrix l outside the public
@@ -339,7 +339,7 @@ def lane_claims(app, lanes, point, u, w):
         for e, wj in zip(eqh, w):
             total = cc.add(total, cc.scale(e[a], wj))
         out.append(total)
-    cols = col_values(lanes, u, w)
+    cols = col_values(lanes, u, w, radix)
     eqs = {}
     for cells in app["matrices"]:
         wt = [{}, {}]
@@ -704,7 +704,7 @@ def only_check(ctx, z, acc, proof, step_tag, acc_tag, reason):
     return verify(ctx, z, acc, reduced, step_tag, acc_tag)["reason"] is None
 
 
-def honest_parts(z, app, lanes, acc, w_acc, w_fresh, ch):
+def honest_parts(z, app, lanes, acc, w_acc, w_fresh, ch, radix=3):
     """The honest prover's values, claims and F at the challenges: the readings, with C at the
     output's generators (ρ_lo, μ_0', K'), of the claims of (1, w_fresh) and (u, w_acc) at ρ, their
     stacks under the output's multipliers, and F = 0."""
@@ -712,8 +712,8 @@ def honest_parts(z, app, lanes, acc, w_acc, w_fresh, ch):
     mu0, K = out_generators(acc, z.s, ch["beta_lo"], rho)
     C = readings(rho[:L0], mu0, K, z.s)
     G = multipliers(C, ch["lam"])
-    X1 = lane_claims(app, lanes, rho, cc.const(1), w_fresh)
-    X0 = lane_claims(app, lanes, rho, acc["u"], w_acc)
+    X1 = lane_claims(app, lanes, rho, cc.const(1), w_fresh, radix)
+    X0 = lane_claims(app, lanes, rho, acc["u"], w_acc, radix)
     return {"v1": read_values(C, X1), "v0": read_values(C, X0), "Y1": stack_claim(G, X1),
             "Y0": stack_claim(G, X0), "F": [cc.zero()] * z.t}
 

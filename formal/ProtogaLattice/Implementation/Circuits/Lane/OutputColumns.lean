@@ -118,4 +118,40 @@ theorem output_block (m : ℕ) (w : X.dk.cs.w = 4) (zw : X.zw = 4) :
   have size := (laneHashesFC_sized X inp g _ (laneFoldStepFC_length X le_rfl inp g n) ((laneFoldStepFC X le_rfl inp g).main.output n).2).next j
   simpa only [w,zw] using size
 
+section
+
+variable {κ ℓ₀ ℓ₁ s ℓ₂ t : ℕ} (Y : LaneIVC Q r 64 M κ ℓ₀ ℓ₁ lz s ℓ₂ t)
+  (input : LaneFInput Y)
+
+theorem fold_block_of (zf : Lin Q) (m : ℕ) :
+    ∃ start, ((laneFoldStepFC Y le_rfl input zf).main.output m).2 = (laneAccSlot r κ ℓ₀ ℓ₁ s ℓ₂ t).forms start ∧
+      (laneFoldStepFC Y le_rfl input zf).main.next m = start + laneAccLen 64 κ ℓ₀ ℓ₁ s ℓ₂ t :=
+  last_block (laneAccDigestFC Y.params input.U)
+    (fun d => laneVerifierFC .products r Y.idx Y.bits Y.params Y.b Y.dk.cs le_rfl (Lin.ofConst 1 - zf) input.stmt d input.π)
+    (laneAccScaleFC (Lin.ofConst 1 - zf)) _ (laneAccLen 64 κ ℓ₀ ℓ₁ s ℓ₂ t)
+    (acc_output r κ ℓ₀ ℓ₁ s ℓ₂ t _) (fun v => (laneAccScaleFC_sized _ v).next) m
+
+omit [Fact (NonSquare Q r)] in
+theorem hash_forms_of (zf : Lin Q) (dig : List (Lin Q)) (U : LaneAccC (RLin Q 64) (ELin Q) κ ℓ₀ ℓ₁ s ℓ₂ t 64)
+    (m : ℕ) : ((laneHashesFC Y input zf dig U).main.output m).U = U ∧
+      ((laneHashesFC Y input zf dig U).main.output m).zNext = input.zNext := by
+  simp only [laneHashesFC,FormalCircuit.andThen_output,FormalCircuit.mapOut_output,and_self]
+
+theorem output_block_of (k : ℕ) (hk : 2 ^ k + 1 < Q) (m : ℕ) :
+    ∃ start, ((laneFPrimeFC Y le_rfl k hk input).main.output m).U = (laneAccSlot r κ ℓ₀ ℓ₁ s ℓ₂ t).forms start ∧
+      ((laneFPrimeFC Y le_rfl k hk input).main.output m).zNext = input.zNext ∧
+      (laneFPrimeFC Y le_rfl k hk input).main.next m =
+        start + laneAccLen 64 κ ℓ₀ ℓ₁ s ℓ₂ t +
+          (stateHashSize Y.zw Y.dk.cs.w + (laneDigestSize 64 κ ℓ₀ ℓ₁ s ℓ₂ t + stateHashSize Y.zw Y.dk.cs.w)) := by
+  refine block_before_tail (iterGuardFC k hk input.iter) (laneFoldStepFC Y le_rfl input) (laneHashesFC Y input)
+    _ (fun o => o.U) (fun o => o.zNext) input.zNext (laneAccLen 64 κ ℓ₀ ℓ₁ s ℓ₂ t) _
+    (fold_block_of Y input) (hash_forms_of Y input) ?_ m
+  intro g n
+  dsimp only
+  intro j
+  exact (laneHashesFC_sized Y input g _ (laneFoldStepFC_length Y le_rfl input g n)
+    ((laneFoldStepFC Y le_rfl input g).main.output n).2).next j
+
+end
+
 end ProtogaLattice.Exec.Circuit.FreshOutputFields

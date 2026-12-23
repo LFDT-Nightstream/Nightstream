@@ -43,17 +43,6 @@ use crate::folding::claims::merged::prover::fill;
 use super::twist::twist;
 use crate::support::sumcheck::eq_prefix;
 
-/// `3^i` for `i < n`.
-fn threes(n: usize) -> Vec<Fq> {
-    let three = Fq::reduce(3);
-    (0..n).scan(Fq::ONE, |p, _| {
-        let x = *p;
-        *p *= three;
-        Some(x)
-    })
-    .collect()
-}
-
 fn column_sum<'a>(mut cells: impl Iterator<Item = &'a Cell>, eq_rows: &[E]) -> [Fq; 2] {
     let Some(first) = cells.next() else { return [Fq::ZERO; 2] };
     let Some(second) = cells.next() else {
@@ -277,7 +266,7 @@ pub(crate) fn secret_claims<const K: usize, S: ClaimScale>(
             (matrix, weight)
         })
     };
-    let three = threes(owners.digits());
+    let three = owners.digit_weights();
     let patterns = owners.patterns();
     // A thread's sums, unreduced: the witness claim of each instance, each block's products, and
     // each pattern's `Σ μ_{l,a}(c) w_k` of each instance, at `(p · K + k) · 2s + 2l + a`.
@@ -431,7 +420,7 @@ pub(crate) fn twisted_reads(
     live: usize,
     threads: usize,
 ) -> Vec<SecretVec<E>> {
-    let three = threes(layout.digits());
+    let three = layout.digit_weights();
     let pieces: Vec<[Pieces; 2]> = g
         .iter()
         .map(|gi| {
@@ -535,7 +524,7 @@ pub(crate) fn row_reads(private: &[Vec<Cell>], rows: &crate::circuit::ccs::Rows,
 }
 
 /// Encode the layout's consecutive lanes by column, checking each span at its first lane.
-fn encode_packed(offsets: &[u32], z: &[Secret<Fq>], elements: usize, threads: usize) -> (SecretVec<Rq>, Secret<Fq>) {
+fn encode_packed(offsets: &[u32], radix: u32, z: &[Secret<Fq>], elements: usize, threads: usize) -> (SecretVec<Rq>, Secret<Fq>) {
     const TILE: usize = 64;
     let mut w = SecretVec::<Rq>::zeros(elements);
     let mut counts = SecretVec::<Fq>::zeros(elements.div_ceil(TILE));
@@ -554,11 +543,11 @@ fn encode_packed(offsets: &[u32], z: &[Secret<Fq>], elements: usize, threads: us
                 let width = stop - start;
                 if width == 0 { continue; }
                 let outside = if width == 1 {
-                    let (digit, outside) = z[c].single_lane_digit();
+                    let (digit, outside) = z[c].single_lane_digit_radix(radix);
                     rings[(start - first)/D].write_lane_digits(start % D, core::slice::from_ref(&digit));
                     outside
                 } else {
-                    let (digits, outside) = z[c].lane_digits(width);
+                    let (digits, outside) = z[c].lane_digits_radix(width, radix);
                     let mut pos = start.max(first);
                     let limit = stop.min(end).min(start + D);
                     while pos < limit {
@@ -577,13 +566,13 @@ fn encode_packed(offsets: &[u32], z: &[Secret<Fq>], elements: usize, threads: us
     let mut outside = counts.iter().copied().fold(Secret::new(Fq::ZERO), |a,b| a+b);
     for c in suffix..occupied {
         let width = (offsets[c+1]-offsets[c]) as usize;
-        if width != 0 { outside = outside + z[c].outside_span(width); }
+        if width != 0 { outside = outside + z[c].outside_span_radix(width, radix); }
     }
     (w, outside)
 }
 
 #[cfg(feature = "compress")]
-pub(in crate::folding) fn encode_signed(offsets: &[u32], z: &[Secret<Fq>], output: &mut [i8], threads: usize) -> Secret<Fq> {
+pub(in crate::folding) fn encode_signed(offsets: &[u32], radix: u32, z: &[Secret<Fq>], output: &mut [i8], threads: usize) -> Secret<Fq> {
     use crate::support::backend::Reason;
     let export_digit = |digit: &Secret<Fq>| digit.declassify(Reason::Export).centre() as i8;
     const TILE: usize = 64;
@@ -608,11 +597,11 @@ pub(in crate::folding) fn encode_signed(offsets: &[u32], z: &[Secret<Fq>], outpu
                     continue;
                 }
                 let outside = if width == 1 {
-                    let (digit, outside) = z[c].single_lane_digit();
+                    let (digit, outside) = z[c].single_lane_digit_radix(radix);
                     rings[start - first] = export_digit(&digit);
                     outside
                 } else {
-                    let (digits, outside) = z[c].lane_digits(width);
+                    let (digits, outside) = z[c].lane_digits_radix(width, radix);
                     let mut pos = start.max(first);
                     let limit = stop.min(end).min(start + D);
                     while pos < limit {
@@ -636,22 +625,15 @@ pub(in crate::folding) fn encode_signed(offsets: &[u32], z: &[Secret<Fq>], outpu
     for c in suffix..occupied {
         let width = (offsets[c + 1] - offsets[c]) as usize;
         if width != 0 {
-            outside = outside + z[c].outside_span(width);
+            outside = outside + z[c].outside_span_radix(width, radix);
         }
     }
     outside
 }
 
-/// `w₁ = encodeLaneC(z)` on its first `elements` elements, the caller's statement that `z`'s lanes
-/// past them are zero (`LaneSetup::live_elements`, from the assignment's length), and the count of
-/// the columns that do not fit their spans ([`Secret::lane_digits`]): lane `(k, t)` holds digit `i` of
-/// the centred `z_c` when it is digit `i` of column `c`, and 0 when no column owns it. A column's
-/// digits are computed once a piece of elements that reads it, the piece keeping the last column's.
-/// The count tests each positive-width column against its span's reach, so it is 0 exactly when
-/// every column fits, and then `w₁` is Lean's `encodeLaneC z` (`decodeLaneC_encodeLaneC`).
 pub(crate) fn encode(layout: &Layout, owners: &Owners, z: &[Secret<Fq>], elements: usize, threads: usize) -> (SecretVec<Rq>, Secret<Fq>) {
     if let Some(offsets) = layout.packed_offsets() {
-        return encode_packed(offsets, z, elements, threads);
+        return encode_packed(offsets, layout.radix(), z, elements, threads);
     }
     let mut w1 = SecretVec::<Rq>::zeros(elements);
     chunks(threads, &mut w1, |first, piece| {
@@ -663,7 +645,7 @@ pub(crate) fn encode(layout: &Layout, owners: &Owners, z: &[Secret<Fq>], element
             for lane in owners.of(k) {
                 if held != lane.column {
                     let c = lane.column as usize;
-                    (held, digits) = (lane.column, z[c].lane_digits(layout.width(c)).0);
+                    (held, digits) = (lane.column, z[c].lane_digits_radix(layout.width(c), layout.radix()).0);
                 }
                 coeffs[lane.t as usize] = digits.get(lane.digit as usize).copied().unwrap_or_default();
             }
@@ -676,7 +658,7 @@ pub(crate) fn encode(layout: &Layout, owners: &Owners, z: &[Secret<Fq>], element
         || Secret::new(Fq::ZERO),
         |sum, cs| {
             for c in cs.filter(|&c| layout.width(c) > 0) {
-                *sum = *sum + z[c].outside_span(layout.width(c));
+                *sum = *sum + z[c].outside_span_radix(layout.width(c), layout.radix());
             }
         },
         |a, b| a + b,

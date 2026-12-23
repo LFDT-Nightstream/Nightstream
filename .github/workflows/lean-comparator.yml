@@ -51,7 +51,9 @@ jobs:
         run: lake exe cache get
 
       - name: Compare the frozen statements and replay proofs with nanoda
-        run: bash scripts/check_comparator.sh
+        run: |
+          bash scripts/check_comparator.sh
+          bash scripts/check_comparator_v2key28.sh
 
       - name: Check out the external lattice proofs at the audited revision
         uses: actions/checkout@v7

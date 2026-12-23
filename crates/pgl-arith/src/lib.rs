@@ -24,5 +24,5 @@ pub mod wire;
 pub use e::E;
 pub use fq::{Fq, Q};
 pub use ring::Ring;
-pub use rq::{B_C, Challenge, D, DRAW, LOG_SLOTS, Pieces, Products, Rq, U320};
+pub use rq::{B_C, Challenge, D, DRAW, LOG_SLOTS, Pieces, Products, Rq, U320, spectral};
 pub use wire::Wire;

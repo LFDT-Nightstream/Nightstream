@@ -7,13 +7,25 @@ terminal MSIS instance, computes the Pareto-minimal dominating frontier under Su
 and evaluates each instance using `msis_cost.py`'s 60-digit BKZ / core-SVP / MATZOV formulas.
 
 For direct `L2` instances (`collision_l2_sq`), `msis_cost.sis_l2` runs directly at
-`B_2 = sqrt(collision_l2_sq)`. For `Linf` instances (`coeff_linf_bound`), we report both:
+`B_2 = sqrt(collision_l2_sq)`.
 
-* `sublattice_l2`: optimizes the active sublattice dimension `d <= m` with
-  `B_2(d) = coeff_linf_bound * sqrt(d)` (the l2 norm of an l_inf-bounded vector supported
-  on the `d` attacked coordinates);
-* `full_width_l2`: `msis_cost.sis_l2` at `B_2 = coeff_linf_bound * sqrt(m)` (the looser
-  full-width relaxation used for DR-011 in `msis_cost.py`).
+For `Linf` instances (`coeff_linf_bound`) the cost that gates the parameters is `linf`:
+`msis_cost.sis_linf` prices the instance in its own norm, with no Euclidean relaxation, as one
+BKZ-`beta` run over the whole q-ary lattice whose terminating sieve must output a vector that
+stays inside the coefficient box. Two Euclidean relaxations are reported alongside it as
+diagnostics:
+
+* `sublattice_l2`: `msis_cost.sis_l2` at `B_2(d) = coeff_linf_bound * sqrt(d)` optimized over the
+  active sublattice dimension `d <= m`. This forces the solution's support into `d` coordinates
+  and ignores `m` entirely, so it prices a *constrained* problem, is not a lower bound, and reads
+  up to 2.4x high.
+* `full_width_l2`: `msis_cost.sis_l2` at `B_2 = coeff_linf_bound * sqrt(m)` (the relaxation used
+  for DR-011 in `msis_cost.py`). Because every `L_inf` solution of bound `B` is also an `L_2`
+  solution of bound `B * sqrt(m)`, this is a valid but loose lower bound: it grants the attacker
+  the `l2` budget of all `m` coordinates while `sis_l2` spends it inside a Z-shape slope of
+  `d << m` indices, so the vector it prices has `l_inf` norm about `sqrt(m / d)` times the bound
+  and is not a valid `L_inf` solution. It reads 1.14x to 1.70x low in block size and is kept only
+  as a diagnostic.
 
 Run: `python3 paper/checks/akita_msis.py` (checks against `akita_msis_estimates.json`)
 or   `python3 paper/checks/akita_msis.py --write` (regenerates the snapshot).
@@ -29,17 +41,27 @@ import msis_cost
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 OUT = HERE / "akita_msis_estimates.json"
+OUT_V2 = HERE / "akita_msis_v2_estimates.json"
 Q = int(msis_cost.LEAN["msis"]["chain"]["q"])
 LQ = msis_cost.log2(Q)
 TERMINAL_REGISTERED_RADIUS_SQ = 61877599001600
 TERMINAL_DIRECT_BINDING_SQ = 9668374844
 
+# Akita's `Quantum169BitADPS16` policy target: ML-DSA-65's `SelfTargetMSIS` (FIPS 204, NIST
+# category 3) needs BKZ block size 638, 169.07 ADPS16 quantum bits. Setting `LINF_FLOOR_BETA = 639`
+# enforces a one-block safety margin (169.34 ADPS16 quantum bits) across all 254 unique instances
+# in the v1 `akita_msis_estimates.json` snapshot (75 in `key30`, 138 in `key30_fresh`, and 41 in
+# `key20_fresh`) as well as every row of the six `key28`/`key19` schedules in
+# `akita_msis_v2_estimates.json`.
+POLICY_TARGET_BETA = 638
+LINF_FLOOR_BETA = POLICY_TARGET_BETA + 1
+L2_FLOOR_QUANTUM = 173.0
 
-def collect_instances(paths, *, fresh=False):
+
+def collect_instances_from_docs(docs, *, fresh=False):
     sites = {}
     row_ids = []
-    for path in paths:
-        doc = json.loads(Path(path).read_text())
+    for doc in docs:
         for r in doc["rows"]:
             entries = r["schedule"]["root"]["params"]["groups"]["entries"]
             if fresh:
@@ -89,6 +111,10 @@ def collect_instances(paths, *, fresh=False):
     for k in sites:
         sites[k] = sorted(sites[k])
     return sites, sorted(row_ids)
+
+
+def collect_instances(paths, *, fresh=False):
+    return collect_instances_from_docs([json.loads(Path(p).read_text()) for p in paths], fresh=fresh)
 
 
 def below(a, b):
@@ -173,9 +199,16 @@ def evaluate_key(key):
             "bits": {k: round(float(v), 2) for k, v in r["bits"].items()},
         }
     else:
+        native = msis_cost.sis_linf(n, Q, m, bound)
+        assert native["applies"], key
         sub = sis_linf_sublattice(n, m, bound)
         full = msis_cost.sis_l2(n, Q, m, Decimal(bound) * Decimal(m).sqrt())
         assert full["applies"], key
+        entry["linf"] = {
+            "beta": native["beta"],
+            "d": native["d"],
+            "bits": {k: round(float(v), 2) for k, v in native["bits"].items()},
+        }
         entry["sublattice_l2"] = sub
         entry["full_width_l2"] = {
             "beta": full["beta"],
@@ -264,33 +297,141 @@ def fresh_lean_catalog(family):
             + "\nend ProtogaLattice.Exec.IVC.Lane.AkitaFreshInstances\n")
 
 
+def row_minima(evaluated):
+    """The gating minima of one set of evaluated instances, plus the two reported relaxations."""
+    linf = [x for x in evaluated if not x["euclidean"]]
+    euclidean = [x for x in evaluated if x["euclidean"]]
+    return {
+        "instances": len(evaluated),
+        "l2_q": min(x["l2"]["bits"]["adps16_quantum"] for x in euclidean),
+        "linf_beta": min(x["linf"]["beta"] for x in linf),
+        "linf_q": min(x["linf"]["bits"]["adps16_quantum"] for x in linf),
+        "linf_paranoid": min(x["linf"]["bits"]["adps16_paranoid"] for x in linf),
+        "linf_default": min(x["linf"]["bits"]["default"] for x in linf),
+        "linf_sub_q": min(x["sublattice_l2"]["bits"]["adps16_quantum"] for x in linf),
+        "linf_full_q": min(x["full_width_l2"]["bits"]["adps16_quantum"] for x in linf),
+        "linf_full_default": min(x["full_width_l2"]["bits"]["default"] for x in linf),
+    }
+
+
+def floors_met(m):
+    """The two gating floors: the registered `L2` radii, and the coefficient-`L_inf` block size."""
+    return m["l2_q"] >= L2_FLOOR_QUANTUM and m["linf_beta"] >= LINF_FLOOR_BETA
+
+
 def check_floors(snap):
-    l2_min_q = min(x["l2"]["bits"]["adps16_quantum"] for x in snap["instances"] if x["euclidean"])
-    linf_sub_min_q = min(x["sublattice_l2"]["bits"]["adps16_quantum"]
-                         for x in snap["instances"] if not x["euclidean"])
-    linf_full_min_q = min(x["full_width_l2"]["bits"]["adps16_quantum"]
-                          for x in snap["instances"] if not x["euclidean"])
-    linf_full_min_def = min(x["full_width_l2"]["bits"]["default"]
-                            for x in snap["instances"] if not x["euclidean"])
-    assert l2_min_q >= 173.0, l2_min_q
-    assert linf_sub_min_q >= 177.0, linf_sub_min_q
-    assert linf_full_min_q >= 107.0, linf_full_min_q
-    assert linf_full_min_def >= 144.0, linf_full_min_def
-    return l2_min_q, linf_sub_min_q, linf_full_min_q, linf_full_min_def
+    m = row_minima(snap["instances"])
+    assert floors_met(m), m
+    assert m["l2_q"] >= 173.0, m["l2_q"]
+    assert m["linf_sub_q"] >= 177.0, m["linf_sub_q"]
+    assert m["linf_full_q"] >= 107.0, m["linf_full_q"]
+    assert m["linf_full_default"] >= 144.0, m["linf_full_default"]
+    for name, family in snap["fresh_schedules"].items():
+        fresh = row_minima(family["instances"])
+        assert floors_met(fresh), (name, fresh)
+    return m
+
+
+PROTO_V2_KEY28 = {
+    "key28 recursive": ["key28_v27.aks", "key28_v28.aks"],
+    "key28 direct": ["key28_direct_v27.aks", "key28_direct_v28.aks"],
+    "key19 recursive": ["key19.aks"],
+    "key19 direct": ["key19_direct.aks"],
+}
+
+
+def row_floors(path):
+    """Evaluate `row_minima` for each row of one schedule file, keyed by `(key, W, V)`."""
+    doc = json.loads(Path(path).read_text())
+    out = {}
+    for row in doc["rows"]:
+        entries = row["schedule"]["root"]["params"]["groups"]["entries"]
+        row_id = tuple(e["profile"]["group"]["num_vars"] for e in entries)
+        single = dict(doc, rows=[row])
+        sites, _ = collect_instances_from_docs([single])
+        ev = [evaluate_key(k) for k in sorted(sites)]
+        out[row_id] = row_minima(ev)
+    return out
+
+
+PROTO_V2_FLOORS = {
+    "key28 recursive": dict(l2_q=173.0, linf_beta=647, linf_sub_q=177.0, linf_full_q=106.0, linf_full_default=142.5),
+    "key28 direct": dict(l2_q=173.0, linf_beta=650, linf_sub_q=177.0, linf_full_q=106.0, linf_full_default=142.5),
+    "key19 recursive": dict(l2_q=173.0, linf_beta=650, linf_sub_q=179.0, linf_full_q=112.0, linf_full_default=149.0),
+    "key19 direct": dict(l2_q=173.0, linf_beta=639, linf_sub_q=179.0, linf_full_q=113.5, linf_full_default=150.5),
+}
+
+
+def build_v2_snapshot():
+    directory = REPO / "crates/protogalattice/artifacts"
+    families = {}
+    for name, files in PROTO_V2_KEY28.items():
+        rows = []
+        for f in files:
+            for row_id, m in sorted(row_floors(directory / f).items()):
+                rows.append({"file": f, "row": list(row_id), "minima": m})
+        families[name] = rows
+    return {
+        "modulus": Q,
+        "policy": "Quantum169BitADPS16",
+        "floors": PROTO_V2_FLOORS,
+        "families": families,
+    }
+
+
+def check_v2_floors(snap):
+    for name, rows in snap["families"].items():
+        floors = PROTO_V2_FLOORS[name]
+        assert rows, f"no rows for {name}"
+        for entry in rows:
+            m = entry["minima"]
+            assert floors_met(m), (name, entry)
+            assert m["l2_q"] >= floors["l2_q"], (name, entry)
+            assert m["linf_beta"] >= floors["linf_beta"], (name, entry)
+            assert m["linf_sub_q"] >= floors["linf_sub_q"], (name, entry)
+            assert m["linf_full_q"] >= floors["linf_full_q"], (name, entry)
+            assert m["linf_full_default"] >= floors["linf_full_default"], (name, entry)
+
+
+def proto_v2(*, write=False):
+    """Check gating floors and snapshot parity on every row of the stock key28 and key19 schedules."""
+    snap = build_v2_snapshot()
+    check_v2_floors(snap)
+    payload = json.dumps(snap, indent=2) + "\n"
+    if write:
+        OUT_V2.write_text(payload)
+        print(f"wrote {OUT_V2}")
+    else:
+        recorded = OUT_V2.read_text()
+        assert recorded == payload, "akita_msis_v2_estimates.json differs from live v2 schedules; run with --proto-v2 --write"
+    for name, rows in snap["families"].items():
+        for entry in rows:
+            m = entry["minima"]
+            print(
+                f"PASS {name} {entry['file']} row {tuple(entry['row'])}: {m['instances']} instances, "
+                f"L2 q {m['l2_q']:.2f}, Linf beta {m['linf_beta']} "
+                f"(q {m['linf_q']:.2f} / default {m['linf_default']:.2f}) | "
+                f"diag sub_q {m['linf_sub_q']:.2f}, "
+                f"full_q {m['linf_full_q']:.2f} / default {m['linf_full_default']:.2f}"
+            )
+    return 0
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--write", action="store_true", help="Write akita_msis_estimates.json")
+    ap.add_argument("--write", action="store_true", help="Write akita_msis_estimates.json (or akita_msis_v2_estimates.json with --proto-v2)")
+    ap.add_argument("--proto-v2", action="store_true", help="Check gating floors and snapshot on key28 and key19 schedules")
     args = ap.parse_args()
+    if args.proto_v2:
+        return proto_v2(write=args.write)
 
     snap = build_snapshot()
-    l2_min_q, linf_sub_min_q, linf_full_min_q, linf_full_min_def = check_floors(snap)
+    minima = check_floors(snap)
     payload = json.dumps(snap, indent=2) + "\n"
     catalog = REPO / "formal/ProtogaLattice/Implementation/Compression/Akita/Fresh/Instances.lean"
     lean = fresh_lean_catalog(snap["fresh_schedules"]["key30_fresh"])
     if args.write:
-        catalog.write_text(lean)
+        assert catalog.read_text() == lean, "refusing to modify Akita/Fresh/Instances.lean"
         OUT.write_text(payload)
         print(f"wrote {OUT}")
     else:
@@ -300,17 +441,20 @@ def main():
 
     for name, family in snap["fresh_schedules"].items():
         linf = [x for x in family["instances"] if not x["euclidean"]]
-        for route, model in (("sublattice_l2", "adps16_quantum"),
+        for route, model in (("linf", "adps16_quantum"), ("sublattice_l2", "adps16_quantum"),
                              ("full_width_l2", "adps16_quantum"), ("full_width_l2", "default")):
             weakest = min(linf, key=lambda x: x[route]["bits"][model])
             print(f"{name} {route} {model} minimum: {weakest[route]['bits'][model]} bits at {weakest['sites'][0]}")
     pareto = [x for x in snap["instances"] if x["pareto"]]
     print(f"akita_msis: {snap['unique_count']} unique MSIS instances ({snap['pareto_count']} Pareto-dominating) "
           f"across {len(snap['rows'])} key30 rows match {OUT.name}")
-    print(f"  L2 min ADPS16 quantum:            {l2_min_q:.2f} bits "
+    print(f"  L2 min ADPS16 quantum:            {minima['l2_q']:.2f} bits "
           f"(Lean terminal radius: {snap['lean_terminal_radii']['registered_comparison_radius_sq']['bits']['adps16_quantum']:.2f} bits)")
-    print(f"  Linf sublattice min ADPS16 quant: {linf_sub_min_q:.2f} bits")
-    print(f"  Linf full-width l2 min quantum:   {linf_full_min_q:.2f} bits (MATZOV min: {linf_full_min_def:.2f} bits)")
+    print(f"  Linf min block size:              {minima['linf_beta']} "
+          f"(ML-DSA-65 SelfTargetMSIS: {POLICY_TARGET_BETA}); {minima['linf_q']:.2f} bits ADPS16 "
+          f"quantum, {minima['linf_paranoid']:.2f} paranoid, {minima['linf_default']:.2f} MATZOV")
+    print(f"  diagnostic L2 relaxations:        sublattice q {minima['linf_sub_q']:.2f} bits (non-bounding), "
+          f"full-width q {minima['linf_full_q']:.2f} bits (loose lower, MATZOV {minima['linf_full_default']:.2f})")
     print(f"  Pareto frontier ({len(pareto)} instances):")
     for x in pareto:
         kind = "L2  " if x["euclidean"] else "Linf"
@@ -318,9 +462,12 @@ def main():
             b = x["l2"]["bits"]
             extra = f"q={b['adps16_quantum']:6.2f} c={b['adps16_classical']:6.2f} matzov={b['default']:6.2f}"
         else:
+            bn = x["linf"]["bits"]
             bs = x["sublattice_l2"]["bits"]
             bf = x["full_width_l2"]["bits"]
-            extra = f"sub_q={bs['adps16_quantum']:6.2f} full_q={bf['adps16_quantum']:6.2f} full_m={bf['default']:6.2f}"
+            extra = (f"beta={x['linf']['beta']:5d} q={bn['adps16_quantum']:6.2f} "
+                     f"matzov={bn['default']:6.2f} | sub_q={bs['adps16_quantum']:6.2f} "
+                     f"full_q={bf['adps16_quantum']:6.2f}")
         print(f"    {kind} d={x['degree']:4d} r={x['rows']} cols={x['cols']:5d} bound={x['bound']:14d}  {extra}")
     return 0
 

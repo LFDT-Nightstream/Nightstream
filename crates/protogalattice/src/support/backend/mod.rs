@@ -67,7 +67,9 @@ pub use cpu::Cpu;
 #[cfg(all(feature = "prover", feature = "compress"))]
 pub(crate) use cpu::MAX_COMMIT_BATCH;
 pub use crate::folding::SparseColumnWeights;
-pub(crate) use secret::{ChallengeRows, ClaimScale, Reason, Scaled, TernaryScaled, with_dit};
+pub(crate) use secret::{ChallengeRows, ClaimScale, Reason, Scaled, SeptenaryScaled, TernaryScaled, with_dit};
+#[cfg(test)]
+pub(crate) use secret::{REACH7, nc7, septenary_step};
 pub use secret::{Assignment, Secret, SecretVec, Witness};
 pub use crate::support::commitment::{CommitKey, KeySource};
 

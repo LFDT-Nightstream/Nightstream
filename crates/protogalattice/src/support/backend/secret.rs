@@ -256,6 +256,45 @@ impl Secret<Fq> {
         (digits, Secret(Fq::reduce(outside)))
     }
 
+    /// [`Secret::lane_digits`] in the balanced radix `radix` (`3` for ternary, `7` for balanced
+    /// base-7 digits in `[−3, 3]`, where 23 digits cover every element of `F_q`).
+    pub fn lane_digits_radix(self, width: usize, radix: u32) -> ([Secret<Fq>; D], Secret<Fq>) {
+        assert!(matches!(radix, 3 | 7), "unsupported digit radix {radix}");
+        if radix == 3 {
+            return self.lane_digits(width);
+        }
+        let mut c = self.0.centre();
+        let mut digits = [Secret(Fq::ZERO); D];
+        for d in &mut digits[..width.min(D)] {
+            *d = Secret(Fq::from_i64(septenary_step(&mut c)));
+        }
+        let outside = ((c | c.wrapping_neg()) as u64) >> 63;
+        (digits, Secret(Fq::reduce(outside)))
+    }
+
+    /// [`Secret::single_lane_digit`] in the balanced radix `radix`.
+    pub(crate) fn single_lane_digit_radix(self, radix: u32) -> (Secret<Fq>, Secret<Fq>) {
+        assert!(matches!(radix, 3 | 7), "unsupported digit radix {radix}");
+        if radix == 3 {
+            return self.single_lane_digit();
+        }
+        let mut c = self.0.centre();
+        let digit = Secret(Fq::from_i64(septenary_step(&mut c)));
+        let outside = ((c | c.wrapping_neg()) as u64) >> 63;
+        (digit, Secret(Fq::reduce(outside)))
+    }
+
+    /// [`Secret::outside_span`] in the balanced radix `radix`: whether `|centre(z)|` exceeds
+    /// `(radix^width − 1)/2`.
+    pub(crate) fn outside_span_radix(self, width: usize, radix: u32) -> Secret<Fq> {
+        assert!(matches!(radix, 3 | 7), "unsupported digit radix {radix}");
+        if radix == 3 {
+            return self.outside_span(width);
+        }
+        let outside = REACH7.get(width).map_or(0, |bound| self.0.abs_centre().ct_gt(bound).unwrap_u8());
+        Secret(Fq::reduce(u64::from(outside)))
+    }
+
     /// The low balanced ternary digit and its one-column fit flag.
     pub(crate) fn single_lane_digit(self) -> (Secret<Fq>, Secret<Fq>) {
         let mut c = self.0.centre();
@@ -324,6 +363,12 @@ impl Secret<E> {
         Secret(E { re: v.re * (common + (twice_b2 + twice_b2)), im: v.im * (common + (a2 + a2)) })
     }
 
+    /// Π_NC's range polynomial at `b = 4`, `NC(w) = w(w² − 1)(w² − 4)(w² − 9)`.
+    #[inline(always)]
+    pub(crate) fn septenary_range(self) -> Self {
+        Secret(nc7(self.0))
+    }
+
     /// `Fq2.ofBase` on a secret coefficient (the sum-check's coefficient and row tables).
     pub fn from_base(a: Secret<Fq>) -> Secret<E> {
         Secret(E::from_base(a.0))
@@ -350,6 +395,52 @@ impl Secret<E> {
     pub(crate) fn im(self) -> Secret<Fq> {
         Secret(self.0.im)
     }
+}
+
+/// [`Secret::septenary_range`] on a value.
+#[inline(always)]
+pub(crate) fn nc7(v: E) -> E {
+    let s = v * v;
+    v * (((s - E::from_base(Fq::reduce(14))) * s + E::from_base(Fq::reduce(49))) * s - E::from_base(Fq::reduce(36)))
+}
+
+/// `NC` at `b = 4` on a small integer, `|v| ≤ 51` so `|NC(v)| < 2^41`.
+#[inline(always)]
+fn nc7_int(v: i64) -> i64 {
+    let s = v * v;
+    v * (s - 1) * (s - 4) * (s - 9)
+}
+
+/// `(7^i − 1)/2` for `i < 23`, the reach of `i` balanced base-7 digits.
+pub(crate) const REACH7: [u64; 23] = {
+    let mut reach = [0; 23];
+    let mut i = 1;
+    while i < reach.len() {
+        reach[i] = 7 * reach[i - 1] + 3;
+        i += 1;
+    }
+    reach
+};
+
+/// One round of balanced base-7 digits on `c`, `|c| ≤ (q − 1)/2 < 2^63 − 3`: the digit
+/// `d ∈ [−3, 3]` with `c ≡ d (mod 7)`, and `c` becomes `(c − d)/7`. Branchless and division-free:
+/// tests which of `c − d` is divisible by 7 by multiplying with `INV7 = 7⁻¹ mod 2^64` and checking
+/// signed range `[−A, A]` (`A = (2^63 − 1)/7`), then divides exactly by the same multiplication
+/// (proved in Lean `Proofs/IVC/Scheme/Septenary.lean`).
+#[inline(always)]
+pub(crate) fn septenary_step(c: &mut i64) -> i64 {
+    const INV7: u64 = 0x6DB6_DB6D_B6DB_6DB7;
+    const A: u64 = (i64::MAX / 7) as u64;
+    let multiple_of_7 = |x: i64| -> i64 {
+        let (_, outside) = (2 * A).overflowing_sub((x as u64).wrapping_mul(INV7).wrapping_add(A));
+        !outside as i64
+    };
+    let digit = multiple_of_7(c.wrapping_sub(1))
+        - multiple_of_7(c.wrapping_add(1))
+        + 2 * (multiple_of_7(c.wrapping_sub(2)) - multiple_of_7(c.wrapping_add(2)))
+        + 3 * (multiple_of_7(c.wrapping_sub(3)) - multiple_of_7(c.wrapping_add(3)));
+    *c = (c.wrapping_sub(digit) as u64).wrapping_mul(INV7) as i64;
+    digit
 }
 
 /// One round of DR-010's balanced ternary digits on `c`, `|c| < 2^63`: the digit `d ∈ {−1, 0, 1}`
@@ -657,6 +748,50 @@ impl ClaimScale for TernaryScaled {
     }
 }
 
+/// [`TernaryScaled`] for balanced base-7 digits `d ∈ [−3, 3]`: accumulate `d + 3` times the two
+/// 32-bit halves of each scalar, and subtract three times the scalars' sum at reduction.
+#[derive(Clone, Copy)]
+pub(crate) struct SeptenaryScaled {
+    low: [u64; D],
+    high: [u64; D],
+    bias: u128,
+}
+
+impl SeptenaryScaled {
+    /// The most elements whose claims this accumulator sums without a limb wrapping:
+    /// each element contributes at most `6 * (2^32 - 1)` to `low[t]` and `high[t]`, and
+    /// `2^23 * 6 * (2^32 - 1) = 3 * 2^56 - 3 * 2^24 < 2^64` (headroom `> 6` bits; `bias`
+    /// accumulates `2^23 * q < 2^87 < 2^128`).
+    pub(crate) const FITS: usize = 1 << 23;
+}
+
+impl Default for SeptenaryScaled {
+    fn default() -> Self {
+        Self { low: [0; D], high: [0; D], bias: 0 }
+    }
+}
+
+impl ClaimScale for SeptenaryScaled {
+    type Operand = Secret<[u32; D]>;
+    fn prepare(x: &Secret<Rq>) -> Self::Operand {
+        Secret(core::array::from_fn(|t| (x.0.coeff(t).centre() + 3) as u32))
+    }
+    fn accumulate(sum: &mut Secret<Self>, c: Fq, x: &Self::Operand) {
+        let low = c.get() as u32;
+        let high = (c.get() >> 32) as u32;
+        for (t, &digit) in x.0.iter().enumerate() {
+            sum.0.low[t] += u64::from(digit) * u64::from(low);
+            sum.0.high[t] += u64::from(digit) * u64::from(high);
+        }
+        sum.0.bias += u128::from(c.get());
+    }
+    fn finish(sum: &Secret<Self>) -> Secret<Rq> {
+        Secret(Rq::from_coeffs(core::array::from_fn(|t| {
+            reduce_i128(i128::from(sum.0.low[t]) + (i128::from(sum.0.high[t]) << 32) - 3 * sum.0.bias as i128)
+        })))
+    }
+}
+
 #[cfg(feature = "compress")]
 impl Secret<pgl_arith::rq::evaluations::EvaluationProducts> {
     pub(crate) fn add_evaluations<const N: usize>(
@@ -876,7 +1011,7 @@ impl Secret<Rq> {
             let mut sum = [0i128; 2];
             for (y, e) in line.iter().enumerate() {
                 let v = d[2 * y] + x as i64 * (d[2 * y + 1] - d[2 * y]);
-                let nc = (1 - b..b).fold(1, |p, a| p * (v - a)) as i128;
+                let nc = if b == 4 { nc7_int(v) } else { (1 - b..b).fold(1, |p, a| p * (v - a)) } as i128;
                 sum[0] += nc * e[0] as i128;
                 sum[1] += nc * e[1] as i128;
             }
@@ -1035,7 +1170,7 @@ impl Secret<Rq> {
             };
             for y in 0..pairs {
                 let v = at[y];
-                let nc = (1..b as u64).fold(v, |p, k| p * (v * v - E::from_base(Fq::reduce(k * k))));
+                let nc = if b == 4 { nc7(v) } else { (1..b as u64).fold(v, |p, k| p * (v * v - E::from_base(Fq::reduce(k * k)))) };
                 let [re, im, im2] = line[y];
                 mac(0, nc.re, re);
                 mac(0, nc.im, im2);

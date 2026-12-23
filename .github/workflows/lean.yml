@@ -159,7 +159,20 @@ jobs:
             lake env lean --run "$1"
           }
           lake exe pgl-vectors
+          lake exe pgl-toom8x4-vectors
+          lake exe pgl-sampler-v2-vectors
+          python3 ../vectors/sampler_v2_check.py
           run_script scripts/params_vectors.lean
+          run_script scripts/params_v2_vectors.lean
+          python3 ../paper/checks/v2_security.py
+          lake exe pgl-lane-fs-key28-vectors
+          python3 ../vectors/lane_fs_key28_check.py
+          lake exe pgl-lane-package-key28-vectors
+          python3 ../vectors/lane_package_key28_check.py --pack
+          run_script scripts/kernel_vectors.lean
+          lake build --wfail pgl-compare-kernels
+          .lake/build/bin/pgl-compare-kernels smoke
+          python3 ../vectors/kernels_check.py
           run_script scripts/joint_memory_vectors.lean
           python3 ../vectors/joint_memory_check.py
           lake build --wfail +tests.Exec.ExecJointLive +VCVio.Algorithms.Sha2
@@ -170,6 +183,9 @@ jobs:
           lake exe pgl-kind15-profiles
           run_script scripts/kind15_root_descriptors.lean
           lake exe pgl-kind15-vector
+          lake exe pgl-kind15-key28-vector
+          lake exe pgl-compression-binding-vectors
+          python3 ../vectors/compression_v2_binding_check.py
           lake exe pgl-akita-terminal-vector
           lake exe pgl-circuit-vectors
           lake exe pgl-lane-fs-vectors

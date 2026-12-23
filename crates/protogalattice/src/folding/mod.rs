@@ -32,9 +32,13 @@
 //!
 //! **Bytes.** [`LaneKey`] is wire kind 11: the profile, the application's summary with its sizes
 //! `ℓ₁` and `ℓz` and its public cells, and the pp digest, the tags recomputed on decode.
-//! [`LaneBundle`] is wire kind 13: the step's body, then the proof, exactly `stackProofLen` bytes
-//! at `kl = kh`. A decoder takes every size from the [`LaneKey`], checks every word canonical,
-//! refuses any byte more or less, and recomputes the digest.
+//! [`LaneBundle`] is wire kind 13: the step's body, then the proof (`stackProofLen` bytes at
+//! `kl = kh`, plus four trailing canonical LE8 DR-041 nonce words on bounded-nonce profiles, e.g.
+//! `5,856` bytes at `key28`). Decoders take every size from the [`LaneKey`], refuse any byte
+//! more or less, and check canonicality of decoded header/state/commitment words (leaving
+//! proof-word canonicality to `verify_lane` / `replay_proof`); [`LaneAccumulator::from_bytes`]
+//! recomputes the accumulator digest, while [`LaneBundle::from_bytes`] decodes the body without
+//! computing a digest.
 //!
 //! **The prover** (`prover`) is DR-027's prover body on the lane cube, with DR-030's readings, its
 //! own kernels behind the backend's lane session
@@ -105,6 +109,8 @@ use crate::circuit::ccs::shape::{Profile, ShapeError, StepShape};
 use crate::support::wire::{FormatError, Kind, Reader, Writer};
 
 pub(crate) use accumulator::record_acc;
+#[cfg(feature = "prover")]
+pub(crate) use transcript::schedule::zero_proof_nonces;
 pub(crate) use transcript::schedule::{StackTags, T, ell2};
 
 /// What a step verifier on the lane cube holds: the shape, the application's summary (terms,
@@ -152,21 +158,35 @@ impl LaneKey {
     pub fn pp(&self) -> PpDigest {
         self.pp
     }
-    /// `stackProofLen` at `kl = kh` in bytes, recorded from the schedule:
-    /// `16 (ℓ₀ + ℓ₁) kh + 32 J + 5 · 512`, 5,952 at v1 (computed).
+    /// Proof words carried by a step bundle: `stackProofLen / 8` plus four trailing nonce words
+    /// on bounded-nonce profiles (`744` at v1, `732` at `key28`).
+    pub(crate) fn proof_words(&self) -> usize {
+        self.tags.proof_words() + self.shape.bounded_nonce_words()
+    }
+    /// Step proof length in bytes (`5,952` at v1; `5,856` at `key28` including the four DR-041
+    /// nonce words).
     pub fn proof_len(&self) -> usize {
-        codec::WORD_BYTES * self.tags.proof_words()
+        codec::WORD_BYTES * self.proof_words()
     }
     pub(crate) fn tags(&self) -> &StackTags {
         &self.tags
     }
 
-    /// Versioned canonical bytes, wire kind 11 (`crate::support::wire`; not covered by any DR yet): the
-    /// profile, `ℓ₁` and `ℓz`, the summary with its public cells, the pp digest.
+    /// Versioned canonical bytes, wire kind 11 (`crate::support::wire`): the profile, `ℓ₁` and
+    /// `ℓz`, the summary with its public cells, and the pp digest. Profiles with `op_bound == 128`
+    /// use `protocol.version()` (`1` for v1, `2` for compact v2); bounded-nonce profiles
+    /// (`op_bound < 128`) use `protocol.version() + 2` (`3` for v1, `4` for compact v2) and
+    /// serialize `op_bound` as a little-endian `u64` right after `max_folds`.
     pub fn to_bytes(&self) -> Vec<u8> {
         let p = self.shape.profile();
-        let mut w = Writer::versioned(Kind::LaneKey, self.protocol.version());
-        w.u32(p.kappa).u32(p.nc_b).u32(p.max_folds).u32(self.shape.ell1() as u32).u32(self.shape.ellz() as u32);
+        let bounded = p.op_bound != Profile::V1.op_bound;
+        let version = if bounded { self.protocol.version() + 2 } else { self.protocol.version() };
+        let mut w = Writer::versioned(Kind::LaneKey, version);
+        w.u32(p.kappa).u32(p.nc_b).u32(p.max_folds);
+        if bounded {
+            w.u64(p.op_bound);
+        }
+        w.u32(self.shape.ell1() as u32).u32(self.shape.ellz() as u32);
         self.summary.write_body(&mut w);
         w.words(self.pp.words()).finish()
     }
@@ -178,8 +198,22 @@ impl LaneKey {
 
     /// Decode a verifier key under the protocol selected by the caller.
     pub fn from_protocol_bytes(protocol: LaneProtocol, bytes: &[u8]) -> Result<Self, FormatError> {
-        let mut r = Reader::versioned(bytes, Kind::LaneKey, protocol.version())?;
-        let profile = Profile::V1.with_kappa(r.u32()?).with_nc_b(r.u32()?).with_max_folds(r.u32()?);
+        let (mut r, version) = Reader::header(bytes, Kind::LaneKey)?;
+        let bounded = if version == protocol.version() {
+            false
+        } else if version == protocol.version() + 2 {
+            true
+        } else {
+            return Err(FormatError::Version(version));
+        };
+        let mut profile = Profile::V1.with_kappa(r.u32()?).with_nc_b(r.u32()?).with_max_folds(r.u32()?);
+        if bounded {
+            let op_bound = r.u64()?;
+            if op_bound == Profile::V1.op_bound {
+                return Err(FormatError::Invalid);
+            }
+            profile.op_bound = op_bound;
+        }
         let (ell1, ellz, s, n_terms) = (r.u32()?, r.u32()?, r.u32()?, r.u32()?);
         let rows = ell1.checked_add(pgl_arith::LOG_SLOTS as u32).filter(|&l| l < usize::BITS).ok_or(FormatError::Invalid)?;
         if ellz >= usize::BITS {
@@ -194,9 +228,9 @@ impl LaneKey {
     }
 }
 
-/// What one step on the lane cube sends: its output state `s_out`, the fresh commitment and the
-/// proof's bytes (`encodeStackProof` at `kl = kh`), a light step's body. The input of
-/// [`verify_lane`].
+/// What one step on the lane cube sends: its output state `s_out`, the fresh commitment, and the
+/// proof's bytes (`encodeStackProof` at `kl = kh`, plus four trailing canonical LE8 DR-041 nonce
+/// words on bounded-nonce profiles), a light step's body. The input of [`verify_lane`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LaneBundle(Body, LaneProtocol);
 
@@ -215,7 +249,9 @@ impl LaneBundle {
     pub fn fresh(&self) -> &Commitment {
         &self.0.fresh
     }
-    /// The proof's bytes, exactly Lean's `encodeStackProof` at `kl = kh`.
+    /// The proof's bytes: Lean's `encodeStackProof` at `kl = kh`, followed by four canonical
+    /// little-endian DR-041 nonce words (`32` bytes) on bounded-nonce profiles (`5,824 + 32 =
+    /// 5,856` bytes at `key28`).
     pub fn proof(&self) -> &[u8] {
         &self.0.proof
     }

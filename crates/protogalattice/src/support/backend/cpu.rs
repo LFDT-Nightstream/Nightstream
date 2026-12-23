@@ -46,7 +46,7 @@ use subtle::Choice;
 use zeroize::Zeroize;
 
 use super::{
-    Backend, BackendError, ChallengeRows, DecideKernels, LaneDecideInputs, LaneDecideJob, LaneInputs, LaneJob, ResidentWitness, RoundOracle, Scaled, Secret, SecretVec, StepKernels, TernaryScaled, Upload, Witness,
+    Backend, BackendError, ChallengeRows, DecideKernels, LaneDecideInputs, LaneDecideJob, LaneInputs, LaneJob, ResidentWitness, RoundOracle, Scaled, Secret, SecretVec, SeptenaryScaled, StepKernels, TernaryScaled, Upload, Witness,
     with_dit,
 };
 use crate::folding::{self, LaneTables};
@@ -461,19 +461,28 @@ impl Cpu {
         let columns = folding::SparseColumnWeights::new(setup, point, budget, threads);
         let count = 1 << setup.verifier_key().shape().ellz();
         let digits = signed.as_chunks::<D>().0;
-        let claims = folding::secret_claims::<1, TernaryScaled>(
-            setup.private_matrices(),
-            setup.columns(),
-            setup.owners(),
-            count,
-            &[Rq::ONE],
-            |j| [digits.get(j).map_or_else(|| witness[j], Secret::<Rq>::from_signed)],
-            witness.len().max(digits.len()),
-            setup.used_rows(),
-            point,
-            threads,
-            columns.as_ref(),
-        );
+        macro_rules! claims_with {
+            ($scale:ty) => {
+                folding::secret_claims::<1, $scale>(
+                    setup.private_matrices(),
+                    setup.columns(),
+                    setup.owners(),
+                    count,
+                    &[Rq::ONE],
+                    |j| [digits.get(j).map_or_else(|| witness[j], Secret::<Rq>::from_signed)],
+                    witness.len().max(digits.len()),
+                    setup.used_rows(),
+                    point,
+                    threads,
+                    columns.as_ref(),
+                )
+            };
+        }
+        let claims = match DigitScale::of(setup.layout()) {
+            DigitScale::Ternary => claims_with!(TernaryScaled),
+            DigitScale::Septenary => claims_with!(SeptenaryScaled),
+            DigitScale::Field => claims_with!(Scaled),
+        };
         (claims, columns)
     }
 
@@ -725,6 +734,23 @@ impl Backend for Cpu {
     }
 }
 
+/// How a fresh witness's digit elements are scaled into their claims.
+enum DigitScale {
+    Ternary,
+    Septenary,
+    Field,
+}
+
+impl DigitScale {
+    fn of(layout: &crate::folding::Layout) -> DigitScale {
+        match layout.radix() {
+            7 if layout.m() <= SeptenaryScaled::FITS => DigitScale::Septenary,
+            7 => DigitScale::Field,
+            _ => DigitScale::Ternary,
+        }
+    }
+}
+
 /// One step on the lane cube's data (DR-030): its inputs, the run's witness `w₀`, the fresh
 /// witness `w₁ = encodeLaneC(z)` on the elements the assignment's columns reach, made when the
 /// step opens (a lane takes a digit of a column, so an element of `w₁` is not a function of one
@@ -748,7 +774,16 @@ impl CpuLane<'_> {
         let zero = Secret::new(Rq::ZERO);
         let cols = 1 << i.shape().ellz();
         if self.w0.live == 0 && *i.slack() == Rq::ZERO {
-            let claims = folding::secret_claims::<1, TernaryScaled>(i.private_matrices(), i.columns(), i.owners(), cols, &[Rq::ONE], |j| [w1[j]], w1.len(), i.used_rows(), point, self.threads, columns);
+            macro_rules! claims_with {
+                ($scale:ty) => {
+                    folding::secret_claims::<1, $scale>(i.private_matrices(), i.columns(), i.owners(), cols, &[Rq::ONE], |j| [w1[j]], w1.len(), i.used_rows(), point, self.threads, columns)
+                };
+            }
+            let claims = match DigitScale::of(i.layout()) {
+                DigitScale::Ternary => claims_with!(TernaryScaled),
+                DigitScale::Septenary => claims_with!(SeptenaryScaled),
+                DigitScale::Field => claims_with!(Scaled),
+            };
             let len = 2 * claims.len();
             claims.padded(len)
         } else {

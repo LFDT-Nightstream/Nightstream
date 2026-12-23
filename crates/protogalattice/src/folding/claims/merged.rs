@@ -173,6 +173,7 @@ pub(crate) mod prover {
     /// `NC(w) = Π_{|a| < b} (w − a)`, Π_NC's range polynomial.
     pub(crate) fn range(w: Secret<E>, b: usize) -> Secret<E> {
         if b == 2 { return w.ternary_range(); }
+        if b == 4 { return w.septenary_range(); }
         let b = b as i64;
         (-b + 2..b).fold(w - E::from_base(Fq::from_i64(-b + 1)), |p, a| p * (w - E::from_base(Fq::from_i64(a))))
     }

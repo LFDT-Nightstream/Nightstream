@@ -54,6 +54,8 @@ pub(crate) mod claim;
 pub(crate) mod factored;
 pub(crate) mod key;
 #[cfg(feature = "prover")]
+pub(crate) use key::key_words_for_kappa;
+#[cfg(all(test, feature = "prover"))]
 pub(crate) use key::key_words;
 
 pub(crate) mod layout;
@@ -66,6 +68,7 @@ pub(crate) mod transcript;
 pub(crate) mod verifier;
 pub(crate) mod weights;
 
+pub use akita::AkitaSetupMode;
 pub use key::VerificationKey;
 #[cfg(feature = "prover")]
 pub use key::{Engine, ProverKey, ProverOptions};
@@ -79,6 +82,7 @@ use crate::folding::{LaneAccInstance, LaneAccumulator, LaneSetup};
 use crate::lifecycle::LaneIvcKey;
 use crate::support::commitment::KeySource;
 use crate::support::sumcheck::eq_at;
+use crate::support::wire::Kind;
 use key::{KAPPA, LANE_VARS, V1_BLOCKS};
 use layout::{LOOKUPS, Layout};
 use sumcheck::{KeyRound, Round};
@@ -165,7 +169,8 @@ impl<'a> Run<'a> {
         let KeySource::Seed(seed) = setup.key().source() else {
             return Err(CompressError::Statement("the run's key is not a seed's"));
         };
-        if shape.kappa() != KAPPA {
+        let kappa_key28 = crate::circuit::ccs::shape::Profile::V2_RADIX7_KEY28.kappa as usize;
+        if shape.kappa() != KAPPA && shape.kappa() != kappa_key28 {
             return Err(CompressError::Statement("the run's key does not have 17 rows"));
         }
         if steps == 0 || steps > shape.max_folds() {
@@ -217,6 +222,10 @@ impl<'a> Run<'a> {
         self.setup.verifier_key().shape().m()
     }
 
+    pub(crate) fn kappa(&self) -> usize {
+        self.setup.verifier_key().shape().kappa()
+    }
+
     /// `s`, the run's matrices.
     pub(crate) fn matrices(&self) -> usize {
         self.setup.verifier_key().shape().s()
@@ -253,6 +262,10 @@ pub(crate) struct Claim<'a> {
 }
 
 impl Claim<'_> {
+    pub(crate) fn kappa(&self) -> usize {
+        self.setup.verifier_key().shape().kappa()
+    }
+
     pub(crate) fn matrices(&self) -> usize {
         self.setup.verifier_key().shape().s()
     }
@@ -311,6 +324,24 @@ pub(crate) struct FreshOnlyProof {
     pub(crate) opening: Vec<u8>,
 }
 
+/// Under a non-v1 key, fresh-only transcripts absorb the wire kind after the statement
+/// (`DirectFile.freshOnlyStart`). v1 keys preserve their pinned transcript (`None`).
+pub(crate) fn fresh_only_wire_kind(key: &VerificationKey, kind: Kind) -> Option<Kind> {
+    (!key.schedules().is_v1()).then_some(kind)
+}
+
+/// Check that every run's commitment row count matches `key_kappa` (`CompressionKey.checkKappa`).
+pub(crate) fn check_kappa(key_kappa: usize, run_kappas: impl IntoIterator<Item = usize>) -> Result<(), CompressError> {
+    if run_kappas.into_iter().any(|k| k != key_kappa) {
+        return Err(CompressError::Statement(if key_kappa == KAPPA {
+            "the run's key does not have 17 rows"
+        } else {
+            "the run's key does not match the compression key's row count"
+        }));
+    }
+    Ok(())
+}
+
 impl Proof {
     pub(crate) fn from_fresh_only(proof: FreshOnlyProof) -> Self {
         Self {
@@ -362,8 +393,10 @@ pub(crate) fn fresh_only_counts(
     batches: &[(transcript::FreshCounts, Vec<usize>)],
     layout: &Layout,
     witness_commitment: usize,
+    wire_kind: Option<Kind>,
 ) -> transcript::fresh_only::Counts {
     transcript::fresh_only::Counts {
+        wire_kind,
         witness_commitment,
         fresh: batches.iter().map(|(counts, _)| *counts).collect(),
         named: runs.iter().map(|run| 2 * run.setup().direct_named_len()).collect(),
@@ -371,7 +404,7 @@ pub(crate) fn fresh_only_counts(
     }
 }
 
-pub(crate) fn layout_fresh(runs: &[Run<'_>], key_blocks: usize) -> Result<Layout, CompressError> {
+pub(crate) fn layout_fresh(runs: &[Run<'_>], key: &VerificationKey) -> Result<Layout, CompressError> {
     if runs.len() > MAX_RUNS {
         return Err(CompressError::Layout("more than 64 runs"));
     }
@@ -379,8 +412,9 @@ pub(crate) fn layout_fresh(runs: &[Run<'_>], key_blocks: usize) -> Result<Layout
     if runs.iter().any(|run| run.matrices() != matrices) {
         return Err(CompressError::Statement("the runs have different numbers of matrices"));
     }
+    check_kappa(key.kappa(), runs.iter().map(Run::kappa))?;
     let direct_cols: Vec<usize> = runs.iter().map(|run| run.setup().direct_cols()).collect();
-    let layout = Layout::new_direct_fresh(&direct_cols, key_blocks)?;
+    let layout = Layout::new_direct_fresh_for(&direct_cols, key.schedules())?;
     if layout::fresh_only_error_bits(runs.len(), matrices) < layout::TARGET_BITS {
         return Err(CompressError::Layout("the claims' error is above 2^-120"));
     }
@@ -393,12 +427,18 @@ pub(crate) fn layout_fresh(runs: &[Run<'_>], key_blocks: usize) -> Result<Layout
     Ok(layout)
 }
 
-#[cfg(feature = "prover")]
+#[cfg(all(test, feature = "prover"))]
 pub(crate) fn place_direct_fresh_runs(direct_cols: &[usize], key_blocks: usize) -> Result<Layout, CompressError> {
+    let schedules = akita::Schedules::of_blocks(key_blocks).ok_or(CompressError::Layout("no Akita schedule row has a key of this size"))?;
+    place_direct_fresh_runs_for(direct_cols, schedules)
+}
+
+#[cfg(feature = "prover")]
+pub(crate) fn place_direct_fresh_runs_for(direct_cols: &[usize], schedules: &akita::Schedules) -> Result<Layout, CompressError> {
     if direct_cols.len() > MAX_RUNS {
         return Err(CompressError::Layout("more than 64 runs"));
     }
-    Layout::new_direct_fresh(direct_cols, key_blocks)
+    Layout::new_direct_fresh_for(direct_cols, schedules)
 }
 
 /// What the prover holds of one run, still secret: `U_n`'s witness, resident in its run's backend,
@@ -417,7 +457,7 @@ pub(crate) fn prove(key: &ProverKey, runs: &[Run<'_>], witnesses: Vec<RunWitness
         return Err(CompressError::Statement("the witnesses do not have the runs' shape"));
     }
     if all_fresh(runs) {
-        let layout = layout_fresh(runs, key.verification_key().blocks())?;
+        let layout = layout_fresh(runs, key.verification_key())?;
         let instances: Vec<crate::folding::sumcheck::direct::DirectFresh<'_>> = runs
             .iter()
             .zip(witnesses)
@@ -427,36 +467,77 @@ pub(crate) fn prove(key: &ProverKey, runs: &[Run<'_>], witnesses: Vec<RunWitness
         let sources: Vec<prover::Source<'_>> = instances.iter().map(|i| prover::Source::Field(i.z_priv())).collect();
         return prover::commit(key, layout, &sources)?.prove_fresh_only(runs, instances);
     }
-    let layout = layout(runs, key.verification_key().blocks())?;
+    let layout = layout_for(runs, key.verification_key())?;
     let running = runs.iter().zip(&witnesses).filter_map(|(run, w)| w.running.map(|(witness, _)| prover::Source::Resident(witness, run.setup().live_elements())));
     let sources: Vec<prover::Source<'_>> = running.chain(witnesses.iter().map(|w| prover::Source::Host(w.instance.witness()))).collect();
     prover::commit(key, layout, &sources)?.prove(runs, witnesses)
 }
 
-/// Does `proof` show each run's `U_n` and last fresh instance, under v1's key? The key must have
-/// v1's `2^19` blocks, and so must every run, as `Implementation/Folding/Lane/Computation/Compress.lean`'s `params` has it: the tests' pin
-/// of 512 blocks is refused here.
+/// Does `proof` show each run's `U_n` and last fresh instance, under v1's verification key
+/// (`2^19` blocks at `κ = 17`, recursive schedule)? Test-sized keys, direct-mode keys, and
+/// `key28` keys are refused here; callers that explicitly opt into `key28` must use
+/// [`verify_key28`].
 pub fn verify(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> Result<(), CompressError> {
-    if key.blocks() != V1_BLOCKS {
+    use crate::circuit::ccs::shape::Profile;
+    if key.setup_mode() != AkitaSetupMode::Recursive {
+        return Err(CompressError::Key("the key does not use v1's recursive schedule"));
+    }
+    if key.blocks() != V1_BLOCKS || key.kappa() != KAPPA {
         return Err(CompressError::Key("the key does not have v1's 2^19 blocks"));
     }
     if runs.iter().any(|run| run.blocks() != V1_BLOCKS) {
         return Err(CompressError::Statement("a run does not have v1's 2^19 blocks"));
     }
+    if runs.iter().any(|run| run.setup().verifier_key().shape().profile() != Profile::V1) {
+        return Err(CompressError::Statement("a run does not match v1's profile"));
+    }
     verifier::verify(key, runs, proof)
 }
 
-/// The layout of the runs' claims under the key of `key_blocks` blocks ([`place_runs`]), if each
-/// draw's density is within DR-028's target, and a fresh sum-check's too. The runs share `s`
-/// (Lean's `params` has one `matrices`).
+/// Opt-in compressed argument verifier for the `key28` balanced radix-7 recursive profile
+/// (`2^18` blocks at `κ = 16`, recursive schedule matching `key28.vk`). Refuses v1, direct-mode,
+/// test-sized, and non-`key28` keys or runs. Note that `key28`'s Akita schedules are numerically
+/// estimated and its compressed soundness obligations remain open (see `TRUST.md`).
+pub fn verify_key28(key: &VerificationKey, runs: &[Run<'_>], proof: &Proof) -> Result<(), CompressError> {
+    use crate::circuit::ccs::shape::Profile;
+    let key28_blocks = 1usize << Profile::KEY28_LOG_ELEMENTS;
+    let key28_kappa = Profile::V2_RADIX7_KEY28.kappa as usize;
+    if key.setup_mode() != AkitaSetupMode::Recursive {
+        return Err(CompressError::Key("the key does not use key28's recursive schedule"));
+    }
+    if key.blocks() != key28_blocks || key.kappa() != key28_kappa {
+        return Err(CompressError::Key("the key does not match the recursive key28 profile"));
+    }
+    if runs.iter().any(|run| run.blocks() != key28_blocks) {
+        return Err(CompressError::Statement("a run does not match key28's 2^18 blocks"));
+    }
+    if runs.iter().any(|run| run.setup().verifier_key().shape().profile() != Profile::V2_RADIX7_KEY28) {
+        return Err(CompressError::Statement("a run does not match the key28 radix-7 profile"));
+    }
+    verifier::verify(key, runs, proof)
+}
+
+/// The layout of the runs' claims under the v1 key of `key_blocks` blocks ([`place_runs`]), if
+/// each draw's density is within DR-028's target, and a fresh sum-check's too.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn layout(runs: &[Run<'_>], key_blocks: usize) -> Result<Layout, CompressError> {
+    let schedules = akita::Schedules::of_blocks(key_blocks).ok_or(CompressError::Layout("no Akita schedule row has a key of this size"))?;
+    layout_for_schedules(runs, schedules)
+}
+
+pub(crate) fn layout_for(runs: &[Run<'_>], key: &VerificationKey) -> Result<Layout, CompressError> {
+    layout_for_schedules(runs, key.schedules())
+}
+
+fn layout_for_schedules(runs: &[Run<'_>], schedules: &akita::Schedules) -> Result<Layout, CompressError> {
     let matrices = runs.first().map_or(0, Run::matrices);
     if runs.iter().any(|run| run.matrices() != matrices) {
         return Err(CompressError::Statement("the runs have different numbers of matrices"));
     }
+    check_kappa(schedules.kappa, runs.iter().map(Run::kappa))?;
     let cells: Vec<(usize, Option<u64>)> = runs.iter().map(|run| (run.blocks(), run.running().map(|_| run.bound()))).collect();
-    let layout = place_runs(&cells, key_blocks)?;
-    if layout::error_bits(&layout.cells, layout.table_witness_vars, matrices) < layout::TARGET_BITS {
+    let layout = place_runs_for(&cells, schedules)?;
+    if layout::error_bits_for(&layout.cells, layout.table_witness_vars, matrices, schedules.kappa) < layout::TARGET_BITS {
         return Err(CompressError::Layout("the claims' error is above 2^-120"));
     }
     if runs.iter().any(|run| {
@@ -468,17 +549,20 @@ pub(crate) fn layout(runs: &[Run<'_>], key_blocks: usize) -> Result<Layout, Comp
     Ok(layout)
 }
 
-/// The layout of runs of `(blocks, bound)` under the key of `key_blocks` blocks, a bound for a run
-/// of two steps or more (`claimList`): each such run's running claim with its table, in the runs'
-/// order, then every run's fresh claim. One argument takes at most [`MAX_RUNS`] runs, and the
-/// pinned Akita rows fewer (`akita`'s capacity).
+/// The layout of runs of `(blocks, bound)` under the v1 key of `key_blocks` blocks (`claimList`).
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn place_runs(runs: &[(usize, Option<u64>)], key_blocks: usize) -> Result<Layout, CompressError> {
+    let schedules = akita::Schedules::of_blocks(key_blocks).ok_or(CompressError::Layout("no Akita schedule row has a key of this size"))?;
+    place_runs_for(runs, schedules)
+}
+
+pub(crate) fn place_runs_for(runs: &[(usize, Option<u64>)], schedules: &akita::Schedules) -> Result<Layout, CompressError> {
     if runs.len() > MAX_RUNS {
         return Err(CompressError::Layout("more than 64 runs"));
     }
     let running = runs.iter().filter(|(_, bound)| bound.is_some()).copied();
     let claims: Vec<(usize, Option<u64>)> = running.chain(runs.iter().map(|&(blocks, _)| (blocks, None))).collect();
-    Layout::new(&claims, key_blocks)
+    Layout::new_for(&claims, schedules)
 }
 
 /// The most runs one argument takes, Lean's `k ≤ 64` in `CompressSetup.premises_v1`: 128 claims,

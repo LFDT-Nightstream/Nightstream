@@ -60,6 +60,16 @@
       "scalar_cols": 4928,
       "euclidean": false,
       "bound": 63,
+      "linf": {
+        "beta": 793,
+        "d": 4928,
+        "bits": {
+          "adps16_classical": 231.56,
+          "adps16_quantum": 210.15,
+          "adps16_paranoid": 164.55,
+          "default": 254.49
+        }
+      },
       "sublattice_l2": {
         "beta": 694,
         "d": 1544,
@@ -94,6 +104,16 @@
       "scalar_cols": 11648,
       "euclidean": false,
       "bound": 31,
+      "linf": {
+        "beta": 915,
+        "d": 11648,
+        "bits": {
+          "adps16_classical": 267.18,
+          "adps16_quantum": 242.47,
+          "adps16_paranoid": 189.86,
+          "default": 290.02
+        }
+      },
       "sublattice_l2": {
         "beta": 882,
         "d": 1699,
@@ -127,6 +147,16 @@
       "scalar_cols": 93184,
       "euclidean": false,
       "bound": 31,
+      "linf": {
+        "beta": 689,
+        "d": 93184,
+        "bits": {
+          "adps16_classical": 201.19,
+          "adps16_quantum": 182.59,
+          "adps16_paranoid": 142.97,
+          "default": 229.91
+        }
+      },
       "sublattice_l2": {
         "beta": 882,
         "d": 1699,
@@ -160,6 +190,16 @@
       "scalar_cols": 39424,
       "euclidean": false,
       "bound": 63,
+      "linf": {
+        "beta": 1037,
+        "d": 39424,
+        "bits": {
+          "adps16_classical": 302.8,
+          "adps16_quantum": 274.81,
+          "adps16_paranoid": 215.18,
+          "default": 326.05
+        }
+      },
       "sublattice_l2": {
         "beta": 1118,
         "d": 2262,
@@ -268,6 +308,16 @@
       "scalar_cols": 13312,
       "euclidean": false,
       "bound": 31,
+      "linf": {
+        "beta": 900,
+        "d": 13312,
+        "bits": {
+          "adps16_classical": 262.8,
+          "adps16_quantum": 238.5,
+          "adps16_paranoid": 186.75,
+          "default": 286.03
+        }
+      },
       "sublattice_l2": {
         "beta": 882,
         "d": 1699,
@@ -302,6 +352,16 @@
       "scalar_cols": 24960,
       "euclidean": false,
       "bound": 31,
+      "linf": {
+        "beta": 827,
+        "d": 24960,
+        "bits": {
+          "adps16_classical": 241.48,
+          "adps16_quantum": 219.16,
+          "adps16_paranoid": 171.6,
+          "default": 266.55
+        }
+      },
       "sublattice_l2": {
         "beta": 882,
         "d": 1699,
@@ -334,6 +394,16 @@
       "scalar_cols": 33280,
       "euclidean": false,
       "bound": 31,
+      "linf": {
+        "beta": 795,
+        "d": 33280,
+        "bits": {
+          "adps16_classical": 232.14,
+          "adps16_quantum": 210.68,
+          "adps16_paranoid": 164.96,
+          "default": 258.03
+        }
+      },
       "sublattice_l2": {
         "beta": 882,
         "d": 1699,
@@ -367,6 +437,16 @@
       "scalar_cols": 47104,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 982,
+        "d": 47104,
+        "bits": {
+          "adps16_classical": 286.74,
+          "adps16_quantum": 260.23,
+          "adps16_paranoid": 203.76,
+          "default": 310.9
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -400,6 +480,16 @@
       "scalar_cols": 49152,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 976,
+        "d": 49152,
+        "bits": {
+          "adps16_classical": 284.99,
+          "adps16_quantum": 258.64,
+          "adps16_paranoid": 202.52,
+          "default": 309.28
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -432,6 +522,16 @@
       "scalar_cols": 53248,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 965,
+        "d": 53248,
+        "bits": {
+          "adps16_classical": 281.78,
+          "adps16_quantum": 255.72,
+          "adps16_paranoid": 200.24,
+          "default": 306.31
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -464,6 +564,16 @@
       "scalar_cols": 53248,
       "euclidean": false,
       "bound": 31,
+      "linf": {
+        "beta": 745,
+        "d": 53248,
+        "bits": {
+          "adps16_classical": 217.54,
+          "adps16_quantum": 197.43,
+          "adps16_paranoid": 154.59,
+          "default": 244.74
+        }
+      },
       "sublattice_l2": {
         "beta": 882,
         "d": 1699,
@@ -498,6 +608,16 @@
       "scalar_cols": 88064,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 896,
+        "d": 88064,
+        "bits": {
+          "adps16_classical": 261.63,
+          "adps16_quantum": 237.44,
+          "adps16_paranoid": 185.92,
+          "default": 287.72
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -530,6 +650,16 @@
       "scalar_cols": 90112,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 892,
+        "d": 90112,
+        "bits": {
+          "adps16_classical": 260.46,
+          "adps16_quantum": 236.38,
+          "adps16_paranoid": 185.09,
+          "default": 286.63
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -562,6 +692,16 @@
       "scalar_cols": 99840,
       "euclidean": false,
       "bound": 31,
+      "linf": {
+        "beta": 683,
+        "d": 99840,
+        "bits": {
+          "adps16_classical": 199.44,
+          "adps16_quantum": 181.0,
+          "adps16_paranoid": 141.72,
+          "default": 228.33
+        }
+      },
       "sublattice_l2": {
         "beta": 882,
         "d": 1699,
@@ -594,6 +734,16 @@
       "scalar_cols": 118784,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 857,
+        "d": 118784,
+        "bits": {
+          "adps16_classical": 250.24,
+          "adps16_quantum": 227.1,
+          "adps16_paranoid": 177.83,
+          "default": 277.24
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -626,6 +776,16 @@
       "scalar_cols": 124928,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 850,
+        "d": 124928,
+        "bits": {
+          "adps16_classical": 248.2,
+          "adps16_quantum": 225.25,
+          "adps16_paranoid": 176.38,
+          "default": 275.35
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -658,6 +818,16 @@
       "scalar_cols": 133120,
       "euclidean": false,
       "bound": 31,
+      "linf": {
+        "beta": 656,
+        "d": 133120,
+        "bits": {
+          "adps16_classical": 191.55,
+          "adps16_quantum": 173.84,
+          "adps16_paranoid": 136.12,
+          "default": 221.21
+        }
+      },
       "sublattice_l2": {
         "beta": 882,
         "d": 1699,
@@ -691,6 +861,16 @@
       "scalar_cols": 208384,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1041,
+        "d": 208384,
+        "bits": {
+          "adps16_classical": 303.97,
+          "adps16_quantum": 275.87,
+          "adps16_paranoid": 216.01,
+          "default": 329.61
+        }
+      },
       "sublattice_l2": {
         "beta": 1544,
         "d": 2142,
@@ -723,6 +903,16 @@
       "scalar_cols": 211200,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1039,
+        "d": 211200,
+        "bits": {
+          "adps16_classical": 303.39,
+          "adps16_quantum": 275.33,
+          "adps16_paranoid": 215.59,
+          "default": 329.07
+        }
+      },
       "sublattice_l2": {
         "beta": 1544,
         "d": 2142,
@@ -755,6 +945,16 @@
       "scalar_cols": 212992,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 785,
+        "d": 212992,
+        "bits": {
+          "adps16_classical": 229.22,
+          "adps16_quantum": 208.03,
+          "adps16_paranoid": 162.89,
+          "default": 257.94
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -787,6 +987,16 @@
       "scalar_cols": 235520,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 774,
+        "d": 235520,
+        "bits": {
+          "adps16_classical": 226.01,
+          "adps16_quantum": 205.11,
+          "adps16_paranoid": 160.6,
+          "default": 255.01
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -820,6 +1030,16 @@
       "scalar_cols": 245760,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 769,
+        "d": 245760,
+        "bits": {
+          "adps16_classical": 224.55,
+          "adps16_quantum": 203.78,
+          "adps16_paranoid": 159.57,
+          "default": 253.67
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -852,6 +1072,16 @@
       "scalar_cols": 528384,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 687,
+        "d": 528384,
+        "bits": {
+          "adps16_classical": 200.6,
+          "adps16_quantum": 182.06,
+          "adps16_paranoid": 142.55,
+          "default": 231.86
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -884,6 +1114,16 @@
       "scalar_cols": 540672,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 685,
+        "d": 540672,
+        "bits": {
+          "adps16_classical": 200.02,
+          "adps16_quantum": 181.53,
+          "adps16_paranoid": 142.14,
+          "default": 231.33
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -916,6 +1156,16 @@
       "scalar_cols": 624640,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 670,
+        "d": 624640,
+        "bits": {
+          "adps16_classical": 195.64,
+          "adps16_quantum": 177.55,
+          "adps16_paranoid": 139.03,
+          "default": 227.35
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -948,6 +1198,16 @@
       "scalar_cols": 712704,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 657,
+        "d": 712704,
+        "bits": {
+          "adps16_classical": 191.84,
+          "adps16_quantum": 174.1,
+          "adps16_paranoid": 136.33,
+          "default": 223.91
+        }
+      },
       "sublattice_l2": {
         "beta": 1146,
         "d": 1891,
@@ -980,6 +1240,16 @@
       "scalar_cols": 1250304,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 785,
+        "d": 1250304,
+        "bits": {
+          "adps16_classical": 229.22,
+          "adps16_quantum": 208.03,
+          "adps16_paranoid": 162.89,
+          "default": 260.5
+        }
+      },
       "sublattice_l2": {
         "beta": 1544,
         "d": 2142,
@@ -1012,6 +1282,16 @@
       "scalar_cols": 1267200,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 784,
+        "d": 1267200,
+        "bits": {
+          "adps16_classical": 228.93,
+          "adps16_quantum": 207.76,
+          "adps16_paranoid": 162.68,
+          "default": 260.24
+        }
+      },
       "sublattice_l2": {
         "beta": 1544,
         "d": 2142,
@@ -1044,6 +1324,16 @@
       "scalar_cols": 1441792,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 768,
+        "d": 1441792,
+        "bits": {
+          "adps16_classical": 224.26,
+          "adps16_quantum": 203.52,
+          "adps16_paranoid": 159.36,
+          "default": 255.95
+        }
+      },
       "sublattice_l2": {
         "beta": 1544,
         "d": 2142,
@@ -1077,6 +1367,16 @@
       "scalar_cols": 2883584,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 691,
+        "d": 2883584,
+        "bits": {
+          "adps16_classical": 201.77,
+          "adps16_quantum": 183.12,
+          "adps16_paranoid": 143.38,
+          "default": 235.43
+        }
+      },
       "sublattice_l2": {
         "beta": 1544,
         "d": 2142,
@@ -1111,6 +1411,16 @@
       "scalar_cols": 32768,
       "euclidean": false,
       "bound": 126852,
+      "linf": {
+        "beta": 681,
+        "d": 32768,
+        "bits": {
+          "adps16_classical": 198.85,
+          "adps16_quantum": 180.47,
+          "adps16_paranoid": 141.31,
+          "default": 226.14
+        }
+      },
       "sublattice_l2": {
         "beta": 678,
         "d": 2972,
@@ -1143,6 +1453,16 @@
       "scalar_cols": 65536,
       "euclidean": false,
       "bound": 126852,
+      "linf": {
+        "beta": 650,
+        "d": 65536,
+        "bits": {
+          "adps16_classical": 189.8,
+          "adps16_quantum": 172.25,
+          "adps16_paranoid": 134.88,
+          "default": 218.5
+        }
+      },
       "sublattice_l2": {
         "beta": 678,
         "d": 2972,
@@ -1224,6 +1544,16 @@
       "scalar_cols": 65536,
       "euclidean": false,
       "bound": 507780,
+      "linf": {
+        "beta": 701,
+        "d": 65536,
+        "bits": {
+          "adps16_classical": 204.69,
+          "adps16_quantum": 185.76,
+          "adps16_paranoid": 145.46,
+          "default": 232.75
+        }
+      },
       "sublattice_l2": {
         "beta": 722,
         "d": 3392,
@@ -1256,6 +1586,16 @@
       "scalar_cols": 65536,
       "euclidean": false,
       "bound": 835380,
+      "linf": {
+        "beta": 650,
+        "d": 65536,
+        "bits": {
+          "adps16_classical": 189.8,
+          "adps16_quantum": 172.25,
+          "adps16_paranoid": 134.88,
+          "default": 218.5
+        }
+      },
       "sublattice_l2": {
         "beta": 670,
         "d": 3296,
@@ -1289,6 +1629,16 @@
       "scalar_cols": 262144,
       "euclidean": false,
       "bound": 507780,
+      "linf": {
+        "beta": 642,
+        "d": 262144,
+        "bits": {
+          "adps16_classical": 187.46,
+          "adps16_quantum": 170.13,
+          "adps16_paranoid": 133.22,
+          "default": 218.28
+        }
+      },
       "sublattice_l2": {
         "beta": 722,
         "d": 3392,
@@ -1321,6 +1671,16 @@
       "scalar_cols": 262144,
       "euclidean": false,
       "bound": 835380,
+      "linf": {
+        "beta": 762,
+        "d": 262144,
+        "bits": {
+          "adps16_classical": 222.5,
+          "adps16_quantum": 201.93,
+          "adps16_paranoid": 158.12,
+          "default": 251.81
+        }
+      },
       "sublattice_l2": {
         "beta": 845,
         "d": 3937,
@@ -1355,6 +1715,16 @@
       "scalar_cols": 1130496,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 1511,
+        "d": 1130496,
+        "bits": {
+          "adps16_classical": 441.21,
+          "adps16_quantum": 400.42,
+          "adps16_paranoid": 313.53,
+          "default": 464.1
+        }
+      },
       "sublattice_l2": {
         "beta": 2454,
         "d": 3597,
@@ -1387,6 +1757,16 @@
       "scalar_cols": 1208320,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 1498,
+        "d": 1208320,
+        "bits": {
+          "adps16_classical": 437.42,
+          "adps16_quantum": 396.97,
+          "adps16_paranoid": 310.83,
+          "default": 460.54
+        }
+      },
       "sublattice_l2": {
         "beta": 2454,
         "d": 3597,
@@ -1419,6 +1799,16 @@
       "scalar_cols": 1284096,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1891,
+        "d": 1284096,
+        "bits": {
+          "adps16_classical": 552.17,
+          "adps16_quantum": 501.12,
+          "adps16_paranoid": 392.38,
+          "default": 571.3
+        }
+      },
       "sublattice_l2": {
         "beta": 3223,
         "d": 4049,
@@ -1451,6 +1841,16 @@
       "scalar_cols": 1374208,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1873,
+        "d": 1374208,
+        "bits": {
+          "adps16_classical": 546.92,
+          "adps16_quantum": 496.35,
+          "adps16_paranoid": 388.65,
+          "default": 566.33
+        }
+      },
       "sublattice_l2": {
         "beta": 3223,
         "d": 4049,
@@ -1483,6 +1883,16 @@
       "scalar_cols": 1376256,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 1472,
+        "d": 1376256,
+        "bits": {
+          "adps16_classical": 429.82,
+          "adps16_quantum": 390.08,
+          "adps16_paranoid": 305.44,
+          "default": 453.41
+        }
+      },
       "sublattice_l2": {
         "beta": 2454,
         "d": 3597,
@@ -1515,6 +1925,16 @@
       "scalar_cols": 1441792,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1860,
+        "d": 1441792,
+        "bits": {
+          "adps16_classical": 543.12,
+          "adps16_quantum": 492.9,
+          "adps16_paranoid": 385.95,
+          "default": 562.73
+        }
+      },
       "sublattice_l2": {
         "beta": 3223,
         "d": 4049,
@@ -1548,6 +1968,16 @@
       "scalar_cols": 1495040,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 1456,
+        "d": 1495040,
+        "bits": {
+          "adps16_classical": 425.15,
+          "adps16_quantum": 385.84,
+          "adps16_paranoid": 302.12,
+          "default": 449.03
+        }
+      },
       "sublattice_l2": {
         "beta": 2454,
         "d": 3597,
@@ -1580,6 +2010,16 @@
       "scalar_cols": 1642496,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 1439,
+        "d": 1642496,
+        "bits": {
+          "adps16_classical": 420.19,
+          "adps16_quantum": 381.33,
+          "adps16_paranoid": 298.59,
+          "default": 444.38
+        }
+      },
       "sublattice_l2": {
         "beta": 2454,
         "d": 3597,
@@ -1612,6 +2052,16 @@
       "scalar_cols": 1720320,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 1430,
+        "d": 1720320,
+        "bits": {
+          "adps16_classical": 417.56,
+          "adps16_quantum": 378.95,
+          "adps16_paranoid": 296.73,
+          "default": 441.92
+        }
+      },
       "sublattice_l2": {
         "beta": 2454,
         "d": 3597,
@@ -1644,6 +2094,16 @@
       "scalar_cols": 1794048,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 1422,
+        "d": 1794048,
+        "bits": {
+          "adps16_classical": 415.22,
+          "adps16_quantum": 376.83,
+          "adps16_paranoid": 295.06,
+          "default": 439.73
+        }
+      },
       "sublattice_l2": {
         "beta": 2454,
         "d": 3597,
@@ -1676,6 +2136,16 @@
       "scalar_cols": 1949696,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 1407,
+        "d": 1949696,
+        "bits": {
+          "adps16_classical": 410.84,
+          "adps16_quantum": 372.86,
+          "adps16_paranoid": 291.95,
+          "default": 435.63
+        }
+      },
       "sublattice_l2": {
         "beta": 2454,
         "d": 3597,
@@ -1708,6 +2178,16 @@
       "scalar_cols": 1993728,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1777,
+        "d": 1993728,
+        "bits": {
+          "adps16_classical": 518.88,
+          "adps16_quantum": 470.9,
+          "adps16_paranoid": 368.73,
+          "default": 539.81
+        }
+      },
       "sublattice_l2": {
         "beta": 3223,
         "d": 4049,
@@ -1740,6 +2220,16 @@
       "scalar_cols": 2095104,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1765,
+        "d": 2095104,
+        "bits": {
+          "adps16_classical": 515.38,
+          "adps16_quantum": 467.73,
+          "adps16_paranoid": 366.24,
+          "default": 536.5
+        }
+      },
       "sublattice_l2": {
         "beta": 3223,
         "d": 4049,
@@ -1772,6 +2262,16 @@
       "scalar_cols": 2097152,
       "euclidean": false,
       "bound": 15,
+      "linf": {
+        "beta": 1393,
+        "d": 2097152,
+        "bits": {
+          "adps16_classical": 406.76,
+          "adps16_quantum": 369.14,
+          "adps16_paranoid": 289.05,
+          "default": 431.8
+        }
+      },
       "sublattice_l2": {
         "beta": 2454,
         "d": 3597,
@@ -1806,6 +2306,16 @@
       "scalar_cols": 4325376,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1595,
+        "d": 4325376,
+        "bits": {
+          "adps16_classical": 465.74,
+          "adps16_quantum": 422.68,
+          "adps16_paranoid": 330.96,
+          "default": 489.68
+        }
+      },
       "sublattice_l2": {
         "beta": 3223,
         "d": 4049,
@@ -1838,6 +2348,16 @@
       "scalar_cols": 5767168,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1533,
+        "d": 5767168,
+        "bits": {
+          "adps16_classical": 447.64,
+          "adps16_quantum": 406.25,
+          "adps16_paranoid": 318.1,
+          "default": 472.64
+        }
+      },
       "sublattice_l2": {
         "beta": 3223,
         "d": 4049,
@@ -1872,6 +2392,16 @@
       "scalar_cols": 7208960,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1487,
+        "d": 7208960,
+        "bits": {
+          "adps16_classical": 434.2,
+          "adps16_quantum": 394.06,
+          "adps16_paranoid": 308.55,
+          "default": 460.02
+        }
+      },
       "sublattice_l2": {
         "beta": 3223,
         "d": 4049,
@@ -1906,6 +2436,16 @@
       "scalar_cols": 8650752,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1451,
+        "d": 8650752,
+        "bits": {
+          "adps16_classical": 423.69,
+          "adps16_quantum": 384.51,
+          "adps16_paranoid": 301.08,
+          "default": 450.16
+        }
+      },
       "sublattice_l2": {
         "beta": 3223,
         "d": 4049,
@@ -1939,6 +2479,16 @@
       "scalar_cols": 11534336,
       "euclidean": false,
       "bound": 7,
+      "linf": {
+        "beta": 1396,
+        "d": 11534336,
+        "bits": {
+          "adps16_classical": 407.63,
+          "adps16_quantum": 369.94,
+          "adps16_paranoid": 289.67,
+          "default": 435.1
+        }
+      },
       "sublattice_l2": {
         "beta": 3223,
         "d": 4049,
@@ -1972,6 +2522,16 @@
       "scalar_cols": 524288,
       "euclidean": false,
       "bound": 507780,
+      "linf": {
+        "beta": 785,
+        "d": 524288,
+        "bits": {
+          "adps16_classical": 229.22,
+          "adps16_quantum": 208.03,
+          "adps16_paranoid": 162.89,
+          "default": 259.24
+        }
+      },
       "sublattice_l2": {
         "beta": 910,
         "d": 4050,
@@ -2004,6 +2564,16 @@
       "scalar_cols": 524288,
       "euclidean": false,
       "bound": 8126340,
+      "linf": {
+        "beta": 790,
+        "d": 524288,
+        "bits": {
+          "adps16_classical": 230.68,
+          "adps16_quantum": 209.35,
+          "adps16_paranoid": 163.93,
+          "default": 260.64
+        }
+      },
       "sublattice_l2": {
         "beta": 890,
         "d": 4621,
@@ -2036,6 +2606,16 @@
       "scalar_cols": 1572864,
       "euclidean": false,
       "bound": 260046724,
+      "linf": {
+        "beta": 672,
+        "d": 1572864,
+        "bits": {
+          "adps16_classical": 196.22,
+          "adps16_quantum": 178.08,
+          "adps16_paranoid": 139.44,
+          "default": 229.25
+        }
+      },
       "sublattice_l2": {
         "beta": 781,
         "d": 4904,
@@ -2068,6 +2648,16 @@
       "scalar_cols": 524288,
       "euclidean": false,
       "bound": 8126340,
+      "linf": {
+        "beta": 790,
+        "d": 524288,
+        "bits": {
+          "adps16_classical": 230.68,
+          "adps16_quantum": 209.35,
+          "adps16_paranoid": 163.93,
+          "default": 260.64
+        }
+      },
       "sublattice_l2": {
         "beta": 890,
         "d": 4621,
@@ -2100,6 +2690,16 @@
       "scalar_cols": 1048576,
       "euclidean": false,
       "bound": 507780,
+      "linf": {
+        "beta": 1097,
+        "d": 1048576,
+        "bits": {
+          "adps16_classical": 320.32,
+          "adps16_quantum": 290.7,
+          "adps16_paranoid": 227.63,
+          "default": 347.65
+        }
+      },
       "sublattice_l2": {
         "beta": 1299,
         "d": 5358,
@@ -2134,6 +2734,16 @@
       "scalar_cols": 1048576,
       "euclidean": false,
       "bound": 8126340,
+      "linf": {
+        "beta": 761,
+        "d": 1048576,
+        "bits": {
+          "adps16_classical": 222.21,
+          "adps16_quantum": 201.66,
+          "adps16_paranoid": 157.91,
+          "default": 253.53
+        }
+      },
       "sublattice_l2": {
         "beta": 890,
         "d": 4621,
@@ -2167,6 +2777,16 @@
       "scalar_cols": 2621440,
       "euclidean": false,
       "bound": 2080374660,
+      "linf": {
+        "beta": 677,
+        "d": 2621440,
+        "bits": {
+          "adps16_classical": 197.68,
+          "adps16_quantum": 179.41,
+          "adps16_paranoid": 140.48,
+          "default": 231.38
+        }
+      },
       "sublattice_l2": {
         "beta": 792,
         "d": 5390,
@@ -2199,6 +2819,16 @@
       "scalar_cols": 5242880,
       "euclidean": false,
       "bound": 2080374660,
+      "linf": {
+        "beta": 657,
+        "d": 5242880,
+        "bits": {
+          "adps16_classical": 191.84,
+          "adps16_quantum": 174.1,
+          "adps16_paranoid": 136.33,
+          "default": 226.79
+        }
+      },
       "sublattice_l2": {
         "beta": 792,
         "d": 5390,
@@ -2232,6 +2862,16 @@
       "scalar_cols": 786432,
       "euclidean": false,
       "bound": 24117156,
+      "linf": {
+        "beta": 675,
+        "d": 786432,
+        "bits": {
+          "adps16_classical": 197.1,
+          "adps16_quantum": 178.88,
+          "adps16_paranoid": 140.06,
+          "default": 229.08
+        }
+      },
       "sublattice_l2": {
         "beta": 776,
         "d": 4383,
@@ -2265,6 +2905,16 @@
       "scalar_cols": 2097152,
       "euclidean": false,
       "bound": 376740,
+      "linf": {
+        "beta": 1097,
+        "d": 2097152,
+        "bits": {
+          "adps16_classical": 320.32,
+          "adps16_quantum": 290.7,
+          "adps16_paranoid": 227.63,
+          "default": 348.65
+        }
+      },
       "sublattice_l2": {
         "beta": 1357,
         "d": 5452,
@@ -2298,6 +2948,16 @@
       "scalar_cols": 1048576,
       "euclidean": false,
       "bound": 16642998148,
+      "linf": {
+        "beta": 849,
+        "d": 1048576,
+        "bits": {
+          "adps16_classical": 247.91,
+          "adps16_quantum": 224.99,
+          "adps16_paranoid": 176.17,
+          "default": 278.15
+        }
+      },
       "sublattice_l2": {
         "beta": 936,
         "d": 6616,
@@ -2330,6 +2990,16 @@
       "scalar_cols": 2097152,
       "euclidean": false,
       "bound": 16642998148,
+      "linf": {
+        "beta": 826,
+        "d": 2097152,
+        "bits": {
+          "adps16_classical": 241.19,
+          "adps16_quantum": 218.89,
+          "adps16_paranoid": 171.4,
+          "default": 272.71
+        }
+      },
       "sublattice_l2": {
         "beta": 936,
         "d": 6616,
@@ -2362,6 +3032,16 @@
       "scalar_cols": 2097152,
       "euclidean": false,
       "bound": 27380416308,
+      "linf": {
+        "beta": 789,
+        "d": 2097152,
+        "bits": {
+          "adps16_classical": 230.39,
+          "adps16_quantum": 209.09,
+          "adps16_paranoid": 163.72,
+          "default": 262.36
+        }
+      },
       "sublattice_l2": {
         "beta": 894,
         "d": 6500,
@@ -2394,6 +3074,16 @@
       "scalar_cols": 4194304,
       "euclidean": false,
       "bound": 16642998148,
+      "linf": {
+        "beta": 803,
+        "d": 4194304,
+        "bits": {
+          "adps16_classical": 234.48,
+          "adps16_quantum": 212.79,
+          "adps16_paranoid": 166.62,
+          "default": 267.28
+        }
+      },
       "sublattice_l2": {
         "beta": 936,
         "d": 6616,
@@ -2427,6 +3117,16 @@
       "scalar_cols": 8388608,
       "euclidean": false,
       "bound": 16642998148,
+      "linf": {
+        "beta": 781,
+        "d": 8388608,
+        "bits": {
+          "adps16_classical": 228.05,
+          "adps16_quantum": 206.97,
+          "adps16_paranoid": 162.06,
+          "default": 262.12
+        }
+      },
       "sublattice_l2": {
         "beta": 936,
         "d": 6616,
@@ -2484,6 +3184,16 @@
           "scalar_cols": 3520,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 824,
+            "d": 3520,
+            "bits": {
+              "adps16_classical": 240.61,
+              "adps16_quantum": 218.36,
+              "adps16_paranoid": 170.98,
+              "default": 262.55
+            }
+          },
           "sublattice_l2": {
             "beta": 694,
             "d": 1545,
@@ -2517,6 +3227,16 @@
           "scalar_cols": 4928,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 793,
+            "d": 4928,
+            "bits": {
+              "adps16_classical": 231.56,
+              "adps16_quantum": 210.15,
+              "adps16_paranoid": 164.55,
+              "default": 254.49
+            }
+          },
           "sublattice_l2": {
             "beta": 694,
             "d": 1544,
@@ -2563,6 +3283,16 @@
           "scalar_cols": 9152,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 944,
+            "d": 9152,
+            "bits": {
+              "adps16_classical": 275.65,
+              "adps16_quantum": 250.16,
+              "adps16_paranoid": 195.88,
+              "default": 297.76
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -2595,6 +3325,16 @@
           "scalar_cols": 28160,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 639,
+            "d": 28160,
+            "bits": {
+              "adps16_classical": 186.59,
+              "adps16_quantum": 169.34,
+              "adps16_paranoid": 132.59,
+              "default": 214.2
+            }
+          },
           "sublattice_l2": {
             "beta": 694,
             "d": 1545,
@@ -2628,6 +3368,16 @@
           "scalar_cols": 39424,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1356,
+            "d": 39424,
+            "bits": {
+              "adps16_classical": 395.95,
+              "adps16_quantum": 359.34,
+              "adps16_paranoid": 281.37,
+              "default": 415.61
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -2659,6 +3409,16 @@
           "scalar_cols": 64064,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 726,
+            "d": 64064,
+            "bits": {
+              "adps16_classical": 211.99,
+              "adps16_quantum": 192.39,
+              "adps16_paranoid": 150.65,
+              "default": 239.7
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -2691,6 +3451,16 @@
           "scalar_cols": 394240,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 941,
+            "d": 394240,
+            "bits": {
+              "adps16_classical": 274.77,
+              "adps16_quantum": 249.37,
+              "adps16_paranoid": 195.26,
+              "default": 302.5
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -2722,6 +3492,16 @@
           "scalar_cols": 39424,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 1037,
+            "d": 39424,
+            "bits": {
+              "adps16_classical": 302.8,
+              "adps16_quantum": 274.81,
+              "adps16_paranoid": 215.18,
+              "default": 326.05
+            }
+          },
           "sublattice_l2": {
             "beta": 1118,
             "d": 2262,
@@ -2884,6 +3664,16 @@
           "scalar_cols": 65536,
           "euclidean": false,
           "bound": 835380,
+          "linf": {
+            "beta": 650,
+            "d": 65536,
+            "bits": {
+              "adps16_classical": 189.8,
+              "adps16_quantum": 172.25,
+              "adps16_paranoid": 134.88,
+              "default": 218.5
+            }
+          },
           "sublattice_l2": {
             "beta": 670,
             "d": 3296,
@@ -2915,6 +3705,16 @@
           "scalar_cols": 9856,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 731,
+            "d": 9856,
+            "bits": {
+              "adps16_classical": 213.45,
+              "adps16_quantum": 193.72,
+              "adps16_paranoid": 151.68,
+              "default": 238.3
+            }
+          },
           "sublattice_l2": {
             "beta": 694,
             "d": 1544,
@@ -2946,6 +3746,16 @@
           "scalar_cols": 13312,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 900,
+            "d": 13312,
+            "bits": {
+              "adps16_classical": 262.8,
+              "adps16_quantum": 238.5,
+              "adps16_paranoid": 186.75,
+              "default": 286.03
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -2977,6 +3787,16 @@
           "scalar_cols": 18304,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 862,
+            "d": 18304,
+            "bits": {
+              "adps16_classical": 251.7,
+              "adps16_quantum": 228.43,
+              "adps16_paranoid": 178.87,
+              "default": 275.88
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -3011,6 +3831,16 @@
           "scalar_cols": 21120,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 664,
+            "d": 21120,
+            "bits": {
+              "adps16_classical": 193.89,
+              "adps16_quantum": 175.96,
+              "adps16_paranoid": 137.78,
+              "default": 220.75
+            }
+          },
           "sublattice_l2": {
             "beta": 694,
             "d": 1546,
@@ -3042,6 +3872,16 @@
           "scalar_cols": 23296,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 835,
+            "d": 23296,
+            "bits": {
+              "adps16_classical": 243.82,
+              "adps16_quantum": 221.28,
+              "adps16_paranoid": 173.26,
+              "default": 268.69
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -3074,6 +3914,16 @@
           "scalar_cols": 24960,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 827,
+            "d": 24960,
+            "bits": {
+              "adps16_classical": 241.48,
+              "adps16_quantum": 219.16,
+              "adps16_paranoid": 171.6,
+              "default": 266.55
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -3105,6 +3955,16 @@
           "scalar_cols": 25344,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 648,
+            "d": 25344,
+            "bits": {
+              "adps16_classical": 189.22,
+              "adps16_quantum": 171.72,
+              "adps16_paranoid": 134.46,
+              "default": 216.55
+            }
+          },
           "sublattice_l2": {
             "beta": 694,
             "d": 1545,
@@ -3136,6 +3996,16 @@
           "scalar_cols": 26624,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 1067,
+            "d": 26624,
+            "bits": {
+              "adps16_classical": 311.56,
+              "adps16_quantum": 282.75,
+              "adps16_paranoid": 221.4,
+              "default": 333.88
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1892,
@@ -3168,6 +4038,16 @@
           "scalar_cols": 32768,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 1036,
+            "d": 32768,
+            "bits": {
+              "adps16_classical": 302.51,
+              "adps16_quantum": 274.54,
+              "adps16_paranoid": 214.97,
+              "default": 325.5
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3199,6 +4079,16 @@
           "scalar_cols": 33792,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1389,
+            "d": 33792,
+            "bits": {
+              "adps16_classical": 405.59,
+              "adps16_quantum": 368.08,
+              "adps16_paranoid": 288.22,
+              "default": 424.66
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -3230,6 +4120,16 @@
           "scalar_cols": 34816,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 1027,
+            "d": 34816,
+            "bits": {
+              "adps16_classical": 299.88,
+              "adps16_quantum": 272.15,
+              "adps16_paranoid": 213.1,
+              "default": 323.06
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3261,6 +4161,16 @@
           "scalar_cols": 34944,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 790,
+            "d": 34944,
+            "bits": {
+              "adps16_classical": 230.68,
+              "adps16_quantum": 209.35,
+              "adps16_paranoid": 163.93,
+              "default": 256.7
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -3293,6 +4203,16 @@
           "scalar_cols": 38912,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 1010,
+            "d": 38912,
+            "bits": {
+              "adps16_classical": 294.92,
+              "adps16_quantum": 267.65,
+              "adps16_paranoid": 209.57,
+              "default": 318.46
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3324,6 +4244,16 @@
           "scalar_cols": 39424,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1356,
+            "d": 39424,
+            "bits": {
+              "adps16_classical": 395.95,
+              "adps16_quantum": 359.34,
+              "adps16_paranoid": 281.37,
+              "default": 415.61
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -3355,6 +4285,16 @@
           "scalar_cols": 45056,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1328,
+            "d": 45056,
+            "bits": {
+              "adps16_classical": 387.78,
+              "adps16_quantum": 351.92,
+              "adps16_paranoid": 275.56,
+              "default": 407.94
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -3389,6 +4329,16 @@
           "scalar_cols": 46592,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 759,
+            "d": 46592,
+            "bits": {
+              "adps16_classical": 221.63,
+              "adps16_quantum": 201.13,
+              "adps16_paranoid": 157.49,
+              "default": 248.46
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -3421,6 +4371,16 @@
           "scalar_cols": 47104,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 982,
+            "d": 47104,
+            "bits": {
+              "adps16_classical": 286.74,
+              "adps16_quantum": 260.23,
+              "adps16_paranoid": 203.76,
+              "default": 310.9
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3452,6 +4412,16 @@
           "scalar_cols": 53248,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 965,
+            "d": 53248,
+            "bits": {
+              "adps16_classical": 281.78,
+              "adps16_quantum": 255.72,
+              "adps16_paranoid": 200.24,
+              "default": 306.31
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3483,6 +4453,16 @@
           "scalar_cols": 53248,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 745,
+            "d": 53248,
+            "bits": {
+              "adps16_classical": 217.54,
+              "adps16_quantum": 197.43,
+              "adps16_paranoid": 154.59,
+              "default": 244.74
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -3514,6 +4494,16 @@
           "scalar_cols": 57344,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 954,
+            "d": 57344,
+            "bits": {
+              "adps16_classical": 278.57,
+              "adps16_quantum": 252.81,
+              "adps16_paranoid": 197.96,
+              "default": 303.34
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3545,6 +4535,16 @@
           "scalar_cols": 61952,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1263,
+            "d": 61952,
+            "bits": {
+              "adps16_classical": 368.8,
+              "adps16_quantum": 334.69,
+              "adps16_paranoid": 262.07,
+              "default": 390.15
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -3576,6 +4576,16 @@
           "scalar_cols": 64768,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1254,
+            "d": 64768,
+            "bits": {
+              "adps16_classical": 366.17,
+              "adps16_quantum": 332.31,
+              "adps16_paranoid": 260.2,
+              "default": 387.69
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -3607,6 +4617,16 @@
           "scalar_cols": 73216,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1230,
+            "d": 73216,
+            "bits": {
+              "adps16_classical": 359.16,
+              "adps16_quantum": 325.95,
+              "adps16_paranoid": 255.22,
+              "default": 381.13
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -3638,6 +4658,16 @@
           "scalar_cols": 73216,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 713,
+            "d": 73216,
+            "bits": {
+              "adps16_classical": 208.2,
+              "adps16_quantum": 188.94,
+              "adps16_paranoid": 147.95,
+              "default": 236.26
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -3672,6 +4702,16 @@
           "scalar_cols": 83968,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 902,
+            "d": 83968,
+            "bits": {
+              "adps16_classical": 263.38,
+              "adps16_quantum": 239.03,
+              "adps16_paranoid": 187.16,
+              "default": 289.33
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3703,6 +4743,16 @@
           "scalar_cols": 90112,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1190,
+            "d": 90112,
+            "bits": {
+              "adps16_classical": 347.48,
+              "adps16_quantum": 315.35,
+              "adps16_paranoid": 246.93,
+              "default": 370.2
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -3739,6 +4789,16 @@
           "scalar_cols": 92160,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 889,
+            "d": 92160,
+            "bits": {
+              "adps16_classical": 259.59,
+              "adps16_quantum": 235.59,
+              "adps16_paranoid": 184.47,
+              "default": 285.83
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3770,6 +4830,16 @@
           "scalar_cols": 93184,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 689,
+            "d": 93184,
+            "bits": {
+              "adps16_classical": 201.19,
+              "adps16_quantum": 182.59,
+              "adps16_paranoid": 142.97,
+              "default": 229.91
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -3802,6 +4872,16 @@
           "scalar_cols": 99840,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 683,
+            "d": 99840,
+            "bits": {
+              "adps16_classical": 199.44,
+              "adps16_quantum": 181.0,
+              "adps16_paranoid": 141.72,
+              "default": 228.33
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -3833,6 +4913,16 @@
           "scalar_cols": 101376,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1168,
+            "d": 101376,
+            "bits": {
+              "adps16_classical": 341.06,
+              "adps16_quantum": 309.52,
+              "adps16_paranoid": 242.36,
+              "default": 364.2
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -3864,6 +4954,16 @@
           "scalar_cols": 106496,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 871,
+            "d": 106496,
+            "bits": {
+              "adps16_classical": 254.33,
+              "adps16_quantum": 230.81,
+              "adps16_paranoid": 180.73,
+              "default": 281.0
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3896,6 +4996,16 @@
           "scalar_cols": 110592,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 866,
+            "d": 110592,
+            "bits": {
+              "adps16_classical": 252.87,
+              "adps16_quantum": 229.49,
+              "adps16_paranoid": 179.69,
+              "default": 279.65
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3927,6 +5037,16 @@
           "scalar_cols": 112640,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1148,
+            "d": 112640,
+            "bits": {
+              "adps16_classical": 335.22,
+              "adps16_quantum": 304.22,
+              "adps16_paranoid": 238.21,
+              "default": 358.74
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -3959,6 +5079,16 @@
           "scalar_cols": 126976,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 848,
+            "d": 126976,
+            "bits": {
+              "adps16_classical": 247.62,
+              "adps16_quantum": 224.72,
+              "adps16_paranoid": 175.96,
+              "default": 274.81
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -3990,6 +5120,16 @@
           "scalar_cols": 139776,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 651,
+            "d": 139776,
+            "bits": {
+              "adps16_classical": 190.09,
+              "adps16_quantum": 172.51,
+              "adps16_paranoid": 135.08,
+              "default": 219.88
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -4022,6 +5162,16 @@
           "scalar_cols": 163840,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 817,
+            "d": 163840,
+            "bits": {
+              "adps16_classical": 238.56,
+              "adps16_quantum": 216.5,
+              "adps16_paranoid": 169.53,
+              "default": 266.51
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4053,6 +5203,16 @@
           "scalar_cols": 174080,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 809,
+            "d": 174080,
+            "bits": {
+              "adps16_classical": 236.23,
+              "adps16_quantum": 214.38,
+              "adps16_paranoid": 167.87,
+              "default": 264.36
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4084,6 +5244,16 @@
           "scalar_cols": 180224,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1065,
+            "d": 180224,
+            "bits": {
+              "adps16_classical": 310.98,
+              "adps16_quantum": 282.23,
+              "adps16_paranoid": 220.99,
+              "default": 336.13
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -4118,6 +5288,16 @@
           "scalar_cols": 188416,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 800,
+            "d": 188416,
+            "bits": {
+              "adps16_classical": 233.6,
+              "adps16_quantum": 212.0,
+              "adps16_paranoid": 166.0,
+              "default": 261.96
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4149,6 +5329,16 @@
           "scalar_cols": 194560,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 796,
+            "d": 194560,
+            "bits": {
+              "adps16_classical": 232.43,
+              "adps16_quantum": 210.94,
+              "adps16_paranoid": 165.17,
+              "default": 260.88
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4180,6 +5370,16 @@
           "scalar_cols": 214016,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1037,
+            "d": 214016,
+            "bits": {
+              "adps16_classical": 302.8,
+              "adps16_quantum": 274.81,
+              "adps16_paranoid": 215.18,
+              "default": 328.53
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -4211,6 +5411,16 @@
           "scalar_cols": 225280,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1028,
+            "d": 225280,
+            "bits": {
+              "adps16_classical": 300.18,
+              "adps16_quantum": 272.42,
+              "adps16_paranoid": 213.31,
+              "default": 326.08
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -4243,6 +5453,16 @@
           "scalar_cols": 235520,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 774,
+            "d": 235520,
+            "bits": {
+              "adps16_classical": 226.01,
+              "adps16_quantum": 205.11,
+              "adps16_paranoid": 160.6,
+              "default": 255.01
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4274,6 +5494,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 762,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 222.5,
+              "adps16_quantum": 201.93,
+              "adps16_paranoid": 158.12,
+              "default": 251.81
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4305,6 +5535,16 @@
           "scalar_cols": 290816,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 750,
+            "d": 290816,
+            "bits": {
+              "adps16_classical": 219.0,
+              "adps16_quantum": 198.75,
+              "adps16_paranoid": 155.62,
+              "default": 248.6
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4336,6 +5576,16 @@
           "scalar_cols": 319488,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 740,
+            "d": 319488,
+            "bits": {
+              "adps16_classical": 216.08,
+              "adps16_quantum": 196.1,
+              "adps16_paranoid": 153.55,
+              "default": 245.94
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4367,6 +5617,16 @@
           "scalar_cols": 321024,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 972,
+            "d": 321024,
+            "bits": {
+              "adps16_classical": 283.82,
+              "adps16_quantum": 257.58,
+              "adps16_paranoid": 201.69,
+              "default": 310.89
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -4398,6 +5658,16 @@
           "scalar_cols": 323840,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 971,
+            "d": 323840,
+            "bits": {
+              "adps16_classical": 283.53,
+              "adps16_quantum": 257.31,
+              "adps16_paranoid": 201.48,
+              "default": 310.62
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -4429,6 +5699,16 @@
           "scalar_cols": 327680,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 737,
+            "d": 327680,
+            "bits": {
+              "adps16_classical": 215.2,
+              "adps16_quantum": 195.31,
+              "adps16_paranoid": 152.93,
+              "default": 245.14
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4460,6 +5740,16 @@
           "scalar_cols": 344064,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 732,
+            "d": 344064,
+            "bits": {
+              "adps16_classical": 213.74,
+              "adps16_quantum": 193.98,
+              "adps16_paranoid": 151.89,
+              "default": 243.81
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4491,6 +5781,16 @@
           "scalar_cols": 360448,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 954,
+            "d": 360448,
+            "bits": {
+              "adps16_classical": 278.57,
+              "adps16_quantum": 252.81,
+              "adps16_paranoid": 197.96,
+              "default": 306.01
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -4526,6 +5826,16 @@
           "scalar_cols": 491520,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 694,
+            "d": 491520,
+            "bits": {
+              "adps16_classical": 202.65,
+              "adps16_quantum": 183.91,
+              "adps16_paranoid": 144.0,
+              "default": 233.71
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4558,6 +5868,16 @@
           "scalar_cols": 503808,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 692,
+            "d": 503808,
+            "bits": {
+              "adps16_classical": 202.06,
+              "adps16_quantum": 183.38,
+              "adps16_paranoid": 143.59,
+              "default": 233.19
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4589,6 +5909,16 @@
           "scalar_cols": 524288,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 688,
+            "d": 524288,
+            "bits": {
+              "adps16_classical": 200.9,
+              "adps16_quantum": 182.32,
+              "adps16_paranoid": 142.76,
+              "default": 232.13
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4621,6 +5951,16 @@
           "scalar_cols": 552960,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 682,
+            "d": 552960,
+            "bits": {
+              "adps16_classical": 199.14,
+              "adps16_quantum": 180.73,
+              "adps16_paranoid": 141.51,
+              "default": 230.53
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4652,6 +5992,16 @@
           "scalar_cols": 606208,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 673,
+            "d": 606208,
+            "bits": {
+              "adps16_classical": 196.52,
+              "adps16_quantum": 178.34,
+              "adps16_paranoid": 139.65,
+              "default": 228.15
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4683,6 +6033,16 @@
           "scalar_cols": 608256,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 879,
+            "d": 608256,
+            "bits": {
+              "adps16_classical": 256.67,
+              "adps16_quantum": 232.94,
+              "adps16_paranoid": 182.39,
+              "default": 285.76
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -4714,6 +6074,16 @@
           "scalar_cols": 655360,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 666,
+            "d": 655360,
+            "bits": {
+              "adps16_classical": 194.47,
+              "adps16_quantum": 176.49,
+              "adps16_paranoid": 138.19,
+              "default": 226.31
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4745,6 +6115,16 @@
           "scalar_cols": 663552,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 664,
+            "d": 663552,
+            "bits": {
+              "adps16_classical": 193.89,
+              "adps16_quantum": 175.96,
+              "adps16_paranoid": 137.78,
+              "default": 225.77
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4776,6 +6156,16 @@
           "scalar_cols": 688128,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 661,
+            "d": 688128,
+            "bits": {
+              "adps16_classical": 193.01,
+              "adps16_quantum": 175.16,
+              "adps16_paranoid": 137.16,
+              "default": 224.98
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4807,6 +6197,16 @@
           "scalar_cols": 720896,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 856,
+            "d": 720896,
+            "bits": {
+              "adps16_classical": 249.95,
+              "adps16_quantum": 226.84,
+              "adps16_paranoid": 177.62,
+              "default": 279.57
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -4843,6 +6243,16 @@
           "scalar_cols": 753664,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 652,
+            "d": 753664,
+            "bits": {
+              "adps16_classical": 190.38,
+              "adps16_quantum": 172.78,
+              "adps16_paranoid": 135.29,
+              "default": 222.6
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4874,6 +6284,16 @@
           "scalar_cols": 786432,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 648,
+            "d": 786432,
+            "bits": {
+              "adps16_classical": 189.22,
+              "adps16_quantum": 171.72,
+              "adps16_paranoid": 134.46,
+              "default": 221.54
+            }
+          },
           "sublattice_l2": {
             "beta": 1146,
             "d": 1891,
@@ -4906,6 +6326,16 @@
           "scalar_cols": 1013760,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 811,
+            "d": 1013760,
+            "bits": {
+              "adps16_classical": 236.81,
+              "adps16_quantum": 214.91,
+              "adps16_paranoid": 168.28,
+              "default": 267.47
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -4937,6 +6367,16 @@
           "scalar_cols": 1036288,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 809,
+            "d": 1036288,
+            "bits": {
+              "adps16_classical": 236.23,
+              "adps16_quantum": 214.38,
+              "adps16_paranoid": 167.87,
+              "default": 266.94
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -4968,6 +6408,16 @@
           "scalar_cols": 1441792,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 768,
+            "d": 1441792,
+            "bits": {
+              "adps16_classical": 224.26,
+              "adps16_quantum": 203.52,
+              "adps16_paranoid": 159.36,
+              "default": 255.95
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -5001,6 +6451,16 @@
           "scalar_cols": 1802240,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 742,
+            "d": 1802240,
+            "bits": {
+              "adps16_classical": 216.66,
+              "adps16_quantum": 196.63,
+              "adps16_paranoid": 153.97,
+              "default": 249.0
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -5032,6 +6492,16 @@
           "scalar_cols": 2883584,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 691,
+            "d": 2883584,
+            "bits": {
+              "adps16_classical": 201.77,
+              "adps16_quantum": 183.12,
+              "adps16_paranoid": 143.38,
+              "default": 235.43
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -5063,6 +6533,16 @@
           "scalar_cols": 39424,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 1488,
+            "d": 39424,
+            "bits": {
+              "adps16_classical": 434.5,
+              "adps16_quantum": 394.32,
+              "adps16_paranoid": 308.76,
+              "default": 452.73
+            }
+          },
           "sublattice_l2": {
             "beta": 1554,
             "d": 2964,
@@ -5094,6 +6574,16 @@
           "scalar_cols": 78848,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 1372,
+            "d": 78848,
+            "bits": {
+              "adps16_classical": 400.62,
+              "adps16_quantum": 363.58,
+              "adps16_paranoid": 284.69,
+              "default": 421.14
+            }
+          },
           "sublattice_l2": {
             "beta": 1554,
             "d": 2964,
@@ -5125,6 +6615,16 @@
           "scalar_cols": 105600,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 1326,
+            "d": 105600,
+            "bits": {
+              "adps16_classical": 387.19,
+              "adps16_quantum": 351.39,
+              "adps16_paranoid": 275.14,
+              "default": 408.64
+            }
+          },
           "sublattice_l2": {
             "beta": 1554,
             "d": 2964,
@@ -5156,6 +6656,16 @@
           "scalar_cols": 202752,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 1227,
+            "d": 202752,
+            "bits": {
+              "adps16_classical": 358.28,
+              "adps16_quantum": 325.15,
+              "adps16_paranoid": 254.6,
+              "default": 381.77
+            }
+          },
           "sublattice_l2": {
             "beta": 1554,
             "d": 2964,
@@ -5187,6 +6697,16 @@
           "scalar_cols": 630784,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 1073,
+            "d": 630784,
+            "bits": {
+              "adps16_classical": 313.32,
+              "adps16_quantum": 284.35,
+              "adps16_paranoid": 222.65,
+              "default": 340.19
+            }
+          },
           "sublattice_l2": {
             "beta": 1554,
             "d": 2964,
@@ -5218,6 +6738,16 @@
           "scalar_cols": 16384,
           "euclidean": false,
           "bound": 126852,
+          "linf": {
+            "beta": 713,
+            "d": 16384,
+            "bits": {
+              "adps16_classical": 208.2,
+              "adps16_quantum": 188.94,
+              "adps16_paranoid": 147.95,
+              "default": 234.05
+            }
+          },
           "sublattice_l2": {
             "beta": 678,
             "d": 2971,
@@ -5249,6 +6779,16 @@
           "scalar_cols": 32768,
           "euclidean": false,
           "bound": 126852,
+          "linf": {
+            "beta": 681,
+            "d": 32768,
+            "bits": {
+              "adps16_classical": 198.85,
+              "adps16_quantum": 180.47,
+              "adps16_paranoid": 141.31,
+              "default": 226.14
+            }
+          },
           "sublattice_l2": {
             "beta": 678,
             "d": 2972,
@@ -5331,6 +6871,16 @@
           "scalar_cols": 65536,
           "euclidean": false,
           "bound": 126852,
+          "linf": {
+            "beta": 650,
+            "d": 65536,
+            "bits": {
+              "adps16_classical": 189.8,
+              "adps16_quantum": 172.25,
+              "adps16_paranoid": 134.88,
+              "default": 218.5
+            }
+          },
           "sublattice_l2": {
             "beta": 678,
             "d": 2972,
@@ -5387,6 +6937,16 @@
           "scalar_cols": 8192,
           "euclidean": false,
           "bound": 507780,
+          "linf": {
+            "beta": 795,
+            "d": 8192,
+            "bits": {
+              "adps16_classical": 232.14,
+              "adps16_quantum": 210.68,
+              "adps16_paranoid": 164.96,
+              "default": 255.89
+            }
+          },
           "sublattice_l2": {
             "beta": 722,
             "d": 3392,
@@ -5418,6 +6978,16 @@
           "scalar_cols": 32768,
           "euclidean": false,
           "bound": 507780,
+          "linf": {
+            "beta": 732,
+            "d": 32768,
+            "bits": {
+              "adps16_classical": 213.74,
+              "adps16_quantum": 193.98,
+              "adps16_paranoid": 151.89,
+              "default": 240.39
+            }
+          },
           "sublattice_l2": {
             "beta": 722,
             "d": 3392,
@@ -5449,6 +7019,16 @@
           "scalar_cols": 65536,
           "euclidean": false,
           "bound": 835380,
+          "linf": {
+            "beta": 650,
+            "d": 65536,
+            "bits": {
+              "adps16_classical": 189.8,
+              "adps16_quantum": 172.25,
+              "adps16_paranoid": 134.88,
+              "default": 218.5
+            }
+          },
           "sublattice_l2": {
             "beta": 670,
             "d": 3296,
@@ -5484,6 +7064,16 @@
           "scalar_cols": 131072,
           "euclidean": false,
           "bound": 835380,
+          "linf": {
+            "beta": 795,
+            "d": 131072,
+            "bits": {
+              "adps16_classical": 232.14,
+              "adps16_quantum": 210.68,
+              "adps16_paranoid": 164.96,
+              "default": 260.03
+            }
+          },
           "sublattice_l2": {
             "beta": 845,
             "d": 3937,
@@ -5519,6 +7109,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 835380,
+          "linf": {
+            "beta": 762,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 222.5,
+              "adps16_quantum": 201.93,
+              "adps16_paranoid": 158.12,
+              "default": 251.81
+            }
+          },
           "sublattice_l2": {
             "beta": 845,
             "d": 3937,
@@ -5550,6 +7150,16 @@
           "scalar_cols": 65536,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 697,
+            "d": 65536,
+            "bits": {
+              "adps16_classical": 203.52,
+              "adps16_quantum": 184.71,
+              "adps16_paranoid": 144.63,
+              "default": 231.63
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4224,
@@ -5581,6 +7191,16 @@
           "scalar_cols": 131072,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 673,
+            "d": 131072,
+            "bits": {
+              "adps16_classical": 196.52,
+              "adps16_quantum": 178.34,
+              "adps16_paranoid": 139.65,
+              "default": 225.93
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4224,
@@ -5612,6 +7232,16 @@
           "scalar_cols": 551936,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 1090,
+            "d": 551936,
+            "bits": {
+              "adps16_classical": 318.28,
+              "adps16_quantum": 288.85,
+              "adps16_paranoid": 226.18,
+              "default": 344.76
+            }
+          },
           "sublattice_l2": {
             "beta": 1554,
             "d": 2964,
@@ -5643,6 +7273,16 @@
           "scalar_cols": 720896,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 1056,
+            "d": 720896,
+            "bits": {
+              "adps16_classical": 308.35,
+              "adps16_quantum": 279.84,
+              "adps16_paranoid": 219.12,
+              "default": 335.61
+            }
+          },
           "sublattice_l2": {
             "beta": 1554,
             "d": 2964,
@@ -5674,6 +7314,16 @@
           "scalar_cols": 786432,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 1586,
+            "d": 786432,
+            "bits": {
+              "adps16_classical": 463.11,
+              "adps16_quantum": 420.29,
+              "adps16_paranoid": 329.1,
+              "default": 484.68
+            }
+          },
           "sublattice_l2": {
             "beta": 2454,
             "d": 3597,
@@ -5705,6 +7355,16 @@
           "scalar_cols": 906752,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 1028,
+            "d": 906752,
+            "bits": {
+              "adps16_classical": 300.18,
+              "adps16_quantum": 272.42,
+              "adps16_paranoid": 213.31,
+              "default": 328.09
+            }
+          },
           "sublattice_l2": {
             "beta": 1554,
             "d": 2964,
@@ -5736,6 +7396,16 @@
           "scalar_cols": 1048576,
           "euclidean": false,
           "bound": 15,
+          "linf": {
+            "beta": 1526,
+            "d": 1048576,
+            "bits": {
+              "adps16_classical": 445.59,
+              "adps16_quantum": 404.39,
+              "adps16_paranoid": 316.64,
+              "default": 468.21
+            }
+          },
           "sublattice_l2": {
             "beta": 2454,
             "d": 3597,
@@ -5767,6 +7437,16 @@
           "scalar_cols": 2883584,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1688,
+            "d": 2883584,
+            "bits": {
+              "adps16_classical": 492.9,
+              "adps16_quantum": 447.32,
+              "adps16_paranoid": 350.26,
+              "default": 515.28
+            }
+          },
           "sublattice_l2": {
             "beta": 3223,
             "d": 4049,
@@ -5799,6 +7479,16 @@
           "scalar_cols": 5767168,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1533,
+            "d": 5767168,
+            "bits": {
+              "adps16_classical": 447.64,
+              "adps16_quantum": 406.25,
+              "adps16_paranoid": 318.1,
+              "default": 472.64
+            }
+          },
           "sublattice_l2": {
             "beta": 3223,
             "d": 4049,
@@ -5830,6 +7520,16 @@
           "scalar_cols": 131072,
           "euclidean": false,
           "bound": 507780,
+          "linf": {
+            "beta": 856,
+            "d": 131072,
+            "bits": {
+              "adps16_classical": 249.95,
+              "adps16_quantum": 226.84,
+              "adps16_paranoid": 177.62,
+              "default": 277.1
+            }
+          },
           "sublattice_l2": {
             "beta": 910,
             "d": 4050,
@@ -5861,6 +7561,16 @@
           "scalar_cols": 524288,
           "euclidean": false,
           "bound": 507780,
+          "linf": {
+            "beta": 785,
+            "d": 524288,
+            "bits": {
+              "adps16_classical": 229.22,
+              "adps16_quantum": 208.03,
+              "adps16_paranoid": 162.89,
+              "default": 259.24
+            }
+          },
           "sublattice_l2": {
             "beta": 910,
             "d": 4050,
@@ -5892,6 +7602,16 @@
           "scalar_cols": 327680,
           "euclidean": false,
           "bound": 260046724,
+          "linf": {
+            "beta": 724,
+            "d": 327680,
+            "bits": {
+              "adps16_classical": 211.41,
+              "adps16_quantum": 191.86,
+              "adps16_paranoid": 150.23,
+              "default": 241.51
+            }
+          },
           "sublattice_l2": {
             "beta": 781,
             "d": 4904,
@@ -5923,6 +7643,16 @@
           "scalar_cols": 65536,
           "euclidean": false,
           "bound": 63364,
+          "linf": {
+            "beta": 732,
+            "d": 65536,
+            "bits": {
+              "adps16_classical": 213.74,
+              "adps16_quantum": 193.98,
+              "adps16_paranoid": 151.89,
+              "default": 241.41
+            }
+          },
           "sublattice_l2": {
             "beta": 763,
             "d": 3109,
@@ -5954,6 +7684,16 @@
           "scalar_cols": 65536,
           "euclidean": false,
           "bound": 126852,
+          "linf": {
+            "beta": 650,
+            "d": 65536,
+            "bits": {
+              "adps16_classical": 189.8,
+              "adps16_quantum": 172.25,
+              "adps16_paranoid": 134.88,
+              "default": 218.5
+            }
+          },
           "sublattice_l2": {
             "beta": 678,
             "d": 2972,
@@ -5985,6 +7725,16 @@
           "scalar_cols": 131072,
           "euclidean": false,
           "bound": 47012,
+          "linf": {
+            "beta": 733,
+            "d": 131072,
+            "bits": {
+              "adps16_classical": 214.04,
+              "adps16_quantum": 194.25,
+              "adps16_paranoid": 152.1,
+              "default": 242.7
+            }
+          },
           "sublattice_l2": {
             "beta": 804,
             "d": 3171,
@@ -6016,6 +7766,16 @@
           "scalar_cols": 28672,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 726,
+            "d": 28672,
+            "bits": {
+              "adps16_classical": 211.99,
+              "adps16_quantum": 192.39,
+              "adps16_paranoid": 150.65,
+              "default": 238.52
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4225,
@@ -6047,6 +7807,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 507780,
+          "linf": {
+            "beta": 1193,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 348.36,
+              "adps16_quantum": 316.14,
+              "adps16_paranoid": 247.55,
+              "default": 372.6
+            }
+          },
           "sublattice_l2": {
             "beta": 1299,
             "d": 5358,
@@ -6078,6 +7848,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 835380,
+          "linf": {
+            "beta": 1112,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 324.7,
+              "adps16_quantum": 294.68,
+              "adps16_paranoid": 230.74,
+              "default": 349.86
+            }
+          },
           "sublattice_l2": {
             "beta": 1210,
             "d": 5209,
@@ -6109,6 +7889,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 8126340,
+          "linf": {
+            "beta": 820,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 239.44,
+              "adps16_quantum": 217.3,
+              "adps16_paranoid": 170.15,
+              "default": 268.03
+            }
+          },
           "sublattice_l2": {
             "beta": 890,
             "d": 4621,
@@ -6140,6 +7930,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 13369140,
+          "linf": {
+            "beta": 770,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 224.84,
+              "adps16_quantum": 204.05,
+              "adps16_paranoid": 159.78,
+              "default": 254.04
+            }
+          },
           "sublattice_l2": {
             "beta": 835,
             "d": 4509,
@@ -6171,6 +7971,16 @@
           "scalar_cols": 524288,
           "euclidean": false,
           "bound": 376740,
+          "linf": {
+            "beta": 1194,
+            "d": 524288,
+            "bits": {
+              "adps16_classical": 348.65,
+              "adps16_quantum": 316.41,
+              "adps16_paranoid": 247.75,
+              "default": 373.88
+            }
+          },
           "sublattice_l2": {
             "beta": 1357,
             "d": 5452,
@@ -6203,6 +8013,16 @@
           "scalar_cols": 524288,
           "euclidean": false,
           "bound": 507780,
+          "linf": {
+            "beta": 1144,
+            "d": 524288,
+            "bits": {
+              "adps16_classical": 334.05,
+              "adps16_quantum": 303.16,
+              "adps16_paranoid": 237.38,
+              "default": 359.84
+            }
+          },
           "sublattice_l2": {
             "beta": 1299,
             "d": 5358,
@@ -6234,6 +8054,16 @@
           "scalar_cols": 524288,
           "euclidean": false,
           "bound": 8126340,
+          "linf": {
+            "beta": 790,
+            "d": 524288,
+            "bits": {
+              "adps16_classical": 230.68,
+              "adps16_quantum": 209.35,
+              "adps16_paranoid": 163.93,
+              "default": 260.64
+            }
+          },
           "sublattice_l2": {
             "beta": 890,
             "d": 4621,
@@ -6265,6 +8095,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 1543503780,
+          "linf": {
+            "beta": 772,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 225.42,
+              "adps16_quantum": 204.58,
+              "adps16_paranoid": 160.19,
+              "default": 254.6
+            }
+          },
           "sublattice_l2": {
             "beta": 817,
             "d": 5453,
@@ -6297,6 +8137,16 @@
           "scalar_cols": 57344,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 702,
+            "d": 57344,
+            "bits": {
+              "adps16_classical": 204.98,
+              "adps16_quantum": 186.03,
+              "adps16_paranoid": 145.66,
+              "default": 232.83
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4224,
@@ -6328,6 +8178,16 @@
           "scalar_cols": 114688,
           "euclidean": false,
           "bound": 32505732,
+          "linf": {
+            "beta": 720,
+            "d": 114688,
+            "bits": {
+              "adps16_classical": 210.24,
+              "adps16_quantum": 190.8,
+              "adps16_paranoid": 149.4,
+              "default": 238.87
+            }
+          },
           "sublattice_l2": {
             "beta": 747,
             "d": 4323,
@@ -6359,6 +8219,16 @@
           "scalar_cols": 131072,
           "euclidean": false,
           "bound": 835380,
+          "linf": {
+            "beta": 1158,
+            "d": 131072,
+            "bits": {
+              "adps16_classical": 338.14,
+              "adps16_quantum": 306.87,
+              "adps16_paranoid": 240.28,
+              "default": 361.76
+            }
+          },
           "sublattice_l2": {
             "beta": 1210,
             "d": 5209,
@@ -6391,6 +8261,16 @@
           "scalar_cols": 131072,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 673,
+            "d": 131072,
+            "bits": {
+              "adps16_classical": 196.52,
+              "adps16_quantum": 178.34,
+              "adps16_paranoid": 139.65,
+              "default": 225.93
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4224,
@@ -6422,6 +8302,16 @@
           "scalar_cols": 229376,
           "euclidean": false,
           "bound": 32505732,
+          "linf": {
+            "beta": 695,
+            "d": 229376,
+            "bits": {
+              "adps16_classical": 202.94,
+              "adps16_quantum": 184.18,
+              "adps16_paranoid": 144.21,
+              "default": 232.89
+            }
+          },
           "sublattice_l2": {
             "beta": 747,
             "d": 4323,
@@ -6453,6 +8343,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 38836,
+          "linf": {
+            "beta": 1764,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 515.09,
+              "adps16_quantum": 467.46,
+              "adps16_paranoid": 366.03,
+              "default": 533.21
+            }
+          },
           "sublattice_l2": {
             "beta": 1929,
             "d": 6284,
@@ -6484,6 +8384,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 507780,
+          "linf": {
+            "beta": 1193,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 348.36,
+              "adps16_quantum": 316.14,
+              "adps16_paranoid": 247.55,
+              "default": 372.6
+            }
+          },
           "sublattice_l2": {
             "beta": 1299,
             "d": 5358,
@@ -6515,6 +8425,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 650,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 189.8,
+              "adps16_quantum": 172.25,
+              "adps16_paranoid": 134.88,
+              "default": 220.52
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4224,
@@ -6547,6 +8467,16 @@
           "scalar_cols": 786432,
           "euclidean": false,
           "bound": 24117156,
+          "linf": {
+            "beta": 675,
+            "d": 786432,
+            "bits": {
+              "adps16_classical": 197.1,
+              "adps16_quantum": 178.88,
+              "adps16_paranoid": 140.06,
+              "default": 229.08
+            }
+          },
           "sublattice_l2": {
             "beta": 776,
             "d": 4383,
@@ -6578,6 +8508,16 @@
           "scalar_cols": 1048576,
           "euclidean": false,
           "bound": 376740,
+          "linf": {
+            "beta": 1144,
+            "d": 1048576,
+            "bits": {
+              "adps16_classical": 334.05,
+              "adps16_quantum": 303.16,
+              "adps16_paranoid": 237.38,
+              "default": 360.84
+            }
+          },
           "sublattice_l2": {
             "beta": 1357,
             "d": 5452,
@@ -6609,6 +8549,16 @@
           "scalar_cols": 1048576,
           "euclidean": false,
           "bound": 32505732,
+          "linf": {
+            "beta": 642,
+            "d": 1048576,
+            "bits": {
+              "adps16_classical": 187.46,
+              "adps16_quantum": 170.13,
+              "adps16_paranoid": 133.22,
+              "default": 220.28
+            }
+          },
           "sublattice_l2": {
             "beta": 747,
             "d": 4323,
@@ -6640,6 +8590,16 @@
           "scalar_cols": 1048576,
           "euclidean": false,
           "bound": 27380416308,
+          "linf": {
+            "beta": 811,
+            "d": 1048576,
+            "bits": {
+              "adps16_classical": 236.81,
+              "adps16_quantum": 214.91,
+              "adps16_paranoid": 168.28,
+              "default": 267.51
+            }
+          },
           "sublattice_l2": {
             "beta": 894,
             "d": 6500,
@@ -6671,6 +8631,16 @@
           "scalar_cols": 524288,
           "euclidean": false,
           "bound": 16642998148,
+          "linf": {
+            "beta": 873,
+            "d": 524288,
+            "bits": {
+              "adps16_classical": 254.92,
+              "adps16_quantum": 231.34,
+              "adps16_paranoid": 181.15,
+              "default": 283.87
+            }
+          },
           "sublattice_l2": {
             "beta": 936,
             "d": 6616,
@@ -6702,6 +8672,16 @@
           "scalar_cols": 1048576,
           "euclidean": false,
           "bound": 27380416308,
+          "linf": {
+            "beta": 811,
+            "d": 1048576,
+            "bits": {
+              "adps16_classical": 236.81,
+              "adps16_quantum": 214.91,
+              "adps16_paranoid": 168.28,
+              "default": 267.51
+            }
+          },
           "sublattice_l2": {
             "beta": 894,
             "d": 6500,
@@ -6733,6 +8713,16 @@
           "scalar_cols": 2097152,
           "euclidean": false,
           "bound": 27380416308,
+          "linf": {
+            "beta": 789,
+            "d": 2097152,
+            "bits": {
+              "adps16_classical": 230.39,
+              "adps16_quantum": 209.09,
+              "adps16_paranoid": 163.72,
+              "default": 262.36
+            }
+          },
           "sublattice_l2": {
             "beta": 894,
             "d": 6500,
@@ -6764,6 +8754,16 @@
           "scalar_cols": 4194304,
           "euclidean": false,
           "bound": 27380416308,
+          "linf": {
+            "beta": 768,
+            "d": 4194304,
+            "bits": {
+              "adps16_classical": 224.26,
+              "adps16_quantum": 203.52,
+              "adps16_paranoid": 159.36,
+              "default": 257.49
+            }
+          },
           "sublattice_l2": {
             "beta": 894,
             "d": 6500,
@@ -6796,6 +8796,16 @@
           "scalar_cols": 8388608,
           "euclidean": false,
           "bound": 16642998148,
+          "linf": {
+            "beta": 781,
+            "d": 8388608,
+            "bits": {
+              "adps16_classical": 228.05,
+              "adps16_quantum": 206.97,
+              "adps16_paranoid": 162.06,
+              "default": 262.12
+            }
+          },
           "sublattice_l2": {
             "beta": 936,
             "d": 6616,
@@ -6844,6 +8854,16 @@
           "scalar_cols": 11264,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 699,
+            "d": 11264,
+            "bits": {
+              "adps16_classical": 204.11,
+              "adps16_quantum": 185.24,
+              "adps16_paranoid": 145.04,
+              "default": 229.57
+            }
+          },
           "sublattice_l2": {
             "beta": 720,
             "d": 1135,
@@ -6877,6 +8897,16 @@
           "scalar_cols": 16896,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 651,
+            "d": 16896,
+            "bits": {
+              "adps16_classical": 190.09,
+              "adps16_quantum": 172.51,
+              "adps16_paranoid": 135.08,
+              "default": 216.79
+            }
+          },
           "sublattice_l2": {
             "beta": 720,
             "d": 1136,
@@ -6908,6 +8938,16 @@
           "scalar_cols": 4928,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 793,
+            "d": 4928,
+            "bits": {
+              "adps16_classical": 231.56,
+              "adps16_quantum": 210.15,
+              "adps16_paranoid": 164.55,
+              "default": 254.49
+            }
+          },
           "sublattice_l2": {
             "beta": 694,
             "d": 1544,
@@ -6940,6 +8980,16 @@
           "scalar_cols": 39424,
           "euclidean": false,
           "bound": 63,
+          "linf": {
+            "beta": 1037,
+            "d": 39424,
+            "bits": {
+              "adps16_classical": 302.8,
+              "adps16_quantum": 274.81,
+              "adps16_paranoid": 215.18,
+              "default": 326.05
+            }
+          },
           "sublattice_l2": {
             "beta": 1118,
             "d": 2262,
@@ -7017,6 +9067,16 @@
           "scalar_cols": 18304,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 862,
+            "d": 18304,
+            "bits": {
+              "adps16_classical": 251.7,
+              "adps16_quantum": 228.43,
+              "adps16_paranoid": 178.87,
+              "default": 275.88
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -7048,6 +9108,16 @@
           "scalar_cols": 22528,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1479,
+            "d": 22528,
+            "bits": {
+              "adps16_classical": 431.87,
+              "adps16_quantum": 391.94,
+              "adps16_paranoid": 306.89,
+              "default": 449.35
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -7082,6 +9152,16 @@
           "scalar_cols": 33792,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1389,
+            "d": 33792,
+            "bits": {
+              "adps16_classical": 405.59,
+              "adps16_quantum": 368.08,
+              "adps16_paranoid": 288.22,
+              "default": 424.66
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -7113,6 +9193,16 @@
           "scalar_cols": 34944,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 790,
+            "d": 34944,
+            "bits": {
+              "adps16_classical": 230.68,
+              "adps16_quantum": 209.35,
+              "adps16_paranoid": 163.93,
+              "default": 256.7
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -7144,6 +9234,16 @@
           "scalar_cols": 39424,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1356,
+            "d": 39424,
+            "bits": {
+              "adps16_classical": 395.95,
+              "adps16_quantum": 359.34,
+              "adps16_paranoid": 281.37,
+              "default": 415.61
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -7175,6 +9275,16 @@
           "scalar_cols": 45056,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1328,
+            "d": 45056,
+            "bits": {
+              "adps16_classical": 387.78,
+              "adps16_quantum": 351.92,
+              "adps16_paranoid": 275.56,
+              "default": 407.94
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -7211,6 +9321,16 @@
           "scalar_cols": 46592,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 759,
+            "d": 46592,
+            "bits": {
+              "adps16_classical": 221.63,
+              "adps16_quantum": 201.13,
+              "adps16_paranoid": 157.49,
+              "default": 248.46
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -7243,6 +9363,16 @@
           "scalar_cols": 61952,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1263,
+            "d": 61952,
+            "bits": {
+              "adps16_classical": 368.8,
+              "adps16_quantum": 334.69,
+              "adps16_paranoid": 262.07,
+              "default": 390.15
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -7274,6 +9404,16 @@
           "scalar_cols": 73216,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 713,
+            "d": 73216,
+            "bits": {
+              "adps16_classical": 208.2,
+              "adps16_quantum": 188.94,
+              "adps16_paranoid": 147.95,
+              "default": 236.26
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -7305,6 +9445,16 @@
           "scalar_cols": 90112,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1190,
+            "d": 90112,
+            "bits": {
+              "adps16_classical": 347.48,
+              "adps16_quantum": 315.35,
+              "adps16_paranoid": 246.93,
+              "default": 370.2
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -7340,6 +9490,16 @@
           "scalar_cols": 112640,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1148,
+            "d": 112640,
+            "bits": {
+              "adps16_classical": 335.22,
+              "adps16_quantum": 304.22,
+              "adps16_paranoid": 238.21,
+              "default": 358.74
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -7372,6 +9532,16 @@
           "scalar_cols": 139776,
           "euclidean": false,
           "bound": 31,
+          "linf": {
+            "beta": 651,
+            "d": 139776,
+            "bits": {
+              "adps16_classical": 190.09,
+              "adps16_quantum": 172.51,
+              "adps16_paranoid": 135.08,
+              "default": 219.88
+            }
+          },
           "sublattice_l2": {
             "beta": 882,
             "d": 1699,
@@ -7403,6 +9573,16 @@
           "scalar_cols": 180224,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1065,
+            "d": 180224,
+            "bits": {
+              "adps16_classical": 310.98,
+              "adps16_quantum": 282.23,
+              "adps16_paranoid": 220.99,
+              "default": 336.13
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -7435,6 +9615,16 @@
           "scalar_cols": 225280,
           "euclidean": false,
           "bound": 7,
+          "linf": {
+            "beta": 1028,
+            "d": 225280,
+            "bits": {
+              "adps16_classical": 300.18,
+              "adps16_quantum": 272.42,
+              "adps16_paranoid": 213.31,
+              "default": 326.08
+            }
+          },
           "sublattice_l2": {
             "beta": 1544,
             "d": 2142,
@@ -7467,6 +9657,16 @@
           "scalar_cols": 16384,
           "euclidean": false,
           "bound": 126852,
+          "linf": {
+            "beta": 713,
+            "d": 16384,
+            "bits": {
+              "adps16_classical": 208.2,
+              "adps16_quantum": 188.94,
+              "adps16_paranoid": 147.95,
+              "default": 234.05
+            }
+          },
           "sublattice_l2": {
             "beta": 678,
             "d": 2971,
@@ -7499,6 +9699,16 @@
           "scalar_cols": 32768,
           "euclidean": false,
           "bound": 126852,
+          "linf": {
+            "beta": 681,
+            "d": 32768,
+            "bits": {
+              "adps16_classical": 198.85,
+              "adps16_quantum": 180.47,
+              "adps16_paranoid": 141.31,
+              "default": 226.14
+            }
+          },
           "sublattice_l2": {
             "beta": 678,
             "d": 2972,
@@ -7553,6 +9763,16 @@
           "scalar_cols": 65536,
           "euclidean": false,
           "bound": 126852,
+          "linf": {
+            "beta": 650,
+            "d": 65536,
+            "bits": {
+              "adps16_classical": 189.8,
+              "adps16_quantum": 172.25,
+              "adps16_paranoid": 134.88,
+              "default": 218.5
+            }
+          },
           "sublattice_l2": {
             "beta": 678,
             "d": 2972,
@@ -7584,6 +9804,16 @@
           "scalar_cols": 8192,
           "euclidean": false,
           "bound": 507780,
+          "linf": {
+            "beta": 795,
+            "d": 8192,
+            "bits": {
+              "adps16_classical": 232.14,
+              "adps16_quantum": 210.68,
+              "adps16_paranoid": 164.96,
+              "default": 255.89
+            }
+          },
           "sublattice_l2": {
             "beta": 722,
             "d": 3392,
@@ -7615,6 +9845,16 @@
           "scalar_cols": 16384,
           "euclidean": false,
           "bound": 94116,
+          "linf": {
+            "beta": 751,
+            "d": 16384,
+            "bits": {
+              "adps16_classical": 219.29,
+              "adps16_quantum": 199.01,
+              "adps16_paranoid": 155.83,
+              "default": 244.67
+            }
+          },
           "sublattice_l2": {
             "beta": 713,
             "d": 3029,
@@ -7647,6 +9887,16 @@
           "scalar_cols": 8192,
           "euclidean": false,
           "bound": 6684468,
+          "linf": {
+            "beta": 690,
+            "d": 8192,
+            "bits": {
+              "adps16_classical": 201.48,
+              "adps16_quantum": 182.85,
+              "adps16_paranoid": 143.18,
+              "default": 226.56
+            }
+          },
           "sublattice_l2": {
             "beta": 631,
             "d": 3524,
@@ -7678,6 +9928,16 @@
           "scalar_cols": 32768,
           "euclidean": false,
           "bound": 77748,
+          "linf": {
+            "beta": 741,
+            "d": 32768,
+            "bits": {
+              "adps16_classical": 216.37,
+              "adps16_quantum": 196.37,
+              "adps16_paranoid": 153.76,
+              "default": 242.91
+            }
+          },
           "sublattice_l2": {
             "beta": 737,
             "d": 3066,
@@ -7709,6 +9969,16 @@
           "scalar_cols": 65536,
           "euclidean": false,
           "bound": 63364,
+          "linf": {
+            "beta": 732,
+            "d": 65536,
+            "bits": {
+              "adps16_classical": 213.74,
+              "adps16_quantum": 193.98,
+              "adps16_paranoid": 151.89,
+              "default": 241.41
+            }
+          },
           "sublattice_l2": {
             "beta": 763,
             "d": 3109,
@@ -7741,6 +10011,16 @@
           "scalar_cols": 65536,
           "euclidean": false,
           "bound": 126852,
+          "linf": {
+            "beta": 650,
+            "d": 65536,
+            "bits": {
+              "adps16_classical": 189.8,
+              "adps16_quantum": 172.25,
+              "adps16_paranoid": 134.88,
+              "default": 218.5
+            }
+          },
           "sublattice_l2": {
             "beta": 678,
             "d": 2972,
@@ -7772,6 +10052,16 @@
           "scalar_cols": 131072,
           "euclidean": false,
           "bound": 47012,
+          "linf": {
+            "beta": 733,
+            "d": 131072,
+            "bits": {
+              "adps16_classical": 214.04,
+              "adps16_quantum": 194.25,
+              "adps16_paranoid": 152.1,
+              "default": 242.7
+            }
+          },
           "sublattice_l2": {
             "beta": 804,
             "d": 3171,
@@ -7803,6 +10093,16 @@
           "scalar_cols": 28672,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 726,
+            "d": 28672,
+            "bits": {
+              "adps16_classical": 211.99,
+              "adps16_quantum": 192.39,
+              "adps16_paranoid": 150.65,
+              "default": 238.52
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4225,
@@ -7834,6 +10134,16 @@
           "scalar_cols": 24576,
           "euclidean": false,
           "bound": 32505732,
+          "linf": {
+            "beta": 778,
+            "d": 24576,
+            "bits": {
+              "adps16_classical": 227.18,
+              "adps16_quantum": 206.17,
+              "adps16_paranoid": 161.44,
+              "default": 252.82
+            }
+          },
           "sublattice_l2": {
             "beta": 747,
             "d": 4322,
@@ -7865,6 +10175,16 @@
           "scalar_cols": 24576,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 731,
+            "d": 24576,
+            "bits": {
+              "adps16_classical": 213.45,
+              "adps16_quantum": 193.72,
+              "adps16_paranoid": 151.68,
+              "default": 239.69
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4225,
@@ -7896,6 +10216,16 @@
           "scalar_cols": 28672,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 726,
+            "d": 28672,
+            "bits": {
+              "adps16_classical": 211.99,
+              "adps16_quantum": 192.39,
+              "adps16_paranoid": 150.65,
+              "default": 238.52
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4225,
@@ -7927,6 +10257,16 @@
           "scalar_cols": 57344,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 702,
+            "d": 57344,
+            "bits": {
+              "adps16_classical": 204.98,
+              "adps16_quantum": 186.03,
+              "adps16_paranoid": 145.66,
+              "default": 232.83
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4224,
@@ -7958,6 +10298,16 @@
           "scalar_cols": 114688,
           "euclidean": false,
           "bound": 32505732,
+          "linf": {
+            "beta": 720,
+            "d": 114688,
+            "bits": {
+              "adps16_classical": 210.24,
+              "adps16_quantum": 190.8,
+              "adps16_paranoid": 149.4,
+              "default": 238.87
+            }
+          },
           "sublattice_l2": {
             "beta": 747,
             "d": 4323,
@@ -7989,6 +10339,16 @@
           "scalar_cols": 131072,
           "euclidean": false,
           "bound": 835380,
+          "linf": {
+            "beta": 1158,
+            "d": 131072,
+            "bits": {
+              "adps16_classical": 338.14,
+              "adps16_quantum": 306.87,
+              "adps16_paranoid": 240.28,
+              "default": 361.76
+            }
+          },
           "sublattice_l2": {
             "beta": 1210,
             "d": 5209,
@@ -8020,6 +10380,16 @@
           "scalar_cols": 131072,
           "euclidean": false,
           "bound": 53477172,
+          "linf": {
+            "beta": 673,
+            "d": 131072,
+            "bits": {
+              "adps16_classical": 196.52,
+              "adps16_quantum": 178.34,
+              "adps16_paranoid": 139.65,
+              "default": 225.93
+            }
+          },
           "sublattice_l2": {
             "beta": 703,
             "d": 4224,
@@ -8051,6 +10421,16 @@
           "scalar_cols": 229376,
           "euclidean": false,
           "bound": 32505732,
+          "linf": {
+            "beta": 695,
+            "d": 229376,
+            "bits": {
+              "adps16_classical": 202.94,
+              "adps16_quantum": 184.18,
+              "adps16_paranoid": 144.21,
+              "default": 232.89
+            }
+          },
           "sublattice_l2": {
             "beta": 747,
             "d": 4323,
@@ -8082,6 +10462,16 @@
           "scalar_cols": 262144,
           "euclidean": false,
           "bound": 38836,
+          "linf": {
+            "beta": 1764,
+            "d": 262144,
+            "bits": {
+              "adps16_classical": 515.09,
+              "adps16_quantum": 467.46,
+              "adps16_paranoid": 366.03,
+              "default": 533.21
+            }
+          },
           "sublattice_l2": {
             "beta": 1929,
             "d": 6284,

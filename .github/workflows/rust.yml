@@ -132,6 +132,14 @@ jobs:
       - name: Prove Starstream runs in release, refuse altered statements and proofs, and prove on the only rayon worker
         run: cargo test --offline --release -p pgl-starstream -- --ignored --test-threads=1
 
+      - name: Check key28 VK2 recomputation, real kind-15 fixture regeneration, and 4x2 radix-7 compression in release
+        run: |
+          cargo test --offline --release -p protogalattice --lib tests::key28_vectors::key28_vk2_recomputation_matches_pinned -- --ignored
+          cargo test --offline --release -p protogalattice --lib tests::key28_vectors::emit_real_key28_kind15_vector -- --ignored --exact --test-threads=1
+          python3 vectors/compression_v2_binding_check.py
+          git diff --exit-code -- vectors/compression_v2_binding
+          cargo test --offline --release -p protogalattice --lib tests::key28_vectors::compress_key28_radix7_4x2_recursive_bench -- --ignored --test-threads=1
+
       - name: The IVC vectors on the lane cube regenerate unchanged, and the Python IVC verifier gives every case its reason
         run: |
           cargo run --offline --release -p protogalattice --example ivc_vectors

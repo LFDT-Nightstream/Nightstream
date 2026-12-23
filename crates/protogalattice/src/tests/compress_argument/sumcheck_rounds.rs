@@ -151,7 +151,7 @@ fn compact_fresh_rounds_and_claims_match_the_field_witness() {
         let (field, _) = LaneFresh::new(&setup, &cpu, assignment(&z)).unwrap();
         let (mut small, _) = LaneFresh::new(&setup, &cpu, assignment(&z)).unwrap();
         let mut digits = vec![0; field.witness().len() * D];
-        small.move_ternary_digits(&mut digits).unwrap();
+        small.move_signed_digits(&mut digits).unwrap();
         let execute = |instance: &LaneFresh<'_>, bytes: &[i8]| {
             let mut coefficients = Vec::new();
             let value = instance.fresh_rounds(bytes, 20, &alpha, gamma, &mut |round| {
@@ -422,5 +422,186 @@ fn deferred_sumcheck_preserves_trailing_empty_chunks_on_empty_or_short_witness()
         assert_eq!(fast_msgs, dense_msgs, "chunks={chunks_total} active={active_prefix_len} lookup={has_lookup}");
         assert_eq!(fast_pt, dense_pt);
         assert_eq!(fast_w, dense_w);
+    }
+}
+
+#[test]
+fn lean_key_product_messages_and_full_opening() {
+    use crate::compress::key::coordinates;
+    use crate::compress::sumcheck::{check, prove_key_product, prove_product, weighted_lanes};
+    use crate::compress::transcript::Rounds;
+    use crate::tests::{e, es};
+
+    struct Draws<'a>(core::slice::Iter<'a, E>);
+    impl Rounds<3> for Draws<'_> {
+        fn round(&mut self, _: &[E; 3]) -> E {
+            *self.0.next().unwrap()
+        }
+    }
+
+    let data = pgl_testvec::load_json("kernels.json");
+    let case = pgl_testvec::Case(data["key"].clone());
+    let values = case.es("values");
+    let form: [E; D] = es(&case, "form").try_into().unwrap();
+    let blocks = es(&case, "blocks");
+    let point = es(&case, "point");
+    let claim = e(&case, "claim");
+    let lanes = weighted_lanes(&values, &blocks);
+    let mut draws = Draws(point.iter());
+    let product = |v, w, c, n| prove_product(&mut draws, v, w, c, n);
+    let (messages, actual, opening) =
+        prove_key_product(product, values, &lanes, &form, blocks, claim, point.len());
+    assert_eq!(actual, point);
+    let expected = case.e_lists("messages");
+    assert_eq!(messages.len(), expected.len());
+    for (message, words) in messages.iter().zip(expected) {
+        assert_eq!(message.map(coordinates).as_slice(), words);
+    }
+    assert_eq!(opening, e(&case, "opening"));
+    assert_eq!(check(&messages, &actual, claim).unwrap(), e(&case, "final"));
+}
+
+#[test]
+fn lean_lane_fresh_messages_at_initial_accumulator() {
+    use super::{Ccs, Cell, KeySpec, LaneLayout, LaneSetup, Profile, row};
+    use crate::compress::key::coordinates;
+    use crate::compress::sumcheck::check;
+    use crate::tests::{e, es, fqs};
+
+    let data = pgl_testvec::load_json("kernels.json");
+    let case = pgl_testvec::Case(data["fresh"].clone());
+    let rows = case.words("rows");
+    let column = |name, col| {
+        let coeffs = fqs(&case, name);
+        assert_eq!(rows.len(), coeffs.len());
+        rows.iter()
+            .zip(coeffs)
+            .map(|(&i, val)| Cell {
+                row: u32::try_from(i).unwrap(),
+                col,
+                val,
+            })
+            .collect()
+    };
+    let matrices = vec![
+        column("a", 1),
+        column("b", 2),
+        column("c", 0),
+        column("s", 3),
+    ];
+    let ccs = Ccs::unpadded(128, 4, matrices, row::terms(), 1).unwrap();
+    let layout = LaneLayout::from_spans(4, 2, 41, 4, &[]).unwrap();
+    let setup = LaneSetup::new(ccs, layout, Profile::V1, KeySpec::Seed(SEED)).unwrap();
+    let z = fqs(&case, "assignment");
+    let alpha = es(&case, "alpha");
+    let gamma = e(&case, "gamma");
+    let point = es(&case, "point");
+    let expected = case.e_lists("messages");
+    let cpu = Cpu::default().with_threads(2);
+    for packed in [false, true] {
+        let (mut lane, _) = LaneFresh::new(&setup, &cpu, assignment(&z)).unwrap();
+        let mut digits = Vec::new();
+        if packed {
+            digits.resize(2 * D, 0);
+            lane.move_signed_digits(&mut digits).unwrap();
+            assert_eq!(
+                digits
+                    .iter()
+                    .map(|&d| Fq::from_i64(i64::from(d)))
+                    .collect::<Vec<_>>(),
+                fqs(&case, "witness")
+            );
+        }
+        let mut messages = Vec::new();
+        let draws = lane
+            .fresh_rounds(&digits, 2, &alpha, gamma, &mut |round| {
+                messages.push(round.to_vec());
+                point[messages.len() - 1]
+            })
+            .unwrap();
+        assert_eq!(draws, point);
+        assert_eq!(messages.len(), expected.len());
+        for (message, words) in messages.iter().zip(&expected) {
+            assert_eq!(
+                message
+                    .iter()
+                    .copied()
+                    .map(coordinates)
+                    .collect::<Vec<_>>()
+                    .as_slice(),
+                words
+            );
+        }
+        assert_eq!(
+            check(&messages, &draws, E::ZERO).unwrap(),
+            e(&case, "final")
+        );
+    }
+}
+
+#[test]
+fn lean_scalar_rounds_on_shared_weights() {
+    use crate::compress::{prover::WitnessCells, sumcheck, transcript::Rounds};
+    use crate::tests::{e, es, fq};
+    use pgl_hash::{Duplex, Tag};
+
+    struct Scalar(Duplex);
+    impl Rounds<3> for Scalar {
+        fn round(&mut self, coefficients: &[E; 3]) -> E {
+            for c in coefficients {
+                self.0.absorb(&[c.re, c.im]);
+            }
+            let mut draw = [Fq::ZERO; 2];
+            self.0.squeeze(&mut draw);
+            E {
+                re: draw[0],
+                im: draw[1],
+            }
+        }
+    }
+
+    let data = pgl_testvec::load_json("kernels.json");
+    let case = pgl_testvec::Case(data["scalar"].clone());
+    let tag = Tag(case.e("tag").map(fq));
+    let witness = WitnessCells::Field(case.words("witness").into());
+    let weights = es(&case, "weights");
+    let mu = e(&case, "mu");
+    let claim = e(&case, "claim");
+    let point = es(&case, "point");
+    let wire: Vec<[E; 2]> = case
+        .e_lists("wire")
+        .into_iter()
+        .map(|row| {
+            let pair: [[u64; 2]; 2] = row.try_into().unwrap();
+            pair.map(|[re, im]| E {
+                re: fq(re),
+                im: fq(im),
+            })
+        })
+        .collect();
+    for chunk_vars in 1..=3 {
+        let num_chunks = weights.len() >> chunk_vars;
+        let group = sumcheck::FreshGroup {
+            g: weights.clone(),
+            num_chunks,
+            members: vec![(0, E::ONE), (num_chunks, mu)],
+        };
+        let (messages, draws, opening, _, _) = sumcheck::prove_fresh_only(
+            &mut Scalar(Duplex::new(tag)),
+            &witness,
+            vec![group],
+            claim,
+            point.len(),
+            chunk_vars,
+            vec![],
+        );
+        let sent: Vec<_> = messages.iter().map(|&[a, _, c]| [a, c]).collect();
+        assert_eq!(sent, wire);
+        assert_eq!(draws, point);
+        assert_eq!(opening, e(&case, "opening"));
+        assert_eq!(
+            sumcheck::check(&messages, &draws, claim).unwrap(),
+            e(&case, "value")
+        );
     }
 }

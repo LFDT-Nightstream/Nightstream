@@ -2,7 +2,9 @@ import ProtogaLattice.Claims.IVC.RecursiveUpdate
 import ProtogaLattice.Claims.IVC.KnowledgeSoundness
 import ProtogaLattice.Claims.IVC.Completeness
 import ProtogaLattice.Claims.IVC.V1KnowledgeSoundness
+import ProtogaLattice.Claims.IVC.V2Key28KnowledgeSoundness
 import ProtogaLattice.Claims.IVC.AdaptiveChoice
+import ProtogaLattice.Claims.IVC.V2Key28Completeness
 
 /-!
 # IVC for one step function

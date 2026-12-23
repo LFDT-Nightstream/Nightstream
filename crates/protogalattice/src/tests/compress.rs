@@ -16,7 +16,7 @@ use pgl_arith::{D, E, Fq, Rq};
 use pgl_testvec::{lane_package_meta, sha256_hex};
 
 use crate::compress::akita::verifier::Opening;
-use crate::compress::akita::{self, Polynomial, SCHEDULES, Schedules, Shape, base, extension, profile, row};
+use crate::compress::akita::{self, AkitaSetupMode, Config, DirectConfig, PROTO_V2_SCHEDULES, Polynomial, SCHEDULES, Schedules, Shape, base, extension, fresh_row, profile, row};
 use crate::compress::key::{KAPPA, LANE_VARS, ProverKey, ROW_VARS, SEED, V1_BLOCKS, VerificationKey, key_cells};
 use crate::compress::layout::{CAPACITY, Layout};
 use crate::compress::{CompressError, ProverOptions, place_runs};
@@ -78,6 +78,61 @@ fn each_schedule_file_has_its_pinned_digest_and_one_catalog_has_the_rows() {
         for &(witness, inverse) in schedules.rows {
             let shape = Shape { key: schedules.key_vars, witness, inverse };
             assert_eq!(*profile(row(&catalog, shape).expect("row"), Polynomial::Key), key, "{shape:?}: one key commitment serves every row");
+        }
+    }
+}
+
+/// The SHA-256 of each v2 schedule file and pinned VK2 artifact, in `PROTO_V2_SCHEDULES` order.
+const V2_FILE_DIGESTS: [&[&str]; 4] = [
+    &[
+        "d269a989b62230021af157fa4f2fe03744e224c32fc9152fc35f762dd0994845",
+        "99101095c153b1f93979ebdafc6eacbd6b1c6c60e24d741024f9c2e800657aab",
+    ],
+    &[
+        "e6855345dee3f19efe2d71f49825e6193f333d2eb454fb4515aef7bb45c1d010",
+        "77b18fc579d1ca0b96ed0e023dc1161e2b02fe3548261e4736c4814324cb8714",
+    ],
+    &["e4ee0d4b5d0c54e41e495384f0098b7aa27241191dc6c28557451afd9527d446"],
+    &["86c4e9419933aa5a753a88ba51221ac55aca3b53b5ac157f00654d4b32e02711"],
+];
+
+const V2_VK_DIGESTS: [&str; 4] = [
+    "abda9c1cf7f4cc27cb3d232f76c63a0dbb950af3741e46dba7f6d4131c2fe581",
+    "ace0a09d422c3b42b00fd07aa32498839d852751ffb2dd12196d5d4a08cfddc3",
+    "4448e028a829da929e6005b313d0ab22930ab2c210d62227ae3e5980aa901103",
+    "55c9c3a0bea0aa4861bdf5f9f3e93fb9867bf4c425b9add190b4703be9503e55",
+];
+
+#[test]
+fn each_v2_schedule_file_and_vk_has_its_pinned_digest() {
+    for ((schedules, pinned_files), pinned_vk) in PROTO_V2_SCHEDULES.iter().zip(V2_FILE_DIGESTS).zip(V2_VK_DIGESTS) {
+        let digests: Vec<String> = schedules.files.iter().map(|file| sha256_hex(file)).collect();
+        assert_eq!(digests, pinned_files, "v2 schedule files for key_vars={} mode={:?}", schedules.key_vars, schedules.setup_mode);
+        assert_eq!(sha256_hex(schedules.key), pinned_vk, "v2 vk for key_vars={} mode={:?}", schedules.key_vars, schedules.setup_mode);
+        assert!(schedules.rows.is_sorted());
+        assert!(schedules.fresh_rows.is_sorted());
+        match schedules.setup_mode {
+            AkitaSetupMode::Recursive => {
+                let catalog = schedules.catalog_for::<Config>().expect("v2 recursive catalog");
+                assert!(catalog.rows().count() >= schedules.rows.len() + schedules.fresh_rows.len());
+                for &fresh_w in schedules.fresh_rows {
+                    assert!(fresh_row(&catalog, fresh_w).is_ok(), "missing fresh row {fresh_w}");
+                }
+                let key = *profile(row(&catalog, schedules.first()).expect("first v2 row"), Polynomial::Key);
+                for &(witness, inverse) in schedules.rows {
+                    let shape = Shape { key: schedules.key_vars, witness, inverse };
+                    assert_eq!(*profile(row(&catalog, shape).expect("v2 row"), Polynomial::Key), key, "{shape:?}: one key commitment serves every v2 row");
+                }
+            }
+            AkitaSetupMode::Direct => {
+                let catalog = schedules.catalog_for::<DirectConfig>().expect("v2 direct catalog");
+                assert_eq!(catalog.rows().count(), schedules.rows.len());
+                let key = *profile(row(&catalog, schedules.first()).expect("first v2 direct row"), Polynomial::Key);
+                for &(witness, inverse) in schedules.rows {
+                    let shape = Shape { key: schedules.key_vars, witness, inverse };
+                    assert_eq!(*profile(row(&catalog, shape).expect("v2 direct row"), Polynomial::Key), key, "{shape:?}: one key commitment serves every v2 direct row");
+                }
+            }
         }
     }
 }

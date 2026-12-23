@@ -37,21 +37,18 @@ variable {q : ℕ} [NeZero q] [Fact (Odd q)]
 /-! ## The step's operations on values -/
 
 omit [Fact (Odd q)] in
-theorem laneChallenges_eq_ops {r N κ ℓ₀ ℓ₁ kh s ℓ₂ t w J : ℕ} (hq : q ≤ 2 ^ 64)
-    (params : List ℕ) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32) (hℓ₂ : ℓ₂ < 2 ^ 32)
-    (digest : LaneAccC (RqC q N) (Fq2 q r) κ ℓ₀ ℓ₁ s ℓ₂ t N → List UInt8)
+theorem laneChallenges_eq_ops_of_oracle {r N κ ℓ₀ ℓ₁ kh s ℓ₂ t w J : ℕ} (hq : q ≤ 2 ^ 64)
+    (tag : Fin q × Fin q) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32) (hℓ₂ : ℓ₂ < 2 ^ 32)
+    (xof : LaneHash q r N κ ℓ₀ ℓ₁ s ℓ₂ t) (oracle : xof.toFS.oracle = Duplex.oracle Duplex.v1 tag)
     (st : LaneStatement q r N κ ℓ₀ ℓ₁ s ℓ₂ t w) (π : StackProof q r N ℓ₀ ℓ₁ kh kh J t) :
-    laneChallenges { laneHash (q := q) (r := r) Duplex.v1 params N κ ℓ₀ ℓ₁ kh s ℓ₂ t w with digest } st π =
-      stackChallengesOf ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ (opsV (Duplex.init (Duplex.tag domainLabel params
-          (stackStepPattern N κ ℓ₀ ℓ₁ kh kh (s + 2) ℓ₂ t w)))
-        (stackOps ((laneStatementAbsorbs digest st).map fun x => Duplex.elemsOfBytes x.2)
+    laneChallenges xof st π =
+      stackChallengesOf ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ (opsV (Duplex.init tag)
+        (stackOps ((laneStatementAbsorbs xof.digest st).map fun x => Duplex.elemsOfBytes x.2)
           (π.roundBytes.map Duplex.elemsOfBytes) (Duplex.elemsOfBytes π.valueBytes)
           (Duplex.elemsOfBytes π.claimBytes) (Duplex.elemsOfBytes (RqC.encodeVec π.F)) ℓ₀
           (ℓ₀ + ℓ₁) ℓ₂)).1 := by
-  set tag := Duplex.tag (q := q) domainLabel params
-    (stackStepPattern N κ ℓ₀ ℓ₁ kh kh (s + 2) ℓ₂ t w)
-  set L := laneStatementAbsorbs digest st
-  have h0 : (Duplex.run Duplex.v1 tag (laneStatementTranscript digest st)).1 =
+  set L := laneStatementAbsorbs xof.digest st
+  have h0 : (Duplex.run Duplex.v1 tag (laneStatementTranscript xof.digest st)).1 =
         (opsV (Duplex.init tag) (L.map fun x => .absorb (Duplex.elemsOfBytes x.2))).2 := by
     rw [laneStatementTranscript, run_foldl_absorb]
     rfl
@@ -60,7 +57,7 @@ theorem laneChallenges_eq_ops {r N κ ℓ₀ ℓ₁ kh s ℓ₂ t w J : ℕ} (hq
   have hC : Duplex.requested (kindC :: wordBytes 4 1) = 5 := requested_eq kindC (by norm_num)
   rw [opsV_stackOps, List.map_map]
   unfold laneChallenges
-  simp only [show ({ laneHash (q := q) (r := r) Duplex.v1 params N κ ℓ₀ ℓ₁ kh s ℓ₂ t w with digest } : LaneHash q r N κ ℓ₀ ℓ₁ s ℓ₂ t).toFS.oracle = Duplex.oracle Duplex.v1 tag from rfl, squeeze_oracle]
+  simp only [oracle, squeeze_oracle]
   have hlen : (opsV (squeezeVs (squeezeVs (squeezeVs (opsV (Duplex.init tag)
       (L.map fun x => .absorb (Duplex.elemsOfBytes x.2))).2 (2 * (ℓ₀ + ℓ₁))).2 (2 * ℓ₀)).2 2).2
       ((π.roundBytes.map Duplex.elemsOfBytes).flatMap fun m => [.absorb m, .squeeze 2])).1.length =
@@ -99,6 +96,20 @@ theorem laneChallenges_eq_ops {r N κ ℓ₀ ℓ₁ kh s ℓ₂ t w J : ℕ} (hq
       show 7 + (ℓ₀ + ℓ₁) = 4 + 3 + (ℓ₀ + ℓ₁) by omega, getD_outs_tail _ _ _ _ _ _ hlen]
     rfl
 
+
+omit [Fact (Odd q)] in
+theorem laneChallenges_eq_ops {r N κ ℓ₀ ℓ₁ kh s ℓ₂ t w J : ℕ} (hq : q ≤ 2 ^ 64)
+    (params : List ℕ) (hℓ : ℓ₀ + ℓ₁ < 2 ^ 32) (hℓ₂ : ℓ₂ < 2 ^ 32)
+    (digest : LaneAccC (RqC q N) (Fq2 q r) κ ℓ₀ ℓ₁ s ℓ₂ t N → List UInt8)
+    (st : LaneStatement q r N κ ℓ₀ ℓ₁ s ℓ₂ t w) (π : StackProof q r N ℓ₀ ℓ₁ kh kh J t) :
+    laneChallenges { laneHash (q := q) (r := r) Duplex.v1 params N κ ℓ₀ ℓ₁ kh s ℓ₂ t w with digest } st π =
+      stackChallengesOf ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ (opsV (Duplex.init (Duplex.tag domainLabel params
+          (stackStepPattern N κ ℓ₀ ℓ₁ kh kh (s + 2) ℓ₂ t w)))
+        (stackOps ((laneStatementAbsorbs digest st).map fun x => Duplex.elemsOfBytes x.2)
+          (π.roundBytes.map Duplex.elemsOfBytes) (Duplex.elemsOfBytes π.valueBytes)
+          (Duplex.elemsOfBytes π.claimBytes) (Duplex.elemsOfBytes (RqC.encodeVec π.F)) ℓ₀
+          (ℓ₀ + ℓ₁) ℓ₂)).1 := by
+  exact laneChallenges_eq_ops_of_oracle hq _ hℓ hℓ₂ _ rfl st π
 
 /-! ## The statement and the accumulator as forms -/
 

@@ -118,6 +118,97 @@ def sis_l2(n, q, m, bound):
             "bits": bits if applies else None}
 
 
+PARANOID = Decimal("0.2075")    # ADPS16 paranoid core-SVP, and the sieve's output count 2^(0.2075 beta)
+SQRT_4_3 = (Decimal(4) / 3).sqrt()
+# erf's Taylor series cancels about x^2 log10 e digits, and erfc(8) m / ln 2 is below 2^-70 bits
+# for every m this module evaluates, so the attack is granted certain success above the cutoff.
+ERFC_CUTOFF = Decimal(8)
+
+
+def erfc(x):
+    """1 - erf(x) at the context's precision, from erf's Taylor series (x below ERFC_CUTOFF)."""
+    x = Decimal(x)
+    term, total, k = x, x, 0
+    while True:
+        k += 1
+        term *= -x * x / k
+        step = term / (2 * k + 1)
+        if Decimal(k) > x * x and total + step == total:
+            break
+        total += step
+    return 1 - 2 * total / PI.sqrt()
+
+
+def log2_first_gs_norm(beta, n, q):
+    """log2 of the first Gram-Schmidt norm of a BKZ-beta basis of a q-ary lattice of volume q^n
+    whose dimension exceeds the Z-shape's slope.
+
+    The slope `log2 ||b*_i|| = log2 r0 - 2 i log2 delta(beta)` runs from `r0` down to the
+    unit-vector tail, so its length is `log2 r0 / (2 log2 delta)` and the volume identity
+    `(log2 r0)^2 / (4 log2 delta) = n log2 q` fixes `r0`. The slope must fit: `r0 < q`, else
+    q-vectors survive and this model does not apply.
+    """
+    return 2 * (Decimal(n) * log2(q) * log2(delta(beta))).sqrt()
+
+
+def sis_linf(n, q, m, bound):
+    """The lattice attack on SIS_linf(n, q, m, bound): the coefficient-l_inf instance priced in
+    its own norm, with no Euclidean relaxation.
+
+    One BKZ-beta run on the whole q-ary lattice ends in a sieve that outputs
+    `N = 2^(0.2075 beta)` vectors of norm `sqrt(4/3) r0(beta)`. The Gaussian heuristic models
+    each as `m` i.i.d. `N(0, sigma^2)` coordinates with `sigma = sqrt(4/3) r0 / sqrt(m)`, so one
+    of them solves the instance when `log2 N + m log2 erf(bound / (sigma sqrt 2)) >= 0`. The
+    block size is the smallest beta that meets it; the dimension is the full `m`.
+
+    The experiment follows the lattice estimator's SIS `l_inf` small-box model, valid while
+    `m bound^2 <= q^2`; `applies` reports it. Note: unlike `sis_l2`, this `sis_linf` formula has
+    not yet been cross-checked in-repo against `malb/lattice-estimator` (`norm=oo`) in Sage
+    (see DR-043). Dropping columns (`d < m`) was checked numerically across all `key30` and
+    `key28` instances and never lowers `beta` (max reduction = 0). Unlike
+    `sis_l2(n, q, m, bound sqrt m)` this charges the attacker for every coordinate it must keep
+    inside the box, and unlike `sis_l2(n, q, d, bound sqrt d)` over `d <= m` it does not force the
+    solution's support into a sublattice.
+    """
+    lq, lm = log2(q), log2(m)
+    assert bound < q, "SIS is trivial"
+    small_box = m * bound * bound <= q * q
+
+    def log2_expected_solutions(beta):
+        log_r0 = log2_first_gs_norm(beta, n, q)
+        if log_r0 >= lq:
+            return None
+        log_sigma = log2(SQRT_4_3) + log_r0 - lm / 2
+        x = Decimal(bound) / (2 ** log_sigma * Decimal(2).sqrt())
+        per_coordinate = Decimal(0) if x >= ERFC_CUTOFF else log2(1 - erfc(x))
+        return PARANOID * Decimal(beta) + Decimal(m) * per_coordinate
+
+    lo, hi = 40, 2**16
+    top = log2_expected_solutions(hi)
+    beta = None
+    if top is not None and top >= 0:
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            value = log2_expected_solutions(mid)
+            if value is None or value < 0:
+                lo = mid
+            else:
+                hi = mid
+        beta = hi
+    applies = beta is not None and small_box and beta <= m
+    if not applies:
+        return {"beta": beta, "d": m, "applies": False, "small_box": small_box, "bits": None}
+    bits = {model: c * beta for model, c in CORE_SVP.items()}
+    bits["adps16_paranoid"] = PARANOID * beta
+    C = 1 / (1 - 2 ** -MATZOV_A)
+    f = max(Decimal(beta) * (Decimal(4) / 3).ln() / (Decimal(beta) / (2 * PI * E)).ln(), Decimal(0))
+    rop = Decimal(m) ** 3 + C * max(m - beta, 1) * C * 2 ** (MATZOV_A * (beta - f) + MATZOV_B)
+    bits["default"] = log2(rop)
+    return {"beta": beta, "d": m, "applies": True, "small_box": small_box,
+            "margins": (log2_expected_solutions(beta), log2_expected_solutions(beta - 1)),
+            "bits": bits}
+
+
 # The paper's Table 5 (lines 790-803): witness GiB, k, log2 q, kappa, log2 B_MSIS.
 TABLE5 = [(0.108, 1, 64, 54, 53.2), (0.108, 2, 120, 58, 75.2), (0.108, 3, 192, 59, 96.5),
           (1.0, 1, 64, 57, 54.5), (1.0, 2, 128, 56, 76.5), (1.0, 3, 200, 58, 97.8)]

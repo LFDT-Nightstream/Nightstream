@@ -20,7 +20,8 @@ This module shows that the two agree on a trace with no escape of `compiledEsc`.
   pairs as on `σ`.
 * `Stage.bad_congr`: `Stage.Bad` reads the oracle through the squeezes of prefixes of the
   stage's operations, and the trace through the words under the stage's roots.
-* `readWord_fresh_fixed`, `readWord_acc_fixed`, `Stage.bad_fixed`: on a trace `tr₀ ++ (x, y) :: tr₁` of `σ` with no
+* `readWord_fresh_fixed`, `readWord_acc_fixed`, `Stage.bad_fixed`: on a trace
+  `tr₀ ++ (x, y) :: tr₁` of `σ` with no
   escape of `compiledEsc`, for a stage named at the forward query `x` whose earlier calls are
   known after `tr₀`, the words under the stage's roots and the stage's bad set are the same read
   at the query and read at the end.

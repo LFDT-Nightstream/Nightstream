@@ -77,6 +77,9 @@ import ProtogaLattice.Proofs.Folding.Lane.Extraction.Interactive.CompactBound
 import ProtogaLattice.Proofs.Folding.Lane.Extraction.Machine.Machine
 import ProtogaLattice.Proofs.Folding.Lane.Layout
 import ProtogaLattice.Proofs.Folding.Lane.Prover.Cost
+import ProtogaLattice.Proofs.Folding.Lane.Refresh
+import ProtogaLattice.Proofs.Folding.Lane.RefreshStep
+import ProtogaLattice.Proofs.Folding.Lane.RefreshTree
 import ProtogaLattice.Proofs.Folding.Merged.Batch
 import ProtogaLattice.Proofs.Folding.Merged.Computation.RangeBound
 import ProtogaLattice.Proofs.Folding.Merged.Extractor

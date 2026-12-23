@@ -1,5 +1,5 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.CCS
-import ProtogaLattice.Proofs.Accumulation.Hash.Relation
+import ProtogaLattice.Proofs.Accumulation.Hash.Decider
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the relations of hash-based accumulation -/
@@ -31,3 +31,4 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.freshClaim_holds
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.dummyClaim_holds
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.accRelation_dummy
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.decider_iff

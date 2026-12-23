@@ -144,6 +144,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.AdaptiveChoice
 import ProtogaLattice.Proofs.IVC.Scheme.CertifiedChain
 import ProtogaLattice.Proofs.IVC.Scheme.Prefix
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlot
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotComplete
 import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotKnowledge
 import ProtogaLattice.Proofs.IVC.Scheme.Update.Fold.Agreement
 import ProtogaLattice.Proofs.IVC.Scheme.Update.Registered.Time

@@ -1,0 +1,43 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.Game
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the game of one step of hash-based accumulation -/
+
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.near_encode
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Near.row
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.candidate_near
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.near_unique
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.candidate_eq
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.nearest_eq
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_collapseSet_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.foldHead_ne_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.drawPoint_avoids
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.drawPoint_densityLe
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.drawPoint_ends
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.drawPoint_canEnsure
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.drawPoints_avoids
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.drawPoints_densityLe
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.drawPoints_ends
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.drawPoints_canEnsure
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_pairBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.pair_ne_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Level.round_polyFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Level.round_halves
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Level.summand_cons
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Level.round_eq_sum_fold
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_firstBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRounds_densityLe
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRounds_ends
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRounds_canEnsure
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_shiftBad_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sumcheck_accepts
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sumcheck_canEnsure_congr
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.afterSecond_densityLe
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepGame_densityLe
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepGame_ends
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mlFold_symbol
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.claims_eq_stepClaims
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.words_eq_stepWitnesses
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.evalValues_eq_mleVal
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.CanEnsure.ite_pos
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepGame_complete

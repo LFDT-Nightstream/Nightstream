@@ -1,5 +1,5 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.CCS
-import ProtogaLattice.Proofs.Accumulation.Hash.Family
+import ProtogaLattice.Proofs.Accumulation.Hash.Relation
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the relations of hash-based accumulation -/
@@ -21,3 +21,13 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.padCube_symm
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.padCube_forall
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.familySat_padCube_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_cube
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_eq_eval_mle
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Claim.holds_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Claim.holds_encode_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mem_constrained_iff_forall
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.freshWord_mem_constrained
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.freshClaim_holds
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.dummyClaim_holds
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.accRelation_dummy

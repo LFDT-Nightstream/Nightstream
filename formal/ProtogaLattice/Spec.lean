@@ -1,6 +1,7 @@
 import ProtogaLattice.Spec.Accumulation.Hash.CCS
 import ProtogaLattice.Spec.Accumulation.Hash.EquationSystem
 import ProtogaLattice.Spec.Accumulation.Hash.Family
+import ProtogaLattice.Spec.Accumulation.Hash.Relation
 import ProtogaLattice.Spec.Compression.Accumulator
 import ProtogaLattice.Spec.Compression.Akita.Digits.Game
 import ProtogaLattice.Spec.Compression.Akita.Integer.Game

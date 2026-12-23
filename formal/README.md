@@ -1048,6 +1048,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Transition.lean](ProtogaLattice/Implementation/FPrime/Stack/Transition.lean): `F'`'s scalings, its guard and its state forms
 
+`ProtogaLattice/Implementation/FPrime/TwoSlot/`
+
+* [CCS.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/CCS.lean): The two-slot step circuits' CCS reads through its link rows
+* [Layout.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Layout.lean): The two-slot step circuits as CCS data, and their layouts
+* [Light.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Light.lean): The light fold verifier of the two-slot step circuit
+* [Transition.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Transition.lean): The two-slot step circuit over a fold verifier of its kind, as a formal circuit
+
 `ProtogaLattice/Implementation/Folding/Boot/Computation/`
 
 * [Basic.lean](ProtogaLattice/Implementation/Folding/Boot/Computation/Basic.lean): PGL-Boot on the homogenized accumulator, executable
@@ -2059,6 +2066,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/FPrime/Stack/`
 
 * [Size.lean](ProtogaLattice/Proofs/FPrime/Stack/Size.lean): The sizes of `F'`'s scalings, guard and state hash
+
+`ProtogaLattice/Proofs/FPrime/TwoSlot/`
+
+* [Transition.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Transition.lean): Soundness and completeness of the two-slot step circuit over a fold verifier
 
 `ProtogaLattice/Proofs/Folding/Boot/`
 
@@ -3663,6 +3674,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
 * [TwoSlotInstanceAxioms.lean](tests/Meta/TwoSlotInstanceAxioms.lean): Axiom audit for the two-slot IVC on the lane cube and its checked-witness verifier
 * [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds
+* [TwoSlotStepAxioms.lean](tests/Meta/TwoSlotStepAxioms.lean): Axiom audit for the two-slot step circuits, their light verifier and their layouts
 
 `tests/Paper/`
 

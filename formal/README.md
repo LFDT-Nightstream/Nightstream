@@ -3648,13 +3648,23 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `tests/Research/TwoAccumulator/`
 
+* [Blocks.lean](tests/Research/TwoAccumulator/Blocks.lean): Materialized v1 openings and balanced reset of the selected slot
+* [Bound.lean](tests/Research/TwoAccumulator/Bound.lean): Cost of materializing the view and its equivalence to the recovered openings
+* [Capture.lean](tests/Research/TwoAccumulator/Capture.lean): Recording post-fold openings and recovering every honest input
 * [Checks.lean](tests/Research/TwoAccumulator/Checks.lean): Base step, alternating slots and consecutive refreshes
 * [Comparison.lean](tests/Research/TwoAccumulator/Comparison.lean): Comparing the local reader with one reference answer per stage
+* [History.lean](tests/Research/TwoAccumulator/History.lean): Forward extraction from private mixed openings and separate public frames
+* [Inverse.lean](tests/Research/TwoAccumulator/Inverse.lean): Executable inversion of nonzero v1 challenges
+* [Lane.lean](tests/Research/TwoAccumulator/Lane.lean): Connection to the executable lane step and checked lane reset
 * [Predecessor.lean](tests/Research/TwoAccumulator/Predecessor.lean): Light subtraction and weighted refresh recomposition
+* [Products.lean](tests/Research/TwoAccumulator/Products.lean): Fixed-width budget for v1 ring products and list traversal
+* [ReaderChecks.lean](tests/Research/TwoAccumulator/ReaderChecks.lean): Executable checks for slot selection, rejection and a refresh of the refresh slot
 * [Reference.lean](tests/Research/TwoAccumulator/Reference.lean): One-fold reference distributions under HyperNova Assumption 1
 * [ReverseStages.lean](tests/Research/TwoAccumulator/ReverseStages.lean): One-fold experiments and failure events from SuperNeo
 * [Schedule.lean](tests/Research/TwoAccumulator/Schedule.lean): SuperNeo's two-slot schedule and refresh of the refresh slot
+* [Step.lean](tests/Research/TwoAccumulator/Step.lean): Recovering and checking an opening from one mixed output
 * [Walk.lean](tests/Research/TwoAccumulator/Walk.lean): History reconstruction with a fixed view and local reader costs
+* [Work.lean](tests/Research/TwoAccumulator/Work.lean): Structural work of the concrete reader at fixed key dimensions
 
 `tests/V1/`
 

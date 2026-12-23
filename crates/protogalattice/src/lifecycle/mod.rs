@@ -43,5 +43,5 @@ pub(crate) use run::slot_width;
 pub use run::{IvcError, LaneIvc};
 pub use setup::LaneIvcKey;
 pub(crate) use setup::slot_head;
-#[cfg(feature = "prover")]
+#[cfg(any(test, feature = "prover"))]
 pub(crate) use setup::state_hash;

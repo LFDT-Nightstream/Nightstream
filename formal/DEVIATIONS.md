@@ -55,7 +55,7 @@ The review target is at least 100 bits for the whole protocol. The bounds below 
   `V2Key28LaneKnowledgeSound` proves reverse extraction for a fitting circuit under `Assumption1`, closure, initial-stage admission and an adversary step bound.
   `V2Key28LaneCompressedKnowledgeSound` applies to any selected run among 1–64 runs of one circuit under `V2Key28LaneFits`, `ReadyLayout`, fold knowledge, closure and the admitted simulator's opening bound.
   Collision and broken-extraction terms remain explicit.
-  `Key28.readyLayout_stock` uses separate 24-variable witnesses and 16-variable count slices for running claims at `b = 4` and the binary index.
+  `Key28.readyLayout_stock` uses separate 24-variable witnesses and dynamic `countVars` count slices for running claims at `b = 4` and the binary index.
   Both witness and inverse dimensions must fit the chosen stock row. `V2Key28StockBatches` proves sufficient batch bounds.
   The six committed stock `LayerZero-Labs/akita@d50f700` `key28` and `key19` schedules are checked numerically with the `L_∞`-native SIS estimator by `paper/checks/akita_msis.py --proto-v2`, not proved in Lean. [Key28 IVC claims](ProtogaLattice/Claims/IVC/V2Key28KnowledgeSoundness.lean)
 - **Key28 byte boundaries.** `Key28PinnedMultiRunFileAcceptance` takes the recursive VK2 bytes and each run’s rank and parameter digest from the registered context, as in Rust.

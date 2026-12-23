@@ -11,7 +11,7 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
 ## Decision
 
 1. **Concrete parameter profiles (`Params.v2Key28` and `Params.v2Key28Ternary`).**
-   Define `Params.v2Key28` alongside `Params.v1` without altering any v1 definition, vector, or frozen target:
+   Define `Params.v2Key28` alongside `Params.v1` without altering any v1 statement, vector, or frozen target:
    - `κ = 16`, `m = 2^18 = 262,144` ring elements (`ℓ₀ = 6`, `ℓ₁ = 18`, `ℓ = 24`),
    - balanced radix-7 digit encoding (`[-3, 3]`, `b = 4`, 23 digits per `F_q` element; `RadixSpanLayout`),
    - `L = 64` folds, DR-041 `v2SamplerT27B8` (`T_op = 27`, `b_nonce = 8`),
@@ -25,7 +25,7 @@ The Akita key polynomial shrinks by 4x from `2^30` to `2^28` field elements (`ke
    `paper/checks/v2_security.py` regression-pins both profiles with `paper/checks/msis_cost.py` (`sis_l2`, calibrated against `paper/checks/msis_estimates.json` for v1/SuperNeo/Table 5; `key28` itself has not yet been added to a Sage `msis_estimates.json` run):
    - `Params.v2Key28` (radix-7): `beta_bkz = 571`, `d = 3,832`, **151.31 bits** ADPS16 quantum, **166.73 bits** classical, **192.15 bits** MATZOV.
    - `Params.v2Key28Ternary`: `beta_bkz = 650`, `d = 4,018`, **172.25 bits** ADPS16 quantum, **189.80 bits** classical, **214.24 bits** MATZOV.
-   These figures price the extracted Module-SIS instance alone; because key28's tree extractor has `2^37 · 3 · 9^24 ≈ 2^114.7` leaves, the formal reductions establish no concrete end-to-end knowledge-soundness bit level. `V2Key28LaneBindKnowledge` provides the interactive binding-route step theorem at `b = 4` and `boxQ15ChallengeSet 27` (with coarse `L_∞` binding norm `77,309,411,328 < 83,800,000,000`, analogous to v1's `V1LaneBindKnowledge`), while key28 currently has no Fiat–Shamir security row.
+   These figures price the extracted Module-SIS instance alone; because key28's tree extractor has `2^37 · 3 · 9^24 ≈ 2^114.7` leaves, the formal reductions establish no concrete end-to-end knowledge-soundness bit level. `V2Key28LaneBindKnowledge` provides the interactive binding-route step theorem at `b = 4` and `boxQ15ChallengeSet 27` using the coarse `L_∞` operator bound `T = 128` (coefficient `L_∞` bound `18,874,368` → coarse whole-witness `L_2` bound `77,309,411,328 < 83,800,000,000`, pinned at **129.32 bits** ADPS16 quantum / **142.50 bits** classical / **168.97 bits** MATZOV in `paper/checks/v2_security.py`, distinct from the 151.31-bit chain bound and analogous to v1's `V1LaneBindKnowledge`), while key28 currently has no Fiat–Shamir security row.
    `v2Key28Lane_grid_error` publishes the accepted-set step error bound (`< 1 / 2^120`, `Exec.IVC.Key28.grid_error`) in `Claims/IVC/V2Key28KnowledgeSoundness.lean`.
    For up to 128 claims under `V2Key28CompressError`'s explicit size hypotheses (2 column variables, at most 24 witness variables per claim, lookup bounds at most 24,576, and at most 31 span variables), the compressed verifier's per-query soundness error is at most `2^−120`.
 

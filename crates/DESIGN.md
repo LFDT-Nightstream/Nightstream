@@ -3834,9 +3834,14 @@ schedules), `m = 2^18` ring elements (`ℓ₁ = 18`), balanced base-7 digits in
 `[−3, 3]` (`nc_b = 4`, 23 digits per `F_q` element, matching CCS degree 7),
 `L = 64`, and the bounded-nonce Q15 challenge sampler `BoundedNonceProfile::V2_T27_B8`
 (`op_bound = 27`, 8-bit nonces causally absorbed under `fold/sigma_nonce`,
-`fold/delta_nonce`, `fold/alpha_nonce`). `StepShape::new` accepts only `op_bound ∈ {27, 128}`;
-production entry points (`Package::from_bytes_with_profile` and
-`compress::verify`) admit only `Profile::V1` and `Profile::V2_RADIX7_KEY28`.
+`fold/delta_nonce`, `fold/alpha_nonce`). Raw `StepShape::new`, `verify_lane`,
+`verify_lane_ivc`, and `LaneKey::from_protocol_bytes` accept generic/hybrid
+profiles with `κ ∈ 1..=17`, `nc_b ∈ {1, 2, 4}`, and `op_bound ∈ {27, 128}`;
+`Package::from_bytes_with_profile` admits only `Profile::V1` and
+`Profile::V2_RADIX7_KEY28`. Default compressed verification
+(`compress::verify` and `verify_lane_ivc_compressed`) admits `Profile::V1`
+only; callers explicitly opt into recursive `key28` via `compress::verify_key28`
+and `protogalattice::verify_lane_ivc_compressed_key28`.
 
 - **Wire formats:** Kind-11 `LaneKey` carries versions 3 (full accumulator) and 4
   (compact accumulator) when `op_bound ≠ 128`, inserting the explicit 8-byte

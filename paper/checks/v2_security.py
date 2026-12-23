@@ -14,10 +14,16 @@ N, M, KAPPA, T, L = 64, 2**18, 16, 27, 64
 CEILING = 83_800_000_000
 CEILING_STEP = 100_000_000
 
+# Coarse whole-witness L2 bound from V2Key28LaneBindKnowledge:
+# coefficient L_inf bound 6 * 128 * 24576 = 18,874,368 multiplied by sqrt(64 * 2^18) = 4096.
+BIND_L2_BOUND = 6 * 128 * 24576 * 4096
+
 PINNED_ESTIMATES = {
     "radix7_key28": dict(beta=571, d=3832, adps16_quantum=151.31, adps16_classical=166.73, default=192.15),
     "ternary_key28": dict(beta=650, d=4018, adps16_quantum=172.25, adps16_classical=189.80, default=214.24),
 }
+
+PINNED_BIND_ESTIMATE = dict(beta=488, d=3623, adps16_quantum=129.32, adps16_classical=142.50, default=168.97)
 
 
 def instance(bound):
@@ -99,4 +105,16 @@ if __name__ == "__main__":
         ), f"{name}: estimate changed from pinned {pinned}: {(est['beta'], est['d'], q_bits, c_bits, m_bits)}"
         print(f"{name}: beta_bkz={est['beta']}, d={est['d']}, "
               f"ADPS16 quantum={q_bits:.2f} bits, classical={c_bits:.2f} bits, MATZOV={m_bits:.2f} bits")
+    bind_est = sis_l2(KAPPA * N, Q, M * N, BIND_L2_BOUND)
+    assert bind_est["applies"] and BIND_L2_BOUND < CEILING, bind_est
+    bq = round(float(bind_est["bits"]["adps16_quantum"]), 2)
+    bc = round(float(bind_est["bits"]["adps16_classical"]), 2)
+    bm = round(float(bind_est["bits"]["default"]), 2)
+    assert (bind_est["beta"], bind_est["d"], bq, bc, bm) == (
+        PINNED_BIND_ESTIMATE["beta"], PINNED_BIND_ESTIMATE["d"],
+        PINNED_BIND_ESTIMATE["adps16_quantum"], PINNED_BIND_ESTIMATE["adps16_classical"],
+        PINNED_BIND_ESTIMATE["default"],
+    ), f"binding-route estimate changed: {(bind_est['beta'], bind_est['d'], bq, bc, bm)}"
+    print(f"radix7_key28_bind_T128: beta_bkz={bind_est['beta']}, d={bind_est['d']}, "
+          f"ADPS16 quantum={bq:.2f} bits, classical={bc:.2f} bits, MATZOV={bm:.2f} bits")
     print("key28 parameters, 128-bit ceiling threshold, sizes, uniform-box step, compression and pinned MSIS estimates verified")

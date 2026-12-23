@@ -1546,29 +1546,14 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
         "25-round key sum-check spliced into real proof must hit the exact round-count rejection"
     );
 
-    // Helper: recompute the main sum-check round polynomials so every round sum holds under the
-    // recomputed challenges for a given (statement, forged proof) pair.
-    let recompute_main_rounds = |key: &LaneIvcKey, target: &mut CompressedFinalProof| {
+    // Helper: recompute prover-controlled sum-check rounds (main + key, and optionally fresh) so
+    // every round sum holds under the recomputed challenges for a given (run, argument) pair.
+    let recompute_rounds = |runs: &[crate::compress::Run<'_>], arg: &mut crate::compress::Proof, recompute_fresh: bool| {
         let vk_bytes = vk.to_bytes();
-        let part = &target.runs[0];
-        let mut state = part.input_state.clone();
-        state.extend(key.state_hash(stmt.steps, stmt.z0, stmt.zn, &part.running));
-        let cm = part.fresh.as_ref().expect("fresh cm").elements();
-        let run = crate::compress::Run::new(key, stmt.steps, &part.running, cm, &state).expect("run");
-        let runs = [run];
-        let layout = crate::compress::layout_for(&runs, &vk).expect("layout");
+        let layout = crate::compress::layout_for(runs, &vk).expect("layout");
         let commitments = crate::compress::verifier::commitments(&vk, &layout).expect("commitments");
-        let counts = crate::compress::counts(&runs, &layout, commitments);
+        let counts = crate::compress::counts(runs, &layout, commitments);
         let run_words: Vec<Vec<Fq>> = runs.iter().map(crate::compress::claim::run_words).collect();
-        let pre_draws = crate::compress::verifier::draws(
-            &crate::compress::transcript::Statement { key: &vk_bytes, runs: &run_words },
-            counts.clone(),
-            &target.argument,
-        )
-        .expect("recomputed draws");
-        let rho_fresh: Vec<Vec<E>> = pre_draws.fresh.iter().map(|(_, _, r)| r.clone()).collect();
-        let forged_claims = crate::compress::claims(&runs, &rho_fresh);
-        let new_claimed_sum = crate::compress::claimed_sum(&forged_claims, &target.argument.named, &pre_draws.challenges);
         let mut sponge = crate::compress::transcript::sponge(
             &crate::compress::transcript::Statement { key: &vk_bytes, runs: &run_words },
             &counts,
@@ -1578,83 +1563,128 @@ fn key28_real_kind15_fixture_verifies_and_rejects_mutations() {
             &crate::compress::transcript::Statement { key: &vk_bytes, runs: &run_words },
             counts.clone(),
         )
-        .witness(&target.argument.witness_commitment);
-        for (each, rounds) in counts.fresh.iter().zip(&target.argument.fresh) {
+        .witness(&arg.witness_commitment);
+        for (each, rounds) in counts.fresh.iter().zip(&mut arg.fresh) {
             let _ = phase.start(each.rounds);
-            for round in rounds {
-                let _ = phase.round(round);
+            let mut fclaim = E::ZERO;
+            for round in rounds.iter_mut() {
+                if recompute_fresh {
+                    // Degree-8 fresh round poly: adjust linear term round[1] so p(0) + p(1) == fclaim.
+                    let rest: E = round[2..].iter().copied().fold(E::ZERO, |a, b| a + b);
+                    round[1] = fclaim - (round[0] + round[0] + rest);
+                }
+                let r = phase.round(round);
+                if recompute_fresh {
+                    let mut val = E::ZERO;
+                    for &c in round.iter().rev() {
+                        val = val * r + c;
+                    }
+                    fclaim = val;
+                }
             }
         }
-        let named_words: Vec<Vec<Fq>> = target.argument.named.iter().map(crate::compress::claim::named_words).collect();
+        let pre_draws = crate::compress::verifier::draws(
+            &crate::compress::transcript::Statement { key: &vk_bytes, runs: &run_words },
+            counts.clone(),
+            arg,
+        )
+        .expect("recomputed draws");
+        let rho_fresh: Vec<Vec<E>> = pre_draws.fresh.iter().map(|(_, _, r)| r.clone()).collect();
+        let forged_claims = crate::compress::claims(runs, &rho_fresh);
+        let new_claimed_sum = crate::compress::claimed_sum(&forged_claims, &arg.named, &pre_draws.challenges);
+        let named_words: Vec<Vec<Fq>> = arg.named.iter().map(crate::compress::claim::named_words).collect();
         let (_, phase) = phase.named(&named_words);
-        let (_, mut main_phase) = phase.inverse(&target.argument.inverse_commitment);
+        let (_, mut main_phase) = phase.inverse(&arg.inverse_commitment);
         let mut claim = new_claimed_sum;
-        for round in &mut target.argument.rounds {
+        for round in &mut arg.rounds {
             round[1] = claim - (round[0] + round[0] + round[2] + round[3]);
             let r = crate::compress::transcript::Rounds::round(&mut main_phase, round);
             claim = round[0] + r * (round[1] + r * (round[2] + r * round[3]));
         }
+        let (_, mut key_phase) = main_phase.values(arg.witness_value, &arg.inverse_values, arg.key_part);
+        let mut kclaim = arg.key_part;
+        for round in &mut arg.key_rounds {
+            round[1] = kclaim - (round[0] + round[0] + round[2]);
+            let r = crate::compress::transcript::Rounds::round(&mut key_phase, round);
+            kclaim = round[0] + r * (round[1] + r * round[2]);
+        }
     };
 
-    // 1. Adaptive tamper on fresh named value + recomputed main sum-check -> rejected by FreshCheck.
+    // 1. Adaptive tamper on fresh named value + recomputed main & key sum-checks -> rejected by FreshCheck.
     let mut forged_fresh = CompressedFinalProof::from_bytes(&[stmt], &proof_bytes).expect("decode real proof");
     forged_fresh.argument.named[1].eval_k[0] += E::ONE;
-    recompute_main_rounds(&ivc_key, &mut forged_fresh);
+    {
+        let part = &forged_fresh.runs[0];
+        let mut state = part.input_state.clone();
+        state.extend(ivc_key.state_hash(stmt.steps, stmt.z0, stmt.zn, &part.running));
+        let cm = part.fresh.as_ref().expect("fresh cm").elements();
+        let run = crate::compress::Run::new(&ivc_key, stmt.steps, &part.running, cm, &state).expect("run");
+        recompute_rounds(&[run], &mut forged_fresh.argument, false);
+    }
     assert_eq!(
         verify_lane_ivc_compressed_key28(&vk, &[stmt], &forged_fresh.to_bytes()),
         Err(CompressedReject::Argument(CompressError::Rejected("a run's fresh sum-check ends in another value"))),
         "adaptive recomputed-transcript forgery on fresh named value must be rejected by FreshCheck"
     );
 
-    // 2. Adaptive tamper PAST FreshCheck: mutate running claim `named[0].eval_a[0]` (leaving the
-    // fresh claim untouched so FreshCheck passes) and recompute every downstream main round;
-    // ClaimCheck / terminal / Akita opening must still reject through the public gate.
+    // 2. Adaptive tamper PAST FreshCheck: mutate running claim `named[0].eval_a[0][0]` (leaving
+    // the fresh claim untouched so FreshCheck passes) and recompute every downstream main & key
+    // round; ClaimCheck must reject with its exact reason through the public gate.
     let mut forged_running = CompressedFinalProof::from_bytes(&[stmt], &proof_bytes).expect("decode real proof");
     forged_running.argument.named[0].eval_a[0][0] += E::ONE;
-    recompute_main_rounds(&ivc_key, &mut forged_running);
-    let running_err = verify_lane_ivc_compressed_key28(&vk, &[stmt], &forged_running.to_bytes())
-        .expect_err("adaptive recomputed-transcript forgery past FreshCheck must be rejected");
-    assert_ne!(
-        running_err,
-        CompressedReject::Argument(CompressError::Rejected("a run's fresh sum-check ends in another value")),
-        "running-claim tamper must get past FreshCheck and hit ClaimCheck/terminal/opening"
+    {
+        let part = &forged_running.runs[0];
+        let mut state = part.input_state.clone();
+        state.extend(ivc_key.state_hash(stmt.steps, stmt.z0, stmt.zn, &part.running));
+        let cm = part.fresh.as_ref().expect("fresh cm").elements();
+        let run = crate::compress::Run::new(&ivc_key, stmt.steps, &part.running, cm, &state).expect("run");
+        recompute_rounds(&[run], &mut forged_running.argument, false);
+    }
+    assert_eq!(
+        verify_lane_ivc_compressed_key28(&vk, &[stmt], &forged_running.to_bytes()),
+        Err(CompressedReject::Argument(CompressError::Rejected("a run's named values fail its accumulator's check"))),
+        "adaptive recomputed-transcript forgery on running named value must pass FreshCheck and hit ClaimCheck"
     );
 
     // 3a. Different seed -> rejected by seed binding (`CompressError::Statement`).
     let alt_seed = [0xABu8; 32];
     let alt_seed_key = LaneIvcKey::new(assembly.clone(), alt_seed);
     let alt_seed_stmt = RunStatement { key: &alt_seed_key, steps: stmt.steps, z0: &z0, zn: &zn };
-    assert!(
-        matches!(
-            verify_lane_ivc_compressed_key28(&vk, &[alt_seed_stmt], &proof_bytes),
-            Err(CompressedReject::Argument(CompressError::Statement(_)))
-        ),
+    assert_eq!(
+        verify_lane_ivc_compressed_key28(&vk, &[alt_seed_stmt], &proof_bytes),
+        Err(CompressedReject::Argument(CompressError::Statement("a run's key is not of the pinned key's seed"))),
         "different seed must be rejected at statement/seed check"
     );
 
-    // 3b. Same SEED, altered caller-supplied LaneKey `pp` digest (distinct application circuit
-    // `counter` vs `chain` under the same `SEED`, producing a distinct `pp` and distinct
-    // `state_hash`) + recomputed downstream main sum-check -> must be rejected!
-    let alt_app = crate::circuits::counter::circuit();
-    let alt_spans = vec![Span::Field; alt_app.columns() - 9];
-    let alt_pkg = Package::from_bytes_with_profile(&ccs_bytes, &witness_bytes, inputs, Profile::V2_RADIX7_KEY28)
-        .expect("reload Lean key28 F' package");
-    let alt_assembly = LaneAssembly::new(alt_pkg, alt_app, &alt_spans).expect("assemble alt key28");
-    let alt_ivc_key = LaneIvcKey::new(alt_assembly, SEED);
-    assert_ne!(
-        alt_ivc_key.lane_key().pp().words(),
-        ivc_key.lane_key().pp().words(),
-        "distinct application under same SEED must produce a distinct LaneKey pp digest"
-    );
-    let alt_stmt = RunStatement { key: &alt_ivc_key, steps: stmt.steps, z0: &z0, zn: &zn };
+    // 3b. Isolated altered caller-supplied `pp` digest on the exact same circuit and SEED:
+    // increment only `pp[0]` by 1, recompute the dependent `state_hash`, and adaptively recompute
+    // all prover-controlled fresh, main, and key sum-check rounds under the new transcript;
+    // public `compress::verify_key28` must still reject at FreshCheck with its exact reason.
     let mut forged_pp = CompressedFinalProof::from_bytes(&[stmt], &proof_bytes).expect("decode real proof");
-    recompute_main_rounds(&alt_ivc_key, &mut forged_pp);
-    assert!(
-        matches!(
-            verify_lane_ivc_compressed_key28(&vk, &[alt_stmt], &forged_pp.to_bytes()),
-            Err(CompressedReject::Argument(CompressError::Rejected(_)))
-        ),
-        "altered caller-supplied LaneKey pp digest under same SEED with recomputed transcript must be rejected"
+    let mut alt_pp_words = *ivc_key.lane_key().pp().words();
+    alt_pp_words[0] += Fq::ONE;
+    let alt_pp_lane_key = crate::LaneKey::new(
+        ivc_key.lane_key().summary().clone(),
+        &Profile::V2_RADIX7_KEY28,
+        crate::support::commitment::PpDigest::from_words(alt_pp_words),
+    )
+    .expect("altered pp lane key");
+    let part = &forged_pp.runs[0];
+    let mut alt_state = part.input_state.clone();
+    alt_state.extend(crate::lifecycle::state_hash(&alt_pp_lane_key, stmt.steps, &z0, &zn, part.running.digest()));
+    assert_ne!(
+        alt_state[4..],
+        ivc_key.state_hash(stmt.steps, &z0, &zn, &part.running)[..],
+        "isolated pp[0] tamper must change state_hash"
+    );
+    let cm = part.fresh.as_ref().expect("fresh cm").elements();
+    let alt_pp_run = crate::compress::Run::new(&ivc_key, stmt.steps, &part.running, cm, &alt_state).expect("run with altered pp state_hash");
+    recompute_rounds(&[alt_pp_run], &mut forged_pp.argument, true);
+    let alt_pp_run = crate::compress::Run::new(&ivc_key, stmt.steps, &part.running, cm, &alt_state).expect("run with altered pp state_hash");
+    assert_eq!(
+        crate::compress::verify_key28(&vk, &[alt_pp_run], &forged_pp.argument),
+        Err(CompressError::Rejected("a run's fresh sum-check ends in another value")),
+        "isolated altered LaneKey pp[0] with recomputed state_hash and fresh+main+key sum-checks must be rejected by FreshCheck"
     );
 
     // Kind-14 clear final-proof check on key28 (`LaneIvc::finish` -> `verify_lane_ivc`), plus

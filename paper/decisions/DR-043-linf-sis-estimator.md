@@ -18,7 +18,7 @@ Euclidean relaxations behave differently relative to the actual L_∞ problem:
   the solution's support to d coordinates and ignores the remaining m − d columns, pricing a
   different constrained problem rather than an upper or lower bound on L_∞-SIS (across the 239
   L_∞ instances in the v1 snapshot, 25 have native β above sublattice β, while on others
-  sublattice β reads up to ~2.4× higher).
+  sublattice β reads up to 2.31× higher).
 - **Full-width L_2 relaxation:** runs the Euclidean SIS estimator at B_2 = B_∞ · sqrt(m). Because
   every L_∞ solution of norm B_∞ is also an L_2 solution of norm at most B_∞ · sqrt(m), this
   is a **valid but loose lower bound**: it grants the attacker the Euclidean budget of all m
@@ -92,6 +92,9 @@ Reproduced by `python3 -B paper/checks/akita_msis.py` and
 - **Margin note:** `key28` recursive clears the β ≥ 639 floor with +9 blocks of margin above
   ML-DSA-65's 638 (β = 647), and `key28` direct clears it with +12 blocks (β = 650); v1
   direct-fresh and test-only `key19` direct sit at the exact floor β = 639 (+1 block above 638).
+  Note that the per-family diagnostic floors in `paper/checks/akita_msis.py` (including
+  106.0 / 142.5 for `key28` recursive full-width L_2) are tight regression pins matching the
+  current measurements below v1's 107 / 144 registered floors rather than security margins.
 - If an improved direct L_∞-SIS attack reduces the estimated cost below β = 638, both v1
   direct-fresh and `key28` would need refreshed Akita schedules under an updated policy.
 - This policy governs Akita's internal L_∞ matrices only; the lane IVC chain extraction bounds

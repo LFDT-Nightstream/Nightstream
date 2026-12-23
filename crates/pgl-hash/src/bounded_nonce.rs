@@ -29,8 +29,9 @@ pub struct BoundedNonceProfile {
 
 impl BoundedNonceProfile {
     /// Default rank-16 profile (`T = 27, b = 8`): honest failure `< 2^-128` for uniform
-    /// independent draws (`uniform_t27_nonce8_honest_failure_lt`) and random-oracle grinding
-    /// bound `<= 2^-140`.
+    /// independent draws (`uniform_t27_nonce8_honest_failure_lt`) and random-oracle
+    /// singleton-bad-set grinding bound `<= 2^-140` at `2^8` queries (not a per-step
+    /// Fiat–Shamir soundness level; see DR-041).
     pub const V2_T27_B8: Self = Self { threshold_t: 27, nonce_bits: 8 };
 
     /// Strict upper bound `2^b` on valid nonces.

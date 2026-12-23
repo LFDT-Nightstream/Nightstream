@@ -8,6 +8,7 @@ import ProtogaLattice.Claims.Compiler
 import ProtogaLattice.Claims.Compression
 import ProtogaLattice.Claims.Cost
 import ProtogaLattice.Claims.Security
+import ProtogaLattice.Claims.TwoAccumulator
 
 /-! # Public protocol claims
 

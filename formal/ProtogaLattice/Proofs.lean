@@ -87,6 +87,8 @@ import ProtogaLattice.Proofs.Folding.Range.Count
 import ProtogaLattice.Proofs.Folding.Range.Tree
 import ProtogaLattice.Proofs.Folding.TwoSlot.Bound
 import ProtogaLattice.Proofs.Folding.TwoSlot.Comparison
+import ProtogaLattice.Proofs.Folding.TwoSlot.CoverageLoss
+import ProtogaLattice.Proofs.Folding.TwoSlot.LaneRun
 import ProtogaLattice.Proofs.Folding.TwoSlot.Predecessor
 import ProtogaLattice.Proofs.Folding.TwoSlot.Products
 import ProtogaLattice.Proofs.Folding.TwoSlot.Reference

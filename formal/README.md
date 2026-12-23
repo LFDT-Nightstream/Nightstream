@@ -8,8 +8,9 @@ The project pins Lean and Mathlib to `v4.36.0`.
 
 [Deployed v1 security claims and their differences from the papers](DEVIATIONS.md)
 
-The [two-accumulator refresh draft](tests/Research/TwoAccumulator/README.md) lists the conditional
-extraction results and the assumptions still needed to apply them to Nightstream.
+The [two-accumulator refresh claims](ProtogaLattice/Claims/README.md#two-accumulator-refresh) cover a
+two-slot schedule, its honest run, a trace reader and a conditional reverse walk. Deployed v1 and
+its fold limit are unchanged, and the extraction obligations are registered as open.
 
 ## Where to start
 
@@ -28,6 +29,7 @@ specialize it to a block and its layout.
 | How is a CCS instance encoded and linearized? | [CCS](ProtogaLattice/Claims/CCS/) | [CCS specification](ProtogaLattice/Spec/CCS/) |
 | How are memory events bound to an execution? | [Nebula](ProtogaLattice/Claims/Nebula/) | [Memory specification](ProtogaLattice/Spec/Nebula/) |
 | How does a replay recover a checkpoint reply? | [History](ProtogaLattice/Claims/History/) | [Lookup programs](ProtogaLattice/Implementation/IVC/History/Checkpoint/Lookup/) · [Lookup proofs](ProtogaLattice/Proofs/History/Checkpoint/Lookup/) |
+| What is proved about a two-slot refresh outside v1? | [TwoAccumulator](ProtogaLattice/Claims/TwoAccumulator/) | [Schedule](ProtogaLattice/Spec/Folding/TwoSlot/Schedule.lean) · [Reader](ProtogaLattice/Implementation/Folding/TwoSlot/) · [Proofs](ProtogaLattice/Proofs/Folding/TwoSlot/) |
 
 For the deployed verifier, [DEVIATIONS.md](DEVIATIONS.md) traces the reductions and the
 remaining obligations. The [premise inventory](artifacts/claims-premises.tsv) lists the
@@ -492,6 +494,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [IVC.lean](ProtogaLattice/Claims/IVC.lean): IVC for one step function
 * [Nebula.lean](ProtogaLattice/Claims/Nebula.lean): Nebula memory checking
 * [Security.lean](ProtogaLattice/Claims/Security.lean): Deployed security, reductions and open obligations
+* [TwoAccumulator.lean](ProtogaLattice/Claims/TwoAccumulator.lean): Two-accumulator refresh: schedule, reader, work and reverse walk
 
 `ProtogaLattice/Claims/CCS/`
 
@@ -620,6 +623,15 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Kind15.lean](ProtogaLattice/Claims/Security/Reductions/Kind15.lean): Kind-15 file budgets and history loss
 * [QueryTransfer.lean](ProtogaLattice/Claims/Security/Reductions/QueryTransfer.lean): Sampling and query transfer
 * [RecursiveUpdate.lean](ProtogaLattice/Claims/Security/Reductions/RecursiveUpdate.lean): Recursive record updates and closure
+
+`ProtogaLattice/Claims/TwoAccumulator/`
+
+* [Coverage.lean](ProtogaLattice/Claims/TwoAccumulator/Coverage.lean): Trace coverage: its two limits and the reverse walk's loss under it
+* [LaneRun.lean](ProtogaLattice/Claims/TwoAccumulator/LaneRun.lean): Honest two-slot run: the lane decision on both slots after any number of folds
+* [Reader.lean](ProtogaLattice/Claims/TwoAccumulator/Reader.lean): Two-slot reader: inversion, acceptance, round trip and the lane decision
+* [ReverseWalk.lean](ProtogaLattice/Claims/TwoAccumulator/ReverseWalk.lean): Reverse walk: read cost, loss, stage comparison and predecessor openings
+* [Schedule.lean](ProtogaLattice/Claims/TwoAccumulator/Schedule.lean): Two-slot schedule: depth bounds and the refresh of the refresh slot
+* [Work.lean](ProtogaLattice/Claims/TwoAccumulator/Work.lean): Two-slot reader and recorder: linear work bounds
 
 `ProtogaLattice/Foundations/Commitments/`
 
@@ -2164,7 +2176,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Bound.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Bound.lean): Cost of materializing the view and its equivalence to the recovered openings
 * [Comparison.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Comparison.lean): Comparing the local reader with one reference answer per stage
+* [Coverage.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Coverage.lean): Trace coverage for a two-slot prover: the open obligation and its limits
+* [CoverageLoss.lean](ProtogaLattice/Proofs/Folding/TwoSlot/CoverageLoss.lean): The reverse walk's loss under trace coverage
 * [Lane.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Lane.lean): Connection to the executable lane step and checked lane reset
+* [LaneRun.lean](ProtogaLattice/Proofs/Folding/TwoSlot/LaneRun.lean): The honest two-slot run over the executable lane step
 * [Predecessor.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Predecessor.lean): Light subtraction and weighted refresh recomposition
 * [Products.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Products.lean): Fixed-width budget for v1 ring products and list traversal
 * [Reference.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Reference.lean): One-fold reference distributions under HyperNova Assumption 1

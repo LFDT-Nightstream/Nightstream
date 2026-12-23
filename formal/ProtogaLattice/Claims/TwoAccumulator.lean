@@ -1,0 +1,10 @@
+import ProtogaLattice.Claims.TwoAccumulator.Coverage
+import ProtogaLattice.Claims.TwoAccumulator.LaneRun
+import ProtogaLattice.Claims.TwoAccumulator.Reader
+import ProtogaLattice.Claims.TwoAccumulator.ReverseWalk
+import ProtogaLattice.Claims.TwoAccumulator.Schedule
+import ProtogaLattice.Claims.TwoAccumulator.Work
+
+/-! # Two-accumulator refresh: schedule, reader, work and reverse walk
+
+Deployed v1 uses one slot and its fold limit is unchanged. See `Claims/README.md`. -/

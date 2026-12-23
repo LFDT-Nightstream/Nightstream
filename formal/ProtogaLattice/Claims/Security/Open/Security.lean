@@ -4,6 +4,7 @@ import ProtogaLattice.Proofs.Compression.Transfer.AdmittedTransfer
 import ProtogaLattice.Proofs.IVC.Scheme.WitnessKnowledge
 import ProtogaLattice.Proofs.Folding.Lane.Extraction.Machine.Cost
 import ProtogaLattice.Proofs.Folding.Lane.Extraction.FoldEvidence
+import ProtogaLattice.Proofs.Folding.TwoSlot.Coverage
 
 /-!
 # Open computational security obligations for the v1 fold
@@ -27,6 +28,13 @@ and `AkitaQueryTransfer` bound its cancellation term through a root-oracle compa
 query log. Their outer transfer conclusions only assert existence of a strategy. None supplies
 its stage admission. The admitted targets below additionally cover a caller-specified reference
 verifier and retain the selected strategy's stage for the compressed-history theorem.
+
+`two_slot_trace_coverage` and `two_slot_schedule_enforced` are the obligations of the
+two-accumulator refresh. Both take the verifier of frames and terminal states as a parameter,
+since deployed v1 has one slot and no such verifier. Coverage counts only claims on the
+deterministic schedule. `TwoAccumulator.coverage_needs_verifier` and
+`TwoAccumulator.empty_run_covered` show that it fails for a verifier that accepts everything and
+holds for one that accepts only the empty run.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity
@@ -36,6 +44,7 @@ open ProtogaLattice.Protocols.IVC ProtogaLattice.Exec.IVC.AdaptiveFoldGame
 export Exec.IVC.InteractiveGame (interactive_fold)
 export Exec.IVC.AdaptiveFoldGame.FoldEvidence (adaptive_fold adaptive_evidence_reduction efficient_stage_extraction)
 export Exec.IVC.AdaptiveFoldGame.PhysicalRecursiveStage (recursive_closure)
+export Exec.TwoSlot.Coverage (two_slot_trace_coverage two_slot_schedule_enforced)
 
 /-- Witnesses-only security of the final v1 clear-decider verifier for all accepted claims up to
 the specified depth. The attacker chooses the fitting block and statement after seeing setup. -/

@@ -1,5 +1,7 @@
 import ProtogaLattice.Proofs.Folding.TwoSlot.Bound
 import ProtogaLattice.Proofs.Folding.TwoSlot.Comparison
+import ProtogaLattice.Proofs.Folding.TwoSlot.CoverageLoss
+import ProtogaLattice.Proofs.Folding.TwoSlot.LaneRun
 import ProtogaLattice.Proofs.Folding.TwoSlot.Predecessor
 import ProtogaLattice.Proofs.Folding.TwoSlot.Products
 import ProtogaLattice.Proofs.Folding.TwoSlot.Reference
@@ -94,3 +96,18 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.uniform_apply
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.uniform_measure
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.uniform_fst
+#audit_axioms ProtogaLattice.Exec.TwoSlot.honest_fold_decides
+#audit_axioms ProtogaLattice.Exec.TwoSlot.lane_invariant_next
+#audit_axioms ProtogaLattice.Exec.TwoSlot.lane_run_decides
+#audit_axioms ProtogaLattice.Exec.TwoSlot.lane_run_invariant
+#audit_axioms ProtogaLattice.Exec.TwoSlot.lane_start_invariant
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.unopenable_scheduled
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.unopenable_rejected
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.advantage_of_certain
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.advantage_of_impossible
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.needs_verifier
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.empty_run_covered
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.empty_run_scheduled
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.average
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.experiment_mass
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.walk_loss

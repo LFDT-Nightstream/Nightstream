@@ -17,7 +17,7 @@ The facts of a sum-check's true rounds that hold of every summand `g : K^n → K
   so is every true round function.
 * `headRound_halves`, `headRound_polyFn`, `partialSum_singleton`: the same for the first round as
   `headRound`.
-* `roundTruth_partialSum`: `roundPoly` of the true round functions is a
+* `roundTruth_partialSum`: `fnPoly` of the true round functions is a
   `Compression.Lib.RoundTruth` of the partial sums, which `Compression.Game.sumcheck_avoids` and
   `sumcheck_densityLe` read.
 -/
@@ -161,12 +161,12 @@ variable {K : Type} [Field K] {n D : ℕ}
 
 /-- The true round polynomials of the partial sums of `g`, for the library's sum-check game. -/
 theorem roundTruth_partialSum {g : (Fin n → K) → K} (hg : CoordPolyFn D g) :
-    RoundTruth D n (partialSum g) fun pre => roundPoly D fun c => partialSum g (pre ++ [c]) where
-  degree _ _ := roundPoly_natDegree_le D _
+    RoundTruth D n (partialSum g) fun pre => fnPoly D fun c => partialSum g (pre ++ [c]) where
+  degree _ _ := fnPoly_natDegree_le D _
   halves pre h := by
-    rw [roundPoly_eval (partialSum_polyFn hg pre), roundPoly_eval (partialSum_polyFn hg pre)]
+    rw [fnPoly_eval (partialSum_polyFn hg pre), fnPoly_eval (partialSum_polyFn hg pre)]
     exact partialSum_halves g h
-  binds pre c _ := roundPoly_eval (partialSum_polyFn hg pre) c
+  binds pre c _ := fnPoly_eval (partialSum_polyFn hg pre) c
 
 end Truth
 

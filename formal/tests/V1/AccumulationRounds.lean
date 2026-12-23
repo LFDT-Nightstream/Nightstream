@@ -55,7 +55,7 @@ def V1FirstRoundDegree (K : ℕ) (hK : K + 1 < 2 ^ 32) : Prop :=
       PolyFn 33 (fun c => firstPartial S τ ω cs Ws (pre ++ [c])) ∧
         (firstRound S τ ω cs Ws pre).natDegree ≤ 33 ∧
         ∀ p : E → E, PolyFn 33 p →
-          #(roundBad p fun c => firstPartial S τ ω cs Ws (pre ++ [c])) ≤ 33
+          #(agreeSet p fun c => firstPartial S τ ω cs Ws (pre ++ [c])) ≤ 33
 
 theorem v1FirstRoundDegree (K : ℕ) (hK : K + 1 < 2 ^ 32) : V1FirstRoundDegree K hK :=
   fun h8 seed circuits B lays words kind E _ _ _ ν lam hν => by
@@ -65,7 +65,7 @@ theorem v1FirstRoundDegree (K : ℕ) (hK : K + 1 < 2 ^ 32) : V1FirstRoundDegree 
     refine ⟨?_, ?_, fun p hp => ?_⟩
     · exact h33 ▸ firstPartial_polyFn S τ ω cs Ws hd pre
     · exact h33 ▸ firstRound_natDegree_le S τ ω cs Ws hd pre
-    · exact h33 ▸ card_firstPartial_roundBad_le S ω τ cs Ws pre hd (h33 ▸ hp)
+    · exact h33 ▸ card_firstPartial_agreeSet_le S ω τ cs Ws pre hd (h33 ▸ hp)
 
 end ProtogaLattice.Tests.AccumulationRounds
 

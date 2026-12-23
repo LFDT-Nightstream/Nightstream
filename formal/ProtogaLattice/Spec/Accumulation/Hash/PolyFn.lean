@@ -11,12 +11,12 @@ The interface of the round functions of the two sum-checks of hash-based accumul
 on points of `K^n`, not polynomials, so a round of a sum-check is a function `K → K`. This file
 names the property that makes it a legal round: it is the evaluation of a polynomial of bounded
 degree. The library's sum-check game (`Proofs.Compression.Game.SumCheck`) reads a round as a
-`Polynomial`; `roundPoly` is that polynomial.
+`Polynomial`; `fnPoly` is that polynomial.
 
 * `PolyFn D g`: `g : K → K` is `x ↦ p(x)` for a polynomial `p` of degree at most `D`.
 * `CoordPolyFn D g`: `g : K^n → K` is such a function of each coordinate, the others fixed.
-* `roundPoly D g`: a polynomial of degree at most `D` with the values of `g`, when `PolyFn D g`.
-* `roundBad p t`: the challenges at which a round function `p` that differs from the true one `t`
+* `fnPoly D g`: a polynomial of degree at most `D` with the values of `g`, when `PolyFn D g`.
+* `agreeSet p t`: the challenges at which a round function `p` that differs from the true one `t`
   has the true value, the bad set of the round's draw.
 -/
 
@@ -38,13 +38,13 @@ def CoordPolyFn {n : ℕ} (D : ℕ) (g : (Fin n → K) → K) : Prop :=
 open Classical in
 /-- A polynomial of degree at most `D` with the values of `g`. It is the zero polynomial when `g`
 is not a polynomial function of degree at most `D`. -/
-noncomputable def roundPoly (D : ℕ) (g : K → K) : K[X] :=
+noncomputable def fnPoly (D : ℕ) (g : K → K) : K[X] :=
   if h : PolyFn D g then h.choose else 0
 
 open Classical in
 /-- The bad set of a round's draw: the challenges at which the prover's round function `p` has the
 value of the true round function `t`, when the two differ. It is empty when they are equal. -/
-noncomputable def roundBad [Fintype K] (p t : K → K) : Finset K :=
+noncomputable def agreeSet [Fintype K] (p t : K → K) : Finset K :=
   if p = t then ∅ else Finset.univ.filter fun c => p c = t c
 
 end ProtogaLattice.Protocols.HashAccumulation

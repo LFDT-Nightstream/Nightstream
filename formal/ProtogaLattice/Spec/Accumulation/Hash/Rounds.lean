@@ -82,7 +82,7 @@ noncomputable def firstPartial (S : EquationSystem F m κ k) (τ : Fin lam → K
 noncomputable def firstRound (S : EquationSystem F m κ k) (τ : Fin lam → K) (ω : K)
     (cs : (Fin lam → Bool) → Claim K m κ ν) (Ws : (Fin lam → Bool) → AccWitness K k ν)
     (pre : List K) : K[X] :=
-  roundPoly (firstDegree ν m S.degree) fun c => firstPartial S τ ω cs Ws (pre ++ [c])
+  fnPoly (firstDegree ν m S.degree) fun c => firstPartial S τ ω cs Ws (pre ++ [c])
 
 /-- The second sum-check's partial sum after the challenges `pre`. -/
 def secondPartial (ξ : Fin ρ → K) (ζs : (Fin ρ → Bool) → Fin ν → K) (f : (Fin ν → Bool) → K)
@@ -92,6 +92,6 @@ def secondPartial (ξ : Fin ρ → K) (ζs : (Fin ρ → Bool) → Fin ν → K)
 /-- The second sum-check's true round polynomial after the challenges `pre`. -/
 noncomputable def secondRound (ξ : Fin ρ → K) (ζs : (Fin ρ → Bool) → Fin ν → K)
     (f : (Fin ν → Bool) → K) (pre : List K) : K[X] :=
-  roundPoly 2 fun c => secondPartial ξ ζs f (pre ++ [c])
+  fnPoly 2 fun c => secondPartial ξ ζs f (pre ++ [c])
 
 end ProtogaLattice.Protocols.HashAccumulation

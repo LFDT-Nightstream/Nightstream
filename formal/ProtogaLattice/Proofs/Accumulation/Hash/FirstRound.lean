@@ -180,7 +180,7 @@ theorem firstPartial_polyFn {d : ℕ} (hd : S.degree ≤ d) (pre : List K) :
 bound `d` on the system's degree. -/
 theorem firstRound_natDegree_le {d : ℕ} (hd : S.degree ≤ d) (pre : List K) :
     (firstRound S τ ω cs Ws pre).natDegree ≤ firstDegree ν m d :=
-  (roundPoly_natDegree_le _ _).trans (firstDegree_mono ν m hd)
+  (fnPoly_natDegree_le _ _).trans (firstDegree_mono ν m hd)
 
 end Partial
 

@@ -15,7 +15,7 @@ import Mathlib.RingTheory.MvPolynomial.Tower
   `D` points are equal. `PolyFn.card_agree_le`: over a finite field two different ones agree on at
   most `D` points. `PolyFn.density_agree_le` is the same as a share of the field, the form that
   `Compression.Game.DensityLe` asks of a draw's bad set.
-* `roundPoly_natDegree_le`, `roundPoly_eval`: `roundPoly` has degree at most `D`, and the values
+* `fnPoly_natDegree_le`, `fnPoly_eval`: `fnPoly` has degree at most `D`, and the values
   of the function when it is a polynomial function. `PolyFn.agree_eq_zeros`: the points where two
   polynomial functions agree are the library's `zeros` of the difference of their polynomials, the
   bad set of `Compression.Game.sumcheck`.
@@ -120,15 +120,15 @@ protected theorem aeval {F σ : Type*} [CommSemiring F] [Algebra F K] {d : ℕ}
 
 end PolyFn
 
-theorem roundPoly_natDegree_le (D : ℕ) (g : K → K) : (roundPoly D g).natDegree ≤ D := by
-  unfold roundPoly
+theorem fnPoly_natDegree_le (D : ℕ) (g : K → K) : (fnPoly D g).natDegree ≤ D := by
+  unfold fnPoly
   split
   · rename_i h
     exact h.choose_spec.1
   · simp
 
-theorem roundPoly_eval (hg : PolyFn D g) (x : K) : (roundPoly D g).eval x = g x := by
-  unfold roundPoly
+theorem fnPoly_eval (hg : PolyFn D g) (x : K) : (fnPoly D g).eval x = g x := by
+  unfold fnPoly
   rw [dite_eq_left hg]
   exact hg.choose_spec.2 x
 
@@ -181,13 +181,13 @@ theorem PolyFn.density_agree_le (hg : PolyFn D g) (hh : PolyFn D h) (hne : g ≠
 /-- The points where two different polynomial functions agree are the roots of the difference of
 their polynomials, the bad set of a draw of `Compression.Game.sumcheck`. -/
 theorem PolyFn.agree_eq_zeros (hg : PolyFn D g) (hh : PolyFn D h) (hne : g ≠ h) :
-    ({x | g x = h x} : Finset K) = zeros (roundPoly D g - roundPoly D h) := by
-  have hp : roundPoly D g - roundPoly D h ≠ 0 := fun hz =>
-    hne (funext fun x => by rw [← roundPoly_eval hg, ← roundPoly_eval hh, sub_eq_zero.mp hz])
+    ({x | g x = h x} : Finset K) = zeros (fnPoly D g - fnPoly D h) := by
+  have hp : fnPoly D g - fnPoly D h ≠ 0 := fun hz =>
+    hne (funext fun x => by rw [← fnPoly_eval hg, ← fnPoly_eval hh, sub_eq_zero.mp hz])
   ext x
   unfold zeros
   rw [ite_eq_right hp]
-  simp only [mem_filter, mem_univ, true_and, eval_sub, roundPoly_eval hg, roundPoly_eval hh,
+  simp only [mem_filter, mem_univ, true_and, eval_sub, fnPoly_eval hg, fnPoly_eval hh,
     sub_eq_zero]
 
 end Game

@@ -1664,6 +1664,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [SecondRound.lean](ProtogaLattice/Proofs/Accumulation/Hash/SecondRound.lean): The true rounds of the second sum-check and their degree
 * [Step.lean](ProtogaLattice/Proofs/Accumulation/Hash/Step.lean): Completeness of the algebra of one accumulation step
 
+`ProtogaLattice/Proofs/Accumulation/Hash/Proximity/`
+
+* [V1.lean](ProtogaLattice/Proofs/Accumulation/Hash/Proximity/V1.lean): Mutual correlated agreement of the accumulation relation's code at v1, proved
+
 `ProtogaLattice/Proofs/Accumulation/Hash/Sound/`
 
 * [FirstZeroCheck.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/FirstZeroCheck.lean): The zero-check of the first sum-check
@@ -3391,7 +3395,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 `ProtogaLattice/Proofs/Transcript/Code/`
 
 * [Agreement.lean](ProtogaLattice/Proofs/Transcript/Code/Agreement.lean): Mutual correlated agreement: the trivial cases
-* [AgreementInstance.lean](ProtogaLattice/Proofs/Transcript/Code/AgreementInstance.lean): The v1 agreement hypothesis: its generator, its proved range and its code
+* [AgreementInstance.lean](ProtogaLattice/Proofs/Transcript/Code/AgreementInstance.lean): The v1 agreement statement: its generator, its third-distance proof and its code
 * [AgreementPairs.lean](ProtogaLattice/Proofs/Transcript/Code/AgreementPairs.lean): Mutual correlated agreement for pairs of words and of interleaved words
 * [AgreementThird.lean](ProtogaLattice/Proofs/Transcript/Code/AgreementThird.lean): Mutual correlated agreement of every linear code within a third of its distance
 * [BaseWord.lean](ProtogaLattice/Proofs/Transcript/Code/BaseWord.lean): The base-word lemma for the extension code
@@ -3401,6 +3405,13 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExtractBound.lean](ProtogaLattice/Proofs/Transcript/Code/ExtractBound.lean): The code extractor over a uniform permutation
 * [Interleave.lean](ProtogaLattice/Proofs/Transcript/Code/Interleave.lean): Interleaved codes keep the distance and correct erasures by rows
 * [ReedSolomon.lean](ProtogaLattice/Proofs/Transcript/Code/ReedSolomon.lean): The Reed-Solomon code: distance, encoding and erasure correction
+
+`ProtogaLattice/Proofs/Transcript/Code/Proximity/`
+
+* [BerlekampWelch.lean](ProtogaLattice/Proofs/Transcript/Code/Proximity/BerlekampWelch.lean): Correlated agreement of Reed-Solomon codes within unique decoding
+* [Bivariate.lean](ProtogaLattice/Proofs/Transcript/Code/Proximity/Bivariate.lean): Polynomials in two variables: rows, columns and a count for coprime pairs
+* [Instance.lean](ProtogaLattice/Proofs/Transcript/Code/Proximity/Instance.lean): Mutual correlated agreement at v1's radius, proved
+* [Line.lean](ProtogaLattice/Proofs/Transcript/Code/Proximity/Line.lean): From correlated agreement over lines to mutual correlated agreement
 
 `ProtogaLattice/Proofs/Transcript/Duplex/`
 
@@ -3677,8 +3688,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 `ProtogaLattice/Spec/Transcript/Code/`
 
-* [Agreement.lean](ProtogaLattice/Spec/Transcript/Code/Agreement.lean): Mutual correlated agreement, as a hypothesis
-* [AgreementInstance.lean](ProtogaLattice/Spec/Transcript/Code/AgreementInstance.lean): Mutual correlated agreement at v1's radius, as a named hypothesis
+* [Agreement.lean](ProtogaLattice/Spec/Transcript/Code/Agreement.lean): Mutual correlated agreement
+* [AgreementInstance.lean](ProtogaLattice/Spec/Transcript/Code/AgreementInstance.lean): Mutual correlated agreement at v1's radius
 * [Basic.lean](ProtogaLattice/Spec/Transcript/Code/Basic.lean): Codes: distance, erasure correction and linear codes
 * [Commit.lean](ProtogaLattice/Spec/Transcript/Code/Commit.lean): Committing an interleaved word in a hash tree
 * [Extension.lean](ProtogaLattice/Spec/Transcript/Code/Extension.lean): The extension code of a linear code
@@ -3780,6 +3791,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CodeCommitmentAxioms.lean](tests/Meta/CodeCommitmentAxioms.lean): Axiom audit for linear codes, the interleaved code commitment and its extractor
 * [CompileGroundworkAxioms.lean](tests/Meta/CompileGroundworkAxioms.lean): Axiom audit for the permutation-model groundwork of the Fiat-Shamir compilation
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
+* [CorrelatedAgreementAxioms.lean](tests/Meta/CorrelatedAgreementAxioms.lean): Axiom audit for correlated agreement of Reed-Solomon codes within unique decoding
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
 * [HashTreeAxioms.lean](tests/Meta/HashTreeAxioms.lean): Axiom audit for the hash tree on the sponge and its straight-line reader
 * [HistoryPhysicalAxioms.lean](tests/Meta/HistoryPhysicalAxioms.lean): Axiom checks for one-fold extraction on the physical permutation

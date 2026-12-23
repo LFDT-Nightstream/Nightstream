@@ -3358,6 +3358,14 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [KeyCoverage.lean](ProtogaLattice/Proofs/Security/StateHash/Framing/KeyCoverage.lean): Setup-key coverage in the framed DR-018 hash experiment
 * [Projection.lean](ProtogaLattice/Proofs/Security/StateHash/Framing/Projection.lean): Physical projection of framed DR-018 collision reports
 
+`ProtogaLattice/Proofs/Transcript/Code/`
+
+* [Agreement.lean](ProtogaLattice/Proofs/Transcript/Code/Agreement.lean): Mutual correlated agreement: the trivial cases
+* [Distance.lean](ProtogaLattice/Proofs/Transcript/Code/Distance.lean): Distance, unique decoding and erasure correction
+* [Extract.lean](ProtogaLattice/Proofs/Transcript/Code/Extract.lean): The code commitment: completeness and straight-line extraction of exact words
+* [Interleave.lean](ProtogaLattice/Proofs/Transcript/Code/Interleave.lean): Interleaved codes keep the distance and correct erasures by rows
+* [ReedSolomon.lean](ProtogaLattice/Proofs/Transcript/Code/ReedSolomon.lean): The Reed-Solomon code: distance, encoding and erasure correction
+
 `ProtogaLattice/Proofs/Transcript/Duplex/`
 
 * [Capacity.lean](ProtogaLattice/Proofs/Transcript/Duplex/Capacity.lean): Capacity collisions of a uniform permutation of sponge states
@@ -3607,6 +3615,14 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Ideal.lean](ProtogaLattice/Spec/Security/StateHash/Ideal.lean): The ideal-function comparison for DR-018 A2
 * [KeyedStateHash.lean](ProtogaLattice/Spec/Security/StateHash/KeyedStateHash.lean): State-hash evidence tied to the setup used by reverse extraction
 
+`ProtogaLattice/Spec/Transcript/Code/`
+
+* [Agreement.lean](ProtogaLattice/Spec/Transcript/Code/Agreement.lean): Mutual correlated agreement, as a hypothesis
+* [Basic.lean](ProtogaLattice/Spec/Transcript/Code/Basic.lean): Codes: distance, erasure correction and linear codes
+* [Commit.lean](ProtogaLattice/Spec/Transcript/Code/Commit.lean): Committing an interleaved word in a hash tree
+* [Interleave.lean](ProtogaLattice/Spec/Transcript/Code/Interleave.lean): Interleaved codes
+* [ReedSolomon.lean](ProtogaLattice/Spec/Transcript/Code/ReedSolomon.lean): The Reed-Solomon code on distinct points
+
 `ProtogaLattice/Spec/Transcript/Duplex/`
 
 * [Model.lean](ProtogaLattice/Spec/Transcript/Duplex/Model.lean): DR-008's duplex sponge, as a computation that calls its permutation
@@ -3694,6 +3710,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AdaptiveSecurityStageAxioms.lean](tests/Meta/AdaptiveSecurityStageAxioms.lean): Axiom checks for adaptive fold and history lemmas, part 2
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
+* [CodeCommitmentAxioms.lean](tests/Meta/CodeCommitmentAxioms.lean): Axiom audit for linear codes, the interleaved code commitment and its extractor
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
 * [HashTreeAxioms.lean](tests/Meta/HashTreeAxioms.lean): Axiom audit for the hash tree on the sponge and its straight-line reader
@@ -3778,6 +3795,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Binding.lean](tests/V1/Binding.lean): The binding route: v1's step at `k = 1` from a fraction of the challenges
 * [CCSStep.lean](tests/V1/CCSStep.lean): DR-010: a CCS over `F_q`, its public columns and its fresh witnesses
 * [Chain.lean](tests/V1/Chain.lean): S1 targets: does extraction compose across a schedule?
+* [CodeCommitment.lean](tests/V1/CodeCommitment.lean): The code commitment: a Reed-Solomon code, a committed interleaved word, and its extractor
 * [Corollary1.lean](tests/V1/Corollary1.lean): Definition 7 and Corollary 1
 * [FrozenClaims.lean](tests/V1/FrozenClaims.lean): Transitive statement fingerprints for the v1 comparator targets
 * [HashTree.lean](tests/V1/HashTree.lean): The hash tree on the sponge: completeness, the reader, and its error

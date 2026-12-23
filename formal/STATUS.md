@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 520 targets in 71 test modules.
-- 496 depend on: choice, Quot.sound, propext.
+- 524 targets in 72 test modules.
+- 500 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -741,6 +741,15 @@ These theorems state their result directly. The target counts above exclude them
 | `V1ChainThresholdChosenGaps` | `v1ChainThresholdChosenGaps` | choice, Quot.sound, propext |  | `11cfcdb7ee9b0b10` | An artifact of the deterministic model, for comparison only. |
 | `V1RepairCost` | `v1RepairCost` | propext |  | `9702ab4c97d82ff3` | DR-004's cost at v1, from `Params`' size functions (`Spec.Parameters.Profile`), per boot, with one Π_NC run per sub-digit as the chain folds them (each in its own step, as v1's step runs Π_NC on its fresh input). |
 | `V1RepairedChain` | `v1RepairedChain` | choice, Quot.sound, propext |  | `7a51f5e1d24de2d5` | DR-004 at the deferred boot's profile (`T = 128`, `k' = 2`, `L = 64`, `B = 1`, `Z = 2T`). |
+
+## `tests.V1.CodeCommitment`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `CodeCommitmentComplete` | `codeCommitmentComplete` | choice, Quot.sound, propext |  | `568afea3319f9619` | Whatever answers the permutation's calls, the honest opening of symbol `j` of a word of at most `arity ^ h` symbols verifies against the word's commitment, at the `j`-th position. |
+| `CodeCommitmentExtracts` | `codeCommitmentExtracts` | choice, Quot.sound, propext |  | `e7ea3677bfacd54c` | Extraction of an exact codeword. |
+| `ToyCodeExtracts` | `toyCodeExtracts` | choice, Quot.sound, propext |  | `1b352cb2a3746432` | The hypotheses of `SpongeTree.extractMessages_eq_of_verifiesOn` hold on the toy, given that the trace of the four honest openings has no collision: from that trace and the commitment, the extractor returns the three messages. |
+| `V1ReedSolomon` | `v1ReedSolomon` | choice, Quot.sound, propext |  | `aca4a78ab7a2d54a` | DR-041's code at v1: on the points `1, 2, …, 2^(n-1)` of `F_q`, for a length `n ≤ 2^25` and a message length `k ≤ n`, the points are distinct, two codewords differ in at least `n − k + 1` positions, and `ReedSolomon.correct` is an erasure corrector up to that distance (`RoK.Code.IsErasureCorrector`). |
 
 ## `tests.V1.Corollary1`
 

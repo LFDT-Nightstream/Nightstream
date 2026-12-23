@@ -1070,6 +1070,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Gate.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Gate.lean): Four-point recovery for sparse seventh-power gates
 * [Layout.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Layout.lean): DR-030: the layout, its decoding and encoding, and the ring entries, executable
 * [Prover.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Prover.lean): DR-030: the honest prover on the lane cube, executable
+* [RefreshStep.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/RefreshStep.lean): The refresh step on the lane cube, non-interactive: the transcript, the proof and the verifier
+* [RefreshStepSpec.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/RefreshStepSpec.lean): The refresh step on the lane cube, non-interactive: what its verifier accepts, and its prover
 * [ReplyFork.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/ReplyFork.lean): Prefix-consistent byte replies at one lane transcript request
 * [Rounds.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Rounds.lean): DR-030: the accumulator's term on the lane cube, in the coefficient and the position rounds
 * [Run.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Run.lean): DR-030: the honest run on the lane cube, steps through DR-008's transcript
@@ -3615,6 +3617,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [ExecLaneFPrime.lean](tests/Exec/ExecLaneFPrime.lean): `F'` on the lane cube, its IVC and its package: DR-030's unit H4
 * [ExecLaneFinal.lean](tests/Exec/ExecLaneFinal.lean): The compressed final verifier and IVC knowledge with compressed final proofs on the lane cube
 * [ExecLaneKernels.lean](tests/Exec/ExecLaneKernels.lean): The lane prover's kernels as Lean identities
+* [ExecLaneRefresh.lean](tests/Exec/ExecLaneRefresh.lean): The executable refresh step on the lane cube
 * [ExecMemory.lean](tests/Exec/ExecMemory.lean): Memory checking for Starstream's runs on the IVC: the circuit, its block and Rust's cells
 * [ExecMemoryClose.lean](tests/Exec/ExecMemoryClose.lean): DR-037's close: its targets and the axiom audit of every theorem of the close block
 * [ExecMemoryModel.lean](tests/Exec/ExecMemoryModel.lean): Memory checking's model for Starstream's runs: Nebula's soundness, its bound and its game
@@ -3645,6 +3648,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [HistoryStackingAxioms.lean](tests/Meta/HistoryStackingAxioms.lean): Axiom checks for the physical stacking challenge and its full-output retries
 * [KeyAndFoldCostAxioms.lean](tests/Meta/KeyAndFoldCostAxioms.lean): Axiom checks for the finite machines used by the v1 cost claims
 * [LaneRefreshAxioms.lean](tests/Meta/LaneRefreshAxioms.lean): Axiom audit for the refresh step on the lane cube
+* [LaneRefreshExecAxioms.lean](tests/Meta/LaneRefreshExecAxioms.lean): Axiom audit for the non-interactive refresh step on the lane cube
 * [NonVacuity.lean](tests/Meta/NonVacuity.lean): Non-vacuity of the soundness targets
 * [Notation.lean](tests/Meta/Notation.lean): Notation shared by the test files
 * [PremiseAudit.lean](tests/Meta/PremiseAudit.lean): Claims theorem and premise audit command

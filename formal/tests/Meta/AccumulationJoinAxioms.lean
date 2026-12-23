@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.Code
+import ProtogaLattice.Proofs.Accumulation.Hash.Degree
 import ProtogaLattice.Proofs.Accumulation.Hash.Fields
 import ProtogaLattice.Proofs.Accumulation.Hash.Instance
 import tests.Meta.AxiomAudit
@@ -50,3 +51,8 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.fieldsAccRelation_rows_mem
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.minDist_extend_onCube
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.fieldsAccRelation_reedSolomon_iff
+#audit_axioms ProtogaLattice.Exec.FqCCS.totalDegree_colVar_le
+#audit_axioms ProtogaLattice.Exec.FqCCS.totalDegree_linPoly_le
+#audit_axioms ProtogaLattice.Exec.FqCCS.totalDegree_prod_linPoly_le
+#audit_axioms ProtogaLattice.Exec.FqCCS.totalDegree_rowPoly_le
+#audit_axioms ProtogaLattice.Exec.FqCCS.toSystem_degree_le

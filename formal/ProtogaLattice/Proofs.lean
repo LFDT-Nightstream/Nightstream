@@ -96,6 +96,7 @@ import ProtogaLattice.Proofs.Folding.TwoSlot.Predecessor
 import ProtogaLattice.Proofs.Folding.TwoSlot.Products
 import ProtogaLattice.Proofs.Folding.TwoSlot.Reference
 import ProtogaLattice.Proofs.Folding.TwoSlot.Restore
+import ProtogaLattice.Proofs.Folding.TwoSlot.ScheduleEnforced
 import ProtogaLattice.Proofs.Folding.V1.Chain
 import ProtogaLattice.Proofs.Folding.V1.Gated
 import ProtogaLattice.Proofs.Folding.V1.HonestChain

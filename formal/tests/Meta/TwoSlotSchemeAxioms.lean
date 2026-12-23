@@ -1,7 +1,7 @@
-import ProtogaLattice.Proofs.IVC.Scheme.TwoSlot
+import ProtogaLattice.Proofs.Folding.TwoSlot.ScheduleEnforced
 import tests.Meta.AxiomAudit
 
-/-! # Axiom audit for the two-slot IVC scheme -/
+/-! # Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds -/
 
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.Schedule.kind_light_iff
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.Schedule.kind_refresh_iff
@@ -30,3 +30,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.advance_honest
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.steps_honest
 #audit_axioms ProtogaLattice.Protocols.TwoSlot.complete
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.View.mode_kind
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.Chained.scheduled
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.Opened.scheduled
+#audit_axioms ProtogaLattice.Exec.TwoSlot.Coverage.scheme_schedule_enforced

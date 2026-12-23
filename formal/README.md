@@ -2187,6 +2187,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [CoverageLoss.lean](ProtogaLattice/Proofs/Folding/TwoSlot/CoverageLoss.lean): The reverse walk's loss under trace coverage
 * [Lane.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Lane.lean): Connection to the executable lane step and checked lane reset
 * [LaneRun.lean](ProtogaLattice/Proofs/Folding/TwoSlot/LaneRun.lean): The honest two-slot run over the executable lane step
+* [OpenedCoverage.lean](ProtogaLattice/Proofs/Folding/TwoSlot/OpenedCoverage.lean): Trace coverage for a verifier that checks the terminal slot witnesses
 * [Predecessor.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Predecessor.lean): Light subtraction and weighted refresh recomposition
 * [Products.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Products.lean): Fixed-width budget for v1 ring products and list traversal
 * [Reference.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Reference.lean): One-fold reference distributions under HyperNova Assumption 1
@@ -3028,6 +3029,8 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
 * [TwoSlot.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlot.lean): The two-slot IVC: schedule, knowledge soundness and completeness
+* [TwoSlotComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotComplete.lean): Completeness of the two-slot IVC over the steps on the lane cube
+* [TwoSlotKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotKnowledge.lean): Knowledge soundness of the two-slot IVC over the steps on the lane cube
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
 
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`
@@ -3499,6 +3502,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StackV1.lean](ProtogaLattice/Spec/IVC/Scheme/StackV1.lean): The IVC's state hash pattern and its reasons to reject
 * [Targets.lean](ProtogaLattice/Spec/IVC/Scheme/Targets.lean): DR-018's targets over the step on the lane cube in one slot
 * [TwoSlot.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlot.lean): The two-slot IVC as an instance of Construction 2
+* [TwoSlotV1.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotV1.lean): The two-slot IVC over the light and the refresh step on the lane cube
 * [V1.lean](ProtogaLattice/Spec/IVC/Scheme/V1.lean): DR-018's IVC over the step on the lane cube in one slot
 
 `ProtogaLattice/Spec/Nebula/Memory/`
@@ -3657,6 +3661,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [RecursiveUpdateAxioms.lean](tests/Meta/RecursiveUpdateAxioms.lean): Axiom checks for recursive update machines
 * [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
 * [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
+* [TwoSlotInstanceAxioms.lean](tests/Meta/TwoSlotInstanceAxioms.lean): Axiom audit for the two-slot IVC on the lane cube and its checked-witness verifier
 * [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds
 
 `tests/Paper/`
@@ -3735,6 +3740,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [StackRun.lean](tests/V1/StackRun.lean): The stacked run: the model, completeness and non-vacuity
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
 * [TwoSlotChain.lean](tests/V1/TwoSlotChain.lean): The two-slot run on v1's lane cube: extraction, norms, the honest run and non-vacuity
+* [TwoSlotIVC.lean](tests/V1/TwoSlotIVC.lean): The two-slot IVC over the steps on the lane cube at v1's sizes, with `K = 9` and `K = 10`
 * [TwoSlotNumbers.lean](tests/V1/TwoSlotNumbers.lean): Two-slot norm bounds at nine and ten digits, and the fold verifier on a toy scheme
 * [TwoSlotSchedule.lean](tests/V1/TwoSlotSchedule.lean): Base step, alternating slots and consecutive refreshes
 <!-- /module-index -->

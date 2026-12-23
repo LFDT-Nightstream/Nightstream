@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.FPrime.TwoSlot.Complete
+import ProtogaLattice.Proofs.FPrime.TwoSlot.Size
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the completeness and the size of the two-slot step circuits -/
@@ -15,3 +16,19 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepOn_pre
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.circuitFill_rows
 #audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.step_complete
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.pickFC_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stateForms_length
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stateHashFC_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.guardsFC_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.foldFC_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hashCoreFC_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.checksFC_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hashesFC_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepFC_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.lightGuard_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.lightGadget_fc_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepLight_v1
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepLight_v1_sized
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepInSlot_light_v1
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepRows_light_v1
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.stepEnd_light_v1

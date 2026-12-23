@@ -1,5 +1,6 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.CCS
 import ProtogaLattice.Proofs.Accumulation.Hash.Decider
+import ProtogaLattice.Proofs.Accumulation.Hash.Step
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the relations of hash-based accumulation -/
@@ -32,3 +33,20 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.dummyClaim_holds
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.accRelation_dummy
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.decider_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mlFold_cube
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.encode_mlFold
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.foldWitness_encode
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.foldClaim_holds
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstSummand_cube
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_firstSummand
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstSummand_fold
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.secondSummand_fold
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_secondSummand
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_foldWitness_cube
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.evalPoints_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.evalPoints_ood
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.evalPoints_shift
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepOpened_fresh
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepOpened_old
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepOpened_valid
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.accumulate_complete

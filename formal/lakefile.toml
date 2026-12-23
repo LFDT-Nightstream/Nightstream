@@ -88,6 +88,7 @@ roots = [
   "tests.V1.TwoSlotChain",
   "tests.V1.SpongeTrace",
   "tests.V1.HashTree",
+  "tests.V1.CodeCommitment",
   "tests.V1.TwoSlotSchedule",
   "tests.V1.TwoSlotNumbers",
   "tests.V1.TwoSlotIVC",

@@ -1,4 +1,4 @@
-import ProtogaLattice.Proofs.Transcript.HashTree.Extract
+import ProtogaLattice.Proofs.Transcript.HashTree.Game
 import tests.Meta.AxiomAudit
 
 /-! # Axiom audit for the hash tree on the sponge and its straight-line reader -/
@@ -33,3 +33,15 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.read_pathDigestM
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.readTree_eq_of_verifiesOn
 #audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.leaf_unique_of_verifiesOn
+#audit_axioms ProtogaLattice.RoK.HashTree.card_filter_dig_mem_le
+#audit_axioms ProtogaLattice.RoK.HashTree.card_digEsc_le
+#audit_axioms ProtogaLattice.RoK.HashTree.card_treeEsc_le
+#audit_axioms ProtogaLattice.RoK.HashTree.card_treeEscapes_le
+#audit_axioms ProtogaLattice.RoK.HashTree.digestOf_apply
+#audit_axioms ProtogaLattice.RoK.HashTree.card_digestOf_eq_le
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.queryBound_hashVec
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.queryBound_pathDigestM
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.queryBound_openGame
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.trace_openGame
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.permEscapes_of_readTree_ne
+#audit_axioms ProtogaLattice.RoK.HashTree.SpongeTree.card_readTree_ne_le

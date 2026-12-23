@@ -16,8 +16,8 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 514 targets in 70 test modules.
-- 490 depend on: choice, Quot.sound, propext.
+- 520 targets in 71 test modules.
+- 496 depend on: choice, Quot.sound, propext.
 - 14 depend on: propext.
 - 10 depend on: Quot.sound, propext.
 - 6 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
@@ -757,6 +757,17 @@ These theorems state their result directly. The target counts above exclude them
 | `PinnedAcceptance` | `pinned_acceptance` | choice, Quot.sound, propext |  | `6f5be7640ae32d2b` | The registered v1 bit verifier accepts exactly the parsed files that pass its checks with the v1 seed and key30.vk bytes. |
 | `SeededWitness` | `seeded_witness` | choice, Quot.sound, propext |  | `0d34dce916bc4e34` | The seeded rank-17 MSIS game requires a decoded short nonzero witness for its seed-derived matrix. |
 | `TerminalWitness` | `terminal_witness` | choice, Quot.sound, propext |  | `33236c45d0d1d3d0` | The terminal MSIS break carries a nonzero short kernel vector for the loaded matrix. |
+
+## `tests.V1.HashTree`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `HashTreeBinding` | `hashTreeBinding` | choice, Quot.sound, propext |  | `aee0190fc09c9ca7` | On a trace as in `HashTreeReads`, two paths to one position that verify against one root, with all their calls in the trace, open the same leaf. |
+| `HashTreeComplete` | `hashTreeComplete` | choice, Quot.sound, propext |  | `e1169bad32bf53ab` | Whatever answers the permutation's calls, the honest authentication path to a position of the tree's height verifies against the tree's root (`RoK.HashTree.SpongeTree.VerifiesOn`). |
+| `HashTreeExtraction` | `hashTreeExtraction` | choice, Quot.sound, propext |  | `2994af5ca49e2186` | The reader's error over a uniform permutation. |
+| `HashTreeReads` | `hashTreeReads` | choice, Quot.sound, propext |  | `9b7cb5408a856644` | The reader returns every leaf a verifying path opens. |
+| `ToyHashTreeReads` | `toyHashTreeReads` | choice, Quot.sound, propext |  | `e74ee51dbb460292` | The hypotheses of `HashTreeReads` hold on the toy tree over the permutation `toy`, given that its honest trace has no collision. |
+| `V1HashTreeExtraction` | `v1HashTreeExtraction` | choice, Quot.sound, propext |  | `dd1b9442dd172128` | `HashTreeExtraction` at v1's sponge (DR-008: rate 12 and capacity 4 over `2^64 − 59`) for a tree of three children a node and digests of four elements, of any leaf width. |
 
 ## `tests.V1.Knowledge`
 

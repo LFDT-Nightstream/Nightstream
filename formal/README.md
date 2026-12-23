@@ -1611,6 +1611,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Step.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Step.lean): One whole-run step's rows refine `WholeRun.step`
 * [Words.lean](ProtogaLattice/Implementation/Nebula/Circuit/WholeRun/Words.lean): The whole-run step's words and its 23-word carry
 
+`ProtogaLattice/Implementation/Transcript/`
+
+* [HashTree.lean](ProtogaLattice/Implementation/Transcript/HashTree.lean): The hash tree's tags on DR-008's sponge over `F_q`
+
 `ProtogaLattice/Implementation/Transcript/Encoding/`
 
 * [Bytes.lean](ProtogaLattice/Implementation/Transcript/Encoding/Bytes.lean): Byte interfaces of the executable ring: codecs and challenges from field elements
@@ -3377,6 +3381,16 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Permutation.lean](ProtogaLattice/Proofs/Transcript/FiatShamir/Permutation.lean): Bijectivity of the v1 Poseidon2 block permutation
 * [Spec.lean](ProtogaLattice/Proofs/Transcript/FiatShamir/Spec.lean): The transcript's bytes are unambiguous, and its samplers land in their sets
 
+`ProtogaLattice/Proofs/Transcript/HashTree/`
+
+* [Anatomy.lean](ProtogaLattice/Proofs/Transcript/HashTree/Anatomy.lean): The calls of one sponge hash
+* [Closed.lean](ProtogaLattice/Proofs/Transcript/HashTree/Closed.lean): The reader's error in closed form
+* [Complete.lean](ProtogaLattice/Proofs/Transcript/HashTree/Complete.lean): Completeness of the hash tree's authentication paths
+* [Extract.lean](ProtogaLattice/Proofs/Transcript/HashTree/Extract.lean): The reader returns every leaf a verifying path opens
+* [Game.lean](ProtogaLattice/Proofs/Transcript/HashTree/Game.lean): The reader's error over a uniform permutation
+* [Reader.lean](ProtogaLattice/Proofs/Transcript/HashTree/Reader.lean): Reading a hash tree's leaves out of a trace of permutation queries
+* [Unqueried.lean](ProtogaLattice/Proofs/Transcript/HashTree/Unqueried.lean): The reader on the adversary's queries alone
+
 `ProtogaLattice/Spec/CCS/Encoding/`
 
 * [Coeff.lean](ProtogaLattice/Spec/CCS/Encoding/Coeff.lean): DR-010: a CCS over `ℤ_q` on a committed digit witness
@@ -3601,6 +3615,10 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 
 * [Transcript.lean](ProtogaLattice/Spec/Transcript/FiatShamir/Transcript.lean): v1's Fiat–Shamir transcript: operations, frames, requests and samplers
 
+`ProtogaLattice/Spec/Transcript/HashTree/`
+
+* [Tree.lean](ProtogaLattice/Spec/Transcript/HashTree/Tree.lean): A Merkle tree on DR-008's duplex sponge
+
 `PGLToMathlib/Algebra/MvPolynomial/`
 
 * [Grid.lean](PGLToMathlib/Algebra/MvPolynomial/Grid.lean): Polynomials that vanish on a grid of a sampling set
@@ -3678,6 +3696,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
+* [HashTreeAxioms.lean](tests/Meta/HashTreeAxioms.lean): Axiom audit for the hash tree on the sponge and its straight-line reader
 * [HistoryPhysicalAxioms.lean](tests/Meta/HistoryPhysicalAxioms.lean): Axiom checks for one-fold extraction on the physical permutation
 * [HistoryReplayReductionAxioms.lean](tests/Meta/HistoryReplayReductionAxioms.lean): Axiom checks for clear-file history replay and recovery
 * [HistoryStackingAxioms.lean](tests/Meta/HistoryStackingAxioms.lean): Axiom checks for the physical stacking challenge and its full-output retries
@@ -3761,6 +3780,7 @@ The multi-function dispatch and per-function cost in Definition 11 and Theorem 3
 * [Chain.lean](tests/V1/Chain.lean): S1 targets: does extraction compose across a schedule?
 * [Corollary1.lean](tests/V1/Corollary1.lean): Definition 7 and Corollary 1
 * [FrozenClaims.lean](tests/V1/FrozenClaims.lean): Transitive statement fingerprints for the v1 comparator targets
+* [HashTree.lean](tests/V1/HashTree.lean): The hash tree on the sponge: completeness, the reader, and its error
 * [Knowledge.lean](tests/V1/Knowledge.lean): Knowledge soundness: special soundness on trees, and v1's knowledge errors
 * [LaneRefresh.lean](tests/V1/LaneRefresh.lean): The refresh step on v1's lane cube: counted, complete and extractable
 * [LaneRun.lean](tests/V1/LaneRun.lean): DR-030: v1's run on the lane cube, its extraction at `κ = 17`, completeness and non-vacuity

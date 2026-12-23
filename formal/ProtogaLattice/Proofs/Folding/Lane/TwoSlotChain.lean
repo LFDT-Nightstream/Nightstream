@@ -19,10 +19,12 @@ The schedule then advances (`Schedule.advance`).
   child at each tuple `((π, σ), δ, α_f, c)`, `c ∈ R^{K+1}`. A `leaf` is the two final witnesses.
 * `TwoSlotChain`: `LaneChain`'s setting with the cap on a slot's depth, the refresh's radix and
   the final check's bound `γ_fin d` for a slot at depth `d`.
-* `Accepts`: a light node stands where the schedule's kind is `light`, a refresh node where it is
-  `refresh`; at every leaf of the grids the front end accepts and `G` passes DR-001's checks at
-  degree `1`; at a refresh node `∑_j radix^j cm_j = cm`; each final witness is in `LaneAccRel`
-  with bound `γ_fin` of its slot's depth.
+* `Accepts`: the schedule of the scheme's verifier (`Spec.IVC.Scheme.TwoSlot`, `verify` and
+  `finalCheck`). A light node stands where the selected slot's depth is below the cap, a refresh
+  node where it is the cap and at no other depth; at every leaf of the grids the front end accepts
+  and `G` passes DR-001's checks at degree `1`; at a refresh node `∑_j radix^j cm_j = cm`; at the
+  end both depths are within the cap and each final witness is in `LaneAccRel` with bound `γ_fin`
+  of its slot's depth.
 * `twoSlotExt`: the extractor, at a strategy that gives a light node's rewinding choice and a
   refresh node's node and star as functions of the tuples sent before. The folded slot's witness
   is `bindExtract`'s at a light node and the parent `∑_j radix^j w̄_{j+1}` of the star's openings
@@ -35,6 +37,7 @@ The schedule then advances (`Schedule.advance`).
   refresh node is `0` or a solution of `MSIS_{8Tγ(0)}`. If every break is `0`, both slots at every
   node open in `LaneAccRel` with bound `γ` of their depth, and every fresh opening is in
   `CCSFreshRelLane` with bound `b − 1` for its node's commitment and public values.
+  The final check's bound is read at the depths up to the cap alone.
 * `TwoSlotChain.extract_uniform`: every break is `0` or a solution of `MSIS_{8Tγ(0)}`, the largest
   norm of the run (`lightNorm_le_refreshNorm`). At radix `3` and `b = 2` it is
   `4T(3^K − 1) + 8 cap T²` (`twoSlotNorm_closed`).
@@ -345,27 +348,48 @@ def RLeaf (y : LaneRefreshTuple R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K) : Prop :=
   C.RNode (y.1, y.2.1, y.2.2.1) ∧ ∀ i, y.2.2.2 i ∈ C.grid
 
 /-- The verifier accepts the tree from the schedule state `sch` and the slots `insts`, on every
-branch of the grids. A light node stands where the schedule's kind is `light`; at every leaf of
-the grids the front end accepts the path on the selected slot and `G` passes DR-001's checks at
-degree `1`. A refresh node stands where the kind is `refresh`; the children's commitments
-recombine to the selected slot's, `∑_j radix^j cm_j = cm`, and at every leaf of the grids,
-`c ∈ grid^{K+1}`, the refresh front end accepts the path and `G` passes. Each final witness is in
-`LaneAccRel` with bound `γ_fin` of its slot's depth. -/
+branch of the grids, on the schedule of the scheme's `verify` and `finalCheck`
+(`Spec.IVC.Scheme.TwoSlot`). A light node stands where the schedule's kind is `light`, the
+selected slot's depth below the cap; at every leaf of the grids the front end accepts the path on
+the selected slot and `G` passes DR-001's checks at degree `1`. A refresh node stands where the
+kind is `refresh` and the selected slot's depth is at most the cap, so exactly the cap
+(`Accepts.refresh_depth`); the children's commitments recombine to the selected slot's,
+`∑_j radix^j cm_j = cm`, and at every leaf of the grids, `c ∈ grid^{K+1}`, the refresh front end
+accepts the path and `G` passes. At the end both depths are within the cap and each final witness
+is in `LaneAccRel` with bound `γ_fin` of its slot's depth. -/
 def Accepts : Schedule → (CircuitKind → StackAccInst R E κ (ℓ₀ + ℓ₁) s D ν t) →
     TwoSlotTree q R E κ ℓ₀ ℓ₁ ℓz ℓ₂ m (s + 2) ν t K → Prop
-  | sch, insts, .leaf w => ∀ k, LaneAccRel C.bE C.rt C.pos C.lay C.N C.A (C.cs.priv C.P)
-      (C.γfin (sch.depths.get k)) (insts k) (w k)
+  | sch, insts, .leaf w => sch.within C.cap ∧
+      ∀ k, LaneAccRel C.bE C.rt C.pos C.lay C.N C.A (C.cs.priv C.P)
+        (C.γfin (sch.depths.get k)) (insts k) (w k)
   | sch, insts, .light cm1 x fe F G next => sch.kind C.cap = .light ∧ ∀ y, C.Leaf y →
       fe.LaneAccepts C.cr C.ctw C.idx C.bE C.rt C.bits C.b C.cs C.P x (insts sch.previous)
           y.1.1 ∧
         hfoldChecks 1 (G y.1 y.2.1 y.2.2.1) ∧
         Accepts (sch.advance C.cap) (C.lightSlots sch insts cm1 fe F G y) (next y)
   | sch, insts, .refresh cmf x cms fe F G next => sch.kind C.cap = .refresh ∧
-      recomb C.radix cms = (insts sch.previous).cm ∧ ∀ y, C.RLeaf y →
+      sch.activeDepth ≤ C.cap ∧ recomb C.radix cms = (insts sch.previous).cm ∧ ∀ y, C.RLeaf y →
         fe.LaneAccepts C.cr C.ctw C.idx C.bE C.rt C.bits C.radix C.b C.cs C.P x
             (insts sch.previous) y.1.1 ∧
           hfoldChecks 1 (G y.1 y.2.1 y.2.2.1) ∧
           Accepts (sch.advance C.cap) (C.refreshSlots sch insts cmf cms fe F G y) (next y)
+
+/-- An accepted refresh node folds a slot at depth exactly the cap. -/
+theorem Accepts.refresh_depth {sch : Schedule}
+    {insts : CircuitKind → StackAccInst R E κ (ℓ₀ + ℓ₁) s D ν t} {cmf : Fin κ → R}
+    {x : (Fin ℓz → Bool) → ZMod q} {cms : Fin K → Fin κ → R}
+    {fe : RefreshProver R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ (s + 2) ν K}
+    {F : RefreshPath E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ × R → R → Fin t → R}
+    {G : RefreshPath E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ × R → R → R → MvPolynomial (Fin (K + 1)) R}
+    {next : LaneRefreshTuple R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K →
+      TwoSlotTree q R E κ ℓ₀ ℓ₁ ℓz ℓ₂ m (s + 2) ν t K}
+    (hA : C.Accepts sch insts (.refresh cmf x cms fe F G next)) : sch.activeDepth = C.cap := by
+  simp only [Accepts] at hA
+  have hge : ¬ sch.activeDepth < C.cap := fun hlt => by
+    have hkind := (TwoSlot.Schedule.kind_light_iff sch C.cap).mpr hlt
+    rw [hA.1] at hkind
+    cases hkind
+  omega
 
 /-- Every break of the tree is `0`: at a light node, `bindCollision` of the node's prover at every
 leaf of the grids; at a refresh node, `starCollision` of every input between the openings of every
@@ -578,8 +602,8 @@ theorem extract_refresh
 `1 ≤ b`, `D ≤ M`, at least one child, `ν ≤ 2^t` stacked rows, the grid inside `C` with at least
 `ν` and `t + 1` elements, `S` with at least `3` and `K + 1` elements and more than
 `max(2b, deg + 1)`, a refresh's recovered bound `(b − 1) ∑_{j < K} radix^j` at most `γ_max`, the
-final check's bound at most `γ(d) = γ_max + (cap − d) T (b − 1)` at every depth `d`, and a valid
-strategy. For every tree that the verifier accepts from the schedule state `sch` and the slots
+final check's bound at most `γ(d) = γ_max + (cap − d) T (b − 1)` at every depth `d ≤ cap`, and a
+valid strategy. For every tree that the verifier accepts from the schedule state `sch` and the slots
 `insts`, by induction on the tree:
 
 * `CollOK`: at every node whose subtrees have only zero breaks, every break of the node is `0` or
@@ -598,7 +622,7 @@ theorem extract (hN : ∀ x B, C.N.norm x ≤ B ↔ ∀ i : Fin D, cabs ((C.cr.r
     (hgrid : C.grid ⊆ Ch.C) (hσ : ν ≤ #C.grid) (hα : t + 1 ≤ #C.grid) (hS3 : 3 ≤ #C.S)
     (hSK : K + 1 ≤ #C.S) (hSd : max (2 * C.b) (C.cs.degree + 1) < #C.S)
     (hR : (C.b - 1) * ∑ j ∈ range K, C.radix ^ j ≤ C.γmax)
-    (hfin : ∀ d, C.γfin d ≤ C.γmax + (C.cap - d) * Ch.T * (C.b - 1))
+    (hfin : ∀ d ≤ C.cap, C.γfin d ≤ C.γmax + (C.cap - d) * Ch.T * (C.b - 1))
     {st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K} (hst : C.ValidStrategy st) :
     ∀ (tr : TwoSlotTree q R E κ ℓ₀ ℓ₁ ℓz ℓ₂ m (s + 2) ν t K) (h) (sch : Schedule)
       (insts : CircuitKind → StackAccInst R E κ (ℓ₀ + ℓ₁) s D ν t), C.Accepts sch insts tr →
@@ -613,7 +637,7 @@ theorem extract (hN : ∀ x B, C.N.norm x ≤ B ↔ ∀ i : Fin D, cabs ((C.cr.r
     intro h sch insts hA
     simp only [Accepts] at hA
     simp only [CollOK, AllZero, AccOK, FreshOK]
-    exact ⟨trivial, fun _ => ⟨fun k => (hA k).mono (hfin _), trivial⟩⟩
+    exact ⟨trivial, fun _ => ⟨fun k => (hA.2 k).mono (hfin _ (hA.1 k)), trivial⟩⟩
   | light cm1 x fe F G next ih =>
     intro h sch insts hA
     simp only [Accepts] at hA
@@ -658,7 +682,7 @@ theorem extract (hN : ∀ x B, C.N.norm x ≤ B ↔ ∀ i : Fin D, cabs ((C.cr.r
   | refresh cmf x cms fe F G next ih =>
     intro h sch insts hA
     simp only [Accepts] at hA
-    obtain ⟨hkind, hcms, hA⟩ := hA
+    obtain ⟨hkind, -, hcms, hA⟩ := hA
     have hch := fun y (hy : C.RLeaf y) =>
       ih y (.inr y :: h) (sch.advance C.cap) (C.refreshSlots sch insts cmf cms fe F G y)
         (hA y hy).2.2
@@ -712,7 +736,7 @@ theorem extract_uniform
     (hgrid : C.grid ⊆ Ch.C) (hσ : ν ≤ #C.grid) (hα : t + 1 ≤ #C.grid) (hS3 : 3 ≤ #C.S)
     (hSK : K + 1 ≤ #C.S) (hSd : max (2 * C.b) (C.cs.degree + 1) < #C.S)
     (hR : (C.b - 1) * ∑ j ∈ range K, C.radix ^ j ≤ C.γmax)
-    (hfin : ∀ d, C.γfin d ≤ C.γmax + (C.cap - d) * Ch.T * (C.b - 1))
+    (hfin : ∀ d ≤ C.cap, C.γfin d ≤ C.γmax + (C.cap - d) * Ch.T * (C.b - 1))
     {st : TwoSlotStrategy R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K} (hst : C.ValidStrategy st)
     (tr : TwoSlotTree q R E κ ℓ₀ ℓ₁ ℓz ℓ₂ m (s + 2) ν t K)
     (h : List (TwoSlotTuple R E ℓ₀ (ℓ₀ + ℓ₁) ℓ₂ K)) (sch : Schedule)

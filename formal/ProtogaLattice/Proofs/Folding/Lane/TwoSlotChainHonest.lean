@@ -117,7 +117,7 @@ theorem honestTree_accepts
     intro sch insts ws hw hacc _
     rw [honestTree]
     simp only [Accepts]
-    exact fun k => (hacc k).mono (hfin _ (hw k))
+    exact ⟨hw, fun k => (hacc k).mono (hfin _ (hw k))⟩
   | cons f fr ih =>
     intro sch insts ws hw hacc hfr
     have hd : sch.depths.get sch.previous = sch.activeDepth := rfl
@@ -154,7 +154,7 @@ theorem honestTree_accepts
           (Nat.add_le_add_left (hw sch.previous) _))).trans hlim)
       obtain ⟨hrec, hdig⟩ := hsplit _ hnorm
       simp only [Accepts]
-      refine ⟨hkind, ?_, fun y hy => ?_⟩
+      refine ⟨hkind, hw sch.previous, ?_, fun y hy => ?_⟩
       · show recomb C.radix (fun j => C.A *ᵥ split (ws sch.previous) j) = (insts sch.previous).cm
         rw [← mulVec_recomb, hrec, (hacc sch.previous).1]
       · obtain ⟨hst, -, hrel, -, -⟩ := laneRefresh_step_complete (cr := C.cr) (ctw := C.ctw)

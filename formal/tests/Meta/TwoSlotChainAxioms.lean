@@ -12,6 +12,7 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.laneRefreshStepOut_nodeProver
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.twoSlotExt_light
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.twoSlotExt_refresh
+#audit_axioms ProtogaLattice.Protocols.TwoSlotChain.Accepts.refresh_depth
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.CollOK.mono
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.AccOK.root
 #audit_axioms ProtogaLattice.Protocols.TwoSlotChain.laneRefreshNode_iff

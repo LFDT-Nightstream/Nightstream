@@ -54,6 +54,7 @@ roots = [
   "tests.Meta.TwoSlotRefreshGadgetAxioms",
   "tests.Meta.TwoSlotV1ClosureAxioms",
   "tests.Meta.TwoSlotFoldKnowledgeAxioms",
+  "tests.Meta.TwoSlotLongRunAxioms",
   "tests.Meta.LaneRefreshExecAxioms",
   "tests.Meta.Notation",
   "tests.Meta.NonVacuity",

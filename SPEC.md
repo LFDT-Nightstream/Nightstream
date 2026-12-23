@@ -574,6 +574,25 @@ Lean states the verifier as one public-coin game. The prover names the runs, and
 
 For direct-assignment proofs (wire kind 17), each run must have one step and a direct-eligible v1 layout. The verifier reconstructs the packed witness layout from the registered circuits, checks the batched fresh sum-checks and reduces their claimed values to a single Akita opening for `W`. Kind 17 encodes each fresh round as the nonconstant coefficients of its quotient by the current equality factor. It encodes each quadratic main round as its constant and quadratic coefficients. The verifier reconstructs each full polynomial from the incoming claim before absorbing it in the transcript. The 512-row Small create selects the 24-variable row of [key30_fresh.aks](crates/protogalattice/artifacts/key30_fresh.aks). [DR-034](paper/decisions/DR-034-direct-fresh-compression.md)
 
+#### Prover substitutions for compression sum-checks
+
+For honest, regular registered inputs, the following substitutions preserve the kind-15 bytes, the reader result and the passing checks in Lean.
+
+* `SeparableKeyProductRefinement` (`a90e01b8f00ab727`) binds lanes before blocks. For each quadratic p, [Rust’s `sumcheck::prove_product`](crates/protogalattice/src/compress/sumcheck/mod.rs) computes `zero = p(0)` and `two = p(2)` directly from the paired lines.
+  With `claim = p(0) + p(1)`, it sets `sum = claim − 2 · zero` and recovers `c₂ = halve(two − zero − 2 · sum)` and `c₁ = sum − c₂`.
+  [`halve`](crates/protogalattice/src/compress/ring.rs) multiplies by the field inverse of 2, which exists under the Lean hypothesis `2 ≠ 0`.
+  The first block round starts with the lane value times the lane weight.
+* `StructuredTrackerRefinement` (`16520f081bcadcb4`) covers the non-deferred main prover, including the initial claim justified by `honest_sum`, the scaled-inverse tracker, the cubic derived from the running claim and the join to dense rounds.
+* `MultiSliceMainSubstitution` (`3a03ee45da0f46b9`) substitutes the contributions of disjoint lookup and fresh zero-tail windows in Lean for any duplicate-free selection of claims, chunk width and split. Lookup windows require checked zero witnesses and zero-value codes. Fresh windows require zero witnesses and vanishing inverse support. The theorem does not model Rust’s `ScaledTracker.deferred_chunks` fast path.
+
+For kind 17, `DirectFreshPhaseRefinement` (`2897203a24b8a7ac`) preserves the Lean file including the scalar rounds when the packed witness dimension is below q and the supplied base columns embed to each group’s registered columns on its Boolean cube.
+The sender uses base-field rows for the first round and extension-field rows after the first bind.
+Each of the [four targets](formal/tests/Exec/ExecSumcheckRefinement.lean) proves agreement at every valid challenge prefix and the corresponding file substitution.
+The verifier and wire format are unchanged.
+The fixed challenges in `vectors/sumcheck_refinement/vectors.json` are checked independently by `vectors/sumcheck_refinement_check.py` and replayed by `crates/protogalattice/src/tests/sumcheck_refinement_vectors.rs`.
+The `multi_slice_deferred` case compares Lean’s `MainRounds.onlineAll` with dense Rust rounds.
+Rust’s 65,536-cell deferred fast path is checked separately against dense rounds in `crates/protogalattice/src/tests/compress_argument/weights.rs`.
+
 ## 7. Differences from the paper
 
 Each row is a place where v1 differs from the paper, Balbás, Nitulescu and Plançon, ePrint 2026/1317. Line numbers are the pinned original's. Errata rows take them from `paper/errata.md`, which lists all 18 errata. The other rows take them from DR-015's table "The paper".

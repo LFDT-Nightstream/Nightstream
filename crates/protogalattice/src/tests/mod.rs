@@ -25,6 +25,8 @@ mod padding;
 mod sampler_v2;
 mod spectral_q15;
 mod state;
+#[cfg(feature = "compress")]
+mod sumcheck_refinement_vectors;
 
 use std::vec::Vec;
 

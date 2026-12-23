@@ -96,6 +96,7 @@ roots = [
   "tests.Exec.ExecPhases",
   "tests.Exec.ExecSumcheckOptimizations",
   "tests.Exec.ExecSumcheckFiles",
+  "tests.Exec.ExecSumcheckRefinement",
   "tests.Exec.ExecFoldingExamples",
   "tests.Exec.ExecLaneReuseFourPoint",
   "tests.Exec.ExecDuplex",
@@ -181,6 +182,10 @@ root = "scripts.akita_terminal_vector"
 [[lean_exe]]
 name = "pgl-compression-binding-vectors"
 root = "scripts.compression_binding_vectors"
+
+[[lean_exe]]
+name = "pgl-sumcheck-refinement-vectors"
+root = "scripts.sumcheck_refinement_vectors"
 
 [[lean_exe]]
 name = "pgl-kind15-vector"

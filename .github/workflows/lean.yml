@@ -173,6 +173,8 @@ jobs:
           lake build --wfail pgl-compare-kernels
           .lake/build/bin/pgl-compare-kernels smoke
           python3 ../vectors/kernels_check.py
+          lake exe pgl-sumcheck-refinement-vectors
+          python3 ../vectors/sumcheck_refinement_check.py
           run_script scripts/joint_memory_vectors.lean
           python3 ../vectors/joint_memory_check.py
           lake build --wfail +tests.Exec.ExecJointLive +VCVio.Algorithms.Sha2

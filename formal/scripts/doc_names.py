@@ -63,6 +63,7 @@ EXTERNAL = {
     "compress_lane_ivc", "verify_lane_ivc_compressed", "CompressedReject", "Argument", "Encoding",
     "verify_lane_ivc", "key28_real_kind15_fixture_verifies_and_rejects_mutations", "key28.vk",
     "OutputHash", "StateWidth", "Steps", "Eval_K", "Eval_A", "ivc_lane_memory_segment",
+    "ScaledTracker.deferred_chunks",
     "GatePolynomial.termData", "lowerExpression", "directConstraint",
 }
 # Lean names and vector fields deleted with DR-014's run package and run verifier (DR-018, Phase

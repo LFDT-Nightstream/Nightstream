@@ -5,6 +5,7 @@ import ProtogaLattice.Proofs.IVC.Scheme.WitnessKnowledge
 import ProtogaLattice.Proofs.Folding.Lane.Extraction.Machine.Cost
 import ProtogaLattice.Proofs.Folding.Lane.Extraction.FoldEvidence
 import ProtogaLattice.Proofs.Folding.TwoSlot.Coverage
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotLongRun
 
 /-!
 # Open computational security obligations for the v1 fold
@@ -37,6 +38,17 @@ here for any other verifier of frames. `two_slot_trace_coverage` is unproved for
 verifier. Coverage counts only claims on the deterministic schedule.
 `TwoAccumulator.coverage_needs_verifier` and `TwoAccumulator.empty_run_covered` show that it
 fails for a verifier that accepts everything and holds for one that accepts only the empty run.
+
+`two_slot_fold_tree_coverage` and `two_slot_additive_fold_knowledge` are the obligations on one
+fold of `LaneTwoSlotIVC`. Both take the instance, its relations' bounds and the machine classes
+as parameters and are stated for a fixed key, with no seed. `two_slot_fold_tree_coverage` is the
+step from trees of the fold to `Assumption1`. `TwoAccumulator.assumption1_of_tree_coverage`
+proves that it is sufficient at a Module-SIS bound of at least `Params.TwoSlot.refreshNode K`.
+`two_slot_additive_fold_knowledge` is a knowledge assumption and not a falsifiable one.
+`TwoAccumulator.knowledge_sound_of_additive_fold` is conditional on it. Both are unproved for an
+extractor that has to find its output. `TwoAccumulator.tree_coverage_of_kernel` and
+`TwoAccumulator.additive_fold_of_kernel` show that each holds with no error once the extractor's
+budget pays for one hardwired kernel vector of the key.
 -/
 
 namespace ProtogaLattice.Claims.OpenSecurity
@@ -47,6 +59,7 @@ export Exec.IVC.InteractiveGame (interactive_fold)
 export Exec.IVC.AdaptiveFoldGame.FoldEvidence (adaptive_fold adaptive_evidence_reduction efficient_stage_extraction)
 export Exec.IVC.AdaptiveFoldGame.PhysicalRecursiveStage (recursive_closure)
 export Exec.TwoSlot.Coverage (two_slot_trace_coverage two_slot_schedule_enforced)
+export Exec.IVC.LaneTwoSlotIVC (two_slot_fold_tree_coverage two_slot_additive_fold_knowledge)
 
 /-- Witnesses-only security of the final v1 clear-decider verifier for all accepted claims up to
 the specified depth. The attacker chooses the fitting block and statement after seeing setup. -/

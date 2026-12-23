@@ -1,4 +1,5 @@
 import ProtogaLattice.Proofs.Accumulation.Hash.Code
+import ProtogaLattice.Proofs.Accumulation.Hash.Fields
 import ProtogaLattice.Proofs.Accumulation.Hash.Instance
 import tests.Meta.AxiomAudit
 
@@ -21,3 +22,31 @@ import tests.Meta.AxiomAudit
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.rsAccRelation_mem_words
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.treeDecider_iff
 #audit_axioms ProtogaLattice.Protocols.HashAccumulation.verifiesOn_openAt_of_treeAccRelation
+#audit_axioms ProtogaLattice.RoK.Code.liftWord_injective
+#audit_axioms ProtogaLattice.RoK.Code.apply_eq_sum_single
+#audit_axioms ProtogaLattice.RoK.Code.extendEnc_apply
+#audit_axioms ProtogaLattice.RoK.Code.extendEnc_liftWord
+#audit_axioms ProtogaLattice.RoK.Code.extendEnc_unique
+#audit_axioms ProtogaLattice.RoK.Code.extendEnc_self
+#audit_axioms ProtogaLattice.RoK.Code.apply_extendEnc
+#audit_axioms ProtogaLattice.RoK.Code.extendEnc_eq_coords
+#audit_axioms ProtogaLattice.RoK.Code.extendEnc_injective
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.extend_enc
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.extend_enc_liftWord
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.liftWord_mem_extend_words
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.apply_mem_words
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.mem_extend_words_iff
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.hasDist_extend
+#audit_axioms ProtogaLattice.RoK.Code.LinearCode.minDist_extend
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.encode_liftWord
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.extendEnc_encode
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.liftWord_points_injective
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.words_extend
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.minDist_words_extend
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.freshWord_extend
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.freshWord_extend_row
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.fieldsAccRelation_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.encode_extend_rows_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.fieldsAccRelation_rows_mem
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.minDist_extend_onCube
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.fieldsAccRelation_reedSolomon_iff

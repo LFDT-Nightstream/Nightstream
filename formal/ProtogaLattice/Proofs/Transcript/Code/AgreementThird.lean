@@ -62,7 +62,8 @@ theorem eq_line_of_hammingDist_le {C : Submodule F (ι → F)} (hC : HasDist (C 
     (h3 : 3 * e < d) {h₀ h₁ : ι → F} {α₁ α₂ : F} (hα : α₁ ≠ α₂) {c₁ c₂ : ι → F} (hc₁ : c₁ ∈ C)
     (hc₂ : c₂ ∈ C) (hd₁ : hammingDist (h₀ + α₁ • h₁) c₁ ≤ e)
     (hd₂ : hammingDist (h₀ + α₂ • h₁) c₂ ≤ e) :
-    ∃ u₀ ∈ C, ∃ u₁ ∈ C, ∀ (α : F) (c : ι → F), c ∈ C → hammingDist (h₀ + α • h₁) c ≤ e → c = u₀ + α • u₁ := by
+    ∃ u₀ ∈ C, ∃ u₁ ∈ C, ∀ (α : F) (c : ι → F), c ∈ C → hammingDist (h₀ + α • h₁) c ≤ e →
+      c = u₀ + α • u₁ := by
   have hne : α₁ - α₂ ≠ 0 := sub_ne_zero.mpr hα
   have hu₁ : (α₁ - α₂)⁻¹ • (c₁ - c₂) ∈ C := C.smul_mem _ (C.sub_mem hc₁ hc₂)
   have hu₀ : c₁ - α₁ • (α₁ - α₂)⁻¹ • (c₁ - c₂) ∈ C := C.sub_mem hc₁ (C.smul_mem _ hu₁)

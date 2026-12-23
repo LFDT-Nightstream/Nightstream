@@ -7,8 +7,9 @@ import Mathlib.Data.Fin.VecNotation
 
 The property of a code that WARP's accumulation scheme needs (ePrint 2025/753, Section 2.9 and
 Definition 3.15, from Arnon, Chiesa, Fenzi and Yogev, WHIR, ePrint 2024/1586). It is stated here
-and not proved for any code of interest: `paper/decisions/DR-041-refresh-certificate.md` lists it
-as assumption 2 of its security argument.
+and not proved at the radius of `paper/decisions/DR-041-refresh-certificate.md`, which lists it
+as assumption 2 of its security argument. `Proofs.Transcript.Code.AgreementThird` proves it within
+a third of the distance.
 
 * `AgreementFails C f e γ`: the event of Definition 3.15 for one combination `γ`.
 * `MutualCorrelatedAgreement C gen e err`: the share of seeds on which it happens is at most
@@ -40,17 +41,18 @@ at most `e` positions while one of the words agrees with no codeword on that set
 The paper's statement with proximity radius `δ_PG` and error `err_PG` is this for every `e`
 with `e < δ_PG · n`, at the error `err_PG (C, ℓ, e / n)`, where `n` is the length.
 
-Nothing in this library proves the property for a code. The paper states it for two cases, each
-from a cited theorem that Lean does not prove here and that was not read at its source:
+The paper states it for two cases, each from a cited theorem:
 
 * every linear code, for `3 e < d` at error `n / |F|`, with `d` the minimum distance
-  (Section 2.9, from Ames, Hazay, Ishai and Venkitasubramaniam, Ligero, and WHIR);
+  (Section 2.9, from Ames, Hazay, Ishai and Venkitasubramaniam, Ligero, and WHIR). Lean proves
+  this case for `pairGen` at error `(e + 1) / |F|`, by its own count
+  (`mutualCorrelatedAgreement_pairGen_of_three_mul_lt`);
 * a Reed-Solomon code, within its unique decoding radius, `2 e < d` with `d = n − k + 1`
   (`ReedSolomon.minDist_words`), at error `n / |F|` (Section 2.9, from Ben-Sasson, Carmon,
-  Ishai, Kopparty and Saraf, ePrint 2020/654, and WHIR).
+  Ishai, Kopparty and Saraf, ePrint 2020/654, and WHIR). Lean does not prove this case.
+  `Params.V1ReedSolomonAgreement` states it for v1's code with its generator and seed space.
 
-The generator and the seed space of those theorems are the cited sources' and are not fixed
-here. DR-041's rows at "unique decoding" use the second. -/
+DR-041's rows at "unique decoding" use the second. -/
 def MutualCorrelatedAgreement (C : Set (ι → F)) {Ω : Type*} [Fintype Ω] (gen : Ω → Fin ℓ → F)
     (e : ℕ) (err : ℚ) : Prop :=
   ∀ f : Fin ℓ → ι → F,

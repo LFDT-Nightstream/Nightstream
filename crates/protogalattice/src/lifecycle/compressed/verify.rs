@@ -33,7 +33,7 @@ pub fn verify_lane_ivc_compressed(key: &VerificationKey, runs: &[RunStatement<'_
     verify_with(key, runs, proof, compress::verify)
 }
 
-/// Opt-in compressed final verifier for the `key28` balanced radix-7 recursive profile (DR-042).
+/// Opt-in compressed final verifier for the `key28` balanced radix-7 recursive profile (DR-048).
 /// Runs the same `Pre`, decoding, and `Run` assembly checks as [`verify_lane_ivc_compressed`],
 /// then verifies the argument under [`compress::verify_key28`]. Refuses v1, direct-mode,
 /// test-sized, and non-`key28` keys or runs. Note that `key28`'s Akita schedules are numerically

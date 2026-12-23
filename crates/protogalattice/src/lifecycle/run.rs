@@ -8,7 +8,7 @@
 //! the fresh instance `u_i` (its commitment and public state) and the proof of the fold of `u_i`
 //! into `U_i`. Step 0 has no fold: `U_1 = U_0 = u_⊥`, the zero accumulator, and the fresh instance
 //! and stack-proof words are zeros (`zeroProof`), since `F'` turns its verifier off at `i = 0`
-//! (while bounded-nonce profiles append the four passing DR-041 nonces for that zero-proof base
+//! (while bounded-nonce profiles append the four passing DR-047 nonces for that zero-proof base
 //! transcript, e.g. `[0, 0, 0, 0]` at `key28`). From step
 //! 1 on, the fold is [`prove_lane`] on the previous step's assignment `w_i` at fold index `i − 1`,
 //! which lays the assignment's columns on their lanes (`encodeLaneC`). Lean's witness program then
@@ -134,7 +134,7 @@ fn run_block(block: &StepCircuit, zi: &[Fq], private_inputs: &[Secret<Fq>]) -> R
 /// words, `i`, the three states, `acc`, `U_i`'s words, then the fresh instance and the proof's
 /// `proof_words` words. At step 0, which folds nothing, `fold` is `None` and the fresh instance,
 /// public state, and stack-proof words are zeros, since `F'` turns its verifier off there
-/// (`zeroProof`), while bounded-nonce profiles append the four passing DR-041 nonces for the
+/// (`zeroProof`), while bounded-nonce profiles append the four passing DR-047 nonces for the
 /// zero-proof base transcript (e.g., `[0, 0, 0, 0]` at `key28`); after step 0 they are `fold`'s
 /// commitment, the folded assignment's public state, and the fold's proof.
 fn input_slot(key: &LaneKey, i: u32, [z0, zi, next]: [&[Fq]; 3], [running, folded]: [&[Fq; 4]; 2], acc: &[Fq], fold: Option<(&Commitment, &[Fq], &[u8])>, proof_words: usize) -> Result<Vec<Fq>, ProveError> {

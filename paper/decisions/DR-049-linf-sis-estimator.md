@@ -1,4 +1,4 @@
-# DR-043. L_∞-native SIS estimator policy for Akita schedules
+# DR-049. L_∞-native SIS estimator policy for Akita schedules
 
 ## Context
 
@@ -26,7 +26,7 @@ Euclidean relaxations behave differently relative to the actual L_∞ problem:
   whose L_∞ norm exceeds B_∞ by roughly sqrt(m / d) and is not a valid L_∞-SIS solution. It
   under-reports block size by roughly 1.14×–1.70×.
 
-When `key28` schedules were added alongside v1's `key30` and direct-fresh schedules (DR-042),
+When `key28` schedules were added alongside v1's `key30` and direct-fresh schedules (DR-048),
 this trade-off became explicit: every `key28` row clears Akita's 169-bit ADPS16 quantum target
 with margin under the L_∞-native estimator, whereas on the looser full-width L_2 lower bound
 `key28` recursive reads 106.00 / 142.53 bits (ADPS16 quantum / MATZOV) — matching v1's existing
@@ -99,5 +99,5 @@ Reproduced by `python3 -B paper/checks/akita_msis.py` and
   direct-fresh and `key28` would need refreshed Akita schedules under an updated policy.
 - This policy governs Akita's internal L_∞ matrices only; the lane IVC chain extraction bounds
   (`paper/checks/v1_security.py` and `paper/checks/v2_security.py`) remain direct L_2
-  whole-witness estimates (DR-033, DR-042), and the rank drop from 17 to 16 does not depend on
+  whole-witness estimates (DR-033, DR-048), and the rank drop from 17 to 16 does not depend on
   this Akita estimator choice.

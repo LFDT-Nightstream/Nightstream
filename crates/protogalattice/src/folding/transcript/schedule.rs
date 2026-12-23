@@ -199,9 +199,9 @@ pub(crate) struct StackTrace {
     pub(crate) f: Vec<Rq>,
     pub(crate) alpha_f: Challenge,
     pub(crate) c: Challenge,
-    /// Raw 5-word squeezes for `(σ, δ, α_F, c)` before decoding / DR-041 bounded-nonce rehash.
+    /// Raw 5-word squeezes for `(σ, δ, α_F, c)` before decoding / DR-047 bounded-nonce rehash.
     pub(crate) challenge_seeds: [[Fq; DRAW]; 4],
-    /// DR-041 nonces `(n_σ, n_δ, n_αF, n_c)` on bounded-nonce profiles (zero on v1).
+    /// DR-047 nonces `(n_σ, n_δ, n_αF, n_c)` on bounded-nonce profiles (zero on v1).
     pub(crate) challenge_nonces: [Fq; 4],
 }
 

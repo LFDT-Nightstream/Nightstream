@@ -1,10 +1,10 @@
-# DR-041. Bind a bounded nonce to a v2 folding challenge
+# DR-047. Bind a bounded nonce to a v2 folding challenge
 
 ## Context
 
 In v1, each folding challenge `c ∈ [−2, 2]^64` is drawn directly from five transcript words (`challengeOfDraw`, DR-023) with worst-case expansion `‖c‖_1 ≤ 128`.
 That expansion factor forces rank `κ = 17` on v1's `m = 2^19` witness key and requires 32 padded rows in the Akita key polynomial (`ROW_VARS = 5`, leaving 15 of 32 rows zero-padded).
-Tightening the Euclidean spectral operator norm `‖c‖_{op,2} ≤ T` down to `T = 27` shrinks the reverse-extraction Module-SIS norm enough to drop `κ` to 16 (`ROW_VARS = 4`, zero row padding) and cut witness width in half (`DR-042`).
+Tightening the Euclidean spectral operator norm `‖c‖_{op,2} ≤ T` down to `T = 27` shrinks the reverse-extraction Module-SIS norm enough to drop `κ` to 16 (`ROW_VARS = 4`, zero row padding) and cut witness width in half (`DR-048`).
 
 Sampling directly from a fixed low-norm distribution inside the recursion circuit `F'` would require heavy unranking or lookup tables.
 Instead, the prover searches a tiny bounded nonce space `[0, 2^b)` for a `[-2, 2]^64` challenge decoded from five uniform field words via DR-023's `challengeOfDraw` (accounting for the `< 2^−171` base-5 decoding bias) whose spectral norm passes an integer Q15 check.
@@ -56,4 +56,4 @@ Completeness and grinding bounds are proved separately in `BoundedNonceQ15Comple
 ## Alternatives
 
 - **Direct low-norm unranking (DP unranking + Bessel ODE tables):** eliminates the 8-bit nonce search but adds large lookup tables and non-trivial `F'` unranking logic. Rejected in favor of the 864-row Q15 spectral check with zero lookup tables and a small 8-bit nonce space.
-- **Tighter threshold `T = 26, b = 11`:** reduces the operator bound by one unit at the cost of an 8× larger prover nonce search (`2,048` vs `256` candidates) and 3 extra nonce bits in `F'`. Rejected because `T = 27, b = 8` already gives 151.31 bits ADPS16 quantum on the extracted Module-SIS instance alone (over 23 bits above the 128-bit single-instance target; as noted in DR-042 and `TRUST.md`, the `2^114.7`-leaf tree extractor yields no concrete end-to-end knowledge-soundness bit level).
+- **Tighter threshold `T = 26, b = 11`:** reduces the operator bound by one unit at the cost of an 8× larger prover nonce search (`2,048` vs `256` candidates) and 3 extra nonce bits in `F'`. Rejected because `T = 27, b = 8` already gives 151.31 bits ADPS16 quantum on the extracted Module-SIS instance alone (over 23 bits above the 128-bit single-instance target; as noted in DR-048 and `TRUST.md`, the `2^114.7`-leaf tree extractor yields no concrete end-to-end knowledge-soundness bit level).

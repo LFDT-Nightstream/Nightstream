@@ -33,7 +33,7 @@
 //! **Bytes.** [`LaneKey`] is wire kind 11: the profile, the application's summary with its sizes
 //! `ℓ₁` and `ℓz` and its public cells, and the pp digest, the tags recomputed on decode.
 //! [`LaneBundle`] is wire kind 13: the step's body, then the proof (`stackProofLen` bytes at
-//! `kl = kh`, plus four trailing canonical LE8 DR-041 nonce words on bounded-nonce profiles, e.g.
+//! `kl = kh`, plus four trailing canonical LE8 DR-047 nonce words on bounded-nonce profiles, e.g.
 //! `5,856` bytes at `key28`). Decoders take every size from the [`LaneKey`], refuse any byte
 //! more or less, and check canonicality of decoded header/state/commitment words (leaving
 //! proof-word canonicality to `verify_lane` / `replay_proof`); [`LaneAccumulator::from_bytes`]
@@ -163,7 +163,7 @@ impl LaneKey {
     pub(crate) fn proof_words(&self) -> usize {
         self.tags.proof_words() + self.shape.bounded_nonce_words()
     }
-    /// Step proof length in bytes (`5,952` at v1; `5,856` at `key28` including the four DR-041
+    /// Step proof length in bytes (`5,952` at v1; `5,856` at `key28` including the four DR-047
     /// nonce words).
     pub fn proof_len(&self) -> usize {
         codec::WORD_BYTES * self.proof_words()
@@ -229,7 +229,7 @@ impl LaneKey {
 }
 
 /// What one step on the lane cube sends: its output state `s_out`, the fresh commitment, and the
-/// proof's bytes (`encodeStackProof` at `kl = kh`, plus four trailing canonical LE8 DR-041 nonce
+/// proof's bytes (`encodeStackProof` at `kl = kh`, plus four trailing canonical LE8 DR-047 nonce
 /// words on bounded-nonce profiles), a light step's body. The input of [`verify_lane`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LaneBundle(Body, LaneProtocol);
@@ -250,7 +250,7 @@ impl LaneBundle {
         &self.0.fresh
     }
     /// The proof's bytes: Lean's `encodeStackProof` at `kl = kh`, followed by four canonical
-    /// little-endian DR-041 nonce words (`32` bytes) on bounded-nonce profiles (`5,824 + 32 =
+    /// little-endian DR-047 nonce words (`32` bytes) on bounded-nonce profiles (`5,824 + 32 =
     /// 5,856` bytes at `key28`).
     pub fn proof(&self) -> &[u8] {
         &self.0.proof

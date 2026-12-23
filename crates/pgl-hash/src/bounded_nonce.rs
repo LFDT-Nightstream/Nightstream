@@ -1,5 +1,5 @@
 //! Bounded-nonce uniform `[-2, 2]^64` Q15 challenge sampler
-//! (`Spec/Transcript/BoundedNonce.lean`, `Proofs/FPrime/ChallengeBind.lean`, DR-041).
+//! (`Spec/Transcript/BoundedNonce.lean`, `Proofs/FPrime/ChallengeBind.lean`, DR-047).
 //!
 //! For each ring challenge, five canonical seed words from the transcript are combined with a
 //! prover-supplied nonce `nonce < 2^b` in a DR-008 Poseidon2 duplex sponge under
@@ -13,10 +13,10 @@ use pgl_arith::{Challenge, DRAW, Fq};
 use crate::duplex;
 use crate::pattern::{PatternOp, SampleKind, Tag, tag};
 
-/// DR-041 domain label for the bounded-nonce rehash sponge.
+/// DR-047 domain label for the bounded-nonce rehash sponge.
 pub const BOUNDED_NONCE_DOMAIN: &str = "ProtogaLattice/v2/sampler/bounded_nonce";
 
-/// DR-041 parameter word (`[2]`).
+/// DR-047 parameter word (`[2]`).
 pub const BOUNDED_NONCE_PARAMS: [u64; 1] = [2];
 
 /// Bounded-nonce sampler profile `(T, b)`: certified operator-norm ceiling `T` and nonce width
@@ -31,7 +31,7 @@ impl BoundedNonceProfile {
     /// Default rank-16 profile (`T = 27, b = 8`): honest failure `< 2^-128` for uniform
     /// independent draws (`uniform_t27_nonce8_honest_failure_lt`) and random-oracle
     /// singleton-bad-set grinding bound `<= 2^-140` at `2^8` queries (not a per-step
-    /// Fiat–Shamir soundness level; see DR-041).
+    /// Fiat–Shamir soundness level; see DR-047).
     pub const V2_T27_B8: Self = Self { threshold_t: 27, nonce_bits: 8 };
 
     /// Strict upper bound `2^b` on valid nonces.
@@ -69,7 +69,7 @@ pub fn bounded_nonce_tag() -> Tag {
     )
 }
 
-/// Squeeze five field words using a precomputed DR-041 tag.
+/// Squeeze five field words using a precomputed DR-047 tag.
 #[inline]
 fn draw_words_with_tag(tag: Tag, seed: [Fq; DRAW], nonce: Fq) -> [Fq; DRAW] {
     let input = [seed[0], seed[1], seed[2], seed[3], seed[4], nonce];
